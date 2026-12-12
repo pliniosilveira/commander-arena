@@ -83,10 +83,39 @@ const DELAYED_DIES: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Choose another target artifact creature you control. When that creature dies this turn, return it to the battlefield tapped under your control." (Cryptek; CR 603.7c, 603.10a, 400.7): the
+ * engine's `delayedDies` moving the card it became (`triggerCard`) to the battlefield tapped, under the controller of the ability.
+ */
+const DELAYED_DIES_TAPPED: Lowering<IrClause, Effects> = {
+  head: 'delayedDiesTapped',
+  id: 'lower.delayed-dies-tapped',
+  needs: ['effect:delayedDies', 'effect:moveToZone', 'selector:target', 'selector:triggerCard'],
+  lower(clause, ctx) {
+    const noun = operand(clause, 'objects');
+    if (noun?.kind !== 'noun' || noun.det !== 'target') return failure(clause);
+    const objects = objectSelectorOf(noun, ctx);
+    if (!objects.ok) return objects;
+    const effect: Effect = {
+      kind: 'delayedDies',
+      objects: objects.value,
+      effect: {
+        kind: 'moveToZone',
+        objects: { kind: 'triggerCard' },
+        to: 'battlefield',
+        tapped: true,
+        controller: 'you',
+      },
+    };
+    return { ok: true, value: [effect], rule: clause.rule };
+  },
+};
+
 export const COUNTER_GROUP_A_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   SUPPORT,
   CANT_BE_BLOCKED_BY_OPPONENTS,
   DELAYED_DIES,
+  DELAYED_DIES_TAPPED,
 ];
 
 /** Features the lowerings of this file can name, for the dimension test. */

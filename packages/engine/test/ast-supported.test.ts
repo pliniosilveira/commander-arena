@@ -433,6 +433,7 @@ describe('supported feature gate', () => {
         'becomesUnattached',
         'becomesBlocked',
         'becomesBlockedBy',
+        'becomesCrewed',
         'becomesMonarch',
         'becomesMonstrous',
         'becomesTapped',

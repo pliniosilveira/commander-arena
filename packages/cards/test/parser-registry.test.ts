@@ -507,6 +507,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'cost.reveal-chosen-player': permanent((e) => `${e}: Draw a card.`),
   'static.creature-ability-cost-reduction-power': asIs,
   'static.graveyard-ability-cost-reduction': asIs,
+  'static.graveyard-ability-cost-reduction-floor': asIs,
   // Food and Fellowship deck, group B: the reduction of the abilities of a group of permanents (Sam).
   'static.permanent-ability-cost-reduction': asIs,
   'static.first-artifact-ability-cost-reduction': asIs,
@@ -711,6 +712,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.target-cards-single-graveyard': spell((e) => `Exile ${e}.`),
   // Group 8 of the Hashaton deck (D-362): the same cards said with "in", the chosen cards, the discard condition and the rider of the cast permission.
   'noun.target-cards-in-your-graveyard': spell((e) => `Choose ${e}.`),
+  'noun.up-to-n-target-cards-in-your-graveyard-total-mana-value': spell((e) => `Choose ${e}.`),
   // Sudden Salvation: cards of any graveyards that were put there from the battlefield this turn.
   'noun.target-cards-in-graveyards-put-from-battlefield': spell((e) => `Choose ${e}.`),
   'noun.the-chosen-cards': spell(
@@ -997,6 +999,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'trigger.enters-state': whenever,
   'trigger.leaves-to': whenever,
+  'trigger.enters-kind-or-subtype': whenever,
+  'trigger.self-or-other-leaves-to': whenever,
   'noun.any-number-permanents': spell((e) => `Sacrifice ${e}.`),
   // V.A.T.S. (CR 115.1): "any number of target creatures with equal toughness" is the target of a destroy of the chosen creatures.
   'noun.any-number-targets-equal-toughness': spell(
@@ -1028,6 +1032,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.combat-damage-batch-goaded': whenever,
   'trigger.damage-batch': whenever,
   'trigger.tapped-for-mana': whenever,
+  'trigger.land-adds-chosen-color': whenever,
   'trigger.taps-for-mana': whenever,
   'trigger.you-tap-self-for-mana': whenever,
   'trigger.state': whenever,
@@ -1667,6 +1672,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.becomes-untapped': whenever,
   // Issue 103: "becomes monstrous" follows "Whenever"; the amount follows the damage to each opponent.
   'trigger.becomes-monstrous': whenever,
+  'trigger.becomes-crewed': whenever,
   // CR 701.40b: "is turned face up", and "you turn a permanent face up".
   'trigger.turned-face-up': whenever,
   'trigger.you-turn-face-up': whenever,
@@ -1794,6 +1800,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.spells-you-cast-have-replicate': asIs,
   'static.legend-rule-doesnt-apply': asIs,
   'static.groups-are-the-chosen-type': asIs,
+  'static.creatures-are-types-everywhere': asIs,
   'static.creatures-are-the-chosen-type': asIs,
   'static.graveyard-cards-have-encore': asIs,
   'static.graveyard-cards-have-unearth': asIs,
@@ -1981,6 +1988,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P66 (D-219): the replacement of the creation of tokens is a line of its own.
   'replacement.tokens-instead': asIs,
   // Issue 25 (D-332): the line of its own; the trigger follows "Whenever".
+  'replacement.empty-library-draw-return': asIs,
   'replacement.skip-draw': asIs,
   // Deification: the line of its own ("As long as ..." is part of the replacement).
   'replacement.keep-one-loyalty': asIs,
@@ -2078,6 +2086,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `When ~ enters, ${e} gets +1/+0 until end of turn.`,
   ),
   'noun.attacking-opponents': permanent((e) => `When ~ enters, ${e} get +1/+0 until end of turn.`),
+  'noun.attacking-chosen-player': permanent((e) => `${cap(e)} have double strike.`),
   'noun.attacking-opponent-players': permanent((e) => `${cap(e)} have double strike.`),
   // Quandrix Unlimited, group D1: "Auras, Equipment, and modified creatures you control gain hexproof until end of turn."
   'noun.auras-equipment-modified': spell((e) => `${cap(e)} gain hexproof until end of turn.`),
@@ -2454,6 +2463,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.top-card-abilities': asIs,
   'static.linked-exile-abilities': asIs,
   'static.self-linked-exile-abilities': asIs,
+  'static.self-graveyard-abilities': asIs,
   // Group 7 (D-356): the additional beginning phase is said in the body of a trigger of the postcombat main phase.
   'effect.extra-beginning-phase': permanent(
     (e) => `At the beginning of each of your postcombat main phases, ${e}.`,
@@ -2979,6 +2989,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
       `Whenever ~ deals combat damage to a player, exile target instant or sorcery card from your graveyard chosen at random. At the beginning of your next upkeep, you may cast that card without paying its mana cost. ${cap(e)}.`,
   ),
   // Sizzling Soloist (CR 508.1d): "that creature" is the target of the instruction before it.
+  // A sorcery whose whole text is "You may cast this card from your graveyard." reads as the static ability; the effect rule is the one of a triggered ability.
+  'effect.may-cast-this-from-graveyard': permanent((e) => `At the beginning of your upkeep, ${e}.`),
   'effect.restrict-next-combat': spell(
     (e) => `Target creature an opponent controls can't block this turn. ${cap(e)}.`,
   ),

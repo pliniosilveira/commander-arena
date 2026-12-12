@@ -807,6 +807,52 @@ export const NOUN_TARGET_CARDS_IN_YOUR_GRAVEYARD = defineRule<IrNoun>({
 });
 
 /**
+ * `noun.up-to-n-target-cards-in-your-graveyard-total-mana-value` (The War in Heaven, CR 115.1, 601.2c, 202.3, 404.1): "up to three target creature cards with total mana value 8 or less in
+ * your graveyard": none to that many targets, cards of the graveyard of the controller, whose mana values add up to at most the number (the engine's `TargetSpec` with `max` and
+ * `totalManaValueAtMost`). Not read: a number of targets without "up to", "any number of", a limit on power, "or more", another graveyard, a phrase with no total.
+ */
+export const NOUN_UP_TO_N_TARGET_CARDS_IN_YOUR_GRAVEYARD_TOTAL_MANA_VALUE = defineRule<IrNoun>({
+  id: 'noun.up-to-n-target-cards-in-your-graveyard-total-mana-value',
+  family: 'noun',
+  leading: ['up'],
+  cites: [
+    'CR 115.1 (Targets)',
+    'CR 601.2c (Casting Spells)',
+    'CR 202.3 (Mana Value)',
+    'CR 404.1 (Graveyard)',
+  ],
+  examples: [
+    'up to three target creature cards with total mana value 8 or less in your graveyard',
+    'up to two target artifact cards with total mana value 5 or less in your graveyard',
+  ],
+  rejects: [
+    'up to three target creature cards in your graveyard',
+    'three target creature cards with total mana value 8 or less in your graveyard',
+    'any number of target creature cards with total mana value 8 or less in your graveyard',
+    'up to three target creature cards with total power 8 or less in your graveyard',
+    'up to three target creature cards with total mana value 8 or more in your graveyard',
+    'up to three target creature cards with total mana value 8 or less from your graveyard',
+    "up to three target creature cards with total mana value 8 or less in an opponent's graveyard",
+    'up to three target creature cards with total mana value X or less in your graveyard',
+  ],
+  parse: (ctx, pos) => {
+    const r = targetOf('noun.up-to-n-target-cards-in-your-graveyard-total-mana-value', (plural) =>
+      graveyardPhrase(plural, 'in', undefined, false, false, false, false, false, true),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    // Only the phrase with a total is this one, and only the "up to" form.
+    if (
+      r.value.filter.totalManaValueAtMost === undefined ||
+      !r.value.upTo ||
+      r.value.filter.controller !== 'you'
+    ) {
+      return fail(ctx, pos);
+    }
+    return r;
+  },
+});
+
+/**
  * `noun.target-cards-in-graveyards-put-from-battlefield` (Sudden Salvation; CR 404.1, 115.1, 700.4): "up to three target permanent cards in graveyards that were put there from the
  * battlefield this turn": cards of any graveyards that went there from the battlefield this turn. Read only where a rule asks for this noun by its id, and only with the words about
  * this turn.
@@ -1739,6 +1785,7 @@ export const NOUN_RULES = [
   NOUN_TARGET_CARDS_SINGLE_GRAVEYARD,
   NOUN_TARGET_GRAVEYARD_CARD_SHARED_ZONE,
   NOUN_TARGET_CARDS_IN_YOUR_GRAVEYARD,
+  NOUN_UP_TO_N_TARGET_CARDS_IN_YOUR_GRAVEYARD_TOTAL_MANA_VALUE,
   NOUN_TARGET_CARDS_IN_GRAVEYARDS_PUT_FROM_BATTLEFIELD,
   NOUN_TARGET_CARD_IN_A_GRAVEYARD,
   NOUN_TARGET_CARD_IN_A_GRAVEYARD_THIS_TURN,

@@ -81,6 +81,11 @@ export type BindResult =
 interface Antecedent {
   readonly noun: IrNoun;
   readonly kind: 'object' | 'player';
+  /**
+   * A group only counted by an amount ("loses life equal to the number of creatures they control", Tomb Blade; CR 608.2c): the text names how many there are, not those permanents, so
+   * a later "they" never means the group.
+   */
+  readonly counted?: true;
   /** The target of the spell line before (stage P35, D-176): only a "that creature" of the next line may mean it. */
   readonly previousLine?: true;
   /** The group of the spell line before (CR 608.2c): only "those creatures" of the next line may mean it. */
@@ -495,7 +500,8 @@ class Binder {
           !(this.inAmount && this.antecedents.some((x) => x.noun.ref === 'chosen'))
         ) {
           const pluralIndex = recent.findIndex(
-            (a) => a.kind === 'object' && a.noun.plural && a.groupLine !== true,
+            (a) =>
+              a.kind === 'object' && a.noun.plural && a.groupLine !== true && a.counted !== true,
           );
           const playerIndex = recent.findIndex((a) => a.kind === 'player');
           if (pluralIndex >= 0 && (playerIndex < 0 || pluralIndex < playerIndex)) {
@@ -838,6 +844,7 @@ class Binder {
         this.antecedents.push({
           noun: out,
           kind: isPlayerNoun(out) ? 'player' : 'object',
+          ...(this.inAmount && !isPlayerNoun(out) ? { counted: true as const } : {}),
           ...(this.clauseVerb === 'grantKeyword' && out.plural
             ? { keywordGroup: true as const }
             : {}),

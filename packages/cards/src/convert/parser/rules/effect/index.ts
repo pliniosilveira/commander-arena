@@ -27,6 +27,7 @@ import { ABZAN_SPELLS_EFFECT_RULES } from './abzan-spells';
 import { ADAPT_EFFECT_RULES } from './adapt';
 import { ADD_MANA_COMBINATION_EFFECT_RULES } from './add-mana-combination';
 import { ADD_MANA_POWER_EFFECT_RULES } from './add-mana-power';
+import { ADD_MANA_SACRIFICED_VALUE_EFFECT_RULES } from './add-mana-sacrificed-value';
 import { ADDITIONAL_LAND_EFFECT_RULES } from './additional-land';
 import { ADVOKIST_EFFECT_RULES } from './advokist';
 import { AHOY_G1B_EFFECT_RULES } from './ahoy-g1b';
@@ -71,6 +72,7 @@ import { CASE_EFFECT_RULES } from './case-solved';
 import { CAST_AMONG_EXILED_EFFECT_RULES } from './cast-among-exiled';
 import { CAST_COMMANDER_FREE_EFFECT_RULES } from './cast-commander-free';
 import { CAST_FREE_HAND_VALUE_EFFECT_RULES } from './cast-free-hand-value';
+import { EFFECT_CAST_HAND_OR_GRAVEYARD_FOR_LIFE } from './cast-hand-graveyard-life';
 import { CAST_MILLED_EFFECT_RULES } from './cast-milled';
 import { CATS_DOGS_G5_EFFECT_RULES } from './cats-dogs-g5';
 import { EFFECT_CHANGE_TARGET } from './change-target';
@@ -78,6 +80,7 @@ import { CHANGE_TEXT_EFFECT_RULES } from './change-text';
 import { CHOOSE_A_PLAYER_EFFECT_RULES } from './choose-a-player';
 import { CHOOSE_COPY_PAY_EFFECT_RULES } from './choose-copy-pay';
 import { CHOOSE_CREATURE_AND_OPPONENT_EFFECT_RULES } from './choose-creature-and-opponent';
+import { CHOOSE_LAND_SEARCH_SAME_NAME_EFFECT_RULES } from './choose-land-search-same-name';
 import { CHOOSE_NEW_TARGETS_EFFECT_RULES } from './choose-new-targets';
 import { CHOOSE_ONE_OF_THEM_EFFECT_RULES } from './choose-one-of-them';
 import { CHOOSE_OPPONENT_EFFECT_RULES } from './choose-opponent';
@@ -406,6 +409,8 @@ import { RETURN_CONTROL_EFFECT_RULES } from './return-control';
 import { RETURN_IT_SELF_ATTACKING_EFFECT_RULES } from './return-it-self-attacking';
 import { RETURN_IT_SELF_GRAVEYARD_EFFECT_RULES } from './return-it-self-graveyard';
 import { RETURN_THEN_CHOSEN_PUT_EFFECT_RULES } from './return-then-chosen-put';
+import { RETURN_TOTAL_MANA_VALUE_EFFECT_RULES } from './return-total-mana-value';
+import { EFFECT_CHOOSE_TARGETS_RETURN_WITH_COUNTER_ARTIFACTS } from './return-total-mana-value-artifacts';
 import { RETURNED_LAND_EFFECT_RULES } from './returned-land';
 import { REVEAL_CHOSEN_TYPE_EFFECT_RULES } from './reveal-chosen-type';
 import { REVEAL_COMPARE_EFFECT_RULES } from './reveal-compare';
@@ -2285,6 +2290,8 @@ export const EFFECT_RULES = [
   ...REVEAL_UNTIL_OTHER_EFFECT_RULES,
   // Strago and Relm (issue 97): "Target opponent exiles cards from the top of their library until they exile ... You may cast that card without paying its mana cost."
   ...EXILE_UNTIL_CAST_EFFECT_RULES,
+  EFFECT_CAST_HAND_OR_GRAVEYARD_FOR_LIFE,
+  EFFECT_CHOOSE_TARGETS_RETURN_WITH_COUNTER_ARTIFACTS,
   ...LAND_CREATURE_KEYWORDS_EFFECT_RULES,
   ...BECOMES_LEGENDARY_CREATURE_EFFECT_RULES,
   ...LAND_CREATURE_COLORED_KEYWORDS_EFFECT_RULES,
@@ -2318,6 +2325,8 @@ export const EFFECT_RULES = [
   ...LEGENDS_LEGACY_EFFECT_RULES,
   // Eerie Ultimatum (issue 140): "return any number of permanent cards with different names from your graveyard to the battlefield".
   ...EERIE_ULTIMATUM_EFFECT_RULES,
+  ...RETURN_TOTAL_MANA_VALUE_EFFECT_RULES,
+  ...CHOOSE_LAND_SEARCH_SAME_NAME_EFFECT_RULES,
   // Planeswalker Party deck (Chandra, Awakened Inferno): the damage and the exile of what dies, before the plain damage, which would read the first sentence and leave the rest.
   ...PLANESWALKER_PARTY_EFFECT_RULES,
   ...THEN_MAY_RETURN_EFFECT_RULES,
@@ -2677,6 +2686,7 @@ export const EFFECT_RULES = [
   // Mirari's Wake, Vorinclex: "add one mana of any type that land produced", before `effect.add-mana`.
   ...PRODUCED_TYPE_MANA_EFFECT_RULES,
   ...ADD_MANA_POWER_EFFECT_RULES,
+  ...ADD_MANA_SACRIFICED_VALUE_EFFECT_RULES,
   EFFECT_ADD_MANA,
   // The sentence before "Add an amount of mana of that color equal to your devotion to that color" (Nykthos, Shrine to Nyx).
   EFFECT_CHOOSE_COLOR,

@@ -578,6 +578,7 @@ export function checkFilter(
   for (const key of [
     'attacking',
     'attackingOrBlocking',
+    'attackingChosenPlayer',
     'blocking',
     'unblocked',
     'powerLessThanSource',
@@ -846,6 +847,7 @@ export function checkFilter(
       f.unblocked === true ||
       f.attackingYou !== undefined ||
       f.attackingOpponents !== undefined ||
+      f.attackingChosenPlayer === true ||
       f.attackingOrBlocking === true) &&
     f.zone !== undefined &&
     f.zone !== 'battlefield'
@@ -1355,6 +1357,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.attacking !== undefined ||
   f.attackingYou !== undefined ||
   f.attackingOpponents !== undefined ||
+  f.attackingChosenPlayer !== undefined ||
   f.attackingOrBlocking !== undefined ||
   f.blocking !== undefined ||
   f.unblocked !== undefined ||
@@ -2009,8 +2012,10 @@ export function declareTargets(
       if (what?.kind !== 'object') {
         issue(out, `${p}.what`, 'a total mana value limit is for objects (cards or permanents)');
       }
+      // The War in Heaven (CR 115.1, 202.3): "up to three target creature cards with total mana value 8 or less" is a slot of 0 to 3 targets.
+      const upToN = spec.min === 0 && spec.max !== undefined && spec.max >= 1;
       if (
-        spec.anyNumber !== true ||
+        (spec.anyNumber !== true && !upToN) ||
         spec.divide !== undefined ||
         spec.countX !== undefined ||
         spec.onePerOpponent !== undefined ||
@@ -2021,7 +2026,7 @@ export function declareTargets(
         issue(
           out,
           `${p}.totalManaValueAtMost`,
-          'a total mana value limit goes with any number of targets, and not with divide, countX, onePerOpponent, differentControllers, totalPowerAtMost or upToThatMany',
+          'a total mana value limit goes with any number of targets or up to a number of them, and not with divide, countX, onePerOpponent, differentControllers, totalPowerAtMost or upToThatMany',
         );
       }
     }
@@ -3133,6 +3138,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   returnedToHand: 'a moveToZone effect to a hand',
   returnedToHandOwnNontoken: 'a moveToZone effect to a hand',
   exiledCreatureCards: 'an exile effect',
+  exiledArtifactOrLandCards: 'an exile effect',
   discardedTypeCount: 'a discard effect',
   chosenStillOnBattlefield: 'a controllersMayExile effect',
   goadedPower: 'a goad effect',
@@ -3209,7 +3215,13 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
     return ['countersRemoved'];
   }
   // Oversimplify: the creatures an exile really exiled, by controller.
-  if (e?.kind === 'exile') return ['exiledPowerOwn', 'exiledCreatures', 'exiledCreatureCards'];
+  if (e?.kind === 'exile')
+    return [
+      'exiledPowerOwn',
+      'exiledCreatures',
+      'exiledCreatureCards',
+      'exiledArtifactOrLandCards',
+    ];
   // Journey to the Lost City (CR 608.2c): the creature cards `exileTop` exiled from a library are "creature cards among those cards".
   if (e?.kind === 'exileTop') return ['exiledCreatureCards'];
   // Lorehold group 1: "If you search your library this way, shuffle."
@@ -7052,6 +7064,7 @@ function checkChooseMove(
       sel.minCardTypes === undefined &&
       sel.differentNames === undefined &&
       sel.onePerCardType === undefined &&
+      sel.totalManaValueAtMost === undefined &&
       sel.fromMoved !== true &&
       sel.fromExileOf === undefined &&
       (sel.filter?.zone ?? 'battlefield') !== 'battlefield')
@@ -7140,6 +7153,33 @@ function checkChooseMove(
         out,
         `${path}.onePerCardType`,
         "onePerCardType is true, with anyNumber and optional, no count, for cards chosen from one graveyard (zone 'graveyard') and none of minCardTypes, differentNames, fromMoved, fromSacrificed, fromAnyGraveyard, alsoGraveyard, eachGraveyard, chosenBy or players",
+      );
+    }
+  }
+  // CR 202.3, 608.2d (Technomancer): "any number of artifact creature cards with total mana value 6 or less from your graveyard": the cards chosen together stay within the limit.
+  if (sel.totalManaValueAtMost !== undefined) {
+    if (
+      !Number.isInteger(sel.totalManaValueAtMost) ||
+      sel.totalManaValueAtMost < 0 ||
+      sel.anyNumber !== true ||
+      sel.optional !== true ||
+      sel.count !== undefined ||
+      sel.filter?.zone !== 'graveyard' ||
+      sel.minCardTypes !== undefined ||
+      sel.differentNames !== undefined ||
+      sel.onePerCardType !== undefined ||
+      sel.fromMoved !== undefined ||
+      sel.fromSacrificed !== undefined ||
+      sel.fromAnyGraveyard !== undefined ||
+      sel.alsoGraveyard !== undefined ||
+      sel.eachGraveyard !== undefined ||
+      sel.chosenBy !== undefined ||
+      sel.players !== undefined
+    ) {
+      issue(
+        out,
+        `${path}.totalManaValueAtMost`,
+        "totalManaValueAtMost is a whole number of at least 0, with anyNumber and optional, no count, for cards chosen from one graveyard (zone 'graveyard') and none of minCardTypes, differentNames, onePerCardType, fromMoved, fromSacrificed, fromAnyGraveyard, alsoGraveyard, eachGraveyard, chosenBy or players",
       );
     }
   }
@@ -7847,6 +7887,9 @@ function checkSearch(
   if (!isCount(e.max) || e.max < 1) {
     issue(out, `${path}.max`, 'max must be a positive integer');
   }
+  // CR 201.2 (Canoptek Wraith): "which have the same name as the chosen land": the name of an object an earlier instruction of the sequence chose.
+  if (e.sameNameAs !== undefined)
+    checkRef(e.sameNameAs, 'object', `${path}.sameNameAs`, scope, out);
   // D-626: "up to X": an amount read as the search begins; the cards found all go to one place.
   if (e.maxAmount !== undefined) {
     checkAmount(e.maxAmount, `${path}.maxAmount`, scope, out);
@@ -10763,7 +10806,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         );
       } else if (
         e.effect?.kind !== 'moveToZone' ||
-        e.effect.to !== 'hand' ||
+        // Cryptek (CR 603.7c): the card may also return to the battlefield.
+        (e.effect.to !== 'hand' && e.effect.to !== 'battlefield') ||
         kindOf(e.effect.objects) !== 'triggerCard'
       ) {
         // Fight for the Throne (CR 603.4, 603.7): "..., if you control your commander, you become the monarch.": without targets, any effect that names none and reads at most the
@@ -12954,7 +12998,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.lifeForMana !== undefined) {
         if (
           e.lifeForMana !== true ||
-          kindOf(objects) !== 'moved' ||
+          (kindOf(objects) !== 'moved' &&
+            // Anrakyr the Traveller: "an artifact spell from your hand or graveyard by paying life equal to its mana value".
+            !(
+              kindOf(objects) === 'choose' &&
+              (objects as ChooseSelector).filter?.zone === 'hand' &&
+              (objects as ChooseSelector).alsoGraveyard === true
+            )) ||
           e.energyForMana !== undefined ||
           e.payInstead !== undefined ||
           e.play !== undefined ||
@@ -14751,6 +14801,27 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.duration`, 'jump-start is gained until end of turn');
       }
       break;
+    case 'gainUnearth':
+      // CR 702.84a: "each artifact creature card in your graveyard gains unearth {3} until end of turn": a filter of the cards and a cost, for the rest of the turn.
+      checkFilter(e.what, `${path}.what`, out);
+      if (
+        e.what?.zone !== undefined ||
+        e.what?.controller !== undefined ||
+        e.what?.owner !== undefined
+      ) {
+        issue(
+          out,
+          `${path}.what`,
+          "what names no zone, controller or owner: it is the controller's graveyard",
+        );
+      }
+      if (e.duration !== 'untilEndOfTurn') {
+        issue(out, `${path}.duration`, 'unearth is gained until end of turn');
+      }
+      if (!Array.isArray(e.cost) || e.cost.length === 0 || e.cost.some((c) => c.kind !== 'mana')) {
+        issue(out, `${path}.cost`, 'the unearth cost is mana only');
+      }
+      break;
     case 'gainFlashbackFromManaCost':
       // CR 702.34a: "each instant and sorcery card in your graveyard gains flashback until end of turn": a filter of the cards, for the rest of the turn.
       checkFilter(e.what, `${path}.what`, out);
@@ -15104,6 +15175,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           out,
           `${path}.moreThanYou`,
           'moreThanYou is a player stat, only for choosing an opponent, not at random or secretly',
+        );
+      }
+      // Triarch Stalker: the permanent keeps the opponent it chose.
+      if (
+        e.remember !== undefined &&
+        (e.remember !== true || e.among !== 'opponent' || e.random === true || e.secret === true)
+      ) {
+        issue(
+          out,
+          `${path}.remember`,
+          'remember is true and only for choosing an opponent, not at random or secretly',
         );
       }
       break;

@@ -2,7 +2,7 @@
  * Helpers of the effect interpreter (`effects.ts`): amounts, drawing, life changes, the move
  * instructions a moving effect queues, and the token definition of a `createToken` effect.
  */
-import type { Effect, EntryCounter, PtAmount, TokenDefinition } from '../ast/types';
+import type { Effect, EntryCounter, ObjectFilter, PtAmount, TokenDefinition } from '../ast/types';
 import { TOKEN_PRESETS } from '../cards/tokens';
 import type { ObjectId, SeatId } from '../ids';
 import { shuffle } from '../rng';
@@ -17,7 +17,7 @@ import type { OrderFlow } from './damage-order';
 import { derive } from './derive';
 import { replacementSources } from './die-replacement';
 import { isFirstDrawOfDrawStep } from './draw-replace';
-import { drawSkippedBy } from './draw-skip';
+import { drawSkippedBy, emptyLibraryReturnBy } from './draw-skip';
 import { gainLife, type LifeGainResult } from './life-gain';
 import { lifeTotalIsLocked } from './player-lock';
 import { drawLimitReached } from './player-protection';
@@ -122,7 +122,14 @@ export function shuffleLibrary(
 
 export type DrawResult =
   | { readonly kind: 'done'; readonly state: GameState; readonly events: GameEvent[] }
-  | { readonly kind: 'needsDecision'; readonly decision: NewDecision };
+  | { readonly kind: 'needsDecision'; readonly decision: NewDecision }
+  /** CR 614.1a (Out of the Tombs): the draw is replaced by a card of the graveyard of the player chosen among `legal`; the caller asks and draws again with the answer (`returned`). */
+  | {
+      readonly kind: 'needsReturn';
+      readonly source: ObjectId;
+      readonly filter: ObjectFilter;
+      readonly legal: readonly ObjectId[];
+    };
 
 /**
  * One card draw (CR 121.1, 121.2: draws are one at a time): the top card of `seat`'s library is put
@@ -140,11 +147,38 @@ export function drawCard(
   state: GameState,
   seat: SeatId,
   commanderChoice: boolean | null = null,
+  /** The card of the graveyard the player chose to return in place of a draw from an empty library (`emptyLibraryDrawReturn`), when there are two or more to choose from. */
+  returned?: ObjectId,
 ): DrawResult {
   // CR 614.11, 121.6a (D-332): a replacement of the draw ("skip that draw") applies first, even when the library has no cards in it.
   const skippedBy = drawSkippedBy(state, seat);
   if (skippedBy !== null) {
     return { kind: 'done', state, events: [{ kind: 'drawSkipped', seat, source: skippedBy }] };
+  }
+  // CR 614.1a, 614.11, 121.6a (Out of the Tombs): with no cards in the library the draw is replaced by returning a creature card from the graveyard, or by losing the game.
+  const tomb = emptyLibraryReturnBy(state, seat);
+  // With no creature card there ("If you can't, you lose the game"), the draw is not replaced here: it is made from the empty library and the state-based action of CR 704.5b
+  // makes the player lose, which is the same result and keeps this module free of the loss rules.
+  if (tomb !== null && tomb.candidates.length > 0) {
+    const skipped: GameEvent = { kind: 'drawSkipped', seat, source: tomb.source };
+    const [only] = tomb.candidates;
+    const card =
+      returned !== undefined && tomb.candidates.includes(returned)
+        ? returned
+        : tomb.candidates.length === 1
+          ? only
+          : undefined;
+    if (card === undefined) {
+      return {
+        kind: 'needsReturn',
+        source: tomb.source,
+        filter: tomb.filter,
+        legal: tomb.candidates,
+      };
+    }
+    const moved = moveObject(state, { object: card, to: 'battlefield' });
+    if (moved.kind === 'needsDecision') return { kind: 'needsDecision', decision: moved.decision };
+    return { kind: 'done', state: moved.state, events: [skipped, ...moved.events] };
   }
   // CR 121.2b (Narset, Parter of Veils): a draw past "can't draw more than one card each turn" does not happen: nothing moves and nothing is drawn.
   if (drawLimitReached(state, seat)) return { kind: 'done', state, events: [] };

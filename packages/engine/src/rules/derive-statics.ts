@@ -37,6 +37,7 @@ import { characteristicPtOf, staticAmountOf } from './derive-count';
 import {
   type AnimateStatic,
   animateAppliesTo,
+  graveyardCardsOf,
   linkedCardOf,
   linkedCardsOf,
   outlivesLossOfAbilities,
@@ -181,6 +182,8 @@ export interface AbilityReductionSource {
   readonly objects?: ObjectFilter;
   /** `abilityCostReduction` `minTotal` (issue 345): the mana the cost keeps at least. */
   readonly minTotal?: number;
+  /** "As long as you control your commander, activated abilities of cards in your graveyard cost {2} less" (Convergence of Dominion, CR 611.3a): read as the ability is activated. */
+  readonly condition?: Condition;
   /** "The first activated ability of an artifact you activate each turn costs {2} less" (Tezzeret, issue 128): see `abilityCostReduction`. */
   readonly firstOfArtifactEachTurn?: true;
   /** "The first activated ability you activate during your turn that targets a creature you control costs {2} less" (Professor Hojo): see `abilityCostReduction`. */
@@ -618,6 +621,7 @@ function abilityReductionsOf(
               objects: a.static.objects,
               amount: a.static.amount,
               ...(a.static.minTotal === undefined ? {} : { minTotal: a.static.minTotal }),
+              ...(a.condition === undefined ? {} : { condition: a.condition }),
               ...(a.static.firstOfArtifactEachTurn === true
                 ? { firstOfArtifactEachTurn: true as const }
                 : {}),
@@ -1501,8 +1505,17 @@ function handGrantsOn(state: GameState, target: GameObject, base: StaticBase): S
  */
 function graveyardGrantsOn(state: GameState, target: GameObject, base: StaticBase): StaticGrant[] {
   const sources = indexOf(state).encoreGrants;
-  if (sources.length === 0) return [];
   const grants: StaticGrant[] = [];
+  // CR 702.84a, 611.2c (Ghost Ark): "each artifact creature card in your graveyard gains unearth {3} until end of turn": the cards the effect named as it resolved.
+  for (const e of state.continuousEffects) {
+    if (e.change.kind === 'grantUnearth' && e.objects.includes(target.id)) {
+      grants.push({
+        ability: { kind: 'keyword', keyword: { kind: 'unearth', cost: e.change.cost } },
+        timestamp: e.timestamp,
+      });
+    }
+  }
+  if (sources.length === 0) return grants;
   for (const source of sources) {
     if (target.owner !== controllerOf(state, source.object)) continue;
     const filter: ObjectFilter = { ...source.what, zone: 'graveyard' };
@@ -1718,7 +1731,12 @@ export function staticEffectsOn(
     } else if (mod.kind === 'grantActivatedAbilitiesOfLinkedExile') {
       // CR 613.1f, 607.2a (issue 102): the activated and mana abilities of each card the permanent exiled with its linked ability that the filter names, given in layer 6 with the
       // permanent's timestamp (read from the cards as printed: in exile no layer but a copy effect changes them).
-      for (const card of linkedCardsOf(state, source.object, mod.from)) {
+      // Trazyn the Infinite (CR 613.1f, 404.1): "has all activated abilities of all artifact cards in your graveyard", the cards of the controller's graveyard instead of the linked exile.
+      const cards =
+        mod.yourGraveyard === true
+          ? graveyardCardsOf(state, source.object, mod.from)
+          : linkedCardsOf(state, source.object, mod.from);
+      for (const card of cards) {
         // CR 305.6: a basic land type is the ability "{T}: Add {C}", which the card has too.
         const printed = copiableValues(state, card).characteristics;
         const abilities = [

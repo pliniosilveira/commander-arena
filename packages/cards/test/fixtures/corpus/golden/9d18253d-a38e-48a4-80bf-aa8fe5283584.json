@@ -9,7 +9,7 @@
       "text": "Whenever ~ or another Klingon or Warrior you control enters, creatures you control gain lifelink until end of turn.",
       "reason": "unrecognised",
       "slot": "trigger",
-      "closestRule": "trigger.or-subjects"
+      "closestRule": "trigger.self-or-other-leaves-to"
     }
   ],
   "reasons": [],

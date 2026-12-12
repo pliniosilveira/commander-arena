@@ -748,7 +748,9 @@ export interface ChooseCardsDecision extends DecisionBase {
     | 'pair'
     | 'separate'
     | 'opponentChoice'
-    | 'handChoice';
+    | 'handChoice'
+    /** Out of the Tombs (CR 614.1a): the card of the graveyard that returns in place of a draw from an empty library, in the draw step (no resolution). */
+    | 'drawEmpty';
   readonly zone: 'library' | 'hand' | 'graveyard' | 'exile' | 'command' | 'battlefield';
   /** "From your hand or graveyard" (D-544): with `zone` `hand`, the cards of `legal` may also be in the graveyard of `seat`. Absent for every other question. */
   readonly alsoGraveyard?: true;
@@ -797,6 +799,15 @@ export interface ChooseCardsDecision extends DecisionBase {
    * the engine derives them; no card type may be shared by two cards chosen (a supertype or a subtype is no card type). The empty answer is always legal. Absent for every other question.
    */
   readonly onePerCardType?: Readonly<Record<ObjectId, readonly string[]>>;
+  /**
+   * For a move "return any number of artifact creature cards with total mana value 6 or less from your graveyard to the battlefield" (CR 202.3, `ChooseSelector.totalManaValueAtMost`): the
+   * cards chosen together have a total mana value of at most `limit`, given the mana value of each card of `legal` (an {X} counts as 0, CR 202.3e). The empty answer is always legal.
+   * Absent for every other question.
+   */
+  readonly maxTotalManaValue?: {
+    readonly limit: number;
+    readonly values: Readonly<Record<ObjectId, number>>;
+  };
   /**
    * For `'reveal'` (D-225, CR 614.12, 701.20a: "As this land enters, you may reveal a Mountain or Plains card from your hand"): the player who accepted chooses which
    * of the cards of `legal` (all in their hand, more than one) to reveal; exactly one (`min` = `max` = 1), and `source` is the land that is entering (or the spell

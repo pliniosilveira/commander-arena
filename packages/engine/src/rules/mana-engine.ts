@@ -31,6 +31,7 @@ import {
   manaCostSymbols,
   manaExileCandidates,
   manaSacrificeCandidates,
+  manaSacrificeChoice,
   manaTapCandidates,
   outcomeColor,
   payManaAbilityCosts,
@@ -54,6 +55,7 @@ import {
   spentRiderOf,
 } from './mana-outcomes';
 import { additionalManaOptions, triggeredManaDamage } from './mana-triggers';
+import { manaValueOfCost } from './mana-value';
 import {
   activatePlayerMana,
   isPlayerManaAbility,
@@ -398,32 +400,59 @@ export function activateManaAbility(
     }
     xChosen = canonicalCombination(named);
   }
+  // CR 605.3b, 202.3, 701.21a (Illuminor Szeras): "Add an amount of {B} equal to the sacrificed creature's mana value": the permanent the cost gives up, read before it goes.
+  const perValue =
+    found.ability.production.kind === 'perSacrificedManaValue' ? found.ability.production : null;
+  const sacrificedKind = perValue === null ? null : sacrificeFilterOf(found.ability);
+  const sacrificedId =
+    sacrificedKind === null
+      ? null
+      : manaSacrificeChoice(state, seat, source, sacrificedKind, sacrifice);
+  if (perValue !== null) {
+    if (color !== null || combination !== null) {
+      return refuse(`${name} makes one mana for each point of mana value: no color to choose`);
+    }
+    if (sacrificedId === null) return refuse(`you control nothing to sacrifice for ${name}`);
+  }
+  const sacrificedObject = sacrificedId === null ? undefined : state.objects[sacrificedId];
+  const sacrificedValue =
+    sacrificedObject === undefined
+      ? 0
+      : manaValueOfCost(derive(state, sacrificedObject).manaCost, sacrificedObject);
   const picked = theyChoose
     ? { chosen: [] as ManaColor[] }
-    : xChosen !== null
-      ? // CR 614.1a (Mana Reflection): the mana the permanents tapped as the cost name is made twice as much too.
-        { chosen: doubledOutcome(xChosen, manaDoublings(state, obj, found.ability)) }
-      : removesAny && found.ability.production.kind === 'anyCombinationRemoved'
-        ? // CR 614.1a (Mana Reflection): the mana the counters removed as the cost name is made twice as much too.
-          {
-            chosen: doubledOutcome(
-              canonicalCombination(combination ?? []),
-              manaDoublings(state, obj, found.ability),
-            ),
-          }
-        : removesAny
-          ? // CR 614.1a (Mana Reflection): the outcome of this many counters, doubled as every mana the permanent makes is.
-            { chosen: [...(productionOutcomes(state, obj, found.ability)[removing - 1] ?? [])] }
-          : pickOutcome(
-              name,
-              found.ability,
-              productionOutcomes(state, obj, found.ability),
-              color,
-              combination,
-              combination === null
-                ? null
-                : acceptedCombination(state, obj, found.ability, combination),
-            );
+    : perValue !== null
+      ? // CR 614.1a (Mana Reflection): the mana of the mana value is made twice as much too.
+        {
+          chosen: doubledOutcome(
+            Array.from({ length: sacrificedValue }, () => perValue.mana),
+            manaDoublings(state, obj, found.ability),
+          ),
+        }
+      : xChosen !== null
+        ? // CR 614.1a (Mana Reflection): the mana the permanents tapped as the cost name is made twice as much too.
+          { chosen: doubledOutcome(xChosen, manaDoublings(state, obj, found.ability)) }
+        : removesAny && found.ability.production.kind === 'anyCombinationRemoved'
+          ? // CR 614.1a (Mana Reflection): the mana the counters removed as the cost name is made twice as much too.
+            {
+              chosen: doubledOutcome(
+                canonicalCombination(combination ?? []),
+                manaDoublings(state, obj, found.ability),
+              ),
+            }
+          : removesAny
+            ? // CR 614.1a (Mana Reflection): the outcome of this many counters, doubled as every mana the permanent makes is.
+              { chosen: [...(productionOutcomes(state, obj, found.ability)[removing - 1] ?? [])] }
+            : pickOutcome(
+                name,
+                found.ability,
+                productionOutcomes(state, obj, found.ability),
+                color,
+                combination,
+                combination === null
+                  ? null
+                  : acceptedCombination(state, obj, found.ability, combination),
+              );
   if ('error' in picked) return picked;
   const chosen = picked.chosen;
   const snow = derive(state, obj).supertypes.includes('snow');

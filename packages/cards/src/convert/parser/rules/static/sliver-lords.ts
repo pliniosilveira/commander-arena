@@ -192,6 +192,81 @@ export const STATIC_GROUPS_ARE_THE_CHOSEN_TYPE = defineRule<IrStatic>({
   },
 });
 
+const EVERYWHERE_TYPES = 'static.creatures-are-types-everywhere';
+
+/**
+ * `static.creatures-are-types-everywhere`: "Creatures you control are artifacts in addition to their other types. The same is true for creature spells you control and creature cards you own
+ * that aren't on the battlefield." (Biotransference; CR 613.1d, 205.1b, 604.3, 110.4a). The creatures of the controller on the battlefield, the creature spells it controls on the stack and the
+ * creature cards it owns outside the battlefield gain a card type in layer 4. The two sentences are one statement (the segmenter joins them). The engine's `setTypes`,
+ * `giveTypesToPermanentSpells` and `giveTypesToCardsOffBattlefield`. Not read: the first sentence alone, another group, another second sentence, a type other than artifact or
+ * enchantment, a group of another controller, no "in addition to".
+ */
+export const STATIC_CREATURES_ARE_TYPES_EVERYWHERE = defineRule<IrStatic>({
+  id: EVERYWHERE_TYPES,
+  family: 'static',
+  leading: ['creatures'],
+  cites: [
+    'CR 613.1d (Interaction of Continuous Effects)',
+    'CR 205.1b (Card Types)',
+    'CR 604.3 (Handling Static Abilities)',
+    'CR 110.4a (Permanents)',
+  ],
+  examples: [
+    "Creatures you control are artifacts in addition to their other types. The same is true for creature spells you control and creature cards you own that aren't on the battlefield.",
+    "Creatures you control are enchantments in addition to their other types. The same is true for creature spells you control and creature cards you own that aren't on the battlefield.",
+  ],
+  rejects: [
+    'Creatures you control are artifacts in addition to their other types.',
+    "Creatures you control are artifacts in addition to their other types. The same is true for creature spells you control and creature cards you own that aren't on the battlefield",
+    'Creatures you control are artifacts in addition to their other types. The same is true for creature spells you control.',
+    "Creatures you control are artifacts. The same is true for creature spells you control and creature cards you own that aren't on the battlefield.",
+    "Creatures your opponents control are artifacts in addition to their other types. The same is true for creature spells you control and creature cards you own that aren't on the battlefield.",
+    "Creatures you control are lands in addition to their other types. The same is true for creature spells you control and creature cards you own that aren't on the battlefield.",
+    "Creatures you control are artifacts in addition to their other types. The same is true for creature spells your opponents control and creature cards you own that aren't on the battlefield.",
+    'Creatures you control are artifacts in addition to their other types. The same is true for creature spells you control and creature cards you own that are on the battlefield.',
+  ],
+  parse: (ctx, pos) => {
+    const first = quiet(family<IrNoun>('noun', PLAIN))(ctx, pos);
+    if (!first.ok) return first;
+    const group = unzoned(first.value).filter;
+    if (
+      !isOwnGroup(first.value) ||
+      group.types?.length !== 1 ||
+      group.types[0] !== 'creature' ||
+      group.subtypes !== undefined ||
+      group.token !== undefined
+    ) {
+      return fail(ctx, pos);
+    }
+    const tail = pattern(
+      / are (artifacts|enchantments) in addition to their other types\. the same is true for creature spells you control and creature cards you own that aren['’]t on the battlefield\./iu,
+    )(ctx, first.pos);
+    if (!tail.ok) return tail;
+    const type = (tail.value[1] ?? '').toLowerCase() === 'artifacts' ? 'artifact' : 'enchantment';
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: unzoned(first.value).filter,
+      upTo: false,
+      plural: true,
+      other: false,
+      span: { start: pos, end: first.pos },
+      rule: EVERYWHERE_TYPES,
+    };
+    return {
+      ok: true,
+      value: staticOf(
+        EVERYWHERE_TYPES,
+        subject,
+        { kind: 'creaturesAreTypesEverywhere', types: [type] },
+        pos,
+        tail.pos,
+      ),
+      pos: tail.pos,
+    };
+  },
+});
+
 const GRAVEYARD_ENCORE = 'static.graveyard-cards-have-encore';
 
 /**
@@ -395,3 +470,6 @@ export const SLIVER_LORDS_STATIC_RULES = [
   STATIC_GRAVEYARD_CARDS_HAVE_ENCORE,
   STATIC_GRAVEYARD_CARDS_HAVE_UNEARTH,
 ];
+
+/** Registered before `static.permanents`, which reads the first sentence alone. */
+export const CREATURES_ARE_TYPES_EVERYWHERE_RULES = [STATIC_CREATURES_ARE_TYPES_EVERYWHERE];

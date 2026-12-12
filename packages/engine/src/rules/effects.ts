@@ -151,7 +151,11 @@ import { runExileRandomFromHand } from './exile-random-hand';
 import { runExileUntilFound } from './exile-until-found';
 import { runExplore } from './explore';
 import { fightOnce, isFightingCreature, runFightPairs } from './fight';
-import { runGainFlashbackFromManaCost, runGainFlashbackToTarget } from './flashback-grant';
+import {
+  runGainFlashbackFromManaCost,
+  runGainFlashbackToTarget,
+  runGainUnearth,
+} from './flashback-grant';
 import { runMayCastEachType } from './free-cast-effect';
 import { runEndGoad, runGoad } from './goad';
 import { landCardsToGraveyard } from './graveyard-lands';
@@ -321,6 +325,17 @@ export function runInstruction(
     // CR 608.2d, 119.1 (The Black Gate): the controller of the effect chooses among the players with the most life; with one candidate nothing is asked.
     // "Secretly choose an opponent" (Stalking Leonin): the answer is kept on the permanent, hidden from the other players (`rules/secret-choice.ts`).
     if (instruction.chosen !== null) {
+      if (instruction.remember === true) {
+        // CR 607.2d (Triarch Stalker): the permanent keeps the player chosen, replacing an earlier choice; one that left the battlefield keeps nothing (CR 400.7).
+        const kept = state.objects[res.source];
+        return kept === undefined || kept.zone !== 'battlefield'
+          ? done(state)
+          : done(
+              patchObject(state, res.source, {
+                chosen: { ...kept.chosen, player: instruction.chosen },
+              }),
+            );
+      }
       return instruction.secret === true
         ? rememberSecretChoice(state, res, instruction.chosen)
         : done(state);
@@ -1066,6 +1081,10 @@ export function runInstruction(
       instruction.countsCreatureCard === true &&
       result.newObject !== null &&
       hidden.objects[result.newObject]?.zone === 'exile';
+    const countedArtifactOrLand =
+      instruction.countsArtifactOrLandCard === true &&
+      result.newObject !== null &&
+      hidden.objects[result.newObject]?.zone === 'exile';
     // CR 608.2c (Mass Polymorph: "that many creature cards"): every creature the `exile` effect really exiled counts, a token included (it is exiled, then ceases to exist, CR 111.7).
     const exiledCreature =
       instruction.exiledPower !== undefined &&
@@ -1093,6 +1112,7 @@ export function runInstruction(
       ...(countedNonland ||
       countedReturned ||
       countedCreatureCard ||
+      countedArtifactOrLand ||
       countedToHand ||
       exiledPower !== undefined ||
       exiledCreature
@@ -1104,6 +1124,7 @@ export function runInstruction(
               ...(countedReturned ? { returned: 1 } : {}),
               ...(exiledCreature ? { exiledCreatures: 1 } : {}),
               ...(countedCreatureCard ? { exiledCreatureCards: 1 } : {}),
+              ...(countedArtifactOrLand ? { exiledArtifactOrLandCards: 1 } : {}),
               ...(exiledPower === undefined
                 ? {}
                 : { exiledPowerBy: { [exiledPower.seat]: exiledPower.power } }),
@@ -1343,6 +1364,24 @@ function searchInstructions(
   targets: readonly ChosenTarget[],
 ): Instruction[] {
   const seats = resolvePlayers(state, effect.player, ctx, targets);
+  // CR 201.2, 608.2c (Canoptek Wraith): "which have the same name as the chosen land": the name of the object, as it is or as it last was, read as the search begins.
+  if (effect.sameNameAs !== undefined) {
+    const [ref] = resolveObjects(state, effect.sameNameAs, ctx, targets);
+    const named = ref === undefined ? undefined : objectOrLki(state, ref);
+    const { sameNameAs: _ref, ...rest } = effect;
+    return searchInstructions(
+      state,
+      {
+        ...rest,
+        filter: {
+          ...effect.filter,
+          named: named === undefined || named === null ? '' : derive(state, named).name,
+        },
+      },
+      ctx,
+      targets,
+    );
+  }
   // CR 608.2c (Scholarship Sponsor): "the difference" is each searching player's own, so each seat's most is worked out with that player as "you".
   const perSeat = typeof effect.maxAmount === 'object' && effect.maxAmount.kind === 'statGapToMost';
   const search =
@@ -2015,7 +2054,14 @@ function runEffect(
             obj !== undefined && obj.token === null && derive(state, obj).types.includes('creature')
               ? { countsCreatureCard: true as const }
               : {};
-          return { ...i, ...link, ...lost, ...creatureCard };
+          // CR 608.2c (Canoptek Scarab Swarm): an artifact or land card that really goes to exile is counted too.
+          const artifactOrLandCard =
+            obj !== undefined &&
+            obj.token === null &&
+            derive(state, obj).types.some((t) => t === 'artifact' || t === 'land')
+              ? { countsArtifactOrLandCard: true as const }
+              : {};
+          return { ...i, ...link, ...lost, ...creatureCard, ...artifactOrLandCard };
         }),
       );
       // Spelltwine (CR 608.2c, 400.7j): "those cards" are the cards of both exiles, so the cards the exile before this one moved stay named by `moved`.
@@ -2257,6 +2303,10 @@ function runEffect(
               ...(sel.differentNames === true ? { differentNames: true as const } : {}),
               // CR 205.2a (Grime Gorger): "up to one card of each card type": no two of the cards chosen share a card type.
               ...(sel.onePerCardType === true ? { onePerCardType: true as const } : {}),
+              // CR 202.3 (Technomancer): "with total mana value 6 or less": the cards chosen together stay within the limit.
+              ...(sel.totalManaValueAtMost === undefined
+                ? {}
+                : { totalManaValueAtMost: sel.totalManaValueAtMost }),
               ...(sel.exceptSacrificed === true
                 ? {
                     among: Object.keys(state.objects).filter(
@@ -4409,6 +4459,9 @@ function runEffect(
     case 'gainFlashbackFromManaCost':
       // CR 702.34a, 611.2c: "Each instant and sorcery card in your graveyard gains flashback until end of turn" (rules/flashback-grant.ts).
       return runGainFlashbackFromManaCost(state, res, effect);
+    case 'gainUnearth':
+      // CR 702.84a, 611.2c: "each artifact creature card in your graveyard gains unearth {3} until end of turn" (rules/flashback-grant.ts).
+      return runGainUnearth(state, res, effect);
     case 'gainFlashbackToTarget':
       // CR 702.34a, 611.2c: "target instant or sorcery card in your graveyard gains flashback until end of turn" (rules/flashback-grant.ts).
       return runGainFlashbackToTarget(state, res, effect, ctx, targets);
@@ -6960,6 +7013,7 @@ function runEffect(
             ...(effect.random === true ? { random: true as const } : {}),
             ...(effect.secret === true ? { secret: true as const } : {}),
             ...(effect.moreThanYou === undefined ? {} : { moreThanYou: effect.moreThanYou }),
+            ...(effect.remember === true ? { remember: true as const } : {}),
             chosen: null,
           },
         ],

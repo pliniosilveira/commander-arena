@@ -74,6 +74,20 @@ export function entersChoice(abilities: readonly Ability[]): ChoiceKind | null {
   return hasReadAhead(abilities) ? 'option' : null;
 }
 
+/** Whether `node`, or anything inside it, is a `choosePlayer` that the permanent keeps (`remember`, Triarch Stalker). */
+function keepsChosenPlayer(node: unknown): boolean {
+  if (node === null || typeof node !== 'object') return false;
+  if (Array.isArray(node)) return node.some(keepsChosenPlayer);
+  const o = node as { readonly kind?: unknown; readonly remember?: unknown };
+  if (o.kind === 'choosePlayer' && o.remember === true) return true;
+  return Object.values(o).some(keepsChosenPlayer);
+}
+
+/** Whether one of these abilities chooses an opponent that the permanent keeps as `GameObject.chosen.player` (CR 607.2d, Triarch Stalker), though it asks nothing as it enters. */
+export function remembersChosenPlayer(abilities: readonly Ability[]): boolean {
+  return keepsChosenPlayer(abilities);
+}
+
 /** The ability "As this enters, you may have it become a copy of ..." these abilities have (D-151), or null. A face has at most one. */
 export function entersCopyOf(
   abilities: readonly Ability[],

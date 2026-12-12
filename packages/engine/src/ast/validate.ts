@@ -1123,6 +1123,12 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       if (!Array.isArray(s.types) || s.types.length === 0) {
         issue(out, `${path}.types`, 'giveTypesToPermanentSpells names at least one card type');
       }
+      if (s.onlyTypes !== undefined) {
+        checkEnumList(out, `${path}.onlyTypes`, s.onlyTypes, CARD_TYPES, 'card type');
+        if (!Array.isArray(s.onlyTypes) || s.onlyTypes.length === 0) {
+          issue(out, `${path}.onlyTypes`, 'onlyTypes names at least one card type when present');
+        }
+      }
       break;
     case 'grantUnearthToGraveyardCards':
     case 'grantScavengeToGraveyardCards':
@@ -1737,6 +1743,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
     case 'becomesTapped':
     case 'becomesUntapped':
     case 'becomesMonstrous':
+    case 'becomesCrewed':
     case 'transforms':
     case 'mutates':
     case 'finalChapterResolves':
@@ -2158,6 +2165,16 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
     case 'tappedForMana':
       // CR 605.1b (D-139): "whenever you tap a permanent for {C}, add an additional {C}": the permanents, whose mana it is, which type.
       checkFilter(t.what, `${path}.what`, out);
+      if (
+        t.chosenColor !== undefined &&
+        (t.chosenColor !== true || t.by !== 'you' || t.mana !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.chosenColor`,
+          'chosenColor is true when present, only for by: you and without a type of mana',
+        );
+      }
       if (t.whileMonarch !== undefined && (t.whileMonarch !== true || t.by !== 'you')) {
         issue(
           out,
@@ -2724,6 +2741,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'becomesTapped':
     case 'becomesUntapped':
     case 'becomesMonstrous':
+    case 'becomesCrewed':
     case 'transforms':
     case 'mutates':
     case 'finalChapterResolves':

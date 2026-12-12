@@ -19,7 +19,7 @@ import {
   replicateCostOf,
 } from './rules/alt-costs';
 import { derive } from './rules/derive';
-import { entersChoice, entersOptions } from './rules/enters';
+import { entersChoice, entersOptions, remembersChosenPlayer } from './rules/enters';
 import { hasFuse } from './rules/layouts';
 import { faceOf } from './rules/legality';
 import { cardsOf, isCommanderCardId, meldCardsIssue } from './rules/melded';
@@ -471,11 +471,11 @@ export function checkInvariants(state: GameState): string[] {
     if (obj.chosen !== undefined) {
       const { creatureType, color, cardType, planeswalkerType, lifePaid, player, cardName } =
         obj.chosen;
-      const kinds = new Set(
-        (obj.token === null ? faces.map((f) => f.abilities) : [obj.token.abilities]).map(
-          entersChoice,
-        ),
-      );
+      const abilityLists =
+        obj.token === null ? faces.map((f) => f.abilities) : [obj.token.abilities];
+      const kinds = new Set(abilityLists.map(entersChoice));
+      // CR 607.2d (Triarch Stalker): "choose an opponent" in a triggered ability, kept by the permanent, is a chosen player too.
+      if (abilityLists.some(remembersChosenPlayer)) kinds.add('player');
       if (obj.zone !== 'battlefield' && obj.zone !== 'phased' && obj.emblem !== true) {
         problems.push(`${id} has a choice but is not on the battlefield`);
       }

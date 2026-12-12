@@ -774,6 +774,15 @@ export function describeEvent(
         [event.object],
         'CR 701.37',
       );
+    case 'becameCrewed':
+      // CR 702.122e: a crew ability of the Vehicle resolved.
+      return line(
+        'major',
+        `${label(event.object)} became crewed.`,
+        null,
+        [event.object],
+        'CR 702.122',
+      );
     case 'connived':
       // CR 701.50f: the draw, the discard and the counter have their own lines; this one says which permanent connived.
       return line(

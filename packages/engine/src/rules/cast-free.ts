@@ -95,7 +95,7 @@ export function freeCandidates(
     ins.cards !== undefined
       ? ins.cards.filter((id) => state.objects[id]?.zone === (ins.cardsZone ?? 'library'))
       : ins.objects.kind === 'choose'
-        ? // CR 608.2g: a card of the controller's hand, or (issue 102, Diviner of Mist) of their graveyard, as the filter says.
+        ? // CR 608.2g: a card of the controller's hand, or (issue 102, Diviner of Mist) of their graveyard, as the filter says; with `alsoGraveyard` (Anrakyr the Traveller, "from your hand or graveyard") both.
           ((ins.objects.filter.zone === 'graveyard'
             ? ins.anyGraveyard === true
               ? // Spectral Arcanist (CR 404.1, 608.2g): "from a graveyard": the cards of every player's graveyard, in seat order.
@@ -103,7 +103,9 @@ export function freeCandidates(
               : state.seats[seat]?.graveyard
             : ins.objects.filter.zone === 'command'
               ? state.seats[seat]?.command
-              : state.seats[seat]?.hand
+              : ins.objects.alsoGraveyard === true && ins.objects.filter.zone === 'hand'
+                ? [...(state.seats[seat]?.hand ?? []), ...(state.seats[seat]?.graveyard ?? [])]
+                : state.seats[seat]?.hand
           )?.filter((id) => {
             const card = state.objects[id];
             return (
@@ -117,7 +119,9 @@ export function freeCandidates(
                   zone:
                     ins.objects.filter.zone === 'graveyard' || ins.objects.filter.zone === 'command'
                       ? ins.objects.filter.zone
-                      : 'hand',
+                      : card.zone === 'graveyard' && ins.objects.alsoGraveyard === true
+                        ? 'graveyard'
+                        : 'hand',
                 },
                 ctx,
               )
@@ -184,8 +188,10 @@ export function runCastFree(
   // CR 608.2c (issue 100): "If you don't": nothing is done until a spell is cast, so what "if you do" reads starts again at 0 (`resetPerformed`).
   if (legal.length === 0) return { ...done(state), resetPerformed: true };
   const first = state.objects[legal[0] as ObjectId]?.zone;
-  const zone =
-    first === 'exile'
+  const both = ins.objects.kind === 'choose' && ins.objects.alsoGraveyard === true;
+  const zone = both
+    ? 'hand'
+    : first === 'exile'
       ? 'exile'
       : first === 'library'
         ? 'library'
@@ -205,6 +211,7 @@ export function runCastFree(
       source: res.object,
       purpose: 'cast',
       zone,
+      ...(both ? { alsoGraveyard: true as const } : {}),
       legal,
       // Spelltwine (CR 608.2g): "cast the copies if able" leaves no choice to cast none while a copy can be cast.
       min: ins.mandatory === true ? 1 : 0,
@@ -231,11 +238,13 @@ export function runCastFree(
                     : ins.cards !== undefined
                       ? 'a card from among those you looked at'
                       : ins.objects.kind === 'choose'
-                        ? ins.objects.filter.zone === 'graveyard'
-                          ? 'a card from your graveyard'
-                          : ins.objects.filter.zone === 'command'
-                            ? 'your commander from the command zone'
-                            : 'a card from your hand'
+                        ? ins.objects.alsoGraveyard === true
+                          ? 'a card from your hand or graveyard'
+                          : ins.objects.filter.zone === 'graveyard'
+                            ? 'a card from your graveyard'
+                            : ins.objects.filter.zone === 'command'
+                              ? 'your commander from the command zone'
+                              : 'a card from your hand'
                         : 'the exiled card'
             } ${
               ins.paying === true

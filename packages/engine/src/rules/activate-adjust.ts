@@ -16,6 +16,7 @@ import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
 import { abilityIncreaseSources, abilityReductionSources } from './derive-statics';
 import { matchesFilter, powerOfObject } from './select';
+import { staticConditionHolds } from './static-conditions';
 import { reduceGeneric, withX, xSymbolCount } from './x-value';
 
 const NUMERIC = /^\d+$/u;
@@ -192,6 +193,8 @@ function objectsReductionsFor(
     ) {
       continue;
     }
+    // Convergence of Dominion (CR 611.3a): "As long as you control your commander, ..." is read as the ability is activated.
+    if (s.condition !== undefined && !staticConditionHolds(state, s.condition, s.object)) continue;
     const ctx = { controller: controllerOf(state, s.object), source: s.object.id };
     if (matchesFilter(state, source, s.objects, ctx)) {
       const by = Math.max(0, amountOf(state, s.amount, ctx, []));

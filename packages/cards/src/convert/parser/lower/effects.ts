@@ -53,11 +53,13 @@ import { BOLSTER_LOWERINGS } from './bolster';
 import { BOTTOM_GRAVEYARD_LOWERINGS } from './bottom-graveyard';
 import { CANT_GAIN_LIFE_LOWERINGS } from './cant-gain-life';
 import { CASE_LOWERINGS } from './case-solved';
+import { CAST_HAND_OR_GRAVEYARD_FOR_LIFE } from './cast-hand-graveyard-life';
 import { CATS_DOGS_G5_LOWERINGS } from './cats-dogs-g5';
 import { CHANGE_TARGET } from './change-target';
 import { CHOOSE_A_PLAYER_LOWERINGS } from './choose-a-player';
 import { CHOOSE_COPY_PAY_LOWERINGS } from './choose-copy-pay';
 import { CHOOSE_CREATURE_AND_OPPONENT_LOWERINGS } from './choose-creature-and-opponent';
+import { CHOOSE_LAND_SEARCH_SAME_NAME_LOWERINGS } from './choose-land-search-same-name';
 import { CHOOSE_NEW_TARGETS_LOWERINGS } from './choose-new-targets';
 import { CHOOSE_ONE_OF_THEM_LOWERINGS } from './choose-one-of-them';
 import { CHOOSE_PER_OPPONENT_LOWERINGS } from './choose-per-opponent';
@@ -298,6 +300,8 @@ import { RECRUIT_LOWERINGS } from './recruit';
 import { RETURN_AS_AURA_LOWERINGS } from './return-as-aura';
 import { RETURN_CONTROL_LOWERINGS } from './return-control';
 import { MAY_HAVE_PLAYER_RETURN_THEN_CHOSEN_PUT } from './return-then-chosen-put';
+import { RETURN_TOTAL_MANA_VALUE_LOWERINGS } from './return-total-mana-value';
+import { RETURN_TARGETS_WITH_COUNTER_ARTIFACTS } from './return-total-mana-value-artifacts';
 import { RETURNED_LAND_LOWERINGS } from './returned-land';
 import { REVEAL_CHOSEN_TYPE_LOWERINGS } from './reveal-chosen-type';
 import { REVEAL_COMPARE_LOWERINGS } from './reveal-compare';
@@ -4540,6 +4544,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...DEATH_TOLL_WINTER_LOWERINGS,
   // Eerie Ultimatum (issue 140): "return any number of permanent cards with different names from your graveyard to the battlefield".
   ...EERIE_ULTIMATUM_LOWERINGS,
+  ...RETURN_TOTAL_MANA_VALUE_LOWERINGS,
+  ...CHOOSE_LAND_SEARCH_SAME_NAME_LOWERINGS,
   // Kynaios and Tiro of Meletis (issue 140): each player may put a land card from their hand onto the battlefield, then each opponent who didn't draws a card.
   ...PLAYERS_PUT_FROM_HAND_LOWERINGS,
   ...PARTY_TIME_LIBRARY_LOWERINGS,
@@ -4675,6 +4681,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   // Quandrix Unlimited deck, group D2: reveal X cards or until X cards of a kind, the cards of the kind onto the battlefield tapped.
   ...QUANDRIX_D2_LOWERINGS,
   ...EXILE_UNTIL_CAST_LOWERINGS,
+  CAST_HAND_OR_GRAVEYARD_FOR_LIFE,
+  RETURN_TARGETS_WITH_COUNTER_ARTIFACTS,
   ...MISC1_LOWERINGS,
   ...DAMAGE_BATCH_LOWERINGS,
   ...SUSPECT_LOWERINGS,

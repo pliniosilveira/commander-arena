@@ -4,7 +4,7 @@
  * that aren't on the battlefield." (`giveChosenCreatureType`, CR 613.1d) and "Each Sliver creature card in your graveyard has encore {X}, where X is its mana value."
  * (`grantEncoreToGraveyardCards`, CR 702.141a).
  */
-import type { Ability, ObjectFilter } from '@commander-arena/engine';
+import type { Ability, CardType, ObjectFilter } from '@commander-arena/engine';
 import type { IrAbility, IrNoun, IrStaticEffect } from '../ir/types';
 import { lowerCost } from './costs';
 import { type FeatureRef, missingFeatures } from './features';
@@ -16,6 +16,7 @@ type Static = Extract<IrAbility, { kind: 'static' }>;
 const KINDS = [
   'legendRuleDoesntApply',
   'chosenTypeGroups',
+  'creaturesAreTypesEverywhere',
   'graveyardEncore',
   'graveyardScavenge',
   'graveyardUnearth',
@@ -32,6 +33,12 @@ export function sliverLordNeeds(effect: IrStaticEffect): readonly FeatureRef[] {
       return ['static:legendRuleDoesntApply'];
     case 'chosenTypeGroups':
       return ['static:giveChosenCreatureType'];
+    case 'creaturesAreTypesEverywhere':
+      return [
+        'static:setTypes',
+        'static:giveTypesToPermanentSpells',
+        'static:giveTypesToCardsOffBattlefield',
+      ];
     case 'graveyardEncore':
       return ['static:grantEncoreToGraveyardCards'];
     case 'graveyardScavenge':
@@ -46,6 +53,9 @@ export function sliverLordNeeds(effect: IrStaticEffect): readonly FeatureRef[] {
 export const SLIVER_LORD_NEEDS: readonly FeatureRef[] = [
   'static:legendRuleDoesntApply',
   'static:giveChosenCreatureType',
+  'static:setTypes',
+  'static:giveTypesToPermanentSpells',
+  'static:giveTypesToCardsOffBattlefield',
   'static:grantEncoreToGraveyardCards',
   'static:grantScavengeToGraveyardCards',
   'static:grantUnearthToGraveyardCards',
@@ -141,6 +151,38 @@ export function lowerSliverLordStatic(ability: Static): LowerResult<readonly Abi
     return {
       ok: true,
       value: [{ kind: 'static', static: { kind: 'legendRuleDoesntApply', what: what.value } }],
+      rule: ability.rule,
+    };
+  }
+  // CR 613.1d, 205.1b (Biotransference): three statics in layer 4, for the creatures on the battlefield, the creature spells on the stack and the creature cards elsewhere.
+  if (effect.kind === 'creaturesAreTypesEverywhere') {
+    const types = effect.types as CardType[];
+    const { zone: _zone, controller: _controller, ...kind } = what.value;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'static',
+          static: {
+            kind: 'setTypes',
+            subject: { kind: 'filter', filter: what.value },
+            types,
+            additive: true,
+          },
+        },
+        {
+          kind: 'static',
+          static: { kind: 'giveTypesToPermanentSpells', types, onlyTypes: ['creature'] },
+        },
+        {
+          kind: 'static',
+          static: {
+            kind: 'giveTypesToCardsOffBattlefield',
+            what: { ...kind, controller: 'you' },
+            types,
+          },
+        },
+      ],
       rule: ability.rule,
     };
   }

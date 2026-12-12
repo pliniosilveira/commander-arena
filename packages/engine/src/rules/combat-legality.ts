@@ -164,14 +164,17 @@ function controlsLandWalked(state: GameState, defender: SeatId, landType: string
 }
 
 /**
- * How many creatures must block `attacker` if any do: two for menace (CR 702.111b), three for "can't be blocked except by three or more creatures" (CR 509.1b), otherwise one;
- * the larger when it has both.
+ * How many creatures must block `attacker` if any do: two for menace (CR 702.111b), three or six for "can't be blocked except by three (six) or more creatures" (CR 509.1b),
+ * otherwise one; the larger when it has several.
  */
 export function minBlockersOf(state: GameState, attacker: GameObject): number {
   const menace = hasKeyword(state, attacker, 'menace') ? 2 : 1;
-  return hasRestriction(state, attacker, 'cantBeBlockedExceptByThreeOrMore')
+  const three = hasRestriction(state, attacker, 'cantBeBlockedExceptByThreeOrMore')
     ? Math.max(menace, 3)
     : menace;
+  return hasRestriction(state, attacker, 'cantBeBlockedExceptBySixOrMore')
+    ? Math.max(three, 6)
+    : three;
 }
 
 /**
@@ -199,7 +202,8 @@ function evades(state: GameState, blocker: GameObject, attacker: GameObject): bo
   if (
     a.restrictions.includes('cantBeBlockedByMoreThanOne') &&
     (abilitiesHaveKeyword(a.abilities, 'menace') ||
-      a.restrictions.includes('cantBeBlockedExceptByThreeOrMore'))
+      a.restrictions.includes('cantBeBlockedExceptByThreeOrMore') ||
+      a.restrictions.includes('cantBeBlockedExceptBySixOrMore'))
   ) {
     return true;
   }
@@ -466,7 +470,7 @@ export function validateBlocks(
       return 'That attacker cannot be blocked by more than one creature';
     }
   }
-  // CR 509.1b, 702.111b: a creature with menace can't be blocked except by two or more creatures, and one that "can't be blocked except by three or more creatures" needs three.
+  // CR 509.1b, 702.111b: a creature with menace can't be blocked except by two or more creatures, and one that "can't be blocked except by three (six) or more creatures" needs that many.
   for (const [attacker, count] of perAttacker) {
     const need = minBlockersOf(state, getObject(state, attacker));
     if (count < need) {

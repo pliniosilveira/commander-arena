@@ -185,6 +185,21 @@ export function priorityOptions(state: GameState, seat: SeatId): PriorityOption[
         }
         continue;
       }
+      // CR 605.3b, 202.3, 701.21a (Illuminor Szeras): the mana is the mana value of the permanent given up, so one play for each permanent that may be: the activation names it
+      // when there is more than one (`activateManaAbility`).
+      if (ability.production.kind === 'perSacrificedManaValue') {
+        if (gives.length === 0) continue;
+        for (const sacrifice of gives.length >= 2 ? gives : [undefined]) {
+          options.push({
+            kind: 'activateAbility',
+            source: id,
+            abilityIndex,
+            color: null,
+            ...(sacrifice === undefined ? {} : { sacrifice }),
+          });
+        }
+        continue;
+      }
       // CR 118.3, 601.2b (Sunken Palace): "Exile seven cards from your graveyard": the player may choose the cards (`Action.exiled`) when the graveyard holds more than the cost exiles;
       // the one option stands for the default choice (the oldest cards), and any valid choice is accepted.
       const exileCost = exileCostOf(ability);

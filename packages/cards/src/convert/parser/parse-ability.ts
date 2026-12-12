@@ -445,6 +445,22 @@ function readOther(sk: AbilitySkeleton, rules: RuleLookup): ParseOutcome {
   if (keyword.ok) return { ok: true, abilities: keyword.value, recognised: keyword.recognised };
   failures.push(failureOf(keyword, 0, keyword.progress > 0 ? 'keyword' : null, 'keyword.line', []));
   if (sk.face === 'spell') {
+    // CR 113.6b (Their Number Is Legion): "You may cast this card from your graveyard." on an instant or sorcery is the card's own permission, not a clause of the spell: read as the
+    // static ability it is before the spell text, which would take it for the effect of a triggered ability that works from the graveyard.
+    if (/^you may cast this card from your graveyard/iu.test(sk.text)) {
+      const permission = runDetailed(
+        family<IrStatic>('static', { only: ['static.cast-from-graveyard'] }),
+        sk.text,
+        0,
+        end,
+        rules,
+      );
+      if (permission.ok) {
+        const s = permission.value;
+        const ability: IrAbility = { kind: 'static', statement: s, span: s.span, rule: s.rule };
+        return { ok: true, abilities: [ability], recognised: permission.recognised };
+      }
+    }
     const body = readBody(sk, rules, [], 'spell.effect', SPELL_SENTENCE);
     if (body.ok) {
       const spell: IrAbility = {

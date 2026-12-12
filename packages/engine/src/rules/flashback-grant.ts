@@ -54,6 +54,39 @@ export function runGainFlashbackFromManaCost(
 }
 
 /**
+ * "Each artifact creature card in your graveyard gains unearth {3} until end of turn" (Ghost Ark, CR 702.84a, 611.2a, 611.2c): one continuous effect that names the cards of the controller's
+ * graveyard the filter describes as the effect resolves, until the end of the turn. It does nothing when there are none.
+ */
+export function runGainUnearth(
+  state: GameState,
+  res: ResolutionContext,
+  effect: Extract<Effect, { kind: 'gainUnearth' }>,
+): StepOutcome {
+  const cards = getSeat(state, res.controller).graveyard.filter((id) => {
+    const card = state.objects[id];
+    return (
+      card !== undefined &&
+      matchesFilter(
+        state,
+        card,
+        { ...effect.what, zone: 'graveyard' },
+        { controller: res.controller, source: res.source },
+      )
+    );
+  });
+  if (cards.length === 0) return done(state);
+  const [timestamp, stamped] = allocateTimestamp(state);
+  const created: ContinuousEffect = {
+    id: `ce${timestamp}`,
+    timestamp,
+    objects: cards,
+    until: 'endOfTurn',
+    change: { kind: 'grantUnearth', cost: effect.cost },
+  };
+  return done({ ...stamped, continuousEffects: [...stamped.continuousEffects, created] });
+}
+
+/**
  * "Target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost." (CR 702.34a, 611.2a, 611.2c): one continuous
  * effect that names each card the selector names that is in the graveyard of the controller (its owner) as the effect resolves. A target that left the graveyard is a new object and
  * gets nothing (CR 400.7, 608.2b).

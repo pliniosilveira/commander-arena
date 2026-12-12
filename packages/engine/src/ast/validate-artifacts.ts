@@ -152,7 +152,8 @@ function checkLinkedExile(face: CardFace, path: string, out: AstIssue[]): void {
           // Evendo Brushrazer (CR 607.2a): "you may play cards exiled with this creature".
           a.static?.kind === 'playFromLinkedExile' ||
           // Issue 102 (Steward of the Harvest): "all activated abilities of all land cards exiled with ~".
-          a.static?.kind === 'grantActivatedAbilitiesOfLinkedExile')) ||
+          (a.static?.kind === 'grantActivatedAbilitiesOfLinkedExile' &&
+            a.static.yourGraveyard !== true))) ||
       // Shelob, Dread Weaver (CR 607.2a): "Put a creature card exiled with ~ into its owner's graveyard" as a cost reads the cards the permanent exiled.
       (a?.kind === 'activated' &&
         JSON.stringify(a.cost ?? null).includes('"putLinkedExileInGraveyard"')) ||

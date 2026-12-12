@@ -165,6 +165,11 @@ export function sacrificeOf(
 }
 
 /** The permanent a `{ kind: 'target' }` sacrifice cost names (Enchanter's Bane): the cost sacrifices that one permanent and nothing else. */
+/** The permanent the ability belongs to, sacrificed as a cost (Canoptek Wraith, "you may pay {3} and sacrifice it"): the cost sacrifices that one permanent and nothing else. */
+function sacrificesThis(cost: readonly Cost[]): boolean {
+  return cost.some((c) => c.kind === 'sacrifice' && 'kind' in c.what && c.what.kind === 'this');
+}
+
 function sacrificesTarget(cost: readonly Cost[]): boolean {
   return cost.some((c) => c.kind === 'sacrifice' && 'kind' in c.what && c.what.kind === 'target');
 }
@@ -188,6 +193,18 @@ function unlessSacrificeChoices(
       controllerOf(state, obj) === payer &&
       sacrificeCandidates(state, payer, source, {}).includes(only)
         ? [only]
+        : [];
+    return { legal, count: 1 };
+  }
+  // CR 701.21a (Canoptek Wraith): the permanent itself, when the payer still controls it and it can be sacrificed.
+  if (sacrificesThis(cost)) {
+    const obj = source === null ? undefined : state.objects[source];
+    const legal =
+      source !== null &&
+      obj?.zone === 'battlefield' &&
+      controllerOf(state, obj) === payer &&
+      sacrificeCandidates(state, payer, source, {}).includes(source)
+        ? [source]
         : [];
     return { legal, count: 1 };
   }

@@ -440,6 +440,12 @@ export function checkStaticCondition(
     checkCondition(condition, `${path}.condition`, out);
     return;
   }
+  // Convergence of Dominion (CR 611.3a, 601.2f): "As long as you control your commander, activated abilities of cards in your graveyard cost {2} less to activate": read as the ability is
+  // activated (`rules/activate-adjust.ts`, with `staticConditionHolds`), which no layer changes. Only the reduction of the abilities of objects `objects` names.
+  if (s?.kind === 'abilityCostReduction' && s.abilities === 'ofObjects') {
+    checkCondition(condition, `${path}.condition`, out);
+    return;
+  }
   // CR 702.187b (Mayhem): "As long as you discarded this card this turn, you may cast it from your graveyard": the card's own permission, read as the spell is cast (`rules/legality.ts`,
   // with `evaluateCondition`) from the turn log, which no layer changes.
   if (s?.kind === 'castFromGraveyard' && condition?.kind === 'thisDiscardedThisTurn') {

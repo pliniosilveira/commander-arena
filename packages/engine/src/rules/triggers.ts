@@ -758,6 +758,9 @@ function occurrences(
     case 'mutates':
       // CR 702.140d: the merged permanent a mutating creature spell merged with (the same object as before, CR 730.2b).
       return event.kind === 'mutated' ? [{ subject: event.object, seat: null }] : [];
+    case 'becomesCrewed':
+      // CR 702.122e: the Vehicle whose crew ability resolved.
+      return event.kind === 'becameCrewed' ? [{ subject: event.object, seat: null }] : [];
     case 'becomesMonstrous':
       // CR 701.37a, 701.37b: the permanent that became monstrous.
       return event.kind === 'becameMonstrous' ? [{ subject: event.object, seat: null }] : [];
@@ -1537,6 +1540,7 @@ function matches(
     case 'dealtDamage':
     case 'becomesUntapped':
     case 'becomesMonstrous':
+    case 'becomesCrewed':
     case 'transforms':
     case 'mutates':
     case 'finalChapterResolves':
@@ -2091,6 +2095,7 @@ function isRelevant(event: GameEvent): boolean {
     case 'transformed': // CR 701.27e
     case 'mutated': // CR 702.140d: "Whenever this creature mutates"
     case 'becameMonstrous': // CR 701.37: "When this creature becomes monstrous"
+    case 'becameCrewed': // CR 702.122e: "Whenever this Vehicle becomes crewed"
     case 'explored': // CR 701.44a
     case 'fought': // CR 701.14a (Foe-Razer Regent): "whenever a creature you control fights"
     case 'connived': // CR 701.50f

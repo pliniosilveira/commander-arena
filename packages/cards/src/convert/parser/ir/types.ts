@@ -404,6 +404,8 @@ export interface IrFilter {
   readonly attackingYou?: true | 'orPlaneswalkers';
   /** "creatures attacking your opponents and/or planeswalkers they control" (stage P65, D-218, CR 508.1b, 506.3): attackers of an opponent or of a permanent of an opponent. */
   readonly attackingOpponents?: true | 'players' | 'triggerAttacked';
+  /** "creatures attacking the last chosen player" (Triarch Stalker, CR 508.1b, 607.2d): attackers whose attack target is the player the source chose. */
+  readonly attackingChosenPlayer?: true;
   /** "attacking or blocking creatures" (stage P68, D-229, CR 506.4, 509.1g): creatures declared as attackers or as blockers that are still in combat. */
   readonly attackingOrBlocking?: true;
   /** "attacking creatures" (stage P31, CR 508.1k): creatures that are attacking, whoever they attack. */
@@ -676,6 +678,8 @@ export interface IrFilter {
    * most this number; the engine's `TargetSpec.totalPowerAtMost`. Read only by the target slot of a noun of any number of targets (`declareTarget`).
    */
   readonly totalPowerAtMost?: number;
+  /** "up to three target creature cards with total mana value 8 or less in your graveyard" (The War in Heaven, CR 115.1, 202.3): the engine's `TargetSpec.totalManaValueAtMost`, read by the target slot of a noun of up to a number of targets (`declareTarget`). */
+  readonly totalManaValueAtMost?: number;
   /** "with power greater than or equal to the chosen number" (Expel the Interlopers, CR 208.1, 608.2c): the engine's `powerAtLeastChosenNumber`, read by the group of an effect. */
   readonly powerAtLeastChosenNumber?: true;
   /** "with power greater than or equal to that result" (Valiant Endeavor, CR 208.1, 706.3): the engine's `powerAtLeastDieResult`, read by the group of an effect after a die roll. */
@@ -1024,6 +1028,7 @@ export type IrAmount =
         | 'discardedTypeCount'
         | 'exiledCreatures'
         | 'exiledCreatureCards'
+        | 'exiledArtifactOrLandCards'
         | 'damageDealt'
         | 'objectsDamaged'
         | 'excessDamageDealt'
@@ -2489,6 +2494,8 @@ export interface IrTrigger extends IrNode {
     | 'endOfCombat';
   /** 'tappedForMana': "for {C}" (stage P31, CR 106.12): the type of mana the tapped permanent made; left out for "for mana". */
   readonly mana?: string;
+  /** 'tappedForMana' "a land's ability causes you to add one or more mana of the chosen color" (Caged Sun, CR 106.12, 607.2d): the mana made includes the color the source chose. */
+  readonly chosenColor?: true;
   /**
    * 'combatDamageBatch': "two or more ..." (stage P31, CR 603.2c): the fewest sources; left out for "one or more". 'attackBatch' (stage
    * P33, D-150, CR 508.1): the fewest attackers declared that match `subject` (all of them when it is left out). 'playsCard' (Death Toll deck, group D, CR 205.2a): the fewest card
@@ -2642,6 +2649,8 @@ export type IrRestrictionKind =
   | 'cantBeBlockedByMoreThanOne'
   // "~ can't be blocked except by three or more creatures" (Hosts of Mordor deck, CR 509.1b): like menace, with three blockers.
   | 'cantBeBlockedExceptByThreeOrMore'
+  // "~ can't be blocked except by six or more creatures" (Hexmark Destroyer, CR 509.1b).
+  | 'cantBeBlockedExceptBySixOrMore'
   | 'mustBeBlocked'
   // "~ must be blocked by exactly one creature if able" (Nacatl War-Pride, CR 509.1c): only of `~` itself.
   | 'mustBeBlockedByExactlyOne'
@@ -2810,7 +2819,10 @@ export type IrStaticEffect =
   | {
       readonly kind: 'graveyardAbilityCostReduction';
       readonly amount: number;
+      /** No card type: the abilities of every card of the graveyard (Convergence of Dominion). */
       readonly types: readonly string[];
+      /** "This effect can't reduce the mana in that ability's activation cost to less than one mana": the mana left in the cost. */
+      readonly minTotal?: number;
     }
   // "Activated abilities of Foods you control cost {1} less to activate." (Food and Fellowship deck, group B, CR 601.2f, 602.2b, 118.7): the generic mana taken off the
   // abilities of the permanents `objects` names (a plural noun with no determiner), whoever activates them.
@@ -3010,7 +3022,12 @@ export type IrStaticEffect =
    * "Creatures you control have all activated abilities of all land cards exiled with ~." (issue 102, Steward of the Harvest, CR 613.1f, 607.2a): the activated abilities of the cards
    * the permanent exiled with its linked ability, given to the subject group.
    */
-  | { readonly kind: 'grantActivatedAbilitiesOfLinkedExile'; readonly from: IrFilter }
+  | {
+      readonly kind: 'grantActivatedAbilitiesOfLinkedExile';
+      readonly from: IrFilter;
+      /** Trazyn the Infinite: the cards are those of the controller's graveyard, not the exiled ones. */
+      readonly yourGraveyard?: true;
+    }
   /**
    * "~ can't attack or block unless you control another creature with power 4 or greater" (stage P32, D-147, CR 508.1a, 509.1a): the
    * restrictions (`cantAttack`, `cantBlock` or both) that hold unless the condition does. The subject is `~`.
@@ -3487,6 +3504,12 @@ export type IrStaticEffect =
    * creature spells and cards outside the battlefield are named by the second sentence.
    */
   | { readonly kind: 'chosenTypeGroups' }
+  /**
+   * "Creatures you control are artifacts in addition to their other types. The same is true for creature spells you control and creature cards you own that aren't on the battlefield."
+   * (Biotransference, CR 613.1d, 205.1b, 604.3): the subject is the creatures of the controller; `types` are the card types they gain, and the creature spells and cards outside the
+   * battlefield are named by the second sentence.
+   */
+  | { readonly kind: 'creaturesAreTypesEverywhere'; readonly types: readonly string[] }
   /**
    * "Each Sliver creature card in your graveyard has encore {X}, where X is its mana value." (issue 133, CR 702.141a, 613.1f): the creature cards of `cards` in the graveyard of the controller
    * (the statement's subject, `you`) have Encore with the cost the mana value of the card.

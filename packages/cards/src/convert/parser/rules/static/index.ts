@@ -92,7 +92,7 @@ import { SAME_NAME_GOADED_STATIC_RULES } from './same-name-goaded';
 import { SHALAI_STATIC_RULES } from './shalai';
 import { SKIP_EXTRA_TURNS_STATIC_RULES } from './skip-extra-turns';
 import { SKYBONDER_STATIC_RULES } from './skybonder';
-import { SLIVER_LORDS_STATIC_RULES } from './sliver-lords';
+import { CREATURES_ARE_TYPES_EVERYWHERE_RULES, SLIVER_LORDS_STATIC_RULES } from './sliver-lords';
 import { SPELL_KEYWORD_GRANT_STATIC_RULES } from './spell-keyword-grant';
 import { STUN_LOCK_STATIC_RULES } from './stun-lock';
 import { TREASURE_SPELL_GRANT_STATIC_RULES } from './treasure-spell-grant';
@@ -174,6 +174,8 @@ export const STATIC_RULES = [
   ...ANGEL_PLANESWALKER_GRANT_RULES,
   // Treeshaker Chimera: "All creatures able to block ~ do so.", whose first words are those of `static.permanents`.
   ...LURE_STATIC_RULES,
+  // Biotransference: "Creatures you control are artifacts in addition to their other types. The same is true for ..."
+  ...CREATURES_ARE_TYPES_EVERYWHERE_RULES,
   ...GRANT_STATIC_RULES,
   // Multiclass Baldric: "Equipped creature has lifelink if you control a Cleric, deathtouch if ...", "As long as you have a full party, prevent all damage that would be dealt to equipped creature."
   ...ATTACHED_CONDITION_STATIC_RULES,

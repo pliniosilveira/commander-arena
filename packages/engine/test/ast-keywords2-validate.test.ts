@@ -246,7 +246,11 @@ describe('what is refused', () => {
     expect(pay([{ kind: 'mana', symbols: ['W/B'] }])).toEqual([]);
     expect(pay([{ kind: 'payLife', amount: 2 }])).toEqual([]);
     expect(pay([{ kind: 'mana', symbols: ['X'] }]).length).toBeGreaterThan(0);
-    expect(pay([{ kind: 'sacrifice', what: { kind: 'this' } }]).length).toBeGreaterThan(0);
+    // CR 118.12: "you may pay {3} and sacrifice it" (the permanent itself) runs; another sacrifice does not.
+    expect(pay([{ kind: 'sacrifice', what: { kind: 'this' } }])).toEqual([]);
+    expect(
+      pay([{ kind: 'sacrifice', what: { kind: 'filter', filter: { types: ['land'] } } }]).length,
+    ).toBeGreaterThan(0);
     expect(pay([{ kind: 'tap' }]).length).toBeGreaterThan(0);
     expect(pay([]).length).toBeGreaterThan(0);
   });

@@ -599,11 +599,38 @@ function lowerManaAbility(
     if (mana === undefined) return failure(ability);
     production = { kind: 'perCounterRemoved', mana, counter: cost.counter };
   }
+  // "Add an amount of {B} equal to the sacrificed creature's mana value." (Illuminor Szeras, CR 106.1, 202.3, 605.3b, 701.21a): the fixed mana of one symbol once for each point of mana
+  // value of the permanent the one cost of the ability sacrifices, a kind of permanent (not the permanent itself, `validateCard` refuses that too).
+  const times = add.args.times;
+  const eachSacrificed =
+    times?.kind === 'manaValueOf' && times.of.det === 'sacrificed' && removing.length === 0;
+  if (eachSacrificed) {
+    const gives = costs.value.filter((c) => c.kind === 'sacrifice');
+    const [only] = gives;
+    if (
+      production.kind !== 'fixed' ||
+      production.mana.length !== 1 ||
+      production.times !== undefined ||
+      production.staysUntilEndOfTurn !== undefined ||
+      production.staysUntilEndOfCombat !== undefined ||
+      gives.length !== 1 ||
+      only?.kind !== 'sacrifice' ||
+      'kind' in only.what
+    ) {
+      return failure(ability);
+    }
+    const [mana] = production.mana;
+    if (mana === undefined) return failure(ability);
+    production = { kind: 'perSacrificedManaValue', mana };
+  }
   // "Add {C} for each charge counter on ~." (Quandrix Unlimited group E), "Add {U} for each artifact you control." (Uthros, Titanic Godcore; CR 605.1a, 106.1): the fixed mana as many
   // times as the amount says, read as the ability is activated. An amount that is not a state amount (X, a target) has nothing to read it from, and a cost that gives up a permanent or
   // takes counters off could change the count: neither is read (`validateCard` refuses them too).
   const countsOwnCounters =
-    add.args.times !== undefined && production.kind === 'fixed' && removing.length === 0;
+    add.args.times !== undefined &&
+    production.kind === 'fixed' &&
+    removing.length === 0 &&
+    !eachSacrificed;
   if (countsOwnCounters && production.kind === 'fixed') {
     const times = amountArg(add, 'times', trial);
     if (!times.ok) return times;
@@ -622,7 +649,8 @@ function lowerManaAbility(
     add.args.times !== undefined &&
     production.kind !== 'fixed' &&
     production.kind !== 'anyColorAmount' &&
-    production.kind !== 'perCounterRemoved'
+    production.kind !== 'perCounterRemoved' &&
+    production.kind !== 'perSacrificedManaValue'
   ) {
     return failure(ability);
   }

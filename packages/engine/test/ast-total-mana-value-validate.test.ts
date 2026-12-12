@@ -34,6 +34,11 @@ describe('totalManaValueAtMost', () => {
     expect(issues({ what, anyNumber: true, totalManaValueAtMost: 3 })).toEqual([]);
   });
 
+  test('up to a number of targets is valid, and a fixed number is not', () => {
+    expect(issues({ what, min: 0, max: 3, totalManaValueAtMost: 8 })).toEqual([]);
+    expect(issues({ what, min: 1, max: 3, totalManaValueAtMost: 8 })).not.toEqual([]);
+  });
+
   test('X is valid in a spell with an X', () => {
     expect(issues({ what, anyNumber: true, totalManaValueAtMost: { kind: 'x' } }, true)).toEqual(
       [],

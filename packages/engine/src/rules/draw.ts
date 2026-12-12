@@ -203,6 +203,31 @@ export function runDraw(
   const instruction = input;
   const r = drawCard(state, instruction.seat, instruction.commanderChoice);
   if (r.kind === 'needsDecision') return { state, events: [], front: [], needs: r.decision };
+  // CR 614.1a, 614.11 (Out of the Tombs): the draw is replaced by returning a creature card of the graveyard, which its player chooses: a resolving effect asks as it would for any card.
+  if (r.kind === 'needsReturn') {
+    return {
+      ...done(
+        state,
+        [{ kind: 'drawSkipped', seat: instruction.seat, source: r.source }],
+        [
+          {
+            kind: 'effect',
+            effect: {
+              kind: 'moveToZone',
+              objects: {
+                kind: 'choose',
+                filter: { ...r.filter, zone: 'graveyard', controller: 'you' },
+              },
+              to: 'battlefield',
+            },
+            as: instruction.seat,
+          },
+          ...restOf(instruction),
+        ],
+      ),
+      performed: 0,
+    };
+  }
   const rest = restOf(instruction);
   // D-131: "for each opponent who drew a card this way" counts a player once, at their first card drawn.
   const drew = r.events.some((e) => e.kind === 'cardDrawn');

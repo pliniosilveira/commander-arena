@@ -815,7 +815,8 @@ function linkExile(abilities: readonly Ability[]): {
       (a.static.kind === 'takeFromLinkedExile' ||
         // Evendo Brushrazer (CR 607.2a): "you may play cards exiled with ~" reads the cards the permanent exiled.
         a.static.kind === 'playFromLinkedExile' ||
-        a.static.kind === 'grantActivatedAbilitiesOfLinkedExile')) ||
+        (a.static.kind === 'grantActivatedAbilitiesOfLinkedExile' &&
+          a.static.yourGraveyard !== true))) ||
     ((a.kind === 'triggered' || a.kind === 'activated') &&
       (choosesFromLinkedExile(a.effect) ||
         // Lorehold group 2 (CR 607.2a): "Choose target card exiled with ~": a target slot of the cards the permanent exiled.

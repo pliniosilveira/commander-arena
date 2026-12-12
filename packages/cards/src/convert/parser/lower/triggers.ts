@@ -78,6 +78,7 @@ const TRIGGER_KIND = {
   becomesTapped: 'becomesTapped',
   becomesUntapped: 'becomesUntapped',
   becomesMonstrous: 'becomesMonstrous',
+  becomesCrewed: 'becomesCrewed',
   transforms: 'transforms',
   mutates: 'mutates',
   turnedFaceUp: 'turnedFaceUp',
@@ -525,6 +526,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     case 'becomesUnblocked':
     case 'becomesUntapped':
     case 'becomesMonstrous':
+    case 'becomesCrewed':
     case 'transforms':
     case 'mutates': {
       const what = whatOf(t, ctx);
@@ -674,6 +676,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         what: filter.value,
         by: 'you',
         ...(mana === undefined ? {} : { mana }),
+        ...(t.chosenColor === true ? { chosenColor: true as const } : {}),
         ...(t.whileMonarch === true ? { whileMonarch: true as const } : {}),
       });
     }
@@ -2721,6 +2724,7 @@ function lowerTriggeredAbility(
       c.verb === 'castLinkedArtifactInstantOrSorcery' ||
       // Issue 100 (Baral and Kari Zev): "you may cast a spell ... from your hand without paying its mana cost. If you don't, ...": the engine's `castFree` asks (and may be declined).
       c.verb === 'castFree' ||
+      c.verb === 'castHandOrGraveyardForLife' ||
       // Yusri, Fortune's Flame (CR 118.9): "you may cast spells from your hand this turn without paying their mana costs" is a permission, no question of the ability's.
       c.verb === 'mayCastHandFree' ||
       // Issue 102 (Diviner of Mist): the engine's `castFree` of a card of the graveyard asks, and may be declined.
@@ -3098,7 +3102,9 @@ function lowerTappedForMana(
   // CR 106.1b, 607.2d (Utopia Sprawl): one mana of the chosen color, for the controller of the land tapped; no count, no second color.
   if (
     spec.what.kind === 'chosenColor' &&
-    (spec.what.count !== undefined || spec.what.or !== undefined || trigger.by !== 'tapper')
+    (spec.what.count !== undefined ||
+      spec.what.or !== undefined ||
+      (trigger.by !== 'tapper' && trigger.chosenColor !== true))
   ) {
     return failure(ability);
   }
@@ -3220,6 +3226,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:becomesTapped',
   'trigger:becomesUntapped',
   'trigger:becomesMonstrous',
+  'trigger:becomesCrewed',
   'trigger:transforms',
   'trigger:mutates',
   'trigger:turnedFaceUp',

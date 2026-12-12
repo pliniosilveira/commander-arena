@@ -565,6 +565,19 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
       // D-332: the draw of the controller; the condition is read as it would happen, for the controller, with nothing else.
       if (r.while !== undefined) checkPlainCondition(r.while, `${path}.while`, out);
       return true;
+    case 'emptyLibraryDrawReturn': {
+      // Out of the Tombs (CR 614.1a, 614.11): the cards of the graveyard of the controller that the filter matches; the filter names kinds of card only.
+      checkFilter(r.filter, `${path}.filter`, out);
+      const f = r.filter;
+      if (f?.zone !== undefined || f?.controller !== undefined || f?.owner !== undefined) {
+        issue(
+          out,
+          `${path}.filter`,
+          'the cards are those of the graveyard of the controller: no zone, controller or owner',
+        );
+      }
+      return true;
+    }
     case 'keepOneLoyalty': {
       // CR 614.1a, 120.3c (Deification): the planeswalkers the controller controls, and an "as long as" the engine reads as the damage is dealt.
       checkFilter(r.planeswalkers, `${path}.planeswalkers`, out);

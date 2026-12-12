@@ -1664,6 +1664,8 @@ export type Instruction =
       readonly secret?: true;
       /** "Choose an opponent who controls more lands than you": the candidates are the opponents with more of the stat than the controller; none chosen when there is no one. */
       readonly moreThanYou?: PlayerStat;
+      /** "Choose an opponent" that the permanent keeps (`GameObject.chosen.player`, Triarch Stalker). */
+      readonly remember?: true;
       readonly chosen: SeatId | null;
     }
   /**
@@ -2190,6 +2192,8 @@ export type Instruction =
       readonly differentNames?: true;
       /** "Exile up to one card of each card type from defending player's graveyard" (`ChooseSelector.onePerCardType`, CR 205.2a): no two of the cards chosen share a card type. */
       readonly onePerCardType?: true;
+      /** "Any number of artifact creature cards with total mana value 6 or less" (`ChooseSelector.totalManaValueAtMost`, CR 202.3): the cards chosen together stay within this total. */
+      readonly totalManaValueAtMost?: number;
       /** "A card from each graveyard" (`ChooseSelector.eachGraveyard`): the candidates are the cards in this player's graveyard (the chooser is still `seat` or the controller). */
       readonly graveyardOf?: SeatId;
       /** "Exiled with this Saga" (`moveToZone.linked`, CR 607.2a): the permanent that remembers the cards exiled. */
@@ -2997,6 +3001,8 @@ export type Instruction =
       readonly exiledPower?: { readonly seat: SeatId; readonly power: number };
       /** A creature card that really goes to exile is counted as `thisWay` `exiledCreatureCards` (Grey Host Reinforcements, CR 608.2c). */
       readonly countsCreatureCard?: true;
+      /** An artifact or land card that really goes to exile is counted as `thisWay` `exiledArtifactOrLandCards` (Canoptek Scarab Swarm, CR 608.2c). */
+      readonly countsArtifactOrLandCard?: true;
       /** Creatures destroyed together replace each other's deaths (D-133, `MoveRequest.replacers`). */
       readonly replacers?: readonly ObjectId[];
       /** The last-known information of this permanent was recorded as the event of several leaving together began (D-283, `MoveRequest.lkiRecorded`). */
@@ -3331,6 +3337,7 @@ export interface ThisWayCounts {
   readonly returnedToHandOwnNontoken?: number;
   /** The creature cards (tokens never) that `exile` effects exiled, from any zone (Grey Host Reinforcements: "the number of creature cards exiled this way", CR 608.2c). */
   readonly exiledCreatureCards?: number;
+  readonly exiledArtifactOrLandCards?: number;
   /** The card types of the cards `discard` effects discarded, each once, and how many they are (Occult Epiphany: "for each card type among cards discarded this way", CR 205.2a). */
   readonly discardedTypes?: readonly string[];
   readonly discardedTypeCount?: number;
@@ -3496,6 +3503,8 @@ export type ContinuousChange =
    * decided (`rules/flashback-grant.ts`).
    */
   | { readonly kind: 'flashbackFromManaCost' }
+  /** "Each artifact creature card in your graveyard gains unearth {3} until end of turn" (`gainUnearth`, CR 702.84a, 611.2c): each card the effect's `objects` names has an Unearth ability with this cost until the effect ends. Read where the abilities of a graveyard card are derived (`rules/derive-statics.ts`). */
+  | { readonly kind: 'grantUnearth'; readonly cost: readonly Cost[] }
   /**
    * "Target instant or sorcery card in your graveyard gains jump-start until end of turn" (`gainJumpStart`, CR 702.133a, 611.2a, 611.2c): each card the effect's `objects` names, in its
    * owner's graveyard, has jump-start until the effect ends. No layer: read where casting is decided (`rules/jump-start-grant.ts`).

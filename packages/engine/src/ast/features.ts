@@ -206,6 +206,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseDifferentNames',
     // Grime Gorger (CR 205.2a, 608.2d): "Exile up to one card of each card type from defending player's graveyard" (`ChooseSelector.onePerCardType`).
     'chooseOnePerCardType',
+    // Technomancer (CR 202.3, 608.2d): "Return any number of artifact creature cards with total mana value 6 or less from your graveyard to the battlefield" (`ChooseSelector.totalManaValueAtMost`).
+    'chooseTotalManaValueAtMost',
     // Glorious Protector (CR 610.3, 608.2d): "You may exile any number of non-Angel creatures you control until this creature leaves the battlefield" (`moveToZone.untilSourceLeaves` of an `anyNumber` choice of permanents).
     'chooseExileUntilLeaves',
     // Benthic Anomaly (issue 115): "for each opponent, choose a creature that player controls" and "one of those creatures" (`chooseObjects.perOpponent`, `chooseObjects.fromChosen`).
@@ -810,6 +812,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'gainActivatedAbilitiesOf',
     // "Each instant and sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost." (CR 702.34a).
     'gainFlashbackFromManaCost',
+    // Ghost Ark (CR 702.84a): "each artifact creature card in your graveyard gains unearth {3} until end of turn".
+    'gainUnearth',
     // Filigree Racer: "target instant or sorcery card in your graveyard gains jump-start until end of turn" (CR 702.133a).
     'gainJumpStart',
     // "Target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost." (CR 702.34a).
@@ -976,6 +980,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'becomesUntapped',
     // CR 701.37: "When this creature becomes monstrous".
     'becomesMonstrous',
+    // Ghost Ark (CR 702.122e): "Whenever this Vehicle becomes crewed".
+    'becomesCrewed',
     // CR 701.27e: "When this creature transforms into ~".
     'transforms',
     // CR 702.140d: "Whenever this creature mutates".
@@ -1472,6 +1478,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'damageDouble',
     // D-332: "If you would draw a card while your library has no cards in it, skip that draw instead."
     'skipDraw',
+    // CR 614.1a, 614.11 (Out of the Tombs): "If you would draw a card while your library has no cards in it, instead return a creature card from your graveyard to the battlefield. If you can't, you lose the game."
+    'emptyLibraryDrawReturn',
     // CR 614.1a, 120.3c (Deification): "if damage dealt to a planeswalker you control would result in all loyalty counters on it being removed, instead all but one are removed".
     'keepOneLoyalty',
     // D-379 (CR 614.11): "If you would draw a card except the first one you draw in each of your draw steps, draw two cards instead."
@@ -1539,6 +1547,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'anyCombinationRemoved',
     // CR 106.1, 122.1 (Mage-Ring Network): the mana once for each counter the cost of the same ability removed (`perCounterRemoved`).
     'perCounterRemoved',
+    // CR 605.3b, 202.3, 701.21a (Illuminor Szeras): the mana once for each point of mana value of the permanent the cost sacrificed (`perSacrificedManaValue`).
+    'perSacrificedManaValue',
     // "For each color among permanents you control, add one mana of that color." (`eachColorAmong`)
     'eachColorAmong',
     // "Add one mana of any type that land produced." (`producedType`, a triggered mana ability)
@@ -1848,6 +1858,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'searchZones',
     // "Search your library for any number of creature cards with total mana value 6 or less" (CR 701.23, 202.3; `search.totalManaValue`).
     'searchTotalManaValue',
+    // Canoptek Wraith (CR 201.2, 701.23): "search your library for up to two basic land cards which have the same name as the chosen land" (`search.sameNameAs`).
+    'searchSameNameAs',
     // "Search your library for any number of creature cards" (CR 701.23; `search.anyNumber`).
     'searchAnyNumber',
     // "If an opponent controls more lands than you, you may put that card onto the battlefield tapped. If you don't, put it into your hand" after a search (CR 608.2d; `search.mayPut`).
@@ -2018,6 +2030,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attackingTriggerAttacked',
     // D-229: "attacking or blocking" (`ObjectFilter.attackingOrBlocking`).
     'attackingOrBlocking',
+    // CR 508.1b, 607.2d (Triarch Stalker): "creatures attacking the last chosen player" (`ObjectFilter.attackingChosenPlayer`).
+    'attackingChosenPlayer',
     'all',
     'damageSource',
     // D-133: `ObjectFilter.token` (tokens, "nontoken"), `notSubtypes` ("non-Zombie"), `colorless`, and `keywords` /
@@ -3042,6 +3056,8 @@ export const RESTRICTIONS: readonly Restriction[] = [
   'cantBeBlocked',
   // CR 509.1b: "~ can't be blocked except by three or more creatures."
   'cantBeBlockedExceptByThreeOrMore',
+  // CR 509.1b: "~ can't be blocked except by six or more creatures."
+  'cantBeBlockedExceptBySixOrMore',
   // CR 508.1a, 508.6: "~ can't attack a player it has already attacked this turn."
   'cantAttackPlayersAlreadyAttacked',
   // D-648: "This creature can block only creatures with flying."
@@ -3223,6 +3239,8 @@ export const ABILITY_FEATURES = [
   'chooseDifferentNames',
   /** "Exile up to one card of each card type from defending player's graveyard" (Grime Gorger, CR 205.2a, 608.2d): the engine's `ChooseSelector.onePerCardType` of a `moveToZone` of cards chosen from a graveyard. */
   'chooseOnePerCardType',
+  /** "Return any number of artifact creature cards with total mana value 6 or less from your graveyard to the battlefield" (Technomancer, CR 202.3, 608.2d): the engine's `ChooseSelector.totalManaValueAtMost` of a `moveToZone` of cards chosen from the graveyard. */
+  'chooseTotalManaValueAtMost',
   /** "You may exile any number of non-Angel creatures you control until this creature leaves the battlefield" (Glorious Protector, CR 610.3, 608.2d): the engine's `moveToZone` into exile with `untilSourceLeaves` of an `anyNumber` choice among the controller's permanents. */
   'chooseExileUntilLeaves',
   /** "For each opponent, choose a creature that player controls. Create a token that's a copy of one of those creatures" (Benthic Anomaly, issue 115, CR 101.4, 608.2d): the engine's `chooseObjects` with `perOpponent`, then with `fromChosen`. */
@@ -3724,6 +3742,8 @@ export const SELECTOR_KINDS = [
   'searchZones',
   /** "Any number of creature cards with total mana value 6 or less" (CR 701.23, 202.3): the engine's `search.totalManaValue`. */
   'searchTotalManaValue',
+  /** "Search your library for up to two basic land cards which have the same name as the chosen land" (Canoptek Wraith, CR 201.2, 701.23): the engine's `search.sameNameAs`. */
+  'searchSameNameAs',
   /** "Any number of creature cards" (CR 701.23): the engine's `search.anyNumber`. */
   'searchAnyNumber',
   /** "If an opponent controls more lands than you, you may put that card onto the battlefield tapped. If you don't, put it into your hand" (CR 608.2d): the engine's `search.mayPut`. */
@@ -3924,6 +3944,8 @@ export const SELECTOR_KINDS = [
   'attackingTriggerAttacked',
   /** "Attacking or blocking creatures" (CR 506.4, 509.1g, D-229): the engine's `ObjectFilter.attackingOrBlocking`. */
   'attackingOrBlocking',
+  /** "Creatures attacking the last chosen player" (CR 508.1b, 607.2d, Triarch Stalker): the engine's `ObjectFilter.attackingChosenPlayer`. */
+  'attackingChosenPlayer',
   /** "You and target opponent each ...": several players in one selector (D-131), the engine's `PlayerSelector` `all`. */
   'all',
   /** "Target creature you control deals damage equal to its power to ..." (D-131): the engine's `dealDamage.from`. */
@@ -5043,6 +5065,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   chooseMinCardTypes: true,
   chooseDifferentNames: true,
   chooseOnePerCardType: true,
+  chooseTotalManaValueAtMost: true,
   chooseExileUntilLeaves: true,
   choosePerOpponent: true,
   copyPtAmounts: true,
@@ -5384,6 +5407,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   mayCastOneMilled: true,
   gainActivatedAbilitiesOf: true,
   gainFlashbackFromManaCost: true,
+  gainUnearth: true,
   gainJumpStart: true,
   gainFlashbackToTarget: true,
   gainEscape: true,
@@ -5479,6 +5503,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   becomesTapped: true,
   becomesUntapped: true,
   becomesMonstrous: true,
+  becomesCrewed: true,
   transforms: true,
   mutates: true,
   finalChapterResolves: true,
@@ -5773,6 +5798,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   damageBonus: true,
   damageDouble: true,
   skipDraw: true,
+  emptyLibraryDrawReturn: true,
   keepOneLoyalty: true,
   drawInstead: true,
   drawRedirect: true,
@@ -5797,6 +5823,7 @@ const MANA_PRODUCTION_TABLE: KindTable<ManaProduction['kind']> = {
   anyCombinationTapped: true,
   anyCombinationRemoved: true,
   perCounterRemoved: true,
+  perSacrificedManaValue: true,
   eachColorAmong: true,
   producedType: true,
 };

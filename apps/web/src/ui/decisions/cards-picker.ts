@@ -281,7 +281,7 @@ export function confirmLabel(
   // D-303 (CR 700.3): the cards of pile 1; the others are pile 2, and either pile may be empty.
   if (decision.purpose === 'separate') return 'Make the piles';
   // CR 608.2d (Extract Brain): the cards of the own hand another player looks at; the number is fixed, so there is no "none".
-  if (decision.purpose === 'handChoice') return 'Choose';
+  if (decision.purpose === 'handChoice' || decision.purpose === 'drawEmpty') return 'Choose';
   // D-151 (CR 701.9): "Discard any number of cards": Confirm works with none.
   if (decision.purpose === 'discard' && chosen.length === 0 && (decision.min ?? 1) === 0) {
     return 'Discard none';
@@ -403,7 +403,7 @@ export function foundBadge(
   if (decision.purpose === 'copy') return 'Copy';
   if (decision.purpose === 'pair') return 'Chosen';
   if (decision.purpose === 'separate') return 'Pile 1';
-  if (decision.purpose === 'handChoice') return 'Chosen';
+  if (decision.purpose === 'handChoice' || decision.purpose === 'drawEmpty') return 'Chosen';
   if (decision.purpose === 'exile') return 'Exile';
   if (decision.purpose === 'move' && decision.minCardTypes !== undefined) return 'Exile';
   if (decision.purpose === 'move') {
@@ -605,6 +605,8 @@ const WAITING_WORDS: Readonly<Record<NonNullable<GameView['waitingOn']>['purpose
   opponentChoice: 'choosing one of the exiled cards',
   // CR 608.2d, 402.3 (Extract Brain): cards of their own hand another player will look at and may cast.
   handChoice: 'choosing cards from their hand',
+  // CR 614.11 (Out of the Tombs): a creature card of their graveyard returns in place of a draw from an empty library.
+  drawEmpty: 'choosing a creature card to return in place of a draw',
 };
 
 /**

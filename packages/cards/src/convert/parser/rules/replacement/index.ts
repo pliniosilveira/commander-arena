@@ -26,6 +26,7 @@ import { DRAW_REDIRECT_REPLACEMENT_RULES } from './draw-redirect';
 import { DRAW_REVEAL_REPLACEMENT_RULES } from './draw-reveal';
 import { EDHREC_REPLACEMENT_RULES } from './edhrec';
 import { EMBALM_REPLACEMENT_RULES } from './embalm';
+import { EMPTY_LIBRARY_DRAW_RETURN_REPLACEMENT_RULES } from './empty-library-draw-return';
 import { ENERGY_GAIN_REPLACEMENT_RULES } from './energy-gain';
 import { ENTERS_AS_COPY_COUNTERS_RULES } from './enters-as-copy-counters';
 import { ENTERS_AS_COPY_CREATURE_BONUS_RULES } from './enters-as-copy-creature-bonus';
@@ -332,6 +333,8 @@ export const REPLACEMENT_ENTERS_WITH_COUNTERS = defineRule<IrAbility>({
     '~ enters the battlefield with X +1/+1 counters on it.',
     '~ enters with a +1/+1 counter on it for each Zombie card in your graveyard.',
     '~ enters with a +1/+1 counter on it for each creature you control.',
+    // Sautekh Immortal (CR 614.12, 700.4): counted as it enters, from what died this turn.
+    '~ enters with a +1/+1 counter on it for each creature that died this turn.',
     // Grave Danger (issue 159): two counts joined by "and each".
     '~ enters with a +1/+1 counter on it for each other Zombie you control and each Zombie card in your graveyard.',
     // Stage P69 (D-254): Everflowing Chalice.
@@ -540,6 +543,7 @@ export const REPLACEMENT_RULES = [
   // Stage P66 (D-219): "If one or more artifact tokens would be created under your control, ... are created instead."
   ...EDHREC_REPLACEMENT_RULES,
   // Issue 25 (D-332): "If you would draw a card while your library has no cards in it, skip that draw instead."
+  ...EMPTY_LIBRARY_DRAW_RETURN_REPLACEMENT_RULES,
   ...SKIP_DRAW_REPLACEMENT_RULES,
   // Hashaton deck, group 3 (D-378, D-379): the two replacement effects of Bard, King of Dale.
   ...HASHATON_G3_REPLACEMENT_RULES,

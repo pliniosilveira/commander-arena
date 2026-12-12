@@ -345,6 +345,7 @@ const RESTRICTIONS: Readonly<Record<Restriction, readonly [short: string, full: 
     "Can't attack a player it has already attacked this turn",
   ],
   cantBeBlockedExceptByThreeOrMore: ['Unbl3', "Can't be blocked except by three or more creatures"],
+  cantBeBlockedExceptBySixOrMore: ['Unbl6', "Can't be blocked except by six or more creatures"],
   cantBeBlockedByMoreThanOne: ['Blk≤1', "Can't be blocked by more than one creature"],
   attacksEachCombat: ['Atk!', 'Attacks each combat'],
   attacksOpponentWithMostLife: ['Atk!', 'Attacks the opponent with the most life'],
