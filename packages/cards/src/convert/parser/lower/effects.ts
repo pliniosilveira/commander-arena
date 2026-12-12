@@ -342,6 +342,7 @@ import type { LowerContext, LowerFailure, Lowering, LowerResult } from './types'
 import { UNBOUND_I_LOWERINGS } from './unbound-i';
 import { VALKI_LOWERINGS } from './valki';
 import { VAMPIRIC_BLOODLINE_F_LOWERINGS } from './vampiric-bloodline-f';
+import { VEHICLE_ANIMATE_LOWERINGS } from './vehicle-animate';
 import { VELOCI_B_LOWERINGS } from './veloci-b';
 import { VOTE_CREATURE_OR_DRAW_LOWERINGS } from './vote-creature-or-draw';
 import { VOTE_PERMANENTS_LOWERINGS } from './vote-permanents';
@@ -4675,6 +4676,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...COUNTER_INTELLIGENCE_G2_LOWERINGS,
   ...COUNTER_INTELLIGENCE_G3_LOWERINGS,
   ...BERSERKER_LOWERINGS,
+  ...VEHICLE_ANIMATE_LOWERINGS,
   ...QUANDRIX_LOWERINGS,
   ...BOTTOM_GRAVEYARD_LOWERINGS,
   ...ELVEN_COUNCIL_LOWERINGS,

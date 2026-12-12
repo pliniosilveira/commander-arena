@@ -121,6 +121,8 @@ const RECURSION_LEAD_CONDITIONS = [
   'condition.it-matches',
   // Issue 128 (Tezzeret, Betrayer of Flesh): "If it isn't a Vehicle, ...".
   'condition.it-isnt-a',
+  // Katsumasa, the Animator: "If it's not a Vehicle, it has base power and toughness 1/1 until end of turn."
+  'condition.it-is-not-a-type',
   // Uglúk of the White Hand: "If that creature was a Goblin or Orc, put two +1/+1 counters on ~ instead."
   'condition.that-was-either',
   // Moria Scavenger (CR 602.2b, 701.9a): "If the discarded card was a creature card, amass Orcs 1." in the body of an activated ability whose cost discards.
