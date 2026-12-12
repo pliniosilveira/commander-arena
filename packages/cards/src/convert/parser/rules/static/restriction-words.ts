@@ -260,6 +260,11 @@ export function restrictionPhrase(subject: RestrictionSubject): Parser<IrStaticE
     return choice(
       ...common,
       phrase("doesn['’]t untap during its controller['’]s untap step", 'doesntUntap'),
+      // CR 701.21a, 101.2 (Assault Suit): "can't be sacrificed", said of the permanent an Aura or Equipment is attached to.
+      map(
+        pattern(new RegExp(`can['’]t be sacrificed${END}`, 'iu')),
+        (): IrStaticEffect => ({ kind: 'cantBeSacrificed' }),
+      ),
     );
   }
   // "Each creature you control can't be blocked ...": singular verbs, no untap step of its own.
@@ -286,4 +291,4 @@ export function restrictionEffects(subject: RestrictionSubject): Parser<readonly
 
 /** What can follow " and " to start another restriction: a lookahead, so a failure stays at " and". */
 export const AND_RESTRICTION =
-  /\sand (?=can['’]t |attacks? |doesn['’]t |is goaded)|,\sand (?=can['’]t )/i;
+  /\sand (?=can['’]t |attacks? |doesn['’]t |is goaded)|,\sand (?=can['’]t )|,\s(?=can['’]t )/i;

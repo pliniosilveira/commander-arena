@@ -149,6 +149,9 @@ function checkLinkedExile(face: CardFace, path: string, out: AstIssue[]): void {
     (a) =>
       (a?.kind === 'static' &&
         (a.static?.kind === 'takeFromLinkedExile' ||
+          // Drach'Nyen (CR 607.2a): "Equipped creature gets +X/+0, where X is the exiled card's power" reads the cards the permanent exiled.
+          (a.static?.kind === 'modifyPt' &&
+            JSON.stringify(a.static).includes('"linkedExilePower"')) ||
           // Evendo Brushrazer (CR 607.2a): "you may play cards exiled with this creature".
           a.static?.kind === 'playFromLinkedExile' ||
           // Issue 102 (Steward of the Harvest): "all activated abilities of all land cards exiled with ~".

@@ -486,6 +486,7 @@ import { WILDFIRE_DEVILS_EFFECT_RULES } from './wildfire-devils';
 import { WIN_GAME_EFFECT_RULES } from './win-game';
 import { WITHERBLOOM_A_EFFECT_RULES } from './witherbloom-a';
 import { WITHERBLOOM_C_EARLY_EFFECT_RULES, WITHERBLOOM_C_EFFECT_RULES } from './witherbloom-c';
+import { X_AT_MOST_EFFECT_RULES } from './x-at-most';
 import { XANDERS_PACT_EFFECT_RULES } from './xanders-pact';
 import { YOU_MAY_HAVE_EFFECT_RULES } from './you-may-have';
 
@@ -2601,6 +2602,8 @@ export const EFFECT_RULES = [
   ...DOD_STATICS_EFFECT_RULES,
   // Stage P69 (D-256, D-257): the Bruna deck, "Do this only once each turn" and "pay {X}, where X is less than or equal to the amount of life you gained".
   ...BRUNA_EFFECT_RULES,
+  // Mortarion, Daemon Primarch: "X can't be greater than the amount of life you lost this turn.", the limit of the offer below.
+  ...X_AT_MOST_EFFECT_RULES,
   // Rose Room Treasurer: "pay {X}", the offer whose "When you do, ..." reads X.
   ...PAY_X_REFLEXIVE_EFFECT_RULES,
   // Flameblast Dragon: "pay {X}{R}", the offer whose "If you do, ..." reads X.

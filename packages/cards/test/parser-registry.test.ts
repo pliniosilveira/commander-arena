@@ -2622,6 +2622,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `Target creature gets -1/-1 until end of turn. That creature gets -13/-13 until end of turn instead if ${e}.`,
   ),
+  'condition.creatures-died-at-least': permanent(
+    (e) => `At the beginning of your end step, if ${e}, create a Food token.`,
+  ),
   'condition.no-creature-died-this-turn': permanent(
     (e) => `At the beginning of each player's end step, if ${e}, ~ deals 4 damage to that player.`,
   ),

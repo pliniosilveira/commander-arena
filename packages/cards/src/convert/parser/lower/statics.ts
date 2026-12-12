@@ -514,7 +514,14 @@ function effectOf(
       });
     }
     case 'cantBeSacrificed':
-      // CR 701.21a, 101.2: said of the permanent itself.
+      // CR 701.21a, 101.2: said of the permanent itself, or (Assault Suit, CR 604.1, 613.1f) of the permanent an Aura or Equipment is attached to, which has the static ability given.
+      if (subject.kind === 'attached') {
+        return ok({
+          kind: 'grantAbility',
+          subject,
+          ability: { kind: 'static', static: { kind: 'cantBeSacrificed' } },
+        });
+      }
       return subject.kind === 'this' ? ok({ kind: 'cantBeSacrificed' }) : failure(at);
     case 'allColors':
       // CR 604.3: a characteristic-defining ability, said of the permanent itself.
@@ -910,7 +917,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'restrictUnless':
       return ['static:restrictionUnless'];
     case 'ptAmount':
-      return ['static:modifyPt', 'amount:commanderManaValue'];
+      return ['static:modifyPt', 'amount:commanderManaValue', 'amount:linkedExilePower'];
     case 'ptTimesAttacked':
       return ['static:modifyPt', 'amount:timesAttacked'];
     case 'ptSharedCreatureTypes':
@@ -1024,7 +1031,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'cantHaveCounters':
       return ['static:cantHaveCounters'];
     case 'cantBeSacrificed':
-      return ['static:cantBeSacrificed'];
+      return ['static:cantBeSacrificed', 'static:grantAbility'];
     case 'allColors':
       return ['static:allColors'];
     case 'notesExiledManaValue':

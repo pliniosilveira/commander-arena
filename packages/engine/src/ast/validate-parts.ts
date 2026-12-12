@@ -4793,6 +4793,17 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
     }
     return;
   }
+  // CR 607.2a, 613.4c (Drach'Nyen): "the exiled card's power": plain (+X/+X) only.
+  if (amount?.kind === 'linkedExilePower') {
+    if (!plain) {
+      issue(
+        out,
+        path,
+        'a characteristic-defining ability counts objects, not a linked exile power',
+      );
+    }
+    return;
+  }
   // D-145: "where X is the greatest mana value among your commanders": plain (+X/+X) only, a mana value is never negative.
   // Issue 81 (Omnath, CR 106.4): "for each unspent mana you have": plain (+N/+N) only.
   if (amount?.kind === 'unspentMana') {
@@ -10033,7 +10044,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         checkSubjectRef(e.objects as ObjectRef, 'permanent', `${path}.objects`, scope, out);
       else if (named === 'target' || named === 'chosen')
         checkObjectSelector(e.objects, `${path}.objects`, scope, out);
-      else if (named === 'each') {
+      else if (named === 'attached') {
+        // CR 613.1b, 611.2c, 301.5a (Assault Suit): "have that player gain control of equipped creature": the permanent the Equipment is attached to, fixed as the effect begins.
+        checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      } else if (named === 'each') {
         // CR 613.1b, 611.2c: "gain control of all artifacts that player controls": the group is fixed as the effect begins.
         checkObjectSelector(e.objects, `${path}.objects`, scope, out);
       } else if (named === 'this' && scope.owner === 'ability') {
@@ -10043,7 +10057,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(
           out,
           `${path}.objects`,
-          'gainControl names a target, the permanents chosen earlier, a group, the permanent that caused the trigger, or the permanent with the ability',
+          'gainControl names a target, the permanents chosen earlier, a group, the permanent that caused the trigger, the permanent the source is attached to, or the permanent with the ability',
         );
       if (e.player !== undefined) {
         checkPlayerSelector(e.player, `${path}.player`, scope, out);

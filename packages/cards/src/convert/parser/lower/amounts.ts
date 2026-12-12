@@ -1629,6 +1629,17 @@ export function lowerStaticAmount(
     const lowered = lowerAmount(amount, ctx, rule);
     return lowered.ok ? { ok: true, value: { kind: 'cardsDrawnThisTurn' }, rule } : lowered;
   }
+  // Drach'Nyen (CR 607.2a, 208.1, 613.4c): "+X/+0, where X is the exiled card's power": the cards the permanent exiled with its linked ability, read as the layers are worked out. The
+  // text before it that exiles is linked to it by the face's pass (`linkExile`); a face with no such ability is refused there.
+  if (
+    amount.kind === 'powerOf' &&
+    (amount.of.det === 'linkedExile' ||
+      (amount.of.det === 'anaphor' && amount.of.filter.raw === 'that card'))
+  ) {
+    const missing = missingFeatures(['amount:linkedExilePower']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: amount.span, rule };
+    return { ok: true, value: { kind: 'linkedExilePower' }, rule };
+  }
   // "+X/+0, where X is the greatest power among creature cards in your graveyard" (CR 613.4c, 604.3): the engine's `greatestPowerAmong`, which reads the printed power of cards
   // in a zone outside the battlefield (a greatest power among permanents would read layer 7 itself, CR 613.8: refused).
   if (amount.kind === 'aggregate' && amount.how === 'greatest' && amount.stat === 'power') {
@@ -1894,6 +1905,7 @@ export const AMOUNT_NEEDS = [
   'amount:greatestCountOfAnOpponent',
   'amount:colorsAmong',
   'amount:greatestPowerAmong',
+  'amount:linkedExilePower',
   'amount:greatestManaValueAmong',
   'amount:cardTypesAmong',
   'amount:creatureTypesAmong',

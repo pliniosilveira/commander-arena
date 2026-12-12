@@ -201,6 +201,7 @@ const ATTACKERS_CONDITIONS = ['condition.those-attacked-you'] as const;
  */
 const TURN_CONDITIONS = [
   'condition.creature-died-this-turn',
+  'condition.creatures-died-at-least',
   'condition.player-dealt-damage',
   // Chandra, Fire of Kaladesh: "If ~ has dealt 3 or more damage this turn, exile her, then return her to the battlefield transformed" (CR 120.3).
   'condition.self-has-dealt-damage-this-turn',

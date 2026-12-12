@@ -1056,6 +1056,12 @@ export type StaticPtAmount =
    */
   | { readonly kind: 'greatestPowerAmong'; readonly filter: ObjectFilter }
   /**
+   * "Equipped creature gets +X/+0, where X is the exiled card's power" (Drach'Nyen, CR 607.2a, 208.1, 613.4c): the total power of the cards the source permanent exiled with its
+   * linked ability that are still in exile, 0 with none. The power read is the printed one, or what the card's own characteristic-defining ability gives a `*` (CR 604.3): never a
+   * layer 7 result, so it cannot loop (CR 613.8). Plain (+X/+X) only.
+   */
+  | { readonly kind: 'linkedExilePower' }
+  /**
    * "~ gets +X/+0, where X is the greatest mana value among artifacts you control" (Glint Raker, CR 202.3, 613.4c, 107.3c): the largest mana value the battlefield permanents `filter`
    * matches have, read through the layers 1, 4 and 5 like a count (`typeViewOf`: a copy, a token that copies a card, counts its copied mana value, CR 202.3, 707.2; a token that is no
    * copy has no mana cost, so 0, CR 202.1b), so it follows the board and reads nothing of layer 7 (a mana value is no layer 7 characteristic, CR 613.8). No object matched is 0. `filter`
@@ -13518,6 +13524,10 @@ export type StaticEffect =
         // permanent has after layer 6 and applies it in a second pass, so a creature that loses all abilities loses what it gave.
         | (Extract<Ability, { readonly kind: 'static' }> & {
             readonly static: Extract<StaticEffect, { readonly kind: 'modifyPt' | 'grantKeyword' }>;
+          })
+        // Assault Suit (CR 701.21a, 604.1, 613.1f): "Equipped creature ... can't be sacrificed": the one restriction a static ability of an Aura or Equipment gives (to the permanent it is attached to).
+        | (Extract<Ability, { readonly kind: 'static' }> & {
+            readonly static: Extract<StaticEffect, { readonly kind: 'cantBeSacrificed' }>;
           })
         // Umbra Mystic (CR 702.89a, 613.1f): "Auras attached to permanents you control have umbra armor": the one replacement ability a static ability gives. The engine reads the
         // Umbra armor of an Aura from the abilities it has after layer 6, so a granted one protects the permanent as a printed one does; the subject is an Aura (the `umbraArmor` of

@@ -635,6 +635,24 @@ function isLibraryless(clause: IrClause): boolean {
   return clause.verb === 'exileTopInstead';
 }
 
+/**
+ * A sentence of two or more plain player instructions, each drawing cards or losing life with no "may", test or duration ("you draw a card and you lose 1 life", Tallyman of
+ * Nurgle): an "instead" sentence replaces all of them as one (CR 614.1a, 608.2c), so the whole sentence is one replaceable step. The instructions touch no target and read no result of
+ * an earlier one, so running none of them when the replacement applies drops everything the sentence said.
+ */
+function isPlainCardsAndLifeSentence(sentence: IrSentence): boolean {
+  return (
+    sentence.clauses.length > 1 &&
+    sentence.clauses.every(
+      (c) =>
+        (c.verb === 'draw' || c.verb === 'loseLife') &&
+        !c.optional &&
+        c.condition === undefined &&
+        c.duration === undefined,
+    )
+  );
+}
+
 interface Step {
   readonly effects: readonly Effect[];
   /** An unconditional sentence of one instruction: what an "instead" sentence can replace. */
@@ -1369,6 +1387,76 @@ function lowerPayXReflexive(
       ...(own.length > 0 ? { targets: own } : {}),
       effect: ownSource(oneEffect(after.value), ctx),
     },
+  };
+  return { ok: true, value: [effect], rule: clause.rule };
+}
+
+/**
+ * "You may pay {X}. If you do, create X 2/2 black Astartes Warrior creature tokens with menace. X can't be greater than the amount of life you lost this turn." (Mortarion, Daemon
+ * Primarch, CR 107.3f, 118.1, 119.3, 608.2c): the offer, the "If you do" after it and the limit of X are one engine `payAnyAmount` of a generic {1} with a most (`atMost`, the life the
+ * controller lost this turn, read as the offer starts) and an "If you do" (`ifPaid`): the controller chooses X as the ability resolves, pays it, and when they paid at least one the
+ * instruction after runs at once with X the number paid. The offer is one clause that "you may" made optional, the second sentence is "If you do," and the third, the limit, is the last
+ * of the body. Null when the sentence is not such an offer followed by a limit; one that does not fit is refused, never guessed.
+ */
+function lowerPayXCapped(
+  sentence: IrSentence,
+  sentences: readonly IrSentence[],
+  i: number,
+  ctx: LowerContext,
+): LowerResult<Effects> | null {
+  const [clause, ...more] = sentence.clauses;
+  if (clause?.verb !== 'payX') return null;
+  const next = sentences[i + 1];
+  const capSentence = sentences[i + 2];
+  const [cap, ...capMore] = capSentence?.clauses ?? [];
+  if (cap?.verb !== 'xAtMost') return null;
+  const limit = cap.args.atMost;
+  if (
+    more.length > 0 ||
+    !clause.optional ||
+    clause.condition !== undefined ||
+    clause.duration !== undefined ||
+    sentence.condition !== undefined ||
+    sentence.where !== undefined ||
+    sentence.reflexive === true ||
+    limit === undefined ||
+    !isIrAmount(limit) ||
+    capMore.length > 0 ||
+    cap.optional ||
+    capSentence?.condition !== undefined ||
+    capSentence?.instead === true ||
+    capSentence?.where !== undefined ||
+    capSentence?.reflexive === true ||
+    next?.condition?.test.kind !== 'didPrevious' ||
+    next.instead === true ||
+    next.where !== undefined ||
+    next.reflexive === true ||
+    next.clauses.some((c) => c.optional) ||
+    i + 3 < sentences.length
+  ) {
+    return refuse(sentence);
+  }
+  const blocked = missingFeatures([
+    'effect:payAnyAmount',
+    'amount:x',
+    'amount:controllerLifeLostThisTurn',
+  ]);
+  if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+  const most = lowerAmount(limit, ctx, cap.rule);
+  if (!most.ok) return most;
+  // The X of the follow-up is the number paid, which this effect defines: the text of the ability has no X of its own to announce (CR 107.3f).
+  const usedX = ctx.usesX;
+  ctx.usesX = false;
+  const after = lowerClauses(next.clauses, ctx);
+  const readX = ctx.usesX;
+  ctx.usesX = usedX;
+  if (!after.ok) return after;
+  if (!readX) return refuse(next);
+  const effect: Effect = {
+    kind: 'payAnyAmount',
+    symbol: '1',
+    atMost: most.value,
+    ifPaid: oneEffect(after.value),
   };
   return { ok: true, value: [effect], rule: clause.rule };
 }
@@ -5524,6 +5612,12 @@ function lowerStep(
       ...(sentences[i + 1]?.where === undefined ? {} : { whereRead: true as const }),
     };
   }
+  const payXCapped = lowerPayXCapped(sentence, sentences, i, ctx);
+  if (payXCapped !== null) {
+    if (!payXCapped.ok) return stop(payXCapped);
+    steps.push({ effects: payXCapped.value, replaceable: false });
+    return { last: i + 2 };
+  }
   const payXReflexive = lowerPayXReflexive(sentence, sentences, i, ctx);
   if (payXReflexive !== null) {
     if (!payXReflexive.ok) return stop(payXReflexive);
@@ -5831,7 +5925,9 @@ function lowerStep(
       effects: lowered.value,
       // "Roll a d6. If the result is 6, draw a card instead." (D-271, CR 706.3b, 608.2c): a roll is not replaced by the sentence after it, which reads its
       // result: as the else of that sentence the roll would run after the test, with no result to read.
-      replaceable: sentence.clauses.length === 1 && first.verb !== 'roll',
+      replaceable:
+        (sentence.clauses.length === 1 && first.verb !== 'roll') ||
+        isPlainCardsAndLifeSentence(sentence),
       slots: [slotsFrom, ctx.targets.length],
     });
     return { last: i };
