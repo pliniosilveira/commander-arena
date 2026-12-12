@@ -1983,6 +1983,7 @@ describe('unmatched abilities', () => {
       'effect.delayed-mana',
       'effect.delayed-transform',
       'effect.player-creates-three-tokens',
+      'effect.pay-count-or-cant-attack',
       'effect.player',
       'effect.draw',
       'effect.venture',
