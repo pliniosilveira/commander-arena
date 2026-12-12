@@ -3,6 +3,7 @@
  * The lowering is `lower/put-all-linked-exiled.ts`.
  */
 import { pattern } from '../../combinators';
+import type { IrAmount } from '../../ir/types';
 import { defineRule } from '../registry';
 import { type Clauses, single } from './operands';
 
@@ -109,7 +110,60 @@ export const EFFECT_PUT_EACH_PERMANENT_CARD_EXILED_WITH_OWNER = defineRule<Claus
   ),
 });
 
+const COUNT_WORDS: Readonly<Record<string, number>> = { two: 2, three: 3, four: 4 };
+
+/**
+ * `effect.return-n-exiled-with-rest-bottom`: "return two cards exiled with ~ to the battlefield under their owners' control and put the rest on the bottom of their owners' libraries"
+ * (Vault 13: Dweller's Journey; CR 607.2a, 110.2a, 401.4, 608.2d): the controller chooses that many of the cards the permanent exiled with its linked ability and returns them under their
+ * owners' control; the other cards it exiled go to the bottom of their owners' libraries, each owner ordering theirs (CR 401.4). The engine's `moveToZone` of a `choose` of the cards
+ * in exile, then of the `linkedExile` cards that are left. Not read: one card, another count, another place, "your" control, "target", a second instruction.
+ */
+export const EFFECT_RETURN_N_EXILED_WITH_REST_BOTTOM = defineRule<Clauses>({
+  id: 'effect.return-n-exiled-with-rest-bottom',
+  family: 'effect',
+  leading: ['return'],
+  cites: [
+    'CR 607.2a (Linked Abilities)',
+    'CR 110.2a (Permanents)',
+    'CR 401.4 (Library)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    "return two cards exiled with ~ to the battlefield under their owners' control and put the rest on the bottom of their owners' libraries",
+    "return three cards exiled with it to the battlefield under their owners' control and put the rest on the bottom of their owners' libraries",
+  ],
+  rejects: [
+    "return one card exiled with ~ to the battlefield under their owners' control and put the rest on the bottom of their owners' libraries",
+    "return two cards exiled with ~ to the battlefield under your control and put the rest on the bottom of their owners' libraries",
+    "return two cards exiled with ~ to the battlefield under their owners' control and put the rest into their owners' graveyards",
+    "return two cards exiled with ~ to the battlefield under their owners' control and put the rest on top of their owners' libraries",
+    "return two cards exiled with ~ to the battlefield under their owners' control",
+    "return two target cards exiled with ~ to the battlefield under their owners' control and put the rest on the bottom of their owners' libraries",
+    "return two cards exiled with ~ to the battlefield under their owners' control and put the rest on the bottom of their owners' libraries and draw a card",
+  ],
+  parse: single(
+    'effect.return-n-exiled-with-rest-bottom',
+    pattern(
+      /return (two|three|four) cards exiled with (?:it|~) to the battlefield under their owners['’] control and put the rest on the bottom of their owners['’] libraries(?![\p{L}\p{N}])(?!\s+and\b|,)/iu,
+    ),
+    (m): { verb: string; args: Record<string, IrAmount> } => {
+      const at = m.index ?? 0;
+      return {
+        verb: 'returnLinkedExiledRestBottom',
+        args: {
+          count: {
+            kind: 'number',
+            value: COUNT_WORDS[(m[1] ?? '').toLowerCase()] ?? 2,
+            span: { start: at, end: at + m[0].length },
+          },
+        },
+      };
+    },
+  ),
+});
+
 export const PUT_ALL_LINKED_EXILED_EFFECT_RULES = [
+  EFFECT_RETURN_N_EXILED_WITH_REST_BOTTOM,
   EFFECT_PUT_ALL_PERMANENT_CARDS_EXILED_WITH_THEN_SACRIFICE,
   EFFECT_RETURN_ALL_EXILED_WITH_TO_BATTLEFIELD,
   EFFECT_PUT_EACH_PERMANENT_CARD_EXILED_WITH_OWNER,

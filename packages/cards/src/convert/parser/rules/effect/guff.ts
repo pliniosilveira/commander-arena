@@ -313,12 +313,16 @@ export const EFFECT_EXILE_PER_PLAYER = defineRule<Clauses>({
     'for each player, exile up to one target nonland permanent that player controls',
     'for each player, exile up to one target creature that player controls',
     'for each player, exile up to one target non-Saga, nonland permanent that player controls until ~ leaves the battlefield',
+    // Vault 13: Dweller's Journey.
+    'for each player, exile up to one other target enchantment or creature that player controls until ~ leaves the battlefield',
+    'for each player, exile up to one other target creature that player controls',
   ],
   rejects: [
     'for each opponent, exile up to one target creature that player controls',
     'for each player, exile target creature that player controls',
     'for each player, exile up to two target creatures that player controls',
     'for each player, exile up to one target creature',
+    'for each player, exile up to one other creature that player controls',
     'for each player, exile up to one target creature you control',
     'for each player, exile up to one target creature that player controls until end of turn',
     'for each player, exile up to one target creature that player controls until ~ leaves the battlefield and draw a card',
@@ -328,13 +332,19 @@ export const EFFECT_EXILE_PER_PLAYER = defineRule<Clauses>({
   ],
   parse: (ctx, pos) => {
     const r = sequence(
-      literal('for each player, exile up to one target '),
+      // Vault 13: Dweller's Journey (CR 115.1, 109.1): "up to one other target ..." leaves the permanent with the ability out of the slot.
+      pattern(/for each player, exile up to one (other )?target /iu),
       spanned(map(permanentPhrase(false, 'all'), withoutZone)),
       pattern(new RegExp(` that player controls${BOUNDARY}`, 'iu')),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [, what] = r.value;
-    if (what.value.controller !== undefined || what.value.anyOf !== undefined) {
+    const [head, what] = r.value;
+    const other = head[1] !== undefined;
+    // "enchantment or creature" is an `anyOf` of kinds (Vault 13: Dweller's Journey); a member that names a controller is not read.
+    if (
+      what.value.controller !== undefined ||
+      (what.value.anyOf ?? []).some((member) => member.controller !== undefined)
+    ) {
       return fail(ctx, pos);
     }
     const until = UNTIL_SOURCE_LEAVES(ctx, r.pos);
@@ -345,7 +355,7 @@ export const EFFECT_EXILE_PER_PLAYER = defineRule<Clauses>({
       filter: { ...what.value, zone: 'battlefield' },
       upTo: false,
       plural: true,
-      other: false,
+      other,
       anyNumber: true,
       differentControllers: true,
       span: what.span,

@@ -11917,12 +11917,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           zone === 'exile' &&
           e.to === 'battlefield' &&
           (e.objects as ChooseSelector).fromMoved !== true &&
-          (e.objects as ChooseSelector).fromExileOf === undefined
+          (e.objects as ChooseSelector).fromExileOf === undefined &&
+          // Vault 13: Dweller's Journey (CR 607.2a, 110.2a): "Return two cards exiled with this Saga to the battlefield under their owners' control": the control is the owner's.
+          e.controller !== 'owner'
         ) {
           issue(
             out,
             `${path}.to`,
-            'a card exiled with this permanent is not put onto the battlefield (D-207)',
+            "a card exiled with this permanent is put onto the battlefield only under its owner's control (D-207)",
           );
         }
         if (e.to === 'battlefield' && !fromCards && zone !== 'exile') {
