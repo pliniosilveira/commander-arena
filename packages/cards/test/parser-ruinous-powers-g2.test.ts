@@ -1,6 +1,7 @@
 // The Ruinous Powers deck request (issue 163), group 2. Lines are the real Oracle text of the deck's cards (name replaced by ~) with the nodes the grammar produces.
-import { validateCard } from '@commander-arena/engine';
+import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
+import { parsed } from './convert-grammar-helpers';
 import { dropped, readAll } from './parser-p5-helpers';
 
 describe('Plague Drone: "If an opponent would gain life, that player loses that much life instead."', () => {
@@ -17,6 +18,47 @@ describe('Plague Drone: "If an opponent would gain life, that player loses that 
     ]) {
       expect(dropped(text, 'creature').text).toBe(text);
     }
-    expect(validateCard).toBeDefined();
+  });
+});
+
+describe('Knight Rampager: "When ~ dies, it deals 4 damage to target opponent chosen at random."', () => {
+  const LINE = 'When ~ dies, it deals 4 damage to target opponent chosen at random.';
+  test('reads as a triggered ability with one random opponent slot', () => {
+    const ability = readAll(LINE, 'creature', ['Dragon']).abilities[0];
+    expect(ability).toMatchObject({
+      kind: 'triggered',
+      trigger: { kind: 'dies' },
+      targets: [{ what: { kind: 'player', filter: 'opponent' }, random: true }],
+    });
+  });
+  test('"target opponent chosen at random from among all players" is still dropped', () => {
+    const text = 'When ~ dies, it deals 4 damage to target opponent chosen at random from among all players.';
+    expect(dropped(text, 'creature').text).toBe(text);
+  });
+
+  test('in a game of three, exactly one opponent takes the damage and the controller does not', () => {
+    const card = parsed('SYNTHETIC Parsed Rampager', 'Creature — Dragon', LINE, {
+      manaCost: '{R}',
+      power: '1',
+      toughness: '1',
+      colors: ['R'],
+    });
+    const g = scenario({ seats: 3 })
+      .define(card)
+      .seat(0)
+      .library('Plains', 'Plains', 'Plains')
+      .hand('Lightning Bolt')
+      .battlefield('Mountain', card.name)
+      .seat(1)
+      .library('Plains', 'Plains', 'Plains')
+      .seat(2)
+      .library('Plains', 'Plains', 'Plains')
+      .seat(0)
+      .build();
+    g.act(0).cast('Lightning Bolt', { targets: [card.name], pay: true });
+    g.passAll();
+    const lives = g.state.seats.map((s) => s.life);
+    expect(lives[0]).toBe(40);
+    expect([lives[1], lives[2]].sort()).toEqual([36, 40]);
   });
 });

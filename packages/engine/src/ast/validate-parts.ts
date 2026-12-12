@@ -1487,8 +1487,8 @@ export function declareTargets(
   upToMonstrousX = false,
   /** Bladegriff Prototype (CR 603.3d): only the one target slot of a triggered ability with no modes whose event is about a player can be chosen by that player. */
   chosenByAllowed = false,
-  /** Explosion of Riches (CR 115.1, 603.3d): only the one player slot of a reflexive ability can be filled at random as the ability goes on the stack; `'object'` (Power Pack): the one object slot of a triggered ability with no modes. */
-  randomAllowed: boolean | 'object' = false,
+  /** Explosion of Riches (CR 115.1, 603.3d): only the one player slot of a reflexive ability can be filled at random as the ability goes on the stack; `'object'` (Power Pack): the one object slot of a triggered ability with no modes; `'triggered'` (Knight Rampager): that object slot, or the one "target opponent" slot. */
+  randomAllowed: boolean | 'object' | 'triggered' = false,
   /** Karplusan Minotaur (CR 603.3d): the one target slot of a triggered ability with no modes can be chosen by an opponent of the controller. */
   chosenByOpponentAllowed = false,
   /** Mogg Assassin (CR 602.2b): only the slot of an activated ability can be chosen by the controller of an earlier slot's target. */
@@ -1505,7 +1505,10 @@ export function declareTargets(
         specs.length !== 1 ||
         (randomAllowed === 'object'
           ? spec.what?.kind !== 'object'
-          : spec.what?.kind !== 'player' || spec.what.filter !== 'opponent') ||
+          : randomAllowed === 'triggered'
+            ? spec.what?.kind !== 'object' &&
+              (spec.what?.kind !== 'player' || spec.what.filter !== 'opponent')
+            : spec.what?.kind !== 'player' || spec.what.filter !== 'opponent') ||
         spec.min !== undefined ||
         spec.max !== undefined ||
         spec.chosenBy !== undefined
