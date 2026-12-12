@@ -1,0 +1,25 @@
+{
+  "name": "Expert-Level Safe",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "When ~ enters, exile the top two cards of your library face down.",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "effect.exile-top"
+    },
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "{1}, {T}: You and target opponent each secretly choose 1, 2, or 3. Then those choices are revealed. If they match, sacrifice ~ and put all cards exiled with it into their owners' hands. Otherwise, exile the top card of your library face down.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "effect.player"
+    }
+  ],
+  "reasons": [],
+  "ast": "6b09e46a"
+}
