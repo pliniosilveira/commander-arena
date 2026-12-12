@@ -23,7 +23,10 @@ import { lifeTotalIsLocked } from './player-lock';
 import { cannotGainLife } from './player-protection';
 import { sourceInfo } from './source-info';
 
-type LifeGainReplacement = Extract<Replacement, { kind: 'lifeGainBonus' | 'lifeGainDouble' | 'lifeGainToLoss' }>;
+type LifeGainReplacement = Extract<
+  Replacement,
+  { kind: 'lifeGainBonus' | 'lifeGainDouble' | 'lifeGainToLoss' }
+>;
 
 interface Candidate {
   readonly key: string;

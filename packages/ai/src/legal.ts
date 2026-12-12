@@ -101,6 +101,16 @@ export function withinAttackBudget(
           return other === undefined ? [] : take(a.attacker, other);
         });
   const costs = d.attackCosts ?? [];
+  // CR 508.1d (Seeker of Slaanesh): the player must attack with at least one creature if able: when the plan keeps none, the first creature that can attack for free goes to its first free target.
+  if (kept.length === 0 && d.mustAttackWithOne === true) {
+    for (const c of d.candidates) {
+      const free = c.targets.find(
+        (t) => costs.find((x) => same(x.target, t)) === undefined && room(t),
+      );
+      if (free !== undefined) return take(c.attacker, free);
+    }
+    return kept;
+  }
   if (costs.length === 0) return kept;
   const taxed = (t: AttackTarget) => costs.find((c) => same(c.target, t));
   // A target that costs nothing and still has room under an attack limit (a creature sent there joins the count).

@@ -2569,6 +2569,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'playerHexproof',
     'cantLoseGame',
     'opponentsCantWin',
+    // CR 508.1d (Seeker of Slaanesh): "Each opponent must attack with at least one creature each combat if able."
+    'opponentsMustAttack',
     // CR 508.1a (Elrond of the White Council): "This creature can't attack its owner."
     'cantAttackItsOwner',
     // D-363 (CR 119.7): "Your opponents can't gain life."
@@ -4541,6 +4543,8 @@ export const STATIC_KINDS = [
   /** "You can't lose the game" and "your opponents can't win the game" (CR 104.2, 104.3, D-149): `cantLoseGame` and `opponentsCantWin`. */
   'cantLoseGame',
   'opponentsCantWin',
+  /** "Each opponent must attack with at least one creature each combat if able" (CR 508.1d, Seeker of Slaanesh): the engine's `opponentsMustAttack`. */
+  'opponentsMustAttack',
   /** "This creature can't attack its owner." (CR 508.1a, Elrond of the White Council): the engine's `cantAttackItsOwner`. */
   'cantAttackItsOwner',
   /** "Your opponents can't gain life" (CR 119.7, D-363): the engine's `cantGainLife`. */

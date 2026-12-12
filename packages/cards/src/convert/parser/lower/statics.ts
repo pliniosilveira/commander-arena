@@ -996,6 +996,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:cantLoseGame'];
     case 'opponentsCantWin':
       return ['static:opponentsCantWin'];
+    case 'opponentsMustAttack':
+      return ['static:opponentsMustAttack'];
     case 'opponentsSkipExtraTurns':
       return ['static:opponentsSkipExtraTurns'];
     case 'playersSkipExtraTurns':

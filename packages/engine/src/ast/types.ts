@@ -13722,6 +13722,13 @@ export type StaticEffect =
    */
   | { readonly kind: 'opponentsCantWin' }
   /**
+   * "Each opponent must attack with at least one creature each combat if able." (Seeker of Slaanesh; CR 508.1d, 604.1): while the permanent has the ability, each opponent of its controller
+   * must declare at least one attacker each combat if any of their creatures is able to attack without a cost being paid (a requirement of the player, not of a creature): a declaration with none is
+   * illegal then, and any one creature that can attack may be the one. Each permanent with it is one more requirement (CR 508.1d). Read from the abilities of the permanents on the battlefield
+   * after the layers (`rules/attack-requirements.ts`); a permanent that lost its abilities requires nothing.
+   */
+  | { readonly kind: 'opponentsMustAttack' }
+  /**
    * "Your opponents can't gain life." (CR 119.7, 604.1, D-363; the Hashaton deck, Archfiend of Despair): while the permanent has the ability, no opponent of its
    * controller can gain life. Every gain of life goes through `rules/life-gain.ts`: a gain by such a player does not happen (no life change, no `lifeGained` event,
    * nothing for a "whenever you gain life" trigger or the turn log to count), the replacement effects that would change the gain do nothing (CR 119.7), and an

@@ -827,6 +827,7 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
       return true;
     case 'playerHexproof':
     case 'cantLoseGame':
+    case 'opponentsMustAttack':
     case 'opponentsCantWin':
     case 'opponentsSkipExtraTurns': // CR 614.10: no field
     case 'playersSkipExtraTurns': // CR 614.10: no field

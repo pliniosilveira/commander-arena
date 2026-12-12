@@ -3209,6 +3209,8 @@ export type IrStaticEffect =
   | { readonly kind: 'cantLoseGame' }
   /** "your opponents can't win the game" (stage P33, D-150, CR 104.2). The subject is `you`. */
   | { readonly kind: 'opponentsCantWin' }
+  /** "Each opponent must attack with at least one creature each combat if able." (Seeker of Slaanesh, CR 508.1d): the subject is `you`, the controller of the permanent. */
+  | { readonly kind: 'opponentsMustAttack' }
   /** "If an opponent would begin an extra turn, that player skips that turn instead." (Trouble in Pairs, CR 614.10, 500.7). The subject is `you`, the controller of the permanent. */
   | { readonly kind: 'opponentsSkipExtraTurns' }
   /** "If a player would begin an extra turn, that player skips that turn instead." (Gerrard's Hourglass Pendant, CR 614.10, 500.7). The subject is `you`, the controller of the permanent. */

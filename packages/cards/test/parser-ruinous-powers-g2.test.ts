@@ -32,7 +32,8 @@ describe('Knight Rampager: "When ~ dies, it deals 4 damage to target opponent ch
     });
   });
   test('"target opponent chosen at random from among all players" is still dropped', () => {
-    const text = 'When ~ dies, it deals 4 damage to target opponent chosen at random from among all players.';
+    const text =
+      'When ~ dies, it deals 4 damage to target opponent chosen at random from among all players.';
     expect(dropped(text, 'creature').text).toBe(text);
   });
 
@@ -60,5 +61,43 @@ describe('Knight Rampager: "When ~ dies, it deals 4 damage to target opponent ch
     const lives = g.state.seats.map((s) => s.life);
     expect(lives[0]).toBe(40);
     expect([lives[1], lives[2]].sort()).toEqual([36, 40]);
+  });
+});
+
+describe('Seeker of Slaanesh: "Each opponent must attack with at least one creature each combat if able."', () => {
+  const LINE = 'Each opponent must attack with at least one creature each combat if able.';
+  test('reads as the opponentsMustAttack static ability', () => {
+    expect(readAll(LINE, 'creature', ['Demon']).abilities).toEqual([
+      { kind: 'static', static: { kind: 'opponentsMustAttack' } },
+    ]);
+  });
+  test('near misses are dropped', () => {
+    for (const text of [
+      'Each player must attack with at least one creature each combat if able.',
+      'Each opponent must attack with at least two creatures each combat if able.',
+    ]) {
+      expect(dropped(text, 'creature').text).toBe(text);
+    }
+  });
+});
+
+describe('Khârn the Betrayer: "~ attacks or blocks each combat if able."', () => {
+  test('is the two requirements, each its own static ability', () => {
+    expect(
+      readAll('~ attacks or blocks each combat if able.', 'creature', ['Astartes']).abilities,
+    ).toEqual([
+      {
+        kind: 'static',
+        static: {
+          kind: 'restriction',
+          subject: { kind: 'this' },
+          restriction: 'attacksEachCombat',
+        },
+      },
+      {
+        kind: 'static',
+        static: { kind: 'restriction', subject: { kind: 'this' }, restriction: 'mustBlock' },
+      },
+    ]);
   });
 });

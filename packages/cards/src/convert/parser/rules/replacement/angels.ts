@@ -117,7 +117,11 @@ export const REPLACEMENT_LIFE_GAIN_TO_LOSS = defineRule<IrAbility>({
   id: 'replacement.life-gain-to-loss',
   family: 'replacement',
   leading: ['if'],
-  cites: ['CR 614.1a (Replacement Effects)', 'CR 119.3 (Life)', 'CR 616.1 (Interaction of Replacement and/or Prevention Effects)'],
+  cites: [
+    'CR 614.1a (Replacement Effects)',
+    'CR 119.3 (Life)',
+    'CR 616.1 (Interaction of Replacement and/or Prevention Effects)',
+  ],
   examples: ['If an opponent would gain life, that player loses that much life instead.'],
   rejects: [
     'If an opponent would gain life, that player loses that much life instead',
