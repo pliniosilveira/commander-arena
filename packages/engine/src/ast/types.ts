@@ -4959,6 +4959,12 @@ export type Effect =
        * order, before the next branch starts, instead of every branch for one player and then the next.
        */
       readonly byBranch?: true;
+      /**
+       * "Each player reveals the top card of their library. For each creature card revealed this way, create a token that's a copy of that card, ... If no creature cards were revealed this way,
+       * return ~ to its owner's hand." (Haunting Imitation, CR 608.2c): done once, by the controller of the effect, after every branch, when no branch matched the card of any player (an
+       * empty library reveals nothing, so all empty libraries match nothing too).
+       */
+      readonly ifNoMatch?: Effect;
       readonly branches: readonly {
         readonly ifMatches: ObjectFilter;
         readonly onMatch?: Effect;
@@ -5616,6 +5622,11 @@ export type Effect =
    * to exist. Only in the text of an instant or sorcery spell, not in an ability, and not twice.
    */
   | { readonly kind: 'exileSpellWithTimeCounters'; readonly count: number }
+  /**
+   * "... return ~ to its owner's hand." (Haunting Imitation, CR 608.2n, 400.3): an instant or sorcery's own text: as the spell finishes resolving it is put into its owner's hand instead of
+   * its owner's graveyard. A spell that is countered or does not resolve is not returned by it, and a copy of the spell (not a card) ceases to exist. Only in the text of a spell.
+   */
+  | { readonly kind: 'returnThisSpellToHand' }
   /**
    * "Change the target of target spell or ability with a single target." (CR 115.7a, 115.7b, D-181): the controller of the resolving spell or
    * ability changes the one target of the spell or ability `object` names (a `target` slot, as `copySpell`'s `spell`, whose filter says "with a single

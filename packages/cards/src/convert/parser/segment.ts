@@ -1020,6 +1020,15 @@ const WHEN_NONLAND_EXILED =
 const EACH_PLAYER_REVEALS_TOP = /^each player reveals the top card of their library\.$/i;
 const FOR_EACH_NONLAND_REVEALED_TOKEN =
   /^for each nonland card revealed this way, you create [^.]*\.$/i;
+/**
+ * "Each player reveals the top card of their library. For each creature card revealed this way, create a token that's a copy of that card, except it's 1/1, ... If no creature cards were
+ * revealed this way, return ~ to its owner's hand." (Haunting Imitation, CR 701.20a, 608.2c): the second and the third sentence count the cards the first one revealed, so the three are read
+ * as one instruction.
+ */
+const FOR_EACH_CREATURE_REVEALED_COPY =
+  /^for each creature card revealed this way, create a token that['’]s a copy of that card, except [^.]*\.$/i;
+const IF_NO_CREATURE_REVEALED_RETURN =
+  /^if no creature cards were revealed this way, return ~ to its owner['’]s hand\.$/i;
 
 /**
  * "For each player, you choose from among the permanents that player controls an artifact, a creature, an enchantment, and a planeswalker. Then each player sacrifices all other
@@ -2438,6 +2447,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     ) {
       out.push({ start: a.start, end: d.end });
       i += 3;
+    } else if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, EACH_PLAYER_REVEALS_TOP) &&
+      said(b, FOR_EACH_CREATURE_REVEALED_COPY) &&
+      said(c, IF_NO_CREATURE_REVEALED_RETURN)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
     } else if (
       a !== undefined &&
       c !== undefined &&

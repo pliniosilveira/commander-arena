@@ -686,6 +686,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'doubleSpellX',
     // D-651: "Exile this spell with three time counters on it" (CR 608.2n, 122.1).
     'exileSpellWithTimeCounters',
+    // Haunting Imitation: "return ~ to its owner's hand" as a spell finishes resolving (CR 608.2n).
+    'returnThisSpellToHand',
     // D-181: "Change the target of target spell or ability with a single target" (CR 115.7a).
     'changeTarget',
     // CR 115.7d: "You may choose new targets for any number of other spells and/or abilities" (Boltbender).
@@ -5240,6 +5242,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   exileOnResolve: true,
   doubleSpellX: true,
   exileSpellWithTimeCounters: true,
+  returnThisSpellToHand: true,
   changeTarget: true,
   chooseNewTargets: true,
   storm: true,

@@ -831,6 +831,11 @@ export interface StackData {
    */
   readonly exileWithTimeCounters?: number;
   /**
+   * "Return ~ to its owner's hand" (Haunting Imitation, CR 608.2n, 400.3): set on a spell by the effect `returnThisSpellToHand`. When this instant or sorcery card finishes resolving it goes to
+   * its owner's hand, not into a graveyard. A spell that is countered or fizzles is not changed, and a copy (not a card) ceases to exist. Absent otherwise, and for an ability.
+   */
+  readonly returnsToHand?: true;
+  /**
    * True when the spell was cast as the effect of a resolving ability allows (CR 608.2g, Cascade, D-120), which
    * lets any card be cast without paying its mana cost, not only a card with that alternative cost of its own, or by the permission of an effect that lets a card in exile
    * be cast without paying it (`mayCastEachType`). Also (Lorehold group 2) a card in exile cast for no mana cost because an effect gave a permission to ("You may cast that card

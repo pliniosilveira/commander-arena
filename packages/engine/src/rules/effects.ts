@@ -1102,6 +1102,10 @@ export function runInstruction(
       ...res,
       ...(as === undefined ? {} : { controller: as }),
       ...(instruction.declinedBy === undefined ? {} : { declinedPlayer: instruction.declinedBy }),
+      // CR 608.2c: the objects an instruction is done for (`revealTopBranches`: the card of the branch) are what `moved` names while it runs, as the player it is run as.
+      ...(instruction.kind === 'effect' && instruction.moved !== undefined
+        ? { lastMoved: instruction.moved }
+        : {}),
     };
     const out = runEffect(state, context, instruction.effect, targets, flow);
     return {
@@ -2736,6 +2740,15 @@ function runEffect(
         patchObject(state, res.object, {
           stack: { ...spell.stack, exileWithTimeCounters: effect.count },
         }),
+      );
+    }
+
+    case 'returnThisSpellToHand': {
+      // CR 608.2n, 400.3: the resolving spell carries the return until it finishes resolving (`rules/stack.ts`, `finish`).
+      const spell = state.objects[res.object];
+      if (spell?.zone !== 'stack' || spell.stack?.kind !== 'spell') return done(state);
+      return done(
+        patchObject(state, res.object, { stack: { ...spell.stack, returnsToHand: true } }),
       );
     }
 

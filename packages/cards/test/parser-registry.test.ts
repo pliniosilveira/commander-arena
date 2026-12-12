@@ -396,6 +396,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
       `When ~ enters, starting with you, each player may choose an artifact you don't control. ${cap(e)}.`,
   ),
   'token.copy-except-additive-types': spell((e) => `Create ${e}.`),
+  'token.copy-except-pt-added-subtype': spell((e) => `Create ${e}.`),
   'modal.choose-bare': permanent(
     (e) => `{4}, {T}: ${e}. Activate only as a sorcery.\n• Draw a card.\n• You gain 1 life.`,
   ),

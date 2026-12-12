@@ -481,6 +481,8 @@ class Binder {
   private resolveAnaphor(noun: IrNoun): IrNoun {
     // "for each card in their graveyard" (Guiltfeeder): "their" is the player of the instruction, which the lowering of that instruction names; the binding pass has nothing to say of it.
     if (noun.rule === 'noun.their-zone') return noun;
+    // Haunting Imitation (CR 701.20a, 608.2c): "a token that's a copy of that card" after "for each creature card revealed this way": the rule names the card of the branch itself (`moved`).
+    if (noun.det === 'anaphor' && noun.ref === 'moved') return noun;
     const pronoun = classify(noun.filter.raw);
     const recent = [...this.antecedents].reverse();
     let found: Antecedent | undefined;

@@ -11034,6 +11034,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.spell`, 'doubleSpellX names the spell that was cast (triggerSubject)');
       }
       break;
+    case 'returnThisSpellToHand':
+      // CR 608.2n: the spell's own text, the card that finishes resolving goes to its owner's hand.
+      if (scope.owner !== 'spell') {
+        issue(
+          out,
+          path,
+          "returnThisSpellToHand is only valid in spell text (it returns 'this spell')",
+        );
+      }
+      break;
     case 'exileSpellWithTimeCounters':
       // D-651 (CR 608.2n, 122.1): the spell's own text; a whole number of counters of 1 or more.
       if (scope.owner !== 'spell') {

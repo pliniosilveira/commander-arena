@@ -45,6 +45,7 @@ import {
   TOKEN_COPY_EXCEPT_PT,
   TOKEN_COPY_EXCEPT_PT_SUBTYPE,
 } from './copy-except-pt';
+import { TOKEN_COPY_EXCEPT_PT_ADDED_SUBTYPE } from './copy-except-pt-subtype';
 import {
   TOKEN_COPY_EXCEPT_ADDITIVE_TYPES,
   TOKEN_COPY_EXCEPT_ADDS_CARD_TYPE,
@@ -1243,6 +1244,8 @@ export const TOKEN_RULES = [
   TOKEN_COPY_EXCEPT_SET_TYPES,
   // Feldon of the Third Path: "..., except it's an artifact in addition to its other types", of a creature card in your graveyard too.
   TOKEN_COPY_EXCEPT_ADDS_CARD_TYPE,
+  // Haunting Imitation: "..., except it's 1/1, it's a Spirit in addition to its other types, and it has flying".
+  TOKEN_COPY_EXCEPT_PT_ADDED_SUBTYPE,
   TOKEN_COPY_EXCEPT_PT,
   // Nightmare Shepherd: "..., except it's 1/1 and it's a Nightmare in addition to its other types", before the plain copies.
   TOKEN_COPY_EXCEPT_PT_SUBTYPE,
