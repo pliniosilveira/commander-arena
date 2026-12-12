@@ -457,6 +457,25 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
           'creature subtypes that replace the creature types need the creature or kindred card type (CR 205.1a)',
         );
       }
+      // CR 205.3m (Curse of Conformity): "lose all creature types" stands alone, for a group the subject names.
+      if (s.loseCreatureTypes !== undefined) {
+        if (s.loseCreatureTypes !== true) {
+          issue(out, `${path}.loseCreatureTypes`, 'loseCreatureTypes must be true when present');
+        }
+        if (
+          s.subtypes !== undefined ||
+          s.types !== undefined ||
+          s.additive !== undefined ||
+          (s.subject as { kind?: unknown } | undefined)?.kind !== 'filter'
+        ) {
+          issue(
+            out,
+            path,
+            'loseCreatureTypes removes every creature type of a group alone: a filter subject, no types, subtypes or additive',
+          );
+        }
+        return true;
+      }
       if (s.subtypes === undefined && s.types === undefined) {
         issue(out, path, 'setTypes names the subtypes or the card types it adds');
       }

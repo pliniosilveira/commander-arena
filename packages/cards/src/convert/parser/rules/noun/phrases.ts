@@ -33,7 +33,13 @@ export interface FilterParts {
   /** "nonblack": none of these colors, as color words (CR 105.2, 205.4). */
   readonly notColors: readonly string[];
   readonly tapped: boolean | undefined;
-  readonly controller: 'you' | 'opponent' | 'triggerPlayer' | 'defendingPlayer' | undefined;
+  readonly controller:
+    | 'you'
+    | 'opponent'
+    | 'triggerPlayer'
+    | 'defendingPlayer'
+    | 'enchantedPlayer'
+    | undefined;
   /** "nontoken" (false), CR 111.1; stage P29. */
   readonly token: boolean | undefined;
   /** "non-Zombie": none of these subtypes (CR 205.3d); stage P29. */
@@ -259,11 +265,12 @@ export const CONTROL_SUFFIX: Parser<'you' | 'opponent'> = choice(
 /**
  * " that opponent controls" and " defending player controls" (stage P34, D-152, CR 603.2, 508.5): the player the event of the trigger is about
  * ("Whenever one or more Dragons you control deal combat damage to an opponent, destroy target artifact that opponent controls") and the player a
- * creature attacks ("target creature defending player controls"). Read in the permanent phrase only; the engine allows them in the abilities
+ * creature attacks ("target creature defending player controls"), and "enchanted player controls" (Curse of Conformity, CR 303.4m): the player an Aura that enchants a player
+ * is attached to. Read in the permanent phrase only; the engine allows them in the abilities
  * that have such a player (`validateCard`).
  */
 export const EVENT_CONTROL_SUFFIX: Parser<
-  'you' | 'opponent' | 'triggerPlayer' | 'defendingPlayer'
+  'you' | 'opponent' | 'triggerPlayer' | 'defendingPlayer' | 'enchantedPlayer'
 > = choice(
   CONTROL_SUFFIX,
   map(
@@ -273,6 +280,11 @@ export const EVENT_CONTROL_SUFFIX: Parser<
   map(
     pattern(new RegExp(` defending player controls${BOUNDARY}`, 'iu')),
     () => 'defendingPlayer' as const,
+  ),
+  // Curse of Clinging Webs, Curse of Conformity (CR 303.4m): "creatures enchanted player controls", the player an Aura that enchants a player is attached to.
+  map(
+    pattern(new RegExp(` enchanted player controls${BOUNDARY}`, 'iu')),
+    () => 'enchantedPlayer' as const,
   ),
 );
 
@@ -721,7 +733,13 @@ export function permanentPhrase(
   // chosen type you control", "creature you control with power 4 or greater", "creature with power 4
   // or greater you control").
   const tail: Parser<{
-    controller: 'you' | 'opponent' | 'triggerPlayer' | 'defendingPlayer' | undefined;
+    controller:
+      | 'you'
+      | 'opponent'
+      | 'triggerPlayer'
+      | 'defendingPlayer'
+      | 'enchantedPlayer'
+      | undefined;
     chosen: 'type' | 'color' | undefined;
     notChosenType: boolean;
     compared: Comparison | undefined;
