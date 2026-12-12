@@ -2562,6 +2562,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `{1}, {T}: Put a +1/+1 counter on each creature you control that entered this turn. If ${e}, draw a card.`,
   ),
+  // Flood of Tears (CR 608.2c): what the return before it put into a hand.
+  'condition.returned-own-nontoken-this-way': permanent(
+    (e) => `{1}, {T}: Return all nonland permanents to their owners' hands. If ${e}, draw a card.`,
+  ),
   // Mr. Foxglove (CR 608.2c): what the draw before it did.
   'condition.didnt-draw-this-way': permanent(
     (e) =>

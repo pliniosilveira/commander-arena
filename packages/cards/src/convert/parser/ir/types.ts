@@ -1145,6 +1145,8 @@ export interface IrCondition extends IrNode {
         readonly counter: string;
         readonly atLeast: number;
       }
+    // "If you return four or more nontoken permanents you control this way" (Flood of Tears, CR 608.2c, 110.5): the nontoken permanents of the controller a return before it in the same text put into a hand
+    | { readonly kind: 'returnedOwnNontokenThisWay'; readonly atLeast: number }
     // "If you search your library this way" (Lorehold group 1, CR 608.2c, 701.23): what a search before it in the same text did
     | { readonly kind: 'searchedThisWay' }
     // "If you didn't draw cards this way" (Mr. Foxglove, CR 608.2c, 121.1): no card was drawn by a draw of the controller before it in the same text

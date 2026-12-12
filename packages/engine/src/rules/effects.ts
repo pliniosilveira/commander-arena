@@ -1062,6 +1062,12 @@ export function runInstruction(
       instruction.to === 'hand' &&
       result.newObject !== null &&
       hidden.objects[result.newObject]?.zone === 'hand';
+    // CR 608.2c, 110.5 (Flood of Tears): of those, the nontoken permanents the controller of the effect controlled as they left the battlefield.
+    const countedOwnNontokenToHand =
+      countedToHand &&
+      subject.zone === 'battlefield' &&
+      subject.token === null &&
+      controllerOf(state, subject) === res.controller;
     // D-135: an object that moved is something done, for "if you do".
     return {
       ...done(hidden, moveEvents),
@@ -1076,6 +1082,7 @@ export function runInstruction(
         ? {
             thisWay: {
               ...(countedToHand ? { returnedToHand: 1 } : {}),
+              ...(countedOwnNontokenToHand ? { returnedToHandOwnNontoken: 1 } : {}),
               ...(countedNonland ? { exiledNonland: 1 } : {}),
               ...(countedReturned ? { returned: 1 } : {}),
               ...(exiledCreature ? { exiledCreatures: 1 } : {}),

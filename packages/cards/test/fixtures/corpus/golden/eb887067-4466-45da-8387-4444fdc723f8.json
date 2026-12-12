@@ -1,17 +1,8 @@
 {
   "name": "Breath of the Sleepless",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "Whenever you cast a creature spell during an opponent's turn, tap up to one target creature.",
-      "reason": "unrecognised",
-      "slot": "trigger",
-      "closestRule": "trigger.cast"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "68092ccf"
+  "ast": "751f67fb"
 }

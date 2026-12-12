@@ -4715,6 +4715,7 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
                         ? 'subjectSharesNameWith'
                         : test === 'discardedThisWay' ||
                             test === 'putCountersThisWay' ||
+                            test === 'returnedOwnNontokenThisWay' ||
                             test === 'discardedSpellThisWay' ||
                             test === 'destroyedThisWay' ||
                             test === 'searchedThisWay' ||

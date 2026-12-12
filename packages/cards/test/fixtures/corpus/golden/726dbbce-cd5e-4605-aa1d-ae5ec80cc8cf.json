@@ -1,17 +1,8 @@
 {
   "name": "Priest of the Blessed Graf",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "At the beginning of your end step, create X 1/1 white Spirit creature tokens with flying, where X is the number of opponents who control more lands than you.",
-      "reason": "unrecognised",
-      "slot": "effect",
-      "closestRule": "effect.create-token-instead-with-treasure-on-roll"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "12170662"
+  "ast": "ee964097"
 }

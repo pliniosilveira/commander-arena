@@ -452,6 +452,14 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                       returnedToHand:
                         (res.thisWay?.returnedToHand ?? 0) + (out.thisWay.returnedToHand ?? 0),
                     }),
+                ...(res.thisWay?.returnedToHandOwnNontoken === undefined &&
+                out.thisWay.returnedToHandOwnNontoken === undefined
+                  ? {}
+                  : {
+                      returnedToHandOwnNontoken:
+                        (res.thisWay?.returnedToHandOwnNontoken ?? 0) +
+                        (out.thisWay.returnedToHandOwnNontoken ?? 0),
+                    }),
                 ...(res.thisWay?.countersPut === undefined && out.thisWay.countersPut === undefined
                   ? {}
                   : {

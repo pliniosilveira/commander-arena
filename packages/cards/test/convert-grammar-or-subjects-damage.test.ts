@@ -19,7 +19,11 @@ describe('the lowering', () => {
     const other = { subtypes: ['Spirit'], token: false, other: true, controller: 'you' };
     expect(triggers).toContainEqual({ kind: 'dies', what: { kind: 'this' } });
     expect(triggers).toContainEqual({ kind: 'dies', what: other });
-    expect(triggers).toContainEqual({ kind: 'dealsCombatDamage', what: { kind: 'this' }, to: 'player' });
+    expect(triggers).toContainEqual({
+      kind: 'dealsCombatDamage',
+      what: { kind: 'this' },
+      to: 'player',
+    });
     expect(triggers).toContainEqual({ kind: 'dealsCombatDamage', what: other, to: 'player' });
   });
 

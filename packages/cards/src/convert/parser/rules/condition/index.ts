@@ -108,6 +108,7 @@ import { PUT_WITH_THIS_ABILITY_CONDITION_RULES } from './put-with-this-ability';
 import { QUANDRIX_G_CONDITION_RULES } from './quandrix-g';
 import { RAD_COUNTER_CONDITION_RULES } from './rad-counters';
 import { RECURSION_CONDITION_RULES } from './recursion';
+import { RETURNED_THIS_WAY_CONDITION_RULES } from './returned-this-way';
 import { REVOLT_CONDITION_RULES } from './revolt';
 import { RING_TEMPTED_CONDITION_RULES } from './ring-tempted';
 import { SACRIFICED_THIS_TURN_CONDITION_RULES } from './sacrificed-this-turn';
@@ -808,6 +809,7 @@ export const CONDITION_RULES = [
   ...KIND_COUNTERS_ON_IT_CONDITION_RULES,
   // Federation Fleet deck, group D: "it has greater power than ~", "you put two or more +1/+1 counters on creatures this way".
   ...FEDERATION_D_CONDITION_RULES,
+  ...RETURNED_THIS_WAY_CONDITION_RULES,
   ...DREW_THIS_WAY_CONDITION_RULES,
   // Limit Break deck, group 4: "~'s power is 7 or greater".
   ...LIMIT_BREAK_G4_CONDITION_RULES,

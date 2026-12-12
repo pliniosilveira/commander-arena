@@ -3089,6 +3089,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   destroyedCreaturesOfAffected: 'a destroy effect',
   exiledCreatures: 'an exile effect',
   returnedToHand: 'a moveToZone effect to a hand',
+  returnedToHandOwnNontoken: 'a moveToZone effect to a hand',
   exiledCreatureCards: 'an exile effect',
   discardedTypeCount: 'a discard effect',
   chosenStillOnBattlefield: 'a controllersMayExile effect',
@@ -3133,7 +3134,7 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
   // The Eagles Are Coming! (CR 608.2c): "for each creature returned to your hand this way": what a `moveToZone` of objects to a hand put there.
   // Only objects named by a selector are counted, not a card the controller chooses (`chooseMove` does not count them).
   if (e?.kind === 'moveToZone' && e.to === 'hand' && e.objects?.kind !== 'choose') {
-    return ['returnedToHand'];
+    return ['returnedToHand', 'returnedToHandOwnNontoken'];
   }
   if (e?.kind === 'draw') return ['playersDrew', 'cardsDrawn'];
   if (e?.kind === 'tap') return ['tapped'];

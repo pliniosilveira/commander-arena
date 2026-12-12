@@ -1,17 +1,8 @@
 {
   "name": "Flood of Tears",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "Return all nonland permanents to their owners' hands. If you return four or more nontoken permanents you control this way, you may put a permanent card from your hand onto the battlefield.",
-      "reason": "unrecognised",
-      "slot": "effect",
-      "closestRule": "spell.effect"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "ec5bdb2e"
+  "ast": "4188ad6d"
 }

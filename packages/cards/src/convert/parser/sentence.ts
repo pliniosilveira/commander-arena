@@ -295,6 +295,8 @@ const LEAD_CONDITIONS = [
   'condition.discarded-spell-this-way',
   // Federation Fleet deck, group D: "If you put two or more +1/+1 counters on creatures this way, draw a card." after counters put on creatures.
   'condition.put-counters-this-way',
+  // Flood of Tears: "If you return four or more nontoken permanents you control this way, you may put a permanent card from your hand onto the battlefield." after a return to hand.
+  'condition.returned-own-nontoken-this-way',
   // Lorehold group 1: "If you search your library this way, shuffle." after a search.
   'condition.searched-this-way',
   // Mr. Foxglove: "If you didn't draw cards this way, you may put a creature card from your hand onto the battlefield." after a draw.

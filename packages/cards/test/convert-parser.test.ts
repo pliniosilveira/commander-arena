@@ -897,6 +897,7 @@ describe('unmatched abilities', () => {
       'condition.that-object-counters',
       'condition.it-has-greater-power',
       'condition.put-counters-this-way',
+      'condition.returned-own-nontoken-this-way',
       'condition.didnt-draw-this-way',
       'condition.this-power',
       'condition.first-combat-phase',
