@@ -106,7 +106,9 @@ export function archidektDeckFromApi(
     const quantity = raw.quantity;
     if (typeof cardName !== 'string' || typeof quantity !== 'number' || quantity < 1) continue;
     const categories = Array.isArray(raw.categories) ? raw.categories.map(String) : [];
-    const left = categories.some(outside);
+    // Archidekt files a card under its first category and counts it in the deck by that one alone: a card filed under "Spirits" and
+    // also tagged "Maybeboard" is in the deck.
+    const left = categories[0] !== undefined && outside(categories[0]);
     const label = cleanExternalText(categories[0] ?? 'no category');
     const held = byCategory.get(label);
     byCategory.set(label, {

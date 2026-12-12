@@ -823,6 +823,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     () =>
       'At the beginning of your upkeep, exile the top four cards of your library. Put all permanent cards exiled with ~ onto the battlefield, then sacrifice it.',
   ),
+  'effect.return-all-exiled-with-to-battlefield': permanent(
+    (e) => `When ~ leaves the battlefield, ${e}.`,
+  ),
+  'effect.put-each-permanent-card-exiled-with-owner': permanent((e) => `When ~ dies, ${e}.`),
   'amount.for-each-creature-card-among-those-cards': spell(
     (e) =>
       `Exile the top four cards of your library. Create a 1/1 blue Faerie creature token ${e}.`,
@@ -1758,6 +1762,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Ninjutsu (CR 702.49a): the keyword line stands alone.
   'keyword.ninjutsu': asIs,
   'keyword.transmute': asIs,
+  'keyword.outlast': asIs,
   'token.copy-not-legendary': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary-adds-types': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary-adds-subtype': permanent((e) => `When ~ enters, create ${e}.`),

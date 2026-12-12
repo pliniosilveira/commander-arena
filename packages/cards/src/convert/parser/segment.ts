@@ -494,6 +494,9 @@ const BECOMES_CREATURE_WITH_END =
 /** "... becomes an X/X Elemental creature with trample and haste until end of turn, where X is the number of enchantments you control." (Destiny Spinner): the same, with X defined after the duration. */
 const BECOMES_CREATURE_WHERE_X_END =
   /\bbecomes an X\/X [^.]* creature with [^.]* until end of turn, where X is [^.]*\.$/i;
+/** "That land becomes a 0/0 Elemental creature with haste. It's still a land." (Waker of the Wilds, CR 205.1b): no duration; the second sentence goes with the first (`effect.that-land-becomes-creature-for-good`). */
+const THAT_LAND_BECOMES_CREATURE_END =
+  /^that land becomes an? \d+\/\d+ [^.]* creature with [^.]*\.$/i;
 
 /**
  * "You may choose new targets for target instant or sorcery spell. Then copy that spell. You may choose new targets for the copy." (Wild Ricochet, CR 115.7d, 707.10c): the second sentence
@@ -526,7 +529,9 @@ function newTargetsOf(text: string, before: Span | undefined, span: Span): boole
   if (ROUND_UP_SENTENCE.test(said)) return HALF_COPY_END.test(beforeText);
   if (STILL_A_TYPE_SENTENCE.test(said))
     return (
-      BECOMES_CREATURE_WITH_END.test(beforeText) || BECOMES_CREATURE_WHERE_X_END.test(beforeText)
+      BECOMES_CREATURE_WITH_END.test(beforeText) ||
+      BECOMES_CREATURE_WHERE_X_END.test(beforeText) ||
+      THAT_LAND_BECOMES_CREATURE_END.test(beforeText)
     );
   if (NEW_TARGETS_SENTENCE.test(said)) return true;
   if (NEW_TARGET_ONE_SENTENCE.test(said)) return COPY_SELF_END.test(beforeText);
