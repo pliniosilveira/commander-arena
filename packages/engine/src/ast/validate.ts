@@ -1824,6 +1824,14 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       checkFilter(t.filter, `${path}.filter`, out);
       if (!isOneOf(t.by, ['you', 'opponent', 'any', 'chosenPlayer', 'enchantedPlayer']))
         issue(out, `${path}.by`, `unknown caster ${String(t.by)}`);
+      // CR 601.3, 603.2 (Galea): "When you cast an Equipment spell this way": a spell cast from the top of the library with this permanent's permission, by you.
+      if (t.viaSource !== undefined) {
+        if (t.viaSource !== true)
+          issue(out, `${path}.viaSource`, 'viaSource must be true when present');
+        if (t.by !== 'you') issue(out, `${path}.by`, '"this way" is a spell you cast');
+        if (t.self !== undefined)
+          issue(out, `${path}.viaSource`, 'a self cast trigger has no permission');
+      }
       // D-120: "When you cast this spell" (CR 702.85a): the spell's own ability, for itself only.
       if (t.self !== undefined) {
         if (t.self !== true) issue(out, `${path}.self`, 'self must be true when present');

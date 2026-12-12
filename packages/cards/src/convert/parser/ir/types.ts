@@ -3358,6 +3358,11 @@ export type IrStaticEffect =
       readonly gainsHaste: boolean;
       /** "... by sacrificing a nonland permanent in addition to paying their other costs" (Death Toll deck, group D, CR 601.2b, 118.8): the permanent each such spell sacrifices. */
       readonly sacrifice?: IrFilter;
+      /**
+       * "When you cast an Equipment spell this way, it gains \"When ~ enters, attach it to target creature you control.\"" (Galea, Kindler of Hope, CR 603.2, 613.1f): the ability the
+       * spells of that subtype cast with this permission gain, read as a triggered ability of the permanent of its own.
+       */
+      readonly onCast?: { readonly subtype: string; readonly quoted: IrQuotedAbility };
     }
   /**
    * "Once during each of your turns, you may play a land from your graveyard or cast a permanent spell with mana value 3 or less from your graveyard. If you do, it

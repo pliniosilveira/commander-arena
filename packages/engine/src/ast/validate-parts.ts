@@ -8429,6 +8429,8 @@ function isDelayedCastBody(e: Effect | undefined, targeted = false): boolean {
   if (e.kind === 'spellEntersWithCounters') return true;
   // CR 702.44a, 603.7c (Solar Array): "When you next cast an artifact spell this turn, that spell gains sunburst."
   if (e.kind === 'spellGainsKeyword') return kindOf(e.spell) === 'triggerSubject';
+  // CR 613.1f (Galea): "it gains 'When this Equipment enters, ...'" in a `castSpell` trigger.
+  if (e.kind === 'spellGainsAbility') return kindOf(e.spell) === 'triggerSubject';
   if (e.kind === 'draw') return kindOf(e.player) === 'you';
   if (e.kind === 'gainLife') return kindOf(e.player) === 'you';
   // CR 608.2d, 707.2 (Summon: Good King Mog XII): "create a token that's a copy of a non-Saga token you control": the permanent is chosen as the ability resolves, then copied.
@@ -10686,6 +10688,31 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         }
       } else if (e.keyword?.kind !== 'sunburst') {
         issue(out, `${path}.keyword`, 'only sunburst or bloodthirst can be gained by a spell');
+      }
+      break;
+    case 'spellGainsAbility':
+      // CR 613.1f, 603.6a (Galea): the spell whose casting caused the trigger gains a triggered ability of its own enters.
+      if (kindOf(e.spell) === 'triggerSubject') {
+        checkSubjectRef(e.spell, 'stack', `${path}.spell`, scope, out);
+      } else {
+        issue(
+          out,
+          `${path}.spell`,
+          'spellGainsAbility names the spell that was cast (triggerSubject)',
+        );
+      }
+      if (
+        e.ability?.kind !== 'triggered' ||
+        e.ability.trigger.kind !== 'entersBattlefield' ||
+        !('kind' in e.ability.trigger.what && e.ability.trigger.what.kind === 'this')
+      ) {
+        issue(
+          out,
+          `${path}.ability`,
+          'a spell gains a triggered ability that triggers when it (this) enters',
+        );
+      } else {
+        scope.checkAbility(e.ability, `${path}.ability`, out);
       }
       break;
     case 'loseLifeManaValue':

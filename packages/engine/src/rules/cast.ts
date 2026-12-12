@@ -450,6 +450,8 @@ export function beginCast(
       ...(zone === 'library' && libraryCastPermission(state, seat, obj)?.gainsHaste === true
         ? { hasteUntilEnd: true as const }
         : {}),
+      // CR 601.3 (Galea, Kindler of Hope): the permanent whose permission the spell is cast from the top of the library with, for "When you cast an Equipment spell this way".
+      ...(zone === 'library' ? libraryViaField(state, seat, obj) : {}),
       // D-232: "Once during each of your turns, you may cast an artifact spell from your graveyard. If you cast a spell this way, that artifact enters tapped":
       // the card's own permission to be cast from the graveyard is used first; otherwise the permanent's, which is used up for this turn.
       ...(graveyardUse === null
@@ -2560,6 +2562,7 @@ function finishCast(state: GameState, events: GameEvent[]): Result {
     ...(obj.stack?.viaLinkedExile === undefined
       ? {}
       : { viaLinkedExile: obj.stack.viaLinkedExile }),
+    ...(obj.stack?.viaLibrary === undefined ? {} : { viaLibrary: obj.stack.viaLibrary }),
     ...(obj.stack?.kicked ? { kicked: true as const } : {}),
     ...(obj.stack?.kicks === undefined ? {} : { kicks: obj.stack.kicks }),
     ...(obj.stack?.replicated === undefined ? {} : { replicas: obj.stack.replicated }),
@@ -2590,4 +2593,14 @@ export function cancelCast(state: GameState): Result {
   // The snapshot restores the game, not the action log: the casting actions and this cancel were
   // all applied, so `actionCount` (the length of the log) keeps counting them.
   return ok({ ...casting.snapshot, actionCount: state.actionCount });
+}
+
+/** CR 601.3 (Galea, Kindler of Hope): the `viaLibrary` field of a spell cast from the top of the library: the permanent whose permission it is cast with. */
+function libraryViaField(
+  state: GameState,
+  seat: SeatId,
+  obj: GameObject,
+): { readonly viaLibrary: ObjectId } | Record<string, never> {
+  const permission = libraryCastPermission(state, seat, obj);
+  return permission === null ? {} : { viaLibrary: permission.source };
 }

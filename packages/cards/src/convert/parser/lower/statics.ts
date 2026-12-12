@@ -1677,7 +1677,7 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
     isDragonStatic(first) &&
     !(first.kind === 'castFromTop' && statement.condition !== undefined)
   ) {
-    return lowerDragonStatic(ability);
+    return lowerDragonStatic(ability, ctx);
   }
   // Evendo Brushrazer (CR 607.2a, 601.2a): "During your turn, as long as ..., you may play cards exiled with ~."
   if (first.kind === 'linkedExilePlay') {

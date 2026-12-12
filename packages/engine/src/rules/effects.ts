@@ -3812,6 +3812,30 @@ function runEffect(
       return done(next);
     }
 
+    case 'spellGainsAbility': {
+      // CR 613.1f, 603.6a (Galea, Kindler of Hope): the spell the cast trigger is about, if it is still a spell on the stack as this resolves, remembers the ability; the permanent it becomes has it
+      // as it enters (`permanentGains`, `rules/zones.ts`), so its own enters trigger fires, and loses it when it leaves (a new object, CR 400.7). A copy was not cast (CR 707.10).
+      let next = state;
+      for (const id of resolveObjects(state, effect.spell, ctx, targets)) {
+        const spell = next.objects[id];
+        if (
+          spell === undefined ||
+          spell.zone !== 'stack' ||
+          spell.stack?.kind !== 'spell' ||
+          spell.copyOf !== undefined
+        ) {
+          continue;
+        }
+        next = patchObject(next, id, {
+          stack: {
+            ...spell.stack,
+            permanentGains: [...(spell.stack.permanentGains ?? []), effect.ability],
+          },
+        });
+      }
+      return done(next);
+    }
+
     case 'createEmblem': {
       // CR 114.1, 114.2 (D-201): the controller of the effect gets the emblem, or each player the effect names ("Target opponent gets an emblem with ...": they own and control it).
       let withEmblems = state;

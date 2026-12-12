@@ -5794,6 +5794,17 @@ export type Effect =
    */
   | { readonly kind: 'spellEntersWithCounters'; readonly counter: string; readonly count: Amount }
   /**
+   * "When you cast an Equipment spell this way, it gains 'When this Equipment enters, attach it to target creature you control'" (Galea, Kindler of Hope, CR 613.1f, 603.6a): the spell
+   * `spell` names (the `triggerSubject` of a cast trigger) gains the triggered ability `ability` for as long as it is a spell and, as the permanent it becomes, for as long as that is on the
+   * battlefield (`StackData.gainedAbilities`, `GameObject.gainedAbilities`); a new object (CR 400.7) loses it. The ability is there as the permanent enters, so its own enters trigger fires.
+   * Only a triggered ability whose trigger is `entersBattlefield` of the permanent itself. Does nothing when the spell is no longer on the stack as this resolves, and for a copy of a spell.
+   */
+  | {
+      readonly kind: 'spellGainsAbility';
+      readonly spell: ObjectRef;
+      readonly ability: Ability;
+    }
+  /**
    * "Whenever you cast an artifact creature spell, it gains sunburst." (CR 702.44a, 702.44d, 400.7, 611.2): the spell `spell` names, a spell on the stack (the `triggerSubject` of a cast
    * trigger or of a `delayedCast`), gains the keyword for as long as it is a spell: it is kept in its stack data (`StackData.gainedKeywords`), and the permanent the spell becomes reads it as
    * it enters (a new object, CR 400.7, so no continuous effect of the stack lasts, but Sunburst works as the object enters). Only Sunburst and Bloodthirst (CR 702.54a: "Whenever you cast a Vampire creature spell, it gains bloodthirst 3"), the keywords that put counters on the permanent as it
@@ -8676,6 +8687,11 @@ export type Trigger =
   | {
       readonly kind: 'castSpell';
       readonly filter: ObjectFilter;
+      /**
+       * "When you cast an Equipment spell this way" (Galea, Kindler of Hope, CR 601.3, 603.2): only a spell cast from the top of the library with the permission of this very permanent
+       * (its `castFromTopOfLibrary` static ability). Only with `by: 'you'`.
+       */
+      readonly viaSource?: true;
       /** `chosenPlayer` (CR 603.2, 607.2d): only a spell the player this permanent chose as it entered casts (`asEntersChoose` of `player`). */
       /**
        * `enchantedPlayer` (Maddening Hex, CR 303.4m, 601.2i, 603.2): only a spell the player the Aura with this ability is attached to casts; an Aura that enchants no player never triggers.

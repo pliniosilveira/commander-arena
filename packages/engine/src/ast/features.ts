@@ -769,6 +769,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'delayedAttackerPump',
     // CR 702.44a, 702.44d: "it gains sunburst" (a spell on the stack gains the keyword whose counters its permanent enters with).
     'spellGainsKeyword',
+    // CR 613.1f, 603.6a (Galea, Kindler of Hope): "it gains 'When this Equipment enters, attach it to target creature you control'" (a spell gains a triggered ability).
+    'spellGainsAbility',
     // D-128: the engine's own abilities of Suspend (CR 702.62a) and Madness (CR 702.35a), found from exile.
     'removeTimeCounter',
     'castExiled',
@@ -5281,6 +5283,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   delayedCopy: true,
   delayedAttackerPump: true,
   spellGainsKeyword: true,
+  spellGainsAbility: true,
   removeTimeCounter: true,
   castExiled: true,
   may: true,
