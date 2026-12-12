@@ -946,6 +946,9 @@ export type IrAmount =
   | { readonly kind: 'affectedControllerPoison'; readonly span: Span }
   // "for each player who lost life this turn", "the number of your opponents who were dealt combat damage by ~ this turn" (CR 102.1): the players the noun names
   | { readonly kind: 'playerCount'; readonly of: IrNoun; readonly span: Span }
+  // "where X is the number of Bobbleheads you control as you activate this ability" (Endurance Bobblehead, CR 602.2b, 107.3c): the amount is read as the ability is activated, which only the
+  // number of targets of an activated ability ("up to X target creatures") reads; every other reading refuses it
+  | { readonly kind: 'asActivated'; readonly of: IrAmount; readonly span: Span }
   // "half the number of Zombies you control, rounded down" (CR 107.1a: the rounding is stated)
   | {
       readonly kind: 'half';

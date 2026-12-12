@@ -179,6 +179,11 @@ export interface LowerContext {
     readonly lower?: () => LowerResult<Amount>;
   } | null;
   /**
+   * Set only while the number of targets of an activated ability ("up to X target creatures", Endurance Bobblehead) is lowered: an X defined "as you activate this ability" is read as
+   * the ability is activated (CR 602.2b), which no other slot may do.
+   */
+  asActivatedX: boolean;
+  /**
    * The id of the target that the last `exile`, `destroy` or `moveToZone` instruction of this text put onto the battlefield
    * (stage P30, D-135): after it "it" is a new object (CR 400.7), which the engine names as `moved`. Null otherwise.
    */
@@ -723,6 +728,7 @@ export function newContext(
     enchantedPlayerTrigger: false,
     attachedTrigger: false,
     xIs: null,
+    asActivatedX: false,
     xDefined: false,
     exiled: null,
     exiledFaceDown: false,

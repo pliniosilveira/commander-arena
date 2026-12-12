@@ -226,6 +226,7 @@ import { GRANT_PERMANENTLY_EFFECT_RULES } from './grant-permanently';
 import { GRANTED_STATIC_EFFECT_RULES } from './granted-static';
 import { GRAVECAST_EFFECT_RULES } from './gravecast';
 import { GRAVEYARD_CAST_EFFECT_RULES } from './graveyard-cast';
+import { EXCESS_TREASURE_EFFECT_RULES } from './excess-treasure';
 import { GRAVEYARD_CHOICE_RULES } from './graveyard-choice';
 import { GRAVEYARD_COPY_EFFECT_RULES } from './graveyard-copy';
 import { GRAVEYARDS_EXILE_COPY_RANDOM_EFFECT_RULES } from './graveyards-exile-copy-random';
@@ -2770,4 +2771,6 @@ export const EFFECT_RULES = [
   ...ENCHANT_ONLY_RIDER_EFFECT_RULES,
   // Virtue and Valor deck, group B (Liberated Livestock): "For each of those tokens, you may put an Aura card from your hand and/or graveyard onto the battlefield attached to it."
   ...OBSCURA_G2_LATE_EFFECT_RULES,
+  // Science! (Fallout) deck (Bottle-Cap Blast): "If excess damage was dealt to a permanent this way, create that many tapped Treasure tokens."
+  ...EXCESS_TREASURE_EFFECT_RULES,
 ];

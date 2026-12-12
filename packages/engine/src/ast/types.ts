@@ -2662,6 +2662,8 @@ export interface TargetSpec {
    * targets as this amount is as the ability is put on the stack (none to that many); the number is fixed then, and the engine writes it into `max` (and a `min` of 0) of the ability that
    * goes on the stack. The amount reads the game only (no target, no announced X; the enters trigger of the permanent itself may read `enteredX`, CR 107.3m, "support X"): a count of objects, of opponents, and what is made of them. With 0 the ability has no target and, having
    * nothing else to do for it, is not put on the stack. Only a slot of a triggered ability, with `min` and `max` left out.
+   * An activated ability reads it as it is activated (CR 602.2b, Endurance Bobblehead: "up to X target creatures you control, where X is the number of Bobbleheads you control as you activate this ability"): the slot is none to
+   * that many, and with 0 it has no target to choose, but the ability is still activated.
    */
   readonly upToAmount?: Amount;
   /**

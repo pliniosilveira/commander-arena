@@ -404,6 +404,7 @@ const WHERE_X: Parser<IrAmount> = quiet(
       family<IrAmount>('amount', {
         only: [
           'amount.where-x',
+          'amount.where-x-as-activated',
           'amount.where-x-exiled-creatures',
           'amount.where-x-destroyed-creatures',
           'amount.where-x-destroyed-nonartifact-creatures',

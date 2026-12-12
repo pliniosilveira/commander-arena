@@ -4002,7 +4002,8 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         false,
         'slot',
         false,
-        false,
+        // CR 107.3c, 602.2b (Endurance Bobblehead): "up to X target creatures ..., where X is the number of ... you control as you activate this ability".
+        true,
         Array.isArray(a.cost) && hasXCost(a.cost),
         false,
         false,

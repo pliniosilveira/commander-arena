@@ -800,6 +800,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P28 (D-131): the amounts that read the game, the conditions about the state of the game and the player nouns.
   'amount.equal-to': spell((e) => `Exile target creature. You gain life ${e}.`),
   'amount.where-x': spell((e) => `Exile target creature. Draw X cards, ${e}.`),
+  // Endurance Bobblehead: the number of targets of an activated ability, read as it is activated.
+  'amount.where-x-as-activated': permanent(
+    (e) => `{3}, {T}: Up to X target creatures you control get +1/+0 until end of turn, ${e}.`,
+  ),
   'amount.for-each-counter': spell((e) => `Draw a card ${e}.`),
   // Blitzball Stadium: the cards a creature draws when it deals combat damage.
   'amount.for-each-counter-kind': permanent(
@@ -1117,6 +1121,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.excess-damage-dealt-this-way': spell(
     (e) =>
       `~ deals 3 damage to target creature. Create a number of 1/1 red Goblin creature tokens ${e}.`,
+  ),
+  // Science! (Fallout) deck (Bottle-Cap Blast): the tokens follow the damage of the same spell.
+  'effect.if-excess-damage-create-that-many': spell(
+    (e) => `~ deals 5 damage to any target. ${cap(e)}.`,
   ),
   'amount.damage-dealt-this-way': spell(
     (e) => `~ deals 3 damage to target creature. You gain life ${e}.`,

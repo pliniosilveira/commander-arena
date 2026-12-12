@@ -1477,7 +1477,7 @@ export function declareTargets(
   countXAllowed: boolean | 'slot' = false,
   /** D-513: only the targets of a triggered ability whose event carries a number (a scry, the X of a cycling cost) can take up to as many targets as it (CR 603.3d). */
   triggerAmountAllowed = false,
-  /** Only the targets of a triggered ability can take up to as many targets as an amount read as it triggers (CR 603.3d). */
+  /** Only the targets of a triggered ability (as it triggers, CR 603.3d) or of an activated ability (as it is activated, CR 602.2b) can take up to as many targets as an amount read then. */
   upToAmountAllowed = false,
   /** CR 107.3a, 602.2b: the targets of an activated ability whose cost has an {X} can name "mana value X": the X is announced before the targets are chosen. */
   xFilterAllowed = false,
@@ -1812,7 +1812,7 @@ export function declareTargets(
         issue(
           out,
           `${p}.upToAmount`,
-          'only a slot of a triggered ability takes up to as many targets as an amount read as it triggers',
+          'only a slot of a triggered or activated ability takes up to as many targets as an amount read as it triggers or is activated',
         );
       } else if (
         spec.min !== undefined ||
