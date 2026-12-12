@@ -2237,7 +2237,9 @@ export interface IrSentence extends IrNode {
       // before it named, once, with the test of the lead (`interveningIf`) read as it dies.
       | 'thatCreatureDiesTurn'
       // Lyra, Tolarian Archangel (CR 603.7, 603.7c, 510.2, 514.2): "Until end of turn, whenever ~ deals combat damage to a player, ": the permanent with the ability, for the rest of the turn.
-      | 'combatDamageSelfPlayerTurn';
+      | 'combatDamageSelfPlayerTurn'
+      // Dovin, Grand Arbiter (CR 603.7, 603.2c, 510.3a, 514.2): "Until end of turn, whenever a creature you control deals combat damage to a player, ": each creature of the controller, for the rest of the turn.
+      | 'combatDamageCreaturePlayerTurn';
     /**
      * `thatCreatureDiesTurn`: the intervening "if" of the lead ("if you control your commander,", CR 603.4), read as the permanent dies and again as the ability resolves.
      */

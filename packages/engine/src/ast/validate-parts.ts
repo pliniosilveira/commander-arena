@@ -10422,11 +10422,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           "the sources are creatures the controller controls (controller 'you'), as they are on the battlefield",
         );
       }
-      if (e.effect?.kind !== 'copyCardAndCast' || kindOf(e.effect.objects) !== 'moved') {
+      // Dovin, Grand Arbiter (issue 178): any other effect names no target and reads nothing of the spell (CR 603.7c), as the batch form's does.
+      if (e.effect?.kind !== 'copyCardAndCast') {
+        checkEffect(e.effect, `${path}.effect`, { ...scope, targets: new Map() }, out);
+        break;
+      }
+      if (kindOf(e.effect.objects) !== 'moved') {
         issue(
           out,
           `${path}.effect`,
-          "a delayed combat damage trigger copies the card an earlier effect moved (copyCardAndCast of 'moved')",
+          "a delayed combat damage trigger that copies a card copies the card an earlier effect moved (copyCardAndCast of 'moved')",
         );
         break;
       }

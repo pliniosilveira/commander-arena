@@ -862,6 +862,16 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
       step: 'combatDamageSelfPlayerTurn' as const,
       whose: 'you' as const,
     })),
+    // Dovin, Grand Arbiter (CR 603.7, 603.2c, 510.3a, 514.2): each creature the controller has that deals combat damage to a player, for the rest of the turn.
+    map(
+      literal(
+        'until end of turn, whenever a creature you control deals combat damage to a player, ',
+      ),
+      () => ({
+        step: 'combatDamageCreaturePlayerTurn' as const,
+        whose: 'you' as const,
+      }),
+    ),
     // T'Pring, Never Parted (CR 701.14, 603.7, 603.10a): the creatures that fought this way, for the rest of the turn.
     map(literal('whenever a creature that fought this way dies this turn, '), () => ({
       step: 'fightersDie' as const,
