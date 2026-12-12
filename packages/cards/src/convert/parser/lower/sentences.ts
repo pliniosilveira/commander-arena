@@ -635,6 +635,24 @@ function isLibraryless(clause: IrClause): boolean {
   return clause.verb === 'exileTopInstead';
 }
 
+/**
+ * A sentence of two or more plain player instructions, each drawing cards or losing life with no "may", test or duration ("you draw a card and you lose 1 life", Tallyman of
+ * Nurgle): an "instead" sentence replaces all of them as one (CR 614.1a, 608.2c), so the whole sentence is one replaceable step. The instructions touch no target and read no result of
+ * an earlier one, so running none of them when the replacement applies drops everything the sentence said.
+ */
+function isPlainCardsAndLifeSentence(sentence: IrSentence): boolean {
+  return (
+    sentence.clauses.length > 1 &&
+    sentence.clauses.every(
+      (c) =>
+        (c.verb === 'draw' || c.verb === 'loseLife') &&
+        !c.optional &&
+        c.condition === undefined &&
+        c.duration === undefined,
+    )
+  );
+}
+
 interface Step {
   readonly effects: readonly Effect[];
   /** An unconditional sentence of one instruction: what an "instead" sentence can replace. */
@@ -5831,7 +5849,9 @@ function lowerStep(
       effects: lowered.value,
       // "Roll a d6. If the result is 6, draw a card instead." (D-271, CR 706.3b, 608.2c): a roll is not replaced by the sentence after it, which reads its
       // result: as the else of that sentence the roll would run after the test, with no result to read.
-      replaceable: sentence.clauses.length === 1 && first.verb !== 'roll',
+      replaceable:
+        (sentence.clauses.length === 1 && first.verb !== 'roll') ||
+        isPlainCardsAndLifeSentence(sentence),
       slots: [slotsFrom, ctx.targets.length],
     });
     return { last: i };
