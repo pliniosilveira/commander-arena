@@ -22,7 +22,6 @@ import { ARWEN_STATIC_RULES } from './arwen';
 import { ATTACHED_ASSIGN_AS_UNBLOCKED_STATIC_RULES } from './attached-assign-as-unblocked';
 import { STATIC_ATTACHED_BECOMES_WITH_ABILITY } from './attached-becomes-ability';
 import { ATTACHED_CONDITION_STATIC_RULES } from './attached-conditions';
-import { ATTACKS_OR_BLOCKS_STATIC_RULES } from './attacks-or-blocks';
 import { BESTOW_PT_STATIC_RULES } from './bestow-pt';
 import { BLITZ_GRANT_STATIC_RULES } from './blitz-grant';
 import { BLOCK_POWER_STATIC_RULES } from './block-power';
@@ -294,7 +293,6 @@ export const STATIC_RULES = [
   ...PREVENT_COUNTERS_STATIC_RULES,
   // Khârn the Betrayer: "If damage would be dealt to ~, prevent that damage and an opponent of your choice gains control of it."
   ...PREVENT_GIVE_CONTROL_STATIC_RULES,
-  ...ATTACKS_OR_BLOCKS_STATIC_RULES,
   // Heart-Shaped Herb: "If a source an opponent controls would deal damage to you, prevent 1 of that damage."
   ...PREVENT_N_STATIC_RULES,
   // Food and Fellowship deck, group B (Sam): "Activated abilities of Foods you control cost {1} less to activate."
