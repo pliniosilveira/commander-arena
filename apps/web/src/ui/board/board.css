@@ -2616,8 +2616,9 @@ button.board-pile:focus-visible {
 /* The slot of a commander that is out of the command zone (on the battlefield, in a graveyard...):
    empty, outlined as a place for a card. */
 .board-cmdr-slot {
-  /* The commander is elsewhere: the slot shows the back of a card (`.board-pile-back` inside it). */
-  background: none;
+  /* The commander is elsewhere: an empty slot, outlined like an empty pile, with no card in it. */
+  border: 1px dashed var(--line);
+  background: transparent;
 }
 
 /*
