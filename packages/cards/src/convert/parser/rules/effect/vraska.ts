@@ -344,6 +344,7 @@ export const EFFECT_CHOOSE_TARGET = defineRule<Clauses>({
           'noun.target-commander',
           'noun.target-creature-attacking-you-plain',
           'noun.target-creature-attacking-that-player',
+          'noun.target-creature-blocking-attached',
           'noun.target-permanent',
           // Run Away Together (issue 138): "choose two target creatures controlled by different players".
           'noun.exactly-targets-controlled-by-different-players',

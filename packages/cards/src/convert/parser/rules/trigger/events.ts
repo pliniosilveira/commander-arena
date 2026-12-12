@@ -95,6 +95,9 @@ export const TRIGGER_STEP = defineRule<IrTrigger>({
     // Kitt Kanto, Mayhem Diva (issue 147): every player's beginning of combat, the same step as "each combat".
     'the beginning of combat on each player’s turn',
     "the beginning of combat on each player's turn",
+    // Overencumbered (CR 303.4m, 603.2b): the beginning of combat of the turn of the player the Aura enchants.
+    "the beginning of combat on enchanted opponent's turn",
+    'the beginning of combat on enchanted player’s turn',
     'the beginning of the end of combat step',
     'end of combat',
     'end of combat on your turn',
@@ -106,6 +109,9 @@ export const TRIGGER_STEP = defineRule<IrTrigger>({
     'the beginning of combat',
     'the beginning of combat on each opponent’s turns',
     'the beginning of combat on each player’s turns',
+    "the beginning of combat on enchanted opponents' turn",
+    "the beginning of combat on each enchanted opponent's turn",
+    "the beginning of combat on enchanted opponent's turns",
     'the beginning of your next draw step',
     'the beginning of your main phase',
     'the beginning of each of their main phases',
@@ -178,15 +184,23 @@ export const TRIGGER_STEP = defineRule<IrTrigger>({
           pattern(new RegExp(`combat on each player['’]s turn${NOT_IN_WORD}`, 'iu')),
           () => 'eachPlayer' as const,
         ),
+        // Overencumbered (CR 303.4m, 603.2b): "combat on enchanted opponent's turn", the turn of the player the Aura is attached to.
+        map(
+          pattern(
+            new RegExp(`combat on enchanted (?:opponent|player)['’]s turn${NOT_IN_WORD}`, 'iu'),
+          ),
+          () => 'enchanted' as const,
+        ),
       ),
     )(ctx, pos);
     if (combat.ok) {
-      const actor = makeNoun('trigger.step', at(combat.pos), combat.value[1], {
-        raw: combat.value[1],
-      });
+      const enchanted = combat.value[1] === 'enchanted';
+      const who = enchanted ? 'eachPlayer' : combat.value[1];
+      const actor = makeNoun('trigger.step', at(combat.pos), who, { raw: who });
+      const trigger = stepTrigger('trigger.step', at(combat.pos), 'beginCombat', actor);
       return {
         ok: true,
-        value: stepTrigger('trigger.step', at(combat.pos), 'beginCombat', actor),
+        value: enchanted ? { ...trigger, enchantedPlayerTurn: true as const } : trigger,
         pos: combat.pos,
       };
     }

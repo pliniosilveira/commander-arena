@@ -309,6 +309,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.target-creature-attacking-that-player': permanent(
     (e) => `Whenever you attack a player, choose ${e}.`,
   ),
+  // Plasma Caster: the creature blocking the creature the Equipment is attached to.
+  'noun.target-creature-blocking-attached': permanent((e) => `Pay {E}{E}: Choose ${e}. Exile it.`),
+  'noun.enchanted-opponent': permanent((e) => `When ~ enters, ${e} creates a Junk token.`),
+  'effect.player-creates-three-tokens': permanent((e) => `When ~ enters, ${e}.`),
+  'noun.the-chosen-creature': permanent((e) => `Pay {E}{E}: Choose target creature. Exile ${e}.`),
   'noun.other-creatures-you-control-attacking-that-player': permanent(
     (e) => `Whenever ~ attacks a player, ${e} get +2/+0 until end of turn.`,
   ),
@@ -678,6 +683,15 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.if-you-do': permanent(
     (e) => `Whenever an opponent casts a spell, you may pay {1}. If ${e}, draw a card.`,
   ),
+  // Vault 112: Sadistic Simulation: "If you paid one or more {E} this way," after "Pay any amount of {E}."
+  'condition.if-you-paid-energy': permanent(
+    (e) =>
+      `When ~ enters, pay any amount of {E}. If ${e}, create a number of 1/1 white Soldier creature tokens equal to that many.`,
+  ),
+  // Behemoth of Vault 0: the amount of energy paid is the mana value of the target.
+  'amount.mana-value-of-target': permanent(
+    (e) => `When ~ dies, you may pay an amount of {E} ${e}. When you do, destroy that permanent.`,
+  ),
   'token.predefined': spell((e) => `Create ${e}.`),
   'token.custom': spell((e) => `Create ${e}.`),
   'token.custom-all-colors': spell((e) => `Create ${e}.`),
@@ -800,6 +814,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P28 (D-131): the amounts that read the game, the conditions about the state of the game and the player nouns.
   'amount.equal-to': spell((e) => `Exile target creature. You gain life ${e}.`),
   'amount.where-x': spell((e) => `Exile target creature. Draw X cards, ${e}.`),
+  // Endurance Bobblehead: the number of targets of an activated ability, read as it is activated.
+  'amount.where-x-as-activated': permanent(
+    (e) => `{3}, {T}: Up to X target creatures you control get +1/+0 until end of turn, ${e}.`,
+  ),
   'amount.for-each-counter': spell((e) => `Draw a card ${e}.`),
   // Blitzball Stadium: the cards a creature draws when it deals combat damage.
   'amount.for-each-counter-kind': permanent(
@@ -833,6 +851,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `When ~ leaves the battlefield, ${e}.`,
   ),
   'effect.put-each-permanent-card-exiled-with-owner': permanent((e) => `When ~ dies, ${e}.`),
+  'effect.return-n-exiled-with-rest-bottom': permanent((e) => `When ~ dies, ${e}.`),
   'amount.for-each-creature-card-among-those-cards': spell(
     (e) =>
       `Exile the top four cards of your library. Create a 1/1 blue Faerie creature token ${e}.`,
@@ -1118,6 +1137,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `~ deals 3 damage to target creature. Create a number of 1/1 red Goblin creature tokens ${e}.`,
   ),
+  // Science! (Fallout) deck (Bottle-Cap Blast): the tokens follow the damage of the same spell.
+  'effect.if-excess-damage-create-that-many': spell(
+    (e) => `~ deals 5 damage to any target. ${cap(e)}.`,
+  ),
   'amount.damage-dealt-this-way': spell(
     (e) => `~ deals 3 damage to target creature. You gain life ${e}.`,
   ),
@@ -1163,6 +1186,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.life-gained': whenever,
   'trigger.investigates': whenever,
   'trigger.life-lost': whenever,
+  'trigger.energy-gained': whenever,
   'trigger.counters-added': whenever,
   // Midnight Clock (issue 121): the Nth counter of a kind put on the permanent.
   'trigger.nth-counter-put': whenever,
@@ -1203,6 +1227,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.unblocked-opponent-attackers': whenever,
   'trigger.creature-blocks-self': whenever,
   'trigger.enchanted-tapped-for-mana': whenever,
+  'trigger.fortified-tapped-for-mana': whenever,
   // Lorwyn Eclipsed (Blight Curse deck): the conditions and the noun of the counter group.
   'condition.control-that-creature': permanent(
     (e) => `Whenever one or more -1/-1 counters are put on a creature, draw a card if ${e}.`,
@@ -1772,6 +1797,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.ninjutsu': asIs,
   'keyword.transmute': asIs,
   'keyword.outlast': asIs,
+  'keyword.fortify': asIs,
   'token.copy-not-legendary': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary-adds-types': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary-adds-subtype': permanent((e) => `When ~ enters, create ${e}.`),
@@ -2150,6 +2176,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.that-object-greater-power-than-self': spell(
     (e) => `Tap target creature. If ${e}, draw a card.`,
   ),
+  // C.A.M.P.
+  'condition.shares-trigger-mana-color': spell(
+    (e) => `Put a +1/+1 counter on target creature you control. If ${e}, draw a card.`,
+  ),
   // Issue 233 (Martial Coup).
   'condition.x-at-least': spell(
     (e) => `Create X 1/1 white Soldier creature tokens. If ${e}, draw a card.`,
@@ -2464,6 +2494,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.linked-exile-abilities': asIs,
   'static.self-linked-exile-abilities': asIs,
   'static.self-graveyard-abilities': asIs,
+  'static.self-counter-exile-abilities': asIs,
   // Group 7 (D-356): the additional beginning phase is said in the body of a trigger of the postcombat main phase.
   'effect.extra-beginning-phase': permanent(
     (e) => `At the beginning of each of your postcombat main phases, ${e}.`,
@@ -2498,6 +2529,20 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.each-creature-that-is-subtype-or-subtype': permanent(
     (e) => `${e[0]?.toUpperCase()}${e.slice(1)} gets +1/+1.`,
   ),
+  // Science! (Fallout) deck, group B (Paladin Danse, Shaun, Curie, Synth Infiltrator, Open the Vaults).
+  'noun.each-creature-that-is-card-type-or-subtype': permanent(
+    (e) => `Exile ~: ${cap(e)} gains indestructible until end of turn.`,
+  ),
+  'noun.all-subtype-tokens': spell((e) => `Exile ${e}.`),
+  'amount.base-power-of': spell((e) => `Exile target creature. You gain life ${e}.`),
+  'cost.exile-permanent-you-control': permanent((e) => `${cap(e)}: Draw a card.`),
+  'effect.becomes-copy-of-exiled-with-quoted-ability': permanent(
+    (e) => `{1}{U}, Exile another nontoken artifact creature you control: ${cap(e)}.`,
+  ),
+  'token.copy-is-not-legendary-adds-types': permanent(
+    (e) => `Whenever you attack, you may create ${e}.`,
+  ),
+  'replacement.enters-as-copy-except-subtype-types': asIs,
   // Laughing Jasper Flint (issue 685): the same group in the plural, as a static ability.
   'noun.creatures-you-control-but-dont-own': permanent(
     (e) => `${e[0]?.toUpperCase()}${e.slice(1)} get +1/+1.`,

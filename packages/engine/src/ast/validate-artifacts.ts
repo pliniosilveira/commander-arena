@@ -153,7 +153,8 @@ function checkLinkedExile(face: CardFace, path: string, out: AstIssue[]): void {
           a.static?.kind === 'playFromLinkedExile' ||
           // Issue 102 (Steward of the Harvest): "all activated abilities of all land cards exiled with ~".
           (a.static?.kind === 'grantActivatedAbilitiesOfLinkedExile' &&
-            a.static.yourGraveyard !== true))) ||
+            a.static.yourGraveyard !== true &&
+            a.static.withCounter === undefined))) ||
       // Shelob, Dread Weaver (CR 607.2a): "Put a creature card exiled with ~ into its owner's graveyard" as a cost reads the cards the permanent exiled.
       (a?.kind === 'activated' &&
         JSON.stringify(a.cost ?? null).includes('"putLinkedExileInGraveyard"')) ||
@@ -291,6 +292,15 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
           )
         ) {
           issue(out, `${path}.from`, 'the cards are read as printed: no zone, owner or controller');
+        }
+      }
+      // Rex, Cyber-Hound: every card in exile with a counter of this kind on it, instead of the cards exiled with the permanent or the cards of a graveyard.
+      if (s.withCounter !== undefined) {
+        if (typeof s.withCounter !== 'string' || s.withCounter === '') {
+          issue(out, `${path}.withCounter`, 'withCounter names a kind of counter');
+        }
+        if (s.yourGraveyard !== undefined) {
+          issue(out, `${path}.withCounter`, 'withCounter and yourGraveyard name different cards');
         }
       }
       return true;

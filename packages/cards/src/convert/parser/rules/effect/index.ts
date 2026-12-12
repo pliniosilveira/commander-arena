@@ -56,6 +56,7 @@ import { AVENGERS_TRIGGERS_EFFECT_RULES } from './avengers-triggers';
 import { BARD_MISC_EFFECT_RULES } from './bard-misc';
 import { BECOMES_RULES } from './becomes';
 import { BECOMES_COPY_EXCEPT_TYPES_EFFECT_RULES } from './becomes-copy-except-types';
+import { BECOMES_COPY_EXILED_EFFECT_RULES } from './becomes-copy-exiled';
 import { BECOMES_COPY_GRAVEYARD_EFFECT_RULES } from './becomes-copy-graveyard';
 import { BECOMES_LEGENDARY_CREATURE_EFFECT_RULES } from './becomes-legendary-creature';
 import { BECOMES_PERMANENTLY_EFFECT_RULES } from './becomes-permanently';
@@ -120,6 +121,7 @@ import { COUNTER_INTELLIGENCE_G3_EFFECT_RULES } from './counter-intelligence-g3'
 import { COUNTER_KIND_CHOICE_EFFECT_RULES } from './counter-kind-choice';
 import { COUNTER_KINDS_EFFECT_RULES } from './counter-kinds';
 import { COUNTER_TRIGGER_EFFECT_RULES } from './counter-trigger';
+import { COUNTER_YOUR_CHOICE_EFFECT_RULES } from './counter-your-choice';
 import { COUNTER_RULES } from './counters';
 import { COUNTERS_END_STEP_EFFECT_RULES } from './counters-end-step';
 import { CREATURES_SHARE_KEYWORDS_EFFECT_RULES } from './creatures-share-keywords';
@@ -172,6 +174,7 @@ import { ENDURING_EFFECT_RULES } from './enduring';
 import { ENDURING_SAGAS_EFFECT_RULES } from './enduring-sagas';
 import { ENTERS_WITH_ADDITIONAL_EFFECT_RULES } from './enters-with-additional';
 import { ESPERS_EFFECT_RULES } from './espers';
+import { EXCESS_TREASURE_EFFECT_RULES } from './excess-treasure';
 import { EFFECT_EXILE_ALL_AND_GRAVEYARDS } from './exile-all-graveyards';
 import { EXILE_COUNTERS_EFFECT_RULES } from './exile-counters';
 import { EXILE_ONE_PER_CARD_TYPE_EFFECT_RULES } from './exile-one-per-card-type';
@@ -343,6 +346,7 @@ import { PARLEY_EFFECT_RULES } from './parley';
 import { PARTY_EFFECT_RULES } from './party';
 import { PARTY_TIME_LIBRARY_EFFECT_RULES } from './party-time-library';
 import { EFFECT_PAY } from './pay';
+import { PAY_COUNT_OR_CANT_ATTACK_EFFECT_RULES } from './pay-count-or-cant-attack';
 import { EFFECT_PAY_ENERGY_ANY } from './pay-energy-any';
 import { PAY_HAND_OR_CANT_ATTACK_EFFECT_RULES } from './pay-hand-or-cant-attack';
 import { PAY_OR_CANT_ATTACK_EFFECT_RULES } from './pay-or-cant-attack';
@@ -358,6 +362,7 @@ import {
   EFFECT_DISCARD,
   EFFECT_DISCARD_HAND,
   EFFECT_DRAW,
+  EFFECT_ENERGY,
   EFFECT_LIFE,
   EFFECT_MANIFEST,
   EFFECT_MILL,
@@ -372,6 +377,7 @@ import { PLAYER_CHOOSES_ATTACKER_EFFECT_RULES } from './player-chooses-attacker'
 import { PLAYER_MANA_ABILITY_EFFECT_RULES } from './player-mana-ability';
 import { PLAYER_PROTECTION_COLOR_EFFECT_RULES } from './player-protection-color';
 import { PLAYER_PUTS_GRAVEYARD_CARD_EFFECT_RULES } from './player-puts-graveyard-card';
+import { PLAYER_THREE_TOKENS_EFFECT_RULES } from './player-three-tokens';
 import { PLAYERS_PUT_FROM_HAND_EFFECT_RULES } from './players-put-from-hand';
 import { PLOTTED_EFFECT_RULES } from './plotted';
 import { POPULATE_EFFECT_RULES } from './populate';
@@ -473,6 +479,7 @@ import { VALIGARMANDA_EFFECT_RULES } from './valigarmanda';
 import { VALKI_EFFECT_RULES } from './valki';
 import { VAMPIRIC_BLOODLINE_F_EFFECT_RULES } from './vampiric-bloodline-f';
 import { VATS_EFFECT_RULES } from './vats';
+import { VAULT_112_EFFECT_RULES } from './vault-112';
 import { VELOCI_B_EFFECT_RULES } from './veloci-b';
 import { EFFECT_VENTURE } from './venture';
 import { VOTE_EFFECT_RULES } from './vote';
@@ -979,6 +986,8 @@ export const EFFECT_EXILE = defineRule<Clauses>({
             'noun.target-creature-attacking-you',
             // Summary Dismissal (CR 406.1, 405.1): "exile all other spells", every spell on the stack but this one.
             'noun.all-other-spells',
+            // Plasma Caster (CR 608.2c): "exile the chosen creature", the target an earlier "choose target creature" named.
+            'noun.the-chosen-creature',
           ],
           'effect.exile',
         ),
@@ -1253,6 +1262,15 @@ const UNDER_THEIR_CONTROL: Parser<'owner'> = map(
   () => 'owner' as const,
 );
 
+/**
+ * " under their owners' control" after cards of every graveyard (Open the Vaults, CR 110.2a, 108.3, 404.1): each card comes back under the control of its own owner, whose graveyard it lay
+ * in. The plural "their owners'" is what a group of cards reads.
+ */
+const UNDER_THEIR_OWNERS_CONTROL: Parser<'owner'> = map(
+  pattern(/ under their owners['’] control/iu),
+  () => 'owner' as const,
+);
+
 /** " to the battlefield", then "tapped" and the control when the text says them, in that order, then the counter it enters with. */
 const TO_THE_BATTLEFIELD: Parser<IrZoneSpec> = map(
   spanned(
@@ -1266,7 +1284,7 @@ const TO_THE_BATTLEFIELD: Parser<IrZoneSpec> = map(
         ),
         null,
       ),
-      optional(choice(UNDER_CONTROL, UNDER_THEIR_CONTROL), null),
+      optional(choice(UNDER_CONTROL, UNDER_THEIR_CONTROL, UNDER_THEIR_OWNERS_CONTROL), null),
       optional(choice(WITH_A_COUNTER, WITH_N_COUNTERS), null),
     ),
   ),
@@ -1672,6 +1690,8 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     "return target creature or land card from a graveyard to its owner's hand",
     "return target creature card from an opponent's graveyard to its owner's hand",
     'return target creature card from a graveyard to the battlefield under your control',
+    // Open the Vaults (CR 110.2a, 404.1): every card of the kind from every graveyard, each under its owner's control.
+    "return all artifact and enchantment cards from all graveyards to the battlefield under their owners' control",
     "return target creature card from a graveyard to the battlefield under its owner's control",
     'return target creature card from your graveyard to the battlefield tapped under your control',
     // Alesha, Who Smiles at Death (CR 508.4): the card joins the combat of the attack the trigger is about.
@@ -2299,6 +2319,8 @@ export const EFFECT_RULES = [
   ...TRICKY_TERRAIN_MISC_EFFECT_RULES,
   ...BECOMES_COPY_GRAVEYARD_EFFECT_RULES,
   ...BECOMES_COPY_EXCEPT_TYPES_EFFECT_RULES,
+  // Curie, Emergent Intelligence: "~ becomes a copy of the exiled creature, except it has ..." starts like the plain `~` rules.
+  ...BECOMES_COPY_EXILED_EFFECT_RULES,
   ...OBSCURA_G2_EFFECT_RULES,
   ...RETURN_IT_SELF_GRAVEYARD_EFFECT_RULES,
   ...RETURN_IT_SELF_ATTACKING_EFFECT_RULES,
@@ -2449,6 +2471,8 @@ export const EFFECT_RULES = [
   ...ASSIMILATE_EFFECT_RULES,
   // Issue 171 (Bedecked Brokers, group 1): "for each kind of counter ...".
   ...COUNTER_KINDS_EFFECT_RULES,
+  ...COUNTER_YOUR_CHOICE_EFFECT_RULES,
+  ...VAULT_112_EFFECT_RULES,
   // Issue 171 (Bedecked Brokers, group 2): "choose a kind of counter ...", "put a counter of that kind on ...".
   ...COUNTER_KIND_CHOICE_EFFECT_RULES,
   ...MOVE_COUNTERS_ONTO_THAT_EFFECT_RULES,
@@ -2693,6 +2717,10 @@ export const EFFECT_RULES = [
   EFFECT_CHOOSE_CREATURE_TYPE,
   // Before `effect.player` and `effect.draw`: "you draw a card" is a prefix of the delayed draw (stage P26).
   ...DELAYED_RULES,
+  // Overencumbered: "enchanted opponent creates a Clue token, a Food token, and a Junk token" starts like `effect.player`, and is tried first.
+  ...PLAYER_THREE_TOKENS_EFFECT_RULES,
+  // Overencumbered: "that player may pay {1} for each artifact they control. If they don't, creatures can't attack this combat." starts like `effect.player`, and is tried first.
+  ...PAY_COUNT_OR_CANT_ATTACK_EFFECT_RULES,
   EFFECT_PLAYER,
   EFFECT_DRAW,
   // CR 701.49: "Venture into the dungeon."
@@ -2703,6 +2731,8 @@ export const EFFECT_RULES = [
   EFFECT_LIFE,
   EFFECT_PLAYER_LOCK,
   EFFECT_PLAYER_PROTECTION,
+  // Synth Eradicator (CR 107.14): "you may get {E}{E}".
+  EFFECT_ENERGY,
   // CR 122.1i: "you may get two rad counters".
   EFFECT_RAD,
   EFFECT_MANIFEST,
@@ -2770,4 +2800,6 @@ export const EFFECT_RULES = [
   ...ENCHANT_ONLY_RIDER_EFFECT_RULES,
   // Virtue and Valor deck, group B (Liberated Livestock): "For each of those tokens, you may put an Aura card from your hand and/or graveyard onto the battlefield attached to it."
   ...OBSCURA_G2_LATE_EFFECT_RULES,
+  // Science! (Fallout) deck (Bottle-Cap Blast): "If excess damage was dealt to a permanent this way, create that many tapped Treasure tokens."
+  ...EXCESS_TREASURE_EFFECT_RULES,
 ];

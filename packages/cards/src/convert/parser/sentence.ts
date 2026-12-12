@@ -158,6 +158,8 @@ const RECURSION_LEAD_CONDITIONS = [
   'condition.that-object-counters',
   // Conformer Shuriken: "If that creature has greater power than ~, put a number of +1/+1 counters on ~ equal to the difference."
   'condition.that-object-greater-power-than-self',
+  // C.A.M.P.: "If that creature shares a color with the mana that land produced, create a Junk token."
+  'condition.shares-trigger-mana-color',
   // Meren of Clan Nel Toth: "If that card's mana value is less than or equal to the number of experience counters you have, return it to the battlefield."
   'condition.that-mana-value-at-most',
 ] as const;
@@ -369,6 +371,8 @@ function leadCondition(ifYouDo: boolean): Parser<IrCondition> {
             ? [
                 'condition.kicked',
                 'condition.if-you-do',
+                // Vault 112: Sadistic Simulation (CR 608.2c): "If you paid one or more {E} this way, ..." after "Pay any amount of {E}."
+                'condition.if-you-paid-energy',
                 // Helmut Zemo, Mastermind (CR 608.2g): "If you cast a spell this way, ..." after "you may cast target ... card from your graveyard."
                 'condition.if-you-cast-this-way',
                 // Stage P52 (D-210): "If the player doesn't," after "target opponent may have you ...".
@@ -404,6 +408,7 @@ const WHERE_X: Parser<IrAmount> = quiet(
       family<IrAmount>('amount', {
         only: [
           'amount.where-x',
+          'amount.where-x-as-activated',
           'amount.where-x-exiled-creatures',
           'amount.where-x-destroyed-creatures',
           'amount.where-x-destroyed-nonartifact-creatures',

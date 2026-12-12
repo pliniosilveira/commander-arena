@@ -33,6 +33,7 @@ import { SYNTHETIC_BLITZ_GRANT_LIST } from './synthetic-blitz-grant';
 import { SYNTHETIC_BLOCK_POWER_LIST } from './synthetic-block-power';
 import { SYNTHETIC_BOOK_EXALTED_LIST } from './synthetic-book-exalted';
 import { SYNTHETIC_BRAIDS_LIST } from './synthetic-braids';
+import { SYNTHETIC_BRAIN_COUNTERS_LIST } from './synthetic-brain-counters';
 import { SYNTHETIC_BRUNA_SEARCH_LIST } from './synthetic-bruna-search';
 import { SYNTHETIC_CANT_SACRIFICE_LIST } from './synthetic-cant-sacrifice';
 import { SYNTHETIC_CAST_LIMIT_LIST } from './synthetic-cast-limit';
@@ -111,6 +112,7 @@ import { SYNTHETIC_FELIX_LIST } from './synthetic-felix';
 import { SYNTHETIC_FETCH_GRANTS_LIST } from './synthetic-fetch-grants';
 import { SYNTHETIC_FIGHT_LIST } from './synthetic-fight';
 import { SYNTHETIC_FOLLOWUP_LIST } from './synthetic-followups';
+import { SYNTHETIC_FORTIFICATION_LIST } from './synthetic-fortification';
 import { SYNTHETIC_FREE_CAST_LIST } from './synthetic-free-cast';
 import { SYNTHETIC_G8_LIST } from './synthetic-g8';
 import { SYNTHETIC_GALADRIEL_G1_LIST } from './synthetic-galadriel-g1';
@@ -218,6 +220,7 @@ import { SYNTHETIC_PRISMARI_G1_LIST } from './synthetic-prismari-g1';
 import { SYNTHETIC_PRISMARI_G2_LIST } from './synthetic-prismari-g2';
 import { SYNTHETIC_PRISMARI_G3_LIST } from './synthetic-prismari-g3';
 import { SYNTHETIC_PT_LIST } from './synthetic-pt';
+import { SYNTHETIC_QUEST_RECALLER_LIST } from './synthetic-quest-recaller';
 import { SYNTHETIC_QUICK_DRAW_LIST } from './synthetic-quick-draw';
 import { SYNTHETIC_RAD_LIST } from './synthetic-rad';
 import { SYNTHETIC_RANDOM_MODE_LIST } from './synthetic-random-mode';
@@ -611,6 +614,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_GALADRIEL_G1_LIST,
   ...SYNTHETIC_DANITHA_G1A_LIST,
   ...SYNTHETIC_DANITHA_G1B_LIST,
+  ...SYNTHETIC_QUEST_RECALLER_LIST,
   ...SYNTHETIC_DANITHA_G2_LIST,
   ...SYNTHETIC_DANITHA_G3_LIST,
   ...SYNTHETIC_FEATHER_G3_LIST,
@@ -641,6 +645,8 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_BLOCK_POWER_LIST,
   ...SYNTHETIC_EVASION_LIMITS_LIST,
   ...SYNTHETIC_ENCHANTED_LAND_MANA_LIST,
+  ...SYNTHETIC_FORTIFICATION_LIST,
+  ...SYNTHETIC_BRAIN_COUNTERS_LIST,
   ...SYNTHETIC_POWER_ABOVE_TARGET_LIST,
   ...SYNTHETIC_UNBLOCKED_LIST,
   ...SYNTHETIC_RETURN_CONTROL_LIST,

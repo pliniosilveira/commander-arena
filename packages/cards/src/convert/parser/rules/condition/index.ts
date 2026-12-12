@@ -79,7 +79,11 @@ import { HOFRI_CONDITION_RULES } from './hofri';
 import { HYLDA_G1_CONDITION_RULES } from './hylda-g1';
 import { HYLDA_G2_CONDITION_RULES } from './hylda-g2';
 import { IF_YOU_CANT_CONDITION_RULES } from './if-you-cant';
-import { CONDITION_IF_YOU_CAST_THIS_WAY, CONDITION_IF_YOU_DO } from './if-you-do';
+import {
+  CONDITION_IF_YOU_CAST_THIS_WAY,
+  CONDITION_IF_YOU_DO,
+  CONDITION_IF_YOU_PAID_ENERGY,
+} from './if-you-do';
 import { IT_ON_BATTLEFIELD_CONDITION_RULES } from './it-on-battlefield';
 import { JESKAI_CASTFREE_CONDITION_RULES } from './jeskai-castfree';
 import { JUMP_SCARE_C_CONDITION_RULES } from './jump-scare-c';
@@ -117,6 +121,7 @@ import { SACRIFICED_THIS_TURN_CONDITION_RULES } from './sacrificed-this-turn';
 import { SACRIFICED_TO_ACTIVATE_CONDITION_RULES } from './sacrificed-to-activate';
 import { SELF_ON_BATTLEFIELD_CONDITION_RULES } from './self-on-battlefield';
 import { SELF_STATE_CONDITION_RULES } from './self-state';
+import { CONDITION_SHARES_TRIGGER_MANA_COLOR } from './shares-trigger-mana-color';
 import { SPELLS_CAST_CONDITION_RULES } from './spells-cast';
 import { SUBJECT_GREATER_CONDITION_RULES } from './subject-greater';
 import { SUBJECT_NAME_CONDITION_RULES } from './subject-name';
@@ -865,6 +870,7 @@ export const CONDITION_RULES = [
   CONDITION_X_EXACTLY,
   CONDITION_THAT_OBJECT_POWER,
   CONDITION_THAT_OBJECT_GREATER_POWER_THAN_SELF,
+  CONDITION_SHARES_TRIGGER_MANA_COLOR,
   // Meren of Clan Nel Toth: "that card's mana value is less than or equal to the number of experience counters you have".
   ...EXPERIENCE_CONDITION_RULES,
   ...ENERGY_PAID_CONDITION_RULES,
@@ -876,5 +882,6 @@ export const CONDITION_RULES = [
   CONDITION_UNLESS_PAYS,
   CONDITION_UNLESS_ESCAPED,
   CONDITION_IF_YOU_DO,
+  CONDITION_IF_YOU_PAID_ENERGY,
   CONDITION_IF_YOU_CAST_THIS_WAY,
 ];

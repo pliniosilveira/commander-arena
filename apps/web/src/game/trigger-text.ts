@@ -940,6 +940,11 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
         trigger.who === 'you' ? 'you investigate' : `${BY_WORDS[trigger.who]} investigates`;
       return `Whenever ${who}${trigger.firstEachTurn === true ? ' for the first time each turn' : ''}`;
     }
+    case 'energyGained': {
+      // CR 107.14, 603.2c: "Whenever you get one or more {E}", once for each getting; "during your turn" is a turn of the controller.
+      const who = trigger.who === 'you' ? 'you get' : `${BY_WORDS[trigger.who]} gets`;
+      return `Whenever ${who} one or more {E}${trigger.duringTurn === 'you' ? ' during your turn' : ''}`;
+    }
     case 'lifeLost': {
       // CR 119.3: "Whenever you lose life", once for each loss; with "for the first time each turn" only the first.
       const who = trigger.who === 'you' ? 'you lose' : `${BY_WORDS[trigger.who]} loses`;
@@ -1111,6 +1116,12 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       return `Whenever you tap ${what} for ${trigger.mana === undefined ? 'mana' : `{${trigger.mana}}`}${trigger.whileMonarch === true ? " while you're the monarch" : ''}`;
     }
     case 'tapsForMana': {
+      // CR 106.12, 603.2: "Whenever fortified land is tapped for mana", for any player tapping the land this Fortification is attached to.
+      if (trigger.who === 'any' && trigger.what.hostOfSource === true) {
+        const { hostOfSource: _host, ...kind } = trigger.what;
+        const core = nounCore(kind, 'permanent');
+        return core === null ? null : `Whenever fortified ${core} is tapped for mana`;
+      }
       // D-189 (CR 106.12, 603.2): "Whenever an opponent taps an artifact for mana".
       const { types, subtypes, ...rest } = trigger.what;
       const landType =

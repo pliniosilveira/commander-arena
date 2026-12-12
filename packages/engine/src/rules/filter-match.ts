@@ -24,6 +24,7 @@ import { definitionOf } from '../state/ops';
 import type { ChosenValues, GameObject, GameState } from '../state/types';
 import { sameCreatureType } from './chosen';
 import { controllerOf } from './control';
+import { manaColorMask } from './mana-color-mask';
 import { isCommanderObject } from './melded';
 import { xSymbolCount } from './x-value';
 
@@ -140,6 +141,8 @@ export interface FilterContext {
   readonly excludedCards?: readonly ObjectId[];
   /** The creatures declared as blockers that are still in combat, for `blocking` (CR 509.1g): read from the combat in progress by the caller. */
   readonly blockers?: readonly ObjectId[];
+  /** The creatures declared as blockers that block the creature the source is attached to, for `blockingAttached` (CR 509.1g, 301.5): read from the combat in progress by the caller. */
+  readonly blockersOfAttached?: readonly ObjectId[];
   /** The attackers no creature blocked once the blockers were declared, for `unblocked` (CR 509.1h, unverified number): read from the combat in progress by the caller; without it the flag matches nothing. */
   readonly unblockedAttackers?: readonly ObjectId[];
   /** The creatures that are attacking or blocking, for `attackingOrBlocking` (D-229): read from the combat in progress by the caller. */
@@ -432,6 +435,10 @@ export function matchesFilterWith(
   if (filter.notAttacking === true && (ctx.attackers ?? []).includes(obj.id)) return false;
   // CR 509.1g: a blocking creature is one declared as a blocker that is still in combat.
   if (filter.blocking === true && !(ctx.blockers ?? []).includes(obj.id)) return false;
+  // CR 509.1g, 301.5 (Plasma Caster): "blocking equipped creature" is a blocker of the creature the source is attached to.
+  if (filter.blockingAttached === true && !(ctx.blockersOfAttached ?? []).includes(obj.id)) {
+    return false;
+  }
   // CR 509.1h (Ninjutsu): an unblocked creature is an attacker still in combat that no creature blocked, after the blockers were declared.
   if (filter.unblocked === true && !(ctx.unblockedAttackers ?? []).includes(obj.id)) return false;
   // CR 506.4, 509.1g (D-229): "attacking or blocking" is a creature declared as an attacker or a blocker that is still in combat.
@@ -589,6 +596,14 @@ export function matchesFilterWith(
       return false;
     }
     if (d.manaValue !== ctx.triggerDamage) return false;
+  }
+  // CR 105.1, 106.12 (C.A.M.P.): "shares a color with the mana that land produced": a color of the object is one of the mana the trigger's event made (colorless is no color).
+  if (
+    filter.sharesColorWithTriggerMana === true &&
+    (ctx.triggerDamage === undefined ||
+      !d.colors.some((c) => (ctx.triggerDamage ?? 0) & manaColorMask([c])))
+  ) {
+    return false;
   }
   // CR 510.2 (D-139): "whose controller was dealt combat damage by this creature this turn".
   if (

@@ -803,6 +803,8 @@ const createAction: Action = (subject, you, rule) =>
 export const PLAYER_SUBJECTS = [
   // Fraying Sanity: "enchanted player mills X cards, where X is ...".
   'noun.enchanted-player',
+  // Overencumbered: "enchanted opponent creates a Clue token, a Food token, and a Junk token".
+  'noun.enchanted-opponent',
   // Stage P52 (D-210): "each player who discarded a card this way draws a card".
   'noun.each-player-discarded',
   // CR 701.21a: "each player who can't discards a card" after a sacrifice.
@@ -1747,6 +1749,24 @@ export const EFFECT_SHUFFLE = defineRule<Clauses>({
           span,
         ),
       ],
+    )(ctx, pos),
+});
+
+/**
+ * `effect.energy`: "get {E}{E}" with no subject: you get them (CR 107.14, 122.1). It is how "you may get {E}{E}" says it (Synth Eradicator), after the words that already name the player.
+ * Not read: a subject, "gets {E}", no {E} symbol, another kind of counter.
+ */
+export const EFFECT_ENERGY = defineRule<Clauses>({
+  id: 'effect.energy',
+  family: 'effect',
+  leading: ['get'],
+  cites: ['CR 107.14 (Energy)', 'CR 122.1 (Counters)'],
+  examples: ['get {E}{E}', 'get {E}', 'get six {E}', 'get that many {E}'],
+  rejects: ['gets {E}{E}', 'get', 'get {E', 'get two rad counters', 'get {R}{R}', 'get {E}{R}'],
+  parse: (ctx, pos) =>
+    map(
+      energyAction(impliedYou('effect.energy', pos), true, 'effect.energy'),
+      (clause): Clauses => [clause],
     )(ctx, pos),
 });
 

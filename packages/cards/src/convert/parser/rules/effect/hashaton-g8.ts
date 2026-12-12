@@ -34,6 +34,8 @@ export const EFFECT_CHOOSE_GRAVEYARD_CARDS = defineRule<Clauses>({
     'choose up to four target creature cards in your graveyard that were put there from the battlefield this turn',
     // Command the Dreadhorde (CR 115.1, 601.2c, 404.1): any number of cards of every graveyard, which the sentences after read as "those cards" and "them".
     'choose any number of target creature and/or planeswalker cards in graveyards',
+    // Rex, Cyber-Hound (CR 115.1, 404.1): one card of any graveyard.
+    'choose target creature card in a graveyard',
   ],
   rejects: [
     'choose',
@@ -52,7 +54,12 @@ export const EFFECT_CHOOSE_GRAVEYARD_CARDS = defineRule<Clauses>({
     sequence(
       literal('choose '),
       operands(
-        ['noun.target-cards-in-your-graveyard', 'noun.any-number-target-cards-in-graveyards'],
+        [
+          'noun.target-cards-in-your-graveyard',
+          'noun.any-number-target-cards-in-graveyards',
+          // Rex, Cyber-Hound: "Choose target creature card in a graveyard.", one card of any graveyard.
+          'noun.target-card-in-a-graveyard',
+        ],
         ID,
         {
           // "up to one" is `effect.choose-target` (Jolted Awake): this rule reads a number of cards above one.

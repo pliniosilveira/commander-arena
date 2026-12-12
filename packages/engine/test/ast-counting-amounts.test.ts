@@ -107,14 +107,33 @@ describe('the target slot `upToAmount`', () => {
     }
   });
 
-  test('refused in a spell or an activated ability: only a trigger puts it on the stack with the number fixed', () => {
+  test('refused in a spell: only a triggered or an activated ability fixes the number as it goes on the stack', () => {
+    const spell = syntheticCard('SYNTHETIC Plain Zombie');
+    const [face] = spell.faces;
+    if (face === undefined) throw new Error('no face');
+    const card = {
+      ...spell,
+      faces: [
+        {
+          ...face,
+          abilities: [],
+          spell: { targets: [slot({ upToAmount: { kind: 'opponentCount' } })], effect },
+        },
+      ],
+    } as never;
+    expect(messages(card).join(' | ')).toContain('only a slot of a triggered or activated');
+  });
+
+  test('accepted in an activated ability (CR 107.3c, 602.2b: "up to X target ... as you activate")', () => {
     const activated = {
       kind: 'activated',
       cost: [{ kind: 'tap' }],
       targets: [slot({ upToAmount: { kind: 'opponentCount' } })],
       effect,
     };
-    expect(messages(withAbility(activated)).join(' | ')).toContain('only a slot of a triggered');
+    expect(messages(withAbility(activated)).join(' | ')).not.toContain(
+      'only a slot of a triggered',
+    );
   });
 
   test.each([

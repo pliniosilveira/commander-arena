@@ -583,6 +583,7 @@ export function checkFilter(
     'unblocked',
     'powerLessThanSource',
     'powerGreaterThanSource',
+    'sharesColorWithTriggerMana',
     'powerAboveBase',
     'powerDiffersFromBase',
     'putFromBattlefieldThisTurn',
@@ -844,6 +845,7 @@ export function checkFilter(
     (f.attacking === true ||
       f.notAttacking === true ||
       f.blocking === true ||
+      f.blockingAttached === true ||
       f.unblocked === true ||
       f.attackingYou !== undefined ||
       f.attackingOpponents !== undefined ||
@@ -1360,9 +1362,11 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.attackingChosenPlayer !== undefined ||
   f.attackingOrBlocking !== undefined ||
   f.blocking !== undefined ||
+  f.blockingAttached !== undefined ||
   f.unblocked !== undefined ||
   f.powerLessThanSource === true ||
   f.powerGreaterThanSource === true ||
+  f.sharesColorWithTriggerMana === true ||
   f.powerAboveBase === true ||
   f.powerDiffersFromBase === true ||
   f.basePowerIs !== undefined ||
@@ -1439,6 +1443,7 @@ const READS_NO_OBJECT: ReadonlySet<string> = new Set([
   'monstrousX',
   'lifePaidAsEntered',
   'powerOf',
+  'basePowerOf',
   'manaValueOf',
   'toughnessOf',
   'countersOn',
@@ -1477,7 +1482,7 @@ export function declareTargets(
   countXAllowed: boolean | 'slot' = false,
   /** D-513: only the targets of a triggered ability whose event carries a number (a scry, the X of a cycling cost) can take up to as many targets as it (CR 603.3d). */
   triggerAmountAllowed = false,
-  /** Only the targets of a triggered ability can take up to as many targets as an amount read as it triggers (CR 603.3d). */
+  /** Only the targets of a triggered ability (as it triggers, CR 603.3d) or of an activated ability (as it is activated, CR 602.2b) can take up to as many targets as an amount read then. */
   upToAmountAllowed = false,
   /** CR 107.3a, 602.2b: the targets of an activated ability whose cost has an {X} can name "mana value X": the X is announced before the targets are chosen. */
   xFilterAllowed = false,
@@ -1812,7 +1817,7 @@ export function declareTargets(
         issue(
           out,
           `${p}.upToAmount`,
-          'only a slot of a triggered ability takes up to as many targets as an amount read as it triggers',
+          'only a slot of a triggered or activated ability takes up to as many targets as an amount read as it triggers or is activated',
         );
       } else if (
         spec.min !== undefined ||
@@ -3580,6 +3585,7 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       checkAmountObject(a.of, `${path}.of`, scope, out);
       break;
     case 'powerOf':
+    case 'basePowerOf':
     case 'toughnessOf':
     case 'countersOn':
       checkAmountObject(a.of, `${path}.of`, scope, out);
@@ -7581,6 +7587,17 @@ function checkCopySource(ref: ObjectRef, path: string, scope: Scope, out: Out): 
       // CR 707.2, 400.7j: "you may exile a creature card from your graveyard. If you do, create a token that's a copy of that card": the card the effect before it moved.
       checkRef(ref, 'object', path, scope, out);
       break;
+    case 'movedFrom':
+      // CR 707.2, 608.2h, 113.7a (Curie, Emergent Intelligence): "becomes a copy of the exiled creature": the permanent a cost or an effect before it moved, as it last existed where it was
+      // (its last-known information, which keeps what it was copying), by the id it had there.
+      if (scope.movedAvailable !== true) {
+        issue(
+          out,
+          path,
+          "'movedFrom' needs an exile, destroy or moveToZone effect, or an exile cost, before it",
+        );
+      }
+      break;
     case 'linkedExile':
       // CR 707.2, 607.2a (Phantom Steed): "create a token that's a copy of the exiled card": the card the permanent exiled with its linked ability; the face's check that such an
       // ability exists is the one of every `linkedExile`.
@@ -8183,6 +8200,8 @@ export const MAY_EFFECT_KINDS = [
   'loseLife',
   // Skyfisher Spider (CR 608.2c, 119.3): "you may gain 1 life for each creature card in your graveyard. If you do, exile this card from your graveyard."
   'gainLife',
+  // Synth Eradicator (CR 107.14, 608.2c): "You may get {E}{E}. If you don't, you may play that card this turn.": energy was gotten when the amount was above 0.
+  'gainEnergy',
   // Sephiroth, Fallen Hero (CR 608.2d, 122.6): "you may put a cell counter on target creature. Until end of turn, ...": the counters are the one instruction the question is about.
   'addCounters',
   // Search for Azcanta (CR 701.27, 608.2d): "you may transform ~": a permanent turned over is something done (`performed`).
@@ -9878,14 +9897,38 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.optional !== undefined && e.optional !== true) {
         issue(out, `${path}.optional`, 'optional must be true when present');
       }
-      if (e.xIsHandSize !== undefined) {
-        if (e.xIsHandSize !== true)
+      if (e.xIsCount !== undefined) {
+        // Overencumbered (CR 107.3, 118.12a): "pay {1} for each artifact they control": {X} is a count of the battlefield for the player asked.
+        checkFilter(e.xIsCount, `${path}.xIsCount`, out);
+        if (
+          e.xIsHandSize !== undefined ||
+          e.orCosts !== undefined ||
+          filterSome(
+            e.xIsCount,
+            (f) =>
+              f.zone !== undefined ||
+              f.stackKind !== undefined ||
+              f.owner !== undefined ||
+              readsCombatOrSource(f) ||
+              f.controller === 'triggerPlayer' ||
+              f.controller === 'defendingPlayer',
+          )
+        ) {
+          issue(
+            out,
+            `${path}.xIsCount`,
+            'xIsCount counts permanents (no zone, owner, stackKind, combat or trigger player) and is not with xIsHandSize or orCosts',
+          );
+        }
+      }
+      if (e.xIsHandSize !== undefined || e.xIsCount !== undefined) {
+        if (e.xIsHandSize !== undefined && e.xIsHandSize !== true)
           issue(out, `${path}.xIsHandSize`, 'xIsHandSize is true when present');
         if (!e.cost.every((c) => c.kind === 'mana' && c.symbols.every((s) => s === 'X'))) {
           issue(
             out,
             `${path}.cost`,
-            'a cost with the {X} of a hand size is a mana cost of {X} symbols only',
+            'a cost with the {X} of a hand size or a count is a mana cost of {X} symbols only',
           );
         }
       }
@@ -11898,12 +11941,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           zone === 'exile' &&
           e.to === 'battlefield' &&
           (e.objects as ChooseSelector).fromMoved !== true &&
-          (e.objects as ChooseSelector).fromExileOf === undefined
+          (e.objects as ChooseSelector).fromExileOf === undefined &&
+          // Vault 13: Dweller's Journey (CR 607.2a, 110.2a): "Return two cards exiled with this Saga to the battlefield under their owners' control": the control is the owner's.
+          e.controller !== 'owner'
         ) {
           issue(
             out,
             `${path}.to`,
-            'a card exiled with this permanent is not put onto the battlefield (D-207)',
+            "a card exiled with this permanent is put onto the battlefield only under its owner's control (D-207)",
           );
         }
         if (e.to === 'battlefield' && !fromCards && zone !== 'exile') {
@@ -14184,16 +14229,22 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           'assignsDamageByToughness',
           // Twins of Discord (issue 115, CR 509.1a, 611.2c): "Creatures with mana value of that quality can't block this turn."
           'cantBlock',
+          // Overencumbered (CR 508.1a, 611.2c): "Creatures can't attack this combat."
+          'cantAttack',
         ])
       ) {
         issue(
           out,
           `${path}.restriction`,
-          `a group rule change gives canAttackAsThoughNoDefender, assignsDamageByToughness or cantBlock, not ${JSON.stringify(e.restriction)}`,
+          `a group rule change gives canAttackAsThoughNoDefender, assignsDamageByToughness, cantBlock or cantAttack, not ${JSON.stringify(e.restriction)}`,
         );
       }
-      if (e.duration !== 'untilEndOfTurn') {
-        issue(out, `${path}.duration`, 'a group rule change lasts until end of turn');
+      if (e.duration !== 'untilEndOfTurn' && e.duration !== 'thisCombat') {
+        issue(
+          out,
+          `${path}.duration`,
+          'a group rule change lasts until end of turn or this combat',
+        );
       }
       break;
     case 'attach':
@@ -14479,6 +14530,21 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         false,
         e.perThisWay === true,
       );
+      // Behemoth of Vault 0 (CR 603.12, 115.1): "you may pay an amount of {E} equal to target ...'s mana value. When you do, destroy that permanent": the ability carries the permanents the creating
+      // ability's targets named, which is what its `moved` names.
+      if (e.carriesTarget !== undefined) {
+        if (e.carriesTarget !== true) {
+          issue(out, `${path}.carriesTarget`, 'carriesTarget must be true when present');
+        } else if (e.afterPayment !== true || scope.targets.size === 0) {
+          issue(
+            out,
+            `${path}.carriesTarget`,
+            'a reflexive ability carries a target of the ability that created it after a payment: afterPayment, and a target declared on that ability',
+          );
+        } else if (e.carriesMoved !== undefined || e.ifMoved !== undefined) {
+          issue(out, `${path}.carriesTarget`, 'carriesTarget does not go with carriesMoved');
+        }
+      }
       // Issue 89 (CR 603.12, 400.7j): "Create a token. When you do, return ... attached to that token": the ability carries the objects the resolution before it made.
       if (e.carriesMoved !== undefined) {
         if (e.carriesMoved !== true) {
@@ -14495,7 +14561,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         owner: scope.owner,
         targets: declared,
         xAllowed: false,
-        ...(e.carriesMoved === true ? { movedAvailable: true } : {}),
+        ...(e.carriesMoved === true || e.carriesTarget === true ? { movedAvailable: true } : {}),
         // D-177: the reflexive ability reads the permanent the resolution that created it sacrificed.
         ...(scope.sacrificedEarlier === true ? { sacrificedEarlier: true } : {}),
         // D-231: and the count the `ifThisWay` names.

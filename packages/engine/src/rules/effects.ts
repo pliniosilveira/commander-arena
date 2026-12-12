@@ -255,6 +255,7 @@ import { runDiscard, runSearch } from './search';
 import { rememberSecretChoice, secretChoiceOf } from './secret-choice';
 import {
   apnapOrder,
+  countMatching,
   matchesFilter,
   powerOfObject,
   resolveObjects,
@@ -2535,10 +2536,17 @@ function runEffect(
         resolvePlayers(state, effect.player, ctx, targets).flatMap((seat) => {
           // Satya, Aetherflux Genius (CR 107.14, 608.2c): "an amount of {E} equal to its mana value" is worked out now into a plain energy cost (CR 118.5: one of 0 is still
           // asked, the player acknowledging it).
+          // CR 107.3, 118.12a (Overencumbered): "pay {1} for each artifact they control" is counted for the player asked ("they" is "you" of the filter), as that player is asked;
+          // with none, the cost is {0}, paid at once.
           const cost =
             effect.xIsHandSize === true
               ? costWithHandSizeX(effect.cost, state.seats[seat]?.hand.length ?? 0)
-              : costWithEnergyAmounts(state, effect.cost, ctx, targets);
+              : effect.xIsCount !== undefined
+                ? costWithHandSizeX(
+                    effect.cost,
+                    countMatching(state, effect.xIsCount, { ...ctx, controller: seat }),
+                  )
+                : costWithEnergyAmounts(state, effect.cost, ctx, targets);
           if (cost === null) return [];
           // Indulgent Tormentor (CR 118.12a): the other costs the player may pay, worked out as the first is.
           const orCosts = (effect.orCosts ?? []).map((alt) =>
@@ -5492,7 +5500,8 @@ function runEffect(
         next = got.state;
         events.push(...got.events);
       }
-      return done(next, events);
+      // Synth Eradicator (CR 107.14, 608.2c): "you may get {E}{E}. If you don't, ...": the energy was gotten, which "if you do" reads (`performed`).
+      return events.length > 0 ? { ...done(next, events), performed: 1 } : done(next, events);
     }
 
     case 'givePoison': {

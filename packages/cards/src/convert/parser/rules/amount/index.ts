@@ -38,6 +38,7 @@ import { AMOUNT_TIMES_KICKED } from './kicked';
 import { KORVOLD_AMOUNT_RULES } from './korvold';
 import { LOREHOLD_G2_AMOUNT_RULES } from './lorehold-g2';
 import { AMOUNT_FOR_EACH_COLOR_SPENT, AMOUNT_FOR_EACH_MANA_SPENT } from './mana-spent';
+import { MANA_VALUE_OF_TARGET_AMOUNT_RULES } from './mana-value-of-target';
 import { NUMBER_LEADING, NUMBER_WORDS } from './number-words';
 import { OPPONENTS_BELOW_HALF_LIFE_AMOUNT_RULES } from './opponents-below-half-life';
 import { OPPONENTS_WHO_CONTROL_AMOUNT_RULES } from './opponents-who-control';
@@ -245,6 +246,64 @@ export const AMOUNT_POWER_OF = defineRule<IrAmount>({
     return {
       ok: true,
       value: { kind: 'powerOf', of, span: { start: pos, end: m.pos } },
+      pos: m.pos,
+    };
+  },
+});
+
+const BASE_POWER_OF =
+  /equal to (its|that (?:creature|permanent|card)['’]s|~['’]s) base power(?![\p{L}\p{N}])/iu;
+
+/**
+ * `amount.base-power-of`: "equal to its base power", "equal to that creature's base power" (Curie, Emergent Intelligence; CR 208.4b, 613.4b, 608.2h): the power of an object before counters and
+ * effects that only modify it, read from its last-known information once it has left the battlefield. The object is a pronoun or `~`, left to the binding pass. Not read: "its power", "base
+ * toughness", "base power and toughness", an amount with more words.
+ */
+export const AMOUNT_BASE_POWER_OF = defineRule<IrAmount>({
+  id: 'amount.base-power-of',
+  family: 'amount',
+  leading: ['equal'],
+  cites: [
+    'CR 208.4b (Power/Toughness)',
+    'CR 613.4b (Interaction of Continuous Effects)',
+    'CR 608.2h (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    'equal to its base power',
+    "equal to that creature's base power",
+    'equal to that permanent’s base power',
+    "equal to ~'s base power",
+  ],
+  rejects: [
+    'equal to its power',
+    'equal to its base toughness',
+    'equal to its base power and toughness',
+    'equal to the base power',
+    "equal to target creature's base power",
+    'its base power',
+    'equal to',
+  ],
+  parse: (ctx, pos) => {
+    const m = pattern(BASE_POWER_OF)(ctx, pos);
+    if (!m.ok) return fail(ctx, pos);
+    const head = m.value[1] ?? '';
+    const start = pos + 'equal to '.length;
+    const of: IrNoun =
+      head === '~' || head.startsWith('~')
+        ? {
+            kind: 'noun',
+            det: 'self',
+            filter: { raw: '~' },
+            upTo: false,
+            plural: false,
+            other: false,
+            span: { start, end: start + 1 },
+            rule: 'amount.base-power-of',
+          }
+        : possessedNoun('amount.base-power-of', head, start);
+    return {
+      ok: true,
+      value: { kind: 'powerOf', of, base: true, span: { start: pos, end: m.pos } },
       pos: m.pos,
     };
   },
@@ -544,6 +603,7 @@ export const AMOUNT_RULES = [
   ...COUNTERS_AMONG_AMOUNT_RULES,
   // Aetherdrift energy deck (issue 105): "where X is the amount of {E} paid this way".
   ...ENERGY_PAID_AMOUNT_RULES,
+  ...MANA_VALUE_OF_TARGET_AMOUNT_RULES,
   // Quandrix Unlimited deck, group G: "equal to the damage dealt" of a combat damage batch trigger.
   ...QUANDRIX_G_AMOUNT_RULES,
   ...HOSTS_MISC_AMOUNT_RULES,
@@ -595,6 +655,7 @@ export const AMOUNT_RULES = [
   // and leaves the plain count and the plain power to them.
   ...VALUE_AMOUNT_RULES,
   AMOUNT_POWER_OF,
+  AMOUNT_BASE_POWER_OF,
   AMOUNT_MANA_VALUE_OF,
   AMOUNT_THAT_SPELLS_MANA_VALUE,
   AMOUNT_LIFE_LOST_THIS_WAY,

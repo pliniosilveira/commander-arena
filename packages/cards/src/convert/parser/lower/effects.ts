@@ -45,6 +45,7 @@ import { AVENGERS_STATICS_LOWERINGS } from './avengers-statics';
 import { AVENGERS_TRIGGERS_LOWERINGS } from './avengers-triggers';
 import { BARD_MISC_LOWERINGS } from './bard-misc';
 import { BECOME_COPY_EXCEPT_TYPES_LOWERINGS } from './become-copy-except-types';
+import { BECOME_COPY_EXILED_LOWERINGS } from './become-copy-exiled';
 import { BECOME_COPY_GRAVEYARD_LOWERINGS } from './become-copy-graveyard';
 import { BECOMES_PERMANENTLY_LOWERINGS } from './becomes-permanently';
 import { BERSERKER_LOWERINGS } from './berserker';
@@ -118,6 +119,7 @@ import { COUNTER_INTELLIGENCE_G2_LOWERINGS } from './counter-intelligence-g2';
 import { COUNTER_INTELLIGENCE_G3_LOWERINGS } from './counter-intelligence-g3';
 import { COUNTER_KIND_CHOICE_LOWERINGS } from './counter-kind-choice';
 import { COUNTER_KINDS_LOWERINGS } from './counter-kinds';
+import { counterYourChoiceLowerings } from './counter-your-choice';
 import { CREATURES_SHARE_KEYWORDS } from './creatures-share-keywords';
 import { DACK_LOWERINGS } from './dack';
 import { DAMAGE_BATCH_LOWERINGS } from './damage-batch';
@@ -266,6 +268,7 @@ import {
 } from './parley';
 import { PARTY_LOWERINGS } from './party';
 import { PARTY_TIME_LIBRARY_LOWERINGS } from './party-time-library';
+import { PAY_COUNT_LOWERINGS } from './pay-count-or-cant-attack';
 import { peaceOfferingLowerings } from './peace-offering';
 import { lookTopMayRevealCreateLowering } from './peace-offering-fisher';
 import { PHASE_OUT_SOME_LOWERINGS } from './phase-out-some';
@@ -342,6 +345,7 @@ import type { LowerContext, LowerFailure, Lowering, LowerResult } from './types'
 import { UNBOUND_I_LOWERINGS } from './unbound-i';
 import { VALKI_LOWERINGS } from './valki';
 import { VAMPIRIC_BLOODLINE_F_LOWERINGS } from './vampiric-bloodline-f';
+import { VAULT_112_LOWERINGS } from './vault-112';
 import { VELOCI_B_LOWERINGS } from './veloci-b';
 import { VOTE_CREATURE_OR_DRAW_LOWERINGS } from './vote-creature-or-draw';
 import { VOTE_PERMANENTS_LOWERINGS } from './vote-permanents';
@@ -3351,8 +3355,29 @@ const UNATTACH: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * Synth Eradicator (CR 107.14, 608.2d): "You may get {E}{E}. If you don't, ...": the controller's choice is the engine's `may` of the instruction, asked as it comes up, so a sentence after
+ * others is asked on its own and "if you don't" can read whether the energy was gotten.
+ */
+function mayOffer(lowering: Lowering<IrClause, Effects>): Lowering<IrClause, Effects> {
+  return {
+    ...lowering,
+    acceptsOptional: true,
+    lower(clause, ctx) {
+      const result = lowering.lower({ ...clause, optional: false }, ctx);
+      if (!clause.optional || !result.ok) return result;
+      const blocked = missingFeatures(['effect:may']);
+      if (blocked.length > 0) return failure(clause, blocked);
+      return {
+        ...result,
+        value: result.value.map((effect): Effect => ({ kind: 'may', effect })),
+      };
+    },
+  };
+}
+
 /** "Put a +1/+1 counter on ~" (CR 122.6). */
-const ADD_COUNTERS: Lowering<IrClause, Effects> = {
+export const ADD_COUNTERS: Lowering<IrClause, Effects> = {
   head: 'addCounters',
   id: 'lower.add-counters',
   needs: ['effect:addCounters'],
@@ -4409,7 +4434,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   playerVerb('draw'),
   playerVerb('discard'),
   playerVerb('gainLife'),
-  playerVerb('gainEnergy'),
+  mayOffer(playerVerb('gainEnergy')),
   playerVerb('gainExperience'),
   playerVerb('gainRad'),
   DOUBLE_PLAYER_COUNTERS,
@@ -4625,6 +4650,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...COPY_LOYALTY_LOWERINGS,
   ...GROUP_BECOMES_COPY_LOWERINGS,
   ...BECOME_COPY_EXCEPT_TYPES_LOWERINGS,
+  ...BECOME_COPY_EXILED_LOWERINGS,
   ...OBSCURA_G2_LOWERINGS,
   ...VRONOS_LOWERINGS,
   // D-517, D-519: "Those creatures don't untap during ... next untap step", "Until your next turn, creatures ... enter tapped".
@@ -4687,6 +4713,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...DAMAGE_BATCH_LOWERINGS,
   ...SUSPECT_LOWERINGS,
   ...MONARCH_LOWERINGS,
+  ...PAY_COUNT_LOWERINGS,
   ...ADAPT_LOWERINGS,
   ...ABZAN_SPELLS_LOWERINGS,
   ...KEEPS_UP_TO_LOWERINGS,
@@ -4760,6 +4787,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...ASSIMILATE_LOWERINGS,
   ...COUNTER_KINDS_LOWERINGS,
   ...COUNTER_KIND_CHOICE_LOWERINGS,
+  ...counterYourChoiceLowerings(ADD_COUNTERS),
+  ...VAULT_112_LOWERINGS,
   ...MOVE_COUNTERS_ONTO_THAT_LOWERINGS,
   ...SAME_COUNTERS_LOWERINGS,
   ...TROYAN_G4_LOWERINGS,

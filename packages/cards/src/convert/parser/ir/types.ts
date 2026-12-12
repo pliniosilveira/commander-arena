@@ -414,6 +414,8 @@ export interface IrFilter {
   readonly notAttacking?: true;
   /** "blocking creatures" (CR 509.1g): creatures declared as blockers that are still in combat. */
   readonly blocking?: true;
+  /** "creature that's blocking equipped creature" (Plasma Caster, CR 509.1g, 301.5): a creature blocking the creature the source Equipment or Aura is attached to. */
+  readonly blockingAttached?: true;
   /** "unblocked creatures" (Inkfathom Witch, CR 509.1h): attackers no creature blocked, once the blockers are declared. */
   readonly unblocked?: true;
   /**
@@ -716,6 +718,8 @@ export interface IrFilter {
   readonly manaValueBelowRevealedCard?: true;
   /** "that creature has greater power than ~" (Conformer Shuriken, CR 208.1): the engine's `powerGreaterThanSource`. */
   readonly powerGreaterThanSource?: true;
+  /** "that creature shares a color with the mana that land produced" (C.A.M.P., CR 106.12): the engine's `sharesColorWithTriggerMana`. */
+  readonly sharesColorWithTriggerMana?: true;
   /** "any target": a creature, player, planeswalker or battle (CR 115.4). */
   readonly anyTarget?: boolean;
   /**
@@ -738,7 +742,13 @@ export type IrAmount =
     }
   // "for each creature you control"
   | { readonly kind: 'countOf'; readonly of: IrNoun; readonly span: Span }
-  | { readonly kind: 'powerOf'; readonly of: IrNoun; readonly span: Span }
+  | {
+      readonly kind: 'powerOf';
+      readonly of: IrNoun;
+      readonly span: Span;
+      /** "equal to its base power" (Curie, CR 208.4b): the power before counters and effects that only modify it; the engine's `basePowerOf`. */
+      readonly base?: true;
+    }
   // "equal to that card's mana value" (CR 202.3), stage P11
   | {
       readonly kind: 'manaValueOf';
@@ -946,6 +956,9 @@ export type IrAmount =
   | { readonly kind: 'affectedControllerPoison'; readonly span: Span }
   // "for each player who lost life this turn", "the number of your opponents who were dealt combat damage by ~ this turn" (CR 102.1): the players the noun names
   | { readonly kind: 'playerCount'; readonly of: IrNoun; readonly span: Span }
+  // "where X is the number of Bobbleheads you control as you activate this ability" (Endurance Bobblehead, CR 602.2b, 107.3c): the amount is read as the ability is activated, which only the
+  // number of targets of an activated ability ("up to X target creatures") reads; every other reading refuses it
+  | { readonly kind: 'asActivated'; readonly of: IrAmount; readonly span: Span }
   // "half the number of Zombies you control, rounded down" (CR 107.1a: the rounding is stated)
   | {
       readonly kind: 'half';
@@ -2513,6 +2526,11 @@ export interface IrTrigger extends IrNode {
    * controls it, and the mana is theirs: the engine's `tappedForMana` with `by: 'tapper'` and `hostOfSource`.
    */
   readonly enchantedTapped?: true;
+  /**
+   * 'tapsForMana' "Whenever fortified land is tapped for mana" (C.A.M.P., CR 106.12, 603.2): the permanent the Fortification is attached to (the `subject` says its kind) is tapped for mana by
+   * whoever controls it: the engine's `tapsForMana` of any player with `hostOfSource`.
+   */
+  readonly fortifiedTapped?: true;
   /** 'attackBatch' "Whenever enchanted player is attacked" (issue 160, D-629, CR 303.4m, 508.1b): the player the Aura enchants was declared as attacked. */
   readonly attackedEnchantedPlayer?: true;
   /** 'attackBatch' "When you attack enchanted opponent or a planeswalker they control" (Tenuous Truce, CR 303.4m, 508.1b, 508.6): that player or one of their planeswalkers was declared as attacked. */
@@ -3027,6 +3045,8 @@ export type IrStaticEffect =
       readonly from: IrFilter;
       /** Trazyn the Infinite: the cards are those of the controller's graveyard, not the exiled ones. */
       readonly yourGraveyard?: true;
+      /** Rex, Cyber-Hound: every card in exile with a counter of this kind on it (the name of the counter as the engine writes it). */
+      readonly withCounter?: string;
     }
   /**
    * "~ can't attack or block unless you control another creature with power 4 or greater" (stage P32, D-147, CR 508.1a, 509.1a): the
@@ -3442,6 +3462,8 @@ export type IrStaticEffect =
       readonly milledThisTurn?: true;
       /** "If a spell cast this way would be put into your graveyard, exile it instead." (Kess, Dissident Mage, CR 614.1a): the engine's `exileInstead`. */
       readonly exileInstead?: true;
+      /** "with mana value less than or equal to the number of quest counters on ~" (Arcade Gannon, CR 202.3, 122.1): the engine's `manaValueAtMost`. */
+      readonly manaValueAtMost?: IrAmount;
     }
   /**
    * "During your turn, as long as you've sacrificed a nontoken permanent this turn, you may play cards exiled with ~." (Evendo Brushrazer, CR 607.2a, 601.2a, 305.1): the controller may

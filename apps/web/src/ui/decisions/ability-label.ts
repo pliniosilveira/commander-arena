@@ -1296,6 +1296,13 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       if (effect.xIsHandSize === true) {
         return `${what} unless ${payer.who} pays {X}, where X is the number of cards in their hand`;
       }
+      // Overencumbered (CR 107.3): {X} is the number of the permanents the filter names that the player asked controls.
+      if (effect.xIsCount !== undefined) {
+        const counted = groupPhrase(effect.xIsCount)?.replace(/ you control$/, ' they control');
+        if (counted !== undefined) {
+          return `${what} unless ${payer.who} pays {1} for each of the ${counted}`;
+        }
+      }
       return `${what} unless ${payer.who} ${unlessCostPhrase(effect.cost, payer.third)}`;
     }
     case 'cumulativeUpkeep':
@@ -1922,6 +1929,10 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       // Abzan Armor group A (CR 609.4, 611.2c): "Creatures you control with defender can attack this turn as though they didn't have defender".
       const group = groupPhrase(effect.creatures);
       if (group === null) return UNSAID;
+      // Overencumbered (CR 508.1a, 511.3): "Creatures can't attack this combat."
+      const when = effect.duration === 'thisCombat' ? 'this combat' : 'this turn';
+      if (effect.restriction === 'cantAttack') return `${capital(group)} can't attack ${when}`;
+      if (effect.restriction === 'cantBlock') return `${capital(group)} can't block ${when}`;
       return effect.restriction === 'canAttackAsThoughNoDefender'
         ? `${capital(group)} can attack this turn as though they didn't have defender`
         : `Until end of turn, ${group} assign combat damage equal to their toughness rather than their power`;

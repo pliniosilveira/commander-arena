@@ -438,8 +438,11 @@ export const EFFECT_GAIN_KEYWORD_EACH = defineRule<Clauses>({
     'each creature you control gains haste until end of turn',
     'each Zombie you control gets +2/+2 and gains menace until end of turn',
     'each creature you control with power equal to the amount of {E} paid this way gains indestructible until end of turn',
+    // Paladin Danse, Steel Maverick: a card type or a creature type.
+    "each creature you control that's an artifact or Human gains indestructible until end of turn",
   ],
   rejects: [
+    "each creature you control that's an artifact or Human gains indestructible",
     'each creature gain flying until end of turn',
     'each creature gains flying',
     'each creature gets +1/+1 until end of turn',
@@ -451,7 +454,12 @@ export const EFFECT_GAIN_KEYWORD_EACH = defineRule<Clauses>({
   // Issue 114 (Localized Destruction): "each creature you control with power equal to the amount of {E} paid this way", which `noun.each-permanent` would stop in the middle of.
   parse: gainParser(
     'effect.gain-keyword-each',
-    ['noun.each-permanent', 'noun.each-with-power-energy-paid'],
+    [
+      // Paladin Danse, Steel Maverick (CR 205.2, 205.3m): "each creature you control that's an artifact or Human", before `noun.each-permanent`, which would stop at "that's".
+      'noun.each-creature-that-is-card-type-or-subtype',
+      'noun.each-permanent',
+      'noun.each-with-power-energy-paid',
+    ],
     false,
   ),
 });

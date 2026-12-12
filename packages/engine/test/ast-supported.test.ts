@@ -15,6 +15,7 @@ const EXECUTABLE_KEYWORDS = [
   'doubleStrike', // scenario-06
   'enchant', // scenario-xx-auras
   'equip', // scenario-xx-equipment
+  'fortify', // scenario-xx-fortification
   'entwine', // scenario-xx-entwine
   'escalate', // scenario-xx-escalate
   'firstStrike', // scenario-06
@@ -188,6 +189,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   cycling: { kind: 'cycling', cost: [{ kind: 'mana', symbols: ['2'] }] },
   enchant: { kind: 'enchant', filter: { types: ['creature'] } },
   equip: { kind: 'equip', cost: [{ kind: 'mana', symbols: ['1'] }] },
+  fortify: { kind: 'fortify', cost: [{ kind: 'mana', symbols: ['1'] }] },
   kicker: { kind: 'kicker', cost: [{ kind: 'mana', symbols: ['2'] }] },
   prowess: { kind: 'prowess' },
   flashback: { kind: 'flashback', cost: [{ kind: 'mana', symbols: ['2'] }] },
@@ -462,6 +464,7 @@ describe('supported feature gate', () => {
         'drawn',
         'dungeonCompleted',
         'endStep',
+        'energyGained',
         'entersBatch',
         'entersBattlefield',
         'entersCausesTrigger',

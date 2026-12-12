@@ -87,3 +87,38 @@ export const CONDITION_IF_YOU_CAST_THIS_WAY = defineRule<IrCondition>({
     };
   },
 });
+
+/**
+ * `condition.if-you-paid-energy`: "you paid one or more {E} this way", after the "if" the sentence parser reads (Vault 112: Sadistic Simulation; CR 608.2c, 107.14, 118.3): what the sentence says
+ * happens only when the player paid at least one energy counter for the sentence before it ("Pay any amount of {E}."), the same test as "if you do". It means something only after
+ * such a payment, which the lowering checks.
+ */
+export const CONDITION_IF_YOU_PAID_ENERGY = defineRule<IrCondition>({
+  id: 'condition.if-you-paid-energy',
+  family: 'condition',
+  leading: ['you'],
+  cites: ['CR 608.2c (Resolving Spells and Abilities)', 'CR 107.14 (Energy)', 'CR 118.3 (Costs)'],
+  examples: ['you paid one or more {E} this way', 'You paid one or more {E} this way'],
+  rejects: [
+    'you paid one or more {R} this way',
+    'you paid one or more {E}',
+    'you paid {E} this way',
+    'you paid two or more {E} this way',
+    'they paid one or more {E} this way',
+    'you did not pay one or more {E} this way',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/you paid one or more \{E\} this way(?![\p{L}\p{N}])/iu)(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'didPrevious' },
+        span: { start: pos, end: r.pos },
+        rule: 'condition.if-you-paid-energy',
+      },
+      pos: r.pos,
+    };
+  },
+});

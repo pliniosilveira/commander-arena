@@ -108,6 +108,12 @@ export type Amount =
    */
   | { readonly kind: 'powerOf'; readonly of: ObjectRef }
   /**
+   * "Draw cards equal to its base power" (Curie, Emergent Intelligence; CR 208.4b, 613.4b, 608.2h): the base power of the object a reference names, the power layer 7b leaves before counters and
+   * effects that only modify it (a power-setting effect or a characteristic-defining ability counts), read as it is now or from last-known information once it has left the battlefield.
+   * A negative base power counts as 0 (CR 107.1b); an object with no power is 0.
+   */
+  | { readonly kind: 'basePowerOf'; readonly of: ObjectRef }
+  /**
    * The mana value (CR 202.3) of an object a reference names, from last-known information if it
    * left (CR 608.2h): "You lose life equal to that card's mana value". An {X} counts as the number
    * announced while the object is a spell on the stack and as 0 anywhere else (CR 202.3e); the
@@ -1241,6 +1247,12 @@ export interface ObjectFilter {
    */
   readonly manaValueTriggerAmount?: true;
   /**
+   * "If that creature shares a color with the mana that land produced" (C.A.M.P., CR 105.1, 106.12, 608.2c): the object has a color among the mana the permanent tapped for mana made
+   * (colorless is no color), which a `tapsForMana` trigger carries to its effect (`triggerDamage` holds it as a set of colors, `manaColorMask`). Read in the effect of such a trigger;
+   * anywhere else there is no mana and the filter matches nothing.
+   */
+  readonly sharesColorWithTriggerMana?: true;
+  /**
    * "Whose controller was dealt combat damage by this creature this turn" (D-139, CR 510.2, 120.2): the object's controller is a player who was
    * dealt combat damage this turn by the source of the ability (a creature, read by its id even if it has left). It reads the game: refused
    * in a static ability, as `attacking` is.
@@ -1597,6 +1609,12 @@ export interface ObjectFilter {
    * Read where the filter is matched against the game (an `each` selector, a trigger subject).
    */
   readonly blocking?: true;
+  /**
+   * Only creatures blocking the creature this Equipment or Aura is attached to (CR 509.1g, 301.5, 303.4: Plasma Caster, "target creature that's blocking equipped creature"): a creature
+   * declared as a blocker that is still in combat and blocks the permanent the source is attached to. Read where `blocking` is read, and refused where it is refused; with the source
+   * attached to nothing, or no combat, nothing matches.
+   */
+  readonly blockingAttached?: true;
   /**
    * Only unblocked attackers (CR 509.1h): a creature declared as an attacker that is still in combat and no creature blocked, once the blockers are declared (the declare blockers step
    * and later; before it no attacker is unblocked). Read where `attacking` is read, and refused where it is refused. UNVERIFIED rule number: the CR text is not in the repository.
@@ -1985,7 +2003,8 @@ export type ObjectRef =
    * effects earlier in the same resolution moved, as they last existed in the zone they left (their last-known information, which a token that ceased to exist has too), by the ids they
    * had there. Where `moved` names the new object (a card in its owner's hand has only its printed values), this names the old one, so an amount that reads a value of it (`powerOf`,
    * `toughnessOf`, `manaValueOf`, `countersOn`) counts the pumped creature as it was. Empty when nothing moved. Valid only as the object of such an amount, after a moving effect in the
-   * same sequence (`validateCard`).
+   * same sequence (`validateCard`), and as the `of` of a `becomeCopy` ("~ becomes a copy of the exiled creature", Curie, Emergent Intelligence; CR 707.2): the permanent an `exilePermanent`
+   * cost exiled, by the id it had on the battlefield, so the copy has what it was copying (its last-known information).
    */
   | { readonly kind: 'movedFrom' }
   /**
@@ -2662,6 +2681,8 @@ export interface TargetSpec {
    * targets as this amount is as the ability is put on the stack (none to that many); the number is fixed then, and the engine writes it into `max` (and a `min` of 0) of the ability that
    * goes on the stack. The amount reads the game only (no target, no announced X; the enters trigger of the permanent itself may read `enteredX`, CR 107.3m, "support X"): a count of objects, of opponents, and what is made of them. With 0 the ability has no target and, having
    * nothing else to do for it, is not put on the stack. Only a slot of a triggered ability, with `min` and `max` left out.
+   * An activated ability reads it as it is activated (CR 602.2b, Endurance Bobblehead: "up to X target creatures you control, where X is the number of Bobbleheads you control as you activate this ability"): the slot is none to
+   * that many, and with 0 it has no target to choose, but the ability is still activated.
    */
   readonly upToAmount?: Amount;
   /**
@@ -4442,6 +4463,12 @@ export type Effect =
        * something: the ability is created whenever this effect runs, which is when the cost of the `mayPay` it is the effect of was paid. Only the `effect` of a `mayPay`.
        */
       readonly afterPayment?: true;
+      /**
+       * "You may pay an amount of {E} equal to target nonland permanent's mana value. When you do, destroy that permanent." (Behemoth of Vault 0; CR 603.12, 115.1, 608.2c): the reflexive
+       * ability names, as `moved`, the permanents the creating ability's targets named (the ones it still had when it resolved), fixed as the reflexive ability is created. It chooses no
+       * target of its own for them: they are not targeted again. Only with `afterPayment`, in an ability that declares a target.
+       */
+      readonly carriesTarget?: true;
       /**
        * "Create a 2/1 Inkling creature token. When you do, return up to one target Aura or Equipment card from your graveyard to the battlefield attached to that token" (issue 89,
        * CR 603.12, 400.7j): `moved` in the ability is what the resolution that created it made or moved last (the tokens of a `createToken`), fixed as the ability is created. The
@@ -6341,6 +6368,12 @@ export type Effect =
        */
       readonly xIsHandSize?: true;
       /**
+       * "That player may pay {1} for each artifact they control" (Overencumbered, CR 107.3, 118.12a): the {X} symbols of the mana cost are the number of objects the filter matches, counted for
+       * the player asked (as "you", with the source of the ability) when that player is asked; a player with none pays nothing and is not asked: the cost is paid and `effect` does not run. A
+       * filter of the battlefield (no zone, no stack kind). Only a mana cost whose symbols are {X}; never with `xIsHandSize` or `orCosts`.
+       */
+      readonly xIsCount?: ObjectFilter;
+      /**
        * "... unless you pay {3} and repeat this process" (Crooked Scales, CR 118.12a; ruling 2004-10-04): when the payment is made the `repeatable` process that holds this effect runs
        * again, with the same targets, and `effect` runs when it is not made. Only inside a `repeatable`.
        */
@@ -7378,8 +7411,10 @@ export type Effect =
       readonly restriction:
         | 'canAttackAsThoughNoDefender'
         | 'assignsDamageByToughness'
-        | 'cantBlock';
-      readonly duration: 'untilEndOfTurn';
+        | 'cantBlock'
+        | 'cantAttack';
+      /** `thisCombat` (Overencumbered, "creatures can't attack this combat", CR 508.1a, 511.3): the rule change ends as the end of combat step ends. */
+      readonly duration: 'untilEndOfTurn' | 'thisCombat';
     }
   /**
    * "Choose an opponent at random that this creature didn't attack during your last combat. This creature attacks that player this combat if able. If you can't choose an opponent this
@@ -9719,6 +9754,16 @@ export type Trigger =
       readonly firstEachTurn?: true;
     }
   /**
+   * "Whenever you get one or more {E}" (Brotherhood Scribe; CR 107.14, 122.1, 603.2c): once for each event in which the player `who` names (relative to the controller of this ability) gets energy
+   * counters ("one or more": a getting of two is one event, not two), after any replacement of the amount; a gain of 0 is no event, and paying energy is not getting it. `duringTurn` "you" ("during
+   * your turn"): only while the active player is the controller of this ability, read as the energy is gotten. `triggerPlayer` is the player who got the energy.
+   */
+  | {
+      readonly kind: 'energyGained';
+      readonly who: 'you' | 'opponent' | 'any';
+      readonly duringTurn?: 'you';
+    }
+  /**
    * "Whenever you lose life", "whenever you lose life for the first time each turn", "whenever an opponent loses life" (CR 119.3, 119.9, CR 603.2): once for each event in which
    * the player `who` names (relative to the controller of this ability) loses life (damage, a life-loss effect, life paid: every reduction of a life total). A loss of 0 life is no
    * event. `firstEachTurn` limits it to the first such event of that player in the turn (CR 603.2: the trigger counts the player's losses, not this ability's resolutions).
@@ -10126,6 +10171,11 @@ export type Keyword =
        */
       readonly costReducedByTargetPower?: true;
     }
+  /**
+   * Fortify (CR 702.67a, UNVERIFIED: the CR text is not in the repository): "Fortify [cost]" means "[Cost]: Attach this permanent to target land you control. Activate only as a sorcery."
+   * The land-side twin of Equip, expanded by the engine into an ordinary activated ability (`rules/derive-keywords.ts`). Only `mana` and `payLife` costs are supported.
+   */
+  | { readonly kind: 'fortify'; readonly cost: readonly Cost[] }
   /**
    * CR 702.151a (Reconfigure): "Reconfigure [cost]" means "[Cost]: Attach this permanent to another target creature you control. Activate only as a sorcery." and "[Cost]: Unattach this
    * permanent. Activate only if this permanent is attached to a creature and only as a sorcery." The engine expands it when it derives the object's abilities (`rules/derive-keywords.ts`);
@@ -13677,6 +13727,11 @@ export type StaticEffect =
        * graveyard of the controller of the permanent that `from` matches, not the cards exiled with it. Read each time the abilities of a permanent are looked at.
        */
       readonly yourGraveyard?: true;
+      /**
+       * "~ has all activated abilities of all cards in exile with brain counters on them" (Rex, Cyber-Hound, CR 613.1f, 122.1): the cards are every card in exile (whoever owns it) that has a
+       * counter of this kind on it and that `from` matches, not the cards exiled with the permanent. Not with `yourGraveyard`. Read each time the abilities of a permanent are looked at.
+       */
+      readonly withCounter?: string;
     }
   /**
    * "You have hexproof." (CR 702.11b, 113.6, D-149): the controller of the permanent with the ability can't be the target of spells or
@@ -14059,6 +14114,12 @@ export type StaticEffect =
        * the graveyard (flashback) uses that one, and the rider does not apply. Only with `cast`.
        */
       readonly exileInstead?: true;
+      /**
+       * "Once during each of your turns, you may cast an artifact or Human spell from your graveyard with mana value less than or equal to the number of quest counters on this creature."
+       * (Arcade Gannon; CR 601.2a, 202.3, 122.1): only a card whose mana value (an {X} counts as 0 in a graveyard, CR 202.3e) is at most this amount, read as the spell is cast, with the
+       * permanent with the ability as the source and its controller as "you". A state amount (`checkStateAmount`: counters on this permanent, counts of the game). Only with `cast`.
+       */
+      readonly manaValueAtMost?: Amount;
     }
   /**
    * "During each of your turns, you may play a land and cast a permanent spell of each permanent type from your graveyard." (CR 601.2a, 305.1, 113.6): while the permanent has the

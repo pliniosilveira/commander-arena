@@ -64,6 +64,7 @@ import { emblemsOf } from './emblem';
 import { findInitiativeTriggers } from './initiative';
 import { findLaterTriggers } from './later-triggers';
 import { isLoyaltyAbility } from './loyalty';
+import { manaColorMask } from './mana-color-mask';
 import { findMonarchTriggers } from './monarch';
 import { findRadTriggers } from './rad';
 import { findRingTriggers } from './ring';
@@ -855,8 +856,16 @@ function occurrences(
     case 'tapsForMana':
       // CR 106.12, 603.2 (D-189): the permanent tapped for mana (gone already when it was sacrificed as part of the ability: its last-known
       // information is read) and the player who tapped it.
+      // The colors of the mana it made travel as the number of the event (`manaColorMask`), for "shares a color with the mana that land produced" (C.A.M.P.).
       return event.kind === 'tappedForMana'
-        ? [{ subject: event.object, seat: event.seat, player: event.seat }]
+        ? [
+            {
+              subject: event.object,
+              seat: event.seat,
+              player: event.seat,
+              ...(event.produced === undefined ? {} : { damage: manaColorMask(event.produced) }),
+            },
+          ]
         : [];
     case 'crimeCommitted':
       // CR 700.13 (D-464): the spell or ability that committed the crime is the subject, the player who put it on the stack the player.
@@ -991,6 +1000,11 @@ function occurrences(
       // CR 701.16a (issue 128): one occurrence for each time the player investigated.
       return event.kind === 'investigated'
         ? [{ subject: null, seat: event.seat, player: event.seat, gainNth: event.nth }]
+        : [];
+    case 'energyGained':
+      // CR 107.14, 603.2c: "one or more {E}": one occurrence for each getting of energy counters (an `energyChanged` event upward), however many counters.
+      return event.kind === 'energyChanged' && event.to > event.from
+        ? [{ subject: null, seat: event.seat, player: event.seat }]
         : [];
     case 'lifeLost':
       // CR 119.3: one occurrence for each reduction of a life total (`lifeChanged` downward).
@@ -1655,6 +1669,11 @@ function matches(
       if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
       if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
       return trigger.firstEachTurn !== true || occ.gainNth === 1;
+    case 'energyGained':
+      if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
+      if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
+      // CR 603.2: "during your turn" is the turn of the controller of this ability.
+      return trigger.duringTurn !== 'you' || state.turn.activeSeat === candidate.controller;
     case 'lifeLost':
       if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
       if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
@@ -2124,6 +2143,8 @@ function isRelevant(event: GameEvent): boolean {
       return true; // CR 119.9 (D-149)
     case 'investigated':
       return true; // CR 701.16a (issue 128)
+    case 'energyChanged':
+      return true; // CR 107.14: "whenever you get one or more {E}"
     case 'milled':
       return true; // CR 701.17a
     case 'lifeChanged':

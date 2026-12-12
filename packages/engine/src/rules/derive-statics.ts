@@ -37,6 +37,7 @@ import { characteristicPtOf, staticAmountOf } from './derive-count';
 import {
   type AnimateStatic,
   animateAppliesTo,
+  exiledWithCounterCardsOf,
   graveyardCardsOf,
   linkedCardOf,
   linkedCardsOf,
@@ -277,6 +278,8 @@ export interface GraveyardPlaySource {
   readonly milledThisTurn?: true;
   /** Kess, Dissident Mage: a spell cast with this permission is exiled instead of going to a graveyard (CR 614.1a). */
   readonly exileInstead?: true;
+  /** Arcade Gannon: only a card whose mana value is at most this amount (read as the spell is cast, from the permanent with the ability) may be cast with this permission (CR 202.3). */
+  readonly manaValueAtMost?: Amount;
   /** `playFromGraveyardsPutFromLibraries` (Coram): one land and one spell a turn (`TurnLog.graveyardSlots`), from the graveyard of any player, a card put there from a library this turn. */
   readonly fromLibraries?: true;
   /** `playSurveiledFromGraveyard` (Eye of Duskmantle): not limited to the controller's own turn, and only for a card a surveil of the controller put into the graveyard this turn. */
@@ -691,6 +694,9 @@ function graveyardPlaysOf(
         ...(a.static.putElsewhereThisTurn === true ? { putElsewhereThisTurn: true as const } : {}),
         ...(a.static.milledThisTurn === true ? { milledThisTurn: true as const } : {}),
         ...(a.static.exileInstead === true ? { exileInstead: true as const } : {}),
+        ...(a.static.manaValueAtMost === undefined
+          ? {}
+          : { manaValueAtMost: a.static.manaValueAtMost }),
       });
     }
     if (a.kind === 'static' && a.static.kind === 'playFromGraveyardEachType') {
@@ -1735,7 +1741,9 @@ export function staticEffectsOn(
       const cards =
         mod.yourGraveyard === true
           ? graveyardCardsOf(state, source.object, mod.from)
-          : linkedCardsOf(state, source.object, mod.from);
+          : mod.withCounter !== undefined
+            ? exiledWithCounterCardsOf(state, source.object, mod.withCounter, mod.from)
+            : linkedCardsOf(state, source.object, mod.from);
       for (const card of cards) {
         // CR 305.6: a basic land type is the ability "{T}: Add {C}", which the card has too.
         const printed = copiableValues(state, card).characteristics;

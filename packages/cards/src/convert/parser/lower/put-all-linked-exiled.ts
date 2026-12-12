@@ -3,7 +3,7 @@
  * battlefield of every permanent card in exile that the permanent exiled with its linked ability (`exiledWithSource`), then the engine's `sacrifice` of the permanent itself.
  */
 import type { IrClause } from '../ir/types';
-import type { Effects } from './clauses';
+import { arg, type Effects, failure } from './clauses';
 import type { Lowering } from './types';
 
 export const PUT_ALL_LINKED_EXILED_THEN_SACRIFICE: Lowering<IrClause, Effects> = {
@@ -88,7 +88,46 @@ export const PUT_EACH_LINKED_EXILED_PERMANENT_OWNER: Lowering<IrClause, Effects>
   }),
 };
 
+/**
+ * "Return two cards exiled with ~ to the battlefield under their owners' control and put the rest on the bottom of their owners' libraries." (Vault 13: Dweller's Journey,
+ * CR 607.2a, 110.2a, 401.4, 608.2d): the controller chooses that many of the cards the permanent exiled with its linked ability (a `choose` of cards in exile) and they enter under their
+ * owners' control; the `linkedExile` cards still in exile then go to the bottom of their owners' libraries, each owner ordering theirs.
+ */
+export const RETURN_LINKED_EXILED_REST_BOTTOM: Lowering<IrClause, Effects> = {
+  head: 'returnLinkedExiledRestBottom',
+  id: 'lower.return-linked-exiled-rest-bottom',
+  needs: ['effect:moveToZone', 'ability:moveOwnersArrange'],
+  lower: (clause) => {
+    const count = arg(clause, 'count');
+    if (count?.kind !== 'number') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'moveToZone',
+          objects: {
+            kind: 'choose',
+            filter: { zone: 'exile', controller: 'you' },
+            count: count.value,
+          },
+          to: 'battlefield',
+          controller: 'owner',
+        },
+        {
+          kind: 'moveToZone',
+          objects: { kind: 'linkedExile' },
+          to: 'library',
+          position: 'bottom',
+          ownersArrange: true,
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const PUT_ALL_LINKED_EXILED_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  RETURN_LINKED_EXILED_REST_BOTTOM,
   PUT_ALL_LINKED_EXILED_THEN_SACRIFICE,
   RETURN_ALL_LINKED_EXILED_TO_BATTLEFIELD,
   PUT_EACH_LINKED_EXILED_PERMANENT_OWNER,

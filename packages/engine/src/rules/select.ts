@@ -369,6 +369,10 @@ export function matchesFilter(
     ...(filter.blocking === true || (filter.anyOf?.some((m) => m.blocking === true) ?? false)
       ? { blockers: (state.combat?.blocks ?? []).map((b) => b.blocker) }
       : {}),
+    ...(filter.blockingAttached === true ||
+    (filter.anyOf?.some((m) => m.blockingAttached === true) ?? false)
+      ? { blockersOfAttached: blockersOfAttached(state, ctx.source) }
+      : {}),
     ...(filter.unblocked === true || (filter.anyOf?.some((m) => m.unblocked === true) ?? false)
       ? { unblockedAttackers: unblockedAttackers(state) }
       : {}),
@@ -552,6 +556,7 @@ function readsGame(f: ObjectFilter): boolean {
     f.attacking === true ||
     f.notAttacking === true ||
     f.blocking === true ||
+    f.blockingAttached === true ||
     f.unblocked === true ||
     f.attackingYou !== undefined ||
     f.attackingOpponents !== undefined ||
@@ -561,6 +566,7 @@ function readsGame(f: ObjectFilter): boolean {
     f.sameNameAsSource === true ||
     f.powerLessThanSource === true ||
     f.powerGreaterThanSource === true ||
+    f.sharesColorWithTriggerMana === true ||
     f.manaValueX === true ||
     f.powerX === true ||
     f.controllerDealtDamageBySource === true ||
@@ -839,6 +845,15 @@ function unblockedAttackers(state: GameState): readonly ObjectId[] {
     return [];
   }
   return (state.combat?.attackers ?? []).filter((a) => !a.blocked).map((a) => a.object);
+}
+
+/** The creatures blocking the permanent `source` (an Equipment or an Aura) is attached to (CR 509.1g, 301.5): none with the source attached to nothing or out of combat. */
+function blockersOfAttached(state: GameState, source: ObjectId | null): readonly ObjectId[] {
+  const attachedTo = source === null ? null : (objectOrLki(state, source)?.attachedTo ?? null);
+  if (attachedTo === null) return [];
+  return (state.combat?.blocks ?? [])
+    .filter((b) => b.attacker === attachedTo)
+    .map((b) => b.blocker);
 }
 
 function attackingCreatures(state: GameState): readonly ObjectId[] {
@@ -1191,6 +1206,9 @@ export function targetBounds(spec: TargetSpec): { min: number; max: number } {
   // D-386: "X target creature cards": as many as the announced X, which is 0 until it is (a spell is castable with X = 0, so the slot is no obstacle to
   // casting it); `targetChoiceSpecs` fixes the number once X is known.
   if (spec.countX === true) return { min: 0, max: Number.MAX_SAFE_INTEGER };
+  // CR 107.3c, 602.2b (Endurance Bobblehead): "up to X target creatures, where X is the number of ...": none at least; the number is fixed as an ability is activated or put on the stack,
+  // when `upToAmount` is written as the bounds the slot has this time.
+  if (spec.upToAmount !== undefined) return { min: 0, max: Number.MAX_SAFE_INTEGER };
   // D-234: "any number of target creatures": none at least; as many as there are legal targets at most (the decision narrows `max`, `targetChoiceSpecs`).
   if (spec.anyNumber === true) return { min: 0, max: Number.MAX_SAFE_INTEGER };
   // D-145: "any number of target creatures" with a division: none at least, and as many as the total allows (CR 601.2d).

@@ -687,6 +687,12 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       if (who === null || t.subject === undefined) return failure(t);
       const filter = lowerFilter(t.subject);
       if (!filter.ok) return filter;
+      // "Whenever fortified land is tapped for mana" (CR 106.12, 301.6): the land the Fortification is attached to.
+      if (t.fortifiedTapped === true) {
+        const missing = missingFeatures(['trigger:tapsForMana', 'selector:hostOfSource']);
+        if (missing.length > 0) return failure(t, missing);
+        return ok({ kind: 'tapsForMana', who, what: { ...filter.value, hostOfSource: true } });
+      }
       return ok({ kind: 'tapsForMana', who, what: filter.value });
     }
     case 'state': {
@@ -912,6 +918,12 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         : ok({ kind: TRIGGER_KIND[t.event], whose });
     }
     case 'step': {
+      // CR 303.4m, 603.2b (Overencumbered): "At the beginning of combat on enchanted opponent's turn": the engine's `step` of the player the Aura is attached to.
+      if (t.enchantedPlayerTurn === true && t.step !== undefined) {
+        const blocked = missingFeatures(['trigger:stepEnchantedPlayer']);
+        if (blocked.length > 0) return { ...failure(t), needs: blocked };
+        return ok({ kind: 'step', step: t.step satisfies TriggerStep, whose: 'enchantedPlayer' });
+      }
       const whose = whoseOf(t.actor);
       if (whose === null || t.step === undefined) return failure(t);
       return ok({
@@ -1013,6 +1025,18 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         kind: 'investigated',
         who,
         ...(t.firstEachTurn === true ? { firstEachTurn: true as const } : {}),
+      });
+    }
+    case 'energyGained': {
+      // "Whenever you get one or more {E} [during your turn]" (CR 107.14, 603.2, 603.2c): the player is relative to the controller.
+      const who = whoOf(t.actor);
+      if (who === null) return failure(t);
+      const blocked = missingFeatures(['trigger:energyGained']);
+      if (blocked.length > 0) return failure(t, blocked);
+      return ok({
+        kind: 'energyGained',
+        who,
+        ...(t.duringTurn === 'you' ? { duringTurn: 'you' as const } : {}),
       });
     }
     case 'lifeLost': {
@@ -1368,6 +1392,10 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
     return { selector: { kind: 'triggerPlayer' }, needs: ['selector:triggerPlayer'] };
   }
   if (more.length > 0) return null;
+  // CR 303.4m, 603.2b (Overencumbered): "that player" of "the beginning of combat on enchanted opponent's turn" is the player whose turn it is, the engine's trigger player.
+  if (only.event === 'step' && only.enchantedPlayerTurn === true) {
+    return { selector: { kind: 'triggerPlayer' }, needs: ['selector:triggerPlayer'] };
+  }
   if (only.event === 'cast' || only.event === 'castOrCopy' || only.event === 'copy') {
     return {
       selector: { kind: 'controllerOf', of: { kind: 'triggerSubject' } },
@@ -1443,6 +1471,7 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
       'sacrifice',
       'lifeGained',
       'investigated',
+      'energyGained',
       'lifeLost',
       'attackBatch',
       // CR 509.1h: the opponent whose creatures were not blocked ("that player").
@@ -2686,7 +2715,8 @@ function lowerTriggeredAbility(
     // Cosima, God of the Voyage (CR 608.2c): "you may put a voyage counter on ~. If you don't, ...": the engine's `may` of the counter, and the sentence after it reads whether it was put.
     if (
       s.clauses.length === 1 &&
-      s.clauses[0]?.verb === 'addCounters' &&
+      // Synth Eradicator (CR 107.14, 608.2c): "you may get {E}{E}. If you don't, ...": the engine's `may` of the energy, the same way.
+      (s.clauses[0]?.verb === 'addCounters' || s.clauses[0]?.verb === 'gainEnergy') &&
       s.clauses[0].optional &&
       next.condition?.test.kind === 'youDont'
     ) {
@@ -2724,6 +2754,8 @@ function lowerTriggeredAbility(
       c.verb === 'castLinkedArtifactInstantOrSorcery' ||
       // Issue 100 (Baral and Kari Zev): "you may cast a spell ... from your hand without paying its mana cost. If you don't, ...": the engine's `castFree` asks (and may be declined).
       c.verb === 'castFree' ||
+      // Vault 112: Sadistic Simulation (CR 608.2g): "you may play one of those cards without paying its mana cost": the engine's `castFree` asks, and may be declined.
+      c.verb === 'playOneFree' ||
       c.verb === 'castHandOrGraveyardForLife' ||
       // Yusri, Fortune's Flame (CR 118.9): "you may cast spells from your hand this turn without paying their mana costs" is a permission, no question of the ability's.
       c.verb === 'mayCastHandFree' ||

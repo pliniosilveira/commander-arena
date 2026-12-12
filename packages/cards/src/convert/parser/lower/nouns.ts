@@ -239,6 +239,24 @@ function failure(noun: IrNoun, needs: readonly FeatureRef[]): LowerFailure {
   return { ok: false, needs, at: noun.span, rule: noun.rule };
 }
 
+/**
+ * The number of targets "where X is ..." defines (CR 107.3c, 603.3d): lowered through the definition of the sentence, with `asActivatedX` set for the number of targets of an activated
+ * ability (Endurance Bobblehead, CR 602.2b), the one place an X defined "as you activate this ability" is read.
+ */
+function lowerDefinedX(
+  defined: LowerContext['xIs'],
+  ctx: LowerContext,
+  noun: IrNoun,
+): LowerResult<Amount> {
+  if (defined?.lower === undefined) return failure(noun, []);
+  ctx.asActivatedX = true;
+  try {
+    return defined.lower();
+  } finally {
+    ctx.asActivatedX = false;
+  }
+}
+
 /** Checks the features of `refs`; a failure at `noun` names the missing ones. */
 function gate(noun: IrNoun, refs: readonly FeatureRef[]): LowerFailure | null {
   const missing = missingFeatures(refs);
@@ -384,12 +402,16 @@ function lowerFilterAt(
   if (filter.attacking === true) parts.push('selector:attacking');
   if (filter.notAttacking === true) parts.push('selector:notAttacking');
   if (filter.blocking === true) parts.push('selector:blocking');
+  if (filter.blockingAttached === true) parts.push('selector:blockingAttached');
   if (filter.unblocked === true) parts.push('selector:unblocked');
   if (filter.powerLessThanSource === true) parts.push('selector:powerLessThanSource');
   if (filter.manaValueBelowSourcePower === true) parts.push('selector:manaValueBelow');
   if (filter.manaValueBelowRevealedCard === true)
     parts.push('selector:manaValueBelow', 'amount:revealedCard');
   if (filter.powerGreaterThanSource === true) parts.push('selector:powerGreaterThanSource');
+  if (filter.sharesColorWithTriggerMana === true) {
+    parts.push('selector:sharesColorWithTriggerMana');
+  }
   // CR 725.1: "creatures the monarch controls" (the blockers of a `cantBeBlockedBy`).
   if (filter.controller === 'monarch') parts.push('selector:monarchController');
   // CR 607.2d (Sewer Nemesis): "cards in the chosen player's graveyard", read from what the permanent chose as it entered.
@@ -870,6 +892,7 @@ function lowerFilterAt(
     ...(filter.attacking === true ? { attacking: true as const } : {}),
     ...(filter.notAttacking === true ? { notAttacking: true as const } : {}),
     ...(filter.blocking === true ? { blocking: true as const } : {}),
+    ...(filter.blockingAttached === true ? { blockingAttached: true as const } : {}),
     ...(filter.unblocked === true ? { unblocked: true as const } : {}),
     ...(filter.powerLessThanSource === true ? { powerLessThanSource: true as const } : {}),
     ...(filter.manaValueBelowSourcePower === true
@@ -879,6 +902,9 @@ function lowerFilterAt(
       ? { manaValueBelow: { kind: 'revealedCard' as const, stat: 'manaValue' as const } }
       : {}),
     ...(filter.powerGreaterThanSource === true ? { powerGreaterThanSource: true as const } : {}),
+    ...(filter.sharesColorWithTriggerMana === true
+      ? { sharesColorWithTriggerMana: true as const }
+      : {}),
     ...(filter.colorCount === undefined
       ? {}
       : { colorCount: { cmp: filter.colorCount.cmp, value: filter.colorCount.value } }),
@@ -1142,7 +1168,9 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
       noun.rule === 'noun.each-of-up-to-x-targets') &&
     ctx.xIs !== null &&
     ctx.owner === 'ability' &&
-    ctx.triggeredBody;
+    // Endurance Bobblehead (CR 602.2b, 107.3c): "up to X target creatures you control, where X is the number of Bobbleheads you control as you activate this ability": in an activated
+    // ability, and only with that wording (an X read as the ability resolves is not the number of targets of an activated ability, which announces its X).
+    (ctx.xIs.amount.kind === 'asActivated' ? !ctx.triggeredBody : ctx.triggeredBody);
   // CR 107.3m (Blitzball Stadium: "When this artifact enters, support X"): in the enters trigger of the permanent itself, up to as many targets as the X of the spell it came from.
   const upToEnteredX =
     noun.det === 'target' &&
@@ -1242,7 +1270,7 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         const blocked = missingFeatures(['selector:upToAmount']);
         if (blocked.length > 0) return failure(noun, blocked);
         const defined = ctx.xIs;
-        const lowered = defined?.lower === undefined ? failure(noun, []) : defined.lower();
+        const lowered = lowerDefinedX(defined, ctx, noun);
         if (!lowered.ok) return lowered;
         if (defined !== null) defined.used = true;
         anyUpToAmount = lowered.value;
@@ -1738,7 +1766,7 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         const blocked = missingFeatures(['selector:upToAmount']);
         if (blocked.length > 0) return failure(noun, blocked);
         const defined = ctx.xIs;
-        const lowered = defined?.lower === undefined ? failure(noun, []) : defined.lower();
+        const lowered = lowerDefinedX(defined, ctx, noun);
         if (!lowered.ok) return lowered;
         if (defined !== null) defined.used = true;
         upToAmount = lowered.value;

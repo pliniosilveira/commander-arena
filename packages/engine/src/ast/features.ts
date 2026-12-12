@@ -417,6 +417,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // D-511: "You may pay {1}. When you do, choose one —" (a `reflexive` effect with `modes`, and with `afterPayment` inside a `mayPay`, CR 603.12, 700.2b).
     'reflexiveModal',
     'reflexivePaid',
+    // Behemoth of Vault 0 (CR 603.12, 115.1): "you may pay an amount of {E} equal to target ...'s mana value. When you do, destroy that permanent" (`reflexive.carriesTarget`).
+    'reflexiveCarriesTarget',
     // CR 118.3, 608.2c (Timothar, Baron of Bats): "You may pay {1} and exile it. If you do, ..." (`mayPay` with `exiling`).
     'mayPayExiling',
     // Issue 89: "Create a token. When you do, return ... attached to that token", "Return this card to the battlefield attached to that creature at the beginning of the next end step".
@@ -1058,6 +1060,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'lifeGained',
     // CR 701.16a, 603.2 (issue 128): "whenever you investigate [for the first time each turn]".
     'investigated',
+    // CR 107.14, 603.2c (Brotherhood Scribe): "whenever you get one or more {E} [during your turn]".
+    'energyGained',
     // CR 119.3, 603.2: "whenever you lose life [for the first time each turn]".
     'lifeLost',
     'countersAdded',
@@ -1231,6 +1235,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cycling',
     'enchant',
     'equip',
+    // Fortify (CR 702.67a, unverified).
+    'fortify',
     // CR 702.151a: Reconfigure.
     'reconfigure',
     // CR 702.87a: Level up.
@@ -1976,6 +1982,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attacking',
     'notAttacking',
     'blocking',
+    // CR 509.1g, 301.5 (Plasma Caster): `ObjectFilter.blockingAttached`, a creature blocking the creature the source is attached to.
+    'blockingAttached',
     // CR 509.1h (UNVERIFIED number; Ninjutsu): `ObjectFilter.unblocked`, an attacker no creature blocked.
     'unblocked',
     'powerLessThanSource',
@@ -2137,6 +2145,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaValueX',
     // "With mana value X" in the reflexive ability of "you may pay {X}" (`ObjectFilter.manaValueTriggerAmount`).
     'manaValueTriggerAmount',
+    // "Shares a color with the mana that land produced" (`ObjectFilter.sharesColorWithTriggerMana`).
+    'sharesColorWithTriggerMana',
     // Issue 114 (Localized Destruction): "with power equal to the amount of {E} paid this way" (`ObjectFilter.powerX`).
     'powerX',
     'controllerDamagedBySource',
@@ -2702,6 +2712,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'number',
     'x',
     'powerOf',
+    // CR 208.4b (Curie, Emergent Intelligence): "equal to its base power".
+    'basePowerOf',
     'manaValueOf',
     // Issue 145 (Ancient Cornucopia): "for each of that spell's colors".
     'colorsOf',
@@ -3451,6 +3463,8 @@ export const ABILITY_FEATURES = [
   'reflexiveModal',
   /** "You may pay {1}. When you do, ..." (CR 603.12, 118.1, D-511): a `reflexive` effect with `afterPayment`, the `effect` of a `mayPay`. */
   'reflexivePaid',
+  /** "You may pay an amount of {E} equal to target nonland permanent's mana value. When you do, destroy that permanent." (CR 603.12, 115.1, Behemoth of Vault 0): a `reflexive` effect with `carriesTarget`, after a payment, naming as `moved` the target of the ability that created it. */
+  'reflexiveCarriesTarget',
   /** "You may pay {1} and exile it. If you do, ..." (CR 118.3, 608.2c, 400.7, Timothar, Baron of Bats): a `mayPay` with `exiling`, offered only when the card can be exiled. */
   'mayPayExiling',
   /** "Create a 2/1 token. When you do, ... attached to that token" (CR 603.12, 400.7j, issue 89): a `reflexive` effect with `carriesMoved` after a `createToken`. */
@@ -3890,6 +3904,8 @@ export const SELECTOR_KINDS = [
   'notAttacking',
   /** "Blocking creatures" (CR 509.1g): the engine's `ObjectFilter.blocking`. */
   'blocking',
+  /** "Creature blocking equipped creature" (Plasma Caster, CR 509.1g, 301.5): the engine's `ObjectFilter.blockingAttached`. */
+  'blockingAttached',
   /** "Unblocked attackers" (Ninjutsu, CR 509.1h unverified): the engine's `ObjectFilter.unblocked`. */
   'unblocked',
   /** "With power less than this creature's power" (CR 702.134a, D-120): the engine's `ObjectFilter.powerLessThanSource`. */
@@ -4063,6 +4079,8 @@ export const SELECTOR_KINDS = [
   'manaValueX',
   /** "With mana value X" in the reflexive ability of "you may pay {X}" (CR 107.3f, 603.12): the engine's `ObjectFilter.manaValueTriggerAmount`. */
   'manaValueTriggerAmount',
+  /** "Shares a color with the mana that land produced" (C.A.M.P., CR 106.12): the engine's `ObjectFilter.sharesColorWithTriggerMana`. */
+  'sharesColorWithTriggerMana',
   /** "With power equal to the amount of {E} paid this way" (CR 107.3f, 208.1, 608.2c, issue 114): the engine's `ObjectFilter.powerX`, the X of the resolving spell or ability. */
   'powerX',
   /** "Whose controller was dealt combat damage by this creature this turn" (CR 510.2, D-139): the engine's `ObjectFilter.controllerDealtDamageBySource`. */
@@ -4690,6 +4708,8 @@ export const AMOUNT_KINDS = [
   'number',
   'x',
   'powerOf',
+  /** "Equal to its base power" (CR 208.4b, Curie): the engine's `basePowerOf`. */
+  'basePowerOf',
   'manaValueOf',
   /** "For each of that spell's colors" (CR 105.2, issue 145): the engine's `colorsOf`. */
   'colorsOf',
@@ -5171,6 +5191,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   sacrificeEach: true,
   reflexiveModal: true,
   reflexivePaid: true,
+  reflexiveCarriesTarget: true,
   mayPayExiling: true,
   reflexiveMoved: true,
   reflexiveIfMoved: true,
@@ -5547,6 +5568,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   damageBatch: true,
   lifeGained: true,
   investigated: true,
+  energyGained: true,
   lifeLost: true,
   countersAdded: true,
   lastCounterRemoved: true,
@@ -5646,6 +5668,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   cycling: true,
   enchant: true,
   equip: true,
+  fortify: true,
   reconfigure: true,
   levelUp: true,
   kicker: true,
