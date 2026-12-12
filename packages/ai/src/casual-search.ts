@@ -16,6 +16,7 @@ import { chooseCardTypeCover } from './casual-card-types';
 import { chooseCardsToLose } from './casual-choices';
 import { chooseCostDiscard, isWardDiscard } from './casual-costs';
 import { chooseAnyNumberToDiscard, chooseBehold } from './casual-dragons';
+import { chooseEvidenceCover } from './casual-evidence';
 import { chooseFreeCast } from './casual-free';
 import { choosePutOnTop } from './casual-library';
 import { chooseLeastWorthCard } from './casual-pair';
@@ -179,6 +180,21 @@ function chooseToTake(view: GameView, d: ChooseCardsDecision): Action {
     }
     return { kind: 'chooseCards', objects: d.legal.filter((id) => taken.includes(id)) };
   }
+  // CR 205.2a (Grime Gorger): "up to one card of each card type": the most expensive cards first, each one whose card types no card taken has.
+  if (d.onePerCardType !== undefined) {
+    const types = d.onePerCardType;
+    const taken: ObjectId[] = [];
+    const used = new Set<string>();
+    for (const card of d.legal
+      .map((id, index) => ({ id, index, mv: mv(id) }))
+      .sort((a, b) => b.mv - a.mv || a.index - b.index)) {
+      const own = types[card.id] ?? [];
+      if (own.some((t) => used.has(t))) continue;
+      for (const t of own) used.add(t);
+      taken.push(card.id);
+    }
+    return { kind: 'chooseCards', objects: d.legal.filter((id) => taken.includes(id)) };
+  }
   // CR 201.2b (Eerie Ultimatum): "any number of cards with different names": the most expensive card of each name.
   const names = d.distinctNames;
   const seenNames = new Set<string>();
@@ -238,6 +254,8 @@ export function chooseCardsFromZone(view: GameView, d: ChooseCardsDecision): Act
   if (d.purpose === 'discard' && d.min === 0 && d.forCost !== true && d.orSingle === undefined) {
     return chooseAnyNumberToDiscard(view, d);
   }
+  // CR 701.59a: "you may collect evidence 8": the cheapest set of graveyard cards that reaches the total mana value.
+  if (d.minTotalManaValue !== undefined) return chooseEvidenceCover(d);
   // CR 205.2a: "any number of cards from your graveyard with four or more card types among them": the smallest set that reaches the minimum.
   if (d.minCardTypes !== undefined) return chooseCardTypeCover(view, d);
   if (d.purpose === 'move' || d.purpose === 'lookTake') return chooseToTake(view, d);

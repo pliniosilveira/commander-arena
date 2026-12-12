@@ -4,7 +4,8 @@
  * `collectTriggers` reads the events a batch of game changes produced and adds a `PendingTrigger`
  * for every triggered ability whose trigger event they contain (CR 603.2). The pending triggers
  * wait in `GameState.pendingTriggers` until `putTriggersOnStack` (trigger-stack.ts) puts them on the
- * stack the next time a player would receive priority (CR 603.3).
+ * stack the next time a player would receive priority (CR 603.3). A resolving spell or ability hands its events over before each
+ * instruction of its text runs (CR 608.2c, `continueResolution`), so `state` is the game right after them, not after the whole spell.
  *
  * Which objects are checked, and how they look (CR 603.10):
  * - Normally the objects that exist immediately after the event, so an enters ability sees the
@@ -28,7 +29,15 @@
  * (CR 603.3d, trigger-stack.ts).
  */
 import { LOOK_BACK_TRIGGER_KINDS } from '../ast/features';
-import type { Ability, Effect, Trigger, TriggerStep, TriggerSubject, Zone } from '../ast/types';
+import type {
+  Ability,
+  Condition,
+  Effect,
+  Trigger,
+  TriggerStep,
+  TriggerSubject,
+  Zone,
+} from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { AttackTarget, DamageRecipient } from '../state/combat-types';
 import type { VoteCast } from '../state/decisions';
@@ -42,6 +51,7 @@ import type {
   StepId,
   TriggeredAbility,
 } from '../state/types';
+import { abilityKey } from './ability-key';
 import { amountOf, statOf } from './amounts';
 import { chosenOf } from './chosen';
 import { evaluateCondition } from './conditions';
@@ -271,6 +281,27 @@ function isFirstSurveil(state: GameState, events: readonly GameEvent[], index: n
   const earlierInBatch = events.slice(0, index).reduce((sum, e) => sum + by(e), 0);
   const recorded = (state.turnLog.surveils ?? []).filter((s) => s === event.seat).length;
   return recorded - inBatch + earlierInBatch <= 0;
+}
+
+/**
+ * CR 701.17a: the cards among `cards` (as the objects they became in the graveyard) that a `milled` trigger's filter names, as each is in the graveyard (or as it last was); all of them
+ * when the trigger names no filter. The filter names a kind of card only (`validateCard`), so whose ability it is does not matter.
+ */
+function milledNamed(
+  state: GameState,
+  trigger: Extract<Trigger, { kind: 'milled' }>,
+  cards: readonly ObjectId[],
+  seat: SeatId,
+): ObjectId[] {
+  const filter = trigger.filter;
+  if (filter === undefined) return [...cards];
+  return cards.filter((id) => {
+    const card = objectOrLki(state, id);
+    return (
+      card !== null &&
+      matchesFilter(state, card, { ...filter, zone: card.zone }, { controller: seat, source: id })
+    );
+  });
 }
 
 /** The trigger occurrences an event contains for a trigger kind. */
@@ -582,13 +613,9 @@ function occurrences(
           ]
         : [];
     case 'leavesBattlefield':
-      // CR 603.6c: a permanent moved from the battlefield to another zone (a token too).
+      // CR 603.6c: a permanent moved from the battlefield to another zone (a token too), or left the game with its owner (no zone: an ability that names one does not see it).
       // D-277 (CR 712.21): one melded permanent leaves, however many cards it becomes.
-      return event.kind === 'zoneChanged' &&
-        event.fromZone === 'battlefield' &&
-        event.component !== true
-        ? [{ subject: event.from, seat: null, toZone: event.toZone }]
-        : [];
+      return leftBattlefieldOccurrences(event);
     case 'upkeep':
       return event.kind === 'stepBegan' && event.step === 'upkeep'
         ? [{ subject: null, seat: event.seat, player: event.seat }]
@@ -647,11 +674,38 @@ function occurrences(
             },
           ]
         : [];
-    case 'milled':
-      // CR 701.17a, 603.2c: one occurrence for the cards one player milled in one instruction; the filter reads them in `matches`.
-      return event.kind === 'milled'
-        ? [{ subject: null, seat: event.seat, player: event.seat, cards: event.objects }]
-        : [];
+    case 'milled': {
+      if (event.kind !== 'milled') return [];
+      // CR 603.2c ("Whenever one or more nonland cards are milled", Mirelurk Queen): one occurrence for the cards every player milled in this batch of events, at the first of them.
+      if (trigger.together === true) {
+        if (batch.events.findIndex((e) => e.kind === 'milled') !== batch.index) return [];
+        const cards = batch.events.flatMap((e) => (e.kind === 'milled' ? e.objects : []));
+        const named = milledNamed(state, trigger, cards, event.seat);
+        return [
+          { subject: null, seat: event.seat, player: event.seat, cards, damage: named.length },
+        ];
+      }
+      // CR 603.2c ("Whenever a player mills a nonland card", Glowing One): each card the filter names is an event of its own.
+      if (trigger.perCard === true) {
+        return milledNamed(state, trigger, event.objects, event.seat).map((card) => ({
+          subject: null,
+          seat: event.seat,
+          player: event.seat,
+          cards: [card],
+          damage: 1,
+        }));
+      }
+      // CR 701.17a, 603.2c: one occurrence for the cards one player milled in one instruction; the filter reads them in `matches`, and the cards it names are "that many".
+      return [
+        {
+          subject: null,
+          seat: event.seat,
+          player: event.seat,
+          cards: event.objects,
+          damage: milledNamed(state, trigger, event.objects, event.seat).length,
+        },
+      ];
+    }
     case 'rollsHighest':
       // CR 706.1a, 706.2 (Galadriel group 3): a die rolled whose natural result is the highest its sides allow (the engine has no modifier of a roll, so the result is natural).
       return event.kind === 'dieRolled' && event.result === event.sides
@@ -675,10 +729,20 @@ function occurrences(
         event.won !== (trigger.lost === true)
         ? [{ subject: null, seat: event.seat, player: event.seat }]
         : [];
+    case 'becomesMonarch':
+      // CR 725.3 (Custodi Lich): the player the designation moved to.
+      return event.kind === 'monarchChanged' && event.to !== null
+        ? [{ subject: null, seat: event.to, player: event.to }]
+        : [];
     case 'winsClash':
       // CR 701.30d (Marvo, Deep Operative): the player who won the clash.
       return event.kind === 'clashWon'
         ? [{ subject: null, seat: event.seat, player: event.seat }]
+        : [];
+    case 'revealsDrawn':
+      // CR 701.20a (Inquisitor Eisenhorn): the player who revealed the card as they drew it; the card is what the filter reads.
+      return event.kind === 'drawRevealed'
+        ? [{ subject: event.object, seat: event.seat, player: event.seat }]
         : [];
     case 'finalChapterResolves':
       // CR 714.2d (Narci, Fable Singer): the Saga whose final chapter ability finished resolving.
@@ -707,6 +771,9 @@ function occurrences(
     case 'connives':
       // CR 701.50f (Connive): the permanent that connived, as it is or as it was when it had left the battlefield (CR 701.50b); the seat is the player who controlled it.
       return event.kind === 'connived' ? [{ subject: event.object, seat: event.seat }] : [];
+    case 'evolves':
+      // CR 702.100b (Evolve): the creature that evolved, as it is now; the seat is the player who controlled the evolve ability.
+      return event.kind === 'evolved' ? [{ subject: event.object, seat: event.seat }] : [];
     case 'turnedFaceUp':
       // CR 701.40b, 708.8: the permanent that was turned face up (the same object, now face up), by the player who took the special action.
       return event.kind === 'turnedFaceUp' ? [{ subject: event.object, seat: event.seat }] : [];
@@ -724,11 +791,7 @@ function occurrences(
     case 'leavesBatch':
       // CR 603.2c, 603.6c (Oni-Cult Anvil): every permanent that left the battlefield in these events is an occurrence; `findTriggers` keeps the first one that the filter names.
       // D-277 (CR 712.21): one melded permanent leaves, however many cards it becomes.
-      return event.kind === 'zoneChanged' &&
-        event.fromZone === 'battlefield' &&
-        event.component !== true
-        ? [{ subject: event.from, seat: null, toZone: event.toZone }]
-        : [];
+      return leftBattlefieldOccurrences(event);
     case 'leftGraveyard':
       // CR 400.7, 603.2c (D-229): a card that left a graveyard for another zone, by the player who owns it ("your graveyard"); the card as it was there is what a filter reads.
       return event.kind === 'zoneChanged' &&
@@ -970,6 +1033,12 @@ function occurrences(
           event.attackers.flatMap((a) => (a.target.kind === 'player' ? [a.target.seat] : [])),
         ),
       ];
+      // CR 603.2c (Jolene, the Plunder Queen): "attacks one or more of your opponents" is one occurrence for the declaration, naming every player attacked.
+      if (trigger.oneOrMore === true) {
+        return seats.length === 0
+          ? []
+          : [{ subject: null, seat: event.seat, player: event.seat, attacked: seats }];
+      }
       return seats.map((seat) => ({
         subject: null,
         seat: event.seat,
@@ -1369,6 +1438,15 @@ function matches(
           (subject !== null &&
             matchesFilter(state, subject, { ...trigger.filter, zone: subject.zone }, ctx)))
       );
+    case 'revealsDrawn':
+      if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
+      if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
+      // The card is read where it is, in the hand it was drawn into (it can have left it by now: then its last known information, `subject` is null and a filter fails closed).
+      return (
+        trigger.filter === undefined ||
+        (subject !== null &&
+          matchesFilter(state, subject, { ...trigger.filter, zone: subject.zone }, ctx))
+      );
     case 'discarded':
       if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
       if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
@@ -1443,6 +1521,7 @@ function matches(
     case 'rollsDice':
     case 'winsCoinFlip':
     case 'winsClash':
+    case 'becomesMonarch':
     case 'losesGame':
       // CR 104.3 (Share the Spoils): the player who lost the game, relative to the controller of this ability.
       // CR 701.22, 701.25 (D-513): the player who scried or surveilled, relative to the controller of this ability. CR 706.1a: the player who rolled the die.
@@ -1459,6 +1538,7 @@ function matches(
     case 'mutates':
     case 'finalChapterResolves':
     case 'connives': // CR 701.50f
+    case 'evolves': // CR 702.100b
     case 'blocks':
     case 'becomesBlocked':
     case 'becomesUnblocked':
@@ -1604,7 +1684,10 @@ function matches(
       // CR 122.1: the permanent the ability belongs to is the one the counters came off.
       return matchesWhat(state, trigger.what, subject, candidate);
     case 'playerAttacksOpponent': {
-      // "One of your opponents": a player other than the controller of the ability (D-648).
+      // "One of your opponents": a player other than the controller of the ability (D-648). "One or more of your opponents" (Jolene, CR 508.1b): any of the players attacked is one.
+      if (trigger.oneOrMore === true) {
+        return (occ.attacked ?? []).some((p) => p !== candidate.controller);
+      }
       const attacked = occ.attacked?.[0];
       return attacked !== undefined && attacked !== candidate.controller;
     }
@@ -1942,8 +2025,23 @@ function matches(
   }
 }
 
+/**
+ * CR 603.6c: the permanent a leaves-the-battlefield ability sees leave in `event`: one that moved from the battlefield to another zone (`toZone`), or a phased-in one that left
+ * the game because its owner did (CR 800.4a), which went to no zone.
+ */
+function leftBattlefieldOccurrences(event: GameEvent): Occurrence[] {
+  if (event.kind === 'permanentLeftGame') return [{ subject: event.object, seat: null }];
+  return event.kind === 'zoneChanged' &&
+    event.fromZone === 'battlefield' &&
+    event.component !== true
+    ? [{ subject: event.from, seat: null, toZone: event.toZone }]
+    : [];
+}
+
 function isRelevant(event: GameEvent): boolean {
   switch (event.kind) {
+    case 'permanentLeftGame':
+      return true; // CR 603.6c: a permanent left the game with its owner
     case 'zoneChanged':
       // Entering (CR 603.6a) or leaving (CR 603.6c) the battlefield; D-229: leaving a graveyard, or exiled from a library or a graveyard.
       return (
@@ -1963,7 +2061,9 @@ function isRelevant(event: GameEvent): boolean {
     case 'dieRolled': // CR 706.2 (Galadriel group 3): "whenever you roll a die's highest natural result"
     case 'diceRolled': // CR 706.1 (Vrondiss): "whenever you roll one or more dice"
     case 'coinFlipped': // CR 705.2 (Setzer): "whenever you win a coin flip"
+    case 'drawRevealed': // CR 701.20a (Inquisitor Eisenhorn): "whenever you reveal a card this way"
     case 'clashWon': // CR 701.30d (Marvo, Deep Operative): "whenever you win a clash"
+    case 'monarchChanged': // CR 725.3 (Custodi Lich): "whenever you become the monarch"
     case 'playerLost': // CR 104.3 (Share the Spoils): "whenever an opponent loses the game"
     case 'tokenCreated':
     case 'died':
@@ -1989,6 +2089,7 @@ function isRelevant(event: GameEvent): boolean {
     case 'explored': // CR 701.44a
     case 'fought': // CR 701.14a (Foe-Razer Regent): "whenever a creature you control fights"
     case 'connived': // CR 701.50f
+    case 'evolved': // CR 702.100b
     case 'tappedForMana':
     case 'becameTarget':
     case 'playerBecameTarget':
@@ -2084,6 +2185,9 @@ function battlefieldBefore(state: GameState, events: readonly GameEvent[]): Obje
       if (e.fromZone === 'battlefield' && e.component !== true) members.push(e.from);
     } else if (e?.kind === 'tokenCreated') {
       members = members.filter((m) => m !== e.object);
+    } else if (e?.kind === 'permanentLeftGame') {
+      // CR 603.6c, 800.4a: it was on the battlefield before it left the game with its owner.
+      members.push(e.object);
     } else if (e?.kind === 'phasedOut') {
       // CR 702.26d, 603.2: a permanent that phased out was on the battlefield for the events before.
       members.push(...e.objects.filter((m) => !members.includes(m)));
@@ -2114,6 +2218,7 @@ function byAge(a: ObjectId, b: ObjectId): number {
 function leavesBattlefield(event: GameEvent): boolean {
   return (
     (event.kind === 'zoneChanged' && event.fromZone === 'battlefield') ||
+    event.kind === 'permanentLeftGame' ||
     event.kind === 'died' ||
     event.kind === 'sacrificed'
   );
@@ -2251,6 +2356,8 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
       }
     } else if (event.kind === 'tokenCreated') {
       members = [...members, event.object].sort(byAge);
+    } else if (event.kind === 'permanentLeftGame') {
+      members = members.filter((m) => m !== event.object);
     } else if (event.kind === 'phasedOut') {
       // CR 702.26b: from here on it is treated as though it does not exist, and its abilities trigger on nothing.
       members = members.filter((m) => !event.objects.includes(m));
@@ -2754,6 +2861,31 @@ function damageBatchTriggers(
 }
 
 /**
+ * CR 603.4, 603.2 (Fight for the Throne, Okoye): the intervening "if" and the test of the event of a delayed ability, read as it triggers: "When the creature dies this turn, if you control
+ * your commander, ..." and "Whenever that creature attacks the monarch this turn, ...". Both are read for the controller of the ability, with the object and the players the event is about.
+ */
+function delayedConditionsHold(
+  state: GameState,
+  delayed: DelayedTrigger,
+  occ: Occurrence,
+): boolean {
+  const ability = delayed.ability;
+  const tests = [ability.interveningIf, ability.triggerCondition].filter(
+    (c): c is Condition => c !== undefined,
+  );
+  return tests.every((condition) =>
+    evaluateCondition(state, condition, {
+      controller: delayed.controller,
+      source: delayed.source,
+      ...(occ.subject === null ? {} : { triggerSubject: occ.subject }),
+      ...(occ.player === undefined ? {} : { triggerPlayer: occ.player }),
+      ...(occ.attackedAt === undefined ? {} : { triggerAttackedAt: occ.attackedAt }),
+      ...(occ.attacked === undefined ? {} : { triggerAttacked: occ.attacked }),
+    }),
+  );
+}
+
+/**
  * CR 603.7: the delayed triggered abilities the events trigger. Each one triggers once, the first time its
  * trigger event happens after it was created (the state is the one after the events, and an ability is
  * created as a spell resolves, after the events it could have seen), and then it is gone. It is the ability
@@ -2798,6 +2930,8 @@ function findDelayedTriggers(
                 (delayed.watched === undefined || occ.subject === delayed.watched) &&
                 // CR 603.7 (The Eternal Wanderer): "at the beginning of that player's next end step": only a step of the turn of the card's owner.
                 (delayed.turnOf === undefined || state.turn.activeSeat === delayed.turnOf) &&
+                // CR 603.7c (Nuka-Nuke Launcher): "whenever they cast a spell": only a spell the player the ability was made for casts.
+                (delayed.castBy === undefined || occ.seat === delayed.castBy) &&
                 // Issue 144: "deals combat damage to that player this turn": only damage dealt to the player the ability was made for.
                 (delayed.damagedPlayer === undefined ||
                   (occ.damaged?.kind === 'player' && occ.damaged.seat === delayed.damagedPlayer)) &&
@@ -2805,7 +2939,8 @@ function findDelayedTriggers(
                 (delayed.watchedCard === undefined ||
                   (occ.subject !== null &&
                     state.objects[occ.subject]?.card === delayed.watchedCard)) &&
-                matches(state, each, occ, candidate),
+                matches(state, each, occ, candidate) &&
+                delayedConditionsHold(state, delayed, occ),
             )
             .map((occ) => ({ occ, index: events.indexOf(event) })),
         ),
@@ -2831,6 +2966,8 @@ function findDelayedTriggers(
           ? { player: delayed.player }
           : eventPlayer(delayed.ability, occurrence)),
         ...(occurrence.damage === undefined ? {} : { damage: occurrence.damage }),
+        // CR 508.1b (Okoye): "attacks the monarch": the player the creature attacked, for the test the ability checks again as it resolves and for "that player".
+        ...(occurrence.attacked === undefined ? {} : { attacked: occurrence.attacked }),
         // CR 603.7c: what the effects before it made, for `moved` in its effect.
         ...(delayed.movedBefore === undefined ? {} : { movedBefore: delayed.movedBefore }),
       });
@@ -2842,7 +2979,8 @@ function findDelayedTriggers(
 
 /**
  * "This ability triggers only once each turn" (CR 603.2, D-149): of the triggers found, drops those of an ability with `oncePerTurn` that
- * has triggered this turn already (or earlier in this very batch) and records the ones that go on.
+ * has triggered this turn already (or earlier in this very batch) and records the ones that go on. Both limits name the ability by its fingerprint
+ * (`abilityKey`), not its place in the list of abilities, which moves when an ability before it is lost (CR 613.1f; CR 602.5b by analogy).
  */
 function limitOncePerTurn(
   state: GameState,
@@ -2856,7 +2994,7 @@ function limitOncePerTurn(
       t.source === null ||
       !state.turnLog.actionTaken.some(
         (a) =>
-          a.object === t.source && a.abilityIndex === t.abilityIndex && a.seat === t.controller,
+          a.object === t.source && a.seat === t.controller && a.ability === abilityKey(t.ability),
       ),
   );
   if (!afterAction.some((t) => t.ability.oncePerTurn === true)) {
@@ -2867,8 +3005,9 @@ function limitOncePerTurn(
   for (const t of afterAction) {
     if (t.ability.oncePerTurn === true && t.source !== null) {
       const source = t.source;
-      if (seen.some((s) => s.object === source && s.abilityIndex === t.abilityIndex)) continue;
-      seen.push({ object: source, abilityIndex: t.abilityIndex });
+      const ability = abilityKey(t.ability);
+      if (seen.some((s) => s.object === source && s.ability === ability)) continue;
+      seen.push({ object: source, ability });
     }
     kept.push(t);
   }
@@ -2883,7 +3022,7 @@ function recordCountersPut(state: GameState, events: readonly GameEvent[]): Game
   // CR 122.6 (Wakka): every counter put on a permanent, by anyone or by no player, for "if a counter was put on this creature this turn".
   const putOn = events.flatMap((e) =>
     e.kind === 'counterAdded' && e.count >= 1 && state.objects[e.object]?.zone === 'battlefield'
-      ? [{ object: e.object, counter: e.counter }]
+      ? [{ object: e.object, counter: e.counter, ...(e.by === undefined ? {} : { by: e.by }) }]
       : [],
   );
   const logged: GameState =

@@ -2,6 +2,7 @@
  * Connive (CR 701.50, D-209, D-223): "that permanent's controller draws a card, then discards a card. If a nonland card is discarded this way, that player puts
  * a +1/+1 counter on the conniving permanent" (CR 701.50a).
  *
+ * - CR 701.50d: connive N draws N cards, discards N cards, then puts a +1/+1 counter on the permanent for each nonland card discarded (`count`; connive 0 never gets here, CR 701.50e).
  * - CR 701.50b: if a permanent is no longer on the battlefield as the effect instructs it to connive, its last-known information says which object connived and who
  *   controlled it: it still connives (its last controller draws and discards) and no counter can be put on it.
  * - CR 701.50c: if several permanents are instructed to connive at the same time, the first player in APNAP order who controls (or last controlled) one or more of
@@ -24,12 +25,16 @@ function connivingController(state: GameState, id: ObjectId): SeatId | null {
 }
 
 /** The instruction that makes `objects` connive at the same time, in the order the effect names them; none for an empty list. */
-export function conniveInstruction(state: GameState, objects: readonly ObjectId[]): Instruction[] {
+export function conniveInstruction(
+  state: GameState,
+  objects: readonly ObjectId[],
+  count = 1,
+): Instruction[] {
   const pending = objects.flatMap((object) => {
     const seat = connivingController(state, object);
     return seat === null ? [] : [{ object, seat }];
   });
-  return pending.length === 0 ? [] : [{ kind: 'conniveNext', pending, chosen: null }];
+  return pending.length === 0 ? [] : [{ kind: 'conniveNext', count, pending, chosen: null }];
 }
 
 /** Runs one step of the process of CR 701.50c: asks the first player in APNAP order, if they control more than one, and makes one permanent connive. */
@@ -65,9 +70,11 @@ export function runConniveNext(
     state,
     [],
     [
-      { kind: 'draw', seat, count: 1, commanderChoice: null },
-      { kind: 'discard', seat, count: 1, conniver: picked, chosen: null },
-      ...(rest.length === 0 ? [] : [{ kind: 'conniveNext' as const, pending: rest, chosen: null }]),
+      { kind: 'draw', seat, count: ins.count, commanderChoice: null },
+      { kind: 'discard', seat, count: ins.count, conniver: picked, chosen: null },
+      ...(rest.length === 0
+        ? []
+        : [{ kind: 'conniveNext' as const, count: ins.count, pending: rest, chosen: null }]),
     ],
   );
 }

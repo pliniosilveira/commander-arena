@@ -19,7 +19,7 @@ import type { ObjectId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { patchObject } from '../state/ops';
 import type { ActivationContext, CastingContext, GameState } from '../state/types';
-import { breakDown } from './activate-costs';
+import { activationCosts } from './activate-costs';
 import { counterPickLabels } from './counter-pick';
 import { removalCounters } from './remove-counters-candidates';
 import { picksPermanents, removalPicks } from './remove-counters-spec';
@@ -87,7 +87,7 @@ export function payRemoveCounters(
   const going = inProgress(state);
   if (!going) return fail('No activation is in progress');
   const { casting, activation } = going;
-  const costs = breakDown(activation.ability.cost, activation.x);
+  const costs = activationCosts(activation);
   if (costs === null || costs.removeAmong === null) return next(state, events);
   const spec = costs.removeAmong;
   const owed = activation.countersLeft ?? spec.count;
@@ -230,7 +230,7 @@ export function answerRemoveCountersCost(
     return fail('No permanent is being chosen to remove counters from for a cost');
   }
   const { casting, activation } = going;
-  const costs = breakDown(activation.ability.cost, activation.x);
+  const costs = activationCosts(activation);
   if (costs === null || costs.removeAmong === null) return fail('The ability has no such cost');
   const { counter, count, filter } = costs.removeAmong;
   if (counter === undefined || filter === null) return fail('The ability has no such cost');
@@ -268,7 +268,7 @@ export function answerRemoveCountersPick(
     return fail('No counter is being chosen to remove for a cost');
   }
   const { casting, activation } = going;
-  const costs = breakDown(activation.ability.cost, activation.x);
+  const costs = activationCosts(activation);
   if (costs === null || costs.removeAmong === null) return fail('The ability has no such cost');
   const spec = costs.removeAmong;
   const owed = activation.countersLeft ?? spec.count;

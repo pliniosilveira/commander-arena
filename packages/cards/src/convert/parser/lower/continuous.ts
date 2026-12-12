@@ -475,11 +475,18 @@ export const GAIN_ALL_CREATURE_TYPES: Lowering<IrClause, Effects> = {
   needs: ['effect:setTypes', 'duration:untilEndOfTurn'],
   takesDuration: true,
   lower(clause, ctx) {
-    if (!endsWithTurn(clause)) return failure(clause);
+    // No duration (Oko, Lorwyn Liege, CR 611.2a, 205.3m): "Up to one target creature gains all creature types." lasts for good, the engine's `permanent`.
+    const lasting = clause.duration === undefined;
+    if (!endsWithTurn(clause) && !lasting) return failure(clause);
     return eachObject(
       clause,
       ctx,
-      (objects) => ({ kind: 'setTypes', objects, allCreatureTypes: true, duration: END }),
+      (objects) => ({
+        kind: 'setTypes',
+        objects,
+        allCreatureTypes: true,
+        duration: lasting ? 'permanent' : END,
+      }),
       'objects',
       TRIGGER_SUBJECT,
     );
@@ -863,6 +870,35 @@ export const DELAYED_RETURN: Lowering<IrClause, Effects> = {
               objects: { kind: 'triggerCard' },
               to: 'battlefield',
               controller: to.whose,
+            },
+          },
+        ],
+        rule: clause.rule,
+      };
+    }
+    // The Guardian of Forever (CR 400.7j, 602.2b, 603.7c, 110.2a): "{4}, Sacrifice another nontoken creature: Return that card to the battlefield under its owner's control at the beginning of the
+    // next end step.": "that card" is the card the cost sacrificed (the binding pass gives it `det` `sacrificed`), found in the graveyard at the end step as the engine's `sacrificedCostCard`.
+    if (what.det === 'sacrificed') {
+      if (
+        ctx.sacrificedRef !== null ||
+        to.whose !== 'owner' ||
+        to.tapped === true ||
+        to.endStepOf !== undefined ||
+        clause.optional
+      ) {
+        return failure(clause);
+      }
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'delayedTrigger',
+            at: { step: 'endStep', whose: 'each' },
+            effect: {
+              kind: 'moveToZone',
+              objects: { kind: 'sacrificedCostCard' },
+              to: 'battlefield',
+              controller: 'owner',
             },
           },
         ],

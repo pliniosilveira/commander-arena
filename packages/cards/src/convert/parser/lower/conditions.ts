@@ -284,6 +284,18 @@ export function lowerCondition(
         ? failure(c, blocked)
         : ok({ kind: 'thisDealtDamageThisTurn', atLeast: test.atLeast });
     }
+    case 'thisDealtCombatDamageToPlayerThisTurn': {
+      // CR 510.2, 603.10a (Wave of Rats): the permanent the ability belongs to; "it" is that permanent only when every event of the trigger is about it, as its own "dies".
+      const blocked = missingFeatures(['condition:thisDealtCombatDamageToPlayerThisTurn']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (test.itWritten === true && !itIsSelf) return failure(c, []);
+      return ok({ kind: 'thisDealtCombatDamageToPlayerThisTurn' });
+    }
+    case 'thisAttackedThisTurn': {
+      // CR 508.1 (Agent Frank Horrigan): the source itself was declared as an attacker this turn, from the turn log.
+      const blocked = missingFeatures(['condition:thisAttackedThisTurn']);
+      return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'thisAttackedThisTurn' });
+    }
     case 'coinFlipWon':
     case 'coinFlipLost': {
       // CR 705.2: whether the controller won the coin the text flipped before this condition; one with no flip before it in the text is not one of the text.
@@ -460,6 +472,19 @@ export function lowerCondition(
       if (blocked.length > 0) return failure(c, blocked);
       return ok({ kind, stat: test.stat });
     }
+    case 'thatPlayerControlsAtLeast': {
+      // CR 603.4, 109.4 (Turf War): "that player controls one or more lands with contested counters on them", the player the event of the trigger is about (a player dealt combat
+      // damage); the engine's `triggerPlayerControlsAtLeast`. "Those lands" of the effect after it are the same permanents (`ctx.thoseControlled`).
+      if (ctx?.thatPlayer?.selector.kind !== 'triggerPlayer') return failure(c, []);
+      const blocked = missingFeatures(['condition:triggerPlayerControlsAtLeast']);
+      if (blocked.length > 0) return failure(c, blocked);
+      const filter = lowerFilter(test.of);
+      if (!filter.ok) return filter;
+      if (ctx !== undefined) {
+        ctx.thoseControlled = { ...filter.value, zone: 'battlefield', controller: 'triggerPlayer' };
+      }
+      return ok({ kind: 'triggerPlayerControlsAtLeast', filter: filter.value, count: test.count });
+    }
     case 'damagedDealtExcessThisTurn': {
       // CR 120.10, 603.4 (Overclocked Electromancer): the intervening "if" of a trigger about combat damage to a creature, of that creature.
       if (ctx?.combatDamageToCreatureTrigger !== true || ctx.interveningCondition !== true) {
@@ -508,7 +533,17 @@ export function lowerCondition(
       // last was.
       const blocked = missingFeatures(['condition:subjectStat']);
       if (blocked.length > 0) return failure(c, blocked);
-      if (ctx?.interveningCondition !== true) return failure(c, []);
+      if (ctx?.interveningCondition !== true) {
+        // "Double the number of +1/+1 counters on ~ if its power is 16 or less" (Lily Bowen, CR 608.2c, 208.1): a test at the end of a sentence whose instructions name nothing but `~`
+        // (`itIsSelf`, set by the sentence lowering): "its" is the permanent itself, and its stat is read as the instruction comes up (the engine's `thisMatches`).
+        if (!itIsSelf) return failure(c, []);
+        const thisBlocked = missingFeatures(['condition:thisMatches']);
+        if (thisBlocked.length > 0) return failure(c, thisBlocked);
+        return ok({
+          kind: 'thisMatches',
+          filter: { [test.stat]: { cmp: test.compare.cmp, value: test.compare.value } },
+        });
+      }
       return ok({
         kind: 'subjectStat',
         stat: test.stat,
@@ -571,6 +606,7 @@ export function lowerCondition(
       return ok({
         kind: 'counterPutOnThisThisTurn',
         ...(test.counter === undefined ? {} : { counter: test.counter }),
+        ...(test.byYou === true ? { by: 'you' as const } : {}),
       });
     }
     case 'subjectPowerLessThanSelf': {
@@ -665,6 +701,13 @@ export function lowerCondition(
         const { cmp, value } = test.cardsInHand;
         terms.push({ kind: 'triggerPlayerStat', stat: 'cardsInHand', compare: { cmp, value } });
       }
+      if (test.radCounters !== undefined) {
+        // CR 122.1i, 728.1, 608.2c (Vexing Radgull): the rad counters the player the event is about has as the instruction comes up.
+        const blocked = missingFeatures(['condition:triggerPlayerStat']);
+        if (blocked.length > 0) return failure(c, blocked);
+        const { cmp, value } = test.radCounters;
+        terms.push({ kind: 'triggerPlayerStat', stat: 'radCounters', compare: { cmp, value } });
+      }
       if (test.controlsCommander === true) {
         // CR 903.3d, 608.2c (Crimson Honor Guard): the player the event is about controls a commander, as the instruction comes up (never as the intervening "if" of the trigger).
         if (ctx.interveningCondition === true) return failure(c, []);
@@ -697,6 +740,35 @@ export function lowerCondition(
         return failure(c, []);
       }
       return ok({ kind: 'paired' });
+    }
+    case 'blockingOrBlockedBy': {
+      // "As long as it's blocking or blocked by a Goblin or Orc" (Sting, the Glinting Dagger, CR 506.4, 509.1g): the combat in progress, read for a static ability only (a static ability
+      // is read all the time, so the creature it names is the permanent itself or the one it is attached to).
+      const blocked = missingFeatures(['condition:blockingOrBlockedBy']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (ctx?.staticCondition !== true) return failure(c, []);
+      const of =
+        test.who === 'self' || ctx.staticSubjectIsSelf === true
+          ? ({ kind: 'this' } as const)
+          : ctx.staticSubjectIsAttached === true
+            ? ({ kind: 'attached' } as const)
+            : null;
+      // "~ is blocking ..." in a statement about the permanent it is attached to, or "it" with another subject: no antecedent the engine could read.
+      if (of === null || (test.who === 'self' && ctx.staticSubjectIsSelf !== true)) {
+        return failure(c, []);
+      }
+      const noun: IrNoun = {
+        kind: 'noun',
+        det: 'a',
+        filter: test.filter,
+        upTo: false,
+        plural: false,
+        other: false,
+        span: c.span,
+        rule: c.rule,
+      };
+      const filter = lowerFilter(noun);
+      return filter.ok ? ok({ kind: 'blockingOrBlockedBy', of, filter: filter.value }) : filter;
     }
     case 'attachedTo': {
       // "As long as this Equipment is attached to a creature" (stage P37, D-180, CR 301.5): the permanent this one is attached to, against a
@@ -788,6 +860,11 @@ export function lowerCondition(
       const blocked = missingFeatures(['condition:thisEnteredThisTurn']);
       return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'thisEnteredThisTurn' });
     }
+    case 'thisMonstrous': {
+      // "As long as ~ is monstrous" (CR 701.37b): the designation of the permanent itself.
+      const blocked = missingFeatures(['condition:thisMonstrous']);
+      return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'thisMonstrous' });
+    }
     case 'thisMatches': {
       // "As long as it's untapped" (stage P29, D-133): this permanent against a filter, read as it is now.
       const blocked = missingFeatures(['condition:thisMatches']);
@@ -849,6 +926,14 @@ export function lowerCondition(
         player: player.value,
         designation: test.designation,
       });
+    }
+    case 'hasRadCounter': {
+      // CR 122.1i, 728.1, 508.5 (Nightkin Ambusher): the player (the defending player, you, an opponent) has a rad counter.
+      const blocked = missingFeatures(['condition:playerHasRadCounters']);
+      if (blocked.length > 0) return failure(c, blocked);
+      const player = playerSelectorOf(test.who, ctx ?? newContext('ability', []));
+      if (!player.ok) return player;
+      return ok({ kind: 'playerHasRadCounters', player: player.value });
     }
     case 'completedDungeon': {
       // CR 309.7, 701.49c (Sarevok's Tome): the player has completed a dungeon at some time.
@@ -1165,6 +1250,13 @@ export function lowerCondition(
       const blocked = missingFeatures(['condition:attackedHasMoreLifeThanYou']);
       return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'attackedHasMoreLifeThanYou' });
     }
+    case 'attackedIsMonarch': {
+      // CR 725.1, 508.1b (The Spear of Bashenga, M'Baku): read for the player an `attacks` trigger at a player is about; `lowerTriggered` checks where it stands, `validateCard` refuses it anywhere else.
+      const blocked = missingFeatures(['condition:attackedPlayerHasDesignation']);
+      return blocked.length > 0
+        ? failure(c, blocked)
+        : ok({ kind: 'attackedPlayerHasDesignation', designation: 'monarch' });
+    }
     case 'attackedPlayerPoisoned': {
       // CR 508.1b, 603.4 (Norn's Decree): read from the declaration of the `attackBatch` trigger the ability belongs to, as its intervening "if"; `validateCard` refuses it anywhere else.
       const blocked = missingFeatures(['condition:attackedPlayerPoisoned']);
@@ -1272,6 +1364,13 @@ export function lowerCondition(
       if (blocked.length > 0) return failure(c, blocked);
       return ok({ kind: 'movedShareAllCardTypes' });
     }
+    case 'movedShareColorNonland': {
+      // CR 105.1, 608.2c (Sphinx's Tutelage): the cards an instruction before this one milled (`moved`); no other cards are named.
+      if (ctx?.lastEffectKind !== 'mill') return failure(c, []);
+      const blocked = missingFeatures(['condition:movedShareColorNonland']);
+      if (blocked.length > 0) return failure(c, blocked);
+      return ok({ kind: 'movedShareColorNonland' });
+    }
     case 'triggerSpellManaValue': {
       // CR 202.3, 608.2h (D-646): "that spell" is the spell that caused the trigger, read as it is on the stack or as it last was; in any other text no spell is named, so it is not lowered.
       if (ctx?.castTrigger !== true) return failure(c, []);
@@ -1371,6 +1470,11 @@ export function lowerCondition(
       // CR 503.1 (Eternal Dragon): the upkeep step of a turn of the controller, read as the ability is activated.
       const blocked = missingFeatures(['condition:yourUpkeep']);
       return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'yourUpkeep' });
+    }
+    case 'beforeAttackers': {
+      // CR 508.1, 602.5b (Loyal Retainers): every step ahead of the declare attackers step, read as the ability is activated.
+      const blocked = missingFeatures(['condition:beforeAttackers']);
+      return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'beforeAttackers' });
     }
     case 'endOfCombatStep': {
       // CR 511.1, 602.5b (Desert): the end of combat step of any turn, read as the ability is activated.
@@ -1628,6 +1732,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:triggerPlayerIsOpponent',
   'condition:triggerPlayerStat',
   'condition:triggerPlayerControlsCommander',
+  'condition:triggerPlayerControlsAtLeast',
   'condition:thisMatches',
   'condition:escaped',
   'condition:and',
@@ -1640,6 +1745,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:amountIsPrime',
   'condition:amountGreaterThan',
   'condition:playerHasDesignation',
+  'condition:playerHasRadCounters',
   'condition:objectMatches',
   'condition:manaValueAtMostAmount',
   'condition:manaValueAtLeastAmount',
@@ -1654,6 +1760,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:attackedHasMoreLifeThanOtherOpponent',
   'condition:attackedPlayerPoisoned',
   'condition:attackedHasMoreLifeThanYou',
+  'condition:attackedPlayerHasDesignation',
   'condition:spellCouldTarget',
   'condition:sameNameAtLeast',
   'condition:attackingMostLife',
@@ -1669,6 +1776,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:attackedWithCreaturesThisTurn',
   'condition:thisAndOthersAttackedThisCombat',
   'condition:thisDealtDamageThisTurn',
+  'condition:thisDealtCombatDamageToPlayerThisTurn',
   'condition:dieResult',
   'condition:dieResultAbove',
   'condition:thisInYourGraveyard',
@@ -1683,6 +1791,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:thisDiscardedThisTurn',
   'condition:yourTurn',
   'condition:yourUpkeep',
+  'condition:beforeAttackers',
   'condition:endOfCombatStep',
   'condition:manaSpentAtLeast',
   'condition:manaSpentLessThanManaValue',
@@ -1697,8 +1806,12 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:thisIsRingBearer',
   'condition:ringTemptedAtLeast',
   'condition:paired',
+  // CR 506.4, 509.1g (Sting, the Glinting Dagger): "as long as it's blocking or blocked by a Goblin or Orc".
+  'condition:blockingOrBlockedBy',
   // D-427 (Danitha group 3): "as long as ~ entered this turn".
   'condition:thisEnteredThisTurn',
+  // CR 701.37b: "as long as ~ is monstrous".
+  'condition:thisMonstrous',
   // D-475 (Gisa deck group 1): "a player was dealt combat damage by a Zombie this turn".
   'condition:combatDamagedBy',
   // Galadriel deck group 1: "this is the second time this ability has resolved this turn", "you chose a creature other than ~ as your Ring-bearer".

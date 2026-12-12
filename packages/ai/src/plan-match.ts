@@ -238,7 +238,10 @@ export function planBlocks(
 ): Action | null {
   if (blocks.length === 0 || d.blockCost !== undefined || d.maxBlockers !== undefined) return null;
   // Block requirements (CR 509.1c) are left to the executor, which knows them.
-  if (d.attackers.some((a) => a.mustBeBlocked) || d.candidates.some((c) => c.mustBlock)) {
+  if (
+    d.attackers.some((a) => a.mustBeBlocked || a.mustBeBlockedByAll) ||
+    d.candidates.some((c) => c.mustBlock)
+  ) {
     return null;
   }
   const power = (id: string) => view.battlefield.find((o) => o.id === id)?.power ?? 0;

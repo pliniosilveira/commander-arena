@@ -60,6 +60,7 @@ import { ENCHANTED_MANA_TRIGGER_RULES } from './enchanted-mana';
 import { ENCHANTED_PLAYER_TRIGGER_RULES } from './enchanted-player';
 import { ENTERS_AND_ATTACKS_TRIGGER_RULES } from './enters-and-attacks';
 import { EVENT_TRIGGER_RULES } from './events';
+import { EVOLVES_TRIGGER_RULES } from './evolves';
 import { EXERT_TRIGGER_RULES } from './exert';
 import { EXILE_CAST_TRIGGER_RULES } from './exile-cast';
 import { EXILE_COUNTER_TRIGGER_RULES } from './exile-counter';
@@ -87,6 +88,7 @@ import { LOSE_GAME_TRIGGER_RULES } from './lose-game';
 import { MARDU_SURGE_TRIGGER_RULES } from './mardu-surge';
 import { MILL_TRIGGER_RULES } from './mill';
 import { MIND_FLAYARRRS_G8_TRIGGER_RULES } from './mind-flayarrrs-g8';
+import { MONARCH_TRIGGER_RULES } from './monarch';
 import { MUTATES_TRIGGER_RULES } from './mutates';
 import { NONCOMBAT_DAMAGE_TRIGGER_RULES } from './noncombat-damage';
 import { NOT_OWNED_DIES_TRIGGER_RULES } from './not-owned-dies';
@@ -96,10 +98,12 @@ import { OPPONENT_ATTACKS_YOU_TRIGGER_RULES } from './opponent-attacks-you';
 import { PARTY_TIME_LIBRARY_TRIGGER_RULES } from './party-time-library';
 import { PLAYER_ATTACKS_TRIGGER_RULES } from './player-attacks';
 import { PLAYER_DEALT_DAMAGE_TRIGGER_RULES } from './player-dealt-damage';
+import { PLURAL_SELF_TAP_TRIGGER_RULES } from './plural-self-tap';
 import { PRISMARI_G1_TRIGGER_RULES } from './prismari-g1';
 import { PUT_WITH_TRIGGER_RULES } from './put-with';
 import { QUANDRIX_E_TRIGGER_RULES } from './quandrix-e';
 import { RECURSION_TRIGGER_RULES } from './recursion';
+import { REVEAL_DRAWN_TRIGGER_RULES } from './reveal-drawn';
 import { RIDERS_C_TRIGGER_RULES } from './riders-c';
 import { ROLL_AT_LEAST_TRIGGER_RULES } from './roll-at-least';
 import { ROOM_TRIGGER_RULES } from './room';
@@ -1182,7 +1186,9 @@ type Aimed =
       readonly only?: true;
     }
   | { readonly kind: 'self'; readonly only: boolean }
-  | { readonly kind: 'any' };
+  | { readonly kind: 'any' }
+  // Spinerock Tyrant (CR 115.9a): "with a single target", a spell put on the stack with exactly one target.
+  | { readonly kind: 'single' };
 
 const AIMED: Parser<Aimed> = satisfy(
   map(
@@ -1218,9 +1224,16 @@ const AIMED_ANY: Parser<Aimed> = map(
   (): Aimed => ({ kind: 'any' }),
 );
 
+/** "With a single target" (Spinerock Tyrant, CR 115.9a): the spell has exactly one chosen target. */
+const AIMED_SINGLE: Parser<Aimed> = map(
+  pattern(/\swith a single target(?![\p{L}\p{N}])/iu),
+  (): Aimed => ({ kind: 'single' }),
+);
+
 /** D-400 (CR 109.4, 115.1): the filter of the object the spell targets; "you control" says whose it is. */
 function aimedFilter(aimed: Aimed): IrFilter {
   if (aimed.kind === 'any') return { targetCountAtLeast: 1, raw: 'with one or more targets' };
+  if (aimed.kind === 'single') return { singleTarget: true, raw: 'with a single target' };
   if (aimed.kind !== 'object') throw new Error('aimedFilter: an object');
   // D-646 (CR 700.9): "a modified permanent you control" (Pearl-Ear, Imperial Advisor): a permanent with a counter, an Equipment or an Aura its controller controls.
   const yours = {
@@ -1431,7 +1444,7 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
       ),
       // Stage P49 (D-206, CR 115.1, 601.2c): "an instant or sorcery spell that targets a creature".
       // D-437 (CR 115.1, 115.9c): "that targets ~" and "that targets only ~", the source of the ability.
-      optional(choice(AIMED, AIMED_SELF, AIMED_ANY), null),
+      optional(choice(AIMED, AIMED_SELF, AIMED_ANY, AIMED_SINGLE), null),
       // D-437: "an Equipment spell or a spell that targets a creature you control": a second kind of spell, which is the one that targets.
       optional(sequence(literal(' or '), pattern(/a spell\s/iu), AIMED), null),
     )(ctx, pos);
@@ -1492,6 +1505,8 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
       filter = aimed.only ? { ...base, targetsOnlySelf: true } : { ...base, targetsSelf: true };
     } else if (aimed.kind === 'any') {
       filter = { ...base, targetCountAtLeast: 1 };
+    } else if (aimed.kind === 'single') {
+      filter = { ...base, singleTarget: true };
     } else if (aimed.only === true) {
       filter = { ...base, targetsOnly: aimedFilter(aimed) };
     } else {
@@ -2058,6 +2073,8 @@ export const TRIGGER_RULES = [
   ...KORVOLD_TRIGGER_RULES,
   // CR 701.43d: "you may exert ~ as it attacks" (Exert).
   ...EXERT_TRIGGER_RULES,
+  // A name with a plural verb: "Whenever Tui and La become tapped" (CR 603.2, 701.26a).
+  ...PLURAL_SELF_TAP_TRIGGER_RULES,
   ...CONTROL_TRIGGER_RULES,
   // Stage P33 (D-150): gaining life, counters put on a permanent, attacking with several creatures.
   ...ANGEL_TRIGGER_RULES,
@@ -2076,6 +2093,7 @@ export const TRIGGER_RULES = [
   ...EXPLORES_TRIGGER_RULES,
   ...FIGHTS_TRIGGER_RULES,
   ...CONNIVES_TRIGGER_RULES,
+  ...EVOLVES_TRIGGER_RULES,
   ...ENCHANTED_MANA_TRIGGER_RULES,
   // Ever-Watching Threshold: "an opponent attacks" with no creatures named.
   ...OPPONENT_ATTACKS_TRIGGER_RULES,
@@ -2093,6 +2111,7 @@ export const TRIGGER_RULES = [
   ...OPPONENT_ATTACKS_DRAWS_CASTS_TRIGGER_RULES,
   ...OPPONENT_ATTACKS_YOU_TRIGGER_RULES,
   ...ATTACKS_YOU_OR_WALKERS_TRIGGER_RULES,
+  ...MONARCH_TRIGGER_RULES,
   ...LOOT_DISPUTE_TRIGGER_RULES,
   // CR 700.14: "you expend N".
   ...EXPEND_TRIGGER_RULES,
@@ -2180,6 +2199,8 @@ export const TRIGGER_RULES = [
   ...ROLL_AT_LEAST_TRIGGER_RULES,
   ...COIN_FLIP_TRIGGER_RULES,
   ...CLASH_TRIGGER_RULES,
+  // Inquisitor Eisenhorn (CR 701.20a): "you reveal an instant or sorcery card this way".
+  ...REVEAL_DRAWN_TRIGGER_RULES,
   // Share the Spoils (CR 104.3): "an opponent loses the game".
   ...LOSE_GAME_TRIGGER_RULES,
   ...VOTING_TRIGGER_RULES,

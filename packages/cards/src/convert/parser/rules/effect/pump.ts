@@ -24,10 +24,12 @@ import { defineRule, family, spanned } from '../registry';
 import { type Clauses, single } from './operands';
 
 /** One half of "+1/+1": a signed number, or X with its sign (stage P20: "+X/+0", "-X/-X"). */
-function ptTerm(sign: string | undefined, word: string | undefined): IrPtTerm {
-  if (word === 'X') return { kind: 'x', sign: sign === '-' ? -1 : 1 };
+function ptTerm(sign: string | undefined, word: string | undefined, twice: boolean): IrPtTerm {
+  // Nuclear Fallout (CR 107.3a): "twice -X/-X" is -2X/-2X, so the X of the term is counted twice.
+  if (word === 'X')
+    return { kind: 'x', sign: sign === '-' ? -1 : 1, ...(twice ? { factor: 2 } : {}) };
   // `+ 0` turns "-0" into 0.
-  return (sign === '-' ? -Number(word) : Number(word)) + 0;
+  return (sign === '-' ? -Number(word) : Number(word)) * (twice ? 2 : 1) + 0;
 }
 
 /**
@@ -37,11 +39,11 @@ function ptTerm(sign: string | undefined, word: string | undefined): IrPtTerm {
  */
 export function ptChange(rule: string): Parser<IrPtChange> {
   return map(
-    spanned(pattern(/([+-])(\d+|X)\/([+-])(\d+|X)(?![\p{L}\p{N}/])/u)),
+    spanned(pattern(/(twice )?([+-])(\d+|X)\/([+-])(\d+|X)(?![\p{L}\p{N}/])/u)),
     ({ value, span }): IrPtChange => ({
       kind: 'ptChange',
-      power: ptTerm(value[1], value[2]),
-      toughness: ptTerm(value[3], value[4]),
+      power: ptTerm(value[2], value[3], value[1] !== undefined),
+      toughness: ptTerm(value[4], value[5], value[1] !== undefined),
       span,
       rule,
     }),

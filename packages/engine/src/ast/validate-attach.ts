@@ -114,15 +114,15 @@ export function checkStaticSubject(
           'a static ability cannot read resolution-only values or compare power with its source',
         );
       }
-      // D-422: `derive` reads the group before layers 6 and 7 with the view of each permanent alone: a permanent that has an Equipment attached, or one attached to a permanent of a
-      // kind, needs the view of another object, which only a count or a condition is given. "Enchanted creatures you control" (Syr Armont) is read from the Auras' copiable subtypes
-      // (`subjectAffects`), the way "modified" is.
+      // D-422: `derive` reads the group before layers 6 and 7 with the view of each permanent alone: one attached to a permanent of a kind, or a permanent with another Aura attached, needs the view
+      // of another object, which only a count or a condition is given. "Enchanted creatures you control" (Syr Armont) and "creatures you control that are equipped" (Long-Lost Lances) are
+      // read from the attachments' copiable subtypes (`subjectAffects`), the way "modified" is.
       if (
         filterSome(
           s.filter,
           (f) =>
             f.enchantedByOther !== undefined ||
-            f.equipped !== undefined ||
+            f.hasAttached !== undefined ||
             f.enchantedByYou === true ||
             // Umbra Mystic: a host named only by who controls it needs no view of it (`readsOnlyController`).
             (f.attachedTo?.kind === 'matching' && !readsOnlyController(f.attachedTo.filter)),
@@ -131,7 +131,7 @@ export function checkStaticSubject(
         issue(
           out,
           `${path}.filter`,
-          'a static ability\'s group cannot be named by "equipped" or by the kind of permanent something is attached to (D-422)',
+          "a static ability's group cannot be named by the kind of permanent something is attached to (D-422)",
         );
       }
       if (
@@ -276,6 +276,7 @@ export function checkGrantedKeyword(k: Keyword, path: string, out: AstIssue[]): 
       k.from !== 'chosenColor' &&
       k.from !== 'ringBearer' &&
       k.from !== 'multicolored' &&
+      k.from !== 'everything' &&
       k.from !== 'manaValue'
     ) {
       issue(

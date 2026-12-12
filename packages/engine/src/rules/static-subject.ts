@@ -39,13 +39,20 @@ function readsSourceName(filter: ObjectFilter): boolean {
   return filter.sameNameAsSource === true || filter.anyOf?.some(readsSourceName) === true;
 }
 
-/** Whether a filter, or a member of its `anyOf`, says "enchanted" (an Aura is attached to the permanent, CR 303.4). */
+/**
+ * Whether a filter, or a member of its `anyOf`, says "enchanted" (an Aura is attached to the permanent, CR 303.4) or "equipped" (an Equipment is attached to it, CR 301.5: Long-Lost
+ * Lances, "creatures you control that are equipped"): both are read from what is attached, described before the layers are settled.
+ */
 function readsEnchanted(filter: ObjectFilter): boolean {
-  return filter.enchanted !== undefined || filter.anyOf?.some(readsEnchanted) === true;
+  return (
+    filter.enchanted !== undefined ||
+    filter.equipped !== undefined ||
+    filter.anyOf?.some(readsEnchanted) === true
+  );
 }
 
 /**
- * CR 303.4, 613.1d (Syr Armont, the Redeemer: "Enchanted creatures you control get +1/+1."): what an Aura attached to a permanent is, for the subject of a static ability. `derive` matches
+ * CR 303.4, 301.5, 613.1d (Syr Armont, the Redeemer: "Enchanted creatures you control get +1/+1."; Long-Lost Lances): what an Aura or an Equipment attached to a permanent is, for the subject of a static ability. `derive` matches
  * that subject before the layers are settled, so the Aura is read from its copiable subtypes (CR 707.2), as `modifiedBeforeLayers` reads one; a layer 4 effect that makes a permanent an
  * Aura is not seen here (a known limit).
  */
@@ -102,7 +109,8 @@ export function subjectAffects(
     // `Enchant permanent` Aura on a land grants nothing from such a static ability.
     return (
       (subject.types ?? []).every((t) => view.types.includes(t)) &&
-      (subject.supertypes ?? []).every((t) => view.supertypes.includes(t))
+      (subject.supertypes ?? []).every((t) => view.supertypes.includes(t)) &&
+      (subject.subtypes ?? []).every((t) => view.subtypes.includes(t))
     );
   }
   if (subject.kind === 'pair') {

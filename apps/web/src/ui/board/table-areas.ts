@@ -1,9 +1,10 @@
 /**
- * Where the seats sit on the board for three or more players (docs/MORE_OPPONENTS_INVESTIGATION.md,
- * "Board plan"): the opponents share the top row in equal columns, you take 22 of 30 columns of the
- * bottom row and the flow cell (turn, stack, decision) the other 8 (a fifth narrower than the 2 of 6 it first had). A pure function of the opponent
- * count, so a new seat count adds a row to a table, not a component. One opponent is today's board
- * (`Board.tsx`), which this does not describe.
+ * The cells of the table board's own grid (docs/MORE_OPPONENTS_INVESTIGATION.md, "Board plan"): your
+ * hand at the bottom left (22 of 30 columns) and the flow cell (turn, stack, decision), a column at
+ * the right edge for the full height, the other 8. The mats of the players are not placed here but
+ * by `Universe.tsx`: the first opponent above on the left, the second above on the right, the third
+ * below on the right, with you below on the left; a mat keeps its place for the whole game. A pure
+ * function of the opponent count. One opponent in a game of two is today's board (`Board.tsx`).
  */
 
 export type TableCellKey = 'opp1' | 'opp2' | 'opp3' | 'me' | 'flow';
@@ -26,18 +27,6 @@ export interface TableAreas {
 
 const COLUMNS = 30;
 const ME_SPAN = 22;
-
-/**
- * The opponents the board draws: the ones still in the game, so a player who lost leaves no empty
- * cell and the others share the room (CR 800.4a: what they owned has left the game). When every
- * opponent has lost the game is over; they are all shown then, not an empty top row.
- */
-export function shownOpponents<T extends { readonly hasLost: boolean }>(
-  opponents: readonly T[],
-): readonly T[] {
-  const alive = opponents.filter((o) => !o.hasLost);
-  return alive.length > 0 ? alive : opponents;
-}
 
 /**
  * The areas for one to three opponents (one is what is left when the others lost); any other count

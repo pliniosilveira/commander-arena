@@ -109,12 +109,17 @@ const RESTRICTION_WORDS: Readonly<Record<Restriction, { one: string; many: strin
     one: 'must be blocked by exactly one creature if able',
     many: 'must be blocked by exactly one creature if able',
   },
+  mustBeBlockedByAll: {
+    one: 'all creatures able to block it do so',
+    many: 'all creatures able to block them do so',
+  },
   mustBlock: { one: 'must block this turn if able', many: 'must block this turn if able' },
   doesntUntap: {
     one: "doesn't untap during its controller's untap step",
     many: "don't untap during their controllers' untap steps",
   },
   cantBeCountered: { one: "can't be countered", many: "can't be countered" },
+  cantBeCopied: { one: "can't be copied", many: "can't be copied" },
   // Prismari group 2 (CR 509.1b): Brazen Borrower.
   canBlockOnlyFlying: {
     one: 'can block only creatures with flying',
@@ -292,12 +297,15 @@ export function lordWording(effect: StaticEffect, ctx: StaticContext): string | 
       const has =
         effect.keyword.kind === 'protection' && effect.keyword.from === 'chosenCardType'
           ? 'protection from the chosen card type'
-          : effect.keyword.kind === 'protection' && effect.keyword.from === 'cardType'
-            ? `protection from ${effect.keyword.types.map(pluralCardType).join(' and from ')}`
-            : // CR 702.16a, 205.3m (Feline Sovereign): "protection from Dogs".
-              effect.keyword.kind === 'protection' && effect.keyword.from === 'subtype'
-              ? `protection from ${effect.keyword.subtypes.map(pluralSubtype).join(' and from ')}`
-              : grantedKeywordWords(effect.keyword);
+          : // CR 702.16j (Vexilus Praetor): "protection from everything".
+            effect.keyword.kind === 'protection' && effect.keyword.from === 'everything'
+            ? 'protection from everything'
+            : effect.keyword.kind === 'protection' && effect.keyword.from === 'cardType'
+              ? `protection from ${effect.keyword.types.map(pluralCardType).join(' and from ')}`
+              : // CR 702.16a, 205.3m (Feline Sovereign): "protection from Dogs".
+                effect.keyword.kind === 'protection' && effect.keyword.from === 'subtype'
+                ? `protection from ${effect.keyword.subtypes.map(pluralSubtype).join(' and from ')}`
+                : grantedKeywordWords(effect.keyword);
       return `${subject.text} ${subject.many ? 'have' : 'has'} ${has}`;
     }
     case 'restriction': {
@@ -369,6 +377,14 @@ export function lordWording(effect: StaticEffect, ctx: StaticContext): string | 
       return spells === null
         ? null
         : `Your opponents can't cast ${spells}${effect.during === 'combat' ? ' during combat' : ''}`;
+    }
+    case 'castLimitPerTurn': {
+      // CR 101.2 (Deafening Silence): "Each player can't cast more than one noncreature spell each turn".
+      const kinds = [
+        ...(effect.ofTypes ?? []),
+        ...(effect.notOfTypes ?? []).map((t) => `non${t}`),
+      ].join(' or ');
+      return `Each player can't cast more than ${effect.max === 1 ? 'one' : effect.max} ${kinds} spell${effect.max === 1 ? '' : 's'} each turn`;
     }
     case 'castAsThoughFlash': {
       // D-408 (CR 601.3b, 113.6d): the spell's own permission, "You may cast this spell as though it had flash" (its condition is worded by `conditionalWording`).
@@ -527,6 +543,10 @@ export function replacementWording(replacement: Replacement, noun = 'permanent')
   if (replacement.kind === 'exploreAgain') {
     return 'If a creature you control would explore, instead it explores, then it explores again';
   }
+  // CR 104.3, 614.1a, 119.5 (The Golden Throne): the loss of the game its controller would have.
+  if (replacement.kind === 'loseGameInstead') {
+    return `If you would lose the game, instead exile this permanent and your life total becomes ${replacement.lifeTotal}`;
+  }
   // CR 614.1a, 122.1 (Aether Refinery, Izzet Generatorium): the energy its controller gets.
   if (replacement.kind === 'energyGainDouble') {
     return 'If you would get one or more {E}, you get twice that many {E} instead';
@@ -561,7 +581,8 @@ export function replacementWording(replacement: Replacement, noun = 'permanent')
   if (replacement.kind === 'drawRedirect') return drawRedirectWording();
   if (replacement.kind === 'drawSplit') return drawSplitWording();
   // CR 614.1a, 616.1 (Abundance): "If you would draw a card, you may instead choose land or nonland and reveal cards ...".
-  if (replacement.kind === 'drawRevealUntil') return drawRevealWording();
+  if (replacement.kind === 'drawRevealUntil')
+    return drawRevealWording(replacement.bottom === 'random');
   // D-378 (CR 614.1a, 614.5): "If one or more tokens would be created under your control, twice that many of those tokens are created instead".
   if (replacement.kind === 'tokensInstead' && replacement.mode === 'double') {
     return 'If one or more tokens would be created under your control, twice that many of those tokens are created instead';

@@ -27,14 +27,23 @@ function endsSentence(): (ctx: { text: string }, pos: number) => boolean {
 export const EFFECT_GAIN_KEYWORD_FOR_GOOD = defineRule<Clauses>({
   id: 'effect.gain-keyword-for-good',
   family: 'effect',
-  leading: ['it'],
+  leading: ['it', 'that'],
   cites: [
     'CR 611.2a (Continuous Effects)',
     'CR 613.1f (Interaction of Continuous Effects)',
     'CR 702.10 (Haste)',
   ],
-  examples: ['it gains haste', 'It gains haste', 'it gains flying', 'it gains flying and haste'],
+  examples: [
+    'it gains haste',
+    'It gains haste',
+    'it gains flying',
+    'it gains flying and haste',
+    // U.S.S. Farragut, Bold Explorer (CR 611.2a): "that creature" of the card the instruction before it put onto the battlefield.
+    'that creature gains haste',
+  ],
   rejects: [
+    'that creature gains haste until end of turn',
+    'those creatures gain haste',
     'it gains haste until end of turn',
     'it gains',
     'it gains haste and draw a card',
@@ -48,7 +57,7 @@ export const EFFECT_GAIN_KEYWORD_FOR_GOOD = defineRule<Clauses>({
   parse: (ctx, pos) => {
     const id = 'effect.gain-keyword-for-good';
     const r = sequence(
-      IT(),
+      family<IrNoun>('noun', { only: ['noun.it', 'noun.that-object'] }),
       spanned(map(sequence(literal(' gains '), KEYWORD_WORDS), ([, words]) => words)),
     )(ctx, pos);
     if (!r.ok) return r;

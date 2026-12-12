@@ -12,6 +12,7 @@ import type { Condition, PlayerSelector } from '../ast/types';
 import type { SeatId } from '../ids';
 import { getSeat, opponentsOf, seatsInOrder } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
+import { blockingOrBlockedByHolds } from './blocked-by';
 import {
   cardsInGraveyardHolds,
   cardsInLibraryHolds,
@@ -55,6 +56,14 @@ function playersOf(state: GameState, selector: PlayerSelector, source: GameObjec
       if (host === undefined) return [];
       return [selector.kind === 'controllerOf' ? controllerOf(state, host) : host.owner];
     }
+    case 'defendingPlayer': {
+      // CR 508.5: the player the permanent is attacking (the controller of the planeswalker or the protector of the battle it attacks), or the one it attacked before it left combat. Read from the
+      // combat record, not through `defendingPlayerOf`, which reads `derive`.
+      const entry = state.combat?.attackers.find((a) => a.object === source.id);
+      if (entry === undefined) return [];
+      const seat = entry.target.kind === 'player' ? entry.target.seat : entry.defender;
+      return seat === undefined || state.seats[seat]?.hasLost === true ? [] : [seat];
+    }
     default:
       return [];
   }
@@ -95,6 +104,15 @@ export function staticConditionHolds(
       return source.chosen?.option === condition.option;
     case 'enteredThisTurn': // D-151: the turn log, which no layer changes
       return enteredThisTurnHolds(state, controllerOf(state, source), condition, source.id);
+    case 'thisMonstrous': // CR 701.37b: the designation of the permanent, which no layer changes
+      return source.zone === 'battlefield' && source.monstrous === true;
+    case 'counterPutOnThisThisTurn': // CR 122.6 (Beast, Erudite Aerialist): the turn log, which no layer changes
+      return (state.turnLog.countersPutOn ?? []).some(
+        (e) =>
+          e.object === source.id &&
+          (condition.counter === undefined || e.counter === condition.counter) &&
+          (condition.by === undefined || e.by === controllerOf(state, source)),
+      );
     case 'thisEnteredThisTurn': // D-423 (CR 400.7): the turn log, which no layer changes
       return state.turnLog.entered.some((e) => e.object === source.id);
     case 'amountIs': {
@@ -135,6 +153,10 @@ export function staticConditionHolds(
         ? state.seats.some((s) => s.id !== you && s.lifeLostThisTurn >= condition.atLeast)
         : state.seats.some((s) => !s.hasLost && s.lifeLostThisTurn >= condition.atLeast);
     }
+    case 'thisAttackedThisTurn': // CR 508.1 (Agent Frank Horrigan): the turn log, which no layer changes
+      return state.turnLog.attacked.includes(source.id);
+    case 'blockingOrBlockedBy': // CR 506.4, 509.1g (Sting, the Glinting Dagger): the combat in progress, which no layer changes
+      return blockingOrBlockedByHolds(state, condition, source);
     case 'spellsCastThisTurn': // CR 601.2i (Lyse Hext): the turn log, which no layer changes
       return spellsCastThisTurnHolds(state, controllerOf(state, source), condition);
     case 'lifeGainedThisTurn': // D-252: the turn log, which no layer changes
@@ -176,6 +198,10 @@ export function staticConditionHolds(
     case 'completedDungeon': // CR 309.7: a count of the player's own, which no layer changes
       return playersOf(state, condition.player, source).some(
         (seat) => (getSeat(state, seat).dungeonsCompleted ?? 0) > 0,
+      );
+    case 'playerHasRadCounters': // CR 122.1i, 728.1: the rad counters of a player, which no layer changes
+      return playersOf(state, condition.player, source).some(
+        (seat) => (getSeat(state, seat).rad ?? 0) > 0,
       );
     case 'maxSpeed': // CR 702.179e (speed is 4): the speed of a player, which no layer changes
       return playersOf(state, condition.player, source).some((seat) => hasMaxSpeed(state, seat));

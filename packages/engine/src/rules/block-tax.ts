@@ -8,7 +8,8 @@
  *   once the blockers are chosen). Several taxes add up.
  * - Paying: blocking does not tap the creature, so the cost is planned on the state as it is (a blocker may tap for mana to pay it, as a
  *   tapped blocker still blocks). `payableBlockTax` plans it with the same planner as every other mana payment.
- * - A requirement (CR 509.1c): a player is not required to pay a cost to block; the engine has no "blocks if able" requirement yet.
+ * - A requirement (CR 509.1c): a player is not required to pay a cost to block, so while a tax is in force no "must block" or "must be blocked"
+ *   requirement binds the declaration (`validateBlocks`; every blocker pays the tax, so no declaration with a blocker is free).
  */
 import type { ObjectId, SeatId } from '../ids';
 import { getObject } from '../state/ops';

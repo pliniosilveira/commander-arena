@@ -1,12 +1,13 @@
 /**
  * A step of the start-game flow (issue 53): a dialog that asks for one deck, for you or for the
  * opponent. Two tabs split the choices, "My decks" (decks saved in this browser) and "Precons"
- * (the shipped precons, edited ones included, D-215); "My decks" opens first, or "Precons" when no deck is saved; the opponent step opens on "Precons". Decks are listed alphabetically.
+ * (the shipped precons, edited ones included, D-215); "My decks" opens first, or "Precons" when no deck is saved; the opponent step opens on "Precons". Precons are grouped by set, newest first, in a two-column grid; saved decks are listed alphabetically.
  * Tapping a deck, or one of the three Random buttons, chooses it and moves to the next step at once;
  * there is no separate Select button.
  */
 import { useEffect, useId, useRef, useState } from 'react';
 import type { DeckChoice } from '../../precons';
+import { groupBySet } from '../group-by-set';
 import { ManaCost } from '../mana';
 import {
   COLOR_FILTERS,
@@ -80,6 +81,8 @@ export function DeckDialog({
       matchesColorFilter(deck.colors, colorFilter) &&
       (needle === '' || `${deck.name} ${deck.commander}`.toLowerCase().includes(needle)),
   );
+
+  const groups = tab === 'precon' ? groupBySet(shown) : [{ key: '', title: null, decks: shown }];
 
   // A random button chooses a deck at once.
   const chooseRandom = (scope: RandomScope) => {
@@ -181,45 +184,15 @@ export function DeckDialog({
               No precon is installed yet.
             </p>
           )}
-          {shown.map((deck) => (
-            <button
-              type="button"
-              className="scr-deck"
-              key={deck.id}
-              data-deck-id={deck.id}
-              disabled={busy}
-              onClick={() => onChoose(deck.id)}
-            >
-              {deck.commanderImage !== undefined && (
-                <img
-                  className="scr-deck-art"
-                  src={deck.commanderImage}
-                  alt=""
-                  loading="lazy"
-                  width={106}
-                  height={77}
-                />
-              )}
-              <span className="scr-deck-text">
-                <span className="scr-deck-name">
-                  {deck.name}
-                  {deck.edited && <span className="scr-deck-tag">edited</span>}
-                </span>
-                {(deck.set !== undefined || deck.year !== undefined) && (
-                  <span className="scr-deck-set">
-                    {[deck.set, deck.year].filter((part) => part !== undefined).join(' · ')}
-                  </span>
-                )}
-                <span className="scr-deck-commander">
-                  {deck.commander === '' ? 'No commander marked' : `Commander: ${deck.commander}`}
-                </span>
-              </span>
-              {deck.colors !== undefined && (
-                <span className="scr-deck-colors" data-testid="deck-colors">
-                  <ManaCost cost={deck.colors.length === 0 ? ['C'] : deck.colors} />
-                </span>
-              )}
-            </button>
+          {groups.map((group) => (
+            <section key={group.key} className="scr-deck-group">
+              {group.title !== null && <h3 className="scr-deck-group-title">{group.title}</h3>}
+              <div className="scr-deck-grid">
+                {group.decks.map((deck) => (
+                  <DeckCard key={deck.id} deck={deck} busy={busy} onChoose={onChoose} />
+                ))}
+              </div>
+            </section>
           ))}
         </div>
         {error !== null && (
@@ -254,5 +227,50 @@ export function DeckDialog({
         </div>
       </div>
     </div>
+  );
+}
+
+function DeckCard({
+  deck,
+  busy,
+  onChoose,
+}: {
+  deck: DeckChoice;
+  busy: boolean;
+  onChoose: (id: string) => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="scr-deck"
+      data-deck-id={deck.id}
+      disabled={busy}
+      onClick={() => onChoose(deck.id)}
+    >
+      {deck.commanderImage !== undefined && (
+        <img
+          className="scr-deck-art"
+          src={deck.commanderImage}
+          alt=""
+          loading="lazy"
+          width={127}
+          height={92}
+        />
+      )}
+      <span className="scr-deck-text">
+        <span className="scr-deck-name">
+          {deck.name}
+          {deck.edited && <span className="scr-deck-tag">edited</span>}
+        </span>
+        <span className="scr-deck-commander">
+          {deck.commander === '' ? 'No commander marked' : `Commander: ${deck.commander}`}
+        </span>
+        {deck.colors !== undefined && (
+          <span className="scr-deck-colors scr-deck-colors-below" data-testid="deck-colors">
+            <ManaCost cost={deck.colors.length === 0 ? ['C'] : deck.colors} />
+          </span>
+        )}
+      </span>
+    </button>
   );
 }

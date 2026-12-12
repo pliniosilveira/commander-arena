@@ -14,8 +14,16 @@ function checkDamageBonus(
   path: string,
   out: AstIssue[],
 ): void {
-  if (r.kind === 'damageBonus' && (!isCount(r.amount) || r.amount < 1)) {
-    issue(out, `${path}.amount`, 'the extra damage is a positive whole number');
+  if (
+    r.kind === 'damageBonus' &&
+    !(typeof r.amount === 'object' && r.amount !== null && r.amount.kind === 'thisPower') &&
+    (!isCount(r.amount) || r.amount < 1)
+  ) {
+    issue(
+      out,
+      `${path}.amount`,
+      'the extra damage is a positive whole number or { kind: "thisPower" }',
+    );
   }
   if (r.sources === null || typeof r.sources !== 'object') {
     issue(out, `${path}.sources`, 'sources is a filter of the sources of the damage');
@@ -67,6 +75,7 @@ function checkDamageBonus(
         f.putIntoGraveyardThisTurn !== undefined ||
         f.discardedOrFromLibraryThisTurn !== undefined ||
         f.putFromLibraryThisTurn !== undefined ||
+        f.milledThisTurn !== undefined ||
         f.enteredThisTurn !== undefined ||
         f.dealtDamageThisTurn !== undefined ||
         f.dealtDamageBySourceThisTurn !== undefined ||
@@ -134,6 +143,7 @@ export function checkRedirectReplacement(r: Replacement, path: string, out: AstI
         f.putIntoGraveyardThisTurn !== undefined ||
         f.discardedOrFromLibraryThisTurn !== undefined ||
         f.putFromLibraryThisTurn !== undefined ||
+        f.milledThisTurn !== undefined ||
         f.enteredThisTurn !== undefined ||
         f.dealtDamageThisTurn !== undefined ||
         f.dealtDamageBySourceThisTurn !== undefined ||

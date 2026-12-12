@@ -116,6 +116,8 @@ function reduction(): Parser<IrAmount> {
           'amount.for-each-opponent-attacked',
           // Blaster Hulk (issue 114, CR 107.14): "costs {1} less to cast for each {E} you've paid or lost this turn".
           'amount.for-each-energy-paid-or-lost',
+          // Lumbering Megasloth (CR 122.1): "costs {1} less to cast for each counter among players and permanents".
+          'amount.for-each-counter-among-players-and-permanents',
         ],
       }),
     ),
@@ -163,7 +165,25 @@ const PERIOD = literal('.');
 interface ReductionTail {
   readonly amount: IrAmount;
   readonly colors?: readonly ('W' | 'U' | 'B' | 'R' | 'G')[];
+  /** Gran-Gran: " as long as there are three or more Lesson cards in your graveyard" (CR 601.2f, 604.2). */
+  readonly condition?: IrCondition;
 }
+
+/** The conditions of "... cost {1} less to cast as long as ..." of a permanent: read as the total cost is determined, with the condition of a static ability. */
+const PERMANENT_REDUCTION_CONDITIONS = [
+  // Gran-Gran: "as long as there are three or more Lesson cards in your graveyard".
+  'condition.amount-count',
+  'condition.control-at-least',
+  'condition.control-a',
+] as const;
+
+const AS_LONG_AS: Parser<IrCondition> = map(
+  sequence(
+    literal(' as long as '),
+    family<IrCondition>('condition', { only: PERMANENT_REDUCTION_CONDITIONS }),
+  ),
+  ([, condition]) => condition,
+);
 
 /**
  * "{W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay." (Morophon, the Boundless, issue 115; CR 118.7, 601.2f): colored mana symbols, each
@@ -706,6 +726,9 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
     // Morophon, the Boundless (issue 115, CR 118.7): one mana of each color, colored mana only.
     'Spells of the chosen type you cast cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay.',
     'Creature spells you cast cost {G} less to cast. This effect reduces only the amount of colored mana you pay.',
+    // Gran-Gran (CR 601.2f, 604.2): a reduction of the permanent that holds only while a condition does.
+    'Noncreature spells you cast cost {1} less to cast as long as there are three or more Lesson cards in your graveyard.',
+    'Creature spells you cast cost {2} less to cast as long as you control an artifact.',
   ],
   rejects: [
     'Colorless blue spells you cast cost {2} less to cast.',
@@ -760,6 +783,10 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
     'Aura spells your opponents cast that target enchanted creature cost {3} less to cast.',
     'Aura spells you cast that target enchanted creature of the chosen type cost {3} less to cast.',
     'Aura spells you cast that target enchanted creatures cost {3} less to cast.',
+    'Noncreature spells you cast cost {1} less to cast as long as there are three or more Lesson cards in your graveyard',
+    'Noncreature spells you cast cost {1} less to cast as long as',
+    'Noncreature spells you cast cost {1} less to cast if there are three or more Lesson cards in your graveyard.',
+    "Noncreature spells you cast cost {1} less to cast as long as there are three or more Lesson cards in an opponent's graveyard.",
   ],
   parse: (ctx, pos) => {
     // The subject and "you cast cost" are read as one: a line that merely starts like a subject
@@ -767,7 +794,13 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
     const r = sequence(
       quiet(sequence(spellSubject(), CAST_HEAD)),
       choice<ReductionTail>(
-        map(sequence(reduction(), PERIOD), ([amount]) => ({ amount })),
+        map(
+          sequence(reduction(), optional(AS_LONG_AS, undefined), PERIOD),
+          ([amount, condition]) => ({
+            amount,
+            ...(condition === undefined ? {} : { condition }),
+          }),
+        ),
         // Morophon, the Boundless (issue 115, CR 118.7): "cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay.": colored mana only.
         COLORED_REDUCTION,
       ),
@@ -788,7 +821,7 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
           aimed,
         },
       ],
-      { amount, colors },
+      { amount, colors, condition },
     ] = r.value;
     const subjectEnd = pos + filter.raw.length;
     const subject: IrNoun = {
@@ -820,9 +853,10 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
       amount,
       ...(colors === undefined ? {} : { colors }),
     };
+    const read = statement('static.spells-cost-reduction', subject, effect, pos, r.pos);
     return {
       ok: true,
-      value: statement('static.spells-cost-reduction', subject, effect, pos, r.pos),
+      value: condition === undefined ? read : { ...read, condition },
       pos: r.pos,
     };
   },
@@ -940,6 +974,8 @@ const ADDITIONAL_COST: Parser<IrCost> = choice(
       'cost.exile-any-hand',
       'cost.exile-graveyard-cards',
       'cost.blight',
+      'cost.waterbend',
+      'cost.collect-evidence',
     ],
   }),
   // CR 118.3, 601.2b (New Blood): "tap an untapped Vampire you control", one permanent chosen as the spell is cast; a spell is not on the battlefield, so no "another" and no count.
@@ -996,9 +1032,15 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
     // CR 118.8, 406.1 (Skaab Ruinator): cards of a kind exiled from the caster's own graveyard.
     'As an additional cost to cast ~, exile three creature cards from your graveyard.',
     'As an additional cost to cast ~, exile a card from your graveyard.',
+    // Redemptor Dreadnought (CR 118.8, 601.2b, 607.2a): the optional exile of a card of a kind from the caster's graveyard.
+    'As an additional cost to cast ~, you may exile a creature card from your graveyard.',
     // Lorwyn Eclipsed (CR 701.68a, 118.8): the optional blight of a spell's additional cost.
     'As an additional cost to cast ~, you may blight 1.',
     'As an additional cost to cast ~, you may blight 2.',
+    // Avatar (CR 118.8): the optional waterbend of a spell's additional cost.
+    'As an additional cost to cast ~, you may waterbend {6}.',
+    // Murders at Karlov Manor (CR 701.59a, 118.8): the optional collect evidence of a spell's additional cost.
+    'As an additional cost to cast ~, you may collect evidence 8.',
     // Hashaton group 10 (D-386): "discard X cards", announced like "pay X life".
     'As an additional cost to cast ~, discard X cards.',
     // Stage P38 (D-182): a choice of two ways.
@@ -1026,6 +1068,11 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
     'As an additional cost to cast ~, you may blight X.',
     'As an additional cost to cast ~, you may blight 1 and discard a card.',
     'As an additional cost to cast ~, you may blight 1',
+    'As an additional cost to cast ~, you may waterbend {6}',
+    'As an additional cost to cast ~, you may collect evidence 8',
+    'As an additional cost to cast ~, you may collect evidence X.',
+    'As an additional cost to cast ~, you may collect evidence 8 and discard a card.',
+    'As an additional cost to cast ~, you may waterbend {6} and discard a card.',
     'As an additional cost to cast ~, sacrifice a creature and discard a card or pay {2}.',
     'As an additional cost to cast ~, sacrifice a creature or discard a card or pay {2}.',
     'As an additional cost to cast ~, sacrifice a creature, discard a card, or pay 4 life, or pay {2}.',
@@ -1055,7 +1102,10 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
     if (
       ctx.text.startsWith('you may ', optionalAt) &&
       !ctx.text.startsWith('you may exile any number of ', optionalAt) &&
-      !ctx.text.startsWith('you may blight ', optionalAt)
+      !ctx.text.startsWith('you may blight ', optionalAt) &&
+      !/^you may exile an? /u.test(ctx.text.slice(optionalAt)) &&
+      !ctx.text.startsWith('you may waterbend ', optionalAt) &&
+      !ctx.text.startsWith('you may collect evidence ', optionalAt)
     ) {
       return fail(ctx, optionalAt);
     }
@@ -1098,7 +1148,13 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
     const [, may, costs, other] = r.value;
     if (
       may !== undefined &&
-      (costs.length !== 1 || (costs[0]?.kind !== 'exileFromHand' && costs[0]?.kind !== 'blight'))
+      (costs.length !== 1 ||
+        (costs[0]?.kind !== 'exileFromHand' &&
+          costs[0]?.kind !== 'blight' &&
+          costs[0]?.kind !== 'waterbend' &&
+          costs[0]?.kind !== 'collectEvidence' &&
+          // Redemptor Dreadnought (CR 118.8, 601.2b): "you may exile a creature card from your graveyard".
+          costs[0]?.kind !== 'exile'))
     ) {
       return fail(ctx, pos);
     }

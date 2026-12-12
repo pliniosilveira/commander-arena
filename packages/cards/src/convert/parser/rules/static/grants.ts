@@ -29,11 +29,13 @@ import {
   PROTECTION_CARD_TYPES,
   PROTECTION_COLORS,
   PROTECTION_CREATURE_TYPES,
+  PROTECTION_EVERYTHING,
   PROTECTION_OUTSIDE_COMMANDER_IDENTITY,
 } from '../keyword/protection';
 import { SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
 import { defineRule, family } from '../registry';
 import { QUOTED_GROUP_STATIC } from './granted-group-static';
+import { QUOTED_NO_MAX_HAND_SIZE } from './granted-no-max-hand-size';
 import { QUOTED_ABILITY } from './quoted';
 import { AND_RESTRICTION, type RestrictionSubject, restrictionEffects } from './restriction-words';
 import { QUOTED_COST_INCREASE } from './skybonder';
@@ -78,25 +80,38 @@ export const QUOTED_MANA: Parser<Effects> = (ctx, pos) => {
       ),
       null,
     ),
+    // Harold and Bob, First Numens (CR 122.1i, 605.3b): "{T}: Add three mana of any one color. You get two rad counters.": the mana ability's extra effect on you is its own sentence.
+    optional(
+      sequence(
+        literal(' '),
+        family<readonly IrClause[]>('effect', { only: ['effect.player'] }),
+        literal('.'),
+      ),
+      null,
+    ),
     pattern(/["”]/u),
   )(ctx, pos);
   if (!r.ok) return r;
   // The normalizer writes both "this land" and the card's own name as `~`, so inside the quotes `~` is the granted permanent or the card that
   // grants ("Sacrifice ~"). Stage P36 (D-178): it is read as the permanent that has the ability, and the lowering refuses a group when the
   // card names itself inside a quotation, where `~` could be the card (`LowerContext.namedInQuotes`).
-  const [, costs, , clauses, , spend] = r.value;
+  const [, costs, , clauses, , spend, also] = r.value;
   const span = { start: pos + 1, end: r.pos - 1 };
   const sentence = { kind: 'sentence' as const, clauses, span, rule: 'body.sentence' };
   const spendSentence =
     spend === null
       ? []
       : [{ kind: 'sentence' as const, clauses: spend[1], span, rule: 'body.sentence' }];
+  const alsoSentence =
+    also === null
+      ? []
+      : [{ kind: 'sentence' as const, clauses: also[1], span, rule: 'body.sentence' }];
   const ability = {
     kind: 'activated' as const,
     costs,
     body: {
       kind: 'body' as const,
-      sentences: [sentence, ...spendSentence],
+      sentences: [sentence, ...spendSentence, ...alsoSentence],
       span,
       rule: 'body',
     },
@@ -177,6 +192,11 @@ const PROTECTION: Parser<Effects> = choice(
     (ctx, pos) => PROTECTION_COLORS(ctx, pos),
     (colors): Effects => [{ kind: 'grantProtection', colors }],
   ),
+  // Vexilus Praetor (CR 702.16j): "protection from everything".
+  map(
+    (ctx, pos) => PROTECTION_EVERYTHING(ctx, pos),
+    (): Effects => [{ kind: 'grantProtection', everything: true }],
+  ),
   // Feline Sovereign (CR 702.16a, 205.3m): "protection from Dogs".
   map(
     (ctx, pos) => PROTECTION_CREATURE_TYPES(ctx, pos),
@@ -210,6 +230,7 @@ export const HAS_WHAT: Parser<Effects> = choice(
   QUOTED_ABILITY,
   QUOTED_COST_INCREASE,
   QUOTED_GROUP_STATIC,
+  QUOTED_NO_MAX_HAND_SIZE,
   QUOTED,
   BASE_PT_AND_KEYWORDS,
   BASE_PT,
@@ -358,6 +379,7 @@ export function predicate(mode: RestrictionSubject): Parser<Effects> {
                 QUOTED_ABILITY,
                 QUOTED_COST_INCREASE,
                 QUOTED_GROUP_STATIC,
+                QUOTED_NO_MAX_HAND_SIZE,
                 QUOTED,
               ),
             ),
@@ -523,6 +545,9 @@ export const STATIC_ATTACHED = defineRule<IrStatic>({
     'Enchanted permanent gets +1/+1.',
     'Equipped creature has "{T}: Add {G}."',
     'Enchanted land has "{T}, Pay 1 life: Draw a card."',
+    // Harold and Bob, First Numens (CR 303.4m, 205.3i, 122.1i, 605.3b): the host named by a basic land type, and a mana ability with an effect on you of its own sentence.
+    'Enchanted Forest has "{T}: Add {G}{G}."',
+    'Enchanted Forest has "{T}: Add three mana of any one color. You get two rad counters."',
     "Equipped creature can't be blocked.",
     // Danitha deck (D-407, CR 508.1a, 509.1a): two restrictions at once, and one alone.
     "Enchanted creature can't attack or block.",
@@ -532,6 +557,8 @@ export const STATIC_ATTACHED = defineRule<IrStatic>({
     'Enchanted creature is an Angel in addition to its other types.',
     // Stage P70 (D-259, CR 702.16, 903.4): protection a static ability gives.
     'Enchanted creature has protection from red.',
+    // CR 702.16j: protection from each object.
+    'Enchanted creature has protection from everything.',
     'Equipped creature gets +1/+1 and has protection from black and from green.',
     "Equipped creature gets +3/+3 and has protection from each color that's not in your commander's color identity.",
     'Enchanted creature gets +4/+4, has flying and first strike, and is an Angel in addition to its other types.',
@@ -565,7 +592,6 @@ export const STATIC_ATTACHED = defineRule<IrStatic>({
     'Enchanted creature has ward.',
     'Enchanted creature has ward 2.',
     // Stage P70 (D-259): protection from a quality that is not a color, a list that is not Oracle's, and the identity wording changed.
-    'Enchanted creature has protection from everything.',
     'Enchanted creature has protection from each colors.',
     'Enchanted creature has protection from red and blue.',
     'Enchanted creature has protection from red and from red.',
@@ -665,6 +691,8 @@ export const STATIC_PERMANENTS = defineRule<IrStatic>({
     'Zombie tokens you control have hexproof and menace.',
     'Zombie tokens you control get +1/+1.',
     'Creatures you control that are Zombies and/or tokens get +1/+1 and have flying.',
+    // Long-Lost Lances (CR 301.5, 611.3a): the creatures of the group that have an Equipment attached.
+    'Creatures you control that are equipped have first strike and vigilance.',
     // CR 609.4, 702.3b (Felothar the Steadfast): a permission of the group.
     "Creatures you control can attack as though they didn't have defender.",
     "Creatures you control with defender can attack as though they didn't have defender.",
@@ -745,6 +773,8 @@ export const STATIC_PERMANENTS = defineRule<IrStatic>({
         'noun.attacking-opponent-players',
         // Miracle Worker deck (Secret Arcade): before `noun.plain-permanents`, which would stop after "nonland permanents you control".
         'noun.nonland-permanents-and-permanent-spells',
+        // Long-Lost Lances: before `noun.plain-permanents`, which would stop after "creatures you control".
+        'noun.creatures-that-are-equipped',
         'noun.plain-permanents',
         // Issue 345 (Tavern Brawler): "Commander creatures you own have ...".
         'noun.commander-creatures-you-own',

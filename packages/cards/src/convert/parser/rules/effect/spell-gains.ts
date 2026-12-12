@@ -4,8 +4,9 @@
  */
 import { pattern } from '../../combinators';
 import type { IrNoun } from '../../ir/types';
+import { KEYWORD_WORDS } from '../keyword/list';
 import { BOUNDARY } from '../noun/phrases';
-import { defineRule, node, quietly } from '../registry';
+import { defineRule, node, quietly, spanned } from '../registry';
 import { type Clauses, makeClause } from './operands';
 
 /** "that spell" or "it": the spell of the cast trigger, bound by the binding pass (the lowering reads it only there). */
@@ -95,5 +96,83 @@ export const EFFECT_SPELL_GAINS_SUNBURST = defineRule<Clauses>({
   },
 });
 
+/** "that spell", the spell of a cast trigger, before " gains" and a keyword other than sunburst and bloodthirst (those are `effect.spell-gains-sunburst`'s). */
+const THAT_SPELL = node<RegExpExecArray, IrNoun>(
+  'effect.spell-gains-keywords',
+  pattern(/that spell(?= gains (?!sunburst|bloodthirst))/iu),
+  (m) => ({
+    kind: 'noun',
+    det: 'anaphor',
+    filter: { raw: m[0] },
+    upTo: false,
+    plural: false,
+    other: false,
+  }),
+);
+
+/**
+ * `effect.spell-gains-keywords`: "that spell gains deathtouch and lifelink" (CR 613.1f, 702.2, 702.15, 400.7): no duration, because the spell is the same object only while it is on the stack
+ * (CR 400.7), so the keywords matter only as it resolves. The engine's `grantKeyword` of the spell of the trigger, once for each keyword. Not read: "it" (a permanent too), a duration, another
+ * subject, "gain" in the plural, a quoted ability, more in the same sentence.
+ */
+export const EFFECT_SPELL_GAINS_KEYWORDS = defineRule<Clauses>({
+  id: 'effect.spell-gains-keywords',
+  family: 'effect',
+  leading: ['that'],
+  cites: [
+    'CR 613.1f (Layers)',
+    'CR 702.2 (Deathtouch)',
+    'CR 702.15 (Lifelink)',
+    'CR 400.7 (General)',
+  ],
+  examples: [
+    'that spell gains deathtouch and lifelink',
+    'That spell gains flying',
+    'that spell gains first strike, trample, and haste',
+  ],
+  rejects: [
+    'that spell gains deathtouch until end of turn',
+    'that spells gain deathtouch',
+    'that spell gain deathtouch',
+    'that spell gains sunburst',
+    'that spell gains',
+    'that creature gains deathtouch',
+    'it gains deathtouch',
+    'that spell gains deathtouch. Draw a card',
+  ],
+  parse: (ctx, pos) => {
+    const spell = THAT_SPELL(ctx, pos);
+    if (!spell.ok) return spell;
+    const gained = spanned(KEYWORD_WORDS)(ctx, spell.pos + ' gains '.length);
+    if (!gained.ok) return gained;
+    // The sentence ends here: a duration or more words are another rule's.
+    const end = pattern(/(?=\.|$)/u)(ctx, gained.pos);
+    if (!end.ok) return end;
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.spell-gains-keywords',
+          'spellGainsKeywords',
+          {
+            spell: spell.value,
+            keywords: {
+              kind: 'keywordList',
+              names: gained.value.value,
+              span: gained.value.span,
+              rule: 'effect.spell-gains-keywords',
+            },
+          },
+          { start: pos, end: gained.pos },
+        ),
+      ],
+      pos: gained.pos,
+    };
+  },
+});
+
 // Read quietly: a line these rules do not read keeps the diagnostic of `effect.gain-keyword`.
-export const SPELL_GAINS_EFFECT_RULES = [EFFECT_SPELL_GAINS_SUNBURST].map(quietly);
+export const SPELL_GAINS_EFFECT_RULES = [
+  EFFECT_SPELL_GAINS_SUNBURST,
+  EFFECT_SPELL_GAINS_KEYWORDS,
+].map(quietly);

@@ -44,6 +44,15 @@ export function fixedLimit(
   ctx: SelectContext,
   targets: readonly ChosenTarget[],
 ): ObjectFilter {
+  // CR 202.3, 603.10a, 608.2h (Next of Kin): "with lesser mana value" than the creature that died, as it last was: the limit is fixed as the effect starts, as the cards are asked about after it.
+  const below = filter.manaValueBelow;
+  if (
+    typeof below === 'object' &&
+    below.kind === 'manaValueOf' &&
+    below.of.kind === 'triggerSubject'
+  ) {
+    return { ...filter, manaValueBelow: Math.max(0, amountOf(state, below, ctx, targets)) };
+  }
   const limit = filter.manaValueAtMost;
   if (typeof limit !== 'object') return filter;
   // CR 208.1, 608.2h (Minn, Wily Illusionist): "with mana value less than or equal to that creature's power": the power of the permanent the trigger is about, as it is on the
@@ -76,6 +85,8 @@ export function cardCandidates(
   handOf?: SeatId,
   /** CR 608.2d, 205.3m: the creature type chosen as the spell resolves, for a filter of "the chosen type" ("cards of that type from your graveyard"). */
   chosenCreatureType?: string,
+  /** CR 903.8, 408.1 (Next of Kin): "from your hand or from the command zone": the cards of the command zone too. */
+  alsoCommand = false,
 ): ObjectId[] {
   // Issue 103: "mana value less than or equal to that damage" reads the damage of the event that caused the trigger.
   const ctx = {
@@ -111,7 +122,11 @@ export function cardCandidates(
   const { controller: _you, ...described } = filter;
   // D-544: "from your hand or graveyard": the hand first, then the graveyard (the order of the words).
   const zones: readonly ('hand' | 'graveyard' | 'command')[] =
-    alsoGraveyard && zone === 'hand' ? ['hand', 'graveyard'] : [zone];
+    alsoGraveyard && zone === 'hand'
+      ? ['hand', 'graveyard']
+      : alsoCommand && zone === 'hand'
+        ? ['hand', 'command']
+        : [zone];
   return zones.flatMap((z) =>
     // CR 402.3 (hands): "from defending player's hand" names the zone of another player (`handOf`); the chooser is still `seat`.
     zoneList(state, z, z === 'hand' && handOf !== undefined ? handOf : seat).filter((id) => {
@@ -311,12 +326,14 @@ export function runChooseMove(
         };
       }),
     );
-    // CR 303.4f, 303.4g (Liberated Livestock): "... onto the battlefield attached to it": the host is named, so the Aura does not choose.
+    // CR 303.4f, 303.4g (Liberated Livestock): "... onto the battlefield attached to it": the host is named, so the Aura does not choose. CR 301.5e, 303.4i: a host that is gone
+    // (`attachGone`, or one that left since) leaves an Aura where it is and lets any other card enter unattached.
+    const named = instruction.attachTo !== undefined || instruction.attachGone === true;
     const namedHost =
       instruction.attachTo === undefined ? undefined : together.state.objects[instruction.attachTo];
     const entries =
       instruction.to === 'battlefield'
-        ? namedHost !== undefined && namedHost.zone === 'battlefield'
+        ? named
           ? withNamedHost(together.state, together.instructions, namedHost, chooser)
           : withAuraEntries(together.state, together.instructions)
         : together.instructions;
@@ -379,6 +396,7 @@ export function runChooseMove(
               instruction.among,
               instruction.handOf,
               res.chosenCreatureType,
+              instruction.alsoCommand === true,
             ).filter(
               // D-411: only the cards the effect before it moved.
               (id) => instruction.among === undefined || instruction.among.includes(id),
@@ -400,15 +418,13 @@ export function runChooseMove(
   )
     .filter((id) => !chosenBefore.includes(id))
     .filter((id) => {
-      // CR 303.4f, 303.4g (Liberated Livestock): an Aura that cannot be attached to the permanent the card enters attached to is not offered ("it stays where it is").
+      // CR 303.4f, 303.4g (Liberated Livestock): an Aura that cannot be attached to the permanent the card enters attached to is not offered ("it stays where it is"); CR 303.4i:
+      // nor when that permanent is gone (`attachGone`).
+      if (instruction.attachTo === undefined && instruction.attachGone !== true) return true;
       const host =
         instruction.attachTo === undefined ? undefined : state.objects[instruction.attachTo];
       const card = state.objects[id];
-      return (
-        host === undefined ||
-        card === undefined ||
-        entryAttachment(state, card, host, chooser) !== 'stay'
-      );
+      return card === undefined || entryAttachment(state, card, host, chooser) !== 'stay';
     });
   // CR 402.3 (hands): "look at defending player's hand ... you may put a creature card from it": the whole hand is looked at, so with cards in it the controller is
   // shown it even when none can be chosen; an empty hand shows nothing.
@@ -423,7 +439,7 @@ export function runChooseMove(
   // CR 205.2a: "any number of cards ... with four or more card types among them": with no way to reach that many card types among the candidates nothing can be chosen,
   // so nothing is asked (and "if you do" reads that nothing was done).
   const typesOf: Record<ObjectId, readonly string[]> = {};
-  if (instruction.minCardTypes !== undefined) {
+  if (instruction.minCardTypes !== undefined || instruction.onePerCardType === true) {
     const seen = new Set<string>();
     for (const id of legal) {
       const obj = state.objects[id];
@@ -431,7 +447,7 @@ export function runChooseMove(
       typesOf[id] = types;
       for (const t of types) seen.add(t);
     }
-    if (seen.size < instruction.minCardTypes) {
+    if (instruction.minCardTypes !== undefined && seen.size < instruction.minCardTypes) {
       return { ...done(state), lastMoved: [], ...restart };
     }
   }
@@ -464,6 +480,7 @@ export function runChooseMove(
         purpose: 'move',
         zone,
         ...(instruction.alsoGraveyard === true ? { alsoGraveyard: true as const } : {}),
+        ...(instruction.alsoCommand === true ? { alsoCommand: true as const } : {}),
         legal,
         // CR 402.3: every card of the hand looked at (`looked`), which only `seat` may see; `legal` are the ones that may be chosen.
         ...(looked.length === 0 ? {} : { looked }),
@@ -473,6 +490,8 @@ export function runChooseMove(
         ...(instruction.minCardTypes === undefined
           ? {}
           : { minCardTypes: { count: instruction.minCardTypes, types: typesOf } }),
+        // CR 205.2a (Grime Gorger): "up to one card of each card type": the card types the answer may not repeat.
+        ...(instruction.onePerCardType === true ? { onePerCardType: typesOf } : {}),
         // CR 201.2b (Eerie Ultimatum): "with different names": the names the answer may not repeat.
         ...(instruction.differentNames === true
           ? {
@@ -505,7 +524,9 @@ export function runChooseMove(
                         ? `any number of cards with ${instruction.minCardTypes} or more card types among them`
                         : instruction.differentNames === true
                           ? 'any number of cards with different names'
-                          : `${optional ? 'up to ' : ''}${max} card${max === 1 ? '' : 's'}`
+                          : instruction.onePerCardType === true
+                            ? 'up to one card of each card type'
+                            : `${optional ? 'up to ' : ''}${max} card${max === 1 ? '' : 's'}`
                     } ${
                       instruction.among !== undefined && zone === 'exile'
                         ? 'from among the cards exiled this way'
@@ -521,11 +542,13 @@ export function runChooseMove(
                                   : "from an opponent's graveyard"
                                 : instruction.alsoGraveyard === true
                                   ? 'from your hand or graveyard'
-                                  : zone === 'command'
-                                    ? 'from your command zone'
-                                    : instruction.handOf !== undefined
-                                      ? 'from their hand'
-                                      : `from your ${zone}`
+                                  : instruction.alsoCommand === true
+                                    ? 'from your hand or command zone'
+                                    : zone === 'command'
+                                      ? 'from your command zone'
+                                      : instruction.handOf !== undefined
+                                        ? 'from their hand'
+                                        : `from your ${zone}`
                     } to put ${where}`.replace(
                       'from among the cards put into your graveyard',
                       instruction.anyOwner === true

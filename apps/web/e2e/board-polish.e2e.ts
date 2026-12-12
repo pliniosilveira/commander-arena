@@ -44,14 +44,10 @@ test("issue 59: the opponent's face-down card sits inside its place in the exile
   page.on('pageerror', (e) => errors.push(e.message));
   await page.setViewportSize({ width: 1366, height: 700 });
   await page.goto('/?autostart=swamp-forest,synthetic-dinosaurs&seed=4');
-  const chip = page.locator('.board-exile-chip.is-opponent');
-  await playUntil(page, async () => (await chip.count()) > 0);
-
-  // The strip of face-down cards is a plain row of chips: no bullet, inside the board's column.
-  const strip = page.locator('.board-exile-strip');
-  expect(
-    await strip.evaluate((el) => getComputedStyle(el.firstElementChild ?? el).listStyleType),
-  ).toBe('none');
+  const pile = page.getByRole('button', { name: /^Open Opponent exile, [1-9]/ });
+  await playUntil(page, async () => (await pile.count()) > 0);
+  // The hidden card has no chip above the hand: the pile and the viewer are where it is read.
+  await expect(page.locator('.board-exile-chip.is-opponent')).toHaveCount(0);
 
   await page.getByRole('button', { name: /^Open Opponent exile/ }).click();
   const viewer = page.getByRole('dialog', { name: /exile$/ });
@@ -244,15 +240,15 @@ test("issues 84 and 783: the monarch is a card of the player's strip, beside the
   await expect(card).not.toHaveClass(/board-tile/);
   await expect(card).not.toHaveAttribute('draggable', 'true');
   await expect(page.locator('[data-field-seat="0"] [data-emblem-kind]')).toHaveCount(0);
-  // It stands on the strip's row, after the player's name and before the command zone.
+  // It stands in the strip's column, under the player's name and before the command zone.
   const [life, c, command] = await Promise.all([
     page.locator('.board-strip-me .board-life').boundingBox(),
     card.boundingBox(),
     page.locator('.board-strip-me [data-zone="command"]').boundingBox(),
   ]);
   if (life === null || c === null || command === null) throw new Error('no box');
-  expect(c.x).toBeGreaterThan(life.x);
-  expect(c.x + c.width).toBeLessThanOrEqual(command.x + 1);
+  expect(c.y).toBeGreaterThanOrEqual(life.y + life.height - 1);
+  expect(c.y + c.height).toBeLessThanOrEqual(command.y + 1);
   // No label by the life total: the card is the monarch's mark on the strip.
   await expect(page.locator('.board-strip-me .board-life .board-flag-monarch')).toHaveCount(0);
 
@@ -301,7 +297,7 @@ test("a lifted hand card is drawn over the field: the land stack's count badge d
   // lifted card sideways (`--test-dx`, set per card below) until it is over the badge.
   await page.addStyleTag({
     content:
-      '.board-hand-card:hover { transform: translate(var(--test-dx, 0px), -260px) scale(1.2) !important; transition: none !important; } .board-hand-fan { overflow: visible !important; }',
+      '.board-hand-card:hover { transform: translate(var(--test-dx, 0px), var(--test-dy, -210px)) scale(1.2) !important; transition: none !important; } .board-hand-fan { overflow: visible !important; }',
   });
   const b = await badge.boundingBox();
   if (b === null) throw new Error('no badge box');
@@ -315,8 +311,11 @@ test("a lifted hand card is drawn over the field: the land stack's count badge d
     await page.waitForTimeout(100);
     const rest = await cards.nth(i).boundingBox();
     if (rest === null) throw new Error('no card box');
-    // The hand scrolls sideways when it holds more cards than the window is wide: a card out of the window cannot be pointed at.
-    if (rest.x + 8 >= 1366) continue;
+    // The hand scrolls sideways when it holds more cards than its area is wide (the window on the 1v1
+    // board, the part left of the flow column on the table board): a card out of the area cannot be pointed at.
+    const area = await page.locator('.board-hand').boundingBox();
+    if (area === null) throw new Error('no hand box');
+    if (rest.x + 8 >= area.x + area.width) continue;
     // Slide the lifted card so that its middle is over the middle of the badge.
     const dx = b.x + b.width / 2 - (rest.x + rest.width / 2);
     await cards.nth(i).evaluate((el, shift) => el.style.setProperty('--test-dx', `${shift}px`), dx);
@@ -325,9 +324,21 @@ test("a lifted hand card is drawn over the field: the land stack's count badge d
     await expect
       .poll(async () => (await cards.nth(i).boundingBox())?.y ?? Number.POSITIVE_INFINITY)
       .toBeLessThan(rest.y - 100);
-    const c = await cards.nth(i).boundingBox();
     const cx = b.x + b.width / 2;
     const cy = b.y + b.height / 2;
+    // How far a card rises depends on where the hand sits (lower and smaller on the table board): lift it
+    // by what puts its middle over the middle of the badge, from where the first lift left it.
+    const first = await cards.nth(i).boundingBox();
+    if (first === null) throw new Error('no lifted card box');
+    const lift = -210 + (cy - (first.y + first.height / 2));
+    await cards.nth(i).evaluate((el, dy) => el.style.setProperty('--test-dy', `${dy}px`), lift);
+    await expect
+      .poll(async () => {
+        const box = await cards.nth(i).boundingBox();
+        return box === null ? Number.POSITIVE_INFINITY : Math.abs(box.y + box.height / 2 - cy);
+      })
+      .toBeLessThan(3);
+    const c = await cards.nth(i).boundingBox();
     // Only a card that covers the middle of the badge says anything about which one is drawn on top.
     if (c === null || cx < c.x || cx > c.x + c.width || cy < c.y || cy > c.y + c.height) continue;
     overlapped += 1;
@@ -339,4 +350,29 @@ test("a lifted hand card is drawn over the field: the land stack's count badge d
   }
   // The window is short enough for at least one lifted card to reach the badge; if not, the test says nothing.
   expect(overlapped).toBeGreaterThan(0);
+});
+
+test('focusing a hand card does not scroll the hand up over the battlefield', async ({ page }) => {
+  // A card sits partly below the area at rest. When it overflowed the hand's scroll box, the focus of a
+  // card (Tab) or a click scrolled the box up and raised the whole hand over the bottom of the player's mat.
+  await page.goto('/?autostart=white-knights,swamp-forest&seed=7');
+  await page.getByRole('button', { name: 'Keep', exact: true }).click();
+  await expect(page.locator('[data-dec-primary]')).toBeVisible({ timeout: 15_000 });
+  await settled(page);
+  const cards = page.locator('.board-hand-card');
+  await page.mouse.move(5, 5);
+  const rest = await cards.first().boundingBox();
+  if (rest === null) throw new Error('no card box');
+  // Nothing in the box to scroll to.
+  expect(
+    await page.locator('.board-hand-fan').evaluate((el) => el.scrollHeight - el.clientHeight),
+  ).toBe(0);
+  await cards.first().focus();
+  await page.mouse.move(5, 5);
+  await expect.poll(async () => (await cards.first().boundingBox())?.y).toBe(rest.y);
+  expect(await page.locator('.board-hand-fan').evaluate((el) => el.scrollTop)).toBe(0);
+  // The hand does not reach the battlefield: the cards start below the view of the table.
+  const view = await page.locator('.u-view').boundingBox();
+  if (view === null) throw new Error('no view box');
+  expect(rest.y).toBeGreaterThanOrEqual(view.y + view.height);
 });

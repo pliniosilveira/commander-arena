@@ -303,7 +303,6 @@ describe('Tetzimoc: "{B}, Reveal this card from your hand: ... Activate only dur
     '{B}: Draw a card. Activate only during an opponent’s turn.',
     '{B}: Draw a card. Activate only during your main phase.',
     '{B}: Draw a card. Activate only during your turn and only as a sorcery.',
-    '{B}: Draw a card. Activate only during your turn, before attackers are declared.',
   ])('near misses are not read, never half read: %s', (text) => {
     NOT_READ(text, 'creature');
   });

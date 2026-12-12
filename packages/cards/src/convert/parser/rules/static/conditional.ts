@@ -14,6 +14,7 @@ import { defineRule, family } from '../registry';
 import { OTHER_PERMANENTS_ENTER_UNIT } from './archelos';
 import { SELF_BECOMES_UNIT } from './dragons';
 import { endsInQuote, predicate, type StaticUnit, unit } from './grants';
+import { DAMAGE_NO_LIFE_LOSS_UNIT } from './hashaton-group-2';
 import { SELF_ISNT_CREATURE_UNIT } from './hofri';
 import { OPPONENTS_CANT_CAST_UNIT } from './korvold';
 
@@ -42,6 +43,8 @@ const STATIC_CONDITIONS = [
   // Sanwell, Avenger Ace (CR 506.4, 615.1): "an artifact creature you control is attacking", read where the damage would be dealt.
   'condition.your-permanent-is-attacking',
   'condition.designation',
+  // Nightkin Ambusher (CR 122.1i, 728.1, 508.5): "~ can't be blocked as long as defending player has a rad counter".
+  'condition.has-rad-counter',
   // Stage P34 (D-152): the permanents that entered this turn.
   'condition.entered-this-turn',
   // Stage P37 (D-180): "~ is attached to a creature".
@@ -54,6 +57,8 @@ const STATIC_CONDITIONS = [
   'condition.cards-in-library',
   // D-286 (CR 702.95b): "~ is paired with another creature".
   'condition.paired',
+  // Sting, the Glinting Dagger (CR 506.4, 509.1g): "it's blocking or blocked by a Goblin or Orc".
+  'condition.blocking-or-blocked-by',
   // D-427 (Danitha group 3): "enchanted creature is green", "another Aura is attached to enchanted creature", "~ entered this turn".
   'condition.host-is-color',
   'condition.other-attached-to-host',
@@ -61,6 +66,8 @@ const STATIC_CONDITIONS = [
   'condition.host-is-creature',
   'condition.this-enchanted-by-count',
   'condition.this-entered-this-turn',
+  // Fleecemane Lion (CR 701.37b): "~ is monstrous".
+  'condition.this-monstrous',
   // Lyse Hext (CR 601.2i, 611.3a): "you've cast two or more noncreature spells this turn", a read of the turn log.
   'condition.spells-cast-this-turn',
   // Captain Mar-Vell (CR 601.2i, 102.2): "an opponent has cast a spell this turn", a read of the turn log.
@@ -82,6 +89,10 @@ const STATIC_CONDITIONS = [
   'condition.devotion',
   // Oathsworn Vampire (CR 119.3, 611.3a): "You may cast this card from your graveyard if you gained life this turn."
   'condition.life-gained-this-turn',
+  // Agent Frank Horrigan (CR 508.1): "it attacked this turn".
+  'condition.self-attacked-this-turn',
+  // Beast, Erudite Aerialist (CR 122.6, 611.3a): "you've put one or more +1/+1 counters on ~ this turn", a read of the turn log.
+  'condition.you-put-counters-on-self-this-turn',
 ] as const;
 
 export const STATIC_CONDITION: Parser<IrCondition> = family<IrCondition>('condition', {
@@ -217,6 +228,8 @@ const ANY_UNIT: Parser<StaticUnit> = choice(
   PAIR_UNIT,
   // Stage P37 (D-180): "your opponents can't cast spells during your turn".
   OPPONENTS_CANT_CAST_UNIT,
+  // Archon of Coronation (CR 120.3a): "damage doesn't cause you to lose life".
+  DAMAGE_NO_LIFE_LOSS_UNIT,
   ATTACHED_UNIT,
   PLAY_FROM_TOP_UNIT,
   CAST_TYPE_FROM_TOP_UNIT,
@@ -258,7 +271,8 @@ function hostPronounUnit(via: 'enchanted' | 'equipped'): Parser<StaticUnit> {
  * (issue 145). A pronoun with no such condition before it is not read.
  */
 const SELF_PRONOUN_UNIT: Parser<StaticUnit> = (ctx, pos) => {
-  const it = pattern(/it(?= )/iu)(ctx, pos);
+  // Beast, Erudite Aerialist: a card the text calls by a person's pronoun ("he has flying").
+  const it = pattern(/(?:it|he|she)(?= )/iu)(ctx, pos);
   if (!it.ok) return it;
   const r = predicate('selfGrant')(ctx, it.pos);
   if (!r.ok) return r;
@@ -587,6 +601,10 @@ export const STATIC_CONDITIONAL_PREFIX = defineRule<IrStatic>({
     const aboutSelfCounters =
       condition?.rule === 'condition.this-counter-count' ||
       condition?.rule === 'condition.this-enchanted-by-count' ||
+      // Fleecemane Lion: after "As long as ~ is monstrous", "it" is ~.
+      condition?.rule === 'condition.this-monstrous' ||
+      // Beast, Erudite Aerialist: after "As long as you've put one or more +1/+1 counters on ~ this turn", "he" (or "it") is ~.
+      condition?.rule === 'condition.you-put-counters-on-self-this-turn' ||
       (condition?.rule === 'condition.this-has-counter' &&
         condition.test.kind === 'thisMatches' &&
         condition.test.who === 'self');

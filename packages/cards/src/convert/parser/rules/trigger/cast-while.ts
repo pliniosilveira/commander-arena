@@ -5,6 +5,7 @@
 import { fail, literal, sequence } from '../../combinators';
 import type { IrCondition, IrTrigger } from '../../ir/types';
 import { defineRule, family } from '../registry';
+import { WHILE_CONDITIONS } from './dinosaurs';
 
 /**
  * `trigger.cast-while`: "you cast a spell while ~ is attacking" (CR 601.2i, 603.2, 506.4). Tried before `trigger.cast`, whose phrase is a prefix of this one; the event and its
@@ -54,4 +55,52 @@ export const TRIGGER_CAST_WHILE = defineRule<IrTrigger>({
   },
 });
 
-export const CAST_WHILE_TRIGGER_RULES = [TRIGGER_CAST_WHILE];
+/**
+ * `trigger.cast-self-while`: "you cast this spell while you control your commander" (Ancestral Communion; CR 601.2i, 603.2): the spell's own cast trigger (`trigger.cast-self`) with a condition
+ * of the event, read once as the spell is cast and not again as the ability resolves (CR 603.4 is the intervening "if", another thing). Tried before `trigger.cast-self`, whose phrase is a
+ * prefix of this one. The tests are those a trigger may be said "while" of (`WHILE_CONDITIONS`).
+ */
+export const TRIGGER_CAST_SELF_WHILE = defineRule<IrTrigger>({
+  id: 'trigger.cast-self-while',
+  family: 'trigger',
+  leading: ['you'],
+  cites: [
+    'CR 601.2i (Casting Spells)',
+    'CR 603.2 (Handling Triggered Abilities)',
+    'CR 903.3 (Commander)',
+  ],
+  examples: [
+    'you cast this spell while you control your commander',
+    'you cast ~ while you control your commander',
+    'you cast ~ while you control a commander',
+  ],
+  rejects: [
+    'you cast this spell',
+    'you cast this spell while',
+    'you cast this spell while you control',
+    'you cast a spell while you control your commander',
+    'you cast this spell while it is raining',
+    'you cast this spell while you control your commander or dies',
+  ],
+  parse: (ctx, pos) => {
+    const cast = family<IrTrigger>('trigger', { only: ['trigger.cast-self'] })(ctx, pos);
+    if (!cast.ok) return cast;
+    const test = sequence(
+      literal(' while '),
+      family<IrCondition>('condition', { only: WHILE_CONDITIONS }),
+    )(ctx, cast.pos);
+    if (!test.ok) return fail(ctx, cast.pos);
+    return {
+      ok: true,
+      value: {
+        ...cast.value,
+        whileCondition: test.value[1],
+        span: { start: pos, end: test.pos },
+        rule: 'trigger.cast-self-while',
+      },
+      pos: test.pos,
+    };
+  },
+});
+
+export const CAST_WHILE_TRIGGER_RULES = [TRIGGER_CAST_WHILE, TRIGGER_CAST_SELF_WHILE];

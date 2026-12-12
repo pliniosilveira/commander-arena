@@ -1,0 +1,17 @@
+{
+  "name": "Doubling Season",
+  "group": "training",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "If an effect would put one or more counters on a permanent you control, it puts twice that many of those counters on that permanent instead.",
+      "reason": "unrecognised",
+      "slot": "replacement",
+      "closestRule": "replacement.would-die"
+    }
+  ],
+  "reasons": [],
+  "ast": "e7704bfc"
+}

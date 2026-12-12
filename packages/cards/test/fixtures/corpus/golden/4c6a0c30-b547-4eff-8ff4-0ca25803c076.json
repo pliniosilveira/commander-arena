@@ -1,0 +1,33 @@
+{
+  "name": "Urza's Saga",
+  "group": "training",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "I — ~ gains \"{T}: Add {C}.\"",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "effect.gain-keyword"
+    },
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "II — ~ gains \"{2}, {T}: Create a 0/0 colorless Construct artifact creature token with '~ gets +1/+1 for each artifact you control.'\"",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "effect.gain-keyword"
+    },
+    {
+      "face": 0,
+      "ability": 2,
+      "text": "III — Search your library for an artifact card with mana cost {0} or {1}, put it onto the battlefield, then shuffle.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "effect.search-reveal-may-put-else-hand"
+    }
+  ],
+  "reasons": [],
+  "ast": "0a51ec95"
+}

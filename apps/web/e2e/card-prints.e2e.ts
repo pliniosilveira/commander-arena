@@ -159,7 +159,7 @@ test.describe('a built-in deck', () => {
     });
     await images(page);
     await page.goto('/');
-    await page.getByRole('button', { name: 'My decks' }).click();
+    await page.getByRole('button', { name: 'Precons', exact: true }).click();
     const row = page.locator(`[data-precon="${PRECON}"]`);
     // The cell of the deck list draws the commander from the printing links stored with the deck
     // (#793), so it needs no request of its own: any art crop of the stored printing will do.

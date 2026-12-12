@@ -14,6 +14,14 @@ describe('the replacement of a draw that reveals cards', () => {
     ]);
   });
 
+  test('Pavel Chekov: "in a random order" is the same replacement with the bottom in a random order', () => {
+    expect(
+      readAll(ABUNDANCE.replace('in any order', 'in a random order'), 'creature').abilities,
+    ).toEqual([
+      { kind: 'replacement', replacement: { kind: 'drawRevealUntil', bottom: 'random' } },
+    ]);
+  });
+
   test.each([
     ['no "you may"', ABUNDANCE.replace('you may instead', 'instead')],
     ['another kind', ABUNDANCE.replace('land or nonland', 'creature or noncreature')],

@@ -7,6 +7,7 @@
  */
 import type {
   Ability,
+  Condition,
   Cost,
   CounterKindSource,
   DoorValues,
@@ -127,11 +128,17 @@ export interface GameObject {
   /** True if any source of marked damage had deathtouch (CR 704.5h). */
   readonly damagedByDeathtouch: boolean;
   /**
-   * Timestamp (CR 613.7) assigned when the object came under its current controller's control.
-   * An object is summoning sick (CR 302.6) while this is later than its controller's
-   * `turnStartTimestamp`.
+   * Timestamp (CR 613.7): given as the object enters a zone (CR 613.7d) and again as an Aura or Equipment becomes attached (613.7e), as a
+   * permanent turns face up or face down (613.7f) and as it transforms (613.7g). It orders the effects of layers; who controls the permanent
+   * since when is `controlStamp` (CR 302.6).
    */
   readonly timestamp: number;
+  /**
+   * When this permanent came under the control of the player it entered under (CR 302.6), present only once it got a newer `timestamp` without a
+   * change of control (attached, turned face up or down, transformed: CR 613.7e to 613.7g); absent, it is `timestamp`. A summoning sick creature stays
+   * sick and one that is not stays able to attack whatever its layer timestamp does (`rules/control.ts`, `controlledSince`).
+   */
+  readonly controlStamp?: number;
   /**
    * When control of this permanent last went back to someone because a control-changing effect ended (D-189, CR 302.6, 613.1b): a timestamp
    * from the state-wide counter. The permanent has not been under that controller's control since before then, so it is summoning sick again if
@@ -216,8 +223,11 @@ export interface GameObject {
    * `rules/rooms.ts`. Absent for every other object and for a Room with both halves locked.
    */
   readonly unlockedDoors?: readonly number[];
-  /** The indices of this object's exhaust abilities that have been activated (issue 345, CR 702.177a: "Activate only once"); a new object after a zone change starts with none. */
-  readonly exhaustUsed?: readonly number[];
+  /**
+   * The exhaust abilities of this object that have been activated (issue 345, CR 702.177a: "Activate only once"), by their fingerprint (`rules/ability-key.ts`, CR 602.5b:
+   * the limit stays with the ability wherever it stands in the object's list); a new object after a zone change starts with none.
+   */
+  readonly exhaustUsed?: readonly string[];
   /**
    * The monstrous designation (CR 701.37b, D-445): set by the monstrosity action, kept until the permanent leaves the battlefield. It has no rules meaning but to be a marker, is not an
    * ability and is not a copiable value; a new object after any zone change (CR 400.7) is not monstrous.
@@ -292,6 +302,11 @@ export interface GameObject {
    */
   readonly evokeGranted?: true;
   /**
+   * Present on a permanent that entered from a spell cast for a blitz cost a static ability gave it (`grantAlternativeCostToSpells` `blitz`; `StackData.blitzGrant`): its `alt` of
+   * `blitz` has no blitz cost on its face to show for it. Absent otherwise.
+   */
+  readonly blitzGranted?: true;
+  /**
    * Present on a permanent returned by an Unearth that a static ability gave its card in the graveyard (`grantUnearthToGraveyardCards`): its `alt` of `unearth` has no unearth keyword
    * on its face to show for it. Absent otherwise.
    */
@@ -349,8 +364,9 @@ export interface GameObject {
   readonly assimilatedBy?: ObjectId;
   /**
    * Present on a card in exile that a Hideaway ability exiled face down (CR 702.75a, D-145): the permanent whose ability exiled it, whose
-   * controller may look at it for as long as that permanent is still on the battlefield as the same object (nobody may when it left). It is
-   * the exile object's own: a new object after any zone change (CR 400.7) has none. Absent otherwise.
+   * controller may look at it for as long as that permanent is still on the battlefield as the same object. The players who have been allowed to
+   * look (the one who looked as it was exiled, each controller of the permanent) are in `lookers` and may go on looking until it leaves exile
+   * (CR 406.3, `rules/hideaway-look.ts`). It is the exile object's own: a new object after any zone change (CR 400.7) has none. Absent otherwise.
    */
   readonly hideaway?: ObjectId;
   /**
@@ -359,7 +375,7 @@ export interface GameObject {
    * change (CR 400.7), including the one that casting it makes, has none (a card turns face up as it is cast or played, CR 406.3a). Absent otherwise.
    */
   readonly exiledFaceDown?: true;
-  /** The players who may look at a card exiled face down (CR 406.3, D-187: "you may look at and play those cards"), until it leaves exile. Absent when no one may. */
+  /** The players who may look at a card exiled face down (CR 406.3, D-187: "you may look at and play those cards"; Hideaway, `hideaway`), until it leaves exile. Absent when no one may. */
   readonly lookers?: readonly SeatId[];
   /**
    * Present on a card in exile that its owner foretold (CR 702.143a, D-128): the number of the turn in which it was
@@ -677,6 +693,12 @@ export interface StackData {
    */
   readonly evokeGrant?: { readonly cost: readonly Cost[] };
   /**
+   * True when a card was cast for a blitz cost a static ability gave its spell as it was cast (`grantAlternativeCostToSpells` `blitz`, CR 702.152a, 118.9): the cost is the card's mana cost,
+   * which the card lists no blitz cost for. Kept on the spell so the permanent still has the blitzed permanent's abilities when the permanent that gave the cost has left. Absent for a
+   * card with a printed blitz cost and for every other spell.
+   */
+  readonly blitzGrant?: true;
+  /**
    * True when cast from the graveyard by its retrace ability (CR 702.81a, D-667): the mana cost was paid and a land card was discarded as an additional cost. The spell goes to the
    * graveyard as any spell does when it leaves the stack. Absent otherwise, and for an ability.
    */
@@ -899,6 +921,11 @@ export interface StackData {
    */
   readonly exiledAsCost?: readonly ObjectId[];
   /**
+   * For a spell cast for its escape cost (CR 702.138a), or whose additional cost exiled graveyard cards that it links (Redemptor Dreadnought, CR 607.2a): the cards the cost exiled, as they
+   * are in exile (new objects, CR 400.7). The permanent the spell becomes has them as its `linkedExile` ("cards exiled with this creature").
+   */
+  readonly escapeExiled?: readonly ObjectId[];
+  /**
    * For a spell whose additional cost revealed a card of the hand (`Cost` `behold` with `handOnly`, Calamity of the Titans; CR 701.20a, 608.2h): the mana value and power of the card as it
    * was revealed, which the amount `revealedCard` reads as the spell resolves. Absent for every other object.
    */
@@ -913,6 +940,10 @@ export interface StackData {
    * spell has left the stack). Absent when it was not paid and for every other object.
    */
   readonly blighted?: true;
+  /** For a spell cast with the optional waterbend of its additional cost paid (CR 118.8): true, which the condition `additionalCostPaid` reads and the cost of the spell counts. Absent otherwise. */
+  readonly waterbent?: true;
+  /** For a spell cast with the optional collect evidence of its additional cost paid (CR 701.59a, 701.59c): true, which the condition `additionalCostPaid` reads ("if evidence was collected"). Absent otherwise. */
+  readonly evidenced?: true;
   /**
    * For a reflexive triggered ability (CR 603.12, D-177): the ids of the permanents the resolution that created it had sacrificed, which the
    * `sacrificed` reference reads (from last-known information: they are gone). Absent for every other object.
@@ -999,6 +1030,11 @@ export interface SeatState {
    * Any number of players may have it. Absent until the first time. Public.
    */
   readonly citysBlessing?: true;
+  /**
+   * The enduring story (Storied): a designation this player has for the rest of the game, set once they control three permanents that are each an artifact, legendary or a Saga, one of
+   * them with Storied (`rules/enduring-story.ts`). Any number of players may have it. Absent until the first time. Public.
+   */
+  readonly enduringStory?: true;
   /**
    * The dungeon this player is in (CR 309.2, 309.4a, 701.49): the dungeon card they own in the command zone and the room their venture marker is on. Absent while they have none
    * (`rules/dungeon.ts`). A dungeon card is removed from the game as it is completed (CR 309.7, 704.5t). Public.
@@ -1100,6 +1136,11 @@ export interface TurnState {
     /** The kind chosen for a permanent that reveals; absent for dredge. */
     readonly revealKind?: 'land' | 'nonland';
   };
+  /**
+   * Present while the draw of the draw step (CR 504.1) is made as several draws (`drawInstead` with no exception, CR 614.11a) and waits for the answer to CR 903.9b about one of them: how many
+   * draws are left, that one included. Cleared when the draws are made and by every step that begins.
+   */
+  readonly drawStepLeft?: number;
   /** Present, and `true`, while the turn is an extra turn an effect created (CR 500.7). */
   readonly extra?: true;
   /**
@@ -1325,6 +1366,13 @@ export interface DelayedTrigger {
    * not counted); `expireTurnStartEffects`.
    */
   readonly until?: { readonly seat: SeatId; readonly turnsTaken: number };
+  /**
+   * "Until the end of defending player's next turn, that player gets two rad counters whenever they cast a spell" (`delayedCast` with `castBy`, CR 603.7, 514.2): the ability ends in the cleanup step of
+   * the turn of `seat` that is the one numbered `turnsTaken` (counted from its turns begun) or a later one, as `expireEndOfTurnEffects` ends the effects of the same wording.
+   */
+  readonly untilEndOfTurnOf?: { readonly seat: SeatId; readonly turnsTaken: number };
+  /** `delayedCast` with `castBy` (CR 603.2, 603.7c): the ability triggers only for a spell this player casts, fixed as it was created (the defending player). */
+  readonly castBy?: SeatId;
   /** More events the ability waits for besides `ability.trigger` (`delayedCopy`: "cast an instant, cast a sorcery or activate a loyalty ability"): the first of any of them is the one. */
   readonly also?: readonly Trigger[];
   readonly watched?: ObjectId;
@@ -1415,6 +1463,7 @@ export interface CastingContext {
     | 'bounce'
     | 'blight'
     | 'untap'
+    | 'waterbend'
     | 'removeCounters';
   /** True once the offering question (CR 702.48a) has been asked or settled for this cast, so it is asked once. */
   readonly offeringAsked?: true;
@@ -1474,22 +1523,37 @@ export interface CastingContext {
      * "As an additional cost to cast this spell, exile three creature cards from your graveyard" (CR 118.8, 601.2b): the kind and number of the cards of the caster's graveyard exiled as the cost
      * is paid; `exileGraveyardAsked` is set once the question is being asked (the answer then goes to this cost and not to the escape exile).
      */
-    readonly exileGraveyard?: { readonly filter: ObjectFilter; readonly count: number };
+    readonly exileGraveyard?: {
+      readonly filter: ObjectFilter;
+      readonly count: number;
+      readonly optional?: true;
+      readonly linked?: true;
+    };
     readonly exileGraveyardAsked?: true;
+    /** The question being asked is that of a `linked` graveyard exile: the cards chosen are exiled with the permanent the spell becomes (CR 607.2a). */
+    readonly exileGraveyardLinked?: true;
     /** Cards selected from hand for an optional exile additional cost, moved after mana is paid. */
     readonly exileFromHand?: ObjectId[];
     /** The number of -1/-1 counters of an optional blight additional cost ("you may blight 1"), asked once the mana is paid; absent for none. `blightAsked` is set while the question is pending. */
     readonly blight?: number;
     readonly blightAsked?: true;
+    /** The total mana value of an optional collect evidence additional cost ("you may collect evidence 8"), asked once the mana is paid; absent for none. `evidenceAsked` is set while the question is pending (the answer then goes to this cost and not to an exile cost). */
+    readonly collectEvidence?: number;
+    readonly evidenceAsked?: true;
     /** The untapped permanents to tap as part of the cost (the `tapPermanents` alternative cost, D-149), or null. */
     readonly tap?: { readonly filter: ObjectFilter; readonly count: number } | null;
+    /**
+     * The sneak cost (UNVERIFIED rule number): one permanent matching this filter, an unblocked attacker the caster controls, is returned to its owner's hand once the mana is paid
+     * (`rules/sneak.ts`, `rules/cast-additional.ts`). Absent for every other cast.
+     */
+    readonly returnToHand?: ObjectFilter;
   };
   /**
    * The cost-payment keywords of the spell (Convoke, Improvise, Delve, D-120) not yet asked about, in order,
    * while the stage is `payOptions`: the one being asked is the pending decision's `mechanism`. Absent
    * when the spell has none or none is left.
    */
-  readonly optionsLeft?: readonly ('convoke' | 'improvise' | 'delve')[];
+  readonly optionsLeft?: readonly ('convoke' | 'improvise' | 'delve' | 'waterbend')[];
   /**
    * True when the spell is cast as the effect of a resolving ability allows (CR 608.2g, Cascade, D-120): no
    * player receives priority after it is cast, and the resolution goes on (rules/cast.ts `finishCast`).
@@ -1509,6 +1573,9 @@ export interface CastingContext {
   readonly snapshot: GameState;
 }
 
+/** What a card put onto the battlefield becomes as it enters (`moveToZone.asAura`, CR 303.4f, 613.1d, 613.1f): an Aura enchantment with this enchant ability and these abilities, no others. */
+export type AsAura = NonNullable<Extract<Effect, { readonly kind: 'moveToZone' }>['asAura']>;
+
 /** The ability being activated (CR 602.2) as the casting transaction needs to remember it. */
 export interface ActivationContext {
   /** The object the ability belongs to (valid in the snapshot; it may leave while paying). */
@@ -1521,12 +1588,24 @@ export interface ActivationContext {
    */
   readonly x: number;
   /**
+   * The mana of the total cost (CR 601.2f, 602.2b), locked in once X is announced and the targets are chosen (`rules/activate-adjust.ts`, `abilityManaCost`): the mana cost
+   * with X as generic mana, plus the increases, minus the reductions. Absent until then; what the payment asks for once it is set.
+   */
+  readonly mana?: readonly string[];
+  /** The fingerprint of the ability as the object has it (`rules/ability-key.ts`), for its activation limits (CR 602.5b); absent for an ability with none. */
+  readonly limitKey?: string;
+  /**
    * The counters of a cost "Remove two +1/+1 counters from among creatures you control" still to remove (CR 118.3, 122.1): left out until the first of them has been asked for, then what
    * is still owed. Absent when the cost has no such part.
    */
   readonly countersLeft?: number;
   /** The one permanent a cost "Remove X counters from an artifact or creature you control" takes all its counters from (`fromOne`): left out until the first counter has been picked. */
   readonly removedFrom?: ObjectId;
+  /**
+   * CR 701.67a, 701.67b: the artifacts and creatures tapped for the generic mana of a waterbend cost of the ability, set once the activator has answered (0 for none); absent until then.
+   * The mana of the cost left to pay is what `activationCosts` reads with this many generic mana taken off.
+   */
+  readonly waterbent?: number;
 }
 
 export type Instruction =
@@ -1546,6 +1625,8 @@ export type Instruction =
       readonly ofPlayer?: { readonly seat: SeatId; readonly first: boolean };
       /** `chooseObjects.fromChosen` (Benthic Anomaly): the candidates are only the objects remembered under this id. */
       readonly fromChosen?: string;
+      /** `chooseObjects.fromTarget` (Change of Plans): the candidates are only these objects (the ones the target slot named), when they are still on the battlefield. */
+      readonly fromTargetObjects?: readonly ObjectId[];
       /** The effect runs as the player asked by a `playersMay` (`runsAs: 'chooser'`, CR 608.2d): the filter is read for `seat` as "you". */
       readonly asChooser?: true;
       readonly anyNumber?: true;
@@ -1637,6 +1718,11 @@ export type Instruction =
       readonly chosen: DungeonRoom | null;
       readonly chosenDungeon?: DungeonId;
     }
+  /**
+   * `revealTopPayLife` (Protection Racket, CR 701.20a, 119.4): the players of the process not done yet, in order. The first reveals nothing of its own: the controller reveals the top card
+   * of their library, `seats[0]` is asked whether to pay life equal to its mana value (exile it) or not (the controller puts it into their hand), then the instruction goes on with the rest.
+   */
+  | { readonly kind: 'revealPayLife'; readonly seats: readonly SeatId[] }
   /** Run one effect node of the resolving spell or ability. */
   | {
       readonly kind: 'effect';
@@ -1646,6 +1732,11 @@ export type Instruction =
       readonly as?: SeatId;
       /** The player whose `playersMay` answer declined this `otherwise` effect (D-576). */
       readonly declinedBy?: SeatId;
+      /**
+       * One instruction of a `sequence` (CR 608.2c: the instructions are followed in the order written): what the instructions before it did has happened,
+       * so `continueResolution` checks those events for triggers against the game as it is now, before this one runs (CR 603.2, 603.4, 603.7a, 603.8, 603.10).
+       */
+      readonly step?: true;
     }
   /**
    * One player's "may" of a `playersMay` effect (D-210): `seat` is asked (a `confirmOptional`, answered by that player); when they accept, `effect` runs, as
@@ -1895,6 +1986,8 @@ export type Instruction =
    */
   | {
       readonly kind: 'conniveNext';
+      /** CR 701.50d: how many cards each connive draws and discards (1 for the plain connive of CR 701.50a). */
+      readonly count: number;
       readonly pending: readonly { readonly object: ObjectId; readonly seat: SeatId }[];
       readonly chosen: readonly ObjectId[] | null;
     }
@@ -2050,12 +2143,19 @@ export type Instruction =
       readonly handOf?: SeatId;
       /** "From your hand or graveyard" (`ChooseSelector.alsoGraveyard`, D-544): the cards of the graveyard are candidates besides those of the hand `filter` names. */
       readonly alsoGraveyard?: true;
+      /** "From your hand or from the command zone" (`ChooseSelector.alsoCommand`): the cards of the command zone are candidates besides those of the hand `filter` names. */
+      readonly alsoCommand?: true;
       /**
        * "Put an Aura card from your hand onto the battlefield attached to it" (`moveToZone.attachTo` with a choice of cards, CR 303.4f, 303.4g; Liberated Livestock): the permanent the card enters
        * attached to, already worked out. Only the cards that can enter attached to it are candidates (an Aura its enchant ability allows it to; any Equipment or other card, with no
        * attachment where that is not possible); an Aura then enters attached to it, with no question.
        */
       readonly attachTo?: ObjectId;
+      /**
+       * The cards were to enter attached to an object (`moveToZone.attachTo`) that was gone as the effect resolved (CR 301.5e, 303.4i): an Aura is not a candidate (it would stay where
+       * it is), and any other card enters unattached. Absent when the object is there (`attachTo`) or the effect names none.
+       */
+      readonly attachGone?: true;
       /** Moving a card chosen from the hand or the graveyard onto the battlefield (D-139): how it enters. */
       readonly tapped?: boolean;
       readonly controller?: 'owner' | 'you';
@@ -2076,6 +2176,8 @@ export type Instruction =
       readonly minCardTypes?: number;
       /** "Any number of permanent cards with different names from your graveyard" (`ChooseSelector.differentNames`, CR 201.2b): no two of the cards chosen share a name. */
       readonly differentNames?: true;
+      /** "Exile up to one card of each card type from defending player's graveyard" (`ChooseSelector.onePerCardType`, CR 205.2a): no two of the cards chosen share a card type. */
+      readonly onePerCardType?: true;
       /** "A card from each graveyard" (`ChooseSelector.eachGraveyard`): the candidates are the cards in this player's graveyard (the chooser is still `seat` or the controller). */
       readonly graveyardOf?: SeatId;
       /** "Exiled with this Saga" (`moveToZone.linked`, CR 607.2a): the permanent that remembers the cards exiled. */
@@ -2380,6 +2482,8 @@ export type Instruction =
       readonly withCounters?: EntryCounter | readonly EntryCounter[];
       /** Retether: "Only creatures can be enchanted this way": the host must also have one of these types. */
       readonly hostTypes?: readonly CardType[];
+      /** Harold and Bob (CR 303.4f): the card enters as an Aura with this enchant ability, so what it may enchant is read from it and not from the card. */
+      readonly asAura?: AsAura;
       /** Warp World (CR 303.4f): the Aura enters at the same time as the other cards of its stage, so it can enchant only a permanent that was already on the battlefield: these. */
       readonly hostsAmong?: readonly ObjectId[];
       readonly chosen: readonly ObjectId[] | null;
@@ -2436,7 +2540,7 @@ export type Instruction =
       readonly leave?: number;
       /** "Discards their hand" (`discard.hand`, CR 701.9a): the whole hand of `seat` as the instruction comes up; `count` is unread. */
       readonly hand?: true;
-      /** The creature that connives (CR 701.50a, D-209): a nonland card discarded puts a +1/+1 counter on it, if it is still on the battlefield. */
+      /** The creature that connives (CR 701.50a, 701.50d, D-209): each nonland card discarded puts a +1/+1 counter on it, if it is still on the battlefield. */
       readonly conniver?: ObjectId;
       readonly chosen: readonly ObjectId[] | null;
       /**
@@ -2573,10 +2677,17 @@ export type Instruction =
        * and `effect` runs when they pay, not when they do not. The purpose of both questions is 'mayPay'.
        */
       readonly ifPaid?: true;
+      /** Protection Racket (`revealPayLife`): with `ifPaid`, what runs when the payer does not pay (or cannot), instead of nothing; `whenPaid` runs when they do. */
+      readonly otherwise?: readonly Instruction[];
       /** "... unless you pay {3} and repeat this process" (`unlessPays.repeat`): `whenPaid` runs when the payment is made, and `effect` when it is not. */
       readonly repeat?: true;
       /** An upkeep keyword's payment (D-127): carried into the decisions it asks (`upkeep`). */
       readonly upkeep?: 'echo' | 'cumulativeUpkeep';
+      /**
+       * CR 101.4, 608.2d ("Each player loses 4 life unless they sacrifice a creature"): the player this `unlessPays` runs as, inside a `forEachPlayer` that runs as each; `effect` is run as them
+       * too ("you" in it is that player). Not with `optional`.
+       */
+      readonly as?: SeatId;
     }
   /**
    * CR 702.85a (Cascade, D-120): the resolution of a cascade ability, in stages. `start` exiles cards from the top of the
@@ -2611,6 +2722,12 @@ export type Instruction =
           readonly matches?: ObjectFilter;
           /** The card that is not cast goes on the bottom of the library instead of into the hand. */
           readonly bottom?: true;
+          /** Commander Spock: the card may be cast only when its mana value is at most this (read as the effect ran). */
+          readonly atMost?: number;
+          /** Commander Spock: a land card revealed may be put onto the battlefield tapped (the question of the `ask` stage). */
+          readonly landTapped?: true;
+          /** Commander Spock: a card still on top of the library, neither cast nor put onto the battlefield, is drawn. */
+          readonly draw?: true;
         };
       };
     }
@@ -2662,6 +2779,8 @@ export type Instruction =
       readonly retarget?: ObjectId;
       /** Nalfeshnee (CR 707.10f, 613.1f): what the permanent the copy becomes has (`copySpell.permanentGains`). */
       readonly gains?: readonly Ability[];
+      /** Spinerock Tyrant (CR 707.10, 613.1f): the keywords the copy has as a spell on the stack (`copySpell.bothGain`). */
+      readonly copyKeywords?: readonly Keyword[];
       /**
        * Twinning Staff (CR 707.10, 614.1a, 614.5): set once the replacement effects "If you would copy a spell one or more times, instead copy it that many times plus an additional time"
        * have been applied to this copying (`rules/copy-spell.ts`), so that the instruction made of them, and the copies that follow it, are not replaced again.
@@ -2767,6 +2886,8 @@ export type Instruction =
       readonly other?: true;
       /** `voteFor.upToOne`: a voter may vote for none of the permanents (`NO_VOTE_OPTION`). */
       readonly upToOne?: true;
+      /** CR 701.38d: the players who said no to an additional vote (`extraVote`), whose votes are all cast. */
+      readonly declined?: readonly SeatId[];
       /** `eachPlayerChooses` (CR 101.4): not a vote (CR 701.38c), asked of exactly these players, in this order (the active player first), and nothing is revealed at the end. */
       readonly voters?: readonly SeatId[];
       /** `eachPlayerChooses.controllerChooses`: the controller of the effect answers for each of `voters` (`VoteQuestion.forSeat`). */
@@ -2840,6 +2961,8 @@ export type Instruction =
       readonly commanderChoice: boolean | null;
       /** Enter the battlefield under the owner's control or the resolving ability's controller's. */
       readonly controller?: 'owner' | 'you';
+      /** Enters the battlefield under this player's control (`moveToZone.controlledBy`, CR 110.2a); takes the place of `controller`. */
+      readonly controlSeat?: SeatId;
       /** Enters the battlefield with these counters on it (`moveToZone.withCounters`). */
       readonly withCounters?: EntryCounter | readonly EntryCounter[];
       /** Enters the battlefield face down (`moveToZone.faceDownAs`, CR 708.3): what made it face down. */
@@ -2854,6 +2977,8 @@ export type Instruction =
       readonly countsNonland?: true;
       /** A card that really goes from a graveyard onto the battlefield is counted as `thisWay` `returned` (`moveToZone` of a `choose` selector). */
       readonly countsReturned?: true;
+      /** An object that really goes into a hand is counted as `thisWay` `returnedToHand`, a token too (The Eagles Are Coming!, CR 608.2c, 111.7). */
+      readonly countsToHand?: true;
       /** A creature that really goes to exile adds `power` to the total of `seat` in `thisWay` `exiledPowerBy` (Oversimplify; both read before the creatures left, CR 608.2h). */
       readonly exiledPower?: { readonly seat: SeatId; readonly power: number };
       /** A creature card that really goes to exile is counted as `thisWay` `exiledCreatureCards` (Grey Host Reinforcements, CR 608.2c). */
@@ -2866,6 +2991,8 @@ export type Instruction =
       readonly linkTo?: ObjectId;
       /** The Aura enters attached to this permanent (CR 303.4f, `auraEntry`, D-149). */
       readonly attachTo?: ObjectId;
+      /** The permanent enters as an Aura enchantment with only the abilities of this (`moveToZone.asAura`, CR 303.4f, 613.1d, 613.1f): applied as it is made, before it is attached. */
+      readonly asAura?: AsAura;
       /** The permanent it becomes remembers it was put onto the battlefield with this permanent (`moveToZone.putWithSource`, `GameObject.putWith`). */
       readonly putWith?: ObjectId;
       /** `assimilate` (`GameObject.assimilatedBy`): the source whose effect assimilates the card; the permanent it becomes remembers it. */
@@ -2885,6 +3012,8 @@ export type Instruction =
        * down and look at it").
        */
       readonly lookBy?: SeatId;
+      /** With `faceDown` and `linkTo` and no `lookBy` (Hideaway, CR 702.75a, 406.3): the player who looked at the card before exiling it, who may go on looking at it (`lookers`). */
+      readonly lookedBy?: SeatId;
       /** The land is played (CR 305.1, 305.2a: it counts as the player's land play), as an effect allows (`castFree` with `play`, D-145). */
       readonly playAsLand?: true;
       /**
@@ -3018,6 +3147,11 @@ export interface ResolutionContext {
    * effect starts; absent until one has run.
    */
   readonly lastMoved?: readonly ObjectId[];
+  /**
+   * The ids the objects `lastMoved` came from had before the move (CR 400.7, 608.2h): what the `movedFrom` object reference means. Includes a token that ceased to exist, which has no id in
+   * `lastMoved`. Reset with `lastMoved`.
+   */
+  readonly lastMovedFrom?: readonly ObjectId[];
   /**
    * The cards the latest instruction of this resolution that exiled something put into exile (CR 400.7j, 608.2c), by their ids there: what `exiledThisResolution` names when an effect
    * gives an ability that returns "the exiled card" (Timothar, Baron of Bats). `lastMoved` is replaced by the tokens the next effect creates; this one is kept. Absent until a card was exiled.
@@ -3175,6 +3309,8 @@ export interface ThisWayCounts {
   readonly landCardsToGraveyard?: number;
   /** The creatures that `exile` effects exiled from the battlefield, tokens included (Mass Polymorph: "that many creature cards", CR 608.2c). */
   readonly exiledCreatures?: number;
+  /** The objects `moveToZone` effects put into a hand, tokens included (The Eagles Are Coming!: "for each creature returned to your hand this way", CR 608.2c, 111.7); left out until there is one. */
+  readonly returnedToHand?: number;
   /** The creature cards (tokens never) that `exile` effects exiled, from any zone (Grey Host Reinforcements: "the number of creature cards exiled this way", CR 608.2c). */
   readonly exiledCreatureCards?: number;
   /** The card types of the cards `discard` effects discarded, each once, and how many they are (Occult Epiphany: "for each card type among cards discarded this way", CR 205.2a). */
@@ -3372,6 +3508,8 @@ export type ContinuousChange =
       readonly whenAttackedWithCommander?: true;
       /** "During any turn you attacked with a token, you may play that card" (`mayPlay.duringTurnsAttackedWithToken`, Neyali, Suns' Vanguard): usable only in a turn the seat declared a token as an attacker. */
       readonly whenAttackedWithToken?: true;
+      /** "... you may play them if you control a Wizard" (`mayPlay.onlyIf`, Flameshape): usable only while the condition holds for the seat, read each time the card is cast or played. */
+      readonly onlyIf?: Condition;
       /**
        * "You may cast that card this turn without paying its mana cost" (`mayCast.free`, Lorehold group 2, CR 118.9): the card is cast for no mana cost, as the alternative cost `free`
        * (the plain cast, paying the mana cost, is not allowed by this permission). With `castOnly` (Lorehold group 2), or without it (`mayPlay.free`, Lobelia, Defender of Bag End: a land card
@@ -3872,6 +4010,11 @@ export interface TurnLog {
   readonly activated: readonly {
     readonly object: ObjectId;
     readonly abilityIndex: number;
+    /**
+     * The fingerprint of the ability (`rules/ability-key.ts`) when it has an activation limit ("Activate only once each turn", "no more than twice each turn"): CR 602.5b, the
+     * limit stays with the ability even when an ability before it is lost and its index moves. Absent for an ability with no such limit.
+     */
+    readonly ability?: string;
     readonly loyalty?: true;
     /** The player who activated the loyalty ability (The Chain Veil: "if you didn't activate a loyalty ability of a planeswalker this turn"). */
     readonly activator?: SeatId;
@@ -3915,7 +4058,12 @@ export interface TurnLog {
    * Each time counters were put on a permanent this turn by anyone (CR 122.6, Wakka, Devoted Guardian: "if a counter was put on this creature this turn"), in order: the permanent and the
    * kind of counter. Unlike `countersPut` it also has the counters no player put. Absent until one was put, so the state of a game where none was is as it was.
    */
-  readonly countersPutOn?: readonly { readonly object: ObjectId; readonly counter: string }[];
+  readonly countersPutOn?: readonly {
+    readonly object: ObjectId;
+    readonly counter: string;
+    /** The player who put it (a `counterAdded` event with a `by`), absent for a counter no player put (Beast, Erudite Aerialist: "you've put one or more +1/+1 counters on ~ this turn"). */
+    readonly by?: SeatId;
+  }[];
   /**
    * Each permanent that became tapped this turn (CR 701.26a, Captain America, Living Legend: "if it's the first time that creature has become tapped this turn"), each once, by the id it had
    * as it became tapped (CR 400.7). Recorded after the triggers of the event are found. Absent until a permanent was tapped, so the state of a game where none was is as it was.
@@ -3937,8 +4085,11 @@ export interface TurnLog {
   readonly lifeGained: readonly SeatId[];
   /** The life each player has gained this turn, by seat (D-252, CR 119.3): the sum of every life gain after replacement, for "if you gained 3 or more life this turn". */
   readonly lifeGainedTotal: readonly number[];
-  /** Each triggered ability that has triggered this turn (D-149): "this ability triggers only once each turn" (CR 603.2). */
-  readonly triggered: readonly { readonly object: ObjectId; readonly abilityIndex: number }[];
+  /**
+   * Each triggered ability that has triggered this turn (D-149): "this ability triggers only once each turn" (CR 603.2): the source and the fingerprint of the ability
+   * (`rules/ability-key.ts`), not its place in the list of abilities, which moves when an ability before it is lost (CR 613.1f; CR 602.5b by analogy).
+   */
+  readonly triggered: readonly { readonly object: ObjectId; readonly ability: string }[];
   /**
    * The players whose inherent speed ability (CR 702.179d: "This ability triggers only once each turn") has triggered this turn. Absent until one did, so the state of a game with no
    * speed is as it was.
@@ -3951,11 +4102,12 @@ export interface TurnLog {
   readonly combatPhases?: number;
   /**
    * Each triggered ability whose controller has taken the action it represents this turn (D-256): "Do this only once each turn" (CR 603.2h): the
-   * source permanent, the ability on it and the player who took the action (the source's controller as the ability resolved).
+   * source permanent, the fingerprint of the ability on it (`rules/ability-key.ts`: the same when an ability before it is lost, CR 613.1f) and the player who took the action
+   * (the source's controller as the ability resolved).
    */
   readonly actionTaken: readonly {
     readonly object: ObjectId;
-    readonly abilityIndex: number;
+    readonly ability: string;
     readonly seat: SeatId;
   }[];
   /**
@@ -4067,6 +4219,11 @@ export interface TurnLog {
    * (Captain N'ghathrod, `putFromLibraryThisTurn`). A token is not a card. Absent until one was recorded, so the state of a game where none was is as it was.
    */
   readonly graveyardedFromLibrary?: readonly ObjectId[];
+  /**
+   * Each card milled this turn (CR 701.17a: put into a graveyard from the top of a library by the instruction "mill"), by the id it has in the graveyard. A card put there from a library by
+   * another effect is not among them (Raul, `milledThisTurn`). A token is not a card. Absent until one was recorded, so the state of a game where none was is as it was.
+   */
+  readonly milled?: readonly ObjectId[];
   /**
    * Each card put into a graveyard this turn from a zone other than the battlefield (a hand, a library, the stack, exile, the command zone), by the id it has in the graveyard (CR 404.1,
    * 400.7; Banon, the Returners' Leader: "put there from anywhere other than the battlefield this turn"). A token is not a card. Absent until one was recorded.
@@ -4214,6 +4371,14 @@ export interface GameState {
   readonly cards: Readonly<Record<CardId, CardInstance>>;
   readonly objects: Readonly<Record<ObjectId, GameObject>>;
   readonly seats: readonly SeatState[];
+  /**
+   * The mulligan process while it goes on (CR 103.5, `rules/setup.ts`): the players who have kept their opening hand (`kept`), and those who declared a mulligan in the
+   * current round of declarations (`declared`), who take it together once every player still to keep has declared. Absent once every player has kept.
+   */
+  readonly mulliganRound?: {
+    readonly kept: readonly SeatId[];
+    readonly declared: readonly SeatId[];
+  };
   /**
    * The monarch (CR 725.1, D-127): the player with the designation, or null while no effect has made anyone the
    * monarch (or when the monarch left the game and no player could take over, CR 725.4). One at most (CR 725.3).

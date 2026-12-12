@@ -528,11 +528,13 @@ export function createDriver(initial: GameState, options: DriverOptions = {}): S
         }
         // A "walk the turn" helper: nobody attacks and nobody blocks unless told to stop here.
         if (d?.kind === 'declareAttackers' && o.attack !== false) {
-          // CR 508.1d: a creature that attacks each combat if able still attacks.
-          const attacks = d.mustAttack.flatMap((attacker) => {
-            const target = d.candidates.find((c) => c.attacker === attacker)?.targets[0];
-            return target === undefined ? [] : [{ attacker, target }];
-          });
+          // CR 508.1d: a creature that attacks each combat if able still attacks, as many as the limit on attackers lets attack (CR 508.1c).
+          const attacks = d.mustAttack
+            .flatMap((attacker) => {
+              const target = d.candidates.find((c) => c.attacker === attacker)?.targets[0];
+              return target === undefined ? [] : [{ attacker, target }];
+            })
+            .slice(0, d.maxAttackers ?? d.mustAttack.length);
           apply(d.seat, { kind: 'declareAttackers', attacks });
           continue;
         }

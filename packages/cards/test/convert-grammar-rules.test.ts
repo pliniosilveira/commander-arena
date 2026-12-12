@@ -556,9 +556,12 @@ describe('diagnostics point at the clause that did not parse', () => {
   });
 
   test('text no rule starts to read keeps the none rule and the whole text', () => {
-    // Entwine puts a cost on the whole spell (D-114): no rule reads the keyword line. (Escalate is read since stage P32, D-147.)
-    const parsed = spellFace('Entwine {1}');
-    expect(parsed.unparsed[0]).toMatchObject({ stoppedAt: 'Entwine {1}', closestRule: NO_RULE });
+    // Entwine with a cost that is not mana has no rule. (Entwine with a mana cost and Escalate are read.)
+    const parsed = spellFace('Entwine—Sacrifice a land.');
+    expect(parsed.unparsed[0]).toMatchObject({
+      stoppedAt: 'Entwine—Sacrifice a land.',
+      closestRule: NO_RULE,
+    });
   });
 
   test('a clause that ends the text early reports the empty remainder', () => {
@@ -577,7 +580,7 @@ describe('diagnostics point at the clause that did not parse', () => {
 
 describe('out of scope stays unparsed', () => {
   test.each([
-    'Entwine {1}',
+    'Entwine—Sacrifice a land.',
     'Destroy any number of target creatures.',
     'You may draw a card.',
     'Create a 1/1 white Soldier creature token with flash.',

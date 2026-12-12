@@ -34,6 +34,7 @@
  */
 
 import type { Ability, Cost, TargetSpec } from '../ast/types';
+import type { CardFace } from '../cards/definition';
 import { CARD_TYPES, type CardType, COLORS } from '../characteristics';
 import { isOutlaw } from '../data/outlaw';
 import type { ObjectId, SeatId } from '../ids';
@@ -46,7 +47,6 @@ import type { GameObject, GameState, PendingTrigger } from '../state/types';
 import {
   afterManaPaid,
   payCosts,
-  reduceForChosenTargets,
   rememberActivationModes,
   setChosenModes,
   setX,
@@ -54,9 +54,10 @@ import {
   toActivationX,
 } from './activate';
 import { planForActivation } from './activate-costs';
-import { energyGrantFor, evokeGrantData } from './alt-cost-grant';
+import { blitzGrantData, energyGrantFor, evokeGrantData } from './alt-cost-grant';
 import {
   buybackCostOf,
+  entwineCostOf,
   escalateCostOf,
   evokeExileOf,
   hasAftermath,
@@ -75,6 +76,8 @@ import {
   answerBlightAdditional,
   answerDiscard,
   answerExile,
+  answerReturn,
+  answerReturnCommanderCast,
   answerSacrifice,
   answerTap,
   payAdditionalCosts,
@@ -99,6 +102,7 @@ import { answerKickerAndOr, askKicker, castHasKickerAndOr } from './cast-kicker-
 import { answerOffspring as answerOffspringWith, toOffspring } from './cast-offspring';
 import { isUnlimitedOnceCast } from './cast-once';
 import { leastAllowedX } from './cast-restrictions';
+import { answerWaterbend, toWaterbend } from './cast-waterbend';
 import { commanderCreatureTypes } from './commander-identity';
 import { controllerOf } from './control';
 import { crimeEvents } from './crime';
@@ -136,6 +140,7 @@ import { manaValueOfCost } from './mana-value';
 import { mayCastHandFree } from './may-effects';
 import {
   legalModeSets,
+  type ModalText,
   modalOfAbility,
   modalOfSpellText,
   modesDecision,
@@ -157,6 +162,7 @@ import {
   payOptionsDecision,
   remainders,
   usePayOptions,
+  waterbendAmountOf,
 } from './pay-options';
 import {
   playPermissionAnyColor,
@@ -169,8 +175,9 @@ import { becomeUnprepared } from './prepare';
 import { grantPriority } from './priority';
 import { fail, ok, type Result } from './result';
 import { sacrificeCandidates, tapCandidates } from './sacrifice';
-import { matchesFilter } from './select';
+import { matchesFilter, type SelectContext } from './select';
 import { setPending } from './set-pending';
+import { SNEAK_RETURN_FILTER } from './sneak';
 import { sourceInfo } from './source-info';
 import { spellSpendTarget } from './spend-target';
 import { striveTargetCap } from './strive';
@@ -396,6 +403,10 @@ export function beginCast(
       ...(alternative === 'evoke'
         ? evokeGrantData(state, seat, castAs(obj, seat, face), zone)
         : {}),
+      // CR 702.152a, 118.9: the blitz cost a static ability gave the spell as it was cast, kept so the permanent still has the blitzed permanent's abilities when the source has left.
+      ...(alternative === 'blitz'
+        ? blitzGrantData(state, seat, castAs(obj, seat, face), zone)
+        : {}),
       ...((resolving && alternative !== 'madness' && alternative !== 'miracle') ||
       freeUse !== null ||
       // Lorehold group 2 (CR 118.9): a card in exile cast for no mana cost because an effect said "you may cast that card this turn without paying its mana cost".
@@ -550,7 +561,11 @@ function toModes(state: GameState, events: GameEvent[]): Result {
     return toKicker({ ...state, casting: { ...casting, kickerFirst: 'pending' } }, events);
   }
   const ctx = { controller: casting.seat, source: casting.object };
-  const sets = affordableModeSets(state, casting, legalModeSets(state, modal, ctx));
+  const sets = affordableModeSets(
+    state,
+    casting,
+    withEntwinedSet(state, faceOf(state, spell), modal, ctx, legalModeSets(state, modal, ctx)),
+  );
   const only = sets[0];
   if (only === undefined) return fail('That spell has no legal choice of modes');
   if (sets.length === 1) {
@@ -573,6 +588,29 @@ function toModes(state: GameState, events: GameEvent[]): Result {
 }
 
 /**
+ * CR 702.42a (Entwine): "You may choose all modes of this spell instead of just one." The set of every mode is offered next to the sets the spell's own choice allows, when each mode
+ * is possible (the sets the choice allows already hold it when it is among them). Its cost is added by the total cost (`rules/cast-cost.ts`) and tested by `affordableModeSets`.
+ */
+function withEntwinedSet(
+  state: GameState,
+  face: CardFace | null,
+  modal: ModalText,
+  ctx: SelectContext,
+  sets: readonly (readonly number[])[],
+): readonly (readonly number[])[] {
+  if (entwineCostOf(face) === null) return sets;
+  const count = modal.modes.length;
+  if (count < 2 || sets.some((s) => s.length === count)) return sets;
+  const { maxIf: _maxIf, ...choose } = modal.choose;
+  const every = legalModeSets(
+    state,
+    { ...modal, choose: { ...choose, min: count, max: count } },
+    ctx,
+  );
+  return [...sets, ...every.filter((e) => e.length === count)];
+}
+
+/**
  * CR 702.120a (D-145), 700.2h (D-433): with an escalate cost, or modes that have a cost of their own, a set of modes is legal only if the caster could pay the total with them (one
  * additional cost for each mode beyond the first); costs are read from the state before the cast began, as the kicker's are. Spells
  * without escalate keep every set.
@@ -585,7 +623,9 @@ function affordableModeSets(
   const before = casting.snapshot;
   const face = faceOf(before, getObject(state, casting.object));
   // CR 700.2h (D-433): the costs of the modes are additional costs too, so a set whose modes cost more than the caster has is not offered.
-  if (escalateCostOf(face) === null && !hasModeCosts(face)) return sets;
+  if (escalateCostOf(face) === null && entwineCostOf(face) === null && !hasModeCosts(face)) {
+    return sets;
+  }
   const spell = castAs(
     getObject(before, casting.from),
     casting.seat,
@@ -941,7 +981,17 @@ export function answerBuyback(state: GameState, accept: boolean): Result {
 
 /** The cast goes on after the offspring question: to the gift, the cost choice, X and the targets. */
 function afterOffspring(state: GameState, events: GameEvent[]): Result {
+  return toWaterbend(state, events, afterWaterbend);
+}
+
+/** The cast goes on after the waterbend question: to the gift, the cost choice, X and the targets. */
+function afterWaterbend(state: GameState, events: GameEvent[]): Result {
   return toGift(state, events, toCostChoice);
+}
+
+/** The answer to "waterbend {N}?" (CR 118.8, 601.2b); `rules/cast-waterbend.ts`. */
+export function answerWaterbendChoice(state: GameState, accept: boolean): Result {
+  return answerWaterbend(state, accept, afterWaterbend);
 }
 
 /** The answer to "pay the offspring cost?" (CR 702.175a, 601.2b); `rules/cast-offspring.ts`. */
@@ -1400,7 +1450,9 @@ function toPayment(state: GameState, events: GameEvent[]): Result {
         ...(cost.exileGraveyard === undefined ? {} : { exileGraveyard: cost.exileGraveyard }),
         ...(cost.exileFromHand === null ? {} : { exileFromHand: [...(stack?.exiledAsCost ?? [])] }),
         tap: cost.tap,
+        ...(alternativeOfStack(stack) === 'sneak' ? { returnToHand: SNEAK_RETURN_FILTER } : {}),
         ...(cost.blight === undefined ? {} : { blight: cost.blight }),
+        ...(cost.collectEvidence === undefined ? {} : { collectEvidence: cost.collectEvidence }),
       },
     },
   };
@@ -1439,6 +1491,9 @@ function askPayOptions(
       casting.object,
       mechanism,
       casting.totalCost,
+      mechanism === 'waterbend'
+        ? (waterbendAmountOf(faceOf(state, getObject(state, casting.object))) ?? 0)
+        : undefined,
     );
     if (base === null) continue;
     const after = left.slice(i + 1);
@@ -1810,6 +1865,20 @@ function answerEmerge(state: GameState, chosen: readonly ObjectId[]): Result {
   return emergeChosen(state, [], creature, false);
 }
 
+/** The answer to the question of the unblocked attacker a sneak cost returns; the caller checked it against the decision. */
+export function answerCastReturn(state: GameState, chosen: readonly ObjectId[]): Result {
+  return answerReturn(state, chosen, finishCast);
+}
+
+/** The owner's answer to CR 903.9b for a commander that a sneak cost returns; null when no such question is pending. */
+export function answerCastReturnCommander(
+  state: GameState,
+  object: ObjectId,
+  toCommandZone: boolean,
+): Result | null {
+  return answerReturnCommanderCast(state, object, toCommandZone, finishCast);
+}
+
 /**
  * The answer to the question of which permanents a `tapPermanents` alternative cost taps (D-149), or of which creature a harmonize cost taps (CR 702.180b).
  */
@@ -2008,7 +2077,7 @@ export function answerTargets(state: GameState, chosen: readonly ChosenTarget[])
     stack: { ...stack, chosenTargets: all },
   });
   // CR 602.2b: an activation goes on from the targets to its costs, a spell to its total cost.
-  return casting.activation ? payCosts(reduceForChosenTargets(next), []) : toPayment(next, []);
+  return casting.activation ? payCosts(next, []) : toPayment(next, []);
 }
 
 export function answerPayment(

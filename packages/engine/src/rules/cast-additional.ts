@@ -30,11 +30,18 @@ import { beholdCandidates } from './behold';
 import { blightCandidates } from './blight-candidates';
 import { blightChosenEvent, putBlightCounters } from './blight-effect';
 import { discardableFor, exilable, exilableFor } from './cast-cost';
+import { controllerOf } from './control';
 import { derive } from './derive';
 import { discardCostDecision, discardObjects } from './discard-cost';
 import { exileCostDecision, exileKindPrompt, exileObjects } from './exile-cost';
+import { manaValueOfCost } from './mana-value';
 import { fail, ok, type Result } from './result';
-import { sacrificeCandidates, sacrificePermanent, tapCandidates } from './sacrifice';
+import {
+  controlledCandidates,
+  sacrificeCandidates,
+  sacrificePermanent,
+  tapCandidates,
+} from './sacrifice';
 import { setPending } from './set-pending';
 import { recordObjectsTogether } from './simultaneous';
 import { collectTriggers } from './triggers';
@@ -55,7 +62,7 @@ export function payAdditionalCosts(state: GameState, events: GameEvent[], finish
   const casting = state.casting;
   if (!casting) return fail('No cast in progress');
   const tap = casting.extra?.tap;
-  if (tap == null) return payBehold(state, events, finish);
+  if (tap == null) return payReturn(state, events, finish);
   const legal = tapCandidates(state, casting.seat, casting.object, tap.filter);
   if (legal.length < tap.count) return fail('You cannot tap enough permanents');
   if (legal.length === tap.count) return tapChosen(state, events, legal, true, finish);
@@ -94,7 +101,7 @@ function tapChosen(
     next = patchObject(next, id, { tapped: true });
     events.push({ kind: 'tapped', object: id, by: casting.seat });
   }
-  return payBehold(next, events, finish);
+  return payReturn(next, events, finish);
 }
 
 /** The answer to the tap question of a spell's alternative cost; the caller checked it against the decision. */
@@ -103,6 +110,97 @@ export function answerTap(state: GameState, chosen: readonly ObjectId[], finish:
     return fail('No permanents are being tapped for a spell');
   }
   return tapChosen({ ...state, pending: null }, [], chosen, false, finish);
+}
+
+/**
+ * Sneak (UNVERIFIED rule number, `rules/sneak.ts`): the unblocked attacker the caster returns to its owner's hand as part of the cost, chosen once the mana is paid: with one candidate the
+ * engine chooses it and says so (`permanentsChosen`, `automatic`), with several a `choosePermanent` decision of purpose `bounce` with `forCost` asks. `cancel` rewinds the cast (CR 733).
+ */
+function payReturn(state: GameState, events: GameEvent[], finish: Finish): Result {
+  const casting = state.casting;
+  if (!casting) return fail('No cast in progress');
+  const filter = casting.extra?.returnToHand ?? null;
+  if (filter === null) return payBehold(state, events, finish);
+  const legal = controlledCandidates(state, casting.seat, casting.object, filter);
+  if (legal.length === 0) return fail('You control no unblocked attacker to return');
+  if (legal.length === 1) return returnChosen(state, events, legal, true, finish);
+  return pause({ ...state, casting: { ...casting, stage: 'bounce' } }, events, {
+    kind: 'choosePermanent',
+    seat: casting.seat,
+    source: casting.object,
+    purpose: 'bounce',
+    min: 1,
+    max: 1,
+    legal,
+    forCost: true,
+  });
+}
+
+/** CR 108.3, 118.3: the chosen permanent goes to its owner's hand as a cost; a commander's owner is asked first (CR 903.9b), the rest of the cost waits for the answer. */
+function returnChosen(
+  state: GameState,
+  events: GameEvent[],
+  chosen: readonly ObjectId[],
+  automatic: boolean,
+  finish: Finish,
+  answer: boolean | null = null,
+): Result {
+  const casting = state.casting;
+  if (!casting) return fail('No cast in progress');
+  const [id] = chosen;
+  const obj = id === undefined ? undefined : state.objects[id];
+  if (
+    id === undefined ||
+    obj?.zone !== 'battlefield' ||
+    controllerOf(state, obj) !== casting.seat
+  ) {
+    return fail("That permanent cannot be returned to its owner's hand");
+  }
+  if (answer === null) {
+    events.push({
+      kind: 'permanentsChosen',
+      seat: casting.seat,
+      source: casting.object,
+      objects: chosen,
+      purpose: 'bounce',
+      automatic,
+    });
+  }
+  const moved = moveObject(state, { object: id, to: 'hand', commanderChoice: answer });
+  if (moved.kind === 'needsDecision') {
+    const paused: GameState = {
+      ...state,
+      casting: { ...casting, stage: 'bounce', bounce: { queue: [id] } },
+    };
+    return ok(setPending(collectTriggers(paused, events), moved.decision), events);
+  }
+  events.push(...moved.events);
+  const { bounce: _done, ...rest } = moved.state.casting ?? casting;
+  return payBehold({ ...moved.state, casting: rest }, events, finish);
+}
+
+/** The answer to the question of the permanent a sneak cost returns; the caller checked it against the decision. */
+export function answerReturn(
+  state: GameState,
+  chosen: readonly ObjectId[],
+  finish: Finish,
+): Result {
+  if (state.casting?.stage !== 'bounce' || state.casting.activation !== null) {
+    return fail('No permanent is being returned for a spell');
+  }
+  return returnChosen({ ...state, pending: null }, [], chosen, false, finish);
+}
+
+/** The owner's answer to CR 903.9b for a commander a sneak cost returns: the cost goes on with it in the command zone or in the hand. */
+export function answerReturnCommanderCast(
+  state: GameState,
+  object: ObjectId,
+  toCommandZone: boolean,
+  finish: Finish,
+): Result | null {
+  const queue = state.casting?.bounce?.queue;
+  if (queue === undefined || queue[0] !== object || state.casting?.activation !== null) return null;
+  return returnChosen({ ...state, pending: null }, [], [object], false, finish, toCommandZone);
 }
 
 /** As an additional cost, behold one matching card or permanent; a hand card is revealed. */
@@ -248,6 +346,11 @@ function sacrificeChosen(
     if (done === null) return fail('That permanent cannot be sacrificed');
     next = done.state;
     events.push(...done.events);
+  }
+  // CR 118.8, 608.2h, 113.7a ("the sacrificed creature's power"): the spell remembers what was sacrificed for it, which `sacrificedCost` reads from last-known information.
+  const stack = next.objects[casting.object]?.stack;
+  if (stack !== undefined && stack !== null && casting.activation === null) {
+    next = patchObject(next, casting.object, { stack: { ...stack, sacrificedAsCost: chosen } });
   }
   return payOptionalSacrifice(next, events, finish);
 }
@@ -483,16 +586,33 @@ function exileChosen(
   events: GameEvent[],
   chosen: readonly ObjectId[],
   finish: Finish,
+  linked = false,
 ): Result {
   const casting = state.casting;
   if (!casting) return fail('No cast in progress');
   const moved = exileObjects(state, chosen);
   if (moved === null) return fail('Those cards cannot be exiled');
+  // CR 607.2a, 702.138a: the cards an escape cost exiles are exiled with the permanent the spell becomes ("cards exiled with this creature", Skyway Robber): the spell remembers them.
+  // The same for an additional cost that links what it exiles (Redemptor Dreadnought: "a card exiled with it").
+  const spellOnStack = moved.state.objects[casting.object];
+  const linksCards = linked || casting.extra?.exileGraveyardLinked === true;
+  const next =
+    spellOnStack?.stack != null && (spellOnStack.stack.alt === 'escape' || linksCards)
+      ? patchObject(moved.state, casting.object, {
+          stack: {
+            ...spellOnStack.stack,
+            escapeExiled: [...(spellOnStack.stack.escapeExiled ?? []), ...moved.exiled],
+          },
+        })
+      : moved.state;
   // The cards of an additional cost that names a kind of card are asked for after the escape exile (`payGraveyardCost`), and then the spell goes on.
-  const next = moved.state;
   const nextCasting = next.casting;
   if (nextCasting?.extra?.exileGraveyardAsked === true) {
-    const { exileGraveyardAsked: _asked, ...extra } = nextCasting.extra;
+    const {
+      exileGraveyardAsked: _asked,
+      exileGraveyardLinked: _linked,
+      ...extra
+    } = nextCasting.extra;
     return payAdditionalExile(
       { ...next, casting: { ...nextCasting, extra } },
       [...events, ...moved.events],
@@ -514,25 +634,40 @@ function payGraveyardCost(state: GameState, events: GameEvent[], finish: Finish)
     return payAdditionalExile(state, events, finish);
   }
   const cards = exilableFor(state, casting.seat, casting.object, cost.filter);
-  if (cards.length < cost.count) return fail('You do not have enough cards to exile');
   const { exileGraveyard: _cost, ...rest } = casting.extra;
-  if (cards.length === cost.count) {
-    const paid = { ...state, casting: { ...casting, extra: rest } };
-    return exileChosen(paid, events, cards, finish);
+  // CR 118.8, 601.2b (Redemptor Dreadnought): "you may exile a creature card from your graveyard" is no requirement for casting the spell: with none to exile nothing is asked, and the caster
+  // may decline.
+  if (cost.optional === true && cards.length < cost.count) {
+    return payAdditionalExile({ ...state, casting: { ...casting, extra: rest } }, events, finish);
   }
+  if (cards.length < cost.count) return fail('You do not have enough cards to exile');
+  if (cards.length === cost.count && cost.optional !== true) {
+    const paid = { ...state, casting: { ...casting, extra: rest } };
+    return exileChosen(paid, events, cards, finish, cost.linked === true);
+  }
+  const prompt =
+    cost.optional === true
+      ? `You may exile ${cost.count === 1 ? 'a' : String(cost.count)} ${(cost.filter.types ?? []).join(' or ')} ${cost.count === 1 ? 'card' : 'cards'} from your graveyard.`
+      : exileKindPrompt(cost.count, cost.filter);
+  const decision = {
+    ...exileCostDecision(casting.seat, casting.object, cards, cost.count, prompt),
+    ...(cost.optional === true ? { min: 0 } : {}),
+  };
   return pause(
     {
       ...state,
-      casting: { ...casting, stage: 'exile', extra: { ...rest, exileGraveyardAsked: true } },
+      casting: {
+        ...casting,
+        stage: 'exile',
+        extra: {
+          ...rest,
+          exileGraveyardAsked: true,
+          ...(cost.linked === true ? { exileGraveyardLinked: true as const } : {}),
+        },
+      },
     },
     events,
-    exileCostDecision(
-      casting.seat,
-      casting.object,
-      cards,
-      cost.count,
-      exileKindPrompt(cost.count, cost.filter),
-    ),
+    decision,
   );
 }
 
@@ -572,10 +707,10 @@ function payOptionalBlight(state: GameState, events: GameEvent[], finish: Finish
   const casting = state.casting;
   if (!casting) return fail('No cast in progress');
   if ((casting.extra?.blight ?? 0) === 0 || casting.extra === undefined) {
-    return finish(state, events);
+    return payOptionalEvidence(state, events, finish);
   }
   const legal = blightCandidates(state, casting.seat);
-  if (legal.length === 0) return finish(state, events);
+  if (legal.length === 0) return payOptionalEvidence(state, events, finish);
   return pause(
     {
       ...state,
@@ -616,7 +751,7 @@ export function answerBlightAdditional(
   const { blight, blightAsked: _asked, ...extra } = casting.extra;
   let next: GameState = { ...state, pending: null, casting: { ...casting, extra } };
   const [id] = chosen;
-  if (id === undefined) return finish(next, []);
+  if (id === undefined) return payOptionalEvidence(next, [], finish);
   if (blight === undefined || !blightCandidates(next, casting.seat).includes(id)) {
     return fail('That creature cannot be blighted');
   }
@@ -626,10 +761,91 @@ export function answerBlightAdditional(
   if (stack !== undefined && stack !== null) {
     next = patchObject(next, casting.object, { stack: { ...stack, blighted: true } });
   }
-  return finish(next, [
-    blightChosenEvent(casting.seat, casting.object, [id], false),
-    ...put.events,
-  ]);
+  return payOptionalEvidence(
+    next,
+    [blightChosenEvent(casting.seat, casting.object, [id], false), ...put.events],
+    finish,
+  );
+}
+
+/**
+ * CR 118.8, 601.2b, 601.2h, 701.59a, 701.59b: "As an additional cost to cast this spell, you may collect evidence 8." Once the mana is paid the caster chooses cards of their graveyard with
+ * total mana value 8 or greater to exile, or none; a caster whose graveyard cannot reach the amount can't choose to collect evidence and is asked nothing. An {X} in a card in a graveyard
+ * counts as 0 (CR 202.3e). The spell remembers that it was paid (`StackData.evidenced`), which the condition `additionalCostPaid` reads ("if evidence was collected", CR 701.59c). `cancel`
+ * rewinds the cast (CR 733).
+ */
+function payOptionalEvidence(state: GameState, events: GameEvent[], finish: Finish): Result {
+  const casting = state.casting;
+  if (!casting) return fail('No cast in progress');
+  const amount = casting.extra?.collectEvidence ?? 0;
+  if (amount === 0 || casting.extra === undefined) return finish(state, events);
+  const graveyard = exilable(state, casting.seat, casting.object);
+  const values = evidenceValues(state, graveyard);
+  const total = graveyard.reduce((n, id) => n + (values[id] ?? 0), 0);
+  // CR 701.59b: unable to exile cards with total mana value N or greater: the player can't choose to collect evidence.
+  if (total < amount) return finish(state, events);
+  return pause(
+    {
+      ...state,
+      casting: {
+        ...casting,
+        stage: 'exile',
+        extra: { ...casting.extra, evidenceAsked: true },
+      },
+    },
+    events,
+    {
+      kind: 'chooseCards',
+      seat: casting.seat,
+      source: casting.object,
+      purpose: 'exile',
+      zone: 'graveyard',
+      legal: graveyard,
+      min: 0,
+      max: graveyard.length,
+      reveal: true,
+      prompt: `You may collect evidence ${amount}: exile cards with total mana value ${amount} or greater from your graveyard, or none.`,
+      forCost: true,
+      minTotalManaValue: { amount, values },
+    },
+  );
+}
+
+/** The mana value of each card, as a card in a graveyard has it: an {X} in its cost counts as 0 (CR 202.3e). */
+function evidenceValues(state: GameState, cards: readonly ObjectId[]): Record<ObjectId, number> {
+  return Object.fromEntries(
+    cards.map((id) => {
+      const card = state.objects[id];
+      return [id, card === undefined ? 0 : manaValueOfCost(derive(state, card).manaCost, card)];
+    }),
+  );
+}
+
+/** The answer to the question of the optional collect evidence of a spell's additional cost: none declines it; cards of at least the total mana value are exiled and the spell remembers it. */
+function answerEvidence(state: GameState, chosen: readonly ObjectId[], finish: Finish): Result {
+  const casting = state.casting;
+  if (casting?.extra?.evidenceAsked !== true || casting.extra.collectEvidence === undefined) {
+    return fail('No cards are being exiled to collect evidence');
+  }
+  const { collectEvidence: amount, evidenceAsked: _asked, ...extra } = casting.extra;
+  const next: GameState = { ...state, pending: null, casting: { ...casting, extra } };
+  if (chosen.length === 0) return finish(next, []);
+  const legal = exilable(next, casting.seat, casting.object);
+  const values = evidenceValues(next, chosen);
+  if (
+    !chosen.every((id) => legal.includes(id)) ||
+    chosen.reduce((n, id) => n + (values[id] ?? 0), 0) < amount
+  ) {
+    return fail('Those cards do not have total mana value high enough to collect evidence');
+  }
+  const moved = exileObjects(next, chosen);
+  if (moved === null) return fail('Those cards cannot be exiled');
+  const stack = moved.state.objects[casting.object]?.stack;
+  const done =
+    stack === undefined || stack === null
+      ? moved.state
+      : patchObject(moved.state, casting.object, { stack: { ...stack, evidenced: true } });
+  return finish(done, moved.events);
 }
 
 /** The answer to the exile question of an escape cost; the caller checked it against the decision. */
@@ -637,6 +853,8 @@ export function answerExile(state: GameState, chosen: readonly ObjectId[], finis
   if (state.casting?.stage !== 'exile' || state.casting.activation !== null) {
     return fail('No cards are being exiled for a spell');
   }
+  // CR 701.59a: the question of "you may collect evidence N" has its own answer.
+  if (state.casting.extra?.evidenceAsked === true) return answerEvidence(state, chosen, finish);
   return exileChosen({ ...state, pending: null }, [], chosen, finish);
 }
 

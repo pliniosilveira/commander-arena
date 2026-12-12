@@ -92,12 +92,20 @@ export function laterAnswer(
     d.purpose !== 'madness' &&
     d.purpose !== 'miracle' &&
     d.purpose !== 'miracleReveal' &&
+    d.purpose !== 'revealDrawn' &&
     d.purpose !== 'castCard'
   ) {
     return null;
   }
   const card = d.subject === undefined ? undefined : findObject(view, d.subject);
   if (card === undefined) return { kind: 'acceptOptional' };
+  // CR 701.20a ("You may reveal the first card you draw each turn as you draw it"): the card shows nothing the opponents could use beyond its name, and what the reveal
+  // triggers is read from permanents the agent cannot weigh here, so it reveals the cards a reveal is for: an instant or a sorcery (the cards such a trigger asks about).
+  if (d.purpose === 'revealDrawn') {
+    return card.types.includes('instant') || card.types.includes('sorcery')
+      ? { kind: 'acceptOptional' }
+      : { kind: 'declineOptional' };
+  }
   if (d.purpose === 'miracleReveal') {
     return coversMiracleCost(view, d, card) && worth(view, card)
       ? { kind: 'acceptOptional' }

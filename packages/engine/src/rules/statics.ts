@@ -10,7 +10,7 @@ import { getObject, getSeat } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
 import { derive } from './derive';
-import { mayHaveStatic } from './printed-statics';
+import { anyGrantsStatic, mayHaveStatic } from './printed-statics';
 
 /**
  * Whether the permanent has a static ability that says "Damage isn't removed from this creature during cleanup steps" (CR 514.2, D-192),
@@ -46,10 +46,12 @@ export function maximumHandSizeOf(state: GameState, seat: SeatId): number | null
       latest = { at: effect.timestamp, size: null };
     }
   }
+  // CR 402.2, 613.1f (Nerd Rage): a permanent may have the ability from an Aura that gives it, which only its derived abilities show.
+  const granted = anyGrantsStatic(state, 'noMaximumHandSize');
   for (const id of state.battlefield) {
     const obj = getObject(state, id);
     if (controllerOf(state, obj) !== seat) continue;
-    const none = mayHaveStatic(state, obj, 'noMaximumHandSize');
+    const none = mayHaveStatic(state, obj, 'noMaximumHandSize') || granted;
     const sized = mayHaveStatic(state, obj, 'maximumHandSize');
     if (!none && !sized) continue;
     if (latest !== null && obj.timestamp < latest.at) continue;
@@ -100,6 +102,22 @@ export function surveilExtraLook(state: GameState, seat: SeatId): number {
     }
     for (const a of derive(state, obj).abilities) {
       if (a.kind === 'static' && a.static.kind === 'surveilLookAdditional') extra += a.static.count;
+    }
+  }
+  return extra;
+}
+
+/**
+ * CR 701.38d (Vote), 604.1 (Tivit, Seller of Secrets): how many more votes than one `seat` may cast in a vote: one for each battlefield permanent they control with "While voting, you may
+ * vote an additional time", so two of them make three votes in all. Read from the derived abilities, so a permanent that lost its abilities adds none.
+ */
+export function extraVotes(state: GameState, seat: SeatId): number {
+  let extra = 0;
+  for (const id of state.battlefield) {
+    const obj = getObject(state, id);
+    if (controllerOf(state, obj) !== seat || !mayHaveStatic(state, obj, 'extraVote')) continue;
+    for (const a of derive(state, obj).abilities) {
+      if (a.kind === 'static' && a.static.kind === 'extraVote') extra += 1;
     }
   }
   return extra;

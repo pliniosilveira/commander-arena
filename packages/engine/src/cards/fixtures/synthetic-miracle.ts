@@ -39,6 +39,22 @@ export const ANGEL_TOKEN: TokenDefinition = {
   abilities: [{ kind: 'keyword', keyword: { kind: 'flying' } }],
 };
 
+/** "A legendary 4/4 black Demon creature token with flying". */
+export const DEMON_TOKEN: TokenDefinition = {
+  name: 'SYNTHETIC Demon',
+  manaCost: null,
+  supertypes: ['legendary'],
+  types: ['creature'],
+  subtypes: ['Demon'],
+  colors: ['B'],
+  power: 4,
+  toughness: 4,
+  loyalty: null,
+  defense: null,
+  oracleText: 'Flying',
+  abilities: [{ kind: 'keyword', keyword: { kind: 'flying' } }],
+};
+
 export const SYNTHETIC_MIRACLE_LIST: readonly CardDefinition[] = [
   // "Create X 4/4 white Angel creature tokens with flying. Miracle {X}{W}{W}" (the shape of the real card, with its X).
   singleFace({
@@ -132,5 +148,35 @@ export const SYNTHETIC_MIRACLE_LIST: readonly CardDefinition[] = [
       targets: [{ id: 't1', what: { kind: 'player', filter: 'opponent' } }],
       effect: { kind: 'draw', player: T1, count: 1 },
     },
+  }),
+  // "You may reveal the first card you draw each turn as you draw it. Whenever you reveal an instant or sorcery card this way, create a legendary 4/4 black Demon creature token with
+  // flying." (the shape of Inquisitor Eisenhorn's two abilities, CR 701.20a).
+  singleFace({
+    name: 'SYNTHETIC Reveal Watcher',
+    manaCost: ['1', 'U'],
+    types: ['creature'],
+    subtypes: ['Human'],
+    colors: ['U'],
+    colorIdentity: ['U'],
+    power: 2,
+    toughness: 3,
+    oracleText:
+      'You may reveal the first card you draw each turn as you draw it.\nWhenever you reveal an instant or sorcery card this way, create a legendary 4/4 black Demon creature token with flying.',
+    abilities: [
+      { kind: 'static', static: { kind: 'revealFirstDraw' } },
+      {
+        kind: 'triggered',
+        trigger: {
+          kind: 'revealsDrawn',
+          who: 'you',
+          filter: { anyOf: [{ types: ['instant'] }, { types: ['sorcery'] }] },
+        },
+        effect: {
+          kind: 'createToken',
+          token: { kind: 'custom', definition: DEMON_TOKEN },
+          count: 1,
+        },
+      },
+    ],
   }),
 ];

@@ -53,7 +53,7 @@ describe('the cards are valid', () => {
     expect(validateCard(syntheticCard(name))).toEqual([]);
   });
 
-  test('only the form with the exception is run, with two or more cards', () => {
+  test('with the exception, or with none (scenario-xx-draw-instead-always), with two or more cards', () => {
     const card = syntheticCard(DRAW_REIGN);
     const face = card.faces[0];
     if (face === undefined) throw new Error('no face');
@@ -70,7 +70,7 @@ describe('the cards are valid', () => {
     expect(validateCard(withRule({ count: 2, exceptFirstInDrawStep: true }))).toEqual([]);
     expect(validateCard(withRule({ count: 1, exceptFirstInDrawStep: true }))).not.toEqual([]);
     expect(validateCard(withRule({ count: 2, exceptFirstInDrawStep: false }))).not.toEqual([]);
-    expect(validateCard(withRule({ count: 2 }))).not.toEqual([]);
+    expect(validateCard(withRule({ count: 2 }))).toEqual([]);
   });
 });
 

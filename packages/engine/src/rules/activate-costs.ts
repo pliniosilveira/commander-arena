@@ -48,7 +48,8 @@ import { cantBeSacrificed } from './sacrifice-prevention';
 import { revealChosenPlayerRefusal, revealSecretChoice } from './secret-choice';
 import { STUN_COUNTER, untapPermanent } from './untap';
 import { untapCandidates, untappableByMana } from './untap-cost-candidates';
-import { abilityXCost, hasX, withX } from './x-value';
+import { waterbendCap, waterbendSets } from './waterbend-cost';
+import { abilityXCost, hasX, reduceGeneric, withX } from './x-value';
 import { moveObject } from './zones';
 
 /** An activation cost split by how it is paid. */
@@ -129,6 +130,8 @@ export interface CostBreakdown {
   readonly untapPermanents: { readonly filter: ObjectFilter; readonly count: number } | null;
   /** The total power of the untapped creatures to tap (CR 702.122a, Crew), or null. */
   readonly tapCreatures: number | null;
+  /** "Waterbend {6}" (CR 701.67a, 602.2b): the generic mana of the waterbend cost, already one generic symbol of `mana`; 0 for no such cost. */
+  readonly waterbend: number;
   /** "Blight 1" (D-407, CR 701.68): the -1/-1 counters put on a creature the player controls, none when 0. */
   readonly blight: number;
   /** "Remove two +1/+1 counters from among creatures you control" (CR 118.3, 122.1): the counters taken off the player's permanents the filter matches, or null. */
@@ -182,6 +185,8 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
   let tapCreaturesCosts = 0;
   let blight = 0;
   let blightCosts = 0;
+  let waterbend = 0;
+  let waterbendCosts = 0;
   let removeAmong: CostBreakdown['removeAmong'] = null;
   let removeAmongCosts = 0;
   let onlyChosenColor = false;
@@ -322,7 +327,8 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
         break;
       case 'tapPermanents':
         tapPermanentsCosts += 1;
-        tapPermanents = { filter: cost.filter, count: cost.count };
+        // CR 107.3a, 602.2b: "Tap X untapped creatures you control" is X permanents, the X announced for the ability (none for X = 0).
+        tapPermanents = { filter: cost.filter, count: cost.countX === true ? x : cost.count };
         break;
       case 'untapPermanents':
         untapPermanentsCosts += 1;
@@ -335,6 +341,13 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
       case 'blight':
         blightCosts += 1;
         blight = cost.count;
+        break;
+      case 'waterbend':
+        // CR 701.67a: "Waterbend {6}" is {6} to pay, some of it by tapping; an optional one is the additional cost of a spell, not run here.
+        if (cost.optional === true) return null;
+        waterbendCosts += 1;
+        waterbend = cost.amount;
+        mana.push(String(cost.amount));
         break;
       case 'rollDie':
         rollDieCosts += 1;
@@ -355,6 +368,7 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
     linkedExileCosts > 1 ||
     loyaltyCosts > 1 ||
     blightCosts > 1 ||
+    waterbendCosts > 1 ||
     removeAmongCosts > 1 ||
     rollDieCosts > 1
   ) {
@@ -365,6 +379,16 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
   if (
     removeAmong !== null &&
     (tapCreatures !== null || untapPermanents !== null || blight > 0 || loyalty !== null)
+  ) {
+    return null;
+  }
+  // CR 701.67a: the permanents tapped for a waterbend cost are chosen before the mana, and the engine has no order for them next to the other costs that choose permanents to tap.
+  if (
+    waterbend > 0 &&
+    (tapCreatures !== null ||
+      tapPermanents !== null ||
+      untapPermanents !== null ||
+      removeAmong !== null)
   ) {
     return null;
   }
@@ -415,6 +439,7 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
     tapPermanents,
     untapPermanents,
     tapCreatures,
+    waterbend,
     blight,
     removeAmong,
     rollDie,
@@ -704,8 +729,24 @@ export function planForActivation(
   seat: SeatId,
   activation: ActivationContext,
 ): PaymentPlan | null {
-  const costs = breakDown(activation.ability.cost, activation.x);
+  const costs = activationCosts(activation);
   return costs === null ? null : planActivationMana(state, seat, activation.source, costs);
+}
+
+/**
+ * The cost of the ability being activated, split by how it is paid (`breakDown`), with the mana of the total cost once it is locked in (CR 601.2f, 602.2b:
+ * `ActivationContext.mana`, the increases and reductions applied to the cost with X in it).
+ */
+export function activationCosts(activation: ActivationContext): CostBreakdown | null {
+  const parts = breakDown(activation.ability.cost, activation.x);
+  if (parts === null) return null;
+  const mana = activation.mana ?? parts.mana;
+  // CR 701.67a, 701.67b: the generic mana the activator paid by tapping artifacts and creatures is no longer owed.
+  const left =
+    activation.waterbent === undefined ? mana : reduceGeneric(mana, activation.waterbent);
+  return activation.mana === undefined && activation.waterbent === undefined
+    ? parts
+    : { ...parts, mana: left };
 }
 
 /**
@@ -721,21 +762,35 @@ export function costRefusal(
   x?: number,
   /** Ask about the mana and the other costs for `x`, leaving open which X the card exiled from the graveyard ("mana value X") may name: the most X the mana can pay. */
   openFilter = false,
+  /** CR 601.2f, 602.2b: the mana of the total cost for an X (`abilityManaCost`: increases and reductions applied); the mana of `costs` with X as generic mana when absent. */
+  manaAt?: (x: number) => readonly string[],
 ): string | null {
-  const parts = breakDown(costs, x ?? 0);
-  if (parts === null) return 'its cost is not one the engine can pay';
+  const split = breakDown(costs, x ?? 0);
+  if (split === null) return 'its cost is not one the engine can pay';
+  const parts = manaAt === undefined ? split : { ...split, mana: manaAt(x ?? 0) };
   // CR 107.3a, 202.3, 602.2b (Osgir, the Reconstructor): "Exile an artifact card with mana value X from your graveyard". Asked with no X, the cost can be paid when some X works: one a card's
   // mana value names, that the mana pays for.
   if (x === undefined && !openFilter && parts.exileCards?.xFilter === true) {
     const values = exileMatchValues(state, seat, source.id, parts.exileCards.filter);
     if (values.length === 0) return 'you have no matching card in your graveyard to exile';
-    const refusals = values.map((value) => costRefusal(state, seat, source, costs, value));
+    const refusals = values.map((value) =>
+      costRefusal(state, seat, source, costs, value, false, manaAt),
+    );
     return refusals.includes(null) ? null : (refusals[0] ?? null);
   }
   const stuck = immediateRefusal(state, seat, source, parts);
   if (stuck !== null) return stuck;
   const paid = payImmediateCosts(state, seat, source.id, parts).state;
-  if (parts.mana.length > 0 && planActivationMana(paid, seat, source.id, parts) === null) {
+  if (parts.waterbend > 0) {
+    // CR 701.67a, 701.67b, 118.3: some way to tap artifacts and creatures for the generic mana of the waterbend cost leaves a cost the mana can pay.
+    const payable = (after: GameState, left: readonly string[]): boolean =>
+      left.length === 0 ||
+      planActivationMana(after, seat, source.id, { ...parts, mana: left }) !== null;
+    const cap = waterbendCap(parts.waterbend, parts.mana);
+    if (waterbendSets(paid, seat, cap, parts.mana, payable).length === 0) {
+      return 'you cannot pay its waterbend cost';
+    }
+  } else if (parts.mana.length > 0 && planActivationMana(paid, seat, source.id, parts) === null) {
     return 'you cannot pay its mana cost';
   }
   if (parts.sacrifice === 'this') {

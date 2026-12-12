@@ -39,15 +39,17 @@ import {
   animateAppliesTo,
   linkedCardOf,
   linkedCardsOf,
+  outlivesLossOfAbilities,
   topCardOf,
 } from './derive-group-types';
-import type { StaticGrant } from './derive-layers';
+import { equipmentCounterPtBonus, type StaticGrant } from './derive-layers';
 import { typeViewOf } from './derive-view';
 import { emblemsOf } from './emblem';
 import { type FilterContext, type FilterSubject, matchesFilterWith } from './filter-match';
 import { boundToGranter } from './granter';
 import { intrinsicManaAbilities } from './land-types';
 import { hasLostAbilities } from './lost-abilities';
+import { landLostRulesText } from './lost-abilities-core';
 import { isCommanderCardId } from './melded';
 import { staticConditionHolds } from './static-conditions';
 import { subjectAffects, subjectContextOf } from './static-subject';
@@ -161,6 +163,10 @@ export interface CostReductionSource {
   readonly amount: Amount;
   /** A `colorCostReduction` (issue 115, CR 118.7): the colors it takes one mana of each off, colored mana only; `amount` is then 0. */
   readonly colors?: readonly Color[];
+  /** "... as long as there are three or more Lesson cards in your graveyard" (Gran-Gran, CR 601.2f, 604.2): read, as the cost is determined, for this permanent (`staticConditionHolds`). */
+  readonly condition?: Condition;
+  /** A `costReduction` that reduces only the cast for the named alternative cost (`forAlternative`, CR 702.152a: "Blitz costs you pay cost {1} less ..."). */
+  readonly forAlternative?: 'blitz';
 }
 
 /**
@@ -264,6 +270,8 @@ export interface GraveyardPlaySource {
   readonly sacrifice?: ObjectFilter;
   /** Banon, the Returners' Leader: only a card put into the graveyard this turn from a zone other than the battlefield may be cast with this permission. */
   readonly putElsewhereThisTurn?: true;
+  /** Raul, Trouble Shooter: only a card milled into the graveyard this turn may be cast with this permission. */
+  readonly milledThisTurn?: true;
   /** Kess, Dissident Mage: a spell cast with this permission is exiled instead of going to a graveyard (CR 614.1a). */
   readonly exileInstead?: true;
   /** `playFromGraveyardsPutFromLibraries` (Coram): one land and one spell a turn (`TurnLog.graveyardSlots`), from the graveyard of any player, a card put there from a library this turn. */
@@ -334,6 +342,8 @@ export interface EncoreGrantSource {
   readonly unearth?: readonly Cost[];
   /** `grantEncoreToGraveyardCards` with `cost: 'manaCost'` (CR 702.141a): the encore cost is the card's mana cost. */
   readonly fromManaCost?: true;
+  /** `grantScavengeToGraveyardCards` (CR 702.97a): the scavenge cost is the card's mana cost (`fromManaCost` is set too). */
+  readonly scavenge?: true;
 }
 
 /** A static ability of a permanent that stops the legend rule applying to the permanents `what` names (`legendRuleDoesntApply`, CR 704.5j). */
@@ -366,6 +376,8 @@ export interface AltCostGrantSource {
   readonly what: ObjectFilter;
   readonly alt:
     | { readonly kind: 'evoke'; readonly cost: readonly Cost[] }
+    // Henzie "Toolbox" Torre: a blitz cost equal to the spell's mana cost (CR 702.152a).
+    | { readonly kind: 'blitz' }
     // Issue 105: energy counters rather than the mana cost.
     | {
         readonly kind: 'energy';
@@ -475,6 +487,32 @@ function isModifier(a: Ability): a is Extract<Ability, { kind: 'static' }> & { s
   );
 }
 
+/**
+ * The static abilities that continuous effects of a permanent gave it in layer 6 and that came after the last effect that took all its abilities away (CR 613.1f, 613.7): "It's an Aura
+ * enchantment with enchant Forest you control and \"Enchanted Forest has '{T}: Add three mana of any one color'\" ~ loses all other abilities" (Harold and Bob, `moveToZone.asAura`) gives the
+ * permanent a static ability of the kind a printed one is, which the board index reads like a printed one. One that came before an effect that took all abilities away is gone.
+ */
+function givenStaticAbilities(state: GameState, id: ObjectId): readonly Ability[] {
+  let lastLost = -1;
+  for (const e of state.continuousEffects) {
+    if (e.change.kind === 'loseAllAbilities' && e.objects.includes(id) && e.timestamp > lastLost) {
+      lastLost = e.timestamp;
+    }
+  }
+  const out: Ability[] = [];
+  for (const e of state.continuousEffects) {
+    if (
+      e.change.kind === 'grantAbility' &&
+      e.timestamp > lastLost &&
+      e.objects.includes(id) &&
+      isModifier(e.change.ability)
+    ) {
+      out.push(e.change.ability);
+    }
+  }
+  return out;
+}
+
 const modifiersOf = {
   battlefield: new WeakMap<readonly Ability[], readonly Modifier[]>(),
   graveyard: new WeakMap<readonly Ability[], readonly Modifier[]>(),
@@ -555,7 +593,13 @@ function costReductionsOf(
     if (commandZone && a.static.inCommandZone !== true) continue;
     // `this` is the spell's own ability, which works on the stack only (CR 113.6d).
     if ('kind' in a.static.spells) continue;
-    out.push({ object, spells: a.static.spells, amount: a.static.amount });
+    out.push({
+      object,
+      spells: a.static.spells,
+      amount: a.static.amount,
+      ...(a.condition === undefined ? {} : { condition: a.condition }),
+      ...(a.static.forAlternative === 'blitz' ? { forAlternative: 'blitz' as const } : {}),
+    });
   }
   return out;
 }
@@ -641,6 +685,7 @@ function graveyardPlaysOf(
         ...(a.static.exileOthers === undefined ? {} : { exileOthers: a.static.exileOthers }),
         ...(a.static.sacrifice === undefined ? {} : { sacrifice: a.static.sacrifice }),
         ...(a.static.putElsewhereThisTurn === true ? { putElsewhereThisTurn: true as const } : {}),
+        ...(a.static.milledThisTurn === true ? { milledThisTurn: true as const } : {}),
         ...(a.static.exileInstead === true ? { exileInstead: true as const } : {}),
       });
     }
@@ -728,6 +773,10 @@ function encoreGrantsOf(object: GameObject, abilities: readonly Ability[]): Enco
     }
     if (a.kind === 'static' && a.static.kind === 'grantUnearthToGraveyardCards') {
       out.push({ object, what: a.static.what, unearth: a.static.cost });
+    }
+    // CR 702.97a, 702.1a (Young Deathclaws): Scavenge with the card's mana cost.
+    if (a.kind === 'static' && a.static.kind === 'grantScavengeToGraveyardCards') {
+      out.push({ object, what: a.static.what, fromManaCost: true, scavenge: true });
     }
   }
   return out;
@@ -876,18 +925,37 @@ function buildIndex(state: GameState): BoardIndex {
   const legendExemptions: LegendExemptionSource[] = [];
   const encoreGrants: EncoreGrantSource[] = [];
   const attachments = new Map<ObjectId, ObjectId[]>();
+  // A permanent whose continuous effects gave it a static ability (Harold and Bob) is read for them; most boards have no such effect.
+  const hasGrantedAbilities = state.continuousEffects.some(
+    (e) => e.change.kind === 'grantAbility' && isModifier(e.change.ability),
+  );
   for (const id of state.battlefield) {
     const object = state.objects[id];
     if (object === undefined) continue;
     // CR 613.1f: a permanent that lost all abilities has no static ability left to apply.
     const own = printedAbilities(state, object);
-    const printed = hasLostAbilities(state, id) ? [] : own;
+    const lostAll = hasLostAbilities(state, id);
+    const kept = lostAll ? [] : own;
+    const given = hasGrantedAbilities ? givenStaticAbilities(state, id) : [];
+    const printed = given.length === 0 ? kept : [...kept, ...given];
     // CR 613.6: a static `animate` began to apply in layer 4, so its parts in layers 6 and 7b apply whether or not the permanent lost its abilities in layer 6.
+    // So does the layer 7b part of "has the power, toughness and creature types of the last creature card exiled with it", whose types are layer 4
+    // (`derive-group-types.ts`, `outlivesLossOfAbilities`), unless the permanent is a land that lost its rules text in layer 4 (CR 305.7).
     const animating = animateModifiers(own);
+    const persisting =
+      lostAll && !landLostRulesText(state, id)
+        ? staticModifiers(own).filter(
+            (m) => m.kind === 'takeFromLinkedExile' && outlivesLossOfAbilities(own, m.subject),
+          )
+        : NO_MODIFIERS;
+    const extra =
+      persisting.length === 0
+        ? animating
+        : animating.length === 0
+          ? persisting
+          : [...animating, ...persisting];
     const modifiers =
-      animating.length === 0
-        ? staticModifiers(printed)
-        : [...staticModifiers(printed), ...animating];
+      extra.length === 0 ? staticModifiers(printed) : [...staticModifiers(printed), ...extra];
     if (modifiers.length > 0)
       sources.push({ object, modifiers, context: subjectContextOf(state, object) });
     if (printed.some(givesCostIncrease)) hasCostIncrease = true;
@@ -1292,10 +1360,15 @@ export interface StaticBase extends FilterSubject {
   readonly skipPowerGoad?: boolean;
   /** The power of another object after layer 7, before the goad of a group that compares power with its source (CR 613.4); left out where no such goad is read. */
   readonly powerBeforeGoadOf?: (other: GameObject) => number | null;
+  /**
+   * `grants` are the layer 6 grants of static abilities found so far: with them the target's abilities are worked out, to know whether it still has a power and toughness
+   * ability a resolved effect gave it (layer 7b, CR 604.3a, 613.4b).
+   */
   readonly ptWith: (
     power: number,
     toughness: number,
     sets?: readonly StaticSet[],
+    grants?: readonly StaticGrant[],
   ) => { readonly power: number | null; readonly toughness: number | null };
 }
 
@@ -1446,7 +1519,7 @@ function graveyardGrantsOn(state: GameState, target: GameObject, base: StaticBas
       });
       continue;
     }
-    // "Its encore cost is equal to its mana cost" (Wire Surgeons, CR 702.141a, 118.9): the symbols of the card's mana cost, an {X} counting as 0 (CR 202.3); no mana cost, no Encore (CR 118.6).
+    // "Its encore cost is equal to its mana cost" (Wire Surgeons, CR 702.141a, 118.9; Young Deathclaws, CR 702.97a: "The scavenge cost is equal to its mana cost"): the symbols of the card's mana cost, an {X} counting as 0 (CR 202.3); no mana cost, no Encore (CR 118.6).
     if (source.fromManaCost === true) {
       const symbols = (base.manaCost ?? []).filter((s) => s !== 'X');
       if (base.manaCost === undefined || base.manaCost === null || base.manaCost.length === 0) {
@@ -1456,7 +1529,8 @@ function graveyardGrantsOn(state: GameState, target: GameObject, base: StaticBas
         ability: {
           kind: 'keyword',
           keyword: {
-            kind: 'encore',
+            // CR 702.97a (Young Deathclaws), 702.141a (Wire Surgeons): the same cost, for the keyword the permanent gives.
+            kind: source.scavenge === true ? 'scavenge' : 'encore',
             cost: [{ kind: 'mana', symbols: symbols.length === 0 ? ['0'] : symbols }],
           },
         },
@@ -1700,7 +1774,7 @@ export function staticEffectsOn(
       const { source, mod, pt, keywords, noAbilities } = entry;
       const applied = apply(source, mod, {
         ...base,
-        ...(pt ? base.ptWith(power, toughness, sets) : {}),
+        ...(pt ? base.ptWith(power, toughness, sets, grants) : {}),
         ...(keywords ? { keywords: base.keywordsWith(grants) } : {}),
         ...(noAbilities ? { noAbilities: base.noAbilitiesWith(grants) } : {}),
       });
@@ -1716,7 +1790,7 @@ export function staticEffectsOn(
     for (const { source, mod, pt, noAbilities } of entriesFor(index.late, target.id)) {
       apply(source, mod, {
         ...base,
-        ...(pt ? base.ptWith(power, toughness, sets) : {}),
+        ...(pt ? base.ptWith(power, toughness, sets, grants) : {}),
         keywords: keywordsNow,
         ...(noAbilities ? { noAbilities: base.noAbilitiesWith(grants) } : {}),
       });
@@ -1729,7 +1803,7 @@ export function staticEffectsOn(
       const sourcePower = base.powerBeforeGoadOf?.(source.object) ?? null;
       apply({ ...source, context: { ...source.context, sourcePower } }, mod, {
         ...base,
-        ...base.ptWith(power, toughness, sets),
+        ...base.ptWith(power, toughness, sets, grants),
       });
     }
   }
@@ -1742,6 +1816,18 @@ export function staticEffectsOn(
       );
     for (const { source, mod } of entriesFor(index.afterGoad, target.id)) {
       apply(source, mod, { ...base, goaded });
+    }
+  }
+  // Layer 7c (CR 613.4c): counters on an Equipment that give its creature a bonus (hone). The effect comes from the counter, not an ability, so it
+  // works whatever the Equipment's abilities, and only while the Equipment is attached to the target.
+  if (base.layer6Only !== true) {
+    for (const id of index.attachments.get(target.id) ?? NONE) {
+      const attached = state.objects[id];
+      if (attached === undefined || attached.zone !== 'battlefield') continue;
+      if (!copiableValues(state, attached).characteristics.subtypes.includes('Equipment')) continue;
+      const bonus = equipmentCounterPtBonus(attached.counters);
+      power += bonus.power;
+      toughness += bonus.toughness;
     }
   }
   const host = target.attachedTo === null ? undefined : state.objects[target.attachedTo];

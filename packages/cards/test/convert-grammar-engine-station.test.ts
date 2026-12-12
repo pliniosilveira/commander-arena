@@ -278,6 +278,37 @@ describe('CR 721.2b, 721.2c: the power and toughness box of a station card is th
     });
   });
 
+  test('a bare Station line with a single symbol: the box belongs to that symbol (CR 721.2b)', () => {
+    const imported = parseOnly(
+      syntheticCard({
+        name: 'SYNTHETIC Bare Station Ship',
+        typeLine: 'Legendary Artifact — Spacecraft',
+        manaCost: '{2}',
+        power: '5',
+        toughness: '5',
+        oracleText: 'Station\n8+ | Flying',
+      }),
+    );
+    expect(imported.support.status).toBe('supported');
+    const face = imported.definition.faces[0];
+    expect(face?.power).toBeNull();
+    expect(face?.abilities.at(-1)).toMatchObject({ kind: 'stationLevel', threshold: 8 });
+  });
+
+  test('a bare Station line with two symbols cannot place the box: unsupported', () => {
+    const imported = parseOnly(
+      syntheticCard({
+        name: 'SYNTHETIC Bare Two Symbol Ship',
+        typeLine: 'Artifact — Spacecraft',
+        manaCost: '{3}',
+        power: '3',
+        toughness: '4',
+        oracleText: 'Station\n4+ | Flying\n8+ | Vigilance',
+      }),
+    );
+    expect(imported.support.status).toBe('unsupported');
+  });
+
   test.each([
     // a box whose reminder text names no symbol, or two
     [
@@ -306,5 +337,45 @@ describe('CR 721.2b, 721.2c: the power and toughness box of a station card is th
 
   test('a power or toughness that is not a number is unsupported', () => {
     expect(boxed('4+', '4+ | Flying', '*', '4').support.status).toBe('unsupported');
+  });
+});
+
+describe('a bare Station line and an enters trigger that phases out itself and a target (CR 702.26, 721.2b)', () => {
+  // SYNTHETIC: the wording of a real card of the golden corpus (a Spacecraft with Flash), name replaced.
+  const defiant = parsed(
+    'SYNTHETIC Phasing Ship',
+    'Legendary Artifact — Spacecraft',
+    'Flash\nWhen ~ enters, it and up to one target creature you control phase out.\nStation\n8+ | Flying',
+    { manaCost: '{2}', power: '5', toughness: '5' },
+  );
+
+  test('it and the chosen creature both phase out', () => {
+    const g = game(defiant)
+      .hand(defiant.name)
+      .battlefield('Plains', 'Plains')
+      .battlefield(BIG)
+      .seat(1)
+      .build();
+    g.act(0).cast(defiant.name, { pay: true });
+    g.passAll();
+    g.act(0).chooseTargets({ name: BIG, zone: 'battlefield' });
+    g.passAll();
+    g.expect.zone(defiant.name, 'phased');
+    g.expect.zone(BIG, 'phased');
+  });
+
+  test('chosen no target, only the ship phases out', () => {
+    const g = game(defiant)
+      .hand(defiant.name)
+      .battlefield('Plains', 'Plains')
+      .battlefield(BIG)
+      .seat(1)
+      .build();
+    g.act(0).cast(defiant.name, { pay: true });
+    g.passAll();
+    g.act(0).chooseTargets();
+    g.passAll();
+    g.expect.zone(defiant.name, 'phased');
+    g.expect.zone(BIG, 'battlefield');
   });
 });

@@ -79,9 +79,12 @@ test('Equip: the chooser names the cost, the target prompt asks for a creature, 
   await expect(creature.locator('.board-stat')).toHaveText(`${(power ?? 0) + 2}/${toughness}`);
 
   // Hovering the Blade's top previews the Equipment; the preview names its host.
-  await attached(page, 'SYNTHETIC Blade').hover();
-  await expect(page.locator('.board-preview-card')).toContainText('SYNTHETIC Blade');
-  await expect(page.locator('.board-preview-details')).toContainText(name);
+  // The Blade lies behind its host's tile and shows a strip to the right of it: hover that strip.
+  const blade = attached(page, 'SYNTHETIC Blade');
+  const bladeBox = await blade.boundingBox();
+  await blade.hover({ position: { x: (bladeBox?.width ?? 8) - 3, y: 3 } });
+  await expect(page.locator('.preview-panel .board-preview-card')).toContainText('SYNTHETIC Blade');
+  await expect(page.locator('.preview-panel .board-preview-details')).toContainText(name);
   expect(errors).toEqual([]);
 });
 

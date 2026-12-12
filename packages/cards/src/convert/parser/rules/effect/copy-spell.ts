@@ -13,6 +13,7 @@
  * as the spell of a cast trigger (Quandrix Unlimited group E); the lowering refuses it anywhere the binding pass did not make it that spell.
  */
 import {
+  choice,
   literal,
   map,
   optional,
@@ -23,7 +24,8 @@ import {
   sequence,
 } from '../../combinators';
 import type { IrAmount, IrFilter, IrNoun } from '../../ir/types';
-import { BOUNDARY, spellPhrase } from '../noun/phrases';
+import { KEYWORD_WORDS } from '../keyword/list';
+import { BOUNDARY, NO_PARTS, spellPhrase, toFilter } from '../noun/phrases';
 import { defineRule, node, spanned } from '../registry';
 import { readQuotedAbility } from '../static/quoted';
 import { type Clauses, makeClause } from './operands';
@@ -39,6 +41,14 @@ const NEW_TARGETS = quiet(
   pattern(
     /\. you may choose new targets for the cop(?:y|ies)(?![\p{L}\p{N}])(?!,| and\b| then\b)/iu,
   ),
+);
+
+/**
+ * ". You may choose a new target for the copy": the singular sentence (Ancestral Communion, CR 707.10c), read only of the spell itself ("copy ~"), whose own text says how many targets there
+ * are. Not followed by more of the same sentence.
+ */
+const NEW_TARGET_ONE = quiet(
+  pattern(/\. you may choose a new target for the copy(?![\p{L}\p{N}])(?!,| and\b| then\b)/iu),
 );
 
 /** " twice": two copies (Mister Fantastic, CR 707.10); only of a target ability of the controller on the stack. */
@@ -59,9 +69,32 @@ const THEN_RETURN = quiet(pattern(/, then return it to its owner(?:'|’)s hand(
  * ". If it's a permanent spell, the copy gains haste and \"...\"": the next sentence (Nalfeshnee, CR 707.10f, 613.1f): the ability in quotes is read as an ability of its own. Only after
  * the copy of the spell of the trigger.
  */
-const PERMANENT_GAINS = sequence(
-  quiet(pattern(/\. if it['’]s a permanent spell, the copy gains haste and /iu)),
-  (ctx: ParseContext, pos: number) => readQuotedAbility(ctx, pos, { mana: false }),
+const PERMANENT_GAINS = map(
+  sequence(
+    quiet(pattern(/\. if it['’]s a permanent spell, the copy gains haste and /iu)),
+    (ctx: ParseContext, pos: number) => readQuotedAbility(ctx, pos, { mana: false }),
+  ),
+  ([, quoted]) => ({ forTarget: false, quoted }),
+);
+
+/**
+ * ". The copy gains haste and \"...\"": the next sentence of the copy of a target creature spell (Choreographed Sparks, CR 707.10f, 613.1f): the copy of a creature spell is a token, which has
+ * these abilities for as long as it stays on the battlefield. Only after a target spell.
+ */
+const TARGET_GAINS = map(
+  sequence(quiet(pattern(/\. the copy gains haste and /iu)), (ctx: ParseContext, pos: number) =>
+    readQuotedAbility(ctx, pos, { mana: false }),
+  ),
+  ([, quoted]) => ({ forTarget: true, quoted }),
+);
+
+/**
+ * ". If you do, those spells gain wither": the next sentence (Spinerock Tyrant, CR 707.10, 613.1f), taken with the clause: the spell the trigger is about and its copy have these keywords
+ * (without parameters). Only of the spell of the trigger.
+ */
+const BOTH_GAIN = map(
+  sequence(quiet(pattern(/\. if you do, those spells gain /iu)), spanned(KEYWORD_WORDS)),
+  ([, gained]) => gained,
 );
 
 /** What may follow the copied spell on the same clause: a join says a second instruction, which is not read. */
@@ -78,6 +111,61 @@ const TARGET_SPELL = node<{ filter: IrFilter; yours: boolean }, IrNoun>(
     kind: 'noun',
     det: 'target',
     filter: yours ? { ...filter, controller: 'you' } : filter,
+    upTo: false,
+    plural: false,
+    other: false,
+  }),
+);
+
+/**
+ * "any number of target instant and/or sorcery spells" (Display of Power, CR 115.1, 601.2c, 707.10): one slot of none, one or several instant and sorcery spells on the stack, each copied. The
+ * engine's `copySpell` reads every spell the slot chose. Only these two types, and "and/or": the other plural forms of a spell are not read.
+ */
+const TARGET_SPELLS = node<RegExpExecArray, IrNoun>(
+  'effect.copy-spell',
+  pattern(new RegExp(`any number of target instant and/or sorcery spells${BOUNDARY}`, 'iu')),
+  (m) => ({
+    kind: 'noun',
+    det: 'target',
+    filter: {
+      ...toFilter('stack', NO_PARTS, m[0]),
+      stackKind: 'spell',
+      anyOf: [
+        { types: ['instant'], raw: 'instant' },
+        { types: ['sorcery'], raw: 'sorcery' },
+      ],
+    },
+    upTo: false,
+    plural: true,
+    other: false,
+    anyNumber: true,
+  }),
+);
+
+/**
+ * "target instant spell, sorcery spell, activated ability, or triggered ability" (Return the Favor, CR 707.10, 113.3b, 113.3c): any instant or sorcery spell, or any activated or triggered ability, of
+ * any controller. An ability on the stack is an activated or a triggered ability (the engine's `stackKind` 'ability'), so the last two words are one member.
+ */
+const TARGET_SPELL_OR_ABILITY = node<RegExpExecArray, IrNoun>(
+  'effect.copy-spell',
+  pattern(
+    new RegExp(
+      `target instant spell, sorcery spell, activated ability, or triggered ability${BOUNDARY}`,
+      'iu',
+    ),
+  ),
+  (m) => ({
+    kind: 'noun',
+    det: 'target',
+    filter: {
+      zone: 'stack',
+      anyOf: [
+        { stackKind: 'spell', types: ['instant'], raw: 'instant spell' },
+        { stackKind: 'spell', types: ['sorcery'], raw: 'sorcery spell' },
+        { stackKind: 'ability', raw: 'activated or triggered ability' },
+      ],
+      raw: m[0],
+    },
     upTo: false,
     plural: false,
     other: false,
@@ -143,6 +231,23 @@ const AND_NEW_TARGETS = quiet(
   pattern(/,? and you may choose new targets for the copy(?![\p{L}\p{N}])(?!,| and\b| then\b)/iu),
 );
 
+/**
+ * "~": the spell with the cast trigger, said by its own name (Ancestral Communion: "When you cast ~ while you control your commander, copy ~"): the same anaphor as "it" for the binding
+ * pass, which makes it the spell of the trigger; the lowering refuses it anywhere that did not. Only before the end of the sentence.
+ */
+const SELF_SPELL = node<RegExpExecArray, IrNoun>(
+  'effect.copy-spell',
+  pattern(/~(?=\.|$)/u),
+  () => ({
+    kind: 'noun',
+    det: 'anaphor',
+    filter: { raw: 'it' },
+    upTo: false,
+    plural: false,
+    other: false,
+  }),
+);
+
 /** "it": the spell whose casting triggered the ability (Quandrix Unlimited group E); the lowering refuses it anywhere the binding pass did not make it that spell. */
 const IT_SPELL = node<RegExpExecArray, IrNoun>(
   'effect.copy-spell',
@@ -198,6 +303,10 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
     // Quandrix Unlimited group E (Owlin Spiralmancer): "it" is the spell of the cast trigger.
     'copy it',
     'copy it. you may choose new targets for the copy',
+    // Ancestral Communion (CR 707.10, 707.10c): the spell with the cast trigger, said by its name, and a single new target.
+    'copy ~',
+    'copy ~. you may choose new targets for the copy',
+    'copy ~. you may choose a new target for the copy',
     'copy it and you may choose new targets for the copy',
     'copy that spell if it targets a permanent or player, and you may choose new targets for the copy',
     "copy that spell if it targets a permanent or player, and you may choose new targets for the copy. if you don't copy a spell this way, draw a card",
@@ -212,8 +321,34 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
     // Nalfeshnee (CR 707.10f, 613.1f): what the token a copy of a permanent spell becomes has.
     'copy it. you may choose new targets for the copy. if it’s a permanent spell, the copy gains haste and "at the beginning of the end step, sacrifice ~."',
     'copy it. if it\'s a permanent spell, the copy gains haste and "at the beginning of the end step, sacrifice ~."',
+    // Choreographed Sparks (CR 707.10f, 613.1f): the copy of a target creature spell becomes a token that has these.
+    'copy target creature spell you control. the copy gains haste and "at the beginning of the end step, sacrifice ~."',
+    // Spinerock Tyrant (CR 707.10, 613.1f): the spell of the trigger and its copy gain keywords.
+    'copy it. if you do, those spells gain wither',
+    'copy it. if you do, those spells gain wither. you may choose new targets for the copy',
+    'copy that spell. if you do, those spells gain deathtouch and lifelink',
+    // Return the Favor (CR 707.10, 113.3b, 113.3c): a spell or an ability of any controller.
+    'copy target instant spell, sorcery spell, activated ability, or triggered ability. you may choose new targets for the copy',
+    'copy target instant spell, sorcery spell, activated ability, or triggered ability',
+    // Display of Power (CR 115.1, 707.10, 707.10c): a copy of each of any number of target spells.
+    'copy any number of target instant and/or sorcery spells',
+    'copy any number of target instant and/or sorcery spells. you may choose new targets for the copies',
   ],
   rejects: [
+    'copy it. the copy gains haste and "at the beginning of the end step, sacrifice ~."',
+    'copy target creature spell you control. if it’s a permanent spell, the copy gains haste and "at the beginning of the end step, sacrifice ~."',
+    'copy target creature spell you control. the copy gains flying and "at the beginning of the end step, sacrifice ~."',
+    'copy any number of target instant and/or sorcery spells. the copy gains haste and "at the beginning of the end step, sacrifice ~."',
+    'copy any number of target instant and/or sorcery spells. you may choose new targets for the copy',
+    'copy any number of target instant or sorcery spells',
+    'copy any number of target spells',
+    'copy any number of target instant and/or sorcery spells twice',
+    'copy any number of target instant and/or sorcery spells and you may choose new targets for the copies',
+    'copy target instant or sorcery spell. if you do, those spells gain wither',
+    'copy it. if you do, those spells gain wither until end of turn',
+    'copy it twice. if you do, those spells gain wither',
+    'copy it. if you do, that spell gains wither',
+    'copy it. if you do, those spells gain',
     "copy that spell, then return it to its owner's hand",
     'copy target instant or sorcery spell, then return it to your hand',
     'copy target instant or sorcery spell and draw a card',
@@ -225,9 +360,16 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
     'copy target triggered ability you control twice and you may choose new targets for the copies',
     'copy that spell twice',
     'copy target instant or sorcery spell. you may choose a new target for the copy',
+    'copy it. you may choose a new target for the copy',
+    'copy that spell. you may choose a new target for the copy',
+    'copy ~. you may choose a new target for the copies',
+    'copy ~. you may choose a new target for the copy. you may choose a new target for the copy',
+    'copy ~ twice',
+    'copy ~ and you may choose a new target for the copy',
+    'copy ~ for each creature you control',
+    'copy ~ itself',
     'copy target instant or sorcery spell you don’t control',
     'copy target instant or sorcery spell with mana value X or less',
-    'copy target instant spell, sorcery spell, activated ability, or triggered ability',
     'copy target activated ability you control',
     'copy target triggered ability',
     'copy target permanent spell',
@@ -269,27 +411,67 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
           sequence(
             literal('copy '),
             (c, p) => {
+              const either = TARGET_SPELL_OR_ABILITY(c, p);
+              if (either.ok) return either;
               const target = TARGET_SPELL(c, p);
               if (target.ok) return target;
+              const targets = TARGET_SPELLS(c, p);
+              if (targets.ok) return targets;
               const stackObject = TARGET_STACK_OBJECT(c, p);
               if (stackObject.ok) return stackObject;
               const that = THAT_SPELL(c, p);
-              return that.ok ? that : IT_SPELL(c, p);
+              if (that.ok) return that;
+              const self = SELF_SPELL(c, p);
+              return self.ok ? self : IT_SPELL(c, p);
             },
             optional(TWICE, null),
             optional(THEN_RETURN, null),
             optional(IF_TARGETS, null),
             optional(AND_NEW_TARGETS, null),
             CLAUSE_END,
+            optional(BOTH_GAIN, null),
             optional(NEW_TARGETS, null),
+            optional(NEW_TARGET_ONE, null),
             optional(COPY_TARGETS_TOKEN, null),
             optional(ELSE_DRAW, null),
-            optional(PERMANENT_GAINS, null),
+            optional(choice(PERMANENT_GAINS, TARGET_GAINS), null),
           ),
         ),
         ({ value }) => {
-          const [, spell, twice, returnIt, ifTargets, andNew, , nextNew, onToken, elseDraw, gains] =
-            value;
+          const [
+            ,
+            spell,
+            twice,
+            returnIt,
+            ifTargets,
+            andNew,
+            ,
+            bothGain,
+            nextNew,
+            nextOne,
+            onToken,
+            elseDraw,
+            gains,
+          ] = value;
+          // Spinerock Tyrant (CR 707.10, 613.1f): "those spells" are the spell of the trigger and its one copy, with nothing else asked of the copy.
+          if (
+            bothGain !== null &&
+            (spell.det !== 'anaphor' ||
+              twice !== null ||
+              returnIt !== null ||
+              ifTargets !== null ||
+              andNew !== null ||
+              onToken !== null ||
+              nextOne !== null ||
+              elseDraw !== null ||
+              gains !== null)
+          ) {
+            return false;
+          }
+          // Ancestral Communion (CR 707.10c): the singular permission is said of the spell itself only, once, and not beside the plural one.
+          if (nextOne !== null && (!ctx.text.startsWith('copy ~', pos) || nextNew !== null)) {
+            return false;
+          }
           // Mister Fantastic (CR 707.10): "twice" is said of a target ability on the stack, and the copies are then "the copies" (a single copy "the copy").
           if (twice !== null) {
             if (
@@ -306,11 +488,26 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
               return false;
             }
           }
-          if (nextNew !== null && (twice !== null) !== /copies/iu.test(nextNew[0])) return false;
+          // "Any number of target ... spells" has a copy of each, so its sentence says "the copies" (Display of Power); "twice" has two copies of one object.
+          const several = twice !== null || spell.anyNumber === true;
+          if (nextNew !== null && several !== /copies/iu.test(nextNew[0])) return false;
+          if (
+            spell.anyNumber === true &&
+            (returnIt !== null ||
+              ifTargets !== null ||
+              bothGain !== null ||
+              gains !== null ||
+              onToken !== null ||
+              elseDraw !== null ||
+              andNew !== null)
+          )
+            return false;
           // The rider is said of the one copy of the spell of the trigger and nothing else.
           if (
             gains !== null &&
-            (spell.det !== 'anaphor' ||
+            (spell.det !== (gains.forTarget ? 'target' : 'anaphor') ||
+              (gains.forTarget && spell.anyNumber === true) ||
+              twice !== null ||
               returnIt !== null ||
               ifTargets !== null ||
               onToken !== null ||
@@ -338,9 +535,22 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
         },
       ),
       ({ value, span }): Clauses => {
-        const [, spell, twice, returnIt, ifTargets, andNew, , nextNew, onToken, elseDraw, gains] =
-          value;
-        const newTargets = andNew ?? nextNew;
+        const [
+          ,
+          spell,
+          twice,
+          returnIt,
+          ifTargets,
+          andNew,
+          ,
+          bothGain,
+          nextNew,
+          nextOne,
+          onToken,
+          elseDraw,
+          gains,
+        ] = value;
+        const newTargets = andNew ?? nextNew ?? nextOne;
         return [
           makeClause(
             'effect.copy-spell',
@@ -366,7 +576,17 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
               ...(elseDraw === null
                 ? {}
                 : { elseDraw: { kind: 'flag', value: true, span, rule: 'effect.copy-spell' } }),
-              ...(gains === null ? {} : { quoted: gains[1] }),
+              ...(gains === null ? {} : { quoted: gains.quoted }),
+              ...(bothGain === null
+                ? {}
+                : {
+                    bothGain: {
+                      kind: 'keywordList',
+                      names: bothGain.value,
+                      span: bothGain.span,
+                      rule: 'effect.copy-spell',
+                    },
+                  }),
             },
             span,
           ),

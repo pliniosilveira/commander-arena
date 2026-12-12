@@ -112,3 +112,52 @@ describe('what is not read', () => {
     expect(drop(text).ability).toBeDefined();
   });
 });
+
+// Winding Constrictor: "that many plus one of each of those kinds of counters" (every kind of counter, on an artifact or creature you control) and the same for the counters its
+// controller gets. The lines are the real Oracle wordings of Winding Constrictor.
+describe('Winding Constrictor: every kind of counter, and the counters a player gets', () => {
+  const ON_PERMANENTS =
+    'If one or more counters would be put on an artifact or creature you control, that many plus one of each of those kinds of counters are put on that permanent instead.';
+  const ON_PLAYER =
+    'If you would get one or more counters, you get that many plus one of each of those kinds of counters instead.';
+
+  test('the counters on an artifact or creature you control name no kind', () => {
+    expect(abilities(ON_PERMANENTS)).toEqual([
+      {
+        kind: 'replacement',
+        replacement: {
+          kind: 'countersPlus',
+          what: { anyOf: [{ types: ['artifact'] }, { types: ['creature'] }], controller: 'you' },
+          extra: 1,
+        },
+      },
+    ]);
+  });
+
+  test('the counters its controller gets', () => {
+    expect(abilities(ON_PLAYER)).toEqual([
+      { kind: 'replacement', replacement: { kind: 'playerCountersPlus', extra: 1 } },
+    ]);
+  });
+
+  test('both lines of the card, and what is lowered is a valid card', () => {
+    const both = abilities(`${ON_PERMANENTS}\n${ON_PLAYER}`);
+    expect(both.map((a) => (a.kind === 'replacement' ? a.replacement.kind : a.kind))).toEqual([
+      'countersPlus',
+      'playerCountersPlus',
+    ]);
+    const card = syntheticCard('SYNTHETIC Growth Scales');
+    const face = card.faces[0];
+    if (face === undefined) throw new Error('no face');
+    expect(validateCard({ ...card, faces: [{ ...face, abilities: both }] } as never)).toEqual([]);
+  });
+
+  test.each([
+    'If one or more counters would be put on an artifact or creature you control, that many plus one of each of those kinds of counters are put on that permanent instead',
+    'If one or more counters would be put on an artifact or creature an opponent controls, that many plus one of each of those kinds of counters are put on that permanent instead.',
+    'If you would get one or more counters, you get that many plus one of each of those kinds of counters instead if you control a Dragon.',
+    'If an opponent would get one or more counters, they get that many plus one of each of those kinds of counters instead.',
+  ])('%s is not read', (text) => {
+    expect(drop(text).ability).toBeDefined();
+  });
+});

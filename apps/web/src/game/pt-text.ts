@@ -173,6 +173,15 @@ function partOf(amount: PtAmount | StaticPtAmount, ctx: AmountContext = {}): Par
       where: among === null ? UNKNOWN : `the greatest mana value among ${among}`,
     };
   }
+  if (amount.kind === 'graveyardsWithAtLeast') {
+    // CR 404.1 (Master's Councillors): "+2/+0 for each graveyard with seven or more cards in it".
+    const factor = amount.factor ?? 1;
+    return {
+      sign: signOf(factor),
+      mag: String(Math.abs(factor)),
+      each: `for each graveyard with ${amount.atLeast} or more cards in it`,
+    };
+  }
   if (amount.kind === 'times') {
     const { factor, of } = amount;
     if (typeof of === 'number') return partOf(factor * of, ctx);

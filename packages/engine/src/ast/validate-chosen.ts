@@ -218,6 +218,7 @@ export function chosenIssues(
       reveals += 1;
     } else if (
       a.replacement?.kind === 'entersTappedUnlessPays' ||
+      a.replacement?.kind === 'entersTappedMayGainRad' ||
       a.replacement?.kind === 'entersAsCopy' ||
       (a.replacement?.kind === 'asEntersRemoveCounters' && a.replacement.all !== true)
     ) {
@@ -239,7 +240,19 @@ export function chosenIssues(
     });
   }
   const used = new Set<Choice>();
-  referencedChoices(abilities, used);
+  for (const a of abilities) {
+    const own = new Set<Choice>();
+    referencedChoices(a, own);
+    // CR 607.2d, 608.2d: "Choose a creature type. You get an emblem with ... of the chosen type ...": an activated or triggered ability that chooses a creature type as
+    // it resolves answers the references of its own effect (the emblem keeps what was chosen, `createEmblem`); another ability of the permanent does not read it.
+    if (
+      (a?.kind === 'activated' || a?.kind === 'triggered') &&
+      asksCreatureTypeWhileResolving((a as { effect?: unknown }).effect)
+    ) {
+      own.delete('creatureType');
+    }
+    for (const c of own) used.add(c);
+  }
   referencedChoices(others, used);
   const resolutionTypeChoice = asksCreatureTypeWhileResolving(others);
   const resolutionColorChoice =

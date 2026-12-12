@@ -69,7 +69,7 @@
 
 /* The Claude opponent on the start screen (`ClaudeEntry.tsx`) and its page (`ClaudeScreen.tsx`). */
 .scr-claude-entry {
-  margin: -6px 0 0;
+  margin: 0;
   font-size: calc(13px * var(--text-scale));
   color: var(--text-dim);
 }

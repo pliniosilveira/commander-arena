@@ -9,7 +9,7 @@ import { defineRule, family } from '../registry';
 import { permanentOrAttachedSubject } from './subjects';
 
 /** The tests a trigger may be said "while" of: the counts of permanents, a commander, the life total. */
-const WHILE_CONDITIONS = [
+export const WHILE_CONDITIONS = [
   'condition.control-a',
   'condition.dont-control-a',
   'condition.control-at-least',

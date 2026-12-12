@@ -575,6 +575,8 @@ export interface SeatView {
   readonly ringTempted?: number;
   /** This player has the city's blessing (CR 702.131c, D-264): public, kept for the rest of the game. Absent until they get it. */
   readonly citysBlessing?: true;
+  /** This player has an enduring story (Storied): public, kept for the rest of the game. Absent until they get it. */
+  readonly enduringStory?: true;
   /** The dungeon this player is in and the room their venture marker is on (CR 309.4, 701.49): public. Absent while they are in none. */
   readonly dungeon?: DungeonView;
   /** This player's speed (CR 702.179b): 1 to 4. Public. Absent until they have one. */
@@ -640,6 +642,14 @@ export interface GameView {
   /** The pending decision, only when it is the viewer's. */
   readonly pending: PendingDecision | null;
   readonly decidingSeat: SeatId | null;
+  /**
+   * The mulligan process while it goes on (CR 103.5, `GameState.mulliganRound`): who has kept, and who has declared a mulligan in the current round. A declaration is
+   * public. Absent once every player has kept.
+   */
+  readonly mulliganRound?: {
+    readonly kept: readonly SeatId[];
+    readonly declared: readonly SeatId[];
+  };
   /**
    * The cards a pending `chooseCards` or `arrangeCards` decision of the viewer offers, in the
    * decision's order (the cards looked at, top first, for an arrangement). A search shows its
@@ -801,14 +811,19 @@ function hideawayLooker(state: GameState, obj: GameObject): SeatId | null {
 
 /**
  * True when `viewer` may not look at the card `obj` in exile (it is shown as "Face-down card"): a foretold card is known to its owner alone
- * (CR 702.143a, D-128), and a card Hideaway exiled face down may be looked at only by the player who controls the permanent that exiled it, for
- * as long as that permanent is on the battlefield; nobody else, and nobody once it left (CR 702.75a, D-145). `determinize` reads it too.
+ * (CR 702.143a, D-128), and a card Hideaway exiled face down may be looked at by the player who controls the permanent that exiled it while it is
+ * on the battlefield (CR 702.75a, D-145) and by every player who has been allowed to look at it, until it leaves exile (CR 406.3, `lookers`);
+ * nobody else. `determinize` reads it too.
  */
 export function isFaceDownTo(state: GameState, obj: GameObject, viewer: SeatId): boolean {
   if (isForetold(obj) && obj.owner !== viewer) return true;
   // CR 406.3 (D-187): a card an effect exiled face down can be examined only by the players that effect allowed to look at it.
   if (obj.exiledFaceDown === true && obj.lookers?.includes(viewer) !== true) return true;
-  return obj.hideaway !== undefined && hideawayLooker(state, obj) !== viewer;
+  return (
+    obj.hideaway !== undefined &&
+    obj.lookers?.includes(viewer) !== true &&
+    hideawayLooker(state, obj) !== viewer
+  );
 }
 
 /** The special actions of a card in a hand (`ObjectView.specialActions`). */
@@ -1182,6 +1197,7 @@ export function getView(state: GameState, viewer: SeatId): GameView {
       ...companionViewOf(state, s.id),
       ...(s.ring === undefined ? {} : { ringTempted: s.ring.tempted }),
       ...(s.citysBlessing === true ? { citysBlessing: true as const } : {}),
+      ...(s.enduringStory === true ? { enduringStory: true as const } : {}),
       ...(s.dungeon === undefined ? {} : { dungeon: dungeonViewOf(s.dungeon) }),
       ...(s.speed === undefined ? {} : { speed: s.speed }),
       ...(s.energy === undefined ? {} : { energy: s.energy }),
@@ -1267,6 +1283,7 @@ export function getView(state: GameState, viewer: SeatId): GameView {
           : pending
         : null,
     decidingSeat: pending?.seat ?? null,
+    ...(state.mulliganRound === undefined ? {} : { mulliganRound: state.mulliganRound }),
     ...(choosing !== null && choosing.seat === viewer
       ? { pendingCards: choosing.cards.map((id) => objectView(state, id, viewer)) }
       : {}),

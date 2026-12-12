@@ -78,6 +78,8 @@ export function triggerHasPlayer(t: Trigger): boolean {
     case 'rollsDice':
     case 'winsCoinFlip':
     case 'winsClash':
+    case 'revealsDrawn':
+    case 'becomesMonarch':
     case 'losesGame':
       return true;
     // The active player of the step (CR 102.1, 603.2b): "that player" in "at the beginning of each opponent's end step".

@@ -1,110 +1,180 @@
 /**
- * What an activated ability costs as it is activated (CR 601.2f, 602.2b, D-135): the amounts of its `payLife` costs ("Pay life
- * equal to the number of colors in your commanders' color identity") worked out once, and the reduction of its generic mana
- * ("This ability costs {4} less to activate if an opponent controls four or more nonbasic lands") applied when its condition
- * holds. The result is the ability as it is put on the stack and paid, with numbers for amounts and no `costReducedIf`, so the
- * rest of the activation code (`breakDown`, `costRefusal`) reads a plain cost and the stack object shows what was paid. Used by
- * `activationRefusal` (a cost that can be paid is one the engine offers) and by `beginActivate`.
+ * What an activated ability costs as it is activated (CR 601.2f, 602.2b, D-135). Two steps:
+ * - as the activation begins, the amounts of its `payLife` costs ("Pay life equal to the number of colors in your commanders' color identity") are worked out once
+ *   (`workedOutAbility`);
+ * - once X is announced and the targets are chosen (CR 602.2b, 601.2b-c), the mana of the total cost is determined (`abilityManaCost`): the mana cost with X as the
+ *   generic mana announced (CR 107.3a), plus every increase, minus every reduction, in the order that leaves the least to pay (CR 601.2f: the player applies the
+ *   reductions in any order). The activation keeps that mana as locked in (`ActivationContext.mana`), and the ability on the stack shows it (`settledAbility`).
+ * `activationRefusal` asks the same questions of the state as it is, so a cost that can be paid is one the engine offers.
  */
 import type { Cost } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import { opponentsOf } from '../state/ops';
 import type { ActivatedAbility, GameObject, GameState } from '../state/types';
 import { amountOf } from './amounts';
-import { reduceGeneric } from './cast-cost';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
 import { abilityIncreaseSources, abilityReductionSources } from './derive-statics';
 import { matchesFilter } from './select';
+import { reduceGeneric, withX, xSymbolCount } from './x-value';
 
-/** CR 601.2f: the generic mana of the first mana cost goes down by `by` (never below zero); later mana costs are untouched. */
-export function reducedCosts(costs: readonly Cost[], by: number): readonly Cost[] {
-  const at = costs.findIndex((c) => c.kind === 'mana');
-  return costs.map((c, i) =>
-    i === at && c.kind === 'mana' ? { ...c, symbols: reduceGeneric(c.symbols, by) } : c,
-  );
-}
-
-/** CR 601.2f: generic mana is added to the first mana cost (merged into its generic number), or becomes a mana cost of its own when the ability has none. */
-function increasedCosts(costs: readonly Cost[], by: number): readonly Cost[] {
-  const at = costs.findIndex((c) => c.kind === 'mana');
-  if (at < 0) return [...costs, { kind: 'mana', symbols: [String(by)] }];
-  return costs.map((c, i) => {
-    if (i !== at || c.kind !== 'mana') return c;
-    const generic = c.symbols.findIndex((s) => /^\d+$/u.test(s));
-    if (generic < 0) return { ...c, symbols: [String(by), ...c.symbols] };
-    return {
-      ...c,
-      symbols: c.symbols.map((s, k) => (k === generic ? String(Number(s) + by) : s)),
-    };
-  });
-}
+const NUMERIC = /^\d+$/u;
 
 /**
- * The ability with its costs as they stand for `seat` activating it from `source` now. The ability itself when nothing needs
- * working out (the usual case): the same object comes back.
+ * The ability with the amounts of its `payLife` costs worked out for `seat` activating it from `source` now (D-135); the ability itself when it has none to work out (the
+ * usual case): the same object comes back. Its mana and its own reductions are left as they are, for `abilityManaCost`.
  */
-export function adjustedAbility(
+export function workedOutAbility(
   state: GameState,
   seat: SeatId,
   source: GameObject,
   ability: ActivatedAbility,
 ): ActivatedAbility {
-  const worked = ability.cost.some((c) => c.kind === 'payLife' && typeof c.amount !== 'number');
-  // CR 601.2f, 602.2b (Tithe Taker): a tax on every activated ability that is not a mana ability needs no target to be known.
-  const taxed = untargetedIncreaseFor(state, seat);
-  // D-461: the reduction of a permanent's static ability for the activated abilities of cards in a graveyard.
-  const { by: staticsBy, floor } = objectsReductionFor(state, seat, source);
-  // CR 702.142a (Dragonkin Berserker): the Boast abilities of the activator cost less.
-  let byStatics = staticsBy + boastReductionFor(state, seat, ability);
-  if (
-    !worked &&
-    ability.costReducedIf === undefined &&
-    ability.costReducedBy === undefined &&
-    byStatics === 0 &&
-    taxed === 0
-  ) {
+  if (!ability.cost.some((c) => c.kind === 'payLife' && typeof c.amount !== 'number')) {
     return ability;
   }
   const ctx = { controller: seat, source: source.id };
-  let cost: readonly Cost[] = ability.cost.map((c) =>
-    c.kind === 'payLife' && typeof c.amount !== 'number'
-      ? { ...c, amount: Math.max(0, amountOf(state, c.amount, ctx, [])) }
-      : c,
+  return {
+    ...ability,
+    cost: ability.cost.map((c) =>
+      c.kind === 'payLife' && typeof c.amount !== 'number'
+        ? { ...c, amount: Math.max(0, amountOf(state, c.amount, ctx, [])) }
+        : c,
+    ),
+  };
+}
+
+/** One reduction of generic mana (CR 601.2f, 118.7a): `by` mana, never leaving less than `floor` mana in the cost (0 for no floor). */
+export interface ManaReduction {
+  readonly by: number;
+  readonly floor: number;
+}
+
+/**
+ * CR 601.2f, 602.2b: the mana of the total cost of `ability` (as `workedOutAbility` gives it, with its own reductions) for `seat` activating it from `source` with X `x`
+ * and these targets: the symbols of its mana costs with each {X} as `x` generic mana (CR 107.3a), plus the generic mana of every increase (`untargetedIncreaseFor`,
+ * `increaseFor`), minus every reduction: the ability's own (`costReducedIf`, `costReducedBy`, `costReducedIfTargets`), a Boast reduction, an Equip or targeting reduction
+ * and those of the static abilities of permanents (`objectsReductionsFor`, some with a floor). `ownTargetsMet` assumes the targets the ability's own
+ * `costReducedIfTargets` asks for (the question "may this be activated at all?" assumes the most favourable targets, D-207).
+ */
+export function abilityManaCost(
+  state: GameState,
+  seat: SeatId,
+  source: GameObject,
+  ability: ActivatedAbility,
+  x: number,
+  targets: readonly ObjectId[] = [],
+  ownTargetsMet = false,
+): string[] {
+  // CR 701.67a: the {N} of "Waterbend {N}" is generic mana of the cost, part of which may be paid by tapping.
+  const symbols = ability.cost.flatMap((c) =>
+    c.kind === 'mana' ? withX(c.symbols, x) : c.kind === 'waterbend' ? [String(c.amount)] : [],
   );
-  // CR 601.2f: the increases come before the reductions.
-  if (taxed > 0) cost = increasedCosts(cost, taxed);
-  const { costReducedIf, costReducedBy, ...rest } = ability;
+  // CR 601.2f: the total cost is the cost plus all increases, minus all reductions.
+  const more = untargetedIncreaseFor(state, seat) + increaseFor(state, seat, targets);
+  const ctx = { controller: seat, source: source.id };
+  let free =
+    boastReductionFor(state, seat, ability) + equipReductionFor(state, seat, ability, targets);
+  const { costReducedIf, costReducedBy, costReducedIfTargets } = ability;
   if (costReducedIf !== undefined && evaluateCondition(state, costReducedIf.condition, ctx)) {
-    cost = reducedCosts(cost, costReducedIf.generic);
+    free += costReducedIf.generic;
   }
-  // D-139: "costs {1} less for each other artifact you control": the amount is read as the ability is activated (CR 601.2f).
+  // D-139: "costs {1} less for each other artifact you control": the amount is read as the cost is determined (CR 601.2f).
   if (costReducedBy !== undefined) {
-    const by = amountOf(state, costReducedBy.amount, ctx, []);
-    if (by > 0) cost = reducedCosts(cost, by);
+    free += Math.max(0, amountOf(state, costReducedBy.amount, ctx, []));
   }
-  // Issue 345 (CR 601.2f): "This effect can't reduce the mana in that cost to less than one mana": the reduction of the static ability stops at the floor.
-  if (byStatics > 0 && floor > 0)
-    byStatics = Math.min(byStatics, Math.max(0, manaInCost(cost) - floor));
-  if (byStatics > 0) cost = reducedCosts(cost, byStatics);
+  // Wayta (CR 601.2c, 601.2f): the ability's own reduction by the targets chosen.
+  if (costReducedIfTargets !== undefined) {
+    free += ownTargetsMet
+      ? costReducedIfTargets.generic
+      : ownReductionFor(state, seat, source.id, ability, targets);
+  }
+  const floored: ManaReduction[] = [];
+  for (const r of objectsReductionsFor(state, seat, source)) {
+    if (r.floor > 0) floored.push(r);
+    else free += r.by;
+  }
+  return cheapestTotal(more > 0 ? addGeneric(symbols, more) : symbols, floored, free);
+}
+
+/**
+ * CR 601.2f: the mana left once the reductions are applied in the order that leaves the least to pay (the player may apply them in any order). Every reduction takes
+ * generic mana only (CR 118.7a), so every order leaves the same colored symbols and the orders differ only in how much generic mana is left: no order is better for the
+ * player in another way. A reduction with a floor ("can't reduce the mana in that cost to less than one mana", issue 345) takes the most while the cost is still large, so
+ * the floored reductions go first, the one with the highest floor first, and the reductions without a floor (`free`, their sum) last: those take their whole amount
+ * whenever they come, while any of them coming earlier could only leave a floored one less room.
+ */
+export function cheapestTotal(
+  symbols: readonly string[],
+  floored: readonly ManaReduction[],
+  free: number,
+): string[] {
+  let left: string[] = [...symbols];
+  // `sort` is stable: reductions with the same floor keep their order (which does not change the result).
+  for (const r of [...floored].sort((a, b) => b.floor - a.floor)) {
+    left = reduceGeneric(left, Math.min(r.by, Math.max(0, manaIn(left) - r.floor)));
+  }
+  return reduceGeneric(left, free);
+}
+
+/** How much mana the symbols are (CR 107.4): a generic number counts its value, any other symbol one. */
+function manaIn(symbols: readonly string[]): number {
+  return symbols.reduce((sum, s) => sum + (NUMERIC.test(s) ? Number(s) : 1), 0);
+}
+
+/** CR 601.2f: generic mana added to the cost, merged into its generic number (or a generic number of its own when it has none). */
+function addGeneric(symbols: readonly string[], by: number): string[] {
+  const generic = symbols.findIndex((s) => NUMERIC.test(s));
+  if (generic < 0) return [String(by), ...symbols];
+  return symbols.map((s, k) => (k === generic ? String(Number(s) + by) : s));
+}
+
+/**
+ * The ability as it is put on the stack once its total cost is determined (CR 601.2f, 602.2b): its own reductions are applied (the fields are gone), and, when its mana has
+ * no {X}, its mana costs show the mana `mana` that is paid (merged into the first mana cost; a cost of its own when an increase gave mana to an ability with none). An
+ * ability with an {X} keeps its mana costs as written, so it still has the {X} the announced value is for; the mana paid is the activation's (`ActivationContext.mana`).
+ */
+export function settledAbility(
+  ability: ActivatedAbility,
+  mana: readonly string[],
+): ActivatedAbility {
+  const {
+    costReducedIf: _if,
+    costReducedBy: _by,
+    costReducedIfTargets: _targets,
+    ...rest
+  } = ability;
+  if (ability.cost.some((c) => c.kind === 'mana' && xSymbolCount(c.symbols) > 0)) return rest;
+  // CR 701.67a: a waterbend cost is part of the mana paid, so the costs stay as written and the mana paid is the activation's.
+  if (ability.cost.some((c) => c.kind === 'waterbend')) return rest;
+  const at = ability.cost.findIndex((c) => c.kind === 'mana');
+  let cost: readonly Cost[];
+  if (at < 0) {
+    cost =
+      mana.length === 0 ? ability.cost : [...ability.cost, { kind: 'mana', symbols: [...mana] }];
+  } else {
+    cost = ability.cost.flatMap((c, i): Cost[] => {
+      if (c.kind !== 'mana') return [c];
+      return i === at ? [{ ...c, symbols: [...mana] }] : [];
+    });
+  }
   return { ...rest, cost };
 }
 
 /**
- * "Activated abilities of creature cards in your graveyard cost {1} less to activate" (D-461, CR 601.2f, 118.7): how much the generic mana of an ability of `source`, a card
- * in a graveyard, goes down, from the permanents with an `abilityCostReduction` of `ofObjects` whose filter matches the card (the permanent that has the static ability is the
- * source and its controller is "you", so `controller: 'you'` is its controller's graveyard), or, with `zone: 'battlefield'`, "Activated abilities of Foods you control cost {1} less to
- * activate" (CR 602.2b). The reductions of several permanents add up. 0 for an object in any other zone.
+ * "Activated abilities of creature cards in your graveyard cost {1} less to activate" (D-461, CR 601.2f, 118.7): the reductions of the generic mana of an ability of
+ * `source`, a card in a graveyard, from the permanents with an `abilityCostReduction` of `ofObjects` whose filter matches the card (the permanent that has the static ability
+ * is the source and its controller is "you", so `controller: 'you'` is its controller's graveyard), or, with `zone: 'battlefield'`, "Activated abilities of Foods you control
+ * cost {1} less to activate" (CR 602.2b). Each permanent's reduction is its own, with its own floor (issue 345, `minTotal`). None for an object in any other zone.
  */
-function objectsReductionFor(
+function objectsReductionsFor(
   state: GameState,
   seat: SeatId,
   source: GameObject,
-): { readonly by: number; readonly floor: number } {
+): readonly ManaReduction[] {
   // The abilities of cards in a graveyard (D-461) and of permanents on the battlefield (Foods, CR 602.2b; with a floor, creatures, issue 345).
-  if (source.zone !== 'graveyard' && source.zone !== 'battlefield') return { by: 0, floor: 0 };
-  let by = 0;
-  let floor = 0;
+  if (source.zone !== 'graveyard' && source.zone !== 'battlefield') return [];
+  const out: ManaReduction[] = [];
   for (const s of abilityReductionSources(state)) {
     if (s.objects === undefined) continue;
     // A reduction of the permanents' abilities names the battlefield; one of cards in a graveyard does not reach a permanent.
@@ -118,11 +188,11 @@ function objectsReductionFor(
     }
     const ctx = { controller: controllerOf(state, s.object), source: s.object.id };
     if (matchesFilter(state, source, s.objects, ctx)) {
-      by += Math.max(0, amountOf(state, s.amount, ctx, []));
-      floor = Math.max(floor, s.minTotal ?? 0);
+      const by = Math.max(0, amountOf(state, s.amount, ctx, []));
+      if (by > 0) out.push({ by, floor: s.minTotal ?? 0 });
     }
   }
-  return { by, floor };
+  return out;
 }
 
 /**
@@ -139,16 +209,6 @@ function boastReductionFor(state: GameState, seat: SeatId, ability: ActivatedAbi
     total += Math.max(0, amountOf(state, s.amount, ctx, []));
   }
   return total;
-}
-
-/** How much mana a cost has (CR 107.4): a generic number counts its value, any other symbol one, X nothing. */
-function manaInCost(costs: readonly Cost[]): number {
-  const mana = costs.find((c) => c.kind === 'mana');
-  if (mana?.kind !== 'mana') return 0;
-  return mana.symbols.reduce(
-    (sum, s) => sum + (/^\d+$/u.test(s) ? Number(s) : s === 'X' ? 0 : 1),
-    0,
-  );
 }
 
 /**
@@ -292,24 +352,4 @@ function ownReductionFor(
     }),
   );
   return matching.size >= (own.count ?? 1) ? own.generic : 0;
-}
-
-/**
- * The ability with the cost it has for these targets: the generic mana the opponents' static abilities add (`increaseFor`, CR 601.2f: increases first), then the reduction
- * (`equipReductionFor`, and the ability's own `costReducedIfTargets`, which it then no longer has); the same object when nothing applies.
- */
-export function reducedForTargets(
-  state: GameState,
-  seat: SeatId,
-  ability: ActivatedAbility,
-  targets: readonly ObjectId[],
-  source: ObjectId | null = null,
-): ActivatedAbility {
-  const more = increaseFor(state, seat, targets);
-  const own = source === null ? 0 : ownReductionFor(state, seat, source, ability, targets);
-  const by = equipReductionFor(state, seat, ability, targets) + own;
-  if (more === 0 && by === 0) return ability;
-  const { costReducedIfTargets: _applied, ...rest } = ability;
-  const raised = more > 0 ? increasedCosts(ability.cost, more) : ability.cost;
-  return { ...rest, cost: by > 0 ? reducedCosts(raised, by) : raised };
 }

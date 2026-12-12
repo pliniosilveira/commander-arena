@@ -41,6 +41,10 @@ export interface CostOptions {
   readonly ward?: boolean;
   /** "As an additional cost to cast ~, you may blight 1" (CR 118.8, 701.68a): the optional blight of a spell's additional cost; nowhere else. */
   readonly optionalBlight?: boolean;
+  /** "As an additional cost to cast ~, you may waterbend {6}" (CR 118.8): the optional waterbend of a spell's additional cost; nowhere else. */
+  readonly optionalWaterbend?: boolean;
+  /** "As an additional cost to cast ~, you may collect evidence 8" (CR 701.59a, 118.8): the optional collect evidence of a spell's additional cost; nowhere else. */
+  readonly optionalEvidence?: boolean;
   /** The cost of a Flashback keyword (CR 702.34a, 118.9): "Sacrifice three creatures" is paid as the spell is cast, by the engine's alternative cost; nowhere else but an activated ability. */
   readonly flashback?: boolean;
 }
@@ -112,6 +116,29 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
       return options.ordinary === true || options.ward === true
         ? ok({ kind: 'blight', count: cost.count })
         : failure(cost);
+    case 'waterbend': {
+      // CR 701.67a, 602.2b: "Waterbend {6}: Draw a card." as the cost of an ordinary activated ability.
+      if (options.optionalWaterbend !== true) {
+        if (options.ordinary !== true) return failure(cost);
+        const unsupported = missingFeatures(['cost:waterbend', 'ability:activatedWaterbend']);
+        return unsupported.length > 0
+          ? failure(cost, unsupported)
+          : ok({ kind: 'waterbend', amount: cost.amount });
+      }
+      // CR 118.8: "you may waterbend {6}" as an additional cost to cast a spell; the cast is possible without paying it.
+      const blocked = missingFeatures(['cost:waterbend', 'ability:optionalWaterbend']);
+      return blocked.length > 0
+        ? failure(cost, blocked)
+        : ok({ kind: 'waterbend', amount: cost.amount, optional: true });
+    }
+    case 'collectEvidence': {
+      // CR 118.8, 701.59a: "you may collect evidence 8" as an additional cost to cast a spell; the cast is possible without paying it. Nowhere else.
+      if (options.optionalEvidence !== true) return failure(cost);
+      const blocked = missingFeatures(['cost:collectEvidence', 'ability:optionalCollectEvidence']);
+      return blocked.length > 0
+        ? failure(cost, blocked)
+        : ok({ kind: 'collectEvidence', amount: cost.amount, optional: true });
+    }
     case 'exert':
       // CR 701.43a (issue 144): the cost of a mana ability only; an ordinary activated ability's `costKinds` does not list it, so that reading is refused with its feature.
       return ok({ kind: 'exert' });
@@ -254,9 +281,14 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
     case 'tapPermanentsX': {
       // "Tap X untapped tokens you control" (Hazel of the Rootbloom, CR 107.3, 118.3, 605.3b): the engine's `tapPermanentsX`, the cost of a mana ability whose mana is X in any
       // combination of colors; X is how many the player taps, which nothing else reads, so no other kind of ability has a way to run it.
-      if (options.mana !== true) return failure(cost);
+      // Belisarius Cawl (CR 107.3a, 118.3, 602.2b): in an ordinary activated ability it is the engine's `tapPermanents` with `countX`, the X announced as the ability is activated,
+      // which the effect reads as its own X.
+      if (options.mana !== true && options.ordinary !== true) return failure(cost);
       const filter = lowerFilter(cost.what);
-      return filter.ok ? ok({ kind: 'tapPermanentsX', filter: filter.value }) : filter;
+      if (!filter.ok) return filter;
+      return options.mana === true
+        ? ok({ kind: 'tapPermanentsX', filter: filter.value })
+        : ok({ kind: 'tapPermanents', filter: filter.value, count: 0, countX: true });
     }
     case 'untapPermanents': {
       // "Untap two tapped creatures you control" (CR 701.26b, 118.3): the engine's `untapPermanents`, a cost of an ordinary activated ability.
@@ -497,6 +529,8 @@ export const COST_NEEDS: readonly FeatureRef[] = [
   'cost:untapPermanents',
   'cost:exilePermanent',
   'cost:blight',
+  'cost:waterbend',
+  'cost:collectEvidence',
   'cost:payLife',
   'cost:payXLife',
   'cost:discardX',

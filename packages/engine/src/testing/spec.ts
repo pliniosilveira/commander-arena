@@ -38,6 +38,7 @@ export interface SeatSpec {
   companion: string | null;
   /** The seat has the city's blessing at the start (CR 702.131c, D-264). */
   citysBlessing: boolean;
+  enduringStory: boolean;
   /** The seat's speed at the start (CR 702.179b); null: it has none. */
   speed: number | null;
   /** The dungeon and the room the seat's venture marker is on at the start (CR 309.4); null: the seat is in no dungeon. */
@@ -70,6 +71,7 @@ export function emptySeatSpec(): SeatSpec {
     ring: null,
     companion: null,
     citysBlessing: false,
+    enduringStory: false,
     speed: null,
     dungeon: null,
     commanderDamage: [],

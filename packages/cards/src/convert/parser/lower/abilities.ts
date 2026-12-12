@@ -26,6 +26,7 @@ import {
   plainKeyword,
   typecyclingFilter,
 } from '../rules/keyword/vocabulary';
+import { CREATURE_TYPES } from '../rules/noun/creature-types';
 import { lowerAmount } from './amounts';
 import { lowerEnchant, lowerEnchantPlayer } from './attachments';
 import { lowerCondition } from './conditions';
@@ -78,6 +79,7 @@ const KEYWORD_RULE = {
   flashback: 'keyword.flashback',
   unearth: 'keyword.unearth',
   encore: 'keyword.encore',
+  scavenge: 'keyword.scavenge',
   eternalize: 'keyword.eternalize',
   embalm: 'keyword.embalm',
   echo: 'keyword.echo',
@@ -85,6 +87,7 @@ const KEYWORD_RULE = {
   ward: 'keyword.ward',
   replicate: 'keyword.replicate',
   escalate: 'keyword.escalate',
+  entwine: 'keyword.entwine',
   buyback: 'keyword.buyback',
   offspring: 'keyword.offspring',
   squad: 'keyword.squad',
@@ -104,6 +107,7 @@ type CostedKeyword =
   | 'flashback'
   | 'unearth'
   | 'encore'
+  | 'scavenge'
   | 'eternalize'
   | 'embalm'
   | 'echo'
@@ -111,6 +115,7 @@ type CostedKeyword =
   | 'ward'
   | 'replicate'
   | 'escalate'
+  | 'entwine'
   | 'buyback'
   | 'offspring'
   | 'squad'
@@ -381,11 +386,13 @@ function lowerCostedKeyword(
     name === 'levelUp' ||
     name === 'multikicker' ||
     name === 'encore' ||
+    name === 'scavenge' ||
     name === 'eternalize' ||
     name === 'embalm' ||
     name === 'echo' ||
     name === 'cumulativeUpkeep' ||
     name === 'buyback' ||
+    name === 'entwine' ||
     name === 'offspring' ||
     name === 'squad' ||
     name === 'plot' ||
@@ -788,6 +795,30 @@ function lowerProtection(ability: IrKeyword): LowerResult<readonly Ability[]> {
       rule: 'keyword.line',
     };
   }
+  if (ability.subtypes !== undefined && ability.colors === undefined) {
+    // CR 702.16a, 205.3m (Cybernetica Datasmith): protection from sources that have a creature type.
+    const subtypes = ability.subtypes.filter((t) => CREATURE_TYPES.has(t));
+    if (subtypes.length === 0 || subtypes.length !== ability.subtypes.length) {
+      return failure(ability);
+    }
+    const blockedSubtypes = gate(ability, ['ability:keyword', 'keyword:protection']);
+    if (blockedSubtypes !== null) return blockedSubtypes;
+    return {
+      ok: true,
+      value: [{ kind: 'keyword', keyword: { kind: 'protection', from: 'subtype', subtypes } }],
+      rule: 'keyword.line',
+    };
+  }
+  if (ability.quality === 'everything' && ability.colors === undefined) {
+    // CR 702.16j: protection from each object.
+    const blockedEverything = gate(ability, ['ability:keyword', 'keyword:protection']);
+    if (blockedEverything !== null) return blockedEverything;
+    return {
+      ok: true,
+      value: [{ kind: 'keyword', keyword: { kind: 'protection', from: 'everything' } }],
+      rule: 'keyword.line',
+    };
+  }
   if (ability.quality === 'multicolored' && ability.colors === undefined) {
     // CR 702.16a, 105.2: protection from sources of two or more colors.
     const blockedQuality = gate(ability, ['ability:keyword', 'keyword:protection']);
@@ -883,12 +914,14 @@ export function lowerKeyword(
     ability.name === 'flashback' ||
     ability.name === 'unearth' ||
     ability.name === 'encore' ||
+    ability.name === 'scavenge' ||
     ability.name === 'eternalize' ||
     ability.name === 'embalm' ||
     ability.name === 'echo' ||
     ability.name === 'cumulativeUpkeep' ||
     ability.name === 'replicate' ||
     ability.name === 'escalate' ||
+    ability.name === 'entwine' ||
     ability.name === 'buyback' ||
     ability.name === 'offspring' ||
     ability.name === 'squad' ||
@@ -1079,9 +1112,10 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     // CR 614.1a, 120.3 (Tannuk deck, issue 347): the damage a source the controller controls would deal to an opponent or their permanents is more by this number.
     const amount = event.args.amount;
     const sources = event.args.sources;
+    // Hawkeye, Young Avenger: "plus X, where X is ~'s power", the power of the permanent with the ability as the replacement applies.
+    const plusPower = event.args.plusPower?.kind === 'flag' && event.args.plusPower.value;
     if (
-      amount?.kind !== 'number' ||
-      amount.value < 1 ||
+      (!plusPower && (amount?.kind !== 'number' || amount.value < 1)) ||
       sources?.kind !== 'noun' ||
       event.condition !== undefined
     ) {
@@ -1100,7 +1134,11 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     return built({
       kind: 'damageBonus',
       sources: filter,
-      amount: amount.value,
+      amount: plusPower
+        ? { kind: 'thisPower' as const }
+        : amount?.kind === 'number'
+          ? amount.value
+          : 0,
       ...(noncombat ? { noncombatOnly: true as const } : {}),
       ...(playersOnly ? { opponentPlayersOnly: true as const } : {}),
     });
@@ -1145,7 +1183,7 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     const counter = event.args.counter;
     if (
       objects?.kind !== 'noun' ||
-      counter?.kind !== 'counterSpec' ||
+      (counter !== undefined && counter.kind !== 'counterSpec') ||
       amount?.kind !== 'number' ||
       amount.value < 1 ||
       event.condition !== undefined
@@ -1161,9 +1199,21 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     return built({
       kind: 'countersPlus',
       what: objects.other ? { ...filter, other: true } : filter,
-      counter: counter.name,
+      // Winding Constrictor, "that many plus one of each of those kinds of counters": no kind is named, so every kind is more.
+      ...(counter === undefined ? {} : { counter: counter.name }),
       extra: amount.value,
     });
+  }
+  if (event.verb === 'playerCountersPlus') {
+    // "If you would get one or more counters, you get that many plus one of each of those kinds of counters instead." (Winding Constrictor, CR 614.1a, 122.1): the engine's
+    // `playerCountersPlus` of the permanent, for the counters its controller gets.
+    const amount = event.args.amount;
+    if (amount?.kind !== 'number' || amount.value < 1 || event.condition !== undefined) {
+      return failure(ability);
+    }
+    const blocked = gate(ability, ['ability:replacement', 'replacement:playerCountersPlus']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'playerCountersPlus', extra: amount.value });
   }
   if (event.verb === 'countersDouble') {
     // "If one or more +1/+1 counters would be put on a creature you control, twice that many +1/+1 counters are put on that creature instead." (Branching Evolution, CR 614.1a,
@@ -1213,6 +1263,16 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     const blocked = gate(ability, ['ability:replacement', 'replacement:exploreAgain']);
     if (blocked !== null) return blocked;
     return built({ kind: 'exploreAgain' });
+  }
+  if (event.verb === 'loseGameInstead') {
+    // CR 104.3, 614.1a, 119.5 (The Golden Throne): the controller would lose the game; the permanent is exiled and their life total becomes the number.
+    const amount = event.args.amount;
+    if (amount?.kind !== 'number' || amount.value < 1 || event.condition !== undefined) {
+      return failure(ability);
+    }
+    const blocked = gate(ability, ['ability:replacement', 'replacement:loseGameInstead']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'loseGameInstead', lifeTotal: amount.value });
   }
   if (event.verb === 'lifeGainDouble') {
     if (event.condition !== undefined || Object.keys(event.args).length > 0)
@@ -1292,6 +1352,14 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       kind: 'entersTappedUnlessPays',
       cost: [{ kind: 'payLife', amount: amount.value }],
     });
+  }
+  if (event.verb === 'entersTappedMayGainRad') {
+    // CR 614.1d, 122.1i (Mariposa Military Base): "You may have ~ enter tapped. If you do, you get two rad counters."
+    const amount = event.args.amount;
+    if (amount?.kind !== 'number' || amount.value < 1) return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:entersTappedMayGainRad']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'entersTappedMayGainRad', rad: amount.value });
   }
   if (event.verb === 'entersPrepared') {
     // CR 722.3a (stage P56, D-214): the designation and the copy of the prepare spell; the engine checks the layout.
@@ -1642,7 +1710,7 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
         : {}),
     });
   }
-  if (event.verb === 'drawInstead') {
+  if (event.verb === 'drawInstead' || event.verb === 'drawInsteadAlways') {
     // "If you would draw a card except the first one you draw in each of your draw steps, draw two cards instead." (Hashaton deck group 3, D-379, CR 614.1a, 614.11,
     // 504.1): the engine's `drawInstead` of the permanent, with the number of cards the text says.
     const amount = event.args.amount;
@@ -1651,7 +1719,12 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     }
     const blocked = gate(ability, ['ability:replacement', 'replacement:drawInstead']);
     if (blocked !== null) return blocked;
-    return built({ kind: 'drawInstead', count: amount.value, exceptFirstInDrawStep: true });
+    // "If you would draw a card, draw two cards instead." (Thought Reflection, CR 614.1a, 614.11): no exception, every draw is replaced.
+    return built(
+      event.verb === 'drawInstead'
+        ? { kind: 'drawInstead', count: amount.value, exceptFirstInDrawStep: true }
+        : { kind: 'drawInstead', count: amount.value },
+    );
   }
   if (event.verb === 'drawRedirect') {
     // "If an opponent would draw a card except the first one they draw in each of their draw steps, instead that player skips that draw and you draw a card." (Notion Thief, CR
@@ -1674,7 +1747,13 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (event.condition !== undefined) return failure(ability);
     const blocked = gate(ability, ['ability:replacement', 'replacement:drawRevealUntil']);
     if (blocked !== null) return blocked;
-    return built({ kind: 'drawRevealUntil' });
+    // Pavel Chekov, First Posting: "... on the bottom of your library in a random order": the seeded generator orders the cards (CR 401.4).
+    const random = event.args.random;
+    return built(
+      random?.kind === 'flag' && random.value
+        ? { kind: 'drawRevealUntil', bottom: 'random' }
+        : { kind: 'drawRevealUntil' },
+    );
   }
   if (event.verb === 'tokensInstead' && event.args.eachOf !== undefined) {
     // "If you would create a Clue, Food, or Treasure token, instead create one of each." (Most Wanted deck group 2, Academy Manufactor, CR 614.1a, 614.5): the engine's
@@ -2171,6 +2250,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:flashback',
   'keyword:unearth',
   'keyword:encore',
+  'keyword:scavenge',
   'keyword:eternalize',
   'keyword:embalm',
   'keyword:devour',
@@ -2188,6 +2268,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:hideaway',
   'keyword:vanishing',
   'keyword:escalate',
+  'keyword:entwine',
   'keyword:replicate',
   'keyword:buyback',
   'keyword:offspring',
@@ -2212,6 +2293,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:exileInsteadOfGraveyard',
   'replacement:exileUnlessCastWithMana',
   'replacement:entersTappedUnlessPays',
+  'replacement:entersTappedMayGainRad',
   'replacement:entersTappedUnlessReveals',
   'replacement:asEntersChoose',
   'replacement:asEntersRemoveCounters',
@@ -2222,6 +2304,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:tokensInstead',
   'replacement:countersPlus',
   'replacement:countersDouble',
+  'replacement:playerCountersPlus',
   'replacement:damageBonus',
   'replacement:damageDouble',
   'replacement:drawInstead',

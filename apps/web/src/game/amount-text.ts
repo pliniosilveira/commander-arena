@@ -71,11 +71,15 @@ function possessive(ref: ObjectRef, ctx: AmountContext): string {
     case 'removedFromCombat':
       return 'their';
     case 'sacrificedCost':
+    case 'sacrificedCostCard':
       // D-133: the permanent sacrificed to pay the cost ("the sacrificed creature's power").
       return "the sacrificed creature's";
     case 'sacrificed':
       // D-177: the permanent an earlier sacrifice of the same resolution sacrificed ("that creature's power").
       return "the sacrificed creature's";
+    case 'movedFrom':
+      // CR 608.2h (First Responder): the creature an earlier return of the same resolution returned, as it last was ("that creature's power").
+      return "that creature's";
     case 'attached':
       // D-139: the permanent an Aura or Equipment is attached to.
       return `${attachedText(ctx.self)}'s`;
@@ -131,8 +135,11 @@ function objectPronoun(ref: ObjectRef, ctx: AmountContext): string {
     case 'convokers':
       return 'each creature that convoked this spell';
     case 'sacrificedCost':
+    case 'sacrificedCostCard':
     case 'sacrificed':
       return 'the sacrificed creature';
+    case 'movedFrom':
+      return 'that creature';
     case 'attached':
       return attachedText(ctx.self);
     case 'linkedExile':
@@ -178,6 +185,8 @@ function opponentsWithMore(stat: PlayerStat, fewer: boolean): string {
       return `the number of opponents who control ${more} creatures than you`;
     case 'lands':
       return `the number of opponents who control ${more} lands than you`;
+    case 'radCounters':
+      return `the number of opponents with ${more} rad counters than you`;
   }
 }
 
@@ -192,6 +201,8 @@ function statWords(stat: PlayerStat): string {
       return 'creatures';
     case 'lands':
       return 'lands';
+    case 'radCounters':
+      return 'rad counters';
   }
 }
 
@@ -207,6 +218,9 @@ function thisWayPhrase(what: ThisWayKind): string {
     case 'destroyedOwnCreatures':
       // Kaya's Wrath: the creatures the controller controlled that the destroy really destroyed.
       return 'the number of creatures you controlled that were destroyed this way';
+    case 'returnedToHand':
+      // The Eagles Are Coming!: the creatures an earlier return put into a hand, tokens included.
+      return 'the number of creatures returned to your hand this way';
     case 'exiledCreatures':
       // Issue 81 (Mass Polymorph): the creatures an earlier exile exiled, tokens included.
       return 'the number of creatures exiled this way';
@@ -533,6 +547,11 @@ export function amountPhrase(amount: Amount, ctx: AmountContext = {}): string {
     case 'energyPaidOrLostThisTurn':
       // CR 107.14 (Blaster Hulk): "for each {E} you've paid or lost this turn".
       return "the amount of {E} you've paid or lost this turn";
+    case 'radCounters':
+      // CR 122.1i, 728.1: "the number of rad counters you have" / "the total number of rad counters among players".
+      return amount.players.kind === 'you'
+        ? 'the number of rad counters you have'
+        : 'the total number of rad counters among players';
     case 'experienceCounters':
       // CR 122.1: "the number of experience counters you have".
       return 'the number of experience counters you have';

@@ -44,6 +44,7 @@ import { COUNTER_BLITZ_C_NOUN_RULES } from './counter-blitz-c';
 import { CREATIVE_ENERGY_B_NOUN_RULES } from './creative-energy-b';
 import { CREATURE_LAND_PAIR_NOUN_RULES } from './creature-land-pair';
 import { CREATURES_NAMED_NOUN_RULES } from './creatures-named';
+import { CREATURES_THAT_ARE_EQUIPPED_NOUN_RULES } from './creatures-that-are-equipped';
 import { CROSS_ZONE_NOUN_RULES } from './cross-zone';
 import { DANITHA_G3_NOUN_RULES } from './danitha-g3';
 import { DEALT_DAMAGE_TO_YOU_NOUN_RULES } from './dealt-damage-to-you';
@@ -74,6 +75,7 @@ import {
   HYLDA_G2_TARGET_NOUN_RULES,
 } from './hylda-g2';
 import { HYLDA_G3_NOUN_RULES } from './hylda-g3';
+import { JUDITH_REANIMATE_NOUN_RULES } from './judith-reanimate';
 import { KLINGON_FURY_NOUN_RULES } from './klingon-fury';
 import { KORVOLD_EARLY_NOUN_RULES, KORVOLD_NOUN_RULES } from './korvold';
 import { LIBRARY_NOUN_RULES } from './library';
@@ -125,6 +127,7 @@ import { STACK_ABILITY_EARLY_NOUN_RULES, STACK_ABILITY_NOUN_RULES } from './stac
 import { NOUN_SELF_AND_GROUP, NOUN_SUBTYPE_UNION, SUBJECT_NOUN_RULES } from './subjects';
 import { withSubtypeClause } from './subtype-clause';
 import { TARGET_ISNT_SUBTYPE_NOUN_RULES } from './target-isnt-subtype';
+import { TOTAL_MANA_VALUE_NOUN_RULES } from './total-mana-value';
 import { UNBOUND_B_NOUN_RULES } from './unbound-b';
 import { VAMPIRIC_BLOODLINE_F_NOUN_RULES } from './vampiric-bloodline-f';
 import { VATS_NOUN_RULES } from './vats';
@@ -253,6 +256,20 @@ function targetOf(
         other: true,
       }),
   );
+  // "two other target creatures" (Fleet Captain Christopher Pike, CR 115.1, 115.3, 109.1): exactly that many distinct targets, none of them the source of the ability.
+  const exactlyOther: Parser<Bare> = map(
+    sequence(
+      spanned(satisfy(quantity, (n) => n >= 2)),
+      literal(' other target '),
+      targetPhrase(true),
+    ),
+    ([count, , filter]) =>
+      bare('target', filter, {
+        count: { kind: 'number', value: count.value, span: count.span },
+        plural: true,
+        other: true,
+      }),
+  );
   // "up to that many target creatures" (stage P41, D-188, CR 603.12): the number is what a sacrifice before a reflexive ability made; always plural,
   // with no count of its own.
   const upToThatMany: Parser<Bare> = map(
@@ -285,6 +302,7 @@ function targetOf(
       oneToThree,
       upToOneOther,
       upToOther,
+      exactlyOther,
       upTo,
       upToThatMany,
       counted,
@@ -588,6 +606,9 @@ export const NOUN_TARGET_GRAVEYARD_CARD = defineRule<IrNoun>({
     "target non-Zombie creature card from an opponent's graveyard",
     // Persist (CR 205.4): a creature card that is not legendary.
     'target nonlegendary creature card from your graveyard',
+    // Loyal Retainers (CR 205.4): a creature card that is legendary.
+    'target legendary creature card from your graveyard',
+    'two target legendary creature cards from your graveyard',
     // Aberrant Return (CR 115.1, 601.2c): at least one and at most three, from any graveyards.
     'one, two, or three target creature cards from graveyards',
     'one, two, or three target creature cards from your graveyard',
@@ -629,6 +650,7 @@ export const NOUN_TARGET_GRAVEYARD_CARD = defineRule<IrNoun>({
     'one, two, three target creature cards from graveyards',
     'one, two, or four target creature cards from graveyards',
     'target nonlegendary nonlegendary creature card from your graveyard',
+    'target legendary legendary creature card from your graveyard',
     'target nonlegendary creature or planeswalker card from your graveyard',
     'target nonlegendary Dragon creature card or Ugin planeswalker card from your graveyard',
     'target Plant or Treefolk card from your graveyard',
@@ -814,6 +836,7 @@ export const NOUN_TARGET_CARD_IN_A_GRAVEYARD = defineRule<IrNoun>({
     // One card only: "two target creature cards in a graveyard", "up to one ..." are other statements. The words about this turn are
     // `noun.target-card-in-a-graveyard-this-turn`.
     return r.value.filter.discardedOrFromLibraryThisTurn === true ||
+      r.value.filter.milledThisTurn === true ||
       r.value.plural ||
       r.value.upTo ||
       r.value.count !== undefined
@@ -857,6 +880,45 @@ export const NOUN_TARGET_CARD_IN_A_GRAVEYARD_THIS_TURN = defineRule<IrNoun>({
     return r.value.plural ||
       (r.value.count !== undefined && !r.value.upTo) ||
       r.value.filter.discardedOrFromLibraryThisTurn !== true
+      ? fail(ctx, pos)
+      : r;
+  },
+});
+
+/**
+ * `noun.target-card-in-a-graveyard-milled` (Tato Farmer, The Master, Transcendent; CR 404.1, 115.1, 701.17a): "target land card in a graveyard that was milled this turn": a card of any
+ * graveyard that was put there this turn by milling (the engine's `milledThisTurn`). One card; the phrase is read only where a rule asks for this noun by its id, and only with the words
+ * about this turn.
+ */
+export const NOUN_TARGET_CARD_IN_A_GRAVEYARD_MILLED = defineRule<IrNoun>({
+  id: 'noun.target-card-in-a-graveyard-milled',
+  family: 'noun',
+  leading: [],
+  cites: ['CR 404.1 (Graveyard)', 'CR 115.1 (Targets)', 'CR 701.17a (Mill)'],
+  examples: [
+    'target land card in a graveyard that was milled this turn',
+    'target creature card in a graveyard that was milled this turn',
+    'target card in a graveyard that was milled this turn',
+  ],
+  rejects: [
+    'target land card in a graveyard',
+    'target land card in a graveyard that was milled',
+    'target land card in a graveyard that was put there from a library this turn',
+    'target land card in your graveyard that was milled this turn',
+    'target land card from a graveyard that was milled this turn',
+    'two target land cards in a graveyard that was milled this turn',
+    'up to one target land card in a graveyard that was milled this turn',
+    'land card in a graveyard that was milled this turn',
+  ],
+  parse: (ctx, pos) => {
+    const r = targetOf('noun.target-card-in-a-graveyard-milled', (plural) =>
+      graveyardPhrase(plural, 'inAny'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return r.value.plural ||
+      r.value.upTo ||
+      r.value.count !== undefined ||
+      r.value.filter.milledThisTurn !== true
       ? fail(ctx, pos)
       : r;
   },
@@ -1142,6 +1204,8 @@ export const NOUN_TARGET_PERMANENT = defineRule<IrNoun>({
     'up to two target creatures',
     // Vronos, Masked Inquisitor: none to that many targets, none of them the source.
     'up to two other target planeswalkers you control',
+    // Fleet Captain Christopher Pike (CR 115.3): exactly two distinct targets, neither the source.
+    'two other target creatures',
     // D-295 (CR 115.1, 601.2c): at least one target and at most two.
     'one or two target creatures',
     'one or two target nonland permanents you control',
@@ -1192,6 +1256,9 @@ export const NOUN_TARGET_PERMANENT = defineRule<IrNoun>({
     // Ugin, the Ineffable (CR 105.2, 105.2c): a permanent with at least one color.
     "target permanent that's one or more colors",
     "target creature that's one or more colors",
+    // Callidus Assassin (CR 201.2): the name the source of the ability has.
+    'target creature with the same name as ~',
+    'up to one other target creature with the same name as ~',
   ],
   rejects: [
     'up to one target creatures',
@@ -1247,6 +1314,8 @@ export const NOUN_TARGET_PERMANENT = defineRule<IrNoun>({
     "target green permanent that's one or more colors",
     "target colorless permanent that's one or more colors",
     "target permanent that's one or more color",
+    'target creature with the same name as that creature',
+    'target creature with the same name as',
   ],
   // Stage P48 (D-205): one target may say which colors it has, "target creature or planeswalker that's green or blue".
   parse: targetOf(
@@ -1274,9 +1343,17 @@ export const NOUN_TARGET_PERMANENT = defineRule<IrNoun>({
             map(pattern(new RegExp(` that entered this turn${BOUNDARY}`, 'iu')), () => true),
             false,
           ),
+          // Callidus Assassin (CR 201.2): "up to one other target creature with the same name as ~", the name the source of the ability has (the engine's `sameNameAsSource`).
+          optional(
+            map(pattern(new RegExp(` with the same name as ~${BOUNDARY}`, 'iu')), () => true),
+            false,
+          ),
         ),
-        ([filter, entered]): IrFilter =>
-          entered ? { ...filter, enteredThisTurn: true as const } : filter,
+        ([filter, entered, sameName]): IrFilter => ({
+          ...filter,
+          ...(entered ? { enteredThisTurn: true as const } : {}),
+          ...(sameName ? { sameNameAsSource: true as const } : {}),
+        }),
       );
     },
     true,
@@ -1304,8 +1381,13 @@ export const NOUN_ALL_PERMANENTS = defineRule<IrNoun>({
     'all creatures other than ~',
     'all other permanents except for lands and tokens',
     'all permanents except for lands and tokens',
+    // Scourglass (CR 110.1, 205.2a): the permanents that are neither artifacts nor lands.
+    'all permanents except for artifacts and lands',
   ],
   rejects: [
+    'all permanents except for artifacts',
+    'all creatures except for artifacts and lands',
+    'all other permanents except for artifacts and lands and tokens',
     'all other creatures other than ~',
     'all creatures except for lands and tokens',
     'all nonland permanents except for lands and tokens',
@@ -1340,7 +1422,11 @@ export const NOUN_ALL_PERMANENTS = defineRule<IrNoun>({
           ),
           // Elspeth Tirel (CR 110.1, 111.1): "all other permanents except for lands and tokens", the nonland nontoken permanents; said of bare permanents only.
           optional(
-            map(literal(' except for lands and tokens'), () => true),
+            choice(
+              map(literal(' except for lands and tokens'), () => 'tokens' as const),
+              // Scourglass: "all permanents except for artifacts and lands", the nonartifact nonland permanents.
+              map(literal(' except for artifacts and lands'), () => 'artifacts' as const),
+            ),
             false,
           ),
         ),
@@ -1355,7 +1441,12 @@ export const NOUN_ALL_PERMANENTS = defineRule<IrNoun>({
           ),
       ),
       ([, other, filter, otherThanSelf, except]) => ({
-        filter: except ? { ...filter, notTypes: ['land'], token: false } : filter,
+        filter:
+          except === 'artifacts'
+            ? { ...filter, notTypes: ['artifact', 'land'] }
+            : except
+              ? { ...filter, notTypes: ['land'], token: false }
+              : filter,
         other: other || otherThanSelf,
       }),
     ),
@@ -1584,6 +1675,8 @@ export const NOUN_RULES = [
   ...STACK_ABILITY_NOUN_RULES,
   // Hylda deck, group 3 (issue 42): "any number of target tapped creatures with different controllers", before `noun.any-number-targets`, which would stop at "creatures".
   ...HYLDA_G3_NOUN_RULES,
+  // Rampaging Yao Guai: "any number of target artifacts and/or enchantments with total mana value X or less", also before `noun.any-number-targets`.
+  ...TOTAL_MANA_VALUE_NOUN_RULES,
   // V.A.T.S.: "any number of target creatures with equal toughness", before `noun.any-number-targets`, which would stop at "creatures".
   ...VATS_NOUN_RULES,
   // Stage P32 (D-147): "target commander" before `noun.target-permanent`, whose phrase would stop at "commander".
@@ -1616,6 +1709,7 @@ export const NOUN_RULES = [
   NOUN_TARGET_CARDS_IN_YOUR_GRAVEYARD,
   NOUN_TARGET_CARD_IN_A_GRAVEYARD,
   NOUN_TARGET_CARD_IN_A_GRAVEYARD_THIS_TURN,
+  NOUN_TARGET_CARD_IN_A_GRAVEYARD_MILLED,
   NOUN_TARGET_CARD_IN_OPPONENT_GRAVEYARD_FROM_LIBRARY,
   // Issue 89 (Animate Dead): "creature card in a graveyard" and "creature put onto the battlefield with ~", read by the enchant ability of an Aura only.
   ...AURA_GRAVEYARD_NOUN_RULES,
@@ -1623,6 +1717,7 @@ export const NOUN_RULES = [
   ...HASHATON_G10_NOUN_RULES,
   // Lorehold Spirit deck, group 1 (issue 86): "any number of target cards from your graveyard", read by `effect.shuffle-cards-into-library` only.
   ...LOREHOLD_G1_NOUN_RULES,
+  ...JUDITH_REANIMATE_NOUN_RULES,
   // Lorehold Spirit deck, group 2 (issue 86): "target noncreature, nonland card from your graveyard" (read by `effect.exile` only) and "target card exiled with ~" (read by
   // `effect.cast-exiled-with-self` only).
   ...LOREHOLD_G2_NOUN_RULES,
@@ -1661,6 +1756,8 @@ export const NOUN_RULES = [
   ...DANITHA_G3_NOUN_RULES,
   ...PLANESWALKER_PARTY_NOUN_RULES,
   ...ENCHANTED_BY_YOU_NOUN_RULES,
+  // Long-Lost Lances: "creatures you control that are equipped", whose first words are those of `noun.plain-permanents`.
+  ...CREATURES_THAT_ARE_EQUIPPED_NOUN_RULES,
   // Issue 139 (Daybreak Coronet): "creature with another Aura attached to it", whose first word is that of `noun.bare-permanent`.
   ...VIRTUE_AURA_NOUN_RULES,
   // D-517 (Hylda deck, group 2): "all creatures target player controls", whose first words are those of `noun.all-permanents`.

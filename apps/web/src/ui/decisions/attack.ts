@@ -31,27 +31,42 @@ export function defaultAttackTarget(
 }
 
 /**
- * The attack a declaration starts with: every creature that attacks each combat if able
- * (`mustAttack`, CR 508.1d), at the preferred target where it can. The engine refuses a declaration
- * that leaves one out, so they begin chosen and cannot be taken out (`toggleAttacker`).
+ * The creatures that must attack and stay in the attack: every one in `mustAttack` (CR 508.1d), unless "No more than N creatures can attack each combat" (CR 508.1c)
+ * lets fewer attack than must. Then the player picks which of them attack (the engine checks that the declaration obeys as many requirements as it could) and none is
+ * held in.
  */
-export function requiredAttacks(
-  decision: Pick<DeclareAttackersDecision, 'candidates' | 'mustAttack'>,
-  preferred: AttackTarget | null,
-): readonly AttackPick[] {
-  return decision.candidates.flatMap((c) => {
-    if (!decision.mustAttack.includes(c.attacker)) return [];
-    const target = defaultAttackTarget(c.targets, preferred);
-    return target === null ? [] : [{ attacker: c.attacker, target }];
-  });
+export function heldAttackers(
+  decision: Pick<DeclareAttackersDecision, 'mustAttack' | 'maxAttackers'>,
+): readonly ObjectId[] {
+  return decision.maxAttackers !== undefined && decision.mustAttack.length > decision.maxAttackers
+    ? []
+    : decision.mustAttack;
 }
 
-/** True when this creature must be declared as an attacker (CR 508.1d) and cannot be taken out. */
+/**
+ * The attack a declaration starts with: every creature that attacks each combat if able
+ * (`mustAttack`, CR 508.1d), at the preferred target where it can, as many as the limit on attackers lets attack (CR 508.1c; `mustAttack` lists the creatures under
+ * the most requirements first). The engine refuses a declaration that obeys fewer requirements than it could, so the held ones cannot be taken out (`toggleAttacker`).
+ */
+export function requiredAttacks(
+  decision: Pick<DeclareAttackersDecision, 'candidates' | 'mustAttack' | 'maxAttackers'>,
+  preferred: AttackTarget | null,
+): readonly AttackPick[] {
+  return decision.mustAttack
+    .flatMap((attacker) => {
+      const c = decision.candidates.find((x) => x.attacker === attacker);
+      const target = c === undefined ? null : defaultAttackTarget(c.targets, preferred);
+      return target === null ? [] : [{ attacker, target }];
+    })
+    .slice(0, decision.maxAttackers ?? decision.mustAttack.length);
+}
+
+/** True when this creature must be declared as an attacker (CR 508.1d) and cannot be taken out (`heldAttackers`). */
 export function isRequiredAttacker(
-  decision: Pick<DeclareAttackersDecision, 'mustAttack'>,
+  decision: Pick<DeclareAttackersDecision, 'mustAttack' | 'maxAttackers'>,
   id: ObjectId,
 ): boolean {
-  return decision.mustAttack.includes(id);
+  return heldAttackers(decision).includes(id);
 }
 
 /**
@@ -100,6 +115,63 @@ export function retargetAll(
     );
     return ok === true ? { attacker: p.attacker, target } : p;
   });
+}
+
+/** How many of the chosen attackers attack this target now. */
+export function countAttackersAt(picks: readonly AttackPick[], target: AttackTarget): number {
+  return picks.filter((p) => sameAttackTarget(p.target, target)).length;
+}
+
+/** How many of the chosen attackers the engine lets attack this target, whoever they attack now. */
+export function countAttackersAble(
+  picks: readonly AttackPick[],
+  candidates: Candidates,
+  target: AttackTarget,
+): number {
+  return picks.filter((p) =>
+    candidateOf(candidates, p.attacker)?.targets.some((t) => sameAttackTarget(t, target)),
+  ).length;
+}
+
+/**
+ * Group aiming: makes exactly `count` of the chosen attackers attack `target` (clamped to the ones that may). Attackers already at the target
+ * stay first; more are taken from the other chosen attackers that may attack it, in the order chosen, and extra ones at the target are
+ * sent to `fallback` (or left alone when they cannot go there). Individual targets of the rest are not touched.
+ */
+export function sendAttackers(
+  picks: readonly AttackPick[],
+  candidates: Candidates,
+  target: AttackTarget,
+  count: number,
+  fallback: AttackTarget | null,
+): readonly AttackPick[] {
+  const able = (p: AttackPick) =>
+    candidateOf(candidates, p.attacker)?.targets.some((t) => sameAttackTarget(t, target)) === true;
+  const want = Math.max(
+    0,
+    Math.min(Math.floor(count), countAttackersAble(picks, candidates, target)),
+  );
+  const there = picks.filter((p) => sameAttackTarget(p.target, target));
+  let needed = want - there.length;
+  const keep = new Set(there.slice(0, want).map((p) => p.attacker));
+  const out = picks.map((p) => {
+    if (sameAttackTarget(p.target, target)) {
+      if (keep.has(p.attacker)) return p;
+      const back =
+        fallback === null
+          ? null
+          : defaultAttackTarget(candidateOf(candidates, p.attacker)?.targets ?? [], fallback);
+      return back === null || sameAttackTarget(back, target)
+        ? p
+        : { attacker: p.attacker, target: back };
+    }
+    if (needed > 0 && able(p)) {
+      needed -= 1;
+      return { attacker: p.attacker, target };
+    }
+    return p;
+  });
+  return out;
 }
 
 /** "Attack with all": every candidate attacks, at the preferred target where it can. */

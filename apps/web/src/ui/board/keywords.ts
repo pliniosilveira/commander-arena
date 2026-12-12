@@ -107,6 +107,7 @@ const LABELS: Readonly<Record<string, readonly [short: string, full: string]>> =
   fuse: ['Fus', 'Fuse'],
   // Ascend on a permanent (D-264, CR 702.131b).
   ascend: ['Asc', 'Ascend'],
+  storied: ['Sty', 'Storied'],
   soulbond: ['Sbd', 'Soulbond'],
   // Start your engines! (issue 144, CR 702.179a).
   startYourEngines: ['Eng', 'Start your engines!'],
@@ -349,9 +350,11 @@ const RESTRICTIONS: Readonly<Record<Restriction, readonly [short: string, full: 
   attacksOpponentWithMostLife: ['Atk!', 'Attacks the opponent with the most life'],
   mustBeBlocked: ['Blk!', 'Must be blocked if able'],
   mustBeBlockedByExactlyOne: ['Blk=1', 'Must be blocked by exactly one creature if able'],
+  mustBeBlockedByAll: ['BlkAll', 'All creatures able to block it do so'],
   mustBlock: ['Blk!', 'Must block this turn if able'],
   doesntUntap: ['NoUnt', "Doesn't untap"],
   cantBeCountered: ['NoCtr', "Can't be countered"],
+  cantBeCopied: ['NoCpy', "Can't be copied"],
   // Prismari group 2: "This creature can block only creatures with flying" (CR 509.1b).
   canBlockOnlyFlying: ['BlkFly', 'Can block only creatures with flying'],
   // Abzan Armor group A (CR 609.4, 702.3b, 510.1a).

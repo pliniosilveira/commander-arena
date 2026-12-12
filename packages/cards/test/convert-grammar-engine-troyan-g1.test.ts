@@ -101,10 +101,20 @@ describe('creatures with flying can not attack you or planeswalkers you control 
     ]);
   });
 
-  test('a condition or a second subject is not read', () => {
+  test('a second subject is not read; a condition on the players-only wording is (Queen Mother Ramonda)', () => {
     expect(
-      dropped("As long as ~ is untapped, creatures with flying can't attack you.", 'creature'),
+      dropped("Creatures with flying can't attack you or Bears can't attack you.", 'creature'),
     ).toBeDefined();
+    expect(
+      readAll("As long as ~ is untapped, creatures with flying can't attack you.", 'creature')
+        .abilities,
+    ).toEqual([
+      {
+        kind: 'static',
+        static: { kind: 'cantAttackYou', creatures: { types: ['creature'], keywords: ['flying'] } },
+        condition: { kind: 'thisMatches', filter: { tapped: false } },
+      },
+    ]);
   });
 
   test('the engine refuses the flyer and lets the ground creature attack', () => {

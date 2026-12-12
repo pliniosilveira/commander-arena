@@ -21,6 +21,7 @@ const DIALOG_LABELS: Readonly<
   kicker: 'Kicker',
   buyback: 'Buyback',
   offspring: 'Offspring',
+  waterbend: 'Waterbend',
   ward: 'Ward',
   counterUnlessPays: 'Counterspell',
   unlessPays: 'Unless you pay',
@@ -30,6 +31,7 @@ const DIALOG_LABELS: Readonly<
   suspend: 'Suspend',
   madness: 'Madness',
   miracleReveal: 'Miracle: reveal',
+  revealDrawn: 'Reveal the card you drew',
   dredge: 'Dredge',
   drawReveal: 'Reveal instead of drawing',
   miracle: 'Miracle',
@@ -73,6 +75,7 @@ export function OptionalDialog({
   const delayed = mayDelayedPrompt(d, index) !== null;
   const prompted =
     d.purpose !== undefined ||
+    d.mayTapForRad !== undefined ||
     delayed ||
     mayEffectPrompt(d, index) !== null ||
     mayBeholdPrompt(d, index) !== null;

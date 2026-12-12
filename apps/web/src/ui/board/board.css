@@ -473,7 +473,7 @@
 .board-zone.board-zone-creatures,
 .board-zone.board-back-others,
 .board-zone.board-back-lands {
-  min-width: calc(600px * var(--text-scale, 1));
+  min-width: calc(900px * var(--text-scale, 1));
   min-height: calc(280px * var(--text-scale, 1));
 }
 
@@ -1020,8 +1020,7 @@
 }
 
 /* Auras and Equipment attached to a permanent (`Attached.tsx`): the host's tile, and behind it one
-   card per attachment, each higher than the one in front of it, so the top of every attachment (its
-   printed title and the top of its art) shows above the host. */
+   card per attachment, each shifted right so half of it shows beside the host. */
 .board-stack {
   position: relative;
   flex: none;
@@ -1040,8 +1039,7 @@
 
 .board-attach {
   position: absolute;
-  left: 0;
-  width: var(--w);
+  top: 0;
   display: flex;
   align-items: flex-start;
   gap: 4px;
@@ -1055,8 +1053,8 @@
   cursor: default;
   background: var(--bg-raised);
   border: 1px solid var(--line);
-  border-radius: 8px 8px 0 0;
-  box-shadow: 0 -2px 6px rgb(0 0 0 / 0.35);
+  border-radius: 8px;
+  box-shadow: 2px 0 6px rgb(0 0 0 / 0.35);
 }
 
 .board-attach.is-clickable {
@@ -1230,9 +1228,7 @@
   /* 108px in a short window; a taller window gives the hand more, and a card shows that much of
      itself (Hand.tsx `shown`): 120px at 1003, the most (128px) from 1067 (issue 137). */
   height: clamp(108px, 12vh, 128px);
-  /* The left 96px are the Log and Settings buttons (styles.css `.log-toggle`): the cards start, and
-     scroll, to the right of them. */
-  padding: 0 12px 0 96px;
+  padding: 0 12px;
   background: linear-gradient(0deg, var(--bg-sunken), var(--bg));
   /* its width is the unit (cqw) of the empty room at the ends of the fan */
   container-type: inline-size;
@@ -1242,14 +1238,18 @@
   display: flex;
   /* safe: a hand wider than the area starts at its left edge and scrolls, it is not cut on both sides */
   justify-content: safe center;
-  align-items: flex-end;
+  align-items: flex-start;
   /* The scroll box clips what leaves it, and a lifted card rises well above the hand: the box is
      taller than the area by that rise (Hand.tsx `handRise`, from the size of the cards and of the area), and the strip above
-     the cards does not take the pointer. */
-  height: calc(100% + var(--hand-rise, 110px));
+     the cards does not take the pointer. It is also taller by the part of a card that sits below the
+     area at rest (`--hand-drop`), so that the cards lie inside it: a card that overflowed it would give it
+     something to scroll, and a click or the focus of a card (Tab) would scroll it up, raising the whole
+     hand over the bottom of your battlefield. The cards start at the top of the area (the padding above
+     them is the rise). */
+  height: calc(100% + var(--hand-rise, 110px) + var(--hand-drop, 0px));
   margin-top: calc(-1 * var(--hand-rise, 110px));
   /* Empty room at both ends, as the rows of the field have: the hand scrolls even when it fits. */
-  padding: 0 50cqw;
+  padding: var(--hand-rise, 110px) 50cqw 0;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
@@ -1266,7 +1266,11 @@
 }
 
 .board-hand-empty {
-  align-self: center;
+  /* In the area, not in the room below it. */
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  height: calc(100% - var(--hand-drop, 0px));
   color: var(--text-dim);
   font-size: calc(12px * var(--text-scale));
 }
@@ -1283,14 +1287,14 @@
   cursor: default;
   z-index: var(--z);
   transform-origin: 50% 100%;
-  transform: translateY(var(--rest-drop));
   transition: transform 0.16s ease;
 }
 
 .board-hand-card:hover,
 .board-hand-card:focus-visible {
   z-index: 60;
-  transform: translateY(-14px) scale(1.2);
+  /* The card lies with its top at the top of the area; its bottom comes up to 14px above the area's. */
+  transform: translateY(calc(-1 * var(--rest-drop, 0px) - 14px)) scale(1.2);
 }
 
 /* ---- Card frame (hand, zone viewer, preview) ------------------------------------------- */
@@ -2152,7 +2156,7 @@
 
 /* ---- The land row: one line, equal basic lands overlapped sideways (LandRow.tsx, lands.ts) ---- */
 
-/* The columns hang from the top of the line: a land with an Aura is taller than the others. */
+/* The columns hang from the top of the line. */
 .board-row-land .board-row-scroll {
   align-items: flex-start;
 }
@@ -2448,6 +2452,13 @@ button.board-pile {
   cursor: pointer;
 }
 
+/* The exile pile while a card in exile may be cast or played: outlined, as the "Play from exile" button says. */
+button.board-pile.has-playable {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: 0 0 10px var(--accent);
+}
+
 button.board-pile:hover,
 button.board-pile:focus-visible {
   outline: 2px solid var(--accent);
@@ -2605,22 +2616,8 @@ button.board-pile:focus-visible {
 /* The slot of a commander that is out of the command zone (on the battlefield, in a graveyard...):
    empty, outlined as a place for a card. */
 .board-cmdr-slot {
+  /* The commander is elsewhere: the slot shows the back of a card (`.board-pile-back` inside it). */
   background: none;
-  border: 1.5px dashed color-mix(in srgb, var(--text-dim) 30%, transparent);
-}
-
-/* A mat on the right of the table has the strip of a mat on the left mirrored: the life at the outer
-   edge, the zones at the edge closer to the middle of the table, in the reverse order (exile innermost),
-   so the two sides of the table are symmetrical. */
-.u-col-2 .board-strip,
-.u-col-2 .board-piles,
-.u-col-2 .board-command.board-zone {
-  flex-direction: row-reverse;
-}
-
-.u-col-2 .board-command.board-zone {
-  margin-left: 0;
-  margin-right: auto;
 }
 
 /*
@@ -2982,4 +2979,11 @@ button.board-pcard:focus-visible {
   background: var(--bg-raised);
   border: 1px solid var(--accent);
   border-radius: 8px;
+}
+
+/* The card of the stack's top inside the stack panel: the panel's own width, under the stack's items. */
+.board-preview-inline {
+  flex: none;
+  margin-top: var(--gap);
+  overflow: visible;
 }

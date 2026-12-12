@@ -4,8 +4,9 @@
  *
  * CR 800.4a, in this order:
  * 1. every continuous effect that gives control of an object to a leaving player ends, so a permanent they took goes back to its owner;
- * 2. every object a leaving player owns leaves the game, from every zone (a spell, an ability and a token with them), with no zone change and so no
- *    "leaves the battlefield" trigger: an object that leaves the game is not an object that moved;
+ * 2. every object a leaving player owns leaves the game, from every zone (a spell, an ability and a token with them). It moves to no zone, but a phased-in
+ *    permanent among them triggers the leaves-the-battlefield abilities of the players still in the game (CR 603.6c, the event `permanentLeftGame`), which look back at
+ *    it as it last existed (CR 603.10a): what each of them was is recorded before any of them leaves;
  * 3. what a leaving player still controls but does not own (a permanent put under their control, a spell cast from another player's zone) is exiled.
  * 4. CR 800.4c: a permanent whose default controller left earlier, held by a leaving player's control effect that has just ended, is exiled too.
  * A trigger of theirs that is waiting is not put on the stack and a delayed trigger of theirs is gone (CR 800.4d); `putTriggersOnStack` drops the ones
@@ -42,15 +43,27 @@ export function leaveGame(
   let state = ended.state;
   const events: GameEvent[] = [...ended.events];
 
-  // 2. CR 800.4a: what they own leaves the game.
+  // 2. CR 800.4a: what they own leaves the game. CR 603.6c, 603.10a: the permanents among them leave together, each seen as it was with the others still there.
+  const permanents = state.battlefield.filter((id) => {
+    const obj = state.objects[id];
+    return obj !== undefined && obj.zone === 'battlefield' && leaving.has(obj.owner);
+  });
+  for (const id of permanents) {
+    const obj = state.objects[id];
+    if (obj !== undefined) state = recordLastKnown(state, obj, permanents);
+  }
   for (const id of Object.keys(state.objects) as ObjectId[]) {
     const obj = state.objects[id];
     if (obj === undefined || !leaving.has(obj.owner)) continue;
-    state = recordLastKnown(state, obj);
+    if (!permanents.includes(id)) state = recordLastKnown(state, obj);
     if (obj.zone === 'battlefield') state = removeFromCombat(state, id).state;
     state = removeFromZone(state, obj);
     const { [id]: _gone, ...rest } = state.objects;
     state = { ...state, objects: rest };
+  }
+  for (const id of permanents) {
+    const owner = state.lki[id]?.object.owner;
+    if (owner !== undefined) events.push({ kind: 'permanentLeftGame', object: id, owner });
   }
   // What was attached to what has left is let go; the state-based actions put an Aura that is left alone into its owner's graveyard (CR 704.5m).
   for (const id of Object.keys(state.objects) as ObjectId[]) {

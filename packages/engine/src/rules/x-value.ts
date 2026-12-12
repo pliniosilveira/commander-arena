@@ -37,6 +37,8 @@ export interface XCost {
   readonly exile?: number;
   /** Energy counters paid for each point of X ("Pay X {E}", CR 107.14, 118.3); absent for none. */
   readonly energy?: number;
+  /** Permanents tapped for each point of X ("Tap X untapped creatures you control", CR 107.3a, 118.3, 602.2b); absent for none. */
+  readonly tap?: number;
 }
 
 export const NO_X: XCost = { mana: 0, life: 0 };
@@ -88,6 +90,7 @@ export function abilityXCost(costs: readonly Cost[]): XCost {
   let discard = 0;
   let removeCounters = 0;
   let energy = 0;
+  let tap = 0;
   for (const c of costs) {
     if (c.kind === 'mana') mana += xSymbolCount(c.symbols);
     else if (c.kind === 'payXLife') life += 1;
@@ -96,6 +99,7 @@ export function abilityXCost(costs: readonly Cost[]): XCost {
     else if (c.kind === 'discard' && c.countX === true) discard += 1;
     else if (c.kind === 'removeCounters' && c.countX === true) removeCounters += 1;
     else if (c.kind === 'energy' && c.countX === true) energy += 1;
+    else if (c.kind === 'tapPermanents' && c.countX === true) tap += 1;
   }
   return {
     mana,
@@ -105,6 +109,7 @@ export function abilityXCost(costs: readonly Cost[]): XCost {
     ...(discard === 0 ? {} : { discard }),
     ...(removeCounters === 0 ? {} : { removeCounters }),
     ...(energy === 0 ? {} : { energy }),
+    ...(tap === 0 ? {} : { tap }),
   };
 }
 
@@ -192,6 +197,10 @@ function spellXCostOfMana(
   // CR 702.34a, 107.3a: a flashback cost equal to the mana cost (a card given flashback, not one that prints it) has the {X} of the mana cost, which is announced as for any cast.
   const flashbackOfManaCost = alternative === 'flashback' && flashbackCostOf(face) === null;
   if (flashbackOfManaCost) return { mana: printed, life, ...extra };
+  // CR 702.152a, 107.3a: a blitz cost equal to the mana cost (a card given blitz, not one that prints it) has the {X} of the mana cost, which is announced as for any cast.
+  if (alternative === 'blitz' && namedAlternativeCostOf(face, 'blitz') === null) {
+    return { mana: printed, life, ...extra };
+  }
   // D-667 (CR 702.81a): a retrace cast pays the mana cost, so an {X} in it is announced as for any cast.
   if (
     alternative !== undefined &&
@@ -215,7 +224,8 @@ export function hasX(cost: XCost): boolean {
       (cost.sacrifice ?? 0) +
       (cost.removeCounters ?? 0) +
       (cost.exile ?? 0) +
-      (cost.energy ?? 0) >
+      (cost.energy ?? 0) +
+      (cost.tap ?? 0) >
     0
   );
 }

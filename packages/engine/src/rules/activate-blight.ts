@@ -13,7 +13,7 @@ import type { ObjectId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { patchObject } from '../state/ops';
 import type { ActivationContext, CastingContext, GameState } from '../state/types';
-import { breakDown } from './activate-costs';
+import { activationCosts } from './activate-costs';
 import { BLIGHT_COUNTER, blightCandidates } from './blight-candidates';
 import { fail, ok, type Result } from './result';
 import { setPending } from './set-pending';
@@ -38,7 +38,7 @@ export function payBlight(state: GameState, events: GameEvent[], next: AfterBlig
   const going = inProgress(state);
   if (!going) return fail('No activation is in progress');
   const { casting, activation } = going;
-  const costs = breakDown(activation.ability.cost, activation.x);
+  const costs = activationCosts(activation);
   if (costs === null || costs.blight === 0) return next(state, events);
   const legal = blightCandidates(state, casting.seat);
   if (legal.length === 0) return fail('You control no creature to put -1/-1 counters on');
@@ -111,7 +111,7 @@ export function answerBlightCost(
   if (activation == null || state.casting?.stage !== 'blight') {
     return fail('No creature is being chosen to blight for a cost');
   }
-  const costs = breakDown(activation.ability.cost, activation.x);
+  const costs = activationCosts(activation);
   if (costs === null || costs.blight === 0) return fail('The ability has no blight cost');
   return chosen({ ...state, pending: null }, [], objects, costs.blight, false, next);
 }

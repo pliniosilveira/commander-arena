@@ -52,7 +52,9 @@ function designationWords(
     ? "the city's blessing"
     : designation === 'initiative'
       ? 'the initiative'
-      : null;
+      : designation === 'enduringStory'
+        ? 'an enduring story'
+        : null;
   if (player.kind === 'you') {
     return had !== null
       ? `you ${negate ? "don't have" : 'have'} ${had}`
@@ -75,6 +77,7 @@ const OPPONENT_AHEAD: Readonly<Record<PlayerStat, string>> = {
   cardsInHand: 'an opponent has more cards in hand than you',
   creatures: 'an opponent controls more creatures than you',
   lands: 'an opponent controls more lands than you',
+  radCounters: 'an opponent has more rad counters than you',
 };
 
 /** "you control a Zombie", "you control 3 or more artifacts", "you don't control a Zombie" (D-133). */
@@ -334,6 +337,9 @@ function wordsOf(condition: Condition, negate: boolean, ctx: AmountContext): str
     case 'giftPromised':
       // CR 702.174k (D-135): "if the gift was promised".
       return negate ? "the gift wasn't promised" : 'the gift was promised';
+    case 'thisMonstrous':
+      // CR 701.37b: "as long as this permanent is monstrous".
+      return negate ? "this permanent isn't monstrous" : 'this permanent is monstrous';
     case 'thisEnteredThisTurn':
       // D-427 (CR 400.7): "as long as this permanent entered this turn".
       return thisEnteredWords(negate);
@@ -415,6 +421,9 @@ function wordsOf(condition: Condition, negate: boolean, ctx: AmountContext): str
     case 'thisDealtDamageThisTurn':
       // CR 120.3 (Chandra, Fire of Kaladesh): the damage this source dealt this turn.
       return `this ${negate ? "hasn't dealt" : 'has dealt'} ${condition.atLeast} or more damage this turn`;
+    case 'thisDealtCombatDamageToPlayerThisTurn':
+      // CR 510.2 (Wave of Rats): this creature dealt combat damage to a player this turn.
+      return `this creature ${negate ? "didn't deal" : 'dealt'} combat damage to a player this turn`;
     case 'attackedWithCreaturesThisTurn':
       // Issue 279 (CR 508.1): "you attacked with three or more creatures this turn".
       return `you ${negate ? "haven't" : 'have'} attacked with ${condition.atLeast} or more creatures this turn`;
@@ -528,6 +537,9 @@ function wordsOf(condition: Condition, negate: boolean, ctx: AmountContext): str
     case 'beforeBlockers':
       // CR 509.1 (Berserker's Frenzy): "if it's before combat or during combat before blockers are declared".
       return `it's ${negate ? 'not ' : ''}before combat or during combat before blockers are declared`;
+    case 'beforeAttackers':
+      // CR 508.1 (Loyal Retainers): "before attackers are declared".
+      return `it's ${negate ? 'not ' : ''}before attackers are declared`;
     case 'yourMainPhase':
       // D-187 (CR 505.1): "if it's your main phase".
       return `it's ${negate ? 'not ' : ''}your main phase`;

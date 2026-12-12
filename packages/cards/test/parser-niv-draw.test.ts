@@ -50,7 +50,7 @@ describe('"If you would draw a card while your library has no cards in it, skip 
   test.each([
     'If an opponent would draw a card, skip that draw instead.',
     'If you would draw two cards, skip that draw instead.',
-    'If you would draw a card, draw two cards instead.',
+    'If you would draw a card, exile it instead.',
     'If you would draw a card while you control a creature, skip that draw instead.',
     'If you would draw a card while your library has no cards in it, skip your draw step instead.',
     'If you would draw a card while your library has no cards in it, skip that draw instead',

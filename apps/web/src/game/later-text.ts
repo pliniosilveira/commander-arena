@@ -120,6 +120,11 @@ export function castNowPrompt(
   return `Cast ${name} for its ${purpose} cost${cost === undefined ? '' : ` ${costWithLife(cost, life)}`}?`;
 }
 
+/** The question of "You may reveal the first card you draw each turn as you draw it" (CR 701.20a): the card just drawn, the first of the turn. */
+export function revealDrawnPrompt(name: string): string {
+  return `Reveal ${name}, the first card you drew this turn?`;
+}
+
 /**
  * Miracle's first question (CR 702.94a, D-274): reveal the card just drawn? Revealing is public and lets the card's trigger go on the
  * stack; the cost is shown as the card's own ({X} stays {X}).

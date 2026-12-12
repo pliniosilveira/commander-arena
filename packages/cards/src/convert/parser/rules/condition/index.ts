@@ -33,6 +33,7 @@ import { ATTACKED_THIS_COMBAT_CONDITION_RULES } from './attacked-this-combat';
 import { ATTACKED_YOU_CONDITION_RULES } from './attacked-you';
 import { ATTACKING_OPPONENTS_CONDITION_RULES } from './attacking-opponents';
 import { AVENGERS_TRIGGERS_CONDITION_RULES } from './avengers-triggers';
+import { BLOCKED_BY_CONDITION_RULES } from './blocked-by';
 import { BRUNA_CONDITION_RULES } from './bruna';
 import { CONDITION_CAST_IN_OWN_MAIN_PHASE } from './cast-phase';
 import { CHOICE_RESULT_CONDITION_RULES } from './choice-results';
@@ -54,11 +55,13 @@ import { DIFFERENT_NAMES_CONDITION_RULES } from './different-names';
 import { DIFFERENT_POWERS_CONDITION_RULES } from './different-powers';
 import { DINOSAUR_CONDITION_RULES } from './dinosaurs';
 import { DRAGON_CONDITION_RULES } from './dragons';
+import { DRAWN_THIS_TURN_CONDITION_RULES } from './drawn-this-turn';
 import { DREW_THIS_WAY_CONDITION_RULES } from './drew-this-way';
 import { EDHREC_CONDITION_RULES } from './edhrec';
 import { ENERGY_PAID_CONDITION_RULES } from './energy-paid';
 import { ENTERED_FROM_GRAVEYARD_CONDITION_RULES } from './entered-from-graveyard';
 import { CONDITION_UNLESS_ESCAPED } from './escaped';
+import { CONDITION_EVIDENCE_COLLECTED } from './evidence-collected';
 import { EXACT_PT_CONDITION_RULES } from './exact-pt';
 import { EXCESS_DAMAGE_CONDITION_RULES } from './excess-damage';
 import { EXILED_WITH_CONDITION_RULES } from './exiled-with';
@@ -94,15 +97,18 @@ import { MANA_VALUE_AT_LEAST_CONDITION_RULES } from './mana-value-at-least';
 import { MARDU_SURGE_CONDITION_RULES } from './mardu-surge';
 import { MELD_CONDITION_RULES } from './meld';
 import { MIND_FLAYARRRS_G8_CONDITION_RULES } from './mind-flayarrrs-g8';
+import { MONARCH_CONDITION_RULES } from './monarch';
 import { NIV_CONDITION_RULES } from './niv';
 import { NO_COUNTERS_CONDITION_RULES } from './no-counters';
 import { NOT_CAST_CONDITION_RULES } from './not-cast';
+import { OBJECT_TEST_CONDITION_RULES } from './object-tests';
 import { PARTY_CONDITION_RULES } from './party';
 import { PLAYED_LAND_CONDITION_RULES } from './played-land';
 import { PRISMARI_G2_CONDITION_RULES } from './prismari-g2';
 import { PRISMARI_G3_CONDITION_RULES } from './prismari-g3';
 import { PUT_WITH_THIS_ABILITY_CONDITION_RULES } from './put-with-this-ability';
 import { QUANDRIX_G_CONDITION_RULES } from './quandrix-g';
+import { RAD_COUNTER_CONDITION_RULES } from './rad-counters';
 import { RECURSION_CONDITION_RULES } from './recursion';
 import { REVOLT_CONDITION_RULES } from './revolt';
 import { RING_TEMPTED_CONDITION_RULES } from './ring-tempted';
@@ -125,6 +131,8 @@ import { THE_PLAYER_CONDITION_RULES } from './the-player';
 import { THEY_ARENT_ATTACKING_YOU_CONDITION_RULES } from './they-arent-attacking-you';
 import { THEY_ATTACKED_YOU_CONDITION_RULES } from './they-attacked-you';
 import { THAT_PLAYER_ATTACKED_YOU_LAST_TURN_CONDITION_RULES } from './they-attacked-you-last-turn';
+import { THIS_MONSTROUS_CONDITION_RULES } from './this-monstrous';
+import { TURF_WAR_CONDITION_RULES } from './turf-war';
 import { UNBOUND_B_CONDITION_RULES } from './unbound-b';
 import { UNBOUND_I_CONDITION_RULES } from './unbound-i';
 import { CONDITION_UNLESS_PAYS, CONDITION_UNLESS_PAYS_REPEAT } from './unless';
@@ -662,6 +670,7 @@ export const CONDITION_RULES = [
   ...LAND_KIND_CONDITION_RULES,
   // Stage P33 (D-150): "you control three or more lands with the same name" before the plain count, whose phrase is a prefix of it.
   ...ANGEL_CONDITION_RULES,
+  ...MONARCH_CONDITION_RULES,
   // Ever-Watching Threshold: "they attacked you and/or a planeswalker you control", the intervening "if" of "an opponent attacks".
   ...THEY_ATTACKED_YOU_CONDITION_RULES,
   // Kytheon: "~ and at least two other creatures attacked this combat".
@@ -689,6 +698,8 @@ export const CONDITION_RULES = [
   ...DIFFERENT_POWERS_CONDITION_RULES,
   // Biovisionary, Liliana's Contract, Maze's End: "you control four or more creatures named ~", "... Demons with different names", before the plain count whose phrase is a prefix of it.
   ...DIFFERENT_NAMES_CONDITION_RULES,
+  // Lyra, Tolarian Archangel (CR 121.1, 603.4): "you've drawn three or more cards this turn".
+  ...DRAWN_THIS_TURN_CONDITION_RULES,
   // Mogis, God of Slaughter: "your devotion to black and red is less than seven".
   ...DEVOTION_CONDITION_RULES,
   // Ahoy Mateys deck, group 8: "you control three or more tapped Pirates and/or Vehicles", before the plain count whose phrase is a prefix of it.
@@ -715,6 +726,8 @@ export const CONDITION_RULES = [
   CONDITION_OPPONENTS_AT_LEAST,
   CONDITION_CONTROL_COMMANDER,
   ...GAME_STATE_CONDITION_RULES,
+  // Nightkin Ambusher, Vexing Radgull (CR 122.1i, 728.1): "defending player has a rad counter", "they don't have any rad counters".
+  ...RAD_COUNTER_CONDITION_RULES,
   ...CHOSEN_PLAYER_CONDITION_RULES,
   ...SELF_STATE_CONDITION_RULES,
   ...LIFE_BELOW_HALF_CONDITION_RULES,
@@ -722,6 +735,8 @@ export const CONDITION_RULES = [
   ...COUNTER_COUNT_CONDITION_RULES,
   // Sauron deck (Uglúk of the White Hand): "that creature was a Goblin or Orc", before `condition.it-matches`, which would stop after "a Goblin".
   ...THAT_WAS_EITHER_CONDITION_RULES,
+  // Sting, the Glinting Dagger (CR 506.4, 509.1g): "it's blocking or blocked by a Goblin or Orc".
+  ...BLOCKED_BY_CONDITION_RULES,
   ...RECURSION_CONDITION_RULES,
   // Veloci-Ramp-Tor deck, group B (issue 137): "a Dinosaur is dealt damage this way" starts like the plain conditions on what an object is.
   ...VELOCI_B_CONDITION_RULES,
@@ -731,6 +746,7 @@ export const CONDITION_RULES = [
   ...RING_TEMPTED_CONDITION_RULES,
   // Stage P32 (D-147): "you don't control another Dinosaur", "the creature you control has trample".
   ...DINOSAUR_CONDITION_RULES,
+  ...OBJECT_TEST_CONDITION_RULES,
   ...EXACT_PT_CONDITION_RULES,
   // Jeskai free-cast cards (issue 100): "you cast it".
   ...JESKAI_CASTFREE_CONDITION_RULES,
@@ -768,6 +784,8 @@ export const CONDITION_RULES = [
   ...EDHREC_CONDITION_RULES,
   // Stage P68 (D-229): "there are fewer than eight cards in your graveyard".
   ...HOFRI_CONDITION_RULES,
+  // Turf War: "that player controls one or more lands with contested counters on them".
+  ...TURF_WAR_CONDITION_RULES,
   ...THAT_PLAYERS_TURN_CONDITION_RULES,
   ...THAT_PLAYER_ATTACKED_YOU_LAST_TURN_CONDITION_RULES,
   // Issue 26 (the Danitha deck, D-403): "you don't put it onto the battlefield".
@@ -778,6 +796,8 @@ export const CONDITION_RULES = [
   ...IF_YOU_CANT_CONDITION_RULES,
   // Issue 26 (the Danitha deck, D-427): "enchanted creature is green", "another Aura is attached to enchanted creature", "~ entered this turn".
   ...DANITHA_G3_CONDITION_RULES,
+  // Fleecemane Lion: "~ is monstrous".
+  ...THIS_MONSTROUS_CONDITION_RULES,
   // Issue 139 (Virtue and Valor): "enchanted permanent is a creature", "~ is enchanted by exactly one Aura".
   ...VIRTUE_AURA_CONDITION_RULES,
   // Issue 89: "it's attacking one of your opponents".
@@ -837,6 +857,7 @@ export const CONDITION_RULES = [
   ...GRAND_LARCENY_C_CONDITION_RULES,
   CONDITION_CAST_IN_OWN_MAIN_PHASE,
   CONDITION_ADDITIONAL_COST_PAID,
+  CONDITION_EVIDENCE_COLLECTED,
   CONDITION_MADNESS_COST_PAID,
   CONDITION_X_AT_LEAST,
   CONDITION_X_EXACTLY,

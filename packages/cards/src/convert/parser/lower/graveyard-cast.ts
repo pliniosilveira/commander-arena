@@ -62,6 +62,32 @@ export const CAST_THIS_FROM_GRAVEYARD: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "You may cast it from your graveyard" (Oskar, Rubbish Reclaimer; CR 701.9a, 608.2g, 601.2): the engine's `castCard` on the card a discard trigger is about (`triggerSubject`), in the
+ * graveyard it went to, paying its mana cost. The effect asks the controller itself, so the "you may" is that question (`acceptsOptional`). "It" is read only as the card of a trigger
+ * about one card discarded by you (`ctx.discardedCardTrigger`).
+ */
+export const CAST_DISCARDED_FROM_GRAVEYARD: Lowering<IrClause, Effects> = {
+  head: 'castDiscardedFromGraveyard',
+  id: 'lower.cast-discarded-from-graveyard',
+  needs: ['effect:castCard', 'selector:triggerSubject'],
+  acceptsOptional: true,
+  lower(clause, ctx) {
+    const what = operand(clause, 'objects');
+    const may = arg(clause, 'may');
+    if (what?.kind !== 'noun' || what.det !== 'triggerSubject' || !ctx.discardedCardTrigger) {
+      return failure(clause);
+    }
+    // The offer is the "you may" of the words (the flag) or one the sentence read before the clause (`optional`); a cast that is not a choice is not run.
+    if (may?.kind !== 'flag' || !(may.value || clause.optional)) return failure(clause);
+    return {
+      ok: true,
+      value: [{ kind: 'castCard', object: { kind: 'triggerSubject' } }],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "You may cast it from your graveyard this turn" (Skyclave Shade; CR 113.6b, 601.2, 611.2a): the engine's `mayCast` of the card with the triggered ability, in the graveyard it works from,
  * until end of turn. The permission is the offer, so no `may` of its own (`acceptsOptional`). "It" is read only where the ability's intervening "if this card is in your graveyard" says it
  * is the card itself (`ctx.graveyardIt`), and the ability then works from the graveyard.
@@ -102,6 +128,29 @@ export const CANT_CAST_ADDITIONAL_SPELLS: Lowering<IrClause, Effects> = {
       ok: true,
       value: [
         { kind: 'playerCantCastSpells', player: { kind: 'you' }, duration: 'untilEndOfTurn' },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/** "Your opponents can't cast spells this turn" (Silence, CR 101.2, 611.2a): the engine's `playerCantCastSpells` for each opponent until end of turn. */
+export const OPPONENTS_CANT_CAST_SPELLS_THIS_TURN: Lowering<IrClause, Effects> = {
+  head: 'opponentsCantCastSpellsThisTurn',
+  id: 'lower.opponents-cant-cast-spells-this-turn',
+  needs: ['effect:playerCantCastSpells'],
+  lower(clause) {
+    const blocked = missingFeatures(['effect:playerCantCastSpells']);
+    if (blocked.length > 0)
+      return { ok: false, needs: blocked, at: clause.span, rule: clause.rule };
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'playerCantCastSpells',
+          player: { kind: 'eachOpponent' },
+          duration: 'untilEndOfTurn',
+        },
       ],
       rule: clause.rule,
     };
@@ -171,9 +220,11 @@ export const MAY_CAST_ADVENTURE: Lowering<IrClause, Effects> = {
 
 export const GRAVEYARD_CAST_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   CAST_THAT_CARD,
+  CAST_DISCARDED_FROM_GRAVEYARD,
   CAST_THIS_FROM_GRAVEYARD,
   MAY_CAST_IT_THIS_TURN,
   MAY_CAST_ADVENTURE,
   CANT_CAST_ADDITIONAL_SPELLS,
+  OPPONENTS_CANT_CAST_SPELLS_THIS_TURN,
   CANT_CAST_UNTIL_YOUR_NEXT_TURN,
 ];

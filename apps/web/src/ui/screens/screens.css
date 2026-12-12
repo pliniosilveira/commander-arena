@@ -135,12 +135,21 @@
   vertical-align: 1px;
 }
 
-.scr-start-row {
+.scr-play-options {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.scr-play-toggles {
   display: flex;
   align-items: center;
   gap: 18px;
   flex-wrap: wrap;
-  padding-top: 4px;
 }
 .scr-seed {
   display: flex;
@@ -185,7 +194,7 @@
 }
 .scr-improve summary {
   font-weight: 400;
-  color: var(--text-dim);
+  color: var(--text);
 }
 .scr-improve-body {
   display: flex;
@@ -220,11 +229,29 @@
 .scr-over-support a {
   color: var(--accent);
 }
-.scr-howto ul {
-  margin: 8px 0 0;
-  padding-left: 20px;
-  font-size: 13px;
+.scr-joke {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+}
+.scr-joke-title {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.scr-joke-text {
+  margin: 0;
+  font-size: 14px;
   line-height: 1.5;
+  color: var(--text);
 }
 
 /* Honesty banner (A28) */
@@ -464,7 +491,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  width: min(100%, 780px);
+  width: min(100%, 900px);
   max-height: 100%;
   padding: 20px 24px;
   border: 1px solid var(--line);
@@ -588,4 +615,32 @@
 .scr-connection-title {
   margin: 0 0 6px;
   font-size: 22px;
+}
+
+/* The deck dialog: precons grouped by set, in a grid of cards. */
+.scr-deck-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.scr-deck-group-title {
+  margin: 6px 0 0;
+  color: var(--text-dim);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.scr-deck-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+  gap: 8px;
+}
+.scr-deck-grid .scr-deck-art {
+  width: 127px;
+  height: 92px;
+}
+.scr-deck-colors-below {
+  margin: 4px 0 0;
+  align-self: flex-start;
 }

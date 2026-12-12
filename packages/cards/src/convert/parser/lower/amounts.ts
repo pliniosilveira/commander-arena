@@ -38,11 +38,27 @@ function statSource(
 ): LowerResult<
   Extract<
     ObjectRef,
-    { kind: 'this' | 'target' | 'triggerSubject' | 'sacrificedCost' | 'sacrificed' | 'eachObject' }
+    {
+      kind:
+        | 'this'
+        | 'target'
+        | 'triggerSubject'
+        | 'sacrificedCost'
+        | 'sacrificed'
+        | 'movedFrom'
+        | 'eachObject'
+        | 'linkedExile';
+    }
   >
 > {
-  const ref = objectRefOf(of, ctx, { triggerSubject: true, sacrificed: true });
+  const ref = objectRefOf(of, ctx, { triggerSubject: true, sacrificed: true, movedFrom: true });
   if (!ref.ok) return ref;
+  // Redemptor Dreadnought (CR 607.2a, 608.2h): "the power of the exiled card" after "if a card is exiled with it": the card the permanent with the ability exiled with its linked ability.
+  if (ref.value.kind === 'linkedExile') {
+    return ctx.exiledWithCondition
+      ? { ok: true, value: ref.value, rule }
+      : { ok: false, needs: [], at, rule };
+  }
   // Lothlórien Blade (CR 603.2, 113.7a): in "Whenever equipped creature attacks, ...", "its power" is that of the creature whose attack it was, the trigger's subject.
   if (ref.value.kind === 'attached' && ctx.attachedTrigger) {
     return { ok: true, value: { kind: 'triggerSubject' }, rule };
@@ -64,6 +80,7 @@ function statSource(
     ref.value.kind === 'triggerSubject' ||
     ref.value.kind === 'sacrificedCost' ||
     ref.value.kind === 'sacrificed' ||
+    ref.value.kind === 'movedFrom' ||
     ref.value.kind === 'eachObject'
   ) {
     return { ok: true, value: ref.value, rule };
@@ -289,6 +306,13 @@ export function lowerAmount(
       // "The number of cards looked at while scrying this way" is the number of a scry event (CR 701.22), so it means nothing in the body of any other ability.
       if (amount.scry === true && !ctx.scryTrigger)
         return { ok: false, needs: [], at: amount.span, rule };
+      // "The number of nonland cards milled this way" is the number of a milled event of the same kind of cards (CR 701.17a), so it means nothing in the body of any other ability.
+      if (amount.milled !== undefined) {
+        if (ctx.milledTrigger !== amount.milled)
+          return { ok: false, needs: [], at: amount.span, rule };
+        const blocked = needs('triggerDamage');
+        return blocked ?? { ok: true, value: { kind: 'triggerDamage' }, rule };
+      }
       // CR 120.10 (Overclocked Electromancer): after "if that creature was dealt excess damage this turn", "that excess damage" is the excess the creature the trigger's combat
       // damage was dealt to has been dealt this turn.
       if (amount.excess === true && ctx.combatDamageToCreatureTrigger) {
@@ -556,6 +580,28 @@ export function lowerAmount(
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'experienceCounters' }, rule };
     }
+    case 'radCounters': {
+      // CR 122.1i, 728.1 (Mariposa Military Base, Vault 12: The Necropolis): the rad counters of the controller or of every player, read as the instruction runs or as the cost is determined.
+      const blocked = needs('radCounters');
+      if (blocked !== null) return blocked;
+      return { ok: true, value: { kind: 'radCounters', players: { kind: amount.players } }, rule };
+    }
+    case 'countersAmongPlayersAndPermanents': {
+      // CR 122.1, 601.2f (Lumbering Megasloth): every counter on a battlefield permanent and on a player, read as the cost is determined.
+      const blocked = needs('countersOnPlayers') ?? needs('aggregate') ?? needs('sum');
+      if (blocked !== null) return blocked;
+      return {
+        ok: true,
+        value: {
+          kind: 'sum',
+          of: [
+            { kind: 'aggregate', how: 'total', stat: 'counters', filter: {} },
+            { kind: 'countersOnPlayers' },
+          ],
+        },
+        rule,
+      };
+    }
     case 'energyCounters': {
       // CR 107.14, 122.1 (Razorfield Ripper): the energy counters the controller has now, read as the instruction runs; `validateCard` refuses it in a static ability.
       const blocked = needs('energyCounters');
@@ -582,9 +628,21 @@ export function lowerAmount(
       // CR 404.1 (issue 102, Welcome the Dead): the controller's cards put into a graveyard this turn from the zones named; `validateCard` refuses it in a static ability.
       const blocked = needs('cardsToGraveyardThisTurn');
       if (blocked !== null) return blocked;
+      // "their graveyard" is the enchanted player's: only an Aura has one.
+      if (amount.anywhere !== undefined && !ctx.faceSubtypes.includes('Aura')) {
+        return { ok: false, needs: [], at: amount.span, rule };
+      }
+      // Cruel Calculations (CR 404.1): "target player's graveyard" is the graveyard of the player the noun names.
+      const owner = amount.of === undefined ? null : playerSelectorOf(amount.of, ctx);
+      if (owner !== null && !owner.ok) return owner;
       return {
         ok: true,
-        value: { kind: 'cardsToGraveyardThisTurn', from: amount.from },
+        value: {
+          kind: 'cardsToGraveyardThisTurn',
+          from: amount.from,
+          ...(amount.anywhere === undefined ? {} : { anywhere: amount.anywhere }),
+          ...(owner === null ? {} : { player: owner.value }),
+        },
         rule,
       };
     }
@@ -900,6 +958,7 @@ export function lowerAmount(
         value: {
           kind: 'commanderManaValue',
           ...(amount.zones === undefined ? {} : { zones: amount.zones }),
+          ...(amount.controlled === true ? { controlled: true as const } : {}),
         },
         rule,
       };
@@ -989,7 +1048,11 @@ export function lowerAmount(
     case 'exiledAsCost': {
       // Crypt Incursion (CR 608.2c): "Exile all creature cards from target player's graveyard. You gain 3 life for each card exiled this way.": after an exile instruction of the same
       // text, the cards exiled this way are the ones that instruction moved (the engine's `moved`), not cards exiled to pay an additional cost.
-      if (ctx.lastEffectKind === 'exile') {
+      // Grime Gorger (CR 608.2c): the same after a `moveToZone` of cards chosen into exile ("exile up to one card of each card type ... for each card exiled this way").
+      if (
+        ctx.lastEffectKind === 'exile' ||
+        (ctx.lastEffectKind === 'moveToZone' && ctx.lastMovedToExile)
+      ) {
         const moved = needs('movedCount');
         return moved ?? { ok: true, value: { kind: 'movedCount' }, rule };
       }
@@ -1066,6 +1129,7 @@ export function lowerAmount(
       // Read by a pump effect's count only (`lowerCountedPtStep`): as another instruction's amount it names no object the engine reads.
       return { ok: false, needs: [], at: amount.span, rule };
     case 'playersLost':
+    case 'graveyardsWithAtLeast':
       // Read by a static ability's "+N/+N for each" only (`lowerStaticPtStep`): as an instruction's amount it is not a number the engine reads.
       return { ok: false, needs: [], at: amount.span, rule };
     case 'playerCount': {
@@ -1223,6 +1287,23 @@ export function lowerAmount(
         if (paid !== null) return paid;
         return { ok: true, value: { kind: 'triggerDamage' }, rule };
       }
+      // Command the Dreadhorde (CR 202.3, 608.2c): "equal to the total mana value of those cards" after "choose any number of target ... cards in graveyards": the total over the targets of
+      // that slot (the cards are still in the graveyards as the amount is worked out), the engine's `aggregate` with `targets`.
+      if (amount.what === 'milledValue' && ctx.chosenCardsSlot !== null) {
+        const aggregate = needs('aggregate');
+        if (aggregate !== null) return aggregate;
+        return {
+          ok: true,
+          value: {
+            kind: 'aggregate',
+            how: 'total',
+            stat: 'manaValue',
+            filter: {},
+            targets: ctx.chosenCardsSlot,
+          },
+          rule,
+        };
+      }
       const blocked = needs('thisWay');
       if (blocked !== null) return blocked;
       // "that many" counts what the last instruction of its kind did: sacrificed permanents or discarded cards (stage P34).
@@ -1272,10 +1353,11 @@ export function lowerPtTerm(
 ): LowerResult<PtAmount> {
   if (typeof term === 'number') return { ok: true, value: term, rule };
   const x = lowerAmount({ kind: 'x', span: at }, ctx, rule);
-  if (!x.ok || term.sign === 1) return x;
+  const factor = term.sign * (term.factor ?? 1);
+  if (!x.ok || factor === 1) return x;
   const missing = missingFeatures(['amount:times']);
   if (missing.length > 0) return { ok: false, needs: missing, at, rule };
-  return { ok: true, value: { kind: 'times', factor: -1, of: x.value }, rule };
+  return { ok: true, value: { kind: 'times', factor, of: x.value }, rule };
 }
 
 /**
@@ -1323,6 +1405,7 @@ function staticCannotRead(f: IrNoun['filter'], keywords = false): boolean {
     f.attackingOpponents !== undefined ||
     f.attackingOrBlocking === true ||
     f.blocking === true ||
+    f.unblocked === true ||
     f.attacking === true ||
     f.manaValueX === true ||
     f.controllerDamagedBySource === true ||
@@ -1455,6 +1538,20 @@ export function lowerStaticPtStep(
       rule,
     };
   }
+  // CR 404.1, 613.4c (Master's Councillors): "+2/+0 for each graveyard with seven or more cards in it": the engine's `graveyardsWithAtLeast`; the step is the factor.
+  if (count.kind === 'graveyardsWithAtLeast') {
+    const missing = missingFeatures(['amount:graveyardsWithAtLeast']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
+    return {
+      ok: true,
+      value: {
+        kind: 'graveyardsWithAtLeast',
+        atLeast: count.atLeast,
+        ...(step === 1 ? {} : { factor: step }),
+      },
+      rule,
+    };
+  }
   // D-539 (CR 613.4c): "+1/+1 for each land you control and each land card in your graveyard": the sum of counts; a step other than 1 of a sum is not a multiple the engine reads.
   if (count.kind === 'sum') {
     return step === 1
@@ -1480,7 +1577,8 @@ export function lowerStaticAmount(
 ): LowerResult<StaticPtAmount> {
   if (amount.kind === 'commanderManaValue') {
     // A static power or toughness reads every commander, not those in a zone (the engine refuses it).
-    if (amount.zones !== undefined) return { ok: false, needs: [], at: amount.span, rule };
+    if (amount.zones !== undefined || amount.controlled === true)
+      return { ok: false, needs: [], at: amount.span, rule };
     const lowered = lowerAmount(amount, ctx, rule);
     return lowered.ok ? { ok: true, value: { kind: 'commanderManaValue' }, rule } : lowered;
   }
@@ -1638,6 +1736,20 @@ export function lowerDefinedPt(
       rule,
     };
   }
+  // CR 201.2, 604.3 (Lt. Arex, Ever-Adapting): "the number of differently named lands you control", the engine's `differentNamesAmong` of battlefield permanents, read through layers 1, 4 and 5.
+  if (count.kind === 'differentNamesAmong') {
+    const missing = missingFeatures(['amount:differentNamesAmong']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
+    if (
+      (count.of.filter.zone !== undefined && count.of.filter.zone !== 'battlefield') ||
+      staticCannotRead(count.of.filter, false)
+    ) {
+      return { ok: false, needs: [], at: count.span, rule };
+    }
+    const filter = countFilter(count.of);
+    if (!filter.ok) return filter;
+    return { ok: true, value: { kind: 'differentNamesAmong', filter: filter.value }, rule };
+  }
   // CR 205.2a, 604.3 (Nighthawk Scavenger): "the number of card types among cards in your opponents' graveyards", alone or after a whole number ("1 plus", the printed `1+*`).
   if (count.kind === 'cardTypesAmong') return cardTypesInDefinedPt(count, ctx, rule);
   if (
@@ -1719,6 +1831,7 @@ export const AMOUNT_NEEDS = [
   'amount:opponentsAttackedThisTurn',
   'amount:energyPaidOrLostThisTurn',
   'amount:experienceCounters',
+  'amount:radCounters',
   'amount:energyCounters',
   'amount:damagedExcessThisTurn',
   'amount:partySize',
@@ -1759,6 +1872,7 @@ export const AMOUNT_NEEDS = [
   'amount:extreme',
   'amount:opponentCount',
   'amount:playersLost',
+  'amount:graveyardsWithAtLeast',
   'amount:opponentsPoisonCounters',
   'amount:affectedControllerPoison',
   'amount:playerCount',

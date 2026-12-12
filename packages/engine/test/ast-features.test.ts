@@ -72,6 +72,9 @@ describe('the dimensions', () => {
       'tapPermanents',
       // D-407: "Blight 1" as the cost of an activated ability.
       'blight',
+      // CR 118.8: "you may waterbend {6}", the optional additional cost of a spell.
+      'waterbend',
+      'collectEvidence',
       'untapPermanents',
       // D-139: "Put a page counter on this artifact", "Return an artifact you control to its owner's hand".
       'putCounters',
@@ -147,6 +150,7 @@ describe('the dimensions', () => {
       'triggerPlayerIsOpponent',
       'triggerPlayerStat',
       'triggerPlayerControlsCommander',
+      'triggerPlayerControlsAtLeast',
       // Overclocked Electromancer (CR 120.10): "if that creature was dealt excess damage this turn".
       'damagedDealtExcessThisTurn',
       'thisPowerParity',
@@ -166,6 +170,7 @@ describe('the dimensions', () => {
       'amountGreaterThan',
       'playerHasDesignation',
       'maxSpeed',
+      'playerHasRadCounters',
       'completedDungeon',
       // D-235: "Activate only if this Class is level N".
       'classLevelIs',
@@ -177,6 +182,7 @@ describe('the dimensions', () => {
       'movedTotalManaValue',
       'movedAtLeast',
       'movedShareAllCardTypes',
+      'movedShareColorNonland',
       // CR 202.3, 608.2c: "If that card's mana value is less than or equal to the number of experience counters you have".
       'manaValueAtMostAmount',
       'manaValueAtLeastAmount',
@@ -200,6 +206,7 @@ describe('the dimensions', () => {
       'duringStep',
       // Berserker's Frenzy: "Cast this spell only before combat or during combat before blockers are declared".
       'beforeBlockers',
+      'beforeAttackers',
       'yourMainPhase',
       'yourCombatPhase',
       // D-206: during your turn, a card left your graveyard this turn, mana spent, cast from a zone.
@@ -231,6 +238,7 @@ describe('the dimensions', () => {
       // CR 508.1b (Norn's Decree): "if one or more players being attacked are poisoned".
       'attackedPlayerPoisoned',
       'attackedHasMoreLifeThanYou',
+      'attackedPlayerHasDesignation',
       // Galadriel group 1: "if this is the second time this ability has resolved this turn", "if you chose a creature other than ~ as your Ring-bearer".
       'abilityResolvedTimes',
       'ringBearerChosen',
@@ -240,6 +248,7 @@ describe('the dimensions', () => {
       'enteredThisTurn',
       // D-423: "as long as this Aura entered this turn".
       'thisEnteredThisTurn',
+      'thisMonstrous',
       'playerDealtDamage',
       'combatDamagedBy',
       // D-252: "if you gained 3 or more life this turn".
@@ -258,8 +267,10 @@ describe('the dimensions', () => {
       'attackedWithCreaturesThisTurn',
       'loyaltyAbilityActivatedThisTurn',
       'thisAttackedThisTurn',
+      'blockingOrBlockedBy',
       'thisDiscardedThisTurn',
       'thisDealtDamageThisTurn',
+      'thisDealtCombatDamageToPlayerThisTurn',
       'thisAndOthersAttackedThisCombat',
       'dieResult',
       // Sword of Hours: "if the result is greater than the damage dealt".
@@ -333,6 +344,7 @@ describe('the dimensions', () => {
       // D-647: "Inklings can't attack you or planeswalkers you control."
       'cantAttackYou',
       'optionalUntap',
+      'revealFirstDraw',
       'exertOnAttack',
       'crewSaddleBonus',
       'untapInOthersUntapStep',
@@ -383,12 +395,14 @@ describe('the dimensions', () => {
       'opponentsCantWin',
       'cantAttackItsOwner',
       'cantGainLife',
+      'damageNoLifeLoss',
       'cantActivateLoyaltyAbilities',
       // CR 614.10: "If an opponent would begin an extra turn, that player skips that turn instead."
       'opponentsSkipExtraTurns',
       // CR 614.10 (Gerrard's Hourglass Pendant): "If a player would begin an extra turn, that player skips that turn instead."
       'playersSkipExtraTurns',
       'skipsDrawStep',
+      'radiationGainsLife',
       'drawLimit',
       'combatCreatureLimit',
       'damageCantBePrevented',
@@ -408,6 +422,7 @@ describe('the dimensions', () => {
       'unspentManaBecomesColorless',
       // Enhanced Surveillance: "You may look at an additional two cards each time you surveil."
       'surveilLookAdditional',
+      'extraVote',
       'castFromTopOfLibrary',
       'playFromGraveyardOnceEachTurn',
       // Eye of Duskmantle: play lands and cast spells from among the cards you surveilled this turn, for life.
@@ -427,6 +442,7 @@ describe('the dimensions', () => {
       'opponentsCantCastOnYourTurn',
       // D-282: "Your opponents can't cast spells with mana value 3 or less."
       'opponentsCantCastSpells',
+      'castLimitPerTurn',
       // D-185: "Creature spells you control can't be countered."
       'spellsCantBeCountered',
       // D-192: "Damage isn't removed from this creature during cleanup steps."
@@ -439,6 +455,7 @@ describe('the dimensions', () => {
       'giveTypesToPermanentSpells',
       'grantEncoreToGraveyardCards',
       'grantUnearthToGraveyardCards',
+      'grantScavengeToGraveyardCards',
     ]);
     expect(SUPPORTED_FEATURES.staticSubjectKinds).toEqual(['this', 'attached', 'filter', 'pair']);
     // D-103: X in costs is announced as a spell is cast or an ability activated, and read by `x`.

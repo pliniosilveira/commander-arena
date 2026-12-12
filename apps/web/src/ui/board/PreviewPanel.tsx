@@ -518,6 +518,40 @@ function previewSide(pointerX: number): 'left' | 'right' {
   return pointerX < width + 32 ? 'right' : 'left';
 }
 
+/**
+ * The card on top of the stack, shown inside the stack panel on the right (not at the left edge): its
+ * picture, what it does on the stack, and its state. Nothing is drawn when the stack is empty or its top
+ * is an ability with no card (the monarch's, the Ring's). A hover is the left panel's business.
+ */
+export function StackTopPreview({ asListItem = false }: { asListItem?: boolean }) {
+  const view = useApp((s) => s.snapshot?.view ?? null);
+  const log = useApp((s) => s.log);
+  const activated = useMemo(() => activatedStackIds(log), [log]);
+  const top = view?.stack.at(-1);
+  if (view === null || top === undefined) return null;
+  const object = previewChoice(view, null).id === top.id ? findObject(view, top.id) : null;
+  if (object === null) return null;
+  const real = realCardOf(object);
+  const preview = (
+    <aside
+      className="board-preview board-preview-inline"
+      aria-label="Card preview"
+      aria-live="polite"
+      data-preview-stack
+    >
+      <div className="board-preview-card" data-preview-id={object.id}>
+        <CardFace object={real ?? object} variant="full" activated={activated.has(object.id)} />
+      </div>
+      <StackWords object={object} />
+      <PreviewDetails object={object} />
+      <FaceList object={object} />
+      <MeldList object={object} />
+    </aside>
+  );
+  // Inside the stack's list the aside needs a list item around it.
+  return asListItem ? <li className="pnl-stack-preview">{preview}</li> : preview;
+}
+
 export function PreviewPanel() {
   // The last place of the pointer: each new card to show reads it, so the panel picks its side then.
   const pointerX = useRef(Number.POSITIVE_INFINITY);
@@ -529,7 +563,6 @@ export function PreviewPanel() {
     return () => window.removeEventListener('pointermove', onMove);
   }, []);
   const hover = useApp((s) => s.hover);
-  const dismissStackPreview = useApp((s) => s.dismissStackPreview);
   const dismissReveal = useApp((s) => s.dismissReveal);
   const dismissedStack = useApp((s) => s.preview.dismissedStack ?? null);
   const view = useApp((s) => s.snapshot?.view ?? null);
@@ -569,12 +602,10 @@ export function PreviewPanel() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [other, objectId]);
-  // A tap on the preview closes it: it drops the hover, a reveal and the stack's card.
+  // A tap on the preview closes it: it drops the hover and a reveal.
   const dismiss = () => {
     hover(null);
     dismissReveal();
-    // The card on top of the stack is shown by itself: the tap closes it until another is on top.
-    if (source === 'stack' && id !== null) dismissStackPreview(id);
   };
   // A reveal is read when the player holds no object (hovered) and nothing newer than it is on the stack.
   if (revealed.length > 0 && (source === 'none' || source === 'stack')) {
@@ -592,7 +623,8 @@ export function PreviewPanel() {
     );
   }
   // Nothing to read: the panel floats over the board, so it is not drawn at all.
-  if (object === null) return null;
+  // The card on top of the stack is shown in the stack panel (`StackTopPreview`), not here.
+  if (object === null || source === 'stack') return null;
   const flipped = other !== null && flippedId === object.id;
   const shown = flipped && other !== null ? asFace(object, other) : object;
   return (
@@ -601,22 +633,11 @@ export function PreviewPanel() {
       className="preview-panel board-preview"
       aria-label="Card preview"
       aria-live="polite"
-      data-side={
-        // Only a card the pointer holds moves the panel: the stack's card shows by itself, and at
-        // the right it would cover the decision dock the player is about to use.
-        source === 'stack' || typeof window === 'undefined' ? 'left' : previewSide(pointerX.current)
-      }
-      data-stack-preview={source === 'stack' ? 'true' : undefined}
+      data-side={typeof window === 'undefined' ? 'left' : previewSide(pointerX.current)}
       onClick={dismiss}
     >
       <div className="board-preview-bar">
-        {source === 'stack' ? (
-          <span className="board-flag" data-preview-stack>
-            Top of the stack
-          </span>
-        ) : (
-          <span className="board-dim">Click closes</span>
-        )}
+        <span className="board-dim">Click closes</span>
         {other !== null && (
           <button
             type="button"

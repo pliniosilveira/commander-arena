@@ -44,6 +44,7 @@ import {
 } from './card-types';
 import { countAmount, counted } from './count';
 import { DESTROYED_VALUE_AMOUNT } from './death-toll-d';
+import { DIFFERENT_NAMES_COUNT } from './different-names';
 import { ENERGY_YOU_HAVE } from './energy-paid';
 import { EXPERIENCE_YOU_HAVE } from './experience';
 import { GOADED_POWER_AMOUNT } from './goaded-power';
@@ -56,6 +57,7 @@ import { NUMBER_OF_OPPONENTS_WHO_CONTROL } from './opponents-who-control';
 import { NUMBER_OF_OPPONENTS_WITH_POISON } from './opponents-with-poison';
 import { PARTY_SIZE_VALUE } from './party';
 import { NUMBER_OF_PLAYERS_WHO } from './players-who';
+import { RAD_COUNTERS_VALUE } from './rad';
 import { SPELL_COLORS_AMOUNT } from './spells-cast-each';
 import { VOTES_AMOUNT } from './votes';
 
@@ -476,12 +478,24 @@ const NUMBER_OF_OPPONENTS_WITH_MORE: Parser<IrAmount> = (ctx, pos) => {
 
 /** "the greatest mana value among your commanders" (stage P32, D-147, CR 903.3, 202.3): the controller's commanders, in any zone. */
 const COMMANDER_MANA_VALUE: Parser<IrAmount> = (ctx, pos) => {
-  const r = spanned(pattern(/the greatest mana value among your commanders(?![\p{L}\p{N}'’])/iu))(
-    ctx,
-    pos,
-  );
+  const r = spanned(
+    pattern(
+      /the greatest mana value among (your commanders|commanders you control)(?![\p{L}\p{N}'’])/iu,
+    ),
+  )(ctx, pos);
   return r.ok
-    ? { ok: true, value: { kind: 'commanderManaValue', span: r.value.span }, pos: r.pos }
+    ? {
+        ok: true,
+        value: {
+          kind: 'commanderManaValue',
+          // Command Chair (CR 903.3): "commanders you control" are the permanents of any player's commanders that the controller controls, not the commanders they own.
+          ...(r.value.value[1]?.toLowerCase() === 'commanders you control'
+            ? { controlled: true as const }
+            : {}),
+          span: r.value.span,
+        },
+        pos: r.pos,
+      }
     : r;
 };
 
@@ -560,6 +574,30 @@ const COST_COUNTERS_REMOVED_THIS_WAY: Parser<IrAmount> = (ctx, pos) => {
         pos: r.pos,
       }
     : r;
+};
+
+/**
+ * "the power of the exiled card" (Redemptor Dreadnought, CR 607.2a, 208.1, 608.2h): the card a linked exile of the permanent with the ability holds ("if a card is exiled with it"), which the
+ * lowering reads only after that condition. The order of words differs from `STAT_OF`'s "the exiled card's power", which names the card an instruction before it exiled.
+ */
+const LINKED_EXILED_STAT: Parser<IrAmount> = (ctx, pos) => {
+  const m = spanned(pattern(/the (power|toughness) of the exiled card(?![\p{L}\p{N}'’])/iu))(
+    ctx,
+    pos,
+  );
+  if (!m.ok) return m;
+  const of: IrNoun = {
+    kind: 'noun',
+    det: 'linkedExile',
+    filter: { raw: 'the exiled card' },
+    upTo: false,
+    plural: false,
+    other: false,
+    span: m.value.span,
+    rule: 'amount.value',
+  };
+  const kind = (m.value.value[1] ?? '').toLowerCase() === 'power' ? 'powerOf' : 'toughnessOf';
+  return { ok: true, value: { kind, of, span: m.value.span }, pos: m.pos };
 };
 
 const STAT_OF_HEAD =
@@ -815,6 +853,8 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     COUNTERS_AMONG(rule),
     // Mana Cannons (CR 105.2): "the number of colors that spell is", before the count of objects.
     SPELL_COLORS_AMOUNT,
+    // Strange new worlds (CR 201.2): "the number of differently named lands you control", before the count of objects.
+    DIFFERENT_NAMES_COUNT,
     NUMBER_OF(rule),
     GREATEST_SHARED_CREATURE_TYPE(rule),
     GREATEST_COUNT_OF_AN_OPPONENT(rule),
@@ -834,6 +874,7 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     // Corrupted (Glissa's Retriever): "the number of opponents who have three or more poison counters".
     NUMBER_OF_OPPONENTS_WITH_POISON,
     COMMANDER_MANA_VALUE,
+    LINKED_EXILED_STAT,
     STAT_OF(rule),
     MANA_VALUE_OF(rule),
     LIFE_TOTAL(rule),
@@ -859,6 +900,8 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     ENERGY_YOU_HAVE,
     // Azlask, the Swelling Scourge (issue 115, CR 122.1): "the number of experience counters you have".
     EXPERIENCE_YOU_HAVE,
+    // Vault 12: The Necropolis (CR 122.1i, 728.1): "the total number of rad counters among players".
+    RAD_COUNTERS_VALUE,
   );
 
 /** "half <atom>, rounded down" (CR 107.1a: the text always says how it rounds). */
@@ -1258,6 +1301,10 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     'where X is the number of creatures on the battlefield',
     'where X is the number of creatures they control of the chosen type',
     'where X is the number of creatures in your party',
+    // Cruel Calculations (CR 404.1, 701.17): a target player's cards milled, or put there from their library, this turn.
+    "where X is the number of cards that were put into target player's graveyard from their library this turn",
+    // CR 201.2 (Deep Space Scan): each name of the lands once.
+    'where X is the number of differently named lands you control',
     'where X is the number of creatures attacking you',
     'where X is the greatest power among creatures you control',
     'where X is the total power of creatures you control',
@@ -1291,8 +1338,12 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     'where X is the number of colors of mana spent to cast ~',
     // Stage P37 (D-180): the card an earlier instruction exiled.
     "where X is the exiled card's power",
+    // Redemptor Dreadnought (CR 607.2a): the card a linked exile of the permanent holds.
+    'where X is the power of the exiled card',
     // Stage P32 (D-147): the commanders' mana value, and a total read as the spell is cast.
     'where X is the greatest mana value among your commanders',
+    // Command Chair (CR 903.3): the commanders of any player that the controller controls.
+    'where X is the greatest mana value among commanders you control',
     // CR 903.3, 108.3: the commanders you own that are on the battlefield or in the command zone (Visions of Glory).
     'where X is the greatest mana value of a commander you own on the battlefield or in the command zone',
     // Stinging Study (CR 608.2d): without "greatest", the controller chooses the commander.
@@ -1320,6 +1371,9 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     'where X is the amount of life you gained',
     // Elminster (CR 701.22): the cards looked at by the scry that caused the trigger.
     'where X is the number of cards looked at while scrying this way',
+    // The Wise Mothman (CR 701.17a, 603.2c): the cards of the kind the trigger names that were milled.
+    'where X is the number of nonland cards milled this way',
+    'where X is the number of cards put into their graveyard from anywhere this turn',
     // CR 120.2a: the opponents a source dealt combat damage to this turn.
     'where X is the number of your opponents who were dealt combat damage by ~ or a Dragon this turn',
     'where X is the number of players who control more lands than you',
@@ -1334,6 +1388,8 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     'where X is the amount of {E} you have',
     // Azlask, the Swelling Scourge (issue 115, CR 122.1): the experience counters the controller has.
     'where X is the number of experience counters you have',
+    // Rowan, Scion of War (CR 119.3): the life the controller lost this turn.
+    'where X is the amount of life you lost this turn',
   ],
   rejects: [
     "where X is the amassed Army's toughness",
@@ -1620,6 +1676,23 @@ export const AMOUNT_FOR_EACH_THIS_WAY = defineRule<IrAmount>({
           span: { start: pos, end: returned.pos },
         },
         pos: returned.pos,
+      };
+    }
+    // The Eagles Are Coming! (CR 608.2c, 111.7): "for each creature returned to your hand this way": the creatures the return before it put into the hand, tokens included.
+    const toHand = pattern(/for each creature returned to your hand this way(?![\p{L}\p{N}])/iu)(
+      ctx,
+      pos,
+    );
+    if (toHand.ok) {
+      return {
+        ok: true,
+        value: {
+          kind: 'thisWay',
+          what: 'returnedToHand',
+          words: ['creature'],
+          span: { start: pos, end: toHand.pos },
+        },
+        pos: toHand.pos,
       };
     }
     // Dread Summons (CR 701.17a, 608.2c): "for each creature card put into a graveyard this way": the creature cards the mill before it put there.

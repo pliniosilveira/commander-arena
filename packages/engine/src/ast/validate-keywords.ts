@@ -28,6 +28,7 @@ const PLAIN: readonly Keyword['kind'][] = [
   'partnerCharacterSelect',
   'canBeCommander',
   'ascend',
+  'storied',
   'startYourEngines',
   'soulbond',
   'daybound',
@@ -316,6 +317,20 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
         });
       }
       return true;
+    case 'entwine':
+      // CR 702.42a: an additional cost paid as the spell is cast when every mode is chosen: mana, no X.
+      checkCosts(k.cost, `${path}.cost`, out);
+      if (Array.isArray(k.cost)) {
+        if (k.cost.length === 0) issue(out, `${path}.cost`, 'entwine needs a cost to pay');
+        k.cost.forEach((c, i) => {
+          if (c?.kind !== 'mana') {
+            issue(out, `${path}.cost[${i}]`, 'an entwine cost may be mana only in this engine');
+          } else if (c.symbols?.includes('X')) {
+            issue(out, `${path}.cost[${i}]`, 'X in an entwine cost is not supported');
+          }
+        });
+      }
+      return true;
     case 'offspring':
       // CR 702.175a: an additional cost paid as the spell is cast: mana, no X.
       checkCosts(k.cost, `${path}.cost`, out);
@@ -389,6 +404,19 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
             issue(out, `${path}.cost[${i}]`, 'an encore cost may be mana only in this engine');
           } else if (c.symbols?.includes('X')) {
             issue(out, `${path}.cost[${i}]`, 'X in an encore cost is not supported');
+          }
+        });
+      }
+      return true;
+    case 'scavenge':
+      // CR 702.97a: the scavenge cost is paid like an activation cost from the graveyard: mana, no X.
+      checkCosts(k.cost, `${path}.cost`, out);
+      if (Array.isArray(k.cost)) {
+        k.cost.forEach((c, i) => {
+          if (c?.kind !== 'mana') {
+            issue(out, `${path}.cost[${i}]`, 'a scavenge cost may be mana only in this engine');
+          } else if (c.symbols?.includes('X')) {
+            issue(out, `${path}.cost[${i}]`, 'X in a scavenge cost is not supported');
           }
         });
       }

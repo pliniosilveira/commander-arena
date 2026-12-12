@@ -9,10 +9,12 @@ import {
   optional,
   type Parser,
   pattern,
+  satisfy,
   sequence,
 } from '../../combinators';
 import type {
   IrAmount,
+  IrArg,
   IrClause,
   IrCondition,
   IrCounterSpec,
@@ -99,6 +101,62 @@ export const EFFECT_REMOVE_ALL_COUNTERS = defineRule<Clauses>({
                 rule: 'effect.remove-all-counters',
               } satisfies IrCounterSpec,
             }),
+      },
+    }),
+  ),
+});
+
+/**
+ * `effect.remove-all-but-one-counter`: "remove all but one +1/+1 counter from ~" (Lily Bowen; CR 122.1, 608.2c: every counter of the kind comes off but one, nothing when the permanent
+ * has one or none). The engine's `removeAllCounters` with `keep` 1, so "for each +1/+1 counter removed this way" after it counts the ones that came off. Not read: a number other than one,
+ * no kind of counter ("all but one counter"), a plural "counters", "each", more after the clause.
+ */
+export const EFFECT_REMOVE_ALL_BUT_ONE_COUNTER = defineRule<Clauses>({
+  id: 'effect.remove-all-but-one-counter',
+  family: 'effect',
+  leading: ['remove'],
+  cites: ['CR 122.1 (Counters)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  examples: [
+    'remove all but one +1/+1 counter from ~',
+    'remove all but one +1/+1 counter from it',
+    'remove all but one charge counter from target permanent',
+  ],
+  rejects: [
+    'remove all but two +1/+1 counters from ~',
+    'remove all but one counter from ~',
+    'remove all but one +1/+1 counters from ~',
+    'remove all but one +1/+1 counter from',
+    'remove all but one +1/+1 counter from each creature',
+    'remove all but one +1/+1 counter',
+    'remove all +1/+1 counters from ~',
+  ],
+  parse: single(
+    'effect.remove-all-but-one-counter',
+    sequence(
+      literal('remove all but one '),
+      spanned(
+        map(
+          pattern(/([+-]\d+\/[+-]\d+|(?!counters?(?![\p{L}\p{N}]))[a-z]+) (?=counter from )/iu),
+          (m) => (m[1] ?? '').toLowerCase(),
+        ),
+      ),
+      literal('counter from '),
+      operands(
+        ['noun.self', 'noun.it', 'noun.target-permanent'],
+        'effect.remove-all-but-one-counter',
+      ),
+    ),
+    ([, kind, , objects]) => ({
+      verb: 'removeAllCounters',
+      args: {
+        objects,
+        counter: {
+          kind: 'counterSpec',
+          name: kind.value,
+          span: kind.span,
+          rule: 'effect.remove-all-but-one-counter',
+        } satisfies IrCounterSpec,
+        keep: { kind: 'number', value: 1, span: kind.span } satisfies IrAmount,
       },
     }),
   ),
@@ -392,15 +450,24 @@ export const EFFECT_COUNTERS_IF_IT_IS = defineRule<Clauses>({
   },
 });
 
+/** The number after "connive" (CR 701.50d): " 2", or " X" that the sentence defines; none for the plain connive of CR 701.50a. */
+const CONNIVE_COUNT: Parser<IrArg | null> = (ctx, pos) => {
+  const r = sequence(
+    literal(' '),
+    family<IrArg>('amount', { only: ['amount.number', 'amount.x'] }),
+  )(ctx, pos);
+  return r.ok ? { ok: true, value: r.value[1], pos: r.pos } : { ok: true, value: null, pos };
+};
+
 /**
  * `effect.connive`: "up to one target creature you control connives", "~ connives", "it connives" (CR 701.50a: the controller of the permanent draws a card, then discards
- * a card, and puts a +1/+1 counter on it if the card discarded is a nonland card; stage P51, D-209). The engine's `connive`. Not read: "connive 2", "connives" alone, a
+ * a card, and puts a +1/+1 counter on it if the card discarded is a nonland card; stage P51, D-209), or connive N / X (CR 701.50d). The engine's `connive`. Not read: "connives" alone, a
  * player as the subject, "each creature you control connives", "connives, then ...".
  */
 export const EFFECT_CONNIVE = defineRule<Clauses>({
   id: 'effect.connive',
   family: 'effect',
-  leading: ['up', 'target', '~', 'it', 'that', 'he', 'she', 'have'],
+  leading: ['up', 'target', '~', 'it', 'that', 'he', 'she', 'have', 'each', 'x', 'two'],
   cites: ['CR 701.50a (Connive)', 'CR 701.50f (Connive)', 'CR 121.1 (Drawing a Card)'],
   examples: [
     'up to one target creature you control connives',
@@ -412,18 +479,29 @@ export const EFFECT_CONNIVE = defineRule<Clauses>({
     'have it connive',
     'have ~ connive',
     'have target creature you control connive',
+    // CR 701.50d (Mask of the Schemer): connive N, and "connives X" with an X the sentence defines.
+    'it connives 2',
+    'it connives X',
+    'have it connive 2',
+    'target creature you control connives 3',
+    // Change of Plans (CR 701.50a, 115.1): several targets, each conniving, with the plural verb.
+    'each of X target creatures you control connive',
+    'each of two target creatures you control connive',
+    'two target creatures you control connive',
   ],
   rejects: [
+    'each creature you control connive',
     'connives',
     'target creature you control connive',
-    'up to one target creature you control connives 2',
+    'it connives twice',
+    'it connives Y',
+    'it connives 2 times',
     'each creature you control connives',
     'target player connives',
     'target creature you control connives and draws a card',
     'you connive',
     'have it connives',
     'have each creature you control connive',
-    'have it connive 2',
   ],
   parse: single(
     'effect.connive',
@@ -432,20 +510,36 @@ export const EFFECT_CONNIVE = defineRule<Clauses>({
         sequence(
           operands(['noun.self', 'noun.it', 'noun.he', 'noun.target-permanent'], 'effect.connive'),
           pattern(/ connives(?![\p{L}\p{N}])/iu),
+          CONNIVE_COUNT,
         ),
-        ([objects]) => objects,
+        ([objects, , count]) => ({ objects, count }),
+      ),
+      // Change of Plans (CR 701.50a): "each of X target creatures you control connive": the plural verb agrees with several targets.
+      map(
+        satisfy(
+          sequence(
+            operands(['noun.target-permanent'], 'effect.connive'),
+            pattern(/ connive(?![\p{L}\p{N}])(?! \d)/iu),
+          ),
+          ([objects]) => objects.kind === 'noun' && (objects.plural || objects.anyNumber === true),
+        ),
+        ([objects]) => ({ objects, count: null }),
       ),
       // Baron Strucker (CR 701.50a): "you may have it connive" names the permanent the same way.
       map(
         sequence(
           literal('have '),
           operands(['noun.self', 'noun.it', 'noun.he', 'noun.target-permanent'], 'effect.connive'),
-          pattern(/ connive(?![\p{L}\p{N}])(?! \d)/iu),
+          pattern(/ connive(?![\p{L}\p{N}])/iu),
+          CONNIVE_COUNT,
         ),
-        ([, objects]) => objects,
+        ([, objects, , count]) => ({ objects, count }),
       ),
     ),
-    (objects) => ({ verb: 'connive', args: { objects } }),
+    ({ objects, count }) => ({
+      verb: 'connive',
+      args: count === null ? { objects } : { objects, count },
+    }),
   ),
 });
 
@@ -716,6 +810,7 @@ export const EFFECT_COPY_EACH = defineRule<Clauses>({
 
 export const VRASKA_EFFECT_RULES = [
   EFFECT_REMOVE_ALL_COUNTERS,
+  EFFECT_REMOVE_ALL_BUT_ONE_COUNTER,
   EFFECT_GAIN_KEYWORD_WHILE_REMAINS,
   EFFECT_GAIN_KEYWORD_WHILE_CONTROLLING,
   EFFECT_PUT_EXILED_WITH,

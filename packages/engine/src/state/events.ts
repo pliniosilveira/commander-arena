@@ -50,6 +50,12 @@ export type GameEvent =
       readonly component?: true;
     }
   /**
+   * CR 603.6c, 800.4a: a phased-in permanent left the game because its owner (`owner`) left the game. It moved to no zone and became no new object, but a leaves-the-battlefield
+   * ability that names no destination triggers on it, looking back at the permanent as it last existed (its last-known information, CR 603.10a). It names no card: a face-down
+   * permanent stays hidden (CR 708).
+   */
+  | { readonly kind: 'permanentLeftGame'; readonly object: ObjectId; readonly owner: SeatId }
+  /**
    * D-277 (CR 701.42a): two cards were exiled and melded: `permanent` is the one object that entered the battlefield, `cards` the two cards that
    * represent it (the first card's object entered, the second card is its `meldedWith`), `from` the two exile objects they were.
    */
@@ -570,6 +576,8 @@ export type GameEvent =
    * and the counter of CR 701.50a were done, even if some or all of them were impossible.
    */
   | { readonly kind: 'connived'; readonly seat: SeatId; readonly object: ObjectId }
+  /** CR 702.100b (Evolve): the creature `object`, controlled by `seat`, evolved: a +1/+1 counter was put on it as its evolve ability resolved. */
+  | { readonly kind: 'evolved'; readonly seat: SeatId; readonly object: ObjectId }
   /** CR 701.60a: the creature became suspected (the designation was set; a creature that was suspected already does not become suspected again, CR 701.60d). */
   | { readonly kind: 'becameSuspected'; readonly object: ObjectId }
   /** CR 719.3a, 719.3b: a Case became solved (the designation was set). */
@@ -659,6 +667,7 @@ export type GameEvent =
         | 'fight'
         | 'blight'
         | 'untapCost'
+        | 'waterbendCost'
         | 'removeCountersCost';
       readonly automatic: boolean;
       /** For purpose `'fight'` (D-145): the creature the chosen one is paired with; for the choice of what an Aura enters enchanting (D-149): the Aura. */
@@ -928,6 +937,11 @@ export type GameEvent =
    */
   | { readonly kind: 'miracleRevealed'; readonly seat: SeatId; readonly object: ObjectId }
   /**
+   * CR 701.20a, 121.1 (Inquisitor Eisenhorn): `seat` revealed the card `object`, in their hand, as they drew it, because a permanent they control lets them reveal the first card
+   * they draw each turn (`revealFirstDraw`); "Whenever you reveal ... this way" (`revealsDrawn`) triggers from this. The reveal itself is public through `cardsRevealed` before it.
+   */
+  | { readonly kind: 'drawRevealed'; readonly seat: SeatId; readonly object: ObjectId }
+  /**
    * A card was suspended (CR 702.62a, D-128): `seat` paid its suspend cost and exiled it, face up, with `count` time
    * counters. `object` is the card in exile (public). The `counterAdded` event for the time counters follows.
    */
@@ -1003,6 +1017,8 @@ export type GameEvent =
     }
   /** `seat` got the city's blessing (CR 702.131b, D-264): they controlled ten or more permanents, one of them with Ascend. Once per player. */
   | { readonly kind: 'citysBlessingGained'; readonly seat: SeatId }
+  /** `seat` got an enduring story (Storied): they controlled three permanents that are artifacts, legendary and/or Sagas, one of them with Storied. Once per player. */
+  | { readonly kind: 'enduringStoryGained'; readonly seat: SeatId }
   /** `seat` had speed `from` (0: none, CR 702.179b) and has `to` (CR 702.179a, 702.179c, 702.179d). */
   | {
       readonly kind: 'speedChanged';

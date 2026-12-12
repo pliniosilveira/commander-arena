@@ -5,6 +5,7 @@
  * Angel spell." (CR 106.6). The lowering of the ability that holds them reads them; anywhere else they are read and not run.
  */
 import {
+  choice,
   fail,
   literal,
   map,
@@ -67,8 +68,16 @@ export const EFFECT_PROLIFERATE_TIMES = defineRule<Clauses>({
   family: 'effect',
   leading: ['proliferate'],
   cites: ['CR 701.34 (Proliferate)', 'CR 701.34a (Proliferate)', 'CR 107.3 (Variables)'],
-  examples: ['proliferate X times', 'Proliferate X times', 'proliferate three times'],
+  examples: [
+    'proliferate X times',
+    'Proliferate X times',
+    'proliferate three times',
+    // Agent Frank Horrigan (CR 701.34a): "twice" is two times.
+    'proliferate twice',
+  ],
   rejects: [
+    'proliferate twice and draw a card',
+    'proliferate thrice',
     'proliferate X',
     'proliferate times',
     'proliferate X times and draw a card',
@@ -77,10 +86,21 @@ export const EFFECT_PROLIFERATE_TIMES = defineRule<Clauses>({
   ],
   parse: single(
     'effect.proliferate-times',
-    sequence(
-      literal('proliferate '),
-      family<IrAmount>('amount', { only: ['amount.number', 'amount.x'] }),
-      literal(' times'),
+    choice(
+      sequence(
+        literal('proliferate '),
+        family<IrAmount>('amount', { only: ['amount.number', 'amount.x'] }),
+        literal(' times'),
+      ),
+      // "Proliferate twice" (Agent Frank Horrigan): two times, the number said as a word.
+      map(
+        spanned(pattern(new RegExp(`proliferate twice${BOUNDARY}`, 'iu'))),
+        ({ span }): readonly [string, IrAmount, string] => [
+          'twice',
+          { kind: 'number', value: 2, span },
+          '',
+        ],
+      ),
     ),
     ([, times]) => ({ verb: 'proliferate', args: { times } }),
   ),
@@ -152,6 +172,8 @@ export function perOpponentNoun(
   controllerWord: 'player' | 'opponent' = 'player',
   // Desecrate Reality (CR 202.3): "... that player controls with an even mana value", read only where the caller asks for it.
   allowParity = false,
+  // King Solomon's Frogs (CR 202.3): "... that player controls with mana value 3 or greater", read only where the caller asks for it.
+  allowManaValue = false,
 ) {
   // "that opponent controls" is read by the permanent phrase itself, as the controller of the player the text names (`triggerPlayer`); "that player controls" is left to this function.
   const phrase = spanned(
@@ -178,12 +200,18 @@ export function perOpponentNoun(
     : null;
   if (parity !== null && !parity.ok) return parity;
   const parityWord = parity?.value?.[1]?.toLowerCase();
-  const end = parity?.ok === true && parity.value !== undefined ? parity.pos : that.pos;
+  const parityEnd = parity?.ok === true && parity.value !== undefined ? parity.pos : that.pos;
+  const manaValue = allowManaValue
+    ? pattern(new RegExp(` with mana value (\\d+) or greater${BOUNDARY}`, 'iu'))(ctx, parityEnd)
+    : null;
+  const end = manaValue?.ok === true ? manaValue.pos : parityEnd;
+  const atLeast = manaValue?.ok === true ? Number(manaValue.value[1]) : undefined;
   const filter: IrFilter = {
     ...phrase.value.value,
     zone: 'battlefield',
     controller: 'opponent',
     ...(parityWord === 'odd' || parityWord === 'even' ? { manaValueParity: parityWord } : {}),
+    ...(atLeast === undefined ? {} : { manaValue: { cmp: 'atLeast' as const, value: atLeast } }),
   };
   const nounAt =
     from +
@@ -229,8 +257,14 @@ export const EFFECT_EXILE_PER_OPPONENT = defineRule<Clauses>({
     'for each opponent, exile up to one target nonland permanent that player controls until ~ leaves the battlefield',
     'for each opponent, exile up to one target creature that player controls',
     'for each opponent, exile up to one target artifact or enchantment that player controls until ~ leaves the battlefield',
+    // King Solomon's Frogs (CR 202.3).
+    'for each opponent, exile up to one target permanent that player controls with mana value 3 or greater',
   ],
   rejects: [
+    'for each opponent, exile up to one target permanent that player controls with mana value 3',
+    'for each opponent, exile up to one target permanent that player controls with mana value 3 or less',
+    'for each opponent, exile up to one target permanent that player controls with mana value 3 or greater or less',
+    'for each opponent, exile up to one target permanent that player controls with mana value x or greater',
     'for each opponent, exile target creature that player controls',
     'for each opponent, exile up to two target creatures that player controls',
     'for each opponent, exile up to one target creature',
@@ -247,7 +281,7 @@ export const EFFECT_EXILE_PER_OPPONENT = defineRule<Clauses>({
     const id = 'effect.exile-per-opponent';
     const head = literal('for each opponent, exile up to one target ')(ctx, pos);
     if (!head.ok) return head;
-    const noun = perOpponentNoun(ctx, pos, 'exile', head.pos, id, false, 'player', true);
+    const noun = perOpponentNoun(ctx, pos, 'exile', head.pos, id, false, 'player', true, true);
     if (!noun.ok) return noun;
     const until = UNTIL_SOURCE_LEAVES(ctx, noun.pos);
     const end = until.ok ? until.pos : noun.pos;

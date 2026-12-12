@@ -2,12 +2,13 @@
  * Lowerings of the cards that give the instants and sorceries of a graveyard flashback with the cost equal to their mana cost (CR 702.34a, 118.9): the static ability of a permanent
  * (`grantFlashbackToGraveyardCards`, CR 613.1f) and the effect of a spell that does it until end of turn (`gainFlashbackFromManaCost`, CR 611.2a, 611.2c).
  */
-import type { Ability, ObjectFilter } from '@commander-arena/engine';
+import type { Ability, Condition, ObjectFilter } from '@commander-arena/engine';
 import type { IrAbility, IrClause, IrNoun, IrStaticEffect } from '../ir/types';
 import { arg, type Effects, eachObject, failure, operand } from './clauses';
+import { lowerCondition } from './conditions';
 import { type FeatureRef, missingFeatures } from './features';
 import { lowerFilter } from './nouns';
-import type { LowerFailure, Lowering, LowerResult } from './types';
+import type { LowerContext, LowerFailure, Lowering, LowerResult } from './types';
 
 type Static = Extract<IrAbility, { kind: 'static' }>;
 type GraveyardFlashback = Extract<IrStaticEffect, { kind: 'graveyardFlashback' }>;
@@ -38,7 +39,10 @@ function cardsOf(noun: IrNoun): LowerResult<ObjectFilter> {
 }
 
 /** "Each instant and sorcery card in your graveyard has flashback. The flashback cost is equal to that card's mana cost.": a statement about the graveyard of the controller, with no condition of its own. */
-export function lowerGraveyardFlashbackStatic(ability: Static): LowerResult<readonly Ability[]> {
+export function lowerGraveyardFlashbackStatic(
+  ability: Static,
+  ctx: LowerContext,
+): LowerResult<readonly Ability[]> {
   const { statement } = ability;
   const [effect, ...more] = statement.effects;
   if (
@@ -46,20 +50,40 @@ export function lowerGraveyardFlashbackStatic(ability: Static): LowerResult<read
     !isGraveyardFlashbackStatic(effect) ||
     more.length > 0 ||
     statement.subject.det !== 'you' ||
-    statement.condition !== undefined ||
     statement.also !== undefined ||
     statement.functionsIn !== undefined
   ) {
     return staticFailure(ability);
   }
-  const blocked = missingFeatures(['ability:static', 'static:grantFlashbackToGraveyardCards']);
+  // CR 611.3a, 613.8 (Return the Past): "During your turn, ..." is the one condition read; the engine looks at it as casting is decided, which no layer changes.
+  let condition: Condition | undefined;
+  if (statement.condition !== undefined) {
+    ctx.staticCondition = true;
+    ctx.staticSubjectIsSelf = false;
+    const lowered = lowerCondition(statement.condition, true, ctx);
+    ctx.staticCondition = false;
+    if (!lowered.ok) return lowered;
+    if (lowered.value.kind !== 'yourTurn') return staticFailure(ability);
+    condition = lowered.value;
+  }
+  const blocked = missingFeatures([
+    'ability:static',
+    'static:grantFlashbackToGraveyardCards',
+    ...(condition === undefined
+      ? []
+      : (['ability:staticCondition', 'condition:yourTurn'] as const)),
+  ]);
   if (blocked.length > 0) return staticFailure(ability, blocked);
   const what = cardsOf(effect.cards);
   if (!what.ok) return what;
   return {
     ok: true,
     value: [
-      { kind: 'static', static: { kind: 'grantFlashbackToGraveyardCards', what: what.value } },
+      {
+        kind: 'static',
+        static: { kind: 'grantFlashbackToGraveyardCards', what: what.value },
+        ...(condition === undefined ? {} : { condition }),
+      },
     ],
     rule: ability.rule,
   };
@@ -106,6 +130,25 @@ const GAIN_JUMP_START: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost." (CR 702.34a, 611.2a): the engine's
+ * `gainFlashbackToTarget` on the target card, for the rest of the turn.
+ */
+const GAIN_FLASHBACK_TO_TARGET: Lowering<IrClause, Effects> = {
+  head: 'gainFlashbackToTarget',
+  id: 'lower.gain-flashback-to-target',
+  needs: ['effect:gainFlashbackToTarget', 'selector:target', 'duration:untilEndOfTurn'],
+  lower(clause, ctx) {
+    const objects = operand(clause, 'objects');
+    if (objects?.kind !== 'noun' || objects.det !== 'target') return failure(clause);
+    return eachObject(clause, ctx, (selected) => ({
+      kind: 'gainFlashbackToTarget',
+      objects: selected,
+      duration: 'untilEndOfTurn',
+    }));
+  },
+};
+
+/**
  * "Target creature card in your graveyard that's an artifact or that has mana value 3 or less gains escape until end of turn. The escape cost is equal to its mana cost plus exile two other
  * cards from your graveyard." (Desdemona, Freedom's Edge; CR 702.138a, 611.2a): the engine's `gainEscapeFromManaCost` on the target card.
  */
@@ -130,5 +173,6 @@ const GAIN_ESCAPE_FROM_MANA_COST: Lowering<IrClause, Effects> = {
 export const JESKAI_FLASHBACK_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   GAIN_FLASHBACK_FROM_MANA_COST,
   GAIN_JUMP_START,
+  GAIN_FLASHBACK_TO_TARGET,
   GAIN_ESCAPE_FROM_MANA_COST,
 ];

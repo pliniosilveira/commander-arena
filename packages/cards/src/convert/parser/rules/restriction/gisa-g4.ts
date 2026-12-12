@@ -99,7 +99,54 @@ export const RESTRICTION_DURING_YOUR_TURN_AND_IF = defineRule<IrRestriction>({
   },
 });
 
+/**
+ * `restriction.if-and-during-your-turn`: "Activate only if you control no creatures and only during your turn." (Defenders of Humanity; CR 602.5b): the mirror of
+ * `restriction.during-your-turn-and-if`, one node whose condition is the engine's `and` of the condition and it being the controller's turn. Not read: another turn,
+ * "and only as a sorcery", a missing full stop.
+ */
+export const RESTRICTION_IF_AND_DURING_YOUR_TURN = defineRule<IrRestriction>({
+  id: 'restriction.if-and-during-your-turn',
+  family: 'restriction',
+  leading: ['activate'],
+  cites: ['CR 602.5b (Activating Activated Abilities)', 'CR 611.3a (Continuous Effects)'],
+  examples: [
+    'Activate only if you control no creatures and only during your turn.',
+    'activate only if you control a creature and only during your turn.',
+  ],
+  rejects: [
+    'Activate only if you control no creatures and only during your turn',
+    'Activate only if you control no creatures and only during an opponent’s turn.',
+    'Activate only if you control no creatures and only as a sorcery.',
+    'Activate only during your turn and only if you control a creature.',
+    'Activate only if you control no creatures and only during your main phase.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'restriction.if-and-during-your-turn';
+    const r = sequence(
+      literal('activate only if '),
+      family<IrCondition>('condition'),
+      literal(' and only during your turn.'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const turn: IrCondition = { kind: 'condition', test: { kind: 'yourTurn' }, span, rule: id };
+    const restriction: IrRestriction = {
+      kind: 'restriction',
+      condition: {
+        kind: 'condition',
+        test: { kind: 'and', terms: [r.value[1], turn] },
+        span,
+        rule: id,
+      },
+      span,
+      rule: id,
+    };
+    return { ok: true, value: restriction, pos: r.pos };
+  },
+});
+
 export const GISA_G4_RESTRICTION_RULES = [
   RESTRICTION_DURING_YOUR_TURN,
   RESTRICTION_DURING_YOUR_TURN_AND_IF,
+  RESTRICTION_IF_AND_DURING_YOUR_TURN,
 ];

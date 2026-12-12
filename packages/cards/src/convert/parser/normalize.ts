@@ -191,6 +191,31 @@ function granterInQuotes(text: string, options: NormalizeOptions): string {
   );
 }
 
+/**
+ * "... tokens with \"This token can't block,\" where X is this creature's power." (Tribble Cluster): Oracle text puts the comma that follows a quotation inside the quote. The quoted
+ * ability ends with a period and the comma that defines X follows the closing quote, as it does when the quotation is not in the way.
+ */
+const COMMA_IN_QUOTE_BEFORE_WHERE_X = /,(["”]) (?=where X is )/gu;
+
+function commaOutsideQuote(text: string): string {
+  return text.replace(COMMA_IN_QUOTE_BEFORE_WHERE_X, '.$1, ');
+}
+
+/**
+ * "Choose target creature you own. If ~ was kicked, instead choose any number of target creatures you own. Return each chosen creature to your hand." (The Eagles Are Coming!, CR 115.1,
+ * 601.2c, 702.33): the targets are chosen as the spell is cast whatever the words, so the three sentences say what "Return target creature you own to your hand. If ~ was kicked, return any
+ * number of target creatures you own to your hand instead." says, which the grammar reads.
+ */
+const CHOOSE_KICKED_RETURN =
+  /Choose (target [^.]+?)\. If ~ was kicked, instead choose (any number of target [^.]+?)\. Return each chosen \p{L}+ to your hand\./gu;
+
+function chooseThenReturn(text: string): string {
+  return text.replace(
+    CHOOSE_KICKED_RETURN,
+    'Return $1 to your hand. If ~ was kicked, return $2 to your hand instead.',
+  );
+}
+
 export function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -248,6 +273,15 @@ export function selfNames(options: NormalizeOptions): string[] {
             ? /^(\p{Lu}[\p{L}'’-]+(?: \p{Lu}[\p{L}'’-]+)+) of \p{Lu}/u.exec(options.name)?.[1]
             : undefined;
         if (personal !== undefined) names.push(personal);
+        // "<Rank> <Given name> <Family name>" with no comma: a legendary creature of exactly three capitalized words is also called by the rank and the family name ("Lieutenant Hikaru
+        // Sulu" is "Lieutenant Sulu", Landing Party deck), as the comma form above.
+        const ranked =
+          options.creature === true
+            ? /^(\p{Lu}[\p{L}'’-]+) \p{Lu}[\p{L}'’-]+ (\p{Lu}[\p{L}'’-]+)$/u.exec(options.name)
+            : null;
+        if (ranked?.[1] !== undefined && ranked[2] !== undefined) {
+          names.push(`${ranked[1]} ${ranked[2]}`);
+        }
         const given =
           givenName(options.name) ??
           (options.creature === true ? creatureOfName(options.name) : undefined);
@@ -390,7 +424,7 @@ export function normalizeOracleText(text: string, options: NormalizeOptions): st
     out = out.replace(re, '~');
   }
   out = out.replace(SELF_NOUN_RE, '~');
-  out = tokenSelfInQuotes(tokenEntersWith(out));
+  out = tokenSelfInQuotes(tokenEntersWith(commaOutsideQuote(chooseThenReturn(out))));
   let spree = false;
   return out
     .split('\n')
@@ -420,11 +454,22 @@ const OPTION_CHOICE = /^[Aa]s ~ enters, choose \p{Lu}[^.—•\n]*? or \p{Lu}[^.
  */
 const LINKED_LEAVES = /(?<=\.) (?=When ~ leaves the battlefield, )/gu;
 
+/**
+ * "You may reveal the first card you draw each turn as you draw it. Whenever you reveal an instant or sorcery card this way, create ..." (Inquisitor Eisenhorn; CR 701.20a, 603.2, 607.2):
+ * the triggered ability linked to the static one that lets the player reveal is printed in the same paragraph, and is an ability of its own, so it starts a line. Only after the period
+ * that ends a sentence, outside quotes.
+ */
+const LINKED_REVEAL = /(?<=\.) (?=Whenever you reveal [^.,\n]*? this way, )/gu;
+
+/** `text` with a line break at each match of `re` that is outside quotes (a space where it is inside them). */
+function breakOutsideQuotes(text: string, re: RegExp): string {
+  return text.replace(re, (_match, offset: number) =>
+    (text.slice(0, offset).match(/["”“]/gu)?.length ?? 0) % 2 === 0 ? '\n' : ' ',
+  );
+}
+
 function splitLinkedLeaves(normalized: string): string {
-  return normalized
-    .replace(LINKED_LEAVES, (_match, offset: number) =>
-      (normalized.slice(0, offset).match(/["”“]/gu)?.length ?? 0) % 2 === 0 ? '\n' : ' ',
-    )
+  return breakOutsideQuotes(breakOutsideQuotes(normalized, LINKED_LEAVES), LINKED_REVEAL)
     .replace(FLASHBACK_THEN_LESS, '$1\n')
     .replace(ENTERS_TAPPED_AND_STAYS, "~ enters tapped.\n~ doesn't untap during your untap step.");
 }

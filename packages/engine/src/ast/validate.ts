@@ -294,6 +294,8 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
       }
       // CR 702.16a, 105.2: protection from sources of two or more colors names nothing to check.
       if (k.from === 'multicolored') break;
+      // CR 702.16j: protection from everything names nothing to check.
+      if (k.from === 'everything') break;
       // CR 702.16a, 202.3: protection from sources with a stated mana value: a comparison and a whole number of at least 0.
       if (k.from === 'manaValue') {
         if (k.cmp !== 'atLeast' && k.cmp !== 'atMost' && k.cmp !== 'equal') {
@@ -447,6 +449,12 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
           `${path}.filter`,
           "the cards revealed are the controller's: no zone, no controller",
         );
+      }
+      break;
+    case 'entersTappedMayGainRad':
+      // CR 122.1i: the rad counters the controller gets for choosing to enter tapped.
+      if (!Number.isInteger(r.rad) || r.rad < 1) {
+        issue(out, `${path}.rad`, 'the rad counters must be a whole number of 1 or more');
       }
       break;
     case 'entersTappedUnlessPays':
@@ -869,8 +877,19 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       // CR 702.74a, 118.9: "Elemental permanent spells you cast from your hand gain evoke {4}": only evoke with a mana cost, for the spells of the permanent's controller a filter names,
       // as the spells they are on the stack, cast from the hand.
       if (s.from !== 'hand') issue(out, `${path}.from`, 'the spells are cast from the hand');
-      if (s.alt?.kind !== 'evoke') {
-        issue(out, `${path}.alt`, 'only evoke can be given to spells as an alternative cost');
+      if (s.alt?.kind === 'blitz') {
+        // CR 702.152a: "Each creature spell you cast with mana value 4 or greater has blitz": only creature spells have a blitz cost, equal to the mana cost (`manaCost: true`).
+        if (s.alt.manaCost !== true)
+          issue(out, `${path}.alt`, 'the blitz cost given is the mana cost');
+        if (!s.what?.types?.includes('creature')) {
+          issue(out, `${path}.what`, 'only creature spells are given blitz');
+        }
+      } else if (s.alt?.kind !== 'evoke') {
+        issue(
+          out,
+          `${path}.alt`,
+          'only evoke or blitz can be given to spells as an alternative cost',
+        );
       } else {
         checkNamedAlternativeCost(s.alt.cost, `${path}.alt.cost`, out);
         if (Array.isArray(s.alt.cost) && s.alt.cost.length === 0) {
@@ -1090,6 +1109,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       }
       break;
     case 'grantUnearthToGraveyardCards':
+    case 'grantScavengeToGraveyardCards':
     case 'grantEncoreToGraveyardCards':
       // CR 702.141a: "Each Sliver creature card in your graveyard has encore {X}, where X is its mana value": the cards of the controller's graveyard a filter names, as they are there.
       if (s.what === undefined || s.what === null || typeof s.what !== 'object') {
@@ -1156,6 +1176,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
     case 'lookAtTopOfLibrary':
     case 'revealTopOfLibrary':
     case 'optionalUntap':
+    case 'revealFirstDraw':
       break;
     case 'exertOnAttack':
       if (s.unlessExertedThisTurn !== undefined && s.unlessExertedThisTurn !== true) {
@@ -1276,11 +1297,14 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       }
       // CR 113.6g: "can't be countered" is a spell's own ability and works on the stack, so it
       // belongs to `this`; a permanent giving it to spells would be another rule.
-      if (s.restriction === 'cantBeCountered' && s.subject?.kind !== 'this') {
+      if (
+        (s.restriction === 'cantBeCountered' || s.restriction === 'cantBeCopied') &&
+        s.subject?.kind !== 'this'
+      ) {
         issue(
           out,
           `${path}.subject`,
-          'cantBeCountered is the spell\'s own ability: its subject is "this"',
+          `${s.restriction} is the spell's own ability: its subject is "this"`,
         );
       }
       break;
@@ -1429,6 +1453,24 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
             'a granted cost increase has no condition and works on the battlefield',
           );
         }
+      } else if (s.ability?.kind === 'static' && s.ability.static?.kind === 'noMaximumHandSize') {
+        // Nerd Rage (CR 402.2, 604.1, 613.1f): "Enchanted creature has \"You have no maximum hand size\"": the permanent the Aura or Equipment is attached to has the static ability; it
+        // has no condition and works on the battlefield.
+        checkAbility(s.ability, `${path}.ability`, out);
+        if (s.subject?.kind !== 'attached') {
+          issue(
+            out,
+            `${path}.subject`,
+            'a granted "no maximum hand size" is given to the permanent an Aura or Equipment is attached to',
+          );
+        }
+        if (s.ability.condition !== undefined || s.ability.functionsIn !== undefined) {
+          issue(
+            out,
+            `${path}.ability`,
+            'a granted "no maximum hand size" has no condition and works on the battlefield',
+          );
+        }
       } else if (
         s.ability?.kind === 'static' &&
         (s.ability.static?.kind === 'modifyPt' || s.ability.static?.kind === 'grantKeyword')
@@ -1502,7 +1544,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         issue(
           out,
           `${path}.ability`,
-          `a static ability can grant a mana, an activated, a triggered ability, a cost increase, a "+N/+N" or a keyword to a group, not ${kindOf(s.ability)}`,
+          `a static ability can grant a mana, an activated, a triggered ability, a cost increase, "no maximum hand size", a "+N/+N" or a keyword to a group, not ${kindOf(s.ability)}`,
         );
       }
       break;
@@ -1514,6 +1556,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
     case 'castAsThoughFlash':
     case 'spellsCantBeCountered':
     case 'opponentsCantCastSpells':
+    case 'castLimitPerTurn':
       checkArtifactsStatic(s, path, out);
       break;
     case 'restrictionUnless':
@@ -1683,6 +1726,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
     case 'explores':
     case 'fights':
     case 'connives':
+    case 'evolves':
     case 'turnedFaceUp':
     case 'blocks':
     case 'becomesBlocked':
@@ -1901,6 +1945,25 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       if (!isOneOf(t.who, ['you', 'opponent', 'any'])) {
         issue(out, `${path}.who`, `unknown player ${String(t.who)}`);
       }
+      for (const key of ['perCard', 'together'] as const) {
+        if (t[key] !== undefined && t[key] !== true) {
+          issue(out, `${path}.${key}`, `${key} must be true when present`);
+        }
+      }
+      if (t.perCard === true && t.together === true) {
+        issue(
+          out,
+          `${path}.together`,
+          'a mill trigger is once for each card or once for all, not both',
+        );
+      }
+      if (t.together === true && t.who !== 'any') {
+        issue(
+          out,
+          `${path}.together`,
+          'the cards milled together are those of every player: who is "any"',
+        );
+      }
       break;
     case 'entersCausesTrigger':
       // Aboleth Spawn: the permanent that entered (a filter that names no zone) and its controller, relative to the controller of this ability.
@@ -1930,6 +1993,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
     case 'rollsDice':
     case 'winsCoinFlip':
     case 'winsClash':
+    case 'becomesMonarch':
     case 'losesGame':
       // CR 706.2 (Mr. House): the least result a die must show is a number a die can show.
       if (t.kind === 'rollsAtLeast' && (!isCount(t.min) || t.min < 2)) {
@@ -2120,6 +2184,27 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
             out,
             `${path}.filter`,
             'the card discarded is read where it went: the filter names no zone, controller or owner',
+          );
+        }
+      }
+      break;
+    case 'revealsDrawn':
+      // CR 701.20a (Inquisitor Eisenhorn): whose reveal; the card is read in its owner's hand, so no zone, controller or owner.
+      if (!isOneOf(t.who, ['you', 'opponent', 'any'])) {
+        issue(out, `${path}.who`, `unknown player ${JSON.stringify(t.who)}`);
+      }
+      if (t.filter !== undefined) {
+        checkFilter(t.filter, `${path}.filter`, out);
+        if (
+          filterSome(
+            t.filter,
+            (f) => f.zone !== undefined || f.controller !== undefined || f.owner !== undefined,
+          )
+        ) {
+          issue(
+            out,
+            `${path}.filter`,
+            'the card revealed is read in the hand it was drawn into: the filter names no zone, controller or owner',
           );
         }
       }
@@ -2549,6 +2634,8 @@ function hasDamage(t: Trigger): boolean {
     // D-513: the cards looked at while scrying are "that many".
     t?.kind === 'scries' ||
     t?.kind === 'surveils' ||
+    // CR 701.17a, 603.2c: the cards milled that the trigger names are "that many".
+    t?.kind === 'milled' ||
     // CR 706.2 (Mr. House): the die's result is "that much".
     t?.kind === 'rollsAtLeast'
   );
@@ -2614,6 +2701,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'explores':
     case 'fights':
     case 'connives':
+    case 'evolves':
     case 'turnedFaceUp':
     case 'blocks':
     case 'becomesBlocked':
@@ -2811,11 +2899,13 @@ function checkReturnedAsCost(face: CardFace, path: string, out: AstIssue[]): voi
 }
 
 /**
- * CR 118.8, 701.68a: the condition `additionalCostPaid` reads whether a spell paid the optional blight of its additional cost, so the face lists one and only the spell's own text reads it.
+ * CR 118.8, 701.68a: the condition `additionalCostPaid` reads whether a spell paid the optional blight, waterbend or collect evidence of its additional cost, so the face lists one and only the spell's own text reads it.
  */
 function checkAdditionalCostPaid(face: CardFace, path: string, out: AstIssue[]): void {
   const reads = (node: unknown) => effectHas(node, 'additionalCostPaid');
-  const optional = (face.additionalCosts ?? []).some((c) => c?.kind === 'blight');
+  const optional = (face.additionalCosts ?? []).some(
+    (c) => c?.kind === 'blight' || c?.kind === 'waterbend' || c?.kind === 'collectEvidence',
+  );
   face.abilities.forEach((a, i) => {
     if (reads(a)) {
       issue(
@@ -2829,7 +2919,7 @@ function checkAdditionalCostPaid(face: CardFace, path: string, out: AstIssue[]):
     issue(
       out,
       path,
-      'additionalCostPaid reads whether the additional cost of a spell was paid: the face needs an optional blight cost (CR 701.68a)',
+      'additionalCostPaid reads whether the additional cost of a spell was paid: the face needs an optional blight, waterbend or collect evidence cost (CR 701.68a, 701.59c)',
     );
   }
 }
@@ -2857,6 +2947,8 @@ function hasXCost(
       (c.kind === 'removeCounters' && (c as { countX?: unknown }).countX === true) ||
       // Issue 114 (Sphinx of the Revelation): "Pay X {E}" announces X as the ability is activated.
       (c.kind === 'energy' && (c as { countX?: unknown }).countX === true) ||
+      // Belisarius Cawl: "Tap X untapped creatures you control" announces X as the ability is activated.
+      (c.kind === 'tapPermanents' && (c as { countX?: unknown }).countX === true) ||
       (c.kind === 'mana' && (c.symbols ?? []).includes('X')) ||
       // D-200: the X of "[-X]".
       (c.kind === 'loyalty' && c.change === 'x'),
@@ -3174,7 +3266,9 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         false,
         true,
         false,
-        a.trigger?.kind === 'scries' || a.trigger?.kind === 'cycled',
+        a.trigger?.kind === 'scries' ||
+          a.trigger?.kind === 'cycled' ||
+          a.trigger?.kind === 'milled',
         true,
         false,
         // CR 107.3m: the enters trigger of the permanent itself may take up to as many targets as the X of the spell it came from.
@@ -3269,7 +3363,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           (a.trigger.at === 'opponent' || a.trigger.at === 'player'))
           ? { triggerAttacked: true }
           : {}),
-        ...(a.trigger?.kind === 'playerAttacksOpponent' ||
+        ...((a.trigger?.kind === 'playerAttacksOpponent' && a.trigger.oneOrMore !== true) ||
         (a.trigger?.kind === 'attacks' &&
           (a.trigger.at === 'opponent' || a.trigger.at === 'player')) ||
         (a.trigger?.kind === 'attackBatch' &&
@@ -3482,6 +3576,22 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
             `${path}.triggerCondition`,
             'attackedHasMoreLifeThanYou reads the player an attacks trigger with at "opponent" or "player" is about: it is only valid in the triggerCondition of one',
           );
+        }
+        // CR 725.1, 508.1b (The Spear of Bashenga, M'Baku): "attacks the monarch" / "if that player is the monarch" read the player an attack at a player was declared at.
+        for (const slot of ['interveningIf', 'triggerCondition'] as const) {
+          if (
+            conditionHas(a[slot], 'attackedPlayerHasDesignation') &&
+            !(
+              a.trigger?.kind === 'attacks' &&
+              (a.trigger.at === 'opponent' || a.trigger.at === 'player')
+            )
+          ) {
+            issue(
+              out,
+              `${path}.${slot}`,
+              `attackedPlayerHasDesignation reads the player an attacks trigger with at "opponent" or "player" is about: it is only valid in the ${slot} of one`,
+            );
+          }
         }
         // CR 603.4, 707.10e (Exterminator Magmarch): `spellCouldTarget` reads the spell a castSpell trigger is about, as it is on the stack.
         if (conditionHas(a.interveningIf, 'spellCouldTarget') && a.trigger?.kind !== 'castSpell') {
@@ -3967,11 +4077,14 @@ function checkSpellText(
   out: AstIssue[],
   combatStepSpell = false,
   sorcery = false,
+  sacrificesToCast = false,
 ): void {
   const xAllowed = s.x === true;
   const combat = {
     ...(combatStepSpell ? { combatStepSpell: true } : {}),
     ...(sorcery ? { mainPhaseSpell: true } : {}),
+    // CR 118.8, 608.2h (Life's Legacy): "the sacrificed creature's power" is readable where the additional cost sacrificed a permanent.
+    ...(sacrificesToCast ? { sacrificedCost: true } : {}),
   };
   const hasModes = s.modes !== undefined;
   if (s.x !== undefined && typeof s.x !== 'boolean') issue(out, `${path}.x`, 'x must be a boolean');
@@ -4289,6 +4402,8 @@ function checkFace(
       out,
       castOnlyDuringCombatStep(face),
       face.types.includes('sorcery'),
+      // The one permanent a spell sacrifices as an additional cost (not the optional "any number", whose amount is `sacrificedAsCost`).
+      (face.additionalCosts ?? []).some((c) => c?.kind === 'sacrifice' && c.anyNumber !== true),
     );
     // D-135: a gift-conditioned target is used only in the matching promised or unpromised branch.
     for (const id of giftTargetsUsedUnguarded(face.spell)) {

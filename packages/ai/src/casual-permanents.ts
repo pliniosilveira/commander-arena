@@ -209,6 +209,17 @@ export function chooseUntap(view: GameView, d: ChoosePermanentDecision): Action 
 }
 
 /**
+ * "Waterbend {6}: ..." (CR 701.67a, a `choosePermanent` with `purpose: 'waterbendCost'`): the engine lists the sets of artifacts and creatures that leave a cost the mana can pay. The
+ * agent keeps its permanents untapped when the mana alone pays (the empty set is listed then), and otherwise taps as many as the engine offers, the first set.
+ */
+export function chooseWaterbendTaps(d: ChoosePermanentDecision): Action {
+  const choices = d.choices ?? [[]];
+  const mana = choices.find((c) => c.length === 0);
+  const picked = mana ?? choices[0] ?? [];
+  return { kind: 'choosePermanents', objects: [...picked] };
+}
+
+/**
  * "For each player, you choose from among the permanents that player controls an artifact, a creature, ..." (Tragic Arrogance, D-231, a `choosePermanent` with
  * `purpose: 'spare'`): the chosen permanent is the one that is not sacrificed, so the agent keeps the most valuable of its own permanents and the least valuable of
  * the other players' (`permanentValue`; on a tie the first in the engine's order).
@@ -421,6 +432,9 @@ function answerClash(d: ConfirmOptionalDecision, view: GameView): Action {
 export function confirmOptional(d: ConfirmOptionalDecision, view: GameView): Action {
   if (d.purpose === 'exert') return answerExert(d, view);
   if (d.purpose === 'clash') return answerClash(d, view);
+  // "You may have ~ enter tapped. If you do, you get two rad counters" (CR 614.1d, 122.1i): rad counters mill the player and cost life, and the land would be tapped, so the
+  // agent keeps it untapped and takes no counters.
+  if (d.mayTapForRad !== undefined) return { kind: 'declineOptional' };
   // Dredge (CR 702.52a, issue 102): "mill N cards instead of drawing, and return this card" trades a fresh card for a recursion spell and fills the graveyard; it is worth it only
   // while the library is deep enough that milling it is no danger (more than 12 cards left after the mill).
   if (d.purpose === 'dredge') {
@@ -496,6 +510,10 @@ export function confirmOptional(d: ConfirmOptionalDecision, view: GameView): Act
   if (d.purpose === 'offspring') {
     // Offspring (CR 702.175a): the engine asks only when the whole cost with the offspring cost can be paid, so the mana is there; a second body, a 1/1 with every ability of
     // the creature, is worth the mana, so the agent pays it (a mana cost only: `validateCard` has no other).
+    return { kind: 'acceptOptional' };
+  }
+  if (d.purpose === 'waterbend') {
+    // CR 118.8 (waterbend): the engine asks only when the whole cost with it can be paid, so the mana or the permanents to tap are there; the better spell is worth it, so the agent pays.
     return { kind: 'acceptOptional' };
   }
   if (d.purpose === 'costChoice') return chooseAdditionalCost(d, view);

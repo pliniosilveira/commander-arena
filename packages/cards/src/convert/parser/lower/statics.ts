@@ -6,6 +6,7 @@
  */
 import {
   type Ability,
+  BASIC_LAND_TYPES,
   CARD_TYPES,
   type CardType,
   type Color,
@@ -14,6 +15,7 @@ import {
   type StaticEffect,
   type StaticSubject,
   SUPERTYPES,
+  type Subtype,
   type Supertype,
 } from '@commander-arena/engine';
 import type { IrAbility, IrNoun, IrStaticEffect, IrStaticPart } from '../ir/types';
@@ -35,6 +37,13 @@ import { lowerAmount, lowerDefinedPt, lowerStaticAmount, lowerStaticPtStep } fro
 import { isAngelStatic, lowerAngelStatic } from './angels';
 import { isAnimateStatic, lowerAnimateStatic } from './animate';
 import { withoutZone } from './attachments';
+import { lowerGrantedNoMaximumHandSize } from './bard-misc';
+import {
+  isBlitzCostReductionStatic,
+  isSpellBlitzStatic,
+  lowerBlitzCostReductionStatic,
+  lowerSpellBlitzStatic,
+} from './blitz-grant';
 import { lowerCondition } from './conditions';
 import { lowerCost } from './costs';
 import { bindAttachedIt, lowerAbilityCostReduction } from './danitha-g3';
@@ -111,14 +120,18 @@ function attachedSubject(noun: IrNoun, ctx: LowerContext): LowerResult<StaticSub
   // an `Enchant permanent` Aura that says "Enchanted creature" gives nothing to a land.
   const types = noun.filter.types ?? [];
   const supertypes = noun.filter.supertypes ?? [];
+  // "Enchanted Forest" (Harold and Bob, First Numens; CR 303.4m, 205.3i): the host must have that basic land type, and be a land.
+  const subtypes = noun.filter.subtypes ?? [];
   const known =
     types.every((t) => (CARD_TYPES as readonly string[]).includes(t)) &&
-    supertypes.every((t) => (SUPERTYPES as readonly string[]).includes(t));
+    supertypes.every((t) => (SUPERTYPES as readonly string[]).includes(t)) &&
+    subtypes.every((t) => Object.hasOwn(BASIC_LAND_TYPES, t));
   if (!known) return failure(noun);
   const value: StaticSubject = {
     kind: 'attached',
     ...(types.length > 0 ? { types: types as CardType[] } : {}),
     ...(supertypes.length > 0 ? { supertypes: supertypes as Supertype[] } : {}),
+    ...(subtypes.length > 0 ? { subtypes: subtypes as Subtype[] } : {}),
   };
   return { ok: true, value, rule: noun.rule };
 }
@@ -248,9 +261,12 @@ function lowerGrantedAbilities(
   // D-286 (CR 702.95b): the pair, for a triggered ability ("each of those creatures has a quoted ability"): `~` in the quotation is the creature that has it.
   // D-603: a typed attached permanent can receive an activated ability; Underworld Connections grants one to an enchanted land.
   // Issue 160 (D-628): and an enchanted creature ("Enchanted creature has \"{T}: Create a 1/1 green Elf Warrior creature token.\"": the creature that has the ability).
+  // In Too Deep (CR 613.1d, 613.1f): an untyped attached permanent that the same statement made a permanent of certain card types (`ctx.attachedBecomes`) too.
   const attachedLandActivated =
     subject.kind === 'attached' &&
-    (subject.types?.includes('land') === true || subject.types?.includes('creature') === true) &&
+    (subject.types?.includes('land') === true ||
+      subject.types?.includes('creature') === true ||
+      (ctx.attachedBecomes !== undefined && ctx.attachedBecomes.length > 0)) &&
     inner.kind === 'activated';
   if (
     subject.kind !== 'this' &&
@@ -278,7 +294,7 @@ function lowerGrantedAbilities(
     grantedToPlaneswalkers
       ? ['planeswalker']
       : attachedLandActivated
-        ? (subject.types ?? ctx.faceTypes)
+        ? (subject.types ?? ctx.attachedBecomes ?? ctx.faceTypes)
         : ctx.faceTypes,
   );
 }
@@ -311,6 +327,9 @@ function effectOf(
       // CR 604.3, 208.2a: the permanent's own characteristic-defining ability, layer 7a. The stat the
       // line does not define stays the number the card prints (`validateCard` pairs the `*`).
       if (subject.kind !== 'this') return failure(at);
+      // CR 604.3a, 613.4b (Ms. Marvel, Kamala Khan): "~'s base power is equal to ..." is not a characteristic-defining ability; only an effect that gives it as an ability reads it
+      // (`lower/granted-static.ts`, which takes the word off), never a card's own line.
+      if (effect.base === true) return failure(at);
       const defined = lowerDefinedPt(effect.count, ctx, at.rule);
       if (!defined.ok) return defined;
       if (effect.toughnessPlus !== undefined) {
@@ -385,6 +404,14 @@ function effectOf(
           },
         });
       }
+      // CR 702.16j (Vexilus Praetor): "protection from everything".
+      if (effect.everything === true) {
+        return ok({
+          kind: 'grantKeyword',
+          subject,
+          keyword: { kind: 'protection', from: 'everything' },
+        });
+      }
       if (effect.chosenCardType === true) {
         return ok({
           kind: 'grantKeyword',
@@ -445,6 +472,13 @@ function effectOf(
       }
       // D-149 (CR 604.1, 613.1f): "Creatures you control with flying have \"Spells your opponents cast that target this creature cost {2} more to cast.\"": a group has the tax as its own.
       if (inner.kind === 'static') {
+        // Nerd Rage (CR 402.2, 613.1f): "Enchanted creature has \"You have no maximum hand size\"".
+        const noMaximum = lowerGrantedNoMaximumHandSize(quoted, subject, at);
+        if (noMaximum !== null) {
+          return noMaximum.ok
+            ? ok({ kind: 'grantAbility', subject, ability: noMaximum.value })
+            : noMaximum;
+        }
         if (subject.kind !== 'filter' || ctx.namedInQuotes) return failure(at);
         const tax = lowerGrantedCostIncrease(quoted, at);
         return tax.ok ? ok({ kind: 'grantAbility', subject, ability: tax.value }) : tax;
@@ -596,6 +630,22 @@ function effectOf(
         toughness: effect.toughness ? { kind: 'timesAttacked' } : 0,
       });
     case 'ptAmount': {
+      // Hancock, Ghoulish Mayor (CR 122.1, 613.4c): "+X/+X, where X is the number of counters on ~": the counters on the permanent with the ability, as `ptCountersOnSource` reads them.
+      if (
+        effect.amount.kind === 'countersOn' &&
+        effect.amount.of.det === 'self' &&
+        effect.amount.kinds !== true
+      ) {
+        const blocked = missingFeatures(['static:modifyPt', 'amount:countersOnSource']);
+        if (blocked.length > 0) return failure(at, blocked);
+        const counters = countersOnSource(effect.amount.counter);
+        return ok({
+          kind: 'modifyPt',
+          subject,
+          power: effect.power ? counters : 0,
+          toughness: effect.toughness ? counters : 0,
+        });
+      }
       // "+X/+X, where X is the greatest mana value among your commanders" (stage P32, D-147, CR 613.4c): the amount follows the board.
       const amount = lowerStaticAmount(effect.amount, ctx, at.rule);
       if (!amount.ok) return amount;
@@ -679,10 +729,14 @@ function effectOf(
           ...(effect.playersOnly === true ? {} : { planeswalkers: true as const }),
         });
       }
-      if (effect.playersOnly === true) return failure(at);
       // CR 508.1a (D-647): a group of creatures, read for the controller of the permanent as "you"; "other" is not said.
       if (subject.kind !== 'filter' || subject.other === true) return failure(at);
-      return ok({ kind: 'cantAttackYou', creatures: subject.filter, planeswalkers: true });
+      // Queen Mother Ramonda: "can't attack you" bars the player only, not their planeswalkers.
+      return ok({
+        kind: 'cantAttackYou',
+        creatures: subject.filter,
+        ...(effect.playersOnly === true ? {} : { planeswalkers: true as const }),
+      });
     case 'controlByMonarch': {
       // CR 613.1b, 725.1 (Fealty to the Realm): "The monarch controls enchanted creature.": only the creature an Aura is attached to, with no other modifier.
       const plain =
@@ -696,7 +750,12 @@ function effectOf(
     case 'restriction': {
       // CR 113.6g: "can't be countered" is the spell's own ability, so its subject is `~`; `~` says
       // nothing else but restrictions (the grammar reads only those of it).
-      if (effect.restriction === 'cantBeCountered' && subject.kind !== 'this') return failure(at);
+      if (
+        (effect.restriction === 'cantBeCountered' || effect.restriction === 'cantBeCopied') &&
+        subject.kind !== 'this'
+      ) {
+        return failure(at);
+      }
       // CR 701.15a (issue 201): "is goaded" is the engine's static `goaded` of the permanent an Aura or Equipment is attached to.
       if (effect.restriction === 'goaded') {
         const blocked = missingFeatures(['static:goaded']);
@@ -810,6 +869,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:castAsThoughFlash', 'ability:flashManaCost'];
     case 'opponentsCantCastSpells':
       return ['static:opponentsCantCastSpells'];
+    case 'castLimitPerTurn':
+      return ['static:castLimitPerTurn'];
     case 'takeFromLinkedExile':
       return ['static:takeFromLinkedExile'];
     case 'grantActivatedAbilitiesOfTopCard':
@@ -871,6 +932,10 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:grantKeywordFromManaCost'];
     case 'spellEvoke':
       return ['static:grantAlternativeCostToSpells'];
+    case 'spellBlitz':
+      return ['static:grantAlternativeCostToSpells', 'castAlternative:blitz'];
+    case 'blitzCostReduction':
+      return ['static:costReduction', 'castAlternative:blitz'];
     case 'energyAlternative':
       return ['static:grantEnergyAlternative'];
     case 'castOnceEachTurn':
@@ -884,6 +949,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'legendRuleDoesntApply':
     case 'chosenTypeGroups':
     case 'graveyardEncore':
+    case 'graveyardScavenge':
     case 'graveyardUnearth':
       return [...sliverLordNeeds(effect)];
     case 'additionalLandDrops':
@@ -896,6 +962,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'loyaltyActivationLimit':
     case 'attackTax':
     case 'optionalUntap':
+    case 'revealFirstDraw':
     case 'crewSaddleBonus':
     case 'untapInOthersStep':
       return playRuleNeeds(effect);
@@ -924,6 +991,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:playersSkipExtraTurns'];
     case 'skipsDrawStep':
       return ['static:skipsDrawStep'];
+    case 'radiationGainsLife':
+      return ['static:radiationGainsLife'];
     case 'cantGainLife':
       return ['static:cantGainLife'];
     case 'damageCantBePrevented':
@@ -932,6 +1001,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:roomAbilitiesTriggerAgain'];
     case 'damageAsThoughWither':
       return ['static:damageAsThoughWither'];
+    case 'damageNoLifeLoss':
+      return ['static:damageNoLifeLoss'];
     case 'cantActivateChosenName':
       return ['static:cantActivateChosenName'];
     case 'cantActivateLoyaltyAbilities':
@@ -977,6 +1048,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:unspentManaBecomesColorless'];
     case 'surveilLookAdditional':
       return ['static:surveilLookAdditional'];
+    case 'extraVote':
+      return ['static:extraVote'];
     case 'playSurveiledFromGraveyard':
       return ['static:playSurveiledFromGraveyard'];
     case 'playFromGraveyardsPutFromLibraries':
@@ -1158,6 +1231,8 @@ function takesCondition(effect: IrStaticEffect): boolean {
     case 'grantProtection':
     case 'grantAbility':
     case 'attackTax':
+    // CR 508.1a (Queen Mother Ramonda): "As long as you're the monarch, creatures with power 2 or less can't attack you", read where attackers are declared.
+    case 'cantAttackYou':
     case 'castFromGraveyard':
     // Stage P34 (D-152, Celebration): the layers that change types, colors and base power and toughness read a condition that names no characteristic.
     case 'replaceTypes':
@@ -1167,7 +1242,7 @@ function takesCondition(effect: IrStaticEffect): boolean {
     case 'setColors':
       return true;
     case 'restriction':
-      return effect.restriction !== 'cantBeCountered';
+      return effect.restriction !== 'cantBeCountered' && effect.restriction !== 'cantBeCopied';
     default:
       return false;
   }
@@ -1363,7 +1438,9 @@ function lowerPart(
         e.kind !== 'ptCount' &&
         e.kind !== 'restriction' &&
         // CR 509.1b, 613.11 (Sidar Kondo of Jamuraa): "can't block creatures with power 2 or less" is read where blockers are declared, after the layers.
-        e.kind !== 'cantBeBlockedBy',
+        e.kind !== 'cantBeBlockedBy' &&
+        // CR 508.1a (Queen Mother Ramonda): "creatures with power 2 or less can't attack you" is read where attackers are declared, after the layers.
+        e.kind !== 'cantAttackYou',
     )
   ) {
     return failure(part.subject);
@@ -1389,6 +1466,7 @@ function lowerPart(
   const missing = missingFeatures(needs);
   if (missing.length > 0) return failure(ability, missing);
   const abilities: Ability[] = [];
+  delete ctx.attachedBecomes;
   for (const effect of part.effects) {
     if (condition !== undefined && !takesCondition(effect)) return failure(ability);
     // CR 603.2c (Astrologian's Planisphere): a granted trigger of two events ("Whenever you cast ... and whenever you draw ...") is one granted ability for each event.
@@ -1413,6 +1491,8 @@ function lowerPart(
     if (
       effect.kind === 'grantAbility' &&
       effect.ability.ability.kind === 'static' &&
+      // Nerd Rage (CR 402.2, 613.1f): "You have no maximum hand size" is not a "+N/+N" or a keyword of a group; `effectOf` reads it.
+      effect.ability.ability.statement.effects[0]?.kind !== 'noMaxHandSize' &&
       (subject.value.kind === 'attached' || subject.value.kind === 'this')
     ) {
       const each = lowerGrantedGroupStatics(effect.ability, ability, ctx, lowerStatic);
@@ -1427,13 +1507,25 @@ function lowerPart(
       continue;
     }
     const lowered = effectOf(effect, subject.value, ability, ctx);
-    if (!lowered.ok) return lowered;
+    if (!lowered.ok) {
+      delete ctx.attachedBecomes;
+      return lowered;
+    }
+    // In Too Deep: what the types were replaced by is the kind of permanent an ability granted after it is given to.
+    if (
+      effect.kind === 'replaceTypes' &&
+      subject.value.kind === 'attached' &&
+      effect.cardTypes.length > 0
+    ) {
+      ctx.attachedBecomes = effect.cardTypes;
+    }
     abilities.push({
       kind: 'static',
       static: lowered.value,
       ...(condition === undefined ? {} : { condition }),
     });
   }
+  delete ctx.attachedBecomes;
   return { ok: true, value: abilities, rule: ability.rule };
 }
 
@@ -1779,6 +1871,10 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   // CR 702.74a, 118.9: "Elemental permanent spells you cast from your hand gain evoke {4} as you cast them."
 
   if (isSpellEvokeStatic(first)) return lowerSpellEvokeStatic(ability);
+  // CR 702.152a, 118.9: "Each creature spell you cast with mana value 4 or greater has blitz. The blitz cost is equal to its mana cost."
+  if (isSpellBlitzStatic(first)) return lowerSpellBlitzStatic(ability);
+  // CR 702.152a, 601.2f: "Blitz costs you pay cost {1} less for each time you've cast your commander from the command zone this game."
+  if (isBlitzCostReductionStatic(first)) return lowerBlitzCostReductionStatic(ability, ctx);
   // CR 702.175a, 613.1f: "Creature spells you cast gain offspring {2} as you cast them."
   if (isSpellOffspringStatic(first)) return lowerSpellOffspringStatic(ability);
   // CR 702.56a, 613.1f: "Artifact spells you cast have replicate {2}{U}."
@@ -1786,7 +1882,7 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   // Issue 133 (CR 704.5j, 613.1d, 702.141a): the legend rule that does not apply, a chosen type for groups, Encore for the cards of a graveyard.
   if (isSliverLordStatic(first)) return lowerSliverLordStatic(ability);
   // CR 702.34a, 118.9, 613.1f: "Each instant and sorcery card in your graveyard has flashback. The flashback cost is equal to that card's mana cost."
-  if (isGraveyardFlashbackStatic(first)) return lowerGraveyardFlashbackStatic(ability);
+  if (isGraveyardFlashbackStatic(first)) return lowerGraveyardFlashbackStatic(ability, ctx);
   // CR 702.94a, 702.138a, 118.9: "Each enchantment card in your hand has miracle. Its miracle cost is equal to its mana cost reduced by {4}.", the escape of a graveyard.
   if (isManaCostKeywordGrantStatic(first)) return lowerManaCostKeywordGrantStatic(ability);
   // Desert Bloom deck, group G5 (Dune Chanter, CR 613.1d): "Lands you control and land cards you own that aren't on the battlefield are Deserts in addition to their other types."
@@ -1975,13 +2071,22 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   // "~ costs {3} less to cast if you control a creature with power 4 or greater." (stage P38, D-182, CR 601.2f): the spell's own reduction, with
   // a condition the engine reads as the total cost is determined (not by `derive`, so it may compare a power).
   if (first.kind === 'costReduction' && statement.condition !== undefined) {
-    if (more.length > 0 || statement.subject.det !== 'self' || first.thisWay !== undefined) {
+    // Gran-Gran (CR 601.2f, 604.2): "Noncreature spells you cast cost {1} less to cast as long as ...": the reduction of a permanent, its condition read as the cost is determined.
+    const ofSelf = statement.subject.det === 'self';
+    if (
+      more.length > 0 ||
+      (!ofSelf && statement.subject.det !== 'each') ||
+      first.thisWay !== undefined ||
+      first.colors !== undefined
+    ) {
       return failure(ability);
     }
     const lowered = lowerCondition(statement.condition, false, ctx);
     if (!lowered.ok) return lowered;
     const condition = lowered.value;
-    const missing = missingFeatures(['ability:selfCostReducedIf']);
+    const missing = missingFeatures([
+      ofSelf ? 'ability:selfCostReducedIf' : 'ability:staticCondition',
+    ]);
     if (missing.length > 0) return failure(ability, missing);
     const reduction = lowerCostReduction(ability, first.amount, ctx);
     if (!reduction.ok) return reduction;
@@ -2108,9 +2213,13 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
     // D-287: this is the one condition `paired` is read in (`lowerCondition`).
     ctx.staticCondition = true;
     ctx.staticSubjectIsSelf = parts.every((part) => part.subject.det === 'self');
+    ctx.staticSubjectIsAttached = parts.every(
+      (part) => part.subject.det === 'equipped' || part.subject.det === 'enchanted',
+    );
     const lowered = lowerCondition(statement.condition, true, ctx);
     ctx.staticCondition = false;
     ctx.staticSubjectIsSelf = false;
+    ctx.staticSubjectIsAttached = false;
     if (!lowered.ok) return lowered;
     const condition = lowered.value;
     // D-133, CR 613.8: the condition of a static ability is read where no layer 7 effect changes it, so it names no
@@ -2303,7 +2412,8 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
     first.kind === 'castAsThoughFlash' ||
     first.kind === 'takeFromLinkedExile' ||
     first.kind === 'grantActivatedAbilitiesOfTopCard' ||
-    first.kind === 'opponentsCantCastSpells'
+    first.kind === 'opponentsCantCastSpells' ||
+    first.kind === 'castLimitPerTurn'
   ) {
     if (more.length > 0) return failure(ability);
     return lowerOwnStatic(ability, first, ctx);
@@ -2390,7 +2500,8 @@ function lowerOwnStatic(
         | 'castAsThoughFlash'
         | 'takeFromLinkedExile'
         | 'grantActivatedAbilitiesOfTopCard'
-        | 'opponentsCantCastSpells';
+        | 'opponentsCantCastSpells'
+        | 'castLimitPerTurn';
     }
   >,
   ctx: LowerContext,
@@ -2426,6 +2537,22 @@ function lowerOwnStatic(
             spells: spells.value,
             ...(effect.during === undefined ? {} : { during: effect.during }),
           },
+        },
+      ],
+      rule: ability.rule,
+    };
+  }
+  if (effect.kind === 'castLimitPerTurn') {
+    // CR 101.2 (Deafening Silence): "Each player can't cast more than one noncreature spell each turn": every player, each on their own count.
+    if (subject.det !== 'each' || ability.statement.condition !== undefined) {
+      return failure(ability);
+    }
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'static',
+          static: { kind: 'castLimitPerTurn', notOfTypes: effect.notOfTypes, max: effect.max },
         },
       ],
       rule: ability.rule,
@@ -2641,6 +2768,7 @@ export const STATIC_NEEDS: readonly FeatureRef[] = [
   'static:setPt',
   'static:castAsThoughFlash',
   'static:opponentsCantCastSpells',
+  'static:castLimitPerTurn',
   'static:takeFromLinkedExile',
   'static:grantActivatedAbilitiesOfTopCard',
   'static:grantActivatedAbilitiesOfLinkedExile',

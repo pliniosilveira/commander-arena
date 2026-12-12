@@ -102,6 +102,8 @@ const SAYABLE: ReadonlySet<string> = new Set([
   'manaValueX',
   // Quandrix Unlimited group E (CR 107.3, 601.2i): "a spell with {X} in its mana cost" and "your first such spell each turn", said by `withText` and the cast trigger.
   'xInManaCost',
+  // CR 115.1 (Spinerock Tyrant): "a spell with a single target", said by `withText`.
+  'singleTarget',
   'firstXSpellThisTurn',
   'controllerDealtDamageBySource',
   // D-145: "a commander", "a creature with a counter on it".
@@ -195,6 +197,7 @@ export function withText(filter: ObjectFilter): string {
     filter.manaValue === undefined ? '' : comparisonText('mana value', filter.manaValue),
     filter.manaValueX === true ? 'mana value X' : '',
     filter.xInManaCost === true ? '{X} in its mana cost' : '',
+    filter.singleTarget === true ? 'a single target' : '',
     filter.colorCount === undefined ? '' : colorCountText(filter.colorCount),
     // D-145 (CR 122.1): "with a counter on it", "with a stun counter on it".
     filter.hasCounter === undefined ? '' : counterOnIt(filter.hasCounter),
@@ -556,6 +559,26 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     case 'winsCoinFlip':
       // CR 705.2 (Setzer): once each time the player wins a coin flip.
       return `Whenever ${trigger.who === 'you' ? 'you win' : `${BY_WORDS[trigger.who]} wins`} a coin flip`;
+    case 'becomesMonarch':
+      // CR 725.3 (Custodi Lich): once each time the designation moves to the player.
+      return `Whenever ${trigger.who === 'you' ? 'you become' : `${BY_WORDS[trigger.who]} becomes`} the monarch`;
+    case 'revealsDrawn': {
+      // CR 701.20a (Inquisitor Eisenhorn): once each time the player reveals a card as they draw it; a filter the words do not cover leaves the trigger unsaid.
+      const who =
+        trigger.who === 'you' ? 'you' : trigger.who === 'opponent' ? 'an opponent' : 'a player';
+      const { types, anyOf, ...rest } = trigger.filter ?? {};
+      if (Object.keys(rest).length > 0) return null;
+      // "an instant or sorcery card": a disjunction of single card types; one type is its own words.
+      const alternatives = anyOf?.map((member) => {
+        const { types: only, ...others } = member;
+        return Object.keys(others).length === 0 && only?.length === 1 ? only[0] : undefined;
+      });
+      if (alternatives?.includes(undefined) === true) return null;
+      if (types !== undefined && anyOf !== undefined) return null;
+      const kinds = (alternatives ?? types ?? []).join(' or ');
+      const article = /^[aeiou]/u.test(kinds === '' ? 'card' : kinds) ? 'an' : 'a';
+      return `Whenever ${who} reveal${trigger.who === 'you' ? '' : 's'} ${article} ${kinds === '' ? '' : `${kinds} `}card this way`;
+    }
     case 'winsClash':
       // CR 701.30d (Marvo, Deep Operative): once each time the player wins a clash.
       return `Whenever ${trigger.who === 'you' ? 'you win' : `${BY_WORDS[trigger.who]} wins`} a clash`;
@@ -616,6 +639,12 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       const what = subjectPhrase(trigger.what, ctx);
       if (what === null) return null;
       return `Whenever ${what} connives`;
+    }
+    case 'evolves': {
+      // CR 702.100b: "Whenever a creature you control evolves".
+      const what = subjectPhrase(trigger.what, ctx);
+      if (what === null) return null;
+      return `Whenever ${what} evolves`;
     }
     case 'turnedFaceUp': {
       // CR 701.40b, 708.8: "Whenever this creature is turned face up", "Whenever you turn a permanent face up".
@@ -936,7 +965,9 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       return "Whenever one or more creatures an opponent controls attack you and aren't blocked";
     case 'playerAttacksOpponent':
       // D-648 (CR 508.1, 508.6): once for each opponent of the controller that the declaration attacks.
-      return 'Whenever a player attacks one of your opponents';
+      return trigger.oneOrMore === true
+        ? 'Whenever a player attacks one or more of your opponents'
+        : 'Whenever a player attacks one of your opponents';
     case 'attackBatch': {
       // D-149 (CR 508.1): "Whenever you attack with two or more creatures", "Whenever another player attacks with two or more creatures".
       const core = trigger.what === undefined ? 'creature' : nounCore(trigger.what, 'creature');

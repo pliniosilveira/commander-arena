@@ -75,6 +75,10 @@ import { collectTriggers } from './triggers';
 import { tallyCast } from './vote-options';
 import { moveObject } from './zones';
 
+/**
+ * What a resolution did. Its `events` have all been checked for triggers already (CR 603.2, 603.10): `continueResolution` checks them
+ * as the resolution goes, against the game as it is right after each instruction of the text, so the flow after it does not check them again.
+ */
 export interface ResolveOutcome {
   readonly state: GameState;
   readonly events: GameEvent[];
@@ -120,10 +124,8 @@ export function resolveTop(input: GameState): ResolveOutcome {
   ) {
     events.push({ kind: 'fizzled', object: id, reason: 'interveningIf' });
     const removed = moveObject(input, { object: id, to: 'graveyard' });
-    if (removed.kind === 'done') {
-      return { state: removed.state, events: [...events, ...removed.events], paused: false };
-    }
-    return { state: input, events, paused: false };
+    if (removed.kind === 'done') return noted(removed.state, [...events, ...removed.events]);
+    return noted(input, events);
   }
 
   const specs = targetSpecsOf(input, obj);
@@ -169,10 +171,8 @@ export function resolveTop(input: GameState): ResolveOutcome {
     // CR 608.2b: all targets are illegal, so the spell doesn't resolve.
     events.push({ kind: 'fizzled', object: id });
     const moved = moveObject(input, { object: id, to: 'graveyard' });
-    if (moved.kind === 'done') {
-      return { state: moved.state, events: [...events, ...moved.events], paused: false };
-    }
-    return { state: input, events, paused: false };
+    if (moved.kind === 'done') return noted(moved.state, [...events, ...moved.events]);
+    return noted(input, events);
   }
 
   // CR 113.7a, 602.2a, 603.3: an ability on the stack has its own text, whatever became of its source.
@@ -291,14 +291,39 @@ export function resolveTop(input: GameState): ResolveOutcome {
   return continueResolution(state, events);
 }
 
-/** Runs the queue until it is empty or an instruction needs a decision. */
+/** A resolution that is over, with the triggers of its events noted (CR 603.2). */
+function noted(state: GameState, events: GameEvent[]): ResolveOutcome {
+  return { state: collectTriggers(state, events), events, paused: false };
+}
+
+/**
+ * Runs the queue until it is empty or an instruction needs a decision.
+ *
+ * Triggers are checked as the resolution goes (CR 603.2, 603.10: against the objects as they are right after the event): when an instruction
+ * of a `sequence` is about to run (a `step`, CR 608.2c), when the resolution pauses and when it is over, the events not yet checked are checked
+ * against the game as it is then. So a permanent that entered is looked at before a later instruction changes it (CR 603.6a), an intervening
+ * "if" is read when its event happened (CR 603.4), a delayed trigger made by a later instruction does not see the events before it (CR 603.7a),
+ * a state true for a moment between two instructions triggers (CR 603.8), and permanents that leave in separate instructions do not see each
+ * other leave (CR 603.10a). The events of one instruction stay together: the moves it leaves in the queue are one event (destroy all, CR 603.2c).
+ * `events` (those that led here, not yet checked) are checked with the first instruction's.
+ */
 export function continueResolution(input: GameState, events: GameEvent[] = []): ResolveOutcome {
   let state = input;
+  // The events before this index have been checked for triggers.
+  let checked = 0;
+  const noteSoFar = (at: GameState): GameState => {
+    if (checked === events.length) return at;
+    const next = collectTriggers(at, events.slice(checked));
+    checked = events.length;
+    return next;
+  };
   for (let guard = 0; guard < 100_000; guard += 1) {
     const res = state.resolution;
-    if (!res) return { state, events, paused: false };
+    if (!res) return { state: noteSoFar(state), events, paused: false };
     const head = res.queue[0];
-    if (head === undefined) return finish(state, events);
+    if (head === undefined) return finish(state, events, noteSoFar);
+    // CR 608.2c, 603.2: the instructions before this one are done; what they did triggers now, before this one changes the game.
+    if (head.kind === 'effect' && head.step === true) state = noteSoFar(state);
     // "Counter it unless its controller pays" needs the mana engine, which effects.ts cannot import
     // (the mana engine runs effects), so the stack runs that instruction itself. So does Cascade, which
     // asks whether the card found can be cast (`rules/legality.ts`, which reaches the mana engine too). Copying a spell
@@ -335,10 +360,7 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
       // A player must answer (CR 903.9b, 608.2d, 603.5); the instruction stays at the head of the
       // queue. What triggered so far is noted now, because these events are not scanned again.
       return {
-        state: setPending(
-          collectTriggers(state, events),
-          handed === null ? out.needs : handed.decision,
-        ),
+        state: setPending(noteSoFar(state), handed === null ? out.needs : handed.decision),
         events,
         paused: true,
       };
@@ -348,7 +370,9 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
       resolution: {
         ...res,
         queue: [...out.front, ...res.queue.slice(1)],
-        ...(out.lastMoved === undefined ? {} : { lastMoved: out.lastMoved }),
+        ...(out.lastMoved === undefined
+          ? {}
+          : { lastMoved: out.lastMoved, lastMovedFrom: out.lastMovedFrom ?? [] }),
         ...exiledBy(out),
         ...(out.milledCards === undefined ? {} : { milledCards: out.milledCards }),
         ...(out.revealedCards === undefined
@@ -422,6 +446,13 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                       landCardsToGraveyard:
                         (res.thisWay?.landCardsToGraveyard ?? 0) +
                         (out.thisWay.landCardsToGraveyard ?? 0),
+                    }),
+                ...(res.thisWay?.returnedToHand === undefined &&
+                out.thisWay.returnedToHand === undefined
+                  ? {}
+                  : {
+                      returnedToHand:
+                        (res.thisWay?.returnedToHand ?? 0) + (out.thisWay.returnedToHand ?? 0),
                     }),
                 ...(res.thisWay?.countersPut === undefined && out.thisWay.countersPut === undefined
                   ? {}
@@ -841,9 +872,14 @@ function exiledBy(out: StepOutcome): { readonly exiledThisResolution?: readonly 
   return exiled.length === 0 ? {} : { exiledThisResolution: exiled };
 }
 
-function finish(state: GameState, events: GameEvent[]): ResolveOutcome {
+/** The last part of a resolution (CR 608.2n, 608.3). `noteSoFar` notes the triggers of the events not yet checked (`continueResolution`). */
+function finish(
+  state: GameState,
+  events: GameEvent[],
+  noteSoFar: (at: GameState) => GameState,
+): ResolveOutcome {
   const res = state.resolution;
-  if (!res) return { state, events, paused: false };
+  if (!res) return { state: noteSoFar(state), events, paused: false };
   let next: GameState = { ...state, resolution: null };
   const obj = next.objects[res.object];
   // The spell may already have left the stack (for example it countered itself away).
@@ -861,13 +897,14 @@ function finish(state: GameState, events: GameEvent[]): ResolveOutcome {
     ) {
       if (res.mutateOver === undefined) {
         return {
-          state: setPending(collectTriggers(state, events), mutatePositionDecision(next, obj)),
+          state: setPending(noteSoFar(state), mutatePositionDecision(next, obj)),
           events,
           paused: true,
         };
       }
       const merged = mergeOnto(next, res.object, mutateOn.id, res.mutateOver);
-      return { state: merged.state, events: [...events, ...merged.events], paused: false };
+      events.push(...merged.events);
+      return { state: noteSoFar(merged.state), events, paused: false };
     }
     // CR 608.3c: an Aura spell enters attached to the object it targeted (it fizzled before this
     // if that target was illegal, CR 608.3b). The spell's own text says what it targeted.
@@ -930,7 +967,7 @@ function finish(state: GameState, events: GameEvent[]): ResolveOutcome {
       const legal = cipherCandidates(next, obj);
       if (legal.length > 0) {
         return {
-          state: setPending(collectTriggers(state, events), {
+          state: setPending(noteSoFar(state), {
             kind: 'choosePermanent',
             seat: controllerOf(state, obj),
             source: res.object,
@@ -1114,13 +1151,13 @@ function finish(state: GameState, events: GameEvent[]): ResolveOutcome {
       // CR 614.12, 614.12a: the permanent asks as it enters; the resolution waits (still in `state`)
       // and finishes the move when the answer arrives.
       return {
-        state: setPending(collectTriggers(state, events), moved.decision),
+        state: setPending(noteSoFar(state), moved.decision),
         events,
         paused: true,
       };
     }
   }
-  return { state: next, events, paused: false };
+  return { state: noteSoFar(next), events, paused: false };
 }
 
 /**
@@ -1465,7 +1502,11 @@ export function answerResolutionEntersPaid(state: GameState, paid: boolean): Res
   const res = state.resolution;
   const d = state.pending;
   // D-208, D-211: the question of a land that reveals a card has no cost, only the words of the reveal.
-  if (!res || d?.kind !== 'confirmOptional' || (d.cost === undefined && d.reveal === undefined)) {
+  if (
+    !res ||
+    d?.kind !== 'confirmOptional' ||
+    (d.cost === undefined && d.reveal === undefined && d.mayTapForRad === undefined)
+  ) {
     return null;
   }
   const head = res.queue[0];

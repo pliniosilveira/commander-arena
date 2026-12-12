@@ -105,7 +105,96 @@ export const CONDITION_SELF_HAS_DEALT_DAMAGE_THIS_TURN = defineRule<IrCondition>
   },
 });
 
+/**
+ * `condition.self-attacked-this-turn`: "it attacked this turn", "~ attacked this turn" (Agent Frank Horrigan; CR 508.1, 611.3a): the permanent itself was declared as an attacker
+ * this turn, any combat. The engine's `thisAttackedThisTurn`. Not read: another subject, "this combat", "didn't attack", a trailing word.
+ */
+export const CONDITION_SELF_ATTACKED_THIS_TURN = defineRule<IrCondition>({
+  id: 'condition.self-attacked-this-turn',
+  family: 'condition',
+  leading: ['~', 'it'],
+  cites: ['CR 508.1 (Declare Attackers Step)', 'CR 611.3a (Continuous Effects)'],
+  examples: ['it attacked this turn', '~ attacked this turn'],
+  rejects: [
+    'it attacked this turn.',
+    'it attacked this combat',
+    'it attacked',
+    'it did not attack this turn',
+    'target creature attacked this turn',
+    'it attacked this turn and',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(new RegExp(`(?:it|~) attacked this turn${BOUNDARY}`, 'iu'))(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'thisAttackedThisTurn' },
+        span: { start: pos, end: r.pos },
+        rule: 'condition.self-attacked-this-turn',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
+ * `condition.self-dealt-combat-damage-to-player-this-turn`: "it dealt combat damage to a player this turn", "~ dealt combat damage to a player this turn" (Wave of Rats; CR 510.2, 603.4,
+ * 603.10a): the permanent the ability belongs to dealt combat damage to a player in some combat damage step of this turn, read as it last existed once it has left. The engine's
+ * `thisDealtCombatDamageToPlayerThisTurn`. "It" is checked by the lowering to be the permanent itself. Not read: another subject, "to an opponent", "to you", "this combat", "has dealt",
+ * "no combat damage", a trailing word.
+ */
+export const CONDITION_SELF_DEALT_COMBAT_DAMAGE_TO_PLAYER_THIS_TURN = defineRule<IrCondition>({
+  id: 'condition.self-dealt-combat-damage-to-player-this-turn',
+  family: 'condition',
+  leading: ['it', '~'],
+  cites: [
+    'CR 510.2 (Combat Damage Step)',
+    'CR 603.4 (Handling Triggered Abilities)',
+    'CR 603.10a (Handling Triggered Abilities)',
+  ],
+  examples: [
+    'it dealt combat damage to a player this turn',
+    '~ dealt combat damage to a player this turn',
+  ],
+  rejects: [
+    'it dealt combat damage to a player',
+    'it dealt combat damage to a player this combat',
+    'it dealt combat damage to an opponent this turn',
+    'it dealt combat damage to you this turn',
+    'it dealt damage to a player this turn',
+    'it has dealt combat damage to a player this turn',
+    'it dealt combat damage to a player this turn and',
+    'it dealt combat damage to a creature this turn',
+    'they dealt combat damage to a player this turn',
+    'it dealt no combat damage to a player this turn',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      new RegExp(`(it|~) dealt combat damage to a player this turn${BOUNDARY}`, 'iu'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const itWritten = (r.value[1] ?? '').toLowerCase() === 'it';
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: {
+          kind: 'thisDealtCombatDamageToPlayerThisTurn',
+          ...(itWritten ? { itWritten: true as const } : {}),
+        },
+        span: { start: pos, end: r.pos },
+        rule: 'condition.self-dealt-combat-damage-to-player-this-turn',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const ATTACKED_THIS_COMBAT_CONDITION_RULES = [
+  CONDITION_SELF_ATTACKED_THIS_TURN,
   CONDITION_SELF_AND_OTHERS_ATTACKED_THIS_COMBAT,
   CONDITION_SELF_HAS_DEALT_DAMAGE_THIS_TURN,
+  CONDITION_SELF_DEALT_COMBAT_DAMAGE_TO_PLAYER_THIS_TURN,
 ].map(quietly);

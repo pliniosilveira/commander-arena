@@ -20,12 +20,13 @@ import {
   answerSacrificeCost,
   answerTapCost,
   answerUntapCost,
+  answerWaterbend,
   beginActivate,
 } from './rules/activate';
 import { activationRefusal } from './rules/activate-legality';
 import { isArrangement } from './rules/arrange';
 import { protectorChosenEvent, setProtector } from './rules/battle-protector';
-import { coversCardTypes } from './rules/card-types-choice';
+import { coversCardTypes, onePerCardType } from './rules/card-types-choice';
 import { acceptCascade, declineCascade } from './rules/cascade-cast';
 import {
   answerBuyback,
@@ -34,6 +35,8 @@ import {
   answerCastBlight,
   answerCastDiscard,
   answerCastExile,
+  answerCastReturn,
+  answerCastReturnCommander,
   answerCastSacrifice,
   answerCastTap,
   answerCostChoice,
@@ -47,6 +50,7 @@ import {
   answerReplicas,
   answerSquads,
   answerTargets,
+  answerWaterbendChoice,
   answerX,
   beginCast,
   cancelCast,
@@ -108,6 +112,7 @@ import { sameCombination } from './rules/mana-outcomes';
 import { arrangeMeldedCards } from './rules/melded';
 import { isLegalModeSet } from './rules/modes';
 import { monarchAfterLoss } from './rules/monarch';
+import { answerOpeningHand, bottomCards, keepHand, takeMulligan } from './rules/mulligan';
 import { isLegalParty } from './rules/party';
 import { answerResolutionPile } from './rules/pile-answer';
 import { endOneOfPermissions } from './rules/play-permission-one';
@@ -116,7 +121,6 @@ import { fail, ok, type Result } from './rules/result';
 import { matchesGroups } from './rules/sacrifice-groups';
 import { evaluateGameEnd } from './rules/sba';
 import { setPending } from './rules/set-pending';
-import { answerOpeningHand, bottomCards, keepHand, takeMulligan } from './rules/setup';
 import { sharesLandType } from './rules/share-type';
 import { sourceInfo } from './rules/source-info';
 import { answerSpecialPayment, beginSpecialAction } from './rules/special-actions';
@@ -385,10 +389,7 @@ function concede(state: GameState, seat: SeatId): Result {
   const monarchHanded = monarchAfterLoss(left.state);
   events.push(...monarchHanded.events);
   // CR 726.4: a player with the initiative who concedes hands it on at once (and the player who takes it ventures, CR 726.2).
-  const handed = initiativeAfterLoss(monarchHanded.state);
-  events.push(...handed.events);
-  // CR 726.4: the same for the initiative.
-  const initiative = initiativeAfterLoss(handed.state);
+  const initiative = initiativeAfterLoss(monarchHanded.state);
   events.push(...initiative.events);
   const end = evaluateGameEnd(initiative.state);
   events.push(...end.events);
@@ -430,7 +431,10 @@ function answerCommanderZone(
 ): Result {
   // D-139: a commander a cost returns to its owner's hand asks while the ability is being activated; that goes on with the cost.
   if (state.casting?.bounce !== undefined) {
-    const paid = answerReturnCommander(state, d.object, move);
+    const paid =
+      state.casting.activation === null
+        ? answerCastReturnCommander(state, d.object, move)
+        : answerReturnCommander(state, d.object, move);
     if (paid !== null) return paid;
   }
   // A decision raised in the middle of a resolution (CR 903.9b) resumes that resolution.
@@ -489,6 +493,8 @@ function answerConfirm(
   if (d.purpose === 'buyback') return answerBuyback(state, accept);
   // CR 702.175a, 601.2b: "pay the offspring cost?" is asked while the spell is being cast.
   if (d.purpose === 'offspring') return answerOffspring(state, accept);
+  // CR 118.8, 601.2b: "waterbend {N}?" (the optional additional cost of a spell) is asked while the spell is being cast.
+  if (d.purpose === 'waterbend') return answerWaterbendChoice(state, accept);
   // CR 118.8, 601.2b (D-181): "sacrifice an artifact or creature or pay {4}": which way, asked while the spell is being cast.
   if (d.purpose === 'costChoice') return answerCostChoice(state, accept);
   // CR 103.6: "begin the game with this card on the battlefield?", asked after the mulligans and before the first turn.
@@ -516,7 +522,7 @@ function answerConfirm(
   }
   // CR 702.94a (D-274): "you may reveal this card from your hand as you draw it": asked of the player who drew it, in the draw step (no
   // resolution) or between two draws of a resolving spell or ability.
-  if (d.purpose === 'miracleReveal') {
+  if (d.purpose === 'miracleReveal' || d.purpose === 'revealDrawn') {
     if (state.resolution === null && d.subject !== undefined) {
       const r = answerMiracleDraw(state, d.subject, accept);
       return ok(r.state, r.events);
@@ -996,6 +1002,8 @@ function validCardsChoice(
   if (d.shareLandType !== undefined && !sharesLandType(chosen, d.shareLandType)) return false;
   // CR 205.2a: "with four or more card types among them": the cards chosen together have that many different card types, or none are chosen.
   if (d.minCardTypes !== undefined && !coversCardTypes(chosen, d.minCardTypes)) return false;
+  // CR 205.2a (Grime Gorger): "up to one card of each card type": no two cards chosen share a card type.
+  if (d.onePerCardType !== undefined && !onePerCardType(chosen, d.onePerCardType)) return false;
   // CR 201.2b (Eerie Ultimatum): "with different names": no two cards chosen share a name.
   if (
     d.distinctNames !== undefined &&
@@ -1007,6 +1015,15 @@ function validCardsChoice(
   if (
     d.totalManaValue !== undefined &&
     chosen.reduce((n, id) => n + (d.totalManaValue?.values[id] ?? 0), 0) > d.totalManaValue.limit
+  ) {
+    return false;
+  }
+  // CR 701.59a (collect evidence): the cards exiled together have total mana value at least the amount, or none are (the player declines).
+  if (
+    d.minTotalManaValue !== undefined &&
+    chosen.length > 0 &&
+    chosen.reduce((n, id) => n + (d.minTotalManaValue?.values[id] ?? 0), 0) <
+      d.minTotalManaValue.amount
   ) {
     return false;
   }
@@ -1347,11 +1364,16 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
       }
       // CR 118.3, 122.1: the permanent a counter is removed from to pay "Remove two +1/+1 counters from among creatures you control".
       if (d.purpose === 'removeCountersCost') return answerRemoveCounters(state, action.objects);
+      // CR 701.67a: the artifacts and creatures tapped for the generic mana of a waterbend cost.
+      if (d.purpose === 'waterbendCost') return answerWaterbend(state, action.objects);
       // CR 701.26b: the permanents untapped to pay "Untap two tapped creatures you control".
       if (d.purpose === 'untapCost') return answerUntapCost(state, action.objects);
       // D-139: the permanents returned to their owners' hands to pay "Return an artifact you control to its owner's hand".
       if (d.purpose === 'bounce' || d.purpose === 'exileCost') {
-        return answerReturnCost(state, action.objects);
+        // Sneak: the unblocked attacker a spell's cost returns is chosen as the spell is cast.
+        return state.casting?.activation == null
+          ? answerCastReturn(state, action.objects)
+          : answerReturnCost(state, action.objects);
       }
       if (d.forCost) {
         // The sacrifice of a cost: of an ability being activated, or an additional cost of a spell.
@@ -1478,7 +1500,8 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
           d.purpose === 'gift' ||
           d.purpose === 'costChoice' ||
           d.purpose === 'buyback' ||
-          d.purpose === 'offspring') &&
+          d.purpose === 'offspring' ||
+          d.purpose === 'waterbend') &&
         action.kind === 'cancel'
       ) {
         return cancelCast(state);

@@ -1,0 +1,10 @@
+{
+  "name": "Teferi, Hero of Dominaria",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [],
+  "reasons": [
+    "faces[0].abilities[0].effect.effects[1].effect: a delayed trigger may draw, gain life, lose life or deal damage only (or return what the effect before it exiled), not untap"
+  ],
+  "ast": "b1faf333"
+}

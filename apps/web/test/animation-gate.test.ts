@@ -198,6 +198,6 @@ describe('the autopilot and the gate', () => {
     const { client } = counting();
     const store = createAppStore({ client });
     await store.getState().startGame(START);
-    expect(store.getState().screen).toBe('playing');
+    expect(store.getState().screen).toBe('table');
   });
 });

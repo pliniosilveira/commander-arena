@@ -108,6 +108,46 @@ function lowerAdditional(
         ? { ok: true, value: { ...NONE, additionalCosts: [blight.value] }, rule: ability.rule }
         : blight;
     }
+    // CR 118.8, 601.2b, 607.2a (Redemptor Dreadnought): "you may exile a creature card from your graveyard": one card of the kind, or none, exiled with the permanent the spell becomes.
+    if (only.kind === 'exile') {
+      const exiled = additional(only);
+      if (!exiled.ok) return exiled;
+      if (
+        exiled.value.kind !== 'exileFromGraveyard' ||
+        exiled.value.count !== 1 ||
+        exiled.value.countX === true
+      ) {
+        return failure(ability);
+      }
+      const blockedExile = missingFeatures([
+        'cost:exileFromGraveyard',
+        'ability:optionalGraveyardExile',
+      ]);
+      return blockedExile.length > 0
+        ? failure(ability, blockedExile)
+        : {
+            ok: true,
+            value: {
+              ...NONE,
+              additionalCosts: [{ ...exiled.value, optional: true, linked: true }],
+            },
+            rule: ability.rule,
+          };
+    }
+    // CR 118.8, 701.59a: "As an additional cost to cast ~, you may collect evidence 8."
+    if (only.kind === 'collectEvidence') {
+      const evidence = lowerCost(only, { optionalEvidence: true });
+      return evidence.ok
+        ? { ok: true, value: { ...NONE, additionalCosts: [evidence.value] }, rule: ability.rule }
+        : evidence;
+    }
+    // CR 118.8: "As an additional cost to cast ~, you may waterbend {6}."
+    if (only.kind === 'waterbend') {
+      const bend = lowerCost(only, { optionalWaterbend: true });
+      return bend.ok
+        ? { ok: true, value: { ...NONE, additionalCosts: [bend.value] }, rule: ability.rule }
+        : bend;
+    }
     if (only.kind !== 'exileFromHand') return failure(ability);
     const cost = additional(only);
     if (!cost.ok) return cost;
@@ -447,6 +487,7 @@ const NAMED_ALTERNATIVES = [
   'impending',
   'awaken',
   'blitz',
+  'sneak',
 ] as const;
 type NamedAlternative = (typeof NAMED_ALTERNATIVES)[number];
 
@@ -567,6 +608,7 @@ export const ALTERNATIVE_COST_NEEDS: readonly FeatureRef[] = [
   'castAlternative:impending',
   'castAlternative:awaken',
   'castAlternative:blitz',
+  'castAlternative:sneak',
   // Snuff Out: "you may pay 4 life rather than pay ~'s mana cost".
   'castAlternative:payLife',
   'cost:mana',

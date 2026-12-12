@@ -11,7 +11,10 @@ import { type Clauses, single } from './operands';
 /** "each opponent and each creature they control": the list `each opponent and each creature your opponents control` reads as. */
 const OPPONENTS_AND_THEIR_CREATURES = (rule: string) => {
   const opponent = family<IrNoun>('noun', { only: ['noun.player'] });
-  const creature = family<IrNoun>('noun', { only: ['noun.each-permanent'] });
+  // End the Festivities (Judith deck): "each creature and planeswalker they control", the types of `noun.each-type-union`.
+  const creature = family<IrNoun>('noun', {
+    only: ['noun.each-type-union', 'noun.each-permanent'],
+  });
   return (ctx: Parameters<typeof opponent>[0], pos: number) => {
     const r = sequence(
       spanned(opponent),
@@ -22,8 +25,13 @@ const OPPONENTS_AND_THEIR_CREATURES = (rule: string) => {
     if (!r.ok) return r;
     const [first, , second] = r.value;
     const creatures = second.value;
-    const types = creatures.filter.types ?? [];
-    if (first.value.det !== 'eachOpponent' || creatures.det !== 'each' || types.length === 0) {
+    const types = creatures.filter.types ?? creatures.filter.anyOf ?? [];
+    if (
+      first.value.det !== 'eachOpponent' ||
+      creatures.det !== 'each' ||
+      creatures.filter.controller !== undefined ||
+      types.length === 0
+    ) {
       return { ok: false as const, pos, expected: 'each opponent and each creature they control' };
     }
     const item: IrNoun = { ...creatures, filter: { ...creatures.filter, controller: 'opponent' } };
@@ -51,6 +59,10 @@ export const EFFECT_DAMAGE_OPPONENTS_AND_THEIR_CREATURES = defineRule<Clauses>({
   examples: [
     '~ deals 2 damage to each opponent and each creature they control',
     '~ deals X damage to each opponent and each creature they control',
+    // End the Festivities: several permanent types; "they" are still every opponent, at a table of any size.
+    '~ deals 1 damage to each opponent and each creature and planeswalker they control',
+    '~ deals 1 damage to each opponent and each artifact, creature, and planeswalker they control',
+    '~ deals 1 damage to each opponent and each creature or planeswalker they control',
   ],
   rejects: [
     '~ deals 2 damage to each player and each creature they control',
@@ -58,6 +70,8 @@ export const EFFECT_DAMAGE_OPPONENTS_AND_THEIR_CREATURES = defineRule<Clauses>({
     '~ deals 2 damage to each opponent and each creature',
     '~ deals 2 damage to any target and each creature they control',
     '~ deals 2 damage to each opponent and each creature they control or',
+    '~ deals 2 damage to each opponent and each creature and planeswalker',
+    '~ deals 2 damage to target player and each creature and planeswalker they control',
   ],
   parse: single(
     ID,

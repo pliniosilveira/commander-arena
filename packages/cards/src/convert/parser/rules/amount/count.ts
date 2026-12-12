@@ -88,6 +88,15 @@ const SHARES_CREATURE_TYPE_WITH_IT = pattern(
 /** " that entered this turn" (Tromell, Seymour's Butler, CR 400.7): the permanents that entered the battlefield during this turn and are still the same objects. */
 const ENTERED_THIS_TURN = pattern(new RegExp(` that entered this turn${BOUNDARY}`, 'iu'));
 
+/**
+ * " with a Communicator attached to them" (Starfleet Communicator, CR 301.5, 303.4, 205.3g): the permanents that have a permanent of that subtype attached to them. The subtype is one
+ * capitalised word ("Aura", "Equipment", "Communicator"), "an" before a vowel, and the plural pronoun "them" agrees with the plural count.
+ */
+const WITH_ATTACHED = map(
+  pattern(new RegExp(` with an? ([A-Z][a-z]+) attached to them${BOUNDARY}`, 'u')),
+  (m) => m[1] ?? '',
+);
+
 /** The words a list of kinds is joined with, in the shapes English has: "A or B", "A, B, or C". */
 const CONNECTORS = ['and/or', 'and', 'or'] as const;
 
@@ -293,6 +302,14 @@ function battlefield(plural: boolean): Parser<{ filter: IrFilter; other: boolean
       if (entered.ok) {
         filter = { ...filter, enteredThisTurn: true };
         end = entered.pos;
+      }
+    }
+    // Starfleet Communicator (CR 301.5, 303.4): "other creatures you control with a Communicator attached to them", a plural count of permanents that name their controller.
+    if (plural && filter.controller !== undefined) {
+      const withAttached = quiet(WITH_ATTACHED)(ctx, end);
+      if (withAttached.ok) {
+        filter = { ...filter, hasAttached: withAttached.value };
+        end = withAttached.pos;
       }
     }
     // Shared Animosity (CR 508.1, 205.3m): "each other attacking creature that shares a creature type with it", whoever controls them: "other" and "it" are the creature the
@@ -501,7 +518,11 @@ function cards(plural: boolean, are = false): Parser<IrFilter> {
       many(
         map(
           sequence(
-            satisfy(SUBTYPE_WORD_NUMBERED, (w) => w.plural !== true),
+            choice(
+              satisfy(SUBTYPE_WORD_NUMBERED, (w) => w.plural !== true),
+              // CR 205.3k (Gran-Gran): "three or more Lesson cards in your graveyard": a spell type of instants and sorceries, read in a count of cards only (a card, never a permanent).
+              map(literal('Lesson'), () => ({ subtype: 'Lesson', plural: false })),
+            ),
             literal(' '),
           ),
           ([w]) => w.subtype,
@@ -819,6 +840,9 @@ export const AMOUNT_NUMBER_OF = defineRule<IrAmount>({
     'the number of Blood tokens you control',
     'equal to the number of artifact tokens you control',
     'equal to the number of tokens you control',
+    // Starfleet Communicator (CR 301.5, 303.4): the creatures that have an attachment of the subtype.
+    'equal to the number of other creatures you control with a Communicator attached to them',
+    'the number of creatures you control with an Aura attached to them',
     'equal to the number of creatures you control of the chosen type',
     'equal to the number of creatures you control of that type',
     // Pact of the Serpent (CR 109.4, 205.3m): the controller named by "they", the player a target before names.
@@ -842,6 +866,9 @@ export const AMOUNT_NUMBER_OF = defineRule<IrAmount>({
     'equal to the number of',
     'equal to the number of creatures',
     'equal to the number of creature you control',
+    'equal to the number of creatures you control with a Communicator attached to it',
+    'equal to the number of creatures you control with Communicator attached to them',
+    'equal to the number of creatures with a Communicator attached to them',
     'the number of Blood tokens',
     'the number of Blood token you control',
     'equal to the number of cards in all players’ hand',

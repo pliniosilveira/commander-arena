@@ -296,8 +296,8 @@ const EQUIPMENT: readonly Line[] = [
   },
   {
     kind: 'equipment',
-    text: 'Equipped creature gets +1/+1 and has protection from everything.\nEquip {2}',
-    expect: no('everything.', 'static.attached'),
+    text: 'Equipped creature gets +1/+1 and has protection from monocolored.\nEquip {2}',
+    expect: no('monocolored.', 'static.attached'),
     note: 'SYNTHETIC: protection from a quality that is not a color is not read',
   },
   {

@@ -25,10 +25,11 @@
   user-select: none;
 }
 
-/* The table board: the view leaves your hand its room at the bottom; the flow cell lies over it. */
+/* The table board: the view leaves your hand its room at the bottom and the flow column its room at
+   the right. */
 .table-board > .u-view {
   position: absolute;
-  inset: 0 0 var(--me-fixed-h) 0;
+  inset: 0 calc(var(--flow-w) + 4px) var(--me-fixed-h) 0;
 }
 
 /* The ground: a grid of mats, each at least half the view (the whole view with one column), and
@@ -47,21 +48,20 @@
 }
 
 .u-cols-1 {
-  grid-template-columns: minmax(calc(var(--u-view-w, 1000px) - 8px), max-content);
+  grid-template-columns: minmax(
+      max(calc(var(--u-view-w, 1000px) - 8px), calc(var(--u-col-min, 0px) - 8px)),
+      max-content
+    );
 }
 
 .u-cols-2 {
   grid-template-columns: repeat(2, minmax(calc((var(--u-view-w, 1000px) - 10px) / 2), max-content));
 }
 
-/* Every player's cards lean toward the middle of the table: sideways to the inner edge of the
-   mat, up or down to the edge that faces the other row. */
-.u-col-1 {
-  --u-justify: flex-end;
-}
-.u-col-2 {
-  --u-justify: flex-start;
-}
+/* The cards of each line are centred on it, sideways. Up or down they lean toward the edge that faces
+   the other row of mats, so the creatures of the rows above and below meet in the middle of the table. */
+.u-col-1,
+.u-col-2,
 .u-col-single {
   --u-justify: center;
 }
@@ -81,34 +81,6 @@
    and the last, shorter line goes to the outer edge. */
 .u-row-1 .board-row-scroll {
   flex-wrap: wrap-reverse;
-}
-
-/* The buttons of the camera, at the top left of the view, off the board. */
-.u-controls {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  z-index: 5;
-  display: flex;
-  gap: 6px;
-  cursor: default;
-}
-.u-controls button {
-  padding: 3px 10px;
-  font-size: calc(12px * var(--text-scale, 1));
-  color: var(--text);
-  background: color-mix(in srgb, var(--bg-raised) 85%, transparent);
-  border: 1px solid var(--tbl-edge);
-  border-radius: 999px;
-  cursor: pointer;
-}
-.u-controls kbd {
-  margin-left: 4px;
-  padding: 0 4px;
-  font-size: 0.85em;
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  opacity: 0.8;
 }
 
 /* Who attacks whom: a red arrow from each attacker to the life of the player it attacks

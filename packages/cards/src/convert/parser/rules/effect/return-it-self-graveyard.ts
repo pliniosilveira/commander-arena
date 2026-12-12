@@ -11,6 +11,9 @@ const ID = 'effect.return-it-self-graveyard';
 /** The words before it: the card says "if this card is in your graveyard" and nothing before the pronoun chose another object. */
 const SELF_IN_GRAVEYARD_BEFORE = /(?:~|this card) is in your graveyard, [^.]*\. if you do, $/iu;
 
+/** Infesting Radroach: "if ~ is in your graveyard, you may return it to your hand": the ability's own "if" came first, and only the offer comes before the pronoun. */
+const OFFER_BEFORE = /(?:~|this card) is in your graveyard, you may $/iu;
+
 /**
  * `effect.return-it-self-graveyard`: "If you do, return it to your hand" after "if this card is in your graveyard, you may pay 1 life." (CR 113.6b: an ability that works
  * from the graveyard; CR 400.7: the card is a new object in the hand; CR 608.2c). "It" is the card the ability belongs to, the only object the text before it names. The same
@@ -37,7 +40,10 @@ export const EFFECT_RETURN_IT_SELF_GRAVEYARD = defineRule<Clauses>({
   ],
   parse: (ctx, pos) => {
     // At the start of the text nothing came before the pronoun: the lowering then has no ability of the card to read it in and refuses it.
-    if (pos > 0 && !SELF_IN_GRAVEYARD_BEFORE.test(ctx.text.slice(0, pos))) return fail(ctx, pos);
+    const before = ctx.text.slice(0, pos);
+    if (pos > 0 && !SELF_IN_GRAVEYARD_BEFORE.test(before) && !OFFER_BEFORE.test(before)) {
+      return fail(ctx, pos);
+    }
     const r = sequence(
       literal('return '),
       spanned(literal('it')),

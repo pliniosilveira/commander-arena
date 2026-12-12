@@ -1,0 +1,8 @@
+{
+  "name": "Disallow",
+  "group": "acceptance",
+  "status": "supported",
+  "unparsed": [],
+  "reasons": [],
+  "ast": "4105ffb1"
+}

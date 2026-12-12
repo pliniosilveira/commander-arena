@@ -393,6 +393,7 @@ function objectText(what: ObjectSelector, ability: WithTargets, self: string): s
       return eachText(what.except === undefined ? what.filter : { ...what.filter, other: true });
     }
     case 'moved':
+    case 'movedFrom':
     case 'boundObjects':
       // D-639: the engine's own form of `moved` inside a delayed ability.
       return 'it';
@@ -441,6 +442,7 @@ function objectText(what: ObjectSelector, ability: WithTargets, self: string): s
       // Lethal Scheme (CR 702.51a): the creatures tapped to cast the spell with Convoke.
       return 'each creature that convoked this spell';
     case 'sacrificedCost':
+    case 'sacrificedCostCard':
     case 'sacrificed':
       return 'the sacrificed creature';
     case 'attached':
@@ -590,6 +592,8 @@ function recipientText(
       return 'the player to your right';
     case 'enteredChosenPlayer':
       return 'the chosen player';
+    case 'enchantedPlayer':
+      return 'the enchanted player';
     case 'chosenPlayer':
       return 'that player';
     case 'attackedBy':
@@ -672,6 +676,7 @@ function recipientText(
     case 'this':
     case 'thisSpell':
     case 'moved':
+    case 'movedFrom':
     case 'putCountersOn':
     case 'putIntoGraveyardThisWay':
     case 'removedFromCombat':
@@ -680,6 +685,7 @@ function recipientText(
     case 'thisCard':
     case 'triggerCard':
     case 'sacrificedCost':
+    case 'sacrificedCostCard':
     case 'sacrificed':
     case 'attached':
     case 'linkedExile':
@@ -722,9 +728,11 @@ const RESTRICTION_EFFECT: Readonly<Record<Restriction, string>> = {
   attacksOpponentWithMostLife: 'attacks the opponent with the most life if able',
   mustBeBlocked: 'must be blocked if able',
   mustBeBlockedByExactlyOne: 'must be blocked by exactly one creature if able',
+  mustBeBlockedByAll: 'all creatures able to block it do so',
   mustBlock: 'must block this turn if able',
   doesntUntap: "doesn't untap",
   cantBeCountered: "can't be countered",
+  cantBeCopied: "can't be copied",
   canBlockOnlyFlying: 'can block only creatures with flying',
   // Abzan Armor group A (CR 609.4, 702.3b, 510.1a).
   canAttackAsThoughNoDefender: "can attack as though it didn't have defender",
@@ -854,6 +862,8 @@ function payerWords(player: PlayerSelector): { readonly who: string; readonly th
       return { who: 'the player to your right', third: true };
     case 'enteredChosenPlayer':
       return { who: 'the chosen player', third: true };
+    case 'enchantedPlayer':
+      return { who: 'the enchanted player', third: true };
     case 'chosenPlayer':
       return { who: 'that player', third: true };
     case 'triggerPlayer':
@@ -1055,7 +1065,10 @@ function moveText(
           ? effect.withCountersAmount === undefined
             ? ''
             : // Grave Endeavor (CR 122.6): an amount of counters read as the effect runs.
-              ` with a number of ${effect.withCountersAmount.counter} counters on ${onWhat}`
+              ` with a number of ${[effect.withCountersAmount]
+                .flat()
+                .map((c) => c.counter)
+                .join(' and ')} counters on ${onWhat}`
           : ` with ${[kept]
               .flat()
               .map((c) => quantity(c.count, defs, counters(c.counter)))
@@ -1608,6 +1621,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       // Issue 159 (CR 601.2, 611.2a): "You may cast Zombie spells from your graveyard this turn".
       // The one word of the filter: a creature type ("Zombie spells") or a card type ("creature spells").
       return `You may cast ${effect.spells.subtypes?.[0] ?? effect.spells.types?.[0] ?? ''} spells from your graveyard this turn`;
+    case 'gainFlashbackToTarget':
+      // CR 702.34a, 611.2a: "target instant or sorcery card in your graveyard gains flashback until end of turn".
+      return `${capital(object(effect.objects))} gains flashback until end of turn`;
     case 'gainJumpStart':
       // CR 702.133a, 611.2a (Filigree Racer): "target instant or sorcery card in your graveyard gains jump-start until end of turn".
       return `${capital(object(effect.objects))} gains jump-start until end of turn`;
@@ -1801,6 +1817,13 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       const inner = effectText(effect.effect, ability, self, defs);
       return inner === '' ? UNSAID : `Whenever a creature dies this turn, ${lower(inner)}`;
     }
+    case 'delayedAttacksPlayerWith': {
+      // CR 603.7c, 508.1b (Okoye, Mighty and Adored): a delayed ability for the turn, about the creature chosen.
+      const inner = effectText(effect.effect, ability, self, defs);
+      return inner === ''
+        ? UNSAID
+        : `Whenever that creature attacks ${effect.designation === 'monarch' ? 'the monarch' : 'a player'} this turn, ${lower(inner)}`;
+    }
     case 'delayedBlocksTurn': {
       // CR 603.7, 509.1g: a delayed ability for the turn, for each creature that blocks.
       const inner = effectText(effect.effect, ability, self, defs);
@@ -1928,6 +1951,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
           ? 'your library'
           : `${recipientText(effect.from, ability, self)}'s library`,
       );
+    case 'becomePlotted':
+      // CR 702.170a-d (Jace Reawakened): the card an earlier instruction exiled.
+      return 'It becomes plotted';
     case 'mayPlay':
       // D-151 (CR 601.2, 305.1): alone, the cards are "that card".
       return mayPlayText(effect, false);

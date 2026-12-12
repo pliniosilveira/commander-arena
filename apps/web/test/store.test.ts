@@ -11,7 +11,7 @@ describe('the autopilot (A18)', () => {
     const store = makeStore();
     await store.getState().startGame(options);
     const s = store.getState();
-    expect(s.screen).toBe('playing');
+    expect(s.screen).toBe('table');
     expect(s.snapshot?.view.pending?.kind).toBe('mulligan');
   });
 

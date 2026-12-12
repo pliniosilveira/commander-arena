@@ -13,6 +13,7 @@ import { isCount, isOneOf, kindOf, triggerHasPlayer } from './validate-base';
 import {
   type AstIssue,
   checkAmount,
+  checkCondition,
   checkEffect,
   checkEnumList,
   checkFilter,
@@ -311,6 +312,21 @@ export function checkDragonsEffect(
       if (e.castOnly !== undefined && e.castOnly !== true) {
         issue(out, `${path}.castOnly`, 'castOnly must be true when present');
       }
+      // Flameshape (CR 601.2, 611.2b): "you may play them if you control a Wizard": the permanents the player controls, read as the card is cast or played, for as long as it stays exiled.
+      if (e.onlyIf !== undefined) {
+        if (e.onlyIf.kind !== 'controlsAtLeast') {
+          issue(
+            out,
+            `${path}.onlyIf`,
+            'a condition on a play permission counts permanents you control',
+          );
+        } else {
+          checkCondition(e.onlyIf, `${path}.onlyIf`, out);
+        }
+        if (e.lasts !== 'whileExiled') {
+          issue(out, `${path}.onlyIf`, 'a conditional permission lasts while the cards are exiled');
+        }
+      }
       // Issue 101 (CR 903.3, 508.1): "during any turn you attacked with a commander": the permission is used in some turns only, so it lasts while the cards are exiled, and it is to play.
       if (e.duringTurnsAttackedWithCommander !== undefined) {
         if (e.duringTurnsAttackedWithCommander !== true) {
@@ -416,7 +432,9 @@ export function checkDragonsEffect(
           );
         }
       }
-      if (!Number.isInteger(e.amount) || e.amount < 1) {
+      if (typeof e.amount !== 'number') {
+        checkAmount(e.amount, `${path}.amount`, scope, out);
+      } else if (!Number.isInteger(e.amount) || e.amount < 1) {
         issue(out, `${path}.amount`, 'a whole number of generic mana, at least 1');
       }
       if (e.duration !== 'untilYourNextTurn' && e.duration !== 'endOfTurn') {
@@ -490,23 +508,40 @@ export function checkDragonsEffect(
       return true;
     case 'revealTopCast':
       // CR 701.20a, 608.2g: the limit on the mana value of the card revealed, an amount read as the effect runs.
-      if (e.manaValueBelow === undefined && e.ifMatches === undefined) {
+      if (
+        e.manaValueBelow === undefined &&
+        e.manaValueAtMost === undefined &&
+        e.ifMatches === undefined
+      ) {
         issue(
           out,
           path,
-          'a revealTopCast needs manaValueBelow or ifMatches to say which card may be cast',
+          'a revealTopCast needs manaValueBelow, manaValueAtMost or ifMatches to say which card may be cast',
+        );
+      }
+      if (e.manaValueBelow !== undefined && e.manaValueAtMost !== undefined) {
+        issue(
+          out,
+          path,
+          'a revealTopCast limits the mana value with manaValueBelow or manaValueAtMost, not both',
         );
       }
       if (e.manaValueBelow !== undefined) {
         checkAmount(e.manaValueBelow, `${path}.manaValueBelow`, scope, out);
       }
+      if (e.manaValueAtMost !== undefined) {
+        checkAmount(e.manaValueAtMost, `${path}.manaValueAtMost`, scope, out);
+      }
       if (e.ifMatches !== undefined) checkFilter(e.ifMatches, `${path}.ifMatches`, out);
-      if (e.otherwiseTo !== undefined && e.otherwiseTo !== 'bottom') {
+      if (e.otherwiseTo !== undefined && e.otherwiseTo !== 'bottom' && e.otherwiseTo !== 'draw') {
         issue(
           out,
           `${path}.otherwiseTo`,
-          'a card that is not cast goes on the bottom of the library or, by default, into the hand',
+          'a card that is not cast goes on the bottom of the library, is drawn when it is still on top, or, by default, goes into the hand',
         );
+      }
+      if (e.landEntersTapped !== undefined && e.landEntersTapped !== true) {
+        issue(out, `${path}.landEntersTapped`, 'landEntersTapped is true when written');
       }
       return true;
     case 'replaceEnchant':
@@ -574,6 +609,10 @@ export function checkDragonsEffect(
           'a revealTopDuel names two players, { kind: "all", of: [a, b] }, so that "the other player" is defined',
         );
       }
+      return true;
+    case 'revealTopPayLife':
+      // CR 701.20a, 119.4: the players who may pay, one after the other.
+      checkPlayerSelector(e.players, `${path}.players`, scope, out);
       return true;
     case 'revealTopBranches': {
       // CR 701.20a, 608.2c: the players who reveal, and the branches each described by what the card in the library is.
@@ -948,6 +987,14 @@ export function checkDragonsEffect(
         issue(out, path, 'a creature enters attacking in a triggered ability of an attack');
       }
       return true;
+    case 'becomePlotted':
+      // CR 702.170a-d (Jace Reawakened): the cards an earlier effect of the sequence exiled.
+      if (kindOf(e.objects) !== 'moved') {
+        issue(out, `${path}.objects`, "the cards that become plotted are what moved: 'moved'");
+      } else {
+        checkRef(e.objects, 'object', `${path}.objects`, scope, out);
+      }
+      return true;
     case 'enterBlocking':
       // CR 506.3, 509.1g: the creatures an earlier effect of the sequence put onto the battlefield, blocking the creature that was blocked.
       if (kindOf(e.objects) !== 'moved') {
@@ -1101,6 +1148,9 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
   switch (s?.kind) {
     case 'unspentManaBecomesColorless':
       // CR 106.4, 614.1a (issue 81, Omnath): no parameters; the permanent's own ability.
+      return true;
+    case 'extraVote':
+      // CR 701.38d (Tivit, Seller of Secrets): no parameters; the permanent's own ability.
       return true;
     case 'surveilLookAdditional':
       // CR 701.25a (Enhanced Surveillance): a positive whole number of cards more.
@@ -1305,6 +1355,21 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
             out,
             `${path}.putElsewhereThisTurn`,
             'putElsewhereThisTurn is only for a permission to cast',
+          );
+        }
+      }
+      if (s.milledThisTurn !== undefined) {
+        if (s.milledThisTurn !== true) {
+          issue(out, `${path}.milledThisTurn`, 'milledThisTurn must be true when present');
+        } else if (
+          s.cast === undefined ||
+          s.land === true ||
+          s.putElsewhereThisTurn !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.milledThisTurn`,
+            'milledThisTurn is only for a permission to cast, and not with putElsewhereThisTurn',
           );
         }
       }

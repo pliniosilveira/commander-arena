@@ -1,0 +1,8 @@
+{
+  "name": "Quandrix Command",
+  "group": "acceptance",
+  "status": "supported",
+  "unparsed": [],
+  "reasons": [],
+  "ast": "45765c0c"
+}

@@ -226,6 +226,31 @@ export const NOUN_ENTERED_CHOSEN_PLAYER = defineRule<IrNoun>({
 });
 
 /**
+ * `noun.enchanted-player`: "enchanted player" (Fraying Sanity; CR 303.4m, 113.7a): the player the Aura with the ability is attached to. The engine's `PlayerSelector`
+ * `enchantedPlayer`; a face that is no Aura refuses it (the lowering). Not read: "enchanted players", "the enchanted player", "enchanted opponent", "enchanted creature".
+ */
+export const NOUN_ENCHANTED_PLAYER = defineRule<IrNoun>({
+  id: 'noun.enchanted-player',
+  family: 'noun',
+  leading: ['enchanted'],
+  cites: ['CR 303.4m (Aura)', 'CR 113.7a (Abilities)'],
+  examples: ['enchanted player', 'Enchanted player'],
+  rejects: [
+    'enchanted players',
+    'the enchanted player',
+    'enchanted opponent',
+    'enchanted creature',
+    'enchanted player’s',
+    'enchanted',
+  ],
+  parse: phrase(
+    'noun.enchanted-player',
+    new RegExp(`enchanted player(?!['’]|s)${END}`, 'iu'),
+    (raw) => bare('enchantedPlayer', raw),
+  ),
+});
+
+/**
  * `noun.player-to-your-right`: "the player to your right" (Hithlain Rope): the player before you in turn order among the players still in the game, the
  * opponent in a two-player game. The engine's `PlayerSelector` `playerToYourRight`. Not read: "the player to your left", "players to your right", a
  * player "on your right".
@@ -474,6 +499,33 @@ export const NOUN_EACH_OF_YOUR_OPPONENTS = defineRule<IrNoun>({
   ),
 });
 
+/**
+ * `noun.each-of-those-players`: "each of those players" (Court of Cunning, CR 115.1, 102.1, 608.2c, 101.4): the players the "any number of target players" an earlier sentence chose, each doing
+ * what the verb says (singular, as the words of "each" are). The binding pass points it at that target slot. Not read: "those players" alone, "each of those opponents", "each of them",
+ * "each of those player", a possessive.
+ */
+export const NOUN_EACH_OF_THOSE_PLAYERS = defineRule<IrNoun>({
+  id: 'noun.each-of-those-players',
+  family: 'noun',
+  leading: ['each'],
+  cites: ['CR 115.1 (Targets)', 'CR 102.1 (Players)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  examples: ['each of those players', 'Each of those players'],
+  rejects: [
+    'those players',
+    'each of those opponents',
+    'each of those player',
+    'each of them',
+    'each of those players’',
+    'each of those',
+    'each player',
+  ],
+  parse: phrase(
+    'noun.each-of-those-players',
+    new RegExp(`each of those players${END}(?!['’])`, 'iu'),
+    (raw) => bare('anaphor', raw, { plural: true }),
+  ),
+});
+
 export const PLAYER_NOUN_RULES = [
   NOUN_YOU_AND_PLAYER,
   NOUN_YOU_AND_THOSE_PLAYERS,
@@ -484,9 +536,11 @@ export const PLAYER_NOUN_RULES = [
   NOUN_DEFENDING_PLAYER,
   NOUN_PLAYER_TO_YOUR_RIGHT,
   NOUN_ENTERED_CHOSEN_PLAYER,
+  NOUN_ENCHANTED_PLAYER,
   NOUN_THAT_PLAYER,
   NOUN_THAT_ATTACKING_PLAYER,
   NOUN_THE_ATTACKING_PLAYER,
   NOUN_THEY,
   NOUN_THOSE_OPPONENTS,
+  NOUN_EACH_OF_THOSE_PLAYERS,
 ];

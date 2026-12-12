@@ -10,7 +10,7 @@ import type { CardType } from '../characteristics';
 import type { ObjectId, SeatId } from '../ids';
 import { definitionOf, getObject, getSeat, opponentsOf, zoneList } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
-import { grantedEnergyOf, grantedEvokeOf } from './alt-cost-grant';
+import { grantedBlitzOf, grantedEnergyOf, grantedEvokeOf } from './alt-cost-grant';
 import {
   alternativeOf,
   flashbackCostOf,
@@ -71,6 +71,7 @@ import { hasGrantedFlashCasting } from './player-flash';
 import { preparedPermanentOf } from './prepare';
 import { tapCandidates } from './sacrifice';
 import { matchesFilter } from './select';
+import { sneakCandidates, sneakTimingAllows } from './sneak';
 import { splitSecondOnStack } from './split-second';
 import { landPlaysAllowed } from './statics';
 import {
@@ -287,7 +288,10 @@ export function mayPlayFromExile(
           (e.change.whenAttackedWithCommander !== true ||
             attackedWithCommanderThisTurn(state, seat)) &&
           // Neyali, Suns' Vanguard (CR 111.1): "during any turn you attacked with a token".
-          (e.change.whenAttackedWithToken !== true || attackedWithTokenThisTurn(state, seat)),
+          (e.change.whenAttackedWithToken !== true || attackedWithTokenThisTurn(state, seat)) &&
+          // Flameshape (CR 601.2, 611.2b): "you may play them if you control a Wizard": the condition holds as the card is cast or played.
+          (e.change.onlyIf === undefined ||
+            evaluateCondition(state, e.change.onlyIf, { controller: seat, source: obj.id })),
       ))
   );
 }
@@ -877,6 +881,9 @@ export function alternativeCostAllowed(
     // CR 702.74a, 118.9: an evoke cost a static ability gives a spell as it is cast from the hand (`grantAlternativeCostToSpells`, rules/alt-cost-grant.ts).
     if (kind === 'evoke')
       return grantedEvokeOf(state, seat, castAs(obj, seat, face), obj.zone) !== null;
+    // CR 702.152a, 118.9: a blitz cost a static ability gives a spell as it is cast from the hand or the command zone (rules/alt-cost-grant.ts).
+    if (kind === 'blitz')
+      return grantedBlitzOf(state, seat, castAs(obj, seat, face), obj.zone) !== null;
     return (
       kind === 'escape' && grantedEscapeOf(state, face === 0 ? obj : asFace(obj, face)) !== null
     );
@@ -1019,8 +1026,13 @@ export function canCast(
     hasX(spellXCostOf(state, spell, once === null ? alternative : 'free')),
   );
   if (least === null) return false;
-  const timing = castTiming(state, seat, spell);
+  // Sneak (rulings of Donatello's Technique): only in the declare blockers step of the caster's turn, whatever the spell's types, and only with an unblocked attacker to return.
+  const timing =
+    alternative === 'sneak'
+      ? { allowed: sneakTimingAllows(state, seat), onlyTargets: null }
+      : castTiming(state, seat, spell);
   if (!timing.allowed) return false;
+  if (alternative === 'sneak' && sneakCandidates(state, seat, obj.id).length === 0) return false;
   // CR 702.170d: a plotted card is cast during its owner's main phase while the stack is empty, whatever its types (flash does not change that), unless another permission lets it
   // be cast now.
   if (

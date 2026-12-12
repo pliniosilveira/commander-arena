@@ -33,6 +33,37 @@ describe('archidektDeckFromApi', () => {
     );
     expect(deck.cards).toBe(31);
   });
+
+  test('the first category decides whether a card is in the deck, as on Archidekt', () => {
+    const answer = {
+      name: 'Spirits',
+      categories: [
+        { name: 'Spirits', includedInDeck: true },
+        { name: 'Maybeboard', includedInDeck: false },
+        { name: 'Sideboard', includedInDeck: true },
+        { name: 'Tokens', includedInDeck: true },
+      ],
+      cards: [
+        card('Commander Card', ['Commander']),
+        // Filed under Spirits and only tagged Maybeboard, Sideboard or Tokens: Archidekt counts these in the deck.
+        card('Tagged Maybe', ['Spirits', 'Maybeboard', 'Removal']),
+        card('Tagged Side', ['Spirits', 'Sideboard']),
+        card('Tagged Token', ['Spirits', 'Tokens']),
+        // Filed under Maybeboard or Sideboard: left out, whatever else it is tagged.
+        card('Maybe Card', ['Maybeboard', 'Spirits']),
+        card('Side Card', ['Sideboard', 'Draw']),
+      ],
+    };
+    for (const precon of [false, true]) {
+      const deck = archidektDeckFromApi(1, answer, { precon });
+      if (typeof deck === 'string') throw new Error(deck);
+      expect(deck.text).toContain('Tagged Maybe');
+      expect(deck.text).toContain('Tagged Side');
+      expect(deck.text).toContain('Tagged Token');
+      expect(deck.text).not.toMatch(/Maybe Card|Side Card/);
+      expect(deck.cards).toBe(4);
+    }
+  });
 });
 
 test("a player's deck keeps a category named Tokens that Archidekt counts in the deck; a ready-made deck leaves it out", () => {

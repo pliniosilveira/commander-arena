@@ -5,9 +5,7 @@ import { PreviewPanel } from './ui/board/PreviewPanel';
 import { TableGame } from './ui/board/TableGame';
 import { DecisionLayer } from './ui/decisions/DecisionLayer';
 import { DockSlotContext } from './ui/decisions/dock-slot';
-import { LogDock } from './ui/panels/LogDock';
-import { ReportDock } from './ui/panels/ReportDock';
-import { SettingsDock } from './ui/panels/SettingsDock';
+import { DockBar } from './ui/panels/DockBar';
 import { StackPanel } from './ui/panels/StackPanel';
 import { TurnTracker } from './ui/panels/TurnTracker';
 import { ClaudeScreen } from './ui/screens/ClaudeScreen';
@@ -65,16 +63,14 @@ function Game() {
             <Board />
           </DecisionLayer>
         </div>
-        <aside className="turn-panel" aria-label="Turn" data-testid="turn-panel">
+        <aside className="turn-panel" aria-label="Turn" data-testid="turn-panel" data-turn-panel>
           <div className="game-dock-slot" ref={setDockSlot} />
           <StackPanel />
         </aside>
       </DockSlotContext.Provider>
       <TurnTracker />
       <PreviewPanel />
-      <LogDock />
-      <SettingsDock />
-      <ReportDock />
+      <DockBar />
       <HonestyBanner />
       <GameOver />
       <ConnectionBanner />

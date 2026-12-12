@@ -53,6 +53,8 @@ const COUNTER_OPERANDS = [
   'noun.each-permanent-that-is',
   // Stage P48 (D-205): "Tap up to two target creatures. Put a stun counter on each of them."
   'noun.each-of-them',
+  // Tui and La (CR 608.2c, 603.2): "Whenever ~ become untapped, put a +1/+1 counter on them", the permanent of a name with a plural verb (or the plural objects of the sentence before).
+  'noun.them',
   // Squirreled Away deck, group 4 (Garruk, Cursed Huntsman): "put a loyalty counter on each Garruk you control".
   'noun.each-planeswalker-type',
   // Exit from Exile deck (Sweet-Gum Recluse): "each of any number of target creatures that entered this turn".
@@ -79,6 +81,8 @@ const ADD_COUNTERS_OPERANDS = [
   'noun.that-object',
   // Agitator Ant: "a creature they control", the creature the asked player chooses (before the plain "a creature", which would stop at "they").
   'noun.a-permanent-they-control',
+  // Vault 12: The Necropolis: "each creature you control that's a Zombie or Mutant" (before the plain group, which would stop at "that's").
+  'noun.each-creature-that-is-subtype-or-subtype',
   'noun.a-permanent',
   // "each of up to two Soldiers you control": a resolving choice of up to that many.
   'noun.each-of-up-to-permanents',
@@ -147,6 +151,7 @@ export const EFFECT_ADD_COUNTERS = defineRule<Clauses>({
     'put a +1/+1 counter on each of those Vampires',
     'put a +1/+1 counter on equipped creature',
     'put two +1/+1 counters on equipped creature',
+    "put two +1/+1 counters on each creature you control that's a Zombie or Mutant",
   ],
   rejects: [
     'you put two +1/+1 counters on target creature and draw a card',
@@ -900,6 +905,43 @@ export const EFFECT_PLAYER_ADD_COUNTERS = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.remove-counter-chosen`: "remove a counter from target nonland permanent" (Thrull Parasite; CR 122.1, 608.2d: the kind of counter is chosen as the effect resolves). One counter
+ * of a kind the controller chooses among the kinds the permanent has; a permanent with none loses none. The engine's `chooseCounterKind` and a `removeCounters` of the kind chosen. Not
+ * read: a kind named (`effect.remove-counters-self`), "all counters", "any number of", "X", more than one counter, "~" or "it", a group, another clause.
+ */
+export const EFFECT_REMOVE_COUNTER_CHOSEN = defineRule<Clauses>({
+  id: 'effect.remove-counter-chosen',
+  family: 'effect',
+  leading: ['remove'],
+  cites: ['CR 122.1 (Counters)', 'CR 608.2d (Resolving Spells and Abilities)'],
+  examples: [
+    'remove a counter from target nonland permanent',
+    'remove a counter from target permanent',
+    'remove a counter from target creature',
+  ],
+  rejects: [
+    'remove a counter from ~',
+    'remove a counter from it',
+    'remove two counters from target creature',
+    'remove all counters from target creature',
+    'remove a counter from each creature',
+    'remove a counter from target creature and draw a card',
+    'remove a counter',
+    'remove a counter from',
+    'remove an counter from target creature',
+    'remove counter from target creature',
+  ],
+  parse: single(
+    'effect.remove-counter-chosen',
+    sequence(
+      literal('remove a counter from '),
+      operands(['noun.target-permanent'], 'effect.remove-counter-chosen'),
+    ),
+    ([, objects]) => ({ verb: 'removeCounterChosen', args: { objects } }),
+  ),
+});
+
 export const COUNTER_RULES = [
   EFFECT_PLAYER_ADD_COUNTERS,
   // Before the plain rule, which would read the first instruction and leave the rest of the sentence unread.
@@ -910,6 +952,7 @@ export const COUNTER_RULES = [
   EFFECT_ADD_COUNTERS_TWO_GROUPS,
   EFFECT_ADD_COUNTERS,
   EFFECT_DOUBLE_COUNTERS,
+  EFFECT_REMOVE_COUNTER_CHOSEN,
   EFFECT_DOUBLE_PLAYER_COUNTERS,
   EFFECT_ADD_COUNTERS_NUMBER_OF,
   EFFECT_ADD_COUNTERS_KINDS,

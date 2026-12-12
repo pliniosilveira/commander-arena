@@ -1,0 +1,11 @@
+{
+  "name": "Brisela, Voice of Nightmares",
+  "group": "holdout",
+  "status": "unsupported",
+  "unparsed": [],
+  "reasons": [
+    "layout \"meld\": this is the combined face of a meld pair, which exists only as the two meld cards put together (CR 712.4b)",
+    "layout \"meld\": the card data does not name its meld pair"
+  ],
+  "ast": "554c1a83"
+}

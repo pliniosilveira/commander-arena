@@ -33,10 +33,15 @@ import { controllerOf } from './control';
 import { derive } from './derive';
 import { moveObject } from './zones';
 
-export type PayMechanism = 'convoke' | 'improvise' | 'delve';
+export type PayMechanism = 'convoke' | 'improvise' | 'delve' | 'waterbend';
 
 /** The order the questions are asked in. */
-export const PAY_MECHANISMS: readonly PayMechanism[] = ['convoke', 'improvise', 'delve'];
+export const PAY_MECHANISMS: readonly PayMechanism[] = [
+  'convoke',
+  'improvise',
+  'delve',
+  'waterbend',
+];
 
 /**
  * The cost-payment keywords the spell has, in the order they are asked (each at most once, CR 702.51d, 702.126c, 702.66c): the ones its face prints and the ones an effect gives it
@@ -52,7 +57,18 @@ export function payMechanismsOf(
     abilities.some((a) => a.kind === 'keyword' && a.keyword.kind === m);
   const printed = face?.abilities ?? [];
   const given = derive(state, spell).abilities;
-  return PAY_MECHANISMS.filter((m) => has(printed, m) || has(given, m));
+  return PAY_MECHANISMS.filter((m) =>
+    m === 'waterbend' ? spell.stack?.waterbent === true : has(printed, m) || has(given, m),
+  );
+}
+
+/**
+ * The generic mana of the optional waterbend cost of the face's additional costs ("you may waterbend {6}"), or null when it has none: the most artifacts and creatures that may be tapped
+ * for it (CR 701.67b: the taps pay only for the generic mana of the waterbend cost).
+ */
+export function waterbendAmountOf(face: CardFace | null): number | null {
+  for (const c of face?.additionalCosts ?? []) if (c.kind === 'waterbend') return c.amount;
+  return null;
 }
 
 interface ColoredSlot {
@@ -190,6 +206,12 @@ export function payCandidates(
     const d = derive(state, obj);
     if (mechanism === 'convoke' && d.types.includes('creature')) {
       out.push({ object: id, colors: d.colors });
+    } else if (
+      mechanism === 'waterbend' &&
+      (d.types.includes('creature') || d.types.includes('artifact'))
+    ) {
+      // Waterbend: an untapped artifact or creature pays {1} (generic only), whatever its colors.
+      out.push({ object: id, colors: [] });
     } else if (mechanism === 'improvise' && d.types.includes('artifact')) {
       out.push({ object: id, colors: [] });
     }
@@ -210,6 +232,8 @@ export function payOptionsDecision(
   source: ObjectId,
   mechanism: PayMechanism,
   symbols: readonly string[],
+  /** The most that may be used, when the mechanism has a limit of its own (waterbend: the generic mana of its cost). */
+  cap?: number,
 ): PayOptionsBase | null {
   const slots = slotsOf(symbols);
   const useful = payCandidates(state, seat, mechanism).filter(
@@ -229,9 +253,12 @@ export function payOptionsDecision(
     ...(mechanism === 'convoke'
       ? { colors: Object.fromEntries(useful.map((c) => [c.object, c.colors])) }
       : {}),
-    maxUsable: maxAssignable(
-      symbols,
-      useful.map((c) => c.colors),
+    maxUsable: Math.min(
+      cap ?? Number.POSITIVE_INFINITY,
+      maxAssignable(
+        symbols,
+        useful.map((c) => c.colors),
+      ),
     ),
   };
 }
@@ -253,10 +280,14 @@ export function payOptionsAnswerOk(
     readonly cost: readonly string[];
     readonly candidates: readonly ObjectId[];
     readonly colors?: Readonly<Record<ObjectId, readonly Color[]>>;
+    readonly mechanism?: PayMechanism;
+    readonly maxUsable?: number;
   },
   objects: readonly ObjectId[],
 ): boolean {
   if (new Set(objects).size !== objects.length) return false;
+  // Waterbend taps pay for its own generic mana only, so no more than that many (the others limit themselves through the cost).
+  if (d.mechanism === 'waterbend' && objects.length > (d.maxUsable ?? 0)) return false;
   if (!objects.every((id) => d.candidates.includes(id))) return false;
   return objects.length === 0 || remainders(d.cost, colorsOfChoice(d, objects)).length > 0;
 }

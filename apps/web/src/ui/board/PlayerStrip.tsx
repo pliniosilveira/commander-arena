@@ -4,7 +4,13 @@
  */
 import './commander.css';
 import type { GameView, ObjectView, SeatId, SeatView } from '@commander-arena/engine';
-import { type CSSProperties, type MouseEvent, useState, useSyncExternalStore } from 'react';
+import {
+  type CSSProperties,
+  type MouseEvent,
+  type ReactNode,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { restrictionWords, riderWords } from '../../game/angels-text';
 import { companionId, companionState } from '../../game/companion';
 import {
@@ -262,12 +268,15 @@ function CommandBox({
   who,
   onOpenZone,
   onInfo,
+  counts,
 }: {
   view: GameView;
   seat: SeatView;
   who: string;
   onOpenZone: (zone: ZoneRef) => void;
   onInfo: () => void;
+  /** The seat's counts (hand, mana pool...): beside the commander, over the cast count and cost. */
+  counts: ReactNode;
 }) {
   const casts = commanderCasts(seat);
   const commanders = commandersOf(view, seat.id);
@@ -277,7 +286,7 @@ function CommandBox({
   const isHere = (o: ObjectView) => seat.command.some((c) => c.id === o.id);
   return (
     <Zone
-      name="Command"
+      name="Commander"
       className="board-command"
       data-zone="command"
       data-seat-zone={seat.id}
@@ -288,45 +297,50 @@ function CommandBox({
           onClick={() => onOpenZone({ kind: 'command', seat: seat.id })}
           aria-label={`Open ${who} command zone`}
         >
-          Command
+          Commander
         </button>
       }
     >
-      <span className="board-cmdr-list">
-        {commanders.length === 0 ? (
-          <span className="board-dim">empty</span>
-        ) : (
-          commanders.map((o) =>
-            isHere(o) ? (
-              <CommanderChip key={o.id} object={o} />
-            ) : (
-              <span key={o.id} className="board-cmdr-card board-cmdr-slot" aria-hidden="true" />
-            ),
-          )
+      <span className="board-cmdr-row">
+        <span className="board-cmdr-list">
+          {commanders.length === 0 ? (
+            <span className="board-dim">empty</span>
+          ) : (
+            commanders.map((o) =>
+              isHere(o) ? (
+                <CommanderChip key={o.id} object={o} />
+              ) : (
+                <span key={o.id} className="board-cmdr-card board-cmdr-slot" aria-hidden="true">
+                  <span className="board-pile-back" />
+                </span>
+              ),
+            )
+          )}
+        </span>
+        {seat.companion !== undefined && (
+          <CompanionChip
+            seat={seat.id}
+            companion={seat.companion}
+            owner={startPossessiveOf(seat.id, view.viewer, view.seats.length)}
+          />
         )}
-      </span>
-      {seat.companion !== undefined && (
-        <CompanionChip
-          seat={seat.id}
-          companion={seat.companion}
-          owner={startPossessiveOf(seat.id, view.viewer, view.seats.length)}
-        />
-      )}
-      <span className="board-cmdr-side">
-        {/* The info button opens the commander popup: the card, its tax and the commander damage taken. */}
-        <button
-          type="button"
-          className="board-cmdr-facts board-cmdr-tax"
-          data-commander-info={seat.id}
-          aria-label={`${who} commander: tax and commander damage`}
-          title="Commander tax and commander damage"
-          onClick={onInfo}
-        >
-          i
-        </button>
-        {commanders.map((o, i) => (
-          <CommanderStats key={o.id} object={o} here={isHere(o)} casts={casts[i]} />
-        ))}
+        <span className="board-cmdr-side">
+          {counts}
+          {/* The info button opens the commander popup: the card, its tax and the commander damage taken. */}
+          <button
+            type="button"
+            className="board-cmdr-facts board-cmdr-tax"
+            data-commander-info={seat.id}
+            aria-label={`${who} commander: tax and commander damage`}
+            title="Commander tax and commander damage"
+            onClick={onInfo}
+          >
+            i
+          </button>
+          {commanders.map((o, i) => (
+            <CommanderStats key={o.id} object={o} here={isHere(o)} casts={casts[i]} />
+          ))}
+        </span>
       </span>
     </Zone>
   );
@@ -382,6 +396,33 @@ export function PlayerStrip({
     '--pile-w': `${pileW}px`,
     '--pile-h': `${Math.round((pileW * 680) / 488)}px`,
   } as CSSProperties;
+  const counts = (
+    <div className="board-counts">
+      {mine && seat.hand?.some((o) => o.keywords.includes('storm')) === true && (
+        <span
+          className="board-count-item"
+          title="Spells cast this turn by both players, before the storm card you cast (CR 702.40a: Storm counts them)"
+          data-spells-cast={seat.spellsCastThisTurn}
+        >
+          <span className="board-stat-label">Spells cast this turn</span>
+          <b>{seat.spellsCastThisTurn}</b>
+        </span>
+      )}
+      {seat.landPlaysAllowed > 1 && (
+        <span
+          className="board-count-item"
+          title="Lands played this turn, and how many may be played"
+          data-land-plays={`${seat.landsPlayedThisTurn}/${seat.landPlaysAllowed}`}
+        >
+          <span className="board-stat-label">Land plays</span>
+          <b>
+            {seat.landsPlayedThisTurn}/{seat.landPlaysAllowed}
+          </b>
+        </span>
+      )}
+      <ManaPool pool={seat.manaPool} />
+    </div>
+  );
   return (
     <div className={classes} style={sizes} {...zone.props}>
       <button
@@ -392,7 +433,7 @@ export function PlayerStrip({
         data-seat={seat.id}
         aria-label={`${who}, ${seat.life} life${seat.poison > 0 ? `, ${seat.poison} poison` : ''}${seat.energy !== undefined && seat.energy > 0 ? `, ${seat.energy} energy` : ''}${seat.experience !== undefined && seat.experience > 0 ? `, ${seat.experience} experience` : ''}${seat.rad !== undefined && seat.rad > 0 ? `, ${seat.rad} rad` : ''}${
           view.monarch === seat.id ? ', the monarch' : ''
-        }${view.initiative === seat.id ? ', has the initiative' : ''}${seat.dungeon === undefined ? '' : `, in ${seat.dungeon.name}, ${seat.dungeon.roomName}`}${seat.citysBlessing === true ? ', has the city’s blessing' : ''}${seat.speed === undefined ? '' : `, speed ${seat.speed} of 4`}${seat.ringTempted === undefined ? '' : `, the Ring has tempted ${seat.ringTempted === 1 ? 'once' : `${seat.ringTempted} times`}`}${clickable ? ', can be chosen' : ''}`}
+        }${view.initiative === seat.id ? ', has the initiative' : ''}${seat.dungeon === undefined ? '' : `, in ${seat.dungeon.name}, ${seat.dungeon.roomName}`}${seat.citysBlessing === true ? ', has the city’s blessing' : ''}${seat.enduringStory === true ? ', has an enduring story' : ''}${seat.speed === undefined ? '' : `, speed ${seat.speed} of 4`}${seat.ringTempted === undefined ? '' : `, the Ring has tempted ${seat.ringTempted === 1 ? 'once' : `${seat.ringTempted} times`}`}${clickable ? ', can be chosen' : ''}`}
         aria-pressed={selected}
         tabIndex={clickable ? 0 : -1}
         onClick={(e) => {
@@ -415,9 +456,12 @@ export function PlayerStrip({
         </span>
         <span className="board-life-total">{seat.life}</span>
         <span className="board-seat-flags">
-          {active && <span className="board-flag board-flag-turn">Turn</span>}
-          {priority && <span className="board-flag board-flag-priority">Priority</span>}
           {seat.hasLost && <span className="board-flag board-flag-warn">Lost</span>}
+        </span>
+        <span className="board-count-item board-life-hand" title="Cards in hand">
+          <span className="board-stat-label">Hand</span>
+          <b>{seat.handCount}</b>
+          {!mine && <HandBacks count={seat.handCount} />}
         </span>
       </button>
       {renaming && (
@@ -447,36 +491,6 @@ export function PlayerStrip({
         />
       )}
       {!mine && <ClaudeBadge seat={seat.id} />}
-      <div className="board-counts">
-        <span className="board-count-item" title="Cards in hand">
-          <span className="board-stat-label">Hand</span>
-          <b>{seat.handCount}</b>
-          {!mine && <HandBacks count={seat.handCount} />}
-        </span>
-        {mine && seat.hand?.some((o) => o.keywords.includes('storm')) === true && (
-          <span
-            className="board-count-item"
-            title="Spells cast this turn by both players, before the storm card you cast (CR 702.40a: Storm counts them)"
-            data-spells-cast={seat.spellsCastThisTurn}
-          >
-            <span className="board-stat-label">Spells cast this turn</span>
-            <b>{seat.spellsCastThisTurn}</b>
-          </span>
-        )}
-        {seat.landPlaysAllowed > 1 && (
-          <span
-            className="board-count-item"
-            title="Lands played this turn, and how many may be played"
-            data-land-plays={`${seat.landsPlayedThisTurn}/${seat.landPlaysAllowed}`}
-          >
-            <span className="board-stat-label">Land plays</span>
-            <b>
-              {seat.landsPlayedThisTurn}/{seat.landPlaysAllowed}
-            </b>
-          </span>
-        )}
-        <ManaPool pool={seat.manaPool} />
-      </div>
       <PlayerCards view={view} seat={seat.id} who={who} />
       <CommandBox
         view={view}
@@ -484,6 +498,7 @@ export function PlayerStrip({
         who={who}
         onOpenZone={onOpenZone}
         onInfo={() => onOpenCommander(seat.id)}
+        counts={counts}
       />
       <ZonePiles view={view} seat={seat} onOpenZone={onOpenZone} />
     </div>

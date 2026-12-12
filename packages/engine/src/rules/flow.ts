@@ -9,6 +9,7 @@
  * damage steps are skipped (CR 508.8) and the other combat steps still give priority (CR 508.2, 511.1).
  */
 import type { ObjectId, SeatId } from '../ids';
+import type { NewDecision } from '../state/decisions';
 import type { GameEvent } from '../state/events';
 import {
   allocateTimestamp,
@@ -18,7 +19,7 @@ import {
   patchSeat,
   seatsInOrder,
 } from '../state/ops';
-import type { GameState, PhaseId, StepId } from '../state/types';
+import type { DelayedTrigger, GameState, PhaseId, StepId } from '../state/types';
 import { EMPTY_TURN_LOG } from '../state/types';
 import { bindThoseCreatures } from './added-combat';
 import { beginCombatRecord } from './attack-random-opponent';
@@ -36,6 +37,7 @@ import { controllerOf } from './control';
 import { settleDayNight, untapStepDayNight } from './day-night';
 import { derive } from './derive';
 import { drawQuestion, drawRows } from './draw-order';
+import { drawReplacementOf } from './draw-replace';
 import {
   bottomRevealed,
   drawRevealKindQuestion,
@@ -49,7 +51,12 @@ import { drawCard } from './effect-support';
 import { performStateBasedActionsOnly } from './end-combat-sba';
 import { discardOne } from './madness';
 import { emptyManaPools } from './mana-engine';
-import { miracleOffer, miracleQuestion, noteMiracleReveal, revealMiracleEvents } from './miracle';
+import {
+  drawRevealOffer,
+  miracleQuestion,
+  noteMiracleReveal,
+  revealMiracleEvents,
+} from './miracle';
 import { phaseInFor } from './phasing';
 import { grantPriority, type Outcome } from './priority';
 import { hasOptionalUntap, hasRestriction } from './restrictions';
@@ -205,7 +212,11 @@ export function beginStep(input: GameState, step: StepId): Outcome {
     return endStep({ ...input, turn: { ...input.turn, step, phase: PHASE_OF[step] } });
   }
   // D-379 (CR 504.1): the draws made in the step that ends are not the draws of the one that begins.
-  const { drewInDrawStep: _drewInDrawStep, ...turnBefore } = input.turn;
+  const {
+    drewInDrawStep: _drewInDrawStep,
+    drawStepLeft: _drawStepLeft,
+    ...turnBefore
+  } = input.turn;
   let state: GameState = {
     ...input,
     turn: {
@@ -298,18 +309,19 @@ export function beginStep(input: GameState, step: StepId): Outcome {
         if (asked !== null) {
           return { state: setPending(collectTriggers(state, events), asked), events };
         }
-        const r = drawCard(state, active);
+        const r = drawStepCards(state, null);
         // CR 903.9b: a commander on top of the library asks its owner first. The turn-based action
         // waits for the answer (`resumeDrawStep`); no priority is given in the meantime.
         // What triggered so far (the step beginning) is noted now: these events are not scanned again.
         if (r.kind === 'needsDecision') {
-          return { state: setPending(collectTriggers(state, events), r.decision), events };
+          events.push(...r.events);
+          return { state: setPending(collectTriggers(r.state, events), r.decision), events };
         }
         state = r.state;
         events.push(...r.events);
         // CR 702.94a (D-274): a card with miracle drawn as the first card of the turn may be revealed as it is drawn. The step waits for
         // the answer (`answerMiracleDraw`); the triggers so far (the step beginning, the draw) are noted now, as for the commander above.
-        const offer = miracleOffer(state, active, r.events);
+        const offer = drawRevealOffer(state, active, r.events);
         if (offer !== null) {
           return {
             state: setPending(
@@ -357,6 +369,55 @@ export function beginStep(input: GameState, step: StepId): Outcome {
   return join({ state, events }, grantPriority(state, active, events));
 }
 
+/** What the draws of the draw step came to: all made, or waiting for the answer to CR 903.9b about a commander on top of the library (`state` is then the state with the draws made so far). */
+type DrawStepDraws =
+  | { readonly kind: 'done'; readonly state: GameState; readonly events: GameEvent[] }
+  | {
+      readonly kind: 'needsDecision';
+      readonly state: GameState;
+      readonly events: GameEvent[];
+      readonly decision: NewDecision;
+    };
+
+/**
+ * The draw of the draw step (CR 504.1), made one card at a time (CR 121.2): one card, or the `count` draws that a `drawInstead` effect with no exception replaces it by ("If you would
+ * draw a card, draw two cards instead", CR 614.1a, 614.11a). The draws that are left when a commander on top of the library asks its owner (CR 903.9b) are kept in `drawStepLeft` and go
+ * on with the answer (`toCommandZone`, which is the answer for the first card made). Dredge and Abundance are asked about the draw the step starts with only, not the draws that replace it
+ * (`docs/ROADMAP.md`).
+ */
+function drawStepCards(input: GameState, toCommandZone: boolean | null): DrawStepDraws {
+  const active = input.turn.activeSeat;
+  let state = input;
+  const events: GameEvent[] = [];
+  let left = input.turn.drawStepLeft;
+  if (left === undefined) {
+    const replaced = drawReplacementOf(state, active);
+    left = replaced.count;
+    if (replaced.count !== 1) {
+      events.push({
+        kind: 'drawReplaced',
+        seat: active,
+        sources: replaced.sources,
+        count: replaced.count,
+      });
+    }
+  }
+  let answer = toCommandZone;
+  while (left > 0) {
+    const r = drawCard(state, active, answer);
+    if (r.kind === 'needsDecision') {
+      const turn = { ...state.turn, drawStepLeft: left };
+      return { kind: 'needsDecision', state: { ...state, turn }, events, decision: r.decision };
+    }
+    state = r.state;
+    events.push(...r.events);
+    left -= 1;
+    answer = null;
+  }
+  const { drawStepLeft: _left, ...turn } = state.turn;
+  return { kind: 'done', state: { ...state, turn }, events };
+}
+
 /**
  * The draw of the draw step (CR 504.1) was waiting for its owner's answer to CR 903.9b (the card on
  * top of the library is a commander): `moveToCommandZone` puts it into the command zone instead of
@@ -375,11 +436,13 @@ export function resumeDrawStep(input: GameState, toCommandZone: boolean | null):
           resumeDrawStep(cleared, null))
       : drawStepReveal(cleared, replacement.source, replacement.revealKind, toCommandZone);
   }
-  const r = drawCard(state, active, toCommandZone);
-  // With the answer given the draw cannot ask again; if it ever did, it would be asked, not lost.
-  if (r.kind === 'needsDecision') return { state: setPending(state, r.decision), events: [] };
+  const r = drawStepCards(state, toCommandZone);
+  // A card drawn after the one the answer was about (a replacement that makes more draws) may ask again.
+  if (r.kind === 'needsDecision') {
+    return { state: setPending(r.state, r.decision), events: r.events };
+  }
   // CR 702.94a (D-274): a commander with miracle drawn after all is a card drawn, and may be revealed as it is drawn.
-  const offer = miracleOffer(r.state, active, r.events);
+  const offer = drawRevealOffer(r.state, active, r.events);
   if (offer !== null) {
     return {
       state: setPending(
@@ -647,6 +710,13 @@ export function afterDiscard(input: GameState, prior: readonly GameEvent[] = [])
       state = patchObject(state, id, { damage: 0, damagedByDeathtouch: false });
     }
   }
+  // CR 514.2: phased-out permanents included. CR 702.26b: a phased-out permanent's own abilities do nothing meanwhile, so none of them keeps its damage.
+  for (const id of state.phased ?? []) {
+    const obj = getObject(state, id);
+    if (obj.damage !== 0 || obj.damagedByDeathtouch) {
+      state = patchObject(state, id, { damage: 0, damagedByDeathtouch: false });
+    }
+  }
   const expired = expireEndOfTurnEffects(state);
   state = expired.state;
   // CR 514.2, 603.7 (D-336): a delayed triggered ability of "this turn" ("when you next cast an instant or sorcery spell this turn") ends with the turn.
@@ -655,6 +725,14 @@ export function afterDiscard(input: GameState, prior: readonly GameEvent[] = [])
       ...state,
       delayedTriggers: state.delayedTriggers.filter((d) => d.untilEndOfTurn !== true),
     };
+  }
+  // CR 514.2, 603.7 (Nuka-Nuke Launcher): a delayed triggered ability that lasts "until the end of defending player's next turn" ends with that turn.
+  const activeSeat = state.turn.activeSeat;
+  const activeTaken = state.seats[activeSeat]?.turnsTaken ?? 0;
+  const endsNow = (d: DelayedTrigger): boolean =>
+    d.untilEndOfTurnOf?.seat === activeSeat && d.untilEndOfTurnOf.turnsTaken <= activeTaken;
+  if (state.delayedTriggers.some(endsNow)) {
+    state = { ...state, delayedTriggers: state.delayedTriggers.filter((d) => !endsNow(d)) };
   }
   // CR 514.3a: if state-based actions or triggers need handling, players get priority and another
   // cleanup step follows. Otherwise the turn ends (CR 514.3).
@@ -744,7 +822,10 @@ export function passPriority(input: GameState, seat: SeatId): Outcome {
   return join({ state, events }, endStep(state));
 }
 
-/** After a resolution the active player receives priority (CR 117.3b). */
+/**
+ * After a resolution the active player receives priority (CR 117.3b). The resolution's events (`prior`) were checked for triggers as it went
+ * (`continueResolution`), so they are not checked again here.
+ */
 export function afterResolution(state: GameState, prior: readonly GameEvent[] = []): Outcome {
   // CR 724.2c to 724.2f: an effect ended the combat phase: state-based actions with no priority, then the next phase.
   if (state.turn.endingCombat === true) return endCombatPhaseNow(state, prior);
@@ -752,7 +833,7 @@ export function afterResolution(state: GameState, prior: readonly GameEvent[] = 
     ...state,
     turn: { ...state.turn, passedInSuccession: [] },
   };
-  return grantPriority(cleared, cleared.turn.activeSeat, prior);
+  return grantPriority(cleared, cleared.turn.activeSeat);
 }
 
 /** CR 724.2c to 724.2f: ends the combat phase an effect ended, skipping the end of combat step; what triggered since waits for the next phase. */

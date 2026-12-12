@@ -25,6 +25,8 @@ export const ADDITIONAL_COST_KINDS: readonly Cost['kind'][] = [
   'exileFromHand',
   'exileFromGraveyard',
   'blight',
+  'waterbend',
+  'collectEvidence',
   'mana',
   'tapPermanents',
 ];
@@ -46,6 +48,8 @@ export function checkAdditionalCosts(costs: readonly Cost[], path: string, out: 
   let xDiscard = 0;
   let beholds = 0;
   let blights = 0;
+  let waterbends = 0;
+  let evidences = 0;
   let graveyardExiles = 0;
   let taps = 0;
   costs.forEach((cost, i) => {
@@ -137,11 +141,19 @@ export function checkAdditionalCosts(costs: readonly Cost[], path: string, out: 
         if (cost.countX !== undefined) {
           issue(out, `${p}.countX`, 'an additional cost exiles a fixed number of graveyard cards');
         }
-        if (cost.linked !== undefined) {
+        // CR 607.2a (Redemptor Dreadnought): the card an optional cost exiles is exiled with the permanent the spell becomes; no other additional cost links.
+        if (cost.linked !== undefined && cost.optional !== true) {
           issue(
             out,
             `${p}.linked`,
-            'only the cost of an activated ability links the cards it exiles',
+            'only the cost of an activated ability and an optional exile of a spell link the cards they exile',
+          );
+        }
+        if (cost.optional === true && (cost.count !== 1 || cost.linked !== true)) {
+          issue(
+            out,
+            `${p}.optional`,
+            'an optional graveyard exile of a spell is one card, linked to the permanent the spell becomes',
           );
         }
         if (cost.filter?.zone !== undefined || cost.filter?.controller !== undefined) {
@@ -160,6 +172,28 @@ export function checkAdditionalCosts(costs: readonly Cost[], path: string, out: 
             out,
             p,
             'a blight as an additional cost of a spell is optional ("you may blight 1")',
+          );
+        }
+        break;
+      case 'waterbend':
+        waterbends += 1;
+        // CR 118.8: "you may waterbend {6}" is the one form of a spell's additional waterbend; a mandatory one is not run.
+        if (cost.optional !== true) {
+          issue(
+            out,
+            p,
+            'a waterbend as an additional cost of a spell is optional ("you may waterbend {6}")',
+          );
+        }
+        break;
+      case 'collectEvidence':
+        evidences += 1;
+        // CR 118.8, 701.59a: "you may collect evidence 8" is the one form of a spell's additional collect evidence; a mandatory one is not run.
+        if (cost.optional !== true) {
+          issue(
+            out,
+            p,
+            'collect evidence as an additional cost of a spell is optional ("you may collect evidence 8")',
           );
         }
         break;
@@ -195,6 +229,8 @@ export function checkAdditionalCosts(costs: readonly Cost[], path: string, out: 
   if (xLife > 1) issue(out, path, 'more than one "pay X life" cost is not supported');
   if (beholds > 1) issue(out, path, 'more than one behold cost is not supported');
   if (blights > 1) issue(out, path, 'more than one blight cost is not supported');
+  if (waterbends > 1) issue(out, path, 'more than one waterbend cost is not supported');
+  if (evidences > 1) issue(out, path, 'more than one collect evidence cost is not supported');
   if (taps > 1) issue(out, path, 'more than one tap cost is not supported');
   if (graveyardExiles > 1) issue(out, path, 'more than one graveyard exile cost is not supported');
   // D-386: "discard X cards" is the one discard cost of the spell (the discard of N cards pays into the same cards).
@@ -274,6 +310,7 @@ const ALTERNATIVE_KINDS: readonly AlternativeCost['kind'][] = [
   'payMana',
   'blitz',
   'awaken',
+  'sneak',
 ];
 
 /**
@@ -450,12 +487,14 @@ export function checkCostReduction(
   // CR 702.34a, 601.2f (Visions of Glory): "costs {X} less to cast this way" is the spell's own reduction, for its flashback cost.
   if (
     s.forAlternative !== undefined &&
-    (s.forAlternative !== 'flashback' || kindOf(s.spells) !== 'this')
+    (s.forAlternative === 'flashback'
+      ? kindOf(s.spells) !== 'this'
+      : s.forAlternative !== 'blitz' || kindOf(s.spells) === 'this')
   ) {
     issue(
       out,
       `${path}.forAlternative`,
-      "forAlternative is flashback, and only on the spell's own reduction",
+      "forAlternative is flashback on the spell's own reduction, or blitz on a reduction by filter",
     );
   }
   // CR 113.6 (issue 81, Eminence): "in the command zone" is for a reduction of other spells, not the spell's own `this` ability.

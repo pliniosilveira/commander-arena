@@ -9,6 +9,7 @@ import { getObject, getSeat, objectsInZone, opponentsOf } from '../state/ops';
 import type { ChosenTarget, CoinTally, GameState, ThisWayCounts } from '../state/types';
 import { resolutionCount } from './action-taken';
 import { amountOf, playerStatOf, statOf, thisWayCount } from './amounts';
+import { blockingOrBlockedByHolds } from './blocked-by';
 import { castInOwnMainPhase } from './cast-phase';
 import { chosenOf } from './chosen';
 import {
@@ -228,9 +229,13 @@ export function evaluateCondition(
       );
     }
     case 'additionalCostPaid': {
-      // CR 118.8, 701.68a: "if this spell's additional cost was paid" (the optional blight): the spell carries the fact on the stack, or its last-known information does once it has left (CR 113.7a).
+      // CR 118.8, 701.68a: "if this spell's additional cost was paid" (the optional blight or waterbend): the spell carries the fact on the stack, or its last-known information does once it has left (CR 113.7a).
       const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
-      return source?.stack?.blighted === true;
+      return (
+        source?.stack?.blighted === true ||
+        source?.stack?.waterbent === true ||
+        source?.stack?.evidenced === true
+      );
     }
     case 'sacrificedAsCost': {
       // CR 118.8, 603.4 (D-491): "if you sacrificed one or more creatures to cast it": the spell carries the sacrificed permanents on the stack, or its last-known information
@@ -258,7 +263,7 @@ export function evaluateCondition(
     }
     case 'cameUnderControlSinceLastUpkeep': {
       // CR 702.30a (Echo, D-127): "if this permanent came under your control since the beginning of your last
-      // upkeep". The permanent's timestamp is when it came under its current controller's control (CR 302.6, set as
+      // upkeep". `controlledSince` is when it came under its current controller's control (CR 302.6, set as
       // a permanent enters), and the controller's previous turn began right before its upkeep (CR 502.4). One that
       // is not on the battlefield under that player's control any more (it left or was exchanged for another
       // object, CR 400.7) fails the check, so the ability is removed as it resolves (CR 603.4).
@@ -403,6 +408,21 @@ export function evaluateCondition(
         const key = [...derive(state, card).types].sort().join(',');
         if (seen.has(key)) return true;
         seen.add(key);
+      }
+      return false;
+    }
+    case 'movedShareColorNonland': {
+      // CR 105.1, 608.2c (Sphinx's Tutelage): two of the nonland cards an earlier instruction moved have a color in common, as they are (or last were). A colorless card has none.
+      const seen = new Set<string>();
+      for (const id of ctx.moved ?? []) {
+        const card = objectOrLki(state, id);
+        if (card === null) continue;
+        const view = derive(state, card);
+        if (view.types.includes('land')) continue;
+        for (const color of view.colors) {
+          if (seen.has(color)) return true;
+        }
+        for (const color of view.colors) seen.add(color);
       }
       return false;
     }
@@ -638,6 +658,14 @@ export function evaluateCondition(
         { controller: ctx.controller, source: ctx.source },
         [],
       ).some((seat) => (getSeat(state, seat).dungeonsCompleted ?? 0) > 0);
+    case 'playerHasRadCounters':
+      // CR 122.1i, 728.1: one of the players the selector names has a rad counter. (The validator lets a condition name only players that need neither a target nor the trigger subject.)
+      return resolvePlayers(
+        state,
+        condition.player,
+        { controller: ctx.controller, source: ctx.source },
+        [],
+      ).some((seat) => (getSeat(state, seat).rad ?? 0) > 0);
     case 'maxSpeed': {
       // CR 702.179e: speed is 4. (The validator lets a condition name only players that need neither a target nor the trigger subject.)
       return resolvePlayers(
@@ -692,6 +720,14 @@ export function evaluateCondition(
       return (
         attacked !== undefined &&
         getSeat(state, attacked).life > getSeat(state, ctx.controller).life
+      );
+    }
+    case 'attackedPlayerHasDesignation': {
+      // CR 725.1, 508.1b, 603.2, 603.4 (The Spear of Bashenga, M'Baku): the player the creature was declared as attacking has the designation (the monarch) now.
+      const attacked = ctx.triggerAttacked?.[0];
+      return (
+        attacked !== undefined &&
+        designationHolders(state, condition.designation).includes(attacked)
       );
     }
     case 'attackedPlayerPoisoned':
@@ -815,6 +851,15 @@ export function evaluateCondition(
         state.turn.step === 'beginningOfCombat' ||
         state.turn.step === 'declareAttackers'
       );
+    case 'beforeAttackers':
+      // CR 508.1 (Declare Attackers Step), 602.5b (Loyal Retainers): the declaration is the turn-based action that begins the declare attackers step, so every step ahead of it is "before attackers are declared".
+      return (
+        state.turn.step === 'untap' ||
+        state.turn.step === 'upkeep' ||
+        state.turn.step === 'draw' ||
+        state.turn.step === 'precombatMain' ||
+        state.turn.step === 'beginningOfCombat'
+      );
     case 'yourMainPhase':
       // CR 505.1 (D-187): the precombat main phase or the postcombat main phase, of a turn of the controller.
       return (
@@ -841,6 +886,9 @@ export function evaluateCondition(
     case 'enteredThisTurn':
       // D-151: permanents that entered under the controller's control this turn (Celebration).
       return enteredThisTurnHolds(state, ctx.controller, condition, ctx.source);
+    case 'thisMonstrous':
+      // CR 701.37b: the source is a permanent with the monstrous designation.
+      return ctx.source !== null && state.objects[ctx.source]?.monstrous === true;
     case 'thisEnteredThisTurn':
       // D-423, CR 400.7: the source is the object that entered the battlefield this turn (a permanent that left and came back is a new object).
       return ctx.source !== null && state.turnLog.entered.some((e) => e.object === ctx.source);
@@ -911,9 +959,19 @@ export function evaluateCondition(
         ctx.source !== null &&
         (state.turnLog.damageBySource?.[ctx.source] ?? 0) >= condition.atLeast
       );
+    case 'thisDealtCombatDamageToPlayerThisTurn':
+      // CR 510.2, 603.4, 603.10a (Wave of Rats): the source dealt combat damage to a player this turn, by the id it had as it dealt it; a "dies" ability's source is that id (last-known information).
+      return (
+        ctx.source !== null && state.turnLog.combatDamaged.some((d) => d.source === ctx.source)
+      );
     case 'thisAttackedThisTurn':
       // CR 702.142a (Boast): the source itself was declared as an attacker this turn (any combat phase).
       return ctx.source !== null && state.turnLog.attacked.includes(ctx.source);
+    case 'blockingOrBlockedBy': {
+      // CR 506.4, 509.1g: read from the combat in progress for the source of the ability, as a static ability reads it.
+      const source = ctx.source === null ? undefined : state.objects[ctx.source];
+      return source !== undefined && blockingOrBlockedByHolds(state, condition, source);
+    }
     case 'thisDiscardedThisTurn':
       // CR 702.187b (Mayhem), 400.7: the card as it is now (a card that left its zone is a new object) was discarded this turn by the player the condition is read for.
       return (
@@ -1138,7 +1196,8 @@ export function evaluateCondition(
         (state.turnLog.countersPutOn ?? []).some(
           (e) =>
             e.object === ctx.source &&
-            (condition.counter === undefined || e.counter === condition.counter),
+            (condition.counter === undefined || e.counter === condition.counter) &&
+            (condition.by === undefined || e.by === ctx.controller),
         )
       );
     case 'subjectPowerLessThanThis': {
@@ -1196,6 +1255,18 @@ export function evaluateCondition(
         ctx.triggerPlayer !== undefined &&
         controlsCommander(state, ctx.triggerPlayer, { kind: 'controlCommander' })
       );
+    case 'triggerPlayerControlsAtLeast': {
+      // CR 603.4, 109.4, 122.1 (Turf War): "that player controls one or more lands with contested counters on them", read through `controllerOf` for the player of the event.
+      if (ctx.triggerPlayer === undefined) return false;
+      const filter = { ...condition.filter, zone: 'battlefield' as const };
+      let count = 0;
+      for (const id of objectsInZone(state, 'battlefield')) {
+        const obj = getObject(state, id);
+        if (controllerOf(state, obj) !== ctx.triggerPlayer) continue;
+        if (matchesFilter(state, obj, filter, ctx)) count += 1;
+      }
+      return count >= condition.count;
+    }
     case 'triggerPlayerStat': {
       // CR 402.1, 119.1, 608.2c: "that player" has so many cards in hand (or life, creatures, lands) as the instruction comes up.
       if (ctx.triggerPlayer === undefined) return false;

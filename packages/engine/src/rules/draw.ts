@@ -18,7 +18,7 @@ import { drawQuestion, drawRows } from './draw-order';
 import { drawRevealKindQuestion, isRevealSource, performDrawReveal } from './draw-reveal';
 import { performDredge } from './dredge';
 import { drawCard } from './effect-support';
-import { miracleOffer } from './miracle';
+import { drawRevealOffer } from './miracle';
 import { done, type StepOutcome } from './step-outcome';
 
 type DrawInstruction = Extract<Instruction, { kind: 'draw' }>;
@@ -208,7 +208,7 @@ export function runDraw(
   const drew = r.events.some((e) => e.kind === 'cardDrawn');
   const first = instruction.counted !== true && drew;
   // CR 702.94a (D-274): the card drawn may be revealed as it is drawn, so the question comes before the next card of this instruction.
-  const offer = miracleOffer(r.state, instruction.seat, r.events);
+  const offer = drawRevealOffer(r.state, instruction.seat, r.events);
   const queue: Instruction[] =
     offer === null
       ? rest

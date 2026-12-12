@@ -329,7 +329,6 @@ describe('Spirit Mantle: "Enchanted creature gets +1/+1 and has protection from 
     'Enchanted creature has protection from creature.',
     'Enchanted creature has protection from nonblack creatures.',
     'Enchanted creature has protection from red creatures.',
-    'Enchanted creature has protection from everything.',
     'Enchanted creature has protection from monocolored.',
     'Enchanted creature has protection from players.',
     // a type twice, a type that is not a type, "and" with no "from"

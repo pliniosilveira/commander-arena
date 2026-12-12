@@ -8,9 +8,11 @@ import { CARDS_REVEALED_AMOUNT_RULES } from './cards-revealed';
 import { CHOSEN_PLAYER_LEAD_AMOUNT_RULES } from './chosen-player-lead';
 import { COUNT_AMOUNT_RULES } from './count';
 import { COUNTERS_AMONG_AMOUNT_RULES } from './counters-among';
+import { COUNTERS_EVERYWHERE_AMOUNT_RULES } from './counters-everywhere';
 import { CREATURE_CARDS_AMONG_AMOUNT_RULES } from './creature-cards-among';
 import { DAMAGED_PLAYERS_AMOUNT_RULES } from './damaged-players';
 import { DEALT_DAMAGE_AMOUNT_RULES } from './dealt-damage-this-way';
+import { DIFFERENT_NAMES_AMOUNT_RULES } from './different-names';
 import { DISCARDED_TYPES_AMOUNT_RULES } from './discarded-types';
 import { AMOUNT_FOR_EACH_AURA_ATTACHED, AMOUNT_FOR_EACH_STILL_EXILED } from './dragons';
 import { ENERGY_PAID_AMOUNT_RULES } from './energy-paid';
@@ -20,6 +22,7 @@ import { FAE_DOMINION_AMOUNT_RULES } from './fae-dominion';
 import { FEATHER_G1_AMOUNT_RULES } from './feather-g1';
 import { FLINT_AMOUNT_RULES } from './flint';
 import { GALADRIEL_G2_AMOUNT_RULES } from './galadriel-g2';
+import { GRAVEYARDS_WITH_AMOUNT_RULES } from './graveyards-with';
 import { GREATEST_NOTED_AMOUNT_RULES } from './greatest-noted';
 import { HALF_X_AMOUNT_RULES } from './half-x';
 import { HAND_OF_THAT_PLAYER_AMOUNT_RULES } from './hand-of-that-player';
@@ -45,8 +48,10 @@ import { PLAYERS_WHO_AMOUNT_RULES } from './players-who';
 import { PLAYERS_WITH_COUNT_AMOUNT_RULES } from './players-with-count';
 import { POISON_COUNTERS_AMOUNT_RULES } from './poison-counters';
 import { QUANDRIX_G_AMOUNT_RULES } from './quandrix-g';
+import { RAD_AMOUNT_RULES } from './rad';
 import { SPELLS_CAST_EACH_AMOUNT_RULES } from './spells-cast-each';
 import { THAT_NUMBER_AMOUNT_RULES } from './that-number';
+import { TIMES_X_AMOUNT_RULES } from './times-x';
 import { FOR_EACH_VALUE_RULES, VALUE_AMOUNT_RULES } from './value';
 
 const WORD_RE = new RegExp(`(${NUMBER_WORDS.join('|')})(?![\\p{L}\\p{N}])`, 'iu');
@@ -357,7 +362,7 @@ export const AMOUNT_LIFE_LOST_THIS_WAY = defineRule<IrAmount>({
 
 /**
  * `amount.milled-value-this-way`: "equal to the total mana value of those cards" (stage P52, D-210, CR 202.3, 608.2c): the mana values of the cards the instruction before it
- * in the same text milled, added up. Read only where the lowering finds a `mill` of the same text before it. Not read: "the total mana value of those cards" without
+ * in the same text milled, added up. Read only where the lowering finds a `mill` of the same text before it (or, Command the Dreadhorde, a sentence that chose any number of target cards in graveyards: their total). Not read: "the total mana value of those cards" without
  * "equal to", "the number of those cards", "the greatest".
  */
 export const AMOUNT_MILLED_VALUE_THIS_WAY = defineRule<IrAmount>({
@@ -557,6 +562,8 @@ export const AMOUNT_RULES = [
   ...PLAYERS_WITH_COUNT_AMOUNT_RULES,
   ...OPPONENTS_BELOW_HALF_LIFE_AMOUNT_RULES,
   ...PLAYERS_LOST_AMOUNT_RULES,
+  // Master's Councillors (CR 404.1): "for each graveyard with seven or more cards in it".
+  ...GRAVEYARDS_WITH_AMOUNT_RULES,
   // Corrupting Influence deck, group 1: "for each poison counter your opponents have", "... its controller has".
   ...POISON_COUNTERS_AMOUNT_RULES,
   ...OPPONENTS_WHO_CONTROL_AMOUNT_RULES,
@@ -567,6 +574,10 @@ export const AMOUNT_RULES = [
   AMOUNT_FOR_EACH_OTHER_SPELL_CAST,
   // Meren of Clan Nel Toth: "the number of experience counters you have".
   ...EXPERIENCE_AMOUNT_RULES,
+  // Mariposa Military Base, Vault 12: The Necropolis (CR 122.1i, 728.1).
+  ...RAD_AMOUNT_RULES,
+  // Lumbering Megasloth: "for each counter among players and permanents".
+  ...COUNTERS_EVERYWHERE_AMOUNT_RULES,
   // Party (CR 700.8): "for each creature in your party".
   ...PARTY_AMOUNT_RULES,
   // Bell Borca, Spectral Sergeant: "equal to the greatest number noted for it this turn".
@@ -592,6 +603,7 @@ export const AMOUNT_RULES = [
   AMOUNT_DAMAGE_DEALT_THIS_WAY,
   // Galadriel deck, group 2 (D-539): two counts added; before `amount.for-each`, which would stop after the first.
   ...GALADRIEL_G2_AMOUNT_RULES,
+  ...DIFFERENT_NAMES_AMOUNT_RULES,
   ...COUNT_AMOUNT_RULES,
   ...FOR_EACH_VALUE_RULES,
   AMOUNT_TIMES_KICKED,
@@ -605,6 +617,8 @@ export const AMOUNT_RULES = [
   ...LOREHOLD_G2_AMOUNT_RULES,
   // Quandrix Unlimited deck, group D2: "half X, rounded down".
   ...HALF_X_AMOUNT_RULES,
+  // Judith deck, damage group (Crackle with Power): "five times X".
+  ...TIMES_X_AMOUNT_RULES,
 ];
 
 /** The amounts of a damage or life clause: a number or X, never an article. */

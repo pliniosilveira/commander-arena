@@ -8,7 +8,9 @@ import { settled } from './harness/settle';
  * opponent's battlefield; the panel holds the decision and action buttons, then the stack. The card
  * preview floats too, and the log and the settings are behind buttons at the bottom left.
  */
-const game = '/?autostart=white-knights,swamp-forest&seed=3';
+// Pinned to the 1v1 board (`board=classic`) even in a build that draws duels on the table board: these
+// are its measurements. `table-board.e2e.ts` holds the table board's.
+const game = '/?autostart=white-knights,swamp-forest&seed=3&board=classic';
 
 async function start(page: Page, width: number, height: number): Promise<void> {
   await page.setViewportSize({ width, height });
@@ -73,18 +75,25 @@ for (const [width, height] of [
   });
 }
 
-test('the log and the settings open and close from the buttons at the bottom left', async ({
+test('the log, the settings and the shortcuts open and close from the buttons at the bottom right', async ({
   page,
 }) => {
   await start(page, 1366, 768);
   const log = page.getByRole('button', { name: 'Log', exact: true });
-  const logButton = await box(page, '.log-toggle');
-  expect(logButton.x).toBeLessThanOrEqual(16);
-  // The settings button is right below the log's, at the same left edge.
+  const logButton = await box(
+    page,
+    '.log-toggle:not(.settings-toggle):not(.shortcuts-toggle):not(.report-toggle)',
+  );
+  // The buttons share one row at the bottom right: log, settings, shortcuts, report.
   const settingsButton = await box(page, '.settings-toggle');
-  expect(settingsButton.x).toBeCloseTo(logButton.x, 0);
-  expect(settingsButton.y).toBeGreaterThanOrEqual(logButton.y + logButton.height);
-  expect(settingsButton.y + settingsButton.height).toBeGreaterThanOrEqual(768 - 48);
+  const shortcutsButton = await box(page, '.shortcuts-toggle');
+  const reportButton = await box(page, '.report-toggle');
+  expect(logButton.x + logButton.width).toBeLessThanOrEqual(settingsButton.x);
+  expect(settingsButton.x + settingsButton.width).toBeLessThanOrEqual(shortcutsButton.x);
+  expect(shortcutsButton.x + shortcutsButton.width).toBeLessThanOrEqual(reportButton.x);
+  expect(reportButton.x + reportButton.width).toBeGreaterThanOrEqual(1366 - 16);
+  expect(settingsButton.y).toBeCloseTo(logButton.y, 0);
+  expect(settingsButton.y + settingsButton.height).toBeGreaterThanOrEqual(768 - 32);
   await expect(page.getByRole('dialog', { name: 'Game log' })).toHaveCount(0);
   // Closed, the log is still there for a screen reader, out of sight (one pixel).
   expect((await box(page, '#game-log-dialog')).width).toBeLessThanOrEqual(1);
@@ -102,6 +111,12 @@ test('the log and the settings open and close from the buttons at the bottom lef
     await expect(page.getByRole('button', { name: /^Undo/ })).toBeVisible();
   });
   await expect(page.getByRole('dialog', { name: 'Game settings' })).toHaveCount(0);
+
+  await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' })).toHaveCount(0);
+  await page.locator('.shortcuts-toggle').click();
+  await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeVisible();
+  await page.locator('.shortcuts-toggle').click();
+  await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' })).toHaveCount(0);
 });
 
 test('the card preview floats at the left, above the log, and leaving the card closes it', async ({

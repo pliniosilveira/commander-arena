@@ -325,7 +325,7 @@ const MODE_COST_LEAD = /^\p{Lu}[\p{L}'’ -]* — ((?:\{[^{}]+\})+) — (?=\S)/u
  * taken off only when the bullet did not read as written, as the flavor word of a line is (D-204), so a bullet that reads today never changes and a wrong strip can only
  * turn an unread mode into a read one.
  */
-const MODE_NAME_LEAD = /^(?:\p{Lu}[\p{L}'’ !?-]*|~) — (?=\S)/u;
+const MODE_NAME_LEAD = /^(?:\p{Lu}[\p{L}'’ !?,-]*|~) — (?=\S)/u;
 
 /** Spree (CR 702.172a): "{2}{R} — ", the cost of a mode with no name before it; group 1 is the cost, in braces. */
 const SPREE_COST_LEAD = /^((?:\{[^{}]+\})+) — (?=\S)/u;
@@ -632,6 +632,15 @@ function readTriggered(sk: AbilitySkeleton, rules: RuleLookup): ParseOutcome {
     }
     interveningIf = cond.value;
     seen.push(...cond.recognised);
+  }
+  // CR 702.138c (Skyway Robber): `~ escapes with "Whenever ..."` is an ability the permanent has only if it escaped: the ability's intervening "if it escaped".
+  if (sk.escapesWith === true && interveningIf === undefined) {
+    interveningIf = {
+      kind: 'condition',
+      test: { kind: 'escaped' },
+      span: { start: slot.start, end: slot.start },
+      rule: 'ability.triggered',
+    };
   }
   let modal: IrModes | undefined;
   let body: Read<IrBody>;

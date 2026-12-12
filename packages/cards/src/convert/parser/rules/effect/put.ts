@@ -227,6 +227,9 @@ export const EFFECT_PUT_BATTLEFIELD = defineRule<Clauses>({
     'put one, two, or three target creature cards from graveyards onto the battlefield under your control',
     "put target creature card from a graveyard onto the battlefield under its owner's control",
     'put all creature cards from your graveyard onto the battlefield',
+    // Tato Farmer, The Master, Transcendent (CR 701.17a): a card of any graveyard that was milled this turn.
+    'put target land card in a graveyard that was milled this turn onto the battlefield tapped under your control',
+    'put target creature card in a graveyard that was milled this turn onto the battlefield under your control',
     // From the Catacombs (CR 122.6): the card enters with a counter on it.
     'put target creature card from a graveyard onto the battlefield under your control with a corpse counter on it',
     'put target creature card from a graveyard onto the battlefield with a +1/+1 counter on it',
@@ -242,13 +245,19 @@ export const EFFECT_PUT_BATTLEFIELD = defineRule<Clauses>({
     'put target creature card from a graveyard onto the battlefield with two +1/+1 counters on it',
     'put target creature card from a graveyard onto the battlefield with a corpse counter on it and draw a card',
     'put target creature card from a graveyard onto the battlefield with a corpse counter',
+    'put target creature card in a graveyard that was milled this turn onto the battlefield with a corpse counter',
+    'put target creature card in a graveyard onto the battlefield under your control',
   ],
   parse: single(
     BATTLEFIELD_RULE,
     map(
       sequence(
         literal('put '),
-        operands(GRAVEYARD_OPERANDS, BATTLEFIELD_RULE),
+        operands(
+          // Tato Farmer, The Master, Transcendent (CR 701.17a): one card of any graveyard that was milled this turn.
+          [...GRAVEYARD_OPERANDS, 'noun.target-card-in-a-graveyard-milled'],
+          BATTLEFIELD_RULE,
+        ),
         ONTO_THE_BATTLEFIELD,
       ),
       ([, objects, to]) => ({ objects, to }),
@@ -259,7 +268,7 @@ export const EFFECT_PUT_BATTLEFIELD = defineRule<Clauses>({
 
 const FROM_HAND_RULE = 'effect.put-from-hand';
 /** The mana value limit of `effect.put-from-hand`: the X of the spell, the damage of the trigger (`true`), the mana value of the trigger's subject, or the power of an object (`powerLimit`). */
-type PutLimit = IrArg | true | 'subject' | { readonly powerLimit: IrAmount };
+type PutLimit = IrArg | true | 'subject' | 'subjectBelow' | { readonly powerLimit: IrAmount };
 /** Stands for "permanent" among the words read before the filter is built. */
 const PERMANENT_MARK = 'permanent';
 /** Starts the two types of "a creature or land card" (Composer of Spring): a card of either type, not of both. */
@@ -314,6 +323,8 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
     'you may put a basic land card from your hand onto the battlefield tapped',
     // Kodama of the East Tree (CR 202.3): the mana value of the permanent the trigger is about.
     'you may put a permanent card with equal or lesser mana value from your hand onto the battlefield',
+    // Next of Kin (CR 108.3, 202.3, 903.8): the cards the player owns, below the mana value of the creature that died, from the hand or the command zone.
+    'you may put a creature card you own with lesser mana value from your hand or from the command zone onto the battlefield',
     // Minn, Wily Illusionist (CR 202.3, 208.1): the power of the creature the trigger is about.
     "you may put a permanent card with mana value less than or equal to that creature's power from your hand onto the battlefield",
   ],
@@ -350,6 +361,10 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
     'you may put a permanent card with equal or lesser mana value from your library onto the battlefield',
     'you may put a permanent card with equal or lesser mana values from your hand onto the battlefield',
     'you may put a permanent card with equal or less mana value from your hand onto the battlefield',
+    'you may put a creature card you own with lesser mana value from your hand or the command zone onto the battlefield',
+    'you may put a creature card you own with lesser mana value from your library or from the command zone onto the battlefield',
+    'you may put a creature card you own with lesser mana value from your graveyard or from the command zone onto the battlefield',
+    'you may put a creature card you own with lesser mana value from your hand or from the command zone onto the battlefield and draw a card',
   ],
   parse: single(
     FROM_HAND_RULE,
@@ -395,6 +410,8 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
                   literal(' card'),
                   map(pattern(/card(?![\p{L}\p{N}])/u), () => 'card'),
                 ),
+                // Next of Kin (CR 108.3): "a creature card you own", the cards the player owns (whoever controlled them).
+                optional(literal(' you own'), null),
                 // CR 107.3a, 202.3: "with mana value X or less", the X of the spell (Mind into Matter); read as the effect resolves.
                 // Issue 103 (CR 202.3, 603.2c): "with mana value less than or equal to that damage", the damage the trigger event carries (`true`).
                 optional(
@@ -425,6 +442,11 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
                       pattern(/ with equal or lesser mana value(?![\p{L}\p{N}])/iu),
                       () => 'subject' as const,
                     ),
+                    // Next of Kin (CR 202.3, 603.10a): "with lesser mana value", below the mana value of the permanent the trigger is about, as it last was.
+                    map(
+                      pattern(/ with lesser mana value(?![\p{L}\p{N}])/iu),
+                      () => 'subjectBelow' as const,
+                    ),
                     map(
                       pattern(
                         / with mana value less than or equal to that damage(?![\p{L}\p{N}])/iu,
@@ -446,6 +468,8 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
                 choice(
                   // D-544 (Galadriel deck, group 2): "from your hand or graveyard", the cards of both places together.
                   map(literal('hand or graveyard'), () => 'handOrGraveyard' as const),
+                  // Next of Kin (CR 903.8, 408.1): "from your hand or from the command zone", the cards of the hand and of the command zone together.
+                  map(literal('hand or from the command zone'), () => 'handOrCommand' as const),
                   map(literal('hand'), () => 'hand' as const),
                   map(literal('graveyard'), () => 'graveyard' as const),
                 ),
@@ -470,7 +494,7 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
         value: [null, tapped.value] as const,
         span: { start: onto.span.start, end: tapped.span.end },
       };
-      const [, basic, subtypes, typeWordsRead, , limit, , zone] = card.value;
+      const [, basic, subtypes, typeWordsRead, , owned, limit, , zone] = card.value;
       // No type word: only the subtypes that belong to no creature ("a Spacecraft card"); otherwise the card words stop where they did before.
       // Strefan, Maurer Progenitor (CR 205.3m, 608.2d): "a Vampire card", a card named by creature types alone, is a card of any permanent type with those types (a Kindred instant of the type
       // could not be put onto the battlefield, so it is never offered).
@@ -492,7 +516,11 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
           ? limit.powerLimit
           : null;
       const atMostX =
-        limit === true || limit === 'subject' || limit === null || stat !== null
+        limit === true ||
+        limit === 'subject' ||
+        limit === 'subjectBelow' ||
+        limit === null ||
+        stat !== null
           ? null
           : (limit as IrArg);
       const either = typeWordsRead.find((w) => w.startsWith(EITHER_MARK));
@@ -502,7 +530,7 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
         kind: 'noun',
         det: 'a',
         filter: {
-          zone: zone === 'handOrGraveyard' ? 'hand' : zone,
+          zone: zone === 'handOrGraveyard' || zone === 'handOrCommand' ? 'hand' : zone,
           ...(anyPermanent
             ? {
                 anyOf: PERMANENT_CARD_TYPES.map((t): IrFilter => ({ types: [t], raw: t })),
@@ -521,6 +549,7 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
             : {}),
           controller: 'you',
           card: true,
+          ...(owned === null ? {} : { ownedByYou: true as const }),
           ...(limit !== true
             ? {}
             : {
@@ -567,13 +596,35 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
         span: card.span,
         rule: FROM_HAND_RULE,
       };
+      const subjectBelow: IrFlag = {
+        kind: 'flag',
+        value: limit === 'subjectBelow',
+        span: card.span,
+        rule: FROM_HAND_RULE,
+      };
+      const command: IrFlag = {
+        kind: 'flag',
+        value: zone === 'handOrCommand',
+        span: { start: pos, end: pos },
+        rule: FROM_HAND_RULE,
+      };
       return {
         ok: true,
-        value: { objects, to, may: flag, both, votes, atMostX, subjectLimit },
+        value: {
+          objects,
+          to,
+          may: flag,
+          both,
+          votes,
+          atMostX,
+          subjectLimit,
+          subjectBelow,
+          command,
+        },
         pos: r.pos,
       };
     },
-    ({ objects, to, may, both, votes, atMostX, subjectLimit }) => ({
+    ({ objects, to, may, both, votes, atMostX, subjectLimit, subjectBelow, command }) => ({
       verb: 'putFromZone',
       args: {
         objects,
@@ -582,6 +633,8 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
         ...(both.value ? { alsoGraveyard: both } : {}),
         ...(atMostX === null ? {} : { manaValueAtMost: atMostX }),
         ...(subjectLimit.value ? { manaValueAtMostSubject: subjectLimit } : {}),
+        ...(subjectBelow.value ? { manaValueBelowSubject: subjectBelow } : {}),
+        ...(command.value ? { alsoCommand: command } : {}),
         ...(votes === null ? {} : { count: votes }),
       },
     }),
@@ -675,9 +728,98 @@ export const EFFECT_PUT_UP_TO_X_FROM_HAND_GRAVEYARD = defineRule<Clauses>({
   ),
 });
 
+const UP_TO_X_HAND_RULE = 'effect.put-up-to-x-from-hand';
+
+/**
+ * `effect.put-up-to-x-from-hand`: "you may put up to X land cards from your hand onto the battlefield tapped" (Starfleet Communicator; CR 608.2d, 110.2a, 107.3: X is what the
+ * sentence's ", where X is ..." says): the player chooses up to that many cards of the kind from their hand, as `effect.put-up-to-x-from-hand-graveyard` does for hand and graveyard
+ * together. "You may" is read and adds nothing to "up to". Not read: a number instead of X (another amount), the graveyard or the library, "or", another place, an instant or a sorcery.
+ */
+export const EFFECT_PUT_UP_TO_X_FROM_HAND = defineRule<Clauses>({
+  id: UP_TO_X_HAND_RULE,
+  family: 'effect',
+  leading: ['you', 'put'],
+  cites: [
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 110.2a (Permanents)',
+    'CR 107.3a (Numbers and Symbols)',
+  ],
+  examples: [
+    'put up to X land cards from your hand onto the battlefield tapped',
+    'you may put up to X land cards from your hand onto the battlefield tapped',
+    'put up to X creature cards from your hand onto the battlefield',
+  ],
+  rejects: [
+    'put up to two land cards from your hand onto the battlefield tapped',
+    'put up to X land cards from your hand or graveyard onto the battlefield tapped',
+    'put up to X land cards from your graveyard onto the battlefield tapped',
+    'put up to X land cards from your library onto the battlefield tapped',
+    'put up to X instant cards from your hand onto the battlefield',
+    'put up to X land cards from your hand onto the battlefield under your control',
+    'put up to X lands from your hand onto the battlefield tapped',
+    'you may put up to X land cards from your hand',
+  ],
+  parse: single(
+    UP_TO_X_HAND_RULE,
+    (ctx, pos) => {
+      // Quiet up to "up to": a line that starts "You may ..." or "Put ..." and is something else stops where it always did.
+      const r = sequence(
+        quiet(sequence(optional(literal('you may '), null), literal('put up to '))),
+        family<IrAmount>('amount', { only: ['amount.x'] }),
+        literal(' '),
+        spanned(typeWords(PERMANENT_TYPES, false)),
+        literal(' cards from your hand '),
+        spanned(sequence(literal('onto the battlefield'), optional(literal(' tapped'), null))),
+      )(ctx, pos);
+      if (!r.ok) return r;
+      const [, count, , kind, , onto] = r.value;
+      const noun: IrNoun = {
+        kind: 'noun',
+        det: 'a',
+        filter: {
+          zone: 'hand',
+          types: kind.value,
+          controller: 'you',
+          card: true,
+          raw: ctx.text.slice(kind.span.start, kind.span.end),
+        },
+        upTo: true,
+        plural: true,
+        other: false,
+        count,
+        span: kind.span,
+        rule: UP_TO_X_HAND_RULE,
+      };
+      const to: IrZoneSpec = {
+        kind: 'zoneSpec',
+        zone: 'battlefield',
+        ...(onto.value[1] === null ? {} : { tapped: true }),
+        span: onto.span,
+        rule: UP_TO_X_HAND_RULE,
+      };
+      const flag = (value: boolean): IrFlag => ({
+        kind: 'flag',
+        value,
+        span: { start: pos, end: pos },
+        rule: UP_TO_X_HAND_RULE,
+      });
+      return {
+        ok: true,
+        value: { noun, to, may: flag(true), both: flag(false), count },
+        pos: r.pos,
+      };
+    },
+    ({ noun, to, may, both, count }) => ({
+      verb: 'putFromZone',
+      args: { objects: noun, to, may, alsoGraveyard: both, count },
+    }),
+  ),
+});
+
 export const PUT_RULES = [
   EFFECT_PUT_LIBRARY,
   EFFECT_PUT_BATTLEFIELD,
   EFFECT_PUT_FROM_HAND,
   EFFECT_PUT_UP_TO_X_FROM_HAND_GRAVEYARD,
+  EFFECT_PUT_UP_TO_X_FROM_HAND,
 ];

@@ -30,8 +30,13 @@ export const STATIC_GRAVEYARD_CARDS_HAVE_FLASHBACK = defineRule<IrStatic>({
     "Each instant and sorcery card in your graveyard has flashback. The flashback cost is equal to that card's mana cost.",
     'Each instant and sorcery card in your graveyard has flashback. The flashback cost is equal to that card’s mana cost.',
     "Each sorcery and instant card in your graveyard has flashback. The flashback cost is equal to that card's mana cost.",
+    // Return the Past: the second sentence in the words "Its ... its" (the first is read by `static.during-your-turn` as well).
+    'Each instant and sorcery card in your graveyard has flashback. Its flashback cost is equal to its mana cost.',
   ],
   rejects: [
+    'Each instant and sorcery card in your graveyard has flashback. Its flashback cost is equal to that card’s mana cost.',
+    'Each instant and sorcery card in your graveyard has flashback. The flashback cost is equal to its mana cost.',
+    'Each instant and sorcery card in your graveyard has flashback. Its flashback cost is equal to its mana cost',
     "Each instant card in your graveyard has flashback. The flashback cost is equal to that card's mana cost.",
     'Each instant and sorcery card in your graveyard has flashback.',
     "Each instant and sorcery card in your graveyard has flashback. The flashback cost is equal to that card's mana cost",
@@ -49,7 +54,9 @@ export const STATIC_GRAVEYARD_CARDS_HAVE_FLASHBACK = defineRule<IrStatic>({
     // The words up to the keyword decide whether this is the statement at all ("Each opponent can't draw ..." never was): their failure is no trace in the diagnostics.
     const lead = sequence(
       quiet(sequence(literal('each '), FLASHBACK_CARDS)),
-      pattern(/ has flashback\. the flashback cost is equal to that card['’]s mana cost\./iu),
+      pattern(
+        /(?: has flashback\. the flashback cost is equal to that card['’]s mana cost| has flashback\. its flashback cost is equal to its mana cost)\./iu,
+      ),
     )(ctx, pos);
     if (!lead.ok) return lead;
     const [[, cards]] = lead.value;

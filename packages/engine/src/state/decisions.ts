@@ -235,6 +235,8 @@ export interface TargetChoiceSpec {
   readonly sameGroup?: true;
   /** "Any number of target creature cards with total power 10 or less" (`TargetSpec.totalPowerAtMost`, CR 208.1): the targets of this slot have total power of at most this; each `legal` target says its `power`. */
   readonly totalPowerAtMost?: number;
+  /** "Any number of target artifacts and/or enchantments with total mana value X or less" (`TargetSpec.totalManaValueAtMost`, CR 202.3): the targets of this slot have total mana value of at most this (the amount read as the targets are chosen); each `legal` target says its `manaValue`. */
+  readonly totalManaValueAtMost?: number;
   /** "Any number of target creatures with equal toughness" (`TargetSpec.equalToughness`, V.A.T.S.): the targets of this slot all have the same toughness; each `legal` target says its `toughness`. */
   readonly equalToughness?: true;
   /** "Up to three target cards from their graveyard" (`TargetSpec.ownedByTarget`): every target of this slot is a card of the graveyard of the player chosen for the slot with this id (its `group`). */
@@ -461,6 +463,8 @@ export interface DeclareBlockersDecision extends DecisionBase {
      * declaration obeys it with a single blocker. When a creature must be blocked by exactly one creature but cannot be (menace), none of the three is set.
      */
     readonly mustBeBlockedByExactlyOne?: true;
+    /** "All creatures able to block this creature do so" (CR 509.1c, Treeshaker Chimera): each creature of the decision that can block it must, as far as the other rules allow. */
+    readonly mustBeBlockedByAll?: true;
   }[];
   /** "No more than one creature can block each combat" (CR 509.1b, Silent Arbiter): the most creatures this declaration may block with (the limit less those already declared). Absent with no limit. */
   readonly maxBlockers?: number;
@@ -560,6 +564,8 @@ export interface ChoosePermanentDecision extends DecisionBase {
     | 'soulbond'
     | 'blight'
     | 'untapCost'
+    // CR 701.67a, 701.67b: the artifacts and creatures an activator may tap for the generic mana of a waterbend cost of an ability (`min` 0, `max` the generic mana of the waterbend cost, always `forCost`).
+    | 'waterbendCost'
     | 'removeCountersCost'
     // CR 702.154a, 508.1g: the creature an attacker with enlist taps as the optional cost of attacking (`enlistAttacks`); `min` 0, `max` 1, `source` the attacker asked about.
     | 'enlist'
@@ -657,6 +663,11 @@ export interface ChoosePermanentDecision extends DecisionBase {
    * rewinds the whole activation (CR 733).
    */
   readonly forCost?: boolean;
+  /**
+   * For `'waterbendCost'` (CR 701.67a): the sets of `legal` the engine worked out leave a cost the mana can pay, the biggest first (the empty set, when all can be paid in mana, last).
+   * They are what the legal answers list; any other set that leaves a cost the mana can pay is accepted too.
+   */
+  readonly choices?: readonly (readonly ObjectId[])[];
   /** For `'devour'` with a quality ("Devour Food 3", CR 702.82c): the subtype of the permanents in `legal`; left out, they are creatures. */
   readonly devourQuality?: string;
   /**
@@ -741,6 +752,8 @@ export interface ChooseCardsDecision extends DecisionBase {
   readonly zone: 'library' | 'hand' | 'graveyard' | 'exile' | 'command' | 'battlefield';
   /** "From your hand or graveyard" (D-544): with `zone` `hand`, the cards of `legal` may also be in the graveyard of `seat`. Absent for every other question. */
   readonly alsoGraveyard?: true;
+  /** "From your hand or from the command zone" (`ChooseSelector.alsoCommand`): with `zone` `hand`, the cards of `legal` may also be in the command zone of `seat`. Absent for every other question. */
+  readonly alsoCommand?: true;
   readonly legal: readonly ObjectId[];
   readonly min: number;
   readonly max: number;
@@ -766,10 +779,24 @@ export interface ChooseCardsDecision extends DecisionBase {
     readonly types: Readonly<Record<ObjectId, readonly string[]>>;
   };
   /**
+   * For `'exile'` as the cost "you may collect evidence 8" (CR 701.59a, 701.59b, `Cost` `collectEvidence`): the cards chosen from `legal` together must have total mana value at
+   * least `amount`, given the mana value of each card of `legal` (an {X} counts as 0, CR 202.3e); the answer is checked against them. The empty answer (`min` 0) is the player declining
+   * and is always legal. Absent for every other question.
+   */
+  readonly minTotalManaValue?: {
+    readonly amount: number;
+    readonly values: Readonly<Record<ObjectId, number>>;
+  };
+  /**
    * For a move "return any number of permanent cards with different names from your graveyard to the battlefield" (CR 201.2b, `ChooseSelector.differentNames`): the name of each card of
    * `legal` as the engine derives it; no two cards chosen may share a name. The empty answer is always legal. Absent for every other question.
    */
   readonly distinctNames?: Readonly<Record<ObjectId, string>>;
+  /**
+   * For a move "exile up to one card of each card type from defending player's graveyard" (CR 205.2a, `ChooseSelector.onePerCardType`): the card types of each card of `legal` as
+   * the engine derives them; no card type may be shared by two cards chosen (a supertype or a subtype is no card type). The empty answer is always legal. Absent for every other question.
+   */
+  readonly onePerCardType?: Readonly<Record<ObjectId, readonly string[]>>;
   /**
    * For `'reveal'` (D-225, CR 614.12, 701.20a: "As this land enters, you may reveal a Mountain or Plains card from your hand"): the player who accepted chooses which
    * of the cards of `legal` (all in their hand, more than one) to reveal; exactly one (`min` = `max` = 1), and `source` is the land that is entering (or the spell
@@ -892,6 +919,12 @@ export interface ConfirmOptionalDecision extends DecisionBase {
    */
   readonly reveal?: { readonly words: string; readonly behold?: true };
   /**
+   * "You may have ~ enter tapped. If you do, you get two rad counters" (CR 614.1d, 614.12, 122.1i): the question of a permanent that enters untapped unless its controller chooses to
+   * have it enter tapped, for `rad` rad counters. The answer is the other way round from a shock land's: accepting enters it tapped and gives the counters, declining enters it untapped.
+   * No `cost`.
+   */
+  readonly mayTapForRad?: { readonly rad: number };
+  /**
    * What is being asked when it is not one of the two older questions. `'kicker'`: the spell being
    * cast has kicker and the kicked total can be paid (CR 702.33a, 601.2b); `source` is the spell on
    * the stack, `cost` the kicker cost, accepting kicks it and declining casts it unkicked, and
@@ -941,6 +974,8 @@ export interface ConfirmOptionalDecision extends DecisionBase {
     | 'suspend'
     | 'madness'
     | 'miracleReveal'
+    // CR 701.20a, 121.1 (Inquisitor Eisenhorn): "you may reveal the first card you draw each turn as you draw it": asked like `miracleReveal` (the same moment, `subject` the card in the hand, hidden until the answer, `source` the same card) when the card has no miracle, and with no `cost`. Accepting reveals it (public) and the abilities that trigger from a reveal as you draw go on the stack; declining reveals nothing.
+    | 'revealDrawn'
     | 'dredge'
     // CR 614.1a, 616.1 (Abundance): "you may instead choose land or nonland and reveal cards ...": asked, as dredge is, of the player about to draw, once for each such permanent they control; `subject` and `source` are the permanent. Accepting asks `drawRevealKind`; declining asks about the next replacement and, with none left, draws. `cancel` is refused.
     | 'drawReveal'
@@ -953,6 +988,9 @@ export interface ConfirmOptionalDecision extends DecisionBase {
     // CR 702.175a, 601.2b: "pay the offspring cost?", asked as a spell with offspring is cast, only when the whole cost with it can be paid; `source` is the spell on the
     // stack, `cost` the offspring cost. Accepting pays it, declining casts the spell without it, and `cancel` rewinds the cast, as for the kicker.
     | 'offspring'
+    // CR 118.8, 601.2b: "you may waterbend {6}" as the optional additional cost of a spell, asked only when the whole cost with it can be paid; `cost` is the waterbend cost. Accepting
+    // adds it to the cost and lets the caster tap artifacts and creatures for it, declining casts the spell without it, and `cancel` rewinds the cast, as for the kicker.
+    | 'waterbend'
     | 'exileMore'
     | 'exert'
     | 'clash'
@@ -1299,6 +1337,8 @@ export interface VoteQuestion {
   readonly cast: readonly VoteCast[];
   /** A secret vote: `cast` is left empty on purpose. */
   readonly secret?: true;
+  /** CR 701.38d (Tivit, Seller of Secrets): this is an additional vote of the player, who has voted already: `noVote` among the options says no more votes. */
+  readonly additional?: true;
   /** Not a vote but a choice every player named makes in turn (`eachPlayerChooses`, CR 101.4, 701.38c): `cast` holds the choices already made, which later players see. */
   readonly choice?: true;
   /** "For each player, choose friend or foe" (`eachPlayerChooses.controllerChooses`, CR 101.4): the player the choice of `seat` is for; the answer is recorded as theirs. Absent when each player chooses for themselves. */
@@ -1462,7 +1502,48 @@ export interface DrawReplacementQuestion {
   readonly resume?: DamageResume;
 }
 
+/** What makes the damage of one source more than its amount, for the choice of the damage a shield prevents (CR 615.7): the agents and the page read it. */
+export type ShieldSourceTrait =
+  | 'lifelink'
+  | 'deathtouch'
+  | 'infect'
+  | 'wither'
+  | 'toxic'
+  | 'commander';
+
+/** One source whose damage the shield can prevent first (CR 615.7). `object` is the source, `option` its key. */
+export interface ShieldSourceChoice extends ReplacementChoiceBase {
+  readonly kind: 'shieldSource';
+  readonly object: ObjectId;
+  readonly objectName: string;
+  /** `amount`: the damage this source would deal to the recipient; `prevented`: how much of it the shields prevent if its damage goes first. */
+  readonly outcome: { readonly amount: number; readonly prevented: number };
+  /** What else the damage of this source does (lifelink gains life for its controller, deathtouch destroys a creature, ...), so a player can tell which damage matters most. */
+  readonly traits: readonly ShieldSourceTrait[];
+}
+
+/**
+ * CR 615.7: damage from two or more sources would be dealt to a shielded player or permanent at the same time and the shields ("prevent the next N damage") cannot prevent
+ * all of it, so the player (or the controller of the permanent, `seat`) chooses which damage they prevent: the answer is the source whose damage meets the shields first.
+ * Asked again while the shields have something left and two or more sources remain that they cannot all stop. `shield.amount` is what the shields have left. With `resume`
+ * when the damage is combat damage.
+ */
+export interface ShieldSourceQuestion {
+  readonly shield: {
+    readonly to: DamageRecipient;
+    readonly toName?: string;
+    readonly amount: number;
+    readonly combat: boolean;
+  };
+  readonly choices: readonly ShieldSourceChoice[];
+  readonly event?: undefined;
+  readonly tokens?: undefined;
+  readonly destroy?: undefined;
+  readonly resume?: DamageResume;
+}
+
 export type ReplacementQuestion =
+  | ShieldSourceQuestion
   | DrawReplacementQuestion
   | DamageReplacementQuestion
   | TokenReplacementQuestion
@@ -1526,6 +1607,8 @@ export interface ChooseXDecision extends DecisionBase {
     readonly sacrifice?: number;
     /** Counters removed for each point of X ("Remove X counters from an artifact or creature you control"); absent for none. */
     readonly removeCounters?: number;
+    /** Permanents tapped for each point of X ("Tap X untapped creatures you control", CR 107.3a, 602.2b); absent for none. */
+    readonly tap?: number;
   };
   /** For `multikicker`, `replicate` and `squad`: the cost paid each time. Absent for X. */
   readonly cost?: readonly Cost[];
@@ -1585,7 +1668,7 @@ export interface ChoosePayOptionsDecision extends DecisionBase {
   readonly kind: 'choosePayOptions';
   /** The spell being cast, on the stack. */
   readonly source: ObjectId;
-  readonly mechanism: 'convoke' | 'improvise' | 'delve';
+  readonly mechanism: 'convoke' | 'improvise' | 'delve' | 'waterbend';
   /** The mana still to pay (CR 601.2f), as mana symbols, which these resources reduce. */
   readonly cost: readonly string[];
   /** The untapped creatures or artifacts, or the graveyard cards, that may be used, in object order. */

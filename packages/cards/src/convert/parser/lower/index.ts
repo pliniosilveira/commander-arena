@@ -51,8 +51,11 @@ import { LOCKE_NEEDS } from './locke';
 import { MELD_NEEDS } from './meld';
 import { MODAL_NEEDS, MODE_CHOICE_NEEDS, MODE_COST_NEEDS } from './modal';
 import { NOUN_EXTRA_NEEDS, SELECTOR_NEEDS } from './nouns';
+import { PHASE_OUT_SOME_NEEDS } from './phase-out-some';
 import { PLANESWALKER_NEEDS } from './planeswalker';
 import { PLAYER_CHOICES_NEEDS } from './player-choices';
+import { PLAYER_PUTS_GRAVEYARD_CARD_NEEDS } from './player-puts-graveyard-card';
+import { REVEAL_PAY_LIFE_NEEDS } from './reveal-pay-life';
 import { REVEAL_TOP_CARD_NEEDS } from './reveal-top-card';
 import { REVEAL_TOP_DUEL_NEEDS } from './reveal-top-duel';
 import { SECRET_CHOICES_NEEDS } from './secret-choices';
@@ -234,6 +237,7 @@ export const DECLARED_NEEDS: readonly FeatureRef[] = [
     ...TROYAN_G4_NEEDS,
     ...KORVOLD_NEEDS,
     ...COUNCIL_VOTES_NEEDS,
+    ...PHASE_OUT_SOME_NEEDS,
     ...SECRET_VOTES_NEEDS,
     ...SECRET_CHOICES_NEEDS,
     ...SECRET_PLAYER_NEEDS,
@@ -244,6 +248,8 @@ export const DECLARED_NEEDS: readonly FeatureRef[] = [
     ...FINALE_NEEDS,
     ...GIDEON_NEEDS,
     ...REVEAL_TOP_DUEL_NEEDS,
+    ...REVEAL_PAY_LIFE_NEEDS,
+    ...PLAYER_PUTS_GRAVEYARD_CARD_NEEDS,
     ...ELVEN_COUNCIL_REVEAL_NEEDS,
     ...LEGENDS_LEGACY_NEEDS,
     ...REVEAL_TOP_CARD_NEEDS,
@@ -280,6 +286,7 @@ export const DECLARED_NEEDS: readonly FeatureRef[] = [
     'token:Mutagen',
     'token:Blood',
     'token:Powerstone',
+    'token:Vibranium',
     'token:custom',
     'token:copyOf',
     'token:copyExceptions',

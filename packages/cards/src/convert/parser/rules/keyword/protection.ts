@@ -130,6 +130,11 @@ const PROTECTION_MANA_VALUE: Parser<{ cmp: 'atLeast' | 'atMost' | 'equal'; value
   return { ok: true, value: { cmp, value: Number(m.value[1]) }, pos: m.pos };
 };
 
+/** "protection from everything" (CR 702.16j): protection from each object, whatever its characteristics. */
+export const PROTECTION_EVERYTHING: Parser<RegExpExecArray> = pattern(
+  /protection from everything(?![\p{L}\p{N}])/iu,
+);
+
 export function protectionKeyword(rule: string): Parser<IrKeyword> {
   return choice(
     node<string[], IrKeyword>(rule, PROTECTION_COLORS, (colors) => ({
@@ -144,6 +149,19 @@ export function protectionKeyword(rule: string): Parser<IrKeyword> {
       name: 'protection',
       params: [],
       cardTypes,
+    })),
+    // Cybernetica Datasmith (CR 702.16a, 205.3m): "protection from Robots", a creature type said in the plural.
+    node<string[], IrKeyword>(rule, PROTECTION_CREATURE_TYPES, (subtypes) => ({
+      kind: 'keyword',
+      name: 'protection',
+      params: [],
+      subtypes,
+    })),
+    node<RegExpExecArray, IrKeyword>(rule, PROTECTION_EVERYTHING, () => ({
+      kind: 'keyword',
+      name: 'protection',
+      params: [],
+      quality: 'everything',
     })),
     node<RegExpExecArray, IrKeyword>(rule, PROTECTION_MULTICOLORED, () => ({
       kind: 'keyword',

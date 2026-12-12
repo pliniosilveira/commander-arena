@@ -31,11 +31,12 @@ import { manaValue, type PaymentPlan, type PaymentSource } from '../mana';
 import type { ManaColor } from '../mana/types';
 import { definitionOf, getSeat, patchSeat, printedCard } from '../state/ops';
 import type { GameObject, GameState, StackData } from '../state/types';
-import { grantedEnergyOf, grantedEvokeOf } from './alt-cost-grant';
+import { grantedBlitzOf, grantedEnergyOf, grantedEvokeOf } from './alt-cost-grant';
 import {
   alternativeOf,
   buybackCostOf,
   costPerExtraTargetOf,
+  entwineCostOf,
   escalateCostOf,
   evokeExileOf,
   flashbackCostOf,
@@ -76,7 +77,7 @@ import type { PlanOptions } from './mana-sources';
 import { nextSpellReduction } from './next-spell';
 import { offeringCostOf, offeringOf, reduceByManaCost } from './offering';
 import { instantSpeedManaOf } from './own-flash';
-import { payMechanismsOf, payOptionSources } from './pay-options';
+import { payMechanismsOf, payOptionSources, waterbendAmountOf } from './pay-options';
 import { energyOf } from './pay-unless';
 import { playPermissionAnyColor, playPermissionAnyType } from './play-permission-color';
 import { playPermissionLess } from './play-permission-cost';
@@ -85,6 +86,7 @@ import { sacrificeCandidates, tapCandidates } from './sacrifice';
 import { matchesFilter, type SelectContext } from './select';
 import { playerSpellDiscount } from './spell-discount';
 import { spellSpendTarget } from './spend-target';
+import { staticConditionHolds } from './static-conditions';
 import { hasX, largestPayableX, reduceGeneric, spellXCost, withX, type XCost } from './x-value';
 
 /** How a spell is cast instead of from the hand or the command zone: see `PriorityOption`. */
@@ -134,6 +136,10 @@ export interface SpellCost {
   readonly exileFromHandRequired?: true;
   /** "You may blight 1" (CR 118.8, 701.68a): the -1/-1 counters of the optional blight additional cost, asked once the mana is paid; absent for none. The spell is castable without paying it. */
   readonly blight?: number;
+  /** "You may collect evidence 8" (CR 701.59a, 118.8): the total mana value of the optional collect evidence additional cost, asked once the mana is paid; absent for none. The spell is castable without it. */
+  readonly collectEvidence?: number;
+  /** CR 118.8 ("you may waterbend {6}"): the generic mana of the waterbend cost the spell pays, included in `symbols`; artifacts and creatures may be tapped for up to that many of them. Absent when it is not paid. */
+  readonly waterbend?: number;
   /** The permanents tapped as part of the cost, or null (the `tapPermanents` alternative cost, D-149). */
   readonly tap: TapRequirement | null;
   /** D-351 (CR 609.4b): mana of any type can be spent on the spell, so any mana pays any symbol of `symbols`. */
@@ -142,12 +148,21 @@ export interface SpellCost {
   readonly anyColor?: true;
   /** CR 601.2a, 106.6: the zone the spell is cast from, read by mana that can be spent only on a spell cast from a graveyard (issue 102). */
   readonly castFrom?: CastFrom;
+  /**
+   * CR 118.6, 118.6a (Costs): the cost starts from the mana cost of a card that has none, so it can't be paid, whatever is added to it or taken off it; only an alternative cost
+   * (a free cast, ...) makes such a card castable.
+   */
+  readonly unpayable?: true;
 }
 
 /** "Exile three creature cards from your graveyard" as an additional cost: how many cards the filter matches are exiled. */
 export interface GraveyardExile {
   readonly filter: ObjectFilter;
   readonly count: number;
+  /** "You may exile a creature card from your graveyard" (Redemptor Dreadnought, CR 118.8): the caster may exile none, so the spell is castable without; asked as the cost is paid. */
+  readonly optional?: true;
+  /** CR 607.2a: the cards exiled are exiled with the permanent the spell becomes. */
+  readonly linked?: true;
 }
 
 /** "Tap four untapped creatures you control with flying" (D-149): how many permanents matching the filter are tapped. */
@@ -183,7 +198,8 @@ export function isNamedAlternative(
     alternative === 'payMana' ||
     alternative === 'impending' ||
     alternative === 'awaken' ||
-    alternative === 'blitz'
+    alternative === 'blitz' ||
+    alternative === 'sneak'
   );
 }
 
@@ -270,6 +286,15 @@ function reductionFor(
   for (const source of costReductionSources(state)) {
     // Issue 115: a reduction of colored mana only takes no generic mana (`colorReductionFor`).
     if (source.colors !== undefined) continue;
+    // CR 601.2f, 604.2 (Gran-Gran): "... as long as there are three or more Lesson cards in your graveyard", read as the cost is determined.
+    if (
+      source.condition !== undefined &&
+      !staticConditionHolds(state, source.condition, source.object)
+    ) {
+      continue;
+    }
+    // CR 702.152a, 601.2f ("Blitz costs you pay cost {1} less"): a reduction for the blitz cost only.
+    if (source.forAlternative !== undefined && source.forAlternative !== alternative) continue;
     // The filter describes a spell being cast: it is on the stack (CR 601.2a).
     const ctx: SelectContext = {
       controller: controllerOf(state, source.object),
@@ -319,6 +344,8 @@ export interface CostRequest {
   readonly bought?: boolean;
   /** Whether the offspring cost is paid (CR 702.175a): left out, what the spell on the stack says (`StackData.offspringPaid`); false for a card that is not on the stack yet. */
   readonly offspring?: boolean;
+  /** Whether the optional waterbend cost is paid (CR 118.8): left out, what the spell on the stack says (`StackData.waterbent`); false for a card that is not on the stack yet. */
+  readonly waterbent?: boolean;
   /** The card's own object while it is still in its zone (see `reductionFor`). */
   readonly excluded?: ObjectId;
   /** The X announced for the spell (CR 107.3a, 601.2b): 0 when it has none or none was announced yet. */
@@ -489,7 +516,10 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
             // CR 702.74a, 118.9: the evoke cost a static ability gave the spell as it was cast (rules/alt-cost-grant.ts).
             (alternative === 'evoke'
               ? (grantedEvokeOf(state, seat, spell, zone)?.cost ?? null)
-              : null))
+              : // CR 702.152a, 118.9: the blitz cost a static ability gave the spell, equal to its mana cost.
+                alternative === 'blitz'
+                ? (grantedBlitzOf(state, seat, spell, zone)?.cost ?? null)
+                : null))
           : null;
   // CR 702.33a, 107.3a ("Kicker {X}"): a kicked spell announces the X of its kicker cost too.
   const perX = spellXCost(
@@ -532,6 +562,16 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
             : fromGraveyard !== null
               ? manaSymbolsOf(fromGraveyard)
               : withX(face?.manaCost ?? [], x);
+  // CR 118.6, 118.6a: the cost is the mana cost (no alternative cost was applied) and the card has none: an unpayable cost, which no increase or additional cost makes payable.
+  const unpayable =
+    face !== null &&
+    face.manaCost === null &&
+    alternative !== 'free' &&
+    alternative !== 'lifeForMana' &&
+    alternative !== 'energyGrant' &&
+    flashback === null &&
+    named === null &&
+    fromGraveyard === null;
   let tax = 0;
   let taxLife = 0;
   if (zone === 'command' && spell.card !== null) {
@@ -578,12 +618,21 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
       ? offspringCostFor(state, spell, face)
       : null;
   if (offspring !== null) symbols.push(...manaSymbolsOf(offspring));
+  // CR 118.8: the optional waterbend cost is paid once when the caster chose to: its generic mana joins the total cost (the taps that pay for it are asked with the other payment options).
+  const waterbend =
+    (request.waterbent ?? spell.stack?.waterbent === true) ? waterbendAmountOf(face) : null;
+  if (waterbend !== null) symbols.push(String(waterbend));
   // CR 702.120a (D-145): an escalate cost is paid for each mode chosen beyond the first, as an additional cost.
   const escalate = escalateCostOf(face);
   const modes = request.modes ?? spell.stack?.chosenModes.length ?? 0;
   if (escalate !== null) {
     for (let i = 1; i < modes; i += 1) symbols.push(...manaSymbolsOf(escalate));
   }
+  // CR 702.42a (Entwine): choosing all the modes of the spell is paid with an additional cost.
+  const entwine = entwineCostOf(face);
+  const allModes = face?.spell?.modes?.length ?? 0;
+  if (entwine !== null && allModes >= 2 && modes === allModes)
+    symbols.push(...manaSymbolsOf(entwine));
   // CR 601.2f (D-641): "costs {2}{R} more to cast for each target beyond the first": an increase of the total cost, counted from the targets chosen at CR 601.2c.
   const perTarget = costPerExtraTargetOf(face);
   if (perTarget !== null) {
@@ -644,6 +693,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   let beholdHandOnly = false;
   let exileFromHand: ObjectFilter | null = null;
   let blight = 0;
+  let collectEvidence = 0;
   let exileGraveyard: GraveyardExile | undefined;
   // CR 118.3, 118.8 (New Blood): "As an additional cost to cast this spell, tap an untapped Vampire you control": the permanents tapped, chosen once the mana is paid like a tap alternative cost's.
   let additionalTap: TapRequirement | null = null;
@@ -663,10 +713,17 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
       beholdHandOnly = c.handOnly === true;
     } else if (c.kind === 'exileFromHand') exileFromHand = c.filter;
     else if (c.kind === 'exileFromGraveyard') {
-      exileGraveyard = { filter: c.filter, count: c.count };
+      exileGraveyard = {
+        filter: c.filter,
+        count: c.count,
+        ...(c.optional === true ? { optional: true as const } : {}),
+        ...(c.linked === true ? { linked: true as const } : {}),
+      };
     }
     // CR 118.8, 701.68a: "you may blight 1" is no requirement for casting the spell: it is asked as the cost is paid.
     else if (c.kind === 'blight') blight = c.count;
+    // CR 118.8, 701.59a: "you may collect evidence 8" is no requirement for casting the spell: it is asked as the cost is paid.
+    else if (c.kind === 'collectEvidence') collectEvidence = c.amount;
     else if (c.kind === 'tapPermanents') additionalTap = { filter: c.filter, count: c.count };
   }
   // CR 702.34a, 118.9: the life of a flashback cost ("Flashback—{1}{U}, Pay 3 life.") is part of the alternative cost.
@@ -864,10 +921,13 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     exileFromHand,
     ...(evokeExile === undefined ? {} : { exileFromHandRequired: true as const }),
     ...(blight === 0 ? {} : { blight }),
+    ...(collectEvidence === 0 ? {} : { collectEvidence }),
+    ...(waterbend === null ? {} : { waterbend }),
     tap,
     ...(anyType ? { anyType: true as const } : {}),
     ...(anyColor ? { anyColor: true as const } : {}),
     castFrom: zone,
+    ...(unpayable ? { unpayable: true as const } : {}),
   };
 }
 
@@ -1082,6 +1142,8 @@ export function canPaySpellCost(
   spell: GameObject,
   cost: SpellCost,
 ): boolean {
+  // CR 118.6: attempting to pay an unpayable cost is an illegal action.
+  if (cost.unpayable === true) return false;
   const life = getSeat(state, seat).life;
   // CR 119.4: life can be paid only if the life total is at least the payment; paying all of it is allowed (the player then has 0 life and
   // loses when state-based actions are next checked, CR 704.5a).
@@ -1092,6 +1154,7 @@ export function canPaySpellCost(
   if (cost.exile > exilable(state, seat, spell.id).length) return false;
   if (
     cost.exileGraveyard !== undefined &&
+    cost.exileGraveyard.optional !== true &&
     cost.exileGraveyard.count >
       exilableFor(state, seat, spell.id, cost.exileGraveyard.filter).length
   ) {
@@ -1127,7 +1190,11 @@ export function canPaySpellCost(
   const paid = cost.life > 0 ? patchSeat(state, seat, { life: life - cost.life }) : state;
   // D-120: Convoke, Improvise and Delve pay part of the total cost with creatures, artifacts and graveyard
   // cards, so they count as sources of the payment here (the caster chooses them as the cost is paid).
-  const mechanisms = payMechanismsOf(state, spell, faceOfSpell(state, spell));
+  const printed = payMechanismsOf(state, spell, faceOfSpell(state, spell));
+  const mechanisms =
+    cost.waterbend === undefined || printed.includes('waterbend')
+      ? printed
+      : [...printed, 'waterbend' as const];
   const extra = mechanisms.length === 0 ? undefined : payOptionSources(state, seat, mechanisms);
   return (
     castManaPlan(
@@ -1213,10 +1280,16 @@ export function alternativeCostsOf(state: GameState, obj: GameObject): Alternati
     zone === 'hand' && alternativeOf(face ?? null, 'evoke') === null
       ? grantedEvokeOf(state, obj.owner, spell, zone)
       : null;
+  // CR 702.152a, 118.9: the blitz a static ability gives the spell as it is cast from the hand or the command zone is listed as a printed one is.
+  const grantedBlitz =
+    (zone === 'hand' || zone === 'command') && alternativeOf(face ?? null, 'blitz') === null
+      ? grantedBlitzOf(state, obj.owner, spell, zone)
+      : null;
   for (const alt of [
     ...(face?.alternativeCosts ?? []),
     ...(granted === null ? [] : [granted]),
     ...(grantedEvoke === null ? [] : [grantedEvoke]),
+    ...(grantedBlitz === null ? [] : [grantedBlitz]),
   ]) {
     // Madness and miracle are cast only as their ability resolves (CR 702.35a, 702.94a), never from a hand: no cast option, so no cost to show.
     if (!isNamedAlternative(alt.kind) || alt.kind === 'madness' || alt.kind === 'miracle') continue;
@@ -1243,13 +1316,15 @@ export function alternativeCostsOf(state: GameState, obj: GameObject): Alternati
         kicked: false,
         excluded: obj.id,
       });
+    const blitzDiscard =
+      alt.kind === 'blitz' ? (alternativeOf(face ?? null, 'blitz')?.discard ?? 0) : 0;
     out.push({
       kind: alt.kind,
       cost: symbols,
       ...(exile > 0 ? { exile } : {}),
       ...(tap === null ? {} : { tap }),
       ...(alt.kind === 'payLife' ? { life: alt.life } : {}),
-      ...(alt.kind === 'blitz' && (alt.discard ?? 0) > 0 ? { discard: alt.discard } : {}),
+      ...(blitzDiscard > 0 ? { discard: blitzDiscard } : {}),
       ...(exileFromHandRequired === true && exileFromHand !== null ? { exileFromHand } : {}),
       ...((alt.kind === 'sacrificeFromGraveyard' || alt.kind === 'sacrificePermanents') &&
       sacrifice !== null

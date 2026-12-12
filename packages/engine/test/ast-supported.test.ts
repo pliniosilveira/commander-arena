@@ -15,6 +15,7 @@ const EXECUTABLE_KEYWORDS = [
   'doubleStrike', // scenario-06
   'enchant', // scenario-xx-auras
   'equip', // scenario-xx-equipment
+  'entwine', // scenario-xx-entwine
   'escalate', // scenario-xx-escalate
   'firstStrike', // scenario-06
   'flash', // scenario-xx-flash
@@ -50,6 +51,7 @@ const EXECUTABLE_KEYWORDS = [
   'companion', // parser-companion (CR 702.139a: functions outside the game, no effect in a game)
   'canBeCommander', // scenario-xx-planeswalker-commander
   'ascend', // scenario-xx-ascend
+  'storied', // scenario-xx-enduring-story
   'soulbond', // scenario-xx-soulbond (D-286)
   'daybound', // scenario-xx-day-night
   'nightbound', // scenario-xx-day-night
@@ -105,6 +107,7 @@ const EXECUTABLE_KEYWORDS = [
   'aftermath', // scenario-xx-aftermath
   'unearth', // scenario-xx-unearth
   'encore', // scenario-xx-encore
+  'scavenge', // scenario-mutant-menace-misc-r2 (cards)
   'eternalize', // scenario-xx-hashaton-g5
   'embalm', // scenario-xx-embalm
   'devour', // scenario-xx-devour-riot
@@ -205,6 +208,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   companion: { kind: 'companion', condition: { kind: 'noRepeatedManaSymbol' } },
   canBeCommander: { kind: 'canBeCommander' },
   ascend: { kind: 'ascend' },
+  storied: { kind: 'storied' },
   soulbond: { kind: 'soulbond' },
   daybound: { kind: 'daybound' },
   nightbound: { kind: 'nightbound' },
@@ -268,6 +272,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   fuse: { kind: 'fuse' },
   unearth: { kind: 'unearth', cost: [{ kind: 'mana', symbols: ['R'] }] },
   encore: { kind: 'encore', cost: [{ kind: 'mana', symbols: ['3', 'R'] }] },
+  scavenge: { kind: 'scavenge', cost: [{ kind: 'mana', symbols: ['2', 'G'] }] },
   eternalize: { kind: 'eternalize', cost: [{ kind: 'mana', symbols: ['5', 'U', 'U'] }] },
   embalm: { kind: 'embalm', cost: [{ kind: 'mana', symbols: ['5', 'W'] }] },
   devour: { kind: 'devour', count: 2 },
@@ -285,6 +290,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   jobSelect: { kind: 'jobSelect' },
   forMirrodin: { kind: 'forMirrodin' },
   escalate: { kind: 'escalate', cost: [{ kind: 'mana', symbols: ['1'] }] },
+  entwine: { kind: 'entwine', cost: [{ kind: 'mana', symbols: ['2'] }] },
   hideaway: { kind: 'hideaway', count: 3 },
   vanishing: { kind: 'vanishing', count: 3 },
   dethrone: { kind: 'dethrone' },
@@ -360,30 +366,32 @@ describe('supported feature gate', () => {
                   : // D-145: escalate belongs to a modal spell, Hideaway to a permanent (CR 702.120a, 702.75a).
                     kind === 'escalate'
                     ? syntheticCard('SYNTHETIC Escalating Charm')
-                    : kind === 'hideaway'
-                      ? syntheticCard('SYNTHETIC Hidden Cache')
-                      : // CR 702.145: daybound and nightbound belong to the faces of a transforming card.
-                        kind === 'daybound' || kind === 'nightbound'
-                        ? syntheticCard('SYNTHETIC Dayfang Cub // Nightfang Wolf')
-                        : // D-151: read ahead belongs to a Saga with chapter abilities (CR 702.155b).
-                          kind === 'aftermath'
-                          ? syntheticCard('SYNTHETIC Rite // Toll')
-                          : kind === 'fuse'
-                            ? // CR 702.102a: fuse belongs to a split card.
-                              syntheticCard('SYNTHETIC Flare // Rust')
-                            : kind === 'readAhead'
-                              ? syntheticCard('SYNTHETIC Reading Rite')
-                              : kind === 'reconfigure'
-                                ? // CR 702.151: an Equipment creature.
-                                  syntheticCard('SYNTHETIC Reconfigure Blade')
-                                : kind === 'levelUp'
-                                  ? // CR 702.87b: level up belongs to a leveler card.
-                                    syntheticCard('SYNTHETIC Leveler')
-                                  : kind === 'rebound' || kind === 'cipher' || kind === 'paradigm'
-                                    ? sorceryWithKeyword(KEYWORD_SAMPLES[kind] as Keyword)
-                                    : kind === 'ravenous'
-                                      ? xCardWithKeyword(KEYWORD_SAMPLES[kind] as Keyword)
-                                      : cardWithKeyword(KEYWORD_SAMPLES[kind] as Keyword);
+                    : kind === 'entwine'
+                      ? syntheticCard('SYNTHETIC Entwined Charm')
+                      : kind === 'hideaway'
+                        ? syntheticCard('SYNTHETIC Hidden Cache')
+                        : // CR 702.145: daybound and nightbound belong to the faces of a transforming card.
+                          kind === 'daybound' || kind === 'nightbound'
+                          ? syntheticCard('SYNTHETIC Dayfang Cub // Nightfang Wolf')
+                          : // D-151: read ahead belongs to a Saga with chapter abilities (CR 702.155b).
+                            kind === 'aftermath'
+                            ? syntheticCard('SYNTHETIC Rite // Toll')
+                            : kind === 'fuse'
+                              ? // CR 702.102a: fuse belongs to a split card.
+                                syntheticCard('SYNTHETIC Flare // Rust')
+                              : kind === 'readAhead'
+                                ? syntheticCard('SYNTHETIC Reading Rite')
+                                : kind === 'reconfigure'
+                                  ? // CR 702.151: an Equipment creature.
+                                    syntheticCard('SYNTHETIC Reconfigure Blade')
+                                  : kind === 'levelUp'
+                                    ? // CR 702.87b: level up belongs to a leveler card.
+                                      syntheticCard('SYNTHETIC Leveler')
+                                    : kind === 'rebound' || kind === 'cipher' || kind === 'paradigm'
+                                      ? sorceryWithKeyword(KEYWORD_SAMPLES[kind] as Keyword)
+                                      : kind === 'ravenous'
+                                        ? xCardWithKeyword(KEYWORD_SAMPLES[kind] as Keyword)
+                                        : cardWithKeyword(KEYWORD_SAMPLES[kind] as Keyword);
       expect(validateCard(card), kind).toEqual([]);
     }
     for (const kind of NOT_EXECUTABLE_KEYWORDS) {
@@ -425,6 +433,7 @@ describe('supported feature gate', () => {
         'becomesUnattached',
         'becomesBlocked',
         'becomesBlockedBy',
+        'becomesMonarch',
         'becomesMonstrous',
         'becomesTapped',
         'becomesUntapped',
@@ -455,6 +464,7 @@ describe('supported feature gate', () => {
         'entersBatch',
         'entersBattlefield',
         'entersCausesTrigger',
+        'evolves',
         // Glorybringer: "When you do" after exerting.
         'exerted',
         // CR 702.154a: the linked "when you do" of Enlist.
@@ -517,6 +527,7 @@ describe('supported feature gate', () => {
         'votingFinished',
         'winsCoinFlip',
         'winsClash',
+        'revealsDrawn',
       ].sort(),
     );
     expect(SUPPORTED_FEATURES.abilityKinds).toContain('triggered');
@@ -550,6 +561,7 @@ describe('supported feature gate', () => {
       'Mutagen',
       'Blood',
       'Powerstone',
+      'Vibranium',
     ]);
     expect(SUPPORTED_FEATURES.triggerFeatures).toEqual([
       'interveningIf',
@@ -611,6 +623,7 @@ describe('supported feature gate', () => {
       'attackBatchTotalPower',
       'attackBatchExactly',
       'attackBatchAttackedPlayers',
+      'playerAttacksOpponentOneOrMore',
       'dealtDamageNoncombat',
       'dealtDamageExcess',
       'dealtDamageFirstTime',

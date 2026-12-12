@@ -218,10 +218,6 @@ describe('what stays unread (never half-executed)', () => {
     ],
     ["Creatures can't attack you unless their controller pays {2}.", 'no "for each"'],
     [
-      "Creatures can't attack you unless their controller pays {2} for each of those creatures.",
-      'the planeswalker wording needs the planeswalkers',
-    ],
-    [
       "Creatures can't attack you or planeswalkers you control unless their controller pays {2} for each creature they control that's attacking you.",
       'the planeswalker wording ends "of those creatures"',
     ],

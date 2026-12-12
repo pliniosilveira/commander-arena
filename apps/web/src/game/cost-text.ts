@@ -221,6 +221,12 @@ export function activationCostPart(cost: Cost, self = 'permanent'): string {
     case 'blight':
       // D-407 (CR 701.68a): "Blight 1".
       return `Blight ${cost.count}`;
+    case 'waterbend':
+      // CR 118.8: "Waterbend {6}".
+      return `Waterbend {${cost.amount}}`;
+    case 'collectEvidence':
+      // CR 701.59a: "Collect evidence 8".
+      return `Collect evidence ${cost.amount}`;
     case 'mill':
       // D-208 (CR 701.17): "Mill a card".
       return `Mill ${countText(cost.count, 'card', 'cards')}`;

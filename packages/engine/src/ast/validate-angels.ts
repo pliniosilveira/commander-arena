@@ -112,7 +112,10 @@ export function checkAngelsTrigger(t: Trigger, path: string, out: AstIssue[]): b
       }
       return true;
     case 'playerAttacksOpponent':
-      // D-648: no parameters.
+      // D-648: only `oneOrMore`, true when present.
+      if (t.oneOrMore !== undefined && t.oneOrMore !== true) {
+        issue(out, `${path}.oneOrMore`, 'oneOrMore is true when present');
+      }
       return true;
     case 'unblockedAttackBatch':
       // CR 509.1h: the creatures of an opponent attacking you.
@@ -388,6 +391,12 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
         issue(out, `${path}.amount`, 'the extra life is a positive whole number');
       }
       return true;
+    case 'loseGameInstead':
+      // CR 614.1a, 119.5 (The Golden Throne): the life total the player has instead.
+      if (!isCount(r.lifeTotal) || r.lifeTotal < 1) {
+        issue(out, `${path}.lifeTotal`, 'the life total is a positive whole number');
+      }
+      return true;
     case 'energyGainBonus':
       // CR 614.1a, 122.1 (Izzet Generatorium): the extra energy counters.
       if (!isCount(r.amount) || r.amount < 1) {
@@ -413,9 +422,15 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
     case 'countersPlus':
       // CR 614.1a, 122.6: the permanents that get more counters of one kind, and how many more.
       checkEnteringFilter(r.what, `${path}.what`, out);
-      if (typeof r.counter !== 'string' || r.counter === '') {
+      if (r.counter !== undefined && (typeof r.counter !== 'string' || r.counter === '')) {
         issue(out, `${path}.counter`, 'counter name must be non-empty');
       }
+      if (!isCount(r.extra) || r.extra < 1) {
+        issue(out, `${path}.extra`, 'the extra counters are a positive whole number');
+      }
+      return true;
+    case 'playerCountersPlus':
+      // CR 614.1a, 122.1: the counters a player gets, and how many more.
       if (!isCount(r.extra) || r.extra < 1) {
         issue(out, `${path}.extra`, 'the extra counters are a positive whole number');
       }
@@ -564,17 +579,14 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
       return true;
     }
     case 'drawInstead':
-      // D-379 (CR 614.1a, 614.11): the draws of the controller are replaced by more draws, all but the first of each draw step (the only form the engine runs).
+      // D-379 (CR 614.1a, 614.11): the draws of the controller are replaced by more draws, all but the first of each draw step or every one; `while` is read as the draw would happen.
       if (!Number.isInteger(r.count) || r.count < 2) {
         issue(out, `${path}.count`, 'the draws made instead are a whole number of two or more');
       }
-      if (r.exceptFirstInDrawStep !== true) {
-        issue(
-          out,
-          `${path}.exceptFirstInDrawStep`,
-          'only a replacement of every draw but the first of the draw step is run',
-        );
+      if (r.exceptFirstInDrawStep !== undefined && r.exceptFirstInDrawStep !== true) {
+        issue(out, `${path}.exceptFirstInDrawStep`, 'exceptFirstInDrawStep is true when present');
       }
+      if (r.while !== undefined) checkPlainCondition(r.while, `${path}.while`, out);
       return true;
     case 'drawRedirect':
       // CR 614.1a, 614.11 (Notion Thief): the draws of the opponents but the first of each of their draw steps (the only form the engine runs).
@@ -590,7 +602,14 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
       // CR 614.1a, 614.11 (Alms Collector): no parameters.
       return true;
     case 'drawRevealUntil':
-      // CR 614.1a (Abundance): no parameters; the controller's choices are made as it is used.
+      // CR 614.1a (Abundance): the controller's choices are made as it is used; `bottom` is only 'random' (Pavel Chekov) or absent (the owner orders the cards, CR 401.4).
+      if (r.bottom !== undefined && r.bottom !== 'random') {
+        issue(
+          out,
+          `${path}.bottom`,
+          "the order of the cards put on the bottom is 'random' or absent",
+        );
+      }
       return true;
     case 'groupEntersUntapped':
     case 'groupEntersTapped':
@@ -658,6 +677,34 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
       if (s.removeCounter !== undefined && !isOneOf(s.removeCounter, ['+1/+1', '-1/-1'])) {
         issue(out, `${path}.removeCounter`, 'removeCounter is a +1/+1 or a -1/-1 counter');
       }
+      if (
+        (s.removeThatMany !== undefined || s.giveEachPlayerPerRemoved !== undefined) &&
+        s.removeCounter === undefined
+      ) {
+        issue(out, `${path}`, 'removeThatMany and giveEachPlayerPerRemoved need a removeCounter');
+      }
+      if (s.removeThatMany !== undefined && s.removeThatMany !== true) {
+        issue(out, `${path}.removeThatMany`, 'removeThatMany is true or absent');
+      }
+      if (s.giveEachPlayerPerRemoved !== undefined && s.giveEachPlayerPerRemoved !== 'rad') {
+        issue(out, `${path}.giveEachPlayerPerRemoved`, 'giveEachPlayerPerRemoved is "rad"');
+      }
+      if (s.countersPrevented !== undefined) {
+        if (!isOneOf(s.countersPrevented, ['+1/+1', '-1/-1'])) {
+          issue(
+            out,
+            `${path}.countersPrevented`,
+            'countersPrevented is a +1/+1 or a -1/-1 counter',
+          );
+        }
+        if (s.removeCounter !== undefined) {
+          issue(
+            out,
+            `${path}.countersPrevented`,
+            'a prevention puts counters on the permanent or removes one, not both',
+          );
+        }
+      }
       return true;
     case 'preventDamageAround':
       if (!isOneOf(s.scope, ['all', 'combat', 'noncombat'])) {
@@ -671,6 +718,7 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
           'dealtToYouAndYourPermanents',
           'dealtToYourOther',
           'dealtToYour',
+          'dealtToYouOnly',
         ])
       ) {
         issue(out, `${path}.events`, `unknown events ${JSON.stringify(s.events)}`);
@@ -706,6 +754,41 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
       if (s.half !== undefined && (s.half !== true || s.keep !== undefined)) {
         issue(out, `${path}.half`, 'half is true, and not together with keep');
       }
+      if (s.prevent !== undefined) {
+        if (!isCount(s.prevent) || s.prevent < 1) {
+          issue(out, `${path}.prevent`, 'the damage prevented is a whole number of at least 1');
+        }
+        if (s.keep !== undefined || s.half !== undefined) {
+          issue(out, `${path}.prevent`, 'prevent is not together with keep or half');
+        }
+      }
+      if (s.sources !== undefined) {
+        checkFilter(s.sources, `${path}.sources`, out);
+        // The source is read as the damage would be dealt (`damageSourceMatches`): the event says where it is, so the filter names no zone, owner or stackKind.
+        if (
+          filterSome(
+            s.sources,
+            (f) => f.zone !== undefined || f.owner !== undefined || f.stackKind !== undefined,
+          )
+        ) {
+          issue(
+            out,
+            `${path}.sources`,
+            'the sources of a prevention name no zone, owner or stackKind',
+          );
+        }
+        if (
+          s.sources.controller !== undefined &&
+          s.sources.controller !== 'you' &&
+          s.sources.controller !== 'opponent'
+        ) {
+          issue(
+            out,
+            `${path}.sources.controller`,
+            'the controller of the sources is you or an opponent',
+          );
+        }
+      }
       if (s.countersPrevented !== undefined) {
         if (!isOneOf(s.countersPrevented, ['+1/+1', '-1/-1'])) {
           issue(
@@ -732,6 +815,7 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
     case 'opponentsSkipExtraTurns': // CR 614.10: no field
     case 'playersSkipExtraTurns': // CR 614.10: no field
     case 'skipsDrawStep': // CR 614.10, 504.1: no field
+    case 'radiationGainsLife': // CR 728.1a: no field
       return true;
     case 'playerProtection':
       // CR 702.16 (D-376): the chosen card type (the card must ask the question, `validate-chosen.ts`) or card types it names.
@@ -788,6 +872,7 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
     case 'cantActivateLoyaltyAbilities':
     case 'damageCantBePrevented':
     case 'damageAsThoughWither':
+    case 'damageNoLifeLoss':
       return true;
     case 'opponentSearchTopOnly':
       if (!isCount(s.count) || s.count < 1) {

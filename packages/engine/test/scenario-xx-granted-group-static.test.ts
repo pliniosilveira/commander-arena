@@ -1,7 +1,7 @@
 // An Equipment that gives the equipped creature a static ability that gives "+N/+N" and a keyword to a group: Dancer's Chakrams, "Equipped creature gets +2/+2, has lifelink and
 // \"Other commanders you control get +2/+2 and have lifelink,\"". The cards here are SYNTHETIC (defined in this file); the real card goes through the parser in
 // packages/cards/test/convert-grammar-engine-final-fantasy-b.test.ts.
-// Pins: CR 604.1 and 613.1f (a static ability the creature was given is its own, read after layer 6), CR 613.7a (it has the timestamp of the creature), CR 613.8 (nothing the group is
+// Pins: CR 604.1 and 613.1f (a static ability the creature was given is its own, read after layer 6), CR 613.7a (it has the later of the creature's timestamp and the Equipment's), CR 613.8 (nothing the group is
 // named by depends on the layers that follow), CR 903.3 (a commander is a card its owner designated; "you" is the controller of the creature that has the ability, so only its
 // controller's commanders), CR 613.4c (counted additions of layer 7c commute), CR 613.1f ("loses all abilities" takes the given ability and so what it gave).
 import { describe, expect, test } from 'vitest';

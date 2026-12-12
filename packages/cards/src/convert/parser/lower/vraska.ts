@@ -2,7 +2,7 @@
  * Lowerings of the Vraska deck (stage P50, D-207): the instructions the grammar reads for this deck that no other file lowers.
  */
 import type { IrClause } from '../ir/types';
-import { arg, type Effects, eachObject, failure, operand } from './clauses';
+import { amountArg, arg, type Effects, eachObject, failure, operand } from './clauses';
 import { missingFeatures } from './features';
 import { itemsOf, objectRefOf, objectSelectorOf, playerSelectorOf } from './nouns';
 import { lowerTokenAbility } from './tokens';
@@ -18,6 +18,13 @@ const REMOVE_ALL_COUNTERS: Lowering<IrClause, Effects> = {
     const counter = arg(clause, 'counter');
     if (counter !== undefined && counter.kind !== 'counterSpec') return failure(clause);
     const kind = counter === undefined ? {} : { counter: counter.name };
+    // Lily Bowen (CR 122.1): "remove all but one +1/+1 counter": that many of the kind stay (`keep`), only with the kind named.
+    const keepArg = arg(clause, 'keep');
+    if (keepArg !== undefined && (keepArg.kind !== 'number' || keepArg.value < 1)) {
+      return failure(clause);
+    }
+    const keep = keepArg?.kind === 'number' ? { keep: keepArg.value } : {};
+    if (keepArg !== undefined && counter === undefined) return failure(clause);
     // Mutated Cultist (issue 115, CR 115.1, 122.1): "remove all counters from up to one target permanent or opponent": one slot, a permanent or a player; the counters come off the
     // permanent chosen (`removeAllCounters`) or the player chosen (`removeAllPlayerCounters`), and each reads only the target of its own kind.
     const noun = operand(clause, 'objects');
@@ -40,7 +47,7 @@ const REMOVE_ALL_COUNTERS: Lowering<IrClause, Effects> = {
     return eachObject(
       clause,
       ctx,
-      (objects) => ({ kind: 'removeAllCounters', objects, ...kind }),
+      (objects) => ({ kind: 'removeAllCounters', objects, ...kind, ...keep }),
       'objects',
       { triggerSubject: true },
     );
@@ -90,22 +97,46 @@ const CHOOSE_TARGET: Lowering<IrClause, Effects> = {
       } else {
         const selector = objectSelectorOf(item, ctx, {});
         if (!selector.ok) return selector;
+        // Command the Dreadhorde: "the total mana value of those cards" of the sentences after is the total of the targets of this slot.
+        if (
+          item.rule === 'noun.any-number-target-cards-in-graveyards' &&
+          selector.value.kind === 'target'
+        ) {
+          ctx.chosenCardsSlot = selector.value.id;
+        }
       }
     }
     return { ok: true, value: [], rule: clause.rule };
   },
 };
 
-/** "Up to one target creature you control connives" (CR 701.50a): the engine's `connive` of each creature named. */
+/**
+ * "Up to one target creature you control connives" (CR 701.50a): the engine's `connive` of each creature named; "it connives X" / "connives 2" (CR 701.50d, 701.50e) is the same
+ * with a `count`, the number or the X the sentence defines ("where X is the amount of damage it dealt to that player").
+ */
 const CONNIVE: Lowering<IrClause, Effects> = {
   head: 'connive',
   id: 'lower.connive',
   needs: ['effect:connive'],
-  lower: (clause, ctx) =>
+  lower: (clause, ctx) => {
+    const count = clause.args.count === undefined ? null : amountArg(clause, 'count', ctx);
+    if (count !== null && !count.ok) return count;
     // "Whenever another Villain you control enters, it connives" (CR 701.50a, 603.2): "it" may be the permanent whose event caused the trigger.
-    eachObject(clause, ctx, (objects) => ({ kind: 'connive', objects }), 'objects', {
-      triggerSubject: true,
-    }),
+    return eachObject(
+      clause,
+      ctx,
+      (objects) => ({
+        kind: 'connive',
+        // Mask of the Schemer (CR 603.2, 113.7a, 701.50b): "Whenever equipped creature deals combat damage to a player, it connives X": "it" is the creature that dealt the damage, even if the
+        // Equipment is no longer attached to it as the ability resolves.
+        objects:
+          objects.kind === 'attached' && ctx.attachedTrigger ? { kind: 'triggerSubject' } : objects,
+        ...(count === null ? {} : { count: count.value }),
+      }),
+      'objects',
+      { triggerSubject: true },
+    );
+  },
 };
 
 /**

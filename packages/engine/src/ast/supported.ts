@@ -408,8 +408,9 @@ function walkEffect(
           effect.kind === 'loseAllAbilities' ||
           // Vronos, Masked Inquisitor (CR 509.1b, 611.2a): "gains ... 'This creature can't be blocked.'" with no end.
           (effect.kind === 'restrict' && effect.restriction === 'cantBeBlocked') ||
-          // Issue 159: "It's a black Zombie in addition to its other colors and types" (a Zombie from a graveyard keeps being one).
-          (effect.kind === 'setColors' && effect.additive === true))
+          // Issue 159: "It's a black Zombie in addition to its other colors and types" (a Zombie from a graveyard keeps being one); The Master, Transcendent (CR 105.3, 613.1e):
+          // "It's a green Mutant with base power and toughness 3/3" replaces the colors for good.
+          effect.kind === 'setColors')
       ) {
         return;
       }
@@ -626,6 +627,39 @@ function activationCostIssues(
       message: 'an optional blight is run only as an additional cost to cast a spell',
     });
   }
+  if (costs.some((c) => c.kind === 'collectEvidence')) {
+    // CR 701.59a, 118.8: "you may collect evidence 8" is the optional additional cost of a spell (`CardFace.additionalCosts`); no ability's cost is run.
+    out.push({
+      path,
+      message: 'collect evidence is run only as an additional cost to cast a spell',
+    });
+  }
+  if (costs.some((c) => c.kind === 'waterbend' && c.optional === true)) {
+    // CR 118.8: "you may waterbend {6}" is the optional additional cost of a spell (`CardFace.additionalCosts`); no ability's cost is optional.
+    out.push({
+      path,
+      message: 'an optional waterbend is run only as an additional cost to cast a spell',
+    });
+  }
+  if (
+    costs.filter((c) => c.kind === 'waterbend').length > 1 ||
+    (costs.some((c) => c.kind === 'waterbend') &&
+      costs.some(
+        (c) =>
+          c.kind === 'tapCreatures' ||
+          c.kind === 'tapPermanents' ||
+          c.kind === 'untapPermanents' ||
+          (c.kind === 'removeCounters' &&
+            (c.among !== undefined || c.counter === undefined || c.fromOne === true)),
+      ))
+  ) {
+    // CR 701.67a: `breakDown` pays one waterbend cost, its permanents chosen before the mana, with no order next to the other costs that choose permanents to tap.
+    out.push({
+      path,
+      message:
+        'more than one waterbend cost, or one with a cost that taps other permanents, is not implemented by the engine yet',
+    });
+  }
   if (
     allowed?.includes('blight') === true &&
     costs.some((c) => c.kind === 'blight') &&
@@ -816,6 +850,7 @@ function triggerSubjectFilter(t: Trigger): ObjectFilter | null {
     case 'explores':
     case 'fights':
     case 'connives':
+    case 'evolves':
     case 'turnedFaceUp':
     case 'blocks':
     case 'becomesBlocked':
@@ -1183,7 +1218,7 @@ function walkAbility(
           'discard',
           'exileFromGraveyard',
         ]);
-      } else if (a.keyword.kind === 'buyback') {
+      } else if (a.keyword.kind === 'buyback' || a.keyword.kind === 'entwine') {
         // CR 702.27a: the buyback cost, an additional cost paid as the spell is cast; mana only, no X (Galadriel group 3).
         activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana']);
       } else if (a.keyword.kind === 'suspend') {
@@ -1191,6 +1226,9 @@ function walkAbility(
         activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana']);
       } else if (a.keyword.kind === 'encore') {
         // CR 702.141a: paid like any activation cost from the graveyard; mana only (D-185).
+        activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana']);
+      } else if (a.keyword.kind === 'scavenge') {
+        // CR 702.97a: paid like any activation cost from the graveyard; mana only.
         activationCostIssues(a.keyword.cost, `${path}.keyword.cost`, out, ['mana']);
       } else if (a.keyword.kind === 'eternalize') {
         // CR 702.129a: paid like any activation cost from the graveyard; mana only (D-384).
@@ -1224,6 +1262,7 @@ function walkAbility(
       }
       if (
         (a.replacement.kind === 'entersTappedUnlessPays' ||
+          a.replacement.kind === 'entersTappedMayGainRad' ||
           a.replacement.kind === 'entersTappedUnlessReveals') &&
         owner === 'token'
       ) {

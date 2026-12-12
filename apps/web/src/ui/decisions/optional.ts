@@ -22,7 +22,12 @@ import {
 } from '../../game/cost-text';
 import { isExtortAbility } from '../../game/describe-keywords2';
 import { beholdQuality, beholdReminder } from '../../game/dragons-text';
-import { castNowButtons, castNowPrompt, miracleRevealPrompt } from '../../game/later-text';
+import {
+  castNowButtons,
+  castNowPrompt,
+  miracleRevealPrompt,
+  revealDrawnPrompt,
+} from '../../game/later-text';
 import { giftPrompt } from '../../game/recursion-text';
 import { seatNameOf } from '../../game/seat-name';
 import { findUnless, inSentence, payerOf, unlessResultText } from '../../game/unless-text';
@@ -179,13 +184,18 @@ export function mayPayPrompt(
 export function cascadeKind(
   d: Pick<ConfirmOptionalDecision, 'source'>,
   index: Index,
-): { readonly kind: 'cascade' | 'discover' | 'cast' | 'spell'; readonly limit?: number } {
+): {
+  readonly kind: 'cascade' | 'discover' | 'cast' | 'spell' | 'revealDraw';
+  readonly limit?: number;
+} {
   const source = index.get(d.source);
   // A source the view does not hold keeps Cascade's words (the question has always been Cascade's, D-120).
   if (source === undefined) return { kind: 'cascade' };
   const effect = source.ability?.effect;
   if (effect === undefined) return { kind: 'spell' };
   if (findEffect(effect, 'cascade') !== null) return { kind: 'cascade' };
+  // "Reveal the top card ... if it's a land card, you may put it onto the battlefield tapped; if it is still on top, draw a card" (Commander Spock): declining leaves it on top.
+  if (findEffect(effect, 'revealTopCast')?.otherwiseTo === 'draw') return { kind: 'revealDraw' };
   const found = findEffect(effect, 'exileUntilCast');
   // "Discover X, where X is its toughness" has no number in the card: the limit is worked out as the ability resolves.
   if (found?.foundAtMost !== undefined) {
@@ -217,12 +227,16 @@ export function cascadePrompt(
       return `Cast ${card} without paying its mana cost (its mana value is ${ask.limit} or less), or put it into your hand?`;
     case 'spell':
       return `Cast ${card} without paying its mana cost, or put it into your hand?`;
+    case 'revealDraw':
+      return `Cast ${card} without paying its mana cost, or put it onto the battlefield tapped if it is a land? Declining leaves it on top of your library, and you draw it.`;
   }
 }
 
 /** The button that declines the cascade question: "Don't cast it" for Cascade, "Put it into your hand" for the others (D-151). */
 export function cascadeDecline(d: Pick<ConfirmOptionalDecision, 'source'>, index: Index): string {
-  return cascadeKind(d, index).kind === 'cascade' ? "Don't cast it" : 'Put it into your hand';
+  const kind = cascadeKind(d, index).kind;
+  if (kind === 'revealDraw') return 'Leave it';
+  return kind === 'cascade' ? "Don't cast it" : 'Put it into your hand';
 }
 
 /**
@@ -394,6 +408,16 @@ export function optionalAsk(d: ConfirmOptionalDecision, index: Index, seatCount 
       cancellable: false,
     };
   }
+  // "You may have ~ enter tapped. If you do, you get two rad counters" (CR 614.1d, 122.1i).
+  if (d.mayTapForRad !== undefined) {
+    const n = d.mayTapForRad.rad;
+    return {
+      prompt: `Have ${d.sourceName} enter tapped? If you do, you get ${n === 1 ? 'a rad counter' : `${n} rad counters`}.`,
+      yes: 'Enter tapped',
+      no: 'Enter untapped',
+      cancellable: false,
+    };
+  }
   if (d.purpose === 'ward') {
     // Declining is the answer "no", so there is no Cancel: nothing is rewound (the spell resolved
     // its way here) and the engine refuses `cancel` for this question.
@@ -460,6 +484,16 @@ export function optionalAsk(d: ConfirmOptionalDecision, index: Index, seatCount 
       cancellable: false,
     };
   }
+  if (d.purpose === 'revealDrawn') {
+    // CR 701.20a: "You may reveal the first card you draw each turn as you draw it." Declining reveals nothing; the engine refuses `cancel`.
+    const card = (d.subject === undefined ? undefined : index.get(d.subject)?.name) ?? d.sourceName;
+    return {
+      prompt: revealDrawnPrompt(card),
+      yes: 'Reveal it',
+      no: "Don't reveal it",
+      cancellable: false,
+    };
+  }
   if (d.purpose === 'miracleReveal') {
     // Miracle (CR 702.94a, D-274): "reveal the card you just drew?" Declining reveals nothing; the engine refuses `cancel`.
     const card = (d.subject === undefined ? undefined : index.get(d.subject)?.name) ?? d.sourceName;
@@ -521,6 +555,16 @@ export function optionalAsk(d: ConfirmOptionalDecision, index: Index, seatCount 
       prompt: buybackPrompt(d.cost ?? []),
       yes: 'Buy back',
       no: "Don't buy back",
+      cancellable: true,
+    };
+  }
+  if (d.purpose === 'waterbend') {
+    // CR 118.8, 601.2b: "you may waterbend {6}", the optional additional cost of a spell, asked as it is cast, only when the whole cost with it can be paid. Declining casts the
+    // spell without it; Cancel rewinds the cast (CR 733).
+    return {
+      prompt: `Pay the waterbend cost ${(d.cost ?? []).map(kickerCostPart).join('')}? You can tap artifacts and creatures to help pay.`,
+      yes: 'Waterbend',
+      no: "Don't waterbend",
       cancellable: true,
     };
   }

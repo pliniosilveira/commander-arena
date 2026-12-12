@@ -92,7 +92,9 @@ export function readsTriggerPlayer(ability: Ability): boolean {
         '"triggerPlayerAttackedYouLastTurn"',
       ) ||
       // CR 603.4 (Ghirapur Orrery): "if that player has no cards in hand" is read again as the ability resolves.
-      JSON.stringify(ability.interveningIf ?? null).includes('"triggerPlayerStat"'))
+      JSON.stringify(ability.interveningIf ?? null).includes('"triggerPlayerStat"') ||
+      // CR 603.4 (Turf War): "if that player controls one or more lands with contested counters on them" is read again as the ability resolves.
+      JSON.stringify(ability.interveningIf ?? null).includes('"triggerPlayerControlsAtLeast"'))
   );
 }
 
@@ -171,6 +173,8 @@ export function readsTriggerAttacked(ability: Ability): boolean {
         '"attackedHasMoreLifeThanOtherOpponent"',
       ) ||
       // CR 508.1b (Norn's Decree): the intervening "if" reads the players the declaration attacked.
-      JSON.stringify(ability.interveningIf ?? null).includes('"attackedPlayerPoisoned"'))
+      JSON.stringify(ability.interveningIf ?? null).includes('"attackedPlayerPoisoned"') ||
+      // CR 725.1, 603.4 (M'Baku): the intervening "if" reads the player attacked, as the ability triggers and again as it resolves.
+      JSON.stringify(ability.interveningIf ?? null).includes('"attackedPlayerHasDesignation"'))
   );
 }

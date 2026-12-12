@@ -783,6 +783,15 @@ export function describeEvent(
         [event.object],
         'CR 701.50f',
       );
+    case 'evolved':
+      // CR 702.100b: the +1/+1 counter has its own line; this one says which creature evolved.
+      return line(
+        'detail',
+        `${label(event.object)} evolved.`,
+        event.seat,
+        [event.object],
+        'CR 702.100b',
+      );
     case 'explored':
       // CR 701.44a: the reveal has its own line; this one says which permanent explored and what it found.
       return line(
@@ -1043,6 +1052,17 @@ export function describeEvent(
           event.seat,
           event.objects,
           'CR 701.26b',
+        );
+      }
+      // CR 701.67a, 602.2b: "Waterbend {6}": the artifacts and creatures tapped for its generic mana; the tapped lines follow.
+      if (event.purpose === 'waterbendCost') {
+        const tapped = joinNames(event.objects.map(name));
+        return line(
+          'major',
+          `${who(event.seat)} ${verb(event.seat, 'tap', 'taps')} ${tapped} to waterbend for ${label(event.source)}.`,
+          event.seat,
+          event.objects,
+          'CR 701.67a',
         );
       }
       // CR 118.3, 122.1, 602.2b: "Remove two +1/+1 counters from among creatures you control" as a cost; the counters' own lines follow.
@@ -1674,6 +1694,15 @@ export function describeEvent(
         [],
         'CR 104',
       );
+    case 'permanentLeftGame':
+      // CR 800.4a, 603.6c: a permanent leaves the game with its owner, which a "leaves the battlefield" ability sees.
+      return line(
+        'detail',
+        `${name(event.object)} leaves the game with its owner.`,
+        event.owner,
+        [event.object],
+        'CR 800.4a',
+      );
     case 'conceded':
       return line(
         'major',
@@ -1730,6 +1759,14 @@ export function describeEvent(
         event.seat,
         [event.object],
         'CR 702.94a',
+      );
+    case 'drawRevealed':
+      return line(
+        'major',
+        `${name(event.object)} was revealed as it was drawn.`,
+        event.seat,
+        [event.object],
+        'CR 701.20a',
       );
     case 'madnessExiled':
       return line(
@@ -1938,6 +1975,15 @@ export function describeEvent(
         null,
         [],
         'CR 731.1',
+      );
+    case 'enduringStoryGained':
+      // Storied: the player controls three artifacts, legendaries and/or Sagas, one with Storied, so they have the designation for the rest of the game.
+      return line(
+        'major',
+        `${who(event.seat)} ${verb(event.seat, 'get', 'gets')} an enduring story.`,
+        event.seat,
+        [],
+        null,
       );
     case 'citysBlessingGained':
       // CR 702.131b (D-264): Ascend gave the player the designation, for the rest of the game.

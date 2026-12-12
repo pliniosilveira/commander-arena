@@ -139,6 +139,56 @@ export const EFFECT_GAIN_JUMP_START = defineRule<Clauses>({
   ),
 });
 
+const FLASHBACK_TARGET_RULE = 'effect.gain-flashback-to-target';
+
+/**
+ * `effect.gain-flashback-to-target`: "target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost." (Judith's deck, issue 948;
+ * CR 702.34a: flashback, cast from the graveyard for its flashback cost and exiled as it leaves the stack; CR 118.9: the cost is the mana cost; CR 611.2a: until end of turn). The two sentences
+ * are one instruction (the segmenter joins them); the card is one target of the controller's own graveyard (`noun.target-cards-in-your-graveyard`). The engine's
+ * `gainFlashbackToTarget`. Not read: several cards, another graveyard, "each" (`effect.gain-flashback-from-mana-cost`), another duration, another cost, the first sentence alone.
+ */
+export const EFFECT_GAIN_FLASHBACK_TO_TARGET = defineRule<Clauses>({
+  id: FLASHBACK_TARGET_RULE,
+  family: 'effect',
+  leading: ['target'],
+  cites: [
+    'CR 702.34a (Flashback)',
+    'CR 118.9 (Alternative Costs)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 115.1 (Targets)',
+  ],
+  examples: [
+    'target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost',
+    'target instant card in your graveyard gains flashback until end of turn. the flashback cost is equal to its mana cost',
+  ],
+  rejects: [
+    'target instant or sorcery card in your graveyard gains flashback until end of turn',
+    'target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost, then draw a card',
+    'target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its converted mana cost',
+    'target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to {2}',
+    'target instant or sorcery card in a graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost',
+    'target instant or sorcery card in your graveyard gains flashback until your next turn. The flashback cost is equal to its mana cost',
+    'two target instant cards in your graveyard gain flashback until end of turn. The flashback cost is equal to its mana cost',
+    'each instant card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost',
+  ],
+  parse: single(
+    FLASHBACK_TARGET_RULE,
+    sequence(
+      satisfy(
+        family<IrNoun>('noun', { only: ['noun.target-cards-in-your-graveyard'] }),
+        (n) => !n.plural && !n.upTo,
+      ),
+      pattern(
+        new RegExp(
+          ` gains flashback until end of turn\\. the flashback cost is equal to its mana cost${BOUNDARY}(?!,| and\\b| then\\b)`,
+          'iu',
+        ),
+      ),
+    ),
+    ([cards]) => ({ verb: 'gainFlashbackToTarget', args: { objects: cards } }),
+  ),
+});
+
 const ESCAPE_RULE = 'effect.gain-escape-from-mana-cost';
 
 /**
@@ -218,5 +268,6 @@ export const EFFECT_GAIN_ESCAPE_FROM_MANA_COST = defineRule<Clauses>({
 export const JESKAI_FLASHBACK_EFFECT_RULES = [
   quietly(EFFECT_GAIN_FLASHBACK_FROM_MANA_COST),
   EFFECT_GAIN_JUMP_START,
+  EFFECT_GAIN_FLASHBACK_TO_TARGET,
   quietly(EFFECT_GAIN_ESCAPE_FROM_MANA_COST),
 ];

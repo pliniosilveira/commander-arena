@@ -117,6 +117,7 @@ const PREDEFINED = [
   'Mutagen',
   'Blood',
   'Powerstone',
+  'Vibranium',
 ] as const;
 type Predefined = (typeof PREDEFINED)[number];
 
@@ -196,6 +197,9 @@ export const TOKEN_PREDEFINED = defineRule<IrToken>({
     // Wreck Hunter (CR 111.10): a Powerstone token, created tapped.
     'a Powerstone token',
     'a tapped Powerstone token',
+    // Wakanda Forever (Dora Milaje Elite, T'Challa, Shuri's Fabricator): a Vibranium token, created tapped.
+    'a tapped Vibranium token',
+    'two tapped Vibranium tokens',
     'X Treasure tokens',
     'X Food tokens',
     'a tapped Treasure token',
@@ -214,6 +218,7 @@ export const TOKEN_PREDEFINED = defineRule<IrToken>({
     'a Role token',
     'a Powerstone',
     'a Powerstones token',
+    'a Vibranium',
   ],
   parse: node<Bare, IrToken>('token.predefined', predefinedToken(COUNT), (b) => b),
 });

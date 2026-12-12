@@ -46,6 +46,8 @@ export const FOR_EACH = family<IrAmount>('amount', {
     'amount.for-each-opponent-below-half-life',
     // Rampant Frogantua (CR 104.3, 800.4a): the players who have lost the game.
     'amount.for-each-player-lost',
+    // Master's Councillors (CR 404.1): the graveyards that hold a number of cards.
+    'amount.for-each-graveyard-with-cards',
     // Mycosynth Fiend (CR 122.1, 102.2): the poison counters the opponents have between them.
     'amount.for-each-opponents-poison',
   ],
@@ -148,6 +150,8 @@ export const STATIC_PT_COUNT = defineRule<IrStatic>({
     // Heroes' Podium (issue 165, CR 613.4c): "each" in the singular, "other" read for each creature of the group.
     'Each legendary creature you control gets +1/+1 for each other legendary creature you control.',
     'Each creature you control gets +1/+0 for each artifact you control.',
+    // Master's Councillors (CR 404.1, 613.4c): the graveyards of every player that hold seven or more cards.
+    '~ gets +2/+0 for each graveyard with seven or more cards in it.',
   ],
   rejects: [
     '~ gets +1/+1 for each artifact you control',
@@ -190,7 +194,7 @@ function selfNoun(id: string, start: number): IrNoun {
 }
 
 const DEFINES = pattern(
-  /~['’]s (power and toughness are each|power is|toughness is) (?=equal to )/i,
+  /~['’]s (power and toughness are each|(?:base )?power is|(?:base )?toughness is) (?=equal to )/i,
 );
 
 const TOUGHNESS_PLUS = map(
@@ -232,6 +236,9 @@ export const STATIC_DEFINES_PT = defineRule<IrStatic>({
     "~'s power and toughness are each equal to your life total.",
     "~'s power is equal to your life total.",
     "~'s power is equal to the number of creatures in your party.",
+    // CR 613.4b, 604.3a (Ms. Marvel, Kamala Khan): the base value, said of an ability a resolving effect gives.
+    "~'s base power is equal to the number of cards in your hand.",
+    "~'s base toughness is equal to the number of cards in your hand.",
     // CR 122.1, 604.3 (Toph, the Blind Bandit): the counters of a kind on the permanents of a group.
     "~'s power is equal to the number of +1/+1 counters on lands you control.",
     // CR 205.2a, 208.2a (Nighthawk Scavenger): the printed `1+*` is stated whole by "1 plus ...".
@@ -251,6 +258,8 @@ export const STATIC_DEFINES_PT = defineRule<IrStatic>({
     "~'s power is equal to the number of creatures you control and its toughness is equal to the number of lands you control.",
     "~'s power and toughness are each equal to the greatest power among creatures you control.",
     "~'s power equals the number of lands you control.",
+    "~'s base power and toughness are each equal to the number of cards in your hand.",
+    "~'s base power is equal to the number of creature cards in all graveyards and its toughness is equal to that number plus 1.",
     "Enchanted creature's power is equal to the number of lands you control.",
     '~ has power equal to the number of lands you control.',
     "~'s power and toughness are each equal to target player's life total.",
@@ -265,7 +274,12 @@ export const STATIC_DEFINES_PT = defineRule<IrStatic>({
     const head = DEFINES(ctx, pos);
     if (!head.ok) return head;
     const count = family<IrAmount>('amount', {
-      only: ['amount.equal-to', 'amount.number-of', 'amount.greatest-noted'],
+      only: [
+        'amount.equal-to',
+        'amount.number-of',
+        'amount.number-of-different-names',
+        'amount.greatest-noted',
+      ],
     })(ctx, head.pos);
     if (!count.ok) return count;
     // The engine reads a count, or the sum of counts (stage P28: "... plus the number of Zombie cards in all
@@ -273,13 +287,18 @@ export const STATIC_DEFINES_PT = defineRule<IrStatic>({
     // Issue 145 (Soul of Eternity, CR 119.1): "equal to your life total", the controller's.
     const lifeTotal = count.value.kind === 'lifeTotalOf' && count.value.of.det === 'you';
     // CR 208.2a (Lhurgoyf): "... and its toughness is equal to that number plus 1", the same count and a whole number.
-    const which = (head.value[1] ?? '').toLowerCase();
-    const plus = which === 'power is' ? TOUGHNESS_PLUS(ctx, count.pos) : null;
+    const said = (head.value[1] ?? '').toLowerCase();
+    // CR 613.4b (Ms. Marvel, Kamala Khan): "~'s base power is equal to ...": the base value, as a resolving effect gives it. Said with no Lhurgoyf toughness clause.
+    const base = said.startsWith('base ');
+    const which = base ? said.slice('base '.length) : said;
+    const plus = which === 'power is' && !base ? TOUGHNESS_PLUS(ctx, count.pos) : null;
     if (
       count.value.kind !== 'countOf' &&
       count.value.kind !== 'sum' &&
       count.value.kind !== 'devotion' &&
       count.value.kind !== 'partySize' &&
+      // Lt. Arex (CR 201.2, 604.3): "the number of differently named lands you control".
+      count.value.kind !== 'differentNamesAmong' &&
       // Bell Borca, Spectral Sergeant (CR 604.3): the greatest number the permanent noted this turn.
       count.value.kind !== 'greatestNoted' &&
       // Toph, the Blind Bandit (CR 122.1, 604.3): "the number of +1/+1 counters on lands you control".
@@ -310,6 +329,7 @@ export const STATIC_DEFINES_PT = defineRule<IrStatic>({
         effects: [
           {
             kind: 'definesPt',
+            ...(base ? { base: true as const } : {}),
             stats,
             count: count.value,
             ...(plus?.ok ? { toughnessPlus: plus.value } : {}),
