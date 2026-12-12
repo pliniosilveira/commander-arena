@@ -473,6 +473,7 @@ import { VALIGARMANDA_EFFECT_RULES } from './valigarmanda';
 import { VALKI_EFFECT_RULES } from './valki';
 import { VAMPIRIC_BLOODLINE_F_EFFECT_RULES } from './vampiric-bloodline-f';
 import { VATS_EFFECT_RULES } from './vats';
+import { VEHICLE_ANIMATE_EFFECT_RULES } from './vehicle-animate';
 import { VELOCI_B_EFFECT_RULES } from './veloci-b';
 import { EFFECT_VENTURE } from './venture';
 import { VOTE_EFFECT_RULES } from './vote';
@@ -2613,6 +2614,7 @@ export const EFFECT_RULES = [
   ...DICE_TABLE_EFFECT_RULES,
   // Berserker's Frenzy (CR 509.1): the rows of its table.
   ...BERSERKER_EFFECT_RULES,
+  ...VEHICLE_ANIMATE_EFFECT_RULES,
   ...CLASH_DEFENDING_EFFECT_RULES,
   // Locke, Treasure Hunter (issue 97): "you may cast a spell from among those cards".
   ...LOCKE_EFFECT_RULES,
