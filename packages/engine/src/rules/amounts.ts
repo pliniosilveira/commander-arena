@@ -745,6 +745,11 @@ export function amountOf(
     if (live) return Math.max(0, derive(state, live).power ?? 0);
     return Math.max(0, state.lki[id]?.power ?? 0);
   }
+  // CR 208.4b, 608.2h (Curie, Emergent Intelligence): the base power the object has now, or last had; a record of last-known information made before it was kept reads as 0.
+  if (amount.kind === 'basePowerOf') {
+    if (live) return Math.max(0, derive(state, live).basePower ?? 0);
+    return Math.max(0, state.lki[id]?.basePower ?? 0);
+  }
   // CR 105.2 (issue 145): the colors the object has now, or last had.
   if (amount.kind === 'colorsOf') {
     if (live) return derive(state, live).colors.length;

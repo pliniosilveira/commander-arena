@@ -742,7 +742,13 @@ export type IrAmount =
     }
   // "for each creature you control"
   | { readonly kind: 'countOf'; readonly of: IrNoun; readonly span: Span }
-  | { readonly kind: 'powerOf'; readonly of: IrNoun; readonly span: Span }
+  | {
+      readonly kind: 'powerOf';
+      readonly of: IrNoun;
+      readonly span: Span;
+      /** "equal to its base power" (Curie, CR 208.4b): the power before counters and effects that only modify it; the engine's `basePowerOf`. */
+      readonly base?: true;
+    }
   // "equal to that card's mana value" (CR 202.3), stage P11
   | {
       readonly kind: 'manaValueOf';

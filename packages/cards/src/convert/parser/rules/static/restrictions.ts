@@ -50,6 +50,8 @@ export const STATIC_SELF = defineRule<IrStatic>({
     "~ can't be blocked by creatures with greater power.",
     // Silhana Ledgewalker (CR 509.1b, 702.9b): only creatures with flying can block it.
     "~ can't be blocked except by creatures with flying.",
+    // Nick Valentine, Private Eye (CR 509.1b): only artifact creatures can block it.
+    "~ can't be blocked except by artifact creatures.",
     // Prismari deck, group 2 (D-648, CR 509.1b): the creatures it can block are those with flying.
     '~ can block only creatures with flying.',
     "~ can block only creatures with flying and can't be blocked.",
@@ -79,6 +81,9 @@ export const STATIC_SELF = defineRule<IrStatic>({
     "~ can't block",
     "~ can't blocks.",
     "~ can't be blocked except by creatures with reach.",
+    "~ can't be blocked except by artifact creature.",
+    "~ can't be blocked except by land creatures.",
+    "~ can't be blocked except by artifact creatures",
     "~ can't be blocked except by creatures with flying or reach.",
     "~ can't be blocked except by creature with flying.",
     "~ can't be blocked except by two or more creatures.",

@@ -56,6 +56,7 @@ import { AVENGERS_TRIGGERS_EFFECT_RULES } from './avengers-triggers';
 import { BARD_MISC_EFFECT_RULES } from './bard-misc';
 import { BECOMES_RULES } from './becomes';
 import { BECOMES_COPY_EXCEPT_TYPES_EFFECT_RULES } from './becomes-copy-except-types';
+import { BECOMES_COPY_EXILED_EFFECT_RULES } from './becomes-copy-exiled';
 import { BECOMES_COPY_GRAVEYARD_EFFECT_RULES } from './becomes-copy-graveyard';
 import { BECOMES_LEGENDARY_CREATURE_EFFECT_RULES } from './becomes-legendary-creature';
 import { BECOMES_PERMANENTLY_EFFECT_RULES } from './becomes-permanently';
@@ -1257,6 +1258,15 @@ const UNDER_THEIR_CONTROL: Parser<'owner'> = map(
   () => 'owner' as const,
 );
 
+/**
+ * " under their owners' control" after cards of every graveyard (Open the Vaults, CR 110.2a, 108.3, 404.1): each card comes back under the control of its own owner, whose graveyard it lay
+ * in. The plural "their owners'" is what a group of cards reads.
+ */
+const UNDER_THEIR_OWNERS_CONTROL: Parser<'owner'> = map(
+  pattern(/ under their owners['’] control/iu),
+  () => 'owner' as const,
+);
+
 /** " to the battlefield", then "tapped" and the control when the text says them, in that order, then the counter it enters with. */
 const TO_THE_BATTLEFIELD: Parser<IrZoneSpec> = map(
   spanned(
@@ -1270,7 +1280,7 @@ const TO_THE_BATTLEFIELD: Parser<IrZoneSpec> = map(
         ),
         null,
       ),
-      optional(choice(UNDER_CONTROL, UNDER_THEIR_CONTROL), null),
+      optional(choice(UNDER_CONTROL, UNDER_THEIR_CONTROL, UNDER_THEIR_OWNERS_CONTROL), null),
       optional(choice(WITH_A_COUNTER, WITH_N_COUNTERS), null),
     ),
   ),
@@ -1676,6 +1686,8 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     "return target creature or land card from a graveyard to its owner's hand",
     "return target creature card from an opponent's graveyard to its owner's hand",
     'return target creature card from a graveyard to the battlefield under your control',
+    // Open the Vaults (CR 110.2a, 404.1): every card of the kind from every graveyard, each under its owner's control.
+    "return all artifact and enchantment cards from all graveyards to the battlefield under their owners' control",
     "return target creature card from a graveyard to the battlefield under its owner's control",
     'return target creature card from your graveyard to the battlefield tapped under your control',
     // Alesha, Who Smiles at Death (CR 508.4): the card joins the combat of the attack the trigger is about.
@@ -2303,6 +2315,8 @@ export const EFFECT_RULES = [
   ...TRICKY_TERRAIN_MISC_EFFECT_RULES,
   ...BECOMES_COPY_GRAVEYARD_EFFECT_RULES,
   ...BECOMES_COPY_EXCEPT_TYPES_EFFECT_RULES,
+  // Curie, Emergent Intelligence: "~ becomes a copy of the exiled creature, except it has ..." starts like the plain `~` rules.
+  ...BECOMES_COPY_EXILED_EFFECT_RULES,
   ...OBSCURA_G2_EFFECT_RULES,
   ...RETURN_IT_SELF_GRAVEYARD_EFFECT_RULES,
   ...RETURN_IT_SELF_ATTACKING_EFFECT_RULES,

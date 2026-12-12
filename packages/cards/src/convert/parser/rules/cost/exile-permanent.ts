@@ -4,7 +4,7 @@
 import { fail, literal, map, pattern, satisfy } from '../../combinators';
 import type { IrCost, IrNoun } from '../../ir/types';
 import { permanentPhrase, withoutZone } from '../noun/phrases';
-import { defineRule, spanned } from '../registry';
+import { defineRule, family, spanned } from '../registry';
 
 /**
  * `cost.exile-face-down-permanent`: "Exile a face-down permanent you control face up" (CR 118.3: exiling a permanent is a cost, chosen as the ability is activated; CR 406.3: exiled
@@ -71,4 +71,64 @@ export const COST_EXILE_FACE_DOWN_PERMANENT = defineRule<IrCost>({
   },
 });
 
-export const EXILE_PERMANENT_COST_RULES = [COST_EXILE_FACE_DOWN_PERMANENT];
+/**
+ * `cost.exile-permanent-you-control`: "Exile another nontoken artifact creature you control" (Curie, Emergent Intelligence; CR 118.3, 406.3, 602.2b: exiling a permanent is a cost, chosen as
+ * the ability is activated; "another" leaves out the permanent with the ability). One permanent of the player's own that the phrase describes, face up or not; the card it becomes in exile is
+ * what the effect names. The engine's `exilePermanent`, a cost of an ordinary activated ability. Not read: a number, a permanent an opponent or no one controls, a face-down permanent
+ * (`cost.exile-face-down-permanent`), "exile ~", a card of a graveyard, a phrase with "face up".
+ */
+export const COST_EXILE_PERMANENT_YOU_CONTROL = defineRule<IrCost>({
+  id: 'cost.exile-permanent-you-control',
+  family: 'cost',
+  leading: ['exile'],
+  cites: ['CR 118.3 (Costs)', 'CR 406.3 (Exile)', 'CR 602.2b (Activating Activated Abilities)'],
+  examples: [
+    'Exile another nontoken artifact creature you control',
+    'exile a creature you control',
+    'Exile an artifact you control',
+  ],
+  rejects: [
+    'Exile another nontoken artifact creature',
+    'Exile another nontoken artifact creature an opponent controls',
+    'Exile two creatures you control',
+    'Exile a face-down permanent you control',
+    'Exile a creature card from your graveyard',
+    'Exile target creature you control',
+    'Exile ~',
+    'Exile another nontoken artifact creature you control and',
+    'Exile another nontoken artifact creature you control face up',
+  ],
+  parse: (ctx, pos) => {
+    const lead = literal('exile ')(ctx, pos);
+    if (!lead.ok) return lead;
+    const noun = satisfy(
+      family<IrNoun>('noun', { only: ['noun.a-permanent'] }),
+      (n) =>
+        n.det === 'a' &&
+        !n.plural &&
+        n.count === undefined &&
+        n.upTo !== true &&
+        n.filter.controller === 'you' &&
+        n.filter.facing === undefined &&
+        n.filter.anyOf === undefined,
+    )(ctx, lead.pos);
+    if (!noun.ok) return fail(ctx, pos);
+    // A face-up exile is the other rule's: this one ends the cost.
+    if (/^ face (?:up|down)/iu.test(ctx.text.slice(noun.pos))) return fail(ctx, pos);
+    return {
+      ok: true,
+      value: {
+        kind: 'exilePermanent',
+        what: noun.value,
+        span: { start: pos, end: noun.pos },
+        rule: 'cost.exile-permanent-you-control',
+      },
+      pos: noun.pos,
+    };
+  },
+});
+
+export const EXILE_PERMANENT_COST_RULES = [
+  COST_EXILE_FACE_DOWN_PERMANENT,
+  COST_EXILE_PERMANENT_YOU_CONTROL,
+];

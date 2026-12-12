@@ -1443,6 +1443,7 @@ const READS_NO_OBJECT: ReadonlySet<string> = new Set([
   'monstrousX',
   'lifePaidAsEntered',
   'powerOf',
+  'basePowerOf',
   'manaValueOf',
   'toughnessOf',
   'countersOn',
@@ -3584,6 +3585,7 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       checkAmountObject(a.of, `${path}.of`, scope, out);
       break;
     case 'powerOf':
+    case 'basePowerOf':
     case 'toughnessOf':
     case 'countersOn':
       checkAmountObject(a.of, `${path}.of`, scope, out);
@@ -7584,6 +7586,17 @@ function checkCopySource(ref: ObjectRef, path: string, scope: Scope, out: Out): 
     case 'moved':
       // CR 707.2, 400.7j: "you may exile a creature card from your graveyard. If you do, create a token that's a copy of that card": the card the effect before it moved.
       checkRef(ref, 'object', path, scope, out);
+      break;
+    case 'movedFrom':
+      // CR 707.2, 608.2h, 113.7a (Curie, Emergent Intelligence): "becomes a copy of the exiled creature": the permanent a cost or an effect before it moved, as it last existed where it was
+      // (its last-known information, which keeps what it was copying), by the id it had there.
+      if (scope.movedAvailable !== true) {
+        issue(
+          out,
+          path,
+          "'movedFrom' needs an exile, destroy or moveToZone effect, or an exile cost, before it",
+        );
+      }
       break;
     case 'linkedExile':
       // CR 707.2, 607.2a (Phantom Steed): "create a token that's a copy of the exiled card": the card the permanent exiled with its linked ability; the face's check that such an

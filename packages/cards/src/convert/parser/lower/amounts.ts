@@ -173,11 +173,16 @@ export function lowerAmount(
       return { ok: true, value: { kind: 'x' }, rule };
     }
     case 'powerOf': {
-      const blocked = needs('powerOf');
+      // CR 208.4b (Curie, Emergent Intelligence): "equal to its base power".
+      const blocked = needs(amount.base === true ? 'basePowerOf' : 'powerOf');
       if (blocked !== null) return blocked;
       const of = statSource(amount.of, ctx, amount.span, rule);
       if (!of.ok) return of;
-      return { ok: true, value: { kind: 'powerOf', of: of.value }, rule };
+      return {
+        ok: true,
+        value: { kind: amount.base === true ? 'basePowerOf' : 'powerOf', of: of.value },
+        rule,
+      };
     }
     case 'toughnessOf': {
       const blocked = needs('toughnessOf');
@@ -1850,6 +1855,7 @@ export const AMOUNT_NEEDS = [
   'amount:lifePaidAsEntered',
   'amount:countersRemovedAsCost',
   'amount:powerOf',
+  'amount:basePowerOf',
   'amount:manaValueOf',
   'amount:colorsOf',
   'amount:countOf',
