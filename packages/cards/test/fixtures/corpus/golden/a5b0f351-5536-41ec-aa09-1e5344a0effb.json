@@ -1,17 +1,8 @@
 {
   "name": "Sudden Salvation",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "Choose up to three target permanent cards in graveyards that were put there from the battlefield this turn. Return them to the battlefield tapped under their owners' control. You draw a card for each opponent who controls one or more of those permanents.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "noun.target-cards-in-your-graveyard"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "d0814426"
+  "ast": "ff41edc6"
 }

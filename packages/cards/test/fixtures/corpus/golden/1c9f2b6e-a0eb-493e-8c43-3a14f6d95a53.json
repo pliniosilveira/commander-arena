@@ -1,17 +1,8 @@
 {
   "name": "Donal, Herald of Wings",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "Whenever you cast a nonlegendary creature spell with flying, you may copy it, except the copy is a 1/1 Spirit in addition to its other types. Do this only once each turn.",
-      "reason": "unrecognised",
-      "slot": "effect",
-      "closestRule": "effect.copy-spell"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "818dffaa"
+  "ast": "5b6fcbe7"
 }

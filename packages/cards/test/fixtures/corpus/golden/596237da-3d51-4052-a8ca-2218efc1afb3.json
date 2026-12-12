@@ -1,17 +1,8 @@
 {
   "name": "Dovin, Grand Arbiter",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "+1: Until end of turn, whenever a creature you control deals combat damage to a player, put a loyalty counter on ~.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "effect.lead-gain-becomes-subtype"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "386a00ff"
+  "ast": "ca8c93db"
 }
