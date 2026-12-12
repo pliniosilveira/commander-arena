@@ -1377,6 +1377,8 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     // CR 120.2a: the opponents a source dealt combat damage to this turn.
     'where X is the number of your opponents who were dealt combat damage by ~ or a Dragon this turn',
     'where X is the number of players who control more lands than you',
+    // Priest of the Blessed Graf (CR 102.2): the other players, who are opponents.
+    'where X is the number of opponents who control more lands than you',
     // Surrounded by Orcs (CR 701.47a, 701.47b, 208.1): the Army the amass before it chose.
     "where X is the amassed Army's power",
     'where X is the amassed Army’s power',

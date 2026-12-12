@@ -33,13 +33,13 @@ const NUMBER_OF_PLAYERS_WHO_LOST_OR_DAMAGED: Parser<IrAmount> = playerCount([
 ]);
 
 /**
- * "the number of players who control more lands than you" (Oreskos Explorer; CR 102.1, 109.4, 608.2c): the `playerCount` of the players other than the controller who control more
- * battlefield permanents of the kind than the controller, read as the amount is read. The kind is a plural phrase of permanents that names no controller. Not read: "the number of
- * opponents who control more ...", "fewer", "as many", another end than "than you", a kind with a controller of its own.
+ * "the number of players who control more lands than you" (Oreskos Explorer; CR 102.1, 109.4, 608.2c) and "the number of opponents who control more lands than you" (Priest of the Blessed
+ * Graf; CR 102.2: every other player is an opponent in a game without teams): the `playerCount` of the players other than the controller who control more battlefield permanents of the
+ * kind than the controller, read as the amount is read. The kind is a plural phrase of permanents that names no controller. Not read: "your opponents who control more ...", "fewer", "as many", another end than "than you", a kind with a controller of its own.
  */
 const NUMBER_OF_PLAYERS_WHO_CONTROL_MORE: Parser<IrAmount> = (ctx, pos) => {
   const r = sequence(
-    pattern(/the number of players who control more /iu),
+    pattern(/the number of (?:players|opponents) who control more /iu),
     permanentPhrase(true, 'all'),
     pattern(new RegExp(` than you${BOUNDARY}`, 'iu')),
   )(ctx, pos);
