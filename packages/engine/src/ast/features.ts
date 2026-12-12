@@ -1243,6 +1243,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'typecycling',
     // CR 702.53a: Transmute.
     'transmute',
+    // CR 702.107a: Outlast.
+    'outlast',
     'ninjutsu',
     'multikicker',
     // CR 702.33b, 702.33f: "Kicker {G} and/or {1}{U}", two kicker costs (Eldrazi Incursion deck, issue 115).
@@ -5405,6 +5407,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   splitSecond: true,
   typecycling: true,
   transmute: true,
+  outlast: true,
   ninjutsu: true,
   multikicker: true,
   kickerAndOr: true,

@@ -357,6 +357,7 @@ describe('unmatched abilities', () => {
       'keyword.plot',
       'keyword.ninjutsu',
       'keyword.transmute',
+      'keyword.outlast',
       'keyword.start-your-engines',
       'replacement.enters-tapped',
       'replacement.enters-tapped-with-counters',

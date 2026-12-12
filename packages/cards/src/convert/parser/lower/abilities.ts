@@ -91,6 +91,7 @@ const KEYWORD_RULE = {
   plot: 'keyword.plot',
   ninjutsu: 'keyword.ninjutsu',
   transmute: 'keyword.transmute',
+  outlast: 'keyword.outlast',
 } as const;
 
 type CostedKeyword =
@@ -115,7 +116,8 @@ type CostedKeyword =
   | 'squad'
   | 'plot'
   | 'ninjutsu'
-  | 'transmute';
+  | 'transmute'
+  | 'outlast';
 
 /**
  * "Cycling {2}" (CR 702.29a), "Equip {1}" (CR 702.6a), "Kicker {2}" (CR 702.33a), "Multikicker {2}"
@@ -388,7 +390,8 @@ function lowerCostedKeyword(
     name === 'squad' ||
     name === 'plot' ||
     name === 'ninjutsu' ||
-    name === 'transmute'
+    name === 'transmute' ||
+    name === 'outlast'
       ? ['mana']
       : // CR 702.84a, 107.14 (Salvation Colossus, issue 114): "Unearth—Pay eight {E}." is paid with energy counters.
         name === 'unearth'
@@ -892,6 +895,7 @@ export function lowerKeyword(
     ability.name === 'plot' ||
     ability.name === 'ninjutsu' ||
     ability.name === 'transmute' ||
+    ability.name === 'outlast' ||
     ability.name === 'ward'
   ) {
     return lowerCostedKeyword(ability, ability.name);
@@ -2191,6 +2195,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:plot',
   'keyword:ninjutsu',
   'keyword:transmute',
+  'keyword:outlast',
   'keyword:echo',
   'keyword:cumulativeUpkeep',
   'keyword:ward',

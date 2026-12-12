@@ -1653,6 +1653,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Ninjutsu (CR 702.49a): the keyword line stands alone.
   'keyword.ninjutsu': asIs,
   'keyword.transmute': asIs,
+  'keyword.outlast': asIs,
   'token.copy-not-legendary': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary-adds-types': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary-adds-subtype': permanent((e) => `When ~ enters, create ${e}.`),

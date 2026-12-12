@@ -33,6 +33,7 @@ import { simpleKeyword } from './simple';
 import { SPEED_KEYWORD_RULES } from './speed';
 import { SQUAD_KEYWORD_RULES } from './squad';
 import { STATION_KEYWORD_RULES } from './station';
+import { OUTLAST_KEYWORD_RULES } from './outlast';
 import { TRANSMUTE_KEYWORD_RULES } from './transmute';
 import { TYPECYCLING_RULES } from './typecycling';
 import { UPKEEP_KEYWORD_RULES } from './upkeep';
@@ -520,6 +521,8 @@ export const KEYWORD_RULES = [
   // CR 702.49a (Ninjutsu, unverified): "Ninjutsu {1}{R}".
   ...NINJUTSU_KEYWORD_RULES,
   ...TRANSMUTE_KEYWORD_RULES,
+  // CR 702.107a (Outlast): "Outlast {W}".
+  ...OUTLAST_KEYWORD_RULES,
   // CR 702.179a (Start your engines!), issue 144.
   ...SPEED_KEYWORD_RULES,
 ];

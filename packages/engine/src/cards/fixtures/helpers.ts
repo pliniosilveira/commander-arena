@@ -89,6 +89,7 @@ export function kw(
     | 'toxic'
     | 'typecycling'
     | 'transmute'
+    | 'outlast'
     | 'multikicker'
     | 'bushido'
     | 'affinity'

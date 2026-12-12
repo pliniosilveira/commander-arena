@@ -278,6 +278,19 @@ export const SYNTHETIC_KEYWORD_LIST: readonly CardDefinition[] = [
     abilities: [{ kind: 'keyword', keyword: { kind: 'transmute', cost: [mana('1')] } }],
     spell: { effect: gain(1) },
   }),
+  // Outlast (CR 702.107a): "Outlast {1}" on a 1/1 creature.
+  singleFace({
+    name: 'SYNTHETIC Outlaster',
+    manaCost: ['1', 'W'],
+    types: ['creature'],
+    subtypes: ['Human'],
+    colors: ['W'],
+    colorIdentity: ['W'],
+    power: 1,
+    toughness: 1,
+    oracleText: 'Outlast {1}',
+    abilities: [{ kind: 'keyword', keyword: { kind: 'outlast', cost: [mana('1')] } }],
+  }),
   // Typecycling: "Basic landcycling {1}" and "Islandcycling {2}".
   singleFace({
     name: 'SYNTHETIC Landcycler Beast',
