@@ -741,6 +741,11 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const blocked = missingFeatures(['trigger:gainsControlOfThis']);
       return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'gainsControlOfThis' });
     }
+    case 'losesControlOfThis': {
+      // "When you lose control of ~" (Khârn the Betrayer, CR 613.1b): the permanent with the ability changed hands away from its controller.
+      const blocked = missingFeatures(['trigger:losesControlOfThis']);
+      return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'losesControlOfThis' });
+    }
     case 'doorUnlocked': {
       // "When you unlock this door" (CR 709.5h): an ability of one half of a Room, triggered by the controller unlocking that half; `validateCard` refuses it on a card that is not a Room.
       if (t.actor?.det !== 'you') return failure(t);
@@ -3274,6 +3279,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:exploits',
   'trigger:creatureExploits',
   'trigger:gainsControlOfThis',
+  'trigger:losesControlOfThis',
   'static:exertOnAttack',
   'trigger:tappedForMana',
   'trigger:tapsForMana',

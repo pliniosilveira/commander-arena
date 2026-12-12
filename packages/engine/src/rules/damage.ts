@@ -19,6 +19,7 @@ import type { GameEvent } from '../state/events';
 import { getSeat, loseLifeBy, patchObject, seatsInOrder } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
+import { gainControlOfEach } from './control-effects';
 import { counterBonuses } from './counter-bonus';
 import { counterRemovalLocked } from './counter-lock';
 import { counterBlocked, counterBlockers } from './counter-prevention';
@@ -340,6 +341,12 @@ export function dealDamageAsking(
         const got = gainRadCounters(made.state, seat, removed);
         made = { state: got.state, events: [...made.events, ...got.events] };
       }
+      continue;
+    }
+    if ('giveControl' in rider) {
+      // CR 615.5, 613.1b, 611.2a (Khârn the Betrayer): "an opponent of your choice gains control of it": a layer 2 effect with no duration, if it is still on the battlefield.
+      const gave = gainControlOfEach(made.state, [[rider.object, rider.to]]);
+      made = { state: gave.state, events: [...made.events, ...gave.events] };
       continue;
     }
     if ('counter' in rider) {
