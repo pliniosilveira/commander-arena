@@ -10239,6 +10239,13 @@ export type Keyword =
    */
   | { readonly kind: 'protection'; readonly from: 'subtype'; readonly subtypes: readonly Subtype[] }
   /**
+   * "Human creatures you control have protection from creatures of the chosen type" (CR 702.16a, 205.3m, 607.2d; Riders of Gavony): the creature type the permanent with the
+   * ability chose as it entered (`asEntersChoose` of `creatureType`, `GameObject.chosen.creatureType`). Printed on the permanent it is read from the permanent itself; in a static
+   * `grantKeyword` it is the choice of the permanent that gives the keyword and is resolved to `subtype` as the grant is applied (`rules/derive-statics.ts`); nothing is granted when
+   * that permanent chose nothing. Only a printed keyword or a static `grantKeyword` may carry it.
+   */
+  | { readonly kind: 'protection'; readonly from: 'chosenCreatureType' }
+  /**
    * "Protection from multicolored" (CR 702.16a, 105.2: a multicolored object is two or more colors): protection from every source that has two or more colors. A
    * colorless or monocolored source is not stopped by it. Read where protection is read (`rules/protection.ts`). Only a printed keyword or a static `grantKeyword` may
    * carry it.

@@ -2663,6 +2663,7 @@ describe('unmatched abilities', () => {
       'static.group-loses-abilities-base-pt',
       'static.you-and-creatures-protection-chosen-type',
       'static.you-planeswalkers-creatures-hexproof',
+      'static.you-and-group-hexproof',
       'static.cant-have-counters',
       'static.cant-be-sacrificed',
       'static.is-all-colors',

@@ -70,6 +70,8 @@ function referencedChoices(value: unknown, found: Set<Choice>): void {
   if (o.monocoloredChosen === true || o.onlyChosenColor === true) found.add('color');
   // D-376: "protection from the chosen card type", on a keyword or a player's protection, reads the card type the permanent chose.
   if (o.from === 'chosenCardType') found.add('cardType');
+  // CR 607.2d (Riders of Gavony): "protection from creatures of the chosen type" reads the creature type the permanent chose.
+  if (o.from === 'chosenCreatureType') found.add('creatureType');
   // CR 205.2a, 607.2d (Cloud Key): "spells you cast of the chosen type" reads the card type the permanent chose.
   if (o.chosenCardType === true) found.add('cardType');
   // D-652: "protection from the chosen color" reads the color the permanent chose.

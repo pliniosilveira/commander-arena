@@ -87,4 +87,55 @@ export const STATIC_YOU_PLANESWALKERS_CREATURES_HEXPROOF = defineRule<IrStatic>(
   },
 });
 
-export const SHALAI_STATIC_RULES = [STATIC_YOU_PLANESWALKERS_CREATURES_HEXPROOF].map(quietly);
+const YOU_AND_GROUP_ID = 'static.you-and-group-hexproof';
+
+/**
+ * `static.you-and-group-hexproof`: "You and Humans you control have hexproof." (CR 702.11b, 604.1; Sigarda, Heron's Grace): the controller of the permanent has hexproof
+ * (the engine's `playerHexproof`) and the group of permanents they control has the keyword. Not read: another keyword, "other" members or a group that is not the
+ * controller's own, a duration or a condition, and the controller alone.
+ */
+export const STATIC_YOU_AND_GROUP_HEXPROOF = defineRule<IrStatic>({
+  id: YOU_AND_GROUP_ID,
+  family: 'static',
+  leading: ['you'],
+  cites: ['CR 702.11b (Hexproof)', 'CR 702.11d (Hexproof)', 'CR 604.1 (Handling Static Abilities)'],
+  examples: ['You and Humans you control have hexproof.'],
+  rejects: [
+    'You and Humans you control have hexproof',
+    'You and Humans you control have shroud.',
+    'You and Humans you control have hexproof from red.',
+    'You and Humans you control have hexproof until end of turn.',
+    'You and Humans you control have hexproof and flying.',
+    'You and Humans you control has hexproof.',
+    'You and other Humans you control have hexproof.',
+    'You and Humans your opponents control have hexproof.',
+    'You and Humans have hexproof.',
+  ],
+  parse: (ctx, pos) => {
+    const head = sequence(spanned(pattern(/you(?![\p{L}\p{N}])/iu)), literal(' and '))(ctx, pos);
+    if (!head.ok) return head;
+    const [you] = head.value;
+    const group = quiet(family<IrNoun>('noun', { only: ['noun.plain-permanents'] }))(ctx, head.pos);
+    if (!group.ok) return group;
+    if (group.value.filter.controller !== 'you' || group.value.other) return fail(ctx, pos);
+    const tail = sequence(literal(' have hexproof'), literal('.'))(ctx, group.pos);
+    if (!tail.ok) return tail;
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject: subjectNoun('you', 'you', you.span, YOU_AND_GROUP_ID),
+        effects: [{ kind: 'playerHexproof' }],
+        also: [{ subject: group.value, effects: [{ kind: 'grantKeyword', keyword: 'hexproof' }] }],
+        span: { start: pos, end: tail.pos },
+        rule: YOU_AND_GROUP_ID,
+      },
+      pos: tail.pos,
+    };
+  },
+});
+
+export const SHALAI_STATIC_RULES = [
+  STATIC_YOU_PLANESWALKERS_CREATURES_HEXPROOF,
+  STATIC_YOU_AND_GROUP_HEXPROOF,
+].map(quietly);

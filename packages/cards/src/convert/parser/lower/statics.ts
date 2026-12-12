@@ -417,6 +417,13 @@ function effectOf(
           keyword: { kind: 'protection', from: 'everything' },
         });
       }
+      if (effect.chosenCreatureType === true) {
+        return ok({
+          kind: 'grantKeyword',
+          subject,
+          keyword: { kind: 'protection', from: 'chosenCreatureType' },
+        });
+      }
       if (effect.chosenCardType === true) {
         return ok({
           kind: 'grantKeyword',
