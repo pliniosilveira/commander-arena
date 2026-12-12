@@ -251,7 +251,76 @@ export const TRIGGER_CAST_NOT_FROM_HAND = defineRule<IrTrigger>({
   },
 });
 
+/**
+ * `trigger.land-enters-or-cast-not-from-hand`: "a land you control enters from anywhere other than your hand or you cast a spell from anywhere other than your hand" (The Lost and the
+ * Damned; CR 603.6a, 400.3, 601.2a, 603.2c): one ability that two events cause, as each event is an engine ability of its own: a land the controller controls that came onto the battlefield
+ * from anywhere but the controller's hand (the engine's `notFromYourHand`; a token is not from a hand), and a spell the controller casts from anywhere but their hand
+ * (`trigger.cast-not-from-hand`). Not read: another caster, another kind than "land", another zone word, "their", one event alone, a third event.
+ */
+export const TRIGGER_LAND_ENTERS_OR_CAST_NOT_FROM_HAND = defineRule<IrTrigger>({
+  id: 'trigger.land-enters-or-cast-not-from-hand',
+  family: 'trigger',
+  leading: ['a'],
+  cites: [
+    'CR 603.6a (Handling Triggered Abilities)',
+    'CR 400.3 (General)',
+    'CR 601.2a (Casting Spells)',
+    'CR 603.2c (Handling Triggered Abilities)',
+  ],
+  examples: [
+    'a land you control enters from anywhere other than your hand or you cast a spell from anywhere other than your hand',
+  ],
+  rejects: [
+    'a land you control enters from anywhere other than your hand',
+    'you cast a spell from anywhere other than your hand',
+    'a land you control enters from anywhere other than their hand or you cast a spell from anywhere other than your hand',
+    'a creature you control enters from anywhere other than your hand or you cast a spell from anywhere other than your hand',
+    'a land enters from anywhere other than your hand or you cast a spell from anywhere other than your hand',
+    'a land you control enters from anywhere other than your hand or an opponent casts a spell from anywhere other than their hand',
+    'a land you control enters from anywhere other than your hand or you cast a spell from exile',
+    'a land you control enters from anywhere other than your hand or you cast a spell from anywhere other than your hand or',
+  ],
+  parse: (ctx, pos) => {
+    const head = spanned(
+      pattern(
+        new RegExp(
+          `a land you control enters from anywhere other than your hand or (?=you cast )`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!head.ok) return head;
+    const cast = family<IrTrigger>('trigger', { only: ['trigger.cast-not-from-hand'] })(
+      ctx,
+      head.pos,
+    );
+    if (!cast.ok || cast.value.actor?.det !== 'you') return fail(ctx, pos);
+    const id = 'trigger.land-enters-or-cast-not-from-hand';
+    const span = { start: pos, end: cast.pos };
+    const land = makeNoun(id, head.value.span, 'a', {
+      types: ['land'],
+      controller: 'you',
+      raw: 'a land you control',
+    });
+    const entersNotFromHand: IrTrigger = {
+      kind: 'trigger',
+      event: 'enters',
+      args: {},
+      span,
+      rule: id,
+      subject: land,
+      notFromYourHand: true,
+    };
+    return {
+      ok: true,
+      value: { ...cast.value, span, rule: id, alternatives: [entersNotFromHand] },
+      pos: cast.pos,
+    };
+  },
+});
+
 export const EXILE_CAST_TRIGGER_RULES = [
+  TRIGGER_LAND_ENTERS_OR_CAST_NOT_FROM_HAND,
   TRIGGER_CAST_NOT_FROM_HAND,
   TRIGGER_CAST_WITH_KEYWORD,
   TRIGGER_CAST_FROM_EXILE,

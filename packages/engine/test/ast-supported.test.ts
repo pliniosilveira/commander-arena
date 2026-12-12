@@ -590,6 +590,8 @@ describe('supported feature gate', () => {
       'entersBattlefieldFromYourGraveyard',
       // Exit from Exile precon (issue 168): "a land you control enters from exile".
       'entersBattlefieldFromExile',
+      // The Lost and the Damned: "a land you control enters from anywhere other than your hand".
+      'entersBattlefieldNotFromYourHand',
       'leftGraveyardDuringYourTurn',
       // Szarel, Genesis Shepherd: "Whenever you sacrifice another nontoken permanent during your turn".
       'sacrificedDuringYourTurn',

@@ -1805,6 +1805,18 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
           issue(out, `${path}.fromExile`, 'fromExile and fromGraveyard name two different zones');
         }
       }
+      // The Lost and the Damned (CR 603.6a): "enters from anywhere other than your hand" belongs to the enters trigger and names no one zone.
+      if (t.kind === 'entersBattlefield' && t.notFromYourHand !== undefined) {
+        if (t.notFromYourHand !== true)
+          issue(out, `${path}.notFromYourHand`, 'notFromYourHand must be true when present');
+        if (t.fromGraveyard === true || t.fromExile === true) {
+          issue(
+            out,
+            `${path}.notFromYourHand`,
+            'notFromYourHand does not go with fromGraveyard or fromExile: it names every zone but one',
+          );
+        }
+      }
       // D-110: "attacks alone" (CR 506.5) is a flag of the attacks trigger.
       if (t.kind === 'attacks' && t.alone !== undefined && t.alone !== true) {
         issue(out, `${path}.alone`, 'alone must be true when present');

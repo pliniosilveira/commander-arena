@@ -350,6 +350,10 @@ function occurrences(
             subject: event.to,
             seat: null,
             ...(entered === undefined ? {} : { player: controllerOf(state, entered) }),
+            // CR 603.6a, 400.7 (The Lost and the Damned): "enters from anywhere other than your hand": the zone it moved from, read for the controller of each ability.
+            ...(trigger.kind === 'entersBattlefield' && trigger.notFromYourHand === true
+              ? { fromZone: event.fromZone }
+              : {}),
           },
         ];
       }
@@ -1391,6 +1395,14 @@ function matches(
       if (trigger.tapped !== undefined && subject?.tapped !== trigger.tapped) return false;
       // CR 400.7, 404.1 (Flayer of the Hatebound): "from your graveyard": a graveyard is its owner's, so the permanent is owned by the controller of this ability.
       if (trigger.graveyardOwner === 'you' && subject?.owner !== candidate.controller) return false;
+      // CR 603.6a, 400.3 (The Lost and the Damned): "enters from anywhere other than your hand": a hand is its owner's, so only a permanent from the controller's own hand is left out.
+      if (
+        trigger.notFromYourHand === true &&
+        occ.fromZone === 'hand' &&
+        subject?.owner === candidate.controller
+      ) {
+        return false;
+      }
       return matchesWhat(state, trigger.what, subject, candidate);
     case 'diesBatch':
     case 'entersBatch':

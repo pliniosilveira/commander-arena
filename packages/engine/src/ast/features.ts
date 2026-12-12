@@ -1152,6 +1152,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'entersBattlefieldFromYourGraveyard',
     // Exit from Exile deck (Faldorn): "a land you control enters from exile" (`entersBattlefield` with `fromExile`).
     'entersBattlefieldFromExile',
+    // The Lost and the Damned (CR 603.6a): "a land you control enters from anywhere other than your hand" (`entersBattlefield` with `notFromYourHand`).
+    'entersBattlefieldNotFromYourHand',
     // Issue 102 (Kishla Skimmer): "Whenever a card leaves your graveyard during your turn" (`leftGraveyard` with `duringTurn`).
     'leftGraveyardDuringYourTurn',
     // CR 603.2 (Szarel, Genesis Shepherd): "Whenever you sacrifice another nontoken permanent during your turn" (`permanentSacrificed` with `duringTurn`).
@@ -3524,6 +3526,8 @@ export const TRIGGER_FEATURES = [
   'entersBattlefieldFromYourGraveyard',
   /** "Whenever a land you control enters from exile" (CR 603.6a, 406.1): `entersBattlefield` with `fromExile`. */
   'entersBattlefieldFromExile',
+  /** "Whenever a land you control enters from anywhere other than your hand" (CR 603.6a, 400.3): `entersBattlefield` with `notFromYourHand`. */
+  'entersBattlefieldNotFromYourHand',
   /** "Whenever you tap an untapped creature an opponent controls" (CR 701.26a, D-510): the engine's `becomesTapped` with `by`. */
   'tappedBy',
   /** "Whenever a creature becomes tapped, if it isn't being declared as an attacker" (CR 508.1f, D-510): the engine's `becomesTapped` with `notAsAttacker`. */
@@ -5599,6 +5603,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   entersBattlefieldFromGraveyard: true,
   entersBattlefieldFromYourGraveyard: true,
   entersBattlefieldFromExile: true,
+  entersBattlefieldNotFromYourHand: true,
   tappedBy: true,
   notAsAttacker: true,
   becomesTappedDuringYourTurn: true,

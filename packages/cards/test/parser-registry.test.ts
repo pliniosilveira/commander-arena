@@ -529,6 +529,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.cast-not-from-hand': whenever,
   'trigger.cast-with-keyword': whenever,
   'trigger.cast-or-land-enters-from-exile': whenever,
+  'trigger.land-enters-or-cast-not-from-hand': whenever,
   'trigger.token-combat-damage-batch': whenever,
   // Teenage Mutant Ninja Turtles Commander deck (Heroes in a Half Shell, Raphael, Vigor).
   'trigger.combat-damage-batch-subtypes': whenever,

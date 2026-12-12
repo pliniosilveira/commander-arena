@@ -4,8 +4,10 @@
 import { scenario } from '@commander-arena/engine/testing';
 import { describe, test } from 'vitest';
 import { real } from './agatha-helpers';
+import { parsed } from './convert-grammar-helpers';
 
 const SHAMAN = real('Tzaangor Shaman');
+const LOST = real('The Lost and the Damned');
 const LIBRARY = Array.from({ length: 8 }, () => 'Plains');
 
 describe('Tzaangor Shaman', () => {
@@ -60,5 +62,56 @@ describe('Tzaangor Shaman', () => {
     g.act(0).cast({ name: 'Lightning Bolt', nth: 0 }, { targets: [{ player: 2 }], pay: true });
     g.passAll();
     g.expect.life(2, 37);
+  });
+});
+
+describe('The Lost and the Damned', () => {
+  // SYNTHETIC: a sorcery that puts a basic land from the library onto the battlefield, and an instant that returns a land card from the graveyard to the battlefield.
+  const FETCH = parsed(
+    'SYNTHETIC Fetch',
+    'Sorcery',
+    'Search your library for a basic land card, put it onto the battlefield, then shuffle.',
+    { manaCost: '{1}' },
+  );
+  const build = () =>
+    scenario({ seats: 3 })
+      .define(LOST)
+      .define(FETCH)
+      .seat(0)
+      .library('Forest', 'Forest', 'Forest', 'Forest')
+      .hand('Mountain', 'Lightning Bolt', FETCH.name)
+      .battlefield(LOST.name)
+      .battlefield('Mountain', 'Mountain')
+      .graveyard('Lightning Bolt')
+      .seat(1)
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+  const spawns = (g: ReturnType<typeof build>) => g.find({ name: 'Spawn', zone: 'battlefield', seat: 0 });
+
+  test('a land played from your hand makes no Spawn token', () => {
+    const g = build();
+    g.act(0).playLand('Mountain');
+    g.passAll();
+    if (spawns(g).length !== 0) throw new Error('a land played from the hand made a token');
+  });
+
+  test('a spell cast from your hand makes no Spawn token', () => {
+    const g = build();
+    g.act(0).cast('Lightning Bolt', { targets: [{ player: 1 }], pay: true });
+    g.passAll();
+    if (spawns(g).length !== 0) throw new Error('a spell cast from the hand made a token');
+  });
+
+  test('a land put onto the battlefield from the library makes a Spawn token', () => {
+    const g = build();
+    g.act(0).cast(FETCH.name, { pay: true });
+    g.passAll();
+    g.act(0).chooseCards({ name: 'Forest', nth: 0 });
+    g.passAll();
+    g.expect.zone('Forest', 'battlefield');
+    if (spawns(g).length !== 1) throw new Error(`expected one Spawn token, got ${spawns(g).length}`);
   });
 });

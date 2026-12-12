@@ -8807,6 +8807,12 @@ export type Trigger =
        * moved from, read as the event happens), never a token. Not with `fromGraveyard`.
        */
       readonly fromExile?: true;
+      /**
+       * "Whenever a land you control enters from anywhere other than your hand" (The Lost and the Damned, CR 603.6a, 400.7, 400.3): not a permanent that came onto the battlefield from the
+       * hand of the controller of this ability (the zone it moved from, read as the event happens, and the hand is its owner's). A permanent that came from another player's hand, from any
+       * other zone, or a token, counts. Not with `fromGraveyard` or `fromExile`.
+       */
+      readonly notFromYourHand?: true;
     }
   | { readonly kind: 'dies'; readonly what: TriggerSubject; readonly graveyardOwner?: 'you' }
   /**
