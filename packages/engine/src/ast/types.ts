@@ -12396,6 +12396,12 @@ export type Replacement =
        */
       readonly addTypes?: readonly CardType[];
       /**
+       * "..., except it's a Vehicle artifact with crew 3 and it loses all other card types" (Imposter Mech, CR 707.9b, 205.1a): the permanent has exactly these card types, instead of
+       * the ones it copies, part of its copiable values. The creature types of the original go with the creature type it loses; its other subtypes stay, and `addSubtypes` may name
+       * a subtype of one of these types (Vehicle for an artifact). Never empty, and not with `addTypes`.
+       */
+      readonly setTypes?: readonly CardType[];
+      /**
        * "You may have ~ enter as a copy of any creature card in your graveyard that was put there from the battlefield this turn" (Federation Fleet deck, CR 614.12, 707.9, 707.2,
        * 700.4): what is copied is a card in the graveyard of the controller, not a permanent on the battlefield. `what` then names the zone `graveyard` (and may carry
        * `putFromBattlefieldThisTurn`); without this flag it names no zone. The card stays in the graveyard (a copy takes the values, not the card).

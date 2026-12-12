@@ -147,6 +147,7 @@ const atStep = permanent((e) => `At ${e}, you gain 1 life.`);
 
 const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.enchant-creature-planeswalker-or-clue': asIs,
+  'keyword.enchant-creature-or-vehicle': asIs,
   'replacement.lose-game-instead': asIs,
   'replacement.enters-as-copy-except-triggered': asIs,
   'replacement.life-gain-double': asIs,
@@ -1065,6 +1066,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.creatures-with-less-power-cant-block': asIs,
   'static.attached-becomes': asIs,
   'static.attached-becomes-with-ability': asIs,
+  'static.attached-becomes-vehicle': asIs,
   'static.pt-amount': asIs,
   'trigger.attacks-while': whenever,
   'trigger.cast-while': whenever,
@@ -1309,6 +1311,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.enters-as-copy-impostor': asIs,
   // Mishra deck, group C (Machine God's Effigy).
   'replacement.enters-as-copy-except-type-activated-quoted': asIs,
+  'replacement.enters-as-copy-except-vehicle': asIs,
   'replacement.enters-as-copy-graveyard': asIs,
   'replacement.enters-as-copy-exile-two': asIs,
   // Counter Intelligence deck, group 3 (Phyrexian Metamorph).
@@ -1789,6 +1792,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
       `Counter ${e} unless its controller pays mana equal to the greatest power among creatures you control.`,
   ),
   'static.crew-saddle-bonus': asIs,
+  'static.crew-bonus': asIs,
   'static.spells-you-cast-have-keyword': asIs,
   'static.first-spell-from-exile-has-cascade': asIs,
   'static.first-spell-with-treasure-mana-has-cascade': asIs,

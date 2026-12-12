@@ -2724,6 +2724,8 @@ export type IrStaticEffect =
   | { readonly kind: 'loseKeyword'; readonly keyword: string; readonly cantHave?: true }
   // Puresteel Paladin (CR 702.6a): "have equip {0}": the Equip ability a group of Equipment is given, with a plain mana cost (the engine's `grantKeyword` of `equip`).
   | { readonly kind: 'grantEquip'; readonly cost: IrCost }
+  // Kotori, Pilot Prodigy (CR 702.122a, 613.1f): "have crew 2": the Crew ability a group of Vehicles is given (the engine's `grantKeyword` of `crew`).
+  | { readonly kind: 'grantCrew'; readonly power: number }
   // Umbra Mystic (CR 702.89a, 613.1f): "Auras attached to permanents you control have umbra armor": the engine's `grantAbility` of the replacement `umbraArmor` to a group of Auras.
   | { readonly kind: 'grantUmbraArmor' }
   /**

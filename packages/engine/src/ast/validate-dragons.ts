@@ -5,10 +5,10 @@
  */
 
 import type { CardFace } from '../cards/definition';
-import { CARD_TYPES, isNonCreatureSubtype, SUPERTYPES } from '../characteristics';
+import { CARD_TYPES, isNonCreatureSubtype, SUPERTYPES, subtypeFitsTypes } from '../characteristics';
 import { GRANTABLE_KEYWORDS } from './features';
 import type { Ability, Effect, ObjectFilter, Replacement, StaticEffect } from './types';
-import { checkGrantedParameter } from './validate-attach';
+import { checkGrantedKeyword, checkGrantedParameter } from './validate-attach';
 import { isCount, isOneOf, kindOf, triggerHasPlayer } from './validate-base';
 import {
   type AstIssue,
@@ -1511,7 +1511,10 @@ export function checkDragonsReplacement(r: Replacement, path: string, out: AstIs
       issue(out, `${path}.gains`, 'gains lists at least one keyword, or is absent');
     } else {
       r.gains.forEach((k, i) => {
-        if (!GRANTABLE_KEYWORDS.includes(k?.kind)) {
+        if (k?.kind === 'crew') {
+          // CR 702.122a, 707.9b (Imposter Mech): "except it's a Vehicle artifact with crew 3": a Crew ability is part of the copiable values.
+          checkGrantedKeyword(k, `${path}.gains[${i}]`, out);
+        } else if (!GRANTABLE_KEYWORDS.includes(k?.kind)) {
           issue(out, `${path}.gains[${i}]`, 'only keywords without parameters can be gained');
         } else if (k?.kind === 'riot' || k?.kind === 'unleash') {
           issue(
@@ -1560,13 +1563,33 @@ export function checkDragonsReplacement(r: Replacement, path: string, out: AstIs
     issue(out, `${path}.withX.counter`, 'withX names a counter');
   }
   // Issue 103 (CR 707.9b): "except it's a Dragon in addition to its other types".
+  // CR 707.9b, 205.1a (Imposter Mech): with `setTypes`, a subtype of one of those types ("a Vehicle artifact") is allowed as well.
+  if (r.setTypes !== undefined) {
+    if (!Array.isArray(r.setTypes) || r.setTypes.length === 0) {
+      issue(out, `${path}.setTypes`, 'setTypes is a non-empty list of card types');
+    } else {
+      checkEnumList(out, `${path}.setTypes`, r.setTypes, CARD_TYPES, 'card type');
+      if (r.addTypes !== undefined) {
+        issue(out, `${path}.setTypes`, 'setTypes replaces the card types: not with addTypes');
+      }
+    }
+  }
   if (
     r.addSubtypes !== undefined &&
     (!Array.isArray(r.addSubtypes) ||
       r.addSubtypes.length === 0 ||
-      r.addSubtypes.some((t) => typeof t !== 'string' || isNonCreatureSubtype(t)))
+      r.addSubtypes.some(
+        (t) =>
+          typeof t !== 'string' ||
+          (isNonCreatureSubtype(t) &&
+            !(Array.isArray(r.setTypes) && subtypeFitsTypes(t, r.setTypes))),
+      ))
   ) {
-    issue(out, `${path}.addSubtypes`, 'addSubtypes is a non-empty list of creature types');
+    issue(
+      out,
+      `${path}.addSubtypes`,
+      'addSubtypes is a non-empty list of creature types (or, with setTypes, subtypes of those types)',
+    );
   }
   // CR 707.9b (Phyrexian Metamorph): "except it's an artifact in addition to its other types".
   if (r.addTypes !== undefined) {

@@ -224,6 +224,15 @@ const EQUIP_GRANT: Parser<Effects> = (ctx, pos) => {
   return { ok: true, value: [{ kind: 'grantEquip', cost: cost.value }], pos: cost.pos };
 };
 
+/**
+ * "crew 2" (Kotori, Pilot Prodigy, CR 702.122a): the Crew ability a group of Vehicles has, with its power as a number in digits (1 or more); one ability only. Not read: "crew {2}",
+ * a number in words, "crew 0", other words after the number.
+ */
+const CREW_GRANT: Parser<Effects> = map(
+  pattern(/crew ([1-9]\d*)(?![\p{L}\p{N}])/iu),
+  (m): Effects => [{ kind: 'grantCrew', power: Number(m[1]) }],
+);
+
 /** What a subject has: keywords it can be granted, one ability in quotes, a protection (stage P70) or (stage P31) a base power and toughness. */
 export const HAS_WHAT: Parser<Effects> = choice(
   QUOTED_MANA,
@@ -426,8 +435,8 @@ export function predicate(mode: RestrictionSubject): Parser<Effects> {
     sequence(pattern(new RegExp(gets, 'i')), PT, more),
     ([, pt, rest]): Effects => [pt, ...rest],
   );
-  // Puresteel Paladin (CR 702.6a): a group of Equipment "have equip {0}".
-  const hasChoices = plural ? choice(EQUIP_GRANT, HAS_WHAT) : HAS_WHAT;
+  // Puresteel Paladin (CR 702.6a): a group of Equipment "have equip {0}"; Kotori (CR 702.122a): a group of Vehicles "have crew 2".
+  const hasChoices = plural ? choice(EQUIP_GRANT, CREW_GRANT, HAS_WHAT) : HAS_WHAT;
   const hasWhat = map(
     sequence(pattern(new RegExp(has, 'i')), hasChoices, more),
     ([, what, rest]): Effects => [...what, ...rest],
