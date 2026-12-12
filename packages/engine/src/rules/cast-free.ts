@@ -76,6 +76,7 @@ export function freeCandidates(
     | 'energyForMana'
     | 'lifeForMana'
     | 'manaValueLeft'
+    | 'anyGraveyard'
   >,
 ): ObjectId[] {
   // "... then they may cast that card": the player the effect names casts it, not always its controller.

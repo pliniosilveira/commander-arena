@@ -1680,6 +1680,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'eachPlayerExcept',
     // Shatter the Sky: "each player who controls a creature with power 4 or greater" (`eachPlayerControlling`, CR 102.1).
     'eachPlayerControlling',
+    // Sudden Salvation (CR 109.4, 102.2): "for each opponent who controls one or more of those permanents" (`eachControllerOf`).
+    'eachControllerOf',
     // Planeswalker Party deck: "the number of players who control more lands than you".
     'eachPlayerControllingMore',
     // Scholarship Sponsor: "each player who controls fewer lands than the player who controls the most lands" (`eachPlayerWithFewerThanMost`, CR 102.1).
@@ -3518,6 +3520,8 @@ export const SELECTOR_KINDS = [
   'eachPlayerExcept',
   /** "Each player who controls a creature with power 4 or greater" (CR 102.1, 109.4, Shatter the Sky): the engine's `PlayerSelector` `eachPlayerControlling`. */
   'eachPlayerControlling',
+  /** "You draw a card for each opponent who controls one or more of those permanents" (Sudden Salvation, CR 109.4, 102.2): the engine's `PlayerSelector` `eachControllerOf`. */
+  'eachControllerOf',
   /** "The number of players who control more lands than you" (CR 102.1, Oreskos Explorer): the engine's `PlayerSelector` `eachPlayerControllingMore`. */
   'eachPlayerControllingMore',
   /** "Each player who controls fewer lands than the player who controls the most lands" (CR 102.1, Scholarship Sponsor): the engine's `PlayerSelector` `eachPlayerWithFewerThanMost`. */

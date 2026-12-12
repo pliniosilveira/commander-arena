@@ -28,6 +28,7 @@ import { flag } from './dragons';
 import { gainParser } from './gain';
 import { type Clauses, makeClause, operands, single } from './operands';
 import { GAIN_SUBJECTS } from './pump';
+import { EFFECT_CHOOSE_UP_TO_N_GRAVEYARD_CARDS_FROM_BATTLEFIELD } from './sudden-salvation';
 
 /**
  * `effect.remove-all-counters`: "remove all counters from it", "remove all counters from target creature" (CR 122.1, 122.2: every counter of every kind comes off), and (issue 114,
@@ -815,6 +816,7 @@ export const VRASKA_EFFECT_RULES = [
   EFFECT_GAIN_KEYWORD_WHILE_CONTROLLING,
   EFFECT_PUT_EXILED_WITH,
   quietly(EFFECT_CHOOSE_TARGET),
+  quietly(EFFECT_CHOOSE_UP_TO_N_GRAVEYARD_CARDS_FROM_BATTLEFIELD),
   quietly(EFFECT_COUNTERS_IF_IT_IS),
   EFFECT_CONNIVE,
   EFFECT_BECOME_COPY,

@@ -804,6 +804,37 @@ export const NOUN_TARGET_CARDS_IN_YOUR_GRAVEYARD = defineRule<IrNoun>({
 });
 
 /**
+ * `noun.target-cards-in-graveyards-put-from-battlefield` (Sudden Salvation; CR 404.1, 115.1, 700.4): "up to three target permanent cards in graveyards that were put there from the
+ * battlefield this turn": cards of any graveyards that went there from the battlefield this turn. Read only where a rule asks for this noun by its id, and only with the words about
+ * this turn.
+ */
+export const NOUN_TARGET_CARDS_IN_GRAVEYARDS_PUT_FROM_BATTLEFIELD = defineRule<IrNoun>({
+  id: 'noun.target-cards-in-graveyards-put-from-battlefield',
+  family: 'noun',
+  leading: [],
+  cites: ['CR 404.1 (Graveyard)', 'CR 115.1 (Targets)', 'CR 700.4 (Dies)'],
+  examples: [
+    'up to three target permanent cards in graveyards that were put there from the battlefield this turn',
+    'up to two target creature cards in graveyards that were put there from the battlefield this turn',
+  ],
+  rejects: [
+    'up to three target permanent cards in graveyards',
+    'target permanent card in graveyards that was put there from the battlefield this turn',
+    'up to three target permanent cards in your graveyard that were put there from the battlefield this turn',
+    'up to three target permanent cards from graveyards that were put there from the battlefield this turn',
+  ],
+  parse: (ctx, pos) => {
+    const r = targetOf('noun.target-cards-in-graveyards-put-from-battlefield', (plural) =>
+      graveyardPhrase(plural, 'inGraveyards'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return r.value.filter.putFromBattlefieldThisTurn === true && r.value.plural
+      ? r
+      : fail(ctx, pos);
+  },
+});
+
+/**
  * `noun.target-card-in-a-graveyard` (issue 159, Havengul Lich): "target creature card in a graveyard": the cards of `noun.target-graveyard-card`, said with "in" and of any player's
  * graveyard (CR 404.1, 115.1). One card only. Another noun rule so that the "in a graveyard" is read only where a rule asks for this noun by its id.
  */
@@ -1705,6 +1736,7 @@ export const NOUN_RULES = [
   NOUN_TARGET_CARDS_SINGLE_GRAVEYARD,
   NOUN_TARGET_GRAVEYARD_CARD_SHARED_ZONE,
   NOUN_TARGET_CARDS_IN_YOUR_GRAVEYARD,
+  NOUN_TARGET_CARDS_IN_GRAVEYARDS_PUT_FROM_BATTLEFIELD,
   NOUN_TARGET_CARD_IN_A_GRAVEYARD,
   NOUN_TARGET_CARD_IN_A_GRAVEYARD_THIS_TURN,
   NOUN_TARGET_CARD_IN_A_GRAVEYARD_MILLED,

@@ -2557,6 +2557,7 @@ export function selectsSeveralPlayers(sel: PlayerSelector | undefined): boolean 
     case 'eachOtherOpponent':
     case 'eachPlayerExcept':
     case 'eachPlayerControlling':
+    case 'eachControllerOf':
     case 'eachPlayerControllingMore':
     case 'eachPlayerWithFewerThanMost':
     case 'attackedPlayers':
@@ -2940,6 +2941,21 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
         });
       }
       break;
+    case 'eachControllerOf':
+      // Sudden Salvation (CR 109.4): the controllers of the permanents an earlier effect of the sequence moved.
+      if (
+        kindOf(sel.of) !== 'moved' ||
+        (sel.opponentsOnly !== undefined && sel.opponentsOnly !== true)
+      ) {
+        issue(
+          out,
+          path,
+          "eachControllerOf names the permanents just moved ('moved'), opponentsOnly is true when present",
+        );
+      } else {
+        checkRef(sel.of, 'object', `${path}.of`, scope, out);
+      }
+      break;
     case 'controllerOf':
     case 'ownerOf':
       if (kindOf(sel.of) === 'triggerSubject') {
@@ -2975,6 +2991,7 @@ export const PLAYER_ONLY = [
   'eachPlayerWithFewerThanMost',
   'all',
   'controllerOf',
+  'eachControllerOf',
   'ownerOf',
   'defendingPlayer',
   'playerToYourRight',

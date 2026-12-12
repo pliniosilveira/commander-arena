@@ -1371,6 +1371,30 @@ const RETURN_THE_CHOSEN_CARDS: Parser<{ objects: IrNoun | IrNounList; to: IrZone
 );
 
 /**
+ * "return them to the battlefield tapped under their owners' control" (Sudden Salvation; CR 608.2c, 110.2a, 400.3): the cards an earlier sentence chose as targets, each entering under
+ * its owner's control. Quiet: the plain form is `RETURN_THE_CHOSEN_CARDS`'s, and the flicker wording stays another rule's.
+ */
+const RETURN_THEM_UNDER_OWNERS_CONTROL: Parser<{ objects: IrNoun | IrNounList; to: IrZoneSpec }> =
+  quiet(
+    map(
+      sequence(
+        literal('return '),
+        operands(['noun.them'], 'effect.return'),
+        spanned(
+          sequence(
+            literal(' to the battlefield tapped'),
+            pattern(/ under their owners['’] control(?![\p{L}\p{N}])/iu),
+          ),
+        ),
+      ),
+      ([, objects, to]) => ({
+        objects,
+        to: zone('effect.return', to.span, 'battlefield', { tapped: true, whose: 'owner' }),
+      }),
+    ),
+  );
+
+/**
  * "return this card to its owner's hand" (stage P33, D-150, CR 400.7): the card of the source of the ability, wherever it is now (an Aura in
  * its owner's graveyard when "When enchanted creature dies" resolves).
  */
@@ -1616,6 +1640,8 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     'return X target creature cards from your graveyard to your hand',
     'return all land cards from your graveyard to the battlefield tapped',
     'return target creature card from a graveyard to the battlefield',
+    // Sudden Salvation (CR 110.2a, 400.3): the chosen cards, tapped, each under its owner's control.
+    "return them to the battlefield tapped under their owners' control",
     // Pulse of Murasa (CR 400.3): one card of any graveyard, to its owner's hand.
     "return target creature or land card from a graveyard to its owner's hand",
     "return target creature card from an opponent's graveyard to its owner's hand",
@@ -1792,6 +1818,7 @@ export const EFFECT_RETURN = defineRule<Clauses>({
       RETURN_FROM_ANY_GRAVEYARD_TO_OWNERS_HAND,
       RETURN_THAT_CARD,
       RETURN_THE_CHOSEN_CARDS,
+      RETURN_THEM_UNDER_OWNERS_CONTROL,
       RETURN_THIS_CARD,
     ),
     ({ objects, to, attachTo }) => ({

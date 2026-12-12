@@ -2198,6 +2198,16 @@ export type PlayerSelector =
    */
   | { readonly kind: 'eachOpponentWhoVoted'; readonly choice: 'same' | 'different' }
   | { readonly kind: 'controllerOf'; readonly of: ObjectRef }
+  /**
+   * "You draw a card for each opponent who controls one or more of those permanents" (Sudden Salvation; CR 109.4, 102.2, 608.2c): the players still in the game who control at least one
+   * of the permanents `of` names on the battlefield as this is read, each once, in the order of CR 101.4; `opponentsOnly` leaves out the controller of the effect. `of` is `moved` (what
+   * an earlier effect of the sequence put onto the battlefield).
+   */
+  | {
+      readonly kind: 'eachControllerOf';
+      readonly of: Extract<ObjectRef, { readonly kind: 'moved' }>;
+      readonly opponentsOnly?: true;
+    }
   | { readonly kind: 'ownerOf'; readonly of: ObjectRef }
   | { readonly kind: 'target'; readonly id: string }
   /**

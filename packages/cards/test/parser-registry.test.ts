@@ -697,6 +697,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.target-cards-single-graveyard': spell((e) => `Exile ${e}.`),
   // Group 8 of the Hashaton deck (D-362): the same cards said with "in", the chosen cards, the discard condition and the rider of the cast permission.
   'noun.target-cards-in-your-graveyard': spell((e) => `Choose ${e}.`),
+  // Sudden Salvation: cards of any graveyards that were put there from the battlefield this turn.
+  'noun.target-cards-in-graveyards-put-from-battlefield': spell((e) => `Choose ${e}.`),
   'noun.the-chosen-cards': spell(
     (e) =>
       `Choose two target creature cards in your graveyard. Sacrifice a creature. If you do, return ${e} to the battlefield.`,
@@ -2776,6 +2778,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Arterial Alchemy: "for each opponent you have".
   'amount.for-each-opponent-you-have': permanent(
     (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
+  ),
+  // Sudden Salvation: the opponents who control one of the permanents the instruction before put onto the battlefield.
+  'amount.for-each-opponent-who-controls-those': spell(
+    (e) =>
+      `Return target permanent card from a graveyard to the battlefield. You draw a card ${e}.`,
   ),
   // Counter Blitz deck, group C.
   'amount.for-each-opponent-who-controls': permanent(

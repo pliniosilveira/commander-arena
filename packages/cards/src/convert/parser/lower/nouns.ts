@@ -90,6 +90,8 @@ export const SELECTOR_NEEDS: Readonly<Partial<Record<IrNoun['det'], FeatureRef>>
   combatDamagedThisTurn: 'selector:combatDamagedThisTurn',
   // CR 102.1: "each player who controls a creature with power 4 or greater".
   eachPlayerControlling: 'selector:eachPlayerControlling',
+  // CR 109.4: "each opponent who controls one or more of those permanents".
+  eachControllerOfThose: 'selector:eachControllerOf',
   // CR 102.1: "the number of players who control more lands than you".
   eachPlayerControllingMore: 'selector:eachPlayerControllingMore',
   // CR 102.1: "each player who controls fewer lands than the player who controls the most lands".
@@ -2422,6 +2424,13 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
       // CR 603.2c: the opponents a batch trigger damaged; `validateCard` refuses it in any other ability.
       const blocked = gate(noun, need === undefined ? [] : [need]);
       return blocked ?? ok({ kind: 'triggerDamagedPlayers' });
+    }
+    case 'eachControllerOfThose': {
+      // CR 109.4, 102.2 (Sudden Salvation): the opponents who control at least one permanent the effect before this moved onto the battlefield.
+      const blocked = gate(noun, need === undefined ? [] : [need]);
+      return (
+        blocked ?? ok({ kind: 'eachControllerOf', of: { kind: 'moved' }, opponentsOnly: true })
+      );
     }
     case 'eachPlayerControlling': {
       // CR 102.1, 109.4: the players who control a battlefield permanent like the noun after "who controls"; the filter names no controller (each player is "you" in turn).
