@@ -32,6 +32,7 @@ import { COUNTER_GROUP_A_NEEDS } from './counter-group-a';
 import { COUNTER_INTELLIGENCE_G2_NEEDS } from './counter-intelligence-g2';
 import { COUNTER_INTELLIGENCE_G3_NEEDS } from './counter-intelligence-g3';
 import { DESTINY_NEEDS } from './destiny';
+import { DIFFERENT_POWERS_NEEDS } from './different-powers';
 import { DRAGON_NEEDS } from './dragons';
 import { EFFECT_LOWERINGS } from './effects';
 import { SEARCH_NEEDS } from './effects-more';
@@ -233,6 +234,7 @@ export const DECLARED_NEEDS: readonly FeatureRef[] = [
     ...COUNTER_INTELLIGENCE_G2_NEEDS,
     ...COUNTER_INTELLIGENCE_G3_NEEDS,
     ...BERSERKER_NEEDS,
+    ...DIFFERENT_POWERS_NEEDS,
     ...DRAGON_NEEDS,
     ...TROYAN_G4_NEEDS,
     ...KORVOLD_NEEDS,

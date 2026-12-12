@@ -96,16 +96,22 @@ export function keepChoices(d: ChoosePermanentDecision): Action[] {
 /** The sets `distinctNameChoices` lists: nothing, the largest legal choice (the first card of each name, at most `max`) when it is more than one, and each card alone. */
 export function distinctNameSets(d: {
   readonly legal: readonly ObjectId[];
+  readonly min?: number;
   readonly max: number;
   readonly distinctNames?: Readonly<Record<ObjectId, string>>;
+  readonly distinctPowers?: Readonly<Record<ObjectId, number>>;
 }): ObjectId[][] {
-  const names = d.distinctNames ?? {};
-  const firstOfName = new Map<string, ObjectId>();
+  // Names (Battle for Bretagard) or powers (Sigarda's Vanguard, CR 208.1): the key no two permanents of the answer share.
+  const keys: Readonly<Record<ObjectId, string | number>> =
+    d.distinctNames ?? d.distinctPowers ?? {};
+  const firstOfName = new Map<string | number, ObjectId>();
   for (const id of d.legal) {
-    const name = names[id] ?? '';
+    const name = keys[id] ?? '';
     if (!firstOfName.has(name)) firstOfName.set(name, id);
   }
   const largest = [...firstOfName.values()].slice(0, d.max);
+  // Celestial Judgment: a choice of one permanent of every power has no smaller answer.
+  if ((d.min ?? 0) > 0) return [largest];
   return [
     [],
     ...(largest.length > 1 ? [largest] : []),

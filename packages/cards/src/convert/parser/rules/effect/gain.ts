@@ -417,6 +417,33 @@ export const EFFECT_GAIN_KEYWORD_THOSE = defineRule<Clauses>({
 });
 
 /**
+ * `effect.gain-keyword-each-of-them`: "each of them gets +X/+X and gains vigilance until end of turn" (Sigardian Zealot, CR 608.2d, 611.2a, 613.1f, 613.4c): the creatures an instruction
+ * before it chose, each getting a change and keywords. The group is the one the text named, as the lowering reads it. Not read: "gain" or "get" in the plural, "those creatures", no duration.
+ */
+export const EFFECT_GAIN_KEYWORD_EACH_OF_THEM = defineRule<Clauses>({
+  id: 'effect.gain-keyword-each-of-them',
+  family: 'effect',
+  leading: ['each'],
+  cites: [
+    'CR 611.2a (Continuous Effects)',
+    'CR 613.1f (Interaction of Continuous Effects)',
+    'CR 613.4c (Interaction of Continuous Effects)',
+  ],
+  examples: [
+    'each of them gets +1/+1 and gains vigilance until end of turn',
+    'each of them gains vigilance until end of turn',
+  ],
+  rejects: [
+    'each of them gain vigilance until end of turn',
+    'each of them gets +1/+1 and gains vigilance',
+    'each of them gets +1/+1 and gain vigilance until end of turn',
+    'each of those gains vigilance until end of turn',
+    'each of it gains vigilance until end of turn',
+  ],
+  parse: gainParser('effect.gain-keyword-each-of-them', ['noun.each-of-them'], false),
+});
+
+/**
  * `effect.gain-keyword-each`: "each creature you control with power 4 or greater gets +1/+1 and gains trample until
  * end of turn", "each creature gains flying until end of turn" (stage P29, CR 611.2a, 611.2c, 613.1f, 613.4c): every
  * permanent that matches as the effect resolves, in the singular of "each". The same continuous effects as
@@ -774,6 +801,7 @@ export const GAIN_RULES = [
   EFFECT_GAIN_KEYWORD,
   EFFECT_GAIN_KEYWORD_ALL,
   EFFECT_GAIN_KEYWORD_EACH,
+  EFFECT_GAIN_KEYWORD_EACH_OF_THEM,
   EFFECT_GAIN_KEYWORD_THOSE,
   EFFECT_LEAD_GRANTED_ABILITY,
   EFFECT_LEAD_GRANT_ABILITY_ALL,

@@ -460,6 +460,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `Reveal the top card of your library. You may cast that card without paying its mana cost if that spell’s mana value is equal to or less than ${e}. If it’s a land card, you may put it onto the battlefield tapped. If that card is still on top of your library, draw a card.`,
   ),
+  'amount.number-of-different-powers': spell(
+    (e) =>
+      `Search your library for up to X basic land cards, where X is ${e}. Put those cards onto the battlefield tapped, then shuffle.`,
+  ),
   'cost.tap': { face: 'permanent', line: (e) => `${e}: Add {G}.` },
   'cost.mana': permanent((e) => `${e}, {T}: Add {G}.`),
   // Stage P14: a hybrid symbol is a cost of a mana ability, and "Activate only if" ends one.

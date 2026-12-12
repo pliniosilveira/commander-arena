@@ -3887,6 +3887,13 @@ export type Effect =
        */
       readonly differentNames?: true;
       /**
+       * "Choose any number of creatures with different powers" (Sigarda's Vanguard, CR 608.2d, 208.1): no two of the permanents chosen have the same power (read as each is now, through the
+       * layers). With `anyNumber`, any such set. With `exactly` instead (Celestial Judgment: "For each different power among creatures on the battlefield, choose a creature with that
+       * power"), the choice has exactly one permanent of each power the candidates have, so `count` is not a limit (write 1). Not with `differentNames`, `chooser`, `perVote`, `perChoice`,
+       * `perPlayer`, `perOpponent`, `damageSource` or `atRandom`; without `anyNumber` or `exactly` it is invalid.
+       */
+      readonly differentPowers?: true;
+      /**
        * "... that had a counter put on them this way" (CR 608.2c): the candidates are only the permanents the effect before it produced (`moved`: the permanents a `proliferate` put a
        * counter on), among those the filter matches. After an effect that produces `moved` (`validateCard`).
        */

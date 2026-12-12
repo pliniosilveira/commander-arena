@@ -978,6 +978,8 @@ const PUT_THOSE_CARDS_SHUFFLE_REST =
  */
 const SEARCH_UP_TO_X_FIRST = /^search your library for up to X [^.,]*, where X is [^.]*\.$/i;
 const REVEAL_THOSE_PUT_SHUFFLE = /^reveal those cards, put them into your hand, then shuffle\.$/i;
+/** "... Put those cards onto the battlefield tapped, then shuffle." (Celebrate the Harvest): the put after the definition of X, kept with the search the same way. */
+const PUT_THOSE_TAPPED_SHUFFLE = /^put those cards onto the battlefield tapped, then shuffle\.$/i;
 /**
  * "~ deals 3 damage to target creature or planeswalker. If a permanent dealt damage this way would die this turn, exile it instead." (Chandra, Awakened Inferno, CR 614.1a): the damage
  * and the replacement of what it kills are one instruction, kept together for `effect.damage-exile-if-dies`.
@@ -2925,7 +2927,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       a !== undefined &&
       b !== undefined &&
       said(a, SEARCH_UP_TO_X_FIRST) &&
-      said(b, REVEAL_THOSE_PUT_SHUFFLE)
+      (said(b, REVEAL_THOSE_PUT_SHUFFLE) || said(b, PUT_THOSE_TAPPED_SHUFFLE))
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;

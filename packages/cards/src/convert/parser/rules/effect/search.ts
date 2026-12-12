@@ -220,7 +220,15 @@ function tailFor(cards: IrNoun, yours = true, newSentence = false): Parser<Tail>
     // Tower Winder: "..., reveal it, and put it into your hand": the put after a reveal may be joined with "and".
     const placed = spanned(
       sequence(
-        reveal.ok ? choice(literal(', and put '), literal(', put ')) : literal(', put '),
+        reveal.ok
+          ? choice(literal(', and put '), literal(', put '))
+          : // Celebrate the Harvest (CR 107.3c): after the definition of X the put may be a sentence of its own.
+            newSentence
+            ? choice(
+                literal(', put '),
+                map(pattern(/\. put /i), (m) => m[0]),
+              )
+            : literal(', put '),
         put,
       ),
     )(ctx, afterReveal);
@@ -308,6 +316,8 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
     'search your library for a number of basic land cards equal to that result, put them onto the battlefield tapped, then shuffle',
     // Boreas Charger (CR 608.2c, 701.23): a number of cards equal to the difference; one goes onto the battlefield and the rest to the hand.
     'search your library for a number of Plains cards equal to the difference, reveal those cards, put one of them onto the battlefield tapped and the rest into your hand, then shuffle',
+    // Celebrate the Harvest (CR 107.3c, 701.23): the put is a sentence of its own after the definition of X.
+    'search your library for up to X basic land cards, where X is the number of different powers among creatures you control. Put those cards onto the battlefield tapped, then shuffle',
     // Oreskos Explorer (CR 107.3c, 701.23): the reveal is a sentence of its own after the definition of X.
     'search your library for up to X Plains cards, where X is the number of players who control more lands than you. Reveal those cards, put them into your hand, then shuffle',
     'search your library for up to X Plains cards, where X is the number of tapped creatures you control, reveal them, put them into your hand, then shuffle',
@@ -415,7 +425,17 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
         } else {
           const defined = sequence(
             literal(', '),
-            family<IrAmount>('amount', { only: ['amount.where-x'] }),
+            choice(
+              // Celebrate the Harvest (CR 208.1, 107.3c): "where X is the number of different powers among creatures you control".
+              map(
+                sequence(
+                  literal('where X is '),
+                  family<IrAmount>('amount', { only: ['amount.number-of-different-powers'] }),
+                ),
+                ([, powers]) => powers,
+              ),
+              family<IrAmount>('amount', { only: ['amount.where-x'] }),
+            ),
           )(ctx, after);
           if (!defined.ok) return defined;
           amount = defined.value[1];

@@ -86,6 +86,33 @@ export function chooseCreaturesToKeep(view: GameView, d: ChoosePermanentDecision
   return { kind: 'choosePermanents', objects: d.legal.filter((id) => kept.includes(id)) };
 }
 
+/**
+ * "Choose any number of creatures with different powers" (Sigarda's Vanguard, Sigardian Zealot) and "For each different power ..., choose a creature with that power" (Celestial Judgment),
+ * a `choosePermanent` with `distinctPowers` (CR 208.1, 608.2d). One creature of each power at most, the one the agent values most among its own; the ones it picks for itself
+ * are the ones that gain double strike or the bonus, so it never picks an opponent's creature when the choice is optional. When the engine wants one of every power (`min` above
+ * zero, the creatures not chosen are destroyed), a power only an opponent's creatures have takes the least valuable of them, which dies with the others.
+ */
+export function chooseDifferentPowers(view: GameView, d: ChoosePermanentDecision): Action {
+  const powers = d.distinctPowers ?? {};
+  const best = new Map<number, { id: ObjectId; mine: boolean; value: number }>();
+  for (const [index, id] of d.legal.entries()) {
+    const o = findObject(view, id);
+    const power = powers[id];
+    if (o === undefined || power === undefined) continue;
+    const mine = o.controller === view.viewer;
+    if (d.min === 0 && !mine) continue;
+    const value = permanentValue(view, o) + index / 1000;
+    const held = best.get(power);
+    const better =
+      held === undefined ||
+      (mine && !held.mine) ||
+      (mine === held.mine && (mine ? value > held.value : value < held.value));
+    if (better) best.set(power, { id, mine, value });
+  }
+  const chosen = new Set([...best.values()].map((b) => b.id));
+  return { kind: 'choosePermanents', objects: d.legal.filter((id) => chosen.has(id)) };
+}
+
 export function choosePermanentToSacrifice(view: GameView, d: ChoosePermanentDecision): Action {
   // CR 701.21a: "Sacrifice a Swamp and a Forest": a different permanent for each part; of the ways to pay it the one that gives up the least.
   if (d.groups !== undefined) {

@@ -366,7 +366,7 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
               kind: 'choosePermanents' as const,
               objects: [...objects],
             }))
-          : d.distinctNames !== undefined
+          : d.distinctNames !== undefined || d.distinctPowers !== undefined
             ? distinctNameChoices(d)
             : d.maxTotalPower !== undefined
               ? keepChoices(d)

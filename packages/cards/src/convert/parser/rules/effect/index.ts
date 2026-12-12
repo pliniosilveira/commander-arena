@@ -145,6 +145,7 @@ import { DEFENDING_EXILES_EFFECT_RULES } from './defending-exiles';
 import { DELAYED_RULES } from './delayed';
 import { DESTROY_COUNTERED_SOURCE_EFFECT_RULES } from './destroy-countered-source';
 import { DICE_TABLE_EFFECT_RULES } from './dice-table';
+import { DIFFERENT_POWERS_EFFECT_RULES } from './different-powers';
 import { DINOSAUR_EFFECT_RULES } from './dinosaurs';
 import { DIVIDED_INSTEAD_EFFECT_RULES } from './divided-instead';
 import { DO_ALL_ABOVE_EFFECT_RULES } from './do-all-above';
@@ -2229,6 +2230,8 @@ export const EFFECT_RULES = [
   // Abzan Armor deck, group C (Expel the Interlopers): "Choose a number between 0 and 10."
   ...ABZAN_SPELLS_EFFECT_RULES,
   ...KEEPS_UP_TO_EFFECT_RULES,
+  // Celestial Judgment, Sigarda's Vanguard (CR 208.1, 608.2d): the choice of creatures with different powers and "destroy each creature not chosen this way", before `effect.destroy`.
+  ...DIFFERENT_POWERS_EFFECT_RULES,
   ...KEEP_DESTROY_REST_EFFECT_RULES,
   ...GAIN_KEYWORD_CHOICE_EFFECT_RULES,
   // Stick Together (CR 700.8d): "each player chooses a party from among creatures they control, then sacrifices the rest" (read quietly: it starts like the other "each player" rules).
