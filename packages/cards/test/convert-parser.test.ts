@@ -1315,6 +1315,7 @@ describe('unmatched abilities', () => {
       'effect.player-exiles-until-cast',
       'effect.exile-until-cast-free',
       'effect.that-player-exiles-until-cast',
+      'effect.cast-from-hand-or-graveyard-for-life',
       'effect.lead-becomes-land-creature-keywords',
       'effect.lead-becomes-land-creature-where-x',
       'effect.becomes-land-creature-trailing',

@@ -2163,6 +2163,7 @@ function lowerLoneMay(
   // trigger that made the clause optional is already said by the engine's `castFree`, not a `may` of its own (whose answer `didPrevious` could not read).
   if (
     (clause?.verb === 'castFree' ||
+      clause?.verb === 'castHandOrGraveyardForLife' ||
       clause?.verb === 'castChosenGraveyardSpell' ||
       // Summon: Esper Valigarmanda (CR 608.2g): "You may cast an instant or sorcery card exiled with ~, and mana of any type can be spent to cast that spell."
       clause?.verb === 'castExiledWithPaying' ||

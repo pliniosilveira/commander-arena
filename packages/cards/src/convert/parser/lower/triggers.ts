@@ -2717,6 +2717,7 @@ function lowerTriggeredAbility(
       c.verb === 'castLinkedArtifactInstantOrSorcery' ||
       // Issue 100 (Baral and Kari Zev): "you may cast a spell ... from your hand without paying its mana cost. If you don't, ...": the engine's `castFree` asks (and may be declined).
       c.verb === 'castFree' ||
+      c.verb === 'castHandOrGraveyardForLife' ||
       // Yusri, Fortune's Flame (CR 118.9): "you may cast spells from your hand this turn without paying their mana costs" is a permission, no question of the ability's.
       c.verb === 'mayCastHandFree' ||
       // Issue 102 (Diviner of Mist): the engine's `castFree` of a card of the graveyard asks, and may be declined.

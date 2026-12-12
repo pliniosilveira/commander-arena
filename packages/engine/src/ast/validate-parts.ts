@@ -12875,7 +12875,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.lifeForMana !== undefined) {
         if (
           e.lifeForMana !== true ||
-          kindOf(objects) !== 'moved' ||
+          (kindOf(objects) !== 'moved' &&
+            // Anrakyr the Traveller: "an artifact spell from your hand or graveyard by paying life equal to its mana value".
+            !(
+              kindOf(objects) === 'choose' &&
+              (objects as ChooseSelector).filter?.zone === 'hand' &&
+              (objects as ChooseSelector).alsoGraveyard === true
+            )) ||
           e.energyForMana !== undefined ||
           e.payInstead !== undefined ||
           e.play !== undefined ||
