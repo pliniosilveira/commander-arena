@@ -15,7 +15,7 @@ import type { Lowering } from './types';
 export const DISTRIBUTE_COUNTERS: Lowering<IrClause, Effects> = {
   head: 'distributeCounters',
   id: 'lower.distribute-counters',
-  needs: ['effect:distributeCounters', 'selector:target'],
+  needs: ['effect:distributeCounters', 'effect:doubleCounters', 'selector:target'],
   lower(clause, ctx) {
     const to = operand(clause, 'to');
     const counter = arg(clause, 'counter');
@@ -28,7 +28,17 @@ export const DISTRIBUTE_COUNTERS: Lowering<IrClause, Effects> = {
     }
     // Numa, Joraga Chieftain (CR 603.12, 603.3d): in the reflexive ability of "you may pay {X}{X}" the X is the number paid, and the ability divides it as it goes on the stack.
     const reflexivePaid = ctx.owner === 'ability' && ctx.payXReflexive && count.kind === 'x';
-    if (ctx.owner !== 'spell' && !reflexivePaid) return failure(clause);
+    // Verdurous Gearhulk (CR 601.2d, 603.3d): a triggered ability divides a fixed number as it is put on the stack; the X an ability has is not announced, so it stays refused.
+    const fixedInAbility = ctx.owner === 'ability' && count.kind === 'number';
+    if (ctx.owner !== 'spell' && !reflexivePaid && !fixedInAbility) return failure(clause);
+    // Biogenic Upgrade (CR 701.10): ", then double the number of +1/+1 counters on each of those creatures" is of the kind just distributed.
+    const doubled = arg(clause, 'doubled');
+    if (
+      doubled !== undefined &&
+      (doubled.kind !== 'counterSpec' || doubled.name !== counter.name)
+    ) {
+      return failure(clause);
+    }
     const amount = lowerAmount(count, ctx, clause.rule);
     if (!amount.ok) return amount;
     const total: Amount = amount.value;
@@ -38,6 +48,15 @@ export const DISTRIBUTE_COUNTERS: Lowering<IrClause, Effects> = {
       ok: true,
       value: [
         { kind: 'distributeCounters', to: { kind: 'target', id: id.value }, counter: counter.name },
+        ...(doubled === undefined
+          ? []
+          : [
+              {
+                kind: 'doubleCounters' as const,
+                objects: { kind: 'target' as const, id: id.value },
+                counter: counter.name,
+              },
+            ]),
       ],
       rule: clause.rule,
     };
