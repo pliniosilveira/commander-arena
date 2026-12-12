@@ -4,7 +4,13 @@
  *
  * Every auto-pass is sent as an ordinary `pass` action, so replays stay exact.
  */
-import type { GameView, ObjectView, PriorityDecision, StepId } from '@commander-arena/engine';
+import type {
+  CardType,
+  GameView,
+  ObjectView,
+  PriorityDecision,
+  StepId,
+} from '@commander-arena/engine';
 
 export interface StopSettings {
   /** Stop at every priority point and hold priority after casting (Arena's Full Control). */
@@ -124,13 +130,20 @@ function isSpell(object: ObjectView): boolean {
  * ability is recognized by its rules text: an activated line ("cost: effect") whose effect names a target spell.
  */
 function answersOwnSpell(view: GameView, decision: PriorityDecision, top: ObjectView): boolean {
-  if (!isSpell(top) || !(top.types.includes('instant') || top.types.includes('sorcery'))) {
-    return false;
-  }
+  if (!isSpell(top)) return false;
+  const instantOrSorcery = top.types.includes('instant') || top.types.includes('sorcery');
+  const cards = ownCards(view);
   return decision.options.some((option) => {
-    if (option.kind !== 'activate') return false;
-    const source = view.battlefield.find((o) => o.id === option.object);
-    return source !== undefined && source.oracleText.split('\n').some(targetsSpellAbility);
+    if (option.kind === 'activate') {
+      const source = view.battlefield.find((o) => o.id === option.object);
+      return instantOrSorcery && source?.oracleText.split('\n').some(targetsSpellAbility) === true;
+    }
+    // Issue 964: an instant in hand that copies a spell (Choreographed Sparks: "Copy target instant or sorcery spell you control", "Copy target
+    // creature spell you control"; Twincast) is only useful while the player's own spell is still on the stack. A counterspell is not ("Counter
+    // target spell" names no copy), so the player's own spell still resolves without a click while they hold one (D-045).
+    if (option.kind !== 'castSpell') return false;
+    const card = cards.find((c) => c.id === option.object);
+    return card !== undefined && copiesSpell(card.oracleText, top);
   });
 }
 
@@ -138,6 +151,27 @@ const TARGETS_SPELL = /:[^.]*\btarget\b[^.]*\bspell\b/i;
 
 function targetsSpellAbility(line: string): boolean {
   return TARGETS_SPELL.test(line);
+}
+
+/** "Copy target [kinds] spell": the kinds of spell between "target" and "spell", in one sentence. */
+const COPIES_SPELL = /\bcopy target ([^.]*?)\bspell\b/gi;
+const SPELL_KINDS: readonly CardType[] = [
+  'instant',
+  'sorcery',
+  'creature',
+  'artifact',
+  'enchantment',
+  'planeswalker',
+];
+
+/** True when a sentence of the text copies a target spell that `top` can be: one of the kinds it names, or any spell when it names none. */
+function copiesSpell(text: string, top: ObjectView): boolean {
+  for (const match of text.matchAll(COPIES_SPELL)) {
+    const words = (match[1] ?? '').toLowerCase();
+    const kinds = SPELL_KINDS.filter((kind) => words.includes(kind));
+    if (kinds.length === 0 || kinds.some((kind) => top.types.includes(kind))) return true;
+  }
+  return false;
 }
 
 /**
