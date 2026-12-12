@@ -159,27 +159,39 @@ export function lowerSpellKeywordStatic(ability: Static): LowerResult<readonly A
     more.length > 0 ||
     statement.subject.det !== 'each' ||
     statement.subject.filter.controller !== 'you' ||
-    statement.condition !== undefined ||
     statement.also !== undefined ||
     statement.functionsIn !== undefined
   ) {
     return fail();
   }
+  // CR 611.3a, 613.8 (Abaddon the Despoiler): "During your turn, ...": the one condition read, the turn of the controller; the grant is looked at only while it holds.
+  if (statement.condition !== undefined && statement.condition.test.kind !== 'yourTurn') {
+    return fail();
+  }
   const blocked = missingFeatures([
     'ability:static',
     'static:grantKeywordToSpells',
+    ...(statement.condition === undefined ? [] : ['condition:yourTurn' as const]),
+    ...(effect.manaValueAtMost === undefined
+      ? []
+      : ['selector:manaValueAtMost' as const, 'amount:opponentsLifeLostThisTurn' as const]),
     // "has replicate. The replicate cost is equal to its mana cost" is the engine's Replicate with a cost taken from the spell.
     effect.keyword === 'replicateAtManaCost' ? 'keyword:replicate' : `keyword:${effect.keyword}`,
   ]);
   if (blocked.length > 0) return fail(blocked);
-  const what = lowerFilter(statement.subject);
-  if (!what.ok) return what;
+  const lowered = lowerFilter(statement.subject);
+  if (!lowered.ok) return lowered;
+  const what =
+    effect.manaValueAtMost === undefined
+      ? lowered.value
+      : { ...lowered.value, manaValueAtMost: { kind: effect.manaValueAtMost } };
   // "Cascade, cascade." (CR 702.85a, 702.85c): each instance of the keyword is a grant of its own, and each triggers separately.
   const grant: Ability = {
     kind: 'static',
+    ...(statement.condition === undefined ? {} : { condition: { kind: 'yourTurn' as const } }),
     static: {
       kind: 'grantKeywordToSpells',
-      what: what.value,
+      what,
       keyword:
         effect.keyword === 'casualty'
           ? { kind: 'casualty', count: effect.count ?? 0 }

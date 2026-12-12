@@ -538,6 +538,81 @@ export const STATIC_COLORLESS_SPELLS_FROM_HAND_HAVE_DOUBLE_CASCADE = defineRule<
   },
 });
 
+/**
+ * `static.spells-from-hand-with-mana-value-x-have-cascade`: "Spells you cast from your hand with mana value X or less have cascade, where X is the total amount of life your opponents have
+ * lost this turn." (Abaddon the Despoiler, said after "During your turn, ", CR 702.85a, 202.3, 119.3, 601.2a, 613.1f). A static ability of a permanent that gives cascade to the spells its
+ * controller casts from the hand whose mana value is at most the life every opponent has lost this turn added up, read as each spell is cast. The engine's `grantKeywordToSpells` of
+ * `cascade` with the filter `manaValueAtMost` of `opponentsLifeLostThisTurn`. Not read: another keyword, another zone, "or greater", another X (the life you lost, one opponent's), spells of
+ * other players, a quality of the spell other than its types, colors and subtypes.
+ */
+export const STATIC_SPELLS_FROM_HAND_MV_X_HAVE_CASCADE = defineRule<IrStatic>({
+  id: 'static.spells-from-hand-with-mana-value-x-have-cascade',
+  family: 'static',
+  leading: [],
+  cites: [
+    'CR 702.85a (Cascade)',
+    'CR 202.3 (Mana Value)',
+    'CR 119.3 (Life)',
+    'CR 601.2a (Casting Spells)',
+    'CR 613.1f (Interaction of Continuous Effects)',
+  ],
+  examples: [
+    'Spells you cast from your hand with mana value X or less have cascade, where X is the total amount of life your opponents have lost this turn.',
+    'Creature spells you cast from your hand with mana value X or less have cascade, where X is the total amount of life your opponents have lost this turn.',
+  ],
+  rejects: [
+    'Spells you cast from your hand with mana value X or less have cascade, where X is the total amount of life your opponents have lost this turn',
+    'Spells you cast from your hand with mana value X or less have cascade, where X is the total amount of life you have lost this turn.',
+    'Spells you cast from your hand with mana value X or less have cascade, where X is the total amount of life an opponent has lost this turn.',
+    'Spells you cast from your hand with mana value X or greater have cascade, where X is the total amount of life your opponents have lost this turn.',
+    'Spells you cast with mana value X or less have cascade, where X is the total amount of life your opponents have lost this turn.',
+    'Spells you cast from your graveyard with mana value X or less have cascade, where X is the total amount of life your opponents have lost this turn.',
+    'Spells you cast from your hand with mana value X or less have storm, where X is the total amount of life your opponents have lost this turn.',
+    'Spells your opponents cast from their hands with mana value X or less have cascade, where X is the total amount of life your opponents have lost this turn.',
+    'Spells you cast from your hand with mana value X or less have cascade.',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      quiet(
+        sequence(
+          spellSubject(undefined, { supertypes: true }),
+          literal(' you cast from your hand with mana value X or less have cascade, '),
+        ),
+      ),
+      literal('where X is the total amount of life your opponents have lost this turn.'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [[spells]] = r.value;
+    if (!Object.keys(spells).every((k) => ALLOWED.has(k) && k !== 'castFromHand')) {
+      return fail(ctx, pos);
+    }
+    const rule = 'static.spells-from-hand-with-mana-value-x-have-cascade';
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: { ...spells, castFromHand: true, controller: 'you' },
+      upTo: false,
+      plural: true,
+      other: false,
+      span: { start: pos, end: pos + spells.raw.length },
+      rule,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [
+          { kind: 'spellKeyword', keyword: 'cascade', manaValueAtMost: 'opponentsLifeLostThisTurn' },
+        ],
+        span: { start: pos, end: r.pos },
+        rule,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const SPELL_KEYWORD_GRANT_STATIC_RULES = [
   STATIC_SPELLS_YOU_CAST_GAIN_OFFSPRING,
   STATIC_SPELLS_YOU_CAST_HAVE_REPLICATE,
@@ -545,4 +620,5 @@ export const SPELL_KEYWORD_GRANT_STATIC_RULES = [
   STATIC_EACH_SPELL_YOU_CAST_HAS_REPLICATE,
   STATIC_PERMANENT_SPELLS_FROM_HAND_GAIN_EVOKE,
   STATIC_COLORLESS_SPELLS_FROM_HAND_HAVE_DOUBLE_CASCADE,
+  STATIC_SPELLS_FROM_HAND_MV_X_HAVE_CASCADE,
 ];

@@ -798,6 +798,8 @@ export function checkFilter(
       (a?.kind === 'manaValueOf' && a.of?.kind === 'moved') ||
       a?.kind === 'lifeGainedThisTurn' ||
       a?.kind === 'controllerLifeLostThisTurn' ||
+      // CR 119.3, 202.3 (Abaddon the Despoiler): "mana value X or less, where X is the total amount of life your opponents have lost this turn".
+      a?.kind === 'opponentsLifeLostThisTurn' ||
       // CR 107.3m: "with mana value X or less" in the enters trigger of the permanent itself: the X of the spell it came from (`validateCard` checks the trigger and the cost).
       a?.kind === 'enteredX' ||
       // CR 122.1, 603.10a (Puca's Covenant): "with mana value less than or equal to the number of counters on that creature": the permanent the trigger is about, as it last was.

@@ -32,3 +32,14 @@ describe('the next spell of a kind has cascade', () => {
     expect(json).toContain('"types":["creature"]');
   });
 });
+
+describe('Abaddon the Despoiler: cascade for the cheap spells cast from the hand during your turn', () => {
+  test('the real card reads as a conditional grantKeywordToSpells limited by the opponents\' life lost', () => {
+    const json = abilitiesOf('Abaddon the Despoiler');
+    expect(json).toContain('"grantKeywordToSpells"');
+    expect(json).toContain('"condition":{"kind":"yourTurn"}');
+    expect(json).toContain('"manaValueAtMost":{"kind":"opponentsLifeLostThisTurn"}');
+    expect(json).toContain('"castFromHand":true');
+    expect(json).toContain('"keyword":{"kind":"cascade"}');
+  });
+});

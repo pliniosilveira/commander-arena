@@ -181,6 +181,11 @@ export function playerToRightOf(state: GameState, seat: SeatId): SeatId | null {
   return null;
 }
 
+/** CR 119.3, 102.2: the life lost this turn by every opponent of `seat` still in the game, added up (`SeatState.lifeLostThisTurn`): "the total amount of life your opponents have lost this turn". */
+export function opponentsLifeLost(state: GameState, seat: SeatId): number {
+  return opponentsOf(state, seat).reduce((total, other) => total + getSeat(state, other).lifeLostThisTurn, 0);
+}
+
 /** Seats other than `seat` that are still in the game: "each opponent" (CR 102.2 for two seats, general here). */
 export function opponentsOf(state: GameState, seat: SeatId): SeatId[] {
   return state.seats.filter((s) => s.id !== seat && !s.hasLost).map((s) => s.id);

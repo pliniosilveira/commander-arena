@@ -3080,6 +3080,8 @@ export type IrStaticEffect =
       readonly count?: number;
       /** "Cascade, cascade." (Zhulodok, CR 702.85a): the keyword is given this many times (2), each an instance that triggers by itself; left out, once. */
       readonly times?: number;
+      /** "with mana value X or less, where X is the total amount of life your opponents have lost this turn" (Abaddon the Despoiler, CR 202.3, 119.3): the limit on the mana value of the spells, read as each is cast. */
+      readonly manaValueAtMost?: 'opponentsLifeLostThisTurn';
     }
   /**
    * "Elemental permanent spells you cast from your hand gain evoke {4} as you cast them." (CR 702.74a, 118.9, 601.2b): the permanent spells the subject names (a noun with the controller
