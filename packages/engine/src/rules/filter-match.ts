@@ -551,6 +551,8 @@ export function matchesFilterWith(
   if (filter.noAbilities === true && d.noAbilities !== true) return false;
   // CR 605.1 (Midnight Arsonist): "without mana abilities", as the caller worked it out.
   if (filter.noManaAbilities === true && d.noManaAbilities !== true) return false;
+  // CR 605.1 (Moonsilver Key): "with a mana ability", the opposite; unknown (left out) fails closed too.
+  if (filter.hasManaAbility === true && d.noManaAbilities !== false) return false;
   if (filter.colors && !filter.colors.every((c) => d.colors.includes(c))) return false;
   if (!compares(filter.power, d.power)) return false;
   // "Each creature with power of the chosen quality" (Zimone's Hypothesis): the power now is odd or even; 0 is even and so is any multiple of 2, negative or not.

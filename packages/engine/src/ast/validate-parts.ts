@@ -641,6 +641,9 @@ export function checkFilter(
   if (f.noManaAbilities !== undefined && f.noManaAbilities !== true) {
     issue(out, `${path}.noManaAbilities`, 'noManaAbilities must be true when present');
   }
+  if (f.hasManaAbility !== undefined && f.hasManaAbility !== true) {
+    issue(out, `${path}.hasManaAbility`, 'hasManaAbility must be true when present');
+  }
   if (f.hasMadness !== undefined && f.hasMadness !== true) {
     issue(out, `${path}.hasMadness`, 'hasMadness must be true when present');
   }
@@ -1412,7 +1415,8 @@ export const readsKeywords = (f: ObjectFilter): boolean =>
   f.keywords !== undefined ||
   f.notKeywords !== undefined ||
   f.noAbilities !== undefined ||
-  f.noManaAbilities !== undefined;
+  f.noManaAbilities !== undefined ||
+  f.hasManaAbility !== undefined;
 
 /** `diceResultCount` counts the dice whose result is even, or exactly a die result from 1. */
 /** A `countOf` that reads only the game as the effect runs: its filter has no target, no moved object, no trigger subject and no X (the shape `manaValueAtMost` takes, D-230). */

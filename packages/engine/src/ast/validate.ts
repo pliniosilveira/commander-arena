@@ -809,6 +809,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
             f.keywords !== undefined ||
             f.notKeywords !== undefined ||
             f.noManaAbilities !== undefined ||
+            f.hasManaAbility !== undefined ||
             f.targetsObject !== undefined ||
             f.abilitySource !== undefined ||
             readsCombatOrSource(f),
@@ -929,6 +930,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
             f.keywords !== undefined ||
             f.notKeywords !== undefined ||
             f.noManaAbilities !== undefined ||
+            f.hasManaAbility !== undefined ||
             f.targetsObject !== undefined ||
             readsCombatOrSource(f),
         )
