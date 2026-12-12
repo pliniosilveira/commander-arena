@@ -256,6 +256,12 @@ function spellKindsOf(
  * `spentRider` of a mana ability, the spell that mana is spent on having at least one of the card types and one of the creature types.
  */
 function spentRiderOf(clause: IrClause): ManaAbility['spentRider'] | null {
+  // "Spend this mana only to cast a legendary spell, and that spell can't be countered." (Delighted Halfling, Cavern of Souls, CR 101.2, 701.6a): the spell the mana is spent on (which the
+  // mana's own restriction names) can't be countered.
+  const uncounterable = clause.args.uncounterable;
+  if (uncounterable?.kind === 'flag' && uncounterable.value) {
+    return plainClause(clause) ? { spells: {}, grants: 'uncounterable' } : null;
+  }
   // "When you spend this mana to cast your commander, scry X, where X is the number of times it's been cast from the command zone this game" (stage P68,
   // D-229, CR 903.8): the spells are the caster's commanders and the scry is as many as the times that commander was cast from the command zone.
   const byCommander = clause.args.commanderCastScry;
@@ -695,6 +701,9 @@ function lowerManaAbility(
     typeof spentRider.grants === 'object' &&
     'exileLinked' in spentRider.grants
       ? (['ability:manaSpentRiderExile'] as const)
+      : []),
+    ...(spentRider !== undefined && spentRider !== null && spentRider.grants === 'uncounterable'
+      ? (['ability:manaSpentRiderUncounterable'] as const)
       : []),
     // Sunken Palace: the rider also names the abilities the mana is spent on, and copies them.
     ...(spentRider?.orAbility === true ? (['ability:manaSpentRiderCopyAbility'] as const) : []),

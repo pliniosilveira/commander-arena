@@ -263,6 +263,7 @@ export function colorSetAmongForSource(
   const ctx = {
     controller: controllerOf(state, source),
     source: source.id,
+    linkedExile: source.linkedExile ?? [],
     ...(chosen === undefined ? {} : { sourceChosen: chosen }),
   };
   const seen = new Set<Color>();
@@ -290,6 +291,7 @@ export function cardTypesAmongForSource(
   const ctx = {
     controller: controllerOf(state, source),
     source: source.id,
+    linkedExile: source.linkedExile ?? [],
     ...(chosen === undefined ? {} : { sourceChosen: chosen }),
   };
   const seen = new Set<string>();
@@ -478,6 +480,7 @@ export function differentNamesAmongForSource(
   const ctx = {
     controller: controllerOf(state, source),
     source: source.id,
+    linkedExile: source.linkedExile ?? [],
     ...(chosen === undefined ? {} : { sourceChosen: chosen }),
   };
   const seen = new Set<string>();

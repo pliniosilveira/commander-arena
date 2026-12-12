@@ -750,6 +750,11 @@ export interface StackData {
    */
   readonly hasteUntilEnd?: true;
   /**
+   * True when the spell "can't be countered" because of what was done as it was cast (CR 101.2, 701.6a): mana that carries an `uncounterable` rider was spent on it (Delighted Halfling,
+   * Cavern of Souls) or it was the spell a `nextSpellModifier` with `uncounterable` named (Mistrise Village). Read by `canBeCountered`. Absent otherwise, and for an ability.
+   */
+  readonly uncounterable?: true;
+  /**
    * How many mana with a `counters` rider were spent on the spell (issue 241, Opal Palace): the commander it becomes enters with that many times its casts from the command zone
    * (CR 903.8) more +1/+1 counters (`rules/zones.ts`). Absent when none, and for an ability.
    */
@@ -3569,6 +3574,8 @@ export type ContinuousChange =
       readonly grants?: 'storm' | 'cascade' | 'undaunted';
       /** "Can be cast as though it had flash" (Progenitor's Icon, CR 601.3b): the spell may be cast at the timing of an instant (`rules/legality.ts`). */
       readonly flash?: true;
+      /** "The next spell you cast this turn can't be countered" (Mistrise Village, CR 101.2): the spell gets `StackInfo.uncounterable` as it is cast (`rules/next-spell.ts`). */
+      readonly uncounterable?: true;
       /** What the source of the effect had chosen as the effect was made, for `chosenType` in `spells` (CR 607.2d). */
       readonly sourceChosen?: ChosenValues;
     }

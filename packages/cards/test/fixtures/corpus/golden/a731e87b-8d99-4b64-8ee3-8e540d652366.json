@@ -1,0 +1,17 @@
+{
+  "name": "Malakir Rebirth // Malakir Mire",
+  "group": "training",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Choose target creature. You lose 2 life. Until end of turn, that creature gains \"When ~ dies, return it to the battlefield tapped under its owner's control.\"",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "effect.lead-gain-becomes-subtype"
+    }
+  ],
+  "reasons": [],
+  "ast": "3a10d755"
+}

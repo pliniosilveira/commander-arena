@@ -3,8 +3,9 @@
  * permission to cast spells as though they had flash for the turn.
  */
 import { fail, pattern } from '../../combinators';
-import type { IrFlag, Span } from '../../ir/types';
-import { defineRule, quietly } from '../registry';
+import type { IrFlag, IrNoun, Span } from '../../ir/types';
+import { spellPhrase } from '../noun/phrases';
+import { defineRule, quietly, spanned } from '../registry';
 import { type Clauses, makeClause } from './operands';
 
 const MANA_VALUE = '(?:mana value ([1-9][0-9]*) or greater)';
@@ -307,8 +308,88 @@ export const EFFECT_SPEND_ONLY_LEGENDARY = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.spend-only-uncounterable`: "Spend this mana only to cast a legendary spell, and that spell can't be countered." (Delighted Halfling) and "Spend this mana only to cast a
+ * creature spell of the chosen type, and that spell can't be countered." (Cavern of Souls; CR 106.6, 205.4a, 607.2d, 101.2, 701.6a): the restriction of the mana and a rider, which says
+ * that the spell the mana is spent on can't be countered. Two clauses about the mana ability before them: the lowering gives the engine its `spendOnly` and its `spentRider` of
+ * `uncounterable`. Not read: another kind of spell, "spells" in the plural, an ability, "that spell" left out or changed, the rider alone, a trailing word.
+ */
+export const EFFECT_SPEND_ONLY_UNCOUNTERABLE = defineRule<Clauses>({
+  id: 'effect.spend-only-uncounterable',
+  family: 'effect',
+  leading: ['spend'],
+  cites: [
+    'CR 106.6 (Mana)',
+    'CR 205.4a (Supertypes)',
+    'CR 607.2d (Linked Abilities)',
+    'CR 101.2 (Golden Rules)',
+    'CR 701.6a (Counter)',
+    'CR 605.1a (Mana Abilities)',
+  ],
+  examples: [
+    "spend this mana only to cast a legendary spell, and that spell can't be countered",
+    "spend this mana only to cast a creature spell of the chosen type, and that spell can't be countered",
+  ],
+  rejects: [
+    "spend this mana only to cast a legendary creature spell, and that spell can't be countered",
+    "spend this mana only to cast legendary spells, and that spell can't be countered",
+    "spend this mana only to cast a creature spell, and that spell can't be countered",
+    "spend this mana only to cast a creature spell of the chosen type, and that creature can't be countered",
+    "spend this mana only to cast a legendary spell and that spell can't be countered",
+    "spend this mana only to cast a legendary spell, and that spell can't be countered and draw a card",
+    "spend this mana only to cast a creature spell of the chosen type or activate an ability, and that spell can't be countered",
+    'spend this mana only to cast a legendary spell, and that spell can be countered',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.spend-only-uncounterable';
+    const head = pattern(/spend this mana only to cast a /iu)(ctx, pos);
+    if (!head.ok) return head;
+    const legendary = pattern(/legendary spell(?![\p{L}\p{N}])/iu)(ctx, head.pos);
+    let end = head.pos;
+    let restriction: ReturnType<typeof makeClause>;
+    if (legendary.ok) {
+      end = legendary.pos;
+      const span = { start: pos, end };
+      restriction = makeClause(id, 'spendOnly', { legendary: flag(id, span) }, span);
+    } else {
+      const phrase = spanned(spellPhrase(false))(ctx, head.pos);
+      if (!phrase.ok) return fail(ctx, pos);
+      const filter = phrase.value.value;
+      // Only "a creature spell of the chosen type" (the creature type the permanent chose as it entered).
+      if (
+        filter.chosen !== 'type' ||
+        filter.types?.length !== 1 ||
+        filter.types[0] !== 'creature'
+      ) {
+        return fail(ctx, pos);
+      }
+      end = phrase.pos;
+      const noun: IrNoun = {
+        kind: 'noun',
+        det: 'each',
+        filter,
+        upTo: false,
+        plural: true,
+        other: false,
+        span: phrase.value.span,
+        rule: id,
+      };
+      restriction = makeClause(id, 'spendOnly', { spells: noun }, { start: pos, end });
+    }
+    const tail = pattern(/, and that spell can['\u2019]t be countered(?![\p{L}\p{N}])/iu)(ctx, end);
+    if (!tail.ok) return fail(ctx, pos);
+    const span = { start: pos, end: tail.pos };
+    return {
+      ok: true,
+      value: [restriction, makeClause(id, 'spentRider', { uncounterable: flag(id, span) }, span)],
+      pos: tail.pos,
+    };
+  },
+});
+
 export const SPEND_QUALITIES_EFFECT_RULES = [
   EFFECT_SPEND_ONLY_QUALITIES,
+  EFFECT_SPEND_ONLY_UNCOUNTERABLE,
   EFFECT_SPEND_ONLY_FROM_GRAVEYARD,
   EFFECT_SPEND_ONLY_CHOSEN_OR_LEGENDARY,
   EFFECT_SPEND_ONLY_NOT_OWNED,

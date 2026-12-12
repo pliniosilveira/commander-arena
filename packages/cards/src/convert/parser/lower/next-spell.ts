@@ -25,6 +25,17 @@ const NEXT_SPELL_MODIFIER: Lowering<IrClause, Effects> = {
         rule: clause.rule,
       };
     }
+    // Mistrise Village (CR 101.2, 701.6a): "The next spell you cast this turn can't be countered": any spell, once.
+    if (arg(clause, 'uncounterable')?.kind === 'flag') {
+      const blocked = missingFeatures(['ability:nextSpellUncounterable']);
+      if (blocked.length > 0)
+        return { ok: false, needs: blocked, at: clause.span, rule: clause.rule };
+      return {
+        ok: true,
+        value: [{ kind: 'nextSpellModifier', spells: {}, uncounterable: true }],
+        rule: clause.rule,
+      };
+    }
     const types = arg(clause, 'spells');
     // Võx, Child of the Collective (CR 702.125a): "the next artifact creature spell and the next Spacecraft spell you cast this turn have undaunted": the spell is a noun, read as
     // any filter of a spell (no zone and no kind of object on the stack: the effect describes a spell being cast).

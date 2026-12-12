@@ -468,8 +468,17 @@ export function checkDragonsEffect(
           );
         }
       }
-      if (e.lessGeneric === undefined && e.grants === undefined && e.flash !== true) {
-        issue(out, path, 'nextSpellModifier needs a reduction, a keyword or flash to grant');
+      if (
+        e.lessGeneric === undefined &&
+        e.grants === undefined &&
+        e.flash !== true &&
+        e.uncounterable !== true
+      ) {
+        issue(
+          out,
+          path,
+          'nextSpellModifier needs a reduction, a keyword, flash or "can\'t be countered" to grant',
+        );
       }
       if (e.lessGeneric !== undefined)
         checkAmount(e.lessGeneric, `${path}.lessGeneric`, scope, out);

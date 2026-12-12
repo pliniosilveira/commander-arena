@@ -1,0 +1,16 @@
+{
+  "name": "Disciple of Freyalise // Garden of Freyalise",
+  "group": "holdout",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "When ~ enters, you may sacrifice another creature. If you do, you gain X life and draw X cards, where X is that creature's power.",
+      "reason": "notRunnable",
+      "closestRule": "effect.player"
+    }
+  ],
+  "reasons": [],
+  "ast": "6458b1f9"
+}

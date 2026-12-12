@@ -1,0 +1,17 @@
+{
+  "name": "Mox Diamond",
+  "group": "training",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "If ~ would enter, you may discard a land card instead. If you do, put ~ onto the battlefield. If you don't, put it into its owner's graveyard.",
+      "reason": "unrecognised",
+      "slot": "condition",
+      "closestRule": "replacement.enters-tapped-if"
+    }
+  ],
+  "reasons": [],
+  "ast": "fe4bc891"
+}

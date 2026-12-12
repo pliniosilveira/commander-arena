@@ -840,6 +840,8 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
       const scry = rider.grants;
       if (
         scry !== 'haste' &&
+        // CR 101.2 (Delighted Halfling, Cavern of Souls): "and that spell can't be countered".
+        scry !== 'uncounterable' &&
         !(
           typeof scry === 'object' &&
           scry !== null &&
@@ -855,7 +857,7 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
         issue(
           out,
           `${path}.spentRider.grants`,
-          'a rider is haste, a scry of one or more, a scry or counters of the times the commander was cast, a copy of the spell or the exile of the spell',
+          'a rider is haste, "can\'t be countered", a scry of one or more, a scry or counters of the times the commander was cast, a copy of the spell or the exile of the spell',
         );
       }
       // Sunken Palace (CR 707.10): "to cast a spell or activate an ability, copy that spell or ability": any spell, and an ability, only for the copy.
@@ -886,6 +888,8 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
       } else {
         if (
           rider.orAbility !== true &&
+          // CR 101.2 (Delighted Halfling, Cavern of Souls): the spells of an `uncounterable` rider are the ones the mana's own `spendOnly` names.
+          rider.grants !== 'uncounterable' &&
           rider.spells.types === undefined &&
           rider.spells.subtypes === undefined &&
           rider.spells.sharesTypeWithCommander !== true &&

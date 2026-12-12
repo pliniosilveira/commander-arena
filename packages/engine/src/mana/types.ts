@@ -103,7 +103,7 @@ export interface ManaRider {
    * `exileLinked` (issue 121, Forger's Foundry): a triggered ability of `source` lets its controller exile the spell instead of putting it into its owner's graveyard as it resolves,
    * remembered as exiled with `source`.
    */
-  readonly kind: 'haste' | 'scry' | 'copy' | 'counters' | 'exileLinked';
+  readonly kind: 'haste' | 'uncounterable' | 'scry' | 'copy' | 'counters' | 'exileLinked';
   readonly types?: readonly string[];
   /** D-328: "a red instant or sorcery spell": the spell has one of these colors (`W`, `U`, `B`, `R`, `G`). */
   readonly colors?: readonly string[];

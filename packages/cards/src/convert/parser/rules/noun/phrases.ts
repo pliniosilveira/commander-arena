@@ -1128,6 +1128,32 @@ export function permanentPhrase(
       pos: r.pos,
     };
   };
+  // Mox Amber (CR 205.4, 205.2a, 106.1b): "legendary creatures and planeswalkers you control" is the same group said in the plural: the permanents that are legendary and are
+  // a creature or a planeswalker.
+  const legendaryCreaturesAndPlaneswalkers: Parser<IrFilter> = (ctx, pos) => {
+    const r = sequence(
+      literal('legendary creatures and planeswalkers'),
+      optional(CONTROL_SUFFIX, undefined),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const base = toFilter(
+      'battlefield',
+      { ...NO_PARTS, controller: r.value[1] },
+      ctx.text.slice(pos, r.pos),
+    );
+    return {
+      ok: true,
+      value: {
+        ...base,
+        supertypes: ['legendary'],
+        anyOf: [
+          { types: ['creature'], raw: 'creature' },
+          { types: ['planeswalker'], raw: 'planeswalker' },
+        ],
+      },
+      pos: r.pos,
+    };
+  };
   // Bag of Devouring (CR 111.1, 205.2a): "nontoken artifact or creature": "nontoken" is said once of the whole choice, so the permanent is not a token and is one of the types. Only
   // "nontoken" is shared this way; other modifiers before a choice ("tapped creature or planeswalker") stay unread.
   const nontokenChoice: Parser<IrFilter> = (ctx, pos) => {
@@ -1152,7 +1178,12 @@ export function permanentPhrase(
   // A choice of types is read for one object ("target artifact or enchantment"); plurals ("all
   // artifacts and enchantments") join with "and" and are not read.
   const phrase: Parser<IrFilter> = plural
-    ? choice(quiet(pluralAndOr), quiet(creaturesAndOtherPlaneswalkers), single)
+    ? choice(
+        quiet(legendaryCreaturesAndPlaneswalkers),
+        quiet(pluralAndOr),
+        quiet(creaturesAndOtherPlaneswalkers),
+        single,
+      )
     : choice(
         quiet(legendaryCreatureAndPlaneswalker),
         choose,

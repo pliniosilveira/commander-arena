@@ -6,7 +6,7 @@
  */
 import type { Effect } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
-import { allocateTimestamp, opponentsOf } from '../state/ops';
+import { allocateTimestamp, opponentsOf, patchObject } from '../state/ops';
 import type { ContinuousEffect, GameObject, GameState, ResolutionContext } from '../state/types';
 import { amountOf } from './amounts';
 import { matchesFilter, type SelectContext } from './select';
@@ -46,6 +46,7 @@ export function runNextSpellModifier(
       lessGeneric: less,
       ...(effect.grants === undefined ? {} : { grants: effect.grants }),
       ...(effect.flash === true ? { flash: true as const } : {}),
+      ...(effect.uncounterable === true ? { uncounterable: true as const } : {}),
       ...(chosen === undefined ? {} : { sourceChosen: chosen }),
     },
   };
@@ -99,6 +100,10 @@ export function applyNextSpellEffects(
   const used = appliesTo(state, seat, spell);
   if (used.length === 0) return state;
   let next = state;
+  // CR 101.2, 701.6a (Mistrise Village): "The next spell you cast this turn can't be countered": the spell on the stack remembers it.
+  if (used.some((e) => e.change.uncounterable === true) && spell.stack !== null) {
+    next = patchObject(next, spellId, { stack: { ...spell.stack, uncounterable: true } });
+  }
   const granted: ContinuousEffect[] = [];
   for (const e of used) {
     if (e.change.grants === undefined) continue;

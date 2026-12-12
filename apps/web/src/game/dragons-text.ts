@@ -384,6 +384,7 @@ export function spentRiderText(rider: {
   };
   readonly grants:
     | 'haste'
+    | 'uncounterable'
     | { readonly scry: number }
     | { readonly scryCommanderCasts: true }
     | { readonly countersCommanderCasts: true }
@@ -413,6 +414,8 @@ export function spentRiderText(rider: {
     const limit = ` with mana value ${spells.manaValueAtMost} or less`;
     return `When you spend this mana to cast ${/^[aeiou]/i.test(kinds[0] ?? '') ? 'an' : 'a'} ${kinds.join(' or ')} spell${limit}, you may exile that spell instead of putting it into its owner's graveyard as it resolves`;
   }
+  // CR 101.2 (Cavern of Souls): "that spell can't be countered" rides on the spend restriction; its own text is that clause.
+  if (grants === 'uncounterable') return "That spell can't be countered";
   const nouns = [...(spells.subtypes ?? []), ...(spells.types ?? [])];
   if (nouns.length === 0) return null;
   const phrase = `${nouns.join(' ')} spell`;
