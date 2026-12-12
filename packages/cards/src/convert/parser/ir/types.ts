@@ -3462,6 +3462,8 @@ export type IrStaticEffect =
       readonly milledThisTurn?: true;
       /** "If a spell cast this way would be put into your graveyard, exile it instead." (Kess, Dissident Mage, CR 614.1a): the engine's `exileInstead`. */
       readonly exileInstead?: true;
+      /** "with mana value less than or equal to the number of quest counters on ~" (Arcade Gannon, CR 202.3, 122.1): the engine's `manaValueAtMost`. */
+      readonly manaValueAtMost?: IrAmount;
     }
   /**
    * "During your turn, as long as you've sacrificed a nontoken permanent this turn, you may play cards exiled with ~." (Evendo Brushrazer, CR 607.2a, 601.2a, 305.1): the controller may

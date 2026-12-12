@@ -20,6 +20,7 @@ import {
   checkObjectSelector,
   checkPlayerSelector,
   checkRef,
+  checkStateAmount,
   declareTargets,
   filterSome,
   issue,
@@ -1345,6 +1346,18 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
             'the spell is a card in your graveyard: no zone, owner, controller, stackKind, or anything read from the game',
           );
         }
+      }
+      // CR 202.3 (Arcade Gannon): "with mana value less than or equal to the number of quest counters on this creature", read as the spell is cast.
+      if (s.manaValueAtMost !== undefined) {
+        if (s.cast === undefined || s.land === true) {
+          issue(out, `${path}.manaValueAtMost`, 'manaValueAtMost is only for a permission to cast');
+        }
+        checkStateAmount(
+          s.manaValueAtMost,
+          `${path}.manaValueAtMost`,
+          out,
+          'a graveyard permission',
+        );
       }
       if (s.putElsewhereThisTurn !== undefined) {
         if (s.putElsewhereThisTurn !== true) {
