@@ -1,0 +1,17 @@
+{
+  "name": "Mobilizer Mech",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "Whenever ~ becomes crewed, up to one other target Vehicle you control becomes an artifact creature until end of turn.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "effect.becomes-creature-with-keywords"
+    }
+  ],
+  "reasons": [],
+  "ast": "2435e8b9"
+}

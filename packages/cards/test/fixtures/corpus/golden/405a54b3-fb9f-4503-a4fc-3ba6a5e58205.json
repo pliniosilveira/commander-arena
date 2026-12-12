@@ -1,0 +1,17 @@
+{
+  "name": "Prodigy's Prototype",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Whenever one or more Vehicles you control attack, create a 1/1 colorless Pilot creature token with \"~ crews Vehicles as though its power were 2 greater.\"",
+      "reason": "unrecognised",
+      "slot": "token",
+      "closestRule": "effect.create-token-instead-with-treasure-on-roll"
+    }
+  ],
+  "reasons": [],
+  "ast": "6e7e4888"
+}

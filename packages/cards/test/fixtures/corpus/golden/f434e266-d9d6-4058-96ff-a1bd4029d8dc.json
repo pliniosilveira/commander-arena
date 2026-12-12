@@ -1,0 +1,17 @@
+{
+  "name": "Imposter Mech",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "You may have ~ enter as a copy of a creature an opponent controls, except it's a Vehicle artifact with crew 3 and it loses all other card types.",
+      "reason": "unrecognised",
+      "slot": "replacement",
+      "closestRule": "none"
+    }
+  ],
+  "reasons": [],
+  "ast": "3e822215"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Armed and Armored",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Vehicles you control become artifact creatures until end of turn. Choose a Dwarf you control. Attach any number of Equipment you control to it.",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "none"
+    }
+  ],
+  "reasons": [],
+  "ast": "06a723b1"
+}
