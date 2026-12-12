@@ -175,8 +175,8 @@ const SYNTHETIC: readonly Line[] = [
   {
     kind: 'instant',
     text: 'Entwine {2}',
-    expect: no('Entwine {2}', 'none'),
-    note: 'SYNTHETIC; Entwine chooses all the modes for a cost, which the engine does not run',
+    expect: { engine: 'entwine belongs to a modal spell with two or more modes' },
+    note: 'SYNTHETIC; Entwine is read; alone it has no modes to choose',
   },
   {
     kind: 'instant',

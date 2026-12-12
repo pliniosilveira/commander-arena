@@ -34,6 +34,7 @@ import {
   PREVENT_REFLECT_TRIPLE_JOINS,
 } from './segment-prevent-reflect';
 import { REVEAL_UNTIL_TRIPLE_JOINS } from './segment-reveal-until';
+import { SEARCH_INSTEAD_TRIPLE_JOINS } from './segment-search-instead';
 import { SEARCH_SPLIT_REST_JOIN } from './segment-search-rest';
 import { SUSPEND_GRANT_PAIR_JOINS, SUSPEND_GRANT_TRIPLE_JOINS } from './segment-suspend-grant';
 
@@ -383,6 +384,9 @@ const COPY_ABILITY_COPIES =
 /** Ulalek, Fused Atrocity (CR 707.10c): "copy all spells you control, then copy all other activated and triggered abilities you control." takes the sentence about the copies' new targets. */
 const COPY_ALL_ON_STACK =
   /(?:^|, )copy all spells you control, then copy all other activated and triggered abilities you control\.$/i;
+/** Display of Power (CR 707.10c): "Copy any number of target instant and/or sorcery spells." takes the sentence about the new targets of the copies. */
+const COPY_ANY_NUMBER_SPELLS =
+  /(?:^|, )copy any number of target instant and\/or sorcery spells\.$/i;
 
 /**
  * "Copy that spell for each other creature you control that the spell could target. Each copy targets a different one of those creatures." (Feather group 3, D-438, CR 707.10e): the
@@ -449,6 +453,18 @@ const HALF_COPY_END = /their toughness is half that creature['’]s toughness\.$
  * permanent.\"" (Nalfeshnee, CR 707.10f): the third sentence says what the token a copy of a permanent spell becomes has, so it is read with the copy (`effect.copy-spell`).
  */
 const COPY_GAINS_SENTENCE = /^if it['’]s a permanent spell, the copy gains haste and ["“].*["”]$/i;
+/**
+ * "Whenever you cast an instant or sorcery spell with a single target, you may copy it. If you do, those spells gain wither. You may choose new targets for the copy." (Spinerock Tyrant, CR 707.10,
+ * 613.1f): the second sentence says what the spell and its copy gain, so it is read with the copy (`effect.copy-spell`).
+ */
+const COPY_BOTH_GAIN_SENTENCE = /^if you do, those spells gain [^."“”]*\.$/i;
+const COPY_BOTH_GAIN_BEFORE = /(?:^|, )(?:you may )?copy (?:that spell|it)\.$/i;
+/**
+ * "Copy target creature spell you control. The copy gains haste and \"At the beginning of the end step, sacrifice this token.\"" (Choreographed Sparks, CR 707.10f): the second sentence says what
+ * the token the copy of the creature spell becomes has, so it is read with the copy (`effect.copy-spell`).
+ */
+const TARGET_COPY_GAINS_SENTENCE = /^the copy gains haste and ["“].*["”]$/i;
+const COPY_TARGET_CREATURE_END = /(?:^|, )copy target creature spell you control\.$/i;
 const COPY_WITH_NEW_TARGETS_END =
   /(?:^|, )copy (?:that spell|it)\.(?: you may choose new targets for the copy\.)?$/i;
 const COPY_THAT_SPELL_END = /(?:^|, )(?:then )?copy (?:that spell|it)\.$/i;
@@ -471,6 +487,9 @@ const BECOMES_CREATURE_WITH_END =
 /** "... becomes an X/X Elemental creature with trample and haste until end of turn, where X is the number of enchantments you control." (Destiny Spinner): the same, with X defined after the duration. */
 const BECOMES_CREATURE_WHERE_X_END =
   /\bbecomes an X\/X [^.]* creature with [^.]* until end of turn, where X is [^.]*\.$/i;
+/** "That land becomes a 0/0 Elemental creature with haste. It's still a land." (Waker of the Wilds, CR 205.1b): no duration; the second sentence goes with the first (`effect.that-land-becomes-creature-for-good`). */
+const THAT_LAND_BECOMES_CREATURE_END =
+  /^that land becomes an? \d+\/\d+ [^.]* creature with [^.]*\.$/i;
 
 /**
  * "You may choose new targets for target instant or sorcery spell. Then copy that spell. You may choose new targets for the copy." (Wild Ricochet, CR 115.7d, 707.10c): the second sentence
@@ -497,11 +516,15 @@ function newTargetsOf(text: string, before: Span | undefined, span: Span): boole
   if (CHOSEN_PUT_SENTENCE.test(said)) return PLAYER_RETURN_END.test(beforeText);
   if (NOT_COPIED_SENTENCE.test(said)) return COPY_IF_TARGETS.test(beforeText);
   if (COPY_TARGETS_TOKEN_SENTENCE.test(said)) return COPY_THAT_SPELL_END.test(beforeText);
+  if (COPY_BOTH_GAIN_SENTENCE.test(said)) return COPY_BOTH_GAIN_BEFORE.test(beforeText);
+  if (TARGET_COPY_GAINS_SENTENCE.test(said)) return COPY_TARGET_CREATURE_END.test(beforeText);
   if (COPY_GAINS_SENTENCE.test(said)) return COPY_WITH_NEW_TARGETS_END.test(beforeText);
   if (ROUND_UP_SENTENCE.test(said)) return HALF_COPY_END.test(beforeText);
   if (STILL_A_TYPE_SENTENCE.test(said))
     return (
-      BECOMES_CREATURE_WITH_END.test(beforeText) || BECOMES_CREATURE_WHERE_X_END.test(beforeText)
+      BECOMES_CREATURE_WITH_END.test(beforeText) ||
+      BECOMES_CREATURE_WHERE_X_END.test(beforeText) ||
+      THAT_LAND_BECOMES_CREATURE_END.test(beforeText)
     );
   if (NEW_TARGETS_SENTENCE.test(said)) return true;
   if (NEW_TARGET_ONE_SENTENCE.test(said)) return COPY_SELF_END.test(beforeText);
@@ -510,7 +533,8 @@ function newTargetsOf(text: string, before: Span | undefined, span: Span): boole
     (COPY_FOR_EACH.test(text.slice(before.start, before.end)) ||
       COPY_TWICE.test(text.slice(before.start, before.end)) ||
       COPY_ABILITY_COPIES.test(text.slice(before.start, before.end)) ||
-      COPY_ALL_ON_STACK.test(text.slice(before.start, before.end)))
+      COPY_ALL_ON_STACK.test(text.slice(before.start, before.end)) ||
+      COPY_ANY_NUMBER_SPELLS.test(text.slice(before.start, before.end)))
   );
 }
 
@@ -743,6 +767,9 @@ const SHARE_KEYWORD_SENTENCE =
 const THE_SAME_IS_TRUE_SENTENCE = /^the same is true for [^.]*\.$/i;
 const MANA_STAYS_SENTENCE =
   /^until end of turn, you don['’]t lose this mana as steps and phases end\.$/i;
+/** Avatar Roku, Firebender (CR 500.5a, 106.4): the same for the steps of combat, "Until end of combat, you don't lose this mana as steps end." */
+const MANA_STAYS_COMBAT_SENTENCE =
+  /^until end of combat, you don['’]t lose this mana as steps end\.$/i;
 
 /**
  * "Until end of turn, any time you could activate a mana ability, you may pay 1 life. If you do, add {C}." (Channel, CR 605.1a, 118.3): the second sentence is what the mana ability
@@ -1297,7 +1324,7 @@ const THEN_THAT_PLAYER_BOTTOM_RANDOM =
  * flashback the first gives costs, so the two are one instruction (`effect.gain-flashback-from-mana-cost`).
  */
 const GAINS_FLASHBACK =
-  /^each [^.,]* cards? in your graveyard gains flashback until end of turn\.$/i;
+  /^(?:each|target) [^.,]* cards? in your graveyard gains flashback until end of turn\.$/i;
 const FLASHBACK_COST_IS_MANA_COST = /^the flashback cost is equal to its mana cost\.$/i;
 /**
  * "Target creature card in your graveyard that's an artifact or that has mana value 3 or less gains escape until end of turn. The escape cost is equal to its mana cost plus exile two other
@@ -1840,6 +1867,19 @@ const CHOOSE_CREATURES_AND_PAY =
 const IF_YOU_DO_COPY_FOR_EACH = /^if you do, for each of those creatures, copy that spell\.$/i;
 const THE_COPY_TARGETS_THAT_CREATURE = /^the copy targets that creature\.$/i;
 
+/**
+ * "..., repeat the following process for each opponent in turn order. Reveal the top card of your library. That player may pay life equal to that card's mana value. If they do, exile that
+ * card. Otherwise, put it into your hand." (Protection Racket, CR 701.20a, 119.4, 101.4): five sentences, one instruction (`effect.repeat-process-reveal-pay-life`); the first follows the
+ * comma of a trigger.
+ */
+const REPEAT_PROCESS_EACH_OPPONENT =
+  /(?:^|, )repeat the following process for each opponent in turn order\.$/i;
+const REVEAL_YOUR_TOP_CARD = /^reveal the top card of your library\.$/i;
+const THAT_PLAYER_MAY_PAY_LIFE_MV =
+  /^that player may pay life equal to that card['’]s mana value\.$/i;
+const IF_THEY_DO_EXILE_THAT_CARD = /^if they do, exile that card\.$/i;
+const OTHERWISE_PUT_IT_INTO_YOUR_HAND = /^otherwise, put it into your hand\.$/i;
+
 function joinLookAtTop(text: string, spans: Span[]): Span[] {
   const out: Span[] = [];
   for (let i = 0; i < spans.length; i++) {
@@ -1847,6 +1887,23 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     const said = (span: Span | undefined, re: RegExp) =>
       span !== undefined && re.test(text.slice(span.start, span.end));
     const e = spans[i + 4];
+    // Protection Racket: the process repeated for each opponent, with its four steps.
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      c !== undefined &&
+      d !== undefined &&
+      e !== undefined &&
+      said(a, REPEAT_PROCESS_EACH_OPPONENT) &&
+      said(b, REVEAL_YOUR_TOP_CARD) &&
+      said(c, THAT_PLAYER_MAY_PAY_LIFE_MV) &&
+      said(d, IF_THEY_DO_EXILE_THAT_CARD) &&
+      said(e, OTHERWISE_PUT_IT_INTO_YOUR_HAND)
+    ) {
+      out.push({ start: a.start, end: e.end });
+      i += 4;
+      continue;
+    }
     // Vault 11: Voter's Dilemma: the vote for up to one creature, the draw if nobody was voted for and the destruction otherwise.
     if (
       a !== undefined &&
@@ -2217,6 +2274,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         ...PREVENT_REFLECT_TRIPLE_JOINS,
         ...CHOOSE_TARGET_REDIRECT_DIES_TRIPLE_JOINS,
         ...ASSIMILATE_TRIPLE_JOINS,
+        ...SEARCH_INSTEAD_TRIPLE_JOINS,
         ...REVEAL_UNTIL_TRIPLE_JOINS,
         ...SUSPEND_GRANT_TRIPLE_JOINS,
       ].some(([first, second, third]) => said(a, first) && said(b, second) && said(c, third))
@@ -2652,7 +2710,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, CAST_SPELL_FROM_YOUR_GRAVEYARD_FREE) && said(b, EXILE_THAT_SPELL_INSTEAD_YOUR)) ||
         (said(a, CAST_ANY_GRAVEYARD_SPELL_SPIRITS) && said(b, EXILE_THAT_SPELL_INSTEAD)) ||
         ((said(a, ADD_MANA_SENTENCE) || said(a, ADD_THAT_MUCH_SENTENCE)) &&
-          said(b, MANA_STAYS_SENTENCE)) ||
+          (said(b, MANA_STAYS_SENTENCE) || said(b, MANA_STAYS_COMBAT_SENTENCE))) ||
         (said(a, SHARE_KEYWORD_SENTENCE) && said(b, THE_SAME_IS_TRUE_SENTENCE)) ||
         (said(a, CHOOSE_ODD_OR_EVEN) && said(b, RETURN_CHOSEN_PARITY)) ||
         (said(a, CHOOSE_UP_TO_CREATURES) && said(b, DESTROY_THE_REST)) ||
@@ -2943,6 +3001,8 @@ export function splitSentences(text: string, start: number, end: number): Span[]
         ) ||
           // Issue 81 (White Sun's Twilight): a token's quoted ability ends with its period and the next sentence is the condition on X: `... "This token can't block." If X is 5 or more, ...`.
           /^\s+if x is\b/iu.test(text.slice(i + 1, end)) ||
+          // Issue 948 (Kuja, Genome Sorcerer): a token's quoted ability ends with its period and the next sentence is an instruction under a condition: `... "...each opponent." Then if you control four or more Wizards, transform ~.`.
+          /^\s+then if\b/iu.test(text.slice(i + 1, end)) ||
           // Issue 138 (Nettling Nuisance): a token's quoted ability ends with its period and the next sentence goads it for good: `... "This token can't block." The token is goaded for the rest of the game.`.
           /^\s+the tokens? (?:is|are) goaded for the rest of the game\.?$/iu.test(
             text.slice(i + 1, end),

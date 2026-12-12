@@ -265,7 +265,8 @@ test('a free cast: with the commander on the battlefield the spell is cast witho
   await expect(logText(page)).toContainText(`You cast ${spell} without paying its mana cost.`);
   const stack = page.getByRole('region', { name: 'Stack', exact: true });
   await expect(stack).toContainText(spell);
-  await expect(stack.getByText('free', { exact: true })).toBeVisible();
+  // The stack's top card is also drawn as a preview inside the panel, with the same badge: the first is the stack item's.
+  await expect(stack.getByText('free', { exact: true }).first()).toBeVisible();
   expect(errors).toEqual([]);
 });
 

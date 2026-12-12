@@ -17,6 +17,11 @@ import { type Clauses, DAMAGE_RECIPIENTS, operands, single } from './operands';
  * "damage equal to the number of creatures you control" (CR 120.3: the amount is worked out as the damage is dealt).
  */
 export const DAMAGE_AMOUNT = choice<IrAmount>(
+  // Crackle with Power (CR 107.3a): "five times X damage", before the number alone would read "five".
+  map(
+    sequence(family<IrAmount>('amount', { only: ['amount.times-x'] }), literal(' damage')),
+    ([amount]) => amount,
+  ),
   map(
     sequence(family<IrAmount>('amount', { only: NUMBER_OR_X }), literal(' damage')),
     ([amount]) => amount,

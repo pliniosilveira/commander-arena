@@ -58,6 +58,9 @@ const DRAWN_EVENTS: ReadonlySet<GameEvent['kind']> = new Set([
   'lifeChanged',
   'poisonChanged',
   'died',
+  // The dice overlay (issue 745): a roll is public and names no card.
+  'dieRolled',
+  'coinFlipped',
 ]);
 
 /**

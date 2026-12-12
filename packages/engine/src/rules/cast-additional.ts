@@ -34,6 +34,7 @@ import { controllerOf } from './control';
 import { derive } from './derive';
 import { discardCostDecision, discardObjects } from './discard-cost';
 import { exileCostDecision, exileKindPrompt, exileObjects } from './exile-cost';
+import { manaValueOfCost } from './mana-value';
 import { fail, ok, type Result } from './result';
 import {
   controlledCandidates,
@@ -345,6 +346,11 @@ function sacrificeChosen(
     if (done === null) return fail('That permanent cannot be sacrificed');
     next = done.state;
     events.push(...done.events);
+  }
+  // CR 118.8, 608.2h, 113.7a ("the sacrificed creature's power"): the spell remembers what was sacrificed for it, which `sacrificedCost` reads from last-known information.
+  const stack = next.objects[casting.object]?.stack;
+  if (stack !== undefined && stack !== null && casting.activation === null) {
+    next = patchObject(next, casting.object, { stack: { ...stack, sacrificedAsCost: chosen } });
   }
   return payOptionalSacrifice(next, events, finish);
 }
@@ -701,10 +707,10 @@ function payOptionalBlight(state: GameState, events: GameEvent[], finish: Finish
   const casting = state.casting;
   if (!casting) return fail('No cast in progress');
   if ((casting.extra?.blight ?? 0) === 0 || casting.extra === undefined) {
-    return finish(state, events);
+    return payOptionalEvidence(state, events, finish);
   }
   const legal = blightCandidates(state, casting.seat);
-  if (legal.length === 0) return finish(state, events);
+  if (legal.length === 0) return payOptionalEvidence(state, events, finish);
   return pause(
     {
       ...state,
@@ -745,7 +751,7 @@ export function answerBlightAdditional(
   const { blight, blightAsked: _asked, ...extra } = casting.extra;
   let next: GameState = { ...state, pending: null, casting: { ...casting, extra } };
   const [id] = chosen;
-  if (id === undefined) return finish(next, []);
+  if (id === undefined) return payOptionalEvidence(next, [], finish);
   if (blight === undefined || !blightCandidates(next, casting.seat).includes(id)) {
     return fail('That creature cannot be blighted');
   }
@@ -755,10 +761,91 @@ export function answerBlightAdditional(
   if (stack !== undefined && stack !== null) {
     next = patchObject(next, casting.object, { stack: { ...stack, blighted: true } });
   }
-  return finish(next, [
-    blightChosenEvent(casting.seat, casting.object, [id], false),
-    ...put.events,
-  ]);
+  return payOptionalEvidence(
+    next,
+    [blightChosenEvent(casting.seat, casting.object, [id], false), ...put.events],
+    finish,
+  );
+}
+
+/**
+ * CR 118.8, 601.2b, 601.2h, 701.59a, 701.59b: "As an additional cost to cast this spell, you may collect evidence 8." Once the mana is paid the caster chooses cards of their graveyard with
+ * total mana value 8 or greater to exile, or none; a caster whose graveyard cannot reach the amount can't choose to collect evidence and is asked nothing. An {X} in a card in a graveyard
+ * counts as 0 (CR 202.3e). The spell remembers that it was paid (`StackData.evidenced`), which the condition `additionalCostPaid` reads ("if evidence was collected", CR 701.59c). `cancel`
+ * rewinds the cast (CR 733).
+ */
+function payOptionalEvidence(state: GameState, events: GameEvent[], finish: Finish): Result {
+  const casting = state.casting;
+  if (!casting) return fail('No cast in progress');
+  const amount = casting.extra?.collectEvidence ?? 0;
+  if (amount === 0 || casting.extra === undefined) return finish(state, events);
+  const graveyard = exilable(state, casting.seat, casting.object);
+  const values = evidenceValues(state, graveyard);
+  const total = graveyard.reduce((n, id) => n + (values[id] ?? 0), 0);
+  // CR 701.59b: unable to exile cards with total mana value N or greater: the player can't choose to collect evidence.
+  if (total < amount) return finish(state, events);
+  return pause(
+    {
+      ...state,
+      casting: {
+        ...casting,
+        stage: 'exile',
+        extra: { ...casting.extra, evidenceAsked: true },
+      },
+    },
+    events,
+    {
+      kind: 'chooseCards',
+      seat: casting.seat,
+      source: casting.object,
+      purpose: 'exile',
+      zone: 'graveyard',
+      legal: graveyard,
+      min: 0,
+      max: graveyard.length,
+      reveal: true,
+      prompt: `You may collect evidence ${amount}: exile cards with total mana value ${amount} or greater from your graveyard, or none.`,
+      forCost: true,
+      minTotalManaValue: { amount, values },
+    },
+  );
+}
+
+/** The mana value of each card, as a card in a graveyard has it: an {X} in its cost counts as 0 (CR 202.3e). */
+function evidenceValues(state: GameState, cards: readonly ObjectId[]): Record<ObjectId, number> {
+  return Object.fromEntries(
+    cards.map((id) => {
+      const card = state.objects[id];
+      return [id, card === undefined ? 0 : manaValueOfCost(derive(state, card).manaCost, card)];
+    }),
+  );
+}
+
+/** The answer to the question of the optional collect evidence of a spell's additional cost: none declines it; cards of at least the total mana value are exiled and the spell remembers it. */
+function answerEvidence(state: GameState, chosen: readonly ObjectId[], finish: Finish): Result {
+  const casting = state.casting;
+  if (casting?.extra?.evidenceAsked !== true || casting.extra.collectEvidence === undefined) {
+    return fail('No cards are being exiled to collect evidence');
+  }
+  const { collectEvidence: amount, evidenceAsked: _asked, ...extra } = casting.extra;
+  const next: GameState = { ...state, pending: null, casting: { ...casting, extra } };
+  if (chosen.length === 0) return finish(next, []);
+  const legal = exilable(next, casting.seat, casting.object);
+  const values = evidenceValues(next, chosen);
+  if (
+    !chosen.every((id) => legal.includes(id)) ||
+    chosen.reduce((n, id) => n + (values[id] ?? 0), 0) < amount
+  ) {
+    return fail('Those cards do not have total mana value high enough to collect evidence');
+  }
+  const moved = exileObjects(next, chosen);
+  if (moved === null) return fail('Those cards cannot be exiled');
+  const stack = moved.state.objects[casting.object]?.stack;
+  const done =
+    stack === undefined || stack === null
+      ? moved.state
+      : patchObject(moved.state, casting.object, { stack: { ...stack, evidenced: true } });
+  return finish(done, moved.events);
 }
 
 /** The answer to the exile question of an escape cost; the caller checked it against the decision. */
@@ -766,6 +853,8 @@ export function answerExile(state: GameState, chosen: readonly ObjectId[], finis
   if (state.casting?.stage !== 'exile' || state.casting.activation !== null) {
     return fail('No cards are being exiled for a spell');
   }
+  // CR 701.59a: the question of "you may collect evidence N" has its own answer.
+  if (state.casting.extra?.evidenceAsked === true) return answerEvidence(state, chosen, finish);
   return exileChosen({ ...state, pending: null }, [], chosen, finish);
 }
 

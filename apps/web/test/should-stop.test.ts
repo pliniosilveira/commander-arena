@@ -345,6 +345,64 @@ describe('the stack', () => {
     });
   });
 
+  describe('an instant in hand that copies your own spell (Choreographed Sparks, issue 964)', () => {
+    const sparks: ObjectView = {
+      ...card(30, ['instant']),
+      name: 'Choreographed Sparks',
+      oracleText:
+        'This spell can\'t be copied.\nChoose one or both —\n• Copy target instant or sorcery spell you control. You may choose new targets for the copy.\n• Copy target creature spell you control. The copy gains haste and "At the beginning of the end step, sacrifice this token."',
+    };
+    const twincast: ObjectView = {
+      ...card(31, ['instant']),
+      name: 'Twincast',
+      oracleText: 'Copy target instant or sorcery spell. You may choose new targets for the copy.',
+    };
+    const counter: ObjectView = {
+      ...card(32, ['instant']),
+      name: 'Counterspell',
+      oracleText: 'Counter target spell.',
+    };
+    const onStack = (types: ObjectView['types']) =>
+      view({
+        step: 'precombatMain',
+        stack: [{ ...mySpell, types }],
+        hand: [sparks, twincast, counter],
+        options: [{ kind: 'pass' }, cast(sparks)],
+      });
+
+    test('stops on your instant, sorcery or creature spell, so you can copy it', () => {
+      expect(shouldStop(onStack(['instant']), DEFAULT_STOPS)).toBe(true);
+      expect(shouldStop(onStack(['sorcery']), DEFAULT_STOPS)).toBe(true);
+      expect(shouldStop(onStack(['creature']), DEFAULT_STOPS)).toBe(true);
+    });
+
+    test('does not stop for a spell it cannot target (an artifact spell)', () => {
+      expect(shouldStop(onStack(['artifact']), DEFAULT_STOPS)).toBe(false);
+    });
+
+    test('a copy of any instant or sorcery spell (Twincast) stops too; a counterspell does not', () => {
+      const only = (o: ObjectView) =>
+        view({
+          step: 'precombatMain',
+          stack: [{ ...mySpell, types: ['instant'] }],
+          hand: [o],
+          options: [{ kind: 'pass' }, cast(o)],
+        });
+      expect(shouldStop(only(twincast), DEFAULT_STOPS)).toBe(true);
+      expect(shouldStop(only(counter), DEFAULT_STOPS)).toBe(false);
+    });
+
+    test('does not stop when the card cannot be cast now', () => {
+      const v = view({
+        step: 'precombatMain',
+        stack: [{ ...mySpell, types: ['instant'] }],
+        hand: [sparks],
+        options: [{ kind: 'pass' }],
+      });
+      expect(shouldStop(v, DEFAULT_STOPS)).toBe(false);
+    });
+  });
+
   test('a main-phase stop does not fire while the stack is non-empty and you have no response', () => {
     expect(shouldStop(view({ step: 'precombatMain', stack: [mySpell] }), DEFAULT_STOPS)).toBe(
       false,

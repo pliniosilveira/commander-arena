@@ -243,6 +243,17 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
     if (clause.args.sameSource !== undefined && !sameSourceHolds(clauses, i)) {
       return { ok: false, needs: [], at: clause.span, rule: clause.rule };
     }
+    // CR 608.2c (Grime Gorger): "for each card exiled this way" counts the cards the instruction before it exiled; after anything else it names nothing (the amount of a cost reduction
+    // is read by the static ability's own lowering), so the clause is refused.
+    if (
+      Object.values(clause.args).some((a) => a.kind === 'exiledAsCost') &&
+      !(
+        ctx.lastEffectKind === 'exile' ||
+        (ctx.lastEffectKind === 'moveToZone' && ctx.lastMovedToExile)
+      )
+    ) {
+      return { ok: false, needs: [], at: clause.span, rule: clause.rule };
+    }
     const lowered = lowerClause(clause, ctx);
     if (!lowered.ok) return lowered;
     // CR 608.2d (Stinging Study): the commander mana value is chosen once, before the first effect that reads it.
@@ -287,6 +298,7 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
     const lastLowered = lowered.value[lowered.value.length - 1];
     // Dihada (CR 608.2c): "for each card put into your graveyard this way" after a reveal whose rest went into the graveyard.
     ctx.lastLookRestMoved = lastLowered?.kind === 'lookAtTop' && lastLowered.movedIsRest === true;
+    ctx.lastMovedToExile = lastLowered?.kind === 'moveToZone' && lastLowered.to === 'exile';
     ctx.lastCounteredGroup =
       lastLowered?.kind === 'addCounters' && lastLowered.objects.kind === 'each'
         ? lastLowered.objects
@@ -330,6 +342,15 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
         ? true
         : ctx.manifestedCreature && (e.kind === 'addCounters' || e.kind === 'turnFaceUp'),
     );
+    // CR 400.7j: "return it to the battlefield, then create a Role token attached to it": the object that one return made.
+    // A mill after the choice makes "those cards" the milled ones (`amount.milled-value-this-way`).
+    if (lowered.value.some((e) => e.kind === 'mill')) ctx.chosenCardsSlot = null;
+    ctx.returnedToBattlefield =
+      lowered.value.length === 1 &&
+      lowered.value[0]?.kind === 'moveToZone' &&
+      lowered.value[0].to === 'battlefield' &&
+      (lowered.value[0].objects.kind === 'triggerCard' ||
+        lowered.value[0].objects.kind === 'target');
     noteTokensMade(lowered.value, ctx);
     noteMoved(lowered.value, ctx);
     noteExiledOwnGraveyards(clause, lowered.value, ctx);
@@ -440,7 +461,11 @@ function lowerUnless(sentence: IrSentence, ctx: LowerContext): LowerResult<Effec
   // Enchanter's Bane (CR 109.4, 118.12a): "... deals damage ... to its controller unless that player sacrifices it": "that player" is the player the instruction was said of.
   const said = body.value.length === 1 ? body.value[0] : undefined;
   if (said?.kind === 'dealDamage' && said.to.kind === 'controllerOf') ctx.lastPlayer = said.to;
-  const player = playerSelectorOf(test.who, ctx);
+  // "Each player loses 4 life unless they sacrifice a nontoken creature of their choice." (Bellowing Mauler, CR 101.4, 118.12a, 608.2d): "they" are the players the instruction was said of;
+  // each in turn order does the whole thing as themselves (the engine's `forEachPlayer` that runs as each: the payer and the one who loses the life are "you").
+  const group = unlessGroup(test, body.value);
+  const player =
+    group === null ? playerSelectorOf(test.who, ctx) : { ok: true as const, value: YOU };
   if (!player.ok) return player;
   const cost: Cost[] = [];
   for (const item of test.cost) {
@@ -467,11 +492,44 @@ function lowerUnless(sentence: IrSentence, ctx: LowerContext): LowerResult<Effec
     player: player.value,
     cost,
     ...(orCost.length === 0 ? {} : { orCosts: [orCost] }),
-    effect: oneEffect(body.value),
+    effect: group === null ? oneEffect(body.value) : { ...group.effect, player: YOU },
     ...(clause.optional ? { optional: true as const } : {}),
     ...(test.repeat === true ? { repeat: true as const } : {}),
   };
+  if (group !== null) {
+    const blockedEach = missingFeatures(['effect:forEachPlayer']);
+    if (blockedEach.length > 0) return { ...refuse(sentence), needs: blockedEach };
+    const each: Effect = {
+      kind: 'forEachPlayer',
+      players: group.effect.player,
+      runsAs: 'each',
+      effect,
+    };
+    return { ok: true, value: [each], rule: clause.rule };
+  }
   return { ok: true, value: [effect], rule: clause.rule };
+}
+
+const YOU = { kind: 'you' } as const;
+
+/**
+ * The instruction of an "unless" whose payer is "they" or "that player" of a group the instruction names ("Each player loses 4 life unless they sacrifice a creature"): one life or mill
+ * effect of every player or every opponent, paid for by a sacrifice of a kind of permanent. The engine runs it for each player on their own, so the payer is that player; null for any other sentence.
+ */
+function unlessGroup(
+  test: Extract<NonNullable<IrClause['condition']>['test'], { kind: 'unlessPays' }>,
+  body: readonly Effect[],
+): { readonly effect: Extract<Effect, { kind: 'loseLife' | 'gainLife' | 'mill' }> } | null {
+  const [only] = body;
+  if (body.length !== 1 || only === undefined) return null;
+  if (test.who.det !== 'anaphor' || !/^(?:they|that player)$/iu.test(test.who.filter.raw.trim())) {
+    return null;
+  }
+  if (test.repeat === true || (test.orCost ?? []).length > 0) return null;
+  if (test.cost.some((c) => c.kind !== 'sacrifice' || c.what.det === 'anaphor')) return null;
+  if (only.kind !== 'loseLife' && only.kind !== 'gainLife' && only.kind !== 'mill') return null;
+  if (only.player.kind !== 'eachPlayer' && only.player.kind !== 'eachOpponent') return null;
+  return { effect: only };
 }
 
 /**
@@ -2026,6 +2084,60 @@ function lowerAndMay(sentence: IrSentence, ctx: LowerContext): LowerResult<Effec
     value: [...done.value, { kind: 'may', effect: only }],
     rule: sentence.clauses[0]?.rule ?? sentence.rule,
   };
+}
+
+/**
+ * "You may return another creature you control to its owner's hand, then put a number of +1/+1 counters equal to that creature's power on ~." (First Responder, CR 608.2d, 608.2h,
+ * 113.7a, 400.7): the engine's `may` of the choosing return, then the counters, whose amount reads the returned creature as it last was on the battlefield (`movedFrom`; a declined
+ * offer returns nothing, so the amount is 0). The "you may" of the trigger covers both clauses as the text is read; the second is not a question of its own. Only as the first
+ * instruction of the body, where nothing before it can have moved something the amount would read; null when the sentence is not such an offer, any other reading is refused.
+ */
+function lowerMayReturnThen(sentence: IrSentence, ctx: LowerContext): LowerResult<Effects> | null {
+  const [offer, then, ...more] = sentence.clauses;
+  if (
+    offer?.verb !== 'return' ||
+    then?.verb !== 'addCounters' ||
+    more.length > 0 ||
+    !offer.optional ||
+    !then.optional ||
+    offer.connector !== 'then'
+  ) {
+    return null;
+  }
+  const objects = offer.args.objects;
+  if (
+    sentence.condition !== undefined ||
+    sentence.instead === true ||
+    sentence.otherwise === true ||
+    sentence.where !== undefined ||
+    sentence.reflexive === true ||
+    sentence.delayed !== undefined ||
+    sentence.mayBy !== undefined ||
+    offer.condition !== undefined ||
+    offer.duration !== undefined ||
+    then.condition !== undefined ||
+    then.duration !== undefined ||
+    ctx.lowered > 0 ||
+    objects?.kind !== 'noun' ||
+    objects.ref === undefined
+  ) {
+    return refuse(sentence);
+  }
+  const blocked = missingFeatures(['effect:may', 'selector:movedFrom']);
+  if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+  const returned = lowerClauses([{ ...offer, optional: false }], ctx);
+  if (!returned.ok) return returned;
+  const [only, ...rest] = returned.value;
+  if (only?.kind !== 'moveToZone' || only.objects.kind !== 'choose' || rest.length > 0) {
+    return refuse(sentence);
+  }
+  ctx.movedFromRef = objects.ref;
+  const counters = lowerClauses([{ ...then, optional: false }], ctx);
+  ctx.movedFromRef = null;
+  if (!counters.ok) return counters;
+  const [put, ...others] = counters.value;
+  if (put?.kind !== 'addCounters' || others.length > 0) return refuse(sentence);
+  return { ok: true, value: [{ kind: 'may', effect: only }, put], rule: offer.rule };
 }
 
 /**
@@ -4262,7 +4374,13 @@ function countsWhatHappened(
     case 'milledLand':
     case 'milledValue':
       // Stage P52 (D-210): "equal to the total mana value of those cards": the cards a mill before it milled.
-      return earlier.verb === 'mill';
+      // Command the Dreadhorde (CR 202.3, 608.2c): or the cards an "any number of target ... cards in graveyards" sentence before it chose (the lowering reads them as that slot's targets).
+      return (
+        earlier.verb === 'mill' ||
+        (earlier.verb === 'chooseTarget' &&
+          earlier.args.what?.kind === 'noun' &&
+          earlier.args.what.rule === 'noun.any-number-target-cards-in-graveyards')
+      );
     case 'cardsRevealed':
       // Audacious Reshapers (CR 701.20a, 608.2c): "the number of cards revealed this way": a `revealUntil` before it in the same text.
       return earlier.verb === 'revealUntil';
@@ -5602,6 +5720,13 @@ function lowerStep(
         ? { whereRead: true as const }
         : {}),
     };
+  }
+  // "You may return another creature you control to its owner's hand, then put ... counters equal to that creature's power on ~." (First Responder, CR 608.2h, 113.7a).
+  const returnThen = lowerMayReturnThen(sentence, ctx);
+  if (returnThen !== null) {
+    if (!returnThen.ok) return stop(returnThen);
+    steps.push({ effects: returnThen.value, replaceable: false });
+    return { last: i };
   }
   // "You may shuffle." (stage P63, D-216, CR 608.2d): an offer nothing follows, so nothing asks whether it was done.
   const lone = lowerLoneMay(sentence, ctx, sentences[i + 1]);

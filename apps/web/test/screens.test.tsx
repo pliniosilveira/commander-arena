@@ -96,12 +96,14 @@ describe('Menu', () => {
     expect(out).toContain('Play a game');
     expect(out).toContain('Start game');
     expect(out).toContain('My Decks');
+    expect(out).toContain('>Precons<');
     expect(out).toContain('Seed');
     expect(out).toContain('Free first mulligan');
     expect(out).not.toContain('Import a deck');
     expect(out).not.toContain('role="dialog"');
     expect(out).not.toContain(snapshot.name);
-    expect(out).toContain('How to play this build');
+    expect(out).not.toContain('How to play this build');
+    expect(out).toContain('data-testid="joke-box"');
     expect(out).not.toContain('<details open');
     // The support box opens the sponsors page in a new tab and says the game is free for everyone.
     expect(out).toContain(`href="${SPONSOR_URL}" target="_blank" rel="noopener noreferrer"`);
@@ -349,12 +351,12 @@ describe('a game with several opponents', () => {
     expect(store.getState().table).toBeNull();
   });
 
-  test('a two-player game stays on the playing screen with no table', async () => {
+  test('a two-player game starts on the table screen, with no table of its own', async () => {
     const store = createAppStore({ client: new GameHost({ clock: () => 0 }) });
     await store
       .getState()
       .startGame({ seed: 7, humanDeck: 'white-knights', aiDeck: 'swamp-forest' });
-    expect(store.getState().screen).toBe('playing');
+    expect(store.getState().screen).toBe('table');
     expect(store.getState().table).toBeNull();
   });
 });

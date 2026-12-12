@@ -20,12 +20,13 @@ import {
   answerSacrificeCost,
   answerTapCost,
   answerUntapCost,
+  answerWaterbend,
   beginActivate,
 } from './rules/activate';
 import { activationRefusal } from './rules/activate-legality';
 import { isArrangement } from './rules/arrange';
 import { protectorChosenEvent, setProtector } from './rules/battle-protector';
-import { coversCardTypes } from './rules/card-types-choice';
+import { coversCardTypes, onePerCardType } from './rules/card-types-choice';
 import { acceptCascade, declineCascade } from './rules/cascade-cast';
 import {
   answerBuyback,
@@ -1001,6 +1002,8 @@ function validCardsChoice(
   if (d.shareLandType !== undefined && !sharesLandType(chosen, d.shareLandType)) return false;
   // CR 205.2a: "with four or more card types among them": the cards chosen together have that many different card types, or none are chosen.
   if (d.minCardTypes !== undefined && !coversCardTypes(chosen, d.minCardTypes)) return false;
+  // CR 205.2a (Grime Gorger): "up to one card of each card type": no two cards chosen share a card type.
+  if (d.onePerCardType !== undefined && !onePerCardType(chosen, d.onePerCardType)) return false;
   // CR 201.2b (Eerie Ultimatum): "with different names": no two cards chosen share a name.
   if (
     d.distinctNames !== undefined &&
@@ -1012,6 +1015,15 @@ function validCardsChoice(
   if (
     d.totalManaValue !== undefined &&
     chosen.reduce((n, id) => n + (d.totalManaValue?.values[id] ?? 0), 0) > d.totalManaValue.limit
+  ) {
+    return false;
+  }
+  // CR 701.59a (collect evidence): the cards exiled together have total mana value at least the amount, or none are (the player declines).
+  if (
+    d.minTotalManaValue !== undefined &&
+    chosen.length > 0 &&
+    chosen.reduce((n, id) => n + (d.minTotalManaValue?.values[id] ?? 0), 0) <
+      d.minTotalManaValue.amount
   ) {
     return false;
   }
@@ -1352,6 +1364,8 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
       }
       // CR 118.3, 122.1: the permanent a counter is removed from to pay "Remove two +1/+1 counters from among creatures you control".
       if (d.purpose === 'removeCountersCost') return answerRemoveCounters(state, action.objects);
+      // CR 701.67a: the artifacts and creatures tapped for the generic mana of a waterbend cost.
+      if (d.purpose === 'waterbendCost') return answerWaterbend(state, action.objects);
       // CR 701.26b: the permanents untapped to pay "Untap two tapped creatures you control".
       if (d.purpose === 'untapCost') return answerUntapCost(state, action.objects);
       // D-139: the permanents returned to their owners' hands to pay "Return an artifact you control to its owner's hand".

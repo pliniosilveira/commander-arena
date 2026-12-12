@@ -8,6 +8,7 @@ import type { Effect } from '../ast/types';
 import type { SeatId } from '../ids';
 import { allocateTimestamp } from '../state/ops';
 import type { ChosenTarget, ContinuousEffect, GameObject, GameState } from '../state/types';
+import { amountOf } from './amounts';
 import { matchesFilter, resolvePlayers, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
 
@@ -19,6 +20,8 @@ export function runPlayerSpellsCostLess(
   targets: readonly ChosenTarget[],
 ): StepOutcome {
   let next = state;
+  // CR 608.2h, 611.2c: an amount (Rowan, Scion of War: "the amount of life you lost this turn") is worked out once, as the effect resolves.
+  const less = Math.max(0, amountOf(state, node.amount, ctx, targets));
   const made: ContinuousEffect[] = [];
   for (const seat of resolvePlayers(state, node.player, ctx, targets)) {
     const [timestamp, stamped] = allocateTimestamp(next);
@@ -36,7 +39,7 @@ export function runPlayerSpellsCostLess(
               seat: ctx.controller,
               turnsTaken: (next.seats[ctx.controller]?.turnsTaken ?? 0) + 1,
             },
-      change: { kind: 'spellsCostLess', seat, spells: node.spells, lessGeneric: node.amount },
+      change: { kind: 'spellsCostLess', seat, spells: node.spells, lessGeneric: less },
     });
   }
   return done({ ...next, continuousEffects: [...next.continuousEffects, ...made] });

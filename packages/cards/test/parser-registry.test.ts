@@ -183,6 +183,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Gisa deck, group 5 (D-482).
   'replacement.escapes-with-counters': asIs,
   'static.no-maximum-hand-size': asIs,
+  'static.each-creature-spell-has-blitz': asIs,
+  'static.blitz-costs-cost-less': asIs,
   'static.devotion-bonus': asIs,
   // Stage P24: the play rules are lines of their own.
   'static.additional-land': asIs,
@@ -360,6 +362,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.pay-life-alt-cost': asIs,
   'static.pay-mana-alt-cost': asIs,
   'static.spells-have-affinity': asIs,
+  // Long-Lost Lances (CR 301.5): the creatures of a group that have an Equipment attached.
+  'noun.creatures-that-are-equipped': permanent((e) => `${cap(e)} have first strike.`),
   'noun.each-creature-enchanted-by-you': permanent(
     (e) => `${cap(e)} can't attack you or planeswalkers you control.`,
   ),
@@ -410,6 +414,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Chandra, Fire of Kaladesh (CR 120.3, 603.4): the damage the permanent dealt this turn, as an intervening "if".
   'condition.self-has-dealt-damage-this-turn': permanent(
     (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
+  ),
+  // Wave of Rats (CR 510.2, 603.10a): "it" is the creature of its own dies ability.
+  'condition.self-dealt-combat-damage-to-player-this-turn': permanent(
+    (e) => `When ~ dies, if ${e}, you gain 1 life.`,
   ),
   // Agent Frank Horrigan (CR 508.1, 611.3a): the permanent attacked this turn, as the condition of a static ability.
   'condition.self-attacked-this-turn': permanent((e) => `~ has indestructible as long as ${e}.`),
@@ -601,6 +609,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.dies': whenever,
   'trigger.attacks': whenever,
   'trigger.becomes-tapped': whenever,
+  'trigger.plural-self-becomes-tapped': whenever,
+  'trigger.plural-self-becomes-untapped': whenever,
   // Stage P21: blocks and becomes blocked.
   'trigger.attacks-alone': whenever,
   'trigger.blocks': whenever,
@@ -738,6 +748,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Quandrix Unlimited deck, group D2: the rounding of "half X" is written next to the X.
   'amount.half-x': spell((e) => `You gain ${e} life.`),
   'amount.twice-x': spell((e) => `You gain ${e} life.`),
+  // Crackle with Power (CR 107.3a): read as the amount of a damage clause.
+  'amount.times-x': spell((e) => `~ deals ${e} damage to each opponent.`),
   'amount.article': spell((e) => `Draw ${e} card.`),
   'amount.power-of': spell((e) => `Exile target creature. You gain life ${e}.`),
   'amount.that-spells-mana-value': permanent(
@@ -812,6 +824,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     () =>
       'At the beginning of your upkeep, exile the top four cards of your library. Put all permanent cards exiled with ~ onto the battlefield, then sacrifice it.',
   ),
+  'effect.return-all-exiled-with-to-battlefield': permanent(
+    (e) => `When ~ leaves the battlefield, ${e}.`,
+  ),
+  'effect.put-each-permanent-card-exiled-with-owner': permanent((e) => `When ~ dies, ${e}.`),
   'amount.for-each-creature-card-among-those-cards': spell(
     (e) =>
       `Exile the top four cards of your library. Create a 1/1 blue Faerie creature token ${e}.`,
@@ -1035,6 +1051,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P32 (D-145, D-147): the Dinosaurs slice. Escalate and the statics are lines of their own; the trigger follows "Whenever"; the
   // conditions follow "if" (an intervening "if", or the sentence about a creature that deals damage); the nouns are operands.
   'keyword.escalate': asIs,
+  'keyword.entwine': asIs,
   'static.cant-attack-block-unless': asIs,
   'static.creatures-with-less-power-cant-block': asIs,
   'static.attached-becomes': asIs,
@@ -1079,6 +1096,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.draw-limit': asIs,
   'static.combat-creature-limit': asIs,
   'static.combat-creature-limit-planeswalkers': asIs,
+  'static.all-able-block-self': asIs,
   'static.prevent-all-but': asIs,
   'static.prevent-all-but-to-other': asIs,
   'static.prevent-damage-to-your-group': asIs,
@@ -1173,6 +1191,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'trigger.opponent-attacks': whenever,
   'trigger.player-attacks-opponent': whenever,
+  'trigger.player-attacks-one-or-more-opponents': whenever,
   'trigger.unblocked-opponent-attackers': whenever,
   'trigger.creature-blocks-self': whenever,
   'trigger.enchanted-tapped-for-mana': whenever,
@@ -1192,6 +1211,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Wakka, Devoted Guardian: a counter put on the permanent with the ability this turn, the intervening "if" of an end step trigger.
   'condition.counter-was-put-on-self-this-turn': permanent(
     (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
+  ),
+  // Beast, Erudite Aerialist: the counters the controller put on the permanent this turn, the condition of a keyword grant.
+  'condition.you-put-counters-on-self-this-turn': permanent(
+    (e) => `As long as ${e}, ~ has flying.`,
   ),
   // Shelinda, Yevon Acolyte: the creature the trigger is about against the permanent with the ability, at the end of a sentence.
   'condition.its-power-less-than-self': permanent(
@@ -1287,6 +1310,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.damage-bonus': asIs,
   'replacement.damage-bonus-noncombat': asIs,
   'replacement.damage-bonus-another': asIs,
+  'replacement.damage-bonus-power': asIs,
   'replacement.damage-double': asIs,
   'replacement.damage-double-any': asIs,
   'replacement.damage-double-opponents': asIs,
@@ -1737,6 +1761,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Ninjutsu (CR 702.49a): the keyword line stands alone.
   'keyword.ninjutsu': asIs,
   'keyword.transmute': asIs,
+  'keyword.outlast': asIs,
   'token.copy-not-legendary': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary-adds-types': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary-adds-subtype': permanent((e) => `When ~ enters, create ${e}.`),
@@ -1964,6 +1989,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.tokens-plus-that-many': asIs,
   // Donatello, the Brains: the line of its own.
   'replacement.tokens-plus-predefined': asIs,
+  'replacement.predefined-tokens-plus-additional': asIs,
   'replacement.tokens-each-of': asIs,
   'replacement.tokens-copy-chosen': asIs,
   // Peace Offering deck, group F (Fisher's Talent): a level's replacement is a line of its own.
@@ -2009,6 +2035,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Danitha deck, group 5 (D-407, D-408): the blight cost of an ordinary ability, and the spell's own permission to be cast as though it had flash (a line of its own).
   'cost.blight': permanent((e) => `{1}, ${e}: Draw a card.`),
   'cost.waterbend': permanent((e) => `{1}, ${e}: Draw a card.`),
+  // Murders at Karlov Manor (CR 701.59a): the optional additional cost of a spell.
+  'cost.collect-evidence': permanent(
+    (e) => `As an additional cost to cast ~, you may ${e.toLowerCase()}.`,
+  ),
   'static.cast-self-as-though-flash': asIs,
   'static.cast-self-flash-sacrifice-at-cleanup': asIs,
   // Tegwyll's Scouring (issue 138): the permission is a line of a spell.
@@ -2122,6 +2152,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.foretold': spell((e) => `Draw a card. If ${e}, draw two cards instead.`),
   'condition.alt-cost-paid': spell((e) => `Draw a card. If ${e}, draw two cards instead.`),
   'condition.additional-cost-paid': spell((e) => `Draw a card. If ${e}, draw two cards instead.`),
+  'condition.evidence-collected': spell((e) => `Draw a card. If ${e}, draw two cards instead.`),
   'static.during-your-turn': asIs,
   // Final-Word Phantom (CR 513.1, 601.3b): the permission of a permanent, said for each opponent's end step.
   'static.during-opponents-end-step': asIs,
@@ -2161,6 +2192,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'cost.discard-filtered': permanent((e) => `{1}, {T}, ${e}: Draw a card.`),
   'noun.target-triggered-ability-or-spell': spell((e) => `Counter ${e}.`),
   // Issue 26 (the Danitha deck, D-426 to D-428): the conditions about the permanent an Aura enchants, a group of the creatures that are not enchanted, and the Equip reduction.
+  // Sting, the Glinting Dagger (CR 506.4, 509.1g): "it" is the permanent the Equipment is attached to.
+  'condition.blocking-or-blocked-by': permanent(
+    (e) => `Equipped creature has first strike as long as ${e}.`,
+  ),
   'condition.host-is-color': permanent((e) => `As long as ${e}, it gets +1/+1.`),
   'condition.other-attached-to-host': permanent((e) => `As long as ${e}, it has first strike.`),
   'condition.host-is-creature': permanent((e) => `As long as ${e}, it gets +1/+1.`),
@@ -2338,6 +2373,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.that-player-more-lands': permanent(
     (e) => `Whenever a land an opponent controls enters, if ${e}, you gain 1 life.`,
   ),
+  'condition.that-player-controls-at-least': permanent(
+    (e) => `Whenever a creature deals combat damage to a player, if ${e}, you gain 1 life.`,
+  ),
   'cost.discard-this': permanent((e) => `{1}, ${e}: Draw a card.`),
   'cost.exile-this': permanent((e) => `{1}, {T}, ${e}: Draw a card.`),
   'cost.put-this-on-library-bottom': permanent((e) => `{1}, {T}, ${e}: Draw a card.`),
@@ -2454,6 +2492,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.conditional-each-is-creature-mana-value': asIs,
   // Bruna deck, Ajani (D-268).
   'noun.each-type-union': spell((e) => `Exile ${e}.`),
+  // Fear, Fire, Foes! (CR 109.4): the group after a target noun of the same effect.
+  'noun.each-other-of-same-controller': spell(
+    (e) => `~ deals 2 damage to target creature and 1 damage to ${e}.`,
+  ),
   // Squirreled Away deck, group 4 (Garruk, Cursed Huntsman).
   'noun.each-planeswalker-type': spell((e) => `Put a loyalty counter on ${e}.`),
   // D-270: a target of two zones, read by `exile`.
@@ -2607,6 +2649,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'noun.any-number-target-graveyard-cards': permanent(
     (e) => `{2}, Exile ~: Shuffle ${e} into your library.`,
+  ),
+  // Command the Dreadhorde (issue 948): the cards of every graveyard, chosen and then put onto the battlefield.
+  'noun.any-number-target-cards-in-graveyards': spell(
+    (e) => `Choose ${e.toLowerCase()}. Put them onto the battlefield under your control.`,
   ),
   // Lorehold Spirit deck, group 2 (issue 86): a card of your graveyard that is none of two types, "card exiled with ~" and the three sentences of the free cast, and the votes counted.
   'noun.target-nonmatching-graveyard-card': permanent(

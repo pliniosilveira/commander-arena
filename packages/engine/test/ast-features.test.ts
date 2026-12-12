@@ -74,6 +74,7 @@ describe('the dimensions', () => {
       'blight',
       // CR 118.8: "you may waterbend {6}", the optional additional cost of a spell.
       'waterbend',
+      'collectEvidence',
       'untapPermanents',
       // D-139: "Put a page counter on this artifact", "Return an artifact you control to its owner's hand".
       'putCounters',
@@ -149,6 +150,7 @@ describe('the dimensions', () => {
       'triggerPlayerIsOpponent',
       'triggerPlayerStat',
       'triggerPlayerControlsCommander',
+      'triggerPlayerControlsAtLeast',
       // Overclocked Electromancer (CR 120.10): "if that creature was dealt excess damage this turn".
       'damagedDealtExcessThisTurn',
       'thisPowerParity',
@@ -265,8 +267,10 @@ describe('the dimensions', () => {
       'attackedWithCreaturesThisTurn',
       'loyaltyAbilityActivatedThisTurn',
       'thisAttackedThisTurn',
+      'blockingOrBlockedBy',
       'thisDiscardedThisTurn',
       'thisDealtDamageThisTurn',
+      'thisDealtCombatDamageToPlayerThisTurn',
       'thisAndOthersAttackedThisCombat',
       'dieResult',
       // Sword of Hours: "if the result is greater than the damage dealt".

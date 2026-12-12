@@ -72,6 +72,8 @@ export interface SelectContext {
   readonly xUnannounced?: true;
   /** What the previous move effect of this resolution produced: the `moved` reference (CR 400.7j). */
   readonly moved?: readonly ObjectId[];
+  /** What the `movedFrom` reference means (CR 608.2h, 113.7a): the ids the objects the previous move effects of this resolution moved had before they moved. */
+  readonly movedFrom?: readonly ObjectId[];
   /** What `exiledThisResolution` means where an effect gives an ability that has no card bound yet: the cards the latest exile of this resolution put into exile. */
   readonly exiled?: readonly ObjectId[];
   /** What the `triggerSubject` reference means: the object whose event caused this trigger. */
@@ -1252,6 +1254,9 @@ export function resolveObjects(
     case 'moved':
       // CR 400.7j: the new object, found through the effect that moved the old one (CR 400.7).
       return [...(ctx.moved ?? [])];
+    case 'movedFrom':
+      // CR 608.2h, 113.7a: the objects the earlier move effects of this resolution moved, by the ids they had where they were: gone now, so a value of them is read from last-known information.
+      return [...(ctx.movedFrom ?? [])];
     case 'putIntoGraveyardThisWay':
       // CR 608.2c, 400.7: the permanents the `destroy` effects of this resolution destroyed that are now in a graveyard (a replacement effect may have exiled one instead), by their old ids.
       return (ctx.thisWay?.destroyedObjects ?? []).filter(

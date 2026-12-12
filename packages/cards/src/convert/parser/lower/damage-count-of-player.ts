@@ -1,0 +1,45 @@
+/**
+ * The lowering of `rules/effect/damage-count-of-player.ts`: "~ deals damage to each opponent equal to the number of lands that player controls." (Treacherous Terrain, CR 120.3, 109.4,
+ * 608.2c, 101.4): the engine's `forEachPlayer` of each opponent, run as that player (`runsAs: 'each'`, so "you" is the opponent), of `dealDamage` to that player for the number of
+ * permanents of the kind they control. The damage is dealt by the spell, whoever the opponent is.
+ */
+import type { CardType } from '@commander-arena/engine';
+import type { IrClause } from '../ir/types';
+import { arg, type Effects, failure } from './clauses';
+import type { Lowering } from './types';
+
+const KINDS: readonly CardType[] = ['artifact', 'creature', 'enchantment', 'land'];
+
+const DAMAGE_EACH_OPPONENT_COUNT: Lowering<IrClause, Effects> = {
+  head: 'damageEachOpponentCount',
+  id: 'lower.damage-each-opponent-count',
+  needs: ['effect:forEachPlayer', 'effect:dealDamage', 'amount:countOf'],
+  lower: (clause) => {
+    const type = arg(clause, 'type');
+    const kind = type?.kind === 'name' ? KINDS.find((k) => k === type.name) : undefined;
+    if (kind === undefined) return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'forEachPlayer',
+          players: { kind: 'eachOpponent' },
+          runsAs: 'each',
+          effect: {
+            kind: 'dealDamage',
+            amount: {
+              kind: 'countOf',
+              filter: { zone: 'battlefield', types: [kind], controller: 'you' },
+            },
+            to: { kind: 'you' },
+          },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+export const DAMAGE_COUNT_OF_PLAYER_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  DAMAGE_EACH_OPPONENT_COUNT,
+];

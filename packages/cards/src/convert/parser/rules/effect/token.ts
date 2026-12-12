@@ -107,6 +107,8 @@ const ROLE_TOKEN_TAIL: Parser<IrNoun> = map(
       ),
       // CR 303.7, 603.6a (Gylwain, Casting Director): "attached to that creature", the permanent whose entering triggered the ability.
       family<IrNoun>('noun', { only: ['noun.that-object'] }),
+      // CR 303.7, 400.7j (Not Dead After All): "return it to the battlefield ..., then create a Wicked Role token attached to it": the object the return before it made.
+      family<IrNoun>('noun', { only: ['noun.it'] }),
     ),
   ),
   ([, noun]) => noun,
@@ -255,6 +257,8 @@ export const EFFECT_CREATE_TOKEN = defineRule<Clauses>({
     'create a Monster Role token attached to another target creature you control',
     'create a Royal Role token attached to that creature',
     'create a Sorcerer Role token attached to that creature',
+    // Not Dead After All (CR 303.7, 400.7j): the object the return before it put onto the battlefield.
+    'create a Wicked Role token attached to it',
     // Issue 89 (CR 303.4f): an Aura token is created attached to a target.
     'create a white Aura enchantment token named Contract attached to target creature an opponent controls. The token has enchant creature and "Whenever enchanted creature attacks, you gain 1 life."',
     'create a white Aura enchantment token named Contract attached to target creature. The token has enchant creature',

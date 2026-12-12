@@ -13,6 +13,7 @@ import type {
   StepId,
 } from '@commander-arena/engine';
 import { createStore, type StoreApi } from 'zustand/vanilla';
+import { gameScreen } from './game/duel-board';
 import {
   type GameClient,
   type GameStarted,
@@ -57,7 +58,7 @@ export interface TableSetup {
 }
 
 /** The sections of the import screen (M4): the importer and saved decks. */
-export type ImportTab = 'import' | 'decks';
+export type ImportTab = 'import' | 'decks' | 'precons';
 
 export interface PreviewState {
   /** The object under the pointer (after the hover delay), shown in the fixed preview panel. */
@@ -483,7 +484,11 @@ export function createAppStore(options: StoreOptions): AppStore {
       const started = begun.started;
       // A game of three or more seats has a screen of its own, with the board for several opponents.
       set({
-        screen: started.snapshot.view.seats.length > 2 ? 'table' : 'playing',
+        screen: gameScreen(
+          started.snapshot.view.seats.length,
+          typeof window === 'undefined' ? '' : window.location.search,
+          import.meta.env.VITE_DUEL_BOARD as string | undefined,
+        ),
         summary: started.summary,
       });
       apply(started.snapshot);

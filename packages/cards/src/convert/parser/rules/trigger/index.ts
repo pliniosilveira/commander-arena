@@ -99,6 +99,7 @@ import { OR_SUBJECTS_DAMAGE_TRIGGER_RULES } from './or-subjects-damage';
 import { PARTY_TIME_LIBRARY_TRIGGER_RULES } from './party-time-library';
 import { PLAYER_ATTACKS_TRIGGER_RULES } from './player-attacks';
 import { PLAYER_DEALT_DAMAGE_TRIGGER_RULES } from './player-dealt-damage';
+import { PLURAL_SELF_TAP_TRIGGER_RULES } from './plural-self-tap';
 import { PRISMARI_G1_TRIGGER_RULES } from './prismari-g1';
 import { PUT_WITH_TRIGGER_RULES } from './put-with';
 import { QUANDRIX_E_TRIGGER_RULES } from './quandrix-e';
@@ -1186,7 +1187,9 @@ type Aimed =
       readonly only?: true;
     }
   | { readonly kind: 'self'; readonly only: boolean }
-  | { readonly kind: 'any' };
+  | { readonly kind: 'any' }
+  // Spinerock Tyrant (CR 115.9a): "with a single target", a spell put on the stack with exactly one target.
+  | { readonly kind: 'single' };
 
 const AIMED: Parser<Aimed> = satisfy(
   map(
@@ -1222,9 +1225,16 @@ const AIMED_ANY: Parser<Aimed> = map(
   (): Aimed => ({ kind: 'any' }),
 );
 
+/** "With a single target" (Spinerock Tyrant, CR 115.9a): the spell has exactly one chosen target. */
+const AIMED_SINGLE: Parser<Aimed> = map(
+  pattern(/\swith a single target(?![\p{L}\p{N}])/iu),
+  (): Aimed => ({ kind: 'single' }),
+);
+
 /** D-400 (CR 109.4, 115.1): the filter of the object the spell targets; "you control" says whose it is. */
 function aimedFilter(aimed: Aimed): IrFilter {
   if (aimed.kind === 'any') return { targetCountAtLeast: 1, raw: 'with one or more targets' };
+  if (aimed.kind === 'single') return { singleTarget: true, raw: 'with a single target' };
   if (aimed.kind !== 'object') throw new Error('aimedFilter: an object');
   // D-646 (CR 700.9): "a modified permanent you control" (Pearl-Ear, Imperial Advisor): a permanent with a counter, an Equipment or an Aura its controller controls.
   const yours = {
@@ -1435,7 +1445,7 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
       ),
       // Stage P49 (D-206, CR 115.1, 601.2c): "an instant or sorcery spell that targets a creature".
       // D-437 (CR 115.1, 115.9c): "that targets ~" and "that targets only ~", the source of the ability.
-      optional(choice(AIMED, AIMED_SELF, AIMED_ANY), null),
+      optional(choice(AIMED, AIMED_SELF, AIMED_ANY, AIMED_SINGLE), null),
       // D-437: "an Equipment spell or a spell that targets a creature you control": a second kind of spell, which is the one that targets.
       optional(sequence(literal(' or '), pattern(/a spell\s/iu), AIMED), null),
     )(ctx, pos);
@@ -1496,6 +1506,8 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
       filter = aimed.only ? { ...base, targetsOnlySelf: true } : { ...base, targetsSelf: true };
     } else if (aimed.kind === 'any') {
       filter = { ...base, targetCountAtLeast: 1 };
+    } else if (aimed.kind === 'single') {
+      filter = { ...base, singleTarget: true };
     } else if (aimed.only === true) {
       filter = { ...base, targetsOnly: aimedFilter(aimed) };
     } else {
@@ -2064,6 +2076,8 @@ export const TRIGGER_RULES = [
   ...KORVOLD_TRIGGER_RULES,
   // CR 701.43d: "you may exert ~ as it attacks" (Exert).
   ...EXERT_TRIGGER_RULES,
+  // A name with a plural verb: "Whenever Tui and La become tapped" (CR 603.2, 701.26a).
+  ...PLURAL_SELF_TAP_TRIGGER_RULES,
   ...CONTROL_TRIGGER_RULES,
   // Stage P33 (D-150): gaining life, counters put on a permanent, attacking with several creatures.
   ...ANGEL_TRIGGER_RULES,

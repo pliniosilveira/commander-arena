@@ -13,7 +13,7 @@ import type {
   ObjectId,
   ObjectView,
 } from '@commander-arena/engine';
-import { coversCardTypes, sharesLandType } from '@commander-arena/engine';
+import { coversCardTypes, onePerCardType, sharesLandType } from '@commander-arena/engine';
 import {
   cardNoun,
   chosenCardMoveText,
@@ -33,7 +33,13 @@ type Range = Pick<ChooseCardsDecision, 'min' | 'max'> &
   Partial<
     Pick<
       ChooseCardsDecision,
-      'orSingle' | 'shareLandType' | 'minCardTypes' | 'totalManaValue' | 'distinctNames'
+      | 'orSingle'
+      | 'shareLandType'
+      | 'minCardTypes'
+      | 'minTotalManaValue'
+      | 'totalManaValue'
+      | 'distinctNames'
+      | 'onePerCardType'
     >
   >;
 
@@ -58,6 +64,11 @@ function overTotal(chosen: readonly ObjectId[], decision: Range): boolean {
   );
 }
 
+/** The total mana value of the picks, by the values the decision lists (CR 701.59a, collect evidence). */
+function pickedValue(chosen: readonly ObjectId[], need: NonNullable<Range['minTotalManaValue']>) {
+  return chosen.reduce((n, id) => n + (need.values[id] ?? 0), 0);
+}
+
 /**
  * True when the picks may be sent: between `min` and `max` cards (zero is fine for a search). A discard "unless you
  * discard an artifact card" (D-139, `orSingle`) takes exactly `max` cards, or one card of its list alone.
@@ -70,6 +81,18 @@ export function foundReady(chosen: readonly ObjectId[], decision: Range): boolea
   // CR 205.2a: "any number of cards ... with four or more card types among them": the cards picked together need that many card types (none is declining), which the engine would
   // refuse otherwise.
   if (decision.minCardTypes !== undefined && !coversCardTypes(chosen, decision.minCardTypes)) {
+    return false;
+  }
+  // CR 701.59a: "collect evidence 8": the cards picked together need that total mana value (none is declining), which the engine would refuse otherwise.
+  if (
+    decision.minTotalManaValue !== undefined &&
+    chosen.length > 0 &&
+    pickedValue(chosen, decision.minTotalManaValue) < decision.minTotalManaValue.amount
+  ) {
+    return false;
+  }
+  // CR 205.2a: "up to one card of each card type": no two cards picked share a card type, which the engine would refuse otherwise.
+  if (decision.onePerCardType !== undefined && !onePerCardType(chosen, decision.onePerCardType)) {
     return false;
   }
   // CR 201.2b: "any number of cards with different names": no two cards picked share a name, which the engine would refuse otherwise.
@@ -102,8 +125,14 @@ export function foundHint(chosen: readonly ObjectId[], decision: Range): string 
   if (overTotal(chosen, decision)) {
     return `Choose cards with total mana value ${decision.totalManaValue?.limit ?? 0} or less`;
   }
+  if (decision.minTotalManaValue !== undefined) {
+    return `Choose cards with total mana value ${decision.minTotalManaValue.amount} or greater, or none`;
+  }
   if (decision.minCardTypes !== undefined) {
     return `Choose cards with ${decision.minCardTypes.count} or more card types among them, or none`;
+  }
+  if (decision.onePerCardType !== undefined) {
+    return 'Choose up to one card of each card type: no two may share a card type';
   }
   if (decision.distinctNames !== undefined) {
     return 'Choose cards with different names: no two may share a name';
@@ -336,6 +365,10 @@ export function foundDetail(decision: ChooseCardsDecision, chosen: readonly Obje
     const types = new Set(chosen.flatMap((id) => decision.minCardTypes?.types[id] ?? []));
     return `${chosen.length} chosen, ${plural(types.size, 'card type')} among them (${decision.minCardTypes.count} needed). Confirm with none to decline.`;
   }
+  // CR 701.59a: "collect evidence 8": say the total so far, and that none is a way out.
+  if (decision.minTotalManaValue !== undefined) {
+    return `${chosen.length} chosen, total mana value ${pickedValue(chosen, decision.minTotalManaValue)} (${decision.minTotalManaValue.amount} needed). Confirm with none to decline.`;
+  }
   // D-151 (CR 701.9): "Discard any number of cards": say what Confirm does with none chosen.
   if (decision.purpose === 'discard' && decision.min === 0) {
     return chosen.length === 0
@@ -470,6 +503,13 @@ export function pickerCards(view: GameView, decision: ChooseCardsDecision): read
   if (decision.zone === 'hand' && !lookedHand) {
     const inHand = myHand(view).filter((o) => decision.legal.includes(o.id));
     // D-544: "a land card from your hand or graveyard": the legal cards of the graveyards are listed after those of the hand (a graveyard is public, CR 404.2).
+    // CR 903.8, 408.1 (Next of Kin): "a creature card from your hand or from the command zone": the legal cards of the viewer's command zone are listed after those of the hand (public, CR 408.2).
+    if (decision.alsoCommand === true) {
+      return [
+        ...inHand,
+        ...view.seats.flatMap((seat) => seat.command).filter((o) => decision.legal.includes(o.id)),
+      ];
+    }
     if (decision.alsoGraveyard !== true) return inHand;
     const inGraveyard = view.seats
       .flatMap((seat) => seat.graveyard)

@@ -232,7 +232,7 @@ export const EFFECT_TAP_THOSE = defineRule<Clauses>({
 });
 
 /**
- * `effect.deals-damage-and`: "deals X damage to the player or planeswalker it's attacking" with no subject of its own, as the second
+ * `effect.deals-damage-and`: "deals X damage to the player or planeswalker it's attacking" or "deals X damage to each opponent" with no subject of its own, as the second
  * instruction of "~ gets +X/+0 until end of turn and deals X damage to ..." (stage P31, D-140, CR 120.3): the subject of the instruction
  * before it deals the damage. The lowering reads it only after an instruction about `~` in the same sentence.
  */
@@ -244,15 +244,29 @@ export const EFFECT_DEALS_DAMAGE_AND = defineRule<Clauses>({
   examples: [
     "deals X damage to the player or planeswalker it's attacking",
     "deals 2 damage to the player or planeswalker it's attacking",
+    'deals 1 damage to each opponent',
   ],
-  rejects: ['deals X damage', "deal X damage to the player or planeswalker it's attacking"],
+  rejects: [
+    'deals X damage',
+    "deal X damage to the player or planeswalker it's attacking",
+    'deals 1 damage to each player',
+    'deals 1 damage to target opponent',
+    'deals 1 damage to each opponent and each creature they control',
+  ],
   parse: single(
     'effect.deals-damage-and',
     sequence(
       literal('deals '),
       DAMAGE_AMOUNT,
       literal(' to '),
-      family<IrNoun>('noun', { only: ['noun.attacked-by-it'] }),
+      choice<IrNoun>(
+        family<IrNoun>('noun', { only: ['noun.attacked-by-it'] }),
+        // "~ gets +1/+1 until end of turn and deals 1 damage to each opponent" (Gandalf, Goblins' Bane; CR 120.3, 102.2): every opponent, at any number of seats.
+        satisfy(
+          family<IrNoun>('noun', { only: ['noun.player'] }),
+          (noun) => noun.det === 'eachOpponent' && noun.count === undefined,
+        ),
+      ),
     ),
     ([, amount, , to]) => ({
       verb: 'dealDamage',

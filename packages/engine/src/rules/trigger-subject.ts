@@ -92,7 +92,9 @@ export function readsTriggerPlayer(ability: Ability): boolean {
         '"triggerPlayerAttackedYouLastTurn"',
       ) ||
       // CR 603.4 (Ghirapur Orrery): "if that player has no cards in hand" is read again as the ability resolves.
-      JSON.stringify(ability.interveningIf ?? null).includes('"triggerPlayerStat"'))
+      JSON.stringify(ability.interveningIf ?? null).includes('"triggerPlayerStat"') ||
+      // CR 603.4 (Turf War): "if that player controls one or more lands with contested counters on them" is read again as the ability resolves.
+      JSON.stringify(ability.interveningIf ?? null).includes('"triggerPlayerControlsAtLeast"'))
   );
 }
 

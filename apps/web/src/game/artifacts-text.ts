@@ -364,6 +364,18 @@ export function chosenCardMoveText(effect: Extract<Effect, { kind: 'moveToZone' 
       ? null
       : 'Return any number of permanent cards with different names from your graveyard to the battlefield';
   }
+  // Grime Gorger (CR 205.2a, 608.2d): "Exile up to one card of each card type from defending player's graveyard".
+  if (objects.kind === 'choose' && objects.onePerCardType === true) {
+    const owner =
+      objects.fromGraveyardOf?.kind === 'defendingPlayer'
+        ? "defending player's"
+        : objects.fromGraveyardOf === undefined
+          ? 'your'
+          : null;
+    return effect.to !== 'exile' || objects.filter.zone !== 'graveyard' || owner === null
+      ? null
+      : `Exile up to one card of each card type from ${owner} graveyard`;
+  }
   // Issue 104 (CR 406.1, 608.2d): "You may exile a creature card from your graveyard": a card the controller chooses among those of their hand or graveyard and exiles.
   if (objects.kind === 'choose' && effect.to === 'exile') {
     const { zone, controller: _owner, ...kind } = objects.filter;
@@ -384,7 +396,12 @@ export function chosenCardMoveText(effect: Extract<Effect, { kind: 'moveToZone' 
   const what = count === 1 ? card : `${numberWord(count)} ${cardNoun(rest, true) ?? card}`;
   const head = objects.optional === true ? 'You may put' : 'Put';
   // D-544: "from your hand or graveyard": the cards of both places.
-  const places = objects.alsoGraveyard === true && zone === 'hand' ? 'hand or graveyard' : zone;
+  const places =
+    objects.alsoGraveyard === true && zone === 'hand'
+      ? 'hand or graveyard'
+      : objects.alsoCommand === true && zone === 'hand'
+        ? 'hand or the command zone'
+        : zone;
   return `${head} ${what} from your ${places} onto the battlefield${effect.tapped === true ? ' tapped' : ''}`;
 }
 

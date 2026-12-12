@@ -463,6 +463,8 @@ export interface DeclareBlockersDecision extends DecisionBase {
      * declaration obeys it with a single blocker. When a creature must be blocked by exactly one creature but cannot be (menace), none of the three is set.
      */
     readonly mustBeBlockedByExactlyOne?: true;
+    /** "All creatures able to block this creature do so" (CR 509.1c, Treeshaker Chimera): each creature of the decision that can block it must, as far as the other rules allow. */
+    readonly mustBeBlockedByAll?: true;
   }[];
   /** "No more than one creature can block each combat" (CR 509.1b, Silent Arbiter): the most creatures this declaration may block with (the limit less those already declared). Absent with no limit. */
   readonly maxBlockers?: number;
@@ -562,6 +564,8 @@ export interface ChoosePermanentDecision extends DecisionBase {
     | 'soulbond'
     | 'blight'
     | 'untapCost'
+    // CR 701.67a, 701.67b: the artifacts and creatures an activator may tap for the generic mana of a waterbend cost of an ability (`min` 0, `max` the generic mana of the waterbend cost, always `forCost`).
+    | 'waterbendCost'
     | 'removeCountersCost'
     // CR 702.154a, 508.1g: the creature an attacker with enlist taps as the optional cost of attacking (`enlistAttacks`); `min` 0, `max` 1, `source` the attacker asked about.
     | 'enlist'
@@ -659,6 +663,11 @@ export interface ChoosePermanentDecision extends DecisionBase {
    * rewinds the whole activation (CR 733).
    */
   readonly forCost?: boolean;
+  /**
+   * For `'waterbendCost'` (CR 701.67a): the sets of `legal` the engine worked out leave a cost the mana can pay, the biggest first (the empty set, when all can be paid in mana, last).
+   * They are what the legal answers list; any other set that leaves a cost the mana can pay is accepted too.
+   */
+  readonly choices?: readonly (readonly ObjectId[])[];
   /** For `'devour'` with a quality ("Devour Food 3", CR 702.82c): the subtype of the permanents in `legal`; left out, they are creatures. */
   readonly devourQuality?: string;
   /**
@@ -743,6 +752,8 @@ export interface ChooseCardsDecision extends DecisionBase {
   readonly zone: 'library' | 'hand' | 'graveyard' | 'exile' | 'command' | 'battlefield';
   /** "From your hand or graveyard" (D-544): with `zone` `hand`, the cards of `legal` may also be in the graveyard of `seat`. Absent for every other question. */
   readonly alsoGraveyard?: true;
+  /** "From your hand or from the command zone" (`ChooseSelector.alsoCommand`): with `zone` `hand`, the cards of `legal` may also be in the command zone of `seat`. Absent for every other question. */
+  readonly alsoCommand?: true;
   readonly legal: readonly ObjectId[];
   readonly min: number;
   readonly max: number;
@@ -768,10 +779,24 @@ export interface ChooseCardsDecision extends DecisionBase {
     readonly types: Readonly<Record<ObjectId, readonly string[]>>;
   };
   /**
+   * For `'exile'` as the cost "you may collect evidence 8" (CR 701.59a, 701.59b, `Cost` `collectEvidence`): the cards chosen from `legal` together must have total mana value at
+   * least `amount`, given the mana value of each card of `legal` (an {X} counts as 0, CR 202.3e); the answer is checked against them. The empty answer (`min` 0) is the player declining
+   * and is always legal. Absent for every other question.
+   */
+  readonly minTotalManaValue?: {
+    readonly amount: number;
+    readonly values: Readonly<Record<ObjectId, number>>;
+  };
+  /**
    * For a move "return any number of permanent cards with different names from your graveyard to the battlefield" (CR 201.2b, `ChooseSelector.differentNames`): the name of each card of
    * `legal` as the engine derives it; no two cards chosen may share a name. The empty answer is always legal. Absent for every other question.
    */
   readonly distinctNames?: Readonly<Record<ObjectId, string>>;
+  /**
+   * For a move "exile up to one card of each card type from defending player's graveyard" (CR 205.2a, `ChooseSelector.onePerCardType`): the card types of each card of `legal` as
+   * the engine derives them; no card type may be shared by two cards chosen (a supertype or a subtype is no card type). The empty answer is always legal. Absent for every other question.
+   */
+  readonly onePerCardType?: Readonly<Record<ObjectId, readonly string[]>>;
   /**
    * For `'reveal'` (D-225, CR 614.12, 701.20a: "As this land enters, you may reveal a Mountain or Plains card from your hand"): the player who accepted chooses which
    * of the cards of `legal` (all in their hand, more than one) to reveal; exactly one (`min` = `max` = 1), and `source` is the land that is entering (or the spell

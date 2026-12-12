@@ -26,6 +26,7 @@ import { numberedKeyword } from './numbered';
 import { OBSCURA_G2_KEYWORD_RULES } from './obscura-g2';
 import { OFFERING_RULES } from './offering';
 import { OFFSPRING_KEYWORD_RULES } from './offspring';
+import { OUTLAST_KEYWORD_RULES } from './outlast';
 import { PARTNER_CHARACTER_SELECT_KEYWORD_RULES } from './partner-character-select';
 import { PARTNER_WITH_KEYWORD_RULES } from './partner-with';
 import { PLOT_KEYWORD_RULES } from './plot';
@@ -536,6 +537,8 @@ export const KEYWORD_RULES = [
   // CR 702.49a (Ninjutsu, unverified): "Ninjutsu {1}{R}".
   ...NINJUTSU_KEYWORD_RULES,
   ...TRANSMUTE_KEYWORD_RULES,
+  // CR 702.107a (Outlast): "Outlast {W}".
+  ...OUTLAST_KEYWORD_RULES,
   // CR 702.179a (Start your engines!), issue 144.
   ...SPEED_KEYWORD_RULES,
 ];

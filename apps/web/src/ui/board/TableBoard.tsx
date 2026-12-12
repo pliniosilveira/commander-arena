@@ -162,6 +162,7 @@ export function TableBoard({ flow }: { flow?: ReactNode }) {
         <aside
           className="table-cell table-flow"
           data-testid="table-flow"
+          data-turn-panel
           data-covers-table
           aria-label="Turn"
         >

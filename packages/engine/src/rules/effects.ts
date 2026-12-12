@@ -59,7 +59,7 @@ import { runBottomRevealed } from './bottom-revealed';
 import { copyCardsAndCast } from './card-copy';
 import { changeTargetInstructions } from './change-source';
 import { runOpponentChoosesCard, startOpponentChoosesCard } from './choose-aside';
-import { bakeChosenKind, runChooseCounterKind } from './choose-counter-kind';
+import { bakeChosenKind, bakeChosenRemoval, runChooseCounterKind } from './choose-counter-kind';
 import { runChooseEach } from './choose-each';
 import { runChooseNumber } from './choose-number';
 import { runChooseOne } from './choose-one';
@@ -94,7 +94,7 @@ import {
 } from './control-effects';
 import { valuesToCopy } from './copiable';
 import { runCopyFromCards, startCopyFromCards } from './copy-card';
-import { copiedSpell, copyInstructions } from './copy-source';
+import { copiedSpell, copyInstructions, grantKeywordsToSpells } from './copy-source';
 import { counterBonuses, counterCountOn } from './counter-bonus';
 import { bakeCounterKind, counterKindScope } from './counter-kinds';
 import { counterRemovalLocked } from './counter-lock';
@@ -151,7 +151,7 @@ import { runExileRandomFromHand } from './exile-random-hand';
 import { runExileUntilFound } from './exile-until-found';
 import { runExplore } from './explore';
 import { fightOnce, isFightingCreature, runFightPairs } from './fight';
-import { runGainFlashbackFromManaCost } from './flashback-grant';
+import { runGainFlashbackFromManaCost, runGainFlashbackToTarget } from './flashback-grant';
 import { runMayCastEachType } from './free-cast-effect';
 import { runEndGoad, runGoad } from './goad';
 import { landCardsToGraveyard } from './graveyard-lands';
@@ -230,7 +230,8 @@ import { runRegenerate } from './regenerate';
 import { runRemoveFromCombat } from './remove-from-combat';
 import { runReplaceEnchant } from './replace-enchant';
 import { reselectAttackInstructions, runReselectAttack } from './reselect-attack';
-import { canBeCountered } from './restrictions';
+import { canBeCountered, hasRestriction } from './restrictions';
+import { runRevealPayLife, runRevealTopPayLife } from './reveal-pay-life';
 import { runRevealTop } from './reveal-top';
 import { runRevealTopBranches } from './reveal-top-branches';
 import { runRevealTopCard } from './reveal-top-card';
@@ -310,6 +311,8 @@ export function runInstruction(
   if (instruction.kind === 'chooseOpponent') return runChooseOpponent(state, res, instruction);
   // CR 701.49, 309.5: a player ventures into a dungeon (rules/dungeon.ts).
   if (instruction.kind === 'venture') return runVenture(state, res, instruction);
+  // CR 701.20a, 119.4 (Protection Racket): one turn of "repeat the following process for each opponent" (rules/reveal-pay-life.ts).
+  if (instruction.kind === 'revealPayLife') return runRevealPayLife(state, res, instruction);
   if (instruction.kind === 'effect') {
     const asked = askBeforeEffect(state, res, instruction);
     if (asked !== null) return asked;
@@ -895,7 +898,11 @@ export function runInstruction(
       // "Under its owner's control" or "under your control" (CR 110.2): that seat takes the permanent.
       ...(instruction.controller === undefined
         ? {}
-        : { toSeat: instruction.controller === 'owner' ? subject.owner : res.controller }),
+        : {
+            toSeat:
+              instruction.controlSeat ??
+              (instruction.controller === 'owner' ? subject.owner : res.controller),
+          }),
     });
     if (result.kind === 'needsDecision') {
       return { state, events: [], front: [], needs: result.decision };
@@ -908,6 +915,14 @@ export function runInstruction(
       instruction.notMoved === true
         ? (res.lastMoved ?? [])
         : [...(res.lastMoved ?? []), ...movedObjects];
+    // CR 608.2h, 113.7a, 400.7: the id the object had before it moved, whose last-known information "that creature's power" reads (a token that ceased to exist has none in `lastMoved`).
+    // Only an object that really left that id counts: one a replacement effect kept where it was moved nowhere.
+    const lastMovedFrom =
+      instruction.notMoved === true
+        ? (res.lastMovedFrom ?? [])
+        : result.newObject !== null || result.state.objects[subject.id] === undefined
+          ? [...(res.lastMovedFrom ?? []), subject.id]
+          : (res.lastMovedFrom ?? []);
     // CR 702.84a, 603.7 (D-124): unearth also creates the delayed triggered ability that exiles the permanent it
     // returned at the beginning of the next end step; it belongs to the controller of the ability (CR 603.7d) and
     // names that permanent (CR 603.7c).
@@ -1024,6 +1039,7 @@ export function runInstruction(
           },
         ]),
         lastMoved,
+        lastMovedFrom,
         performed: 1,
       };
     }
@@ -1072,6 +1088,7 @@ export function runInstruction(
     return {
       ...done(hidden, moveEvents),
       lastMoved,
+      lastMovedFrom,
       performed: 1,
       ...(countedNonland ||
       countedReturned ||
@@ -1132,22 +1149,25 @@ export function runInstruction(
                   ? { controller: 'owner' as const }
                   : {}),
               }
-            : next.kind === 'effect'
-              ? {
-                  ...next,
-                  ...(as === undefined || next.as !== undefined ? {} : { as }),
-                  ...(instruction.declinedBy === undefined || next.declinedBy !== undefined
-                    ? {}
-                    : { declinedBy: instruction.declinedBy }),
-                }
-              : as !== undefined &&
-                  next.kind === 'chooseObjects' &&
-                  next.seat === undefined &&
-                  next.asVoter === undefined
-                ? // CR 608.2d, 101.4 (Agitator Ant: "each player may put two +1/+1 counters on a creature they control"): the objects a player asked chooses are chosen by them,
-                  // among the permanents the filter calls theirs ("you" is the player asked).
-                  { ...next, seat: as, asChooser: true as const }
-                : next,
+            : // CR 101.4, 608.2d (an `unlessPays` inside a `forEachPlayer` that runs as each): what it does when the player does not pay is done as that player.
+              as !== undefined && next.kind === 'unlessPays' && next.as === undefined
+              ? { ...next, as }
+              : next.kind === 'effect'
+                ? {
+                    ...next,
+                    ...(as === undefined || next.as !== undefined ? {} : { as }),
+                    ...(instruction.declinedBy === undefined || next.declinedBy !== undefined
+                      ? {}
+                      : { declinedBy: instruction.declinedBy }),
+                  }
+                : as !== undefined &&
+                    next.kind === 'chooseObjects' &&
+                    next.seat === undefined &&
+                    next.asVoter === undefined
+                  ? // CR 608.2d, 101.4 (Agitator Ant: "each player may put two +1/+1 counters on a creature they control"): the objects a player asked chooses are chosen by them,
+                    // among the permanents the filter calls theirs ("you" is the player asked).
+                    { ...next, seat: as, asChooser: true as const }
+                  : next,
       ),
     };
   }
@@ -1276,6 +1296,7 @@ function contextOf(state: GameState, res: ResolutionContext): SelectContext {
     x: abilityXOf(state, res),
     thisObject: res.object,
     ...(res.lastMoved === undefined ? {} : { moved: res.lastMoved }),
+    ...(res.lastMovedFrom === undefined ? {} : { movedFrom: res.lastMovedFrom }),
     ...(res.exiledThisResolution === undefined ? {} : { exiled: res.exiledThisResolution }),
     ...(res.triggerSubject === undefined ? {} : { triggerSubject: res.triggerSubject }),
     ...(res.costSacrificed === undefined ? {} : { costSacrificed: res.costSacrificed }),
@@ -1364,6 +1385,12 @@ function runEffect(
   // CR 122.1, 608.2c (Aven Courier, Contractual Safeguard, Crystalline Giant): "put a counter of that kind" puts the kind a `chooseCounterKind` chose earlier in this resolution.
   if (effect.kind === 'addCounters' && effect.counterKind?.kind === 'chosen') {
     const baked = bakeChosenKind(state, res, effect, ctx, targets);
+    return baked === null ? done(state) : runEffect(state, res, baked, targets, flow);
+  }
+
+  // CR 122.1, 608.2d (Thrull Parasite): "remove a counter from target nonland permanent" removes a counter of the kind chosen earlier in this resolution.
+  if (effect.kind === 'removeCounters' && effect.counterKind?.kind === 'chosen') {
+    const baked = bakeChosenRemoval(res, effect);
     return baked === null ? done(state) : runEffect(state, res, baked, targets, flow);
   }
 
@@ -2188,6 +2215,7 @@ function runEffect(
               // CR 608.2c (Roots of Wisdom): "If you can't" reads this choice alone, not the mill before it.
               ...(sel.startsDid === true ? { startsDid: true as const } : {}),
               ...(sel.alsoGraveyard === true ? { alsoGraveyard: true as const } : {}),
+              ...(sel.alsoCommand === true ? { alsoCommand: true as const } : {}),
               ...(attachedTo === undefined ? {} : { attachTo: attachedTo }),
               ...(attachGone ? { attachGone: true as const } : {}),
               // "Put a creature card from defending player's hand": the hand of the one player the selector names (nothing to choose when it names none).
@@ -2226,6 +2254,8 @@ function runEffect(
                 : { anyNumber: true as const, minCardTypes: sel.minCardTypes }),
               // CR 201.2b (Eerie Ultimatum): "with different names": no two of the cards chosen share a name.
               ...(sel.differentNames === true ? { differentNames: true as const } : {}),
+              // CR 205.2a (Grime Gorger): "up to one card of each card type": no two of the cards chosen share a card type.
+              ...(sel.onePerCardType === true ? { onePerCardType: true as const } : {}),
               ...(sel.exceptSacrificed === true
                 ? {
                     among: Object.keys(state.objects).filter(
@@ -2277,6 +2307,15 @@ function runEffect(
       // states otherwise, so an effect with no control named means 'you', not the owner. Every
       // other zone has no controller: the card goes to its owner's zone (CR 108.3, 400.3).
       const controller = effect.to === 'battlefield' ? (effect.controller ?? 'you') : undefined;
+      // CR 110.2a, 608.2b (The Beamtown Bullies): "target opponent ... puts target creature card ... onto the battlefield under their control": the player the effect names takes the
+      // permanent; when that player is no longer there, nothing is put.
+      const controlSeat =
+        effect.controlledBy === undefined || effect.to !== 'battlefield'
+          ? undefined
+          : resolvePlayers(state, effect.controlledBy, ctx, targets)[0];
+      if (effect.controlledBy !== undefined && controlSeat === undefined) {
+        return { ...done(state), lastMoved: [] };
+      }
       // CR 401.7, 706.2 (Underdark Rift): "just beneath the top X cards": below the first X cards (the top for 0); a shorter library puts it on the bottom.
       const beneath =
         effect.beneathTop === undefined
@@ -2289,6 +2328,9 @@ function runEffect(
         effect.tapped ?? false,
         controller,
         effect.withCounters,
+      ).map(
+        (m): Instruction =>
+          m.kind === 'move' && controlSeat !== undefined ? { ...m, controlSeat } : m,
       );
       // CR 400.7, 303.4 (Animate Dead): "Return enchanted creature card to the battlefield ... attach this Aura to it": the permanent remembers it was put there with this Aura.
       const placed =
@@ -2673,9 +2715,26 @@ function runEffect(
             ? res.controller
             : undefined;
       if (effect.copier === 'opponent' && opponent === undefined) return done(state);
+      // Spinerock Tyrant (CR 707.10, 613.1f): "If you do, those spells gain wither": the spell of the trigger has the keywords as the copy is made (the copy gets them as it is
+      // put onto the stack, `rules/copy-spell.ts`). A spell that can't be copied is not copied, so it gains nothing.
+      const gainers =
+        effect.bothGain === undefined || copies <= 0
+          ? []
+          : spells.filter((id) => {
+              const spell = copiedSpell(state, id);
+              return (
+                spell !== null &&
+                state.objects[id]?.zone === 'stack' &&
+                !hasRestriction(state, spell, 'cantBeCopied')
+              );
+            });
+      const granted =
+        effect.bothGain === undefined || gainers.length === 0
+          ? state
+          : grantKeywordsToSpells(state, gainers, effect.bothGain);
       return {
         ...done(
-          state,
+          granted,
           [],
           spells.flatMap((id) =>
             copyInstructions(
@@ -2685,6 +2744,7 @@ function runEffect(
               opponent,
               effect.permanentGains,
               effect.except,
+              effect.bothGain,
             ),
           ),
         ),
@@ -3851,7 +3911,18 @@ function runEffect(
       // What made it names its printed card ("Elspeth, Knight-Errant Emblem"), for the board.
       const source = sourceInfo(state, res.source)?.name;
       for (const seat of getting) {
-        const r = createEmblem(withEmblems, seat, effect.abilities, effect.text, source);
+        // CR 607.2d: the creature type this resolution chose stays with the emblem, whose abilities read "the chosen type".
+        const r = createEmblem(
+          withEmblems,
+          seat,
+          effect.abilities,
+          effect.text,
+          source,
+          undefined,
+          res.chosenCreatureType === undefined
+            ? undefined
+            : { creatureType: res.chosenCreatureType },
+        );
         withEmblems = r.state;
         emblemEvents.push(...r.events);
       }
@@ -4313,6 +4384,9 @@ function runEffect(
     case 'gainFlashbackFromManaCost':
       // CR 702.34a, 611.2c: "Each instant and sorcery card in your graveyard gains flashback until end of turn" (rules/flashback-grant.ts).
       return runGainFlashbackFromManaCost(state, res, effect);
+    case 'gainFlashbackToTarget':
+      // CR 702.34a, 611.2c: "target instant or sorcery card in your graveyard gains flashback until end of turn" (rules/flashback-grant.ts).
+      return runGainFlashbackToTarget(state, res, effect, ctx, targets);
     case 'gainJumpStart':
       // CR 702.133a, 611.2c (Filigree Racer): "target instant or sorcery card in your graveyard gains jump-start until end of turn" (rules/jump-start-grant.ts).
       return runGainJumpStart(state, res, effect, ctx, targets);
@@ -6655,6 +6729,10 @@ function runEffect(
     case 'revealTopDuel':
       // CR 701.20a, 119.3: two players reveal, lose life equal to the other's card, and take their card (rules/reveal-top-duel.ts).
       return runRevealTopDuel(state, res, effect, ctx, targets);
+
+    case 'revealTopPayLife':
+      // CR 701.20a, 119.4: for each player, reveal, that player may pay life equal to the mana value (exile) or the card goes to the hand (rules/reveal-pay-life.ts).
+      return runRevealTopPayLife(state, effect, ctx, targets);
 
     case 'exileUntilCast':
       // CR 701.57 (D-151): Discover and "exile until you exile a nonland card; you may cast it, else put it into your hand".

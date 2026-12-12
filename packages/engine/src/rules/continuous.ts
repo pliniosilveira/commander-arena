@@ -205,6 +205,10 @@ export function runContinuous(
     return (
       zone === 'battlefield' ||
       (node.kind === 'setColors' && zone === 'stack') ||
+      // CR 613.1f, 702.2, 702.15: "that spell gains deathtouch and lifelink": a keyword given to a spell on the stack, which it has as it deals damage while it resolves.
+      (node.kind === 'grantKeyword' &&
+        node.objects.kind === 'triggerSubject' &&
+        zone === 'stack') ||
       // CR 113.6b, 400.7 (Cosima): "exile ~. If you do, it gains \"Whenever ..., if ~ is exiled, ...\"": a triggered ability that works from exile, given for good to the card now in exile.
       (zone === 'exile' && givesExileOnlyAbilities(node))
     );

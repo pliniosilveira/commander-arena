@@ -130,5 +130,8 @@ test('hovering a land in a cluster shows it in the preview panel', async ({ page
   const tile = columns(page).nth(index).locator('.board-tile').last();
   const b = await box(tile);
   await tile.hover({ position: { x: b.width - 3, y: b.height / 2 } });
-  await expect(page.getByLabel('Card preview')).toContainText(cols[index]?.name ?? '');
+  // The hover preview (`.preview-panel`), not the stack's top card, which is also a "Card preview" inside the turn panel.
+  await expect(page.locator('.preview-panel[aria-label="Card preview"]')).toContainText(
+    cols[index]?.name ?? '',
+  );
 });

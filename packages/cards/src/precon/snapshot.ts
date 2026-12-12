@@ -31,6 +31,8 @@ export interface PreconSnapshot {
   readonly set?: string | undefined;
   /** The year the precon was released; absent when not recorded. */
   readonly year?: number | undefined;
+  /** The release date of the product, `YYYY-MM-DD`; absent when not recorded. */
+  readonly released?: string | undefined;
   /** Sorted by name, then oracle id. */
   readonly cards: readonly SnapshotCard[];
   /**
@@ -89,6 +91,10 @@ const snapshot = z.strictObject({
   decklist: z.string().min(1),
   set: z.string().min(1).optional(),
   year: z.number().int().min(1993).optional(),
+  released: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .optional(),
   cards: z.array(snapshotCardSchema),
   printingArt: printingArtMapSchema.optional(),
 });

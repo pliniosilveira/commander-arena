@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { settled } from './harness/settle';
 
 /**
  * Card images come from Scryfall's name lookup. The tests stand in for Scryfall with intercepted
@@ -27,7 +28,9 @@ test('card images replace the drawn art when they load', async ({ page }) => {
   expect(requested.length).toBeGreaterThan(0);
   expect(requested.every((n) => !n.startsWith('SYNTHETIC'))).toBe(true);
 
-  // Hovering a card shows the full card image in the preview panel.
+  // Hovering a card shows the full card image in the preview panel. The opponent's moves change the game
+  // under the pointer and drop the preview, so the hover waits until the game stands still.
+  await settled(page);
   await page.locator('.board-hand [data-object-id]').first().hover();
   await expect(page.locator('.preview-panel .board-card-image.is-loaded')).toBeVisible();
 });
@@ -39,6 +42,7 @@ test('a failed image leaves the drawn card', async ({ page }) => {
   await expect(page.locator('[data-dec-primary]')).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('.board-hand .board-card-name').first()).toBeVisible();
   await expect(page.locator('.board-card-art-img.is-loaded')).toHaveCount(0);
+  await settled(page);
   await page.locator('.board-hand [data-object-id]').first().hover();
   await expect(page.locator('.preview-panel .board-card-name')).toBeVisible();
 });
@@ -52,13 +56,14 @@ test('the full card image is never cropped, even when the drawn rules text would
   await page.goto('/?autostart=white-knights,swamp-forest&seed=7');
   await page.getByRole('button', { name: 'Keep', exact: true }).click();
   await expect(page.locator('[data-dec-primary]')).toBeVisible({ timeout: 15_000 });
+  await settled(page);
   await page.locator('.board-hand [data-object-id]').first().hover();
   await expect(page.locator('.preview-panel .board-card-image.is-loaded')).toBeVisible();
 
   // A long rules text under the picture (the drawn frame grows to hold it): make the text of the box big,
   // as a card with four paragraphs would be at its width.
   await page
-    .locator('.board-preview')
+    .locator('.preview-panel')
     .evaluate((box) => box.style.setProperty('--text-scale', '2.6'));
   const frame = page.locator('.preview-panel .board-card-full');
   await expect(async () => {

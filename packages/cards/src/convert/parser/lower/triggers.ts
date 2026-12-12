@@ -1055,6 +1055,11 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     case 'playerAttacksOpponent': {
       // "Whenever a player attacks one of your opponents" (D-648, CR 508.1, 508.6): once for each opponent the declaration attacks.
       if (t.actor?.det !== 'eachPlayer') return failure(t);
+      if (t.oneOrMore === true) {
+        const blocked = missingFeatures(['trigger:playerAttacksOpponentOneOrMore']);
+        if (blocked.length > 0) return failure(t, blocked);
+        return ok({ kind: 'playerAttacksOpponent', oneOrMore: true });
+      }
       return ok({ kind: 'playerAttacksOpponent' });
     }
     case 'unblockedAttackBatch': {
@@ -2141,12 +2146,18 @@ function lowerTriggeredAbility(
   }
   // D-648: "that opponent": the player the declaration attacked, of a trigger about a player attacking one of your opponents.
   ctx.attackedPlayer =
-    events.length === 1 && events[0]?.event === 'playerAttacksOpponent'
+    events.length === 1 &&
+    events[0]?.event === 'playerAttacksOpponent' &&
+    events[0]?.oneOrMore !== true
       ? {
           selector: { kind: 'triggerAttackedPlayer' },
           needs: ['selector:triggerAttackedPlayer'],
         }
       : null;
+  ctx.noThatOpponent =
+    events.length === 1 &&
+    events[0]?.event === 'playerAttacksOpponent' &&
+    events[0]?.oneOrMore === true;
   // CR 508.4: "create a token that's tapped and attacking" after "whenever one or more Goblins you control attack": it attacks a player the declaration attacked (the first one).
   ctx.attackBatchPlayer =
     triggers.length === 1 &&
@@ -2760,9 +2771,19 @@ function lowerTriggeredAbility(
       before[before.length - 1]?.connector === 'and'
     );
   };
+  // First Responder (CR 608.2d, 608.2h): "you may return another creature you control to its owner's hand, then put ... counters equal to that creature's power on ~": the "you may" is the
+  // engine's `may` of the return alone (`lowerSentences` reads the pair), and the counters read what the return moved, so the ability has no "you may" of its own.
+  const returnThen = (s: Sentence) =>
+    s.clauses.length === 2 &&
+    s.clauses[0]?.verb === 'return' &&
+    s.clauses[0].optional &&
+    s.clauses[0].connector === 'then' &&
+    s.clauses[1]?.verb === 'addCounters' &&
+    s.clauses[1].optional;
   const ownMay = (s: Sentence, i: number) =>
     !permission(s) &&
     !andMay(s) &&
+    !returnThen(s) &&
     !unlessSentence(s) &&
     !offerSentence(s) &&
     !boughtSentence(s) &&

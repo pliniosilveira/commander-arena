@@ -278,3 +278,28 @@ describe('the filter flags', () => {
     );
   });
 });
+
+describe('an emblem reads the type its own ability chose (CR 607.2d, 114.5)', () => {
+  const emblem = (effects: readonly object[]): Ability =>
+    ({
+      kind: 'activated',
+      cost: [{ kind: 'mana', symbols: ['1'] }],
+      effect: { kind: 'sequence', effects },
+    }) as unknown as Ability;
+  const makeEmblem = {
+    kind: 'createEmblem',
+    text: 'Creatures you control of the chosen type get +1/+1.',
+    abilities: [pump(OF_TYPE)],
+  };
+
+  test('"Choose a creature type. You get an emblem with ... of the chosen type ..." is valid', () => {
+    expect(issues(enchantment(emblem([{ kind: 'chooseCreatureType' }, makeEmblem])))).toEqual([]);
+  });
+
+  test('without the choice in that ability, or with it in another ability, it is refused', () => {
+    expect(issues(enchantment(emblem([makeEmblem])))).toHaveLength(1);
+    expect(
+      issues(enchantment(emblem([{ kind: 'chooseCreatureType' }]), emblem([makeEmblem]))),
+    ).toHaveLength(1);
+  });
+});
