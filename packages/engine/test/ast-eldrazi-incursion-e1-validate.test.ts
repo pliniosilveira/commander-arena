@@ -72,9 +72,9 @@ describe('restrictGroup of cantBlock by mana value parity', () => {
     expect(issues([restrict({ types: ['creature'], manaValueParity: 'even' })])).toEqual([]);
   });
 
-  test('another parity word or another restriction is refused', () => {
+  test('another parity word or another restriction (one a group rule change does not give) is refused', () => {
     expect(issues([restrict({ types: ['creature'], manaValueParity: 'prime' })]).length).toBe(1);
-    expect(issues([restrict({ types: ['creature'] }, 'cantAttack')]).length).toBe(1);
+    expect(issues([restrict({ types: ['creature'] }, 'cantBeBlocked')]).length).toBe(1);
   });
 });
 

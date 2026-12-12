@@ -268,6 +268,7 @@ import {
 } from './parley';
 import { PARTY_LOWERINGS } from './party';
 import { PARTY_TIME_LIBRARY_LOWERINGS } from './party-time-library';
+import { PAY_COUNT_LOWERINGS } from './pay-count-or-cant-attack';
 import { peaceOfferingLowerings } from './peace-offering';
 import { lookTopMayRevealCreateLowering } from './peace-offering-fisher';
 import { PHASE_OUT_SOME_LOWERINGS } from './phase-out-some';
@@ -4712,6 +4713,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...DAMAGE_BATCH_LOWERINGS,
   ...SUSPECT_LOWERINGS,
   ...MONARCH_LOWERINGS,
+  ...PAY_COUNT_LOWERINGS,
   ...ADAPT_LOWERINGS,
   ...ABZAN_SPELLS_LOWERINGS,
   ...KEEPS_UP_TO_LOWERINGS,

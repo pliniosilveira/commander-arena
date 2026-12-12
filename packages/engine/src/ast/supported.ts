@@ -342,7 +342,7 @@ function walkEffect(
         `${path}.cost`,
         out,
         ['mana', 'payLife', 'discard', 'energy', 'energyAmount', 'sacrifice'],
-        effect.xIsHandSize === true,
+        effect.xIsHandSize === true || effect.xIsCount !== undefined,
       );
       // CR 701.21a, 118.12a (Gitrog Monster): "unless you sacrifice a land" is paid as Ward—Sacrifice is.
       unlessSacrificeIssues(effect.cost, `${path}.cost`, out);

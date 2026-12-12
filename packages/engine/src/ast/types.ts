@@ -6368,6 +6368,12 @@ export type Effect =
        */
       readonly xIsHandSize?: true;
       /**
+       * "That player may pay {1} for each artifact they control" (Overencumbered, CR 107.3, 118.12a): the {X} symbols of the mana cost are the number of objects the filter matches, counted for
+       * the player asked (as "you", with the source of the ability) when that player is asked; a player with none pays nothing and is not asked: the cost is paid and `effect` does not run. A
+       * filter of the battlefield (no zone, no stack kind). Only a mana cost whose symbols are {X}; never with `xIsHandSize` or `orCosts`.
+       */
+      readonly xIsCount?: ObjectFilter;
+      /**
        * "... unless you pay {3} and repeat this process" (Crooked Scales, CR 118.12a; ruling 2004-10-04): when the payment is made the `repeatable` process that holds this effect runs
        * again, with the same targets, and `effect` runs when it is not made. Only inside a `repeatable`.
        */
@@ -7405,8 +7411,10 @@ export type Effect =
       readonly restriction:
         | 'canAttackAsThoughNoDefender'
         | 'assignsDamageByToughness'
-        | 'cantBlock';
-      readonly duration: 'untilEndOfTurn';
+        | 'cantBlock'
+        | 'cantAttack';
+      /** `thisCombat` (Overencumbered, "creatures can't attack this combat", CR 508.1a, 511.3): the rule change ends as the end of combat step ends. */
+      readonly duration: 'untilEndOfTurn' | 'thisCombat';
     }
   /**
    * "Choose an opponent at random that this creature didn't attack during your last combat. This creature attacks that player this combat if able. If you can't choose an opponent this

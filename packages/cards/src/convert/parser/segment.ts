@@ -1103,6 +1103,14 @@ const THAT_OPPONENT_MAY_PAY_HAND =
   /(?:^|, )that opponent may pay \{X\}, where X is the number of cards in their hand\.$/i;
 const IF_THEY_DONT_CANT_ATTACK_YOU_COMBAT =
   /^if they don['’]t, they can['’]t attack you this combat\.$/i;
+/**
+ * "At the beginning of combat on enchanted opponent's turn, that player may pay {1} for each artifact they control. If they don't, creatures can't attack this combat." (Overencumbered,
+ * CR 118.12a, 508.1a): the same pair of sentences, read as one instruction (`effect.pay-count-or-cant-attack`).
+ */
+const THAT_PLAYER_MAY_PAY_COUNT =
+  /(?:^|, )that player may pay \{1\} for each [a-z]+ they control\.$/i;
+const IF_THEY_DONT_CREATURES_CANT_ATTACK_COMBAT =
+  /^if they don['’]t, creatures can['’]t attack this combat\.$/i;
 const IF_THEY_DONT_CANT_ATTACK =
   /^if they don['’]t, creatures they control can['’]t attack [\p{L}]+ you control this turn\.$/iu;
 
@@ -2950,6 +2958,14 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       b !== undefined &&
       said(a, THAT_OPPONENT_MAY_PAY_HAND) &&
       said(b, IF_THEY_DONT_CANT_ATTACK_YOU_COMBAT)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+    } else if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, THAT_PLAYER_MAY_PAY_COUNT) &&
+      said(b, IF_THEY_DONT_CREATURES_CANT_ATTACK_COMBAT)
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;

@@ -918,6 +918,12 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         : ok({ kind: TRIGGER_KIND[t.event], whose });
     }
     case 'step': {
+      // CR 303.4m, 603.2b (Overencumbered): "At the beginning of combat on enchanted opponent's turn": the engine's `step` of the player the Aura is attached to.
+      if (t.enchantedPlayerTurn === true && t.step !== undefined) {
+        const blocked = missingFeatures(['trigger:stepEnchantedPlayer']);
+        if (blocked.length > 0) return { ...failure(t), needs: blocked };
+        return ok({ kind: 'step', step: t.step satisfies TriggerStep, whose: 'enchantedPlayer' });
+      }
       const whose = whoseOf(t.actor);
       if (whose === null || t.step === undefined) return failure(t);
       return ok({
@@ -1386,6 +1392,10 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
     return { selector: { kind: 'triggerPlayer' }, needs: ['selector:triggerPlayer'] };
   }
   if (more.length > 0) return null;
+  // CR 303.4m, 603.2b (Overencumbered): "that player" of "the beginning of combat on enchanted opponent's turn" is the player whose turn it is, the engine's trigger player.
+  if (only.event === 'step' && only.enchantedPlayerTurn === true) {
+    return { selector: { kind: 'triggerPlayer' }, needs: ['selector:triggerPlayer'] };
+  }
   if (only.event === 'cast' || only.event === 'castOrCopy' || only.event === 'copy') {
     return {
       selector: { kind: 'controllerOf', of: { kind: 'triggerSubject' } },

@@ -3757,7 +3757,8 @@ export type ContinuousChange =
       readonly restriction:
         | 'canAttackAsThoughNoDefender'
         | 'assignsDamageByToughness'
-        | 'cantBlock';
+        | 'cantBlock'
+        | 'cantAttack';
     }
   /**
    * "During target opponent's next turn, creatures that player controls attack this planeswalker if able" (`requireAttackSource`, CR 508.1d, 611.2c): no layer and no
