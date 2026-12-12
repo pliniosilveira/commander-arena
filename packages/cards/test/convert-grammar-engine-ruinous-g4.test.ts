@@ -121,3 +121,92 @@ describe('Tallyman of Nurgle', () => {
     g.expect.life(0, 39);
   });
 });
+
+describe('Mortarion, Daemon Primarch', () => {
+  const mortarion = real('Mortarion, Daemon Primarch');
+  const BOLT = 'Lightning Bolt';
+
+  /** Seat 0 controls Mortarion, `lands` Swamps and a Bolt in hand and Mountains; `bolts` Bolts at its own face (3 damage each) come before the end step. */
+  const start = (lands: number, bolts: number) => {
+    const b = scenario({ seats: 3 })
+      .define(mortarion)
+      .at('precombatMain', { active: 0, turn: 2 });
+    b.seat(0)
+      .hand(...Array.from({ length: bolts }, () => BOLT))
+      .battlefield(mortarion.name)
+      .battlefield('Mountain', { count: Math.max(1, bolts) })
+      .battlefield('Swamp', { count: lands })
+      .library(...FILLER);
+    b.seat(1).library(...FILLER);
+    b.seat(2).library(...FILLER);
+    const g = b.build();
+    for (let k = 0; k < bolts; k += 1) {
+      g.act(0).cast({ name: BOLT, zone: 'hand', nth: 0 }, { targets: [{ player: 0 }], pay: true });
+      g.passAll();
+    }
+    return g;
+  };
+  const warriors = (g: ReturnType<typeof start>) =>
+    Object.values(g.state.objects).filter(
+      (o) =>
+        o.zone === 'battlefield' &&
+        o.token?.characteristics.name === 'Astartes Warrior' &&
+        o.token.abilities.some((a) => a.kind === 'keyword' && a.keyword.kind === 'menace'),
+    );
+
+  test('the offer is a payAnyAmount of generic mana capped by the life lost this turn', () => {
+    const face = mortarion.faces[0];
+    expect(face?.abilities.find((a) => a.kind === 'triggered')).toMatchObject({
+      kind: 'triggered',
+      trigger: { kind: 'endStep', whose: 'you' },
+      effect: {
+        kind: 'payAnyAmount',
+        symbol: '1',
+        atMost: { kind: 'controllerLifeLostThisTurn' },
+        ifPaid: { kind: 'createToken' },
+      },
+    });
+  });
+
+  test('no life lost: nobody is asked (the most is 0)', () => {
+    const g = start(5, 0);
+    g.advanceTo('end');
+    g.passAll();
+    expect(g.state.pending?.kind).not.toBe('chooseX');
+    expect(warriors(g).length).toBe(0);
+  });
+
+  test('3 life lost, 5 Swamps: X is from 0 to 3, and X = 2 pays {2} for two 2/2 Warriors with menace', () => {
+    const g = start(5, 1);
+    g.expect.life(0, 37);
+    g.advanceTo('end');
+    g.passAll();
+    const d = g.state.pending;
+    if (d?.kind !== 'chooseX') throw new Error('not asked');
+    expect([d.min, d.max]).toEqual([0, 3]);
+    g.act(0).chooseX(2);
+    g.act(0).payAuto();
+    g.passAll();
+    expect(warriors(g).length).toBe(2);
+    g.expect.invariants();
+  });
+
+  test('the most is the mana I have when that is less than the life lost', () => {
+    const g = start(1, 2);
+    g.expect.life(0, 34);
+    g.advanceTo('end');
+    g.passAll();
+    const d = g.state.pending;
+    if (d?.kind !== 'chooseX') throw new Error('not asked');
+    expect(d.max).toBe(1);
+  });
+
+  test('X = 0 creates nothing', () => {
+    const g = start(5, 1);
+    g.advanceTo('end');
+    g.passAll();
+    g.act(0).chooseX(0);
+    g.passAll();
+    expect(warriors(g).length).toBe(0);
+  });
+});

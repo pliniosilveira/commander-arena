@@ -67,6 +67,7 @@ import { BOLSTER_EFFECT_RULES } from './bolster';
 import { BOTTOM_GRAVEYARD_EFFECT_RULES } from './bottom-graveyard';
 import { BRAINSTEALER_G9_EFFECT_RULES } from './brainstealer-g9';
 import { BRUNA_EFFECT_RULES } from './bruna';
+import { X_AT_MOST_EFFECT_RULES } from './x-at-most';
 import { CANT_GAIN_LIFE_EFFECT_RULES } from './cant-gain-life';
 import { CASE_EFFECT_RULES } from './case-solved';
 import { CAST_AMONG_EXILED_EFFECT_RULES } from './cast-among-exiled';
@@ -2600,6 +2601,8 @@ export const EFFECT_RULES = [
   ...DOD_STATICS_EFFECT_RULES,
   // Stage P69 (D-256, D-257): the Bruna deck, "Do this only once each turn" and "pay {X}, where X is less than or equal to the amount of life you gained".
   ...BRUNA_EFFECT_RULES,
+  // Mortarion, Daemon Primarch: "X can't be greater than the amount of life you lost this turn.", the limit of the offer below.
+  ...X_AT_MOST_EFFECT_RULES,
   // Rose Room Treasurer: "pay {X}", the offer whose "When you do, ..." reads X.
   ...PAY_X_REFLEXIVE_EFFECT_RULES,
   // Flameblast Dragon: "pay {X}{R}", the offer whose "If you do, ..." reads X.
