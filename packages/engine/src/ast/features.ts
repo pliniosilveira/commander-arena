@@ -112,6 +112,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'costReducedBy',
     // Wayta (CR 601.2c, 602.2b): "This ability costs {2} less to activate if it targets two creatures you control".
     'costReducedIfTargets',
+    // Belt of Giant Strength (CR 601.2c, 602.2b): "costs {X} less to activate, where X is the power of the creature it targets".
+    'costReducedByTargetPower',
     // D-139: "Activate only once each turn."
     'oncePerTurn',
     // CR 602.5b: "Activate no more than twice each turn." (`ActivatedAbility.timesPerTurn`).
@@ -277,6 +279,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'putFromHandOnBottomAny',
     // Issue 102 (Diviner of Mist): "You may cast an instant or sorcery spell from your graveyard with mana value 4 or less without paying its mana cost. If that spell would be put into your graveyard, exile it instead" (`castFree` of a `choose` from the graveyard, with `exileInstead`).
     'castFreeFromGraveyard',
+    // Spectral Arcanist (issue 178, CR 608.2g, 404.1): "cast an instant or sorcery spell ... from a graveyard without paying its mana cost": a `castFree` of the cards of every graveyard (`castFree.anyGraveyard`).
+    'castFreeAnyGraveyard',
     // Strago and Relm (CR 608.2g, 613.1f): "If you cast a creature spell this way, it gains haste and ..." (`castFree.creatureGains`).
     'castFreeCreatureGains',
     // The Infamous Cruelclaw (CR 118.9, 701.9a): "You may cast that card by discarding a card rather than paying its mana cost" (`castFree.payInstead`).
@@ -297,6 +301,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'lookRevealCastFree',
     // Nalfeshnee (CR 707.10f, 613.1f): "If it's a permanent spell, the copy gains haste and ..." (`copySpell.permanentGains`).
     'copySpellPermanentGains',
+    // Donal, Herald of Wings (CR 707.9b, 707.10f): "..., except the copy is a 1/1 Spirit in addition to its other types" (`copySpell.except`).
+    'copySpellExcept',
     // Spinerock Tyrant (CR 707.10, 613.1f): "you may copy it. If you do, those spells gain wither" (`copySpell.bothGain`).
     'copySpellBothGain',
     // Issue 97 (Summon: Esper Valigarmanda): "You may cast an instant or sorcery card exiled with this Saga, and mana of any type can be spent to cast that spell" as an ability resolves (`castFree` with `paying`).
@@ -698,6 +704,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'doubleSpellX',
     // D-651: "Exile this spell with three time counters on it" (CR 608.2n, 122.1).
     'exileSpellWithTimeCounters',
+    // Haunting Imitation: "return ~ to its owner's hand" as a spell finishes resolving (CR 608.2n).
+    'returnThisSpellToHand',
     // D-181: "Change the target of target spell or ability with a single target" (CR 115.7a).
     'changeTarget',
     // CR 115.7d: "You may choose new targets for any number of other spells and/or abilities" (Boltbender).
@@ -783,6 +791,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'delayedAttackerPump',
     // CR 702.44a, 702.44d: "it gains sunburst" (a spell on the stack gains the keyword whose counters its permanent enters with).
     'spellGainsKeyword',
+    // CR 613.1f, 603.6a (Galea, Kindler of Hope): "it gains 'When this Equipment enters, attach it to target creature you control'" (a spell gains a triggered ability).
+    'spellGainsAbility',
     // D-128: the engine's own abilities of Suspend (CR 702.62a) and Madness (CR 702.35a), found from exile.
     'removeTimeCounter',
     'castExiled',
@@ -1711,6 +1721,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'eachPlayerExcept',
     // Shatter the Sky: "each player who controls a creature with power 4 or greater" (`eachPlayerControlling`, CR 102.1).
     'eachPlayerControlling',
+    // Sudden Salvation (CR 109.4, 102.2): "for each opponent who controls one or more of those permanents" (`eachControllerOf`).
+    'eachControllerOf',
     // Planeswalker Party deck: "the number of players who control more lands than you".
     'eachPlayerControllingMore',
     // Scholarship Sponsor: "each player who controls fewer lands than the player who controls the most lands" (`eachPlayerWithFewerThanMost`, CR 102.1).
@@ -1997,6 +2009,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'powerLessThan',
     // Expel the Interlopers: "with power greater than or equal to the chosen number" (`ObjectFilter.powerAtLeastChosenNumber`).
     'powerAtLeastChosenNumber',
+    // Valiant Endeavor: "with power greater than or equal to that result" (`ObjectFilter.powerAtLeastDieResult`).
+    'powerAtLeastDieResult',
     // "With power greater (or less) than the number of cards in your hand" (`ObjectFilter.powerComparedToHandSize`).
     'powerComparedToHandSize',
     // Selective Obliteration: "unless it's colorless or it's only the color its controller chose" (`ObjectFilter.notColorlessNorOnlyChosenColor`).
@@ -2635,6 +2649,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'keepsDamage',
     // Dennick, Pious Apprentice (CR 115.1): "Cards in graveyards can't be the targets of spells or abilities."
     'graveyardCardsCantBeTargeted',
+    // Shielding Plax (CR 115.1, 303.4b): "Enchanted creature can't be the target of spells or abilities your opponents control."
+    'attachedCantBeTargetedByOpponents',
     // "The \"legend rule\" doesn't apply to Slivers you control." (CR 704.5j).
     'legendRuleDoesntApply',
     // "Slivers you control and nontoken creatures you control are the chosen type in addition to their other creature types." (CR 613.1d), "Each Sliver creature card in your graveyard has encore {X}" (CR 702.141a).
@@ -3130,6 +3146,8 @@ export const ABILITY_FEATURES = [
   'costReducedBy',
   /** Wayta (CR 601.2c, 602.2b): `ActivatedAbility.costReducedIfTargets`, a reduction read once the targets are chosen. */
   'costReducedIfTargets',
+  /** Belt of Giant Strength (CR 601.2c, 602.2b): `ActivatedAbility.costReducedByTargetPower`, a reduction by the power of the target. */
+  'costReducedByTargetPower',
   'oncePerTurn',
   /** "Activate no more than twice each turn." (CR 602.5b): `ActivatedAbility.timesPerTurn`. */
   'timesPerTurn',
@@ -3295,6 +3313,8 @@ export const ABILITY_FEATURES = [
   'putFromHandOnBottomAny',
   /** "Cast an instant or sorcery spell from your graveyard without paying its mana cost, then exile it instead" (issue 102, CR 608.2g, 614.1a): the engine's `castFree` of a `choose` from the graveyard. */
   'castFreeFromGraveyard',
+  /** "You may cast an instant or sorcery spell with mana value less than or equal to the number of Spirits you control from a graveyard without paying its mana cost" (Spectral Arcanist, issue 178, CR 608.2g, 404.1): the engine's `castFree.anyGraveyard`. */
+  'castFreeAnyGraveyard',
   /** "If you cast a creature spell this way, it gains haste and \"At the beginning of the end step, sacrifice this creature.\"" (Strago and Relm, CR 608.2g, 613.1f): the engine's `castFree.creatureGains`. */
   'castFreeCreatureGains',
   /** "You may cast that card by discarding a card rather than paying its mana cost" (The Infamous Cruelclaw, CR 118.9): the engine's `castFree` with `payInstead` one discard. */
@@ -3315,6 +3335,8 @@ export const ABILITY_FEATURES = [
   'lookRevealCastFree',
   /** "If it's a permanent spell, the copy gains haste and \"At the beginning of the end step, sacrifice this permanent.\"" (Nalfeshnee, CR 707.10f, 613.1f): the engine's `copySpell.permanentGains`. */
   'copySpellPermanentGains',
+  /** "..., you may copy it, except the copy is a 1/1 Spirit in addition to its other types" (Donal, Herald of Wings, CR 707.9b, 707.10f): the engine's `copySpell.except`. */
+  'copySpellExcept',
   /** "You may copy it. If you do, those spells gain wither" (Spinerock Tyrant, CR 707.10, 613.1f): the engine's `copySpell.bothGain`. */
   'copySpellBothGain',
   /** "You may cast an instant or sorcery card exiled with this Saga, and mana of any type can be spent to cast that spell" (issue 97, CR 608.2g, 609.4b): the engine's `castFree` with `paying` and `anyManaType`. */
@@ -3583,6 +3605,8 @@ export const SELECTOR_KINDS = [
   'eachPlayerExcept',
   /** "Each player who controls a creature with power 4 or greater" (CR 102.1, 109.4, Shatter the Sky): the engine's `PlayerSelector` `eachPlayerControlling`. */
   'eachPlayerControlling',
+  /** "You draw a card for each opponent who controls one or more of those permanents" (Sudden Salvation, CR 109.4, 102.2): the engine's `PlayerSelector` `eachControllerOf`. */
+  'eachControllerOf',
   /** "The number of players who control more lands than you" (CR 102.1, Oreskos Explorer): the engine's `PlayerSelector` `eachPlayerControllingMore`. */
   'eachPlayerControllingMore',
   /** "Each player who controls fewer lands than the player who controls the most lands" (CR 102.1, Scholarship Sponsor): the engine's `PlayerSelector` `eachPlayerWithFewerThanMost`. */
@@ -3900,6 +3924,8 @@ export const SELECTOR_KINDS = [
   'powerLessThan',
   /** "With power greater than or equal to the chosen number" (CR 208.1, 608.2c, Expel the Interlopers): the engine's `ObjectFilter.powerAtLeastChosenNumber`. */
   'powerAtLeastChosenNumber',
+  /** "With power greater than or equal to that result" (CR 208.1, 706.3, Valiant Endeavor): the engine's `ObjectFilter.powerAtLeastDieResult`. */
+  'powerAtLeastDieResult',
   /** "With power greater (or less) than the number of cards in your hand" (CR 208.1, 402.1, 608.2c): the engine's `ObjectFilter.powerComparedToHandSize`. */
   'powerComparedToHandSize',
   /** "Unless it's colorless or it's only the color its controller chose" (CR 105.2, 101.4, 608.2d, Selective Obliteration): the engine's `ObjectFilter.notColorlessNorOnlyChosenColor`. */
@@ -4596,6 +4622,8 @@ export const STATIC_KINDS = [
   'keepsDamage',
   /** "Cards in graveyards can't be the targets of spells or abilities" (CR 115.1, Dennick, Pious Apprentice): the engine's `graveyardCardsCantBeTargeted`. */
   'graveyardCardsCantBeTargeted',
+  /** "Enchanted creature can't be the target of spells or abilities your opponents control" (CR 115.1, 303.4b, Shielding Plax): the engine's `attachedCantBeTargetedByOpponents`. */
+  'attachedCantBeTargetedByOpponents',
   /** "The \"legend rule\" doesn't apply to Slivers you control" (CR 704.5j): the engine's `legendRuleDoesntApply`. */
   'legendRuleDoesntApply',
   /** "Slivers you control and nontoken creatures you control are the chosen type in addition to their other creature types" (CR 613.1d): the engine's `giveChosenCreatureType`. */
@@ -4989,6 +5017,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   selfCostReducedIf: true,
   costReducedBy: true,
   costReducedIfTargets: true,
+  costReducedByTargetPower: true,
   oncePerTurn: true,
   timesPerTurn: true,
   activatedXNotZero: true,
@@ -5073,6 +5102,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   revealUntilEachPlayer: true,
   putFromHandOnBottomAny: true,
   castFreeFromGraveyard: true,
+  castFreeAnyGraveyard: true,
   castFreeCreatureGains: true,
   castFreeDiscardInstead: true,
   castFreeEnergyForMana: true,
@@ -5083,6 +5113,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   mayPlayOneLifeForMana: true,
   mayPlayConditional: true,
   copySpellPermanentGains: true,
+  copySpellExcept: true,
   copySpellBothGain: true,
   castPayingFromLinkedExile: true,
   castFreeManaValueOfTarget: true,
@@ -5321,6 +5352,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   exileOnResolve: true,
   doubleSpellX: true,
   exileSpellWithTimeCounters: true,
+  returnThisSpellToHand: true,
   changeTarget: true,
   chooseNewTargets: true,
   storm: true,
@@ -5363,6 +5395,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   delayedCopy: true,
   delayedAttackerPump: true,
   spellGainsKeyword: true,
+  spellGainsAbility: true,
   removeTimeCounter: true,
   castExiled: true,
   may: true,

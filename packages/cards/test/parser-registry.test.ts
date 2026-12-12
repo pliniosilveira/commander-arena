@@ -400,6 +400,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
       `When ~ enters, starting with you, each player may choose an artifact you don't control. ${cap(e)}.`,
   ),
   'token.copy-except-additive-types': spell((e) => `Create ${e}.`),
+  'token.copy-except-pt-added-subtype': spell((e) => `Create ${e}.`),
   'modal.choose-bare': permanent(
     (e) => `{4}, {T}: ${e}. Activate only as a sorcery.\n• Draw a card.\n• You gain 1 life.`,
   ),
@@ -554,6 +555,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Subterfuge: one target creature gains a keyword and a triggered ability for the turn.
   'effect.gain-keyword-and-ability': permanent((e) => `When ~ enters, ${e}.`),
+  // Undying Malice: a creature or a group is given a triggered ability for the turn.
+  'effect.gains-triggered-ability-until-end-of-turn': spell((e) => `${cap(e)}.`),
+  'effect.gain-ability-all-until-end-of-turn': spell((e) => `${cap(e)}.`),
   'effect.choose-player-most-life': permanent(
     (e) => `{1}{B}, {T}: ${cap(e)}. Target creature can't be blocked this turn.`,
   ),
@@ -709,6 +713,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Group 8 of the Hashaton deck (D-362): the same cards said with "in", the chosen cards, the discard condition and the rider of the cast permission.
   'noun.target-cards-in-your-graveyard': spell((e) => `Choose ${e}.`),
   'noun.up-to-n-target-cards-in-your-graveyard-total-mana-value': spell((e) => `Choose ${e}.`),
+  // Sudden Salvation: cards of any graveyards that were put there from the battlefield this turn.
+  'noun.target-cards-in-graveyards-put-from-battlefield': spell((e) => `Choose ${e}.`),
   'noun.the-chosen-cards': spell(
     (e) =>
       `Choose two target creature cards in your graveyard. Sacrifice a creature. If you do, return ${e} to the battlefield.`,
@@ -1610,6 +1616,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P43 (D-193): the damage that stays and the redirection of Ancient Adamantoise, lines of their own.
   'static.keeps-damage': asIs,
   'static.graveyard-cards-cant-be-targeted': asIs,
+  'static.attached-cant-be-targeted-by-opponents': asIs,
   // Stage P39 (D-184): the mana spent to cast a spell. The trigger follows "When"; the amount follows a quantity of counters.
   'trigger.cast-self': permanent((e) => `When ${e}, you gain 1 life.`),
   // Gluttonous Hellkite: the sentence after the sacrifice of the cast trigger that it counts.
@@ -1734,6 +1741,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.stun-voted-creatures': spell((e) => `${cap(e)}.`),
   'effect.vote-for-nonland-permanent': spell((e) => `${cap(e)}.`),
   'effect.exile-most-voted': spell((e) => `${cap(e)}.`),
+  'effect.vote-for-graveyard-card': spell((e) => `${cap(e)}.`),
+  'effect.return-most-voted-to-hand': spell((e) => `${cap(e)}.`),
   'effect.each-player-chooses-words': spell((e) => `${cap(e)}.`),
   'effect.gain-control-per-chooser': spell((e) => `${cap(e)}.`),
   'effect.untap-chosen-gain-haste': spell((e) => `${cap(e)}.`),
@@ -1971,6 +1980,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Ahoy Mateys deck, group 10 (Arm-Mounted Anchor): the equip line with its cost reduction, and the condition of that reduction.
   'keyword.equip-cost-reduced': asIs,
+  // Belt of Giant Strength (issue 182): the equip line whose cost the power of its target reduces.
+  'keyword.equip-cost-reduced-by-target-power': asIs,
   'condition.you-have-few-cards-in-hand': permanent(
     (e) => `Equip {2}. This ability costs {2} less to activate if ${e}.`,
   ),
@@ -2311,6 +2322,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.each-player-with-fewer-than-most': permanent(
     (e) => `At the beginning of your end step, ${e} draws a card.`,
   ),
+  // Song of Inspiration (issue 182, CR 202.3): the total mana value of the cards the spell targeted.
+  'amount.their-total-mana-value': spell(
+    (e) => `Choose up to two target permanent cards in your graveyard. You gain life ${e}.`,
+  ),
   'amount.milled-value-this-way': permanent(
     (e) => `When ~ enters, you mill three cards, then ~ deals damage to target opponent ${e}.`,
   ),
@@ -2346,6 +2361,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.cast-nth': whenever,
   // CR 603.2: a spell cast in a named turn, and two events of one sentence.
   'trigger.cast-during-your-turn': whenever,
+  'trigger.cast-during-opponent-turn': whenever,
+  'trigger.or-subjects-dies-or-damage': whenever,
   'trigger.cast-turn-and-when': whenever,
   'trigger.cast-and-draw': whenever,
   'trigger.cast-x': whenever,
@@ -2438,6 +2455,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Scions & Spellcraft deck, group G: the paid cast of a card of your own graveyard.
   'effect.cast-own-graveyard-card': permanent((e) => `When ~ enters, ${e}.`),
   'effect.cast-chosen-graveyard-spell-free': permanent((e) => `Whenever ~ attacks, ${e}.`),
+  'effect.cast-any-graveyard-spell-spirits-free': permanent((e) => `Whenever ~ attacks, ${e}.`),
   'amount.for-each-card-put-into-your-graveyard': spell(
     (e) =>
       `Exile the top three cards of your library. You may play those cards this turn. At the beginning of the next end step, put them into your graveyard, then create a 0/1 colorless Eldrazi Spawn creature token ${e}.`,
@@ -2541,6 +2559,14 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.all-with-power-at-least-chosen-number': spell(
     (e) => `Choose a number between 0 and 10. Destroy ${e}.`,
   ),
+  // Valiant Endeavor (issue 182): the result of the die the sentence before it rolled.
+  'noun.each-with-power-at-least-die-result': spell(
+    (e) => `Roll two d6 and choose one result. Destroy ${e}.`,
+  ),
+  // Song of Inspiration (issue 182, CR 608.2c): the cards the spell targeted.
+  'noun.those-cards': spell(
+    (e) => `Choose up to two target permanent cards in your graveyard. Return ${e} to your hand.`,
+  ),
   // Selective Obliteration (issue 115).
   'noun.each-permanent-unless-colorless-or-chosen-color': spell(
     (e) => `Each player chooses a color. Then exile ${e}.`,
@@ -2611,6 +2637,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.put-counters-this-way': permanent(
     (e) =>
       `{1}, {T}: Put a +1/+1 counter on each creature you control that entered this turn. If ${e}, draw a card.`,
+  ),
+  // Flood of Tears (CR 608.2c): what the return before it put into a hand.
+  'condition.returned-own-nontoken-this-way': permanent(
+    (e) => `{1}, {T}: Return all nonland permanents to their owners' hands. If ${e}, draw a card.`,
   ),
   // Mr. Foxglove (CR 608.2c): what the draw before it did.
   'condition.didnt-draw-this-way': permanent(
@@ -2823,6 +2853,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Arterial Alchemy: "for each opponent you have".
   'amount.for-each-opponent-you-have': permanent(
     (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
+  ),
+  // Sudden Salvation: the opponents who control one of the permanents the instruction before put onto the battlefield.
+  'amount.for-each-opponent-who-controls-those': spell(
+    (e) =>
+      `Return target permanent card from a graveyard to the battlefield. You draw a card ${e}.`,
   ),
   // Counter Blitz deck, group C.
   'amount.for-each-opponent-who-controls': permanent(

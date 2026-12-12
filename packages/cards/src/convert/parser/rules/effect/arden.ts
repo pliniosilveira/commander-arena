@@ -4,6 +4,7 @@
  */
 import { fail, pattern, sequence } from '../../combinators';
 import type { IrAmount } from '../../ir/types';
+import { thoseCardsNoun } from '../amount/those-cards-value';
 import { BOUNDARY } from '../noun/phrases';
 import { defineRule, family, quietly, spanned } from '../registry';
 import { type Clauses, makeClause } from './operands';
@@ -498,12 +499,72 @@ export const EFFECT_ROLL_DIE_ADD_NUMBER = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.roll-die-add-total-mana-value`: "roll a d20 and add the total mana value of those cards" (Song of Inspiration; CR 706.2, 202.3, 608.2c): one die, and the result is its
+ * natural result plus the mana values of the spell's targets added up. The rows of the results table read the sum. Not read: "their" (another wording), "the mana value" without
+ * "total", "those creatures", two dice, a die of fewer than two sides.
+ */
+export const EFFECT_ROLL_DIE_ADD_TOTAL_MANA_VALUE = defineRule<Clauses>({
+  id: 'effect.roll-die-add-total-mana-value',
+  family: 'effect',
+  leading: ['roll'],
+  cites: [
+    'CR 706.2 (Rolling a Die)',
+    'CR 202.3 (Mana Value)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    'roll a d20 and add the total mana value of those cards',
+    'Roll a d6 and add the total mana value of those cards',
+  ],
+  rejects: [
+    'roll a d20 and add the mana value of those cards',
+    'roll a d20 and add the total mana value of those creatures',
+    'roll a d20 and add their total mana value',
+    'roll two d20 and add the total mana value of those cards',
+    'roll a d1 and add the total mana value of those cards',
+    'roll a d20',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        new RegExp(`roll a d(\\d+) and add the total mana value of those cards${BOUNDARY}`, 'iu'),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const { value: match, span } = r.value;
+    const sides = sidesOf(match[1] ?? '');
+    if (sides === undefined || sides < 2 || sides > MOST_SIDES) return fail(ctx, pos);
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.roll-die-add-total-mana-value',
+          'roll',
+          {
+            sides: { kind: 'number', value: sides, span },
+            plus: {
+              kind: 'manaValueOf',
+              of: thoseCardsNoun(span.start, span.end),
+              span,
+              total: true,
+            },
+          },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const ARDEN_EFFECT_RULES = [
   // Before `effect.roll-die`, whose words are a prefix of these.
   EFFECT_ROLL_TWO_DICE_CHOOSE,
   EFFECT_ROLL_TWO_DICE_IGNORE_LOWER,
   EFFECT_ROLL_DIE_ADD_SACRIFICED_TOUGHNESS,
   EFFECT_ROLL_DIE_ADD_NUMBER,
+  EFFECT_ROLL_DIE_ADD_TOTAL_MANA_VALUE,
   EFFECT_ROLL_DIE,
   EFFECT_CLASH,
   EFFECT_FLIP_COIN_UNTIL_LOSE,

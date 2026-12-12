@@ -206,6 +206,7 @@ import { FLORIAN_EFFECT_RULES } from './florian';
 import { FOOD_D_EFFECT_RULES } from './food-d';
 import { FRIEND_OR_FOE_EFFECT_RULES } from './friend-or-foe';
 import { GAIN_RULES } from './gain';
+import { GAIN_ABILITY_TRAILING_EFFECT_RULES } from './gain-ability-trailing';
 import { GAIN_KEYWORD_ABILITY_EFFECT_RULES } from './gain-keyword-ability';
 import { GAIN_KEYWORD_CHOICE_EFFECT_RULES } from './gain-keyword-choice';
 import { GAIN_LIFE_AND_DRAW_EFFECT_RULES } from './gain-life-and-draw';
@@ -1386,6 +1387,40 @@ const RETURN_THE_CHOSEN_CARDS: Parser<{ objects: IrNoun | IrNounList; to: IrZone
 );
 
 /**
+ * "return them to the battlefield tapped under their owners' control" (Sudden Salvation; CR 608.2c, 110.2a, 400.3): the cards an earlier sentence chose as targets, each entering under
+ * its owner's control. Quiet: the plain form is `RETURN_THE_CHOSEN_CARDS`'s, and the flicker wording stays another rule's.
+ */
+const RETURN_THEM_UNDER_OWNERS_CONTROL: Parser<{ objects: IrNoun | IrNounList; to: IrZoneSpec }> =
+  quiet(
+    map(
+      sequence(
+        literal('return '),
+        operands(['noun.them'], 'effect.return'),
+        spanned(
+          sequence(
+            literal(' to the battlefield tapped'),
+            pattern(/ under their owners['’] control(?![\p{L}\p{N}])/iu),
+          ),
+        ),
+      ),
+      ([, objects, to]) => ({
+        objects,
+        to: zone('effect.return', to.span, 'battlefield', { tapped: true, whose: 'owner' }),
+      }),
+    ),
+  );
+
+/**
+ * "return those cards to your hand" (Song of Inspiration, CR 608.2c, 400.3): the cards an earlier sentence chose as targets from a graveyard, which the lowering checks they are.
+ */
+const RETURN_THOSE_CARDS_TO_HAND: Parser<{ objects: IrNoun | IrNounList; to: IrZoneSpec }> = quiet(
+  map(
+    sequence(literal('return '), operands(['noun.those-cards'], 'effect.return'), TO_YOUR_HAND),
+    ([, objects, to]) => ({ objects, to }),
+  ),
+);
+
+/**
  * "return this card to its owner's hand" (stage P33, D-150, CR 400.7): the card of the source of the ability, wherever it is now (an Aura in
  * its owner's graveyard when "When enchanted creature dies" resolves).
  */
@@ -1631,6 +1666,8 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     'return X target creature cards from your graveyard to your hand',
     'return all land cards from your graveyard to the battlefield tapped',
     'return target creature card from a graveyard to the battlefield',
+    // Sudden Salvation (CR 110.2a, 400.3): the chosen cards, tapped, each under its owner's control.
+    "return them to the battlefield tapped under their owners' control",
     // Pulse of Murasa (CR 400.3): one card of any graveyard, to its owner's hand.
     "return target creature or land card from a graveyard to its owner's hand",
     "return target creature card from an opponent's graveyard to its owner's hand",
@@ -1807,6 +1844,8 @@ export const EFFECT_RETURN = defineRule<Clauses>({
       RETURN_FROM_ANY_GRAVEYARD_TO_OWNERS_HAND,
       RETURN_THAT_CARD,
       RETURN_THE_CHOSEN_CARDS,
+      RETURN_THEM_UNDER_OWNERS_CONTROL,
+      RETURN_THOSE_CARDS_TO_HAND,
       RETURN_THIS_CARD,
     ),
     ({ objects, to, attachTo }) => ({
@@ -2195,6 +2234,8 @@ export const EFFECT_RULES = [
   // Stick Together (CR 700.8d): "each player chooses a party from among creatures they control, then sacrifices the rest" (read quietly: it starts like the other "each player" rules).
   ...PARTY_EFFECT_RULES,
   ...GAIN_KEYWORD_ABILITY_EFFECT_RULES,
+  // Undying Malice: a triggered ability given for the turn, the duration at the end of the sentence.
+  ...GAIN_ABILITY_TRAILING_EFFECT_RULES,
   // Quandrix Unlimited deck, group D2: "you gain life and draw cards equal to its power".
   ...GAIN_LIFE_AND_DRAW_EFFECT_RULES,
   ...SCYTHE_SPECTER_EFFECT_RULES,
@@ -2701,6 +2742,8 @@ export const EFFECT_RULES = [
   ...TRANSFORM_RULES,
   ...ATTACH_RULES,
   ...LIBRARY_RULES,
+  // Before the general put-from-hand rule, which would read only the start of "... onto the battlefield attached to it" (Holy Avenger).
+  ...AURA_PER_TOKEN_EFFECT_RULES,
   ...PUT_RULES,
   ...PUT_ANY_GRAVEYARD_RULES,
   ...RECURSION_EFFECT_RULES,
@@ -2726,6 +2769,5 @@ export const EFFECT_RULES = [
   // Virtue and Valor deck, group B (Retether): "Only creatures can be enchanted this way.", the rider of a return of Aura cards.
   ...ENCHANT_ONLY_RIDER_EFFECT_RULES,
   // Virtue and Valor deck, group B (Liberated Livestock): "For each of those tokens, you may put an Aura card from your hand and/or graveyard onto the battlefield attached to it."
-  ...AURA_PER_TOKEN_EFFECT_RULES,
   ...OBSCURA_G2_LATE_EFFECT_RULES,
 ];

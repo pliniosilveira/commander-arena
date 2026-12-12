@@ -90,6 +90,8 @@ export const SELECTOR_NEEDS: Readonly<Partial<Record<IrNoun['det'], FeatureRef>>
   combatDamagedThisTurn: 'selector:combatDamagedThisTurn',
   // CR 102.1: "each player who controls a creature with power 4 or greater".
   eachPlayerControlling: 'selector:eachPlayerControlling',
+  // CR 109.4: "each opponent who controls one or more of those permanents".
+  eachControllerOfThose: 'selector:eachControllerOf',
   // CR 102.1: "the number of players who control more lands than you".
   eachPlayerControllingMore: 'selector:eachPlayerControllingMore',
   // CR 102.1: "each player who controls fewer lands than the player who controls the most lands".
@@ -604,6 +606,11 @@ function lowerFilterAt(
     if (inner) return bad([]);
     parts.push('selector:powerAtLeastChosenNumber');
   }
+  // Valiant Endeavor (CR 208.1, 706.3): "with power greater than or equal to that result", read where an effect's `each` selector is read (the engine checks the roll).
+  if (filter.powerAtLeastDieResult === true) {
+    if (inner) return bad([]);
+    parts.push('selector:powerAtLeastDieResult');
+  }
   // Selective Obliteration (CR 105.2, 101.4, 608.2d): "unless it's colorless or it's only the color its controller chose", read where an effect's `each` selector is read (the engine checks the choice).
   if (filter.notColorlessNorOnlyChosenColor === true) {
     if (inner) return bad([]);
@@ -970,6 +977,7 @@ function lowerFilterAt(
     ...(filter.powerAtLeastChosenNumber === true
       ? { powerAtLeastChosenNumber: true as const }
       : {}),
+    ...(filter.powerAtLeastDieResult === true ? { powerAtLeastDieResult: true as const } : {}),
     ...(filter.powerComparedToHandSize === undefined
       ? {}
       : { powerComparedToHandSize: filter.powerComparedToHandSize }),
@@ -2512,6 +2520,13 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
       // CR 603.2c: the opponents a batch trigger damaged; `validateCard` refuses it in any other ability.
       const blocked = gate(noun, need === undefined ? [] : [need]);
       return blocked ?? ok({ kind: 'triggerDamagedPlayers' });
+    }
+    case 'eachControllerOfThose': {
+      // CR 109.4, 102.2 (Sudden Salvation): the opponents who control at least one permanent the effect before this moved onto the battlefield.
+      const blocked = gate(noun, need === undefined ? [] : [need]);
+      return (
+        blocked ?? ok({ kind: 'eachControllerOf', of: { kind: 'moved' }, opponentsOnly: true })
+      );
     }
     case 'eachPlayerControlling': {
       // CR 102.1, 109.4: the players who control a battlefield permanent like the noun after "who controls"; the filter names no controller (each player is "you" in turn).

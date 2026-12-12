@@ -104,7 +104,75 @@ export const EFFECT_EACH_PLAYER_REVEALS_TOKEN_FOR_NONLAND = defineRule<Clauses>(
   },
 });
 
+const COPY_ID = 'effect.each-player-reveals-copy-creatures';
+
+/**
+ * `effect.each-player-reveals-copy-creatures`: "each player reveals the top card of their library. For each creature card revealed this way, create a token that's a copy of that card, except
+ * it's 1/1, it's a Spirit in addition to its other types, and it has flying. If no creature cards were revealed this way, return ~ to its owner's hand" (Haunting Imitation; CR 701.20a:
+ * revealing shows the card to every player and it stays on top of the library; CR 608.2c: what is done is read of the cards as they were revealed; CR 707.9: the exceptions; CR 608.2n: the
+ * spell goes to its owner's hand instead of its graveyard). The controller of the spell creates one token for each creature card revealed, a copy of that card, and gets the spell back when
+ * none was. The engine's `revealTopBranches` of each player with `ifNoMatch` and `returnThisSpellToHand`. The sentences are kept together by the segmenter (`segment.ts`). Not read: another
+ * card type, another library, "each opponent", a rider after the last sentence, no return, another destination.
+ */
+export const EFFECT_EACH_PLAYER_REVEALS_COPY_CREATURES = defineRule<Clauses>({
+  id: COPY_ID,
+  family: 'effect',
+  leading: ['each'],
+  cites: [
+    'CR 701.20a (Reveal)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 608.2n (Resolving Spells and Abilities)',
+    'CR 707.9 (Copying Objects)',
+    'CR 111.4 (Tokens)',
+  ],
+  examples: [
+    "each player reveals the top card of their library. For each creature card revealed this way, create a token that's a copy of that card, except it's 1/1, it's a Spirit in addition to its other types, and it has flying. If no creature cards were revealed this way, return ~ to its owner's hand",
+  ],
+  rejects: [
+    "each player reveals the top card of their library. For each creature card revealed this way, create a token that's a copy of that card, except it's 1/1, it's a Spirit in addition to its other types, and it has flying",
+    "each player reveals the top card of their library. For each land card revealed this way, create a token that's a copy of that card, except it's 1/1, it's a Spirit in addition to its other types, and it has flying. If no creature cards were revealed this way, return ~ to its owner's hand",
+    "each opponent reveals the top card of their library. For each creature card revealed this way, create a token that's a copy of that card, except it's 1/1, it's a Spirit in addition to its other types, and it has flying. If no creature cards were revealed this way, return ~ to its owner's hand",
+    "each player reveals the top card of their library. For each creature card revealed this way, create a token that's a copy of that card, except it's 1/1, it's a Spirit in addition to its other types, and it has flying. If no creature cards were revealed this way, return ~ to your hand",
+    "each player reveals the top card of their library. For each creature card revealed this way, create a token that's a copy of that card, except it's 1/1, it's a Spirit in addition to its other types, and it has flying. If no creature cards were revealed this way, return ~ to its owner's hand and draw a card",
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      pattern(
+        /each player reveals the top card of their library\. for each creature card revealed this way, create /iu,
+      ),
+      family<IrToken>('token', { only: ['token.copy-except-pt-added-subtype'] }),
+      pattern(
+        /\. if no creature cards were revealed this way, return ~ to its owner['’]s hand(?![\p{L}\p{N}'’])/iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    if (/^(?:,| and\b| then\b)/iu.test(ctx.text.slice(r.pos))) return fail(ctx, pos);
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          COPY_ID,
+          'revealCopyCreatures',
+          {
+            // "that card" is the card of the branch, the engine's `moved`: the binding pass leaves it alone.
+            token: {
+              ...r.value[1],
+              ...(r.value[1].copyOf === undefined
+                ? {}
+                : { copyOf: { ...r.value[1].copyOf, ref: 'moved' } }),
+            },
+          },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const AHOY_G10_EFFECT_RULES = [
   EFFECT_CONVOKERS_CONNIVE,
   EFFECT_EACH_PLAYER_REVEALS_TOKEN_FOR_NONLAND,
+  EFFECT_EACH_PLAYER_REVEALS_COPY_CREATURES,
 ];

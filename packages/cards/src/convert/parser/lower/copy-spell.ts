@@ -136,6 +136,16 @@ export const COPY_SPELL: Lowering<IrClause, Effects> = {
       if (!ability.ok) return ability;
       permanentGains = [{ kind: 'keyword', keyword: { kind: 'haste' } }, ability.value];
     }
+    // "..., except the copy is a 1/1 Spirit in addition to its other types" (Donal, Herald of Wings, CR 707.9b, 707.10f): the exceptions of the one copy of the spell of the trigger.
+    let except: Extract<Effect, { kind: 'copySpell' }>['except'];
+    if (arg(clause, 'exceptSpirit') !== undefined) {
+      if (spell.kind !== 'triggerSubject' || count !== undefined || forEach !== undefined) {
+        return failure(clause);
+      }
+      const missing = missingFeatures(['effect:copySpell', 'ability:copySpellExcept']);
+      if (missing.length > 0) return failure(clause, missing);
+      except = { setPt: { power: 1, toughness: 1 }, addSubtypes: ['Spirit'] };
+    }
     // "If you do, those spells gain wither." (Spinerock Tyrant, CR 707.10, 613.1f): the keywords the spell of the trigger and its copy have.
     let bothGain: readonly Keyword[] | undefined;
     const gained = arg(clause, 'bothGain');
@@ -219,6 +229,7 @@ export const COPY_SPELL: Lowering<IrClause, Effects> = {
           ...(copier === undefined ? {} : { copier }),
           ...(newTarget === undefined ? {} : { newTarget }),
           ...(permanentGains === undefined ? {} : { permanentGains }),
+          ...(except === undefined ? {} : { except }),
           ...(bothGain === undefined ? {} : { bothGain }),
         },
         ...(returnIt === undefined

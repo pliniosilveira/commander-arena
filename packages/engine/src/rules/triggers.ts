@@ -139,6 +139,8 @@ interface Occurrence {
   readonly fromZone?: Zone;
   /** For `playsCard` with `fromLinkedExile`: the permanent whose `playFromLinkedExile` permission the card was played with (Share the Spoils, CR 607.2a). */
   readonly viaLinkedExile?: ObjectId;
+  /** For `castSpell` with `viaSource`: the permanent whose `castFromTopOfLibrary` permission the spell was cast with (Galea, Kindler of Hope, CR 601.3). */
+  readonly viaLibrary?: ObjectId;
   /** For `lifeGained`: how many times the player has gained life this turn, this one included (D-149). */
   readonly gainNth?: number;
   /** For `milled`: the cards the instruction milled, as the objects they became in the graveyard (CR 701.17a), which the trigger's filter reads. */
@@ -439,6 +441,7 @@ function occurrences(
               player: event.seat,
               nth: event.nth,
               targetCount: event.targetCount,
+              ...(event.viaLibrary === undefined ? {} : { viaLibrary: event.viaLibrary }),
             },
           ]
         : [];
@@ -1844,6 +1847,8 @@ function matches(
       if (subject === null) return false;
       // CR 702.85a (D-120): "When you cast this spell" is the spell's own ability, for that spell only.
       if (trigger.self === true && subject.id !== candidate.id) return false;
+      // CR 601.3, 603.2 (Galea, Kindler of Hope): "When you cast an Equipment spell this way": cast from the top of the library with the permission of this very permanent.
+      if (trigger.viaSource === true && occ.viaLibrary !== candidate.id) return false;
       if (trigger.by === 'you' && occ.seat !== candidate.controller) return false;
       if (trigger.by === 'opponent' && occ.seat === candidate.controller) return false;
       // CR 607.2d (Sewer Nemesis): "Whenever the chosen player casts a spell": the player this permanent chose as it entered; none chosen, no trigger.

@@ -1228,6 +1228,13 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         if (missing.length > 0) return failure(t, missing);
         return ok({ kind: 'castSpell', filter: filter.value, by, duringTurn: 'you' });
       }
+      // "Whenever you cast a creature spell during an opponent's turn" (CR 603.2, 601.2i): the spells of the controller while another player is the active player.
+      if (t.duringTurn === 'opponent') {
+        if (by !== 'you') return failure(t);
+        const missing = missingFeatures(['trigger:castDuringOpponentTurn']);
+        if (missing.length > 0) return failure(t, missing);
+        return ok({ kind: 'castSpell', filter: filter.value, by, duringTurn: 'opponent' });
+      }
       return ok({ kind: 'castSpell', filter: filter.value, by });
     }
     case 'leftGraveyard': {

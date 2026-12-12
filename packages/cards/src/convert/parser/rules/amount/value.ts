@@ -448,22 +448,31 @@ const NUMBER_OF_TIMES_KICKED: Parser<IrAmount> = (ctx, pos) => {
 };
 
 /**
- * "the number of opponents who control more creatures than you", "the number of opponents who have more life than you" (CR 102.2, 608.2c; Limit Break deck, Heidegger, Shinra Executive): the same
+ * "the number of opponents who control more creatures than you", "the number of opponents who control more lands than you" (Priest of the Blessed Graf), "the number of opponents who have more
+ * life than you" (CR 102.2, 608.2c; Limit Break deck, Heidegger, Shinra Executive): the same
  * count as `amount.for-each-opponent` ("for each opponent who controls more creatures than you"): the opponents still in the game whose total is greater (or, with "fewer", smaller) than the
  * controller's, now. The verb goes with its stat ("controls" creatures, "has" life or cards in hand).
  */
 const NUMBER_OF_OPPONENTS_WITH_MORE: Parser<IrAmount> = (ctx, pos) => {
   const r = spanned(
     pattern(
-      /the number of opponents who (?:(?:has|have|controls?) (more|fewer) (life|cards in hand|creatures)) than you(?![\p{L}\p{N}'’])/iu,
+      /the number of opponents who (?:(?:has|have|controls?) (more|fewer) (life|cards in hand|creatures|lands)) than you(?![\p{L}\p{N}'’])/iu,
     ),
   )(ctx, pos);
   if (!r.ok) return r;
   const word = (r.value.value[2] ?? '').toLowerCase();
   const fewer = (r.value.value[1] ?? '').toLowerCase() === 'fewer';
   const verb = /(has|have|controls?)/i.exec(r.value.value[0] ?? '')?.[1]?.toLowerCase();
-  if ((word === 'creatures') !== (verb === 'control' || verb === 'controls')) return fail(ctx, pos);
-  const stat = word === 'life' ? 'life' : word === 'creatures' ? 'creatures' : 'cardsInHand';
+  if ((word === 'creatures' || word === 'lands') !== (verb === 'control' || verb === 'controls'))
+    return fail(ctx, pos);
+  const stat =
+    word === 'life'
+      ? 'life'
+      : word === 'creatures'
+        ? 'creatures'
+        : word === 'lands'
+          ? 'lands'
+          : 'cardsInHand';
   return {
     ok: true,
     value: {
@@ -688,7 +697,7 @@ const MANA_VALUE_OF =
     }
     // "the mana value of that card" (Yuna's Whistle, CR 202.3, 608.2h): the possessive written the other way round.
     const ofThat = pattern(
-      /the mana value of (that (?:creature|permanent|card))(?![\p{L}\p{N}'’])/iu,
+      /the mana value of (that (?:creature|permanent|card|spell))(?![\p{L}\p{N}'’])/iu,
     )(ctx, pos);
     if (ofThat.ok) {
       const of = possessedNoun(
@@ -1325,6 +1334,8 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     'where X is the number of +1/+1 counters on him',
     'where X is that card’s mana value',
     'where X is the mana value of that card',
+    // Ride the Avalanche (CR 202.3, 603.7c): the spell that caused a delayed cast trigger, the possessive written the other way round.
+    'where X is the mana value of that spell',
     // Prismari deck, group 2 (D-646, CR 202.3): the spell that caused a cast trigger.
     "where X is that spell's mana value",
     'where X is the amount of mana spent to cast that spell',
@@ -1377,6 +1388,8 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     // CR 120.2a: the opponents a source dealt combat damage to this turn.
     'where X is the number of your opponents who were dealt combat damage by ~ or a Dragon this turn',
     'where X is the number of players who control more lands than you',
+    // Priest of the Blessed Graf (CR 102.2): the other players, who are opponents.
+    'where X is the number of opponents who control more lands than you',
     // Surrounded by Orcs (CR 701.47a, 701.47b, 208.1): the Army the amass before it chose.
     "where X is the amassed Army's power",
     'where X is the amassed Army’s power',

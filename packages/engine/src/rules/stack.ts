@@ -465,6 +465,14 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                       returnedToHand:
                         (res.thisWay?.returnedToHand ?? 0) + (out.thisWay.returnedToHand ?? 0),
                     }),
+                ...(res.thisWay?.returnedToHandOwnNontoken === undefined &&
+                out.thisWay.returnedToHandOwnNontoken === undefined
+                  ? {}
+                  : {
+                      returnedToHandOwnNontoken:
+                        (res.thisWay?.returnedToHandOwnNontoken ?? 0) +
+                        (out.thisWay.returnedToHandOwnNontoken ?? 0),
+                    }),
                 ...(res.thisWay?.countersPut === undefined && out.thisWay.countersPut === undefined
                   ? {}
                   : {
@@ -936,7 +944,7 @@ function finish(
     // CR 702.27a (Galadriel group 3): "If the buyback cost was paid, put this spell into its owner's hand instead of into that player's graveyard as it resolves": an instant
     // or sorcery card; not a permanent, an Adventure, a flashback spell or one another effect sends to exile (those keep their own place).
     const boughtBack =
-      obj.stack?.boughtBack === true &&
+      (obj.stack?.boughtBack === true || obj.stack?.returnsToHand === true) &&
       obj.card !== null &&
       !permanent &&
       !adventure &&

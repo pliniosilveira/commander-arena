@@ -27,7 +27,11 @@ import { ADDITIONAL_LAND_LOWERINGS } from './additional-land';
 import { AHOY_G3_LOWERINGS } from './ahoy-g3';
 import { AHOY_G7_LOWERINGS } from './ahoy-g7';
 import { AHOY_G8_LOWERINGS } from './ahoy-g8';
-import { AHOY_G10_LOWERINGS, revealEachTokenLowering } from './ahoy-g10';
+import {
+  AHOY_G10_LOWERINGS,
+  revealCopyCreaturesLowering,
+  revealEachTokenLowering,
+} from './ahoy-g10';
 import { ALEXANDER_LOWERINGS } from './alexander';
 import { lowerAmount } from './amounts';
 import { ANGEL_LOWERINGS } from './angels';
@@ -1298,7 +1302,7 @@ const RETURN: Lowering<IrClause, Effects> = {
     if (
       chosen?.kind === 'noun' &&
       chosen.det !== 'target' &&
-      /^them$/iu.test(chosen.filter.raw.trim())
+      /^(?:them|those cards)$/iu.test(chosen.filter.raw.trim())
     ) {
       const spec = ctx.targets.find((t) => t.id === chosen.ref);
       if (
@@ -4584,6 +4588,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...RECRUIT_LOWERINGS,
   ...CATS_DOGS_G5_LOWERINGS,
   revealEachTokenLowering(lowerCreateToken),
+  revealCopyCreaturesLowering(lowerCreateToken),
   // Raining Cats and Dogs deck, group 5 (Phabine): the parley with a Citizen for each land and a pump for each nonland.
   revealLandTokenNonlandPumpLowering(lowerCreateToken),
   // Cabaretti Cacophony deck, group 2 (Master of Ceremonies): "For each player who chose money, you and that player each create a Treasure token."
@@ -4860,6 +4865,7 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
                         ? 'subjectSharesNameWith'
                         : test === 'discardedThisWay' ||
                             test === 'putCountersThisWay' ||
+                            test === 'returnedOwnNontokenThisWay' ||
                             test === 'discardedSpellThisWay' ||
                             test === 'destroyedThisWay' ||
                             test === 'searchedThisWay' ||

@@ -167,6 +167,8 @@ export interface FilterContext {
   readonly powerLimit?: number | null;
   /** The number a `chooseNumber` effect of the resolving spell or ability had its controller choose (CR 608.2d), for `powerAtLeastChosenNumber`; absent fails the comparison closed. */
   readonly chosenNumber?: number;
+  /** The result of the latest `rollDie` of the resolving spell or ability (CR 706.2, 706.3), for `powerAtLeastDieResult`; absent fails the comparison closed. */
+  readonly dieResult?: number;
   /** The number of cards in the hand of the controller of the effect, read by the caller as it resolves (CR 402.1), for `powerComparedToHandSize`; absent fails the comparison closed. */
   readonly handSize?: number;
   /** What each player chose in the latest `eachPlayerChooses` of the resolving spell or ability (CR 101.4, 608.2d), for `notColorlessNorOnlyChosenColor`; absent: nobody chose. */
@@ -816,6 +818,12 @@ export function matchesFilterWith(
     const chosen = ctx.chosenNumber;
     if (chosen === undefined || d.power === null || d.power === undefined) return false;
     if (!(d.power >= chosen)) return false;
+  }
+  // CR 208.1, 706.3, 608.2c (Valiant Endeavor): "with power greater than or equal to that result".
+  if (filter.powerAtLeastDieResult === true) {
+    const rolled = ctx.dieResult;
+    if (rolled === undefined || d.power === null || d.power === undefined) return false;
+    if (!(d.power >= rolled)) return false;
   }
   // CR 105.2a, 105.2c, 101.4 (Selective Obliteration): "unless it's colorless or it's only the color its controller chose": a colorless object is kept, and so is a monocolored one
   // whose one color is the color its controller (as it is now) chose; every other object, a multicolored one always, matches.

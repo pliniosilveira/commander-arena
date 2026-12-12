@@ -96,6 +96,7 @@ import { NOT_OWNED_DIES_TRIGGER_RULES } from './not-owned-dies';
 import { OPPONENT_ATTACKS_TRIGGER_RULES } from './opponent-attacks';
 import { OPPONENT_ATTACKS_DRAWS_CASTS_TRIGGER_RULES } from './opponent-attacks-draws-casts';
 import { OPPONENT_ATTACKS_YOU_TRIGGER_RULES } from './opponent-attacks-you';
+import { OR_SUBJECTS_DAMAGE_TRIGGER_RULES } from './or-subjects-damage';
 import { PARTY_TIME_LIBRARY_TRIGGER_RULES } from './party-time-library';
 import { PLAYER_ATTACKS_TRIGGER_RULES } from './player-attacks';
 import { PLAYER_DEALT_DAMAGE_TRIGGER_RULES } from './player-dealt-damage';
@@ -2065,6 +2066,8 @@ export const TRIGGER_RULES = [
   ...COUNTERS_REMOVED_TRIGGER_RULES,
   // "an opponent casts a spell during your turn [and when ~ dies]" starts like `trigger.cast`, which stops before the rest, so it comes before it.
   ...CAST_DURING_TURN_TRIGGER_RULES,
+  // Millicent, Restless Revenant: "~ or another nontoken Spirit you control dies or deals combat damage to a player" starts like `trigger.or-subjects`, which stops after the first event.
+  ...OR_SUBJECTS_DAMAGE_TRIGGER_RULES,
   // Avengers Assemble deck, triggers group: "a creature you control becomes tapped during your turn" starts like `trigger.becomes-tapped`, which stops before the rest.
   ...AVENGERS_TRIGGERS_TRIGGER_RULES,
   // Astrologian's Planisphere: "you cast a noncreature spell and whenever you draw your third card each turn" starts like `trigger.cast`, which stops before the rest.

@@ -19,6 +19,27 @@ export function lowerAuraPerToken(
   refuse: (sentence: IrSentence) => LowerFailure,
 ): LowerResult<Effects> | null {
   const [clause, ...more] = sentence.clauses;
+  if (clause?.verb === 'putAuraFromHandAttached') {
+    // Holy Avenger (CR 303.4f, 608.2d): an optional Aura card of the hand put onto the battlefield attached to the permanent the source is attached to.
+    // "you may" is the flag when the text says it here; in the body of a triggered ability it is the ability's own (it is asked before the Aura is chosen), so the choice is then not optional.
+    const may = clause.args.may;
+    if (more.length > 0 || sentence.condition !== undefined) return refuse(sentence);
+    if (clause.condition !== undefined || clause.duration !== undefined) return refuse(sentence);
+    const needs = missingFeatures(['selector:attached']);
+    if (needs.length > 0) return { ...refuse(sentence), needs };
+    const put: Effect = {
+      kind: 'moveToZone',
+      objects: {
+        kind: 'choose',
+        filter: { zone: 'hand', subtypes: ['Aura'], controller: 'you' },
+        ...(may?.kind === 'flag' && may.value ? { optional: true as const } : {}),
+      },
+      to: 'battlefield',
+      controller: 'you',
+      attachTo: { kind: 'attached' },
+    };
+    return { ok: true, value: [put], rule: clause.rule };
+  }
   if (clause?.verb !== 'forEachTokenPutAura' && clause?.verb !== 'forEachTokenAttachEquipment') {
     return null;
   }

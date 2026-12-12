@@ -108,7 +108,7 @@ const EXERT_LEAD =
   /^(?:if (?:~|this creature) hasn['’]t been exerted this turn, )?you may exert (?:~|this creature|it) as it attacks\. when you do, /i;
 /** "When you next cast an instant or sorcery spell this turn, " (D-336) and "When you cast your next instant or sorcery spell this turn, " (Twinferno): the lead of a sentence that creates a delayed triggered ability. */
 const DELAYED_CAST_LEAD =
-  /^when you (?:next cast an? [^,.]+ spell|cast your next [^,.]+ spell|next cast an instant spell, cast a sorcery spell, or activate a loyalty ability) this turn, /i;
+  /^when you (?:next cast an? (?:[^,.]+ )?spell|cast your next (?:[^,.]+ )?spell|next cast an instant spell, cast a sorcery spell, or activate a loyalty ability) this turn, /i;
 /** "Whenever one or more creatures you control deal combat damage to one or more players this turn, " (Forth Eorlingas!, CR 603.7): the lead of a spell's sentence that creates a delayed triggered ability for the turn. */
 const DELAYED_COMBAT_BATCH_LEAD =
   /^whenever one or more creatures you control deal combat damage to one or more players this turn, /i;
@@ -1054,6 +1054,15 @@ const WHEN_NONLAND_EXILED =
 const EACH_PLAYER_REVEALS_TOP = /^each player reveals the top card of their library\.$/i;
 const FOR_EACH_NONLAND_REVEALED_TOKEN =
   /^for each nonland card revealed this way, you create [^.]*\.$/i;
+/**
+ * "Each player reveals the top card of their library. For each creature card revealed this way, create a token that's a copy of that card, except it's 1/1, ... If no creature cards were
+ * revealed this way, return ~ to its owner's hand." (Haunting Imitation, CR 701.20a, 608.2c): the second and the third sentence count the cards the first one revealed, so the three are read
+ * as one instruction.
+ */
+const FOR_EACH_CREATURE_REVEALED_COPY =
+  /^for each creature card revealed this way, create a token that['’]s a copy of that card, except [^.]*\.$/i;
+const IF_NO_CREATURE_REVEALED_RETURN =
+  /^if no creature cards were revealed this way, return ~ to its owner['’]s hand\.$/i;
 
 /**
  * "For each player, you choose from among the permanents that player controls an artifact, a creature, an enchantment, and a planeswalker. Then each player sacrifices all other
@@ -1240,6 +1249,13 @@ const MAY_CAST_FROM_YOUR_GRAVEYARD =
   /(?:^|, )you may cast target [^.,]* cards? from your graveyard (?:this turn|until end of turn)\.$/i;
 const EXILE_THAT_SPELL_INSTEAD_YOUR =
   /^if that spell would be put into your graveyard, exile it instead\.$/i;
+/**
+ * "When this creature enters, you may cast an instant or sorcery spell with mana value less than or equal to the number of Spirits you control from a graveyard without paying its mana
+ * cost. If that spell would be put into a graveyard, exile it instead." (issue 178, Spectral Arcanist, CR 118.9, 614.1a): the second sentence is a rider of the cast the first one allows
+ * (`effect.cast-any-graveyard-spell-spirits-free`).
+ */
+const CAST_ANY_GRAVEYARD_SPELL_SPIRITS =
+  /(?:^|, )(?:you may )?cast an instant or sorcery spell with mana value less than or equal to the number of spirits you control from a graveyard without paying its mana cost\.$/i;
 /**
  * "When this creature enters, you may cast target instant or sorcery card with mana value 3 or less from your graveyard without paying its mana cost. If that spell would be put into your
  * graveyard, exile it instead." (issue 144, Goblin Dark-Dwellers, CR 118.9, 614.1a): the second sentence is a rider of the cast the first one allows (`effect.cast-own-graveyard-card-free`).
@@ -2500,6 +2516,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       a !== undefined &&
       c !== undefined &&
       said(a, EACH_PLAYER_REVEALS_TOP) &&
+      said(b, FOR_EACH_CREATURE_REVEALED_COPY) &&
+      said(c, IF_NO_CREATURE_REVEALED_RETURN)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, EACH_PLAYER_REVEALS_TOP) &&
       said(b, FOR_EACH_NONLAND_REVEALED_INVESTIGATE) &&
       said(c, THEN_EACH_PLAYER_DRAWS_A_CARD)
     ) {
@@ -2690,6 +2715,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, CAST_FROM_YOUR_GRAVEYARD_FREE) && said(b, EXILE_THAT_SPELL_INSTEAD_YOUR)) ||
         (said(a, CAST_FROM_YOUR_GRAVEYARD_PAID) && said(b, EXILE_THAT_SPELL_INSTEAD_YOUR)) ||
         (said(a, CAST_SPELL_FROM_YOUR_GRAVEYARD_FREE) && said(b, EXILE_THAT_SPELL_INSTEAD_YOUR)) ||
+        (said(a, CAST_ANY_GRAVEYARD_SPELL_SPIRITS) && said(b, EXILE_THAT_SPELL_INSTEAD)) ||
         ((said(a, ADD_MANA_SENTENCE) || said(a, ADD_THAT_MUCH_SENTENCE)) &&
           (said(b, MANA_STAYS_SENTENCE) || said(b, MANA_STAYS_COMBAT_SENTENCE))) ||
         (said(a, SHARE_KEYWORD_SENTENCE) && said(b, THE_SAME_IS_TRUE_SENTENCE)) ||

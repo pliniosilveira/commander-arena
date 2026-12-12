@@ -113,7 +113,16 @@ export type Amount =
    * announced while the object is a spell on the stack and as 0 anywhere else (CR 202.3e); the
    * last-known information of a spell that left the stack has lost its X (`docs/ROADMAP.md`).
    */
-  | { readonly kind: 'manaValueOf'; readonly of: ObjectRef }
+  | {
+      readonly kind: 'manaValueOf';
+      readonly of: ObjectRef;
+      /**
+       * "Roll a d20 and add the total mana value of those cards", "You gain life equal to their total mana value" (Song of Inspiration, CR 202.3, 608.2c, 608.2h): the mana values of every
+       * object `of` names added together (a slot of several targets), each read as it is now or from last-known information if it left. Only with an `of` that can name several objects
+       * (a `target` of a slot of more than one).
+       */
+      readonly total?: true;
+    }
   /**
    * "For each of that spell's colors" (issue 145, Ancient Cornucopia; CR 105.2, 601.2i): how many of the five colors the object has (a color counts once, colorless is no color, CR 105.2c),
    * read as it is now, or from last-known information once it has left (CR 608.2h). Valid where `manaValueOf` is: of a target or of the `triggerSubject` spell of a cast trigger.
@@ -836,6 +845,8 @@ export type ThisWayKind =
   // The Eagles Are Coming! (CR 608.2c, 400.7, 111.7): "for each creature returned to your hand this way": the objects the `moveToZone` effects of this resolution put into a hand, tokens included
   // (a token is put into the hand, then ceases to exist, so it is counted).
   | 'returnedToHand'
+  // Flood of Tears (CR 608.2c, 110.5, 111.7): "if you return four or more nontoken permanents you control this way": the nontoken permanents the controller of the effect controlled as a `moveToZone` put them into a hand.
+  | 'returnedToHandOwnNontoken'
   // Grey Host Reinforcements (CR 608.2c, 404.1): "the number of creature cards exiled this way": the creature cards (never tokens) an `exile` effect of this resolution exiled, from a graveyard or anywhere else.
   | 'exiledCreatureCards'
   // Canoptek Scarab Swarm (CR 608.2c, 404.1): "for each artifact or land card exiled this way": the artifact and land cards (never tokens) the `exile` effects of this resolution exiled.
@@ -1751,6 +1762,12 @@ export interface ObjectFilter {
    */
   readonly powerAtLeastChosenNumber?: true;
   /**
+   * "Destroy each creature with power greater than or equal to that result" (Valiant Endeavor, CR 208.1, 706.3, 608.2c): the object's power as it is now is at least the result of the
+   * latest `rollDie` of this resolution (the result chosen, for two dice). Read only in the filter of an `each` selector of an effect after that `rollDie`. An object with no power
+   * matches nothing.
+   */
+  readonly powerAtLeastDieResult?: true;
+  /**
    * "Exile each creature with power greater than the number of cards in your hand" / "... less than ..." (Nightmare Unmaking, CR 208.1, 402.1, 608.2c): the object's power as it is now is
    * more (`greater`) or less (`less`) than the number of cards in the hand of the controller of the effect, read as the effect resolves. Read only in the filter of an `each` selector
    * of an effect. An object with no power matches nothing.
@@ -2218,6 +2235,16 @@ export type PlayerSelector =
    */
   | { readonly kind: 'eachOpponentWhoVoted'; readonly choice: 'same' | 'different' }
   | { readonly kind: 'controllerOf'; readonly of: ObjectRef }
+  /**
+   * "You draw a card for each opponent who controls one or more of those permanents" (Sudden Salvation; CR 109.4, 102.2, 608.2c): the players still in the game who control at least one
+   * of the permanents `of` names on the battlefield as this is read, each once, in the order of CR 101.4; `opponentsOnly` leaves out the controller of the effect. `of` is `moved` (what
+   * an earlier effect of the sequence put onto the battlefield).
+   */
+  | {
+      readonly kind: 'eachControllerOf';
+      readonly of: Extract<ObjectRef, { readonly kind: 'moved' }>;
+      readonly opponentsOnly?: true;
+    }
   | { readonly kind: 'ownerOf'; readonly of: ObjectRef }
   | { readonly kind: 'target'; readonly id: string }
   /**
@@ -5023,6 +5050,12 @@ export type Effect =
        * order, before the next branch starts, instead of every branch for one player and then the next.
        */
       readonly byBranch?: true;
+      /**
+       * "Each player reveals the top card of their library. For each creature card revealed this way, create a token that's a copy of that card, ... If no creature cards were revealed this way,
+       * return ~ to its owner's hand." (Haunting Imitation, CR 608.2c): done once, by the controller of the effect, after every branch, when no branch matched the card of any player (an
+       * empty library reveals nothing, so all empty libraries match nothing too).
+       */
+      readonly ifNoMatch?: Effect;
       readonly branches: readonly {
         readonly ifMatches: ObjectFilter;
         readonly onMatch?: Effect;
@@ -5632,6 +5665,16 @@ export type Effect =
        */
       readonly permanentGains?: readonly Ability[];
       /**
+       * "..., except the copy is a 1/1 Spirit in addition to its other types" (Donal, Herald of Wings; CR 707.10, 707.9b, 707.10f): exceptions to the copiable values of the copy
+       * of the spell: its power and toughness (`setPt`) and the creature types it has besides the ones it copies (`addSubtypes`). They stay with the copy as it becomes a token (CR 707.10f)
+       * and the token's copy has them too. Only with the one copy of the spell of the trigger (`triggerSubject`), `newTargets` of either kind, no `count`, `forEach`, `copier`,
+       * `newTarget`, `chooseAndPay` or `chooseOne`. Never empty.
+       */
+      readonly except?: {
+        readonly setPt?: { readonly power: number; readonly toughness: number };
+        readonly addSubtypes?: readonly Subtype[];
+      };
+      /**
        * "... you may copy it. If you do, those spells gain wither." (Spinerock Tyrant, CR 707.10, 613.1f): the spell of the trigger (`triggerSubject`) and each copy this effect makes gain these
        * keywords (without parameters) for as long as they are spells on the stack. Only when a copy is made: a spell that can't be copied gains nothing. Only with the spell of the
        * trigger, and no `forEach`, `copier`, `newTarget`, `chooseAndPay` or `chooseOne`.
@@ -5694,6 +5737,11 @@ export type Effect =
    * to exist. Only in the text of an instant or sorcery spell, not in an ability, and not twice.
    */
   | { readonly kind: 'exileSpellWithTimeCounters'; readonly count: number }
+  /**
+   * "... return ~ to its owner's hand." (Haunting Imitation, CR 608.2n, 400.3): an instant or sorcery's own text: as the spell finishes resolving it is put into its owner's hand instead of
+   * its owner's graveyard. A spell that is countered or does not resolve is not returned by it, and a copy of the spell (not a card) ceases to exist. Only in the text of a spell.
+   */
+  | { readonly kind: 'returnThisSpellToHand' }
   /**
    * "Change the target of target spell or ability with a single target." (CR 115.7a, 115.7b, D-181): the controller of the resolving spell or
    * ability changes the one target of the spell or ability `object` names (a `target` slot, as `copySpell`'s `spell`, whose filter says "with a single
@@ -5878,6 +5926,17 @@ export type Effect =
    * It is also the body of a cast trigger (`castSpell`) whose filter names creature spells.
    */
   | { readonly kind: 'spellEntersWithCounters'; readonly counter: string; readonly count: Amount }
+  /**
+   * "When you cast an Equipment spell this way, it gains 'When this Equipment enters, attach it to target creature you control'" (Galea, Kindler of Hope, CR 613.1f, 603.6a): the spell
+   * `spell` names (the `triggerSubject` of a cast trigger) gains the triggered ability `ability` for as long as it is a spell and, as the permanent it becomes, for as long as that is on the
+   * battlefield (`StackData.gainedAbilities`, `GameObject.gainedAbilities`); a new object (CR 400.7) loses it. The ability is there as the permanent enters, so its own enters trigger fires.
+   * Only a triggered ability whose trigger is `entersBattlefield` of the permanent itself. Does nothing when the spell is no longer on the stack as this resolves, and for a copy of a spell.
+   */
+  | {
+      readonly kind: 'spellGainsAbility';
+      readonly spell: ObjectRef;
+      readonly ability: Ability;
+    }
   /**
    * "Whenever you cast an artifact creature spell, it gains sunburst." (CR 702.44a, 702.44d, 400.7, 611.2): the spell `spell` names, a spell on the stack (the `triggerSubject` of a cast
    * trigger or of a `delayedCast`), gains the keyword for as long as it is a spell: it is kept in its stack data (`StackData.gainedKeywords`), and the permanent the spell becomes reads it as
@@ -7965,6 +8024,11 @@ export type Effect =
        */
       readonly exileInstead?: true;
       /**
+       * "You may cast an instant or sorcery spell with mana value less than or equal to the number of Spirits you control from a graveyard without paying its mana cost" (Spectral
+       * Arcanist, issue 178; CR 608.2g, 118.9, 404.1): the cards chosen from are those of every player's graveyard, not only the controller's. Only with a `choose` from the graveyard.
+       */
+      readonly anyGraveyard?: true;
+      /**
        * "Each player mills three cards. For each player, you may cast a card that player milled this way without paying its mana cost" (issue 81, The Ur-Sphinx, CR 608.2g, 101.4):
        * one question for each owner of the cards `moved` names (in a graveyard now), in turn order from the active player, each asking for one of that owner's cards, cast from the
        * graveyard it is in. Only with `moved`, and with neither `play`, `max` nor `filter`.
@@ -8796,6 +8860,11 @@ export type Trigger =
   | {
       readonly kind: 'castSpell';
       readonly filter: ObjectFilter;
+      /**
+       * "When you cast an Equipment spell this way" (Galea, Kindler of Hope, CR 601.3, 603.2): only a spell cast from the top of the library with the permission of this very permanent
+       * (its `castFromTopOfLibrary` static ability). Only with `by: 'you'`.
+       */
+      readonly viaSource?: true;
       /** `chosenPlayer` (CR 603.2, 607.2d): only a spell the player this permanent chose as it entered casts (`asEntersChoose` of `player`). */
       /**
        * `enchantedPlayer` (Maddening Hex, CR 303.4m, 601.2i, 603.2): only a spell the player the Aura with this ability is attached to casts; an Aura that enchants no player never triggers.
@@ -10051,6 +10120,11 @@ export type Keyword =
        * generic part of the equip cost.
        */
       readonly costReducedIf?: { readonly generic: number; readonly condition: Condition };
+      /**
+       * "Equip {10}. This ability costs {X} less to activate, where X is the power of the creature it targets." (Belt of Giant Strength, CR 601.2c, 601.2f, 602.2b, 702.6a): the
+       * reduction `Ability.costReducedByTargetPower` of the activated ability the keyword expands to.
+       */
+      readonly costReducedByTargetPower?: true;
     }
   /**
    * CR 702.151a (Reconfigure): "Reconfigure [cost]" means "[Cost]: Attach this permanent to another target creature you control. Activate only as a sorcery." and "[Cost]: Unattach this
@@ -13917,6 +13991,12 @@ export type StaticEffect =
    */
   | { readonly kind: 'graveyardCardsCantBeTargeted' }
   /**
+   * "Enchanted creature can't be the target of spells or abilities your opponents control." (Shielding Plax; CR 115.1, 303.4b, 604.1, 113.6): an ability of an Aura or an Equipment. While the
+   * permanent with it is attached to a permanent, the spells and abilities controlled by an opponent of the controller of the Aura (not of the attached permanent, which is what hexproof reads)
+   * can't target that permanent (targets already chosen are checked again on resolution, CR 608.2b).
+   */
+  | { readonly kind: 'attachedCantBeTargetedByOpponents' }
+  /**
    * "You may cast creature spells with power 4 or greater from the top of your library. If you cast a creature spell this way, it gains haste until
    * end of turn." (CR 601.3, 601.2a, 702.10, D-151): while the permanent has the ability, its controller may cast the top card of their library if it
    * is a spell `spells` matches (as the card it is: its types, power, mana value; `controller` is not read), at the timing of its type and paying its
@@ -14386,6 +14466,12 @@ export type Ability =
         readonly filter: ObjectFilter;
         readonly count?: number;
       };
+      /**
+       * "This ability costs {X} less to activate, where X is the power of the creature it targets" (Belt of Giant Strength, CR 601.2c, 601.2f, 602.2b): the targets are chosen before the
+       * total cost is determined, so once they are, the power of the object chosen for the first target slot (as it is then, CR 208.1) is taken off the generic part of the mana cost
+       * (never below zero, only the generic part). The question "may this be activated at all?" assumes the most favourable target. Only `mana` costs; the first slot is an object.
+       */
+      readonly costReducedByTargetPower?: true;
       /**
        * "Activate only once each turn." (CR 602.5b, D-139): once this ability of this object has been activated in a turn, it cannot be
        * activated again until the next turn begins. It is the object's own count: a permanent that left and came back is a new object

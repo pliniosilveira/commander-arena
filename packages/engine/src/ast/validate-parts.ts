@@ -371,6 +371,22 @@ export function checkFilter(
       );
     }
   }
+  // CR 208.1, 706.3, 608.2c (Valiant Endeavor): "with power greater than or equal to that result" reads the result of a `rollDie` earlier in the same sequence.
+  if (f.powerAtLeastDieResult !== undefined) {
+    if (f.powerAtLeastDieResult !== true) {
+      issue(
+        out,
+        `${path}.powerAtLeastDieResult`,
+        'powerAtLeastDieResult must be true when present',
+      );
+    } else if (ownerScope === undefined || ownerScope.dieSides === undefined) {
+      issue(
+        out,
+        `${path}.powerAtLeastDieResult`,
+        "powerAtLeastDieResult is only read in the 'each' selector of an effect after a rollDie of the same sequence",
+      );
+    }
+  }
   // CR 208.1, 402.1, 608.2c (Nightmare Unmaking): "with power greater than the number of cards in your hand" reads the hand of the controller of the effect, so only an `each` selector reads it.
   if (f.powerComparedToHandSize !== undefined) {
     if (f.powerComparedToHandSize !== 'greater' && f.powerComparedToHandSize !== 'less') {
@@ -2571,6 +2587,7 @@ export function selectsSeveralPlayers(sel: PlayerSelector | undefined): boolean 
     case 'eachOtherOpponent':
     case 'eachPlayerExcept':
     case 'eachPlayerControlling':
+    case 'eachControllerOf':
     case 'eachPlayerControllingMore':
     case 'eachPlayerWithFewerThanMost':
     case 'attackedPlayers':
@@ -2954,6 +2971,21 @@ export function checkPlayerSelector(sel: PlayerSelector, path: string, scope: Sc
         });
       }
       break;
+    case 'eachControllerOf':
+      // Sudden Salvation (CR 109.4): the controllers of the permanents an earlier effect of the sequence moved.
+      if (
+        kindOf(sel.of) !== 'moved' ||
+        (sel.opponentsOnly !== undefined && sel.opponentsOnly !== true)
+      ) {
+        issue(
+          out,
+          path,
+          "eachControllerOf names the permanents just moved ('moved'), opponentsOnly is true when present",
+        );
+      } else {
+        checkRef(sel.of, 'object', `${path}.of`, scope, out);
+      }
+      break;
     case 'controllerOf':
     case 'ownerOf':
       if (kindOf(sel.of) === 'triggerSubject') {
@@ -2989,6 +3021,7 @@ export const PLAYER_ONLY = [
   'eachPlayerWithFewerThanMost',
   'all',
   'controllerOf',
+  'eachControllerOf',
   'ownerOf',
   'defendingPlayer',
   'playerToYourRight',
@@ -3103,6 +3136,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   destroyedCreaturesOfAffected: 'a destroy effect',
   exiledCreatures: 'an exile effect',
   returnedToHand: 'a moveToZone effect to a hand',
+  returnedToHandOwnNontoken: 'a moveToZone effect to a hand',
   exiledCreatureCards: 'an exile effect',
   exiledArtifactOrLandCards: 'an exile effect',
   discardedTypeCount: 'a discard effect',
@@ -3148,7 +3182,7 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
   // The Eagles Are Coming! (CR 608.2c): "for each creature returned to your hand this way": what a `moveToZone` of objects to a hand put there.
   // Only objects named by a selector are counted, not a card the controller chooses (`chooseMove` does not count them).
   if (e?.kind === 'moveToZone' && e.to === 'hand' && e.objects?.kind !== 'choose') {
-    return ['returnedToHand'];
+    return ['returnedToHand', 'returnedToHandOwnNontoken'];
   }
   if (e?.kind === 'draw') return ['playersDrew', 'cardsDrawn'];
   if (e?.kind === 'tap') return ['tapped'];
@@ -3534,6 +3568,9 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
     case 'manaValueOf':
     case 'colorsOf':
       checkAmountObject(a.of, `${path}.of`, scope, out, true);
+      if (a.kind === 'manaValueOf' && a.total !== undefined && a.total !== true) {
+        issue(out, `${path}.total`, 'total must be true when present');
+      }
       break;
     case 'shortfall':
       // D-151: a positive whole number less the mana value of what an earlier effect moved or the like.
@@ -4489,15 +4526,17 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
         const { controlledBy, ...rest } = a.filter;
         // CR 109.4, 608.2c (Observed Stasis): "for each tapped creature its controller controls": `controllerOf` of the permanent an Aura is attached to, counted the same way.
         // CR 603.2c (Cavern-Hoard Dragon): "for each artifact that player controls": the player the trigger is about (`triggerPlayer`, valid only where the trigger has one).
+        // CR 608.2d (Benevolent Offering): "for each creature that player controls" after "Choose an opponent": the player a `choosePlayer` before it chose (`chosenPlayer`).
         if (
           kindOf(controlledBy) !== 'target' &&
           kindOf(controlledBy) !== 'controllerOf' &&
-          kindOf(controlledBy) !== 'triggerPlayer'
+          kindOf(controlledBy) !== 'triggerPlayer' &&
+          kindOf(controlledBy) !== 'chosenPlayer'
         ) {
           issue(
             out,
             `${path}.filter.controlledBy`,
-            'a count names the player whose objects it counts by a target of the ability or spell, the controller of an object, or the player the trigger is about (controlledBy: target, controllerOf or triggerPlayer)',
+            'a count names the player whose objects it counts by a target of the ability or spell, the controller of an object, or the player the trigger is about (controlledBy: target, controllerOf, triggerPlayer or chosenPlayer)',
           );
         } else {
           checkPlayerSelector(controlledBy, `${path}.filter.controlledBy`, scope, out);
@@ -8612,6 +8651,8 @@ function isDelayedCastBody(e: Effect | undefined, targeted = false): boolean {
   if (e.kind === 'spellEntersWithCounters') return true;
   // CR 702.44a, 603.7c (Solar Array): "When you next cast an artifact spell this turn, that spell gains sunburst."
   if (e.kind === 'spellGainsKeyword') return kindOf(e.spell) === 'triggerSubject';
+  // CR 613.1f (Galea): "it gains 'When this Equipment enters, ...'" in a `castSpell` trigger.
+  if (e.kind === 'spellGainsAbility') return kindOf(e.spell) === 'triggerSubject';
   if (e.kind === 'draw') return kindOf(e.player) === 'you';
   if (e.kind === 'gainLife') return kindOf(e.player) === 'you';
   // CR 608.2d, 707.2 (Summon: Good King Mog XII): "create a token that's a copy of a non-Saga token you control": the permanent is chosen as the ability resolves, then copied.
@@ -10633,11 +10674,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           "the sources are creatures the controller controls (controller 'you'), as they are on the battlefield",
         );
       }
-      if (e.effect?.kind !== 'copyCardAndCast' || kindOf(e.effect.objects) !== 'moved') {
+      // Dovin, Grand Arbiter (issue 178): any other effect names no target and reads nothing of the spell (CR 603.7c), as the batch form's does.
+      if (e.effect?.kind !== 'copyCardAndCast') {
+        checkEffect(e.effect, `${path}.effect`, { ...scope, targets: new Map() }, out);
+        break;
+      }
+      if (kindOf(e.effect.objects) !== 'moved') {
         issue(
           out,
           `${path}.effect`,
-          "a delayed combat damage trigger copies the card an earlier effect moved (copyCardAndCast of 'moved')",
+          "a delayed combat damage trigger that copies a card copies the card an earlier effect moved (copyCardAndCast of 'moved')",
         );
         break;
       }
@@ -10884,6 +10930,31 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.keyword`, 'only sunburst or bloodthirst can be gained by a spell');
       }
       break;
+    case 'spellGainsAbility':
+      // CR 613.1f, 603.6a (Galea): the spell whose casting caused the trigger gains a triggered ability of its own enters.
+      if (kindOf(e.spell) === 'triggerSubject') {
+        checkSubjectRef(e.spell, 'stack', `${path}.spell`, scope, out);
+      } else {
+        issue(
+          out,
+          `${path}.spell`,
+          'spellGainsAbility names the spell that was cast (triggerSubject)',
+        );
+      }
+      if (
+        e.ability?.kind !== 'triggered' ||
+        e.ability.trigger.kind !== 'entersBattlefield' ||
+        !('kind' in e.ability.trigger.what && e.ability.trigger.what.kind === 'this')
+      ) {
+        issue(
+          out,
+          `${path}.ability`,
+          'a spell gains a triggered ability that triggers when it (this) enters',
+        );
+      } else {
+        scope.checkAbility(e.ability, `${path}.ability`, out);
+      }
+      break;
     case 'loseLifeManaValue':
       // Issue 97 (Kefka): the spells an earlier `castFree` with `remember` cast.
       if (kindOf(e.spells) !== 'moved') {
@@ -11124,6 +11195,46 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           });
         }
       }
+      // Donal, Herald of Wings (CR 707.9b, 707.10): exceptions to the copiable values of the one copy of the spell of the trigger.
+      if (e.except !== undefined) {
+        const ex = e.except as {
+          setPt?: { power?: unknown; toughness?: unknown };
+          addSubtypes?: unknown;
+        };
+        if (
+          typeof ex !== 'object' ||
+          ex === null ||
+          (ex.setPt === undefined && ex.addSubtypes === undefined) ||
+          e.count !== undefined ||
+          e.forEach !== undefined ||
+          e.copier !== undefined ||
+          e.newTarget !== undefined ||
+          e.chooseAndPay !== undefined ||
+          e.chooseOne !== undefined ||
+          kindOf(e.spell) !== 'triggerSubject'
+        ) {
+          issue(
+            out,
+            `${path}.except`,
+            'except is a non-empty set of exceptions of the one copy of the spell of the trigger (triggerSubject), with no count, forEach, copier, newTarget, chooseAndPay or chooseOne',
+          );
+        } else {
+          if (
+            ex.setPt !== undefined &&
+            (!Number.isInteger(ex.setPt.power) || !Number.isInteger(ex.setPt.toughness))
+          ) {
+            issue(out, `${path}.except.setPt`, 'setPt is a whole power and a whole toughness');
+          }
+          if (
+            ex.addSubtypes !== undefined &&
+            (!Array.isArray(ex.addSubtypes) ||
+              ex.addSubtypes.length === 0 ||
+              ex.addSubtypes.some((t) => typeof t !== 'string'))
+          ) {
+            issue(out, `${path}.except.addSubtypes`, 'addSubtypes is a non-empty list of subtypes');
+          }
+        }
+      }
       // Spinerock Tyrant (CR 707.10, 613.1f): the keywords the spell of the trigger and its one copy gain.
       if (e.bothGain !== undefined) {
         if (
@@ -11202,6 +11313,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         checkSubjectRef(e.spell, 'stack', `${path}.spell`, scope, out);
       } else {
         issue(out, `${path}.spell`, 'doubleSpellX names the spell that was cast (triggerSubject)');
+      }
+      break;
+    case 'returnThisSpellToHand':
+      // CR 608.2n: the spell's own text, the card that finishes resolving goes to its owner's hand.
+      if (scope.owner !== 'spell') {
+        issue(
+          out,
+          path,
+          "returnThisSpellToHand is only valid in spell text (it returns 'this spell')",
+        );
       }
       break;
     case 'exileSpellWithTimeCounters':
@@ -12910,6 +13031,19 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           checkFilter(e.filter, `${path}.filter`, out);
         }
       }
+      // Spectral Arcanist (issue 178): "from a graveyard": a card chosen from the graveyards of every player.
+      if (
+        e.anyGraveyard !== undefined &&
+        (e.anyGraveyard !== true ||
+          kindOf(objects) !== 'choose' ||
+          (objects as ChooseSelector).filter?.zone !== 'graveyard')
+      ) {
+        issue(
+          out,
+          `${path}.anyGraveyard`,
+          'anyGraveyard is true, only for a card chosen from the graveyard',
+        );
+      }
       if (e.exileInstead !== undefined && kindOf(objects) !== 'choose') {
         issue(out, `${path}.exileInstead`, 'exileInstead is for a card chosen from the graveyard');
       }
@@ -14211,11 +14345,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       const choices = e.choices;
       if (choices?.kind === 'objects') {
         checkFilter(choices.filter, `${path}.choices.filter`, out, scope);
-        if (choices.filter.zone !== undefined && choices.filter.zone !== 'battlefield') {
+        // CR 701.38b (Custodi Squire: "votes for a creature card in your graveyard"): the choices are the permanents of the battlefield or the cards of a graveyard.
+        if (
+          choices.filter.zone !== undefined &&
+          choices.filter.zone !== 'battlefield' &&
+          choices.filter.zone !== 'graveyard'
+        ) {
           issue(
             out,
             `${path}.choices.filter.zone`,
-            'a vote for permanents is among the battlefield',
+            'a vote for objects is among the battlefield or a graveyard',
           );
         }
       } else if (choices?.kind !== 'players') {

@@ -218,6 +218,9 @@ function thisWayPhrase(what: ThisWayKind): string {
     case 'destroyedOwnCreatures':
       // Kaya's Wrath: the creatures the controller controlled that the destroy really destroyed.
       return 'the number of creatures you controlled that were destroyed this way';
+    case 'returnedToHandOwnNontoken':
+      // Benevolent Offering: the nontoken creatures the controller owns that an earlier return put into a hand.
+      return 'the number of nontoken creatures you own returned to your hand this way';
     case 'returnedToHand':
       // The Eagles Are Coming!: the creatures an earlier return put into a hand, tokens included.
       return 'the number of creatures returned to your hand this way';

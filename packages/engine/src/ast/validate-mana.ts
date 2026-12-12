@@ -276,6 +276,9 @@ export function checkByEffectsAlso(e: Effect, path: string, out: Out): void {
       if (!['eachPlayer', 'you'].includes(kindOf(e.player) ?? '')) {
         issue(out, `${path}.player`, 'the libraries revealed are those of each player or yours');
       }
+      if (e.ifNoMatch !== undefined) {
+        issue(out, `${path}.ifNoMatch`, 'a mana ability has no ifNoMatch');
+      }
       (Array.isArray(e.branches) ? e.branches : []).forEach((branch, i) => {
         if (branch.to !== undefined || branch.onMatch === undefined) {
           issue(

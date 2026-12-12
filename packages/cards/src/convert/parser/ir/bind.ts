@@ -173,6 +173,7 @@ const PLAYER_DETS: ReadonlySet<IrNoun['det']> = new Set([
   'combatDamagedThisTurn',
   // "each player who controls a creature with power 4 or greater": several players, as above.
   'eachPlayerControlling',
+  'eachControllerOfThose',
   'eachPlayerControllingMore',
   'eachPlayerWithFewerThanMost',
 ]);
@@ -485,13 +486,19 @@ class Binder {
   private resolveAnaphor(noun: IrNoun): IrNoun {
     // "for each card in their graveyard" (Guiltfeeder): "their" is the player of the instruction, which the lowering of that instruction names; the binding pass has nothing to say of it.
     if (noun.rule === 'noun.their-zone') return noun;
+    // Haunting Imitation (CR 701.20a, 608.2c): "a token that's a copy of that card" after "for each creature card revealed this way": the rule names the card of the branch itself (`moved`).
+    if (noun.det === 'anaphor' && noun.ref === 'moved') return noun;
     const pronoun = classify(noun.filter.raw);
     const recent = [...this.antecedents].reverse();
     let found: Antecedent | undefined;
     switch (pronoun?.kind) {
       case 'player':
         // Oracle "they" may refer to the most recent plural object group instead of a player.
-        if (/^they$/iu.test(noun.filter.raw.trim())) {
+        // Benevolent Offering (CR 608.2d): in a counting phrase after "Choose an opponent", "for each creature they control" is the player chosen, never the creatures counted before it.
+        if (
+          /^they$/iu.test(noun.filter.raw.trim()) &&
+          !(this.inAmount && this.antecedents.some((x) => x.noun.ref === 'chosen'))
+        ) {
           const pluralIndex = recent.findIndex(
             (a) =>
               a.kind === 'object' && a.noun.plural && a.groupLine !== true && a.counted !== true,
@@ -510,6 +517,13 @@ class Binder {
           (a) =>
             a.kind === 'player' &&
             a.noun.filter.raw !== '' &&
+            // Benevolent Offering (CR 608.2d): "for each creature they control" in a counting phrase after "Choose an opponent": the player chosen, never the "you" of the sentence.
+            !(
+              a.noun.det === 'you' &&
+              this.inAmount &&
+              /^they$/iu.test(noun.filter.raw.trim()) &&
+              this.antecedents.some((x) => x.noun.ref === 'chosen')
+            ) &&
             // Cavern-Hoard Dragon (CR 603.2c): "Whenever ~ deals combat damage to a player, you create a Treasure token for each artifact that player controls": in a counting phrase of a trigger about a
             // player, "that player" is that player and never the "you" of the sentence.
             !(
@@ -517,6 +531,8 @@ class Binder {
                 this.ownerIsThatPlayer ||
                 // Thieving Amalgam (CR 701.40a): "you manifest the top card of that player's library": the library is another player's, never the subject's.
                 this.clauseVerb === 'manifest' ||
+                // Benevolent Offering (CR 608.2d): "Choose an opponent. You gain 2 life for each creature you control and that player gains 2 life ...": after a choice, "that player" is the player chosen, never the "you" of the sentence.
+                this.antecedents.some((x) => x.noun.ref === 'chosen') ||
                 (this.inAmount && this.antecedents.some((x) => x.noun.ref === 'trigActor')) ||
                 // Wreck Hunter (CR 115.1, 608.2c): "choose target player. You create a Powerstone token for each card in that player's graveyard ...": in a counting phrase, "that player" is the
                 // player a sentence before chose as a target, and never the "you" that says who creates the tokens.
@@ -524,8 +540,9 @@ class Binder {
                   this.antecedents.some(
                     (x) =>
                       x.kind === 'player' &&
-                      x.noun.det === 'target' &&
-                      x.noun.rule === 'noun.player',
+                      ((x.noun.det === 'target' && x.noun.rule === 'noun.player') ||
+                        // Benevolent Offering (CR 608.2d): "Choose an opponent. You gain 2 life for each creature that player controls": the player chosen before it, never the "you".
+                        x.noun.ref === 'chosen'),
                   ))) &&
               a.noun.det === 'you' &&
               /^that (?:player|opponent)$/iu.test(noun.filter.raw.trim())
@@ -1641,6 +1658,8 @@ export function bind(ability: IrAbility, options: BindOptions = {}): BindResult 
       const costs = ability.costs.find(
         (c) =>
           c.kind === 'removeCounters' ||
+          // Catti-brie of Mithral Hall (CR 602.2c, 113.7a): "Remove all +1/+1 counters from ~: It deals X damage ...": the permanent stays, and "it" is that permanent.
+          c.kind === 'removeAllCounters' ||
           c.kind === 'discardThis' ||
           (c.kind === 'sacrifice' && c.what.det === 'self' && c.also === undefined),
       );

@@ -90,4 +90,48 @@ export const AMOUNT_FOR_EACH_OPPONENT_WHO_CONTROLS = defineRule<IrAmount>({
   ),
 });
 
-export const OPPONENTS_WHO_CONTROL_AMOUNT_RULES = [AMOUNT_FOR_EACH_OPPONENT_WHO_CONTROLS];
+/**
+ * `amount.for-each-opponent-who-controls-those`: "for each opponent who controls one or more of those permanents" (Sudden Salvation; CR 102.2, 109.4, 608.2c): the opponents who control at
+ * least one of the permanents the instruction before it put onto the battlefield, each counted once. Not read: another group, another word for the permanents.
+ */
+export const AMOUNT_FOR_EACH_OPPONENT_WHO_CONTROLS_THOSE = defineRule<IrAmount>({
+  id: 'amount.for-each-opponent-who-controls-those',
+  family: 'amount',
+  leading: ['for'],
+  cites: [
+    'CR 102.2 (Players)',
+    'CR 109.4 (Objects and Players)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+  ],
+  examples: ['for each opponent who controls one or more of those permanents'],
+  rejects: [
+    'for each opponent who controls one or more of those creatures',
+    'for each player who controls one or more of those permanents',
+    'for each opponent who controls one of those permanents',
+    'for each opponent who controls one or more of those permanents you control',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(/for each opponent who controls one or more of those permanents(?![\p{L}\p{N}'’])/iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = r.value.span;
+    const noun: IrNoun = {
+      kind: 'noun',
+      det: 'eachControllerOfThose',
+      filter: { raw: ctx.text.slice(span.start, span.end) },
+      upTo: false,
+      plural: true,
+      other: false,
+      whoGroup: 'eachOpponent',
+      span,
+      rule: 'amount.for-each-opponent-who-controls-those',
+    };
+    return { ok: true, value: { kind: 'playerCount', of: noun, span }, pos: r.pos };
+  },
+});
+
+export const OPPONENTS_WHO_CONTROL_AMOUNT_RULES = [
+  AMOUNT_FOR_EACH_OPPONENT_WHO_CONTROLS,
+  AMOUNT_FOR_EACH_OPPONENT_WHO_CONTROLS_THOSE,
+];

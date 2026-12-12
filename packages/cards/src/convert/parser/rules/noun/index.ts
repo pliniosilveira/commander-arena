@@ -127,6 +127,7 @@ import { STACK_ABILITY_EARLY_NOUN_RULES, STACK_ABILITY_NOUN_RULES } from './stac
 import { NOUN_SELF_AND_GROUP, NOUN_SUBTYPE_UNION, SUBJECT_NOUN_RULES } from './subjects';
 import { withSubtypeClause } from './subtype-clause';
 import { TARGET_ISNT_SUBTYPE_NOUN_RULES } from './target-isnt-subtype';
+import { THOSE_CARDS_NOUN_RULES } from './those-cards';
 import { TOTAL_MANA_VALUE_NOUN_RULES } from './total-mana-value';
 import { UNBOUND_B_NOUN_RULES } from './unbound-b';
 import { VAMPIRIC_BLOODLINE_F_NOUN_RULES } from './vampiric-bloodline-f';
@@ -848,6 +849,37 @@ export const NOUN_UP_TO_N_TARGET_CARDS_IN_YOUR_GRAVEYARD_TOTAL_MANA_VALUE = defi
       return fail(ctx, pos);
     }
     return r;
+  },
+});
+
+/**
+ * `noun.target-cards-in-graveyards-put-from-battlefield` (Sudden Salvation; CR 404.1, 115.1, 700.4): "up to three target permanent cards in graveyards that were put there from the
+ * battlefield this turn": cards of any graveyards that went there from the battlefield this turn. Read only where a rule asks for this noun by its id, and only with the words about
+ * this turn.
+ */
+export const NOUN_TARGET_CARDS_IN_GRAVEYARDS_PUT_FROM_BATTLEFIELD = defineRule<IrNoun>({
+  id: 'noun.target-cards-in-graveyards-put-from-battlefield',
+  family: 'noun',
+  leading: [],
+  cites: ['CR 404.1 (Graveyard)', 'CR 115.1 (Targets)', 'CR 700.4 (Dies)'],
+  examples: [
+    'up to three target permanent cards in graveyards that were put there from the battlefield this turn',
+    'up to two target creature cards in graveyards that were put there from the battlefield this turn',
+  ],
+  rejects: [
+    'up to three target permanent cards in graveyards',
+    'target permanent card in graveyards that was put there from the battlefield this turn',
+    'up to three target permanent cards in your graveyard that were put there from the battlefield this turn',
+    'up to three target permanent cards from graveyards that were put there from the battlefield this turn',
+  ],
+  parse: (ctx, pos) => {
+    const r = targetOf('noun.target-cards-in-graveyards-put-from-battlefield', (plural) =>
+      graveyardPhrase(plural, 'inGraveyards'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return r.value.filter.putFromBattlefieldThisTurn === true && r.value.plural
+      ? r
+      : fail(ctx, pos);
   },
 });
 
@@ -1754,6 +1786,7 @@ export const NOUN_RULES = [
   NOUN_TARGET_GRAVEYARD_CARD_SHARED_ZONE,
   NOUN_TARGET_CARDS_IN_YOUR_GRAVEYARD,
   NOUN_UP_TO_N_TARGET_CARDS_IN_YOUR_GRAVEYARD_TOTAL_MANA_VALUE,
+  NOUN_TARGET_CARDS_IN_GRAVEYARDS_PUT_FROM_BATTLEFIELD,
   NOUN_TARGET_CARD_IN_A_GRAVEYARD,
   NOUN_TARGET_CARD_IN_A_GRAVEYARD_THIS_TURN,
   NOUN_TARGET_CARD_IN_A_GRAVEYARD_MILLED,
@@ -1814,6 +1847,7 @@ export const NOUN_RULES = [
   // CR 208.1: "all creatures with power greater than target creature's power", whose first words are those of `noun.all-permanents`.
   ...POWER_ABOVE_TARGET_NOUN_RULES,
   ...ABZAN_SPELLS_NOUN_RULES,
+  ...THOSE_CARDS_NOUN_RULES,
   // Selective Obliteration: "each permanent unless it's colorless or it's only the color its controller chose", whose first words are those of `noun.each-permanent`.
   ...COLOR_CHOICE_NOUN_RULES,
   ...FAE_DOMINION_NOUN_RULES,
