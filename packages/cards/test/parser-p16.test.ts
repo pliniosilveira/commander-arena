@@ -347,8 +347,7 @@ describe('what stays unread: X where the engine has no X (CR 107.3, 107.3j)', ()
   test.each([
     ['Flashback {X}{R}', 'sorcery', '{X}{R}', 'keyword.flashback'],
     ['Kicker {X}', 'sorcery', '{X}', 'keyword.kicker'],
-    // Belt of Giant Strength's equip rule reads the same "Equip " lead, so it is the closest rule that stopped at the cost; the text is still left unread.
-    ['Equip {X}', 'artifact', '{X}', 'keyword.equip-cost-reduced-by-target-power'],
+    ['Equip {X}', 'artifact', '{X}', 'keyword.equip'],
     ['Ward {X}', 'creature', '{X}', 'keyword.ward'],
     ['Cycling—Pay X life.', 'creature', 'X life.', 'cost.pay-life'],
     ['Equip—Pay X life.', 'artifact', 'X life.', 'cost.pay-life'],

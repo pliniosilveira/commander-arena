@@ -16,6 +16,13 @@ const ONLY_WITH_A_COST_REDUCTION_SENTENCE: Parser<null> = (ctx, pos) => {
   return ahead.test(ctx.text) ? { ok: true, value: null, pos } : { ok: false };
 };
 
+/** The same look-ahead for the reduction by the power of the target (Belt of Giant Strength): the cost is followed by a sentence that says "{X} less ... where X is the power". */
+const ONLY_WITH_A_TARGET_POWER_REDUCTION: Parser<null> = (ctx, pos) => {
+  const ahead = /equip [^.]*\. this ability costs \{X\} less to activate, where X is /iy;
+  ahead.lastIndex = pos;
+  return ahead.test(ctx.text) ? { ok: true, value: null, pos } : { ok: false };
+};
+
 /**
  * `keyword.equip-cost-reduced`: "Equip {2}. This ability costs {2} less to activate if you have one or fewer cards in hand." (CR 702.6a: "Equip [cost]" is an activated ability; CR
  * 601.2f, 602.2b, 118.7: its cost is worked out as it is activated, so a reduction that depends on the game is read then). The equip keyword with a plain mana cost, and the reduction
@@ -115,6 +122,7 @@ export const KEYWORD_EQUIP_COST_REDUCED_BY_TARGET_POWER = defineRule<readonly Ir
       'keyword.equip-cost-reduced-by-target-power',
       map(
         sequence(
+          ONLY_WITH_A_TARGET_POWER_REDUCTION,
           literal('equip '),
           family<IrCost>('cost', { only: ['cost.mana'] }),
           literal('. '),
@@ -122,7 +130,7 @@ export const KEYWORD_EQUIP_COST_REDUCED_BY_TARGET_POWER = defineRule<readonly Ir
             /this ability costs \{X\} less to activate, where X is the power of the creature it targets\./iu,
           ),
         ),
-        ([, cost]) => ({ cost }),
+        ([, , cost]) => ({ cost }),
       ),
       ({ cost }) => ({
         kind: 'keyword',
