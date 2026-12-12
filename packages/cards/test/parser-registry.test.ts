@@ -553,6 +553,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Subterfuge: one target creature gains a keyword and a triggered ability for the turn.
   'effect.gain-keyword-and-ability': permanent((e) => `When ~ enters, ${e}.`),
+  // Undying Malice: a creature or a group is given a triggered ability for the turn.
+  'effect.gains-triggered-ability-until-end-of-turn': spell((e) => `${cap(e)}.`),
+  'effect.gain-ability-all-until-end-of-turn': spell((e) => `${cap(e)}.`),
   'effect.choose-player-most-life': permanent(
     (e) => `{1}{B}, {T}: ${cap(e)}. Target creature can't be blocked this turn.`,
   ),
