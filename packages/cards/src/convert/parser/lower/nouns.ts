@@ -390,6 +390,9 @@ function lowerFilterAt(
   if (filter.manaValueBelowRevealedCard === true)
     parts.push('selector:manaValueBelow', 'amount:revealedCard');
   if (filter.powerGreaterThanSource === true) parts.push('selector:powerGreaterThanSource');
+  if (filter.sharesColorWithTriggerMana === true) {
+    parts.push('selector:sharesColorWithTriggerMana');
+  }
   // CR 725.1: "creatures the monarch controls" (the blockers of a `cantBeBlockedBy`).
   if (filter.controller === 'monarch') parts.push('selector:monarchController');
   // CR 607.2d (Sewer Nemesis): "cards in the chosen player's graveyard", read from what the permanent chose as it entered.
@@ -879,6 +882,9 @@ function lowerFilterAt(
       ? { manaValueBelow: { kind: 'revealedCard' as const, stat: 'manaValue' as const } }
       : {}),
     ...(filter.powerGreaterThanSource === true ? { powerGreaterThanSource: true as const } : {}),
+    ...(filter.sharesColorWithTriggerMana === true
+      ? { sharesColorWithTriggerMana: true as const }
+      : {}),
     ...(filter.colorCount === undefined
       ? {}
       : { colorCount: { cmp: filter.colorCount.cmp, value: filter.colorCount.value } }),

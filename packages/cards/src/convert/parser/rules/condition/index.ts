@@ -117,6 +117,7 @@ import { SACRIFICED_THIS_TURN_CONDITION_RULES } from './sacrificed-this-turn';
 import { SACRIFICED_TO_ACTIVATE_CONDITION_RULES } from './sacrificed-to-activate';
 import { SELF_ON_BATTLEFIELD_CONDITION_RULES } from './self-on-battlefield';
 import { SELF_STATE_CONDITION_RULES } from './self-state';
+import { CONDITION_SHARES_TRIGGER_MANA_COLOR } from './shares-trigger-mana-color';
 import { SPELLS_CAST_CONDITION_RULES } from './spells-cast';
 import { SUBJECT_GREATER_CONDITION_RULES } from './subject-greater';
 import { SUBJECT_NAME_CONDITION_RULES } from './subject-name';
@@ -865,6 +866,7 @@ export const CONDITION_RULES = [
   CONDITION_X_EXACTLY,
   CONDITION_THAT_OBJECT_POWER,
   CONDITION_THAT_OBJECT_GREATER_POWER_THAN_SELF,
+  CONDITION_SHARES_TRIGGER_MANA_COLOR,
   // Meren of Clan Nel Toth: "that card's mana value is less than or equal to the number of experience counters you have".
   ...EXPERIENCE_CONDITION_RULES,
   ...ENERGY_PAID_CONDITION_RULES,

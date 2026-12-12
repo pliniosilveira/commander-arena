@@ -1241,6 +1241,12 @@ export interface ObjectFilter {
    */
   readonly manaValueTriggerAmount?: true;
   /**
+   * "If that creature shares a color with the mana that land produced" (C.A.M.P., CR 105.1, 106.12, 608.2c): the object has a color among the mana the permanent tapped for mana made
+   * (colorless is no color), which a `tapsForMana` trigger carries to its effect (`triggerDamage` holds it as a set of colors, `manaColorMask`). Read in the effect of such a trigger;
+   * anywhere else there is no mana and the filter matches nothing.
+   */
+  readonly sharesColorWithTriggerMana?: true;
+  /**
    * "Whose controller was dealt combat damage by this creature this turn" (D-139, CR 510.2, 120.2): the object's controller is a player who was
    * dealt combat damage this turn by the source of the ability (a creature, read by its id even if it has left). It reads the game: refused
    * in a static ability, as `attacking` is.
@@ -10127,6 +10133,11 @@ export type Keyword =
       readonly costReducedByTargetPower?: true;
     }
   /**
+   * Fortify (CR 702.67a, UNVERIFIED: the CR text is not in the repository): "Fortify [cost]" means "[Cost]: Attach this permanent to target land you control. Activate only as a sorcery."
+   * The land-side twin of Equip, expanded by the engine into an ordinary activated ability (`rules/derive-keywords.ts`). Only `mana` and `payLife` costs are supported.
+   */
+  | { readonly kind: 'fortify'; readonly cost: readonly Cost[] }
+  /**
    * CR 702.151a (Reconfigure): "Reconfigure [cost]" means "[Cost]: Attach this permanent to another target creature you control. Activate only as a sorcery." and "[Cost]: Unattach this
    * permanent. Activate only if this permanent is attached to a creature and only as a sorcery." The engine expands it when it derives the object's abilities (`rules/derive-keywords.ts`);
    * CR 702.151b: while it is attached, the Equipment is not a creature (`rules/derive-view.ts`), and CR 301.5c lets an Equipment that is a creature equip only with this keyword.
@@ -13677,6 +13688,11 @@ export type StaticEffect =
        * graveyard of the controller of the permanent that `from` matches, not the cards exiled with it. Read each time the abilities of a permanent are looked at.
        */
       readonly yourGraveyard?: true;
+      /**
+       * "~ has all activated abilities of all cards in exile with brain counters on them" (Rex, Cyber-Hound, CR 613.1f, 122.1): the cards are every card in exile (whoever owns it) that has a
+       * counter of this kind on it and that `from` matches, not the cards exiled with the permanent. Not with `yourGraveyard`. Read each time the abilities of a permanent are looked at.
+       */
+      readonly withCounter?: string;
     }
   /**
    * "You have hexproof." (CR 702.11b, 113.6, D-149): the controller of the permanent with the ability can't be the target of spells or

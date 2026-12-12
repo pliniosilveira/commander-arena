@@ -33,6 +33,7 @@ import { SYNTHETIC_BLITZ_GRANT_LIST } from './synthetic-blitz-grant';
 import { SYNTHETIC_BLOCK_POWER_LIST } from './synthetic-block-power';
 import { SYNTHETIC_BOOK_EXALTED_LIST } from './synthetic-book-exalted';
 import { SYNTHETIC_BRAIDS_LIST } from './synthetic-braids';
+import { SYNTHETIC_BRAIN_COUNTERS_LIST } from './synthetic-brain-counters';
 import { SYNTHETIC_BRUNA_SEARCH_LIST } from './synthetic-bruna-search';
 import { SYNTHETIC_CANT_SACRIFICE_LIST } from './synthetic-cant-sacrifice';
 import { SYNTHETIC_CAST_LIMIT_LIST } from './synthetic-cast-limit';
@@ -111,6 +112,7 @@ import { SYNTHETIC_FELIX_LIST } from './synthetic-felix';
 import { SYNTHETIC_FETCH_GRANTS_LIST } from './synthetic-fetch-grants';
 import { SYNTHETIC_FIGHT_LIST } from './synthetic-fight';
 import { SYNTHETIC_FOLLOWUP_LIST } from './synthetic-followups';
+import { SYNTHETIC_FORTIFICATION_LIST } from './synthetic-fortification';
 import { SYNTHETIC_FREE_CAST_LIST } from './synthetic-free-cast';
 import { SYNTHETIC_G8_LIST } from './synthetic-g8';
 import { SYNTHETIC_GALADRIEL_G1_LIST } from './synthetic-galadriel-g1';
@@ -641,6 +643,8 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_BLOCK_POWER_LIST,
   ...SYNTHETIC_EVASION_LIMITS_LIST,
   ...SYNTHETIC_ENCHANTED_LAND_MANA_LIST,
+  ...SYNTHETIC_FORTIFICATION_LIST,
+  ...SYNTHETIC_BRAIN_COUNTERS_LIST,
   ...SYNTHETIC_POWER_ABOVE_TARGET_LIST,
   ...SYNTHETIC_UNBLOCKED_LIST,
   ...SYNTHETIC_RETURN_CONTROL_LIST,

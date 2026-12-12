@@ -24,6 +24,7 @@ import { definitionOf } from '../state/ops';
 import type { ChosenValues, GameObject, GameState } from '../state/types';
 import { sameCreatureType } from './chosen';
 import { controllerOf } from './control';
+import { manaColorMask } from './mana-color-mask';
 import { isCommanderObject } from './melded';
 import { xSymbolCount } from './x-value';
 
@@ -589,6 +590,14 @@ export function matchesFilterWith(
       return false;
     }
     if (d.manaValue !== ctx.triggerDamage) return false;
+  }
+  // CR 105.1, 106.12 (C.A.M.P.): "shares a color with the mana that land produced": a color of the object is one of the mana the trigger's event made (colorless is no color).
+  if (
+    filter.sharesColorWithTriggerMana === true &&
+    (ctx.triggerDamage === undefined ||
+      !d.colors.some((c) => (ctx.triggerDamage ?? 0) & manaColorMask([c])))
+  ) {
+    return false;
   }
   // CR 510.2 (D-139): "whose controller was dealt combat damage by this creature this turn".
   if (

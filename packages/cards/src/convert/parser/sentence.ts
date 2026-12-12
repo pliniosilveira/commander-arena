@@ -158,6 +158,8 @@ const RECURSION_LEAD_CONDITIONS = [
   'condition.that-object-counters',
   // Conformer Shuriken: "If that creature has greater power than ~, put a number of +1/+1 counters on ~ equal to the difference."
   'condition.that-object-greater-power-than-self',
+  // C.A.M.P.: "If that creature shares a color with the mana that land produced, create a Junk token."
+  'condition.shares-trigger-mana-color',
   // Meren of Clan Nel Toth: "If that card's mana value is less than or equal to the number of experience counters you have, return it to the battlefield."
   'condition.that-mana-value-at-most',
 ] as const;

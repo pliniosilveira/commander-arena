@@ -466,6 +466,7 @@ export function evaluateCondition(
               source: ctx.source,
               // CR 205.2a: "shares a card type with that spell" reads the spell the trigger is about.
               ...(ctx.triggerSubject === undefined ? {} : { triggerSubject: ctx.triggerSubject }),
+              ...(ctx.triggerDamage === undefined ? {} : { triggerDamage: ctx.triggerDamage }),
               ...(secret === undefined ? {} : { sourceChosen: { player: secret.player } }),
             },
           )

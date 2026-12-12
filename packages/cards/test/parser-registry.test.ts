@@ -1203,6 +1203,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.unblocked-opponent-attackers': whenever,
   'trigger.creature-blocks-self': whenever,
   'trigger.enchanted-tapped-for-mana': whenever,
+  'trigger.fortified-tapped-for-mana': whenever,
   // Lorwyn Eclipsed (Blight Curse deck): the conditions and the noun of the counter group.
   'condition.control-that-creature': permanent(
     (e) => `Whenever one or more -1/-1 counters are put on a creature, draw a card if ${e}.`,
@@ -1772,6 +1773,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.ninjutsu': asIs,
   'keyword.transmute': asIs,
   'keyword.outlast': asIs,
+  'keyword.fortify': asIs,
   'token.copy-not-legendary': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary-adds-types': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary-adds-subtype': permanent((e) => `When ~ enters, create ${e}.`),
@@ -2150,6 +2152,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.that-object-greater-power-than-self': spell(
     (e) => `Tap target creature. If ${e}, draw a card.`,
   ),
+  // C.A.M.P.
+  'condition.shares-trigger-mana-color': spell(
+    (e) => `Put a +1/+1 counter on target creature you control. If ${e}, draw a card.`,
+  ),
   // Issue 233 (Martial Coup).
   'condition.x-at-least': spell(
     (e) => `Create X 1/1 white Soldier creature tokens. If ${e}, draw a card.`,
@@ -2464,6 +2470,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.linked-exile-abilities': asIs,
   'static.self-linked-exile-abilities': asIs,
   'static.self-graveyard-abilities': asIs,
+  'static.self-counter-exile-abilities': asIs,
   // Group 7 (D-356): the additional beginning phase is said in the body of a trigger of the postcombat main phase.
   'effect.extra-beginning-phase': permanent(
     (e) => `At the beginning of each of your postcombat main phases, ${e}.`,

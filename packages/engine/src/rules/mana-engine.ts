@@ -43,6 +43,7 @@ import {
   showCost,
   tapFilterOf,
   tapXFilterOf,
+  withProducedMana,
 } from './mana-abilities';
 import { doubledOutcome, manaDoublings } from './mana-double';
 import {
@@ -526,7 +527,7 @@ export function activateManaAbility(
       ),
     },
   );
-  const events: GameEvent[] = [...paid.events];
+  const events: GameEvent[] = withProducedMana(paid.events, source, chosen);
   if (made.length > 0) events.push({ kind: 'manaAdded', seat: poolSeat, count: made.length });
   const also = found.ability.also ?? [];
   if (also.length > 0) {
@@ -623,7 +624,13 @@ export function applyPaymentPlan(
       removeAnyCounterOf(ability) === null ? undefined : tap.outcome + 1,
     );
     next = recordManaActivation(paid.state, tap.object, tap.abilityIndex, ability, seat);
-    events.push(...paid.events);
+    events.push(
+      ...withProducedMana(
+        paid.events,
+        tap.object,
+        (obj === undefined ? undefined : productionOutcomes(next, obj, ability)[tap.outcome]) ?? [],
+      ),
+    );
     // D-151: mana of a source that was tapped for this payment and not left over was spent on it, with what it carries.
     const rider = spentRiderOf(ability, tap.object);
     if (rider !== null && !plan.leftover.some((m) => m.source === tap.object)) riders.push(rider);

@@ -7,6 +7,7 @@ import type { CastAlternativeKind } from '../ast/features';
 import type { DungeonId, DungeonRoom, Zone } from '../ast/types';
 import type { PartyType } from '../characteristics';
 import type { CardId, ObjectId, SeatId } from '../ids';
+import type { ManaColor } from '../mana/types';
 import type { ChosenTarget } from './chosen';
 import type { AttackTarget } from './combat-types';
 import type { VoteCast } from './decisions';
@@ -380,7 +381,13 @@ export type GameEvent =
    * the permanent as it was tapped; it may be gone by the end of the same ability (a sacrifice is part of it). "Whenever an opponent taps an artifact for
    * mana" reads it.
    */
-  | { readonly kind: 'tappedForMana'; readonly object: ObjectId; readonly seat: SeatId }
+  | {
+      readonly kind: 'tappedForMana';
+      readonly object: ObjectId;
+      readonly seat: SeatId;
+      /** The mana the ability made (the types of it, not any additional mana of a triggered mana ability), added as the activation is completed; "the mana that land produced" (C.A.M.P.) reads it. Absent while the costs are paid. */
+      readonly produced?: readonly ManaColor[];
+    }
   /**
    * A permanent changed controller (CR 110.2, 613.1b, D-189): a control-changing effect began or ended and who controls the permanent is not who did
    * (`from`) but `to`. `permanent` is removed from combat when it was in it (`removedFromCombat`, CR 506.4).

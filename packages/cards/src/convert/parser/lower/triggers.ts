@@ -687,6 +687,12 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       if (who === null || t.subject === undefined) return failure(t);
       const filter = lowerFilter(t.subject);
       if (!filter.ok) return filter;
+      // "Whenever fortified land is tapped for mana" (CR 106.12, 301.6): the land the Fortification is attached to.
+      if (t.fortifiedTapped === true) {
+        const missing = missingFeatures(['trigger:tapsForMana', 'selector:hostOfSource']);
+        if (missing.length > 0) return failure(t, missing);
+        return ok({ kind: 'tapsForMana', who, what: { ...filter.value, hostOfSource: true } });
+      }
       return ok({ kind: 'tapsForMana', who, what: filter.value });
     }
     case 'state': {

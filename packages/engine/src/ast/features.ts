@@ -1231,6 +1231,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cycling',
     'enchant',
     'equip',
+    // Fortify (CR 702.67a, unverified).
+    'fortify',
     // CR 702.151a: Reconfigure.
     'reconfigure',
     // CR 702.87a: Level up.
@@ -2137,6 +2139,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaValueX',
     // "With mana value X" in the reflexive ability of "you may pay {X}" (`ObjectFilter.manaValueTriggerAmount`).
     'manaValueTriggerAmount',
+    // "Shares a color with the mana that land produced" (`ObjectFilter.sharesColorWithTriggerMana`).
+    'sharesColorWithTriggerMana',
     // Issue 114 (Localized Destruction): "with power equal to the amount of {E} paid this way" (`ObjectFilter.powerX`).
     'powerX',
     'controllerDamagedBySource',
@@ -4063,6 +4067,8 @@ export const SELECTOR_KINDS = [
   'manaValueX',
   /** "With mana value X" in the reflexive ability of "you may pay {X}" (CR 107.3f, 603.12): the engine's `ObjectFilter.manaValueTriggerAmount`. */
   'manaValueTriggerAmount',
+  /** "Shares a color with the mana that land produced" (C.A.M.P., CR 106.12): the engine's `ObjectFilter.sharesColorWithTriggerMana`. */
+  'sharesColorWithTriggerMana',
   /** "With power equal to the amount of {E} paid this way" (CR 107.3f, 208.1, 608.2c, issue 114): the engine's `ObjectFilter.powerX`, the X of the resolving spell or ability. */
   'powerX',
   /** "Whose controller was dealt combat damage by this creature this turn" (CR 510.2, D-139): the engine's `ObjectFilter.controllerDealtDamageBySource`. */
@@ -5646,6 +5652,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   cycling: true,
   enchant: true,
   equip: true,
+  fortify: true,
   reconfigure: true,
   levelUp: true,
   kicker: true,
