@@ -577,6 +577,8 @@ function recipientText(
       return 'each player who controls fewer of them than the most';
     case 'controllerOf':
       return 'its controller';
+    case 'eachControllerOf':
+      return 'each opponent who controls one or more of those permanents';
     case 'ownerOf':
       return 'its owner';
     case 'triggerSubject':
@@ -854,6 +856,8 @@ function payerWords(player: PlayerSelector): { readonly who: string; readonly th
     case 'controllerOf':
     case 'ownerOf':
       return { who: 'that player', third: true };
+    case 'eachControllerOf':
+      return { who: 'they', third: false };
     case 'target':
       return { who: 'that player', third: true };
     case 'defendingPlayer':
@@ -1789,6 +1793,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       // D-187: "up to that many target creatures gain double strike": several targets, the plural verb.
       // D-653 (CR 604.1): the keyword works on its controller's turn only, "gains first strike during your turn until end of turn".
       return `${capital(object(effect.objects))} ${object(effect.objects).startsWith('up to ') ? 'gain' : 'gains'} ${grantedKeywordWords(effect.keyword)}${effect.duringYourTurn === true ? ' during your turn' : ''}${effect.duration === 'untilEndOfTurn' ? ' until end of turn' : effect.duration === 'untilYourNextTurn' ? ' until your next turn' : ''}`;
+    case 'returnThisSpellToHand':
+      // CR 608.2n (Haunting Imitation).
+      return "Return this spell to its owner's hand";
     case 'exileSpellWithTimeCounters':
       // D-651 (CR 608.2n, 122.1, 702.62b): "Exile this spell with three time counters on it".
       return `Exile this spell with ${effect.count} time counters on it`;

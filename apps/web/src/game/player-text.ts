@@ -135,6 +135,15 @@ export function playerSubject(
     case 'eachPlayerWithoutVotes':
       // CR 701.38a (Círdan the Shipwright).
       return { text: 'each player who received no votes', base: false };
+    case 'eachControllerOf':
+      // CR 109.4, 102.2 (Sudden Salvation).
+      return {
+        text:
+          player.opponentsOnly === true
+            ? 'each opponent who controls one or more of those permanents'
+            : 'each player who controls one or more of those permanents',
+        base: false,
+      };
     case 'eachOpponentWhoVoted':
       // CR 701.38a (Erestor of the Council).
       return {
