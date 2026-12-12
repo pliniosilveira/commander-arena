@@ -467,6 +467,9 @@ function wordsOf(condition: Condition, negate: boolean, ctx: AmountContext): str
     case 'subjectControllerHasMore':
       // D-229 (CR 603.4): "if that player controls more lands than you".
       return `that player ${negate ? "doesn't control" : 'controls'} more ${condition.stat === 'lands' ? 'lands' : condition.stat === 'creatures' ? 'creatures' : 'cards'} than you`;
+    case 'defendingPlayerHasMore':
+      // Aerial Surveyor (CR 508.5, 603.4): "if defending player controls more lands than you".
+      return `defending player ${negate ? "doesn't control" : 'controls'} more ${condition.stat === 'lands' ? 'lands' : condition.stat === 'creatures' ? 'creatures' : 'cards'} than you`;
     case 'triggerPlayerHasMore':
       // "if that player controls more creatures than you" (CR 603.4): the player the event is about.
       return `that player ${negate ? "doesn't control" : 'controls'} more ${condition.stat === 'lands' ? 'lands' : condition.stat === 'creatures' ? 'creatures' : 'cards'} than you`;

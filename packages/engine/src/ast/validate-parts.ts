@@ -6184,6 +6184,7 @@ export function checkCondition(
         issue(out, `${path}.onType`, `unknown card type ${String(c.onType)}`);
       }
       break;
+    case 'defendingPlayerHasMore':
     case 'triggerPlayerHasMore':
       // Where it may stand (an intervening "if" of a trigger whose event is about a player) is checked with the trigger (validate.ts).
       if (!isOneOf(c.stat, PLAYER_STATS))

@@ -11079,6 +11079,13 @@ export type Condition =
    */
   | { readonly kind: 'subjectControllerHasMore'; readonly stat: PlayerStat }
   /**
+   * "If defending player controls more lands than you" (Aerial Surveyor, CR 508.5, 603.4, 109.4): the defending player of the creature this ability belongs to (the player it
+   * attacks, the controller of the planeswalker or the protector of the battle it attacks, as `PlayerSelector` `defendingPlayer`) has a greater `stat` than the controller of the
+   * ability. Read as the ability triggers and again as it resolves (an intervening "if"). With several opponents it is the one player this creature attacks. Only the intervening
+   * "if" of an `attacks` trigger of `this` (`validateCard`); false when the creature is not in the combat.
+   */
+  | { readonly kind: 'defendingPlayerHasMore'; readonly stat: PlayerStat }
+  /**
    * "Draw a card if you control that creature. If you don't control it, its controller loses 1 life." (Auntie Ool, Cursewretch; CR 603.10a, 608.2h, 109.4): the controller of this
    * ability controls the permanent whose event caused the trigger, read as it is or as it last was once it has left (the controller it had then). `not` of it is "if you don't
    * control it". Read in a conditional effect, or as the intervening "if", of a trigger about a permanent (`entersBattlefield`, `dies`, `countersAdded` and the like); false where

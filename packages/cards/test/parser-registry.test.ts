@@ -617,6 +617,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.plural-self-becomes-untapped': whenever,
   // Stage P21: blocks and becomes blocked.
   'trigger.attacks-alone': whenever,
+  'trigger.self-or-commander-attacks-alone': whenever,
   'trigger.blocks': whenever,
   'trigger.blocks-a-creature': whenever,
   'trigger.becomes-blocked': whenever,
@@ -2389,6 +2390,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.cards-in-graveyard': permanent((e) => `As long as ${e}, ~ has flying.`),
   'condition.cards-in-library': permanent((e) => `As long as ${e}, ~ has flying.`),
   'condition.opponents-control-at-least': permanent((e) => `~ enters tapped unless ${e}.`),
+  'condition.defending-player-more': permanent(
+    (e) => `Whenever ~ attacks, if ${e}, you gain 1 life.`,
+  ),
   'condition.that-player-more-lands': permanent(
     (e) => `Whenever a land an opponent controls enters, if ${e}, you gain 1 life.`,
   ),

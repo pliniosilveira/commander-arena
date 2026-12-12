@@ -2213,6 +2213,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'putCountersThisTurn',
     // Bruna deck: "if that player controls more creatures than you" in a trigger about a player.
     'triggerPlayerHasMore',
+    // Aerial Surveyor: "if defending player controls more lands than you" in an attacks trigger of the creature itself.
+    'defendingPlayerHasMore',
     // Tataru Taru: "if it isn't that player's turn" in a trigger about a player.
     'triggerPlayerTurn',
     // O-Kagachi: "if that player attacked you during their last turn" in a trigger about a player.
@@ -4151,6 +4153,8 @@ export const CONDITION_KINDS = [
   'subjectSharesNameWith',
   /** "If that player controls more creatures than you", the player being the one of the event (CR 603.4): the engine's `triggerPlayerHasMore`. */
   'triggerPlayerHasMore',
+  /** "If defending player controls more lands than you" (CR 508.5, 603.4; Aerial Surveyor): the engine's `defendingPlayerHasMore`. */
+  'defendingPlayerHasMore',
   /** "If it's that player's turn", the player being the one of the event (CR 603.4, 500.1, Tataru Taru): the engine's `triggerPlayerTurn`. */
   'triggerPlayerTurn',
   /** "If that player attacked you during their last turn", the player being the one of the event (CR 508.6, 603.4, O-Kagachi): the engine's `triggerPlayerAttackedYouLastTurn`. */

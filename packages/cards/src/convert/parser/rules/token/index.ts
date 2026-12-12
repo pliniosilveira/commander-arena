@@ -447,7 +447,7 @@ export function customToken(count: Parser<IrAmount>, pluralOnly = false): Parser
               choice(
                 map(
                   pattern(
-                    /\s+that['’]s attacking(?![\p{L}\p{N}'’])(?! that (?:opponent|player)(?![\p{L}\p{N}]))(?!\s+(?:a|and|or)(?![\p{L}\p{N}]))/iu,
+                    /\s+that(?:['’]s| are) attacking(?![\p{L}\p{N}'’])(?! that (?:opponent|player)(?![\p{L}\p{N}]))(?!\s+(?:a|and|or)(?![\p{L}\p{N}]))/iu,
                   ),
                   () => 'attacking' as const,
                 ),
@@ -593,6 +593,8 @@ export const TOKEN_CUSTOM = defineRule<IrToken>({
     // Brimaz (CR 508.4, 506.3e, 509.1g): untapped and attacking, and blocking the creature the trigger is about.
     "a 1/1 red Goblin creature token that's attacking",
     "a 1/1 white Cat Soldier creature token with vigilance that's attacking",
+    // Parhelion II (CR 508.4, 110.5b): the plural, untapped.
+    'two 4/4 white Angel creature tokens with flying and vigilance that are attacking',
     "a 1/1 white Cat Soldier creature token with vigilance that's blocking that creature",
     "a 1/1 red Goblin creature token that's tapped and attacking",
     'a 1/1 red Goblin creature token that’s tapped and attacking',
@@ -606,6 +608,8 @@ export const TOKEN_CUSTOM = defineRule<IrToken>({
     "a 1/1 red Goblin creature token that's tapped and attacking and",
     "a 1/1 red Goblin creature token that's tapped",
     "a 1/1 red Goblin creature token that's attacking a player",
+    'two 1/1 red Goblin creature tokens that are attacking a player',
+    'two 1/1 red Goblin creature tokens that are attacking that player',
     "a 1/1 red Goblin creature token that's attacking that player",
     "a 1/1 red Goblin creature token that's attacking and blocking",
     "a 1/1 red Goblin creature token that's blocking",
