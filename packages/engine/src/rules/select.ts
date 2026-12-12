@@ -19,6 +19,7 @@ import {
   getObject,
   getSeat,
   objectsInZone,
+  opponentsLifeLost,
   opponentsOf,
   playerToRightOf,
   seatsInOrder,
@@ -722,6 +723,8 @@ export function manaValueLimitOf(
   // CR 119.3, 202.3 (Betor): "mana value less than or equal to the amount of life you lost this turn", the ability's controller's own.
   if (amount.kind === 'controllerLifeLostThisTurn')
     return getSeat(state, ctx.controller).lifeLostThisTurn;
+  // CR 119.3, 202.3 (Abaddon the Despoiler): "mana value X or less, where X is the total amount of life your opponents have lost this turn", the opponents of the controller added up.
+  if (amount.kind === 'opponentsLifeLostThisTurn') return opponentsLifeLost(state, ctx.controller);
   // CR 107.3m: the X of the spell the permanent that has the ability came from, which the permanent remembers (`castX`), or its last-known information.
   if (amount.kind === 'enteredX') {
     const source =

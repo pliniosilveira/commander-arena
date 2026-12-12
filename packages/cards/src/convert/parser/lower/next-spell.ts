@@ -38,7 +38,10 @@ const NEXT_SPELL_MODIFIER: Lowering<IrClause, Effects> = {
     // any filter of a spell (no zone and no kind of object on the stack: the effect describes a spell being cast).
     if (types?.kind === 'noun') {
       const keyword = arg(clause, 'keyword');
-      if (keyword?.kind !== 'keywordName' || keyword.name !== 'undaunted') {
+      if (
+        keyword?.kind !== 'keywordName' ||
+        (keyword.name !== 'undaunted' && keyword.name !== 'cascade' && keyword.name !== 'storm')
+      ) {
         return { ok: false, needs: [], at: clause.span, rule: clause.rule };
       }
       const lowered = lowerFilter(types);
@@ -48,7 +51,7 @@ const NEXT_SPELL_MODIFIER: Lowering<IrClause, Effects> = {
       void stackKind;
       return {
         ok: true,
-        value: [{ kind: 'nextSpellModifier', spells, grants: 'undaunted' }],
+        value: [{ kind: 'nextSpellModifier', spells, grants: keyword.name }],
         rule: clause.rule,
       };
     }

@@ -222,10 +222,16 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         const blocked = missingFeatures(['trigger:entersBattlefieldFromExile']);
         if (blocked.length > 0) return failure(t, blocked);
       }
+      // The Lost and the Damned (CR 603.6a, 400.3): "enters from anywhere other than your hand".
+      if (t.notFromYourHand === true) {
+        const blocked = missingFeatures(['trigger:entersBattlefieldNotFromYourHand']);
+        if (blocked.length > 0) return failure(t, blocked);
+      }
       // "enters untapped", "enters tapped" (stage P30, D-135, CR 603.6a): how it entered, as the event is noticed.
       return ok({
         kind: 'entersBattlefield',
         what: what.value,
+        ...(t.notFromYourHand === true ? { notFromYourHand: true as const } : {}),
         ...(t.entersTapped === undefined ? {} : { tapped: t.entersTapped }),
         ...(t.fromGraveyard === true ? { fromGraveyard: true as const } : {}),
         ...(t.fromExile === true ? { fromExile: true as const } : {}),

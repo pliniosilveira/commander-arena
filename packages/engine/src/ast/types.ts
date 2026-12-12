@@ -8807,6 +8807,12 @@ export type Trigger =
        * moved from, read as the event happens), never a token. Not with `fromGraveyard`.
        */
       readonly fromExile?: true;
+      /**
+       * "Whenever a land you control enters from anywhere other than your hand" (The Lost and the Damned, CR 603.6a, 400.7, 400.3): not a permanent that came onto the battlefield from the
+       * hand of the controller of this ability (the zone it moved from, read as the event happens, and the hand is its owner's). A permanent that came from another player's hand, from any
+       * other zone, or a token, counts. Not with `fromGraveyard` or `fromExile`.
+       */
+      readonly notFromYourHand?: true;
     }
   | { readonly kind: 'dies'; readonly what: TriggerSubject; readonly graveyardOwner?: 'you' }
   /**
@@ -13219,6 +13225,11 @@ export type StaticEffect =
        * as an additional cost when the card is cast from the graveyard through this ability (a whole number of 1 or more). A cast of the card another way is not changed by it. Not with `using`.
        */
       readonly discard?: number;
+      /**
+       * "You may cast this card from your graveyard by exiling another creature card from your graveyard in addition to paying its other costs." (Helbrute; CR 601.2b, 601.2f-h, 118.8): one other creature card
+       * of the card's owner's graveyard is exiled as an additional cost when the card is cast from the graveyard through this ability; without one the card cannot be cast that way. Not with `using`.
+       */
+      readonly exileCreatureCard?: true;
       /**
        * "You may cast this card from your graveyard or from exile." (Squee, the Immortal; CR 113.6b, 601.2a): the permission works in exile as well: its owner may cast the card from there
        * (a card of exile, whoever it is exiled by), at the timing its type allows and paying its ordinary mana cost, as from the graveyard. Not with `using` or `cost`.

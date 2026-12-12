@@ -448,6 +448,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.for-each-opponent-you-attacked': spell((e) => `Create a Junk token ${e}.`),
   'amount.for-each-creature-dealt-combat-damage': spell((e) => `Draw a card ${e}.`),
   'amount.for-each-opponent-attacked': spell((e) => `~ costs {1} less to cast ${e}.`),
+  'amount.for-each-token': spell((e) => `~ costs {1} less to cast ${e}.`),
   // Issue 114 (Blaster Hulk, CR 107.14).
   'amount.for-each-energy-paid-or-lost': spell((e) => `~ costs {1} less to cast ${e}.`),
   // Celeborn the Wise (issue 98): the cards of the scry that caused the trigger.
@@ -528,6 +529,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.cast-not-from-hand': whenever,
   'trigger.cast-with-keyword': whenever,
   'trigger.cast-or-land-enters-from-exile': whenever,
+  'trigger.land-enters-or-cast-not-from-hand': whenever,
   'trigger.token-combat-damage-batch': whenever,
   // Teenage Mutant Ninja Turtles Commander deck (Heroes in a Half Shell, Raphael, Vigor).
   'trigger.combat-damage-batch-subtypes': whenever,
@@ -1796,6 +1798,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.each-spell-you-cast-has-replicate': asIs,
   'static.permanent-spells-from-hand-gain-evoke': asIs,
   'static.colorless-spells-from-hand-have-double-cascade': asIs,
+  'static.spells-from-hand-with-mana-value-x-have-cascade': asIs,
   'static.spells-you-cast-gain-offspring': asIs,
   'static.spells-you-cast-have-replicate': asIs,
   'static.legend-rule-doesnt-apply': asIs,
