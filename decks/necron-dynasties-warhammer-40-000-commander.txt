@@ -72,10 +72,3 @@ Mainboard
 1x Vault of Whispers
 1x Wayfarer's Bauble
 30x Swamp
-
----
-
-Unsupported cards (34): Anrakyr the Traveller; Beacon of Unrest; Biotransference; Caged Sun; Canoptek Scarab Swarm; Canoptek Spyder; Canoptek Tomb Sentinel; Canoptek Wraith; Convergence of Dominion; Cryptek; Ghost Ark; Hexmark Destroyer; Illuminor Szeras; Imotekh the Stormlord; Lychguard; Mystic Forge; Necron Monolith; Necron Overlord; Out of the Tombs; Psychomancer; Resurrection Orb; Sautekh Immortal; Sculpting Steel; Shard of the Nightbringer; Shard of the Void Dragon; Szarekh, the Silent King; Technomancer; The War in Heaven; Their Number Is Legion; Tomb Blade; Tomb Fortress; Trazyn the Infinite; Triarch Praetorian; Triarch Stalker
-
-Unsupported cards, and why each is blocked:
-
