@@ -77,6 +77,7 @@ import { NOTES_EXILE_STATIC_RULES } from './notes-exile';
 import { OMNATH_STATIC_RULES } from './omnath';
 import { STATIC_BEGIN_GAME_ON_BATTLEFIELD } from './opening-hand';
 import { OPPONENTS_END_STEP_STATIC_RULES } from './opponents-end-step';
+import { OPPONENTS_MUST_ATTACK_STATIC_RULES } from './opponents-must-attack';
 import { PERMANENT_ABILITY_COST_STATIC_RULES } from './permanent-ability-cost';
 import { PLAY_RULE_STATIC_RULES } from './play-rules';
 import { POWER_LESS_GOADED_STATIC_RULES } from './power-less-goaded';
@@ -243,6 +244,8 @@ export const STATIC_RULES = [
   ...HOFRI_STATIC_RULES,
   // Hashaton deck, group 2 (D-363): "Your opponents can't gain life."
   ...HASHATON_G2_STATIC_RULES,
+  // Seeker of Slaanesh (CR 508.1d): "Each opponent must attack with at least one creature each combat if able."
+  ...OPPONENTS_MUST_ATTACK_STATIC_RULES,
   // Blame Game deck, counting group (Trouble in Pairs): "If an opponent would begin an extra turn, that player skips that turn instead."
   ...SKIP_EXTRA_TURNS_STATIC_RULES,
   // Strong, the Brutish Thespian (CR 728.1a): "You gain life rather than lose life from radiation."

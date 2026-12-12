@@ -278,6 +278,20 @@ export function restrictionPhrase(subject: RestrictionSubject): Parser<IrStaticE
  */
 export function restrictionEffects(subject: RestrictionSubject): Parser<readonly IrStaticEffect[]> {
   const single = map(restrictionPhrase(subject), (effect): readonly IrStaticEffect[] => [effect]);
+  // CR 508.1d, 509.1c (Khârn the Betrayer): "~ attacks or blocks each combat if able" is two requirements, each its own static ability: it attacks each combat if able, and it blocks if able.
+  const attacksOrBlocks = map(
+    pattern(
+      new RegExp(
+        `${subject === 'plural' ? 'attack or block' : 'attacks or blocks'} each combat if able${END}`,
+        'iu',
+      ),
+    ),
+    (): readonly IrStaticEffect[] => [
+      { kind: 'restriction', restriction: 'attacksEachCombat' },
+      { kind: 'restriction', restriction: 'mustBlock' },
+    ],
+  );
+  if (subject === 'self') return choice(attacksOrBlocks, single);
   if (subject !== 'attached' && subject !== 'plural') return single;
   const both = map(
     pattern(new RegExp(`can['’]t attack or block${END}`, 'iu')),

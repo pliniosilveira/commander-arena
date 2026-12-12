@@ -775,6 +775,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // Together Forever (CR 603.7, 603.7c): "When that creature dies this turn, return that card to its owner's hand."
     'delayedDies',
     'forEachPlayer',
+    // CR 705.2, 101.4 (Mutalith Vortex Beast): "Flip a coin for each opponent you have. For each flip you win, ... For each flip you lose, ..."
+    'coinFlipPerOpponent',
     // CR 608.2c, 701.38b: "For each Redhorn Pass vote, search your library ..." (the effect repeated a number of times).
     'repeat',
     // CR 608.2c, 400.7j: "For each of those tokens, ..." (the effect done for each token the effects before it made).
@@ -1440,6 +1442,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // additional +1/+1 counter on it".
     'lifeGainBonus',
     'lifeGainDouble',
+    // Plague Drone: "If an opponent would gain life, that player loses that much life instead".
+    'lifeGainToLoss',
     // "If you would get one or more {E}, you get twice that many {E} instead" (Aether Refinery), "... that many plus one {E} instead" (Izzet Generatorium).
     'energyGainDouble',
     'energyGainBonus',
@@ -2571,6 +2575,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'playerHexproof',
     'cantLoseGame',
     'opponentsCantWin',
+    // CR 508.1d (Seeker of Slaanesh): "Each opponent must attack with at least one creature each combat if able."
+    'opponentsMustAttack',
     // CR 508.1a (Elrond of the White Council): "This creature can't attack its owner."
     'cantAttackItsOwner',
     // D-363 (CR 119.7): "Your opponents can't gain life."
@@ -4549,6 +4555,8 @@ export const STATIC_KINDS = [
   /** "You can't lose the game" and "your opponents can't win the game" (CR 104.2, 104.3, D-149): `cantLoseGame` and `opponentsCantWin`. */
   'cantLoseGame',
   'opponentsCantWin',
+  /** "Each opponent must attack with at least one creature each combat if able" (CR 508.1d, Seeker of Slaanesh): the engine's `opponentsMustAttack`. */
+  'opponentsMustAttack',
   /** "This creature can't attack its owner." (CR 508.1a, Elrond of the White Council): the engine's `cantAttackItsOwner`. */
   'cantAttackItsOwner',
   /** "Your opponents can't gain life" (CR 119.7, D-363): the engine's `cantGainLife`. */
@@ -5399,6 +5407,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   delayedCombatDamage: true,
   delayedDies: true,
   forEachPlayer: true,
+  coinFlipPerOpponent: true,
   repeat: true,
   forEachCreatedToken: true,
   forEachCounterKind: true,
@@ -5790,6 +5799,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   exileUnlessCastWithMana: true,
   lifeGainBonus: true,
   lifeGainDouble: true,
+  lifeGainToLoss: true,
   energyGainDouble: true,
   energyGainBonus: true,
   rollDiceExtraIgnoreLowest: true,

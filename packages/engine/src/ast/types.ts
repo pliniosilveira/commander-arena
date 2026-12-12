@@ -3981,6 +3981,13 @@ export type Effect =
       readonly runsAs?: 'each';
     }
   /**
+   * "Flip a coin for each opponent you have. For each flip you win, draw a card. For each flip you lose, ~ deals 3 damage to that player." (Mutalith Vortex Beast; CR 705.2, 101.4,
+   * 608.2c, ruling 2022-10-07: the damage is dealt to the opponent the lost flip was for): for each opponent of the controller still in the game, in the order of CR 101.4, the controller
+   * calls the coin (a `chooseOne` of one `coinFlip` for each call, as "flip a coin" is) and flips it for that opponent; `win` is done when the flip is won and `lose` when it is lost.
+   * That opponent is the player `chosenPlayer` ("that player") names in `lose` (and in `win`) for that flip.
+   */
+  | { readonly kind: 'coinFlipPerOpponent'; readonly win: Effect; readonly lose: Effect }
+  /**
    * "For each Redhorn Pass vote, search your library for a basic land card ..." (CR 608.2c, 701.38b, Travel Through Caradhras): `effect` is done as many times as `times` says as the
    * effect runs, one after the other (each time asks its own choices; an amount of 0 or less does it never). `times` reads the game as it is then, usually a `votesFor` tally of the
    * `vote` earlier in the sequence.
@@ -8000,6 +8007,12 @@ export type Effect =
        * choice for each opponent is limited to the permanents `filter` matches that have the greatest value of this stat among that opponent's (the controller chooses among the tied).
        */
       readonly greatest?: 'power' | 'toughness' | 'manaValue';
+      /**
+       * "For each opponent, choose a nonland permanent that player controls. Destroy one of them chosen at random." (Chaos Defiler; CR 608.2d, 701.8, ruling 2022-10-07): only one of the
+       * permanents chosen is destroyed, picked by the seeded generator of the game among the ones that do not have indestructible (the ruling: with some chosen permanents indestructible and
+       * some not, one of the others is destroyed); when every one chosen has it, one of them is picked and the destruction does nothing.
+       */
+      readonly atRandom?: true;
     }
   /**
    * "For each permanent chosen this way, its controller may exile it." (Disorienting Choice; CR 608.2d, 101.4, 701.13): `objects` is a target slot (the permanents chosen as the spell was cast); each
@@ -12475,6 +12488,12 @@ export type Replacement =
   /** "If you would gain life, you gain twice that much life instead" (CR 614.1a): applies once to a life-gain event. */
   | { readonly kind: 'lifeGainDouble' }
   /**
+   * "If an opponent would gain life, that player loses that much life instead." (Plague Drone; CR 614.1a, 119.3): a replacement effect of a permanent on the battlefield for every
+   * gain of life of each opponent of its controller (the effect `gainLife` and lifelink alike): the player loses the life instead, as much as the gain was after the other
+   * replacement effects the player ordered before it (CR 616.1); the gain does not happen, so the rest do not apply. It is the ability of the permanent (lost with "loses all abilities").
+   */
+  | { readonly kind: 'lifeGainToLoss'; readonly players: 'opponents' }
+  /**
    * "If you would proliferate, proliferate twice instead." (Tekuthal, Inquiry Dominus; CR 701.34a, 614.1a, 614.5): a replacement effect of a permanent on the battlefield: each time its
    * controller would proliferate (the `proliferate` effect, with its `times`) they proliferate twice, each its own choice. Each such effect applies once (CR 614.5), so two make four.
    * It is the ability of the permanent (lost with "loses all abilities") and applies to its controller only.
@@ -13749,6 +13768,13 @@ export type StaticEffect =
    * "overrides all effects that would preclude that player from winning the game", so this ability changes nothing the engine does today.
    */
   | { readonly kind: 'opponentsCantWin' }
+  /**
+   * "Each opponent must attack with at least one creature each combat if able." (Seeker of Slaanesh; CR 508.1d, 604.1): while the permanent has the ability, each opponent of its controller
+   * must declare at least one attacker each combat if any of their creatures is able to attack without a cost being paid (a requirement of the player, not of a creature): a declaration with none is
+   * illegal then, and any one creature that can attack may be the one. Each permanent with it is one more requirement (CR 508.1d). Read from the abilities of the permanents on the battlefield
+   * after the layers (`rules/attack-requirements.ts`); a permanent that lost its abilities requires nothing.
+   */
+  | { readonly kind: 'opponentsMustAttack' }
   /**
    * "Your opponents can't gain life." (CR 119.7, 604.1, D-363; the Hashaton deck, Archfiend of Despair): while the permanent has the ability, no opponent of its
    * controller can gain life. Every gain of life goes through `rules/life-gain.ts`: a gain by such a player does not happen (no life change, no `lifeGained` event,

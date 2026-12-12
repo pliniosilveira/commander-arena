@@ -1504,8 +1504,8 @@ export function declareTargets(
   upToMonstrousX = false,
   /** Bladegriff Prototype (CR 603.3d): only the one target slot of a triggered ability with no modes whose event is about a player can be chosen by that player. */
   chosenByAllowed = false,
-  /** Explosion of Riches (CR 115.1, 603.3d): only the one player slot of a reflexive ability can be filled at random as the ability goes on the stack; `'object'` (Power Pack): the one object slot of a triggered ability with no modes. */
-  randomAllowed: boolean | 'object' = false,
+  /** Explosion of Riches (CR 115.1, 603.3d): only the one player slot of a reflexive ability can be filled at random as the ability goes on the stack; `'object'` (Power Pack): the one object slot of a triggered ability with no modes; `'triggered'` (Knight Rampager): that object slot, or the one "target opponent" slot. */
+  randomAllowed: boolean | 'object' | 'triggered' = false,
   /** Karplusan Minotaur (CR 603.3d): the one target slot of a triggered ability with no modes can be chosen by an opponent of the controller. */
   chosenByOpponentAllowed = false,
   /** Mogg Assassin (CR 602.2b): only the slot of an activated ability can be chosen by the controller of an earlier slot's target. */
@@ -1522,7 +1522,10 @@ export function declareTargets(
         specs.length !== 1 ||
         (randomAllowed === 'object'
           ? spec.what?.kind !== 'object'
-          : spec.what?.kind !== 'player' || spec.what.filter !== 'opponent') ||
+          : randomAllowed === 'triggered'
+            ? spec.what?.kind !== 'object' &&
+              (spec.what?.kind !== 'player' || spec.what.filter !== 'opponent')
+            : spec.what?.kind !== 'player' || spec.what.filter !== 'opponent') ||
         spec.min !== undefined ||
         spec.max !== undefined ||
         spec.chosenBy !== undefined
@@ -10563,6 +10566,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     }
+    case 'coinFlipPerOpponent':
+      // CR 705.2, 101.4: the flip for each opponent; "that player" (`chosenPlayer`) is that opponent in both branches.
+      checkEffect(e.win, `${path}.win`, scope, out);
+      checkEffect(e.lose, `${path}.lose`, scope, out);
+      break;
     case 'forEachCreatedToken':
       // CR 608.2c, 400.7j: the objects an effect before it made or moved, one at a time; `moved` inside names that one.
       checkRef({ kind: 'moved' }, 'object', `${path}`, scope, out);
@@ -15067,6 +15075,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       checkFilter(e.filter, `${path}.filter`, out);
       if (e.greatest !== undefined && !isOneOf(e.greatest, ['power', 'toughness', 'manaValue'])) {
         issue(out, `${path}.greatest`, 'greatest is power, toughness or manaValue');
+      }
+      if (e.atRandom !== undefined && e.atRandom !== true) {
+        issue(out, `${path}.atRandom`, 'atRandom is true when present');
       }
       if (e.filter?.zone !== undefined && e.filter.zone !== 'battlefield') {
         issue(out, `${path}.filter.zone`, 'the permanents are on the battlefield');

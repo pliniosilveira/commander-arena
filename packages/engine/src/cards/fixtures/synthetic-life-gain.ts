@@ -49,6 +49,15 @@ export const SYNTHETIC_LIFE_GAIN_LIST: readonly CardDefinition[] = [
     [{ kind: 'replacement', replacement: { kind: 'lifeGainDouble' } }],
     'If you would gain life, you gain twice that much life instead.',
   ),
+  // "If an opponent would gain life, that player loses that much life instead."
+  angel(
+    'SYNTHETIC Rot Drone',
+    ['2', 'B'],
+    1,
+    3,
+    [{ kind: 'replacement', replacement: { kind: 'lifeGainToLoss', players: 'opponents' } }],
+    'If an opponent would gain life, that player loses that much life instead.',
+  ),
   // "If you would gain life, you gain that much life plus 1 instead. This creature gets +2/+2 as long as you have 25 or more life."
   angel(
     'SYNTHETIC Vital Angel',
