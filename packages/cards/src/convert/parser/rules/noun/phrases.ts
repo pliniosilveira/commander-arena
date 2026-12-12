@@ -509,6 +509,12 @@ const TOTAL_POWER_OR_LESS: Parser<number> = map(
   (m) => Number(m[1]),
 );
 
+/** " with total mana value 8 or less" (The War in Heaven, CR 202.3): the cards chosen together have mana values adding up to at most the number. */
+const TOTAL_MANA_VALUE_OR_LESS: Parser<number> = map(
+  pattern(new RegExp(` with total mana value (\\d{1,3}) or less${BOUNDARY}`, 'u')),
+  (m) => Number(m[1]),
+);
+
 /** " with mana value X or less" (stage P68, D-230, CR 202.3): the mana value is at most the X a "where X is ..." defines. */
 const MANA_VALUE_X_OR_LESS: Parser<boolean> = map(
   pattern(new RegExp(` with mana value X or less${BOUNDARY}`, 'u')),
@@ -1598,6 +1604,8 @@ export function graveyardPhrase(
   allowPowerLessThanSource = false,
   // Jailbreak (CR 202.3, 603.12): "permanent card with equal or lesser mana value from your graveyard", compared with the permanent an instruction before it put onto the battlefield; read only where the caller asks for it.
   allowEqualOrLesser = false,
+  // The War in Heaven (CR 202.3): "up to three target creature cards with total mana value 8 or less in your graveyard", read only where the caller asks for it.
+  allowTotalManaValue = false,
 ): Parser<IrFilter> {
   const owner: Parser<'you' | 'opponent' | 'defendingPlayer' | 'triggerPlayer' | undefined> =
     preposition === 'single'
@@ -1988,6 +1996,7 @@ export function graveyardPhrase(
       optional(quiet(MANA_VALUE_X), false),
       // Reunion of the House (CR 208.1): "creature cards with total power 10 or less from your graveyard".
       optional(allowTotalPower ? quiet(TOTAL_POWER_OR_LESS) : fail, undefined),
+      optional(allowTotalManaValue ? quiet(TOTAL_MANA_VALUE_OR_LESS) : fail, undefined),
       // Mirko (CR 208.1): "creature card with power less than ~'s from your graveyard": less than the power of the permanent with the ability (the engine's `powerLessThanSource`).
       optional(allowPowerLessThanSource ? quiet(POWER_LESS_THAN_SOURCE) : fail, false),
       optional(
@@ -2048,6 +2057,7 @@ export function graveyardPhrase(
       atMostX,
       equalsX,
       totalPower,
+      totalManaValue,
       lessThanSource,
       equalOrLesser,
       limitAmount,
@@ -2113,6 +2123,7 @@ export function graveyardPhrase(
           ...(equalsX || equalsXAfter ? { manaValueX: true as const } : {}),
           ...(lesser ? { lesserThanTriggerSubject: true as const } : {}),
           ...(totalPower === undefined ? {} : { totalPowerAtMost: totalPower }),
+          ...(totalManaValue === undefined ? {} : { totalManaValueAtMost: totalManaValue }),
           ...(lessThanSource ? { powerLessThanSource: true as const } : {}),
           ...(equalOrLesser === null ? {} : { manaValueAtMostMoved: true as const }),
           ...(limitAmount === undefined

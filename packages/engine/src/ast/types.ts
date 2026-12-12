@@ -2561,7 +2561,7 @@ export interface TargetSpec {
    * "Destroy any number of target artifacts and/or enchantments with total mana value X or less" (Rampaging Yao Guai, CR 115.1, 601.2c, 202.3): the targets of this slot (`anyNumber`,
    * objects) have total mana value of at most this amount, read as the targets are chosen (a number, or the X of a spell or of the enters trigger of the permanent itself, CR 107.3m),
    * each target's mana value as the object has it now (a token or a copy counts as its own characteristics, CR 202.3). As the spell or ability resolves the total is read again: if
-   * it is more than the limit the whole selection of this slot is illegal (CR 608.2b). With `divide`, `countX`, `onePerOpponent`, `differentControllers`, `totalPowerAtMost` or
+   * it is more than the limit the whole selection of this slot is illegal (CR 608.2b). Goes with `anyNumber` or with "up to" a number (`min` 0 and a `max`). With `divide`, `countX`, `onePerOpponent`, `differentControllers`, `totalPowerAtMost` or
    * `upToThatMany` it is refused.
    */
   readonly totalManaValueAtMost?: Amount;

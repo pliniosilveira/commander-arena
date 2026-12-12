@@ -407,6 +407,7 @@ import { RETURN_IT_SELF_ATTACKING_EFFECT_RULES } from './return-it-self-attackin
 import { RETURN_IT_SELF_GRAVEYARD_EFFECT_RULES } from './return-it-self-graveyard';
 import { RETURN_THEN_CHOSEN_PUT_EFFECT_RULES } from './return-then-chosen-put';
 import { RETURN_TOTAL_MANA_VALUE_EFFECT_RULES } from './return-total-mana-value';
+import { EFFECT_CHOOSE_TARGETS_RETURN_WITH_COUNTER_ARTIFACTS } from './return-total-mana-value-artifacts';
 import { RETURNED_LAND_EFFECT_RULES } from './returned-land';
 import { REVEAL_CHOSEN_TYPE_EFFECT_RULES } from './reveal-chosen-type';
 import { REVEAL_COMPARE_EFFECT_RULES } from './reveal-compare';
@@ -2245,6 +2246,7 @@ export const EFFECT_RULES = [
   // Strago and Relm (issue 97): "Target opponent exiles cards from the top of their library until they exile ... You may cast that card without paying its mana cost."
   ...EXILE_UNTIL_CAST_EFFECT_RULES,
   EFFECT_CAST_HAND_OR_GRAVEYARD_FOR_LIFE,
+  EFFECT_CHOOSE_TARGETS_RETURN_WITH_COUNTER_ARTIFACTS,
   ...LAND_CREATURE_KEYWORDS_EFFECT_RULES,
   ...BECOMES_LEGENDARY_CREATURE_EFFECT_RULES,
   ...LAND_CREATURE_COLORED_KEYWORDS_EFFECT_RULES,

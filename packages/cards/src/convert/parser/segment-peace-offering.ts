@@ -59,6 +59,12 @@ export const PEACE_OFFERING_TRIPLE_JOINS: readonly (readonly [RegExp, RegExp, Re
     /^copy that spell\.$/i,
     /^the copy targets the chosen permanent\.$/i,
   ],
+  // The War in Heaven (`effect.choose-targets-return-with-counter-artifacts`).
+  [
+    /^choose up to \w+ target creature cards with total mana value \d+ or less in your graveyard\.$/i,
+    /^return each of them to the battlefield with an? [a-z]+ counter on it\.$/i,
+    /^they['’]re artifacts in addition to their other types\.$/i,
+  ],
   // Fisher's Talent (`effect.look-top-may-reveal-create-if-revealed`).
   [
     /^look at the top card of your library\.$/i,

@@ -296,6 +296,7 @@ import { RETURN_AS_AURA_LOWERINGS } from './return-as-aura';
 import { RETURN_CONTROL_LOWERINGS } from './return-control';
 import { MAY_HAVE_PLAYER_RETURN_THEN_CHOSEN_PUT } from './return-then-chosen-put';
 import { RETURN_TOTAL_MANA_VALUE_LOWERINGS } from './return-total-mana-value';
+import { RETURN_TARGETS_WITH_COUNTER_ARTIFACTS } from './return-total-mana-value-artifacts';
 import { RETURNED_LAND_LOWERINGS } from './returned-land';
 import { REVEAL_CHOSEN_TYPE_LOWERINGS } from './reveal-chosen-type';
 import { REVEAL_COMPARE_LOWERINGS } from './reveal-compare';
@@ -4675,6 +4676,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...QUANDRIX_D2_LOWERINGS,
   ...EXILE_UNTIL_CAST_LOWERINGS,
   CAST_HAND_OR_GRAVEYARD_FOR_LIFE,
+  RETURN_TARGETS_WITH_COUNTER_ARTIFACTS,
   ...MISC1_LOWERINGS,
   ...DAMAGE_BATCH_LOWERINGS,
   ...SUSPECT_LOWERINGS,

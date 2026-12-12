@@ -270,6 +270,7 @@ function lowerFilterAt(
   if (filter.sameNameAsNoun !== undefined) return bad(['selector:sameNameAs']);
   // Reunion of the House (CR 208.1): "with total power 10 or less" is a limit on the targets of a slot together, which `declareTarget` takes off the filter first.
   if (filter.totalPowerAtMost !== undefined) return bad(['selector:totalPowerAtMost']);
+  if (filter.totalManaValueAtMost !== undefined) return bad(['selector:totalManaValueAtMost']);
   // D-656: "named ~" is read by the group of an effect (`selectorOf`) with the card's own name; anywhere else there is no name to give it.
   if (filter.namedSelf === true) return bad([]);
   const types = filter.types ?? [];
@@ -1570,6 +1571,24 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         void _limit;
         subject = { ...subject, filter: rest };
       }
+      // The War in Heaven (CR 115.1, 202.3): "up to three target creature cards with total mana value 8 or less in your graveyard": the limit is the slot's, of up to a number of targets.
+      let totalManaUpTo: number | undefined;
+      if (noun.filter.totalManaValueAtMost !== undefined) {
+        const blockedTotal = missingFeatures(['selector:totalManaValueAtMost']);
+        if (blockedTotal.length > 0) return failure(noun, blockedTotal);
+        if (
+          anyNumberTarget ||
+          !noun.upTo ||
+          noun.count?.kind !== 'number' ||
+          noun.det !== 'target'
+        ) {
+          return failure(noun, []);
+        }
+        totalManaUpTo = noun.filter.totalManaValueAtMost;
+        const { totalManaValueAtMost: _limitMana, ...rest } = subject.filter;
+        void _limitMana;
+        subject = { ...subject, filter: rest };
+      }
       const lowered = lowerFilter(subject, ctx.thatPlayer?.selector.kind);
       if (!lowered.ok) return lowered;
       const withExcept = exceptDying
@@ -1786,6 +1805,9 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
                       id,
                       what: { kind: 'object', filter: filter.value },
                       ...boundsOf(noun),
+                      ...(totalManaUpTo === undefined
+                        ? {}
+                        : { totalManaValueAtMost: totalManaUpTo }),
                       ...(noun.randomTarget === true ? { random: true as const } : {}),
                       ...(noun.differentControllers === true
                         ? { differentControllers: true as const }

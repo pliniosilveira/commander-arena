@@ -1996,8 +1996,10 @@ export function declareTargets(
       if (what?.kind !== 'object') {
         issue(out, `${p}.what`, 'a total mana value limit is for objects (cards or permanents)');
       }
+      // The War in Heaven (CR 115.1, 202.3): "up to three target creature cards with total mana value 8 or less" is a slot of 0 to 3 targets.
+      const upToN = spec.min === 0 && spec.max !== undefined && spec.max >= 1;
       if (
-        spec.anyNumber !== true ||
+        (spec.anyNumber !== true && !upToN) ||
         spec.divide !== undefined ||
         spec.countX !== undefined ||
         spec.onePerOpponent !== undefined ||
@@ -2008,7 +2010,7 @@ export function declareTargets(
         issue(
           out,
           `${p}.totalManaValueAtMost`,
-          'a total mana value limit goes with any number of targets, and not with divide, countX, onePerOpponent, differentControllers, totalPowerAtMost or upToThatMany',
+          'a total mana value limit goes with any number of targets or up to a number of them, and not with divide, countX, onePerOpponent, differentControllers, totalPowerAtMost or upToThatMany',
         );
       }
     }

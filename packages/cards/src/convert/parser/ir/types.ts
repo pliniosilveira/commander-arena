@@ -677,6 +677,8 @@ export interface IrFilter {
    * most this number; the engine's `TargetSpec.totalPowerAtMost`. Read only by the target slot of a noun of any number of targets (`declareTarget`).
    */
   readonly totalPowerAtMost?: number;
+  /** "up to three target creature cards with total mana value 8 or less in your graveyard" (The War in Heaven, CR 115.1, 202.3): the engine's `TargetSpec.totalManaValueAtMost`, read by the target slot of a noun of up to a number of targets (`declareTarget`). */
+  readonly totalManaValueAtMost?: number;
   /** "with power greater than or equal to the chosen number" (Expel the Interlopers, CR 208.1, 608.2c): the engine's `powerAtLeastChosenNumber`, read by the group of an effect. */
   readonly powerAtLeastChosenNumber?: true;
   /** "with power greater (less) than the number of cards in your hand" (Nightmare Unmaking, CR 208.1, 402.1, 608.2c): the engine's `powerComparedToHandSize`, read by the group of an effect. */
