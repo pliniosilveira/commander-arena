@@ -22,7 +22,7 @@ Every limit under "Deferred engine features" and "Deferred grammar" is refused o
 - **v2, multiplayer** (design for it now, build it after v1; nothing in v1 assumes exactly two players). M10 engine: built for two to six seats (soaks with 3, 4 and 6 seats); left: a player who leaves the game (CR 800.4i, "Unread wordings and small limits"). M11: table layout, opponent focus, threat assessment, performance with 5 AIs.
 - **Face-down permanents**: Morph, Megamorph and Disguise are built.
 - **Cockatrice `.cod` import** (low priority): pasted text only.
-- **XMage scenarios** (removed from the repository; see the git history): eighteen scenarios to port as our own tests; none is ported.
+- **XMage scenarios** (removed; see the git history): eighteen scenarios to port as our own tests; none is ported.
 
 ## Known rules deviations
 
