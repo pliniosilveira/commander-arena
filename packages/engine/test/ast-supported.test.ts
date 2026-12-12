@@ -464,6 +464,7 @@ describe('supported feature gate', () => {
         'drawn',
         'dungeonCompleted',
         'endStep',
+        'energyGained',
         'entersBatch',
         'entersBattlefield',
         'entersCausesTrigger',
