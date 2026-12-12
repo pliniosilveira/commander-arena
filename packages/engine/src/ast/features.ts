@@ -2010,6 +2010,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attackingTriggerAttacked',
     // D-229: "attacking or blocking" (`ObjectFilter.attackingOrBlocking`).
     'attackingOrBlocking',
+    // CR 508.1b, 607.2d (Triarch Stalker): "creatures attacking the last chosen player" (`ObjectFilter.attackingChosenPlayer`).
+    'attackingChosenPlayer',
     'all',
     'damageSource',
     // D-133: `ObjectFilter.token` (tokens, "nontoken"), `notSubtypes` ("non-Zombie"), `colorless`, and `keywords` /
@@ -3910,6 +3912,8 @@ export const SELECTOR_KINDS = [
   'attackingTriggerAttacked',
   /** "Attacking or blocking creatures" (CR 506.4, 509.1g, D-229): the engine's `ObjectFilter.attackingOrBlocking`. */
   'attackingOrBlocking',
+  /** "Creatures attacking the last chosen player" (CR 508.1b, 607.2d, Triarch Stalker): the engine's `ObjectFilter.attackingChosenPlayer`. */
+  'attackingChosenPlayer',
   /** "You and target opponent each ...": several players in one selector (D-131), the engine's `PlayerSelector` `all`. */
   'all',
   /** "Target creature you control deals damage equal to its power to ..." (D-131): the engine's `dealDamage.from`. */

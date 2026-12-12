@@ -562,6 +562,7 @@ export function checkFilter(
   for (const key of [
     'attacking',
     'attackingOrBlocking',
+    'attackingChosenPlayer',
     'blocking',
     'unblocked',
     'powerLessThanSource',
@@ -830,6 +831,7 @@ export function checkFilter(
       f.unblocked === true ||
       f.attackingYou !== undefined ||
       f.attackingOpponents !== undefined ||
+      f.attackingChosenPlayer === true ||
       f.attackingOrBlocking === true) &&
     f.zone !== undefined &&
     f.zone !== 'battlefield'
@@ -1339,6 +1341,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.attacking !== undefined ||
   f.attackingYou !== undefined ||
   f.attackingOpponents !== undefined ||
+  f.attackingChosenPlayer !== undefined ||
   f.attackingOrBlocking !== undefined ||
   f.blocking !== undefined ||
   f.unblocked !== undefined ||
@@ -15025,6 +15028,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           out,
           `${path}.moreThanYou`,
           'moreThanYou is a player stat, only for choosing an opponent, not at random or secretly',
+        );
+      }
+      // Triarch Stalker: the permanent keeps the opponent it chose.
+      if (
+        e.remember !== undefined &&
+        (e.remember !== true || e.among !== 'opponent' || e.random === true || e.secret === true)
+      ) {
+        issue(
+          out,
+          `${path}.remember`,
+          'remember is true and only for choosing an opponent, not at random or secretly',
         );
       }
       break;

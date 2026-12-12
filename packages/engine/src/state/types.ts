@@ -1652,6 +1652,8 @@ export type Instruction =
       readonly secret?: true;
       /** "Choose an opponent who controls more lands than you": the candidates are the opponents with more of the stat than the controller; none chosen when there is no one. */
       readonly moreThanYou?: PlayerStat;
+      /** "Choose an opponent" that the permanent keeps (`GameObject.chosen.player`, Triarch Stalker). */
+      readonly remember?: true;
       readonly chosen: SeatId | null;
     }
   /**

@@ -232,6 +232,55 @@ export const NOUN_ATTACKING_OPPONENT_PLAYERS = defineRule<IrNoun>({
   ),
 });
 
+/**
+ * `noun.attacking-chosen-player`: "creatures attacking the last chosen player" (Triarch Stalker, CR 508.1b, 607.2d): the creatures declared as attackers of the player the permanent
+ * chose last, as a player (one at a planeswalker or a battle is not). The engine's `ObjectFilter.attackingChosenPlayer`. Not read: "attacking you", "attacking your opponents",
+ * "the chosen player" (a player chosen as it entered), the singular, another word for the player.
+ */
+export const NOUN_ATTACKING_CHOSEN_PLAYER = defineRule<IrNoun>({
+  id: 'noun.attacking-chosen-player',
+  family: 'noun',
+  leading: ['creatures'],
+  cites: [
+    'CR 508.1b (Declare Attackers Step)',
+    'CR 607.2d (Linked Abilities)',
+    'CR 611.2c (Continuous Effects)',
+  ],
+  examples: ['creatures attacking the last chosen player'],
+  rejects: [
+    'creatures attacking the chosen player',
+    'creatures attacking you',
+    'creatures attacking your opponents',
+    'creature attacking the last chosen player',
+    'creatures attacking the last chosen opponent',
+  ],
+  parse: node<IrFilter, IrNoun>(
+    'noun.attacking-chosen-player',
+    (ctx, pos) => {
+      const r = pattern(/creatures attacking the last chosen player(?![\p{L}\p{N}'’])/iu)(ctx, pos);
+      if (!r.ok) return r;
+      return {
+        ok: true,
+        value: {
+          zone: 'battlefield',
+          types: ['creature'],
+          attackingChosenPlayer: true,
+          raw: r.value[0],
+        },
+        pos: r.pos,
+      };
+    },
+    (filter) => ({
+      kind: 'noun',
+      det: 'each',
+      filter,
+      upTo: false,
+      plural: true,
+      other: false,
+    }),
+  ),
+});
+
 export const EDHREC_NOUN_RULES = [
   NOUN_TOKEN_PERMANENTS,
   NOUN_ATTACKING_OPPONENTS,
@@ -239,4 +288,7 @@ export const EDHREC_NOUN_RULES = [
 ];
 
 /** Before `noun.each-permanent`, which would stop after "each other creature" (D-650). */
-export const EDHREC_EARLY_NOUN_RULES = [NOUN_EACH_OTHER_ATTACKING_OPPONENT];
+export const EDHREC_EARLY_NOUN_RULES = [
+  NOUN_EACH_OTHER_ATTACKING_OPPONENT,
+  NOUN_ATTACKING_CHOSEN_PLAYER,
+];

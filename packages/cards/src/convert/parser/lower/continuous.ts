@@ -1139,7 +1139,16 @@ export const CHOOSE_OPPONENT: Lowering<IrClause, Effects> = {
         rule: clause.rule,
       };
     }
-    return { ok: true, value: [{ kind: 'choosePlayer', among: 'opponent' }], rule: clause.rule };
+    // CR 607.2d (Triarch Stalker): an ability that ends with "choose an opponent" has no later instruction that reads the choice, so the permanent keeps it for what its other abilities
+    // call "the last chosen player" (`choosePlayer.remember`).
+    const lastWords = /(?:^|[.,] ?)choose an opponent\.?$/iu.test(ctx.text.trim());
+    return {
+      ok: true,
+      value: [
+        { kind: 'choosePlayer', among: 'opponent', ...(lastWords ? { remember: true } : {}) },
+      ],
+      rule: clause.rule,
+    };
   },
 };
 

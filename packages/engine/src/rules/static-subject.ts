@@ -141,7 +141,20 @@ export function subjectAffects(
     ...(filter.attackingOpponents === 'players'
       ? { attackersOfOpponentPlayers: attackersOfOpponentPlayers(state, context.controller) }
       : {}),
+    // CR 508.1b, 607.2d (Triarch Stalker): "creatures attacking the last chosen player" are the attackers whose attack target is the player the source chose.
+    ...(filter.attackingChosenPlayer === true
+      ? { attackersOfChosenPlayer: attackersOfChosen(state, source) }
+      : {}),
   });
+}
+
+/** The creatures attacking the player `source` chose as a player, in the combat in progress (nobody when it chose none). */
+function attackersOfChosen(state: GameState, source: GameObject): readonly ObjectId[] {
+  const chosen = source.chosen?.player;
+  if (chosen === undefined) return [];
+  return (state.combat?.attackers ?? [])
+    .filter((a) => a.target.kind === 'player' && a.target.seat === chosen)
+    .map((a) => a.object);
 }
 
 /** The creatures attacking an opponent of `seat` as a player, in the combat in progress (CR 508.1b, D-650): one at a planeswalker or a battle is not. */

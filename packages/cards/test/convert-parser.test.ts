@@ -2300,6 +2300,7 @@ describe('unmatched abilities', () => {
       'noun.each-type-union',
       'noun.each-planeswalker-type',
       'noun.each-other-attacking-opponent',
+      'noun.attacking-chosen-player',
       'noun.each-permanent',
       'noun.commanders-you-control',
       'noun.other-commanders-you-control',

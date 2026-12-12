@@ -771,6 +771,8 @@ export const STATIC_PERMANENTS = defineRule<IrStatic>({
         'noun.permanents-and-cards-off-battlefield',
         // Mishra's Burnished Banner deck, group D (Blast-Furnace Hellkite): before `noun.plain-permanents`, which would stop after "creatures".
         'noun.attacking-opponent-players',
+        // Triarch Stalker: "creatures attacking the last chosen player", before `noun.plain-permanents`, which would stop after "creatures".
+        'noun.attacking-chosen-player',
         // Miracle Worker deck (Secret Arcade): before `noun.plain-permanents`, which would stop after "nonland permanents you control".
         'noun.nonland-permanents-and-permanent-spells',
         // Long-Lost Lances: before `noun.plain-permanents`, which would stop after "creatures you control".

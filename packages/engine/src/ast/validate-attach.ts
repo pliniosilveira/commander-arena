@@ -97,6 +97,7 @@ export function checkStaticSubject(
             goaded,
             powerLessThanSource,
             attackingOpponents,
+            attackingChosenPlayer: _attackingChosenPlayer,
             ...rest
           } = f;
           // CR 508.1b (D-650): "creatures attacking your opponents" is read from the combat in progress, as `attacking` is; the other forms need the source's own view.

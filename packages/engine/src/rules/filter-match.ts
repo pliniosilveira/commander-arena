@@ -153,6 +153,8 @@ export interface FilterContext {
   readonly attackersOfTriggerAttacked?: readonly ObjectId[];
   /** The creatures attacking an opponent of the controller as a player, for `attackingOpponents: 'players'` (D-650). */
   readonly attackersOfOpponentPlayers?: readonly ObjectId[];
+  /** The creatures attacking the player the source chose, for `attackingChosenPlayer` (Triarch Stalker, CR 508.1b, 607.2d). */
+  readonly attackersOfChosenPlayer?: readonly ObjectId[];
   /**
    * The power of this ability's source (`powerLessThanSource`, CR 702.134a, D-120), null when the source
    * has none or is not known; absent fails the comparison closed.
@@ -455,6 +457,13 @@ export function matchesFilterWith(
   if (
     filter.attackingOpponents === 'players' &&
     !(ctx.attackersOfOpponentPlayers ?? []).includes(obj.id)
+  ) {
+    return false;
+  }
+  // CR 508.1b, 607.2d (Triarch Stalker): "attacking the last chosen player" is an attacker whose target is the player the source chose.
+  if (
+    filter.attackingChosenPlayer === true &&
+    !(ctx.attackersOfChosenPlayer ?? []).includes(obj.id)
   ) {
     return false;
   }

@@ -1613,6 +1613,12 @@ export interface ObjectFilter {
    */
   readonly attackingOrBlocking?: true;
   /**
+   * Only creatures attacking the player this permanent chose (CR 508.1b, 607.2d, Triarch Stalker: "creatures attacking the last chosen player"): the attackers whose attack target is that
+   * player as a player, not one attacking a planeswalker or battle. It implies `attacking`. Read from `GameObject.chosen.player` of the source, set by `choosePlayer.remember`; with
+   * no choice, or no combat, nothing matches. Valid only in the subject of a static ability.
+   */
+  readonly attackingChosenPlayer?: true;
+  /**
    * "Return target nonland permanent card with mana value X or less from your graveyard, where X is this creature's power" and "... where X is the amount of damage this
    * creature dealt to that player" (CR 202.3, 601.2c, D-230): the mana value of the object is at most the amount, read when the filter is read (as the targets are chosen
    * and again as the ability resolves; CR 608.2b). The amount is one that needs no target and no earlier instruction: the power of this ability's source (`powerOf` `this`), a
@@ -8247,6 +8253,12 @@ export type Effect =
        * with none, nobody is chosen (and `chosenPlayerLead` reads 0). Only with `among` "opponent", without `random` or `secret`.
        */
       readonly moreThanYou?: PlayerStat;
+      /**
+       * "At the beginning of combat on your turn, choose an opponent. Creatures attacking the last chosen player have menace" (Triarch Stalker; CR 608.2d, 607.2d, 102.2): the chosen opponent is
+       * kept on the permanent with the ability as the player it chose (`GameObject.chosen.player`), replacing an earlier choice, and is what `ObjectFilter.attackingChosenPlayer` and the
+       * `chosenPlayer` controller read. Only with `among` "opponent", in an ability of a permanent, not at random or secretly; a permanent that has left the battlefield keeps nothing (CR 400.7).
+       */
+      readonly remember?: true;
     }
   /**
    * "~ deals damage equal to that spell's mana value to that player or a planeswalker that player controls" (Vial Smasher the Fierce; CR 120.2, 608.2d): the damage of `amount`, read as

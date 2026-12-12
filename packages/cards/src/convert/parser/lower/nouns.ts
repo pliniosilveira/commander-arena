@@ -118,6 +118,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:attackingOpponents',
   'selector:attackingTriggerAttacked',
   'selector:attackingOrBlocking',
+  'selector:attackingChosenPlayer',
   'selector:damageSource',
   'selector:token',
   'selector:nontoken',
@@ -786,6 +787,10 @@ function lowerFilterAt(
     const missing = missingFeatures(['selector:attackingOrBlocking']);
     if (missing.length > 0) return bad(missing);
   }
+  if (filter.attackingChosenPlayer === true) {
+    const missing = missingFeatures(['selector:attackingChosenPlayer']);
+    if (missing.length > 0) return bad(missing);
+  }
   if (filter.attackingOpponents !== undefined) {
     const missing = missingFeatures([
       filter.attackingOpponents === 'triggerAttacked'
@@ -851,6 +856,9 @@ function lowerFilterAt(
       ? { attackingOpponents: filter.attackingOpponents }
       : {}),
     ...(filter.attackingOrBlocking === true ? { attackingOrBlocking: true as const } : {}),
+    ...(filter.attackingChosenPlayer === true && !inner
+      ? { attackingChosenPlayer: true as const }
+      : {}),
     ...(filter.attacking === true ? { attacking: true as const } : {}),
     ...(filter.notAttacking === true ? { notAttacking: true as const } : {}),
     ...(filter.blocking === true ? { blocking: true as const } : {}),

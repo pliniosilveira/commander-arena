@@ -325,6 +325,17 @@ export function runInstruction(
     // CR 608.2d, 119.1 (The Black Gate): the controller of the effect chooses among the players with the most life; with one candidate nothing is asked.
     // "Secretly choose an opponent" (Stalking Leonin): the answer is kept on the permanent, hidden from the other players (`rules/secret-choice.ts`).
     if (instruction.chosen !== null) {
+      if (instruction.remember === true) {
+        // CR 607.2d (Triarch Stalker): the permanent keeps the player chosen, replacing an earlier choice; one that left the battlefield keeps nothing (CR 400.7).
+        const kept = state.objects[res.source];
+        return kept === undefined || kept.zone !== 'battlefield'
+          ? done(state)
+          : done(
+              patchObject(state, res.source, {
+                chosen: { ...kept.chosen, player: instruction.chosen },
+              }),
+            );
+      }
       return instruction.secret === true
         ? rememberSecretChoice(state, res, instruction.chosen)
         : done(state);
@@ -6953,6 +6964,7 @@ function runEffect(
             ...(effect.random === true ? { random: true as const } : {}),
             ...(effect.secret === true ? { secret: true as const } : {}),
             ...(effect.moreThanYou === undefined ? {} : { moreThanYou: effect.moreThanYou }),
+            ...(effect.remember === true ? { remember: true as const } : {}),
             chosen: null,
           },
         ],
