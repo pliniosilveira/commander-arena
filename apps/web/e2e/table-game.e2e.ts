@@ -35,3 +35,24 @@ test('a four-player game starts on the table board and the AIs play in turn', as
   await expect(page.locator('.toast, [role="alert"]')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+/**
+ * A duel on the table board (`?board=table`): the two mats fill the width of the view, as the 1v1
+ * board does, not a narrow strip in the middle of the table once the whole table is drawn scaled down.
+ */
+test('a duel on the table board draws both mats across the whole view', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto('/?autostart=white-knights,swamp-forest&seed=3&board=table');
+  await expect(page.getByText('Your opening hand')).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Keep', exact: true }).click();
+  await expect(page.locator('.u-mat')).toHaveCount(2);
+  await expect(page.locator('.u-ground')).toHaveAttribute('data-zoomed-out', 'true');
+  const view = await page.locator('.u-view').boundingBox();
+  const mats = await page.locator('.u-mat').evaluateAll((els) =>
+    els.map((el) => {
+      const r = el.getBoundingClientRect();
+      return { x: r.x, width: r.width };
+    }),
+  );
+  for (const mat of mats) expect(mat.width).toBeGreaterThan((view?.width ?? 0) - 16);
+});
