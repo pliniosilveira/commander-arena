@@ -90,6 +90,7 @@ import { MILL_TRIGGER_RULES } from './mill';
 import { MIND_FLAYARRRS_G8_TRIGGER_RULES } from './mind-flayarrrs-g8';
 import { MONARCH_TRIGGER_RULES } from './monarch';
 import { MUTATES_TRIGGER_RULES } from './mutates';
+import { NECRON_TRIGGER_RULES } from './necron';
 import { NONCOMBAT_DAMAGE_TRIGGER_RULES } from './noncombat-damage';
 import { NOT_OWNED_DIES_TRIGGER_RULES } from './not-owned-dies';
 import { OPPONENT_ATTACKS_TRIGGER_RULES } from './opponent-attacks';
@@ -2139,6 +2140,8 @@ export const TRIGGER_RULES = [
   // Stage P30 (D-135): "enters untapped" and "dies or is put into exile from the battlefield" read the words after the event
   // that `trigger.enters` and `trigger.dies` stop at, so they come before those.
   ...RECURSION_TRIGGER_RULES,
+  // Canoptek Spyder: "another nontoken artifact creature or Vehicle you control enters", before the plain "enters".
+  ...NECRON_TRIGGER_RULES,
   // Issue 139 (Siona): "an Aura you control becomes attached to a creature you control".
   ...VIRTUE_AURA_TRIGGER_RULES,
   // Stage P31 (D-140): a group dealing combat damage, tapping for mana, a state, and "enters during the declare attackers step", which

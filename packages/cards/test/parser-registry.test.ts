@@ -987,6 +987,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'trigger.enters-state': whenever,
   'trigger.leaves-to': whenever,
+  'trigger.enters-kind-or-subtype': whenever,
   'trigger.self-or-other-leaves-to': whenever,
   'noun.any-number-permanents': spell((e) => `Sacrifice ${e}.`),
   // V.A.T.S. (CR 115.1): "any number of target creatures with equal toughness" is the target of a destroy of the chosen creatures.

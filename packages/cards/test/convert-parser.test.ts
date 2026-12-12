@@ -617,6 +617,7 @@ describe('unmatched abilities', () => {
       'trigger.dies-own-graveyard',
       'trigger.leaves-to',
       'trigger.enters-state',
+      'trigger.enters-kind-or-subtype',
       'trigger.aura-becomes-attached',
       'trigger.self-becomes-unattached',
       'trigger.combat-damage-batch',
