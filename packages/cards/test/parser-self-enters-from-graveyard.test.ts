@@ -3,7 +3,7 @@
 import { describe, expect, test } from 'vitest';
 import { dropped, readAll } from './parser-p5-helpers';
 
-const artifact = (text: string) => readAll(text, 'artifact creature', ['Necron']).abilities;
+const artifact = (text: string) => readAll(text, 'creature', ['Necron']).abilities;
 
 describe('~ enters from a graveyard', () => {
   test('Triarch Praetorian draws two and loses two', () => {
@@ -20,7 +20,9 @@ describe('~ enters from a graveyard', () => {
   test('Canoptek Tomb Sentinel exiles up to one nonland permanent', () => {
     expect(
       artifact('When ~ enters from a graveyard, exile up to one target nonland permanent.'),
-    ).toMatchObject([{ kind: 'triggered', trigger: { kind: 'entersBattlefield', fromGraveyard: true } }]);
+    ).toMatchObject([
+      { kind: 'triggered', trigger: { kind: 'entersBattlefield', fromGraveyard: true } },
+    ]);
   });
 
   test('a plain "enters" has no origin', () => {
@@ -30,6 +32,6 @@ describe('~ enters from a graveyard', () => {
 
   test('an exile origin is dropped, never half read (SYNTHETIC)', () => {
     const text = 'When ~ enters from exile, you draw a card.';
-    expect(dropped(text, 'artifact creature', ['Necron']).text).toBe(text);
+    expect(dropped(text, 'creature', ['Necron']).text).toBe(text);
   });
 });

@@ -219,6 +219,7 @@ export function restrictionPhrase(subject: RestrictionSubject): Parser<IrStaticE
       "can['’]t be blocked except by three or more creatures",
       'cantBeBlockedExceptByThreeOrMore',
     ),
+    phrase("can['’]t be blocked except by six or more creatures", 'cantBeBlockedExceptBySixOrMore'),
     BLOCKED_EXCEPT_BY_FLYING,
     BLOCKED_EXCEPT_BY_LEGENDARY,
     BLOCKED_EXCEPT_BY,

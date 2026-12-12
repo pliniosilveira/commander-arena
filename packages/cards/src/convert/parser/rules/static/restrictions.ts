@@ -42,6 +42,7 @@ export const STATIC_SELF = defineRule<IrStatic>({
     "~ can't be countered and can't block.",
     // Hosts of Mordor deck (CR 509.1b): like menace, with three blockers.
     "~ can't be blocked except by three or more creatures.",
+    "~ can't be blocked except by six or more creatures.",
     "~ can't be blocked by more than one creature.",
     "~ can't block and can't be blocked by more than one creature.",
     "~ can't be blocked by creatures with power 2 or less.",

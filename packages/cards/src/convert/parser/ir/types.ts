@@ -2630,6 +2630,8 @@ export type IrRestrictionKind =
   | 'cantBeBlockedByMoreThanOne'
   // "~ can't be blocked except by three or more creatures" (Hosts of Mordor deck, CR 509.1b): like menace, with three blockers.
   | 'cantBeBlockedExceptByThreeOrMore'
+  // "~ can't be blocked except by six or more creatures" (Hexmark Destroyer, CR 509.1b).
+  | 'cantBeBlockedExceptBySixOrMore'
   | 'mustBeBlocked'
   // "~ must be blocked by exactly one creature if able" (Nacatl War-Pride, CR 509.1c): only of `~` itself.
   | 'mustBeBlockedByExactlyOne'

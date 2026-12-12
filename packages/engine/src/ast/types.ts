@@ -9855,6 +9855,7 @@ export type Trigger =
  *   rather than its power"); it changes only the amount assigned, never the creature's power, so every other rule reads the real values;
  * - `cantBeBlockedExceptByThreeOrMore`: it can't be blocked except by three or more creatures (CR 509.1b, the way menace, CR 702.111b, asks two: a lone blocker, or two, is not a legal block;
  *   with `cantBeBlockedByMoreThanOne` nothing can block it);
+ * - `cantBeBlockedExceptBySixOrMore`: the same with six blockers (CR 509.1b; "can't be blocked except by six or more creatures", Hexmark Destroyer);
  * - `cantBeBlockedByMoreThanOne`: no more than one creature can block it (D-133, CR 509.1b: "can't be blocked by more than
  *   one creature"; with menace nothing can block it, CR 702.111b);
  * - `attacksEachCombat`: it attacks each combat if able (CR 508.1d, a requirement);
@@ -9880,6 +9881,7 @@ export type Restriction =
   | 'cantBeBlocked'
   | 'cantBeBlockedExceptByHaste'
   | 'cantBeBlockedExceptByThreeOrMore'
+  | 'cantBeBlockedExceptBySixOrMore'
   | 'cantAttackPlayersAlreadyAttacked'
   | 'canBlockOnlyFlying'
   | 'canAttackAsThoughNoDefender'

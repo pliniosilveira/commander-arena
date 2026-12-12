@@ -1142,7 +1142,7 @@ export const TRIGGER_ENTERS_FROM_GRAVEYARD = defineRule<IrTrigger>({
   parse: (ctx, pos) => {
     const r = sequence(
       spanned(literal('~')),
-      optional(pattern(/ or another (permanent|creature)/iu)),
+      optional(pattern(/ or another (permanent|creature)/iu), null),
       pattern(/ enters(?: the battlefield)? from (a|your) graveyard(?![\p{L}\p{N}])(?! or\b)/iu),
     )(ctx, pos);
     if (!r.ok) return r;
@@ -1156,7 +1156,7 @@ export const TRIGGER_ENTERS_FROM_GRAVEYARD = defineRule<IrTrigger>({
       ...(yours ? { yourGraveyard: true as const } : {}),
     });
     // Canoptek Tomb Sentinel, Triarch Praetorian: "~ enters from a graveyard" is the permanent alone (CR 603.6a).
-    if (kind === undefined) {
+    if (kind === null) {
       return {
         ok: true,
         value: whole(makeNoun(id, self.span, 'self', { raw: '~' })),
