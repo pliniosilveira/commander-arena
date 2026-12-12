@@ -2498,6 +2498,20 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.each-creature-that-is-subtype-or-subtype': permanent(
     (e) => `${e[0]?.toUpperCase()}${e.slice(1)} gets +1/+1.`,
   ),
+  // Science! (Fallout) deck, group B (Paladin Danse, Shaun, Curie, Synth Infiltrator, Open the Vaults).
+  'noun.each-creature-that-is-card-type-or-subtype': permanent(
+    (e) => `Exile ~: ${cap(e)} gains indestructible until end of turn.`,
+  ),
+  'noun.all-subtype-tokens': spell((e) => `Exile ${e}.`),
+  'amount.base-power-of': spell((e) => `Exile target creature. You gain life ${e}.`),
+  'cost.exile-permanent-you-control': permanent((e) => `${cap(e)}: Draw a card.`),
+  'effect.becomes-copy-of-exiled-with-quoted-ability': permanent(
+    (e) => `{1}{U}, Exile another nontoken artifact creature you control: ${cap(e)}.`,
+  ),
+  'token.copy-is-not-legendary-adds-types': permanent(
+    (e) => `Whenever you attack, you may create ${e}.`,
+  ),
+  'replacement.enters-as-copy-except-subtype-types': asIs,
   // Laughing Jasper Flint (issue 685): the same group in the plural, as a static ability.
   'noun.creatures-you-control-but-dont-own': permanent(
     (e) => `${e[0]?.toUpperCase()}${e.slice(1)} get +1/+1.`,

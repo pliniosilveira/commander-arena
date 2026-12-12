@@ -274,6 +274,10 @@ export function resolveTop(input: GameState): ResolveOutcome {
       ...(obj.stack?.thisWayBefore === undefined ? {} : { thisWay: obj.stack.thisWayBefore }),
       // Issue 89: a reflexive ability that carries what the resolution before it made (`moved`, the Inkling token of "create a token. When you do, ... attached to that token").
       ...(obj.stack?.movedBefore === undefined ? {} : { lastMoved: obj.stack.movedBefore }),
+      // CR 400.7, 608.2h (Curie, Emergent Intelligence): the permanents an exile cost put into exile, by the ids they had on the battlefield, which `movedFrom` reads as they last were.
+      ...(obj.stack?.movedBefore === undefined || obj.stack.returnedAsCost === undefined
+        ? {}
+        : { lastMovedFrom: obj.stack.returnedAsCost }),
       ...(obj.stack?.triggerPlayer === undefined ? {} : { triggerPlayer: obj.stack.triggerPlayer }),
       ...(obj.stack?.triggerDamage === undefined ? {} : { triggerDamage: obj.stack.triggerDamage }),
       ...(obj.stack?.triggerDamaged === undefined

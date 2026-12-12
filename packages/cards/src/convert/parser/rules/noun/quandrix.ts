@@ -3,6 +3,7 @@
  */
 import {
   choice,
+  fail,
   literal,
   many,
   map,
@@ -13,6 +14,7 @@ import {
 } from '../../combinators';
 import type { IrFilter, IrNoun } from '../../ir/types';
 import { defineRule, node, quietly } from '../registry';
+import { CREATURE_TYPES } from './creature-types';
 import {
   BOUNDARY,
   CONTROL_SUFFIX,
@@ -95,4 +97,69 @@ export const NOUN_ALL_TOKENS = defineRule<IrNoun>({
   ),
 });
 
-export const QUANDRIX_NOUN_RULES = [NOUN_ALL_TOKENS].map(quietly);
+const SUBTYPE_TOKENS_ID = 'noun.all-subtype-tokens';
+
+/**
+ * `noun.all-subtype-tokens`: "all Synth tokens you control" (Shaun, Father of Synths; CR 111.1, 205.3m, 110.1: a token that has the creature type, whatever else it is). One or more
+ * creature types as printed (capitalized, each one a creature type), then "tokens", and the controller; the tokens of the battlefield that have the type at the moment. Not read: a word
+ * that is not a creature type, a lower case type, the singular "token", "other", "each", a type and a card type ("all Goblin creature tokens"), no "all", a count.
+ */
+export const NOUN_ALL_SUBTYPE_TOKENS = defineRule<IrNoun>({
+  id: SUBTYPE_TOKENS_ID,
+  family: 'noun',
+  leading: ['all'],
+  cites: ['CR 111.1 (Tokens)', 'CR 205.3m (Subtypes)', 'CR 110.1 (Permanents)'],
+  examples: [
+    'all Synth tokens you control',
+    'all Goblin tokens',
+    'all Elf Warrior tokens an opponent controls',
+  ],
+  rejects: [
+    'all Synth token you control',
+    'all synth tokens you control',
+    'all Banana tokens you control',
+    'all other Synth tokens you control',
+    'each Synth token you control',
+    'all Synth creature tokens you control',
+    'Synth tokens you control',
+    'all two Synth tokens you control',
+    'all Synth tokens you control.',
+  ],
+  parse: node<IrFilter, IrNoun>(
+    SUBTYPE_TOKENS_ID,
+    ((ctx, pos) => {
+      const r = sequence(
+        literal('all '),
+        pattern(/[A-Z][a-z]+(?: [A-Z][a-z]+)*(?= tokens(?![\p{L}\p{N}]))/u),
+        literal(' tokens'),
+        optional(CONTROL_SUFFIX, undefined),
+      )(ctx, pos);
+      if (!r.ok) return r;
+      const [, words, , controller] = r.value;
+      const subtypes = (words[0] ?? '').split(' ');
+      if (!subtypes.every((t) => CREATURE_TYPES.has(t))) return fail(ctx, pos);
+      return {
+        ok: true,
+        value: {
+          ...toFilter(
+            'battlefield',
+            { ...NO_PARTS, controller, token: true },
+            ctx.text.slice(pos, r.pos),
+          ),
+          subtypes,
+        },
+        pos: r.pos,
+      };
+    }) satisfies Parser<IrFilter>,
+    (filter) => ({
+      kind: 'noun',
+      det: 'each',
+      filter,
+      upTo: false,
+      plural: true,
+      other: false,
+    }),
+  ),
+});
+
+export const QUANDRIX_NOUN_RULES = [NOUN_ALL_TOKENS, NOUN_ALL_SUBTYPE_TOKENS].map(quietly);

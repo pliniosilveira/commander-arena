@@ -108,6 +108,12 @@ export type Amount =
    */
   | { readonly kind: 'powerOf'; readonly of: ObjectRef }
   /**
+   * "Draw cards equal to its base power" (Curie, Emergent Intelligence; CR 208.4b, 613.4b, 608.2h): the base power of the object a reference names, the power layer 7b leaves before counters and
+   * effects that only modify it (a power-setting effect or a characteristic-defining ability counts), read as it is now or from last-known information once it has left the battlefield.
+   * A negative base power counts as 0 (CR 107.1b); an object with no power is 0.
+   */
+  | { readonly kind: 'basePowerOf'; readonly of: ObjectRef }
+  /**
    * The mana value (CR 202.3) of an object a reference names, from last-known information if it
    * left (CR 608.2h): "You lose life equal to that card's mana value". An {X} counts as the number
    * announced while the object is a spell on the stack and as 0 anywhere else (CR 202.3e); the
@@ -1985,7 +1991,8 @@ export type ObjectRef =
    * effects earlier in the same resolution moved, as they last existed in the zone they left (their last-known information, which a token that ceased to exist has too), by the ids they
    * had there. Where `moved` names the new object (a card in its owner's hand has only its printed values), this names the old one, so an amount that reads a value of it (`powerOf`,
    * `toughnessOf`, `manaValueOf`, `countersOn`) counts the pumped creature as it was. Empty when nothing moved. Valid only as the object of such an amount, after a moving effect in the
-   * same sequence (`validateCard`).
+   * same sequence (`validateCard`), and as the `of` of a `becomeCopy` ("~ becomes a copy of the exiled creature", Curie, Emergent Intelligence; CR 707.2): the permanent an `exilePermanent`
+   * cost exiled, by the id it had on the battlefield, so the copy has what it was copying (its last-known information).
    */
   | { readonly kind: 'movedFrom' }
   /**

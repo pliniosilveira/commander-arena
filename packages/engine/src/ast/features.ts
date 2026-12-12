@@ -2702,6 +2702,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'number',
     'x',
     'powerOf',
+    // CR 208.4b (Curie, Emergent Intelligence): "equal to its base power".
+    'basePowerOf',
     'manaValueOf',
     // Issue 145 (Ancient Cornucopia): "for each of that spell's colors".
     'colorsOf',
@@ -4690,6 +4692,8 @@ export const AMOUNT_KINDS = [
   'number',
   'x',
   'powerOf',
+  /** "Equal to its base power" (CR 208.4b, Curie): the engine's `basePowerOf`. */
+  'basePowerOf',
   'manaValueOf',
   /** "For each of that spell's colors" (CR 105.2, issue 145): the engine's `colorsOf`. */
   'colorsOf',
