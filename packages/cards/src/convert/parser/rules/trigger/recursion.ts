@@ -3,10 +3,10 @@
  * (CR 603.6a) and "~ dies or is put into exile from the battlefield" (CR 700.4, 603.6c, 603.10a). Each says what the text says;
  * what the engine can run is the lowering's business.
  */
-import { choice, fail, map, pattern, sequence } from '../../combinators';
-import type { IrTrigger } from '../../ir/types';
-import { defineRule } from '../registry';
-import { makeNoun, permanentOrAttachedSubject, triggerSubject } from './subjects';
+import { choice, fail, literal, map, pattern, sequence } from '../../combinators';
+import type { IrNoun, IrTrigger } from '../../ir/types';
+import { defineRule, spanned } from '../registry';
+import { makeNoun, objectSubject, permanentOrAttachedSubject, triggerSubject } from './subjects';
 
 const NOT_IN_WORD = '(?![\\p{L}\\p{N}])';
 
@@ -97,6 +97,9 @@ export const TRIGGER_LEAVES_TO = defineRule<IrTrigger>({
     // Athreos, Shroud-Veiled: a creature (never `~`) "dies or is put into exile" is the battlefield, as a creature is a permanent there.
     'a creature with a coin counter on it dies or is put into exile',
     'another creature you control dies or is put into exile',
+    // Shard of the Void Dragon (CR 700.4): "is put into a graveyard from the battlefield" is "dies", said of any permanent.
+    'an artifact is put into a graveyard from the battlefield or is put into exile from the battlefield',
+    '~ is put into a graveyard from the battlefield or is put into exile from the battlefield',
   ],
   rejects: [
     '~ dies',
@@ -122,6 +125,15 @@ export const TRIGGER_LEAVES_TO = defineRule<IrTrigger>({
         map(
           pattern(
             new RegExp(` dies or is put into exile from the battlefield${NOT_IN_WORD}`, 'iu'),
+          ),
+          () => ['graveyard', 'exile'],
+        ),
+        map(
+          pattern(
+            new RegExp(
+              ` is put into a graveyard from the battlefield or is put into exile from the battlefield${NOT_IN_WORD}`,
+              'iu',
+            ),
           ),
           () => ['graveyard', 'exile'],
         ),
@@ -230,6 +242,68 @@ export const TRIGGER_ENCHANTED_CREATURE_DIES = defineRule<IrTrigger>({
         args: {},
         span,
         rule: 'trigger.enchanted-creature-dies',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
+ * `trigger.self-or-other-leaves-to`: "~ or another nontoken artifact you control is put into a graveyard from the battlefield or is put into exile from the battlefield" (Psychomancer;
+ * CR 700.4, 603.2c, 603.6c, 603.10a): one ability that triggers for the permanent itself and for any other permanent of a kind going to a graveyard or exile, each an engine ability of
+ * its own with the same body, as for `trigger.or-subjects`: "another" excludes this permanent, so one event never triggers both. Not read: a second subject without "another", a third
+ * clause, "dies or is put into exile" (that is `trigger.leaves-to` of one subject).
+ */
+export const TRIGGER_SELF_OR_OTHER_LEAVES_TO = defineRule<IrTrigger>({
+  id: 'trigger.self-or-other-leaves-to',
+  family: 'trigger',
+  leading: ['~'],
+  cites: [
+    'CR 700.4 (General)',
+    'CR 603.2c (Handling Triggered Abilities)',
+    'CR 603.6c (Handling Triggered Abilities)',
+    'CR 603.10a (Handling Triggered Abilities)',
+  ],
+  examples: [
+    '~ or another nontoken artifact you control is put into a graveyard from the battlefield or is put into exile from the battlefield',
+    '~ or another artifact is put into a graveyard from the battlefield or is put into exile from the battlefield',
+  ],
+  rejects: [
+    '~ or another nontoken artifact you control is put into a graveyard from the battlefield',
+    '~ or an artifact you control is put into a graveyard from the battlefield or is put into exile from the battlefield',
+    '~ is put into a graveyard from the battlefield or is put into exile from the battlefield',
+    '~ or another artifact you control is put into exile from the battlefield',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      spanned(literal('~')),
+      literal(' or '),
+      objectSubject('trigger.self-or-other-leaves-to'),
+      pattern(
+        new RegExp(
+          ` is put into a graveyard from the battlefield or is put into exile from the battlefield${NOT_IN_WORD}`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [self, , other] = r.value;
+    if (!other.other) return fail(ctx, pos);
+    const span = { start: pos, end: r.pos };
+    const of = (subject: IrNoun): IrTrigger => ({
+      kind: 'trigger',
+      event: 'leavesBattlefield',
+      subject,
+      to: ['graveyard', 'exile'],
+      args: {},
+      span,
+      rule: 'trigger.self-or-other-leaves-to',
+    });
+    return {
+      ok: true,
+      value: {
+        ...of(makeNoun('trigger.self-or-other-leaves-to', self.span, 'self', { raw: '~' })),
+        alternatives: [of(other)],
       },
       pos: r.pos,
     };

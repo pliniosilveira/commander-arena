@@ -102,7 +102,7 @@ import { PLURAL_SELF_TAP_TRIGGER_RULES } from './plural-self-tap';
 import { PRISMARI_G1_TRIGGER_RULES } from './prismari-g1';
 import { PUT_WITH_TRIGGER_RULES } from './put-with';
 import { QUANDRIX_E_TRIGGER_RULES } from './quandrix-e';
-import { RECURSION_TRIGGER_RULES } from './recursion';
+import { RECURSION_TRIGGER_RULES, TRIGGER_SELF_OR_OTHER_LEAVES_TO } from './recursion';
 import { REVEAL_DRAWN_TRIGGER_RULES } from './reveal-drawn';
 import { RIDERS_C_TRIGGER_RULES } from './riders-c';
 import { ROLL_AT_LEAST_TRIGGER_RULES } from './roll-at-least';
@@ -2071,6 +2071,8 @@ export const TRIGGER_RULES = [
   ...CLASS_TRIGGER_RULES,
   TRIGGER_ENTERS_FROM_GRAVEYARD,
   TRIGGER_OR,
+  // Psychomancer: "~ or another nontoken artifact you control is put into a graveyard from the battlefield or is put into exile from the battlefield", of which `trigger.or-subjects` reads a prefix.
+  TRIGGER_SELF_OR_OTHER_LEAVES_TO,
   TRIGGER_OR_SUBJECTS,
   TRIGGER_DIES_OR_SUBJECTS,
   TRIGGER_SELF_DIES_OR_ANOTHER,

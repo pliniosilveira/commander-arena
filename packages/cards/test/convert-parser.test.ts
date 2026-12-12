@@ -533,6 +533,7 @@ describe('unmatched abilities', () => {
       'trigger.class-level',
       'trigger.enters-from-graveyard',
       'trigger.or',
+      'trigger.self-or-other-leaves-to',
       'trigger.or-subjects',
       'trigger.dies-or-subjects',
       'trigger.self-dies-or-another',
