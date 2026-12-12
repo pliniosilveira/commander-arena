@@ -1111,6 +1111,12 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       return `Whenever you tap ${what} for ${trigger.mana === undefined ? 'mana' : `{${trigger.mana}}`}${trigger.whileMonarch === true ? " while you're the monarch" : ''}`;
     }
     case 'tapsForMana': {
+      // CR 106.12, 603.2: "Whenever fortified land is tapped for mana", for any player tapping the land this Fortification is attached to.
+      if (trigger.who === 'any' && trigger.what.hostOfSource === true) {
+        const { hostOfSource: _host, ...kind } = trigger.what;
+        const core = nounCore(kind, 'permanent');
+        return core === null ? null : `Whenever fortified ${core} is tapped for mana`;
+      }
       // D-189 (CR 106.12, 603.2): "Whenever an opponent taps an artifact for mana".
       const { types, subtypes, ...rest } = trigger.what;
       const landType =
