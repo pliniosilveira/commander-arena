@@ -3,7 +3,7 @@
   "name": "Necron Dynasties",
   "blurb": "A Commander precon led by Szarekh, the Silent King.",
   "source": "oracle_cards-2026-11-24T22-02-02-009-00-00.jsonl.gz",
-  "decklist": "Commander\n1x Szarekh, the Silent King\n\nMainboard\n1x Anrakyr the Traveller\n1x Arcane Signet\n1x Barren Moor\n1x Beacon of Unrest\n1x Biotransference\n1x Caged Sun\n1x Canoptek Scarab Swarm\n1x Canoptek Spyder\n1x Canoptek Tomb Sentinel\n1x Canoptek Wraith\n1x Chronomancer\n1x Commander's Sphere\n1x Convergence of Dominion\n1x Cranial Plating\n1x Cryptek\n1x Cryptothrall\n1x Darkness\n1x Defile\n1x Desert of the Glorified\n1x Dread Return\n1x Endless Atlas\n1x Flayed One\n1x Ghost Ark\n1x Gilded Lotus\n1x Go for the Throat\n1x Hedron Archive\n1x Hexmark Destroyer\n1x Illuminor Szeras\n1x Imotekh the Stormlord\n1x Living Death\n1x Lokhust Heavy Destroyer\n1x Lychguard\n1x Mask of Memory\n1x Mind Stone\n1x Mutilate\n1x Myriad Landscape\n1x Mystic Forge\n1x Necron Deathmark\n1x Necron Monolith\n1x Necron Overlord\n1x Night Scythe\n1x Out of the Tombs\n1x Plasmancer\n1x Polluted Mire\n1x Psychomancer\n1x Reliquary Tower\n1x Resurrection Orb\n1x Royal Warden\n1x Sautekh Immortal\n1x Sceptre of Eternal Glory\n1x Sculpting Steel\n1x Shard of the Nightbringer\n1x Shard of the Void Dragon\n1x Skorpekh Destroyer\n1x Skorpekh Lord\n1x Sol Ring\n1x Technomancer\n1x The War in Heaven\n1x Their Name Is Death\n1x Their Number Is Legion\n1x Thought Vessel\n1x Tomb Blade\n1x Tomb Fortress\n1x Trazyn the Infinite\n1x Triarch Praetorian\n1x Triarch Stalker\n1x Unstable Obelisk\n1x Vault of Whispers\n1x Wayfarer's Bauble\n30x Swamp\n",
+  "decklist": "Commander\n1x Szarekh, the Silent King (40k) 1\n\nMainboard\n1x Anrakyr the Traveller (40k) 28\n1x Arcane Signet (40k) 229\n1x Barren Moor (40k) 266\n1x Beacon of Unrest (40k) 194\n1x Biotransference (40k) 30\n1x Caged Sun (40k) 231\n1x Canoptek Scarab Swarm (40k) 150\n1x Canoptek Spyder (40k) 151\n1x Canoptek Tomb Sentinel (40k) 152\n1x Canoptek Wraith (40k) 153\n1x Chronomancer (40k) 32\n1x Commander's Sphere (40k) 235\n1x Convergence of Dominion (40k) 154\n1x Cranial Plating (40k) 236\n1x Cryptek (40k) 33\n1x Cryptothrall (40k) 155\n1x Darkness (40k) 197\n1x Defile (40k) 199\n1x Desert of the Glorified (40k) 275\n1x Dread Return (40k) 200\n1x Endless Atlas (40k) 237\n1x Flayed One (40k) 34\n1x Ghost Ark (40k) 156\n1x Gilded Lotus (40k) 239\n1x Go for the Throat (40k) 201\n1x Hedron Archive (40k) 240\n1x Hexmark Destroyer (40k) 36\n1x Illuminor Szeras (40k) 37\n1x Imotekh the Stormlord (40k) 5\n1x Living Death (40k) 202\n1x Lokhust Heavy Destroyer (40k) 38\n1x Lychguard (40k) 39\n1x Mask of Memory (40k) 243\n1x Mind Stone (40k) 245\n1x Mutilate (40k) 203\n1x Myriad Landscape (40k) 285\n1x Mystic Forge (40k) 246\n1x Necron Deathmark (40k) 42\n1x Necron Monolith (40k) 161\n1x Necron Overlord (40k) 43\n1x Night Scythe (40k) 162\n1x Out of the Tombs (40k) 46\n1x Plasmancer (40k) 48\n1x Polluted Mire (40k) 288\n1x Psychomancer (40k) 51\n1x Reliquary Tower (40k) 291\n1x Resurrection Orb (40k) 165\n1x Royal Warden (40k) 52\n1x Sautekh Immortal (40k) 54\n1x Sceptre of Eternal Glory (40k) 166\n1x Sculpting Steel (40k) 247\n1x Shard of the Nightbringer (40k) 55\n1x Shard of the Void Dragon (40k) 56\n1x Skorpekh Destroyer (40k) 57\n1x Skorpekh Lord (40k) 58\n1x Sol Ring (40k) 252\n1x Technomancer (40k) 61\n1x The War in Heaven (40k) 69\n1x Their Name Is Death (40k) 62\n1x Their Number Is Legion (40k) 63\n1x Thought Vessel (40k) 259\n1x Tomb Blade (40k) 64\n1x Tomb Fortress (40k) 168\n1x Trazyn the Infinite (40k) 65\n1x Triarch Praetorian (40k) 66\n1x Triarch Stalker (40k) 67\n1x Unstable Obelisk (40k) 260\n1x Vault of Whispers (40k) 305\n1x Wayfarer's Bauble (40k) 261\n30x Swamp (40k) 313",
   "set": "Warhammer 40,000 Commander",
   "year": 2022,
   "cards": [
@@ -2769,5 +2769,362 @@
       "gameChanger": false,
       "relatedParts": []
     }
-  ]
+  ],
+  "printingArt": {
+    "40k/1": {
+      "name": "Szarekh, the Silent King",
+      "normal": "https://cards.scryfall.io/normal/front/e/1/e11174b2-2423-4a6e-9dcf-ff550eee7e5a.jpg?1783920952",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/1/e11174b2-2423-4a6e-9dcf-ff550eee7e5a.jpg?1783920952"
+    },
+    "40k/150": {
+      "name": "Canoptek Scarab Swarm",
+      "normal": "https://cards.scryfall.io/normal/front/3/c/3ce2021c-1422-4901-a554-2d4fab72c8e4.jpg?1783920826",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/c/3ce2021c-1422-4901-a554-2d4fab72c8e4.jpg?1783920826"
+    },
+    "40k/151": {
+      "name": "Canoptek Spyder",
+      "normal": "https://cards.scryfall.io/normal/front/5/6/56ae1e4b-b620-480b-b6fc-66f2137d7d89.jpg?1783920826",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/6/56ae1e4b-b620-480b-b6fc-66f2137d7d89.jpg?1783920826"
+    },
+    "40k/152": {
+      "name": "Canoptek Tomb Sentinel",
+      "normal": "https://cards.scryfall.io/normal/front/a/e/aec9ba42-4c58-4e40-a8c5-63da81c44616.jpg?1783920824",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/e/aec9ba42-4c58-4e40-a8c5-63da81c44616.jpg?1783920824"
+    },
+    "40k/153": {
+      "name": "Canoptek Wraith",
+      "normal": "https://cards.scryfall.io/normal/front/0/6/06199f88-720f-484a-953e-9189bafbe173.jpg?1783920823",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/6/06199f88-720f-484a-953e-9189bafbe173.jpg?1783920823"
+    },
+    "40k/154": {
+      "name": "Convergence of Dominion",
+      "normal": "https://cards.scryfall.io/normal/front/e/0/e03d8676-f693-4155-b75f-dcbe2890ccb0.jpg?1783920823",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/0/e03d8676-f693-4155-b75f-dcbe2890ccb0.jpg?1783920823"
+    },
+    "40k/155": {
+      "name": "Cryptothrall",
+      "normal": "https://cards.scryfall.io/normal/front/0/8/086d94a0-763e-495e-b952-5c13383657c9.jpg?1783920823",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/8/086d94a0-763e-495e-b952-5c13383657c9.jpg?1783920823"
+    },
+    "40k/156": {
+      "name": "Ghost Ark",
+      "normal": "https://cards.scryfall.io/normal/front/2/c/2c6865c1-8144-4b06-a599-a62382fe1124.jpg?1783920822",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/c/2c6865c1-8144-4b06-a599-a62382fe1124.jpg?1783920822"
+    },
+    "40k/161": {
+      "name": "Necron Monolith",
+      "normal": "https://cards.scryfall.io/normal/front/9/b/9b1ecad3-8cec-4a18-9401-6eebc7feeacc.jpg?1783920816",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/b/9b1ecad3-8cec-4a18-9401-6eebc7feeacc.jpg?1783920816"
+    },
+    "40k/162": {
+      "name": "Night Scythe",
+      "normal": "https://cards.scryfall.io/normal/front/9/a/9a71531f-d4b6-4cc7-8193-b2f5bce33b21.jpg?1783920816",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/a/9a71531f-d4b6-4cc7-8193-b2f5bce33b21.jpg?1783920816"
+    },
+    "40k/165": {
+      "name": "Resurrection Orb",
+      "normal": "https://cards.scryfall.io/normal/front/2/d/2d6209c8-9fa1-4f0a-ab65-ac2fedfcd09b.jpg?1783920812",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/d/2d6209c8-9fa1-4f0a-ab65-ac2fedfcd09b.jpg?1783920812"
+    },
+    "40k/166": {
+      "name": "Sceptre of Eternal Glory",
+      "normal": "https://cards.scryfall.io/normal/front/b/c/bc7f3009-c852-41e7-8e62-d2ee637b3998.jpg?1783920812",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/c/bc7f3009-c852-41e7-8e62-d2ee637b3998.jpg?1783920812"
+    },
+    "40k/168": {
+      "name": "Tomb Fortress",
+      "normal": "https://cards.scryfall.io/normal/front/5/f/5ffd1a43-5613-4058-9e51-fd3cc1585651.jpg?1783920809",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/f/5ffd1a43-5613-4058-9e51-fd3cc1585651.jpg?1783920809"
+    },
+    "40k/194": {
+      "name": "Beacon of Unrest",
+      "normal": "https://cards.scryfall.io/normal/front/e/3/e313ae8b-f77b-47a4-9202-305bf6deb3dc.jpg?1783920793",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/3/e313ae8b-f77b-47a4-9202-305bf6deb3dc.jpg?1783920793"
+    },
+    "40k/197": {
+      "name": "Darkness",
+      "normal": "https://cards.scryfall.io/normal/front/e/d/ed94c73e-25d3-43bb-bdaa-b05f9b972216.jpg?1783920791",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/d/ed94c73e-25d3-43bb-bdaa-b05f9b972216.jpg?1783920791"
+    },
+    "40k/199": {
+      "name": "Defile",
+      "normal": "https://cards.scryfall.io/normal/front/a/e/ae79f72a-0f44-4a79-a640-582282706a1b.jpg?1783920788",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/e/ae79f72a-0f44-4a79-a640-582282706a1b.jpg?1783920788"
+    },
+    "40k/200": {
+      "name": "Dread Return",
+      "normal": "https://cards.scryfall.io/normal/front/6/a/6a73b481-8e62-4742-bbd0-33b8048602d7.jpg?1783920787",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/a/6a73b481-8e62-4742-bbd0-33b8048602d7.jpg?1783920787"
+    },
+    "40k/201": {
+      "name": "Go for the Throat",
+      "normal": "https://cards.scryfall.io/normal/front/e/9/e915e66d-4531-41f0-bc4f-ad9cd8851a05.jpg?1783920785",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/9/e915e66d-4531-41f0-bc4f-ad9cd8851a05.jpg?1783920785"
+    },
+    "40k/202": {
+      "name": "Living Death",
+      "normal": "https://cards.scryfall.io/normal/front/9/e/9e03a4fe-6ee5-423b-bc05-452e8d14507b.jpg?1783920785",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/e/9e03a4fe-6ee5-423b-bc05-452e8d14507b.jpg?1783920785"
+    },
+    "40k/203": {
+      "name": "Mutilate",
+      "normal": "https://cards.scryfall.io/normal/front/b/9/b931c7cb-ef83-440c-9195-ace311f4a601.jpg?1783920785",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/9/b931c7cb-ef83-440c-9195-ace311f4a601.jpg?1783920785"
+    },
+    "40k/229": {
+      "name": "Arcane Signet",
+      "normal": "https://cards.scryfall.io/normal/front/8/1/8191befc-dcf7-4cb8-89ca-3461d55e4682.jpg?1783920762",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/1/8191befc-dcf7-4cb8-89ca-3461d55e4682.jpg?1783920762"
+    },
+    "40k/231": {
+      "name": "Caged Sun",
+      "normal": "https://cards.scryfall.io/normal/front/e/8/e828d87a-f2c7-475b-8c8f-b36474c50cf9.jpg?1783920759",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/8/e828d87a-f2c7-475b-8c8f-b36474c50cf9.jpg?1783920759"
+    },
+    "40k/235": {
+      "name": "Commander's Sphere",
+      "normal": "https://cards.scryfall.io/normal/front/7/b/7b7fae6e-f83e-480f-b5fd-57b503b4afe4.jpg?1783920756",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/b/7b7fae6e-f83e-480f-b5fd-57b503b4afe4.jpg?1783920756"
+    },
+    "40k/236": {
+      "name": "Cranial Plating",
+      "normal": "https://cards.scryfall.io/normal/front/5/3/53a7cccd-b445-46e3-b70c-afc3bb2de85d.jpg?1783920755",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/3/53a7cccd-b445-46e3-b70c-afc3bb2de85d.jpg?1783920755"
+    },
+    "40k/237": {
+      "name": "Endless Atlas",
+      "normal": "https://cards.scryfall.io/normal/front/c/8/c8b2fcc3-5c39-403b-8311-5760190388b2.jpg?1783920755",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/8/c8b2fcc3-5c39-403b-8311-5760190388b2.jpg?1783920755"
+    },
+    "40k/239": {
+      "name": "Gilded Lotus",
+      "normal": "https://cards.scryfall.io/normal/front/4/9/4991e495-9b6d-4f52-aada-3187fd44b945.jpg?1783920753",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/9/4991e495-9b6d-4f52-aada-3187fd44b945.jpg?1783920753"
+    },
+    "40k/240": {
+      "name": "Hedron Archive",
+      "normal": "https://cards.scryfall.io/normal/front/2/f/2feb16d2-7406-45ab-9595-e6c48fc47bf5.jpg?1783920752",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/f/2feb16d2-7406-45ab-9595-e6c48fc47bf5.jpg?1783920752"
+    },
+    "40k/243": {
+      "name": "Mask of Memory",
+      "normal": "https://cards.scryfall.io/normal/front/3/0/30acbb34-3ff5-4d38-b349-f108351f94f8.jpg?1783920748",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/0/30acbb34-3ff5-4d38-b349-f108351f94f8.jpg?1783920748"
+    },
+    "40k/245": {
+      "name": "Mind Stone",
+      "normal": "https://cards.scryfall.io/normal/front/3/e/3e2550d5-ba6a-4cab-908a-b537973800c1.jpg?1783920748",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/e/3e2550d5-ba6a-4cab-908a-b537973800c1.jpg?1783920748"
+    },
+    "40k/246": {
+      "name": "Mystic Forge",
+      "normal": "https://cards.scryfall.io/normal/front/c/f/cf56bef3-7f0e-47b4-96f5-325722f7708a.jpg?1783920746",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/f/cf56bef3-7f0e-47b4-96f5-325722f7708a.jpg?1783920746"
+    },
+    "40k/247": {
+      "name": "Sculpting Steel",
+      "normal": "https://cards.scryfall.io/normal/front/5/c/5cfa5564-47d8-48e7-a815-2a6cff683a52.jpg?1783920746",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/c/5cfa5564-47d8-48e7-a815-2a6cff683a52.jpg?1783920746"
+    },
+    "40k/252": {
+      "name": "Sol Ring",
+      "normal": "https://cards.scryfall.io/normal/front/e/3/e3450882-d791-4172-b02a-ee7fdb36acfc.jpg?1783920740",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/3/e3450882-d791-4172-b02a-ee7fdb36acfc.jpg?1783920740"
+    },
+    "40k/259": {
+      "name": "Thought Vessel",
+      "normal": "https://cards.scryfall.io/normal/front/e/b/ebf52151-9b4b-40c3-945b-8c32d13e1ad3.jpg?1783920732",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/b/ebf52151-9b4b-40c3-945b-8c32d13e1ad3.jpg?1783920732"
+    },
+    "40k/260": {
+      "name": "Unstable Obelisk",
+      "normal": "https://cards.scryfall.io/normal/front/f/7/f79d90f8-fb86-4846-833a-63c0496221e0.jpg?1783920733",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/7/f79d90f8-fb86-4846-833a-63c0496221e0.jpg?1783920733"
+    },
+    "40k/261": {
+      "name": "Wayfarer's Bauble",
+      "normal": "https://cards.scryfall.io/normal/front/5/7/57ead261-d358-419e-b832-086439c5e793.jpg?1783920734",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/7/57ead261-d358-419e-b832-086439c5e793.jpg?1783920734"
+    },
+    "40k/266": {
+      "name": "Barren Moor",
+      "normal": "https://cards.scryfall.io/normal/front/2/2/22a7ef45-0fa0-4924-955c-27da5f6d0098.jpg?1783920725",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/2/22a7ef45-0fa0-4924-955c-27da5f6d0098.jpg?1783920725"
+    },
+    "40k/275": {
+      "name": "Desert of the Glorified",
+      "normal": "https://cards.scryfall.io/normal/front/f/9/f9161bb7-07db-468f-b944-37a90fa0e4d9.jpg?1783920717",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/9/f9161bb7-07db-468f-b944-37a90fa0e4d9.jpg?1783920717"
+    },
+    "40k/28": {
+      "name": "Anrakyr the Traveller",
+      "normal": "https://cards.scryfall.io/normal/front/6/e/6ea09406-c65e-4ee4-9c74-0553e5110837.jpg?1783920932",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/e/6ea09406-c65e-4ee4-9c74-0553e5110837.jpg?1783920932"
+    },
+    "40k/285": {
+      "name": "Myriad Landscape",
+      "normal": "https://cards.scryfall.io/normal/front/a/3/a3a12e0f-85de-440f-8a7d-230bf8c415c1.jpg?1783920708",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/3/a3a12e0f-85de-440f-8a7d-230bf8c415c1.jpg?1783920708"
+    },
+    "40k/288": {
+      "name": "Polluted Mire",
+      "normal": "https://cards.scryfall.io/normal/front/2/8/2862c204-3e32-4ff5-b767-e1af0f37b96a.jpg?1783920705",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/8/2862c204-3e32-4ff5-b767-e1af0f37b96a.jpg?1783920705"
+    },
+    "40k/291": {
+      "name": "Reliquary Tower",
+      "normal": "https://cards.scryfall.io/normal/front/f/c/fc07ad3a-982a-4bfc-b2e7-8e6e340ed32c.jpg?1783920701",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/c/fc07ad3a-982a-4bfc-b2e7-8e6e340ed32c.jpg?1783920701"
+    },
+    "40k/30": {
+      "name": "Biotransference",
+      "normal": "https://cards.scryfall.io/normal/front/7/5/75a787a3-5838-4121-bbaf-745d22c4b0bc.jpg?1783920930",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/5/75a787a3-5838-4121-bbaf-745d22c4b0bc.jpg?1783920930"
+    },
+    "40k/305": {
+      "name": "Vault of Whispers",
+      "normal": "https://cards.scryfall.io/normal/front/4/d/4dca7b45-164d-4181-9585-5d0f3b6a6927.jpg?1783920688",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/d/4dca7b45-164d-4181-9585-5d0f3b6a6927.jpg?1783920688"
+    },
+    "40k/313": {
+      "name": "Swamp",
+      "normal": "https://cards.scryfall.io/normal/front/5/3/53002007-21ee-4953-9832-157968881b9e.jpg?1783920679",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/3/53002007-21ee-4953-9832-157968881b9e.jpg?1783920679"
+    },
+    "40k/32": {
+      "name": "Chronomancer",
+      "normal": "https://cards.scryfall.io/normal/front/a/9/a960acea-3404-4834-9296-d6715add49af.jpg?1783920929",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/9/a960acea-3404-4834-9296-d6715add49af.jpg?1783920929"
+    },
+    "40k/33": {
+      "name": "Cryptek",
+      "normal": "https://cards.scryfall.io/normal/front/e/a/ea8483a2-9135-48d1-994d-9525d5ffcabb.jpg?1783920928",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/a/ea8483a2-9135-48d1-994d-9525d5ffcabb.jpg?1783920928"
+    },
+    "40k/34": {
+      "name": "Flayed One",
+      "normal": "https://cards.scryfall.io/normal/front/b/0/b0ab96a5-0bcc-4732-8936-9522f3de3962.jpg?1783920927",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/0/b0ab96a5-0bcc-4732-8936-9522f3de3962.jpg?1783920927"
+    },
+    "40k/36": {
+      "name": "Hexmark Destroyer",
+      "normal": "https://cards.scryfall.io/normal/front/6/6/66a4e78b-9600-4fec-94f0-65cf8ffce2dc.jpg?1783920925",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/6/66a4e78b-9600-4fec-94f0-65cf8ffce2dc.jpg?1783920925"
+    },
+    "40k/37": {
+      "name": "Illuminor Szeras",
+      "normal": "https://cards.scryfall.io/normal/front/d/1/d161a190-3c85-4207-9d88-7ff9213efea8.jpg?1783920924",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/1/d161a190-3c85-4207-9d88-7ff9213efea8.jpg?1783920924"
+    },
+    "40k/38": {
+      "name": "Lokhust Heavy Destroyer",
+      "normal": "https://cards.scryfall.io/normal/front/4/6/4665fa5d-37ea-4898-a4a4-7bc5311075de.jpg?1783920923",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/6/4665fa5d-37ea-4898-a4a4-7bc5311075de.jpg?1783920923"
+    },
+    "40k/39": {
+      "name": "Lychguard",
+      "normal": "https://cards.scryfall.io/normal/front/6/7/6737a276-b5e9-4c55-b995-ada96eca4e6e.jpg?1783920922",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/7/6737a276-b5e9-4c55-b995-ada96eca4e6e.jpg?1783920922"
+    },
+    "40k/42": {
+      "name": "Necron Deathmark",
+      "normal": "https://cards.scryfall.io/normal/front/4/1/4129cb0d-eefe-4971-9db8-1196201ef353.jpg?1783920921",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/1/4129cb0d-eefe-4971-9db8-1196201ef353.jpg?1783920921"
+    },
+    "40k/43": {
+      "name": "Necron Overlord",
+      "normal": "https://cards.scryfall.io/normal/front/6/2/62d70fd2-de4e-41c6-b3e5-147fffca8a20.jpg?1783920919",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/2/62d70fd2-de4e-41c6-b3e5-147fffca8a20.jpg?1783920919"
+    },
+    "40k/46": {
+      "name": "Out of the Tombs",
+      "normal": "https://cards.scryfall.io/normal/front/f/1/f1170bfa-9623-44c3-a15e-bd8c2627fe6e.jpg?1783920916",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/1/f1170bfa-9623-44c3-a15e-bd8c2627fe6e.jpg?1783920916"
+    },
+    "40k/48": {
+      "name": "Plasmancer",
+      "normal": "https://cards.scryfall.io/normal/front/8/d/8deb5d3a-0762-4c4f-afef-fd86728914b4.jpg?1783920916",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/d/8deb5d3a-0762-4c4f-afef-fd86728914b4.jpg?1783920916"
+    },
+    "40k/5": {
+      "name": "Imotekh the Stormlord",
+      "normal": "https://cards.scryfall.io/normal/front/2/8/286ff901-1faf-4a02-a37a-fa165989112f.jpg?1783920952",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/8/286ff901-1faf-4a02-a37a-fa165989112f.jpg?1783920952"
+    },
+    "40k/51": {
+      "name": "Psychomancer",
+      "normal": "https://cards.scryfall.io/normal/front/7/8/780743bf-e1a0-4114-9474-319632e0c775.jpg?1783920912",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/8/780743bf-e1a0-4114-9474-319632e0c775.jpg?1783920912"
+    },
+    "40k/52": {
+      "name": "Royal Warden",
+      "normal": "https://cards.scryfall.io/normal/front/0/a/0a968eac-2840-41ba-b7de-3182964d4913.jpg?1783920911",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/a/0a968eac-2840-41ba-b7de-3182964d4913.jpg?1783920911"
+    },
+    "40k/54": {
+      "name": "Sautekh Immortal",
+      "normal": "https://cards.scryfall.io/normal/front/c/5/c57778d7-fbd7-482f-b895-c033592f7af6.jpg?1783920910",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/5/c57778d7-fbd7-482f-b895-c033592f7af6.jpg?1783920910"
+    },
+    "40k/55": {
+      "name": "Shard of the Nightbringer",
+      "normal": "https://cards.scryfall.io/normal/front/2/1/21e4140e-22b3-479f-a259-0f56ed02b8ad.jpg?1783920909",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/1/21e4140e-22b3-479f-a259-0f56ed02b8ad.jpg?1783920909"
+    },
+    "40k/56": {
+      "name": "Shard of the Void Dragon",
+      "normal": "https://cards.scryfall.io/normal/front/4/1/41dd0b55-3dbb-4b65-a949-20c2a12f7edd.jpg?1783920909",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/1/41dd0b55-3dbb-4b65-a949-20c2a12f7edd.jpg?1783920909"
+    },
+    "40k/57": {
+      "name": "Skorpekh Destroyer",
+      "normal": "https://cards.scryfall.io/normal/front/b/8/b8c69031-588d-44a2-89b3-972a335541e5.jpg?1783920908",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/8/b8c69031-588d-44a2-89b3-972a335541e5.jpg?1783920908"
+    },
+    "40k/58": {
+      "name": "Skorpekh Lord",
+      "normal": "https://cards.scryfall.io/normal/front/b/7/b768ec5f-771a-4acd-b3dd-85dea914689e.jpg?1783920906",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/7/b768ec5f-771a-4acd-b3dd-85dea914689e.jpg?1783920906"
+    },
+    "40k/61": {
+      "name": "Technomancer",
+      "normal": "https://cards.scryfall.io/normal/front/c/1/c160c1f7-714e-444a-ab74-c64c3a099a48.jpg?1783920903",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/1/c160c1f7-714e-444a-ab74-c64c3a099a48.jpg?1783920903"
+    },
+    "40k/62": {
+      "name": "Their Name Is Death",
+      "normal": "https://cards.scryfall.io/normal/front/e/a/ea5ddc28-dfc1-4b96-b6e2-590fcb1f83ef.jpg?1783920903",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/a/ea5ddc28-dfc1-4b96-b6e2-590fcb1f83ef.jpg?1783920903"
+    },
+    "40k/63": {
+      "name": "Their Number Is Legion",
+      "normal": "https://cards.scryfall.io/normal/front/f/0/f03c1eb4-1f47-4b65-8d8d-4057fb6997e1.jpg?1783920902",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/0/f03c1eb4-1f47-4b65-8d8d-4057fb6997e1.jpg?1783920902"
+    },
+    "40k/64": {
+      "name": "Tomb Blade",
+      "normal": "https://cards.scryfall.io/normal/front/2/f/2f5f2e19-41ce-40c6-9732-d0f88ad6735f.jpg?1783920902",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/f/2f5f2e19-41ce-40c6-9732-d0f88ad6735f.jpg?1783920902"
+    },
+    "40k/65": {
+      "name": "Trazyn the Infinite",
+      "normal": "https://cards.scryfall.io/normal/front/1/a/1ae95cfb-1c3e-43cc-acfa-68f25b0f6e52.jpg?1783920903",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/a/1ae95cfb-1c3e-43cc-acfa-68f25b0f6e52.jpg?1783920903"
+    },
+    "40k/66": {
+      "name": "Triarch Praetorian",
+      "normal": "https://cards.scryfall.io/normal/front/5/a/5ad67a79-cb13-44b8-adac-36cfd211f2d3.jpg?1783920899",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/a/5ad67a79-cb13-44b8-adac-36cfd211f2d3.jpg?1783920899"
+    },
+    "40k/67": {
+      "name": "Triarch Stalker",
+      "normal": "https://cards.scryfall.io/normal/front/f/b/fbe75aae-727b-4cb0-967c-477d5a08b8f7.jpg?1783920898",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/b/fbe75aae-727b-4cb0-967c-477d5a08b8f7.jpg?1783920898"
+    },
+    "40k/69": {
+      "name": "The War in Heaven",
+      "normal": "https://cards.scryfall.io/normal/front/c/d/cd556cd1-e33a-433d-ac18-4a4fd195c3ab.jpg?1783920897",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/d/cd556cd1-e33a-433d-ac18-4a4fd195c3ab.jpg?1783920897"
+    }
+  }
 }
