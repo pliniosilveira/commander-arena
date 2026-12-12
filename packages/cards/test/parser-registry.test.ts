@@ -1784,6 +1784,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.spells-you-cast-have-replicate': asIs,
   'static.legend-rule-doesnt-apply': asIs,
   'static.groups-are-the-chosen-type': asIs,
+  'static.creatures-are-types-everywhere': asIs,
   'static.creatures-are-the-chosen-type': asIs,
   'static.graveyard-cards-have-encore': asIs,
   'static.graveyard-cards-have-unearth': asIs,

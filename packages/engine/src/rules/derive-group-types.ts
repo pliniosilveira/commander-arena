@@ -63,6 +63,8 @@ interface OffBattlefieldTypes {
 interface PermanentSpellTypes {
   readonly kind: 'permanentSpells';
   readonly types: readonly CardType[];
+  /** Only the spells that have all of these card types ("creature spells you control", Biotransference). */
+  readonly onlyTypes?: readonly CardType[];
 }
 
 interface ChosenCreatureType {
@@ -258,7 +260,11 @@ function scan(state: GameState): Index {
         sources.push({
           object,
           subject: { kind: 'filter', filter: { controller: 'you' } },
-          what: { kind: 'permanentSpells', types: s.types },
+          what: {
+            kind: 'permanentSpells',
+            types: s.types,
+            ...(s.onlyTypes === undefined ? {} : { onlyTypes: s.onlyTypes }),
+          },
           ...condition,
         });
       } else if (s.kind === 'setTypes' && s.chosenType === undefined) {
@@ -506,6 +512,7 @@ export function groupTypeEffects(
       if (target.zone !== 'stack' || target.stack?.kind !== 'spell') continue;
       if (controllerOf(state, target) !== controllerOf(state, src.object)) continue;
       if (!view.types.some((t) => PERMANENT_TYPES.includes(t))) continue;
+      if (!(src.what.onlyTypes ?? []).every((t) => view.types.includes(t))) continue;
     } else if (src.what.kind === 'chosenCreatureType') {
       // CR 607.2d: what the permanent chose as it entered; it chose none: nothing to give.
       if (src.object.chosen?.creatureType === undefined) continue;

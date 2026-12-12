@@ -3476,6 +3476,12 @@ export type IrStaticEffect =
    */
   | { readonly kind: 'chosenTypeGroups' }
   /**
+   * "Creatures you control are artifacts in addition to their other types. The same is true for creature spells you control and creature cards you own that aren't on the battlefield."
+   * (Biotransference, CR 613.1d, 205.1b, 604.3): the subject is the creatures of the controller; `types` are the card types they gain, and the creature spells and cards outside the
+   * battlefield are named by the second sentence.
+   */
+  | { readonly kind: 'creaturesAreTypesEverywhere'; readonly types: readonly string[] }
+  /**
    * "Each Sliver creature card in your graveyard has encore {X}, where X is its mana value." (issue 133, CR 702.141a, 613.1f): the creature cards of `cards` in the graveyard of the controller
    * (the statement's subject, `you`) have Encore with the cost the mana value of the card.
    */

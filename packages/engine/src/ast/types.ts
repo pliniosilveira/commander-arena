@@ -14143,7 +14143,12 @@ export type StaticEffect =
    * have these `types`, in layer 4 with the permanent's timestamp, so a trigger or a count about "an enchantment spell" sees it as it is cast. At least one type. The permanents on the
    * battlefield are the business of a `setTypes` static of their own. A permanent that lost all its abilities gives nothing (CR 613.1f).
    */
-  | { readonly kind: 'giveTypesToPermanentSpells'; readonly types: readonly CardType[] }
+  | {
+      readonly kind: 'giveTypesToPermanentSpells';
+      readonly types: readonly CardType[];
+      /** "Creature spells you control are artifacts in addition to their other types" (Biotransference, CR 613.1d): only the permanent spells that have all these card types. Absent: every permanent spell. */
+      readonly onlyTypes?: readonly CardType[];
+    }
   /**
    * "Each Sliver creature card in your graveyard has encore {X}, where X is its mana value." (CR 702.141a, 613.1f, 604.3, 202.3): a static ability of a permanent on the battlefield that
    * gives the cards in its controller's graveyard that `what` matches (the cards as they are in the graveyard: its types and the like; no zone, controller or owner) an Encore ability

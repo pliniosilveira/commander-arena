@@ -2484,6 +2484,7 @@ describe('unmatched abilities', () => {
       'static.attached-then-conditional-more',
       'static.combat-creature-limit-planeswalkers',
       'static.all-able-block-self',
+      'static.creatures-are-types-everywhere',
       'static.attached',
       'static.permanents',
       'static.each',

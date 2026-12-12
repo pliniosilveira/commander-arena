@@ -948,6 +948,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:grantKeywordToSpells', 'keyword:replicate'];
     case 'legendRuleDoesntApply':
     case 'chosenTypeGroups':
+    case 'creaturesAreTypesEverywhere':
     case 'graveyardEncore':
     case 'graveyardScavenge':
     case 'graveyardUnearth':

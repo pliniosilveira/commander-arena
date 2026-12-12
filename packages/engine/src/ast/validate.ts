@@ -1107,6 +1107,12 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       if (!Array.isArray(s.types) || s.types.length === 0) {
         issue(out, `${path}.types`, 'giveTypesToPermanentSpells names at least one card type');
       }
+      if (s.onlyTypes !== undefined) {
+        checkEnumList(out, `${path}.onlyTypes`, s.onlyTypes, CARD_TYPES, 'card type');
+        if (!Array.isArray(s.onlyTypes) || s.onlyTypes.length === 0) {
+          issue(out, `${path}.onlyTypes`, 'onlyTypes names at least one card type when present');
+        }
+      }
       break;
     case 'grantUnearthToGraveyardCards':
     case 'grantScavengeToGraveyardCards':
