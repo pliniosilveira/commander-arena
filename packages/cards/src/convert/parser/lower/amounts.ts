@@ -136,7 +136,8 @@ export function lowerAmount(
       const defined = ctx.xIs;
       if (defined !== null) {
         // An X defined "as you activate this ability" is the number of targets only.
-        if (defined.amount.kind === 'asActivated') return { ok: false, needs: [], at: amount.span, rule };
+        if (defined.amount.kind === 'asActivated')
+          return { ok: false, needs: [], at: amount.span, rule };
         // CR 107.3c: X is what the text defines it as, wherever the sentence reads it.
         defined.used = true;
         ctx.xIs = null;

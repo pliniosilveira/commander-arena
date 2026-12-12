@@ -32,16 +32,18 @@ export const EFFECT_IF_EXCESS_DAMAGE_CREATE_THAT_MANY = defineRule<Clauses>({
     'if excess damage was dealt to a permanent this way, draw that many cards',
   ],
   parse: (ctx, pos) => {
-    const lead = sequence(
-      literal('if excess damage was dealt to a permanent this way, '),
-    )(ctx, pos);
+    const lead = sequence(literal('if excess damage was dealt to a permanent this way, '))(
+      ctx,
+      pos,
+    );
     if (!lead.ok) return lead;
     const inner = family<Clauses>('effect', { only: ['effect.create-token'] })(ctx, lead.pos);
     if (!inner.ok) return fail(ctx, pos);
     const [only, ...more] = inner.value;
     const token = only?.args.token;
     if (only === undefined || more.length > 0 || token?.kind !== 'token') return fail(ctx, pos);
-    if (token.count.kind !== 'triggerDamage' || token.count.thatMany !== true) return fail(ctx, pos);
+    if (token.count.kind !== 'triggerDamage' || token.count.thatMany !== true)
+      return fail(ctx, pos);
     const span = { start: pos, end: inner.pos };
     return {
       ok: true,
@@ -64,6 +66,4 @@ export const EFFECT_IF_EXCESS_DAMAGE_CREATE_THAT_MANY = defineRule<Clauses>({
   },
 });
 
-export const EXCESS_TREASURE_EFFECT_RULES = [EFFECT_IF_EXCESS_DAMAGE_CREATE_THAT_MANY].map(
-  quietly,
-);
+export const EXCESS_TREASURE_EFFECT_RULES = [EFFECT_IF_EXCESS_DAMAGE_CREATE_THAT_MANY].map(quietly);

@@ -850,7 +850,9 @@ function unblockedAttackers(state: GameState): readonly ObjectId[] {
 function blockersOfAttached(state: GameState, source: ObjectId | null): readonly ObjectId[] {
   const attachedTo = source === null ? null : (objectOrLki(state, source)?.attachedTo ?? null);
   if (attachedTo === null) return [];
-  return (state.combat?.blocks ?? []).filter((b) => b.attacker === attachedTo).map((b) => b.blocker);
+  return (state.combat?.blocks ?? [])
+    .filter((b) => b.attacker === attachedTo)
+    .map((b) => b.blocker);
 }
 
 function attackingCreatures(state: GameState): readonly ObjectId[] {

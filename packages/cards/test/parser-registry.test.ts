@@ -310,12 +310,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Whenever you attack a player, choose ${e}.`,
   ),
   // Plasma Caster: the creature blocking the creature the Equipment is attached to.
-  'noun.target-creature-blocking-attached': permanent(
-    (e) => `Pay {E}{E}: Choose ${e}. Exile it.`,
-  ),
-  'noun.the-chosen-creature': permanent(
-    (e) => `Pay {E}{E}: Choose target creature. Exile ${e}.`,
-  ),
+  'noun.target-creature-blocking-attached': permanent((e) => `Pay {E}{E}: Choose ${e}. Exile it.`),
+  'noun.enchanted-opponent': permanent((e) => `When ~ enters, ${e} creates a Junk token.`),
+  'effect.player-creates-three-tokens': permanent((e) => `When ~ enters, ${e}.`),
+  'noun.the-chosen-creature': permanent((e) => `Pay {E}{E}: Choose target creature. Exile ${e}.`),
   'noun.other-creatures-you-control-attacking-that-player': permanent(
     (e) => `Whenever ~ attacks a player, ${e} get +2/+0 until end of turn.`,
   ),

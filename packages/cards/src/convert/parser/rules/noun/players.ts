@@ -251,6 +251,32 @@ export const NOUN_ENCHANTED_PLAYER = defineRule<IrNoun>({
 });
 
 /**
+ * `noun.enchanted-opponent`: "enchanted opponent" (Overencumbered, Tenuous Truce; CR 303.4m, 113.7a, 102.2): the player the Aura with the ability is attached to, an opponent of its controller
+ * because the Aura enchants an opponent. The same engine `PlayerSelector` `enchantedPlayer` as "enchanted player"; a face that is no Aura refuses it (the lowering). Not read: "enchanted opponents",
+ * "the enchanted opponent", "enchanted player", "enchanted creature", the possessive.
+ */
+export const NOUN_ENCHANTED_OPPONENT = defineRule<IrNoun>({
+  id: 'noun.enchanted-opponent',
+  family: 'noun',
+  leading: ['enchanted'],
+  cites: ['CR 303.4m (Aura)', 'CR 113.7a (Abilities)', 'CR 102.2 (Players)'],
+  examples: ['enchanted opponent', 'Enchanted opponent'],
+  rejects: [
+    'enchanted opponents',
+    'the enchanted opponent',
+    'enchanted player',
+    'enchanted creature',
+    'enchanted opponent’s',
+    'enchanted',
+  ],
+  parse: phrase(
+    'noun.enchanted-opponent',
+    new RegExp(`enchanted opponent(?!['’]|s)${END}`, 'iu'),
+    (raw) => bare('enchantedPlayer', raw),
+  ),
+});
+
+/**
  * `noun.player-to-your-right`: "the player to your right" (Hithlain Rope): the player before you in turn order among the players still in the game, the
  * opponent in a two-player game. The engine's `PlayerSelector` `playerToYourRight`. Not read: "the player to your left", "players to your right", a
  * player "on your right".
@@ -537,6 +563,7 @@ export const PLAYER_NOUN_RULES = [
   NOUN_PLAYER_TO_YOUR_RIGHT,
   NOUN_ENTERED_CHOSEN_PLAYER,
   NOUN_ENCHANTED_PLAYER,
+  NOUN_ENCHANTED_OPPONENT,
   NOUN_THAT_PLAYER,
   NOUN_THAT_ATTACKING_PLAYER,
   NOUN_THE_ATTACKING_PLAYER,

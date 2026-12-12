@@ -12,7 +12,7 @@ const BEARS = 'Grizzly Bears'; // 2/2
 const BLAST = parsed(
   'Bottle-Cap Blast',
   'Instant',
-  "Improvise (Your artifacts can help cast this spell. Each artifact you tap after you're done activating mana abilities pays for {1}.)\n~ deals 5 damage to any target. If excess damage was dealt to a permanent this way, create that many tapped Treasure tokens. (They're artifacts with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+  'Improvise (Your artifacts can help cast this spell. Each artifact you tap after you\'re done activating mana abilities pays for {1}.)\n~ deals 5 damage to any target. If excess damage was dealt to a permanent this way, create that many tapped Treasure tokens. (They\'re artifacts with "{T}, Sacrifice this token: Add one mana of any color.")',
   { manaCost: '{4}{R}', colors: ['R'] },
 );
 
@@ -148,7 +148,7 @@ const CASTER = parsed(
   { manaCost: '{1}{R}' },
 );
 
-describe("Plasma Caster: \"Pay {E}{E}: Choose target creature that's blocking equipped creature. Flip a coin. If you win the flip, exile the chosen creature. Otherwise, ~ deals 1 damage to it.\"", () => {
+describe('Plasma Caster: "Pay {E}{E}: Choose target creature that\'s blocking equipped creature. Flip a coin. If you win the flip, exile the chosen creature. Otherwise, ~ deals 1 damage to it."', () => {
   test('is valid', () => {
     expect(validateCard(CASTER)).toEqual([]);
   });
@@ -218,5 +218,43 @@ describe("Plasma Caster: \"Pay {E}{E}: Choose target creature that's blocking eq
     if (g.state.pending?.kind === 'chooseOption') g.act(0).chooseOption('Heads');
     // The two counters were paid: the ability cannot be activated again.
     expect(g.act(0).try.activate(CASTER.name).ok).toBe(false);
+  });
+});
+
+// Overencumbered's enters trigger names the enchanted opponent; the part that is built so far is the player creating
+// three different tokens (a general effect: any one player, not only "target opponent").
+const THREE = parsed(
+  'Test Trinket Maker',
+  'Creature — Human',
+  'When ~ enters, target opponent creates a Clue token, a Food token, and a Junk token.',
+  { manaCost: '{1}', power: '1', toughness: '1' },
+);
+
+describe('A player creates a Clue token, a Food token, and a Junk token', () => {
+  test('is valid and the chosen opponent of a three-seat table gets all three', () => {
+    expect(validateCard(THREE)).toEqual([]);
+    const g = scenario({ seats: 3 })
+      .define(THREE)
+      .seat(0)
+      .library(...FILLER)
+      .hand(THREE.name)
+      .battlefield('Plains')
+      .seat(1)
+      .library(...FILLER)
+      .seat(2)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(THREE.name, { pay: true });
+    g.passAll();
+    g.act(0).chooseTargets({ player: 2 });
+    g.passAll();
+    for (const n of ['Clue', 'Food', 'Junk']) {
+      const mine = g.find({ name: n, zone: 'battlefield', seat: 0 }).length;
+      expect(mine).toBe(0);
+      expect(g.find({ name: n, zone: 'battlefield', seat: 1 }).length).toBe(0);
+      expect(g.find({ name: n, zone: 'battlefield', seat: 2 }).length).toBe(1);
+    }
+    g.expect.invariants();
   });
 });

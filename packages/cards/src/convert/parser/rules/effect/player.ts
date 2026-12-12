@@ -803,6 +803,8 @@ const createAction: Action = (subject, you, rule) =>
 export const PLAYER_SUBJECTS = [
   // Fraying Sanity: "enchanted player mills X cards, where X is ...".
   'noun.enchanted-player',
+  // Overencumbered: "enchanted opponent creates a Clue token, a Food token, and a Junk token".
+  'noun.enchanted-opponent',
   // Stage P52 (D-210): "each player who discarded a card this way draws a card".
   'noun.each-player-discarded',
   // CR 701.21a: "each player who can't discards a card" after a sacrifice.
