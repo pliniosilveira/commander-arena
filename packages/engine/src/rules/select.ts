@@ -943,9 +943,31 @@ export function canBeTargetedBy(
   if (obj.zone !== 'battlefield') return true;
   // CR 702.16b (D-229): protection from a color: the spells and abilities of a source of that color can't target it.
   if (hasProtectionFrom(state, obj, source)) return false;
+  // CR 115.1, 303.4b (Shielding Plax): an Aura or Equipment attached to it says the opponents of the Aura's controller can't target it.
+  if (attachmentForbidsTargeting(state, obj, controller)) return false;
   const abilities = derive(state, obj).abilities;
   if (abilitiesHaveKeyword(abilities, 'shroud')) return false;
   return controllerOf(state, obj) === controller || !abilitiesHaveKeyword(abilities, 'hexproof');
+}
+
+/** Whether a permanent attached to `obj` has `attachedCantBeTargetedByOpponents` and `controller` is not its controller (CR 115.1, 303.4b; "your opponents" is read from the Aura, CR 109.5). */
+function attachmentForbidsTargeting(
+  state: GameState,
+  obj: GameObject,
+  controller: SeatId,
+): boolean {
+  return state.battlefield.some((id) => {
+    const att = state.objects[id];
+    return (
+      att !== undefined &&
+      att.attachedTo === obj.id &&
+      controllerOf(state, att) !== controller &&
+      mayHaveStatic(state, att, 'attachedCantBeTargetedByOpponents') &&
+      derive(state, att).abilities.some(
+        (a) => a.kind === 'static' && a.static.kind === 'attachedCantBeTargetedByOpponents',
+      )
+    );
+  });
 }
 
 /** Whether a permanent on the battlefield says that cards in graveyards can't be the targets of spells or abilities (CR 115.1, 604.1), read from the abilities it has now. */

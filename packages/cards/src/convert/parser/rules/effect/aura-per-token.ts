@@ -97,7 +97,68 @@ export const EFFECT_FOR_EACH_TOKEN_ATTACH_EQUIPMENT = defineRule<Clauses>({
   },
 });
 
+const HAND_ID = 'effect.put-aura-from-hand-attached-to-it';
+
+/**
+ * `effect.put-aura-from-hand-attached-to-it`: "you may put an Aura card from your hand onto the battlefield attached to it" (Holy Avenger, the trigger of an Equipment about the
+ * equipped creature; CR 303.4f, 303.4g, 608.2d, 110.2a: the controller chooses an Aura card of their hand as the instruction runs and puts it onto the battlefield attached to the permanent
+ * the Equipment is attached to; an Aura that cannot enchant it stays in the hand). The engine's `moveToZone` of an optional choice of an Aura card of the hand with `attachTo` `attached`.
+ * Not read: another kind of card, another zone, "target", another host than "it", no "may", "tapped", another sentence or a second instruction after it.
+ */
+export const EFFECT_PUT_AURA_FROM_HAND_ATTACHED_TO_IT = defineRule<Clauses>({
+  id: HAND_ID,
+  family: 'effect',
+  leading: ['you', 'put'],
+  cites: [
+    'CR 303.4f (Auras)',
+    'CR 303.4g (Auras)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 110.2a (Permanents)',
+  ],
+  examples: [
+    'you may put an Aura card from your hand onto the battlefield attached to it',
+    'put an Aura card from your hand onto the battlefield attached to it',
+  ],
+  rejects: [
+    'you may put an Equipment card from your hand onto the battlefield attached to it',
+    'you may put an Aura card from your graveyard onto the battlefield attached to it',
+    'you may put an Aura card from your hand onto the battlefield attached to target creature',
+    'you may put an Aura card from your hand onto the battlefield',
+    'you may put an Aura card from your hand onto the battlefield tapped attached to it',
+    'you may put an Aura card from your hand onto the battlefield attached to it and draw a card',
+    'you may put two Aura cards from your hand onto the battlefield attached to it',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        /(you may )?put an Aura card from your hand onto the battlefield attached to it(?![\p{L}\p{N}])(?!\s*(?:,|and\b|then\b))/iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          HAND_ID,
+          'putAuraFromHandAttached',
+          {
+            may: {
+              kind: 'flag',
+              value: r.value.value[1] !== undefined,
+              span: r.value.span,
+              rule: HAND_ID,
+            },
+          },
+          r.value.span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const AURA_PER_TOKEN_EFFECT_RULES = [
+  EFFECT_PUT_AURA_FROM_HAND_ATTACHED_TO_IT,
   EFFECT_FOR_EACH_TOKEN_PUT_AURA_ATTACHED,
   EFFECT_FOR_EACH_TOKEN_ATTACH_EQUIPMENT,
 ];

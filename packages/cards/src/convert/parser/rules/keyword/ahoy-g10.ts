@@ -1,7 +1,7 @@
 /**
  * Keyword rule of group 10 of the Ahoy Mateys deck: "Equip {2}. This ability costs {2} less to activate if you have one or fewer cards in hand." (Arm-Mounted Anchor).
  */
-import { literal, map, type Parser, sequence } from '../../combinators';
+import { literal, map, type Parser, pattern, sequence } from '../../combinators';
 import type { IrCondition, IrCost, IrKeyword, IrRestriction } from '../../ir/types';
 import { defineRule, family, node } from '../registry';
 
@@ -12,6 +12,13 @@ import { defineRule, family, node } from '../registry';
  */
 const ONLY_WITH_A_COST_REDUCTION_SENTENCE: Parser<null> = (ctx, pos) => {
   const ahead = /equip [^.]*\. this ability costs /iy;
+  ahead.lastIndex = pos;
+  return ahead.test(ctx.text) ? { ok: true, value: null, pos } : { ok: false };
+};
+
+/** The same look-ahead for the reduction by the power of the target (Belt of Giant Strength): the cost is followed by a sentence that says "{X} less ... where X is the power". */
+const ONLY_WITH_A_TARGET_POWER_REDUCTION: Parser<null> = (ctx, pos) => {
+  const ahead = /equip [^.]*\. this ability costs \{X\} less to activate, where X is /iy;
   ahead.lastIndex = pos;
   return ahead.test(ctx.text) ? { ok: true, value: null, pos } : { ok: false };
 };
@@ -79,4 +86,65 @@ export const KEYWORD_EQUIP_COST_REDUCED = defineRule<readonly IrKeyword[]>({
   ),
 });
 
-export const AHOY_G10_KEYWORD_RULES = [KEYWORD_EQUIP_COST_REDUCED];
+/**
+ * `keyword.equip-cost-reduced-by-target-power`: "Equip {10}. This ability costs {X} less to activate, where X is the power of the creature it targets." (Belt of Giant Strength; CR 702.6a,
+ * 601.2c, 601.2f, 602.2b, 208.1): the equip keyword with a plain mana cost, and the reduction of its ability by the power of the creature chosen as its target, worked out once the target
+ * is chosen: the engine's `equip` with `costReducedByTargetPower`. Not read: another cost, "{1}" or another amount instead of {X}, another stat ("toughness"), "the creature you control",
+ * no period, a trailing sentence, "more".
+ */
+export const KEYWORD_EQUIP_COST_REDUCED_BY_TARGET_POWER = defineRule<readonly IrKeyword[]>({
+  id: 'keyword.equip-cost-reduced-by-target-power',
+  family: 'keyword',
+  leading: ['equip'],
+  cites: [
+    'CR 702.6a (Equip)',
+    'CR 601.2c (Casting Spells)',
+    'CR 601.2f (Casting Spells)',
+    'CR 602.2b (Activating Activated Abilities)',
+    'CR 208.1 (Power and Toughness)',
+  ],
+  examples: [
+    'Equip {10}. This ability costs {X} less to activate, where X is the power of the creature it targets.',
+    'equip {6}. this ability costs {X} less to activate, where X is the power of the creature it targets.',
+  ],
+  rejects: [
+    'Equip {10}',
+    'Equip {10}. This ability costs {X} less to activate, where X is the toughness of the creature it targets.',
+    'Equip {10}. This ability costs {1} less to activate, where X is the power of the creature it targets.',
+    'Equip {10}. This ability costs {X} more to activate, where X is the power of the creature it targets.',
+    'Equip {10}. This ability costs {X} less to activate, where X is the power of the creature you control.',
+    'Equip {10}. This ability costs {X} less to activate, where X is the power of the creature it targets',
+    'Equip {X}. This ability costs {X} less to activate, where X is the power of the creature it targets.',
+    'Equip—Pay 2 life. This ability costs {X} less to activate, where X is the power of the creature it targets.',
+  ],
+  parse: map(
+    node<{ cost: IrCost }, IrKeyword>(
+      'keyword.equip-cost-reduced-by-target-power',
+      map(
+        sequence(
+          ONLY_WITH_A_TARGET_POWER_REDUCTION,
+          literal('equip '),
+          family<IrCost>('cost', { only: ['cost.mana'] }),
+          literal('. '),
+          pattern(
+            /this ability costs \{X\} less to activate, where X is the power of the creature it targets\./iu,
+          ),
+        ),
+        ([, , cost]) => ({ cost }),
+      ),
+      ({ cost }) => ({
+        kind: 'keyword',
+        name: 'equip',
+        params: [],
+        cost: [cost],
+        costReducedByTargetPower: true,
+      }),
+    ),
+    (keyword): readonly IrKeyword[] => [keyword],
+  ),
+});
+
+export const AHOY_G10_KEYWORD_RULES = [
+  KEYWORD_EQUIP_COST_REDUCED,
+  KEYWORD_EQUIP_COST_REDUCED_BY_TARGET_POWER,
+];

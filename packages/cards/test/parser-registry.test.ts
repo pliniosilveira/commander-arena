@@ -554,6 +554,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Subterfuge: one target creature gains a keyword and a triggered ability for the turn.
   'effect.gain-keyword-and-ability': permanent((e) => `When ~ enters, ${e}.`),
+  // Undying Malice: a creature or a group is given a triggered ability for the turn.
+  'effect.gains-triggered-ability-until-end-of-turn': spell((e) => `${cap(e)}.`),
+  'effect.gain-ability-all-until-end-of-turn': spell((e) => `${cap(e)}.`),
   'effect.choose-player-most-life': permanent(
     (e) => `{1}{B}, {T}: ${cap(e)}. Target creature can't be blocked this turn.`,
   ),
@@ -1608,6 +1611,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P43 (D-193): the damage that stays and the redirection of Ancient Adamantoise, lines of their own.
   'static.keeps-damage': asIs,
   'static.graveyard-cards-cant-be-targeted': asIs,
+  'static.attached-cant-be-targeted-by-opponents': asIs,
   // Stage P39 (D-184): the mana spent to cast a spell. The trigger follows "When"; the amount follows a quantity of counters.
   'trigger.cast-self': permanent((e) => `When ${e}, you gain 1 life.`),
   // Gluttonous Hellkite: the sentence after the sacrifice of the cast trigger that it counts.
@@ -1969,6 +1973,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Ahoy Mateys deck, group 10 (Arm-Mounted Anchor): the equip line with its cost reduction, and the condition of that reduction.
   'keyword.equip-cost-reduced': asIs,
+  // Belt of Giant Strength (issue 182): the equip line whose cost the power of its target reduces.
+  'keyword.equip-cost-reduced-by-target-power': asIs,
   'condition.you-have-few-cards-in-hand': permanent(
     (e) => `Equip {2}. This ability costs {2} less to activate if ${e}.`,
   ),
@@ -2307,6 +2313,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.each-player-with-fewer-than-most': permanent(
     (e) => `At the beginning of your end step, ${e} draws a card.`,
   ),
+  // Song of Inspiration (issue 182, CR 202.3): the total mana value of the cards the spell targeted.
+  'amount.their-total-mana-value': spell(
+    (e) => `Choose up to two target permanent cards in your graveyard. You gain life ${e}.`,
+  ),
   'amount.milled-value-this-way': permanent(
     (e) => `When ~ enters, you mill three cards, then ~ deals damage to target opponent ${e}.`,
   ),
@@ -2538,6 +2548,14 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Abzan Armor, group C (Expel the Interlopers, Reunion of the House, Will of the Abzan).
   'noun.all-with-power-at-least-chosen-number': spell(
     (e) => `Choose a number between 0 and 10. Destroy ${e}.`,
+  ),
+  // Valiant Endeavor (issue 182): the result of the die the sentence before it rolled.
+  'noun.each-with-power-at-least-die-result': spell(
+    (e) => `Roll two d6 and choose one result. Destroy ${e}.`,
+  ),
+  // Song of Inspiration (issue 182, CR 608.2c): the cards the spell targeted.
+  'noun.those-cards': spell(
+    (e) => `Choose up to two target permanent cards in your graveyard. Return ${e} to your hand.`,
   ),
   // Selective Obliteration (issue 115).
   'noun.each-permanent-unless-colorless-or-chosen-color': spell(

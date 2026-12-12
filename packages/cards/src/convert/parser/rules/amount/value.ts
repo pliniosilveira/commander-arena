@@ -697,7 +697,7 @@ const MANA_VALUE_OF =
     }
     // "the mana value of that card" (Yuna's Whistle, CR 202.3, 608.2h): the possessive written the other way round.
     const ofThat = pattern(
-      /the mana value of (that (?:creature|permanent|card))(?![\p{L}\p{N}'’])/iu,
+      /the mana value of (that (?:creature|permanent|card|spell))(?![\p{L}\p{N}'’])/iu,
     )(ctx, pos);
     if (ofThat.ok) {
       const of = possessedNoun(
@@ -1334,6 +1334,8 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     'where X is the number of +1/+1 counters on him',
     'where X is that card’s mana value',
     'where X is the mana value of that card',
+    // Ride the Avalanche (CR 202.3, 603.7c): the spell that caused a delayed cast trigger, the possessive written the other way round.
+    'where X is the mana value of that spell',
     // Prismari deck, group 2 (D-646, CR 202.3): the spell that caused a cast trigger.
     "where X is that spell's mana value",
     'where X is the amount of mana spent to cast that spell',

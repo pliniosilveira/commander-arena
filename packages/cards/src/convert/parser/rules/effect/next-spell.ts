@@ -517,10 +517,58 @@ export const EFFECT_NEXT_CHOSEN_TYPE_SPELL_FLASH = defineRule<Clauses>({
   },
 });
 
+const ANY_FLASH_RULE = 'effect.next-spell-flash';
+
+/**
+ * `effect.next-spell-flash`: "The next spell you cast this turn can be cast as though it had flash." (Ride the Avalanche, CR 601.3b, 702.8a, 611.2a). The engine's `nextSpellModifier` with
+ * `flash` and no kind of spell: until end of turn, the next spell its controller casts, of any kind, may be cast at the timing of an instant, once. Not read: a kind of spell ("the next
+ * creature spell"), "of the chosen type" (`effect.next-chosen-type-spell-flash`), another player's spells, "this turn" left out, "has flash", another keyword.
+ */
+export const EFFECT_NEXT_SPELL_FLASH = defineRule<Clauses>({
+  id: ANY_FLASH_RULE,
+  family: 'effect',
+  leading: ['the'],
+  cites: ['CR 601.3b (Casting Spells)', 'CR 702.8a (Flash)', 'CR 611.2a (Continuous Effects)'],
+  examples: [
+    'the next spell you cast this turn can be cast as though it had flash',
+    'The next spell you cast this turn can be cast as though it had flash',
+  ],
+  rejects: [
+    'the next spell you cast can be cast as though it had flash',
+    'the next creature spell you cast this turn can be cast as though it had flash',
+    'the next spell of the chosen type you cast this turn can be cast as though it had flash',
+    'the next spell an opponent casts this turn can be cast as though it had flash',
+    'the next spell you cast this turn has flash',
+    'the next spell you cast this turn can be cast as though it had haste',
+    'the next spell you cast this turn can be cast as though it had flash and draw a card',
+  ],
+  parse: (ctx, pos) => {
+    // Nothing is read, and no position is reached, unless the words are those of this rule.
+    if (!/^the next spell you cast/iu.test(ctx.text.slice(pos, pos + 26))) return fail(ctx, pos);
+    const r = spanned(
+      literal('the next spell you cast this turn can be cast as though it had flash'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const { span } = r.value;
+    const flag = (value: boolean): IrFlag => ({
+      kind: 'flag',
+      value,
+      span,
+      rule: ANY_FLASH_RULE,
+    });
+    return {
+      ok: true,
+      value: [makeClause(ANY_FLASH_RULE, 'nextSpellModifier', { flash: flag(true) }, span)],
+      pos: r.pos,
+    };
+  },
+});
+
 export const NEXT_SPELL_EFFECT_RULES = [
   EFFECT_NEXT_SPELL_MODIFIER,
   EFFECT_NEXT_SPELLS_GRANT_UNDAUNTED,
   EFFECT_NEXT_CHOSEN_TYPE_SPELL_FLASH,
+  EFFECT_NEXT_SPELL_FLASH,
   EFFECT_NEXT_FACE_DOWN_SPELL_MODIFIER,
   EFFECT_NEXT_SPELL_PAY_LIFE,
   EFFECT_SPELL_ENTERS_WITH_COUNTERS,

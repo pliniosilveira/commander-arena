@@ -733,6 +733,8 @@ export interface StackData {
    * (cast without paying its mana cost, a cost of {0}) and for a copy of a spell (CR 707.10: a copy is not cast), and for an ability.
    */
   readonly manaSpent?: ManaSpent;
+  /** The permanent whose `castFromTopOfLibrary` permission the spell was cast from the top of the library with (CR 601.3, Galea: "when you cast an Equipment spell this way"), kept for the `spellCast` event. Absent otherwise. */
+  readonly viaLibrary?: ObjectId;
   /**
    * The keywords the spell gained while it was on the stack (`spellGainsKeyword`, "it gains sunburst" or "it gains bloodthirst 3", CR 702.44d, 702.54a), one entry for each time one was gained: the permanent the spell
    * becomes reads them as it enters (`rules/enters-keywords.ts`). Absent when none, and for an ability.
@@ -814,7 +816,7 @@ export interface StackData {
    * ends when the card becomes another object (CR 400.7). Absent otherwise, and for an ability.
    */
   readonly creatureGains?: readonly Ability[];
-  /** Nalfeshnee (CR 707.10f, 613.1f): a copy of a spell that carries abilities its permanent has (`copySpell.permanentGains`), whatever the permanent's types. */
+  /** Nalfeshnee (CR 707.10f, 613.1f): a copy of a spell that carries abilities its permanent has (`copySpell.permanentGains`), or a spell that gained a triggered ability as it was cast (`spellGainsAbility`, Galea), whatever the permanent's types. */
   readonly permanentGains?: readonly Ability[];
   /** Donal, Herald of Wings (CR 707.9b, 707.10f): the exceptions to the copiable values of a copy of a spell (`copySpell.except`); part of the values of the token it becomes. */
   readonly copyExcept?: CopySpellExcept;

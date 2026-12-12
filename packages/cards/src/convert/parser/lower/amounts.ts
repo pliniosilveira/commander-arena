@@ -234,7 +234,15 @@ export function lowerAmount(
       ) {
         return { ok: false, needs: [], at: amount.span, rule };
       }
-      return { ok: true, value: { kind: 'manaValueOf', of: of.value }, rule };
+      return {
+        ok: true,
+        value: {
+          kind: 'manaValueOf',
+          of: of.value,
+          ...(amount.total === true ? { total: true as const } : {}),
+        },
+        rule,
+      };
     }
     case 'colorsOf': {
       // Issue 145 (Ancient Cornucopia, CR 105.2, 601.2i): the colors of the spell whose cast caused the trigger, or of a target.
@@ -742,7 +750,14 @@ export function lowerAmount(
           rule,
         };
       }
-      const filter = countFilter(amount.of);
+      // Catti-brie of Mithral Hall (CR 301.5, 303.4): "Whenever ~ attacks, put a +1/+1 counter on it for each Equipment attached to it": in an ability whose every event is about `~` itself, the
+      // "it" of the count is the permanent with the ability, so the attachments are those attached to the source.
+      const itIsSource = amount.of.filter.attachedTo?.kind === 'it' && ctx.itIsSelf;
+      const filter = countFilter(
+        itIsSource
+          ? { ...amount.of, filter: { ...amount.of.filter, attachedTo: { kind: 'source' } } }
+          : amount.of,
+      );
       if (!filter.ok) return filter;
       // Issue 279 (CR 608.2c, 611.2c): "Draw a card for each creature you control with a +1/+1 counter on it. Those creatures gain indestructible until end of turn.":
       // "those creatures" are the ones the count counted, the group the filter names as the later instruction resolves (nothing in between changes who is in it). Only the
@@ -1290,6 +1305,17 @@ export function lowerAmount(
         const paid = needs('triggerDamage');
         if (paid !== null) return paid;
         return { ok: true, value: { kind: 'triggerDamage' }, rule };
+      }
+      // Catti-brie of Mithral Hall (CR 602.2b, 122.1): "where X is the number of counters removed this way" in an ability whose cost removed all the counters of a kind from `~`: the counters
+      // that cost took off (the engine's `countersRemovedAsCost`), when no instruction of the body removed any.
+      if (
+        amount.what === 'countersRemoved' &&
+        ctx.costRemovedAll !== null &&
+        ctx.lastEffectKind !== 'removeAllCounters'
+      ) {
+        const costCounters = needs('countersRemovedAsCost');
+        if (costCounters !== null) return costCounters;
+        return { ok: true, value: { kind: 'countersRemovedAsCost' }, rule };
       }
       // Command the Dreadhorde (CR 202.3, 608.2c): "equal to the total mana value of those cards" after "choose any number of target ... cards in graveyards": the total over the targets of
       // that slot (the cards are still in the graveyards as the amount is worked out), the engine's `aggregate` with `targets`.

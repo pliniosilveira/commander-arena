@@ -1298,7 +1298,7 @@ const RETURN: Lowering<IrClause, Effects> = {
     if (
       chosen?.kind === 'noun' &&
       chosen.det !== 'target' &&
-      /^them$/iu.test(chosen.filter.raw.trim())
+      /^(?:them|those cards)$/iu.test(chosen.filter.raw.trim())
     ) {
       const spec = ctx.targets.find((t) => t.id === chosen.ref);
       if (
