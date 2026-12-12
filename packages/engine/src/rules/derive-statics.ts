@@ -278,6 +278,8 @@ export interface GraveyardPlaySource {
   readonly milledThisTurn?: true;
   /** Kess, Dissident Mage: a spell cast with this permission is exiled instead of going to a graveyard (CR 614.1a). */
   readonly exileInstead?: true;
+  /** Arcade Gannon: only a card whose mana value is at most this amount (read as the spell is cast, from the permanent with the ability) may be cast with this permission (CR 202.3). */
+  readonly manaValueAtMost?: Amount;
   /** `playFromGraveyardsPutFromLibraries` (Coram): one land and one spell a turn (`TurnLog.graveyardSlots`), from the graveyard of any player, a card put there from a library this turn. */
   readonly fromLibraries?: true;
   /** `playSurveiledFromGraveyard` (Eye of Duskmantle): not limited to the controller's own turn, and only for a card a surveil of the controller put into the graveyard this turn. */
@@ -692,6 +694,9 @@ function graveyardPlaysOf(
         ...(a.static.putElsewhereThisTurn === true ? { putElsewhereThisTurn: true as const } : {}),
         ...(a.static.milledThisTurn === true ? { milledThisTurn: true as const } : {}),
         ...(a.static.exileInstead === true ? { exileInstead: true as const } : {}),
+        ...(a.static.manaValueAtMost === undefined
+          ? {}
+          : { manaValueAtMost: a.static.manaValueAtMost }),
       });
     }
     if (a.kind === 'static' && a.static.kind === 'playFromGraveyardEachType') {

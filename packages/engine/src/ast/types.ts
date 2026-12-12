@@ -14114,6 +14114,12 @@ export type StaticEffect =
        * the graveyard (flashback) uses that one, and the rider does not apply. Only with `cast`.
        */
       readonly exileInstead?: true;
+      /**
+       * "Once during each of your turns, you may cast an artifact or Human spell from your graveyard with mana value less than or equal to the number of quest counters on this creature."
+       * (Arcade Gannon; CR 601.2a, 202.3, 122.1): only a card whose mana value (an {X} counts as 0 in a graveyard, CR 202.3e) is at most this amount, read as the spell is cast, with the
+       * permanent with the ability as the source and its controller as "you". A state amount (`checkStateAmount`: counters on this permanent, counts of the game). Only with `cast`.
+       */
+      readonly manaValueAtMost?: Amount;
     }
   /**
    * "During each of your turns, you may play a land and cast a permanent spell of each permanent type from your graveyard." (CR 601.2a, 305.1, 113.6): while the permanent has the

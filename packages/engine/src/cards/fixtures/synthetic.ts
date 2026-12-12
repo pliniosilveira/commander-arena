@@ -220,6 +220,7 @@ import { SYNTHETIC_PRISMARI_G1_LIST } from './synthetic-prismari-g1';
 import { SYNTHETIC_PRISMARI_G2_LIST } from './synthetic-prismari-g2';
 import { SYNTHETIC_PRISMARI_G3_LIST } from './synthetic-prismari-g3';
 import { SYNTHETIC_PT_LIST } from './synthetic-pt';
+import { SYNTHETIC_QUEST_RECALLER_LIST } from './synthetic-quest-recaller';
 import { SYNTHETIC_QUICK_DRAW_LIST } from './synthetic-quick-draw';
 import { SYNTHETIC_RAD_LIST } from './synthetic-rad';
 import { SYNTHETIC_RANDOM_MODE_LIST } from './synthetic-random-mode';
@@ -613,6 +614,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_GALADRIEL_G1_LIST,
   ...SYNTHETIC_DANITHA_G1A_LIST,
   ...SYNTHETIC_DANITHA_G1B_LIST,
+  ...SYNTHETIC_QUEST_RECALLER_LIST,
   ...SYNTHETIC_DANITHA_G2_LIST,
   ...SYNTHETIC_DANITHA_G3_LIST,
   ...SYNTHETIC_FEATHER_G3_LIST,

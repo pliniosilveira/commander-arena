@@ -13,7 +13,9 @@ import {
   quiet,
   sequence,
 } from '../../combinators';
-import type { IrFilter, IrNoun, IrQuotedAbility, IrStatic } from '../../ir/types';
+import type { IrAmount, IrFilter, IrNoun, IrQuotedAbility, IrStatic } from '../../ir/types';
+import { NUMBER_OF_COUNTERS } from '../amount/value';
+import { CREATURE_TYPES } from '../noun/creature-types';
 import {
   CARD_TYPES,
   comparisonSuffix,
@@ -136,6 +138,44 @@ const GRAVEYARD_SPELL: Parser<IrFilter> = (ctx, pos) => {
   return { ok: true, value: withComparison(base, compared), pos: r.pos };
 };
 
+/** The card types of a permanent a spell of a graveyard permission can be named by in a list with a creature type ("an artifact or Human spell"). */
+const LISTED_CARD_TYPES: ReadonlySet<string> = new Set([
+  'artifact',
+  'creature',
+  'enchantment',
+  'planeswalker',
+  'battle',
+]);
+
+/**
+ * Arcade Gannon (CR 205.2a, 205.3m): "an artifact or Human spell", "a Human or artifact spell": two or three words, each a card type of a permanent (lower case) or a creature type
+ * (capitalised), with at least one of each kind and none twice; the spell is one of any of them. A list of card types alone, or of subtypes of permanents alone, is `GRAVEYARD_SPELL`'s.
+ */
+const MIXED_TYPE_SPELL: Parser<IrFilter> = (ctx, pos) => {
+  const r = pattern(/an? ([A-Za-z]+(?:, [A-Za-z]+)*,? or [A-Za-z]+) spell(?![\p{L}\p{N}])/u)(
+    ctx,
+    pos,
+  );
+  if (!r.ok) return r;
+  const words = (r.value[1] ?? '').split(/,? or |, /u);
+  const members: IrFilter[] = [];
+  let hasType = false;
+  let hasSubtype = false;
+  for (const word of words) {
+    if (LISTED_CARD_TYPES.has(word)) {
+      hasType = true;
+      members.push({ types: [word], raw: word });
+    } else if (CREATURE_TYPES.has(word) && !PERMANENT_SPELL_SUBTYPES.has(word)) {
+      hasSubtype = true;
+      members.push({ subtypes: [word], raw: word });
+    } else {
+      return fail(ctx, pos);
+    }
+  }
+  if (!hasType || !hasSubtype || new Set(words).size !== words.length) return fail(ctx, pos);
+  return { ok: true, value: { anyOf: members, raw: r.value[0] }, pos: r.pos };
+};
+
 /** Kess, Dissident Mage (CR 205.2a): "an instant or sorcery spell", a spell of either type; the permission only reads a spell the graveyard can hold. */
 const INSTANT_OR_SORCERY_SPELL: Parser<IrFilter> = (ctx, pos) => {
   const r = pattern(/an instant or sorcery spell(?![\p{L}\p{N}])/iu)(ctx, pos);
@@ -178,6 +218,8 @@ export const STATIC_GRAVEYARD_PLAY = defineRule<IrStatic>({
     'CR 604.1 (Handling Static Abilities)',
   ],
   examples: [
+    'Once during each of your turns, you may cast an artifact or Human spell from your graveyard with mana value less than or equal to the number of quest counters on ~.',
+    'Once during each of your turns, you may cast a Human or artifact spell from your graveyard.',
     'Once during each of your turns, you may cast an artifact spell from your graveyard. If you cast a spell this way, that artifact enters tapped.',
     'Once during each of your turns, you may play a land from your graveyard or cast a permanent spell with mana value 3 or less from your graveyard. If you do, it gains "When ~ is put into a graveyard from the battlefield, exile it and you gain 2 life."',
     'Once during each of your turns, you may cast a creature spell from your graveyard.',
@@ -201,6 +243,13 @@ export const STATIC_GRAVEYARD_PLAY = defineRule<IrStatic>({
     'Once during each of your turns, you may cast a creature spell from among cards in your graveyard that were milled this turn.',
   ],
   rejects: [
+    'Once during each of your turns, you may cast an artifact or Human spell from your graveyard with mana value less than or equal to the number of quest counters on ~',
+    'Once during each of your turns, you may cast an artifact or Human spell from your graveyard with mana value less than or equal to 3.',
+    'Once during each of your turns, you may cast an artifact or Human spell from your graveyard with mana value less than or equal to the number of quest counters on target creature.',
+    'Once during each of your turns, you may cast a Human or Elf spell from your graveyard.',
+    'Once during each of your turns, you may cast an artifact or artifact spell from your graveyard.',
+    'Once during each of your turns, you may cast an artifact or Human spell from an opponent’s graveyard.',
+    'Once during each of your turns, you may cast an artifact or Human spell from your hand with mana value less than or equal to the number of quest counters on ~.',
     'Once during each of your turns, you may cast a spell from your graveyard.',
     'Once during each of your turns, you may cast a spell from among cards in your graveyard that were milled this turn',
     'Once during each of your turns, you may cast a spell from among cards in your graveyard that were milled.',
@@ -257,6 +306,7 @@ export const STATIC_GRAVEYARD_PLAY = defineRule<IrStatic>({
     let sacrifice: IrFilter | undefined;
     let putElsewhere = false;
     let milled = false;
+    let manaValueAtMost: IrAmount | undefined;
     if (land.ok) {
       hasLand = true;
       at = land.pos;
@@ -273,7 +323,12 @@ export const STATIC_GRAVEYARD_PLAY = defineRule<IrStatic>({
     } else {
       const verb = literal('cast ')(ctx, at);
       if (!verb.ok) return verb;
-      const spell = choice(INSTANT_OR_SORCERY_SPELL, GRAVEYARD_SPELL, ANY_SPELL)(ctx, verb.pos);
+      const spell = choice(
+        INSTANT_OR_SORCERY_SPELL,
+        GRAVEYARD_SPELL,
+        MIXED_TYPE_SPELL,
+        ANY_SPELL,
+      )(ctx, verb.pos);
       if (!spell.ok) return spell;
       cast = spell.value;
       // CR 404.1 (Banon): "from among cards in your graveyard that were put there from anywhere other than the battlefield this turn".
@@ -296,6 +351,14 @@ export const STATIC_GRAVEYARD_PLAY = defineRule<IrStatic>({
       putElsewhere = among.ok;
       milled = milledAmong.ok;
       at = yard.pos;
+      // Arcade Gannon (CR 202.3, 122.1): "from your graveyard with mana value less than or equal to the number of quest counters on ~", an amount read as the spell is cast.
+      const limitHead = literal(' with mana value less than or equal to ')(ctx, at);
+      if (limitHead.ok && !among.ok && !milledAmong.ok && spell.value.manaValue === undefined) {
+        const limit = NUMBER_OF_COUNTERS(id)(ctx, limitHead.pos);
+        if (!limit.ok) return limit;
+        manaValueAtMost = limit.value;
+        at = limit.pos;
+      }
       // Issue 102 (Kotis, CR 601.2f): "by exiling three other cards from your graveyard in addition to paying its other costs".
       const extra = pattern(
         /by exiling (two|three|four|five) other cards from your graveyard in addition to paying its other costs/iu,
@@ -375,6 +438,7 @@ export const STATIC_GRAVEYARD_PLAY = defineRule<IrStatic>({
             ...(putElsewhere ? { putElsewhereThisTurn: true as const } : {}),
             ...(milled ? { milledThisTurn: true as const } : {}),
             ...(exileInstead ? { exileInstead: true as const } : {}),
+            ...(manaValueAtMost === undefined ? {} : { manaValueAtMost }),
           },
         ],
         span: { start: pos, end: at },
