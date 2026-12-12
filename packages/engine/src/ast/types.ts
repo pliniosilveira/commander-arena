@@ -4464,6 +4464,12 @@ export type Effect =
        */
       readonly afterPayment?: true;
       /**
+       * "You may pay an amount of {E} equal to target nonland permanent's mana value. When you do, destroy that permanent." (Behemoth of Vault 0; CR 603.12, 115.1, 608.2c): the reflexive
+       * ability names, as `moved`, the permanents the creating ability's targets named (the ones it still had when it resolved), fixed as the reflexive ability is created. It chooses no
+       * target of its own for them: they are not targeted again. Only with `afterPayment`, in an ability that declares a target.
+       */
+      readonly carriesTarget?: true;
+      /**
        * "Create a 2/1 Inkling creature token. When you do, return up to one target Aura or Equipment card from your graveyard to the battlefield attached to that token" (issue 89,
        * CR 603.12, 400.7j): `moved` in the ability is what the resolution that created it made or moved last (the tokens of a `createToken`), fixed as the ability is created. The
        * instruction before the reflexive ability is a `createToken` (whose doing is a token created) or one of the kinds a `may` wraps.
@@ -9738,6 +9744,16 @@ export type Trigger =
       readonly kind: 'investigated';
       readonly who: 'you' | 'opponent' | 'any';
       readonly firstEachTurn?: true;
+    }
+  /**
+   * "Whenever you get one or more {E}" (Brotherhood Scribe; CR 107.14, 122.1, 603.2c): once for each event in which the player `who` names (relative to the controller of this ability) gets energy
+   * counters ("one or more": a getting of two is one event, not two), after any replacement of the amount; a gain of 0 is no event, and paying energy is not getting it. `duringTurn` "you" ("during
+   * your turn"): only while the active player is the controller of this ability, read as the energy is gotten. `triggerPlayer` is the player who got the energy.
+   */
+  | {
+      readonly kind: 'energyGained';
+      readonly who: 'you' | 'opponent' | 'any';
+      readonly duringTurn?: 'you';
     }
   /**
    * "Whenever you lose life", "whenever you lose life for the first time each turn", "whenever an opponent loses life" (CR 119.3, 119.9, CR 603.2): once for each event in which

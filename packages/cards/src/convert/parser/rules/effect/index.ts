@@ -121,6 +121,7 @@ import { COUNTER_INTELLIGENCE_G3_EFFECT_RULES } from './counter-intelligence-g3'
 import { COUNTER_KIND_CHOICE_EFFECT_RULES } from './counter-kind-choice';
 import { COUNTER_KINDS_EFFECT_RULES } from './counter-kinds';
 import { COUNTER_TRIGGER_EFFECT_RULES } from './counter-trigger';
+import { COUNTER_YOUR_CHOICE_EFFECT_RULES } from './counter-your-choice';
 import { COUNTER_RULES } from './counters';
 import { COUNTERS_END_STEP_EFFECT_RULES } from './counters-end-step';
 import { CREATURES_SHARE_KEYWORDS_EFFECT_RULES } from './creatures-share-keywords';
@@ -360,6 +361,7 @@ import {
   EFFECT_DISCARD,
   EFFECT_DISCARD_HAND,
   EFFECT_DRAW,
+  EFFECT_ENERGY,
   EFFECT_LIFE,
   EFFECT_MANIFEST,
   EFFECT_MILL,
@@ -476,6 +478,7 @@ import { VALIGARMANDA_EFFECT_RULES } from './valigarmanda';
 import { VALKI_EFFECT_RULES } from './valki';
 import { VAMPIRIC_BLOODLINE_F_EFFECT_RULES } from './vampiric-bloodline-f';
 import { VATS_EFFECT_RULES } from './vats';
+import { VAULT_112_EFFECT_RULES } from './vault-112';
 import { VELOCI_B_EFFECT_RULES } from './veloci-b';
 import { EFFECT_VENTURE } from './venture';
 import { VOTE_EFFECT_RULES } from './vote';
@@ -2467,6 +2470,8 @@ export const EFFECT_RULES = [
   ...ASSIMILATE_EFFECT_RULES,
   // Issue 171 (Bedecked Brokers, group 1): "for each kind of counter ...".
   ...COUNTER_KINDS_EFFECT_RULES,
+  ...COUNTER_YOUR_CHOICE_EFFECT_RULES,
+  ...VAULT_112_EFFECT_RULES,
   // Issue 171 (Bedecked Brokers, group 2): "choose a kind of counter ...", "put a counter of that kind on ...".
   ...COUNTER_KIND_CHOICE_EFFECT_RULES,
   ...MOVE_COUNTERS_ONTO_THAT_EFFECT_RULES,
@@ -2723,6 +2728,8 @@ export const EFFECT_RULES = [
   EFFECT_LIFE,
   EFFECT_PLAYER_LOCK,
   EFFECT_PLAYER_PROTECTION,
+  // Synth Eradicator (CR 107.14): "you may get {E}{E}".
+  EFFECT_ENERGY,
   // CR 122.1i: "you may get two rad counters".
   EFFECT_RAD,
   EFFECT_MANIFEST,

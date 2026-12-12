@@ -130,6 +130,12 @@ export function runReflexive(
       ? {}
       : { sacrificedBefore: res.sacrificed }),
     // Issue 89 (CR 603.12, 400.7j): "When you do, return ... attached to that token": the objects this resolution made, fixed as the ability is created.
+    // Behemoth of Vault 0 (CR 603.12, 115.1): "When you do, destroy that permanent": the permanents the targets of the ability that created this one named.
+    ...(effect.carriesTarget === true
+      ? {
+          movedBefore: res.legalTargets.flatMap((t) => (t.kind === 'object' ? [t.id] : [])),
+        }
+      : {}),
     ...(effect.carriesMoved === true
       ? {
           movedBefore:

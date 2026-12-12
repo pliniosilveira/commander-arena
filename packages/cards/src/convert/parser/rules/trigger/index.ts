@@ -58,6 +58,7 @@ import { DRAGON_TRIGGER_RULES } from './dragons';
 import { EDHREC_TRIGGER_RULES } from './edhrec';
 import { ENCHANTED_MANA_TRIGGER_RULES } from './enchanted-mana';
 import { ENCHANTED_PLAYER_TRIGGER_RULES } from './enchanted-player';
+import { ENERGY_GAINED_TRIGGER_RULES } from './energy-gained';
 import { ENTERS_AND_ATTACKS_TRIGGER_RULES } from './enters-and-attacks';
 import { EVENT_TRIGGER_RULES } from './events';
 import { EVOLVES_TRIGGER_RULES } from './evolves';
@@ -2109,6 +2110,7 @@ export const TRIGGER_RULES = [
   ...CONTROL_TRIGGER_RULES,
   // Stage P33 (D-150): gaining life, counters put on a permanent, attacking with several creatures.
   ...ANGEL_TRIGGER_RULES,
+  ...ENERGY_GAINED_TRIGGER_RULES,
   ...TOTAL_POWER_TRIGGER_RULES,
   ...MARDU_SURGE_TRIGGER_RULES,
   ...SUSPECT_TRIGGER_RULES,

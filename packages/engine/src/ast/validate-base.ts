@@ -52,6 +52,7 @@ export function triggerHasPlayer(t: Trigger): boolean {
     case 'dealsDamage':
     case 'lifeGained':
     case 'investigated':
+    case 'energyGained':
     case 'lifeLost':
     case 'attackBatch':
     // CR 509.1h: the player who controls the unblocked attackers.

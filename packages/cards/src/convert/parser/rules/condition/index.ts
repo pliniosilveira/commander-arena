@@ -79,7 +79,11 @@ import { HOFRI_CONDITION_RULES } from './hofri';
 import { HYLDA_G1_CONDITION_RULES } from './hylda-g1';
 import { HYLDA_G2_CONDITION_RULES } from './hylda-g2';
 import { IF_YOU_CANT_CONDITION_RULES } from './if-you-cant';
-import { CONDITION_IF_YOU_CAST_THIS_WAY, CONDITION_IF_YOU_DO } from './if-you-do';
+import {
+  CONDITION_IF_YOU_CAST_THIS_WAY,
+  CONDITION_IF_YOU_DO,
+  CONDITION_IF_YOU_PAID_ENERGY,
+} from './if-you-do';
 import { IT_ON_BATTLEFIELD_CONDITION_RULES } from './it-on-battlefield';
 import { JESKAI_CASTFREE_CONDITION_RULES } from './jeskai-castfree';
 import { JUMP_SCARE_C_CONDITION_RULES } from './jump-scare-c';
@@ -878,5 +882,6 @@ export const CONDITION_RULES = [
   CONDITION_UNLESS_PAYS,
   CONDITION_UNLESS_ESCAPED,
   CONDITION_IF_YOU_DO,
+  CONDITION_IF_YOU_PAID_ENERGY,
   CONDITION_IF_YOU_CAST_THIS_WAY,
 ];

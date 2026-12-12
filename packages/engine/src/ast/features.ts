@@ -417,6 +417,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // D-511: "You may pay {1}. When you do, choose one —" (a `reflexive` effect with `modes`, and with `afterPayment` inside a `mayPay`, CR 603.12, 700.2b).
     'reflexiveModal',
     'reflexivePaid',
+    // Behemoth of Vault 0 (CR 603.12, 115.1): "you may pay an amount of {E} equal to target ...'s mana value. When you do, destroy that permanent" (`reflexive.carriesTarget`).
+    'reflexiveCarriesTarget',
     // CR 118.3, 608.2c (Timothar, Baron of Bats): "You may pay {1} and exile it. If you do, ..." (`mayPay` with `exiling`).
     'mayPayExiling',
     // Issue 89: "Create a token. When you do, return ... attached to that token", "Return this card to the battlefield attached to that creature at the beginning of the next end step".
@@ -1058,6 +1060,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'lifeGained',
     // CR 701.16a, 603.2 (issue 128): "whenever you investigate [for the first time each turn]".
     'investigated',
+    // CR 107.14, 603.2c (Brotherhood Scribe): "whenever you get one or more {E} [during your turn]".
+    'energyGained',
     // CR 119.3, 603.2: "whenever you lose life [for the first time each turn]".
     'lifeLost',
     'countersAdded',
@@ -3459,6 +3463,8 @@ export const ABILITY_FEATURES = [
   'reflexiveModal',
   /** "You may pay {1}. When you do, ..." (CR 603.12, 118.1, D-511): a `reflexive` effect with `afterPayment`, the `effect` of a `mayPay`. */
   'reflexivePaid',
+  /** "You may pay an amount of {E} equal to target nonland permanent's mana value. When you do, destroy that permanent." (CR 603.12, 115.1, Behemoth of Vault 0): a `reflexive` effect with `carriesTarget`, after a payment, naming as `moved` the target of the ability that created it. */
+  'reflexiveCarriesTarget',
   /** "You may pay {1} and exile it. If you do, ..." (CR 118.3, 608.2c, 400.7, Timothar, Baron of Bats): a `mayPay` with `exiling`, offered only when the card can be exiled. */
   'mayPayExiling',
   /** "Create a 2/1 token. When you do, ... attached to that token" (CR 603.12, 400.7j, issue 89): a `reflexive` effect with `carriesMoved` after a `createToken`. */
@@ -5185,6 +5191,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   sacrificeEach: true,
   reflexiveModal: true,
   reflexivePaid: true,
+  reflexiveCarriesTarget: true,
   mayPayExiling: true,
   reflexiveMoved: true,
   reflexiveIfMoved: true,
@@ -5561,6 +5568,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   damageBatch: true,
   lifeGained: true,
   investigated: true,
+  energyGained: true,
   lifeLost: true,
   countersAdded: true,
   lastCounterRemoved: true,

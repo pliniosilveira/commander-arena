@@ -940,6 +940,11 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
         trigger.who === 'you' ? 'you investigate' : `${BY_WORDS[trigger.who]} investigates`;
       return `Whenever ${who}${trigger.firstEachTurn === true ? ' for the first time each turn' : ''}`;
     }
+    case 'energyGained': {
+      // CR 107.14, 603.2c: "Whenever you get one or more {E}", once for each getting; "during your turn" is a turn of the controller.
+      const who = trigger.who === 'you' ? 'you get' : `${BY_WORDS[trigger.who]} gets`;
+      return `Whenever ${who} one or more {E}${trigger.duringTurn === 'you' ? ' during your turn' : ''}`;
+    }
     case 'lifeLost': {
       // CR 119.3: "Whenever you lose life", once for each loss; with "for the first time each turn" only the first.
       const who = trigger.who === 'you' ? 'you lose' : `${BY_WORDS[trigger.who]} loses`;

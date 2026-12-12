@@ -683,6 +683,15 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.if-you-do': permanent(
     (e) => `Whenever an opponent casts a spell, you may pay {1}. If ${e}, draw a card.`,
   ),
+  // Vault 112: Sadistic Simulation: "If you paid one or more {E} this way," after "Pay any amount of {E}."
+  'condition.if-you-paid-energy': permanent(
+    (e) =>
+      `When ~ enters, pay any amount of {E}. If ${e}, create a number of 1/1 white Soldier creature tokens equal to that many.`,
+  ),
+  // Behemoth of Vault 0: the amount of energy paid is the mana value of the target.
+  'amount.mana-value-of-target': permanent(
+    (e) => `When ~ dies, you may pay an amount of {E} ${e}. When you do, destroy that permanent.`,
+  ),
   'token.predefined': spell((e) => `Create ${e}.`),
   'token.custom': spell((e) => `Create ${e}.`),
   'token.custom-all-colors': spell((e) => `Create ${e}.`),
@@ -1176,6 +1185,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.life-gained': whenever,
   'trigger.investigates': whenever,
   'trigger.life-lost': whenever,
+  'trigger.energy-gained': whenever,
   'trigger.counters-added': whenever,
   // Midnight Clock (issue 121): the Nth counter of a kind put on the permanent.
   'trigger.nth-counter-put': whenever,

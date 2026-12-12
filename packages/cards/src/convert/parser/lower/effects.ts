@@ -119,6 +119,7 @@ import { COUNTER_INTELLIGENCE_G2_LOWERINGS } from './counter-intelligence-g2';
 import { COUNTER_INTELLIGENCE_G3_LOWERINGS } from './counter-intelligence-g3';
 import { COUNTER_KIND_CHOICE_LOWERINGS } from './counter-kind-choice';
 import { COUNTER_KINDS_LOWERINGS } from './counter-kinds';
+import { counterYourChoiceLowerings } from './counter-your-choice';
 import { CREATURES_SHARE_KEYWORDS } from './creatures-share-keywords';
 import { DACK_LOWERINGS } from './dack';
 import { DAMAGE_BATCH_LOWERINGS } from './damage-batch';
@@ -343,6 +344,7 @@ import type { LowerContext, LowerFailure, Lowering, LowerResult } from './types'
 import { UNBOUND_I_LOWERINGS } from './unbound-i';
 import { VALKI_LOWERINGS } from './valki';
 import { VAMPIRIC_BLOODLINE_F_LOWERINGS } from './vampiric-bloodline-f';
+import { VAULT_112_LOWERINGS } from './vault-112';
 import { VELOCI_B_LOWERINGS } from './veloci-b';
 import { VOTE_CREATURE_OR_DRAW_LOWERINGS } from './vote-creature-or-draw';
 import { VOTE_PERMANENTS_LOWERINGS } from './vote-permanents';
@@ -3352,8 +3354,29 @@ const UNATTACH: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * Synth Eradicator (CR 107.14, 608.2d): "You may get {E}{E}. If you don't, ...": the controller's choice is the engine's `may` of the instruction, asked as it comes up, so a sentence after
+ * others is asked on its own and "if you don't" can read whether the energy was gotten.
+ */
+function mayOffer(lowering: Lowering<IrClause, Effects>): Lowering<IrClause, Effects> {
+  return {
+    ...lowering,
+    acceptsOptional: true,
+    lower(clause, ctx) {
+      const result = lowering.lower({ ...clause, optional: false }, ctx);
+      if (!clause.optional || !result.ok) return result;
+      const blocked = missingFeatures(['effect:may']);
+      if (blocked.length > 0) return failure(clause, blocked);
+      return {
+        ...result,
+        value: result.value.map((effect): Effect => ({ kind: 'may', effect })),
+      };
+    },
+  };
+}
+
 /** "Put a +1/+1 counter on ~" (CR 122.6). */
-const ADD_COUNTERS: Lowering<IrClause, Effects> = {
+export const ADD_COUNTERS: Lowering<IrClause, Effects> = {
   head: 'addCounters',
   id: 'lower.add-counters',
   needs: ['effect:addCounters'],
@@ -4410,7 +4433,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   playerVerb('draw'),
   playerVerb('discard'),
   playerVerb('gainLife'),
-  playerVerb('gainEnergy'),
+  mayOffer(playerVerb('gainEnergy')),
   playerVerb('gainExperience'),
   playerVerb('gainRad'),
   DOUBLE_PLAYER_COUNTERS,
@@ -4762,6 +4785,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...ASSIMILATE_LOWERINGS,
   ...COUNTER_KINDS_LOWERINGS,
   ...COUNTER_KIND_CHOICE_LOWERINGS,
+  ...counterYourChoiceLowerings(ADD_COUNTERS),
+  ...VAULT_112_LOWERINGS,
   ...MOVE_COUNTERS_ONTO_THAT_LOWERINGS,
   ...SAME_COUNTERS_LOWERINGS,
   ...TROYAN_G4_LOWERINGS,
