@@ -1443,6 +1443,7 @@ function staticCannotRead(f: IrNoun['filter'], keywords = false): boolean {
     f.attackingOpponents !== undefined ||
     f.attackingOrBlocking === true ||
     f.blocking === true ||
+    f.blockingAttached === true ||
     f.unblocked === true ||
     f.attacking === true ||
     f.manaValueX === true ||

@@ -1598,6 +1598,12 @@ export interface ObjectFilter {
    */
   readonly blocking?: true;
   /**
+   * Only creatures blocking the creature this Equipment or Aura is attached to (CR 509.1g, 301.5, 303.4: Plasma Caster, "target creature that's blocking equipped creature"): a creature
+   * declared as a blocker that is still in combat and blocks the permanent the source is attached to. Read where `blocking` is read, and refused where it is refused; with the source
+   * attached to nothing, or no combat, nothing matches.
+   */
+  readonly blockingAttached?: true;
+  /**
    * Only unblocked attackers (CR 509.1h): a creature declared as an attacker that is still in combat and no creature blocked, once the blockers are declared (the declare blockers step
    * and later; before it no attacker is unblocked). Read where `attacking` is read, and refused where it is refused. UNVERIFIED rule number: the CR text is not in the repository.
    * The engine writes it for the return cost of Ninjutsu.

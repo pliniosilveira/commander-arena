@@ -369,6 +369,10 @@ export function matchesFilter(
     ...(filter.blocking === true || (filter.anyOf?.some((m) => m.blocking === true) ?? false)
       ? { blockers: (state.combat?.blocks ?? []).map((b) => b.blocker) }
       : {}),
+    ...(filter.blockingAttached === true ||
+    (filter.anyOf?.some((m) => m.blockingAttached === true) ?? false)
+      ? { blockersOfAttached: blockersOfAttached(state, ctx.source) }
+      : {}),
     ...(filter.unblocked === true || (filter.anyOf?.some((m) => m.unblocked === true) ?? false)
       ? { unblockedAttackers: unblockedAttackers(state) }
       : {}),
@@ -552,6 +556,7 @@ function readsGame(f: ObjectFilter): boolean {
     f.attacking === true ||
     f.notAttacking === true ||
     f.blocking === true ||
+    f.blockingAttached === true ||
     f.unblocked === true ||
     f.attackingYou !== undefined ||
     f.attackingOpponents !== undefined ||
@@ -839,6 +844,13 @@ function unblockedAttackers(state: GameState): readonly ObjectId[] {
     return [];
   }
   return (state.combat?.attackers ?? []).filter((a) => !a.blocked).map((a) => a.object);
+}
+
+/** The creatures blocking the permanent `source` (an Equipment or an Aura) is attached to (CR 509.1g, 301.5): none with the source attached to nothing or out of combat. */
+function blockersOfAttached(state: GameState, source: ObjectId | null): readonly ObjectId[] {
+  const attachedTo = source === null ? null : (objectOrLki(state, source)?.attachedTo ?? null);
+  if (attachedTo === null) return [];
+  return (state.combat?.blocks ?? []).filter((b) => b.attacker === attachedTo).map((b) => b.blocker);
 }
 
 function attackingCreatures(state: GameState): readonly ObjectId[] {

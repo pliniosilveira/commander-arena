@@ -140,3 +140,83 @@ describe('Endurance Bobblehead: "Up to X target creatures you control get +1/+0 
     expect(g.act(0).try.activate(BOBBLEHEAD.name).ok).toBe(false);
   });
 });
+
+const CASTER = parsed(
+  'Plasma Caster',
+  'Artifact — Equipment',
+  "Equipped creature gets +1/+1.\nWhenever equipped creature attacks, you get {E}{E} (two energy counters).\nPay {E}{E}: Choose target creature that's blocking equipped creature. Flip a coin. If you win the flip, exile the chosen creature. Otherwise, ~ deals 1 damage to it.\nEquip {2}",
+  { manaCost: '{1}{R}' },
+);
+
+describe("Plasma Caster: \"Pay {E}{E}: Choose target creature that's blocking equipped creature. Flip a coin. If you win the flip, exile the chosen creature. Otherwise, ~ deals 1 damage to it.\"", () => {
+  test('is valid', () => {
+    expect(validateCard(CASTER)).toEqual([]);
+  });
+
+  /** Seat 0 attacks seat 1 with the equipped Bears; seat 1 blocks with the Spider, seat 2 holds a creature that cannot block. */
+  const blocked = (seed: number) => {
+    const g = scenario({ seats: 3 })
+      .seed(seed)
+      .define(CASTER)
+      .seat(0)
+      .library(...FILLER)
+      .battlefield(BEARS)
+      .battlefield('Llanowar Elves')
+      .battlefield(CASTER.name, { attachedTo: BEARS })
+      .seat(1)
+      .library(...FILLER)
+      .battlefield('Giant Spider')
+      .seat(2)
+      .library(...FILLER)
+      .battlefield('Serra Angel')
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack(BEARS, { player: 1 });
+    g.passAll();
+    g.advanceTo('declareBlockers');
+    g.act(1).declareBlockers([{ blocker: 'Giant Spider', attacker: BEARS }]);
+    return g;
+  };
+
+  test('the attack trigger gives two energy, and only a creature blocking the equipped creature is a target', () => {
+    const g = blocked(1);
+    g.expect.energy(0, 2);
+    expect(g.act(0).try.activate(CASTER.name).ok).toBe(true);
+    const h = g.act(0);
+    // Serra Angel (not blocking) is no legal target.
+    expect(() => h.chooseTargets('Serra Angel')).toThrow();
+  });
+
+  test('a won flip exiles the blocker, a lost one deals 1 damage to it; both happen', () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 20 && seen.size < 2; seed += 1) {
+      const g = blocked(seed);
+      g.act(0).activate(CASTER.name, { targets: ['Giant Spider'] });
+      g.passAll();
+      const d = g.state.pending;
+      if (d?.kind === 'chooseOption') g.act(0).chooseOption('Heads');
+      g.expect.energy(0, 0);
+      const spider = g.find({ name: 'Giant Spider', zone: 'battlefield' })[0];
+      if (spider === undefined) {
+        g.expect.zone('Giant Spider', 'exile', { seat: 1 });
+        seen.add('won');
+      } else {
+        // 1 damage on a 2/4 spider, from the Equipment as the source.
+        expect(spider.damage).toBe(1);
+        seen.add('lost');
+      }
+      g.expect.invariants();
+    }
+    expect([...seen].sort()).toEqual(['lost', 'won']);
+  }, 30_000);
+
+  test('it needs two energy: with fewer the ability is not offered (CR 107.14)', () => {
+    const g = blocked(1);
+    g.act(0).activate(CASTER.name, { targets: ['Giant Spider'] });
+    g.passAll();
+    if (g.state.pending?.kind === 'chooseOption') g.act(0).chooseOption('Heads');
+    // The two counters were paid: the ability cannot be activated again.
+    expect(g.act(0).try.activate(CASTER.name).ok).toBe(false);
+  });
+});

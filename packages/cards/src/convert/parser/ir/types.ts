@@ -414,6 +414,8 @@ export interface IrFilter {
   readonly notAttacking?: true;
   /** "blocking creatures" (CR 509.1g): creatures declared as blockers that are still in combat. */
   readonly blocking?: true;
+  /** "creature that's blocking equipped creature" (Plasma Caster, CR 509.1g, 301.5): a creature blocking the creature the source Equipment or Aura is attached to. */
+  readonly blockingAttached?: true;
   /** "unblocked creatures" (Inkfathom Witch, CR 509.1h): attackers no creature blocked, once the blockers are declared. */
   readonly unblocked?: true;
   /**

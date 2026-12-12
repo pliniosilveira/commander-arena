@@ -980,6 +980,8 @@ export const EFFECT_EXILE = defineRule<Clauses>({
             'noun.target-creature-attacking-you',
             // Summary Dismissal (CR 406.1, 405.1): "exile all other spells", every spell on the stack but this one.
             'noun.all-other-spells',
+            // Plasma Caster (CR 608.2c): "exile the chosen creature", the target an earlier "choose target creature" named.
+            'noun.the-chosen-creature',
           ],
           'effect.exile',
         ),

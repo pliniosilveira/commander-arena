@@ -844,6 +844,7 @@ export function checkFilter(
     (f.attacking === true ||
       f.notAttacking === true ||
       f.blocking === true ||
+      f.blockingAttached === true ||
       f.unblocked === true ||
       f.attackingYou !== undefined ||
       f.attackingOpponents !== undefined ||
@@ -1360,6 +1361,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.attackingChosenPlayer !== undefined ||
   f.attackingOrBlocking !== undefined ||
   f.blocking !== undefined ||
+  f.blockingAttached !== undefined ||
   f.unblocked !== undefined ||
   f.powerLessThanSource === true ||
   f.powerGreaterThanSource === true ||

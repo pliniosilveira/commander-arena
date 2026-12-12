@@ -220,6 +220,8 @@ function classify(raw: string): Pronoun | null {
   if (word === 'them' || /^(?:each of )?those \w+$/.test(word)) return { kind: 'plural' };
   // D-362 (Victimize): "the chosen cards" are the cards of the target phrase the text chose before.
   if (/^the chosen (?:[\p{L}-]+ )?cards$/u.test(word)) return { kind: 'plural' };
+  // Plasma Caster: "the chosen creature" is the creature of the target phrase the text chose before.
+  if (word === 'the chosen creature') return { kind: 'single', type: 'creature', chosen: true };
   // Spirit-Sister's Call: "the chosen card" is the one card of the target phrase the text chose before.
   if (/^the chosen (?:[\p{L}-]+ )?card$/u.test(word)) {
     return { kind: 'single', type: null, chosen: true };

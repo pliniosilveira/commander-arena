@@ -402,6 +402,7 @@ function lowerFilterAt(
   if (filter.attacking === true) parts.push('selector:attacking');
   if (filter.notAttacking === true) parts.push('selector:notAttacking');
   if (filter.blocking === true) parts.push('selector:blocking');
+  if (filter.blockingAttached === true) parts.push('selector:blockingAttached');
   if (filter.unblocked === true) parts.push('selector:unblocked');
   if (filter.powerLessThanSource === true) parts.push('selector:powerLessThanSource');
   if (filter.manaValueBelowSourcePower === true) parts.push('selector:manaValueBelow');
@@ -888,6 +889,7 @@ function lowerFilterAt(
     ...(filter.attacking === true ? { attacking: true as const } : {}),
     ...(filter.notAttacking === true ? { notAttacking: true as const } : {}),
     ...(filter.blocking === true ? { blocking: true as const } : {}),
+    ...(filter.blockingAttached === true ? { blockingAttached: true as const } : {}),
     ...(filter.unblocked === true ? { unblocked: true as const } : {}),
     ...(filter.powerLessThanSource === true ? { powerLessThanSource: true as const } : {}),
     ...(filter.manaValueBelowSourcePower === true
