@@ -14,7 +14,7 @@ import { PUMP_TAIL, pumpArgs } from './pump';
  * `effect.pump-others`: "other creatures you control get +1/+1 until end of turn" (CR 611.2a, 611.2c, 613.4c): every permanent the group describes, except the source of
  * the ability, as the effect resolves (CR 611.2c: the set is fixed then). The group is `noun.other-permanents` ("other creatures you control", "other modified creatures
  * you control", "other nonland permanents you control"), a plural that names a controller or none. Not read: the singular ("another creature you control"), "all other",
- * a creature type after "other" (`noun.other-subtype-permanents`: not built here), the verb in the singular, no duration, a second change ("and gain trample").
+ * the verb in the singular, no duration, a second change ("and gain trample").
  */
 export const EFFECT_PUMP_OTHERS = defineRule<Clauses>({
   id: 'effect.pump-others',
@@ -31,6 +31,8 @@ export const EFFECT_PUMP_OTHERS = defineRule<Clauses>({
     'other nonland permanents you control get +1/+0 until end of turn',
     'other creatures you control get +X/+X until end of turn',
     'other modified creatures you control get +X/+X until end of turn',
+    // The other creatures of a type (CR 205.3m): the group is fixed as the effect resolves.
+    'other Humans you control get +1/+1 until end of turn',
   ],
   rejects: [
     'other creatures you control gets +1/+1 until end of turn',
@@ -39,13 +41,13 @@ export const EFFECT_PUMP_OTHERS = defineRule<Clauses>({
     'other creature you control gets +1/+1 until end of turn',
     'all other creatures you control get +1/+1 until end of turn',
     'other creatures you control get +1/+1 and gain trample until end of turn',
-    'other Elves you control get +1/+1 until end of turn',
+    'other Elves you control gets +1/+1 until end of turn',
     'target creature gets +1/+1 until end of turn',
   ],
   parse: single(
     'effect.pump-others',
     sequence(
-      family<IrNoun>('noun', { only: ['noun.other-permanents'] }),
+      family<IrNoun>('noun', { only: ['noun.other-permanents', 'noun.other-subtype-permanents'] }),
       literal(' get '),
       PUMP_TAIL,
     ),
@@ -78,6 +80,9 @@ export const EFFECT_GAIN_KEYWORD_OTHERS = defineRule<Clauses>({
     'other creatures you control gain trample and get +1/+0 until end of turn',
     'other creatures you control get +3/+3 and gain haste until end of turn',
     'other nonland permanents you control gain hexproof until end of turn',
+    // Heron's Grace Champion: the other creatures of a type, a pump and a keyword.
+    'other Humans you control get +1/+1 and gain lifelink until end of turn',
+    'other Elves you control gain vigilance until end of turn',
   ],
   rejects: [
     'other creatures you control gains trample until end of turn',
@@ -85,10 +90,15 @@ export const EFFECT_GAIN_KEYWORD_OTHERS = defineRule<Clauses>({
     'other creatures you control gain trample until your next turn',
     'all other creatures you control gain trample until end of turn',
     'other creature you control gains trample until end of turn',
+    'other Humans you control gains lifelink until end of turn',
     'other creatures you control get +1/+1 until end of turn',
     'creatures you control gain trample until end of turn',
   ],
-  parse: gainParser('effect.gain-keyword-others', ['noun.other-permanents'], true),
+  parse: gainParser(
+    'effect.gain-keyword-others',
+    ['noun.other-permanents', 'noun.other-subtype-permanents'],
+    true,
+  ),
 });
 
 /** Quiet: a line this rule does not read ("Other creatures you control have vigilance") stops where it always did. */
