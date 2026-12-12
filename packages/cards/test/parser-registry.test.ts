@@ -842,6 +842,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `When ~ leaves the battlefield, ${e}.`,
   ),
   'effect.put-each-permanent-card-exiled-with-owner': permanent((e) => `When ~ dies, ${e}.`),
+  'effect.return-n-exiled-with-rest-bottom': permanent((e) => `When ~ dies, ${e}.`),
   'amount.for-each-creature-card-among-those-cards': spell(
     (e) =>
       `Exile the top four cards of your library. Create a 1/1 blue Faerie creature token ${e}.`,

@@ -1229,6 +1229,7 @@ describe('unmatched abilities', () => {
       'effect.choose-nonland-card-exiled-this-way',
       'effect.put-from-among-those-cards-onto-battlefield',
       'effect.put-any-number-from-among-them-onto-battlefield',
+      'effect.return-n-exiled-with-rest-bottom',
       'effect.put-all-permanent-cards-exiled-with-then-sacrifice',
       'effect.return-all-exiled-with-to-battlefield',
       'effect.put-each-permanent-card-exiled-with-owner',
