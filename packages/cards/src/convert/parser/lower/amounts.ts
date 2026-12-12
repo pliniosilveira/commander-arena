@@ -717,6 +717,8 @@ export function lowerAmount(
         }
         const named = playerSelectorOf(controller.noun, ctx);
         if (!named.ok) return named;
+        // Benevolent Offering (CR 608.2d, 109.4): "for each creature that player controls" after "Choose an opponent": the player the `choosePlayer` before it chose.
+        const chosen = controller.noun.det === 'anaphor' && controller.noun.ref === 'chosen';
         if (
           named.value.kind !==
           (itsController
@@ -725,7 +727,9 @@ export function lowerAmount(
               ? 'triggerPlayer'
               : defending
                 ? 'defendingPlayer'
-                : 'target')
+                : chosen
+                  ? 'chosenPlayer'
+                  : 'target')
         ) {
           return { ok: false, needs: [], at: amount.span, rule };
         }

@@ -400,6 +400,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
       `When ~ enters, starting with you, each player may choose an artifact you don't control. ${cap(e)}.`,
   ),
   'token.copy-except-additive-types': spell((e) => `Create ${e}.`),
+  'token.copy-except-pt-added-subtype': spell((e) => `Create ${e}.`),
   'modal.choose-bare': permanent(
     (e) => `{4}, {T}: ${e}. Activate only as a sorcery.\n• Draw a card.\n• You gain 1 life.`,
   ),
@@ -710,6 +711,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.target-cards-single-graveyard': spell((e) => `Exile ${e}.`),
   // Group 8 of the Hashaton deck (D-362): the same cards said with "in", the chosen cards, the discard condition and the rider of the cast permission.
   'noun.target-cards-in-your-graveyard': spell((e) => `Choose ${e}.`),
+  // Sudden Salvation: cards of any graveyards that were put there from the battlefield this turn.
+  'noun.target-cards-in-graveyards-put-from-battlefield': spell((e) => `Choose ${e}.`),
   'noun.the-chosen-cards': spell(
     (e) =>
       `Choose two target creature cards in your graveyard. Sacrifice a creature. If you do, return ${e} to the battlefield.`,
@@ -1732,6 +1735,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.stun-voted-creatures': spell((e) => `${cap(e)}.`),
   'effect.vote-for-nonland-permanent': spell((e) => `${cap(e)}.`),
   'effect.exile-most-voted': spell((e) => `${cap(e)}.`),
+  'effect.vote-for-graveyard-card': spell((e) => `${cap(e)}.`),
+  'effect.return-most-voted-to-hand': spell((e) => `${cap(e)}.`),
   'effect.each-player-chooses-words': spell((e) => `${cap(e)}.`),
   'effect.gain-control-per-chooser': spell((e) => `${cap(e)}.`),
   'effect.untap-chosen-gain-haste': spell((e) => `${cap(e)}.`),
@@ -2347,6 +2352,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.cast-nth': whenever,
   // CR 603.2: a spell cast in a named turn, and two events of one sentence.
   'trigger.cast-during-your-turn': whenever,
+  'trigger.cast-during-opponent-turn': whenever,
+  'trigger.or-subjects-dies-or-damage': whenever,
   'trigger.cast-turn-and-when': whenever,
   'trigger.cast-and-draw': whenever,
   'trigger.cast-x': whenever,
@@ -2439,6 +2446,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Scions & Spellcraft deck, group G: the paid cast of a card of your own graveyard.
   'effect.cast-own-graveyard-card': permanent((e) => `When ~ enters, ${e}.`),
   'effect.cast-chosen-graveyard-spell-free': permanent((e) => `Whenever ~ attacks, ${e}.`),
+  'effect.cast-any-graveyard-spell-spirits-free': permanent((e) => `Whenever ~ attacks, ${e}.`),
   'amount.for-each-card-put-into-your-graveyard': spell(
     (e) =>
       `Exile the top three cards of your library. You may play those cards this turn. At the beginning of the next end step, put them into your graveyard, then create a 0/1 colorless Eldrazi Spawn creature token ${e}.`,
@@ -2619,6 +2627,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.put-counters-this-way': permanent(
     (e) =>
       `{1}, {T}: Put a +1/+1 counter on each creature you control that entered this turn. If ${e}, draw a card.`,
+  ),
+  // Flood of Tears (CR 608.2c): what the return before it put into a hand.
+  'condition.returned-own-nontoken-this-way': permanent(
+    (e) => `{1}, {T}: Return all nonland permanents to their owners' hands. If ${e}, draw a card.`,
   ),
   // Mr. Foxglove (CR 608.2c): what the draw before it did.
   'condition.didnt-draw-this-way': permanent(
@@ -2831,6 +2843,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Arterial Alchemy: "for each opponent you have".
   'amount.for-each-opponent-you-have': permanent(
     (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
+  ),
+  // Sudden Salvation: the opponents who control one of the permanents the instruction before put onto the battlefield.
+  'amount.for-each-opponent-who-controls-those': spell(
+    (e) =>
+      `Return target permanent card from a graveyard to the battlefield. You draw a card ${e}.`,
   ),
   // Counter Blitz deck, group C.
   'amount.for-each-opponent-who-controls': permanent(

@@ -1897,9 +1897,13 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       if (t.duringTurn !== undefined && t.duringTurn !== 'opponent' && t.duringTurn !== 'you') {
         issue(out, `${path}.duringTurn`, 'unknown active player condition');
       }
-      // "your first spell during each opponent's turn" (D-565) is a first spell of the controller; "during your turn" is for any cast trigger.
-      if (t.duringTurn === 'opponent' && (t.nth !== 1 || t.by !== 'you')) {
-        issue(out, `${path}.duringTurn`, 'opponent-turn first-spell trigger must be you and nth 1');
+      // "your first spell during each opponent's turn" (D-565) and "whenever you cast a creature spell during an opponent's turn" (CR 603.2) are spells of the controller; "during your turn" is for any cast trigger.
+      if (t.duringTurn === 'opponent' && t.by !== 'you') {
+        issue(
+          out,
+          `${path}.duringTurn`,
+          'an opponent-turn cast trigger must be of your own spells',
+        );
       }
       if (t.duringTurn !== undefined && t.self !== undefined) {
         issue(out, `${path}.duringTurn`, 'a self cast trigger has no turn condition');

@@ -165,6 +165,7 @@ export interface IrNoun extends IrNode {
     | 'combatDamagedThisTurn' // "your opponents who were dealt combat damage by ~ or a Dragon this turn" (CR 120.2a): the players of the group `whoGroup` that source hurt
     | 'eachPlayerControllingMore' // "the number of players who control more lands than you" (CR 102.1): the other players with more battlefield permanents like `of` than the controller
     | 'eachPlayerWithFewerThanMost' // "each player who controls fewer lands than the player who controls the most lands" (CR 102.1): the players with fewer permanents like `of` than the player with the most
+    | 'eachControllerOfThose' // "each opponent who controls one or more of those permanents" (Sudden Salvation, CR 109.4): the players who control one of the permanents the effect before it moved
     | 'eachPlayerControlling' // "each player who controls a creature with power 4 or greater" (CR 102.1): the players with a battlefield permanent like `of`
     | 'selfAndEnchanted' // "~ and enchanted creature" (a bestow card, CR 702.103): the permanent and the creature it is attached to
     | 'selfAndGroup' // "~ and land creatures you control" (Sylvan Advocate, CR 611.3a): the permanent itself and the group the filter names
@@ -1153,6 +1154,8 @@ export interface IrCondition extends IrNode {
         readonly counter: string;
         readonly atLeast: number;
       }
+    // "If you return four or more nontoken permanents you control this way" (Flood of Tears, CR 608.2c, 110.5): the nontoken permanents of the controller a return before it in the same text put into a hand
+    | { readonly kind: 'returnedOwnNontokenThisWay'; readonly atLeast: number }
     // "If you search your library this way" (Lorehold group 1, CR 608.2c, 701.23): what a search before it in the same text did
     | { readonly kind: 'searchedThisWay' }
     // "If you didn't draw cards this way" (Mr. Foxglove, CR 608.2c, 121.1): no card was drawn by a draw of the controller before it in the same text
@@ -2258,7 +2261,9 @@ export interface IrSentence extends IrNode {
       // before it named, once, with the test of the lead (`interveningIf`) read as it dies.
       | 'thatCreatureDiesTurn'
       // Lyra, Tolarian Archangel (CR 603.7, 603.7c, 510.2, 514.2): "Until end of turn, whenever ~ deals combat damage to a player, ": the permanent with the ability, for the rest of the turn.
-      | 'combatDamageSelfPlayerTurn';
+      | 'combatDamageSelfPlayerTurn'
+      // Dovin, Grand Arbiter (CR 603.7, 603.2c, 510.3a, 514.2): "Until end of turn, whenever a creature you control deals combat damage to a player, ": each creature of the controller, for the rest of the turn.
+      | 'combatDamageCreaturePlayerTurn';
     /**
      * `thatCreatureDiesTurn`: the intervening "if" of the lead ("if you control your commander,", CR 603.4), read as the permanent dies and again as the ability resolves.
      */

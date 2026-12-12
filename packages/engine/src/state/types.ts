@@ -535,6 +535,9 @@ export interface ManaSpent {
   readonly colorless?: number;
 }
 
+/** The exceptions to the copiable values of a copy of a spell (CR 707.9b; `copySpell.except`): its power and toughness, and creature types it has besides the ones it copies. */
+export type CopySpellExcept = Extract<Effect, { kind: 'copySpell' }>['except'] & object;
+
 export interface StackData {
   readonly kind: 'spell' | 'ability';
   /**
@@ -815,6 +818,8 @@ export interface StackData {
   readonly creatureGains?: readonly Ability[];
   /** Nalfeshnee (CR 707.10f, 613.1f): a copy of a spell that carries abilities its permanent has (`copySpell.permanentGains`), or a spell that gained a triggered ability as it was cast (`spellGainsAbility`, Galea), whatever the permanent's types. */
   readonly permanentGains?: readonly Ability[];
+  /** Donal, Herald of Wings (CR 707.9b, 707.10f): the exceptions to the copiable values of a copy of a spell (`copySpell.except`); part of the values of the token it becomes. */
+  readonly copyExcept?: CopySpellExcept;
   /**
    * True when an effect says "If that spell would be put into a graveyard, put it on the bottom of its owner's library instead" (Lorehold group 2, CR 614.1a): when this spell would
    * leave the stack for a graveyard (it resolved, was countered, fizzled) the card goes to the bottom of its owner's library instead. It belongs to the spell, not to a permanent: it ends
@@ -839,6 +844,11 @@ export interface StackData {
    * (not a card) ceases to exist. It ends when the card becomes another object (CR 400.7). Absent otherwise, and for an ability.
    */
   readonly exileWithTimeCounters?: number;
+  /**
+   * "Return ~ to its owner's hand" (Haunting Imitation, CR 608.2n, 400.3): set on a spell by the effect `returnThisSpellToHand`. When this instant or sorcery card finishes resolving it goes to
+   * its owner's hand, not into a graveyard. A spell that is countered or fizzles is not changed, and a copy (not a card) ceases to exist. Absent otherwise, and for an ability.
+   */
+  readonly returnsToHand?: true;
   /**
    * True when the spell was cast as the effect of a resolving ability allows (CR 608.2g, Cascade, D-120), which
    * lets any card be cast without paying its mana cost, not only a card with that alternative cost of its own, or by the permission of an effect that lets a card in exile
@@ -2781,6 +2791,8 @@ export type Instruction =
       readonly retarget?: ObjectId;
       /** Nalfeshnee (CR 707.10f, 613.1f): what the permanent the copy becomes has (`copySpell.permanentGains`). */
       readonly gains?: readonly Ability[];
+      /** Donal, Herald of Wings (CR 707.9b, 707.10f): the exceptions to the copiable values of the copy (`copySpell.except`). */
+      readonly except?: CopySpellExcept;
       /** Spinerock Tyrant (CR 707.10, 613.1f): the keywords the copy has as a spell on the stack (`copySpell.bothGain`). */
       readonly copyKeywords?: readonly Keyword[];
       /**
@@ -3038,6 +3050,8 @@ export type Instruction =
       readonly play: boolean;
       /** "If that spell would be put into your graveyard, exile it instead" (`castFree.exileInstead`, issue 102): the rider of the spell cast. */
       readonly exileInstead?: true;
+      /** `castFree.anyGraveyard` (Spectral Arcanist): the cards are those of every graveyard. */
+      readonly anyGraveyard?: true;
       readonly filter?: ObjectFilter;
       /** D-660: how many more spells may be cast ("up to two spells": 2, then 1 after one is cast; `'any'` stays); absent for one. */
       readonly remaining?: number | 'any';
@@ -3313,6 +3327,8 @@ export interface ThisWayCounts {
   readonly exiledCreatures?: number;
   /** The objects `moveToZone` effects put into a hand, tokens included (The Eagles Are Coming!: "for each creature returned to your hand this way", CR 608.2c, 111.7); left out until there is one. */
   readonly returnedToHand?: number;
+  /** The nontoken permanents the controller of the effect controlled as `moveToZone` effects put them into a hand (Flood of Tears: "four or more nontoken permanents you control" returned this way, CR 608.2c, 110.5); left out until there is one. */
+  readonly returnedToHandOwnNontoken?: number;
   /** The creature cards (tokens never) that `exile` effects exiled, from any zone (Grey Host Reinforcements: "the number of creature cards exiled this way", CR 608.2c). */
   readonly exiledCreatureCards?: number;
   /** The card types of the cards `discard` effects discarded, each once, and how many they are (Occult Epiphany: "for each card type among cards discarded this way", CR 205.2a). */

@@ -39,6 +39,7 @@ export const PLAYER_ONLY_KINDS: readonly string[] = [
   'eachPlayerWithFewerThanMost',
   'all',
   'controllerOf',
+  'eachControllerOf',
   'ownerOf',
   'defendingPlayer',
   'playerToYourRight',

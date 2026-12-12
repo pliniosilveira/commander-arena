@@ -599,6 +599,18 @@ export function lowerCondition(
       }
       return ok({ kind: 'thisWayAtLeast', what: 'countersPut', count: test.atLeast });
     }
+    case 'returnedOwnNontokenThisWay': {
+      // CR 608.2c, 110.5 (Flood of Tears): "If you return four or more nontoken permanents you control this way": the nontoken permanents of the controller that the `moveToZone` to a hand
+      // before it put there. `validateCard` refuses the count without such a `moveToZone` before it.
+      const blocked = missingFeatures(['condition:thisWayAtLeast']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (test.atLeast < 1) return failure(c, []);
+      return ok({
+        kind: 'thisWayAtLeast',
+        what: 'returnedToHandOwnNontoken',
+        count: test.atLeast,
+      });
+    }
     case 'counterPutOnSelf': {
       // CR 122.6, 603.4 (Wakka): a counter put on the permanent with the ability this turn by anyone, from the turn log.
       const blocked = missingFeatures(['condition:counterPutOnThisThisTurn']);

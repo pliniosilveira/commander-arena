@@ -845,6 +845,8 @@ export type ThisWayKind =
   // The Eagles Are Coming! (CR 608.2c, 400.7, 111.7): "for each creature returned to your hand this way": the objects the `moveToZone` effects of this resolution put into a hand, tokens included
   // (a token is put into the hand, then ceases to exist, so it is counted).
   | 'returnedToHand'
+  // Flood of Tears (CR 608.2c, 110.5, 111.7): "if you return four or more nontoken permanents you control this way": the nontoken permanents the controller of the effect controlled as a `moveToZone` put them into a hand.
+  | 'returnedToHandOwnNontoken'
   // Grey Host Reinforcements (CR 608.2c, 404.1): "the number of creature cards exiled this way": the creature cards (never tokens) an `exile` effect of this resolution exiled, from a graveyard or anywhere else.
   | 'exiledCreatureCards'
   // Occult Epiphany (CR 205.2a, 608.2c): "for each card type among cards discarded this way": how many different card types the cards `discard` effects discarded have.
@@ -2225,6 +2227,16 @@ export type PlayerSelector =
    */
   | { readonly kind: 'eachOpponentWhoVoted'; readonly choice: 'same' | 'different' }
   | { readonly kind: 'controllerOf'; readonly of: ObjectRef }
+  /**
+   * "You draw a card for each opponent who controls one or more of those permanents" (Sudden Salvation; CR 109.4, 102.2, 608.2c): the players still in the game who control at least one
+   * of the permanents `of` names on the battlefield as this is read, each once, in the order of CR 101.4; `opponentsOnly` leaves out the controller of the effect. `of` is `moved` (what
+   * an earlier effect of the sequence put onto the battlefield).
+   */
+  | {
+      readonly kind: 'eachControllerOf';
+      readonly of: Extract<ObjectRef, { readonly kind: 'moved' }>;
+      readonly opponentsOnly?: true;
+    }
   | { readonly kind: 'ownerOf'; readonly of: ObjectRef }
   | { readonly kind: 'target'; readonly id: string }
   /**
@@ -5013,6 +5025,12 @@ export type Effect =
        * order, before the next branch starts, instead of every branch for one player and then the next.
        */
       readonly byBranch?: true;
+      /**
+       * "Each player reveals the top card of their library. For each creature card revealed this way, create a token that's a copy of that card, ... If no creature cards were revealed this way,
+       * return ~ to its owner's hand." (Haunting Imitation, CR 608.2c): done once, by the controller of the effect, after every branch, when no branch matched the card of any player (an
+       * empty library reveals nothing, so all empty libraries match nothing too).
+       */
+      readonly ifNoMatch?: Effect;
       readonly branches: readonly {
         readonly ifMatches: ObjectFilter;
         readonly onMatch?: Effect;
@@ -5622,6 +5640,16 @@ export type Effect =
        */
       readonly permanentGains?: readonly Ability[];
       /**
+       * "..., except the copy is a 1/1 Spirit in addition to its other types" (Donal, Herald of Wings; CR 707.10, 707.9b, 707.10f): exceptions to the copiable values of the copy
+       * of the spell: its power and toughness (`setPt`) and the creature types it has besides the ones it copies (`addSubtypes`). They stay with the copy as it becomes a token (CR 707.10f)
+       * and the token's copy has them too. Only with the one copy of the spell of the trigger (`triggerSubject`), `newTargets` of either kind, no `count`, `forEach`, `copier`,
+       * `newTarget`, `chooseAndPay` or `chooseOne`. Never empty.
+       */
+      readonly except?: {
+        readonly setPt?: { readonly power: number; readonly toughness: number };
+        readonly addSubtypes?: readonly Subtype[];
+      };
+      /**
        * "... you may copy it. If you do, those spells gain wither." (Spinerock Tyrant, CR 707.10, 613.1f): the spell of the trigger (`triggerSubject`) and each copy this effect makes gain these
        * keywords (without parameters) for as long as they are spells on the stack. Only when a copy is made: a spell that can't be copied gains nothing. Only with the spell of the
        * trigger, and no `forEach`, `copier`, `newTarget`, `chooseAndPay` or `chooseOne`.
@@ -5684,6 +5712,11 @@ export type Effect =
    * to exist. Only in the text of an instant or sorcery spell, not in an ability, and not twice.
    */
   | { readonly kind: 'exileSpellWithTimeCounters'; readonly count: number }
+  /**
+   * "... return ~ to its owner's hand." (Haunting Imitation, CR 608.2n, 400.3): an instant or sorcery's own text: as the spell finishes resolving it is put into its owner's hand instead of
+   * its owner's graveyard. A spell that is countered or does not resolve is not returned by it, and a copy of the spell (not a card) ceases to exist. Only in the text of a spell.
+   */
+  | { readonly kind: 'returnThisSpellToHand' }
   /**
    * "Change the target of target spell or ability with a single target." (CR 115.7a, 115.7b, D-181): the controller of the resolving spell or
    * ability changes the one target of the spell or ability `object` names (a `target` slot, as `copySpell`'s `spell`, whose filter says "with a single
@@ -7965,6 +7998,11 @@ export type Effect =
        * the effect resolves, not targeted); `exileInstead` is the rider of that one spell: when it would be put into a graveyard it is exiled. Only with a `choose` from the graveyard.
        */
       readonly exileInstead?: true;
+      /**
+       * "You may cast an instant or sorcery spell with mana value less than or equal to the number of Spirits you control from a graveyard without paying its mana cost" (Spectral
+       * Arcanist, issue 178; CR 608.2g, 118.9, 404.1): the cards chosen from are those of every player's graveyard, not only the controller's. Only with a `choose` from the graveyard.
+       */
+      readonly anyGraveyard?: true;
       /**
        * "Each player mills three cards. For each player, you may cast a card that player milled this way without paying its mana cost" (issue 81, The Ur-Sphinx, CR 608.2g, 101.4):
        * one question for each owner of the cards `moved` names (in a graveyard now), in turn order from the active player, each asking for one of that owner's cards, cast from the

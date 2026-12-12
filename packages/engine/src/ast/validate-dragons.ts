@@ -624,6 +624,9 @@ export function checkDragonsEffect(
         issue(out, `${path}.branches`, 'a revealTopBranches has at least one branch');
         return true;
       }
+      if (e.ifNoMatch !== undefined) {
+        checkEffect(e.ifNoMatch, `${path}.ifNoMatch`, { ...scope, xAllowed: false }, out);
+      }
       let moving = 0;
       for (const [i, branch] of e.branches.entries()) {
         const at = `${path}.branches[${i}]`;

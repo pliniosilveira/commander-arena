@@ -1078,6 +1078,12 @@ export function runInstruction(
       instruction.to === 'hand' &&
       result.newObject !== null &&
       hidden.objects[result.newObject]?.zone === 'hand';
+    // CR 608.2c, 110.5 (Flood of Tears): of those, the nontoken permanents the controller of the effect controlled as they left the battlefield.
+    const countedOwnNontokenToHand =
+      countedToHand &&
+      subject.zone === 'battlefield' &&
+      subject.token === null &&
+      controllerOf(state, subject) === res.controller;
     // D-135: an object that moved is something done, for "if you do".
     return {
       ...done(hidden, moveEvents),
@@ -1093,6 +1099,7 @@ export function runInstruction(
         ? {
             thisWay: {
               ...(countedToHand ? { returnedToHand: 1 } : {}),
+              ...(countedOwnNontokenToHand ? { returnedToHandOwnNontoken: 1 } : {}),
               ...(countedNonland ? { exiledNonland: 1 } : {}),
               ...(countedReturned ? { returned: 1 } : {}),
               ...(exiledCreature ? { exiledCreatures: 1 } : {}),
@@ -1112,6 +1119,10 @@ export function runInstruction(
       ...res,
       ...(as === undefined ? {} : { controller: as }),
       ...(instruction.declinedBy === undefined ? {} : { declinedPlayer: instruction.declinedBy }),
+      // CR 608.2c: the objects an instruction is done for (`revealTopBranches`: the card of the branch) are what `moved` names while it runs, as the player it is run as.
+      ...(instruction.kind === 'effect' && instruction.moved !== undefined
+        ? { lastMoved: instruction.moved }
+        : {}),
     };
     const out = runEffect(state, context, instruction.effect, targets, flow);
     return {
@@ -2733,6 +2744,7 @@ function runEffect(
               effect.newTargets,
               opponent,
               effect.permanentGains,
+              effect.except,
               effect.bothGain,
             ),
           ),
@@ -2789,6 +2801,15 @@ function runEffect(
         patchObject(state, res.object, {
           stack: { ...spell.stack, exileWithTimeCounters: effect.count },
         }),
+      );
+    }
+
+    case 'returnThisSpellToHand': {
+      // CR 608.2n, 400.3: the resolving spell carries the return until it finishes resolving (`rules/stack.ts`, `finish`).
+      const spell = state.objects[res.object];
+      if (spell?.zone !== 'stack' || spell.stack?.kind !== 'spell') return done(state);
+      return done(
+        patchObject(state, res.object, { stack: { ...spell.stack, returnsToHand: true } }),
       );
     }
 
@@ -3117,9 +3138,11 @@ function runEffect(
       // controller that triggers each time such a creature damages a player until the end of the turn. The card an earlier effect of this sequence exiled is written into it as
       // it is made (CR 603.7c: nothing of the spell is left to name later); a card that left exile since is a new object and is not found (CR 400.7).
       const exiled = (res.lastMoved ?? []).filter((id) => state.objects[id]?.zone === 'exile');
-      // With no card to copy (the target was gone as the spell resolved) the ability would have nothing to do: none is made.
-      if (exiled.length === 0) return done(state);
       const inner = effect.effect;
+      const copiesCard = inner.kind === 'copyCardAndCast' && inner.objects.kind === 'moved';
+      // With no card to copy (the target was gone as the spell resolved) the ability would have nothing to do: none is made. Any other effect (Dovin, Grand Arbiter: a counter on
+      // the planeswalker) reads nothing of the spell and is made as it is.
+      if (copiesCard && exiled.length === 0) return done(state);
       const baked: Effect =
         inner.kind === 'copyCardAndCast' && inner.objects.kind === 'moved'
           ? {
@@ -6122,6 +6145,7 @@ function runEffect(
             objects: chosenFrom,
             play: effect.play === true,
             ...(effect.exileInstead === true ? { exileInstead: true as const } : {}),
+            ...(effect.anyGraveyard === true ? { anyGraveyard: true as const } : {}),
             ...(caster === undefined ? {} : { seat: caster }),
             ...(effect.filter === undefined ? {} : { filter: effect.filter }),
             ...(effect.max === undefined ? {} : { remaining: effect.max }),

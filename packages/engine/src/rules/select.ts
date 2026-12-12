@@ -1328,7 +1328,9 @@ export function resolveObjects(
       const votes = new Map<ObjectId, number>();
       for (const c of ctx.voteCast ?? []) {
         const id = objectOfOption(c.option);
-        if (id !== null && state.objects[id]?.zone === 'battlefield') {
+        // CR 400.7: a card that left the graveyard (or a permanent that left the battlefield) since the vote is a new object, which the old id no longer names.
+        const zone = id === null ? undefined : state.objects[id]?.zone;
+        if (id !== null && (zone === 'battlefield' || zone === 'graveyard')) {
           votes.set(id, (votes.get(id) ?? 0) + 1);
         }
       }
@@ -1607,6 +1609,24 @@ export function resolvePlayers(
         state,
         selector.of.flatMap((member) => resolvePlayers(state, member, ctx, targets)),
       );
+    case 'eachControllerOf': {
+      // CR 109.4, 102.2, 608.2c (Sudden Salvation): the players who control at least one of the permanents just moved that is still on the battlefield, each once.
+      const controllers = new Set<SeatId>();
+      for (const id of resolveRef(state, selector.of, ctx, targets)) {
+        const obj = state.objects[id];
+        if (obj?.zone !== 'battlefield') continue;
+        controllers.add(controllerOf(state, obj));
+      }
+      return apnapOrder(
+        state,
+        seatsInOrder(state, ctx.controller).filter(
+          (seat) =>
+            controllers.has(seat) &&
+            (selector.opponentsOnly !== true || seat !== ctx.controller) &&
+            !getSeat(state, seat).hasLost,
+        ),
+      );
+    }
     case 'controllerOf':
     case 'ownerOf': {
       return resolveRef(state, selector.of, ctx, targets).flatMap((id) => {
@@ -1928,6 +1948,7 @@ export function isPlayerSelector(sel: ObjectSelector | PlayerSelector): sel is P
     sel.kind === 'eachPlayerWithFewerThanMost' ||
     sel.kind === 'all' ||
     sel.kind === 'controllerOf' ||
+    sel.kind === 'eachControllerOf' ||
     sel.kind === 'ownerOf' ||
     sel.kind === 'defendingPlayer' ||
     sel.kind === 'playerToYourRight' ||

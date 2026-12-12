@@ -37,7 +37,7 @@ import {
   printedCard,
   setObject,
 } from '../state/ops';
-import type { GameObject, GameState, ResolutionContext } from '../state/types';
+import type { CopySpellExcept, GameObject, GameState, ResolutionContext } from '../state/types';
 import { becameTargetEvents } from './becomes-target';
 import { type CopyCandidateQuery, copyCandidates } from './copy-candidates';
 import { extraCopiesFor } from './copy-extra';
@@ -225,6 +225,7 @@ function copyObject(
   controller: GameObject['controller'],
   retarget?: ObjectId,
   gains?: readonly Ability[],
+  except?: CopySpellExcept,
 ): GameObject | null {
   const card = printedCard(original);
   const stack = original.stack;
@@ -298,6 +299,8 @@ function copyObject(
       ...(stack.alt === undefined ? {} : { alt: stack.alt }),
       // Nalfeshnee (CR 707.10f, 613.1f): what the token the copy becomes has.
       ...(gains === undefined ? {} : { permanentGains: gains }),
+      // Donal (CR 707.9b, 707.10f): the exceptions are part of the copiable values of the copy.
+      ...(except === undefined ? {} : { copyExcept: except }),
     },
   };
 }
@@ -318,7 +321,7 @@ function makeCopy(
   const [timestamp, s2] = allocateTimestamp(s1);
   // D-438 (CR 707.10): "that player copies that spell": the copy belongs to the player who has it put onto the stack.
   const copier = ins.controller ?? res.controller;
-  const copy = copyObject(original, id, timestamp, copier, ins.retarget, ins.gains);
+  const copy = copyObject(original, id, timestamp, copier, ins.retarget, ins.gains, ins.except);
   if (copy === null) return done(state);
   const placed = addToZone(setObject(s2, copy), 'stack', null, id);
   // Spinerock Tyrant (CR 707.10, 613.1f): "those spells gain wither": the copy has the keywords too.

@@ -735,6 +735,39 @@ function lowerCantBeRegenerated(
     return refuse(sentence);
   }
   if (clause.condition !== undefined || clause.duration !== undefined) return refuse(sentence);
+  // Kirtar's Wrath (CR 614.1a, 608.2c): "Destroy all creatures. They can't be regenerated. If ..., instead destroy all creatures, then create ... Creatures destroyed this way can't be
+  // regenerated.": the last sentence is about the destroy of the replacement too, which is the first effect of the replacement of the conditional before it.
+  const swapped = previous?.effects[0];
+  if (
+    before?.instead === true &&
+    previous?.effects.length === 1 &&
+    swapped?.kind === 'conditional' &&
+    swapped.else?.kind === 'destroy' &&
+    swapped.else.cantBeRegenerated === true &&
+    swapped.effect.kind === 'sequence' &&
+    swapped.effect.effects[0]?.kind === 'destroy' &&
+    swapped.effect.effects[0].cantBeRegenerated !== true
+  ) {
+    const replacement = before.clauses[0];
+    const plural = clause.args.plural;
+    const ofMany = replacement?.verb === 'destroy' && replacement.args.objects?.kind === 'noun';
+    if (!ofMany || (plural?.kind === 'flag' && plural.value !== true)) return refuse(sentence);
+    if (replacement.args.objects?.kind === 'noun' && replacement.args.objects.plural !== true) {
+      return refuse(sentence);
+    }
+    const [first, ...tail] = swapped.effect.effects;
+    if (first?.kind !== 'destroy') return refuse(sentence);
+    return {
+      ok: true,
+      value: [
+        {
+          ...swapped,
+          effect: { ...swapped.effect, effects: [{ ...first, cantBeRegenerated: true }, ...tail] },
+        },
+      ],
+      rule: clause.rule,
+    };
+  }
   const [destroy, ...others] = before?.clauses ?? [];
   const objects = destroy?.args.objects;
   const [effect, ...rest] = previous?.effects ?? [];
@@ -933,6 +966,49 @@ function lowerCombatDamageSelfPlayerTurn(
         kind: 'delayedCombatDamage',
         objects: { kind: 'this' },
         until: 'endOfTurn',
+        effect: oneEffect(inner.value),
+      },
+    ],
+    replaceable: false,
+  });
+  return { last: i };
+}
+
+/**
+ * "Until end of turn, whenever a creature you control deals combat damage to a player, put a loyalty counter on ~." (Dovin, Grand Arbiter; CR 603.7, 603.7c, 603.2c, 510.3a, 514.2): the
+ * sentence is what a delayed triggered ability does, for the turn, which the engine's `delayedCombatDamageTurn` creates: it triggers for each creature of the controller that deals combat
+ * damage to a player. The sentence names no target of its own, and a test, a "you may" or a "where X" in it is not read inside it.
+ */
+function lowerCombatDamageCreaturePlayerTurn(
+  sentence: IrSentence,
+  i: number,
+  steps: Step[],
+  ctx: LowerContext,
+): StepResult {
+  const stop = (failed: LowerFailure): StepResult => ({ stopped: failed });
+  const blocked = missingFeatures(['effect:delayedCombatDamageTurn']);
+  if (blocked.length > 0) return stop({ ...refuse(sentence), needs: blocked });
+  if (
+    ctx.owner !== 'ability' ||
+    ctx.selfGone ||
+    sentence.condition !== undefined ||
+    sentence.where !== undefined ||
+    sentence.reflexive === true ||
+    sentence.instead === true ||
+    sentence.clauses.some((c) => c.optional || c.condition !== undefined)
+  ) {
+    return stop(refuse(sentence));
+  }
+  const before = ctx.targets.length;
+  const inner = lowerClauses(sentence.clauses, ctx);
+  if (!inner.ok) return stop(inner);
+  // What the ability does reads nothing the ability chose (CR 603.7c): no target of its own.
+  if (ctx.targets.length !== before) return stop(refuse(sentence));
+  steps.push({
+    effects: [
+      {
+        kind: 'delayedCombatDamageTurn',
+        filter: { types: ['creature'], controller: 'you' },
         effect: oneEffect(inner.value),
       },
     ],
@@ -5362,6 +5438,9 @@ function lowerStep(
     if (step === 'combatDamageSelfPlayerTurn') {
       return lowerCombatDamageSelfPlayerTurn(sentence, i, steps, ctx);
     }
+    if (step === 'combatDamageCreaturePlayerTurn') {
+      return lowerCombatDamageCreaturePlayerTurn(sentence, i, steps, ctx);
+    }
     // Human Torch: only what a payment bought (`lowerMayPay`) is read; on its own the sentence is not.
     if (step === 'combatDamageSelfOpponentTurn') return stop(refuse(sentence));
     const blocked = missingFeatures(['effect:delayedTrigger']);
@@ -5504,8 +5583,13 @@ function lowerStep(
   const regenerated = lowerCantBeRegenerated(sentence, sentences[i - 1], steps[steps.length - 1]);
   if (regenerated !== null) {
     if (!regenerated.ok) return stop(regenerated);
+    // The destroy stays one instruction an "instead" sentence can replace (Kirtar's Wrath); the sentence that marks the replacement too is not replaceable.
+    const stays = steps[steps.length - 1]?.replaceable === true;
     steps.pop();
-    steps.push({ effects: regenerated.value, replaceable: false });
+    steps.push({
+      effects: regenerated.value,
+      replaceable: stays && sentences[i - 1]?.instead !== true,
+    });
     return { last: i };
   }
   // "Choose a color. Target player adds three mana of the chosen color for each artifact sacrificed this way." (D-585, CR 608.2d, 106.4, 605.1a): the two sentences are one `chooseOne`.

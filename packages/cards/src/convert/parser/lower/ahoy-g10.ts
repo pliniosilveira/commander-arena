@@ -54,3 +54,43 @@ export function revealEachTokenLowering(
 }
 
 export const AHOY_G10_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [CONVOKERS_CONNIVE];
+
+/**
+ * "Each player reveals the top card of their library. For each creature card revealed this way, create a token that's a copy of that card, except ... If no creature cards were revealed this
+ * way, return ~ to its owner's hand": the engine's `revealTopBranches` of each player, one branch for the creature cards whose copy the controller of the spell creates (`asController`, the
+ * card of the branch is `moved`), and `ifNoMatch` returning the spell. Only in the text of a spell.
+ */
+export function revealCopyCreaturesLowering(
+  lowerToken: (clause: IrClause, ctx: LowerContext) => LowerResult<Effects>,
+): Lowering<IrClause, Effects> {
+  return {
+    head: 'revealCopyCreatures',
+    id: 'lower.reveal-copy-creatures',
+    needs: ['effect:revealTopBranches', 'effect:createToken', 'effect:returnThisSpellToHand'],
+    lower(clause, ctx) {
+      if (ctx.owner !== 'spell') return failure(clause);
+      const token = arg(clause, 'token');
+      if (token?.kind !== 'token') return failure(clause);
+      const made = lowerToken(
+        { ...clause, verb: 'createToken', args: { token } },
+        { ...ctx, chosenExiled: true },
+      );
+      if (!made.ok) return made;
+      const [only, ...rest] = made.value;
+      if (only === undefined || rest.length > 0) return failure(clause);
+      const onMatch: Effect = only;
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'revealTopBranches',
+            player: { kind: 'eachPlayer' },
+            branches: [{ ifMatches: { types: ['creature'] }, onMatch, asController: true }],
+            ifNoMatch: { kind: 'returnThisSpellToHand' },
+          },
+        ],
+        rule: clause.rule,
+      };
+    },
+  };
+}

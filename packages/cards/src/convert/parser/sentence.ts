@@ -297,6 +297,8 @@ const LEAD_CONDITIONS = [
   'condition.discarded-spell-this-way',
   // Federation Fleet deck, group D: "If you put two or more +1/+1 counters on creatures this way, draw a card." after counters put on creatures.
   'condition.put-counters-this-way',
+  // Flood of Tears: "If you return four or more nontoken permanents you control this way, you may put a permanent card from your hand onto the battlefield." after a return to hand.
+  'condition.returned-own-nontoken-this-way',
   // Lorehold group 1: "If you search your library this way, shuffle." after a search.
   'condition.searched-this-way',
   // Mr. Foxglove: "If you didn't draw cards this way, you may put a creature card from your hand onto the battlefield." after a draw.
@@ -862,6 +864,16 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
       step: 'combatDamageSelfPlayerTurn' as const,
       whose: 'you' as const,
     })),
+    // Dovin, Grand Arbiter (CR 603.7, 603.2c, 510.3a, 514.2): each creature the controller has that deals combat damage to a player, for the rest of the turn.
+    map(
+      literal(
+        'until end of turn, whenever a creature you control deals combat damage to a player, ',
+      ),
+      () => ({
+        step: 'combatDamageCreaturePlayerTurn' as const,
+        whose: 'you' as const,
+      }),
+    ),
     // T'Pring, Never Parted (CR 701.14, 603.7, 603.10a): the creatures that fought this way, for the rest of the turn.
     map(literal('whenever a creature that fought this way dies this turn, '), () => ({
       step: 'fightersDie' as const,
