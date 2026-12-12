@@ -2120,6 +2120,7 @@ describe('unmatched abilities', () => {
       'effect.each-player-chooses-destroy-chosen',
       'effect.starting-with-you-each-player-chooses-destroy',
       'effect.reveal-until-shuffle-rest',
+      'effect.each-exiled-controller-reveals-until-puts',
       'effect.copy-this-spell-twice',
       'effect.each-player-shuffles-hand-graveyard-draws',
       'effect.each-player-shuffles-graveyard-into-library',

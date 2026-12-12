@@ -3,8 +3,8 @@
  */
 import type { IrClause } from '../ir/types';
 import { withoutZone } from '../rules/noun/phrases';
-import { arg, type Effects, failure } from './clauses';
-import { lowerFilter } from './nouns';
+import { arg, type Effects, failure, operand } from './clauses';
+import { lowerFilter, playerSelectorOf } from './nouns';
 import type { Lowering } from './types';
 
 /**
@@ -34,6 +34,41 @@ const REVEAL_UNTIL_SHUFFLE_REST: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "For each creature exiled this way, its controller reveals cards from the top of their library until they reveal a creature card, puts that card onto the battlefield, then puts the rest on
+ * the bottom of their library in a random order." (Chaos Mutation, CR 701.20, 401.5, 608.2h): the engine's `forEachPlayer` over the controllers of the creatures (read as they last were),
+ * each doing the `revealUntil` of their own library as themselves (`runsAs: 'each'`), the rest going to the bottom in a random order (the engine's default).
+ */
+const EACH_EXILED_CONTROLLER_REVEALS_UNTIL_PUTS: Lowering<IrClause, Effects> = {
+  head: 'eachExiledControllerRevealsUntilPuts',
+  id: 'lower.each-exiled-controller-reveals-until-puts',
+  needs: ['effect:revealUntil', 'effect:forEachPlayer'],
+  lower(clause, ctx) {
+    const player = operand(clause, 'player');
+    const card = arg(clause, 'card');
+    if (player?.kind !== 'noun' || card?.kind !== 'noun') return failure(clause);
+    // Only after an instruction that exiled the creatures its controller is about.
+    if (ctx.lastEffectKind !== 'exile') return failure(clause);
+    const players = playerSelectorOf(player, ctx);
+    if (!players.ok) return players;
+    const filter = lowerFilter({ ...card, filter: withoutZone(card.filter) });
+    if (!filter.ok) return filter;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'forEachPlayer',
+          players: players.value,
+          runsAs: 'each',
+          effect: { kind: 'revealUntil', filter: filter.value, put: 'battlefield' },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const REVEAL_UNTIL_SHUFFLE_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_UNTIL_SHUFFLE_REST,
+  EACH_EXILED_CONTROLLER_REVEALS_UNTIL_PUTS,
 ];
