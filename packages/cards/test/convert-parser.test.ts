@@ -1238,6 +1238,8 @@ describe('unmatched abilities', () => {
       'effect.each-player-chooses-a-party-and-sacrifices-the-rest',
       'effect.gain-keyword-and-ability',
       'effect.lead-pump-gain-keyword-and-ability',
+      'effect.gains-triggered-ability-until-end-of-turn',
+      'effect.gain-ability-all-until-end-of-turn',
       'effect.gain-life-and-draw-equal',
       'effect.draw-and-lose-life-equal',
       'effect.greatest-discarders-lose-life',

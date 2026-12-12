@@ -203,6 +203,7 @@ import { FLORIAN_EFFECT_RULES } from './florian';
 import { FOOD_D_EFFECT_RULES } from './food-d';
 import { FRIEND_OR_FOE_EFFECT_RULES } from './friend-or-foe';
 import { GAIN_RULES } from './gain';
+import { GAIN_ABILITY_TRAILING_EFFECT_RULES } from './gain-ability-trailing';
 import { GAIN_KEYWORD_ABILITY_EFFECT_RULES } from './gain-keyword-ability';
 import { GAIN_KEYWORD_CHOICE_EFFECT_RULES } from './gain-keyword-choice';
 import { GAIN_LIFE_AND_DRAW_EFFECT_RULES } from './gain-life-and-draw';
@@ -2190,6 +2191,8 @@ export const EFFECT_RULES = [
   // Stick Together (CR 700.8d): "each player chooses a party from among creatures they control, then sacrifices the rest" (read quietly: it starts like the other "each player" rules).
   ...PARTY_EFFECT_RULES,
   ...GAIN_KEYWORD_ABILITY_EFFECT_RULES,
+  // Undying Malice: a triggered ability given for the turn, the duration at the end of the sentence.
+  ...GAIN_ABILITY_TRAILING_EFFECT_RULES,
   // Quandrix Unlimited deck, group D2: "you gain life and draw cards equal to its power".
   ...GAIN_LIFE_AND_DRAW_EFFECT_RULES,
   ...SCYTHE_SPECTER_EFFECT_RULES,
