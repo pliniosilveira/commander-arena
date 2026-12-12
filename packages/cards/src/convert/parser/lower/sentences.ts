@@ -677,6 +677,39 @@ function lowerCantBeRegenerated(
     return refuse(sentence);
   }
   if (clause.condition !== undefined || clause.duration !== undefined) return refuse(sentence);
+  // Kirtar's Wrath (CR 614.1a, 608.2c): "Destroy all creatures. They can't be regenerated. If ..., instead destroy all creatures, then create ... Creatures destroyed this way can't be
+  // regenerated.": the last sentence is about the destroy of the replacement too, which is the first effect of the replacement of the conditional before it.
+  const swapped = previous?.effects[0];
+  if (
+    before?.instead === true &&
+    previous?.effects.length === 1 &&
+    swapped?.kind === 'conditional' &&
+    swapped.else?.kind === 'destroy' &&
+    swapped.else.cantBeRegenerated === true &&
+    swapped.effect.kind === 'sequence' &&
+    swapped.effect.effects[0]?.kind === 'destroy' &&
+    swapped.effect.effects[0].cantBeRegenerated !== true
+  ) {
+    const replacement = before.clauses[0];
+    const plural = clause.args.plural;
+    const ofMany = replacement?.verb === 'destroy' && replacement.args.objects?.kind === 'noun';
+    if (!ofMany || (plural?.kind === 'flag' && plural.value !== true)) return refuse(sentence);
+    if (replacement.args.objects?.kind === 'noun' && replacement.args.objects.plural !== true) {
+      return refuse(sentence);
+    }
+    const [first, ...tail] = swapped.effect.effects;
+    if (first?.kind !== 'destroy') return refuse(sentence);
+    return {
+      ok: true,
+      value: [
+        {
+          ...swapped,
+          effect: { ...swapped.effect, effects: [{ ...first, cantBeRegenerated: true }, ...tail] },
+        },
+      ],
+      rule: clause.rule,
+    };
+  }
   const [destroy, ...others] = before?.clauses ?? [];
   const objects = destroy?.args.objects;
   const [effect, ...rest] = previous?.effects ?? [];
@@ -5383,8 +5416,10 @@ function lowerStep(
   const regenerated = lowerCantBeRegenerated(sentence, sentences[i - 1], steps[steps.length - 1]);
   if (regenerated !== null) {
     if (!regenerated.ok) return stop(regenerated);
+    // The destroy stays one instruction an "instead" sentence can replace (Kirtar's Wrath); the sentence that marks the replacement too is not replaceable.
+    const stays = steps[steps.length - 1]?.replaceable === true;
     steps.pop();
-    steps.push({ effects: regenerated.value, replaceable: false });
+    steps.push({ effects: regenerated.value, replaceable: stays && sentences[i - 1]?.instead !== true });
     return { last: i };
   }
   // "Choose a color. Target player adds three mana of the chosen color for each artifact sacrificed this way." (D-585, CR 608.2d, 106.4, 605.1a): the two sentences are one `chooseOne`.
