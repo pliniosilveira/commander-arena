@@ -135,6 +135,9 @@ export function lowerAmount(
       }
       const defined = ctx.xIs;
       if (defined !== null) {
+        // An X defined "as you activate this ability" is the number of targets only.
+        if (defined.amount.kind === 'asActivated')
+          return { ok: false, needs: [], at: amount.span, rule };
         // CR 107.3c: X is what the text defines it as, wherever the sentence reads it.
         defined.used = true;
         ctx.xIs = null;
@@ -1037,6 +1040,12 @@ export function lowerAmount(
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'commanderColors' }, rule };
     }
+    case 'asActivated': {
+      // CR 602.2b, 107.3c (Endurance Bobblehead): read as the ability is activated, which only the number of targets of an activated ability does (`asActivatedX`); anywhere else the
+      // text would be read when the ability resolves, so it is refused.
+      if (!ctx.asActivatedX) return { ok: false, needs: [], at: amount.span, rule };
+      return lowerAmount(amount.of, ctx, rule);
+    }
     case 'half': {
       const blocked = needs('half');
       if (blocked !== null) return blocked;
@@ -1435,6 +1444,7 @@ function staticCannotRead(f: IrNoun['filter'], keywords = false): boolean {
     f.attackingOpponents !== undefined ||
     f.attackingOrBlocking === true ||
     f.blocking === true ||
+    f.blockingAttached === true ||
     f.unblocked === true ||
     f.attacking === true ||
     f.manaValueX === true ||

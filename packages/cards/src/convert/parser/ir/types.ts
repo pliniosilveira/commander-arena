@@ -414,6 +414,8 @@ export interface IrFilter {
   readonly notAttacking?: true;
   /** "blocking creatures" (CR 509.1g): creatures declared as blockers that are still in combat. */
   readonly blocking?: true;
+  /** "creature that's blocking equipped creature" (Plasma Caster, CR 509.1g, 301.5): a creature blocking the creature the source Equipment or Aura is attached to. */
+  readonly blockingAttached?: true;
   /** "unblocked creatures" (Inkfathom Witch, CR 509.1h): attackers no creature blocked, once the blockers are declared. */
   readonly unblocked?: true;
   /**
@@ -948,6 +950,9 @@ export type IrAmount =
   | { readonly kind: 'affectedControllerPoison'; readonly span: Span }
   // "for each player who lost life this turn", "the number of your opponents who were dealt combat damage by ~ this turn" (CR 102.1): the players the noun names
   | { readonly kind: 'playerCount'; readonly of: IrNoun; readonly span: Span }
+  // "where X is the number of Bobbleheads you control as you activate this ability" (Endurance Bobblehead, CR 602.2b, 107.3c): the amount is read as the ability is activated, which only the
+  // number of targets of an activated ability ("up to X target creatures") reads; every other reading refuses it
+  | { readonly kind: 'asActivated'; readonly of: IrAmount; readonly span: Span }
   // "half the number of Zombies you control, rounded down" (CR 107.1a: the rounding is stated)
   | {
       readonly kind: 'half';

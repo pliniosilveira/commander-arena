@@ -49,4 +49,37 @@ export const NOUN_THE_CHOSEN_CARDS = defineRule<IrNoun>({
   ),
 });
 
-export const HASHATON_G8_NOUN_RULES = [NOUN_THE_CHOSEN_CARDS];
+/**
+ * `noun.the-chosen-creature`: "the chosen creature" (Plasma Caster: "Choose target creature that's blocking equipped creature. Flip a coin. If you win the flip, exile the chosen creature.";
+ * CR 608.2c, 601.2c, 115.1): the one creature an earlier "choose target creature" instruction of the text named. Like "it" it says nothing about the object: the binding pass makes it the target
+ * of that instruction. Not read: "the chosen creatures", another kind of permanent, "the chosen" alone, "chosen creature".
+ */
+export const NOUN_THE_CHOSEN_CREATURE = defineRule<IrNoun>({
+  id: 'noun.the-chosen-creature',
+  family: 'noun',
+  leading: ['the'],
+  cites: ['CR 608.2c (Resolving Spells and Abilities)', 'CR 115.1 (Targets)'],
+  examples: ['the chosen creature', 'The chosen creature'],
+  rejects: [
+    'the chosen creatures',
+    'the chosen',
+    'chosen creature',
+    'the chosen permanent',
+    "the chosen creature's",
+    'the chosen creature card',
+  ],
+  parse: node<RegExpExecArray, IrNoun>(
+    'noun.the-chosen-creature',
+    pattern(new RegExp(`the chosen creature${BOUNDARY}(?!['’])(?! card)`, 'iu')),
+    (m): Bare => ({
+      kind: 'noun',
+      det: 'anaphor',
+      filter: { raw: m[0] },
+      upTo: false,
+      plural: false,
+      other: false,
+    }),
+  ),
+});
+
+export const HASHATON_G8_NOUN_RULES = [NOUN_THE_CHOSEN_CARDS, NOUN_THE_CHOSEN_CREATURE];

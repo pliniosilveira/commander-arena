@@ -1466,6 +1466,51 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
   },
 });
 
+/**
+ * `amount.where-x-as-activated`: "where X is the number of Bobbleheads you control as you activate this ability" (Endurance Bobblehead; CR 107.3c, 602.2b): the same values as
+ * `amount.where-x`, read as the ability is activated, as the number of targets "up to X target creatures" has to be. The lowering reads it only there (an `asActivated` amount is refused
+ * anywhere else). Not read: "as you cast", "as it resolves", another ending, no value before the words.
+ */
+export const AMOUNT_WHERE_X_AS_ACTIVATED = defineRule<IrAmount>({
+  id: 'amount.where-x-as-activated',
+  family: 'amount',
+  leading: ['where'],
+  cites: [
+    'CR 107.3c (Numbers and Symbols)',
+    'CR 602.2b (Activating Activated Abilities)',
+    'CR 603.3d (Handling Triggered Abilities)',
+  ],
+  examples: [
+    'where X is the number of Bobbleheads you control as you activate this ability',
+    'where X is the number of creatures you control as you activate this ability',
+    'where X is the number of Zombies you control as you activate this ability',
+  ],
+  rejects: [
+    'where X is the number of Bobbleheads you control as you cast this spell',
+    'where X is the number of Bobbleheads you control as you activate it',
+    'where X is the number of Bobbleheads you control',
+    'where X is as you activate this ability',
+    'where X is the number of Bobbleheads you control as you activate this abilities',
+  ],
+  parse: (ctx, pos) => {
+    const head = pattern(/where X is /)(ctx, pos);
+    if (!head.ok) return head;
+    const value = VALUE('amount.where-x-as-activated')(ctx, head.pos);
+    if (!value.ok) return value;
+    const tail = pattern(/ as you activate this ability(?![\p{L}\p{N}])/iu)(ctx, value.pos);
+    if (!tail.ok) return tail;
+    return {
+      ok: true,
+      value: {
+        kind: 'asActivated',
+        of: value.value,
+        span: { start: pos, end: tail.pos },
+      },
+      pos: tail.pos,
+    };
+  },
+});
+
 const SINGLE_TYPE = '(?:creature|permanent|artifact|enchantment|land|planeswalker)';
 
 /**
@@ -1816,7 +1861,7 @@ export const AMOUNT_FOR_EACH_THIS_WAY = defineRule<IrAmount>({
   },
 });
 
-export const VALUE_AMOUNT_RULES = [AMOUNT_EQUAL_TO, AMOUNT_WHERE_X];
+export const VALUE_AMOUNT_RULES = [AMOUNT_EQUAL_TO, AMOUNT_WHERE_X_AS_ACTIVATED, AMOUNT_WHERE_X];
 export const FOR_EACH_VALUE_RULES = [
   AMOUNT_FOR_EACH_COUNTER,
   AMOUNT_FOR_EACH_COUNTER_KIND,

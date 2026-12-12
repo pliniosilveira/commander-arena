@@ -172,6 +172,7 @@ import { ENDURING_EFFECT_RULES } from './enduring';
 import { ENDURING_SAGAS_EFFECT_RULES } from './enduring-sagas';
 import { ENTERS_WITH_ADDITIONAL_EFFECT_RULES } from './enters-with-additional';
 import { ESPERS_EFFECT_RULES } from './espers';
+import { EXCESS_TREASURE_EFFECT_RULES } from './excess-treasure';
 import { EFFECT_EXILE_ALL_AND_GRAVEYARDS } from './exile-all-graveyards';
 import { EXILE_COUNTERS_EFFECT_RULES } from './exile-counters';
 import { EXILE_ONE_PER_CARD_TYPE_EFFECT_RULES } from './exile-one-per-card-type';
@@ -372,6 +373,7 @@ import { PLAYER_CHOOSES_ATTACKER_EFFECT_RULES } from './player-chooses-attacker'
 import { PLAYER_MANA_ABILITY_EFFECT_RULES } from './player-mana-ability';
 import { PLAYER_PROTECTION_COLOR_EFFECT_RULES } from './player-protection-color';
 import { PLAYER_PUTS_GRAVEYARD_CARD_EFFECT_RULES } from './player-puts-graveyard-card';
+import { PLAYER_THREE_TOKENS_EFFECT_RULES } from './player-three-tokens';
 import { PLAYERS_PUT_FROM_HAND_EFFECT_RULES } from './players-put-from-hand';
 import { PLOTTED_EFFECT_RULES } from './plotted';
 import { POPULATE_EFFECT_RULES } from './populate';
@@ -979,6 +981,8 @@ export const EFFECT_EXILE = defineRule<Clauses>({
             'noun.target-creature-attacking-you',
             // Summary Dismissal (CR 406.1, 405.1): "exile all other spells", every spell on the stack but this one.
             'noun.all-other-spells',
+            // Plasma Caster (CR 608.2c): "exile the chosen creature", the target an earlier "choose target creature" named.
+            'noun.the-chosen-creature',
           ],
           'effect.exile',
         ),
@@ -2693,6 +2697,8 @@ export const EFFECT_RULES = [
   EFFECT_CHOOSE_CREATURE_TYPE,
   // Before `effect.player` and `effect.draw`: "you draw a card" is a prefix of the delayed draw (stage P26).
   ...DELAYED_RULES,
+  // Overencumbered: "enchanted opponent creates a Clue token, a Food token, and a Junk token" starts like `effect.player`, and is tried first.
+  ...PLAYER_THREE_TOKENS_EFFECT_RULES,
   EFFECT_PLAYER,
   EFFECT_DRAW,
   // CR 701.49: "Venture into the dungeon."
@@ -2770,4 +2776,6 @@ export const EFFECT_RULES = [
   ...ENCHANT_ONLY_RIDER_EFFECT_RULES,
   // Virtue and Valor deck, group B (Liberated Livestock): "For each of those tokens, you may put an Aura card from your hand and/or graveyard onto the battlefield attached to it."
   ...OBSCURA_G2_LATE_EFFECT_RULES,
+  // Science! (Fallout) deck (Bottle-Cap Blast): "If excess damage was dealt to a permanent this way, create that many tapped Treasure tokens."
+  ...EXCESS_TREASURE_EFFECT_RULES,
 ];

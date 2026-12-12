@@ -1978,6 +1978,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attacking',
     'notAttacking',
     'blocking',
+    // CR 509.1g, 301.5 (Plasma Caster): `ObjectFilter.blockingAttached`, a creature blocking the creature the source is attached to.
+    'blockingAttached',
     // CR 509.1h (UNVERIFIED number; Ninjutsu): `ObjectFilter.unblocked`, an attacker no creature blocked.
     'unblocked',
     'powerLessThanSource',
@@ -3894,6 +3896,8 @@ export const SELECTOR_KINDS = [
   'notAttacking',
   /** "Blocking creatures" (CR 509.1g): the engine's `ObjectFilter.blocking`. */
   'blocking',
+  /** "Creature blocking equipped creature" (Plasma Caster, CR 509.1g, 301.5): the engine's `ObjectFilter.blockingAttached`. */
+  'blockingAttached',
   /** "Unblocked attackers" (Ninjutsu, CR 509.1h unverified): the engine's `ObjectFilter.unblocked`. */
   'unblocked',
   /** "With power less than this creature's power" (CR 702.134a, D-120): the engine's `ObjectFilter.powerLessThanSource`. */

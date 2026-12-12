@@ -1604,6 +1604,12 @@ export interface ObjectFilter {
    */
   readonly blocking?: true;
   /**
+   * Only creatures blocking the creature this Equipment or Aura is attached to (CR 509.1g, 301.5, 303.4: Plasma Caster, "target creature that's blocking equipped creature"): a creature
+   * declared as a blocker that is still in combat and blocks the permanent the source is attached to. Read where `blocking` is read, and refused where it is refused; with the source
+   * attached to nothing, or no combat, nothing matches.
+   */
+  readonly blockingAttached?: true;
+  /**
    * Only unblocked attackers (CR 509.1h): a creature declared as an attacker that is still in combat and no creature blocked, once the blockers are declared (the declare blockers step
    * and later; before it no attacker is unblocked). Read where `attacking` is read, and refused where it is refused. UNVERIFIED rule number: the CR text is not in the repository.
    * The engine writes it for the return cost of Ninjutsu.
@@ -2668,6 +2674,8 @@ export interface TargetSpec {
    * targets as this amount is as the ability is put on the stack (none to that many); the number is fixed then, and the engine writes it into `max` (and a `min` of 0) of the ability that
    * goes on the stack. The amount reads the game only (no target, no announced X; the enters trigger of the permanent itself may read `enteredX`, CR 107.3m, "support X"): a count of objects, of opponents, and what is made of them. With 0 the ability has no target and, having
    * nothing else to do for it, is not put on the stack. Only a slot of a triggered ability, with `min` and `max` left out.
+   * An activated ability reads it as it is activated (CR 602.2b, Endurance Bobblehead: "up to X target creatures you control, where X is the number of Bobbleheads you control as you activate this ability"): the slot is none to
+   * that many, and with 0 it has no target to choose, but the ability is still activated.
    */
   readonly upToAmount?: Amount;
   /**
