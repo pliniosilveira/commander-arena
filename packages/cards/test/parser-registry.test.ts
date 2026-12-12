@@ -2555,6 +2555,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.all-permanents-of-target-player': spell((e) => `Tap ${e}.`),
   'noun.all-attacked-this-turn': spell((e) => `Untap ${e}.`),
   'noun.all-with-power-above-target': spell((e) => `Destroy ${e}.`),
+  'noun.all-with-power-below-chosen': spell((e) => `Choose target creature you control. Destroy ${e}.`),
   // Abzan Armor, group C (Expel the Interlopers, Reunion of the House, Will of the Abzan).
   'noun.all-with-power-at-least-chosen-number': spell(
     (e) => `Choose a number between 0 and 10. Destroy ${e}.`,

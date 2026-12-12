@@ -109,6 +109,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:anyOf',
   'selector:controllerRef',
   'selector:powerGreaterThan',
+  'selector:powerLessThan',
   'selector:sameNameAs',
   'selector:eachPlus',
   'selector:bound',
@@ -269,6 +270,7 @@ function lowerFilterAt(
   if (typeof filter.controller === 'object') return bad(['selector:controllerRef']);
   // CR 208.1, 608.2c: "with power greater than target creature's power" is read by the group of an effect (`selectorOf`), where the targets are known.
   if (filter.powerGreaterThanNoun !== undefined) return bad(['selector:powerGreaterThan']);
+  if (filter.powerLessThanNoun !== undefined) return bad(['selector:powerLessThan']);
   if (filter.sameNameAsNoun !== undefined) return bad(['selector:sameNameAs']);
   // Reunion of the House (CR 208.1): "with total power 10 or less" is a limit on the targets of a slot together, which `declareTarget` takes off the filter first.
   if (filter.totalPowerAtMost !== undefined) return bad(['selector:totalPowerAtMost']);
@@ -2176,6 +2178,23 @@ function selectorOf(
       return {
         ok: true,
         value: { kind: 'each', filter: { ...plain.value, powerGreaterThan: named.value } },
+        rule: noun.rule,
+      };
+    }
+    // "Each creature with power less than that creature's power" (Mandate of Abaddon, CR 208.1, 608.2c): as above, the engine's `powerLessThan` of the creature.
+    const lessNoun = noun.filter.powerLessThanNoun;
+    if (lessNoun !== undefined) {
+      const refused = gate(noun, ['selector:powerLessThan']);
+      if (refused !== null) return refused;
+      const named = selectorOf(lessNoun, ctx);
+      if (!named.ok) return named;
+      if (named.value.kind !== 'target') return failure(lessNoun, []);
+      const { powerLessThanNoun: _bound, ...rest } = noun.filter;
+      const plain = lowerFilterAt(rest, noun, false);
+      if (!plain.ok) return plain;
+      return {
+        ok: true,
+        value: { kind: 'each', filter: { ...plain.value, powerLessThan: named.value } },
         rule: noun.rule,
       };
     }

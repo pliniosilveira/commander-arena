@@ -343,16 +343,19 @@ export function checkFilter(
       checkRef(f.powerGreaterThan, 'object', `${path}.powerGreaterThan`, ownerScope, out);
     }
   }
-  // CR 208.1, 608.2c (Kamiz, Obscura Oculus): "with lesser power" names an object the effect knows and is read where a `chooseObjects` chooses (`where.powerLessThanOk`).
+  // CR 208.1, 608.2c (Kamiz, Obscura Oculus, Mandate of Abaddon): "with lesser power" names an object the effect knows and is read where a `chooseObjects` chooses or an `each` selector selects (`where.powerLessThanOk`).
   if (f.powerLessThan !== undefined) {
     if (ownerScope === undefined || where.powerLessThanOk !== true) {
       issue(
         out,
         `${path}.powerLessThan`,
-        'powerLessThan is only read in the filter of a chooseObjects effect',
+        "powerLessThan is only read in the filter of a chooseObjects effect or in the 'each' selector of an effect",
       );
     } else {
       checkRef(f.powerLessThan, 'object', `${path}.powerLessThan`, ownerScope, out);
+    }
+    if (f.power !== undefined) {
+      issue(out, `${path}.power`, 'powerLessThan replaces power: set one of them');
     }
   }
   // CR 208.1, 608.2c (Expel the Interlopers): "with power greater than or equal to the chosen number" reads the number an earlier `chooseNumber` of the same sequence chose.
@@ -2519,7 +2522,7 @@ export function checkObjectSelector(
 ): void {
   if (kindOf(sel) === 'each') {
     const each = sel as Extract<ObjectSelector, { kind: 'each' }>;
-    checkFilter(each.filter, `${path}.filter`, out, scope);
+    checkFilter(each.filter, `${path}.filter`, out, scope, undefined, { powerLessThanOk: true });
     // D-151: "each other creature" besides the one an effect names.
     // D-650: "each other creature that's attacking ..." of an Aura's attack trigger: besides the creature the trigger is about.
     if (each.except?.kind === 'triggerSubject') {

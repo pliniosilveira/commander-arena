@@ -1752,7 +1752,9 @@ export interface ObjectFilter {
   /**
    * "Choose another attacking creature with lesser power" (CR 208.1, 608.2c, 608.2d; Kamiz, Obscura Oculus): the object's power as it is now is less than the power of the object this
    * reference names, read as the effect runs (after the instructions before it, so a +1/+1 counter that connive put on that object counts). Read only in the filter of a `chooseObjects`
-   * effect, which knows the targets; the object itself is never less than itself. An object with no power, or a reference that names nothing, matches nothing.
+   * effect, which knows the targets; the object itself is never less than itself. An object with no power, or a reference that names nothing, matches nothing. Also read in the filter
+   * of an `each` selector of an effect ("Destroy all creatures with power less than that creature's power", Mandate of Abaddon, CR 208.1, 608.2c), as `powerGreaterThan` is; `power` is not
+   * said with it there.
    */
   readonly powerLessThan?: ObjectRef;
   /**

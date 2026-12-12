@@ -698,6 +698,11 @@ export interface IrFilter {
    */
   readonly powerGreaterThanNoun?: IrNoun;
   /**
+   * "with power less than that creature's power" (Mandate of Abaddon, CR 208.1, 608.2c): the engine's `powerLessThan` of the object this noun is ("that creature", the antecedent of an
+   * earlier sentence, or a target of its own); the binding pass walks it as it walks `powerGreaterThanNoun`.
+   */
+  readonly powerLessThanNoun?: IrNoun;
+  /**
    * "all other cards with the same name as that card" (Echoing Return, CR 201.2, 608.2c): the engine's `sameNameAs` of the target this noun is. A target noun of its own, numbered with the
    * other targets of the text; the binding pass walks it as it walks `powerGreaterThanNoun`.
    */

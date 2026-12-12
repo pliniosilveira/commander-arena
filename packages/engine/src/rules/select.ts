@@ -1487,9 +1487,23 @@ export function resolveObjects(
       // D-151: "each other creature" besides the one the effect names (`except`), read now, with the targets.
       const left =
         selector.except === undefined ? [] : resolveObjects(state, selector.except, ctx, targets);
+      // CR 208.1, 608.2c (Mandate of Abaddon): "with power less than that creature's power", read now like `powerGreaterThan`: a power the creatures must stay under (a
+      // limit no power is under when the reference names nothing, so nothing matches).
+      let eachFilter = selector.filter;
+      if (eachFilter.powerLessThan !== undefined) {
+        const below =
+          resolveObjects(state, eachFilter.powerLessThan, ctx, targets)
+            .map((id) => powerOfObject(state, id))
+            .find((p) => p !== null) ?? null;
+        const { powerLessThan: _ref, ...rest } = eachFilter;
+        void _ref;
+        eachFilter = {
+          ...rest,
+          power: { cmp: 'atMost', value: below === null ? Number.MIN_SAFE_INTEGER : below - 1 },
+        };
+      }
       const matched = objectsInZone(state, zone).filter(
-        (id) =>
-          !left.includes(id) && matchesFilter(state, getObject(state, id), selector.filter, named),
+        (id) => !left.includes(id) && matchesFilter(state, getObject(state, id), eachFilter, named),
       );
       if (selector.plus === undefined) return matched;
       // CR 608.2c (Legions to Ashes): "the target and all tokens ... with the same name": the referenced object joins the set, once.
