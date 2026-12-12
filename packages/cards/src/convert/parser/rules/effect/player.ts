@@ -1751,6 +1751,24 @@ export const EFFECT_SHUFFLE = defineRule<Clauses>({
 });
 
 /**
+ * `effect.energy`: "get {E}{E}" with no subject: you get them (CR 107.14, 122.1). It is how "you may get {E}{E}" says it (Synth Eradicator), after the words that already name the player.
+ * Not read: a subject, "gets {E}", no {E} symbol, another kind of counter.
+ */
+export const EFFECT_ENERGY = defineRule<Clauses>({
+  id: 'effect.energy',
+  family: 'effect',
+  leading: ['get'],
+  cites: ['CR 107.14 (Energy)', 'CR 122.1 (Counters)'],
+  examples: ['get {E}{E}', 'get {E}', 'get six {E}', 'get that many {E}'],
+  rejects: ['gets {E}{E}', 'get', 'get {E', 'get two rad counters', 'get {R}{R}', 'get {E}{R}'],
+  parse: (ctx, pos) =>
+    map(
+      energyAction(impliedYou('effect.energy', pos), true, 'effect.energy'),
+      (clause): Clauses => [clause],
+    )(ctx, pos),
+});
+
+/**
  * `effect.rad`: "get two rad counters" with no subject: you get them (CR 122.1i, 728.1). It is how "you may get two rad counters" says it, after the words that already name the
  * player. Not read: a subject, "that many" is read as the amount of the event that caused the trigger, another kind of counter.
  */

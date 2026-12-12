@@ -992,6 +992,11 @@ function occurrences(
       return event.kind === 'investigated'
         ? [{ subject: null, seat: event.seat, player: event.seat, gainNth: event.nth }]
         : [];
+    case 'energyGained':
+      // CR 107.14, 603.2c: "one or more {E}": one occurrence for each getting of energy counters (an `energyChanged` event upward), however many counters.
+      return event.kind === 'energyChanged' && event.to > event.from
+        ? [{ subject: null, seat: event.seat, player: event.seat }]
+        : [];
     case 'lifeLost':
       // CR 119.3: one occurrence for each reduction of a life total (`lifeChanged` downward).
       return event.kind === 'lifeChanged' && event.to < event.from
@@ -1655,6 +1660,11 @@ function matches(
       if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
       if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
       return trigger.firstEachTurn !== true || occ.gainNth === 1;
+    case 'energyGained':
+      if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
+      if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
+      // CR 603.2: "during your turn" is the turn of the controller of this ability.
+      return trigger.duringTurn !== 'you' || state.turn.activeSeat === candidate.controller;
     case 'lifeLost':
       if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
       if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
@@ -2124,6 +2134,8 @@ function isRelevant(event: GameEvent): boolean {
       return true; // CR 119.9 (D-149)
     case 'investigated':
       return true; // CR 701.16a (issue 128)
+    case 'energyChanged':
+      return true; // CR 107.14: "whenever you get one or more {E}"
     case 'milled':
       return true; // CR 701.17a
     case 'lifeChanged':

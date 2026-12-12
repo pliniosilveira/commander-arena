@@ -1169,13 +1169,17 @@ function lowerMayPay(
       rest.length === 0 ? lowerReflexive(next, ctx) : lowerReflexiveBody(next, rest, ctx);
     if (!reflexive.ok) return reflexive;
     if (reflexive.value.kind !== 'reflexive') return refuse(next);
+    // Behemoth of Vault 0 (CR 603.12, 115.1): "you may pay an amount of {E} equal to target nonland permanent's mana value. When you do, destroy that permanent": "that permanent" is the
+    // target of the ability that made the offer, not one of the reflexive ability's own.
+    const carried = carryOfferTarget(reflexive.value, ctx);
+    if (!carried.ok) return carried.failure ?? refuse(next);
     return {
       ok: true,
       value: [
         {
           kind: 'mayPay',
           cost,
-          effect: { ...reflexive.value, afterPayment: true },
+          effect: { ...carried.value, afterPayment: true },
         },
       ],
       rule: clause.rule,
@@ -1205,6 +1209,32 @@ function lowerMayPay(
     ],
     rule: clause.rule,
   };
+}
+
+/**
+ * The reflexive ability after a payment, with the target of the ability that made the offer that it names written as `moved` (the engine's `reflexive.carriesTarget`, Behemoth of Vault 0;
+ * CR 603.12, 115.1). A reflexive ability that names none of the target is returned as it is. More than one target named, or one named by a reflexive ability that also has targets of its
+ * own, is not read.
+ */
+function carryOfferTarget(
+  reflexive: Extract<Effect, { kind: 'reflexive' }>,
+  ctx: LowerContext,
+):
+  | { readonly ok: true; readonly value: Extract<Effect, { kind: 'reflexive' }> }
+  | { readonly ok: false; readonly failure?: undefined } {
+  const own = new Set((reflexive.targets ?? []).map((t) => t.id));
+  const outer = ctx.targets.map((t) => t.id).filter((id) => !own.has(id));
+  const text = JSON.stringify(reflexive.effect);
+  const named = outer.filter((id) => text.includes(`{"kind":"target","id":"${id}"}`));
+  if (named.length === 0) return { ok: true, value: reflexive };
+  const [id] = named;
+  if (id === undefined || named.length > 1 || own.size > 0) return { ok: false };
+  const blocked = missingFeatures(['ability:reflexiveCarriesTarget', 'selector:moved']);
+  if (blocked.length > 0) return { ok: false };
+  const swap = JSON.parse(
+    text.replaceAll(`{"kind":"target","id":"${id}"}`, '{"kind":"moved"}'),
+  ) as Extract<Effect, { kind: 'reflexive' }>['effect'];
+  return { ok: true, value: { ...reflexive, effect: swap, carriesTarget: true } };
 }
 
 /**
@@ -1512,12 +1542,29 @@ function lowerPayEnergyAny(
     next === undefined ||
     next.instead === true ||
     next.clauses.some((c) => c.optional) ||
-    (next.where !== undefined && next.where.kind !== 'x') ||
-    i + 2 < sentences.length
+    (next.where !== undefined && next.where.kind !== 'x')
   ) {
     return refuse(sentence);
   }
   const reflexive = next.reflexive === true;
+  // "If you paid one or more {E} this way, shuffle your library, then exile that many cards from the top. You may play one of those cards ..." (Vault 112): the sentences after the
+  // first one that follows the payment are more of what the payment buys, each plain (no condition, no "where", no offer of its own), and run in the same resolution after it.
+  const rest = sentences.slice(i + 2);
+  if (
+    rest.length > 0 &&
+    (reflexive ||
+      rest.some(
+        (r) =>
+          r.condition !== undefined ||
+          r.where !== undefined ||
+          r.instead === true ||
+          r.reflexive === true ||
+          r.delayed !== undefined ||
+          r.clauses.some((c) => c.optional && c.verb !== 'playOneFree'),
+      ))
+  ) {
+    return refuse(sentence);
+  }
   if (reflexive ? next.condition !== undefined : next.condition?.test.kind !== 'didPrevious') {
     return refuse(sentence);
   }
@@ -1555,7 +1602,7 @@ function lowerPayEnergyAny(
   ctx.usesX = false;
   const wasPayEnergyX = ctx.payEnergyX;
   ctx.payEnergyX = true;
-  const after = lowerClauses(next.clauses, ctx);
+  const after = lowerClauses([...next.clauses, ...rest.flatMap((r) => r.clauses)], ctx);
   ctx.payEnergyX = wasPayEnergyX;
   const readX = ctx.usesX;
   ctx.usesX = usedX;
@@ -1638,6 +1685,8 @@ const MAY_KINDS: ReadonlySet<string> = new Set([
   'untap',
   // Skyfisher Spider (CR 608.2c, 119.3): "you may gain 1 life for each creature card in your graveyard. If you do, ...": done when some life was gained.
   'gainLife',
+  // Synth Eradicator (CR 107.14, 608.2c): "you may get {E}{E}. If you don't, ...": done when some energy was gotten.
+  'gainEnergy',
   // Kitt Kanto, Mayhem Diva (CR 701.26a, 608.2c, 603.12): "you may tap two untapped creatures you control. When you do, ...": done when the permanents were tapped.
   'tap',
   // Workshop Elders (CR 608.2c, 613.1d): "you may have target noncreature artifact you control become a 0/0 artifact creature. If you do, ...": a permanent made to be such a creature is something done.
@@ -2970,11 +3019,13 @@ function lowerYouDont(
   const afterCastCard =
     test === 'youDont' && previous?.effects.length === 1 && last?.kind === 'castCard';
   // Cosima, God of the Voyage (CR 608.2c, 122.6): "You may put a voyage counter on ~. If you don't, ...": the counter put is the offer, and "you don't" is that none was put (declined, or it could not be).
+  // The same for energy (Synth Eradicator).
   const afterMayCounter =
     test === 'youDont' &&
     previous?.effects.length === 1 &&
     last?.kind === 'may' &&
-    last.effect.kind === 'addCounters';
+    // Synth Eradicator (CR 107.14, 608.2c): "You may get {E}{E}. If you don't, you may play that card this turn.": the energy gotten is the offer.
+    (last.effect.kind === 'addCounters' || last.effect.kind === 'gainEnergy');
   if (
     !(afterChoice || afterFreeCast || afterCastCard || afterMayCounter) ||
     sentence.instead === true ||
@@ -4452,7 +4503,7 @@ function thisWaysAreSupported(
         if (
           amount.thatMany === true &&
           afterOffer &&
-          before[before.length - 1]?.verb === 'payEnergyAny'
+          before.filter((earlier) => earlier.verb !== 'shuffle').at(-1)?.verb === 'payEnergyAny'
         ) {
           continue;
         }
@@ -5520,7 +5571,7 @@ function lowerStep(
     if (!payEnergy.ok) return stop(payEnergy);
     steps.push({ effects: payEnergy.value, replaceable: false });
     return {
-      last: i + 1,
+      last: sentences.length - 1,
       ...(sentences[i + 1]?.where === undefined ? {} : { whereRead: true as const }),
     };
   }

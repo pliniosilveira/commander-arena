@@ -396,6 +396,17 @@ export function withHalfRounding(line: string): string {
   );
 }
 
+/**
+ * The Motherlode, Excavator (CR 508.5, 608.2c): "destroy target nonbasic land defending player controls, and creatures that player controls without flying can't block this turn": after
+ * a sentence names the defending player, "that player controls" in the same sentence is the same player, so it is read as "defending player controls". Only within one sentence (no period between).
+ */
+function withDefendingThatPlayer(line: string): string {
+  return line.replace(
+    /(defending player controls[^.]*?(?:,| and) [^.]*?)(?<![\p{L}\p{N}])that player controls/giu,
+    '$1defending player controls',
+  );
+}
+
 /** The words before a planeswalker type that say it is a kind of permanent: "each Garruk you control", "another Jace". */
 const PLANESWALKER_TYPE_LEAD = /\b(?:each|another|other|an?|target|all|those) $/iu;
 
@@ -430,7 +441,11 @@ export function normalizeOracleText(text: string, options: NormalizeOptions): st
     .split('\n')
     .map((line) =>
       withCardThatIs(
-        withHalfRounding(withLevelBarPeriod(stripAbilityWord(line.replace(/[ \t]+/g, ' ').trim()))),
+        withDefendingThatPlayer(
+          withHalfRounding(
+            withLevelBarPeriod(stripAbilityWord(line.replace(/[ \t]+/g, ' ').trim())),
+          ),
+        ),
       ),
     )
     .filter((line) => line !== '')

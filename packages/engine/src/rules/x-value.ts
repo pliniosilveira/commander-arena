@@ -251,3 +251,14 @@ export function largestPayableX(canPay: (x: number) => boolean): number {
   }
   return paid;
 }
+
+/**
+ * CR 107.3f, 608.2c: whether an ability's effect pays any amount and reads it as X afterwards (`payAnyAmount` with `ifPaid`): the X of such an ability is the number paid, set as
+ * the payment is made, with no {X} in its cost to announce.
+ */
+export function definesXByPayment(ability: object): boolean {
+  return (
+    JSON.stringify(ability).includes('"kind":"payAnyAmount"') &&
+    JSON.stringify(ability).includes('"ifPaid"')
+  );
+}

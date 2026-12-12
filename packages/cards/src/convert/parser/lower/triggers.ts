@@ -1015,6 +1015,18 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         ...(t.firstEachTurn === true ? { firstEachTurn: true as const } : {}),
       });
     }
+    case 'energyGained': {
+      // "Whenever you get one or more {E} [during your turn]" (CR 107.14, 603.2, 603.2c): the player is relative to the controller.
+      const who = whoOf(t.actor);
+      if (who === null) return failure(t);
+      const blocked = missingFeatures(['trigger:energyGained']);
+      if (blocked.length > 0) return failure(t, blocked);
+      return ok({
+        kind: 'energyGained',
+        who,
+        ...(t.duringTurn === 'you' ? { duringTurn: 'you' as const } : {}),
+      });
+    }
     case 'lifeLost': {
       // "Whenever you lose life [for the first time each turn]" (CR 119.3, 603.2): the player is relative to the controller.
       const who = whoOf(t.actor);
@@ -1443,6 +1455,7 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
       'sacrifice',
       'lifeGained',
       'investigated',
+      'energyGained',
       'lifeLost',
       'attackBatch',
       // CR 509.1h: the opponent whose creatures were not blocked ("that player").
@@ -2686,7 +2699,8 @@ function lowerTriggeredAbility(
     // Cosima, God of the Voyage (CR 608.2c): "you may put a voyage counter on ~. If you don't, ...": the engine's `may` of the counter, and the sentence after it reads whether it was put.
     if (
       s.clauses.length === 1 &&
-      s.clauses[0]?.verb === 'addCounters' &&
+      // Synth Eradicator (CR 107.14, 608.2c): "you may get {E}{E}. If you don't, ...": the engine's `may` of the energy, the same way.
+      (s.clauses[0]?.verb === 'addCounters' || s.clauses[0]?.verb === 'gainEnergy') &&
       s.clauses[0].optional &&
       next.condition?.test.kind === 'youDont'
     ) {
@@ -2724,6 +2738,8 @@ function lowerTriggeredAbility(
       c.verb === 'castLinkedArtifactInstantOrSorcery' ||
       // Issue 100 (Baral and Kari Zev): "you may cast a spell ... from your hand without paying its mana cost. If you don't, ...": the engine's `castFree` asks (and may be declined).
       c.verb === 'castFree' ||
+      // Vault 112: Sadistic Simulation (CR 608.2g): "you may play one of those cards without paying its mana cost": the engine's `castFree` asks, and may be declined.
+      c.verb === 'playOneFree' ||
       c.verb === 'castHandOrGraveyardForLife' ||
       // Yusri, Fortune's Flame (CR 118.9): "you may cast spells from your hand this turn without paying their mana costs" is a permission, no question of the ability's.
       c.verb === 'mayCastHandFree' ||

@@ -8183,6 +8183,8 @@ export const MAY_EFFECT_KINDS = [
   'loseLife',
   // Skyfisher Spider (CR 608.2c, 119.3): "you may gain 1 life for each creature card in your graveyard. If you do, exile this card from your graveyard."
   'gainLife',
+  // Synth Eradicator (CR 107.14, 608.2c): "You may get {E}{E}. If you don't, you may play that card this turn.": energy was gotten when the amount was above 0.
+  'gainEnergy',
   // Sephiroth, Fallen Hero (CR 608.2d, 122.6): "you may put a cell counter on target creature. Until end of turn, ...": the counters are the one instruction the question is about.
   'addCounters',
   // Search for Azcanta (CR 701.27, 608.2d): "you may transform ~": a permanent turned over is something done (`performed`).
@@ -14479,6 +14481,21 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         false,
         e.perThisWay === true,
       );
+      // Behemoth of Vault 0 (CR 603.12, 115.1): "you may pay an amount of {E} equal to target ...'s mana value. When you do, destroy that permanent": the ability carries the permanents the creating
+      // ability's targets named, which is what its `moved` names.
+      if (e.carriesTarget !== undefined) {
+        if (e.carriesTarget !== true) {
+          issue(out, `${path}.carriesTarget`, 'carriesTarget must be true when present');
+        } else if (e.afterPayment !== true || scope.targets.size === 0) {
+          issue(
+            out,
+            `${path}.carriesTarget`,
+            'a reflexive ability carries a target of the ability that created it after a payment: afterPayment, and a target declared on that ability',
+          );
+        } else if (e.carriesMoved !== undefined || e.ifMoved !== undefined) {
+          issue(out, `${path}.carriesTarget`, 'carriesTarget does not go with carriesMoved');
+        }
+      }
       // Issue 89 (CR 603.12, 400.7j): "Create a token. When you do, return ... attached to that token": the ability carries the objects the resolution before it made.
       if (e.carriesMoved !== undefined) {
         if (e.carriesMoved !== true) {
@@ -14495,7 +14512,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         owner: scope.owner,
         targets: declared,
         xAllowed: false,
-        ...(e.carriesMoved === true ? { movedAvailable: true } : {}),
+        ...(e.carriesMoved === true || e.carriesTarget === true ? { movedAvailable: true } : {}),
         // D-177: the reflexive ability reads the permanent the resolution that created it sacrificed.
         ...(scope.sacrificedEarlier === true ? { sacrificedEarlier: true } : {}),
         // D-231: and the count the `ifThisWay` names.

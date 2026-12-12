@@ -5492,7 +5492,8 @@ function runEffect(
         next = got.state;
         events.push(...got.events);
       }
-      return done(next, events);
+      // Synth Eradicator (CR 107.14, 608.2c): "you may get {E}{E}. If you don't, ...": the energy was gotten, which "if you do" reads (`performed`).
+      return events.length > 0 ? { ...done(next, events), performed: 1 } : done(next, events);
     }
 
     case 'givePoison': {
