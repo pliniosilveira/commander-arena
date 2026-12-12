@@ -2586,6 +2586,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'keepsDamage',
     // Dennick, Pious Apprentice (CR 115.1): "Cards in graveyards can't be the targets of spells or abilities."
     'graveyardCardsCantBeTargeted',
+    // Shielding Plax (CR 115.1, 303.4b): "Enchanted creature can't be the target of spells or abilities your opponents control."
+    'attachedCantBeTargetedByOpponents',
     // "The \"legend rule\" doesn't apply to Slivers you control." (CR 704.5j).
     'legendRuleDoesntApply',
     // "Slivers you control and nontoken creatures you control are the chosen type in addition to their other creature types." (CR 613.1d), "Each Sliver creature card in your graveyard has encore {X}" (CR 702.141a).
@@ -4509,6 +4511,8 @@ export const STATIC_KINDS = [
   'keepsDamage',
   /** "Cards in graveyards can't be the targets of spells or abilities" (CR 115.1, Dennick, Pious Apprentice): the engine's `graveyardCardsCantBeTargeted`. */
   'graveyardCardsCantBeTargeted',
+  /** "Enchanted creature can't be the target of spells or abilities your opponents control" (CR 115.1, 303.4b, Shielding Plax): the engine's `attachedCantBeTargetedByOpponents`. */
+  'attachedCantBeTargetedByOpponents',
   /** "The \"legend rule\" doesn't apply to Slivers you control" (CR 704.5j): the engine's `legendRuleDoesntApply`. */
   'legendRuleDoesntApply',
   /** "Slivers you control and nontoken creatures you control are the chosen type in addition to their other creature types" (CR 613.1d): the engine's `giveChosenCreatureType`. */

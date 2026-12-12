@@ -147,3 +147,40 @@ describe('Holy Avenger: combat damage by the equipped creature may put an Aura c
     });
   }
 });
+
+const PLAX = 'Shielding Plax';
+describe("Shielding Plax: the Aura's controller's opponents can't target the enchanted creature (CR 115.1, 303.4b)", () => {
+  const plax = real(PLAX);
+  const board = () =>
+    scenario()
+      .seat(0)
+      .life(20)
+      .define(plax)
+      .battlefield('Grizzly Bears')
+      .battlefield(PLAX, { attachedTo: 'Grizzly Bears' })
+      .battlefield('Mountain', 'Mountain')
+      .hand('Lightning Bolt')
+      .library('Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains')
+      .seat(1)
+      .life(20)
+      .battlefield('Mountain', 'Mountain')
+      .hand('Lightning Bolt')
+      .library('Plains', 'Plains', 'Plains', 'Plains', 'Plains', 'Plains')
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+
+  test('the Aura controller can target it', () => {
+    const g = board();
+    g.act(0).cast('Lightning Bolt', { targets: ['Grizzly Bears'], pay: true });
+    g.passAll();
+    g.expect.zone('Grizzly Bears', 'graveyard');
+  });
+
+  test('an opponent of the Aura controller cannot target it', () => {
+    const g = board();
+    g.act(0).pass();
+    expect(() =>
+      g.act(1).cast('Lightning Bolt', { targets: ['Grizzly Bears'], pay: true }),
+    ).toThrow();
+  });
+});

@@ -444,6 +444,7 @@ describe('the dimensions', () => {
       // D-192: "Damage isn't removed from this creature during cleanup steps."
       'keepsDamage',
       'graveyardCardsCantBeTargeted',
+      'attachedCantBeTargetedByOpponents',
       // "The \"legend rule\" doesn't apply to Slivers you control." (CR 704.5j).
       'legendRuleDoesntApply',
       'giveChosenCreatureType',

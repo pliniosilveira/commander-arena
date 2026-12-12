@@ -3423,6 +3423,8 @@ export type IrStaticEffect =
    * ability. The subject is a placeholder (`~`); the engine's `graveyardCardsCantBeTargeted`.
    */
   | { readonly kind: 'graveyardCardsCantBeTargeted' }
+  /** "Enchanted creature can't be the target of spells or abilities your opponents control." (Shielding Plax, CR 115.1, 303.4b): the engine's `attachedCantBeTargetedByOpponents`; the subject is a placeholder (`~`). */
+  | { readonly kind: 'attachedCantBeTargetedByOpponents' }
   /**
    * "The "legend rule" doesn't apply to Slivers you control." (issue 133, CR 704.5j, 604.1): the permanents of the controller the subject names (a noun with `det: 'each'` and the
    * controller `you`) are not subject to the legend rule while the permanent has the ability.

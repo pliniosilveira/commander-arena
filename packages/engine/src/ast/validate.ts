@@ -1150,6 +1150,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
     case 'noMaximumHandSize':
     case 'beginGameOnBattlefield':
     case 'graveyardCardsCantBeTargeted':
+    case 'attachedCantBeTargetedByOpponents':
       break;
     case 'devotionBonus':
       // CR 700.5: a whole number of devotion, at least 1.

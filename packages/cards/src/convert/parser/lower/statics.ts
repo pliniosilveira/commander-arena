@@ -47,7 +47,12 @@ import { isHandCyclingStatic, lowerHandCyclingStatic } from './eternal-might';
 import { type FeatureRef, missingFeatures } from './features';
 import { lowerGraveyardAbilityCostReduction } from './gisa-g4';
 import { lowerGrantedGroupStatics } from './granted-group-static';
-import { isGraveyardUntargetable, lowerGraveyardUntargetable } from './graveyard-untargetable';
+import {
+  isAttachedUntargetable,
+  isGraveyardUntargetable,
+  lowerAttachedUntargetable,
+  lowerGraveyardUntargetable,
+} from './graveyard-untargetable';
 import { isGraveyardPlayStatic, lowerGraveyardPlayStatic } from './hofri';
 import { isGraveyardFlashbackStatic, lowerGraveyardFlashbackStatic } from './jeskai-flashback';
 import { isKorvoldStatic, lowerKorvoldStatic } from './korvold';
@@ -1065,6 +1070,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:keepsDamage'];
     case 'graveyardCardsCantBeTargeted':
       return ['static:graveyardCardsCantBeTargeted'];
+    case 'attachedCantBeTargetedByOpponents':
+      return ['static:attachedCantBeTargetedByOpponents'];
     case 'raw':
       return [];
   }
@@ -1751,6 +1758,7 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   if (isKeepsDamage(first)) return lowerKeepsDamage(ability);
   // Group E1 (Dennick, Pious Apprentice, CR 115.1): cards in graveyards can't be targeted.
   if (isGraveyardUntargetable(first)) return lowerGraveyardUntargetable(ability);
+  if (isAttachedUntargetable(first)) return lowerAttachedUntargetable(ability);
   // Issue 104 (CR 702.29a, 613.1f): "Each creature card in your hand has cycling {1}{U}."
   if (isHandCyclingStatic(first)) return lowerHandCyclingStatic(ability);
   // Issue 134 (CR 613.1d, 613.1f, 702.6a): a group that is Equipment as well, with a quoted "+N/+N" and equip abilities.

@@ -13691,6 +13691,12 @@ export type StaticEffect =
    */
   | { readonly kind: 'graveyardCardsCantBeTargeted' }
   /**
+   * "Enchanted creature can't be the target of spells or abilities your opponents control." (Shielding Plax; CR 115.1, 303.4b, 604.1, 113.6): an ability of an Aura or an Equipment. While the
+   * permanent with it is attached to a permanent, the spells and abilities controlled by an opponent of the controller of the Aura (not of the attached permanent, which is what hexproof reads)
+   * can't target that permanent (targets already chosen are checked again on resolution, CR 608.2b).
+   */
+  | { readonly kind: 'attachedCantBeTargetedByOpponents' }
+  /**
    * "You may cast creature spells with power 4 or greater from the top of your library. If you cast a creature spell this way, it gains haste until
    * end of turn." (CR 601.3, 601.2a, 702.10, D-151): while the permanent has the ability, its controller may cast the top card of their library if it
    * is a spell `spells` matches (as the card it is: its types, power, mana value; `controller` is not read), at the timing of its type and paying its

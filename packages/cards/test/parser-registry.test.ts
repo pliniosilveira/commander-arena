@@ -1581,6 +1581,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P43 (D-193): the damage that stays and the redirection of Ancient Adamantoise, lines of their own.
   'static.keeps-damage': asIs,
   'static.graveyard-cards-cant-be-targeted': asIs,
+  'static.attached-cant-be-targeted-by-opponents': asIs,
   // Stage P39 (D-184): the mana spent to cast a spell. The trigger follows "When"; the amount follows a quantity of counters.
   'trigger.cast-self': permanent((e) => `When ${e}, you gain 1 life.`),
   // Gluttonous Hellkite: the sentence after the sacrifice of the cast trigger that it counts.
