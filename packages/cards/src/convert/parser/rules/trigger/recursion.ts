@@ -278,6 +278,8 @@ export const TRIGGER_SELF_OR_OTHER_LEAVES_TO = defineRule<IrTrigger>({
     const r = sequence(
       spanned(literal('~')),
       literal(' or '),
+      // "another" must follow: a second subject without it is read by `trigger.or-subjects` (and a failure is reported there).
+      pattern(/(?=another )/iu),
       objectSubject('trigger.self-or-other-leaves-to'),
       pattern(
         new RegExp(
@@ -287,7 +289,7 @@ export const TRIGGER_SELF_OR_OTHER_LEAVES_TO = defineRule<IrTrigger>({
       ),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [self, , other] = r.value;
+    const [self, , , other] = r.value;
     if (!other.other) return fail(ctx, pos);
     const span = { start: pos, end: r.pos };
     const of = (subject: IrNoun): IrTrigger => ({
