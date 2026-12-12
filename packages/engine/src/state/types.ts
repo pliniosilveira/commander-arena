@@ -3032,6 +3032,8 @@ export type Instruction =
        * down and look at it").
        */
       readonly lookBy?: SeatId;
+      /** With `faceDown` and `linkTo` (Wall of Mourning, CR 406.3, 607.2a): nobody looked at the card and nobody may; it is only `exiledFaceDown` (not Hideaway's). */
+      readonly unseen?: true;
       /** With `faceDown` and `linkTo` and no `lookBy` (Hideaway, CR 702.75a, 406.3): the player who looked at the card before exiling it, who may go on looking at it (`lookers`). */
       readonly lookedBy?: SeatId;
       /** The land is played (CR 305.1, 305.2a: it counts as the player's land play), as an effect allows (`castFree` with `play`, D-145). */

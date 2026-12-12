@@ -1195,6 +1195,7 @@ describe('unmatched abilities', () => {
       'effect.look-top-then-exile-face-down',
       'effect.may-play-owned-exiled-with-self',
       'effect.look-top-two-then-exile-face-down',
+      'effect.exile-top-face-down-per-opponent',
       'effect.cast-hero-or-noncreature-from-linked',
       'effect.reveal-top-draw-else-counters',
       'effect.reveal-top-then',
