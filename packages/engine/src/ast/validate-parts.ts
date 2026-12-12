@@ -12221,6 +12221,25 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           });
         }
       }
+      // Dance of the Manse (CR 205.1b, 613.4b): "those permanents are 4/4 creatures in addition to their other types": the cards enter as creatures of this power and toughness.
+      if (e.asCreature !== undefined) {
+        if (
+          e.to !== 'battlefield' ||
+          e.asAura !== undefined ||
+          e.attachTo !== undefined ||
+          e.faceDownAs !== undefined ||
+          e.transformed !== undefined ||
+          kindOf(e.objects) === 'choose' ||
+          !Number.isInteger(e.asCreature.power) ||
+          !Number.isInteger(e.asCreature.toughness)
+        ) {
+          issue(
+            out,
+            `${path}.asCreature`,
+            "asCreature is a whole power and toughness, with to 'battlefield', a selector that is no choose, and no asAura, attachTo, faceDownAs or transformed",
+          );
+        }
+      }
       // D-207 (CR 303.4g): "attached to target creature ...": an Aura card entering the battlefield, attached to a target of this ability.
       if (e.attachTo !== undefined) {
         if (e.to !== 'battlefield') {

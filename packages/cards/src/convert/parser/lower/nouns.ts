@@ -1183,7 +1183,12 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
     !upToCycleX;
   // The new graveyard noun rule reads "up to X" only where the sentence defines X for a triggered ability; elsewhere (a spell's "up to X", an activated ability's) the
   // announced X is exactly X, never up to it (D-386), so that wording is not read. Every other noun is lowered as it always was.
-  if (noun.rule === 'noun.up-to-x-target-graveyard-cards' && !upToDefinedX) {
+  // Dance of the Manse (CR 107.3a, 601.2b-c): in a spell whose X is announced ("up to X target ... cards", nothing defining X), the slot is the engine's `countX` with `min` 0.
+  if (
+    noun.rule === 'noun.up-to-x-target-graveyard-cards' &&
+    !upToDefinedX &&
+    !(ctx.owner === 'spell' && ctx.xIs === null)
+  ) {
     return failure(noun, []);
   }
   // Crackle with Power (CR 115.1, 601.2b-c): "each of up to X targets" in a spell with an X of its own is the engine's `countX` with `min` 0 of any target; an ability or a

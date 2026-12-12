@@ -456,8 +456,19 @@ const NON_TYPE_TAKEN_CARD: Parser<IrNoun> = (ctx, pos) => {
   });
 };
 
+/**
+ * "a historic card" (Weatherlight, CR 700.6 (Historic): an artifact, a legendary or a Saga card): the engine's `historic` filter, which lowers to those three kinds
+ * (`lower/nouns.ts`). Only the bare word with "card"; "a historic creature card" is not read here.
+ */
+const HISTORIC_TAKEN_CARD: Parser<IrNoun> = (ctx, pos) => {
+  const r = pattern(/a historic card(?![\p{L}\p{N}])/iu)(ctx, pos);
+  if (!r.ok) return r;
+  return takenNoun(ctx, pos, r.pos, { historic: true });
+};
+
 export const TAKEN_CARD: Parser<IrNoun> = choice(
   COLORLESS_TAKEN_CARD,
+  HISTORIC_TAKEN_CARD,
   NON_TYPE_TAKEN_CARD,
   PERMANENT_TAKEN_CARD,
   PLAIN_TAKEN_CARD,
@@ -657,11 +668,14 @@ export const EFFECT_LOOK_TAKE = defineRule<Clauses>({
     'look at the top four cards of your library. You may reveal any number of cards of the chosen type from among them and put the revealed cards into your hand. Put the rest on the bottom of your library in any order',
     // CR 205.4: a legendary card.
     'look at the top six cards of your library. You may reveal a legendary creature card from among them and put it into your hand. Put the rest on the bottom of your library in a random order',
+    // Weatherlight (CR 700.6): a historic card.
+    'look at the top five cards of your library. You may reveal a historic card from among them and put it into your hand. Put the rest on the bottom of your library in a random order',
     // Ancient Stirrings (CR 105.2c): a colorless card, and "Then put the rest".
     'look at the top five cards of your library. You may reveal a colorless card from among them and put it into your hand. Then put the rest on the bottom of your library in any order', // Seismic Sense: X is the number of lands you control.
     'look at the top X cards of your library, where X is the number of lands you control. You may reveal a creature or land card from among them and put it into your hand. Put the rest on the bottom of your library in a random order',
   ],
   rejects: [
+    'look at the top five cards of your library. You may reveal a historic creature card from among them and put it into your hand. Put the rest on the bottom of your library in a random order',
     'look at the top six cards of your library. You may reveal a legendary legendary creature card from among them and put it into your hand. Put the rest on the bottom of your library in a random order',
     'look at the top six cards of your library. You may reveal a non-Humans creature card from among them and put it into your hand. Put the rest on the bottom of your library in a random order',
     'look at the top five cards of your library. You may reveal a colorless creature card from among them and put it into your hand. Then put the rest on the bottom of your library in any order',

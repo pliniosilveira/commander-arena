@@ -137,6 +137,7 @@ import { requireAttackingPlayer } from './encore';
 import { beginEndingCombat } from './end-combat-phase';
 import { gainEnergy, loseEnergy } from './energy';
 import { enterAsAura } from './enter-as-aura';
+import { enterAsCreature } from './enter-as-creature';
 import { runEnterAttacking } from './enter-attacking';
 import { runEnterBlocking } from './enter-blocking';
 import { auraTokenCanEnterAttached, runEnterToken } from './enter-token';
@@ -957,10 +958,15 @@ export function runInstruction(
       instruction.asAura !== undefined && result.newObject !== null
         ? enterAsAura(remembered, result.newObject, instruction.asAura)
         : remembered;
+    // CR 205.1b, 613.1d, 613.4b (Dance of the Manse): the card that enters as a creature is one before anything triggers from its entering.
+    const asCreature =
+      instruction.asCreature !== undefined && result.newObject !== null
+        ? enterAsCreature(asAura, result.newObject, instruction.asCreature)
+        : asAura;
     const attached =
       instruction.attachTo !== undefined && result.newObject !== null
-        ? attachEntered(asAura, result.newObject, instruction.attachTo)
-        : { state: asAura, events: [] as GameEvent[] };
+        ? attachEntered(asCreature, result.newObject, instruction.attachTo)
+        : { state: asCreature, events: [] as GameEvent[] };
     // CR 603.6a (D-272): the cards of a `together` run enter as one event, which `findTriggers` reads from this mark.
     const moveEvents = [
       ...(instruction.together === true
@@ -2390,14 +2396,20 @@ function runEffect(
               (m): Instruction => (m.kind === 'move' ? { ...m, putWith: res.source } : m),
             )
           : plainMoves;
+      // CR 205.1b (Dance of the Manse): "those permanents are 4/4 creatures in addition to their other types": each card enters as that creature.
+      const asCreature = effect.asCreature;
+      const creatured =
+        asCreature !== undefined && effect.to === 'battlefield'
+          ? placed.map((m): Instruction => (m.kind === 'move' ? { ...m, asCreature } : m))
+          : placed;
       // CR 708.3: "return it to the battlefield face down. It's a Forest land": each card is put onto the battlefield face down, with that status.
       const faced =
         effect.faceDownAs !== undefined && effect.to === 'battlefield'
-          ? placed.map(
+          ? creatured.map(
               (m): Instruction =>
                 m.kind === 'move' ? { ...m, entersFaceDown: effect.faceDownAs ?? 'forestLand' } : m,
             )
-          : placed;
+          : creatured;
       // CR 712.14a: "return this card to the battlefield transformed": a card with a back face enters with it up; one with none enters as it is.
       const moves =
         effect.transformed === true && effect.to === 'battlefield'

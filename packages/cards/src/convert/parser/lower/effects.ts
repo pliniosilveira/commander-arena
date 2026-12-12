@@ -298,6 +298,7 @@ import { RANDOM_OPPONENT_LOWERINGS } from './random-opponent';
 import { RANDOM_TAKEOVER_LOWERINGS } from './random-takeover';
 import { RECRUIT_LOWERINGS } from './recruit';
 import { RETURN_AS_AURA_LOWERINGS } from './return-as-aura';
+import { lowerReturnAsCreature } from './return-as-creature';
 import { RETURN_CONTROL_LOWERINGS } from './return-control';
 import { MAY_HAVE_PLAYER_RETURN_THEN_CHOSEN_PUT } from './return-then-chosen-put';
 import { RETURN_TOTAL_MANA_VALUE_LOWERINGS } from './return-total-mana-value';
@@ -1152,6 +1153,10 @@ const RETURN: Lowering<IrClause, Effects> = {
   id: 'lower.return',
   needs: ['effect:moveToZone'],
   lower(clause, ctx) {
+    // Dance of the Manse (CR 205.1b): "If X is 6 or more, those permanents are 4/4 creatures in addition to their other types": the cards enter as creatures.
+    if (clause.args.asCreaturePower !== undefined) {
+      return lowerReturnAsCreature(clause, ctx, (plain) => RETURN.lower(plain, ctx));
+    }
     const to = zoneOf(clause);
     // "Return it to the battlefield face down under your control" (Ashcloud Phoenix, CR 708.2a, 708.3, 603.10a): "it" is the card a dying creature became; it enters as a face-down 2/2
     // that morph can turn up (`faceDownAs` `morph`). Read nowhere else: face down is never dropped from another return.
