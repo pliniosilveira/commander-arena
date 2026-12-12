@@ -171,7 +171,7 @@ function battlefield(plural: boolean): Parser<{ filter: IrFilter; other: boolean
     );
     return { ok: true, value: { ...base, anyOf: list.value }, pos: control.pos };
   };
-  const phrase = choice(kinds, withSubtypeClause(permanentPhrase(plural, 'all', plural)));
+  const phrase = choice(kinds, withSubtypeClause(permanentPhrase(plural, 'all', true)));
   return (ctx, pos) => {
     const other = optional(
       map(literal('other '), () => true),
@@ -773,6 +773,9 @@ export const AMOUNT_FOR_EACH = defineRule<IrAmount>({
     'for each card in target opponent’s graveyard',
     'for each instant and sorcery card in your graveyard',
     'for each instant or sorcery card in your graveyard',
+    // Magnus the Red (CR 111.1): the tokens of a type you control, counted one by one.
+    'for each creature token you control',
+    'for each Spawn token you control',
     'for each black creature card in your graveyard',
     'for each black card in your graveyard',
     // Revivify (CR 700.4): a card of your graveyard that went there from the battlefield this turn.

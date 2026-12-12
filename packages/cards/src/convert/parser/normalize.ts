@@ -112,7 +112,7 @@ export function stripAbilityWord(line: string): string {
  * name them. A label is a capitalized phrase of one to six words (letters, apostrophes, hyphens, "!" and "?"; no digit, comma, period, colon, brace or
  * bullet), an em dash with a space on each side and the ability.
  */
-const FLAVOR_LABEL = /^((?:\p{Lu}[\p{L}'’!?-]*|~(?= \p{Lu}))(?: [\p{L}'’!?-]+){0,5}) — (?=\S)/u;
+const FLAVOR_LABEL = /^((?:\p{Lu}[\p{L}'’!?-]*|~(?= \p{Lu}))(?: (?:[\p{L}'’!?-]+|~)){0,5}) — (?=\S)/u;
 
 /**
  * Labels that look like a flavor word and are not (CR 207.2d only covers italic labels without a rules meaning): the head of a mode list

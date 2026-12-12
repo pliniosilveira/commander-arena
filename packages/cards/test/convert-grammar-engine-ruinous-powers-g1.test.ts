@@ -67,3 +67,13 @@ describe('Blood for the Blood God!: a name that ends in "!" closes its own sente
     ).toBe('~ deals 8 damage to each opponent.');
   });
 });
+
+describe('Magnus the Red: a flavor word with the card\'s short name, and a count of creature tokens', () => {
+  test('the real card reads as supported: a reduction counted from creature tokens, a Spawn token on combat damage', () => {
+    const json = abilitiesOf('Magnus the Red');
+    expect(json).toContain('"costReduction"');
+    expect(json).toContain('"filter":{"types":["creature"],"token":true,"controller":"you"}');
+    expect(json).toContain('"dealsCombatDamage"');
+    expect(json).toContain('"subtypes":["Spawn"]');
+  });
+});
