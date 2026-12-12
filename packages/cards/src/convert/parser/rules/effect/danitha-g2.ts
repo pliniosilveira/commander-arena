@@ -16,7 +16,7 @@ import {
 } from '../../combinators';
 import type { IrFilter, IrFlag, IrNoun } from '../../ir/types';
 import { defineRule, quietly } from '../registry';
-import { PERMANENT_TAKEN_CARD, PLAIN_TAKEN_CARD, TAKEN_CARD } from './library';
+import { PERMANENT_TAKEN_CARD, PLAIN_TAKEN_CARD, plainTakenCard, TAKEN_CARD } from './library';
 import { type Clauses, single } from './operands';
 
 const RULE = 'effect.put-from-among';
@@ -44,9 +44,12 @@ const KIND_WITH_LIMIT: Parser<IrFilter> = (ctx, pos) => {
   return { ok: true, value: filter, pos: limit.ok ? limit.pos : kind.pos };
 };
 
+/** One kind of card with no article: "Vehicle card", "creature card". */
+const BARE_TAKEN_CARD: Parser<IrNoun> = plainTakenCard(pattern(/(?=[\p{L}])/u));
+
 /**
  * "a Plains card or a creature card with mana value 3 or less" (CR 205.3i, 202.3): two kinds of card, each with its own words and each with a limit on its mana value or none;
- * the card is any one of them (the engine's `anyOf`). At least one of the two has a limit (a list with none is `TAKEN_CARD`'s). Not read: three kinds, a limit with another
+ * the card is any one of them (the engine's `anyOf`). Either may have a limit or none; the second may leave out its article. Not read: three kinds, a limit with another
  * comparison ("or more", "less than or equal to").
  */
 const EITHER_TAKEN_CARD: Parser<IrNoun> = (ctx, pos) => {
@@ -54,13 +57,16 @@ const EITHER_TAKEN_CARD: Parser<IrNoun> = (ctx, pos) => {
   if (!first.ok) return first;
   const joined = literal(' or ')(ctx, first.pos);
   if (!joined.ok) return joined;
-  const second = pattern(/an? /iu)(ctx, joined.pos);
-  if (!second.ok) return second;
-  const other = KIND_WITH_LIMIT(ctx, joined.pos);
+  // The second kind may leave out its article ("an artifact creature card or Vehicle card", Szarekh, the Silent King).
+  const article = pattern(/an? /iu)(ctx, joined.pos);
+  const other = article.ok
+    ? KIND_WITH_LIMIT(ctx, joined.pos)
+    : (() => {
+        const bare = BARE_TAKEN_CARD(ctx, joined.pos);
+        if (!bare.ok) return bare;
+        return { ok: true as const, value: bare.value.filter, pos: bare.pos };
+      })();
   if (!other.ok) return other;
-  if (first.value.manaValue === undefined && other.value.manaValue === undefined) {
-    return fail(ctx, pos);
-  }
   const noun: IrNoun = {
     kind: 'noun',
     det: 'a',
@@ -110,6 +116,8 @@ export const EFFECT_PUT_FROM_AMONG = defineRule<Clauses>({
     'you may put a Plains card or a creature card with mana value 3 or less from among the cards milled this way into your hand',
     'you may put an artifact or creature card from among them into your hand',
     'you may put a creature card from among them into your hand',
+    'you may put a Plains card or a creature card from among them into your hand',
+    'you may put an artifact creature card or Vehicle card from among the cards milled this way into your hand',
   ],
   rejects: [
     'you may put a land card from among them onto the battlefield',
@@ -124,7 +132,6 @@ export const EFFECT_PUT_FROM_AMONG = defineRule<Clauses>({
     'you may put it from among them into your hand',
     'you may put a land card from among it into your hand',
     'you may put a land card from among them into your hand and draw a card',
-    'you may put a Plains card or a creature card from among them into your hand',
     'you may put a Plains card or a creature card with mana value 3 or more from among them into your hand',
     'you may put a land card or a creature card or an artifact card with mana value 3 or less from among them into your hand',
     'you may reveal a land card from among them and put it into your hand',
