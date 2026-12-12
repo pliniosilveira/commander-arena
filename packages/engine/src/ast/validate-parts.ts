@@ -10717,7 +10717,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         );
       } else if (
         e.effect?.kind !== 'moveToZone' ||
-        e.effect.to !== 'hand' ||
+        // Cryptek (CR 603.7c): the card may also return to the battlefield.
+        (e.effect.to !== 'hand' && e.effect.to !== 'battlefield') ||
         kindOf(e.effect.objects) !== 'triggerCard'
       ) {
         // Fight for the Throne (CR 603.4, 603.7): "..., if you control your commander, you become the monarch.": without targets, any effect that names none and reads at most the

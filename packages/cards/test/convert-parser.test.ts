@@ -1255,6 +1255,7 @@ describe('unmatched abilities', () => {
       'effect.put-that-number-counters',
       'effect.cant-be-blocked-by-opponents-creatures',
       'effect.choose-target-dies-return',
+      'effect.choose-another-target-dies-return-tapped',
       'effect.choose-target-redirect-dies-counters',
       'effect.next-spell-modifier',
       'effect.next-spells-grant-undaunted',

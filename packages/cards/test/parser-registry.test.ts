@@ -2941,6 +2941,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
       `Whenever ~ deals combat damage to a player, exile target instant or sorcery card from your graveyard chosen at random. At the beginning of your next upkeep, you may cast that card without paying its mana cost. ${cap(e)}.`,
   ),
   // Sizzling Soloist (CR 508.1d): "that creature" is the target of the instruction before it.
+  // A sorcery whose whole text is "You may cast this card from your graveyard." reads as the static ability; the effect rule is the one of a triggered ability.
+  'effect.may-cast-this-from-graveyard': permanent((e) => `At the beginning of your upkeep, ${e}.`),
   'effect.restrict-next-combat': spell(
     (e) => `Target creature an opponent controls can't block this turn. ${cap(e)}.`,
   ),
