@@ -343,16 +343,19 @@ export function checkFilter(
       checkRef(f.powerGreaterThan, 'object', `${path}.powerGreaterThan`, ownerScope, out);
     }
   }
-  // CR 208.1, 608.2c (Kamiz, Obscura Oculus): "with lesser power" names an object the effect knows and is read where a `chooseObjects` chooses (`where.powerLessThanOk`).
+  // CR 208.1, 608.2c (Kamiz, Obscura Oculus, Mandate of Abaddon): "with lesser power" names an object the effect knows and is read where a `chooseObjects` chooses or an `each` selector selects (`where.powerLessThanOk`).
   if (f.powerLessThan !== undefined) {
     if (ownerScope === undefined || where.powerLessThanOk !== true) {
       issue(
         out,
         `${path}.powerLessThan`,
-        'powerLessThan is only read in the filter of a chooseObjects effect',
+        "powerLessThan is only read in the filter of a chooseObjects effect or in the 'each' selector of an effect",
       );
     } else {
       checkRef(f.powerLessThan, 'object', `${path}.powerLessThan`, ownerScope, out);
+    }
+    if (f.power !== undefined) {
+      issue(out, `${path}.power`, 'powerLessThan replaces power: set one of them');
     }
   }
   // CR 208.1, 608.2c (Expel the Interlopers): "with power greater than or equal to the chosen number" reads the number an earlier `chooseNumber` of the same sequence chose.
@@ -602,6 +605,7 @@ export function checkFilter(
     'firstManaSpentFromSubtypeThisTurn',
     'firstOfTypeThisTurn',
     'enteredThisTurn',
+    'notEnteredThisTurn',
     'dealtDamageThisTurn',
     'dealtDamageBySourceThisTurn',
     'turnedFaceUpThisTurn',
@@ -1013,6 +1017,16 @@ export function checkFilter(
       'only a permanent on the battlefield entered it this turn',
     );
   }
+  if (f.notEnteredThisTurn === true && f.zone !== undefined && f.zone !== 'battlefield') {
+    issue(
+      out,
+      `${path}.notEnteredThisTurn`,
+      'only a permanent on the battlefield did not enter it this turn',
+    );
+  }
+  if (f.notEnteredThisTurn === true && f.enteredThisTurn === true) {
+    issue(out, `${path}.notEnteredThisTurn`, 'cannot be said with enteredThisTurn');
+  }
   if (f.enteredUnderYourControl === true && f.enteredThisTurn !== true) {
     issue(out, `${path}.enteredUnderYourControl`, 'needs enteredThisTurn');
   }
@@ -1386,6 +1400,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.putFromLibraryThisTurn !== undefined ||
   f.milledThisTurn !== undefined ||
   f.enteredThisTurn !== undefined ||
+  f.notEnteredThisTurn !== undefined ||
   f.dealtDamageThisTurn !== undefined ||
   f.dealtDamageBySourceThisTurn !== undefined ||
   f.turnedFaceUpThisTurn !== undefined ||
@@ -2521,7 +2536,7 @@ export function checkObjectSelector(
 ): void {
   if (kindOf(sel) === 'each') {
     const each = sel as Extract<ObjectSelector, { kind: 'each' }>;
-    checkFilter(each.filter, `${path}.filter`, out, scope);
+    checkFilter(each.filter, `${path}.filter`, out, scope, undefined, { powerLessThanOk: true });
     // D-151: "each other creature" besides the one an effect names.
     // D-650: "each other creature that's attacking ..." of an Aura's attack trigger: besides the creature the trigger is about.
     if (each.except?.kind === 'triggerSubject') {
@@ -3085,13 +3100,14 @@ function checkDamageSource(ref: ObjectRef, path: string, scope: Scope, out: Out)
       break;
     case 'this':
     case 'target':
+    case 'moved':
       checkRef(ref, 'object', path, scope, out);
       break;
     default:
       issue(
         out,
         path,
-        'damage is dealt by a target creature, this permanent or the permanent the trigger is about',
+        'damage is dealt by a target creature, a creature a library reveal moved, this permanent or the permanent the trigger is about',
       );
   }
 }
@@ -8872,6 +8888,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       checkFilter(e.filter, `${path}.filter`, out, scope, undefined, { powerLessThanOk: true });
       // CR 101.4, 608.2d (Sadistic Shell Game): each player chooses in turn, the filter read for the controller.
+      if (e.startingWithYou !== undefined) {
+        if (e.startingWithYou !== true)
+          issue(out, `${path}.startingWithYou`, 'startingWithYou must be true when present');
+        if (e.perPlayer !== true) {
+          issue(out, `${path}.startingWithYou`, 'startingWithYou goes with perPlayer');
+        }
+      }
       if (e.perPlayer !== undefined) {
         if (e.perPlayer !== true)
           issue(out, `${path}.perPlayer`, 'perPlayer must be true when present');
@@ -13969,6 +13992,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
               f.manaValueX !== undefined ||
               f.powerX !== undefined ||
               f.enteredThisTurn !== undefined ||
+              f.notEnteredThisTurn !== undefined ||
               f.dealtDamageThisTurn !== undefined,
           )
         ) {

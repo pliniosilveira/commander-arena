@@ -1053,9 +1053,12 @@ export const NOUN_TARGET_CARD_IN_OPPONENT_GRAVEYARD_FROM_LIBRARY = defineRule<Ir
 export const NOUN_PLAYER_GRAVEYARD = defineRule<IrNoun>({
   id: ID.playerGraveyard,
   family: 'noun',
-  leading: ['target', 'each', 'all'],
+  leading: ['target', 'each', 'all', 'that'],
   cites: ['CR 404.1 (Graveyard)', 'CR 108.3 (Cards)', 'CR 115.1 (Targets)'],
   examples: [
+    // Nurgle's Conscription (CR 404.1, 108.3): the graveyard of the player an earlier instruction named, said "that player" (the binding pass finds the player).
+    "that player's graveyard",
+    'that player’s graveyard',
     // Author of Shadows (CR 404.1): "all opponents' graveyards" is every opponent's graveyard, the same cards as "each opponent's graveyard".
     "all opponents' graveyards",
     'all opponents’ graveyards',
@@ -1073,6 +1076,9 @@ export const NOUN_PLAYER_GRAVEYARD = defineRule<IrNoun>({
     "all opponents' graveyard",
     "all players' graveyards",
     "all opponents'",
+    "that player's graveyards",
+    "that opponent's graveyard",
+    "that player's",
     "target creature's graveyard",
     "target player's library",
     'target player’s graveyard card',
@@ -1080,6 +1086,36 @@ export const NOUN_PLAYER_GRAVEYARD = defineRule<IrNoun>({
     'target card from a graveyard',
   ],
   parse: (ctx, pos) => {
+    // Nurgle's Conscription: "that player's graveyard", the graveyard of the player the text has named (the binding pass finds who).
+    const that = pattern(new RegExp(`that player['’]s graveyard${END}`, 'iu'))(ctx, pos);
+    if (that.ok) {
+      const raw = ctx.text.slice(pos, that.pos);
+      const span = { start: pos, end: that.pos };
+      return {
+        ok: true,
+        value: {
+          kind: 'noun',
+          det: 'each',
+          filter: { zone: 'graveyard', card: true, raw },
+          upTo: false,
+          plural: true,
+          other: false,
+          of: {
+            kind: 'noun',
+            det: 'anaphor',
+            filter: { raw: 'that player' },
+            upTo: false,
+            plural: false,
+            other: false,
+            span,
+            rule: ID.playerGraveyard,
+          },
+          span,
+          rule: ID.playerGraveyard,
+        },
+        pos: that.pos,
+      };
+    }
     // Author of Shadows: "all opponents' graveyards", the graveyards of each opponent.
     const all = pattern(new RegExp(`all opponents['’] graveyards${END}`, 'iu'))(ctx, pos);
     if (all.ok) {
@@ -1548,6 +1584,8 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
     // Oran-Rief, the Vastwood: the permanents that entered the battlefield this turn (CR 400.7, 110.1).
     'each green creature that entered this turn',
     'each creature you control that entered this turn',
+    // Let the Galaxy Burn (CR 400.7): the permanents that did not enter the battlefield this turn.
+    "each creature that didn't enter this turn",
     // Shaile, Dean of Radiance (CR 400.7, 110.2): came in under your control, whoever controls it now.
     'each creature that entered the battlefield under your control this turn',
     // Swarmyard Massacre (CR 205.3d): the creatures with none of the creature types named.
@@ -1584,6 +1622,8 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
     'each creature that entered',
     'each creature that entered this turn or last turn',
     'each creature that entered the battlefield this turn',
+    "each creature that didn't enter",
+    "each creature that didn't enter this turn or last turn",
     'each creature other than',
     'each creature other than target creature',
     'each other creature other than ~',
@@ -1603,6 +1643,11 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
           optional(
             choice(
               map(literal(' that entered this turn'), () => 'any' as const),
+              // Let the Galaxy Burn (CR 400.7): "each creature that didn't enter this turn", every permanent but those that entered the battlefield during this turn.
+              map(
+                pattern(/ that didn['’]t enter this turn(?![\p{L}\p{N}])/iu),
+                () => 'not' as const,
+              ),
               // Shaile, Dean of Radiance (CR 400.7, 110.2): came in under the control of the ability's controller.
               map(
                 literal(' that entered the battlefield under your control this turn'),
@@ -1637,13 +1682,15 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
       ),
       ([, other, filter, entered, otherThanSelf, limit, lacks]) => ({
         filter: {
-          ...(entered
-            ? {
-                ...filter,
-                enteredThisTurn: true as const,
-                ...(entered === 'yours' ? { enteredUnderYourControl: true as const } : {}),
-              }
-            : filter),
+          ...(entered === 'not'
+            ? { ...filter, notEnteredThisTurn: true as const }
+            : entered
+              ? {
+                  ...filter,
+                  enteredThisTurn: true as const,
+                  ...(entered === 'yours' ? { enteredUnderYourControl: true as const } : {}),
+                }
+              : filter),
           ...(lacks === null ? {} : { noCounter: lacks }),
           ...(limit === null
             ? {}

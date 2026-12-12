@@ -400,9 +400,50 @@ export const EFFECT_PUMP_EACH = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.pump-namesakes`: "target creature and all other creatures with the same name as that creature get -3/-3 until end of turn" (Bile Blight; CR 201.2: the name, 611.2a, 611.2c:
+ * the creatures that have the name as the effect resolves get the change, 613.4c). The noun is `noun.target-permanent-and-same-name-others` (the target and every other creature with its
+ * name, whoever controls it), the engine's `modifyPt` of those objects. Not read: a singular verb, no duration, another change than a power and toughness one.
+ */
+export const EFFECT_PUMP_NAMESAKES = defineRule<Clauses>({
+  id: 'effect.pump-namesakes',
+  family: 'effect',
+  leading: ['target'],
+  cites: [
+    'CR 201.2 (Name)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 611.2c (Continuous Effects)',
+    'CR 613.4c (Interaction of Continuous Effects)',
+  ],
+  examples: [
+    'target creature and all other creatures with the same name as that creature get -3/-3 until end of turn',
+    'target creature and all other creatures with the same name as that creature get +1/+1 until end of turn',
+  ],
+  rejects: [
+    'target creature and all other creatures with the same name as that creature gets -3/-3 until end of turn',
+    'target creature and all other creatures with the same name as that creature get -3/-3',
+    'target creature and all other creatures with the same name as that creature get -3/-3 and gain flying until end of turn',
+    'target creature and all other creatures get -3/-3 until end of turn',
+  ],
+  parse: single(
+    'effect.pump-namesakes',
+    sequence(
+      family<IrNoun>('noun', { only: ['noun.target-permanent-and-same-name-others'] }),
+      literal(' get '),
+      PUMP_TAIL,
+    ),
+    ([objects, , [pt, , duration, count]]) => ({
+      verb: 'modifyPt',
+      args: pumpArgs(objects, pt, count),
+      duration,
+    }),
+  ),
+});
+
 export const PUMP_RULES = [
   EFFECT_PUMP,
   EFFECT_PUMP_ALL,
   EFFECT_PUMP_EACH,
   EFFECT_FOR_EACH_PUMP_ALL,
+  EFFECT_PUMP_NAMESAKES,
 ];

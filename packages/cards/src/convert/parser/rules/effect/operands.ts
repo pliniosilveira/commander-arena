@@ -66,6 +66,8 @@ export const PERMANENT_OPERANDS = [
   'noun.all-tokens',
   // CR 208.1: "all creatures with power greater than target creature's power".
   'noun.all-with-power-above-target',
+  // Mandate of Abaddon (CR 208.1): "all creatures with power less than that creature's power".
+  'noun.all-with-power-below-chosen',
   // Expel the Interlopers (CR 208.1): "all creatures with power greater than or equal to the chosen number".
   'noun.all-with-power-at-least-chosen-number',
   'noun.each-with-power-at-least-die-result',

@@ -48,4 +48,48 @@ export const EFFECT_EACH_PLAYER_CHOOSES_DESTROY_CHOSEN = defineRule<Clauses>({
   ),
 });
 
-export const SHELL_GAME_EFFECT_RULES = [quietly(EFFECT_EACH_PLAYER_CHOOSES_DESTROY_CHOSEN)];
+const YOU_ID = 'effect.starting-with-you-each-player-chooses-destroy';
+
+/**
+ * `effect.starting-with-you-each-player-chooses-destroy`: "Starting with you, each player chooses a creature. Destroy each creature chosen this way." (The Horus Heresy; CR 101.4, 608.2d,
+ * 701.8): two sentences that `splitSentences` keeps together. The engine's `chooseObjects` with `perPlayer` and `startingWithYou` (each player chooses one creature of any player, the
+ * controller first, then the others in turn order) and a `destroy` of what was chosen. Not read: another order, "each opponent", a creature "you don't control", a permanent, only one
+ * sentence, "exile" or "sacrifice" for "destroy", "the chosen creatures".
+ */
+export const EFFECT_STARTING_WITH_YOU_EACH_PLAYER_CHOOSES_DESTROY = defineRule<Clauses>({
+  id: YOU_ID,
+  family: 'effect',
+  leading: ['starting'],
+  cites: [
+    'CR 101.4 (APNAP Order)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 701.8 (Destroy)',
+  ],
+  examples: [
+    'starting with you, each player chooses a creature. Destroy each creature chosen this way',
+  ],
+  rejects: [
+    'starting with the next opponent in turn order, each player chooses a creature. Destroy each creature chosen this way',
+    'starting with you, each opponent chooses a creature. Destroy each creature chosen this way',
+    "starting with you, each player chooses a creature you don't control. Destroy each creature chosen this way",
+    'starting with you, each player chooses a permanent. Destroy each permanent chosen this way',
+    'starting with you, each player chooses a creature',
+    'starting with you, each player chooses a creature. Exile each creature chosen this way',
+    'starting with you, each player chooses a creature. Destroy the chosen creatures',
+  ],
+  parse: single(
+    YOU_ID,
+    pattern(
+      new RegExp(
+        `starting with you, each player chooses a creature\\. destroy each creature chosen this way${BOUNDARY}`,
+        'iu',
+      ),
+    ),
+    () => ({ verb: 'startingWithYouEachPlayerChoosesDestroy', args: {} }),
+  ),
+});
+
+export const SHELL_GAME_EFFECT_RULES = [
+  quietly(EFFECT_EACH_PLAYER_CHOOSES_DESTROY_CHOSEN),
+  quietly(EFFECT_STARTING_WITH_YOU_EACH_PLAYER_CHOOSES_DESTROY),
+];

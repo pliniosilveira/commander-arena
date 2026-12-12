@@ -421,6 +421,7 @@ import { REVEAL_TOP_DUEL_EFFECT_RULES } from './reveal-top-duel';
 import { REVEAL_TOP_MAY_PUT_EFFECT_RULES } from './reveal-top-may-put';
 import { REVEAL_UNTIL_CAST_EFFECT_RULES } from './reveal-until-cast';
 import { REVEAL_UNTIL_OTHER_EFFECT_RULES } from './reveal-until-other';
+import { REVEAL_UNTIL_SHUFFLE_EFFECT_RULES } from './reveal-until-shuffle';
 import { REVEAL_X_CARDS_EFFECT_RULES } from './reveal-x-cards';
 import { REVIVAL_TRANCE_EFFECT_RULES } from './revival-trance';
 import { RIDERS_B_EFFECT_RULES } from './riders-b';
@@ -2764,6 +2765,8 @@ export const EFFECT_RULES = [
   ...FLORIAN_EFFECT_RULES,
   // Sadistic Shell Game: each player chooses a creature the controller doesn't control, then those creatures are destroyed.
   ...SHELL_GAME_EFFECT_RULES,
+  // Aspiring Champion: "reveal cards ... until you reveal a creature card. Put that card onto the battlefield, then shuffle the rest into your library".
+  ...REVEAL_UNTIL_SHUFFLE_EFFECT_RULES,
   // Explorers of the Deep deck, group D (Bygone Marvels, Memory): "copy ~ twice" of the spell's own cast trigger, "each player shuffles their hand and graveyard into their library, then draws".
   ...STACK_SPELLS_D_EFFECT_RULES,
   // Virtue and Valor deck, group B (Retether): "Only creatures can be enchanted this way.", the rider of a return of Aura cards.

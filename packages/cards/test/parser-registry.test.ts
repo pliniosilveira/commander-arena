@@ -757,6 +757,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.twice-x': spell((e) => `You gain ${e} life.`),
   // Crackle with Power (CR 107.3a): read as the amount of a damage clause.
   'amount.times-x': spell((e) => `~ deals ${e} damage to each opponent.`),
+  'amount.x-plus': spell((e) => `~ deals ${e} damage to each opponent.`),
   'amount.article': spell((e) => `Draw ${e} card.`),
   'amount.power-of': spell((e) => `Exile target creature. You gain life ${e}.`),
   'amount.that-spells-mana-value': permanent(
@@ -2558,6 +2559,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.all-permanents-of-target-player': spell((e) => `Tap ${e}.`),
   'noun.all-attacked-this-turn': spell((e) => `Untap ${e}.`),
   'noun.all-with-power-above-target': spell((e) => `Destroy ${e}.`),
+  'noun.all-with-power-below-chosen': spell(
+    (e) => `Choose target creature you control. Destroy ${e}.`,
+  ),
   // Abzan Armor, group C (Expel the Interlopers, Reunion of the House, Will of the Abzan).
   'noun.all-with-power-at-least-chosen-number': spell(
     (e) => `Choose a number between 0 and 10. Destroy ${e}.`,

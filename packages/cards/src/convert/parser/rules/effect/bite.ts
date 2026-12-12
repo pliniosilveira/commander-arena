@@ -22,6 +22,11 @@ export const DAMAGE_AMOUNT = choice<IrAmount>(
     sequence(family<IrAmount>('amount', { only: ['amount.times-x'] }), literal(' damage')),
     ([amount]) => amount,
   ),
+  // Let the Galaxy Burn (CR 107.3a): "X plus 2 damage", before X alone would read "X".
+  map(
+    sequence(family<IrAmount>('amount', { only: ['amount.x-plus'] }), literal(' damage')),
+    ([amount]) => amount,
+  ),
   map(
     sequence(family<IrAmount>('amount', { only: NUMBER_OR_X }), literal(' damage')),
     ([amount]) => amount,

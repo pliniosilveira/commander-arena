@@ -1372,6 +1372,12 @@ export interface ObjectFilter {
    */
   readonly enteredThisTurn?: true;
   /**
+   * "Each creature that didn't enter this turn" (Let the Galaxy Burn, CR 400.7, 110.1): the permanent did not enter the battlefield during this turn (one that left and came back is a
+   * new object that entered). The negation of `enteredThisTurn`, read from the turn log where the filter is matched against the game; refused in a static ability, as `enteredThisTurn`
+   * is, and for a zone other than the battlefield. Not said with `enteredThisTurn`.
+   */
+  readonly notEnteredThisTurn?: true;
+  /**
    * "That entered the battlefield under your control this turn" (CR 400.7, 110.2): with `enteredThisTurn`, the permanent entered under the control of the player
    * who controls the ability (who controlled it as it entered, not who controls it now). Needs `enteredThisTurn`.
    */
@@ -1752,7 +1758,9 @@ export interface ObjectFilter {
   /**
    * "Choose another attacking creature with lesser power" (CR 208.1, 608.2c, 608.2d; Kamiz, Obscura Oculus): the object's power as it is now is less than the power of the object this
    * reference names, read as the effect runs (after the instructions before it, so a +1/+1 counter that connive put on that object counts). Read only in the filter of a `chooseObjects`
-   * effect, which knows the targets; the object itself is never less than itself. An object with no power, or a reference that names nothing, matches nothing.
+   * effect, which knows the targets; the object itself is never less than itself. An object with no power, or a reference that names nothing, matches nothing. Also read in the filter
+   * of an `each` selector of an effect ("Destroy all creatures with power less than that creature's power", Mandate of Abaddon, CR 208.1, 608.2c), as `powerGreaterThan` is; `power` is not
+   * said with it there.
    */
   readonly powerLessThan?: ObjectRef;
   /**
@@ -3842,6 +3850,11 @@ export type Effect =
        * once). Not with `chooser`, `perVote`, `perChoice`, `anyNumber` or `fromMoved`.
        */
       readonly perPlayer?: true;
+      /**
+       * "Starting with you, each player chooses a creature" (The Horus Heresy; CR 101.4, 608.2d): with `perPlayer`, the controller chooses first and the other players follow in turn order
+       * (the order of `perPlayer` otherwise starts with the next opponent and ends with the controller). Only with `perPlayer`.
+       */
+      readonly startingWithYou?: true;
       /**
        * "For each opponent, choose a creature that player controls" (Benthic Anomaly, issue 115; CR 101.4, 608.2d): one choice of `count` permanents for each opponent of the controller
        * still in the game, in turn order from the controller, made by the controller (not targeted), among the permanents the filter matches that THAT opponent controls (the filter's own

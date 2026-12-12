@@ -47,10 +47,17 @@ function statSource(
         | 'sacrificed'
         | 'movedFrom'
         | 'eachObject'
-        | 'linkedExile';
+        | 'linkedExile'
+        | 'moved';
     }
   >
 > {
+  // Aspiring Champion: "it deals damage equal to its power" after a reveal that put the card onto the battlefield: the card put (the engine's `moved`).
+  if (ctx.searched !== null && of.ref === ctx.searched) {
+    const moved = missingFeatures(['selector:moved']);
+    if (moved.length > 0) return { ok: false, needs: moved, at, rule };
+    return { ok: true, value: { kind: 'moved' }, rule };
+  }
   const ref = objectRefOf(of, ctx, { triggerSubject: true, sacrificed: true, movedFrom: true });
   if (!ref.ok) return ref;
   // Redemptor Dreadnought (CR 607.2a, 608.2h): "the power of the exiled card" after "if a card is exiled with it": the card the permanent with the ability exiled with its linked ability.
@@ -1444,6 +1451,7 @@ function staticCannotRead(f: IrNoun['filter'], keywords = false): boolean {
     f.suspected === true ||
     f.goadedOrSuspected === true ||
     f.enteredThisTurn === true ||
+    f.notEnteredThisTurn === true ||
     // D-149 (CR 613.4c, 613.8): a "+N/+N" count (layer 7c) may name a keyword, read after layer 6; a characteristic-defining ability (7a) may not.
     (!keywords && (f.keywords !== undefined || f.notKeywords !== undefined)) ||
     typeof f.controller === 'object' ||

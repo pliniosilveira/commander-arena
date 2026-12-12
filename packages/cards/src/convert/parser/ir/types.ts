@@ -603,6 +603,8 @@ export interface IrFilter {
   readonly manaValueParity?: 'odd' | 'even';
   /** "that entered this turn" (group 4 of the Vraska deck, CR 400.7): a permanent that entered the battlefield during this turn (the engine's `enteredThisTurn`). */
   readonly enteredThisTurn?: true;
+  /** "that didn't enter this turn" (Let the Galaxy Burn, CR 400.7): a permanent that did not enter the battlefield during this turn (the engine's `notEnteredThisTurn`). */
+  readonly notEnteredThisTurn?: true;
   /** "that entered the battlefield under your control this turn" (Shaile, CR 400.7): with `enteredThisTurn`, it came in under the ability's controller (the engine's `enteredUnderYourControl`). */
   readonly enteredUnderYourControl?: true;
   /** "that was dealt damage this turn" (Bitter Downfall, CR 120.3): the permanent has been dealt damage this turn (the engine's `dealtDamageThisTurn`). */
@@ -697,6 +699,11 @@ export interface IrFilter {
    * the other targets of the text (the binding pass walks it, as it walks the controller of the filter); only the group of an effect reads it (`selectorOf`).
    */
   readonly powerGreaterThanNoun?: IrNoun;
+  /**
+   * "with power less than that creature's power" (Mandate of Abaddon, CR 208.1, 608.2c): the engine's `powerLessThan` of the object this noun is ("that creature", the antecedent of an
+   * earlier sentence, or a target of its own); the binding pass walks it as it walks `powerGreaterThanNoun`.
+   */
+  readonly powerLessThanNoun?: IrNoun;
   /**
    * "all other cards with the same name as that card" (Echoing Return, CR 201.2, 608.2c): the engine's `sameNameAs` of the target this noun is. A target noun of its own, numbered with the
    * other targets of the text; the binding pass walks it as it walks `powerGreaterThanNoun`.
