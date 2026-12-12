@@ -2757,6 +2757,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'colorsAmong',
     // CR 613.4c: "the greatest power among creature cards in your graveyard" (a static ability's +X/+0).
     'greatestPowerAmong',
+    // CR 607.2a (Drach'Nyen): "the exiled card's power" (a static ability's +X/+0).
+    'linkedExilePower',
     // CR 202.3, 613.4c: "the greatest mana value among artifacts you control" (a static ability's +X/+0).
     'greatestManaValueAmong',
     // CR 122.1, 604.3 (Toph, the Blind Bandit): "the number of +1/+1 counters on lands you control" (a characteristic-defining ability's amount).
@@ -4756,6 +4758,8 @@ export const AMOUNT_KINDS = [
   'colorsAmong',
   /** "The greatest power among creature cards in your graveyard" (CR 613.4c, 604.3): the engine's `greatestPowerAmong`, a static ability's +X/+0. */
   'greatestPowerAmong',
+  /** "The exiled card's power" (CR 607.2a, 613.4c): the engine's `linkedExilePower`, a static ability's +X/+0. */
+  'linkedExilePower',
   /** "The greatest mana value among artifacts you control" (CR 202.3, 613.4c): the engine's `greatestManaValueAmong`, a static ability's +X/+0. */
   'greatestManaValueAmong',
   /** "The number of +1/+1 counters on lands you control" (CR 122.1, 604.3): the engine's `countersAmong`, a characteristic-defining ability's amount. */

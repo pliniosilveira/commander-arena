@@ -28,6 +28,7 @@ import { BASE_PT, COLOR, CREATURE_TYPE_LIST } from '../effect/becomes';
 import { KEYWORD_WORDS } from '../keyword/list';
 import { CARD_TYPES, typeWords } from '../noun/phrases';
 import { defineRule, family, spanned } from '../registry';
+import { HAS_WHAT } from './grants';
 import { restrictionEffects } from './restriction-words';
 
 const PERIOD = literal('.');
@@ -378,8 +379,12 @@ export const STATIC_PT_AMOUNT = defineRule<IrStatic>({
     // Hancock, Ghoulish Mayor (CR 613.4c, 122.1): "each" is one creature at a time.
     "Each other creature you control that's a Zombie or Mutant gets +X/+X, where X is the number of counters on ~.",
     'Each creature you control gets +X/+0, where X is the number of artifacts you control.',
+    // Drach'Nyen (CR 607.2a, 613.1f, 613.4c): what the permanent has comes first, then the bonus.
+    "Equipped creature has menace and gets +X/+0, where X is the exiled card's power.",
   ],
   rejects: [
+    'Equipped creature has menace and gets +X/+0.',
+    'Equipped creature has menace and gets +X/+Y, where X is the exiled card’s power.',
     'Equipped creature gets +X/+X, where X is the greatest mana value among your commanders',
     'Equipped creature gets +X/+X.',
     'Equipped creature gets +X/+X where X is the greatest mana value among your commanders.',
@@ -408,11 +413,21 @@ export const STATIC_PT_AMOUNT = defineRule<IrStatic>({
     if (!subject.ok) return subject;
     // "Each creature" is one permanent at a time and takes "gets"; "Creatures you control" is plural and takes "get".
     const eachOne = subject.value.rule.startsWith('noun.each-');
+    // Drach'Nyen: "Equipped creature has menace and gets +X/+0, where X is ...": what the permanent an Aura or Equipment is attached to has comes before what it gets.
+    const given: IrStaticEffect[] = [];
+    let at = subject.pos;
+    if (subject.value.rule === 'noun.attached-permanent') {
+      const has = sequence(pattern(/ has /u), HAS_WHAT, pattern(/ and(?= gets )/u))(ctx, at);
+      if (has.ok) {
+        given.push(...has.value[1]);
+        at = has.pos;
+      }
+    }
     const stats = pattern(
       subject.value.det === 'each' && !eachOne
         ? / get \+(X|0)\/\+(X|0), (?=where X is )/u
         : / gets \+(X|0)\/\+(X|0), (?=where X is )/u,
-    )(ctx, subject.pos);
+    )(ctx, at);
     if (!stats.ok) return stats;
     const power = stats.value[1] === 'X';
     const toughness = stats.value[2] === 'X';
@@ -426,7 +441,7 @@ export const STATIC_PT_AMOUNT = defineRule<IrStatic>({
       value: staticOf(
         'static.pt-amount',
         subject.value,
-        [{ kind: 'ptAmount', power, toughness, amount: amount.value }],
+        [...given, { kind: 'ptAmount', power, toughness, amount: amount.value }],
         pos,
         end.pos,
       ),

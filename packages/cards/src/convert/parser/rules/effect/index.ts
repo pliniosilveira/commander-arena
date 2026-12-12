@@ -67,7 +67,6 @@ import { BOLSTER_EFFECT_RULES } from './bolster';
 import { BOTTOM_GRAVEYARD_EFFECT_RULES } from './bottom-graveyard';
 import { BRAINSTEALER_G9_EFFECT_RULES } from './brainstealer-g9';
 import { BRUNA_EFFECT_RULES } from './bruna';
-import { X_AT_MOST_EFFECT_RULES } from './x-at-most';
 import { CANT_GAIN_LIFE_EFFECT_RULES } from './cant-gain-life';
 import { CASE_EFFECT_RULES } from './case-solved';
 import { CAST_AMONG_EXILED_EFFECT_RULES } from './cast-among-exiled';
@@ -486,6 +485,7 @@ import { WILDFIRE_DEVILS_EFFECT_RULES } from './wildfire-devils';
 import { WIN_GAME_EFFECT_RULES } from './win-game';
 import { WITHERBLOOM_A_EFFECT_RULES } from './witherbloom-a';
 import { WITHERBLOOM_C_EARLY_EFFECT_RULES, WITHERBLOOM_C_EFFECT_RULES } from './witherbloom-c';
+import { X_AT_MOST_EFFECT_RULES } from './x-at-most';
 import { XANDERS_PACT_EFFECT_RULES } from './xanders-pact';
 import { YOU_MAY_HAVE_EFFECT_RULES } from './you-may-have';
 

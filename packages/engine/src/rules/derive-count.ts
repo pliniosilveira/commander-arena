@@ -400,6 +400,25 @@ function greatestPrintedPowerFor(
 }
 
 /**
+ * CR 607.2a, 208.1 (Drach'Nyen): "the exiled card's power": the total printed power of the cards the permanent `source` exiled with its linked ability that are still in exile (the
+ * total when a copied ability exiled several). A card with no power counts 0; a `*` is what the card's own characteristic-defining ability gives (CR 604.3).
+ */
+function linkedExilePowerFor(state: GameState, source: GameObject): number {
+  let total = 0;
+  for (const id of source.linkedExile ?? []) {
+    const obj = state.objects[id];
+    if (obj === undefined || obj.zone !== 'exile') continue;
+    const values = textValuesOf(state, obj);
+    const printed = values.characteristics.power;
+    total +=
+      printed === '*'
+        ? (characteristicPtOf(state, obj, values.abilities)?.power ?? 0)
+        : (printed ?? 0);
+  }
+  return total;
+}
+
+/**
  * CR 202.3, 613.4c (Glint Raker): "the greatest mana value among artifacts you control": the largest mana value of the battlefield permanents the filter matches, 0 with none. Read
  * through `typeViewOf` like a count (layers 1, 4 and 5), whose mana value is that of the copiable values (a copy has the copied card's, CR 707.2) and nothing of layer 7.
  */
@@ -596,6 +615,7 @@ export function staticAmountOf(
     return countersAmongForSource(state, amount.filter, amount.counter, source);
   if (amount.kind === 'greatestPowerAmong')
     return greatestPrintedPowerFor(state, amount.filter, source);
+  if (amount.kind === 'linkedExilePower') return linkedExilePowerFor(state, source);
   if (amount.kind === 'greatestManaValueAmong')
     return greatestManaValueAmongForSource(state, amount.filter, source, amount.also);
   if (amount.kind === 'times')

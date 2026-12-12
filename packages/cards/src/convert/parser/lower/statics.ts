@@ -916,7 +916,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'restrictUnless':
       return ['static:restrictionUnless'];
     case 'ptAmount':
-      return ['static:modifyPt', 'amount:commanderManaValue'];
+      return ['static:modifyPt', 'amount:commanderManaValue', 'amount:linkedExilePower'];
     case 'ptTimesAttacked':
       return ['static:modifyPt', 'amount:timesAttacked'];
     case 'ptSharedCreatureTypes':

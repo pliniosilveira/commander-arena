@@ -24,7 +24,10 @@ export function cantBeSacrificed(state: GameState, id: ObjectId): boolean {
     }
   }
   // CR 613.1f (Assault Suit): an Equipment may give the ability to the creature it is attached to, which only its derived abilities show.
-  if (!mayHaveStatic(state, obj, 'cantBeSacrificed') && !anyGrantsStatic(state, 'cantBeSacrificed')) {
+  if (
+    !mayHaveStatic(state, obj, 'cantBeSacrificed') &&
+    !anyGrantsStatic(state, 'cantBeSacrificed')
+  ) {
     return false;
   }
   return derive(state, obj).abilities.some(

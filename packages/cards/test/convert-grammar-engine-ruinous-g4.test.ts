@@ -80,7 +80,7 @@ describe('Tallyman of Nurgle', () => {
     expect(handSize(g)).toBe(before);
   });
 
-  test('one creature died (any player\'s): draw a card and lose 1 life', () => {
+  test("one creature died (any player's): draw a card and lose 1 life", () => {
     const g = start(1, true);
     const before = handSize(g);
     g.advanceTo('end');
@@ -128,9 +128,7 @@ describe('Mortarion, Daemon Primarch', () => {
 
   /** Seat 0 controls Mortarion, `lands` Swamps and a Bolt in hand and Mountains; `bolts` Bolts at its own face (3 damage each) come before the end step. */
   const start = (lands: number, bolts: number) => {
-    const b = scenario({ seats: 3 })
-      .define(mortarion)
-      .at('precombatMain', { active: 0, turn: 2 });
+    const b = scenario({ seats: 3 }).define(mortarion).at('precombatMain', { active: 0, turn: 2 });
     b.seat(0)
       .hand(...Array.from({ length: bolts }, () => BOLT))
       .battlefield(mortarion.name)
@@ -387,5 +385,77 @@ describe('Assault Suit', () => {
     g.act(0).cast(SAC.name, { pay: true });
     g.passAll();
     g.expect.zone(HOST, 'graveyard', { seat: 0 });
+  });
+});
+
+describe("Drach'Nyen", () => {
+  const sword = real("Drach'Nyen");
+  const HOST = 'Grizzly Bears';
+
+  /** Seat 0 holds Drach'Nyen with eight lands and controls a Grizzly Bears; seat 1 a Serra Angel (power 4), seat 2 a Giant Spider (power 2). */
+  const start = () => {
+    const b = scenario({ seats: 3 }).define(sword).at('precombatMain', { active: 0, turn: 3 });
+    b.seat(0)
+      .hand(sword.name)
+      .battlefield(HOST, 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Mountain', 'Mountain', 'Mountain')
+      .battlefield('Mountain')
+      .library(...FILLER);
+    b.seat(1)
+      .battlefield('Serra Angel')
+      .library(...FILLER);
+    b.seat(2)
+      .battlefield('Giant Spider')
+      .library(...FILLER);
+    return b.build();
+  };
+
+  /** Cast the sword, answer its trigger with `target` (none for "up to one"), then equip the Bears. */
+  const play = (target: string | null) => {
+    const g = start();
+    g.act(0).cast(sword.name, { pay: true });
+    g.passAll();
+    if (target === null) g.act(0).chooseTargets();
+    else g.act(0).chooseTargets({ name: target, zone: 'battlefield' });
+    g.passAll();
+    g.act(0).activate(sword.name, { targets: [HOST], pay: true });
+    g.passAll();
+    return g;
+  };
+
+  test('the abilities read as a linked exile, a keyword grant and a power read of it', () => {
+    const abilities = sword.faces[0]?.abilities ?? [];
+    expect(abilities[0]).toMatchObject({
+      kind: 'triggered',
+      trigger: { kind: 'entersBattlefield' },
+      effect: { kind: 'exile', linked: true },
+    });
+    expect(abilities).toContainEqual({
+      kind: 'static',
+      static: {
+        kind: 'modifyPt',
+        subject: { kind: 'attached', types: ['creature'] },
+        power: { kind: 'linkedExilePower' },
+        toughness: 0,
+      },
+    });
+  });
+
+  test('the equipped creature gets menace and +X/+0, X the power of the exiled card (Serra Angel: 4)', () => {
+    const g = play('Serra Angel');
+    g.expect.attached(sword.name, HOST);
+    g.expect.zone('Serra Angel', 'exile', { seat: 1 });
+    g.expect.pt(HOST, 6, 2);
+    g.expect.derived(HOST, { keywords: ['menace'] });
+  });
+
+  test("an opponent's other creature is exiled the same way: Giant Spider gives +2", () => {
+    const g = play('Giant Spider');
+    g.expect.pt(HOST, 4, 2);
+  });
+
+  test('exiling no creature leaves X at 0: menace and no bonus', () => {
+    const g = play(null);
+    g.expect.pt(HOST, 2, 2);
+    g.expect.derived(HOST, { keywords: ['menace'] });
   });
 });
