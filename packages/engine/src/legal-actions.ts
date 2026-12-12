@@ -21,6 +21,7 @@ import { enumerateParties } from './rules/party';
 import { distinctAssignments } from './rules/sacrifice-groups';
 import { sharesLandType } from './rules/share-type';
 import { targetAnswerError } from './rules/target-choice';
+import { withinTotalManaValueSets } from './rules/total-mana-value-choice';
 import type { Action } from './state/actions';
 import type { ChosenTarget } from './state/chosen';
 import type { AttackTarget } from './state/combat-types';
@@ -424,6 +425,15 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
             kind: 'chooseCards' as const,
             objects,
           })),
+          { kind: 'concede' },
+        ];
+      }
+      // CR 202.3 (Technomancer): "any number of cards with total mana value 6 or less": nothing, the largest sets within the limit and each card alone; any other legal set is accepted all the same.
+      if (d.maxTotalManaValue !== undefined) {
+        return [
+          ...withinTotalManaValueSets(d.legal, d.maxTotalManaValue, MAX_LISTED_CHOICES).map(
+            (objects) => ({ kind: 'chooseCards' as const, objects }),
+          ),
           { kind: 'concede' },
         ];
       }

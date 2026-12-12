@@ -2178,6 +2178,8 @@ export type Instruction =
       readonly differentNames?: true;
       /** "Exile up to one card of each card type from defending player's graveyard" (`ChooseSelector.onePerCardType`, CR 205.2a): no two of the cards chosen share a card type. */
       readonly onePerCardType?: true;
+      /** "Any number of artifact creature cards with total mana value 6 or less" (`ChooseSelector.totalManaValueAtMost`, CR 202.3): the cards chosen together stay within this total. */
+      readonly totalManaValueAtMost?: number;
       /** "A card from each graveyard" (`ChooseSelector.eachGraveyard`): the candidates are the cards in this player's graveyard (the chooser is still `seat` or the controller). */
       readonly graveyardOf?: SeatId;
       /** "Exiled with this Saga" (`moveToZone.linked`, CR 607.2a): the permanent that remembers the cards exiled. */

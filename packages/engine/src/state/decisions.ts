@@ -798,6 +798,15 @@ export interface ChooseCardsDecision extends DecisionBase {
    */
   readonly onePerCardType?: Readonly<Record<ObjectId, readonly string[]>>;
   /**
+   * For a move "return any number of artifact creature cards with total mana value 6 or less from your graveyard to the battlefield" (CR 202.3, `ChooseSelector.totalManaValueAtMost`): the
+   * cards chosen together have a total mana value of at most `limit`, given the mana value of each card of `legal` (an {X} counts as 0, CR 202.3e). The empty answer is always legal.
+   * Absent for every other question.
+   */
+  readonly maxTotalManaValue?: {
+    readonly limit: number;
+    readonly values: Readonly<Record<ObjectId, number>>;
+  };
+  /**
    * For `'reveal'` (D-225, CR 614.12, 701.20a: "As this land enters, you may reveal a Mountain or Plains card from your hand"): the player who accepted chooses which
    * of the cards of `legal` (all in their hand, more than one) to reveal; exactly one (`min` = `max` = 1), and `source` is the land that is entering (or the spell
    * or ability that creates it, for a token). `face` is the face of a modal double-faced land being played. Absent for every other question.

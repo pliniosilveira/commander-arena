@@ -7013,6 +7013,7 @@ function checkChooseMove(
       sel.minCardTypes === undefined &&
       sel.differentNames === undefined &&
       sel.onePerCardType === undefined &&
+      sel.totalManaValueAtMost === undefined &&
       sel.fromMoved !== true &&
       sel.fromExileOf === undefined &&
       (sel.filter?.zone ?? 'battlefield') !== 'battlefield')
@@ -7101,6 +7102,33 @@ function checkChooseMove(
         out,
         `${path}.onePerCardType`,
         "onePerCardType is true, with anyNumber and optional, no count, for cards chosen from one graveyard (zone 'graveyard') and none of minCardTypes, differentNames, fromMoved, fromSacrificed, fromAnyGraveyard, alsoGraveyard, eachGraveyard, chosenBy or players",
+      );
+    }
+  }
+  // CR 202.3, 608.2d (Technomancer): "any number of artifact creature cards with total mana value 6 or less from your graveyard": the cards chosen together stay within the limit.
+  if (sel.totalManaValueAtMost !== undefined) {
+    if (
+      !Number.isInteger(sel.totalManaValueAtMost) ||
+      sel.totalManaValueAtMost < 0 ||
+      sel.anyNumber !== true ||
+      sel.optional !== true ||
+      sel.count !== undefined ||
+      sel.filter?.zone !== 'graveyard' ||
+      sel.minCardTypes !== undefined ||
+      sel.differentNames !== undefined ||
+      sel.onePerCardType !== undefined ||
+      sel.fromMoved !== undefined ||
+      sel.fromSacrificed !== undefined ||
+      sel.fromAnyGraveyard !== undefined ||
+      sel.alsoGraveyard !== undefined ||
+      sel.eachGraveyard !== undefined ||
+      sel.chosenBy !== undefined ||
+      sel.players !== undefined
+    ) {
+      issue(
+        out,
+        `${path}.totalManaValueAtMost`,
+        "totalManaValueAtMost is a whole number of at least 0, with anyNumber and optional, no count, for cards chosen from one graveyard (zone 'graveyard') and none of minCardTypes, differentNames, onePerCardType, fromMoved, fromSacrificed, fromAnyGraveyard, alsoGraveyard, eachGraveyard, chosenBy or players",
       );
     }
   }

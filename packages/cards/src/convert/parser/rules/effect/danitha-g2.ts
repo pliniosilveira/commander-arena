@@ -4,16 +4,7 @@
  * rule here; the riders ("If you don't, put a +1/+1 counter on this creature", "You gain 1 life", "If you put a Town card into your hand this way, ...") are sentences of their own
  * (`condition.if-you-dont`, `condition.put-this-way`, `condition.control-or-returned`). The lowering is in `lower/danitha-g2.ts`.
  */
-import {
-  choice,
-  fail,
-  literal,
-  map,
-  optional,
-  type Parser,
-  pattern,
-  sequence,
-} from '../../combinators';
+import { choice, literal, map, optional, type Parser, pattern, sequence } from '../../combinators';
 import type { IrFilter, IrFlag, IrNoun } from '../../ir/types';
 import { defineRule, quietly } from '../registry';
 import { PERMANENT_TAKEN_CARD, PLAIN_TAKEN_CARD, plainTakenCard, TAKEN_CARD } from './library';

@@ -14,6 +14,7 @@ import { amountOf } from './amounts';
 import { entryAttachment, withAuraEntries, withNamedHost } from './aura-entry';
 import { derive } from './derive';
 import { moveInstructions } from './effect-support';
+import { manaValueOfCost } from './mana-value';
 import { controlledCandidates } from './sacrifice';
 import { greatestAmong } from './sacrifice-choice';
 import { matchesFilter, type SelectContext } from './select';
@@ -492,6 +493,23 @@ export function runChooseMove(
           : { minCardTypes: { count: instruction.minCardTypes, types: typesOf } }),
         // CR 205.2a (Grime Gorger): "up to one card of each card type": the card types the answer may not repeat.
         ...(instruction.onePerCardType === true ? { onePerCardType: typesOf } : {}),
+        // CR 202.3 (Technomancer): "with total mana value 6 or less": the mana value of each candidate, whose total the answer may not pass.
+        ...(instruction.totalManaValueAtMost === undefined
+          ? {}
+          : {
+              maxTotalManaValue: {
+                limit: instruction.totalManaValueAtMost,
+                values: Object.fromEntries(
+                  legal.map((id) => {
+                    const obj = state.objects[id];
+                    return [
+                      id,
+                      obj === undefined ? 0 : manaValueOfCost(derive(state, obj).manaCost, obj),
+                    ];
+                  }),
+                ),
+              },
+            }),
         // CR 201.2b (Eerie Ultimatum): "with different names": the names the answer may not repeat.
         ...(instruction.differentNames === true
           ? {
@@ -522,11 +540,13 @@ export function runChooseMove(
                   : `Choose ${
                       instruction.minCardTypes !== undefined
                         ? `any number of cards with ${instruction.minCardTypes} or more card types among them`
-                        : instruction.differentNames === true
-                          ? 'any number of cards with different names'
-                          : instruction.onePerCardType === true
-                            ? 'up to one card of each card type'
-                            : `${optional ? 'up to ' : ''}${max} card${max === 1 ? '' : 's'}`
+                        : instruction.totalManaValueAtMost !== undefined
+                          ? `any number of cards with total mana value ${instruction.totalManaValueAtMost} or less`
+                          : instruction.differentNames === true
+                            ? 'any number of cards with different names'
+                            : instruction.onePerCardType === true
+                              ? 'up to one card of each card type'
+                              : `${optional ? 'up to ' : ''}${max} card${max === 1 ? '' : 's'}`
                     } ${
                       instruction.among !== undefined && zone === 'exile'
                         ? 'from among the cards exiled this way'

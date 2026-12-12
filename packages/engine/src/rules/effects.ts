@@ -2245,6 +2245,10 @@ function runEffect(
               ...(sel.differentNames === true ? { differentNames: true as const } : {}),
               // CR 205.2a (Grime Gorger): "up to one card of each card type": no two of the cards chosen share a card type.
               ...(sel.onePerCardType === true ? { onePerCardType: true as const } : {}),
+              // CR 202.3 (Technomancer): "with total mana value 6 or less": the cards chosen together stay within the limit.
+              ...(sel.totalManaValueAtMost === undefined
+                ? {}
+                : { totalManaValueAtMost: sel.totalManaValueAtMost }),
               ...(sel.exceptSacrificed === true
                 ? {
                     among: Object.keys(state.objects).filter(

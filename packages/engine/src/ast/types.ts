@@ -3561,6 +3561,12 @@ export interface ChooseSelector {
    */
   readonly fromMoved?: true;
   /**
+   * "Return any number of artifact creature cards with total mana value 6 or less from your graveyard to the battlefield" (Technomancer, CR 202.3, 608.2d): the cards chosen together have
+   * at most this total mana value (an {X} in a card's cost counts as 0 there, CR 202.3e). Only for a `moveToZone` choice from the controller's graveyard with `anyNumber` and `optional`, no
+   * `count`; the empty answer is always legal.
+   */
+  readonly totalManaValueAtMost?: number;
+  /**
    * "Each player sacrifices a nontoken creature ... Return a creature card put into a graveyard this way to the battlefield under your control" (Danse Macabre, CR 701.21a, 608.2c, 400.7j):
    * the candidates are the cards that the permanents sacrificed earlier in this resolution became in graveyards (a token ceases to exist, so none), in any player's graveyard, among those the
    * filter matches; `optional` with a `count` chooses none up to that many ("up to two"). Only for `moveToZone` to the battlefield, with `filter.zone` `graveyard`, `fromAnyGraveyard`, after a

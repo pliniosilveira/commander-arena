@@ -293,6 +293,7 @@ import { RECRUIT_LOWERINGS } from './recruit';
 import { RETURN_AS_AURA_LOWERINGS } from './return-as-aura';
 import { RETURN_CONTROL_LOWERINGS } from './return-control';
 import { MAY_HAVE_PLAYER_RETURN_THEN_CHOSEN_PUT } from './return-then-chosen-put';
+import { RETURN_TOTAL_MANA_VALUE_LOWERINGS } from './return-total-mana-value';
 import { RETURNED_LAND_LOWERINGS } from './returned-land';
 import { REVEAL_CHOSEN_TYPE_LOWERINGS } from './reveal-chosen-type';
 import { REVEAL_COMPARE_LOWERINGS } from './reveal-compare';
@@ -4535,6 +4536,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...DEATH_TOLL_WINTER_LOWERINGS,
   // Eerie Ultimatum (issue 140): "return any number of permanent cards with different names from your graveyard to the battlefield".
   ...EERIE_ULTIMATUM_LOWERINGS,
+  ...RETURN_TOTAL_MANA_VALUE_LOWERINGS,
   // Kynaios and Tiro of Meletis (issue 140): each player may put a land card from their hand onto the battlefield, then each opponent who didn't draws a card.
   ...PLAYERS_PUT_FROM_HAND_LOWERINGS,
   ...PARTY_TIME_LIBRARY_LOWERINGS,

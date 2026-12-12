@@ -1004,6 +1004,14 @@ function validCardsChoice(
   if (d.minCardTypes !== undefined && !coversCardTypes(chosen, d.minCardTypes)) return false;
   // CR 205.2a (Grime Gorger): "up to one card of each card type": no two cards chosen share a card type.
   if (d.onePerCardType !== undefined && !onePerCardType(chosen, d.onePerCardType)) return false;
+  // CR 202.3 (Technomancer): "with total mana value 6 or less": the cards chosen together stay within the limit.
+  if (
+    d.maxTotalManaValue !== undefined &&
+    chosen.reduce((sum, id) => sum + (d.maxTotalManaValue?.values[id] ?? 0), 0) >
+      d.maxTotalManaValue.limit
+  ) {
+    return false;
+  }
   // CR 201.2b (Eerie Ultimatum): "with different names": no two cards chosen share a name.
   if (
     d.distinctNames !== undefined &&

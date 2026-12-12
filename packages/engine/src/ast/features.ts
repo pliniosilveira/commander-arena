@@ -204,6 +204,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseDifferentNames',
     // Grime Gorger (CR 205.2a, 608.2d): "Exile up to one card of each card type from defending player's graveyard" (`ChooseSelector.onePerCardType`).
     'chooseOnePerCardType',
+    // Technomancer (CR 202.3, 608.2d): "Return any number of artifact creature cards with total mana value 6 or less from your graveyard to the battlefield" (`ChooseSelector.totalManaValueAtMost`).
+    'chooseTotalManaValueAtMost',
     // Glorious Protector (CR 610.3, 608.2d): "You may exile any number of non-Angel creatures you control until this creature leaves the battlefield" (`moveToZone.untilSourceLeaves` of an `anyNumber` choice of permanents).
     'chooseExileUntilLeaves',
     // Benthic Anomaly (issue 115): "for each opponent, choose a creature that player controls" and "one of those creatures" (`chooseObjects.perOpponent`, `chooseObjects.fromChosen`).
@@ -3205,6 +3207,8 @@ export const ABILITY_FEATURES = [
   'chooseDifferentNames',
   /** "Exile up to one card of each card type from defending player's graveyard" (Grime Gorger, CR 205.2a, 608.2d): the engine's `ChooseSelector.onePerCardType` of a `moveToZone` of cards chosen from a graveyard. */
   'chooseOnePerCardType',
+  /** "Return any number of artifact creature cards with total mana value 6 or less from your graveyard to the battlefield" (Technomancer, CR 202.3, 608.2d): the engine's `ChooseSelector.totalManaValueAtMost` of a `moveToZone` of cards chosen from the graveyard. */
+  'chooseTotalManaValueAtMost',
   /** "You may exile any number of non-Angel creatures you control until this creature leaves the battlefield" (Glorious Protector, CR 610.3, 608.2d): the engine's `moveToZone` into exile with `untilSourceLeaves` of an `anyNumber` choice among the controller's permanents. */
   'chooseExileUntilLeaves',
   /** "For each opponent, choose a creature that player controls. Create a token that's a copy of one of those creatures" (Benthic Anomaly, issue 115, CR 101.4, 608.2d): the engine's `chooseObjects` with `perOpponent`, then with `fromChosen`. */
@@ -5014,6 +5018,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   chooseMinCardTypes: true,
   chooseDifferentNames: true,
   chooseOnePerCardType: true,
+  chooseTotalManaValueAtMost: true,
   chooseExileUntilLeaves: true,
   choosePerOpponent: true,
   copyPtAmounts: true,
