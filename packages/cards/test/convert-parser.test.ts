@@ -1912,6 +1912,7 @@ describe('unmatched abilities', () => {
       'effect.put-it-into-hand',
       'effect.choose-random-graveyard-card',
       'effect.return-random-graveyard-cards',
+      'effect.return-random-graveyard-card-to-hand',
       'effect.put-from-among',
       'effect.put-up-to-from-among',
       'effect.pump-others',
