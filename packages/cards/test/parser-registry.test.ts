@@ -2302,6 +2302,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.cast-nth': whenever,
   // CR 603.2: a spell cast in a named turn, and two events of one sentence.
   'trigger.cast-during-your-turn': whenever,
+  'trigger.cast-during-opponent-turn': whenever,
   'trigger.cast-turn-and-when': whenever,
   'trigger.cast-and-draw': whenever,
   'trigger.cast-x': whenever,

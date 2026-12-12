@@ -9,9 +9,7 @@
       "text": "Choose an opponent. You gain 2 life for each creature you control and that player gains 2 life for each creature they control.",
       "reason": "notRunnable",
       "closestRule": "noun.that-player",
-      "needs": [
-        "selector:bound"
-      ]
+      "needs": ["selector:bound"]
     }
   ],
   "reasons": [],
