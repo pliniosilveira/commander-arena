@@ -9882,14 +9882,38 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.optional !== undefined && e.optional !== true) {
         issue(out, `${path}.optional`, 'optional must be true when present');
       }
-      if (e.xIsHandSize !== undefined) {
-        if (e.xIsHandSize !== true)
+      if (e.xIsCount !== undefined) {
+        // Overencumbered (CR 107.3, 118.12a): "pay {1} for each artifact they control": {X} is a count of the battlefield for the player asked.
+        checkFilter(e.xIsCount, `${path}.xIsCount`, out);
+        if (
+          e.xIsHandSize !== undefined ||
+          e.orCosts !== undefined ||
+          filterSome(
+            e.xIsCount,
+            (f) =>
+              f.zone !== undefined ||
+              f.stackKind !== undefined ||
+              f.owner !== undefined ||
+              readsCombatOrSource(f) ||
+              f.controller === 'triggerPlayer' ||
+              f.controller === 'defendingPlayer',
+          )
+        ) {
+          issue(
+            out,
+            `${path}.xIsCount`,
+            'xIsCount counts permanents (no zone, owner, stackKind, combat or trigger player) and is not with xIsHandSize or orCosts',
+          );
+        }
+      }
+      if (e.xIsHandSize !== undefined || e.xIsCount !== undefined) {
+        if (e.xIsHandSize !== undefined && e.xIsHandSize !== true)
           issue(out, `${path}.xIsHandSize`, 'xIsHandSize is true when present');
         if (!e.cost.every((c) => c.kind === 'mana' && c.symbols.every((s) => s === 'X'))) {
           issue(
             out,
             `${path}.cost`,
-            'a cost with the {X} of a hand size is a mana cost of {X} symbols only',
+            'a cost with the {X} of a hand size or a count is a mana cost of {X} symbols only',
           );
         }
       }
@@ -14188,16 +14212,22 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           'assignsDamageByToughness',
           // Twins of Discord (issue 115, CR 509.1a, 611.2c): "Creatures with mana value of that quality can't block this turn."
           'cantBlock',
+          // Overencumbered (CR 508.1a, 611.2c): "Creatures can't attack this combat."
+          'cantAttack',
         ])
       ) {
         issue(
           out,
           `${path}.restriction`,
-          `a group rule change gives canAttackAsThoughNoDefender, assignsDamageByToughness or cantBlock, not ${JSON.stringify(e.restriction)}`,
+          `a group rule change gives canAttackAsThoughNoDefender, assignsDamageByToughness, cantBlock or cantAttack, not ${JSON.stringify(e.restriction)}`,
         );
       }
-      if (e.duration !== 'untilEndOfTurn') {
-        issue(out, `${path}.duration`, 'a group rule change lasts until end of turn');
+      if (e.duration !== 'untilEndOfTurn' && e.duration !== 'thisCombat') {
+        issue(
+          out,
+          `${path}.duration`,
+          'a group rule change lasts until end of turn or this combat',
+        );
       }
       break;
     case 'attach':

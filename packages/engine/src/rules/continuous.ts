@@ -643,7 +643,8 @@ export function runRestrictGroup(
     id: `ce${timestamp}`,
     timestamp,
     objects: [],
-    until: 'endOfTurn',
+    // CR 511.3 (End of Combat Step): "this combat" lasts until the end of combat step ends.
+    until: node.duration === 'thisCombat' ? 'endOfCombat' : 'endOfTurn',
     change: {
       kind: 'groupRestriction',
       filter: node.creatures,

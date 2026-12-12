@@ -344,6 +344,7 @@ import { PARLEY_EFFECT_RULES } from './parley';
 import { PARTY_EFFECT_RULES } from './party';
 import { PARTY_TIME_LIBRARY_EFFECT_RULES } from './party-time-library';
 import { EFFECT_PAY } from './pay';
+import { PAY_COUNT_OR_CANT_ATTACK_EFFECT_RULES } from './pay-count-or-cant-attack';
 import { EFFECT_PAY_ENERGY_ANY } from './pay-energy-any';
 import { PAY_HAND_OR_CANT_ATTACK_EFFECT_RULES } from './pay-hand-or-cant-attack';
 import { PAY_OR_CANT_ATTACK_EFFECT_RULES } from './pay-or-cant-attack';
@@ -2699,6 +2700,8 @@ export const EFFECT_RULES = [
   ...DELAYED_RULES,
   // Overencumbered: "enchanted opponent creates a Clue token, a Food token, and a Junk token" starts like `effect.player`, and is tried first.
   ...PLAYER_THREE_TOKENS_EFFECT_RULES,
+  // Overencumbered: "that player may pay {1} for each artifact they control. If they don't, creatures can't attack this combat." starts like `effect.player`, and is tried first.
+  ...PAY_COUNT_OR_CANT_ATTACK_EFFECT_RULES,
   EFFECT_PLAYER,
   EFFECT_DRAW,
   // CR 701.49: "Venture into the dungeon."
