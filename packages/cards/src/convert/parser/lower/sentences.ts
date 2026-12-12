@@ -4391,7 +4391,6 @@ function lowerNextCast(
   if (
     spell === undefined ||
     sentence.condition !== undefined ||
-    sentence.where !== undefined ||
     sentence.reflexive === true ||
     sentence.instead === true ||
     sentence.clauses.some((c) => c.optional || c.condition !== undefined)
@@ -4401,7 +4400,8 @@ function lowerNextCast(
   const lowered = lowerDelayedCast(sentence, spell, ctx);
   if (!lowered.ok) return stop(lowered);
   steps.push({ effects: [lowered.value], replaceable: false });
-  return { last: i };
+  // Ride the Avalanche (CR 107.3c): the "where X is ..." of the sentence is read by the clauses, which the loop that set it checks.
+  return { last: i, ...(sentence.where === undefined ? {} : { whereRead: true as const }) };
 }
 
 /** What "Whenever a creature dies this turn, ..." needs of the engine (Massacre Girl). */
@@ -4912,7 +4912,6 @@ export function lowerDelayedCast(
   if (
     spell === undefined ||
     sentence.condition !== undefined ||
-    sentence.where !== undefined ||
     sentence.reflexive === true ||
     sentence.instead === true ||
     sentence.clauses.some((c) => c.optional || c.condition !== undefined)
@@ -4924,9 +4923,13 @@ export function lowerDelayedCast(
   // An X in what the spell does is the X of the spell cast (CR 107.3), only when the spell is one with an {X} in its mana cost.
   const before = ctx.castTriggerX;
   ctx.castTriggerX = filter.value.xInManaCost === true;
+  // CR 603.7c (Ride the Avalanche): "that spell" of what the delayed ability does is the spell whose casting triggered it, as in a cast trigger.
+  const castBefore = ctx.castTrigger;
+  ctx.castTrigger = true;
   const targetsBefore = ctx.targets.length;
   const inner = lowerClauses(sentence.clauses, ctx);
   ctx.castTriggerX = before;
+  ctx.castTrigger = castBefore;
   // CR 603.3d (Showdown of the Skalds): the targets of what the delayed ability does are its own, not the spell's that made it.
   const own = ctx.targets.splice(targetsBefore);
   if (!inner.ok) return inner;

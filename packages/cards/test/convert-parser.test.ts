@@ -1238,6 +1238,7 @@ describe('unmatched abilities', () => {
       'effect.next-spell-modifier',
       'effect.next-spells-grant-undaunted',
       'effect.next-chosen-type-spell-flash',
+      'effect.next-spell-flash',
       'effect.next-face-down-spell-modifier',
       'effect.next-spell-pay-life',
       'effect.spell-enters-with-counters',

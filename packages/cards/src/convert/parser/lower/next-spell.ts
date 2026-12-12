@@ -25,6 +25,14 @@ const NEXT_SPELL_MODIFIER: Lowering<IrClause, Effects> = {
         rule: clause.rule,
       };
     }
+    // Ride the Avalanche (CR 601.3b): "The next spell you cast this turn can be cast as though it had flash": any spell of the controller.
+    if (arg(clause, 'flash')?.kind === 'flag' && arg(clause, 'chosenType') === undefined) {
+      return {
+        ok: true,
+        value: [{ kind: 'nextSpellModifier', spells: {}, flash: true }],
+        rule: clause.rule,
+      };
+    }
     const types = arg(clause, 'spells');
     // Võx, Child of the Collective (CR 702.125a): "the next artifact creature spell and the next Spacecraft spell you cast this turn have undaunted": the spell is a noun, read as
     // any filter of a spell (no zone and no kind of object on the stack: the effect describes a spell being cast).
