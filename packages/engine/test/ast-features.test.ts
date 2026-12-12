@@ -393,6 +393,7 @@ describe('the dimensions', () => {
       'playerHexproof',
       'cantLoseGame',
       'opponentsCantWin',
+      'opponentsMustAttack',
       'cantAttackItsOwner',
       'cantGainLife',
       'damageNoLifeLoss',
