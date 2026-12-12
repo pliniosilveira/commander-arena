@@ -506,6 +506,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'cost.reveal-chosen-player': permanent((e) => `${e}: Draw a card.`),
   'static.creature-ability-cost-reduction-power': asIs,
   'static.graveyard-ability-cost-reduction': asIs,
+  'static.graveyard-ability-cost-reduction-floor': asIs,
   // Food and Fellowship deck, group B: the reduction of the abilities of a group of permanents (Sam).
   'static.permanent-ability-cost-reduction': asIs,
   'static.first-artifact-ability-cost-reduction': asIs,

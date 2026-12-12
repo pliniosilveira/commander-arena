@@ -2805,7 +2805,10 @@ export type IrStaticEffect =
   | {
       readonly kind: 'graveyardAbilityCostReduction';
       readonly amount: number;
+      /** No card type: the abilities of every card of the graveyard (Convergence of Dominion). */
       readonly types: readonly string[];
+      /** "This effect can't reduce the mana in that ability's activation cost to less than one mana": the mana left in the cost. */
+      readonly minTotal?: number;
     }
   // "Activated abilities of Foods you control cost {1} less to activate." (Food and Fellowship deck, group B, CR 601.2f, 602.2b, 118.7): the generic mana taken off the
   // abilities of the permanents `objects` names (a plural noun with no determiner), whoever activates them.

@@ -594,6 +594,23 @@ export const STATIC_CONDITIONAL_PREFIX = defineRule<IrStatic>({
         pos: tax.pos,
       };
     }
+    // Convergence of Dominion (CR 601.2f, 611.3a): "As long as you control your commander, activated abilities of cards in your graveyard cost {2} less to activate. This effect can't reduce ...".
+    const graveyardCost = family<IrStatic>('static', {
+      only: ['static.graveyard-ability-cost-reduction-floor'],
+    })(ctx, at);
+    if (graveyardCost.ok) {
+      if (condition === undefined) return fail(ctx, at);
+      return {
+        ok: true,
+        value: {
+          ...graveyardCost.value,
+          condition,
+          span: { start: pos, end: graveyardCost.pos },
+          rule: 'static.conditional-prefix',
+        },
+        pos: graveyardCost.pos,
+      };
+    }
     // D-427: after a condition about the host of an attachment, "it" is that permanent.
     const via = hostWordOf(condition);
     // Issue 145: after a condition about the counters on ~, "it" is ~.

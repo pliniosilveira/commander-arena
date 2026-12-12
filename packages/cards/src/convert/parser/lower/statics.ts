@@ -2212,6 +2212,9 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
     if (more.length > 0 || statement.also !== undefined) return failure(ability);
     return lowerOwnStatic(ability, first, ctx);
   }
+  // "Activated abilities of creature cards in your graveyard cost {1} less to activate." (Gisa group 4, D-461, CR 601.2f, 118.7, 113.6b).
+  if (first.kind === 'graveyardAbilityCostReduction')
+    return lowerGraveyardAbilityCostReduction(ability, first, more.length, ctx);
   if (statement.condition === undefined) {
     if (parts.length > 1) return failure(ability);
   } else {
@@ -2349,9 +2352,6 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
       rule: ability.rule,
     };
   }
-  // "Activated abilities of creature cards in your graveyard cost {1} less to activate." (Gisa group 4, D-461, CR 601.2f, 118.7, 113.6b).
-  if (first.kind === 'graveyardAbilityCostReduction')
-    return lowerGraveyardAbilityCostReduction(ability, first, more.length);
   // "Activated abilities of Foods you control cost {1} less to activate." (Food and Fellowship deck, group B, CR 601.2f, 602.2b, 118.7).
   if (first.kind === 'permanentAbilityCostReduction')
     return lowerPermanentAbilityCostReduction(ability, first, more.length);

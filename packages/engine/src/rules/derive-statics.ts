@@ -182,6 +182,8 @@ export interface AbilityReductionSource {
   readonly objects?: ObjectFilter;
   /** `abilityCostReduction` `minTotal` (issue 345): the mana the cost keeps at least. */
   readonly minTotal?: number;
+  /** "As long as you control your commander, activated abilities of cards in your graveyard cost {2} less" (Convergence of Dominion, CR 611.3a): read as the ability is activated. */
+  readonly condition?: Condition;
   /** "The first activated ability of an artifact you activate each turn costs {2} less" (Tezzeret, issue 128): see `abilityCostReduction`. */
   readonly firstOfArtifactEachTurn?: true;
   /** "The first activated ability you activate during your turn that targets a creature you control costs {2} less" (Professor Hojo): see `abilityCostReduction`. */
@@ -619,6 +621,7 @@ function abilityReductionsOf(
               objects: a.static.objects,
               amount: a.static.amount,
               ...(a.static.minTotal === undefined ? {} : { minTotal: a.static.minTotal }),
+              ...(a.condition === undefined ? {} : { condition: a.condition }),
               ...(a.static.firstOfArtifactEachTurn === true
                 ? { firstOfArtifactEachTurn: true as const }
                 : {}),

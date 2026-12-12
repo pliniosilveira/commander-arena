@@ -2649,6 +2649,7 @@ describe('unmatched abilities', () => {
       'static.plot-cost-reduction',
       'static.pay-mana-alt-cost',
       'static.graveyard-ability-cost-reduction',
+      'static.graveyard-ability-cost-reduction-floor',
       'static.creature-ability-cost-reduction-power',
       'static.prevent-all-but-to-other',
       'static.prevent-damage-to-your-group',
