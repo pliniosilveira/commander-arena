@@ -508,6 +508,7 @@ describe('unmatched abilities', () => {
       'trigger.cast-turn-and-when',
       'trigger.cast-during-your-turn',
       'trigger.cast-during-opponent-turn',
+      'trigger.or-subjects-dies-or-damage',
       'trigger.becomes-tapped-during-your-turn',
       'trigger.attack-with-your-commander',
       'trigger.attack-with-exactly',
