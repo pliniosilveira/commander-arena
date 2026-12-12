@@ -1,0 +1,17 @@
+{
+  "name": "Sink into Stupor // Soporific Springs",
+  "group": "training",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Return target spell or nonland permanent an opponent controls to its owner's hand.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "effect.return"
+    }
+  ],
+  "reasons": [],
+  "ast": "36880e66"
+}

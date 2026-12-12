@@ -153,6 +153,9 @@ function checkLinkedExile(face: CardFace, path: string, out: AstIssue[]): void {
           a.static?.kind === 'playFromLinkedExile' ||
           // Issue 102 (Steward of the Harvest): "all activated abilities of all land cards exiled with ~".
           a.static?.kind === 'grantActivatedAbilitiesOfLinkedExile')) ||
+      // Chrome Mox (CR 607.2a): a mana ability that makes mana of the colors of the cards the permanent exiled reads them.
+      (a?.kind === 'mana' &&
+        JSON.stringify(a.production ?? null).includes('"exiledWithSource":true')) ||
       // Shelob, Dread Weaver (CR 607.2a): "Put a creature card exiled with ~ into its owner's graveyard" as a cost reads the cards the permanent exiled.
       (a?.kind === 'activated' &&
         JSON.stringify(a.cost ?? null).includes('"putLinkedExileInGraveyard"')) ||

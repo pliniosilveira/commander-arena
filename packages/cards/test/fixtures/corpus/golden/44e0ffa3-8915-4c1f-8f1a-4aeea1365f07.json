@@ -1,0 +1,17 @@
+{
+  "name": "Simian Spirit Guide",
+  "group": "training",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Exile this card from your hand: Add {R}.",
+      "reason": "unrecognised",
+      "slot": "cost",
+      "closestRule": "none"
+    }
+  ],
+  "reasons": [],
+  "ast": "38e61b33"
+}

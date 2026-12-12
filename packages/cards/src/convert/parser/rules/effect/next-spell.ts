@@ -517,8 +517,55 @@ export const EFFECT_NEXT_CHOSEN_TYPE_SPELL_FLASH = defineRule<Clauses>({
   },
 });
 
+const UNCOUNTERABLE_RULE = 'effect.next-spell-cant-be-countered';
+
+/**
+ * `effect.next-spell-cant-be-countered`: "The next spell you cast this turn can't be countered." (Mistrise Village, CR 101.2, 701.6a, 611.2a). The engine's `nextSpellModifier` with
+ * `uncounterable`: until end of turn, the next spell of its controller is not countered, once. Not read: a kind of spell ("the next creature spell"), another player's spells, "this
+ * turn" left out, "can be countered", another instruction after it.
+ */
+export const EFFECT_NEXT_SPELL_CANT_BE_COUNTERED = defineRule<Clauses>({
+  id: UNCOUNTERABLE_RULE,
+  family: 'effect',
+  leading: ['the'],
+  cites: ['CR 101.2 (Golden Rules)', 'CR 701.6a (Counter)', 'CR 611.2a (Continuous Effects)'],
+  examples: ["the next spell you cast this turn can't be countered"],
+  rejects: [
+    "the next creature spell you cast this turn can't be countered",
+    "the next spell you cast can't be countered",
+    "the next spell an opponent casts this turn can't be countered",
+    "the next spell you cast this turn can't be countered and you draw a card",
+    'the next spell you cast this turn can be countered',
+  ],
+  parse: (ctx, pos) => {
+    // Nothing is read, and no position is reached, unless the words are those of this rule.
+    if (!/^the next spell you cast this turn can/iu.test(ctx.text.slice(pos, pos + 40)))
+      return fail(ctx, pos);
+    const r = spanned(
+      pattern(
+        new RegExp(`the next spell you cast this turn can['\u2019]t be countered${BOUNDARY}`, 'iu'),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const { span } = r.value;
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          UNCOUNTERABLE_RULE,
+          'nextSpellModifier',
+          { uncounterable: { kind: 'flag', value: true, span, rule: UNCOUNTERABLE_RULE } },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const NEXT_SPELL_EFFECT_RULES = [
   EFFECT_NEXT_SPELL_MODIFIER,
+  EFFECT_NEXT_SPELL_CANT_BE_COUNTERED,
   EFFECT_NEXT_SPELLS_GRANT_UNDAUNTED,
   EFFECT_NEXT_CHOSEN_TYPE_SPELL_FLASH,
   EFFECT_NEXT_FACE_DOWN_SPELL_MODIFIER,

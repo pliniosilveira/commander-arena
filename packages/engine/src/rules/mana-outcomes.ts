@@ -140,6 +140,8 @@ export function spentRiderOf(ability: ManaAbility, source: ObjectId): ManaRider 
   if (typeof grants === 'object' && 'countersCommanderCasts' in grants) {
     return { kind: 'counters', countCommanderCasts: true, ...riderSpells(rider.spells) };
   }
+  // CR 101.2, 701.6a: "and that spell can't be countered": the spell the mana is spent on remembers it.
+  if (grants === 'uncounterable') return { kind: 'uncounterable', ...riderSpells(rider.spells) };
   const byCommander = typeof grants === 'object' && 'scryCommanderCasts' in grants;
   const scry = grants === 'haste' || byCommander ? null : (grants as { scry: number }).scry;
   return {

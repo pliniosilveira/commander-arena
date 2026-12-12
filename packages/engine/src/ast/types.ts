@@ -5287,6 +5287,11 @@ export type Effect =
        * the timing of an instant (it gets no flash keyword). `chosenType` in `spells` reads the choice of the source as this resolves (CR 607.2d); the cast that matches uses it up.
        */
       readonly flash?: true;
+      /**
+       * "The next spell you cast this turn can't be countered" (Mistrise Village, CR 101.2, 701.6a, 611.2a): the spell `spells` describes is not countered as it is on the stack (the
+       * spell remembers it: `StackInfo.uncounterable`); the cast that matches uses the effect up.
+       */
+      readonly uncounterable?: true;
     }
   /**
    * "Until your next turn, instant, sorcery, and planeswalker spells that player casts cost {2} less to cast." (CR 601.2f, 118.7a, 611.2a, 500.1; Will Kenrith): each player `player` names
@@ -14564,6 +14569,11 @@ export interface ManaAbility {
      */
     readonly grants:
       | 'haste'
+      /**
+       * `'uncounterable'` (Delighted Halfling, Cavern of Souls; CR 101.2, 106.6, 701.6a): "Spend this mana only to cast a legendary spell, and that spell can't be countered": the spell
+       * the mana is spent on is not countered (`StackInfo.uncounterable`). `spells` is empty here: the mana's `spendOnly` already names the spells it can pay for.
+       */
+      | 'uncounterable'
       | { readonly scry: number }
       | { readonly scryCommanderCasts: true }
       /**

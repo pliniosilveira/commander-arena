@@ -184,6 +184,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaSpentRiderCounters',
     // Issue 121: "When you spend this mana to cast an instant or sorcery spell with mana value 3 or less, you may exile that spell instead" (`spentRider.grants.exileLinked`).
     'manaSpentRiderExile',
+    // Delighted Halfling, Cavern of Souls: "Spend this mana only to cast a legendary spell, and that spell can't be countered" (`spentRider.grants` of `'uncounterable'`, CR 101.2).
+    'manaSpentRiderUncounterable',
+    // Mistrise Village: "The next spell you cast this turn can't be countered" (`nextSpellModifier.uncounterable`, CR 101.2).
+    'nextSpellUncounterable',
     // CR 605.1a, 608.2d: "{T}: A player of your choice adds {C}." (`ManaAbility.toChosenPlayer`).
     'manaToChosenPlayer',
     // Sunken Palace: "When you spend this mana to cast a spell or activate an ability, copy that spell or ability" (`spentRider.orAbility`, CR 707.10).
@@ -3185,6 +3189,10 @@ export const ABILITY_FEATURES = [
   'manaSpentRiderCounters',
   /** Issue 121: `spentRider.grants.exileLinked`: a spell cast with the mana may be exiled as it resolves and is remembered by the permanent (Forger's Foundry). */
   'manaSpentRiderExile',
+  /** CR 101.2, 106.6 (Delighted Halfling, Cavern of Souls): `spentRider.grants` of `'uncounterable'`: the spell the mana is spent on can't be countered. */
+  'manaSpentRiderUncounterable',
+  /** CR 101.2 (Mistrise Village): `nextSpellModifier.uncounterable`: the next spell the controller casts this turn can't be countered. */
+  'nextSpellUncounterable',
   /** "{T}: A player of your choice adds {C}." (Victory Chimes, CR 605.1a, 608.2d): `ManaAbility.toChosenPlayer`, the mana goes to a player the controller names as the ability is activated. */
   'manaToChosenPlayer',
   /** Sunken Palace (CR 707.10): `spentRider.orAbility`: the rider also triggers when the mana pays for an activated ability, and copies that ability. */
@@ -5005,6 +5013,8 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   manaSpentRiderCopyAbility: true,
   manaSpentRiderCounters: true,
   manaSpentRiderExile: true,
+  manaSpentRiderUncounterable: true,
+  nextSpellUncounterable: true,
   manaToChosenPlayer: true,
   mayPlayFromGraveyard: true,
   chooseAmongMoved: true,

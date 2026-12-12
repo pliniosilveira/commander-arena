@@ -2275,6 +2275,15 @@ function withSpentRiders(
   ) {
     next = patchObject(next, casting.object, { stack: { ...stack, hasteUntilEnd: true } });
   }
+  // CR 101.2, 701.6a (Delighted Halfling, Cavern of Souls): "and that spell can't be countered": the spell the mana was spent on is not countered.
+  const spellOnStack = next.objects[casting.object]?.stack;
+  if (
+    spellOnStack !== null &&
+    spellOnStack !== undefined &&
+    riders.some((r) => r.kind === 'uncounterable' && matches(r))
+  ) {
+    next = patchObject(next, casting.object, { stack: { ...spellOnStack, uncounterable: true } });
+  }
   // Issue 241: "it enters with a number of additional +1/+1 counters on it equal to the number of times it's been cast from the command zone": the spell remembers how
   // many such mana were spent on it; the counters are put on as it enters.
   const counterMana = riders.filter((r) => r.kind === 'counters' && matches(r)).length;
