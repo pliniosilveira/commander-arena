@@ -189,6 +189,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   cycling: { kind: 'cycling', cost: [{ kind: 'mana', symbols: ['2'] }] },
   enchant: { kind: 'enchant', filter: { types: ['creature'] } },
   equip: { kind: 'equip', cost: [{ kind: 'mana', symbols: ['1'] }] },
+  fortify: { kind: 'fortify', cost: [{ kind: 'mana', symbols: ['1'] }] },
   kicker: { kind: 'kicker', cost: [{ kind: 'mana', symbols: ['2'] }] },
   prowess: { kind: 'prowess' },
   flashback: { kind: 'flashback', cost: [{ kind: 'mana', symbols: ['2'] }] },
