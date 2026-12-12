@@ -1,17 +1,8 @@
 {
   "name": "Ironsoul Enforcer",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "Whenever ~ or a commander you control attacks alone, return target artifact card from your graveyard to the battlefield.",
-      "reason": "unrecognised",
-      "slot": "trigger",
-      "closestRule": "trigger.or-subjects"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "078c7100"
+  "ast": "e88ec319"
 }

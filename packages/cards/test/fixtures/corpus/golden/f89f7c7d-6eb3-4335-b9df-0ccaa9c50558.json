@@ -1,17 +1,8 @@
 {
   "name": "Peacewalker Colossus",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "{1}{W}: Another target Vehicle you control becomes an artifact creature until end of turn.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "effect.gain-your-choice-of-keywords"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "361cf4f5"
+  "ast": "f6a1cfce"
 }

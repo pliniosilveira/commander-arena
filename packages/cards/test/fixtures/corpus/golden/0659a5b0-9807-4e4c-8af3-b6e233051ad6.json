@@ -1,17 +1,8 @@
 {
   "name": "Kotori, Pilot Prodigy",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "Vehicles you control have crew 2.",
-      "reason": "unrecognised",
-      "slot": "static",
-      "closestRule": "static.permanents"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "e5a16b23"
+  "ast": "10ba8dd7"
 }

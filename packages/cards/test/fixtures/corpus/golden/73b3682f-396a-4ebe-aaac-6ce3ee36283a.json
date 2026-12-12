@@ -1,17 +1,8 @@
 {
   "name": "Weatherlight",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "Whenever ~ deals combat damage to a player, look at the top five cards of your library. You may reveal a historic card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.",
-      "reason": "unrecognised",
-      "slot": "effect",
-      "closestRule": "effect.look-take"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "ad31c400"
+  "ast": "985b514d"
 }

@@ -1,17 +1,8 @@
 {
   "name": "Parhelion II",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "Whenever ~ attacks, create two 4/4 white Angel creature tokens with flying and vigilance that are attacking.",
-      "reason": "unrecognised",
-      "slot": "token",
-      "closestRule": "effect.create-token-instead-with-treasure-on-roll"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "49aa276a"
+  "ast": "32df0d2f"
 }

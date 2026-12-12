@@ -1,17 +1,8 @@
 {
   "name": "Colossal Plow",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "Whenever ~ attacks, add {W}{W}{W} and you gain 3 life. Until end of turn, you don't lose this mana as steps and phases end.",
-      "reason": "unrecognised",
-      "slot": "effect",
-      "closestRule": "ability.triggered"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "b7daa7dd"
+  "ast": "6268516b"
 }
