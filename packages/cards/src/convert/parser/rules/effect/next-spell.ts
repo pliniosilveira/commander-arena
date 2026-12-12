@@ -66,6 +66,9 @@ export const EFFECT_NEXT_SPELL_MODIFIER = defineRule<Clauses>({
     'the next instant or sorcery spell you cast this turn costs {X} less to cast, where X is the number of Wizards you control as this ability resolves',
     'the next instant or sorcery spell you cast this turn has storm',
     'the next instant spell you cast this turn has cascade',
+    // Dark Apostle, Sloppity Bilepiper: a spell kind the card types alone cannot say.
+    'the next noncreature spell you cast this turn has cascade',
+    'the next creature spell you cast this turn has cascade',
     'the next instant spell and the next sorcery spell you cast this turn each have cascade',
     // Issue 115 (Mutated Cultist): any spell, the reduction counted for each counter removed.
     'the next spell you cast this turn costs {1} less to cast for each counter removed this way',
@@ -73,6 +76,9 @@ export const EFFECT_NEXT_SPELL_MODIFIER = defineRule<Clauses>({
   ],
   rejects: [
     'the next creature spell you cast this turn costs {2} less to cast',
+    'the next noncreature spell you cast this turn has flying',
+    'the next noncreature spell an opponent casts this turn has cascade',
+    'the next noncreature spell you cast has cascade',
     'the next spell you cast costs {2} less to cast',
     'the next spell you cast this turn costs {X} less to cast for each counter removed this way',
     'the next instant or sorcery spell you cast costs {2} less to cast',
@@ -85,7 +91,7 @@ export const EFFECT_NEXT_SPELL_MODIFIER = defineRule<Clauses>({
   ],
   parse: (ctx, pos) => {
     // Nothing is read, and no position is reached, unless the words are those of this rule.
-    if (!/^the next (?:instant|sorcery|spell )/iu.test(ctx.text.slice(pos, pos + 20)))
+    if (!/^the next (?:instant|sorcery|spell |[\p{L}-]+ spell )/iu.test(ctx.text.slice(pos, pos + 40)))
       return fail(ctx, pos);
     const both = spanned(
       sequence(
@@ -137,7 +143,33 @@ export const EFFECT_NEXT_SPELL_MODIFIER = defineRule<Clauses>({
         ),
       ),
     )(ctx, pos);
-    if (!one.ok) return one;
+    if (!one.ok) {
+      // Dark Apostle, Sloppity Bilepiper (CR 702.85a): "the next noncreature spell you cast this turn has cascade": the kind of spell is a noun (a spell filter), as in the undaunted grant.
+      const noun = spanned(
+        sequence(
+          literal('the next '),
+          map(spanned(map(spellPhrase(), withoutZone)), ({ value, span }) =>
+            makeNoun(RULE, span, 'a', value),
+          ),
+          literal(' you cast this turn has '),
+          KEYWORD,
+        ),
+      )(ctx, pos);
+      if (!noun.ok) return one;
+      const { span } = noun.value;
+      return {
+        ok: true,
+        value: [
+          makeClause(
+            RULE,
+            'nextSpellModifier',
+            { spells: noun.value.value[1], keyword: keywordArg(noun.value.value[3][1] ?? '', span) },
+            span,
+          ),
+        ],
+        pos: noun.pos,
+      };
+    }
     const { span } = one.value;
     const [, types, , change] = one.value.value;
     if (change === null) return fail(ctx, pos);
