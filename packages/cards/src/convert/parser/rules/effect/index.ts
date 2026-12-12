@@ -280,6 +280,7 @@ import { LEAD_BASE_PT_GAINS_EFFECT_RULES } from './lead-base-pt-gains';
 import { LEAD_GAIN_NEXT_TURN_EFFECT_RULES } from './lead-gain-next-turn';
 import { LEAD_PUMP_GRANT_ABILITY_RULES } from './lead-pump-grant-ability-all';
 import { LEAD_SELF_BASE_PT_RULES } from './lead-self-base-pt';
+import { LEAVES_RETURN_THIS_CARD_EFFECT_RULES } from './leaves-return-this-card';
 import { LEGENDS_LEGACY_EFFECT_RULES } from './legends-legacy';
 import { LIBRARY_RULES } from './library';
 import { LIBRARY_ALL_BUT_BOTTOM_EFFECT_RULES } from './library-all-but-bottom';
@@ -2395,6 +2396,8 @@ export const EFFECT_RULES = [
   ...LIMIT_BREAK_G1_EFFECT_RULES,
   // Counter Blitz deck, group G (Sin, Unending Cataclysm): "put its counters on target creature you control", "shuffle this card into its owner's library".
   ...COUNTER_BLITZ_G_EFFECT_RULES,
+  // Necron Dynasties deck, issue 163 (Lucius the Eternal): "When that creature leaves the battlefield, return this card from exile to the battlefield under its owner's control."
+  ...LEAVES_RETURN_THIS_CARD_EFFECT_RULES,
   // Counter Intelligence deck, group 2: "Put those counters on target permanent you control".
   ...COUNTER_INTELLIGENCE_G2_EFFECT_RULES,
   // Counter Intelligence deck, group 3: "~ becomes a copy of target artifact you control", "any number of target ... become 3/3 artifact creatures", "choose any number of permanents you control that had a counter put on them this way" and "those permanents phase out" start like the plain becomes, any-number, choose and those rules.

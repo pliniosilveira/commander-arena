@@ -774,6 +774,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'delayedCombatDamage',
     // Together Forever (CR 603.7, 603.7c): "When that creature dies this turn, return that card to its owner's hand."
     'delayedDies',
+    // Lucius the Eternal (CR 603.7, 603.7c): "When that creature leaves the battlefield, return this card from exile to the battlefield."
+    'delayedLeaves',
     'forEachPlayer',
     // CR 705.2, 101.4 (Mutalith Vortex Beast): "Flip a coin for each opponent you have. For each flip you win, ... For each flip you lose, ..."
     'coinFlipPerOpponent',
@@ -5406,6 +5408,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   delayedAttacksPlayerWith: true,
   delayedCombatDamage: true,
   delayedDies: true,
+  delayedLeaves: true,
   forEachPlayer: true,
   coinFlipPerOpponent: true,
   repeat: true,

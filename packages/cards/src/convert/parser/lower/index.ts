@@ -45,6 +45,7 @@ import { GIDEON_NEEDS } from './gideon';
 import { GRAVEYARD_UNTARGETABLE_NEEDS } from './graveyard-untargetable';
 import { KORVOLD_NEEDS } from './korvold';
 import { registerLateLowerers } from './late';
+import { LEAVES_RETURN_THIS_CARD_NEEDS } from './leaves-return-this-card';
 import { LEGENDS_LEGACY_NEEDS } from './legends-legacy';
 import { LIMIT_BREAK_G1_NEEDS } from './limit-break-g1';
 import { LOCKE_NEEDS } from './locke';
@@ -227,6 +228,7 @@ export const DECLARED_NEEDS: readonly FeatureRef[] = [
     ...AURA_GRAVEYARD_NEEDS,
     ...LIMIT_BREAK_G1_NEEDS,
     ...COUNTER_BLITZ_G_NEEDS,
+    ...LEAVES_RETURN_THIS_CARD_NEEDS,
     ...ENTERS_EMBLEM_NEEDS,
     ...COUNTER_GROUP_A_NEEDS,
     ...AVENGERS_STATICS_NEEDS,

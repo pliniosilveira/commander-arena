@@ -4092,6 +4092,19 @@ export type Effect =
       readonly to?: 'any' | 'playerOrPlaneswalker' | 'opponent';
       readonly until?: 'yourNextTurn' | 'endOfTurn';
     }
+  /**
+   * "Exile it and choose target creature an opponent controls. When that creature leaves the battlefield, return this card from exile to the battlefield under its owner's control."
+   * (Lucius the Eternal; CR 603.7, 603.7c, 603.7e, 603.6c, 400.7, 111.8): after an effect that exiled cards (`moved`), for each permanent `objects` names as this resolves, a delayed
+   * triggered ability of the controller that triggers once when that permanent leaves the battlefield, with no other end. It is about that permanent only (CR 603.7c: a later object is
+   * not it) and about the cards the effect before it exiled as they are now (a card that has left exile by then is a new object and is not found, CR 400.7), which `effect`, a `moveToZone` of
+   * `moved` to the battlefield (under its owner's control or the controller's, `controller`), puts onto the battlefield. A permanent that is not on the battlefield as this resolves, or
+   * with no card exiled, makes none.
+   */
+  | {
+      readonly kind: 'delayedLeaves';
+      readonly objects: ObjectSelector;
+      readonly effect: Effect;
+    }
   | { readonly kind: 'sequence'; readonly effects: readonly Effect[] }
   /**
    * A prevention shield (CR 615), a continuous effect until end of turn. Damage that would be dealt

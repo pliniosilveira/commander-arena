@@ -1463,6 +1463,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `+1: Exile the top card of your library face down and look at it. Create a 2/2 colorless Spirit creature token. ${cap(e)}.`,
   ),
+  // Lucius the Eternal (issue 163): the sentence about the creature chosen by the instruction before it, after an exile of the card itself.
+  'effect.that-creature-leaves-return-this-card': permanent(
+    (e) => `When ~ dies, exile it and choose target creature an opponent controls. ${cap(e)}.`,
+  ),
   'effect.it-has-ability': permanent(
     (e) =>
       `At the beginning of your upkeep, create a 0/1 colorless Eldrazi Spawn creature token. ${cap(e)}`,

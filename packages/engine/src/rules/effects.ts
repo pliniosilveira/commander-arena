@@ -3191,6 +3191,37 @@ function runEffect(
             })),
         ],
       });
+    case 'delayedLeaves': {
+      // CR 603.7, 603.7c, 603.7e, 603.6c, 400.7 (Lucius the Eternal): "When that creature leaves the battlefield, return this card from exile to the battlefield": one delayed ability of
+      // the controller for each permanent the effect names as it resolves, about that object only (`watched`), once, with no end but the event. The cards the effect before it exiled are
+      // bound now (`boundObjects` in exile: one that left exile since is a new object and is not found); with none exiled, or no permanent to wait for, no ability is made.
+      const exiled = (res.lastMoved ?? []).filter((id) => state.objects[id]?.zone === 'exile');
+      const inner = effect.effect;
+      if (exiled.length === 0 || inner.kind !== 'moveToZone' || inner.objects.kind !== 'moved') {
+        return done(state);
+      }
+      return done({
+        ...state,
+        delayedTriggers: [
+          ...state.delayedTriggers,
+          ...resolveObjects(state, effect.objects, ctx, targets)
+            .filter((id) => state.objects[id]?.zone === 'battlefield')
+            .map((watched) => ({
+              source: res.source,
+              controller: res.controller,
+              watched,
+              ability: {
+                kind: 'triggered' as const,
+                trigger: { kind: 'leavesBattlefield' as const, what: {} },
+                effect: {
+                  ...inner,
+                  objects: { kind: 'boundObjects' as const, ids: exiled, zone: 'exile' as const },
+                },
+              },
+            })),
+        ],
+      });
+    }
     case 'delayedAttacksPlayerWith':
       // CR 603.7, 603.7c, 508.1b, 514.2 (Okoye): "Whenever that creature attacks the monarch this turn, ...": one delayed ability of the controller for each permanent the effect names as it
       // resolves, about that object only (`watched`), that triggers each time it is declared as an attacker of a player who holds the designation, until the end of the turn.

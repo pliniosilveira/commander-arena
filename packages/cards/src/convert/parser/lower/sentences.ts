@@ -115,6 +115,7 @@ function noteMoved(effects: readonly Effect[], ctx: LowerContext): void {
           (effect.objects.filter.zone === 'hand' || effect.objects.filter.zone === 'graveyard')));
     if (!fromCommandZone) ctx.searched = null;
     ctx.selfMoved = effect.objects.kind === 'this';
+    ctx.exiledThisCard = effect.kind === 'exile' && effect.objects.kind === 'thisCard';
     // Lorehold group 1: "that card" of "you may play that card this turn" after "exile that card from your graveyard": the card the exile moved.
     if (effect.kind === 'exile') ctx.exiled = 'cards';
     ctx.exiledRef =

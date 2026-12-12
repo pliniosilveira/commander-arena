@@ -189,6 +189,11 @@ export interface LowerContext {
    */
   selfMoved: boolean;
   /**
+   * Whether the last `exile` or `moveToZone` instruction of this text moved the card the permanent with the ability became (`thisCard`, Lucius the Eternal: "When ~ dies, exile it"): the card in
+   * exile is then the engine's `moved`, which a delayed ability that returns it names.
+   */
+  exiledThisCard: boolean;
+  /**
    * Whether an ability of the card itself may work from the graveyard (stage P30, D-135, CR 113.6b): only the lowering of an
    * ordinary activated ability sets it, and "Return this card from your graveyard to the battlefield" is lowered only then.
    */
@@ -798,6 +803,7 @@ export function newContext(
     createdPer: null,
     movedOnto: null,
     selfMoved: false,
+    exiledThisCard: false,
     graveyardSource: false,
     exileSource: false,
     graveyardIt: false,
