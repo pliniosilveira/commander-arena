@@ -332,6 +332,8 @@ export const REPLACEMENT_ENTERS_WITH_COUNTERS = defineRule<IrAbility>({
     '~ enters the battlefield with X +1/+1 counters on it.',
     '~ enters with a +1/+1 counter on it for each Zombie card in your graveyard.',
     '~ enters with a +1/+1 counter on it for each creature you control.',
+    // Sautekh Immortal (CR 614.12, 700.4): counted as it enters, from what died this turn.
+    '~ enters with a +1/+1 counter on it for each creature that died this turn.',
     // Grave Danger (issue 159): two counts joined by "and each".
     '~ enters with a +1/+1 counter on it for each other Zombie you control and each Zombie card in your graveyard.',
     // Stage P69 (D-254): Everflowing Chalice.

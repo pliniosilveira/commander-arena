@@ -142,7 +142,13 @@ export function countersTail(
                 sequence(
                   literal(' '),
                   family<IrAmount>('amount', {
-                    only: ['amount.for-each', 'amount.times-kicked', 'amount.for-each-color-spent'],
+                    only: [
+                      'amount.for-each',
+                      'amount.times-kicked',
+                      'amount.for-each-color-spent',
+                      // Sautekh Immortal (CR 614.12, 700.4): "... for each creature that died this turn".
+                      'amount.for-each-died',
+                    ],
                   }),
                   // Grave Danger (issue 159, Unbreathing Horde): "... for each other Zombie you control and each Zombie
                   // card in your graveyard": a second count joined by "and each", added to the first (CR 614.12).
