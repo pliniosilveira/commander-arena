@@ -219,6 +219,9 @@ function checkRules(t: Tally, kinds: readonly [Kind, Kind] | null, step: StepInf
   const asked = before.pending;
   if (asked?.kind !== 'chooseOption' || asked.purpose !== 'replacement') return;
   const q = asked.replacement;
+  // A prevention shield that more than one source may take (shield-contest) is asked in the same way and is not about the
+  // Adamantoise: only the questions about an event to redirect are counted here.
+  if (q?.shield !== undefined) return;
   if (q?.event === undefined) throw new Error('a replacement question without its words');
   t.asked += 1;
   const to = q.event.to;
