@@ -448,6 +448,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.for-each-opponent-you-attacked': spell((e) => `Create a Junk token ${e}.`),
   'amount.for-each-creature-dealt-combat-damage': spell((e) => `Draw a card ${e}.`),
   'amount.for-each-opponent-attacked': spell((e) => `~ costs {1} less to cast ${e}.`),
+  'amount.for-each-token': spell((e) => `~ costs {1} less to cast ${e}.`),
   // Issue 114 (Blaster Hulk, CR 107.14).
   'amount.for-each-energy-paid-or-lost': spell((e) => `~ costs {1} less to cast ${e}.`),
   // Celeborn the Wise (issue 98): the cards of the scry that caused the trigger.

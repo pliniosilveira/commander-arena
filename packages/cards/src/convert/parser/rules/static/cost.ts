@@ -120,6 +120,8 @@ function reduction(): Parser<IrAmount> {
           'amount.for-each-counter-among-players-and-permanents',
           // Blood for the Blood God! (CR 700.4, 601.2f): "costs {1} less to cast for each creature that died this turn".
           'amount.for-each-died',
+          // Magnus the Red (CR 111.1, 601.2f): "costs {1} less to cast for each creature token you control".
+          'amount.for-each-token',
         ],
       }),
     ),
