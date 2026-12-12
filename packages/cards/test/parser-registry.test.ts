@@ -150,6 +150,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.lose-game-instead': asIs,
   'replacement.enters-as-copy-except-triggered': asIs,
   'replacement.life-gain-double': asIs,
+  'replacement.life-gain-to-loss': asIs,
   // Issue 114 (Aether Refinery, Izzet Generatorium): the energy a player gets.
   'replacement.energy-gain-double': asIs,
   'replacement.energy-gain-bonus': asIs,

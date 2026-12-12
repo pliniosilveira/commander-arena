@@ -586,6 +586,7 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'replacement:othersEnterWithCounters',
   'replacement:lifeGainBonus',
   'replacement:lifeGainDouble',
+  'replacement:lifeGainToLoss',
   'replacement:energyGainDouble',
   'replacement:energyGainBonus',
   'replacement:rollDiceExtraIgnoreLowest',

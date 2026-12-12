@@ -12450,6 +12450,12 @@ export type Replacement =
   /** "If you would gain life, you gain twice that much life instead" (CR 614.1a): applies once to a life-gain event. */
   | { readonly kind: 'lifeGainDouble' }
   /**
+   * "If an opponent would gain life, that player loses that much life instead." (Plague Drone; CR 614.1a, 119.3): a replacement effect of a permanent on the battlefield for every
+   * gain of life of each opponent of its controller (the effect `gainLife` and lifelink alike): the player loses the life instead, as much as the gain was after the other
+   * replacement effects the player ordered before it (CR 616.1); the gain does not happen, so the rest do not apply. It is the ability of the permanent (lost with "loses all abilities").
+   */
+  | { readonly kind: 'lifeGainToLoss'; readonly players: 'opponents' }
+  /**
    * "If you would proliferate, proliferate twice instead." (Tekuthal, Inquiry Dominus; CR 701.34a, 614.1a, 614.5): a replacement effect of a permanent on the battlefield: each time its
    * controller would proliferate (the `proliferate` effect, with its `times`) they proliferate twice, each its own choice. Each such effect applies once (CR 614.5), so two make four.
    * It is the ability of the permanent (lost with "loses all abilities") and applies to its controller only.

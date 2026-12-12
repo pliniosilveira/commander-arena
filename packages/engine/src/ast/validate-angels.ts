@@ -403,6 +403,9 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
         issue(out, `${path}.amount`, 'the extra energy is a positive whole number');
       }
       return true;
+    case 'lifeGainToLoss':
+      if (r.players !== 'opponents') issue(out, `${path}.players`, 'players must be opponents');
+      return true;
     case 'lifeGainDouble':
     case 'proliferateDouble':
     case 'coinFlipTwice':

@@ -109,7 +109,47 @@ export const REPLACEMENT_LIFE_GAIN_DOUBLE = defineRule<IrAbility>({
   },
 });
 
+/**
+ * `replacement.life-gain-to-loss`: "If an opponent would gain life, that player loses that much life instead." (Plague Drone; CR 614.1a,
+ * 119.3: every gain of life of each opponent of the controller, by an effect or by lifelink, is a loss of that much life).
+ */
+export const REPLACEMENT_LIFE_GAIN_TO_LOSS = defineRule<IrAbility>({
+  id: 'replacement.life-gain-to-loss',
+  family: 'replacement',
+  leading: ['if'],
+  cites: ['CR 614.1a (Replacement Effects)', 'CR 119.3 (Life)', 'CR 616.1 (Interaction of Replacement and/or Prevention Effects)'],
+  examples: ['If an opponent would gain life, that player loses that much life instead.'],
+  rejects: [
+    'If an opponent would gain life, that player loses that much life instead',
+    'If an opponent would gain life, that player loses twice that much life instead.',
+    'If you would gain life, you lose that much life instead.',
+    'If a player would gain life, that player loses that much life instead.',
+    'If an opponent would gain life, you lose that much life instead.',
+  ],
+  parse: (ctx, pos) => {
+    const text = literal(
+      'if an opponent would gain life, that player loses that much life instead.',
+    )(ctx, pos);
+    if (!text.ok) return text;
+    const span = { start: pos, end: text.pos };
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'lifeGainToLoss',
+      args: {},
+      optional: false,
+      span,
+      rule: 'replacement.life-gain-to-loss',
+    };
+    return {
+      ok: true,
+      value: replacement('replacement.life-gain-to-loss', span, event),
+      pos: text.pos,
+    };
+  },
+});
+
 export const ANGEL_REPLACEMENT_RULES = [
+  REPLACEMENT_LIFE_GAIN_TO_LOSS,
   REPLACEMENT_LIFE_GAIN_BONUS,
   REPLACEMENT_LIFE_GAIN_DOUBLE,
 ].map(quietly);

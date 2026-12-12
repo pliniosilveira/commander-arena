@@ -1438,6 +1438,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // additional +1/+1 counter on it".
     'lifeGainBonus',
     'lifeGainDouble',
+    // Plague Drone: "If an opponent would gain life, that player loses that much life instead".
+    'lifeGainToLoss',
     // "If you would get one or more {E}, you get twice that many {E} instead" (Aether Refinery), "... that many plus one {E} instead" (Izzet Generatorium).
     'energyGainDouble',
     'energyGainBonus',
@@ -5777,6 +5779,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   exileUnlessCastWithMana: true,
   lifeGainBonus: true,
   lifeGainDouble: true,
+  lifeGainToLoss: true,
   energyGainDouble: true,
   energyGainBonus: true,
   rollDiceExtraIgnoreLowest: true,
