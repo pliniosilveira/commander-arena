@@ -96,6 +96,7 @@ describe('Menu', () => {
     expect(out).toContain('Play a game');
     expect(out).toContain('Start game');
     expect(out).toContain('My Decks');
+    expect(out).toContain('>Precons<');
     expect(out).toContain('Seed');
     expect(out).toContain('Free first mulligan');
     expect(out).not.toContain('Import a deck');
