@@ -561,6 +561,7 @@ function readsGame(f: ObjectFilter): boolean {
     f.sameNameAsSource === true ||
     f.powerLessThanSource === true ||
     f.powerGreaterThanSource === true ||
+    f.sharesColorWithTriggerMana === true ||
     f.manaValueX === true ||
     f.powerX === true ||
     f.controllerDealtDamageBySource === true ||

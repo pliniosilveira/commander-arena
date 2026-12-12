@@ -64,6 +64,7 @@ import { emblemsOf } from './emblem';
 import { findInitiativeTriggers } from './initiative';
 import { findLaterTriggers } from './later-triggers';
 import { isLoyaltyAbility } from './loyalty';
+import { manaColorMask } from './mana-color-mask';
 import { findMonarchTriggers } from './monarch';
 import { findRadTriggers } from './rad';
 import { findRingTriggers } from './ring';
@@ -855,8 +856,16 @@ function occurrences(
     case 'tapsForMana':
       // CR 106.12, 603.2 (D-189): the permanent tapped for mana (gone already when it was sacrificed as part of the ability: its last-known
       // information is read) and the player who tapped it.
+      // The colors of the mana it made travel as the number of the event (`manaColorMask`), for "shares a color with the mana that land produced" (C.A.M.P.).
       return event.kind === 'tappedForMana'
-        ? [{ subject: event.object, seat: event.seat, player: event.seat }]
+        ? [
+            {
+              subject: event.object,
+              seat: event.seat,
+              player: event.seat,
+              ...(event.produced === undefined ? {} : { damage: manaColorMask(event.produced) }),
+            },
+          ]
         : [];
     case 'crimeCommitted':
       // CR 700.13 (D-464): the spell or ability that committed the crime is the subject, the player who put it on the stack the player.

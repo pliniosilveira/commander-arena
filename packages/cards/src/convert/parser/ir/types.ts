@@ -716,6 +716,8 @@ export interface IrFilter {
   readonly manaValueBelowRevealedCard?: true;
   /** "that creature has greater power than ~" (Conformer Shuriken, CR 208.1): the engine's `powerGreaterThanSource`. */
   readonly powerGreaterThanSource?: true;
+  /** "that creature shares a color with the mana that land produced" (C.A.M.P., CR 106.12): the engine's `sharesColorWithTriggerMana`. */
+  readonly sharesColorWithTriggerMana?: true;
   /** "any target": a creature, player, planeswalker or battle (CR 115.4). */
   readonly anyTarget?: boolean;
   /**
@@ -2513,6 +2515,11 @@ export interface IrTrigger extends IrNode {
    * controls it, and the mana is theirs: the engine's `tappedForMana` with `by: 'tapper'` and `hostOfSource`.
    */
   readonly enchantedTapped?: true;
+  /**
+   * 'tapsForMana' "Whenever fortified land is tapped for mana" (C.A.M.P., CR 106.12, 603.2): the permanent the Fortification is attached to (the `subject` says its kind) is tapped for mana by
+   * whoever controls it: the engine's `tapsForMana` of any player with `hostOfSource`.
+   */
+  readonly fortifiedTapped?: true;
   /** 'attackBatch' "Whenever enchanted player is attacked" (issue 160, D-629, CR 303.4m, 508.1b): the player the Aura enchants was declared as attacked. */
   readonly attackedEnchantedPlayer?: true;
   /** 'attackBatch' "When you attack enchanted opponent or a planeswalker they control" (Tenuous Truce, CR 303.4m, 508.1b, 508.6): that player or one of their planeswalkers was declared as attacked. */
@@ -3027,6 +3034,8 @@ export type IrStaticEffect =
       readonly from: IrFilter;
       /** Trazyn the Infinite: the cards are those of the controller's graveyard, not the exiled ones. */
       readonly yourGraveyard?: true;
+      /** Rex, Cyber-Hound: every card in exile with a counter of this kind on it (the name of the counter as the engine writes it). */
+      readonly withCounter?: string;
     }
   /**
    * "~ can't attack or block unless you control another creature with power 4 or greater" (stage P32, D-147, CR 508.1a, 509.1a): the

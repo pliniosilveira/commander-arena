@@ -1124,6 +1124,7 @@ function walkAbility(
         );
       } else if (
         a.keyword.kind === 'equip' ||
+        a.keyword.kind === 'fortify' ||
         a.keyword.kind === 'reconfigure' ||
         a.keyword.kind === 'levelUp'
       ) {

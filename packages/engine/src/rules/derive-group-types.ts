@@ -367,6 +367,41 @@ export function linkedCardsOf(
   return out;
 }
 
+/**
+ * Every card in exile, whoever owns it, that has a counter of the kind `counter` on it and that the filter describes, read as printed (CR 613.1f, 122.1): "all cards in exile with brain
+ * counters on them" (Rex, Cyber-Hound), in the order the objects were put there.
+ */
+export function exiledWithCounterCardsOf(
+  state: GameState,
+  source: GameObject,
+  counter: string,
+  from: ObjectFilter,
+): GameObject[] {
+  const out: GameObject[] = [];
+  for (const card of Object.values(state.objects)) {
+    if (card === undefined || card.zone !== 'exile' || (card.counters[counter] ?? 0) <= 0) continue;
+    const c = copiableValues(state, card).characteristics;
+    const view: FilterSubject = {
+      types: c.types,
+      supertypes: c.supertypes,
+      subtypes: c.subtypes,
+      colors: c.colors,
+    };
+    if (
+      matchesFilterWith(
+        state,
+        card,
+        () => view,
+        { ...from, zone: 'exile' },
+        { controller: controllerOf(state, source), source: source.id },
+      )
+    ) {
+      out.push(card);
+    }
+  }
+  return out;
+}
+
 /** Every card in the graveyard of the controller of `source` that the filter describes, read as printed (CR 404.1, 613.1f); Trazyn the Infinite. */
 export function graveyardCardsOf(
   state: GameState,

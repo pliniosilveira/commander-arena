@@ -113,7 +113,13 @@ export function readsTriggerDamage(ability: Ability): boolean {
       JSON.stringify([ability.effect, ability.modes ?? []]).includes('"rolledAtLeast"') ||
       JSON.stringify([ability.effect, ability.modes ?? []]).includes('"triggerAttackerCount"') ||
       // CR 603.2c (Malcolm): the opponents dealt damage travel with the trigger as the number of its event.
-      JSON.stringify([ability.effect, ability.modes ?? []]).includes('"triggerDamagedPlayerCount"'))
+      JSON.stringify([ability.effect, ability.modes ?? []]).includes(
+        '"triggerDamagedPlayerCount"',
+      ) ||
+      // C.A.M.P. (CR 106.12): the colors of the mana the land made travel with the trigger.
+      JSON.stringify([ability.effect, ability.modes ?? []]).includes(
+        '"sharesColorWithTriggerMana"',
+      ))
   );
 }
 

@@ -37,6 +37,7 @@ import { characteristicPtOf, staticAmountOf } from './derive-count';
 import {
   type AnimateStatic,
   animateAppliesTo,
+  exiledWithCounterCardsOf,
   graveyardCardsOf,
   linkedCardOf,
   linkedCardsOf,
@@ -1735,7 +1736,9 @@ export function staticEffectsOn(
       const cards =
         mod.yourGraveyard === true
           ? graveyardCardsOf(state, source.object, mod.from)
-          : linkedCardsOf(state, source.object, mod.from);
+          : mod.withCounter !== undefined
+            ? exiledWithCounterCardsOf(state, source.object, mod.withCounter, mod.from)
+            : linkedCardsOf(state, source.object, mod.from);
       for (const card of cards) {
         // CR 305.6: a basic land type is the ability "{T}: Add {C}", which the card has too.
         const printed = copiableValues(state, card).characteristics;

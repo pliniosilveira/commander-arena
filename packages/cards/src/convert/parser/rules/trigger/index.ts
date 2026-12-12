@@ -69,6 +69,7 @@ import { EXPLORES_TRIGGER_RULES } from './explores';
 import { FIGHTS_TRIGGER_RULES } from './fights';
 import { FINAL_CHAPTER_TRIGGER_RULES } from './final-chapter';
 import { FLINT_TRIGGER_RULES } from './flint';
+import { FORTIFIED_MANA_TRIGGER_RULES } from './fortified-mana';
 import { GALADRIEL_G1_TRIGGER_RULES } from './galadriel-g1';
 import { GALADRIEL_G3_TRIGGER_RULES } from './galadriel-g3';
 import { GIFT_TRIGGER_RULES } from './gift';
@@ -2125,6 +2126,7 @@ export const TRIGGER_RULES = [
   ...CONNIVES_TRIGGER_RULES,
   ...EVOLVES_TRIGGER_RULES,
   ...ENCHANTED_MANA_TRIGGER_RULES,
+  ...FORTIFIED_MANA_TRIGGER_RULES,
   // Ever-Watching Threshold: "an opponent attacks" with no creatures named.
   ...OPPONENT_ATTACKS_TRIGGER_RULES,
   // Riders of Rohan group C: "~ and at least two other creatures attack", "one or more creatures attack one of your opponents or a planeswalker they control" (before the plainer "one or more creatures attack").

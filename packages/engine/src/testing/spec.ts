@@ -202,9 +202,11 @@ export function validatePlacement(p: Placement, def: CardDefinition, seatCount =
     }
     if (
       o.attachedTo !== undefined &&
-      !face.subtypes.some((t) => t === 'Aura' || t === 'Equipment')
+      !face.subtypes.some((t) => t === 'Aura' || t === 'Equipment' || t === 'Fortification')
     ) {
-      throw new ScenarioError(`${where}: only an Aura or an Equipment can be attachedTo something`);
+      throw new ScenarioError(
+        `${where}: only an Aura, an Equipment or a Fortification can be attachedTo something`,
+      );
     }
     if ((o.counters?.loyalty ?? 0) > 0 && !types.includes('planeswalker')) {
       throw new ScenarioError(`${where}: loyalty counters only belong on a planeswalker`);
