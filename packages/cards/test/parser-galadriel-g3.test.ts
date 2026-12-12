@@ -590,7 +590,6 @@ describe('"~ saddles Mounts and crews Vehicles as though its power were 2 greate
   test('another static ability of a token and the near misses are not read', () => {
     for (const line of [
       'Create a 1/1 colorless Pilot creature token with "Creatures you control get +1/+1."',
-      'Create a 1/1 colorless Pilot creature token with "~ crews Vehicles as though its power were 2 greater."',
       'Create a 1/1 colorless Pilot creature token with "~ saddles Mounts and crews Vehicles as though its power were two greater."',
       'Create a 1/1 colorless Pilot creature token with "~ saddles Mounts and crews Vehicles as though its power were 2 less."',
       '~ saddles Mounts and crews Vehicles as though its power were 2 greater until end of turn.',

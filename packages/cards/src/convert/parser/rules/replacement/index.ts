@@ -12,6 +12,7 @@ import { CATS_DOGS_G3_REPLACEMENT_RULES } from './cats-dogs-g3';
 import { COPY_EXCEPT_REPLACEMENT_RULES } from './copy-except';
 import { COPY_EXCEPT_QUOTED_REPLACEMENT_RULES } from './copy-except-quoted';
 import { COPY_EXCEPT_TYPES_MANA_REPLACEMENT_RULES } from './copy-except-types-mana';
+import { COPY_EXCEPT_VEHICLE_REPLACEMENT_RULES } from './copy-except-vehicle';
 import { COPY_PLAIN_REPLACEMENT_RULES } from './copy-plain';
 import { COPY_SPELL_REPLACEMENT_RULES } from './copy-spell';
 import { COUNTER_BLITZ_G_REPLACEMENT_RULES } from './counter-blitz-g';
@@ -530,6 +531,8 @@ export const REPLACEMENT_RULES = [
   ...COPY_EXCEPT_QUOTED_REPLACEMENT_RULES,
   // Mishra deck, group C (Machine God's Effigy): "..., except it's an artifact and it has \"{T}: Add {U}.\"".
   ...COPY_EXCEPT_TYPES_MANA_REPLACEMENT_RULES,
+  // Buckle Up deck (issue 176, Imposter Mech): "... except it's a Vehicle artifact with crew 3 and it loses all other card types."
+  ...COPY_EXCEPT_VEHICLE_REPLACEMENT_RULES,
   // Miracle Worker deck build (issue 109), Mirrormade: "You may have ~ enter as a copy of any artifact or enchantment on the battlefield."
   ...COPY_PLAIN_REPLACEMENT_RULES,
   // Grand Larceny deck (issue 119), The Mimeoplasm: "As ~ enters, you may exile two creature cards from graveyards. If you do, it enters as a copy of one of those cards ...".

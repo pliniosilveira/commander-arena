@@ -339,6 +339,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'copyEntersAddsTriggered',
     // "..., except it's an artifact and it has \"{T}: Add {U}.\"" (`entersAsCopy.addActivated`, CR 707.9b).
     'copyEntersAddsActivated',
+    // "..., except it's a Vehicle artifact with crew 3 and it loses all other card types" (`entersAsCopy.setTypes`, CR 707.9b, 205.1a).
+    'copyEntersSetsTypes',
     // "Reveal the top X cards of your library. Put all land cards from among them onto the battlefield tapped" (`lookAtTop` with `take.all`, CR 701.20).
     'lookTakeAll',
     // "Reveal the top X cards of your library. You may put any number of permanent cards with mana value X or less from among them onto the battlefield" (`lookAtTop` with `take.any`, CR 701.20, 202.3).
@@ -3373,6 +3375,8 @@ export const ABILITY_FEATURES = [
   'copyEntersAddsTriggered',
   /** "..., except it has \"<activated or mana ability>\"" (CR 707.9b): the engine's `entersAsCopy.addActivated`. */
   'copyEntersAddsActivated',
+  /** "..., except it's a Vehicle artifact ... and it loses all other card types" (CR 707.9b, 205.1a): the engine's `entersAsCopy.setTypes`. */
+  'copyEntersSetsTypes',
   /** "Put all land cards from among them onto the battlefield tapped" (CR 701.20, 608.2c): the engine's `lookAtTop` with `take.all`, no question. */
   'lookTakeAll',
   /** "You may put any number of permanent cards with mana value X or less from among them onto the battlefield" (CR 701.20, 202.3): the engine's `lookAtTop` with `take.any`. */
@@ -5132,6 +5136,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   copyEntersAddsStatics: true,
   copyEntersAddsTriggered: true,
   copyEntersAddsActivated: true,
+  copyEntersSetsTypes: true,
   lookTakeAll: true,
   lookTakeAny: true,
   lookTakeRestMoved: true,

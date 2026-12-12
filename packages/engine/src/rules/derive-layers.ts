@@ -285,6 +285,8 @@ const EXPANDED_WHEN_GRANTED: readonly (string | null)[] = [
   'unearth',
   // CR 702.6a: a granted equip is the activated ability it stands for ("Treasures you control have equip {3}").
   'equip',
+  // CR 702.122a: a granted crew is the activated ability it stands for ("Vehicles you control have crew 2", an Aura that makes a permanent a Vehicle with crew 5).
+  'crew',
 ];
 
 function keywordKindOf(ability: Ability): string | null {
