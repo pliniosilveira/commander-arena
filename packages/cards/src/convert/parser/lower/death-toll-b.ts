@@ -65,7 +65,27 @@ const RETURN_RANDOM_GRAVEYARD_CARDS: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Return an instant or sorcery card at random from your graveyard to your hand." (Exalted Flamer of Tzeentch; CR 608.2c, 400.7, 400.3): the engine's `chooseRandomFromGraveyard` and a move of the
+ * card it picked (`moved`) to the hand (of its owner, CR 400.3); with no card to pick `moved` is empty and nothing moves.
+ */
+const RETURN_RANDOM_GRAVEYARD_CARD_TO_HAND: Lowering<IrClause, Effects> = {
+  head: 'returnRandomGraveyardCardToHand',
+  id: 'lower.return-random-graveyard-card-to-hand',
+  needs: ['effect:chooseRandomFromGraveyard', 'effect:moveToZone', 'selector:moved'],
+  lower(clause, ctx) {
+    const pick = randomPick(clause, ctx);
+    if (!pick.ok) return pick;
+    return {
+      ok: true,
+      value: [pick.value, { kind: 'moveToZone', objects: { kind: 'moved' }, to: 'hand' }],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const DEATH_TOLL_B_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   CHOOSE_RANDOM_GRAVEYARD_CARD,
   RETURN_RANDOM_GRAVEYARD_CARDS,
+  RETURN_RANDOM_GRAVEYARD_CARD_TO_HAND,
 ];

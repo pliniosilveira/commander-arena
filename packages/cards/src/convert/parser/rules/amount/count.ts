@@ -88,6 +88,9 @@ const SHARES_CREATURE_TYPE_WITH_IT = pattern(
 /** " that entered this turn" (Tromell, Seymour's Butler, CR 400.7): the permanents that entered the battlefield during this turn and are still the same objects. */
 const ENTERED_THIS_TURN = pattern(new RegExp(` that entered this turn${BOUNDARY}`, 'iu'));
 
+/** " but don't own" (The Horus Heresy, CR 108.3, 109.4): the permanents the player controls and does not own, counted from the owner of each (the engine's `notOwnedByYou`). */
+const BUT_DONT_OWN = pattern(new RegExp(` but don['’]t own${BOUNDARY}`, 'iu'));
+
 /**
  * " with a Communicator attached to them" (Starfleet Communicator, CR 301.5, 303.4, 205.3g): the permanents that have a permanent of that subtype attached to them. The subtype is one
  * capitalised word ("Aura", "Equipment", "Communicator"), "an" before a vowel, and the plural pronoun "them" agrees with the plural count.
@@ -302,6 +305,14 @@ function battlefield(plural: boolean): Parser<{ filter: IrFilter; other: boolean
       if (entered.ok) {
         filter = { ...filter, enteredThisTurn: true };
         end = entered.pos;
+      }
+    }
+    // The Horus Heresy (CR 108.3): "for each creature you control but don't own", the permanents of the player whose owner is another player.
+    if (filter.controller === 'you') {
+      const notOwned = quiet(BUT_DONT_OWN)(ctx, end);
+      if (notOwned.ok) {
+        filter = { ...filter, notOwnedByYou: true };
+        end = notOwned.pos;
       }
     }
     // Starfleet Communicator (CR 301.5, 303.4): "other creatures you control with a Communicator attached to them", a plural count of permanents that name their controller.
@@ -742,6 +753,9 @@ export const AMOUNT_FOR_EACH = defineRule<IrAmount>({
   ],
   examples: [
     'for each creature you control',
+    // The Horus Heresy (CR 108.3): the creatures you control and another player owns.
+    "for each creature you control but don't own",
+    'for each creature you control but don’t own',
     // Swarmyard Massacre (CR 205.3d): the creatures you control that have one of the creature types named.
     "for each creature you control that's an Insect, Rat, Spider, or Squirrel",
     "for each creature you control that's a Squirrel",
@@ -782,6 +796,8 @@ export const AMOUNT_FOR_EACH = defineRule<IrAmount>({
   ],
   rejects: [
     'for each',
+    "for each creature you control but don't",
+    "for each creature but don't own",
     'for each black creature cards in your graveyard',
     'for each creature',
     'for each creatures you control',
@@ -892,4 +908,52 @@ export const AMOUNT_NUMBER_OF = defineRule<IrAmount>({
   ),
 });
 
-export const COUNT_AMOUNT_RULES = [AMOUNT_FOR_EACH, AMOUNT_NUMBER_OF];
+/**
+ * `amount.for-each-token`: "for each creature token you control", "for each Spawn token you control" (Magnus the Red, CR 111.1, 608.2c, 601.2f): the tokens of a type that a controller
+ * controls, counted one by one. A token is no card, and a permanent of the type that is not a token counts nothing. Not read: no "token" (`amount.for-each`), no controller, the plural
+ * ("tokens"), a count that needs another word after the phrase.
+ */
+export const AMOUNT_FOR_EACH_TOKEN = defineRule<IrAmount>({
+  id: 'amount.for-each-token',
+  family: 'amount',
+  leading: ['for'],
+  cites: ['CR 111.1 (Tokens)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  examples: [
+    'for each creature token you control',
+    'for each Spawn token you control',
+    'for each artifact token you control',
+  ],
+  rejects: [
+    'for each creature you control',
+    'for each creature token',
+    'for each creature tokens you control',
+    'for each token',
+    'for each token you control',
+    'for each creature token on the battlefield',
+  ],
+  parse: (ctx, pos) => {
+    const head = literal('for each ')(ctx, pos);
+    if (!head.ok) return head;
+    const phrase = permanentPhrase(false, 'all', true)(ctx, head.pos);
+    if (!phrase.ok) return fail(ctx, pos);
+    const filter = phrase.value;
+    // The words must have said "token" after a type or a subtype, and a controller.
+    if (filter.token !== true || filter.controller === undefined) return fail(ctx, pos);
+    if (!/ token(?= you control)/iu.test(ctx.text.slice(head.pos, phrase.pos)))
+      return fail(ctx, pos);
+    const span = { start: pos, end: phrase.pos };
+    const noun: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter,
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: head.pos, end: phrase.pos },
+      rule: 'amount.for-each-token',
+    };
+    return { ok: true, value: { kind: 'countOf', of: noun, span }, pos: phrase.pos };
+  },
+});
+
+export const COUNT_AMOUNT_RULES = [AMOUNT_FOR_EACH, AMOUNT_NUMBER_OF, AMOUNT_FOR_EACH_TOKEN];

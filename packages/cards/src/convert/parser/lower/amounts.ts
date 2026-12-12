@@ -47,10 +47,17 @@ function statSource(
         | 'sacrificed'
         | 'movedFrom'
         | 'eachObject'
-        | 'linkedExile';
+        | 'linkedExile'
+        | 'moved';
     }
   >
 > {
+  // Aspiring Champion: "it deals damage equal to its power" after a reveal that put the card onto the battlefield: the card put (the engine's `moved`).
+  if (ctx.searched !== null && of.ref === ctx.searched) {
+    const moved = missingFeatures(['selector:moved']);
+    if (moved.length > 0) return { ok: false, needs: moved, at, rule };
+    return { ok: true, value: { kind: 'moved' }, rule };
+  }
   const ref = objectRefOf(of, ctx, { triggerSubject: true, sacrificed: true, movedFrom: true });
   if (!ref.ok) return ref;
   // Redemptor Dreadnought (CR 607.2a, 608.2h): "the power of the exiled card" after "if a card is exiled with it": the card the permanent with the ability exiled with its linked ability.
@@ -1444,6 +1451,7 @@ function staticCannotRead(f: IrNoun['filter'], keywords = false): boolean {
     f.suspected === true ||
     f.goadedOrSuspected === true ||
     f.enteredThisTurn === true ||
+    f.notEnteredThisTurn === true ||
     // D-149 (CR 613.4c, 613.8): a "+N/+N" count (layer 7c) may name a keyword, read after layer 6; a characteristic-defining ability (7a) may not.
     (!keywords && (f.keywords !== undefined || f.notKeywords !== undefined)) ||
     typeof f.controller === 'object' ||
@@ -1620,6 +1628,17 @@ export function lowerStaticAmount(
   if (amount.kind === 'cardsDrawnThisTurn') {
     const lowered = lowerAmount(amount, ctx, rule);
     return lowered.ok ? { ok: true, value: { kind: 'cardsDrawnThisTurn' }, rule } : lowered;
+  }
+  // Drach'Nyen (CR 607.2a, 208.1, 613.4c): "+X/+0, where X is the exiled card's power": the cards the permanent exiled with its linked ability, read as the layers are worked out. The
+  // text before it that exiles is linked to it by the face's pass (`linkExile`); a face with no such ability is refused there.
+  if (
+    amount.kind === 'powerOf' &&
+    (amount.of.det === 'linkedExile' ||
+      (amount.of.det === 'anaphor' && amount.of.filter.raw === 'that card'))
+  ) {
+    const missing = missingFeatures(['amount:linkedExilePower']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: amount.span, rule };
+    return { ok: true, value: { kind: 'linkedExilePower' }, rule };
   }
   // "+X/+0, where X is the greatest power among creature cards in your graveyard" (CR 613.4c, 604.3): the engine's `greatestPowerAmong`, which reads the printed power of cards
   // in a zone outside the battlefield (a greatest power among permanents would read layer 7 itself, CR 613.8: refused).
@@ -1886,6 +1905,7 @@ export const AMOUNT_NEEDS = [
   'amount:greatestCountOfAnOpponent',
   'amount:colorsAmong',
   'amount:greatestPowerAmong',
+  'amount:linkedExilePower',
   'amount:greatestManaValueAmong',
   'amount:cardTypesAmong',
   'amount:creatureTypesAmong',

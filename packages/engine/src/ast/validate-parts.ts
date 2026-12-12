@@ -343,16 +343,19 @@ export function checkFilter(
       checkRef(f.powerGreaterThan, 'object', `${path}.powerGreaterThan`, ownerScope, out);
     }
   }
-  // CR 208.1, 608.2c (Kamiz, Obscura Oculus): "with lesser power" names an object the effect knows and is read where a `chooseObjects` chooses (`where.powerLessThanOk`).
+  // CR 208.1, 608.2c (Kamiz, Obscura Oculus, Mandate of Abaddon): "with lesser power" names an object the effect knows and is read where a `chooseObjects` chooses or an `each` selector selects (`where.powerLessThanOk`).
   if (f.powerLessThan !== undefined) {
     if (ownerScope === undefined || where.powerLessThanOk !== true) {
       issue(
         out,
         `${path}.powerLessThan`,
-        'powerLessThan is only read in the filter of a chooseObjects effect',
+        "powerLessThan is only read in the filter of a chooseObjects effect or in the 'each' selector of an effect",
       );
     } else {
       checkRef(f.powerLessThan, 'object', `${path}.powerLessThan`, ownerScope, out);
+    }
+    if (f.power !== undefined) {
+      issue(out, `${path}.power`, 'powerLessThan replaces power: set one of them');
     }
   }
   // CR 208.1, 608.2c (Expel the Interlopers): "with power greater than or equal to the chosen number" reads the number an earlier `chooseNumber` of the same sequence chose.
@@ -602,6 +605,7 @@ export function checkFilter(
     'firstManaSpentFromSubtypeThisTurn',
     'firstOfTypeThisTurn',
     'enteredThisTurn',
+    'notEnteredThisTurn',
     'dealtDamageThisTurn',
     'dealtDamageBySourceThisTurn',
     'turnedFaceUpThisTurn',
@@ -798,6 +802,8 @@ export function checkFilter(
       (a?.kind === 'manaValueOf' && a.of?.kind === 'moved') ||
       a?.kind === 'lifeGainedThisTurn' ||
       a?.kind === 'controllerLifeLostThisTurn' ||
+      // CR 119.3, 202.3 (Abaddon the Despoiler): "mana value X or less, where X is the total amount of life your opponents have lost this turn".
+      a?.kind === 'opponentsLifeLostThisTurn' ||
       // CR 107.3m: "with mana value X or less" in the enters trigger of the permanent itself: the X of the spell it came from (`validateCard` checks the trigger and the cost).
       a?.kind === 'enteredX' ||
       // CR 122.1, 603.10a (Puca's Covenant): "with mana value less than or equal to the number of counters on that creature": the permanent the trigger is about, as it last was.
@@ -1010,6 +1016,16 @@ export function checkFilter(
       `${path}.enteredThisTurn`,
       'only a permanent on the battlefield entered it this turn',
     );
+  }
+  if (f.notEnteredThisTurn === true && f.zone !== undefined && f.zone !== 'battlefield') {
+    issue(
+      out,
+      `${path}.notEnteredThisTurn`,
+      'only a permanent on the battlefield did not enter it this turn',
+    );
+  }
+  if (f.notEnteredThisTurn === true && f.enteredThisTurn === true) {
+    issue(out, `${path}.notEnteredThisTurn`, 'cannot be said with enteredThisTurn');
   }
   if (f.enteredUnderYourControl === true && f.enteredThisTurn !== true) {
     issue(out, `${path}.enteredUnderYourControl`, 'needs enteredThisTurn');
@@ -1384,6 +1400,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.putFromLibraryThisTurn !== undefined ||
   f.milledThisTurn !== undefined ||
   f.enteredThisTurn !== undefined ||
+  f.notEnteredThisTurn !== undefined ||
   f.dealtDamageThisTurn !== undefined ||
   f.dealtDamageBySourceThisTurn !== undefined ||
   f.turnedFaceUpThisTurn !== undefined ||
@@ -1487,8 +1504,8 @@ export function declareTargets(
   upToMonstrousX = false,
   /** Bladegriff Prototype (CR 603.3d): only the one target slot of a triggered ability with no modes whose event is about a player can be chosen by that player. */
   chosenByAllowed = false,
-  /** Explosion of Riches (CR 115.1, 603.3d): only the one player slot of a reflexive ability can be filled at random as the ability goes on the stack; `'object'` (Power Pack): the one object slot of a triggered ability with no modes. */
-  randomAllowed: boolean | 'object' = false,
+  /** Explosion of Riches (CR 115.1, 603.3d): only the one player slot of a reflexive ability can be filled at random as the ability goes on the stack; `'object'` (Power Pack): the one object slot of a triggered ability with no modes; `'triggered'` (Knight Rampager): that object slot, or the one "target opponent" slot. */
+  randomAllowed: boolean | 'object' | 'triggered' = false,
   /** Karplusan Minotaur (CR 603.3d): the one target slot of a triggered ability with no modes can be chosen by an opponent of the controller. */
   chosenByOpponentAllowed = false,
   /** Mogg Assassin (CR 602.2b): only the slot of an activated ability can be chosen by the controller of an earlier slot's target. */
@@ -1505,7 +1522,10 @@ export function declareTargets(
         specs.length !== 1 ||
         (randomAllowed === 'object'
           ? spec.what?.kind !== 'object'
-          : spec.what?.kind !== 'player' || spec.what.filter !== 'opponent') ||
+          : randomAllowed === 'triggered'
+            ? spec.what?.kind !== 'object' &&
+              (spec.what?.kind !== 'player' || spec.what.filter !== 'opponent')
+            : spec.what?.kind !== 'player' || spec.what.filter !== 'opponent') ||
         spec.min !== undefined ||
         spec.max !== undefined ||
         spec.chosenBy !== undefined
@@ -2519,7 +2539,7 @@ export function checkObjectSelector(
 ): void {
   if (kindOf(sel) === 'each') {
     const each = sel as Extract<ObjectSelector, { kind: 'each' }>;
-    checkFilter(each.filter, `${path}.filter`, out, scope);
+    checkFilter(each.filter, `${path}.filter`, out, scope, undefined, { powerLessThanOk: true });
     // D-151: "each other creature" besides the one an effect names.
     // D-650: "each other creature that's attacking ..." of an Aura's attack trigger: besides the creature the trigger is about.
     if (each.except?.kind === 'triggerSubject') {
@@ -3083,13 +3103,14 @@ function checkDamageSource(ref: ObjectRef, path: string, scope: Scope, out: Out)
       break;
     case 'this':
     case 'target':
+    case 'moved':
       checkRef(ref, 'object', path, scope, out);
       break;
     default:
       issue(
         out,
         path,
-        'damage is dealt by a target creature, this permanent or the permanent the trigger is about',
+        'damage is dealt by a target creature, a creature a library reveal moved, this permanent or the permanent the trigger is about',
       );
   }
 }
@@ -4772,6 +4793,17 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
       );
     } else if (player?.kind !== 'you') {
       issue(out, `${path}.player`, 'a characteristic-defining ability reads the life total of you');
+    }
+    return;
+  }
+  // CR 607.2a, 613.4c (Drach'Nyen): "the exiled card's power": plain (+X/+X) only.
+  if (amount?.kind === 'linkedExilePower') {
+    if (!plain) {
+      issue(
+        out,
+        path,
+        'a characteristic-defining ability counts objects, not a linked exile power',
+      );
     }
     return;
   }
@@ -8870,6 +8902,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       checkFilter(e.filter, `${path}.filter`, out, scope, undefined, { powerLessThanOk: true });
       // CR 101.4, 608.2d (Sadistic Shell Game): each player chooses in turn, the filter read for the controller.
+      if (e.startingWithYou !== undefined) {
+        if (e.startingWithYou !== true)
+          issue(out, `${path}.startingWithYou`, 'startingWithYou must be true when present');
+        if (e.perPlayer !== true) {
+          issue(out, `${path}.startingWithYou`, 'startingWithYou goes with perPlayer');
+        }
+      }
       if (e.perPlayer !== undefined) {
         if (e.perPlayer !== true)
           issue(out, `${path}.perPlayer`, 'perPlayer must be true when present');
@@ -10008,7 +10047,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         checkSubjectRef(e.objects as ObjectRef, 'permanent', `${path}.objects`, scope, out);
       else if (named === 'target' || named === 'chosen')
         checkObjectSelector(e.objects, `${path}.objects`, scope, out);
-      else if (named === 'each') {
+      else if (named === 'attached') {
+        // CR 613.1b, 611.2c, 301.5a (Assault Suit): "have that player gain control of equipped creature": the permanent the Equipment is attached to, fixed as the effect begins.
+        checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      } else if (named === 'each') {
         // CR 613.1b, 611.2c: "gain control of all artifacts that player controls": the group is fixed as the effect begins.
         checkObjectSelector(e.objects, `${path}.objects`, scope, out);
       } else if (named === 'this' && scope.owner === 'ability') {
@@ -10018,7 +10060,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(
           out,
           `${path}.objects`,
-          'gainControl names a target, the permanents chosen earlier, a group, the permanent that caused the trigger, or the permanent with the ability',
+          'gainControl names a target, the permanents chosen earlier, a group, the permanent that caused the trigger, the permanent the source is attached to, or the permanent with the ability',
         );
       if (e.player !== undefined) {
         checkPlayerSelector(e.player, `${path}.player`, scope, out);
@@ -10524,6 +10566,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     }
+    case 'coinFlipPerOpponent':
+      // CR 705.2, 101.4: the flip for each opponent; "that player" (`chosenPlayer`) is that opponent in both branches.
+      checkEffect(e.win, `${path}.win`, scope, out);
+      checkEffect(e.lose, `${path}.lose`, scope, out);
+      break;
     case 'forEachCreatedToken':
       // CR 608.2c, 400.7j: the objects an effect before it made or moved, one at a time; `moved` inside names that one.
       checkRef({ kind: 'moved' }, 'object', `${path}`, scope, out);
@@ -10832,6 +10879,25 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         checkCondition(e.interveningIf, `${path}.interveningIf`, out);
       }
       break;
+    case 'delayedLeaves': {
+      // CR 603.7, 603.7c (Lucius the Eternal): the permanents are named as the effect resolves; what the delayed ability does is the return of the cards an effect before it exiled.
+      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      const back = e.effect as Extract<Effect, { kind: 'moveToZone' }> | undefined;
+      if (
+        back?.kind !== 'moveToZone' ||
+        back.to !== 'battlefield' ||
+        kindOf(back.objects) !== 'moved' ||
+        scope.movedAvailable !== true ||
+        back.attachTo !== undefined
+      ) {
+        issue(
+          out,
+          `${path}.effect`,
+          "a delayedLeaves returns the cards an effect before it exiled to the battlefield: a moveToZone of 'moved' to 'battlefield'",
+        );
+      }
+      break;
+    }
     case 'delayedAttacksPlayerWith':
       // CR 603.7, 603.7c, 508.1b (Okoye): the creature is named as the effect resolves; what the delayed ability does names no target and may name the creature that attacked.
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);
@@ -13967,6 +14033,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
               f.manaValueX !== undefined ||
               f.powerX !== undefined ||
               f.enteredThisTurn !== undefined ||
+              f.notEnteredThisTurn !== undefined ||
               f.dealtDamageThisTurn !== undefined,
           )
         ) {
@@ -15027,6 +15094,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       checkFilter(e.filter, `${path}.filter`, out);
       if (e.greatest !== undefined && !isOneOf(e.greatest, ['power', 'toughness', 'manaValue'])) {
         issue(out, `${path}.greatest`, 'greatest is power, toughness or manaValue');
+      }
+      if (e.atRandom !== undefined && e.atRandom !== true) {
+        issue(out, `${path}.atRandom`, 'atRandom is true when present');
       }
       if (e.filter?.zone !== undefined && e.filter.zone !== 'battlefield') {
         issue(out, `${path}.filter.zone`, 'the permanents are on the battlefield');

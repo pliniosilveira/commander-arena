@@ -350,6 +350,10 @@ function occurrences(
             subject: event.to,
             seat: null,
             ...(entered === undefined ? {} : { player: controllerOf(state, entered) }),
+            // CR 603.6a, 400.7 (The Lost and the Damned): "enters from anywhere other than your hand": the zone it moved from, read for the controller of each ability.
+            ...(trigger.kind === 'entersBattlefield' && trigger.notFromYourHand === true
+              ? { fromZone: event.fromZone }
+              : {}),
           },
         ];
       }
@@ -816,6 +820,11 @@ function occurrences(
       // CR 613.1b, 110.2 (Risky Move): the permanent that changed controller and the player it went to; one that did not change hands is no event.
       return event.kind === 'controlChanged' && event.from !== event.to
         ? [{ subject: event.object, seat: event.to }]
+        : [];
+    case 'losesControlOfThis':
+      // CR 613.1b, 110.2 (Khârn the Betrayer): the permanent that changed controller and the player it passed from, who is "you" of the ability. The event is made only for a permanent on the battlefield.
+      return event.kind === 'controlChanged' && event.from !== event.to
+        ? [{ subject: event.object, seat: event.from }]
         : [];
     case 'doorUnlocked':
       // CR 709.5h: a half of a Room was given its unlocked designation, by the player who unlocked it; `door` is which half.
@@ -1391,6 +1400,14 @@ function matches(
       if (trigger.tapped !== undefined && subject?.tapped !== trigger.tapped) return false;
       // CR 400.7, 404.1 (Flayer of the Hatebound): "from your graveyard": a graveyard is its owner's, so the permanent is owned by the controller of this ability.
       if (trigger.graveyardOwner === 'you' && subject?.owner !== candidate.controller) return false;
+      // CR 603.6a, 400.3 (The Lost and the Damned): "enters from anywhere other than your hand": a hand is its owner's, so only a permanent from the controller's own hand is left out.
+      if (
+        trigger.notFromYourHand === true &&
+        occ.fromZone === 'hand' &&
+        subject?.owner === candidate.controller
+      ) {
+        return false;
+      }
       return matchesWhat(state, trigger.what, subject, candidate);
     case 'diesBatch':
     case 'entersBatch':
@@ -1419,6 +1436,9 @@ function matches(
     case 'gainsControlOfThis':
       // CR 603.2 (Risky Move): the permanent with the ability, now under the control of the controller of the ability.
       return subject?.id === candidate.id && occ.seat === candidate.controller;
+    case 'losesControlOfThis':
+      // CR 603.2 (Khârn the Betrayer): the permanent with the ability, which the player it passed from controlled; the ability's controller is that player (`triggerController`).
+      return subject?.id === candidate.id && occ.seat !== null && occ.seat !== candidate.controller;
     case 'exploits':
       // CR 702.110b: "When this creature exploits a creature": only the creature with the ability, which the controller of the ability controls.
       return subject?.id === candidate.id;
@@ -2453,6 +2473,11 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
           index: eventIndex,
         })) {
           if (!matches(state, ability.trigger, occ, candidate)) continue;
+          // CR 603.2, 613.1b (Khârn the Betrayer): "When you lose control of this": the ability is the one of the player who lost control, not of the one who controls the permanent now.
+          const trigController: SeatId =
+            ability.trigger.kind === 'losesControlOfThis' && occ.seat !== null
+              ? occ.seat
+              : candidate.controller;
           // CR 709.5h: "When you unlock this door" is an ability of one half: it triggers when that half is unlocked and not when the other one is.
           if (
             ability.trigger.kind === 'doorUnlocked' &&
@@ -2463,7 +2488,7 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
           if (
             ability.trigger.kind === 'putIntoGraveyard' &&
             ability.trigger.firstTimeEachTurn === true &&
-            !firstGraveyardEntryOfTurn(state, ability.trigger, events, candidate.controller)
+            !firstGraveyardEntryOfTurn(state, ability.trigger, events, trigController)
           ) {
             continue;
           }
@@ -2497,11 +2522,11 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
           if (
             ability.interveningIf !== undefined &&
             !evaluateCondition(state, ability.interveningIf, {
-              controller: candidate.controller,
+              controller: trigController,
               source: id,
               spellCouldTarget: spellCouldTargetCheck(
                 state,
-                candidate.controller,
+                trigController,
                 id,
                 occ.subject ?? undefined,
               ),
@@ -2519,7 +2544,7 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
           if (
             ability.triggerCondition !== undefined &&
             !evaluateCondition(state, ability.triggerCondition, {
-              controller: candidate.controller,
+              controller: trigController,
               source: id,
               ...(occ.subject === null ? {} : { triggerSubject: occ.subject }),
               ...(occ.player === undefined ? {} : { triggerPlayer: occ.player }),
@@ -2530,7 +2555,7 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
           }
           // CR 603.3d, 701.22 (D-513): "tap up to X target nonland permanents, where X is the number of cards looked at": fixed as the ability triggers.
           const fixed = withTriggerAmount(state, ability, occ.damage ?? 0, {
-            controller: candidate.controller,
+            controller: trigController,
             source: id,
           });
           // CR 122.6, 603.3d (Bold Plagiarist): "the same kind of counters" is written into the ability as it goes on the stack.
@@ -2541,7 +2566,7 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
           if (withKind === null) continue;
           found.push({
             source: id,
-            controller: candidate.controller,
+            controller: trigController,
             abilityIndex: index,
             ability: withKind,
             subject: occ.subject,
@@ -2550,14 +2575,10 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
             // CR 508.1 (issue 81, The Ur-Sphinx): "that many" is the creatures of the declaration the batch trigger counted.
             ...(ability.trigger.kind === 'attackBatch' && occ.attackers !== undefined
               ? {
-                  damage: attackBatchMembers(
-                    state,
-                    ability.trigger,
-                    occ,
-                    candidate.controller,
-                    id,
-                    { controller: candidate.controller, source: id },
-                  ).length,
+                  damage: attackBatchMembers(state, ability.trigger, occ, trigController, id, {
+                    controller: trigController,
+                    source: id,
+                  }).length,
                 }
               : {}),
             ...(occ.targetCount === undefined ? {} : { targetCount: occ.targetCount }),
@@ -2578,8 +2599,8 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
                     // CR 508.6, 603.2c (Zurzoth): "those players" are the players the counted creatures attack, each once.
                     attacked: [
                       ...new Set(
-                        attackBatchMembers(state, ability.trigger, occ, candidate.controller, id, {
-                          controller: candidate.controller,
+                        attackBatchMembers(state, ability.trigger, occ, trigController, id, {
+                          controller: trigController,
                           source: id,
                         }).flatMap((member) => {
                           const at = occ.attackersAtPlayer?.[occ.attackers?.indexOf(member) ?? -1];
@@ -2597,8 +2618,8 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
               : {
                   attackers:
                     ability.trigger.attackingYourOpponents === true
-                      ? attackBatchMembers(state, ability.trigger, occ, candidate.controller, id, {
-                          controller: candidate.controller,
+                      ? attackBatchMembers(state, ability.trigger, occ, trigController, id, {
+                          controller: trigController,
                           source: id,
                         })
                       : occ.attackers,

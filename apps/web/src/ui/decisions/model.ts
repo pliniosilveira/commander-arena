@@ -914,7 +914,8 @@ function handlers(
               'attack',
               attackButtonLabel(ui.attacks.length),
               () => act({ kind: 'declareAttackers', attacks: ui.attacks }),
-              { primary: true },
+              // CR 508.1d (Seeker of Slaanesh): the declaration needs at least one attacker.
+              { primary: true, disabled: d.mustAttackWithOne === true && ui.attacks.length === 0 },
             ),
           ],
           {
@@ -923,7 +924,9 @@ function handlers(
                 ? null
                 : `${
                     ui.attacks.length === 0
-                      ? 'Click creatures to attack with.'
+                      ? d.mustAttackWithOne === true
+                        ? 'You must attack with at least one creature if able. Click a creature to attack with.'
+                        : 'Click creatures to attack with.'
                       : `${plural(ui.attacks.length, 'creature')} attacking.${
                           d.mustAttack.length === 0
                             ? ''

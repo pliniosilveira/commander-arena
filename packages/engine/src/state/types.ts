@@ -2080,6 +2080,8 @@ export type Instruction =
       readonly perOpponent?: true;
       /** `chooseOnePerOpponentDestroy` with `greatest`: the choice for each opponent is limited to their permanents with the greatest value of this stat among the candidates. */
       readonly greatest?: 'power' | 'toughness' | 'manaValue';
+      /** `chooseOnePerOpponentDestroy` with `atRandom`: only one permanent chosen is destroyed, picked at random among those without indestructible. */
+      readonly atRandom?: true;
       /**
        * `controllersMayExile` (Disorienting Choice, CR 608.2d): the permanents chosen, in `filter`'s place: each seat of `seats` is asked which of the ones it controls it exiles (any number, none included),
        * and every permanent picked is exiled together at the end instead of destroyed.

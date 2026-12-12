@@ -1461,7 +1461,9 @@ function runEffect(
         const order = seatsInOrder(state, ctx.controller).filter(
           (seat) => !getSeat(state, seat).hasLost,
         );
-        const starting = [...order.slice(1), ...order.slice(0, 1)];
+        // CR 101.4 (The Horus Heresy): "starting with you" puts the controller first; otherwise the next opponent is first and the controller last.
+        const starting =
+          effect.startingWithYou === true ? order : [...order.slice(1), ...order.slice(0, 1)];
         return done(
           state,
           [],
@@ -2943,6 +2945,39 @@ function runEffect(
           ...(effect.runsAs === 'each' ? { as: seat } : {}),
         })),
       );
+    case 'coinFlipPerOpponent': {
+      // CR 705.2, 101.4, 608.2c (Mutalith Vortex Beast): for each opponent still in the game, in turn order, the controller calls and flips a coin for that opponent (`chosenPlayer` is
+      // that opponent for the instructions after the pre-answered choice) and the flip's result says which of the two effects is done.
+      return done(
+        state,
+        [],
+        apnapOrder(
+          state,
+          opponentsOf(state, res.controller).filter((seat) => !getSeat(state, seat).hasLost),
+        ).flatMap((seat) => [
+          { kind: 'choosePlayer' as const, among: 'opponent' as const, chosen: seat },
+          {
+            kind: 'effect' as const,
+            effect: {
+              kind: 'chooseOne' as const,
+              options: [
+                { label: 'Heads', effect: { kind: 'coinFlip' as const, call: 'heads' as const } },
+                { label: 'Tails', effect: { kind: 'coinFlip' as const, call: 'tails' as const } },
+              ],
+            },
+          },
+          {
+            kind: 'effect' as const,
+            effect: {
+              kind: 'conditional' as const,
+              condition: { kind: 'coinFlipWon' as const },
+              effect: effect.win,
+              else: effect.lose,
+            },
+          },
+        ]),
+      );
+    }
     case 'forEachCreatedToken': {
       // CR 608.2c, 400.7j (Liberated Livestock): "For each of those tokens, ...": the effect is done once for each object the effect before it made or moved, one after the other,
       // with `moved` naming only that object while it runs.
@@ -3156,6 +3191,37 @@ function runEffect(
             })),
         ],
       });
+    case 'delayedLeaves': {
+      // CR 603.7, 603.7c, 603.7e, 603.6c, 400.7 (Lucius the Eternal): "When that creature leaves the battlefield, return this card from exile to the battlefield": one delayed ability of
+      // the controller for each permanent the effect names as it resolves, about that object only (`watched`), once, with no end but the event. The cards the effect before it exiled are
+      // bound now (`boundObjects` in exile: one that left exile since is a new object and is not found); with none exiled, or no permanent to wait for, no ability is made.
+      const exiled = (res.lastMoved ?? []).filter((id) => state.objects[id]?.zone === 'exile');
+      const inner = effect.effect;
+      if (exiled.length === 0 || inner.kind !== 'moveToZone' || inner.objects.kind !== 'moved') {
+        return done(state);
+      }
+      return done({
+        ...state,
+        delayedTriggers: [
+          ...state.delayedTriggers,
+          ...resolveObjects(state, effect.objects, ctx, targets)
+            .filter((id) => state.objects[id]?.zone === 'battlefield')
+            .map((watched) => ({
+              source: res.source,
+              controller: res.controller,
+              watched,
+              ability: {
+                kind: 'triggered' as const,
+                trigger: { kind: 'leavesBattlefield' as const, what: {} },
+                effect: {
+                  ...inner,
+                  objects: { kind: 'boundObjects' as const, ids: exiled, zone: 'exile' as const },
+                },
+              },
+            })),
+        ],
+      });
+    }
     case 'delayedAttacksPlayerWith':
       // CR 603.7, 603.7c, 508.1b, 514.2 (Okoye): "Whenever that creature attacks the monarch this turn, ...": one delayed ability of the controller for each permanent the effect names as it
       // resolves, about that object only (`watched`), that triggers each time it is declared as an attacker of a player who holds the designation, until the end of the turn.
@@ -6659,6 +6725,7 @@ function runEffect(
             filter: effect.filter,
             perOpponent: true,
             ...(effect.greatest === undefined ? {} : { greatest: effect.greatest }),
+            ...(effect.atRandom === true ? { atRandom: true as const } : {}),
             seats: opponentsOf(state, res.controller),
             picked: [],
             chosen: null,

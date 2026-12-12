@@ -64,6 +64,7 @@ export type AngelStaticEffect = Extract<
       | 'playerHexproof'
       | 'cantLoseGame'
       | 'opponentsCantWin'
+      | 'opponentsMustAttack'
       | 'opponentsSkipExtraTurns'
       | 'playersSkipExtraTurns'
       | 'skipsDrawStep'
@@ -90,6 +91,7 @@ export function isAngelStatic(effect: IrStaticEffect): effect is AngelStaticEffe
     effect.kind === 'playerHexproof' ||
     effect.kind === 'cantLoseGame' ||
     effect.kind === 'opponentsCantWin' ||
+    effect.kind === 'opponentsMustAttack' ||
     effect.kind === 'opponentsSkipExtraTurns' ||
     effect.kind === 'playersSkipExtraTurns' ||
     effect.kind === 'skipsDrawStep' ||
@@ -311,6 +313,7 @@ export function lowerAngelStatic(
       case 'skipsDrawStep':
       case 'radiationGainsLife':
       case 'damageNoLifeLoss':
+      case 'opponentsMustAttack':
       case 'opponentsCantWin': {
         // The controller of the permanent is the player: "You" is the subject, and "your opponents" are said of them.
         if (subject.det !== 'you') return failure(ability);
@@ -357,6 +360,9 @@ export function lowerAngelStatic(
         if (subject.det !== 'self' && !attached) return failure(ability);
         // "Prevent all damage that would be dealt to enchanted creature": the permanent the Aura or Equipment is attached to, no counter removed (CR 303.4, 301.5).
         if (effect.countersPrevented !== undefined && effects.length !== 1) return failure(ability);
+        if (effect.giveControlToOpponent !== undefined && (attached || effects.length !== 1)) {
+          return failure(ability);
+        }
         if (attached && (effects.length !== 1 || effect.removeCounter !== undefined)) {
           return failure(ability);
         }
@@ -376,6 +382,9 @@ export function lowerAngelStatic(
             ...(effect.countersPrevented === undefined
               ? {}
               : { countersPrevented: effect.countersPrevented }),
+            ...(effect.giveControlToOpponent === true
+              ? { giveControlToOpponent: true as const }
+              : {}),
           },
           // Bloatfly Swarm: "while it has a +1/+1 counter on it", read where the damage would be dealt (the condition of the ability).
           ...(effect.whileHasCounter === true && effect.removeCounter !== undefined
@@ -561,6 +570,7 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'static:playerHexproof',
   'static:cantLoseGame',
   'static:opponentsCantWin',
+  'static:opponentsMustAttack',
   'static:opponentsSkipExtraTurns',
   'static:playersSkipExtraTurns',
   'static:skipsDrawStep',
@@ -586,6 +596,7 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'replacement:othersEnterWithCounters',
   'replacement:lifeGainBonus',
   'replacement:lifeGainDouble',
+  'replacement:lifeGainToLoss',
   'replacement:energyGainDouble',
   'replacement:energyGainBonus',
   'replacement:rollDiceExtraIgnoreLowest',

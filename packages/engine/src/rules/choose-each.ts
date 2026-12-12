@@ -7,9 +7,11 @@
  */
 import type { ObjectFilter } from '../ast/types';
 import type { ObjectId } from '../ids';
+import { nextInt } from '../rng';
 import { objectsInZone } from '../state/ops';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
 import { controllerOf } from './control';
+import { hasKeyword } from './keywords';
 import { greatestAmong } from './sacrifice-choice';
 import { matchesFilter } from './select';
 import { done, type StepOutcome } from './step-outcome';
@@ -33,8 +35,25 @@ export function chooseEachCandidates(
 }
 
 /** Every permanent chosen is destroyed (or, for `controllersMayExile`, exiled) together: the objects `moved` names, which the instruction sets to the choices. */
-function finish(state: GameState, picked: readonly ObjectId[], exile = false): StepOutcome {
-  if (picked.length === 0) return done(state);
+function finish(
+  state: GameState,
+  chosen: readonly ObjectId[],
+  exile = false,
+  atRandom = false,
+): StepOutcome {
+  if (chosen.length === 0) return done(state);
+  // CR 608.2d, 701.8 (Chaos Defiler, ruling 2022-10-07): "Destroy one of them chosen at random": the seeded generator picks one, among those that can be destroyed when some can.
+  let picked = chosen;
+  if (atRandom) {
+    const destroyable = chosen.filter((id) => {
+      const obj = state.objects[id];
+      return obj !== undefined && !hasKeyword(state, obj, 'indestructible');
+    });
+    const pool = destroyable.length > 0 ? destroyable : chosen;
+    const [index, rng] = nextInt(state.rng, pool.length);
+    state = { ...state, rng };
+    picked = pool.slice(index, index + 1);
+  }
   return {
     ...done(
       state,
@@ -89,7 +108,7 @@ export function runChooseEach(
   }
   if (ins.perOpponent === true) {
     // CR 608.2d (`chooseOnePerOpponentDestroy`): the controller chooses one permanent for each opponent; an opponent with none to choose from is passed over.
-    if (asked === undefined) return finish(state, ins.picked);
+    if (asked === undefined) return finish(state, ins.picked, false, ins.atRandom === true);
     const theirs = chooseEachCandidates(state, res, ins.filter).filter((id) => {
       const obj = state.objects[id];
       return obj !== undefined && controllerOf(state, obj) === asked;

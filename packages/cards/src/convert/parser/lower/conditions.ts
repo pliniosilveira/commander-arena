@@ -1048,7 +1048,7 @@ export function lowerCondition(
       }
       const id = test.who.ref ?? '';
       // "Put a card exiled with ~ into its owner's graveyard. If it's a land card" (stage P50, D-207): the card the instruction before moved.
-      if (id === 'moved') {
+      if (id === 'moved' || (at.searched !== null && id !== '' && id === at.searched)) {
         const filter = lowerFilter({ ...test.who, det: 'a', filter: test.filter });
         return filter.ok
           ? ok({ kind: 'objectMatches', of: { kind: 'moved' }, filter: filter.value })

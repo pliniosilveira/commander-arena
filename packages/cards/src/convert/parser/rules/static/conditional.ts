@@ -353,7 +353,17 @@ const CAST_FROM_GRAVEYARD_UNIT: Parser<StaticUnit> = (ctx, pos) => {
         )
       : null;
   const discard = discarding?.ok ? 1 : undefined;
-  if (orExile && (paying.ok || blitz.ok || discard !== undefined)) return fail(ctx, pos);
+  // Helbrute (CR 601.2b, 118.8): "... by exiling another creature card from your graveyard in addition to paying its other costs".
+  const exiling =
+    !paying.ok && !blitz.ok && !discarding?.ok
+      ? pattern(
+          /\s+by exiling another creature card from your graveyard in addition to paying its other costs(?![\p{L}\p{N}])/iu,
+        )(ctx, r.pos)
+      : null;
+  const exileCreatureCard = exiling?.ok ? true : undefined;
+  if (orExile && (paying.ok || blitz.ok || discard !== undefined || exileCreatureCard === true)) {
+    return fail(ctx, pos);
+  }
   const span = { start: pos, end: pos + 'you may cast this card'.length };
   return {
     ok: true,
@@ -374,6 +384,7 @@ const CAST_FROM_GRAVEYARD_UNIT: Parser<StaticUnit> = (ctx, pos) => {
           ...(symbols === undefined ? {} : { cost: symbols }),
           ...(using === undefined ? {} : { using }),
           ...(discard === undefined ? {} : { discard }),
+          ...(exileCreatureCard === true ? { exileCreatureCard: true as const } : {}),
           ...(orExile ? { orExile: true as const } : {}),
         },
       ],
@@ -384,7 +395,9 @@ const CAST_FROM_GRAVEYARD_UNIT: Parser<StaticUnit> = (ctx, pos) => {
         ? blitz.pos
         : discarding?.ok
           ? discarding.pos
-          : r.pos,
+          : exiling?.ok
+            ? exiling.pos
+            : r.pos,
   };
 };
 
@@ -821,6 +834,8 @@ export const STATIC_CAST_FROM_GRAVEYARD = defineRule<IrStatic>({
     'You may cast this card from your graveyard using its blitz ability.',
     // Dragon Man (CR 601.2b, 118.8): one card of the hand discarded as an additional cost.
     'You may cast this card from your graveyard by discarding a card in addition to paying its other costs.',
+    // Helbrute (CR 601.2b, 118.8): another creature card of the graveyard exiled as an additional cost.
+    'You may cast this card from your graveyard by exiling another creature card from your graveyard in addition to paying its other costs.',
     // Squee, the Immortal: the permission works in exile too.
     'You may cast this card from your graveyard or from exile.',
   ],
@@ -840,6 +855,8 @@ export const STATIC_CAST_FROM_GRAVEYARD = defineRule<IrStatic>({
     'You may cast this card from your graveyard by discarding a card in addition to paying its other costs',
     'You may cast this card from your graveyard by discarding two cards in addition to paying its other costs.',
     'You may cast this card from your graveyard by discarding a card.',
+    'You may cast this card from your graveyard by exiling another creature card from your graveyard in addition to paying its other costs',
+    'You may cast this card from your graveyard by exiling a creature card from your graveyard in addition to paying its other costs.',
     'You may cast this card from your graveyard by discarding a card in addition to paying its other costs and paying {1}.',
   ],
   parse: (ctx, pos) => {

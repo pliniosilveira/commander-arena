@@ -416,6 +416,11 @@ export interface DeclareAttackersDecision extends DecisionBase {
    * that leaves one out is illegal. Always present, empty when nothing is required.
    */
   readonly mustAttack: readonly ObjectId[];
+  /**
+   * "Each opponent must attack with at least one creature each combat if able" (CR 508.1d, Seeker of Slaanesh): a requirement of the player, not of a creature: the declaration needs
+   * at least one attacker, any one of the candidates that can attack for free. Absent when nothing requires it or no candidate can attack without paying.
+   */
+  readonly mustAttackWithOne?: true;
   /** "No more than one creature can attack each combat" (CR 508.1c, Silent Arbiter): the most creatures that may be declared. Absent with no limit. */
   readonly maxAttackers?: number;
   /** "No more than one creature can attack ~ each combat" (CR 508.1c, The Eternal Wanderer): the most creatures that may be declared as attacking each listed permanent. Absent with no such limit. */

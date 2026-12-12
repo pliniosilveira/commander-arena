@@ -150,6 +150,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.lose-game-instead': asIs,
   'replacement.enters-as-copy-except-triggered': asIs,
   'replacement.life-gain-double': asIs,
+  'replacement.life-gain-to-loss': asIs,
+  'static.opponents-must-attack': asIs,
   // Issue 114 (Aether Refinery, Izzet Generatorium): the energy a player gets.
   'replacement.energy-gain-double': asIs,
   'replacement.energy-gain-bonus': asIs,
@@ -448,6 +450,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.for-each-opponent-you-attacked': spell((e) => `Create a Junk token ${e}.`),
   'amount.for-each-creature-dealt-combat-damage': spell((e) => `Draw a card ${e}.`),
   'amount.for-each-opponent-attacked': spell((e) => `~ costs {1} less to cast ${e}.`),
+  'amount.for-each-token': spell((e) => `~ costs {1} less to cast ${e}.`),
   // Issue 114 (Blaster Hulk, CR 107.14).
   'amount.for-each-energy-paid-or-lost': spell((e) => `~ costs {1} less to cast ${e}.`),
   // Celeborn the Wise (issue 98): the cards of the scry that caused the trigger.
@@ -528,6 +531,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.cast-not-from-hand': whenever,
   'trigger.cast-with-keyword': whenever,
   'trigger.cast-or-land-enters-from-exile': whenever,
+  'trigger.land-enters-or-cast-not-from-hand': whenever,
   'trigger.token-combat-damage-batch': whenever,
   // Teenage Mutant Ninja Turtles Commander deck (Heroes in a Half Shell, Raphael, Vigor).
   'trigger.combat-damage-batch-subtypes': whenever,
@@ -755,6 +759,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.twice-x': spell((e) => `You gain ${e} life.`),
   // Crackle with Power (CR 107.3a): read as the amount of a damage clause.
   'amount.times-x': spell((e) => `~ deals ${e} damage to each opponent.`),
+  'amount.x-plus': spell((e) => `~ deals ${e} damage to each opponent.`),
   'amount.article': spell((e) => `Draw ${e} card.`),
   'amount.power-of': spell((e) => `Exile target creature. You gain life ${e}.`),
   'amount.that-spells-mana-value': permanent(
@@ -1110,6 +1115,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.prevent-damage-to-your-group': asIs,
   'static.prevent-half': asIs,
   'static.prevent-damage-to-self-remove-counter': asIs,
+  'static.prevent-damage-to-self-give-control': asIs,
   'static.prevent-damage-to-self-remove-that-many-counters': asIs,
   'static.graveyard-sacrifice-alt-cost': asIs,
   'static.sacrifice-alt-cost': asIs,
@@ -1370,6 +1376,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.entered-this-turn': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   // Stage P69 (D-271): the die roll and the card in the graveyard (Arden Angel).
   'effect.roll-die': spell((e) => `${cap(e)}.`),
+  'effect.flip-coin-each-opponent': permanent((e) => `When ~ enters, ${e}.`),
+  'effect.for-each-opponent-choose-destroy-at-random': permanent((e) => `When ~ enters, ${e}.`),
   'effect.each-player-rolls-bar-highest': permanent(
     (e) => `At the beginning of combat on your turn, ${e}.`,
   ),
@@ -1455,6 +1463,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.token-leaves-return-exiled': permanent(
     (e) =>
       `+1: Exile the top card of your library face down and look at it. Create a 2/2 colorless Spirit creature token. ${cap(e)}.`,
+  ),
+  // Lucius the Eternal (issue 163): the sentence about the creature chosen by the instruction before it, after an exile of the card itself.
+  'effect.that-creature-leaves-return-this-card': permanent(
+    (e) => `When ~ dies, exile it and choose target creature an opponent controls. ${cap(e)}.`,
   ),
   'effect.it-has-ability': permanent(
     (e) =>
@@ -1796,6 +1808,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.each-spell-you-cast-has-replicate': asIs,
   'static.permanent-spells-from-hand-gain-evoke': asIs,
   'static.colorless-spells-from-hand-have-double-cascade': asIs,
+  'static.spells-from-hand-with-mana-value-x-have-cascade': asIs,
   'static.spells-you-cast-gain-offspring': asIs,
   'static.spells-you-cast-have-replicate': asIs,
   'static.legend-rule-doesnt-apply': asIs,
@@ -2347,6 +2360,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.this-exploits': whenever,
   'trigger.creature-you-control-exploits': whenever,
   'trigger.gain-control-of-this-from-another-player': whenever,
+  'trigger.lose-control-of-this': whenever,
   'condition.this-suspended': permanent(
     (e) =>
       `Whenever a card is put into an opponent's graveyard from anywhere, if ${e}, you may remove a time counter from this card.`,
@@ -2555,6 +2569,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.all-permanents-of-target-player': spell((e) => `Tap ${e}.`),
   'noun.all-attacked-this-turn': spell((e) => `Untap ${e}.`),
   'noun.all-with-power-above-target': spell((e) => `Destroy ${e}.`),
+  'noun.all-with-power-below-chosen': spell(
+    (e) => `Choose target creature you control. Destroy ${e}.`,
+  ),
   // Abzan Armor, group C (Expel the Interlopers, Reunion of the House, Will of the Abzan).
   'noun.all-with-power-at-least-chosen-number': spell(
     (e) => `Choose a number between 0 and 10. Destroy ${e}.`,
@@ -2614,6 +2631,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.creature-died-this-turn': spell(
     (e) =>
       `Target creature gets -1/-1 until end of turn. That creature gets -13/-13 until end of turn instead if ${e}.`,
+  ),
+  'condition.creatures-died-at-least': permanent(
+    (e) => `At the beginning of your end step, if ${e}, create a Food token.`,
   ),
   'condition.no-creature-died-this-turn': permanent(
     (e) => `At the beginning of each player's end step, if ${e}, ~ deals 4 damage to that player.`,

@@ -149,6 +149,16 @@ export function graveyardCostOf(face: CardFace | null): readonly Cost[] | null {
   return null;
 }
 
+/** Helbrute (CR 601.2b, 118.8): "... by exiling another creature card from your graveyard in addition to paying its other costs": true when the face has such an ability. */
+export function graveyardExilesCreatureOf(face: CardFace | null): boolean {
+  return (face?.abilities ?? []).some(
+    (a) =>
+      a.kind === 'static' &&
+      a.static.kind === 'castFromGraveyard' &&
+      a.static.exileCreatureCard === true,
+  );
+}
+
 /**
  * "You may cast this card from your graveyard by discarding a card in addition to paying its other costs." (Dragon Man, CR 601.2b, 118.8): the cards of the hand discarded as an additional cost
  * when the card is cast from the graveyard through its own ability, 0 when the face has no such ability.

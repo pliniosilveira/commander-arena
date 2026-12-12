@@ -77,10 +77,12 @@ import { NOTES_EXILE_STATIC_RULES } from './notes-exile';
 import { OMNATH_STATIC_RULES } from './omnath';
 import { STATIC_BEGIN_GAME_ON_BATTLEFIELD } from './opening-hand';
 import { OPPONENTS_END_STEP_STATIC_RULES } from './opponents-end-step';
+import { OPPONENTS_MUST_ATTACK_STATIC_RULES } from './opponents-must-attack';
 import { PERMANENT_ABILITY_COST_STATIC_RULES } from './permanent-ability-cost';
 import { PLAY_RULE_STATIC_RULES } from './play-rules';
 import { POWER_LESS_GOADED_STATIC_RULES } from './power-less-goaded';
 import { PREVENT_COUNTERS_STATIC_RULES } from './prevent-counters';
+import { PREVENT_GIVE_CONTROL_STATIC_RULES } from './prevent-give-control';
 import { PREVENT_N_STATIC_RULES } from './prevent-n';
 import { PRISMARI_G1_STATIC_RULES } from './prismari-g1';
 import { PT_COUNT_STATIC_RULES } from './pt-count';
@@ -243,6 +245,8 @@ export const STATIC_RULES = [
   ...HOFRI_STATIC_RULES,
   // Hashaton deck, group 2 (D-363): "Your opponents can't gain life."
   ...HASHATON_G2_STATIC_RULES,
+  // Seeker of Slaanesh (CR 508.1d): "Each opponent must attack with at least one creature each combat if able."
+  ...OPPONENTS_MUST_ATTACK_STATIC_RULES,
   // Blame Game deck, counting group (Trouble in Pairs): "If an opponent would begin an extra turn, that player skips that turn instead."
   ...SKIP_EXTRA_TURNS_STATIC_RULES,
   // Strong, the Brutish Thespian (CR 728.1a): "You gain life rather than lose life from radiation."
@@ -287,6 +291,8 @@ export const STATIC_RULES = [
   ...VELOCI_B_STATIC_RULES,
   // Teenage Mutant Ninja Turtles Commander deck (Vigor): "If damage would be dealt to another creature you control, prevent that damage. Put a +1/+1 counter on that creature for each 1 damage prevented this way."
   ...PREVENT_COUNTERS_STATIC_RULES,
+  // Khârn the Betrayer: "If damage would be dealt to ~, prevent that damage and an opponent of your choice gains control of it."
+  ...PREVENT_GIVE_CONTROL_STATIC_RULES,
   // Heart-Shaped Herb: "If a source an opponent controls would deal damage to you, prevent 1 of that damage."
   ...PREVENT_N_STATIC_RULES,
   // Food and Fellowship deck, group B (Sam): "Activated abilities of Foods you control cost {1} less to activate."

@@ -1056,6 +1056,12 @@ export type StaticPtAmount =
    */
   | { readonly kind: 'greatestPowerAmong'; readonly filter: ObjectFilter }
   /**
+   * "Equipped creature gets +X/+0, where X is the exiled card's power" (Drach'Nyen, CR 607.2a, 208.1, 613.4c): the total power of the cards the source permanent exiled with its
+   * linked ability that are still in exile, 0 with none. The power read is the printed one, or what the card's own characteristic-defining ability gives a `*` (CR 604.3): never a
+   * layer 7 result, so it cannot loop (CR 613.8). Plain (+X/+X) only.
+   */
+  | { readonly kind: 'linkedExilePower' }
+  /**
    * "~ gets +X/+0, where X is the greatest mana value among artifacts you control" (Glint Raker, CR 202.3, 613.4c, 107.3c): the largest mana value the battlefield permanents `filter`
    * matches have, read through the layers 1, 4 and 5 like a count (`typeViewOf`: a copy, a token that copies a card, counts its copied mana value, CR 202.3, 707.2; a token that is no
    * copy has no mana cost, so 0, CR 202.1b), so it follows the board and reads nothing of layer 7 (a mana value is no layer 7 characteristic, CR 613.8). No object matched is 0. `filter`
@@ -1371,6 +1377,12 @@ export interface ObjectFilter {
    * selector); refused in a static ability, as `attacking` is, and for a zone other than the battlefield.
    */
   readonly enteredThisTurn?: true;
+  /**
+   * "Each creature that didn't enter this turn" (Let the Galaxy Burn, CR 400.7, 110.1): the permanent did not enter the battlefield during this turn (one that left and came back is a
+   * new object that entered). The negation of `enteredThisTurn`, read from the turn log where the filter is matched against the game; refused in a static ability, as `enteredThisTurn`
+   * is, and for a zone other than the battlefield. Not said with `enteredThisTurn`.
+   */
+  readonly notEnteredThisTurn?: true;
   /**
    * "That entered the battlefield under your control this turn" (CR 400.7, 110.2): with `enteredThisTurn`, the permanent entered under the control of the player
    * who controls the ability (who controlled it as it entered, not who controls it now). Needs `enteredThisTurn`.
@@ -1752,7 +1764,9 @@ export interface ObjectFilter {
   /**
    * "Choose another attacking creature with lesser power" (CR 208.1, 608.2c, 608.2d; Kamiz, Obscura Oculus): the object's power as it is now is less than the power of the object this
    * reference names, read as the effect runs (after the instructions before it, so a +1/+1 counter that connive put on that object counts). Read only in the filter of a `chooseObjects`
-   * effect, which knows the targets; the object itself is never less than itself. An object with no power, or a reference that names nothing, matches nothing.
+   * effect, which knows the targets; the object itself is never less than itself. An object with no power, or a reference that names nothing, matches nothing. Also read in the filter
+   * of an `each` selector of an effect ("Destroy all creatures with power less than that creature's power", Mandate of Abaddon, CR 208.1, 608.2c), as `powerGreaterThan` is; `power` is not
+   * said with it there.
    */
   readonly powerLessThan?: ObjectRef;
   /**
@@ -3843,6 +3857,11 @@ export type Effect =
        */
       readonly perPlayer?: true;
       /**
+       * "Starting with you, each player chooses a creature" (The Horus Heresy; CR 101.4, 608.2d): with `perPlayer`, the controller chooses first and the other players follow in turn order
+       * (the order of `perPlayer` otherwise starts with the next opponent and ends with the controller). Only with `perPlayer`.
+       */
+      readonly startingWithYou?: true;
+      /**
        * "For each opponent, choose a creature that player controls" (Benthic Anomaly, issue 115; CR 101.4, 608.2d): one choice of `count` permanents for each opponent of the controller
        * still in the game, in turn order from the controller, made by the controller (not targeted), among the permanents the filter matches that THAT opponent controls (the filter's own
        * `controller` is left out). Nothing is asked for an opponent with none. The choices are all remembered under `id`. Not with `chooser`, `perVote`, `perChoice`, `perPlayer`,
@@ -3962,6 +3981,13 @@ export type Effect =
       readonly runsAs?: 'each';
     }
   /**
+   * "Flip a coin for each opponent you have. For each flip you win, draw a card. For each flip you lose, ~ deals 3 damage to that player." (Mutalith Vortex Beast; CR 705.2, 101.4,
+   * 608.2c, ruling 2022-10-07: the damage is dealt to the opponent the lost flip was for): for each opponent of the controller still in the game, in the order of CR 101.4, the controller
+   * calls the coin (a `chooseOne` of one `coinFlip` for each call, as "flip a coin" is) and flips it for that opponent; `win` is done when the flip is won and `lose` when it is lost.
+   * That opponent is the player `chosenPlayer` ("that player") names in `lose` (and in `win`) for that flip.
+   */
+  | { readonly kind: 'coinFlipPerOpponent'; readonly win: Effect; readonly lose: Effect }
+  /**
    * "For each Redhorn Pass vote, search your library for a basic land card ..." (CR 608.2c, 701.38b, Travel Through Caradhras): `effect` is done as many times as `times` says as the
    * effect runs, one after the other (each time asks its own choices; an amount of 0 or less does it never). `times` reads the game as it is then, usually a `votesFor` tally of the
    * `vote` earlier in the sequence.
@@ -4065,6 +4091,19 @@ export type Effect =
        */
       readonly to?: 'any' | 'playerOrPlaneswalker' | 'opponent';
       readonly until?: 'yourNextTurn' | 'endOfTurn';
+    }
+  /**
+   * "Exile it and choose target creature an opponent controls. When that creature leaves the battlefield, return this card from exile to the battlefield under its owner's control."
+   * (Lucius the Eternal; CR 603.7, 603.7c, 603.7e, 603.6c, 400.7, 111.8): after an effect that exiled cards (`moved`), for each permanent `objects` names as this resolves, a delayed
+   * triggered ability of the controller that triggers once when that permanent leaves the battlefield, with no other end. It is about that permanent only (CR 603.7c: a later object is
+   * not it) and about the cards the effect before it exiled as they are now (a card that has left exile by then is a new object and is not found, CR 400.7), which `effect`, a `moveToZone` of
+   * `moved` to the battlefield (under its owner's control or the controller's, `controller`), puts onto the battlefield. A permanent that is not on the battlefield as this resolves, or
+   * with no card exiled, makes none.
+   */
+  | {
+      readonly kind: 'delayedLeaves';
+      readonly objects: ObjectSelector;
+      readonly effect: Effect;
     }
   | { readonly kind: 'sequence'; readonly effects: readonly Effect[] }
   /**
@@ -7981,6 +8020,12 @@ export type Effect =
        * choice for each opponent is limited to the permanents `filter` matches that have the greatest value of this stat among that opponent's (the controller chooses among the tied).
        */
       readonly greatest?: 'power' | 'toughness' | 'manaValue';
+      /**
+       * "For each opponent, choose a nonland permanent that player controls. Destroy one of them chosen at random." (Chaos Defiler; CR 608.2d, 701.8, ruling 2022-10-07): only one of the
+       * permanents chosen is destroyed, picked by the seeded generator of the game among the ones that do not have indestructible (the ruling: with some chosen permanents indestructible and
+       * some not, one of the others is destroyed); when every one chosen has it, one of them is picked and the destruction does nothing.
+       */
+      readonly atRandom?: true;
     }
   /**
    * "For each permanent chosen this way, its controller may exile it." (Disorienting Choice; CR 608.2d, 101.4, 701.13): `objects` is a target slot (the permanents chosen as the spell was cast); each
@@ -8807,6 +8852,12 @@ export type Trigger =
        * moved from, read as the event happens), never a token. Not with `fromGraveyard`.
        */
       readonly fromExile?: true;
+      /**
+       * "Whenever a land you control enters from anywhere other than your hand" (The Lost and the Damned, CR 603.6a, 400.7, 400.3): not a permanent that came onto the battlefield from the
+       * hand of the controller of this ability (the zone it moved from, read as the event happens, and the hand is its owner's). A permanent that came from another player's hand, from any
+       * other zone, or a token, counts. Not with `fromGraveyard` or `fromExile`.
+       */
+      readonly notFromYourHand?: true;
     }
   | { readonly kind: 'dies'; readonly what: TriggerSubject; readonly graveyardOwner?: 'you' }
   /**
@@ -9601,6 +9652,12 @@ export type Trigger =
    * control-changing effect or the end of one changed it. `triggerSubject` is the permanent.
    */
   | { readonly kind: 'gainsControlOfThis' }
+  /**
+   * "When you lose control of ~" (Khârn the Betrayer; CR 613.1b, 110.2, 603.2, D-189): the permanent with the ability changed controller (the event `controlChanged`) while it was
+   * on the battlefield, and the player it passed from is the controller of this ability (the one who lost control, not the new controller). A permanent that leaves the battlefield
+   * is not "lost control of" by this event (no `controlChanged` is made). `triggerSubject` is the permanent.
+   */
+  | { readonly kind: 'losesControlOfThis' }
   /**
    * "Whenever one or more cards are put into exile from your library and/or your graveyard" (CR 603.2c, 400.7, D-229): a batch trigger on the cards of the
    * controller of this ability that are put into exile from their library or from their graveyard in one run of events. Once, however many. A card put
@@ -12450,6 +12507,12 @@ export type Replacement =
   /** "If you would gain life, you gain twice that much life instead" (CR 614.1a): applies once to a life-gain event. */
   | { readonly kind: 'lifeGainDouble' }
   /**
+   * "If an opponent would gain life, that player loses that much life instead." (Plague Drone; CR 614.1a, 119.3): a replacement effect of a permanent on the battlefield for every
+   * gain of life of each opponent of its controller (the effect `gainLife` and lifelink alike): the player loses the life instead, as much as the gain was after the other
+   * replacement effects the player ordered before it (CR 616.1); the gain does not happen, so the rest do not apply. It is the ability of the permanent (lost with "loses all abilities").
+   */
+  | { readonly kind: 'lifeGainToLoss'; readonly players: 'opponents' }
+  /**
    * "If you would proliferate, proliferate twice instead." (Tekuthal, Inquiry Dominus; CR 701.34a, 614.1a, 614.5): a replacement effect of a permanent on the battlefield: each time its
    * controller would proliferate (the `proliferate` effect, with its `times`) they proliferate twice, each its own choice. Each such effect applies once (CR 614.5), so two make four.
    * It is the ability of the permanent (lost with "loses all abilities") and applies to its controller only.
@@ -13220,6 +13283,11 @@ export type StaticEffect =
        */
       readonly discard?: number;
       /**
+       * "You may cast this card from your graveyard by exiling another creature card from your graveyard in addition to paying its other costs." (Helbrute; CR 601.2b, 601.2f-h, 118.8): one other creature card
+       * of the card's owner's graveyard is exiled as an additional cost when the card is cast from the graveyard through this ability; without one the card cannot be cast that way. Not with `using`.
+       */
+      readonly exileCreatureCard?: true;
+      /**
        * "You may cast this card from your graveyard or from exile." (Squee, the Immortal; CR 113.6b, 601.2a): the permission works in exile as well: its owner may cast the card from there
        * (a card of exile, whoever it is exiled by), at the timing its type allows and paying its ordinary mana cost, as from the graveyard. Not with `using` or `cost`.
        */
@@ -13495,6 +13563,10 @@ export type StaticEffect =
         | (Extract<Ability, { readonly kind: 'static' }> & {
             readonly static: Extract<StaticEffect, { readonly kind: 'modifyPt' | 'grantKeyword' }>;
           })
+        // Assault Suit (CR 701.21a, 604.1, 613.1f): "Equipped creature ... can't be sacrificed": the one restriction a static ability of an Aura or Equipment gives (to the permanent it is attached to).
+        | (Extract<Ability, { readonly kind: 'static' }> & {
+            readonly static: Extract<StaticEffect, { readonly kind: 'cantBeSacrificed' }>;
+          })
         // Umbra Mystic (CR 702.89a, 613.1f): "Auras attached to permanents you control have umbra armor": the one replacement ability a static ability gives. The engine reads the
         // Umbra armor of an Aura from the abilities it has after layer 6, so a granted one protects the permanent as a printed one does; the subject is an Aura (the `umbraArmor` of
         // anything else does nothing).
@@ -13716,6 +13788,13 @@ export type StaticEffect =
    */
   | { readonly kind: 'opponentsCantWin' }
   /**
+   * "Each opponent must attack with at least one creature each combat if able." (Seeker of Slaanesh; CR 508.1d, 604.1): while the permanent has the ability, each opponent of its controller
+   * must declare at least one attacker each combat if any of their creatures is able to attack without a cost being paid (a requirement of the player, not of a creature): a declaration with none is
+   * illegal then, and any one creature that can attack may be the one. Each permanent with it is one more requirement (CR 508.1d). Read from the abilities of the permanents on the battlefield
+   * after the layers (`rules/attack-requirements.ts`); a permanent that lost its abilities requires nothing.
+   */
+  | { readonly kind: 'opponentsMustAttack' }
+  /**
    * "Your opponents can't gain life." (CR 119.7, 604.1, D-363; the Hashaton deck, Archfiend of Despair): while the permanent has the ability, no opponent of its
    * controller can gain life. Every gain of life goes through `rules/life-gain.ts`: a gain by such a player does not happen (no life change, no `lifeGained` event,
    * nothing for a "whenever you gain life" trigger or the turn log to count), the replacement effects that would change the gain do nothing (CR 119.7), and an
@@ -13913,6 +13992,12 @@ export type StaticEffect =
        * `+1/+1` or `-1/-1`) on the permanent the damage would have been dealt to (the permanent itself, or the one it is attached to) as the damage the prevention prevented. Not with `removeCounter`.
        */
       readonly countersPrevented?: string;
+      /**
+       * "If damage would be dealt to this creature, prevent that damage and an opponent of your choice gains control of it." (Khârn the Betrayer, CR 615.1, 615.5, 613.1b): each damage
+       * event this ability prevents also has the controller of the permanent choose an opponent (asked when two or more are left, `chooseOption` of purpose `replacement`) who gains
+       * control of it, with no duration (CR 611.2a). With the subject `this`, not with `removeCounter` or `countersPrevented`.
+       */
+      readonly giveControlToOpponent?: true;
     }
   /**
    * "Prevent all combat damage that would be dealt by this creature" and "Prevent all noncombat damage that would be dealt to you and other permanents you control"

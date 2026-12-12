@@ -37,6 +37,7 @@ import {
   blockCandidates,
   exactlyOneBlocker,
   minBlockersOf,
+  mustAttackWithOne,
   requiredAttackers,
   validateAttacks,
   validateBlocks,
@@ -104,6 +105,8 @@ export function declareAttackersDecision(
     seat,
     candidates,
     mustAttack: requiredAttackers(state, candidates),
+    // CR 508.1d (Seeker of Slaanesh): the player must declare at least one attacker.
+    ...(mustAttackWithOne(state, seat, candidates) ? { mustAttackWithOne: true as const } : {}),
     ...(combatCreatureLimit(state, 'attack') === null
       ? {}
       : { maxAttackers: combatCreatureLimit(state, 'attack') as number }),

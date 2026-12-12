@@ -26,6 +26,7 @@ import { SYNTHETIC_ATTACK_MAGNET_LIST } from './synthetic-attack-magnet';
 import { SYNTHETIC_AVENGERS_TRIGGERS_LIST } from './synthetic-avengers-triggers';
 import { SYNTHETIC_BARD_MISC_LIST } from './synthetic-bard-misc';
 import { SYNTHETIC_BATCH_LIST } from './synthetic-batch';
+import { SYNTHETIC_BETRAYER_LIST } from './synthetic-betrayer';
 import { SYNTHETIC_BIG_DISCOUNT_LIST } from './synthetic-big-discount';
 import { SYNTHETIC_BITE_EXCESS_LIST } from './synthetic-bite-excess';
 import { SYNTHETIC_BLIGHT_CURSE_LIST } from './synthetic-blight-curse';
@@ -685,6 +686,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_SECRET_PLAYER_LIST,
   ...SYNTHETIC_SECOND_SUN_LIST,
   ...SYNTHETIC_CONTROL_LIST,
+  ...SYNTHETIC_BETRAYER_LIST,
   ...SYNTHETIC_ADAMANTOISE_LIST,
   ...SYNTHETIC_VOTE_LIST,
   ...SYNTHETIC_COUNCIL_LIST,

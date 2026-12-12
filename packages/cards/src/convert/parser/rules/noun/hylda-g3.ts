@@ -26,6 +26,8 @@ export const NOUN_ANY_NUMBER_TARGETS_CONTROLLERS = defineRule<IrNoun>({
     'any number of target creatures with different controllers',
     'any number of target nonland permanents with different controllers',
     'any number of target artifacts with different controllers',
+    // Chaos Mutation: the same slot said with the controllers.
+    'any number of target creatures controlled by different players',
   ],
   rejects: [
     'any number of target tapped creatures',
@@ -34,6 +36,8 @@ export const NOUN_ANY_NUMBER_TARGETS_CONTROLLERS = defineRule<IrNoun>({
     'any number of other target creatures with different controllers',
     'any number of target creatures you control with different controllers',
     'any number of target creatures with different owners',
+    'any number of target creatures controlled by different opponents',
+    'any number of target creatures you control controlled by different players',
     'any number of target creatures with different controllers.',
     'any number of target creatures and/or planeswalkers with different controllers',
     'up to two target creatures with different controllers',
@@ -43,10 +47,17 @@ export const NOUN_ANY_NUMBER_TARGETS_CONTROLLERS = defineRule<IrNoun>({
   parse: (ctx, pos) => {
     const r = sequence(
       // Looked at first, so that "any number of target ..." without the words stops where it always did.
-      pattern(/(?=any number of target [^.,]*? with different controllers(?![\p{L}\p{N}]))/iu),
+      pattern(
+        /(?=any number of target [^.,]*? (?:with different controllers|controlled by different players)(?![\p{L}\p{N}]))/iu,
+      ),
       pattern(/any number of target /iu),
       permanentPhrase(true, 'all'),
-      pattern(new RegExp(` with different controllers${BOUNDARY}`, 'iu')),
+      pattern(
+        new RegExp(
+          ` (?:with different controllers|controlled by different players)${BOUNDARY}`,
+          'iu',
+        ),
+      ),
     )(ctx, pos);
     if (!r.ok) return r;
     const [, , filter] = r.value;

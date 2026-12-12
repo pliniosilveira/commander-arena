@@ -774,7 +774,11 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'delayedCombatDamage',
     // Together Forever (CR 603.7, 603.7c): "When that creature dies this turn, return that card to its owner's hand."
     'delayedDies',
+    // Lucius the Eternal (CR 603.7, 603.7c): "When that creature leaves the battlefield, return this card from exile to the battlefield."
+    'delayedLeaves',
     'forEachPlayer',
+    // CR 705.2, 101.4 (Mutalith Vortex Beast): "Flip a coin for each opponent you have. For each flip you win, ... For each flip you lose, ..."
+    'coinFlipPerOpponent',
     // CR 608.2c, 701.38b: "For each Redhorn Pass vote, search your library ..." (the effect repeated a number of times).
     'repeat',
     // CR 608.2c, 400.7j: "For each of those tokens, ..." (the effect done for each token the effects before it made).
@@ -1019,6 +1023,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'enlists',
     // CR 613.1b: "When you gain control of this permanent from another player" (Risky Move).
     'gainsControlOfThis',
+    // CR 613.1b: "When you lose control of ~" (Khârn the Betrayer).
+    'losesControlOfThis',
     'becomesTarget',
     'chapter',
     // D-111: steps and phases, draws, combat damage dealt, leaving the battlefield.
@@ -1152,6 +1158,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'entersBattlefieldFromYourGraveyard',
     // Exit from Exile deck (Faldorn): "a land you control enters from exile" (`entersBattlefield` with `fromExile`).
     'entersBattlefieldFromExile',
+    // The Lost and the Damned (CR 603.6a): "a land you control enters from anywhere other than your hand" (`entersBattlefield` with `notFromYourHand`).
+    'entersBattlefieldNotFromYourHand',
     // Issue 102 (Kishla Skimmer): "Whenever a card leaves your graveyard during your turn" (`leftGraveyard` with `duringTurn`).
     'leftGraveyardDuringYourTurn',
     // CR 603.2 (Szarel, Genesis Shepherd): "Whenever you sacrifice another nontoken permanent during your turn" (`permanentSacrificed` with `duringTurn`).
@@ -1438,6 +1446,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // additional +1/+1 counter on it".
     'lifeGainBonus',
     'lifeGainDouble',
+    // Plague Drone: "If an opponent would gain life, that player loses that much life instead".
+    'lifeGainToLoss',
     // "If you would get one or more {E}, you get twice that many {E} instead" (Aether Refinery), "... that many plus one {E} instead" (Izzet Generatorium).
     'energyGainDouble',
     'energyGainBonus',
@@ -1794,6 +1804,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'controllerDealtCombatDamageByAtLeast',
     // Group 4 of the Vraska deck: "target commander that entered this turn" (`ObjectFilter.enteredThisTurn`).
     'enteredThisTurn',
+    // Let the Galaxy Burn: "each creature that didn't enter this turn" (`ObjectFilter.notEnteredThisTurn`).
+    'notEnteredThisTurn',
     // Shaile: "each creature that entered the battlefield under your control this turn" (`ObjectFilter.enteredUnderYourControl`).
     'enteredUnderYourControl',
     // Bitter Downfall: "a creature that was dealt damage this turn" (`ObjectFilter.dealtDamageThisTurn`).
@@ -2567,6 +2579,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'playerHexproof',
     'cantLoseGame',
     'opponentsCantWin',
+    // CR 508.1d (Seeker of Slaanesh): "Each opponent must attack with at least one creature each combat if able."
+    'opponentsMustAttack',
     // CR 508.1a (Elrond of the White Council): "This creature can't attack its owner."
     'cantAttackItsOwner',
     // D-363 (CR 119.7): "Your opponents can't gain life."
@@ -2757,6 +2771,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'colorsAmong',
     // CR 613.4c: "the greatest power among creature cards in your graveyard" (a static ability's +X/+0).
     'greatestPowerAmong',
+    // CR 607.2a (Drach'Nyen): "the exiled card's power" (a static ability's +X/+0).
+    'linkedExilePower',
     // CR 202.3, 613.4c: "the greatest mana value among artifacts you control" (a static ability's +X/+0).
     'greatestManaValueAmong',
     // CR 122.1, 604.3 (Toph, the Blind Bandit): "the number of +1/+1 counters on lands you control" (a characteristic-defining ability's amount).
@@ -3524,6 +3540,8 @@ export const TRIGGER_FEATURES = [
   'entersBattlefieldFromYourGraveyard',
   /** "Whenever a land you control enters from exile" (CR 603.6a, 406.1): `entersBattlefield` with `fromExile`. */
   'entersBattlefieldFromExile',
+  /** "Whenever a land you control enters from anywhere other than your hand" (CR 603.6a, 400.3): `entersBattlefield` with `notFromYourHand`. */
+  'entersBattlefieldNotFromYourHand',
   /** "Whenever you tap an untapped creature an opponent controls" (CR 701.26a, D-510): the engine's `becomesTapped` with `by`. */
   'tappedBy',
   /** "Whenever a creature becomes tapped, if it isn't being declared as an attacker" (CR 508.1f, D-510): the engine's `becomesTapped` with `notAsAttacker`. */
@@ -3674,6 +3692,8 @@ export const SELECTOR_KINDS = [
   'milledThisTurn',
   /** "That entered this turn" (CR 400.7, group 4 of the Vraska deck): the engine's `ObjectFilter.enteredThisTurn`. */
   'enteredThisTurn',
+  /** "That didn't enter this turn" (CR 400.7, Let the Galaxy Burn): the engine's `ObjectFilter.notEnteredThisTurn`. */
+  'notEnteredThisTurn',
   /** "That entered the battlefield under your control this turn" (CR 400.7, Shaile): the engine's `ObjectFilter.enteredUnderYourControl`. */
   'enteredUnderYourControl',
   /** "A creature that was dealt damage this turn" (CR 120.3, Bitter Downfall): the engine's `ObjectFilter.dealtDamageThisTurn`. */
@@ -4539,6 +4559,8 @@ export const STATIC_KINDS = [
   /** "You can't lose the game" and "your opponents can't win the game" (CR 104.2, 104.3, D-149): `cantLoseGame` and `opponentsCantWin`. */
   'cantLoseGame',
   'opponentsCantWin',
+  /** "Each opponent must attack with at least one creature each combat if able" (CR 508.1d, Seeker of Slaanesh): the engine's `opponentsMustAttack`. */
+  'opponentsMustAttack',
   /** "This creature can't attack its owner." (CR 508.1a, Elrond of the White Council): the engine's `cantAttackItsOwner`. */
   'cantAttackItsOwner',
   /** "Your opponents can't gain life" (CR 119.7, D-363): the engine's `cantGainLife`. */
@@ -4756,6 +4778,8 @@ export const AMOUNT_KINDS = [
   'colorsAmong',
   /** "The greatest power among creature cards in your graveyard" (CR 613.4c, 604.3): the engine's `greatestPowerAmong`, a static ability's +X/+0. */
   'greatestPowerAmong',
+  /** "The exiled card's power" (CR 607.2a, 613.4c): the engine's `linkedExilePower`, a static ability's +X/+0. */
+  'linkedExilePower',
   /** "The greatest mana value among artifacts you control" (CR 202.3, 613.4c): the engine's `greatestManaValueAmong`, a static ability's +X/+0. */
   'greatestManaValueAmong',
   /** "The number of +1/+1 counters on lands you control" (CR 122.1, 604.3): the engine's `countersAmong`, a characteristic-defining ability's amount. */
@@ -5386,7 +5410,9 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   delayedAttacksPlayerWith: true,
   delayedCombatDamage: true,
   delayedDies: true,
+  delayedLeaves: true,
   forEachPlayer: true,
+  coinFlipPerOpponent: true,
   repeat: true,
   forEachCreatedToken: true,
   forEachCounterKind: true,
@@ -5525,6 +5551,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   creatureExploits: true,
   enlists: true,
   gainsControlOfThis: true,
+  losesControlOfThis: true,
   becomesTarget: true,
   chapter: true,
   step: true,
@@ -5599,6 +5626,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   entersBattlefieldFromGraveyard: true,
   entersBattlefieldFromYourGraveyard: true,
   entersBattlefieldFromExile: true,
+  entersBattlefieldNotFromYourHand: true,
   tappedBy: true,
   notAsAttacker: true,
   becomesTappedDuringYourTurn: true,
@@ -5777,6 +5805,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   exileUnlessCastWithMana: true,
   lifeGainBonus: true,
   lifeGainDouble: true,
+  lifeGainToLoss: true,
   energyGainDouble: true,
   energyGainBonus: true,
   rollDiceExtraIgnoreLowest: true,

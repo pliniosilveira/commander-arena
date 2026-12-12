@@ -712,6 +712,13 @@ const ATTACKS_THAT_PLAYER_THIS_COMBAT = /^~ attacks that player this combat if a
 const EACH_PLAYER_ROLLS_D = /(?:^|, )each player rolls a d\d+\.$/i;
 const IF_OPPONENTS_HIGHEST_CANT_ATTACK =
   /^if one or more opponents had the highest result, ~ can['’]t attack those players or planeswalkers they control this combat\.$/i;
+/**
+ * "Flip a coin for each opponent you have. For each flip you win, draw a card. For each flip you lose, ~ deals 3 damage to that player." (Mutalith Vortex Beast, CR 705.2, 101.4): the flip
+ * for each opponent and what a won and a lost flip do, one instruction (`effect.flip-coin-each-opponent`); the first sentence may follow the comma of a trigger.
+ */
+const FLIP_COIN_FOR_EACH_OPPONENT = /(?:^|, )flip a coin for each opponent you have\.$/i;
+const FOR_EACH_FLIP_YOU_WIN = /^for each flip you win, [^.]*\.$/i;
+const FOR_EACH_FLIP_YOU_LOSE = /^for each flip you lose, [^.]*\.$/i;
 const CANT_CHOOSE_TAP_IT = /^if you can['’]t choose an opponent this way, tap ~\.$/i;
 /**
  * "Mill a card and choose an opponent at random. ~ attacks that player this combat if able." (Ursine Monstrosity, CR 508.1d): the choice may follow a comma, "and" or nothing, and
@@ -1129,6 +1136,8 @@ const FOR_EACH_OPPONENT_CHOOSE =
 const DESTROY_THE_CHOSEN_PERMANENTS = /^destroy the chosen permanents\.$/i;
 /** "... choose a creature with the greatest power among creatures that player controls. Destroy those creatures." (Highcliff Felidar, CR 608.2d): the destruction of the creatures just chosen. */
 const DESTROY_THOSE_CREATURES = /^destroy those creatures\.$/i;
+/** "... choose a nonland permanent that player controls. Destroy one of them chosen at random." (Chaos Defiler, CR 608.2d, 701.8): the destruction of one of the permanents just chosen. */
+const DESTROY_ONE_OF_THEM_AT_RANDOM = /^destroy one of them chosen at random\.$/i;
 
 /**
  * "For each opponent, choose up to one target artifact or enchantment that player controls. For each permanent chosen this way, its controller may exile it. Then if one or more of the chosen
@@ -1856,6 +1865,13 @@ const PLAY_THE_EXILED_CARD_THIS_TURN = /^you may play the exiled card this turn\
 const EACH_PLAYER_CHOOSES_CREATURE_YOU_DONT_CONTROL =
   /^starting with the next opponent in turn order, each player chooses a creature you don['’]t control\.$/i;
 const DESTROY_THE_CHOSEN_CREATURES = /^destroy the chosen creatures\.$/i;
+/**
+ * "Starting with you, each player chooses a creature. Destroy each creature chosen this way." (The Horus Heresy, CR 101.4, 608.2d, 701.8): two sentences, one instruction
+ * (`effect.starting-with-you-each-player-chooses-destroy`).
+ */
+const STARTING_WITH_YOU_EACH_PLAYER_CHOOSES_CREATURE =
+  /^starting with you, each player chooses a creature\.$/i;
+const DESTROY_EACH_CREATURE_CHOSEN_THIS_WAY = /^destroy each creature chosen this way\.$/i;
 
 /**
  * "..., that player adds one mana of any type that land produced. Then that land deals 1 damage to that player." (Barbflare Gremlin, CR 605.1b, 605.4a): two sentences, one instruction
@@ -2063,6 +2079,17 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       b !== undefined &&
       said(a, EACH_PLAYER_CHOOSES_CREATURE_YOU_DONT_CONTROL) &&
       said(b, DESTROY_THE_CHOSEN_CREATURES)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+      continue;
+    }
+    // The Horus Heresy: each player's choice, the controller first, and the destruction of the creatures chosen.
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, STARTING_WITH_YOU_EACH_PLAYER_CHOOSES_CREATURE) &&
+      said(b, DESTROY_EACH_CREATURE_CHOSEN_THIS_WAY)
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;
@@ -2632,6 +2659,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     } else if (
       a !== undefined &&
       c !== undefined &&
+      said(a, FLIP_COIN_FOR_EACH_OPPONENT) &&
+      said(b, FOR_EACH_FLIP_YOU_WIN) &&
+      said(c, FOR_EACH_FLIP_YOU_LOSE)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      a !== undefined &&
+      c !== undefined &&
       said(a, CHOOSE_OPPONENT_AT_RANDOM) &&
       said(b, ATTACKS_THAT_PLAYER_THIS_COMBAT) &&
       said(c, CANT_CHOOSE_TAP_IT)
@@ -2685,6 +2721,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, OPPONENT_CHOOSES_EXILED) && said(b, PUT_THAT_CARD_BOTTOM_RETURN_OTHER)) ||
         (said(a, FOR_EACH_OPPONENT_CHOOSE) && said(b, DESTROY_THE_CHOSEN_PERMANENTS)) ||
         (said(a, FOR_EACH_OPPONENT_CHOOSE) && said(b, DESTROY_THOSE_CREATURES)) ||
+        (said(a, FOR_EACH_OPPONENT_CHOOSE) && said(b, DESTROY_ONE_OF_THEM_AT_RANDOM)) ||
         (said(a, EACH_PLAYER_SHUFFLES_OWNED) && said(b, EACH_PLAYER_PUTS_REVEALED_STAGES)) ||
         // Counter Blitz deck, group C (Summon: Valefor): each opponent's choice and the move of the permanents chosen.
         COUNTER_BLITZ_C_JOINS.some(([first, second]) => said(a, first) && said(b, second)) ||

@@ -204,6 +204,8 @@ export interface StaticPrevention {
   readonly removeThatMany?: true;
   /** Bloatfly Swarm: each player still in the game gets one counter of this kind for each counter removed. */
   readonly giveEachPlayerPerRemoved?: 'rad';
+  /** "Prevent that damage and an opponent of your choice gains control of it" (Khârn the Betrayer, CR 615.5): who chooses the opponent, the controller of the permanent as it is now. */
+  readonly giveControl?: { readonly chooser: SeatId };
   /** "Put a +1/+1 counter on that creature for each 1 damage prevented this way" (Vigor, CR 615.5): the counter put on the recipient, and who puts it (the controller of the permanent with the ability). */
   readonly countersPrevented?: { readonly counter: string; readonly controller: SeatId };
 }
@@ -249,6 +251,10 @@ export function staticPreventions(
                 controller: controllerOf(state, obj),
               },
             }),
+        // CR 615.5 (Khârn the Betrayer): the controller of the permanent chooses the opponent who gains control of it.
+        ...(a.static.giveControlToOpponent === true
+          ? { giveControl: { chooser: controllerOf(state, obj) } }
+          : {}),
       });
     }
   });

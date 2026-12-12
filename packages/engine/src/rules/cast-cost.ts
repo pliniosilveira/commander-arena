@@ -42,6 +42,7 @@ import {
   flashbackCostOf,
   graveyardCostOf,
   graveyardDiscardOf,
+  graveyardExilesCreatureOf,
   kickerAndOrCostsOf,
   kickerLikeCostOf,
   madnessCostOfFace,
@@ -758,6 +759,10 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   if (alternative === 'retrace' || alternative === 'jumpStart') discard += 1;
   // CR 601.2b, 118.8 (Dragon Man): "You may cast this card from your graveyard by discarding a card in addition to paying its other costs": the discard of the card's own ability.
   if (zone === 'graveyard' && alternative === undefined) discard += graveyardDiscardOf(face);
+  // CR 601.2b, 118.8 (Helbrute): "... by exiling another creature card from your graveyard in addition to paying its other costs": one creature card besides the spell itself.
+  if (zone === 'graveyard' && alternative === undefined && graveyardExilesCreatureOf(face)) {
+    exileGraveyard = { filter: { types: ['creature'] }, count: 1 };
+  }
   // CR 702.152a, 118.9 ("Blitz—{2}{R}{R}, Discard a card."): the cards of the hand a blitz cost discards are part of the alternative cost.
   if (alternative === 'blitz') discard += alternativeOf(face, 'blitz')?.discard ?? 0;
   // Issue 115 (Morophon, the Boundless; CR 601.2f, 118.7e, 118.7f): the reductions of colored mana only, applied with the generic ones (the order does not matter: they touch different symbols).

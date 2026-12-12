@@ -273,7 +273,9 @@ export function passTurnVerdict(
   if (view.result !== null || decision === null) return 'end';
   if (view.turn !== turn || view.activeSeat !== view.viewer) return 'end';
   if (decision.kind === 'declareAttackers') {
-    return decision.seat === view.viewer && decision.mustAttack.length === 0
+    return decision.seat === view.viewer &&
+      decision.mustAttack.length === 0 &&
+      decision.mustAttackWithOne !== true
       ? 'declareNoAttack'
       : 'end';
   }

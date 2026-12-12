@@ -19,6 +19,7 @@ import {
   getObject,
   getSeat,
   objectsInZone,
+  opponentsLifeLost,
   opponentsOf,
   playerToRightOf,
   seatsInOrder,
@@ -468,7 +469,7 @@ export function matchesFilter(
       : {}),
     ...(filter.milledThisTurn === true ? { milled: state.turnLog.milled ?? [] } : {}),
     // CR 400.7: "that entered the battlefield under your control this turn" keeps the permanents that came in under the controller of the ability.
-    ...(filter.enteredThisTurn === true
+    ...(filter.enteredThisTurn === true || filter.notEnteredThisTurn === true
       ? {
           entered: state.turnLog.entered
             .filter(
@@ -571,6 +572,7 @@ function readsGame(f: ObjectFilter): boolean {
     f.putFromLibraryThisTurn === true ||
     f.milledThisTurn === true ||
     f.enteredThisTurn === true ||
+    f.notEnteredThisTurn === true ||
     f.dealtDamageThisTurn === true ||
     f.dealtDamageBySourceThisTurn === true ||
     f.turnedFaceUpThisTurn === true ||
@@ -722,6 +724,8 @@ export function manaValueLimitOf(
   // CR 119.3, 202.3 (Betor): "mana value less than or equal to the amount of life you lost this turn", the ability's controller's own.
   if (amount.kind === 'controllerLifeLostThisTurn')
     return getSeat(state, ctx.controller).lifeLostThisTurn;
+  // CR 119.3, 202.3 (Abaddon the Despoiler): "mana value X or less, where X is the total amount of life your opponents have lost this turn", the opponents of the controller added up.
+  if (amount.kind === 'opponentsLifeLostThisTurn') return opponentsLifeLost(state, ctx.controller);
   // CR 107.3m: the X of the spell the permanent that has the ability came from, which the permanent remembers (`castX`), or its last-known information.
   if (amount.kind === 'enteredX') {
     const source =
@@ -1487,9 +1491,23 @@ export function resolveObjects(
       // D-151: "each other creature" besides the one the effect names (`except`), read now, with the targets.
       const left =
         selector.except === undefined ? [] : resolveObjects(state, selector.except, ctx, targets);
+      // CR 208.1, 608.2c (Mandate of Abaddon): "with power less than that creature's power", read now like `powerGreaterThan`: a power the creatures must stay under (a
+      // limit no power is under when the reference names nothing, so nothing matches).
+      let eachFilter = selector.filter;
+      if (eachFilter.powerLessThan !== undefined) {
+        const below =
+          resolveObjects(state, eachFilter.powerLessThan, ctx, targets)
+            .map((id) => powerOfObject(state, id))
+            .find((p) => p !== null) ?? null;
+        const { powerLessThan: _ref, ...rest } = eachFilter;
+        void _ref;
+        eachFilter = {
+          ...rest,
+          power: { cmp: 'atMost', value: below === null ? Number.MIN_SAFE_INTEGER : below - 1 },
+        };
+      }
       const matched = objectsInZone(state, zone).filter(
-        (id) =>
-          !left.includes(id) && matchesFilter(state, getObject(state, id), selector.filter, named),
+        (id) => !left.includes(id) && matchesFilter(state, getObject(state, id), eachFilter, named),
       );
       if (selector.plus === undefined) return matched;
       // CR 608.2c (Legions to Ashes): "the target and all tokens ... with the same name": the referenced object joins the set, once.
