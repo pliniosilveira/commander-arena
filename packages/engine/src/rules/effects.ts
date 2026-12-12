@@ -6692,6 +6692,7 @@ function runEffect(
             filter: effect.filter,
             perOpponent: true,
             ...(effect.greatest === undefined ? {} : { greatest: effect.greatest }),
+            ...(effect.atRandom === true ? { atRandom: true as const } : {}),
             seats: opponentsOf(state, res.controller),
             picked: [],
             chosen: null,

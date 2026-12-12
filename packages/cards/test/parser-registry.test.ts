@@ -1373,6 +1373,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P69 (D-271): the die roll and the card in the graveyard (Arden Angel).
   'effect.roll-die': spell((e) => `${cap(e)}.`),
   'effect.flip-coin-each-opponent': permanent((e) => `When ~ enters, ${e}.`),
+  'effect.for-each-opponent-choose-destroy-at-random': permanent((e) => `When ~ enters, ${e}.`),
   'effect.each-player-rolls-bar-highest': permanent(
     (e) => `At the beginning of combat on your turn, ${e}.`,
   ),

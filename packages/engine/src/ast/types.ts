@@ -7988,6 +7988,12 @@ export type Effect =
        * choice for each opponent is limited to the permanents `filter` matches that have the greatest value of this stat among that opponent's (the controller chooses among the tied).
        */
       readonly greatest?: 'power' | 'toughness' | 'manaValue';
+      /**
+       * "For each opponent, choose a nonland permanent that player controls. Destroy one of them chosen at random." (Chaos Defiler; CR 608.2d, 701.8, ruling 2022-10-07): only one of the
+       * permanents chosen is destroyed, picked by the seeded generator of the game among the ones that do not have indestructible (the ruling: with some chosen permanents indestructible and
+       * some not, one of the others is destroyed); when every one chosen has it, one of them is picked and the destruction does nothing.
+       */
+      readonly atRandom?: true;
     }
   /**
    * "For each permanent chosen this way, its controller may exile it." (Disorienting Choice; CR 608.2d, 101.4, 701.13): `objects` is a target slot (the permanents chosen as the spell was cast); each

@@ -1136,6 +1136,8 @@ const FOR_EACH_OPPONENT_CHOOSE =
 const DESTROY_THE_CHOSEN_PERMANENTS = /^destroy the chosen permanents\.$/i;
 /** "... choose a creature with the greatest power among creatures that player controls. Destroy those creatures." (Highcliff Felidar, CR 608.2d): the destruction of the creatures just chosen. */
 const DESTROY_THOSE_CREATURES = /^destroy those creatures\.$/i;
+/** "... choose a nonland permanent that player controls. Destroy one of them chosen at random." (Chaos Defiler, CR 608.2d, 701.8): the destruction of one of the permanents just chosen. */
+const DESTROY_ONE_OF_THEM_AT_RANDOM = /^destroy one of them chosen at random\.$/i;
 
 /**
  * "For each opponent, choose up to one target artifact or enchantment that player controls. For each permanent chosen this way, its controller may exile it. Then if one or more of the chosen
@@ -2701,6 +2703,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, OPPONENT_CHOOSES_EXILED) && said(b, PUT_THAT_CARD_BOTTOM_RETURN_OTHER)) ||
         (said(a, FOR_EACH_OPPONENT_CHOOSE) && said(b, DESTROY_THE_CHOSEN_PERMANENTS)) ||
         (said(a, FOR_EACH_OPPONENT_CHOOSE) && said(b, DESTROY_THOSE_CREATURES)) ||
+        (said(a, FOR_EACH_OPPONENT_CHOOSE) && said(b, DESTROY_ONE_OF_THEM_AT_RANDOM)) ||
         (said(a, EACH_PLAYER_SHUFFLES_OWNED) && said(b, EACH_PLAYER_PUTS_REVEALED_STAGES)) ||
         // Counter Blitz deck, group C (Summon: Valefor): each opponent's choice and the move of the permanents chosen.
         COUNTER_BLITZ_C_JOINS.some(([first, second]) => said(a, first) && said(b, second)) ||

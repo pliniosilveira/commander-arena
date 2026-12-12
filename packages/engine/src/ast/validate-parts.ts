@@ -15036,6 +15036,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.greatest !== undefined && !isOneOf(e.greatest, ['power', 'toughness', 'manaValue'])) {
         issue(out, `${path}.greatest`, 'greatest is power, toughness or manaValue');
       }
+      if (e.atRandom !== undefined && e.atRandom !== true) {
+        issue(out, `${path}.atRandom`, 'atRandom is true when present');
+      }
       if (e.filter?.zone !== undefined && e.filter.zone !== 'battlefield') {
         issue(out, `${path}.filter.zone`, 'the permanents are on the battlefield');
       }

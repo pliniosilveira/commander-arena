@@ -127,7 +127,10 @@ describe('Great Unclean One: "... each opponent loses 2 life. Then for each oppo
       .build();
     // Life totals are set through the game state: seat 0 has 40; seat 1 has 41 (42 - no: 41 loses 2 and has 39, less than 40), seat 2 has 42 (40, not less), seat 3 has 30.
     const set = (seat: 0 | 1 | 2 | 3, life: number) => {
-      g.state.seats[seat] = { ...g.state.seats[seat], life } as never;
+      (g.state.seats as unknown as Record<number, unknown>)[seat] = {
+        ...g.state.seats[seat],
+        life,
+      };
     };
     set(1, 41);
     set(2, 42);
@@ -210,5 +213,132 @@ describe('Mutalith Vortex Beast: "flip a coin for each opponent you have ..."', 
       g.expect.invariants();
     }
     expect(outcomes.size).toBeGreaterThan(1);
+  });
+});
+
+const stillThere = (
+  g: { expect: { zone: (name: string, zone: 'battlefield', o: { seat: number }) => unknown } },
+  name: string,
+  seat: number,
+): boolean => {
+  try {
+    g.expect.zone(name, 'battlefield', { seat });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+describe('Chaos Defiler: "... for each opponent, choose a nonland permanent that player controls. Destroy one of them chosen at random."', () => {
+  const TEXT =
+    'When ~ enters or dies, for each opponent, choose a nonland permanent that player controls. Destroy one of them chosen at random.';
+  const make = () =>
+    parsed('SYNTHETIC Parsed Defiler', 'Creature — Demon', TEXT, {
+      manaCost: '{R}',
+      power: '1',
+      toughness: '1',
+      colors: ['R'],
+    });
+
+  test('reads as the per-opponent choice with the random destruction', () => {
+    const ability = readAll(TEXT, 'creature', ['Demon']).abilities;
+    expect(ability).toMatchObject([
+      {
+        kind: 'triggered',
+        trigger: { kind: 'entersBattlefield' },
+        effect: {
+          kind: 'chooseOnePerOpponentDestroy',
+          filter: { notTypes: ['land'] },
+          atRandom: true,
+        },
+      },
+      { kind: 'triggered', trigger: { kind: 'dies' } },
+    ]);
+  });
+
+  const build = (seed: number, theirs1: readonly string[], theirs2: readonly string[]) => {
+    const card = make();
+    return scenario({ seats: 3 })
+      .seed(seed)
+      .define(card)
+      .seat(0)
+      .library('Plains', 'Plains', 'Plains')
+      .hand(card.name)
+      .battlefield('Mountain')
+      .seat(1)
+      .library('Plains', 'Plains', 'Plains')
+      .battlefield(...theirs1)
+      .seat(2)
+      .library('Plains', 'Plains', 'Plains')
+      .battlefield(...theirs2)
+      .seat(0)
+      .at('precombatMain', { active: 0 })
+      .build();
+  };
+
+  test('one permanent of each opponent is chosen (nonland only), then only one of them is destroyed', () => {
+    const results = new Set<string>();
+    for (let seed = 1; seed <= 16; seed += 1) {
+      const g = build(seed, ['Grizzly Bears', 'Forest'], ['Sol Ring', 'Giant Spider']);
+      g.act(0).cast('SYNTHETIC Parsed Defiler', { pay: true });
+      g.passAll();
+      // The controller chooses for each opponent: the nonland permanents only (the Forest is not offered).
+      g.expect.pending('choosePermanent', 0);
+      const first = g.state.pending;
+      expect(first?.kind === 'choosePermanent' ? first.legal.length : -1).toBe(1);
+      g.act(0).choosePermanents({ name: 'Grizzly Bears', seat: 1 });
+      const second = g.state.pending;
+      expect(second?.kind === 'choosePermanent' ? second.legal.length : -1).toBe(2);
+      g.act(0).choosePermanents({ name: 'Sol Ring', seat: 2 });
+      g.passAll();
+      const bearsGone = !stillThere(g, 'Grizzly Bears', 1);
+      const ringGone = !stillThere(g, 'Sol Ring', 2);
+      expect(Number(bearsGone) + Number(ringGone)).toBe(1);
+      g.expect.zone('Forest', 'battlefield', { seat: 1 });
+      g.expect.zone('Giant Spider', 'battlefield', { seat: 2 });
+      results.add(bearsGone ? 'bears' : 'ring');
+      g.expect.invariants();
+    }
+    expect(results.size).toBe(2);
+  });
+
+  test('a chosen indestructible permanent is not the one picked when another can be destroyed (ruling 2022-10-07)', () => {
+    for (let seed = 1; seed <= 12; seed += 1) {
+      const g = build(seed, ['SYNTHETIC Indestructible 2/2'], ['Grizzly Bears']);
+      g.act(0).cast('SYNTHETIC Parsed Defiler', { pay: true });
+      g.passAll();
+      g.act(0).choosePermanents({ name: 'SYNTHETIC Indestructible 2/2', seat: 1 });
+      g.act(0).choosePermanents({ name: 'Grizzly Bears', seat: 2 });
+      g.expect.zone('Grizzly Bears', 'graveyard', { seat: 2 });
+      g.expect.zone('SYNTHETIC Indestructible 2/2', 'battlefield', { seat: 1 });
+    }
+  });
+
+  test('it triggers when it dies too', () => {
+    const card = make();
+    const g = scenario({ seats: 3 })
+      .define(card)
+      .seat(0)
+      .library('Plains', 'Plains', 'Plains')
+      .hand('Lightning Bolt')
+      .battlefield('Mountain', card.name)
+      .seat(1)
+      .library('Plains', 'Plains', 'Plains')
+      .battlefield('Grizzly Bears')
+      .seat(2)
+      .library('Plains', 'Plains', 'Plains')
+      .battlefield('Giant Spider')
+      .seat(0)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast('Lightning Bolt', { targets: [card.name], pay: true });
+    g.passAll();
+    g.act(0).choosePermanents({ name: 'Grizzly Bears', seat: 1 });
+    g.act(0).choosePermanents({ name: 'Giant Spider', seat: 2 });
+    const gone = [
+      ['Grizzly Bears', 1],
+      ['Giant Spider', 2],
+    ].filter(([n, seat]) => !stillThere(g, String(n), Number(seat)));
+    expect(gone).toHaveLength(1);
   });
 });
