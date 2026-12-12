@@ -25,7 +25,10 @@ const FILLER = Array.from({ length: 12 }, () => 'Plains');
 
 const costWith = (mine: number, theirs: number) => {
   const b = scenario().define(HOUR).define(BEAR);
-  const s0 = b.seat(0).hand(HOUR.name).library(...FILLER);
+  const s0 = b
+    .seat(0)
+    .hand(HOUR.name)
+    .library(...FILLER);
   if (mine > 0) s0.battlefield(...Array.from({ length: mine }, () => BEAR.name));
   const s1 = b.seat(1).library(...FILLER);
   if (theirs > 0) s1.battlefield(...Array.from({ length: theirs }, () => BEAR.name));
