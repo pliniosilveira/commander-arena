@@ -1476,6 +1476,24 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
             'a granted cost increase has no condition and works on the battlefield',
           );
         }
+      } else if (s.ability?.kind === 'static' && s.ability.static?.kind === 'cantBeSacrificed') {
+        // Assault Suit (CR 701.21a, 101.2, 604.1, 613.1f): "Equipped creature ... can't be sacrificed": the permanent the Aura or Equipment is attached to has the static ability; it has no
+        // condition and works on the battlefield.
+        checkAbility(s.ability, `${path}.ability`, out);
+        if (s.subject?.kind !== 'attached') {
+          issue(
+            out,
+            `${path}.subject`,
+            'a granted "can\'t be sacrificed" is given to the permanent an Aura or Equipment is attached to',
+          );
+        }
+        if (s.ability.condition !== undefined || s.ability.functionsIn !== undefined) {
+          issue(
+            out,
+            `${path}.ability`,
+            'a granted "can\'t be sacrificed" has no condition and works on the battlefield',
+          );
+        }
       } else if (s.ability?.kind === 'static' && s.ability.static?.kind === 'noMaximumHandSize') {
         // Nerd Rage (CR 402.2, 604.1, 613.1f): "Enchanted creature has \"You have no maximum hand size\"": the permanent the Aura or Equipment is attached to has the static ability; it
         // has no condition and works on the battlefield.

@@ -2,7 +2,16 @@
  * Effect rules of stage P42 (D-190): the control-change slice of the Korvold deck. "Gain control of that artifact until the end of your next turn"
  * (CR 613.1b, 611.2).
  */
-import { choice, literal, map, optional, pattern, refuseAt, sequence } from '../../combinators';
+import {
+  choice,
+  literal,
+  map,
+  optional,
+  pattern,
+  refuseAt,
+  satisfy,
+  sequence,
+} from '../../combinators';
 import type { IrArg, IrClause, IrDuration, IrNameArg, IrNoun } from '../../ir/types';
 import { BOUNDARY, permanentPhrase } from '../noun/phrases';
 import { defineRule, family, spanned } from '../registry';
@@ -338,6 +347,57 @@ export const EFFECT_GAIN_CONTROL_FOR_PLAYER = defineRule<Clauses>({
 });
 
 /**
+ * `effect.have-player-gain-control`: "have that player gain control of equipped creature until end of turn" (Assault Suit; CR 613.1b, 611.2a, 611.2c, 301.5a): the player the ability is about
+ * (not "you") controls the permanent the Equipment is attached to, for the turn: the engine's `gainControl` with `player`. Only that permanent, and only "until end of turn": a text
+ * that names another object, another player word or another duration is not read. The "you may" before it is the sentence's (the controller of the ability chooses).
+ */
+export const EFFECT_HAVE_PLAYER_GAIN_CONTROL = defineRule<Clauses>({
+  id: `${RULE}-have-player`,
+  family: 'effect',
+  leading: ['have'],
+  cites: [
+    'CR 613.1b (Interaction of Continuous Effects)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 611.2c (Continuous Effects)',
+    'CR 301.5a (Equipment)',
+  ],
+  examples: ['have that player gain control of equipped creature until end of turn'],
+  rejects: [
+    'have that player gain control of equipped creature',
+    'have that player gain control of equipped creature until your next turn',
+    'have that player gain control of target creature until end of turn',
+    'have you gain control of equipped creature until end of turn',
+    'have that player gains control of equipped creature until end of turn',
+    'have that player gain control of equipped creature until end of turn and untap it',
+    'have that player gain control of equipped creatures until end of turn',
+    'that player gain control of equipped creature until end of turn',
+  ],
+  parse: single(
+    `${RULE}-have-player`,
+    sequence(
+      literal('have '),
+      satisfy(
+        family<IrNoun>('noun', { only: ['noun.player', 'noun.that-player'] }),
+        (n) => n.det !== 'you',
+      ),
+      literal(' gain control of '),
+      family<IrNoun>('noun', { only: ['noun.attached-permanent'] }),
+      spanned(literal(' until end of turn')),
+    ),
+    ([, player, , objects, ended]) => ({
+      verb: 'gainControl',
+      args: { player, objects },
+      duration: {
+        kind: 'duration',
+        scope: 'untilEndOfTurn',
+        span: ended.span,
+        rule: `${RULE}-have-player`,
+      },
+    }),
+  ),
+});
+
+/**
  * `effect.control-while-remains`: "For as long as ~ remains on the battlefield, gain control of that permanent, it loses all abilities, and it can't attack or
  * block." (issue 103, CR 611.2b, 613.1b, 613.1f, 613.11): the permanent an earlier sentence chose is controlled by the controller of the ability, loses its
  * abilities and can't attack or block, all of it for as long as the permanent with the ability remains on the battlefield. Three effects with the one duration:
@@ -574,6 +634,7 @@ export const CONTROL_EFFECT_RULES = [
   EFFECT_LEAD_GAIN_CONTROL,
   EFFECT_GAIN_CONTROL_PER_OPPONENT,
   EFFECT_GAIN_CONTROL_FOR_PLAYER,
+  EFFECT_HAVE_PLAYER_GAIN_CONTROL,
   EFFECT_CONTROL_WHILE_REMAINS,
   EFFECT_EXCHANGE_CONTROL_OF_ALL,
 ];

@@ -210,3 +210,182 @@ describe('Mortarion, Daemon Primarch', () => {
     expect(warriors(g).length).toBe(0);
   });
 });
+
+describe('Assault Suit', () => {
+  const suit = real('Assault Suit');
+  const SAC = parsed('SYNTHETIC Edict Sweep', 'Sorcery', 'Each player sacrifices a creature.', {
+    manaCost: '{B}',
+    colors: ['B'],
+  });
+  const HOST = 'Grizzly Bears';
+
+  /** Seat 0 controls the Suit on a Grizzly Bears (and a Llanowar Elves when `spare`); seat 1 controls a Serra Angel, seat 2 a Giant Spider. The end step of seat 0's turn 3. */
+  const start = (spare = false, tapped = false) => {
+    const b = scenario({ seats: 3 }).define(suit).define(SAC).at('end', { active: 0, turn: 3 });
+    const mine = b
+      .seat(0)
+      .hand(SAC.name)
+      .battlefield(HOST, { tapped })
+      .battlefield(suit.name, { attachedTo: HOST })
+      .battlefield('Swamp')
+      .library(...FILLER);
+    if (spare) mine.battlefield('Llanowar Elves');
+    b.seat(1)
+      .battlefield('Serra Angel')
+      .library(...FILLER);
+    b.seat(2)
+      .battlefield('Giant Spider')
+      .library(...FILLER);
+    return b.build();
+  };
+
+  /** Into the upkeep of the next player: the trigger waits on the stack. */
+  const toUpkeep = (g: ReturnType<typeof start>) => {
+    g.advanceTo('upkeep', { turn: 'next' });
+  };
+
+  test('the abilities read as a static grant and a trigger of each opponent upkeep', () => {
+    const abilities = suit.faces[0]?.abilities ?? [];
+    expect(abilities).toContainEqual(
+      expect.objectContaining({
+        kind: 'static',
+        static: expect.objectContaining({
+          kind: 'grantAbility',
+          ability: { kind: 'static', static: { kind: 'cantBeSacrificed' } },
+        }),
+      }),
+    );
+    expect(abilities.find((a) => a.kind === 'triggered')).toMatchObject({
+      trigger: { kind: 'step', step: 'upkeep', whose: 'opponent' },
+      effect: {
+        kind: 'sequence',
+        effects: [
+          { kind: 'may', effect: { kind: 'gainControl', objects: { kind: 'attached' } } },
+          { kind: 'conditional', condition: { kind: 'didPrevious' } },
+        ],
+      },
+    });
+  });
+
+  test('equipped creature gets +2/+2 and haste', () => {
+    const g = start();
+    g.expect.pt(HOST, 4, 4);
+    g.expect.derived(HOST, { keywords: ['haste'] });
+  });
+
+  test("at an opponent's upkeep the controller may give them the creature for the turn, untapped", () => {
+    const g = start();
+    toUpkeep(g);
+    g.passAll();
+    g.expect.pending('confirmOptional', 0);
+    g.act(0).accept();
+    g.passAll();
+    g.expect.zone(HOST, 'battlefield', { seat: 1 });
+  });
+
+  test('declining keeps the creature', () => {
+    const g = start();
+    toUpkeep(g);
+    g.passAll();
+    g.act(0).decline();
+    g.passAll();
+    g.expect.zone(HOST, 'battlefield', { seat: 0 });
+  });
+
+  test("the creature comes back at the end of the opponent's turn", () => {
+    const g = start();
+    toUpkeep(g);
+    g.passAll();
+    g.act(0).accept();
+    g.passAll();
+    g.advanceTo('end');
+    g.passAll();
+    g.expect.zone(HOST, 'battlefield', { seat: 0 });
+  });
+
+  test('a tapped creature is untapped as it changes hands', () => {
+    const g = start(false, true);
+    g.expect.tapped(HOST);
+    toUpkeep(g);
+    g.passAll();
+    g.act(0).accept();
+    g.passAll();
+    g.expect.tapped(HOST, false);
+  });
+
+  test("the borrowed creature (haste, 4/4) can attack another opponent but not the Suit's controller", () => {
+    const g = start();
+    toUpkeep(g);
+    g.passAll();
+    g.act(0).accept();
+    g.passAll();
+    g.advanceTo('declareAttackers', { attack: false });
+    expect(g.act(1).try.declareAttackers([{ attacker: HOST, target: { player: 0 } }]).ok).toBe(
+      false,
+    );
+    expect(g.act(1).try.declareAttackers([{ attacker: HOST, target: { player: 2 } }]).ok).toBe(
+      true,
+    );
+  });
+
+  test("the creature can't be sacrificed: with no other creature the edict takes nothing from seat 0", () => {
+    const b = scenario({ seats: 3 }).define(suit).define(SAC).at('precombatMain', {
+      active: 0,
+      turn: 3,
+    });
+    b.seat(0)
+      .hand(SAC.name)
+      .battlefield(HOST)
+      .battlefield(suit.name, { attachedTo: HOST })
+      .battlefield('Swamp')
+      .library(...FILLER);
+    b.seat(1)
+      .battlefield('Serra Angel')
+      .library(...FILLER);
+    b.seat(2)
+      .battlefield('Giant Spider')
+      .library(...FILLER);
+    const g = b.build();
+    g.act(0).cast(SAC.name, { pay: true });
+    g.passAll();
+    g.expect.zone(HOST, 'battlefield', { seat: 0 });
+    g.expect.zone('Serra Angel', 'graveyard', { seat: 1 });
+    g.expect.zone('Giant Spider', 'graveyard', { seat: 2 });
+  });
+
+  test('with another creature, the edict takes that one and not the equipped creature', () => {
+    const b = scenario({ seats: 3 }).define(suit).define(SAC).at('precombatMain', {
+      active: 0,
+      turn: 3,
+    });
+    b.seat(0)
+      .hand(SAC.name)
+      .battlefield(HOST, 'Llanowar Elves')
+      .battlefield(suit.name, { attachedTo: HOST })
+      .battlefield('Swamp')
+      .library(...FILLER);
+    b.seat(1)
+      .battlefield('Serra Angel')
+      .library(...FILLER);
+    const g = b.build();
+    g.act(0).cast(SAC.name, { pay: true });
+    g.passAll();
+    g.expect.zone(HOST, 'battlefield', { seat: 0 });
+    g.expect.zone('Llanowar Elves', 'graveyard', { seat: 0 });
+  });
+
+  test('without the Suit the same edict can take the creature (the baseline)', () => {
+    const b = scenario({ seats: 3 }).define(SAC).at('precombatMain', { active: 0, turn: 3 });
+    b.seat(0)
+      .hand(SAC.name)
+      .battlefield(HOST)
+      .battlefield('Swamp')
+      .library(...FILLER);
+    b.seat(1).library(...FILLER);
+    b.seat(2).library(...FILLER);
+    const g = b.build();
+    g.act(0).cast(SAC.name, { pay: true });
+    g.passAll();
+    g.expect.zone(HOST, 'graveyard', { seat: 0 });
+  });
+});
