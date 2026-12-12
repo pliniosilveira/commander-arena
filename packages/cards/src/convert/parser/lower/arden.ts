@@ -216,11 +216,37 @@ export const RETURN_ROW_GROUP: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * `flipCoinEachOpponent`: "flip a coin for each opponent you have. For each flip you win, draw a card. For each flip you lose, ~ deals 3 damage to that player." (CR 705.2, 101.4): the
+ * engine's `coinFlipPerOpponent`, with "that player" as `chosenPlayer` (the opponent the lost flip was for).
+ */
+export const FLIP_COIN_EACH_OPPONENT: Lowering<IrClause, Effects> = {
+  head: 'flipCoinEachOpponent',
+  id: 'lower.flip-coin-each-opponent',
+  needs: ['effect:coinFlipPerOpponent', 'effect:draw', 'effect:dealDamage'],
+  lower: (clause) => {
+    const { cards, damage } = clause.args;
+    if (cards?.kind !== 'number' || damage?.kind !== 'number') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'coinFlipPerOpponent',
+          win: { kind: 'draw', player: { kind: 'you' }, count: cards.value },
+          lose: { kind: 'dealDamage', amount: damage.value, to: { kind: 'chosenPlayer' } },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const ARDEN_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ROLL,
   RETURN_ROW_GROUP,
   EACH_PLAYER_ROLLS_BAR_HIGHEST,
   CLASH,
+  FLIP_COIN_EACH_OPPONENT,
   FLIP_COIN,
   FLIP_COIN_UNTIL_LOSE,
   THAT_PLAYER_FLIPS_COIN,
@@ -231,6 +257,7 @@ export const ARDEN_NEEDS = [
   'effect:rollDie',
   'effect:eachPlayerRollsBarHighest',
   'effect:clash',
+  'effect:coinFlipPerOpponent',
   'effect:coinFlip',
   'effect:repeatWhile',
   'effect:chooseOne',

@@ -2943,6 +2943,39 @@ function runEffect(
           ...(effect.runsAs === 'each' ? { as: seat } : {}),
         })),
       );
+    case 'coinFlipPerOpponent': {
+      // CR 705.2, 101.4, 608.2c (Mutalith Vortex Beast): for each opponent still in the game, in turn order, the controller calls and flips a coin for that opponent (`chosenPlayer` is
+      // that opponent for the instructions after the pre-answered choice) and the flip's result says which of the two effects is done.
+      return done(
+        state,
+        [],
+        apnapOrder(
+          state,
+          opponentsOf(state, res.controller).filter((seat) => !getSeat(state, seat).hasLost),
+        ).flatMap((seat) => [
+          { kind: 'choosePlayer' as const, among: 'opponent' as const, chosen: seat },
+          {
+            kind: 'effect' as const,
+            effect: {
+              kind: 'chooseOne' as const,
+              options: [
+                { label: 'Heads', effect: { kind: 'coinFlip' as const, call: 'heads' as const } },
+                { label: 'Tails', effect: { kind: 'coinFlip' as const, call: 'tails' as const } },
+              ],
+            },
+          },
+          {
+            kind: 'effect' as const,
+            effect: {
+              kind: 'conditional' as const,
+              condition: { kind: 'coinFlipWon' as const },
+              effect: effect.win,
+              else: effect.lose,
+            },
+          },
+        ]),
+      );
+    }
     case 'forEachCreatedToken': {
       // CR 608.2c, 400.7j (Liberated Livestock): "For each of those tokens, ...": the effect is done once for each object the effect before it made or moved, one after the other,
       // with `moved` naming only that object while it runs.

@@ -712,6 +712,13 @@ const ATTACKS_THAT_PLAYER_THIS_COMBAT = /^~ attacks that player this combat if a
 const EACH_PLAYER_ROLLS_D = /(?:^|, )each player rolls a d\d+\.$/i;
 const IF_OPPONENTS_HIGHEST_CANT_ATTACK =
   /^if one or more opponents had the highest result, ~ can['’]t attack those players or planeswalkers they control this combat\.$/i;
+/**
+ * "Flip a coin for each opponent you have. For each flip you win, draw a card. For each flip you lose, ~ deals 3 damage to that player." (Mutalith Vortex Beast, CR 705.2, 101.4): the flip
+ * for each opponent and what a won and a lost flip do, one instruction (`effect.flip-coin-each-opponent`); the first sentence may follow the comma of a trigger.
+ */
+const FLIP_COIN_FOR_EACH_OPPONENT = /(?:^|, )flip a coin for each opponent you have\.$/i;
+const FOR_EACH_FLIP_YOU_WIN = /^for each flip you win, [^.]*\.$/i;
+const FOR_EACH_FLIP_YOU_LOSE = /^for each flip you lose, [^.]*\.$/i;
 const CANT_CHOOSE_TAP_IT = /^if you can['’]t choose an opponent this way, tap ~\.$/i;
 /**
  * "Mill a card and choose an opponent at random. ~ attacks that player this combat if able." (Ursine Monstrosity, CR 508.1d): the choice may follow a comma, "and" or nothing, and
@@ -2626,6 +2633,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, FOR_EACH_OPPONENT_CHOOSE_TARGET) &&
       said(b, CONTROLLER_MAY_EXILE_EACH_CHOSEN) &&
       said(c, THEN_IF_CHOSEN_STILL_SEARCH)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, FLIP_COIN_FOR_EACH_OPPONENT) &&
+      said(b, FOR_EACH_FLIP_YOU_WIN) &&
+      said(c, FOR_EACH_FLIP_YOU_LOSE)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;

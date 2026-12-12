@@ -3962,6 +3962,13 @@ export type Effect =
       readonly runsAs?: 'each';
     }
   /**
+   * "Flip a coin for each opponent you have. For each flip you win, draw a card. For each flip you lose, ~ deals 3 damage to that player." (Mutalith Vortex Beast; CR 705.2, 101.4,
+   * 608.2c, ruling 2022-10-07: the damage is dealt to the opponent the lost flip was for): for each opponent of the controller still in the game, in the order of CR 101.4, the controller
+   * calls the coin (a `chooseOne` of one `coinFlip` for each call, as "flip a coin" is) and flips it for that opponent; `win` is done when the flip is won and `lose` when it is lost.
+   * That opponent is the player `chosenPlayer` ("that player") names in `lose` (and in `win`) for that flip.
+   */
+  | { readonly kind: 'coinFlipPerOpponent'; readonly win: Effect; readonly lose: Effect }
+  /**
    * "For each Redhorn Pass vote, search your library for a basic land card ..." (CR 608.2c, 701.38b, Travel Through Caradhras): `effect` is done as many times as `times` says as the
    * effect runs, one after the other (each time asks its own choices; an amount of 0 or less does it never). `times` reads the game as it is then, usually a `votesFor` tally of the
    * `vote` earlier in the sequence.

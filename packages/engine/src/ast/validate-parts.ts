@@ -10527,6 +10527,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     }
+    case 'coinFlipPerOpponent':
+      // CR 705.2, 101.4: the flip for each opponent; "that player" (`chosenPlayer`) is that opponent in both branches.
+      checkEffect(e.win, `${path}.win`, scope, out);
+      checkEffect(e.lose, `${path}.lose`, scope, out);
+      break;
     case 'forEachCreatedToken':
       // CR 608.2c, 400.7j: the objects an effect before it made or moved, one at a time; `moved` inside names that one.
       checkRef({ kind: 'moved' }, 'object', `${path}`, scope, out);

@@ -141,3 +141,74 @@ describe('Great Unclean One: "... each opponent loses 2 life. Then for each oppo
     expect(tokens).toHaveLength(2);
   });
 });
+
+describe('Mutalith Vortex Beast: "flip a coin for each opponent you have ..."', () => {
+  const TEXT =
+    'When ~ enters, flip a coin for each opponent you have. For each flip you win, draw a card. For each flip you lose, ~ deals 3 damage to that player.';
+  test('reads as one coinFlipPerOpponent whose lost flips damage that player', () => {
+    const ability = readAll(TEXT, 'creature', ['Mutant']).abilities[0];
+    expect(ability).toMatchObject({
+      kind: 'triggered',
+      trigger: { kind: 'entersBattlefield' },
+      effect: {
+        kind: 'coinFlipPerOpponent',
+        win: { kind: 'draw', player: { kind: 'you' }, count: 1 },
+        lose: { kind: 'dealDamage', amount: 3, to: { kind: 'chosenPlayer' } },
+      },
+    });
+  });
+  test('"each player" and another recipient are dropped', () => {
+    const text =
+      'When ~ enters, flip a coin for each opponent you have. For each flip you win, draw a card. For each flip you lose, ~ deals 3 damage to each opponent.';
+    expect(dropped(text, 'creature').text).toBe(text);
+  });
+
+  test('in a game of four, one coin is called for each opponent; a won flip draws, a lost one damages that opponent only', () => {
+    const card = parsed('SYNTHETIC Parsed Vortex', 'Creature — Mutant', TEXT, {
+      manaCost: '{R}',
+      power: '1',
+      toughness: '1',
+      colors: ['R'],
+    });
+    const outcomes = new Set<string>();
+    for (let seed = 1; seed <= 20; seed += 1) {
+      const g = scenario({ seats: 4 })
+        .seed(seed)
+        .define(card)
+        .seat(0)
+        .library('Plains', 'Plains', 'Plains', 'Plains', 'Plains')
+        .hand(card.name)
+        .battlefield('Mountain')
+        .seat(1)
+        .library('Plains', 'Plains', 'Plains')
+        .seat(2)
+        .library('Plains', 'Plains', 'Plains')
+        .seat(3)
+        .library('Plains', 'Plains', 'Plains')
+        .seat(0)
+        .at('precombatMain', { active: 0 })
+        .build();
+      g.act(0).cast(card.name, { pay: true });
+      g.passAll();
+      // One call for each of the three opponents.
+      for (let i = 0; i < 3; i += 1) {
+        const d = g.state.pending;
+        if (d?.kind !== 'chooseOption') throw new Error(`expected the call for flip ${i + 1}`);
+        expect(d.seat).toBe(0);
+        expect(d.options).toEqual(['Heads', 'Tails']);
+        g.act(0).chooseOption('Heads');
+      }
+      g.passAll();
+      const lives = g.state.seats.map((s) => s.life);
+      const lost = lives.slice(1).filter((life) => life === 37).length;
+      const drawn = g.state.seats[0]?.cardsDrawnThisTurn ?? 0;
+      expect(lives[0]).toBe(40);
+      expect(lives.slice(1).every((life) => life === 40 || life === 37)).toBe(true);
+      // Each of the three flips is won (a card) or lost (3 damage to its opponent): never both, never neither.
+      expect(lost + drawn).toBe(3);
+      outcomes.add(`${drawn}`);
+      g.expect.invariants();
+    }
+    expect(outcomes.size).toBeGreaterThan(1);
+  });
+});

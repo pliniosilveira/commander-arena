@@ -558,6 +558,75 @@ export const EFFECT_ROLL_DIE_ADD_TOTAL_MANA_VALUE = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.flip-coin-each-opponent`: "flip a coin for each opponent you have. For each flip you win, draw a card. For each flip you lose, ~ deals 3 damage to that player." (Mutalith Vortex
+ * Beast; CR 705.2, 101.4, 608.2c): the controller flips a coin for each opponent; a won flip draws cards, a lost one deals damage to the opponent it was for. Three sentences that
+ * `segment.ts` keeps together; the creature is the card itself. The engine's `coinFlipPerOpponent`. Not read: another number of coins, "each player", another reward or penalty
+ * than drawing cards and damage, damage to another recipient, a different order of the two flips.
+ */
+export const EFFECT_FLIP_COIN_EACH_OPPONENT = defineRule<Clauses>({
+  id: 'effect.flip-coin-each-opponent',
+  family: 'effect',
+  leading: ['flip'],
+  cites: [
+    'CR 705.2 (Flipping a Coin)',
+    'CR 101.4 (The Golden Rules)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    'flip a coin for each opponent you have. For each flip you win, draw a card. For each flip you lose, ~ deals 3 damage to that player',
+    'Flip a coin for each opponent you have. For each flip you win, draw two cards. For each flip you lose, ~ deals 2 damage to that player',
+  ],
+  rejects: [
+    'flip a coin for each opponent you have',
+    'flip a coin for each opponent you have. For each flip you win, draw a card',
+    'flip a coin for each opponent you have. For each flip you lose, ~ deals 3 damage to that player. For each flip you win, draw a card',
+    'flip a coin for each player. For each flip you win, draw a card. For each flip you lose, ~ deals 3 damage to that player',
+    'flip a coin for each opponent you have. For each flip you win, draw a card. For each flip you lose, ~ deals 3 damage to each opponent',
+    'flip a coin for each opponent you have. For each flip you win, draw a card. For each flip you lose, ~ deals 3 damage to you',
+    'flip a coin for each opponent you have. For each flip you win, you gain 3 life. For each flip you lose, ~ deals 3 damage to that player',
+    'flip a coin for each opponent you have. For each flip you win, draw a card. For each flip you lose, ~ deals X damage to that player',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        new RegExp(
+          `flip a coin for each opponent you have\\. for each flip you win, draw (a|one|two|three|\\d+) cards?\\. for each flip you lose, ~ deals (\\d+) damage to that player${BOUNDARY}`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const { value: match, span } = r.value;
+    const written = (match[1] ?? '').toLowerCase();
+    const cards =
+      written === 'a' || written === 'one'
+        ? 1
+        : written === 'two'
+          ? 2
+          : written === 'three'
+            ? 3
+            : Number(written);
+    const damage = Number(match[2]);
+    if (!(cards >= 1 && damage >= 1)) return fail(ctx, pos);
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.flip-coin-each-opponent',
+          'flipCoinEachOpponent',
+          {
+            cards: { kind: 'number', value: cards, span },
+            damage: { kind: 'number', value: damage, span },
+          },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const ARDEN_EFFECT_RULES = [
   // Before `effect.roll-die`, whose words are a prefix of these.
   EFFECT_ROLL_TWO_DICE_CHOOSE,
@@ -567,6 +636,8 @@ export const ARDEN_EFFECT_RULES = [
   EFFECT_ROLL_DIE_ADD_TOTAL_MANA_VALUE,
   EFFECT_ROLL_DIE,
   EFFECT_CLASH,
+  // Before `effect.flip-coin`, whose words are a prefix of these.
+  EFFECT_FLIP_COIN_EACH_OPPONENT,
   EFFECT_FLIP_COIN_UNTIL_LOSE,
   EFFECT_FLIP_COIN,
   EFFECT_PLAYER_FLIPS_COIN,

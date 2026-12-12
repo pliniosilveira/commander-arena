@@ -775,6 +775,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // Together Forever (CR 603.7, 603.7c): "When that creature dies this turn, return that card to its owner's hand."
     'delayedDies',
     'forEachPlayer',
+    // CR 705.2, 101.4 (Mutalith Vortex Beast): "Flip a coin for each opponent you have. For each flip you win, ... For each flip you lose, ..."
+    'coinFlipPerOpponent',
     // CR 608.2c, 701.38b: "For each Redhorn Pass vote, search your library ..." (the effect repeated a number of times).
     'repeat',
     // CR 608.2c, 400.7j: "For each of those tokens, ..." (the effect done for each token the effects before it made).
@@ -5393,6 +5395,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   delayedCombatDamage: true,
   delayedDies: true,
   forEachPlayer: true,
+  coinFlipPerOpponent: true,
   repeat: true,
   forEachCreatedToken: true,
   forEachCounterKind: true,
