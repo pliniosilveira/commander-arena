@@ -439,6 +439,7 @@ import { SECRET_PLAYER_EFFECT_RULES } from './secret-player';
 import { SECRET_VOTES_EFFECT_RULES } from './secret-votes';
 import { SEEK_OUT_EFFECT_RULES } from './seek-out';
 import { SHARE_KEYWORDS_EFFECT_RULES } from './share-keywords';
+import { REVEAL_UNTIL_SHUFFLE_EFFECT_RULES } from './reveal-until-shuffle';
 import { SHELL_GAME_EFFECT_RULES } from './shell-game';
 import { SHREDDER_EFFECT_RULES } from './shredder';
 import { SLIVER_D_EFFECT_RULES } from './sliver-d';
@@ -2764,6 +2765,8 @@ export const EFFECT_RULES = [
   ...FLORIAN_EFFECT_RULES,
   // Sadistic Shell Game: each player chooses a creature the controller doesn't control, then those creatures are destroyed.
   ...SHELL_GAME_EFFECT_RULES,
+  // Aspiring Champion: "reveal cards ... until you reveal a creature card. Put that card onto the battlefield, then shuffle the rest into your library".
+  ...REVEAL_UNTIL_SHUFFLE_EFFECT_RULES,
   // Explorers of the Deep deck, group D (Bygone Marvels, Memory): "copy ~ twice" of the spell's own cast trigger, "each player shuffles their hand and graveyard into their library, then draws".
   ...STACK_SPELLS_D_EFFECT_RULES,
   // Virtue and Valor deck, group B (Retether): "Only creatures can be enchanted this way.", the rider of a return of Aura cards.

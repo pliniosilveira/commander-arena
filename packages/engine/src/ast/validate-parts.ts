@@ -3098,13 +3098,14 @@ function checkDamageSource(ref: ObjectRef, path: string, scope: Scope, out: Out)
       break;
     case 'this':
     case 'target':
+    case 'moved':
       checkRef(ref, 'object', path, scope, out);
       break;
     default:
       issue(
         out,
         path,
-        'damage is dealt by a target creature, this permanent or the permanent the trigger is about',
+        'damage is dealt by a target creature, a creature a library reveal moved, this permanent or the permanent the trigger is about',
       );
   }
 }

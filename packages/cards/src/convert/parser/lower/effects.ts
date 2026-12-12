@@ -321,6 +321,7 @@ import { SECRET_CHOICES_LOWERINGS } from './secret-choices';
 import { SECRET_PLAYER_LOWERINGS } from './secret-player';
 import { SECRET_VOTES_LOWERINGS } from './secret-votes';
 import { SHARE_KEYWORDS_LOWERINGS } from './share-keywords';
+import { REVEAL_UNTIL_SHUFFLE_LOWERINGS } from './reveal-until-shuffle';
 import { SHELL_GAME_LOWERINGS } from './shell-game';
 import { SHREDDER_LOWERINGS } from './shredder';
 import { SLIVER_D_LOWERINGS } from './sliver-d';
@@ -864,12 +865,20 @@ const DAMAGE: Lowering<IrClause, Effects> = {
       } else if (source.ref !== 'self') {
         const blocked = missingFeatures(['selector:damageSource']);
         if (blocked.length > 0) return failure(clause, blocked);
-        const ref = objectRefOf(source, ctx, { triggerSubject: true });
+        const ref: ReturnType<typeof objectRefOf> =
+          ctx.searched !== null && source.ref === ctx.searched
+            ? // Aspiring Champion: "it deals damage equal to its power" after a reveal that put the card: the card put (the engine's `moved`).
+              { ok: true, value: { kind: 'moved' }, rule: source.rule }
+            : objectRefOf(source, ctx, { triggerSubject: true });
         if (!ref.ok) return ref;
         // Lothlórien Blade (CR 603.2, 113.7a): "Whenever equipped creature attacks, it deals damage equal to its power ...": the creature whose attack it was, the trigger's subject.
         if (ref.value.kind === 'attached' && ctx.attachedTrigger) {
           from = { kind: 'triggerSubject' };
-        } else if (ref.value.kind !== 'target' && ref.value.kind !== 'triggerSubject') {
+        } else if (
+          ref.value.kind !== 'target' &&
+          ref.value.kind !== 'triggerSubject' &&
+          ref.value.kind !== 'moved'
+        ) {
           return failure(clause);
         } else {
           from = ref.value;
@@ -4737,6 +4746,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...LANDING_PARTY_LOWERINGS,
   ...EXILE_OWNER_CAST_LOWERINGS,
   ...SHELL_GAME_LOWERINGS,
+  ...REVEAL_UNTIL_SHUFFLE_LOWERINGS,
   ...STACK_SPELLS_D_LOWERINGS,
   ...DAMAGE_COUNT_OF_PLAYER_LOWERINGS,
   // Lorehold Spirit deck, group 2 (issue 86): "Choose target card exiled with ~. You may cast that card this turn without paying its mana cost. ..."
