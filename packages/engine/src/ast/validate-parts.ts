@@ -7066,6 +7066,7 @@ function checkChooseMove(
       sel.differentNames === undefined &&
       sel.onePerCardType === undefined &&
       sel.totalManaValueAtMost === undefined &&
+      sel.totalPowerAtMost === undefined &&
       sel.fromMoved !== true &&
       sel.fromExileOf === undefined &&
       (sel.filter?.zone ?? 'battlefield') !== 'battlefield')
@@ -7181,6 +7182,33 @@ function checkChooseMove(
         out,
         `${path}.totalManaValueAtMost`,
         "totalManaValueAtMost is a whole number of at least 0, with anyNumber and optional, no count, for cards chosen from one graveyard (zone 'graveyard') and none of minCardTypes, differentNames, onePerCardType, fromMoved, fromSacrificed, fromAnyGraveyard, alsoGraveyard, eachGraveyard, chosenBy or players",
+      );
+    }
+  }
+  // CR 208.1, 608.2d, 608.2h (Moorland Rescuer): "any number of other creature cards with total power X or less from your graveyard": the cards chosen together stay within the limit.
+  if (sel.totalPowerAtMost !== undefined) {
+    checkAmount(sel.totalPowerAtMost, `${path}.totalPowerAtMost`, scope, out);
+    if (
+      sel.anyNumber !== true ||
+      sel.optional !== true ||
+      sel.count !== undefined ||
+      sel.filter?.zone !== 'graveyard' ||
+      sel.totalManaValueAtMost !== undefined ||
+      sel.minCardTypes !== undefined ||
+      sel.differentNames !== undefined ||
+      sel.onePerCardType !== undefined ||
+      sel.fromMoved !== undefined ||
+      sel.fromSacrificed !== undefined ||
+      sel.fromAnyGraveyard !== undefined ||
+      sel.alsoGraveyard !== undefined ||
+      sel.eachGraveyard !== undefined ||
+      sel.chosenBy !== undefined ||
+      sel.players !== undefined
+    ) {
+      issue(
+        out,
+        `${path}.totalPowerAtMost`,
+        "totalPowerAtMost is an amount, with anyNumber and optional, no count, for cards chosen from one graveyard (zone 'graveyard') and none of totalManaValueAtMost, minCardTypes, differentNames, onePerCardType, fromMoved, fromSacrificed, fromAnyGraveyard, alsoGraveyard, eachGraveyard, chosenBy or players",
       );
     }
   }

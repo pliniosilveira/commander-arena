@@ -437,6 +437,15 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
           { kind: 'concede' },
         ];
       }
+      // CR 208.1 (Moorland Rescuer): "any number of cards with total power X or less": nothing, the largest sets within the limit and each card alone; any other legal set is accepted all the same.
+      if (d.maxTotalPower !== undefined) {
+        return [
+          ...withinTotalManaValueSets(d.legal, d.maxTotalPower, MAX_LISTED_CHOICES).map(
+            (objects) => ({ kind: 'chooseCards' as const, objects }),
+          ),
+          { kind: 'concede' },
+        ];
+      }
       // CR 201.2b (Eerie Ultimatum): "any number of cards with different names": nothing, the largest legal choice and each card alone; any other legal set is accepted all the same.
       if (d.distinctNames !== undefined) {
         return [

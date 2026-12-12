@@ -2194,6 +2194,8 @@ export type Instruction =
       readonly onePerCardType?: true;
       /** "Any number of artifact creature cards with total mana value 6 or less" (`ChooseSelector.totalManaValueAtMost`, CR 202.3): the cards chosen together stay within this total. */
       readonly totalManaValueAtMost?: number;
+      /** "Any number of other creature cards with total power X or less" (`ChooseSelector.totalPowerAtMost`, CR 208.1): the cards chosen together stay within this total power, read as the choice begins. */
+      readonly totalPowerAtMost?: number;
       /** "A card from each graveyard" (`ChooseSelector.eachGraveyard`): the candidates are the cards in this player's graveyard (the chooser is still `seat` or the controller). */
       readonly graveyardOf?: SeatId;
       /** "Exiled with this Saga" (`moveToZone.linked`, CR 607.2a): the permanent that remembers the cards exiled. */

@@ -216,6 +216,8 @@ export function createRandomHandlers(draw: (n: number) => number): DecisionHandl
         d.shareLandType !== undefined ||
         d.minCardTypes !== undefined ||
         d.minTotalManaValue !== undefined ||
+        d.maxTotalManaValue !== undefined ||
+        d.maxTotalPower !== undefined ||
         d.distinctNames !== undefined ||
         d.onePerCardType !== undefined ||
         d.totalManaValue !== undefined
