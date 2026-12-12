@@ -271,6 +271,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'putFromHandOnBottomAny',
     // Issue 102 (Diviner of Mist): "You may cast an instant or sorcery spell from your graveyard with mana value 4 or less without paying its mana cost. If that spell would be put into your graveyard, exile it instead" (`castFree` of a `choose` from the graveyard, with `exileInstead`).
     'castFreeFromGraveyard',
+    // Spectral Arcanist (issue 178, CR 608.2g, 404.1): "cast an instant or sorcery spell ... from a graveyard without paying its mana cost": a `castFree` of the cards of every graveyard (`castFree.anyGraveyard`).
+    'castFreeAnyGraveyard',
     // Strago and Relm (CR 608.2g, 613.1f): "If you cast a creature spell this way, it gains haste and ..." (`castFree.creatureGains`).
     'castFreeCreatureGains',
     // The Infamous Cruelclaw (CR 118.9, 701.9a): "You may cast that card by discarding a card rather than paying its mana cost" (`castFree.payInstead`).
@@ -3236,6 +3238,8 @@ export const ABILITY_FEATURES = [
   'putFromHandOnBottomAny',
   /** "Cast an instant or sorcery spell from your graveyard without paying its mana cost, then exile it instead" (issue 102, CR 608.2g, 614.1a): the engine's `castFree` of a `choose` from the graveyard. */
   'castFreeFromGraveyard',
+  /** "You may cast an instant or sorcery spell with mana value less than or equal to the number of Spirits you control from a graveyard without paying its mana cost" (Spectral Arcanist, issue 178, CR 608.2g, 404.1): the engine's `castFree.anyGraveyard`. */
+  'castFreeAnyGraveyard',
   /** "If you cast a creature spell this way, it gains haste and \"At the beginning of the end step, sacrifice this creature.\"" (Strago and Relm, CR 608.2g, 613.1f): the engine's `castFree.creatureGains`. */
   'castFreeCreatureGains',
   /** "You may cast that card by discarding a card rather than paying its mana cost" (The Infamous Cruelclaw, CR 118.9): the engine's `castFree` with `payInstead` one discard. */
@@ -4987,6 +4991,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   revealUntilEachPlayer: true,
   putFromHandOnBottomAny: true,
   castFreeFromGraveyard: true,
+  castFreeAnyGraveyard: true,
   castFreeCreatureGains: true,
   castFreeDiscardInstead: true,
   castFreeEnergyForMana: true,

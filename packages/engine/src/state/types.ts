@@ -3000,6 +3000,8 @@ export type Instruction =
       readonly play: boolean;
       /** "If that spell would be put into your graveyard, exile it instead" (`castFree.exileInstead`, issue 102): the rider of the spell cast. */
       readonly exileInstead?: true;
+      /** `castFree.anyGraveyard` (Spectral Arcanist): the cards are those of every graveyard. */
+      readonly anyGraveyard?: true;
       readonly filter?: ObjectFilter;
       /** D-660: how many more spells may be cast ("up to two spells": 2, then 1 after one is cast; `'any'` stays); absent for one. */
       readonly remaining?: number | 'any';

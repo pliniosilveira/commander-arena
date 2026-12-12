@@ -2395,6 +2395,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Scions & Spellcraft deck, group G: the paid cast of a card of your own graveyard.
   'effect.cast-own-graveyard-card': permanent((e) => `When ~ enters, ${e}.`),
   'effect.cast-chosen-graveyard-spell-free': permanent((e) => `Whenever ~ attacks, ${e}.`),
+  'effect.cast-any-graveyard-spell-spirits-free': permanent((e) => `Whenever ~ attacks, ${e}.`),
   'amount.for-each-card-put-into-your-graveyard': spell(
     (e) =>
       `Exile the top three cards of your library. You may play those cards this turn. At the beginning of the next end step, put them into your graveyard, then create a 0/1 colorless Eldrazi Spawn creature token ${e}.`,

@@ -110,7 +110,49 @@ export const CAST_CHOSEN_GRAVEYARD_SPELL: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "You may cast an instant or sorcery spell with mana value less than or equal to the number of Spirits you control from a graveyard without paying its mana cost. If that spell would be
+ * put into a graveyard, exile it instead." (Spectral Arcanist, issue 178; CR 608.2g, 118.9, 202.3, 404.1, 614.1a): the engine's `castFree` of a choice from the graveyards of every
+ * player, with `exileInstead`; the limit is counted as the effect resolves. The question is the "you may" (`acceptsOptional`).
+ */
+export const CAST_ANY_GRAVEYARD_SPELL_SPIRITS: Lowering<IrClause, Effects> = {
+  head: 'castAnyGraveyardSpellSpirits',
+  id: 'lower.cast-any-graveyard-spell-spirits',
+  needs: ['effect:castFree', 'ability:castFreeFromGraveyard', 'ability:castFreeAnyGraveyard'],
+  acceptsOptional: true,
+  lower(clause) {
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'castFree',
+          anyGraveyard: true,
+          exileInstead: true,
+          objects: {
+            kind: 'choose',
+            filter: {
+              zone: 'graveyard',
+              anyOf: [{ types: ['instant'] }, { types: ['sorcery'] }],
+              manaValueAtMost: {
+                kind: 'countOf',
+                filter: {
+                  zone: 'battlefield',
+                  types: ['creature'],
+                  subtypes: ['Spirit'],
+                  controller: 'you',
+                },
+              },
+            },
+          },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const F144_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   PUT_EXILED_INTO_GRAVEYARD,
   CAST_CHOSEN_GRAVEYARD_SPELL,
+  CAST_ANY_GRAVEYARD_SPELL_SPIRITS,
 ];

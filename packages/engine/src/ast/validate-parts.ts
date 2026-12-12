@@ -12693,6 +12693,19 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           checkFilter(e.filter, `${path}.filter`, out);
         }
       }
+      // Spectral Arcanist (issue 178): "from a graveyard": a card chosen from the graveyards of every player.
+      if (
+        e.anyGraveyard !== undefined &&
+        (e.anyGraveyard !== true ||
+          kindOf(objects) !== 'choose' ||
+          (objects as ChooseSelector).filter?.zone !== 'graveyard')
+      ) {
+        issue(
+          out,
+          `${path}.anyGraveyard`,
+          'anyGraveyard is true, only for a card chosen from the graveyard',
+        );
+      }
       if (e.exileInstead !== undefined && kindOf(objects) !== 'choose') {
         issue(out, `${path}.exileInstead`, 'exileInstead is for a card chosen from the graveyard');
       }

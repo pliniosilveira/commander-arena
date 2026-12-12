@@ -96,7 +96,10 @@ export function freeCandidates(
       : ins.objects.kind === 'choose'
         ? // CR 608.2g: a card of the controller's hand, or (issue 102, Diviner of Mist) of their graveyard, as the filter says.
           ((ins.objects.filter.zone === 'graveyard'
-            ? state.seats[seat]?.graveyard
+            ? ins.anyGraveyard === true
+              ? // Spectral Arcanist (CR 404.1, 608.2g): "from a graveyard": the cards of every player's graveyard, in seat order.
+                Object.values(state.seats).flatMap((s) => s?.graveyard ?? [])
+              : state.seats[seat]?.graveyard
             : ins.objects.filter.zone === 'command'
               ? state.seats[seat]?.command
               : state.seats[seat]?.hand

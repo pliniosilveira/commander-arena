@@ -7866,6 +7866,11 @@ export type Effect =
        */
       readonly exileInstead?: true;
       /**
+       * "You may cast an instant or sorcery spell with mana value less than or equal to the number of Spirits you control from a graveyard without paying its mana cost" (Spectral
+       * Arcanist, issue 178; CR 608.2g, 118.9, 404.1): the cards chosen from are those of every player's graveyard, not only the controller's. Only with a `choose` from the graveyard.
+       */
+      readonly anyGraveyard?: true;
+      /**
        * "Each player mills three cards. For each player, you may cast a card that player milled this way without paying its mana cost" (issue 81, The Ur-Sphinx, CR 608.2g, 101.4):
        * one question for each owner of the cards `moved` names (in a graveyard now), in turn order from the active player, each asking for one of that owner's cards, cast from the
        * graveyard it is in. Only with `moved`, and with neither `play`, `max` nor `filter`.

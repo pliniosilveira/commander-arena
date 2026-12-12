@@ -1561,6 +1561,7 @@ describe('unmatched abilities', () => {
       'effect.opponents-choose-own-graveyard-card',
       'effect.cast-own-graveyard-card-free',
       'effect.cast-chosen-graveyard-spell-free',
+      'effect.cast-any-graveyard-spell-spirits-free',
       'effect.put-exiled-into-your-graveyard',
       'effect.exile-top-of-that-player',
       'effect.cast-graveyard-spell-free-value-of-that-spell',
