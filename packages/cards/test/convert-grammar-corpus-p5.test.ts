@@ -218,8 +218,10 @@ const FLICKER: readonly Line[] = [
   {
     kind: 'instant',
     text: "Exile each creature you control, then return them to the battlefield under their owners' control.",
-    expect: no("them to the battlefield under their owners' control.", 'effect.return'),
-    note: 'SYNTHETIC; a group is not read: `moved` follows one exile',
+    expect: no("them to the battlefield under their owners' control.", 'noun.them', {
+      reason: 'unboundReference',
+    }),
+    note: 'SYNTHETIC; a group is not read: `moved` follows one exile (the pronoun has no single noun to name)',
   },
   {
     kind: 'instant',
