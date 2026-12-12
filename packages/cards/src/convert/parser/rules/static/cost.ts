@@ -205,6 +205,8 @@ const REDUCTION_CONDITIONS = [
   'condition.it-targets-spell-or-ability-targeting',
   // Octavia, Living Thesis (issue 121): "~ costs {8} less to cast if you have eight or more instant and/or sorcery cards in your graveyard".
   'condition.amount-count',
+  // Hour of Revelation: "~ costs {3} less to cast if there are ten or more nonland permanents on the battlefield".
+  'condition.amount-count-battlefield',
   // Into the Story (Scions of Spellcraft deck): "~ costs {3} less to cast if an opponent has seven or more cards in their graveyard".
   'condition.opponent-cards-in-graveyard',
   // Hagra Mauling: "~ costs {1} less to cast if an opponent controls no basic lands".
