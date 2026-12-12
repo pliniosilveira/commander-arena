@@ -151,7 +151,11 @@ import { runExileRandomFromHand } from './exile-random-hand';
 import { runExileUntilFound } from './exile-until-found';
 import { runExplore } from './explore';
 import { fightOnce, isFightingCreature, runFightPairs } from './fight';
-import { runGainFlashbackFromManaCost, runGainFlashbackToTarget } from './flashback-grant';
+import {
+  runGainFlashbackFromManaCost,
+  runGainFlashbackToTarget,
+  runGainUnearth,
+} from './flashback-grant';
 import { runMayCastEachType } from './free-cast-effect';
 import { runEndGoad, runGoad } from './goad';
 import { landCardsToGraveyard } from './graveyard-lands';
@@ -4396,6 +4400,9 @@ function runEffect(
     case 'gainFlashbackFromManaCost':
       // CR 702.34a, 611.2c: "Each instant and sorcery card in your graveyard gains flashback until end of turn" (rules/flashback-grant.ts).
       return runGainFlashbackFromManaCost(state, res, effect);
+    case 'gainUnearth':
+      // CR 702.84a, 611.2c: "each artifact creature card in your graveyard gains unearth {3} until end of turn" (rules/flashback-grant.ts).
+      return runGainUnearth(state, res, effect);
     case 'gainFlashbackToTarget':
       // CR 702.34a, 611.2c: "target instant or sorcery card in your graveyard gains flashback until end of turn" (rules/flashback-grant.ts).
       return runGainFlashbackToTarget(state, res, effect, ctx, targets);

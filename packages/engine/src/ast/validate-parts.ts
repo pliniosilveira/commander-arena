@@ -14651,6 +14651,27 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.duration`, 'jump-start is gained until end of turn');
       }
       break;
+    case 'gainUnearth':
+      // CR 702.84a: "each artifact creature card in your graveyard gains unearth {3} until end of turn": a filter of the cards and a cost, for the rest of the turn.
+      checkFilter(e.what, `${path}.what`, out);
+      if (
+        e.what?.zone !== undefined ||
+        e.what?.controller !== undefined ||
+        e.what?.owner !== undefined
+      ) {
+        issue(
+          out,
+          `${path}.what`,
+          "what names no zone, controller or owner: it is the controller's graveyard",
+        );
+      }
+      if (e.duration !== 'untilEndOfTurn') {
+        issue(out, `${path}.duration`, 'unearth is gained until end of turn');
+      }
+      if (!Array.isArray(e.cost) || e.cost.length === 0 || e.cost.some((c) => c.kind !== 'mana')) {
+        issue(out, `${path}.cost`, 'the unearth cost is mana only');
+      }
+      break;
     case 'gainFlashbackFromManaCost':
       // CR 702.34a: "each instant and sorcery card in your graveyard gains flashback until end of turn": a filter of the cards, for the rest of the turn.
       checkFilter(e.what, `${path}.what`, out);

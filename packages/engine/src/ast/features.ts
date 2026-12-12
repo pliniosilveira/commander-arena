@@ -802,6 +802,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'gainActivatedAbilitiesOf',
     // "Each instant and sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost." (CR 702.34a).
     'gainFlashbackFromManaCost',
+    // Ghost Ark (CR 702.84a): "each artifact creature card in your graveyard gains unearth {3} until end of turn".
+    'gainUnearth',
     // Filigree Racer: "target instant or sorcery card in your graveyard gains jump-start until end of turn" (CR 702.133a).
     'gainJumpStart',
     // "Target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost." (CR 702.34a).
@@ -968,6 +970,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'becomesUntapped',
     // CR 701.37: "When this creature becomes monstrous".
     'becomesMonstrous',
+    // Ghost Ark (CR 702.122e): "Whenever this Vehicle becomes crewed".
+    'becomesCrewed',
     // CR 701.27e: "When this creature transforms into ~".
     'transforms',
     // CR 702.140d: "Whenever this creature mutates".
@@ -5360,6 +5364,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   mayCastOneMilled: true,
   gainActivatedAbilitiesOf: true,
   gainFlashbackFromManaCost: true,
+  gainUnearth: true,
   gainJumpStart: true,
   gainFlashbackToTarget: true,
   gainEscape: true,
@@ -5455,6 +5460,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   becomesTapped: true,
   becomesUntapped: true,
   becomesMonstrous: true,
+  becomesCrewed: true,
   transforms: true,
   mutates: true,
   finalChapterResolves: true,

@@ -139,6 +139,8 @@ type EventName =
   | 'becomesUntapped'
   // CR 701.37 (Monstrosity): "becomes monstrous".
   | 'becomesMonstrous'
+  // CR 702.122e: "becomes crewed" (a crew ability of the Vehicle resolves).
+  | 'becomesCrewed'
   // CR 701.40b, 708.8: "is turned face up".
   | 'turnedFaceUp'
   | 'blocks'
@@ -179,6 +181,11 @@ const EVENT_WORDS: Readonly<Record<EventName, Parser<EventName>>> = {
   becomesMonstrous: map(
     pattern(/ becomes monstrous(?![\p{L}\p{N}])/iu),
     (): EventName => 'becomesMonstrous',
+  ),
+  // CR 702.122e: "becomes crewed" means a crew ability of the Vehicle resolves.
+  becomesCrewed: map(
+    pattern(/ becomes crewed(?![\p{L}\p{N}])/iu),
+    (): EventName => 'becomesCrewed',
   ),
   // CR 701.40b, 708.8: "is turned face up" (a face-down permanent turned face up, the special action).
   turnedFaceUp: map(
@@ -644,6 +651,13 @@ export const TRIGGER_BECOMES_MONSTROUS = singleEvent(
     ],
   },
 );
+
+/** `trigger.becomes-crewed`: "~ becomes crewed" (Ghost Ark; CR 702.122e: a crew ability of the Vehicle resolves; CR 603.2; the engine's `becomesCrewed`). */
+export const TRIGGER_BECOMES_CREWED = singleEvent('trigger.becomes-crewed', 'becomesCrewed', {
+  cites: ['CR 702.122e (Crew)', 'CR 603.2 (Handling Triggered Abilities)'],
+  examples: ['~ becomes crewed', 'a Vehicle you control becomes crewed'],
+  rejects: ['~ becomes crewed or attacks', '~ becomes crew', '~ becomes tapped', '~ crews'],
+});
 
 /** `trigger.turned-face-up`: "~ is turned face up", "a permanent you control is turned face up" (CR 701.40b, 708.8, 603.2: the permanent is the same object, now face up; the engine's `turnedFaceUp`). */
 export const TRIGGER_TURNED_FACE_UP = singleEvent('trigger.turned-face-up', 'turnedFaceUp', {
@@ -2166,6 +2180,7 @@ export const TRIGGER_RULES = [
   TRIGGER_BECOMES_TAPPED,
   TRIGGER_BECOMES_UNTAPPED,
   TRIGGER_BECOMES_MONSTROUS,
+  TRIGGER_BECOMES_CREWED,
   TRIGGER_TURNED_FACE_UP,
   TRIGGER_BLOCKS_A_CREATURE,
   TRIGGER_BLOCKS,

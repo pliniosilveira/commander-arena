@@ -549,6 +549,8 @@ export type GameEvent =
     }
   /** CR 701.37a (D-445): the permanent became monstrous (the monstrosity action; the `counterAdded` event of its counters comes first). */
   | { readonly kind: 'becameMonstrous'; readonly object: ObjectId }
+  /** A crew ability of the Vehicle `object` resolved (CR 702.122e: "whenever this Vehicle becomes crewed"). */
+  | { readonly kind: 'becameCrewed'; readonly object: ObjectId }
   /** CR 701.27a, 701.27e: the double-faced permanent `object` transformed (an effect or the day/night change); it is the same object, with its other face up now. */
   | { readonly kind: 'transformed'; readonly object: ObjectId }
   /**

@@ -4550,6 +4550,17 @@ export type Effect =
       readonly duration: 'untilEndOfTurn';
     }
   /**
+   * "Each artifact creature card in your graveyard gains unearth {3} until end of turn" (Ghost Ark, CR 702.84a, 611.2a, 611.2c): the cards that `what` describes in the controller's graveyard
+   * as the effect resolves have unearth with the cost `cost` until the end of the turn. The cards are fixed as the effect resolves (CR 611.2c), and a card that leaves is a new object
+   * (CR 400.7) with nothing. `what` names no zone, controller or owner. `duration` is `untilEndOfTurn`.
+   */
+  | {
+      readonly kind: 'gainUnearth';
+      readonly what: ObjectFilter;
+      readonly cost: readonly Cost[];
+      readonly duration: 'untilEndOfTurn';
+    }
+  /**
    * "Target instant or sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost." (CR 702.34a, 118.9, 611.2a, 611.2c): each card `objects`
    * names (a target) that is in its owner's graveyard, owned by the controller of this effect, as the effect resolves has flashback until the end of the turn, with the cost equal to its own
    * mana cost, as `gainFlashbackFromManaCost` gives it to a group. A card that leaves the graveyard is a new object without it (CR 400.7). Only an instant or a sorcery can be cast with it.
@@ -9321,6 +9332,8 @@ export type Trigger =
    * once each time, and a permanent that is monstrous already does nothing when told to become monstrous, so it triggers nothing.
    */
   | { readonly kind: 'becomesMonstrous'; readonly what: TriggerSubject }
+  /** "Whenever this Vehicle becomes crewed" (Ghost Ark, CR 702.122e, 603.2): a crew ability of the Vehicle resolved (the event `becameCrewed`). */
+  | { readonly kind: 'becomesCrewed'; readonly what: TriggerSubject }
   /**
    * "When this creature transforms into ~" (CR 701.27e, 603.2; the rules text was not available to check the letter): a permanent transforms (the event `transformed`, from an effect or
    * from day and night). It is the same object afterwards (CR 712.18), so `what` is read as the permanent is now, with the face it has turned to: "When this creature transforms into

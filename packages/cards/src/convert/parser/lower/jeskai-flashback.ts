@@ -170,9 +170,39 @@ const GAIN_ESCAPE_FROM_MANA_COST: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Each artifact creature card in your graveyard gains unearth {3} until end of turn." (Ghost Ark; CR 702.84a, 611.2a, 611.2c): the engine's `gainUnearth`, the cards fixed as the effect
+ * resolves. The cost is a generic mana amount.
+ */
+const GAIN_UNEARTH: Lowering<IrClause, Effects> = {
+  head: 'gainUnearth',
+  id: 'lower.gain-unearth',
+  needs: ['effect:gainUnearth', 'duration:untilEndOfTurn'],
+  lower(clause) {
+    const cards = operand(clause, 'cards');
+    const cost = arg(clause, 'cost');
+    if (cards?.kind !== 'noun' || cost?.kind !== 'number') return failure(clause);
+    const what = cardsOf(cards);
+    if (!what.ok) return what;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'gainUnearth',
+          what: what.value,
+          cost: [{ kind: 'mana', symbols: [String(cost.value)] }],
+          duration: 'untilEndOfTurn',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const JESKAI_FLASHBACK_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   GAIN_FLASHBACK_FROM_MANA_COST,
   GAIN_JUMP_START,
+  GAIN_UNEARTH,
   GAIN_FLASHBACK_TO_TARGET,
   GAIN_ESCAPE_FROM_MANA_COST,
 ];

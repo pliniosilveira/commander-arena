@@ -177,6 +177,14 @@ export function resolveTop(input: GameState): ResolveOutcome {
 
   // CR 113.7a, 602.2a, 603.3: an ability on the stack has its own text, whatever became of its source.
   const ability = obj.stack?.ability ?? null;
+  // CR 702.122e: "Whenever [this Vehicle] becomes crewed" means "Whenever a crew ability of [this Vehicle] resolves": the ability whose cost taps creatures for their total power.
+  if (
+    ability?.kind === 'activated' &&
+    obj.stack?.source != null &&
+    ability.cost.some((c) => c.kind === 'tapCreatures')
+  ) {
+    events.push({ kind: 'becameCrewed', object: obj.stack.source });
+  }
   // A modal spell or ability runs the effects of the modes chosen for it, in printed order (CR 700.2, 608.2c).
   // CR 702.96a: a spell cast for its overload cost has the text with "each" for "target" (D-121).
   const printedText = faceOf(input, obj)?.spell;

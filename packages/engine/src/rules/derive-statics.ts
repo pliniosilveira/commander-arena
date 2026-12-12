@@ -1501,8 +1501,17 @@ function handGrantsOn(state: GameState, target: GameObject, base: StaticBase): S
  */
 function graveyardGrantsOn(state: GameState, target: GameObject, base: StaticBase): StaticGrant[] {
   const sources = indexOf(state).encoreGrants;
-  if (sources.length === 0) return [];
   const grants: StaticGrant[] = [];
+  // CR 702.84a, 611.2c (Ghost Ark): "each artifact creature card in your graveyard gains unearth {3} until end of turn": the cards the effect named as it resolved.
+  for (const e of state.continuousEffects) {
+    if (e.change.kind === 'grantUnearth' && e.objects.includes(target.id)) {
+      grants.push({
+        ability: { kind: 'keyword', keyword: { kind: 'unearth', cost: e.change.cost } },
+        timestamp: e.timestamp,
+      });
+    }
+  }
+  if (sources.length === 0) return grants;
   for (const source of sources) {
     if (target.owner !== controllerOf(state, source.object)) continue;
     const filter: ObjectFilter = { ...source.what, zone: 'graveyard' };

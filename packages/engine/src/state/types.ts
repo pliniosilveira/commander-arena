@@ -3483,6 +3483,8 @@ export type ContinuousChange =
    * decided (`rules/flashback-grant.ts`).
    */
   | { readonly kind: 'flashbackFromManaCost' }
+  /** "Each artifact creature card in your graveyard gains unearth {3} until end of turn" (`gainUnearth`, CR 702.84a, 611.2c): each card the effect's `objects` names has an Unearth ability with this cost until the effect ends. Read where the abilities of a graveyard card are derived (`rules/derive-statics.ts`). */
+  | { readonly kind: 'grantUnearth'; readonly cost: readonly Cost[] }
   /**
    * "Target instant or sorcery card in your graveyard gains jump-start until end of turn" (`gainJumpStart`, CR 702.133a, 611.2a, 611.2c): each card the effect's `objects` names, in its
    * owner's graveyard, has jump-start until the effect ends. No layer: read where casting is decided (`rules/jump-start-grant.ts`).
