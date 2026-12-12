@@ -517,11 +517,11 @@ export function libraryCastPermission(
   state: GameState,
   seat: SeatId,
   obj: GameObject,
-): { readonly gainsHaste: boolean } | null {
+): { readonly gainsHaste: boolean; readonly source: ObjectId } | null {
   if (obj.zone !== 'library' || obj.owner !== seat || obj.card === null) return null;
   if (getSeat(state, seat).library[0] !== obj.id) return null;
   let gainsHaste = false;
-  let allowed = false;
+  let allowed: ObjectId | null = null;
   for (const source of libraryCastSources(state)) {
     if (controllerOf(state, source.object) !== seat) continue;
     if (
@@ -540,10 +540,10 @@ export function libraryCastPermission(
     ) {
       continue;
     }
-    allowed = true;
+    allowed ??= source.object.id;
     if (source.gainsHaste) gainsHaste = true;
   }
-  return allowed ? { gainsHaste } : null;
+  return allowed === null ? null : { gainsHaste, source: allowed };
 }
 
 /**

@@ -240,6 +240,22 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
           issue(out, `${path}.costReducedIf`, 'only a mana cost can be reduced');
         }
       }
+      // Belt of Giant Strength (CR 601.2f, 702.6a): the reduction by the power of the target; the keyword's own ability targets a creature.
+      if (k.costReducedByTargetPower !== undefined) {
+        if (k.costReducedByTargetPower !== true) {
+          issue(out, `${path}.costReducedByTargetPower`, 'the reduction is `true`');
+        }
+        if (!Array.isArray(k.cost) || !k.cost.some((c) => c?.kind === 'mana')) {
+          issue(out, `${path}.costReducedByTargetPower`, 'only a mana cost can be reduced');
+        }
+        if (k.orCost !== undefined) {
+          issue(
+            out,
+            `${path}.orCost`,
+            'an equip ability with another way to pay has no cost reduction',
+          );
+        }
+      }
       // D-220 (CR 702.6c): "Equip Wizard {1}": a filter of the creature to attach to; no zone, no owner, no combat, no tapped state.
       if (k.restriction !== undefined) {
         checkFilter(k.restriction, `${path}.restriction`, out);
@@ -1161,6 +1177,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
     case 'noMaximumHandSize':
     case 'beginGameOnBattlefield':
     case 'graveyardCardsCantBeTargeted':
+    case 'attachedCantBeTargetedByOpponents':
       break;
     case 'devotionBonus':
       // CR 700.5: a whole number of devotion, at least 1.
@@ -1821,6 +1838,14 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       checkFilter(t.filter, `${path}.filter`, out);
       if (!isOneOf(t.by, ['you', 'opponent', 'any', 'chosenPlayer', 'enchantedPlayer']))
         issue(out, `${path}.by`, `unknown caster ${String(t.by)}`);
+      // CR 601.3, 603.2 (Galea): "When you cast an Equipment spell this way": a spell cast from the top of the library with this permanent's permission, by you.
+      if (t.viaSource !== undefined) {
+        if (t.viaSource !== true)
+          issue(out, `${path}.viaSource`, 'viaSource must be true when present');
+        if (t.by !== 'you') issue(out, `${path}.by`, '"this way" is a spell you cast');
+        if (t.self !== undefined)
+          issue(out, `${path}.viaSource`, 'a self cast trigger has no permission');
+      }
       // D-120: "When you cast this spell" (CR 702.85a): the spell's own ability, for itself only.
       if (t.self !== undefined) {
         if (t.self !== true) issue(out, `${path}.self`, 'self must be true when present');
@@ -3902,6 +3927,22 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         );
         if (!Array.isArray(a.cost) || !a.cost.some((c) => c?.kind === 'mana')) {
           issue(out, `${path}.costReducedBy`, 'only a mana cost can be reduced');
+        }
+      }
+      // Belt of Giant Strength (CR 601.2c, 602.2b): a reduction by the power of the first target, an object.
+      if (a.costReducedByTargetPower !== undefined) {
+        if (a.costReducedByTargetPower !== true) {
+          issue(out, `${path}.costReducedByTargetPower`, 'the reduction is `true`');
+        }
+        if (!Array.isArray(a.cost) || !a.cost.some((c) => c?.kind === 'mana')) {
+          issue(out, `${path}.costReducedByTargetPower`, 'only a mana cost can be reduced');
+        }
+        if (!Array.isArray(a.targets) || a.targets[0]?.what.kind !== 'object') {
+          issue(
+            out,
+            `${path}.costReducedByTargetPower`,
+            'a reduction by power needs an object target',
+          );
         }
       }
       // Wayta (CR 601.2c, 602.2b): a reduction by the targets, read once they are chosen.

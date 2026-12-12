@@ -19,7 +19,8 @@ import { amountArg, arg, type Effects, failure, operand } from './clauses';
 import { lowerCondition } from './conditions';
 import { type FeatureRef, missingFeatures } from './features';
 import { lowerFilter, objectRefOf, playerSelectorOf } from './nouns';
-import type { LowerFailure, Lowering, LowerResult } from './types';
+import { lowerTokenAbility } from './tokens';
+import type { LowerContext, LowerFailure, Lowering, LowerResult } from './types';
 
 /**
  * "Exile the top card of your library", "exile the top X cards" (CR 701.13): the engine's `exileTop`; the cards are what `moved` names. Stage P41 (D-188):
@@ -483,7 +484,10 @@ function staticFailure(node: Static, needs: readonly FeatureRef[] = []): LowerFa
  * your library. If you cast a creature spell this way, it gains haste until end of turn." (CR 601.3, 401.5): statements about the controller, with
  * no condition of their own and one effect.
  */
-export function lowerDragonStatic(ability: Static): LowerResult<readonly Ability[]> {
+export function lowerDragonStatic(
+  ability: Static,
+  ctx: LowerContext,
+): LowerResult<readonly Ability[]> {
   const { statement } = ability;
   const [effect, ...more] = statement.effects;
   if (
@@ -596,16 +600,52 @@ export function lowerDragonStatic(ability: Static): LowerResult<readonly Ability
     if (!filter.ok) return filter;
     sacrificed = filter.value;
   }
+  const permission: Ability = {
+    kind: 'static',
+    static: {
+      kind: 'castFromTopOfLibrary',
+      spells: spells.value,
+      ...(effect.gainsHaste ? { gainsHaste: true as const } : {}),
+      ...(sacrificed === null ? {} : { sacrifice: sacrificed }),
+    },
+  };
+  if (effect.kind !== 'castFromTop' || effect.onCast === undefined) {
+    return { ok: true, value: [permission], rule: ability.rule };
+  }
+  // "When you cast an Equipment spell this way, it gains \"When ~ enters, attach it to target creature you control.\"" (Galea, CR 603.2, 613.1f): a triggered ability of the permanent
+  // about the spells cast with this permission, whose effect gives the spell an enters trigger of its own.
+  const needs = missingFeatures([
+    'ability:triggered',
+    'trigger:castSpell',
+    'effect:spellGainsAbility',
+  ]);
+  if (needs.length > 0) return staticFailure(ability, needs);
+  const gained = lowerTokenAbility(
+    effect.onCast.quoted,
+    ['artifact'],
+    [effect.onCast.subtype],
+    ctx,
+  );
+  if (!gained.ok) return gained;
+  if (gained.value.kind !== 'triggered' || gained.value.trigger.kind !== 'entersBattlefield') {
+    return staticFailure(ability);
+  }
   return {
     ok: true,
     value: [
+      permission,
       {
-        kind: 'static',
-        static: {
-          kind: 'castFromTopOfLibrary',
-          spells: spells.value,
-          ...(effect.gainsHaste ? { gainsHaste: true as const } : {}),
-          ...(sacrificed === null ? {} : { sacrifice: sacrificed }),
+        kind: 'triggered',
+        trigger: {
+          kind: 'castSpell',
+          filter: { subtypes: [effect.onCast.subtype], stackKind: 'spell' },
+          by: 'you',
+          viaSource: true,
+        },
+        effect: {
+          kind: 'spellGainsAbility',
+          spell: { kind: 'triggerSubject' },
+          ability: gained.value,
         },
       },
     ],

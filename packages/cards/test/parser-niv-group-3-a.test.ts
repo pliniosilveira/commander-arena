@@ -47,6 +47,16 @@ describe('"When you next cast an instant or sorcery spell this turn, copy that s
     });
   });
 
+  test('a spell of any kind is read since Ride the Avalanche: the filter is only "a spell" (SYNTHETIC)', () => {
+    expect(
+      spellEffect('When you next cast a spell this turn, copy that spell.', 'sorcery'),
+    ).toEqual({
+      kind: 'delayedCast',
+      filter: { stackKind: 'spell' },
+      effect: { kind: 'copySpell', spell: { kind: 'triggerSubject' }, newTargets: 'no' },
+    });
+  });
+
   test('"it" is the spell as well (SYNTHETIC)', () => {
     expect(
       spellEffect(
@@ -68,7 +78,6 @@ describe('"When you next cast an instant or sorcery spell this turn, copy that s
     'When you next cast an instant or sorcery spell, copy that spell.',
     'When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copies.',
     'When an opponent next casts an instant or sorcery spell this turn, copy that spell.',
-    'When you next cast a spell this turn, copy that spell.',
     'When you next cast an instant or sorcery spell next turn, copy that spell.',
     // another thing the delayed trigger does
     // (Drawing and gaining life are read since the Quandrix Unlimited deck, group E: Brass Infiniscope.)

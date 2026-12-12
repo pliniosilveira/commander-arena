@@ -112,6 +112,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'costReducedBy',
     // Wayta (CR 601.2c, 602.2b): "This ability costs {2} less to activate if it targets two creatures you control".
     'costReducedIfTargets',
+    // Belt of Giant Strength (CR 601.2c, 602.2b): "costs {X} less to activate, where X is the power of the creature it targets".
+    'costReducedByTargetPower',
     // D-139: "Activate only once each turn."
     'oncePerTurn',
     // CR 602.5b: "Activate no more than twice each turn." (`ActivatedAbility.timesPerTurn`).
@@ -781,6 +783,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'delayedAttackerPump',
     // CR 702.44a, 702.44d: "it gains sunburst" (a spell on the stack gains the keyword whose counters its permanent enters with).
     'spellGainsKeyword',
+    // CR 613.1f, 603.6a (Galea, Kindler of Hope): "it gains 'When this Equipment enters, attach it to target creature you control'" (a spell gains a triggered ability).
+    'spellGainsAbility',
     // D-128: the engine's own abilities of Suspend (CR 702.62a) and Madness (CR 702.35a), found from exile.
     'removeTimeCounter',
     'castExiled',
@@ -1985,6 +1989,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'powerLessThan',
     // Expel the Interlopers: "with power greater than or equal to the chosen number" (`ObjectFilter.powerAtLeastChosenNumber`).
     'powerAtLeastChosenNumber',
+    // Valiant Endeavor: "with power greater than or equal to that result" (`ObjectFilter.powerAtLeastDieResult`).
+    'powerAtLeastDieResult',
     // "With power greater (or less) than the number of cards in your hand" (`ObjectFilter.powerComparedToHandSize`).
     'powerComparedToHandSize',
     // Selective Obliteration: "unless it's colorless or it's only the color its controller chose" (`ObjectFilter.notColorlessNorOnlyChosenColor`).
@@ -2621,6 +2627,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'keepsDamage',
     // Dennick, Pious Apprentice (CR 115.1): "Cards in graveyards can't be the targets of spells or abilities."
     'graveyardCardsCantBeTargeted',
+    // Shielding Plax (CR 115.1, 303.4b): "Enchanted creature can't be the target of spells or abilities your opponents control."
+    'attachedCantBeTargetedByOpponents',
     // "The \"legend rule\" doesn't apply to Slivers you control." (CR 704.5j).
     'legendRuleDoesntApply',
     // "Slivers you control and nontoken creatures you control are the chosen type in addition to their other creature types." (CR 613.1d), "Each Sliver creature card in your graveyard has encore {X}" (CR 702.141a).
@@ -3114,6 +3122,8 @@ export const ABILITY_FEATURES = [
   'costReducedBy',
   /** Wayta (CR 601.2c, 602.2b): `ActivatedAbility.costReducedIfTargets`, a reduction read once the targets are chosen. */
   'costReducedIfTargets',
+  /** Belt of Giant Strength (CR 601.2c, 602.2b): `ActivatedAbility.costReducedByTargetPower`, a reduction by the power of the target. */
+  'costReducedByTargetPower',
   'oncePerTurn',
   /** "Activate no more than twice each turn." (CR 602.5b): `ActivatedAbility.timesPerTurn`. */
   'timesPerTurn',
@@ -3880,6 +3890,8 @@ export const SELECTOR_KINDS = [
   'powerLessThan',
   /** "With power greater than or equal to the chosen number" (CR 208.1, 608.2c, Expel the Interlopers): the engine's `ObjectFilter.powerAtLeastChosenNumber`. */
   'powerAtLeastChosenNumber',
+  /** "With power greater than or equal to that result" (CR 208.1, 706.3, Valiant Endeavor): the engine's `ObjectFilter.powerAtLeastDieResult`. */
+  'powerAtLeastDieResult',
   /** "With power greater (or less) than the number of cards in your hand" (CR 208.1, 402.1, 608.2c): the engine's `ObjectFilter.powerComparedToHandSize`. */
   'powerComparedToHandSize',
   /** "Unless it's colorless or it's only the color its controller chose" (CR 105.2, 101.4, 608.2d, Selective Obliteration): the engine's `ObjectFilter.notColorlessNorOnlyChosenColor`. */
@@ -4574,6 +4586,8 @@ export const STATIC_KINDS = [
   'keepsDamage',
   /** "Cards in graveyards can't be the targets of spells or abilities" (CR 115.1, Dennick, Pious Apprentice): the engine's `graveyardCardsCantBeTargeted`. */
   'graveyardCardsCantBeTargeted',
+  /** "Enchanted creature can't be the target of spells or abilities your opponents control" (CR 115.1, 303.4b, Shielding Plax): the engine's `attachedCantBeTargetedByOpponents`. */
+  'attachedCantBeTargetedByOpponents',
   /** "The \"legend rule\" doesn't apply to Slivers you control" (CR 704.5j): the engine's `legendRuleDoesntApply`. */
   'legendRuleDoesntApply',
   /** "Slivers you control and nontoken creatures you control are the chosen type in addition to their other creature types" (CR 613.1d): the engine's `giveChosenCreatureType`. */
@@ -4967,6 +4981,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   selfCostReducedIf: true,
   costReducedBy: true,
   costReducedIfTargets: true,
+  costReducedByTargetPower: true,
   oncePerTurn: true,
   timesPerTurn: true,
   activatedXNotZero: true,
@@ -5340,6 +5355,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   delayedCopy: true,
   delayedAttackerPump: true,
   spellGainsKeyword: true,
+  spellGainsAbility: true,
   removeTimeCounter: true,
   castExiled: true,
   may: true,

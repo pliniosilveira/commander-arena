@@ -59,6 +59,62 @@ export const NOUN_ALL_WITH_POWER_AT_LEAST_CHOSEN_NUMBER = defineRule<IrNoun>({
   },
 });
 
+const DIE_ID = 'noun.each-with-power-at-least-die-result';
+
+/**
+ * `noun.each-with-power-at-least-die-result`: "each creature with power greater than or equal to that result" (Valiant Endeavor; CR 208.1, 706.3, 608.2c): every creature whose power, as
+ * the effect resolves, is at least the result of the die roll before it in the same text (the result chosen, for two dice). The engine's `powerAtLeastDieResult`, read where an effect's
+ * `each` selector is read, and valid only after a `rollDie` of the same sequence (`validateCard`). Not read: "all", "other", a number written in the phrase, "the chosen number", "less
+ * than", "greater than" alone, a controller said in the phrase, a plural noun.
+ */
+export const NOUN_EACH_WITH_POWER_AT_LEAST_DIE_RESULT = defineRule<IrNoun>({
+  id: DIE_ID,
+  family: 'noun',
+  leading: ['each'],
+  cites: [
+    'CR 208.1 (Power/Toughness)',
+    'CR 706.3 (Rolling a Die)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    'each creature with power greater than or equal to that result',
+    'each creature with power equal to or greater than that result',
+  ],
+  rejects: [
+    'all creatures with power greater than or equal to that result',
+    'each creature with power greater than that result',
+    'each creature with power less than or equal to that result',
+    'each creature with power greater than or equal to 3',
+    'each creature with power greater than or equal to the chosen number',
+    'each other creature with power greater than or equal to that result',
+    'each creature you control with power greater than or equal to that result',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      literal('each '),
+      permanentPhrase(false, 'all'),
+      pattern(
+        / with power (?:greater than or equal to|equal to or greater than) that result(?![\p{L}\p{N}])/iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, filter] = r.value;
+    // A phrase that already says who controls the creatures is not this one.
+    if (filter.controller !== undefined) return fail(ctx, pos);
+    const noun: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: { ...filter, powerAtLeastDieResult: true, raw: ctx.text.slice(pos, r.pos) },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: r.pos },
+      rule: DIE_ID,
+    };
+    return { ok: true, value: noun, pos: r.pos };
+  },
+});
+
 /**
  * `noun.any-number-target-graveyard-cards-total-power`: "any number of target creature cards with total power 10 or less from your graveyard" (Reunion of the House, CR 115.1, 601.2c,
  * 208.1): one slot of any number of targets, cards of the graveyard of the controller of the spell, whose powers add up to at most the number. The engine's `TargetSpec` with `anyNumber`
@@ -191,5 +247,6 @@ export const ABZAN_SPELLS_NOUN_RULES = [
   NOUN_ANY_NUMBER_TARGET_OPPONENTS_CHOSEN,
   NOUN_ANY_NUMBER_TARGET_OPPONENTS,
   NOUN_ALL_WITH_POWER_AT_LEAST_CHOSEN_NUMBER,
+  NOUN_EACH_WITH_POWER_AT_LEAST_DIE_RESULT,
   NOUN_ANY_NUMBER_TARGET_GRAVEYARD_CARDS_TOTAL_POWER,
 ];

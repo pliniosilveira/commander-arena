@@ -255,6 +255,8 @@ export type GameEvent =
       readonly fromZone: Zone;
       /** The permanent whose `playFromLinkedExile` permission the spell was cast with, when it was (Share the Spoils, CR 607.2a). */
       readonly viaLinkedExile?: ObjectId;
+      /** The permanent whose `castFromTopOfLibrary` permission the spell was cast from the top of the library with, when it was (Galea, Kindler of Hope, CR 601.3). */
+      readonly viaLibrary?: ObjectId;
       /** How many spells the caster has cast this turn, this one included (D-229, "their second spell each turn"). */
       readonly nth: number;
       /** Number of targets chosen for this spell as it was cast (D-574). */

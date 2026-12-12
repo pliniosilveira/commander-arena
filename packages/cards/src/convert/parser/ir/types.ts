@@ -677,6 +677,8 @@ export interface IrFilter {
   readonly totalPowerAtMost?: number;
   /** "with power greater than or equal to the chosen number" (Expel the Interlopers, CR 208.1, 608.2c): the engine's `powerAtLeastChosenNumber`, read by the group of an effect. */
   readonly powerAtLeastChosenNumber?: true;
+  /** "with power greater than or equal to that result" (Valiant Endeavor, CR 208.1, 706.3): the engine's `powerAtLeastDieResult`, read by the group of an effect after a die roll. */
+  readonly powerAtLeastDieResult?: true;
   /** "with power greater (less) than the number of cards in your hand" (Nightmare Unmaking, CR 208.1, 402.1, 608.2c): the engine's `powerComparedToHandSize`, read by the group of an effect. */
   readonly powerComparedToHandSize?: 'greater' | 'less';
   /** "unless it's colorless or it's only the color its controller chose" (Selective Obliteration, CR 105.2, 101.4, 608.2d): the engine's `notColorlessNorOnlyChosenColor`, read by the group of an effect. */
@@ -733,7 +735,12 @@ export type IrAmount =
   | { readonly kind: 'countOf'; readonly of: IrNoun; readonly span: Span }
   | { readonly kind: 'powerOf'; readonly of: IrNoun; readonly span: Span }
   // "equal to that card's mana value" (CR 202.3), stage P11
-  | { readonly kind: 'manaValueOf'; readonly of: IrNoun; readonly span: Span }
+  | {
+      readonly kind: 'manaValueOf';
+      readonly of: IrNoun;
+      readonly span: Span;
+      readonly total?: true;
+    }
   // "for each of that spell's colors" (issue 145, CR 105.2): how many colors the object has
   | { readonly kind: 'colorsOf'; readonly of: IrNoun; readonly span: Span }
   // "for each color among permanents you control" (stage P37, D-180, CR 105.2): the colors the permanents have between them, each once
@@ -3385,6 +3392,11 @@ export type IrStaticEffect =
       readonly gainsHaste: boolean;
       /** "... by sacrificing a nonland permanent in addition to paying their other costs" (Death Toll deck, group D, CR 601.2b, 118.8): the permanent each such spell sacrifices. */
       readonly sacrifice?: IrFilter;
+      /**
+       * "When you cast an Equipment spell this way, it gains \"When ~ enters, attach it to target creature you control.\"" (Galea, Kindler of Hope, CR 603.2, 613.1f): the ability the
+       * spells of that subtype cast with this permission gain, read as a triggered ability of the permanent of its own.
+       */
+      readonly onCast?: { readonly subtype: string; readonly quoted: IrQuotedAbility };
     }
   /**
    * "Once during each of your turns, you may play a land from your graveyard or cast a permanent spell with mana value 3 or less from your graveyard. If you do, it
@@ -3457,6 +3469,8 @@ export type IrStaticEffect =
    * ability. The subject is a placeholder (`~`); the engine's `graveyardCardsCantBeTargeted`.
    */
   | { readonly kind: 'graveyardCardsCantBeTargeted' }
+  /** "Enchanted creature can't be the target of spells or abilities your opponents control." (Shielding Plax, CR 115.1, 303.4b): the engine's `attachedCantBeTargetedByOpponents`; the subject is a placeholder (`~`). */
+  | { readonly kind: 'attachedCantBeTargetedByOpponents' }
   /**
    * "The "legend rule" doesn't apply to Slivers you control." (issue 133, CR 704.5j, 604.1): the permanents of the controller the subject names (a noun with `det: 'each'` and the
    * controller `you`) are not subject to the legend rule while the permanent has the ability.
@@ -3547,6 +3561,8 @@ export interface IrKeyword extends IrNode {
   readonly manaValue?: { readonly cmp: 'atLeast' | 'atMost' | 'equal'; readonly value: number };
   /** "Equip {2}. This ability costs {2} less to activate if you have one or fewer cards in hand." (Ahoy Mateys group 10, CR 601.2f, 602.2b): the reduction of the equip ability, as that of `IrRestriction.costReduction`. */
   readonly costReducedIf?: { readonly amount: IrAmount; readonly condition: IrCondition };
+  /** "Equip {10}. This ability costs {X} less to activate, where X is the power of the creature it targets." (Belt of Giant Strength, CR 601.2f, 602.2b): the engine's `costReducedByTargetPower`. */
+  readonly costReducedByTargetPower?: true;
 }
 
 /**

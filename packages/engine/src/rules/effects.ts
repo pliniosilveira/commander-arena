@@ -1278,6 +1278,7 @@ function contextOf(state: GameState, res: ResolutionContext): SelectContext {
         }),
     ...(res.chosenObjects === undefined ? {} : { chosenObjects: res.chosenObjects }),
     ...(res.chosenNumber === undefined ? {} : { chosenNumber: res.chosenNumber }),
+    ...(res.dieResult === undefined ? {} : { dieResult: res.dieResult }),
     ...(res.chosenValue === undefined ? {} : { chosenValue: res.chosenValue }),
     ...(res.chosenPlayer === undefined ? {} : { chosenPlayer: res.chosenPlayer }),
     // CR 107.3a: the X announced for the spell or ability that is resolving.
@@ -3871,6 +3872,30 @@ function runEffect(
           stack: {
             ...spell.stack,
             gainedKeywords: [...(spell.stack.gainedKeywords ?? []), effect.keyword],
+          },
+        });
+      }
+      return done(next);
+    }
+
+    case 'spellGainsAbility': {
+      // CR 613.1f, 603.6a (Galea, Kindler of Hope): the spell the cast trigger is about, if it is still a spell on the stack as this resolves, remembers the ability; the permanent it becomes has it
+      // as it enters (`permanentGains`, `rules/zones.ts`), so its own enters trigger fires, and loses it when it leaves (a new object, CR 400.7). A copy was not cast (CR 707.10).
+      let next = state;
+      for (const id of resolveObjects(state, effect.spell, ctx, targets)) {
+        const spell = next.objects[id];
+        if (
+          spell === undefined ||
+          spell.zone !== 'stack' ||
+          spell.stack?.kind !== 'spell' ||
+          spell.copyOf !== undefined
+        ) {
+          continue;
+        }
+        next = patchObject(next, id, {
+          stack: {
+            ...spell.stack,
+            permanentGains: [...(spell.stack.permanentGains ?? []), effect.ability],
           },
         });
       }

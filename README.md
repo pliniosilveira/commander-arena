@@ -162,6 +162,7 @@ The ready-made decks work without any setup:
 | Forces of the Imperium | A Commander precon led by Inquisitor Greyfax. |
 | Riveteer Rampage | A Commander precon led by Henzie "Toolbox" Torre. |
 | Land's Wrath | A Commander precon led by Obuun, Mul Daya Ancestor. |
+| Aura of Courage | A Commander precon led by Galea, Kindler of Hope. |
 
 ## Playing with your own deck
 

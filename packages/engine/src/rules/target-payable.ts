@@ -106,7 +106,13 @@ export function payableEquipTargets(
   ) {
     return null;
   }
-  if (!increased && abilityReductionSources(before).length === 0) return null;
+  if (
+    !increased &&
+    activation.ability.costReducedByTargetPower !== true &&
+    abilityReductionSources(before).length === 0
+  ) {
+    return null;
+  }
   const slot = payableSlotOf(specs);
   const spec = specs[slot];
   const source = before.objects[activation.source];
