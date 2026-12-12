@@ -2,8 +2,8 @@
 // the REAL Oracle text of the corpus (golden.jsonl) reads as supported, and the effect is the engine's `nextSpellModifier` granting cascade to a spell filter.
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
-import { fromGoldenCard, importCard, parseGolden } from '../src/index';
 import { normalizeOracleText } from '../src/convert/parser/normalize';
+import { fromGoldenCard, importCard, parseGolden } from '../src/index';
 import { NO_OVERRIDES } from './convert-grammar-helpers';
 
 const GOLDEN = parseGolden(
@@ -35,7 +35,7 @@ describe('the next spell of a kind has cascade', () => {
 });
 
 describe('Abaddon the Despoiler: cascade for the cheap spells cast from the hand during your turn', () => {
-  test('the real card reads as a conditional grantKeywordToSpells limited by the opponents\' life lost', () => {
+  test("the real card reads as a conditional grantKeywordToSpells limited by the opponents' life lost", () => {
     const json = abilitiesOf('Abaddon the Despoiler');
     expect(json).toContain('"grantKeywordToSpells"');
     expect(json).toContain('"condition":{"kind":"yourTurn"}');
@@ -68,7 +68,7 @@ describe('Blood for the Blood God!: a name that ends in "!" closes its own sente
   });
 });
 
-describe('Magnus the Red: a flavor word with the card\'s short name, and a count of creature tokens', () => {
+describe("Magnus the Red: a flavor word with the card's short name, and a count of creature tokens", () => {
   test('the real card reads as supported: a reduction counted from creature tokens, a Spawn token on combat damage', () => {
     const json = abilitiesOf('Magnus the Red');
     expect(json).toContain('"costReduction"');

@@ -107,7 +107,7 @@ describe('cascade for the spells cheaper than the life your opponents lost (CR 7
     expect(keywordsOf(g, BIG)).toContain('cascade');
   });
 
-  test('not during an opponent\'s turn (CR 611.3a)', () => {
+  test("not during an opponent's turn (CR 611.3a)", () => {
     const g = build(1);
     // The opponents pass in turn until seat 0 has priority with the stack empty.
     g.pass();

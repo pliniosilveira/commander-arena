@@ -923,7 +923,8 @@ export const AMOUNT_FOR_EACH_TOKEN = defineRule<IrAmount>({
     const filter = phrase.value;
     // The words must have said "token" after a type or a subtype, and a controller.
     if (filter.token !== true || filter.controller === undefined) return fail(ctx, pos);
-    if (!/ token(?= you control)/iu.test(ctx.text.slice(head.pos, phrase.pos))) return fail(ctx, pos);
+    if (!/ token(?= you control)/iu.test(ctx.text.slice(head.pos, phrase.pos)))
+      return fail(ctx, pos);
     const span = { start: pos, end: phrase.pos };
     const noun: IrNoun = {
       kind: 'noun',

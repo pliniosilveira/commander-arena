@@ -603,7 +603,11 @@ export const STATIC_SPELLS_FROM_HAND_MV_X_HAVE_CASCADE = defineRule<IrStatic>({
         kind: 'static',
         subject,
         effects: [
-          { kind: 'spellKeyword', keyword: 'cascade', manaValueAtMost: 'opponentsLifeLostThisTurn' },
+          {
+            kind: 'spellKeyword',
+            keyword: 'cascade',
+            manaValueAtMost: 'opponentsLifeLostThisTurn',
+          },
         ],
         span: { start: pos, end: r.pos },
         rule,

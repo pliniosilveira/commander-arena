@@ -2947,6 +2947,8 @@ export type IrStaticEffect =
       readonly using?: 'blitz';
       /** "... by discarding a card in addition to paying its other costs" (Dragon Man, CR 601.2b): the cards of the hand discarded as an additional cost. */
       readonly discard?: number;
+      /** "... by exiling another creature card from your graveyard in addition to paying its other costs" (Helbrute, CR 601.2b): one other creature card of the graveyard exiled as an additional cost. */
+      readonly exileCreatureCard?: true;
       /** "... from your graveyard or from exile" (Squee, the Immortal): the permission works in exile too. */
       readonly orExile?: true;
     }

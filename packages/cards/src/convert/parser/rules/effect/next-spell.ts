@@ -91,7 +91,9 @@ export const EFFECT_NEXT_SPELL_MODIFIER = defineRule<Clauses>({
   ],
   parse: (ctx, pos) => {
     // Nothing is read, and no position is reached, unless the words are those of this rule.
-    if (!/^the next (?:instant|sorcery|spell |[\p{L}-]+ spell )/iu.test(ctx.text.slice(pos, pos + 40)))
+    if (
+      !/^the next (?:instant|sorcery|spell |[\p{L}-]+ spell )/iu.test(ctx.text.slice(pos, pos + 40))
+    )
       return fail(ctx, pos);
     const both = spanned(
       sequence(
@@ -163,7 +165,10 @@ export const EFFECT_NEXT_SPELL_MODIFIER = defineRule<Clauses>({
           makeClause(
             RULE,
             'nextSpellModifier',
-            { spells: noun.value.value[1], keyword: keywordArg(noun.value.value[3][1] ?? '', span) },
+            {
+              spells: noun.value.value[1],
+              keyword: keywordArg(noun.value.value[3][1] ?? '', span),
+            },
             span,
           ),
         ],

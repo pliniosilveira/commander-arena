@@ -13226,6 +13226,11 @@ export type StaticEffect =
        */
       readonly discard?: number;
       /**
+       * "You may cast this card from your graveyard by exiling another creature card from your graveyard in addition to paying its other costs." (Helbrute; CR 601.2b, 601.2f-h, 118.8): one other creature card
+       * of the card's owner's graveyard is exiled as an additional cost when the card is cast from the graveyard through this ability; without one the card cannot be cast that way. Not with `using`.
+       */
+      readonly exileCreatureCard?: true;
+      /**
        * "You may cast this card from your graveyard or from exile." (Squee, the Immortal; CR 113.6b, 601.2a): the permission works in exile as well: its owner may cast the card from there
        * (a card of exile, whoever it is exiled by), at the timing its type allows and paying its ordinary mana cost, as from the graveyard. Not with `using` or `cost`.
        */

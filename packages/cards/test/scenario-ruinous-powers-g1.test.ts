@@ -95,7 +95,8 @@ describe('The Lost and the Damned', () => {
       .library(...LIBRARY)
       .at('precombatMain', { active: 0, turn: 3 })
       .build();
-  const spawns = (g: ReturnType<typeof build>) => g.find({ name: 'Spawn', zone: 'battlefield', seat: 0 });
+  const spawns = (g: ReturnType<typeof build>) =>
+    g.find({ name: 'Spawn', zone: 'battlefield', seat: 0 });
 
   test('a land played from your hand makes no Spawn token', () => {
     const g = build();
@@ -118,7 +119,8 @@ describe('The Lost and the Damned', () => {
     g.act(0).chooseCards({ name: 'Forest', nth: 0 });
     g.passAll();
     g.expect.zone('Forest', 'battlefield');
-    if (spawns(g).length !== 1) throw new Error(`expected one Spawn token, got ${spawns(g).length}`);
+    if (spawns(g).length !== 1)
+      throw new Error(`expected one Spawn token, got ${spawns(g).length}`);
   });
 });
 
@@ -233,7 +235,10 @@ describe('Blood for the Blood God!', () => {
 
   test('discards the hand, draws eight, deals 8 damage to each opponent and exiles itself', () => {
     const g = build(9);
-    g.act(0).cast({ name: 'Lightning Bolt' }, { targets: [{ name: 'Grizzly Bears', seat: 1 }], pay: true });
+    g.act(0).cast(
+      { name: 'Lightning Bolt' },
+      { targets: [{ name: 'Grizzly Bears', seat: 1 }], pay: true },
+    );
     g.passAll();
     if (!castable(g, BLOOD.name)) throw new Error('the death did not take {1} off');
     g.act(0).cast(BLOOD.name, { pay: true });
@@ -271,5 +276,39 @@ describe('Abaddon the Despoiler', () => {
     g.passAll();
     g.act(0).cast('Divination', { pay: true });
     g.expect.stack(['Divination (ability)', 'Divination']);
+  });
+});
+
+describe('Helbrute (CR 601.2b, 118.8: exile another creature card from your graveyard as an additional cost)', () => {
+  const HELBRUTE = real('Helbrute');
+  const build = (fodder: readonly string[]) =>
+    scenario({ seats: 3 })
+      .define(HELBRUTE)
+      .seat(0)
+      .library(...LIBRARY)
+      .graveyard(HELBRUTE.name)
+      .graveyard(...fodder)
+      .battlefield('Swamp', 'Swamp', 'Swamp', 'Mountain', 'Mountain')
+      .seat(1)
+      .library(...LIBRARY)
+      .graveyard('Grizzly Bears')
+      .seat(2)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+
+  test('it is cast from the graveyard by exiling another creature card of its own graveyard', () => {
+    const g = build(['Grizzly Bears']);
+    g.act(0).cast(HELBRUTE.name, { pay: true });
+    g.expect.zone('Grizzly Bears', 'exile', { seat: 0 });
+    g.passAll();
+    g.expect.zone(HELBRUTE.name, 'battlefield', { seat: 0 });
+    g.expect.zone('Grizzly Bears', 'graveyard', { seat: 1 });
+    g.expect.invariants();
+  });
+
+  test('with no other creature card in its owner graveyard it cannot be cast, whatever other graveyards hold', () => {
+    const g = build(['Divination']);
+    g.expect.illegal(0, { cast: { name: HELBRUTE.name, zone: 'graveyard' } });
   });
 });

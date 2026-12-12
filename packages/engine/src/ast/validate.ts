@@ -1403,6 +1403,17 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
           'the discard of castFromGraveyard is a whole number of 1 or more, and does not go with using',
         );
       }
+      // CR 601.2b, 118.8 (Helbrute): the exile of another creature card is an additional cost of the ability's own cast, not with a blitz cost.
+      if (
+        s.exileCreatureCard !== undefined &&
+        (s.exileCreatureCard !== true || s.using !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.exileCreatureCard`,
+          'exileCreatureCard of castFromGraveyard is true, and does not go with using',
+        );
+      }
       break;
     case 'grantAbility':
       // D-149: a group of the cost increase may name a keyword ("creatures you control with flying"): it gives no keyword, so it cannot change what it reads (CR 613.8).

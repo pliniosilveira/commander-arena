@@ -282,12 +282,7 @@ export const TRIGGER_LAND_ENTERS_OR_CAST_NOT_FROM_HAND = defineRule<IrTrigger>({
   ],
   parse: (ctx, pos) => {
     const head = spanned(
-      pattern(
-        new RegExp(
-          `a land you control enters from anywhere other than your hand or (?=you cast )`,
-          'iu',
-        ),
-      ),
+      pattern(/a land you control enters from anywhere other than your hand or (?=you cast )/iu),
     )(ctx, pos);
     if (!head.ok) return head;
     const cast = family<IrTrigger>('trigger', { only: ['trigger.cast-not-from-hand'] })(
