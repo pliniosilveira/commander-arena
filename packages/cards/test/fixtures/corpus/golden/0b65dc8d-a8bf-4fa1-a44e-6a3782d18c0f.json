@@ -1,0 +1,17 @@
+{
+  "name": "Muse Vortex",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Exile the top X cards of your library. You may cast an instant or sorcery spell with mana value X or less from among them without paying its mana cost. Then put the exiled instant and sorcery cards that weren't cast this way into your hand and the rest on the bottom of your library in a random order.",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "effect.for-each-counter-kind"
+    }
+  ],
+  "reasons": [],
+  "ast": "f24a4151"
+}

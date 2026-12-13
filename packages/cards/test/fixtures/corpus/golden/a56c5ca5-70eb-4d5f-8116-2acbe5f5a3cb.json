@@ -1,0 +1,24 @@
+{
+  "name": "Jaya Ballard",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "+1: Add {R}{R}{R}. Spend this mana only to cast instant or sorcery spells.",
+      "reason": "notRunnable",
+      "closestRule": "effect.spend-only"
+    },
+    {
+      "face": 0,
+      "ability": 2,
+      "text": "−8: You get an emblem with \"You may cast instant and sorcery spells from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead.\"",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "effect.get-emblem"
+    }
+  ],
+  "reasons": [],
+  "ast": "e1d4421a"
+}

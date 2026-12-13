@@ -1,0 +1,17 @@
+{
+  "name": "Zaffai, Thunder Conductor",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Whenever you cast or copy an instant or sorcery spell, scry 1. If that spell's mana value is 5 or greater, create a 4/4 blue and red Elemental creature token. If that spell's mana value is 10 or greater, ~ deals 10 damage to an opponent chosen at random.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "effect.damage-opponents-and-their-creatures"
+    }
+  ],
+  "reasons": [],
+  "ast": "dadf8e3f"
+}

@@ -1,0 +1,20 @@
+{
+  "name": "Crackling Drake",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "~'s power is equal to the total number of instant and sorcery cards you own in exile and in your graveyard.",
+      "reason": "unrecognised",
+      "slot": "amount",
+      "closestRule": "static.defines-pt"
+    }
+  ],
+  "reasons": [
+    "faces[0].power: a printed '*' power needs a characteristic-defining ability that defines it (CR 208.2a, 604.3)",
+    "faces[0].power: a printed '*' power with no characteristic-defining ability is not implemented by the engine"
+  ],
+  "ast": "21b67540"
+}

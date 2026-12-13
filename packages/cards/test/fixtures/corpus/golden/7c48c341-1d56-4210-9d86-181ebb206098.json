@@ -1,0 +1,37 @@
+{
+  "name": "Living Lore",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "As ~ enters, exile an instant or sorcery card from your graveyard.",
+      "reason": "unrecognised",
+      "slot": "replacement",
+      "closestRule": "replacement.as-enters-choose"
+    },
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "~'s power and toughness are each equal to the exiled card's mana value.",
+      "reason": "unrecognised",
+      "slot": "amount",
+      "closestRule": "static.defines-pt"
+    },
+    {
+      "face": 0,
+      "ability": 2,
+      "text": "Whenever ~ deals combat damage, you may sacrifice it. If you do, you may cast the exiled card without paying its mana cost.",
+      "reason": "notRunnable",
+      "closestRule": "effect.cast-free"
+    }
+  ],
+  "reasons": [
+    "faces[0].power: a printed '*' power needs a characteristic-defining ability that defines it (CR 208.2a, 604.3)",
+    "faces[0].toughness: a printed '*' toughness needs a characteristic-defining ability that defines it (CR 208.2a, 604.3)",
+    "faces[0].power: a printed '*' power with no characteristic-defining ability is not implemented by the engine",
+    "faces[0].toughness: a printed '*' toughness with no characteristic-defining ability is not implemented by the engine"
+  ],
+  "ast": "2b6aa9e8"
+}
