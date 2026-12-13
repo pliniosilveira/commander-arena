@@ -676,7 +676,13 @@ class Binder {
           filter: { raw: 'it' },
           itWord: true,
         });
-        return { ...noun, det: 'controllerOf', of };
+        // Nurgle's Conscription (CR 108.3, 404.1): "Put target creature card from an opponent's graveyard onto the battlefield ..., then exile that player's graveyard.": the target is a
+        // card of an opponent's graveyard, and the player is its owner (a graveyard is its owner's, CR 404.1), not the controller of a permanent.
+        return {
+          ...noun,
+          det: target.noun.filter.zone === 'graveyard' ? 'ownerOf' : 'controllerOf',
+          of,
+        };
       }
     }
     if (found === undefined) {
@@ -803,10 +809,14 @@ class Binder {
       powerNoun === undefined
         ? bareFilter
         : { ...bareFilter, powerGreaterThanNoun: this.noun(powerNoun) };
+    // "with power less than that creature's power": the creature it names is the antecedent of the sentence before, or a target numbered with the others of the text.
+    const lessNoun = noun.filter.powerLessThanNoun;
+    const limited =
+      lessNoun === undefined ? filter : { ...filter, powerLessThanNoun: this.noun(lessNoun) };
     // "target creature card and all other cards with the same name as that card": the target is numbered with the others of the text.
     const nameNoun = noun.filter.sameNameAsNoun;
     const named =
-      nameNoun === undefined ? filter : { ...filter, sameNameAsNoun: this.noun(nameNoun) };
+      nameNoun === undefined ? limited : { ...limited, sameNameAsNoun: this.noun(nameNoun) };
     let out: IrNoun = {
       ...noun,
       filter: named,
@@ -1364,10 +1374,25 @@ class Binder {
             test?.kind === 'manaValueAtMostAmount' ||
             test?.kind === 'manaValueAtLeastAmount')
             ? { ...s.condition, test: { ...test, who: this.noun(test.who) } }
-            : // "Then if she has nine or more time counters on her, ..." (Kes, CR 122.1): the pronoun of the count is the permanent the sentences before it named.
-              s.condition !== undefined && countsCountersOnPronoun(s.condition)
-              ? this.countersPronoun(s.condition)
-              : s.condition;
+            : // "If it's not a Vehicle, it has base power and toughness 1/1" (Katsumasa, the Animator): the denial of the same test, whose "it" is bound the same way.
+              s.condition !== undefined &&
+                !trailingTest &&
+                test?.kind === 'not' &&
+                test.term.test.kind === 'objectMatches'
+              ? {
+                  ...s.condition,
+                  test: {
+                    ...test,
+                    term: {
+                      ...test.term,
+                      test: { ...test.term.test, who: this.noun(test.term.test.who) },
+                    },
+                  },
+                }
+              : // "Then if she has nine or more time counters on her, ..." (Kes, CR 122.1): the pronoun of the count is the permanent the sentences before it named.
+                s.condition !== undefined && countsCountersOnPronoun(s.condition)
+                ? this.countersPronoun(s.condition)
+                : s.condition;
         // "Target opponent may have you draw three cards" (stage P52, D-210): the player asked is named before the clauses, and later sentences may say "that player".
         // Willie Lumpkin (CR 608.2d): "you draw a card and that player may draw a card": the player asked is the player of the trigger, never the "you" of the sentence before it.
         const wasAsked = this.playerAsked;

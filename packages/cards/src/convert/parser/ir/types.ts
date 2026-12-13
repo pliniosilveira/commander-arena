@@ -605,6 +605,8 @@ export interface IrFilter {
   readonly manaValueParity?: 'odd' | 'even';
   /** "that entered this turn" (group 4 of the Vraska deck, CR 400.7): a permanent that entered the battlefield during this turn (the engine's `enteredThisTurn`). */
   readonly enteredThisTurn?: true;
+  /** "that didn't enter this turn" (Let the Galaxy Burn, CR 400.7): a permanent that did not enter the battlefield during this turn (the engine's `notEnteredThisTurn`). */
+  readonly notEnteredThisTurn?: true;
   /** "that entered the battlefield under your control this turn" (Shaile, CR 400.7): with `enteredThisTurn`, it came in under the ability's controller (the engine's `enteredUnderYourControl`). */
   readonly enteredUnderYourControl?: true;
   /** "that was dealt damage this turn" (Bitter Downfall, CR 120.3): the permanent has been dealt damage this turn (the engine's `dealtDamageThisTurn`). */
@@ -699,6 +701,11 @@ export interface IrFilter {
    * the other targets of the text (the binding pass walks it, as it walks the controller of the filter); only the group of an effect reads it (`selectorOf`).
    */
   readonly powerGreaterThanNoun?: IrNoun;
+  /**
+   * "with power less than that creature's power" (Mandate of Abaddon, CR 208.1, 608.2c): the engine's `powerLessThan` of the object this noun is ("that creature", the antecedent of an
+   * earlier sentence, or a target of its own); the binding pass walks it as it walks `powerGreaterThanNoun`.
+   */
+  readonly powerLessThanNoun?: IrNoun;
   /**
    * "all other cards with the same name as that card" (Echoing Return, CR 201.2, 608.2c): the engine's `sameNameAs` of the target this noun is. A target noun of its own, numbered with the
    * other targets of the text; the binding pass walks it as it walks `powerGreaterThanNoun`.
@@ -1374,6 +1381,8 @@ export interface IrCondition extends IrNode {
     // "that player controls one or more lands with contested counters on them" (Turf War, CR 603.4, 109.4): the player the event of the trigger is about controls at least `count`
     // permanents of the kind `of` names (a plural noun with no controller of its own)
     | { readonly kind: 'thatPlayerControlsAtLeast'; readonly of: IrNoun; readonly count: number }
+    // "defending player controls more lands than you" (Aerial Surveyor, CR 508.5, 603.4): the defending player of the attacking creature the ability belongs to
+    | { readonly kind: 'defendingPlayerHasMore'; readonly stat: 'lands' | 'creatures' }
     // "it isn't that player's turn" (Tataru Taru, CR 603.4, 500.1): the player the event of a trigger is about is (or, negated, is not) the active player
     | { readonly kind: 'thatPlayersTurn'; readonly negated: boolean }
     // "that player attacked you during their last turn" (O-Kagachi, CR 508.6, 603.4): the player the event of a trigger is about declared attackers at the controller in their last turn
@@ -2521,6 +2530,8 @@ export interface IrTrigger extends IrNode {
   readonly exactly?: true;
   /** 'enters' (Faldorn, CR 603.6a): "enters from exile", the permanent came from exile. 'playsCard' (Urianger Augurelt, CR 305.1, 601.2a): "you play a land from exile or cast a spell from exile", only a card played or cast from exile. */
   readonly fromExile?: true;
+  /** 'enters' (The Lost and the Damned, CR 603.6a): "enters from anywhere other than your hand", the permanent did not come from the hand of the controller of the ability. */
+  readonly notFromYourHand?: true;
   /** 'playsCard' (Shanid, Sleepers' Scourge, CR 205.4a): "you play a legendary land or cast a legendary spell", only a card that is legendary as it is played or cast. */
   readonly legendary?: true;
   /**
@@ -2742,6 +2753,8 @@ export type IrStaticEffect =
   | { readonly kind: 'loseKeyword'; readonly keyword: string; readonly cantHave?: true }
   // Puresteel Paladin (CR 702.6a): "have equip {0}": the Equip ability a group of Equipment is given, with a plain mana cost (the engine's `grantKeyword` of `equip`).
   | { readonly kind: 'grantEquip'; readonly cost: IrCost }
+  // Kotori, Pilot Prodigy (CR 702.122a, 613.1f): "have crew 2": the Crew ability a group of Vehicles is given (the engine's `grantKeyword` of `crew`).
+  | { readonly kind: 'grantCrew'; readonly power: number }
   // Umbra Mystic (CR 702.89a, 613.1f): "Auras attached to permanents you control have umbra armor": the engine's `grantAbility` of the replacement `umbraArmor` to a group of Auras.
   | { readonly kind: 'grantUmbraArmor' }
   /**
@@ -2965,6 +2978,8 @@ export type IrStaticEffect =
       readonly using?: 'blitz';
       /** "... by discarding a card in addition to paying its other costs" (Dragon Man, CR 601.2b): the cards of the hand discarded as an additional cost. */
       readonly discard?: number;
+      /** "... by exiling another creature card from your graveyard in addition to paying its other costs" (Helbrute, CR 601.2b): one other creature card of the graveyard exiled as an additional cost. */
+      readonly exileCreatureCard?: true;
       /** "... from your graveyard or from exile" (Squee, the Immortal): the permission works in exile too. */
       readonly orExile?: true;
     }
@@ -3102,6 +3117,8 @@ export type IrStaticEffect =
       readonly count?: number;
       /** "Cascade, cascade." (Zhulodok, CR 702.85a): the keyword is given this many times (2), each an instance that triggers by itself; left out, once. */
       readonly times?: number;
+      /** "with mana value X or less, where X is the total amount of life your opponents have lost this turn" (Abaddon the Despoiler, CR 202.3, 119.3): the limit on the mana value of the spells, read as each is cast. */
+      readonly manaValueAtMost?: 'opponentsLifeLostThisTurn';
     }
   /**
    * "Elemental permanent spells you cast from your hand gain evoke {4} as you cast them." (CR 702.74a, 118.9, 601.2b): the permanent spells the subject names (a noun with the controller
@@ -3231,6 +3248,8 @@ export type IrStaticEffect =
   | { readonly kind: 'cantLoseGame' }
   /** "your opponents can't win the game" (stage P33, D-150, CR 104.2). The subject is `you`. */
   | { readonly kind: 'opponentsCantWin' }
+  /** "Each opponent must attack with at least one creature each combat if able." (Seeker of Slaanesh, CR 508.1d): the subject is `you`, the controller of the permanent. */
+  | { readonly kind: 'opponentsMustAttack' }
   /** "If an opponent would begin an extra turn, that player skips that turn instead." (Trouble in Pairs, CR 614.10, 500.7). The subject is `you`, the controller of the permanent. */
   | { readonly kind: 'opponentsSkipExtraTurns' }
   /** "If a player would begin an extra turn, that player skips that turn instead." (Gerrard's Hourglass Pendant, CR 614.10, 500.7). The subject is `you`, the controller of the permanent. */
@@ -3287,6 +3306,8 @@ export type IrStaticEffect =
       readonly giveEachPlayerPerRemoved?: 'rad';
       /** "..., prevent that damage and put that many +1/+1 counters on it." (Panther Habit): the counter put on the permanent for the damage prevented. */
       readonly countersPrevented?: string;
+      /** "..., prevent that damage and an opponent of your choice gains control of it." (Khârn the Betrayer): the permanent is given to an opponent the controller chooses. */
+      readonly giveControlToOpponent?: true;
     }
   /**
    * "Prevent all combat damage that would be dealt by ~." and "Prevent all noncombat damage that would be dealt to you and other permanents you control." (Planeswalker

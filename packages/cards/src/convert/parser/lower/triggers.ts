@@ -222,10 +222,16 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         const blocked = missingFeatures(['trigger:entersBattlefieldFromExile']);
         if (blocked.length > 0) return failure(t, blocked);
       }
+      // The Lost and the Damned (CR 603.6a, 400.3): "enters from anywhere other than your hand".
+      if (t.notFromYourHand === true) {
+        const blocked = missingFeatures(['trigger:entersBattlefieldNotFromYourHand']);
+        if (blocked.length > 0) return failure(t, blocked);
+      }
       // "enters untapped", "enters tapped" (stage P30, D-135, CR 603.6a): how it entered, as the event is noticed.
       return ok({
         kind: 'entersBattlefield',
         what: what.value,
+        ...(t.notFromYourHand === true ? { notFromYourHand: true as const } : {}),
         ...(t.entersTapped === undefined ? {} : { tapped: t.entersTapped }),
         ...(t.fromGraveyard === true ? { fromGraveyard: true as const } : {}),
         ...(t.fromExile === true ? { fromExile: true as const } : {}),
@@ -740,6 +746,11 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       // "When you gain control of ~ from another player" (Risky Move, CR 613.1b): the permanent with the ability changed hands to its controller.
       const blocked = missingFeatures(['trigger:gainsControlOfThis']);
       return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'gainsControlOfThis' });
+    }
+    case 'losesControlOfThis': {
+      // "When you lose control of ~" (Khârn the Betrayer, CR 613.1b): the permanent with the ability changed hands away from its controller.
+      const blocked = missingFeatures(['trigger:losesControlOfThis']);
+      return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'losesControlOfThis' });
     }
     case 'doorUnlocked': {
       // "When you unlock this door" (CR 709.5h): an ability of one half of a Room, triggered by the controller unlocking that half; `validateCard` refuses it on a card that is not a Room.
@@ -2434,6 +2445,12 @@ function lowerTriggeredAbility(
     triggers[0] = { ...only, what: { ...only.what, dealtDamageBySourceThisTurn: true } };
   } else if (ifWritten !== undefined) {
     // D-271: "if ~ is in your graveyard" is read only here, as the intervening "if" (CR 603.4), and only for an ability that works from the graveyard (below).
+    // Aerial Surveyor (CR 508.5): "defending player" is read only in an attack trigger of the creature itself, which is known here before the flags below are set.
+    if (ifWritten.test.kind === 'defendingPlayerHasMore') {
+      ctx.selfAttackTrigger =
+        triggers.length > 0 &&
+        triggers.every((t) => t.kind === 'attacks' && 'kind' in t.what && t.what.kind === 'this');
+    }
     ctx.interveningCondition = true;
     const lowered = lowerCondition(ifWritten, itIsSelf, ctx);
     ctx.interveningCondition = false;
@@ -3300,6 +3317,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:exploits',
   'trigger:creatureExploits',
   'trigger:gainsControlOfThis',
+  'trigger:losesControlOfThis',
   'static:exertOnAttack',
   'trigger:tappedForMana',
   'trigger:tapsForMana',

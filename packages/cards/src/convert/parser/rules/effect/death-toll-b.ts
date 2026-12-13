@@ -2,8 +2,8 @@
  * Effect rules of the Death Toll deck, group B: the two instructions that pick cards of your graveyard at random (CR 608.2c, 400.7): "choose a card at random in your graveyard" (the
  * card is "it" of the sentences after it) and "return two creature cards at random from your graveyard to the battlefield". The lowerings are in `lower/death-toll-b.ts`.
  */
-import { pattern } from '../../combinators';
-import type { IrNoun } from '../../ir/types';
+import { pattern, satisfy } from '../../combinators';
+import type { IrFilter, IrNoun } from '../../ir/types';
 import { NO_PARTS, toFilter } from '../noun/phrases';
 import { defineRule, quietly, spanned } from '../registry';
 import { single } from './operands';
@@ -90,6 +90,92 @@ export const EFFECT_CHOOSE_RANDOM_GRAVEYARD_CARD = defineRule({
 
 const COUNTS: Readonly<Record<string, number>> = { two: 2, three: 3 };
 
+/** The card types of a card of any game: "instant", "sorcery" and the rest, as a card in a graveyard has them. */
+const ANY_KIND = 'creature|land|planeswalker|sorcery|artifact|enchantment|instant|battle';
+
+/**
+ * `effect.return-random-graveyard-card-to-hand`: "return an instant or sorcery card at random from your graveyard to your hand" (Exalted Flamer of Tzeentch; CR 608.2c, 400.7, 701.13): one
+ * card of the graveyard of the controller that is of one of the kinds named ("an instant or sorcery card": a card with either type, CR 205.2a), picked by the game's seeded random
+ * generator, nobody choosing, and put into the hand of its owner (CR 400.3); with no such card nothing happens. The engine's `chooseRandomFromGraveyard` and a move of the card it picked.
+ * Not read: another zone than the hand, a number, no "at random" (a choice), another graveyard, a rider after "hand", more than two kinds, a repeated kind.
+ */
+export const EFFECT_RETURN_RANDOM_GRAVEYARD_CARD_TO_HAND = defineRule({
+  id: 'effect.return-random-graveyard-card-to-hand',
+  family: 'effect',
+  leading: ['return'],
+  cites: [
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 400.7 (General)',
+    'CR 400.3 (General)',
+    'CR 701.13 (Random)',
+  ],
+  examples: [
+    'return an instant or sorcery card at random from your graveyard to your hand',
+    'return a creature card at random from your graveyard to your hand',
+    'return an artifact or creature card at random from your graveyard to your hand',
+  ],
+  rejects: [
+    'return an instant or sorcery card from your graveyard to your hand',
+    'return an instant or sorcery card at random from your graveyard to the battlefield',
+    'return an instant or sorcery card at random from a graveyard to your hand',
+    "return an instant or sorcery card at random from an opponent's graveyard to your hand",
+    'return two instant or sorcery cards at random from your graveyard to your hand',
+    'return an instant or sorcery card at random from your graveyard to your hand and',
+    'return an instant or sorcery card at random from your graveyard to your hand, then',
+    'return a instant or sorcery card at random from your graveyard to your hand',
+    'return an creature card at random from your graveyard to your hand',
+    'return an instant or instant card at random from your graveyard to your hand',
+    'return an instant or sorcery or land card at random from your graveyard to your hand',
+    'return a card at random from your graveyard to your hand',
+  ],
+  parse: single(
+    'effect.return-random-graveyard-card-to-hand',
+    satisfy(
+      spanned(
+        pattern(
+          new RegExp(
+            `return (an?) (${ANY_KIND})(?: or (${ANY_KIND}))? card at random from your graveyard to your hand${NOT_IN_WORD}(?!\\s+(?:and|then)${NOT_IN_WORD})(?!,)`,
+            'iu',
+          ),
+        ),
+      ),
+      ({ value }) => {
+        const first = (value[2] ?? '').toLowerCase();
+        const second = value[3]?.toLowerCase();
+        // The article agrees with the first kind named, and a kind is not named twice.
+        return (
+          (value[1] ?? '').toLowerCase() === (/^[aeiou]/u.test(first) ? 'an' : 'a') &&
+          first !== second
+        );
+      },
+    ),
+    ({ span, value }) => {
+      const kinds = [value[2], value[3]]
+        .filter((k): k is string => k !== undefined)
+        .map((k) => k.toLowerCase());
+      const raw = `${kinds.join(' or ')} card`;
+      const base = { ...toFilter('graveyard', NO_PARTS, raw), card: true as const };
+      const card: IrNoun = {
+        kind: 'noun',
+        det: 'a',
+        filter:
+          kinds.length === 1
+            ? { ...base, types: kinds }
+            : { ...base, anyOf: kinds.map((k): IrFilter => ({ types: [k], raw: k })) },
+        upTo: false,
+        plural: false,
+        other: false,
+        span,
+        rule: 'effect.return-random-graveyard-card-to-hand',
+      };
+      return {
+        verb: 'returnRandomGraveyardCardToHand',
+        args: { card, count: { kind: 'number', value: 1, span } },
+      };
+    },
+  ),
+});
+
 /**
  * `effect.return-random-graveyard-cards`: "return two creature cards at random from your graveyard to the battlefield", "return a creature card at random from your graveyard to the
  * battlefield" (CR 608.2c, 400.7, 110.2a: the cards come back under the control of the player who returns them). The cards are picked by the game's seeded random generator, nobody
@@ -154,4 +240,5 @@ export const EFFECT_RETURN_RANDOM_GRAVEYARD_CARDS = defineRule({
 export const DEATH_TOLL_B_EFFECT_RULES = [
   EFFECT_CHOOSE_RANDOM_GRAVEYARD_CARD,
   EFFECT_RETURN_RANDOM_GRAVEYARD_CARDS,
+  EFFECT_RETURN_RANDOM_GRAVEYARD_CARD_TO_HAND,
 ].map(quietly);

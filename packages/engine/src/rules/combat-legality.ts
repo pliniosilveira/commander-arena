@@ -15,7 +15,12 @@ import type { AttackTarget } from '../state/combat-types';
 import { getObject } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { withoutBannedTargets } from './attack-bans';
-import { maxObeyed, narrowedTargets, requirementsObeyed } from './attack-requirements';
+import {
+  maxObeyed,
+  mustAttackWithOne,
+  narrowedTargets,
+  requirementsObeyed,
+} from './attack-requirements';
 import { attackTargets } from './attack-targets';
 import { payableAttackTax } from './attack-tax';
 import { blockTax, payableBlockTax } from './block-tax';
@@ -137,8 +142,10 @@ export function validateAttacks(
   }
   // CR 508.1d: the declaration obeys as many requirements as any declaration could without disobeying a restriction (the limits above among them) and without
   // paying a cost: with no limit every creature that must attack is declared; with "No more than one creature can attack each combat" one of them is.
-  if (requirementsObeyed(state, attacks) < maxObeyed(state, candidates)) {
-    return 'A creature that attacks each combat if able must attack';
+  if (requirementsObeyed(state, seat, attacks) < maxObeyed(state, seat, candidates)) {
+    return mustAttackWithOne(state, seat, candidates) && attacks.length === 0
+      ? 'You must attack with at least one creature if able'
+      : 'A creature that attacks each combat if able must attack';
   }
   // CR 508.1h: the cost of attacking ("can't attack you unless their controller pays") must be payable once the
   // attackers are tapped (CR 508.1f); a player who cannot pay declares fewer attackers (D-125).
@@ -503,4 +510,4 @@ export function validateBlocks(
   return null;
 }
 
-export { requiredAttackers } from './attack-requirements';
+export { mustAttackWithOne, requiredAttackers } from './attack-requirements';

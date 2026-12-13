@@ -548,6 +548,20 @@ export function checkStaticCondition(
     checkCondition(condition, `${path}.condition`, out);
     return;
   }
+  // CR 611.3a, 613.8 (Abaddon the Despoiler): "During your turn, spells you cast from your hand ... have cascade": read as the spell is looked at (`spellGrantsOn` in
+  // `rules/derive-statics.ts`), which no layer changes. Only the controller's own turn.
+  if (s?.kind === 'grantKeywordToSpells') {
+    if (kindOf(condition) !== 'yourTurn') {
+      issue(
+        out,
+        `${path}.condition`,
+        'a grantKeywordToSpells static ability takes only the condition yourTurn',
+      );
+      return;
+    }
+    checkCondition(condition, `${path}.condition`, out);
+    return;
+  }
   if (!CONDITIONAL_STATICS.includes(s?.kind)) {
     issue(
       out,

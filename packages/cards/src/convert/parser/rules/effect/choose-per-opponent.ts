@@ -131,7 +131,72 @@ export const EFFECT_FOR_EACH_OPPONENT_CHOOSE_GREATEST_DESTROY = defineRule<Claus
   },
 });
 
+/**
+ * `effect.for-each-opponent-choose-destroy-at-random`: "for each opponent, choose a nonland permanent that player controls. Destroy one of them chosen at random" (Chaos Defiler; CR 608.2d,
+ * 701.8): the controller chooses one permanent of each opponent's, and only one of the permanents chosen is destroyed, picked by the game's generator. The engine's
+ * `chooseOnePerOpponentDestroy` with `atRandom`. Not read: "each player", another number of choices, another verb, "all of them", a controller other than "that player".
+ */
+export const EFFECT_FOR_EACH_OPPONENT_CHOOSE_DESTROY_AT_RANDOM = defineRule<Clauses>({
+  id: 'effect.for-each-opponent-choose-destroy-at-random',
+  family: 'effect',
+  leading: ['for'],
+  cites: ['CR 608.2d (Resolving Spells and Abilities)', 'CR 701.8 (Destroy)', 'CR 102.2 (Players)'],
+  examples: [
+    'for each opponent, choose a nonland permanent that player controls. Destroy one of them chosen at random',
+    'for each opponent, choose a creature that player controls. Destroy one of them chosen at random',
+  ],
+  rejects: [
+    'for each opponent, choose a nonland permanent that player controls',
+    'for each opponent, choose a nonland permanent that player controls. Destroy one of them chosen at random.',
+    'for each player, choose a nonland permanent that player controls. Destroy one of them chosen at random',
+    'for each opponent, choose a nonland permanent that player controls. Destroy all of them chosen at random',
+    'for each opponent, choose a nonland permanent that player controls. Exile one of them chosen at random',
+    'for each opponent, choose a nonland permanent you control. Destroy one of them chosen at random',
+    'for each opponent, choose two nonland permanents that player controls. Destroy one of them chosen at random',
+    'for each opponent, choose a nonland permanent that player controls. Destroy one of them',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.for-each-opponent-choose-destroy-at-random';
+    const r = pattern(
+      /for each opponent, choose an? (nonland permanent|artifact|creature|enchantment|planeswalker|permanent) that player controls\. destroy one of them chosen at random(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const kind = (r.value[1] ?? '').toLowerCase();
+    const span = { start: pos, end: r.pos };
+    const what: IrNoun = {
+      kind: 'noun',
+      det: 'a',
+      filter: {
+        raw: kind,
+        ...(kind === 'nonland permanent'
+          ? { notTypes: ['land'] }
+          : kind === 'permanent'
+            ? {}
+            : { types: [kind] }),
+      },
+      upTo: false,
+      plural: false,
+      other: false,
+      span,
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          id,
+          'chooseOnePerOpponentDestroy',
+          { what, atRandom: flag(id, true, span) },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const CHOOSE_PER_OPPONENT_EFFECT_RULES = [
   EFFECT_FOR_EACH_OPPONENT_CHOOSE_DESTROY,
   EFFECT_FOR_EACH_OPPONENT_CHOOSE_GREATEST_DESTROY,
+  EFFECT_FOR_EACH_OPPONENT_CHOOSE_DESTROY_AT_RANDOM,
 ].map(quietly);

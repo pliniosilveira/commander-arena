@@ -109,6 +109,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:anyOf',
   'selector:controllerRef',
   'selector:powerGreaterThan',
+  'selector:powerLessThan',
   'selector:sameNameAs',
   'selector:eachPlus',
   'selector:bound',
@@ -186,6 +187,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:countersAtLeast',
   'selector:commander',
   'selector:enteredThisTurn',
+  'selector:notEnteredThisTurn',
   'selector:enteredUnderYourControl',
   'selector:dealtDamageThisTurn',
   'selector:dealtDamageBySourceThisTurn',
@@ -287,6 +289,7 @@ function lowerFilterAt(
   if (typeof filter.controller === 'object') return bad(['selector:controllerRef']);
   // CR 208.1, 608.2c: "with power greater than target creature's power" is read by the group of an effect (`selectorOf`), where the targets are known.
   if (filter.powerGreaterThanNoun !== undefined) return bad(['selector:powerGreaterThan']);
+  if (filter.powerLessThanNoun !== undefined) return bad(['selector:powerLessThan']);
   if (filter.sameNameAsNoun !== undefined) return bad(['selector:sameNameAs']);
   // Reunion of the House (CR 208.1): "with total power 10 or less" is a limit on the targets of a slot together, which `declareTarget` takes off the filter first.
   if (filter.totalPowerAtMost !== undefined) return bad(['selector:totalPowerAtMost']);
@@ -533,6 +536,11 @@ function lowerFilterAt(
     if (inner) return bad([]);
     parts.push('selector:enteredThisTurn');
     if (filter.enteredUnderYourControl === true) parts.push('selector:enteredUnderYourControl');
+  }
+  // Let the Galaxy Burn: "that didn't enter this turn" (CR 400.7), read where the filter is matched against the game.
+  if (filter.notEnteredThisTurn === true) {
+    if (inner) return bad([]);
+    parts.push('selector:notEnteredThisTurn');
   }
   // Bitter Downfall: "that was dealt damage this turn" (CR 120.3), read where the filter is matched against the game; never a member of a choice.
   if (filter.dealtDamageThisTurn === true) {
@@ -961,6 +969,7 @@ function lowerFilterAt(
       : {}),
     ...(filter.firstOfTypeThisTurn === true ? { firstOfTypeThisTurn: true as const } : {}),
     ...(filter.enteredThisTurn === true ? { enteredThisTurn: true as const } : {}),
+    ...(filter.notEnteredThisTurn === true ? { notEnteredThisTurn: true as const } : {}),
     ...(filter.enteredUnderYourControl === true ? { enteredUnderYourControl: true as const } : {}),
     ...(filter.dealtDamageThisTurn === true ? { dealtDamageThisTurn: true as const } : {}),
     ...(filter.dealtDamageBySourceThisTurn === true
@@ -1211,7 +1220,12 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
     !upToCycleX;
   // The new graveyard noun rule reads "up to X" only where the sentence defines X for a triggered ability; elsewhere (a spell's "up to X", an activated ability's) the
   // announced X is exactly X, never up to it (D-386), so that wording is not read. Every other noun is lowered as it always was.
-  if (noun.rule === 'noun.up-to-x-target-graveyard-cards' && !upToDefinedX) {
+  // Dance of the Manse (CR 107.3a, 601.2b-c): in a spell whose X is announced ("up to X target ... cards", nothing defining X), the slot is the engine's `countX` with `min` 0.
+  if (
+    noun.rule === 'noun.up-to-x-target-graveyard-cards' &&
+    !upToDefinedX &&
+    !(ctx.owner === 'spell' && ctx.xIs === null)
+  ) {
     return failure(noun, []);
   }
   // Crackle with Power (CR 115.1, 601.2b-c): "each of up to X targets" in a spell with an X of its own is the engine's `countX` with `min` 0 of any target; an ability or a
@@ -2204,6 +2218,23 @@ function selectorOf(
       return {
         ok: true,
         value: { kind: 'each', filter: { ...plain.value, powerGreaterThan: named.value } },
+        rule: noun.rule,
+      };
+    }
+    // "Each creature with power less than that creature's power" (Mandate of Abaddon, CR 208.1, 608.2c): as above, the engine's `powerLessThan` of the creature.
+    const lessNoun = noun.filter.powerLessThanNoun;
+    if (lessNoun !== undefined) {
+      const refused = gate(noun, ['selector:powerLessThan']);
+      if (refused !== null) return refused;
+      const named = selectorOf(lessNoun, ctx);
+      if (!named.ok) return named;
+      if (named.value.kind !== 'target') return failure(lessNoun, []);
+      const { powerLessThanNoun: _bound, ...rest } = noun.filter;
+      const plain = lowerFilterAt(rest, noun, false);
+      if (!plain.ok) return plain;
+      return {
+        ok: true,
+        value: { kind: 'each', filter: { ...plain.value, powerLessThan: named.value } },
         rule: noun.rule,
       };
     }

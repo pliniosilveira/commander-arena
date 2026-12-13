@@ -283,6 +283,7 @@ import { LEAD_BASE_PT_GAINS_EFFECT_RULES } from './lead-base-pt-gains';
 import { LEAD_GAIN_NEXT_TURN_EFFECT_RULES } from './lead-gain-next-turn';
 import { LEAD_PUMP_GRANT_ABILITY_RULES } from './lead-pump-grant-ability-all';
 import { LEAD_SELF_BASE_PT_RULES } from './lead-self-base-pt';
+import { LEAVES_RETURN_THIS_CARD_EFFECT_RULES } from './leaves-return-this-card';
 import { LEGENDS_LEGACY_EFFECT_RULES } from './legends-legacy';
 import { LIBRARY_RULES } from './library';
 import { LIBRARY_ALL_BUT_BOTTOM_EFFECT_RULES } from './library-all-but-bottom';
@@ -411,6 +412,7 @@ import { RECURSION_EFFECT_RULES } from './recursion';
 import { REGENERATE_RULES } from './regenerate';
 import { RESTRICT_RULES } from './restrict';
 import { RETURN_AS_AURA_EARLY_EFFECT_RULES } from './return-as-aura';
+import { RETURN_AS_CREATURES_EFFECT_RULES } from './return-as-creatures-if-x';
 import { RETURN_CONTROL_EFFECT_RULES } from './return-control';
 import { RETURN_IT_SELF_ATTACKING_EFFECT_RULES } from './return-it-self-attacking';
 import { RETURN_IT_SELF_GRAVEYARD_EFFECT_RULES } from './return-it-self-graveyard';
@@ -427,6 +429,7 @@ import { REVEAL_TOP_DUEL_EFFECT_RULES } from './reveal-top-duel';
 import { REVEAL_TOP_MAY_PUT_EFFECT_RULES } from './reveal-top-may-put';
 import { REVEAL_UNTIL_CAST_EFFECT_RULES } from './reveal-until-cast';
 import { REVEAL_UNTIL_OTHER_EFFECT_RULES } from './reveal-until-other';
+import { REVEAL_UNTIL_SHUFFLE_EFFECT_RULES } from './reveal-until-shuffle';
 import { REVEAL_X_CARDS_EFFECT_RULES } from './reveal-x-cards';
 import { REVIVAL_TRANCE_EFFECT_RULES } from './revival-trance';
 import { RIDERS_B_EFFECT_RULES } from './riders-b';
@@ -481,6 +484,7 @@ import { VALKI_EFFECT_RULES } from './valki';
 import { VAMPIRIC_BLOODLINE_F_EFFECT_RULES } from './vampiric-bloodline-f';
 import { VATS_EFFECT_RULES } from './vats';
 import { VAULT_112_EFFECT_RULES } from './vault-112';
+import { VEHICLE_ANIMATE_EFFECT_RULES } from './vehicle-animate';
 import { VELOCI_B_EFFECT_RULES } from './veloci-b';
 import { EFFECT_VENTURE } from './venture';
 import { VOTE_EFFECT_RULES } from './vote';
@@ -493,6 +497,7 @@ import { WILDFIRE_DEVILS_EFFECT_RULES } from './wildfire-devils';
 import { WIN_GAME_EFFECT_RULES } from './win-game';
 import { WITHERBLOOM_A_EFFECT_RULES } from './witherbloom-a';
 import { WITHERBLOOM_C_EARLY_EFFECT_RULES, WITHERBLOOM_C_EFFECT_RULES } from './witherbloom-c';
+import { X_AT_MOST_EFFECT_RULES } from './x-at-most';
 import { XANDERS_PACT_EFFECT_RULES } from './xanders-pact';
 import { YOU_MAY_HAVE_EFFECT_RULES } from './you-may-have';
 
@@ -2168,6 +2173,8 @@ export const EFFECT_RULES = [
   // Issue 110 (Llanowar Loamspeaker): "target land you control becomes a 3/3 Elemental creature with haste until end of turn. It's still a land", before `effect.becomes`, which stops at "3/3".
   ...ANIMATE_LAND_EFFECT_RULES,
   ...PRISMARI_G2_EFFECT_RULES,
+  // Buckle Up (Dance of the Manse): "Return ... to the battlefield. If X is 6 or more, those permanents are 4/4 creatures ..." starts like `effect.return` and is tried first.
+  ...RETURN_AS_CREATURES_EFFECT_RULES,
   // Neheb, Dreadhorde Champion: "add that much {R}" (the number an earlier instruction counted).
   ...THAT_MUCH_MANA_EFFECT_RULES,
   // Odric, Lunarch Marshal: "creatures you control gain first strike until end of turn if a creature you control has first strike. The same is true for ...".
@@ -2418,6 +2425,8 @@ export const EFFECT_RULES = [
   ...LIMIT_BREAK_G1_EFFECT_RULES,
   // Counter Blitz deck, group G (Sin, Unending Cataclysm): "put its counters on target creature you control", "shuffle this card into its owner's library".
   ...COUNTER_BLITZ_G_EFFECT_RULES,
+  // Necron Dynasties deck, issue 163 (Lucius the Eternal): "When that creature leaves the battlefield, return this card from exile to the battlefield under its owner's control."
+  ...LEAVES_RETURN_THIS_CARD_EFFECT_RULES,
   // Counter Intelligence deck, group 2: "Put those counters on target permanent you control".
   ...COUNTER_INTELLIGENCE_G2_EFFECT_RULES,
   // Counter Intelligence deck, group 3: "~ becomes a copy of target artifact you control", "any number of target ... become 3/3 artifact creatures", "choose any number of permanents you control that had a counter put on them this way" and "those permanents phase out" start like the plain becomes, any-number, choose and those rules.
@@ -2627,6 +2636,8 @@ export const EFFECT_RULES = [
   ...DOD_STATICS_EFFECT_RULES,
   // Stage P69 (D-256, D-257): the Bruna deck, "Do this only once each turn" and "pay {X}, where X is less than or equal to the amount of life you gained".
   ...BRUNA_EFFECT_RULES,
+  // Mortarion, Daemon Primarch: "X can't be greater than the amount of life you lost this turn.", the limit of the offer below.
+  ...X_AT_MOST_EFFECT_RULES,
   // Rose Room Treasurer: "pay {X}", the offer whose "When you do, ..." reads X.
   ...PAY_X_REFLEXIVE_EFFECT_RULES,
   // Flameblast Dragon: "pay {X}{R}", the offer whose "If you do, ..." reads X.
@@ -2640,6 +2651,7 @@ export const EFFECT_RULES = [
   ...DICE_TABLE_EFFECT_RULES,
   // Berserker's Frenzy (CR 509.1): the rows of its table.
   ...BERSERKER_EFFECT_RULES,
+  ...VEHICLE_ANIMATE_EFFECT_RULES,
   ...CLASH_DEFENDING_EFFECT_RULES,
   // Locke, Treasure Hunter (issue 97): "you may cast a spell from among those cards".
   ...LOCKE_EFFECT_RULES,
@@ -2797,6 +2809,8 @@ export const EFFECT_RULES = [
   ...FLORIAN_EFFECT_RULES,
   // Sadistic Shell Game: each player chooses a creature the controller doesn't control, then those creatures are destroyed.
   ...SHELL_GAME_EFFECT_RULES,
+  // Aspiring Champion: "reveal cards ... until you reveal a creature card. Put that card onto the battlefield, then shuffle the rest into your library".
+  ...REVEAL_UNTIL_SHUFFLE_EFFECT_RULES,
   // Explorers of the Deep deck, group D (Bygone Marvels, Memory): "copy ~ twice" of the spell's own cast trigger, "each player shuffles their hand and graveyard into their library, then draws".
   ...STACK_SPELLS_D_EFFECT_RULES,
   // Virtue and Valor deck, group B (Retether): "Only creatures can be enchanted this way.", the rider of a return of Aura cards.

@@ -26,6 +26,7 @@ import { SYNTHETIC_ATTACK_MAGNET_LIST } from './synthetic-attack-magnet';
 import { SYNTHETIC_AVENGERS_TRIGGERS_LIST } from './synthetic-avengers-triggers';
 import { SYNTHETIC_BARD_MISC_LIST } from './synthetic-bard-misc';
 import { SYNTHETIC_BATCH_LIST } from './synthetic-batch';
+import { SYNTHETIC_BETRAYER_LIST } from './synthetic-betrayer';
 import { SYNTHETIC_BIG_DISCOUNT_LIST } from './synthetic-big-discount';
 import { SYNTHETIC_BITE_EXCESS_LIST } from './synthetic-bite-excess';
 import { SYNTHETIC_BLIGHT_CURSE_LIST } from './synthetic-blight-curse';
@@ -35,6 +36,7 @@ import { SYNTHETIC_BOOK_EXALTED_LIST } from './synthetic-book-exalted';
 import { SYNTHETIC_BRAIDS_LIST } from './synthetic-braids';
 import { SYNTHETIC_BRAIN_COUNTERS_LIST } from './synthetic-brain-counters';
 import { SYNTHETIC_BRUNA_SEARCH_LIST } from './synthetic-bruna-search';
+import { SYNTHETIC_BUCKLE_UP_LIST } from './synthetic-buckle-up';
 import { SYNTHETIC_CANT_SACRIFICE_LIST } from './synthetic-cant-sacrifice';
 import { SYNTHETIC_CAST_LIMIT_LIST } from './synthetic-cast-limit';
 import { SYNTHETIC_CAST_ONCE_LIST } from './synthetic-cast-once';
@@ -552,6 +554,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_ATTACK_BATCH_LIST,
   ...SYNTHETIC_ENTERS_GROUP_LIST,
   ...SYNTHETIC_COMMANDER_TRIGGER_LIST,
+  ...SYNTHETIC_BUCKLE_UP_LIST,
   ...SYNTHETIC_COUNTER_DOUBLING_LIST,
   ...SYNTHETIC_REMOVE_COUNTERS_MANA_LIST,
   ...SYNTHETIC_CRUCIBLE_G4_LIST,
@@ -691,6 +694,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_SECRET_PLAYER_LIST,
   ...SYNTHETIC_SECOND_SUN_LIST,
   ...SYNTHETIC_CONTROL_LIST,
+  ...SYNTHETIC_BETRAYER_LIST,
   ...SYNTHETIC_ADAMANTOISE_LIST,
   ...SYNTHETIC_VOTE_LIST,
   ...SYNTHETIC_COUNCIL_LIST,

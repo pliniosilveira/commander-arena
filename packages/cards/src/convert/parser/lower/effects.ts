@@ -225,6 +225,7 @@ import { KIMAHRI_LOWERINGS } from './kimahri';
 import { KORVOLD_LOWERINGS } from './korvold';
 import { LANDING_PARTY_LOWERINGS } from './landing-party';
 import { LANDING_PARTY_D_LOWERINGS } from './landing-party-d';
+import { LEAVES_RETURN_THIS_CARD_LOWERINGS } from './leaves-return-this-card';
 import { LEGENDS_LEGACY_LOWERINGS } from './legends-legacy';
 import { LIBRARY_LOOK_LOWERINGS } from './library-look';
 import { LIBRARY_TOP_LOWERINGS } from './library-top';
@@ -301,6 +302,7 @@ import { RANDOM_OPPONENT_LOWERINGS } from './random-opponent';
 import { RANDOM_TAKEOVER_LOWERINGS } from './random-takeover';
 import { RECRUIT_LOWERINGS } from './recruit';
 import { RETURN_AS_AURA_LOWERINGS } from './return-as-aura';
+import { lowerReturnAsCreature } from './return-as-creature';
 import { RETURN_CONTROL_LOWERINGS } from './return-control';
 import { MAY_HAVE_PLAYER_RETURN_THEN_CHOSEN_PUT } from './return-then-chosen-put';
 import { RETURN_TOTAL_MANA_VALUE_LOWERINGS } from './return-total-mana-value';
@@ -314,6 +316,7 @@ import { REVEAL_TOP_CARD_LOWERINGS } from './reveal-top-card';
 import { REVEAL_TOP_DUEL_LOWERINGS } from './reveal-top-duel';
 import { REVEAL_TOP_MAY_PUT_LOWERINGS } from './reveal-top-may-put';
 import { REVEAL_UNTIL_CAST_LOWERINGS } from './reveal-until-cast';
+import { REVEAL_UNTIL_SHUFFLE_LOWERINGS } from './reveal-until-shuffle';
 import { REVIVAL_TRANCE_LOWERINGS } from './revival-trance';
 import { RIDERS_B_LOWERINGS } from './riders-b';
 import { ROLL_DICE_COUNT_LOWERINGS } from './roll-dice-count';
@@ -346,6 +349,7 @@ import { UNBOUND_I_LOWERINGS } from './unbound-i';
 import { VALKI_LOWERINGS } from './valki';
 import { VAMPIRIC_BLOODLINE_F_LOWERINGS } from './vampiric-bloodline-f';
 import { VAULT_112_LOWERINGS } from './vault-112';
+import { VEHICLE_ANIMATE_LOWERINGS } from './vehicle-animate';
 import { VELOCI_B_LOWERINGS } from './veloci-b';
 import { VOTE_CREATURE_OR_DRAW_LOWERINGS } from './vote-creature-or-draw';
 import { VOTE_PERMANENTS_LOWERINGS } from './vote-permanents';
@@ -868,12 +872,20 @@ const DAMAGE: Lowering<IrClause, Effects> = {
       } else if (source.ref !== 'self') {
         const blocked = missingFeatures(['selector:damageSource']);
         if (blocked.length > 0) return failure(clause, blocked);
-        const ref = objectRefOf(source, ctx, { triggerSubject: true });
+        const ref: ReturnType<typeof objectRefOf> =
+          ctx.searched !== null && source.ref === ctx.searched
+            ? // Aspiring Champion: "it deals damage equal to its power" after a reveal that put the card: the card put (the engine's `moved`).
+              { ok: true, value: { kind: 'moved' }, rule: source.rule }
+            : objectRefOf(source, ctx, { triggerSubject: true });
         if (!ref.ok) return ref;
         // Lothlórien Blade (CR 603.2, 113.7a): "Whenever equipped creature attacks, it deals damage equal to its power ...": the creature whose attack it was, the trigger's subject.
         if (ref.value.kind === 'attached' && ctx.attachedTrigger) {
           from = { kind: 'triggerSubject' };
-        } else if (ref.value.kind !== 'target' && ref.value.kind !== 'triggerSubject') {
+        } else if (
+          ref.value.kind !== 'target' &&
+          ref.value.kind !== 'triggerSubject' &&
+          ref.value.kind !== 'moved'
+        ) {
           return failure(clause);
         } else {
           from = ref.value;
@@ -1156,6 +1168,10 @@ const RETURN: Lowering<IrClause, Effects> = {
   id: 'lower.return',
   needs: ['effect:moveToZone'],
   lower(clause, ctx) {
+    // Dance of the Manse (CR 205.1b): "If X is 6 or more, those permanents are 4/4 creatures in addition to their other types": the cards enter as creatures.
+    if (clause.args.asCreaturePower !== undefined) {
+      return lowerReturnAsCreature(clause, ctx, (plain) => RETURN.lower(plain, ctx));
+    }
     const to = zoneOf(clause);
     // "Return it to the battlefield face down under your control" (Ashcloud Phoenix, CR 708.2a, 708.3, 603.10a): "it" is the card a dying creature became; it enters as a face-down 2/2
     // that morph can turn up (`faceDownAs` `morph`). Read nowhere else: face down is never dropped from another return.
@@ -4696,11 +4712,13 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...NIV_LOWERINGS,
   ...LIMIT_BREAK_G1_LOWERINGS,
   ...COUNTER_BLITZ_G_LOWERINGS,
+  ...LEAVES_RETURN_THIS_CARD_LOWERINGS,
   ...COUNTER_GROUP_A_LOWERINGS,
   ...AVENGERS_STATICS_LOWERINGS,
   ...COUNTER_INTELLIGENCE_G2_LOWERINGS,
   ...COUNTER_INTELLIGENCE_G3_LOWERINGS,
   ...BERSERKER_LOWERINGS,
+  ...VEHICLE_ANIMATE_LOWERINGS,
   ...QUANDRIX_LOWERINGS,
   ...BOTTOM_GRAVEYARD_LOWERINGS,
   ...ELVEN_COUNCIL_LOWERINGS,
@@ -4764,6 +4782,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...LANDING_PARTY_LOWERINGS,
   ...EXILE_OWNER_CAST_LOWERINGS,
   ...SHELL_GAME_LOWERINGS,
+  ...REVEAL_UNTIL_SHUFFLE_LOWERINGS,
   ...STACK_SPELLS_D_LOWERINGS,
   ...DAMAGE_COUNT_OF_PLAYER_LOWERINGS,
   // Lorehold Spirit deck, group 2 (issue 86): "Choose target card exiled with ~. You may cast that card this turn without paying its mana cost. ..."

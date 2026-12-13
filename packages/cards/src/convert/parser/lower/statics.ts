@@ -375,6 +375,10 @@ function effectOf(
       if (!cost.ok) return cost;
       return ok({ kind: 'grantKeyword', subject, keyword: { kind: 'equip', cost: [cost.value] } });
     }
+    case 'grantCrew': {
+      // CR 702.122a, 613.1f (Kotori, Pilot Prodigy; Swift Reconfiguration): a Crew ability given to the subject; the engine expands the keyword where it derives the abilities.
+      return ok({ kind: 'grantKeyword', subject, keyword: { kind: 'crew', power: effect.power } });
+    }
     case 'grantUmbraArmor': {
       // CR 702.89a, 613.1f (Umbra Mystic): the engine's `grantAbility` of a replacement `umbraArmor` to a group of Auras; `validateCard` holds the subject to Auras.
       return ok({
@@ -515,7 +519,14 @@ function effectOf(
       });
     }
     case 'cantBeSacrificed':
-      // CR 701.21a, 101.2: said of the permanent itself.
+      // CR 701.21a, 101.2: said of the permanent itself, or (Assault Suit, CR 604.1, 613.1f) of the permanent an Aura or Equipment is attached to, which has the static ability given.
+      if (subject.kind === 'attached') {
+        return ok({
+          kind: 'grantAbility',
+          subject,
+          ability: { kind: 'static', static: { kind: 'cantBeSacrificed' } },
+        });
+      }
       return subject.kind === 'this' ? ok({ kind: 'cantBeSacrificed' }) : failure(at);
     case 'allColors':
       // CR 604.3: a characteristic-defining ability, said of the permanent itself.
@@ -539,6 +550,7 @@ function effectOf(
               : { cost: [{ kind: 'mana' as const, symbols: [...effect.cost] }] }),
             ...(effect.using === undefined ? {} : { using: effect.using }),
             ...(effect.discard === undefined ? {} : { discard: effect.discard }),
+            ...(effect.exileCreatureCard === true ? { exileCreatureCard: true as const } : {}),
             ...(effect.orExile === true ? { orExile: true as const } : {}),
           })
         : failure(at);
@@ -834,6 +846,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:loseKeyword'];
     case 'grantEquip':
       return ['static:grantKeyword', 'keyword:equip'];
+    case 'grantCrew':
+      return ['static:grantKeyword', 'keyword:crew'];
     case 'grantUmbraArmor':
       return ['static:grantAbility', 'replacement:umbraArmor'];
     case 'grantProtection':
@@ -910,7 +924,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'restrictUnless':
       return ['static:restrictionUnless'];
     case 'ptAmount':
-      return ['static:modifyPt', 'amount:commanderManaValue'];
+      return ['static:modifyPt', 'amount:commanderManaValue', 'amount:linkedExilePower'];
     case 'ptTimesAttacked':
       return ['static:modifyPt', 'amount:timesAttacked'];
     case 'ptSharedCreatureTypes':
@@ -997,6 +1011,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:cantLoseGame'];
     case 'opponentsCantWin':
       return ['static:opponentsCantWin'];
+    case 'opponentsMustAttack':
+      return ['static:opponentsMustAttack'];
     case 'opponentsSkipExtraTurns':
       return ['static:opponentsSkipExtraTurns'];
     case 'playersSkipExtraTurns':
@@ -1024,7 +1040,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'cantHaveCounters':
       return ['static:cantHaveCounters'];
     case 'cantBeSacrificed':
-      return ['static:cantBeSacrificed'];
+      return ['static:cantBeSacrificed', 'static:grantAbility'];
     case 'allColors':
       return ['static:allColors'];
     case 'notesExiledManaValue':
@@ -1240,6 +1256,7 @@ function takesCondition(effect: IrStaticEffect): boolean {
     case 'ptCountersOnSource':
     case 'grantKeyword':
     case 'grantEquip':
+    case 'grantCrew':
     case 'grantUmbraArmor':
     case 'loseKeyword':
     case 'grantProtection':

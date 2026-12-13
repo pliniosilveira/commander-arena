@@ -714,6 +714,9 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     case 'gainsControlOfThis':
       // CR 613.1b (Risky Move): the permanent with the ability changed hands to its controller.
       return 'When you gain control of this permanent from another player';
+    case 'losesControlOfThis':
+      // CR 613.1b (Khârn the Betrayer): the permanent with the ability changed hands away from its controller.
+      return 'When you lose control of this permanent';
     case 'leftGraveyard': {
       // D-229 (CR 400.7, 603.2c): "one or more cards leave your graveyard", "a creature card leaves your graveyard".
       const base = trigger.filter === undefined ? 'a card' : discardedCardWords(trigger.filter);

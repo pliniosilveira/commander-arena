@@ -10,7 +10,7 @@
  * - `effect.exile-copy-cast`: "Exile up to one target instant or sorcery card from your graveyard and copy it. You may cast the copy without paying its mana cost." (CR 707.12, 608.2g): the two
  *   sentences of one instruction, joined by `segment.ts`. The engine's `exile` of the target and `copyCardAndCast` of the card exiled.
  */
-import { fail, literal, map, pattern, sequence } from '../../combinators';
+import { fail, literal, map, optional, pattern, sequence } from '../../combinators';
 import type {
   IrAmount,
   IrBasePt,
@@ -116,8 +116,12 @@ export const EFFECT_ADD_MANA_STAYS = defineRule<Clauses>({
     "add two mana of any one color. until end of turn, you don't lose this mana as steps and phases end",
     // Avatar Roku, Firebender (CR 500.5a): through the steps of combat.
     "add six {R}. until end of combat, you don't lose this mana as steps end",
+    // Colossal Plow: a life gain joined to the mana.
+    "add {W}{W}{W} and you gain 3 life. until end of turn, you don't lose this mana as steps and phases end",
   ],
   rejects: [
+    "add {W}{W}{W} and you gain 3 life. until end of turn, you don't lose this mana",
+    "add {W}{W}{W} and draw a card. until end of turn, you don't lose this mana as steps and phases end",
     "add {R} for each card in target opponent's hand. until end of turn, you don't lose this mana",
     "add {R} for each card in target opponent's hand. until your next turn, you don't lose this mana as steps and phases end",
     "add {R} for each card in target opponent's hand. until end of turn, you don't lose mana as steps and phases end",
@@ -143,6 +147,16 @@ export const EFFECT_ADD_MANA_STAYS = defineRule<Clauses>({
     if (!added.ok) return added;
     const [only, ...more] = added.value;
     if (only === undefined || more.length > 0) return fail(ctx, pos);
+    // Colossal Plow: "add {W}{W}{W} and you gain 3 life. Until end of turn, ...": a second clause about the player (life) joined by "and" runs after the mana is added and does
+    // not change it (CR 608.2c: in the order written); only the first sentence's mana stays.
+    const also = optional(
+      map(
+        sequence(literal(' and '), family<Clauses>('effect', { only: ['effect.player'] })),
+        ([, clauses]) => clauses,
+      ),
+      [] as Clauses,
+    )(ctx, added.pos);
+    const after = also.ok ? also : { ok: true as const, value: [] as Clauses, pos: added.pos };
     const stays = spanned(
       pattern(
         new RegExp(
@@ -150,10 +164,10 @@ export const EFFECT_ADD_MANA_STAYS = defineRule<Clauses>({
           'iu',
         ),
       ),
-    )(ctx, added.pos);
+    )(ctx, after.pos);
     if (!stays.ok) return fail(ctx, pos);
     // Avatar Roku, Firebender (CR 500.5a): "until end of combat" keeps the mana through the steps of combat only.
-    const combat = /^\. until end of combat/iu.test(ctx.text.slice(added.pos));
+    const combat = /^\. until end of combat/iu.test(ctx.text.slice(after.pos));
     const span = { start: pos, end: stays.pos };
     const clause: IrClause = {
       ...only,
@@ -164,7 +178,11 @@ export const EFFECT_ADD_MANA_STAYS = defineRule<Clauses>({
         [combat ? 'staysCombat' : 'stays']: flag(id, true, stays.value.span),
       },
     };
-    return { ok: true, value: [clause], pos: stays.pos };
+    return {
+      ok: true,
+      value: [clause, ...after.value.map((c): IrClause => ({ ...c, rule: id }))],
+      pos: stays.pos,
+    };
   },
 });
 
