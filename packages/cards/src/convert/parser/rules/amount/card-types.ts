@@ -272,7 +272,50 @@ export const AMOUNT_FOR_EACH_COUNTER_KIND_AMONG = defineRule<IrAmount>({
   parse: counterKindsAmong('amount.for-each-counter-kind-among', 'for each kind of counter among '),
 });
 
+/** "the number of different powers among creatures you control" (Celebrate the Harvest), read after "where X is" and "equal to" (`amount/value.ts`). */
+export const DIFFERENT_POWERS_VALUE: Parser<IrAmount> = (ctx, pos) => {
+  const rule = 'amount.number-of-different-powers';
+  const r = spanned(
+    sequence(literal('the number of different powers among '), counted(rule, true)),
+  )(ctx, pos);
+  if (!r.ok) return r;
+  const of = r.value.value[1];
+  if (of.filter.card === true || (of.filter.zone ?? 'battlefield') !== 'battlefield') {
+    return fail(ctx, pos);
+  }
+  return {
+    ok: true,
+    value: { kind: 'differentPowersAmong', of: { ...of, rule }, span: r.value.span },
+    pos: r.pos,
+  };
+};
+
+/**
+ * `amount.number-of-different-powers`: "the number of different powers among creatures you control" (Celebrate the Harvest, CR 208.1, 608.2c): how many distinct powers the permanents of a
+ * group have now, each once however many have it. The engine's `differentPowersAmong`, worked out as the effect resolves. Not read: "the number of powers", "the number of different
+ * powers" with no group, "among cards in your graveyard", "among the creatures you control", "the number of different toughnesses".
+ */
+export const AMOUNT_NUMBER_OF_DIFFERENT_POWERS = defineRule<IrAmount>({
+  id: 'amount.number-of-different-powers',
+  family: 'amount',
+  leading: ['the'],
+  cites: ['CR 208.1 (Power/Toughness)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  examples: [
+    'the number of different powers among creatures you control',
+    'the number of different powers among creatures on the battlefield',
+  ],
+  rejects: [
+    'the number of powers among creatures you control',
+    'the number of different powers',
+    'the number of different powers among cards in your graveyard',
+    'the number of different powers among the creatures you control',
+    'the number of different toughnesses among creatures you control',
+  ],
+  parse: DIFFERENT_POWERS_VALUE,
+});
+
 export const CARD_TYPES_AMOUNT_RULES = [
+  AMOUNT_NUMBER_OF_DIFFERENT_POWERS,
   AMOUNT_FOR_EACH_COUNTER_KIND_AMONG,
   AMOUNT_FOR_EACH_DIFFERENT_POWER,
   AMOUNT_FOR_EACH_CREATURE_TYPE,

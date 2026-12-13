@@ -199,6 +199,7 @@ export function createRandomHandlers(draw: (n: number) => number): DecisionHandl
       if (
         d.minTotalPower !== undefined ||
         d.maxTotalPower !== undefined ||
+        d.distinctPowers !== undefined ||
         d.groups !== undefined
       ) {
         return pick(preferredActions(d), draw);
@@ -216,6 +217,8 @@ export function createRandomHandlers(draw: (n: number) => number): DecisionHandl
         d.shareLandType !== undefined ||
         d.minCardTypes !== undefined ||
         d.minTotalManaValue !== undefined ||
+        d.maxTotalManaValue !== undefined ||
+        d.maxTotalPower !== undefined ||
         d.distinctNames !== undefined ||
         d.onePerCardType !== undefined ||
         d.totalManaValue !== undefined

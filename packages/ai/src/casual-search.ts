@@ -155,6 +155,37 @@ function chooseDiscardOrSingle(view: GameView, d: ChooseCardsDecision): Action {
 }
 
 /**
+ * "Return any number of other creature cards with total power X or less" and "... total mana value 6 or less" (`move` with `maxTotalPower` or `maxTotalManaValue`, CR 208.1, 202.3):
+ * the set of cards within the limit with the greatest total value (power, or mana value), more cards on a tie; cards worth nothing or less are free, so they are always taken.
+ */
+function chooseWithinTotal(
+  d: ChooseCardsDecision,
+  need: NonNullable<ChooseCardsDecision['maxTotalPower']>,
+): Action {
+  const value = (id: ObjectId): number => need.values[id] ?? 0;
+  const free = d.legal.filter((id) => value(id) <= 0);
+  let room = need.limit - free.reduce((n, id) => n + value(id), 0);
+  const costly = d.legal.filter((id) => value(id) > 0 && value(id) <= room);
+  // Best total reachable by the cards taken so far (a small knapsack over whole values: a graveyard holds few creatures).
+  let best = new Map<number, ObjectId[]>([[0, []]]);
+  for (const id of costly) {
+    const next = new Map(best);
+    for (const [total, taken] of best) {
+      const sum = total + value(id);
+      const had = next.get(sum);
+      if (sum <= room && (had === undefined || had.length < taken.length + 1)) {
+        next.set(sum, [...taken, id]);
+      }
+    }
+    best = next;
+  }
+  room = Math.max(...best.keys());
+  const picked = new Set([...free, ...(best.get(room) ?? [])]);
+  const objects = d.legal.filter((id) => picked.has(id)).slice(0, Math.max(d.max, 0));
+  return { kind: 'chooseCards', objects };
+}
+
+/**
  * "You may put an artifact card from your hand onto the battlefield" and "look at the top six cards, you may reveal an artifact card
  * from among them and put it into your hand" (`move` and `lookTake`, D-139): taking is a gain, so the agent takes as many as it may,
  * the most expensive first (a card costs nothing to put onto the battlefield, and the best of a few looked at is the one to keep).
@@ -254,6 +285,9 @@ export function chooseCardsFromZone(view: GameView, d: ChooseCardsDecision): Act
   if (d.purpose === 'discard' && d.min === 0 && d.forCost !== true && d.orSingle === undefined) {
     return chooseAnyNumberToDiscard(view, d);
   }
+  // CR 208.1, 202.3: "any number of creature cards with total power X or less": the best total that fits.
+  if (d.maxTotalPower !== undefined) return chooseWithinTotal(d, d.maxTotalPower);
+  if (d.maxTotalManaValue !== undefined) return chooseWithinTotal(d, d.maxTotalManaValue);
   // CR 701.59a: "you may collect evidence 8": the cheapest set of graveyard cards that reaches the total mana value.
   if (d.minTotalManaValue !== undefined) return chooseEvidenceCover(d);
   // CR 205.2a: "any number of cards from your graveyard with four or more card types among them": the smallest set that reaches the minimum.
