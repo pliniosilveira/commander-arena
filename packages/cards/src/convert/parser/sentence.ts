@@ -485,6 +485,8 @@ const TRAILING_UNLESS_CONDITIONS = [
   'condition.the-player-controls-commander',
   // Anthropological Mission (CR 122.1, 608.2c): "Then discard a card unless ~ has three or more quest counters on it." after a draw, in a trigger's body.
   'condition.this-counter-count',
+  // Tainted Indulgence (CR 202.3, 608.2c): "Then discard a card unless there are five or more mana values among cards in your graveyard."
+  'condition.mana-values-among',
 ] as const;
 
 /**

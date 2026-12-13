@@ -1526,6 +1526,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'modal.choose-widen': spell((e) => `${e}\n• Draw a card.\n• You gain 1 life.\n• Scry 1.`),
   // Death Toll deck, group D: the header of a kicked modal spell, and what a destroy of the same text did.
   'modal.choose-kicked': spell((e) => `${e}\n• Draw a card.\n• You gain 1 life.\n• Scry 1.`),
+  // Wail of the Forgotten: the header that widens the choice while a count of cards in a graveyard holds, and Tainted Indulgence's discard unless a count of mana values.
+  'modal.choose-more-instead': spell((e) => `${e}\n• Draw a card.\n• You gain 1 life.\n• Scry 1.`),
+  'condition.mana-values-among': spell((e) => `Draw two cards. Then discard a card unless ${e}.`),
   'condition.destroyed-this-way': permanent(
     (e) => `When ~ enters, you may destroy another target creature. If ${e}, you gain 1 life.`,
   ),

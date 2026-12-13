@@ -75,6 +75,7 @@ import { GALADRIEL_G1_CONDITION_RULES } from './galadriel-g1';
 import { GAME_STATE_CONDITION_RULES } from './game-state';
 import { GISA_G1_CONDITION_RULES } from './gisa-g1';
 import { GRAND_LARCENY_C_CONDITION_RULES } from './grand-larceny-c';
+import { GRAVEYARD_MANA_VALUES_CONDITION_RULES } from './graveyard-mana-values';
 import { HAND_SIZE_CONDITION_RULES } from './hand-size';
 import { HAPPILY_EVER_AFTER_CONDITION_RULES } from './happily-ever-after';
 import { HOFRI_CONDITION_RULES } from './hofri';
@@ -849,6 +850,8 @@ export const CONDITION_RULES = [
   ...SACRIFICED_TO_ACTIVATE_CONDITION_RULES,
   // D-518, D-520 (Hylda deck, group 2): "there are four or more card types among cards in your graveyard", "enchanted creature is untapped".
   ...HYLDA_G2_CONDITION_RULES,
+  // Tainted Indulgence: "there are five or more mana values among cards in your graveyard".
+  ...GRAVEYARD_MANA_VALUES_CONDITION_RULES,
   // Lorehold Spirit deck, group 1 (issue 86): "you search your library this way".
   ...LOREHOLD_G1_CONDITION_RULES,
   // Issue 17 (Elven Council): "if time gets more votes", "if the vote is tied".
