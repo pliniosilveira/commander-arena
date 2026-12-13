@@ -4093,6 +4093,12 @@ export type Effect =
    * while it runs (so `attachTo` `moved` is that token). Valid only after a `createToken` in the same sequence (Goldwardens' Gambit: `effect` may be a `sequence`, each effect of it run with that token: "choose an Equipment you control, then attach it to the token").
    */
   | { readonly kind: 'forEachCreatedToken'; readonly effect: Effect }
+  /**
+   * "For each Aura and Equipment you control, you may attach it to a creature you control." (Inventory Management; CR 608.2c, 701.3a): the objects `objects` names are read as this
+   * instruction comes up (those on the battlefield, or in the zone the filter names), then `effect` is done once for each, one after the other, with `moved` naming that one object alone
+   * while it runs (a `sequence` is taken apart so each of its effects carries it, as `forEachCreatedToken` does).
+   */
+  | { readonly kind: 'forEachObject'; readonly objects: ObjectSelector; readonly effect: Effect }
   | { readonly kind: 'prepare'; readonly objects: ObjectSelector }
   /**
    * "Populate." (CR 701.36a, 701.36b, D-639): "choose a creature token you control and create a token that's a copy of that creature token." The controller of the effect
