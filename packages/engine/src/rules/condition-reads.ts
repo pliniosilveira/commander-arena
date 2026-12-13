@@ -29,6 +29,8 @@ export function cardsInGraveyardHolds(
   condition: Extract<Condition, { kind: 'cardsInGraveyard' }>,
 ): boolean {
   const { compare } = condition;
+  // A filter reads the characteristics of the cards, which this module (no `derive`) does not: it is evaluated in `conditions.ts`, and a layer-time read fails closed.
+  if (condition.filter !== undefined) return false;
   const meets = (n: number): boolean =>
     compare.cmp === 'atLeast'
       ? n >= compare.value

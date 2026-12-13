@@ -7,6 +7,7 @@
 import { CARD_TYPES, type CardType, type Condition } from '@commander-arena/engine';
 import type { IrCondition, IrNoun } from '../ir/types';
 import { lowerAmount } from './amounts';
+import { withoutZone } from './attachments';
 import { type FeatureRef, missingFeatures } from './features';
 import { lowerFilter, playerSelectorOf } from './nouns';
 import { type LowerContext, type LowerFailure, type LowerResult, newContext } from './types';
@@ -682,10 +683,17 @@ export function lowerCondition(
       const blocked = missingFeatures(['condition:cardsInGraveyard']);
       if (blocked.length > 0) return failure(c, blocked);
       const { cmp, value } = test.compare;
+      // CR 404.1, 205.3m (Tomb Tyrant): the kind of card counted, as a filter of cards with no zone.
+      const kind =
+        test.noun === undefined
+          ? undefined
+          : lowerFilter({ ...test.noun, filter: withoutZone(test.noun.filter) });
+      if (kind !== undefined && !kind.ok) return failure(c, []);
       return ok({
         kind: 'cardsInGraveyard',
         compare: { cmp, value },
         ...(test.player === undefined ? {} : { player: test.player }),
+        ...(kind === undefined ? {} : { filter: kind.value }),
       });
     }
     case 'cardsInLibrary': {

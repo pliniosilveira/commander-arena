@@ -11492,6 +11492,12 @@ export type Condition =
        * has a graveyard whose number of cards meets the comparison, each opponent's own graveyard counted separately, never the sum. Left out, the controller's.
        */
       readonly player?: 'anOpponent';
+      /**
+       * "There are at least three Zombie creature cards in your graveyard" (Tomb Tyrant, CR 404.1, 205.3m): only the cards of the controller's graveyard that the filter matches are
+       * counted (a filter of cards with no zone, controller or owner). The cards' characteristics are read, so a static ability's "as long as" may not have it (CR 613.8) and it
+       * does not go with `player`. Left out: every card.
+       */
+      readonly filter?: ObjectFilter;
     }
   /**
    * "As long as there are no cards in your library", "while your library has no cards in it" (D-331, CR 401.1): the number of cards in the library of the

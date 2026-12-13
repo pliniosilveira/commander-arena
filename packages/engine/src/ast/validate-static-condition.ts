@@ -314,6 +314,15 @@ function walk(c: Condition, path: string, out: AstIssue[]): void {
       }
       return;
     }
+    case 'cardsInGraveyard': // D-229: the cards in a zone, which no layer changes
+      if (c.filter !== undefined) {
+        issue(
+          out,
+          `${path}.filter`,
+          "a static ability's condition counts every card of a graveyard, not a kind of card: it would read characteristics (CR 613.8)",
+        );
+      }
+      return;
     case 'yourTurn': // D-206: the active player, which no layer changes
     case 'sacrificedThisTurn': // CR 701.21a: the turn log, which no layer changes
     case 'thisEnteredThisTurn': // D-423: the turn log, which no layer changes
@@ -330,7 +339,6 @@ function walk(c: Condition, path: string, out: AstIssue[]): void {
     case 'thisAttackedThisTurn': // CR 508.1 (Agent Frank Horrigan): the turn log, which no layer changes
     case 'lifeGainedAndLostThisTurn': // D-593: both turn-log reads
     case 'castFromGraveyardThisTurn': // Issue 159: the turn log, which no layer changes
-    case 'cardsInGraveyard': // D-229: the cards in a zone, which no layer changes
     case 'cardsInLibrary': // D-331: the cards in a zone, which no layer changes
     case 'chosenOption': // D-151: what the permanent chose as it entered
     case 'paired': // D-286: the pair, read from the object table and no characteristic (`rules/pairing.ts`)

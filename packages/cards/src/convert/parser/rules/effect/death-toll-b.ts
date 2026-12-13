@@ -2,9 +2,10 @@
  * Effect rules of the Death Toll deck, group B: the two instructions that pick cards of your graveyard at random (CR 608.2c, 400.7): "choose a card at random in your graveyard" (the
  * card is "it" of the sentences after it) and "return two creature cards at random from your graveyard to the battlefield". The lowerings are in `lower/death-toll-b.ts`.
  */
-import { pattern, satisfy } from '../../combinators';
+import { pattern, satisfy, sequence } from '../../combinators';
 import type { IrFilter, IrNoun } from '../../ir/types';
 import { NO_PARTS, toFilter } from '../noun/phrases';
+import { SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
 import { defineRule, quietly, spanned } from '../registry';
 import { single } from './operands';
 
@@ -237,8 +238,86 @@ export const EFFECT_RETURN_RANDOM_GRAVEYARD_CARDS = defineRule({
   ),
 });
 
+/**
+ * `effect.return-random-graveyard-subtype-card`: "return a Zombie creature card at random from your graveyard to the battlefield" (Tomb Tyrant; CR 608.2c, 400.7, 110.2a, 205.3m): one
+ * creature card of your graveyard that has the creature type, picked by the game's seeded random generator (nobody chooses), put onto the battlefield under your control; with no such
+ * card nothing happens. The same lowering as `effect.return-random-graveyard-cards`: the engine's `chooseRandomFromGraveyard` with a creature type in its filter, and a move of the card.
+ * Not read: a plural type word, no "creature", no "at random" (a choice), another graveyard or zone, a number, a rider after "battlefield", two type words, a wrong article.
+ */
+export const EFFECT_RETURN_RANDOM_GRAVEYARD_SUBTYPE_CARD = defineRule({
+  id: 'effect.return-random-graveyard-subtype-card',
+  family: 'effect',
+  leading: ['return'],
+  cites: [
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 400.7 (General)',
+    'CR 110.2a (Permanents)',
+  ],
+  examples: [
+    'return a Zombie creature card at random from your graveyard to the battlefield',
+    'return an Elf creature card at random from your graveyard to the battlefield',
+  ],
+  rejects: [
+    'return a Zombie creature card from your graveyard to the battlefield',
+    'return a Zombie creature card at random from your graveyard to your hand',
+    'return a Zombie creature card at random from a graveyard to the battlefield',
+    "return a Zombie creature card at random from an opponent's graveyard to the battlefield",
+    'return a Zombie card at random from your graveyard to the battlefield',
+    'return a Zombies creature card at random from your graveyard to the battlefield',
+    'return a zombie creature card at random from your graveyard to the battlefield',
+    'return an Zombie creature card at random from your graveyard to the battlefield',
+    'return a Elf creature card at random from your graveyard to the battlefield',
+    'return two Zombie creature cards at random from your graveyard to the battlefield',
+    'return a Zombie creature card at random from your graveyard to the battlefield tapped',
+    'return a Zombie creature card at random from your graveyard to the battlefield and',
+  ],
+  parse: single(
+    'effect.return-random-graveyard-subtype-card',
+    satisfy(
+      spanned(
+        sequence(
+          pattern(/[Rr]eturn (an?) /u),
+          SUBTYPE_WORD_NUMBERED,
+          pattern(
+            new RegExp(
+              ` creature card at random from your graveyard to the battlefield${NOT_IN_WORD}(?!\\s+(?:and|tapped|under|with|attacking)${NOT_IN_WORD})`,
+              'u',
+            ),
+          ),
+        ),
+      ),
+      ({ value }) =>
+        value[1].plural !== true && (value[0][1] === 'an') === /^[AEIOU]/u.test(value[1].subtype),
+    ),
+    ({ span, value }) => {
+      const base = toFilter(
+        'graveyard',
+        { ...NO_PARTS, types: ['creature'] },
+        `${value[1].subtype} creature cards`,
+      );
+      return {
+        verb: 'returnRandomGraveyardCards',
+        args: {
+          card: {
+            kind: 'noun',
+            det: 'a',
+            filter: { ...base, card: true, subtypes: [value[1].subtype] },
+            upTo: false,
+            plural: true,
+            other: false,
+            span,
+            rule: 'effect.return-random-graveyard-subtype-card',
+          } satisfies IrNoun,
+          count: { kind: 'number', value: 1, span },
+        },
+      };
+    },
+  ),
+});
+
 export const DEATH_TOLL_B_EFFECT_RULES = [
   EFFECT_CHOOSE_RANDOM_GRAVEYARD_CARD,
   EFFECT_RETURN_RANDOM_GRAVEYARD_CARDS,
+  EFFECT_RETURN_RANDOM_GRAVEYARD_SUBTYPE_CARD,
   EFFECT_RETURN_RANDOM_GRAVEYARD_CARD_TO_HAND,
 ].map(quietly);
