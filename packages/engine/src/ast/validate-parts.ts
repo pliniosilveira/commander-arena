@@ -12151,6 +12151,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
               issue(out, `${at}.ifSubtype`, 'ifSubtype does not go with ifType');
             }
           }
+          // The First Tyrannic War (CR 107.3, 614.1c): "if its mana cost contains {X}".
+          if (w?.ifXInManaCost !== undefined) {
+            if (w.ifXInManaCost !== true)
+              issue(out, `${at}.ifXInManaCost`, 'ifXInManaCost must be true');
+            if (w.ifType !== undefined || w.ifSubtype !== undefined) {
+              issue(
+                out,
+                `${at}.ifXInManaCost`,
+                'ifXInManaCost does not go with ifType or ifSubtype',
+              );
+            }
+          }
           // Gilraen (CR 122.6): more kinds of counter it enters with, each named once and not the first kind.
           const names = [w?.counter, ...(w?.also ?? []).map((a) => a?.counter)];
           (w?.also ?? []).forEach((a, j) => {
@@ -12460,6 +12472,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             }
             if (each.ifType !== undefined) {
               issue(out, `${at}.ifSubtype`, 'ifSubtype does not go with ifType');
+            }
+          }
+          // The First Tyrannic War (CR 107.3, 614.1c): "if its mana cost contains {X}", in place of a card type or a subtype.
+          if (each?.ifXInManaCost !== undefined) {
+            if (each.ifXInManaCost !== true)
+              issue(out, `${at}.ifXInManaCost`, 'ifXInManaCost must be true');
+            if (each.ifType !== undefined || each.ifSubtype !== undefined) {
+              issue(
+                out,
+                `${at}.ifXInManaCost`,
+                'ifXInManaCost does not go with ifType or ifSubtype',
+              );
             }
           }
         });

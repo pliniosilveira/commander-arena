@@ -28,6 +28,7 @@ import { lowerCondition } from './conditions';
 import { lowerCost } from './costs';
 import { lowerClause } from './effects';
 import { lowerEnchantOnlyRider } from './enchant-only-rider';
+import { lowerEntersWithCountersIfX } from './enters-with-x-counters';
 import { noteExiledOwnGraveyards } from './exile-own-graveyards';
 import { type FeatureRef, missingFeatures } from './features';
 import { lowerMayPlayRider } from './flint-riders';
@@ -5648,6 +5649,14 @@ function lowerStep(
     if (!additional.ok) return stop(additional);
     steps.pop();
     steps.push({ effects: additional.value, replaceable: false });
+    return { last: i };
+  }
+  // The First Tyrannic War: "If its mana cost contains {X}, it enters with a number of +1/+1 counters on it equal to ...", the counters of the move before it.
+  const ifX = lowerEntersWithCountersIfX(sentence, steps[steps.length - 1], ctx, refuse);
+  if (ifX !== null) {
+    if (!ifX.ok) return stop(ifX);
+    steps.pop();
+    steps.push({ effects: ifX.value, replaceable: false });
     return { last: i };
   }
   const anyColor = lowerAnyColorRider(sentence, steps[steps.length - 1]);

@@ -59,7 +59,7 @@ import { GRAND_LARCENY_C_STATIC_RULES } from './grand-larceny-c';
 import { GRANT_STATIC_RULES } from './grants';
 import { GRAVEYARD_UNTARGETABLE_STATIC_RULES } from './graveyard-untargetable';
 import { GROUP_CONDITIONAL_ALSO_STATIC_RULES } from './group-conditional-also';
-import { GROUP_LOSES_STATIC_RULES } from './group-loses';
+import { GROUP_LOSES_EARLY_STATIC_RULES, GROUP_LOSES_STATIC_RULES } from './group-loses';
 import { HAND_SIZE_STATIC_RULES } from './hand-size';
 import { HASHATON_G2_STATIC_RULES } from './hashaton-group-2';
 import { HASHATON_G3_STATIC_RULES } from './hashaton-group-3';
@@ -181,6 +181,8 @@ export const STATIC_RULES = [
   ...LURE_STATIC_RULES,
   // Biotransference: "Creatures you control are artifacts in addition to their other types. The same is true for ..."
   ...CREATURES_ARE_TYPES_EVERYWHERE_RULES,
+  // Toxicrene: "All lands have \"{T}: Add one mana of any color\" and lose all other abilities.", whose first words are those of `static.permanents`.
+  ...GROUP_LOSES_EARLY_STATIC_RULES,
   ...GRANT_STATIC_RULES,
   // Multiclass Baldric: "Equipped creature has lifelink if you control a Cleric, deathtouch if ...", "As long as you have a full party, prevent all damage that would be dealt to equipped creature."
   ...ATTACHED_CONDITION_STATIC_RULES,

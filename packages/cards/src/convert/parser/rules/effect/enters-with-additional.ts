@@ -7,7 +7,7 @@ import { fail, literal, map, pattern, sequence } from '../../combinators';
 import type { IrAmount, IrFlag, IrNameArg } from '../../ir/types';
 import { positiveCount } from '../amount/index';
 import { CREATURE_TYPES } from '../noun/creature-types';
-import { defineRule, quietly, spanned } from '../registry';
+import { defineRule, family, quietly, spanned } from '../registry';
 import { type Clauses, makeClause } from './operands';
 
 const ID = 'effect.each-enters-with-additional-counters';
@@ -154,7 +154,62 @@ export const EFFECT_IF_TYPE_ENTERS_WITH_ADDITIONAL_COUNTERS = defineRule<Clauses
   },
 });
 
+const IF_X_ID = 'effect.if-x-cost-enters-with-counters-amount';
+
+/**
+ * `effect.if-x-cost-enters-with-counters-amount`: "If its mana cost contains {X}, it enters with a number of +1/+1 counters on it equal to the number of lands you control." (The First
+ * Tyrannic War; CR 107.3, 202.1, 614.1c, 122.6, 707.9b): the permanent the sentence before it put onto the battlefield enters with that many counters only when its mana cost has {X} in
+ * it. Like `effect.if-type-enters-with-additional-counters` it is not an instruction of its own: the lowering folds it into the `moveToZone` of the sentence before it
+ * (`withCountersAmount` with `ifXInManaCost`), and refuses it after anything else. Not read: another condition on the mana cost, another kind of counter, "additional", a count of
+ * counters that is not an amount, something after the amount.
+ */
+export const EFFECT_IF_X_COST_ENTERS_WITH_COUNTERS_AMOUNT = defineRule<Clauses>({
+  id: IF_X_ID,
+  family: 'effect',
+  leading: ['if'],
+  cites: [
+    'CR 107.3 (Mana Cost)',
+    'CR 202.1 (Mana Cost and Color)',
+    'CR 614.1c (Replacement Effects)',
+    'CR 122.6 (Counters)',
+  ],
+  examples: [
+    'if its mana cost contains {X}, it enters with a number of +1/+1 counters on it equal to the number of lands you control',
+    'If its mana cost contains {X}, it enters with a number of +1/+1 counters on it equal to the number of creatures you control',
+  ],
+  rejects: [
+    'if its mana cost contains {X}, it enters with a +1/+1 counter on it',
+    'if its mana cost contains {X}, it enters with a number of -1/-1 counters on it equal to the number of lands you control',
+    'if its mana cost contains {2}, it enters with a number of +1/+1 counters on it equal to the number of lands you control',
+    'if its mana cost contains {X}, it enters with a number of additional +1/+1 counters on it equal to the number of lands you control',
+    'if its mana value is 2, it enters with a number of +1/+1 counters on it equal to the number of lands you control',
+    'if its mana cost contains {X}, they enter with a number of +1/+1 counters on it equal to the number of lands you control',
+    'if its mana cost contains {X}, it enters with a number of +1/+1 counters equal to the number of lands you control',
+    'if its mana cost contains {X}, it enters with a number of +1/+1 counters on it equal to the number of lands you control and draw a card',
+    'if its mana cost contains {X}, it enters with a number of +1/+1 counters on it equal to',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      pattern(
+        /if its mana cost contains \{X\}, it enters with a number of \+1\/\+1 counters on it equal to /iu,
+      ),
+      family<IrAmount>('amount'),
+      pattern(/(?=\.|$)/u),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, amount] = r.value;
+    const span = { start: pos, end: r.pos };
+    const counter: IrNameArg = { kind: 'name', name: '+1/+1', span, rule: IF_X_ID };
+    return {
+      ok: true,
+      value: [makeClause(IF_X_ID, 'entersWithCountersAmountIfX', { amount, counter }, span)],
+      pos: r.pos,
+    };
+  },
+});
+
 export const ENTERS_WITH_ADDITIONAL_EFFECT_RULES = [
   EFFECT_EACH_ENTERS_WITH_ADDITIONAL_COUNTERS,
   EFFECT_IF_TYPE_ENTERS_WITH_ADDITIONAL_COUNTERS,
+  EFFECT_IF_X_COST_ENTERS_WITH_COUNTERS_AMOUNT,
 ].map(quietly);

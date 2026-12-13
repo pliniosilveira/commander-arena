@@ -140,6 +140,7 @@ import { cantBeSacrificed } from './sacrifice-prevention';
 import { countMatching } from './select';
 import { sourceInfo } from './source-info';
 import { createTokens } from './tokens';
+import { xSymbolCount } from './x-value';
 
 export interface MoveRequest {
   readonly object: ObjectId;
@@ -1109,6 +1110,13 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
         if (
           entry.ifSubtype !== undefined &&
           !typeViewOf(state, old).subtypes.includes(entry.ifSubtype)
+        ) {
+          continue;
+        }
+        // The First Tyrannic War (CR 107.3, 202.1, 707.9b): "if its mana cost contains {X}": the mana cost of the permanent as it enters, that of what it copies when it enters as a copy.
+        if (
+          entry.ifXInManaCost === true &&
+          xSymbolCount(copiedEntry?.characteristics.manaCost ?? entering?.manaCost ?? []) === 0
         ) {
           continue;
         }

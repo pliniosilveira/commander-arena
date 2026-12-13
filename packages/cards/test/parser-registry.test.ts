@@ -1152,6 +1152,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.players-cant-activate-loyalty-abilities': asIs,
   // Sludge Monster: the line stands alone.
   'static.group-loses-abilities-base-pt': asIs,
+  // Toxicrene: the line stands alone.
+  'static.group-has-mana-ability-and-loses-others': asIs,
   'static.opponent-search-top-only': asIs,
   // Hashaton deck, group 6 (D-377): the statement is a line of its own.
   'static.you-and-creatures-protection-chosen-type': asIs,
@@ -2116,6 +2118,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.auras-equipment-modified': spell((e) => `${cap(e)} gain hexproof until end of turn.`),
   // Stage P64 (D-217): the nouns, effects and conditions of the Vraska EDHREC deck's second group.
   'noun.token-permanents': permanent((e) => `${cap(e)} have haste.`),
+  // Deathleaper, Terror Weapon: "Creatures you control that entered this turn have double strike."
+  'noun.permanents-entered-this-turn': permanent((e) => `${cap(e)} have double strike.`),
   // D-369: "Zombie tokens you control".
   'noun.subtype-token-permanents': permanent((e) => `${cap(e)} have haste.`),
   // Arterial Alchemy: "Blood tokens you control" is the group of the Equipment kit.
@@ -3030,6 +3034,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.may-cast-this-from-graveyard': permanent((e) => `At the beginning of your upkeep, ${e}.`),
   'effect.restrict-next-combat': spell(
     (e) => `Target creature an opponent controls can't block this turn. ${cap(e)}.`,
+  ),
+  // The First Tyrannic War: the counters the card put onto the battlefield by the sentence before it enters with.
+  'effect.if-x-cost-enters-with-counters-amount': spell(
+    (e) => `You may put a creature card from your hand onto the battlefield. ${cap(e)}.`,
   ),
   'effect.if-type-enters-with-additional-counters': spell(
     (e) => `Return target creature card from your graveyard to the battlefield. ${cap(e)}.`,
