@@ -3,7 +3,7 @@
  */
 import type { Effect } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
-import { arg, type Effects, failure } from './clauses';
+import { amountArg, arg, type Effects, failure } from './clauses';
 import type { Lowering } from './types';
 
 /**
@@ -21,6 +21,28 @@ const LOOK_TOP_EXILE_FACE_DOWN_LINKED: Lowering<IrClause, Effects> = {
       faceDown: true,
       linked: true,
       lookAt: true,
+    };
+    return { ok: true, value: [effect], rule: clause.rule };
+  },
+};
+
+/**
+ * "Exile a card from the top of your library face down for each opponent you have." (Wall of Mourning; CR 406.3, 607.2a, 102.2): the engine's `exileTop` of as many cards as the controller has
+ * opponents, face down, remembered by the permanent (`linked`) with no look (the controller may not look at them). Only in an ability of a permanent.
+ */
+const EXILE_TOP_FACE_DOWN_PER_OPPONENT: Lowering<IrClause, Effects> = {
+  head: 'exileTopFaceDownPerOpponent',
+  id: 'lower.exile-top-face-down-per-opponent',
+  needs: ['effect:exileTop'],
+  lower(clause, ctx) {
+    const count = amountArg(clause, 'count', ctx);
+    if (!count.ok) return count;
+    const effect: Effect = {
+      kind: 'exileTop',
+      count: count.value,
+      faceDown: true,
+      linked: true,
+      unseen: true,
     };
     return { ok: true, value: [effect], rule: clause.rule };
   },
@@ -74,5 +96,6 @@ const CAST_LINKED_ARTIFACT_INSTANT_OR_SORCERY: Lowering<IrClause, Effects> = {
 export const AVENGERS_TRIGGERS_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   CAST_LINKED_ARTIFACT_INSTANT_OR_SORCERY,
   LOOK_TOP_EXILE_FACE_DOWN_LINKED,
+  EXILE_TOP_FACE_DOWN_PER_OPPONENT,
   CAST_LINKED_HERO_OR_NONCREATURE,
 ];

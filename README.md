@@ -166,6 +166,7 @@ The ready-made decks work without any setup:
 | Aura of Courage | A Commander precon led by Galea, Kindler of Hope. |
 | Spirit Squadron | A Commander precon led by Millicent, Restless Revenant. |
 | Buckle Up | A Commander precon led by Kotori, Pilot Prodigy. |
+| Coven Counters | A Commander precon led by Leinore, Autumn Sovereign. |
 | The Ruinous Powers | A Commander precon led by Abaddon the Despoiler. |
 | Science! | A Commander precon led by Dr. Madison Li. |
 

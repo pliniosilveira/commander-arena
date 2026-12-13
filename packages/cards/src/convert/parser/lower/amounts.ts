@@ -96,6 +96,14 @@ function statSource(
 }
 
 /**
+ * "the power of the creature that died" (Death's Presence, CR 603.10a, 608.2h): the words name the creature a dies trigger is about, so they are read only in the body of one
+ * (anywhere else "that died" is about something the text does not say, and the amount stays unread).
+ */
+function isDiedCreatureWords(of: IrNoun, ctx: LowerContext): boolean {
+  return of.det === 'triggerSubject' && /that died$/u.test(of.filter.raw ?? '') && !ctx.diesTrigger;
+}
+
+/**
  * D-586 (CR 602.2b, 701.21a): whether `amount` ("for each artifact sacrificed this way") counts what the cost of the activated ability sacrificed: the cost sacrifices one or more
  * permanents of the kind the words name (or "permanent"), and the words are not "that many" (which counts what an instruction did).
  */
@@ -183,6 +191,8 @@ export function lowerAmount(
       // CR 208.4b (Curie, Emergent Intelligence): "equal to its base power".
       const blocked = needs(amount.base === true ? 'basePowerOf' : 'powerOf');
       if (blocked !== null) return blocked;
+      if (isDiedCreatureWords(amount.of, ctx))
+        return { ok: false, needs: [], at: amount.span, rule };
       const of = statSource(amount.of, ctx, amount.span, rule);
       if (!of.ok) return of;
       return {
@@ -194,6 +204,8 @@ export function lowerAmount(
     case 'toughnessOf': {
       const blocked = needs('toughnessOf');
       if (blocked !== null) return blocked;
+      if (isDiedCreatureWords(amount.of, ctx))
+        return { ok: false, needs: [], at: amount.span, rule };
       const of = statSource(amount.of, ctx, amount.span, rule);
       if (!of.ok) return of;
       return { ok: true, value: { kind: 'toughnessOf', of: of.value }, rule };

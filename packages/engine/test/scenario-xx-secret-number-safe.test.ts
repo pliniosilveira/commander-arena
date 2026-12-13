@@ -30,7 +30,7 @@ const SAFE_EFFECT: Effect = {
           { kind: 'moveToZone', objects: { kind: 'linkedExile' }, to: 'hand' },
         ],
       },
-      else: { kind: 'exileTop', count: 1, faceDown: true, linked: true },
+      else: { kind: 'exileTop', count: 1, faceDown: true, unseen: true, linked: true },
     },
   ],
 };
@@ -47,7 +47,7 @@ const SAFE = singleFace({
     {
       kind: 'triggered',
       trigger: { kind: 'entersBattlefield', what: { kind: 'this' } },
-      effect: { kind: 'exileTop', count: 2, faceDown: true, linked: true },
+      effect: { kind: 'exileTop', count: 2, faceDown: true, unseen: true, linked: true },
     },
     {
       kind: 'activated',
@@ -142,7 +142,7 @@ describe('the card is valid', () => {
         {
           kind: 'triggered',
           trigger: { kind: 'entersBattlefield', what: { kind: 'this' } },
-          effect: { kind: 'exileTop', count: 2, faceDown: true, linked: true },
+          effect: { kind: 'exileTop', count: 2, faceDown: true, unseen: true, linked: true },
         },
       ],
     });

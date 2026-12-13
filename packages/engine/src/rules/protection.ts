@@ -91,11 +91,15 @@ export function protectedTypes(state: GameState, obj: GameObject): readonly Card
 /** The subtypes `obj` has protection from, as it has them now (CR 702.16a, 205.3m: protection from a creature type). */
 export function protectedSubtypes(state: GameState, obj: GameObject): readonly string[] {
   if (obj.zone !== 'battlefield') return [];
-  return derive(state, obj).abilities.flatMap((a) =>
-    a.kind === 'keyword' && a.keyword.kind === 'protection' && a.keyword.from === 'subtype'
-      ? a.keyword.subtypes
-      : [],
-  );
+  return derive(state, obj).abilities.flatMap((a) => {
+    if (a.kind !== 'keyword' || a.keyword.kind !== 'protection') return [];
+    if (a.keyword.from === 'subtype') return a.keyword.subtypes;
+    // Printed on the permanent: "the chosen type" is the creature type it chose as it entered (CR 607.2d).
+    if (a.keyword.from === 'chosenCreatureType' && obj.chosen?.creatureType !== undefined) {
+      return [obj.chosen.creatureType];
+    }
+    return [];
+  });
 }
 
 /** The subtypes a source has (CR 702.16a): the object as it is, or as it last existed (CR 113.7a). */

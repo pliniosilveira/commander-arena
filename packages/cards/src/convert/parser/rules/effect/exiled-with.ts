@@ -226,7 +226,7 @@ export const EFFECT_EXILE_THEM_AGAIN = defineRule<Clauses>({
 export const EFFECT_RETURN_EXILED_WITH_AT_RANDOM = defineRule<Clauses>({
   id: 'effect.return-exiled-with-at-random',
   family: 'effect',
-  leading: ['return'],
+  leading: ['return', 'put'],
   cites: [
     'CR 607.2a (Linked Abilities)',
     'CR 701.13 (Exile)',
@@ -236,6 +236,9 @@ export const EFFECT_RETURN_EXILED_WITH_AT_RANDOM = defineRule<Clauses>({
   examples: [
     "return a card exiled with ~ at random to its owner's hand",
     "return a card exiled with it at random to its owner's hand",
+    // Wall of Mourning (2021-09-24 ruling): the card is picked at random, not chosen.
+    "put a card exiled with ~ into its owner's hand",
+    "put a card exiled with it into its owner's hand",
   ],
   rejects: [
     "return a card exiled with ~ to its owner's hand",
@@ -247,13 +250,18 @@ export const EFFECT_RETURN_EXILED_WITH_AT_RANDOM = defineRule<Clauses>({
     "return a card exiled with target creature at random to its owner's hand",
     "return a card exiled with ~ at random to its owner's hand and draw a card",
     "return a card exiled with ~ at random to its owner's hand.",
+    "put a card exiled with ~ into its owner's graveyard",
+    "put two cards exiled with ~ into its owner's hand",
+    'put a card exiled with ~ into your hand',
+    "put a card exiled with ~ into its owner's hand and draw a card",
+    "put a card exiled with ~ into its owner's hand.",
   ],
   parse: single(
     'effect.return-exiled-with-at-random',
     spanned(
       pattern(
         new RegExp(
-          `return a card exiled with (?:~|it) at random to its owner['\u2019]s hand${BOUNDARY}(?!s+(?:and|then)\b)`,
+          `(?:return a card exiled with (?:~|it) at random to its owner['\u2019]s hand|put a card exiled with (?:~|it) into its owner['\u2019]s hand)${BOUNDARY}(?!['\u2019])(?!\\s+(?:and|then)\\b)`,
           'iu',
         ),
       ),

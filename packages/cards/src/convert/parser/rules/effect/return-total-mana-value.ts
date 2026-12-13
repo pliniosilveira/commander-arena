@@ -72,7 +72,59 @@ export const EFFECT_RETURN_ANY_NUMBER_TOTAL_MANA_VALUE = defineRule<Clauses>({
   },
 });
 
+const POWER_RULE = 'effect.return-any-number-other-total-power';
+
+/**
+ * `effect.return-any-number-other-total-power`: "return any number of other creature cards with total power X or less from your graveyard to the battlefield, where X is ~'s power"
+ * (Moorland Rescuer; CR 608.2d: the controller chooses as the instruction resolves, not a target; CR 208.1: the cards chosen together have a total power within the limit; CR 608.2h:
+ * X is the power the creature last had; CR 110.2a: the cards enter under the controller's control). The engine's `moveToZone` onto the battlefield of a `choose` selector over the
+ * controller's graveyard with `anyNumber`, `optional`, `other` and `totalPowerAtMost` of the power of the permanent with the ability. Not read: another definition of X, a number
+ * written instead of X, a subtype, "or more", another zone or owner, another destination, "tapped", "under ... control", a sentence that goes on.
+ */
+export const EFFECT_RETURN_ANY_NUMBER_OTHER_TOTAL_POWER = defineRule<Clauses>({
+  id: POWER_RULE,
+  family: 'effect',
+  leading: ['return'],
+  cites: [
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 208.1 (Power and Toughness)',
+    'CR 608.2h (Resolving Spells and Abilities)',
+    'CR 404.1 (Graveyard)',
+  ],
+  examples: [
+    "return any number of other creature cards with total power X or less from your graveyard to the battlefield, where X is ~'s power",
+    "return any number of other creature cards with total power x or less from your graveyard to the battlefield, where x is ~'s power",
+  ],
+  rejects: [
+    "return any number of creature cards with total power X or less from your graveyard to the battlefield, where X is ~'s power",
+    "return any number of other creature cards with total power X or more from your graveyard to the battlefield, where X is ~'s power",
+    "return any number of other creature cards with total power 4 or less from your graveyard to the battlefield, where X is ~'s power",
+    'return any number of other creature cards with total power X or less from your graveyard to the battlefield',
+    "return any number of other creature cards with total power X or less from your graveyard to the battlefield, where X is ~'s toughness",
+    "return any number of other Human cards with total power X or less from your graveyard to the battlefield, where X is ~'s power",
+    "return any number of other creature cards with total power X or less from an opponent's graveyard to the battlefield, where X is ~'s power",
+    "return any number of other creature cards with total power X or less from your graveyard to your hand, where X is ~'s power",
+    "return any number of other creature cards with total power X or less from your graveyard to the battlefield tapped, where X is ~'s power",
+    "return any number of other creature cards with total power X or less from your graveyard to the battlefield, where X is ~'s power and draw a card",
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        /return any number of other creature cards with total power x or less from your graveyard to the battlefield, where x is ~['’]s power(?![\p{L}\p{N}])(?!\s+(?:and|then)(?![\p{L}\p{N}]))/iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const { span } = r.value;
+    return {
+      ok: true,
+      value: [makeClause(POWER_RULE, 'returnAnyNumberOtherTotalPower', {}, span)],
+      pos: r.pos,
+    };
+  },
+});
+
 /** Quiet: a line this rule does not read ("Return target creature card from your graveyard to the battlefield") must stop where it always did. */
 export const RETURN_TOTAL_MANA_VALUE_EFFECT_RULES = [
   quietly(EFFECT_RETURN_ANY_NUMBER_TOTAL_MANA_VALUE),
+  quietly(EFFECT_RETURN_ANY_NUMBER_OTHER_TOTAL_POWER),
 ];

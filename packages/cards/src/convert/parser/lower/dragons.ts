@@ -111,6 +111,7 @@ export const EXILE_TOP: Lowering<IrClause, Effects> = {
           ...(random === undefined ? {} : { randomOpponent: true as const }),
           ...(faceDown?.value === true ? { faceDown: true as const } : {}),
           ...(linked?.value === true || linkedByAbility ? { linked: true as const } : {}),
+          ...(linkedByAbility ? { unseen: true as const } : {}),
           ...(lookAt?.value === true ? { lookAt: true as const } : {}),
           ...(bottom?.value === true ? { bottom: true as const } : {}),
           ...(exceptBottom?.value === true ? { exceptBottom: true as const } : {}),

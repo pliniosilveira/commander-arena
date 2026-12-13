@@ -107,7 +107,59 @@ export const EFFECT_CAST_HERO_OR_NONCREATURE_FROM_LINKED = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.exile-top-face-down-per-opponent`: "exile a card from the top of your library face down for each opponent you have" (Wall of Mourning; CR 406.3, 701.13, 607.2a, 102.2): the
+ * controller exiles, one after the other, as many cards from the top of their library, face down, as they have opponents still in the game (CR 102.2, 102.3: at 3 or 4 seats, as many as are
+ * left); the permanent whose ability it is remembers them, and nobody may look at them. The engine's `exileTop` with an `opponentCount`, `faceDown` and `linked`. Only in an ability of a
+ * permanent. Not read: another number, "each opponent" alone, another library, face up, "you may", a trailing instruction.
+ */
+export const EFFECT_EXILE_TOP_FACE_DOWN_PER_OPPONENT = defineRule<Clauses>({
+  id: 'effect.exile-top-face-down-per-opponent',
+  family: 'effect',
+  leading: ['exile'],
+  cites: [
+    'CR 406.3 (Exile)',
+    'CR 701.13 (Exile)',
+    'CR 607.2a (Linked Abilities)',
+    'CR 102.2 (Players)',
+  ],
+  examples: ['exile a card from the top of your library face down for each opponent you have'],
+  rejects: [
+    'exile a card from the top of your library for each opponent you have',
+    'exile a card from the top of your library face down',
+    'exile a card from the top of your library face down for each opponent',
+    "exile a card from the top of target opponent's library face down for each opponent you have",
+    'exile two cards from the top of your library face down for each opponent you have',
+    'exile a card from the top of your library face down for each opponent you have and draw a card',
+    'exile a card from the top of your library face down for each opponent you have, then',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.exile-top-face-down-per-opponent';
+    const body = pattern(
+      new RegExp(
+        `exile a card from the top of your library face down for each opponent you have${BOUNDARY}(?!,| and\\b| then\\b)`,
+        'iu',
+      ),
+    )(ctx, pos);
+    if (!body.ok) return body;
+    const span = { start: pos, end: body.pos };
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          id,
+          'exileTopFaceDownPerOpponent',
+          { count: { kind: 'opponentCount', span } },
+          span,
+        ),
+      ],
+      pos: body.pos,
+    };
+  },
+});
+
 export const AVENGERS_TRIGGERS_EFFECT_RULES = [
   EFFECT_LOOK_TOP_TWO_THEN_EXILE_FACE_DOWN,
+  EFFECT_EXILE_TOP_FACE_DOWN_PER_OPPONENT,
   EFFECT_CAST_HERO_OR_NONCREATURE_FROM_LINKED,
 ].map(quietly);

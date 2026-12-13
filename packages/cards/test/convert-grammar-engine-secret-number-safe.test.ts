@@ -65,7 +65,7 @@ describe('Expert-Level Safe as the grammar reads it', () => {
     expect(abilities[0]).toMatchObject({
       kind: 'triggered',
       trigger: { kind: 'entersBattlefield', what: { kind: 'this' } },
-      effect: { kind: 'exileTop', count: 2, faceDown: true, linked: true },
+      effect: { kind: 'exileTop', count: 2, faceDown: true, unseen: true, linked: true },
     });
     expect(abilities[1]).toMatchObject({
       kind: 'activated',
@@ -90,7 +90,7 @@ describe('Expert-Level Safe as the grammar reads it', () => {
                 { kind: 'moveToZone', objects: { kind: 'linkedExile' }, to: 'hand' },
               ],
             },
-            else: { kind: 'exileTop', count: 1, faceDown: true, linked: true },
+            else: { kind: 'exileTop', count: 1, faceDown: true, unseen: true, linked: true },
           },
         ],
       },

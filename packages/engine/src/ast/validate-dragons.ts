@@ -113,6 +113,12 @@ export function checkDragonsEffect(
           );
         }
       }
+      if (e.unseen !== undefined) {
+        if (e.unseen !== true) issue(out, `${path}.unseen`, 'unseen must be true when present');
+        if (e.linked !== true || e.faceDown !== true || e.lookAt === true) {
+          issue(out, `${path}.unseen`, 'unseen needs linked and faceDown, and no lookAt');
+        }
+      }
       if (e.lookAt !== undefined) {
         if (e.lookAt !== true) issue(out, `${path}.lookAt`, 'lookAt must be true when present');
         // Ugin, the Ineffable (CR 406.3): "exile the top card of your library face down and look at it": face down, from the controller's own library, with no link.
@@ -134,23 +140,20 @@ export function checkDragonsEffect(
       if (e.linked !== undefined) {
         if (e.linked !== true) issue(out, `${path}.linked`, 'linked must be true when present');
         // Lobelia, Defender of Bag End (CR 607.2a, 406.3): the cards of each opponent's library, face down, which the controller looked at (`lookAt`).
-        const faceDownLooked = e.faceDown === true && e.lookAt === true;
-        // Expert-Level Safe (CR 607.2a, 406.3): "exile the top two cards of your library face down": the controller's own library, face down, which nobody looked at.
-        const ownFaceDown = e.faceDown === true && e.from === undefined && e.lookAt === undefined;
+        // Wall of Mourning (CR 406.3, 607.2a): the controller's own library, face down and not looked at.
+        const faceDownLooked =
+          e.faceDown === true &&
+          (e.lookAt === true ||
+            (e.unseen === true && e.from === undefined && e.randomOpponent === undefined));
         // Share the Spoils (CR 607.2a): "exile the top card of each player's library" and "of their library" (the player who played the card) with the cards exiled with the permanent, face up.
         const eachFaceUp =
           e.faceDown !== true &&
           (kindOf(e.from) === 'eachPlayer' || kindOf(e.from) === 'triggerPlayer');
-        if (
-          !faceDownLooked &&
-          !ownFaceDown &&
-          !eachFaceUp &&
-          (e.faceDown === true || e.from !== undefined)
-        ) {
+        if (!faceDownLooked && !eachFaceUp && (e.faceDown === true || e.from !== undefined)) {
           issue(
             out,
             `${path}.linked`,
-            'a linked exile of the top cards is face up and from the controller’s own library, or face down and looked at (lookAt), or face down from the controller’s own library',
+            'a linked exile of the top cards is face up and from the controller’s own library, face down and unseen (unseen), or face down and looked at (lookAt)',
           );
         }
         // Scarlet Witch, Chaotic Avenger (CR 607.2a, 406.3): "look at the top two cards of your library, then exile them face down": the controller's own library, with `from` left out.
