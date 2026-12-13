@@ -4,10 +4,11 @@
  * rest on the bottom of their library in a random order." The engine runs `shuffleOwnedRevealUntil` (rules/shuffle-owned-until.ts); only the words are new. The two sentences are kept
  * together by the segmenter (`segment-reveal-until.ts`).
  */
-import { fail, pattern } from '../../combinators';
-import type { IrNoun } from '../../ir/types';
-import { defineRule, quietly } from '../registry';
-import { type Clauses, makeClause } from './operands';
+import { fail, literal, optional, pattern, satisfy, sequence } from '../../combinators';
+import type { IrNoun, IrToken } from '../../ir/types';
+import { defineRule, family, quietly } from '../registry';
+import { TOKEN_QUOTED_ABILITY } from '../static/quoted';
+import { type Clauses, makeClause, single } from './operands';
 
 const ID = 'effect.each-player-shuffles-owned-reveals-until';
 const TYPE = '(artifact|creature|enchantment|land|planeswalker)';
@@ -112,6 +113,75 @@ export const EFFECT_EACH_PLAYER_SHUFFLES_OWNED_REVEALS_UNTIL = defineRule<Clause
   },
 });
 
+const ID_AURAS = 'effect.for-each-target-create-aura-token';
+
+/**
+ * `effect.for-each-target-create-aura-token`: "For each of up to X target creatures, create a red Aura enchantment token named Smoke Blessing attached to that creature. Those tokens have
+ * enchant creature and \"...\"" (Smoke Spirits' Aid; CR 608.2c, 303.4f, 111.2, 702.5a: one Aura token is created for each target chosen, attached to it; the controller of the spell
+ * owns them). The engine's `createToken` of the custom Aura token with `attachToEach` and a target slot of up to X creatures. The two sentences are kept together by the segmenter
+ * (`segment-aura-tokens.ts`). Not read: a number of targets other than "up to X", something other than creatures, another place for the token than "that creature", a count other than one
+ * token for each, "the token" for "those tokens", an enchant ability other than "enchant creature", more after it.
+ */
+export const EFFECT_FOR_EACH_TARGET_CREATE_AURA_TOKEN = defineRule<Clauses>({
+  id: ID_AURAS,
+  family: 'effect',
+  leading: ['for'],
+  cites: [
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 303.4f (Auras)',
+    'CR 111.2 (Tokens)',
+    'CR 702.5a (Enchant)',
+  ],
+  examples: [
+    'for each of up to X target creatures, create a red Aura enchantment token named Smoke Blessing attached to that creature. Those tokens have enchant creature and "When enchanted creature dies, it deals 1 damage to its controller and you create a Treasure token."',
+    'for each of up to X target creatures, create a white Aura enchantment token named Contract attached to that creature. Those tokens have enchant creature',
+  ],
+  rejects: [
+    'for each of up to X target creatures, create a red Aura enchantment token named Smoke Blessing attached to that creature',
+    'for each of up to two target creatures, create a red Aura enchantment token named Smoke Blessing attached to that creature. Those tokens have enchant creature',
+    'for each of X target creatures, create a red Aura enchantment token named Smoke Blessing attached to that creature. Those tokens have enchant creature',
+    'for each of up to X target permanents, create a red Aura enchantment token named Smoke Blessing attached to that creature. Those tokens have enchant creature',
+    'for each of up to X target creatures, create a red Aura enchantment token named Smoke Blessing attached to it. Those tokens have enchant creature',
+    'for each of up to X target creatures, create two red Aura enchantment tokens named Smoke Blessing attached to that creature. Those tokens have enchant creature',
+    'for each of up to X target creatures, create a red Aura enchantment token named Smoke Blessing attached to that creature. Those tokens have enchant land',
+    'for each of up to X target creatures, create a red Aura enchantment token named Smoke Blessing attached to that creature. The token has enchant creature',
+    'for each of up to X target creatures, create a red Aura enchantment token named Smoke Blessing attached to that creature. Those tokens have enchant creature. Draw a card',
+  ],
+  parse: single(
+    ID_AURAS,
+    sequence(
+      literal('for each of '),
+      satisfy(
+        family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
+        (noun) =>
+          noun.det === 'target' &&
+          noun.plural &&
+          noun.upTo &&
+          noun.count?.kind === 'x' &&
+          noun.filter.types?.length === 1 &&
+          noun.filter.types[0] === 'creature',
+      ),
+      literal(', create '),
+      family<IrToken>('token', { only: ['token.aura'] }),
+      literal(' attached to that creature. Those tokens have enchant creature'),
+      optional(sequence(literal(' and '), TOKEN_QUOTED_ABILITY), null),
+    ),
+    ([, hosts, , token, , rider]) => ({
+      verb: 'createToken',
+      args: {
+        token: {
+          ...token,
+          enchantsCreature: true,
+          ...(rider === null ? {} : { abilities: [rider[1]] }),
+        },
+        attachTo: hosts,
+        eachTarget: { kind: 'flag', value: true, span: token.span, rule: ID_AURAS },
+      },
+    }),
+  ),
+});
+
 export const UPGRADES_SORCERIES_EFFECT_RULES = [
   EFFECT_EACH_PLAYER_SHUFFLES_OWNED_REVEALS_UNTIL,
+  EFFECT_FOR_EACH_TARGET_CREATE_AURA_TOKEN,
 ].map(quietly);

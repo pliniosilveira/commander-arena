@@ -8731,6 +8731,12 @@ export type Effect =
          */
         | { readonly kind: 'moved' };
       /**
+       * "For each of up to X target creatures, create a red Aura enchantment token named Smoke Blessing attached to that creature." (Smoke Spirits' Aid; CR 608.2c, 608.2b, 303.4f, 111.2): `attachTo`
+       * is a target slot with any number of targets, and `count` tokens are created for each of the targets still legal as the effect resolves, in the order they were chosen, each attached to its
+       * own target (one the Aura could not legally enchant gets none, CR 303.4g). `moved` names every token created. Only with `attachTo` of kind `target`.
+       */
+      readonly attachToEach?: true;
+      /**
        * "Create a 2/2 colorless Spirit creature token. When that token leaves the battlefield, put the exiled card into your hand." (Ugin, the Ineffable; CR 603.7, 603.7c, 603.7e,
        * 603.6c): for each token created, a delayed triggered ability of the controller of the effect, about that token only, that triggers the first time it leaves the battlefield
        * (whoever controls it then, whatever became of the source) and puts the cards the effect before this one exiled (`moved`, bound as the ability is created) into their owner's

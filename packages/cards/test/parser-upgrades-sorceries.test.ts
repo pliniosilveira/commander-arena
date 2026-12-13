@@ -51,3 +51,70 @@ describe('"Each player shuffles all creatures they own into their library. Each 
     }
   });
 });
+
+const SMOKE =
+  'For each of up to X target creatures, create a red Aura enchantment token named Smoke Blessing attached to that creature. Those tokens have enchant creature and "When enchanted creature dies, it deals 1 damage to its controller and you create a Treasure token."';
+
+describe('"For each of up to X target creatures, create a red Aura enchantment token named Smoke Blessing attached to that creature. Those tokens have enchant creature and ..."', () => {
+  test('the real line: the engine createToken of the custom Aura, attached to each of up to X creatures', () => {
+    const spell = read(SMOKE, 'sorcery').spell;
+    expect(spell?.targets).toEqual([
+      {
+        id: 't1',
+        what: { kind: 'object', filter: { zone: 'battlefield', types: ['creature'] } },
+        countX: true,
+        min: 0,
+      },
+    ]);
+    expect(spell?.x).toBe(true);
+    expect(spell?.effect).toMatchObject({
+      kind: 'createToken',
+      count: 1,
+      attachTo: { kind: 'target', id: 't1' },
+      attachToEach: true,
+      token: {
+        kind: 'custom',
+        definition: {
+          name: 'Smoke Blessing',
+          types: ['enchantment'],
+          subtypes: ['Aura'],
+          colors: ['R'],
+          abilities: [
+            { kind: 'keyword', keyword: { kind: 'enchant', filter: { types: ['creature'] } } },
+            {
+              kind: 'triggered',
+              trigger: { kind: 'dies', what: { kind: 'attached' } },
+            },
+          ],
+        },
+      },
+    });
+  });
+
+  test('the enchant line alone is read too, with no ability of its own', () => {
+    const spell = read(
+      'For each of up to X target creatures, create a red Aura enchantment token named Smoke Blessing attached to that creature. Those tokens have enchant creature.',
+      'sorcery',
+    ).spell;
+    expect(spell?.effect).toMatchObject({ kind: 'createToken', attachToEach: true });
+  });
+
+  test('near misses are dropped, never half read', () => {
+    for (const text of [
+      SMOKE.replace('up to X target', 'up to two target'),
+      SMOKE.replace('up to X target', 'X target'),
+      SMOKE.replace('target creatures', 'target permanents'),
+      SMOKE.replace('attached to that creature', 'attached to it'),
+      SMOKE.replace(
+        'create a red Aura enchantment token',
+        'create two red Aura enchantment tokens',
+      ),
+      SMOKE.replace('Those tokens have enchant creature', 'Those tokens have enchant land'),
+      SMOKE.replace('Those tokens have', 'The token has'),
+      SMOKE.replace('For each of up to X target creatures, create', 'Create'),
+    ]) {
+      expect(read(text, 'sorcery').spell?.effect, text).toBeUndefined();
+      expect(dropped(text, 'sorcery'), text).toBeDefined();
+    }
+  });
+});

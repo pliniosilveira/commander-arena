@@ -5334,34 +5334,36 @@ function runEffect(
       }
       // CR 303.4f, 303.4g (issue 89): "create an Aura token attached to target creature": the Aura enters attached to the object the effect names, which is not a choice of its
       // controller; when it could not legally be attached to that object (its enchant ability, protection; CR 303.4i) or the object is gone, the token is not created.
-      let attachHost: ObjectId | undefined;
+      // CR 608.2c, 608.2b (Smoke Spirits' Aid): with `attachToEach`, "for each of up to X target creatures, create an Aura token attached to that creature": the targets of the slot still legal
+      // are the hosts, in the order they were chosen, and each gets its own token(s); one that cannot be enchanted (protection, hexproof does not matter: the Aura is not targeted) gets none.
+      let attachHosts: (ObjectId | undefined)[] = [undefined];
       if (effect.attachTo !== undefined) {
-        attachHost = resolveObjects(state, effect.attachTo, ctx, targets)[0];
-        if (
-          attachHost === undefined ||
-          !auraTokenCanEnterAttached(state, creators[0] ?? res.controller, described, attachHost)
-        ) {
-          return done(state);
-        }
-      }
-      for (const seat of creators) {
-        // D-221 (CR 616.1): the replacement effects of the creation are settled with the creator's answers; then the tokens are made, those that ask (D-185:
-        // a choice, riot, devour, a land copy's question) one instruction each.
-        const made = makeSettled(
-          next,
-          res,
-          seat,
-          [{ definition, count, original: true }],
-          effect.tapped === true,
-          flow,
-          effect.token.kind === 'copyOf' && effect.token.embalmed === true,
-          attachHost,
+        const named = resolveObjects(state, effect.attachTo, ctx, targets);
+        attachHosts = (effect.attachToEach === true ? named : named.slice(0, 1)).filter((host) =>
+          auraTokenCanEnterAttached(state, creators[0] ?? res.controller, described, host),
         );
-        if (made.kind === 'asked') return asking(state, made);
-        next = made.state;
-        events.push(...made.events);
-        front.push(...made.front);
-        created = [...created, ...made.created];
+        if (attachHosts.length === 0) return done(state);
+      }
+      for (const attachHost of attachHosts) {
+        for (const seat of creators) {
+          // D-221 (CR 616.1): the replacement effects of the creation are settled with the creator's answers; then the tokens are made, those that ask (D-185:
+          // a choice, riot, devour, a land copy's question) one instruction each.
+          const made = makeSettled(
+            next,
+            res,
+            seat,
+            [{ definition, count, original: true }],
+            effect.tapped === true,
+            flow,
+            effect.token.kind === 'copyOf' && effect.token.embalmed === true,
+            attachHost,
+          );
+          if (made.kind === 'asked') return asking(state, made);
+          next = made.state;
+          events.push(...made.events);
+          front.push(...made.front);
+          created = [...created, ...made.created];
+        }
       }
       // CR 701.16a (issue 128): each time the keyword action "investigate" was done is an event, however the Clue made was replaced.
       if (effect.investigate === true) {

@@ -7914,6 +7914,9 @@ function checkAuraTokenAttachment(
         ? TOKEN_PRESETS[e.token.preset]
         : undefined;
   const isAura = definition?.subtypes?.includes('Aura') === true;
+  if (e.attachToEach !== undefined && (e.attachToEach !== true || e.attachTo?.kind !== 'target')) {
+    issue(out, `${path}.attachToEach`, 'attachToEach goes with an attachTo that is a target');
+  }
   if (e.attachTo === undefined) {
     if (isAura) {
       issue(out, `${path}.attachTo`, 'an Aura token is created attached to a target: name it');

@@ -43,3 +43,37 @@ describe('Collision of Realms', () => {
     g.expect.invariants();
   });
 });
+
+describe("Smoke Spirits' Aid", () => {
+  const smoke = real("Smoke Spirits' Aid");
+
+  test('it is valid', () => {
+    expect(validateCard(smoke)).toEqual([]);
+  });
+
+  test('three seats: a token attached to each target, and the Aura it dies with pays the Treasure to the caster', () => {
+    const g = scenario({ seats: 3 })
+      .define(smoke)
+      .seat(0)
+      .hand(smoke.name, 'Lightning Bolt')
+      .pool('RRRRRRRR')
+      .battlefield('Grizzly Bears', { label: 'bears0' })
+      .seat(1)
+      .battlefield('Grizzly Bears', { label: 'bears1' })
+      .seat(2)
+      .battlefield('Grizzly Bears', { label: 'bears2' })
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).cast(smoke.name, { x: 3, targets: ['bears0', 'bears1', 'bears2'], pay: true });
+    g.passAll();
+    expect(g.find({ name: 'Smoke Blessing' })).toHaveLength(3);
+    const life = g.state.seats[1]?.life ?? 0;
+    g.act(0).cast('Lightning Bolt', { targets: ['bears1'], pay: true });
+    g.passAll();
+    g.passAll();
+    expect(g.state.seats[1]?.life).toBe(life - 1);
+    expect(g.find({ name: 'Treasure', seat: 0 })).toHaveLength(1);
+    expect(g.find({ name: 'Smoke Blessing' })).toHaveLength(2);
+    g.expect.invariants();
+  });
+});

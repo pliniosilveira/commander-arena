@@ -4063,7 +4063,17 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
   // CR 303.4f, 111.4 (issue 89): "a white Aura enchantment token named Contract attached to target creature ... The token has enchant creature": an Aura token, created attached to the
   // target the text names; it is not a creature and has no power or toughness.
   if (token.subtypes?.includes('Aura') === true || token.enchantsCreature === true) {
-    return lowerAuraToken(clause, token, count.value, entersTapped, by, colors, types, ctx);
+    return lowerAuraToken(
+      clause,
+      token,
+      count.value,
+      entersTapped,
+      by,
+      colors,
+      types,
+      ctx,
+      arg(clause, 'eachTarget')?.kind === 'flag',
+    );
   }
   const creature = types.includes('creature');
   // D-543 (CR 208.2a, 604.3): a token with no numbers has a characteristic-defining ability in its quotes that defines both ("Beau's power and toughness are each equal

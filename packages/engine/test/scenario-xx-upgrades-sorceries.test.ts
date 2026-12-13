@@ -166,3 +166,96 @@ describe('each player shuffles their creatures into their library, those who shu
     g.expect.invariants();
   });
 });
+
+describe('for each of up to X target creatures, create an Aura token attached to that creature (CR 608.2c, 303.4f)', () => {
+  const BLESS = 'SYNTHETIC Blessing Round';
+  const BLESSING = 'Smoke Blessing';
+  const BOLT = 'Lightning Bolt';
+  /** The objects attached to the creature `host`. */
+  const attachedTo = (g: ScenarioGame, host: string): string[] =>
+    g.state.battlefield.filter((id) => g.state.objects[id]?.attachedTo === g.id(host));
+
+  test('the card is valid, and attachToEach goes only with an attachTo that is a target', () => {
+    const card = syntheticCard(BLESS);
+    expect(validateCard(card)).toEqual([]);
+    const face = card.faces[0];
+    const effect = face?.spell?.effect;
+    if (face?.spell === undefined || effect?.kind !== 'createToken') throw new Error('shape');
+    const without = { ...effect, attachTo: { kind: 'moved' as const } };
+    const broken = {
+      ...card,
+      faces: [{ ...face, spell: { ...face.spell, effect: without } }],
+    };
+    expect(validateCard(broken).length).toBeGreaterThan(0);
+  });
+
+  function setup(seats: number) {
+    let b = scenario({ seats })
+      .seat(0)
+      .hand(BLESS, BOLT)
+      .pool('RRRRRRRR')
+      .battlefield(BEARS, { label: 'bears0' })
+      .library(...LANDS);
+    for (let i = 1; i < seats; i += 1) {
+      b = b
+        .seat(i)
+        .battlefield(BEARS, { label: `bears${i}` })
+        .library(...LANDS);
+    }
+    return b.at('precombatMain', { active: 0, turn: 3 }).build();
+  }
+
+  test('one token for each target, each attached to its own creature, whoever controls it', () => {
+    const g = setup(3);
+    g.act(0).cast(BLESS, { x: 3, targets: ['bears0', 'bears1', 'bears2'], pay: true });
+    g.passAll();
+    expect(g.find({ name: BLESSING })).toHaveLength(3);
+    for (const host of ['bears0', 'bears1', 'bears2']) expect(attachedTo(g, host)).toHaveLength(1);
+    // Every token is the caster's, not the controller of the creature it enchants (CR 111.2).
+    for (const b of g.find({ name: BLESSING })) expect(g.state.objects[b.id]?.controller).toBe(0);
+    g.expect.invariants();
+  });
+
+  test('up to X: fewer targets than X, or none, make fewer tokens', () => {
+    const g = setup(3);
+    g.act(0).cast(BLESS, { x: 3, targets: ['bears1'], pay: true });
+    g.passAll();
+    expect(g.find({ name: BLESSING })).toHaveLength(1);
+    expect(attachedTo(g, 'bears1')).toHaveLength(1);
+    const none = setup(2);
+    none.act(0).cast(BLESS, { x: 0, pay: true });
+    none.passAll();
+    expect(none.find({ name: BLESSING })).toHaveLength(0);
+    none.expect.zone(BLESS, 'graveyard', { seat: 0 });
+  });
+
+  test('a target that is gone as the spell resolves gets no token; the others do', () => {
+    const g = setup(3);
+    g.act(0).cast(BLESS, { x: 2, targets: ['bears1', 'bears2'], pay: true });
+    // In response the creature of seat 2 dies (Lightning Bolt from seat 0).
+    g.act(0).cast(BOLT, { targets: ['bears2'], pay: true });
+    g.passAll();
+    g.passAll();
+    expect(g.find({ name: BLESSING })).toHaveLength(1);
+    expect(attachedTo(g, 'bears1')).toHaveLength(1);
+  });
+
+  test('when the enchanted creature dies it deals 1 damage to its controller and the Aura’s controller makes a Treasure', () => {
+    const g = setup(3);
+    g.act(0).cast(BLESS, { x: 3, targets: ['bears0', 'bears1', 'bears2'], pay: true });
+    g.passAll();
+    const life = [0, 1, 2].map((s) => g.state.seats[s]?.life ?? 0);
+    g.act(0).cast(BOLT, { targets: ['bears2'], pay: true });
+    g.passAll();
+    g.passAll();
+    // Seat 2 controlled the creature that died (and it deals the damage to them); seat 0 controls the Aura and gets the Treasure.
+    expect(g.state.seats[2]?.life).toBe((life[2] ?? 0) - 1);
+    expect(g.state.seats[0]?.life).toBe(life[0]);
+    expect(g.state.seats[1]?.life).toBe(life[1]);
+    expect(g.find({ name: 'Treasure', seat: 0 })).toHaveLength(1);
+    expect(g.find({ name: 'Treasure', seat: 2 })).toHaveLength(0);
+    // The Aura went to the graveyard with its creature; the other two stay.
+    expect(g.find({ name: BLESSING })).toHaveLength(2);
+    g.expect.invariants();
+  });
+});
