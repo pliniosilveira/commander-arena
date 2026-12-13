@@ -63,67 +63,75 @@ const KEYWORD_LIST: Parser<Effects> = map(
  * (costs and a body of one clause), which the lowering turns into the engine's mana ability, the only
  * kind a static ability can give. The same phrase rules as the ability's own text read each part.
  */
-export const QUOTED_MANA: Parser<Effects> = (ctx, pos) => {
-  const r = sequence(
-    pattern(/["“]/u),
-    separatedBy1(family<IrCost>('cost'), literal(', ')),
-    literal(': '),
-    family<readonly IrClause[]>('effect', { only: ['effect.add-mana'] }),
-    literal('.'),
-    // Prismari deck, group 2 (D-658, CR 106.6, 613.1f): "Spend this mana only to cast an instant or sorcery spell." is the second sentence of the granted mana ability, which the engine's
-    // `spendOnly` of the mana ability says (the lowering of a mana ability reads it as it does for the ability of a card).
-    optional(
-      sequence(
-        literal(' '),
-        family<readonly IrClause[]>('effect', {
-          only: ['effect.spend-only', 'effect.spend-only-x-cost'],
-        }),
-        literal('.'),
+export const QUOTED_MANA: Parser<Effects> = (ctx, pos) => quotedMana(true)(ctx, pos);
+
+/**
+ * `QUOTED_MANA`, with or without the period inside the quotes: the Oracle text of Toxicrene ends the granted ability with none ("{T}: Add one mana of any color" and lose all other
+ * abilities). Without it, the ability is one sentence only.
+ */
+export const quotedMana =
+  (periodInside: boolean): Parser<Effects> =>
+  (ctx, pos) => {
+    const r = sequence(
+      pattern(/["“]/u),
+      separatedBy1(family<IrCost>('cost'), literal(', ')),
+      literal(': '),
+      family<readonly IrClause[]>('effect', { only: ['effect.add-mana'] }),
+      periodInside ? literal('.') : optional(literal('.'), null),
+      // Prismari deck, group 2 (D-658, CR 106.6, 613.1f): "Spend this mana only to cast an instant or sorcery spell." is the second sentence of the granted mana ability, which the engine's
+      // `spendOnly` of the mana ability says (the lowering of a mana ability reads it as it does for the ability of a card).
+      optional(
+        sequence(
+          literal(' '),
+          family<readonly IrClause[]>('effect', {
+            only: ['effect.spend-only', 'effect.spend-only-x-cost'],
+          }),
+          literal('.'),
+        ),
+        null,
       ),
-      null,
-    ),
-    // Harold and Bob, First Numens (CR 122.1i, 605.3b): "{T}: Add three mana of any one color. You get two rad counters.": the mana ability's extra effect on you is its own sentence.
-    optional(
-      sequence(
-        literal(' '),
-        family<readonly IrClause[]>('effect', { only: ['effect.player'] }),
-        literal('.'),
+      // Harold and Bob, First Numens (CR 122.1i, 605.3b): "{T}: Add three mana of any one color. You get two rad counters.": the mana ability's extra effect on you is its own sentence.
+      optional(
+        sequence(
+          literal(' '),
+          family<readonly IrClause[]>('effect', { only: ['effect.player'] }),
+          literal('.'),
+        ),
+        null,
       ),
-      null,
-    ),
-    pattern(/["”]/u),
-  )(ctx, pos);
-  if (!r.ok) return r;
-  // The normalizer writes both "this land" and the card's own name as `~`, so inside the quotes `~` is the granted permanent or the card that
-  // grants ("Sacrifice ~"). Stage P36 (D-178): it is read as the permanent that has the ability, and the lowering refuses a group when the
-  // card names itself inside a quotation, where `~` could be the card (`LowerContext.namedInQuotes`).
-  const [, costs, , clauses, , spend, also] = r.value;
-  const span = { start: pos + 1, end: r.pos - 1 };
-  const sentence = { kind: 'sentence' as const, clauses, span, rule: 'body.sentence' };
-  const spendSentence =
-    spend === null
-      ? []
-      : [{ kind: 'sentence' as const, clauses: spend[1], span, rule: 'body.sentence' }];
-  const alsoSentence =
-    also === null
-      ? []
-      : [{ kind: 'sentence' as const, clauses: also[1], span, rule: 'body.sentence' }];
-  const ability = {
-    kind: 'activated' as const,
-    costs,
-    body: {
-      kind: 'body' as const,
-      sentences: [sentence, ...spendSentence, ...alsoSentence],
+      pattern(/["”]/u),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    // The normalizer writes both "this land" and the card's own name as `~`, so inside the quotes `~` is the granted permanent or the card that
+    // grants ("Sacrifice ~"). Stage P36 (D-178): it is read as the permanent that has the ability, and the lowering refuses a group when the
+    // card names itself inside a quotation, where `~` could be the card (`LowerContext.namedInQuotes`).
+    const [, costs, , clauses, , spend, also] = r.value;
+    const span = { start: pos + 1, end: r.pos - 1 };
+    const sentence = { kind: 'sentence' as const, clauses, span, rule: 'body.sentence' };
+    const spendSentence =
+      spend === null
+        ? []
+        : [{ kind: 'sentence' as const, clauses: spend[1], span, rule: 'body.sentence' }];
+    const alsoSentence =
+      also === null
+        ? []
+        : [{ kind: 'sentence' as const, clauses: also[1], span, rule: 'body.sentence' }];
+    const ability = {
+      kind: 'activated' as const,
+      costs,
+      body: {
+        kind: 'body' as const,
+        sentences: [sentence, ...spendSentence, ...alsoSentence],
+        span,
+        rule: 'body',
+      },
+      restrictions: [],
       span,
-      rule: 'body',
-    },
-    restrictions: [],
-    span,
-    rule: 'ability.activated',
+      rule: 'ability.activated',
+    };
+    const quoted = { kind: 'quoted' as const, ability, span, rule: 'static.quoted-ability' };
+    return { ok: true, value: [{ kind: 'grantAbility', ability: quoted }], pos: r.pos };
   };
-  const quoted = { kind: 'quoted' as const, ability, span, rule: 'static.quoted-ability' };
-  return { ok: true, value: [{ kind: 'grantAbility', ability: quoted }], pos: r.pos };
-};
 
 /** `"Sacrifice ~: Draw a card."`: any other granted ability in quotes, kept as its text (not read). */
 const QUOTED: Parser<Effects> = map(

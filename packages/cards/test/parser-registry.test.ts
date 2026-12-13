@@ -1148,6 +1148,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.players-cant-activate-loyalty-abilities': asIs,
   // Sludge Monster: the line stands alone.
   'static.group-loses-abilities-base-pt': asIs,
+  // Toxicrene: the line stands alone.
+  'static.group-has-mana-ability-and-loses-others': asIs,
   'static.opponent-search-top-only': asIs,
   // Hashaton deck, group 6 (D-377): the statement is a line of its own.
   'static.you-and-creatures-protection-chosen-type': asIs,
