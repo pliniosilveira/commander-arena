@@ -282,6 +282,7 @@ import { SYNTHETIC_UNBOUND_I_LIST } from './synthetic-unbound-i';
 import { SYNTHETIC_UNLEASH_LIST } from './synthetic-unleash';
 import { SYNTHETIC_UNLESS_EACH_LIST } from './synthetic-unless-each';
 import { SYNTHETIC_UNTIL_LEAVES_LIST } from './synthetic-until-leaves';
+import { SYNTHETIC_UPGRADES_SORCERIES_LIST } from './synthetic-upgrades-sorceries';
 import { SYNTHETIC_UPKEEP_LIST } from './synthetic-upkeep';
 import { SYNTHETIC_URZA_LANDS_LIST } from './synthetic-urza-lands';
 import { SYNTHETIC_VEHICLE_LIST } from './synthetic-vehicles';
@@ -594,6 +595,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_SQUIRREL_G1_LIST,
   ...SYNTHETIC_CATS_DOGS_G3_LIST,
   ...SYNTHETIC_CATS_DOGS_G5_LIST,
+  ...SYNTHETIC_UPGRADES_SORCERIES_LIST,
   ...SYNTHETIC_CANT_SACRIFICE_LIST,
   ...SYNTHETIC_CAST_ONCE_LIST,
   ...SYNTHETIC_COUNTERS_PLUS_LIST,

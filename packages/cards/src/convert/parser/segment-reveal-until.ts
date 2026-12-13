@@ -14,3 +14,15 @@ export const REVEAL_UNTIL_TRIPLE_JOINS: readonly (readonly [RegExp, RegExp, RegE
     /^that player puts the rest of the revealed cards into their graveyard\.$/i,
   ],
 ];
+
+/**
+ * Collision of Realms (CR 701.24, 701.20a, 608.2c): "Each player shuffles all creatures they own into their library. Each player who shuffled a nontoken creature into their library this
+ * way reveals cards ... until they reveal a creature card, then puts that card onto the battlefield and the rest on the bottom of their library in a random order." The second sentence
+ * is about what the first shuffled, so the two are one instruction (`effect.each-player-shuffles-owned-reveals-until`).
+ */
+export const REVEAL_UNTIL_PAIR_JOINS: readonly (readonly [RegExp, RegExp])[] = [
+  [
+    /(?:^|, )each player shuffles all [a-z]+s they own into their library\.$/i,
+    /^each player who shuffled an? nontoken [a-z]+ into their library this way reveals cards from the top of their library until they reveal an? [a-z]+ card, then puts that card onto the battlefield and the rest on the bottom of their library in a random order\.$/i,
+  ],
+];

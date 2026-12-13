@@ -933,6 +933,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseOnePerOpponentDestroy',
     // Warp World: "Each player shuffles all permanents they own into their library, then reveals that many cards ... "
     'shuffleOwnedRevealPut',
+    // Collision of Realms: "Each player shuffles all creatures they own into their library. Each player who shuffled a nontoken creature ... reveals cards ... until ..."
+    'shuffleOwnedRevealUntil',
     // Disorienting Choice: "For each permanent chosen this way, its controller may exile it."
     'controllersMayExile',
     // D-151: "exile the top card of your library. You may play that card this turn" (CR 701.13, 601.2, 305.1).
@@ -2777,6 +2779,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attacking',
     // Issue 89: an Aura token that enters attached to a target (`createToken.attachTo`).
     'attached',
+    // Smoke Spirits' Aid: "For each of up to X target creatures, create an Aura token attached to that creature" (CR 608.2c): `createToken.attachToEach`.
+    'attachedEach',
     // Ugin, the Ineffable: "When that token leaves the battlefield, put the exiled card into your hand" (`createToken.exiledToHandWhenLeaves`).
     'leavesReturnsExiled',
   ],
@@ -4821,6 +4825,8 @@ export const TOKEN_KINDS = [
   'attacking',
   /** "Create a white Aura enchantment token ... attached to target creature" (CR 303.4f, 111.2): the engine's `createToken.attachTo`. */
   'attached',
+  /** "For each of up to X target creatures, create a ... Aura token ... attached to that creature" (Smoke Spirits' Aid, CR 608.2c): the engine's `createToken.attachToEach`. */
+  'attachedEach',
   /** "Create a 2/2 ... token. When that token leaves the battlefield, put the exiled card into your hand." (CR 603.7, 603.7c): the engine's `createToken.exiledToHandWhenLeaves`. */
   'leavesReturnsExiled',
 ] as const;
@@ -5622,6 +5628,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   eachPlayerChoosesDestroy: true,
   chooseOnePerOpponentDestroy: true,
   shuffleOwnedRevealPut: true,
+  shuffleOwnedRevealUntil: true,
   controllersMayExile: true,
   exileTop: true,
   mayPlay: true,

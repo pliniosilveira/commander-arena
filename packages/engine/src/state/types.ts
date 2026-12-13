@@ -2557,6 +2557,16 @@ export type Instruction =
       readonly index: number;
     }
   /**
+   * `shuffleOwnedRevealUntil` (Collision of Realms; CR 701.24, 701.20a, 401.4): after the permanents went into their owners' libraries and those were shuffled, each seat of `checks`, in order,
+   * whose `shuffled` cards are in their library now, that is, were really put there (a commander that went to the command zone was not), reveals cards from the top of its library until
+   * one `filter` matches, as a `revealUntil` it does itself. See rules/shuffle-owned-until.ts.
+   */
+  | {
+      readonly kind: 'shuffledRevealUntil';
+      readonly checks: readonly { readonly seat: SeatId; readonly shuffled: readonly CardId[] }[];
+      readonly filter: ObjectFilter;
+    }
+  /**
    * "Proliferate" (`proliferate`, D-149, CR 701.34a): the controller chooses among the permanents that have a counter and the players with
    * poison counters (a `choosePermanent` decision of purpose 'proliferate'); `chosen` is the permanents answered, null until then, and
    * `players` the players. See rules/proliferate.ts.

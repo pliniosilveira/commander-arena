@@ -8184,6 +8184,23 @@ export type Effect =
       readonly stages: readonly ObjectFilter[];
     }
   /**
+   * "Each player shuffles all creatures they own into their library. Each player who shuffled a nontoken creature into their library this way reveals cards from the top of their library
+   * until they reveal a creature card, then puts that card onto the battlefield and the rest on the bottom of their library in a random order." (Collision of Realms; CR 701.24 Shuffle,
+   * 701.20a Reveal, 110.2a, 401.4, 401.5, 101.4, 111.7, 903.9b, 608.2c): each player `players` names puts every battlefield permanent they own that `what` matches (a filter for
+   * permanents: no zone, controller or owner; tokens too, unless it says otherwise) into their library, those of all the players together, and shuffles the library. Then, in the order of
+   * CR 101.4, each of those players who put at least one permanent that `ifShuffled` matches (a filter for the permanent as it was on the battlefield) into a library reveals cards from the
+   * top of their own library until one that `reveal` matches (a filter for cards in a library: no zone, controller or owner), puts that card onto the battlefield under their control and
+   * the rest on the bottom of their library in a random order (a `revealUntil` they do themselves). `ifShuffled` names nontoken permanents (`token: false`). A commander its owner puts into the command zone (CR 903.9b) was not shuffled into the
+   * library and does not count; a token ceases to exist in the library (CR 111.7). Works for any number of players. See rules/shuffle-owned-until.ts.
+   */
+  | {
+      readonly kind: 'shuffleOwnedRevealUntil';
+      readonly players: PlayerSelector;
+      readonly what: ObjectFilter;
+      readonly ifShuffled: ObjectFilter;
+      readonly reveal: ObjectFilter;
+    }
+  /**
    * "For each opponent, choose an artifact or land that player controls. Destroy the chosen permanents." (Ultimate Magic: Meteor; CR 608.2d, 701.8, 102.2): the controller of the effect
    * chooses one permanent `filter` matches (a permanent on the battlefield) from the permanents each opponent still in the game controls, in turn order (a `choosePermanent` decision
    * of purpose 'effect', exactly one), asked of the controller and not of the opponent; nothing is asked for an opponent with no candidate. Then every permanent chosen is destroyed
@@ -8721,6 +8738,12 @@ export type Effect =
          * `moveToZone` before it in the same sequence put onto the battlefield; with none (it did not return, or is no longer there) no token is made.
          */
         | { readonly kind: 'moved' };
+      /**
+       * "For each of up to X target creatures, create a red Aura enchantment token named Smoke Blessing attached to that creature." (Smoke Spirits' Aid; CR 608.2c, 608.2b, 303.4f, 111.2): `attachTo`
+       * is a target slot with any number of targets, and `count` tokens are created for each of the targets still legal as the effect resolves, in the order they were chosen, each attached to its
+       * own target (one the Aura could not legally enchant gets none, CR 303.4g). `moved` names every token created. Only with `attachTo` of kind `target`.
+       */
+      readonly attachToEach?: true;
       /**
        * "Create a 2/2 colorless Spirit creature token. When that token leaves the battlefield, put the exiled card into your hand." (Ugin, the Ineffable; CR 603.7, 603.7c, 603.7e,
        * 603.6c): for each token created, a delayed triggered ability of the controller of the effect, about that token only, that triggers the first time it leaves the battlefield

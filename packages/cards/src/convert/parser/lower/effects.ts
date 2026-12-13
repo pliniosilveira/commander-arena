@@ -351,6 +351,7 @@ import { TROYAN_G4_LOWERINGS } from './troyan-g4';
 import { TURF_WAR_LOWERINGS } from './turf-war';
 import type { LowerContext, LowerFailure, Lowering, LowerResult } from './types';
 import { UNBOUND_I_LOWERINGS } from './unbound-i';
+import { UPGRADES_SORCERIES_LOWERINGS } from './upgrades-sorceries';
 import { VALKI_LOWERINGS } from './valki';
 import { VAMPIRIC_BLOODLINE_F_LOWERINGS } from './vampiric-bloodline-f';
 import { VAULT_112_LOWERINGS } from './vault-112';
@@ -4062,7 +4063,17 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
   // CR 303.4f, 111.4 (issue 89): "a white Aura enchantment token named Contract attached to target creature ... The token has enchant creature": an Aura token, created attached to the
   // target the text names; it is not a creature and has no power or toughness.
   if (token.subtypes?.includes('Aura') === true || token.enchantsCreature === true) {
-    return lowerAuraToken(clause, token, count.value, entersTapped, by, colors, types, ctx);
+    return lowerAuraToken(
+      clause,
+      token,
+      count.value,
+      entersTapped,
+      by,
+      colors,
+      types,
+      ctx,
+      arg(clause, 'eachTarget')?.kind === 'flag',
+    );
   }
   const creature = types.includes('creature');
   // D-543 (CR 208.2a, 604.3): a token with no numbers has a characteristic-defining ability in its quotes that defines both ("Beau's power and toughness are each equal
@@ -4639,6 +4650,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   // The keyword action recruit: draw, discard, and a Human Soldier token for a nonland discard.
   ...RECRUIT_LOWERINGS,
   ...CATS_DOGS_G5_LOWERINGS,
+  ...UPGRADES_SORCERIES_LOWERINGS,
   revealEachTokenLowering(lowerCreateToken),
   revealCopyCreaturesLowering(lowerCreateToken),
   // Raining Cats and Dogs deck, group 5 (Phabine): the parley with a Citizen for each land and a pump for each nonland.
