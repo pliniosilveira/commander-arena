@@ -121,107 +121,111 @@ export function Menu() {
 
       <ResumeCard />
 
-      <section className="scr-card" aria-labelledby="scr-play-h">
-        <h2 id="scr-play-h">Play solo</h2>
-        <p className="scr-help">Choose your deck, then start a game.</p>
-        <div className="scr-card-row">
-          <button
-            type="button"
-            className="scr-btn scr-btn-primary"
-            disabled={!seedValid || !installed}
-            onClick={() => setStep('player')}
-          >
-            Start game
-          </button>
-          <div className="scr-seg-group">
-            <span id="scr-opponents-label" className="scr-seg-label">
-              Number of opponents
-            </span>
-            <fieldset className="scr-seg" aria-labelledby="scr-opponents-label">
-              {OPPONENT_COUNTS.map((n) => (
-                <label key={n} className="scr-seg-opt">
-                  <input
-                    type="radio"
-                    name="scr-opponents"
-                    value={n}
-                    checked={opponents === n}
-                    onChange={() => setOpponents(n)}
-                  />
-                  <span>{n}</span>
-                </label>
-              ))}
-            </fieldset>
+      <div className="scr-menu-grid">
+        <section className="scr-card" aria-labelledby="scr-play-h">
+          <h2 id="scr-play-h">Play solo</h2>
+          <p className="scr-help">Choose your deck, then start a game.</p>
+          <div className="scr-card-row">
+            <button
+              type="button"
+              className="scr-btn scr-btn-primary"
+              disabled={!seedValid || !installed}
+              onClick={() => setStep('player')}
+            >
+              Start game
+            </button>
+            <div className="scr-seg-group">
+              <span id="scr-opponents-label" className="scr-seg-label">
+                Number of opponents
+              </span>
+              <fieldset className="scr-seg" aria-labelledby="scr-opponents-label">
+                {OPPONENT_COUNTS.map((n) => (
+                  <label key={n} className="scr-seg-opt">
+                    <input
+                      type="radio"
+                      name="scr-opponents"
+                      value={n}
+                      checked={opponents === n}
+                      onChange={() => setOpponents(n)}
+                    />
+                    <span>{n}</span>
+                  </label>
+                ))}
+              </fieldset>
+            </div>
           </div>
-        </div>
-        {!seedValid && (
-          <p className="scr-help scr-error" role="alert">
-            The seed in Settings is not a whole number from 0 to 4294967295.
-          </p>
-        )}
-        {!installed && (
-          <p className="scr-note scr-no-precon" role="note">
-            No precon is installed yet. You can still import your own deck.
-          </p>
-        )}
-      </section>
+          {!seedValid && (
+            <p className="scr-help scr-error" role="alert">
+              The seed in Settings is not a whole number from 0 to 4294967295.
+            </p>
+          )}
+          {!installed && (
+            <p className="scr-note scr-no-precon" role="note">
+              No precon is installed yet. You can still import your own deck.
+            </p>
+          )}
+        </section>
 
-      <InviteCard />
-
-      <section className="scr-card" aria-labelledby="scr-decks-h">
-        <h2 id="scr-decks-h">Decks</h2>
-        <p className="scr-help">Manage your saved decks and import a new decklist.</p>
-        <div className="scr-modal-group">
-          <button
-            type="button"
-            className="scr-btn scr-btn-primary"
-            onClick={() => actions.openImport('import')}
-          >
-            Import deck
-          </button>
-          <button
-            type="button"
-            className="scr-btn scr-btn-primary"
-            onClick={() => actions.openImport('decks')}
-          >
-            My Decks
-          </button>
-          <button
-            type="button"
-            className="scr-btn scr-btn-primary"
-            onClick={() => actions.openImport('precons')}
-          >
-            Precons
-          </button>
-        </div>
-      </section>
+        <InviteCard />
+        <section className="scr-card" aria-labelledby="scr-decks-h">
+          <h2 id="scr-decks-h">Decks</h2>
+          <p className="scr-help">Manage your saved decks and import a new decklist.</p>
+          <div className="scr-modal-group">
+            <button
+              type="button"
+              className="scr-btn scr-btn-primary"
+              onClick={() => actions.openImport('import')}
+            >
+              Import deck
+            </button>
+            <button
+              type="button"
+              className="scr-btn scr-btn-primary"
+              onClick={() => actions.openImport('decks')}
+            >
+              My Decks
+            </button>
+            <button
+              type="button"
+              className="scr-btn scr-btn-primary"
+              onClick={() => actions.openImport('precons')}
+            >
+              Precons
+            </button>
+          </div>
+        </section>
+        <section className="scr-card" aria-labelledby="scr-settings-h">
+          <h2 id="scr-settings-h">Settings</h2>
+          <p className="scr-help">Mulligan, opponent, account, theme and seed.</p>
+          <div className="scr-modal-group">
+            <button
+              type="button"
+              className="scr-btn scr-settings-btn"
+              onClick={() => actions.openSettings()}
+            >
+              <svg
+                aria-hidden="true"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+              </svg>
+              Settings
+            </button>
+          </div>
+        </section>
+      </div>
 
       <JokeBox />
 
       <SupportBox />
-
-      <div className="scr-menu-foot">
-        <button
-          type="button"
-          className="scr-btn scr-settings-btn"
-          onClick={() => actions.openSettings()}
-        >
-          <svg
-            aria-hidden="true"
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <circle cx="12" cy="12" r="3" />
-            <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
-          </svg>
-          Settings
-        </button>
-      </div>
 
       {step !== 'home' && (
         <DeckDialog
