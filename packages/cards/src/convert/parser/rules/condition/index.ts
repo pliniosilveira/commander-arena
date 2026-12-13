@@ -151,6 +151,7 @@ import { VELOCI_B_CONDITION_RULES } from './veloci-b';
 import { VIRTUE_AURA_CONDITION_RULES } from './virtue-auras';
 import { VOTE_RESULT_CONDITION_RULES } from './vote-results';
 import { VRASKA_CONDITION_RULES } from './vraska';
+import { WAS_ATTACHED_CONDITION_RULES } from './was-attached';
 import { CONDITION_X_AT_LEAST } from './x-at-least';
 import { CONDITION_X_EXACTLY } from './x-exactly';
 import { YOUR_PERMANENT_ATTACKING_CONDITION_RULES } from './your-creature-attacking';
@@ -816,6 +817,7 @@ export const CONDITION_RULES = [
   ...VIRTUE_AURA_CONDITION_RULES,
   // Issue 89: "it's attacking one of your opponents".
   ...ATTACKING_OPPONENTS_CONDITION_RULES,
+  ...WAS_ATTACHED_CONDITION_RULES,
   // Avengers Assemble deck (Avenge, Heroic Return): "a player attacked you during their last turn", "a creature is attacking you".
   ...ATTACKED_YOU_CONDITION_RULES,
   // Lorwyn Eclipsed (Blight Curse deck): "you control that creature", "its toughness was less than 1", "you put a counter on a creature this turn".

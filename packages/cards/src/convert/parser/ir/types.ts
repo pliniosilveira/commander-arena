@@ -652,12 +652,16 @@ export interface IrFilter {
         readonly types: readonly string[];
         readonly controller?: 'you' | 'opponent';
       };
+  /** "other than ¤" (Animal Friend, CR 113.6, 109.1): not the permanent that gives the quoted ability the count is in (the engine's `notGranter`). */
+  readonly notGranter?: true;
   /** "that aren't enchanted" (`false`), "that are enchanted" (`true`) (D-426, CR 303.4): the permanent has no Aura attached to it (or has one). */
   readonly enchanted?: boolean;
   /** "equipped creature", "equipped attacking creature you control" (Limit Break deck group 1, CR 301.5): the permanent has an Equipment attached to it (the engine's `equipped`). */
   readonly equipped?: true;
   /** "creatures you control with a Communicator attached to them" (Starfleet Communicator, CR 301.5, 303.4): the permanent has a permanent of this subtype attached to it (the engine's `hasAttached`). */
   readonly hasAttached?: string;
+  /** "it was enchanted or equipped" (Cass, Hand of Vengeance, CR 303.4, 301.5): the engine's `enchantedOrEquipped`. */
+  readonly enchantedOrEquipped?: true;
   /** "enchanted by an Aura you control" (D-647, CR 303.4e): the engine's `enchantedByYou`. */
   readonly enchantedByYou?: true;
   /** "with another Aura attached to it" (Daybreak Coronet, CR 303.4a, 702.5a): the engine's `enchantedByOther`. */

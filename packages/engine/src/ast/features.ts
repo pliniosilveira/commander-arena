@@ -1890,6 +1890,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'enchanted',
     // Limit Break deck, group 1: "equipped creature" (`ObjectFilter.equipped`).
     'equipped',
+    // Dogmeat, Cass (CR 303.4, 301.5): "enchanted or equipped" (`ObjectFilter.enchantedOrEquipped`).
+    'enchantedOrEquipped',
     // Starfleet Communicator: "creatures you control with a Communicator attached to them" (`ObjectFilter.hasAttached`).
     'hasAttached',
     // D-647: "each creature that's enchanted by an Aura you control" (`ObjectFilter.enchantedByYou`).
@@ -2230,6 +2232,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'countersAtLeast',
     // Puca's Covenant: "another target permanent card ... from your graveyard" of a trigger about a creature that died (`ObjectFilter.notTriggerCard`).
     'notTriggerCard',
+    // Animal Friend (CR 113.6, 613.1f): "other than [the Aura that gives the ability]" (`ObjectFilter.notGranter`).
+    'notGranter',
     'commander',
     // CR 903.3 (Subjugate the Hobbits): "each noncommander creature" (`ObjectFilter.notCommander`).
     'notCommander',
@@ -3830,6 +3834,8 @@ export const SELECTOR_KINDS = [
   'enchanted',
   /** "Equipped creature", "creatures that are equipped" (CR 301.5, Limit Break deck group 1): the engine's `ObjectFilter.equipped`. */
   'equipped',
+  /** "A creature that's enchanted or equipped", "if it was enchanted or equipped" (CR 303.4, 301.5, 603.10a, Dogmeat, Ever Loyal): the engine's `ObjectFilter.enchantedOrEquipped`. */
+  'enchantedOrEquipped',
   /** "Creatures with a Communicator attached to them" (CR 301.5, 303.4, 701.3, Starfleet Communicator): the engine's `ObjectFilter.hasAttached`. */
   'hasAttached',
   /** "Enchanted by an Aura you control" (CR 303.4e, D-647): the engine's `ObjectFilter.enchantedByYou`. */
@@ -4217,6 +4223,8 @@ export const SELECTOR_KINDS = [
   'countersAtLeast',
   /** "Another target permanent card" besides the card the creature that died became (CR 400.7, 603.10a, 109.1): the engine's `ObjectFilter.notTriggerCard`. */
   'notTriggerCard',
+  /** "Each Aura and Equipment attached to this creature other than [the Aura that gave the ability]" (CR 113.6, 613.1f, Animal Friend): the engine's `ObjectFilter.notGranter`. */
+  'notGranter',
   /** "Target commander" (CR 903.3, D-145): the engine's `ObjectFilter.commander`. */
   'commander',
   /** "Each noncommander creature" (CR 903.3, Subjugate the Hobbits): the engine's `ObjectFilter.notCommander`. */
