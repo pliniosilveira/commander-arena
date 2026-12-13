@@ -2,6 +2,7 @@
  * CasualAgent choices of cards from a zone (the `chooseCards` decision): what to find with a
  * library search and what to discard. Heuristics, deliberately simple.
  */
+
 import {
   type Action,
   BASIC_LAND_TYPES,
@@ -16,6 +17,7 @@ import { chooseCardTypeCover } from './casual-card-types';
 import { chooseCardsToLose } from './casual-choices';
 import { chooseCostDiscard, isWardDiscard } from './casual-costs';
 import { chooseAnyNumberToDiscard, chooseBehold } from './casual-dragons';
+import { chooseEnteringExile } from './casual-enters-exile';
 import { chooseEvidenceCover } from './casual-evidence';
 import { chooseFreeCast } from './casual-free';
 import { choosePutOnTop } from './casual-library';
@@ -249,6 +251,8 @@ export function chooseCardsFromZone(view: GameView, d: ChooseCardsDecision): Act
   if (d.purpose === 'opponentChoice') return chooseCardToSetAside(view, d);
   // CR 608.2d, 402.3 (Extract Brain): the cards of the agent's own hand an opponent will look at and may cast: the cards wanted least, as for a discard.
   if (d.purpose === 'handChoice') return chooseCostDiscard(view, d);
+  // CR 607.2a, 614.12 (Living Lore): the instant or sorcery card exiled as the creature enters: the highest mana value.
+  if (d.purpose === 'entersExile') return chooseEnteringExile(view, d);
   // CR 701.4 (D-151): behold a Dragon; "discard any number of cards" (a discard with no minimum that is no cost).
   if (d.purpose === 'behold') return chooseBehold(view, d);
   if (d.purpose === 'discard' && d.min === 0 && d.forCost !== true && d.orSingle === undefined) {

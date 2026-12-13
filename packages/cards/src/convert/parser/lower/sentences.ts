@@ -2530,8 +2530,16 @@ function lowerMay(
   // Barrowgoyf (CR 608.2d): "If you do, you may put a creature card from among them into your hand": the choice of none or one card is the offer of the sentence (`lower.put-from-among`).
   // Strefan, Maurer Progenitor (CR 608.2d): "If you do, you may put a Vampire card from your hand onto the battlefield tapped and attacking": the engine's choice of none or one card (the
   // `moveToZone` of a `choose` with `optional`) is the offer itself, so a put after "if you do" is not wrapped in a `may` of its own.
+  // Living Lore (CR 608.2g): "you may sacrifice it. If you do, you may cast the exiled card without paying its mana cost": the engine's `castFree` asks the controller itself and may be
+  // declined, so its "you may" is no `may` of its own, as in a trigger that offers the cast.
   if (
-    next.clauses.some((c) => c.optional && c.verb !== 'putFromAmong' && c.verb !== 'putFromZone')
+    next.clauses.some(
+      (c) =>
+        c.optional &&
+        c.verb !== 'putFromAmong' &&
+        c.verb !== 'putFromZone' &&
+        c.verb !== 'castFree',
+    )
   ) {
     return refuse(next);
   }
@@ -2629,7 +2637,17 @@ function lowerMay(
                 may: { kind: 'flag' as const, value: true, span: c.span, rule: c.rule },
               },
             }
-          : c,
+          : // Living Lore: the free cast is the controller's to decline, which the engine's `castFree` asks itself (`mayWritten` says the text offered it).
+            c.verb === 'castFree' && c.optional
+            ? {
+                ...c,
+                optional: false,
+                args: {
+                  ...c.args,
+                  mayWritten: { kind: 'flag' as const, value: true, span: c.span, rule: c.rule },
+                },
+              }
+            : c,
       ),
       ctx,
     );

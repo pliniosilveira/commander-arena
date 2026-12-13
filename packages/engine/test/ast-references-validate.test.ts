@@ -116,6 +116,7 @@ describe('amounts that read an object', () => {
       // CR 613.4c: "the greatest power among creature cards in your graveyard" (a static ability's +X/+0).
       'greatestPowerAmong',
       'linkedExilePower',
+      'linkedExileManaValue',
       // CR 202.3, 613.4c: "the greatest mana value among artifacts you control" (a static ability's +X/+0).
       'greatestManaValueAmong',
       'countersAmong',
