@@ -195,9 +195,10 @@ const CHOSEN_CAST_RIDER =
 /**
  * "Once during each of your turns, you may cast an instant or sorcery spell from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead." (Kess,
  * Dissident Mage, CR 601.2a, 614.1a): the rider belongs to the permission the first sentence gives (`static.graveyard-play-once-each-turn`), not to a replacement effect of the permanent.
+ * The same rider after "You may cast instant and sorcery spells from your graveyard." (the emblem of Jaya Ballard, `static.graveyard-play-unlimited`).
  */
 const GRAVEYARD_PLAY_RIDER =
-  /^once during each of your turns, you may cast [^.,:]+ spell from your graveyard\. if a spell cast this way would be put into your graveyard, exile it instead\.$/i;
+  /^(?:once during each of your turns, you may cast [^.,:]+ spell|you may cast instant and sorcery spells) from your graveyard\. if a spell cast this way would be put into your graveyard, exile it instead\.$/i;
 
 function isOpenQuote(c: string): boolean {
   return c === '"' || c === '“';
