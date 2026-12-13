@@ -9542,6 +9542,11 @@ export type Trigger =
       readonly filter?: ObjectFilter;
       /** "Whenever you sacrifice another nontoken permanent during your turn" (Szarel, CR 603.2): only while the active player is the controller of this ability. */
       readonly duringTurn?: 'you';
+      /**
+       * "When you sacrifice this Aura" (Ordeal of Nylea, CR 701.21a, 603.10a): only when the permanent sacrificed is the one with this ability, which looks back at it as it was on the
+       * battlefield. Not with `filter`.
+       */
+      readonly self?: true;
     }
   /**
    * "Whenever this becomes tapped" (CR 603.2e): not when it enters tapped.

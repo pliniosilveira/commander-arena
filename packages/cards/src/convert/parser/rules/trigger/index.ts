@@ -113,6 +113,7 @@ import { RIDERS_C_TRIGGER_RULES } from './riders-c';
 import { ROLL_AT_LEAST_TRIGGER_RULES } from './roll-at-least';
 import { ROOM_TRIGGER_RULES } from './room';
 import { SACRIFICE_AND_GRAVEYARD_TRIGGER_RULES } from './sacrifice-and-graveyard';
+import { SACRIFICE_SELF_TRIGGER_RULES } from './sacrifice-self';
 import { SELF_OR_COMMANDER_ALONE_TRIGGER_RULES } from './self-or-commander-alone';
 import { SOURCE_DAMAGE_TRIGGER_RULES } from './source-damage';
 import {
@@ -2104,6 +2105,7 @@ export const TRIGGER_RULES = [
   ...ENTERS_AND_ATTACKS_TRIGGER_RULES,
   // Desert Warfare: "you sacrifice a Desert and whenever a Desert card is put into your graveyard from your hand or library" starts like `trigger.sacrifice`, which stops before the rest.
   ...SACRIFICE_AND_GRAVEYARD_TRIGGER_RULES,
+  ...SACRIFICE_SELF_TRIGGER_RULES,
   // Quandrix Unlimited deck, group E: "you cast a spell with {X} in its mana cost" and its first-each-turn form start like `trigger.cast`, which stops before the rest.
   ...QUANDRIX_E_TRIGGER_RULES,
   // Quandrix Unlimited deck, group I: "you cast an instant or sorcery spell or activate an ability, if ... contains {X}" starts like `trigger.cast`, which stops before the rest.

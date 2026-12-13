@@ -2064,6 +2064,8 @@ function matches(
       if (trigger.duringTurn === 'you' && state.turn.activeSeat !== candidate.controller) {
         return false;
       }
+      // CR 701.21a, 603.10a (Ordeal of Nylea): "When you sacrifice this Aura": the permanent sacrificed is the one with the ability.
+      if (trigger.self === true) return occ.subject !== null && occ.subject === candidate.id;
       if (trigger.filter === undefined) return true;
       return subject !== null && matchesFilter(state, subject, trigger.filter, ctx);
     }

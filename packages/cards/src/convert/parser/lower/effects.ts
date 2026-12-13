@@ -898,10 +898,22 @@ const DAMAGE: Lowering<IrClause, Effects> = {
         }
       }
     }
-    const amount = amountArg(clause, 'amount', ctx);
-    if (!amount.ok) return amount;
     const to = operand(clause, 'to');
     if (to === undefined) return failure(clause);
+    // Unquenchable Fury (CR 108.3, 402.1, 508.5): "it deals X damage to defending player, where X is the number of cards in their hand": "their" is the one player the damage goes
+    // to (the defending player or a target), so the count is made of that player's hand as the damage is dealt.
+    const only = itemsOf(to);
+    const single = only.length === 1 ? only[0] : undefined;
+    if (
+      single?.det === 'defendingPlayer' ||
+      (single?.det === 'target' && single.filter.types === undefined)
+    ) {
+      const them = recipientOf(single, ctx);
+      if (them.ok && them.value.kind !== 'each') ctx.theirPlayer = them.value as PlayerSelector;
+    }
+    const amount = amountArg(clause, 'amount', ctx);
+    ctx.theirPlayer = null;
+    if (!amount.ok) return amount;
     const effects: Effect[] = [];
     for (const item of itemsOf(to)) {
       // "Each other creature" leaves out the source of the ability, not the creature that deals the damage: it cannot
@@ -1295,6 +1307,16 @@ const RETURN: Lowering<IrClause, Effects> = {
     const refused = selfRefusal(clause, ctx);
     if (refused !== null) return refused;
     const chosen = operand(clause, 'objects');
+    // Unquenchable Fury (CR 700.4, 108.3): "return it to your hand" is "its owner's hand" only when the card went to the graveyard of the player of the ability.
+    if (
+      zone === 'hand' &&
+      to.whose === 'you' &&
+      chosen?.kind === 'noun' &&
+      /^it$/iu.test(chosen.filter.raw.trim()) &&
+      !ctx.diesOwnGraveyard
+    ) {
+      return failure(clause);
+    }
     // "... then return this card to the battlefield transformed under your control" (Journey to Eternity, CR 712.14a): the Aura card that went to the graveyard with the creature it
     // enchanted, entering with its back face up. Read nowhere else: "transformed" is never dropped from another return.
     if (to.transformed === true) {

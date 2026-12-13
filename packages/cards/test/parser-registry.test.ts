@@ -651,6 +651,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.permanent-owned-by-another-dies': whenever,
   'trigger.creature-dealt-damage-by-self-dies': whenever,
   'trigger.sacrifice': whenever,
+  // Ordeal of Nylea (CR 701.21a, 603.10a): "When you sacrifice this Aura".
+  'trigger.sacrifice-self': permanent((e) => `When ${e}, you gain 1 life.`),
   'trigger.or-subjects': whenever,
   'trigger.dies-or-subjects': whenever,
   'trigger.attached-or-another': whenever,
