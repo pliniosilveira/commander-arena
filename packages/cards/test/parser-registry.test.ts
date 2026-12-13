@@ -400,6 +400,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.pay-energy-alt-cost-permanents': asIs,
   'static.pay-zero-alt-cost-creatures-from-exile': asIs,
   'static.pay-zero-alt-cost-colorless-from-hand': asIs,
+  'static.pay-zero-alt-cost-typed-creature-spells': asIs,
   'effect.each-player-may-choose': permanent(
     (e) => `When ~ enters, ${e}. Destroy each permanent chosen this way.`,
   ),
@@ -540,6 +541,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'trigger.cast-from-hand': whenever,
   'trigger.cast-from-graveyard': whenever,
+  'trigger.cast-from-your-graveyard': whenever,
   'trigger.cast-from-exile': whenever,
   // Grand Larceny deck, group D1 (Ghostly Pilferer).
   'trigger.cast-not-from-hand': whenever,

@@ -119,6 +119,59 @@ export const TRIGGER_CAST_FROM_GRAVEYARD = defineRule<IrTrigger>({
   },
 });
 
+/**
+ * `trigger.cast-from-your-graveyard`: "you cast a spell from your graveyard" (Secrets of the Dead; CR 601.2a: the spell is cast from where the card was; CR 404.1: a graveyard is its
+ * owner's; CR 601.2i: the ability triggers as the spell becomes cast). The spell `trigger.cast` reads, and "from your graveyard" (the engine's `castFromOwnGraveyard`). Not read: another
+ * zone, "a graveyard", another caster than you, "from your graveyard" with nothing before it.
+ */
+export const TRIGGER_CAST_FROM_YOUR_GRAVEYARD = defineRule<IrTrigger>({
+  id: 'trigger.cast-from-your-graveyard',
+  family: 'trigger',
+  leading: ['you'],
+  cites: [
+    'CR 601.2a (Casting Spells)',
+    'CR 601.2i (Casting Spells)',
+    'CR 603.2 (Handling Triggered Abilities)',
+  ],
+  examples: [
+    'you cast a spell from your graveyard',
+    'you cast a creature spell from your graveyard',
+  ],
+  rejects: [
+    'you cast a spell from a graveyard',
+    'you cast a spell from your hand',
+    'you cast a spell',
+    'you cast a spell from your graveyard or',
+    'an opponent casts a spell from your graveyard',
+    'a player casts a spell from your graveyard',
+    'you cast from your graveyard',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      satisfy(
+        family<IrTrigger>('trigger', { only: ['trigger.cast'] }),
+        (t) => t.actor?.det === 'you',
+      ),
+      spanned(pattern(new RegExp(` from your graveyard${NOT_IN_WORD}(?! or\\b)`, 'iu'))),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [cast, tail] = r.value;
+    const subject = cast.subject;
+    if (subject === undefined) return fail(ctx, pos);
+    const span = { start: pos, end: tail.span.end };
+    return {
+      ok: true,
+      value: {
+        ...cast,
+        span,
+        rule: 'trigger.cast-from-your-graveyard',
+        subject: { ...subject, filter: { ...subject.filter, castFromOwnGraveyard: true } },
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 /** The event of "one or more creature tokens you control deal combat damage to a player". */
 function tokenDamageBatch(rule: string): Parser<IrTrigger> {
   return (ctx, pos) => {
@@ -242,5 +295,6 @@ export const PRISMARI_G1_TRIGGER_RULES = [
   TRIGGER_ENTERS_AND_TOKEN_DAMAGE,
   TRIGGER_CAST_FROM_HAND,
   TRIGGER_CAST_FROM_GRAVEYARD,
+  TRIGGER_CAST_FROM_YOUR_GRAVEYARD,
   TRIGGER_TOKEN_COMBAT_DAMAGE_BATCH,
 ];
