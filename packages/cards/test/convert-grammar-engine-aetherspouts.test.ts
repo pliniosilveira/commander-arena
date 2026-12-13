@@ -164,3 +164,78 @@ describe('Aetherspouts (CR 108.3, 401.4)', () => {
     g.expect.invariants();
   });
 });
+
+describe('Aetherspouts: an owner of two attackers orders them (CR 401.4, ruling 2014-07-18)', () => {
+  const B2 = creature('SYNTHETIC Wall B2');
+  /** Four seats. Seat 0 attacks with its own A and seat 1's B and B2 (two cards of one owner) and seat 2's C; seat 1 casts the spell. */
+  const table = () => {
+    const g = scenario({ seats: 4 })
+      .define(SPOUTS)
+      .define(A)
+      .define(B)
+      .define(B2)
+      .define(C)
+      .seat(0)
+      .library(...FILLER)
+      .battlefield(A.name)
+      .seat(1)
+      .library(...FILLER)
+      .hand('Aetherspouts')
+      .battlefield('Island', 'Island', 'Island', 'Island', 'Island')
+      .battlefield(B.name, { controller: 0 })
+      .battlefield(B2.name, { controller: 0 })
+      .seat(2)
+      .library(...FILLER)
+      .battlefield(C.name, { controller: 0 })
+      .seat(3)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack([A.name, B.name, B2.name, C.name], { player: 3 });
+    g.act(0).pass();
+    g.act(1).cast('Aetherspouts', { pay: true });
+    g.passAll();
+    g.act(0).chooseOption(TOP);
+    return g;
+  };
+
+  test('both on top: the owner chooses which is the top card, and nobody else is asked', () => {
+    const g = table();
+    g.act(1).chooseOption(TOP);
+    g.act(1).chooseOption(TOP);
+    g.act(2).chooseOption(TOP);
+    g.expect.pending('arrangeCards', 1);
+    const d = g.state.pending;
+    if (d?.kind !== 'arrangeCards') throw new Error('expected an arrangeCards decision');
+    expect(d.cards).toHaveLength(2);
+    const [first, second] = d.cards;
+    g.choose({ kind: 'arrangeCards', top: [second as never, first as never], other: [] });
+    expect(g.state.seats[1]?.library.slice(0, 2)).toEqual([second, first]);
+    expect(g.state.pending?.kind).not.toBe('arrangeCards');
+    g.expect.invariants();
+  });
+
+  test('both on the bottom: the owner chooses the order, the last is the bottom card', () => {
+    const g = table();
+    g.act(1).chooseOption(BOTTOM);
+    g.act(1).chooseOption(BOTTOM);
+    g.act(2).chooseOption(BOTTOM);
+    g.expect.pending('arrangeCards', 1);
+    const d = g.state.pending;
+    if (d?.kind !== 'arrangeCards') throw new Error('expected an arrangeCards decision');
+    const [first, second] = d.cards;
+    g.choose({ kind: 'arrangeCards', top: [], other: [first as never, second as never] });
+    expect(g.state.seats[1]?.library.slice(-2)).toEqual([first, second]);
+    g.expect.invariants();
+  });
+
+  test('one on each end needs no order, and a single card of another owner is never asked', () => {
+    const g = table();
+    g.act(1).chooseOption(TOP);
+    g.act(1).chooseOption(BOTTOM);
+    g.act(2).chooseOption(TOP);
+    expect(g.state.pending?.kind).not.toBe('arrangeCards');
+    g.expect.invariants();
+  });
+});

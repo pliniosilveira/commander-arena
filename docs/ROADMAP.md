@@ -22,7 +22,7 @@ Every limit under "Deferred engine features" and "Deferred grammar" is refused o
 - **v2, multiplayer** (design for it now, build it after v1; nothing in v1 assumes exactly two players). M10 engine: built for two to six seats (soaks with 3, 4 and 6 seats); left: a player who leaves the game (CR 800.4i, "Unread wordings and small limits"). M11: table layout, opponent focus, threat assessment, performance with 5 AIs.
 - **Face-down permanents**: Morph, Megamorph and Disguise are built.
 - **Cockatrice `.cod` import** (low priority): the import reads pasted text only.
-- **XMage scenarios**: eighteen scenarios to port as our own tests with results re-derived from today's CR; none is ported.
+- **XMage scenarios** (from the survey of other projects, removed from the repository; see the git history) are a list of eighteen scenarios to port as our own tests with expected results re-derived from today's CR; none is ported.
 
 ## Known rules deviations
 
@@ -722,4 +722,3 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - CR 613.6: a type or color static whose source has a later-layer static with the same subject (Gemcutter Buccaneer) stops wholly when the source loses all abilities: the AST cannot tell one printed ability from two.
 - Two replacements of losing the game, or of a card entering, that both apply are not ordered by the affected player (CR 616.1); the oldest permanent applies, as `loseGameInstead` does.
 - A "whenever a land's ability causes you to add mana of the chosen color" trigger (Caged Sun) follows a land tapped for mana only, not a land mana ability with no {T} in its cost.
-- A player who owns several cards put on a library by one `ownerPutsOnLibrary` (Aetherspouts) cannot choose their order within one end (CR 401.4).
