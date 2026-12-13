@@ -2430,6 +2430,8 @@ export interface IrTrigger extends IrNode {
   readonly event: string;
   /** What enters, dies, attacks ("~", "another creature you control"). */
   readonly subject?: IrNoun;
+  /** 'dies' (One with the Kami, CR 603.2c): "enchanted creature or another modified creature you control dies": a second subject, any one of which dying triggers the ability once. */
+  readonly alsoSubject?: IrNoun;
   /** Who does it ("you sacrifice", "a player sacrifices"). */
   readonly actor?: IrNoun;
   /** 'becomesAttached' (Siona, CR 701.3): the permanent the subject became attached to. */

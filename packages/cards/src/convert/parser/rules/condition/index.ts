@@ -140,6 +140,7 @@ import { THE_PLAYER_CONDITION_RULES } from './the-player';
 import { THEY_ARENT_ATTACKING_YOU_CONDITION_RULES } from './they-arent-attacking-you';
 import { THEY_ATTACKED_YOU_CONDITION_RULES } from './they-attacked-you';
 import { THAT_PLAYER_ATTACKED_YOU_LAST_TURN_CONDITION_RULES } from './they-attacked-you-last-turn';
+import { THIS_MODIFIED_CONDITION_RULES } from './this-modified';
 import { THIS_MONSTROUS_CONDITION_RULES } from './this-monstrous';
 import { THIS_RENOWNED_CONDITION_RULES } from './this-renowned';
 import { TURF_WAR_CONDITION_RULES } from './turf-war';
@@ -814,6 +815,8 @@ export const CONDITION_RULES = [
   ...THIS_RENOWNED_CONDITION_RULES,
   // Issue 139 (Virtue and Valor): "enchanted permanent is a creature", "~ is enchanted by exactly one Aura".
   ...VIRTUE_AURA_CONDITION_RULES,
+  // Orochi Merge-Keeper, Kosei, Penitent Warlord: "~ is modified", "~ is enchanted, equipped, and has a counter on it".
+  ...THIS_MODIFIED_CONDITION_RULES,
   // Issue 89: "it's attacking one of your opponents".
   ...ATTACKING_OPPONENTS_CONDITION_RULES,
   // Avengers Assemble deck (Avenge, Heroic Return): "a player attacked you during their last turn", "a creature is attacking you".
