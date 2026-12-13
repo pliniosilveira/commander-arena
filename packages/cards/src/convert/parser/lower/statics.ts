@@ -1866,8 +1866,7 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
       more.length > 0 ||
       ability.statement.condition !== undefined ||
       ability.statement.also !== undefined ||
-      ability.statement.functionsIn !== undefined ||
-      (first.count < 1 && first.oncePerTurn !== true)
+      ability.statement.functionsIn !== undefined
     ) {
       return failure(ability);
     }
@@ -1887,6 +1886,7 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
             what: {
               controller: 'you',
               ...(first.types === undefined ? {} : { types: [...first.types] as never }),
+              ...(first.subtypes === undefined ? {} : { subtypes: [...first.subtypes] as never }),
               ...(first.colorless === true ? { colorless: true as const } : {}),
             },
             energy: first.count,

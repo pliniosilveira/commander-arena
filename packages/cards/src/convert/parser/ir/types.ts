@@ -3249,6 +3249,8 @@ export type IrStaticEffect =
       readonly oncePerTurn?: true;
       /** The card types of the spells the grant is for ("a creature spell"); left out for permanent spells. */
       readonly types?: readonly string[];
+      /** The creature types of the spells ("Zombie creature spells", CR 205.3m); left out for any. */
+      readonly subtypes?: readonly string[];
       /** Darksteel Monolith (CR 118.9, 601.2b): "... for a colorless spell you cast from your hand": the spells are colorless ones of any kind, not only permanent spells. */
       readonly colorless?: true;
     }

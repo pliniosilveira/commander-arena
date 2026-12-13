@@ -47,6 +47,7 @@ import {
   STATIC_PAY_ENERGY_ALT_COST,
   STATIC_PAY_ZERO_ALT_COST_COLORLESS_FROM_HAND,
   STATIC_PAY_ZERO_ALT_COST_FROM_EXILE,
+  STATIC_PAY_ZERO_ALT_COST_TYPED_CREATURES,
 } from './energy-alt';
 import { EQUIPMENT_KIT_STATIC_RULES } from './equipment-kit';
 import { ETERNAL_MIGHT_STATIC_RULES } from './eternal-might';
@@ -248,6 +249,7 @@ export const STATIC_RULES = [
   STATIC_PAY_ENERGY_ALT_COST,
   STATIC_PAY_ZERO_ALT_COST_FROM_EXILE,
   STATIC_PAY_ZERO_ALT_COST_COLORLESS_FROM_HAND,
+  STATIC_PAY_ZERO_ALT_COST_TYPED_CREATURES,
   // Miracle Worker deck (issue 109): "Once during each of your turns, you may cast a spell from your hand by paying life equal to its mana value rather than paying its mana cost."
   STATIC_CAST_ONCE_EACH_TURN,
   STATIC_CAST_FROM_HAND_FREE,

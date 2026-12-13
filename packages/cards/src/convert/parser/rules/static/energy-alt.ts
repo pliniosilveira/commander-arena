@@ -2,8 +2,9 @@
  * The Aetherdrift energy deck (issue 105): "You may pay eight {E} rather than pay the mana cost for permanent spells you cast." (Nissa, Worldsoul Speaker; CR 118.9: an alternative cost, chosen
  * as the spell is cast, CR 107.14: energy is paid by removing counters, CR 613.1f: a static ability of a permanent gives it to spells). The engine's `grantEnergyAlternative`.
  */
-import { pattern } from '../../combinators';
+import { fail, pattern } from '../../combinators';
 import type { IrStatic } from '../../ir/types';
+import { CREATURE_TYPES } from '../noun/creature-types';
 import { defineRule } from '../registry';
 import { staticOf, subjectNoun } from './angels-words';
 
@@ -144,6 +145,51 @@ export const STATIC_PAY_ENERGY_ALT_COST = defineRule<IrStatic>({
           'static.pay-energy-alt-cost-permanents',
         ),
         [{ kind: 'energyAlternative', count }],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
+export const STATIC_PAY_ZERO_ALT_COST_TYPED_CREATURES = defineRule<IrStatic>({
+  id: 'static.pay-zero-alt-cost-typed-creature-spells',
+  family: 'static',
+  leading: ['you'],
+  cites: [
+    'CR 118.9 (Alternative Costs)',
+    'CR 601.2b (Casting Spells)',
+    'CR 613.1f (Interaction of Continuous Effects)',
+  ],
+  examples: [
+    'You may pay {0} rather than pay the mana cost for Zombie creature spells you cast.',
+    'You may pay {0} rather than pay the mana cost for Goblin creature spells you cast.',
+  ],
+  rejects: [
+    'You may pay {0} rather than pay the mana cost for Zombie creature spells you cast',
+    'You may pay {1} rather than pay the mana cost for Zombie creature spells you cast.',
+    'You may pay {0} rather than pay the mana cost for Zombie creature spells your opponents cast.',
+    'You may pay {0} rather than pay the mana cost for Zombie creature spells you cast from your hand.',
+    'You may pay {0} rather than pay the mana cost for Banana creature spells you cast.',
+    'Once each turn, you may pay {0} rather than pay the mana cost for Zombie creature spells you cast.',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /you may pay \{0\} rather than pay the mana cost for ([a-z]+) creature spells you cast\.(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const word = r.value[1];
+    const type =
+      word === undefined ? undefined : word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+    if (type === undefined || !CREATURE_TYPES.has(type)) return fail(ctx, pos);
+    const id = 'static.pay-zero-alt-cost-typed-creature-spells';
+    return {
+      ok: true,
+      value: staticOf(
+        id,
+        subjectNoun('you', 'you', { start: pos, end: r.pos }, id),
+        [{ kind: 'energyAlternative', count: 0, types: ['creature'], subtypes: [type] }],
         pos,
         r.pos,
       ),
