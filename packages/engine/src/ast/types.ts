@@ -1909,6 +1909,12 @@ export interface ObjectFilter {
    */
   readonly targetsOnly?: ObjectFilter;
   /**
+   * "Target spell or ability that targets only a single permanent or player" (Radiant Performer, CR 115.9c, 115.1): a spell or ability on the stack whose chosen targets are one permanent
+   * on the battlefield or one player, whatever the number of times it was chosen (the same permanent or player for two instances of the word "target" is still a single one), and
+   * nothing else. Read where `targetsOnly` is, with the same limits.
+   */
+  readonly targetsOnlyPermanentOrPlayer?: true;
+  /**
    * "This creature" as the object a filter describes (D-437): the object is the source of the ability that reads the filter. It is the inner
    * filter of `targetsObject` or `targetsOnly` ("a spell that targets this creature"), and nothing else (`validateCard`).
    */
@@ -5640,6 +5646,13 @@ export type Effect =
        * (a spell that targets something else more is changed in none of its instances, which the card's trigger leaves out with `targetsOnly`).
        */
       readonly forEach?: ObjectFilter;
+      /**
+       * "Copy that spell or ability for each other permanent or player the spell or ability could target. Each copy targets a different one of those permanents and players." (Radiant
+       * Performer, CR 707.10, 707.10e, 115.3): instead of `forEach`, one copy for each permanent on the battlefield and each player, other than the one the spell or ability targets now, that
+       * is a legal target for each instance of the word "target" the targets stand for, each copy aimed at one of them in every instance and controlled by the controller of the effect.
+       * Nobody chooses (`newTargets` is `no`, and there is no `count`). The spell is a `target` of the stack (an ability is copied as a spell is, CR 707.10).
+       */
+      readonly forEachOtherTarget?: true;
       /**
        * "That player copies that spell" (D-438, CR 707.10): the copy is put onto the stack under the control of the player the event of the trigger is about
        * (`triggerPlayer`: the player who cast the spell), not the controller of the ability. Without it the controller of the ability copies.

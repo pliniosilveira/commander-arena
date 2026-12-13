@@ -2748,6 +2748,25 @@ function runEffect(
           performed: spells.length,
         };
       }
+      // Radiant Performer (CR 707.10e, 115.3): a copy for each other permanent and player the spell or ability could target (`rules/copy-spell.ts` finds them).
+      if (effect.forEachOtherTarget === true) {
+        return {
+          ...done(
+            state,
+            [],
+            spells.map((id) => ({
+              kind: 'copySpell' as const,
+              spell: id,
+              count: 0,
+              newTargets: 'no' as const,
+              stage: 'each' as const,
+              copy: null,
+              eachOtherTarget: true as const,
+            })),
+          ),
+          performed: spells.length,
+        };
+      }
       if (effect.forEach !== undefined) {
         const copier = effect.copier === 'triggerPlayer' ? ctx.triggerPlayer : undefined;
         if (effect.copier === 'triggerPlayer' && copier === undefined) return done(state);

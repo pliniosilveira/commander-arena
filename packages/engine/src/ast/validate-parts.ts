@@ -1084,6 +1084,23 @@ export function checkFilter(
       );
     }
   }
+  // CR 115.9c (Radiant Performer): "that targets only a single permanent or player" is about a spell or ability on the stack, as `targetsObject` is.
+  if (f.targetsOnlyPermanentOrPlayer !== undefined) {
+    if (f.targetsOnlyPermanentOrPlayer !== true) {
+      issue(
+        out,
+        `${path}.targetsOnlyPermanentOrPlayer`,
+        'targetsOnlyPermanentOrPlayer must be true',
+      );
+    }
+    if (f.zone !== 'stack' && f.stackKind === undefined && where.onStack !== true) {
+      issue(
+        out,
+        `${path}.targetsOnlyPermanentOrPlayer`,
+        "only a spell or ability on the stack has targets chosen: the filter's zone is 'stack' or it has a stackKind",
+      );
+    }
+  }
   // D-437: "this creature" is the object a spell targets, in the filter of `targetsObject` or `targetsOnly`: the permanent that has the ability.
   if (f.isSource !== undefined) {
     if (f.isSource !== true) issue(out, `${path}.isSource`, 'isSource must be true');
@@ -1402,6 +1419,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.named !== undefined ||
   f.targetsObject !== undefined ||
   f.abilitySource !== undefined ||
+  f.targetsOnlyPermanentOrPlayer !== undefined ||
   f.targetsPlayer !== undefined;
 
 /**
@@ -11079,6 +11097,29 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             out,
             `${path}.forEach`,
             'the objects a copy of a spell is aimed at are permanents on the battlefield',
+          );
+        }
+      }
+      // Radiant Performer (CR 707.10e, 115.3): a copy for each other permanent and player the target spell or ability could target; nobody chooses.
+      if (e.forEachOtherTarget !== undefined) {
+        if (
+          e.forEachOtherTarget !== true ||
+          kindOf(e.spell) !== 'target' ||
+          e.newTargets !== 'no' ||
+          e.count !== undefined ||
+          e.forEach !== undefined ||
+          e.copier !== undefined ||
+          e.newTarget !== undefined ||
+          e.chooseAndPay !== undefined ||
+          e.chooseOne !== undefined ||
+          e.permanentGains !== undefined ||
+          e.except !== undefined ||
+          e.bothGain !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.forEachOtherTarget`,
+            'a copy for each other permanent and player is made for a target spell or ability, newTargets "no", with no count, forEach, copier, newTarget, chooseAndPay, chooseOne, permanentGains, except or bothGain',
           );
         }
       }

@@ -103,6 +103,7 @@ import { COPY_ABILITY_LEGENDARY_EFFECT_RULES } from './copy-ability-legendary';
 import { COPY_CAST_PAYING_EFFECT_RULES } from './copy-cast-paying';
 import { COPY_CHOSEN_TOKEN_EFFECT_RULES } from './copy-chosen-token';
 import { COPY_EACH_CHOSEN_EFFECT_RULES } from './copy-each-chosen';
+import { COPY_EACH_OTHER_TARGET_EFFECT_RULES } from './copy-each-other-target';
 import { COPY_ONE_OF_THEM_EFFECT_RULES } from './copy-one-of-them';
 import { EFFECT_COPY_SPELL } from './copy-spell';
 import { COPY_SPELL_TWICE_EFFECT_RULES } from './copy-spell-twice';
@@ -2074,6 +2075,7 @@ export const EFFECT_RULES = [
   ...RECRUIT_EFFECT_RULES,
   // Peace Offering deck (issue 112): the offers to each player or each opponent and what follows for those who took them, and Selvala's reveal; they start like other rules on "each" and are tried first.
   ...PEACE_OFFERING_EFFECT_RULES,
+  ...COPY_EACH_OTHER_TARGET_EFFECT_RULES,
   // Kynaios and Tiro of Meletis (issue 140): "each player may put a land card from their hand onto the battlefield, then each opponent who didn't draws a card"; it starts like other rules on "each".
   ...PLAYERS_PUT_FROM_HAND_EFFECT_RULES,
   // Peace Offering deck, group F (Fisher's Talent): a look at the top card whose land may be revealed, and a token if it was; it starts like other rules on "look" and is tried first.

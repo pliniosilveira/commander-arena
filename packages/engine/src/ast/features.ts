@@ -1881,6 +1881,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'targetsYou',
     // D-437: "a spell that targets only this creature" and "a spell that targets this creature" (`ObjectFilter.targetsOnly`, `isSource`).
     'targetsOnly',
+    // Radiant Performer: "target spell or ability that targets only a single permanent or player" (`ObjectFilter.targetsOnlyPermanentOrPlayer`).
+    'targetsOnlyPermanentOrPlayer',
+    // Radiant Performer: "copy that spell or ability for each other permanent or player the spell or ability could target" (`copySpell.forEachOtherTarget`).
+    'copyForEachOtherTarget',
     'isSource',
     // D-438: "copy that spell for each other creature you control that the spell could target" (`copySpell.forEach`, `copier`).
     'copyForEach',
@@ -3768,6 +3772,10 @@ export const SELECTOR_KINDS = [
   'targetsYou',
   /** "That targets only this creature" (CR 115.9c, D-437): the engine's `ObjectFilter.targetsOnly`. */
   'targetsOnly',
+  /** "That targets only a single permanent or player" (Radiant Performer, CR 115.9c): the engine's `ObjectFilter.targetsOnlyPermanentOrPlayer`. */
+  'targetsOnlyPermanentOrPlayer',
+  /** "Copy that spell or ability for each other permanent or player it could target" (Radiant Performer, CR 707.10e): the engine's `copySpell.forEachOtherTarget`. */
+  'copyForEachOtherTarget',
   /** "This creature" as the object a filter describes, "that targets this creature" (D-437): the engine's `ObjectFilter.isSource`. */
   'isSource',
   /** "Copy that spell for each other creature you control that the spell could target", "that player copies" (CR 707.10, 707.10e, D-438): the engine's `copySpell.forEach` and `copier`. */
