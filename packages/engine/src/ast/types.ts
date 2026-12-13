@@ -2011,6 +2011,12 @@ export type AttachedTo =
    * only in an activated ability whose cost sacrifices something (`validateCard`).
    */
   | { readonly kind: 'sacrificedCost' }
+  /**
+   * "Aura cards that were attached to it", "Equipment that were attached to it" in a triggered ability about a permanent that left the battlefield (Cass, Hand of Vengeance, CR 113.7a,
+   * 603.10a, 301.5, 303.4): the object was attached to the permanent whose event caused the trigger as it left (its last-known information). An Aura is read in the graveyard it went
+   * to (the new object the Aura became, CR 400.7), an Equipment on the battlefield, where it stays unattached. Valid only in a triggered ability whose trigger is about a permanent.
+   */
+  | { readonly kind: 'triggerSubject' }
   | { readonly kind: 'matching'; readonly filter: ObjectFilter };
 
 /**
@@ -7342,7 +7348,13 @@ export type Effect =
        * `untilYourNextTurn` (issue 128, Innocuous Researcher: "If you do, you can't cast spells until your next turn", CR 611.2a, 500.1): the effect ends as the next turn of the controller of
        * the spell or ability begins (the turn it resolves in is not counted).
        */
-      readonly duration: 'untilEndOfTurn' | 'untilYourNextTurn';
+      readonly duration: 'untilEndOfTurn' | 'untilYourNextTurn' | 'untilEndOfYourNextTurn';
+      /**
+       * "Players can't cast creature or planeswalker spells until the end of your next turn." (Single Combat, CR 101.2, 601.2, 611.2a, 500.1): only a spell with one of these card types (as it
+       * would be on the stack) is stopped; left out, no spell is. `untilEndOfYourNextTurn` ends with the cleanup step of the next turn of the controller of the spell or ability that comes
+       * after this moment (a turn of theirs that has begun already is not counted).
+       */
+      readonly spellTypes?: readonly CardType[];
     }
   /**
    * "Your opponents can't gain life this turn" (Atarka's Command, CR 119.7, 611.2a): until end of turn the players `player` names (as the effect resolves) can't gain life, by any means
@@ -8751,6 +8763,13 @@ export type Effect =
    * enters, you may attach this Aura to that creature". An Aura is attached only if it could legally enchant that permanent; otherwise it stays where it is.
    */
   | { readonly kind: 'attach'; readonly object: ObjectRef; readonly to: ObjectRef }
+  /**
+   * "Attach any number of Equipment that were attached to it to that creature." (Cass, Hand of Vengeance; CR 701.3, 701.3b, 608.2d, 113.7a): the controller chooses none to all of the permanents
+   * on the battlefield that `filter` matches (an Equipment that was attached to the permanent the trigger is about: `attachedTo` `triggerSubject`) and that could be attached to the permanent
+   * `to` names (one that could not, CR 701.3b, is not offered), and each one chosen becomes attached to it, in the order chosen. Nothing is asked when none qualifies or `to` is no longer on the
+   * battlefield. `filter` names no zone but the battlefield. Performed (`didPrevious`) when something was attached.
+   */
+  | { readonly kind: 'attachChosen'; readonly filter: ObjectFilter; readonly to: ObjectRef }
   /**
    * CR 701.3d (Attach), 702.151a (Reconfigure): `object` (an Aura or Equipment) becomes unattached from the permanent it is attached to and stays on the battlefield. One that is attached to nothing
    * does nothing. The second ability of the Reconfigure keyword is this effect on "this permanent".

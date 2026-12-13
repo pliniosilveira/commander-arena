@@ -3,7 +3,7 @@
  * 701.21a, 101.4). The lowering is in `lower/keeps-up-to.ts`.
  */
 import { fail, pattern, sequence } from '../../combinators';
-import type { IrAmount, IrNoun } from '../../ir/types';
+import type { IrAmount, IrNoun, IrTypeList } from '../../ir/types';
 import { defineRule, family, spanned } from '../registry';
 import { type Clauses, makeClause } from './operands';
 
@@ -152,6 +152,78 @@ export const EFFECT_EACH_PLAYER_KEEPS_EXACTLY_AND_SACRIFICES_THE_REST = defineRu
   },
 });
 
+const KEEP_TYPE = '(land|creature|artifact|enchantment|planeswalker)';
+
+/**
+ * `effect.each-player-keeps-one-of-types-and-sacrifices-the-rest`: "each player chooses a creature or planeswalker they control, then sacrifices the rest" (Single Combat; CR 608.2d: the
+ * choice is made as the effect resolves; CR 101.4: the players choose in APNAP order, each knowing the earlier choices, then everything not chosen is sacrificed at once; CR 701.21a). The
+ * engine's `keepOrSacrifice` of every player with `keepExactly` 1 among the permanents of the one or two card types (a player who controls only one keeps it and chooses nothing). Not read:
+ * another subject ("each opponent", "that player"), "you control", more than two types, "the others", more words after it ("one", "two", ... is `...-exactly-...`).
+ */
+export const EFFECT_EACH_PLAYER_KEEPS_ONE_OF_TYPES_AND_SACRIFICES_THE_REST = defineRule<Clauses>({
+  id: 'effect.each-player-keeps-one-of-types-and-sacrifices-the-rest',
+  family: 'effect',
+  leading: ['each'],
+  cites: [
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 701.21a (Sacrifice)',
+    'CR 101.4 (Strict Timing Order)',
+  ],
+  examples: [
+    'each player chooses a creature or planeswalker they control, then sacrifices the rest',
+    'each player chooses a creature they control, then sacrifices the rest',
+    'each player chooses an artifact or enchantment they control, then sacrifices the rest',
+  ],
+  rejects: [
+    'each player chooses a creature or planeswalker you control, then sacrifices the rest',
+    'each player chooses a creature or planeswalker they control, then sacrifices the others',
+    'each player chooses a creature or planeswalker they control, then sacrifices the rest and draws a card',
+    'each opponent chooses a creature or planeswalker they control, then sacrifices the rest',
+    'each player chooses up to one creature they control, then sacrifices the rest',
+    'each player chooses a creature or artifact or land they control, then sacrifices the rest',
+    'each player chooses a card they control, then sacrifices the rest',
+    'each player chooses a creature or planeswalker they control, then discards the rest',
+    'that player chooses a creature or planeswalker they control, then sacrifices the rest',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        new RegExp(
+          `each player chooses an? ${KEEP_TYPE}(?: or ${KEEP_TYPE})? they control, then sacrifices the rest(?![\\p{L}\\p{N}]| and )`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, first, second] = r.value.value;
+    if (first === undefined) return fail(ctx, pos);
+    const span = r.value.span;
+    const cardTypes = [first, ...(second === undefined ? [] : [second])].map((t) =>
+      t.toLowerCase(),
+    );
+    if (new Set(cardTypes).size !== cardTypes.length) return fail(ctx, pos);
+    const what: IrTypeList = {
+      kind: 'typeList',
+      subtypes: [],
+      cardTypes,
+      span,
+      rule: 'effect.each-player-keeps-one-of-types-and-sacrifices-the-rest',
+    };
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.each-player-keeps-one-of-types-and-sacrifices-the-rest',
+          'keepOneOfTypesAndSacrifice',
+          { what },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 /**
  * `effect.players-each-discard-or-sacrifice`: "you and defending player each discard a card or sacrifice a permanent" (Eumidian Wastewaker; CR 701.9: discard, CR 701.21a: sacrifice,
  * CR 101.4: the players choose in APNAP order, CR 608.2d). Each player the subject names chooses to discard a card or to sacrifice a permanent: the engine's `playersMay` of the discard,
@@ -210,5 +282,6 @@ export const EFFECT_PLAYERS_EACH_DISCARD_OR_SACRIFICE = defineRule<Clauses>({
 export const KEEPS_UP_TO_EFFECT_RULES = [
   EFFECT_PLAYER_KEEPS_UP_TO_AND_SACRIFICES_THE_REST,
   EFFECT_EACH_PLAYER_KEEPS_EXACTLY_AND_SACRIFICES_THE_REST,
+  EFFECT_EACH_PLAYER_KEEPS_ONE_OF_TYPES_AND_SACRIFICES_THE_REST,
   EFFECT_PLAYERS_EACH_DISCARD_OR_SACRIFICE,
 ];

@@ -1242,6 +1242,27 @@ export function lowerCondition(
       if (itIsSelf || ctx?.interveningCondition !== true) return failure(c, []);
       return ok({ kind: 'subjectMatches', filter: { notCast: true } });
     }
+    case 'wasAttached': {
+      // CR 303.4, 301.5, 603.4, 113.7a (Cass, Hand of Vengeance): "if it was enchanted or equipped", the intervening "if" of a trigger about a permanent that left the battlefield: what was
+      // attached to it as it left (the engine's `subjectMatches` with `enchanted` or `equipped`).
+      const blocked = missingFeatures([
+        'condition:subjectMatches',
+        ...(test.enchanted ? (['selector:enchanted'] as const) : []),
+        ...(test.equipped ? (['selector:equipped'] as const) : []),
+      ]);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (ctx?.interveningCondition !== true) return failure(c, []);
+      if (test.enchanted && test.equipped) {
+        return ok({
+          kind: 'subjectMatches',
+          filter: { anyOf: [{ enchanted: true }, { equipped: true }] },
+        });
+      }
+      return ok({
+        kind: 'subjectMatches',
+        filter: test.enchanted ? { enchanted: true } : { equipped: true },
+      });
+    }
     case 'opponentControls': {
       // CR 109.4 (stage P30, D-135): some one opponent controls that many permanents that match.
       const blocked = missingFeatures(['condition:opponentControlsAtLeast']);

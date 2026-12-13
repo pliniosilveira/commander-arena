@@ -39,6 +39,7 @@ import { ANIMATE_FOR_GOOD_LOWERINGS } from './animate-for-good';
 import { ARCANUM_LOWERINGS } from './arcanum';
 import { ARDEN_LOWERINGS } from './arden';
 import { ASSIMILATE_LOWERINGS } from './assimilate';
+import { ATTACHED_CARDS_LOWERINGS } from './attached-cards';
 import { AURA_GRAVEYARD_LOWERINGS } from './aura-graveyard';
 import { lowerAuraToken } from './aura-token';
 import { AVENGERS_STATICS_LOWERINGS } from './avengers-statics';
@@ -4772,6 +4773,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...ADAPT_LOWERINGS,
   ...ABZAN_SPELLS_LOWERINGS,
   ...KEEPS_UP_TO_LOWERINGS,
+  ...ATTACHED_CARDS_LOWERINGS,
   ...KEEP_DESTROY_REST_LOWERINGS,
   ...GAIN_KEYWORD_CHOICE_LOWERINGS,
   ...PARTY_LOWERINGS,
@@ -4996,6 +4998,7 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         kind === 'enteredFromGraveyard' ||
         kind === 'notPutWithThisAbility' ||
         kind === 'notCast' ||
+        kind === 'wasAttached' ||
         kind === 'discardedCardHasKeyword' ||
         kind === 'costContainsX' ||
         kind === 'sacrificedToActivate' ||

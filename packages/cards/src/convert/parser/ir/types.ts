@@ -1272,6 +1272,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'notPutWithThisAbility' }
     // "it wasn't cast" (Rapid Augmenter, CR 601.2a, 603.4): the intervening "if" of a trigger about another permanent that enters
     | { readonly kind: 'notCast' }
+    // "it was enchanted or equipped" (Cass, Hand of Vengeance, CR 303.4, 301.5, 603.4): the intervening "if" of a trigger about a permanent that left the battlefield
+    | { readonly kind: 'wasAttached'; readonly enchanted: boolean; readonly equipped: boolean }
     // "if that spell's mana cost or that ability's activation cost contains {X}" (Quandrix Unlimited deck group I, CR 107.3, 603.4): part of the events of the cast-or-activate trigger, read by its lowering
     | { readonly kind: 'costContainsX' }
     // "if one or more permanents were sacrificed to activate it" (Ashnod the Uncaring, CR 602.2b, 603.4): part of the event of the activation trigger, read by its lowering

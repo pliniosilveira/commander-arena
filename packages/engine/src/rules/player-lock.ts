@@ -1,5 +1,6 @@
 /** Temporary player-wide protection and life-total lock (D-607). */
 import type { Effect } from '../ast/types';
+import type { CardType } from '../characteristics';
 import type { SeatId } from '../ids';
 import { allocateTimestamp } from '../state/ops';
 import type { ChosenTarget, ContinuousEffect, GameState } from '../state/types';
@@ -21,11 +22,20 @@ export function lifeTotalIsLocked(state: GameState, seat: SeatId): boolean {
 }
 
 /** Whether an ongoing effect says this player can't cast spells (`playerCantCastSpells`, CR 101.2). */
-export function castIsLocked(state: GameState, seat: SeatId): boolean {
-  return state.continuousEffects.some(
-    (effect) =>
-      effect.change.kind === 'playerCantCastSpells' && (effect.players ?? []).includes(seat),
-  );
+export function castIsLocked(
+  state: GameState,
+  seat: SeatId,
+  spellTypes?: readonly CardType[],
+): boolean {
+  return state.continuousEffects.some((effect) => {
+    const change = effect.change;
+    if (change.kind !== 'playerCantCastSpells' || !(effect.players ?? []).includes(seat)) {
+      return false;
+    }
+    // CR 101.2 (Single Combat): an effect that names card types stops only a spell with one of them, and nothing when the spell is not known.
+    const stopped = change.spellTypes;
+    return stopped === undefined || (spellTypes?.some((t) => stopped.includes(t)) ?? false);
+  });
 }
 
 /** "You can't cast additional spells this turn" (CR 101.2, 611.2a): the players named can't cast spells until the end of the turn. */
@@ -50,8 +60,18 @@ export function runPlayerCantCast(
             seat: ctx.controller,
             turnsTaken: (stamped.seats[ctx.controller]?.turnsTaken ?? 0) + 1,
           }
-        : 'endOfTurn',
-    change: { kind: 'playerCantCastSpells' },
+        : node.duration === 'untilEndOfYourNextTurn'
+          ? {
+              // CR 500.1, 514.1: the cleanup step of the next turn of the controller, even when this turn is theirs.
+              kind: 'turnEnd',
+              seat: ctx.controller,
+              turnsTaken: (stamped.seats[ctx.controller]?.turnsTaken ?? 0) + 1,
+            }
+          : 'endOfTurn',
+    change:
+      node.spellTypes === undefined
+        ? { kind: 'playerCantCastSpells' }
+        : { kind: 'playerCantCastSpells', spellTypes: node.spellTypes },
   };
   return done({ ...stamped, continuousEffects: [...stamped.continuousEffects, made] });
 }

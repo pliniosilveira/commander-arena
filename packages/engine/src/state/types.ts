@@ -2150,6 +2150,13 @@ export type Instruction =
       readonly chosen: readonly ObjectId[] | null;
     }
   | {
+      /** `attachChosen` (Cass, Hand of Vengeance, CR 701.3, 608.2d): the controller chooses which of the permanents `filter` matches are attached to `host`. */
+      readonly kind: 'chooseAttach';
+      readonly filter: ObjectFilter;
+      readonly host: ObjectId;
+      readonly chosen: readonly ObjectId[] | null;
+    }
+  | {
       readonly kind: 'chooseMove';
       readonly filter: ObjectFilter;
       readonly count: number;
@@ -3760,7 +3767,7 @@ export type ContinuousChange =
   /** Prevents all increases and decreases to the player's life total (D-607). */
   | { readonly kind: 'playerCantChangeLifeTotal' }
   /** The players of the effect can't cast spells until the effect ends (`playerCantCastSpells`, CR 101.2): read wherever the engine decides whether a spell can be cast (`rules/cast-restrictions.ts`). */
-  | { readonly kind: 'playerCantCastSpells' }
+  | { readonly kind: 'playerCantCastSpells'; readonly spellTypes?: readonly CardType[] }
   /** The players of the effect can't gain life until the effect ends (`playerCantGainLife`, CR 119.7): read by `cannotGainLife`. */
   | { readonly kind: 'playerCantGainLife' }
   /** The players of the effect have no maximum hand size until the effect ends (`noMaxHandSizeUntilYourNextTurn`, CR 402.2, 514.1): read by `maximumHandSizeOf`, ordered by the effect's timestamp (CR 613.11). */
