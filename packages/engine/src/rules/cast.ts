@@ -56,10 +56,10 @@ import {
 import { planForActivation } from './activate-costs';
 import { blitzGrantData, energyGrantFor, evokeGrantData } from './alt-cost-grant';
 import {
+  altExileOf,
   buybackCostOf,
   entwineCostOf,
   escalateCostOf,
-  evokeExileOf,
   hasAftermath,
   hasModeCosts,
   kickerCostOf,
@@ -1035,7 +1035,11 @@ function toCostChoice(state: GameState, events: GameEvent[]): Result {
   const face = faceOf(state, spell);
   const optionalExile = face?.additionalCosts?.find((cost) => cost.kind === 'exileFromHand');
   // CR 702.74a, 118.9 ("Evoke—Exile a red card from your hand"): the exile is part of the alternative cost, so one card must be chosen.
-  const evokeExile = alternativeOfStack(stack) === 'evoke' ? evokeExileOf(face) : undefined;
+  const castAlternative = alternativeOfStack(stack);
+  const evokeExile =
+    castAlternative === 'evoke' || castAlternative === 'payLife' || castAlternative === 'payMana'
+      ? altExileOf(face, castAlternative)
+      : undefined;
   const exileFilter =
     evokeExile ?? (optionalExile?.kind === 'exileFromHand' ? optionalExile.filter : undefined);
   if (exileFilter !== undefined && stack.exiledAsCost === undefined) {
@@ -1053,7 +1057,7 @@ function toCostChoice(state: GameState, events: GameEvent[]): Result {
       )
       .map((object) => object.id);
     if (evokeExile !== undefined && legal.length === 0) {
-      return fail('There is no card in your hand to exile for the evoke cost');
+      return fail('There is no card in your hand to exile for the alternative cost');
     }
     if (legal.length > 0) {
       return ok(
@@ -1072,7 +1076,7 @@ function toCostChoice(state: GameState, events: GameEvent[]): Result {
             prompt:
               evokeExile === undefined
                 ? 'You may exile any number of cards from your hand'
-                : 'Exile a card from your hand to pay the evoke cost',
+                : 'Exile a card from your hand to pay the alternative cost',
             forCost: true,
           },
         ),

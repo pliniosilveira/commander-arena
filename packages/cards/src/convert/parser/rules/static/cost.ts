@@ -1609,6 +1609,64 @@ export const STATIC_NTH_SPELL_COST_REDUCTION = defineRule<IrStatic>({
   },
 });
 
+/**
+ * `static.exile-hand-alt-cost`: "You may pay 1 life and exile a blue card from your hand rather than pay ~'s mana cost." (Force of Will), "If it's not your turn, you may exile a blue card
+ * from your hand rather than pay ~'s mana cost." (Force of Negation; CR 118.9: an alternative cost, chosen as the spell is cast, CR 601.2b; CR 118.3, 601.2h: the life and the exile are
+ * costs paid as it is cast). The engine's alternative cost `payLife` (with life) or `payMana` (no mana, {0}) with the filter of the card exiled (`AlternativeCost.exileFromHand`). Not read:
+ * a card with no color or one that is not one of the five, another number of cards, a card that is not from the hand, life that is not a number of one or more, "instead of paying",
+ * other conditions, the condition after the cost.
+ */
+export const STATIC_EXILE_HAND_ALT_COST = defineRule<IrStatic>({
+  id: 'static.exile-hand-alt-cost',
+  family: 'static',
+  leading: ['if', 'you'],
+  cites: [
+    'CR 118.9 (Costs)',
+    'CR 118.3 (Costs)',
+    'CR 601.2b (Casting Spells)',
+    'CR 601.2h (Casting Spells)',
+    'CR 119.4 (Life)',
+  ],
+  examples: [
+    "You may pay 1 life and exile a blue card from your hand rather than pay ~'s mana cost.",
+    "If it's not your turn, you may exile a blue card from your hand rather than pay ~'s mana cost.",
+    "You may exile a red card from your hand rather than pay ~'s mana cost.",
+  ],
+  rejects: [
+    "You may pay 1 life and exile a blue card from your hand rather than pay ~'s mana cost",
+    "You may pay 0 life and exile a blue card from your hand rather than pay ~'s mana cost.",
+    "You may pay 1 life and exile a card from your hand rather than pay ~'s mana cost.",
+    "You may pay 1 life and exile a purple card from your hand rather than pay ~'s mana cost.",
+    "You may pay 1 life and exile two blue cards from your hand rather than pay ~'s mana cost.",
+    "You may pay 1 life and exile a blue card from your graveyard rather than pay ~'s mana cost.",
+    "You may pay 1 life and exile a blue card from your hand instead of paying ~'s mana cost.",
+    "If it's your turn, you may exile a blue card from your hand rather than pay ~'s mana cost.",
+    "You may exile a blue card from your hand rather than pay ~'s mana cost and draw a card.",
+    'You may exile a blue card from your hand rather than pay its mana cost.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.exile-hand-alt-cost';
+    const r = pattern(
+      /(?:(if it['’]s not your turn), )?you may (?:pay (\d+) life and )?exile a (white|blue|black|red|green) card from your hand rather than pay ~['’]s mana cost\./iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const life = r.value[2] === undefined ? undefined : Number(r.value[2]);
+    if (life !== undefined && life < 1) return fail(ctx, pos);
+    const selfAt = ctx.text.indexOf('~', pos);
+    const effect = {
+      kind: 'exileHandAlternative' as const,
+      color: (r.value[3] ?? '').toLowerCase(),
+      ...(life === undefined ? {} : { life }),
+      ...(r.value[1] === undefined ? {} : { notYourTurn: true as const }),
+    };
+    return {
+      ok: true,
+      value: statement(id, selfNoun(id, selfAt), effect, pos, r.pos),
+      pos: r.pos,
+    };
+  },
+});
+
 export const COST_STATIC_RULES = [
   STATIC_SELF_COST_REDUCTION,
   STATIC_SELF_COST_REDUCTION_THIS_WAY,
@@ -1622,4 +1680,5 @@ export const COST_STATIC_RULES = [
   STATIC_ADDITIONAL_COST,
   STATIC_FREE_CAST,
   STATIC_PAY_LIFE_ALT_COST,
+  STATIC_EXILE_HAND_ALT_COST,
 ];

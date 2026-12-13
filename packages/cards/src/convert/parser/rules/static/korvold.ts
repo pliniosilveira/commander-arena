@@ -89,6 +89,59 @@ export const STATIC_OPPONENTS_CANT_CAST = defineRule<IrStatic>({
 });
 
 /**
+ * `static.opponents-cant-cast-or-activate`: "During your turn, your opponents can't cast spells or activate abilities of artifacts, creatures, or enchantments." (Grand Abolisher; CR 101.2,
+ * 604.1, 602.5, 605.1a: while the permanent has the ability, no opponent of its controller casts a spell or activates an ability, a mana ability included, of an artifact, a creature or an
+ * enchantment in a turn of the controller). The subject is the controller of the permanent. Not read: another list of types or order, "each opponent", another time, "spells" alone
+ * (`static.opponents-cant-cast`), a statement of another subject, words after it.
+ */
+export const STATIC_OPPONENTS_CANT_CAST_OR_ACTIVATE = defineRule<IrStatic>({
+  id: 'static.opponents-cant-cast-or-activate',
+  family: 'static',
+  leading: ['during'],
+  cites: [
+    'CR 101.2 (Golden Rules)',
+    'CR 604.1 (Handling Static Abilities)',
+    'CR 601.2 (Casting Spells)',
+    'CR 602.5 (Activating Activated Abilities)',
+    'CR 605.1a (Mana Abilities)',
+  ],
+  examples: [
+    "During your turn, your opponents can't cast spells or activate abilities of artifacts, creatures, or enchantments.",
+    'During your turn, your opponents can’t cast spells or activate abilities of artifacts, creatures, or enchantments.',
+  ],
+  rejects: [
+    "During your turn, your opponents can't cast spells or activate abilities of artifacts, creatures, or enchantments",
+    "During your turn, your opponents can't cast spells or activate abilities of artifacts, creatures, and enchantments.",
+    "During your turn, your opponents can't cast spells or activate abilities of creatures.",
+    "During your turn, each opponent can't cast spells or activate abilities of artifacts, creatures, or enchantments.",
+    "During their turn, your opponents can't cast spells or activate abilities of artifacts, creatures, or enchantments.",
+    "During your turn, your opponents can't cast spells or activate abilities of artifacts, creatures, or enchantments and draw a card.",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /during your turn, your opponents can['’]t cast spells or activate abilities of artifacts, creatures, or enchantments\./iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: staticOf(
+        'static.opponents-cant-cast-or-activate',
+        youNoun('static.opponents-cant-cast-or-activate', pos, r.pos),
+        [
+          {
+            kind: 'opponentsCantCast',
+            activateAbilitiesOf: ['artifact', 'creature', 'enchantment'],
+          },
+        ],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `static.group-enters-untapped`: "Lands you control enter untapped." (CR 614.1c, 614.12, 616.1: a replacement effect of the permanent for the
  * permanents that enter under its controller's control; they enter untapped whatever else would have them enter tapped). The permanents are a
  * plural group (`noun.plain-permanents`) of the controller's own: "Lands you control", "Creatures you control". Not read: a group with no
@@ -389,6 +442,7 @@ export const KORVOLD_STATIC_RULES = [
   STATIC_PT_TIMES_ATTACKED,
   STATIC_PT_SHARED_CREATURE_TYPES,
   STATIC_OPPONENTS_CANT_CAST,
+  STATIC_OPPONENTS_CANT_CAST_OR_ACTIVATE,
   STATIC_GROUP_ENTERS_UNTAPPED,
   STATIC_GROUP_ENTERS_TAPPED,
   STATIC_SPELLS_CANT_BE_COUNTERED,

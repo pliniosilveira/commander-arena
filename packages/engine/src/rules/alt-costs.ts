@@ -224,6 +224,18 @@ export function evokeExileOf(face: CardFace | null): ObjectFilter | undefined {
   return alt !== undefined && 'exileFromHand' in alt ? alt.exileFromHand : undefined;
 }
 
+/**
+ * The filter of the card of the hand an alternative cost exiles as part of it (CR 118.9, 118.3, 601.2b; Force of Will: "You may pay 1 life and exile a blue card from your hand rather than pay
+ * this spell's mana cost"): an evoke cost, a `payLife` cost or a `payMana` cost may name one. Undefined when the face's cost of that kind has none (or it has no such cost).
+ */
+export function altExileOf(
+  face: CardFace | null,
+  kind: 'evoke' | 'payLife' | 'payMana',
+): ObjectFilter | undefined {
+  const alt = face?.alternativeCosts?.find((a) => a.kind === kind);
+  return alt !== undefined && 'exileFromHand' in alt ? alt.exileFromHand : undefined;
+}
+
 /** CR 702.37b (Megamorph): whether the face's morph cost is a megamorph cost, one that puts a +1/+1 counter on the permanent as it is turned face up. */
 export function megamorphCostOf(face: CardFace | null): boolean {
   const morph = face?.alternativeCosts?.find((a) => a.kind === 'morph');

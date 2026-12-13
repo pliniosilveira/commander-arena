@@ -369,6 +369,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.nth-spell-cost-reduction': asIs,
   'static.first-typed-spell-cost-reduction': asIs,
   'static.pay-life-alt-cost': asIs,
+  'static.exile-hand-alt-cost': asIs,
   'static.pay-mana-alt-cost': asIs,
   'static.spells-have-affinity': asIs,
   // Long-Lost Lances (CR 301.5): the creatures of a group that have an Equipment attached.
@@ -995,6 +996,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P30 (D-135, D-136): the recursion slice. "Gift a card" is a line of its own; the conditions begin a sentence or follow the
   // trigger; "enters untapped" and "dies or is put into exile" are triggers; the reduction of a cost ends an activated ability.
   'keyword.gift': asIs,
+  // Pyroblast (CR 608.2c): the color of the target of an instruction before it.
+  'condition.it-is-color': spell((e) => `Counter target spell if ${e}.`),
   'condition.it-matches': spell(
     (e) => `Return target creature card from your graveyard to your hand. If ${e}, draw a card.`,
   ),
@@ -1676,6 +1679,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.or-subjects-and-unlock': whenever,
   'amount.for-each-color': permanent((e) => `Equipped creature gets +1/+1 ${e}.`),
   'static.opponents-cant-cast': asIs,
+  'static.opponents-cant-cast-or-activate': asIs,
   'static.opponents-cant-cast-spells': asIs,
   'static.players-cant-cast-more-than-one-noncreature-spell': asIs,
   'static.opponents-cant-cast-during-combat': asIs,
@@ -3067,6 +3071,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.self-also-types': asIs,
   'static.self-every-land-type': asIs,
   'effect.delayed-mana-any-combination': spell((e) => `Counter target spell. ${cap(e)}.`),
+  'effect.delayed-mana-value': spell((e) => `Counter target spell. ${cap(e)}.`),
   // Embodiment of Fury (issue 692): the offer ("you may") is read by the sentence of the triggered ability.
   'effect.may-have-target-land-become-creature': permanent(
     (e) => `Whenever a land you control enters, you may ${e}.`,
