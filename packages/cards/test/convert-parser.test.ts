@@ -1380,6 +1380,7 @@ describe('unmatched abilities', () => {
       'effect.put-any-number-from-among-milled-tapped',
       'effect.put-this-card-from-hand-onto-battlefield',
       'effect.becomes-copy-of-graveyard-card',
+      'effect.becomes-copy-of-graveyard-card-with-keyword',
       'effect.becomes-copy-except-types',
       'effect.becomes-copy-of-exiled-with-quoted-ability',
       'effect.each-has-base-pt',
