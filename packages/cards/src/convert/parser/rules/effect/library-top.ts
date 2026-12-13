@@ -318,7 +318,54 @@ export const EFFECT_LOOK_TOP_X_MAY_PUT_BATTLEFIELD_REST_BOTTOM = defineRule<Clau
   ),
 });
 
+/**
+ * `effect.look-top-x-up-to-one-on-top-win-if-library-small`: "look at the top X cards of your library, where X is your devotion to blue. Put up to one of them on top of your library and the
+ * rest on the bottom of your library in a random order. If X is greater than or equal to the number of cards in your library, you win the game" (Thassa's Oracle; CR 401.2, 401.4, 104.2b:
+ * the three sentences are one instruction, and X is the amount of the first). The engine's `lookAtTop` (up to one card of any kind stays on top, unrevealed, the rest go on the bottom in a
+ * random order) and then a `conditional` `winGame` when no more than X cards are in the library, X read again as the second sentence is followed (nothing in between changes it). Not read:
+ * another number of cards kept, another place for either group, another comparison or another result.
+ */
+export const EFFECT_LOOK_TOP_X_UP_TO_ONE_ON_TOP_WIN = defineRule<Clauses>({
+  id: 'effect.look-top-x-up-to-one-on-top-win-if-library-small',
+  family: 'effect',
+  leading: ['look'],
+  cites: [
+    'CR 401.2 (Library)',
+    'CR 401.4 (Library)',
+    'CR 104.2b (Ending the Game)',
+    'CR 107.3c (Numbers and Symbols)',
+  ],
+  examples: [
+    'look at the top X cards of your library, where X is your devotion to blue. Put up to one of them on top of your library and the rest on the bottom of your library in a random order. If X is greater than or equal to the number of cards in your library, you win the game',
+  ],
+  rejects: [
+    'look at the top X cards of your library, where X is your devotion to blue. Put up to one of them on top of your library and the rest on the bottom of your library in a random order',
+    'look at the top X cards of your library, where X is your devotion to blue. Put one of them on top of your library and the rest on the bottom of your library in a random order. If X is greater than or equal to the number of cards in your library, you win the game',
+    'look at the top X cards of your library, where X is your devotion to blue. Put up to two of them on top of your library and the rest on the bottom of your library in a random order. If X is greater than or equal to the number of cards in your library, you win the game',
+    'look at the top X cards of your library, where X is your devotion to blue. Put up to one of them on top of your library and the rest on the bottom of your library in any order. If X is greater than or equal to the number of cards in your library, you win the game',
+    'look at the top X cards of your library, where X is your devotion to blue. Put up to one of them on top of your library and the rest into your graveyard. If X is greater than or equal to the number of cards in your library, you win the game',
+    'look at the top X cards of your library, where X is your devotion to blue. Put up to one of them on top of your library and the rest on the bottom of your library in a random order. If X is greater than the number of cards in your library, you win the game',
+    'look at the top X cards of your library, where X is your devotion to blue. Put up to one of them on top of your library and the rest on the bottom of your library in a random order. If X is greater than or equal to the number of cards in your library, you lose the game',
+    'look at the top X cards of your library, where X is your devotion to blue. Put up to one of them on top of your library and the rest on the bottom of your library in a random order. If X is greater than or equal to the number of cards in your library, you win the game and draw a card',
+  ],
+  parse: single(
+    'effect.look-top-x-up-to-one-on-top-win-if-library-small',
+    sequence(
+      literal('look at the top x cards of your library, '),
+      family<IrAmount>('amount', { only: ['amount.where-x'] }),
+      pattern(
+        new RegExp(
+          `\\. put up to one of them on top of your library and the rest on the bottom of your library in a random order\\. if x is greater than or equal to the number of cards in your library, you win the game${BOUNDARY}`,
+          'iu',
+        ),
+      ),
+    ),
+    ([, count]) => ({ verb: 'lookTopXUpToOneOnTopWin', args: { count } }),
+  ),
+});
+
 export const LIBRARY_TOP_EFFECT_RULES = [
+  EFFECT_LOOK_TOP_X_UP_TO_ONE_ON_TOP_WIN,
   EFFECT_REVEAL_PUT_ONE_BATTLEFIELD,
   EFFECT_REVEAL_THAT_MANY_TAKE_HAND,
   EFFECT_LOOK_TOP_X_MAY_PUT_BATTLEFIELD_REST_BOTTOM,

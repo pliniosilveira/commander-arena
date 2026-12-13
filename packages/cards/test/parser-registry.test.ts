@@ -675,6 +675,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `Whenever you attack with two or more creatures, put two quest counters on ~. When you do, ~ deals 2 damage to up to one target creature ${e}.`,
   ),
+  // Esper Sentinel: the payment is the power of the permanent with the ability.
+  'condition.unless-pays-x-power': permanent(
+    (e) => `Whenever an opponent casts a spell, draw a card ${e}.`,
+  ),
   'condition.unless-pays': permanent(
     (e) => `Whenever an opponent casts a spell, you may draw a card ${e}.`,
   ),
@@ -1136,6 +1140,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.counters-plus-each-kind': asIs,
   'replacement.player-counters-plus': asIs,
   'replacement.counters-double': asIs,
+  'replacement.counters-double-each-kind': asIs,
   'replacement.life-gain-bonus': asIs,
   'static.player-hexproof': asIs,
   'static.cant-lose-win': asIs,
@@ -2926,6 +2931,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Issue 81 (Jace, Multiverse Architect): the payer is the player whose combat it is.
   'effect.pay-or-cant-attack-planeswalkers': permanent(
     (e) => `At the beginning of combat on each opponent's turn, ${e}.`,
+  ),
+  // Smothering Tithe: the payer is the player the trigger is about.
+  'effect.that-player-may-pay-else-create-token': permanent(
+    (e) => `Whenever an opponent draws a card, ${e}.`,
   ),
   'effect.return-to-battlefield-delayed': permanent((e) => `Whenever ~ dies, ${e}.`),
   // Multiverse Reforged deck (issue 81): "that many" is the creatures the exile before it exiled.

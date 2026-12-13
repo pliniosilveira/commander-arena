@@ -313,6 +313,7 @@ import { MANIFEST_COUNTERS_EFFECT_RULES } from './manifest-counters';
 import { MANIFEST_DREAD_EFFECT_RULES } from './manifest-dread';
 import { MARDU_SURGE_EFFECT_RULES } from './mardu-surge';
 import { MAY_BECOME_CREATURE_EFFECT_RULES } from './may-become-creature';
+import { MAY_PAY_ELSE_EFFECT_RULES } from './may-pay-else';
 import { MAY_PLAY_ANY_TYPE_EFFECT_RULES } from './may-play-any-type';
 import { MAY_PLAY_THIS_WAY_FREE_EFFECT_RULES } from './may-play-this-way-free';
 import { MELD_EFFECT_RULES } from './meld';
@@ -416,6 +417,7 @@ import { RECRUIT_EFFECT_RULES } from './recruit';
 import { RECURSION_EFFECT_RULES } from './recursion';
 import { REGENERATE_RULES } from './regenerate';
 import { RESTRICT_RULES } from './restrict';
+import { RETARGET_SPELL_OR_ABILITY_EFFECT_RULES } from './retarget-spell-or-ability';
 import { RETURN_AS_AURA_EARLY_EFFECT_RULES } from './return-as-aura';
 import { RETURN_AS_CREATURES_EFFECT_RULES } from './return-as-creatures-if-x';
 import { RETURN_CONTROL_EFFECT_RULES } from './return-control';
@@ -2194,6 +2196,7 @@ export const EFFECT_RULES = [
   ...CREATURES_SHARE_KEYWORDS_EFFECT_RULES,
   ...SHARE_KEYWORDS_EFFECT_RULES,
   ...CHOOSE_NEW_TARGETS_EFFECT_RULES,
+  ...RETARGET_SPELL_OR_ABILITY_EFFECT_RULES,
   ...MNEMONIC_DELUGE_EFFECT_RULES,
   ...SPELLTWINE_EFFECT_RULES,
   ...MARDU_SURGE_EFFECT_RULES,
@@ -2753,6 +2756,7 @@ export const EFFECT_RULES = [
   ...PLAYER_THREE_TOKENS_EFFECT_RULES,
   // Overencumbered: "that player may pay {1} for each artifact they control. If they don't, creatures can't attack this combat." starts like `effect.player`, and is tried first.
   ...PAY_COUNT_OR_CANT_ATTACK_EFFECT_RULES,
+  ...MAY_PAY_ELSE_EFFECT_RULES,
   EFFECT_PLAYER,
   EFFECT_DRAW,
   // CR 701.49: "Venture into the dungeon."

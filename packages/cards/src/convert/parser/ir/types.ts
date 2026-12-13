@@ -1218,6 +1218,8 @@ export interface IrCondition extends IrNode {
         readonly repeat?: true;
         /** "... or pays 3 life" (Indulgent Tormentor, CR 118.12a): the other cost the player may pay instead of `cost`. */
         readonly orCost?: readonly IrCost[];
+        /** "... pays {X}, where X is ~'s power" (Esper Sentinel, CR 107.3, 118.12a): the {X} of the cost is the power of the source; the engine's `unlessPays.xAmount`. */
+        readonly xIsSourcePower?: true;
       }
     // Craig Boone (CR 608.2d): "unless that creature's controller has ~ deal that much damage to them"; `who` is the player asked
     | { readonly kind: 'unlessDealsDamage'; readonly who: IrNoun }

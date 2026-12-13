@@ -2617,7 +2617,12 @@ function runEffect(
                     effect.cost,
                     countMatching(state, effect.xIsCount, { ...ctx, controller: seat }),
                   )
-                : costWithEnergyAmounts(state, effect.cost, ctx, targets);
+                : effect.xAmount !== undefined
+                  ? costWithHandSizeX(
+                      effect.cost,
+                      Math.max(0, amountOf(state, effect.xAmount, ctx, targets)),
+                    )
+                  : costWithEnergyAmounts(state, effect.cost, ctx, targets);
           if (cost === null) return [];
           // Indulgent Tormentor (CR 118.12a): the other costs the player may pay, worked out as the first is.
           const orCosts = (effect.orCosts ?? []).map((alt) =>

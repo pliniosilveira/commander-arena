@@ -1138,6 +1138,13 @@ const THAT_PLAYER_MAY_PAY_COUNT =
   /(?:^|, )that player may pay \{1\} for each [a-z]+ they control\.$/i;
 const IF_THEY_DONT_CREATURES_CANT_ATTACK_COMBAT =
   /^if they don['’]t, creatures can['’]t attack this combat\.$/i;
+/**
+ * "Whenever an opponent draws a card, that player may pay {2}. If the player doesn't, you create a Treasure token." (Smothering Tithe, CR 118.12a): the second sentence says what happens when
+ * the player the first asks does not pay, so the two are read as one instruction (`effect.that-player-may-pay-else-create-token`).
+ */
+const THAT_PLAYER_MAY_PAY_COST = /(?:^|, )that player may pay (?:\{[^}]+\})+\.$/i;
+const IF_THE_PLAYER_DOESNT_YOU_CREATE =
+  /^if (?:the player|they|that player) (?:doesn['’]t|don['’]t), you create [^.]*\.$/i;
 const IF_THEY_DONT_CANT_ATTACK =
   /^if they don['’]t, creatures they control can['’]t attack [\p{L}]+ you control this turn\.$/iu;
 
@@ -1948,6 +1955,17 @@ const THAT_PLAYER_MAY_PAY_LIFE_MV =
 const IF_THEY_DO_EXILE_THAT_CARD = /^if they do, exile that card\.$/i;
 const OTHERWISE_PUT_IT_INTO_YOUR_HAND = /^otherwise, put it into your hand\.$/i;
 
+/**
+ * "When ~ enters, look at the top X cards of your library, where X is your devotion to blue. Put up to one of them on top of your library and the rest on the bottom of your library in a
+ * random order. If X is greater than or equal to the number of cards in your library, you win the game." (Thassa's Oracle, CR 401.2, 104.2b): the three sentences are one instruction
+ * (`effect.look-top-x-up-to-one-on-top-win-if-library-small`); the first may follow the comma of a trigger.
+ */
+const LOOK_TOP_X_WHERE_X = /(?:^|, )look at the top x cards of your library, where x is [^.]*\.$/i;
+const PUT_UP_TO_ONE_TOP_REST_BOTTOM_RANDOM =
+  /^put up to one of them on top of your library and the rest on the bottom of your library in a random order\.$/i;
+const IF_X_AT_LEAST_LIBRARY_WIN =
+  /^if x is greater than or equal to the number of cards in your library, you win the game\.$/i;
+
 function joinLookAtTop(text: string, spans: Span[]): Span[] {
   const out: Span[] = [];
   for (let i = 0; i < spans.length; i++) {
@@ -1970,6 +1988,18 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     ) {
       out.push({ start: a.start, end: e.end });
       i += 4;
+      continue;
+    }
+    // Thassa's Oracle: the look at the top X cards, the card kept on top and the win when X reaches the library.
+    if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, LOOK_TOP_X_WHERE_X) &&
+      said(b, PUT_UP_TO_ONE_TOP_REST_BOTTOM_RANDOM) &&
+      said(c, IF_X_AT_LEAST_LIBRARY_WIN)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
       continue;
     }
     // Vault 11: Voter's Dilemma: the vote for up to one creature, the draw if nobody was voted for and the destruction otherwise.
@@ -3053,6 +3083,14 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       b !== undefined &&
       said(a, THEY_MAY_PAY) &&
       said(b, IF_THEY_DONT_CANT_ATTACK)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+    } else if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, THAT_PLAYER_MAY_PAY_COST) &&
+      said(b, IF_THE_PLAYER_DOESNT_YOU_CREATE)
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;

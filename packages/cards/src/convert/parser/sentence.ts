@@ -983,6 +983,7 @@ const UNLESS_PAYS: Parser<IrCondition> = map(
     family<IrCondition>('condition', {
       only: [
         'condition.unless-pays',
+        'condition.unless-pays-x-power',
         'condition.unless-escaped',
         'condition.unless-return',
         'condition.unless-controller-has-source-deal-damage',

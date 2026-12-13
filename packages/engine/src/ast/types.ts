@@ -6536,6 +6536,12 @@ export type Effect =
        */
       readonly xIsCount?: ObjectFilter;
       /**
+       * "Draw a card unless that player pays {X}, where X is this creature's power" (Esper Sentinel, CR 107.3, 118.12a): the {X} symbols of the mana cost are the amount, worked out as the
+       * instruction resolves (a `powerOf` of `this` reads the source as it is, or from last-known information once it left). Only a mana cost whose symbols are {X}; never with `xIsHandSize`,
+       * `xIsCount` or `orCosts`.
+       */
+      readonly xAmount?: Amount;
+      /**
        * "... unless you pay {3} and repeat this process" (Crooked Scales, CR 118.12a; ruling 2004-10-04): when the payment is made the `repeatable` process that holds this effect runs
        * again, with the same targets, and `effect` runs when it is not made. Only inside a `repeatable`.
        */
@@ -8044,7 +8050,7 @@ export type Effect =
          * it still is, without paying its mana cost; nothing is revealed but the spell. `max` is 1, with no `min`, `tapped`, `totalManaValue` or `hidden`; the cards not
          * cast are the rest. `top` ("Put one of those cards on top of your library and the rest on the bottom of your library in any order", Cream of the Crop, CR 401.2,
          * 401.4): the card taken stays where it is, in the library, unrevealed, and what is left goes where `rest` says (the bottom), so it is the top card afterwards; with `hidden`,
-         * `min` and `max` of 1, no `tapped`, `totalManaValue`, `all` or `elseAnyToHand`, and `rest` the bottom or the graveyard.
+         * `max` of 1 and `min` of 1 (or no `min`, "Put up to one of them on top of your library", Thassa's Oracle: none may be kept), no `tapped`, `totalManaValue`, `all` or `elseAnyToHand`, and `rest` the bottom or the graveyard.
          */
         // `exile` (Durnan of the Yawning Portal, CR 406.3, 701.13): "You may exile a creature card from among them": the card taken is exiled face up (no permanent remembers it); it is what `moved` names
         // afterwards, for a `mayPlay` of it (`whileExiled`). `min` and `max` of 1 or `max` of 1 with "you may"; the rest goes where `rest` says.
@@ -12918,7 +12924,8 @@ export type Replacement =
   | {
       readonly kind: 'countersDouble';
       readonly what: ObjectFilter;
-      readonly counter: string;
+      /** Left out ("If an effect would put one or more counters on a permanent you control, it puts twice that many of those counters on that permanent instead", Doubling Season): every kind of counter, each doubled on its own. */
+      readonly counter?: string;
     }
   /**
    * "Each other Angel you control enters with an additional +1/+1 counter on it for each Angel you already control", "Each other creature

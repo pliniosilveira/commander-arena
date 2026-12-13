@@ -214,7 +214,9 @@ export function runLookTake(state: GameState, res: ResolutionContext, ins: LookT
               : ins.totalManaValue !== undefined
                 ? `Put any number of cards that match with total mana value ${ins.totalManaValue} or less onto the battlefield`
                 : ins.hidden === true && to === 'top'
-                  ? 'Put one of them on top of your library'
+                  ? ins.min === undefined
+                    ? 'Put up to one of them on top of your library'
+                    : 'Put one of them on top of your library'
                   : ins.hidden === true && to === 'hand'
                     ? `Put ${ins.max === 1 ? 'one of them' : `${ins.max} of them`} into your hand`
                     : mayTakeWords(ins, to)
