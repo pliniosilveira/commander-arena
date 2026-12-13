@@ -12564,6 +12564,13 @@ export type Replacement =
    */
   | { readonly kind: 'asEntersExile'; readonly filter: ObjectFilter }
   /**
+   * "If this artifact would enter, you may discard a land card instead. If you do, put this artifact onto the battlefield. If you don't, put it into its owner's graveyard." (Mox Diamond,
+   * CR 614.1a, 614.12, 701.9, 400.3): as the permanent would enter the battlefield, its controller may discard one card of their hand that `filter` matches (a filter of cards: no zone,
+   * controller or owner); with one discarded it enters, and with none (they decline, or no card matches) it is put into its owner's graveyard instead. The card is chosen by the controller (a
+   * `chooseCards` decision of purpose `entersDiscard`, none or one; nothing is asked when no card matches). Not on a land: a land is played, which does not ask this question.
+   */
+  | { readonly kind: 'asEntersDiscard'; readonly filter: ObjectFilter }
+  /**
    * "If a nontoken creature an opponent controls would die, instead exile that card and create a 2/2 black Zombie creature
    * token" (D-133, CR 614.1a, 700.4): a replacement effect of a permanent on the battlefield, for each creature that
    * `what` matches (read as a permanent, relative to the controller of the permanent with this ability: `controller:
@@ -13389,8 +13396,17 @@ export type StaticEffect =
    * "If this card is in your opening hand, you may begin the game with it on the battlefield." (CR 103.6, unchecked here: the Leylines): after the mulligans and before the first turn
    * begins, starting with the starting player in turn order, each player who kept a hand with such a card in it is asked, card by card, whether it begins on the battlefield. It does
    * nothing on the battlefield or in any other zone, and it cannot be granted.
+   *
+   * Gemstone Caverns: "If this card is in your opening hand and you're not the starting player, you may begin the game with Gemstone Caverns on the battlefield with a luck counter on it. If
+   * you do, exile a card from your hand." (CR 103.6): `notStartingPlayer` asks only a player who is not the starting player (CR 103.1), `counter` puts that counter on it as it enters (CR 122.6)
+   * and `exileFromHand` has the player who began the game with it exile a card of their hand (their choice, with the card gone from it; none when the hand is empty).
    */
-  | { readonly kind: 'beginGameOnBattlefield' }
+  | {
+      readonly kind: 'beginGameOnBattlefield';
+      readonly notStartingPlayer?: true;
+      readonly counter?: { readonly counter: string; readonly count: number };
+      readonly exileFromHand?: true;
+    }
   /**
    * "You may play an additional land on each of your turns." and "You may play two additional lands on each of
    * your turns." (CR 305.2, D-125): the number of lands its controller can play in a turn is raised by `count`
@@ -14951,6 +14967,13 @@ export interface ManaAbility {
    */
   readonly cost: readonly Cost[];
   readonly production: ManaProduction;
+  /**
+   * "Exile this card from your hand: Add {R}." (Simian Spirit Guide; CR 113.6b, 602.5, 605.1a, 605.3): the ability functions in its owner's hand, not on the battlefield: the
+   * player may activate it whenever they have priority, or while paying a cost, while the card is in their hand, and a card on the battlefield has no such ability. Its only cost is
+   * `exileThis` (the card goes from the hand to exile as the ability is activated, CR 118.3), which a mana ability has only here. No other field of the ability reads the permanent
+   * (`putCounter`, `toChosenPlayer`, `spentRider`) and it has no limit of its own (`validateCard`).
+   */
+  readonly functionsIn?: 'hand';
   /**
    * "{T}: Put a charge counter on this artifact. Add X mana of any one color, where X is the number of charge counters on this artifact." (Empowered Autogenerator; CR 605.1a, 605.3b,
    * 122.6): `count` counters of the kind are put on the permanent the ability belongs to as the first thing it does, before the mana is added, so the amount of the production

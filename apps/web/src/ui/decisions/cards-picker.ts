@@ -290,6 +290,12 @@ export function confirmLabel(
   if (decision.purpose === 'handChoice' || decision.purpose === 'drawEmpty') return 'Choose';
   // CR 607.2a (Living Lore): the card exiled as the creature enters; the choice is made, so there is no "none".
   if (decision.purpose === 'entersExile') return 'Exile';
+  // CR 614.12, 701.9 (Mox Diamond): the land card discarded as the artifact would enter, or none (it goes to the graveyard).
+  if (decision.purpose === 'entersDiscard') {
+    return chosen.length === 0 ? "Don't discard" : 'Discard';
+  }
+  // CR 103.6 (Gemstone Caverns): the card exiled from the hand after the land begins the game on the battlefield; one card, no "none".
+  if (decision.purpose === 'openingExile') return 'Exile';
   // D-151 (CR 701.9): "Discard any number of cards": Confirm works with none.
   if (decision.purpose === 'discard' && chosen.length === 0 && (decision.min ?? 1) === 0) {
     return 'Discard none';
@@ -413,6 +419,8 @@ export function foundBadge(
   if (decision.purpose === 'separate') return 'Pile 1';
   if (decision.purpose === 'handChoice' || decision.purpose === 'drawEmpty') return 'Chosen';
   if (decision.purpose === 'entersExile') return 'Exile';
+  if (decision.purpose === 'entersDiscard') return 'Discard';
+  if (decision.purpose === 'openingExile') return 'Exile';
   if (decision.purpose === 'exile') return 'Exile';
   if (decision.purpose === 'move' && decision.minCardTypes !== undefined) return 'Exile';
   if (decision.purpose === 'move') {
@@ -618,6 +626,9 @@ const WAITING_WORDS: Readonly<Record<NonNullable<GameView['waitingOn']>['purpose
   drawEmpty: 'choosing a creature card to return in place of a draw',
   // CR 607.2a (Living Lore): an instant or sorcery card of their graveyard is exiled as the creature enters.
   entersExile: 'choosing a card of their graveyard to exile',
+  // CR 614.12, 701.9 (Mox Diamond): a land card of their hand may be discarded as the artifact would enter.
+  entersDiscard: 'choosing whether to discard a card for a permanent to enter',
+  openingExile: 'choosing a card to exile from the opening hand',
 };
 
 /**

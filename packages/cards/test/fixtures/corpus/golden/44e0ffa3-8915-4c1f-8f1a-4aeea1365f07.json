@@ -1,17 +1,8 @@
 {
   "name": "Simian Spirit Guide",
   "group": "training",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "Exile this card from your hand: Add {R}.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "cost.exile-permanent-you-control"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "38e61b33"
+  "ast": "3670d733"
 }

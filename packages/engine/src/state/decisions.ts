@@ -765,6 +765,16 @@ export interface ChooseCardsDecision extends DecisionBase {
      * 'graveyard', all public) that the permanent about to enter may exile; `source` is that permanent. The card is exiled with the permanent as it enters.
      */
     | 'entersExile'
+    /**
+     * Mox Diamond (CR 614.12, 701.9, "If this artifact would enter, you may discard a land card instead"): none or one of `legal`, the cards of the hand of `seat` (`zone` 'hand', hidden) that the
+     * permanent about to enter may be paid with; `source` is that permanent. The card chosen is discarded and the permanent enters; with none chosen it is put into its owner's graveyard.
+     */
+    | 'entersDiscard'
+    /**
+     * Gemstone Caverns (CR 103.6, "If you do, exile a card from your hand"): exactly one of `legal`, the cards left in the hand of `seat` (`zone` 'hand', public once exiled), asked in the
+     * opening-hand actions before the first turn after `seat` began the game with `source` (the card's id in the hand) on the battlefield. The card chosen is exiled.
+     */
+    | 'openingExile'
     /** Out of the Tombs (CR 614.1a): the card of the graveyard that returns in place of a draw from an empty library, in the draw step (no resolution). */
     | 'drawEmpty';
   readonly zone: 'library' | 'hand' | 'graveyard' | 'exile' | 'command' | 'battlefield';

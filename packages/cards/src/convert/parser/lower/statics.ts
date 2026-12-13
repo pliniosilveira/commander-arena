@@ -2518,7 +2518,19 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
     if (missing.length > 0) return failure(ability, missing);
     return {
       ok: true,
-      value: [{ kind: 'static', static: { kind: 'beginGameOnBattlefield' } }],
+      value: [
+        {
+          kind: 'static',
+          static: {
+            kind: 'beginGameOnBattlefield',
+            ...(first.notStartingPlayer === true ? { notStartingPlayer: true as const } : {}),
+            ...(first.counter === undefined
+              ? {}
+              : { counter: { counter: first.counter, count: 1 } }),
+            ...(first.exileFromHand === true ? { exileFromHand: true as const } : {}),
+          },
+        },
+      ],
       rule: ability.rule,
     };
   }

@@ -2259,6 +2259,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.play-linked-exile-any-color': asIs,
   'replacement.as-enters-get-emblem': asIs,
   'replacement.as-enters-exile-from-graveyard': asIs,
+  'replacement.would-enter-may-discard': asIs,
   'condition.devotion': permanent((e) => `As long as ${e}, ~ has flying.`),
   'condition.control-different-powers': permanent(
     (e) => `As long as ${e}, you may cast creature spells from the top of your library.`,
@@ -2486,6 +2487,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Whenever a creature deals combat damage to a player, if ${e}, you gain 1 life.`,
   ),
   'cost.discard-this': permanent((e) => `{1}, ${e}: Draw a card.`),
+  'cost.exile-this-from-hand': permanent((e) => `${e}: Add {R}.`),
   'cost.exile-this': permanent((e) => `{1}, {T}, ${e}: Draw a card.`),
   'cost.put-this-on-library-bottom': permanent((e) => `{1}, {T}, ${e}: Draw a card.`),
   // The card exiles itself from the graveyard as the cost of an ability it has there; Behold is an additional cost of a spell.

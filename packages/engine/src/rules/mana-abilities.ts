@@ -33,6 +33,7 @@ import { hasRestriction } from './restrictions';
 import { sacrificeCandidates, sacrificePermanent, tapCandidates } from './sacrifice';
 import { cantBeSacrificed } from './sacrifice-prevention';
 import { matchesFilter } from './select';
+import { moveObject } from './zones';
 
 export function manaAbilitiesOf(
   state: GameState,
@@ -419,8 +420,12 @@ export function physicalRefusal(
   seat: SeatId,
 ): string | null {
   const name = derive(state, obj).name;
-  if (obj.zone !== 'battlefield' || controllerOf(state, obj) !== seat)
+  // CR 113.6b, 602.5 (Simian Spirit Guide): an ability that works from the hand needs its card in the hand of the player; any other works from the battlefield, under their control.
+  if (ability.functionsIn === 'hand') {
+    if (obj.zone !== 'hand' || obj.owner !== seat) return `${name} is not in your hand`;
+  } else if (obj.zone !== 'battlefield' || controllerOf(state, obj) !== seat) {
     return `${name} is not yours`;
+  }
   // CR 602.5, 605.1a (Galadriel group 3): "Its activated abilities can't be activated this turn" includes the mana abilities.
   if (hasRestriction(state, obj, 'cantActivateAbilities')) {
     return `${name}'s activated abilities cannot be activated`;
@@ -582,6 +587,14 @@ export function payManaAbilityCosts(
       events.push(...moved.events);
     }
   }
+  // CR 118.3, 406.1 (Simian Spirit Guide): "Exile this card from your hand" is paid as the ability is activated.
+  if (ability.cost.some((c) => c.kind === 'exileThis')) {
+    const moved = moveObject(next, { object: id, to: 'exile' });
+    if (moved.kind === 'done') {
+      next = moved.state;
+      events.push(...moved.events);
+    }
+  }
   const energy = energyCostOf(ability);
   if (energy > 0) {
     // CR 107.14: the tally of the turn counts it (`rules/energy.ts`).
@@ -639,7 +652,10 @@ export function tierOfAbility(
   obj: GameObject,
   ability: ManaAbility,
 ): PaymentSource['tier'] {
-  return hasCost(ability, 'sacrifice') ? 'sacrifice' : tierOf(state, obj);
+  // A card exiled from the hand as the cost (Simian Spirit Guide) is given up like a sacrificed permanent: the last source a plan reaches for.
+  return hasCost(ability, 'sacrifice') || ability.functionsIn === 'hand'
+    ? 'sacrifice'
+    : tierOf(state, obj);
 }
 
 /**
