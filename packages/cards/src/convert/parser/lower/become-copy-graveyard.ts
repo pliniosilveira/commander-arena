@@ -4,7 +4,8 @@
  * the ability that is resolving.
  */
 import type { IrClause } from '../ir/types';
-import { type Effects, failure, operand } from './clauses';
+import { keywordKind, plainKeyword } from '../rules/keyword/vocabulary';
+import { arg, type Effects, failure, operand } from './clauses';
 import { objectRefOf } from './nouns';
 import type { Lowering } from './types';
 
@@ -54,6 +55,59 @@ const BECOME_COPY_FROM_GRAVEYARD: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "~ becomes a copy of target creature card in your graveyard with mana value X, except it has flying and this ability" (Likeness Looter; CR 707.2, 707.9b): the engine's `becomeCopy` of
+ * this permanent, of the target card, with no end, with a keyword and the resolving ability among the copiable values; the name is the copied card's.
+ */
+const BECOME_COPY_FROM_GRAVEYARD_WITH_KEYWORD: Lowering<IrClause, Effects> = {
+  head: 'becomeCopyFromGraveyardWithKeyword',
+  id: 'lower.become-copy-from-graveyard-with-keyword',
+  needs: [
+    'effect:becomeCopy',
+    'selector:target',
+    'selector:this',
+    'ability:becomeCopyWithThisAbility',
+  ],
+  lower: (clause, ctx) => {
+    const objects = operand(clause, 'objects');
+    const of = operand(clause, 'of');
+    const word = arg(clause, 'keyword');
+    if (
+      objects === undefined ||
+      of === undefined ||
+      of.kind !== 'noun' ||
+      objects.kind !== 'noun' ||
+      objects.det !== 'self' ||
+      of.det !== 'target' ||
+      word?.kind !== 'keywordName' ||
+      word.protection !== undefined ||
+      clause.args.withThisAbility?.kind !== 'flag' ||
+      clause.duration !== undefined
+    ) {
+      return failure(clause);
+    }
+    const kind = keywordKind(word.name);
+    if (kind === undefined) return failure(clause);
+    const source = objectRefOf(of, ctx);
+    if (!source.ok) return source;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'becomeCopy',
+          objects: { kind: 'this' },
+          of: source.value,
+          duration: 'permanent',
+          abilities: [{ kind: 'keyword', keyword: plainKeyword(kind) }],
+          withThisAbility: true,
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const BECOME_COPY_GRAVEYARD_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   BECOME_COPY_FROM_GRAVEYARD,
+  BECOME_COPY_FROM_GRAVEYARD_WITH_KEYWORD,
 ];
