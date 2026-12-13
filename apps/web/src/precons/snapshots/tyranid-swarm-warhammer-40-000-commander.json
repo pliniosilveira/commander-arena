@@ -3,7 +3,7 @@
   "name": "Tyranid Swarm",
   "blurb": "A Commander precon led by The Swarmlord.",
   "source": "oracle_cards-2026-11-24T22-02-02-009-00-00.jsonl.gz",
-  "decklist": "Commander\n1x The Swarmlord\n\nMainboard\n1x Aberrant\n1x Abundance\n1x Acolyte Hybrid\n1x Aetherize\n1x Arcane Signet\n1x Ash Barrens\n1x Atalan Jackal\n1x Biophagus\n1x Bone Sabres\n1x Bred for the Hunt\n1x Broodlord\n1x Cave of Temptation\n1x Cinder Glade\n1x Clamavus\n1x Command Tower\n1x Cultivate\n1x Death's Presence\n1x Deathleaper, Terror Weapon\n1x Evolving Wilds\n1x Exocrine\n1x Exotic Orchard\n1x Explore\n1x Farseek\n1x Frontier Bivouac\n1x Game Trail\n1x Gargoyle Flock\n1x Genestealer Locus\n1x Genestealer Patriarch\n1x Ghyrson Starn, Kelermorph\n1x Goliath Truck\n1x Hardened Scales\n1x Harrow\n1x Haruspex\n1x Herald's Horn\n1x Hierophant Bio-Titan\n1x Hormagaunt Horde\n1x Hull Breach\n1x Icon of Ancestry\n1x Inspiring Call\n1x Lictor\n1x Magus Lucea Kane\n1x Malanthrope\n1x Mawloc\n1x New Horizons\n1x Nexos\n1x Old One Eye\n1x Opal Palace\n1x Overgrowth\n1x Path of Ancestry\n1x Purestrain Genestealer\n1x Rampant Growth\n1x Ravener\n1x Rugged Highlands\n1x Screamer-Killer\n1x Shadow in the Warp\n1x Sol Ring\n1x Sporocyst\n1x Starstorm\n1x Temple of Abandon\n1x Temple of Epiphany\n1x Temple of Mystery\n1x Termagant Swarm\n1x Terramorphic Expanse\n1x Tervigon\n1x The First Tyrannic War\n1x The Red Terror\n1x Thornwood Falls\n1x Toxicrene\n1x Trygon Prime\n1x Tyranid Harridan\n1x Tyranid Invasion\n1x Tyranid Prime\n1x Tyrant Guard\n1x Unclaimed Territory\n1x Venomthrope\n1x Winged Hive Tyrant\n1x Zoanthrope\n7x Island\n7x Mountain\n8x Forest\n",
+  "decklist": "Commander\n1x The Swarmlord (40k) 4\n\nMainboard\n1x Aberrant (40k) 86\n1x Abundance (40k) 210\n1x Acolyte Hybrid (40k) 70\n1x Aetherize (40k) 191\n1x Arcane Signet (40k) 229\n1x Ash Barrens (40k) 265\n1x Atalan Jackal (40k) 105\n1x Biophagus (40k) 87\n1x Bone Sabres (40k) 88\n1x Bred for the Hunt (40k) 222\n1x Broodlord (40k) 89\n1x Cave of Temptation (40k) 267\n1x Cinder Glade (40k) 269\n1x Clamavus (40k) 90\n1x Command Tower (40k) 270\n1x Cultivate (40k) 211\n1x Death's Presence (40k) 212\n1x Deathleaper, Terror Weapon (40k) 115\n1x Evolving Wilds (40k) 277\n1x Exocrine (40k) 76\n1x Exotic Orchard (40k) 278\n1x Explore (40k) 213\n1x Farseek (40k) 214\n1x Frontier Bivouac (40k) 281\n1x Game Trail (40k) 282\n1x Gargoyle Flock (40k) 123\n1x Genestealer Locus (40k) 21\n1x Genestealer Patriarch (40k) 22\n1x Ghyrson Starn, Kelermorph (40k) 124\n1x Goliath Truck (40k) 158\n1x Hardened Scales (40k) 215\n1x Harrow (40k) 216\n1x Haruspex (40k) 91\n1x Herald's Horn (40k) 241\n1x Hierophant Bio-Titan (40k) 92\n1x Hormagaunt Horde (40k) 93\n1x Hull Breach (40k) 224\n1x Icon of Ancestry (40k) 242\n1x Inspiring Call (40k) 217\n1x Lictor (40k) 94\n1x Magus Lucea Kane (40k) 7\n1x Malanthrope (40k) 132\n1x Mawloc (40k) 133\n1x New Horizons (40k) 218\n1x Nexos (40k) 95\n1x Old One Eye (40k) 96\n1x Opal Palace (40k) 286\n1x Overgrowth (40k) 219\n1x Path of Ancestry (40k) 287\n1x Purestrain Genestealer (40k) 97\n1x Rampant Growth (40k) 220\n1x Ravener (40k) 138\n1x Rugged Highlands (40k) 292\n1x Screamer-Killer (40k) 84\n1x Shadow in the Warp (40k) 140\n1x Sol Ring (40k) 249\n1x Sporocyst (40k) 98\n1x Starstorm (40k) 208\n1x Temple of Abandon (40k) 297\n1x Temple of Epiphany (40k) 298\n1x Temple of Mystery (40k) 299\n1x Termagant Swarm (40k) 99\n1x Terramorphic Expanse (40k) 301\n1x Tervigon (40k) 100\n1x The First Tyrannic War (40k) 121\n1x The Red Terror (40k) 83\n1x Thornwood Falls (40k) 302\n1x Toxicrene (40k) 101\n1x Trygon Prime (40k) 143\n1x Tyranid Harridan (40k) 144\n1x Tyranid Invasion (40k) 102\n1x Tyranid Prime (40k) 145\n1x Tyrant Guard (40k) 103\n1x Unclaimed Territory (40k) 304\n1x Venomthrope (40k) 147\n1x Winged Hive Tyrant (40k) 148\n1x Zoanthrope (40k) 149\n7x Island (40k) 309\n7x Mountain (40k) 315\n8x Forest (40k) 317",
   "set": "Warhammer 40,000 Commander",
   "year": 2022,
   "cards": [
@@ -3332,5 +3332,412 @@
       "gameChanger": false,
       "relatedParts": []
     }
-  ]
+  ],
+  "printingArt": {
+    "40k/100": {
+      "name": "Tervigon",
+      "normal": "https://cards.scryfall.io/normal/front/5/0/50909e0e-0bed-423a-beb4-a24b14e95edc.jpg?1783920869",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/0/50909e0e-0bed-423a-beb4-a24b14e95edc.jpg?1783920869"
+    },
+    "40k/101": {
+      "name": "Toxicrene",
+      "normal": "https://cards.scryfall.io/normal/front/a/9/a9b0fe26-18af-4b2e-861e-568d2f6208fd.jpg?1783920868",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/9/a9b0fe26-18af-4b2e-861e-568d2f6208fd.jpg?1783920868"
+    },
+    "40k/102": {
+      "name": "Tyranid Invasion",
+      "normal": "https://cards.scryfall.io/normal/front/7/0/7082df45-6c2f-4a92-8c73-a582e9ea1948.jpg?1783920868",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/0/7082df45-6c2f-4a92-8c73-a582e9ea1948.jpg?1783920868"
+    },
+    "40k/103": {
+      "name": "Tyrant Guard",
+      "normal": "https://cards.scryfall.io/normal/front/4/e/4e785abe-ae43-4e6b-9d6d-56e39ea348ef.jpg?1783920867",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/e/4e785abe-ae43-4e6b-9d6d-56e39ea348ef.jpg?1783920867"
+    },
+    "40k/105": {
+      "name": "Atalan Jackal",
+      "normal": "https://cards.scryfall.io/normal/front/3/f/3fc069f7-2445-44ff-bcff-5b0741841690.jpg?1783920865",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/f/3fc069f7-2445-44ff-bcff-5b0741841690.jpg?1783920865"
+    },
+    "40k/115": {
+      "name": "Deathleaper, Terror Weapon",
+      "normal": "https://cards.scryfall.io/normal/front/9/8/9819d50f-aae8-4e92-8dab-01eebace3c1e.jpg?1783920857",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/8/9819d50f-aae8-4e92-8dab-01eebace3c1e.jpg?1783920857"
+    },
+    "40k/121": {
+      "name": "The First Tyrannic War",
+      "normal": "https://cards.scryfall.io/normal/front/6/4/64c814f3-8d4e-4c64-ad00-fd8b836b48b1.jpg?1783920851",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/4/64c814f3-8d4e-4c64-ad00-fd8b836b48b1.jpg?1783920851"
+    },
+    "40k/123": {
+      "name": "Gargoyle Flock",
+      "normal": "https://cards.scryfall.io/normal/front/0/b/0b8c7302-a5ae-484e-8ba5-397ffeb3b19c.jpg?1783920850",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/b/0b8c7302-a5ae-484e-8ba5-397ffeb3b19c.jpg?1783920850"
+    },
+    "40k/124": {
+      "name": "Ghyrson Starn, Kelermorph",
+      "normal": "https://cards.scryfall.io/normal/front/f/a/fa7349d9-c82f-4cf8-a852-92168d1f4966.jpg?1783920850",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/a/fa7349d9-c82f-4cf8-a852-92168d1f4966.jpg?1783920850"
+    },
+    "40k/132": {
+      "name": "Malanthrope",
+      "normal": "https://cards.scryfall.io/normal/front/2/8/28d4eb51-a6ec-488a-a79a-ec4676d7af52.jpg?1783920843",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/8/28d4eb51-a6ec-488a-a79a-ec4676d7af52.jpg?1783920843"
+    },
+    "40k/133": {
+      "name": "Mawloc",
+      "normal": "https://cards.scryfall.io/normal/front/b/b/bbec97ff-bb84-4496-9e09-d4fc1570c516.jpg?1783920840",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/b/bbec97ff-bb84-4496-9e09-d4fc1570c516.jpg?1783920840"
+    },
+    "40k/138": {
+      "name": "Ravener",
+      "normal": "https://cards.scryfall.io/normal/front/b/6/b6a9ed40-78d7-4de2-816f-1791e12fbb0c.jpg?1783920837",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/6/b6a9ed40-78d7-4de2-816f-1791e12fbb0c.jpg?1783920837"
+    },
+    "40k/140": {
+      "name": "Shadow in the Warp",
+      "normal": "https://cards.scryfall.io/normal/front/b/d/bd60cd99-1511-4903-b678-ff5a1853a742.jpg?1783920836",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/d/bd60cd99-1511-4903-b678-ff5a1853a742.jpg?1783920836"
+    },
+    "40k/143": {
+      "name": "Trygon Prime",
+      "normal": "https://cards.scryfall.io/normal/front/f/6/f6a419b2-6586-4abf-9751-eabe568066ab.jpg?1783920832",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/6/f6a419b2-6586-4abf-9751-eabe568066ab.jpg?1783920832"
+    },
+    "40k/144": {
+      "name": "Tyranid Harridan",
+      "normal": "https://cards.scryfall.io/normal/front/d/f/dff00a51-977e-43ba-a4bf-b251e62f1100.jpg?1783920831",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/f/dff00a51-977e-43ba-a4bf-b251e62f1100.jpg?1783920831"
+    },
+    "40k/145": {
+      "name": "Tyranid Prime",
+      "normal": "https://cards.scryfall.io/normal/front/6/f/6f6546f2-0db3-4969-b7d9-2e2138997155.jpg?1783920830",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/f/6f6546f2-0db3-4969-b7d9-2e2138997155.jpg?1783920830"
+    },
+    "40k/147": {
+      "name": "Venomthrope",
+      "normal": "https://cards.scryfall.io/normal/front/e/2/e2284a8a-caf3-4eef-8cd2-6b2f507e7154.jpg?1783920830",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/2/e2284a8a-caf3-4eef-8cd2-6b2f507e7154.jpg?1783920830"
+    },
+    "40k/148": {
+      "name": "Winged Hive Tyrant",
+      "normal": "https://cards.scryfall.io/normal/front/5/8/58b0df1c-d7ce-4883-b0d1-23069770514d.jpg?1783920829",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/8/58b0df1c-d7ce-4883-b0d1-23069770514d.jpg?1783920829"
+    },
+    "40k/149": {
+      "name": "Zoanthrope",
+      "normal": "https://cards.scryfall.io/normal/front/a/7/a71d6605-4a8a-473b-9f8d-0ba2f70a34e0.jpg?1783920827",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/7/a71d6605-4a8a-473b-9f8d-0ba2f70a34e0.jpg?1783920827"
+    },
+    "40k/158": {
+      "name": "Goliath Truck",
+      "normal": "https://cards.scryfall.io/normal/front/3/4/347a5d65-ef0f-4859-b433-807af500f52d.jpg?1783920819",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/4/347a5d65-ef0f-4859-b433-807af500f52d.jpg?1783920819"
+    },
+    "40k/191": {
+      "name": "Aetherize",
+      "normal": "https://cards.scryfall.io/normal/front/4/5/45a3b89a-d20c-43d0-a34c-644a58040421.jpg?1783920796",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/5/45a3b89a-d20c-43d0-a34c-644a58040421.jpg?1783920796"
+    },
+    "40k/208": {
+      "name": "Starstorm",
+      "normal": "https://cards.scryfall.io/normal/front/b/4/b45264cb-67d0-4dfb-9229-61c4e90c760a.jpg?1783920780",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/4/b45264cb-67d0-4dfb-9229-61c4e90c760a.jpg?1783920780"
+    },
+    "40k/21": {
+      "name": "Genestealer Locus",
+      "normal": "https://cards.scryfall.io/normal/front/4/c/4cdc3172-6df0-48a8-85d6-c4b727202f83.jpg?1783920939",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/c/4cdc3172-6df0-48a8-85d6-c4b727202f83.jpg?1783920939"
+    },
+    "40k/210": {
+      "name": "Abundance",
+      "normal": "https://cards.scryfall.io/normal/front/5/1/51d27db7-3c11-4896-a8f9-2f7f7beeec18.jpg?1783920779",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/1/51d27db7-3c11-4896-a8f9-2f7f7beeec18.jpg?1783920779"
+    },
+    "40k/211": {
+      "name": "Cultivate",
+      "normal": "https://cards.scryfall.io/normal/front/8/b/8bc964b1-26bc-4dd2-99e3-4f421c2f8e67.jpg?1783920778",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/b/8bc964b1-26bc-4dd2-99e3-4f421c2f8e67.jpg?1783920778"
+    },
+    "40k/212": {
+      "name": "Death's Presence",
+      "normal": "https://cards.scryfall.io/normal/front/f/e/fe4069fc-947d-4902-ab96-3994df4cc0d8.jpg?1783920778",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/e/fe4069fc-947d-4902-ab96-3994df4cc0d8.jpg?1783920778"
+    },
+    "40k/213": {
+      "name": "Explore",
+      "normal": "https://cards.scryfall.io/normal/front/b/6/b6838782-079a-47d0-bdab-cdcc975feab4.jpg?1783920776",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/6/b6838782-079a-47d0-bdab-cdcc975feab4.jpg?1783920776"
+    },
+    "40k/214": {
+      "name": "Farseek",
+      "normal": "https://cards.scryfall.io/normal/front/7/8/7873fe27-392e-4273-b1a3-e64fa0cd03e6.jpg?1783920775",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/8/7873fe27-392e-4273-b1a3-e64fa0cd03e6.jpg?1783920775"
+    },
+    "40k/215": {
+      "name": "Hardened Scales",
+      "normal": "https://cards.scryfall.io/normal/front/7/0/7034ba14-14b0-430e-899b-50601a220d8c.jpg?1783920775",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/0/7034ba14-14b0-430e-899b-50601a220d8c.jpg?1783920775"
+    },
+    "40k/216": {
+      "name": "Harrow",
+      "normal": "https://cards.scryfall.io/normal/front/6/9/699b2ef2-84e1-4c5a-8b8a-e669de05aedb.jpg?1783920774",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/9/699b2ef2-84e1-4c5a-8b8a-e669de05aedb.jpg?1783920774"
+    },
+    "40k/217": {
+      "name": "Inspiring Call",
+      "normal": "https://cards.scryfall.io/normal/front/a/0/a0c450e4-3ae4-4d69-a40e-cf29c383e5c3.jpg?1783920772",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/0/a0c450e4-3ae4-4d69-a40e-cf29c383e5c3.jpg?1783920772"
+    },
+    "40k/218": {
+      "name": "New Horizons",
+      "normal": "https://cards.scryfall.io/normal/front/4/f/4ffbe455-f08a-4f9b-a5e7-19370c0f2919.jpg?1783920770",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/f/4ffbe455-f08a-4f9b-a5e7-19370c0f2919.jpg?1783920770"
+    },
+    "40k/219": {
+      "name": "Overgrowth",
+      "normal": "https://cards.scryfall.io/normal/front/d/8/d8c7c4ec-30da-426d-8be7-f1b8705052f1.jpg?1783920771",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/8/d8c7c4ec-30da-426d-8be7-f1b8705052f1.jpg?1783920771"
+    },
+    "40k/22": {
+      "name": "Genestealer Patriarch",
+      "normal": "https://cards.scryfall.io/normal/front/a/0/a0df01d1-6131-4ef7-abea-ba084f3b0954.jpg?1783920938",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/0/a0df01d1-6131-4ef7-abea-ba084f3b0954.jpg?1783920938"
+    },
+    "40k/220": {
+      "name": "Rampant Growth",
+      "normal": "https://cards.scryfall.io/normal/front/b/a/ba3026d2-334d-41bd-8c6b-7de7d78e54e0.jpg?1783920770",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/a/ba3026d2-334d-41bd-8c6b-7de7d78e54e0.jpg?1783920770"
+    },
+    "40k/222": {
+      "name": "Bred for the Hunt",
+      "normal": "https://cards.scryfall.io/normal/front/e/7/e747ba48-8088-43be-b97b-ba5d1c23781f.jpg?1783920768",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/7/e747ba48-8088-43be-b97b-ba5d1c23781f.jpg?1783920768"
+    },
+    "40k/224": {
+      "name": "Hull Breach",
+      "normal": "https://cards.scryfall.io/normal/front/a/6/a644b428-44b4-4f76-a1e7-0bbd134774da.jpg?1783920766",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/6/a644b428-44b4-4f76-a1e7-0bbd134774da.jpg?1783920766"
+    },
+    "40k/229": {
+      "name": "Arcane Signet",
+      "normal": "https://cards.scryfall.io/normal/front/8/1/8191befc-dcf7-4cb8-89ca-3461d55e4682.jpg?1783920762",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/1/8191befc-dcf7-4cb8-89ca-3461d55e4682.jpg?1783920762"
+    },
+    "40k/241": {
+      "name": "Herald's Horn",
+      "normal": "https://cards.scryfall.io/normal/front/e/7/e7ac5242-6b78-438f-b609-ccd5970481e8.jpg?1783920748",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/7/e7ac5242-6b78-438f-b609-ccd5970481e8.jpg?1783920748"
+    },
+    "40k/242": {
+      "name": "Icon of Ancestry",
+      "normal": "https://cards.scryfall.io/normal/front/6/1/612250ac-16fc-4d65-be38-25256f9cc164.jpg?1783920749",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/1/612250ac-16fc-4d65-be38-25256f9cc164.jpg?1783920749"
+    },
+    "40k/249": {
+      "name": "Sol Ring",
+      "normal": "https://cards.scryfall.io/normal/front/3/3/33773feb-5b49-4d44-adca-93b99009acc0.jpg?1786083237",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/3/33773feb-5b49-4d44-adca-93b99009acc0.jpg?1786083237"
+    },
+    "40k/265": {
+      "name": "Ash Barrens",
+      "normal": "https://cards.scryfall.io/normal/front/2/8/2816a820-bde0-404a-ba2c-86fbe461e01b.jpg?1783920726",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/8/2816a820-bde0-404a-ba2c-86fbe461e01b.jpg?1783920726"
+    },
+    "40k/267": {
+      "name": "Cave of Temptation",
+      "normal": "https://cards.scryfall.io/normal/front/3/4/3405206b-992b-4912-817c-d90b2eecbac5.jpg?1783920725",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/4/3405206b-992b-4912-817c-d90b2eecbac5.jpg?1783920725"
+    },
+    "40k/269": {
+      "name": "Cinder Glade",
+      "normal": "https://cards.scryfall.io/normal/front/f/0/f0654ea5-d192-4c2e-ba48-fa516d4a3f94.jpg?1783920722",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/0/f0654ea5-d192-4c2e-ba48-fa516d4a3f94.jpg?1783920722"
+    },
+    "40k/270": {
+      "name": "Command Tower",
+      "normal": "https://cards.scryfall.io/normal/front/7/c/7cf39d35-1426-4edb-98ae-d1f1a470629f.jpg?1783920723",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/c/7cf39d35-1426-4edb-98ae-d1f1a470629f.jpg?1783920723"
+    },
+    "40k/277": {
+      "name": "Evolving Wilds",
+      "normal": "https://cards.scryfall.io/normal/front/1/8/184e5367-e901-4a0b-a2f5-06db42e6cf31.jpg?1783920715",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/8/184e5367-e901-4a0b-a2f5-06db42e6cf31.jpg?1783920715"
+    },
+    "40k/278": {
+      "name": "Exotic Orchard",
+      "normal": "https://cards.scryfall.io/normal/front/e/c/ec9c7011-694b-4705-b85c-bf4edf26e437.jpg?1783920715",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/c/ec9c7011-694b-4705-b85c-bf4edf26e437.jpg?1783920715"
+    },
+    "40k/281": {
+      "name": "Frontier Bivouac",
+      "normal": "https://cards.scryfall.io/normal/front/0/c/0cae4207-868b-45a0-b356-6f789aa6ae78.jpg?1783920713",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/c/0cae4207-868b-45a0-b356-6f789aa6ae78.jpg?1783920713"
+    },
+    "40k/282": {
+      "name": "Game Trail",
+      "normal": "https://cards.scryfall.io/normal/front/f/2/f2777ccc-342d-4a1a-8566-94810decee11.jpg?1783920712",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/2/f2777ccc-342d-4a1a-8566-94810decee11.jpg?1783920712"
+    },
+    "40k/286": {
+      "name": "Opal Palace",
+      "normal": "https://cards.scryfall.io/normal/front/e/b/eb4e0145-c339-4c60-aacf-67d8e785df49.jpg?1783920707",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/b/eb4e0145-c339-4c60-aacf-67d8e785df49.jpg?1783920707"
+    },
+    "40k/287": {
+      "name": "Path of Ancestry",
+      "normal": "https://cards.scryfall.io/normal/front/5/4/5410dbe8-006d-4267-92f1-b9bd7b1069e3.jpg?1783920706",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/4/5410dbe8-006d-4267-92f1-b9bd7b1069e3.jpg?1783920706"
+    },
+    "40k/292": {
+      "name": "Rugged Highlands",
+      "normal": "https://cards.scryfall.io/normal/front/4/2/420cb35b-1d76-4e86-9e88-47a8ec9e13bd.jpg?1783920701",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/2/420cb35b-1d76-4e86-9e88-47a8ec9e13bd.jpg?1783920701"
+    },
+    "40k/297": {
+      "name": "Temple of Abandon",
+      "normal": "https://cards.scryfall.io/normal/front/c/1/c12a751e-82e9-4181-bb9d-f9412b9c6df3.jpg?1783920697",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/1/c12a751e-82e9-4181-bb9d-f9412b9c6df3.jpg?1783920697"
+    },
+    "40k/298": {
+      "name": "Temple of Epiphany",
+      "normal": "https://cards.scryfall.io/normal/front/5/f/5faecebe-1688-40e9-89a4-1a523a8bd8d6.jpg?1783920696",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/f/5faecebe-1688-40e9-89a4-1a523a8bd8d6.jpg?1783920696"
+    },
+    "40k/299": {
+      "name": "Temple of Mystery",
+      "normal": "https://cards.scryfall.io/normal/front/6/5/659c3062-2a60-4186-a531-0d29b048804e.jpg?1783920693",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/5/659c3062-2a60-4186-a531-0d29b048804e.jpg?1783920693"
+    },
+    "40k/301": {
+      "name": "Terramorphic Expanse",
+      "normal": "https://cards.scryfall.io/normal/front/6/7/67161521-aae6-4017-abf8-46f3a41b59bc.jpg?1783920691",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/7/67161521-aae6-4017-abf8-46f3a41b59bc.jpg?1783920691"
+    },
+    "40k/302": {
+      "name": "Thornwood Falls",
+      "normal": "https://cards.scryfall.io/normal/front/3/e/3ed70d84-d5f5-48ec-bbd9-08d0377c3e17.jpg?1783920690",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/e/3ed70d84-d5f5-48ec-bbd9-08d0377c3e17.jpg?1783920690"
+    },
+    "40k/304": {
+      "name": "Unclaimed Territory",
+      "normal": "https://cards.scryfall.io/normal/front/0/d/0d167949-2fd2-4b85-b2fa-f598b55b4915.jpg?1783920687",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/d/0d167949-2fd2-4b85-b2fa-f598b55b4915.jpg?1783920687"
+    },
+    "40k/309": {
+      "name": "Island",
+      "normal": "https://cards.scryfall.io/normal/front/8/9/8956b4c4-3703-433f-b147-a1f67e728017.jpg?1783920683",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/9/8956b4c4-3703-433f-b147-a1f67e728017.jpg?1783920683"
+    },
+    "40k/315": {
+      "name": "Mountain",
+      "normal": "https://cards.scryfall.io/normal/front/a/1/a1ba2d4f-7a9b-4cf7-98fd-17b1b8c70bcd.jpg?1783920677",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/1/a1ba2d4f-7a9b-4cf7-98fd-17b1b8c70bcd.jpg?1783920677"
+    },
+    "40k/317": {
+      "name": "Forest",
+      "normal": "https://cards.scryfall.io/normal/front/d/1/d1d15705-981c-44db-9070-592dbeace299.jpg?1783920676",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/1/d1d15705-981c-44db-9070-592dbeace299.jpg?1783920676"
+    },
+    "40k/4": {
+      "name": "The Swarmlord",
+      "normal": "https://cards.scryfall.io/normal/front/d/5/d5c4077c-604e-4e8a-b448-0807849040ca.jpg?1783920951",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/5/d5c4077c-604e-4e8a-b448-0807849040ca.jpg?1783920951"
+    },
+    "40k/7": {
+      "name": "Magus Lucea Kane",
+      "normal": "https://cards.scryfall.io/normal/front/4/f/4f86e7cc-2b6e-49d0-964e-bba0c51cc11d.jpg?1783920949",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/f/4f86e7cc-2b6e-49d0-964e-bba0c51cc11d.jpg?1783920949"
+    },
+    "40k/70": {
+      "name": "Acolyte Hybrid",
+      "normal": "https://cards.scryfall.io/normal/front/b/2/b229697e-b6ff-450b-8020-45c454da9b3e.jpg?1783920895",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/2/b229697e-b6ff-450b-8020-45c454da9b3e.jpg?1783920895"
+    },
+    "40k/76": {
+      "name": "Exocrine",
+      "normal": "https://cards.scryfall.io/normal/front/5/b/5b8c1303-6829-4c82-96de-a67bc0d72e42.jpg?1783920890",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/b/5b8c1303-6829-4c82-96de-a67bc0d72e42.jpg?1783920890"
+    },
+    "40k/83": {
+      "name": "The Red Terror",
+      "normal": "https://cards.scryfall.io/normal/front/1/d/1d16f75d-988d-4417-9a5e-549b785f9dc4.jpg?1783920885",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/d/1d16f75d-988d-4417-9a5e-549b785f9dc4.jpg?1783920885"
+    },
+    "40k/84": {
+      "name": "Screamer-Killer",
+      "normal": "https://cards.scryfall.io/normal/front/0/7/078b560f-9b86-401a-afff-21ddb1ebed61.jpg?1783920883",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/7/078b560f-9b86-401a-afff-21ddb1ebed61.jpg?1783920883"
+    },
+    "40k/86": {
+      "name": "Aberrant",
+      "normal": "https://cards.scryfall.io/normal/front/4/9/49dfee68-c242-4579-94b1-c23238f8c87d.jpg?1783920882",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/9/49dfee68-c242-4579-94b1-c23238f8c87d.jpg?1783920882"
+    },
+    "40k/87": {
+      "name": "Biophagus",
+      "normal": "https://cards.scryfall.io/normal/front/c/f/cfd188ec-5e63-414e-a949-20a0daa82690.jpg?1783920882",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/f/cfd188ec-5e63-414e-a949-20a0daa82690.jpg?1783920882"
+    },
+    "40k/88": {
+      "name": "Bone Sabres",
+      "normal": "https://cards.scryfall.io/normal/front/7/3/73d9374d-72b8-4397-9c46-be9216fab911.jpg?1783920880",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/3/73d9374d-72b8-4397-9c46-be9216fab911.jpg?1783920880"
+    },
+    "40k/89": {
+      "name": "Broodlord",
+      "normal": "https://cards.scryfall.io/normal/front/a/5/a5e700b9-ea2f-47a0-8a18-6231c8f2e1e9.jpg?1783920880",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/5/a5e700b9-ea2f-47a0-8a18-6231c8f2e1e9.jpg?1783920880"
+    },
+    "40k/90": {
+      "name": "Clamavus",
+      "normal": "https://cards.scryfall.io/normal/front/1/2/127e9c03-f8de-497e-b94d-d6c484cab7fd.jpg?1783920880",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/2/127e9c03-f8de-497e-b94d-d6c484cab7fd.jpg?1783920880"
+    },
+    "40k/91": {
+      "name": "Haruspex",
+      "normal": "https://cards.scryfall.io/normal/front/7/6/76e93d5d-c255-45a6-9217-84ac270740a7.jpg?1783920878",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/6/76e93d5d-c255-45a6-9217-84ac270740a7.jpg?1783920878"
+    },
+    "40k/92": {
+      "name": "Hierophant Bio-Titan",
+      "normal": "https://cards.scryfall.io/normal/front/b/e/be8a8e26-39cb-440a-a428-58b49ff8d017.jpg?1783920876",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/e/be8a8e26-39cb-440a-a428-58b49ff8d017.jpg?1783920876"
+    },
+    "40k/93": {
+      "name": "Hormagaunt Horde",
+      "normal": "https://cards.scryfall.io/normal/front/6/a/6a623ab2-4cdf-4e2e-a14d-6a709cf34cf1.jpg?1783920876",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/a/6a623ab2-4cdf-4e2e-a14d-6a709cf34cf1.jpg?1783920876"
+    },
+    "40k/94": {
+      "name": "Lictor",
+      "normal": "https://cards.scryfall.io/normal/front/3/c/3c4d8f36-461f-48a6-a4e4-9ddfb388de19.jpg?1783920875",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/c/3c4d8f36-461f-48a6-a4e4-9ddfb388de19.jpg?1783920875"
+    },
+    "40k/95": {
+      "name": "Nexos",
+      "normal": "https://cards.scryfall.io/normal/front/7/3/73ca0549-5775-4778-bd47-f5f234a71201.jpg?1783920874",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/3/73ca0549-5775-4778-bd47-f5f234a71201.jpg?1783920874"
+    },
+    "40k/96": {
+      "name": "Old One Eye",
+      "normal": "https://cards.scryfall.io/normal/front/b/5/b5aaaee0-9a61-45df-821e-cce516f8de6a.jpg?1783920874",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/5/b5aaaee0-9a61-45df-821e-cce516f8de6a.jpg?1783920874"
+    },
+    "40k/97": {
+      "name": "Purestrain Genestealer",
+      "normal": "https://cards.scryfall.io/normal/front/4/f/4f15be08-085a-464a-aad5-e4305279e04a.jpg?1783920873",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/f/4f15be08-085a-464a-aad5-e4305279e04a.jpg?1783920873"
+    },
+    "40k/98": {
+      "name": "Sporocyst",
+      "normal": "https://cards.scryfall.io/normal/front/7/2/72101d5f-f3a4-4490-a6f5-c320f3aeb242.jpg?1783920872",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/2/72101d5f-f3a4-4490-a6f5-c320f3aeb242.jpg?1783920872"
+    },
+    "40k/99": {
+      "name": "Termagant Swarm",
+      "normal": "https://cards.scryfall.io/normal/front/3/1/31079fcb-49bf-41a2-a9b4-07c96f93399d.jpg?1783920871",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/1/31079fcb-49bf-41a2-a9b4-07c96f93399d.jpg?1783920871"
+    }
+  }
 }
