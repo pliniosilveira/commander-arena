@@ -2477,6 +2477,7 @@ describe('unmatched abilities', () => {
       'noun.library-cards-counted',
       'noun.library-card-mana-value-x',
       'noun.library-card-mana-value-n',
+      'noun.library-card-mana-value-bound',
       'noun.library-card-mana-value-result',
       'noun.library-card-mana-value-below-power',
       'amount.excess-damage-dealt-this-way',

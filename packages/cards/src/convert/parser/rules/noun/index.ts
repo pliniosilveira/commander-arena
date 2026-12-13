@@ -82,6 +82,7 @@ import { KLINGON_FURY_NOUN_RULES } from './klingon-fury';
 import { KORVOLD_EARLY_NOUN_RULES, KORVOLD_NOUN_RULES } from './korvold';
 import { LIBRARY_NOUN_RULES } from './library';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_BELOW_POWER } from './library-mv-below-power';
+import { NOUN_LIBRARY_CARD_MANA_VALUE_BOUND } from './library-mv-bound';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_N } from './library-mv-n';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_RESULT } from './library-mv-result';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_X } from './library-mv-x';
@@ -1974,6 +1975,8 @@ export const NOUN_RULES = [
   // Finale of Devastation: "a creature card with mana value X or less" in a search.
   NOUN_LIBRARY_CARD_MANA_VALUE_X,
   NOUN_LIBRARY_CARD_MANA_VALUE_N,
+  // Trinket Mage, Ranger-Captain of Eos: "a creature card with mana value 2 or less" in a search.
+  NOUN_LIBRARY_CARD_MANA_VALUE_BOUND,
   // Bag of Tricks: "a creature card with mana value equal to the result" in a reveal.
   NOUN_LIBRARY_CARD_MANA_VALUE_RESULT,
   NOUN_LIBRARY_CARD_MANA_VALUE_BELOW_POWER,
