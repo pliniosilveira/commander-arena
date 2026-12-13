@@ -1438,6 +1438,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'thisEnteredThisTurn' }
     // "~ is monstrous" (Fleecemane Lion, CR 701.37b): the permanent itself has the monstrous designation
     | { readonly kind: 'thisMonstrous' }
+    // "~ is renowned" (CR 702.112b): the creature itself has the renowned designation
+    | { readonly kind: 'thisRenowned' }
     // "it's untapped", "~ is untapped": this permanent against a filter (stage P29, D-133)
     // (`who` is the word the text used for the permanent: `~`, or "it", which is the source only in an ability about it)
     | { readonly kind: 'thisMatches'; readonly filter: IrFilter; readonly who?: 'self' | 'it' }

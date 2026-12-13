@@ -853,6 +853,7 @@ function triggerSubjectFilter(t: Trigger): ObjectFilter | null {
     case 'becomesTapped':
     case 'becomesUntapped':
     case 'becomesMonstrous':
+    case 'becomesRenowned':
     case 'transforms':
     case 'mutates':
     case 'finalChapterResolves':

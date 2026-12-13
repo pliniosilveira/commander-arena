@@ -1735,6 +1735,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.becomes-untapped': whenever,
   // Issue 103: "becomes monstrous" follows "Whenever"; the amount follows the damage to each opponent.
   'trigger.becomes-monstrous': whenever,
+  'trigger.becomes-renowned': whenever,
   'trigger.becomes-crewed': whenever,
   // CR 701.40b: "is turned face up", and "you turn a permanent face up".
   'trigger.turned-face-up': whenever,
@@ -2291,6 +2292,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.host-is-creature': permanent((e) => `As long as ${e}, it gets +1/+1.`),
   'condition.this-enchanted-by-count': permanent((e) => `As long as ${e}, it has flying.`),
   'condition.this-monstrous': permanent((e) => `As long as ${e}, it has flying.`),
+  'condition.this-renowned': permanent((e) => `As long as ${e}, it has flying.`),
   'condition.this-entered-this-turn': permanent(
     (e) => `As long as ${e}, enchanted creature has hexproof.`,
   ),

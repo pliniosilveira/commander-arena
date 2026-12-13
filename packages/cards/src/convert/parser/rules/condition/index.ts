@@ -141,6 +141,7 @@ import { THEY_ARENT_ATTACKING_YOU_CONDITION_RULES } from './they-arent-attacking
 import { THEY_ATTACKED_YOU_CONDITION_RULES } from './they-attacked-you';
 import { THAT_PLAYER_ATTACKED_YOU_LAST_TURN_CONDITION_RULES } from './they-attacked-you-last-turn';
 import { THIS_MONSTROUS_CONDITION_RULES } from './this-monstrous';
+import { THIS_RENOWNED_CONDITION_RULES } from './this-renowned';
 import { TURF_WAR_CONDITION_RULES } from './turf-war';
 import { UNBOUND_B_CONDITION_RULES } from './unbound-b';
 import { UNBOUND_I_CONDITION_RULES } from './unbound-i';
@@ -809,6 +810,8 @@ export const CONDITION_RULES = [
   ...DANITHA_G3_CONDITION_RULES,
   // Fleecemane Lion: "~ is monstrous".
   ...THIS_MONSTROUS_CONDITION_RULES,
+  // Renown (CR 702.112b): "~ is renowned".
+  ...THIS_RENOWNED_CONDITION_RULES,
   // Issue 139 (Virtue and Valor): "enchanted permanent is a creature", "~ is enchanted by exactly one Aura".
   ...VIRTUE_AURA_CONDITION_RULES,
   // Issue 89: "it's attacking one of your opponents".

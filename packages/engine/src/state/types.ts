@@ -234,6 +234,11 @@ export interface GameObject {
    */
   readonly monstrous?: true;
   /**
+   * The renowned designation (CR 702.112b): set when renown puts its counters on the creature, kept until the permanent leaves the battlefield. Like `monstrous` it is only a marker, not an
+   * ability and not a copiable value; a new object after any zone change (CR 400.7) is not renowned.
+   */
+  readonly renowned?: true;
+  /**
    * The solved designation (CR 719.3b): set when a Case becomes solved, kept until the permanent leaves the battlefield. It has no rules meaning but to be a marker that the
    * "Solved" abilities (CR 702.169, 719.3c) read, is not an ability and is not a copiable value; a new object after any zone change (CR 400.7) is not solved.
    */

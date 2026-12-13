@@ -6255,6 +6255,9 @@ export function checkCondition(
     case 'thisMonstrous':
       // CR 701.37b: the permanent the condition belongs to is monstrous; no operand.
       break;
+    case 'thisRenowned':
+      // CR 702.112b: the permanent the condition belongs to is renowned; no operand.
+      break;
     case 'thisEnteredThisTurn':
       // D-423 (CR 400.7): the permanent the condition belongs to entered this turn; no operand.
       break;
@@ -13775,6 +13778,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       if (scope.owner !== 'ability') {
         issue(out, path, 'only an ability of a permanent becomes monstrous');
+      }
+      break;
+    case 'renown':
+      // CR 702.112a: N counters on the permanent the ability belongs to; an amount that is a whole number of one or more, or a count the game reads.
+      checkAmount(e.count, `${path}.count`, scope, out);
+      if (typeof e.count === 'number' && !(Number.isSafeInteger(e.count) && e.count >= 1)) {
+        issue(out, `${path}.count`, 'renown puts one or more counters');
+      }
+      if (scope.owner !== 'ability') {
+        issue(out, path, 'only an ability of a permanent becomes renowned');
       }
       break;
     case 'exileRandomFromGraveyard':

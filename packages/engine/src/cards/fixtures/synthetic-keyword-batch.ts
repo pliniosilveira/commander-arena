@@ -2,7 +2,7 @@
  * SYNTHETIC KEYWORD BATCH CARDS. NOT REAL MAGIC CARDS.
  *
  * Invented for the tests of Soulshift (CR 702.46a), Modular (CR 702.43a), Fading (CR 702.32a),
- * Rampage (CR 702.23a) and Ingest (CR 702.115a): creatures that carry them and the Spirit cards a
+ * Rampage (CR 702.23a), Ingest (CR 702.115a) and Renown (CR 702.112a): creatures that carry them and the Spirit cards a
  * soulshift trigger looks for. Names start with "SYNTHETIC "; oracleId
  * is null. The text describes what the AST does; it is not Oracle text.
  */
@@ -123,5 +123,57 @@ export const SYNTHETIC_KEYWORD_BATCH_LIST: readonly CardDefinition[] = [
     toughness: 2,
     oracleText: 'Ingest',
     abilities: [{ kind: 'keyword', keyword: { kind: 'ingest' } }],
+  }),
+  singleFace({
+    name: 'SYNTHETIC Renown Knight',
+    manaCost: ['1', 'W'],
+    types: ['creature'],
+    subtypes: ['Human', 'Knight'],
+    colors: ['W'],
+    colorIdentity: ['W'],
+    power: 2,
+    toughness: 2,
+    oracleText: 'Renown 1',
+    abilities: [{ kind: 'keyword', keyword: { kind: 'renown', count: 1 } }],
+  }),
+  singleFace({
+    name: 'SYNTHETIC Renown Squire',
+    manaCost: ['W'],
+    types: ['creature'],
+    subtypes: ['Human', 'Soldier'],
+    colors: ['W'],
+    colorIdentity: ['W'],
+    power: 1,
+    toughness: 1,
+    oracleText:
+      'Renown 2\nWhen this creature becomes renowned, draw a card.\nAs long as this creature is renowned, it has flying.',
+    abilities: [
+      { kind: 'keyword', keyword: { kind: 'renown', count: 2 } },
+      {
+        kind: 'triggered',
+        trigger: { kind: 'becomesRenowned', what: { kind: 'this' } },
+        effect: { kind: 'draw', player: { kind: 'you' }, count: 1 },
+      },
+      {
+        kind: 'static',
+        static: { kind: 'grantKeyword', subject: { kind: 'this' }, keyword: { kind: 'flying' } },
+        condition: { kind: 'thisRenowned' },
+      },
+    ],
+  }),
+  singleFace({
+    name: 'SYNTHETIC Double Renown Knight',
+    manaCost: ['2', 'W'],
+    types: ['creature'],
+    subtypes: ['Human', 'Knight'],
+    colors: ['W'],
+    colorIdentity: ['W'],
+    power: 1,
+    toughness: 1,
+    oracleText: 'Renown 1, renown 2',
+    abilities: [
+      { kind: 'keyword', keyword: { kind: 'renown', count: 1 } },
+      { kind: 'keyword', keyword: { kind: 'renown', count: 2 } },
+    ],
   }),
 ];

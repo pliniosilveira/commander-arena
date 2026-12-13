@@ -611,6 +611,11 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       const what = subjectPhrase(trigger.what, ctx);
       return what === null ? null : `Whenever ${what} becomes monstrous`;
     }
+    case 'becomesRenowned': {
+      // CR 702.112a, 702.112b: "Whenever this creature becomes renowned".
+      const what = subjectPhrase(trigger.what, ctx);
+      return what === null ? null : `Whenever ${what} becomes renowned`;
+    }
     case 'becomesCrewed': {
       // CR 702.122e: "Whenever this Vehicle becomes crewed".
       const what = subjectPhrase(trigger.what, ctx);

@@ -692,6 +692,7 @@ function lowerNumbered(
     | 'modular'
     | 'fading'
     | 'rampage'
+    | 'renown'
     | 'graft'
     | 'bloodthirst'
     | 'bushido'
@@ -986,6 +987,7 @@ export function lowerKeyword(
     ability.name === 'modular' ||
     ability.name === 'fading' ||
     ability.name === 'rampage' ||
+    ability.name === 'renown' ||
     ability.name === 'graft' ||
     ability.name === 'bloodthirst' ||
     ability.name === 'bushido' ||
@@ -2348,6 +2350,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:modular',
   'keyword:fading',
   'keyword:rampage',
+  'keyword:renown',
   'keyword:ingest',
   'keyword:graft',
   'keyword:bloodthirst',

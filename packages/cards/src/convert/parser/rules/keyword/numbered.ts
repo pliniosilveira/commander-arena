@@ -35,6 +35,8 @@ export const NUMBERED_KEYWORDS = [
   // CR 702.32a: "Fading 4". CR 702.23a: "Rampage 2".
   'fading',
   'rampage',
+  // CR 702.112a: "Renown 1".
+  'renown',
   // Issue 101 (CR 702.123a): "Fabricate 2".
   'fabricate',
   // CR 702.58a: "Graft 3".

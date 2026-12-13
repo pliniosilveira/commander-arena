@@ -82,6 +82,8 @@ export interface ObjectView {
   readonly level?: number;
   /** The monstrous designation of a permanent on the battlefield (CR 701.37b, D-445). Absent otherwise. */
   readonly monstrous?: true;
+  /** The renowned designation of a permanent on the battlefield (CR 702.112b). Absent otherwise. */
+  readonly renowned?: true;
   /** The solved designation of a Case on the battlefield (CR 719.3b). Absent otherwise. */
   readonly solved?: true;
   /** The suspected designation of a permanent on the battlefield (CR 701.60a, 701.60b): it has menace and can't block while it has it (the keywords of the view say so). Public. Absent otherwise. */
@@ -941,6 +943,7 @@ function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView 
       ? { level: obj.level ?? 1 }
       : {}),
     ...(obj.zone === 'battlefield' && obj.monstrous === true ? { monstrous: true as const } : {}),
+    ...(obj.zone === 'battlefield' && obj.renowned === true ? { renowned: true as const } : {}),
     ...(obj.zone === 'battlefield' && obj.solved === true ? { solved: true as const } : {}),
     ...(obj.zone === 'battlefield' && obj.suspected !== undefined
       ? { suspected: true as const }

@@ -892,6 +892,11 @@ export function lowerCondition(
       const blocked = missingFeatures(['condition:thisMonstrous']);
       return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'thisMonstrous' });
     }
+    case 'thisRenowned': {
+      // "As long as ~ is renowned" (CR 702.112b): the designation of the creature itself.
+      const blocked = missingFeatures(['condition:thisRenowned']);
+      return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'thisRenowned' });
+    }
     case 'thisMatches': {
       // "As long as it's untapped" (stage P29, D-133): this permanent against a filter, read as it is now.
       const blocked = missingFeatures(['condition:thisMatches']);
@@ -1858,6 +1863,8 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:thisEnteredThisTurn',
   // CR 701.37b: "as long as ~ is monstrous".
   'condition:thisMonstrous',
+  // CR 702.112b: "as long as ~ is renowned".
+  'condition:thisRenowned',
   // D-475 (Gisa deck group 1): "a player was dealt combat damage by a Zombie this turn".
   'condition:combatDamagedBy',
   // Galadriel deck group 1: "this is the second time this ability has resolved this turn", "you chose a creature other than ~ as your Ring-bearer".

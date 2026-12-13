@@ -1482,6 +1482,8 @@ const SELF_EVENTS: ReadonlySet<string> = new Set([
   'countersTakenOff',
   // CR 701.37: the permanent has just become monstrous, and is on the battlefield.
   'becomesMonstrous',
+  // CR 702.112: the creature has just become renowned, and is on the battlefield.
+  'becomesRenowned',
   // CR 701.27e: the permanent has just transformed and is on the battlefield with its other face up.
   'transforms',
   // CR 702.140d: the creature has just merged with another as a mutating creature spell resolved, and is on the battlefield.
