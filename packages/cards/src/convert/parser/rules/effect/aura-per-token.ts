@@ -157,7 +157,52 @@ export const EFFECT_PUT_AURA_FROM_HAND_ATTACHED_TO_IT = defineRule<Clauses>({
   },
 });
 
+const PUT_ATTACH_ID = 'effect.attach-equipment-put-this-way';
+
+/**
+ * `effect.attach-equipment-put-this-way`: "If an Equipment is put onto the battlefield this way, you may attach it to a creature you control." (Vault 101: Birthday Party; CR 608.2c,
+ * 400.7j, 301.5, 701.3: the sentence after the instruction that put a card onto the battlefield; when what it put is an Equipment, the controller may choose a creature they control and
+ * attach it, and with none to choose it stays unattached). The lowering (`lower/aura-per-token.ts`) reads what the instruction before it moved and refuses the sentence after any other. Not
+ * read: another kind of permanent, another host, "must", another sentence or a second instruction after it.
+ */
+export const EFFECT_ATTACH_EQUIPMENT_PUT_THIS_WAY = defineRule<Clauses>({
+  id: PUT_ATTACH_ID,
+  family: 'effect',
+  leading: ['if'],
+  cites: [
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 400.7j (General)',
+    'CR 301.5 (Equipment)',
+    'CR 701.3 (Attach)',
+  ],
+  examples: [
+    'if an Equipment is put onto the battlefield this way, you may attach it to a creature you control',
+  ],
+  rejects: [
+    'if an Aura is put onto the battlefield this way, you may attach it to a creature you control',
+    'if an Equipment is put onto the battlefield this way, attach it to a creature you control',
+    'if an Equipment is put onto the battlefield this way, you may attach it to a creature',
+    'if an Equipment is put onto the battlefield this way, you may attach it to target creature you control',
+    'if an Equipment is put onto the battlefield this way, you may attach it to a creature you control and draw a card',
+    'if an Equipment is put onto the battlefield, you may attach it to a creature you control',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        /if an Equipment is put onto the battlefield this way, you may attach it to a creature you control(?![\p{L}\p{N}])(?!\s*(?:,|and\b|then\b))/iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [makeClause(PUT_ATTACH_ID, 'attachEquipmentPutThisWay', {}, r.value.span)],
+      pos: r.pos,
+    };
+  },
+});
+
 export const AURA_PER_TOKEN_EFFECT_RULES = [
+  EFFECT_ATTACH_EQUIPMENT_PUT_THIS_WAY,
   EFFECT_PUT_AURA_FROM_HAND_ATTACHED_TO_IT,
   EFFECT_FOR_EACH_TOKEN_PUT_AURA_ATTACHED,
   EFFECT_FOR_EACH_TOKEN_ATTACH_EQUIPMENT,
