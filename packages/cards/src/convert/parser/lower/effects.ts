@@ -314,6 +314,7 @@ import { RETURN_TARGETS_WITH_COUNTER_ARTIFACTS } from './return-total-mana-value
 import { RETURNED_LAND_LOWERINGS } from './returned-land';
 import { REVEAL_CHOSEN_TYPE_LOWERINGS } from './reveal-chosen-type';
 import { REVEAL_COMPARE_LOWERINGS } from './reveal-compare';
+import { REVEAL_HAND_CHOOSE_DISCARD } from './reveal-hand-discard';
 import { REVEAL_PAY_LIFE_LOWERINGS } from './reveal-pay-life';
 import { REVEAL_TAKE_LOWERINGS } from './reveal-take';
 import { REVEAL_TOP_CARD_LOWERINGS } from './reveal-top-card';
@@ -4600,6 +4601,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...PLAYERS_PUT_FROM_HAND_LOWERINGS,
   ...PARTY_TIME_LIBRARY_LOWERINGS,
   ...IMPULSE_EXILE_LOWERINGS,
+  REVEAL_HAND_CHOOSE_DISCARD,
   ...EXILEPLAY_LOWERINGS,
   ...VALKI_LOWERINGS,
   ...LIBRARY_LOOK_LOWERINGS,

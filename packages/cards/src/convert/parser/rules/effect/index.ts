@@ -427,6 +427,7 @@ import { EFFECT_CHOOSE_TARGETS_RETURN_WITH_COUNTER_ARTIFACTS } from './return-to
 import { RETURNED_LAND_EFFECT_RULES } from './returned-land';
 import { REVEAL_CHOSEN_TYPE_EFFECT_RULES } from './reveal-chosen-type';
 import { REVEAL_COMPARE_EFFECT_RULES } from './reveal-compare';
+import { EFFECT_REVEAL_HAND_CHOOSE_DISCARD } from './reveal-hand-discard';
 import { REVEAL_PAY_LIFE_EFFECT_RULES } from './reveal-pay-life';
 import { REVEAL_TAKE_EFFECT_RULES } from './reveal-take';
 import { REVEAL_THAT_MANY_EFFECT_RULES } from './reveal-that-many';
@@ -2097,6 +2098,7 @@ export const EFFECT_RULES = [
   // Wurmquake: "for each opponent with three or more poison counters, you create another one of those tokens" starts like the plain "for each" rules, and is tried first.
   ...ANOTHER_TOKEN_PER_PLAYER_EFFECT_RULES,
   ...FLINT_RIDER_EFFECT_RULES,
+  EFFECT_REVEAL_HAND_CHOOSE_DISCARD,
   ...VALKI_EFFECT_RULES,
   // Ahoy Mateys deck, group 10: "each creature that convoked ~ connives" and the reveal of each player's top card with a token for each nonland card; they start like other rules on "each" and are tried first.
   ...AHOY_G10_EFFECT_RULES,

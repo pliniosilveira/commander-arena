@@ -12289,12 +12289,30 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         if (
           (e.objects as ChooseSelector).fromHandOf !== undefined &&
           e.to !== 'battlefield' &&
-          !((e.objects as ChooseSelector).revealHand === true && e.to === 'exile')
+          !(
+            (e.objects as ChooseSelector).revealHand === true &&
+            (e.to === 'exile' || (e.to === 'graveyard' && e.discard === true))
+          )
         ) {
           issue(
             out,
             `${path}.to`,
-            "a card chosen from another player's hand is put onto the battlefield (or, with the hand revealed, into exile)",
+            "a card chosen from another player's hand is put onto the battlefield (or, with the hand revealed, into exile or discarded)",
+          );
+        }
+        // CR 701.9 (Duress): `discard` is the owner of a revealed hand discarding the card chosen from it, and nothing else.
+        if (
+          e.discard !== undefined &&
+          (e.discard !== true ||
+            e.to !== 'graveyard' ||
+            kindOf(e.objects) !== 'choose' ||
+            (e.objects as ChooseSelector).fromHandOf === undefined ||
+            (e.objects as ChooseSelector).revealHand !== true)
+        ) {
+          issue(
+            out,
+            `${path}.discard`,
+            'discard is true, goes to the graveyard and needs a choice from a revealed hand (fromHandOf with revealHand)',
           );
         }
         if ((e.objects as ChooseSelector).alsoCommand === true && e.to !== 'battlefield') {

@@ -2302,6 +2302,8 @@ function runEffect(
                     const owner = hand ?? handOwners[0];
                     return owner === undefined ? { among: [] } : { handOf: owner };
                   })()),
+              // Duress (CR 701.9, 608.2d): "That player discards that card": the owner of the revealed hand discards what the controller chose.
+              ...(effect.discard === true ? { discard: true as const } : {}),
               // Oblivion Sower (CR 108.3, 608.2d): "land cards that player owns from exile": the cards in exile the player owns, whenever they were exiled.
               ...(sel.fromExileOf === undefined
                 ? {}

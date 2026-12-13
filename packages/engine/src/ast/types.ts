@@ -6426,6 +6426,12 @@ export type Effect =
        */
       readonly putWithSource?: true;
       /**
+       * "Target opponent reveals their hand. You choose a nonland card from it. That player discards that card." (Duress, CR 701.9, 701.20a, 608.2d): the card the controller chose from the
+       * revealed hand (`ChooseSelector.revealHand`) is DISCARDED by the player whose hand it is, not just moved: madness applies, and what "discarded this way" and "whenever a player discards"
+       * read sees it. Only with `to` `graveyard` and a `choose` selector with `fromHandOf` and `revealHand`.
+       */
+      readonly discard?: true;
+      /**
        * "Return this card to the battlefield transformed" (Journey to Eternity, CR 712.14a; rules text unchecked): each card that is put onto the battlefield enters with its back face up. A card with no
        * back face enters as it is (nothing to transform). The card enters as that face, so an Aura card does not choose what it enchants (CR 303.4f reads the face it
        * enters as). Only with `to` `battlefield`, and not with `faceDownAs`, `attachTo` or a `choose` selector.

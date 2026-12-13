@@ -2179,6 +2179,8 @@ export type Instruction =
       readonly optional?: true;
       /** "Put a creature card from defending player's hand" (`ChooseSelector.fromHandOf`): the candidates are the cards in the hand of this player, not the chooser's. */
       readonly handOf?: SeatId;
+      /** `moveToZone.discard` (CR 701.9): the cards chosen from the hand of `handOf` are discarded by that player instead of moved. */
+      readonly discard?: true;
       /** "From your hand or graveyard" (`ChooseSelector.alsoGraveyard`, D-544): the cards of the graveyard are candidates besides those of the hand `filter` names. */
       readonly alsoGraveyard?: true;
       /** "From your hand or from the command zone" (`ChooseSelector.alsoCommand`): the cards of the command zone are candidates besides those of the hand `filter` names. */
