@@ -7278,7 +7278,7 @@ function checkChooseMove(
       sel.fromExileOf === undefined &&
       // CR 608.2d, 303.4f (Cass, Hand of Vengeance): "return any number of Aura cards that were attached to it from your graveyard to the battlefield attached to target creature":
       // none to all of the cards of the controller's graveyard that the filter matches.
-      sel.filter?.zone !== 'graveyard' &&
+      !(sel.filter?.zone === 'graveyard' && sel.filter.attachedTo?.kind === 'triggerSubject') &&
       (sel.filter?.zone ?? 'battlefield') !== 'battlefield')
   ) {
     issue(
