@@ -3463,6 +3463,8 @@ export type IrStaticEffect =
       readonly milledThisTurn?: true;
       /** "If a spell cast this way would be put into your graveyard, exile it instead." (Kess, Dissident Mage, CR 614.1a): the engine's `exileInstead`. */
       readonly exileInstead?: true;
+      /** "You may cast instant and sorcery spells from your graveyard." (the emblem of Jaya Ballard, CR 601.2a): the engine's `unlimited`, with no "once during each of your turns". */
+      readonly unlimited?: true;
     }
   /**
    * "During your turn, as long as you've sacrificed a nontoken permanent this turn, you may play cards exiled with ~." (Evendo Brushrazer, CR 607.2a, 601.2a, 305.1): the controller may

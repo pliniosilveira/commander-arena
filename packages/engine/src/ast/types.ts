@@ -14172,6 +14172,12 @@ export type StaticEffect =
        * the graveyard (flashback) uses that one, and the rider does not apply. Only with `cast`.
        */
       readonly exileInstead?: true;
+      /**
+       * "You may cast instant and sorcery spells from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead." (the emblem of Jaya Ballard; CR 601.2a,
+       * 404.1, 114.4, 614.1a): the permission is not limited to the controller's own turn and is not used up: every spell `cast` matches in the controller's own graveyard, any number of
+       * times, at the timing of its types. Only with `cast`, and not with `land`, `exileOthers`, `sacrifice`, `putElsewhereThisTurn` or `milledThisTurn`.
+       */
+      readonly unlimited?: true;
     }
   /**
    * "During each of your turns, you may play a land and cast a permanent spell of each permanent type from your graveyard." (CR 601.2a, 305.1, 113.6): while the permanent has the

@@ -13934,25 +13934,27 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.mana?.kind === 'fixed' && e.mana.times !== undefined) {
         checkAmount(e.mana.times, `${path}.mana.times`, scope, out);
       }
-      // Narset of the Ancient Way (CR 106.6, 205.2a): "Spend this mana only to cast a noncreature spell": the card types the spell must not have.
+      // Narset of the Ancient Way (CR 106.6, 205.2a): "Spend this mana only to cast a noncreature spell": the card types the spell must not have. Jaya Ballard: "Spend this mana only to
+      // cast instant or sorcery spells": the card types the spell must have one of. One list, not both.
       if (e.mana?.kind === 'fixed' && e.mana.spendOnly !== undefined) {
         const only = e.mana.spendOnly;
+        const list = only.notTypes ?? only.types;
         if (
-          only.notTypes === undefined ||
-          Object.keys(only).some((k) => k !== 'notTypes') ||
-          !Array.isArray(only.notTypes) ||
-          only.notTypes.length === 0
+          list === undefined ||
+          Object.keys(only).length !== 1 ||
+          !Array.isArray(list) ||
+          list.length === 0
         ) {
           issue(
             out,
             `${path}.mana.spendOnly`,
-            'an effect restricts its mana by the card types the spell must not have (notTypes)',
+            'an effect restricts its mana by the card types the spell must not have (notTypes) or must have one of (types)',
           );
         } else {
           checkEnumList(
             out,
-            `${path}.mana.spendOnly.notTypes`,
-            only.notTypes,
+            `${path}.mana.spendOnly.${only.notTypes === undefined ? 'types' : 'notTypes'}`,
+            list,
             CARD_TYPES,
             'card type',
           );

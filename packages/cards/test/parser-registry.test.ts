@@ -2451,6 +2451,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.ring-bearer-chosen': permanent((e) => `Whenever ${e}, draw a card.`),
   // Group 4 (D-232): the permission to play from the graveyard is a line of its own.
   'static.graveyard-play-once-each-turn': asIs,
+  'static.graveyard-play-unlimited': asIs,
   // Group 4 (D-208): the rider of the mana a land adds follows the "Add" sentence of its mana ability.
   'effect.mana-rider-scry': permanent((e) => `{T}: Add {G}. ${cap(e)}.`),
   // Group 3-c (D-354): the cast of a card of a graveyard is read in the body of a trigger (a second rider sentence is joined to the first).
