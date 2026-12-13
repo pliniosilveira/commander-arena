@@ -790,6 +790,8 @@ export const STATIC_PERMANENTS = defineRule<IrStatic>({
         'noun.nonland-permanents-and-permanent-spells',
         // Long-Lost Lances: before `noun.plain-permanents`, which would stop after "creatures you control".
         'noun.creatures-that-are-equipped',
+        // Deathleaper, Terror Weapon: "Creatures you control that entered this turn have double strike."
+        'noun.permanents-entered-this-turn',
         'noun.plain-permanents',
         // Issue 345 (Tavern Brawler): "Commander creatures you own have ...".
         'noun.commander-creatures-you-own',

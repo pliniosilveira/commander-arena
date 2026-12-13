@@ -2111,6 +2111,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.auras-equipment-modified': spell((e) => `${cap(e)} gain hexproof until end of turn.`),
   // Stage P64 (D-217): the nouns, effects and conditions of the Vraska EDHREC deck's second group.
   'noun.token-permanents': permanent((e) => `${cap(e)} have haste.`),
+  // Deathleaper, Terror Weapon: "Creatures you control that entered this turn have double strike."
+  'noun.permanents-entered-this-turn': permanent((e) => `${cap(e)} have double strike.`),
   // D-369: "Zombie tokens you control".
   'noun.subtype-token-permanents': permanent((e) => `${cap(e)} have haste.`),
   // Arterial Alchemy: "Blood tokens you control" is the group of the Equipment kit.

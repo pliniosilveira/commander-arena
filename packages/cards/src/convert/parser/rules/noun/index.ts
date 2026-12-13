@@ -55,6 +55,7 @@ import { DRAGON_NOUN_RULES } from './dragons';
 import { EACH_PAIR_NOUN_RULES } from './each-pair';
 import { EDHREC_EARLY_NOUN_RULES, EDHREC_NOUN_RULES } from './edhrec';
 import { ENCHANTED_BY_YOU_NOUN_RULES } from './enchanted-by-you';
+import { ENTERED_GROUP_NOUN_RULES } from './entered-group';
 import { ESPERS_NOUN_RULES } from './espers';
 import { ETERNAL_MIGHT_NOUN_RULES } from './eternal-might';
 import { FAE_DOMINION_NOUN_RULES } from './fae-dominion';
@@ -1935,6 +1936,8 @@ export const NOUN_RULES = [
   ...CREATURE_LAND_PAIR_NOUN_RULES,
   // Issue 104 (Eternal Might deck): "creatures you control that are Zombies and/or tokens", which `noun.plain-permanents` would stop in the middle of.
   ...ETERNAL_MIGHT_NOUN_RULES,
+  // Deathleaper, Terror Weapon: "creatures you control that entered this turn", which `noun.plain-permanents` would stop in the middle of.
+  ...ENTERED_GROUP_NOUN_RULES,
   NOUN_PLAIN_PERMANENTS,
   NOUN_IT,
   NOUN_HE,
