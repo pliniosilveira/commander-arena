@@ -1,0 +1,17 @@
+{
+  "name": "Toxicrene",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "Hypertoxic Miasma — All lands have \"{T}: Add one mana of any color\" and lose all other abilities.",
+      "reason": "unrecognised",
+      "slot": "static",
+      "closestRule": "static.permanents"
+    }
+  ],
+  "reasons": [],
+  "ast": "9db84884"
+}

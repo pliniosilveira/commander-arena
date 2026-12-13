@@ -8728,6 +8728,54 @@ function isDelayedCastBody(e: Effect | undefined, targeted = false): boolean {
 }
 
 /**
+ * The effect `delayedCopy` (CR 603.7, 707.10): a delayed ability that copies the next spell or ability the controller casts or activates. Shared by a spell or ability and by the extra
+ * effects of a mana ability (Magus Lucea Kane).
+ */
+export function checkDelayedCopy(
+  e: Extract<Effect, { readonly kind: 'delayedCopy' }>,
+  path: string,
+  out: Out,
+): void {
+  // CR 603.7, 707.10 (Jaya's Phoenix, Leori, Repeated Reverberation): the spells it waits for are cast spells; an activation, a loyalty one or one of a planeswalker of the chosen type.
+  const casts = e.casts ?? [];
+  if (casts.length === 0 && e.activation === undefined) {
+    issue(out, path, 'a delayed copy waits for a cast or an activation');
+  }
+  casts.forEach((filter, i) => {
+    checkFilter(filter, `${path}.casts[${i}]`, out);
+    if (filter?.stackKind !== 'spell') {
+      issue(out, `${path}.casts[${i}]`, 'a delayed copy waits for spells (stackKind "spell")');
+    }
+  });
+  if (e.activation !== undefined) {
+    if (
+      (e.activation.loyalty !== undefined && e.activation.loyalty !== true) ||
+      (e.activation.ofChosenType !== undefined && e.activation.ofChosenType !== true) ||
+      (e.activation.xCost !== undefined && e.activation.xCost !== true)
+    ) {
+      issue(out, `${path}.activation`, 'loyalty, ofChosenType and xCost are true when present');
+    }
+    if (
+      [e.activation.loyalty, e.activation.ofChosenType, e.activation.xCost].filter(
+        (flag) => flag === true,
+      ).length > 1
+    ) {
+      issue(
+        out,
+        `${path}.activation`,
+        'a delayed copy names a loyalty ability, a type or an {X} cost, not two of them',
+      );
+    }
+  }
+  if (e.count !== undefined && (!Number.isInteger(e.count) || e.count < 1)) {
+    issue(out, `${path}.count`, 'count is a whole number of 1 or more');
+  }
+  if (e.repeat !== undefined && e.repeat !== true) {
+    issue(out, `${path}.repeat`, 'repeat must be true when present');
+  }
+}
+
+/**
  * The effect `delayedCast` (CR 603.7, D-336): creates a delayed triggered ability on the controller's next cast of a spell the filter names. Shared by a spell or ability and by the
  * extra effects of a mana ability (Brass Infiniscope).
  */
@@ -10966,41 +11014,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, path, 'a delayed attacker change gives whole numbers of power and toughness');
       }
       break;
-    case 'delayedCopy': {
-      // CR 603.7, 707.10 (Jaya's Phoenix, Leori, Repeated Reverberation): the spells it waits for are cast spells; an activation, a loyalty one or one of a planeswalker of the chosen type.
-      const casts = e.casts ?? [];
-      if (casts.length === 0 && e.activation === undefined) {
-        issue(out, path, 'a delayed copy waits for a cast or an activation');
-      }
-      casts.forEach((filter, i) => {
-        checkFilter(filter, `${path}.casts[${i}]`, out);
-        if (filter?.stackKind !== 'spell') {
-          issue(out, `${path}.casts[${i}]`, 'a delayed copy waits for spells (stackKind "spell")');
-        }
-      });
-      if (e.activation !== undefined) {
-        if (
-          (e.activation.loyalty !== undefined && e.activation.loyalty !== true) ||
-          (e.activation.ofChosenType !== undefined && e.activation.ofChosenType !== true)
-        ) {
-          issue(out, `${path}.activation`, 'loyalty and ofChosenType are true when present');
-        }
-        if (e.activation.loyalty === true && e.activation.ofChosenType === true) {
-          issue(
-            out,
-            `${path}.activation`,
-            'a delayed copy names a loyalty ability or a type, not both',
-          );
-        }
-      }
-      if (e.count !== undefined && (!Number.isInteger(e.count) || e.count < 1)) {
-        issue(out, `${path}.count`, 'count is a whole number of 1 or more');
-      }
-      if (e.repeat !== undefined && e.repeat !== true) {
-        issue(out, `${path}.repeat`, 'repeat must be true when present');
-      }
+    case 'delayedCopy':
+      checkDelayedCopy(e, path, out);
       break;
-    }
     case 'spellGainsKeyword':
       // CR 702.44a, 702.44d: the spell whose casting caused the trigger (a `castSpell` trigger or a `delayedCast`) gains Sunburst, and nothing else.
       if (kindOf(e.spell) === 'triggerSubject') {

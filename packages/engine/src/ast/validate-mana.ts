@@ -126,6 +126,11 @@ export function checkManaProduction(mp: ManaProduction, path: string, out: Out):
       if (typeof mp.counter !== 'string' || mp.counter === '') {
         issue(out, `${path}.counter`, 'counter name must be non-empty');
       }
+      if (mp.kind === 'anyCombinationRemoved' && mp.oneColor !== undefined) {
+        if (mp.oneColor !== true || mp.colors !== undefined) {
+          issue(out, `${path}.oneColor`, 'oneColor is true and is not written with colors');
+        }
+      }
       // "in any combination of {B} and/or {R}": two to four different colors of the five.
       if (mp.kind === 'anyCombinationRemoved' && mp.colors !== undefined) {
         if (!Array.isArray(mp.colors) || mp.colors.length < 2 || mp.colors.length > 4) {

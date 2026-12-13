@@ -1,0 +1,17 @@
+{
+  "name": "Tyranid Prime",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "Synapse Creature — Other creatures you control have evolve.",
+      "reason": "unrecognised",
+      "slot": "static",
+      "closestRule": "static.permanents"
+    }
+  ],
+  "reasons": [],
+  "ast": "72f4a64f"
+}

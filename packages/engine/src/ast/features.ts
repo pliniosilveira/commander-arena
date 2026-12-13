@@ -1576,6 +1576,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'gainLife',
     'gainRad',
     'delayedCast',
+    // Magus Lucea Kane (CR 603.7, 605.1a, 707.10): "When you next cast a spell with {X} in its mana cost or activate an ability with {X} in its activation cost this turn, copy that spell or ability."
+    'delayedCopy',
     'conditional',
   ],
   // Selvala, Explorer Returned (issue 128, CR 605.1a): the extra effects of a `byEffects` production only (validate-mana.ts `checkByEffectsAlso` limits them further).

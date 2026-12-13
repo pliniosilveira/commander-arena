@@ -1,0 +1,17 @@
+{
+  "name": "Mawloc",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "Terror from the Deep — When ~ enters, it fights up to one target creature an opponent controls. If that creature would die this turn, exile it instead.",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "ability.triggered"
+    }
+  ],
+  "reasons": [],
+  "ast": "69ef42b6"
+}

@@ -2440,6 +2440,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Issue 241 (Opal Palace).
   'effect.mana-rider-counters-commander': permanent((e) => `{T}: Add {G}. ${cap(e)}.`),
+  'effect.mana-rider-creature-counter': permanent((e) => `{T}: Add {G}. ${cap(e)}.`),
+  // Magus Lucea Kane: the delayed copy a mana ability creates (the sentence ends with its own sentence about new targets).
+  'effect.next-x-cast-or-activation-copy': permanent((e) => `{T}: Add {C}{C}. ${cap(e)}.`),
   'amount.damage-dealt-by-trigger': permanent(
     (e) =>
       `Whenever one or more creatures you control deal combat damage to a player, create a 0/0 green and blue Fractal creature token. Put a number of +1/+1 counters on it ${e}.`,

@@ -1,0 +1,17 @@
+{
+  "name": "Hierophant Bio-Titan",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Frenzied Metabolism — As an additional cost to cast ~, you may remove any number of +1/+1 counters from among creatures you control. ~ costs {2} less to cast for each counter removed this way.",
+      "reason": "unrecognised",
+      "slot": "static",
+      "closestRule": "static.additional-cost"
+    }
+  ],
+  "reasons": [],
+  "ast": "59f0b6d2"
+}

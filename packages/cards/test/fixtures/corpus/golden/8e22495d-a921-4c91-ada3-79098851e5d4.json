@@ -1,0 +1,17 @@
+{
+  "name": "Deathleaper, Terror Weapon",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 2,
+      "text": "Flesh Hooks — Creatures you control that entered this turn have double strike.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "noun.plain-permanents"
+    }
+  ],
+  "reasons": [],
+  "ast": "8d3697c3"
+}

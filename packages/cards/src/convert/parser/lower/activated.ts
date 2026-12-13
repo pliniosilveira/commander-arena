@@ -62,7 +62,7 @@ function gate(node: At, needs: readonly FeatureRef[]): LowerFailure | null {
 /** What a mana ability may do besides adding mana (CR 605.1a): damage, a life change or rad counters to you. */
 type Also = Extract<
   Effect,
-  { kind: 'dealDamage' | 'loseLife' | 'gainLife' | 'gainRad' | 'conditional' }
+  { kind: 'dealDamage' | 'loseLife' | 'gainLife' | 'gainRad' | 'conditional' | 'delayedCopy' }
 >;
 
 function isAlso(effect: Effect): effect is Also {
@@ -74,6 +74,9 @@ function isAlso(effect: Effect): effect is Also {
     // Harold and Bob, First Numens (CR 122.1i, 605.3b): "You get two rad counters."
     case 'gainRad':
       return effect.player.kind === 'you';
+    // Magus Lucea Kane (CR 603.7, 605.1a, 707.10): the delayed copy of the next spell or ability with {X} in its cost, made as the mana is added.
+    case 'delayedCopy':
+      return true;
     // Altar of the Pantheon (CR 605.1a): "If you control a God, you gain 1 life.": your own life gain, only when a test on the game holds.
     case 'conditional':
       return (
@@ -270,6 +273,12 @@ function spentRiderOf(clause: IrClause): ManaAbility['spentRider'] | null {
     if (!plainClause(clause)) return null;
     return { spells: { commander: true }, grants: { countersCommanderCasts: true } };
   }
+  // "If this mana is spent to cast a creature spell, that creature enters with an additional +1/+1 counter on it." (Biophagus, CR 106.6, 122.6): the spell is a creature spell.
+  const creatureCounters = clause.args.creatureSpellCounters;
+  if (creatureCounters?.kind === 'number') {
+    if (!plainClause(clause)) return null;
+    return { spells: { types: ['creature'] }, grants: { counters: creatureCounters.value } };
+  }
   // "When you spend this mana to cast a spell or activate an ability, copy that spell or ability. You may choose new targets for the copy." (Sunken Palace, CR 106.6, 603.2, 707.10,
   // 707.10c): any spell, and an activated ability too; the copy may have new targets.
   const orAbility = clause.args.copyAbility;
@@ -437,7 +446,10 @@ function lowerManaAbility(
   const xFromRemoved =
     removesX &&
     spec?.kind === 'manaSpec' &&
-    (spec.what.kind === 'anyCombinationX' || spec.what.kind === 'anyCombinationRemoved') &&
+    (spec.what.kind === 'anyCombinationX' ||
+      spec.what.kind === 'anyCombinationRemoved' ||
+      // Haruspex (CR 106.1b, 107.3): "Remove X +1/+1 counters from ~: Add X mana of any one color": X is the counters the cost removes.
+      spec.what.kind === 'anyOneColorX') &&
     whereOf === undefined;
   if (removesX && !xFromRemoved) return failure(ability);
   // Molten Slagheap: "X mana in any combination of {B} and/or {R}" counts the X of the cost "Remove X ... counters from ~" and nothing else.
@@ -521,7 +533,9 @@ function lowerManaAbility(
     production =
       spec?.kind === 'manaSpec' && spec.what.kind === 'anyCombinationRemoved'
         ? { kind: 'anyCombinationRemoved', counter: removed.counter, colors: spec.what.colors }
-        : { kind: 'anyCombinationRemoved', counter: removed.counter };
+        : spec?.kind === 'manaSpec' && spec.what.kind === 'anyOneColorX'
+          ? { kind: 'anyCombinationRemoved', counter: removed.counter, oneColor: true }
+          : { kind: 'anyCombinationRemoved', counter: removed.counter };
   } else if (
     spec.what.kind === 'thatColor' ||
     spec.what.kind === 'anyOneColorX' ||
@@ -715,7 +729,7 @@ function lowerManaAbility(
     ...(spentRider !== undefined &&
     spentRider !== null &&
     typeof spentRider.grants === 'object' &&
-    'countersCommanderCasts' in spentRider.grants
+    ('countersCommanderCasts' in spentRider.grants || 'counters' in spentRider.grants)
       ? (['ability:manaSpentRiderCounters'] as const)
       : []),
     ...(spentRider !== undefined &&

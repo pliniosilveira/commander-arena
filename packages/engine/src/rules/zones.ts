@@ -1127,6 +1127,10 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
       const extra = manaCounters * (state.commanderCasts[old.card] ?? 0);
       if (extra > 0) counters = { ...counters, '+1/+1': (counters['+1/+1'] ?? 0) + extra };
     }
+    const fixedManaCounters = old.zone === 'stack' ? (old.stack?.manaRiderCounters ?? 0) : 0;
+    if (fixedManaCounters > 0) {
+      counters = { ...counters, '+1/+1': (counters['+1/+1'] ?? 0) + fixedManaCounters };
+    }
     // CR 702.82a, 702.136a (D-185): the counters of devour and of the riot instances that chose the counter.
     counters = addCounterMaps(
       counters,

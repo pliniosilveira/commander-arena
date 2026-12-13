@@ -1,0 +1,17 @@
+{
+  "name": "The Swarmlord",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Rapid Regeneration — ~ enters with two +1/+1 counters on it for each time you've cast your commander from the command zone this game.",
+      "reason": "unrecognised",
+      "slot": "replacement",
+      "closestRule": "replacement.enters-with-counters"
+    }
+  ],
+  "reasons": [],
+  "ast": "f66ac701"
+}

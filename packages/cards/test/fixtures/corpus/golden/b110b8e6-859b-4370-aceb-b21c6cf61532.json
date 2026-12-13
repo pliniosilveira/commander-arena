@@ -1,0 +1,17 @@
+{
+  "name": "Ghyrson Starn, Kelermorph",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "Three Autostubs — Whenever another source you control deals exactly 1 damage to a permanent or player, ~ deals 2 damage to that permanent or player.",
+      "reason": "unrecognised",
+      "slot": "trigger",
+      "closestRule": "trigger.or"
+    }
+  ],
+  "reasons": [],
+  "ast": "4ee31419"
+}

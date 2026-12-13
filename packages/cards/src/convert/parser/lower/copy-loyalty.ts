@@ -1,7 +1,7 @@
 /**
  * Lowerings of the Planeswalker Party deck (issue 132, Jaya's Phoenix, Leori, Repeated Reverberation).
  */
-import type { Effect } from '@commander-arena/engine';
+import type { Effect, ObjectFilter } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
 import { amountArg, arg, type Effects, failure } from './clauses';
 import type { Lowering } from './types';
@@ -17,7 +17,7 @@ const DELAYED_COPY: Lowering<IrClause, Effects> = {
   id: 'lower.delayed-copy',
   needs: ['effect:delayedCopy', 'effect:copySpell'],
   lower(clause) {
-    const casts = [
+    const casts: ObjectFilter[] = [
       ...(flagged(clause, 'instant')
         ? [{ types: ['instant' as const], stackKind: 'spell' as const }]
         : []),
@@ -25,17 +25,23 @@ const DELAYED_COPY: Lowering<IrClause, Effects> = {
         ? [{ types: ['sorcery' as const], stackKind: 'spell' as const }]
         : []),
     ];
+    // Magus Lucea Kane (CR 107.3): the spell has {X} in its mana cost, the ability {X} in its activation cost.
+    if (flagged(clause, 'xSpell')) {
+      casts.push({ stackKind: 'spell', xInManaCost: true });
+    }
     const ofChosenType = flagged(clause, 'ofChosenType');
     const loyalty = flagged(clause, 'loyalty');
-    if (!ofChosenType && !loyalty && casts.length === 0) return failure(clause);
+    const xCost = flagged(clause, 'xActivation');
+    if (!ofChosenType && !loyalty && !xCost && casts.length === 0) return failure(clause);
     const effect: Effect = {
       kind: 'delayedCopy',
       ...(casts.length === 0 ? {} : { casts }),
-      ...(ofChosenType || loyalty
+      ...(ofChosenType || loyalty || xCost
         ? {
             activation: {
               ...(loyalty ? { loyalty: true as const } : {}),
               ...(ofChosenType ? { ofChosenType: true as const } : {}),
+              ...(xCost ? { xCost: true as const } : {}),
             },
           }
         : {}),

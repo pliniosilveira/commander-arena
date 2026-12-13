@@ -714,6 +714,41 @@ export const EFFECT_MANA_RIDER_COUNTERS_COMMANDER = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.mana-rider-creature-counter`: "If this mana is spent to cast a creature spell, that creature enters with an additional +1/+1 counter on it." (Biophagus; CR 106.6,
+ * 122.6: mana a mana ability adds may carry a rider that applies when it is spent on a spell; the creature the spell becomes enters with one more +1/+1 counter for each such
+ * mana). Says something about the mana ability before it, which the lowering of that ability reads. Only a creature spell and one +1/+1 counter.
+ */
+export const EFFECT_MANA_RIDER_CREATURE_COUNTER = defineRule<Clauses>({
+  id: 'effect.mana-rider-creature-counter',
+  family: 'effect',
+  leading: ['if'],
+  cites: ['CR 106.6 (Mana)', 'CR 122.6 (Counters)'],
+  examples: [
+    'if this mana is spent to cast a creature spell, that creature enters with an additional +1/+1 counter on it',
+  ],
+  rejects: [
+    'if this mana is spent to cast a creature spell, that creature enters with an additional -1/-1 counter on it',
+    'if this mana is spent to cast a spell, that creature enters with an additional +1/+1 counter on it',
+    'if this mana is spent to cast a creature spell, that creature enters with two additional +1/+1 counters on it',
+    'if this mana is spent to cast a creature spell, that creature enters with an additional +1/+1 counter',
+    'if you spend this mana to cast a creature spell, that creature enters with an additional +1/+1 counter on it',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.mana-rider-creature-counter';
+    const r = pattern(
+      /if this mana is spent to cast a creature spell, that creature enters with an additional \+1\/\+1 counter on it(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: [makeClause(id, 'spentRider', { creatureSpellCounters: number(1, span) }, span)],
+      pos: r.pos,
+    };
+  },
+});
+
 export const DRAGON_LIBRARY_EFFECT_RULES = [
   EFFECT_SHUFFLE_REVEAL_TOP,
   EFFECT_LOOK_TOP_TAKE,
@@ -723,6 +758,7 @@ export const DRAGON_LIBRARY_EFFECT_RULES = [
   EFFECT_MANA_RIDER_SCRY,
   EFFECT_MANA_RIDER_SCRY_COMMANDER,
   EFFECT_MANA_RIDER_COUNTERS_COMMANDER,
+  EFFECT_MANA_RIDER_CREATURE_COUNTER,
   EFFECT_DAMAGE_OTHER_TARGETS,
   EFFECT_DISCARD_ANY_NUMBER,
   EFFECT_DISCARD_UP_TO,
