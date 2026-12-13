@@ -25,6 +25,17 @@ const NEXT_SPELL_MODIFIER: Lowering<IrClause, Effects> = {
         rule: clause.rule,
       };
     }
+    // Mistrise Village (CR 101.2, 701.6a): "The next spell you cast this turn can't be countered": any spell, once.
+    if (arg(clause, 'uncounterable')?.kind === 'flag') {
+      const blocked = missingFeatures(['ability:nextSpellUncounterable']);
+      if (blocked.length > 0)
+        return { ok: false, needs: blocked, at: clause.span, rule: clause.rule };
+      return {
+        ok: true,
+        value: [{ kind: 'nextSpellModifier', spells: {}, uncounterable: true }],
+        rule: clause.rule,
+      };
+    }
     // Ride the Avalanche (CR 601.3b): "The next spell you cast this turn can be cast as though it had flash": any spell of the controller.
     if (arg(clause, 'flash')?.kind === 'flag' && arg(clause, 'chosenType') === undefined) {
       return {

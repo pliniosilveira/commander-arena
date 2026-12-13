@@ -1,0 +1,16 @@
+{
+  "name": "Gemstone Caverns",
+  "group": "training",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "If this card is in your opening hand and you're not the starting player, you may begin the game with ~ on the battlefield with a luck counter on it. If you do, exile a card from your hand.",
+      "reason": "unrecognised",
+      "closestRule": "none"
+    }
+  ],
+  "reasons": [],
+  "ast": "ade3c420"
+}

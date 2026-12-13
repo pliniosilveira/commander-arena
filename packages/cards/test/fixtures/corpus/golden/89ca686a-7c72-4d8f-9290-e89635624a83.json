@@ -1,17 +1,8 @@
 {
   "name": "Cavern of Souls",
   "group": "training",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 2,
-      "text": "{T}: Add one mana of any color. Spend this mana only to cast a creature spell of the chosen type, and that spell can't be countered.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "ability.activated"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "f38d586d"
+  "ast": "c8323d51"
 }

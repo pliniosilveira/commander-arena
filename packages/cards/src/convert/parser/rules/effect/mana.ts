@@ -44,6 +44,18 @@ const EQUAL_TO_OPPONENTS_ATTACKED: Parser<IrAmount> = (ctx, pos) => {
   return /^(?:$|\.|,)/.test(ctx.text.slice(amount.pos)) ? amount : fail(ctx, pos);
 };
 
+/**
+ * " equal to the number of creatures you control of the chosen type" when it ends the instruction (Three Tree City, CR 205.3m, 607.2d, 605.3b): the count of an "an amount of mana of that
+ * color", read as the ability resolves. Only the counts of objects of the amount rule `amount.number-of`.
+ */
+const EQUAL_TO_NUMBER_OF: Parser<IrAmount> = (ctx, pos) => {
+  const lead = literal(' ')(ctx, pos);
+  if (!lead.ok) return lead;
+  const amount = family<IrAmount>('amount', { only: ['amount.number-of'] })(ctx, lead.pos);
+  if (!amount.ok) return amount;
+  return /^(?:$|\.|,)/.test(ctx.text.slice(amount.pos)) ? amount : fail(ctx, pos);
+};
+
 /** Mana symbols written in a row, as the letters they name ({G}{G} is two G). */
 const MANA_SYMBOLS = map(pattern(/(?:\{[WUBRGC]\})+/i), (m): string[] =>
   [...m[0].matchAll(/\{([WUBRGC])\}/gi)].map((s) => (s[1] ?? '').toUpperCase()),
@@ -223,8 +235,12 @@ export const EFFECT_ADD_MANA = defineRule<Clauses>({
     'add one mana of any color among legendary creature cards in your graveyard',
     'add one mana of any color among cards in your graveyard',
     'add one mana of any color among creature cards in your graveyard',
+    // Chrome Mox (CR 607.2a): the colors of the card this permanent exiled.
+    "add one mana of any of the exiled card's colors",
     // Plaza of Heroes: the permanents you control.
     'add one mana of any color among legendary permanents you control',
+    // Mox Amber (CR 205.4, 106.1b): the legendary permanents that are creatures or planeswalkers.
+    'add one mana of any color among legendary creatures and planeswalkers you control',
     'add one mana of any color that a land an opponent controls could produce',
     'add one mana of any type that a land you control could produce',
     'add three mana of that type',
@@ -263,6 +279,8 @@ export const EFFECT_ADD_MANA = defineRule<Clauses>({
     'add x mana in any combination of {w}, {u}, and/or {g}',
     'add one mana of that color for each charge counter on ~',
     'add an amount of mana of that color equal to the number of opponents you attacked this turn',
+    // Three Tree City (CR 205.3m, 607.2d): after "Choose a color.", as many mana of it as the creatures of the chosen type.
+    'add an amount of mana of that color equal to the number of creatures you control of the chosen type',
     // Issue 144 (Throne of Eldraine): a count of mana of the chosen color.
     'add four mana of the chosen color',
     'add two mana of the chosen color',
@@ -289,6 +307,11 @@ export const EFFECT_ADD_MANA = defineRule<Clauses>({
     'add one mana of any color among creature card in your graveyard',
     'add one mana of any color among other legendary permanents you control',
     'add one mana of any color among legendary permanents',
+    "add one mana of any of the exiled cards' colors",
+    "add one mana of any of the exiled card's color",
+    'add one mana of any color among legendary creatures and planeswalkers',
+    'add one mana of any color among legendary creatures and planeswalkers an opponent controls',
+    'add one mana of any color among legendary creatures and other planeswalkers you control',
     'add one mana of any color among legendary permanents an opponent controls',
     'add one mana of any colors among creature cards in your graveyard',
     'add eleven mana of any one color',
@@ -409,6 +432,28 @@ export const EFFECT_ADD_MANA = defineRule<Clauses>({
               ),
               ([, of]) => ({ kind: 'colorsAmongCards' as const, of }),
             ),
+            // Chrome Mox (CR 106.1b, 105.2, 607.2a, 605.3b): "one mana of any of the exiled card's colors", a color of the card or cards this permanent exiled with its linked ability.
+            map(
+              pattern(/one mana of any of the exiled card['\u2019]s colors(?![\p{L}\p{N}])/iu),
+              () => ({
+                kind: 'colorsAmongCards' as const,
+                of: {
+                  kind: 'noun' as const,
+                  det: 'each' as const,
+                  filter: {
+                    raw: 'exiled card',
+                    zone: 'exile' as const,
+                    card: true,
+                    exiledWithSelf: true as const,
+                  },
+                  upTo: false,
+                  plural: true,
+                  other: false,
+                  span: { start: 0, end: 0 },
+                  rule: 'effect.add-mana',
+                },
+              }),
+            ),
             map(literal('one mana of any color'), () => ({ kind: 'anyColor' as const })),
             // Nykthos, Shrine to Nyx (CR 605.3b, 700.5): after "Choose a color.", as many mana of it as the devotion to it. Read here, lowered only after that sentence.
             map(
@@ -471,7 +516,10 @@ export const EFFECT_ADD_MANA = defineRule<Clauses>({
           ),
         ),
         // "Add {R} for each tapped land your opponents control" (stage P34, D-152): fixed mana, once for each of a count.
-        optional(quiet(choice(FOR_EACH_TAIL_ENDING, EQUAL_TO_OPPONENTS_ATTACKED)), null),
+        optional(
+          quiet(choice(FOR_EACH_TAIL_ENDING, EQUAL_TO_OPPONENTS_ATTACKED, EQUAL_TO_NUMBER_OF)),
+          null,
+        ),
       ),
       // Fixed mana is added once for each, and "{R} or {G} for each" is a color chosen for each. Issue 114 (Coalition Relic): "one mana of any color for each" is one mana
       // for each, each of a color chosen on its own (the card's ruling: "you may add a different color of mana for each one"). "Two mana of any one color for each" is not read.

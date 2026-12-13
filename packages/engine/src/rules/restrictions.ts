@@ -71,6 +71,7 @@ export function canBeCountered(state: GameState, id: ObjectId): boolean {
   if (obj === undefined || obj.zone !== 'stack') return false;
   return (
     !hasRestriction(state, obj, 'cantBeCountered') &&
+    obj.stack?.uncounterable !== true &&
     !spellsCantBeCounteredByPermanent(state, obj) &&
     !spellsCantBeCounteredThisTurn(state, obj)
   );

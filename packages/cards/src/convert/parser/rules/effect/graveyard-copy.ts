@@ -4,11 +4,11 @@
  * `token.copy-except`, "If you do" is the sentence condition `didPrevious`, "It gains haste until end of turn" is the grant of the token (`bind.ts`); the rule here is the offer: the exile
  * of a card the player chooses as the effect resolves. The lowering is in `lower/graveyard-copy.ts`.
  */
-import { map, pattern, satisfy, sequence } from '../../combinators';
+import { fail, map, pattern, satisfy, sequence } from '../../combinators';
 import type { IrNoun } from '../../ir/types';
 import { graveyardPhrase } from '../noun/phrases';
 import { defineRule, quietly, spanned } from '../registry';
-import { type Clauses, single } from './operands';
+import { type Clauses, makeClause, single } from './operands';
 
 const RULE = 'effect.exile-chosen-graveyard-card';
 
@@ -188,9 +188,89 @@ export const EFFECT_EXILE_CHOSEN_HAND_NONLAND_CARD_BY_MANA_VALUE = defineRule<Cl
   ),
 });
 
+const HAND_NONTYPE_CARD = 'effect.exile-chosen-hand-nontype-card';
+const NON_TYPE = '(?:nonartifact|noncreature|nonenchantment|nonland|nonplaneswalker|nonbattle)';
+
+/**
+ * `effect.exile-chosen-hand-nontype-card`: "exile a nonartifact, nonland card from your hand" (Chrome Mox; CR 406.1, 608.2d, 402.1, 205.2a: the player chooses a card of their own hand as the
+ * effect resolves; "nonland" is a card that is not a land, each "non" word a card type the card must not have). The engine's `moveToZone` to exile of a `choose` in the controller's hand
+ * with `notTypes`, which the face links to a reader of "exiled with ~" (CR 607.2a), as `effect.exile-chosen-hand-card` does. Not read: a target, another player's hand, a type that is
+ * not a card type, a type twice, a type without "non", more than three, "at random", more than one card, "that card".
+ */
+export const EFFECT_EXILE_CHOSEN_HAND_NONTYPE_CARD = defineRule<Clauses>({
+  id: HAND_NONTYPE_CARD,
+  family: 'effect',
+  leading: ['exile'],
+  cites: [
+    'CR 406.1 (Exile)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 402.1 (Hand)',
+    'CR 205.2a (Card Types)',
+  ],
+  examples: [
+    'exile a nonartifact, nonland card from your hand',
+    'exile a nonland card from your hand',
+    'exile a noncreature card from your hand',
+  ],
+  rejects: [
+    'exile a nonartifact, nonartifact card from your hand',
+    'exile a nonartifact nonland card from your hand',
+    'exile a nonartifact, nonland card from an opponent’s hand',
+    'exile a nonartifact, nonland card from your graveyard',
+    'exile target nonartifact, nonland card from your hand',
+    'exile two nonartifact, nonland cards from your hand',
+    'exile a nonartifact, nonland card from your hand at random',
+    'exile a nonartifact, nonland card',
+    'exile a nonsnow card from your hand',
+    'exile a nonartifact, nonland, noncreature, nonenchantment card from your hand',
+    'exile a nonland card with mana value 3 or less from your hand',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        new RegExp(
+          `exile an? (${NON_TYPE}(?:, ${NON_TYPE}){0,2}) card from your hand(?=[.,;:]|$)`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const types = (r.value.value[1] ?? '')
+      .toLowerCase()
+      .split(', ')
+      .map((w) => w.slice('non'.length));
+    if (new Set(types).size !== types.length) return fail(ctx, pos);
+    const clause = makeClause(
+      HAND_NONTYPE_CARD,
+      'exileChosenCard',
+      {
+        objects: {
+          kind: 'noun',
+          det: 'a',
+          filter: {
+            raw: 'card',
+            zone: 'hand',
+            controller: 'you',
+            card: true,
+            notTypes: types,
+          },
+          upTo: false,
+          plural: false,
+          other: false,
+          span: r.value.span,
+          rule: HAND_NONTYPE_CARD,
+        },
+      },
+      r.value.span,
+    );
+    return { ok: true, value: [clause], pos: r.pos };
+  },
+});
+
 /** Quiet: a line this rule does not read ("Exile target creature card from a graveyard", "Exile a creature card from your hand") must stop where it always did. */
 export const GRAVEYARD_COPY_EFFECT_RULES = [
   quietly(EFFECT_EXILE_CHOSEN_GRAVEYARD_CARD),
   quietly(EFFECT_EXILE_CHOSEN_HAND_CARD),
+  quietly(EFFECT_EXILE_CHOSEN_HAND_NONTYPE_CARD),
   quietly(EFFECT_EXILE_CHOSEN_HAND_NONLAND_CARD_BY_MANA_VALUE),
 ];

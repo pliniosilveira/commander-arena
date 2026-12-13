@@ -140,6 +140,8 @@ export function spentRiderOf(ability: ManaAbility, source: ObjectId): ManaRider 
   if (typeof grants === 'object' && 'countersCommanderCasts' in grants) {
     return { kind: 'counters', countCommanderCasts: true, ...riderSpells(rider.spells) };
   }
+  // CR 101.2, 701.6a: "and that spell can't be countered": the spell the mana is spent on remembers it.
+  if (grants === 'uncounterable') return { kind: 'uncounterable', ...riderSpells(rider.spells) };
   // Biophagus (CR 122.6): a fixed number of additional +1/+1 counters, carried by the mana like the commander's.
   if (typeof grants === 'object' && 'counters' in grants) {
     return { kind: 'counters', count: grants.counters, ...riderSpells(rider.spells) };
