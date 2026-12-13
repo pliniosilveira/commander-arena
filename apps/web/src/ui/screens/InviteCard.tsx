@@ -23,7 +23,7 @@ export function InviteCard() {
           className="scr-btn scr-btn-primary"
           onClick={() => actions.openLobby()}
         >
-          Invite friends
+          Create room
         </button>
       </div>
     </section>

@@ -5,6 +5,7 @@ import {
   OPPONENT_DIALOG,
   openStartFlow,
   select,
+  setSeed,
   startFromVersus,
   versusScreen,
 } from './harness/menu';
@@ -139,7 +140,7 @@ test.describe('a saved deck as the opponent', () => {
     await fakeScryfall(page);
     await page.goto('/');
     await saveDeck(page, 'SYNTHETIC Saved', supportedList());
-    await page.getByLabel('Seed').fill('7');
+    await setSeed(page, '7');
     const mine = await openStartFlow(page);
     await select(mine);
     const theirs = page.getByRole('dialog', { name: OPPONENT_DIALOG });

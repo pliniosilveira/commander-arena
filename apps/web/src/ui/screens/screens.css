@@ -644,3 +644,32 @@
   margin: 4px 0 0;
   align-self: flex-start;
 }
+
+/* Start screen title row, account chip and Settings button */
+.scr-menu-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.scr-avatar {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--bg-raised);
+  color: var(--accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.scr-menu-foot {
+  display: flex;
+  justify-content: flex-start;
+}
+.scr-settings-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}

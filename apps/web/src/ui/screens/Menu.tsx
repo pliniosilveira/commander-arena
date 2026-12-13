@@ -1,20 +1,17 @@
 /**
- * The start screen (SPEC 10 "Screens", issue 53): two cards, "Play a game" and "Decks", the
- * seed and mulligan settings and a short how-to. Start game opens two dialogs in turn, your deck and
+ * The start screen (SPEC 10 "Screens", issue 53): "Play solo", "Play with friends" and "Decks", a joke,
+ * the request for support, and a Settings button at the foot (mulligan, opponent, account, theme and seed live
+ * on the Settings screen, `SettingsScreen.tsx`). Start game opens two dialogs in turn, your deck and
  * the opponent's deck; choosing the second starts the game. My Decks opens the page that lists
  * and imports decks; Precons opens the page of the built-in decks.
  */
-import { useMemo, useState } from 'react';
-import { type ChallengeLevel, deckChoices, emblemsFor, startChallengeOptions } from '../../precons';
-import { ThemeToggle } from '../panels/ThemeToggle';
-import { useChallenges, usePrecons } from '../precons-context';
+import { useState } from 'react';
+import { usePrecons } from '../precons-context';
 import { useActions } from '../store-context';
 import { useDeckChoices } from '../use-deck-choices';
-import { AccountCard } from './AccountCard';
-import { ChallengeDialog } from './ChallengeDialog';
-import { ClaudeEntry, OpponentChoice, useClaudeChoice } from './ClaudeEntry';
+import { AccountChip } from './AccountChip';
+import { useClaudeChoice } from './ClaudeEntry';
 import { DeckDialog } from './DeckDialog';
-import { GameHistoryCard } from './GameHistoryCard';
 import { InviteCard } from './InviteCard';
 import { JokeBox } from './JokeBox';
 import {
@@ -23,7 +20,6 @@ import {
   OPPONENT_ORDINALS,
   opponentDeckTitle,
   parseSeed,
-  randomSeed,
   startFromForm,
   startTableFromForm,
 } from './menu-model';
@@ -33,6 +29,7 @@ import {
   readStoredOpponentCount,
   storeOpponentCount,
 } from './opponent-count';
+import { readFreeMulligan, readSeedText } from './play-settings';
 import { ResumeCard } from './ResumeCard';
 import { SupportBox } from './SupportBox';
 import './screens.css';
@@ -40,9 +37,7 @@ import './screens.css';
 export function Menu() {
   const actions = useActions();
   const precons = usePrecons();
-  const challenges = useChallenges();
   const { choices } = useDeckChoices();
-  const [level, setLevel] = useState<ChallengeLevel>('easy');
   // With more than one opponent the deck dialog repeats, once per opponent, and the last deck starts
   // the game (`startTableFromForm`).
   const [opponents, setOpponentsState] = useState<OpponentCount>(
@@ -53,26 +48,17 @@ export function Menu() {
     storeOpponentCount(n);
   };
   const [opponentIndex, setOpponentIndex] = useState(0);
-  // The Claude opponent (issue 624): with a saved key the card offers it beside the built-in AI (the default).
+  // The Claude opponent (issue 624): chosen on the Settings screen, with a saved key; the built-in AI is the default.
   const claude = useClaudeChoice();
   const ai = claude.on ? ('claude' as const) : ('normal' as const);
   const [opponentDecks, setOpponentDecks] = useState<readonly string[]>([]);
-  // Medium and Hard offer only the challenges that have emblems for them.
-  const challengeChoices = useMemo(
-    () =>
-      deckChoices(challenges.list, [], []).filter(
-        (choice) => level === 'easy' || emblemsFor(level, choice.id).length > 0,
-      ),
-    [challenges.list, level],
-  );
   const [form, setForm] = useState<MenuForm>({
     ...defaultDecks(precons.list.map((p) => p.id)),
-    seed: '',
-    freeMulligan: true,
+    // The mulligan and seed choices are made on the Settings screen.
+    seed: readSeedText(),
+    freeMulligan: readFreeMulligan(),
   });
-  const [step, setStep] = useState<
-    'home' | 'player' | 'opponent' | 'challenge-player' | 'challenge-pick'
-  >('home');
+  const [step, setStep] = useState<'home' | 'player' | 'opponent'>('home');
   const [refused, setRefused] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const seedValid = parseSeed(form.seed).ok;
@@ -85,11 +71,6 @@ export function Menu() {
       setOpponentIndex(0);
       setOpponentDecks([]);
       setStep('opponent');
-      return;
-    }
-    if (step === 'challenge-player') {
-      setForm({ ...form, humanDeck: id });
-      setStep('challenge-pick');
       return;
     }
     if (opponents > 1) {
@@ -120,25 +101,6 @@ export function Menu() {
       })
       .finally(() => setStarting(false));
   };
-  // The challenge ends the Challenges flow: the game starts against it.
-  const chooseChallenge = (id: string) => {
-    const parsed = parseSeed(form.seed);
-    if (!parsed.ok) return;
-    setRefused(null);
-    setStarting(true);
-    void startChallengeOptions(precons, challenges, {
-      seed: parsed.seed ?? randomSeed(),
-      humanDeck: form.humanDeck,
-      challenge: id,
-      level,
-      freeMulligan: form.freeMulligan ?? true,
-    })
-      .then(async (result) => {
-        if (result.ok) await actions.startGame({ ...result.options, intro: true });
-        else setRefused(result.reason);
-      })
-      .finally(() => setStarting(false));
-  };
   const closeFlow = () => {
     setRefused(null);
     setStep('home');
@@ -147,7 +109,10 @@ export function Menu() {
   return (
     <main className="scr-menu">
       <header className="scr-menu-head">
-        <h1>Commander Arena</h1>
+        <div className="scr-menu-title">
+          <h1>Commander Arena</h1>
+          <AccountChip />
+        </div>
         <p className="scr-tagline">
           An unofficial, free Magic: The Gathering Commander game: you against an AI, in your
           browser.
@@ -157,8 +122,8 @@ export function Menu() {
       <ResumeCard />
 
       <section className="scr-card" aria-labelledby="scr-play-h">
-        <h2 id="scr-play-h">Play a game</h2>
-        <p className="scr-help">Choose your deck and an opponent, then start a game.</p>
+        <h2 id="scr-play-h">Play solo</h2>
+        <p className="scr-help">Choose your deck, then start a game.</p>
         <div className="scr-card-row">
           <button
             type="button"
@@ -168,7 +133,6 @@ export function Menu() {
           >
             Start game
           </button>
-          <OpponentChoice choice={claude} />
           <div className="scr-seg-group">
             <span id="scr-opponents-label" className="scr-seg-label">
               Number of opponents
@@ -189,51 +153,19 @@ export function Menu() {
             </fieldset>
           </div>
         </div>
-        <div className="scr-play-options">
-          <div className="scr-play-toggles">
-            <label className="scr-check">
-              <input
-                type="checkbox"
-                checked={form.freeMulligan ?? true}
-                onChange={(e) => setForm({ ...form, freeMulligan: e.target.checked })}
-              />
-              Free first mulligan
-            </label>
-            <ThemeToggle />
-          </div>
-          <div className="scr-seed">
-            <label htmlFor="scr-seed-input">Seed</label>
-            <input
-              id="scr-seed-input"
-              className="scr-input"
-              inputMode="numeric"
-              placeholder="random"
-              value={form.seed}
-              aria-invalid={!seedValid}
-              aria-describedby="scr-seed-help"
-              onChange={(e) => setForm({ ...form, seed: e.target.value })}
-            />
-            <button
-              type="button"
-              className="scr-btn"
-              onClick={() => setForm({ ...form, seed: String(randomSeed()) })}
-            >
-              Roll seed
-            </button>
-            <span id="scr-seed-help" className={seedValid ? 'scr-help' : 'scr-help scr-error'}>
-              {seedValid
-                ? 'The same seed and decks replay the same shuffle.'
-                : 'Use a whole number from 0 to 4294967295.'}
-            </span>
-          </div>
-          <ClaudeEntry />
-        </div>
+        {!seedValid && (
+          <p className="scr-help scr-error" role="alert">
+            The seed in Settings is not a whole number from 0 to 4294967295.
+          </p>
+        )}
         {!installed && (
           <p className="scr-note scr-no-precon" role="note">
             No precon is installed yet. You can still import your own deck.
           </p>
         )}
       </section>
+
+      <InviteCard />
 
       <section className="scr-card" aria-labelledby="scr-decks-h">
         <h2 id="scr-decks-h">Decks</h2>
@@ -263,70 +195,35 @@ export function Menu() {
         </div>
       </section>
 
-      <AccountCard />
-      <InviteCard />
-
-      <section className="scr-card" aria-labelledby="scr-challenges-h">
-        <h2 id="scr-challenges-h">Challenges</h2>
-        <p className="scr-help">Pick your deck and face a prepared opponent.</p>
-        <div className="scr-modal-group">
-          <button
-            type="button"
-            className="scr-btn scr-btn-primary"
-            disabled={!seedValid || !installed}
-            onClick={() => {
-              setLevel('easy');
-              setStep('challenge-player');
-            }}
-          >
-            Easy
-          </button>
-          <button
-            type="button"
-            className="scr-btn scr-btn-primary"
-            disabled={!seedValid || !installed}
-            onClick={() => {
-              setLevel('medium');
-              setStep('challenge-player');
-            }}
-          >
-            Medium
-          </button>
-          <button
-            type="button"
-            className="scr-btn scr-btn-primary"
-            disabled={!seedValid || !installed}
-            onClick={() => {
-              setLevel('hard');
-              setStep('challenge-player');
-            }}
-          >
-            Hard
-          </button>
-        </div>
-      </section>
-
       <JokeBox />
-
-      <GameHistoryCard />
 
       <SupportBox />
 
-      {step === 'challenge-pick' && (
-        <ChallengeDialog
-          challenges={challengeChoices}
-          error={refused}
-          busy={starting}
-          onChoose={chooseChallenge}
-          onBack={() => {
-            setRefused(null);
-            setStep('challenge-player');
-          }}
-          onCancel={closeFlow}
-        />
-      )}
+      <div className="scr-menu-foot">
+        <button
+          type="button"
+          className="scr-btn scr-settings-btn"
+          onClick={() => actions.openSettings()}
+        >
+          <svg
+            aria-hidden="true"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+          </svg>
+          Settings
+        </button>
+      </div>
 
-      {step !== 'home' && step !== 'challenge-pick' && (
+      {step !== 'home' && (
         <DeckDialog
           key={step === 'opponent' ? `opponent-${opponentIndex}` : step}
           title={

@@ -3,11 +3,24 @@ import { expect, type Locator, type Page } from '@playwright/test';
 /**
  * The start-game flow of the menu (issue 53): Start game opens a dialog for your deck, choosing
  * and confirming it with Select opens a dialog for the opponent's deck, where Select starts the game. The seed
- * and the mulligan setting are on the home, so set them before Start game.
+ * and the mulligan setting are on the Settings screen (`openSettings`), so set them before Start game.
  */
 export type DeckTab = 'My Decks' | 'Precons';
 export const PLAYER_DIALOG = 'Choose your deck';
 export const OPPONENT_DIALOG = "Choose opponent's deck";
+
+/** Opens the Settings screen from the home (the seed, the mulligan, the opponent and the account live there). */
+export async function openSettings(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
+}
+
+/** Types the seed of the next game on the Settings screen and returns to the home. */
+export async function setSeed(page: Page, seed: string): Promise<void> {
+  await openSettings(page);
+  await page.getByLabel('Seed', { exact: true }).fill(seed);
+  await page.getByRole('button', { name: 'Back to menu' }).click();
+}
 
 /** Opens the first dialog, "Choose your deck", from the home. */
 export async function openStartFlow(page: Page): Promise<Locator> {
@@ -62,7 +75,7 @@ export async function startDefaultGame(
   seed?: string,
   stopAtVersus = false,
 ): Promise<void> {
-  if (seed !== undefined) await page.getByLabel('Seed').fill(seed);
+  if (seed !== undefined) await setSeed(page, seed);
   const mine = await openStartFlow(page);
   await select(mine);
   const theirs = page.getByRole('dialog', { name: OPPONENT_DIALOG });

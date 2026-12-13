@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { startDefaultGame } from './harness/menu';
+import { openSettings, startDefaultGame } from './harness/menu';
 import { settled } from './harness/settle';
 
 /**
@@ -21,6 +21,7 @@ test('without a key the menu has only a small link; the Claude page explains and
   page,
 }) => {
   await page.goto('/?fakeclaude=ok');
+  await openSettings(page);
   await expect(opponentChoice(page)).toHaveCount(0);
   await expect(page.locator('input[name="scr-ai"]')).toHaveCount(0);
   await link(page).click();
@@ -59,12 +60,14 @@ test('with a key the menu offers Built-in AI or Claude; choosing Claude starts a
 }) => {
   test.setTimeout(90_000);
   await page.goto('/?fakeclaude=ok');
+  await openSettings(page);
   await link(page).click();
   await page.getByLabel('Anthropic API key').fill(KEY);
   await page.getByRole('button', { name: 'Save key' }).click();
   await expect(page.getByTestId('claude-key-masked')).toHaveText('sk-ant-…0000');
   await expect(page.getByText(KEY)).toHaveCount(0);
   await page.getByRole('button', { name: 'Back to menu' }).click();
+  await openSettings(page);
 
   // The choice appears, the built-in AI first; the link stays.
   await expect(radio(page, 'Built-in AI')).toBeChecked();
@@ -76,7 +79,9 @@ test('with a key the menu offers Built-in AI or Claude; choosing Claude starts a
     .locator('.scr-seg-opt', { hasText: /^Claude$/ })
     .click();
   await page.reload();
+  await openSettings(page);
   await expect(radio(page, 'Claude')).toBeChecked();
+  await page.getByRole('button', { name: 'Back to menu' }).click();
   await startDefaultGame(page, '1');
   await page.getByRole('button', { name: 'Keep', exact: true }).click();
   await settled(page);
@@ -84,10 +89,12 @@ test('with a key the menu offers Built-in AI or Claude; choosing Claude starts a
 
   // Forget key: the choice leaves the menu and the opponent is the built-in AI again.
   await page.goto('/?fakeclaude=ok');
+  await openSettings(page);
   await link(page).click();
   await page.getByRole('button', { name: 'Forget key' }).click();
   await expect(page.getByLabel('Anthropic API key')).toBeVisible();
   await page.getByRole('button', { name: 'Back to menu' }).click();
+  await openSettings(page);
   await expect(opponentChoice(page)).toHaveCount(0);
   const stored = await page.evaluate(() => JSON.stringify(window.localStorage));
   expect(stored).not.toContain(KEY);

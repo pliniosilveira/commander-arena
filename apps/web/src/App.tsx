@@ -16,6 +16,7 @@ import { HonestyBanner } from './ui/screens/HonestyBanner';
 import { JoinScreen } from './ui/screens/JoinScreen';
 import { LobbyScreen } from './ui/screens/LobbyScreen';
 import { Menu } from './ui/screens/Menu';
+import { SettingsScreen } from './ui/screens/SettingsScreen';
 import { useApp } from './ui/store-context';
 import { VERSION_INFO, versionLine } from './version';
 
@@ -99,6 +100,8 @@ export function App() {
         </Suspense>
       ) : screen === 'claude' ? (
         <ClaudeScreen />
+      ) : screen === 'settings' ? (
+        <SettingsScreen />
       ) : screen === 'lobby' ? (
         <LobbyScreen />
       ) : screen === 'join' ? (
