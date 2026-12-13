@@ -769,6 +769,8 @@ export const EFFECT_REVEAL_HAND_CHOOSE_EXILE = defineRule<Clauses>({
     'target opponent reveals their hand. You choose a nonland card from it and exile that card',
     'target opponent reveals their hand. You choose an artifact or creature card from it. Exile that card',
     'target player reveals their hand. You choose a card from it with mana value 3 or greater and exile that card',
+    'target opponent reveals their hand. You choose a noncreature, nonland card from it. Exile that card until ~ leaves the battlefield',
+    'target opponent reveals their hand. You choose a nonland card from it. Exile that card until ~ leaves the battlefield',
   ],
   rejects: [
     'target opponent reveals their hand',
@@ -776,7 +778,8 @@ export const EFFECT_REVEAL_HAND_CHOOSE_EXILE = defineRule<Clauses>({
     'target opponent reveals their hand. You choose a nonland card from it. That player discards that card',
     'each opponent reveals their hand. You choose a nonland card from it. Exile that card',
     'target opponent reveals their hand. You choose a card named Island from it. Exile that card',
-    'target opponent reveals their hand. You choose a nonland card from it. Exile that card until this creature leaves the battlefield',
+    'target opponent reveals their hand. You choose a nonland card from it. Exile that card until end of turn',
+    'target opponent reveals their hand. You choose a nonland card from it. Exile that card until ~ leaves the battlefield and draw a card',
     'target opponent reveals their hand. You choose a nonland card from it. Exile that card and draw a card',
     'you reveal your hand. You choose a nonland card from it. Exile that card',
   ],
@@ -788,7 +791,7 @@ export const EFFECT_REVEAL_HAND_CHOOSE_EXILE = defineRule<Clauses>({
     if (!who.ok) return who;
     const tail = pattern(
       new RegExp(
-        `\\s+reveals their hand\\.\\s+${REVEAL_HAND_CHOOSE_SOURCE}(?:\\.\\s+| and )exile that card(?![\\p{L}\\p{N}])(?!,| and\\b| then\\b| until\\b)`,
+        `\\s+reveals their hand\\.\\s+${REVEAL_HAND_CHOOSE_SOURCE}(?:\\.\\s+| and )exile that card(?<until> until ~ leaves the battlefield)?(?![\\p{L}\\p{N}])(?!,| and\\b| then\\b| until\\b)`,
         'iu',
       ),
     )(ctx, who.pos);
@@ -813,6 +816,9 @@ export const EFFECT_REVEAL_HAND_CHOOSE_EXILE = defineRule<Clauses>({
             ...(limit === undefined
               ? {}
               : { limit: { kind: 'name' as const, name: limit, span, rule: REVEAL_ID } }),
+            ...(tail.value.groups?.until === undefined
+              ? {}
+              : { until: { kind: 'name' as const, name: 'leaves', span, rule: REVEAL_ID } }),
           },
           {
             start: pos,

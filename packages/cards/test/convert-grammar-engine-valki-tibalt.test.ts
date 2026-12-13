@@ -83,9 +83,9 @@ describe('Valki, God of Lies (front face)', () => {
     // Valki is a 2/1: a Lightning Bolt kills it.
     g.act(0).cast('Lightning Bolt', { targets: [NAME], pay: true });
     g.passAll();
-    // They return to the battlefield under their owners' control (CR 610.3), not to their hands.
-    g.expect.zone(BEARS, 'battlefield', { seat: 1 });
-    g.expect.zone(ANGEL, 'battlefield', { seat: 2 });
+    // CR 610.3: the second one-shot effect returns each card to its previous zone, the hand it was exiled from.
+    g.expect.zone(BEARS, 'hand', { seat: 1 });
+    g.expect.zone(ANGEL, 'hand', { seat: 2 });
     g.expect.invariants();
   });
 

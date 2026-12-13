@@ -16,6 +16,8 @@
  * The batch runs as a resolution with no object on the stack. A decision inside it (the host of an Aura, an "enters" choice) pauses it
  * like any other resolution and is answered through the same path (`answerResolutionChoice`).
  */
+
+import type { ObjectId } from '../ids';
 import type { GameEvent } from '../state/events';
 import type { GameState, Instruction } from '../state/types';
 import { withAuraEntries } from './aura-entry';
@@ -39,11 +41,14 @@ export function releaseExiled(state: GameState): ReleaseOutcome | null {
   if (first === undefined) return null;
   const remaining = state.exileReturns.filter((r) => !due.includes(r));
   // CR 400.7: a card that is no longer in exile as that object has nothing to return.
-  const cards = due.map((r) => r.card).filter((id) => state.objects[id]?.zone === 'exile');
-  const queue: Instruction[] = withAuraEntries(
-    state,
-    moveInstructions(cards, 'battlefield', 'top', false, 'owner'),
-  );
+  const inExile = (r: { readonly card: ObjectId }) => state.objects[r.card]?.zone === 'exile';
+  const cards = due.filter((r) => r.fromHand !== true && inExile(r)).map((r) => r.card);
+  // CR 610.3: the second one-shot effect returns the object to its previous zone: a card exiled from a hand goes back to its owner's hand.
+  const handCards = due.filter((r) => r.fromHand === true && inExile(r)).map((r) => r.card);
+  const queue: Instruction[] = [
+    ...withAuraEntries(state, moveInstructions(cards, 'battlefield', 'top', false, 'owner')),
+    ...moveInstructions(handCards, 'hand'),
+  ];
   const next: GameState = {
     ...state,
     exileReturns: remaining,
