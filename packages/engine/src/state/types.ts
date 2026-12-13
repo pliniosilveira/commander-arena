@@ -1434,6 +1434,8 @@ export interface ExileReturn {
    */
   readonly untilMonarch?: true;
   readonly released?: true;
+  /** The card was exiled from a hand (Kitesail Freebooter): CR 610.3 returns it to its previous zone, its owner's hand, not to the battlefield. */
+  readonly fromHand?: true;
 }
 
 /**
