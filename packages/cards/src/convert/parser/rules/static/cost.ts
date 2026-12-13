@@ -177,7 +177,6 @@ interface ReductionTail {
 const PERMANENT_REDUCTION_CONDITIONS = [
   // Gran-Gran: "as long as there are three or more Lesson cards in your graveyard".
   'condition.amount-count',
-  'condition.cards-in-graveyard-at-least',
   'condition.control-at-least',
   'condition.control-a',
 ] as const;

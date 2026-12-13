@@ -902,7 +902,6 @@ describe('unmatched abilities', () => {
       'condition.subtype-cards-in-graveyard',
       'condition.that-player-more-lands',
       'condition.opponents-control-at-least',
-      'condition.cards-in-graveyard-at-least',
       'condition.that-player-controls-at-least',
       'condition.defending-player-more',
       'condition.that-players-turn',

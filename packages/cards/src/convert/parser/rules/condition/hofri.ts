@@ -263,61 +263,9 @@ export const CONDITION_SUBTYPE_CARDS_IN_GRAVEYARD = defineRule<IrCondition>({
   },
 });
 
-/**
- * `condition.cards-in-graveyard-at-least`: "there are seven or more cards in your graveyard" (CR 404.1, 611.3a), the threshold of a STATIC ability ("As long as there are seven or more cards in
- * your graveyard, ~ gets +1/+1"). The engine's `cardsInGraveyard` with `atLeast`, which reads no characteristic, so a static ability of layer 4 or 7 may have it; `condition.amount-count`
- * says the same words as an `amountIs` of a `countOf` for the other contexts (it comes first there, and a static ability does not list it). Not read: a kind of card, another graveyard or
- * zone, "at least", "or fewer", a number of one or none, a missing "there are".
- */
-export const CONDITION_CARDS_IN_GRAVEYARD_AT_LEAST = defineRule<IrCondition>({
-  id: 'condition.cards-in-graveyard-at-least',
-  family: 'condition',
-  leading: ['there'],
-  cites: ['CR 404.1 (Graveyard)', 'CR 611.3a (Continuous Effects)'],
-  examples: [
-    'there are seven or more cards in your graveyard',
-    'there are 7 or more cards in your graveyard',
-    'there are twenty or more cards in your graveyard',
-  ],
-  rejects: [
-    'there are seven or more creature cards in your graveyard',
-    "there are seven or more cards in an opponent's graveyard",
-    'there are seven or more cards in a graveyard',
-    'there are seven or more cards in your library',
-    'there are at least seven cards in your graveyard',
-    'there are seven or fewer cards in your graveyard',
-    'there are one or more cards in your graveyard',
-    'there are seven cards in your graveyard',
-    'seven or more cards are in your graveyard',
-    'there are seven or more cards in your graveyard.',
-  ],
-  parse: (ctx, pos) => {
-    const r = spanned((c, p) => {
-      const head = pattern(/there are /iu)(c, p);
-      if (!head.ok) return head;
-      const n = COUNT(c, head.pos);
-      if (!n.ok || n.value < 2) return fail(c, p);
-      const tail = pattern(/ or more cards in your graveyard(?![\p{L}\p{N}])/iu)(c, n.pos);
-      return tail.ok ? { ok: true as const, value: n.value, pos: tail.pos } : tail;
-    })(ctx, pos);
-    if (!r.ok) return r;
-    return {
-      ok: true,
-      value: {
-        kind: 'condition',
-        test: { kind: 'cardsInGraveyard', compare: { cmp: 'atLeast', value: r.value.value } },
-        span: r.value.span,
-        rule: 'condition.cards-in-graveyard-at-least',
-      },
-      pos: r.pos,
-    };
-  },
-});
-
 export const HOFRI_CONDITION_RULES = [
   CONDITION_CARDS_IN_GRAVEYARD,
   CONDITION_SUBTYPE_CARDS_IN_GRAVEYARD,
   CONDITION_THAT_PLAYER_MORE_LANDS,
   CONDITION_OPPONENTS_CONTROL_AT_LEAST,
-  CONDITION_CARDS_IN_GRAVEYARD_AT_LEAST,
 ];

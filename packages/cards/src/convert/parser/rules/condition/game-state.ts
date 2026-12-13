@@ -192,6 +192,7 @@ export const CONDITION_AMOUNT_COUNT = defineRule<IrCondition>({
     'you have two or fewer cards in your hand',
     'you have four or more Zombie cards in your graveyard',
     // Stage P36 (D-178): the same count said of the game ("Threshold").
+    'there are seven or more cards in your graveyard',
     'there are four or more creature cards in your graveyard',
   ],
   rejects: [
@@ -209,8 +210,6 @@ export const CONDITION_AMOUNT_COUNT = defineRule<IrCondition>({
     'there is one or more card in your graveyard',
     'there are seven or more creature cards',
     'there are seven or more cards in a graveyard',
-    // The plain threshold is `condition.cards-in-graveyard-at-least`.
-    'there are seven or more cards in your graveyard',
   ],
   parse: (ctx, pos) => {
     const r = sequence(
@@ -223,18 +222,6 @@ export const CONDITION_AMOUNT_COUNT = defineRule<IrCondition>({
     const [, compare, , of] = r.value;
     // Only cards in a zone: "you have seven or more creatures" is not English; a controlled group is "you control".
     if (of.filter.card !== true) return fail(ctx, pos);
-    // CR 404.1: "there are seven or more cards in your graveyard" with no kind of card is `condition.cards-in-graveyard-at-least` (the engine's `cardsInGraveyard`, which a static ability may read).
-    const plain = Object.keys(of.filter).every(
-      (k) => k === 'card' || k === 'zone' || k === 'controller' || k === 'raw',
-    );
-    if (
-      plain &&
-      of.filter.zone === 'graveyard' &&
-      compare.cmp === 'atLeast' &&
-      r.value[0] === 'there are '
-    ) {
-      return fail(ctx, pos);
-    }
     const amount: IrAmount = { kind: 'countOf', of, span: of.span };
     return {
       ok: true,

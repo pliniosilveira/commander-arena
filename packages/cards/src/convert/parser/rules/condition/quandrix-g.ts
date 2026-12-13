@@ -78,7 +78,6 @@ export const JOINABLE = [
   'condition.control-land-type',
   'condition.entered-this-turn',
   'condition.amount-count',
-  'condition.cards-in-graveyard-at-least',
   // Deathbringer Regent: "if you cast it from your hand and there are five or more other creatures on the battlefield".
   'condition.was-cast-from-hand',
   // Approach of the Second Sun: "if this spell was cast from your hand and you've cast another spell named ~ this game".
