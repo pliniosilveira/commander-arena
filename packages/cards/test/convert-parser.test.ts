@@ -403,6 +403,7 @@ describe('unmatched abilities', () => {
       'replacement.counters-plus-each-kind',
       'replacement.player-counters-plus',
       'replacement.counters-double',
+      'replacement.counters-double-each-kind',
       'replacement.enters-as-copy',
       'replacement.enters-as-copy-embalmed',
       'replacement.enters-as-copy-x-counters',

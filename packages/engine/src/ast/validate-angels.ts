@@ -423,7 +423,7 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
     case 'countersDouble':
       // CR 614.1a, 122.6: the permanents whose counters of one kind are doubled.
       checkEnteringFilter(r.what, `${path}.what`, out);
-      if (typeof r.counter !== 'string' || r.counter === '') {
+      if (r.counter !== undefined && (typeof r.counter !== 'string' || r.counter === '')) {
         issue(out, `${path}.counter`, 'counter name must be non-empty');
       }
       return true;

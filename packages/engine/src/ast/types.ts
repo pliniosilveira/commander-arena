@@ -12911,7 +12911,8 @@ export type Replacement =
   | {
       readonly kind: 'countersDouble';
       readonly what: ObjectFilter;
-      readonly counter: string;
+      /** Left out ("If an effect would put one or more counters on a permanent you control, it puts twice that many of those counters on that permanent instead", Doubling Season): every kind of counter, each doubled on its own. */
+      readonly counter?: string;
     }
   /**
    * "Each other Angel you control enters with an additional +1/+1 counter on it for each Angel you already control", "Each other creature
