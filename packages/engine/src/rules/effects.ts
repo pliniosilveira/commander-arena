@@ -5419,6 +5419,14 @@ function runEffect(
 
     case 'controlBlocks':
       // CR 509.1 (Berserker's Frenzy): this turn the controller of the effect declares the blockers (`turnLog.blocksChosenBy`, read as the declare blockers step asks).
+      // Odric (`duration` `combat`): the choice is kept in the combat in progress and ends with it.
+      if (effect.duration === 'combat') {
+        return done(
+          next.combat === null
+            ? next
+            : { ...next, combat: { ...next.combat, blocksChosenBy: res.controller } },
+        );
+      }
       return done({
         ...next,
         turnLog: { ...next.turnLog, blocksChosenBy: res.controller },

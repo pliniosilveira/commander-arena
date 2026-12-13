@@ -42,9 +42,24 @@ const CONTROL_BLOCKS: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "You choose which creatures block this combat and how those creatures block" (Odric, Master Tactician): `controlBlocks` for this combat only. */
+const CONTROL_BLOCKS_COMBAT: Lowering<IrClause, Effects> = {
+  head: 'controlBlocksCombat',
+  id: 'lower.control-blocks-combat',
+  needs: ['effect:controlBlocks'],
+  lower(clause) {
+    return {
+      ok: true,
+      value: [{ kind: 'controlBlocks', duration: 'combat' }],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const BERSERKER_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   CHOOSE_ANY_CREATURES,
   CONTROL_BLOCKS,
+  CONTROL_BLOCKS_COMBAT,
 ];
 
 /** Features the lowerings of this file can name, for the dimension test. */

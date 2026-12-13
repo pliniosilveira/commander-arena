@@ -7781,7 +7781,14 @@ export type Effect =
    * block and which attacker each blocks, within what the rules allow (the restrictions and requirements of CR 509.1b and 509.1c apply as ever, and a cost to block is paid by the player
    * who controls the creature, CR 509.1d: when they do not pay it the declaration is asked for again). With several such effects in one turn the latest decides. No parameters.
    */
-  | { readonly kind: 'controlBlocks' }
+  | {
+      readonly kind: 'controlBlocks';
+      /**
+       * "You choose which creatures block this combat and how those creatures block." (Odric, Master Tactician, CR 509.1, 509.1a): `combat` limits the effect to the combat in progress
+       * (the chosen player is kept in the combat state, so an additional combat starts without it); absent, it lasts the turn.
+       */
+      readonly duration?: 'combat';
+    }
   /**
    * "Each player rolls a d20. If one or more opponents had the highest result, this creature can't attack those players or planeswalkers they control this combat." (CR 706.1, 706.2,
    * 508.1a, 506.1): every player still in the game rolls one die of `sides` sides in turn order from the active player (`dieRolled` for each); the opponents of the controller whose

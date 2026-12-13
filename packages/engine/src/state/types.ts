@@ -3464,6 +3464,11 @@ export interface CombatState {
    * attacked: with one defender the declaration is a single question and nothing needs to be remembered.
    */
   readonly blockersDeclaredBy?: readonly SeatId[];
+  /**
+   * The player who declares the blockers of this combat alone (Odric, Master Tactician, `controlBlocks` with `duration` `combat`, CR 509.1a): as `TurnLog.blocksChosenBy`, but it ends with
+   * the combat. Absent unless an effect set it; when the turn also has one, this one is read first.
+   */
+  readonly blocksChosenBy?: SeatId;
 }
 
 /**

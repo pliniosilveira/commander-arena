@@ -57,7 +57,7 @@ const CONTROL_ID = 'effect.you-choose-blocks';
 /**
  * `effect.you-choose-blocks`: "you choose which creatures block this turn and how those creatures block" (Berserker's Frenzy; CR 509.1, 509.1a: the defending player declares blockers; an
  * effect gives that choice to another player for the turn). The engine's `controlBlocks`: the controller of the effect answers the declare blockers decision of every defending player this
- * turn. Not read: another player ("target opponent chooses"), another duration ("this combat"), "which creatures attack", a second instruction joined to it.
+ * turn. Not read: another player ("target opponent chooses"), another duration, "which creatures attack", a second instruction joined to it.
  */
 export const EFFECT_YOU_CHOOSE_BLOCKS = defineRule<Clauses>({
   id: CONTROL_ID,
@@ -67,10 +67,11 @@ export const EFFECT_YOU_CHOOSE_BLOCKS = defineRule<Clauses>({
   examples: [
     'you choose which creatures block this turn and how those creatures block',
     'You choose which creatures block this turn and how those creatures block',
+    // Odric, Master Tactician: the same for this combat only.
+    'you choose which creatures block this combat and how those creatures block',
   ],
   rejects: [
     'you choose which creatures block this turn',
-    'you choose which creatures block this combat and how those creatures block',
     'you choose which creatures attack this turn and how those creatures attack',
     'you choose which creatures block this turn and how those creatures block and draw a card',
     'target opponent chooses which creatures block this turn and how those creatures block',
@@ -78,8 +79,13 @@ export const EFFECT_YOU_CHOOSE_BLOCKS = defineRule<Clauses>({
   ],
   parse: single(
     CONTROL_ID,
-    pattern(/you choose which creatures block this turn and how those creatures block(?=\.|$)/iu),
-    () => ({ verb: 'controlBlocks', args: {} }),
+    pattern(
+      /you choose which creatures block this (?:turn|combat) and how those creatures block(?=\.|$)/iu,
+    ),
+    (m) => ({
+      verb: /this combat/iu.test(m[0]) ? 'controlBlocksCombat' : 'controlBlocks',
+      args: {},
+    }),
   ),
 });
 
