@@ -2572,7 +2572,9 @@ function lowerMay(
     sentence.clauses.every((c) => c.verb === 'draw');
   if (
     (sentence.where !== undefined && !stableWhere) ||
-    (next.where !== undefined && !reflexive) ||
+    (next.where !== undefined &&
+      !reflexive &&
+      (next.mayBy !== undefined || next.clauses.some((c) => c.verb === 'repeatProcessAgain'))) ||
     next.instead === true
   ) {
     return refuse(next);
@@ -2674,6 +2676,27 @@ function lowerMay(
         used: false,
       };
     }
+    // Disciple of Freyalise (CR 107.3c, 608.2c): "you may sacrifice another creature. If you do, you gain X life and draw X cards, where X is that creature's power.": the ", where X is"
+    // of the sentence after the offer defines the X its clauses read, worked out as they resolve.
+    const whereAmount = next.where;
+    if (whereAmount !== undefined && tapX) return refuse(next);
+    const defined =
+      whereAmount === undefined
+        ? null
+        : {
+            amount: whereAmount,
+            used: false,
+            lower: () => {
+              const outerWhere = ctx.xIs;
+              ctx.xIs = null;
+              try {
+                return lowerAmount(whereAmount, ctx, 'body.sentence');
+              } finally {
+                ctx.xIs = outerWhere;
+              }
+            },
+          };
+    if (defined !== null) ctx.xIs = defined;
     // Barrowgoyf (CR 701.17a, 608.2c): "you may mill that many cards. If you do, you may put a creature card from among them into your hand": "them" are the cards of the offered mill.
     ctx.milled = only.kind === 'mill' && only.player.kind === 'you';
     const after = lowerClauses(
@@ -2704,6 +2727,10 @@ function lowerMay(
     ctx.milled = false;
     ctx.xIs = outer;
     if (!after.ok) return after;
+    if (defined !== null) {
+      if (!defined.used) return refuse(next);
+      ctx.xDefined = true;
+    }
     // "If a creature is destroyed this way": what the destroy counted, not whether the offer was accepted (an indestructible target is accepted and not destroyed).
     const test = next.condition === undefined ? null : lowerCondition(next.condition, false, ctx);
     const readsTest = destroyed || exiled;

@@ -71,7 +71,13 @@ export function playRuleNeeds(effect: PlayRuleEffect): FeatureRef[] {
         ? ['static:lookAtTopOfLibrary', 'static:playLandsFromTopOfLibrary']
         : effect.alsoCast === true
           ? ['static:playLandsFromTopOfLibrary', 'static:castFromTopOfLibrary']
-          : ['static:playLandsFromTopOfLibrary'];
+          : effect.alsoCastForLife === true
+            ? [
+                'static:playLandsFromTopOfLibrary',
+                'static:castOnceEachTurn',
+                'castAlternative:lifeForMana',
+              ]
+            : ['static:playLandsFromTopOfLibrary'];
     case 'playLandsFromGraveyard':
       return ['static:playLandsFromGraveyard'];
     case 'graveyardPlayEachType':
@@ -151,7 +157,22 @@ export function lowerPlayRule(
             : effect.alsoCast === true
               ? // "You may play lands and cast spells from the top of your library." (One with the Multiverse, CR 305.1, 601.3): both permissions, every spell.
                 [play, { kind: 'static', static: { kind: 'castFromTopOfLibrary', spells: {} } }]
-              : [play],
+              : effect.alsoCastForLife === true
+                ? // "... If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost." (Bolas's Citadel, CR 118.9, 119.4): the cast is for that alternative cost only.
+                  [
+                    play,
+                    {
+                      kind: 'static',
+                      static: {
+                        kind: 'castOnceEachTurn',
+                        spells: {},
+                        from: ['libraryTop'],
+                        alternative: 'lifeForMana',
+                        unlimited: true,
+                      },
+                    },
+                  ]
+                : [play],
         rule: at.rule,
       };
     }
@@ -244,6 +265,8 @@ export const PLAY_RULE_NEEDS: readonly FeatureRef[] = [
   'static:lookAtTopOfLibrary',
   'static:revealTopOfLibrary',
   'static:playLandsFromTopOfLibrary',
+  'static:castOnceEachTurn',
+  'castAlternative:lifeForMana',
   'static:playLandsFromGraveyard',
   'static:playFromGraveyardEachType',
   'static:activateAsThoughHaste',
