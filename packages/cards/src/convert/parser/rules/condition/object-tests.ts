@@ -181,8 +181,62 @@ export const CONDITION_ITS_MODIFIED = defineRule<IrCondition>({
   },
 });
 
+/**
+ * `condition.it-is-color`: "it's blue", "it's a red card"-less form (Pyroblast, CR 105.2, 608.2c): the object the instruction names (the target) has the color. Read as the `objectMatches`
+ * condition against a filter with `colors`. Not read: several colors, "not", "colorless", "multicolored", an article, a noun after the color, "that".
+ */
+export const CONDITION_IT_IS_COLOR = defineRule<IrCondition>({
+  id: 'condition.it-is-color',
+  family: 'condition',
+  leading: ['it’s', "it's", 'it'],
+  cites: ['CR 105.2 (Colors)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  examples: ["it's blue", 'it’s red', 'it is black'],
+  rejects: [
+    "it's blue and red",
+    "it's not blue",
+    "it's a blue spell",
+    "it's blue spell",
+    "it's colorless",
+    "that's blue",
+    "it's bluer",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/it(?:['’]s| is) (white|blue|black|red|green)(?![\p{L}\p{N}])(?=[,.]|$)/iu)(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    const id = 'condition.it-is-color';
+    const noun: IrNoun = {
+      kind: 'noun',
+      det: 'anaphor',
+      filter: { raw: 'it' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: pos + 2 },
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: {
+          kind: 'objectMatches',
+          who: noun,
+          filter: { colors: [(r.value[1] ?? '').toLowerCase()], raw: ctx.text.slice(pos, r.pos) },
+        },
+        span: { start: pos, end: r.pos },
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const OBJECT_TEST_CONDITION_RULES = [
   CONDITION_OBJECT_HAS_COUNTER,
   CONDITION_ITS_POWER_DIFFERS_FROM_BASE,
   CONDITION_ITS_MODIFIED,
+  CONDITION_IT_IS_COLOR,
 ];

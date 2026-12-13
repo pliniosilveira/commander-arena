@@ -14,6 +14,7 @@ import {
   workedOutAbility,
 } from './activate-adjust';
 import { costRefusal } from './activate-costs';
+import { activationLockedByOpponentsPermanent } from './activation-lock';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
 import { derive } from './derive';
@@ -137,6 +138,10 @@ export function activationRefusal(
   // CR 602.5, 607.2d (Phyrexian Revoker): "Activated abilities of sources with the chosen name can't be activated": wherever the source is.
   if (activationLockedByName(state, obj)) {
     return 'The activated abilities of a source with the chosen name cannot be activated';
+  }
+  // CR 101.2, 602.5 (Grand Abolisher): "During your turn, your opponents can't ... activate abilities of artifacts, creatures, or enchantments."
+  if (activationLockedByOpponentsPermanent(state, seat, obj)) {
+    return "An opponent's permanent stops you from activating abilities of that kind of object (CR 101.2)";
   }
   if (ability.activator === 'opponents') {
     // CR 602.2: "Only your opponents may activate this ability": a player the permanent's controller is an opponent of (CR 102.2).

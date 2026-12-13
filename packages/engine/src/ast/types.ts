@@ -3375,7 +3375,7 @@ export type AlternativeCost =
        */
       readonly cost: readonly Cost[];
       /**
-       * `evoke` only (CR 702.74a, 118.9, 601.2b, 601.2h: "Evoke—Exile a red card from your hand"): besides the `cost` (mana, {0} when it has none) the caster exiles one other card
+       * `evoke` and `payMana` (Force of Negation: "If it's not your turn, you may exile a blue card from your hand rather than pay this spell's mana cost", CR 118.9; evoke: CR 702.74a, 601.2b, 601.2h, "Evoke—Exile a red card from your hand"): besides the `cost` (mana, {0} when it has none) the caster exiles one other card
        * from their hand that matches the filter, chosen as the spell is cast (`chooseCards`, purpose `additionalExile`). The cost can be paid only while such a card is in the hand; the
        * card cast is never that card (it is on the stack by then, CR 601.2a).
        */
@@ -3441,6 +3441,11 @@ export type AlternativeCost =
       readonly cost: readonly Cost[];
       /** The life paid as part of the cost (CR 118.4): a positive whole number. */
       readonly life: number;
+      /**
+       * Force of Will (CR 118.9, 118.3, 601.2b): "You may pay 1 life and exile a blue card from your hand rather than pay this spell's mana cost": besides the life, the caster exiles one
+       * other card from their hand that matches the filter, chosen as the spell is cast; the cost can be paid only while such a card is in the hand (never the spell itself).
+       */
+      readonly exileFromHand?: ObjectFilter;
       readonly condition?: Condition;
     }
   | {
@@ -6579,6 +6584,12 @@ export type Effect =
        */
       readonly xIsCount?: ObjectFilter;
       /**
+       * "Draw a card unless that player pays {X}, where X is this creature's power" (Esper Sentinel, CR 107.3, 118.12a): the {X} symbols of the mana cost are the amount, worked out as the
+       * instruction resolves (a `powerOf` of `this` reads the source as it is, or from last-known information once it left). Only a mana cost whose symbols are {X}; never with `xIsHandSize`,
+       * `xIsCount` or `orCosts`.
+       */
+      readonly xAmount?: Amount;
+      /**
        * "... unless you pay {3} and repeat this process" (Crooked Scales, CR 118.12a; ruling 2004-10-04): when the payment is made the `repeatable` process that holds this effect runs
        * again, with the same targets, and `effect` runs when it is not made. Only inside a `repeatable`.
        */
@@ -8093,7 +8104,7 @@ export type Effect =
          * it still is, without paying its mana cost; nothing is revealed but the spell. `max` is 1, with no `min`, `tapped`, `totalManaValue` or `hidden`; the cards not
          * cast are the rest. `top` ("Put one of those cards on top of your library and the rest on the bottom of your library in any order", Cream of the Crop, CR 401.2,
          * 401.4): the card taken stays where it is, in the library, unrevealed, and what is left goes where `rest` says (the bottom), so it is the top card afterwards; with `hidden`,
-         * `min` and `max` of 1, no `tapped`, `totalManaValue`, `all` or `elseAnyToHand`, and `rest` the bottom or the graveyard.
+         * `max` of 1 and `min` of 1 (or no `min`, "Put up to one of them on top of your library", Thassa's Oracle: none may be kept), no `tapped`, `totalManaValue`, `all` or `elseAnyToHand`, and `rest` the bottom or the graveyard.
          */
         // `exile` (Durnan of the Yawning Portal, CR 406.3, 701.13): "You may exile a creature card from among them": the card taken is exiled face up (no permanent remembers it); it is what `moved` names
         // afterwards, for a `mayPlay` of it (`whileExiled`). `min` and `max` of 1 or `max` of 1 with "you may"; the rest goes where `rest` says.
@@ -12631,6 +12642,13 @@ export type Replacement =
    */
   | { readonly kind: 'asEntersExile'; readonly filter: ObjectFilter }
   /**
+   * "If this artifact would enter, you may discard a land card instead. If you do, put this artifact onto the battlefield. If you don't, put it into its owner's graveyard." (Mox Diamond,
+   * CR 614.1a, 614.12, 701.9, 400.3): as the permanent would enter the battlefield, its controller may discard one card of their hand that `filter` matches (a filter of cards: no zone,
+   * controller or owner); with one discarded it enters, and with none (they decline, or no card matches) it is put into its owner's graveyard instead. The card is chosen by the controller (a
+   * `chooseCards` decision of purpose `entersDiscard`, none or one; nothing is asked when no card matches). Not on a land: a land is played, which does not ask this question.
+   */
+  | { readonly kind: 'asEntersDiscard'; readonly filter: ObjectFilter }
+  /**
    * "If a nontoken creature an opponent controls would die, instead exile that card and create a 2/2 black Zombie creature
    * token" (D-133, CR 614.1a, 700.4): a replacement effect of a permanent on the battlefield, for each creature that
    * `what` matches (read as a permanent, relative to the controller of the permanent with this ability: `controller:
@@ -12984,7 +13002,8 @@ export type Replacement =
   | {
       readonly kind: 'countersDouble';
       readonly what: ObjectFilter;
-      readonly counter: string;
+      /** Left out ("If an effect would put one or more counters on a permanent you control, it puts twice that many of those counters on that permanent instead", Doubling Season): every kind of counter, each doubled on its own. */
+      readonly counter?: string;
     }
   /**
    * "Each other Angel you control enters with an additional +1/+1 counter on it for each Angel you already control", "Each other creature
@@ -13411,6 +13430,9 @@ export type StaticEffect =
       /**
        * "You may cast spells from your hand without paying their mana costs." (the emblem of Tamiyo, Field Researcher; CR 118.9, 601.2b, 601.2f, 107.3b): the permission has no
        * limit: every spell `spells` matches, in any turn (at the timing of its types, CR 601.3), and nothing is recorded as used. Only with `from` `hand` and `free`.
+       * "You may play lands and cast spells from the top of your library. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost." (Bolas's Citadel;
+       * CR 118.9, 119.4, 601.3, 401.5): with `from` `libraryTop` and `lifeForMana` the permission is every spell `spells` matches on top of the library, in any turn, and the spell is cast
+       * for that alternative cost only. The permission to play lands from there is `playLandsFromTopOfLibrary`.
        */
       readonly unlimited?: true;
     }
@@ -13452,8 +13474,17 @@ export type StaticEffect =
    * "If this card is in your opening hand, you may begin the game with it on the battlefield." (CR 103.6, unchecked here: the Leylines): after the mulligans and before the first turn
    * begins, starting with the starting player in turn order, each player who kept a hand with such a card in it is asked, card by card, whether it begins on the battlefield. It does
    * nothing on the battlefield or in any other zone, and it cannot be granted.
+   *
+   * Gemstone Caverns: "If this card is in your opening hand and you're not the starting player, you may begin the game with Gemstone Caverns on the battlefield with a luck counter on it. If
+   * you do, exile a card from your hand." (CR 103.6): `notStartingPlayer` asks only a player who is not the starting player (CR 103.1), `counter` puts that counter on it as it enters (CR 122.6)
+   * and `exileFromHand` has the player who began the game with it exile a card of their hand (their choice, with the card gone from it; none when the hand is empty).
    */
-  | { readonly kind: 'beginGameOnBattlefield' }
+  | {
+      readonly kind: 'beginGameOnBattlefield';
+      readonly notStartingPlayer?: true;
+      readonly counter?: { readonly counter: string; readonly count: number };
+      readonly exileFromHand?: true;
+    }
   /**
    * "You may play an additional land on each of your turns." and "You may play two additional lands on each of
    * your turns." (CR 305.2, D-125): the number of lands its controller can play in a turn is raised by `count`
@@ -14657,7 +14688,15 @@ export type StaticEffect =
    * means (from the hand, with an alternative cost, for free as an effect resolves: "can't" beats "can", CR 101.2). Activated abilities, lands and
    * special actions are not spells and are not stopped. Read where the engine decides whether a card can be cast (`rules/cast-restrictions.ts`).
    */
-  | { readonly kind: 'opponentsCantCastOnYourTurn' }
+  | {
+      readonly kind: 'opponentsCantCastOnYourTurn';
+      /**
+       * "During your turn, your opponents can't cast spells or activate abilities of artifacts, creatures, or enchantments." (Grand Abolisher, CR 101.2, 602.5, 605.1a): during a turn of the
+       * controller, no opponent activates an activated ability, a mana ability included, of an object that is one of these card types as the layers leave it, whatever zone it is in
+       * (`rules/activation-lock.ts`). Left out, only casting is stopped.
+       */
+      readonly activateAbilitiesOf?: readonly CardType[];
+    }
   /**
    * "Your opponents can't cast spells with mana value 3 or less." (CR 101.2, 601.2, 604.1, 202.3, D-282): while the permanent has the ability, no opponent of its
    * controller can cast a spell that `spells` describes (the spell as it is on the stack, CR 601.2a: its mana value, types, colors; the filter names no zone and no
@@ -15014,6 +15053,13 @@ export interface ManaAbility {
    */
   readonly cost: readonly Cost[];
   readonly production: ManaProduction;
+  /**
+   * "Exile this card from your hand: Add {R}." (Simian Spirit Guide; CR 113.6b, 602.5, 605.1a, 605.3): the ability functions in its owner's hand, not on the battlefield: the
+   * player may activate it whenever they have priority, or while paying a cost, while the card is in their hand, and a card on the battlefield has no such ability. Its only cost is
+   * `exileThis` (the card goes from the hand to exile as the ability is activated, CR 118.3), which a mana ability has only here. No other field of the ability reads the permanent
+   * (`putCounter`, `toChosenPlayer`, `spentRider`) and it has no limit of its own (`validateCard`).
+   */
+  readonly functionsIn?: 'hand';
   /**
    * "{T}: Put a charge counter on this artifact. Add X mana of any one color, where X is the number of charge counters on this artifact." (Empowered Autogenerator; CR 605.1a, 605.3b,
    * 122.6): `count` counters of the kind are put on the permanent the ability belongs to as the first thing it does, before the mana is added, so the amount of the production

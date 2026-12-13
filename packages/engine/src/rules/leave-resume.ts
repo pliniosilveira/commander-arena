@@ -37,7 +37,10 @@ export function goOnAfterLeaving(
   const state = collectTriggers(input, prior);
   // CR 103.5, 103.6: the game has not begun; the others go on with the mulligans or the opening-hand actions.
   if (asked?.kind === 'mulligan' || asked?.kind === 'mulliganBottom') return nextDeclaration(state);
-  if (asked?.kind === 'confirmOptional' && asked.purpose === 'openingHand') {
+  if (
+    (asked?.kind === 'confirmOptional' && asked.purpose === 'openingHand') ||
+    (asked?.kind === 'chooseCards' && asked.purpose === 'openingExile')
+  ) {
     return resumeOpeningHand(state, asked);
   }
   const res = state.resolution;

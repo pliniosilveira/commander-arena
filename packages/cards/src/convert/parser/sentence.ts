@@ -455,6 +455,8 @@ const TRAILING_CONDITIONS = [
   'condition.discarded-greatest-this-way',
   // Cryptic Pursuit: "exile it if it's an instant or sorcery card" (CR 608.2c): the test of the object "it" names, as `trailingTapped` makes the tapped test.
   'condition.it-matches',
+  // Pyroblast (CR 608.2c): "counter target spell if it's blue".
+  'condition.it-is-color',
   // Marcus, Mutant Mayor: "draw a card if that creature has a +1/+1 counter on it" (CR 122.1, 608.2c): the test of the creature the trigger is about.
   'condition.object-has-counter',
   // Selvala, Heart of the Wilds: "its controller may draw a card if its power is greater than each other creature's power" (CR 608.2c).
@@ -759,10 +761,16 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
       whose: 'each' as const,
     })),
     // Vanish into Memory (CR 603.7, 603.7c): the controller's next upkeep.
-    map(literal('at the beginning of your next upkeep, '), () => ({
-      step: 'upkeep' as const,
-      whose: 'you' as const,
-    })),
+    // Pact of Negation (CR 603.7, 118.12a): "At the beginning of your next upkeep, pay {3}{U}{U}. If you don't, you lose the game." is one instruction of its own (`effect.delayed-pay-or-lose`), not a delayed "pay".
+    (ctx, pos) =>
+      /^at the beginning of your next upkeep, pay (?:\{[^}]+\})+\. if you don['’]t, you lose the game/iu.test(
+        ctx.text.slice(pos),
+      )
+        ? fail(ctx, pos)
+        : map(literal('at the beginning of your next upkeep, '), () => ({
+            step: 'upkeep' as const,
+            whose: 'you' as const,
+          }))(ctx, pos),
     // The Eagles Are Coming! (CR 603.7, 603.7a): the next upkeep of whoever's turn it is.
     map(literal('at the beginning of the next upkeep, '), () => ({
       step: 'upkeep' as const,
@@ -987,6 +995,7 @@ const UNLESS_PAYS: Parser<IrCondition> = map(
     family<IrCondition>('condition', {
       only: [
         'condition.unless-pays',
+        'condition.unless-pays-x-power',
         'condition.unless-escaped',
         'condition.unless-return',
         'condition.unless-controller-has-source-deal-damage',

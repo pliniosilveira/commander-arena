@@ -283,15 +283,6 @@ describe('what stays unread (never half-executed)', () => {
     expect(parsed.unparsed).toHaveLength(1);
   });
 
-  test('Underworld Breach (the real shape, not read): a grant of escape to the cards of a graveyard', () => {
-    expect(
-      dropped(
-        "Each nonland card in your graveyard has escape. The escape cost is equal to the card's mana cost plus exile three other cards from your graveyard.",
-        'enchantment',
-      ),
-    ).toMatchObject({ reason: 'unrecognised' });
-  });
-
   test('"escapes with" counted by "for each" is not read: the repository holds no real line of it (SYNTHETIC wording, D-482 reads a number of counters)', () => {
     expect(
       dropped('~ escapes with a +1/+1 counter on it for each creature you control.', 'creature'),

@@ -100,6 +100,35 @@ export const COST_EXILE_THIS_FROM_GRAVEYARD = defineRule<IrCost>({
 });
 
 /**
+ * `cost.exile-this-from-hand`: "Exile this card from your hand" (CR 113.6b, 118.3, 406.1): the card exiles itself as the cost of an ability that works from the hand (Simian Spirit
+ * Guide). Only a mana ability reads it (`lowerManaAbility`). Not read: another card or zone, "~" (a permanent), more words after it.
+ */
+export const COST_EXILE_THIS_FROM_HAND = defineRule<IrCost>({
+  id: 'cost.exile-this-from-hand',
+  family: 'cost',
+  leading: ['exile'],
+  cites: ['CR 113.6b (Abilities)', 'CR 118.3 (Costs)', 'CR 406.1 (Exile)'],
+  examples: ['Exile this card from your hand', 'exile ~ from your hand'],
+  rejects: [
+    'Exile this card from your graveyard',
+    'Exile a card from your hand',
+    'Exile this card from an opponent’s hand',
+    'Exile this card from your hand and',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(/exile (?:this card|~) from your hand(?![\p{L}\p{N}'’])(?!\s+and)/iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: { kind: 'exileThisFromHand', span: r.value.span, rule: 'cost.exile-this-from-hand' },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `cost.exile-graveyard-cards`: "Exile two creature cards from your graveyard" (CR 118.1, 406.1, 701.13a: the player exiles that many cards of the kind from their own
  * graveyard as a cost; the cards are chosen as the ability is activated). The engine's `exileFromGraveyard` cost, of an ordinary activated ability. Not read: another zone
  * or player, "this card" (`cost.exile-this`), no count, a count of zero, a card that is not of a type ("Exile a card from your graveyard" is read: any card).
@@ -247,6 +276,7 @@ export const COST_EXILE_ANY_HAND = defineRule<IrCost>({
 export const HOFRI_COST_RULES = [
   COST_DISCARD_THIS,
   COST_EXILE_THIS_FROM_GRAVEYARD,
+  COST_EXILE_THIS_FROM_HAND,
   COST_EXILE_THIS,
   COST_EXILE_GRAVEYARD_CARDS,
   COST_EXILE_ANY_HAND,

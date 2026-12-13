@@ -675,6 +675,7 @@ describe('supported feature gate', () => {
       'exileFromGraveyard',
       // "{T}, Remove any number of storage counters from this land: Add {C} for each storage counter removed this way." (Mage-Ring Network, CR 118.3, 122.1, 605.3b).
       'removeCountersAnyNumber',
+      'exileThis',
     ]);
     expect([...SUPPORTED_FEATURES.keywordKinds].sort()).toEqual([...EXECUTABLE_KEYWORDS].sort());
     for (const kind of NOT_EXECUTABLE_KEYWORDS) {

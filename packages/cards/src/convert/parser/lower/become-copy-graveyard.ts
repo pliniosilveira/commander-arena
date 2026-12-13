@@ -107,7 +107,48 @@ const BECOME_COPY_FROM_GRAVEYARD_WITH_KEYWORD: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "~ becomes a copy of target permanent card in your graveyard until end of turn" (Shifting Woodland; CR 707.2, 611.2a, 514.2): the engine's `becomeCopy` of this permanent, of the target
+ * card, until end of turn.
+ */
+const BECOME_COPY_FROM_GRAVEYARD_PERMANENT: Lowering<IrClause, Effects> = {
+  head: 'becomeCopyFromGraveyardPermanent',
+  id: 'lower.become-copy-from-graveyard-permanent',
+  needs: ['effect:becomeCopy', 'selector:target', 'selector:this'],
+  takesDuration: true,
+  lower: (clause, ctx) => {
+    const objects = operand(clause, 'objects');
+    const of = operand(clause, 'of');
+    if (
+      objects === undefined ||
+      of === undefined ||
+      of.kind !== 'noun' ||
+      objects.kind !== 'noun' ||
+      objects.det !== 'self' ||
+      of.det !== 'target' ||
+      clause.duration?.scope !== 'untilEndOfTurn'
+    ) {
+      return failure(clause);
+    }
+    const source = objectRefOf(of, ctx);
+    if (!source.ok) return source;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'becomeCopy',
+          objects: { kind: 'this' },
+          of: source.value,
+          duration: 'untilEndOfTurn',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const BECOME_COPY_GRAVEYARD_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   BECOME_COPY_FROM_GRAVEYARD,
   BECOME_COPY_FROM_GRAVEYARD_WITH_KEYWORD,
+  BECOME_COPY_FROM_GRAVEYARD_PERMANENT,
 ];

@@ -931,6 +931,7 @@ export function runInstruction(
       ...(res.entersDevour === undefined ? {} : { entersDevour: res.entersDevour }),
       ...(res.entersRemoved === undefined ? {} : { entersRemoved: res.entersRemoved }),
       ...(res.entersExiled === undefined ? {} : { entersExiled: res.entersExiled }),
+      ...(res.entersDiscarded === undefined ? {} : { entersDiscarded: res.entersDiscarded }),
       ...(res.entersRiot === undefined ? {} : { entersRiot: res.entersRiot }),
       ...(res.entersRevealed === undefined ? {} : { entersRevealed: res.entersRevealed }),
       // "Under its owner's control" or "under your control" (CR 110.2): that seat takes the permanent.
@@ -2618,7 +2619,12 @@ function runEffect(
                     effect.cost,
                     countMatching(state, effect.xIsCount, { ...ctx, controller: seat }),
                   )
-                : costWithEnergyAmounts(state, effect.cost, ctx, targets);
+                : effect.xAmount !== undefined
+                  ? costWithHandSizeX(
+                      effect.cost,
+                      Math.max(0, amountOf(state, effect.xAmount, ctx, targets)),
+                    )
+                  : costWithEnergyAmounts(state, effect.cost, ctx, targets);
           if (cost === null) return [];
           // Indulgent Tormentor (CR 118.12a): the other costs the player may pay, worked out as the first is.
           const orCosts = (effect.orCosts ?? []).map((alt) =>
