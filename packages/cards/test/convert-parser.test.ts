@@ -1047,6 +1047,7 @@ describe('unmatched abilities', () => {
       'effect.any-type-for-spell-cast-this-way',
       'effect.any-type-for-spells-cast-this-way',
       'effect.life-for-spell-cast-this-way',
+      'effect.reveal-hand-choose-discard',
       'effect.reveal-hands-exile-creature-until-leaves',
       'effect.choose-linked-exile-become-copy',
       'effect.convokers-connive',

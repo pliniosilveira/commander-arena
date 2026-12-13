@@ -14,6 +14,7 @@
  * (proposal section 8, first risk).
  */
 import type { Span } from './ir/types';
+import { REVEAL_HAND_FILTER_SOURCE } from './reveal-hand-filters';
 import { CHAPTER_PREFIX } from './roman';
 import { ASSIMILATE_TRIPLE_JOINS } from './segment-assimilate';
 import {
@@ -1827,6 +1828,16 @@ const FOR_EACH_OPPONENT_EXILE_REVEALED_CREATURE =
 const CHOOSE_LINKED_EXILE_MV_X = /^choose a creature card exiled with ~ with mana value X\.$/i;
 const BECOMES_A_COPY_OF_THAT_CARD = /^~ becomes a copy of that card\.$/i;
 const YOU_CHOOSE_NONLAND_FROM_IT = /^you choose a nonland card from it\.$/i;
+/**
+ * "Target opponent reveals their hand. You choose a nonland card from it. That player discards that card." (Duress, CR 701.9, 701.20a, 608.2d): the same three sentences with a discard
+ * (`effect.reveal-hand-choose-discard`); the first may follow the comma of a trigger ("When this creature enters, ...").
+ */
+const REVEALS_THEIR_HAND_DISCARD = /(?:^|, )target (?:opponent|player) reveals their hand\.$/i;
+const YOU_CHOOSE_KIND_FROM_IT = new RegExp(
+  `^you choose an? (?:(?:${REVEAL_HAND_FILTER_SOURCE})\\s+)?card from it\\.$`,
+  'i',
+);
+const THAT_PLAYER_DISCARDS_THAT_CARD = /^that player discards that card\.$/i;
 const EXILE_THAT_CARD = /^exile that card\.$/i;
 /**
  * "Choose an opponent at random. Exile the top card of that player's library." (The Ruinous Powers, issue 685, CR 101.4, 701.13): "that player" is the opponent the first sentence chooses, so
@@ -2238,6 +2249,19 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;
+      continue;
+    }
+    // Duress (CR 701.9): the hand revealed, the card chosen from it and its discard are one instruction.
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      c !== undefined &&
+      said(a, REVEALS_THEIR_HAND_DISCARD) &&
+      said(b, YOU_CHOOSE_KIND_FROM_IT) &&
+      said(c, THAT_PLAYER_DISCARDS_THAT_CARD)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
       continue;
     }
     // Cruelclaw's Heist (issue 685): the hand revealed, the card chosen from it and its exile are one instruction.

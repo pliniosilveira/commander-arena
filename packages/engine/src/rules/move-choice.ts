@@ -289,6 +289,28 @@ export function runChooseMove(
         ...restart,
       };
     }
+    // CR 701.9, 608.2d (Duress): "You choose a nonland card from it. That player discards that card": the owner of the hand discards the card chosen, as the `discard` instruction does
+    // (madness exiles it, the discard is logged for "whenever a player discards" and "discarded this way").
+    if (instruction.discard === true && instruction.handOf !== undefined) {
+      return {
+        ...done(
+          state,
+          [event],
+          objects.length === 0
+            ? []
+            : [
+                {
+                  kind: 'discard' as const,
+                  seat: instruction.handOf,
+                  count: objects.length,
+                  chosen: objects,
+                },
+              ],
+        ),
+        lastMoved: [],
+        ...restart,
+      };
+    }
     // D-283 (CR 603.10a): permanents put into a graveyard (or elsewhere) together keep the last-known information recorded before the first leaves.
     // CR 303.4f (issue 103): an Aura card put onto the battlefield this way chooses what it enchants as it enters.
     const together = recordTogether(
