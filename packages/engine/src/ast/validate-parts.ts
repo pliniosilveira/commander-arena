@@ -10205,7 +10205,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
-      if (e.xIsHandSize !== undefined || e.xIsCount !== undefined) {
+      if (e.xAmount !== undefined) {
+        // Esper Sentinel (CR 107.3, 118.12a): "pay {X}, where X is this creature's power": the amount is worked out as the instruction resolves.
+        checkAmount(e.xAmount, `${path}.xAmount`, scope, out);
+        if (e.xIsHandSize !== undefined || e.xIsCount !== undefined || e.orCosts !== undefined) {
+          issue(out, `${path}.xAmount`, 'xAmount is not with xIsHandSize, xIsCount or orCosts');
+        }
+      }
+      if (e.xIsHandSize !== undefined || e.xIsCount !== undefined || e.xAmount !== undefined) {
         if (e.xIsHandSize !== undefined && e.xIsHandSize !== true)
           issue(out, `${path}.xIsHandSize`, 'xIsHandSize is true when present');
         if (!e.cost.every((c) => c.kind === 'mana' && c.symbols.every((s) => s === 'X'))) {

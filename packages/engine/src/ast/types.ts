@@ -6536,6 +6536,12 @@ export type Effect =
        */
       readonly xIsCount?: ObjectFilter;
       /**
+       * "Draw a card unless that player pays {X}, where X is this creature's power" (Esper Sentinel, CR 107.3, 118.12a): the {X} symbols of the mana cost are the amount, worked out as the
+       * instruction resolves (a `powerOf` of `this` reads the source as it is, or from last-known information once it left). Only a mana cost whose symbols are {X}; never with `xIsHandSize`,
+       * `xIsCount` or `orCosts`.
+       */
+      readonly xAmount?: Amount;
+      /**
        * "... unless you pay {3} and repeat this process" (Crooked Scales, CR 118.12a; ruling 2004-10-04): when the payment is made the `repeatable` process that holds this effect runs
        * again, with the same targets, and `effect` runs when it is not made. Only inside a `repeatable`.
        */
