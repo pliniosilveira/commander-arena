@@ -10,16 +10,8 @@
       "reason": "unrecognised",
       "slot": "condition",
       "closestRule": "replacement.enters-tapped-if"
-    },
-    {
-      "face": 0,
-      "ability": 2,
-      "text": "−8: Draw seven cards. Then if your library has no cards in it, you win the game.",
-      "reason": "unrecognised",
-      "slot": "effect",
-      "closestRule": "effect.for-each-counter-kind"
     }
   ],
   "reasons": [],
-  "ast": "bc857b26"
+  "ast": "41738352"
 }

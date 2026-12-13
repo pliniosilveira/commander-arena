@@ -1334,6 +1334,17 @@ export function lowerAmount(
         ctx.usesX = true;
         return { ok: true, value: { kind: 'x' }, rule };
       }
+      // Hordewing Skaab (CR 603.2c, 608.2c): "draw cards equal to the number of opponents dealt damage this way. If you do, discard that many cards": right after that draw, "that many" is
+      // the same count of opponents, not the cards the draw really drew (the official ruling of the card). `thisWaysAreSupported` has checked the draw before it.
+      if (
+        amount.thatMany === true &&
+        ctx.damagedPlayerCountTrigger &&
+        ctx.lastEffectKind === 'draw'
+      ) {
+        const counted = needs('triggerDamagedPlayerCount');
+        if (counted !== null) return counted;
+        return { ok: true, value: { kind: 'triggerDamagedPlayerCount' }, rule };
+      }
       if (amount.thatMany === true && ctx.payReflexive) {
         const paid = needs('triggerDamage');
         if (paid !== null) return paid;

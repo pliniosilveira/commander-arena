@@ -230,11 +230,11 @@ function noCards(purpose: ArrangeInstruction['purpose'], seat: ArrangeInstructio
 
 const NUMBERS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
 
-function putOnTopPrompt(count: number, toBottom = false): string {
+function putOnTopPrompt(count: number, toBottom = false, from = 'hand'): string {
   if (toBottom) return 'Put a card from your hand on the bottom of your library.';
-  if (count === 1) return 'Put a card from your hand on top of your library.';
+  if (count === 1) return `Put a card from your ${from} on top of your library.`;
   const word = NUMBERS[count] ?? String(count);
-  return `Put ${word} cards from your hand on top of your library in any order. The first card you choose ends up on top.`;
+  return `Put ${word} cards from your ${from} on top of your library in any order. The first card you choose ends up on top.`;
 }
 
 /**
@@ -248,7 +248,9 @@ export function runPutOnTop(
   instruction: PutOnTopInstruction,
 ): StepOutcome {
   const { seat } = instruction;
-  const hand = getSeat(state, seat).hand;
+  // CR 404.1, 401.4 (Stillness in Motion): the cards come from the graveyard of the player instead of their hand.
+  const fromGraveyard = instruction.fromGraveyard === true;
+  const hand = fromGraveyard ? getSeat(state, seat).graveyard : getSeat(state, seat).hand;
   // CR 608.2d: "any number": the player chooses how many, none included, so even a hand of one card is asked about.
   const anyNumber = instruction.anyNumber === true;
   const count = anyNumber ? hand.length : Math.min(instruction.count, hand.length);
@@ -260,7 +262,7 @@ export function runPutOnTop(
       seat,
       source: res.object,
       purpose: 'putOnTop',
-      zone: 'hand',
+      zone: fromGraveyard ? 'graveyard' : 'hand',
       legal: hand,
       min: anyNumber ? 0 : count,
       max: count,
@@ -268,7 +270,11 @@ export function runPutOnTop(
       ...(anyNumber ? { to: 'bottom' as const } : {}),
       prompt: anyNumber
         ? 'Put any number of cards from your hand on the bottom of your library. The first card you choose ends up deepest.'
-        : putOnTopPrompt(count, instruction.toBottom === true),
+        : putOnTopPrompt(
+            count,
+            instruction.toBottom === true,
+            fromGraveyard ? 'graveyard' : 'hand',
+          ),
     };
     return { state, events: [], front: [], needs: decision };
   }

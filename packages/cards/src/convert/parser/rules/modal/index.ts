@@ -290,6 +290,47 @@ export const MODAL_CHOOSE_KICKED = defineRule<IrModeHeader>({
 });
 
 /**
+ * `modal.choose-more-instead`: "Choose one. If there are eight or more permanent cards in your graveyard as you cast ~, choose one or more instead." (Wail of the Forgotten, Descend 8:
+ * CR 700.2, 700.2a, 601.2b: the controller chooses the modes as the spell is cast, and the count is read then; the engine's `maxIf` reads the condition as the modes are chosen). One mode is
+ * chosen, or any number of them (at least one) while the count of cards in a zone holds. The count is the one of `condition.amount-count`; the card's own name or "this spell" is `~` after
+ * normalization. Not read: a missing "as you cast ~", another wording of the widening ("both", "two", "any number"), a condition that is not a count of cards, "Choose two.".
+ */
+export const MODAL_CHOOSE_MORE_INSTEAD = defineRule<IrModeHeader>({
+  id: 'modal.choose-more-instead',
+  family: 'modal',
+  leading: ['choose'],
+  cites: ['CR 700.2 (General)', 'CR 700.2a (General)', 'CR 601.2b (Casting Spells)'],
+  examples: [
+    'Choose one. If there are eight or more permanent cards in your graveyard as you cast ~, choose one or more instead.',
+    'choose one. if there are four or more creature cards in your graveyard as you cast ~, choose one or more instead.',
+  ],
+  rejects: [
+    'Choose one. If there are eight or more permanent cards in your graveyard as you cast ~, choose one or more instead',
+    'Choose one. If there are eight or more permanent cards in your graveyard, choose one or more instead.',
+    'Choose one. If there are eight or more permanent cards in your graveyard as you cast ~, you may choose both instead.',
+    'Choose one. If there are eight or more permanent cards in your graveyard as you cast ~, choose any number instead.',
+    'Choose one. If you control a Wizard as you cast ~, choose one or more instead.',
+    'Choose two. If there are eight or more permanent cards in your graveyard as you cast ~, choose one or more instead.',
+    'Choose one —',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      literal('choose one. if '),
+      family<IrCondition>('condition', { only: ['condition.amount-count'] }),
+      literal(' as you cast ~, choose one or more instead.'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const header: IrModeHeader = {
+      kind: 'modeHeader',
+      choose: { min: 1, max: 1, widen: r.value[1] },
+      span: { start: pos, end: r.pos },
+      rule: 'modal.choose-more-instead',
+    };
+    return { ok: true, value: header, pos: r.pos };
+  },
+});
+
+/**
  * `modal.choose-not-repeated`: "Choose one that hasn't been chosen this turn —", or ending in a period when it follows the trigger of a triggered ability ("..., choose one that hasn't been chosen this turn.", Lita) (CR 700.2, 603.3c: the modes of a triggered ability are chosen as it
  * goes on the stack; a mode that the same permanent chose earlier this turn may not be chosen again, and the ability is removed from the stack when
  * none is left). One mode.
@@ -614,6 +655,7 @@ export const MODAL_RULES = [
   MODAL_CHOOSE_COMMANDER_TRIGGER,
   MODAL_CHOOSE_WIDEN,
   MODAL_CHOOSE_KICKED,
+  MODAL_CHOOSE_MORE_INSTEAD,
   MODAL_CHOOSE_NOT_REPEATED,
   MODAL_CHOOSE_NOT_REPEATED_SOURCE,
   MODAL_CHOOSE_RANDOM,

@@ -2857,9 +2857,13 @@ function opponentsCombatBatchTriggers(
   ) {
     return [];
   }
-  const dealt = toOpponents
-    .filter((d) => sources.includes(d.source))
-    .reduce((sum, d) => sum + d.amount, 0);
+  const from = toOpponents.filter((d) => sources.includes(d.source));
+  // CR 603.2c (Hordewing Skaab): "the number of opponents dealt damage this way" is the opponents the named sources damaged in this event; it travels as the event's number.
+  const dealt = JSON.stringify([ability.effect, ability.modes ?? []]).includes(
+    '"triggerDamagedPlayerCount"',
+  )
+    ? new Set(from.map((d) => d.seat)).size
+    : from.reduce((sum, d) => sum + d.amount, 0);
   return [
     {
       source: id,

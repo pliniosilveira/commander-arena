@@ -8489,6 +8489,11 @@ export type Effect =
    */
   | { readonly kind: 'putFromHandOnTop'; readonly count: Amount }
   /**
+   * "Put five cards from your graveyard on top of your library in any order" (Stillness in Motion, CR 401.4, 608.2d, 404.1): the controller chooses `count` cards of their own graveyard (all
+   * of it when it holds fewer) and puts them on top of their library in the order they choose, the first chosen on top. The cards are public in the graveyard, the order is not.
+   */
+  | { readonly kind: 'putFromGraveyardOnTop'; readonly count: Amount }
+  /**
    * "Put a card from your hand on the bottom of your library" (Jace, Multiverse Architect, CR 401.4, issue 81): the controller chooses one card of their hand (the hand when it holds
    * one) and puts it on the bottom of their library. Only one card: with more, the order they go in would matter and nothing asks it.
    * `anyNumber` ("Put any number of cards from your hand on the bottom of your library", CR 401.4, 608.2d): the controller chooses none up to every card of their hand, and the order
@@ -11487,6 +11492,12 @@ export type Condition =
        * has a graveyard whose number of cards meets the comparison, each opponent's own graveyard counted separately, never the sum. Left out, the controller's.
        */
       readonly player?: 'anOpponent';
+      /**
+       * "There are at least three Zombie creature cards in your graveyard" (Tomb Tyrant, CR 404.1, 205.3m): only the cards of the controller's graveyard that the filter matches are
+       * counted (a filter of cards with no zone, controller or owner). The cards' characteristics are read, so a static ability's "as long as" may not have it (CR 613.8) and it
+       * does not go with `player`. Left out: every card.
+       */
+      readonly filter?: ObjectFilter;
     }
   /**
    * "As long as there are no cards in your library", "while your library has no cards in it" (D-331, CR 401.1): the number of cards in the library of the

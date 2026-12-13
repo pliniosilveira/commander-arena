@@ -1016,11 +1016,11 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       break;
     case 'grantEnergyAlternative':
       // CR 118.9, 107.14 (issue 105): "You may pay eight {E} rather than pay the mana cost for permanent spells you cast": a whole number of one or more, for the spells of the controller.
-      if (!isCount(s.energy) || (s.energy < 1 && !(s.energy === 0 && s.oncePerTurn === true))) {
+      if (!isCount(s.energy)) {
         issue(
           out,
           `${path}.energy`,
-          'the energy paid is a whole number of one or more (0 only for a grant once each turn: {0} is paying nothing)',
+          'the energy paid is a whole number (0 for "{0} rather than pay the mana cost": paying nothing)',
         );
       }
       if (s.from !== undefined && s.from !== 'hand' && s.from !== 'exile') {
@@ -3495,6 +3495,10 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           : {}),
         ...(a.trigger.kind === 'damageBatch' && a.trigger.to === 'opponents'
           ? { triggerDamagedPlayerCount: true, triggerDamagedPlayers: true }
+          : {}),
+        // CR 603.2c (Hordewing Skaab): the opponents the sources of a combat damage batch to opponents hurt are counted, not named.
+        ...(a.trigger.kind === 'combatDamageBatch' && a.trigger.to === 'opponents'
+          ? { triggerDamagedPlayerCount: true }
           : {}),
         ...(damagesACreature(a.trigger) ? { triggerDamagedObject: true } : {}),
         ...(a.trigger.kind === 'sourceDealsDamage' && a.trigger.batch !== true

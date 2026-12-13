@@ -297,8 +297,8 @@ describe('put N cards from your hand on top of your library (CR 401.4)', () => {
       'cards from your hand on top of your library.',
     ],
     [
-      'Put two cards from your graveyard on top of your library in any order.',
-      'from your graveyard on top of your library in any order.',
+      'Put any number of cards from your graveyard on top of your library in any order.',
+      'cards from your graveyard on top of your library in any order.',
     ],
     [
       'Put a land card from your hand on top of your library.',

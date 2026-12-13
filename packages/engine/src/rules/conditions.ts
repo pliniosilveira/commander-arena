@@ -894,8 +894,24 @@ export function evaluateCondition(
     case 'thisEnteredThisTurn':
       // D-423, CR 400.7: the source is the object that entered the battlefield this turn (a permanent that left and came back is a new object).
       return ctx.source !== null && state.turnLog.entered.some((e) => e.object === ctx.source);
-    case 'cardsInGraveyard':
-      return cardsInGraveyardHolds(state, ctx.controller, condition);
+    case 'cardsInGraveyard': {
+      if (condition.filter === undefined) {
+        return cardsInGraveyardHolds(state, ctx.controller, condition);
+      }
+      // CR 404.1, 205.3m (Tomb Tyrant): the cards of the controller's graveyard that the filter matches, counted as the condition is read.
+      const filter = { ...condition.filter, zone: 'graveyard' as const };
+      let count = 0;
+      for (const id of getSeat(state, ctx.controller).graveyard) {
+        const card = state.objects[id];
+        if (card !== undefined && matchesFilter(state, card, filter, ctx)) count += 1;
+      }
+      const { compare } = condition;
+      return compare.cmp === 'atLeast'
+        ? count >= compare.value
+        : compare.cmp === 'atMost'
+          ? count <= compare.value
+          : count === compare.value;
+    }
     case 'cardsInLibrary':
       return cardsInLibraryHolds(state, ctx.controller, condition.compare);
     case 'aPlayerCardsInHand':

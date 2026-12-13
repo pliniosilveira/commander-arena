@@ -400,6 +400,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.pay-energy-alt-cost-permanents': asIs,
   'static.pay-zero-alt-cost-creatures-from-exile': asIs,
   'static.pay-zero-alt-cost-colorless-from-hand': asIs,
+  'static.pay-zero-alt-cost-typed-creature-spells': asIs,
   'effect.each-player-may-choose': permanent(
     (e) => `When ~ enters, ${e}. Destroy each permanent chosen this way.`,
   ),
@@ -540,6 +541,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'trigger.cast-from-hand': whenever,
   'trigger.cast-from-graveyard': whenever,
+  'trigger.cast-from-your-graveyard': whenever,
   'trigger.cast-from-exile': whenever,
   // Grand Larceny deck, group D1 (Ghostly Pilferer).
   'trigger.cast-not-from-hand': whenever,
@@ -1526,6 +1528,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'modal.choose-widen': spell((e) => `${e}\n• Draw a card.\n• You gain 1 life.\n• Scry 1.`),
   // Death Toll deck, group D: the header of a kicked modal spell, and what a destroy of the same text did.
   'modal.choose-kicked': spell((e) => `${e}\n• Draw a card.\n• You gain 1 life.\n• Scry 1.`),
+  // Wail of the Forgotten: the header that widens the choice while a count of cards in a graveyard holds, and Tainted Indulgence's discard unless a count of mana values.
+  'modal.choose-more-instead': spell((e) => `${e}\n• Draw a card.\n• You gain 1 life.\n• Scry 1.`),
+  'condition.mana-values-among': spell((e) => `Draw two cards. Then discard a card unless ${e}.`),
   'condition.destroyed-this-way': permanent(
     (e) => `When ~ enters, you may destroy another target creature. If ${e}, you gain 1 life.`,
   ),
@@ -2458,6 +2463,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.enters-one-or-more-creatures': whenever,
   'trigger.you-create-tokens': whenever,
   'condition.cards-in-graveyard': permanent((e) => `As long as ${e}, ~ has flying.`),
+  'condition.subtype-cards-in-graveyard': permanent(
+    (e) => `Whenever ~ attacks, if ${e}, you gain 1 life.`,
+  ),
   'condition.cards-in-library': permanent((e) => `As long as ${e}, ~ has flying.`),
   'condition.opponents-control-at-least': permanent((e) => `~ enters tapped unless ${e}.`),
   'condition.defending-player-more': permanent(
