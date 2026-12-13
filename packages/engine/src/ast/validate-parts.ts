@@ -15555,6 +15555,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.from !== undefined) checkPlayerSelector(e.from, `${path}.from`, scope, out);
       break;
     case 'putFromHandOnTop':
+    case 'putFromGraveyardOnTop':
       checkAmount(e.count, `${path}.count`, scope, out);
       break;
     case 'putFromHandOnBottom':

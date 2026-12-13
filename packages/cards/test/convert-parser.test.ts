@@ -1994,6 +1994,7 @@ describe('unmatched abilities', () => {
       'effect.choose-reveal-put-all-hand',
       'effect.reveal-until-may-cast',
       'effect.put-hand-bottom-any-draw-one-more',
+      'effect.put-graveyard-top',
       'effect.look-put-attacking-return',
       'effect.reveal-put-one-battlefield',
       'effect.reveal-that-many-take-hand',

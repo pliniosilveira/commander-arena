@@ -8489,6 +8489,11 @@ export type Effect =
    */
   | { readonly kind: 'putFromHandOnTop'; readonly count: Amount }
   /**
+   * "Put five cards from your graveyard on top of your library in any order" (Stillness in Motion, CR 401.4, 608.2d, 404.1): the controller chooses `count` cards of their own graveyard (all
+   * of it when it holds fewer) and puts them on top of their library in the order they choose, the first chosen on top. The cards are public in the graveyard, the order is not.
+   */
+  | { readonly kind: 'putFromGraveyardOnTop'; readonly count: Amount }
+  /**
    * "Put a card from your hand on the bottom of your library" (Jace, Multiverse Architect, CR 401.4, issue 81): the controller chooses one card of their hand (the hand when it holds
    * one) and puts it on the bottom of their library. Only one card: with more, the order they go in would matter and nothing asks it.
    * `anyNumber` ("Put any number of cards from your hand on the bottom of your library", CR 401.4, 608.2d): the controller chooses none up to every card of their hand, and the order

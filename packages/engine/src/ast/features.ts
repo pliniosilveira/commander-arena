@@ -674,6 +674,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // D-303: "Reveal the top five cards of your library. An opponent separates those cards into two piles. Put one pile into your hand and the other into your graveyard." (CR 700.3).
     'revealAndSeparate',
     'putFromHandOnTop',
+    // Stillness in Motion: "put five cards from your graveyard on top of your library in any order".
+    'putFromGraveyardOnTop',
     // Issue 81 (Jace, Multiverse Architect): "put a card from your hand on the bottom of your library".
     'putFromHandOnBottom',
     // Issue 81 (Jace, Multiverse Architect): "creatures they control can't attack Jaces you control this turn".
@@ -5449,6 +5451,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   lookAndSplit: true,
   revealAndSeparate: true,
   putFromHandOnTop: true,
+  putFromGraveyardOnTop: true,
   putFromHandOnBottom: true,
   cantAttackPlaneswalkers: true,
   youCantAttackPlayers: true,

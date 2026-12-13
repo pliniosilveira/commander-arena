@@ -235,6 +235,7 @@ import { GRAVECAST_EFFECT_RULES } from './gravecast';
 import { GRAVEYARD_CAST_EFFECT_RULES } from './graveyard-cast';
 import { GRAVEYARD_CHOICE_RULES } from './graveyard-choice';
 import { GRAVEYARD_COPY_EFFECT_RULES } from './graveyard-copy';
+import { GRAVEYARD_TOP_EFFECT_RULES } from './graveyard-top';
 import { GRAVEYARDS_EXILE_COPY_RANDOM_EFFECT_RULES } from './graveyards-exile-copy-random';
 import { GRELL_EFFECT_RULES } from './grell';
 import { GRILKA_EFFECT_RULES } from './grilka';
@@ -2723,6 +2724,8 @@ export const EFFECT_RULES = [
   ...LOOK_ELSE_EFFECT_RULES,
   ...REVEAL_UNTIL_CAST_EFFECT_RULES,
   ...HAND_BOTTOM_ANY_EFFECT_RULES,
+  // Gisa and Geralf deck (Stillness in Motion): "put five cards from your graveyard on top of your library in any order".
+  ...GRAVEYARD_TOP_EFFECT_RULES,
   ...FAMILY_MATTERS_C_EFFECT_RULES,
   ...LIBRARY_TOP_EFFECT_RULES,
   // Stage P31 (D-140): before `effect.tap`, which reads "tap" and stops at the count.

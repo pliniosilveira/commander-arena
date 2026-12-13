@@ -2850,7 +2850,7 @@ const VENTURE: Lowering<IrClause, Effects> = {
  * 401.4): the engine's own nodes, always about the controller's library, so no player is named.
  */
 function libraryVerb(
-  verb: 'scry' | 'surveil' | 'lookAndReorder' | 'putFromHandOnTop',
+  verb: 'scry' | 'surveil' | 'lookAndReorder' | 'putFromHandOnTop' | 'putFromGraveyardOnTop',
 ): Lowering<IrClause, Effects> {
   return {
     head: verb,
@@ -2867,7 +2867,9 @@ function libraryVerb(
             ? { kind: 'surveil', count: count.value }
             : verb === 'lookAndReorder'
               ? { kind: 'lookAndReorder', count: count.value }
-              : { kind: 'putFromHandOnTop', count: count.value };
+              : verb === 'putFromHandOnTop'
+                ? { kind: 'putFromHandOnTop', count: count.value }
+                : { kind: 'putFromGraveyardOnTop', count: count.value };
       return { ok: true, value: [effect], rule: clause.rule };
     },
   };
@@ -4488,6 +4490,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   libraryVerb('lookAndReorder'),
   LOOK_AND_SPLIT,
   libraryVerb('putFromHandOnTop'),
+  libraryVerb('putFromGraveyardOnTop'),
   {
     head: 'putFromHandOnBottom',
     id: 'lower.put-from-hand-on-bottom',
