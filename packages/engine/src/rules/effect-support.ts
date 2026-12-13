@@ -210,9 +210,17 @@ export function drawCard(
       nth,
       ...(firstInDrawStep ? { firstInDrawStep: true as const } : {}),
     });
+    // CR 121.1, 400.7: the card drawn, by the id it has in the hand, for "cards in your hand drawn this turn" (Sylvan Library).
+    const counted = patchSeat(moved.state, seat, { cardsDrawnThisTurn: nth });
     return {
       kind: 'done',
-      state: patchSeat(moved.state, seat, { cardsDrawnThisTurn: nth }),
+      state: {
+        ...counted,
+        turnLog: {
+          ...counted.turnLog,
+          drawn: [...(counted.turnLog.drawn ?? []), { seat, object: moved.newObject }],
+        },
+      },
       events,
     };
   }

@@ -210,6 +210,8 @@ export interface FilterContext {
   readonly fromLibrary?: readonly ObjectId[];
   /** The cards milled this turn (`milledThisTurn`): the turn log, read by the caller; absent fails the flag closed. */
   readonly milled?: readonly ObjectId[];
+  /** The cards the controller drew this turn (`drawnThisTurn`, CR 121.1): the turn log (`TurnLog.drawn`), read by the caller; absent fails the flag closed. */
+  readonly drawn?: readonly ObjectId[];
   /** The permanents that entered the battlefield this turn (`enteredThisTurn`, group 4 of the Vraska deck): the turn log, read by the caller; absent fails the flag closed. */
   readonly entered?: readonly ObjectId[];
   /** The permanents dealt damage this turn (`dealtDamageThisTurn`, CR 120.3): the turn log, read by the caller; absent fails the flag closed. */
@@ -664,6 +666,8 @@ export function matchesFilterWith(
   }
   // CR 701.17a, 404.1 (Raul): "that was milled this turn".
   if (filter.milledThisTurn === true && !(ctx.milled ?? []).includes(obj.id)) return false;
+  // CR 121.1, 400.7 (Sylvan Library): "cards in your hand drawn this turn": the same object was drawn by the controller during this turn.
+  if (filter.drawnThisTurn === true && !(ctx.drawn ?? []).includes(obj.id)) return false;
   // CR 601.2a (D-235): "Spells you cast from anywhere other than your hand": a spell on the stack that was cast from another zone.
   if (filter.notCastFromHand === true) {
     const from =

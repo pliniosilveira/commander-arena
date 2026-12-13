@@ -9,7 +9,7 @@ import type { ObjectId } from '../ids';
 import { getSeat } from '../state/ops';
 import type { ChosenTarget, GameState, Instruction, ResolutionContext } from '../state/types';
 import { amountOf } from './effect-support';
-import { resolvePlayers, type SelectContext } from './select';
+import { matchesFilter, resolvePlayers, type SelectContext } from './select';
 import { sourceInfo } from './source-info';
 import { done, type StepOutcome } from './step-outcome';
 
@@ -24,7 +24,17 @@ export function startHandCards(
 ): StepOutcome {
   const [seat] = resolvePlayers(state, effect.player, ctx, targets);
   if (seat === undefined) return { ...done(state), lastMoved: [] };
-  const cards = getSeat(state, seat).hand;
+  const hand = getSeat(state, seat).hand;
+  // CR 608.2d, 121.1 (Sylvan Library): "cards in your hand drawn this turn": only the cards of the hand the filter matches can be chosen.
+  const filter =
+    effect.filter === undefined ? undefined : { ...effect.filter, zone: 'hand' as const };
+  const cards =
+    filter === undefined
+      ? hand
+      : hand.filter((id) => {
+          const card = state.objects[id];
+          return card !== undefined && matchesFilter(state, card, filter, ctx);
+        });
   const count = effect.count === undefined ? undefined : amountOf(state, effect.count, ctx, []);
   // Every card of the hand, or all there are when the hand holds no more than the player must choose: nothing to choose.
   if (count === undefined || count >= cards.length) return { ...done(state), lastMoved: cards };
