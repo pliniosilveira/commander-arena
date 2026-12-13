@@ -1,0 +1,17 @@
+{
+  "name": "Rooftop Storm",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "You may pay {0} rather than pay the mana cost for Zombie creature spells you cast.",
+      "reason": "unrecognised",
+      "slot": "static",
+      "closestRule": "static.pay-life-alt-cost"
+    }
+  ],
+  "reasons": [],
+  "ast": "fb60d5f2"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Ripples of Undeath",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "At the beginning of your first main phase, mill three cards. Then you may pay {1} and 3 life. If you do, put a card from among those cards into your hand.",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "effect.put-from-among-those-cards-onto-battlefield"
+    }
+  ],
+  "reasons": [],
+  "ast": "faf0783d"
+}

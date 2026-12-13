@@ -1,0 +1,17 @@
+{
+  "name": "Likeness Looter",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 2,
+      "text": "{X}: ~ becomes a copy of target creature card in your graveyard with mana value X, except it has flying and this ability. Activate only as a sorcery.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "effect.becomes-copy-of-graveyard-card"
+    }
+  ],
+  "reasons": [],
+  "ast": "4488069d"
+}

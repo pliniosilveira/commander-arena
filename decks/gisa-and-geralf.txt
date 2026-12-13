@@ -1,0 +1,120 @@
+Commander
+1x Gisa and Geralf
+
+Mainboard
+1x Accursed Duneyard
+1x Accursed Marauder
+1x Bladestitched Skaab
+1x Bojuka Bog
+1x Case of the Shifting Visage
+1x Cemetery Reaper
+1x Choked Estuary
+1x Command Tower
+1x Counterspell
+1x Cryptbreaker
+1x Death Baron
+1x Diregraf Captain
+1x Diregraf Colossus
+1x Diresight
+1x Dreadhorde Invasion
+1x Drowned Catacomb
+1x Eternal Skylord
+1x Extract from Darkness
+1x Fleshbag Marauder
+1x Forbidden Alchemy
+1x Gempalm Polluter
+1x Geralf, Visionary Stitcher
+1x Ghoulcaller Gisa
+1x Glimpse the Unthinkable
+1x Go for the Throat
+1x Grave Titan
+1x Gravecrawler
+1x Gray Merchant of Asphodel
+1x Headless Rider
+1x Hordewing Skaab
+1x Infernal Grasp
+9x Island
+1x Jadar, Ghoulcaller of Nephalia
+1x Likeness Looter
+1x Lord of the Accursed
+1x Lord of the Undead
+1x Lost Monarch of Ifnir
+1x Mire Triton
+1x Mortuary Mire
+1x Negate
+1x Nephalia Drownyard
+1x Notion Rain
+1x Oversold Cemetery
+1x Patchwork Banner
+1x Perpetual Timepiece
+1x Pilfered Plans
+1x Pongify
+1x Prophet of the Scarab
+1x Reality Shift
+1x Restless Reef
+1x Ripples of Undeath
+1x Rooftop Storm
+1x Rot Hulk
+1x Secrets of the Dead
+1x Shipwreck Marsh
+1x Sol Ring
+1x Stillness in Motion
+1x Stitch Together
+1x Stitcher's Supplier
+1x Sunken Hollow
+12x Swamp
+1x Tainted Indulgence
+1x Tainted Isle
+1x Theorix Charm
+1x Tomb Tyrant
+1x Tormod, the Desecrator
+1x Turbulent Wetlands
+1x Undead Augur
+1x Undead Butler
+1x Undead Warchief
+1x Underground River
+1x Unholy Grotto
+1x Victimize
+1x Wail of the Forgotten
+1x Witch's Cottage
+1x Withered Wretch
+1x Withering Torment
+1x Wonder
+1x Zombie Master
+1x Zul Ashur, Lich Lord
+
+---
+
+Template report for "Gisa and Geralf": 9 unsupported card(s).
+
+Ability templates the parser could not read (cards blocked, abilities, template, example):
+- 1 card(s), 1 ability(ies): At the beginning of your first main phase, mill N cards. Then you may pay {M} and N life. If you do, put a card from among those cards into your hand.
+    e.g. At the beginning of your first main phase, mill three cards. Then you may pay {1} and 3 life. If you do, put a card from among those cards into your hand.
+    cards: Ripples of Undeath
+- 1 card(s), 1 ability(ies): At the beginning of your upkeep, mill N cards. Then if your library has no cards in it, exile ~ and put N cards from your graveyard on top of your library in any order.
+    e.g. At the beginning of your upkeep, mill three cards. Then if your library has no cards in it, exile ~ and put five cards from your graveyard on top of your library in any order.
+    cards: Stillness in Motion
+- 1 card(s), 1 ability(ies): Choose N. If there are N or more permanent cards in your graveyard as you cast ~, choose N or more instead. • Return target nonland permanent to its owner's hand. • Target opponent discards a card. • Look at the top N cards of your library. Put N of them into your hand and the rest into your graveyard.
+    e.g. Choose one. If there are eight or more permanent cards in your graveyard as you cast ~, choose one or more instead.
+• Return target nonland permanent to its owner's hand.
+• Target opponent discards a card.
+• Look at the top three cards of your library. Put one of them into your hand and the rest into your graveyard.
+    cards: Wail of the Forgotten
+- 1 card(s), 1 ability(ies): Draw N cards. Then discard a card unless there are N or more mana values among cards in your graveyard.
+    e.g. Draw two cards. Then discard a card unless there are five or more mana values among cards in your graveyard.
+    cards: Tainted Indulgence
+- 1 card(s), 1 ability(ies): Whenever N or more Zombies you control deal combat damage to N or more of your opponents, you may draw cards equal to the number of opponents dealt damage this way. If you do, discard that many cards.
+    e.g. Whenever one or more Zombies you control deal combat damage to one or more of your opponents, you may draw cards equal to the number of opponents dealt damage this way. If you do, discard that many cards.
+    cards: Hordewing Skaab
+- 1 card(s), 1 ability(ies): Whenever you cast a spell from your graveyard, draw a card.
+    e.g. Whenever you cast a spell from your graveyard, draw a card.
+    cards: Secrets of the Dead
+- 1 card(s), 1 ability(ies): You may pay {M} rather than pay the mana cost for Zombie creature spells you cast.
+    e.g. You may pay {0} rather than pay the mana cost for Zombie creature spells you cast.
+    cards: Rooftop Storm
+- 1 card(s), 1 ability(ies): {M}, {T}, Sacrifice a creature: Return a Zombie creature card at random from your graveyard to the battlefield. Activate only during your turn and only if there are at least N Zombie creature cards in your graveyard.
+    e.g. {2}{B}, {T}, Sacrifice a creature: Return a Zombie creature card at random from your graveyard to the battlefield. Activate only during your turn and only if there are at least three Zombie creature cards in your graveyard.
+    cards: Tomb Tyrant
+- 1 card(s), 1 ability(ies): {X}: ~ becomes a copy of target creature card in your graveyard with mana value X, except it has flying and this ability. Activate only as a sorcery.
+    e.g. {X}: ~ becomes a copy of target creature card in your graveyard with mana value X, except it has flying and this ability. Activate only as a sorcery.
+    cards: Likeness Looter
