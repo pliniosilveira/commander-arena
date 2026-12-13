@@ -1,17 +1,8 @@
 {
   "name": "Hordewing Skaab",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 2,
-      "text": "Whenever one or more Zombies you control deal combat damage to one or more of your opponents, you may draw cards equal to the number of opponents dealt damage this way. If you do, discard that many cards.",
-      "reason": "unrecognised",
-      "slot": "trigger",
-      "closestRule": "trigger.combat-damage-batch-subtypes"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "4b5a2c34"
+  "ast": "04071bdd"
 }

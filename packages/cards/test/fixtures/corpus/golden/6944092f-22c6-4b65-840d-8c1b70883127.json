@@ -1,17 +1,8 @@
 {
   "name": "Tainted Indulgence",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "Draw two cards. Then discard a card unless there are five or more mana values among cards in your graveyard.",
-      "reason": "unrecognised",
-      "slot": "effect",
-      "closestRule": "effect.for-each-counter-kind"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "3c55c4f7"
+  "ast": "d16de79b"
 }

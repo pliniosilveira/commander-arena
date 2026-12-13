@@ -1,17 +1,8 @@
 {
   "name": "Stillness in Motion",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "At the beginning of your upkeep, mill three cards. Then if your library has no cards in it, exile ~ and put five cards from your graveyard on top of your library in any order.",
-      "reason": "unrecognised",
-      "slot": "effect",
-      "closestRule": "effect.for-each-counter-kind"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "ccca11b4"
+  "ast": "3fe594e1"
 }

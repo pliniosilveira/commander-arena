@@ -1,17 +1,8 @@
 {
   "name": "Tomb Tyrant",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "{2}{B}, {T}, Sacrifice a creature: Return a Zombie creature card at random from your graveyard to the battlefield. Activate only during your turn and only if there are at least three Zombie creature cards in your graveyard.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "effect.return"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "a4dfe966"
+  "ast": "a38dbfee"
 }

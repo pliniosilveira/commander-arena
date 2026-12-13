@@ -1,17 +1,8 @@
 {
   "name": "Wail of the Forgotten",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "Choose one. If there are eight or more permanent cards in your graveyard as you cast ~, choose one or more instead.\n• Return target nonland permanent to its owner's hand.\n• Target opponent discards a card.\n• Look at the top three cards of your library. Put one of them into your hand and the rest into your graveyard.",
-      "reason": "unrecognised",
-      "slot": "condition",
-      "closestRule": "modal.choose-commander"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "efd468cd"
+  "ast": "f5718e33"
 }
