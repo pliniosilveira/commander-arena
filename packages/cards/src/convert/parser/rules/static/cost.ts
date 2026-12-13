@@ -42,7 +42,7 @@ import {
 import { defineRule, family, spanned } from '../registry';
 
 /** `~`: the spell (or the permanent) the statement is on. */
-function selfNoun(rule: string, start: number): IrNoun {
+export function selfNoun(rule: string, start: number): IrNoun {
   return {
     kind: 'noun',
     det: 'self',
@@ -56,7 +56,7 @@ function selfNoun(rule: string, start: number): IrNoun {
 }
 
 /** The statement with one effect: a subject, what it says, and the span and rule that read it. */
-function statement(
+export function statement(
   rule: string,
   subject: IrNoun,
   effect: IrStatic['effects'][number],

@@ -144,10 +144,12 @@ import {
   isDrawUpTo,
   isMultikicker,
   isPayAnyAmount,
+  isRemoveCountersReduction,
   isReplicate,
   isSquad,
   kickButtonText,
   payAmountButtonText,
+  removeCountersButtonText,
   replicateButtonText,
   squadButtonText,
   xPrompt,
@@ -691,13 +693,15 @@ function handlers(
                 ? replicateButtonText(ui.x)
                 : isSquad(d)
                   ? squadButtonText(ui.x)
-                  : isPayAnyAmount(d)
-                    ? payAmountButtonText(d, ui.x)
-                    : isDrawUpTo(d)
-                      ? drawUpToButtonText(ui.x)
-                      : isChooseNumber(d)
-                        ? `Choose ${ui.x}`
-                        : `Choose X = ${ui.x}`,
+                  : isRemoveCountersReduction(d)
+                    ? removeCountersButtonText(ui.x)
+                    : isPayAnyAmount(d)
+                      ? payAmountButtonText(d, ui.x)
+                      : isDrawUpTo(d)
+                        ? drawUpToButtonText(ui.x)
+                        : isChooseNumber(d)
+                          ? `Choose ${ui.x}`
+                          : `Choose X = ${ui.x}`,
             () => act({ kind: 'chooseX', value: ui.x }),
             { primary: true },
           ),

@@ -62,6 +62,8 @@ const SPELL_STATICS = [
   'static.cost-per-extra-target',
   // D-492: "As an additional cost to cast ~, you may sacrifice one or more creatures. When you do, copy ~ for each creature sacrificed this way." is tried first (it starts like the next).
   'static.additional-cost-sacrifice-copies',
+  // Hierophant Bio-Titan (CR 118.8, 601.2f): "As an additional cost to cast ~, you may remove any number of +1/+1 counters from among creatures you control. ~ costs {2} less ..." is tried first too.
+  'static.additional-cost-remove-counters',
   'static.additional-cost',
   'static.free-cast',
   // Flare of Malice (CR 118.9, 701.21a): "You may sacrifice a nontoken black creature rather than pay this spell's mana cost."

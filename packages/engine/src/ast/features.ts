@@ -410,6 +410,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'optionalWaterbend',
     // "As an additional cost to cast this spell, you may collect evidence 8" (`Cost` `collectEvidence` with `optional`, CR 701.59a, 118.8): asked as the spell is cast, exiles cards of the graveyard with total mana value 8 or greater.
     'optionalCollectEvidence',
+    // "As an additional cost to cast this spell, you may remove any number of +1/+1 counters from among creatures you control. This spell costs {2} less to cast for each counter removed this way" (`Cost` `removeCountersReduction`, CR 118.8, 601.2f, 122.1).
+    'optionalRemoveCountersReduction',
     // "Waterbend {6}: Draw a card." (`Cost` `waterbend` without `optional` in an activated ability, CR 701.67a, 602.2b): asked as the ability is activated, taps artifacts and creatures for its generic mana.
     'activatedWaterbend',
     // D-583: "{T}, Sacrifice one or more artifacts: ..." (`Cost` `sacrifice` with `anyNumber` and `atLeastOne` in an activated ability, CR 602.2b, 701.21a).
@@ -1691,6 +1693,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'waterbend',
     // CR 701.59a: "you may collect evidence 8", the optional additional cost of a spell (never the cost of an ability: `supported.ts`).
     'collectEvidence',
+    // CR 118.8, 601.2f: "you may remove any number of +1/+1 counters from among creatures you control. This spell costs {2} less to cast for each counter removed this way", the optional additional cost of a spell that lowers its total cost.
+    'removeCountersReduction',
     // CR 701.26b: "Untap two tapped creatures you control" as the cost of an activated ability.
     'untapPermanents',
     // D-139: "Put a page counter on this artifact" and "Return an artifact you control to its owner's hand" as costs.
@@ -3475,6 +3479,8 @@ export const ABILITY_FEATURES = [
   'optionalWaterbend',
   /** "As an additional cost to cast this spell, you may collect evidence 8" (CR 701.59a, 118.8, 601.2b): a `collectEvidence` cost with `optional` in a face's `additionalCosts`, asked as the spell is cast; `additionalCostPaid` reads it ("if evidence was collected", CR 701.59c). */
   'optionalCollectEvidence',
+  /** "As an additional cost to cast this spell, you may remove any number of +1/+1 counters from among creatures you control. This spell costs {2} less to cast for each counter removed this way" (CR 118.8, 601.2b, 601.2f, 122.1): a `removeCountersReduction` cost in a face's `additionalCosts`, announced as the spell is cast (a `chooseX` of purpose `removeCountersReduction`), each counter removed taking generic mana off the total cost. */
+  'optionalRemoveCountersReduction',
   /** "Waterbend {6}: Draw a card." (CR 701.67a, 602.2b): a `waterbend` cost without `optional` in an activated ability, whose generic mana the activator may pay by tapping untapped artifacts and creatures (a `choosePermanent` of purpose `waterbendCost`). */
   'activatedWaterbend',
   /** "{T}, Sacrifice one or more artifacts: ..." (D-583, CR 602.2b, 701.21a, 118.3): a `sacrifice` cost with `anyNumber` and `atLeastOne` in an activated ability, chosen as the cost is paid; `sacrificedAsCost` counts what was sacrificed. */
@@ -5217,6 +5223,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   optionalGraveyardExile: true,
   optionalWaterbend: true,
   optionalCollectEvidence: true,
+  optionalRemoveCountersReduction: true,
   activatedWaterbend: true,
   sacrificeOneOrMore: true,
   sacrificeEach: true,
@@ -5909,6 +5916,7 @@ const COST_TABLE: KindTable<Cost['kind']> = {
   blight: true,
   waterbend: true,
   collectEvidence: true,
+  removeCountersReduction: true,
   exileFromGraveyard: true,
   putLinkedExileInGraveyard: true,
   putOpponentExileInGraveyard: true,

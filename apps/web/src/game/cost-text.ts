@@ -227,6 +227,9 @@ export function activationCostPart(cost: Cost, self = 'permanent'): string {
     case 'collectEvidence':
       // CR 701.59a: "Collect evidence 8".
       return `Collect evidence ${cost.amount}`;
+    case 'removeCountersReduction':
+      // CR 118.8, 601.2f: "Remove any number of +1/+1 counters from among creatures you control: costs {2} less for each".
+      return `Remove any number of ${cost.counter} counters from among ${amongWhat(cost.among)}: costs {${cost.reduction}} less for each`;
     case 'mill':
       // D-208 (CR 701.17): "Mill a card".
       return `Mill ${countText(cost.count, 'card', 'cards')}`;

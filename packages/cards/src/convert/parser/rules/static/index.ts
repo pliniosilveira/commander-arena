@@ -33,6 +33,7 @@ import { CAST_ONLY_DURING_STATIC_RULES } from './cast-only-during';
 import { CASUALTY_SPELL_GRANT_STATIC_RULES } from './casualty-spell-grant';
 import { CONDITIONAL_STATIC_RULES } from './conditional';
 import { COST_STATIC_RULES } from './cost';
+import { COST_REMOVE_COUNTERS_STATIC_RULES } from './cost-remove-counters';
 import { CREW_BONUS_STATIC_RULES } from './crew-bonus';
 import { DANITHA_G3_STATIC_RULES } from './danitha-g3';
 import { DEATH_TOLL_C_STATIC_RULES } from './death-toll-c';
@@ -192,6 +193,7 @@ export const STATIC_RULES = [
   ...BESTOW_PT_STATIC_RULES,
   ...RESTRICTION_STATIC_RULES,
   ...PLAY_RULE_STATIC_RULES,
+  ...COST_REMOVE_COUNTERS_STATIC_RULES,
   ...COST_STATIC_RULES,
   ...EMINENCE_STATIC_RULES,
   ...EACH_SPELL_COST_STATIC_RULES,

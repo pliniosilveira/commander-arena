@@ -1009,6 +1009,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return playRuleNeeds(effect);
     case 'additionalCost':
     case 'optionalSacrificeCopies':
+    case 'optionalRemoveCountersReduction':
     case 'freeCast':
     case 'lifeAlternative':
     case 'manaAlternative':
