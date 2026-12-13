@@ -2601,6 +2601,15 @@ function lowerTriggeredAbility(
   // Athreos (CR 400.7, 603.10a): "dies or is put into exile ... return that card": the card is looked for in each zone the events name.
   ctx.triggerCardZones = triggerCardZonesOf(triggers);
   ctx.damageBatchTrigger = triggers.every((t) => t.kind === 'combatDamageBatch');
+  ctx.opponentsCreaturesBatchTrigger =
+    triggers.length > 0 &&
+    triggers.every(
+      (t) =>
+        t.kind === 'combatDamageBatch' &&
+        typeof t.what === 'object' &&
+        'controller' in t.what &&
+        t.what.controller === 'opponent',
+    );
   ctx.damagedPlayerCountTrigger =
     triggers.length > 0 &&
     triggers.every((t) => t.kind === 'combatDamageBatch' && t.to === 'opponents');

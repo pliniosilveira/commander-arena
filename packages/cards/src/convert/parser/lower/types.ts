@@ -359,6 +359,8 @@ export interface LowerContext {
   triggerCardZones: readonly ('graveyard' | 'exile')[] | undefined;
   /** True in the body of a trigger about a batch of combat damage (issue 81): "those creatures" are the creatures that dealt it (the engine's `triggerSources`). */
   damageBatchTrigger: boolean;
+  /** True when every combat damage batch of the trigger is of the creatures an opponent controls: "the controller of those creatures" is then another player than you (CR 603.2c). */
+  opponentsCreaturesBatchTrigger: boolean;
   /**
    * True in the body of "Whenever one or more creatures an opponent controls deal combat damage to you" (Norn's Decree, CR 603.2c): "that opponent" is the controller of the creatures
    * that dealt the damage, the engine's `triggerSourceControllers`, not the player damaged (who is the controller of the ability).
@@ -860,6 +862,7 @@ export function newContext(
     diesTrigger: false,
     triggerCardZones: undefined,
     damageBatchTrigger: false,
+    opponentsCreaturesBatchTrigger: false,
     opponentCreaturesDamagedYou: false,
     blockerTrigger: false,
     entersTrigger: false,
