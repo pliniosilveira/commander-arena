@@ -5354,6 +5354,37 @@ function runEffect(
           return done(state);
         }
       }
+      // CR 303.4f, 303.4g, 111.2 (Three Dog, Galaxy News DJ): "for each other attacking creature you control, create a token that's a copy of that Aura attached to that creature": one token for
+      // each permanent the selector names, in that order, entering attached to it; a permanent the token could not legally be attached to gets none (CR 303.4i).
+      if (effect.attachToEach !== undefined) {
+        const hosts = resolveObjects(state, effect.attachToEach, ctx, targets);
+        for (const host of hosts) {
+          for (const seat of creators) {
+            if (!auraTokenCanEnterAttached(next, seat, described, host)) continue;
+            const made = makeSettled(
+              next,
+              res,
+              seat,
+              [{ definition, count, original: true }],
+              effect.tapped === true,
+              flow,
+              false,
+              host,
+            );
+            if (made.kind === 'asked') return asking(state, made);
+            next = made.state;
+            events.push(...made.events);
+            front.push(...made.front);
+            created = [...created, ...made.created];
+          }
+        }
+        return {
+          ...done(next, events, front),
+          lastMoved: created,
+          createdTokens: [...(res.createdTokens ?? []), ...created],
+          performed: created.length,
+        };
+      }
       for (const seat of creators) {
         // D-221 (CR 616.1): the replacement effects of the creation are settled with the creator's answers; then the tokens are made, those that ask (D-185:
         // a choice, riot, devour, a land copy's question) one instruction each.

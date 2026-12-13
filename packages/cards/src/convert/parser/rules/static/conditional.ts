@@ -67,6 +67,8 @@ const STATIC_CONDITIONS = [
   // Issue 139 (Virtue and Valor): "enchanted permanent is a creature", "~ is enchanted by exactly one Aura".
   'condition.host-is-creature',
   'condition.this-enchanted-by-count',
+  // Brass Knuckles (CR 301.5): "two or more Equipment are attached to it".
+  'condition.equipment-attached-to-it',
   'condition.this-entered-this-turn',
   // Fleecemane Lion (CR 701.37b): "~ is monstrous".
   'condition.this-monstrous',

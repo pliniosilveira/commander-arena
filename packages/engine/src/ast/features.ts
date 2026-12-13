@@ -1966,6 +1966,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'named',
     // D-652: "for each opponent, create two 3/3 tokens that attack that opponent this turn if able" (`createToken.forEachOpponent`).
     'tokensPerOpponent',
+    // Three Dog, Galaxy News DJ (CR 303.4f): "for each other attacking creature you control, create a token that's a copy of that Aura attached to that creature" (`createToken.attachToEach`).
+    'tokenAttachToEach',
     // D-650: "Until end of turn, you don't lose this mana as steps and phases end" (`addMana` of a fixed production with `staysUntilEndOfTurn`).
     'manaStays',
     // CR 702.189a, 500.5a: "Until end of combat, you don't lose this mana as steps and phases end" (`addMana` of a fixed production with `staysUntilEndOfCombat`).
@@ -2373,6 +2375,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'powerAtMostAmount',
     // D-210: "if a creature card was discarded this way" (`thisWayAtLeast`).
     'thisWayAtLeast',
+    // CR 202.3, 608.2c (Cait, Cage Brawler): "if you discarded the card with the greatest mana value among those cards or tied for greatest".
+    'youDiscardedGreatestThisWay',
     // CR 700.4, 608.2h (Saw in Half): "If that creature dies this way".
     'diedThisWay',
     'objectMatches',
@@ -3912,6 +3916,8 @@ export const SELECTOR_KINDS = [
   'named',
   /** "For each opponent, create two 3/3 tokens that attack that opponent this turn if able" (CR 111.2, 508.1d, D-652): the engine's `createToken.forEachOpponent`. */
   'tokensPerOpponent',
+  /** "For each other attacking creature you control, create a token that's a copy of that Aura attached to that creature" (CR 303.4f, 111.2; Three Dog, Galaxy News DJ): the engine's `createToken.attachToEach`. */
+  'tokenAttachToEach',
   /** "Until end of turn, you don't lose this mana as steps and phases end" (CR 500.5, 106.4, D-650): the engine's `staysUntilEndOfTurn` of a fixed `addMana` production. */
   'manaStays',
   /** "Until end of combat, you don't lose this mana as steps and phases end" (CR 702.189a, 500.5a): the engine's `staysUntilEndOfCombat` of a fixed `addMana` production. */
@@ -4385,6 +4391,8 @@ export const CONDITION_KINDS = [
   'powerAtMostAmount',
   /** "If a creature card was discarded this way" (CR 608.2c, D-210): the engine's `thisWayAtLeast`. */
   'thisWayAtLeast',
+  /** "If you discarded the card with the greatest mana value among those cards or tied for greatest" (Cait, Cage Brawler; CR 202.3, 608.2c): the engine's `youDiscardedGreatestThisWay`. */
+  'youDiscardedGreatestThisWay',
   /** "If you control the artifact with the greatest mana value or tied for the greatest" (D-139): the engine's `controlsGreatest`. */
   'controlsGreatest',
   /** "If it's your main phase" (CR 505.1, D-187): the engine's `yourMainPhase`. */

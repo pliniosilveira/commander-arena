@@ -201,9 +201,56 @@ export const EFFECT_ATTACH_EQUIPMENT_PUT_THIS_WAY = defineRule<Clauses>({
   },
 });
 
+const COPY_ID = 'effect.for-each-attacker-copy-aura-attached';
+
+/**
+ * `effect.for-each-attacker-copy-aura-attached`: "For each other attacking creature you control, create a token that's a copy of that Aura attached to that creature." (Three Dog, Galaxy
+ * News DJ; CR 707.2, 111.4, 303.4f, 303.4g, 608.2c: the Aura is the one sacrificed earlier in the ability, read from its last known information; one token is made for each other attacking
+ * creature, attached to that creature, and a copy that cannot enchant it is not made). The engine's `createToken` of a `copyOf` the sacrificed permanent with `attachToEach`. The lowering
+ * refuses the sentence unless the sentence before it sacrificed an Aura. Not read: another group of creatures, "target", a number of tokens, an exception, another sentence or a second instruction after it.
+ */
+export const EFFECT_FOR_EACH_ATTACKER_COPY_AURA_ATTACHED = defineRule<Clauses>({
+  id: COPY_ID,
+  family: 'effect',
+  leading: ['for'],
+  cites: [
+    'CR 707.2 (Copying Objects)',
+    'CR 111.4 (Tokens)',
+    'CR 303.4f (Auras)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    "for each other attacking creature you control, create a token that's a copy of that Aura attached to that creature",
+    'for each other attacking creature you control, create a token that’s a copy of that Aura attached to that creature',
+  ],
+  rejects: [
+    "for each attacking creature you control, create a token that's a copy of that Aura attached to that creature",
+    "for each other attacking creature, create a token that's a copy of that Aura attached to that creature",
+    'for each other attacking creature you control, create two tokens that are copies of that Aura attached to that creature',
+    "for each other attacking creature you control, create a token that's a copy of that Aura",
+    "for each other attacking creature you control, create a token that's a copy of that Aura attached to target creature",
+    "for each other attacking creature you control, create a token that's a copy of that Aura attached to that creature and draw a card",
+    "create a token that's a copy of that Aura attached to that creature",
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        /for each other attacking creature you control, create a token that['’]s a copy of that Aura attached to that creature(?![\p{L}\p{N}])(?!\s*(?:,|and\b|then\b))/iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [makeClause(COPY_ID, 'forEachAttackerCopyAura', {}, r.value.span)],
+      pos: r.pos,
+    };
+  },
+});
+
 export const AURA_PER_TOKEN_EFFECT_RULES = [
   EFFECT_ATTACH_EQUIPMENT_PUT_THIS_WAY,
   EFFECT_PUT_AURA_FROM_HAND_ATTACHED_TO_IT,
   EFFECT_FOR_EACH_TOKEN_PUT_AURA_ATTACHED,
   EFFECT_FOR_EACH_TOKEN_ATTACH_EQUIPMENT,
+  EFFECT_FOR_EACH_ATTACKER_COPY_AURA_ATTACHED,
 ];

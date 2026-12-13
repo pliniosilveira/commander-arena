@@ -96,7 +96,51 @@ export const NOUN_AURAS_ATTACHED_TO_YOUR_PERMANENTS = defineRule<IrNoun>({
   },
 });
 
+/**
+ * `noun.aura-attached-to-self`: "an Aura attached to ~" (Three Dog, Galaxy News DJ; CR 303.4, 701.21a: an Aura is attached to the permanent it enchants). One Aura, of any controller,
+ * that is attached to the permanent with the ability: the engine's `subtypes: ['Aura']` with `attachedTo` `source`. Not read: "an Aura you control attached to ~", "an Aura attached to it",
+ * "an Aura attached to another creature", "Auras attached to ~", "an Aura attached to ~ and".
+ */
+export const NOUN_AURA_ATTACHED_TO_SELF = defineRule<IrNoun>({
+  id: 'noun.aura-attached-to-self',
+  family: 'noun',
+  leading: ['an', 'a'],
+  cites: ['CR 303.4 (Auras)', 'CR 701.21a (Sacrifice)'],
+  examples: ['an Aura attached to ~'],
+  rejects: [
+    'an Aura you control attached to ~',
+    'an Aura attached to it',
+    'an Aura attached to another creature',
+    'Auras attached to ~',
+    'an Aura attached to ~ and',
+    'an Aura attached to',
+    'an Equipment attached to ~',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      new RegExp(`an Aura attached to ~${BOUNDARY}(?! (?:and|or)${BOUNDARY})`, 'u'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const noun: IrNoun = {
+      kind: 'noun',
+      det: 'a',
+      filter: {
+        subtypes: ['Aura'],
+        attachedTo: { kind: 'source' },
+        raw: ctx.text.slice(pos, r.pos),
+      },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: r.pos },
+      rule: 'noun.aura-attached-to-self',
+    };
+    return { ok: true, value: noun, pos: r.pos };
+  },
+});
+
 export const VIRTUE_AURA_NOUN_RULES = [
   NOUN_CREATURE_WITH_ANOTHER_AURA,
   NOUN_AURAS_ATTACHED_TO_YOUR_PERMANENTS,
+  NOUN_AURA_ATTACHED_TO_SELF,
 ];

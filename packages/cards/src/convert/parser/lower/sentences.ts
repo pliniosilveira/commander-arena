@@ -1132,6 +1132,13 @@ function lowerMayPay(
     return refuse(sentence);
   }
   if (next === undefined || next.clauses.some((c) => c.optional)) return refuse(sentence);
+  // Three Dog, Galaxy News DJ (CR 603.12): "When you sacrifice an Aura this way" is said after a payment that sacrificed an Aura.
+  if (
+    next.reflexiveBy === 'sacrificedAura' &&
+    !offer.costs.some((c) => c.kind === 'sacrifice' && c.what.filter.subtypes?.includes('Aura'))
+  ) {
+    return refuse(next);
+  }
   if (
     paidReflexive &&
     (next.instead === true || next.where !== undefined || next.condition !== undefined)
@@ -3334,7 +3341,11 @@ function lowerTokenRiderOfYouDont(
 function lowerReflexive(next: IrSentence, ctx: LowerContext): LowerResult<Effect> {
   const before = ctx.targets.length;
   // Craig Boone: "... unless that creature's controller has ~ deal that much damage to them" is read by its own lowering, never by the clause's own.
-  const after = lowerUnlessDealsDamage(next, ctx) ?? lowerClauses(next.clauses, ctx);
+  // Three Dog (CR 707.2, 303.4f): "for each other attacking creature you control, create a token that's a copy of that Aura attached to that creature" is read by its own lowering.
+  const after =
+    lowerUnlessDealsDamage(next, ctx) ??
+    lowerAuraPerToken(next, undefined, refuse) ??
+    lowerClauses(next.clauses, ctx);
   if (!after.ok) return after;
   const own = ctx.targets.splice(before);
   return {

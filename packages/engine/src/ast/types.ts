@@ -8763,6 +8763,12 @@ export type Effect =
          */
         | { readonly kind: 'moved' };
       /**
+       * "For each other attacking creature you control, create a token that's a copy of that Aura attached to that creature" (Three Dog, Galaxy News DJ; CR 303.4f, 303.4g, 111.2, 707.2,
+       * 608.2c): one token of `token` (a `copyOf` an Aura) is created for each permanent the selector names as the effect resolves, in that order, entering attached to it. A token that could
+       * not legally be attached to its permanent (its enchant ability, protection; CR 303.4i) is not created, and the others are. Only with a `copyOf` token that is an Aura, and not with `attachTo`, `attacking`, `forEachOpponent` or `controller`.
+       */
+      readonly attachToEach?: ObjectSelector;
+      /**
        * "Create a 2/2 colorless Spirit creature token. When that token leaves the battlefield, put the exiled card into your hand." (Ugin, the Ineffable; CR 603.7, 603.7c, 603.7e,
        * 603.6c): for each token created, a delayed triggered ability of the controller of the effect, about that token only, that triggers the first time it leaves the battlefield
        * (whoever controls it then, whatever became of the source) and puts the cards the effect before this one exiled (`moved`, bound as the ability is created) into their owner's
@@ -11862,6 +11868,12 @@ export type Condition =
    * `conditional` effect after an effect that makes the count (`discardedCreature` and `discardedNoncreature` after a discard).
    */
   | { readonly kind: 'thisWayAtLeast'; readonly what: ThisWayKind; readonly count: number }
+  /**
+   * "If you discarded the card with the greatest mana value among those cards or tied for greatest" (Cait, Cage Brawler; CR 202.3, 608.2c, 701.9): the controller discarded a card
+   * whose mana value (read in the hand, an {X} counting 0) equals the greatest among all the cards the `discard` effects of this resolution discarded. False when the controller
+   * discarded no card, whatever the others discarded. Only in a `conditional` effect after a `discard` of the same sequence.
+   */
+  | { readonly kind: 'youDiscardedGreatestThisWay' }
   /**
    * "If that creature dies this way" (Saw in Half, CR 700.4, 608.2c, 608.2h): the object `of` names (a target of the spell) was destroyed by a `destroy` effect earlier in this
    * resolution and went to a graveyard as a result, as it last existed (a token, which goes to the graveyard and then ceases to exist, counts). It is false when the destroy did nothing

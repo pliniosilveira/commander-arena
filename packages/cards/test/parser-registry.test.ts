@@ -2296,6 +2296,12 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.other-attached-to-host': permanent((e) => `As long as ${e}, it has first strike.`),
   'condition.host-is-creature': permanent((e) => `As long as ${e}, it gets +1/+1.`),
   'condition.this-enchanted-by-count': permanent((e) => `As long as ${e}, it has flying.`),
+  'condition.equipment-attached-to-it': permanent((e) => `As long as ${e}, it has flying.`),
+  'noun.aura-attached-to-self': permanent((e) => `Sacrifice ${e}: Draw a card.`),
+  'condition.discarded-greatest-this-way': spell(
+    (e) => `Each player discards a card. You gain 1 life if ${e}.`,
+  ),
+  'condition.its-modified': permanent((e) => `Whenever ~ attacks, if ${e}, draw a card.`),
   'condition.this-monstrous': permanent((e) => `As long as ${e}, it has flying.`),
   'condition.this-renowned': permanent((e) => `As long as ${e}, it has flying.`),
   'condition.this-entered-this-turn': permanent(

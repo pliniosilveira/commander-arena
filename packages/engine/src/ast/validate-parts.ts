@@ -6145,6 +6145,7 @@ export function checkCondition(
       break;
     case 'didPrevious':
     case 'thisWayAtLeast':
+    case 'youDiscardedGreatestThisWay':
     case 'movedTotalManaValue':
     case 'movedAtLeast':
     case 'movedShareAllCardTypes':
@@ -7819,6 +7820,14 @@ function checkCopySource(ref: ObjectRef, path: string, scope: Scope, out: Out): 
       // CR 707.2, 400.7j: "you may exile a creature card from your graveyard. If you do, create a token that's a copy of that card": the card the effect before it moved.
       checkRef(ref, 'object', path, scope, out);
       break;
+    case 'sacrificed':
+      // CR 707.2, 113.7a, 701.21a (Three Dog, Galaxy News DJ): "sacrifice an Aura attached to ~. When you sacrifice an Aura this way, ... create a token that's a copy of that Aura": the permanent the
+      // payment sacrificed, as it last existed on the battlefield.
+      if ((ref as { byController?: unknown }).byController !== undefined) {
+        issue(out, path, 'a copy of the sacrificed permanent names no controller');
+      }
+      checkSacrificedEarlier(path, scope, out);
+      break;
     case 'movedFrom':
       // CR 707.2, 608.2h, 113.7a (Curie, Emergent Intelligence): "becomes a copy of the exiled creature": the permanent a cost or an effect before it moved, as it last existed where it was
       // (its last-known information, which keeps what it was copying), by the id it had there.
@@ -8678,6 +8687,16 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
       }
       if (!isCount(c.count) || c.count < 1) {
         issue(out, `${path}.count`, 'a count of one or more');
+      }
+      break;
+    case 'youDiscardedGreatestThisWay':
+      // CR 701.9, 202.3 (Cait, Cage Brawler): what a discard earlier in the same sequence did.
+      if (!(scope.thisWay ?? []).includes('discardedGreatest')) {
+        issue(
+          out,
+          path,
+          "'youDiscardedGreatestThisWay' needs a discard effect before it in the same sequence",
+        );
       }
       break;
     case 'diedThisWay':
@@ -9928,6 +9947,24 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       // CR 303.4f, 303.4g, 701.3 (issue 89): an Aura token is created attached to a target of the ability (its host is named by the effect, never chosen), and only an Aura token is.
       checkAuraTokenAttachment(e, path, scope, out);
+      // CR 303.4f, 303.4g (Three Dog, Galaxy News DJ): "for each other attacking creature you control, create a token that's a copy of that Aura attached to that creature".
+      if (e.attachToEach !== undefined) {
+        checkObjectSelector(e.attachToEach, `${path}.attachToEach`, scope, out);
+        if (
+          e.token?.kind !== 'copyOf' ||
+          e.attachTo !== undefined ||
+          e.attacking !== undefined ||
+          e.forEachOpponent !== undefined ||
+          e.controller !== undefined ||
+          e.tapped !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.attachToEach`,
+            'a token made for each permanent is a copy of an Aura, created attached to it, with no attachTo, attacking, forEachOpponent, controller or tapped',
+          );
+        }
+      }
       // Ugin, the Ineffable (CR 603.7, 603.7c): "When that token leaves the battlefield, put the exiled card into your hand": the cards an earlier effect of the sequence exiled
       // (`moved`, the scope's `ownTopExiled`), the tokens the controller's own.
       if (e.exiledToHandWhenLeaves !== undefined) {
@@ -10755,7 +10792,19 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         checkSubjectRef(e.exiling, 'permanent', `${path}.exiling`, scope, out);
       }
       // D-511 (CR 603.12): "you may pay {1}. When you do, ...": the effect runs when the payment was made.
-      checkEffect(e.effect, `${path}.effect`, { ...scope, paidAvailable: true }, out);
+      // CR 701.21a, 603.12 (Three Dog, Galaxy News DJ): a payment that sacrifices a permanent makes it the permanent "that Aura", "that creature" of the effect after it reads.
+      checkEffect(
+        e.effect,
+        `${path}.effect`,
+        {
+          ...scope,
+          paidAvailable: true,
+          ...(Array.isArray(e.cost) && e.cost.some((c) => c?.kind === 'sacrifice')
+            ? { sacrificedEarlier: true }
+            : {}),
+        },
+        out,
+      );
       break;
     }
     case 'cumulativeUpkeep':

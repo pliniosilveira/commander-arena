@@ -122,7 +122,64 @@ export const CONDITION_THIS_ENCHANTED_BY_COUNT = defineRule<IrCondition>({
   },
 });
 
+const WORD_COUNTS = new Map<string, number>([
+  ['two', 2],
+  ['three', 3],
+  ['four', 4],
+]);
+
+/**
+ * `condition.equipment-attached-to-it`: "two or more Equipment are attached to it" (Brass Knuckles; CR 301.5, 611.3a: the Equipment attached to the permanent, of any controller, counted
+ * as the board changes). "It" is the permanent the Equipment is attached to, the one the statement is about ("Equipped creature has double strike as long as ..."). The engine's
+ * `amountIs` of a `countOf` of the Equipment attached to that host, this one included. Not read: "one or more", "exactly", "at least", "Auras" or "Aura" (the plural noun is
+ * Equipment, which has no other form), "attached to ~", "attached to that creature", "are attached to it and".
+ */
+export const CONDITION_EQUIPMENT_ATTACHED_TO_IT = defineRule<IrCondition>({
+  id: 'condition.equipment-attached-to-it',
+  family: 'condition',
+  leading: ['two', 'three', 'four'],
+  cites: ['CR 301.5 (Equipment)', 'CR 611.3a (Continuous Effects)'],
+  examples: [
+    'two or more Equipment are attached to it',
+    'three or more Equipment are attached to it',
+  ],
+  rejects: [
+    'two or more Equipment are attached to it.',
+    'one or more Equipment are attached to it',
+    'two Equipment are attached to it',
+    'two or more Auras are attached to it',
+    'two or more Equipment are attached to ~',
+    'two or more Equipment are attached to that creature',
+    'two or more Equipment is attached to it',
+    'two or more Equipment are attached to it and',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(new RegExp(`(two|three|four) or more Equipment are attached to it${BOUNDARY}`, 'u')),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const value = WORD_COUNTS.get(r.value.value[1] ?? '');
+    if (value === undefined) return fail(ctx, pos);
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: {
+          kind: 'attachedCount',
+          attachment: { subtypes: ['Equipment'], raw: 'Equipment' },
+          compare: { cmp: 'atLeast', value },
+          onHost: true,
+        },
+        span: { start: pos, end: r.pos },
+        rule: 'condition.equipment-attached-to-it',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const VIRTUE_AURA_CONDITION_RULES = [
   CONDITION_HOST_IS_CREATURE,
   CONDITION_THIS_ENCHANTED_BY_COUNT,
+  CONDITION_EQUIPMENT_ATTACHED_TO_IT,
 ];
