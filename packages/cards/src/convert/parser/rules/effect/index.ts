@@ -485,6 +485,7 @@ import { TYPE_SHARERS_EFFECT_RULES } from './type-sharers';
 import { UNBOUND_B_EFFECT_RULES } from './unbound-b';
 import { UNBOUND_I_EFFECT_RULES } from './unbound-i';
 import { UP_TO_THAT_MANY_EFFECT_RULES } from './up-to-that-many';
+import { UPGRADES_SORCERIES_EFFECT_RULES } from './upgrades-sorceries';
 import { VALIGARMANDA_EFFECT_RULES } from './valigarmanda';
 import { VALKI_EFFECT_RULES } from './valki';
 import { VAMPIRIC_BLOODLINE_F_EFFECT_RULES } from './vampiric-bloodline-f';
@@ -2617,6 +2618,8 @@ export const EFFECT_RULES = [
   ...GRILKA_EFFECT_RULES,
   // Raining Cats and Dogs deck, group 5: Warp World.
   ...CATS_DOGS_G5_EFFECT_RULES,
+  // Upgrades Unleashed Neon Dynasty Commander deck, sorceries: Collision of Realms.
+  ...UPGRADES_SORCERIES_EFFECT_RULES,
   ...BECOMES_PERMANENTLY_EFFECT_RULES,
   ...REVEAL_TOP_MAY_PUT_EFFECT_RULES,
   ...DEFENDING_EXILES_EFFECT_RULES,

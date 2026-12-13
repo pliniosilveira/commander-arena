@@ -15495,6 +15495,38 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         }
       }
       break;
+    case 'shuffleOwnedRevealUntil': {
+      // CR 701.24, 701.20a, 110.2a (Collision of Realms): the players, the permanents they own that are shuffled in (`what`, `ifShuffled`: filters of the battlefield, whose owner is the
+      // player; no zone, controller or owner of their own) and the cards revealed from a library (no zone, controller or owner either).
+      checkPlayerSelector(e.players, `${path}.players`, scope, out);
+      for (const key of ['what', 'ifShuffled', 'reveal'] as const) {
+        const f = e[key];
+        checkFilter(f, `${path}.${key}`, out);
+        if (
+          filterSome(
+            f,
+            (g) =>
+              g.zone !== undefined ||
+              g.controller !== undefined ||
+              g.owner !== undefined ||
+              g.stackKind !== undefined ||
+              g.other !== undefined ||
+              readsCombatOrSource(g),
+          )
+        ) {
+          issue(
+            out,
+            `${path}.${key}`,
+            'no zone, controller, owner, stackKind, other, or anything read from the game',
+          );
+        }
+      }
+      // A token does not exist in a library to be found again (CR 111.7): the permanents that make a player reveal are nontoken ones ("who shuffled a nontoken creature").
+      if (e.ifShuffled?.token !== false) {
+        issue(out, `${path}.ifShuffled`, 'ifShuffled names nontoken permanents (token: false)');
+      }
+      break;
+    }
     case 'chooseOnePerOpponentDestroy':
       // CR 608.2d (Ultimate Magic: Meteor): the permanents are a filter of the battlefield with no controller (each opponent's own permanents are the candidates for that opponent).
       checkFilter(e.filter, `${path}.filter`, out);

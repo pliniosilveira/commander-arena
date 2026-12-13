@@ -351,6 +351,7 @@ import { TROYAN_G4_LOWERINGS } from './troyan-g4';
 import { TURF_WAR_LOWERINGS } from './turf-war';
 import type { LowerContext, LowerFailure, Lowering, LowerResult } from './types';
 import { UNBOUND_I_LOWERINGS } from './unbound-i';
+import { UPGRADES_SORCERIES_LOWERINGS } from './upgrades-sorceries';
 import { VALKI_LOWERINGS } from './valki';
 import { VAMPIRIC_BLOODLINE_F_LOWERINGS } from './vampiric-bloodline-f';
 import { VAULT_112_LOWERINGS } from './vault-112';
@@ -4639,6 +4640,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   // The keyword action recruit: draw, discard, and a Human Soldier token for a nonland discard.
   ...RECRUIT_LOWERINGS,
   ...CATS_DOGS_G5_LOWERINGS,
+  ...UPGRADES_SORCERIES_LOWERINGS,
   revealEachTokenLowering(lowerCreateToken),
   revealCopyCreaturesLowering(lowerCreateToken),
   // Raining Cats and Dogs deck, group 5 (Phabine): the parley with a Citizen for each land and a pump for each nonland.

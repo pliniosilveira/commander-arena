@@ -265,6 +265,7 @@ import {
 } from './select';
 import { runShareKeywords } from './share-keywords';
 import { runWarpReveal, startShuffleOwned } from './shuffle-owned';
+import { runShuffledRevealUntil, startShuffleOwnedUntil } from './shuffle-owned-until';
 import { recordTogether } from './simultaneous';
 import { runPair } from './soulbond';
 import { objectOrLki, sourceInfo } from './source-info';
@@ -600,6 +601,9 @@ export function runInstruction(
   if (instruction.kind === 'chooseTap') return runChooseTap(state, res, instruction);
   if (instruction.kind === 'chooseEach') return runChooseEach(state, res, instruction);
   if (instruction.kind === 'warpReveal') return runWarpReveal(state, res, instruction);
+  if (instruction.kind === 'shuffledRevealUntil') {
+    return runShuffledRevealUntil(state, res, instruction);
+  }
   if (instruction.kind === 'proliferate') return runProliferate(state, res, instruction, flow);
   if (instruction.kind === 'auraEntry') return runAuraEntry(state, res, instruction);
   if (instruction.kind === 'reselectAttack') return runReselectAttack(state, res, instruction);
@@ -6857,6 +6861,10 @@ function runEffect(
     case 'shuffleOwnedRevealPut':
       // CR 701.24, 701.20a (Warp World): every permanent a player owns goes into their library, then the rest in stages (rules/shuffle-owned.ts).
       return startShuffleOwned(state, effect, ctx, targets);
+
+    case 'shuffleOwnedRevealUntil':
+      // CR 701.24, 701.20a (Collision of Realms): the creatures each player owns go into their library, then each who shuffled a nontoken one reveals until a creature (rules/shuffle-owned-until.ts).
+      return startShuffleOwnedUntil(state, effect, ctx, targets);
 
     case 'chooseOnePerOpponentDestroy':
       // CR 608.2d, 701.8 (Ultimate Magic: Meteor): the controller chooses one permanent for each opponent, in turn order (rules/choose-each.ts).
