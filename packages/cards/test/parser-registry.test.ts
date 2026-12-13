@@ -2468,6 +2468,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.subtype-cards-in-graveyard': permanent(
     (e) => `Whenever ~ attacks, if ${e}, you gain 1 life.`,
   ),
+  'condition.cards-in-graveyard-at-least': permanent((e) => `As long as ${e}, ~ has flying.`),
   'condition.cards-in-library': permanent((e) => `As long as ${e}, ~ has flying.`),
   'condition.opponents-control-at-least': permanent((e) => `~ enters tapped unless ${e}.`),
   'condition.defending-player-more': permanent(

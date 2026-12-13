@@ -51,6 +51,8 @@ const STATIC_CONDITIONS = [
   'condition.attached-to',
   // Stage P68 (D-229): "there are fewer than eight cards in your graveyard".
   'condition.cards-in-graveyard',
+  // "there are seven or more cards in your graveyard" (CR 404.1, 611.3a): the same engine test, read as "at least".
+  'condition.cards-in-graveyard-at-least',
   // CR 205.2a (delirium): "there are four or more card types among cards in your graveyard".
   'condition.card-types-among',
   // Issue 25 (D-331): "there are no cards in your library".

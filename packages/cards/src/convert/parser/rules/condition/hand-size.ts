@@ -258,6 +258,7 @@ const OR_JOINABLE = [
   'condition.you-have-many-cards-in-hand',
   'condition.you-have-few-cards-in-hand',
   'condition.amount-count',
+  'condition.cards-in-graveyard-at-least',
 ] as const;
 
 /**
