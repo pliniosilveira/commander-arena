@@ -1542,6 +1542,11 @@ export function lowerCondition(
         ? failure(c, blocked)
         : ok({ kind: 'allChose', option: test.option });
     }
+    case 'choicesMatch': {
+      // CR 101.4 (Expert-Level Safe): "if they match", read as the instruction comes up; `validateCard` refuses it without a choice before it.
+      const blocked = missingFeatures(['condition:choicesMatch']);
+      return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'choicesMatch' });
+    }
     case 'voteTied': {
       // CR 701.38a (issue 17): "if the vote is tied": more than one option got the most votes.
       const blocked = missingFeatures(['condition:voteTied']);
@@ -1854,4 +1859,5 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:voteMost',
   'condition:voteTied',
   'condition:allChose',
+  'condition:choicesMatch',
 ];

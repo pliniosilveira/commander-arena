@@ -68,6 +68,19 @@ function equipAbility(
   };
 }
 
+/** Fortify (CR 702.67a, unverified): "Fortify [cost]" is "[Cost]: Attach this permanent to target land you control. Activate only as a sorcery." */
+function fortifyAbility(cost: readonly Cost[]): Ability {
+  return {
+    kind: 'activated',
+    cost,
+    targets: [
+      { id: 't1', what: { kind: 'object', filter: { types: ['land'], controller: 'you' } } },
+    ],
+    effect: { kind: 'attach', object: { kind: 'this' }, to: { kind: 'target', id: 't1' } },
+    timing: 'sorcery',
+  };
+}
+
 /**
  * CR 702.151a (Reconfigure): "Reconfigure [cost]" means "[Cost]: Attach this permanent to another target creature you control. Activate only as a sorcery." and "[Cost]: Unattach this
  * permanent. Activate only if this permanent is attached to a creature and only as a sorcery." The first is an equip-like ability (but `equip` is not set: it is not an Equip ability,
@@ -1240,6 +1253,8 @@ export function expansionOf(ability: Ability): Ability[] {
           ? []
           : [equipAbility(ability.keyword.orCost, ability.keyword.restriction)]),
       ];
+    case 'fortify':
+      return [fortifyAbility(ability.keyword.cost)];
     case 'reconfigure':
       return [
         ...reconfigureAbilities(ability.keyword.cost),

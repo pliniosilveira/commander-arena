@@ -522,6 +522,7 @@ function effectOf(
         subject,
         from: from.value,
         ...(effect.yourGraveyard === true ? { yourGraveyard: true as const } : {}),
+        ...(effect.withCounter === undefined ? {} : { withCounter: effect.withCounter }),
       });
     }
     case 'cantBeSacrificed':

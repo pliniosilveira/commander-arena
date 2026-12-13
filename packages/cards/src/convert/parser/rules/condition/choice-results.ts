@@ -54,4 +54,46 @@ export const CONDITION_EACH_OPPONENT_CHOSE = defineRule<IrCondition>({
   },
 });
 
-export const CHOICE_RESULT_CONDITION_RULES = [CONDITION_EACH_OPPONENT_CHOSE];
+/**
+ * `condition.choices-match`: "they match" (CR 101.4, 608.2c, Expert-Level Safe: the choices the players just made, in the choice before it in the same text, are all the same option, and
+ * at least two were made). The engine's `choicesMatch`; `validateCard` refuses a text with no such choice before it. Not read: "it matches", "they don't match", "they both match", "they
+ * matched", anything after "match".
+ */
+export const CONDITION_CHOICES_MATCH = defineRule<IrCondition>({
+  id: 'condition.choices-match',
+  family: 'condition',
+  leading: ['they'],
+  cites: [
+    'CR 101.4 (Handling Simultaneous Decisions)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+  ],
+  examples: ['they match'],
+  rejects: [
+    'it matches',
+    "they don't match",
+    'they both match',
+    'they matched',
+    'they match and',
+    'they match exactly',
+    'those match',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/they match(?![\p{L}\p{N}-])(?!\s+(?:and|exactly)\b)/iu)(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'choicesMatch' },
+        span: { start: pos, end: r.pos },
+        rule: 'condition.choices-match',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+export const CHOICE_RESULT_CONDITION_RULES = [
+  CONDITION_EACH_OPPONENT_CHOSE,
+  CONDITION_CHOICES_MATCH,
+];

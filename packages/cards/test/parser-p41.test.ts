@@ -323,8 +323,14 @@ describe('"exile the top ... face down" and "look at and play" (CR 406.3, 406.3a
     ).toMatchObject({ kind: 'exileTop', from: { kind: 'target' } });
   });
 
+  // Read since Expert-Level Safe (`effect.exile-top-own-face-down`): the controller's own cards.
+  test('Exile the top two cards of your library face down. is read', () => {
+    expect(
+      readAll('Exile the top two cards of your library face down.', 'instant').spell?.effect,
+    ).toMatchObject({ kind: 'exileTop', count: 2, faceDown: true });
+  });
+
   test.each([
-    'Exile the top two cards of your library face down.',
     "Exile the top two cards of each opponent's library face down.",
     "Exile the top one cards of target opponent's library face down.",
     "Exile the top two cards of target opponent's library face down and draw a card.",

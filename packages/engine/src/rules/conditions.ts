@@ -467,6 +467,7 @@ export function evaluateCondition(
               source: ctx.source,
               // CR 205.2a: "shares a card type with that spell" reads the spell the trigger is about.
               ...(ctx.triggerSubject === undefined ? {} : { triggerSubject: ctx.triggerSubject }),
+              ...(ctx.triggerDamage === undefined ? {} : { triggerDamage: ctx.triggerDamage }),
               ...(secret === undefined ? {} : { sourceChosen: { player: secret.player } }),
             },
           )
@@ -1009,6 +1010,11 @@ export function evaluateCondition(
       // CR 101.4: "if each opponent chose silence": every choice of the latest `eachPlayerChooses` of this resolution (its tally) was the option, and somebody chose.
       const tally = Object.entries(ctx.votes ?? {});
       return tally.length > 0 && tally.every(([option]) => option === condition.option);
+    }
+    case 'choicesMatch': {
+      // CR 101.4 (Expert-Level Safe): "if they match": two or more choices of the latest `eachPlayerChooses` of this resolution (its tally) and every one of them the same option.
+      const tally = Object.values(ctx.votes ?? {});
+      return tally.length === 1 && (tally[0] ?? 0) >= 2;
     }
     case 'coinFlipsWonAtLeast':
       // CR 705.2 (Yusri): at least that many of the flips of the resolution were won.

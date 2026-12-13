@@ -138,6 +138,11 @@ export const TOKEN_QUOTED_ABILITY_OR_CREW_BONUS: Parser<IrQuotedAbility> = (ctx,
         e.kind === 'crewSaddleBonus' ||
         // CR 611.3a, 613.4c (Digsite Engineer, Minn, Wily Illusionist): "~ gets +1/+1 for each artifact you control.": a bonus of the token to itself that follows the board.
         (e.kind === 'ptCount' && withStatics.ok && ability.statement.subject.det === 'self') ||
+        // CR 611.3a, 613.4c (The Prydwen, Steel Flagship): "~ gets +2/+2 as long as an artifact entered the battlefield under your control this turn.": a bonus of the token to itself while a condition holds.
+        (e.kind === 'pt' &&
+          withStatics.ok &&
+          ability.statement.subject.det === 'self' &&
+          ability.statement.condition !== undefined) ||
         (e.kind === 'restriction' &&
           // Issue 171 (Exotic Pets, CR 509.1b): the token's "~ can't be blocked."
           (e.restriction === 'cantBlock' ||

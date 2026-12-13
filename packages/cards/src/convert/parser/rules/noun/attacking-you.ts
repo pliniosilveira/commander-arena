@@ -206,7 +206,61 @@ export const NOUN_OTHER_CREATURES_ATTACKING_THAT_PLAYER = defineRule<IrNoun>({
   },
 });
 
+/**
+ * `noun.target-creature-blocking-attached`: "target creature that's blocking equipped creature" (Plasma Caster, CR 509.1g, 301.5, 115.1): one creature on the battlefield declared as a
+ * blocker of the creature the Equipment is attached to ("enchanted creature" for an Aura). The engine's `ObjectFilter.blockingAttached`, read as the target is chosen and again as the ability
+ * resolves (CR 608.2b). Not read: another kind of permanent, several targets, "blocking it", a controller, "equipped creature" without a blocker.
+ */
+export const NOUN_TARGET_CREATURE_BLOCKING_ATTACHED = defineRule<IrNoun>({
+  id: 'noun.target-creature-blocking-attached',
+  family: 'noun',
+  leading: ['target'],
+  cites: ['CR 509.1g (Declare Blockers Step)', 'CR 301.5 (Artifacts)', 'CR 115.1 (Targets)'],
+  examples: [
+    "target creature that's blocking equipped creature",
+    'target creature blocking equipped creature',
+    "target creature that's blocking enchanted creature",
+  ],
+  rejects: [
+    "target creature that's blocking equipped creatures",
+    "target creatures that's blocking equipped creature",
+    "target creature you control that's blocking equipped creature",
+    "target permanent that's blocking equipped creature",
+    "target creature that's blocking equipped creature or",
+    "target creature that's blocking equipped",
+    "target creature that's blocking it",
+    "creature that's blocking equipped creature",
+    "target creature that's blocking equipped creature's",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      new RegExp(
+        `target creature (?:that['’]s )?blocking (?:equipped|enchanted) creature(?! (?:or|and)\\b)${BOUNDARY}(?!['’])`,
+        'iu',
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const noun: IrNoun = {
+      kind: 'noun',
+      det: 'target',
+      filter: {
+        zone: 'battlefield',
+        types: ['creature'],
+        blockingAttached: true,
+        raw: r.value[0],
+      },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: r.pos },
+      rule: 'noun.target-creature-blocking-attached',
+    };
+    return { ok: true, value: noun, pos: r.pos };
+  },
+});
+
 export const ATTACKING_YOU_NOUN_RULES = [
+  NOUN_TARGET_CREATURE_BLOCKING_ATTACHED,
   NOUN_TARGET_CREATURE_ATTACKING_YOU,
   NOUN_TARGET_CREATURE_ATTACKING_YOU_PLAIN,
   NOUN_TARGET_CREATURE_ATTACKING_THAT_PLAYER,
