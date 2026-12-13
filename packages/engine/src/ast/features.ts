@@ -1246,6 +1246,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'dealtDamageExcess',
     // Hercules, Olympian Hero: "Whenever ~ is dealt damage for the first time each turn" (`dealtDamage` with `firstTimeEachTurn`).
     'dealtDamageFirstTime',
+    // Veronica, Dissident Scribe: "Whenever you discard one or more nonland cards for the first time each turn" (`discarded` with `batch` and `firstTimeEachTurn`).
+    'discardedFirstTime',
   ],
   keywordKinds: [
     'flying',
@@ -3692,6 +3694,8 @@ export const TRIGGER_FEATURES = [
   'dealtDamageExcess',
   /** "Whenever this creature is dealt damage for the first time each turn" (CR 120.3, 603.2, Hercules, Olympian Hero): the engine's `dealtDamage` with `firstTimeEachTurn`. */
   'dealtDamageFirstTime',
+  /** "Whenever you discard one or more nonland cards for the first time each turn" (CR 603.2c, 701.9a): the engine's `discarded` with `batch` and `firstTimeEachTurn`. */
+  'discardedFirstTime',
 ] as const;
 export type TriggerFeatureKind = (typeof TRIGGER_FEATURES)[number];
 
@@ -5795,6 +5799,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   dealtDamageNoncombat: true,
   dealtDamageExcess: true,
   dealtDamageFirstTime: true,
+  discardedFirstTime: true,
 };
 const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   flying: true,

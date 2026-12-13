@@ -9754,6 +9754,11 @@ export type Trigger =
        * cards and `triggerCards` all of them (as the objects they became in the graveyard, or in exile for madness), so "you may exile one of them" can choose among them.
        */
       readonly batch?: true;
+      /**
+       * "Whenever you discard one or more nonland cards for the first time each turn" (Veronica, Dissident Scribe; CR 603.2c, 701.9a): only when no card the `who`, `another` and `filter`
+       * name was discarded earlier this turn (`TurnLog.discards`, with the card types each had in the hand). Only with `batch`; the filter reads card types only (`types`, `notTypes`).
+       */
+      readonly firstTimeEachTurn?: true;
     }
   /**
    * "Whenever one or more other creatures and/or artifacts you control die" (CR 603.10a, 603.2c, 700.4, D-206): a batch trigger. The permanents that
