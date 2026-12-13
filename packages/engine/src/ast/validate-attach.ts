@@ -314,6 +314,13 @@ export function checkGrantedKeyword(k: Keyword, path: string, out: AstIssue[]): 
     }
     return;
   }
+  if (k?.kind === 'crew') {
+    // CR 702.122a, 613.1f (Kotori, Swift Reconfiguration): "Vehicles you control have crew 2": a Crew ability given to a permanent, with the power it asks for.
+    if (!Number.isSafeInteger(k.power) || k.power < 1) {
+      issue(out, `${path}.power`, 'a granted crew power must be a positive integer');
+    }
+    return;
+  }
   if (!GRANTABLE_KEYWORDS.includes(k?.kind)) {
     issue(
       out,

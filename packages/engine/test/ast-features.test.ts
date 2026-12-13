@@ -145,6 +145,7 @@ describe('the dimensions', () => {
       'subjectSharesNameWith',
       'putCountersThisTurn',
       'triggerPlayerHasMore',
+      'defendingPlayerHasMore',
       'triggerPlayerTurn',
       'triggerPlayerAttackedYouLastTurn',
       'triggerPlayerIsOpponent',

@@ -522,6 +522,15 @@ const MANA_VALUE_X_OR_LESS: Parser<boolean> = map(
 );
 
 /**
+ * " each with mana value X or less" (Dance of the Manse, CR 202.3): the same limit said of every card of a plural phrase, "up to X target artifact cards each with mana value X or less".
+ * Only the plural; "each" is no more than the way English says the limit holds for every one of the cards.
+ */
+const MANA_VALUE_EACH_X_OR_LESS: Parser<boolean> = map(
+  pattern(new RegExp(` each with mana value X or less${BOUNDARY}`, 'u')),
+  () => true,
+);
+
+/**
  * " whose controller was dealt combat damage by ~ this turn" (stage P31, CR 510.2, 120.2): the object's controller is a player the
  * source of the ability dealt combat damage to this turn.
  */
@@ -1793,7 +1802,7 @@ export function graveyardPhrase(
   // "artifact, creature, or non-Aura enchantment card" (stage P68, D-230, CR 205.2a, 205.3h): a choice of card types in which the last is an enchantment that is no Aura.
   const withNonAura: Parser<CardWords> = (ctx, pos) => {
     const r = pattern(
-      /((?:artifact|creature|land|planeswalker|battle)(?:, (?:artifact|creature|land|planeswalker|battle))*),? or non-Aura enchantment /iu,
+      /((?:artifact|creature|land|planeswalker|battle)(?:, (?:artifact|creature|land|planeswalker|battle))*),? (?:or|and\/or) non-Aura enchantment /iu,
     )(ctx, pos);
     if (!r.ok) return r;
     const types = (r.value[1] ?? '').split(', ').map((t) => t.toLowerCase());
@@ -1901,7 +1910,14 @@ export function graveyardPhrase(
     }),
   );
   const words: Parser<CardWords> = plural
-    ? choice(permanentCards, choiceOfTypes, quiet(historicWords), auraOrEquipment, typed)
+    ? choice(
+        permanentCards,
+        withNonAura,
+        choiceOfTypes,
+        quiet(historicWords),
+        auraOrEquipment,
+        typed,
+      )
     : choice(
         permanentCards,
         withNonAura,
@@ -1991,7 +2007,12 @@ export function graveyardPhrase(
       // "creature card with no abilities from your graveyard" (Ruxa, Patient Professor, CR 113.12): a card outside the battlefield has its printed text.
       optional(quiet(NO_ABILITIES_SUFFIX), false),
       // "with mana value X or less" (stage P68, D-230): at most the X a "where X is ..." says.
-      optional(quiet(MANA_VALUE_X_OR_LESS), false),
+      optional(
+        quiet(
+          plural ? choice(MANA_VALUE_X_OR_LESS, MANA_VALUE_EACH_X_OR_LESS) : MANA_VALUE_X_OR_LESS,
+        ),
+        false,
+      ),
       // "Saga card with mana value X from your graveyard" (CR 107.3a, 202.3): the mana value is the X announced for the ability.
       optional(quiet(MANA_VALUE_X), false),
       // Reunion of the House (CR 208.1): "creature cards with total power 10 or less from your graveyard".
