@@ -3,7 +3,7 @@
   "name": "Coven Counters",
   "blurb": "A Commander precon led by Leinore, Autumn Sovereign.",
   "source": "oracle_cards-2026-11-24T22-02-02-009-00-00.jsonl.gz",
-  "decklist": "Commander\n1x Leinore, Autumn Sovereign\n\nMainboard\n12x Forest\n12x Plains\n1x Abzan Falconer\n1x Ainok Bond-Kin\n1x Angel of Glory's Rise\n1x Arcane Signet\n1x Avacyn's Pilgrim\n1x Bastion Protector\n1x Beast Within\n1x Bestial Menace\n1x Biogenic Upgrade\n1x Blighted Woodland\n1x Canopy Vista\n1x Celebrate the Harvest\n1x Celestial Judgment\n1x Champion of Lambholt\n1x Citadel Siege\n1x Cleansing Nova\n1x Command Tower\n1x Curse of Clinging Webs\n1x Curse of Conformity\n1x Custodi Soulbinders\n1x Dawnhart Wardens\n1x Dearly Departed\n1x Death's Presence\n1x Elite Scaleguard\n1x Enduring Scalelord\n1x Eternal Witness\n1x Exotic Orchard\n1x Fortified Village\n1x Growth Spasm\n1x Gyre Sage\n1x Herald of War\n1x Heron's Grace Champion\n1x Heronblade Elite\n1x Hour of Reckoning\n1x Inspiring Call\n1x Juniper Order Ranger\n1x Kessig Cagebreakers\n1x Knight of the White Orchid\n1x Krosan Verge\n1x Kurbis, Harvest Celebrant\n1x Kyler, Sigardian Emissary\n1x Lifecrafter's Bestiary\n1x Mikaeus, the Lunarch\n1x Moonsilver Key\n1x Moorland Rescuer\n1x Myriad Landscape\n1x Odric, Master Tactician\n1x Orzhov Advokist\n1x Path of Ancestry\n1x Return to Dust\n1x Riders of Gavony\n1x Rogue's Passage\n1x Ruinous Intrusion\n1x Selesnya Sanctuary\n1x Shamanic Revelation\n1x Sigarda's Vanguard\n1x Sigarda, Heron's Grace\n1x Sigardian Zealot\n1x Sol Ring\n1x Somberwald Beastmaster\n1x Somberwald Sage\n1x Stalwart Pathlighter\n1x Sungrass Prairie\n1x Swiftfoot Boots\n1x Swords to Plowshares\n1x Talisman of Unity\n1x Temple of Plenty\n1x Temple of the False God\n1x Trostani's Summoner\n1x Unbreakable Formation\n1x Verdurous Gearhulk\n1x Victory's Envoy\n1x Wall of Mourning\n1x Wild Beastmaster\n1x Yavimaya Elder\n",
+  "decklist": "Commander\n1x Leinore, Autumn Sovereign (mic) 1\n\nMainboard\n12x Forest (mid) 384\n12x Plains (mid) 380\n1x Abzan Falconer (mic) 77\n1x Ainok Bond-Kin (mic) 78\n1x Angel of Glory's Rise (mic) 79\n1x Arcane Signet (mic) 157\n1x Avacyn's Pilgrim (mic) 132\n1x Bastion Protector (mic) 80\n1x Beast Within (mic) 133\n1x Bestial Menace (mic) 134\n1x Biogenic Upgrade (mic) 135\n1x Blighted Woodland (mic) 166\n1x Canopy Vista (mic) 168\n1x Celebrate the Harvest (mic) 24\n1x Celestial Judgment (mic) 5\n1x Champion of Lambholt (mic) 136\n1x Citadel Siege (mic) 81\n1x Cleansing Nova (mic) 82\n1x Command Tower (mic) 170\n1x Curse of Clinging Webs (mic) 25\n1x Curse of Conformity (mic) 6\n1x Custodi Soulbinders (mic) 83\n1x Dawnhart Wardens (mid) 216\n1x Dearly Departed (mic) 84\n1x Death's Presence (mic) 137\n1x Elite Scaleguard (mic) 85\n1x Enduring Scalelord (mic) 149\n1x Eternal Witness (mic) 138\n1x Exotic Orchard (mic) 173\n1x Fortified Village (mic) 174\n1x Growth Spasm (mic) 139\n1x Gyre Sage (mic) 140\n1x Herald of War (mic) 86\n1x Heron's Grace Champion (mic) 152\n1x Heronblade Elite (mic) 26\n1x Hour of Reckoning (mic) 87\n1x Inspiring Call (mic) 141\n1x Juniper Order Ranger (mic) 153\n1x Kessig Cagebreakers (mic) 142\n1x Knight of the White Orchid (mic) 88\n1x Krosan Verge (mic) 175\n1x Kurbis, Harvest Celebrant (mic) 27\n1x Kyler, Sigardian Emissary (mic) 4\n1x Lifecrafter's Bestiary (mic) 160\n1x Mikaeus, the Lunarch (mic) 89\n1x Moonsilver Key (mid) 255\n1x Moorland Rescuer (mic) 7\n1x Myriad Landscape (mic) 177\n1x Odric, Master Tactician (mic) 90\n1x Orzhov Advokist (mic) 91\n1x Path of Ancestry (mic) 178\n1x Return to Dust (mic) 92\n1x Riders of Gavony (mic) 93\n1x Rogue's Passage (mic) 179\n1x Ruinous Intrusion (mic) 28\n1x Selesnya Sanctuary (mic) 180\n1x Shamanic Revelation (mic) 143\n1x Sigarda's Vanguard (mic) 8\n1x Sigarda, Heron's Grace (mic) 155\n1x Sigardian Zealot (mic) 29\n1x Sol Ring (mic) 162\n1x Somberwald Beastmaster (mic) 30\n1x Somberwald Sage (mic) 144\n1x Stalwart Pathlighter (mic) 9\n1x Sungrass Prairie (mic) 181\n1x Swiftfoot Boots (mic) 163\n1x Swords to Plowshares (mic) 94\n1x Talisman of Unity (mic) 165\n1x Temple of Plenty (mic) 185\n1x Temple of the False God (mic) 186\n1x Trostani's Summoner (mic) 156\n1x Unbreakable Formation (mic) 95\n1x Verdurous Gearhulk (mic) 145\n1x Victory's Envoy (mic) 96\n1x Wall of Mourning (mic) 10\n1x Wild Beastmaster (mic) 146\n1x Yavimaya Elder (mic) 147",
   "set": "Midnight Hunt Commander",
   "year": 2021,
   "cards": [
@@ -3117,5 +3117,397 @@
       "gameChanger": false,
       "relatedParts": []
     }
-  ]
+  ],
+  "printingArt": {
+    "mic/1": {
+      "name": "Leinore, Autumn Sovereign",
+      "normal": "https://cards.scryfall.io/normal/front/b/d/bd7e1645-ea8f-41c4-b3ee-58f44fc5c574.jpg?1783925384",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/d/bd7e1645-ea8f-41c4-b3ee-58f44fc5c574.jpg?1783925384"
+    },
+    "mic/10": {
+      "name": "Wall of Mourning",
+      "normal": "https://cards.scryfall.io/normal/front/9/8/98692a19-c9d4-48bf-9315-d88c44136f8b.jpg?1783925382",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/8/98692a19-c9d4-48bf-9315-d88c44136f8b.jpg?1783925382"
+    },
+    "mic/132": {
+      "name": "Avacyn's Pilgrim",
+      "normal": "https://cards.scryfall.io/normal/front/a/3/a390a7df-b8da-41aa-93e5-2c0db938a27e.jpg?1783925334",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/3/a390a7df-b8da-41aa-93e5-2c0db938a27e.jpg?1783925334"
+    },
+    "mic/133": {
+      "name": "Beast Within",
+      "normal": "https://cards.scryfall.io/normal/front/5/0/50b063b2-020f-41ae-b2ce-b34c49cda4f5.jpg?1783925331",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/0/50b063b2-020f-41ae-b2ce-b34c49cda4f5.jpg?1783925331"
+    },
+    "mic/134": {
+      "name": "Bestial Menace",
+      "normal": "https://cards.scryfall.io/normal/front/1/4/14003109-ec2c-40ad-b005-67218ec75cbd.jpg?1783925331",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/4/14003109-ec2c-40ad-b005-67218ec75cbd.jpg?1783925331"
+    },
+    "mic/135": {
+      "name": "Biogenic Upgrade",
+      "normal": "https://cards.scryfall.io/normal/front/0/9/0962934b-6428-4283-96a5-3eeed497712e.jpg?1783925330",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/9/0962934b-6428-4283-96a5-3eeed497712e.jpg?1783925330"
+    },
+    "mic/136": {
+      "name": "Champion of Lambholt",
+      "normal": "https://cards.scryfall.io/normal/front/0/2/0209078f-58cf-4584-9fff-95220bc865f5.jpg?1783925330",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/2/0209078f-58cf-4584-9fff-95220bc865f5.jpg?1783925330"
+    },
+    "mic/137": {
+      "name": "Death's Presence",
+      "normal": "https://cards.scryfall.io/normal/front/f/d/fd24d5dc-a4c5-4821-92f6-52d1840be66a.jpg?1783925329",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/d/fd24d5dc-a4c5-4821-92f6-52d1840be66a.jpg?1783925329"
+    },
+    "mic/138": {
+      "name": "Eternal Witness",
+      "normal": "https://cards.scryfall.io/normal/front/d/9/d925cb2d-30d5-4bb5-907e-0f8fb65fcab4.jpg?1783925330",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/9/d925cb2d-30d5-4bb5-907e-0f8fb65fcab4.jpg?1783925330"
+    },
+    "mic/139": {
+      "name": "Growth Spasm",
+      "normal": "https://cards.scryfall.io/normal/front/d/8/d8a6849b-6391-4c2c-97bd-267a31e57b38.jpg?1783925329",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/8/d8a6849b-6391-4c2c-97bd-267a31e57b38.jpg?1783925329"
+    },
+    "mic/140": {
+      "name": "Gyre Sage",
+      "normal": "https://cards.scryfall.io/normal/front/b/4/b4b3160e-5f88-456d-913e-a55e072e6326.jpg?1783925329",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/4/b4b3160e-5f88-456d-913e-a55e072e6326.jpg?1783925329"
+    },
+    "mic/141": {
+      "name": "Inspiring Call",
+      "normal": "https://cards.scryfall.io/normal/front/f/7/f751824c-a9ca-41ce-826f-5553a701c939.jpg?1783925329",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/7/f751824c-a9ca-41ce-826f-5553a701c939.jpg?1783925329"
+    },
+    "mic/142": {
+      "name": "Kessig Cagebreakers",
+      "normal": "https://cards.scryfall.io/normal/front/e/9/e9bf3f93-a06f-4364-bb8e-b2b1eb77dcc3.jpg?1783925328",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/9/e9bf3f93-a06f-4364-bb8e-b2b1eb77dcc3.jpg?1783925328"
+    },
+    "mic/143": {
+      "name": "Shamanic Revelation",
+      "normal": "https://cards.scryfall.io/normal/front/6/5/6562dfd9-dfa3-4aa0-b851-c2678c62bced.jpg?1783925328",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/5/6562dfd9-dfa3-4aa0-b851-c2678c62bced.jpg?1783925328"
+    },
+    "mic/144": {
+      "name": "Somberwald Sage",
+      "normal": "https://cards.scryfall.io/normal/front/6/0/6090c799-6cc3-4fc3-b5e6-8920678c67c1.jpg?1783925328",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/0/6090c799-6cc3-4fc3-b5e6-8920678c67c1.jpg?1783925328"
+    },
+    "mic/145": {
+      "name": "Verdurous Gearhulk",
+      "normal": "https://cards.scryfall.io/normal/front/3/f/3f3eb5d0-7a99-4f66-b0b8-a0d8acc3bc9e.jpg?1783925326",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/f/3f3eb5d0-7a99-4f66-b0b8-a0d8acc3bc9e.jpg?1783925326"
+    },
+    "mic/146": {
+      "name": "Wild Beastmaster",
+      "normal": "https://cards.scryfall.io/normal/front/b/c/bc52bf91-a8fc-43de-9e28-3b40cd08445a.jpg?1783925326",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/c/bc52bf91-a8fc-43de-9e28-3b40cd08445a.jpg?1783925326"
+    },
+    "mic/147": {
+      "name": "Yavimaya Elder",
+      "normal": "https://cards.scryfall.io/normal/front/1/6/1612bf83-c800-41de-ab06-fb1732d5b5a6.jpg?1783925325",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/6/1612bf83-c800-41de-ab06-fb1732d5b5a6.jpg?1783925325"
+    },
+    "mic/149": {
+      "name": "Enduring Scalelord",
+      "normal": "https://cards.scryfall.io/normal/front/6/c/6c972b40-4b65-4b58-864d-41c650782cae.jpg?1783925324",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/c/6c972b40-4b65-4b58-864d-41c650782cae.jpg?1783925324"
+    },
+    "mic/152": {
+      "name": "Heron's Grace Champion",
+      "normal": "https://cards.scryfall.io/normal/front/e/7/e7fdd5a8-226a-4fe7-8b7f-41c5a06abaad.jpg?1783925323",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/7/e7fdd5a8-226a-4fe7-8b7f-41c5a06abaad.jpg?1783925323"
+    },
+    "mic/153": {
+      "name": "Juniper Order Ranger",
+      "normal": "https://cards.scryfall.io/normal/front/8/f/8f1162ba-99d1-4077-83d8-cf787fa1e99a.jpg?1783925323",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/f/8f1162ba-99d1-4077-83d8-cf787fa1e99a.jpg?1783925323"
+    },
+    "mic/155": {
+      "name": "Sigarda, Heron's Grace",
+      "normal": "https://cards.scryfall.io/normal/front/a/1/a1de7031-f589-4af5-9c63-06fb7ec7a6b5.jpg?1783925322",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/1/a1de7031-f589-4af5-9c63-06fb7ec7a6b5.jpg?1783925322"
+    },
+    "mic/156": {
+      "name": "Trostani's Summoner",
+      "normal": "https://cards.scryfall.io/normal/front/e/d/eda757a0-067b-4eb9-badc-d86da5b40305.jpg?1783925323",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/d/eda757a0-067b-4eb9-badc-d86da5b40305.jpg?1783925323"
+    },
+    "mic/157": {
+      "name": "Arcane Signet",
+      "normal": "https://cards.scryfall.io/normal/front/9/9/993dfead-1c44-47a7-bd37-f57e47bc1203.jpg?1783925322",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/9/993dfead-1c44-47a7-bd37-f57e47bc1203.jpg?1783925322"
+    },
+    "mic/160": {
+      "name": "Lifecrafter's Bestiary",
+      "normal": "https://cards.scryfall.io/normal/front/b/7/b7fbf696-0e8a-47bc-a284-752e8554a99b.jpg?1783925320",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/7/b7fbf696-0e8a-47bc-a284-752e8554a99b.jpg?1783925320"
+    },
+    "mic/162": {
+      "name": "Sol Ring",
+      "normal": "https://cards.scryfall.io/normal/front/c/4/c46138f0-224a-4ca9-bf03-badb2ae5ee21.jpg?1783925320",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/4/c46138f0-224a-4ca9-bf03-badb2ae5ee21.jpg?1783925320"
+    },
+    "mic/163": {
+      "name": "Swiftfoot Boots",
+      "normal": "https://cards.scryfall.io/normal/front/8/3/8359e15a-52b1-401a-a080-fed4bada7c01.jpg?1783925319",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/3/8359e15a-52b1-401a-a080-fed4bada7c01.jpg?1783925319"
+    },
+    "mic/165": {
+      "name": "Talisman of Unity",
+      "normal": "https://cards.scryfall.io/normal/front/6/7/67c83c7b-d785-4700-8075-6ffb5c3922d6.jpg?1783925318",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/7/67c83c7b-d785-4700-8075-6ffb5c3922d6.jpg?1783925318"
+    },
+    "mic/166": {
+      "name": "Blighted Woodland",
+      "normal": "https://cards.scryfall.io/normal/front/1/1/113bc443-cccc-434d-b3e4-53d15056175d.jpg?1783925318",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/1/113bc443-cccc-434d-b3e4-53d15056175d.jpg?1783925318"
+    },
+    "mic/168": {
+      "name": "Canopy Vista",
+      "normal": "https://cards.scryfall.io/normal/front/3/d/3d341014-9f36-477a-89ad-65c9d9449769.jpg?1783925317",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/d/3d341014-9f36-477a-89ad-65c9d9449769.jpg?1783925317"
+    },
+    "mic/170": {
+      "name": "Command Tower",
+      "normal": "https://cards.scryfall.io/normal/front/0/c/0caa7e29-b8c5-41d3-bc0f-7f1ad1d6e674.jpg?1783925316",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/c/0caa7e29-b8c5-41d3-bc0f-7f1ad1d6e674.jpg?1783925316"
+    },
+    "mic/173": {
+      "name": "Exotic Orchard",
+      "normal": "https://cards.scryfall.io/normal/front/a/c/ac8f8625-3f15-42c8-96da-24528dc4355b.jpg?1783925316",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/c/ac8f8625-3f15-42c8-96da-24528dc4355b.jpg?1783925316"
+    },
+    "mic/174": {
+      "name": "Fortified Village",
+      "normal": "https://cards.scryfall.io/normal/front/d/3/d38ec179-6b1c-41f6-9538-a84ba26ce4ad.jpg?1783925316",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/3/d38ec179-6b1c-41f6-9538-a84ba26ce4ad.jpg?1783925316"
+    },
+    "mic/175": {
+      "name": "Krosan Verge",
+      "normal": "https://cards.scryfall.io/normal/front/0/0/00a9814a-51f7-43b4-8835-91309b0c9d31.jpg?1783925315",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/0/00a9814a-51f7-43b4-8835-91309b0c9d31.jpg?1783925315"
+    },
+    "mic/177": {
+      "name": "Myriad Landscape",
+      "normal": "https://cards.scryfall.io/normal/front/0/b/0b5656ed-19a1-40be-a057-b8d90665582a.jpg?1783925313",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/b/0b5656ed-19a1-40be-a057-b8d90665582a.jpg?1783925313"
+    },
+    "mic/178": {
+      "name": "Path of Ancestry",
+      "normal": "https://cards.scryfall.io/normal/front/2/a/2a8b1ff6-7d01-46b1-aaf0-2f2271fdeb5a.jpg?1783925313",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/a/2a8b1ff6-7d01-46b1-aaf0-2f2271fdeb5a.jpg?1783925313"
+    },
+    "mic/179": {
+      "name": "Rogue's Passage",
+      "normal": "https://cards.scryfall.io/normal/front/5/8/58c76a0c-f13c-483c-bb7b-9af21d7fc924.jpg?1783925312",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/8/58c76a0c-f13c-483c-bb7b-9af21d7fc924.jpg?1783925312"
+    },
+    "mic/180": {
+      "name": "Selesnya Sanctuary",
+      "normal": "https://cards.scryfall.io/normal/front/3/b/3b1bed1f-6c34-4959-ad0c-39c4f970bb72.jpg?1783925311",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/b/3b1bed1f-6c34-4959-ad0c-39c4f970bb72.jpg?1783925311"
+    },
+    "mic/181": {
+      "name": "Sungrass Prairie",
+      "normal": "https://cards.scryfall.io/normal/front/7/7/778cf871-a934-46f5-8595-a6f457162374.jpg?1783925311",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/7/778cf871-a934-46f5-8595-a6f457162374.jpg?1783925311"
+    },
+    "mic/185": {
+      "name": "Temple of Plenty",
+      "normal": "https://cards.scryfall.io/normal/front/e/3/e35f86a8-4941-474b-aefa-f625235933b5.jpg?1783925311",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/3/e35f86a8-4941-474b-aefa-f625235933b5.jpg?1783925311"
+    },
+    "mic/186": {
+      "name": "Temple of the False God",
+      "normal": "https://cards.scryfall.io/normal/front/3/2/327ddb20-ab88-42e0-b61f-e502b3022da5.jpg?1783925309",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/2/327ddb20-ab88-42e0-b61f-e502b3022da5.jpg?1783925309"
+    },
+    "mic/24": {
+      "name": "Celebrate the Harvest",
+      "normal": "https://cards.scryfall.io/normal/front/7/0/70432583-33c1-4d1a-bb94-765f6d71fed3.jpg?1783925375",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/0/70432583-33c1-4d1a-bb94-765f6d71fed3.jpg?1783925375"
+    },
+    "mic/25": {
+      "name": "Curse of Clinging Webs",
+      "normal": "https://cards.scryfall.io/normal/front/5/e/5e2d349e-fe5f-4627-84b7-2f01982603d2.jpg?1783925375",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/e/5e2d349e-fe5f-4627-84b7-2f01982603d2.jpg?1783925375"
+    },
+    "mic/26": {
+      "name": "Heronblade Elite",
+      "normal": "https://cards.scryfall.io/normal/front/3/6/36938a8e-8da0-4f27-86c3-6032aa7642b5.jpg?1783925374",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/6/36938a8e-8da0-4f27-86c3-6032aa7642b5.jpg?1783925374"
+    },
+    "mic/27": {
+      "name": "Kurbis, Harvest Celebrant",
+      "normal": "https://cards.scryfall.io/normal/front/5/e/5ea94e69-36f0-47a6-b7f7-1379625a6955.jpg?1790319392",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/e/5ea94e69-36f0-47a6-b7f7-1379625a6955.jpg?1790319392"
+    },
+    "mic/28": {
+      "name": "Ruinous Intrusion",
+      "normal": "https://cards.scryfall.io/normal/front/8/4/842bbf88-f579-4f98-a08f-17ae60a6784b.jpg?1783925373",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/4/842bbf88-f579-4f98-a08f-17ae60a6784b.jpg?1783925373"
+    },
+    "mic/29": {
+      "name": "Sigardian Zealot",
+      "normal": "https://cards.scryfall.io/normal/front/9/8/98adcc86-debd-4aa8-86e5-c51ec08dab5a.jpg?1783925373",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/8/98adcc86-debd-4aa8-86e5-c51ec08dab5a.jpg?1783925373"
+    },
+    "mic/30": {
+      "name": "Somberwald Beastmaster",
+      "normal": "https://cards.scryfall.io/normal/front/5/a/5a4ba28b-a6c6-4268-8dc2-542d203f91a6.jpg?1783925373",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/a/5a4ba28b-a6c6-4268-8dc2-542d203f91a6.jpg?1783925373"
+    },
+    "mic/4": {
+      "name": "Kyler, Sigardian Emissary",
+      "normal": "https://cards.scryfall.io/normal/front/6/2/62a78aae-598e-4f2b-a7bc-c3afc1d0d191.jpg?1783925382",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/2/62a78aae-598e-4f2b-a7bc-c3afc1d0d191.jpg?1783925382"
+    },
+    "mic/5": {
+      "name": "Celestial Judgment",
+      "normal": "https://cards.scryfall.io/normal/front/5/f/5fd29cd7-9950-49c0-9e71-d6b0f944292c.jpg?1783925382",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/f/5fd29cd7-9950-49c0-9e71-d6b0f944292c.jpg?1783925382"
+    },
+    "mic/6": {
+      "name": "Curse of Conformity",
+      "normal": "https://cards.scryfall.io/normal/front/0/a/0a88083d-726a-4239-b849-2a4431ef1cd7.jpg?1783925382",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/a/0a88083d-726a-4239-b849-2a4431ef1cd7.jpg?1783925382"
+    },
+    "mic/7": {
+      "name": "Moorland Rescuer",
+      "normal": "https://cards.scryfall.io/normal/front/0/c/0c293b8c-3ebc-4d14-b0a6-5e41d966cba1.jpg?1783925382",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/c/0c293b8c-3ebc-4d14-b0a6-5e41d966cba1.jpg?1783925382"
+    },
+    "mic/77": {
+      "name": "Abzan Falconer",
+      "normal": "https://cards.scryfall.io/normal/front/5/f/5f03c34e-5304-4e62-a1ea-c8c9aa5f2342.jpg?1783925357",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/f/5f03c34e-5304-4e62-a1ea-c8c9aa5f2342.jpg?1783925357"
+    },
+    "mic/78": {
+      "name": "Ainok Bond-Kin",
+      "normal": "https://cards.scryfall.io/normal/front/9/d/9debad96-f691-4f02-8455-e400931e4d46.jpg?1783925356",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/d/9debad96-f691-4f02-8455-e400931e4d46.jpg?1783925356"
+    },
+    "mic/79": {
+      "name": "Angel of Glory's Rise",
+      "normal": "https://cards.scryfall.io/normal/front/1/8/1865ab25-b01a-4e2c-bf19-ffcb0806358f.jpg?1783925355",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/8/1865ab25-b01a-4e2c-bf19-ffcb0806358f.jpg?1783925355"
+    },
+    "mic/8": {
+      "name": "Sigarda's Vanguard",
+      "normal": "https://cards.scryfall.io/normal/front/d/8/d81da23b-b0c1-4e28-ab87-2aaac9b12bb3.jpg?1783925382",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/8/d81da23b-b0c1-4e28-ab87-2aaac9b12bb3.jpg?1783925382"
+    },
+    "mic/80": {
+      "name": "Bastion Protector",
+      "normal": "https://cards.scryfall.io/normal/front/1/4/1480725e-efad-45e8-b46c-8a1d8da661aa.jpg?1783925355",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/4/1480725e-efad-45e8-b46c-8a1d8da661aa.jpg?1783925355"
+    },
+    "mic/81": {
+      "name": "Citadel Siege",
+      "normal": "https://cards.scryfall.io/normal/front/9/c/9c13bc7c-a536-44d0-8c89-49ff33bee326.jpg?1794586132",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/c/9c13bc7c-a536-44d0-8c89-49ff33bee326.jpg?1794586132"
+    },
+    "mic/82": {
+      "name": "Cleansing Nova",
+      "normal": "https://cards.scryfall.io/normal/front/e/7/e75658ef-9ae4-4f4b-ab5d-a7d4b31a9fce.jpg?1783925354",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/7/e75658ef-9ae4-4f4b-ab5d-a7d4b31a9fce.jpg?1783925354"
+    },
+    "mic/83": {
+      "name": "Custodi Soulbinders",
+      "normal": "https://cards.scryfall.io/normal/front/2/c/2ce828dc-3ca4-4f38-8c35-b5a9f05b4891.jpg?1783925353",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/c/2ce828dc-3ca4-4f38-8c35-b5a9f05b4891.jpg?1783925353"
+    },
+    "mic/84": {
+      "name": "Dearly Departed",
+      "normal": "https://cards.scryfall.io/normal/front/2/7/27c38500-1eb5-4ea5-8dcd-53bf4e1ee09c.jpg?1783925353",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/7/27c38500-1eb5-4ea5-8dcd-53bf4e1ee09c.jpg?1783925353"
+    },
+    "mic/85": {
+      "name": "Elite Scaleguard",
+      "normal": "https://cards.scryfall.io/normal/front/8/3/83cb16b6-524b-4d67-bbf4-f381a089eff7.jpg?1783925351",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/3/83cb16b6-524b-4d67-bbf4-f381a089eff7.jpg?1783925351"
+    },
+    "mic/86": {
+      "name": "Herald of War",
+      "normal": "https://cards.scryfall.io/normal/front/1/8/18f7c44c-a21f-4b61-8f08-122a75accb00.jpg?1783925350",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/8/18f7c44c-a21f-4b61-8f08-122a75accb00.jpg?1783925350"
+    },
+    "mic/87": {
+      "name": "Hour of Reckoning",
+      "normal": "https://cards.scryfall.io/normal/front/0/a/0a14b17e-bfff-4859-92cb-a82d2e90580b.jpg?1783925350",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/a/0a14b17e-bfff-4859-92cb-a82d2e90580b.jpg?1783925350"
+    },
+    "mic/88": {
+      "name": "Knight of the White Orchid",
+      "normal": "https://cards.scryfall.io/normal/front/2/7/27234c73-c725-4157-9d01-762e584bcc71.jpg?1783925351",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/7/27234c73-c725-4157-9d01-762e584bcc71.jpg?1783925351"
+    },
+    "mic/89": {
+      "name": "Mikaeus, the Lunarch",
+      "normal": "https://cards.scryfall.io/normal/front/8/7/87f942b0-783e-4053-8443-72e5b45d2ff3.jpg?1783925351",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/7/87f942b0-783e-4053-8443-72e5b45d2ff3.jpg?1783925351"
+    },
+    "mic/9": {
+      "name": "Stalwart Pathlighter",
+      "normal": "https://cards.scryfall.io/normal/front/a/5/a5bf9336-80d6-4751-9630-1d28e24cc0cf.jpg?1783925382",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/5/a5bf9336-80d6-4751-9630-1d28e24cc0cf.jpg?1783925382"
+    },
+    "mic/90": {
+      "name": "Odric, Master Tactician",
+      "normal": "https://cards.scryfall.io/normal/front/d/0/d09b2e71-a576-46ed-9275-26339416b8c5.jpg?1783925350",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/0/d09b2e71-a576-46ed-9275-26339416b8c5.jpg?1783925350"
+    },
+    "mic/91": {
+      "name": "Orzhov Advokist",
+      "normal": "https://cards.scryfall.io/normal/front/0/c/0cf0aff6-ad6f-4475-b714-6b4afce7d868.jpg?1783925350",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/c/0cf0aff6-ad6f-4475-b714-6b4afce7d868.jpg?1783925350"
+    },
+    "mic/92": {
+      "name": "Return to Dust",
+      "normal": "https://cards.scryfall.io/normal/front/b/f/bf425a1b-e2fe-4e1b-8fc3-20203ca18959.jpg?1783925349",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/f/bf425a1b-e2fe-4e1b-8fc3-20203ca18959.jpg?1783925349"
+    },
+    "mic/93": {
+      "name": "Riders of Gavony",
+      "normal": "https://cards.scryfall.io/normal/front/3/5/3586c558-fb74-41ba-9ce0-0269154a9205.jpg?1783925350",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/5/3586c558-fb74-41ba-9ce0-0269154a9205.jpg?1783925350"
+    },
+    "mic/94": {
+      "name": "Swords to Plowshares",
+      "normal": "https://cards.scryfall.io/normal/front/1/2/12401907-17c5-47cc-8e10-fa917a5f14ea.jpg?1783925349",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/2/12401907-17c5-47cc-8e10-fa917a5f14ea.jpg?1783925349"
+    },
+    "mic/95": {
+      "name": "Unbreakable Formation",
+      "normal": "https://cards.scryfall.io/normal/front/b/3/b37ae778-3711-4e9e-a7ba-a1cf42f8f43c.jpg?1783925347",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/3/b37ae778-3711-4e9e-a7ba-a1cf42f8f43c.jpg?1783925347"
+    },
+    "mic/96": {
+      "name": "Victory's Envoy",
+      "normal": "https://cards.scryfall.io/normal/front/b/9/b9fd4bad-0227-484d-ba48-4e7f75bb804d.jpg?1783925348",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/9/b9fd4bad-0227-484d-ba48-4e7f75bb804d.jpg?1783925348"
+    },
+    "mid/216": {
+      "name": "Dawnhart Wardens",
+      "normal": "https://cards.scryfall.io/normal/front/7/e/7eb2f0a7-f3a6-4487-b847-4ef26ad5ecad.jpg?1783925565",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/e/7eb2f0a7-f3a6-4487-b847-4ef26ad5ecad.jpg?1783925565"
+    },
+    "mid/255": {
+      "name": "Moonsilver Key",
+      "normal": "https://cards.scryfall.io/normal/front/8/7/87778e37-af92-402e-b037-5fbd6112b682.jpg?1783925547",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/7/87778e37-af92-402e-b037-5fbd6112b682.jpg?1783925547"
+    },
+    "mid/380": {
+      "name": "Plains",
+      "normal": "https://cards.scryfall.io/normal/front/4/6/46b94de4-099e-43d7-8f24-d5450b09f1f1.jpg?1783925483",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/6/46b94de4-099e-43d7-8f24-d5450b09f1f1.jpg?1783925483"
+    },
+    "mid/384": {
+      "name": "Forest",
+      "normal": "https://cards.scryfall.io/normal/front/e/c/ec8de02c-7954-4424-8b95-a21d8e104bd4.jpg?1783925478",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/c/ec8de02c-7954-4424-8b95-a21d8e104bd4.jpg?1783925478"
+    }
+  }
 }
