@@ -1747,6 +1747,8 @@ export type IrCost = IrNode &
     | { readonly kind: 'exileThis' }
     // "Exile this card from your graveyard" marks the activated ability as functioning there.
     | { readonly kind: 'exileThisFromGraveyard' }
+    // "Exile this card from your hand" (Simian Spirit Guide, CR 113.6b, 118.3): the cost of a mana ability that works from the hand
+    | { readonly kind: 'exileThisFromHand' }
     // "Behold a Jace" (CR 701.4, D-151): as an additional cost of a spell, reveal a matching hand card or choose a matching permanent.
     // `handOnly` ("reveal a colorless creature card from your hand", Calamity of the Titans, CR 701.20a): a card of the hand only, remembered by the spell.
     | { readonly kind: 'behold'; readonly what: IrNoun; readonly handOnly?: true }

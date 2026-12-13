@@ -765,6 +765,9 @@ function lowerManaAbility(
   const mills = costs.value.filter((c) => c.kind === 'mill').length;
   // CR 118.3, 406.1 (Sunken Palace): "Exile seven cards from your graveyard", one such cost, a fixed number of cards.
   const exiles = costs.value.filter((c) => c.kind === 'exileFromGraveyard').length;
+  // CR 113.6b, 118.3 (Simian Spirit Guide): "Exile this card from your hand", the only cost of a mana ability that works from the hand.
+  const handExile = costs.value.filter((c) => c.kind === 'exileThis').length;
+  if (handExile > 0 && (handExile !== 1 || costs.value.length !== 1)) return failure(ability);
   // Issue 105 (Aether Hub, CR 107.14): "Pay {E}", one such cost.
   const energies = costs.value.filter((c) => c.kind === 'energy').length;
   // Issue 245 (Vivid Grove): "Remove a charge counter from ~", one such cost of the permanent itself.
@@ -786,6 +789,7 @@ function lowerManaAbility(
     taps <= 1 &&
     (taps === 1 ||
       sacrifices.length === 1 ||
+      handExile === 1 ||
       removals === 1 ||
       // Molten Slagheap: "{1}, Remove X storage counters from ~" needs no {T}.
       removing.length === 1 ||
@@ -799,6 +803,7 @@ function lowerManaAbility(
     lives <= 1 &&
     mills <= 1 &&
     exiles <= 1 &&
+    handExile <= 1 &&
     energies <= 1 &&
     removals <= 1 &&
     removing.length <= 1 &&
@@ -816,6 +821,7 @@ function lowerManaAbility(
       lives +
       mills +
       exiles +
+      handExile +
       energies +
       removals +
       removing.length +
@@ -844,6 +850,7 @@ function lowerManaAbility(
       : { activateOnlyIf: restrictions.value.activateOnlyIf }),
     ...(restrictions.value.oncePerTurn === true ? { oncePerTurn: true as const } : {}),
     ...(toChosenPlayer ? { toChosenPlayer: true as const } : {}),
+    ...(handExile === 1 ? { functionsIn: 'hand' as const } : {}),
   };
   return { ok: true, value: [value], rule: 'mana.tap-add' };
 }

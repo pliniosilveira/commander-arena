@@ -332,6 +332,9 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
     case 'exileThis':
       // CR 118.1, 406.1 (stage P68, D-229): the permanent with the ability exiles itself, a cost of an ordinary activated ability.
       return options.ordinary === true ? ok({ kind: 'exileThis' }) : failure(cost);
+    case 'exileThisFromHand':
+      // CR 113.6b, 118.3 (Simian Spirit Guide): only the cost of a mana ability that works from the hand; an ordinary activated ability from the hand does not exile itself.
+      return options.mana === true ? ok({ kind: 'exileThis' }) : failure(cost);
     case 'exileThisFromGraveyard':
       // CR 118.1: the source card exiles itself as an ordinary activation cost from its graveyard.
       return options.ordinary === true ? ok({ kind: 'exileThis' }) : failure(cost);

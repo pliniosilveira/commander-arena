@@ -1570,6 +1570,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exileFromGraveyard',
     // "{T}, Remove any number of storage counters from this land: Add {C} for each storage counter removed this way." (Mage-Ring Network, CR 118.3, 122.1, 605.3b): the number is chosen by the player.
     'removeCountersAnyNumber',
+    // "Exile this card from your hand: Add {R}." (Simian Spirit Guide, CR 113.6b, 118.3, 605.3): only a mana ability that works from the hand (`ManaAbility.functionsIn`).
+    'exileThis',
   ],
   // D-099: `couldProduce` (CR 106.7) and `combination` ("Add {R}{R}, {R}{W}, or {W}{W}").
   manaProductionKinds: [

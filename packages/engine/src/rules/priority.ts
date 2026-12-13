@@ -6,7 +6,7 @@ import type { SeatId } from '../ids';
 import type { ManaColor } from '../mana/types';
 import type { PriorityOption } from '../state/decisions';
 import type { GameEvent } from '../state/events';
-import { getObject, seatsInOrder } from '../state/ops';
+import { getObject, getSeat, seatsInOrder } from '../state/ops';
 import type { GameState } from '../state/types';
 import { activatableAbilities } from './activate-legality';
 import { turnableObjects } from './face-down-legality';
@@ -142,7 +142,8 @@ export function priorityOptions(state: GameState, seat: SeatId): PriorityOption[
     options.push({ kind: 'activate', object, abilityIndex });
   }
   // Mana abilities may be activated whenever the seat has priority (CR 605.3a).
-  for (const id of state.battlefield) {
+  // CR 113.6b (Simian Spirit Guide): and the mana abilities of the cards in the hand that work from there.
+  for (const id of [...state.battlefield, ...getSeat(state, seat).hand]) {
     const obj = getObject(state, id);
     for (const { abilityIndex, ability } of manaAbilitiesOf(state, obj)) {
       if (!canActivateManaAbility(state, obj, ability, seat)) continue;

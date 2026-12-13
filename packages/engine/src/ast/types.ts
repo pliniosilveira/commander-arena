@@ -14942,6 +14942,13 @@ export interface ManaAbility {
   readonly cost: readonly Cost[];
   readonly production: ManaProduction;
   /**
+   * "Exile this card from your hand: Add {R}." (Simian Spirit Guide; CR 113.6b, 602.5, 605.1a, 605.3): the ability functions in its owner's hand, not on the battlefield: the
+   * player may activate it whenever they have priority, or while paying a cost, while the card is in their hand, and a card on the battlefield has no such ability. Its only cost is
+   * `exileThis` (the card goes from the hand to exile as the ability is activated, CR 118.3), which a mana ability has only here. No other field of the ability reads the permanent
+   * (`putCounter`, `toChosenPlayer`, `spentRider`) and it has no limit of its own (`validateCard`).
+   */
+  readonly functionsIn?: 'hand';
+  /**
    * "{T}: Put a charge counter on this artifact. Add X mana of any one color, where X is the number of charge counters on this artifact." (Empowered Autogenerator; CR 605.1a, 605.3b,
    * 122.6): `count` counters of the kind are put on the permanent the ability belongs to as the first thing it does, before the mana is added, so the amount of the production
    * (`anyColorAmount`, `anyCombinationAmount`, `fixed` with `times`) counts after them. The placement is the one any effect has: a permanent that can't have the counters gets none

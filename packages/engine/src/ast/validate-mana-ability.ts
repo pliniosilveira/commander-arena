@@ -114,6 +114,40 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
       );
     }
   });
+  // CR 113.6b, 118.3, 605.1a (Simian Spirit Guide): a mana ability that works from the hand has the cost "Exile this card from your hand" and no other; the cost has no meaning
+  // anywhere else (a permanent exiles itself with an ordinary activated ability, and a mana ability of a permanent does not).
+  const costs = Array.isArray(a.cost) ? a.cost : [];
+  const exilesThis = costs.some((c) => c?.kind === 'exileThis');
+  if (a.functionsIn !== undefined && a.functionsIn !== 'hand') {
+    issue(out, `${path}.functionsIn`, 'a mana ability works from the battlefield or the hand');
+  }
+  if (a.functionsIn === 'hand') {
+    if (costs.length !== 1 || !exilesThis) {
+      issue(
+        out,
+        `${path}.cost`,
+        'a mana ability that works from the hand costs only "Exile this card from your hand"',
+      );
+    }
+    if (
+      a.putCounter !== undefined ||
+      a.toChosenPlayer === true ||
+      a.spentRider !== undefined ||
+      a.oncePerTurn === true
+    ) {
+      issue(
+        out,
+        `${path}.functionsIn`,
+        'a mana ability that works from the hand has no counter, chosen player, rider or limit of its own: the card is gone once it is used',
+      );
+    }
+  } else if (exilesThis) {
+    issue(
+      out,
+      `${path}.cost`,
+      'only a mana ability that works from the hand exiles its own card as a cost',
+    );
+  }
   checkManaProduction(a.production, `${path}.production`, out);
   // CR 605.3b, 202.3, 701.21a (Illuminor Szeras): "Add an amount of {B} equal to the sacrificed creature's mana value" counts the one permanent the cost sacrifices, a kind of
   // permanent (not the permanent itself, which the mana is not read from), so each needs the other.

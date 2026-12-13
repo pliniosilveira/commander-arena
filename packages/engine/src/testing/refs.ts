@@ -167,7 +167,8 @@ export function tapAction(
   card: CardRef,
   options: TapOptions = {},
 ): Action {
-  const obj = resolveObject(ctx, card, { zones: ['battlefield'], seat });
+  // CR 113.6b (Simian Spirit Guide): a card of the hand may have a mana ability that works from there.
+  const obj = resolveObject(ctx, card, { zones: ['battlefield', 'hand'], seat });
   const { state } = ctx;
   const abilities = derive(state, obj).abilities;
   const abilityIndex = options.ability ?? abilities.findIndex((a) => a.kind === 'mana');
