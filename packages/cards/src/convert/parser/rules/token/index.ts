@@ -53,6 +53,7 @@ import {
 } from './copy-except-types';
 import { TOKEN_COPY_EXILED_CARD } from './copy-exiled-card';
 import { COPY_IT_NOT_LEGENDARY_TOKEN_RULES } from './copy-it-not-legendary';
+import { EQUIPMENT_NAMED_TOKEN_RULES } from './equipment-named';
 import { FAMILY_MATTERS_C_TOKEN_RULES } from './family-matters-c';
 import { GALADRIEL_G3_TOKEN_RULES } from './galadriel-g3';
 import { MAESTROS_G3_TOKEN_RULES } from './maestros-g3';
@@ -1260,6 +1261,7 @@ export const TOKEN_RULES = [
   TOKEN_COPIES_HALF_PT,
   // Galadriel deck, group 3: "..., except it's not legendary and its starting loyalty is 1", for the same reason.
   ...GALADRIEL_G3_TOKEN_RULES,
+  ...EQUIPMENT_NAMED_TOKEN_RULES,
   // Family Matters deck, group C: "..., except the token isn't legendary" and "..., except it's 1/1", before the plain copies.
   ...FAMILY_MATTERS_C_TOKEN_RULES,
   // Tempestra, Dame of Games: "..., except it isn't legendary" of a token copy.

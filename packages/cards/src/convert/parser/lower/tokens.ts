@@ -59,8 +59,8 @@ export function lowerTokenAbility(
   types: readonly string[],
   subtypes: readonly string[],
   ctx: LowerContext,
-  /** An Aura token's own static ability that gives an ability to what it enchants (Preston Garvey, CR 303.4, 613.1f). */
-  auraGrant = false,
+  /** An Aura or Equipment token's own static ability about what it is attached to (Preston Garvey: an ability it gives, CR 303.4, 613.1f; Moira Brown: +N/+N, CR 301.5, 613.4c). */
+  attachedStatics = false,
 ): LowerResult<Ability> {
   const inner = quoted.ability;
   if (
@@ -95,7 +95,11 @@ export function lowerTokenAbility(
   // D-543 (CR 208.2a, 604.3): the static abilities a token reads are its own characteristic-defining ability of power and toughness; and (Galadriel group 3, CR 702.122a)
   // the bonus to the power it counts for a crew cost.
   if (only.kind === 'static') {
-    if (auraGrant && only.static.kind === 'grantAbility' && only.static.subject.kind === 'attached') {
+    if (
+      attachedStatics &&
+      (only.static.kind === 'grantAbility' || only.static.kind === 'modifyPt') &&
+      only.static.subject.kind === 'attached'
+    ) {
       return { ok: true, value: only, rule: quoted.rule };
     }
     return only.static.kind === 'characteristicPt' ||

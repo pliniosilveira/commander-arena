@@ -5008,11 +5008,9 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
     checkCountOnly(amount, path, out, 'colorsAmong', false);
     return;
   }
-  // CR 122.1, 604.3 (Toph, the Blind Bandit): "the number of +1/+1 counters on lands you control": a characteristic-defining ability only.
+  // CR 122.1, 604.3, 613.4c (Toph, the Blind Bandit; Moira Brown): "the number of +1/+1 counters on lands you control", "+1/+1 for each quest counter among permanents you control": a
+  // characteristic-defining ability or a plain modifier (counters are no layer 7 value, so the count cannot loop).
   if (amount?.kind === 'countersAmong') {
-    if (plain) {
-      issue(out, path, 'a count of counters is the amount of a characteristic-defining ability');
-    }
     const counter = (amount as { counter?: unknown }).counter;
     if (counter !== undefined && (typeof counter !== 'string' || counter === '')) {
       issue(out, `${path}.counter`, 'counter is the name of a kind of counter');

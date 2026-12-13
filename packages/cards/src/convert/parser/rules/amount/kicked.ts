@@ -83,6 +83,8 @@ export const FOR_EACH_AMOUNTS = [
   // Exit from Exile deck (Journey to the Lost City): the creature cards the exile before it exiled.
   'amount.for-each-creature-card-among-those-cards',
   'amount.for-each-counter',
+  // Moira Brown, Guide Author (CR 122.1): the counters of one kind among the permanents a group names.
+  'amount.for-each-counter-among',
   // Otharri, Suns' Glory (CR 122.1): the experience counters the controller has.
   'amount.for-each-experience-counter',
   // Mariposa Military Base (CR 122.1i, 728.1): the rad counters the controller has.
