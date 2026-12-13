@@ -1,17 +1,8 @@
 {
   "name": "Genestealer Patriarch",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "Children of the Cult — Whenever a creature with an infection counter on it dies, you create a token that's a copy of that creature, except it's a Tyranid in addition to its other types.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "token.copy-that-creature"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "b41f01e1"
+  "ast": "146f68e9"
 }

@@ -1,17 +1,8 @@
 {
   "name": "The Red Terror",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "Advanced Species — Whenever a red source you control deals damage to one or more permanents and/or players, put a +1/+1 counter on ~.",
-      "reason": "unrecognised",
-      "slot": "trigger",
-      "closestRule": "trigger.or"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "67a47858"
+  "ast": "e17e721a"
 }

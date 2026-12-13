@@ -1,16 +1,8 @@
 {
   "name": "Haruspex",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "Devouring Monster — {T}, Remove X +1/+1 counters from ~: Add X mana of any one color.",
-      "reason": "notRunnable",
-      "closestRule": "ability.activated"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "f79de88a"
+  "ast": "c101c65e"
 }

@@ -1,17 +1,8 @@
 {
   "name": "Trygon Prime",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "Subterranean Assault — Whenever ~ attacks, put a +1/+1 counter on it and a +1/+1 counter on up to one other target attacking creature. That creature can't be blocked this turn.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "noun.a-permanent-they-control"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "c1e3efaa"
+  "ast": "a495edce"
 }

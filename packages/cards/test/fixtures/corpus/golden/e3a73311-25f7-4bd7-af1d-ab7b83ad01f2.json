@@ -1,16 +1,8 @@
 {
   "name": "Broodlord",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "Brood Telepathy — When ~ enters, distribute X +1/+1 counters among any number of other target creatures you control.",
-      "reason": "notRunnable",
-      "closestRule": "effect.distribute-counters"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "ccf34281"
+  "ast": "8aec1761"
 }

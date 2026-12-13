@@ -1,17 +1,8 @@
 {
   "name": "Clamavus",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "Proclamator Hailer — Each creature you control gets +1/+1 for each +1/+1 counter on it.",
-      "reason": "unrecognised",
-      "slot": "amount",
-      "closestRule": "amount.for-each"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "8c6e4043"
+  "ast": "3cc3e957"
 }

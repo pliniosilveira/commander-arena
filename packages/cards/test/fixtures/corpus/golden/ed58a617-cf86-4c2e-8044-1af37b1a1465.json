@@ -1,17 +1,8 @@
 {
   "name": "Sporocyst",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 2,
-      "text": "Spore Chimney — When ~ enters, search your library for up to X basic land cards, put them onto the battlefield tapped, then shuffle.",
-      "reason": "unrecognised",
-      "slot": "amount",
-      "closestRule": "effect.search"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "d052b5ac"
+  "ast": "cabe5736"
 }

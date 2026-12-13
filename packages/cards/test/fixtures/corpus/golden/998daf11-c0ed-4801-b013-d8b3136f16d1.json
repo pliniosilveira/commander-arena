@@ -1,17 +1,8 @@
 {
   "name": "Acolyte Hybrid",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "Heavy Rock Cutter — Whenever ~ attacks, destroy up to one target artifact. If an artifact is destroyed this way, its controller draws a card.",
-      "reason": "unrecognised",
-      "slot": "effect",
-      "closestRule": "ability.triggered"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "050baa3f"
+  "ast": "35a3148d"
 }

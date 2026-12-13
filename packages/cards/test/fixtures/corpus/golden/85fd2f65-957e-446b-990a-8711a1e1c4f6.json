@@ -1,17 +1,8 @@
 {
   "name": "The First Tyrannic War",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "I — You may put a creature card from your hand onto the battlefield. If its mana cost contains {X}, it enters with a number of +1/+1 counters on it equal to the number of lands you control.",
-      "reason": "unrecognised",
-      "slot": "effect",
-      "closestRule": "ability.triggered"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "390852fd"
+  "ast": "37efcb9e"
 }

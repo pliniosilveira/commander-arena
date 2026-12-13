@@ -1,17 +1,8 @@
 {
   "name": "Lictor",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "Pheromone Trail — When ~ enters, if a creature entered the battlefield under an opponent's control this turn, create a 3/3 green Tyranid Warrior creature token with trample.",
-      "reason": "unrecognised",
-      "slot": "condition",
-      "closestRule": "condition.exiled-this-way"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "d11b904c"
+  "ast": "a2d24f95"
 }
