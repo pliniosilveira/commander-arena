@@ -89,6 +89,26 @@ describe('buildFamilies', () => {
     expect(report.otherReasons).toEqual([{ reason: 'layout', cards: 1 }]);
   });
 
+  test('the by-cards order puts the family with the most cards first, whatever their popularity', () => {
+    const many = [
+      cardOf('Popular', 1, [grammar('a', 'solo phrase one', 'effect.a')]),
+      ...['X', 'Y', 'Z'].map((n, i) =>
+        cardOf(n, 100 + i, [grammar('b', 'shared phrase here', 'effect.b')]),
+      ),
+    ];
+    const r = buildFamilies(many);
+    expect(r.steps[0]?.family.closestRule).toBe('effect.a');
+    expect(r.stepsByCards[0]).toMatchObject({ newCards: 3 });
+    expect(r.stepsByCards[0]?.family.closestRule).toBe('effect.b');
+  });
+
+  test('rules roll families up and count the batchable ones', () => {
+    const land = report.rules.find((r) => r.key === 'grammar: effect.land');
+    expect(land).toMatchObject({ families: 1, batchable: 0, cards: 2 });
+    const feature = report.rules.find((r) => r.key === 'engine-feature: effect:a');
+    expect(feature).toMatchObject({ cards: 3, batchable: 1 });
+  });
+
   test('is deterministic whatever the order of the cards', () => {
     expect(buildFamilies([...cards].reverse())).toEqual(report);
   });
@@ -107,7 +127,8 @@ describe('pnpm corpus:families', () => {
     expect(json.families.length).toBeGreaterThan(0);
     expect(json.families[0].examples.length).toBeGreaterThan(0);
     const md = await readFile(path.join(out, 'families.md'), 'utf8');
-    expect(md).toContain('## Unlock order');
+    expect(md).toContain('## Unlock order, by popularity');
+    expect(md).toContain('## By grammar area');
     // Rerunning gives the same bytes.
     await run(['families', '--file', forms.gz, '--out', out], io, { repoRoot: out });
     expect(await readFile(path.join(out, 'families.md'), 'utf8')).toBe(md);

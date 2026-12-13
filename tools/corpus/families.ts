@@ -74,11 +74,30 @@ export interface Step {
   readonly totalWeight: number;
 }
 
+/** The families that share a closest rule (or a missing feature): a grammar area, not a work item. */
+export interface RuleGroup {
+  readonly key: string;
+  readonly kind: FamilyKind;
+  readonly families: number;
+  /** Families of this group with at least BATCH_MIN cards: the ones worth a batch of their own. */
+  readonly batchable: number;
+  /** Distinct unsupported cards with an ability in the group. */
+  readonly cards: number;
+  readonly weight: number;
+}
+
+/** A family of at least this many cards is a batch; below it the wording is a one-off. */
+export const BATCH_MIN = 3;
+
 export interface FamilyReport {
   /** Every family, heaviest first. */
   readonly families: readonly Family[];
   /** The greedy order: each step is the family that completes the most weight given the earlier ones. */
   readonly steps: readonly Step[];
+  /** The same greedy order, by the number of cards completed first (popularity breaks ties). */
+  readonly stepsByCards: readonly Step[];
+  /** The families rolled up by the grammar rule they stopped near, or by the missing feature. */
+  readonly rules: readonly RuleGroup[];
   readonly unsupportedCards: number;
   /** Unsupported cards that no grammar or engine work alone can support (another reason blocks them). */
   readonly blockedByOther: number;
@@ -277,9 +296,12 @@ export function buildFamilies(input: readonly FamilyCard[], maxSteps = 40): Fami
       reasonCounts.set(reason, (reasonCounts.get(reason) ?? 0) + 1);
     }
   }
+  const byId = new Map(families.map((f) => [f.id, f]));
   return {
     families,
-    steps: greedy(byPopularity, weights, new Map(families.map((f) => [f.id, f])), maxSteps),
+    steps: greedy(byPopularity, weights, byId, maxSteps, 'weight'),
+    stepsByCards: greedy(byPopularity, weights, byId, maxSteps, 'cards'),
+    rules: ruleGroups(families, buckets, weights),
     unsupportedCards: cards.length,
     blockedByOther: cards.filter((card) => card.otherReasons.length > 0).length,
     otherReasons: [...reasonCounts.entries()]
@@ -288,9 +310,44 @@ export function buildFamilies(input: readonly FamilyCard[], maxSteps = 40): Fami
   };
 }
 
+function ruleGroups(
+  families: readonly Family[],
+  buckets: ReadonlyMap<string, Bucket>,
+  weights: ReadonlyMap<string, number>,
+): RuleGroup[] {
+  const groups = new Map<
+    string,
+    { kind: FamilyKind; families: number; batchable: number; cards: Set<string> }
+  >();
+  for (const family of families) {
+    const key = family.kind === 'engine-feature' ? family.feature : family.closestRule;
+    const id = `${family.kind}: ${key}`;
+    const group = groups.get(id) ?? {
+      kind: family.kind,
+      families: 0,
+      batchable: 0,
+      cards: new Set(),
+    };
+    group.families += 1;
+    if (family.cards >= BATCH_MIN) group.batchable += 1;
+    for (const name of buckets.get(family.id)?.cards ?? []) group.cards.add(name);
+    groups.set(id, group);
+  }
+  return [...groups.entries()]
+    .map(([key, group]) => ({
+      key,
+      kind: group.kind,
+      families: group.families,
+      batchable: group.batchable,
+      cards: group.cards.size,
+      weight: sumWeight(group.cards, weights),
+    }))
+    .sort((a, b) => b.cards - a.cards || b.weight - a.weight || compare(a.key, b.key));
+}
+
 /**
  * The order in which to fix families: each step takes the family whose fixing (together with the
- * earlier ones) completes the most weight of cards; ties go to the family that clears the most
+ * earlier ones) completes the most weight of cards (or the most cards, for the `cards` metric); ties go to the family that clears the most
  * requirements of cards still blocked, then to the id. A card with another reason never counts.
  * Order matters because a card with two families only completes when both are fixed.
  */
@@ -299,6 +356,7 @@ function greedy(
   weights: ReadonlyMap<string, number>,
   families: ReadonlyMap<string, Family>,
   maxSteps: number,
+  metric: 'weight' | 'cards',
 ): Step[] {
   const open = cards
     .filter((card) => card.otherReasons.length === 0 && card.blockers.length > 0)
@@ -329,6 +387,7 @@ function greedy(
     }
     const best = [...gain.entries()].sort(
       (a, b) =>
+        (metric === 'cards' ? b[1].cards - a[1].cards : 0) ||
         b[1].weight - a[1].weight ||
         b[1].cleared - a[1].cleared ||
         b[1].cards - a[1].cards ||
