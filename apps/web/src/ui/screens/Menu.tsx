@@ -200,7 +200,7 @@ export function Menu() {
           <div className="scr-modal-group">
             <button
               type="button"
-              className="scr-btn scr-settings-btn"
+              className="scr-btn scr-btn-primary scr-settings-btn"
               onClick={() => actions.openSettings()}
             >
               <svg
