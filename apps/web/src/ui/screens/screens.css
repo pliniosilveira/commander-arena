@@ -644,3 +644,63 @@
   margin: 4px 0 0;
   align-self: flex-start;
 }
+
+/* Start screen title row, account chip and Settings button */
+.scr-menu-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.scr-avatar {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--bg-raised);
+  color: var(--accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.scr-settings-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The start screen's four cards: two by two, one column on a narrow screen */
+.scr-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+@media (max-width: 720px) {
+  .scr-menu-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Settings: the cards sit in a grid, two columns when there is room, and the opponent choice starts at the
+   left under its label instead of hanging at the right edge. */
+.scr-settings-page {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  align-content: start;
+  align-items: start;
+  gap: 14px;
+}
+.scr-settings-page > .scr-claude-head {
+  grid-column: 1 / -1;
+}
+.scr-settings-page .scr-seg-group {
+  margin-left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.scr-settings-page .scr-seg-label {
+  position: static;
+  margin: 0;
+}

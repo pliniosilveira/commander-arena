@@ -246,6 +246,79 @@ export const EFFECT_CHOOSE_TARGET_DIES_RETURN = defineRule<Clauses>({
   },
 });
 
+/** "another target artifact creature you control": one target, not "up to", not several. */
+const targetOtherArtifactCreature = refuseAt(
+  family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
+  (n) =>
+    !n.plural &&
+    !n.upTo &&
+    n.count === undefined &&
+    n.det === 'target' &&
+    n.other === true &&
+    n.filter.controller === 'you' &&
+    n.filter.anyOf === undefined &&
+    n.filter.types?.length === 2 &&
+    n.filter.types.includes('artifact') &&
+    n.filter.types.includes('creature'),
+  (_n, _ctx, start) => start,
+);
+
+/**
+ * `effect.choose-another-target-dies-return-tapped`: "Choose another target artifact creature you control. When that creature dies this turn, return it to the battlefield tapped under your
+ * control." (Cryptek; CR 115.1, 603.7, 603.7c, 603.10a, 400.7). As `effect.choose-target-dies-return`, the delayed triggered ability returning the card to the battlefield tapped under the
+ * controller of the ability. Not read: another noun, "up to", a count, a different return.
+ */
+export const EFFECT_CHOOSE_ANOTHER_TARGET_DIES_RETURN_TAPPED = defineRule<Clauses>({
+  id: 'effect.choose-another-target-dies-return-tapped',
+  family: 'effect',
+  leading: ['choose'],
+  cites: [
+    'CR 115.1 (Targets)',
+    'CR 603.7 (Delayed Triggered Abilities)',
+    'CR 603.7c (Delayed Triggered Abilities)',
+    'CR 603.10a (Handling Triggered Abilities)',
+    'CR 400.7 (General)',
+  ],
+  examples: [
+    'choose another target artifact creature you control. when that creature dies this turn, return it to the battlefield tapped under your control',
+  ],
+  rejects: [
+    'choose another target artifact creature you control',
+    'choose another target artifact creature you control. when that creature dies, return it to the battlefield tapped under your control',
+    'choose another target artifact creature you control. when that creature dies this turn, return it to your hand',
+    'choose target artifact creature you control. when that creature dies this turn, return it to the battlefield tapped under your control',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.choose-another-target-dies-return-tapped';
+    const head = sequence(literal('choose '), targetOtherArtifactCreature, literal('. '))(ctx, pos);
+    if (!head.ok) return head;
+    const tail = spanned(
+      pattern(
+        new RegExp(
+          `when that creature dies this turn, return it to the battlefield tapped under your control${END}`,
+          'iu',
+        ),
+      ),
+    )(ctx, head.pos);
+    if (!tail.ok) return tail;
+    const [, objects] = head.value;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'clause',
+          verb: 'delayedDiesTapped',
+          args: { objects },
+          optional: false,
+          span: { start: pos, end: tail.pos },
+          rule: id,
+        },
+      ],
+      pos: tail.pos,
+    };
+  },
+});
+
 /**
  * `effect.put-that-number-counters`: "put that number of +1/+1 counters on target creature" (Yuna, Grand Summoner; CR 122.6, 603.10a: as many counters as the permanent the trigger is about had as it
  * left the battlefield, put on the object named). The same instruction as `effect.add-counters`, the count being "that number", which the lowering of a trigger whose intervening "if" is "if it had
@@ -303,4 +376,5 @@ export const COUNTER_GROUP_A_EFFECT_RULES = [
   EFFECT_PUT_THAT_NUMBER_COUNTERS,
   EFFECT_CANT_BE_BLOCKED_BY_OPPONENTS_CREATURES,
   EFFECT_CHOOSE_TARGET_DIES_RETURN,
+  EFFECT_CHOOSE_ANOTHER_TARGET_DIES_RETURN_TAPPED,
 ];

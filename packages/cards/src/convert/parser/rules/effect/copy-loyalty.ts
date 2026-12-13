@@ -303,11 +303,127 @@ export const EFFECT_UNTIL_NEXT_TURN_ATTACKERS_GET = defineRule<Clauses>({
   },
 });
 
+const NEXT_SPELL_ID = 'effect.copy-next-instant-or-sorcery-spell';
+
+/**
+ * `effect.copy-next-instant-or-sorcery-spell`: "Copy the next instant or sorcery spell you cast this turn when you cast it. You may choose new targets for the copy." (Tzaangor Shaman; CR
+ * 603.7, 603.7a, 601.2i, 707.10, 707.10c): a delayed triggered ability, made as the ability resolves, that waits for the controller's next instant or sorcery spell this turn, whichever it
+ * is, and copies it as it is cast. The engine's `delayedCopy` with the two spell types. Each time the ability that makes it triggers makes one (a creature that deals combat damage twice
+ * makes two). Not read: another kind of spell, "each", another duration, no sentence about the new targets, a rider, a spell of another player.
+ */
+export const EFFECT_COPY_NEXT_INSTANT_OR_SORCERY_SPELL = defineRule<Clauses>({
+  id: NEXT_SPELL_ID,
+  family: 'effect',
+  leading: ['copy'],
+  cites: [
+    'CR 603.7 (Delayed Triggered Abilities)',
+    'CR 601.2i (Casting Spells)',
+    'CR 707.10 (Copying Objects)',
+    'CR 707.10c (Copying Objects)',
+  ],
+  examples: [
+    'copy the next instant or sorcery spell you cast this turn when you cast it. You may choose new targets for the copy',
+  ],
+  rejects: [
+    'copy the next instant or sorcery spell you cast this turn when you cast it',
+    'copy the next instant spell you cast this turn when you cast it. You may choose new targets for the copy',
+    'copy the next spell you cast this turn when you cast it. You may choose new targets for the copy',
+    'copy each instant or sorcery spell you cast this turn when you cast it. You may choose new targets for the copy',
+    'copy the next instant or sorcery spell you cast when you cast it. You may choose new targets for the copy',
+    'copy the next instant or sorcery spell you cast this turn. You may choose new targets for the copy',
+    'copy the next instant or sorcery spell an opponent casts this turn when they cast it. You may choose new targets for the copy',
+    'copy the next instant or sorcery spell you cast this turn when you cast it. You may choose new targets for the copies',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        new RegExp(
+          `copy the next instant or sorcery spell you cast this turn when you cast it${NEW_TARGETS_COPY.source}`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const { span } = r.value;
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          NEXT_SPELL_ID,
+          'delayedCopy',
+          { instant: flag(NEXT_SPELL_ID, true, span), sorcery: flag(NEXT_SPELL_ID, true, span) },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+const NEXT_X_ID = 'effect.next-x-cast-or-activation-copy';
+
+/**
+ * `effect.next-x-cast-or-activation-copy`: "When you next cast a spell with {X} in its mana cost or activate an ability with {X} in its activation cost this turn, copy that spell or ability.
+ * You may choose new targets for the copy." (Magus Lucea Kane; CR 603.7, 603.7a, 603.7b, 107.3, 707.10, 707.10c): a delayed triggered ability, made as the ability resolves, that waits for
+ * the first of the two events after it was made and copies what caused it. The engine's `delayedCopy` with a spell with {X} in its mana cost and an activation with {X}. Not read: only one of
+ * the two events, another count, "whenever", another duration, no sentence about the new targets, a rider.
+ */
+export const EFFECT_NEXT_X_CAST_OR_ACTIVATION_COPY = defineRule<Clauses>({
+  id: NEXT_X_ID,
+  family: 'effect',
+  leading: ['when'],
+  cites: [
+    'CR 603.7 (Delayed Triggered Abilities)',
+    'CR 603.7b (Delayed Triggered Abilities)',
+    'CR 107.3 (Mana Symbols)',
+    'CR 707.10 (Copying Objects)',
+    'CR 707.10c (Copying Objects)',
+  ],
+  examples: [
+    'when you next cast a spell with {X} in its mana cost or activate an ability with {X} in its activation cost this turn, copy that spell or ability. You may choose new targets for the copy',
+  ],
+  rejects: [
+    'when you next cast a spell with {X} in its mana cost or activate an ability with {X} in its activation cost this turn, copy that spell or ability',
+    'when you next cast a spell with {X} in its mana cost this turn, copy that spell. You may choose new targets for the copy',
+    'when you next cast a spell with {X} in its mana cost or activate an ability with {X} in its activation cost this turn, copy that spell or ability twice. You may choose new targets for the copies',
+    'when you next cast a spell with {X} in its mana cost or activate an ability with {X} in its activation cost, copy that spell or ability. You may choose new targets for the copy',
+    'whenever you cast a spell with {X} in its mana cost or activate an ability with {X} in its activation cost this turn, copy that spell or ability. You may choose new targets for the copy',
+    'when you next cast a spell with {Y} in its mana cost or activate an ability with {Y} in its activation cost this turn, copy that spell or ability. You may choose new targets for the copy',
+    'when you next cast a spell with {X} in its mana cost or activate an ability with {X} in its activation cost this turn, copy that spell or ability and draw a card. You may choose new targets for the copy',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        new RegExp(
+          `when you next cast a spell with \\{X\\} in its mana cost or activate an ability with \\{X\\} in its activation cost this turn, copy that spell or ability${NEW_TARGETS_COPY.source}`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const { span } = r.value;
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          NEXT_X_ID,
+          'delayedCopy',
+          { xSpell: flag(NEXT_X_ID, true, span), xActivation: flag(NEXT_X_ID, true, span) },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const COPY_LOYALTY_EFFECT_RULES = [
   EFFECT_UNTIL_NEXT_TURN_ATTACKERS_GET,
   EFFECT_COPY_NEXT_LOYALTY_ABILITY,
+  EFFECT_COPY_NEXT_INSTANT_OR_SORCERY_SPELL,
   EFFECT_UNTIL_EOT_ACTIVATE_OF_TYPE_COPY,
   EFFECT_NEXT_CAST_OR_LOYALTY_COPY_TWICE,
+  EFFECT_NEXT_X_CAST_OR_ACTIVATION_COPY,
   EFFECT_CHOOSE_PLANESWALKER_TYPE,
   EFFECT_CHOOSE_NONBASIC_LAND_TYPE,
 ];

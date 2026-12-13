@@ -17,6 +17,7 @@ import {
   SUPERTYPES,
   type Supertype,
   type TargetSpec,
+  type TriggerDamagedRecipientSelector,
 } from '@commander-arena/engine';
 import type { IrFilter, IrNoun, IrNounList } from '../ir/types';
 import { isGrantable, keywordKind } from '../rules/keyword/vocabulary';
@@ -90,6 +91,8 @@ export const SELECTOR_NEEDS: Readonly<Partial<Record<IrNoun['det'], FeatureRef>>
   combatDamagedThisTurn: 'selector:combatDamagedThisTurn',
   // CR 102.1: "each player who controls a creature with power 4 or greater".
   eachPlayerControlling: 'selector:eachPlayerControlling',
+  // CR 109.4: "each opponent who controls one or more of those permanents".
+  eachControllerOfThose: 'selector:eachControllerOf',
   // CR 102.1: "the number of players who control more lands than you".
   eachPlayerControllingMore: 'selector:eachPlayerControllingMore',
   // CR 102.1: "each player who controls fewer lands than the player who controls the most lands".
@@ -107,6 +110,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:anyOf',
   'selector:controllerRef',
   'selector:powerGreaterThan',
+  'selector:powerLessThan',
   'selector:sameNameAs',
   'selector:eachPlus',
   'selector:bound',
@@ -118,6 +122,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:attackingOpponents',
   'selector:attackingTriggerAttacked',
   'selector:attackingOrBlocking',
+  'selector:attackingChosenPlayer',
   'selector:damageSource',
   'selector:token',
   'selector:nontoken',
@@ -131,6 +136,8 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:noAbilities',
   // Vampiric Bloodline deck (Midnight Arsonist): "without mana abilities", the engine's `ObjectFilter.noManaAbilities`.
   'selector:noManaAbilities',
+  // Midnight Hunt Commander deck (Moonsilver Key): "an artifact card with a mana ability", the engine's `ObjectFilter.hasManaAbility`.
+  'selector:hasManaAbility',
   'selector:triggerPlayer',
   'selector:triggerAttackedPlayer',
   'selector:triggerDamagedPlayers',
@@ -177,12 +184,14 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:manaValueX',
   'selector:controllerDamagedBySource',
   'selector:attackedBy',
+  'selector:triggerDamagedRecipient',
   'selector:hasCounter',
   'selector:nonbasicLandType',
   'selector:noCounter',
   'selector:countersAtLeast',
   'selector:commander',
   'selector:enteredThisTurn',
+  'selector:notEnteredThisTurn',
   'selector:enteredUnderYourControl',
   'selector:dealtDamageThisTurn',
   'selector:dealtDamageBySourceThisTurn',
@@ -213,6 +222,8 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   // D-437 (Feather group 3): "a spell that targets ~" and "that targets only ~" (CR 115.1, 115.9c).
   'selector:isSource',
   'selector:targetsOnly',
+  // Radiant Performer (CR 115.9c): "target spell or ability that targets only a single permanent or player".
+  'selector:targetsOnlyPermanentOrPlayer',
   'selector:powerAboveBase',
   'selector:powerDiffersFromBase',
   'selector:basePowerIs',
@@ -234,6 +245,24 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
 
 function failure(noun: IrNoun, needs: readonly FeatureRef[]): LowerFailure {
   return { ok: false, needs, at: noun.span, rule: noun.rule };
+}
+
+/**
+ * The number of targets "where X is ..." defines (CR 107.3c, 603.3d): lowered through the definition of the sentence, with `asActivatedX` set for the number of targets of an activated
+ * ability (Endurance Bobblehead, CR 602.2b), the one place an X defined "as you activate this ability" is read.
+ */
+function lowerDefinedX(
+  defined: LowerContext['xIs'],
+  ctx: LowerContext,
+  noun: IrNoun,
+): LowerResult<Amount> {
+  if (defined?.lower === undefined) return failure(noun, []);
+  ctx.asActivatedX = true;
+  try {
+    return defined.lower();
+  } finally {
+    ctx.asActivatedX = false;
+  }
 }
 
 /** Checks the features of `refs`; a failure at `noun` names the missing ones. */
@@ -266,9 +295,11 @@ function lowerFilterAt(
   if (typeof filter.controller === 'object') return bad(['selector:controllerRef']);
   // CR 208.1, 608.2c: "with power greater than target creature's power" is read by the group of an effect (`selectorOf`), where the targets are known.
   if (filter.powerGreaterThanNoun !== undefined) return bad(['selector:powerGreaterThan']);
+  if (filter.powerLessThanNoun !== undefined) return bad(['selector:powerLessThan']);
   if (filter.sameNameAsNoun !== undefined) return bad(['selector:sameNameAs']);
   // Reunion of the House (CR 208.1): "with total power 10 or less" is a limit on the targets of a slot together, which `declareTarget` takes off the filter first.
   if (filter.totalPowerAtMost !== undefined) return bad(['selector:totalPowerAtMost']);
+  if (filter.totalManaValueAtMost !== undefined) return bad(['selector:totalManaValueAtMost']);
   // D-656: "named ~" is read by the group of an effect (`selectorOf`) with the card's own name; anywhere else there is no name to give it.
   if (filter.namedSelf === true) return bad([]);
   const types = filter.types ?? [];
@@ -376,20 +407,28 @@ function lowerFilterAt(
   if (filter.noAbilities === true) parts.push('selector:noAbilities');
   // CR 605.1 (Midnight Arsonist): "without mana abilities".
   if (filter.noManaAbilities === true) parts.push('selector:noManaAbilities');
+  // CR 605.1 (Moonsilver Key): "with a mana ability".
+  if (filter.hasManaAbility === true) parts.push('selector:hasManaAbility');
   // D-139 (stage P31): "attacking creatures" (CR 508.1k), a number of colors (CR 105.2).
   if (filter.attacking === true) parts.push('selector:attacking');
   if (filter.notAttacking === true) parts.push('selector:notAttacking');
   if (filter.blocking === true) parts.push('selector:blocking');
+  if (filter.blockingAttached === true) parts.push('selector:blockingAttached');
   if (filter.unblocked === true) parts.push('selector:unblocked');
   if (filter.powerLessThanSource === true) parts.push('selector:powerLessThanSource');
   if (filter.manaValueBelowSourcePower === true) parts.push('selector:manaValueBelow');
   if (filter.manaValueBelowRevealedCard === true)
     parts.push('selector:manaValueBelow', 'amount:revealedCard');
   if (filter.powerGreaterThanSource === true) parts.push('selector:powerGreaterThanSource');
+  if (filter.sharesColorWithTriggerMana === true) {
+    parts.push('selector:sharesColorWithTriggerMana');
+  }
   // CR 725.1: "creatures the monarch controls" (the blockers of a `cantBeBlockedBy`).
   if (filter.controller === 'monarch') parts.push('selector:monarchController');
   // CR 607.2d (Sewer Nemesis): "cards in the chosen player's graveyard", read from what the permanent chose as it entered.
   if (filter.controller === 'chosenPlayer') parts.push('selector:chosenPlayerController');
+  // CR 303.4m (Curse of Conformity): "creatures enchanted player controls", read from the Aura that enchants a player.
+  if (filter.controller === 'enchantedPlayer') parts.push('selector:enchantedPlayerController');
   if (filter.colorCount !== undefined) parts.push('selector:colorCount');
   // "With mana value X" and "whose controller was dealt combat damage by ~ this turn" read the ability that resolves (its X, its
   // source): the engine reads them in the `each` selector of an effect only, so a target or a member of a choice is not lowered.
@@ -508,6 +547,11 @@ function lowerFilterAt(
     parts.push('selector:enteredThisTurn');
     if (filter.enteredUnderYourControl === true) parts.push('selector:enteredUnderYourControl');
   }
+  // Let the Galaxy Burn: "that didn't enter this turn" (CR 400.7), read where the filter is matched against the game.
+  if (filter.notEnteredThisTurn === true) {
+    if (inner) return bad([]);
+    parts.push('selector:notEnteredThisTurn');
+  }
   // Bitter Downfall: "that was dealt damage this turn" (CR 120.3), read where the filter is matched against the game; never a member of a choice.
   if (filter.dealtDamageThisTurn === true) {
     if (inner) return bad([]);
@@ -602,6 +646,11 @@ function lowerFilterAt(
     if (inner) return bad([]);
     parts.push('selector:powerAtLeastChosenNumber');
   }
+  // Valiant Endeavor (CR 208.1, 706.3): "with power greater than or equal to that result", read where an effect's `each` selector is read (the engine checks the roll).
+  if (filter.powerAtLeastDieResult === true) {
+    if (inner) return bad([]);
+    parts.push('selector:powerAtLeastDieResult');
+  }
   // Selective Obliteration (CR 105.2, 101.4, 608.2d): "unless it's colorless or it's only the color its controller chose", read where an effect's `each` selector is read (the engine checks the choice).
   if (filter.notColorlessNorOnlyChosenColor === true) {
     if (inner) return bad([]);
@@ -693,6 +742,13 @@ function lowerFilterAt(
     const aimed = lowerFilterAt(filter.targetsOnly, noun, true, false, true);
     if (!aimed.ok) return aimed;
     targetsOnly = aimed.value;
+  }
+  // Radiant Performer (CR 115.9c): "that targets only a single permanent or player", a spell or ability on the stack (a target slot, never a member of a choice).
+  if (filter.targetsOnlyPermanentOrPlayer === true) {
+    if (inner || !onStack || targetsObject !== undefined || targetsOnly !== undefined) {
+      return bad([]);
+    }
+    parts.push('selector:targetsOnlyPermanentOrPlayer');
   }
   if (filter.targetsSelf === true || filter.targetsOnlySelf === true) {
     if (!onStack || targetsObject !== undefined) return bad([]);
@@ -786,6 +842,10 @@ function lowerFilterAt(
     const missing = missingFeatures(['selector:attackingOrBlocking']);
     if (missing.length > 0) return bad(missing);
   }
+  if (filter.attackingChosenPlayer === true) {
+    const missing = missingFeatures(['selector:attackingChosenPlayer']);
+    if (missing.length > 0) return bad(missing);
+  }
   if (filter.attackingOpponents !== undefined) {
     const missing = missingFeatures([
       filter.attackingOpponents === 'triggerAttacked'
@@ -836,6 +896,7 @@ function lowerFilterAt(
     ...(notKeywords.length > 0 ? { notKeywords } : {}),
     ...(filter.noAbilities === true ? { noAbilities: true as const } : {}),
     ...(filter.noManaAbilities === true ? { noManaAbilities: true as const } : {}),
+    ...(filter.hasManaAbility === true ? { hasManaAbility: true as const } : {}),
     // "another creature": not the source itself (CR 109.1); the noun says it, not the filter.
     ...(noun.other && !inner ? { other: true } : {}),
     // A member of an `anyOf` may leave the source out on its own ("... and other Zombies you control", stage P29).
@@ -851,9 +912,13 @@ function lowerFilterAt(
       ? { attackingOpponents: filter.attackingOpponents }
       : {}),
     ...(filter.attackingOrBlocking === true ? { attackingOrBlocking: true as const } : {}),
+    ...(filter.attackingChosenPlayer === true && !inner
+      ? { attackingChosenPlayer: true as const }
+      : {}),
     ...(filter.attacking === true ? { attacking: true as const } : {}),
     ...(filter.notAttacking === true ? { notAttacking: true as const } : {}),
     ...(filter.blocking === true ? { blocking: true as const } : {}),
+    ...(filter.blockingAttached === true ? { blockingAttached: true as const } : {}),
     ...(filter.unblocked === true ? { unblocked: true as const } : {}),
     ...(filter.powerLessThanSource === true ? { powerLessThanSource: true as const } : {}),
     ...(filter.manaValueBelowSourcePower === true
@@ -863,6 +928,9 @@ function lowerFilterAt(
       ? { manaValueBelow: { kind: 'revealedCard' as const, stat: 'manaValue' as const } }
       : {}),
     ...(filter.powerGreaterThanSource === true ? { powerGreaterThanSource: true as const } : {}),
+    ...(filter.sharesColorWithTriggerMana === true
+      ? { sharesColorWithTriggerMana: true as const }
+      : {}),
     ...(filter.colorCount === undefined
       ? {}
       : { colorCount: { cmp: filter.colorCount.cmp, value: filter.colorCount.value } }),
@@ -919,6 +987,7 @@ function lowerFilterAt(
       : {}),
     ...(filter.firstOfTypeThisTurn === true ? { firstOfTypeThisTurn: true as const } : {}),
     ...(filter.enteredThisTurn === true ? { enteredThisTurn: true as const } : {}),
+    ...(filter.notEnteredThisTurn === true ? { notEnteredThisTurn: true as const } : {}),
     ...(filter.enteredUnderYourControl === true ? { enteredUnderYourControl: true as const } : {}),
     ...(filter.dealtDamageThisTurn === true ? { dealtDamageThisTurn: true as const } : {}),
     ...(filter.dealtDamageBySourceThisTurn === true
@@ -961,6 +1030,7 @@ function lowerFilterAt(
     ...(filter.powerAtLeastChosenNumber === true
       ? { powerAtLeastChosenNumber: true as const }
       : {}),
+    ...(filter.powerAtLeastDieResult === true ? { powerAtLeastDieResult: true as const } : {}),
     ...(filter.powerComparedToHandSize === undefined
       ? {}
       : { powerComparedToHandSize: filter.powerComparedToHandSize }),
@@ -970,6 +1040,9 @@ function lowerFilterAt(
     ...(filter.powerX === true ? { powerX: true as const } : {}),
     ...(filter.named === undefined ? {} : { named: filter.named }),
     ...(filter.singleTarget === true ? { singleTarget: true as const } : {}),
+    ...(filter.targetsOnlyPermanentOrPlayer === true
+      ? { targetsOnlyPermanentOrPlayer: true as const }
+      : {}),
     ...(filter.sharesCreatureTypeWithIt === true
       ? { sharesCreatureTypeWith: 'triggerSubject' as const }
       : {}),
@@ -1125,7 +1198,9 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
       noun.rule === 'noun.each-of-up-to-x-targets') &&
     ctx.xIs !== null &&
     ctx.owner === 'ability' &&
-    ctx.triggeredBody;
+    // Endurance Bobblehead (CR 602.2b, 107.3c): "up to X target creatures you control, where X is the number of Bobbleheads you control as you activate this ability": in an activated
+    // ability, and only with that wording (an X read as the ability resolves is not the number of targets of an activated ability, which announces its X).
+    (ctx.xIs.amount.kind === 'asActivated' ? !ctx.triggeredBody : ctx.triggeredBody);
   // CR 107.3m (Blitzball Stadium: "When this artifact enters, support X"): in the enters trigger of the permanent itself, up to as many targets as the X of the spell it came from.
   const upToEnteredX =
     noun.det === 'target' &&
@@ -1166,7 +1241,12 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
     !upToCycleX;
   // The new graveyard noun rule reads "up to X" only where the sentence defines X for a triggered ability; elsewhere (a spell's "up to X", an activated ability's) the
   // announced X is exactly X, never up to it (D-386), so that wording is not read. Every other noun is lowered as it always was.
-  if (noun.rule === 'noun.up-to-x-target-graveyard-cards' && !upToDefinedX) {
+  // Dance of the Manse (CR 107.3a, 601.2b-c): in a spell whose X is announced ("up to X target ... cards", nothing defining X), the slot is the engine's `countX` with `min` 0.
+  if (
+    noun.rule === 'noun.up-to-x-target-graveyard-cards' &&
+    !upToDefinedX &&
+    !(ctx.owner === 'spell' && ctx.xIs === null)
+  ) {
     return failure(noun, []);
   }
   // Crackle with Power (CR 115.1, 601.2b-c): "each of up to X targets" in a spell with an X of its own is the engine's `countX` with `min` 0 of any target; an ability or a
@@ -1225,7 +1305,7 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         const blocked = missingFeatures(['selector:upToAmount']);
         if (blocked.length > 0) return failure(noun, blocked);
         const defined = ctx.xIs;
-        const lowered = defined?.lower === undefined ? failure(noun, []) : defined.lower();
+        const lowered = lowerDefinedX(defined, ctx, noun);
         if (!lowered.ok) return lowered;
         if (defined !== null) defined.used = true;
         anyUpToAmount = lowered.value;
@@ -1562,6 +1642,24 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         void _limit;
         subject = { ...subject, filter: rest };
       }
+      // The War in Heaven (CR 115.1, 202.3): "up to three target creature cards with total mana value 8 or less in your graveyard": the limit is the slot's, of up to a number of targets.
+      let totalManaUpTo: number | undefined;
+      if (noun.filter.totalManaValueAtMost !== undefined) {
+        const blockedTotal = missingFeatures(['selector:totalManaValueAtMost']);
+        if (blockedTotal.length > 0) return failure(noun, blockedTotal);
+        if (
+          anyNumberTarget ||
+          !noun.upTo ||
+          noun.count?.kind !== 'number' ||
+          noun.det !== 'target'
+        ) {
+          return failure(noun, []);
+        }
+        totalManaUpTo = noun.filter.totalManaValueAtMost;
+        const { totalManaValueAtMost: _limitMana, ...rest } = subject.filter;
+        void _limitMana;
+        subject = { ...subject, filter: rest };
+      }
       const lowered = lowerFilter(subject, ctx.thatPlayer?.selector.kind);
       if (!lowered.ok) return lowered;
       const withExcept = exceptDying
@@ -1703,7 +1801,7 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         const blocked = missingFeatures(['selector:upToAmount']);
         if (blocked.length > 0) return failure(noun, blocked);
         const defined = ctx.xIs;
-        const lowered = defined?.lower === undefined ? failure(noun, []) : defined.lower();
+        const lowered = lowerDefinedX(defined, ctx, noun);
         if (!lowered.ok) return lowered;
         if (defined !== null) defined.used = true;
         upToAmount = lowered.value;
@@ -1778,6 +1876,9 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
                       id,
                       what: { kind: 'object', filter: filter.value },
                       ...boundsOf(noun),
+                      ...(totalManaUpTo === undefined
+                        ? {}
+                        : { totalManaValueAtMost: totalManaUpTo }),
                       ...(noun.randomTarget === true ? { random: true as const } : {}),
                       ...(noun.differentControllers === true
                         ? { differentControllers: true as const }
@@ -2141,6 +2242,23 @@ function selectorOf(
         rule: noun.rule,
       };
     }
+    // "Each creature with power less than that creature's power" (Mandate of Abaddon, CR 208.1, 608.2c): as above, the engine's `powerLessThan` of the creature.
+    const lessNoun = noun.filter.powerLessThanNoun;
+    if (lessNoun !== undefined) {
+      const refused = gate(noun, ['selector:powerLessThan']);
+      if (refused !== null) return refused;
+      const named = selectorOf(lessNoun, ctx);
+      if (!named.ok) return named;
+      if (named.value.kind !== 'target') return failure(lessNoun, []);
+      const { powerLessThanNoun: _bound, ...rest } = noun.filter;
+      const plain = lowerFilterAt(rest, noun, false);
+      if (!plain.ok) return plain;
+      return {
+        ok: true,
+        value: { kind: 'each', filter: { ...plain.value, powerLessThan: named.value } },
+        rule: noun.rule,
+      };
+    }
     // "Target creature card and all other cards with the same name as that card" (Echoing Return, CR 201.2, 608.2c): the filter names the target by reference, the engine's `sameNameAs`.
     const nameNoun = noun.filter.sameNameAsNoun;
     if (nameNoun !== undefined) {
@@ -2483,6 +2601,13 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
       const blocked = gate(noun, need === undefined ? [] : [need]);
       return blocked ?? ok({ kind: 'triggerDamagedPlayers' });
     }
+    case 'eachControllerOfThose': {
+      // CR 109.4, 102.2 (Sudden Salvation): the opponents who control at least one permanent the effect before this moved onto the battlefield.
+      const blocked = gate(noun, need === undefined ? [] : [need]);
+      return (
+        blocked ?? ok({ kind: 'eachControllerOf', of: { kind: 'moved' }, opponentsOnly: true })
+      );
+    }
     case 'eachPlayerControlling': {
       // CR 102.1, 109.4: the players who control a battlefield permanent like the noun after "who controls"; the filter names no controller (each player is "you" in turn).
       if (noun.of === undefined) return failure(noun, []);
@@ -2740,6 +2865,19 @@ export function recipientOf(
     (noun.det === 'target' && noun.filter.player !== undefined);
   if (asPlayer) return playerSelectorOf(noun, ctx);
   return objectSelectorOf(noun, ctx, options);
+}
+
+/**
+ * "That permanent or player" (Ghyrson Starn, CR 120.2, 603.2): the recipient of the damage that caused a `sourceDealsDamage` trigger, the engine's `triggerDamagedRecipient`.
+ */
+export function triggerDamagedRecipientOf(
+  noun: IrNoun,
+  ctx: LowerContext,
+): LowerResult<TriggerDamagedRecipientSelector> {
+  if (noun.det !== 'triggerDamagedRecipient' || !ctx.damagedRecipient) return failure(noun, []);
+  const blocked = gate(noun, ['selector:triggerDamagedRecipient']);
+  if (blocked !== null) return blocked;
+  return { ok: true, value: { kind: 'triggerDamagedRecipient' }, rule: noun.rule };
 }
 
 /**

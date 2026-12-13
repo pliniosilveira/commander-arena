@@ -7,6 +7,7 @@
 import { CARD_TYPES, type CardType, type Condition } from '@commander-arena/engine';
 import type { IrCondition, IrNoun } from '../ir/types';
 import { lowerAmount } from './amounts';
+import { withoutZone } from './attachments';
 import { type FeatureRef, missingFeatures } from './features';
 import { lowerFilter, playerSelectorOf } from './nouns';
 import { type LowerContext, type LowerFailure, type LowerResult, newContext } from './types';
@@ -485,6 +486,13 @@ export function lowerCondition(
       }
       return ok({ kind: 'triggerPlayerControlsAtLeast', filter: filter.value, count: test.count });
     }
+    case 'defendingPlayerHasMore': {
+      // CR 508.5, 603.4 (Aerial Surveyor): the intervening "if" of the attack trigger of the creature itself, whose defending player is the one it attacks.
+      if (!ctx?.selfAttackTrigger || ctx.interveningCondition !== true) return failure(c, []);
+      const blocked = missingFeatures(['condition:defendingPlayerHasMore']);
+      if (blocked.length > 0) return failure(c, blocked);
+      return ok({ kind: 'defendingPlayerHasMore', stat: test.stat });
+    }
     case 'damagedDealtExcessThisTurn': {
       // CR 120.10, 603.4 (Overclocked Electromancer): the intervening "if" of a trigger about combat damage to a creature, of that creature.
       if (ctx?.combatDamageToCreatureTrigger !== true || ctx.interveningCondition !== true) {
@@ -599,6 +607,18 @@ export function lowerCondition(
       }
       return ok({ kind: 'thisWayAtLeast', what: 'countersPut', count: test.atLeast });
     }
+    case 'returnedOwnNontokenThisWay': {
+      // CR 608.2c, 110.5 (Flood of Tears): "If you return four or more nontoken permanents you control this way": the nontoken permanents of the controller that the `moveToZone` to a hand
+      // before it put there. `validateCard` refuses the count without such a `moveToZone` before it.
+      const blocked = missingFeatures(['condition:thisWayAtLeast']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (test.atLeast < 1) return failure(c, []);
+      return ok({
+        kind: 'thisWayAtLeast',
+        what: 'returnedToHandOwnNontoken',
+        count: test.atLeast,
+      });
+    }
     case 'counterPutOnSelf': {
       // CR 122.6, 603.4 (Wakka): a counter put on the permanent with the ability this turn by anyone, from the turn log.
       const blocked = missingFeatures(['condition:counterPutOnThisThisTurn']);
@@ -663,10 +683,17 @@ export function lowerCondition(
       const blocked = missingFeatures(['condition:cardsInGraveyard']);
       if (blocked.length > 0) return failure(c, blocked);
       const { cmp, value } = test.compare;
+      // CR 404.1, 205.3m (Tomb Tyrant): the kind of card counted, as a filter of cards with no zone.
+      const kind =
+        test.noun === undefined
+          ? undefined
+          : lowerFilter({ ...test.noun, filter: withoutZone(test.noun.filter) });
+      if (kind !== undefined && !kind.ok) return failure(c, []);
       return ok({
         kind: 'cardsInGraveyard',
         compare: { cmp, value },
         ...(test.player === undefined ? {} : { player: test.player }),
+        ...(kind === undefined ? {} : { filter: kind.value }),
       });
     }
     case 'cardsInLibrary': {
@@ -865,6 +892,11 @@ export function lowerCondition(
       const blocked = missingFeatures(['condition:thisMonstrous']);
       return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'thisMonstrous' });
     }
+    case 'thisRenowned': {
+      // "As long as ~ is renowned" (CR 702.112b): the designation of the creature itself.
+      const blocked = missingFeatures(['condition:thisRenowned']);
+      return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'thisRenowned' });
+    }
     case 'thisMatches': {
       // "As long as it's untapped" (stage P29, D-133): this permanent against a filter, read as it is now.
       const blocked = missingFeatures(['condition:thisMatches']);
@@ -889,9 +921,22 @@ export function lowerCondition(
       // amounts a condition reads name no target, X or trigger subject (`validateCard` refuses those).
       const blocked = missingFeatures(['condition:amountIs']);
       if (blocked.length > 0) return failure(c, blocked);
+      const { cmp, value } = test.compare;
+      // CR 404.1, 611.3a (Threshold): "there are seven or more cards in your graveyard" counts no kind of card, so it is the engine's `cardsInGraveyard`, which reads no characteristic and
+      // which a static ability of layer 4 or 7 may therefore have (`amountIs` of a `countOf` may not, CR 613.8).
+      const plainGraveyard =
+        test.amount.kind === 'countOf' &&
+        test.amount.of.other !== true &&
+        test.amount.of.filter.zone === 'graveyard' &&
+        test.amount.of.filter.controller === 'you' &&
+        Object.keys(test.amount.of.filter).every(
+          (k) => k === 'card' || k === 'zone' || k === 'controller' || k === 'raw',
+        );
+      if (plainGraveyard && missingFeatures(['condition:cardsInGraveyard']).length === 0) {
+        return ok({ kind: 'cardsInGraveyard', compare: { cmp, value } });
+      }
       const amount = lowerAmount(test.amount, ctx ?? newContext('ability', []), c.rule);
       if (!amount.ok) return amount;
-      const { cmp, value } = test.compare;
       // CR 402.1, 608.2c (Kozilek, the Great Distortion): "equal to the difference" after "if you have fewer than seven cards in hand" is the number less the cards in hand.
       if (test.fewerThan !== undefined && ctx !== undefined) ctx.comparedHandLimit = test.fewerThan;
       return ok({ kind: 'amountIs', amount: amount.value, compare: { cmp, value } });
@@ -1036,7 +1081,7 @@ export function lowerCondition(
       }
       const id = test.who.ref ?? '';
       // "Put a card exiled with ~ into its owner's graveyard. If it's a land card" (stage P50, D-207): the card the instruction before moved.
-      if (id === 'moved') {
+      if (id === 'moved' || (at.searched !== null && id !== '' && id === at.searched)) {
         const filter = lowerFilter({ ...test.who, det: 'a', filter: test.filter });
         return filter.ok
           ? ok({ kind: 'objectMatches', of: { kind: 'moved' }, filter: filter.value })
@@ -1523,6 +1568,11 @@ export function lowerCondition(
         ? failure(c, blocked)
         : ok({ kind: 'allChose', option: test.option });
     }
+    case 'choicesMatch': {
+      // CR 101.4 (Expert-Level Safe): "if they match", read as the instruction comes up; `validateCard` refuses it without a choice before it.
+      const blocked = missingFeatures(['condition:choicesMatch']);
+      return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'choicesMatch' });
+    }
     case 'voteTied': {
       // CR 701.38a (issue 17): "if the vote is tied": more than one option got the most votes.
       const blocked = missingFeatures(['condition:voteTied']);
@@ -1588,6 +1638,7 @@ export function lowerCondition(
         ...(test.subtypes === undefined ? {} : { subtypes: [...test.subtypes] }),
         ...(test.token === undefined ? {} : { token: test.token }),
         ...(test.other === true ? { other: true as const } : {}),
+        ...(test.opponent === true ? { opponent: true as const } : {}),
       });
     }
     case 'hadCounters':
@@ -1661,6 +1712,19 @@ export function lowerCondition(
       // destroyed (an indestructible one, or one a regeneration shield saved, is not counted); the sentence that offers the destroy checks that the permanents it names are creatures.
       const blocked = missingFeatures(['condition:thisWayAtLeast']);
       if (blocked.length > 0) return failure(c, blocked);
+      // "If an artifact is destroyed this way" (Acolyte Hybrid): the engine counts every permanent the destroy destroyed, so the text may only name targets of that one type (anything
+      // else is refused, never guessed).
+      if (test.type !== undefined) {
+        const targets = ctx?.targets ?? [];
+        if (
+          targets.length === 0 ||
+          !targets.every(
+            (t) => t.what.kind === 'object' && t.what.filter.types?.join() === test.type,
+          )
+        ) {
+          return failure(c, []);
+        }
+      }
       return ok({ kind: 'thisWayAtLeast', what: 'destroyed', count: 1 });
     }
     case 'diesThisWay': {
@@ -1812,6 +1876,8 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:thisEnteredThisTurn',
   // CR 701.37b: "as long as ~ is monstrous".
   'condition:thisMonstrous',
+  // CR 702.112b: "as long as ~ is renowned".
+  'condition:thisRenowned',
   // D-475 (Gisa deck group 1): "a player was dealt combat damage by a Zombie this turn".
   'condition:combatDamagedBy',
   // Galadriel deck group 1: "this is the second time this ability has resolved this turn", "you chose a creature other than ~ as your Ring-bearer".
@@ -1821,4 +1887,5 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:voteMost',
   'condition:voteTied',
   'condition:allChose',
+  'condition:choicesMatch',
 ];

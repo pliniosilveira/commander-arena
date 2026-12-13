@@ -8,8 +8,8 @@ import { objectSelectorOf, playerSelectorOf } from './nouns';
 import type { Lowering } from './types';
 
 /**
- * "Exile it with a hit counter on it." (CR 406.1, 122.1, 400.7j): the engine's `exile` of the permanent a trigger about a permanent is about (the card it became), then `addCounters` on the
- * card that exile made (`moved`, a new object in exile). Only the permanent of such a trigger: any other "it" is not read.
+ * "Exile it with a hit counter on it." (CR 406.1, 122.1, 400.7j): the engine's `exile` of the permanent a trigger about a permanent is about (the card it became) or of the target an earlier
+ * sentence chose, then `addCounters` on the card that exile made (`moved`, a new object in exile). Any other "it" is not read.
  */
 const EXILE_WITH_COUNTER: Lowering<IrClause, Effects> = {
   head: 'exileWithCounter',
@@ -18,12 +18,16 @@ const EXILE_WITH_COUNTER: Lowering<IrClause, Effects> = {
   lower(clause, ctx) {
     const counter = arg(clause, 'counter');
     const what = arg(clause, 'objects');
-    if (counter?.kind !== 'counterSpec' || what?.kind !== 'noun' || ctx.owner === 'spell') {
-      return failure(clause);
-    }
+    if (counter?.kind !== 'counterSpec' || what?.kind !== 'noun') return failure(clause);
     const objects = objectSelectorOf(what, ctx, { triggerSubject: true });
     if (!objects.ok) return objects;
-    if (objects.value.kind !== 'triggerSubject') return failure(clause);
+    // The permanent of a trigger about a permanent (never in a spell: it has no trigger subject), or (Rex, Cyber-Hound, CR 115.1) the target an earlier "choose target ..." sentence named.
+    if (
+      !(objects.value.kind === 'triggerSubject' && ctx.owner !== 'spell') &&
+      objects.value.kind !== 'target'
+    ) {
+      return failure(clause);
+    }
     return {
       ok: true,
       value: [

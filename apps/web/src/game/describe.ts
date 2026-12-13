@@ -774,6 +774,24 @@ export function describeEvent(
         [event.object],
         'CR 701.37',
       );
+    case 'becameRenowned':
+      // CR 702.112a, 702.112b: renown finished; the creature is renowned until it leaves the battlefield.
+      return line(
+        'major',
+        `${label(event.object)} became renowned.`,
+        null,
+        [event.object],
+        'CR 702.112',
+      );
+    case 'becameCrewed':
+      // CR 702.122e: a crew ability of the Vehicle resolved.
+      return line(
+        'major',
+        `${label(event.object)} became crewed.`,
+        null,
+        [event.object],
+        'CR 702.122',
+      );
     case 'connived':
       // CR 701.50f: the draw, the discard and the counter have their own lines; this one says which permanent connived.
       return line(

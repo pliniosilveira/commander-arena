@@ -112,7 +112,8 @@ export function stripAbilityWord(line: string): string {
  * name them. A label is a capitalized phrase of one to six words (letters, apostrophes, hyphens, "!" and "?"; no digit, comma, period, colon, brace or
  * bullet), an em dash with a space on each side and the ability.
  */
-const FLAVOR_LABEL = /^((?:\p{Lu}[\p{L}'’!?-]*|~(?= \p{Lu}))(?: [\p{L}'’!?-]+){0,5}) — (?=\S)/u;
+const FLAVOR_LABEL =
+  /^((?:\p{Lu}[\p{L}'’!?-]*|~(?= \p{Lu}))(?: (?:[\p{L}'’!?-]+|~)){0,5}) — (?=\S)/u;
 
 /**
  * Labels that look like a flavor word and are not (CR 207.2d only covers italic labels without a rules meaning): the head of a mode list
@@ -396,8 +397,28 @@ export function withHalfRounding(line: string): string {
   );
 }
 
+/**
+ * The Motherlode, Excavator (CR 508.5, 608.2c): "destroy target nonbasic land defending player controls, and creatures that player controls without flying can't block this turn": after
+ * a sentence names the defending player, "that player controls" in the same sentence is the same player, so it is read as "defending player controls". Only within one sentence (no period between).
+ */
+function withDefendingThatPlayer(line: string): string {
+  return line.replace(
+    /(defending player controls[^.]*?(?:,| and) [^.]*?)(?<![\p{L}\p{N}])that player controls/giu,
+    '$1defending player controls',
+  );
+}
+
 /** The words before a planeswalker type that say it is a kind of permanent: "each Garruk you control", "another Jace". */
 const PLANESWALKER_TYPE_LEAD = /\b(?:each|another|other|an?|target|all|those) $/iu;
+
+/**
+ * A name that ends in "!" or "?" ("Exile Blood for the Blood God!") closes its own sentence when it ends a line or is followed by a new sentence: the replacement `~` takes the mark with
+ * it, so the full stop is put back. Inside a sentence ("Blood for the Blood God! deals 8 damage") the mark is no full stop and `~` stands alone.
+ */
+function endsSentenceWithName(name: string, after: string): boolean {
+  if (!/[!?]$/u.test(name)) return false;
+  return after === '' || /^(?:\n|[ \t]+\p{Lu})/u.test(after);
+}
 
 export function normalizeOracleText(text: string, options: NormalizeOptions): string {
   let out = granterInQuotes(stripReminderText(text), options);
@@ -409,7 +430,9 @@ export function normalizeOracleText(text: string, options: NormalizeOptions): st
     out = out.replace(re, (match, offset: number) =>
       type && PLANESWALKER_TYPE_LEAD.test(out.slice(Math.max(0, offset - 12), offset))
         ? match
-        : '~',
+        : endsSentenceWithName(name, out.slice(offset + match.length))
+          ? '~.'
+          : '~',
     );
   }
   // A planeswalker "<Name> of <Title>" may be called by its first word ("Narset deals damage ..."), except as the type of a permanent ("a Narset planeswalker").
@@ -430,7 +453,11 @@ export function normalizeOracleText(text: string, options: NormalizeOptions): st
     .split('\n')
     .map((line) =>
       withCardThatIs(
-        withHalfRounding(withLevelBarPeriod(stripAbilityWord(line.replace(/[ \t]+/g, ' ').trim()))),
+        withDefendingThatPlayer(
+          withHalfRounding(
+            withLevelBarPeriod(stripAbilityWord(line.replace(/[ \t]+/g, ' ').trim())),
+          ),
+        ),
       ),
     )
     .filter((line) => line !== '')

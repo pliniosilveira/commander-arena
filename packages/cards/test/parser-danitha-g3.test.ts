@@ -136,9 +136,13 @@ describe('Kor Spiritdancer: "This creature gets +2/+2 for each Aura attached to 
     ]);
   });
 
-  test('a count of attachments is dropped by an effect that cannot bind "it" (SYNTHETIC)', () => {
+  test('the "it" of a trigger about the permanent itself is the permanent: the count is of what is attached to the source (SYNTHETIC)', () => {
+    // Catti-brie of Mithral Hall (CR 301.5, 303.4): an ability whose every event is about `~` has "it" for `~`.
     const parsed = read('When ~ enters, draw a card for each Aura attached to it.', 'creature');
-    expect(parsed.unparsed.length).toBe(1);
+    expect(parsed.unparsed.length).toBe(0);
+    expect(parsed.abilities).toMatchObject([
+      { kind: 'triggered', effect: { kind: 'draw', count: SOURCE_AURAS } },
+    ]);
   });
 
   test('the lowering names the engine feature it needs', () => {

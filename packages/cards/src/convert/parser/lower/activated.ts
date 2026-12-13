@@ -34,6 +34,7 @@ import type {
   IrFilter,
   IrModes,
   IrQuotedAbility,
+  IrSentence,
 } from '../ir/types';
 import { lowerAmount } from './amounts';
 import { amountArg, operand } from './clauses';
@@ -62,7 +63,7 @@ function gate(node: At, needs: readonly FeatureRef[]): LowerFailure | null {
 /** What a mana ability may do besides adding mana (CR 605.1a): damage, a life change or rad counters to you. */
 type Also = Extract<
   Effect,
-  { kind: 'dealDamage' | 'loseLife' | 'gainLife' | 'gainRad' | 'conditional' }
+  { kind: 'dealDamage' | 'loseLife' | 'gainLife' | 'gainRad' | 'conditional' | 'delayedCopy' }
 >;
 
 function isAlso(effect: Effect): effect is Also {
@@ -74,6 +75,9 @@ function isAlso(effect: Effect): effect is Also {
     // Harold and Bob, First Numens (CR 122.1i, 605.3b): "You get two rad counters."
     case 'gainRad':
       return effect.player.kind === 'you';
+    // Magus Lucea Kane (CR 603.7, 605.1a, 707.10): the delayed copy of the next spell or ability with {X} in its cost, made as the mana is added.
+    case 'delayedCopy':
+      return true;
     // Altar of the Pantheon (CR 605.1a): "If you control a God, you gain 1 life.": your own life gain, only when a test on the game holds.
     case 'conditional':
       return (
@@ -276,6 +280,12 @@ function spentRiderOf(clause: IrClause): ManaAbility['spentRider'] | null {
     if (!plainClause(clause)) return null;
     return { spells: { commander: true }, grants: { countersCommanderCasts: true } };
   }
+  // "If this mana is spent to cast a creature spell, that creature enters with an additional +1/+1 counter on it." (Biophagus, CR 106.6, 122.6): the spell is a creature spell.
+  const creatureCounters = clause.args.creatureSpellCounters;
+  if (creatureCounters?.kind === 'number') {
+    if (!plainClause(clause)) return null;
+    return { spells: { types: ['creature'] }, grants: { counters: creatureCounters.value } };
+  }
   // "When you spend this mana to cast a spell or activate an ability, copy that spell or ability. You may choose new targets for the copy." (Sunken Palace, CR 106.6, 603.2, 707.10,
   // 707.10c): any spell, and an activated ability too; the copy may have new targets.
   const orAbility = clause.args.copyAbility;
@@ -443,7 +453,10 @@ function lowerManaAbility(
   const xFromRemoved =
     removesX &&
     spec?.kind === 'manaSpec' &&
-    (spec.what.kind === 'anyCombinationX' || spec.what.kind === 'anyCombinationRemoved') &&
+    (spec.what.kind === 'anyCombinationX' ||
+      spec.what.kind === 'anyCombinationRemoved' ||
+      // Haruspex (CR 106.1b, 107.3): "Remove X +1/+1 counters from ~: Add X mana of any one color": X is the counters the cost removes.
+      spec.what.kind === 'anyOneColorX') &&
     whereOf === undefined;
   if (removesX && !xFromRemoved) return failure(ability);
   // Molten Slagheap: "X mana in any combination of {B} and/or {R}" counts the X of the cost "Remove X ... counters from ~" and nothing else.
@@ -527,7 +540,9 @@ function lowerManaAbility(
     production =
       spec?.kind === 'manaSpec' && spec.what.kind === 'anyCombinationRemoved'
         ? { kind: 'anyCombinationRemoved', counter: removed.counter, colors: spec.what.colors }
-        : { kind: 'anyCombinationRemoved', counter: removed.counter };
+        : spec?.kind === 'manaSpec' && spec.what.kind === 'anyOneColorX'
+          ? { kind: 'anyCombinationRemoved', counter: removed.counter, oneColor: true }
+          : { kind: 'anyCombinationRemoved', counter: removed.counter };
   } else if (
     spec.what.kind === 'thatColor' ||
     spec.what.kind === 'anyOneColorX' ||
@@ -605,11 +620,38 @@ function lowerManaAbility(
     if (mana === undefined) return failure(ability);
     production = { kind: 'perCounterRemoved', mana, counter: cost.counter };
   }
+  // "Add an amount of {B} equal to the sacrificed creature's mana value." (Illuminor Szeras, CR 106.1, 202.3, 605.3b, 701.21a): the fixed mana of one symbol once for each point of mana
+  // value of the permanent the one cost of the ability sacrifices, a kind of permanent (not the permanent itself, `validateCard` refuses that too).
+  const times = add.args.times;
+  const eachSacrificed =
+    times?.kind === 'manaValueOf' && times.of.det === 'sacrificed' && removing.length === 0;
+  if (eachSacrificed) {
+    const gives = costs.value.filter((c) => c.kind === 'sacrifice');
+    const [only] = gives;
+    if (
+      production.kind !== 'fixed' ||
+      production.mana.length !== 1 ||
+      production.times !== undefined ||
+      production.staysUntilEndOfTurn !== undefined ||
+      production.staysUntilEndOfCombat !== undefined ||
+      gives.length !== 1 ||
+      only?.kind !== 'sacrifice' ||
+      'kind' in only.what
+    ) {
+      return failure(ability);
+    }
+    const [mana] = production.mana;
+    if (mana === undefined) return failure(ability);
+    production = { kind: 'perSacrificedManaValue', mana };
+  }
   // "Add {C} for each charge counter on ~." (Quandrix Unlimited group E), "Add {U} for each artifact you control." (Uthros, Titanic Godcore; CR 605.1a, 106.1): the fixed mana as many
   // times as the amount says, read as the ability is activated. An amount that is not a state amount (X, a target) has nothing to read it from, and a cost that gives up a permanent or
   // takes counters off could change the count: neither is read (`validateCard` refuses them too).
   const countsOwnCounters =
-    add.args.times !== undefined && production.kind === 'fixed' && removing.length === 0;
+    add.args.times !== undefined &&
+    production.kind === 'fixed' &&
+    removing.length === 0 &&
+    !eachSacrificed;
   if (countsOwnCounters && production.kind === 'fixed') {
     const times = amountArg(add, 'times', trial);
     if (!times.ok) return times;
@@ -628,7 +670,8 @@ function lowerManaAbility(
     add.args.times !== undefined &&
     production.kind !== 'fixed' &&
     production.kind !== 'anyColorAmount' &&
-    production.kind !== 'perCounterRemoved'
+    production.kind !== 'perCounterRemoved' &&
+    production.kind !== 'perSacrificedManaValue'
   ) {
     return failure(ability);
   }
@@ -693,7 +736,7 @@ function lowerManaAbility(
     ...(spentRider !== undefined &&
     spentRider !== null &&
     typeof spentRider.grants === 'object' &&
-    'countersCommanderCasts' in spentRider.grants
+    ('countersCommanderCasts' in spentRider.grants || 'counters' in spentRider.grants)
       ? (['ability:manaSpentRiderCounters'] as const)
       : []),
     ...(spentRider !== undefined &&
@@ -1449,7 +1492,7 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
   // Primordial Mist (CR 400.7): the cost exiled a permanent, so "that card" of the effect is the card it became in exile.
   const previousExiled = ctx.exiled;
   if (costs.some((c) => c.kind === 'exilePermanent')) ctx.exiled = 'cards';
-  const sentenced = lowerSentences(ability.body.sentences, ctx);
+  const sentenced = lowerSentencesWithSpendOnly(ability.body.sentences, ctx);
   ctx.exiled = previousExiled;
   ctx.activatedBody = false;
   ctx.graveyardSource = false;
@@ -1556,6 +1599,56 @@ function lowerModalActivated(
     ...restrictionFields(restrictions),
   };
   return { ok: true, value: [value], rule: ability.rule };
+}
+
+/**
+ * "Add {R}{R}{R}. Spend this mana only to cast instant or sorcery spells." in an ability that uses the stack (Jaya Ballard's +1; CR 106.6, 605.1a: a loyalty ability is no mana
+ * ability, so its mana is an effect): the sentence after the `addMana` one restricts the mana that sentence added, so it becomes the `spendOnly` of that effect's fixed production
+ * (`ManaProduction.spendOnly`). Only a restriction to spells of some card types is read, which is what the engine's effect carries; anything else says more than that and the
+ * sentence stays unrun. No such pair: the sentences are lowered as they are.
+ */
+function lowerSentencesWithSpendOnly(
+  sentences: readonly IrSentence[],
+  ctx: LowerContext,
+): LowerResult<readonly Effect[]> {
+  const at = sentences.findIndex((s) => s.clauses.some((c) => c.verb === 'spendOnly'));
+  if (at <= 0) return lowerSentences(sentences, ctx);
+  const sentence = sentences[at];
+  const added = sentences[at - 1];
+  const [spendClause] = sentence?.clauses ?? [];
+  const [addClause] = added?.clauses ?? [];
+  if (
+    sentence === undefined ||
+    spendClause === undefined ||
+    addClause === undefined ||
+    sentence.clauses.length !== 1 ||
+    added?.clauses.length !== 1 ||
+    addClause.verb !== 'addMana' ||
+    sentences.filter((s) => s.clauses.some((c) => c.verb === 'spendOnly')).length !== 1
+  ) {
+    return lowerSentences(sentences, ctx);
+  }
+  const only = spendOnlyOf(spendClause);
+  const keys = Object.keys(only ?? {});
+  if (only === null || only === undefined || only.types === undefined || keys.length !== 1) {
+    return lowerSentences(sentences, ctx);
+  }
+  const types = only.types;
+  const rest = sentences.filter((_, i) => i !== at);
+  const lowered = lowerSentences(rest, ctx);
+  if (!lowered.ok) return lowered;
+  const mana = lowered.value.filter(
+    (e) => e.kind === 'addMana' && e.mana.kind === 'fixed' && e.mana.spendOnly === undefined,
+  );
+  if (mana.length !== 1) return failure(spendClause);
+  return {
+    ...lowered,
+    value: lowered.value.map((e) =>
+      e === mana[0] && e.kind === 'addMana' && e.mana.kind === 'fixed'
+        ? { ...e, mana: { ...e.mana, spendOnly: { types } } }
+        : e,
+    ),
+  };
 }
 
 /** An ability with costs and a body: a mana ability when it has that shape, else an activation. */
@@ -1708,6 +1801,7 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'ability:costReducedIf',
   'ability:costReducedBy',
   'ability:costReducedIfTargets',
+  'ability:costReducedByTargetPower',
   'ability:oncePerTurn',
   'ability:activatedXNotZero',
   'ability:activatorOpponents',

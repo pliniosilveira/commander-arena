@@ -47,10 +47,16 @@ describe('validateCard of duringTurn', () => {
     expect(validateCard(watcher({ by: 'any', duringTurn: 'you' }))).toEqual([]);
   });
 
-  test('"opponent" is still only for your first spell', () => {
+  test('"opponent" is for the spells the controller casts', () => {
     const found = validateCard(watcher({ by: 'opponent', duringTurn: 'opponent' }));
     expect(found.some((i) => i.path.endsWith('duringTurn'))).toBe(true);
     expect(validateCard(watcher({ by: 'you', nth: 1, duringTurn: 'opponent' }))).toEqual([]);
+    expect(validateCard(watcher({ by: 'you', duringTurn: 'opponent' }))).toEqual([]);
+    expect(
+      validateCard(watcher({ by: 'you', nth: 2, duringTurn: 'opponent' })).some((i) =>
+        i.path.endsWith('duringTurn'),
+      ),
+    ).toBe(false);
   });
 
   test('an unknown value is refused', () => {
@@ -97,6 +103,41 @@ describe('a cast trigger during your turn', () => {
   });
 
   test('does not trigger for the controller own spell', () => {
+    const g = game(0);
+    g.act(0).cast(GAIN.name, { pay: true });
+    g.passAll();
+    g.expect.life(0, 41);
+    g.expect.invariants();
+  });
+});
+
+describe('a cast trigger of your spells during an opponent turn', () => {
+  // "Whenever you cast a creature spell during an opponent's turn" (CR 603.2, 601.2i): any spell the
+  // controller casts while another player is the active player.
+  const W = watcher({ by: 'you', duringTurn: 'opponent' });
+  const game = (active: 0 | 1) =>
+    scenario()
+      .define(W)
+      .define(GAIN)
+      .seat(0)
+      .battlefield(W.name)
+      .hand(GAIN.name)
+      .battlefield('Island', { count: 2 })
+      .seat(1)
+      .battlefield('Island', { count: 2 })
+      .at('precombatMain', { active, turn: active === 0 ? 1 : 2 })
+      .build();
+
+  test('triggers for your spell cast in an opponent turn', () => {
+    const g = game(1);
+    g.act(1).pass();
+    g.act(0).cast(GAIN.name, { pay: true });
+    g.passAll();
+    g.expect.life(0, 44);
+    g.expect.invariants();
+  });
+
+  test('does not trigger for your spell cast in your own turn', () => {
     const g = game(0);
     g.act(0).cast(GAIN.name, { pay: true });
     g.passAll();

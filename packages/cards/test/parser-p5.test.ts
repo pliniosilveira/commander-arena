@@ -308,10 +308,11 @@ describe('what a gain does not read', () => {
     });
   });
 
-  test('a granted ability in quotes is not a keyword gain', () => {
-    expect(
-      dropped('Target creature gains "When this creature dies, draw a card." until end of turn.'),
-    ).toMatchObject({ reason: 'unrecognised' });
+  test('a granted activated ability in quotes is not a keyword gain', () => {
+    // A granted triggered ability is read by effect.gains-triggered-ability-until-end-of-turn.
+    expect(dropped('Target creature gains "{T}: Draw a card." until end of turn.')).toMatchObject({
+      reason: 'unrecognised',
+    });
   });
 });
 
@@ -570,7 +571,7 @@ describe('flicker: "Exile target creature, then return it to the battlefield und
       dropped(
         "Exile each creature you control, then return them to the battlefield under their owners' control.",
       ),
-    ).toMatchObject({ reason: 'unrecognised' });
+    ).toMatchObject({ reason: 'unboundReference' });
     expect(
       dropped(
         "Exile two target creatures you control, then return those cards to the battlefield under their owners' control.",

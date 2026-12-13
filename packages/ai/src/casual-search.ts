@@ -2,6 +2,7 @@
  * CasualAgent choices of cards from a zone (the `chooseCards` decision): what to find with a
  * library search and what to discard. Heuristics, deliberately simple.
  */
+
 import {
   type Action,
   BASIC_LAND_TYPES,
@@ -16,6 +17,7 @@ import { chooseCardTypeCover } from './casual-card-types';
 import { chooseCardsToLose } from './casual-choices';
 import { chooseCostDiscard, isWardDiscard } from './casual-costs';
 import { chooseAnyNumberToDiscard, chooseBehold } from './casual-dragons';
+import { chooseEnteringExile } from './casual-enters-exile';
 import { chooseEvidenceCover } from './casual-evidence';
 import { chooseFreeCast } from './casual-free';
 import { choosePutOnTop } from './casual-library';
@@ -155,6 +157,37 @@ function chooseDiscardOrSingle(view: GameView, d: ChooseCardsDecision): Action {
 }
 
 /**
+ * "Return any number of other creature cards with total power X or less" and "... total mana value 6 or less" (`move` with `maxTotalPower` or `maxTotalManaValue`, CR 208.1, 202.3):
+ * the set of cards within the limit with the greatest total value (power, or mana value), more cards on a tie; cards worth nothing or less are free, so they are always taken.
+ */
+function chooseWithinTotal(
+  d: ChooseCardsDecision,
+  need: NonNullable<ChooseCardsDecision['maxTotalPower']>,
+): Action {
+  const value = (id: ObjectId): number => need.values[id] ?? 0;
+  const free = d.legal.filter((id) => value(id) <= 0);
+  let room = need.limit - free.reduce((n, id) => n + value(id), 0);
+  const costly = d.legal.filter((id) => value(id) > 0 && value(id) <= room);
+  // Best total reachable by the cards taken so far (a small knapsack over whole values: a graveyard holds few creatures).
+  let best = new Map<number, ObjectId[]>([[0, []]]);
+  for (const id of costly) {
+    const next = new Map(best);
+    for (const [total, taken] of best) {
+      const sum = total + value(id);
+      const had = next.get(sum);
+      if (sum <= room && (had === undefined || had.length < taken.length + 1)) {
+        next.set(sum, [...taken, id]);
+      }
+    }
+    best = next;
+  }
+  room = Math.max(...best.keys());
+  const picked = new Set([...free, ...(best.get(room) ?? [])]);
+  const objects = d.legal.filter((id) => picked.has(id)).slice(0, Math.max(d.max, 0));
+  return { kind: 'chooseCards', objects };
+}
+
+/**
  * "You may put an artifact card from your hand onto the battlefield" and "look at the top six cards, you may reveal an artifact card
  * from among them and put it into your hand" (`move` and `lookTake`, D-139): taking is a gain, so the agent takes as many as it may,
  * the most expensive first (a card costs nothing to put onto the battlefield, and the best of a few looked at is the one to keep).
@@ -249,16 +282,23 @@ export function chooseCardsFromZone(view: GameView, d: ChooseCardsDecision): Act
   if (d.purpose === 'opponentChoice') return chooseCardToSetAside(view, d);
   // CR 608.2d, 402.3 (Extract Brain): the cards of the agent's own hand an opponent will look at and may cast: the cards wanted least, as for a discard.
   if (d.purpose === 'handChoice') return chooseCostDiscard(view, d);
+  // CR 607.2a, 614.12 (Living Lore): the instant or sorcery card exiled as the creature enters: the highest mana value.
+  if (d.purpose === 'entersExile') return chooseEnteringExile(view, d);
   // CR 701.4 (D-151): behold a Dragon; "discard any number of cards" (a discard with no minimum that is no cost).
   if (d.purpose === 'behold') return chooseBehold(view, d);
   if (d.purpose === 'discard' && d.min === 0 && d.forCost !== true && d.orSingle === undefined) {
     return chooseAnyNumberToDiscard(view, d);
   }
+  // CR 208.1, 202.3: "any number of creature cards with total power X or less": the best total that fits.
+  if (d.maxTotalPower !== undefined) return chooseWithinTotal(d, d.maxTotalPower);
+  if (d.maxTotalManaValue !== undefined) return chooseWithinTotal(d, d.maxTotalManaValue);
   // CR 701.59a: "you may collect evidence 8": the cheapest set of graveyard cards that reaches the total mana value.
   if (d.minTotalManaValue !== undefined) return chooseEvidenceCover(d);
   // CR 205.2a: "any number of cards from your graveyard with four or more card types among them": the smallest set that reaches the minimum.
   if (d.minCardTypes !== undefined) return chooseCardTypeCover(view, d);
-  if (d.purpose === 'move' || d.purpose === 'lookTake') return chooseToTake(view, d);
+  if (d.purpose === 'move' || d.purpose === 'lookTake' || d.purpose === 'drawEmpty') {
+    return chooseToTake(view, d);
+  }
   // CR 608.2g (D-145): a spell cast or a card played without paying its cost: always one, the best.
   if (d.purpose === 'cast') return chooseFreeCast(view, d);
   if (d.purpose === 'discard' && d.orSingle !== undefined && d.forCost !== true) {

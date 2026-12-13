@@ -136,8 +136,8 @@ describe('texts that are not Restless Dreams are dropped, never half run (SYNTHE
     'As an additional cost to cast this spell, discard a card.\nReturn X target creature cards from your graveyard to your hand.',
     // an X read by the effect with no cost that announces it
     'Return X target creature cards from your graveyard to your hand.',
-    // "up to X"
-    'As an additional cost to cast this spell, discard X cards.\nReturn up to X target creature cards from your graveyard to your hand.',
+    // "up to X" of another graveyard ("up to X" of your own is read since Dance of the Manse: the slot takes none to X targets)
+    'As an additional cost to cast this spell, discard X cards.\nReturn up to X target creature cards from a graveyard to your hand.',
     // another graveyard
     'As an additional cost to cast this spell, discard X cards.\nReturn X target creature cards from a graveyard to your hand.',
   ])('%s', (text) => {

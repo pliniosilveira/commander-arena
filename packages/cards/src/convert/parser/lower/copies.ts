@@ -100,7 +100,8 @@ export function lowerCopyToken(
       setPt: { power: extra.power, toughness: extra.toughness },
       // Issue 105 (Saheeli, Radiant Creator): "a 5/5 artifact creature in addition to its other types" names no creature type.
       ...(extra.subtypes.length === 0 ? {} : { addSubtypes: [...extra.subtypes] }),
-      addTypes: types,
+      // Haunting Imitation: "it's a Spirit in addition to its other types" names no card type.
+      ...(types.length === 0 ? {} : { addTypes: types }),
       ...(abilities.length === 0 ? {} : { abilities }),
     };
     // Anikthea (CR 707.9b): "a 3/3 black Zombie creature in addition to its other types": the copy is exactly that color.

@@ -32,6 +32,7 @@ import { COUNTER_GROUP_A_NEEDS } from './counter-group-a';
 import { COUNTER_INTELLIGENCE_G2_NEEDS } from './counter-intelligence-g2';
 import { COUNTER_INTELLIGENCE_G3_NEEDS } from './counter-intelligence-g3';
 import { DESTINY_NEEDS } from './destiny';
+import { DIFFERENT_POWERS_NEEDS } from './different-powers';
 import { DRAGON_NEEDS } from './dragons';
 import { EFFECT_LOWERINGS } from './effects';
 import { SEARCH_NEEDS } from './effects-more';
@@ -45,6 +46,7 @@ import { GIDEON_NEEDS } from './gideon';
 import { GRAVEYARD_UNTARGETABLE_NEEDS } from './graveyard-untargetable';
 import { KORVOLD_NEEDS } from './korvold';
 import { registerLateLowerers } from './late';
+import { LEAVES_RETURN_THIS_CARD_NEEDS } from './leaves-return-this-card';
 import { LEGENDS_LEGACY_NEEDS } from './legends-legacy';
 import { LIMIT_BREAK_G1_NEEDS } from './limit-break-g1';
 import { LOCKE_NEEDS } from './locke';
@@ -74,6 +76,7 @@ import { THEN_MAY_RETURN_NEEDS } from './then-may-return';
 import { lowerTriggered, TRIGGER_NEEDS } from './triggers';
 import { TROYAN_G4_NEEDS } from './troyan-g4';
 import type { FaceCosts, LowerContext, LowerResult, SpellParts } from './types';
+import { VEHICLE_ANIMATE_NEEDS } from './vehicle-animate';
 import { VOTE_PERMANENTS_NEEDS } from './vote-permanents';
 import { WIN_GAME_NEEDS } from './win-game';
 
@@ -227,12 +230,15 @@ export const DECLARED_NEEDS: readonly FeatureRef[] = [
     ...AURA_GRAVEYARD_NEEDS,
     ...LIMIT_BREAK_G1_NEEDS,
     ...COUNTER_BLITZ_G_NEEDS,
+    ...LEAVES_RETURN_THIS_CARD_NEEDS,
     ...ENTERS_EMBLEM_NEEDS,
     ...COUNTER_GROUP_A_NEEDS,
     ...AVENGERS_STATICS_NEEDS,
     ...COUNTER_INTELLIGENCE_G2_NEEDS,
     ...COUNTER_INTELLIGENCE_G3_NEEDS,
     ...BERSERKER_NEEDS,
+    ...DIFFERENT_POWERS_NEEDS,
+    ...VEHICLE_ANIMATE_NEEDS,
     ...DRAGON_NEEDS,
     ...TROYAN_G4_NEEDS,
     ...KORVOLD_NEEDS,

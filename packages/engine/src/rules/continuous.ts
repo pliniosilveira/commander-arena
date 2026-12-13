@@ -643,7 +643,8 @@ export function runRestrictGroup(
     id: `ce${timestamp}`,
     timestamp,
     objects: [],
-    until: 'endOfTurn',
+    // CR 511.3 (End of Combat Step): "this combat" lasts until the end of combat step ends.
+    until: node.duration === 'thisCombat' ? 'endOfCombat' : 'endOfTurn',
     change: {
       kind: 'groupRestriction',
       filter: node.creatures,
@@ -817,11 +818,15 @@ export function runRequireObjectsAttackPlayer(
       id: `ce${timestamp}`,
       timestamp,
       objects: [id],
-      until: {
-        kind: 'turnEnd',
-        seat: ctx.controller,
-        turnsTaken: (next.seats[ctx.controller]?.turnsTaken ?? 0) + 1,
-      },
+      // "This turn" (Ravener, CR 514.2): until the cleanup step; the other wording lasts through the end of the controller's next turn (CR 611.2a).
+      until:
+        node.duration === 'untilEndOfTurn'
+          ? 'endOfTurn'
+          : {
+              kind: 'turnEnd',
+              seat: ctx.controller,
+              turnsTaken: (next.seats[ctx.controller]?.turnsTaken ?? 0) + 1,
+            },
       change: { kind: 'mustAttackPlayer', seat: player },
     });
   }

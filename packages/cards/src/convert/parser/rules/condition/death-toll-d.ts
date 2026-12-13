@@ -7,34 +7,49 @@ import type { IrCondition, IrNoun } from '../../ir/types';
 import { defineRule } from '../registry';
 
 /**
- * `condition.destroyed-this-way`: "a creature is destroyed this way" (CR 608.2c: what the instruction before it did, CR 701.8: the permanent was destroyed; one that was not (it is
+ * `condition.destroyed-this-way`: "a creature is destroyed this way", "an artifact is destroyed this way" (CR 608.2c: what the instruction before it did, CR 701.8: the permanent was destroyed; one that was not (it is
  * indestructible, or a regeneration shield replaced the destruction) does not count). The engine's `thisWayAtLeast` of `destroyed`. Only after a destroy of the same text, which the
  * lowering checks.
  */
 export const CONDITION_DESTROYED_THIS_WAY = defineRule<IrCondition>({
   id: 'condition.destroyed-this-way',
   family: 'condition',
-  leading: ['a'],
+  leading: ['a', 'an'],
   cites: ['CR 608.2c (Resolving Spells and Abilities)', 'CR 701.8 (Destroy)'],
-  examples: ['a creature is destroyed this way', 'A creature is destroyed this way'],
+  examples: [
+    'a creature is destroyed this way',
+    'A creature is destroyed this way',
+    // Acolyte Hybrid: the artifact its target was.
+    'an artifact is destroyed this way',
+  ],
   rejects: [
     'a creature was destroyed this way',
     'a creature is destroyed',
     'a creature is destroyed this turn',
     'a land is destroyed this way',
+    'an artifact was destroyed this way',
+    'an artifact is destroyed this turn',
+    'artifacts are destroyed this way',
+    'a artifact is destroyed this way',
+    'an creature is destroyed this way',
     'a creature is exiled this way',
     'two creatures are destroyed this way',
     'a creature is destroyed this way and',
     'creatures are destroyed this way',
   ],
   parse: (ctx, pos) => {
-    const r = pattern(/a creature is destroyed this way(?![\p{L}\p{N}])/iu)(ctx, pos);
+    const r = pattern(/(?:a creature|an artifact) is destroyed this way(?![\p{L}\p{N}])/iu)(
+      ctx,
+      pos,
+    );
     if (!r.ok) return r;
     return {
       ok: true,
       value: {
         kind: 'condition',
-        test: { kind: 'destroyedThisWay' },
+        test: /artifact/iu.test(r.value[0])
+          ? { kind: 'destroyedThisWay', type: 'artifact' as const }
+          : { kind: 'destroyedThisWay' },
         span: { start: pos, end: r.pos },
         rule: 'condition.destroyed-this-way',
       },

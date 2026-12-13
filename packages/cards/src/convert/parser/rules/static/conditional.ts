@@ -51,6 +51,8 @@ const STATIC_CONDITIONS = [
   'condition.attached-to',
   // Stage P68 (D-229): "there are fewer than eight cards in your graveyard".
   'condition.cards-in-graveyard',
+  // "there are seven or more cards in your graveyard" (CR 404.1, 611.3a): lowered to the engine's `cardsInGraveyard` when it counts no kind of card (`lowerCondition`).
+  'condition.amount-count',
   // CR 205.2a (delirium): "there are four or more card types among cards in your graveyard".
   'condition.card-types-among',
   // Issue 25 (D-331): "there are no cards in your library".
@@ -68,6 +70,8 @@ const STATIC_CONDITIONS = [
   'condition.this-entered-this-turn',
   // Fleecemane Lion (CR 701.37b): "~ is monstrous".
   'condition.this-monstrous',
+  // Honored Hierarch (CR 702.112b): "~ is renowned".
+  'condition.this-renowned',
   // Lyse Hext (CR 601.2i, 611.3a): "you've cast two or more noncreature spells this turn", a read of the turn log.
   'condition.spells-cast-this-turn',
   // Captain Mar-Vell (CR 601.2i, 102.2): "an opponent has cast a spell this turn", a read of the turn log.
@@ -353,7 +357,17 @@ const CAST_FROM_GRAVEYARD_UNIT: Parser<StaticUnit> = (ctx, pos) => {
         )
       : null;
   const discard = discarding?.ok ? 1 : undefined;
-  if (orExile && (paying.ok || blitz.ok || discard !== undefined)) return fail(ctx, pos);
+  // Helbrute (CR 601.2b, 118.8): "... by exiling another creature card from your graveyard in addition to paying its other costs".
+  const exiling =
+    !paying.ok && !blitz.ok && !discarding?.ok
+      ? pattern(
+          /\s+by exiling another creature card from your graveyard in addition to paying its other costs(?![\p{L}\p{N}])/iu,
+        )(ctx, r.pos)
+      : null;
+  const exileCreatureCard = exiling?.ok ? true : undefined;
+  if (orExile && (paying.ok || blitz.ok || discard !== undefined || exileCreatureCard === true)) {
+    return fail(ctx, pos);
+  }
   const span = { start: pos, end: pos + 'you may cast this card'.length };
   return {
     ok: true,
@@ -374,6 +388,7 @@ const CAST_FROM_GRAVEYARD_UNIT: Parser<StaticUnit> = (ctx, pos) => {
           ...(symbols === undefined ? {} : { cost: symbols }),
           ...(using === undefined ? {} : { using }),
           ...(discard === undefined ? {} : { discard }),
+          ...(exileCreatureCard === true ? { exileCreatureCard: true as const } : {}),
           ...(orExile ? { orExile: true as const } : {}),
         },
       ],
@@ -384,7 +399,9 @@ const CAST_FROM_GRAVEYARD_UNIT: Parser<StaticUnit> = (ctx, pos) => {
         ? blitz.pos
         : discarding?.ok
           ? discarding.pos
-          : r.pos,
+          : exiling?.ok
+            ? exiling.pos
+            : r.pos,
   };
 };
 
@@ -594,6 +611,23 @@ export const STATIC_CONDITIONAL_PREFIX = defineRule<IrStatic>({
         pos: tax.pos,
       };
     }
+    // Convergence of Dominion (CR 601.2f, 611.3a): "As long as you control your commander, activated abilities of cards in your graveyard cost {2} less to activate. This effect can't reduce ...".
+    const graveyardCost = family<IrStatic>('static', {
+      only: ['static.graveyard-ability-cost-reduction-floor'],
+    })(ctx, at);
+    if (graveyardCost.ok) {
+      if (condition === undefined) return fail(ctx, at);
+      return {
+        ok: true,
+        value: {
+          ...graveyardCost.value,
+          condition,
+          span: { start: pos, end: graveyardCost.pos },
+          rule: 'static.conditional-prefix',
+        },
+        pos: graveyardCost.pos,
+      };
+    }
     // D-427: after a condition about the host of an attachment, "it" is that permanent.
     const via = hostWordOf(condition);
     // Issue 145: after a condition about the counters on ~, "it" is ~.
@@ -603,6 +637,7 @@ export const STATIC_CONDITIONAL_PREFIX = defineRule<IrStatic>({
       condition?.rule === 'condition.this-enchanted-by-count' ||
       // Fleecemane Lion: after "As long as ~ is monstrous", "it" is ~.
       condition?.rule === 'condition.this-monstrous' ||
+      condition?.rule === 'condition.this-renowned' ||
       // Beast, Erudite Aerialist: after "As long as you've put one or more +1/+1 counters on ~ this turn", "he" (or "it") is ~.
       condition?.rule === 'condition.you-put-counters-on-self-this-turn' ||
       (condition?.rule === 'condition.this-has-counter' &&
@@ -804,6 +839,8 @@ export const STATIC_CAST_FROM_GRAVEYARD = defineRule<IrStatic>({
     'You may cast this card from your graveyard using its blitz ability.',
     // Dragon Man (CR 601.2b, 118.8): one card of the hand discarded as an additional cost.
     'You may cast this card from your graveyard by discarding a card in addition to paying its other costs.',
+    // Helbrute (CR 601.2b, 118.8): another creature card of the graveyard exiled as an additional cost.
+    'You may cast this card from your graveyard by exiling another creature card from your graveyard in addition to paying its other costs.',
     // Squee, the Immortal: the permission works in exile too.
     'You may cast this card from your graveyard or from exile.',
   ],
@@ -823,6 +860,8 @@ export const STATIC_CAST_FROM_GRAVEYARD = defineRule<IrStatic>({
     'You may cast this card from your graveyard by discarding a card in addition to paying its other costs',
     'You may cast this card from your graveyard by discarding two cards in addition to paying its other costs.',
     'You may cast this card from your graveyard by discarding a card.',
+    'You may cast this card from your graveyard by exiling another creature card from your graveyard in addition to paying its other costs',
+    'You may cast this card from your graveyard by exiling a creature card from your graveyard in addition to paying its other costs.',
     'You may cast this card from your graveyard by discarding a card in addition to paying its other costs and paying {1}.',
   ],
   parse: (ctx, pos) => {

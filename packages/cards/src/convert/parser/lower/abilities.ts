@@ -35,6 +35,7 @@ import { lowerCost } from './costs';
 import { lowerEntersRemoveCounters, lowerEntersRollDice } from './counter-blitz-g';
 import { lowerClause } from './effects';
 import { lowerEntersEmblem } from './enters-emblem';
+import { lowerEntersExile } from './enters-exile';
 import { type FeatureRef, missingFeatures } from './features';
 import { lowerKickerAndOr } from './kicker-and-or';
 import { lowerModes } from './modal';
@@ -95,6 +96,7 @@ const KEYWORD_RULE = {
   ninjutsu: 'keyword.ninjutsu',
   transmute: 'keyword.transmute',
   outlast: 'keyword.outlast',
+  fortify: 'keyword.fortify',
 } as const;
 
 type CostedKeyword =
@@ -122,7 +124,8 @@ type CostedKeyword =
   | 'plot'
   | 'ninjutsu'
   | 'transmute'
-  | 'outlast';
+  | 'outlast'
+  | 'fortify';
 
 /**
  * "Cycling {2}" (CR 702.29a), "Equip {1}" (CR 702.6a), "Kicker {2}" (CR 702.33a), "Multikicker {2}"
@@ -315,7 +318,8 @@ function lowerCostedKeyword(
       ability.quality !== undefined ||
       ability.commanderOnly === true ||
       ability.legendaryOnly === true ||
-      ability.costReducedIf !== undefined
+      ability.costReducedIf !== undefined ||
+      ability.costReducedByTargetPower === true
     ) {
       return failure(ability);
     }
@@ -398,7 +402,8 @@ function lowerCostedKeyword(
     name === 'plot' ||
     name === 'ninjutsu' ||
     name === 'transmute' ||
-    name === 'outlast'
+    name === 'outlast' ||
+    name === 'fortify'
       ? ['mana']
       : // CR 702.84a, 107.14 (Salvation Colossus, issue 114): "Unearth—Pay eight {E}." is paid with energy counters.
         name === 'unearth'
@@ -473,6 +478,14 @@ function lowerCostedKeyword(
     if (!lowered.ok) return lowered;
     costReducedIf = { generic: amount.value, condition: lowered.value };
   }
+  // "Equip {10}. This ability costs {X} less to activate, where X is the power of the creature it targets." (Belt of Giant Strength, CR 601.2c, 601.2f): an equip with a mana cost.
+  if (ability.costReducedByTargetPower === true) {
+    if (name !== 'equip' || cost.value.kind !== 'mana' || costReducedIf !== undefined) {
+      return failure(ability);
+    }
+    const power = gate(ability, ['ability:costReducedByTargetPower']);
+    if (power !== null) return power;
+  }
   return {
     ok: true,
     value: [
@@ -482,6 +495,7 @@ function lowerCostedKeyword(
           kind: name,
           cost: [cost.value],
           ...(costReducedIf === undefined ? {} : { costReducedIf }),
+          ...(ability.costReducedByTargetPower === true ? { costReducedByTargetPower: true } : {}),
           ...(ability.quality === undefined
             ? {}
             : { restriction: { subtypes: [ability.quality] } }),
@@ -674,6 +688,11 @@ function lowerNumbered(
     | 'mobilize'
     | 'fabricate'
     | 'afterlife'
+    | 'soulshift'
+    | 'modular'
+    | 'fading'
+    | 'rampage'
+    | 'renown'
     | 'graft'
     | 'bloodthirst'
     | 'bushido'
@@ -929,6 +948,7 @@ export function lowerKeyword(
     ability.name === 'ninjutsu' ||
     ability.name === 'transmute' ||
     ability.name === 'outlast' ||
+    ability.name === 'fortify' ||
     ability.name === 'ward'
   ) {
     return lowerCostedKeyword(ability, ability.name);
@@ -963,6 +983,11 @@ export function lowerKeyword(
     ability.name === 'mobilize' ||
     ability.name === 'fabricate' ||
     ability.name === 'afterlife' ||
+    ability.name === 'soulshift' ||
+    ability.name === 'modular' ||
+    ability.name === 'fading' ||
+    ability.name === 'rampage' ||
+    ability.name === 'renown' ||
     ability.name === 'graft' ||
     ability.name === 'bloodthirst' ||
     ability.name === 'bushido' ||
@@ -1078,6 +1103,8 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     }) as const;
   // Counter Blitz deck, group G (Sin, Unending Cataclysm): two abilities from one line.
   if (event.verb === 'entersRemoveCounters') return lowerEntersRemoveCounters(ability);
+  // Living Lore (CR 614.12, 607.2a): "As ~ enters, exile an instant or sorcery card from your graveyard."
+  if (event.verb === 'entersExile') return lowerEntersExile(ability);
   // Neverwinter Hydra: two abilities from one line as well.
   if (event.verb === 'entersRollDice') return lowerEntersRollDice(ability);
   // Tibalt, Cosmic Impostor: "As ~ enters, you get an emblem with ...".
@@ -1281,6 +1308,13 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'lifeGainDouble' });
   }
+  if (event.verb === 'lifeGainToLoss') {
+    if (event.condition !== undefined || Object.keys(event.args).length > 0)
+      return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:lifeGainToLoss']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'lifeGainToLoss', players: 'opponents' });
+  }
   if (event.verb === 'energyGainDouble') {
     // CR 107.14, 614.1a (Aether Refinery): every getting of energy of the controller is doubled.
     if (event.condition !== undefined || Object.keys(event.args).length > 0)
@@ -1322,6 +1356,20 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (event.condition === undefined) return built({ kind: 'skipDraw' });
     const when = lowerCondition(event.condition);
     return when.ok ? built({ kind: 'skipDraw', while: when.value }) : when;
+  }
+  if (event.verb === 'emptyLibraryDrawReturn') {
+    // CR 614.11, 121.6a (Out of the Tombs): every draw of the controller with an empty library returns a card of the kind from their graveyard, or they lose.
+    const cards = event.args.cards;
+    if (cards?.kind !== 'noun' || event.condition !== undefined) return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:emptyLibraryDrawReturn']);
+    if (blocked !== null) return blocked;
+    const lowered = lowerFilter(cards);
+    if (!lowered.ok) return lowered;
+    const { zone, controller, owner, ...filter } = lowered.value;
+    void zone;
+    void controller;
+    void owner;
+    return built({ kind: 'emptyLibraryDrawReturn', filter });
   }
   if (event.verb === 'keepOneLoyalty') {
     // CR 614.1a, 120.3c (Deification): the damage dealt to the planeswalkers of the controller removes all but one loyalty counter instead of all of them.
@@ -1522,6 +1570,7 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
         : (['ability:copyEntersFromGraveyard'] as const)),
       ...(event.args.exileTwo === undefined ? [] : (['ability:copyEntersExilesTwo'] as const)),
       ...(event.args.addTypes === undefined ? [] : (['ability:copyEntersAddsTypes'] as const)),
+      ...(event.args.setTypes === undefined ? [] : (['ability:copyEntersSetsTypes'] as const)),
       ...(event.args.addStatic === undefined ? [] : (['ability:copyEntersAddsStatics'] as const)),
       ...(event.args.tapped === undefined ? [] : (['ability:copyEntersTapped'] as const)),
       ...(event.args.addTriggered === undefined
@@ -1553,6 +1602,36 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       const word = keywordKind(name);
       if (word === undefined || !isGrantable(word)) return failure(ability);
       gains.push(plainKeyword(word));
+    }
+    // CR 702.122a, 707.9b (Imposter Mech): "except it's a Vehicle artifact with crew 3": the Crew ability the copy has, part of its copiable values.
+    const crewPower = event.args.crew;
+    if (crewPower !== undefined) {
+      const crewGate = gate(ability, ['keyword:crew']);
+      if (crewGate !== null) return crewGate;
+      if (
+        crewPower.kind !== 'number' ||
+        !Number.isSafeInteger(crewPower.value) ||
+        crewPower.value < 1
+      ) {
+        return failure(ability);
+      }
+      gains.push({ kind: 'crew', power: crewPower.value });
+    }
+    // CR 707.9b, 205.1a (Imposter Mech): "except it's a Vehicle artifact ... and it loses all other card types": the card types the copy has instead of the ones it copies, and the
+    // subtype of one of them it is.
+    const setTypesList = event.args.setTypes;
+    if (
+      setTypesList !== undefined &&
+      (setTypesList.kind !== 'typeList' ||
+        setTypesList.additive === true ||
+        setTypesList.colors !== undefined ||
+        setTypesList.cardTypes === undefined ||
+        setTypesList.cardTypes.length === 0 ||
+        !setTypesList.cardTypes.every((t) => (CARD_TYPES as readonly string[]).includes(t)) ||
+        event.args.exceptTypes !== undefined ||
+        event.args.addTypes !== undefined)
+    ) {
+      return failure(ability);
     }
     // CR 707.9b, 205.4a, 122.6 (Moritte of the Frost): "except it's legendary and snow in addition to its other types and, if it's a creature, it enters with two additional +1/+1
     // counters on it and has changeling": supertypes of the copy, and the counters and keywords only a copy that is a creature gets.
@@ -1663,6 +1742,14 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
         : {}),
       ...(gains.length > 0 ? { gains } : {}),
       ...(exceptTypes?.kind === 'typeList' ? { addSubtypes: [...exceptTypes.subtypes] } : {}),
+      ...(setTypesList?.kind === 'typeList' && setTypesList.cardTypes !== undefined
+        ? {
+            setTypes: setTypesList.cardTypes as CardType[],
+            ...(setTypesList.subtypes.length > 0
+              ? { addSubtypes: [...setTypesList.subtypes] }
+              : {}),
+          }
+        : {}),
       ...(fromGraveyard ? { fromGraveyard: true as const } : {}),
       // CR 614.12, 707.9b, 122.6: "... a number of additional +1/+1 counters on it equal to the power of the other card".
       ...(exileTwo ? { exileTwoFromGraveyards: { counter: '+1/+1' } } : {}),
@@ -2141,6 +2228,24 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
         count: { kind: 'sum', of: parts },
       });
     }
+    // "enters with two +1/+1 counters on it for each time you've cast your commander from the command zone this game" (The Swarmlord, CR 903.8, 614.12): read as it enters.
+    if (count?.kind === 'commanderCasts') {
+      if (count.player !== undefined) return failure(ability);
+      const blocked = gate(ability, [
+        'ability:replacement',
+        'replacement:entersWithCounters',
+        'amount:commanderCasts',
+      ]);
+      if (blocked !== null) return blocked;
+      return entry({
+        kind: 'entersWithCounters',
+        counter: counter.name,
+        count:
+          count.times === undefined
+            ? { kind: 'commanderCasts' }
+            : { kind: 'commanderCasts', times: count.times },
+      });
+    }
     // "enters with a charge counter on it for each time it was kicked" (D-254, CR 702.33c, 614.1c): the kicks of the spell it came from.
     if (count?.kind === 'timesKicked') {
       const blocked = gate(ability, [
@@ -2155,10 +2260,13 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
         count: { kind: 'timesKicked' },
       });
     }
+    // "enters with a number of +1/+1 counters on it equal to the amount of mana spent to cast it" (Kurbis, CR 601.2h, 614.12): the mana spent in all.
     // "enters with a +1/+1 counter on it for each color of mana spent to cast it" (Converge, CR 105.1, 601.2h, 614.12): the colors of the mana spent on the spell the permanent
     // came from, counted as it enters. Only the colors of the permanent itself ("it" or "~"), nothing of another spell.
     if (count?.kind === 'manaSpent') {
-      if (count.colors !== true || (count.who !== 'it' && count.who !== 'self')) {
+      if (count.who !== 'it' && count.who !== 'self') return failure(ability);
+      // Only the whole amount of mana spent or its colors; the source filters (artifact, snow) are not read as a count of counters.
+      if (count.colors !== true && (count.fromType !== undefined || count.snow === true)) {
         return failure(ability);
       }
       const blocked = gate(ability, [
@@ -2170,7 +2278,7 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       return entry({
         kind: 'entersWithCounters',
         counter: counter.name,
-        count: { kind: 'manaSpent', colors: true },
+        count: count.colors === true ? { kind: 'manaSpent', colors: true } : { kind: 'manaSpent' },
       });
     }
     if (count?.kind !== 'number') return failure(ability);
@@ -2238,6 +2346,12 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:mobilize',
   'keyword:fabricate',
   'keyword:afterlife',
+  'keyword:soulshift',
+  'keyword:modular',
+  'keyword:fading',
+  'keyword:rampage',
+  'keyword:renown',
+  'keyword:ingest',
   'keyword:graft',
   'keyword:bloodthirst',
   'keyword:partnerWith',
@@ -2277,6 +2391,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:ninjutsu',
   'keyword:transmute',
   'keyword:outlast',
+  'keyword:fortify',
   'keyword:echo',
   'keyword:cumulativeUpkeep',
   'keyword:ward',
@@ -2298,8 +2413,10 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:asEntersChoose',
   'replacement:asEntersRemoveCounters',
   'replacement:asEntersRollDice',
+  'replacement:asEntersExile',
   'replacement:entersAsCopy',
   'replacement:skipDraw',
+  'replacement:emptyLibraryDrawReturn',
   'replacement:keepOneLoyalty',
   'replacement:tokensInstead',
   'replacement:countersPlus',

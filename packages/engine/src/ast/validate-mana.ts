@@ -113,6 +113,11 @@ export function checkManaProduction(mp: ManaProduction, path: string, out: Out):
     case 'anyCombinationAmount': // so is this one
     case 'anyCombinationTapped': // paired with the cost that taps X permanents (validate-mana-ability.ts)
       break;
+    case 'perSacrificedManaValue': // paired with the cost that sacrifices a kind of permanent (validate-mana-ability.ts)
+      if (!isOneOf(mp.mana, MANA_COLORS)) {
+        issue(out, `${path}.mana`, `unknown mana color ${JSON.stringify(mp.mana)}`);
+      }
+      break;
     case 'perCounterRemoved': // paired with the cost that removes any number of counters (validate-mana-ability.ts)
     case 'anyCombinationRemoved': // so is this one
       if (mp.kind === 'perCounterRemoved' && !isOneOf(mp.mana, MANA_COLORS)) {
@@ -120,6 +125,11 @@ export function checkManaProduction(mp: ManaProduction, path: string, out: Out):
       }
       if (typeof mp.counter !== 'string' || mp.counter === '') {
         issue(out, `${path}.counter`, 'counter name must be non-empty');
+      }
+      if (mp.kind === 'anyCombinationRemoved' && mp.oneColor !== undefined) {
+        if (mp.oneColor !== true || mp.colors !== undefined) {
+          issue(out, `${path}.oneColor`, 'oneColor is true and is not written with colors');
+        }
       }
       // "in any combination of {B} and/or {R}": two to four different colors of the five.
       if (mp.kind === 'anyCombinationRemoved' && mp.colors !== undefined) {
@@ -270,6 +280,9 @@ export function checkByEffectsAlso(e: Effect, path: string, out: Out): void {
     case 'revealTopBranches':
       if (!['eachPlayer', 'you'].includes(kindOf(e.player) ?? '')) {
         issue(out, `${path}.player`, 'the libraries revealed are those of each player or yours');
+      }
+      if (e.ifNoMatch !== undefined) {
+        issue(out, `${path}.ifNoMatch`, 'a mana ability has no ifNoMatch');
       }
       (Array.isArray(e.branches) ? e.branches : []).forEach((branch, i) => {
         if (branch.to !== undefined || branch.onMatch === undefined) {

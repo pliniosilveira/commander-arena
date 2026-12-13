@@ -240,6 +240,22 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
           issue(out, `${path}.costReducedIf`, 'only a mana cost can be reduced');
         }
       }
+      // Belt of Giant Strength (CR 601.2f, 702.6a): the reduction by the power of the target; the keyword's own ability targets a creature.
+      if (k.costReducedByTargetPower !== undefined) {
+        if (k.costReducedByTargetPower !== true) {
+          issue(out, `${path}.costReducedByTargetPower`, 'the reduction is `true`');
+        }
+        if (!Array.isArray(k.cost) || !k.cost.some((c) => c?.kind === 'mana')) {
+          issue(out, `${path}.costReducedByTargetPower`, 'only a mana cost can be reduced');
+        }
+        if (k.orCost !== undefined) {
+          issue(
+            out,
+            `${path}.orCost`,
+            'an equip ability with another way to pay has no cost reduction',
+          );
+        }
+      }
       // D-220 (CR 702.6c): "Equip Wizard {1}": a filter of the creature to attach to; no zone, no owner, no combat, no tapped state.
       if (k.restriction !== undefined) {
         checkFilter(k.restriction, `${path}.restriction`, out);
@@ -307,7 +323,7 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
         break;
       }
       // D-376 (CR 702.16a): "the chosen card type" is read from the permanent's own choice (the card must ask it, `validate-chosen.ts`); named card types are checked.
-      if (k.from === 'chosenCardType') break;
+      if (k.from === 'chosenCardType' || k.from === 'chosenCreatureType') break;
       // D-652 (CR 702.16a, 607.2d): "the chosen color", and "this effect doesn't remove this Aura" as a flag; the card must ask the color (`validate-chosen.ts`).
       if (k.from === 'chosenColor') {
         if (k.exceptSource !== undefined && k.exceptSource !== true) {
@@ -359,6 +375,7 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
     case 'fear':
     case 'intimidate':
     case 'shadow':
+    case 'horsemanship':
     case 'flying':
     case 'firstStrike':
     case 'doubleStrike':
@@ -534,6 +551,16 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
         if (times !== undefined && (!isCount(times) || times < 2)) {
           issue(out, `${path}.count.times`, 'the multiple of X is an integer of 2 or more');
         }
+      } else if (kindOf(r.count) === 'commanderCasts') {
+        // The Swarmlord (CR 903.8): the times the controller cast their commanders from the command zone, times 1 (absent) or an integer of 2 or more.
+        const times = (r.count as { times?: unknown }).times;
+        if (times !== undefined && (!isCount(times) || times < 2)) {
+          issue(
+            out,
+            `${path}.count.times`,
+            'the multiple of the commander casts is an integer of 2 or more',
+          );
+        }
       } else if (kindOf(r.count) === 'diceTotalAsEntered') {
         // Neverwinter Hydra: the total of the dice rolled as it entered; the face must roll them (below).
       } else if (kindOf(r.count) === 'countersRemovedAsEntered') {
@@ -606,6 +633,19 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
       if (r.all !== undefined && r.all !== true) issue(out, `${path}.all`, 'all is true or absent');
       break;
     }
+    case 'asEntersExile': {
+      // CR 614.12, 406.3 (Living Lore): the cards are those of the graveyard of the controller, so the filter names neither a zone nor a controller nor an owner.
+      checkFilter(r.filter, `${path}.filter`, out);
+      const f = r.filter as { zone?: unknown; controller?: unknown; owner?: unknown } | undefined;
+      if (f?.zone !== undefined || f?.controller !== undefined || f?.owner !== undefined) {
+        issue(
+          out,
+          `${path}.filter`,
+          "the cards are those of the controller's graveyard: no zone, controller or owner",
+        );
+      }
+      break;
+    }
     case 'asEntersChoose':
       // CR 614.12a (D-100): what is chosen is a creature type or a color; D-151: or a name from a list the card gives; D-376: or a card type.
       if (
@@ -654,6 +694,7 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
             f.attackingOpponents !== undefined ||
             f.attackingOrBlocking !== undefined ||
             f.blocking !== undefined ||
+            f.blockingAttached !== undefined ||
             f.unblocked !== undefined,
         )
       ) {
@@ -793,6 +834,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
             f.keywords !== undefined ||
             f.notKeywords !== undefined ||
             f.noManaAbilities !== undefined ||
+            f.hasManaAbility !== undefined ||
             f.targetsObject !== undefined ||
             f.abilitySource !== undefined ||
             readsCombatOrSource(f),
@@ -913,6 +955,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
             f.keywords !== undefined ||
             f.notKeywords !== undefined ||
             f.noManaAbilities !== undefined ||
+            f.hasManaAbility !== undefined ||
             f.targetsObject !== undefined ||
             readsCombatOrSource(f),
         )
@@ -974,11 +1017,11 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       break;
     case 'grantEnergyAlternative':
       // CR 118.9, 107.14 (issue 105): "You may pay eight {E} rather than pay the mana cost for permanent spells you cast": a whole number of one or more, for the spells of the controller.
-      if (!isCount(s.energy) || (s.energy < 1 && !(s.energy === 0 && s.oncePerTurn === true))) {
+      if (!isCount(s.energy)) {
         issue(
           out,
           `${path}.energy`,
-          'the energy paid is a whole number of one or more (0 only for a grant once each turn: {0} is paying nothing)',
+          'the energy paid is a whole number (0 for "{0} rather than pay the mana cost": paying nothing)',
         );
       }
       if (s.from !== undefined && s.from !== 'hand' && s.from !== 'exile') {
@@ -1107,6 +1150,12 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       if (!Array.isArray(s.types) || s.types.length === 0) {
         issue(out, `${path}.types`, 'giveTypesToPermanentSpells names at least one card type');
       }
+      if (s.onlyTypes !== undefined) {
+        checkEnumList(out, `${path}.onlyTypes`, s.onlyTypes, CARD_TYPES, 'card type');
+        if (!Array.isArray(s.onlyTypes) || s.onlyTypes.length === 0) {
+          issue(out, `${path}.onlyTypes`, 'onlyTypes names at least one card type when present');
+        }
+      }
       break;
     case 'grantUnearthToGraveyardCards':
     case 'grantScavengeToGraveyardCards':
@@ -1161,6 +1210,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
     case 'noMaximumHandSize':
     case 'beginGameOnBattlefield':
     case 'graveyardCardsCantBeTargeted':
+    case 'attachedCantBeTargetedByOpponents':
       break;
     case 'devotionBonus':
       // CR 700.5: a whole number of devotion, at least 1.
@@ -1380,6 +1430,17 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
           'the discard of castFromGraveyard is a whole number of 1 or more, and does not go with using',
         );
       }
+      // CR 601.2b, 118.8 (Helbrute): the exile of another creature card is an additional cost of the ability's own cast, not with a blitz cost.
+      if (
+        s.exileCreatureCard !== undefined &&
+        (s.exileCreatureCard !== true || s.using !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.exileCreatureCard`,
+          'exileCreatureCard of castFromGraveyard is true, and does not go with using',
+        );
+      }
       break;
     case 'grantAbility':
       // D-149: a group of the cost increase may name a keyword ("creatures you control with flying"): it gives no keyword, so it cannot change what it reads (CR 613.8).
@@ -1451,6 +1512,24 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
             out,
             `${path}.ability`,
             'a granted cost increase has no condition and works on the battlefield',
+          );
+        }
+      } else if (s.ability?.kind === 'static' && s.ability.static?.kind === 'cantBeSacrificed') {
+        // Assault Suit (CR 701.21a, 101.2, 604.1, 613.1f): "Equipped creature ... can't be sacrificed": the permanent the Aura or Equipment is attached to has the static ability; it has no
+        // condition and works on the battlefield.
+        checkAbility(s.ability, `${path}.ability`, out);
+        if (s.subject?.kind !== 'attached') {
+          issue(
+            out,
+            `${path}.subject`,
+            'a granted "can\'t be sacrificed" is given to the permanent an Aura or Equipment is attached to',
+          );
+        }
+        if (s.ability.condition !== undefined || s.ability.functionsIn !== undefined) {
+          issue(
+            out,
+            `${path}.ability`,
+            'a granted "can\'t be sacrificed" has no condition and works on the battlefield',
           );
         }
       } else if (s.ability?.kind === 'static' && s.ability.static?.kind === 'noMaximumHandSize') {
@@ -1720,6 +1799,8 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
     case 'becomesTapped':
     case 'becomesUntapped':
     case 'becomesMonstrous':
+    case 'becomesRenowned':
+    case 'becomesCrewed':
     case 'transforms':
     case 'mutates':
     case 'finalChapterResolves':
@@ -1781,6 +1862,18 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
           issue(out, `${path}.fromExile`, 'fromExile and fromGraveyard name two different zones');
         }
       }
+      // The Lost and the Damned (CR 603.6a): "enters from anywhere other than your hand" belongs to the enters trigger and names no one zone.
+      if (t.kind === 'entersBattlefield' && t.notFromYourHand !== undefined) {
+        if (t.notFromYourHand !== true)
+          issue(out, `${path}.notFromYourHand`, 'notFromYourHand must be true when present');
+        if (t.fromGraveyard === true || t.fromExile === true) {
+          issue(
+            out,
+            `${path}.notFromYourHand`,
+            'notFromYourHand does not go with fromGraveyard or fromExile: it names every zone but one',
+          );
+        }
+      }
       // D-110: "attacks alone" (CR 506.5) is a flag of the attacks trigger.
       if (t.kind === 'attacks' && t.alone !== undefined && t.alone !== true) {
         issue(out, `${path}.alone`, 'alone must be true when present');
@@ -1821,6 +1914,14 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       checkFilter(t.filter, `${path}.filter`, out);
       if (!isOneOf(t.by, ['you', 'opponent', 'any', 'chosenPlayer', 'enchantedPlayer']))
         issue(out, `${path}.by`, `unknown caster ${String(t.by)}`);
+      // CR 601.3, 603.2 (Galea): "When you cast an Equipment spell this way": a spell cast from the top of the library with this permanent's permission, by you.
+      if (t.viaSource !== undefined) {
+        if (t.viaSource !== true)
+          issue(out, `${path}.viaSource`, 'viaSource must be true when present');
+        if (t.by !== 'you') issue(out, `${path}.by`, '"this way" is a spell you cast');
+        if (t.self !== undefined)
+          issue(out, `${path}.viaSource`, 'a self cast trigger has no permission');
+      }
       // D-120: "When you cast this spell" (CR 702.85a): the spell's own ability, for itself only.
       if (t.self !== undefined) {
         if (t.self !== true) issue(out, `${path}.self`, 'self must be true when present');
@@ -1872,9 +1973,13 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       if (t.duringTurn !== undefined && t.duringTurn !== 'opponent' && t.duringTurn !== 'you') {
         issue(out, `${path}.duringTurn`, 'unknown active player condition');
       }
-      // "your first spell during each opponent's turn" (D-565) is a first spell of the controller; "during your turn" is for any cast trigger.
-      if (t.duringTurn === 'opponent' && (t.nth !== 1 || t.by !== 'you')) {
-        issue(out, `${path}.duringTurn`, 'opponent-turn first-spell trigger must be you and nth 1');
+      // "your first spell during each opponent's turn" (D-565) and "whenever you cast a creature spell during an opponent's turn" (CR 603.2) are spells of the controller; "during your turn" is for any cast trigger.
+      if (t.duringTurn === 'opponent' && t.by !== 'you') {
+        issue(
+          out,
+          `${path}.duringTurn`,
+          'an opponent-turn cast trigger must be of your own spells',
+        );
       }
       if (t.duringTurn !== undefined && t.self !== undefined) {
         issue(out, `${path}.duringTurn`, 'a self cast trigger has no turn condition');
@@ -2129,6 +2234,16 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
     case 'tappedForMana':
       // CR 605.1b (D-139): "whenever you tap a permanent for {C}, add an additional {C}": the permanents, whose mana it is, which type.
       checkFilter(t.what, `${path}.what`, out);
+      if (
+        t.chosenColor !== undefined &&
+        (t.chosenColor !== true || t.by !== 'you' || t.mana !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.chosenColor`,
+          'chosenColor is true when present, only for by: you and without a type of mana',
+        );
+      }
       if (t.whileMonarch !== undefined && (t.whileMonarch !== true || t.by !== 'you')) {
         issue(
           out,
@@ -2270,6 +2385,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       break;
     case 'exploits':
     case 'gainsControlOfThis': // CR 613.1b (Risky Move): no parameters; the permanent with the ability.
+    case 'losesControlOfThis': // CR 613.1b (Khârn the Betrayer): no parameters; the permanent with the ability.
       // CR 702.110b: no parameters; the creature with the ability.
       break;
     case 'roomFullyUnlocked':
@@ -2544,6 +2660,33 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
         issue(out, `${path}.who`, `unknown player ${String(t.who)}`);
       }
       break;
+    case 'sourceDealsDamage':
+      // CR 120.2, 603.2c (Ghyrson Starn, The Red Terror): whose source it is, the colors it has, "another", the exact amount, and "one or more".
+      if (!isOneOf(t.by, ['you'])) {
+        issue(out, `${path}.by`, `unknown source controller ${String(t.by)}`);
+      }
+      if (
+        t.colors !== undefined &&
+        (!Array.isArray(t.colors) ||
+          t.colors.length === 0 ||
+          !t.colors.every((c: unknown) => isOneOf(c, COLORS)) ||
+          new Set(t.colors).size !== t.colors.length)
+      ) {
+        issue(out, `${path}.colors`, 'colors is a list of at least one distinct color');
+      }
+      if (t.another !== undefined && t.another !== true) {
+        issue(out, `${path}.another`, 'another is true when present');
+      }
+      if (t.batch !== undefined && t.batch !== true) {
+        issue(out, `${path}.batch`, 'batch is true when present');
+      }
+      if (t.exactly !== undefined && (!Number.isInteger(t.exactly) || t.exactly < 1)) {
+        issue(out, `${path}.exactly`, 'exactly is a positive whole number');
+      }
+      if (t.batch === true && t.exactly !== undefined) {
+        issue(out, `${path}.exactly`, 'a batch has no one amount: exactly does not go with batch');
+      }
+      break;
     case 'noncombatDamageDealt':
       // D-333: whose source it is and which player it damaged; any object can be the source, so there is no subject to check.
       if (!isOneOf(t.by, ['you', 'any'])) {
@@ -2695,6 +2838,8 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'becomesTapped':
     case 'becomesUntapped':
     case 'becomesMonstrous':
+    case 'becomesRenowned':
+    case 'becomesCrewed':
     case 'transforms':
     case 'mutates':
     case 'finalChapterResolves':
@@ -2744,6 +2889,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'exploits':
     case 'creatureExploits':
     case 'gainsControlOfThis':
+    case 'losesControlOfThis':
       return 'permanent';
     default:
       return undefined;
@@ -3277,8 +3423,8 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         a.trigger?.kind === 'becomesMonstrous' && kindOf(a.trigger.what) === 'this',
         // CR 603.3d (Bladegriff Prototype): the player the event is about may choose the target.
         triggerHasPlayer(a.trigger) && a.modes === undefined && a.chooseModes === undefined,
-        // CR 115.1, 603.3d (Power Pack): "target ... card ... chosen at random" is picked by the generator as the ability goes on the stack.
-        a.modes === undefined && a.chooseModes === undefined ? 'object' : false,
+        // CR 115.1, 603.3d (Power Pack, Knight Rampager): "target ... chosen at random" is picked by the generator as the ability goes on the stack.
+        a.modes === undefined && a.chooseModes === undefined ? 'triggered' : false,
         // CR 603.3d (Karplusan Minotaur): an opponent of the controller may choose the target.
         a.modes === undefined && a.chooseModes === undefined,
       );
@@ -3353,7 +3499,14 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         ...(a.trigger.kind === 'damageBatch' && a.trigger.to === 'opponents'
           ? { triggerDamagedPlayerCount: true, triggerDamagedPlayers: true }
           : {}),
+        // CR 603.2c (Hordewing Skaab): the opponents the sources of a combat damage batch to opponents hurt are counted, not named.
+        ...(a.trigger.kind === 'combatDamageBatch' && a.trigger.to === 'opponents'
+          ? { triggerDamagedPlayerCount: true }
+          : {}),
         ...(damagesACreature(a.trigger) ? { triggerDamagedObject: true } : {}),
+        ...(a.trigger.kind === 'sourceDealsDamage' && a.trigger.batch !== true
+          ? { triggerDamagedRecipient: true }
+          : {}),
         ...(triggerHasPlayer(a.trigger) ? { triggerPlayer: true } : {}),
         ...(hasDamage(a.trigger) ? { triggerDamage: true } : {}),
         ...(hasTargetCount(a.trigger) ? { triggerTargetCount: true } : {}),
@@ -3551,6 +3704,21 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
               `${kind} reads the permanent the event is about: it needs a trigger about a permanent`,
             );
           }
+        }
+        // CR 508.5, 603.4 (Aerial Surveyor): "defending player" is read from the creature the ability belongs to, so it needs that creature's own attacks trigger.
+        if (
+          conditionHas(a.interveningIf, 'defendingPlayerHasMore') &&
+          !(
+            a.trigger?.kind === 'attacks' &&
+            'kind' in a.trigger.what &&
+            a.trigger.what.kind === 'this'
+          )
+        ) {
+          issue(
+            out,
+            `${path}.interveningIf`,
+            'defendingPlayerHasMore reads the defending player of the creature with the ability: it needs an attacks trigger of this creature',
+          );
         }
         // D-648: "that opponent" is the player a `playerAttacksOpponent` trigger is about.
         if (
@@ -3904,6 +4072,22 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           issue(out, `${path}.costReducedBy`, 'only a mana cost can be reduced');
         }
       }
+      // Belt of Giant Strength (CR 601.2c, 602.2b): a reduction by the power of the first target, an object.
+      if (a.costReducedByTargetPower !== undefined) {
+        if (a.costReducedByTargetPower !== true) {
+          issue(out, `${path}.costReducedByTargetPower`, 'the reduction is `true`');
+        }
+        if (!Array.isArray(a.cost) || !a.cost.some((c) => c?.kind === 'mana')) {
+          issue(out, `${path}.costReducedByTargetPower`, 'only a mana cost can be reduced');
+        }
+        if (!Array.isArray(a.targets) || a.targets[0]?.what.kind !== 'object') {
+          issue(
+            out,
+            `${path}.costReducedByTargetPower`,
+            'a reduction by power needs an object target',
+          );
+        }
+      }
       // Wayta (CR 601.2c, 602.2b): a reduction by the targets, read once they are chosen.
       if (a.costReducedIfTargets !== undefined) {
         const reduced = a.costReducedIfTargets;
@@ -3939,7 +4123,8 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         false,
         'slot',
         false,
-        false,
+        // CR 107.3c, 602.2b (Endurance Bobblehead): "up to X target creatures ..., where X is the number of ... you control as you activate this ability".
+        true,
         Array.isArray(a.cost) && hasXCost(a.cost),
         false,
         false,

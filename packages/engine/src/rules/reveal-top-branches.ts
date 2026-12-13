@@ -53,6 +53,7 @@ export function runRevealTopBranches(
     effect.byBranch === true
       ? effect.branches.flatMap((branch) => shown.map((s) => ({ ...s, only: branch })))
       : shown.map((s) => ({ ...s, only: undefined }));
+  let anyMatched = false;
   for (const { seat, top, card, only } of turns) {
     for (const branch of only === undefined ? effect.branches : [only]) {
       // CR 608.2c: the card is read as it was revealed; a branch that moved it does not change what the later ones saw.
@@ -63,10 +64,13 @@ export function runRevealTopBranches(
         { controller: seat, source: res.source },
       );
       if (!matches) continue;
+      anyMatched = true;
       if (branch.onMatch !== undefined) {
         instructions.push({
           kind: 'effect',
           effect: branch.onMatch,
+          // CR 608.2c: `moved` is the card this branch matched, not the last one revealed ("a token that's a copy of that card").
+          moved: [top],
           as: branch.asController === true ? ctx.controller : seat,
         });
       }
@@ -83,6 +87,10 @@ export function runRevealTopBranches(
         );
       }
     }
+  }
+  // CR 608.2c: "If no creature cards were revealed this way": after every branch, by the controller of the effect.
+  if (!anyMatched && effect.ifNoMatch !== undefined) {
+    instructions.push({ kind: 'effect', effect: effect.ifNoMatch, as: ctx.controller });
   }
   return { ...done(state, events, instructions), lastMoved: revealed };
 }

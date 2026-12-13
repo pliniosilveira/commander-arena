@@ -41,6 +41,7 @@ export type Screen =
   | 'menu'
   | 'import'
   | 'claude'
+  | 'settings'
   | 'loading'
   | 'playing'
   | 'table'
@@ -184,6 +185,8 @@ export interface AppActions {
   openImport(tab?: ImportTab): void;
   /** Opens the Claude opponent's page (issue 624): the API key, the models, how to get a key. */
   openClaude(): void;
+  /** Opens the Settings screen: mulligan, opponent, account, theme and seed. */
+  openSettings(): void;
   setSettings(patch: Partial<StopSettings>): void;
   toggleStop(side: 'mine' | 'opponent', step: StepId): void;
   toggleThisTurn(step: StepId): void;
@@ -707,6 +710,12 @@ export function createAppStore(options: StoreOptions): AppStore {
         generation += 1;
         gate?.release();
         set({ screen: 'claude', snapshot: null, log: [], passing: false, error: null });
+      },
+
+      openSettings() {
+        generation += 1;
+        gate?.release();
+        set({ screen: 'settings', snapshot: null, log: [], passing: false, error: null });
       },
 
       openImport(tab = 'import') {

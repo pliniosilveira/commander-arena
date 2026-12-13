@@ -64,10 +64,15 @@ export const PERMANENT_OPERANDS = [
   'noun.all-permanents',
   // CR 111.1: "all creature tokens".
   'noun.all-tokens',
+  // Shaun, Father of Synths (CR 111.1, 205.3m): "all Synth tokens you control".
+  'noun.all-subtype-tokens',
   // CR 208.1: "all creatures with power greater than target creature's power".
   'noun.all-with-power-above-target',
+  // Mandate of Abaddon (CR 208.1): "all creatures with power less than that creature's power".
+  'noun.all-with-power-below-chosen',
   // Expel the Interlopers (CR 208.1): "all creatures with power greater than or equal to the chosen number".
   'noun.all-with-power-at-least-chosen-number',
+  'noun.each-with-power-at-least-die-result',
   // Nightmare Unmaking (CR 208.1, 402.1): "each creature with power greater than the number of cards in your hand".
   'noun.each-with-power-versus-hand-size',
   // Selective Obliteration (CR 105.2, 101.4): "each permanent unless it's colorless or it's only the color its controller chose".
@@ -138,6 +143,8 @@ export const DAMAGE_RECIPIENTS = [
   'noun.another-target-of-same-controller',
   // Fear, Fire, Foes! (CR 109.4, 608.2c): "1 damage to each other creature with the same controller", the controller of the target before it.
   'noun.each-other-of-same-controller',
+  // Ghyrson Starn (CR 120.2, 603.2): "~ deals 2 damage to that permanent or player", what the damage of the trigger went to.
+  'noun.that-permanent-or-player',
   // Embrose, Dean of Shadow (CR 608.2c): "~ deals 2 damage to that creature", the creature an earlier clause named.
   'noun.that-object',
   // Fear of Burning Alive (CR 115.1, 109.4, 603.2): "~ deals that amount of damage to target creature that player controls", the player of the event of the trigger.

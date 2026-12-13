@@ -149,10 +149,18 @@ function checkLinkedExile(face: CardFace, path: string, out: AstIssue[]): void {
     (a) =>
       (a?.kind === 'static' &&
         (a.static?.kind === 'takeFromLinkedExile' ||
+          // Drach'Nyen (CR 607.2a): "Equipped creature gets +X/+0, where X is the exiled card's power" reads the cards the permanent exiled.
+          (a.static?.kind === 'modifyPt' &&
+            JSON.stringify(a.static).includes('"linkedExilePower"')) ||
+          // Living Lore (CR 607.2a, 604.3): "equal to the exiled card's mana value".
+          (a.static?.kind === 'characteristicPt' &&
+            JSON.stringify(a.static).includes('"linkedExileManaValue"')) ||
           // Evendo Brushrazer (CR 607.2a): "you may play cards exiled with this creature".
           a.static?.kind === 'playFromLinkedExile' ||
           // Issue 102 (Steward of the Harvest): "all activated abilities of all land cards exiled with ~".
-          a.static?.kind === 'grantActivatedAbilitiesOfLinkedExile')) ||
+          (a.static?.kind === 'grantActivatedAbilitiesOfLinkedExile' &&
+            a.static.yourGraveyard !== true &&
+            a.static.withCounter === undefined))) ||
       // Chrome Mox (CR 607.2a): a mana ability that makes mana of the colors of the cards the permanent exiled reads them.
       (a?.kind === 'mana' &&
         JSON.stringify(a.production ?? null).includes('"exiledWithSource":true')) ||
@@ -181,6 +189,8 @@ function checkLinkedExile(face: CardFace, path: string, out: AstIssue[]): void {
       ((a?.kind === 'triggered' || a?.kind === 'activated') && hasLinkedExile(a.effect)) ||
       // Issue 121 (Forger's Foundry): the mana ability's rider exiles the spell it was spent on with the permanent.
       (a?.kind === 'mana' && JSON.stringify(a.spentRider ?? null).includes('"exileLinked":true')) ||
+      // Living Lore (CR 607.2a, 614.12): "As this creature enters, exile ... card from your graveyard" remembers the card it exiled.
+      (a?.kind === 'replacement' && a.replacement?.kind === 'asEntersExile') ||
       // The Darkness Crystal (CR 607.2a): the replacement "instead exile it" remembers the card it exiled.
       (a?.kind === 'replacement' &&
         a.replacement?.kind === 'wouldDie' &&
@@ -293,6 +303,15 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
           )
         ) {
           issue(out, `${path}.from`, 'the cards are read as printed: no zone, owner or controller');
+        }
+      }
+      // Rex, Cyber-Hound: every card in exile with a counter of this kind on it, instead of the cards exiled with the permanent or the cards of a graveyard.
+      if (s.withCounter !== undefined) {
+        if (typeof s.withCounter !== 'string' || s.withCounter === '') {
+          issue(out, `${path}.withCounter`, 'withCounter names a kind of counter');
+        }
+        if (s.yourGraveyard !== undefined) {
+          issue(out, `${path}.withCounter`, 'withCounter and yourGraveyard name different cards');
         }
       }
       return true;
@@ -458,6 +477,25 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
           `${path}.subtypes`,
           'creature subtypes that replace the creature types need the creature or kindred card type (CR 205.1a)',
         );
+      }
+      // CR 205.3m (Curse of Conformity): "lose all creature types" stands alone, for a group the subject names.
+      if (s.loseCreatureTypes !== undefined) {
+        if (s.loseCreatureTypes !== true) {
+          issue(out, `${path}.loseCreatureTypes`, 'loseCreatureTypes must be true when present');
+        }
+        if (
+          s.subtypes !== undefined ||
+          s.types !== undefined ||
+          s.additive !== undefined ||
+          (s.subject as { kind?: unknown } | undefined)?.kind !== 'filter'
+        ) {
+          issue(
+            out,
+            path,
+            'loseCreatureTypes removes every creature type of a group alone: a filter subject, no types, subtypes or additive',
+          );
+        }
+        return true;
       }
       if (s.subtypes === undefined && s.types === undefined) {
         issue(out, path, 'setTypes names the subtypes or the card types it adds');

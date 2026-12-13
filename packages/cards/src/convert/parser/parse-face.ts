@@ -570,10 +570,15 @@ function exilesIn(effect: Effect): number {
     case 'exileTop':
       // Journey to the Lost City: or several cards ("exile the top four cards of your library"): every card is remembered as it is exiled.
       // Share the Spoils (CR 607.2a, 701.13): "exile the top card of each player's library" or "of their library" (the player of the event) is one instruction too.
-      return effect.faceDown !== true &&
+      // Wall of Mourning (CR 406.3, 607.2a): the same, face down, from the controller's own library.
+      return (effect.faceDown !== true &&
         (effect.from === undefined ||
           effect.from.kind === 'eachPlayer' ||
-          effect.from.kind === 'triggerPlayer')
+          effect.from.kind === 'triggerPlayer')) ||
+        (effect.faceDown === true &&
+          effect.unseen === true &&
+          effect.from === undefined &&
+          effect.randomOpponent === undefined)
         ? 1
         : 0;
     // CR 607.2a, 610.3 (Foreboding Steamboat): "each player chooses two creatures they control. Exile them until ~ leaves the battlefield": the creatures the players chose are what
@@ -596,6 +601,31 @@ function exilesIn(effect: Effect): number {
       return effect.effects.reduce((n, e) => n + exilesIn(e), 0);
     case 'conditional':
       return exilesIn(effect.effect) + (effect.else === undefined ? 0 : exilesIn(effect.else));
+    default:
+      return 0;
+  }
+}
+
+/**
+ * Expert-Level Safe (CR 607.2a, 406.3): the face-down exiles of the controller's own library that the lowering marked `linked` already ("exile the top two cards of your library face down" in an
+ * ability of a permanent), counted at any depth of the effect. They remember their cards as they are exiled, so this pass has nothing to link in them; it only leaves the reader of the
+ * cards ("put all cards exiled with ~ ...") with them instead of refusing it for want of an exile it could link.
+ */
+function linkedFaceDownExilesIn(effect: Effect): number {
+  switch (effect.kind) {
+    case 'exileTop':
+      return effect.faceDown === true && effect.linked === true && effect.from === undefined
+        ? 1
+        : 0;
+    case 'may':
+      return linkedFaceDownExilesIn(effect.effect);
+    case 'sequence':
+      return effect.effects.reduce((n, e) => n + linkedFaceDownExilesIn(e), 0);
+    case 'conditional':
+      return (
+        linkedFaceDownExilesIn(effect.effect) +
+        (effect.else === undefined ? 0 : linkedFaceDownExilesIn(effect.else))
+      );
     default:
       return 0;
   }
@@ -814,9 +844,13 @@ function linkExile(abilities: readonly Ability[]): {
     (a.kind === 'static' &&
       // Issue 102 (Steward of the Harvest): "all activated abilities of all land cards exiled with ~" reads the cards too.
       (a.static.kind === 'takeFromLinkedExile' ||
+        // Drach'Nyen (CR 607.2a): "Equipped creature gets +X/+0, where X is the exiled card's power" reads the cards the permanent exiled.
+        (a.static.kind === 'modifyPt' && JSON.stringify(a.static).includes('"linkedExilePower"')) ||
         // Evendo Brushrazer (CR 607.2a): "you may play cards exiled with ~" reads the cards the permanent exiled.
         a.static.kind === 'playFromLinkedExile' ||
-        a.static.kind === 'grantActivatedAbilitiesOfLinkedExile')) ||
+        (a.static.kind === 'grantActivatedAbilitiesOfLinkedExile' &&
+          a.static.yourGraveyard !== true &&
+          a.static.withCounter === undefined))) ||
     // Chrome Mox (CR 607.2a): "{T}: Add one mana of any of the exiled card's colors" reads the colors of the cards the permanent exiled.
     (a.kind === 'mana' && JSON.stringify(a.production).includes('"exiledWithSource":true')) ||
     ((a.kind === 'triggered' || a.kind === 'activated') &&
@@ -868,6 +902,8 @@ function linkExile(abilities: readonly Ability[]): {
   const exilers = abilities.flatMap((a, i) =>
     (a.kind === 'triggered' || a.kind === 'activated') &&
     exilesIn(a.effect) > 0 &&
+    // Expert-Level Safe (CR 607.2a): a face-down exile lowered already linked remembers its cards itself: it is no exile left to link.
+    linkedFaceDownExilesIn(a.effect) === 0 &&
     !(
       a.kind === 'triggered' &&
       a.trigger.kind === 'playsCard' &&
@@ -890,6 +926,17 @@ function linkExile(abilities: readonly Ability[]): {
       ),
       refused: [],
     };
+  }
+  // Expert-Level Safe (CR 607.2a): the abilities that exile face down are linked already; with no other exile to link, the readers keep them.
+  if (
+    exilers.length === 0 &&
+    replacers.length === 0 &&
+    abilities.some(
+      (a) =>
+        (a.kind === 'triggered' || a.kind === 'activated') && linkedFaceDownExilesIn(a.effect) > 0,
+    )
+  ) {
+    return { abilities: [...abilities], refused: [] };
   }
   const [only] = exilers;
   const one = only !== undefined ? abilities[only] : undefined;

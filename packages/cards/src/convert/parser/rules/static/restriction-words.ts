@@ -119,6 +119,22 @@ const BLOCKED_EXCEPT_BY_LEGENDARY: Parser<IrStaticEffect> = map(
 );
 
 /**
+ * "can't be blocked except by artifact creatures" (Nick Valentine, Private Eye, CR 509.1b, 205.2): no creature that is not of the card type named can block the subject, the engine's
+ * `cantBeBlockedBy` of the creatures that are not of that type (`notTypes`, read as the blockers are declared). Only artifact and enchantment, with the word "creatures" after it.
+ */
+const BLOCKED_EXCEPT_BY_CARD_TYPE: Parser<IrStaticEffect> = map(
+  pattern(new RegExp(`can['’]t be blocked except by (artifact|enchantment) creatures${END}`, 'iu')),
+  (match): IrStaticEffect => ({
+    kind: 'cantBeBlockedBy',
+    blockers: {
+      types: ['creature'],
+      notTypes: [(match[1] ?? '').toLowerCase()],
+      raw: match[0].replace(/^can['’]t be blocked except by /iu, ''),
+    },
+  }),
+);
+
+/**
  * "can't be blocked by creatures the monarch controls" (Azure Fleet Admiral, CR 509.1b, 725.1): no creature the monarch controls (as it is when the blockers are declared) can block
  * the subject, the engine's `cantBeBlockedBy` of the creatures with `controller: 'monarch'`. Only those words.
  */
@@ -219,8 +235,10 @@ export function restrictionPhrase(subject: RestrictionSubject): Parser<IrStaticE
       "can['’]t be blocked except by three or more creatures",
       'cantBeBlockedExceptByThreeOrMore',
     ),
+    phrase("can['’]t be blocked except by six or more creatures", 'cantBeBlockedExceptBySixOrMore'),
     BLOCKED_EXCEPT_BY_FLYING,
     BLOCKED_EXCEPT_BY_LEGENDARY,
+    BLOCKED_EXCEPT_BY_CARD_TYPE,
     BLOCKED_EXCEPT_BY,
     BLOCKED_BY_MONARCH,
     BLOCKED_BY_GREATER_POWER,
@@ -259,6 +277,11 @@ export function restrictionPhrase(subject: RestrictionSubject): Parser<IrStaticE
     return choice(
       ...common,
       phrase("doesn['’]t untap during its controller['’]s untap step", 'doesntUntap'),
+      // CR 701.21a, 101.2 (Assault Suit): "can't be sacrificed", said of the permanent an Aura or Equipment is attached to.
+      map(
+        pattern(new RegExp(`can['’]t be sacrificed${END}`, 'iu')),
+        (): IrStaticEffect => ({ kind: 'cantBeSacrificed' }),
+      ),
     );
   }
   // "Each creature you control can't be blocked ...": singular verbs, no untap step of its own.
@@ -272,6 +295,20 @@ export function restrictionPhrase(subject: RestrictionSubject): Parser<IrStaticE
  */
 export function restrictionEffects(subject: RestrictionSubject): Parser<readonly IrStaticEffect[]> {
   const single = map(restrictionPhrase(subject), (effect): readonly IrStaticEffect[] => [effect]);
+  // CR 508.1d, 509.1c (Khârn the Betrayer): "~ attacks or blocks each combat if able" is two requirements, each its own static ability: it attacks each combat if able, and it blocks if able.
+  const attacksOrBlocks = map(
+    pattern(
+      new RegExp(
+        `${subject === 'plural' ? 'attack or block' : 'attacks or blocks'} each combat if able${END}`,
+        'iu',
+      ),
+    ),
+    (): readonly IrStaticEffect[] => [
+      { kind: 'restriction', restriction: 'attacksEachCombat' },
+      { kind: 'restriction', restriction: 'mustBlock' },
+    ],
+  );
+  if (subject === 'self') return choice(attacksOrBlocks, single);
   if (subject !== 'attached' && subject !== 'plural') return single;
   const both = map(
     pattern(new RegExp(`can['’]t attack or block${END}`, 'iu')),
@@ -285,4 +322,4 @@ export function restrictionEffects(subject: RestrictionSubject): Parser<readonly
 
 /** What can follow " and " to start another restriction: a lookahead, so a failure stays at " and". */
 export const AND_RESTRICTION =
-  /\sand (?=can['’]t |attacks? |doesn['’]t |is goaded)|,\sand (?=can['’]t )/i;
+  /\sand (?=can['’]t |attacks? |doesn['’]t |is goaded)|,\sand (?=can['’]t )|,\s(?=can['’]t )/i;

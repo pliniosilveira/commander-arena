@@ -855,7 +855,12 @@ export const DELAYED_RETURN: Lowering<IrClause, Effects> = {
     if (to.zone !== 'battlefield' || to.whose === undefined) return failure(clause);
     // Liliana, Defiant Necromancer (CR 603.7, 603.7c, 603.10a, 400.7, 110.2; rules text unchecked): "Whenever a creature dies, return it to the battlefield under your control at the
     // beginning of the next end step": "it" is the card the creature of the trigger became, the first and only instruction of a dies trigger (as `delayedReturnToBattlefield` says it of "that card").
-    if (what.det === 'triggerSubject') {
+    // Resurrection Orb (CR 603.7, 603.10a, 303.4): "Whenever equipped creature dies, return that card ...": "that card" is the card the host became, the object the trigger is about, said with the
+    // words of the attachment the binding pass gave it.
+    if (
+      what.det === 'triggerSubject' ||
+      ((what.det === 'equipped' || what.det === 'enchanted') && ctx.diesTrigger === true)
+    ) {
       if (!ctx.diesTrigger || ctx.lowered > 0 || to.tapped === true || clause.optional) {
         return failure(clause);
       }
@@ -1138,7 +1143,16 @@ export const CHOOSE_OPPONENT: Lowering<IrClause, Effects> = {
         rule: clause.rule,
       };
     }
-    return { ok: true, value: [{ kind: 'choosePlayer', among: 'opponent' }], rule: clause.rule };
+    // CR 607.2d (Triarch Stalker): an ability that ends with "choose an opponent" has no later instruction that reads the choice, so the permanent keeps it for what its other abilities
+    // call "the last chosen player" (`choosePlayer.remember`).
+    const lastWords = /(?:^|[.,] ?)choose an opponent\.?$/iu.test(ctx.text.trim());
+    return {
+      ok: true,
+      value: [
+        { kind: 'choosePlayer', among: 'opponent', ...(lastWords ? { remember: true } : {}) },
+      ],
+      rule: clause.rule,
+    };
   },
 };
 

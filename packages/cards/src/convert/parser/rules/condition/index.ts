@@ -45,11 +45,13 @@ import { COSIMA_F2_CONDITION_RULES } from './cosima-f2';
 import { COUNTER_COUNT_CONDITION_RULES } from './counter-count';
 import { COUNTER_GROUP_A_CONDITION_RULES } from './counter-group-a';
 import { COUNTER_TRIGGER_CONDITION_RULES } from './counter-triggers';
+import { CREATURES_DIED_COUNT_CONDITION_RULES } from './creatures-died-count';
 import { DANITHA_G1B_CONDITION_RULES } from './danitha-g1b';
 import { DANITHA_G2_CONDITION_RULES, DANITHA_G2_LATE_CONDITION_RULES } from './danitha-g2';
 import { DANITHA_G3_CONDITION_RULES } from './danitha-g3';
 import { DEATH_TOLL_B_CONDITION_RULES } from './death-toll-b';
 import { DEATH_TOLL_D_CONDITION_RULES } from './death-toll-d';
+import { DEFENDING_PLAYER_MORE_CONDITION_RULES } from './defending-player-more';
 import { DEVOTION_CONDITION_RULES } from './devotion';
 import { DIFFERENT_NAMES_CONDITION_RULES } from './different-names';
 import { DIFFERENT_POWERS_CONDITION_RULES } from './different-powers';
@@ -73,13 +75,18 @@ import { GALADRIEL_G1_CONDITION_RULES } from './galadriel-g1';
 import { GAME_STATE_CONDITION_RULES } from './game-state';
 import { GISA_G1_CONDITION_RULES } from './gisa-g1';
 import { GRAND_LARCENY_C_CONDITION_RULES } from './grand-larceny-c';
+import { GRAVEYARD_MANA_VALUES_CONDITION_RULES } from './graveyard-mana-values';
 import { HAND_SIZE_CONDITION_RULES } from './hand-size';
 import { HAPPILY_EVER_AFTER_CONDITION_RULES } from './happily-ever-after';
 import { HOFRI_CONDITION_RULES } from './hofri';
 import { HYLDA_G1_CONDITION_RULES } from './hylda-g1';
 import { HYLDA_G2_CONDITION_RULES } from './hylda-g2';
 import { IF_YOU_CANT_CONDITION_RULES } from './if-you-cant';
-import { CONDITION_IF_YOU_CAST_THIS_WAY, CONDITION_IF_YOU_DO } from './if-you-do';
+import {
+  CONDITION_IF_YOU_CAST_THIS_WAY,
+  CONDITION_IF_YOU_DO,
+  CONDITION_IF_YOU_PAID_ENERGY,
+} from './if-you-do';
 import { IT_ON_BATTLEFIELD_CONDITION_RULES } from './it-on-battlefield';
 import { JESKAI_CASTFREE_CONDITION_RULES } from './jeskai-castfree';
 import { JUMP_SCARE_C_CONDITION_RULES } from './jump-scare-c';
@@ -110,12 +117,14 @@ import { PUT_WITH_THIS_ABILITY_CONDITION_RULES } from './put-with-this-ability';
 import { QUANDRIX_G_CONDITION_RULES } from './quandrix-g';
 import { RAD_COUNTER_CONDITION_RULES } from './rad-counters';
 import { RECURSION_CONDITION_RULES } from './recursion';
+import { RETURNED_THIS_WAY_CONDITION_RULES } from './returned-this-way';
 import { REVOLT_CONDITION_RULES } from './revolt';
 import { RING_TEMPTED_CONDITION_RULES } from './ring-tempted';
 import { SACRIFICED_THIS_TURN_CONDITION_RULES } from './sacrificed-this-turn';
 import { SACRIFICED_TO_ACTIVATE_CONDITION_RULES } from './sacrificed-to-activate';
 import { SELF_ON_BATTLEFIELD_CONDITION_RULES } from './self-on-battlefield';
 import { SELF_STATE_CONDITION_RULES } from './self-state';
+import { CONDITION_SHARES_TRIGGER_MANA_COLOR } from './shares-trigger-mana-color';
 import { SPELLS_CAST_CONDITION_RULES } from './spells-cast';
 import { SUBJECT_GREATER_CONDITION_RULES } from './subject-greater';
 import { SUBJECT_NAME_CONDITION_RULES } from './subject-name';
@@ -132,6 +141,7 @@ import { THEY_ARENT_ATTACKING_YOU_CONDITION_RULES } from './they-arent-attacking
 import { THEY_ATTACKED_YOU_CONDITION_RULES } from './they-attacked-you';
 import { THAT_PLAYER_ATTACKED_YOU_LAST_TURN_CONDITION_RULES } from './they-attacked-you-last-turn';
 import { THIS_MONSTROUS_CONDITION_RULES } from './this-monstrous';
+import { THIS_RENOWNED_CONDITION_RULES } from './this-renowned';
 import { TURF_WAR_CONDITION_RULES } from './turf-war';
 import { UNBOUND_B_CONDITION_RULES } from './unbound-b';
 import { UNBOUND_I_CONDITION_RULES } from './unbound-i';
@@ -721,6 +731,7 @@ export const CONDITION_RULES = [
   CONDITION_CONTROL_LAND_TYPE,
   CONDITION_OPPONENT_POISON_AT_LEAST,
   CONDITION_CREATURE_DIED_THIS_TURN,
+  ...CREATURES_DIED_COUNT_CONDITION_RULES,
   CONDITION_NO_CREATURE_DIED_THIS_TURN,
   CONDITION_MODIFIED_CREATURE_DIED,
   CONDITION_OPPONENTS_AT_LEAST,
@@ -786,6 +797,7 @@ export const CONDITION_RULES = [
   ...HOFRI_CONDITION_RULES,
   // Turf War: "that player controls one or more lands with contested counters on them".
   ...TURF_WAR_CONDITION_RULES,
+  ...DEFENDING_PLAYER_MORE_CONDITION_RULES,
   ...THAT_PLAYERS_TURN_CONDITION_RULES,
   ...THAT_PLAYER_ATTACKED_YOU_LAST_TURN_CONDITION_RULES,
   // Issue 26 (the Danitha deck, D-403): "you don't put it onto the battlefield".
@@ -798,6 +810,8 @@ export const CONDITION_RULES = [
   ...DANITHA_G3_CONDITION_RULES,
   // Fleecemane Lion: "~ is monstrous".
   ...THIS_MONSTROUS_CONDITION_RULES,
+  // Renown (CR 702.112b): "~ is renowned".
+  ...THIS_RENOWNED_CONDITION_RULES,
   // Issue 139 (Virtue and Valor): "enchanted permanent is a creature", "~ is enchanted by exactly one Aura".
   ...VIRTUE_AURA_CONDITION_RULES,
   // Issue 89: "it's attacking one of your opponents".
@@ -815,6 +829,7 @@ export const CONDITION_RULES = [
   ...KIND_COUNTERS_ON_IT_CONDITION_RULES,
   // Federation Fleet deck, group D: "it has greater power than ~", "you put two or more +1/+1 counters on creatures this way".
   ...FEDERATION_D_CONDITION_RULES,
+  ...RETURNED_THIS_WAY_CONDITION_RULES,
   ...DREW_THIS_WAY_CONDITION_RULES,
   // Limit Break deck, group 4: "~'s power is 7 or greater".
   ...LIMIT_BREAK_G4_CONDITION_RULES,
@@ -838,6 +853,8 @@ export const CONDITION_RULES = [
   ...SACRIFICED_TO_ACTIVATE_CONDITION_RULES,
   // D-518, D-520 (Hylda deck, group 2): "there are four or more card types among cards in your graveyard", "enchanted creature is untapped".
   ...HYLDA_G2_CONDITION_RULES,
+  // Tainted Indulgence: "there are five or more mana values among cards in your graveyard".
+  ...GRAVEYARD_MANA_VALUES_CONDITION_RULES,
   // Lorehold Spirit deck, group 1 (issue 86): "you search your library this way".
   ...LOREHOLD_G1_CONDITION_RULES,
   // Issue 17 (Elven Council): "if time gets more votes", "if the vote is tied".
@@ -863,6 +880,7 @@ export const CONDITION_RULES = [
   CONDITION_X_EXACTLY,
   CONDITION_THAT_OBJECT_POWER,
   CONDITION_THAT_OBJECT_GREATER_POWER_THAN_SELF,
+  CONDITION_SHARES_TRIGGER_MANA_COLOR,
   // Meren of Clan Nel Toth: "that card's mana value is less than or equal to the number of experience counters you have".
   ...EXPERIENCE_CONDITION_RULES,
   ...ENERGY_PAID_CONDITION_RULES,
@@ -874,5 +892,6 @@ export const CONDITION_RULES = [
   CONDITION_UNLESS_PAYS,
   CONDITION_UNLESS_ESCAPED,
   CONDITION_IF_YOU_DO,
+  CONDITION_IF_YOU_PAID_ENERGY,
   CONDITION_IF_YOU_CAST_THIS_WAY,
 ];

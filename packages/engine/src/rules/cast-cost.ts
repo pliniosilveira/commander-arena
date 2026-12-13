@@ -42,6 +42,7 @@ import {
   flashbackCostOf,
   graveyardCostOf,
   graveyardDiscardOf,
+  graveyardExilesCreatureOf,
   kickerAndOrCostsOf,
   kickerLikeCostOf,
   madnessCostOfFace,
@@ -82,6 +83,7 @@ import { energyOf } from './pay-unless';
 import { playPermissionAnyColor, playPermissionAnyType } from './play-permission-color';
 import { playPermissionLess } from './play-permission-cost';
 import { lifeTotalIsLocked } from './player-lock';
+import { removableCounters, removeCountersReductionOf } from './remove-counters-reduction';
 import { sacrificeCandidates, tapCandidates } from './sacrifice';
 import { matchesFilter, type SelectContext } from './select';
 import { playerSpellDiscount } from './spell-discount';
@@ -346,6 +348,11 @@ export interface CostRequest {
   readonly offspring?: boolean;
   /** Whether the optional waterbend cost is paid (CR 118.8): left out, what the spell on the stack says (`StackData.waterbent`); false for a card that is not on the stack yet. */
   readonly waterbent?: boolean;
+  /**
+   * How many counters the caster removes for the cost "you may remove any number of counters ... This spell costs {2} less to cast for each counter removed this way" (CR 118.8, 601.2f):
+   * left out, what the spell on the stack says (`StackData.countersRemoved`), and before the question is asked the most the caster could remove when `optimistic`, else none.
+   */
+  readonly countersRemoved?: number;
   /** The card's own object while it is still in its zone (see `reductionFor`). */
   readonly excluded?: ObjectId;
   /** The X announced for the spell (CR 107.3a, 601.2b): 0 when it has none or none was announced yet. */
@@ -622,6 +629,17 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   const waterbend =
     (request.waterbent ?? spell.stack?.waterbent === true) ? waterbendAmountOf(face) : null;
   if (waterbend !== null) symbols.push(String(waterbend));
+  // CR 118.8, 601.2f: "This spell costs {2} less to cast for each counter removed this way": a reduction of the generic mana of the total cost, which never takes the colored mana off.
+  const counterCost = removeCountersReductionOf(face);
+  const countersOff =
+    counterCost === null
+      ? 0
+      : counterCost.reduction *
+        (request.countersRemoved ??
+          spell.stack?.countersRemoved ??
+          (request.optimistic === true
+            ? removableCounters(state, seat, request.excluded ?? spell.id, counterCost)
+            : 0));
   // CR 702.120a (D-145): an escalate cost is paid for each mode chosen beyond the first, as an additional cost.
   const escalate = escalateCostOf(face);
   const modes = request.modes ?? spell.stack?.chosenModes.length ?? 0;
@@ -758,6 +776,10 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   if (alternative === 'retrace' || alternative === 'jumpStart') discard += 1;
   // CR 601.2b, 118.8 (Dragon Man): "You may cast this card from your graveyard by discarding a card in addition to paying its other costs": the discard of the card's own ability.
   if (zone === 'graveyard' && alternative === undefined) discard += graveyardDiscardOf(face);
+  // CR 601.2b, 118.8 (Helbrute): "... by exiling another creature card from your graveyard in addition to paying its other costs": one creature card besides the spell itself.
+  if (zone === 'graveyard' && alternative === undefined && graveyardExilesCreatureOf(face)) {
+    exileGraveyard = { filter: { types: ['creature'] }, count: 1 };
+  }
   // CR 702.152a, 118.9 ("Blitz—{2}{R}{R}, Discard a card."): the cards of the hand a blitz cost discards are part of the alternative cost.
   if (alternative === 'blitz') discard += alternativeOf(face, 'blitz')?.discard ?? 0;
   // Issue 115 (Morophon, the Boundless; CR 601.2f, 118.7e, 118.7f): the reductions of colored mana only, applied with the generic ones (the order does not matter: they touch different symbols).
@@ -789,6 +811,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
       request.zone,
       alternative,
     ) +
+      countersOff +
       // CR 702.180a (Harmonize): the tapped creature's power in generic mana off the total cost.
       (alternative === 'harmonize'
         ? harmonizeReduction(

@@ -35,6 +35,8 @@ export const STATIC_SELF = defineRule<IrStatic>({
     "~ can't block.",
     "~ can't be blocked.",
     '~ attacks each combat if able.',
+    // Khârn the Betrayer (CR 508.1d, 509.1c): both requirements.
+    '~ attacks or blocks each combat if able.',
     "~ doesn't untap during your untap step.",
     "~ can't be countered.",
     "~ can't block and can't be blocked.",
@@ -42,6 +44,7 @@ export const STATIC_SELF = defineRule<IrStatic>({
     "~ can't be countered and can't block.",
     // Hosts of Mordor deck (CR 509.1b): like menace, with three blockers.
     "~ can't be blocked except by three or more creatures.",
+    "~ can't be blocked except by six or more creatures.",
     "~ can't be blocked by more than one creature.",
     "~ can't block and can't be blocked by more than one creature.",
     "~ can't be blocked by creatures with power 2 or less.",
@@ -49,6 +52,8 @@ export const STATIC_SELF = defineRule<IrStatic>({
     "~ can't be blocked by creatures with greater power.",
     // Silhana Ledgewalker (CR 509.1b, 702.9b): only creatures with flying can block it.
     "~ can't be blocked except by creatures with flying.",
+    // Nick Valentine, Private Eye (CR 509.1b): only artifact creatures can block it.
+    "~ can't be blocked except by artifact creatures.",
     // Prismari deck, group 2 (D-648, CR 509.1b): the creatures it can block are those with flying.
     '~ can block only creatures with flying.',
     "~ can block only creatures with flying and can't be blocked.",
@@ -78,6 +83,9 @@ export const STATIC_SELF = defineRule<IrStatic>({
     "~ can't block",
     "~ can't blocks.",
     "~ can't be blocked except by creatures with reach.",
+    "~ can't be blocked except by artifact creature.",
+    "~ can't be blocked except by land creatures.",
+    "~ can't be blocked except by artifact creatures",
     "~ can't be blocked except by creatures with flying or reach.",
     "~ can't be blocked except by creature with flying.",
     "~ can't be blocked except by two or more creatures.",
@@ -90,6 +98,8 @@ export const STATIC_SELF = defineRule<IrStatic>({
     "~ can't attack.",
     "~ can't attack or block.",
     '~ attack each combat if able.',
+    '~ attacks or blocks each turn if able.',
+    '~ attacks or blocks each combat.',
     '~ attacks each turn if able.',
     "~ doesn't untap during its controller's untap step.",
     "~ doesn't untap during each other player's untap step.",

@@ -142,7 +142,15 @@ export function countersTail(
                 sequence(
                   literal(' '),
                   family<IrAmount>('amount', {
-                    only: ['amount.for-each', 'amount.times-kicked', 'amount.for-each-color-spent'],
+                    only: [
+                      'amount.for-each',
+                      'amount.times-kicked',
+                      'amount.for-each-color-spent',
+                      // Sautekh Immortal (CR 614.12, 700.4): "... for each creature that died this turn".
+                      'amount.for-each-died',
+                      // The Swarmlord (CR 903.8, 614.12): "... for each time you've cast your commander from the command zone this game".
+                      'amount.for-each-commander-cast',
+                    ],
                   }),
                   // Grave Danger (issue 159, Unbreathing Horde): "... for each other Zombie you control and each Zombie
                   // card in your graveyard": a second count joined by "and each", added to the first (CR 614.12).
@@ -170,9 +178,14 @@ export function countersTail(
     const [, quantity, , kind, , each] = r.value;
     // The engine counts as the permanent enters (CR 614.12), one counter for each: "two counters for each" and an X
     // counted by "for each" are other statements.
-    if (each !== null && (quantity.kind !== 'number' || quantity.value !== 1))
+    // The Swarmlord (CR 903.8): "two +1/+1 counters on it for each time you've cast your commander": the engine multiplies that count.
+    const perCast = each?.kind === 'commanderCasts' && quantity.kind === 'number';
+    if (each !== null && !perCast && (quantity.kind !== 'number' || quantity.value !== 1))
       return fail(ctx, pos);
-    const amount = each ?? quantity;
+    const amount =
+      each?.kind === 'commanderCasts' && quantity.kind === 'number' && quantity.value > 1
+        ? { ...each, times: quantity.value }
+        : (each ?? quantity);
     const counter: IrCounterSpec = {
       kind: 'counterSpec',
       name: kind.value[0].toLowerCase(),

@@ -47,6 +47,8 @@ import {
   answerOffspring,
   answerPayment,
   answerPayOptions,
+  answerRemoveCountersChoice,
+  answerRemoveCountersFrom,
   answerReplicas,
   answerSquads,
   answerTargets,
@@ -148,6 +150,7 @@ import {
   answerResolutionEntersAuraHost,
   answerResolutionEntersChosen,
   answerResolutionEntersCopy,
+  answerResolutionEntersExile,
   answerResolutionEntersPaid,
   answerResolutionMutate,
   answerResolutionOptional,
@@ -982,6 +985,9 @@ function validPermanentChoice(
     // CR 201.2 (Battle for Bretagard): "with different names": no two permanents chosen share a name.
     (d.distinctNames === undefined ||
       new Set(chosen.map((id) => d.distinctNames?.[id])).size === chosen.length) &&
+    // CR 208.1 (Sigarda's Vanguard): "with different powers": no two permanents chosen share a power.
+    (d.distinctPowers === undefined ||
+      new Set(chosen.map((id) => d.distinctPowers?.[id])).size === chosen.length) &&
     // CR 208.1, 608.2d (Slaughter the Strong): the permanents kept have total power of at most the limit (a negative power subtracts).
     (d.maxTotalPower === undefined ||
       chosen.reduce((sum, id) => sum + (d.powers?.[id] ?? 0), 0) <= d.maxTotalPower)
@@ -1004,6 +1010,21 @@ function validCardsChoice(
   if (d.minCardTypes !== undefined && !coversCardTypes(chosen, d.minCardTypes)) return false;
   // CR 205.2a (Grime Gorger): "up to one card of each card type": no two cards chosen share a card type.
   if (d.onePerCardType !== undefined && !onePerCardType(chosen, d.onePerCardType)) return false;
+  // CR 202.3 (Technomancer): "with total mana value 6 or less": the cards chosen together stay within the limit.
+  if (
+    d.maxTotalManaValue !== undefined &&
+    chosen.reduce((sum, id) => sum + (d.maxTotalManaValue?.values[id] ?? 0), 0) >
+      d.maxTotalManaValue.limit
+  ) {
+    return false;
+  }
+  // CR 208.1 (Moorland Rescuer): "with total power X or less": the cards chosen together stay within the limit.
+  if (
+    d.maxTotalPower !== undefined &&
+    chosen.reduce((sum, id) => sum + (d.maxTotalPower?.values[id] ?? 0), 0) > d.maxTotalPower.limit
+  ) {
+    return false;
+  }
   // CR 201.2b (Eerie Ultimatum): "with different names": no two cards chosen share a name.
   if (
     d.distinctNames !== undefined &&
@@ -1363,7 +1384,12 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
           : answerBlight(state, action.objects);
       }
       // CR 118.3, 122.1: the permanent a counter is removed from to pay "Remove two +1/+1 counters from among creatures you control".
-      if (d.purpose === 'removeCountersCost') return answerRemoveCounters(state, action.objects);
+      // CR 118.8, 601.2f: or the permanent a counter comes off for a spell's additional cost that lowers its cost (asked as the spell is cast).
+      if (d.purpose === 'removeCountersCost') {
+        return state.casting?.activation == null
+          ? answerRemoveCountersFrom(state, action.objects)
+          : answerRemoveCounters(state, action.objects);
+      }
       // CR 701.67a: the artifacts and creatures tapped for the generic mana of a waterbend cost.
       if (d.purpose === 'waterbendCost') return answerWaterbend(state, action.objects);
       // CR 701.26b: the permanents untapped to pay "Untap two tapped creatures you control".
@@ -1442,6 +1468,13 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
           ? answerCastDiscard(state, action.objects)
           : answerDiscardCost(state, action.objects);
       }
+      // CR 614.1a (Out of the Tombs): the draw step has no resolution; the card chosen returns in place of the draw and the step goes on.
+      if (d.purpose === 'drawEmpty' && state.resolution === null) {
+        const [card] = action.objects;
+        if (card === undefined) return fail('Choose a card to return');
+        const r = resumeDrawStep({ ...state, pending: null }, null, card);
+        return ok(r.state, r.events);
+      }
       // CR 608.2g (D-145): "You may cast a spell ... without paying its mana cost", "You may play the exiled card": none or one card.
       if (d.purpose === 'cast') {
         const [card] = action.objects;
@@ -1452,6 +1485,9 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
         }
         return acceptCastFree(state, card);
       }
+      // CR 614.12, 607.2a (Living Lore): the card of the graveyard exiled as a permanent enters.
+      if (d.purpose === 'entersExile')
+        return finishResolutionAnswer(answerResolutionEntersExile(state, action.objects));
       // CR 701.20a (D-225): the card revealed for a land's "you may reveal a Mountain or Plains card from your hand", chosen among several.
       if (d.purpose === 'reveal') {
         if (state.resolution !== null) {
@@ -1558,6 +1594,10 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
       if (d.purpose === 'replicate') return answerReplicas(state, action.value);
       // CR 702.157a: the count of Squad is asked the same way.
       if (d.purpose === 'squad') return answerSquads(state, action.value);
+      // CR 118.8, 601.2f: how many counters to remove to lower the cost of the spell.
+      if (d.purpose === 'removeCountersReduction') {
+        return answerRemoveCountersChoice(state, action.value);
+      }
       return answerX(state, action.value);
     }
     case 'chooseModes': {

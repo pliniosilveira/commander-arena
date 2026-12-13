@@ -12,6 +12,7 @@ import {
   checkCondition,
   checkCosts,
   checkDelayedCast,
+  checkDelayedCopy,
   checkEnumList,
   checkFilter,
   checkStateAmount,
@@ -114,6 +115,26 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
     }
   });
   checkManaProduction(a.production, `${path}.production`, out);
+  // CR 605.3b, 202.3, 701.21a (Illuminor Szeras): "Add an amount of {B} equal to the sacrificed creature's mana value" counts the one permanent the cost sacrifices, a kind of
+  // permanent (not the permanent itself, which the mana is not read from), so each needs the other.
+  if (a.production?.kind === 'perSacrificedManaValue') {
+    const gives = (Array.isArray(a.cost) ? a.cost : []).filter((c) => c?.kind === 'sacrifice');
+    const [only] = gives;
+    if (
+      gives.length !== 1 ||
+      only?.kind !== 'sacrifice' ||
+      'kind' in only.what ||
+      a.toChosenPlayer === true ||
+      a.instead !== undefined ||
+      a.putCounter !== undefined
+    ) {
+      issue(
+        out,
+        `${path}.production`,
+        'mana for the mana value of the sacrificed permanent needs one cost that sacrifices a kind of permanent, and no other choice: no chosen player, replacing production or counter',
+      );
+    }
+  }
   // CR 107.3, 605.3b (Hazel of the Rootbloom): the X of "Add X mana in any combination of colors" is the number of permanents the one "Tap X untapped ..." cost taps, so each
   // needs the other; that cost does not come with a choice of another kind (a sacrifice, a single permanent to tap, a counter) or a production that replaces its own.
   const tapsX = (Array.isArray(a.cost) ? a.cost : []).filter((c) => c?.kind === 'tapPermanentsX');
@@ -436,6 +457,11 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
             },
             out,
           );
+          return;
+        }
+        // Magus Lucea Kane (CR 603.7, 605.1a, 707.10): the delayed copy of the next spell or ability with {X} in its cost.
+        if (e?.kind === 'delayedCopy') {
+          checkDelayedCopy(e, `${path}.also[${i}]`, out);
           return;
         }
         // Altar of the Pantheon (CR 605.1a, 608.2c): "If you control a God, you gain 1 life.": your own life gain, made conditional by a test on the game. The planner reads no mana
@@ -848,6 +874,7 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
           (('scry' in scry && Number.isInteger(scry.scry) && scry.scry >= 1) ||
             ('scryCommanderCasts' in scry && scry.scryCommanderCasts === true) ||
             ('countersCommanderCasts' in scry && scry.countersCommanderCasts === true) ||
+            ('counters' in scry && Number.isInteger(scry.counters) && scry.counters >= 1) ||
             // D-328: "copy that spell" with or without "you may choose new targets for the copy".
             ('copySpell' in scry && (scry.copySpell === 'may' || scry.copySpell === 'no')) ||
             // Issue 121 (Forger's Foundry): "you may exile that spell instead of putting it into its owner's graveyard as it resolves".

@@ -138,7 +138,13 @@ export function choosePutOnTop(view: GameView, d: ChooseCardsDecision): Action {
     if (c.land) landIndex += 1;
     return { id: c.id, index, value };
   });
-  const chosen = [...scored].sort((a, b) => a.value - b.value || a.index - b.index).slice(0, d.min);
+  // CR 404.1, 401.4 (Stillness in Motion): cards put on top from the graveyard are the ones it most wants to draw again; cards put back from the hand are the ones it wants least.
+  const chosen = [...scored]
+    .sort(
+      (a, b) =>
+        (d.zone === 'graveyard' ? b.value - a.value : a.value - b.value) || a.index - b.index,
+    )
+    .slice(0, d.min);
   // The answer is the order from the top: the card it would most like to draw again goes first.
   const objects = chosen.sort((a, b) => b.value - a.value || a.index - b.index).map((c) => c.id);
   return { kind: 'chooseCards', objects };

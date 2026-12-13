@@ -8,8 +8,8 @@
       "ability": 0,
       "text": "Exile this card from your hand: Add {R}.",
       "reason": "unrecognised",
-      "slot": "cost",
-      "closestRule": "none"
+      "slot": "noun",
+      "closestRule": "cost.exile-permanent-you-control"
     }
   ],
   "reasons": [],

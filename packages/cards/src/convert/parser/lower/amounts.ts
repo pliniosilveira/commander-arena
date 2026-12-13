@@ -47,10 +47,17 @@ function statSource(
         | 'sacrificed'
         | 'movedFrom'
         | 'eachObject'
-        | 'linkedExile';
+        | 'linkedExile'
+        | 'moved';
     }
   >
 > {
+  // Aspiring Champion: "it deals damage equal to its power" after a reveal that put the card onto the battlefield: the card put (the engine's `moved`).
+  if (ctx.searched !== null && of.ref === ctx.searched) {
+    const moved = missingFeatures(['selector:moved']);
+    if (moved.length > 0) return { ok: false, needs: moved, at, rule };
+    return { ok: true, value: { kind: 'moved' }, rule };
+  }
   const ref = objectRefOf(of, ctx, { triggerSubject: true, sacrificed: true, movedFrom: true });
   if (!ref.ok) return ref;
   // Redemptor Dreadnought (CR 607.2a, 608.2h): "the power of the exiled card" after "if a card is exiled with it": the card the permanent with the ability exiled with its linked ability.
@@ -86,6 +93,14 @@ function statSource(
     return { ok: true, value: ref.value, rule };
   }
   return { ok: false, needs: [], at, rule };
+}
+
+/**
+ * "the power of the creature that died" (Death's Presence, CR 603.10a, 608.2h): the words name the creature a dies trigger is about, so they are read only in the body of one
+ * (anywhere else "that died" is about something the text does not say, and the amount stays unread).
+ */
+function isDiedCreatureWords(of: IrNoun, ctx: LowerContext): boolean {
+  return of.det === 'triggerSubject' && /that died$/u.test(of.filter.raw ?? '') && !ctx.diesTrigger;
 }
 
 /**
@@ -135,6 +150,9 @@ export function lowerAmount(
       }
       const defined = ctx.xIs;
       if (defined !== null) {
+        // An X defined "as you activate this ability" is the number of targets only.
+        if (defined.amount.kind === 'asActivated')
+          return { ok: false, needs: [], at: amount.span, rule };
         // CR 107.3c: X is what the text defines it as, wherever the sentence reads it.
         defined.used = true;
         ctx.xIs = null;
@@ -170,15 +188,24 @@ export function lowerAmount(
       return { ok: true, value: { kind: 'x' }, rule };
     }
     case 'powerOf': {
-      const blocked = needs('powerOf');
+      // CR 208.4b (Curie, Emergent Intelligence): "equal to its base power".
+      const blocked = needs(amount.base === true ? 'basePowerOf' : 'powerOf');
       if (blocked !== null) return blocked;
+      if (isDiedCreatureWords(amount.of, ctx))
+        return { ok: false, needs: [], at: amount.span, rule };
       const of = statSource(amount.of, ctx, amount.span, rule);
       if (!of.ok) return of;
-      return { ok: true, value: { kind: 'powerOf', of: of.value }, rule };
+      return {
+        ok: true,
+        value: { kind: amount.base === true ? 'basePowerOf' : 'powerOf', of: of.value },
+        rule,
+      };
     }
     case 'toughnessOf': {
       const blocked = needs('toughnessOf');
       if (blocked !== null) return blocked;
+      if (isDiedCreatureWords(amount.of, ctx))
+        return { ok: false, needs: [], at: amount.span, rule };
       const of = statSource(amount.of, ctx, amount.span, rule);
       if (!of.ok) return of;
       return { ok: true, value: { kind: 'toughnessOf', of: of.value }, rule };
@@ -234,7 +261,15 @@ export function lowerAmount(
       ) {
         return { ok: false, needs: [], at: amount.span, rule };
       }
-      return { ok: true, value: { kind: 'manaValueOf', of: of.value }, rule };
+      return {
+        ok: true,
+        value: {
+          kind: 'manaValueOf',
+          of: of.value,
+          ...(amount.total === true ? { total: true as const } : {}),
+        },
+        rule,
+      };
     }
     case 'colorsOf': {
       // Issue 145 (Ancient Cornucopia, CR 105.2, 601.2i): the colors of the spell whose cast caused the trigger, or of a target.
@@ -709,6 +744,8 @@ export function lowerAmount(
         }
         const named = playerSelectorOf(controller.noun, ctx);
         if (!named.ok) return named;
+        // Benevolent Offering (CR 608.2d, 109.4): "for each creature that player controls" after "Choose an opponent": the player the `choosePlayer` before it chose.
+        const chosen = controller.noun.det === 'anaphor' && controller.noun.ref === 'chosen';
         if (
           named.value.kind !==
           (itsController
@@ -717,7 +754,9 @@ export function lowerAmount(
               ? 'triggerPlayer'
               : defending
                 ? 'defendingPlayer'
-                : 'target')
+                : chosen
+                  ? 'chosenPlayer'
+                  : 'target')
         ) {
           return { ok: false, needs: [], at: amount.span, rule };
         }
@@ -738,7 +777,14 @@ export function lowerAmount(
           rule,
         };
       }
-      const filter = countFilter(amount.of);
+      // Catti-brie of Mithral Hall (CR 301.5, 303.4): "Whenever ~ attacks, put a +1/+1 counter on it for each Equipment attached to it": in an ability whose every event is about `~` itself, the
+      // "it" of the count is the permanent with the ability, so the attachments are those attached to the source.
+      const itIsSource = amount.of.filter.attachedTo?.kind === 'it' && ctx.itIsSelf;
+      const filter = countFilter(
+        itIsSource
+          ? { ...amount.of, filter: { ...amount.of.filter, attachedTo: { kind: 'source' } } }
+          : amount.of,
+      );
       if (!filter.ok) return filter;
       // Issue 279 (CR 608.2c, 611.2c): "Draw a card for each creature you control with a +1/+1 counter on it. Those creatures gain indestructible until end of turn.":
       // "those creatures" are the ones the count counted, the group the filter names as the later instruction resolves (nothing in between changes who is in it). Only the
@@ -1018,6 +1064,12 @@ export function lowerAmount(
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'commanderColors' }, rule };
     }
+    case 'asActivated': {
+      // CR 602.2b, 107.3c (Endurance Bobblehead): read as the ability is activated, which only the number of targets of an activated ability does (`asActivatedX`); anywhere else the
+      // text would be read when the ability resolves, so it is refused.
+      if (!ctx.asActivatedX) return { ok: false, needs: [], at: amount.span, rule };
+      return lowerAmount(amount.of, ctx, rule);
+    }
     case 'half': {
       const blocked = needs('half');
       if (blocked !== null) return blocked;
@@ -1282,10 +1334,32 @@ export function lowerAmount(
         ctx.usesX = true;
         return { ok: true, value: { kind: 'x' }, rule };
       }
+      // Hordewing Skaab (CR 603.2c, 608.2c): "draw cards equal to the number of opponents dealt damage this way. If you do, discard that many cards": right after that draw, "that many" is
+      // the same count of opponents, not the cards the draw really drew (the official ruling of the card). `thisWaysAreSupported` has checked the draw before it.
+      if (
+        amount.thatMany === true &&
+        ctx.damagedPlayerCountTrigger &&
+        ctx.lastEffectKind === 'draw'
+      ) {
+        const counted = needs('triggerDamagedPlayerCount');
+        if (counted !== null) return counted;
+        return { ok: true, value: { kind: 'triggerDamagedPlayerCount' }, rule };
+      }
       if (amount.thatMany === true && ctx.payReflexive) {
         const paid = needs('triggerDamage');
         if (paid !== null) return paid;
         return { ok: true, value: { kind: 'triggerDamage' }, rule };
+      }
+      // Catti-brie of Mithral Hall (CR 602.2b, 122.1): "where X is the number of counters removed this way" in an ability whose cost removed all the counters of a kind from `~`: the counters
+      // that cost took off (the engine's `countersRemovedAsCost`), when no instruction of the body removed any.
+      if (
+        amount.what === 'countersRemoved' &&
+        ctx.costRemovedAll !== null &&
+        ctx.lastEffectKind !== 'removeAllCounters'
+      ) {
+        const costCounters = needs('countersRemovedAsCost');
+        if (costCounters !== null) return costCounters;
+        return { ok: true, value: { kind: 'countersRemovedAsCost' }, rule };
       }
       // Command the Dreadhorde (CR 202.3, 608.2c): "equal to the total mana value of those cards" after "choose any number of target ... cards in graveyards": the total over the targets of
       // that slot (the cards are still in the graveyards as the amount is worked out), the engine's `aggregate` with `targets`.
@@ -1405,6 +1479,7 @@ function staticCannotRead(f: IrNoun['filter'], keywords = false): boolean {
     f.attackingOpponents !== undefined ||
     f.attackingOrBlocking === true ||
     f.blocking === true ||
+    f.blockingAttached === true ||
     f.unblocked === true ||
     f.attacking === true ||
     f.manaValueX === true ||
@@ -1414,6 +1489,7 @@ function staticCannotRead(f: IrNoun['filter'], keywords = false): boolean {
     f.suspected === true ||
     f.goadedOrSuspected === true ||
     f.enteredThisTurn === true ||
+    f.notEnteredThisTurn === true ||
     // D-149 (CR 613.4c, 613.8): a "+N/+N" count (layer 7c) may name a keyword, read after layer 6; a characteristic-defining ability (7a) may not.
     (!keywords && (f.keywords !== undefined || f.notKeywords !== undefined)) ||
     typeof f.controller === 'object' ||
@@ -1591,6 +1667,17 @@ export function lowerStaticAmount(
     const lowered = lowerAmount(amount, ctx, rule);
     return lowered.ok ? { ok: true, value: { kind: 'cardsDrawnThisTurn' }, rule } : lowered;
   }
+  // Drach'Nyen (CR 607.2a, 208.1, 613.4c): "+X/+0, where X is the exiled card's power": the cards the permanent exiled with its linked ability, read as the layers are worked out. The
+  // text before it that exiles is linked to it by the face's pass (`linkExile`); a face with no such ability is refused there.
+  if (
+    amount.kind === 'powerOf' &&
+    (amount.of.det === 'linkedExile' ||
+      (amount.of.det === 'anaphor' && amount.of.filter.raw === 'that card'))
+  ) {
+    const missing = missingFeatures(['amount:linkedExilePower']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: amount.span, rule };
+    return { ok: true, value: { kind: 'linkedExilePower' }, rule };
+  }
   // "+X/+0, where X is the greatest power among creature cards in your graveyard" (CR 613.4c, 604.3): the engine's `greatestPowerAmong`, which reads the printed power of cards
   // in a zone outside the battlefield (a greatest power among permanents would read layer 7 itself, CR 613.8: refused).
   if (amount.kind === 'aggregate' && amount.how === 'greatest' && amount.stat === 'power') {
@@ -1667,6 +1754,13 @@ export function lowerDefinedPt(
       return { ok: false, needs: [], at: count.span, rule };
     }
     return { ok: true, value: { kind: 'lifeTotalOf', player: { kind: 'you' } }, rule };
+  }
+  // CR 607.2a, 202.3, 604.3 (Living Lore): "equal to the exiled card's mana value": the card the permanent exiled with its linked ability, the engine's `linkedExileManaValue`. The
+  // ability that exiles it is linked to this one by the face's pass (`linkExile`); a face with no such ability is refused there.
+  if (count.kind === 'manaValueOf' && count.of.det === 'linkedExile' && count.total !== true) {
+    const missing = missingFeatures(['amount:linkedExileManaValue']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
+    return { ok: true, value: { kind: 'linkedExileManaValue' }, rule };
   }
   // CR 604.3 (Bell Borca, Spectral Sergeant): "equal to the greatest number noted for it this turn", the engine's `greatestNoted`.
   if (count.kind === 'greatestNoted') {
@@ -1810,6 +1904,7 @@ export const AMOUNT_NEEDS = [
   'amount:lifePaidAsEntered',
   'amount:countersRemovedAsCost',
   'amount:powerOf',
+  'amount:basePowerOf',
   'amount:manaValueOf',
   'amount:colorsOf',
   'amount:countOf',
@@ -1856,6 +1951,8 @@ export const AMOUNT_NEEDS = [
   'amount:greatestCountOfAnOpponent',
   'amount:colorsAmong',
   'amount:greatestPowerAmong',
+  'amount:linkedExilePower',
+  'amount:linkedExileManaValue',
   'amount:greatestManaValueAmong',
   'amount:cardTypesAmong',
   'amount:creatureTypesAmong',

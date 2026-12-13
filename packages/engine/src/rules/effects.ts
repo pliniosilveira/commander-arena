@@ -137,6 +137,7 @@ import { requireAttackingPlayer } from './encore';
 import { beginEndingCombat } from './end-combat-phase';
 import { gainEnergy, loseEnergy } from './energy';
 import { enterAsAura } from './enter-as-aura';
+import { enterAsCreature } from './enter-as-creature';
 import { runEnterAttacking } from './enter-attacking';
 import { runEnterBlocking } from './enter-blocking';
 import { auraTokenCanEnterAttached, runEnterToken } from './enter-token';
@@ -151,7 +152,11 @@ import { runExileRandomFromHand } from './exile-random-hand';
 import { runExileUntilFound } from './exile-until-found';
 import { runExplore } from './explore';
 import { fightOnce, isFightingCreature, runFightPairs } from './fight';
-import { runGainFlashbackFromManaCost, runGainFlashbackToTarget } from './flashback-grant';
+import {
+  runGainFlashbackFromManaCost,
+  runGainFlashbackToTarget,
+  runGainUnearth,
+} from './flashback-grant';
 import { runMayCastEachType } from './free-cast-effect';
 import { runEndGoad, runGoad } from './goad';
 import { landCardsToGraveyard } from './graveyard-lands';
@@ -195,7 +200,7 @@ import { runMyriad } from './myriad';
 import { nextMainStep, nextMainStepThisTurn } from './next-main';
 import { runNextSpellModifier } from './next-spell';
 import { runNextSpellPayLife } from './next-spell-life';
-import { runOwnerLibraryChoice } from './owner-library-choice';
+import { runArrangeOwnerPlaced, runOwnerLibraryChoice } from './owner-library-choice';
 import { partyInstruction, runChooseParty } from './party-choice';
 import { phaseOut } from './phasing';
 import { runPileSeparate, startPileSeparate } from './pile-separate';
@@ -251,6 +256,7 @@ import { runDiscard, runSearch } from './search';
 import { rememberSecretChoice, secretChoiceOf } from './secret-choice';
 import {
   apnapOrder,
+  countMatching,
   matchesFilter,
   powerOfObject,
   resolveObjects,
@@ -321,6 +327,17 @@ export function runInstruction(
     // CR 608.2d, 119.1 (The Black Gate): the controller of the effect chooses among the players with the most life; with one candidate nothing is asked.
     // "Secretly choose an opponent" (Stalking Leonin): the answer is kept on the permanent, hidden from the other players (`rules/secret-choice.ts`).
     if (instruction.chosen !== null) {
+      if (instruction.remember === true) {
+        // CR 607.2d (Triarch Stalker): the permanent keeps the player chosen, replacing an earlier choice; one that left the battlefield keeps nothing (CR 400.7).
+        const kept = state.objects[res.source];
+        return kept === undefined || kept.zone !== 'battlefield'
+          ? done(state)
+          : done(
+              patchObject(state, res.source, {
+                chosen: { ...kept.chosen, player: instruction.chosen },
+              }),
+            );
+      }
       return instruction.secret === true
         ? rememberSecretChoice(state, res, instruction.chosen)
         : done(state);
@@ -496,10 +513,25 @@ export function runInstruction(
         front: [{ ...instruction, chosen: shuffled.slice(0, instruction.count) }],
       };
     }
+    // CR 208.1, 608.2d (Sigarda's Vanguard, Celestial Judgment): "with different powers": the power of each candidate as it is now, which the answer may not repeat. With `exactly`
+    // ("For each different power ... choose a creature with that power") one creature of every power the candidates have is chosen.
+    const powers: Record<ObjectId, number> | null =
+      instruction.differentPowers === true
+        ? Object.fromEntries(
+            candidates.map((id) => [id, powerOfObject(state, id) ?? Number.MIN_SAFE_INTEGER]),
+          )
+        : null;
+    const powerKinds = powers === null ? 0 : new Set(Object.values(powers)).size;
+    if (powers !== null && instruction.exactly === true && powerKinds === candidates.length) {
+      // Every candidate has a power of its own: all of them are chosen, nobody is asked.
+      return { ...done(state), front: [{ ...instruction, chosen: candidates }] };
+    }
     const max =
-      instruction.anyNumber === true
-        ? candidates.length
-        : Math.min(instruction.count, candidates.length);
+      powers !== null && instruction.exactly === true
+        ? powerKinds
+        : instruction.anyNumber === true
+          ? candidates.length
+          : Math.min(instruction.count, candidates.length);
     return {
       state,
       events: [],
@@ -512,6 +544,7 @@ export function runInstruction(
         min: instruction.exactly === true ? max : 0,
         max,
         legal: candidates,
+        ...(powers === null ? {} : { distinctPowers: powers }),
         // CR 201.2 (Battle for Bretagard): "with different names": the names the answer may not repeat.
         ...(instruction.differentNames === true
           ? {
@@ -602,6 +635,8 @@ export function runInstruction(
   if (instruction.kind === 'discard') return runDiscard(state, res, instruction);
   if (instruction.kind === 'arrange') return runArrange(state, res, instruction);
   if (instruction.kind === 'arrangeMoved') return runArrangeMoved(state, res);
+  if (instruction.kind === 'arrangeOwnerPlaced')
+    return runArrangeOwnerPlaced(state, instruction.cards);
   if (instruction.kind === 'drawUpTo') return runDrawUpTo(state, res, instruction);
   if (instruction.kind === 'chooseNumber') return runChooseNumber(state, res, instruction);
   if (instruction.kind === 'lookTake') return runLookTake(state, res, instruction);
@@ -893,6 +928,7 @@ export function runInstruction(
       ...(res.entersProtector === undefined ? {} : { entersProtector: res.entersProtector }),
       ...(res.entersDevour === undefined ? {} : { entersDevour: res.entersDevour }),
       ...(res.entersRemoved === undefined ? {} : { entersRemoved: res.entersRemoved }),
+      ...(res.entersExiled === undefined ? {} : { entersExiled: res.entersExiled }),
       ...(res.entersRiot === undefined ? {} : { entersRiot: res.entersRiot }),
       ...(res.entersRevealed === undefined ? {} : { entersRevealed: res.entersRevealed }),
       // "Under its owner's control" or "under your control" (CR 110.2): that seat takes the permanent.
@@ -942,10 +978,15 @@ export function runInstruction(
       instruction.asAura !== undefined && result.newObject !== null
         ? enterAsAura(remembered, result.newObject, instruction.asAura)
         : remembered;
+    // CR 205.1b, 613.1d, 613.4b (Dance of the Manse): the card that enters as a creature is one before anything triggers from its entering.
+    const asCreature =
+      instruction.asCreature !== undefined && result.newObject !== null
+        ? enterAsCreature(asAura, result.newObject, instruction.asCreature)
+        : asAura;
     const attached =
       instruction.attachTo !== undefined && result.newObject !== null
-        ? attachEntered(asAura, result.newObject, instruction.attachTo)
-        : { state: asAura, events: [] as GameEvent[] };
+        ? attachEntered(asCreature, result.newObject, instruction.attachTo)
+        : { state: asCreature, events: [] as GameEvent[] };
     // CR 603.6a (D-272): the cards of a `together` run enter as one event, which `findTriggers` reads from this mark.
     const moveEvents = [
       ...(instruction.together === true
@@ -1016,7 +1057,7 @@ export function runInstruction(
                 id,
                 instruction.lookBy !== undefined
                   ? { exiledFaceDown: true as const, lookers: [instruction.lookBy] }
-                  : instruction.linkTo !== undefined
+                  : instruction.linkTo !== undefined && instruction.unseen !== true
                     ? hideawayFields(linked, instruction.linkTo, instruction.lookedBy)
                     : { exiledFaceDown: true as const },
               ),
@@ -1066,6 +1107,10 @@ export function runInstruction(
       instruction.countsCreatureCard === true &&
       result.newObject !== null &&
       hidden.objects[result.newObject]?.zone === 'exile';
+    const countedArtifactOrLand =
+      instruction.countsArtifactOrLandCard === true &&
+      result.newObject !== null &&
+      hidden.objects[result.newObject]?.zone === 'exile';
     // CR 608.2c (Mass Polymorph: "that many creature cards"): every creature the `exile` effect really exiled counts, a token included (it is exiled, then ceases to exist, CR 111.7).
     const exiledCreature =
       instruction.exiledPower !== undefined &&
@@ -1078,6 +1123,12 @@ export function runInstruction(
       instruction.to === 'hand' &&
       result.newObject !== null &&
       hidden.objects[result.newObject]?.zone === 'hand';
+    // CR 608.2c, 110.5 (Flood of Tears): of those, the nontoken permanents the controller of the effect controlled as they left the battlefield.
+    const countedOwnNontokenToHand =
+      countedToHand &&
+      subject.zone === 'battlefield' &&
+      subject.token === null &&
+      controllerOf(state, subject) === res.controller;
     // D-135: an object that moved is something done, for "if you do".
     return {
       ...done(hidden, moveEvents),
@@ -1087,16 +1138,19 @@ export function runInstruction(
       ...(countedNonland ||
       countedReturned ||
       countedCreatureCard ||
+      countedArtifactOrLand ||
       countedToHand ||
       exiledPower !== undefined ||
       exiledCreature
         ? {
             thisWay: {
               ...(countedToHand ? { returnedToHand: 1 } : {}),
+              ...(countedOwnNontokenToHand ? { returnedToHandOwnNontoken: 1 } : {}),
               ...(countedNonland ? { exiledNonland: 1 } : {}),
               ...(countedReturned ? { returned: 1 } : {}),
               ...(exiledCreature ? { exiledCreatures: 1 } : {}),
               ...(countedCreatureCard ? { exiledCreatureCards: 1 } : {}),
+              ...(countedArtifactOrLand ? { exiledArtifactOrLandCards: 1 } : {}),
               ...(exiledPower === undefined
                 ? {}
                 : { exiledPowerBy: { [exiledPower.seat]: exiledPower.power } }),
@@ -1112,6 +1166,10 @@ export function runInstruction(
       ...res,
       ...(as === undefined ? {} : { controller: as }),
       ...(instruction.declinedBy === undefined ? {} : { declinedPlayer: instruction.declinedBy }),
+      // CR 608.2c: the objects an instruction is done for (`revealTopBranches`: the card of the branch) are what `moved` names while it runs, as the player it is run as.
+      ...(instruction.kind === 'effect' && instruction.moved !== undefined
+        ? { lastMoved: instruction.moved }
+        : {}),
     };
     const out = runEffect(state, context, instruction.effect, targets, flow);
     return {
@@ -1278,6 +1336,7 @@ function contextOf(state: GameState, res: ResolutionContext): SelectContext {
         }),
     ...(res.chosenObjects === undefined ? {} : { chosenObjects: res.chosenObjects }),
     ...(res.chosenNumber === undefined ? {} : { chosenNumber: res.chosenNumber }),
+    ...(res.dieResult === undefined ? {} : { dieResult: res.dieResult }),
     ...(res.chosenValue === undefined ? {} : { chosenValue: res.chosenValue }),
     ...(res.chosenPlayer === undefined ? {} : { chosenPlayer: res.chosenPlayer }),
     // CR 107.3a: the X announced for the spell or ability that is resolving.
@@ -1331,6 +1390,24 @@ function searchInstructions(
   targets: readonly ChosenTarget[],
 ): Instruction[] {
   const seats = resolvePlayers(state, effect.player, ctx, targets);
+  // CR 201.2, 608.2c (Canoptek Wraith): "which have the same name as the chosen land": the name of the object, as it is or as it last was, read as the search begins.
+  if (effect.sameNameAs !== undefined) {
+    const [ref] = resolveObjects(state, effect.sameNameAs, ctx, targets);
+    const named = ref === undefined ? undefined : objectOrLki(state, ref);
+    const { sameNameAs: _ref, ...rest } = effect;
+    return searchInstructions(
+      state,
+      {
+        ...rest,
+        filter: {
+          ...effect.filter,
+          named: named === undefined || named === null ? '' : derive(state, named).name,
+        },
+      },
+      ctx,
+      targets,
+    );
+  }
   // CR 608.2c (Scholarship Sponsor): "the difference" is each searching player's own, so each seat's most is worked out with that player as "you".
   const perSeat = typeof effect.maxAmount === 'object' && effect.maxAmount.kind === 'statGapToMost';
   const search =
@@ -1410,7 +1487,9 @@ function runEffect(
         const order = seatsInOrder(state, ctx.controller).filter(
           (seat) => !getSeat(state, seat).hasLost,
         );
-        const starting = [...order.slice(1), ...order.slice(0, 1)];
+        // CR 101.4 (The Horus Heresy): "starting with you" puts the controller first; otherwise the next opponent is first and the controller last.
+        const starting =
+          effect.startingWithYou === true ? order : [...order.slice(1), ...order.slice(0, 1)];
         return done(
           state,
           [],
@@ -1502,6 +1581,7 @@ function runEffect(
             ...(chooser === undefined ? {} : { seat: chooser }),
             ...(effect.anyNumber === true ? { anyNumber: true as const } : {}),
             ...(effect.differentNames === true ? { differentNames: true as const } : {}),
+            ...(effect.differentPowers === true ? { differentPowers: true as const } : {}),
             ...(effect.fromMoved === true ? { fromMoved: true as const } : {}),
             ...(effect.damageSource === true ? { damageSource: true as const } : {}),
             ...(effect.fromChosen === undefined ? {} : { fromChosen: effect.fromChosen }),
@@ -2003,7 +2083,14 @@ function runEffect(
             obj !== undefined && obj.token === null && derive(state, obj).types.includes('creature')
               ? { countsCreatureCard: true as const }
               : {};
-          return { ...i, ...link, ...lost, ...creatureCard };
+          // CR 608.2c (Canoptek Scarab Swarm): an artifact or land card that really goes to exile is counted too.
+          const artifactOrLandCard =
+            obj !== undefined &&
+            obj.token === null &&
+            derive(state, obj).types.some((t) => t === 'artifact' || t === 'land')
+              ? { countsArtifactOrLandCard: true as const }
+              : {};
+          return { ...i, ...link, ...lost, ...creatureCard, ...artifactOrLandCard };
         }),
       );
       // Spelltwine (CR 608.2c, 400.7j): "those cards" are the cards of both exiles, so the cards the exile before this one moved stay named by `moved`.
@@ -2027,6 +2114,7 @@ function runEffect(
             count,
             ...(each.ifType === undefined ? {} : { ifType: each.ifType }),
             ...(each.ifSubtype === undefined ? {} : { ifSubtype: each.ifSubtype }),
+            ...(each.ifXInManaCost === undefined ? {} : { ifXInManaCost: each.ifXInManaCost }),
           });
         }
         return runEffect(
@@ -2214,6 +2302,8 @@ function runEffect(
                     const owner = hand ?? handOwners[0];
                     return owner === undefined ? { among: [] } : { handOf: owner };
                   })()),
+              // Duress (CR 701.9, 608.2d): "That player discards that card": the owner of the revealed hand discards what the controller chose.
+              ...(effect.discard === true ? { discard: true as const } : {}),
               // Oblivion Sower (CR 108.3, 608.2d): "land cards that player owns from exile": the cards in exile the player owns, whenever they were exiled.
               ...(sel.fromExileOf === undefined
                 ? {}
@@ -2245,6 +2335,16 @@ function runEffect(
               ...(sel.differentNames === true ? { differentNames: true as const } : {}),
               // CR 205.2a (Grime Gorger): "up to one card of each card type": no two of the cards chosen share a card type.
               ...(sel.onePerCardType === true ? { onePerCardType: true as const } : {}),
+              // CR 202.3 (Technomancer): "with total mana value 6 or less": the cards chosen together stay within the limit.
+              ...(sel.totalManaValueAtMost === undefined
+                ? {}
+                : { totalManaValueAtMost: sel.totalManaValueAtMost }),
+              // CR 208.1, 608.2d, 608.2h (Moorland Rescuer): "with total power X or less": the limit is read as the choice begins (X is the power the dying creature last had).
+              ...(sel.totalPowerAtMost === undefined
+                ? {}
+                : {
+                    totalPowerAtMost: amountOf(state, sel.totalPowerAtMost, ctx, targets),
+                  }),
               ...(sel.exceptSacrificed === true
                 ? {
                     among: Object.keys(state.objects).filter(
@@ -2274,6 +2374,31 @@ function runEffect(
           ),
           lastMoved: [],
         };
+      }
+      // Muse Vortex (CR 701.13, 608.2c, 401.4, 400.7): "put the exiled instant and sorcery cards that weren't cast this way into your hand and the rest on the bottom of your library in a
+      // random order": of the cards an earlier effect exiled, only those still in exile are split (a card cast is a new object on the stack, CR 400.7); the ones that match go to the hand,
+      // each other one goes to the bottom of its owner's library in an order the seeded generator makes.
+      if (effect.restToBottomRandom !== undefined) {
+        const filter = effect.restToBottomRandom;
+        const still = resolveObjects(state, effect.objects as ObjectSelector, ctx, targets).filter(
+          (id) => state.objects[id]?.zone === 'exile',
+        );
+        const keep = still.filter((id) => {
+          const card = state.objects[id];
+          return (
+            card !== undefined && matchesFilter(state, card, { ...filter, zone: 'exile' }, ctx)
+          );
+        });
+        const [order, rng] = shuffle(
+          still.filter((id) => !keep.includes(id)),
+          state.rng,
+        );
+        return moving({ ...state, rng }, [
+          ...moveInstructions(keep, 'hand').map(
+            (m): Instruction => (m.kind === 'move' ? { ...m, countsToHand: true } : m),
+          ),
+          ...moveInstructions(order, 'library', 'bottom'),
+        ]);
       }
       let ids = resolveObjects(state, effect.objects as ObjectSelector, ctx, targets).filter(
         (id) => state.objects[id] !== undefined,
@@ -2328,14 +2453,20 @@ function runEffect(
               (m): Instruction => (m.kind === 'move' ? { ...m, putWith: res.source } : m),
             )
           : plainMoves;
+      // CR 205.1b (Dance of the Manse): "those permanents are 4/4 creatures in addition to their other types": each card enters as that creature.
+      const asCreature = effect.asCreature;
+      const creatured =
+        asCreature !== undefined && effect.to === 'battlefield'
+          ? placed.map((m): Instruction => (m.kind === 'move' ? { ...m, asCreature } : m))
+          : placed;
       // CR 708.3: "return it to the battlefield face down. It's a Forest land": each card is put onto the battlefield face down, with that status.
       const faced =
         effect.faceDownAs !== undefined && effect.to === 'battlefield'
-          ? placed.map(
+          ? creatured.map(
               (m): Instruction =>
                 m.kind === 'move' ? { ...m, entersFaceDown: effect.faceDownAs ?? 'forestLand' } : m,
             )
-          : placed;
+          : creatured;
       // CR 712.14a: "return this card to the battlefield transformed": a card with a back face enters with it up; one with none enters as it is.
       const moves =
         effect.transformed === true && effect.to === 'battlefield'
@@ -2473,10 +2604,17 @@ function runEffect(
         resolvePlayers(state, effect.player, ctx, targets).flatMap((seat) => {
           // Satya, Aetherflux Genius (CR 107.14, 608.2c): "an amount of {E} equal to its mana value" is worked out now into a plain energy cost (CR 118.5: one of 0 is still
           // asked, the player acknowledging it).
+          // CR 107.3, 118.12a (Overencumbered): "pay {1} for each artifact they control" is counted for the player asked ("they" is "you" of the filter), as that player is asked;
+          // with none, the cost is {0}, paid at once.
           const cost =
             effect.xIsHandSize === true
               ? costWithHandSizeX(effect.cost, state.seats[seat]?.hand.length ?? 0)
-              : costWithEnergyAmounts(state, effect.cost, ctx, targets);
+              : effect.xIsCount !== undefined
+                ? costWithHandSizeX(
+                    effect.cost,
+                    countMatching(state, effect.xIsCount, { ...ctx, controller: seat }),
+                  )
+                : costWithEnergyAmounts(state, effect.cost, ctx, targets);
           if (cost === null) return [];
           // Indulgent Tormentor (CR 118.12a): the other costs the player may pay, worked out as the first is.
           const orCosts = (effect.orCosts ?? []).map((alt) =>
@@ -2674,6 +2812,25 @@ function runEffect(
           performed: spells.length,
         };
       }
+      // Radiant Performer (CR 707.10e, 115.3): a copy for each other permanent and player the spell or ability could target (`rules/copy-spell.ts` finds them).
+      if (effect.forEachOtherTarget === true) {
+        return {
+          ...done(
+            state,
+            [],
+            spells.map((id) => ({
+              kind: 'copySpell' as const,
+              spell: id,
+              count: 0,
+              newTargets: 'no' as const,
+              stage: 'each' as const,
+              copy: null,
+              eachOtherTarget: true as const,
+            })),
+          ),
+          performed: spells.length,
+        };
+      }
       if (effect.forEach !== undefined) {
         const copier = effect.copier === 'triggerPlayer' ? ctx.triggerPlayer : undefined;
         if (effect.copier === 'triggerPlayer' && copier === undefined) return done(state);
@@ -2732,6 +2889,7 @@ function runEffect(
               effect.newTargets,
               opponent,
               effect.permanentGains,
+              effect.except,
               effect.bothGain,
             ),
           ),
@@ -2788,6 +2946,15 @@ function runEffect(
         patchObject(state, res.object, {
           stack: { ...spell.stack, exileWithTimeCounters: effect.count },
         }),
+      );
+    }
+
+    case 'returnThisSpellToHand': {
+      // CR 608.2n, 400.3: the resolving spell carries the return until it finishes resolving (`rules/stack.ts`, `finish`).
+      const spell = state.objects[res.object];
+      if (spell?.zone !== 'stack' || spell.stack?.kind !== 'spell') return done(state);
+      return done(
+        patchObject(state, res.object, { stack: { ...spell.stack, returnsToHand: true } }),
       );
     }
 
@@ -2871,6 +3038,39 @@ function runEffect(
           ...(effect.runsAs === 'each' ? { as: seat } : {}),
         })),
       );
+    case 'coinFlipPerOpponent': {
+      // CR 705.2, 101.4, 608.2c (Mutalith Vortex Beast): for each opponent still in the game, in turn order, the controller calls and flips a coin for that opponent (`chosenPlayer` is
+      // that opponent for the instructions after the pre-answered choice) and the flip's result says which of the two effects is done.
+      return done(
+        state,
+        [],
+        apnapOrder(
+          state,
+          opponentsOf(state, res.controller).filter((seat) => !getSeat(state, seat).hasLost),
+        ).flatMap((seat) => [
+          { kind: 'choosePlayer' as const, among: 'opponent' as const, chosen: seat },
+          {
+            kind: 'effect' as const,
+            effect: {
+              kind: 'chooseOne' as const,
+              options: [
+                { label: 'Heads', effect: { kind: 'coinFlip' as const, call: 'heads' as const } },
+                { label: 'Tails', effect: { kind: 'coinFlip' as const, call: 'tails' as const } },
+              ],
+            },
+          },
+          {
+            kind: 'effect' as const,
+            effect: {
+              kind: 'conditional' as const,
+              condition: { kind: 'coinFlipWon' as const },
+              effect: effect.win,
+              else: effect.lose,
+            },
+          },
+        ]),
+      );
+    }
     case 'forEachCreatedToken': {
       // CR 608.2c, 400.7j (Liberated Livestock): "For each of those tokens, ...": the effect is done once for each object the effect before it made or moved, one after the other,
       // with `moved` naming only that object while it runs.
@@ -3084,6 +3284,37 @@ function runEffect(
             })),
         ],
       });
+    case 'delayedLeaves': {
+      // CR 603.7, 603.7c, 603.7e, 603.6c, 400.7 (Lucius the Eternal): "When that creature leaves the battlefield, return this card from exile to the battlefield": one delayed ability of
+      // the controller for each permanent the effect names as it resolves, about that object only (`watched`), once, with no end but the event. The cards the effect before it exiled are
+      // bound now (`boundObjects` in exile: one that left exile since is a new object and is not found); with none exiled, or no permanent to wait for, no ability is made.
+      const exiled = (res.lastMoved ?? []).filter((id) => state.objects[id]?.zone === 'exile');
+      const inner = effect.effect;
+      if (exiled.length === 0 || inner.kind !== 'moveToZone' || inner.objects.kind !== 'moved') {
+        return done(state);
+      }
+      return done({
+        ...state,
+        delayedTriggers: [
+          ...state.delayedTriggers,
+          ...resolveObjects(state, effect.objects, ctx, targets)
+            .filter((id) => state.objects[id]?.zone === 'battlefield')
+            .map((watched) => ({
+              source: res.source,
+              controller: res.controller,
+              watched,
+              ability: {
+                kind: 'triggered' as const,
+                trigger: { kind: 'leavesBattlefield' as const, what: {} },
+                effect: {
+                  ...inner,
+                  objects: { kind: 'boundObjects' as const, ids: exiled, zone: 'exile' as const },
+                },
+              },
+            })),
+        ],
+      });
+    }
     case 'delayedAttacksPlayerWith':
       // CR 603.7, 603.7c, 508.1b, 514.2 (Okoye): "Whenever that creature attacks the monarch this turn, ...": one delayed ability of the controller for each permanent the effect names as it
       // resolves, about that object only (`watched`), that triggers each time it is declared as an attacker of a player who holds the designation, until the end of the turn.
@@ -3116,9 +3347,11 @@ function runEffect(
       // controller that triggers each time such a creature damages a player until the end of the turn. The card an earlier effect of this sequence exiled is written into it as
       // it is made (CR 603.7c: nothing of the spell is left to name later); a card that left exile since is a new object and is not found (CR 400.7).
       const exiled = (res.lastMoved ?? []).filter((id) => state.objects[id]?.zone === 'exile');
-      // With no card to copy (the target was gone as the spell resolved) the ability would have nothing to do: none is made.
-      if (exiled.length === 0) return done(state);
       const inner = effect.effect;
+      const copiesCard = inner.kind === 'copyCardAndCast' && inner.objects.kind === 'moved';
+      // With no card to copy (the target was gone as the spell resolved) the ability would have nothing to do: none is made. Any other effect (Dovin, Grand Arbiter: a counter on
+      // the planeswalker) reads nothing of the spell and is made as it is.
+      if (copiesCard && exiled.length === 0) return done(state);
       const baked: Effect =
         inner.kind === 'copyCardAndCast' && inner.objects.kind === 'moved'
           ? {
@@ -3825,6 +4058,7 @@ function runEffect(
           who: 'you',
           anySource: true,
           ...(effect.activation.loyalty === true ? { loyalty: true as const } : {}),
+          ...(effect.activation.xCost === true ? { xCost: true as const } : {}),
           ...(ofSource === undefined ? {} : { ofSource }),
         });
       }
@@ -3871,6 +4105,30 @@ function runEffect(
           stack: {
             ...spell.stack,
             gainedKeywords: [...(spell.stack.gainedKeywords ?? []), effect.keyword],
+          },
+        });
+      }
+      return done(next);
+    }
+
+    case 'spellGainsAbility': {
+      // CR 613.1f, 603.6a (Galea, Kindler of Hope): the spell the cast trigger is about, if it is still a spell on the stack as this resolves, remembers the ability; the permanent it becomes has it
+      // as it enters (`permanentGains`, `rules/zones.ts`), so its own enters trigger fires, and loses it when it leaves (a new object, CR 400.7). A copy was not cast (CR 707.10).
+      let next = state;
+      for (const id of resolveObjects(state, effect.spell, ctx, targets)) {
+        const spell = next.objects[id];
+        if (
+          spell === undefined ||
+          spell.zone !== 'stack' ||
+          spell.stack?.kind !== 'spell' ||
+          spell.copyOf !== undefined
+        ) {
+          continue;
+        }
+        next = patchObject(next, id, {
+          stack: {
+            ...spell.stack,
+            permanentGains: [...(spell.stack.permanentGains ?? []), effect.ability],
           },
         });
       }
@@ -4361,6 +4619,9 @@ function runEffect(
     case 'gainFlashbackFromManaCost':
       // CR 702.34a, 611.2c: "Each instant and sorcery card in your graveyard gains flashback until end of turn" (rules/flashback-grant.ts).
       return runGainFlashbackFromManaCost(state, res, effect);
+    case 'gainUnearth':
+      // CR 702.84a, 611.2c: "each artifact creature card in your graveyard gains unearth {3} until end of turn" (rules/flashback-grant.ts).
+      return runGainUnearth(state, res, effect);
     case 'gainFlashbackToTarget':
       // CR 702.34a, 611.2c: "target instant or sorcery card in your graveyard gains flashback until end of turn" (rules/flashback-grant.ts).
       return runGainFlashbackToTarget(state, res, effect, ctx, targets);
@@ -5283,6 +5544,14 @@ function runEffect(
 
     case 'controlBlocks':
       // CR 509.1 (Berserker's Frenzy): this turn the controller of the effect declares the blockers (`turnLog.blocksChosenBy`, read as the declare blockers step asks).
+      // Odric (`duration` `combat`): the choice is kept in the combat in progress and ends with it.
+      if (effect.duration === 'combat') {
+        return done(
+          next.combat === null
+            ? next
+            : { ...next, combat: { ...next.combat, blocksChosenBy: res.controller } },
+        );
+      }
       return done({
         ...next,
         turnLog: { ...next.turnLog, blocksChosenBy: res.controller },
@@ -5391,7 +5660,8 @@ function runEffect(
         next = got.state;
         events.push(...got.events);
       }
-      return done(next, events);
+      // Synth Eradicator (CR 107.14, 608.2c): "you may get {E}{E}. If you don't, ...": the energy was gotten, which "if you do" reads (`performed`).
+      return events.length > 0 ? { ...done(next, events), performed: 1 } : done(next, events);
     }
 
     case 'givePoison': {
@@ -5592,6 +5862,34 @@ function runEffect(
           patchObject(afterCounters, source.id, { monstrous: true, monstrousX: count }),
           monstrousEvents,
         ),
+        performed: 1,
+      };
+    }
+
+    case 'renown': {
+      // CR 702.112a, 702.112b: "If this creature isn't renowned, put N +1/+1 counters on it and it becomes renowned": the permanent the ability belongs to, if it is still on the
+      // battlefield. A permanent that can't have the counters still becomes renowned.
+      const source = res.source === null ? undefined : state.objects[res.source];
+      if (source?.zone !== 'battlefield' || source.renowned === true) return done(state);
+      const count = amountOf(state, effect.count, ctx, targets);
+      let afterCounters = state;
+      const renownEvents: GameEvent[] = [];
+      if (count > 0 && !blocks(state, counterBlockers(state), source, '+1/+1')) {
+        const put = counterCountOn(state, source, '+1/+1', count);
+        afterCounters = patchObject(afterCounters, source.id, {
+          counters: { ...source.counters, '+1/+1': (source.counters['+1/+1'] ?? 0) + put },
+        });
+        renownEvents.push({
+          kind: 'counterAdded',
+          object: source.id,
+          counter: '+1/+1',
+          count: put,
+          by: ctx.controller,
+        });
+      }
+      renownEvents.push({ kind: 'becameRenowned', object: source.id });
+      return {
+        ...done(patchObject(afterCounters, source.id, { renowned: true }), renownEvents),
         performed: 1,
       };
     }
@@ -6097,6 +6395,7 @@ function runEffect(
             objects: chosenFrom,
             play: effect.play === true,
             ...(effect.exileInstead === true ? { exileInstead: true as const } : {}),
+            ...(effect.anyGraveyard === true ? { anyGraveyard: true as const } : {}),
             ...(caster === undefined ? {} : { seat: caster }),
             ...(effect.filter === undefined ? {} : { filter: effect.filter }),
             ...(effect.max === undefined ? {} : { remaining: effect.max }),
@@ -6243,6 +6542,17 @@ function runEffect(
       const count = amountOf(state, effect.count, ctx, targets);
       if (count <= 0) return done(state);
       return done(state, [], [{ kind: 'putOnTop', seat: res.controller, count, chosen: null }]);
+    }
+
+    case 'putFromGraveyardOnTop': {
+      // CR 401.4, 404.1, 608.2d (Stillness in Motion): the controller chooses cards of their graveyard and the order they go on top of their library in.
+      const count = amountOf(state, effect.count, ctx, targets);
+      if (count <= 0) return done(state);
+      return done(
+        state,
+        [],
+        [{ kind: 'putOnTop', seat: res.controller, count, fromGraveyard: true, chosen: null }],
+      );
     }
 
     case 'putFromHandOnBottom':
@@ -6557,6 +6867,7 @@ function runEffect(
             filter: effect.filter,
             perOpponent: true,
             ...(effect.greatest === undefined ? {} : { greatest: effect.greatest }),
+            ...(effect.atRandom === true ? { atRandom: true as const } : {}),
             seats: opponentsOf(state, res.controller),
             picked: [],
             chosen: null,
@@ -6911,6 +7222,7 @@ function runEffect(
             ...(effect.random === true ? { random: true as const } : {}),
             ...(effect.secret === true ? { secret: true as const } : {}),
             ...(effect.moreThanYou === undefined ? {} : { moreThanYou: effect.moreThanYou }),
+            ...(effect.remember === true ? { remember: true as const } : {}),
             chosen: null,
           },
         ],

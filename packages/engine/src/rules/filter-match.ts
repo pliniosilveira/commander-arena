@@ -24,6 +24,7 @@ import { definitionOf } from '../state/ops';
 import type { ChosenValues, GameObject, GameState } from '../state/types';
 import { sameCreatureType } from './chosen';
 import { controllerOf } from './control';
+import { manaColorMask } from './mana-color-mask';
 import { isCommanderObject } from './melded';
 import { xSymbolCount } from './x-value';
 
@@ -140,6 +141,8 @@ export interface FilterContext {
   readonly excludedCards?: readonly ObjectId[];
   /** The creatures declared as blockers that are still in combat, for `blocking` (CR 509.1g): read from the combat in progress by the caller. */
   readonly blockers?: readonly ObjectId[];
+  /** The creatures declared as blockers that block the creature the source is attached to, for `blockingAttached` (CR 509.1g, 301.5): read from the combat in progress by the caller. */
+  readonly blockersOfAttached?: readonly ObjectId[];
   /** The attackers no creature blocked once the blockers were declared, for `unblocked` (CR 509.1h, unverified number): read from the combat in progress by the caller; without it the flag matches nothing. */
   readonly unblockedAttackers?: readonly ObjectId[];
   /** The creatures that are attacking or blocking, for `attackingOrBlocking` (D-229): read from the combat in progress by the caller. */
@@ -153,6 +156,8 @@ export interface FilterContext {
   readonly attackersOfTriggerAttacked?: readonly ObjectId[];
   /** The creatures attacking an opponent of the controller as a player, for `attackingOpponents: 'players'` (D-650). */
   readonly attackersOfOpponentPlayers?: readonly ObjectId[];
+  /** The creatures attacking the player the source chose, for `attackingChosenPlayer` (Triarch Stalker, CR 508.1b, 607.2d). */
+  readonly attackersOfChosenPlayer?: readonly ObjectId[];
   /**
    * The power of this ability's source (`powerLessThanSource`, CR 702.134a, D-120), null when the source
    * has none or is not known; absent fails the comparison closed.
@@ -165,6 +170,8 @@ export interface FilterContext {
   readonly powerLimit?: number | null;
   /** The number a `chooseNumber` effect of the resolving spell or ability had its controller choose (CR 608.2d), for `powerAtLeastChosenNumber`; absent fails the comparison closed. */
   readonly chosenNumber?: number;
+  /** The result of the latest `rollDie` of the resolving spell or ability (CR 706.2, 706.3), for `powerAtLeastDieResult`; absent fails the comparison closed. */
+  readonly dieResult?: number;
   /** The number of cards in the hand of the controller of the effect, read by the caller as it resolves (CR 402.1), for `powerComparedToHandSize`; absent fails the comparison closed. */
   readonly handSize?: number;
   /** What each player chose in the latest `eachPlayerChooses` of the resolving spell or ability (CR 101.4, 608.2d), for `notColorlessNorOnlyChosenColor`; absent: nobody chose. */
@@ -352,6 +359,22 @@ export function matchesFilterWith(
   ) {
     return false;
   }
+  // CR 303.4m, 113.7a (Curse of Conformity): "creatures enchanted player controls": the player the Aura with the ability is attached to (as it was, if it has left); nothing
+  // when it enchants no player or that player has left the game.
+  if (filter.controller === 'enchantedPlayer') {
+    const aura =
+      ctx.source === null
+        ? undefined
+        : (state.objects[ctx.source] ?? state.lki[ctx.source]?.object);
+    const enchanted = aura?.attachedToPlayer;
+    if (
+      enchanted === undefined ||
+      state.seats[enchanted]?.hasLost !== false ||
+      controllerOf(state, obj) !== enchanted
+    ) {
+      return false;
+    }
+  }
   // CR 725.1 (monarch): "creatures the monarch controls": the controller is the monarch now; with no monarch nothing matches.
   if (filter.controller === 'monarch' && controllerOf(state, obj) !== state.monarch) return false;
   // CR 108.3: the owner of a card is the player who started the game with it in their deck.
@@ -428,6 +451,10 @@ export function matchesFilterWith(
   if (filter.notAttacking === true && (ctx.attackers ?? []).includes(obj.id)) return false;
   // CR 509.1g: a blocking creature is one declared as a blocker that is still in combat.
   if (filter.blocking === true && !(ctx.blockers ?? []).includes(obj.id)) return false;
+  // CR 509.1g, 301.5 (Plasma Caster): "blocking equipped creature" is a blocker of the creature the source is attached to.
+  if (filter.blockingAttached === true && !(ctx.blockersOfAttached ?? []).includes(obj.id)) {
+    return false;
+  }
   // CR 509.1h (Ninjutsu): an unblocked creature is an attacker still in combat that no creature blocked, after the blockers were declared.
   if (filter.unblocked === true && !(ctx.unblockedAttackers ?? []).includes(obj.id)) return false;
   // CR 506.4, 509.1g (D-229): "attacking or blocking" is a creature declared as an attacker or a blocker that is still in combat.
@@ -455,6 +482,13 @@ export function matchesFilterWith(
   if (
     filter.attackingOpponents === 'players' &&
     !(ctx.attackersOfOpponentPlayers ?? []).includes(obj.id)
+  ) {
+    return false;
+  }
+  // CR 508.1b, 607.2d (Triarch Stalker): "attacking the last chosen player" is an attacker whose target is the player the source chose.
+  if (
+    filter.attackingChosenPlayer === true &&
+    !(ctx.attackersOfChosenPlayer ?? []).includes(obj.id)
   ) {
     return false;
   }
@@ -540,6 +574,8 @@ export function matchesFilterWith(
   if (filter.noAbilities === true && d.noAbilities !== true) return false;
   // CR 605.1 (Midnight Arsonist): "without mana abilities", as the caller worked it out.
   if (filter.noManaAbilities === true && d.noManaAbilities !== true) return false;
+  // CR 605.1 (Moonsilver Key): "with a mana ability", the opposite; unknown (left out) fails closed too.
+  if (filter.hasManaAbility === true && d.noManaAbilities !== false) return false;
   if (filter.colors && !filter.colors.every((c) => d.colors.includes(c))) return false;
   if (!compares(filter.power, d.power)) return false;
   // "Each creature with power of the chosen quality" (Zimone's Hypothesis): the power now is odd or even; 0 is even and so is any multiple of 2, negative or not.
@@ -578,6 +614,14 @@ export function matchesFilterWith(
       return false;
     }
     if (d.manaValue !== ctx.triggerDamage) return false;
+  }
+  // CR 105.1, 106.12 (C.A.M.P.): "shares a color with the mana that land produced": a color of the object is one of the mana the trigger's event made (colorless is no color).
+  if (
+    filter.sharesColorWithTriggerMana === true &&
+    (ctx.triggerDamage === undefined ||
+      !d.colors.some((c) => (ctx.triggerDamage ?? 0) & manaColorMask([c])))
+  ) {
+    return false;
   }
   // CR 510.2 (D-139): "whose controller was dealt combat damage by this creature this turn".
   if (
@@ -740,6 +784,13 @@ export function matchesFilterWith(
   }
   // CR 400.7: "that entered this turn" is the same object that entered the battlefield during this turn.
   if (filter.enteredThisTurn === true && !(ctx.entered ?? []).includes(obj.id)) return false;
+  // CR 400.7: "that didn't enter this turn": not an object that entered the battlefield during this turn. The log is read by the caller; absent, nothing is known and the flag fails closed.
+  if (
+    filter.notEnteredThisTurn === true &&
+    (ctx.entered === undefined || ctx.entered.includes(obj.id))
+  ) {
+    return false;
+  }
   // CR 701.40b, 400.7: "that was turned face up this turn": the same object was turned face up during this turn.
   if (filter.turnedFaceUpThisTurn === true && !(ctx.turnedUp ?? []).includes(obj.id)) return false;
   // CR 508.1 (Own the Day): "creatures that attacked this turn".
@@ -807,6 +858,12 @@ export function matchesFilterWith(
     const chosen = ctx.chosenNumber;
     if (chosen === undefined || d.power === null || d.power === undefined) return false;
     if (!(d.power >= chosen)) return false;
+  }
+  // CR 208.1, 706.3, 608.2c (Valiant Endeavor): "with power greater than or equal to that result".
+  if (filter.powerAtLeastDieResult === true) {
+    const rolled = ctx.dieResult;
+    if (rolled === undefined || d.power === null || d.power === undefined) return false;
+    if (!(d.power >= rolled)) return false;
   }
   // CR 105.2a, 105.2c, 101.4 (Selective Obliteration): "unless it's colorless or it's only the color its controller chose": a colorless object is kept, and so is a monocolored one
   // whose one color is the color its controller (as it is now) chose; every other object, a multicolored one always, matches.

@@ -68,6 +68,7 @@ describe('amounts that read an object', () => {
       'number',
       'x',
       'powerOf',
+      'basePowerOf',
       'manaValueOf',
       'colorsOf',
       // D-151: "the difference" (Discover).
@@ -115,6 +116,8 @@ describe('amounts that read an object', () => {
       'colorsAmong',
       // CR 613.4c: "the greatest power among creature cards in your graveyard" (a static ability's +X/+0).
       'greatestPowerAmong',
+      'linkedExilePower',
+      'linkedExileManaValue',
       // CR 202.3, 613.4c: "the greatest mana value among artifacts you control" (a static ability's +X/+0).
       'greatestManaValueAmong',
       'countersAmong',
@@ -138,6 +141,7 @@ describe('amounts that read an object', () => {
       'unspentMana',
       // Call for Unity: "for each unity counter on ~".
       'countersOnSource',
+      'countersOnAffected',
       // CR 119.1 (Anya): +3/+3 for each opponent whose life total is less than half their starting life total.
       'opponentsBelowHalfStartingLife',
       'playersLost',

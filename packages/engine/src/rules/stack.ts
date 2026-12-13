@@ -177,6 +177,14 @@ export function resolveTop(input: GameState): ResolveOutcome {
 
   // CR 113.7a, 602.2a, 603.3: an ability on the stack has its own text, whatever became of its source.
   const ability = obj.stack?.ability ?? null;
+  // CR 702.122e: "Whenever [this Vehicle] becomes crewed" means "Whenever a crew ability of [this Vehicle] resolves": the ability whose cost taps creatures for their total power.
+  if (
+    ability?.kind === 'activated' &&
+    obj.stack?.source != null &&
+    ability.cost.some((c) => c.kind === 'tapCreatures')
+  ) {
+    events.push({ kind: 'becameCrewed', object: obj.stack.source });
+  }
   // A modal spell or ability runs the effects of the modes chosen for it, in printed order (CR 700.2, 608.2c).
   // CR 702.96a: a spell cast for its overload cost has the text with "each" for "target" (D-121).
   const printedText = faceOf(input, obj)?.spell;
@@ -266,6 +274,10 @@ export function resolveTop(input: GameState): ResolveOutcome {
       ...(obj.stack?.thisWayBefore === undefined ? {} : { thisWay: obj.stack.thisWayBefore }),
       // Issue 89: a reflexive ability that carries what the resolution before it made (`moved`, the Inkling token of "create a token. When you do, ... attached to that token").
       ...(obj.stack?.movedBefore === undefined ? {} : { lastMoved: obj.stack.movedBefore }),
+      // CR 400.7, 608.2h (Curie, Emergent Intelligence): the permanents an exile cost put into exile, by the ids they had on the battlefield, which `movedFrom` reads as they last were.
+      ...(obj.stack?.movedBefore === undefined || obj.stack.returnedAsCost === undefined
+        ? {}
+        : { lastMovedFrom: obj.stack.returnedAsCost }),
       ...(obj.stack?.triggerPlayer === undefined ? {} : { triggerPlayer: obj.stack.triggerPlayer }),
       ...(obj.stack?.triggerDamage === undefined ? {} : { triggerDamage: obj.stack.triggerDamage }),
       ...(obj.stack?.triggerDamaged === undefined
@@ -402,6 +414,9 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                   (res.thisWay?.exiledCreatures ?? 0) + (out.thisWay.exiledCreatures ?? 0),
                 exiledCreatureCards:
                   (res.thisWay?.exiledCreatureCards ?? 0) + (out.thisWay.exiledCreatureCards ?? 0),
+                exiledArtifactOrLandCards:
+                  (res.thisWay?.exiledArtifactOrLandCards ?? 0) +
+                  (out.thisWay.exiledArtifactOrLandCards ?? 0),
                 destroyedOwnCreatures:
                   (res.thisWay?.destroyedOwnCreatures ?? 0) +
                   (out.thisWay.destroyedOwnCreatures ?? 0),
@@ -453,6 +468,14 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                   : {
                       returnedToHand:
                         (res.thisWay?.returnedToHand ?? 0) + (out.thisWay.returnedToHand ?? 0),
+                    }),
+                ...(res.thisWay?.returnedToHandOwnNontoken === undefined &&
+                out.thisWay.returnedToHandOwnNontoken === undefined
+                  ? {}
+                  : {
+                      returnedToHandOwnNontoken:
+                        (res.thisWay?.returnedToHandOwnNontoken ?? 0) +
+                        (out.thisWay.returnedToHandOwnNontoken ?? 0),
                     }),
                 ...(res.thisWay?.countersPut === undefined && out.thisWay.countersPut === undefined
                   ? {}
@@ -742,12 +765,14 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
       head.kind === 'move' &&
       (state.resolution?.entersDevour !== undefined ||
         state.resolution?.entersRiot !== undefined ||
-        state.resolution?.entersRemoved !== undefined)
+        state.resolution?.entersRemoved !== undefined ||
+        state.resolution?.entersExiled !== undefined)
     ) {
       const {
         entersDevour: _devoured,
         entersRiot: _riot,
         entersRemoved: _removed,
+        entersExiled: _exiled,
         ...rest
       } = state.resolution;
       state = { ...state, resolution: rest };
@@ -925,7 +950,7 @@ function finish(
     // CR 702.27a (Galadriel group 3): "If the buyback cost was paid, put this spell into its owner's hand instead of into that player's graveyard as it resolves": an instant
     // or sorcery card; not a permanent, an Adventure, a flashback spell or one another effect sends to exile (those keep their own place).
     const boughtBack =
-      obj.stack?.boughtBack === true &&
+      (obj.stack?.boughtBack === true || obj.stack?.returnsToHand === true) &&
       obj.card !== null &&
       !permanent &&
       !adventure &&
@@ -1006,6 +1031,7 @@ function finish(
       ...(res.entersProtector === undefined ? {} : { entersProtector: res.entersProtector }),
       ...(res.entersDevour === undefined ? {} : { entersDevour: res.entersDevour }),
       ...(res.entersRemoved === undefined ? {} : { entersRemoved: res.entersRemoved }),
+      ...(res.entersExiled === undefined ? {} : { entersExiled: res.entersExiled }),
       ...(res.entersRiot === undefined ? {} : { entersRiot: res.entersRiot }),
       ...(res.entersRevealed === undefined ? {} : { entersRevealed: res.entersRevealed }),
       ...(adventure && timeCounters === null ? { onAdventure: true as const } : {}),
@@ -1146,7 +1172,8 @@ function finish(
     } else if (
       moved.decision.kind === 'confirmOptional' ||
       moved.decision.kind === 'chooseOption' ||
-      moved.decision.kind === 'choosePermanent'
+      moved.decision.kind === 'choosePermanent' ||
+      moved.decision.kind === 'chooseCards'
     ) {
       // CR 614.12, 614.12a: the permanent asks as it enters; the resolution waits (still in `state`)
       // and finishes the move when the answer arrives.
@@ -1644,6 +1671,26 @@ export function answerResolutionRemoveCounters(
   if (entering !== d.source) return null;
   return continueResolution(
     { ...state, pending: null, resolution: { ...res, entersRemoved: chosen } },
+    [],
+  );
+}
+
+/**
+ * Records the answer to "As this enters, exile a card from your graveyard" (Living Lore, CR 614.12, 607.2a) for the permanent that asked, as `answerResolutionRemoveCounters` does, then
+ * continues. Null when no such question is waiting.
+ */
+export function answerResolutionEntersExile(
+  state: GameState,
+  chosen: readonly ObjectId[],
+): ResolveOutcome | null {
+  const res = state.resolution;
+  const d = state.pending;
+  if (!res || d?.kind !== 'chooseCards' || d.purpose !== 'entersExile') return null;
+  const head = res.queue[0];
+  const entering = head === undefined ? res.object : head.kind === 'move' ? head.object : null;
+  if (entering !== d.source) return null;
+  return continueResolution(
+    { ...state, pending: null, resolution: { ...res, entersExiled: chosen } },
     [],
   );
 }

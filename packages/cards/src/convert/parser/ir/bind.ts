@@ -81,6 +81,11 @@ export type BindResult =
 interface Antecedent {
   readonly noun: IrNoun;
   readonly kind: 'object' | 'player';
+  /**
+   * A group only counted by an amount ("loses life equal to the number of creatures they control", Tomb Blade; CR 608.2c): the text names how many there are, not those permanents, so
+   * a later "they" never means the group.
+   */
+  readonly counted?: true;
   /** The target of the spell line before (stage P35, D-176): only a "that creature" of the next line may mean it. */
   readonly previousLine?: true;
   /** The group of the spell line before (CR 608.2c): only "those creatures" of the next line may mean it. */
@@ -168,6 +173,7 @@ const PLAYER_DETS: ReadonlySet<IrNoun['det']> = new Set([
   'combatDamagedThisTurn',
   // "each player who controls a creature with power 4 or greater": several players, as above.
   'eachPlayerControlling',
+  'eachControllerOfThose',
   'eachPlayerControllingMore',
   'eachPlayerWithFewerThanMost',
 ]);
@@ -214,6 +220,8 @@ function classify(raw: string): Pronoun | null {
   if (word === 'them' || /^(?:each of )?those \w+$/.test(word)) return { kind: 'plural' };
   // D-362 (Victimize): "the chosen cards" are the cards of the target phrase the text chose before.
   if (/^the chosen (?:[\p{L}-]+ )?cards$/u.test(word)) return { kind: 'plural' };
+  // Plasma Caster: "the chosen creature" is the creature of the target phrase the text chose before.
+  if (word === 'the chosen creature') return { kind: 'single', type: 'creature', chosen: true };
   // Spirit-Sister's Call: "the chosen card" is the one card of the target phrase the text chose before.
   if (/^the chosen (?:[\p{L}-]+ )?card$/u.test(word)) {
     return { kind: 'single', type: null, chosen: true };
@@ -480,15 +488,22 @@ class Binder {
   private resolveAnaphor(noun: IrNoun): IrNoun {
     // "for each card in their graveyard" (Guiltfeeder): "their" is the player of the instruction, which the lowering of that instruction names; the binding pass has nothing to say of it.
     if (noun.rule === 'noun.their-zone') return noun;
+    // Haunting Imitation (CR 701.20a, 608.2c): "a token that's a copy of that card" after "for each creature card revealed this way": the rule names the card of the branch itself (`moved`).
+    if (noun.det === 'anaphor' && noun.ref === 'moved') return noun;
     const pronoun = classify(noun.filter.raw);
     const recent = [...this.antecedents].reverse();
     let found: Antecedent | undefined;
     switch (pronoun?.kind) {
       case 'player':
         // Oracle "they" may refer to the most recent plural object group instead of a player.
-        if (/^they$/iu.test(noun.filter.raw.trim())) {
+        // Benevolent Offering (CR 608.2d): in a counting phrase after "Choose an opponent", "for each creature they control" is the player chosen, never the creatures counted before it.
+        if (
+          /^they$/iu.test(noun.filter.raw.trim()) &&
+          !(this.inAmount && this.antecedents.some((x) => x.noun.ref === 'chosen'))
+        ) {
           const pluralIndex = recent.findIndex(
-            (a) => a.kind === 'object' && a.noun.plural && a.groupLine !== true,
+            (a) =>
+              a.kind === 'object' && a.noun.plural && a.groupLine !== true && a.counted !== true,
           );
           const playerIndex = recent.findIndex((a) => a.kind === 'player');
           if (pluralIndex >= 0 && (playerIndex < 0 || pluralIndex < playerIndex)) {
@@ -504,6 +519,13 @@ class Binder {
           (a) =>
             a.kind === 'player' &&
             a.noun.filter.raw !== '' &&
+            // Benevolent Offering (CR 608.2d): "for each creature they control" in a counting phrase after "Choose an opponent": the player chosen, never the "you" of the sentence.
+            !(
+              a.noun.det === 'you' &&
+              this.inAmount &&
+              /^they$/iu.test(noun.filter.raw.trim()) &&
+              this.antecedents.some((x) => x.noun.ref === 'chosen')
+            ) &&
             // Cavern-Hoard Dragon (CR 603.2c): "Whenever ~ deals combat damage to a player, you create a Treasure token for each artifact that player controls": in a counting phrase of a trigger about a
             // player, "that player" is that player and never the "you" of the sentence.
             !(
@@ -511,6 +533,8 @@ class Binder {
                 this.ownerIsThatPlayer ||
                 // Thieving Amalgam (CR 701.40a): "you manifest the top card of that player's library": the library is another player's, never the subject's.
                 this.clauseVerb === 'manifest' ||
+                // Benevolent Offering (CR 608.2d): "Choose an opponent. You gain 2 life for each creature you control and that player gains 2 life ...": after a choice, "that player" is the player chosen, never the "you" of the sentence.
+                this.antecedents.some((x) => x.noun.ref === 'chosen') ||
                 (this.inAmount && this.antecedents.some((x) => x.noun.ref === 'trigActor')) ||
                 // Wreck Hunter (CR 115.1, 608.2c): "choose target player. You create a Powerstone token for each card in that player's graveyard ...": in a counting phrase, "that player" is the
                 // player a sentence before chose as a target, and never the "you" that says who creates the tokens.
@@ -518,8 +542,9 @@ class Binder {
                   this.antecedents.some(
                     (x) =>
                       x.kind === 'player' &&
-                      x.noun.det === 'target' &&
-                      x.noun.rule === 'noun.player',
+                      ((x.noun.det === 'target' && x.noun.rule === 'noun.player') ||
+                        // Benevolent Offering (CR 608.2d): "Choose an opponent. You gain 2 life for each creature that player controls": the player chosen before it, never the "you".
+                        x.noun.ref === 'chosen'),
                   ))) &&
               a.noun.det === 'you' &&
               /^that (?:player|opponent)$/iu.test(noun.filter.raw.trim())
@@ -651,7 +676,13 @@ class Binder {
           filter: { raw: 'it' },
           itWord: true,
         });
-        return { ...noun, det: 'controllerOf', of };
+        // Nurgle's Conscription (CR 108.3, 404.1): "Put target creature card from an opponent's graveyard onto the battlefield ..., then exile that player's graveyard.": the target is a
+        // card of an opponent's graveyard, and the player is its owner (a graveyard is its owner's, CR 404.1), not the controller of a permanent.
+        return {
+          ...noun,
+          det: target.noun.filter.zone === 'graveyard' ? 'ownerOf' : 'controllerOf',
+          of,
+        };
       }
     }
     if (found === undefined) {
@@ -778,10 +809,14 @@ class Binder {
       powerNoun === undefined
         ? bareFilter
         : { ...bareFilter, powerGreaterThanNoun: this.noun(powerNoun) };
+    // "with power less than that creature's power": the creature it names is the antecedent of the sentence before, or a target numbered with the others of the text.
+    const lessNoun = noun.filter.powerLessThanNoun;
+    const limited =
+      lessNoun === undefined ? filter : { ...filter, powerLessThanNoun: this.noun(lessNoun) };
     // "target creature card and all other cards with the same name as that card": the target is numbered with the others of the text.
     const nameNoun = noun.filter.sameNameAsNoun;
     const named =
-      nameNoun === undefined ? filter : { ...filter, sameNameAsNoun: this.noun(nameNoun) };
+      nameNoun === undefined ? limited : { ...limited, sameNameAsNoun: this.noun(nameNoun) };
     let out: IrNoun = {
       ...noun,
       filter: named,
@@ -821,6 +856,7 @@ class Binder {
         this.antecedents.push({
           noun: out,
           kind: isPlayerNoun(out) ? 'player' : 'object',
+          ...(this.inAmount && !isPlayerNoun(out) ? { counted: true as const } : {}),
           ...(this.clauseVerb === 'grantKeyword' && out.plural
             ? { keywordGroup: true as const }
             : {}),
@@ -1338,10 +1374,25 @@ class Binder {
             test?.kind === 'manaValueAtMostAmount' ||
             test?.kind === 'manaValueAtLeastAmount')
             ? { ...s.condition, test: { ...test, who: this.noun(test.who) } }
-            : // "Then if she has nine or more time counters on her, ..." (Kes, CR 122.1): the pronoun of the count is the permanent the sentences before it named.
-              s.condition !== undefined && countsCountersOnPronoun(s.condition)
-              ? this.countersPronoun(s.condition)
-              : s.condition;
+            : // "If it's not a Vehicle, it has base power and toughness 1/1" (Katsumasa, the Animator): the denial of the same test, whose "it" is bound the same way.
+              s.condition !== undefined &&
+                !trailingTest &&
+                test?.kind === 'not' &&
+                test.term.test.kind === 'objectMatches'
+              ? {
+                  ...s.condition,
+                  test: {
+                    ...test,
+                    term: {
+                      ...test.term,
+                      test: { ...test.term.test, who: this.noun(test.term.test.who) },
+                    },
+                  },
+                }
+              : // "Then if she has nine or more time counters on her, ..." (Kes, CR 122.1): the pronoun of the count is the permanent the sentences before it named.
+                s.condition !== undefined && countsCountersOnPronoun(s.condition)
+                ? this.countersPronoun(s.condition)
+                : s.condition;
         // "Target opponent may have you draw three cards" (stage P52, D-210): the player asked is named before the clauses, and later sentences may say "that player".
         // Willie Lumpkin (CR 608.2d): "you draw a card and that player may draw a card": the player asked is the player of the trigger, never the "you" of the sentence before it.
         const wasAsked = this.playerAsked;
@@ -1431,6 +1482,8 @@ const SELF_EVENTS: ReadonlySet<string> = new Set([
   'countersTakenOff',
   // CR 701.37: the permanent has just become monstrous, and is on the battlefield.
   'becomesMonstrous',
+  // CR 702.112: the creature has just become renowned, and is on the battlefield.
+  'becomesRenowned',
   // CR 701.27e: the permanent has just transformed and is on the battlefield with its other face up.
   'transforms',
   // CR 702.140d: the creature has just merged with another as a mutating creature spell resolved, and is on the battlefield.
@@ -1634,6 +1687,8 @@ export function bind(ability: IrAbility, options: BindOptions = {}): BindResult 
       const costs = ability.costs.find(
         (c) =>
           c.kind === 'removeCounters' ||
+          // Catti-brie of Mithral Hall (CR 602.2c, 113.7a): "Remove all +1/+1 counters from ~: It deals X damage ...": the permanent stays, and "it" is that permanent.
+          c.kind === 'removeAllCounters' ||
           c.kind === 'discardThis' ||
           (c.kind === 'sacrifice' && c.what.det === 'self' && c.also === undefined),
       );

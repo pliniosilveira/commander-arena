@@ -32,7 +32,7 @@ import { lowerCondition } from './conditions';
 import { lowerCost } from './costs';
 import { type FeatureRef, missingFeatures } from './features';
 import { lowerModes, MODAL_NEEDS, NO_EFFECT } from './modal';
-import { lowerFilter } from './nouns';
+import { colorLetter, lowerFilter } from './nouns';
 import {
   lowerMayInstead,
   lowerOfferSentence,
@@ -78,6 +78,8 @@ const TRIGGER_KIND = {
   becomesTapped: 'becomesTapped',
   becomesUntapped: 'becomesUntapped',
   becomesMonstrous: 'becomesMonstrous',
+  becomesRenowned: 'becomesRenowned',
+  becomesCrewed: 'becomesCrewed',
   transforms: 'transforms',
   mutates: 'mutates',
   turnedFaceUp: 'turnedFaceUp',
@@ -221,10 +223,16 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         const blocked = missingFeatures(['trigger:entersBattlefieldFromExile']);
         if (blocked.length > 0) return failure(t, blocked);
       }
+      // The Lost and the Damned (CR 603.6a, 400.3): "enters from anywhere other than your hand".
+      if (t.notFromYourHand === true) {
+        const blocked = missingFeatures(['trigger:entersBattlefieldNotFromYourHand']);
+        if (blocked.length > 0) return failure(t, blocked);
+      }
       // "enters untapped", "enters tapped" (stage P30, D-135, CR 603.6a): how it entered, as the event is noticed.
       return ok({
         kind: 'entersBattlefield',
         what: what.value,
+        ...(t.notFromYourHand === true ? { notFromYourHand: true as const } : {}),
         ...(t.entersTapped === undefined ? {} : { tapped: t.entersTapped }),
         ...(t.fromGraveyard === true ? { fromGraveyard: true as const } : {}),
         ...(t.fromExile === true ? { fromExile: true as const } : {}),
@@ -525,6 +533,8 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     case 'becomesUnblocked':
     case 'becomesUntapped':
     case 'becomesMonstrous':
+    case 'becomesRenowned':
+    case 'becomesCrewed':
     case 'transforms':
     case 'mutates': {
       const what = whatOf(t, ctx);
@@ -610,6 +620,24 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         ...(t.damageAtLeast === undefined ? {} : { atLeast: t.damageAtLeast }),
       });
     }
+    case 'sourceDealsDamage': {
+      // "Whenever another source you control deals exactly 1 damage to a permanent or player" (Ghyrson Starn), "Whenever a red source you control deals damage to one or more permanents
+      // and/or players" (The Red Terror; CR 120.2, 603.2c): whose source, its color, "another", the exact amount, and "one or more".
+      if (t.by !== 'you') return failure(t);
+      const color = t.sourceColor === undefined ? undefined : colorLetter(t.sourceColor);
+      if (t.sourceColor !== undefined && color === undefined) return failure(t);
+      if (t.batch === true && t.damageExactly !== undefined) return failure(t);
+      const missing = missingFeatures(['trigger:sourceDealsDamage']);
+      if (missing.length > 0) return failure(t, missing);
+      return ok({
+        kind: 'sourceDealsDamage',
+        by: 'you',
+        ...(color === undefined ? {} : { colors: [color] }),
+        ...(t.another === true ? { another: true as const } : {}),
+        ...(t.damageExactly === undefined ? {} : { exactly: t.damageExactly }),
+        ...(t.batch === true ? { batch: true as const } : {}),
+      });
+    }
     case 'combatDamageBatch': {
       // "Whenever one or more artifact creatures you control deal combat damage to a player" (stage P31, D-140, CR 603.2c): one trigger
       // for each player damaged in one damage event, the creatures named by a filter of the controller's permanents.
@@ -674,6 +702,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         what: filter.value,
         by: 'you',
         ...(mana === undefined ? {} : { mana }),
+        ...(t.chosenColor === true ? { chosenColor: true as const } : {}),
         ...(t.whileMonarch === true ? { whileMonarch: true as const } : {}),
       });
     }
@@ -684,6 +713,12 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       if (who === null || t.subject === undefined) return failure(t);
       const filter = lowerFilter(t.subject);
       if (!filter.ok) return filter;
+      // "Whenever fortified land is tapped for mana" (CR 106.12, 301.6): the land the Fortification is attached to.
+      if (t.fortifiedTapped === true) {
+        const missing = missingFeatures(['trigger:tapsForMana', 'selector:hostOfSource']);
+        if (missing.length > 0) return failure(t, missing);
+        return ok({ kind: 'tapsForMana', who, what: { ...filter.value, hostOfSource: true } });
+      }
       return ok({ kind: 'tapsForMana', who, what: filter.value });
     }
     case 'state': {
@@ -731,6 +766,11 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       // "When you gain control of ~ from another player" (Risky Move, CR 613.1b): the permanent with the ability changed hands to its controller.
       const blocked = missingFeatures(['trigger:gainsControlOfThis']);
       return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'gainsControlOfThis' });
+    }
+    case 'losesControlOfThis': {
+      // "When you lose control of ~" (Khârn the Betrayer, CR 613.1b): the permanent with the ability changed hands away from its controller.
+      const blocked = missingFeatures(['trigger:losesControlOfThis']);
+      return blocked.length > 0 ? failure(t, blocked) : ok({ kind: 'losesControlOfThis' });
     }
     case 'doorUnlocked': {
       // "When you unlock this door" (CR 709.5h): an ability of one half of a Room, triggered by the controller unlocking that half; `validateCard` refuses it on a card that is not a Room.
@@ -909,6 +949,12 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         : ok({ kind: TRIGGER_KIND[t.event], whose });
     }
     case 'step': {
+      // CR 303.4m, 603.2b (Overencumbered): "At the beginning of combat on enchanted opponent's turn": the engine's `step` of the player the Aura is attached to.
+      if (t.enchantedPlayerTurn === true && t.step !== undefined) {
+        const blocked = missingFeatures(['trigger:stepEnchantedPlayer']);
+        if (blocked.length > 0) return { ...failure(t), needs: blocked };
+        return ok({ kind: 'step', step: t.step satisfies TriggerStep, whose: 'enchantedPlayer' });
+      }
       const whose = whoseOf(t.actor);
       if (whose === null || t.step === undefined) return failure(t);
       return ok({
@@ -1010,6 +1056,18 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         kind: 'investigated',
         who,
         ...(t.firstEachTurn === true ? { firstEachTurn: true as const } : {}),
+      });
+    }
+    case 'energyGained': {
+      // "Whenever you get one or more {E} [during your turn]" (CR 107.14, 603.2, 603.2c): the player is relative to the controller.
+      const who = whoOf(t.actor);
+      if (who === null) return failure(t);
+      const blocked = missingFeatures(['trigger:energyGained']);
+      if (blocked.length > 0) return failure(t, blocked);
+      return ok({
+        kind: 'energyGained',
+        who,
+        ...(t.duringTurn === 'you' ? { duringTurn: 'you' as const } : {}),
       });
     }
     case 'lifeLost': {
@@ -1225,6 +1283,13 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         if (missing.length > 0) return failure(t, missing);
         return ok({ kind: 'castSpell', filter: filter.value, by, duringTurn: 'you' });
       }
+      // "Whenever you cast a creature spell during an opponent's turn" (CR 603.2, 601.2i): the spells of the controller while another player is the active player.
+      if (t.duringTurn === 'opponent') {
+        if (by !== 'you') return failure(t);
+        const missing = missingFeatures(['trigger:castDuringOpponentTurn']);
+        if (missing.length > 0) return failure(t, missing);
+        return ok({ kind: 'castSpell', filter: filter.value, by, duringTurn: 'opponent' });
+      }
       return ok({ kind: 'castSpell', filter: filter.value, by });
     }
     case 'leftGraveyard': {
@@ -1358,6 +1423,10 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
     return { selector: { kind: 'triggerPlayer' }, needs: ['selector:triggerPlayer'] };
   }
   if (more.length > 0) return null;
+  // CR 303.4m, 603.2b (Overencumbered): "that player" of "the beginning of combat on enchanted opponent's turn" is the player whose turn it is, the engine's trigger player.
+  if (only.event === 'step' && only.enchantedPlayerTurn === true) {
+    return { selector: { kind: 'triggerPlayer' }, needs: ['selector:triggerPlayer'] };
+  }
   if (only.event === 'cast' || only.event === 'castOrCopy' || only.event === 'copy') {
     return {
       selector: { kind: 'controllerOf', of: { kind: 'triggerSubject' } },
@@ -1433,6 +1502,7 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
       'sacrifice',
       'lifeGained',
       'investigated',
+      'energyGained',
       'lifeLost',
       'attackBatch',
       // CR 509.1h: the opponent whose creatures were not blocked ("that player").
@@ -2395,6 +2465,12 @@ function lowerTriggeredAbility(
     triggers[0] = { ...only, what: { ...only.what, dealtDamageBySourceThisTurn: true } };
   } else if (ifWritten !== undefined) {
     // D-271: "if ~ is in your graveyard" is read only here, as the intervening "if" (CR 603.4), and only for an ability that works from the graveyard (below).
+    // Aerial Surveyor (CR 508.5): "defending player" is read only in an attack trigger of the creature itself, which is known here before the flags below are set.
+    if (ifWritten.test.kind === 'defendingPlayerHasMore') {
+      ctx.selfAttackTrigger =
+        triggers.length > 0 &&
+        triggers.every((t) => t.kind === 'attacks' && 'kind' in t.what && t.what.kind === 'this');
+    }
     ctx.interveningCondition = true;
     const lowered = lowerCondition(ifWritten, itIsSelf, ctx);
     ctx.interveningCondition = false;
@@ -2487,6 +2563,9 @@ function lowerTriggeredAbility(
   ctx.monstrousX = triggers.every(
     (t) => t.kind === 'becomesMonstrous' && 'kind' in t.what && t.what.kind === 'this',
   );
+  // Ghyrson Starn (CR 120.2, 603.2): "that permanent or player" is what the damage of a `sourceDealsDamage` trigger went to, which a batch ("one or more permanents and/or players")
+  // does not have, and no other trigger has.
+  ctx.damagedRecipient = triggers.every((t) => t.kind === 'sourceDealsDamage' && t.batch !== true);
   // A "dies" trigger of `~` itself: by the time the effect runs it is a card in a graveyard.
   // The same for "~ leaves the battlefield" (stage P18): it has left when the effect runs.
   ctx.selfGone = triggers.some(
@@ -2524,6 +2603,18 @@ function lowerTriggeredAbility(
   // Athreos (CR 400.7, 603.10a): "dies or is put into exile ... return that card": the card is looked for in each zone the events name.
   ctx.triggerCardZones = triggerCardZonesOf(triggers);
   ctx.damageBatchTrigger = triggers.every((t) => t.kind === 'combatDamageBatch');
+  ctx.opponentsCreaturesBatchTrigger =
+    triggers.length > 0 &&
+    triggers.every(
+      (t) =>
+        t.kind === 'combatDamageBatch' &&
+        typeof t.what === 'object' &&
+        'controller' in t.what &&
+        t.what.controller === 'opponent',
+    );
+  ctx.damagedPlayerCountTrigger =
+    triggers.length > 0 &&
+    triggers.every((t) => t.kind === 'combatDamageBatch' && t.to === 'opponents');
   ctx.opponentCreaturesDamagedYou =
     triggers.length > 0 &&
     triggers.every(
@@ -2676,7 +2767,8 @@ function lowerTriggeredAbility(
     // Cosima, God of the Voyage (CR 608.2c): "you may put a voyage counter on ~. If you don't, ...": the engine's `may` of the counter, and the sentence after it reads whether it was put.
     if (
       s.clauses.length === 1 &&
-      s.clauses[0]?.verb === 'addCounters' &&
+      // Synth Eradicator (CR 107.14, 608.2c): "you may get {E}{E}. If you don't, ...": the engine's `may` of the energy, the same way.
+      (s.clauses[0]?.verb === 'addCounters' || s.clauses[0]?.verb === 'gainEnergy') &&
       s.clauses[0].optional &&
       next.condition?.test.kind === 'youDont'
     ) {
@@ -2714,6 +2806,9 @@ function lowerTriggeredAbility(
       c.verb === 'castLinkedArtifactInstantOrSorcery' ||
       // Issue 100 (Baral and Kari Zev): "you may cast a spell ... from your hand without paying its mana cost. If you don't, ...": the engine's `castFree` asks (and may be declined).
       c.verb === 'castFree' ||
+      // Vault 112: Sadistic Simulation (CR 608.2g): "you may play one of those cards without paying its mana cost": the engine's `castFree` asks, and may be declined.
+      c.verb === 'playOneFree' ||
+      c.verb === 'castHandOrGraveyardForLife' ||
       // Yusri, Fortune's Flame (CR 118.9): "you may cast spells from your hand this turn without paying their mana costs" is a permission, no question of the ability's.
       c.verb === 'mayCastHandFree' ||
       // Issue 102 (Diviner of Mist): the engine's `castFree` of a card of the graveyard asks, and may be declined.
@@ -3091,7 +3186,9 @@ function lowerTappedForMana(
   // CR 106.1b, 607.2d (Utopia Sprawl): one mana of the chosen color, for the controller of the land tapped; no count, no second color.
   if (
     spec.what.kind === 'chosenColor' &&
-    (spec.what.count !== undefined || spec.what.or !== undefined || trigger.by !== 'tapper')
+    (spec.what.count !== undefined ||
+      spec.what.or !== undefined ||
+      (trigger.by !== 'tapper' && trigger.chosenColor !== true))
   ) {
     return failure(ability);
   }
@@ -3213,6 +3310,8 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:becomesTapped',
   'trigger:becomesUntapped',
   'trigger:becomesMonstrous',
+  'trigger:becomesRenowned',
+  'trigger:becomesCrewed',
   'trigger:transforms',
   'trigger:mutates',
   'trigger:turnedFaceUp',
@@ -3254,6 +3353,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:exploits',
   'trigger:creatureExploits',
   'trigger:gainsControlOfThis',
+  'trigger:losesControlOfThis',
   'static:exertOnAttack',
   'trigger:tappedForMana',
   'trigger:tapsForMana',
@@ -3261,6 +3361,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:lifeGained',
   'trigger:lifeLost',
   'trigger:noncombatDamageDealt',
+  'trigger:sourceDealsDamage',
   'trigger:dealtDamageToPlayer',
   'trigger:damageToPlayerPrevented',
   'trigger:countersAdded',

@@ -44,6 +44,8 @@ export function couldBlock(view: GameView, attacker: ObjectView, blocker: Object
   }
   // CR 702.28b: shadow blocks and is blocked only by shadow.
   if (hasKeyword(attacker, 'shadow') !== hasKeyword(blocker, 'shadow')) return false;
+  // CR 702.31b: horsemanship is blocked only by creatures with horsemanship.
+  if (hasKeyword(attacker, 'horsemanship') && !hasKeyword(blocker, 'horsemanship')) return false;
   if (hasKeyword(attacker, 'flying'))
     return hasKeyword(blocker, 'flying') || hasKeyword(blocker, 'reach');
   return true;

@@ -611,6 +611,16 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       const what = subjectPhrase(trigger.what, ctx);
       return what === null ? null : `Whenever ${what} becomes monstrous`;
     }
+    case 'becomesRenowned': {
+      // CR 702.112a, 702.112b: "Whenever this creature becomes renowned".
+      const what = subjectPhrase(trigger.what, ctx);
+      return what === null ? null : `Whenever ${what} becomes renowned`;
+    }
+    case 'becomesCrewed': {
+      // CR 702.122e: "Whenever this Vehicle becomes crewed".
+      const what = subjectPhrase(trigger.what, ctx);
+      return what === null ? null : `Whenever ${what} becomes crewed`;
+    }
     case 'finalChapterResolves': {
       // CR 714.2d (Narci, Fable Singer): "Whenever the final chapter ability of a Saga you control resolves".
       const what = subjectPhrase(trigger.what, ctx);
@@ -709,6 +719,9 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     case 'gainsControlOfThis':
       // CR 613.1b (Risky Move): the permanent with the ability changed hands to its controller.
       return 'When you gain control of this permanent from another player';
+    case 'losesControlOfThis':
+      // CR 613.1b (Khârn the Betrayer): the permanent with the ability changed hands away from its controller.
+      return 'When you lose control of this permanent';
     case 'leftGraveyard': {
       // D-229 (CR 400.7, 603.2c): "one or more cards leave your graveyard", "a creature card leaves your graveyard".
       const base = trigger.filter === undefined ? 'a card' : discardedCardWords(trigger.filter);
@@ -819,6 +832,18 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
         return `Whenever ${source} deals ${amount}damage to ${trigger.to === 'opponent' ? 'an opponent' : 'a player'}`;
       }
       return `Whenever ${source} deals noncombat damage to ${trigger.to === 'opponent' ? 'an opponent' : 'a player'}`;
+    }
+    case 'sourceDealsDamage': {
+      // CR 120.2, 603.2c (Ghyrson Starn, The Red Terror): "Whenever another source you control deals exactly 1 damage to a permanent or player".
+      const color =
+        trigger.colors?.length === 1 ? (COLOR_NAMES[trigger.colors[0] ?? ''] ?? null) : null;
+      if (trigger.colors !== undefined && color === null) return null;
+      const source = `${trigger.another === true ? 'another' : 'a'} ${color === null ? '' : `${color} `}source you control`;
+      if (trigger.batch === true) {
+        return `Whenever ${source} deals damage to one or more permanents and/or players`;
+      }
+      const amount = trigger.exactly === undefined ? '' : `exactly ${trigger.exactly} `;
+      return `Whenever ${source} deals ${amount}damage to a permanent or player`;
     }
     case 'castSpell': {
       // CR 601.2i, 603.2 (D-183): the spell's own ability, "When you cast this spell".
@@ -934,6 +959,11 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       const who =
         trigger.who === 'you' ? 'you investigate' : `${BY_WORDS[trigger.who]} investigates`;
       return `Whenever ${who}${trigger.firstEachTurn === true ? ' for the first time each turn' : ''}`;
+    }
+    case 'energyGained': {
+      // CR 107.14, 603.2c: "Whenever you get one or more {E}", once for each getting; "during your turn" is a turn of the controller.
+      const who = trigger.who === 'you' ? 'you get' : `${BY_WORDS[trigger.who]} gets`;
+      return `Whenever ${who} one or more {E}${trigger.duringTurn === 'you' ? ' during your turn' : ''}`;
     }
     case 'lifeLost': {
       // CR 119.3: "Whenever you lose life", once for each loss; with "for the first time each turn" only the first.
@@ -1106,6 +1136,12 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       return `Whenever you tap ${what} for ${trigger.mana === undefined ? 'mana' : `{${trigger.mana}}`}${trigger.whileMonarch === true ? " while you're the monarch" : ''}`;
     }
     case 'tapsForMana': {
+      // CR 106.12, 603.2: "Whenever fortified land is tapped for mana", for any player tapping the land this Fortification is attached to.
+      if (trigger.who === 'any' && trigger.what.hostOfSource === true) {
+        const { hostOfSource: _host, ...kind } = trigger.what;
+        const core = nounCore(kind, 'permanent');
+        return core === null ? null : `Whenever fortified ${core} is tapped for mana`;
+      }
       // D-189 (CR 106.12, 603.2): "Whenever an opponent taps an artifact for mana".
       const { types, subtypes, ...rest } = trigger.what;
       const landType =

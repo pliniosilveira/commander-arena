@@ -5,10 +5,10 @@
  */
 
 import type { CardFace } from '../cards/definition';
-import { CARD_TYPES, isNonCreatureSubtype, SUPERTYPES } from '../characteristics';
+import { CARD_TYPES, isNonCreatureSubtype, SUPERTYPES, subtypeFitsTypes } from '../characteristics';
 import { GRANTABLE_KEYWORDS } from './features';
 import type { Ability, Effect, ObjectFilter, Replacement, StaticEffect } from './types';
-import { checkGrantedParameter } from './validate-attach';
+import { checkGrantedKeyword, checkGrantedParameter } from './validate-attach';
 import { isCount, isOneOf, kindOf, triggerHasPlayer } from './validate-base';
 import {
   type AstIssue,
@@ -20,6 +20,7 @@ import {
   checkObjectSelector,
   checkPlayerSelector,
   checkRef,
+  checkStateAmount,
   declareTargets,
   filterSome,
   issue,
@@ -112,6 +113,12 @@ export function checkDragonsEffect(
           );
         }
       }
+      if (e.unseen !== undefined) {
+        if (e.unseen !== true) issue(out, `${path}.unseen`, 'unseen must be true when present');
+        if (e.linked !== true || e.faceDown !== true || e.lookAt === true) {
+          issue(out, `${path}.unseen`, 'unseen needs linked and faceDown, and no lookAt');
+        }
+      }
       if (e.lookAt !== undefined) {
         if (e.lookAt !== true) issue(out, `${path}.lookAt`, 'lookAt must be true when present');
         // Ugin, the Ineffable (CR 406.3): "exile the top card of your library face down and look at it": face down, from the controller's own library, with no link.
@@ -133,7 +140,11 @@ export function checkDragonsEffect(
       if (e.linked !== undefined) {
         if (e.linked !== true) issue(out, `${path}.linked`, 'linked must be true when present');
         // Lobelia, Defender of Bag End (CR 607.2a, 406.3): the cards of each opponent's library, face down, which the controller looked at (`lookAt`).
-        const faceDownLooked = e.faceDown === true && e.lookAt === true;
+        // Wall of Mourning (CR 406.3, 607.2a): the controller's own library, face down and not looked at.
+        const faceDownLooked =
+          e.faceDown === true &&
+          (e.lookAt === true ||
+            (e.unseen === true && e.from === undefined && e.randomOpponent === undefined));
         // Share the Spoils (CR 607.2a): "exile the top card of each player's library" and "of their library" (the player who played the card) with the cards exiled with the permanent, face up.
         const eachFaceUp =
           e.faceDown !== true &&
@@ -142,7 +153,7 @@ export function checkDragonsEffect(
           issue(
             out,
             `${path}.linked`,
-            'a linked exile of the top cards is face up and from the controller’s own library, or face down and looked at (lookAt)',
+            'a linked exile of the top cards is face up and from the controller’s own library, face down and unseen (unseen), or face down and looked at (lookAt)',
           );
         }
         // Scarlet Witch, Chaotic Avenger (CR 607.2a, 406.3): "look at the top two cards of your library, then exile them face down": the controller's own library, with `from` left out.
@@ -632,6 +643,9 @@ export function checkDragonsEffect(
       if (!Array.isArray(e.branches) || e.branches.length === 0) {
         issue(out, `${path}.branches`, 'a revealTopBranches has at least one branch');
         return true;
+      }
+      if (e.ifNoMatch !== undefined) {
+        checkEffect(e.ifNoMatch, `${path}.ifNoMatch`, { ...scope, xAllowed: false }, out);
       }
       let moving = 0;
       for (const [i, branch] of e.branches.entries()) {
@@ -1352,6 +1366,18 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
           );
         }
       }
+      // CR 202.3 (Arcade Gannon): "with mana value less than or equal to the number of quest counters on this creature", read as the spell is cast.
+      if (s.manaValueAtMost !== undefined) {
+        if (s.cast === undefined || s.land === true) {
+          issue(out, `${path}.manaValueAtMost`, 'manaValueAtMost is only for a permission to cast');
+        }
+        checkStateAmount(
+          s.manaValueAtMost,
+          `${path}.manaValueAtMost`,
+          out,
+          'a graveyard permission',
+        );
+      }
       if (s.putElsewhereThisTurn !== undefined) {
         if (s.putElsewhereThisTurn !== true) {
           issue(
@@ -1379,6 +1405,27 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
             out,
             `${path}.milledThisTurn`,
             'milledThisTurn is only for a permission to cast, and not with putElsewhereThisTurn',
+          );
+        }
+      }
+      // CR 601.2a (Jaya Ballard's emblem): "You may cast instant and sorcery spells from your graveyard": no limit, so only a plain permission to cast.
+      if (s.unlimited !== undefined) {
+        if (s.unlimited !== true) {
+          issue(out, `${path}.unlimited`, 'unlimited must be true when present');
+        } else if (
+          s.cast === undefined ||
+          s.land === true ||
+          s.exileOthers !== undefined ||
+          s.sacrifice !== undefined ||
+          s.putElsewhereThisTurn !== undefined ||
+          s.milledThisTurn !== undefined ||
+          s.entersTapped !== undefined ||
+          s.gains !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.unlimited`,
+            'unlimited is only for a permission to cast, with no land, extra cost, restriction or rider but exileInstead',
           );
         }
       }
@@ -1517,7 +1564,10 @@ export function checkDragonsReplacement(r: Replacement, path: string, out: AstIs
       issue(out, `${path}.gains`, 'gains lists at least one keyword, or is absent');
     } else {
       r.gains.forEach((k, i) => {
-        if (!GRANTABLE_KEYWORDS.includes(k?.kind)) {
+        if (k?.kind === 'crew') {
+          // CR 702.122a, 707.9b (Imposter Mech): "except it's a Vehicle artifact with crew 3": a Crew ability is part of the copiable values.
+          checkGrantedKeyword(k, `${path}.gains[${i}]`, out);
+        } else if (!GRANTABLE_KEYWORDS.includes(k?.kind)) {
           issue(out, `${path}.gains[${i}]`, 'only keywords without parameters can be gained');
         } else if (k?.kind === 'riot' || k?.kind === 'unleash') {
           issue(
@@ -1566,13 +1616,33 @@ export function checkDragonsReplacement(r: Replacement, path: string, out: AstIs
     issue(out, `${path}.withX.counter`, 'withX names a counter');
   }
   // Issue 103 (CR 707.9b): "except it's a Dragon in addition to its other types".
+  // CR 707.9b, 205.1a (Imposter Mech): with `setTypes`, a subtype of one of those types ("a Vehicle artifact") is allowed as well.
+  if (r.setTypes !== undefined) {
+    if (!Array.isArray(r.setTypes) || r.setTypes.length === 0) {
+      issue(out, `${path}.setTypes`, 'setTypes is a non-empty list of card types');
+    } else {
+      checkEnumList(out, `${path}.setTypes`, r.setTypes, CARD_TYPES, 'card type');
+      if (r.addTypes !== undefined) {
+        issue(out, `${path}.setTypes`, 'setTypes replaces the card types: not with addTypes');
+      }
+    }
+  }
   if (
     r.addSubtypes !== undefined &&
     (!Array.isArray(r.addSubtypes) ||
       r.addSubtypes.length === 0 ||
-      r.addSubtypes.some((t) => typeof t !== 'string' || isNonCreatureSubtype(t)))
+      r.addSubtypes.some(
+        (t) =>
+          typeof t !== 'string' ||
+          (isNonCreatureSubtype(t) &&
+            !(Array.isArray(r.setTypes) && subtypeFitsTypes(t, r.setTypes))),
+      ))
   ) {
-    issue(out, `${path}.addSubtypes`, 'addSubtypes is a non-empty list of creature types');
+    issue(
+      out,
+      `${path}.addSubtypes`,
+      'addSubtypes is a non-empty list of creature types (or, with setTypes, subtypes of those types)',
+    );
   }
   // CR 707.9b (Phyrexian Metamorph): "except it's an artifact in addition to its other types".
   if (r.addTypes !== undefined) {

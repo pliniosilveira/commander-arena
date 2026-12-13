@@ -142,6 +142,10 @@ export function spentRiderOf(ability: ManaAbility, source: ObjectId): ManaRider 
   }
   // CR 101.2, 701.6a: "and that spell can't be countered": the spell the mana is spent on remembers it.
   if (grants === 'uncounterable') return { kind: 'uncounterable', ...riderSpells(rider.spells) };
+  // Biophagus (CR 122.6): a fixed number of additional +1/+1 counters, carried by the mana like the commander's.
+  if (typeof grants === 'object' && 'counters' in grants) {
+    return { kind: 'counters', count: grants.counters, ...riderSpells(rider.spells) };
+  }
   const byCommander = typeof grants === 'object' && 'scryCommanderCasts' in grants;
   const scry = grants === 'haste' || byCommander ? null : (grants as { scry: number }).scry;
   return {
@@ -297,6 +301,10 @@ function plainOutcomes(
     case 'anyCombinationRemoved':
       // CR 106.1b, 605.3b (Hazel of the Rootbloom): X is the number of permanents the player taps as the ability is activated, so no outcome can be listed from the game alone: the
       // activation names the combination (`activateManaAbility`), and the priority options list a few (`representativeCombinations`). Crucible of the Spirit Dragon is the same, with X the counters the activation removes.
+      return [];
+    case 'perSacrificedManaValue':
+      // CR 605.3b, 202.3 (Illuminor Szeras): the mana is the mana value of the permanent the activation sacrifices, known only then, so no outcome is listed from the game alone: the
+      // activation names the permanent (`activateManaAbility`) and the priority options hold one play for each (`priority.ts`).
       return [];
     case 'perCounterRemoved': {
       // CR 106.1, 118.3, 122.1, 605.3b (Mage-Ring Network): "Add {C} for each storage counter removed this way": one outcome for each number of counters the cost may remove, 1 up to the

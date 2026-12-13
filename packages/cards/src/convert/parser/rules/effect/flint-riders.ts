@@ -5,6 +5,7 @@
  */
 import { fail, literal, pattern, satisfy, sequence } from '../../combinators';
 import type { IrArg, IrDuration, IrNoun } from '../../ir/types';
+import { REVEAL_HAND_CHOOSE_SOURCE, revealHandLimit } from '../../reveal-hand-filters';
 import { possessedNoun } from '../noun/controller';
 import { BOUNDARY } from '../noun/phrases';
 import { defineRule, family, quietly, spanned } from '../registry';
@@ -746,10 +747,11 @@ export const EFFECT_OWNER_LOSES_LIFE_FOR_SPELL_CAST_THIS_WAY = defineRule<Clause
 const REVEAL_ID = 'effect.reveal-hand-choose-exile';
 
 /**
- * `effect.reveal-hand-choose-exile`: "Target opponent reveals their hand. You choose a nonland card from it. Exile that card." (Cruelclaw's Heist; CR 701.20a, 402.3, 608.2d, 701.13): the
- * three sentences are one instruction that `splitSentences` keeps together. The hand is revealed to every player, the controller (not the player whose hand it is) chooses a nonland card of
- * it, and that card is exiled (nothing is chosen when the hand holds none). The card exiled is what "that card" names afterwards. The engine's `moveToZone` of a `choose` selector from the
- * hand of the target player (`fromHandOf`, `revealHand`). Not read: "each opponent", your own hand, another kind of card, "discards", "looks at", a trailing instruction.
+ * `effect.reveal-hand-choose-exile`: "Target opponent reveals their hand. You choose a nonland card from it. Exile that card." and "... You choose a nonland card from it and exile that card."
+ * (Cruelclaw's Heist; CR 701.20a, 402.3, 608.2d, 701.13): the sentences are one instruction that `splitSentences` keeps together. The hand is revealed to every player, the controller (not the
+ * player whose hand it is) chooses a card of the kind the sentence names (`reveal-hand-filters.ts`, with a mana value limit), and that card is exiled (nothing is chosen when the hand holds
+ * none). The card exiled is what "that card" names afterwards. The engine's `moveToZone` of a `choose` selector from the hand of the target player (`fromHandOf`, `revealHand`). Not read:
+ * "each opponent", your own hand, "discards", "looks at", "until", a trailing instruction in the same sentence.
  */
 export const EFFECT_REVEAL_HAND_CHOOSE_EXILE = defineRule<Clauses>({
   id: REVEAL_ID,
@@ -764,13 +766,17 @@ export const EFFECT_REVEAL_HAND_CHOOSE_EXILE = defineRule<Clauses>({
   examples: [
     'target opponent reveals their hand. You choose a nonland card from it. Exile that card',
     'target player reveals their hand. You choose a nonland card from it. Exile that card',
+    'target opponent reveals their hand. You choose a nonland card from it and exile that card',
+    'target opponent reveals their hand. You choose an artifact or creature card from it. Exile that card',
+    'target player reveals their hand. You choose a card from it with mana value 3 or greater and exile that card',
   ],
   rejects: [
     'target opponent reveals their hand',
     'target opponent reveals their hand. You choose a nonland card from it',
     'target opponent reveals their hand. You choose a nonland card from it. That player discards that card',
     'each opponent reveals their hand. You choose a nonland card from it. Exile that card',
-    'target opponent reveals their hand. You choose a creature card from it. Exile that card',
+    'target opponent reveals their hand. You choose a card named Island from it. Exile that card',
+    'target opponent reveals their hand. You choose a nonland card from it. Exile that card until this creature leaves the battlefield',
     'target opponent reveals their hand. You choose a nonland card from it. Exile that card and draw a card',
     'you reveal your hand. You choose a nonland card from it. Exile that card',
   ],
@@ -781,16 +787,33 @@ export const EFFECT_REVEAL_HAND_CHOOSE_EXILE = defineRule<Clauses>({
     )(ctx, pos);
     if (!who.ok) return who;
     const tail = pattern(
-      /\s+reveals their hand\. you choose a nonland card from it\. exile that card(?![\p{L}\p{N}])(?!,| and\b| then\b)/iu,
+      new RegExp(
+        `\\s+reveals their hand\\.\\s+${REVEAL_HAND_CHOOSE_SOURCE}(?:\\.\\s+| and )exile that card(?![\\p{L}\\p{N}])(?!,| and\\b| then\\b| until\\b)`,
+        'iu',
+      ),
     )(ctx, who.pos);
     if (!tail.ok) return tail;
+    const limit = revealHandLimit(tail.value);
+    if (limit === null) return fail(ctx, pos);
+    const span = { start: who.pos, end: tail.pos };
     return {
       ok: true,
       value: [
         makeClause(
           REVEAL_ID,
           'revealHandChooseExile',
-          { player: who.value },
+          {
+            player: who.value,
+            kind: {
+              kind: 'name',
+              name: (tail.value[1] ?? '').toLowerCase().replace(/\s+/g, ' '),
+              span,
+              rule: REVEAL_ID,
+            },
+            ...(limit === undefined
+              ? {}
+              : { limit: { kind: 'name' as const, name: limit, span, rule: REVEAL_ID } }),
+          },
           {
             start: pos,
             end: tail.pos,

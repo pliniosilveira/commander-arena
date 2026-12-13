@@ -14,6 +14,8 @@ import { amountOf } from './amounts';
 import { entryAttachment, withAuraEntries, withNamedHost } from './aura-entry';
 import { derive } from './derive';
 import { moveInstructions } from './effect-support';
+import { manaValueOfCost } from './mana-value';
+import { successorsOf } from './melded';
 import { controlledCandidates } from './sacrifice';
 import { greatestAmong } from './sacrifice-choice';
 import { matchesFilter, type SelectContext } from './select';
@@ -287,6 +289,28 @@ export function runChooseMove(
         ...restart,
       };
     }
+    // CR 701.9, 608.2d (Duress): "You choose a nonland card from it. That player discards that card": the owner of the hand discards the card chosen, as the `discard` instruction does
+    // (madness exiles it, the discard is logged for "whenever a player discards" and "discarded this way").
+    if (instruction.discard === true && instruction.handOf !== undefined) {
+      return {
+        ...done(
+          state,
+          [event],
+          objects.length === 0
+            ? []
+            : [
+                {
+                  kind: 'discard' as const,
+                  seat: instruction.handOf,
+                  count: objects.length,
+                  chosen: objects,
+                },
+              ],
+        ),
+        lastMoved: [],
+        ...restart,
+      };
+    }
     // D-283 (CR 603.10a): permanents put into a graveyard (or elsewhere) together keep the last-known information recorded before the first leaves.
     // CR 303.4f (issue 103): an Aura card put onto the battlefield this way chooses what it enchants as it enters.
     const together = recordTogether(
@@ -411,12 +435,23 @@ export function runChooseMove(
       : instruction.least !== undefined
         ? ({ stat: instruction.least, which: 'least' } as const)
         : undefined;
+  // CR 400.7, 603.10a (Moorland Rescuer): "other creature cards" from the graveyard in the ability of a permanent that just died: "other" leaves out the card that permanent became.
+  const becameSource =
+    fromCards && instruction.filter.other === true && res.source !== null
+      ? successorsOf(state, res.source, () => true)
+      : [];
   const legal = (
     extreme === undefined || fromCards || legalAll.length === 0
       ? legalAll
       : greatestAmong(state, legalAll, extreme.stat, extreme.which)
   )
-    .filter((id) => !chosenBefore.includes(id))
+    .filter((id) => !chosenBefore.includes(id) && !becameSource.includes(id))
+    .filter((id) => {
+      // CR 208.1 (Moorland Rescuer): a card with more power than the whole limit can never be among the cards chosen.
+      if (instruction.totalPowerAtMost === undefined) return true;
+      const obj = state.objects[id];
+      return obj === undefined || (derive(state, obj).power ?? 0) <= instruction.totalPowerAtMost;
+    })
     .filter((id) => {
       // CR 303.4f, 303.4g (Liberated Livestock): an Aura that cannot be attached to the permanent the card enters attached to is not offered ("it stays where it is"); CR 303.4i:
       // nor when that permanent is gone (`attachGone`).
@@ -492,6 +527,37 @@ export function runChooseMove(
           : { minCardTypes: { count: instruction.minCardTypes, types: typesOf } }),
         // CR 205.2a (Grime Gorger): "up to one card of each card type": the card types the answer may not repeat.
         ...(instruction.onePerCardType === true ? { onePerCardType: typesOf } : {}),
+        // CR 202.3 (Technomancer): "with total mana value 6 or less": the mana value of each candidate, whose total the answer may not pass.
+        ...(instruction.totalManaValueAtMost === undefined
+          ? {}
+          : {
+              maxTotalManaValue: {
+                limit: instruction.totalManaValueAtMost,
+                values: Object.fromEntries(
+                  legal.map((id) => {
+                    const obj = state.objects[id];
+                    return [
+                      id,
+                      obj === undefined ? 0 : manaValueOfCost(derive(state, obj).manaCost, obj),
+                    ];
+                  }),
+                ),
+              },
+            }),
+        // CR 208.1 (Moorland Rescuer): "with total power X or less": the power of each candidate as it is in the graveyard, whose total the answer may not pass.
+        ...(instruction.totalPowerAtMost === undefined
+          ? {}
+          : {
+              maxTotalPower: {
+                limit: instruction.totalPowerAtMost,
+                values: Object.fromEntries(
+                  legal.map((id) => {
+                    const obj = state.objects[id];
+                    return [id, obj === undefined ? 0 : (derive(state, obj).power ?? 0)];
+                  }),
+                ),
+              },
+            }),
         // CR 201.2b (Eerie Ultimatum): "with different names": the names the answer may not repeat.
         ...(instruction.differentNames === true
           ? {
@@ -522,11 +588,15 @@ export function runChooseMove(
                   : `Choose ${
                       instruction.minCardTypes !== undefined
                         ? `any number of cards with ${instruction.minCardTypes} or more card types among them`
-                        : instruction.differentNames === true
-                          ? 'any number of cards with different names'
-                          : instruction.onePerCardType === true
-                            ? 'up to one card of each card type'
-                            : `${optional ? 'up to ' : ''}${max} card${max === 1 ? '' : 's'}`
+                        : instruction.totalManaValueAtMost !== undefined
+                          ? `any number of cards with total mana value ${instruction.totalManaValueAtMost} or less`
+                          : instruction.totalPowerAtMost !== undefined
+                            ? `any number of cards with total power ${instruction.totalPowerAtMost} or less`
+                            : instruction.differentNames === true
+                              ? 'any number of cards with different names'
+                              : instruction.onePerCardType === true
+                                ? 'up to one card of each card type'
+                                : `${optional ? 'up to ' : ''}${max} card${max === 1 ? '' : 's'}`
                     } ${
                       instruction.among !== undefined && zone === 'exile'
                         ? 'from among the cards exiled this way'

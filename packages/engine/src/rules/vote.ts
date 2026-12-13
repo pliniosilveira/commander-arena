@@ -35,20 +35,24 @@ export function tallyOf(
   return tally;
 }
 
-/** The permanents on the battlefield `filter` names, read for the controller of the effect (CR 701.38b: "a creature you don't control"). */
+/**
+ * The permanents on the battlefield `filter` names, read for the controller of the effect (CR 701.38b: "a creature you don't control"), or, with a filter of the zone `graveyard`, the cards
+ * in the graveyards it names ("a creature card in your graveyard", CR 404.1).
+ */
 function candidatePermanents(
   state: GameState,
   res: ResolutionContext,
   filter: ObjectFilter,
 ): ObjectId[] {
-  return objectsInZone(state, 'battlefield').filter((id) => {
+  const zone = filter.zone === 'graveyard' ? 'graveyard' : 'battlefield';
+  return objectsInZone(state, zone).filter((id) => {
     const obj = state.objects[id];
     return (
       obj !== undefined &&
       matchesFilter(
         state,
         obj,
-        { ...filter, zone: 'battlefield' },
+        { ...filter, zone },
         { controller: res.controller, source: res.source },
       )
     );

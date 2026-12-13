@@ -97,6 +97,14 @@ const BOTH_GAIN = map(
   ([, gained]) => gained,
 );
 
+/**
+ * ", except the copy is a 1/1 Spirit in addition to its other types": the exceptions of the copy (Donal, Herald of Wings, CR 707.9b, 707.10f), read of the spell of a cast trigger only.
+ * Only this wording of them.
+ */
+const EXCEPT_SPIRIT = quiet(
+  pattern(/, except the copy is a 1\/1 spirit in addition to its other types(?![\p{L}\p{N}])/iu),
+);
+
 /** What may follow the copied spell on the same clause: a join says a second instruction, which is not read. */
 const CLAUSE_END = pattern(/(?=\.|$)/u);
 
@@ -321,6 +329,8 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
     // Nalfeshnee (CR 707.10f, 613.1f): what the token a copy of a permanent spell becomes has.
     'copy it. you may choose new targets for the copy. if it’s a permanent spell, the copy gains haste and "at the beginning of the end step, sacrifice ~."',
     'copy it. if it\'s a permanent spell, the copy gains haste and "at the beginning of the end step, sacrifice ~."',
+    // Donal, Herald of Wings (CR 707.9b, 707.10f): the copy of the spell is a 1/1 Spirit in addition to its other types.
+    'copy it, except the copy is a 1/1 spirit in addition to its other types',
     // Choreographed Sparks (CR 707.10f, 613.1f): the copy of a target creature spell becomes a token that has these.
     'copy target creature spell you control. the copy gains haste and "at the beginning of the end step, sacrifice ~."',
     // Spinerock Tyrant (CR 707.10, 613.1f): the spell of the trigger and its copy gain keywords.
@@ -401,6 +411,10 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
     'copy that spell. the copy targets that token. the copy targets that token',
     'copy that spell and the copy targets that token',
     'copy target instant or sorcery spell. if it’s a permanent spell, the copy gains haste and "at the beginning of the end step, sacrifice ~."',
+    'copy target instant or sorcery spell, except the copy is a 1/1 spirit in addition to its other types',
+    'copy it, except the copy is a 2/2 spirit in addition to its other types',
+    'copy it, except the copy is a 1/1 spirit in addition to its other types. you may choose new targets for the copy',
+    'copy it, except the copy is a 1/1 spirit',
     'copy it. if it’s a permanent spell, the copy gains flying and "at the beginning of the end step, sacrifice ~."',
     'copy it. if it’s a permanent spell, the copy gains haste and "at the beginning of the end step, sacrifice ~." you gain 1 life',
   ],
@@ -428,6 +442,7 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
             optional(THEN_RETURN, null),
             optional(IF_TARGETS, null),
             optional(AND_NEW_TARGETS, null),
+            optional(EXCEPT_SPIRIT, null),
             CLAUSE_END,
             optional(BOTH_GAIN, null),
             optional(NEW_TARGETS, null),
@@ -445,6 +460,7 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
             returnIt,
             ifTargets,
             andNew,
+            exceptSpirit,
             ,
             bothGain,
             nextNew,
@@ -470,6 +486,22 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
           }
           // Ancestral Communion (CR 707.10c): the singular permission is said of the spell itself only, once, and not beside the plural one.
           if (nextOne !== null && (!ctx.text.startsWith('copy ~', pos) || nextNew !== null)) {
+            return false;
+          }
+          // The exceptions are said of the one copy of the spell of the trigger, with nothing else asked of the copy.
+          if (
+            exceptSpirit !== null &&
+            (spell.det !== 'anaphor' ||
+              twice !== null ||
+              returnIt !== null ||
+              ifTargets !== null ||
+              andNew !== null ||
+              nextNew !== null ||
+              nextOne !== null ||
+              onToken !== null ||
+              elseDraw !== null ||
+              gains !== null)
+          ) {
             return false;
           }
           // Mister Fantastic (CR 707.10): "twice" is said of a target ability on the stack, and the copies are then "the copies" (a single copy "the copy").
@@ -542,6 +574,7 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
           returnIt,
           ifTargets,
           andNew,
+          exceptSpirit,
           ,
           bothGain,
           nextNew,
@@ -587,6 +620,9 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
                       rule: 'effect.copy-spell',
                     },
                   }),
+              ...(exceptSpirit === null
+                ? {}
+                : { exceptSpirit: { kind: 'flag', value: true, span, rule: 'effect.copy-spell' } }),
             },
             span,
           ),

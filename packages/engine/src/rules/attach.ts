@@ -161,6 +161,11 @@ export function canAttach(state: GameState, attachment: GameObject, host: GameOb
     if (d.types.includes('creature') && !hasReconfigure(d.abilities)) return false;
     return derive(state, host).types.includes('creature');
   }
+  if (d.subtypes.includes('Fortification')) {
+    // Fortification (CR 301.6, 702.67a; rules text not checked): attaches only to a land, and a Fortification that is a creature is not attached to anything.
+    if (d.types.includes('creature')) return false;
+    return derive(state, host).types.includes('land');
+  }
   return false;
 }
 
@@ -380,6 +385,13 @@ export function illegalAttachments(
     // CR 301.5c, 704.5n: an Equipment that is a creature is attached illegally unless it has reconfigure (CR 702.151a).
     const creatureEquipment =
       d.types.includes('creature') && !hasReconfigure(derive(state, obj).abilities);
+    // Fortification (CR 301.6, rules text not checked): a land is what it fortifies; a Fortification that is a creature fortifies nothing.
+    if (d.subtypes.includes('Fortification') && !d.types.includes('creature')) {
+      if (host === undefined || !canAttach(state, obj, host)) {
+        out.push({ object: obj, from: obj.attachedTo, reason: hostIsThere ? 'illegal' : 'left' });
+      }
+      continue;
+    }
     if (!d.subtypes.includes('Equipment') || creatureEquipment) {
       out.push({ object: obj, from: obj.attachedTo, reason: hostIsThere ? 'illegal' : 'left' });
     } else if (host === undefined || !canAttach(state, obj, host)) {

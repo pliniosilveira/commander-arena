@@ -12,6 +12,7 @@ import { CATS_DOGS_G3_REPLACEMENT_RULES } from './cats-dogs-g3';
 import { COPY_EXCEPT_REPLACEMENT_RULES } from './copy-except';
 import { COPY_EXCEPT_QUOTED_REPLACEMENT_RULES } from './copy-except-quoted';
 import { COPY_EXCEPT_TYPES_MANA_REPLACEMENT_RULES } from './copy-except-types-mana';
+import { COPY_EXCEPT_VEHICLE_REPLACEMENT_RULES } from './copy-except-vehicle';
 import { COPY_PLAIN_REPLACEMENT_RULES } from './copy-plain';
 import { COPY_SPELL_REPLACEMENT_RULES } from './copy-spell';
 import { COUNTER_BLITZ_G_REPLACEMENT_RULES } from './counter-blitz-g';
@@ -26,11 +27,13 @@ import { DRAW_REDIRECT_REPLACEMENT_RULES } from './draw-redirect';
 import { DRAW_REVEAL_REPLACEMENT_RULES } from './draw-reveal';
 import { EDHREC_REPLACEMENT_RULES } from './edhrec';
 import { EMBALM_REPLACEMENT_RULES } from './embalm';
+import { EMPTY_LIBRARY_DRAW_RETURN_REPLACEMENT_RULES } from './empty-library-draw-return';
 import { ENERGY_GAIN_REPLACEMENT_RULES } from './energy-gain';
 import { ENTERS_AS_COPY_COUNTERS_RULES } from './enters-as-copy-counters';
 import { ENTERS_AS_COPY_CREATURE_BONUS_RULES } from './enters-as-copy-creature-bonus';
 import { ENTERS_COUNTER_CHOICE_REPLACEMENT_RULES } from './enters-counter-choice';
 import { ENTERS_EMBLEM_REPLACEMENT_RULES } from './enters-emblem';
+import { ENTERS_EXILE_REPLACEMENT_RULES } from './enters-exile';
 import { EXILE_PAIR_COPY_REPLACEMENT_RULES } from './exile-pair-copy';
 import { EXILE_UNCAST_REPLACEMENT_RULES } from './exile-uncast';
 import { EXPLORE_AGAIN_REPLACEMENT_RULES } from './explore-again';
@@ -332,20 +335,29 @@ export const REPLACEMENT_ENTERS_WITH_COUNTERS = defineRule<IrAbility>({
     '~ enters the battlefield with X +1/+1 counters on it.',
     '~ enters with a +1/+1 counter on it for each Zombie card in your graveyard.',
     '~ enters with a +1/+1 counter on it for each creature you control.',
+    // Sautekh Immortal (CR 614.12, 700.4): counted as it enters, from what died this turn.
+    '~ enters with a +1/+1 counter on it for each creature that died this turn.',
     // Grave Danger (issue 159): two counts joined by "and each".
     '~ enters with a +1/+1 counter on it for each other Zombie you control and each Zombie card in your graveyard.',
     // Stage P69 (D-254): Everflowing Chalice.
     '~ enters with a +1/+1 counter on it for each time it was kicked.',
     '~ enters with a charge counter on it for each time it was kicked.',
+    // The Swarmlord (CR 903.8, 614.12): a multiple of the times the commander was cast from the command zone.
+    "~ enters with two +1/+1 counters on it for each time you've cast your commander from the command zone this game.",
+    "~ enters with a +1/+1 counter on it for each time you've cast your commander from the command zone this game.",
     // Issue 101 (Bone Devourer, CR 614.12): a count of what died this turn.
     '~ enters with a number of +1/+1 counters on it equal to the number of creatures that died this turn.', // Centaur Vinecrasher (CR 614.12): a count of the cards in graveyards, counted as it enters.
     '~ enters with a number of +1/+1 counters on it equal to the number of land cards in all graveyards.',
+    // Kurbis (CR 601.2h, 614.12): the whole amount of mana spent on the spell it came from.
+    '~ enters with a number of +1/+1 counters on it equal to the amount of mana spent to cast it.',
     '~ enters with a number of +1/+1 counters on it equal to the number of creature cards in your graveyard.',
   ],
   rejects: [
     '~ enters with two +1/+1 counters on it for each creature you control.',
     '~ enters with two +1/+1 counters on it for each time it was kicked.',
     '~ enters with X +1/+1 counters on it for each creature you control.',
+    "~ enters with X +1/+1 counters on it for each time you've cast your commander from the command zone this game.",
+    "~ enters with two +1/+1 counters on it for each time you've cast your commander from the command zone.",
     '~ enters with X +1/+1 counters on it, where X is the total toughness of other creatures you control',
     '~ enters with X +1/+1 counters on it, where Y is the total toughness of other creatures you control.',
     '~ enters with a +1/+1 counter on it for each creature.',
@@ -527,6 +539,8 @@ export const REPLACEMENT_RULES = [
   ...COPY_EXCEPT_QUOTED_REPLACEMENT_RULES,
   // Mishra deck, group C (Machine God's Effigy): "..., except it's an artifact and it has \"{T}: Add {U}.\"".
   ...COPY_EXCEPT_TYPES_MANA_REPLACEMENT_RULES,
+  // Buckle Up deck (issue 176, Imposter Mech): "... except it's a Vehicle artifact with crew 3 and it loses all other card types."
+  ...COPY_EXCEPT_VEHICLE_REPLACEMENT_RULES,
   // Miracle Worker deck build (issue 109), Mirrormade: "You may have ~ enter as a copy of any artifact or enchantment on the battlefield."
   ...COPY_PLAIN_REPLACEMENT_RULES,
   // Grand Larceny deck (issue 119), The Mimeoplasm: "As ~ enters, you may exile two creature cards from graveyards. If you do, it enters as a copy of one of those cards ...".
@@ -540,6 +554,7 @@ export const REPLACEMENT_RULES = [
   // Stage P66 (D-219): "If one or more artifact tokens would be created under your control, ... are created instead."
   ...EDHREC_REPLACEMENT_RULES,
   // Issue 25 (D-332): "If you would draw a card while your library has no cards in it, skip that draw instead."
+  ...EMPTY_LIBRARY_DRAW_RETURN_REPLACEMENT_RULES,
   ...SKIP_DRAW_REPLACEMENT_RULES,
   // Hashaton deck, group 3 (D-378, D-379): the two replacement effects of Bard, King of Dale.
   ...HASHATON_G3_REPLACEMENT_RULES,
@@ -569,4 +584,6 @@ export const REPLACEMENT_RULES = [
   ...COUNTER_BLITZ_G_REPLACEMENT_RULES,
   // Tibalt, Cosmic Impostor: "As ~ enters, you get an emblem with ..."
   ...ENTERS_EMBLEM_REPLACEMENT_RULES,
+  // Living Lore: "As ~ enters, exile an instant or sorcery card from your graveyard."
+  ...ENTERS_EXILE_REPLACEMENT_RULES,
 ];

@@ -26,6 +26,7 @@ import {
   pickRandomDeck,
   toggleColorFilter,
 } from '../src/ui/screens/menu-model';
+import { SettingsScreen } from '../src/ui/screens/SettingsScreen';
 import { SPONSOR_URL } from '../src/ui/screens/SupportBox';
 import { StoreProvider } from '../src/ui/store-context';
 import { playableSnapshot, preconsOf } from './precons-helpers';
@@ -83,7 +84,7 @@ describe('Menu', () => {
     expect(defaultDecks([])).toEqual({ humanDeck: '', aiDeck: '' });
   });
 
-  test('the home has the two cards, the seed settings and no deck list', async () => {
+  test('the home has the solo, friends and decks cards, a Settings button and no deck list', async () => {
     const snapshot = await playableSnapshot('synthetic-a');
     const store = createAppStore({ client: new GameHost({ clock: () => 0 }) });
     const out = html(
@@ -93,12 +94,15 @@ describe('Menu', () => {
       </PreconsProvider>,
     );
     expect(out).toContain('unofficial');
-    expect(out).toContain('Play a game');
+    expect(out).toContain('Play solo');
+    expect(out).toContain('Settings');
     expect(out).toContain('Start game');
     expect(out).toContain('My Decks');
     expect(out).toContain('>Precons<');
-    expect(out).toContain('Seed');
-    expect(out).toContain('Free first mulligan');
+    // The seed, the mulligan and the opponent choice live on the Settings screen.
+    expect(out).not.toContain('Roll seed');
+    expect(out).not.toContain('Free first mulligan');
+    expect(out).not.toContain('Play against Claude');
     expect(out).not.toContain('Import a deck');
     expect(out).not.toContain('role="dialog"');
     expect(out).not.toContain(snapshot.name);
@@ -113,15 +117,11 @@ describe('Menu', () => {
     expect(out).not.toMatch(/<button[^>]*disabled=""[^>]*>Start game/);
   });
 
-  test('the default home shows no Claude control but one small link (issue 624)', async () => {
-    const snapshot = await playableSnapshot('synthetic-a');
+  test('the default Settings screen shows no Claude control but one small link, and the seed and mulligan (issue 624)', () => {
     const store = createAppStore({ client: new GameHost({ clock: () => 0 }) });
-    const out = html(
-      store,
-      <PreconsProvider precons={preconsOf([snapshot])}>
-        <Menu />
-      </PreconsProvider>,
-    );
+    const out = html(store, <SettingsScreen />);
+    expect(out).toContain('Free first mulligan');
+    expect(out).toContain('Roll seed');
     expect(out).toContain('Play against Claude (your API key)');
     expect(out).not.toContain('Opponent: Claude');
     expect(out).not.toContain('name="scr-ai"');

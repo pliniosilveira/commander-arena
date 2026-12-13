@@ -19,6 +19,7 @@ import {
   getObject,
   getSeat,
   objectsInZone,
+  opponentsLifeLost,
   opponentsOf,
   playerToRightOf,
   seatsInOrder,
@@ -332,6 +333,25 @@ export function matchesFilter(
     }
     return aimed && matchesFilter(state, obj, rest, ctx);
   }
+  // CR 115.9c (Radiant Performer): "that targets only a single permanent or player": the targets chosen are one permanent on the battlefield or one player, chosen once or more.
+  if (filter.targetsOnlyPermanentOrPlayer !== undefined) {
+    const { targetsOnlyPermanentOrPlayer: _single, ...rest } = filter;
+    const unchosen = (obj.stack?.chosenTargets.length ?? 0) === 0;
+    let aimed = ctx.spellTargetsMayHold === true && unchosen;
+    if (!aimed) {
+      const targets = obj.stack?.chosenTargets ?? [];
+      const first = targets[0];
+      aimed =
+        first !== undefined &&
+        targets.every((t) =>
+          first.kind === 'player'
+            ? t.kind === 'player' && t.seat === first.seat
+            : t.kind === 'object' && t.id === first.id,
+        ) &&
+        (first.kind === 'player' || state.objects[first.id]?.zone === 'battlefield');
+    }
+    return aimed && matchesFilter(state, obj, rest, ctx);
+  }
   // D-437: a disjunction one of whose members reads what a spell targets ("an Equipment spell or a spell that targets a creature you control"): the outer filter
   // says where to look, each member is matched as a filter of its own with that.
   if (
@@ -339,6 +359,7 @@ export function matchesFilter(
       (m) =>
         m.targetsObject !== undefined ||
         m.targetsOnly !== undefined ||
+        m.targetsOnlyPermanentOrPlayer !== undefined ||
         m.targetsPlayer !== undefined,
     )
   ) {
@@ -368,6 +389,10 @@ export function matchesFilter(
     attackers: attackingCreatures(state),
     ...(filter.blocking === true || (filter.anyOf?.some((m) => m.blocking === true) ?? false)
       ? { blockers: (state.combat?.blocks ?? []).map((b) => b.blocker) }
+      : {}),
+    ...(filter.blockingAttached === true ||
+    (filter.anyOf?.some((m) => m.blockingAttached === true) ?? false)
+      ? { blockersOfAttached: blockersOfAttached(state, ctx.source) }
       : {}),
     ...(filter.unblocked === true || (filter.anyOf?.some((m) => m.unblocked === true) ?? false)
       ? { unblockedAttackers: unblockedAttackers(state) }
@@ -468,7 +493,7 @@ export function matchesFilter(
       : {}),
     ...(filter.milledThisTurn === true ? { milled: state.turnLog.milled ?? [] } : {}),
     // CR 400.7: "that entered the battlefield under your control this turn" keeps the permanents that came in under the controller of the ability.
-    ...(filter.enteredThisTurn === true
+    ...(filter.enteredThisTurn === true || filter.notEnteredThisTurn === true
       ? {
           entered: state.turnLog.entered
             .filter(
@@ -552,6 +577,7 @@ function readsGame(f: ObjectFilter): boolean {
     f.attacking === true ||
     f.notAttacking === true ||
     f.blocking === true ||
+    f.blockingAttached === true ||
     f.unblocked === true ||
     f.attackingYou !== undefined ||
     f.attackingOpponents !== undefined ||
@@ -561,6 +587,7 @@ function readsGame(f: ObjectFilter): boolean {
     f.sameNameAsSource === true ||
     f.powerLessThanSource === true ||
     f.powerGreaterThanSource === true ||
+    f.sharesColorWithTriggerMana === true ||
     f.manaValueX === true ||
     f.powerX === true ||
     f.controllerDealtDamageBySource === true ||
@@ -571,6 +598,7 @@ function readsGame(f: ObjectFilter): boolean {
     f.putFromLibraryThisTurn === true ||
     f.milledThisTurn === true ||
     f.enteredThisTurn === true ||
+    f.notEnteredThisTurn === true ||
     f.dealtDamageThisTurn === true ||
     f.dealtDamageBySourceThisTurn === true ||
     f.turnedFaceUpThisTurn === true ||
@@ -722,6 +750,8 @@ export function manaValueLimitOf(
   // CR 119.3, 202.3 (Betor): "mana value less than or equal to the amount of life you lost this turn", the ability's controller's own.
   if (amount.kind === 'controllerLifeLostThisTurn')
     return getSeat(state, ctx.controller).lifeLostThisTurn;
+  // CR 119.3, 202.3 (Abaddon the Despoiler): "mana value X or less, where X is the total amount of life your opponents have lost this turn", the opponents of the controller added up.
+  if (amount.kind === 'opponentsLifeLostThisTurn') return opponentsLifeLost(state, ctx.controller);
   // CR 107.3m: the X of the spell the permanent that has the ability came from, which the permanent remembers (`castX`), or its last-known information.
   if (amount.kind === 'enteredX') {
     const source =
@@ -841,6 +871,15 @@ function unblockedAttackers(state: GameState): readonly ObjectId[] {
   return (state.combat?.attackers ?? []).filter((a) => !a.blocked).map((a) => a.object);
 }
 
+/** The creatures blocking the permanent `source` (an Equipment or an Aura) is attached to (CR 509.1g, 301.5): none with the source attached to nothing or out of combat. */
+function blockersOfAttached(state: GameState, source: ObjectId | null): readonly ObjectId[] {
+  const attachedTo = source === null ? null : (objectOrLki(state, source)?.attachedTo ?? null);
+  if (attachedTo === null) return [];
+  return (state.combat?.blocks ?? [])
+    .filter((b) => b.attacker === attachedTo)
+    .map((b) => b.blocker);
+}
+
 function attackingCreatures(state: GameState): readonly ObjectId[] {
   return (state.combat?.attackers ?? []).map((a) => a.object);
 }
@@ -943,9 +982,31 @@ export function canBeTargetedBy(
   if (obj.zone !== 'battlefield') return true;
   // CR 702.16b (D-229): protection from a color: the spells and abilities of a source of that color can't target it.
   if (hasProtectionFrom(state, obj, source)) return false;
+  // CR 115.1, 303.4b (Shielding Plax): an Aura or Equipment attached to it says the opponents of the Aura's controller can't target it.
+  if (attachmentForbidsTargeting(state, obj, controller)) return false;
   const abilities = derive(state, obj).abilities;
   if (abilitiesHaveKeyword(abilities, 'shroud')) return false;
   return controllerOf(state, obj) === controller || !abilitiesHaveKeyword(abilities, 'hexproof');
+}
+
+/** Whether a permanent attached to `obj` has `attachedCantBeTargetedByOpponents` and `controller` is not its controller (CR 115.1, 303.4b; "your opponents" is read from the Aura, CR 109.5). */
+function attachmentForbidsTargeting(
+  state: GameState,
+  obj: GameObject,
+  controller: SeatId,
+): boolean {
+  return state.battlefield.some((id) => {
+    const att = state.objects[id];
+    return (
+      att !== undefined &&
+      att.attachedTo === obj.id &&
+      controllerOf(state, att) !== controller &&
+      mayHaveStatic(state, att, 'attachedCantBeTargetedByOpponents') &&
+      derive(state, att).abilities.some(
+        (a) => a.kind === 'static' && a.static.kind === 'attachedCantBeTargetedByOpponents',
+      )
+    );
+  });
 }
 
 /** Whether a permanent on the battlefield says that cards in graveyards can't be the targets of spells or abilities (CR 115.1, 604.1), read from the abilities it has now. */
@@ -1169,6 +1230,9 @@ export function targetBounds(spec: TargetSpec): { min: number; max: number } {
   // D-386: "X target creature cards": as many as the announced X, which is 0 until it is (a spell is castable with X = 0, so the slot is no obstacle to
   // casting it); `targetChoiceSpecs` fixes the number once X is known.
   if (spec.countX === true) return { min: 0, max: Number.MAX_SAFE_INTEGER };
+  // CR 107.3c, 602.2b (Endurance Bobblehead): "up to X target creatures, where X is the number of ...": none at least; the number is fixed as an ability is activated or put on the stack,
+  // when `upToAmount` is written as the bounds the slot has this time.
+  if (spec.upToAmount !== undefined) return { min: 0, max: Number.MAX_SAFE_INTEGER };
   // D-234: "any number of target creatures": none at least; as many as there are legal targets at most (the decision narrows `max`, `targetChoiceSpecs`).
   if (spec.anyNumber === true) return { min: 0, max: Number.MAX_SAFE_INTEGER };
   // D-145: "any number of target creatures" with a division: none at least, and as many as the total allows (CR 601.2d).
@@ -1306,7 +1370,9 @@ export function resolveObjects(
       const votes = new Map<ObjectId, number>();
       for (const c of ctx.voteCast ?? []) {
         const id = objectOfOption(c.option);
-        if (id !== null && state.objects[id]?.zone === 'battlefield') {
+        // CR 400.7: a card that left the graveyard (or a permanent that left the battlefield) since the vote is a new object, which the old id no longer names.
+        const zone = id === null ? undefined : state.objects[id]?.zone;
+        if (id !== null && (zone === 'battlefield' || zone === 'graveyard')) {
           votes.set(id, (votes.get(id) ?? 0) + 1);
         }
       }
@@ -1463,9 +1529,23 @@ export function resolveObjects(
       // D-151: "each other creature" besides the one the effect names (`except`), read now, with the targets.
       const left =
         selector.except === undefined ? [] : resolveObjects(state, selector.except, ctx, targets);
+      // CR 208.1, 608.2c (Mandate of Abaddon): "with power less than that creature's power", read now like `powerGreaterThan`: a power the creatures must stay under (a
+      // limit no power is under when the reference names nothing, so nothing matches).
+      let eachFilter = selector.filter;
+      if (eachFilter.powerLessThan !== undefined) {
+        const below =
+          resolveObjects(state, eachFilter.powerLessThan, ctx, targets)
+            .map((id) => powerOfObject(state, id))
+            .find((p) => p !== null) ?? null;
+        const { powerLessThan: _ref, ...rest } = eachFilter;
+        void _ref;
+        eachFilter = {
+          ...rest,
+          power: { cmp: 'atMost', value: below === null ? Number.MIN_SAFE_INTEGER : below - 1 },
+        };
+      }
       const matched = objectsInZone(state, zone).filter(
-        (id) =>
-          !left.includes(id) && matchesFilter(state, getObject(state, id), selector.filter, named),
+        (id) => !left.includes(id) && matchesFilter(state, getObject(state, id), eachFilter, named),
       );
       if (selector.plus === undefined) return matched;
       // CR 608.2c (Legions to Ashes): "the target and all tokens ... with the same name": the referenced object joins the set, once.
@@ -1585,6 +1665,24 @@ export function resolvePlayers(
         state,
         selector.of.flatMap((member) => resolvePlayers(state, member, ctx, targets)),
       );
+    case 'eachControllerOf': {
+      // CR 109.4, 102.2, 608.2c (Sudden Salvation): the players who control at least one of the permanents just moved that is still on the battlefield, each once.
+      const controllers = new Set<SeatId>();
+      for (const id of resolveRef(state, selector.of, ctx, targets)) {
+        const obj = state.objects[id];
+        if (obj?.zone !== 'battlefield') continue;
+        controllers.add(controllerOf(state, obj));
+      }
+      return apnapOrder(
+        state,
+        seatsInOrder(state, ctx.controller).filter(
+          (seat) =>
+            controllers.has(seat) &&
+            (selector.opponentsOnly !== true || seat !== ctx.controller) &&
+            !getSeat(state, seat).hasLost,
+        ),
+      );
+    }
     case 'controllerOf':
     case 'ownerOf': {
       return resolveRef(state, selector.of, ctx, targets).flatMap((id) => {
@@ -1906,6 +2004,7 @@ export function isPlayerSelector(sel: ObjectSelector | PlayerSelector): sel is P
     sel.kind === 'eachPlayerWithFewerThanMost' ||
     sel.kind === 'all' ||
     sel.kind === 'controllerOf' ||
+    sel.kind === 'eachControllerOf' ||
     sel.kind === 'ownerOf' ||
     sel.kind === 'defendingPlayer' ||
     sel.kind === 'playerToYourRight' ||

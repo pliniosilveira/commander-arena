@@ -147,9 +147,12 @@ const atStep = permanent((e) => `At ${e}, you gain 1 life.`);
 
 const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.enchant-creature-planeswalker-or-clue': asIs,
+  'keyword.enchant-creature-or-vehicle': asIs,
   'replacement.lose-game-instead': asIs,
   'replacement.enters-as-copy-except-triggered': asIs,
   'replacement.life-gain-double': asIs,
+  'replacement.life-gain-to-loss': asIs,
+  'static.opponents-must-attack': asIs,
   // Issue 114 (Aether Refinery, Izzet Generatorium): the energy a player gets.
   'replacement.energy-gain-double': asIs,
   'replacement.energy-gain-bonus': asIs,
@@ -309,6 +312,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.target-creature-attacking-that-player': permanent(
     (e) => `Whenever you attack a player, choose ${e}.`,
   ),
+  // Plasma Caster: the creature blocking the creature the Equipment is attached to.
+  'noun.target-creature-blocking-attached': permanent((e) => `Pay {E}{E}: Choose ${e}. Exile it.`),
+  'noun.enchanted-opponent': permanent((e) => `When ~ enters, ${e} creates a Junk token.`),
+  'effect.player-creates-three-tokens': permanent((e) => `When ~ enters, ${e}.`),
+  'noun.the-chosen-creature': permanent((e) => `Pay {E}{E}: Choose target creature. Exile ${e}.`),
   'noun.other-creatures-you-control-attacking-that-player': permanent(
     (e) => `Whenever ~ attacks a player, ${e} get +2/+0 until end of turn.`,
   ),
@@ -392,6 +400,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.pay-energy-alt-cost-permanents': asIs,
   'static.pay-zero-alt-cost-creatures-from-exile': asIs,
   'static.pay-zero-alt-cost-colorless-from-hand': asIs,
+  'static.pay-zero-alt-cost-typed-creature-spells': asIs,
   'effect.each-player-may-choose': permanent(
     (e) => `When ~ enters, ${e}. Destroy each permanent chosen this way.`,
   ),
@@ -400,6 +409,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
       `When ~ enters, starting with you, each player may choose an artifact you don't control. ${cap(e)}.`,
   ),
   'token.copy-except-additive-types': spell((e) => `Create ${e}.`),
+  'token.copy-except-pt-added-subtype': spell((e) => `Create ${e}.`),
   'modal.choose-bare': permanent(
     (e) => `{4}, {T}: ${e}. Activate only as a sorcery.\n• Draw a card.\n• You gain 1 life.`,
   ),
@@ -447,6 +457,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.for-each-opponent-you-attacked': spell((e) => `Create a Junk token ${e}.`),
   'amount.for-each-creature-dealt-combat-damage': spell((e) => `Draw a card ${e}.`),
   'amount.for-each-opponent-attacked': spell((e) => `~ costs {1} less to cast ${e}.`),
+  'amount.for-each-token': spell((e) => `~ costs {1} less to cast ${e}.`),
   // Issue 114 (Blaster Hulk, CR 107.14).
   'amount.for-each-energy-paid-or-lost': spell((e) => `~ costs {1} less to cast ${e}.`),
   // Celeborn the Wise (issue 98): the cards of the scry that caused the trigger.
@@ -454,10 +465,18 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Whenever you scry, ~ gets +1/+1 until end of turn ${e}.`,
   ),
   'amount.number-of': spell((e) => `You gain life ${e}.`),
+  // Living Lore: the mana value of the exiled card, read by the characteristic-defining ability.
+  'amount.exiled-card-mana-value': permanent((e) => `~'s power and toughness are each ${e}.`),
+  // Crackling Drake: the cards you own in two zones, read by the characteristic-defining ability.
+  'amount.number-of-owned-in-zones': permanent((e) => `~'s power is ${e}.`),
   // Commander Spock: the limit of a mana value, read by the amount family inside its instruction.
   'amount.number-of-different-names': spell(
     (e) =>
       `Reveal the top card of your library. You may cast that card without paying its mana cost if that spell’s mana value is equal to or less than ${e}. If it’s a land card, you may put it onto the battlefield tapped. If that card is still on top of your library, draw a card.`,
+  ),
+  'amount.number-of-different-powers': spell(
+    (e) =>
+      `Search your library for up to X basic land cards, where X is ${e}. Put those cards onto the battlefield tapped, then shuffle.`,
   ),
   'cost.tap': { face: 'permanent', line: (e) => `${e}: Add {G}.` },
   'cost.mana': permanent((e) => `${e}, {T}: Add {G}.`),
@@ -506,6 +525,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'cost.reveal-chosen-player': permanent((e) => `${e}: Draw a card.`),
   'static.creature-ability-cost-reduction-power': asIs,
   'static.graveyard-ability-cost-reduction': asIs,
+  'static.graveyard-ability-cost-reduction-floor': asIs,
   // Food and Fellowship deck, group B: the reduction of the abilities of a group of permanents (Sam).
   'static.permanent-ability-cost-reduction': asIs,
   'static.first-artifact-ability-cost-reduction': asIs,
@@ -521,11 +541,13 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'trigger.cast-from-hand': whenever,
   'trigger.cast-from-graveyard': whenever,
+  'trigger.cast-from-your-graveyard': whenever,
   'trigger.cast-from-exile': whenever,
   // Grand Larceny deck, group D1 (Ghostly Pilferer).
   'trigger.cast-not-from-hand': whenever,
   'trigger.cast-with-keyword': whenever,
   'trigger.cast-or-land-enters-from-exile': whenever,
+  'trigger.land-enters-or-cast-not-from-hand': whenever,
   'trigger.token-combat-damage-batch': whenever,
   // Teenage Mutant Ninja Turtles Commander deck (Heroes in a Half Shell, Raphael, Vigor).
   'trigger.combat-damage-batch-subtypes': whenever,
@@ -553,6 +575,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Subterfuge: one target creature gains a keyword and a triggered ability for the turn.
   'effect.gain-keyword-and-ability': permanent((e) => `When ~ enters, ${e}.`),
+  // Undying Malice: a creature or a group is given a triggered ability for the turn.
+  'effect.gains-triggered-ability-until-end-of-turn': spell((e) => `${cap(e)}.`),
+  'effect.gain-ability-all-until-end-of-turn': spell((e) => `${cap(e)}.`),
   'effect.choose-player-most-life': permanent(
     (e) => `{1}{B}, {T}: ${cap(e)}. Target creature can't be blocked this turn.`,
   ),
@@ -612,6 +637,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.plural-self-becomes-untapped': whenever,
   // Stage P21: blocks and becomes blocked.
   'trigger.attacks-alone': whenever,
+  'trigger.self-or-commander-attacks-alone': whenever,
   'trigger.blocks': whenever,
   'trigger.blocks-a-creature': whenever,
   'trigger.becomes-blocked': whenever,
@@ -673,6 +699,15 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.if-you-do': permanent(
     (e) => `Whenever an opponent casts a spell, you may pay {1}. If ${e}, draw a card.`,
   ),
+  // Vault 112: Sadistic Simulation: "If you paid one or more {E} this way," after "Pay any amount of {E}."
+  'condition.if-you-paid-energy': permanent(
+    (e) =>
+      `When ~ enters, pay any amount of {E}. If ${e}, create a number of 1/1 white Soldier creature tokens equal to that many.`,
+  ),
+  // Behemoth of Vault 0: the amount of energy paid is the mana value of the target.
+  'amount.mana-value-of-target': permanent(
+    (e) => `When ~ dies, you may pay an amount of {E} ${e}. When you do, destroy that permanent.`,
+  ),
   'token.predefined': spell((e) => `Create ${e}.`),
   'token.custom': spell((e) => `Create ${e}.`),
   'token.custom-all-colors': spell((e) => `Create ${e}.`),
@@ -707,6 +742,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.target-cards-single-graveyard': spell((e) => `Exile ${e}.`),
   // Group 8 of the Hashaton deck (D-362): the same cards said with "in", the chosen cards, the discard condition and the rider of the cast permission.
   'noun.target-cards-in-your-graveyard': spell((e) => `Choose ${e}.`),
+  'noun.up-to-n-target-cards-in-your-graveyard-total-mana-value': spell((e) => `Choose ${e}.`),
+  // Sudden Salvation: cards of any graveyards that were put there from the battlefield this turn.
+  'noun.target-cards-in-graveyards-put-from-battlefield': spell((e) => `Choose ${e}.`),
   'noun.the-chosen-cards': spell(
     (e) =>
       `Choose two target creature cards in your graveyard. Sacrifice a creature. If you do, return ${e} to the battlefield.`,
@@ -747,6 +785,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.twice-x': spell((e) => `You gain ${e} life.`),
   // Crackle with Power (CR 107.3a): read as the amount of a damage clause.
   'amount.times-x': spell((e) => `~ deals ${e} damage to each opponent.`),
+  'amount.x-plus': spell((e) => `~ deals ${e} damage to each opponent.`),
   'amount.article': spell((e) => `Draw ${e} card.`),
   'amount.power-of': spell((e) => `Exile target creature. You gain life ${e}.`),
   'amount.that-spells-mana-value': permanent(
@@ -792,6 +831,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P28 (D-131): the amounts that read the game, the conditions about the state of the game and the player nouns.
   'amount.equal-to': spell((e) => `Exile target creature. You gain life ${e}.`),
   'amount.where-x': spell((e) => `Exile target creature. Draw X cards, ${e}.`),
+  // Endurance Bobblehead: the number of targets of an activated ability, read as it is activated.
+  'amount.where-x-as-activated': permanent(
+    (e) => `{3}, {T}: Up to X target creatures you control get +1/+0 until end of turn, ${e}.`,
+  ),
   'amount.for-each-counter': spell((e) => `Draw a card ${e}.`),
   // Blitzball Stadium: the cards a creature draws when it deals combat damage.
   'amount.for-each-counter-kind': permanent(
@@ -825,6 +868,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `When ~ leaves the battlefield, ${e}.`,
   ),
   'effect.put-each-permanent-card-exiled-with-owner': permanent((e) => `When ~ dies, ${e}.`),
+  'effect.return-n-exiled-with-rest-bottom': permanent((e) => `When ~ dies, ${e}.`),
   'amount.for-each-creature-card-among-those-cards': spell(
     (e) =>
       `Exile the top four cards of your library. Create a 1/1 blue Faerie creature token ${e}.`,
@@ -991,6 +1035,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'trigger.enters-state': whenever,
   'trigger.leaves-to': whenever,
+  'trigger.enters-kind-or-subtype': whenever,
+  'trigger.self-or-other-leaves-to': whenever,
   'noun.any-number-permanents': spell((e) => `Sacrifice ${e}.`),
   // V.A.T.S. (CR 115.1): "any number of target creatures with equal toughness" is the target of a destroy of the chosen creatures.
   'noun.any-number-targets-equal-toughness': spell(
@@ -1022,6 +1068,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.combat-damage-batch-goaded': whenever,
   'trigger.damage-batch': whenever,
   'trigger.tapped-for-mana': whenever,
+  'trigger.land-adds-chosen-color': whenever,
   'trigger.taps-for-mana': whenever,
   'trigger.you-tap-self-for-mana': whenever,
   'trigger.state': whenever,
@@ -1041,6 +1088,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'restriction.x-not-zero': permanent((e) => `{X}{G}: Draw a card. ${e}`),
   'restriction.cost-reduced-by': permanent((e) => `{4}: Draw a card. ${e}`),
   'noun.attacked-by-it': permanent((e) => `Whenever ~ attacks, ~ deals 1 damage to ${e}.`),
+  'noun.that-permanent-or-player': permanent(
+    (e) =>
+      `Whenever another source you control deals damage to a permanent or player, ~ deals 1 damage to ${e}.`,
+  ),
   'noun.all-they-control': spell((e) => `Each player sacrifices ${e}.`),
   'static.cast-as-though-flash': asIs,
   'static.linked-exile': asIs,
@@ -1053,6 +1104,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.creatures-with-less-power-cant-block': asIs,
   'static.attached-becomes': asIs,
   'static.attached-becomes-with-ability': asIs,
+  'static.attached-becomes-vehicle': asIs,
   'static.pt-amount': asIs,
   'trigger.attacks-while': whenever,
   'trigger.cast-while': whenever,
@@ -1099,6 +1151,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.prevent-damage-to-your-group': asIs,
   'static.prevent-half': asIs,
   'static.prevent-damage-to-self-remove-counter': asIs,
+  'static.prevent-damage-to-self-give-control': asIs,
   'static.prevent-damage-to-self-remove-that-many-counters': asIs,
   'static.graveyard-sacrifice-alt-cost': asIs,
   'static.sacrifice-alt-cost': asIs,
@@ -1106,6 +1159,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.excess-damage-dealt-this-way': spell(
     (e) =>
       `~ deals 3 damage to target creature. Create a number of 1/1 red Goblin creature tokens ${e}.`,
+  ),
+  // Science! (Fallout) deck (Bottle-Cap Blast): the tokens follow the damage of the same spell.
+  'effect.if-excess-damage-create-that-many': spell(
+    (e) => `~ deals 5 damage to any target. ${cap(e)}.`,
   ),
   'amount.damage-dealt-this-way': spell(
     (e) => `~ deals 3 damage to target creature. You gain life ${e}.`,
@@ -1128,10 +1185,15 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.players-cant-activate-loyalty-abilities': asIs,
   // Sludge Monster: the line stands alone.
   'static.group-loses-abilities-base-pt': asIs,
+  // Toxicrene: the line stands alone.
+  'static.group-has-mana-ability-and-loses-others': asIs,
+  // Curse of Conformity: the line stands alone.
+  'static.group-base-pt-loses-creature-types': asIs,
   'static.opponent-search-top-only': asIs,
   // Hashaton deck, group 6 (D-377): the statement is a line of its own.
   'static.you-and-creatures-protection-chosen-type': asIs,
   'static.you-planeswalkers-creatures-hexproof': asIs,
+  'static.you-and-group-hexproof': asIs,
   'amount.attackers-of-affected': permanent(
     (e) => `At the beginning of each end step, each opponent loses life ${e}.`,
   ),
@@ -1152,6 +1214,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.life-gained': whenever,
   'trigger.investigates': whenever,
   'trigger.life-lost': whenever,
+  'trigger.energy-gained': whenever,
   'trigger.counters-added': whenever,
   // Midnight Clock (issue 121): the Nth counter of a kind put on the permanent.
   'trigger.nth-counter-put': whenever,
@@ -1192,6 +1255,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.unblocked-opponent-attackers': whenever,
   'trigger.creature-blocks-self': whenever,
   'trigger.enchanted-tapped-for-mana': whenever,
+  'trigger.fortified-tapped-for-mana': whenever,
   // Lorwyn Eclipsed (Blight Curse deck): the conditions and the noun of the counter group.
   'condition.control-that-creature': permanent(
     (e) => `Whenever one or more -1/-1 counters are put on a creature, draw a card if ${e}.`,
@@ -1297,6 +1361,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.enters-as-copy-impostor': asIs,
   // Mishra deck, group C (Machine God's Effigy).
   'replacement.enters-as-copy-except-type-activated-quoted': asIs,
+  'replacement.enters-as-copy-except-vehicle': asIs,
   'replacement.enters-as-copy-graveyard': asIs,
   'replacement.enters-as-copy-exile-two': asIs,
   // Counter Intelligence deck, group 3 (Phyrexian Metamorph).
@@ -1359,6 +1424,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.entered-this-turn': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   // Stage P69 (D-271): the die roll and the card in the graveyard (Arden Angel).
   'effect.roll-die': spell((e) => `${cap(e)}.`),
+  'effect.flip-coin-each-opponent': permanent((e) => `When ~ enters, ${e}.`),
+  'effect.for-each-opponent-choose-destroy-at-random': permanent((e) => `When ~ enters, ${e}.`),
   'effect.each-player-rolls-bar-highest': permanent(
     (e) => `At the beginning of combat on your turn, ${e}.`,
   ),
@@ -1445,6 +1512,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `+1: Exile the top card of your library face down and look at it. Create a 2/2 colorless Spirit creature token. ${cap(e)}.`,
   ),
+  // Lucius the Eternal (issue 163): the sentence about the creature chosen by the instruction before it, after an exile of the card itself.
+  'effect.that-creature-leaves-return-this-card': permanent(
+    (e) => `When ~ dies, exile it and choose target creature an opponent controls. ${cap(e)}.`,
+  ),
   'effect.it-has-ability': permanent(
     (e) =>
       `At the beginning of your upkeep, create a 0/1 colorless Eldrazi Spawn creature token. ${cap(e)}`,
@@ -1457,6 +1528,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'modal.choose-widen': spell((e) => `${e}\n• Draw a card.\n• You gain 1 life.\n• Scry 1.`),
   // Death Toll deck, group D: the header of a kicked modal spell, and what a destroy of the same text did.
   'modal.choose-kicked': spell((e) => `${e}\n• Draw a card.\n• You gain 1 life.\n• Scry 1.`),
+  // Wail of the Forgotten: the header that widens the choice while a count of cards in a graveyard holds, and Tainted Indulgence's discard unless a count of mana values.
+  'modal.choose-more-instead': spell((e) => `${e}\n• Draw a card.\n• You gain 1 life.\n• Scry 1.`),
+  'condition.mana-values-among': spell((e) => `Draw two cards. Then discard a card unless ${e}.`),
   'condition.destroyed-this-way': permanent(
     (e) => `When ~ enters, you may destroy another target creature. If ${e}, you gain 1 life.`,
   ),
@@ -1605,6 +1679,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P43 (D-193): the damage that stays and the redirection of Ancient Adamantoise, lines of their own.
   'static.keeps-damage': asIs,
   'static.graveyard-cards-cant-be-targeted': asIs,
+  'static.attached-cant-be-targeted-by-opponents': asIs,
   // Stage P39 (D-184): the mana spent to cast a spell. The trigger follows "When"; the amount follows a quantity of counters.
   'trigger.cast-self': permanent((e) => `When ${e}, you gain 1 life.`),
   // Gluttonous Hellkite: the sentence after the sacrifice of the cast trigger that it counts.
@@ -1660,6 +1735,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.becomes-untapped': whenever,
   // Issue 103: "becomes monstrous" follows "Whenever"; the amount follows the damage to each opponent.
   'trigger.becomes-monstrous': whenever,
+  'trigger.becomes-renowned': whenever,
+  'trigger.becomes-crewed': whenever,
   // CR 701.40b: "is turned face up", and "you turn a permanent face up".
   'trigger.turned-face-up': whenever,
   'trigger.you-turn-face-up': whenever,
@@ -1728,6 +1805,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.stun-voted-creatures': spell((e) => `${cap(e)}.`),
   'effect.vote-for-nonland-permanent': spell((e) => `${cap(e)}.`),
   'effect.exile-most-voted': spell((e) => `${cap(e)}.`),
+  'effect.vote-for-graveyard-card': spell((e) => `${cap(e)}.`),
+  'effect.return-most-voted-to-hand': spell((e) => `${cap(e)}.`),
   'effect.each-player-chooses-words': spell((e) => `${cap(e)}.`),
   'effect.gain-control-per-chooser': spell((e) => `${cap(e)}.`),
   'effect.untap-chosen-gain-haste': spell((e) => `${cap(e)}.`),
@@ -1757,6 +1836,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.ninjutsu': asIs,
   'keyword.transmute': asIs,
   'keyword.outlast': asIs,
+  'keyword.fortify': asIs,
   'token.copy-not-legendary': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary-adds-types': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary-adds-subtype': permanent((e) => `When ~ enters, create ${e}.`),
@@ -1773,6 +1853,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
       `Counter ${e} unless its controller pays mana equal to the greatest power among creatures you control.`,
   ),
   'static.crew-saddle-bonus': asIs,
+  'static.crew-bonus': asIs,
   'static.spells-you-cast-have-keyword': asIs,
   'static.first-spell-from-exile-has-cascade': asIs,
   'static.first-spell-with-treasure-mana-has-cascade': asIs,
@@ -1781,10 +1862,12 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.each-spell-you-cast-has-replicate': asIs,
   'static.permanent-spells-from-hand-gain-evoke': asIs,
   'static.colorless-spells-from-hand-have-double-cascade': asIs,
+  'static.spells-from-hand-with-mana-value-x-have-cascade': asIs,
   'static.spells-you-cast-gain-offspring': asIs,
   'static.spells-you-cast-have-replicate': asIs,
   'static.legend-rule-doesnt-apply': asIs,
   'static.groups-are-the-chosen-type': asIs,
+  'static.creatures-are-types-everywhere': asIs,
   'static.creatures-are-the-chosen-type': asIs,
   'static.graveyard-cards-have-encore': asIs,
   'static.graveyard-cards-have-unearth': asIs,
@@ -1818,6 +1901,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.n-or-more-attack-a-player': whenever,
   'trigger.you-attack-player-with-one-or-more': whenever,
   'static.pt-counters-on-source': asIs,
+  'static.pt-counters-on-affected': asIs,
   'condition.not-declared-attacker': permanent(
     (e) => `Whenever a creature becomes tapped, if ${e}, you gain 1 life.`,
   ),
@@ -1964,12 +2048,15 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Ahoy Mateys deck, group 10 (Arm-Mounted Anchor): the equip line with its cost reduction, and the condition of that reduction.
   'keyword.equip-cost-reduced': asIs,
+  // Belt of Giant Strength (issue 182): the equip line whose cost the power of its target reduces.
+  'keyword.equip-cost-reduced-by-target-power': asIs,
   'condition.you-have-few-cards-in-hand': permanent(
     (e) => `Equip {2}. This ability costs {2} less to activate if ${e}.`,
   ),
   // Stage P66 (D-219): the replacement of the creation of tokens is a line of its own.
   'replacement.tokens-instead': asIs,
   // Issue 25 (D-332): the line of its own; the trigger follows "Whenever".
+  'replacement.empty-library-draw-return': asIs,
   'replacement.skip-draw': asIs,
   // Deification: the line of its own ("As long as ..." is part of the replacement).
   'replacement.keep-one-loyalty': asIs,
@@ -2003,6 +2090,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.same-name-goaded': asIs,
   'static.power-less-goaded': asIs,
   'trigger.noncombat-damage': whenever,
+  'trigger.your-source-deals-damage': whenever,
   'trigger.source-deals-damage-at-least': whenever,
   'trigger.player-dealt-damage': whenever,
   'trigger.damage-to-player-prevented': whenever,
@@ -2067,11 +2155,14 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `When ~ enters, ${e} gets +1/+0 until end of turn.`,
   ),
   'noun.attacking-opponents': permanent((e) => `When ~ enters, ${e} get +1/+0 until end of turn.`),
+  'noun.attacking-chosen-player': permanent((e) => `${cap(e)} have double strike.`),
   'noun.attacking-opponent-players': permanent((e) => `${cap(e)} have double strike.`),
   // Quandrix Unlimited, group D1: "Auras, Equipment, and modified creatures you control gain hexproof until end of turn."
   'noun.auras-equipment-modified': spell((e) => `${cap(e)} gain hexproof until end of turn.`),
   // Stage P64 (D-217): the nouns, effects and conditions of the Vraska EDHREC deck's second group.
   'noun.token-permanents': permanent((e) => `${cap(e)} have haste.`),
+  // Deathleaper, Terror Weapon: "Creatures you control that entered this turn have double strike."
+  'noun.permanents-entered-this-turn': permanent((e) => `${cap(e)} have double strike.`),
   // D-369: "Zombie tokens you control".
   'noun.subtype-token-permanents': permanent((e) => `${cap(e)} have haste.`),
   // Arterial Alchemy: "Blood tokens you control" is the group of the Equipment kit.
@@ -2130,6 +2221,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.that-object-greater-power-than-self': spell(
     (e) => `Tap target creature. If ${e}, draw a card.`,
   ),
+  // C.A.M.P.
+  'condition.shares-trigger-mana-color': spell(
+    (e) => `Put a +1/+1 counter on target creature you control. If ${e}, draw a card.`,
+  ),
   // Issue 233 (Martial Coup).
   'condition.x-at-least': spell(
     (e) => `Create X 1/1 white Soldier creature tokens. If ${e}, draw a card.`,
@@ -2157,6 +2252,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.play-linked-exile-each-turn': asIs,
   'static.play-linked-exile-any-color': asIs,
   'replacement.as-enters-get-emblem': asIs,
+  'replacement.as-enters-exile-from-graveyard': asIs,
   'condition.devotion': permanent((e) => `As long as ${e}, ~ has flying.`),
   'condition.control-different-powers': permanent(
     (e) => `As long as ${e}, you may cast creature spells from the top of your library.`,
@@ -2196,6 +2292,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.host-is-creature': permanent((e) => `As long as ${e}, it gets +1/+1.`),
   'condition.this-enchanted-by-count': permanent((e) => `As long as ${e}, it has flying.`),
   'condition.this-monstrous': permanent((e) => `As long as ${e}, it has flying.`),
+  'condition.this-renowned': permanent((e) => `As long as ${e}, it has flying.`),
   'condition.this-entered-this-turn': permanent(
     (e) => `As long as ${e}, enchanted creature has hexproof.`,
   ),
@@ -2302,6 +2399,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.each-player-with-fewer-than-most': permanent(
     (e) => `At the beginning of your end step, ${e} draws a card.`,
   ),
+  // Song of Inspiration (issue 182, CR 202.3): the total mana value of the cards the spell targeted.
+  'amount.their-total-mana-value': spell(
+    (e) => `Choose up to two target permanent cards in your graveyard. You gain life ${e}.`,
+  ),
   'amount.milled-value-this-way': permanent(
     (e) => `When ~ enters, you mill three cards, then ~ deals damage to target opponent ${e}.`,
   ),
@@ -2323,6 +2424,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.this-exploits': whenever,
   'trigger.creature-you-control-exploits': whenever,
   'trigger.gain-control-of-this-from-another-player': whenever,
+  'trigger.lose-control-of-this': whenever,
   'condition.this-suspended': permanent(
     (e) =>
       `Whenever a card is put into an opponent's graveyard from anywhere, if ${e}, you may remove a time counter from this card.`,
@@ -2337,6 +2439,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.cast-nth': whenever,
   // CR 603.2: a spell cast in a named turn, and two events of one sentence.
   'trigger.cast-during-your-turn': whenever,
+  'trigger.cast-during-opponent-turn': whenever,
+  'trigger.or-subjects-dies-or-damage': whenever,
   'trigger.cast-turn-and-when': whenever,
   'trigger.cast-and-draw': whenever,
   'trigger.cast-x': whenever,
@@ -2361,8 +2465,14 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.enters-one-or-more-creatures': whenever,
   'trigger.you-create-tokens': whenever,
   'condition.cards-in-graveyard': permanent((e) => `As long as ${e}, ~ has flying.`),
+  'condition.subtype-cards-in-graveyard': permanent(
+    (e) => `Whenever ~ attacks, if ${e}, you gain 1 life.`,
+  ),
   'condition.cards-in-library': permanent((e) => `As long as ${e}, ~ has flying.`),
   'condition.opponents-control-at-least': permanent((e) => `~ enters tapped unless ${e}.`),
+  'condition.defending-player-more': permanent(
+    (e) => `Whenever ~ attacks, if ${e}, you gain 1 life.`,
+  ),
   'condition.that-player-more-lands': permanent(
     (e) => `Whenever a land an opponent controls enters, if ${e}, you gain 1 life.`,
   ),
@@ -2391,6 +2501,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Issue 241 (Opal Palace).
   'effect.mana-rider-counters-commander': permanent((e) => `{T}: Add {G}. ${cap(e)}.`),
+  'effect.mana-rider-creature-counter': permanent((e) => `{T}: Add {G}. ${cap(e)}.`),
+  // Magus Lucea Kane: the delayed copy a mana ability creates (the sentence ends with its own sentence about new targets).
+  'effect.next-x-cast-or-activation-copy': permanent((e) => `{T}: Add {C}{C}. ${cap(e)}.`),
   'amount.damage-dealt-by-trigger': permanent(
     (e) =>
       `Whenever one or more creatures you control deal combat damage to a player, create a 0/0 green and blue Fractal creature token. Put a number of +1/+1 counters on it ${e}.`,
@@ -2401,6 +2514,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.ring-bearer-chosen': permanent((e) => `Whenever ${e}, draw a card.`),
   // Group 4 (D-232): the permission to play from the graveyard is a line of its own.
   'static.graveyard-play-once-each-turn': asIs,
+  'static.graveyard-play-unlimited': asIs,
   // Group 4 (D-208): the rider of the mana a land adds follows the "Add" sentence of its mana ability.
   'effect.mana-rider-scry': permanent((e) => `{T}: Add {G}. ${cap(e)}.`),
   // Group 3-c (D-354): the cast of a card of a graveyard is read in the body of a trigger (a second rider sentence is joined to the first).
@@ -2429,6 +2543,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Scions & Spellcraft deck, group G: the paid cast of a card of your own graveyard.
   'effect.cast-own-graveyard-card': permanent((e) => `When ~ enters, ${e}.`),
   'effect.cast-chosen-graveyard-spell-free': permanent((e) => `Whenever ~ attacks, ${e}.`),
+  'effect.cast-any-graveyard-spell-spirits-free': permanent((e) => `Whenever ~ attacks, ${e}.`),
   'amount.for-each-card-put-into-your-graveyard': spell(
     (e) =>
       `Exile the top three cards of your library. You may play those cards this turn. At the beginning of the next end step, put them into your graveyard, then create a 0/1 colorless Eldrazi Spawn creature token ${e}.`,
@@ -2436,6 +2551,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.top-card-abilities': asIs,
   'static.linked-exile-abilities': asIs,
   'static.self-linked-exile-abilities': asIs,
+  'static.self-graveyard-abilities': asIs,
+  'static.self-counter-exile-abilities': asIs,
   // Group 7 (D-356): the additional beginning phase is said in the body of a trigger of the postcombat main phase.
   'effect.extra-beginning-phase': permanent(
     (e) => `At the beginning of each of your postcombat main phases, ${e}.`,
@@ -2470,6 +2587,20 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.each-creature-that-is-subtype-or-subtype': permanent(
     (e) => `${e[0]?.toUpperCase()}${e.slice(1)} gets +1/+1.`,
   ),
+  // Science! (Fallout) deck, group B (Paladin Danse, Shaun, Curie, Synth Infiltrator, Open the Vaults).
+  'noun.each-creature-that-is-card-type-or-subtype': permanent(
+    (e) => `Exile ~: ${cap(e)} gains indestructible until end of turn.`,
+  ),
+  'noun.all-subtype-tokens': spell((e) => `Exile ${e}.`),
+  'amount.base-power-of': spell((e) => `Exile target creature. You gain life ${e}.`),
+  'cost.exile-permanent-you-control': permanent((e) => `${cap(e)}: Draw a card.`),
+  'effect.becomes-copy-of-exiled-with-quoted-ability': permanent(
+    (e) => `{1}{U}, Exile another nontoken artifact creature you control: ${cap(e)}.`,
+  ),
+  'token.copy-is-not-legendary-adds-types': permanent(
+    (e) => `Whenever you attack, you may create ${e}.`,
+  ),
+  'replacement.enters-as-copy-except-subtype-types': asIs,
   // Laughing Jasper Flint (issue 685): the same group in the plural, as a static ability.
   'noun.creatures-you-control-but-dont-own': permanent(
     (e) => `${e[0]?.toUpperCase()}${e.slice(1)} get +1/+1.`,
@@ -2522,14 +2653,27 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.companion': asIs,
   // D-492: the optional sacrifice and the copies are one statement of a spell.
   'static.additional-cost-sacrifice-copies': spell((e) => e),
+  // Hierophant Bio-Titan (CR 118.8, 601.2f): the optional removal of counters and the reduction it brings are one statement of a spell.
+  'static.additional-cost-remove-counters': spell((e) => e),
   // Hylda deck, group 2 (D-517, D-518, D-520, D-521, D-523): the group of a target player, the group "those creatures" says, a target of the player of the event, the card types of
   // a graveyard, the state of the permanent an Aura enchants and the cost of an ability that depends on the turn.
   'noun.all-permanents-of-target-player': spell((e) => `Tap ${e}.`),
   'noun.all-attacked-this-turn': spell((e) => `Untap ${e}.`),
   'noun.all-with-power-above-target': spell((e) => `Destroy ${e}.`),
+  'noun.all-with-power-below-chosen': spell(
+    (e) => `Choose target creature you control. Destroy ${e}.`,
+  ),
   // Abzan Armor, group C (Expel the Interlopers, Reunion of the House, Will of the Abzan).
   'noun.all-with-power-at-least-chosen-number': spell(
     (e) => `Choose a number between 0 and 10. Destroy ${e}.`,
+  ),
+  // Valiant Endeavor (issue 182): the result of the die the sentence before it rolled.
+  'noun.each-with-power-at-least-die-result': spell(
+    (e) => `Roll two d6 and choose one result. Destroy ${e}.`,
+  ),
+  // Song of Inspiration (issue 182, CR 608.2c): the cards the spell targeted.
+  'noun.those-cards': spell(
+    (e) => `Choose up to two target permanent cards in your graveyard. Return ${e} to your hand.`,
   ),
   // Selective Obliteration (issue 115).
   'noun.each-permanent-unless-colorless-or-chosen-color': spell(
@@ -2579,6 +2723,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `Target creature gets -1/-1 until end of turn. That creature gets -13/-13 until end of turn instead if ${e}.`,
   ),
+  'condition.creatures-died-at-least': permanent(
+    (e) => `At the beginning of your end step, if ${e}, create a Food token.`,
+  ),
   'condition.no-creature-died-this-turn': permanent(
     (e) => `At the beginning of each player's end step, if ${e}, ~ deals 4 damage to that player.`,
   ),
@@ -2602,6 +2749,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `{1}, {T}: Put a +1/+1 counter on each creature you control that entered this turn. If ${e}, draw a card.`,
   ),
+  // Flood of Tears (CR 608.2c): what the return before it put into a hand.
+  'condition.returned-own-nontoken-this-way': permanent(
+    (e) => `{1}, {T}: Return all nonland permanents to their owners' hands. If ${e}, draw a card.`,
+  ),
   // Mr. Foxglove (CR 608.2c): what the draw before it did.
   'condition.didnt-draw-this-way': permanent(
     (e) =>
@@ -2620,6 +2771,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.each-opponent-chose': spell(
     (e) =>
       `Each opponent secretly chooses silence or snitch, then the choices are revealed. If ${e}, ~ deals 4 damage to each of them.`,
+  ),
+  // Expert-Level Safe: what a choice of two players came to.
+  'condition.choices-match': spell(
+    (e) =>
+      `You and target opponent each secretly choose 1, 2, or 3. Then those choices are revealed. If ${e}, you gain 1 life.`,
   ),
   // Lorehold Spirit deck, group 3 (issue 86): "a player has one or fewer cards in hand" in the intervening "if" of an upkeep trigger.
   'condition.a-player-cards-in-hand': permanent(
@@ -2814,6 +2970,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.for-each-opponent-you-have': permanent(
     (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
   ),
+  // Sudden Salvation: the opponents who control one of the permanents the instruction before put onto the battlefield.
+  'amount.for-each-opponent-who-controls-those': spell(
+    (e) =>
+      `Return target permanent card from a graveyard to the battlefield. You draw a card ${e}.`,
+  ),
   // Counter Blitz deck, group C.
   'amount.for-each-opponent-who-controls': permanent(
     (e) => `At the beginning of your end step, put a soul counter on ~ ${e}.`,
@@ -2944,8 +3105,14 @@ const EMBED: Readonly<Record<string, Embed>> = {
       `Whenever ~ deals combat damage to a player, exile target instant or sorcery card from your graveyard chosen at random. At the beginning of your next upkeep, you may cast that card without paying its mana cost. ${cap(e)}.`,
   ),
   // Sizzling Soloist (CR 508.1d): "that creature" is the target of the instruction before it.
+  // A sorcery whose whole text is "You may cast this card from your graveyard." reads as the static ability; the effect rule is the one of a triggered ability.
+  'effect.may-cast-this-from-graveyard': permanent((e) => `At the beginning of your upkeep, ${e}.`),
   'effect.restrict-next-combat': spell(
     (e) => `Target creature an opponent controls can't block this turn. ${cap(e)}.`,
+  ),
+  // The First Tyrannic War: the counters the card put onto the battlefield by the sentence before it enters with.
+  'effect.if-x-cost-enters-with-counters-amount': spell(
+    (e) => `You may put a creature card from your hand onto the battlefield. ${cap(e)}.`,
   ),
   'effect.if-type-enters-with-additional-counters': spell(
     (e) => `Return target creature card from your graveyard to the battlefield. ${cap(e)}.`,

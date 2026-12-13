@@ -21,6 +21,7 @@ import { enumerateParties } from './rules/party';
 import { distinctAssignments } from './rules/sacrifice-groups';
 import { sharesLandType } from './rules/share-type';
 import { targetAnswerError } from './rules/target-choice';
+import { withinTotalManaValueSets } from './rules/total-mana-value-choice';
 import type { Action } from './state/actions';
 import type { ChosenTarget } from './state/chosen';
 import type { AttackTarget } from './state/combat-types';
@@ -365,7 +366,7 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
               kind: 'choosePermanents' as const,
               objects: [...objects],
             }))
-          : d.distinctNames !== undefined
+          : d.distinctNames !== undefined || d.distinctPowers !== undefined
             ? distinctNameChoices(d)
             : d.maxTotalPower !== undefined
               ? keepChoices(d)
@@ -424,6 +425,24 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
             kind: 'chooseCards' as const,
             objects,
           })),
+          { kind: 'concede' },
+        ];
+      }
+      // CR 202.3 (Technomancer): "any number of cards with total mana value 6 or less": nothing, the largest sets within the limit and each card alone; any other legal set is accepted all the same.
+      if (d.maxTotalManaValue !== undefined) {
+        return [
+          ...withinTotalManaValueSets(d.legal, d.maxTotalManaValue, MAX_LISTED_CHOICES).map(
+            (objects) => ({ kind: 'chooseCards' as const, objects }),
+          ),
+          { kind: 'concede' },
+        ];
+      }
+      // CR 208.1 (Moorland Rescuer): "any number of cards with total power X or less": nothing, the largest sets within the limit and each card alone; any other legal set is accepted all the same.
+      if (d.maxTotalPower !== undefined) {
+        return [
+          ...withinTotalManaValueSets(d.legal, d.maxTotalPower, MAX_LISTED_CHOICES).map(
+            (objects) => ({ kind: 'chooseCards' as const, objects }),
+          ),
           { kind: 'concede' },
         ];
       }
@@ -583,9 +602,12 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
         }
         return out;
       };
+      // CR 508.1d (Seeker of Slaanesh): "no attack" is not a declaration when the player must attack with at least one creature.
       const base =
         d.mustAttack.length === 0
-          ? [[]]
+          ? d.mustAttackWithOne === true
+            ? []
+            : [[]]
           : (targets.length === 0 ? [null] : targets).map((t) => required(t));
       const alone = d.candidates
         .filter((c) => !d.mustAttack.includes(c.attacker))

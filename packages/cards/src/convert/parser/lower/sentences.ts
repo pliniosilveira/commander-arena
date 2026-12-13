@@ -28,6 +28,7 @@ import { lowerCondition } from './conditions';
 import { lowerCost } from './costs';
 import { lowerClause } from './effects';
 import { lowerEnchantOnlyRider } from './enchant-only-rider';
+import { lowerEntersWithCountersIfX } from './enters-with-x-counters';
 import { noteExiledOwnGraveyards } from './exile-own-graveyards';
 import { type FeatureRef, missingFeatures } from './features';
 import { lowerMayPlayRider } from './flint-riders';
@@ -115,6 +116,7 @@ function noteMoved(effects: readonly Effect[], ctx: LowerContext): void {
           (effect.objects.filter.zone === 'hand' || effect.objects.filter.zone === 'graveyard')));
     if (!fromCommandZone) ctx.searched = null;
     ctx.selfMoved = effect.objects.kind === 'this';
+    ctx.exiledThisCard = effect.kind === 'exile' && effect.objects.kind === 'thisCard';
     // Lorehold group 1: "that card" of "you may play that card this turn" after "exile that card from your graveyard": the card the exile moved.
     if (effect.kind === 'exile') ctx.exiled = 'cards';
     ctx.exiledRef =
@@ -635,6 +637,24 @@ function isLibraryless(clause: IrClause): boolean {
   return clause.verb === 'exileTopInstead';
 }
 
+/**
+ * A sentence of two or more plain player instructions, each drawing cards or losing life with no "may", test or duration ("you draw a card and you lose 1 life", Tallyman of
+ * Nurgle): an "instead" sentence replaces all of them as one (CR 614.1a, 608.2c), so the whole sentence is one replaceable step. The instructions touch no target and read no result of
+ * an earlier one, so running none of them when the replacement applies drops everything the sentence said.
+ */
+function isPlainCardsAndLifeSentence(sentence: IrSentence): boolean {
+  return (
+    sentence.clauses.length > 1 &&
+    sentence.clauses.every(
+      (c) =>
+        (c.verb === 'draw' || c.verb === 'loseLife') &&
+        !c.optional &&
+        c.condition === undefined &&
+        c.duration === undefined,
+    )
+  );
+}
+
 interface Step {
   readonly effects: readonly Effect[];
   /** An unconditional sentence of one instruction: what an "instead" sentence can replace. */
@@ -735,6 +755,39 @@ function lowerCantBeRegenerated(
     return refuse(sentence);
   }
   if (clause.condition !== undefined || clause.duration !== undefined) return refuse(sentence);
+  // Kirtar's Wrath (CR 614.1a, 608.2c): "Destroy all creatures. They can't be regenerated. If ..., instead destroy all creatures, then create ... Creatures destroyed this way can't be
+  // regenerated.": the last sentence is about the destroy of the replacement too, which is the first effect of the replacement of the conditional before it.
+  const swapped = previous?.effects[0];
+  if (
+    before?.instead === true &&
+    previous?.effects.length === 1 &&
+    swapped?.kind === 'conditional' &&
+    swapped.else?.kind === 'destroy' &&
+    swapped.else.cantBeRegenerated === true &&
+    swapped.effect.kind === 'sequence' &&
+    swapped.effect.effects[0]?.kind === 'destroy' &&
+    swapped.effect.effects[0].cantBeRegenerated !== true
+  ) {
+    const replacement = before.clauses[0];
+    const plural = clause.args.plural;
+    const ofMany = replacement?.verb === 'destroy' && replacement.args.objects?.kind === 'noun';
+    if (!ofMany || (plural?.kind === 'flag' && plural.value !== true)) return refuse(sentence);
+    if (replacement.args.objects?.kind === 'noun' && replacement.args.objects.plural !== true) {
+      return refuse(sentence);
+    }
+    const [first, ...tail] = swapped.effect.effects;
+    if (first?.kind !== 'destroy') return refuse(sentence);
+    return {
+      ok: true,
+      value: [
+        {
+          ...swapped,
+          effect: { ...swapped.effect, effects: [{ ...first, cantBeRegenerated: true }, ...tail] },
+        },
+      ],
+      rule: clause.rule,
+    };
+  }
   const [destroy, ...others] = before?.clauses ?? [];
   const objects = destroy?.args.objects;
   const [effect, ...rest] = previous?.effects ?? [];
@@ -942,6 +995,49 @@ function lowerCombatDamageSelfPlayerTurn(
 }
 
 /**
+ * "Until end of turn, whenever a creature you control deals combat damage to a player, put a loyalty counter on ~." (Dovin, Grand Arbiter; CR 603.7, 603.7c, 603.2c, 510.3a, 514.2): the
+ * sentence is what a delayed triggered ability does, for the turn, which the engine's `delayedCombatDamageTurn` creates: it triggers for each creature of the controller that deals combat
+ * damage to a player. The sentence names no target of its own, and a test, a "you may" or a "where X" in it is not read inside it.
+ */
+function lowerCombatDamageCreaturePlayerTurn(
+  sentence: IrSentence,
+  i: number,
+  steps: Step[],
+  ctx: LowerContext,
+): StepResult {
+  const stop = (failed: LowerFailure): StepResult => ({ stopped: failed });
+  const blocked = missingFeatures(['effect:delayedCombatDamageTurn']);
+  if (blocked.length > 0) return stop({ ...refuse(sentence), needs: blocked });
+  if (
+    ctx.owner !== 'ability' ||
+    ctx.selfGone ||
+    sentence.condition !== undefined ||
+    sentence.where !== undefined ||
+    sentence.reflexive === true ||
+    sentence.instead === true ||
+    sentence.clauses.some((c) => c.optional || c.condition !== undefined)
+  ) {
+    return stop(refuse(sentence));
+  }
+  const before = ctx.targets.length;
+  const inner = lowerClauses(sentence.clauses, ctx);
+  if (!inner.ok) return stop(inner);
+  // What the ability does reads nothing the ability chose (CR 603.7c): no target of its own.
+  if (ctx.targets.length !== before) return stop(refuse(sentence));
+  steps.push({
+    effects: [
+      {
+        kind: 'delayedCombatDamageTurn',
+        filter: { types: ['creature'], controller: 'you' },
+        effect: oneEffect(inner.value),
+      },
+    ],
+    replaceable: false,
+  });
+  return { last: i };
+}
+
+/**
  * "Until end of turn, whenever he deals combat damage to an opponent, he deals that much damage to each other opponent." (Human Torch; CR 603.7, 603.7c, 510.2, 514.2): what a delayed
  * triggered ability does, for the creature with the ability (the engine's `delayedCombatDamage` of `this`, `to` `opponent`, until the end of the turn). "That much" is the combat damage the
  * creature dealt (`triggerDamage`) and "each other opponent" the opponents but the one it damaged. A triggered ability only (the creature is the one whose ability it is); the sentence names no
@@ -1093,13 +1189,17 @@ function lowerMayPay(
       rest.length === 0 ? lowerReflexive(next, ctx) : lowerReflexiveBody(next, rest, ctx);
     if (!reflexive.ok) return reflexive;
     if (reflexive.value.kind !== 'reflexive') return refuse(next);
+    // Behemoth of Vault 0 (CR 603.12, 115.1): "you may pay an amount of {E} equal to target nonland permanent's mana value. When you do, destroy that permanent": "that permanent" is the
+    // target of the ability that made the offer, not one of the reflexive ability's own.
+    const carried = carryOfferTarget(reflexive.value, ctx);
+    if (!carried.ok) return carried.failure ?? refuse(next);
     return {
       ok: true,
       value: [
         {
           kind: 'mayPay',
           cost,
-          effect: { ...reflexive.value, afterPayment: true },
+          effect: { ...carried.value, afterPayment: true },
         },
       ],
       rule: clause.rule,
@@ -1129,6 +1229,32 @@ function lowerMayPay(
     ],
     rule: clause.rule,
   };
+}
+
+/**
+ * The reflexive ability after a payment, with the target of the ability that made the offer that it names written as `moved` (the engine's `reflexive.carriesTarget`, Behemoth of Vault 0;
+ * CR 603.12, 115.1). A reflexive ability that names none of the target is returned as it is. More than one target named, or one named by a reflexive ability that also has targets of its
+ * own, is not read.
+ */
+function carryOfferTarget(
+  reflexive: Extract<Effect, { kind: 'reflexive' }>,
+  ctx: LowerContext,
+):
+  | { readonly ok: true; readonly value: Extract<Effect, { kind: 'reflexive' }> }
+  | { readonly ok: false; readonly failure?: undefined } {
+  const own = new Set((reflexive.targets ?? []).map((t) => t.id));
+  const outer = ctx.targets.map((t) => t.id).filter((id) => !own.has(id));
+  const text = JSON.stringify(reflexive.effect);
+  const named = outer.filter((id) => text.includes(`{"kind":"target","id":"${id}"}`));
+  if (named.length === 0) return { ok: true, value: reflexive };
+  const [id] = named;
+  if (id === undefined || named.length > 1 || own.size > 0) return { ok: false };
+  const blocked = missingFeatures(['ability:reflexiveCarriesTarget', 'selector:moved']);
+  if (blocked.length > 0) return { ok: false };
+  const swap = JSON.parse(
+    text.replaceAll(`{"kind":"target","id":"${id}"}`, '{"kind":"moved"}'),
+  ) as Extract<Effect, { kind: 'reflexive' }>['effect'];
+  return { ok: true, value: { ...reflexive, effect: swap, carriesTarget: true } };
 }
 
 /**
@@ -1298,6 +1424,76 @@ function lowerPayXReflexive(
 }
 
 /**
+ * "You may pay {X}. If you do, create X 2/2 black Astartes Warrior creature tokens with menace. X can't be greater than the amount of life you lost this turn." (Mortarion, Daemon
+ * Primarch, CR 107.3f, 118.1, 119.3, 608.2c): the offer, the "If you do" after it and the limit of X are one engine `payAnyAmount` of a generic {1} with a most (`atMost`, the life the
+ * controller lost this turn, read as the offer starts) and an "If you do" (`ifPaid`): the controller chooses X as the ability resolves, pays it, and when they paid at least one the
+ * instruction after runs at once with X the number paid. The offer is one clause that "you may" made optional, the second sentence is "If you do," and the third, the limit, is the last
+ * of the body. Null when the sentence is not such an offer followed by a limit; one that does not fit is refused, never guessed.
+ */
+function lowerPayXCapped(
+  sentence: IrSentence,
+  sentences: readonly IrSentence[],
+  i: number,
+  ctx: LowerContext,
+): LowerResult<Effects> | null {
+  const [clause, ...more] = sentence.clauses;
+  if (clause?.verb !== 'payX') return null;
+  const next = sentences[i + 1];
+  const capSentence = sentences[i + 2];
+  const [cap, ...capMore] = capSentence?.clauses ?? [];
+  if (cap?.verb !== 'xAtMost') return null;
+  const limit = cap.args.atMost;
+  if (
+    more.length > 0 ||
+    !clause.optional ||
+    clause.condition !== undefined ||
+    clause.duration !== undefined ||
+    sentence.condition !== undefined ||
+    sentence.where !== undefined ||
+    sentence.reflexive === true ||
+    limit === undefined ||
+    !isIrAmount(limit) ||
+    capMore.length > 0 ||
+    cap.optional ||
+    capSentence?.condition !== undefined ||
+    capSentence?.instead === true ||
+    capSentence?.where !== undefined ||
+    capSentence?.reflexive === true ||
+    next?.condition?.test.kind !== 'didPrevious' ||
+    next.instead === true ||
+    next.where !== undefined ||
+    next.reflexive === true ||
+    next.clauses.some((c) => c.optional) ||
+    i + 3 < sentences.length
+  ) {
+    return refuse(sentence);
+  }
+  const blocked = missingFeatures([
+    'effect:payAnyAmount',
+    'amount:x',
+    'amount:controllerLifeLostThisTurn',
+  ]);
+  if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+  const most = lowerAmount(limit, ctx, cap.rule);
+  if (!most.ok) return most;
+  // The X of the follow-up is the number paid, which this effect defines: the text of the ability has no X of its own to announce (CR 107.3f).
+  const usedX = ctx.usesX;
+  ctx.usesX = false;
+  const after = lowerClauses(next.clauses, ctx);
+  const readX = ctx.usesX;
+  ctx.usesX = usedX;
+  if (!after.ok) return after;
+  if (!readX) return refuse(next);
+  const effect: Effect = {
+    kind: 'payAnyAmount',
+    symbol: '1',
+    atMost: most.value,
+    ifPaid: oneEffect(after.value),
+  };
+  return { ok: true, value: [effect], rule: clause.rule };
+}
+
+/**
  * "You may pay {X}, where X is less than or equal to the amount of life you gained. If you do, draw X cards." (D-257, CR 107.3f, 118.1, 608.2c): the
  * offer and the sentence after it are one engine `payAnyAmount` of a generic {1} with a most (`atMost`, the life gained) and an "If you do" (`ifPaid`): the
  * controller chooses X as the ability resolves, pays it, and when they paid at least one the instruction after runs at once with X the number paid, not as
@@ -1436,12 +1632,29 @@ function lowerPayEnergyAny(
     next === undefined ||
     next.instead === true ||
     next.clauses.some((c) => c.optional) ||
-    (next.where !== undefined && next.where.kind !== 'x') ||
-    i + 2 < sentences.length
+    (next.where !== undefined && next.where.kind !== 'x')
   ) {
     return refuse(sentence);
   }
   const reflexive = next.reflexive === true;
+  // "If you paid one or more {E} this way, shuffle your library, then exile that many cards from the top. You may play one of those cards ..." (Vault 112): the sentences after the
+  // first one that follows the payment are more of what the payment buys, each plain (no condition, no "where", no offer of its own), and run in the same resolution after it.
+  const rest = sentences.slice(i + 2);
+  if (
+    rest.length > 0 &&
+    (reflexive ||
+      rest.some(
+        (r) =>
+          r.condition !== undefined ||
+          r.where !== undefined ||
+          r.instead === true ||
+          r.reflexive === true ||
+          r.delayed !== undefined ||
+          r.clauses.some((c) => c.optional && c.verb !== 'playOneFree'),
+      ))
+  ) {
+    return refuse(sentence);
+  }
   if (reflexive ? next.condition !== undefined : next.condition?.test.kind !== 'didPrevious') {
     return refuse(sentence);
   }
@@ -1479,7 +1692,7 @@ function lowerPayEnergyAny(
   ctx.usesX = false;
   const wasPayEnergyX = ctx.payEnergyX;
   ctx.payEnergyX = true;
-  const after = lowerClauses(next.clauses, ctx);
+  const after = lowerClauses([...next.clauses, ...rest.flatMap((r) => r.clauses)], ctx);
   ctx.payEnergyX = wasPayEnergyX;
   const readX = ctx.usesX;
   ctx.usesX = usedX;
@@ -1562,6 +1775,8 @@ const MAY_KINDS: ReadonlySet<string> = new Set([
   'untap',
   // Skyfisher Spider (CR 608.2c, 119.3): "you may gain 1 life for each creature card in your graveyard. If you do, ...": done when some life was gained.
   'gainLife',
+  // Synth Eradicator (CR 107.14, 608.2c): "you may get {E}{E}. If you don't, ...": done when some energy was gotten.
+  'gainEnergy',
   // Kitt Kanto, Mayhem Diva (CR 701.26a, 608.2c, 603.12): "you may tap two untapped creatures you control. When you do, ...": done when the permanents were tapped.
   'tap',
   // Workshop Elders (CR 608.2c, 613.1d): "you may have target noncreature artifact you control become a 0/0 artifact creature. If you do, ...": a permanent made to be such a creature is something done.
@@ -2163,6 +2378,7 @@ function lowerLoneMay(
   // trigger that made the clause optional is already said by the engine's `castFree`, not a `may` of its own (whose answer `didPrevious` could not read).
   if (
     (clause?.verb === 'castFree' ||
+      clause?.verb === 'castHandOrGraveyardForLife' ||
       clause?.verb === 'castChosenGraveyardSpell' ||
       // Summon: Esper Valigarmanda (CR 608.2g): "You may cast an instant or sorcery card exiled with ~, and mana of any type can be spent to cast that spell."
       clause?.verb === 'castExiledWithPaying' ||
@@ -2364,8 +2580,16 @@ function lowerMay(
   // Barrowgoyf (CR 608.2d): "If you do, you may put a creature card from among them into your hand": the choice of none or one card is the offer of the sentence (`lower.put-from-among`).
   // Strefan, Maurer Progenitor (CR 608.2d): "If you do, you may put a Vampire card from your hand onto the battlefield tapped and attacking": the engine's choice of none or one card (the
   // `moveToZone` of a `choose` with `optional`) is the offer itself, so a put after "if you do" is not wrapped in a `may` of its own.
+  // Living Lore (CR 608.2g): "you may sacrifice it. If you do, you may cast the exiled card without paying its mana cost": the engine's `castFree` asks the controller itself and may be
+  // declined, so its "you may" is no `may` of its own, as in a trigger that offers the cast.
   if (
-    next.clauses.some((c) => c.optional && c.verb !== 'putFromAmong' && c.verb !== 'putFromZone')
+    next.clauses.some(
+      (c) =>
+        c.optional &&
+        c.verb !== 'putFromAmong' &&
+        c.verb !== 'putFromZone' &&
+        c.verb !== 'castFree',
+    )
   ) {
     return refuse(next);
   }
@@ -2463,7 +2687,17 @@ function lowerMay(
                 may: { kind: 'flag' as const, value: true, span: c.span, rule: c.rule },
               },
             }
-          : c,
+          : // Living Lore: the free cast is the controller's to decline, which the engine's `castFree` asks itself (`mayWritten` says the text offered it).
+            c.verb === 'castFree' && c.optional
+            ? {
+                ...c,
+                optional: false,
+                args: {
+                  ...c.args,
+                  mayWritten: { kind: 'flag' as const, value: true, span: c.span, rule: c.rule },
+                },
+              }
+            : c,
       ),
       ctx,
     );
@@ -2893,11 +3127,13 @@ function lowerYouDont(
   const afterCastCard =
     test === 'youDont' && previous?.effects.length === 1 && last?.kind === 'castCard';
   // Cosima, God of the Voyage (CR 608.2c, 122.6): "You may put a voyage counter on ~. If you don't, ...": the counter put is the offer, and "you don't" is that none was put (declined, or it could not be).
+  // The same for energy (Synth Eradicator).
   const afterMayCounter =
     test === 'youDont' &&
     previous?.effects.length === 1 &&
     last?.kind === 'may' &&
-    last.effect.kind === 'addCounters';
+    // Synth Eradicator (CR 107.14, 608.2c): "You may get {E}{E}. If you don't, you may play that card this turn.": the energy gotten is the offer.
+    (last.effect.kind === 'addCounters' || last.effect.kind === 'gainEnergy');
   if (
     !(afterChoice || afterFreeCast || afterCastCard || afterMayCounter) ||
     sentence.instead === true ||
@@ -4127,6 +4363,12 @@ function ellipticalSearch(
   return { ok: true, value: [{ ...base, max: cards.count.value }], rule: clause.rule };
 }
 
+/** The kind of the amount of the cards a draw instruction draws, if the clause is one with an amount. */
+function drawnAmountKind(clause: IrClause | undefined): string | undefined {
+  const amount = clause?.args.amount;
+  return amount !== undefined && isIrAmount(amount) ? amount.kind : undefined;
+}
+
 /** The `thisWay` amounts a clause reads, wherever in its amounts they are (a token's count, a draw's count, ...). */
 function thisWaysOf(clause: IrClause): Extract<IrAmount, { kind: 'thisWay' }>[] {
   const out: Extract<IrAmount, { kind: 'thisWay' }>[] = [];
@@ -4238,6 +4480,7 @@ function countsWhatHappened(
           word === 'permanent' ||
           names(earlier.args.objects).every((n) => n === word))
       );
+    case 'exiledArtifactOrLandCards':
     case 'exiledCreatureCards':
       // Grey Host Reinforcements (CR 608.2c): "the number of creature cards exiled this way": an `exile` before it in the same text.
       // Journey to the Lost City: or "exile the top four cards of your library" (`exileTop`), whose cards are the ones "those cards" names.
@@ -4374,7 +4617,18 @@ function thisWaysAreSupported(
         if (
           amount.thatMany === true &&
           afterOffer &&
-          before[before.length - 1]?.verb === 'payEnergyAny'
+          before.filter((earlier) => earlier.verb !== 'shuffle').at(-1)?.verb === 'payEnergyAny'
+        ) {
+          continue;
+        }
+        // Hordewing Skaab (CR 603.2c, 608.2c): "If you do, discard that many cards" after "you may draw cards equal to the number of opponents dealt damage this way" counts the same
+        // opponents; `lowerAmount` reads it as `triggerDamagedPlayerCount`.
+        if (
+          amount.thatMany === true &&
+          afterOffer &&
+          ctx.damagedPlayerCountTrigger &&
+          before.at(-1)?.verb === 'draw' &&
+          drawnAmountKind(before.at(-1)) === 'triggerDamagedPlayerCount'
         ) {
           continue;
         }
@@ -4509,7 +4763,6 @@ function lowerNextCast(
   if (
     spell === undefined ||
     sentence.condition !== undefined ||
-    sentence.where !== undefined ||
     sentence.reflexive === true ||
     sentence.instead === true ||
     sentence.clauses.some((c) => c.optional || c.condition !== undefined)
@@ -4519,7 +4772,8 @@ function lowerNextCast(
   const lowered = lowerDelayedCast(sentence, spell, ctx);
   if (!lowered.ok) return stop(lowered);
   steps.push({ effects: [lowered.value], replaceable: false });
-  return { last: i };
+  // Ride the Avalanche (CR 107.3c): the "where X is ..." of the sentence is read by the clauses, which the loop that set it checks.
+  return { last: i, ...(sentence.where === undefined ? {} : { whereRead: true as const }) };
 }
 
 /** What "Whenever a creature dies this turn, ..." needs of the engine (Massacre Girl). */
@@ -5030,7 +5284,6 @@ export function lowerDelayedCast(
   if (
     spell === undefined ||
     sentence.condition !== undefined ||
-    sentence.where !== undefined ||
     sentence.reflexive === true ||
     sentence.instead === true ||
     sentence.clauses.some((c) => c.optional || c.condition !== undefined)
@@ -5042,9 +5295,13 @@ export function lowerDelayedCast(
   // An X in what the spell does is the X of the spell cast (CR 107.3), only when the spell is one with an {X} in its mana cost.
   const before = ctx.castTriggerX;
   ctx.castTriggerX = filter.value.xInManaCost === true;
+  // CR 603.7c (Ride the Avalanche): "that spell" of what the delayed ability does is the spell whose casting triggered it, as in a cast trigger.
+  const castBefore = ctx.castTrigger;
+  ctx.castTrigger = true;
   const targetsBefore = ctx.targets.length;
   const inner = lowerClauses(sentence.clauses, ctx);
   ctx.castTriggerX = before;
+  ctx.castTrigger = castBefore;
   // CR 603.3d (Showdown of the Skalds): the targets of what the delayed ability does are its own, not the spell's that made it.
   const own = ctx.targets.splice(targetsBefore);
   if (!inner.ok) return inner;
@@ -5359,6 +5616,9 @@ function lowerStep(
     if (step === 'combatDamageSelfPlayerTurn') {
       return lowerCombatDamageSelfPlayerTurn(sentence, i, steps, ctx);
     }
+    if (step === 'combatDamageCreaturePlayerTurn') {
+      return lowerCombatDamageCreaturePlayerTurn(sentence, i, steps, ctx);
+    }
     // Human Torch: only what a payment bought (`lowerMayPay`) is read; on its own the sentence is not.
     if (step === 'combatDamageSelfOpponentTurn') return stop(refuse(sentence));
     const blocked = missingFeatures(['effect:delayedTrigger']);
@@ -5436,9 +5696,15 @@ function lowerStep(
     if (!payEnergy.ok) return stop(payEnergy);
     steps.push({ effects: payEnergy.value, replaceable: false });
     return {
-      last: i + 1,
+      last: sentences.length - 1,
       ...(sentences[i + 1]?.where === undefined ? {} : { whereRead: true as const }),
     };
+  }
+  const payXCapped = lowerPayXCapped(sentence, sentences, i, ctx);
+  if (payXCapped !== null) {
+    if (!payXCapped.ok) return stop(payXCapped);
+    steps.push({ effects: payXCapped.value, replaceable: false });
+    return { last: i + 2 };
   }
   const payXReflexive = lowerPayXReflexive(sentence, sentences, i, ctx);
   if (payXReflexive !== null) {
@@ -5471,6 +5737,14 @@ function lowerStep(
     steps.push({ effects: additional.value, replaceable: false });
     return { last: i };
   }
+  // The First Tyrannic War: "If its mana cost contains {X}, it enters with a number of +1/+1 counters on it equal to ...", the counters of the move before it.
+  const ifX = lowerEntersWithCountersIfX(sentence, steps[steps.length - 1], ctx, refuse);
+  if (ifX !== null) {
+    if (!ifX.ok) return stop(ifX);
+    steps.pop();
+    steps.push({ effects: ifX.value, replaceable: false });
+    return { last: i };
+  }
   const anyColor = lowerAnyColorRider(sentence, steps[steps.length - 1]);
   if (anyColor !== null) {
     if (!anyColor.ok) return stop(anyColor);
@@ -5501,8 +5775,13 @@ function lowerStep(
   const regenerated = lowerCantBeRegenerated(sentence, sentences[i - 1], steps[steps.length - 1]);
   if (regenerated !== null) {
     if (!regenerated.ok) return stop(regenerated);
+    // The destroy stays one instruction an "instead" sentence can replace (Kirtar's Wrath); the sentence that marks the replacement too is not replaceable.
+    const stays = steps[steps.length - 1]?.replaceable === true;
     steps.pop();
-    steps.push({ effects: regenerated.value, replaceable: false });
+    steps.push({
+      effects: regenerated.value,
+      replaceable: stays && sentences[i - 1]?.instead !== true,
+    });
     return { last: i };
   }
   // "Choose a color. Target player adds three mana of the chosen color for each artifact sacrificed this way." (D-585, CR 608.2d, 106.4, 605.1a): the two sentences are one `chooseOne`.
@@ -5742,7 +6021,9 @@ function lowerStep(
       effects: lowered.value,
       // "Roll a d6. If the result is 6, draw a card instead." (D-271, CR 706.3b, 608.2c): a roll is not replaced by the sentence after it, which reads its
       // result: as the else of that sentence the roll would run after the test, with no result to read.
-      replaceable: sentence.clauses.length === 1 && first.verb !== 'roll',
+      replaceable:
+        (sentence.clauses.length === 1 && first.verb !== 'roll') ||
+        isPlainCardsAndLifeSentence(sentence),
       slots: [slotsFrom, ctx.targets.length],
     });
     return { last: i };
@@ -6216,8 +6497,12 @@ function lowerDieTable(
     expected = to + 1;
     // The rows are alternatives: each reads "this way" as the text before the table left it (CR 706.3a).
     const sacrificedBefore = ctx.sacrificedEarlier;
+    // Only one row runs, so what one row moved away is still there for the next row to name (Song of Inspiration: "Return those cards to your hand" in two rows).
+    const removedBefore = new Set(ctx.removed);
     const row = lowerSentences(sentences.slice(i, end).map(withoutRow), ctx);
     ctx.sacrificedEarlier = sacrificedBefore;
+    ctx.removed.clear();
+    for (const id of removedBefore) ctx.removed.add(id);
     if (!row.ok) return row;
     // Revivify (CR 706.3, 608.2c): "those cards" of the next row are the cards of a graveyard this row moved all of, selected again, since this row is not the one that runs.
     const [only] = row.value;

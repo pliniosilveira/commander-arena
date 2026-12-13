@@ -74,6 +74,20 @@ export function entersChoice(abilities: readonly Ability[]): ChoiceKind | null {
   return hasReadAhead(abilities) ? 'option' : null;
 }
 
+/** Whether `node`, or anything inside it, is a `choosePlayer` that the permanent keeps (`remember`, Triarch Stalker). */
+function keepsChosenPlayer(node: unknown): boolean {
+  if (node === null || typeof node !== 'object') return false;
+  if (Array.isArray(node)) return node.some(keepsChosenPlayer);
+  const o = node as { readonly kind?: unknown; readonly remember?: unknown };
+  if (o.kind === 'choosePlayer' && o.remember === true) return true;
+  return Object.values(o).some(keepsChosenPlayer);
+}
+
+/** Whether one of these abilities chooses an opponent that the permanent keeps as `GameObject.chosen.player` (CR 607.2d, Triarch Stalker), though it asks nothing as it enters. */
+export function remembersChosenPlayer(abilities: readonly Ability[]): boolean {
+  return keepsChosenPlayer(abilities);
+}
+
 /** The ability "As this enters, you may have it become a copy of ..." these abilities have (D-151), or null. A face has at most one. */
 export function entersCopyOf(
   abilities: readonly Ability[],
@@ -152,6 +166,8 @@ export function entersWithCounters(
   rolled = 0,
   /** The option the permanent chose as it entered (`asEntersChoose` of `what` `option`): the kind of counter an `entersWithCounters` with `ofChosenOption` puts on it (Denry Klin). */
   chosenOption: string | null = null,
+  /** The times the controller cast their commanders from the command zone (CR 903.8): what `commanderCasts` reads (The Swarmlord). */
+  commanderCasts = 0,
 ): Record<string, number> {
   let counters: Record<string, number> = { ...base };
   // CR 702.63a (Vanishing): "This permanent enters with N time counters on it"; each instance works separately (CR 702.63c).
@@ -160,9 +176,21 @@ export function entersWithCounters(
       counters = { ...counters, time: (counters.time ?? 0) + a.keyword.count };
     }
   }
+  // CR 702.32a (Fading): "This permanent enters with N fade counters on it"; each instance works separately (CR 702.32b).
+  for (const a of abilities) {
+    if (a.kind === 'keyword' && a.keyword.kind === 'fading') {
+      counters = { ...counters, fade: (counters.fade ?? 0) + a.keyword.count };
+    }
+  }
   // CR 702.58a (Graft): "This permanent enters with N +1/+1 counters on it"; each instance works separately (CR 702.58b).
   for (const a of abilities) {
     if (a.kind === 'keyword' && a.keyword.kind === 'graft') {
+      counters = { ...counters, '+1/+1': (counters['+1/+1'] ?? 0) + a.keyword.count };
+    }
+  }
+  // CR 702.43a (Modular): "This permanent enters with N +1/+1 counters on it"; each instance works separately (CR 702.43b).
+  for (const a of abilities) {
+    if (a.kind === 'keyword' && a.keyword.kind === 'modular') {
       counters = { ...counters, '+1/+1': (counters['+1/+1'] ?? 0) + a.keyword.count };
     }
   }
@@ -197,7 +225,9 @@ export function entersWithCounters(
                   ? removed * (r.count.times ?? 1)
                   : r.count.kind === 'diceTotalAsEntered'
                     ? rolled
-                    : x * (r.count.times ?? 1);
+                    : r.count.kind === 'commanderCasts'
+                      ? commanderCasts * (r.count.times ?? 1)
+                      : x * (r.count.times ?? 1);
       // CR 614.12a (Denry Klin): "your choice of a +1/+1, first strike, or vigilance counter": the kind the controller chose as it entered.
       const kind = r.ofChosenOption === true ? chosenOption : r.counter;
       if (kind !== null && count > 0) {

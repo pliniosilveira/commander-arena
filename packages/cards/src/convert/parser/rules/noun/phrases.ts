@@ -33,7 +33,13 @@ export interface FilterParts {
   /** "nonblack": none of these colors, as color words (CR 105.2, 205.4). */
   readonly notColors: readonly string[];
   readonly tapped: boolean | undefined;
-  readonly controller: 'you' | 'opponent' | 'triggerPlayer' | 'defendingPlayer' | undefined;
+  readonly controller:
+    | 'you'
+    | 'opponent'
+    | 'triggerPlayer'
+    | 'defendingPlayer'
+    | 'enchantedPlayer'
+    | undefined;
   /** "nontoken" (false), CR 111.1; stage P29. */
   readonly token: boolean | undefined;
   /** "non-Zombie": none of these subtypes (CR 205.3d); stage P29. */
@@ -259,11 +265,12 @@ export const CONTROL_SUFFIX: Parser<'you' | 'opponent'> = choice(
 /**
  * " that opponent controls" and " defending player controls" (stage P34, D-152, CR 603.2, 508.5): the player the event of the trigger is about
  * ("Whenever one or more Dragons you control deal combat damage to an opponent, destroy target artifact that opponent controls") and the player a
- * creature attacks ("target creature defending player controls"). Read in the permanent phrase only; the engine allows them in the abilities
+ * creature attacks ("target creature defending player controls"), and "enchanted player controls" (Curse of Conformity, CR 303.4m): the player an Aura that enchants a player
+ * is attached to. Read in the permanent phrase only; the engine allows them in the abilities
  * that have such a player (`validateCard`).
  */
 export const EVENT_CONTROL_SUFFIX: Parser<
-  'you' | 'opponent' | 'triggerPlayer' | 'defendingPlayer'
+  'you' | 'opponent' | 'triggerPlayer' | 'defendingPlayer' | 'enchantedPlayer'
 > = choice(
   CONTROL_SUFFIX,
   map(
@@ -273,6 +280,11 @@ export const EVENT_CONTROL_SUFFIX: Parser<
   map(
     pattern(new RegExp(` defending player controls${BOUNDARY}`, 'iu')),
     () => 'defendingPlayer' as const,
+  ),
+  // Curse of Clinging Webs, Curse of Conformity (CR 303.4m): "creatures enchanted player controls", the player an Aura that enchants a player is attached to.
+  map(
+    pattern(new RegExp(` enchanted player controls${BOUNDARY}`, 'iu')),
+    () => 'enchantedPlayer' as const,
   ),
 );
 
@@ -509,9 +521,24 @@ const TOTAL_POWER_OR_LESS: Parser<number> = map(
   (m) => Number(m[1]),
 );
 
+/** " with total mana value 8 or less" (The War in Heaven, CR 202.3): the cards chosen together have mana values adding up to at most the number. */
+const TOTAL_MANA_VALUE_OR_LESS: Parser<number> = map(
+  pattern(new RegExp(` with total mana value (\\d{1,3}) or less${BOUNDARY}`, 'u')),
+  (m) => Number(m[1]),
+);
+
 /** " with mana value X or less" (stage P68, D-230, CR 202.3): the mana value is at most the X a "where X is ..." defines. */
 const MANA_VALUE_X_OR_LESS: Parser<boolean> = map(
   pattern(new RegExp(` with mana value X or less${BOUNDARY}`, 'u')),
+  () => true,
+);
+
+/**
+ * " each with mana value X or less" (Dance of the Manse, CR 202.3): the same limit said of every card of a plural phrase, "up to X target artifact cards each with mana value X or less".
+ * Only the plural; "each" is no more than the way English says the limit holds for every one of the cards.
+ */
+const MANA_VALUE_EACH_X_OR_LESS: Parser<boolean> = map(
+  pattern(new RegExp(` each with mana value X or less${BOUNDARY}`, 'u')),
   () => true,
 );
 
@@ -715,7 +742,13 @@ export function permanentPhrase(
   // chosen type you control", "creature you control with power 4 or greater", "creature with power 4
   // or greater you control").
   const tail: Parser<{
-    controller: 'you' | 'opponent' | 'triggerPlayer' | 'defendingPlayer' | undefined;
+    controller:
+      | 'you'
+      | 'opponent'
+      | 'triggerPlayer'
+      | 'defendingPlayer'
+      | 'enchantedPlayer'
+      | undefined;
     chosen: 'type' | 'color' | undefined;
     notChosenType: boolean;
     compared: Comparison | undefined;
@@ -1629,6 +1662,8 @@ export function graveyardPhrase(
   allowPowerLessThanSource = false,
   // Jailbreak (CR 202.3, 603.12): "permanent card with equal or lesser mana value from your graveyard", compared with the permanent an instruction before it put onto the battlefield; read only where the caller asks for it.
   allowEqualOrLesser = false,
+  // The War in Heaven (CR 202.3): "up to three target creature cards with total mana value 8 or less in your graveyard", read only where the caller asks for it.
+  allowTotalManaValue = false,
 ): Parser<IrFilter> {
   const owner: Parser<'you' | 'opponent' | 'defendingPlayer' | 'triggerPlayer' | undefined> =
     preposition === 'single'
@@ -1816,7 +1851,7 @@ export function graveyardPhrase(
   // "artifact, creature, or non-Aura enchantment card" (stage P68, D-230, CR 205.2a, 205.3h): a choice of card types in which the last is an enchantment that is no Aura.
   const withNonAura: Parser<CardWords> = (ctx, pos) => {
     const r = pattern(
-      /((?:artifact|creature|land|planeswalker|battle)(?:, (?:artifact|creature|land|planeswalker|battle))*),? or non-Aura enchantment /iu,
+      /((?:artifact|creature|land|planeswalker|battle)(?:, (?:artifact|creature|land|planeswalker|battle))*),? (?:or|and\/or) non-Aura enchantment /iu,
     )(ctx, pos);
     if (!r.ok) return r;
     const types = (r.value[1] ?? '').split(', ').map((t) => t.toLowerCase());
@@ -1924,7 +1959,14 @@ export function graveyardPhrase(
     }),
   );
   const words: Parser<CardWords> = plural
-    ? choice(permanentCards, choiceOfTypes, quiet(historicWords), auraOrEquipment, typed)
+    ? choice(
+        permanentCards,
+        withNonAura,
+        choiceOfTypes,
+        quiet(historicWords),
+        auraOrEquipment,
+        typed,
+      )
     : choice(
         permanentCards,
         withNonAura,
@@ -2014,11 +2056,17 @@ export function graveyardPhrase(
       // "creature card with no abilities from your graveyard" (Ruxa, Patient Professor, CR 113.12): a card outside the battlefield has its printed text.
       optional(quiet(NO_ABILITIES_SUFFIX), false),
       // "with mana value X or less" (stage P68, D-230): at most the X a "where X is ..." says.
-      optional(quiet(MANA_VALUE_X_OR_LESS), false),
+      optional(
+        quiet(
+          plural ? choice(MANA_VALUE_X_OR_LESS, MANA_VALUE_EACH_X_OR_LESS) : MANA_VALUE_X_OR_LESS,
+        ),
+        false,
+      ),
       // "Saga card with mana value X from your graveyard" (CR 107.3a, 202.3): the mana value is the X announced for the ability.
       optional(quiet(MANA_VALUE_X), false),
       // Reunion of the House (CR 208.1): "creature cards with total power 10 or less from your graveyard".
       optional(allowTotalPower ? quiet(TOTAL_POWER_OR_LESS) : fail, undefined),
+      optional(allowTotalManaValue ? quiet(TOTAL_MANA_VALUE_OR_LESS) : fail, undefined),
       // Mirko (CR 208.1): "creature card with power less than ~'s from your graveyard": less than the power of the permanent with the ability (the engine's `powerLessThanSource`).
       optional(allowPowerLessThanSource ? quiet(POWER_LESS_THAN_SOURCE) : fail, false),
       optional(
@@ -2079,6 +2127,7 @@ export function graveyardPhrase(
       atMostX,
       equalsX,
       totalPower,
+      totalManaValue,
       lessThanSource,
       equalOrLesser,
       limitAmount,
@@ -2144,6 +2193,7 @@ export function graveyardPhrase(
           ...(equalsX || equalsXAfter ? { manaValueX: true as const } : {}),
           ...(lesser ? { lesserThanTriggerSubject: true as const } : {}),
           ...(totalPower === undefined ? {} : { totalPowerAtMost: totalPower }),
+          ...(totalManaValue === undefined ? {} : { totalManaValueAtMost: totalManaValue }),
           ...(lessThanSource ? { powerLessThanSource: true as const } : {}),
           ...(equalOrLesser === null ? {} : { manaValueAtMostMoved: true as const }),
           ...(limitAmount === undefined

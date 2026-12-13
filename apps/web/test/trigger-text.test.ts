@@ -265,6 +265,7 @@ const SAMPLES: Record<Trigger['kind'], Trigger> = {
   exploits: { kind: 'exploits' },
   creatureExploits: { kind: 'creatureExploits', who: 'you' },
   gainsControlOfThis: { kind: 'gainsControlOfThis' },
+  losesControlOfThis: { kind: 'losesControlOfThis' },
   crimeCommitted: { kind: 'crimeCommitted', who: 'you' },
   givesGift: { kind: 'givesGift', who: 'you' },
   tokenCreated: { kind: 'tokenCreated', who: 'you' },
@@ -300,6 +301,7 @@ const SAMPLES: Record<Trigger['kind'], Trigger> = {
   dealsCombatDamage: { kind: 'dealsCombatDamage', what: { kind: 'this' }, to: 'player' },
   dealsDamage: { kind: 'dealsDamage', what: { kind: 'this' }, to: 'opponent' },
   noncombatDamageDealt: { kind: 'noncombatDamageDealt', by: 'you', to: 'opponent' },
+  sourceDealsDamage: { kind: 'sourceDealsDamage', by: 'you', another: true, exactly: 1 },
   dealtDamageToPlayer: { kind: 'dealtDamageToPlayer', who: 'you' },
   dealtDamage: { kind: 'dealtDamage', what: { kind: 'this' } },
   leavesBattlefield: { kind: 'leavesBattlefield', what: { kind: 'this' } },
@@ -313,6 +315,8 @@ const SAMPLES: Record<Trigger['kind'], Trigger> = {
   becomesTapped: { kind: 'becomesTapped', what: { kind: 'this' } },
   becomesUntapped: { kind: 'becomesUntapped', what: { kind: 'this' } },
   becomesMonstrous: { kind: 'becomesMonstrous', what: { kind: 'this' } },
+  becomesRenowned: { kind: 'becomesRenowned', what: { kind: 'this' } },
+  becomesCrewed: { kind: 'becomesCrewed', what: { kind: 'this' } },
   transforms: { kind: 'transforms', what: { kind: 'this' } },
   mutates: { kind: 'mutates', what: { kind: 'this' } },
   explores: { kind: 'explores', what: { kind: 'this' } },
@@ -343,6 +347,7 @@ const SAMPLES: Record<Trigger['kind'], Trigger> = {
   },
   lifeGained: { kind: 'lifeGained', who: 'you', firstEachTurn: true },
   investigated: { kind: 'investigated', who: 'you', firstEachTurn: true },
+  energyGained: { kind: 'energyGained', who: 'you', duringTurn: 'you' },
   lifeLost: { kind: 'lifeLost', who: 'you', firstEachTurn: true },
   countersAdded: { kind: 'countersAdded', what: { kind: 'this' }, counter: '+1/+1', by: 'you' },
   lastCounterRemoved: { kind: 'lastCounterRemoved', what: { kind: 'this' }, counter: 'time' },
@@ -458,6 +463,19 @@ describe('"Whenever a player attacks you" (Mirkwood Trapper, CR 508.1b)', () => 
     ).toBe('Whenever a player attacks you');
     expect(triggerWording({ kind: 'attackBatch', who: 'any', atLeast: 1 }, ctx)).toBe(
       'Whenever one or more creatures attack',
+    );
+  });
+});
+
+describe('sourceDealsDamage (CR 120.2, 603.2c)', () => {
+  test('said with its source, color, amount and batch', () => {
+    expect(
+      say({ kind: 'sourceDealsDamage', by: 'you', another: true, exactly: 1 } as Trigger),
+    ).toBe('Whenever another source you control deals exactly 1 damage to a permanent or player');
+    expect(
+      say({ kind: 'sourceDealsDamage', by: 'you', colors: ['R'], batch: true } as Trigger),
+    ).toBe(
+      'Whenever a red source you control deals damage to one or more permanents and/or players',
     );
   });
 });

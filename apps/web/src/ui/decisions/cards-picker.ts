@@ -38,6 +38,8 @@ type Range = Pick<ChooseCardsDecision, 'min' | 'max'> &
       | 'minCardTypes'
       | 'minTotalManaValue'
       | 'totalManaValue'
+      | 'maxTotalManaValue'
+      | 'maxTotalPower'
       | 'distinctNames'
       | 'onePerCardType'
     >
@@ -58,9 +60,9 @@ export function toggleFound(
 
 /** True when the picks have a mana value over the limit the decision sets (none: false). */
 function overTotal(chosen: readonly ObjectId[], decision: Range): boolean {
-  const total = decision.totalManaValue;
-  return (
-    total !== undefined && chosen.reduce((n, id) => n + (total.values[id] ?? 0), 0) > total.limit
+  return [decision.totalManaValue, decision.maxTotalManaValue, decision.maxTotalPower].some(
+    (total) =>
+      total !== undefined && chosen.reduce((n, id) => n + (total.values[id] ?? 0), 0) > total.limit,
   );
 }
 
@@ -122,8 +124,12 @@ export function foundHint(chosen: readonly ObjectId[], decision: Range): string 
   ) {
     return 'Choose lands that share a land type';
   }
+  // CR 208.1 (Moorland Rescuer): "total power X or less".
+  if (decision.maxTotalPower !== undefined && overTotal(chosen, decision)) {
+    return `Choose cards with total power ${decision.maxTotalPower.limit} or less`;
+  }
   if (overTotal(chosen, decision)) {
-    return `Choose cards with total mana value ${decision.totalManaValue?.limit ?? 0} or less`;
+    return `Choose cards with total mana value ${(decision.totalManaValue ?? decision.maxTotalManaValue)?.limit ?? 0} or less`;
   }
   if (decision.minTotalManaValue !== undefined) {
     return `Choose cards with total mana value ${decision.minTotalManaValue.amount} or greater, or none`;
@@ -281,7 +287,9 @@ export function confirmLabel(
   // D-303 (CR 700.3): the cards of pile 1; the others are pile 2, and either pile may be empty.
   if (decision.purpose === 'separate') return 'Make the piles';
   // CR 608.2d (Extract Brain): the cards of the own hand another player looks at; the number is fixed, so there is no "none".
-  if (decision.purpose === 'handChoice') return 'Choose';
+  if (decision.purpose === 'handChoice' || decision.purpose === 'drawEmpty') return 'Choose';
+  // CR 607.2a (Living Lore): the card exiled as the creature enters; the choice is made, so there is no "none".
+  if (decision.purpose === 'entersExile') return 'Exile';
   // D-151 (CR 701.9): "Discard any number of cards": Confirm works with none.
   if (decision.purpose === 'discard' && chosen.length === 0 && (decision.min ?? 1) === 0) {
     return 'Discard none';
@@ -403,7 +411,8 @@ export function foundBadge(
   if (decision.purpose === 'copy') return 'Copy';
   if (decision.purpose === 'pair') return 'Chosen';
   if (decision.purpose === 'separate') return 'Pile 1';
-  if (decision.purpose === 'handChoice') return 'Chosen';
+  if (decision.purpose === 'handChoice' || decision.purpose === 'drawEmpty') return 'Chosen';
+  if (decision.purpose === 'entersExile') return 'Exile';
   if (decision.purpose === 'exile') return 'Exile';
   if (decision.purpose === 'move' && decision.minCardTypes !== undefined) return 'Exile';
   if (decision.purpose === 'move') {
@@ -605,6 +614,10 @@ const WAITING_WORDS: Readonly<Record<NonNullable<GameView['waitingOn']>['purpose
   opponentChoice: 'choosing one of the exiled cards',
   // CR 608.2d, 402.3 (Extract Brain): cards of their own hand another player will look at and may cast.
   handChoice: 'choosing cards from their hand',
+  // CR 614.11 (Out of the Tombs): a creature card of their graveyard returns in place of a draw from an empty library.
+  drawEmpty: 'choosing a creature card to return in place of a draw',
+  // CR 607.2a (Living Lore): an instant or sorcery card of their graveyard is exiled as the creature enters.
+  entersExile: 'choosing a card of their graveyard to exile',
 };
 
 /**

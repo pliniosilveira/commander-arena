@@ -15,7 +15,12 @@ import type { AttackTarget } from '../state/combat-types';
 import { getObject } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { withoutBannedTargets } from './attack-bans';
-import { maxObeyed, narrowedTargets, requirementsObeyed } from './attack-requirements';
+import {
+  maxObeyed,
+  mustAttackWithOne,
+  narrowedTargets,
+  requirementsObeyed,
+} from './attack-requirements';
 import { attackTargets } from './attack-targets';
 import { payableAttackTax } from './attack-tax';
 import { blockTax, payableBlockTax } from './block-tax';
@@ -137,8 +142,10 @@ export function validateAttacks(
   }
   // CR 508.1d: the declaration obeys as many requirements as any declaration could without disobeying a restriction (the limits above among them) and without
   // paying a cost: with no limit every creature that must attack is declared; with "No more than one creature can attack each combat" one of them is.
-  if (requirementsObeyed(state, attacks) < maxObeyed(state, candidates)) {
-    return 'A creature that attacks each combat if able must attack';
+  if (requirementsObeyed(state, seat, attacks) < maxObeyed(state, seat, candidates)) {
+    return mustAttackWithOne(state, seat, candidates) && attacks.length === 0
+      ? 'You must attack with at least one creature if able'
+      : 'A creature that attacks each combat if able must attack';
   }
   // CR 508.1h: the cost of attacking ("can't attack you unless their controller pays") must be payable once the
   // attackers are tapped (CR 508.1f); a player who cannot pay declares fewer attackers (D-125).
@@ -164,14 +171,17 @@ function controlsLandWalked(state: GameState, defender: SeatId, landType: string
 }
 
 /**
- * How many creatures must block `attacker` if any do: two for menace (CR 702.111b), three for "can't be blocked except by three or more creatures" (CR 509.1b), otherwise one;
- * the larger when it has both.
+ * How many creatures must block `attacker` if any do: two for menace (CR 702.111b), three or six for "can't be blocked except by three (six) or more creatures" (CR 509.1b),
+ * otherwise one; the larger when it has several.
  */
 export function minBlockersOf(state: GameState, attacker: GameObject): number {
   const menace = hasKeyword(state, attacker, 'menace') ? 2 : 1;
-  return hasRestriction(state, attacker, 'cantBeBlockedExceptByThreeOrMore')
+  const three = hasRestriction(state, attacker, 'cantBeBlockedExceptByThreeOrMore')
     ? Math.max(menace, 3)
     : menace;
+  return hasRestriction(state, attacker, 'cantBeBlockedExceptBySixOrMore')
+    ? Math.max(three, 6)
+    : three;
 }
 
 /**
@@ -199,7 +209,8 @@ function evades(state: GameState, blocker: GameObject, attacker: GameObject): bo
   if (
     a.restrictions.includes('cantBeBlockedByMoreThanOne') &&
     (abilitiesHaveKeyword(a.abilities, 'menace') ||
-      a.restrictions.includes('cantBeBlockedExceptByThreeOrMore'))
+      a.restrictions.includes('cantBeBlockedExceptByThreeOrMore') ||
+      a.restrictions.includes('cantBeBlockedExceptBySixOrMore'))
   ) {
     return true;
   }
@@ -240,10 +251,12 @@ function evades(state: GameState, blocker: GameObject, attacker: GameObject): bo
   if (ringBearerSeat(state, attacker) !== null && (b.power ?? 0) > (a.power ?? 0)) return true;
   const artifactCreature = b.types.includes('artifact') && b.types.includes('creature');
   let attackerShadow = false;
+  let attackerHorsemanship = false;
   for (const ability of a.abilities) {
     if (ability.kind !== 'keyword') continue;
     const k = ability.keyword;
     if (k.kind === 'shadow') attackerShadow = true;
+    else if (k.kind === 'horsemanship') attackerHorsemanship = true;
     // CR 702.118b (D-120): a creature with skulk can't be blocked by creatures with greater power, read
     // as the blockers are declared.
     else if (k.kind === 'skulk' && (b.power ?? 0) > (a.power ?? 0)) return true;
@@ -264,7 +277,9 @@ function evades(state: GameState, blocker: GameObject, attacker: GameObject): bo
   // CR 702.28b: a creature with shadow can't be blocked by creatures without shadow, and a
   // creature without shadow can't be blocked by creatures with shadow.
   const blockerShadow = abilitiesHaveKeyword(b.abilities, 'shadow');
-  return attackerShadow !== blockerShadow;
+  if (attackerShadow !== blockerShadow) return true;
+  // CR 702.31b (Horsemanship): a creature with horsemanship can't be blocked by creatures without it; it can block creatures with or without it.
+  return attackerHorsemanship && !abilitiesHaveKeyword(b.abilities, 'horsemanship');
 }
 
 /**
@@ -466,7 +481,7 @@ export function validateBlocks(
       return 'That attacker cannot be blocked by more than one creature';
     }
   }
-  // CR 509.1b, 702.111b: a creature with menace can't be blocked except by two or more creatures, and one that "can't be blocked except by three or more creatures" needs three.
+  // CR 509.1b, 702.111b: a creature with menace can't be blocked except by two or more creatures, and one that "can't be blocked except by three (six) or more creatures" needs that many.
   for (const [attacker, count] of perAttacker) {
     const need = minBlockersOf(state, getObject(state, attacker));
     if (count < need) {
@@ -499,4 +514,4 @@ export function validateBlocks(
   return null;
 }
 
-export { requiredAttackers } from './attack-requirements';
+export { mustAttackWithOne, requiredAttackers } from './attack-requirements';

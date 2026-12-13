@@ -64,6 +64,7 @@ import { emblemsOf } from './emblem';
 import { findInitiativeTriggers } from './initiative';
 import { findLaterTriggers } from './later-triggers';
 import { isLoyaltyAbility } from './loyalty';
+import { manaColorMask } from './mana-color-mask';
 import { findMonarchTriggers } from './monarch';
 import { findRadTriggers } from './rad';
 import { findRingTriggers } from './ring';
@@ -134,11 +135,15 @@ interface Occurrence {
   readonly player?: SeatId;
   /** The damage the event dealt, for `triggerDamage` and `dealtDamage` (D-133). */
   readonly damage?: number;
+  /** For `sourceDealsDamage` (CR 120.2): the source that dealt the damage, which `subject` is not (that is the permanent damaged, if it was one). */
+  readonly damageSource?: ObjectId;
   readonly targetCount?: number;
   /** For `playsCard`: the zone the land was played from or the spell was cast from (CR 305.1, 601.2a), for "from exile". */
   readonly fromZone?: Zone;
   /** For `playsCard` with `fromLinkedExile`: the permanent whose `playFromLinkedExile` permission the card was played with (Share the Spoils, CR 607.2a). */
   readonly viaLinkedExile?: ObjectId;
+  /** For `castSpell` with `viaSource`: the permanent whose `castFromTopOfLibrary` permission the spell was cast with (Galea, Kindler of Hope, CR 601.3). */
+  readonly viaLibrary?: ObjectId;
   /** For `lifeGained`: how many times the player has gained life this turn, this one included (D-149). */
   readonly gainNth?: number;
   /** For `milled`: the cards the instruction milled, as the objects they became in the graveyard (CR 701.17a), which the trigger's filter reads. */
@@ -348,6 +353,10 @@ function occurrences(
             subject: event.to,
             seat: null,
             ...(entered === undefined ? {} : { player: controllerOf(state, entered) }),
+            // CR 603.6a, 400.7 (The Lost and the Damned): "enters from anywhere other than your hand": the zone it moved from, read for the controller of each ability.
+            ...(trigger.kind === 'entersBattlefield' && trigger.notFromYourHand === true
+              ? { fromZone: event.fromZone }
+              : {}),
           },
         ];
       }
@@ -439,6 +448,7 @@ function occurrences(
               player: event.seat,
               nth: event.nth,
               targetCount: event.targetCount,
+              ...(event.viaLibrary === undefined ? {} : { viaLibrary: event.viaLibrary }),
             },
           ]
         : [];
@@ -755,9 +765,15 @@ function occurrences(
     case 'mutates':
       // CR 702.140d: the merged permanent a mutating creature spell merged with (the same object as before, CR 730.2b).
       return event.kind === 'mutated' ? [{ subject: event.object, seat: null }] : [];
+    case 'becomesCrewed':
+      // CR 702.122e: the Vehicle whose crew ability resolved.
+      return event.kind === 'becameCrewed' ? [{ subject: event.object, seat: null }] : [];
     case 'becomesMonstrous':
       // CR 701.37a, 701.37b: the permanent that became monstrous.
       return event.kind === 'becameMonstrous' ? [{ subject: event.object, seat: null }] : [];
+    case 'becomesRenowned':
+      // CR 702.112a, 702.112b: the creature that became renowned.
+      return event.kind === 'becameRenowned' ? [{ subject: event.object, seat: null }] : [];
     case 'fights':
       // CR 701.14a (Fight): each of the two creatures that fought is an occurrence, so "a creature you control fights" triggers once for each of mine.
       return event.kind === 'fought'
@@ -811,6 +827,11 @@ function occurrences(
       return event.kind === 'controlChanged' && event.from !== event.to
         ? [{ subject: event.object, seat: event.to }]
         : [];
+    case 'losesControlOfThis':
+      // CR 613.1b, 110.2 (Khârn the Betrayer): the permanent that changed controller and the player it passed from, who is "you" of the ability. The event is made only for a permanent on the battlefield.
+      return event.kind === 'controlChanged' && event.from !== event.to
+        ? [{ subject: event.object, seat: event.from }]
+        : [];
     case 'doorUnlocked':
       // CR 709.5h: a half of a Room was given its unlocked designation, by the player who unlocked it; `door` is which half.
       return event.kind === 'doorUnlocked'
@@ -849,8 +870,16 @@ function occurrences(
     case 'tapsForMana':
       // CR 106.12, 603.2 (D-189): the permanent tapped for mana (gone already when it was sacrificed as part of the ability: its last-known
       // information is read) and the player who tapped it.
+      // The colors of the mana it made travel as the number of the event (`manaColorMask`), for "shares a color with the mana that land produced" (C.A.M.P.).
       return event.kind === 'tappedForMana'
-        ? [{ subject: event.object, seat: event.seat, player: event.seat }]
+        ? [
+            {
+              subject: event.object,
+              seat: event.seat,
+              player: event.seat,
+              ...(event.produced === undefined ? {} : { damage: manaColorMask(event.produced) }),
+            },
+          ]
         : [];
     case 'crimeCommitted':
       // CR 700.13 (D-464): the spell or ability that committed the crime is the subject, the player who put it on the stack the player.
@@ -967,6 +996,24 @@ function occurrences(
     case 'damageBatch':
       // CR 603.2c (D-139): "one or more": once for the whole batch of damage, found after the events are read (`batchTriggers`).
       return [];
+    case 'sourceDealsDamage':
+      // CR 120.2, 603.2c, 120.8 (Ghyrson Starn): one occurrence for each source and each recipient, with the amount that was dealt; a batch ("one or more permanents and/or players")
+      // is found after the events are read (`sourceDamageBatchTriggers`). Damage that was prevented entirely, or is 0, has no event (CR 603.2g).
+      return trigger.batch !== true &&
+        event.kind === 'damageDealt' &&
+        event.amount > 0 &&
+        (trigger.exactly === undefined || event.amount === trigger.exactly)
+        ? [
+            {
+              subject: event.to.kind === 'object' ? event.to.id : null,
+              seat: controllerOfSource(state, event.source),
+              damaged: event.to,
+              damage: event.amount,
+              damageSource: event.source,
+              ...(event.to.kind === 'player' ? { player: event.to.seat } : {}),
+            },
+          ]
+        : [];
     case 'lifeGained':
       // CR 119.9 (D-149): one occurrence for each gain of life.
       return event.kind === 'lifeGained'
@@ -985,6 +1032,11 @@ function occurrences(
       // CR 701.16a (issue 128): one occurrence for each time the player investigated.
       return event.kind === 'investigated'
         ? [{ subject: null, seat: event.seat, player: event.seat, gainNth: event.nth }]
+        : [];
+    case 'energyGained':
+      // CR 107.14, 603.2c: "one or more {E}": one occurrence for each getting of energy counters (an `energyChanged` event upward), however many counters.
+      return event.kind === 'energyChanged' && event.to > event.from
+        ? [{ subject: null, seat: event.seat, player: event.seat }]
         : [];
     case 'lifeLost':
       // CR 119.3: one occurrence for each reduction of a life total (`lifeChanged` downward).
@@ -1385,6 +1437,14 @@ function matches(
       if (trigger.tapped !== undefined && subject?.tapped !== trigger.tapped) return false;
       // CR 400.7, 404.1 (Flayer of the Hatebound): "from your graveyard": a graveyard is its owner's, so the permanent is owned by the controller of this ability.
       if (trigger.graveyardOwner === 'you' && subject?.owner !== candidate.controller) return false;
+      // CR 603.6a, 400.3 (The Lost and the Damned): "enters from anywhere other than your hand": a hand is its owner's, so only a permanent from the controller's own hand is left out.
+      if (
+        trigger.notFromYourHand === true &&
+        occ.fromZone === 'hand' &&
+        subject?.owner === candidate.controller
+      ) {
+        return false;
+      }
       return matchesWhat(state, trigger.what, subject, candidate);
     case 'diesBatch':
     case 'entersBatch':
@@ -1413,6 +1473,9 @@ function matches(
     case 'gainsControlOfThis':
       // CR 603.2 (Risky Move): the permanent with the ability, now under the control of the controller of the ability.
       return subject?.id === candidate.id && occ.seat === candidate.controller;
+    case 'losesControlOfThis':
+      // CR 603.2 (Khârn the Betrayer): the permanent with the ability, which the player it passed from controlled; the ability's controller is that player (`triggerController`).
+      return subject?.id === candidate.id && occ.seat !== null && occ.seat !== candidate.controller;
     case 'exploits':
       // CR 702.110b: "When this creature exploits a creature": only the creature with the ability, which the controller of the ability controls.
       return subject?.id === candidate.id;
@@ -1534,6 +1597,8 @@ function matches(
     case 'dealtDamage':
     case 'becomesUntapped':
     case 'becomesMonstrous':
+    case 'becomesRenowned':
+    case 'becomesCrewed':
     case 'transforms':
     case 'mutates':
     case 'finalChapterResolves':
@@ -1566,6 +1631,12 @@ function matches(
     case 'combatDamageBatch':
     case 'damageBatch':
       return false;
+    case 'sourceDealsDamage':
+      return (
+        trigger.batch !== true &&
+        occ.damageSource !== undefined &&
+        damageSourceMatches(state, trigger, occ.damageSource, candidate)
+      );
     case 'entersCausesTrigger': {
       // CR 603.2, 603.6a, 113.7a (Aboleth Spawn): the permanent that entered, as it is or as it last was, matches the filter ("a creature") and is controlled by the player `who` names.
       if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
@@ -1648,6 +1719,11 @@ function matches(
       if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
       if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
       return trigger.firstEachTurn !== true || occ.gainNth === 1;
+    case 'energyGained':
+      if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
+      if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
+      // CR 603.2: "during your turn" is the turn of the controller of this ability.
+      return trigger.duringTurn !== 'you' || state.turn.activeSeat === candidate.controller;
     case 'lifeLost':
       if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
       if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
@@ -1840,6 +1916,8 @@ function matches(
       if (subject === null) return false;
       // CR 702.85a (D-120): "When you cast this spell" is the spell's own ability, for that spell only.
       if (trigger.self === true && subject.id !== candidate.id) return false;
+      // CR 601.3, 603.2 (Galea, Kindler of Hope): "When you cast an Equipment spell this way": cast from the top of the library with the permission of this very permanent.
+      if (trigger.viaSource === true && occ.viaLibrary !== candidate.id) return false;
       if (trigger.by === 'you' && occ.seat !== candidate.controller) return false;
       if (trigger.by === 'opponent' && occ.seat === candidate.controller) return false;
       // CR 607.2d (Sewer Nemesis): "Whenever the chosen player casts a spell": the player this permanent chose as it entered; none chosen, no trigger.
@@ -2086,6 +2164,8 @@ function isRelevant(event: GameEvent): boolean {
     case 'transformed': // CR 701.27e
     case 'mutated': // CR 702.140d: "Whenever this creature mutates"
     case 'becameMonstrous': // CR 701.37: "When this creature becomes monstrous"
+    case 'becameRenowned': // CR 702.112a: "When this creature becomes renowned"
+    case 'becameCrewed': // CR 702.122e: "Whenever this Vehicle becomes crewed"
     case 'explored': // CR 701.44a
     case 'fought': // CR 701.14a (Foe-Razer Regent): "whenever a creature you control fights"
     case 'connived': // CR 701.50f
@@ -2114,6 +2194,8 @@ function isRelevant(event: GameEvent): boolean {
       return true; // CR 119.9 (D-149)
     case 'investigated':
       return true; // CR 701.16a (issue 128)
+    case 'energyChanged':
+      return true; // CR 107.14: "whenever you get one or more {E}"
     case 'milled':
       return true; // CR 701.17a
     case 'lifeChanged':
@@ -2443,6 +2525,11 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
           index: eventIndex,
         })) {
           if (!matches(state, ability.trigger, occ, candidate)) continue;
+          // CR 603.2, 613.1b (Khârn the Betrayer): "When you lose control of this": the ability is the one of the player who lost control, not of the one who controls the permanent now.
+          const trigController: SeatId =
+            ability.trigger.kind === 'losesControlOfThis' && occ.seat !== null
+              ? occ.seat
+              : candidate.controller;
           // CR 709.5h: "When you unlock this door" is an ability of one half: it triggers when that half is unlocked and not when the other one is.
           if (
             ability.trigger.kind === 'doorUnlocked' &&
@@ -2453,7 +2540,7 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
           if (
             ability.trigger.kind === 'putIntoGraveyard' &&
             ability.trigger.firstTimeEachTurn === true &&
-            !firstGraveyardEntryOfTurn(state, ability.trigger, events, candidate.controller)
+            !firstGraveyardEntryOfTurn(state, ability.trigger, events, trigController)
           ) {
             continue;
           }
@@ -2487,11 +2574,11 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
           if (
             ability.interveningIf !== undefined &&
             !evaluateCondition(state, ability.interveningIf, {
-              controller: candidate.controller,
+              controller: trigController,
               source: id,
               spellCouldTarget: spellCouldTargetCheck(
                 state,
-                candidate.controller,
+                trigController,
                 id,
                 occ.subject ?? undefined,
               ),
@@ -2509,7 +2596,7 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
           if (
             ability.triggerCondition !== undefined &&
             !evaluateCondition(state, ability.triggerCondition, {
-              controller: candidate.controller,
+              controller: trigController,
               source: id,
               ...(occ.subject === null ? {} : { triggerSubject: occ.subject }),
               ...(occ.player === undefined ? {} : { triggerPlayer: occ.player }),
@@ -2520,7 +2607,7 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
           }
           // CR 603.3d, 701.22 (D-513): "tap up to X target nonland permanents, where X is the number of cards looked at": fixed as the ability triggers.
           const fixed = withTriggerAmount(state, ability, occ.damage ?? 0, {
-            controller: candidate.controller,
+            controller: trigController,
             source: id,
           });
           // CR 122.6, 603.3d (Bold Plagiarist): "the same kind of counters" is written into the ability as it goes on the stack.
@@ -2531,7 +2618,7 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
           if (withKind === null) continue;
           found.push({
             source: id,
-            controller: candidate.controller,
+            controller: trigController,
             abilityIndex: index,
             ability: withKind,
             subject: occ.subject,
@@ -2540,14 +2627,10 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
             // CR 508.1 (issue 81, The Ur-Sphinx): "that many" is the creatures of the declaration the batch trigger counted.
             ...(ability.trigger.kind === 'attackBatch' && occ.attackers !== undefined
               ? {
-                  damage: attackBatchMembers(
-                    state,
-                    ability.trigger,
-                    occ,
-                    candidate.controller,
-                    id,
-                    { controller: candidate.controller, source: id },
-                  ).length,
+                  damage: attackBatchMembers(state, ability.trigger, occ, trigController, id, {
+                    controller: trigController,
+                    source: id,
+                  }).length,
                 }
               : {}),
             ...(occ.targetCount === undefined ? {} : { targetCount: occ.targetCount }),
@@ -2568,8 +2651,8 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
                     // CR 508.6, 603.2c (Zurzoth): "those players" are the players the counted creatures attack, each once.
                     attacked: [
                       ...new Set(
-                        attackBatchMembers(state, ability.trigger, occ, candidate.controller, id, {
-                          controller: candidate.controller,
+                        attackBatchMembers(state, ability.trigger, occ, trigController, id, {
+                          controller: trigController,
                           source: id,
                         }).flatMap((member) => {
                           const at = occ.attackersAtPlayer?.[occ.attackers?.indexOf(member) ?? -1];
@@ -2587,8 +2670,8 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
               : {
                   attackers:
                     ability.trigger.attackingYourOpponents === true
-                      ? attackBatchMembers(state, ability.trigger, occ, candidate.controller, id, {
-                          controller: candidate.controller,
+                      ? attackBatchMembers(state, ability.trigger, occ, trigController, id, {
+                          controller: trigController,
                           source: id,
                         })
                       : occ.attackers,
@@ -2617,6 +2700,7 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
     }
   }
   found.push(...batchTriggers(state, events, members, candidateOf));
+  found.push(...sourceDamageBatchTriggers(state, events, members, candidateOf));
   return found;
 }
 
@@ -2778,9 +2862,13 @@ function opponentsCombatBatchTriggers(
   ) {
     return [];
   }
-  const dealt = toOpponents
-    .filter((d) => sources.includes(d.source))
-    .reduce((sum, d) => sum + d.amount, 0);
+  const from = toOpponents.filter((d) => sources.includes(d.source));
+  // CR 603.2c (Hordewing Skaab): "the number of opponents dealt damage this way" is the opponents the named sources damaged in this event; it travels as the event's number.
+  const dealt = JSON.stringify([ability.effect, ability.modes ?? []]).includes(
+    '"triggerDamagedPlayerCount"',
+  )
+    ? new Set(from.map((d) => d.seat)).size
+    : from.reduce((sum, d) => sum + d.amount, 0);
   return [
     {
       source: id,
@@ -2793,6 +2881,77 @@ function opponentsCombatBatchTriggers(
       ...(readsTriggerDamage(ability) ? { damage: dealt } : {}),
     },
   ];
+}
+
+/**
+ * CR 120.2, 603.2, 113.7a (Ghyrson Starn, The Red Terror): whether a source of damage is one a `sourceDealsDamage` trigger names: a source the controller of the ability controls (as it is, or as
+ * it last was), not the permanent with the ability itself when the trigger says "another", and one of the colors the trigger names, if it names any.
+ */
+function damageSourceMatches(
+  state: GameState,
+  trigger: Extract<Trigger, { kind: 'sourceDealsDamage' }>,
+  source: ObjectId,
+  candidate: Candidate,
+): boolean {
+  if (controllerOfSource(state, source) !== candidate.controller) return false;
+  if (trigger.another === true && source === candidate.id) return false;
+  if (trigger.colors === undefined) return true;
+  const obj = objectOrLki(state, source);
+  return (
+    obj !== null &&
+    matchesFilter(
+      state,
+      obj,
+      // A filter reads the battlefield unless it names a zone: the source may be a spell on the stack, or in the zone it moved to.
+      { colors: trigger.colors, zone: obj.zone },
+      { controller: candidate.controller, source: candidate.id },
+    )
+  );
+}
+
+/**
+ * CR 603.2c, 120.2 (The Red Terror): "Whenever a red source you control deals damage to one or more permanents and/or players": the damage of one run of events is the event of its source,
+ * so the ability triggers once for each source the trigger names that dealt damage in it, however many permanents and players it hurt. Prevented damage has no event (CR 603.2g).
+ */
+function sourceDamageBatchTriggers(
+  state: GameState,
+  events: readonly GameEvent[],
+  members: readonly ObjectId[],
+  candidateOf: (id: ObjectId) => Candidate | null,
+): PendingTrigger[] {
+  const sources = [
+    ...new Set(events.flatMap((e) => (e.kind === 'damageDealt' && e.amount > 0 ? [e.source] : []))),
+  ];
+  if (sources.length === 0) return [];
+  const found: PendingTrigger[] = [];
+  for (const id of members) {
+    const candidate = candidateOf(id);
+    if (!candidate) continue;
+    for (const { index, ability } of candidate.triggered) {
+      const trigger = ability.trigger;
+      if (trigger.kind !== 'sourceDealsDamage' || trigger.batch !== true) continue;
+      for (const source of sources) {
+        if (!damageSourceMatches(state, trigger, source, candidate)) continue;
+        if (
+          ability.interveningIf !== undefined &&
+          !evaluateCondition(state, ability.interveningIf, {
+            controller: candidate.controller,
+            source: id,
+          })
+        ) {
+          continue;
+        }
+        found.push({
+          source: id,
+          controller: candidate.controller,
+          abilityIndex: index,
+          ability,
+          subject: null,
+        });
+      }
+    }
+  }
+  return found;
 }
 
 /**

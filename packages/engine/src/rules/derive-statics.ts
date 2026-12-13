@@ -29,6 +29,7 @@ import type {
 } from '../ast/types';
 import type { Color } from '../characteristics';
 import type { ObjectId, SeatId } from '../ids';
+import { opponentsLifeLost } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { colorsNotInCommanderIdentity } from './commander-colors';
 import { controllerOf } from './control';
@@ -37,6 +38,8 @@ import { characteristicPtOf, staticAmountOf } from './derive-count';
 import {
   type AnimateStatic,
   animateAppliesTo,
+  exiledWithCounterCardsOf,
+  graveyardCardsOf,
   linkedCardOf,
   linkedCardsOf,
   outlivesLossOfAbilities,
@@ -181,6 +184,8 @@ export interface AbilityReductionSource {
   readonly objects?: ObjectFilter;
   /** `abilityCostReduction` `minTotal` (issue 345): the mana the cost keeps at least. */
   readonly minTotal?: number;
+  /** "As long as you control your commander, activated abilities of cards in your graveyard cost {2} less" (Convergence of Dominion, CR 611.3a): read as the ability is activated. */
+  readonly condition?: Condition;
   /** "The first activated ability of an artifact you activate each turn costs {2} less" (Tezzeret, issue 128): see `abilityCostReduction`. */
   readonly firstOfArtifactEachTurn?: true;
   /** "The first activated ability you activate during your turn that targets a creature you control costs {2} less" (Professor Hojo): see `abilityCostReduction`. */
@@ -262,6 +267,8 @@ export interface GraveyardPlaySource {
   /** `playLandsFromGraveyard`: the land cards that may be played (any land when absent); the permission is not used up by a use. */
   readonly lands?: ObjectFilter;
   readonly unlimited?: true;
+  /** `playFromGraveyardOnceEachTurn` with `unlimited` (the emblem of Jaya Ballard): the permission works in any turn, not only the controller's own. */
+  readonly anyTurn?: true;
   /** `playFromGraveyardEachType`: one use a turn for each permanent type (`TurnLog.graveyardSlots`), the land play included. */
   readonly eachType?: true;
   /** Issue 102 (Kotis): the other cards of the graveyard a spell cast with this permission exiles as an additional cost. */
@@ -274,6 +281,8 @@ export interface GraveyardPlaySource {
   readonly milledThisTurn?: true;
   /** Kess, Dissident Mage: a spell cast with this permission is exiled instead of going to a graveyard (CR 614.1a). */
   readonly exileInstead?: true;
+  /** Arcade Gannon: only a card whose mana value is at most this amount (read as the spell is cast, from the permanent with the ability) may be cast with this permission (CR 202.3). */
+  readonly manaValueAtMost?: Amount;
   /** `playFromGraveyardsPutFromLibraries` (Coram): one land and one spell a turn (`TurnLog.graveyardSlots`), from the graveyard of any player, a card put there from a library this turn. */
   readonly fromLibraries?: true;
   /** `playSurveiledFromGraveyard` (Eye of Duskmantle): not limited to the controller's own turn, and only for a card a surveil of the controller put into the graveyard this turn. */
@@ -618,6 +627,7 @@ function abilityReductionsOf(
               objects: a.static.objects,
               amount: a.static.amount,
               ...(a.static.minTotal === undefined ? {} : { minTotal: a.static.minTotal }),
+              ...(a.condition === undefined ? {} : { condition: a.condition }),
               ...(a.static.firstOfArtifactEachTurn === true
                 ? { firstOfArtifactEachTurn: true as const }
                 : {}),
@@ -687,6 +697,13 @@ function graveyardPlaysOf(
         ...(a.static.putElsewhereThisTurn === true ? { putElsewhereThisTurn: true as const } : {}),
         ...(a.static.milledThisTurn === true ? { milledThisTurn: true as const } : {}),
         ...(a.static.exileInstead === true ? { exileInstead: true as const } : {}),
+        // CR 601.2a, 114.4 (Jaya Ballard's emblem): "You may cast instant and sorcery spells from your graveyard": any turn, never used up.
+        ...(a.static.unlimited === true
+          ? { unlimited: true as const, anyTurn: true as const }
+          : {}),
+        ...(a.static.manaValueAtMost === undefined
+          ? {}
+          : { manaValueAtMost: a.static.manaValueAtMost }),
       });
     }
     if (a.kind === 'static' && a.static.kind === 'playFromGraveyardEachType') {
@@ -1044,6 +1061,8 @@ function buildIndex(state: GameState): BoardIndex {
         });
       }
     }
+    // CR 114.4 (Jaya Ballard): "You may cast instant and sorcery spells from your graveyard." works from the command zone.
+    graveyardPlays.push(...graveyardPlaysOf(object, printed));
     // Tamiyo, Field Researcher: "You may cast spells from your hand without paying their mana costs."
     for (const a of printed) {
       if (a.kind === 'static' && a.static.kind === 'castOnceEachTurn') {
@@ -1501,8 +1520,17 @@ function handGrantsOn(state: GameState, target: GameObject, base: StaticBase): S
  */
 function graveyardGrantsOn(state: GameState, target: GameObject, base: StaticBase): StaticGrant[] {
   const sources = indexOf(state).encoreGrants;
-  if (sources.length === 0) return [];
   const grants: StaticGrant[] = [];
+  // CR 702.84a, 611.2c (Ghost Ark): "each artifact creature card in your graveyard gains unearth {3} until end of turn": the cards the effect named as it resolved.
+  for (const e of state.continuousEffects) {
+    if (e.change.kind === 'grantUnearth' && e.objects.includes(target.id)) {
+      grants.push({
+        ability: { kind: 'keyword', keyword: { kind: 'unearth', cost: e.change.cost } },
+        timestamp: e.timestamp,
+      });
+    }
+  }
+  if (sources.length === 0) return grants;
   for (const source of sources) {
     if (target.owner !== controllerOf(state, source.object)) continue;
     const filter: ObjectFilter = { ...source.what, zone: 'graveyard' };
@@ -1572,9 +1600,22 @@ function spellGrantsOn(state: GameState, target: GameObject, base: StaticBase): 
     }
     const filter: ObjectFilter = { ...source.what, zone: 'stack' };
     // "You" is the permanent's controller, read against the controller of the spell.
-    if (
-      !matchesFilterWith(state, target, () => base, filter, subjectContextOf(state, source.object))
-    ) {
+    const context = subjectContextOf(state, source.object);
+    // CR 202.3, 119.3 (Abaddon the Despoiler): "with mana value X or less, where X is the total amount of life your opponents have lost this turn", read as the spell is looked at.
+    const limit = filter.manaValueAtMost;
+    const limited: FilterContext =
+      limit === undefined
+        ? context
+        : {
+            ...context,
+            manaValueLimit:
+              typeof limit === 'number'
+                ? limit
+                : limit.kind === 'opponentsLifeLostThisTurn'
+                  ? opponentsLifeLost(state, context.controller)
+                  : 0,
+          };
+    if (!matchesFilterWith(state, target, () => base, filter, limited)) {
       continue;
     }
     let keyword: Keyword;
@@ -1651,6 +1692,11 @@ export function staticEffectsOn(
           colors: [chosen],
           ...(keyword.exceptSource === true ? { exceptSource: source.object.id } : {}),
         };
+      } else if (keyword.kind === 'protection' && keyword.from === 'chosenCreatureType') {
+        // CR 702.16a, 205.3m, 607.2d (Riders of Gavony): "the chosen type" is the choice of the permanent that gives the keyword; it chose none: nothing to give.
+        const chosen = source.object.chosen?.creatureType;
+        if (chosen === undefined) return true;
+        keyword = { kind: 'protection', from: 'subtype', subtypes: [chosen] };
       } else if (keyword.kind === 'protection' && keyword.from === 'chosenCardType') {
         // CR 702.16a, 607.2d (D-376): "the chosen card type" is the choice of the permanent that gives the keyword; it chose none: nothing to give.
         const chosen = source.object.chosen?.cardType;
@@ -1718,7 +1764,14 @@ export function staticEffectsOn(
     } else if (mod.kind === 'grantActivatedAbilitiesOfLinkedExile') {
       // CR 613.1f, 607.2a (issue 102): the activated and mana abilities of each card the permanent exiled with its linked ability that the filter names, given in layer 6 with the
       // permanent's timestamp (read from the cards as printed: in exile no layer but a copy effect changes them).
-      for (const card of linkedCardsOf(state, source.object, mod.from)) {
+      // Trazyn the Infinite (CR 613.1f, 404.1): "has all activated abilities of all artifact cards in your graveyard", the cards of the controller's graveyard instead of the linked exile.
+      const cards =
+        mod.yourGraveyard === true
+          ? graveyardCardsOf(state, source.object, mod.from)
+          : mod.withCounter !== undefined
+            ? exiledWithCounterCardsOf(state, source.object, mod.withCounter, mod.from)
+            : linkedCardsOf(state, source.object, mod.from);
+      for (const card of cards) {
         // CR 305.6: a basic land type is the ability "{T}: Add {C}", which the card has too.
         const printed = copiableValues(state, card).characteristics;
         const abilities = [

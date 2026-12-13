@@ -309,11 +309,11 @@ describe('disjunctions and combinators in the IR (D-063 amendment)', () => {
     const bad: IrFilter = {
       anyOf: [
         { types: ['creature'], raw: 'creature' },
-        { keywords: ['evolve'], raw: 'evolve' },
+        { keywords: ['convoke'], raw: 'convoke' },
       ],
       raw: 'x',
     };
-    const t = noun('target', 'target creature or evolve', { zone: 'battlefield', ...bad });
+    const t = noun('target', 'target creature or convoke', { zone: 'battlefield', ...bad });
     expect(lowerSpell(spell([clause('destroy', { objects: t })]))).toMatchObject({
       ok: false,
       needs: [],

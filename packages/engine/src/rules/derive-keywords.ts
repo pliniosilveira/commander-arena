@@ -41,6 +41,7 @@ function equipAbility(
   cost: readonly Cost[],
   restriction?: ObjectFilter,
   costReducedIf?: { readonly generic: number; readonly condition: Condition },
+  costReducedByTargetPower?: true,
 ): Ability {
   return {
     kind: 'activated',
@@ -62,6 +63,21 @@ function equipAbility(
     equip: true,
     // "This ability costs {2} less to activate if you have one or fewer cards in hand." (CR 601.2f)
     ...(costReducedIf === undefined ? {} : { costReducedIf }),
+    // Belt of Giant Strength (CR 601.2f, 602.2b): "This ability costs {X} less to activate, where X is the power of the creature it targets."
+    ...(costReducedByTargetPower === undefined ? {} : { costReducedByTargetPower }),
+  };
+}
+
+/** Fortify (CR 702.67a, unverified): "Fortify [cost]" is "[Cost]: Attach this permanent to target land you control. Activate only as a sorcery." */
+function fortifyAbility(cost: readonly Cost[]): Ability {
+  return {
+    kind: 'activated',
+    cost,
+    targets: [
+      { id: 't1', what: { kind: 'object', filter: { types: ['land'], controller: 'you' } } },
+    ],
+    effect: { kind: 'attach', object: { kind: 'this' }, to: { kind: 'target', id: 't1' } },
+    timing: 'sorcery',
   };
 }
 
@@ -441,6 +457,119 @@ function afterlifeAbility(count: number): Ability {
     effect: { kind: 'createToken', token: { kind: 'custom', definition: SPIRIT_TOKEN }, count },
   };
 }
+
+/**
+ * CR 702.46a (Soulshift): "When this permanent is put into a graveyard from the battlefield, you may return target Spirit card with mana value N or less from your graveyard to your
+ * hand." Each instance triggers separately (CR 702.46b).
+ */
+function soulshiftAbility(count: number): Ability {
+  return {
+    kind: 'triggered',
+    trigger: { kind: 'dies', what: { kind: 'this' } },
+    targets: [
+      {
+        id: 't1',
+        what: {
+          kind: 'object',
+          filter: {
+            zone: 'graveyard',
+            subtypes: ['Spirit'],
+            controller: 'you',
+            manaValue: { cmp: 'atMost', value: count },
+          },
+        },
+      },
+    ],
+    effect: { kind: 'moveToZone', objects: { kind: 'target', id: 't1' }, to: 'hand' },
+    optional: true,
+  };
+}
+
+/**
+ * CR 702.43a (Modular): "When this permanent is put into a graveyard from the battlefield, you may put a +1/+1 counter on target artifact creature for each +1/+1 counter on this
+ * permanent." The count is read from the permanent as it left the battlefield (CR 603.10a, 608.2h). The static half is `entersWithCounters`. Each instance works separately
+ * (CR 702.43b).
+ */
+const MODULAR_ABILITY: Ability = {
+  kind: 'triggered',
+  trigger: { kind: 'dies', what: { kind: 'this' } },
+  targets: [
+    {
+      id: 't1',
+      what: { kind: 'object', filter: { zone: 'battlefield', types: ['artifact', 'creature'] } },
+    },
+  ],
+  effect: {
+    kind: 'addCounters',
+    objects: { kind: 'target', id: 't1' },
+    counter: '+1/+1',
+    count: { kind: 'countersOn', of: { kind: 'this' }, counter: '+1/+1' },
+  },
+  optional: true,
+};
+
+/**
+ * CR 702.32a (Fading): "At the beginning of your upkeep, remove a fade counter from this permanent. If you can't, sacrifice the permanent." The counters it enters with are put by
+ * `rules/enters.ts`. One ability, not two: whether a counter can be removed is read as the ability resolves (CR 608.2c), so the permanent is sacrificed on the upkeep after its last
+ * counter went, and not on the one it lost it.
+ */
+const FADING_ABILITY: Ability = {
+  kind: 'triggered',
+  trigger: { kind: 'upkeep', whose: 'you' },
+  effect: {
+    kind: 'conditional',
+    condition: {
+      kind: 'amountIs',
+      amount: { kind: 'countersOn', of: { kind: 'this' }, counter: 'fade' },
+      compare: { cmp: 'atLeast', value: 1 },
+    },
+    effect: { kind: 'removeCounters', objects: { kind: 'this' }, counter: 'fade', count: 1 },
+    else: { kind: 'sacrifice', objects: { kind: 'this' } },
+  },
+};
+
+/**
+ * CR 702.23a, 702.23b (Rampage): "Whenever this creature becomes blocked, it gets +N/+N until end of turn for each creature blocking it beyond the first." The blockers are counted as
+ * the ability resolves (CR 702.23b); one blocker gives nothing. Each instance triggers separately (CR 702.23c).
+ */
+function rampageAbility(count: number): Ability {
+  const beyondFirst = {
+    kind: 'times',
+    factor: count,
+    of: { kind: 'minus', of: { kind: 'blockersOfTriggerSubject' }, by: 1 },
+  } as const;
+  return {
+    kind: 'triggered',
+    trigger: { kind: 'becomesBlocked', what: { kind: 'this' } },
+    effect: {
+      kind: 'modifyPt',
+      objects: { kind: 'this' },
+      power: beyondFirst,
+      toughness: beyondFirst,
+      duration: 'untilEndOfTurn',
+    },
+  };
+}
+
+/**
+ * CR 702.112a (Renown): "When this creature deals combat damage to a player, if it isn't renowned, put N +1/+1 counters on it and it becomes renowned." The "if" is an intervening "if"
+ * (CR 603.4): it holds as the creature deals the damage and again as the ability resolves. Each instance triggers separately.
+ */
+function renownAbility(count: number): Ability {
+  return {
+    kind: 'triggered',
+    trigger: { kind: 'dealsCombatDamage', what: { kind: 'this' }, to: 'player' },
+    interveningIf: { kind: 'not', term: { kind: 'thisRenowned' } },
+    effect: { kind: 'renown', count },
+  };
+}
+
+/** CR 702.115a (Ingest): "Whenever this creature deals combat damage to a player, that player exiles the top card of their library." */
+const INGEST_ABILITY: Ability = {
+  kind: 'triggered',
+  trigger: { kind: 'dealsCombatDamage', what: { kind: 'this' }, to: 'player' },
+  effect: { kind: 'exileTop', count: 1, from: { kind: 'triggerPlayer' } },
+};
 
 /**
  * CR 702.58a (Graft): "Whenever another creature enters, if this permanent has a +1/+1 counter on it, you may move a +1/+1 counter from this permanent onto that creature." The creature
@@ -1230,12 +1359,15 @@ export function expansionOf(ability: Ability): Ability[] {
           ability.keyword.cost,
           ability.keyword.restriction,
           ability.keyword.costReducedIf,
+          ability.keyword.costReducedByTargetPower,
         ),
         // CR 702.6a, 702.6d (Gavel of the Righteous): "Equip—Pay {3} or remove a counter from ~": the other way to pay is another equip ability, the player picks by activating it.
         ...(ability.keyword.orCost === undefined
           ? []
           : [equipAbility(ability.keyword.orCost, ability.keyword.restriction)]),
       ];
+    case 'fortify':
+      return [fortifyAbility(ability.keyword.cost)];
     case 'reconfigure':
       return [
         ...reconfigureAbilities(ability.keyword.cost),
@@ -1274,6 +1406,18 @@ export function expansionOf(ability: Ability): Ability[] {
       return [fabricateAbility(ability.keyword.count)];
     case 'afterlife':
       return [afterlifeAbility(ability.keyword.count)];
+    case 'soulshift':
+      return [soulshiftAbility(ability.keyword.count)];
+    case 'modular':
+      return [MODULAR_ABILITY];
+    case 'fading':
+      return [FADING_ABILITY];
+    case 'rampage':
+      return [rampageAbility(ability.keyword.count)];
+    case 'ingest':
+      return [INGEST_ABILITY];
+    case 'renown':
+      return [renownAbility(ability.keyword.count)];
     case 'graft':
       return [GRAFT_ABILITY];
     // CR 702.54a (issue 115): a static ability applied as the permanent enters (`rules/enters-group.ts`), no ability of its own.

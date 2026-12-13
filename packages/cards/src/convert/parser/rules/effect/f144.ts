@@ -165,6 +165,63 @@ export const EFFECT_CAST_CHOSEN_GRAVEYARD_SPELL_FREE = defineRule<Clauses>({
   },
 });
 
+const ARCANIST_ID = 'effect.cast-any-graveyard-spell-spirits-free';
+
+/**
+ * `effect.cast-any-graveyard-spell-spirits-free`: "you may cast an instant or sorcery spell with mana value less than or equal to the number of Spirits you control from a graveyard
+ * without paying its mana cost. If that spell would be put into a graveyard, exile it instead" (Spectral Arcanist, issue 178; CR 608.2g, 118.9, 202.3, 404.1, 614.1a). Not a target: the
+ * controller chooses the card as the effect resolves, from the graveyard of any player. The engine's `castFree` of a choice from every graveyard (`anyGraveyard`), with `exileInstead`.
+ * Not read: another kind of spell, another limit, your graveyard only, the rider about your graveyard, paying the mana cost, another thing done to the spell.
+ */
+export const EFFECT_CAST_ANY_GRAVEYARD_SPELL_SPIRITS_FREE = defineRule<Clauses>({
+  id: ARCANIST_ID,
+  family: 'effect',
+  leading: ['cast', 'you'],
+  cites: [
+    'CR 608.2g (Resolving Spells and Abilities)',
+    'CR 118.9 (Alternative Costs)',
+    'CR 202.3 (Mana Value)',
+    'CR 404.1 (Graveyard)',
+    'CR 614.1a (Replacement Effects)',
+  ],
+  examples: [
+    'you may cast an instant or sorcery spell with mana value less than or equal to the number of spirits you control from a graveyard without paying its mana cost. if that spell would be put into a graveyard, exile it instead',
+    'cast an instant or sorcery spell with mana value less than or equal to the number of spirits you control from a graveyard without paying its mana cost. if that spell would be put into a graveyard, exile it instead',
+  ],
+  rejects: [
+    'you may cast an instant or sorcery spell with mana value less than or equal to the number of spirits you control from a graveyard without paying its mana cost',
+    'you may cast an instant or sorcery spell with mana value less than or equal to the number of spirits you control from your graveyard without paying its mana cost. if that spell would be put into a graveyard, exile it instead',
+    'you may cast a creature spell with mana value less than or equal to the number of spirits you control from a graveyard without paying its mana cost. if that spell would be put into a graveyard, exile it instead',
+    'you may cast an instant or sorcery spell with mana value less than or equal to the number of goblins you control from a graveyard without paying its mana cost. if that spell would be put into a graveyard, exile it instead',
+    'you may cast an instant or sorcery spell with mana value less than or equal to the number of spirits you control from a graveyard. if that spell would be put into a graveyard, exile it instead',
+    'you may cast an instant or sorcery spell with mana value less than or equal to the number of spirits you control from a graveyard without paying its mana cost. if that spell would be put into your graveyard, exile it instead',
+    'you may cast an instant or sorcery spell with mana value less than or equal to the number of spirits you control from a graveyard without paying its mana cost. if that spell would be put into a graveyard, exile it instead and draw a card',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        new RegExp(
+          `(you may )?cast an instant or sorcery spell with mana value less than or equal to the number of spirits you control from a graveyard without paying its mana cost\\. if that spell would be put into a graveyard, exile it instead${BOUNDARY}(?!,| and\\b| then\\b| this turn)`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, may] = r.value.value;
+    const span = r.value.span;
+    return {
+      ok: true,
+      value: [
+        {
+          ...makeClause(ARCANIST_ID, 'castAnyGraveyardSpellSpirits', {}, span),
+          optional: may !== undefined,
+        },
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 const TOP_ID = 'effect.exile-top-of-that-player';
 
 /**
@@ -361,6 +418,7 @@ export const F144_FIRST_EFFECT_RULES = [EFFECT_MAY_CAST_SPEND_ANY_COLOR].map(qui
 export const F144_EFFECT_RULES = [
   EFFECT_CAST_OWN_GRAVEYARD_CARD_FREE,
   EFFECT_CAST_CHOSEN_GRAVEYARD_SPELL_FREE,
+  EFFECT_CAST_ANY_GRAVEYARD_SPELL_SPIRITS_FREE,
   EFFECT_PUT_EXILED_INTO_YOUR_GRAVEYARD,
   EFFECT_EXILE_TOP_OF_THAT_PLAYER,
 ].map(quietly);

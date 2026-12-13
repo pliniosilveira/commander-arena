@@ -3,10 +3,11 @@
  * permanent put onto the battlefield (Ghost Vacuum) and the reduction of the cost of the abilities of cards in a graveyard (Embalmer's Tools). "It" is read only as the object the
  * instruction before it put onto the battlefield (`ctx.movedOnto`, the engine's `moved`); after anything else the sentence is not lowered (never guessed).
  */
-import type { Ability, Effect, ObjectFilter } from '@commander-arena/engine';
+import type { Ability, Condition, Effect, ObjectFilter } from '@commander-arena/engine';
 import type { IrAbility, IrClause, IrStaticEffect } from '../ir/types';
 import { isGrantable, keywordKind, plainKeyword } from '../rules/keyword/vocabulary';
 import { arg, type Effects, eachObject, failure, operand } from './clauses';
+import { lowerCondition } from './conditions';
 import { missingFeatures } from './features';
 import { lowerFilter } from './nouns';
 import type { LowerContext, LowerFailure, Lowering, LowerResult } from './types';
@@ -296,13 +297,22 @@ export function lowerGraveyardAbilityCostReduction(
   ability: Static,
   effect: Extract<IrStaticEffect, { kind: 'graveyardAbilityCostReduction' }>,
   more: number,
+  ctx: LowerContext,
 ): LowerResult<readonly Ability[]> {
   const { statement } = ability;
-  if (more > 0 || statement.condition !== undefined || statement.also !== undefined) {
+  // "As long as you control your commander, ..." (Convergence of Dominion, CR 611.3a): the engine reads the condition as the ability is activated; the other shapes have none.
+  if (more > 0 || statement.also !== undefined) return staticFailure(ability);
+  if (statement.condition !== undefined && effect.minTotal === undefined) {
     return staticFailure(ability);
   }
   const blocked = missingFeatures(['ability:static', 'static:abilityCostReduction']);
   if (blocked.length > 0) return staticFailure(ability, blocked);
+  let condition: Condition | undefined;
+  if (statement.condition !== undefined) {
+    const lowered = lowerCondition(statement.condition, false, ctx);
+    if (!lowered.ok) return lowered;
+    condition = lowered.value;
+  }
   return {
     ok: true,
     value: [
@@ -313,11 +323,13 @@ export function lowerGraveyardAbilityCostReduction(
           abilities: 'ofObjects',
           objects: {
             zone: 'graveyard',
-            types: [...effect.types] as never,
+            ...(effect.types.length === 0 ? {} : { types: [...effect.types] as never }),
             controller: 'you',
           },
           amount: effect.amount,
+          ...(effect.minTotal === undefined ? {} : { minTotal: effect.minTotal }),
         },
+        ...(condition === undefined ? {} : { condition }),
       },
     ],
     rule: ability.rule,

@@ -66,7 +66,7 @@ import { quietFlow } from './damage-order';
 import { entersTransformed } from './day-night';
 import { derive, oracleTextOf } from './derive';
 import { permanentAlternative } from './derive-alt';
-import { characteristicPtOf } from './derive-count';
+import { characteristicPtOf, commandersCastCount } from './derive-count';
 import { typeViewOf } from './derive-view';
 import { dieReplacementFor } from './die-replacement';
 import { createEmblem } from './emblem';
@@ -90,6 +90,7 @@ import {
   copyCandidates,
   copyPairOthers,
 } from './enters-copy';
+import { entersExileCandidates, entersExileDecision, entersExileOf } from './enters-exile';
 import {
   addCounterMaps,
   addEntrySubtypes,
@@ -140,6 +141,7 @@ import { cantBeSacrificed } from './sacrifice-prevention';
 import { countMatching } from './select';
 import { sourceInfo } from './source-info';
 import { createTokens } from './tokens';
+import { xSymbolCount } from './x-value';
 
 export interface MoveRequest {
   readonly object: ObjectId;
@@ -184,6 +186,13 @@ export interface MoveRequest {
    * asked: the permanents the counters come off, possibly none. Absent means "not asked yet". Ignored for a permanent without that ability.
    */
   readonly entersRemoved?: readonly ObjectId[];
+  /**
+   * The controller's answer to "As this enters, exile a card from your graveyard" (`asEntersExile`, Living Lore, CR 614.12, 607.2a), once asked: the card of their graveyard exiled before the
+   * permanent enters (none when no card matched). Absent means "not asked yet". Ignored for a permanent without that ability.
+   */
+  readonly entersExiled?: readonly ObjectId[];
+  /** Set by `moveObject` itself: the exiled cards `entersExiled` became (new objects in exile), which the permanent that enters remembers as exiled with it (`GameObject.linkedExile`). */
+  readonly exiledLinked?: readonly ObjectId[];
   /** Set by `moveObject` itself: how many counters came off the permanents of `entersRemoved`, which the permanent's `countersRemovedAsEntered` counters read. */
   readonly countersRemoved?: number;
   /**
@@ -422,6 +431,30 @@ function enteredSoFar(request: MoveRequest): EntersSoFar | undefined {
  * so by the time it is answered nothing else can need a decision and the sacrifices are never done twice.
  */
 export function moveObject(state: GameState, request: MoveRequest): MoveResult {
+  // Living Lore (CR 614.12, 607.2a, 406.3): "As this creature enters, exile an instant or sorcery card from your graveyard": the card is exiled before the permanent is on the battlefield, and
+  // the permanent that enters remembers it. The answer is the card chosen; a card that has left the graveyard since is not exiled.
+  if (
+    request.to === 'battlefield' &&
+    request.entersExiled !== undefined &&
+    request.exiledLinked === undefined
+  ) {
+    let exiledState = state;
+    const exiledEvents: GameEvent[] = [];
+    const linked: ObjectId[] = [];
+    for (const id of request.entersExiled) {
+      if (exiledState.objects[id]?.zone !== 'graveyard') continue;
+      const exiled = moveOne(exiledState, { object: id, to: 'exile' });
+      if (exiled.kind !== 'done') continue;
+      exiledState = exiled.state;
+      exiledEvents.push(...exiled.events);
+      if (exiled.newObject !== null && exiledState.objects[exiled.newObject]?.zone === 'exile') {
+        linked.push(exiled.newObject);
+      }
+    }
+    const moved = moveObject(exiledState, { ...request, exiledLinked: linked });
+    if (moved.kind !== 'done') return moved;
+    return { ...moved, events: [...exiledEvents, ...moved.events] };
+  }
   // Sin, Unending Cataclysm (CR 614.12, 122.1): "As this enters, remove all counters from any number of ...": the counters come off before the permanent is on the battlefield, and the
   // move then counts them. Asked after devour, so nothing else is left to ask by now. None chosen is still an answer: the move counts 0.
   if (
@@ -971,6 +1004,27 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     }
   }
 
+  // Living Lore (CR 614.12, 607.2a): "As this creature enters, exile an instant or sorcery card from your graveyard": the controller chooses the card before the permanent is on the
+  // battlefield. Nothing is asked when no card matches (nothing is exiled) or one does (it is the only choice).
+  const exileFilter = entersExileOf(faceAbilities);
+  if (exileFilter !== null && to === 'battlefield' && request.entersExiled === undefined) {
+    const legal = entersExileCandidates(before, enterController, exileFilter, old.id);
+    const [only] = legal;
+    if (legal.length === 0 || only === undefined) {
+      return moveObject(state, { ...request, entersExiled: [] });
+    }
+    if (legal.length === 1) return moveObject(state, { ...request, entersExiled: [only] });
+    return {
+      kind: 'needsDecision',
+      decision: entersExileDecision(
+        enterController,
+        old.id,
+        legal,
+        sourceInfo(state, old.id)?.name ?? '',
+      ),
+    };
+  }
+
   // --- Commit.
   // The old object ceases to exist (CR 400.7). Its last-known information is kept in `lki`.
   // D-283: a permanent of an event of several leaving together has its record from before the first of them moved (CR 603.10a).
@@ -1084,6 +1138,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
       request.countersRemoved ?? 0,
       diceTotal,
       request.entersChosen?.option ?? null,
+      commandersCastCount(nextBefore, enterController),
     );
     // CR 614.1c, 122.6 (Yuna, Grand Summoner): "that creature enters with two additional +1/+1 counters on it", from the effect the spell used up as it was cast.
     if (old.zone === 'stack' && old.stack?.entersWithCounters !== undefined) {
@@ -1111,6 +1166,13 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
         ) {
           continue;
         }
+        // The First Tyrannic War (CR 107.3, 202.1, 707.9b): "if its mana cost contains {X}": the mana cost of the permanent as it enters, that of what it copies when it enters as a copy.
+        if (
+          entry.ifXInManaCost === true &&
+          xSymbolCount(copiedEntry?.characteristics.manaCost ?? entering?.manaCost ?? []) === 0
+        ) {
+          continue;
+        }
         // Gilraen (CR 122.6): `also` are more kinds of counter it enters with.
         for (const each of [
           { counter: entry.counter, count: entry.count },
@@ -1126,6 +1188,10 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     if (manaCounters > 0 && old.card !== null) {
       const extra = manaCounters * (state.commanderCasts[old.card] ?? 0);
       if (extra > 0) counters = { ...counters, '+1/+1': (counters['+1/+1'] ?? 0) + extra };
+    }
+    const fixedManaCounters = old.zone === 'stack' ? (old.stack?.manaRiderCounters ?? 0) : 0;
+    if (fixedManaCounters > 0) {
+      counters = { ...counters, '+1/+1': (counters['+1/+1'] ?? 0) + fixedManaCounters };
     }
     // CR 702.82a, 702.136a (D-185): the counters of devour and of the riot instances that chose the counter.
     counters = addCounterMaps(
@@ -1330,6 +1396,10 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     // CR 607.2a, 702.138a: the cards exiled to pay the escape cost are exiled with the permanent ("cards exiled with this creature"); a new object each time it escapes, so only the last.
     ...(to === 'battlefield' && (old.stack?.escapeExiled?.length ?? 0) > 0
       ? { linkedExile: [...(old.stack?.escapeExiled ?? [])] }
+      : {}),
+    // CR 607.2a, 614.12 (Living Lore): the card exiled as the permanent entered is exiled with it.
+    ...(to === 'battlefield' && (request.exiledLinked?.length ?? 0) > 0
+      ? { linkedExile: [...(request.exiledLinked ?? [])] }
       : {}),
     // CR 702.74a: the permanent whose spell was cast for an evoke cost a static ability gave it remembers that the cost is not on its face.
     ...(to === 'battlefield' && old.stack?.evokeGrant !== undefined

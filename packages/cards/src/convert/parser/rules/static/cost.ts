@@ -42,7 +42,7 @@ import {
 import { defineRule, family, spanned } from '../registry';
 
 /** `~`: the spell (or the permanent) the statement is on. */
-function selfNoun(rule: string, start: number): IrNoun {
+export function selfNoun(rule: string, start: number): IrNoun {
   return {
     kind: 'noun',
     det: 'self',
@@ -56,7 +56,7 @@ function selfNoun(rule: string, start: number): IrNoun {
 }
 
 /** The statement with one effect: a subject, what it says, and the span and rule that read it. */
-function statement(
+export function statement(
   rule: string,
   subject: IrNoun,
   effect: IrStatic['effects'][number],
@@ -118,6 +118,10 @@ function reduction(): Parser<IrAmount> {
           'amount.for-each-energy-paid-or-lost',
           // Lumbering Megasloth (CR 122.1): "costs {1} less to cast for each counter among players and permanents".
           'amount.for-each-counter-among-players-and-permanents',
+          // Blood for the Blood God! (CR 700.4, 601.2f): "costs {1} less to cast for each creature that died this turn".
+          'amount.for-each-died',
+          // Magnus the Red (CR 111.1, 601.2f): "costs {1} less to cast for each creature token you control".
+          'amount.for-each-token',
         ],
       }),
     ),
@@ -308,6 +312,7 @@ export const STATIC_SELF_COST_REDUCTION = defineRule<IrStatic>({
     '~ costs {1} less to cast for each creature type among creatures you control.',
     // Fast Forward (CR 508.1b, 508.6): a count of the opponents attacked this turn.
     '~ costs {1} less to cast for each opponent you attacked this turn.',
+    '~ costs {1} less to cast for each creature that died this turn.',
   ],
   rejects: [
     "~ costs {1} less to cast for each creature type among creatures you control. This effect can't reduce the amount of mana this spell costs by more than {W}.",

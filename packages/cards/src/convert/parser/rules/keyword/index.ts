@@ -14,7 +14,9 @@ import { COUNTER_INTELLIGENCE_G2_KEYWORD_RULES } from './counter-intelligence-g2
 import { CREATIVE_ENERGY_F_KEYWORD_RULES } from './creative-energy-f';
 import { DECK_LIMIT_KEYWORD_RULES } from './deck-limit';
 import { EMERGE_RULES } from './emerge';
+import { ENCHANT_CREATURE_OR_VEHICLE_KEYWORD_RULES } from './enchant-creature-or-vehicle';
 import { ESCALATE_KEYWORD_RULES } from './escalate';
+import { FORTIFY_KEYWORD_RULES } from './fortify';
 import { GALADRIEL_G3_KEYWORD_RULES } from './galadriel-g3';
 import { GIFT_KEYWORD_RULES } from './gift';
 import { LATER_KEYWORD_RULES } from './later';
@@ -501,6 +503,8 @@ export const KEYWORD_RULES = [
   ...AHOY_G10_KEYWORD_RULES,
   // Obscura Operation deck, group 2 (In Too Deep): before `keyword.enchant`, whose shorter reading of "Enchant creature" would stop at the comma.
   ...OBSCURA_G2_KEYWORD_RULES,
+  // Buckle Up deck (issue 176): "Enchant creature or Vehicle".
+  ...ENCHANT_CREATURE_OR_VEHICLE_KEYWORD_RULES,
   ...ATTACHMENT_KEYWORD_RULES,
   // Counter Intelligence deck, group 2: "Equip—Pay {3} or remove a counter from ~."
   ...COUNTER_INTELLIGENCE_G2_KEYWORD_RULES,
@@ -539,6 +543,7 @@ export const KEYWORD_RULES = [
   ...TRANSMUTE_KEYWORD_RULES,
   // CR 702.107a (Outlast): "Outlast {W}".
   ...OUTLAST_KEYWORD_RULES,
+  ...FORTIFY_KEYWORD_RULES,
   // CR 702.179a (Start your engines!), issue 144.
   ...SPEED_KEYWORD_RULES,
 ];

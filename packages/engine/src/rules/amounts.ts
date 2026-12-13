@@ -727,6 +727,16 @@ export function amountOf(
       amount.limit - amountOf(state, { kind: 'manaValueOf', of: amount.of }, ctx, targets),
     );
   }
+  // CR 202.3, 608.2c, 608.2h (Song of Inspiration): "the total mana value of those cards": every object the reference names, each from its last-known information once it has left.
+  if (amount.kind === 'manaValueOf' && amount.total === true) {
+    return resolveObjects(state, amount.of, ctx, targets).reduce((sum, objectId) => {
+      const gone = state.objects[objectId];
+      const cost = gone
+        ? derive(state, gone).manaCost
+        : (state.lki[objectId]?.characteristics.manaCost ?? null);
+      return sum + manaValueOfCost(cost, gone ?? state.lki[objectId]?.object);
+    }, 0);
+  }
   const id = resolveObjects(state, amount.of, ctx, targets)[0];
   if (id === undefined) return 0;
   const live = state.objects[id];
@@ -734,6 +744,11 @@ export function amountOf(
     // CR 107.1b (Cultivator of Blades ruling): a negative power counts as 0 where a number of something is wanted; an object that left reads its last known power (CR 608.2h).
     if (live) return Math.max(0, derive(state, live).power ?? 0);
     return Math.max(0, state.lki[id]?.power ?? 0);
+  }
+  // CR 208.4b, 608.2h (Curie, Emergent Intelligence): the base power the object has now, or last had; a record of last-known information made before it was kept reads as 0.
+  if (amount.kind === 'basePowerOf') {
+    if (live) return Math.max(0, derive(state, live).basePower ?? 0);
+    return Math.max(0, state.lki[id]?.basePower ?? 0);
   }
   // CR 105.2 (issue 145): the colors the object has now, or last had.
   if (amount.kind === 'colorsOf') {

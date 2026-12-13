@@ -59,6 +59,11 @@ function hasGraveyardAbility(state: GameState, id: ObjectId): boolean {
   const face = definitionOf(state, obj.card).faces[0];
   // CR 702.141a, 613.1f: Encore given to the cards of a graveyard by a permanent on the battlefield.
   if (encoreGrantSources(state).length > 0 && encoreGrantedTo(state, obj)) return true;
+  // CR 702.84a, 611.2c (Ghost Ark): Unearth an effect gave the card until the end of the turn.
+  if (
+    state.continuousEffects.some((e) => e.change.kind === 'grantUnearth' && e.objects.includes(id))
+  )
+    return true;
   // D-135: an activated ability of the card that says it functions from the graveyard works there too.
   return (
     face?.abilities.some(

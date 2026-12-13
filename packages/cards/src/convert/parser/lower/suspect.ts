@@ -27,7 +27,7 @@ const DRAW_YOU_AND_SOURCE_CONTROLLERS: Lowering<IrClause, Effects> = {
   id: 'lower.draw-you-and-source-controllers',
   needs: ['effect:draw', 'selector:triggerSourceControllers'],
   lower(clause, ctx) {
-    if (!ctx.damageBatchTrigger) return failure(clause);
+    if (!ctx.damageBatchTrigger || !ctx.opponentsCreaturesBatchTrigger) return failure(clause);
     return {
       ok: true,
       value: [

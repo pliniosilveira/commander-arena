@@ -416,6 +416,11 @@ export interface DeclareAttackersDecision extends DecisionBase {
    * that leaves one out is illegal. Always present, empty when nothing is required.
    */
   readonly mustAttack: readonly ObjectId[];
+  /**
+   * "Each opponent must attack with at least one creature each combat if able" (CR 508.1d, Seeker of Slaanesh): a requirement of the player, not of a creature: the declaration needs
+   * at least one attacker, any one of the candidates that can attack for free. Absent when nothing requires it or no candidate can attack without paying.
+   */
+  readonly mustAttackWithOne?: true;
   /** "No more than one creature can attack each combat" (CR 508.1c, Silent Arbiter): the most creatures that may be declared. Absent with no limit. */
   readonly maxAttackers?: number;
   /** "No more than one creature can attack ~ each combat" (CR 508.1c, The Eternal Wanderer): the most creatures that may be declared as attacking each listed permanent. Absent with no such limit. */
@@ -529,8 +534,8 @@ export interface ChoosePermanentDecision extends DecisionBase {
    * an activated ability that puts -1/-1 counters on a creature the player controls ("Blight 1"), always `forCost`: `legal` are the creatures they control that can
    * have the counters put on them, `min` and `max` are 1. `'untapCost'` (CR 701.26b): the cost of an activated ability that untaps tapped permanents ("Untap two
    * tapped creatures you control"), always `forCost`: `legal` are the tapped permanents the player controls that match, `min` and `max` the number to untap.
-   * `'removeCountersCost'` (CR 118.3, 122.1): the cost of an activated ability that removes counters "from among" permanents ("Remove two +1/+1 counters from among creatures you control"),
-   * always `forCost`: `legal` are the permanents the player controls that match and have a counter of the kind, `min` and `max` are 1 (one counter at a time).
+   * `'removeCountersCost'` (CR 118.3, 122.1): the cost of an activated ability that removes counters "from among" permanents ("Remove two +1/+1 counters from among creatures you control"), or the
+   * counters a spell's additional cost removes to lower its cost (`removeCountersReduction`), always `forCost`: `legal` are the permanents the player controls that match and have a counter of the kind, `min` and `max` are 1 (one counter at a time).
    * `'exileCost'` (Primordial Mist, CR 118.3, 406.3): the cost of an activated ability that exiles a permanent the player controls ("Exile a face-down permanent you control face up"),
    * always `forCost`: `legal` are the permanents the player controls that match, `min` and `max` are 1.
    */
@@ -699,6 +704,12 @@ export interface ChoosePermanentDecision extends DecisionBase {
    * now. The answer may not hold two permanents with the same name. Left out for every other choice.
    */
   readonly distinctNames?: Readonly<Record<ObjectId, string>>;
+  /**
+   * For an effect choice of permanents with different powers (`chooseObjects.differentPowers`, Sigarda's Vanguard, Celestial Judgment, CR 208.1): the power of each permanent in `legal` as
+   * the engine derives it now. The answer may not hold two permanents with the same power; with `min` = `max` (the effect says to choose a creature for each different power) it holds one of
+   * each power. Left out for every other choice.
+   */
+  readonly distinctPowers?: Readonly<Record<ObjectId, number>>;
   /** For purpose `'entersCopy'` on a land played from the hand (Vesuva, CR 614.12, 707.9): the face being played, not 0 for the back of a modal double-faced card (CR 712.12). */
   readonly face?: number;
   /** For purpose `'entersCopy'` on a land played from the hand: what it was asked before, so playing it again with the answer does not ask it twice. */
@@ -748,7 +759,14 @@ export interface ChooseCardsDecision extends DecisionBase {
     | 'pair'
     | 'separate'
     | 'opponentChoice'
-    | 'handChoice';
+    | 'handChoice'
+    /**
+     * Living Lore (CR 614.12, 607.2a, "As this creature enters, exile an instant or sorcery card from your graveyard"): exactly one of `legal`, the cards of the graveyard of `seat` (`zone`
+     * 'graveyard', all public) that the permanent about to enter may exile; `source` is that permanent. The card is exiled with the permanent as it enters.
+     */
+    | 'entersExile'
+    /** Out of the Tombs (CR 614.1a): the card of the graveyard that returns in place of a draw from an empty library, in the draw step (no resolution). */
+    | 'drawEmpty';
   readonly zone: 'library' | 'hand' | 'graveyard' | 'exile' | 'command' | 'battlefield';
   /** "From your hand or graveyard" (D-544): with `zone` `hand`, the cards of `legal` may also be in the graveyard of `seat`. Absent for every other question. */
   readonly alsoGraveyard?: true;
@@ -797,6 +815,24 @@ export interface ChooseCardsDecision extends DecisionBase {
    * the engine derives them; no card type may be shared by two cards chosen (a supertype or a subtype is no card type). The empty answer is always legal. Absent for every other question.
    */
   readonly onePerCardType?: Readonly<Record<ObjectId, readonly string[]>>;
+  /**
+   * For a move "return any number of artifact creature cards with total mana value 6 or less from your graveyard to the battlefield" (CR 202.3, `ChooseSelector.totalManaValueAtMost`): the
+   * cards chosen together have a total mana value of at most `limit`, given the mana value of each card of `legal` (an {X} counts as 0, CR 202.3e). The empty answer is always legal.
+   * Absent for every other question.
+   */
+  readonly maxTotalManaValue?: {
+    readonly limit: number;
+    readonly values: Readonly<Record<ObjectId, number>>;
+  };
+  /**
+   * For a move "return any number of other creature cards with total power X or less from your graveyard to the battlefield" (CR 208.1, `ChooseSelector.totalPowerAtMost`): the cards
+   * chosen together have a total power of at most `limit`, given the power of each card of `legal` as the engine derives it (a negative power subtracts). The empty answer is always legal.
+   * Absent for every other question.
+   */
+  readonly maxTotalPower?: {
+    readonly limit: number;
+    readonly values: Readonly<Record<ObjectId, number>>;
+  };
   /**
    * For `'reveal'` (D-225, CR 614.12, 701.20a: "As this land enters, you may reveal a Mountain or Plains card from your hand"): the player who accepted chooses which
    * of the cards of `legal` (all in their hand, more than one) to reveal; exactly one (`min` = `max` = 1), and `source` is the land that is entering (or the spell
@@ -1584,6 +1620,8 @@ export interface ChooseXDecision extends DecisionBase {
     | 'replicate'
     // CR 702.157a: the number of times the squad cost is paid, asked after the replicate question.
     | 'squad'
+    // CR 118.8, 601.2f: how many counters to remove from among the permanents the cost names ("you may remove any number of +1/+1 counters from among creatures you control. This spell costs {2} less to cast for each counter removed this way"), from `min` (the fewest that leave the cost payable) to `max` (the counters there are); `cost` is that cost.
+    | 'removeCountersReduction'
     | 'payAnyAmount'
     | 'drawUpTo'
     // "Choose a number between 0 and 10" (CR 608.2d): asked while a spell or ability resolves, from `min` to `max`, with no way back.

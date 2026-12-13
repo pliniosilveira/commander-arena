@@ -75,6 +75,7 @@ describe('the dimensions', () => {
       // CR 118.8: "you may waterbend {6}", the optional additional cost of a spell.
       'waterbend',
       'collectEvidence',
+      'removeCountersReduction',
       'untapPermanents',
       // D-139: "Put a page counter on this artifact", "Return an artifact you control to its owner's hand".
       'putCounters',
@@ -145,6 +146,7 @@ describe('the dimensions', () => {
       'subjectSharesNameWith',
       'putCountersThisTurn',
       'triggerPlayerHasMore',
+      'defendingPlayerHasMore',
       'triggerPlayerTurn',
       'triggerPlayerAttackedYouLastTurn',
       'triggerPlayerIsOpponent',
@@ -249,6 +251,7 @@ describe('the dimensions', () => {
       // D-423: "as long as this Aura entered this turn".
       'thisEnteredThisTurn',
       'thisMonstrous',
+      'thisRenowned',
       'playerDealtDamage',
       'combatDamagedBy',
       // D-252: "if you gained 3 or more life this turn".
@@ -288,6 +291,7 @@ describe('the dimensions', () => {
       // Vault 11: "If no creature got votes".
       'noObjectVotes',
       'allChose',
+      'choicesMatch',
       // CR 107.3: "If X is 10 or more".
       'thisInYourGraveyard',
       'thisOnBattlefield',
@@ -393,6 +397,7 @@ describe('the dimensions', () => {
       'playerHexproof',
       'cantLoseGame',
       'opponentsCantWin',
+      'opponentsMustAttack',
       'cantAttackItsOwner',
       'cantGainLife',
       'damageNoLifeLoss',
@@ -448,6 +453,7 @@ describe('the dimensions', () => {
       // D-192: "Damage isn't removed from this creature during cleanup steps."
       'keepsDamage',
       'graveyardCardsCantBeTargeted',
+      'attachedCantBeTargetedByOpponents',
       // "The \"legend rule\" doesn't apply to Slivers you control." (CR 704.5j).
       'legendRuleDoesntApply',
       'giveChosenCreatureType',

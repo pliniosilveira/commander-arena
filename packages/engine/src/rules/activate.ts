@@ -22,12 +22,18 @@
  * Abilities are found by their index among the object's derived abilities, so Cycling's expansion
  * (rules/derive.ts) is activated like any other.
  */
-import type { ObjectFilter } from '../ast/types';
+import type { ObjectFilter, TargetSpec } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { NewDecision } from '../state/decisions';
 import type { GameEvent } from '../state/events';
 import { patchObject } from '../state/ops';
-import type { ActivationContext, CastingContext, GameState, StackAbility } from '../state/types';
+import type {
+  ActivationContext,
+  CastingContext,
+  GameObject,
+  GameState,
+  StackAbility,
+} from '../state/types';
 import { pushAbilityObject } from './ability-object';
 import { abilityManaCost, settledAbility, workedOutAbility } from './activate-adjust';
 import { answerBlightCost, payBlight } from './activate-blight';
@@ -56,7 +62,7 @@ import {
   linkedExileToGraveyard,
   opponentExileCandidates,
 } from './activation-exile';
-import { statOf } from './amounts';
+import { amountOf, statOf } from './amounts';
 import { withArtifactActivation } from './artifact-activations';
 import { becameTargetEvents } from './becomes-target';
 import { crewCandidates, crewPowerOf, totalPower } from './crew';
@@ -302,9 +308,50 @@ export function toActivationTargets(state: GameState, events: GameEvent[] = []):
   if (!casting || !activation || object === undefined) return fail('No activation is in progress');
   // A modal ability has the targets of the modes chosen for it (CR 601.2c, 700.2c, D-114).
   // Issue 345: a slot of "X target ..." with X = 0 has no target to choose, as for a spell (D-386).
-  const specs = targetSpecsOf(state, object).filter(
-    (spec) => spec.countX !== true || activation.x > 0,
+  // CR 107.3c, 602.2b (Endurance Bobblehead): "up to X target creatures you control, where X is the number of Bobbleheads you control as you activate this ability": X is what the
+  // text says as the ability is activated, written as the bounds the slot has this time (none to X); with 0 the slot has no target to choose.
+  const settled = withActivationAmounts(state, casting, activation, object);
+  const specs = targetSpecsOf(settled, settled.objects[casting.object] ?? object).filter(
+    (spec) => (spec.countX !== true || activation.x > 0) && !(spec.min === 0 && spec.max === 0),
   );
+  return toActivationTargetsOf(settled, events, specs);
+}
+
+/** CR 107.3c, 602.2b: writes the number of targets of each `upToAmount` slot of the ability being activated into the ability on the stack and in the activation. */
+function withActivationAmounts(
+  state: GameState,
+  casting: CastingContext,
+  activation: ActivationContext,
+  object: GameObject,
+): GameState {
+  const ability = activation.ability;
+  if (!ability.targets?.some((spec) => spec.upToAmount !== undefined) || object.stack === null) {
+    return state;
+  }
+  const ctx = { controller: casting.seat, source: activation.source };
+  const fixed = {
+    ...ability,
+    targets: ability.targets.map((spec) => {
+      if (spec.upToAmount === undefined) return spec;
+      const { upToAmount, ...rest } = spec;
+      return { ...rest, min: 0, max: Math.max(0, amountOf(state, upToAmount, ctx, [])) };
+    }),
+  };
+  const withStack = patchObject(state, casting.object, {
+    stack: { ...object.stack, ability: fixed },
+  });
+  return { ...withStack, casting: { ...casting, activation: { ...activation, ability: fixed } } };
+}
+
+function toActivationTargetsOf(
+  state: GameState,
+  events: GameEvent[],
+  specs: readonly TargetSpec[],
+): Result {
+  const casting = state.casting;
+  const activation = casting?.activation ?? null;
+  const object = casting === null ? undefined : state.objects[casting.object];
+  if (!casting || !activation || object === undefined) return fail('No activation is in progress');
   if (specs.length === 0)
     return payCosts({ ...state, casting: { ...casting, stage: 'targets' } }, events);
   // CR 601.2c: the source of the ability is the permanent; the ability itself never targets itself.

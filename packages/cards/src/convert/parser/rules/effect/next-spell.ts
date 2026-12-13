@@ -66,6 +66,9 @@ export const EFFECT_NEXT_SPELL_MODIFIER = defineRule<Clauses>({
     'the next instant or sorcery spell you cast this turn costs {X} less to cast, where X is the number of Wizards you control as this ability resolves',
     'the next instant or sorcery spell you cast this turn has storm',
     'the next instant spell you cast this turn has cascade',
+    // Dark Apostle, Sloppity Bilepiper: a spell kind the card types alone cannot say.
+    'the next noncreature spell you cast this turn has cascade',
+    'the next creature spell you cast this turn has cascade',
     'the next instant spell and the next sorcery spell you cast this turn each have cascade',
     // Issue 115 (Mutated Cultist): any spell, the reduction counted for each counter removed.
     'the next spell you cast this turn costs {1} less to cast for each counter removed this way',
@@ -73,6 +76,9 @@ export const EFFECT_NEXT_SPELL_MODIFIER = defineRule<Clauses>({
   ],
   rejects: [
     'the next creature spell you cast this turn costs {2} less to cast',
+    'the next noncreature spell you cast this turn has flying',
+    'the next noncreature spell an opponent casts this turn has cascade',
+    'the next noncreature spell you cast has cascade',
     'the next spell you cast costs {2} less to cast',
     'the next spell you cast this turn costs {X} less to cast for each counter removed this way',
     'the next instant or sorcery spell you cast costs {2} less to cast',
@@ -85,7 +91,9 @@ export const EFFECT_NEXT_SPELL_MODIFIER = defineRule<Clauses>({
   ],
   parse: (ctx, pos) => {
     // Nothing is read, and no position is reached, unless the words are those of this rule.
-    if (!/^the next (?:instant|sorcery|spell )/iu.test(ctx.text.slice(pos, pos + 20)))
+    if (
+      !/^the next (?:instant|sorcery|spell |[\p{L}-]+ spell )/iu.test(ctx.text.slice(pos, pos + 40))
+    )
       return fail(ctx, pos);
     const both = spanned(
       sequence(
@@ -137,7 +145,36 @@ export const EFFECT_NEXT_SPELL_MODIFIER = defineRule<Clauses>({
         ),
       ),
     )(ctx, pos);
-    if (!one.ok) return one;
+    if (!one.ok) {
+      // Dark Apostle, Sloppity Bilepiper (CR 702.85a): "the next noncreature spell you cast this turn has cascade": the kind of spell is a noun (a spell filter), as in the undaunted grant.
+      const noun = spanned(
+        sequence(
+          literal('the next '),
+          map(spanned(map(spellPhrase(), withoutZone)), ({ value, span }) =>
+            makeNoun(RULE, span, 'a', value),
+          ),
+          literal(' you cast this turn has '),
+          KEYWORD,
+        ),
+      )(ctx, pos);
+      if (!noun.ok) return one;
+      const { span } = noun.value;
+      return {
+        ok: true,
+        value: [
+          makeClause(
+            RULE,
+            'nextSpellModifier',
+            {
+              spells: noun.value.value[1],
+              keyword: keywordArg(noun.value.value[3][1] ?? '', span),
+            },
+            span,
+          ),
+        ],
+        pos: noun.pos,
+      };
+    }
     const { span } = one.value;
     const [, types, , change] = one.value.value;
     if (change === null) return fail(ctx, pos);
@@ -563,11 +600,59 @@ export const EFFECT_NEXT_SPELL_CANT_BE_COUNTERED = defineRule<Clauses>({
   },
 });
 
+const ANY_FLASH_RULE = 'effect.next-spell-flash';
+
+/**
+ * `effect.next-spell-flash`: "The next spell you cast this turn can be cast as though it had flash." (Ride the Avalanche, CR 601.3b, 702.8a, 611.2a). The engine's `nextSpellModifier` with
+ * `flash` and no kind of spell: until end of turn, the next spell its controller casts, of any kind, may be cast at the timing of an instant, once. Not read: a kind of spell ("the next
+ * creature spell"), "of the chosen type" (`effect.next-chosen-type-spell-flash`), another player's spells, "this turn" left out, "has flash", another keyword.
+ */
+export const EFFECT_NEXT_SPELL_FLASH = defineRule<Clauses>({
+  id: ANY_FLASH_RULE,
+  family: 'effect',
+  leading: ['the'],
+  cites: ['CR 601.3b (Casting Spells)', 'CR 702.8a (Flash)', 'CR 611.2a (Continuous Effects)'],
+  examples: [
+    'the next spell you cast this turn can be cast as though it had flash',
+    'The next spell you cast this turn can be cast as though it had flash',
+  ],
+  rejects: [
+    'the next spell you cast can be cast as though it had flash',
+    'the next creature spell you cast this turn can be cast as though it had flash',
+    'the next spell of the chosen type you cast this turn can be cast as though it had flash',
+    'the next spell an opponent casts this turn can be cast as though it had flash',
+    'the next spell you cast this turn has flash',
+    'the next spell you cast this turn can be cast as though it had haste',
+    'the next spell you cast this turn can be cast as though it had flash and draw a card',
+  ],
+  parse: (ctx, pos) => {
+    // Nothing is read, and no position is reached, unless the words are those of this rule.
+    if (!/^the next spell you cast/iu.test(ctx.text.slice(pos, pos + 26))) return fail(ctx, pos);
+    const r = spanned(
+      literal('the next spell you cast this turn can be cast as though it had flash'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const { span } = r.value;
+    const flag = (value: boolean): IrFlag => ({
+      kind: 'flag',
+      value,
+      span,
+      rule: ANY_FLASH_RULE,
+    });
+    return {
+      ok: true,
+      value: [makeClause(ANY_FLASH_RULE, 'nextSpellModifier', { flash: flag(true) }, span)],
+      pos: r.pos,
+    };
+  },
+});
+
 export const NEXT_SPELL_EFFECT_RULES = [
   EFFECT_NEXT_SPELL_MODIFIER,
   EFFECT_NEXT_SPELL_CANT_BE_COUNTERED,
   EFFECT_NEXT_SPELLS_GRANT_UNDAUNTED,
   EFFECT_NEXT_CHOSEN_TYPE_SPELL_FLASH,
+  EFFECT_NEXT_SPELL_FLASH,
   EFFECT_NEXT_FACE_DOWN_SPELL_MODIFIER,
   EFFECT_NEXT_SPELL_PAY_LIFE,
   EFFECT_SPELL_ENTERS_WITH_COUNTERS,

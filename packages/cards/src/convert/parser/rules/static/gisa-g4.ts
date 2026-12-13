@@ -148,7 +148,79 @@ export const STATIC_CREATURE_ABILITY_COST_REDUCTION_POWER = defineRule<IrStatic>
   },
 });
 
+/**
+ * `static.graveyard-ability-cost-reduction-floor`: "Activated abilities of cards in your graveyard cost {2} less to activate. This effect can't reduce the mana in that ability's activation
+ * cost to less than one mana." (Convergence of Dominion; CR 601.2f, 118.7, 113.6b, 602.2b: the generic mana of the cost of an activation goes down, never below one mana). The abilities of
+ * every card of the graveyard of the controller, with a floor. Two sentences that `splitSentences` keeps together. Not read: a card type (`static.graveyard-ability-cost-reduction`), another
+ * floor, the first sentence alone, "{X}", colored mana, "more".
+ */
+export const STATIC_GRAVEYARD_ABILITY_COST_REDUCTION_FLOOR = defineRule<IrStatic>({
+  id: 'static.graveyard-ability-cost-reduction-floor',
+  family: 'static',
+  leading: ['activated'],
+  cites: [
+    'CR 113.6b (Abilities)',
+    'CR 601.2f (Casting Spells)',
+    'CR 602.2b (Activating Activated Abilities)',
+    'CR 118.7 (Costs)',
+  ],
+  examples: [
+    "Activated abilities of cards in your graveyard cost {2} less to activate. This effect can't reduce the mana in that ability's activation cost to less than one mana.",
+    "Activated abilities of cards in your graveyard cost {1} less to activate. This effect can't reduce the mana in that ability's activation cost to less than one mana.",
+  ],
+  rejects: [
+    'Activated abilities of cards in your graveyard cost {2} less to activate.',
+    "Activated abilities of cards in your graveyard cost {2} less to activate. This effect can't reduce the mana in that ability's activation cost to less than two mana.",
+    "Activated abilities of cards in your graveyard cost {2} less to activate. This effect can't reduce the mana in that ability's activation cost to less than one mana",
+    "Activated abilities of creature cards in your graveyard cost {2} less to activate. This effect can't reduce the mana in that ability's activation cost to less than one mana.",
+    "Activated abilities of cards in your graveyard cost {X} less to activate. This effect can't reduce the mana in that ability's activation cost to less than one mana.",
+    "Activated abilities of cards in your graveyard cost {B} less to activate. This effect can't reduce the mana in that ability's activation cost to less than one mana.",
+    "Activated abilities of cards in a graveyard cost {2} less to activate. This effect can't reduce the mana in that ability's activation cost to less than one mana.",
+    "Activated abilities of cards in your graveyard cost {2} more to activate. This effect can't reduce the mana in that ability's activation cost to less than one mana.",
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.graveyard-ability-cost-reduction-floor';
+    const r = sequence(
+      pattern(/activated abilities of cards in your graveyard cost /iu),
+      pattern(/\{([1-9]\d*)\}/),
+      pattern(
+        /\s*less to activate\. This effect can['’]t reduce the mana in that ability['’]s activation cost to less than one mana\./iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'self',
+      filter: { raw: '~' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: pos },
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [
+          {
+            kind: 'graveyardAbilityCostReduction',
+            amount: Number(r.value[1][1]),
+            types: [],
+            minTotal: 1,
+          },
+        ],
+        span: { start: pos, end: r.pos },
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const GISA_G4_STATIC_RULES = [
   STATIC_GRAVEYARD_ABILITY_COST_REDUCTION,
+  STATIC_GRAVEYARD_ABILITY_COST_REDUCTION_FLOOR,
   STATIC_CREATURE_ABILITY_COST_REDUCTION_POWER,
 ];

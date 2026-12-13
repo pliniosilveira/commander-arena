@@ -14,9 +14,11 @@ import type { CardType } from '../characteristics';
 import type { ObjectId, SeatId } from '../ids';
 import { allocateTimestamp, patchObject } from '../state/ops';
 import type { GameObject, GameState, StackData } from '../state/types';
+import { amountOf } from './amounts';
 import { controllerOf } from './control';
 import { derive } from './derive';
 import { type GraveyardPlaySource, graveyardPlaySources } from './derive-statics';
+import { manaValueOfCost } from './mana-value';
 import { matchesFilter } from './select';
 import { largestSet } from './slot-matching';
 
@@ -82,7 +84,7 @@ export function graveyardPlayPermission(
     // CR 404.1: the cards of the graveyard of their owner, the player's own unless the permission reads every graveyard (`playFromGraveyardsPutFromLibraries`).
     if (obj.owner !== seat && source.fromLibraries !== true) continue;
     // "During each of your turns" and "once during each of your turns" permissions work in the controller's own turn only.
-    if (!ownTurn && source.surveiled !== true) continue;
+    if (!ownTurn && source.surveiled !== true && source.anyTurn !== true) continue;
     // CR 701.25a, 400.7 (Eye of Duskmantle): the card as it is in the graveyard now, put there by a surveil of this player this turn.
     if (
       source.surveiled === true &&
@@ -150,6 +152,14 @@ export function graveyardPlayPermission(
     }
     // CR 701.17a, 404.1, 400.7 (Raul): "that were milled this turn".
     if (source.milledThisTurn === true && !(state.turnLog.milled ?? []).includes(obj.id)) {
+      continue;
+    }
+    // CR 202.3 (Arcade Gannon): "with mana value less than or equal to the number of quest counters on ~", read now for the permanent with the ability.
+    if (
+      source.manaValueAtMost !== undefined &&
+      manaValueOfCost(derive(state, obj).manaCost, obj) >
+        amountOf(state, source.manaValueAtMost, { controller: seat, source: source.object.id }, [])
+    ) {
       continue;
     }
     if (

@@ -53,7 +53,12 @@ import { isHandCyclingStatic, lowerHandCyclingStatic } from './eternal-might';
 import { type FeatureRef, missingFeatures } from './features';
 import { lowerGraveyardAbilityCostReduction } from './gisa-g4';
 import { lowerGrantedGroupStatics } from './granted-group-static';
-import { isGraveyardUntargetable, lowerGraveyardUntargetable } from './graveyard-untargetable';
+import {
+  isAttachedUntargetable,
+  isGraveyardUntargetable,
+  lowerAttachedUntargetable,
+  lowerGraveyardUntargetable,
+} from './graveyard-untargetable';
 import { isGraveyardPlayStatic, lowerGraveyardPlayStatic } from './hofri';
 import { isGraveyardFlashbackStatic, lowerGraveyardFlashbackStatic } from './jeskai-flashback';
 import { isKorvoldStatic, lowerKorvoldStatic } from './korvold';
@@ -370,6 +375,10 @@ function effectOf(
       if (!cost.ok) return cost;
       return ok({ kind: 'grantKeyword', subject, keyword: { kind: 'equip', cost: [cost.value] } });
     }
+    case 'grantCrew': {
+      // CR 702.122a, 613.1f (Kotori, Pilot Prodigy; Swift Reconfiguration): a Crew ability given to the subject; the engine expands the keyword where it derives the abilities.
+      return ok({ kind: 'grantKeyword', subject, keyword: { kind: 'crew', power: effect.power } });
+    }
     case 'grantUmbraArmor': {
       // CR 702.89a, 613.1f (Umbra Mystic): the engine's `grantAbility` of a replacement `umbraArmor` to a group of Auras; `validateCard` holds the subject to Auras.
       return ok({
@@ -410,6 +419,13 @@ function effectOf(
           kind: 'grantKeyword',
           subject,
           keyword: { kind: 'protection', from: 'everything' },
+        });
+      }
+      if (effect.chosenCreatureType === true) {
+        return ok({
+          kind: 'grantKeyword',
+          subject,
+          keyword: { kind: 'protection', from: 'chosenCreatureType' },
         });
       }
       if (effect.chosenCardType === true) {
@@ -501,10 +517,23 @@ function effectOf(
         rule: at.rule,
       });
       if (!from.ok) return from;
-      return ok({ kind: 'grantActivatedAbilitiesOfLinkedExile', subject, from: from.value });
+      return ok({
+        kind: 'grantActivatedAbilitiesOfLinkedExile',
+        subject,
+        from: from.value,
+        ...(effect.yourGraveyard === true ? { yourGraveyard: true as const } : {}),
+        ...(effect.withCounter === undefined ? {} : { withCounter: effect.withCounter }),
+      });
     }
     case 'cantBeSacrificed':
-      // CR 701.21a, 101.2: said of the permanent itself.
+      // CR 701.21a, 101.2: said of the permanent itself, or (Assault Suit, CR 604.1, 613.1f) of the permanent an Aura or Equipment is attached to, which has the static ability given.
+      if (subject.kind === 'attached') {
+        return ok({
+          kind: 'grantAbility',
+          subject,
+          ability: { kind: 'static', static: { kind: 'cantBeSacrificed' } },
+        });
+      }
       return subject.kind === 'this' ? ok({ kind: 'cantBeSacrificed' }) : failure(at);
     case 'allColors':
       // CR 604.3: a characteristic-defining ability, said of the permanent itself.
@@ -528,6 +557,7 @@ function effectOf(
               : { cost: [{ kind: 'mana' as const, symbols: [...effect.cost] }] }),
             ...(effect.using === undefined ? {} : { using: effect.using }),
             ...(effect.discard === undefined ? {} : { discard: effect.discard }),
+            ...(effect.exileCreatureCard === true ? { exileCreatureCard: true as const } : {}),
             ...(effect.orExile === true ? { orExile: true as const } : {}),
           })
         : failure(at);
@@ -621,6 +651,20 @@ function effectOf(
         power: effect.power ? { kind: 'colorsOfAffected' } : 0,
         toughness: effect.toughness ? { kind: 'colorsOfAffected' } : 0,
       });
+    case 'ptCountersOnAffected': {
+      // CR 122.1, 613.4c (Clamavus): +1 for each counter of the kind on the creature each effect affects, worked out as the characteristics are; only a group has "it" for each member.
+      if (subject.kind !== 'filter') return failure(at);
+      const counters =
+        effect.counter === undefined
+          ? ({ kind: 'countersOnAffected' } as const)
+          : ({ kind: 'countersOnAffected', counter: effect.counter } as const);
+      return ok({
+        kind: 'modifyPt',
+        subject,
+        power: effect.power ? counters : 0,
+        toughness: effect.toughness ? counters : 0,
+      });
+    }
     case 'ptTimesAttacked':
       // CR 508.1, 613.4c (stage P41, D-188): +1 for each time the creature affected has attacked this turn, read from the turn log as it is looked at.
       return ok({
@@ -662,6 +706,11 @@ function effectOf(
       if (subject.kind === 'filter') return ok({ kind: 'loseAllAbilities', subject });
       return subject.kind === 'attached'
         ? ok({ kind: 'loseAllAbilities', subject: { kind: 'attached' } })
+        : failure(at);
+    case 'loseCreatureTypes':
+      // CR 205.3m, 613.1d (Curse of Conformity): a group the permanent names loses every creature type, in layer 4.
+      return subject.kind === 'filter'
+        ? ok({ kind: 'setTypes', subject, loseCreatureTypes: true })
         : failure(at);
     case 'setColors': {
       const colors: Color[] = [];
@@ -823,6 +872,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:loseKeyword'];
     case 'grantEquip':
       return ['static:grantKeyword', 'keyword:equip'];
+    case 'grantCrew':
+      return ['static:grantKeyword', 'keyword:crew'];
     case 'grantUmbraArmor':
       return ['static:grantAbility', 'replacement:umbraArmor'];
     case 'grantProtection':
@@ -899,7 +950,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'restrictUnless':
       return ['static:restrictionUnless'];
     case 'ptAmount':
-      return ['static:modifyPt', 'amount:commanderManaValue'];
+      return ['static:modifyPt', 'amount:commanderManaValue', 'amount:linkedExilePower'];
     case 'ptTimesAttacked':
       return ['static:modifyPt', 'amount:timesAttacked'];
     case 'ptSharedCreatureTypes':
@@ -910,8 +961,12 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:modifyPt', 'amount:unspentMana'];
     case 'ptCountersOnSource':
       return ['static:modifyPt', 'amount:countersOnSource'];
+    case 'ptCountersOnAffected':
+      return ['static:modifyPt', 'amount:countersOnAffected'];
     case 'loseAllAbilities':
       return ['static:loseAllAbilities'];
+    case 'loseCreatureTypes':
+      return ['static:setTypes'];
     case 'setColors':
       return ['static:setColors'];
     case 'replaceTypes':
@@ -948,6 +1003,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:grantKeywordToSpells', 'keyword:replicate'];
     case 'legendRuleDoesntApply':
     case 'chosenTypeGroups':
+    case 'creaturesAreTypesEverywhere':
     case 'graveyardEncore':
     case 'graveyardScavenge':
     case 'graveyardUnearth':
@@ -968,6 +1024,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return playRuleNeeds(effect);
     case 'additionalCost':
     case 'optionalSacrificeCopies':
+    case 'optionalRemoveCountersReduction':
     case 'freeCast':
     case 'lifeAlternative':
     case 'manaAlternative':
@@ -985,6 +1042,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:cantLoseGame'];
     case 'opponentsCantWin':
       return ['static:opponentsCantWin'];
+    case 'opponentsMustAttack':
+      return ['static:opponentsMustAttack'];
     case 'opponentsSkipExtraTurns':
       return ['static:opponentsSkipExtraTurns'];
     case 'playersSkipExtraTurns':
@@ -1012,7 +1071,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'cantHaveCounters':
       return ['static:cantHaveCounters'];
     case 'cantBeSacrificed':
-      return ['static:cantBeSacrificed'];
+      return ['static:cantBeSacrificed', 'static:grantAbility'];
     case 'allColors':
       return ['static:allColors'];
     case 'notesExiledManaValue':
@@ -1083,6 +1142,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:keepsDamage'];
     case 'graveyardCardsCantBeTargeted':
       return ['static:graveyardCardsCantBeTargeted'];
+    case 'attachedCantBeTargetedByOpponents':
+      return ['static:attachedCantBeTargetedByOpponents'];
     case 'raw':
       return [];
   }
@@ -1226,6 +1287,7 @@ function takesCondition(effect: IrStaticEffect): boolean {
     case 'ptCountersOnSource':
     case 'grantKeyword':
     case 'grantEquip':
+    case 'grantCrew':
     case 'grantUmbraArmor':
     case 'loseKeyword':
     case 'grantProtection':
@@ -1237,6 +1299,7 @@ function takesCondition(effect: IrStaticEffect): boolean {
     // Stage P34 (D-152, Celebration): the layers that change types, colors and base power and toughness read a condition that names no characteristic.
     case 'replaceTypes':
     case 'loseTypes':
+    case 'loseCreatureTypes':
     case 'addTypes':
     case 'basePt':
     case 'setColors':
@@ -1688,7 +1751,7 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
     isDragonStatic(first) &&
     !(first.kind === 'castFromTop' && statement.condition !== undefined)
   ) {
-    return lowerDragonStatic(ability);
+    return lowerDragonStatic(ability, ctx);
   }
   // Evendo Brushrazer (CR 607.2a, 601.2a): "During your turn, as long as ..., you may play cards exiled with ~."
   if (first.kind === 'linkedExilePlay') {
@@ -1769,6 +1832,7 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   if (isKeepsDamage(first)) return lowerKeepsDamage(ability);
   // Group E1 (Dennick, Pious Apprentice, CR 115.1): cards in graveyards can't be targeted.
   if (isGraveyardUntargetable(first)) return lowerGraveyardUntargetable(ability);
+  if (isAttachedUntargetable(first)) return lowerAttachedUntargetable(ability);
   // Issue 104 (CR 702.29a, 613.1f): "Each creature card in your hand has cycling {1}{U}."
   if (isHandCyclingStatic(first)) return lowerHandCyclingStatic(ability);
   // Issue 134 (CR 613.1d, 613.1f, 702.6a): a group that is Equipment as well, with a quoted "+N/+N" and equip abilities.
@@ -1802,8 +1866,7 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
       more.length > 0 ||
       ability.statement.condition !== undefined ||
       ability.statement.also !== undefined ||
-      ability.statement.functionsIn !== undefined ||
-      (first.count < 1 && first.oncePerTurn !== true)
+      ability.statement.functionsIn !== undefined
     ) {
       return failure(ability);
     }
@@ -1823,11 +1886,14 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
             what: {
               controller: 'you',
               ...(first.types === undefined ? {} : { types: [...first.types] as never }),
+              ...(first.subtypes === undefined ? {} : { subtypes: [...first.subtypes] as never }),
               ...(first.colorless === true ? { colorless: true as const } : {}),
             },
             energy: first.count,
             ...(first.colorless === true ? { anySpell: true as const } : {}),
+            // "from your hand" is only read for the colorless rule (Darksteel Monolith); a grant that names no zone is for any zone the spell is cast from.
             ...(first.fromExile === true ? { from: 'exile' as const } : {}),
+            ...(first.colorless === true ? { from: 'hand' as const } : {}),
             ...(first.oncePerTurn === true ? { oncePerTurn: true as const } : {}),
           },
         },
@@ -2206,6 +2272,9 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
     if (more.length > 0 || statement.also !== undefined) return failure(ability);
     return lowerOwnStatic(ability, first, ctx);
   }
+  // "Activated abilities of creature cards in your graveyard cost {1} less to activate." (Gisa group 4, D-461, CR 601.2f, 118.7, 113.6b).
+  if (first.kind === 'graveyardAbilityCostReduction')
+    return lowerGraveyardAbilityCostReduction(ability, first, more.length, ctx);
   if (statement.condition === undefined) {
     if (parts.length > 1) return failure(ability);
   } else {
@@ -2343,9 +2412,6 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
       rule: ability.rule,
     };
   }
-  // "Activated abilities of creature cards in your graveyard cost {1} less to activate." (Gisa group 4, D-461, CR 601.2f, 118.7, 113.6b).
-  if (first.kind === 'graveyardAbilityCostReduction')
-    return lowerGraveyardAbilityCostReduction(ability, first, more.length);
   // "Activated abilities of Foods you control cost {1} less to activate." (Food and Fellowship deck, group B, CR 601.2f, 602.2b, 118.7).
   if (first.kind === 'permanentAbilityCostReduction')
     return lowerPermanentAbilityCostReduction(ability, first, more.length);

@@ -679,3 +679,14 @@ export function activationChoices(
   }
   return out;
 }
+
+/** `events` with the mana a permanent tapped for mana made written into its `tappedForMana` event (CR 106.12; the costs are paid before the mana is known). */
+export function withProducedMana(
+  events: readonly GameEvent[],
+  object: ObjectId,
+  produced: readonly ManaColor[],
+): GameEvent[] {
+  return events.map((e) =>
+    e.kind === 'tappedForMana' && e.object === object ? { ...e, produced: [...produced] } : e,
+  );
+}

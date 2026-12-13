@@ -41,8 +41,10 @@ import {
   CARD_TYPES_AMONG_THOSE_VALUE,
   CARD_TYPES_AMONG_VALUE,
   COUNTER_KINDS_AMONG_VALUE,
+  DIFFERENT_POWERS_VALUE,
 } from './card-types';
 import { countAmount, counted } from './count';
+import { NUMBER_OF_OPPONENTS_DEALT_DAMAGE_THIS_WAY } from './damaged-players';
 import { DESTROYED_VALUE_AMOUNT } from './death-toll-d';
 import { DIFFERENT_NAMES_COUNT } from './different-names';
 import { ENERGY_YOU_HAVE } from './energy-paid';
@@ -448,22 +450,31 @@ const NUMBER_OF_TIMES_KICKED: Parser<IrAmount> = (ctx, pos) => {
 };
 
 /**
- * "the number of opponents who control more creatures than you", "the number of opponents who have more life than you" (CR 102.2, 608.2c; Limit Break deck, Heidegger, Shinra Executive): the same
+ * "the number of opponents who control more creatures than you", "the number of opponents who control more lands than you" (Priest of the Blessed Graf), "the number of opponents who have more
+ * life than you" (CR 102.2, 608.2c; Limit Break deck, Heidegger, Shinra Executive): the same
  * count as `amount.for-each-opponent` ("for each opponent who controls more creatures than you"): the opponents still in the game whose total is greater (or, with "fewer", smaller) than the
  * controller's, now. The verb goes with its stat ("controls" creatures, "has" life or cards in hand).
  */
 const NUMBER_OF_OPPONENTS_WITH_MORE: Parser<IrAmount> = (ctx, pos) => {
   const r = spanned(
     pattern(
-      /the number of opponents who (?:(?:has|have|controls?) (more|fewer) (life|cards in hand|creatures)) than you(?![\p{L}\p{N}'’])/iu,
+      /the number of opponents who (?:(?:has|have|controls?) (more|fewer) (life|cards in hand|creatures|lands)) than you(?![\p{L}\p{N}'’])/iu,
     ),
   )(ctx, pos);
   if (!r.ok) return r;
   const word = (r.value.value[2] ?? '').toLowerCase();
   const fewer = (r.value.value[1] ?? '').toLowerCase() === 'fewer';
   const verb = /(has|have|controls?)/i.exec(r.value.value[0] ?? '')?.[1]?.toLowerCase();
-  if ((word === 'creatures') !== (verb === 'control' || verb === 'controls')) return fail(ctx, pos);
-  const stat = word === 'life' ? 'life' : word === 'creatures' ? 'creatures' : 'cardsInHand';
+  if ((word === 'creatures' || word === 'lands') !== (verb === 'control' || verb === 'controls'))
+    return fail(ctx, pos);
+  const stat =
+    word === 'life'
+      ? 'life'
+      : word === 'creatures'
+        ? 'creatures'
+        : word === 'lands'
+          ? 'lands'
+          : 'cardsInHand';
   return {
     ok: true,
     value: {
@@ -600,6 +611,29 @@ const LINKED_EXILED_STAT: Parser<IrAmount> = (ctx, pos) => {
   return { ok: true, value: { kind, of, span: m.value.span }, pos: m.pos };
 };
 
+/**
+ * "the power of the creature that died" (Death's Presence, CR 608.2h, 603.10a): the creature the dies trigger is about, as it last existed on the battlefield. The trigger's subject,
+ * not "that creature" (which in an ability with a target of its own would be the target); the lowering reads it only in a dies trigger.
+ */
+const DIED_CREATURE_STAT: Parser<IrAmount> = (ctx, pos) => {
+  const m = spanned(
+    pattern(/the (power|toughness) of the (creature|permanent) that died(?![\p{L}\p{N}'’])/iu),
+  )(ctx, pos);
+  if (!m.ok) return m;
+  const of: IrNoun = {
+    kind: 'noun',
+    det: 'triggerSubject',
+    filter: { raw: `the ${m.value.value[2] ?? 'creature'} that died` },
+    upTo: false,
+    plural: false,
+    other: false,
+    span: m.value.span,
+    rule: 'amount.value',
+  };
+  const kind = (m.value.value[1] ?? '').toLowerCase() === 'power' ? 'powerOf' : 'toughnessOf';
+  return { ok: true, value: { kind, of, span: m.value.span }, pos: m.pos };
+};
+
 const STAT_OF_HEAD =
   /(its|that (?:creature|permanent)['’]s|the sacrificed (?:creature|permanent)['’]s|the exiled card['’]s|~['’]s) (power|toughness)(?![\p{L}\p{N}])/iu;
 
@@ -688,7 +722,7 @@ const MANA_VALUE_OF =
     }
     // "the mana value of that card" (Yuna's Whistle, CR 202.3, 608.2h): the possessive written the other way round.
     const ofThat = pattern(
-      /the mana value of (that (?:creature|permanent|card))(?![\p{L}\p{N}'’])/iu,
+      /the mana value of (that (?:creature|permanent|card|spell))(?![\p{L}\p{N}'’])/iu,
     )(ctx, pos);
     if (ofThat.ok) {
       const of = possessedNoun(
@@ -834,6 +868,7 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     VOTES_AMOUNT,
     // CR 205.2a: "the number of card types among cards in your graveyard" (before the count of objects, which reads no "card types").
     CARD_TYPES_AMONG_VALUE,
+    DIFFERENT_POWERS_VALUE,
     CARD_TYPES_AMONG_THOSE_VALUE,
     // CR 122.1: "the number of different kinds of counters among permanents you control", before the count of objects.
     COUNTER_KINDS_AMONG_VALUE,
@@ -873,8 +908,11 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     NUMBER_OF_OPPONENTS_WHO_CONTROL,
     // Corrupted (Glissa's Retriever): "the number of opponents who have three or more poison counters".
     NUMBER_OF_OPPONENTS_WITH_POISON,
+    // Hordewing Skaab (CR 603.2c): "the number of opponents dealt damage this way".
+    NUMBER_OF_OPPONENTS_DEALT_DAMAGE_THIS_WAY,
     COMMANDER_MANA_VALUE,
     LINKED_EXILED_STAT,
+    DIED_CREATURE_STAT,
     STAT_OF(rule),
     MANA_VALUE_OF(rule),
     LIFE_TOTAL(rule),
@@ -1310,6 +1348,9 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     'where X is the total power of creatures you control',
     "where X is that creature's power",
     "where X is that creature's toughness",
+    // Death's Presence (CR 608.2h): the creature a dies trigger is about, as it last existed.
+    'where X is the power of the creature that died',
+    'where X is the toughness of the permanent that died',
     'where X is the sacrificed creature’s power',
     'where X is its power',
     'where X is your devotion to black',
@@ -1325,6 +1366,8 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     'where X is the number of +1/+1 counters on him',
     'where X is that card’s mana value',
     'where X is the mana value of that card',
+    // Ride the Avalanche (CR 202.3, 603.7c): the spell that caused a delayed cast trigger, the possessive written the other way round.
+    'where X is the mana value of that spell',
     // Prismari deck, group 2 (D-646, CR 202.3): the spell that caused a cast trigger.
     "where X is that spell's mana value",
     'where X is the amount of mana spent to cast that spell',
@@ -1377,6 +1420,8 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     // CR 120.2a: the opponents a source dealt combat damage to this turn.
     'where X is the number of your opponents who were dealt combat damage by ~ or a Dragon this turn',
     'where X is the number of players who control more lands than you',
+    // Priest of the Blessed Graf (CR 102.2): the other players, who are opponents.
+    'where X is the number of opponents who control more lands than you',
     // Surrounded by Orcs (CR 701.47a, 701.47b, 208.1): the Army the amass before it chose.
     "where X is the amassed Army's power",
     'where X is the amassed Army’s power',
@@ -1392,6 +1437,8 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     'where X is the amount of life you lost this turn',
   ],
   rejects: [
+    'where X is the power of the creature that dies',
+    'where X is the power of the creature',
     "where X is the amassed Army's toughness",
     'where X is the amassed Army',
     "where X is the amassed creature's power",
@@ -1453,6 +1500,51 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
   },
 });
 
+/**
+ * `amount.where-x-as-activated`: "where X is the number of Bobbleheads you control as you activate this ability" (Endurance Bobblehead; CR 107.3c, 602.2b): the same values as
+ * `amount.where-x`, read as the ability is activated, as the number of targets "up to X target creatures" has to be. The lowering reads it only there (an `asActivated` amount is refused
+ * anywhere else). Not read: "as you cast", "as it resolves", another ending, no value before the words.
+ */
+export const AMOUNT_WHERE_X_AS_ACTIVATED = defineRule<IrAmount>({
+  id: 'amount.where-x-as-activated',
+  family: 'amount',
+  leading: ['where'],
+  cites: [
+    'CR 107.3c (Numbers and Symbols)',
+    'CR 602.2b (Activating Activated Abilities)',
+    'CR 603.3d (Handling Triggered Abilities)',
+  ],
+  examples: [
+    'where X is the number of Bobbleheads you control as you activate this ability',
+    'where X is the number of creatures you control as you activate this ability',
+    'where X is the number of Zombies you control as you activate this ability',
+  ],
+  rejects: [
+    'where X is the number of Bobbleheads you control as you cast this spell',
+    'where X is the number of Bobbleheads you control as you activate it',
+    'where X is the number of Bobbleheads you control',
+    'where X is as you activate this ability',
+    'where X is the number of Bobbleheads you control as you activate this abilities',
+  ],
+  parse: (ctx, pos) => {
+    const head = pattern(/where X is /)(ctx, pos);
+    if (!head.ok) return head;
+    const value = VALUE('amount.where-x-as-activated')(ctx, head.pos);
+    if (!value.ok) return value;
+    const tail = pattern(/ as you activate this ability(?![\p{L}\p{N}])/iu)(ctx, value.pos);
+    if (!tail.ok) return tail;
+    return {
+      ok: true,
+      value: {
+        kind: 'asActivated',
+        of: value.value,
+        span: { start: pos, end: tail.pos },
+      },
+      pos: tail.pos,
+    };
+  },
+});
+
 const SINGLE_TYPE = '(?:creature|permanent|artifact|enchantment|land|planeswalker)';
 
 /**
@@ -1499,6 +1591,8 @@ export const AMOUNT_FOR_EACH_OPPONENT = defineRule<IrAmount>({
     // Issue 160 (D-626): the opponents with less.
     'for each opponent who controls fewer creatures than you',
     'for each opponent who has fewer cards in hand than you',
+    // Great Unclean One: life is "less", not "fewer".
+    'for each opponent who has less life than you',
   ],
   rejects: [
     'for each opponent',
@@ -1510,16 +1604,20 @@ export const AMOUNT_FOR_EACH_OPPONENT = defineRule<IrAmount>({
     'for each opponent who controls more creatures',
     'for each opponent who has more creatures than you',
     'for each opponent who controls more life than you',
+    'for each opponent who has less cards in hand than you',
   ],
   parse: (ctx, pos) => {
     const r = spanned(
       pattern(
-        /for each opponent who (?:(?:has|controls) (more|fewer) (life|cards in hand|creatures)) than you(?![\p{L}\p{N}])/iu,
+        /for each opponent who (?:(?:has|controls) (more|fewer|less) (life|cards in hand|creatures)) than you(?![\p{L}\p{N}])/iu,
       ),
     )(ctx, pos);
     if (!r.ok) return r;
     const word = (r.value.value[2] ?? '').toLowerCase();
-    const fewer = (r.value.value[1] ?? '').toLowerCase() === 'fewer';
+    // "less" is only said of life ("has less life than you", Great Unclean One), "fewer" of the others; both are the opponents with less.
+    const comparison = (r.value.value[1] ?? '').toLowerCase();
+    if (comparison === 'less' && word !== 'life') return fail(ctx, pos);
+    const fewer = comparison !== 'more';
     // "has more life", "has more cards in hand", "controls more creatures" (and "fewer"): the verb goes with its stat.
     const verb = /(has|controls)/i.exec(r.value.value[0] ?? '')?.[1]?.toLowerCase();
     if ((word === 'creatures') !== (verb === 'controls')) return fail(ctx, pos);
@@ -1565,6 +1663,8 @@ export const AMOUNT_FOR_EACH_THIS_WAY = defineRule<IrAmount>({
     'for each player who drew a card this way',
     'for each creature card put into a graveyard this way',
     'for each land card milled this way',
+    // Necron Monolith (CR 701.17a): the same count of creature cards, said "milled".
+    'for each creature card milled this way',
     'for each card returned this way',
     // Communal Brewing (CR 121.1, 608.2c): the cards a draw before it drew.
     'for each card drawn this way',
@@ -1616,6 +1716,22 @@ export const AMOUNT_FOR_EACH_THIS_WAY = defineRule<IrAmount>({
           span: { start: pos, end: exiledCreatureCards.pos },
         },
         pos: exiledCreatureCards.pos,
+      };
+    }
+    // Canoptek Scarab Swarm (CR 608.2c, 404.1): "for each artifact or land card exiled this way": the artifact and land cards (never tokens) the `exile` before it exiled.
+    const exiledArtifactOrLand = pattern(
+      /for each artifact or land card exiled this way(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
+    if (exiledArtifactOrLand.ok) {
+      return {
+        ok: true,
+        value: {
+          kind: 'thisWay',
+          what: 'exiledArtifactOrLandCards',
+          words: ['artifact', 'land'],
+          span: { start: pos, end: exiledArtifactOrLand.pos },
+        },
+        pos: exiledArtifactOrLand.pos,
       };
     }
     // Communal Brewing (CR 121.1, 608.2c): "for each card drawn this way": the cards the draws before it drew, whoever drew them.
@@ -1697,7 +1813,7 @@ export const AMOUNT_FOR_EACH_THIS_WAY = defineRule<IrAmount>({
     }
     // Dread Summons (CR 701.17a, 608.2c): "for each creature card put into a graveyard this way": the creature cards the mill before it put there.
     const milled = pattern(
-      /for each creature card put into a graveyard this way(?![\p{L}\p{N}])/iu,
+      /for each creature card (?:put into a graveyard|milled) this way(?![\p{L}\p{N}])/iu,
     )(ctx, pos);
     if (milled.ok) {
       return {
@@ -1785,7 +1901,7 @@ export const AMOUNT_FOR_EACH_THIS_WAY = defineRule<IrAmount>({
   },
 });
 
-export const VALUE_AMOUNT_RULES = [AMOUNT_EQUAL_TO, AMOUNT_WHERE_X];
+export const VALUE_AMOUNT_RULES = [AMOUNT_EQUAL_TO, AMOUNT_WHERE_X_AS_ACTIVATED, AMOUNT_WHERE_X];
 export const FOR_EACH_VALUE_RULES = [
   AMOUNT_FOR_EACH_COUNTER,
   AMOUNT_FOR_EACH_COUNTER_KIND,

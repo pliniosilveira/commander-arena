@@ -15,6 +15,7 @@ const EXECUTABLE_KEYWORDS = [
   'doubleStrike', // scenario-06
   'enchant', // scenario-xx-auras
   'equip', // scenario-xx-equipment
+  'fortify', // scenario-xx-fortification
   'entwine', // scenario-xx-entwine
   'escalate', // scenario-xx-escalate
   'firstStrike', // scenario-06
@@ -41,6 +42,7 @@ const EXECUTABLE_KEYWORDS = [
   'fear', // scenario-xx-fear-intimidate
   'intimidate', // scenario-xx-fear-intimidate
   'shadow', // scenario-xx-shadow
+  'horsemanship', // scenario-xx-horsemanship
   'changeling', // scenario-xx-changeling-devoid
   'devoid', // scenario-xx-changeling-devoid
   'partner', // scenario-xx-changeling-devoid
@@ -62,6 +64,12 @@ const EXECUTABLE_KEYWORDS = [
   'dredge', // convert-grammar-engine-sultai-arisen (issue 102, Dredge 3)
   'mobilize', // convert-grammar-engine-mardu-surge (issue 101, on the real cards)
   'afterlife', // scenario-xx-afterlife (CR 702.135)
+  'soulshift', // scenario-xx-soulshift (CR 702.46)
+  'modular', // scenario-xx-modular (CR 702.43)
+  'fading', // scenario-xx-keyword-batch-2 (CR 702.32)
+  'rampage', // scenario-xx-keyword-batch-2 (CR 702.23)
+  'ingest', // scenario-xx-keyword-batch-2 (CR 702.115)
+  'renown', // scenario-xx-renown (CR 702.112)
   'fabricate', // convert-grammar-engine-mardu-surge (issue 101, on the real card)
   'graft', // scenario-xx-graft (CR 702.58)
   'bloodthirst', // cards convert-grammar-engine-eldrazi-incursion-e1 (CR 702.54)
@@ -188,6 +196,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   cycling: { kind: 'cycling', cost: [{ kind: 'mana', symbols: ['2'] }] },
   enchant: { kind: 'enchant', filter: { types: ['creature'] } },
   equip: { kind: 'equip', cost: [{ kind: 'mana', symbols: ['1'] }] },
+  fortify: { kind: 'fortify', cost: [{ kind: 'mana', symbols: ['1'] }] },
   kicker: { kind: 'kicker', cost: [{ kind: 'mana', symbols: ['2'] }] },
   prowess: { kind: 'prowess' },
   flashback: { kind: 'flashback', cost: [{ kind: 'mana', symbols: ['2'] }] },
@@ -198,6 +207,13 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   fear: { kind: 'fear' },
   intimidate: { kind: 'intimidate' },
   shadow: { kind: 'shadow' },
+  horsemanship: { kind: 'horsemanship' },
+  soulshift: { kind: 'soulshift', count: 2 },
+  modular: { kind: 'modular', count: 2 },
+  fading: { kind: 'fading', count: 3 },
+  rampage: { kind: 'rampage', count: 2 },
+  ingest: { kind: 'ingest' },
+  renown: { kind: 'renown', count: 1 },
   changeling: { kind: 'changeling' },
   devoid: { kind: 'devoid' },
   partner: { kind: 'partner' },
@@ -433,8 +449,10 @@ describe('supported feature gate', () => {
         'becomesUnattached',
         'becomesBlocked',
         'becomesBlockedBy',
+        'becomesCrewed',
         'becomesMonarch',
         'becomesMonstrous',
+        'becomesRenowned',
         'becomesTapped',
         'becomesUntapped',
         'becomesTarget',
@@ -461,6 +479,7 @@ describe('supported feature gate', () => {
         'drawn',
         'dungeonCompleted',
         'endStep',
+        'energyGained',
         'entersBatch',
         'entersBattlefield',
         'entersCausesTrigger',
@@ -474,6 +493,7 @@ describe('supported feature gate', () => {
         'exiledFromLibraryOrGraveyard',
         'exploits',
         'gainsControlOfThis',
+        'losesControlOfThis',
         // CR 714.2d (Narci, Fable Singer): "the final chapter ability of a Saga you control resolves".
         'finalChapterResolves',
         'connives',
@@ -512,6 +532,7 @@ describe('supported feature gate', () => {
         'roomFullyUnlocked',
         // D-513: "Whenever you scry".
         'scries',
+        'sourceDealsDamage',
         'state',
         'step',
         // Galadriel group 1: "Whenever you surveil".
@@ -589,6 +610,8 @@ describe('supported feature gate', () => {
       'entersBattlefieldFromYourGraveyard',
       // Exit from Exile precon (issue 168): "a land you control enters from exile".
       'entersBattlefieldFromExile',
+      // The Lost and the Damned: "a land you control enters from anywhere other than your hand".
+      'entersBattlefieldNotFromYourHand',
       'leftGraveyardDuringYourTurn',
       // Szarel, Genesis Shepherd: "Whenever you sacrifice another nontoken permanent during your turn".
       'sacrificedDuringYourTurn',

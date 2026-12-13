@@ -59,6 +59,7 @@ const PLAIN_CONDITIONS: readonly Condition['kind'][] = [
   'thisEnteredThisTurn', // D-423: the turn log
   'counterPutOnThisThisTurn', // CR 122.6: the turn log
   'thisMonstrous', // CR 701.37b: the designation, which no layer changes
+  'thisRenowned', // CR 702.112b: the designation, which no layer changes
   'playerDealtDamage',
   'lifeGainedThisTurn',
   'lifeGainedAndLostThisTurn',
@@ -314,11 +315,21 @@ function walk(c: Condition, path: string, out: AstIssue[]): void {
       }
       return;
     }
+    case 'cardsInGraveyard': // D-229: the cards in a zone, which no layer changes
+      if (c.filter !== undefined) {
+        issue(
+          out,
+          `${path}.filter`,
+          "a static ability's condition counts every card of a graveyard, not a kind of card: it would read characteristics (CR 613.8)",
+        );
+      }
+      return;
     case 'yourTurn': // D-206: the active player, which no layer changes
     case 'sacrificedThisTurn': // CR 701.21a: the turn log, which no layer changes
     case 'thisEnteredThisTurn': // D-423: the turn log, which no layer changes
     case 'counterPutOnThisThisTurn': // CR 122.6 (Beast, Erudite Aerialist): the turn log, which no layer changes
     case 'thisMonstrous': // CR 701.37b: the designation, which no layer changes
+    case 'thisRenowned': // CR 702.112b: the designation, which no layer changes
     case 'controlCommander':
     case 'lifeTotal':
     case 'lifeBelowHalfStarting': // CR 119.1: the seats' life totals, which no layer changes
@@ -330,7 +341,6 @@ function walk(c: Condition, path: string, out: AstIssue[]): void {
     case 'thisAttackedThisTurn': // CR 508.1 (Agent Frank Horrigan): the turn log, which no layer changes
     case 'lifeGainedAndLostThisTurn': // D-593: both turn-log reads
     case 'castFromGraveyardThisTurn': // Issue 159: the turn log, which no layer changes
-    case 'cardsInGraveyard': // D-229: the cards in a zone, which no layer changes
     case 'cardsInLibrary': // D-331: the cards in a zone, which no layer changes
     case 'chosenOption': // D-151: what the permanent chose as it entered
     case 'paired': // D-286: the pair, read from the object table and no characteristic (`rules/pairing.ts`)
@@ -440,6 +450,12 @@ export function checkStaticCondition(
     checkCondition(condition, `${path}.condition`, out);
     return;
   }
+  // Convergence of Dominion (CR 611.3a, 601.2f): "As long as you control your commander, activated abilities of cards in your graveyard cost {2} less to activate": read as the ability is
+  // activated (`rules/activate-adjust.ts`, with `staticConditionHolds`), which no layer changes. Only the reduction of the abilities of objects `objects` names.
+  if (s?.kind === 'abilityCostReduction' && s.abilities === 'ofObjects') {
+    checkCondition(condition, `${path}.condition`, out);
+    return;
+  }
   // CR 702.187b (Mayhem): "As long as you discarded this card this turn, you may cast it from your graveyard": the card's own permission, read as the spell is cast (`rules/legality.ts`,
   // with `evaluateCondition`) from the turn log, which no layer changes.
   if (s?.kind === 'castFromGraveyard' && condition?.kind === 'thisDiscardedThisTurn') {
@@ -536,6 +552,20 @@ export function checkStaticCondition(
         out,
         `${path}.condition`,
         'a grantFlashbackToGraveyardCards static ability takes only the condition yourTurn',
+      );
+      return;
+    }
+    checkCondition(condition, `${path}.condition`, out);
+    return;
+  }
+  // CR 611.3a, 613.8 (Abaddon the Despoiler): "During your turn, spells you cast from your hand ... have cascade": read as the spell is looked at (`spellGrantsOn` in
+  // `rules/derive-statics.ts`), which no layer changes. Only the controller's own turn.
+  if (s?.kind === 'grantKeywordToSpells') {
+    if (kindOf(condition) !== 'yourTurn') {
+      issue(
+        out,
+        `${path}.condition`,
+        'a grantKeywordToSpells static ability takes only the condition yourTurn',
       );
       return;
     }

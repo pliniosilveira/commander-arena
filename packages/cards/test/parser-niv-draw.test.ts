@@ -98,7 +98,6 @@ describe('"As long as there are no cards in your library, ~ has base power and t
   test.each([
     'As long as there are no creature cards in your library, ~ has flying.',
     "As long as there are no cards in an opponent's library, ~ has flying.",
-    'As long as there are three or more cards in your library, ~ has flying.',
     'As long as there are no cards in your graveyard, ~ has flying.',
   ])('another wording is dropped, never half read (SYNTHETIC): %s', (text) => {
     expect(dropped(text, 'creature').reason).toBe('unrecognised');

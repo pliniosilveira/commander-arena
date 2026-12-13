@@ -52,4 +52,53 @@ export const STATIC_GRAVEYARD_CARDS_CANT_BE_TARGETED = defineRule<IrStatic>({
   },
 });
 
-export const GRAVEYARD_UNTARGETABLE_STATIC_RULES = [STATIC_GRAVEYARD_CARDS_CANT_BE_TARGETED];
+/**
+ * `static.attached-cant-be-targeted-by-opponents`: "Enchanted creature can't be the target of spells or abilities your opponents control." (Shielding Plax; CR 115.1, 303.4b, 604.1: while the
+ * Aura is attached, the spells and abilities of the opponents of its controller can't target the creature). One whole line. Not read: another host or "equipped", only spells or only
+ * abilities, "you" or "each opponent" instead of "your opponents", a duration or condition, no period.
+ */
+export const STATIC_ATTACHED_CANT_BE_TARGETED_BY_OPPONENTS = defineRule<IrStatic>({
+  id: 'static.attached-cant-be-targeted-by-opponents',
+  family: 'static',
+  leading: ['enchanted', 'equipped'],
+  cites: ['CR 115.1 (Targets)', 'CR 303.4b (Auras)', 'CR 604.1 (Handling Static Abilities)'],
+  examples: [
+    "Enchanted creature can't be the target of spells or abilities your opponents control.",
+    'Enchanted creature can\u2019t be the target of spells or abilities your opponents control.',
+    "Equipped creature can't be the target of spells or abilities your opponents control.",
+  ],
+  rejects: [
+    "Enchanted creature can't be the target of spells or abilities your opponents control",
+    "Enchanted creature can't be the target of spells your opponents control.",
+    "Enchanted creature can't be the target of abilities your opponents control.",
+    "Enchanted creature can't be the target of spells or abilities.",
+    "Enchanted creature can't be the target of spells or abilities you control.",
+    "Enchanted land can't be the target of spells or abilities your opponents control.",
+    "Enchanted creature can't be the target of spells or abilities your opponents control this turn.",
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        /(?:enchanted|equipped) creature can['\u2019]t be the target of spells or abilities your opponents control\./iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const id = 'static.attached-cant-be-targeted-by-opponents';
+    return {
+      ok: true,
+      value: staticOf(
+        id,
+        subjectNoun('self', '~', r.value.span, id),
+        [{ kind: 'attachedCantBeTargetedByOpponents' }],
+        pos,
+        r.pos,
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
+export const GRAVEYARD_UNTARGETABLE_STATIC_RULES = [
+  STATIC_GRAVEYARD_CARDS_CANT_BE_TARGETED,
+  STATIC_ATTACHED_CANT_BE_TARGETED_BY_OPPONENTS,
+];

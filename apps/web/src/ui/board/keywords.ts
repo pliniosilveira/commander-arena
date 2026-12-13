@@ -45,6 +45,7 @@ const LABELS: Readonly<Record<string, readonly [short: string, full: string]>> =
   fear: ['Fear', 'Fear'],
   intimidate: ['Int', 'Intimidate'],
   shadow: ['Shd', 'Shadow'],
+  horsemanship: ['Hrs', 'Horsemanship'],
   landwalk: ['Lw', 'Landwalk'],
   // Keyword batch 1 (D-104, D-110).
   changeling: ['Chg', 'Changeling'],
@@ -62,6 +63,12 @@ const LABELS: Readonly<Record<string, readonly [short: string, full: string]>> =
   mobilize: ['Mob', 'Mobilize'],
   fabricate: ['Fab', 'Fabricate'],
   afterlife: ['Aft', 'Afterlife'],
+  soulshift: ['Sft', 'Soulshift'],
+  modular: ['Mod', 'Modular'],
+  fading: ['Fad', 'Fading'],
+  rampage: ['Rmp', 'Rampage'],
+  ingest: ['Ing', 'Ingest'],
+  renown: ['Rnw', 'Renown'],
   graft: ['Grf', 'Graft'],
   bloodthirst: ['Bth', 'Bloodthirst'],
   backup: ['Bkp', 'Backup'],
@@ -207,6 +214,14 @@ const PARAMETERIZED: Readonly<
   // "Fabricate 2": one chip per instance (CR 702.123b).
   fabricate: (text) => numbered(text, 'Fabricate', 'Fab'),
   afterlife: (text) => numbered(text, 'Afterlife', 'Aft'),
+  // "Soulshift 3" and "Modular 2": one chip per instance (CR 702.46b, 702.43b).
+  soulshift: (text) => numbered(text, 'Soulshift', 'Sft'),
+  modular: (text) => numbered(text, 'Modular', 'Mod'),
+  // "Fading 4" and "Rampage 2": one chip per instance (CR 702.32b, 702.23c).
+  fading: (text) => numbered(text, 'Fading', 'Fad'),
+  rampage: (text) => numbered(text, 'Rampage', 'Rmp'),
+  // "Renown 1": one chip per instance (CR 702.112a: each triggers separately).
+  renown: (text) => numbered(text, 'Renown', 'Rnw'),
   // "Graft 3": one chip per instance (CR 702.58b).
   graft: (text) => numbered(text, 'Graft', 'Grf'),
   // "Bloodthirst 2": one chip per instance (CR 702.54c).
@@ -345,6 +360,7 @@ const RESTRICTIONS: Readonly<Record<Restriction, readonly [short: string, full: 
     "Can't attack a player it has already attacked this turn",
   ],
   cantBeBlockedExceptByThreeOrMore: ['Unbl3', "Can't be blocked except by three or more creatures"],
+  cantBeBlockedExceptBySixOrMore: ['Unbl6', "Can't be blocked except by six or more creatures"],
   cantBeBlockedByMoreThanOne: ['Blk≤1', "Can't be blocked by more than one creature"],
   attacksEachCombat: ['Atk!', 'Attacks each combat'],
   attacksOpponentWithMostLife: ['Atk!', 'Attacks the opponent with the most life'],

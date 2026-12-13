@@ -76,7 +76,7 @@ export interface GrantedEnergy {
 
 /**
  * The energy a static ability of a permanent lets `seat` pay rather than the mana cost of `spell` (`grantEnergyAlternative`, issue 105, CR 118.9, 107.14), or null. For a permanent
- * spell cast from the zone the grant names (the hand unless it says "from exile", Tlincalli Hunter); the permanent that gives the least decides when several do, and a grant "once each
+ * spell cast from the zone the grant names ("from exile", Tlincalli Hunter; "from your hand", Darksteel Monolith; any zone it is cast from when none is named); the permanent that gives the least decides when several do, and a grant "once each
  * turn" gives nothing once its permanent has been used this turn (CR 601.2b). The caster must also have the counters (`canPaySpellCost`).
  */
 export function energyGrantFor(
@@ -104,7 +104,8 @@ export function energyGrantFor(
     if (source.alt.kind !== 'energy') continue;
     // A grant is for permanent spells unless it says it is for spells of any kind (`anySpell`, Darksteel Monolith's colorless spells).
     if (source.alt.anySpell !== true && !isPermanentSpell) continue;
-    if ((source.alt.from ?? 'hand') !== zone) continue;
+    // A grant that names no zone is for the spell wherever it is cast from (CR 601.2a, 118.9): "spells you cast".
+    if (source.alt.from !== undefined && source.alt.from !== zone) continue;
     if (controllerOf(state, source.object) !== seat) continue;
     if (
       source.alt.oncePerTurn === true &&

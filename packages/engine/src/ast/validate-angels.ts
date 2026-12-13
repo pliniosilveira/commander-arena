@@ -40,12 +40,16 @@ export function checkAngelsTrigger(t: Trigger, path: string, out: AstIssue[]): b
   switch (t?.kind) {
     case 'lifeGained':
     case 'investigated':
+    case 'energyGained':
     case 'lifeLost':
       if (!isOneOf(t.who, ['you', 'opponent', 'any'])) {
         issue(out, `${path}.who`, `unknown player ${String(t.who)}`);
       }
-      if (t.firstEachTurn !== undefined && t.firstEachTurn !== true) {
+      if (t.kind !== 'energyGained' && t.firstEachTurn !== undefined && t.firstEachTurn !== true) {
         issue(out, `${path}.firstEachTurn`, 'firstEachTurn must be true when present');
+      }
+      if (t.kind === 'energyGained' && t.duringTurn !== undefined && t.duringTurn !== 'you') {
+        issue(out, `${path}.duringTurn`, 'duringTurn must be "you" when present');
       }
       if (t.kind === 'lifeLost' && t.duringTheirTurn !== undefined) {
         if (t.duringTheirTurn !== true) {
@@ -348,6 +352,7 @@ export function checkAngelsTrigger(t: Trigger, path: string, out: AstIssue[]): b
               f.attackingOpponents !== undefined ||
               f.attackingOrBlocking !== undefined ||
               f.blocking !== undefined ||
+              f.blockingAttached !== undefined ||
               f.unblocked !== undefined,
           )
         ) {
@@ -402,6 +407,9 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
       if (!isCount(r.amount) || r.amount < 1) {
         issue(out, `${path}.amount`, 'the extra energy is a positive whole number');
       }
+      return true;
+    case 'lifeGainToLoss':
+      if (r.players !== 'opponents') issue(out, `${path}.players`, 'players must be opponents');
       return true;
     case 'lifeGainDouble':
     case 'proliferateDouble':
@@ -565,6 +573,19 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
       // D-332: the draw of the controller; the condition is read as it would happen, for the controller, with nothing else.
       if (r.while !== undefined) checkPlainCondition(r.while, `${path}.while`, out);
       return true;
+    case 'emptyLibraryDrawReturn': {
+      // Out of the Tombs (CR 614.1a, 614.11): the cards of the graveyard of the controller that the filter matches; the filter names kinds of card only.
+      checkFilter(r.filter, `${path}.filter`, out);
+      const f = r.filter;
+      if (f?.zone !== undefined || f?.controller !== undefined || f?.owner !== undefined) {
+        issue(
+          out,
+          `${path}.filter`,
+          'the cards are those of the graveyard of the controller: no zone, controller or owner',
+        );
+      }
+      return true;
+    }
     case 'keepOneLoyalty': {
       // CR 614.1a, 120.3c (Deification): the planeswalkers the controller controls, and an "as long as" the engine reads as the damage is dealt.
       checkFilter(r.planeswalkers, `${path}.planeswalkers`, out);
@@ -689,6 +710,21 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
       if (s.giveEachPlayerPerRemoved !== undefined && s.giveEachPlayerPerRemoved !== 'rad') {
         issue(out, `${path}.giveEachPlayerPerRemoved`, 'giveEachPlayerPerRemoved is "rad"');
       }
+      if (s.giveControlToOpponent !== undefined) {
+        if (s.giveControlToOpponent !== true) {
+          issue(out, `${path}.giveControlToOpponent`, 'giveControlToOpponent is true or absent');
+        }
+        if (kindOf(s.subject) !== 'this') {
+          issue(out, `${path}.giveControlToOpponent`, 'only the permanent itself gives control');
+        }
+        if (s.removeCounter !== undefined || s.countersPrevented !== undefined) {
+          issue(
+            out,
+            `${path}.giveControlToOpponent`,
+            'a prevention gives control, or removes or puts counters, not both',
+          );
+        }
+      }
       if (s.countersPrevented !== undefined) {
         if (!isOneOf(s.countersPrevented, ['+1/+1', '-1/-1'])) {
           issue(
@@ -811,6 +847,7 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
       return true;
     case 'playerHexproof':
     case 'cantLoseGame':
+    case 'opponentsMustAttack':
     case 'opponentsCantWin':
     case 'opponentsSkipExtraTurns': // CR 614.10: no field
     case 'playersSkipExtraTurns': // CR 614.10: no field

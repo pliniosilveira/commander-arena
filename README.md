@@ -31,22 +31,21 @@ What exists today:
 
 - **The rules.** The stack, the turn structure and combat, triggered, activated and static abilities, replacement and prevention effects, tokens, copies, the common keywords, commander tax and commander damage, and split, Adventure, double-faced, meld and Saga cards.
 - **The opponents.** The built-in AI plans its attacks and blocks by looking ahead, plans its mana and holds instants for a good moment. If you have an Anthropic API key, Claude can plan the opponents' turns instead (see below).
-- **Challenges.** Face a prepared opponent at Easy, Medium or Hard; at the harder levels the opponent starts the game with emblems that help it.
 - **The table.** Every player's battlefield is a mat in their colour on one table that you move over, so cards always keep their full size: a full mat grows instead. Its battlefield is outlined in zones (creatures, artifacts and enchantments, lands), and its info column, at the outer edge of the mat, holds the life, the command zone, with the commander's card, its tax and the commander damage it dealt, and the library, graveyard and exile as piles of cards; an empty graveyard or exile keeps its place. While you choose an opponent (a target, the player an attack goes to), a click anywhere on their ground chooses them. Every step of the turn is in a bar above your hand. Your hand, a large card preview, the stack with arrows to what each spell targets, red arrows from each attacker to the player or planeswalker it attacks (faint once blocked; click an attacker, then a player or planeswalker to aim it on its own, Shift-click to send every attacker there; with many attackers, the attack panel sets how many go at each one), a game log, and a question on screen for every decision the rules ask of you. Auras and Equipment lie behind the card they are attached to, shifted to the side so half of each shows. When a card in your exile can be played, a **Play from exile** button opens the pile. Cards and tokens show their real pictures, and every card is framed in its colours (a land in the colours of its mana).
 - **Joke of the day.** A short Magic joke at the foot of the start screen, a different one at random each time the page loads. Contributors add them: one joke per file in `apps/web/src/jokes/`, at most 366.
 - **Optional sign-in.** Sign in with Google, Discord or GitHub to keep your saved decks on all your devices; your name then shows on your side of the table. Nothing else changes, and the game works the same without an account. The [privacy page](https://commander-arena.party/privacy.html) says what is stored and how to delete it.
 - **Play with friends.** Signed in, make a table and send its link; friends need no account. Up to four players, with or without AI players. The lobby shows who is connected and lets you set the turn order, remove a player and play again with the same friends after a game. A player whose page reloads or loses its connection gets their seat back, the host included.
-- **One hundred and ten ready-made decks**, listed below. You can switch off the ones you don't want offered.
+- **One hundred and eighteen ready-made decks**, listed below. You can switch off the ones you don't want offered.
 
 What does not exist yet: games with more than four players, an opponent that plans several turns ahead, and animation beyond combat damage, deaths and dice rolls. `docs/ROADMAP.md` has the full list.
 
 ## How to start a game
 
 1. Open the game with the link above.
-2. Under **Play a game**, choose the number of opponents (1, 2 or 3).
+2. Under **Play solo**, choose the number of opponents (1, 2 or 3).
 3. Press **Start game**, then pick a deck for you and one for each opponent (or press one of the **Random** buttons).
 
-For a prepared opponent instead, pick a level under **Challenges**, then your deck and the challenge.
+The free first mulligan, the opponent (built-in AI or Claude), your account, the theme and the seed of the next game are on the **Settings** screen, under the start screen's **Settings** button.
 
 The ready-made decks work without any setup:
 
@@ -162,6 +161,15 @@ The ready-made decks work without any setup:
 | Forces of the Imperium | A Commander precon led by Inquisitor Greyfax. |
 | Riveteer Rampage | A Commander precon led by Henzie "Toolbox" Torre. |
 | Land's Wrath | A Commander precon led by Obuun, Mul Daya Ancestor. |
+| Necron Dynasties | A Commander precon led by Szarekh, the Silent King. |
+| Aura of Courage | A Commander precon led by Galea, Kindler of Hope. |
+| Spirit Squadron | A Commander precon led by Millicent, Restless Revenant. |
+| Buckle Up | A Commander precon led by Kotori, Pilot Prodigy. |
+| Coven Counters | A Commander precon led by Leinore, Autumn Sovereign. |
+| The Ruinous Powers | A Commander precon led by Abaddon the Despoiler. |
+| Prismari Performance | A Commander precon led by Zaffai, Thunder Conductor. |
+| Science! | A Commander precon led by Dr. Madison Li. |
+| Tyranid Swarm | A Commander precon led by The Swarmlord. |
 
 ## Playing with your own deck
 
@@ -187,7 +195,7 @@ Your imported decks are saved in your browser and appear on the **My decks** pag
 
 If the opponent makes a move you think is a mistake, press **That was a dumb move** in the log: it opens a GitHub issue with a replay of the game for you to submit, so the AI can learn from it.
 
-Every finished game is kept on your device only, in this browser (the last 200 games, up to 10 MB). **Help us improve the AI**, at the foot of the menu, can delete them or share them all: it downloads one file and opens a GitHub issue to drag it into. The file holds every move and every decklist of those games, and it becomes public once the issue is submitted; GitHub needs an account.
+Every finished game is kept on your device only, in this browser (the last 200 games, up to 10 MB).
 
 The game passes for you when there is nothing to decide, and it always stops to show you an opponent's spell before it happens. **Settings** has the theme, text size, animation speed, the turn sound (a short chime when a turn starts, on by default), where the game stops, and Concede.
 
@@ -195,8 +203,8 @@ The game passes for you when there is nothing to decide, and it always stops to 
 
 The built-in AI is the main way to play. If you have an Anthropic API key, Claude can be your opponent instead:
 
-1. On the start screen, press the small link **Play against Claude (your API key)**. The **Claude opponent** page says how to get a key, step by step, with a rough cost per game.
-2. Paste your key and save it. From then on, **Play a game** offers **Built-in AI** or **Claude** as the opponent.
+1. On the start screen, open **Settings** and press the small link **Play against Claude (your API key)** under **Opponents**. The **Claude opponent** page says how to get a key, step by step, with a rough cost per game.
+2. Paste your key and save it. From then on, **Settings** offers **Built-in AI** or **Claude** as the opponent, under **Opponents**.
 
 How it works: Claude plans each opponent's turn and the built-in AI carries the plan out. Claude Haiku checks whether a plan still holds, Claude Sonnet makes the plans (and decides the mulligan), and Claude Opus is asked only when a turn may decide the game; you can choose one model for everything instead. With several opponents, each has its own plan.
 

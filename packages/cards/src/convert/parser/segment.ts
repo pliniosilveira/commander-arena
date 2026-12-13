@@ -14,6 +14,7 @@
  * (proposal section 8, first risk).
  */
 import type { Span } from './ir/types';
+import { REVEAL_HAND_CHOOSE_SOURCE } from './reveal-hand-filters';
 import { CHAPTER_PREFIX } from './roman';
 import { ASSIMILATE_TRIPLE_JOINS } from './segment-assimilate';
 import {
@@ -22,7 +23,14 @@ import {
 } from './segment-avengers-statics';
 import { COUNTER_BLITZ_C_JOINS } from './segment-counter-blitz-c';
 import { COUNTER_BLITZ_E_SEARCH_JOIN } from './segment-counter-blitz-e';
-import { CHOOSE_TARGET_CREATURE, WHEN_THAT_CREATURE_DIES_RETURN } from './segment-counter-group-a';
+import {
+  CHOOSE_ANOTHER_ARTIFACT_CREATURE,
+  CHOOSE_LAND_YOU_CONTROL,
+  CHOOSE_TARGET_CREATURE,
+  THEN_SEARCH_SAME_NAME_AS_CHOSEN_LAND,
+  WHEN_THAT_CREATURE_DIES_RETURN,
+  WHEN_THAT_CREATURE_DIES_RETURN_TAPPED,
+} from './segment-counter-group-a';
 import {
   PEACE_OFFERING_PAIR_JOINS,
   PEACE_OFFERING_QUAD_JOINS,
@@ -36,6 +44,7 @@ import {
 import { REVEAL_UNTIL_TRIPLE_JOINS } from './segment-reveal-until';
 import { SEARCH_INSTEAD_TRIPLE_JOINS } from './segment-search-instead';
 import { SEARCH_SPLIT_REST_JOIN } from './segment-search-rest';
+import { SECRET_NUMBERS_PAIR_JOINS } from './segment-secret-numbers';
 import { SUSPEND_GRANT_PAIR_JOINS, SUSPEND_GRANT_TRIPLE_JOINS } from './segment-suspend-grant';
 
 export type FaceKind = 'spell' | 'permanent';
@@ -101,7 +110,7 @@ const EXERT_LEAD =
   /^(?:if (?:~|this creature) hasn['’]t been exerted this turn, )?you may exert (?:~|this creature|it) as it attacks\. when you do, /i;
 /** "When you next cast an instant or sorcery spell this turn, " (D-336) and "When you cast your next instant or sorcery spell this turn, " (Twinferno): the lead of a sentence that creates a delayed triggered ability. */
 const DELAYED_CAST_LEAD =
-  /^when you (?:next cast an? [^,.]+ spell|cast your next [^,.]+ spell|next cast an instant spell, cast a sorcery spell, or activate a loyalty ability) this turn, /i;
+  /^when you (?:next cast an? (?:[^,.]+ )?spell|cast your next (?:[^,.]+ )?spell|next cast an instant spell, cast a sorcery spell, or activate a loyalty ability) this turn, /i;
 /** "Whenever one or more creatures you control deal combat damage to one or more players this turn, " (Forth Eorlingas!, CR 603.7): the lead of a spell's sentence that creates a delayed triggered ability for the turn. */
 const DELAYED_COMBAT_BATCH_LEAD =
   /^whenever one or more creatures you control deal combat damage to one or more players this turn, /i;
@@ -188,9 +197,10 @@ const CHOSEN_CAST_RIDER =
 /**
  * "Once during each of your turns, you may cast an instant or sorcery spell from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead." (Kess,
  * Dissident Mage, CR 601.2a, 614.1a): the rider belongs to the permission the first sentence gives (`static.graveyard-play-once-each-turn`), not to a replacement effect of the permanent.
+ * The same rider after "You may cast instant and sorcery spells from your graveyard." (the emblem of Jaya Ballard, `static.graveyard-play-unlimited`).
  */
 const GRAVEYARD_PLAY_RIDER =
-  /^once during each of your turns, you may cast [^.,:]+ spell from your graveyard\. if a spell cast this way would be put into your graveyard, exile it instead\.$/i;
+  /^(?:once during each of your turns, you may cast [^.,:]+ spell|you may cast instant and sorcery spells) from your graveyard\. if a spell cast this way would be put into your graveyard, exile it instead\.$/i;
 
 function isOpenQuote(c: string): boolean {
   return c === '"' || c === '“';
@@ -705,6 +715,13 @@ const ATTACKS_THAT_PLAYER_THIS_COMBAT = /^~ attacks that player this combat if a
 const EACH_PLAYER_ROLLS_D = /(?:^|, )each player rolls a d\d+\.$/i;
 const IF_OPPONENTS_HIGHEST_CANT_ATTACK =
   /^if one or more opponents had the highest result, ~ can['’]t attack those players or planeswalkers they control this combat\.$/i;
+/**
+ * "Flip a coin for each opponent you have. For each flip you win, draw a card. For each flip you lose, ~ deals 3 damage to that player." (Mutalith Vortex Beast, CR 705.2, 101.4): the flip
+ * for each opponent and what a won and a lost flip do, one instruction (`effect.flip-coin-each-opponent`); the first sentence may follow the comma of a trigger.
+ */
+const FLIP_COIN_FOR_EACH_OPPONENT = /(?:^|, )flip a coin for each opponent you have\.$/i;
+const FOR_EACH_FLIP_YOU_WIN = /^for each flip you win, [^.]*\.$/i;
+const FOR_EACH_FLIP_YOU_LOSE = /^for each flip you lose, [^.]*\.$/i;
 const CANT_CHOOSE_TAP_IT = /^if you can['’]t choose an opponent this way, tap ~\.$/i;
 /**
  * "Mill a card and choose an opponent at random. ~ attacks that player this combat if able." (Ursine Monstrosity, CR 508.1d): the choice may follow a comma, "and" or nothing, and
@@ -765,6 +782,14 @@ const SPEND_ONLY_SPELLS_SENTENCE = /^spend this mana only to cast spells\.$/i;
 const SHARE_KEYWORD_SENTENCE =
   /^(?:(?:when|whenever|at) [^,.]*, )?creatures you control gain [^.]* until end of turn if a creature you control has [^.]*\.$/i;
 const THE_SAME_IS_TRUE_SENTENCE = /^the same is true for [^.]*\.$/i;
+/**
+ * "Return up to X target artifact and/or non-Aura enchantment cards each with mana value X or less from your graveyard to the battlefield. If X is 6 or more, those permanents are 4/4
+ * creatures in addition to their other types." (Dance of the Manse, CR 205.1b, 613.4b): the second sentence says what the permanents the first returns are, so the two are read as one
+ * instruction (`effect.return-as-creatures-if-x`).
+ */
+const RETURN_TO_BATTLEFIELD_SENTENCE = /^return [^.]* to the battlefield\.$/i;
+const IF_X_THOSE_ARE_CREATURES_SENTENCE =
+  /^if x is \d+ or more, those permanents are \d+\/\d+ creatures in addition to their other types\.$/i;
 const MANA_STAYS_SENTENCE =
   /^until end of turn, you don['’]t lose this mana as steps and phases end\.$/i;
 /** Avatar Roku, Firebender (CR 500.5a, 106.4): the same for the steps of combat, "Until end of combat, you don't lose this mana as steps end." */
@@ -971,6 +996,8 @@ const PUT_THOSE_CARDS_SHUFFLE_REST =
  */
 const SEARCH_UP_TO_X_FIRST = /^search your library for up to X [^.,]*, where X is [^.]*\.$/i;
 const REVEAL_THOSE_PUT_SHUFFLE = /^reveal those cards, put them into your hand, then shuffle\.$/i;
+/** "... Put those cards onto the battlefield tapped, then shuffle." (Celebrate the Harvest): the put after the definition of X, kept with the search the same way. */
+const PUT_THOSE_TAPPED_SHUFFLE = /^put those cards onto the battlefield tapped, then shuffle\.$/i;
 /**
  * "~ deals 3 damage to target creature or planeswalker. If a permanent dealt damage this way would die this turn, exile it instead." (Chandra, Awakened Inferno, CR 614.1a): the damage
  * and the replacement of what it kills are one instruction, kept together for `effect.damage-exile-if-dies`.
@@ -978,6 +1005,13 @@ const REVEAL_THOSE_PUT_SHUFFLE = /^reveal those cards, put them into your hand, 
 const DEALS_DAMAGE_TO_TARGET = /^~ deals [^.]* damage to target [^.]*\.$/i;
 const EXILE_IF_WOULD_DIE_THIS_TURN =
   /^if (?:a permanent dealt damage this way|that (?:creature|permanent)) would die this turn, exile it instead\.$/i;
+/**
+ * "~ fights up to one target creature an opponent controls. If that creature would die this turn, exile it instead." (Mawloc, CR 701.14, 614.1a): the fight and the replacement of the creature
+ * fought are one instruction, kept together for `effect.fight-exile-if-dies`.
+ */
+const FIGHTS_TARGET = /^[^.]* fights [^.]*target [^.]*\.$/i;
+const EXILE_IF_THAT_WOULD_DIE_THIS_TURN =
+  /^if that creature would die this turn, exile it instead\.$/i;
 const IF_YOU_DONT_HAND = /^if you don['’]t, put it into your hand\.$/i;
 
 /**
@@ -1047,6 +1081,15 @@ const WHEN_NONLAND_EXILED =
 const EACH_PLAYER_REVEALS_TOP = /^each player reveals the top card of their library\.$/i;
 const FOR_EACH_NONLAND_REVEALED_TOKEN =
   /^for each nonland card revealed this way, you create [^.]*\.$/i;
+/**
+ * "Each player reveals the top card of their library. For each creature card revealed this way, create a token that's a copy of that card, except it's 1/1, ... If no creature cards were
+ * revealed this way, return ~ to its owner's hand." (Haunting Imitation, CR 701.20a, 608.2c): the second and the third sentence count the cards the first one revealed, so the three are read
+ * as one instruction.
+ */
+const FOR_EACH_CREATURE_REVEALED_COPY =
+  /^for each creature card revealed this way, create a token that['’]s a copy of that card, except [^.]*\.$/i;
+const IF_NO_CREATURE_REVEALED_RETURN =
+  /^if no creature cards were revealed this way, return ~ to its owner['’]s hand\.$/i;
 
 /**
  * "For each player, you choose from among the permanents that player controls an artifact, a creature, an enchantment, and a planeswalker. Then each player sacrifices all other
@@ -1087,6 +1130,14 @@ const THAT_OPPONENT_MAY_PAY_HAND =
   /(?:^|, )that opponent may pay \{X\}, where X is the number of cards in their hand\.$/i;
 const IF_THEY_DONT_CANT_ATTACK_YOU_COMBAT =
   /^if they don['’]t, they can['’]t attack you this combat\.$/i;
+/**
+ * "At the beginning of combat on enchanted opponent's turn, that player may pay {1} for each artifact they control. If they don't, creatures can't attack this combat." (Overencumbered,
+ * CR 118.12a, 508.1a): the same pair of sentences, read as one instruction (`effect.pay-count-or-cant-attack`).
+ */
+const THAT_PLAYER_MAY_PAY_COUNT =
+  /(?:^|, )that player may pay \{1\} for each [a-z]+ they control\.$/i;
+const IF_THEY_DONT_CREATURES_CANT_ATTACK_COMBAT =
+  /^if they don['’]t, creatures can['’]t attack this combat\.$/i;
 const IF_THEY_DONT_CANT_ATTACK =
   /^if they don['’]t, creatures they control can['’]t attack [\p{L}]+ you control this turn\.$/iu;
 
@@ -1113,6 +1164,8 @@ const FOR_EACH_OPPONENT_CHOOSE =
 const DESTROY_THE_CHOSEN_PERMANENTS = /^destroy the chosen permanents\.$/i;
 /** "... choose a creature with the greatest power among creatures that player controls. Destroy those creatures." (Highcliff Felidar, CR 608.2d): the destruction of the creatures just chosen. */
 const DESTROY_THOSE_CREATURES = /^destroy those creatures\.$/i;
+/** "... choose a nonland permanent that player controls. Destroy one of them chosen at random." (Chaos Defiler, CR 608.2d, 701.8): the destruction of one of the permanents just chosen. */
+const DESTROY_ONE_OF_THEM_AT_RANDOM = /^destroy one of them chosen at random\.$/i;
 
 /**
  * "For each opponent, choose up to one target artifact or enchantment that player controls. For each permanent chosen this way, its controller may exile it. Then if one or more of the chosen
@@ -1233,6 +1286,13 @@ const MAY_CAST_FROM_YOUR_GRAVEYARD =
   /(?:^|, )you may cast target [^.,]* cards? from your graveyard (?:this turn|until end of turn)\.$/i;
 const EXILE_THAT_SPELL_INSTEAD_YOUR =
   /^if that spell would be put into your graveyard, exile it instead\.$/i;
+/**
+ * "When this creature enters, you may cast an instant or sorcery spell with mana value less than or equal to the number of Spirits you control from a graveyard without paying its mana
+ * cost. If that spell would be put into a graveyard, exile it instead." (issue 178, Spectral Arcanist, CR 118.9, 614.1a): the second sentence is a rider of the cast the first one allows
+ * (`effect.cast-any-graveyard-spell-spirits-free`).
+ */
+const CAST_ANY_GRAVEYARD_SPELL_SPIRITS =
+  /(?:^|, )(?:you may )?cast an instant or sorcery spell with mana value less than or equal to the number of spirits you control from a graveyard without paying its mana cost\.$/i;
 /**
  * "When this creature enters, you may cast target instant or sorcery card with mana value 3 or less from your graveyard without paying its mana cost. If that spell would be put into your
  * graveyard, exile it instead." (issue 144, Goblin Dark-Dwellers, CR 118.9, 614.1a): the second sentence is a rider of the cast the first one allows (`effect.cast-own-graveyard-card-free`).
@@ -1529,6 +1589,16 @@ const THEN_THAT_PLAYER_PUTS_REST_BOTTOM =
   /^then that player puts the rest on the bottom of their library in a random order\.$/i;
 const MAY_CAST_INSTANT_SORCERY_FROM_AMONG =
   /^you may cast an instant or sorcery spell from among them without paying its mana cost\.$/i;
+/**
+ * "Exile the top X cards of your library. You may cast an instant or sorcery spell with mana value X or less from among them without paying its mana cost. Then put the exiled instant and
+ * sorcery cards that weren't cast this way into your hand and the rest on the bottom of your library in a random order." (Muse Vortex, CR 701.13, 608.2g, 118.9, 401.4): three sentences that
+ * are one instruction, kept together for `effect.exile-top-x-cast-free-split`.
+ */
+const EXILE_TOP_X_CARDS = /^exile the top X cards of your library\.$/i;
+const MAY_CAST_INSTANT_SORCERY_MV_X_FROM_AMONG =
+  /^you may cast an instant or sorcery spell with mana value X or less from among them without paying its mana cost\.$/i;
+const THEN_PUT_EXILED_INSTANTS_SORCERIES_HAND_REST_BOTTOM =
+  /^then put the exiled instant and sorcery cards that weren['’]t cast this way into your hand and the rest on the bottom of your library in a random order\.$/i;
 const FOR_EACH_REVEALED_THIS_WAY = /^for each [^.]*? card revealed this way, [^.]*\.$/i;
 /** "Otherwise, put that card into your hand." (Coiling Oracle, issue 310, CR 608.2c): the third sentence of the instruction of `REVEAL_TOP_CARD`, the card that is not of the kind goes into the hand. */
 const OTHERWISE_PUT_INTO_HAND =
@@ -1740,10 +1810,17 @@ const MAY_CAST_THAT_CARD_ENERGY =
 const MAY_CAST_THAT_CARD_LIFE =
   /^you may cast that card by paying life equal to the spell['’]s mana value rather than paying its mana cost\.$/i;
 /**
- * "Target opponent reveals their hand. You choose a nonland card from it. Exile that card." (Cruelclaw's Heist, issue 685, CR 701.20a, 402.3, 608.2d): "it" is the hand the first sentence
- * reveals and "that card" the one the second chooses, so the three sentences are one instruction (`effect.reveal-hand-choose-exile`).
+ * "Target opponent reveals their hand. You choose a nonland card from it. Exile that card." (Cruelclaw's Heist, issue 685) and "... That player discards that card." (Duress; CR 701.9,
+ * 701.13, 701.20a, 402.3, 608.2d): "it" is the hand the first sentence reveals and "that card" the one the second chooses, so the sentences are one instruction
+ * (`effect.reveal-hand-choose-exile`, `effect.reveal-hand-choose-discard`); the first may follow the comma of a trigger ("When this creature enters, ..."). The second names a kind of card and
+ * may limit its mana value (`reveal-hand-filters.ts`), and may end with "and exile that card" itself.
  */
-const REVEALS_THEIR_HAND = /^target (?:opponent|player) reveals their hand\.$/i;
+const REVEALS_THEIR_HAND = /(?:^|, )target (?:opponent|player) reveals their hand\.$/i;
+const YOU_CHOOSE_FROM_IT = new RegExp(`^${REVEAL_HAND_CHOOSE_SOURCE}\\.$`, 'i');
+const YOU_CHOOSE_FROM_IT_AND_EXILE = new RegExp(
+  `^${REVEAL_HAND_CHOOSE_SOURCE} and exile that card\\.$`,
+  'i',
+);
 /**
  * "Each opponent reveals their hand. For each opponent, exile a creature card they revealed this way until ~ leaves the battlefield." (Valki, God of Lies, issue 143, CR 701.20a, 608.2d, 610.3):
  * "they revealed this way" is the hand the first sentence reveals, so the two are one instruction (`effect.reveal-hands-exile-creature-until-leaves`; the first may follow the comma of a trigger).
@@ -1757,7 +1834,7 @@ const FOR_EACH_OPPONENT_EXILE_REVEALED_CREATURE =
  */
 const CHOOSE_LINKED_EXILE_MV_X = /^choose a creature card exiled with ~ with mana value X\.$/i;
 const BECOMES_A_COPY_OF_THAT_CARD = /^~ becomes a copy of that card\.$/i;
-const YOU_CHOOSE_NONLAND_FROM_IT = /^you choose a nonland card from it\.$/i;
+const THAT_PLAYER_DISCARDS_THAT_CARD = /^that player discards that card\.$/i;
 const EXILE_THAT_CARD = /^exile that card\.$/i;
 /**
  * "Choose an opponent at random. Exile the top card of that player's library." (The Ruinous Powers, issue 685, CR 101.4, 701.13): "that player" is the opponent the first sentence chooses, so
@@ -1833,6 +1910,13 @@ const PLAY_THE_EXILED_CARD_THIS_TURN = /^you may play the exiled card this turn\
 const EACH_PLAYER_CHOOSES_CREATURE_YOU_DONT_CONTROL =
   /^starting with the next opponent in turn order, each player chooses a creature you don['’]t control\.$/i;
 const DESTROY_THE_CHOSEN_CREATURES = /^destroy the chosen creatures\.$/i;
+/**
+ * "Starting with you, each player chooses a creature. Destroy each creature chosen this way." (The Horus Heresy, CR 101.4, 608.2d, 701.8): two sentences, one instruction
+ * (`effect.starting-with-you-each-player-chooses-destroy`).
+ */
+const STARTING_WITH_YOU_EACH_PLAYER_CHOOSES_CREATURE =
+  /^starting with you, each player chooses a creature\.$/i;
+const DESTROY_EACH_CREATURE_CHOSEN_THIS_WAY = /^destroy each creature chosen this way\.$/i;
 
 /**
  * "..., that player adds one mana of any type that land produced. Then that land deals 1 damage to that player." (Barbflare Gremlin, CR 605.1b, 605.4a): two sentences, one instruction
@@ -2045,6 +2129,17 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       i += 1;
       continue;
     }
+    // The Horus Heresy: each player's choice, the controller first, and the destruction of the creatures chosen.
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, STARTING_WITH_YOU_EACH_PLAYER_CHOOSES_CREATURE) &&
+      said(b, DESTROY_EACH_CREATURE_CHOSEN_THIS_WAY)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+      continue;
+    }
     // Florian, Voldaren Scion: the look by the life the opponents lost, the card exiled with the rest on the bottom, and the permission to play it this turn.
     if (
       a !== undefined &&
@@ -2153,17 +2248,27 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       i += 1;
       continue;
     }
-    // Cruelclaw's Heist (issue 685): the hand revealed, the card chosen from it and its exile are one instruction.
+    // Duress, Cruelclaw's Heist (CR 701.9, 701.13): the hand revealed, the card chosen from it and its discard or exile are one instruction; the choice may end with "and exile that card".
     if (
       a !== undefined &&
       b !== undefined &&
       c !== undefined &&
       said(a, REVEALS_THEIR_HAND) &&
-      said(b, YOU_CHOOSE_NONLAND_FROM_IT) &&
-      said(c, EXILE_THAT_CARD)
+      said(b, YOU_CHOOSE_FROM_IT) &&
+      (said(c, THAT_PLAYER_DISCARDS_THAT_CARD) || said(c, EXILE_THAT_CARD))
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;
+      continue;
+    }
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, REVEALS_THEIR_HAND) &&
+      said(b, YOU_CHOOSE_FROM_IT_AND_EXILE)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
       continue;
     }
     // Strago and Relm (issue 97): the exile until a card is found, the free cast of it and, when there is one, what a creature spell gains.
@@ -2493,6 +2598,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       a !== undefined &&
       c !== undefined &&
       said(a, EACH_PLAYER_REVEALS_TOP) &&
+      said(b, FOR_EACH_CREATURE_REVEALED_COPY) &&
+      said(c, IF_NO_CREATURE_REVEALED_RETURN)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, EACH_PLAYER_REVEALS_TOP) &&
       said(b, FOR_EACH_NONLAND_REVEALED_INVESTIGATE) &&
       said(c, THEN_EACH_PLAYER_DRAWS_A_CARD)
     ) {
@@ -2513,6 +2627,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, TARGET_PLAYER_EXILES_TOP_X_WHERE) &&
       said(b, MAY_CAST_INSTANT_SORCERY_FROM_AMONG) &&
       said(c, THEN_THAT_PLAYER_PUTS_REST_BOTTOM)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, EXILE_TOP_X_CARDS) &&
+      said(b, MAY_CAST_INSTANT_SORCERY_MV_X_FROM_AMONG) &&
+      said(c, THEN_PUT_EXILED_INSTANTS_SORCERIES_HAND_REST_BOTTOM)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;
@@ -2600,6 +2723,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     } else if (
       a !== undefined &&
       c !== undefined &&
+      said(a, FLIP_COIN_FOR_EACH_OPPONENT) &&
+      said(b, FOR_EACH_FLIP_YOU_WIN) &&
+      said(c, FOR_EACH_FLIP_YOU_LOSE)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      a !== undefined &&
+      c !== undefined &&
       said(a, CHOOSE_OPPONENT_AT_RANDOM) &&
       said(b, ATTACKS_THAT_PLAYER_THIS_COMBAT) &&
       said(c, CANT_CHOOSE_TAP_IT)
@@ -2653,6 +2785,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, OPPONENT_CHOOSES_EXILED) && said(b, PUT_THAT_CARD_BOTTOM_RETURN_OTHER)) ||
         (said(a, FOR_EACH_OPPONENT_CHOOSE) && said(b, DESTROY_THE_CHOSEN_PERMANENTS)) ||
         (said(a, FOR_EACH_OPPONENT_CHOOSE) && said(b, DESTROY_THOSE_CREATURES)) ||
+        (said(a, FOR_EACH_OPPONENT_CHOOSE) && said(b, DESTROY_ONE_OF_THEM_AT_RANDOM)) ||
         (said(a, EACH_PLAYER_SHUFFLES_OWNED) && said(b, EACH_PLAYER_PUTS_REVEALED_STAGES)) ||
         // Counter Blitz deck, group C (Summon: Valefor): each opponent's choice and the move of the permanents chosen.
         COUNTER_BLITZ_C_JOINS.some(([first, second]) => said(a, first) && said(b, second)) ||
@@ -2661,6 +2794,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...PEACE_OFFERING_PAIR_JOINS,
           ...PREVENT_REFLECT_PAIR_JOINS,
           ...SUSPEND_GRANT_PAIR_JOINS,
+          ...SECRET_NUMBERS_PAIR_JOINS,
         ].some(([first, second]) => said(a, first) && said(b, second)) ||
         (said(a, EXILE_TOP_CARD_SENTENCE) && said(b, PLAY_UNTIL_EXILE_ANOTHER)) ||
         (said(a, MAY_EXILE_TOP_CARD_SENTENCE) && said(b, IF_YOU_DO_PLAY_UNTIL_EXILE_ANOTHER)) ||
@@ -2683,8 +2817,10 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, CAST_FROM_YOUR_GRAVEYARD_FREE) && said(b, EXILE_THAT_SPELL_INSTEAD_YOUR)) ||
         (said(a, CAST_FROM_YOUR_GRAVEYARD_PAID) && said(b, EXILE_THAT_SPELL_INSTEAD_YOUR)) ||
         (said(a, CAST_SPELL_FROM_YOUR_GRAVEYARD_FREE) && said(b, EXILE_THAT_SPELL_INSTEAD_YOUR)) ||
+        (said(a, CAST_ANY_GRAVEYARD_SPELL_SPIRITS) && said(b, EXILE_THAT_SPELL_INSTEAD)) ||
         ((said(a, ADD_MANA_SENTENCE) || said(a, ADD_THAT_MUCH_SENTENCE)) &&
           (said(b, MANA_STAYS_SENTENCE) || said(b, MANA_STAYS_COMBAT_SENTENCE))) ||
+        (said(a, RETURN_TO_BATTLEFIELD_SENTENCE) && said(b, IF_X_THOSE_ARE_CREATURES_SENTENCE)) ||
         (said(a, SHARE_KEYWORD_SENTENCE) && said(b, THE_SAME_IS_TRUE_SENTENCE)) ||
         (said(a, CHOOSE_ODD_OR_EVEN) && said(b, RETURN_CHOSEN_PARITY)) ||
         (said(a, CHOOSE_UP_TO_CREATURES) && said(b, DESTROY_THE_REST)) ||
@@ -2707,6 +2843,9 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, REVEAL_TOP_LEAD) && said(b, PUT_ANY_NUMBER_HAND_REST_GRAVEYARD)) ||
         (said(a, CHOOSE_PER_PLAYER_GRAVEYARD) && said(b, PUT_THOSE_CARDS_ONTO)) ||
         (said(a, CHOOSE_TARGET_CREATURE) && said(b, WHEN_THAT_CREATURE_DIES_RETURN)) ||
+        (said(a, CHOOSE_LAND_YOU_CONTROL) && said(b, THEN_SEARCH_SAME_NAME_AS_CHOSEN_LAND)) ||
+        (said(a, CHOOSE_ANOTHER_ARTIFACT_CREATURE) &&
+          said(b, WHEN_THAT_CREATURE_DIES_RETURN_TAPPED)) ||
         (said(a, OPPONENTS_CHOOSE_GRAVEYARD_CARD) && said(b, RETURN_EACH_CARD_CHOSEN)) ||
         (said(a, OPPONENTS_CHOOSE_OWN_GRAVEYARD_CARD) && said(b, PUT_THOSE_CARDS_ONTO)) ||
         (said(a, CHOOSE_EXILED_VOID_CARD) && said(b, MAY_PLAY_IT_FREE)) ||
@@ -2872,6 +3011,14 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     } else if (
       a !== undefined &&
       b !== undefined &&
+      said(a, FIGHTS_TARGET) &&
+      said(b, EXILE_IF_THAT_WOULD_DIE_THIS_TURN)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+    } else if (
+      a !== undefined &&
+      b !== undefined &&
       said(a, CHOOSE_LEFT_OR_RIGHT) &&
       said(b, ATTACK_ONLY_NEAREST)
     ) {
@@ -2889,7 +3036,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       a !== undefined &&
       b !== undefined &&
       said(a, SEARCH_UP_TO_X_FIRST) &&
-      said(b, REVEAL_THOSE_PUT_SHUFFLE)
+      (said(b, REVEAL_THOSE_PUT_SHUFFLE) || said(b, PUT_THOSE_TAPPED_SHUFFLE))
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;
@@ -2914,6 +3061,14 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       b !== undefined &&
       said(a, THAT_OPPONENT_MAY_PAY_HAND) &&
       said(b, IF_THEY_DONT_CANT_ATTACK_YOU_COMBAT)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+    } else if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, THAT_PLAYER_MAY_PAY_COUNT) &&
+      said(b, IF_THEY_DONT_CREATURES_CANT_ATTACK_COMBAT)
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;

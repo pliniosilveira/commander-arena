@@ -29,6 +29,8 @@ export function cardsInGraveyardHolds(
   condition: Extract<Condition, { kind: 'cardsInGraveyard' }>,
 ): boolean {
   const { compare } = condition;
+  // A filter reads the characteristics of the cards, which this module (no `derive`) does not: it is evaluated in `conditions.ts`, and a layer-time read fails closed.
+  if (condition.filter !== undefined) return false;
   const meets = (n: number): boolean =>
     compare.cmp === 'atLeast'
       ? n >= compare.value
@@ -210,7 +212,7 @@ export function enteredThisTurnHolds(
   if (condition.other === true && source === null) return false;
   let n = 0;
   for (const e of state.turnLog.entered) {
-    if (e.controller !== seat) continue;
+    if (condition.opponent === true ? e.controller === seat : e.controller !== seat) continue;
     // "Another Elf entered ...": the permanent the condition belongs to does not count (a permanent that left and came back is a new object, CR 400.7).
     if (condition.other === true && e.object === source) continue;
     if (condition.types?.some((t) => !e.types.includes(t))) continue;

@@ -464,9 +464,9 @@ describe('Dirgur Focusmage // Braingeyser: a spell cast from your hand (CR 601.2
     ]);
   });
 
-  test('not read: another zone, an opponent', () => {
+  test('not read: another player’s zone, an opponent', () => {
     NOT_READ(
-      'Whenever you cast an instant or sorcery spell with mana value 5 or greater from your graveyard, ~ becomes prepared.',
+      'Whenever you cast an instant or sorcery spell with mana value 5 or greater from an opponent’s graveyard, ~ becomes prepared.',
     );
     NOT_READ(
       'Whenever an opponent casts an instant or sorcery spell from your hand, ~ becomes prepared.',

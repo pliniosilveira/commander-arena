@@ -402,6 +402,40 @@ function greatestPrintedPowerFor(
 }
 
 /**
+ * CR 607.2a, 208.1 (Drach'Nyen): "the exiled card's power": the total printed power of the cards the permanent `source` exiled with its linked ability that are still in exile (the
+ * total when a copied ability exiled several). A card with no power counts 0; a `*` is what the card's own characteristic-defining ability gives (CR 604.3).
+ */
+function linkedExilePowerFor(state: GameState, source: GameObject): number {
+  let total = 0;
+  for (const id of source.linkedExile ?? []) {
+    const obj = state.objects[id];
+    if (obj === undefined || obj.zone !== 'exile') continue;
+    const values = textValuesOf(state, obj);
+    const printed = values.characteristics.power;
+    total +=
+      printed === '*'
+        ? (characteristicPtOf(state, obj, values.abilities)?.power ?? 0)
+        : (printed ?? 0);
+  }
+  return total;
+}
+
+/**
+ * CR 607.2a, 202.3, 604.3 (Living Lore): "the exiled card's mana value": the total mana value of the cards the permanent `source` exiled with its linked ability that are still in exile (an
+ * {X} counts 0 there, CR 202.3e). A permanent outside the battlefield has no link (a new object, CR 400.7), so it reads 0. The mana value is a type-view value (layers 1, 4, 5), never a layer 7
+ * one, so the characteristic-defining ability cannot loop (CR 613.8).
+ */
+function linkedExileManaValueFor(state: GameState, source: GameObject): number {
+  let total = 0;
+  for (const id of source.linkedExile ?? []) {
+    const obj = state.objects[id];
+    if (obj === undefined || obj.zone !== 'exile') continue;
+    total += typeViewOf(state, obj).manaValue ?? 0;
+  }
+  return total;
+}
+
+/**
  * CR 202.3, 613.4c (Glint Raker): "the greatest mana value among artifacts you control": the largest mana value of the battlefield permanents the filter matches, 0 with none. Read
  * through `typeViewOf` like a count (layers 1, 4 and 5), whose mana value is that of the copiable values (a copy has the copied card's, CR 707.2) and nothing of layer 7.
  */
@@ -559,6 +593,9 @@ export function staticAmountOf(
   // CR 122.1, 613.4c (Call for Unity): the counters of the kind on the permanent that has the ability.
   // Gavel of the Righteous: with no kind named, the counters of every kind on it added together.
   if (amount.kind === 'countersOnSource') return countersOfKind(source.counters, amount.counter);
+  // CR 122.1, 613.4c (Clamavus): the counters of the kind on the permanent each effect affects, one value for each creature of the group.
+  if (amount.kind === 'countersOnAffected')
+    return countersOfKind(recipient.counters, amount.counter);
   // CR 119.1, 102.2, 903.7 (Anya, Merciless Angel): the opponents of the controller below half the starting life total, as the characteristics are worked out.
   if (amount.kind === 'opponentsBelowHalfStartingLife') {
     const you = controllerOf(state, source);
@@ -599,6 +636,8 @@ export function staticAmountOf(
     return countersAmongForSource(state, amount.filter, amount.counter, source);
   if (amount.kind === 'greatestPowerAmong')
     return greatestPrintedPowerFor(state, amount.filter, source);
+  if (amount.kind === 'linkedExilePower') return linkedExilePowerFor(state, source);
+  if (amount.kind === 'linkedExileManaValue') return linkedExileManaValueFor(state, source);
   if (amount.kind === 'greatestManaValueAmong')
     return greatestManaValueAmongForSource(state, amount.filter, source, amount.also);
   if (amount.kind === 'times')

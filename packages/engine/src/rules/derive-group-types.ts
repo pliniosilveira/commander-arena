@@ -43,6 +43,10 @@ interface LostTypes {
   readonly kind: 'lose';
   readonly types: readonly CardType[];
 }
+/** "... lose all creature types" (CR 205.3m): every creature type the object has goes; its card types stay. */
+interface LostCreatureTypes {
+  readonly kind: 'loseCreatureTypes';
+}
 interface LinkedTypes {
   readonly kind: 'linked';
   readonly from: ObjectFilter;
@@ -63,6 +67,8 @@ interface OffBattlefieldTypes {
 interface PermanentSpellTypes {
   readonly kind: 'permanentSpells';
   readonly types: readonly CardType[];
+  /** Only the spells that have all of these card types ("creature spells you control", Biotransference). */
+  readonly onlyTypes?: readonly CardType[];
 }
 
 interface ChosenCreatureType {
@@ -78,6 +84,7 @@ interface TypeSource {
     | NamedColors
     | LinkedTypes
     | LostTypes
+    | LostCreatureTypes
     | AllCreatureTypes
     | OffBattlefieldTypes
     | PermanentSpellTypes
@@ -258,7 +265,19 @@ function scan(state: GameState): Index {
         sources.push({
           object,
           subject: { kind: 'filter', filter: { controller: 'you' } },
-          what: { kind: 'permanentSpells', types: s.types },
+          what: {
+            kind: 'permanentSpells',
+            types: s.types,
+            ...(s.onlyTypes === undefined ? {} : { onlyTypes: s.onlyTypes }),
+          },
+          ...condition,
+        });
+      } else if (s.kind === 'setTypes' && s.chosenType === undefined && s.loseCreatureTypes) {
+        // CR 205.3m, 613.1d (Curse of Conformity): "lose all creature types", layer 4; the types a changeling has (a characteristic-defining ability) go too.
+        sources.push({
+          object,
+          subject: s.subject,
+          what: { kind: 'loseCreatureTypes' },
           ...condition,
         });
       } else if (s.kind === 'setTypes' && s.chosenType === undefined) {
@@ -353,6 +372,74 @@ export function linkedCardsOf(
         () => view,
         { ...from, zone: 'exile' },
         { controller: controllerOf(state, source), source: source.id },
+      )
+    ) {
+      out.push(card);
+    }
+  }
+  return out;
+}
+
+/**
+ * Every card in exile, whoever owns it, that has a counter of the kind `counter` on it and that the filter describes, read as printed (CR 613.1f, 122.1): "all cards in exile with brain
+ * counters on them" (Rex, Cyber-Hound), in the order the objects were put there.
+ */
+export function exiledWithCounterCardsOf(
+  state: GameState,
+  source: GameObject,
+  counter: string,
+  from: ObjectFilter,
+): GameObject[] {
+  const out: GameObject[] = [];
+  for (const card of Object.values(state.objects)) {
+    if (card === undefined || card.zone !== 'exile' || (card.counters[counter] ?? 0) <= 0) continue;
+    const c = copiableValues(state, card).characteristics;
+    const view: FilterSubject = {
+      types: c.types,
+      supertypes: c.supertypes,
+      subtypes: c.subtypes,
+      colors: c.colors,
+    };
+    if (
+      matchesFilterWith(
+        state,
+        card,
+        () => view,
+        { ...from, zone: 'exile' },
+        { controller: controllerOf(state, source), source: source.id },
+      )
+    ) {
+      out.push(card);
+    }
+  }
+  return out;
+}
+
+/** Every card in the graveyard of the controller of `source` that the filter describes, read as printed (CR 404.1, 613.1f); Trazyn the Infinite. */
+export function graveyardCardsOf(
+  state: GameState,
+  source: GameObject,
+  from: ObjectFilter,
+): GameObject[] {
+  const out: GameObject[] = [];
+  const owner = controllerOf(state, source);
+  for (const id of state.seats[owner]?.graveyard ?? []) {
+    const card = state.objects[id];
+    if (card === undefined) continue;
+    const c = copiableValues(state, card).characteristics;
+    const view: FilterSubject = {
+      types: c.types,
+      supertypes: c.supertypes,
+      subtypes: c.subtypes,
+      colors: c.colors,
+    };
+    if (
+      matchesFilterWith(
+        state,
+        card,
+        () => view,
+        { ...from, zone: 'graveyard' },
+        { controller: owner, source: source.id },
       )
     ) {
       out.push(card);
@@ -506,6 +593,7 @@ export function groupTypeEffects(
       if (target.zone !== 'stack' || target.stack?.kind !== 'spell') continue;
       if (controllerOf(state, target) !== controllerOf(state, src.object)) continue;
       if (!view.types.some((t) => PERMANENT_TYPES.includes(t))) continue;
+      if (!(src.what.onlyTypes ?? []).every((t) => view.types.includes(t))) continue;
     } else if (src.what.kind === 'chosenCreatureType') {
       // CR 607.2d: what the permanent chose as it entered; it chose none: nothing to give.
       if (src.object.chosen?.creatureType === undefined) continue;
@@ -582,6 +670,10 @@ export function groupTypeEffects(
     }
     if (src.what.kind === 'lose') {
       out.push({ ...base, change: { kind: 'setTypes', remove: src.what.types } });
+      continue;
+    }
+    if (src.what.kind === 'loseCreatureTypes') {
+      out.push({ ...base, change: { kind: 'setTypes', loseCreatureTypes: true } });
       continue;
     }
     if (src.what.kind === 'colors') {

@@ -254,6 +254,8 @@ const INSTANCE_KEYWORDS: readonly (string | null)[] = [
   'firebending',
   'myriad',
   'extort',
+  // CR 702.100a (Evolve; Scryfall ruling 2022-10-07): multiple instances of evolve trigger separately.
+  'evolve',
   // CR 702.121b: if a creature has multiple instances of melee, each triggers separately.
   'melee',
   // CR 702.110a: each instance of exploit is its own enters trigger (a granted one besides a printed one).
@@ -285,6 +287,8 @@ const EXPANDED_WHEN_GRANTED: readonly (string | null)[] = [
   'unearth',
   // CR 702.6a: a granted equip is the activated ability it stands for ("Treasures you control have equip {3}").
   'equip',
+  // CR 702.122a: a granted crew is the activated ability it stands for ("Vehicles you control have crew 2", an Aura that makes a permanent a Vehicle with crew 5).
+  'crew',
 ];
 
 function keywordKindOf(ability: Ability): string | null {

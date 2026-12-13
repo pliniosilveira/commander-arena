@@ -60,6 +60,9 @@ function amountWords(amount: Amount | PtAmount | DefinedPtAmount, ctx: AmountCon
       if (among === null || (amount.also !== undefined && also === null)) return UNKNOWN;
       return `the greatest mana value among ${among}${also === null ? '' : ` and ${also}`}`;
     }
+    case 'linkedExileManaValue':
+      // CR 607.2a, 202.3e (Living Lore): the mana value of the card exiled as it entered.
+      return "the exiled card's mana value";
     case 'greatestNoted':
       // CR 604.3 (Bell Borca, Spectral Sergeant): the notes the permanent keeps for the turn.
       return 'the greatest number noted for it this turn';
@@ -144,6 +147,17 @@ function partOf(amount: PtAmount | StaticPtAmount, ctx: AmountContext = {}): Par
           : `for each ${amount.counter} counter on this permanent`,
     };
   }
+  if (amount.kind === 'countersOnAffected') {
+    // CR 122.1 (Clamavus): "+1/+1 for each +1/+1 counter on it".
+    return {
+      sign: '+',
+      mag: '1',
+      each:
+        amount.counter === undefined
+          ? 'for each counter on it'
+          : `for each ${amount.counter} counter on it`,
+    };
+  }
   if (amount.kind === 'unspentMana') {
     // Issue 81 (Omnath, CR 106.4): "+1/+1 for each unspent mana you have".
     return { sign: '+', mag: '1', each: 'for each unspent mana you have' };
@@ -163,6 +177,10 @@ function partOf(amount: PtAmount | StaticPtAmount, ctx: AmountContext = {}): Par
       mag: 'X',
       where: among === null ? UNKNOWN : `the greatest power among ${among}`,
     };
+  }
+  if (amount.kind === 'linkedExilePower') {
+    // CR 607.2a: "+X/+0, where X is the exiled card's power".
+    return { sign: '+', mag: 'X', where: "the exiled card's power" };
   }
   if (amount.kind === 'greatestManaValueAmong') {
     // CR 202.3, 613.4c: "+X/+0, where X is the greatest mana value among artifacts you control".

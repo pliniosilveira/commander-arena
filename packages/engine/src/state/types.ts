@@ -234,6 +234,11 @@ export interface GameObject {
    */
   readonly monstrous?: true;
   /**
+   * The renowned designation (CR 702.112b): set when renown puts its counters on the creature, kept until the permanent leaves the battlefield. Like `monstrous` it is only a marker, not an
+   * ability and not a copiable value; a new object after any zone change (CR 400.7) is not renowned.
+   */
+  readonly renowned?: true;
+  /**
    * The solved designation (CR 719.3b): set when a Case becomes solved, kept until the permanent leaves the battlefield. It has no rules meaning but to be a marker that the
    * "Solved" abilities (CR 702.169, 719.3c) read, is not an ability and is not a copiable value; a new object after any zone change (CR 400.7) is not solved.
    */
@@ -535,6 +540,9 @@ export interface ManaSpent {
   readonly colorless?: number;
 }
 
+/** The exceptions to the copiable values of a copy of a spell (CR 707.9b; `copySpell.except`): its power and toughness, and creature types it has besides the ones it copies. */
+export type CopySpellExcept = Extract<Effect, { kind: 'copySpell' }>['except'] & object;
+
 export interface StackData {
   readonly kind: 'spell' | 'ability';
   /**
@@ -730,6 +738,8 @@ export interface StackData {
    * (cast without paying its mana cost, a cost of {0}) and for a copy of a spell (CR 707.10: a copy is not cast), and for an ability.
    */
   readonly manaSpent?: ManaSpent;
+  /** The permanent whose `castFromTopOfLibrary` permission the spell was cast from the top of the library with (CR 601.3, Galea: "when you cast an Equipment spell this way"), kept for the `spellCast` event. Absent otherwise. */
+  readonly viaLibrary?: ObjectId;
   /**
    * The keywords the spell gained while it was on the stack (`spellGainsKeyword`, "it gains sunburst" or "it gains bloodthirst 3", CR 702.44d, 702.54a), one entry for each time one was gained: the permanent the spell
    * becomes reads them as it enters (`rules/enters-keywords.ts`). Absent when none, and for an ability.
@@ -759,6 +769,8 @@ export interface StackData {
    * (CR 903.8) more +1/+1 counters (`rules/zones.ts`). Absent when none, and for an ability.
    */
   readonly commanderCastCounters?: number;
+  /** The additional +1/+1 counters the permanent this spell becomes enters with from mana with a fixed `counters` rider spent on it (Biophagus, CR 122.6). Absent when none, and for an ability. */
+  readonly manaRiderCounters?: number;
   /**
    * The counters the permanent this spell becomes enters with, from `nextSpellModifier` effects used up as the spell was cast (Yuna, Grand Summoner: "that creature enters with two additional +1/+1
    * counters on it", CR 614.1c, 122.6). Absent when none.
@@ -816,8 +828,10 @@ export interface StackData {
    * ends when the card becomes another object (CR 400.7). Absent otherwise, and for an ability.
    */
   readonly creatureGains?: readonly Ability[];
-  /** Nalfeshnee (CR 707.10f, 613.1f): a copy of a spell that carries abilities its permanent has (`copySpell.permanentGains`), whatever the permanent's types. */
+  /** Nalfeshnee (CR 707.10f, 613.1f): a copy of a spell that carries abilities its permanent has (`copySpell.permanentGains`), or a spell that gained a triggered ability as it was cast (`spellGainsAbility`, Galea), whatever the permanent's types. */
   readonly permanentGains?: readonly Ability[];
+  /** Donal, Herald of Wings (CR 707.9b, 707.10f): the exceptions to the copiable values of a copy of a spell (`copySpell.except`); part of the values of the token it becomes. */
+  readonly copyExcept?: CopySpellExcept;
   /**
    * True when an effect says "If that spell would be put into a graveyard, put it on the bottom of its owner's library instead" (Lorehold group 2, CR 614.1a): when this spell would
    * leave the stack for a graveyard (it resolved, was countered, fizzled) the card goes to the bottom of its owner's library instead. It belongs to the spell, not to a permanent: it ends
@@ -842,6 +856,11 @@ export interface StackData {
    * (not a card) ceases to exist. It ends when the card becomes another object (CR 400.7). Absent otherwise, and for an ability.
    */
   readonly exileWithTimeCounters?: number;
+  /**
+   * "Return ~ to its owner's hand" (Haunting Imitation, CR 608.2n, 400.3): set on a spell by the effect `returnThisSpellToHand`. When this instant or sorcery card finishes resolving it goes to
+   * its owner's hand, not into a graveyard. A spell that is countered or fizzles is not changed, and a copy (not a card) ceases to exist. Absent otherwise, and for an ability.
+   */
+  readonly returnsToHand?: true;
   /**
    * True when the spell was cast as the effect of a resolving ability allows (CR 608.2g, Cascade, D-120), which
    * lets any card be cast without paying its mana cost, not only a card with that alternative cost of its own, or by the permission of an effect that lets a card in exile
@@ -947,6 +966,11 @@ export interface StackData {
   readonly blighted?: true;
   /** For a spell cast with the optional waterbend of its additional cost paid (CR 118.8): true, which the condition `additionalCostPaid` reads and the cost of the spell counts. Absent otherwise. */
   readonly waterbent?: true;
+  /**
+   * For a spell cast with the optional "remove any number of counters ... costs {2} less for each counter removed this way" of its additional cost (CR 118.8, 601.2f): how many counters the caster
+   * announced and removed, possibly 0 once the question was asked. The cost of the spell counts it (`rules/cast-cost.ts`). Absent before the question is asked and for a spell with no such cost.
+   */
+  readonly countersRemoved?: number;
   /** For a spell cast with the optional collect evidence of its additional cost paid (CR 701.59a, 701.59c): true, which the condition `additionalCostPaid` reads ("if evidence was collected"). Absent otherwise. */
   readonly evidenced?: true;
   /**
@@ -1470,6 +1494,11 @@ export interface CastingContext {
     | 'untap'
     | 'waterbend'
     | 'removeCounters';
+  /**
+   * While a spell's counters are being removed for the cost that lowers it (CR 118.8, 601.2f, `removeCountersReduction`): how many counters are still to come off, the permanent of each asked in
+   * turn (a `choosePermanent` of purpose `removeCountersCost`). Absent otherwise.
+   */
+  readonly countersOwed?: number;
   /** True once the offering question (CR 702.48a) has been asked or settled for this cast, so it is asked once. */
   readonly offeringAsked?: true;
   /**
@@ -1580,6 +1609,9 @@ export interface CastingContext {
 
 /** What a card put onto the battlefield becomes as it enters (`moveToZone.asAura`, CR 303.4f, 613.1d, 613.1f): an Aura enchantment with this enchant ability and these abilities, no others. */
 export type AsAura = NonNullable<Extract<Effect, { readonly kind: 'moveToZone' }>['asAura']>;
+export type AsCreature = NonNullable<
+  Extract<Effect, { readonly kind: 'moveToZone' }>['asCreature']
+>;
 
 /** The ability being activated (CR 602.2) as the casting transaction needs to remember it. */
 export interface ActivationContext {
@@ -1637,6 +1669,8 @@ export type Instruction =
       readonly anyNumber?: true;
       /** `chooseObjects.differentNames` (CR 201.2): no two of the permanents chosen share a name. */
       readonly differentNames?: true;
+      /** `chooseObjects.differentPowers` (CR 208.1): no two of the permanents chosen share a power. */
+      readonly differentPowers?: true;
       readonly fromMoved?: true;
       /** `chooseObjects.damageSource` (CR 609.7a): the candidates are the permanents and the spells on the stack the filter matches. */
       readonly damageSource?: true;
@@ -1657,6 +1691,8 @@ export type Instruction =
       readonly secret?: true;
       /** "Choose an opponent who controls more lands than you": the candidates are the opponents with more of the stat than the controller; none chosen when there is no one. */
       readonly moreThanYou?: PlayerStat;
+      /** "Choose an opponent" that the permanent keeps (`GameObject.chosen.player`, Triarch Stalker). */
+      readonly remember?: true;
       readonly chosen: SeatId | null;
     }
   /**
@@ -2071,6 +2107,8 @@ export type Instruction =
       readonly perOpponent?: true;
       /** `chooseOnePerOpponentDestroy` with `greatest`: the choice for each opponent is limited to their permanents with the greatest value of this stat among the candidates. */
       readonly greatest?: 'power' | 'toughness' | 'manaValue';
+      /** `chooseOnePerOpponentDestroy` with `atRandom`: only one permanent chosen is destroyed, picked at random among those without indestructible. */
+      readonly atRandom?: true;
       /**
        * `controllersMayExile` (Disorienting Choice, CR 608.2d): the permanents chosen, in `filter`'s place: each seat of `seats` is asked which of the ones it controls it exiles (any number, none included),
        * and every permanent picked is exiled together at the end instead of destroyed.
@@ -2146,6 +2184,8 @@ export type Instruction =
       readonly optional?: true;
       /** "Put a creature card from defending player's hand" (`ChooseSelector.fromHandOf`): the candidates are the cards in the hand of this player, not the chooser's. */
       readonly handOf?: SeatId;
+      /** `moveToZone.discard` (CR 701.9): the cards chosen from the hand of `handOf` are discarded by that player instead of moved. */
+      readonly discard?: true;
       /** "From your hand or graveyard" (`ChooseSelector.alsoGraveyard`, D-544): the cards of the graveyard are candidates besides those of the hand `filter` names. */
       readonly alsoGraveyard?: true;
       /** "From your hand or from the command zone" (`ChooseSelector.alsoCommand`): the cards of the command zone are candidates besides those of the hand `filter` names. */
@@ -2183,6 +2223,10 @@ export type Instruction =
       readonly differentNames?: true;
       /** "Exile up to one card of each card type from defending player's graveyard" (`ChooseSelector.onePerCardType`, CR 205.2a): no two of the cards chosen share a card type. */
       readonly onePerCardType?: true;
+      /** "Any number of artifact creature cards with total mana value 6 or less" (`ChooseSelector.totalManaValueAtMost`, CR 202.3): the cards chosen together stay within this total. */
+      readonly totalManaValueAtMost?: number;
+      /** "Any number of other creature cards with total power X or less" (`ChooseSelector.totalPowerAtMost`, CR 208.1): the cards chosen together stay within this total power, read as the choice begins. */
+      readonly totalPowerAtMost?: number;
       /** "A card from each graveyard" (`ChooseSelector.eachGraveyard`): the candidates are the cards in this player's graveyard (the chooser is still `seat` or the controller). */
       readonly graveyardOf?: SeatId;
       /** "Exiled with this Saga" (`moveToZone.linked`, CR 607.2a): the permanent that remembers the cards exiled. */
@@ -2489,6 +2533,8 @@ export type Instruction =
       readonly hostTypes?: readonly CardType[];
       /** Harold and Bob (CR 303.4f): the card enters as an Aura with this enchant ability, so what it may enchant is read from it and not from the card. */
       readonly asAura?: AsAura;
+      /** An Aura card that enters as a creature (`moveToZone.asCreature`): carried to the move the entry makes. */
+      readonly asCreature?: AsCreature;
       /** Warp World (CR 303.4f): the Aura enters at the same time as the other cards of its stage, so it can enchant only a permanent that was already on the battlefield: these. */
       readonly hostsAmong?: readonly ObjectId[];
       readonly chosen: readonly ObjectId[] | null;
@@ -2587,6 +2633,11 @@ export type Instruction =
    */
   | { readonly kind: 'arrangeMoved' }
   /**
+   * After "its owner puts it on their choice of the top or bottom of their library" (`ownerPutsOnLibrary`, CR 401.4): each owner of two or more of `cards` (the cards the effect moved, by
+   * card, since a zone change gives a new object) that now sit together on top of, or at the bottom of, their library arranges each group in any order. See rules/owner-library-choice.ts.
+   */
+  | { readonly kind: 'arrangeOwnerPlaced'; readonly cards: readonly CardId[] }
+  /**
    * "Put N cards from your hand on top of your library in any order": `seat` chooses `count` cards
    * of their hand (all of it when it holds fewer). `chosen` is null until they have answered the
    * `chooseCards` decision with purpose 'putOnTop'; the first card chosen ends up on top.
@@ -2595,6 +2646,8 @@ export type Instruction =
       readonly kind: 'putOnTop';
       readonly seat: SeatId;
       readonly count: number;
+      /** Stillness in Motion (CR 401.4, 404.1): the cards are chosen among those of the graveyard of `seat`, not of their hand. */
+      readonly fromGraveyard?: true;
       readonly chosen: readonly ObjectId[] | null;
       /** Issue 81 (Jace, Multiverse Architect): the cards go on the bottom of the library, not on top (one card, or any number with `anyNumber`). */
       readonly toBottom?: true;
@@ -2782,8 +2835,14 @@ export type Instruction =
       readonly among?: readonly ObjectId[];
       readonly controller?: SeatId;
       readonly retarget?: ObjectId;
+      /** Radiant Performer (CR 707.10e): the player the copy targets in every instance of the word "target", instead of `retarget`. */
+      readonly retargetSeat?: SeatId;
+      /** Radiant Performer (CR 707.10e, 115.3): the stage `each` makes a copy for each other permanent and player the spell or ability could target (`copySpell.forEachOtherTarget`). */
+      readonly eachOtherTarget?: true;
       /** Nalfeshnee (CR 707.10f, 613.1f): what the permanent the copy becomes has (`copySpell.permanentGains`). */
       readonly gains?: readonly Ability[];
+      /** Donal, Herald of Wings (CR 707.9b, 707.10f): the exceptions to the copiable values of the copy (`copySpell.except`). */
+      readonly except?: CopySpellExcept;
       /** Spinerock Tyrant (CR 707.10, 613.1f): the keywords the copy has as a spell on the stack (`copySpell.bothGain`). */
       readonly copyKeywords?: readonly Keyword[];
       /**
@@ -2988,6 +3047,8 @@ export type Instruction =
       readonly exiledPower?: { readonly seat: SeatId; readonly power: number };
       /** A creature card that really goes to exile is counted as `thisWay` `exiledCreatureCards` (Grey Host Reinforcements, CR 608.2c). */
       readonly countsCreatureCard?: true;
+      /** An artifact or land card that really goes to exile is counted as `thisWay` `exiledArtifactOrLandCards` (Canoptek Scarab Swarm, CR 608.2c). */
+      readonly countsArtifactOrLandCard?: true;
       /** Creatures destroyed together replace each other's deaths (D-133, `MoveRequest.replacers`). */
       readonly replacers?: readonly ObjectId[];
       /** The last-known information of this permanent was recorded as the event of several leaving together began (D-283, `MoveRequest.lkiRecorded`). */
@@ -2998,6 +3059,8 @@ export type Instruction =
       readonly attachTo?: ObjectId;
       /** The permanent enters as an Aura enchantment with only the abilities of this (`moveToZone.asAura`, CR 303.4f, 613.1d, 613.1f): applied as it is made, before it is attached. */
       readonly asAura?: AsAura;
+      /** The permanent enters as a creature of this power and toughness besides its other types (`moveToZone.asCreature`, CR 205.1b, 613.1d, 613.4b): applied as it is made. */
+      readonly asCreature?: AsCreature;
       /** The permanent it becomes remembers it was put onto the battlefield with this permanent (`moveToZone.putWithSource`, `GameObject.putWith`). */
       readonly putWith?: ObjectId;
       /** `assimilate` (`GameObject.assimilatedBy`): the source whose effect assimilates the card; the permanent it becomes remembers it. */
@@ -3017,6 +3080,8 @@ export type Instruction =
        * down and look at it").
        */
       readonly lookBy?: SeatId;
+      /** With `faceDown` and `linkTo` (Wall of Mourning, CR 406.3, 607.2a): nobody looked at the card and nobody may; it is only `exiledFaceDown` (not Hideaway's). */
+      readonly unseen?: true;
       /** With `faceDown` and `linkTo` and no `lookBy` (Hideaway, CR 702.75a, 406.3): the player who looked at the card before exiling it, who may go on looking at it (`lookers`). */
       readonly lookedBy?: SeatId;
       /** The land is played (CR 305.1, 305.2a: it counts as the player's land play), as an effect allows (`castFree` with `play`, D-145). */
@@ -3041,6 +3106,8 @@ export type Instruction =
       readonly play: boolean;
       /** "If that spell would be put into your graveyard, exile it instead" (`castFree.exileInstead`, issue 102): the rider of the spell cast. */
       readonly exileInstead?: true;
+      /** `castFree.anyGraveyard` (Spectral Arcanist): the cards are those of every graveyard. */
+      readonly anyGraveyard?: true;
       readonly filter?: ObjectFilter;
       /** D-660: how many more spells may be cast ("up to two spells": 2, then 1 after one is cast; `'any'` stays); absent for one. */
       readonly remaining?: number | 'any';
@@ -3142,6 +3209,8 @@ export interface ResolutionContext {
   readonly entersDevour?: readonly ObjectId[];
   /** The answer to "remove all counters from any number of permanents" as it enters (Sin, Unending Cataclysm): the permanents chosen, none being an answer, for the move that asked it. Absent until answered, and cleared once that move is done. */
   readonly entersRemoved?: readonly ObjectId[];
+  /** The answer to "exile a card from your graveyard" as it enters (Living Lore, `asEntersExile`): the card chosen (none when the graveyard had no match), for the move that asked it. Absent until answered; cleared once that move is done. */
+  readonly entersExiled?: readonly ObjectId[];
   /** The answers to the riot questions (CR 702.136a, 702.136b, D-185) of the move that asks them, one for each instance so far: `counter` or `haste`. Cleared once that move is done. */
   readonly entersRiot?: readonly string[];
   /** The card of the hand revealed for "you may reveal a Mountain or Plains card from your hand" (CR 701.20a, D-225), for the move that asked. Absent until answered; cleared once that move is done. */
@@ -3316,8 +3385,11 @@ export interface ThisWayCounts {
   readonly exiledCreatures?: number;
   /** The objects `moveToZone` effects put into a hand, tokens included (The Eagles Are Coming!: "for each creature returned to your hand this way", CR 608.2c, 111.7); left out until there is one. */
   readonly returnedToHand?: number;
+  /** The nontoken permanents the controller of the effect controlled as `moveToZone` effects put them into a hand (Flood of Tears: "four or more nontoken permanents you control" returned this way, CR 608.2c, 110.5); left out until there is one. */
+  readonly returnedToHandOwnNontoken?: number;
   /** The creature cards (tokens never) that `exile` effects exiled, from any zone (Grey Host Reinforcements: "the number of creature cards exiled this way", CR 608.2c). */
   readonly exiledCreatureCards?: number;
+  readonly exiledArtifactOrLandCards?: number;
   /** The card types of the cards `discard` effects discarded, each once, and how many they are (Occult Epiphany: "for each card type among cards discarded this way", CR 205.2a). */
   readonly discardedTypes?: readonly string[];
   readonly discardedTypeCount?: number;
@@ -3431,6 +3503,11 @@ export interface CombatState {
    * attacked: with one defender the declaration is a single question and nothing needs to be remembered.
    */
   readonly blockersDeclaredBy?: readonly SeatId[];
+  /**
+   * The player who declares the blockers of this combat alone (Odric, Master Tactician, `controlBlocks` with `duration` `combat`, CR 509.1a): as `TurnLog.blocksChosenBy`, but it ends with
+   * the combat. Absent unless an effect set it; when the turn also has one, this one is read first.
+   */
+  readonly blocksChosenBy?: SeatId;
 }
 
 /**
@@ -3483,6 +3560,8 @@ export type ContinuousChange =
    * decided (`rules/flashback-grant.ts`).
    */
   | { readonly kind: 'flashbackFromManaCost' }
+  /** "Each artifact creature card in your graveyard gains unearth {3} until end of turn" (`gainUnearth`, CR 702.84a, 611.2c): each card the effect's `objects` names has an Unearth ability with this cost until the effect ends. Read where the abilities of a graveyard card are derived (`rules/derive-statics.ts`). */
+  | { readonly kind: 'grantUnearth'; readonly cost: readonly Cost[] }
   /**
    * "Target instant or sorcery card in your graveyard gains jump-start until end of turn" (`gainJumpStart`, CR 702.133a, 611.2a, 611.2c): each card the effect's `objects` names, in its
    * owner's graveyard, has jump-start until the effect ends. No layer: read where casting is decided (`rules/jump-start-grant.ts`).
@@ -3737,7 +3816,8 @@ export type ContinuousChange =
       readonly restriction:
         | 'canAttackAsThoughNoDefender'
         | 'assignsDamageByToughness'
-        | 'cantBlock';
+        | 'cantBlock'
+        | 'cantAttack';
     }
   /**
    * "During target opponent's next turn, creatures that player controls attack this planeswalker if able" (`requireAttackSource`, CR 508.1d, 611.2c): no layer and no

@@ -82,6 +82,82 @@ export const NOUN_EACH_CREATURE_THAT_IS_SUBTYPES = defineRule<IrNoun>({
 });
 
 /**
+ * `noun.each-creature-that-is-card-type-or-subtype`: "each creature you control that's an artifact or Human" (Paladin Danse, Steel Maverick): the creatures the controller has that are of
+ * the card type or have the creature type, either way round (CR 205.2, 205.3m), the engine's `anyOf` of the two kinds under the card type and the controller; "other" leaves out the
+ * permanent with the ability. Exactly one of the two words is a card type (artifact, enchantment or land, in lower case) and the other a creature type with a capital. Not read: another
+ * controller, two card types or two creature types (the other rule reads the latter), a word that is neither, a type with a wrong case, one or three kinds, a card type other than creatures.
+ */
+export const NOUN_EACH_CREATURE_THAT_IS_CARD_TYPE_OR_SUBTYPE = defineRule<IrNoun>({
+  id: 'noun.each-creature-that-is-card-type-or-subtype',
+  family: 'noun',
+  leading: ['each'],
+  cites: ['CR 205.2 (Card Types)', 'CR 205.3m (Subtypes)', 'CR 611.3a (Continuous Effects)'],
+  examples: [
+    "each creature you control that's an artifact or Human",
+    'each other creature you control that’s a Human or an artifact',
+    "each creature you control that's an enchantment or a Zombie",
+  ],
+  rejects: [
+    "each creature that's an artifact or Human",
+    "each creature an opponent controls that's an artifact or Human",
+    "each creature you control that's an artifact",
+    "each creature you control that's an artifact or Human or Elf",
+    "each creature you control that's an artifact or enchantment",
+    "each creature you control that's a Human or Elf",
+    "each creature you control that's an artifact or human",
+    "each creature you control that's an Artifact or Human",
+    "each creature you control that's an artifact or Banana",
+    "each artifact you control that's an artifact or Human",
+    "each creatures you control that's an artifact or Human",
+  ],
+  parse: node<{ filter: IrFilter; other: boolean }, IrNoun>(
+    'noun.each-creature-that-is-card-type-or-subtype',
+    (ctx, pos) => {
+      const r = pattern(
+        /each (other )?creature you control that['’]s an? ([A-Za-z][\p{L}'’-]*) or (?:an? )?([A-Za-z][\p{L}'’-]*)(?![\p{L}\p{N}'’-])(?! or )/iu,
+      )(ctx, pos);
+      if (!r.ok) return r;
+      const kinds = [r.value[2] ?? '', r.value[3] ?? ''].map((word) => {
+        if (/^(?:artifact|enchantment|land)$/u.test(word)) {
+          return { types: [word], raw: word };
+        }
+        return /^[A-Z]/u.test(word) && CREATURE_TYPES.has(word)
+          ? { subtypes: [word], raw: word }
+          : null;
+      });
+      const [first, second] = kinds;
+      if (first === null || second === null || first === undefined || second === undefined) {
+        return fail(ctx, pos);
+      }
+      // Exactly one card type: two creature types are the other rule's, two card types another statement.
+      if ((first.types === undefined) === (second.types === undefined)) return fail(ctx, pos);
+      return {
+        ok: true,
+        value: {
+          filter: {
+            zone: 'battlefield',
+            types: ['creature'],
+            controller: 'you',
+            anyOf: [first, second],
+            raw: r.value[0] ?? '',
+          },
+          other: r.value[1] !== undefined,
+        },
+        pos: r.pos,
+      };
+    },
+    ({ filter, other }) => ({
+      kind: 'noun',
+      det: 'each',
+      filter,
+      upTo: false,
+      plural: true,
+      other,
+    }),
+  ),
+});
+
+/**
  * `noun.each-creature-you-control-but-dont-own`: "each creature you control but don't own": the creatures the controller controls whose owner is another player (CR 108.3,
  * 110.2: a creature under a player's control by an effect; a token is owned by the player who created it), the engine's `notOwnedByYou` under the card type and the controller.
  * Not read: another controller, "other", "do not own", another card type, the plain "each creature you control".
@@ -184,6 +260,7 @@ export const NOUN_CREATURES_NOT_OWNED = defineRule<IrNoun>({
 });
 
 export const AHOY_G4_NOUN_RULES = [
+  NOUN_EACH_CREATURE_THAT_IS_CARD_TYPE_OR_SUBTYPE,
   NOUN_CREATURES_NOT_OWNED,
   NOUN_EACH_CREATURE_THAT_IS_SUBTYPES,
   NOUN_EACH_CREATURE_NOT_OWNED,

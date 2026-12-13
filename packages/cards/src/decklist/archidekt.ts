@@ -56,16 +56,17 @@ export interface ArchidektDeck {
 }
 
 /**
- * Categories left out by their name, for a ready-made deck: the boards a player keeps beside it, and the tokens and extras that come in the box.
- * A player's own deck names its categories freely ("Tokens" is often the token makers), so its import reads Archidekt's own flag
- * (`includedInDeck`) and leaves out by name only the boards beside the deck (`{ precon: false }`).
+ * Categories left out by their name, for a ready-made deck: the boards a player keeps beside it, and the extras that come in the box.
+ * "Tokens" is not on the list: a precon files real cards under it too (the token makers of the Modern Horizons 3 decks), so a category
+ * of that name is left out only when Archidekt's own flag (`includedInDeck`) says it is not in the deck. A player's own deck names its
+ * categories freely, so its import reads that flag and leaves out by name only the boards beside the deck (`{ precon: false }`).
  */
-const OUTSIDE = /^(sideboard|maybeboard|considering|tokens?|extras?|attractions?|stickers?)$/i;
+const OUTSIDE = /^(sideboard|maybeboard|considering|extras?|attractions?|stickers?)$/i;
 const BOARDS = /^(sideboard|maybeboard|considering)$/i;
 
 /**
  * The deck of an API answer (`/api/decks/<id>/`), its name as the owner wrote it, or a message that says what is wrong with it. `precon`
- * (default true) also leaves out the token and extra categories a ready-made deck comes with.
+ * (default true) also leaves out the extra categories a ready-made deck comes with.
  */
 export function archidektDeckFromApi(
   id: number,

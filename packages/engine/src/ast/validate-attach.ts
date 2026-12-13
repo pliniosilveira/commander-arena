@@ -97,8 +97,14 @@ export function checkStaticSubject(
             goaded,
             powerLessThanSource,
             attackingOpponents,
+            attackingChosenPlayer: _attackingChosenPlayer,
+            // CR 400.7 (Deathleaper, Terror Weapon): "creatures you control that entered this turn" is read from the turn log, which no layer changes (`subjectAffects`).
+            enteredThisTurn: _entered,
+            notEnteredThisTurn: _notEntered,
             ...rest
           } = f;
+          // The permanents that entered under the controller are read by the filters of a resolving effect only.
+          if (f.enteredUnderYourControl !== undefined) return true;
           // CR 508.1b (D-650): "creatures attacking your opponents" is read from the combat in progress, as `attacking` is; the other forms need the source's own view.
           if (attackingOpponents !== undefined && attackingOpponents !== 'players') return true;
           // CR 701.15a (Baeloth Barrityl): only the group a static ability goads may compare power with its source: `derive` reads the source's power before the goad pass.
@@ -146,7 +152,12 @@ export function checkStaticSubject(
       }
       // CR 113.12, 613.8 (Ruxa): "with no abilities" is read after layer 6, so only an effect that gives no ability may name it: a "+N/+N" or a rule about combat. One that gave an ability
       // would take its own subject out of the group as it applied.
-      if (filterSome(s.filter, (f) => f.noManaAbilities !== undefined)) {
+      if (
+        filterSome(
+          s.filter,
+          (f) => f.noManaAbilities !== undefined || f.hasManaAbility !== undefined,
+        )
+      ) {
         issue(
           out,
           `${path}.filter`,
@@ -273,6 +284,7 @@ export function checkGrantedKeyword(k: Keyword, path: string, out: AstIssue[]): 
     } else if (
       k.from !== 'colorsNotInCommanderIdentity' &&
       k.from !== 'chosenCardType' &&
+      k.from !== 'chosenCreatureType' &&
       k.from !== 'chosenColor' &&
       k.from !== 'ringBearer' &&
       k.from !== 'multicolored' &&
@@ -310,6 +322,13 @@ export function checkGrantedKeyword(k: Keyword, path: string, out: AstIssue[]): 
           'an equip restriction names a quality of the creature: no zone, owner or controller',
         );
       }
+    }
+    return;
+  }
+  if (k?.kind === 'crew') {
+    // CR 702.122a, 613.1f (Kotori, Swift Reconfiguration): "Vehicles you control have crew 2": a Crew ability given to a permanent, with the power it asks for.
+    if (!Number.isSafeInteger(k.power) || k.power < 1) {
+      issue(out, `${path}.power`, 'a granted crew power must be a positive integer');
     }
     return;
   }
@@ -381,6 +400,14 @@ export function checkAttachmentFace(
       out,
       `${path}.abilities`,
       'attachToRandomOpponent needs an Aura that enchants a player (CR 303.4m)',
+    );
+  }
+  // CR 303.4m (Curse of Conformity): "creatures enchanted player controls" (`controller: 'enchantedPlayer'`) is read from an Aura that enchants a player.
+  if (!enchantsPlayer && JSON.stringify(abilities).includes('"controller":"enchantedPlayer"')) {
+    issue(
+      out,
+      `${path}.abilities`,
+      "controller 'enchantedPlayer' needs an Aura that enchants a player (CR 303.4m)",
     );
   }
   // CR 303.4m (Archnemesis): "attach this Aura to that player" is the instruction of an Aura that enchants a player.

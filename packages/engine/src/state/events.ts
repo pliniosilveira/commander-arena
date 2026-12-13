@@ -7,6 +7,7 @@ import type { CastAlternativeKind } from '../ast/features';
 import type { DungeonId, DungeonRoom, Zone } from '../ast/types';
 import type { PartyType } from '../characteristics';
 import type { CardId, ObjectId, SeatId } from '../ids';
+import type { ManaColor } from '../mana/types';
 import type { ChosenTarget } from './chosen';
 import type { AttackTarget } from './combat-types';
 import type { VoteCast } from './decisions';
@@ -255,6 +256,8 @@ export type GameEvent =
       readonly fromZone: Zone;
       /** The permanent whose `playFromLinkedExile` permission the spell was cast with, when it was (Share the Spoils, CR 607.2a). */
       readonly viaLinkedExile?: ObjectId;
+      /** The permanent whose `castFromTopOfLibrary` permission the spell was cast from the top of the library with, when it was (Galea, Kindler of Hope, CR 601.3). */
+      readonly viaLibrary?: ObjectId;
       /** How many spells the caster has cast this turn, this one included (D-229, "their second spell each turn"). */
       readonly nth: number;
       /** Number of targets chosen for this spell as it was cast (D-574). */
@@ -378,7 +381,13 @@ export type GameEvent =
    * the permanent as it was tapped; it may be gone by the end of the same ability (a sacrifice is part of it). "Whenever an opponent taps an artifact for
    * mana" reads it.
    */
-  | { readonly kind: 'tappedForMana'; readonly object: ObjectId; readonly seat: SeatId }
+  | {
+      readonly kind: 'tappedForMana';
+      readonly object: ObjectId;
+      readonly seat: SeatId;
+      /** The mana the ability made (the types of it, not any additional mana of a triggered mana ability), added as the activation is completed; "the mana that land produced" (C.A.M.P.) reads it. Absent while the costs are paid. */
+      readonly produced?: readonly ManaColor[];
+    }
   /**
    * A permanent changed controller (CR 110.2, 613.1b, D-189): a control-changing effect began or ended and who controls the permanent is not who did
    * (`from`) but `to`. `permanent` is removed from combat when it was in it (`removedFromCombat`, CR 506.4).
@@ -549,6 +558,10 @@ export type GameEvent =
     }
   /** CR 701.37a (D-445): the permanent became monstrous (the monstrosity action; the `counterAdded` event of its counters comes first). */
   | { readonly kind: 'becameMonstrous'; readonly object: ObjectId }
+  /** CR 702.112a: the creature became renowned (the `counterAdded` event of its counters comes first). */
+  | { readonly kind: 'becameRenowned'; readonly object: ObjectId }
+  /** A crew ability of the Vehicle `object` resolved (CR 702.122e: "whenever this Vehicle becomes crewed"). */
+  | { readonly kind: 'becameCrewed'; readonly object: ObjectId }
   /** CR 701.27a, 701.27e: the double-faced permanent `object` transformed (an effect or the day/night change); it is the same object, with its other face up now. */
   | { readonly kind: 'transformed'; readonly object: ObjectId }
   /**

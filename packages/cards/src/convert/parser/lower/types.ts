@@ -38,6 +38,11 @@ export interface LowerContext {
    */
   monstrousX: boolean;
   /**
+   * True in the body of "Whenever [another] source you control deals [exactly 1] damage to a permanent or player" (a `sourceDealsDamage` trigger that is not a batch, CR 120.2, 603.2c):
+   * "that permanent or player" is what that damage went to, the engine's `triggerDamagedRecipient`. In any other ability it is not read.
+   */
+  damagedRecipient: boolean;
+  /**
    * True when the permanent the ability is on is gone by the time the effect runs: a "dies"
    * trigger of `~` itself, or an ability whose cost sacrifices `~` (CR 400.7: it is a new object
    * in the graveyard). An effect that acts on `~` as a permanent (tap, untap, exile, return it to
@@ -179,6 +184,11 @@ export interface LowerContext {
     readonly lower?: () => LowerResult<Amount>;
   } | null;
   /**
+   * Set only while the number of targets of an activated ability ("up to X target creatures", Endurance Bobblehead) is lowered: an X defined "as you activate this ability" is read as
+   * the ability is activated (CR 602.2b), which no other slot may do.
+   */
+  asActivatedX: boolean;
+  /**
    * The id of the target that the last `exile`, `destroy` or `moveToZone` instruction of this text put onto the battlefield
    * (stage P30, D-135): after it "it" is a new object (CR 400.7), which the engine names as `moved`. Null otherwise.
    */
@@ -188,6 +198,11 @@ export interface LowerContext {
    * the card became (CR 400.7), which the engine names `moved`.
    */
   selfMoved: boolean;
+  /**
+   * Whether the last `exile` or `moveToZone` instruction of this text moved the card the permanent with the ability became (`thisCard`, Lucius the Eternal: "When ~ dies, exile it"): the card in
+   * exile is then the engine's `moved`, which a delayed ability that returns it names.
+   */
+  exiledThisCard: boolean;
   /**
    * Whether an ability of the card itself may work from the graveyard (stage P30, D-135, CR 113.6b): only the lowering of an
    * ordinary activated ability sets it, and "Return this card from your graveyard to the battlefield" is lowered only then.
@@ -344,6 +359,8 @@ export interface LowerContext {
   triggerCardZones: readonly ('graveyard' | 'exile')[] | undefined;
   /** True in the body of a trigger about a batch of combat damage (issue 81): "those creatures" are the creatures that dealt it (the engine's `triggerSources`). */
   damageBatchTrigger: boolean;
+  /** True when every combat damage batch of the trigger is of the creatures an opponent controls: "the controller of those creatures" is then another player than you (CR 603.2c). */
+  opponentsCreaturesBatchTrigger: boolean;
   /**
    * True in the body of "Whenever one or more creatures an opponent controls deal combat damage to you" (Norn's Decree, CR 603.2c): "that opponent" is the controller of the creatures
    * that dealt the damage, the engine's `triggerSourceControllers`, not the player damaged (who is the controller of the ability).
@@ -464,6 +481,8 @@ export interface LowerContext {
   payXReflexive: boolean;
   /** True while the "If you do" sentence of "you may pay one or more {E}" is lowered (issue 105, CR 107.14, 608.2c): "that many" is the number of energy counters paid, the X of the payment. */
   payEnergyX: boolean;
+  /** True while the body of a combat damage batch trigger to your opponents is lowered (Hordewing Skaab, CR 603.2c): the opponents it damaged are counted (`triggerDamagedPlayerCount`). */
+  damagedPlayerCountTrigger: boolean;
   /** True in the body of a triggered ability (CR 603.3d): the number of targets of a slot ("up to X target ...") may be read as it triggers. */
   triggeredBody: boolean;
   /** True once a `search` of the text was lowered (Lorehold group 1): "If you search your library this way" asks what a search before it did. */
@@ -691,6 +710,7 @@ export function newContext(
     usesX: false,
     entersX: false,
     monstrousX: false,
+    damagedRecipient: false,
     selfGone: false,
     costSacrifice: null,
     costRemovedAll: null,
@@ -723,6 +743,7 @@ export function newContext(
     enchantedPlayerTrigger: false,
     attachedTrigger: false,
     xIs: null,
+    asActivatedX: false,
     xDefined: false,
     exiled: null,
     exiledFaceDown: false,
@@ -746,6 +767,7 @@ export function newContext(
     payReflexive: false,
     payXReflexive: false,
     payEnergyX: false,
+    damagedPlayerCountTrigger: false,
     triggeredBody: false,
     discardBatchTrigger: false,
     graveyardBatchTrigger: false,
@@ -798,6 +820,7 @@ export function newContext(
     createdPer: null,
     movedOnto: null,
     selfMoved: false,
+    exiledThisCard: false,
     graveyardSource: false,
     exileSource: false,
     graveyardIt: false,
@@ -839,6 +862,7 @@ export function newContext(
     diesTrigger: false,
     triggerCardZones: undefined,
     damageBatchTrigger: false,
+    opponentsCreaturesBatchTrigger: false,
     opponentCreaturesDamagedYou: false,
     blockerTrigger: false,
     entersTrigger: false,

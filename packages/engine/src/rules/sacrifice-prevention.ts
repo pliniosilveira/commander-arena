@@ -7,7 +7,7 @@ import type { ObjectId } from '../ids';
 import type { GameState } from '../state/types';
 import { controllerOf } from './control';
 import { derive } from './derive';
-import { mayHaveStatic } from './printed-statics';
+import { anyGrantsStatic, mayHaveStatic } from './printed-statics';
 
 /** Whether the permanent `id` has the ability `cantBeSacrificed` as `derive` has it now (a cheap check of its printed abilities comes first). */
 export function cantBeSacrificed(state: GameState, id: ObjectId): boolean {
@@ -23,7 +23,13 @@ export function cantBeSacrificed(state: GameState, id: ObjectId): boolean {
       return true;
     }
   }
-  if (!mayHaveStatic(state, obj, 'cantBeSacrificed')) return false;
+  // CR 613.1f (Assault Suit): an Equipment may give the ability to the creature it is attached to, which only its derived abilities show.
+  if (
+    !mayHaveStatic(state, obj, 'cantBeSacrificed') &&
+    !anyGrantsStatic(state, 'cantBeSacrificed')
+  ) {
+    return false;
+  }
   return derive(state, obj).abilities.some(
     (a) => a.kind === 'static' && a.static.kind === 'cantBeSacrificed',
   );

@@ -52,11 +52,16 @@ export const TRIGGER_COMBAT_DAMAGE_BATCH = defineRule<IrTrigger>({
     'two or more creatures you control deal combat damage to a player',
     // Contaminant Grafter (CR 603.2c): "to one or more players" is one trigger for the whole event, whoever was damaged.
     'one or more creatures you control deal combat damage to one or more players',
+    // Hordewing Skaab (CR 603.2c): one trigger for the event, counting the opponents damaged.
+    'one or more Zombies you control deal combat damage to one or more of your opponents',
     // D-431 (CR 208.4b): the sources are creatures whose power is more than their base power (Kutzil).
     'one or more creatures you control each with power greater than its base power deals combat damage to a player',
     'one or more creatures you control with power greater than its base power deal combat damage to an opponent',
   ],
   rejects: [
+    'one or more Zombies you control deal combat damage to one or more of your opponent',
+    'one or more Zombies you control deal combat damage to one or more of the opponents',
+    'one or more Zombies you control deal combat damage to one of your opponents',
     'one or more creatures you control each with power greater than its base power deal combat damage to a player',
     'one or more creatures you control with power greater than its base power deals combat damage to a player',
     'one or more creatures you control each with power greater than 3 deals combat damage to a player',
@@ -95,7 +100,7 @@ export const TRIGGER_COMBAT_DAMAGE_BATCH = defineRule<IrTrigger>({
         spanned(
           pattern(
             new RegExp(
-              ` deals? combat damage to (a player|an opponent|one or more players)${NOT_IN_WORD}`,
+              ` deals? combat damage to (a player|an opponent|one or more players|one or more of your opponents)${NOT_IN_WORD}`,
               'iu',
             ),
           ),
@@ -111,24 +116,28 @@ export const TRIGGER_COMBAT_DAMAGE_BATCH = defineRule<IrTrigger>({
     const said = (words.value[1] ?? '').toLowerCase();
     const opponent = said === 'an opponent';
     const several = said === 'one or more players';
+    // CR 603.2c (Hordewing Skaab): "one or more of your opponents" is one trigger for the whole event, counting the opponents damaged; no player is the antecedent of "that player".
+    const opponents = said === 'one or more of your opponents';
     const subject: IrNoun = {
       ...makeNoun('trigger.combat-damage-batch', group.span, 'a', filter),
       plural: true,
     };
-    const recipient = makeNoun(
-      'trigger.combat-damage-batch',
-      { start: words.span.end - said.length, end: words.span.end },
-      opponent ? 'eachOpponent' : 'eachPlayer',
-      { raw: said },
-    );
+    const recipient = opponents
+      ? undefined
+      : makeNoun(
+          'trigger.combat-damage-batch',
+          { start: words.span.end - said.length, end: words.span.end },
+          opponent ? 'eachOpponent' : 'eachPlayer',
+          { raw: said },
+        );
     return {
       ok: true,
       value: {
         kind: 'trigger',
         event: 'combatDamageBatch',
         subject,
-        damaged: opponent ? 'opponent' : several ? 'players' : 'player',
-        recipient,
+        damaged: opponents ? 'opponents' : opponent ? 'opponent' : several ? 'players' : 'player',
+        ...(recipient === undefined ? {} : { recipient }),
         ...(atLeast > 1 ? { atLeast } : {}),
         args: {},
         span: { start: pos, end: r.pos },
@@ -283,6 +292,51 @@ export const TRIGGER_TAPPED_FOR_MANA = defineRule<IrTrigger>({
         args: {},
         span: { start: pos, end: r.pos },
         rule: 'trigger.tapped-for-mana',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
+ * `trigger.land-adds-chosen-color`: "a land's ability causes you to add one or more mana of the chosen color" (Caged Sun; CR 106.12, 605.1b, 607.2d): a land of the controller is tapped
+ * for mana and the mana it made includes the color the permanent with the ability chose as it entered. The engine's `tappedForMana` with `chosenColor`. Not read: another permanent,
+ * "two or more", another color words, an opponent's land, "you add".
+ */
+export const TRIGGER_LAND_ADDS_CHOSEN_COLOR = defineRule<IrTrigger>({
+  id: 'trigger.land-adds-chosen-color',
+  family: 'trigger',
+  leading: ['a'],
+  cites: ['CR 106.12 (Mana)', 'CR 605.1b (Mana Abilities)', 'CR 607.2d (Linked Abilities)'],
+  examples: ["a land's ability causes you to add one or more mana of the chosen color"],
+  rejects: [
+    "a land's ability causes you to add two or more mana of the chosen color",
+    "a land's ability causes you to add one or more mana of any color",
+    "a creature's ability causes you to add one or more mana of the chosen color",
+    "a land's ability causes an opponent to add one or more mana of the chosen color",
+    "a land's ability causes you to add one or more mana of the chosen colors",
+    "a land's ability causes you to add mana of the chosen color",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /a land['’]s ability causes you to add one or more mana of the chosen color(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: {
+        kind: 'trigger',
+        event: 'tappedForMana',
+        actor: makeNoun('trigger.land-adds-chosen-color', span, 'you', { raw: 'you' }),
+        subject: makeNoun('trigger.land-adds-chosen-color', span, 'a', {
+          types: ['land'],
+          raw: 'land',
+        }),
+        chosenColor: true as const,
+        args: {},
+        span,
+        rule: 'trigger.land-adds-chosen-color',
       },
       pos: r.pos,
     };
@@ -528,6 +582,7 @@ export const ARTIFACT_TRIGGER_RULES = [
   TRIGGER_COMBAT_DAMAGE_BATCH,
   TRIGGER_COMBAT_DAMAGE_BATCH_TO_YOU,
   TRIGGER_TAPPED_FOR_MANA,
+  TRIGGER_LAND_ADDS_CHOSEN_COLOR,
   TRIGGER_STATE,
   TRIGGER_STATE_HAS,
   TRIGGER_ENTERS_DURING,

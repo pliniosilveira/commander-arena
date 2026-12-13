@@ -37,6 +37,7 @@ import {
   blockCandidates,
   exactlyOneBlocker,
   minBlockersOf,
+  mustAttackWithOne,
   requiredAttackers,
   validateAttacks,
   validateBlocks,
@@ -104,6 +105,8 @@ export function declareAttackersDecision(
     seat,
     candidates,
     mustAttack: requiredAttackers(state, candidates),
+    // CR 508.1d (Seeker of Slaanesh): the player must declare at least one attacker.
+    ...(mustAttackWithOne(state, seat, candidates) ? { mustAttackWithOne: true as const } : {}),
     ...(combatCreatureLimit(state, 'attack') === null
       ? {}
       : { maxAttackers: combatCreatureLimit(state, 'attack') as number }),
@@ -279,7 +282,7 @@ function blockDecision(
   // D-149, CR 509.1d: what blocking costs, when something taxes it.
   const tax = blockTax(state);
   // CR 509.1a (Berserker's Frenzy, `controlBlocks`): another player chooses the blocks of this defender's creatures, so that player is the one asked.
-  const chooser = state.turnLog.blocksChosenBy;
+  const chooser = state.combat?.blocksChosenBy ?? state.turnLog.blocksChosenBy;
   const asked =
     chooser !== undefined && state.seats[chooser]?.hasLost !== true ? chooser : defender;
   return {

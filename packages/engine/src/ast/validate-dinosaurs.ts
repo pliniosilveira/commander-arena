@@ -108,6 +108,8 @@ export function checkDinosaursFace(face: CardFace, path: string, out: AstIssue[]
       (a?.kind === 'keyword' && a.keyword?.kind === 'hideaway') ||
       // Issue 121 (Forger's Foundry): the mana ability's rider exiles the spell it was spent on with the permanent.
       (a?.kind === 'mana' && JSON.stringify(a.spentRider ?? null).includes('"exileLinked":true')) ||
+      // Living Lore (CR 607.2a, 614.12): the card exiled as the permanent enters.
+      (a?.kind === 'replacement' && a.replacement?.kind === 'asEntersExile') ||
       ((a?.kind === 'triggered' || a?.kind === 'activated') &&
         (JSON.stringify(a.effect ?? null).includes('"linked":true') ||
           // Urianger Augurelt (CR 607.2a, 406.3): "You may exile it face down": a `lookAtTop` that takes a card into exile face down remembers it, as Hideaway does (`rules/look-take.ts`).

@@ -120,12 +120,12 @@ describe('the batch is supported and valid', () => {
     );
   });
 
-  test('only skulk of the batch can be granted: the others are parametric or expand into abilities', () => {
+  // Evolve is grantable since Tyranid Prime (each granted instance triggers on its own).
+  test('only skulk and evolve of the batch can be granted: the others are parametric or expand into abilities', () => {
     expect(GRANTABLE_KEYWORDS).toContain('skulk');
     for (const kind of [
       'battleCry',
       'mentor',
-      'evolve',
       'bushido',
       'affinity',
       'convoke',
@@ -246,7 +246,11 @@ describe('what is refused', () => {
     expect(pay([{ kind: 'mana', symbols: ['W/B'] }])).toEqual([]);
     expect(pay([{ kind: 'payLife', amount: 2 }])).toEqual([]);
     expect(pay([{ kind: 'mana', symbols: ['X'] }]).length).toBeGreaterThan(0);
-    expect(pay([{ kind: 'sacrifice', what: { kind: 'this' } }]).length).toBeGreaterThan(0);
+    // CR 118.12: "you may pay {3} and sacrifice it" (the permanent itself) runs; another sacrifice does not.
+    expect(pay([{ kind: 'sacrifice', what: { kind: 'this' } }])).toEqual([]);
+    expect(
+      pay([{ kind: 'sacrifice', what: { kind: 'filter', filter: { types: ['land'] } } }]).length,
+    ).toBeGreaterThan(0);
     expect(pay([{ kind: 'tap' }]).length).toBeGreaterThan(0);
     expect(pay([]).length).toBeGreaterThan(0);
   });

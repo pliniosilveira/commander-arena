@@ -30,7 +30,7 @@ import {
 import { SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
 import { defineRule, family, quietly } from '../registry';
 import type { StaticUnit } from './grants';
-import { QUOTED_ABILITY } from './quoted';
+import { QUOTED_ABILITY, TOKEN_QUOTED_ABILITY } from './quoted';
 
 const COLOR_LETTERS: Readonly<Record<string, string>> = {
   white: 'W',
@@ -340,8 +340,11 @@ export const STATIC_CAST_FROM_TOP = defineRule<IrStatic>({
     'You may cast spells from the top of your library by sacrificing a nonland permanent in addition to paying their other costs.',
     // Mystic Forge (CR 105.2c): a spell that is an artifact or colorless.
     'You may cast artifact spells and colorless spells from the top of your library.',
+    // Galea, Kindler of Hope (CR 205.3): spells with either of two artifact or enchantment subtypes.
+    'You may cast Aura and Equipment spells from the top of your library.',
   ],
   rejects: [
+    'You may cast Aura and Equipment spells from the top of your library. If you cast a creature spell this way, it gains haste until end of turn.',
     'You may cast artifact spells and colorless spells with mana value 3 or less from the top of your library.',
     'You may cast artifact spells and colorless spells from the top of your library. If you cast a creature spell this way, it gains haste until end of turn.',
     'You may cast artifact spells and blue spells from the top of your library.',
@@ -386,6 +389,12 @@ export const STATIC_CAST_FROM_TOP = defineRule<IrStatic>({
           map(sequence(typeWords(CARD_TYPES, false), literal(' ')), ([types]) => ({
             types,
             subtypes: [] as string[],
+          })),
+          // Galea, Kindler of Hope (CR 205.3): "Aura and Equipment spells", a spell with either of those subtypes.
+          map(literal('aura and equipment '), () => ({
+            types: [] as string[],
+            subtypes: [] as string[],
+            anyOfSubtypes: ['Aura', 'Equipment'],
           })),
           // Nalia de'Arnise (CR 205.3m): "Cleric, Rogue, Warrior, and Wizard spells", a spell with any of two or more creature types.
           map(
@@ -457,7 +466,17 @@ export const STATIC_CAST_FROM_TOP = defineRule<IrStatic>({
     if (haste.ok && !types.includes('creature')) return fail(ctx, r.pos);
     // The sacrifice is said of "spells" in general, with nothing after it: a line that also gives haste is another ability.
     if (haste.ok && sacrifice) return fail(ctx, r.pos);
-    const end = haste.ok ? haste.pos : r.pos;
+    // Galea, Kindler of Hope (CR 601.3, 603.2, 613.1f): "When you cast an Equipment spell this way, it gains \"When ~ enters, attach it to target creature you control.\"": a trigger of
+    // the permanent about the spells cast with this permission, which gives the spell an enters trigger. Said of a permission with no haste rider and no sacrifice.
+    const riderLead = pattern(/ when you cast an equipment spell this way, it gains /iu)(
+      ctx,
+      r.pos,
+    );
+    const rider = riderLead.ok ? TOKEN_QUOTED_ABILITY(ctx, riderLead.pos) : null;
+    if (riderLead.ok && (haste.ok || sacrifice || rider === null || !rider.ok)) {
+      return fail(ctx, r.pos);
+    }
+    const end = rider?.ok ? rider.pos : haste.ok ? haste.pos : r.pos;
     return {
       ok: true,
       value: {
@@ -468,6 +487,7 @@ export const STATIC_CAST_FROM_TOP = defineRule<IrStatic>({
             kind: 'castFromTop',
             spells,
             gainsHaste: haste.ok,
+            ...(rider?.ok ? { onCast: { subtype: 'Equipment', quoted: rider.value } } : {}),
             ...(sacrifice ? { sacrifice: { notTypes: ['land'], raw: 'a nonland permanent' } } : {}),
           },
         ],

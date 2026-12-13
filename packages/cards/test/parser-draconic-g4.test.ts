@@ -38,7 +38,6 @@ describe('Crucible of the Spirit Dragon (CR 107.3, 118.3, 122.1, 106.6, 605.3b)'
   test.each([
     // X in the cost with another mana
     '{T}, Remove X storage counters from this land: Add {C} for each storage counter removed this way.',
-    '{T}, Remove X storage counters from this land: Add X mana of any one color.',
     '{T}, Remove X storage counters from this land: Add {C}{C}.',
     // an X that a ", where X is" defines would count it twice
     '{T}, Remove X storage counters from this land: Add X mana in any combination of colors, where X is the number of lands you control.',

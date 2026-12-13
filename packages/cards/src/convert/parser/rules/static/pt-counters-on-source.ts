@@ -9,7 +9,11 @@ import { staticOf } from './angels-words';
 import { areTypes, HAS_WHAT } from './grants';
 
 const SINGULAR_SUBJECTS = ['noun.self', 'noun.attached-permanent'];
-const PLURAL_SUBJECTS = ['noun.plain-permanents', 'noun.other-permanents'];
+const PLURAL_SUBJECTS = [
+  'noun.plain-permanents',
+  'noun.other-permanents',
+  'noun.other-subtype-permanents',
+];
 
 /**
  * `static.pt-counters-on-source`: "Creatures you control get +1/+1 for each unity counter on ~." (CR 122.1: the counters of one kind a permanent has; CR 613.4c, 611.3a: the bonus is
@@ -40,6 +44,8 @@ export const STATIC_PT_COUNTERS_ON_SOURCE = defineRule<IrStatic>({
     // Gavel of the Righteous: every counter on the Equipment, whatever its kind.
     'Equipped creature gets +1/+1 for each counter on ~.',
     '~ gets +0/+1 for each counter on ~.',
+    // Kyler, Sigardian Emissary: the other creatures of a type, every kind of counter on the source.
+    'Other Humans you control get +1/+1 for each counter on ~.',
   ],
   rejects: [
     'Creatures you control get +1/+1 for each unity counter on ~',

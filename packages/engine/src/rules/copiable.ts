@@ -15,7 +15,13 @@
 import type { Ability } from '../ast/types';
 import type { CardDefinition, CardFace } from '../cards/definition';
 import { definitionOf, printedCard } from '../state/ops';
-import type { CopiableValues, GameObject, GameState, MergedComponent } from '../state/types';
+import type {
+  CopiableValues,
+  CopySpellExcept,
+  GameObject,
+  GameState,
+  MergedComponent,
+} from '../state/types';
 import { effectsOn } from './derive-layers';
 import { faceDownValuesOf, isFaceDown } from './face-down';
 import {
@@ -118,7 +124,26 @@ function printedCardValues(state: GameState, obj: GameObject): CopiableValues {
   if (hasCombinedFaces(def, obj)) return combinedOf(def);
   const face = def.faces[obj.face]; // not fused: hasCombinedFaces has answered for a fused spell above
   if (!face) throw new Error(`Object ${obj.id} has no face ${obj.face}`);
-  return valuesOfFace(def, face);
+  const values = valuesOfFace(def, face);
+  const except = obj.stack?.copyExcept;
+  return obj.copyOf !== undefined && except !== undefined ? withCopyExcept(values, except) : values;
+}
+
+/** CR 707.9b (Donal, Herald of Wings): the values of a copy of a spell with its exceptions, "a 1/1 Spirit in addition to its other types". */
+function withCopyExcept(values: CopiableValues, except: CopySpellExcept): CopiableValues {
+  const c = values.characteristics;
+  const subtypes = [...c.subtypes];
+  for (const t of except.addSubtypes ?? []) if (!subtypes.includes(t)) subtypes.push(t);
+  return {
+    ...values,
+    characteristics: {
+      ...c,
+      subtypes,
+      ...(except.setPt === undefined
+        ? {}
+        : { power: except.setPt.power, toughness: except.setPt.toughness }),
+    },
+  };
 }
 
 /**

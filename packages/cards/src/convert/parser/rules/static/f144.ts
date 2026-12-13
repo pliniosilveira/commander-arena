@@ -244,8 +244,148 @@ export const STATIC_SELF_LINKED_EXILE_ABILITIES = defineRule<IrStatic>({
   },
 });
 
+/**
+ * `static.self-graveyard-abilities`: "As long as ~ is on the battlefield, it has all activated abilities of all artifact cards in your graveyard." (Trazyn the Infinite; CR 613.1f, 404.1,
+ * 113.6: the activated and mana abilities of the cards of its controller's graveyard are given to it in layer 6; the words "on the battlefield" only say where a static ability works). The
+ * engine's `grantActivatedAbilitiesOfLinkedExile` with `yourGraveyard`. Not read: another subject, "all abilities", another graveyard, another kind of card than "artifact cards" or
+ * "creature cards", "that card", a rider after it, no "as long as ~ is on the battlefield".
+ */
+export const STATIC_SELF_GRAVEYARD_ABILITIES = defineRule<IrStatic>({
+  id: 'static.self-graveyard-abilities',
+  family: 'static',
+  leading: ['as'],
+  cites: [
+    'CR 613.1f (Interaction of Continuous Effects)',
+    'CR 404.1 (Graveyard)',
+    'CR 113.6 (Abilities)',
+  ],
+  examples: [
+    'As long as ~ is on the battlefield, it has all activated abilities of all artifact cards in your graveyard.',
+    'As long as ~ is on the battlefield, it has all activated abilities of all creature cards in your graveyard.',
+  ],
+  rejects: [
+    'As long as ~ is on the battlefield, it has all activated abilities of all artifact cards in your graveyard',
+    'As long as ~ is on the battlefield, it has all abilities of all artifact cards in your graveyard.',
+    'As long as ~ is on the battlefield, it has all activated abilities of all artifact cards in all graveyards.',
+    'As long as ~ is on the battlefield, it has all activated abilities of all artifact cards in your graveyard and flying.',
+    'As long as ~ is on the battlefield, it has all activated abilities of that card.',
+    'As long as ~ is on the battlefield, it has all activated abilities of all land cards in your graveyard.',
+    'It has all activated abilities of all artifact cards in your graveyard.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.self-graveyard-abilities';
+    const r = sequence(
+      literal('As long as '),
+      spanned(literal('~')),
+      pattern(
+        / is on the battlefield, it has all activated abilities of all (artifact|creature) cards in your graveyard\./u,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, who, tail] = r.value;
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'self',
+      filter: { raw: '~' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: who.span,
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [
+          {
+            kind: 'grantActivatedAbilitiesOfLinkedExile',
+            from: { types: [tail[1] as string], raw: 'cards' },
+            yourGraveyard: true,
+          },
+        ],
+        span: { start: pos, end: r.pos },
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
+ * `static.self-counter-exile-abilities`: "~ has all activated abilities of all cards in exile with brain counters on them." (Rex, Cyber-Hound; CR 613.1f, 122.1, 113.6: the activated and
+ * mana abilities of every card in exile that has a counter of that kind on it, whoever owns it, are given to the permanent in layer 6; the counters are put on the cards by another ability).
+ * The engine's `grantActivatedAbilitiesOfLinkedExile` with `withCounter`. Not read: another subject, "all abilities", another zone, "exiled with ~", a counter named with a number or a sign,
+ * "that card", a rider after it.
+ */
+export const STATIC_SELF_COUNTER_EXILE_ABILITIES = defineRule<IrStatic>({
+  id: 'static.self-counter-exile-abilities',
+  family: 'static',
+  leading: ['~'],
+  cites: [
+    'CR 613.1f (Interaction of Continuous Effects)',
+    'CR 122.1 (Counters)',
+    'CR 113.6 (Abilities)',
+  ],
+  examples: [
+    '~ has all activated abilities of all cards in exile with brain counters on them.',
+    '~ has all activated abilities of all cards in exile with void counters on them.',
+  ],
+  rejects: [
+    '~ has all activated abilities of all cards in exile with brain counters on them',
+    '~ has all abilities of all cards in exile with brain counters on them.',
+    '~ has all activated abilities of all cards in exile with a brain counter on it.',
+    '~ has all activated abilities of all cards in exile with +1/+1 counters on them.',
+    '~ has all activated abilities of all cards in exile with two brain counters on them.',
+    '~ has all activated abilities of all cards in your graveyard with brain counters on them.',
+    '~ has all activated abilities of all cards in exile with brain counters on them and flying.',
+    'Creatures you control have all activated abilities of all cards in exile with brain counters on them.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.self-counter-exile-abilities';
+    const r = sequence(
+      spanned(literal('~')),
+      pattern(
+        / has all activated abilities of all cards in exile with ([a-z]+) counters on them\./u,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [who, tail] = r.value;
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'self',
+      filter: { raw: '~' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: who.span,
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [
+          {
+            kind: 'grantActivatedAbilitiesOfLinkedExile',
+            from: { raw: 'cards' },
+            withCounter: tail[1] ?? '',
+          },
+        ],
+        span: { start: pos, end: r.pos },
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const F144_STATIC_RULES = [
   STATIC_TOP_CARD_ABILITIES,
   STATIC_LINKED_EXILE_ABILITIES,
   STATIC_SELF_LINKED_EXILE_ABILITIES,
+  STATIC_SELF_GRAVEYARD_ABILITIES,
+  STATIC_SELF_COUNTER_EXILE_ABILITIES,
 ].map(quietly);

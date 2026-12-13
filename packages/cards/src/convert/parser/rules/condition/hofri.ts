@@ -6,7 +6,8 @@
 import { fail, literal, map, type Parser, pattern, satisfy, sequence } from '../../combinators';
 import type { IrAmount, IrComparison, IrCondition, IrNoun } from '../../ir/types';
 import { quantity } from '../amount/index';
-import { permanentPhrase, withoutZone } from '../noun/phrases';
+import { NO_PARTS, permanentPhrase, toFilter, withoutZone } from '../noun/phrases';
+import { SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
 import { defineRule, spanned } from '../registry';
 
 const COUNT: Parser<number> = satisfy(quantity, (n) => n >= 1);
@@ -187,8 +188,84 @@ export const CONDITION_OPPONENTS_CONTROL_AT_LEAST = defineRule<IrCondition>({
   },
 });
 
+/**
+ * `condition.subtype-cards-in-graveyard`: "there are at least three Zombie creature cards in your graveyard" (Tomb Tyrant; CR 404.1, 205.3m, 602.5b): the creature cards of your
+ * graveyard with the creature type number at least that many, as the condition is read (for an activation, before the costs are paid, so a creature sacrificed to pay does not
+ * count). The engine's `cardsInGraveyard` with a filter. Not read: another graveyard, a kind with no creature type, a plural or lowercase type word, a count of one or none,
+ * "or more", a singular "card", a trailing period.
+ */
+export const CONDITION_SUBTYPE_CARDS_IN_GRAVEYARD = defineRule<IrCondition>({
+  id: 'condition.subtype-cards-in-graveyard',
+  family: 'condition',
+  leading: ['there'],
+  cites: [
+    'CR 404.1 (Graveyard)',
+    'CR 205.3m (Subtypes)',
+    'CR 602.5b (Activating Activated Abilities)',
+  ],
+  examples: [
+    'there are at least three Zombie creature cards in your graveyard',
+    'there are at least 2 Elf creature cards in your graveyard',
+  ],
+  rejects: [
+    'there are at least three Zombie creature cards in a graveyard',
+    "there are at least three Zombie creature cards in an opponent's graveyard",
+    'there are at least three Zombie cards in your graveyard',
+    'there are at least three Zombies creature cards in your graveyard',
+    'there are at least three zombie creature cards in your graveyard',
+    'there are at least one Zombie creature cards in your graveyard',
+    'there are at least three Zombie creature card in your graveyard',
+    'there are three or more Zombie creature cards in your graveyard',
+    'there are at least three Zombie creature cards in your graveyard.',
+    'there are at least three Zombie creature cards in your library',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      sequence(
+        pattern(/there are at least /iu),
+        satisfy(quantity, (n) => n >= 2),
+        literal(' '),
+        satisfy(SUBTYPE_WORD_NUMBERED, (w) => w.plural !== true),
+        pattern(/ creature cards in your graveyard(?![\p{L}\p{N}])/iu),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, count, , subtype] = r.value.value;
+    const { span } = r.value;
+    const noun: IrNoun = {
+      kind: 'noun',
+      det: 'a',
+      filter: {
+        ...toFilter(
+          'graveyard',
+          { ...NO_PARTS, types: ['creature'] },
+          `${subtype.subtype} creature cards`,
+        ),
+        card: true,
+        subtypes: [subtype.subtype],
+      },
+      upTo: false,
+      plural: true,
+      other: false,
+      span,
+      rule: 'condition.subtype-cards-in-graveyard',
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'cardsInGraveyard', compare: { cmp: 'atLeast', value: count }, noun },
+        span,
+        rule: 'condition.subtype-cards-in-graveyard',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const HOFRI_CONDITION_RULES = [
   CONDITION_CARDS_IN_GRAVEYARD,
+  CONDITION_SUBTYPE_CARDS_IN_GRAVEYARD,
   CONDITION_THAT_PLAYER_MORE_LANDS,
   CONDITION_OPPONENTS_CONTROL_AT_LEAST,
 ];

@@ -340,6 +340,9 @@ function wordsOf(condition: Condition, negate: boolean, ctx: AmountContext): str
     case 'thisMonstrous':
       // CR 701.37b: "as long as this permanent is monstrous".
       return negate ? "this permanent isn't monstrous" : 'this permanent is monstrous';
+    case 'thisRenowned':
+      // CR 702.112b: "as long as this creature is renowned".
+      return negate ? "this creature isn't renowned" : 'this creature is renowned';
     case 'thisEnteredThisTurn':
       // D-427 (CR 400.7): "as long as this permanent entered this turn".
       return thisEnteredWords(negate);
@@ -467,6 +470,9 @@ function wordsOf(condition: Condition, negate: boolean, ctx: AmountContext): str
     case 'subjectControllerHasMore':
       // D-229 (CR 603.4): "if that player controls more lands than you".
       return `that player ${negate ? "doesn't control" : 'controls'} more ${condition.stat === 'lands' ? 'lands' : condition.stat === 'creatures' ? 'creatures' : 'cards'} than you`;
+    case 'defendingPlayerHasMore':
+      // Aerial Surveyor (CR 508.5, 603.4): "if defending player controls more lands than you".
+      return `defending player ${negate ? "doesn't control" : 'controls'} more ${condition.stat === 'lands' ? 'lands' : condition.stat === 'creatures' ? 'creatures' : 'cards'} than you`;
     case 'triggerPlayerHasMore':
       // "if that player controls more creatures than you" (CR 603.4): the player the event is about.
       return `that player ${negate ? "doesn't control" : 'controls'} more ${condition.stat === 'lands' ? 'lands' : condition.stat === 'creatures' ? 'creatures' : 'cards'} than you`;
@@ -556,6 +562,9 @@ function wordsOf(condition: Condition, negate: boolean, ctx: AmountContext): str
       return negate
         ? `not every player chose ${condition.option}`
         : `each player chose ${condition.option}`;
+    case 'choicesMatch':
+      // CR 101.4: "if they match" (Expert-Level Safe).
+      return negate ? 'the choices do not match' : 'the choices match';
     case 'clashWon':
       // CR 701.30d: "if you win" the clash.
       return negate ? 'you did not win the clash' : 'you win the clash';

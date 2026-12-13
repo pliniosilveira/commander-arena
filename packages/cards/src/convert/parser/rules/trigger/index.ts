@@ -58,6 +58,7 @@ import { DRAGON_TRIGGER_RULES } from './dragons';
 import { EDHREC_TRIGGER_RULES } from './edhrec';
 import { ENCHANTED_MANA_TRIGGER_RULES } from './enchanted-mana';
 import { ENCHANTED_PLAYER_TRIGGER_RULES } from './enchanted-player';
+import { ENERGY_GAINED_TRIGGER_RULES } from './energy-gained';
 import { ENTERS_AND_ATTACKS_TRIGGER_RULES } from './enters-and-attacks';
 import { EVENT_TRIGGER_RULES } from './events';
 import { EVOLVES_TRIGGER_RULES } from './evolves';
@@ -69,6 +70,7 @@ import { EXPLORES_TRIGGER_RULES } from './explores';
 import { FIGHTS_TRIGGER_RULES } from './fights';
 import { FINAL_CHAPTER_TRIGGER_RULES } from './final-chapter';
 import { FLINT_TRIGGER_RULES } from './flint';
+import { FORTIFIED_MANA_TRIGGER_RULES } from './fortified-mana';
 import { GALADRIEL_G1_TRIGGER_RULES } from './galadriel-g1';
 import { GALADRIEL_G3_TRIGGER_RULES } from './galadriel-g3';
 import { GIFT_TRIGGER_RULES } from './gift';
@@ -90,11 +92,13 @@ import { MILL_TRIGGER_RULES } from './mill';
 import { MIND_FLAYARRRS_G8_TRIGGER_RULES } from './mind-flayarrrs-g8';
 import { MONARCH_TRIGGER_RULES } from './monarch';
 import { MUTATES_TRIGGER_RULES } from './mutates';
+import { NECRON_TRIGGER_RULES } from './necron';
 import { NONCOMBAT_DAMAGE_TRIGGER_RULES } from './noncombat-damage';
 import { NOT_OWNED_DIES_TRIGGER_RULES } from './not-owned-dies';
 import { OPPONENT_ATTACKS_TRIGGER_RULES } from './opponent-attacks';
 import { OPPONENT_ATTACKS_DRAWS_CASTS_TRIGGER_RULES } from './opponent-attacks-draws-casts';
 import { OPPONENT_ATTACKS_YOU_TRIGGER_RULES } from './opponent-attacks-you';
+import { OR_SUBJECTS_DAMAGE_TRIGGER_RULES } from './or-subjects-damage';
 import { PARTY_TIME_LIBRARY_TRIGGER_RULES } from './party-time-library';
 import { PLAYER_ATTACKS_TRIGGER_RULES } from './player-attacks';
 import { PLAYER_DEALT_DAMAGE_TRIGGER_RULES } from './player-dealt-damage';
@@ -102,12 +106,14 @@ import { PLURAL_SELF_TAP_TRIGGER_RULES } from './plural-self-tap';
 import { PRISMARI_G1_TRIGGER_RULES } from './prismari-g1';
 import { PUT_WITH_TRIGGER_RULES } from './put-with';
 import { QUANDRIX_E_TRIGGER_RULES } from './quandrix-e';
-import { RECURSION_TRIGGER_RULES } from './recursion';
+import { RECURSION_TRIGGER_RULES, TRIGGER_SELF_OR_OTHER_LEAVES_TO } from './recursion';
 import { REVEAL_DRAWN_TRIGGER_RULES } from './reveal-drawn';
 import { RIDERS_C_TRIGGER_RULES } from './riders-c';
 import { ROLL_AT_LEAST_TRIGGER_RULES } from './roll-at-least';
 import { ROOM_TRIGGER_RULES } from './room';
 import { SACRIFICE_AND_GRAVEYARD_TRIGGER_RULES } from './sacrifice-and-graveyard';
+import { SELF_OR_COMMANDER_ALONE_TRIGGER_RULES } from './self-or-commander-alone';
+import { SOURCE_DAMAGE_TRIGGER_RULES } from './source-damage';
 import {
   attachedSubject,
   isPlainLandYouControl,
@@ -138,6 +144,10 @@ type EventName =
   | 'becomesUntapped'
   // CR 701.37 (Monstrosity): "becomes monstrous".
   | 'becomesMonstrous'
+  // CR 702.112 (Renown): "becomes renowned".
+  | 'becomesRenowned'
+  // CR 702.122e: "becomes crewed" (a crew ability of the Vehicle resolves).
+  | 'becomesCrewed'
   // CR 701.40b, 708.8: "is turned face up".
   | 'turnedFaceUp'
   | 'blocks'
@@ -178,6 +188,16 @@ const EVENT_WORDS: Readonly<Record<EventName, Parser<EventName>>> = {
   becomesMonstrous: map(
     pattern(/ becomes monstrous(?![\p{L}\p{N}])/iu),
     (): EventName => 'becomesMonstrous',
+  ),
+  // CR 702.112a, 702.112b: "becomes renowned" (once when renown makes the creature renowned).
+  becomesRenowned: map(
+    pattern(/ becomes renowned(?![\p{L}\p{N}])/iu),
+    (): EventName => 'becomesRenowned',
+  ),
+  // CR 702.122e: "becomes crewed" means a crew ability of the Vehicle resolves.
+  becomesCrewed: map(
+    pattern(/ becomes crewed(?![\p{L}\p{N}])/iu),
+    (): EventName => 'becomesCrewed',
   ),
   // CR 701.40b, 708.8: "is turned face up" (a face-down permanent turned face up, the special action).
   turnedFaceUp: map(
@@ -246,6 +266,7 @@ const OR_EVENT = choice(
   EVENT_WORDS.becomesTargetSpellOpponent,
   EVENT_WORDS.becomesTargetSpell,
   EVENT_WORDS.becomesMonstrous,
+  EVENT_WORDS.becomesRenowned,
   EVENT_WORDS.dealsCombatDamageToPlayer,
 );
 
@@ -643,6 +664,24 @@ export const TRIGGER_BECOMES_MONSTROUS = singleEvent(
     ],
   },
 );
+
+/** `trigger.becomes-renowned`: "~ becomes renowned" (CR 702.112a, 702.112b, 603.2: renown makes the creature renowned; the engine's `becomesRenowned`). */
+export const TRIGGER_BECOMES_RENOWNED = singleEvent('trigger.becomes-renowned', 'becomesRenowned', {
+  cites: [
+    'CR 702.112a (Renown)',
+    'CR 702.112b (Renown)',
+    'CR 603.2 (Handling Triggered Abilities)',
+  ],
+  examples: ['~ becomes renowned', 'a creature you control becomes renowned'],
+  rejects: ['~ becomes renown', '~ becomes renowned or attacks', '~ becomes tapped'],
+});
+
+/** `trigger.becomes-crewed`: "~ becomes crewed" (Ghost Ark; CR 702.122e: a crew ability of the Vehicle resolves; CR 603.2; the engine's `becomesCrewed`). */
+export const TRIGGER_BECOMES_CREWED = singleEvent('trigger.becomes-crewed', 'becomesCrewed', {
+  cites: ['CR 702.122e (Crew)', 'CR 603.2 (Handling Triggered Abilities)'],
+  examples: ['~ becomes crewed', 'a Vehicle you control becomes crewed'],
+  rejects: ['~ becomes crewed or attacks', '~ becomes crew', '~ becomes tapped', '~ crews'],
+});
 
 /** `trigger.turned-face-up`: "~ is turned face up", "a permanent you control is turned face up" (CR 701.40b, 708.8, 603.2: the permanent is the same object, now face up; the engine's `turnedFaceUp`). */
 export const TRIGGER_TURNED_FACE_UP = singleEvent('trigger.turned-face-up', 'turnedFaceUp', {
@@ -1127,20 +1166,22 @@ export const TRIGGER_ENTERS_FROM_GRAVEYARD = defineRule<IrTrigger>({
     '~ or another permanent enters from your graveyard',
     '~ or another creature enters from a graveyard',
     '~ or another creature enters from your graveyard',
+    '~ enters from a graveyard',
+    '~ enters from your graveyard',
   ],
   rejects: [
     '~ or another permanent enters',
     '~ or another land enters from a graveyard',
     '~ or a permanent enters from a graveyard',
     '~ or another permanent is cast from a graveyard',
-    '~ enters from a graveyard',
+    '~ enters from a graveyard or exile',
     '~ or another permanent enters from a graveyard or exile',
     '~ or another creature enters from an opponent’s graveyard',
   ],
   parse: (ctx, pos) => {
     const r = sequence(
       spanned(literal('~')),
-      pattern(/ or another (permanent|creature)/iu),
+      optional(pattern(/ or another (permanent|creature)/iu), null),
       pattern(/ enters(?: the battlefield)? from (a|your) graveyard(?![\p{L}\p{N}])(?! or\b)/iu),
     )(ctx, pos);
     if (!r.ok) return r;
@@ -1153,6 +1194,14 @@ export const TRIGGER_ENTERS_FROM_GRAVEYARD = defineRule<IrTrigger>({
       fromGraveyard: true,
       ...(yours ? { yourGraveyard: true as const } : {}),
     });
+    // Canoptek Tomb Sentinel, Triarch Praetorian: "~ enters from a graveyard" is the permanent alone (CR 603.6a).
+    if (kind === null) {
+      return {
+        ok: true,
+        value: whole(makeNoun(id, self.span, 'self', { raw: '~' })),
+        pos: r.pos,
+      };
+    }
     const creature = kind[1]?.toLowerCase() === 'creature';
     const other = makeNoun(
       id,
@@ -2040,6 +2089,8 @@ export const TRIGGER_RULES = [
   ...COUNTERS_REMOVED_TRIGGER_RULES,
   // "an opponent casts a spell during your turn [and when ~ dies]" starts like `trigger.cast`, which stops before the rest, so it comes before it.
   ...CAST_DURING_TURN_TRIGGER_RULES,
+  // Millicent, Restless Revenant: "~ or another nontoken Spirit you control dies or deals combat damage to a player" starts like `trigger.or-subjects`, which stops after the first event.
+  ...OR_SUBJECTS_DAMAGE_TRIGGER_RULES,
   // Avengers Assemble deck, triggers group: "a creature you control becomes tapped during your turn" starts like `trigger.becomes-tapped`, which stops before the rest.
   ...AVENGERS_TRIGGERS_TRIGGER_RULES,
   // Astrologian's Planisphere: "you cast a noncreature spell and whenever you draw your third card each turn" starts like `trigger.cast`, which stops before the rest.
@@ -2061,6 +2112,8 @@ export const TRIGGER_RULES = [
   ...CLASS_TRIGGER_RULES,
   TRIGGER_ENTERS_FROM_GRAVEYARD,
   TRIGGER_OR,
+  // Psychomancer: "~ or another nontoken artifact you control is put into a graveyard from the battlefield or is put into exile from the battlefield", of which `trigger.or-subjects` reads a prefix.
+  TRIGGER_SELF_OR_OTHER_LEAVES_TO,
   TRIGGER_OR_SUBJECTS,
   TRIGGER_DIES_OR_SUBJECTS,
   TRIGGER_SELF_DIES_OR_ANOTHER,
@@ -2078,6 +2131,7 @@ export const TRIGGER_RULES = [
   ...CONTROL_TRIGGER_RULES,
   // Stage P33 (D-150): gaining life, counters put on a permanent, attacking with several creatures.
   ...ANGEL_TRIGGER_RULES,
+  ...ENERGY_GAINED_TRIGGER_RULES,
   ...TOTAL_POWER_TRIGGER_RULES,
   ...MARDU_SURGE_TRIGGER_RULES,
   ...SUSPECT_TRIGGER_RULES,
@@ -2095,6 +2149,7 @@ export const TRIGGER_RULES = [
   ...CONNIVES_TRIGGER_RULES,
   ...EVOLVES_TRIGGER_RULES,
   ...ENCHANTED_MANA_TRIGGER_RULES,
+  ...FORTIFIED_MANA_TRIGGER_RULES,
   // Ever-Watching Threshold: "an opponent attacks" with no creatures named.
   ...OPPONENT_ATTACKS_TRIGGER_RULES,
   // Riders of Rohan group C: "~ and at least two other creatures attack", "one or more creatures attack one of your opponents or a planeswalker they control" (before the plainer "one or more creatures attack").
@@ -2127,6 +2182,8 @@ export const TRIGGER_RULES = [
   // Stage P30 (D-135): "enters untapped" and "dies or is put into exile from the battlefield" read the words after the event
   // that `trigger.enters` and `trigger.dies` stop at, so they come before those.
   ...RECURSION_TRIGGER_RULES,
+  // Canoptek Spyder: "another nontoken artifact creature or Vehicle you control enters", before the plain "enters".
+  ...NECRON_TRIGGER_RULES,
   // Issue 139 (Siona): "an Aura you control becomes attached to a creature you control".
   ...VIRTUE_AURA_TRIGGER_RULES,
   // Stage P31 (D-140): a group dealing combat damage, tapping for mana, a state, and "enters during the declare attackers step", which
@@ -2142,6 +2199,8 @@ export const TRIGGER_RULES = [
   // (stage P29), and the first rule that reads a prefix wins.
   TRIGGER_ATTACKS_YOU,
   TRIGGER_ATTACKS_ALONE,
+  // Ironsoul Enforcer: "~ or a commander you control attacks alone".
+  ...SELF_OR_COMMANDER_ALONE_TRIGGER_RULES,
   // Stage P32 (D-147): "attacks while you don't control another Dinosaur", of which "attacks" is a prefix.
   ...DINOSAUR_TRIGGER_RULES,
   // Stage P34 (D-152): "attacks for the first time each turn", of which "attacks" is a prefix.
@@ -2151,6 +2210,8 @@ export const TRIGGER_RULES = [
   TRIGGER_BECOMES_TAPPED,
   TRIGGER_BECOMES_UNTAPPED,
   TRIGGER_BECOMES_MONSTROUS,
+  TRIGGER_BECOMES_RENOWNED,
+  TRIGGER_BECOMES_CREWED,
   TRIGGER_TURNED_FACE_UP,
   TRIGGER_BLOCKS_A_CREATURE,
   TRIGGER_BLOCKS,
@@ -2163,6 +2224,8 @@ export const TRIGGER_RULES = [
   ...DEALS_DAMAGE_TRIGGER_RULES,
   // Issue 25 (D-333): "a source you control deals noncombat damage to an opponent".
   ...NONCOMBAT_DAMAGE_TRIGGER_RULES,
+  // Ghyrson Starn, The Red Terror: "another source you control deals exactly 1 damage to a permanent or player".
+  ...SOURCE_DAMAGE_TRIGGER_RULES,
   // Issue 190 (Sun Droplet): "you're dealt damage".
   ...PLAYER_DEALT_DAMAGE_TRIGGER_RULES,
   // Riders of Rohan deck, group D (Selfless Squire): "damage that would be dealt to you is prevented".

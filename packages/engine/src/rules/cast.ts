@@ -101,6 +101,11 @@ import { answerGift, toGift } from './cast-gift';
 import { answerKickerAndOr, askKicker, castHasKickerAndOr } from './cast-kicker-and-or';
 import { answerOffspring as answerOffspringWith, toOffspring } from './cast-offspring';
 import { isUnlimitedOnceCast } from './cast-once';
+import {
+  answerRemoveCountersPermanent,
+  answerRemoveCountersReduction,
+  toRemoveCounters,
+} from './cast-remove-counters';
 import { leastAllowedX } from './cast-restrictions';
 import { answerWaterbend, toWaterbend } from './cast-waterbend';
 import { commanderCreatureTypes } from './commander-identity';
@@ -457,6 +462,8 @@ export function beginCast(
       ...(zone === 'library' && libraryCastPermission(state, seat, obj)?.gainsHaste === true
         ? { hasteUntilEnd: true as const }
         : {}),
+      // CR 601.3 (Galea, Kindler of Hope): the permanent whose permission the spell is cast from the top of the library with, for "When you cast an Equipment spell this way".
+      ...(zone === 'library' ? libraryViaField(state, seat, obj) : {}),
       // D-232: "Once during each of your turns, you may cast an artifact spell from your graveyard. If you cast a spell this way, that artifact enters tapped":
       // the card's own permission to be cast from the graveyard is used first; otherwise the permanent's, which is used up for this turn.
       ...(graveyardUse === null
@@ -984,9 +991,24 @@ function afterOffspring(state: GameState, events: GameEvent[]): Result {
   return toWaterbend(state, events, afterWaterbend);
 }
 
-/** The cast goes on after the waterbend question: to the gift, the cost choice, X and the targets. */
+/** The cast goes on after the waterbend question: to the counters of the cost that lowers it, then the gift, the cost choice, X and the targets. */
 function afterWaterbend(state: GameState, events: GameEvent[]): Result {
+  return toRemoveCounters(state, events, afterRemoveCounters);
+}
+
+/** The cast goes on after the counters of the cost that lowers it are settled: to the gift, the cost choice, X and the targets. */
+function afterRemoveCounters(state: GameState, events: GameEvent[]): Result {
   return toGift(state, events, toCostChoice);
+}
+
+/** The answer to "how many counters to remove?" (CR 118.8, 601.2b, 601.2f); `rules/cast-remove-counters.ts`. */
+export function answerRemoveCountersChoice(state: GameState, count: number): Result {
+  return answerRemoveCountersReduction(state, count, afterRemoveCounters);
+}
+
+/** The answer to the permanent a counter comes off for that cost (CR 122.1); `rules/cast-remove-counters.ts`. */
+export function answerRemoveCountersFrom(state: GameState, objects: readonly ObjectId[]): Result {
+  return answerRemoveCountersPermanent(state, objects, afterRemoveCounters);
 }
 
 /** The answer to "waterbend {N}?" (CR 118.8, 601.2b); `rules/cast-waterbend.ts`. */
@@ -1078,6 +1100,7 @@ function toCostChoice(state: GameState, events: GameEvent[]): Result {
     ...(stack.kickers === undefined ? {} : { kickers: stack.kickers }),
     ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
     ...(stack.squads === undefined ? {} : { squads: stack.squads }),
+    ...(stack.countersRemoved === undefined ? {} : { countersRemoved: stack.countersRemoved }),
     offspring: stack.offspringPaid === true,
   } as const;
   const payable = choice
@@ -2286,11 +2309,25 @@ function withSpentRiders(
   }
   // Issue 241: "it enters with a number of additional +1/+1 counters on it equal to the number of times it's been cast from the command zone": the spell remembers how
   // many such mana were spent on it; the counters are put on as it enters.
-  const counterMana = riders.filter((r) => r.kind === 'counters' && matches(r)).length;
+  const counterMana = riders.filter(
+    (r) => r.kind === 'counters' && r.count === undefined && matches(r),
+  ).length;
+  // Biophagus (CR 122.6): mana with a fixed number of counters; each mana spent adds its own.
+  const fixedCounters = riders
+    .filter((r) => r.kind === 'counters' && r.count !== undefined && matches(r))
+    .reduce((sum, r) => sum + (r.count ?? 0), 0);
   const withCounters = state.objects[casting.object]?.stack;
-  if (counterMana > 0 && withCounters !== null && withCounters !== undefined) {
+  if (
+    (counterMana > 0 || fixedCounters > 0) &&
+    withCounters !== null &&
+    withCounters !== undefined
+  ) {
     next = patchObject(next, casting.object, {
-      stack: { ...withCounters, commanderCastCounters: counterMana },
+      stack: {
+        ...withCounters,
+        ...(counterMana > 0 ? { commanderCastCounters: counterMana } : {}),
+        ...(fixedCounters > 0 ? { manaRiderCounters: fixedCounters } : {}),
+      },
     });
   }
   // Group 4 of the Vraska deck (CR 603.2, 701.22): "When that mana is spent to cast a creature spell that shares a creature type with your commander,
@@ -2606,6 +2643,7 @@ function finishCast(state: GameState, events: GameEvent[]): Result {
     ...(obj.stack?.viaLinkedExile === undefined
       ? {}
       : { viaLinkedExile: obj.stack.viaLinkedExile }),
+    ...(obj.stack?.viaLibrary === undefined ? {} : { viaLibrary: obj.stack.viaLibrary }),
     ...(obj.stack?.kicked ? { kicked: true as const } : {}),
     ...(obj.stack?.kicks === undefined ? {} : { kicks: obj.stack.kicks }),
     ...(obj.stack?.replicated === undefined ? {} : { replicas: obj.stack.replicated }),
@@ -2636,4 +2674,14 @@ export function cancelCast(state: GameState): Result {
   // The snapshot restores the game, not the action log: the casting actions and this cancel were
   // all applied, so `actionCount` (the length of the log) keeps counting them.
   return ok({ ...casting.snapshot, actionCount: state.actionCount });
+}
+
+/** CR 601.3 (Galea, Kindler of Hope): the `viaLibrary` field of a spell cast from the top of the library: the permanent whose permission it is cast with. */
+function libraryViaField(
+  state: GameState,
+  seat: SeatId,
+  obj: GameObject,
+): { readonly viaLibrary: ObjectId } | Record<string, never> {
+  const permission = libraryCastPermission(state, seat, obj);
+  return permission === null ? {} : { viaLibrary: permission.source };
 }

@@ -121,6 +121,8 @@ const RECURSION_LEAD_CONDITIONS = [
   'condition.it-matches',
   // Issue 128 (Tezzeret, Betrayer of Flesh): "If it isn't a Vehicle, ...".
   'condition.it-isnt-a',
+  // Katsumasa, the Animator: "If it's not a Vehicle, it has base power and toughness 1/1 until end of turn."
+  'condition.it-is-not-a-type',
   // Uglúk of the White Hand: "If that creature was a Goblin or Orc, put two +1/+1 counters on ~ instead."
   'condition.that-was-either',
   // Moria Scavenger (CR 602.2b, 701.9a): "If the discarded card was a creature card, amass Orcs 1." in the body of an activated ability whose cost discards.
@@ -158,6 +160,8 @@ const RECURSION_LEAD_CONDITIONS = [
   'condition.that-object-counters',
   // Conformer Shuriken: "If that creature has greater power than ~, put a number of +1/+1 counters on ~ equal to the difference."
   'condition.that-object-greater-power-than-self',
+  // C.A.M.P.: "If that creature shares a color with the mana that land produced, create a Junk token."
+  'condition.shares-trigger-mana-color',
   // Meren of Clan Nel Toth: "If that card's mana value is less than or equal to the number of experience counters you have, return it to the battlefield."
   'condition.that-mana-value-at-most',
 ] as const;
@@ -182,6 +186,8 @@ const CONTROL_CONDITIONS = [
   'condition.same-name',
   // Maze's End (issue 140): "If you control ten or more Gates with different names, you win the game."
   'condition.control-different-names',
+  // Leinore, Autumn Sovereign (coven): "Then if you control three or more creatures with different powers, draw a card."
+  'condition.control-different-powers',
   'condition.control-named-self',
   'condition.control-commander',
   'condition.control-your-commander',
@@ -201,6 +207,7 @@ const ATTACKERS_CONDITIONS = ['condition.those-attacked-you'] as const;
  */
 const TURN_CONDITIONS = [
   'condition.creature-died-this-turn',
+  'condition.creatures-died-at-least',
   'condition.player-dealt-damage',
   // Chandra, Fire of Kaladesh: "If ~ has dealt 3 or more damage this turn, exile her, then return her to the battlefield transformed" (CR 120.3).
   'condition.self-has-dealt-damage-this-turn',
@@ -297,6 +304,8 @@ const LEAD_CONDITIONS = [
   'condition.discarded-spell-this-way',
   // Federation Fleet deck, group D: "If you put two or more +1/+1 counters on creatures this way, draw a card." after counters put on creatures.
   'condition.put-counters-this-way',
+  // Flood of Tears: "If you return four or more nontoken permanents you control this way, you may put a permanent card from your hand onto the battlefield." after a return to hand.
+  'condition.returned-own-nontoken-this-way',
   // Lorehold group 1: "If you search your library this way, shuffle." after a search.
   'condition.searched-this-way',
   // Mr. Foxglove: "If you didn't draw cards this way, you may put a creature card from your hand onto the battlefield." after a draw.
@@ -307,6 +316,8 @@ const LEAD_CONDITIONS = [
   'condition.different-mana-values-exiled-with-self',
   // Prisoner's Dilemma: "If each opponent chose silence, ..." after a choice.
   'condition.each-opponent-chose',
+  // Expert-Level Safe: "If they match, ..." after a choice of several players.
+  'condition.choices-match',
   // Death Toll deck, group B: "If two cards that share all their card types were milled this way, sacrifice ~." after a mill.
   'condition.two-milled-cards-share-all-types',
   'condition.two-milled-nonland-cards-share-color',
@@ -339,6 +350,8 @@ const LEAD_CONDITIONS = [
   // Approach of the Second Sun: two joinable conditions with " and " (`condition.and`), "If this spell was cast from your hand and you've cast another spell named ~ this game, ...".
   'condition.and',
   ...LEAD_GAME_STATE_CONDITIONS,
+  // Stillness in Motion (CR 401.1, 608.2c): "Then if your library has no cards in it, exile ~ ..." after "mill three cards".
+  'condition.cards-in-library',
   // Slithermuse: "If that player has more cards in hand than you, ..." after "Choose an opponent.".
   ...CHOSEN_PLAYER_CONDITION_RULES.map((r) => r.id),
   ...TURN_CONDITIONS,
@@ -367,6 +380,8 @@ function leadCondition(ifYouDo: boolean): Parser<IrCondition> {
             ? [
                 'condition.kicked',
                 'condition.if-you-do',
+                // Vault 112: Sadistic Simulation (CR 608.2c): "If you paid one or more {E} this way, ..." after "Pay any amount of {E}."
+                'condition.if-you-paid-energy',
                 // Helmut Zemo, Mastermind (CR 608.2g): "If you cast a spell this way, ..." after "you may cast target ... card from your graveyard."
                 'condition.if-you-cast-this-way',
                 // Stage P52 (D-210): "If the player doesn't," after "target opponent may have you ...".
@@ -402,6 +417,7 @@ const WHERE_X: Parser<IrAmount> = quiet(
       family<IrAmount>('amount', {
         only: [
           'amount.where-x',
+          'amount.where-x-as-activated',
           'amount.where-x-exiled-creatures',
           'amount.where-x-destroyed-creatures',
           'amount.where-x-destroyed-nonartifact-creatures',
@@ -471,6 +487,8 @@ const TRAILING_UNLESS_CONDITIONS = [
   'condition.the-player-controls-commander',
   // Anthropological Mission (CR 122.1, 608.2c): "Then discard a card unless ~ has three or more quest counters on it." after a draw, in a trigger's body.
   'condition.this-counter-count',
+  // Tainted Indulgence (CR 202.3, 608.2c): "Then discard a card unless there are five or more mana values among cards in your graveyard."
+  'condition.mana-values-among',
 ] as const;
 
 /**
@@ -862,6 +880,16 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
       step: 'combatDamageSelfPlayerTurn' as const,
       whose: 'you' as const,
     })),
+    // Dovin, Grand Arbiter (CR 603.7, 603.2c, 510.3a, 514.2): each creature the controller has that deals combat damage to a player, for the rest of the turn.
+    map(
+      literal(
+        'until end of turn, whenever a creature you control deals combat damage to a player, ',
+      ),
+      () => ({
+        step: 'combatDamageCreaturePlayerTurn' as const,
+        whose: 'you' as const,
+      }),
+    ),
     // T'Pring, Never Parted (CR 701.14, 603.7, 603.10a): the creatures that fought this way, for the rest of the turn.
     map(literal('whenever a creature that fought this way dies this turn, '), () => ({
       step: 'fightersDie' as const,
@@ -1326,6 +1354,8 @@ export const SPELL_SENTENCE: Parser<IrSentence> = sentenceParser({
   afterDraw: true,
   // Jailbreak: "When that permanent enters, return up to one target permanent card with equal or lesser mana value from your graveyard to the battlefield."
   afterEnters: true,
+  // Fiery Encore: "Discard a card, then draw a card. When you discard a nonland card this way, ~ deals damage equal to that card's mana value to target creature or planeswalker."
+  afterDiscard: true,
 });
 
 /**

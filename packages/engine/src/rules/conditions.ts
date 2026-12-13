@@ -27,6 +27,7 @@ import {
   spellsCastThisTurnHolds,
 } from './condition-reads';
 import { controlledSince, controllerOf } from './control';
+import { defendingPlayerOfAbility } from './defending';
 import { derive } from './derive';
 import { designationHolders, hasMaxSpeed } from './designations';
 import { kickedWith } from './kicks';
@@ -466,6 +467,7 @@ export function evaluateCondition(
               source: ctx.source,
               // CR 205.2a: "shares a card type with that spell" reads the spell the trigger is about.
               ...(ctx.triggerSubject === undefined ? {} : { triggerSubject: ctx.triggerSubject }),
+              ...(ctx.triggerDamage === undefined ? {} : { triggerDamage: ctx.triggerDamage }),
               ...(secret === undefined ? {} : { sourceChosen: { player: secret.player } }),
             },
           )
@@ -889,11 +891,30 @@ export function evaluateCondition(
     case 'thisMonstrous':
       // CR 701.37b: the source is a permanent with the monstrous designation.
       return ctx.source !== null && state.objects[ctx.source]?.monstrous === true;
+    case 'thisRenowned':
+      // CR 702.112b: the source is a permanent with the renowned designation.
+      return ctx.source !== null && state.objects[ctx.source]?.renowned === true;
     case 'thisEnteredThisTurn':
       // D-423, CR 400.7: the source is the object that entered the battlefield this turn (a permanent that left and came back is a new object).
       return ctx.source !== null && state.turnLog.entered.some((e) => e.object === ctx.source);
-    case 'cardsInGraveyard':
-      return cardsInGraveyardHolds(state, ctx.controller, condition);
+    case 'cardsInGraveyard': {
+      if (condition.filter === undefined) {
+        return cardsInGraveyardHolds(state, ctx.controller, condition);
+      }
+      // CR 404.1, 205.3m (Tomb Tyrant): the cards of the controller's graveyard that the filter matches, counted as the condition is read.
+      const filter = { ...condition.filter, zone: 'graveyard' as const };
+      let count = 0;
+      for (const id of getSeat(state, ctx.controller).graveyard) {
+        const card = state.objects[id];
+        if (card !== undefined && matchesFilter(state, card, filter, ctx)) count += 1;
+      }
+      const { compare } = condition;
+      return compare.cmp === 'atLeast'
+        ? count >= compare.value
+        : compare.cmp === 'atMost'
+          ? count <= compare.value
+          : count === compare.value;
+    }
     case 'cardsInLibrary':
       return cardsInLibraryHolds(state, ctx.controller, condition.compare);
     case 'aPlayerCardsInHand':
@@ -1008,6 +1029,11 @@ export function evaluateCondition(
       // CR 101.4: "if each opponent chose silence": every choice of the latest `eachPlayerChooses` of this resolution (its tally) was the option, and somebody chose.
       const tally = Object.entries(ctx.votes ?? {});
       return tally.length > 0 && tally.every(([option]) => option === condition.option);
+    }
+    case 'choicesMatch': {
+      // CR 101.4 (Expert-Level Safe): "if they match": two or more choices of the latest `eachPlayerChooses` of this resolution (its tally) and every one of them the same option.
+      const tally = Object.values(ctx.votes ?? {});
+      return tally.length === 1 && (tally[0] ?? 0) >= 2;
     }
     case 'coinFlipsWonAtLeast':
       // CR 705.2 (Yusri): at least that many of the flips of the resolution were won.
@@ -1225,6 +1251,16 @@ export function evaluateCondition(
             })
           );
         }),
+      );
+    }
+    case 'defendingPlayerHasMore': {
+      // CR 508.5, 603.4, 109.4 (Aerial Surveyor): the defending player of the creature with this ability has more of the stat than the controller, read as it triggers and as it
+      // resolves; the creature stays listed in the combat after it has left, so the player is still known (CR 506.4).
+      const defending = defendingPlayerOfAbility(state, ctx);
+      return (
+        defending !== null &&
+        playerStatOf(state, defending, condition.stat) >
+          playerStatOf(state, ctx.controller, condition.stat)
       );
     }
     case 'triggerPlayerHasMore':

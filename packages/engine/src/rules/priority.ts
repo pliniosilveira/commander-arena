@@ -3,6 +3,7 @@
  * to do, with the options computed by the same legality code that validates the answer.
  */
 import type { SeatId } from '../ids';
+import type { ManaColor } from '../mana/types';
 import type { PriorityOption } from '../state/decisions';
 import type { GameEvent } from '../state/events';
 import { getObject, seatsInOrder } from '../state/ops';
@@ -169,10 +170,14 @@ export function priorityOptions(state: GameState, seat: SeatId): PriorityOption[
       // to the ones it has, the representative combinations of that many mana (`activateManaAbility` takes any other combination that is named).
       if (ability.production.kind === 'anyCombinationRemoved') {
         for (let removed = 1; removed <= removableCounters(obj, ability); removed += 1) {
-          for (const combination of representativeCombinations(
-            removed,
-            ability.production.colors,
-          )) {
+          // Haruspex (CR 106.1b): "X mana of any one color": one play for each color, all the mana of it.
+          const listed =
+            ability.production.oneColor === true
+              ? (['W', 'U', 'B', 'R', 'G'] as const).map((c) =>
+                  Array.from({ length: removed }, () => c as ManaColor),
+                )
+              : representativeCombinations(removed, ability.production.colors);
+          for (const combination of listed) {
             options.push({
               kind: 'activateAbility',
               source: id,
@@ -182,6 +187,21 @@ export function priorityOptions(state: GameState, seat: SeatId): PriorityOption[
               removed,
             });
           }
+        }
+        continue;
+      }
+      // CR 605.3b, 202.3, 701.21a (Illuminor Szeras): the mana is the mana value of the permanent given up, so one play for each permanent that may be: the activation names it
+      // when there is more than one (`activateManaAbility`).
+      if (ability.production.kind === 'perSacrificedManaValue') {
+        if (gives.length === 0) continue;
+        for (const sacrifice of gives.length >= 2 ? gives : [undefined]) {
+          options.push({
+            kind: 'activateAbility',
+            source: id,
+            abilityIndex,
+            color: null,
+            ...(sacrifice === undefined ? {} : { sacrifice }),
+          });
         }
         continue;
       }

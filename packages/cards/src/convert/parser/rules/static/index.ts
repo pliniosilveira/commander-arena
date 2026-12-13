@@ -21,6 +21,7 @@ import { ARTIFACT_STATIC_RULES } from './artifacts';
 import { ARWEN_STATIC_RULES } from './arwen';
 import { ATTACHED_ASSIGN_AS_UNBLOCKED_STATIC_RULES } from './attached-assign-as-unblocked';
 import { STATIC_ATTACHED_BECOMES_WITH_ABILITY } from './attached-becomes-ability';
+import { STATIC_ATTACHED_BECOMES_VEHICLE } from './attached-becomes-vehicle';
 import { ATTACHED_CONDITION_STATIC_RULES } from './attached-conditions';
 import { BESTOW_PT_STATIC_RULES } from './bestow-pt';
 import { BLITZ_GRANT_STATIC_RULES } from './blitz-grant';
@@ -32,6 +33,8 @@ import { CAST_ONLY_DURING_STATIC_RULES } from './cast-only-during';
 import { CASUALTY_SPELL_GRANT_STATIC_RULES } from './casualty-spell-grant';
 import { CONDITIONAL_STATIC_RULES } from './conditional';
 import { COST_STATIC_RULES } from './cost';
+import { COST_REMOVE_COUNTERS_STATIC_RULES } from './cost-remove-counters';
+import { CREW_BONUS_STATIC_RULES } from './crew-bonus';
 import { DANITHA_G3_STATIC_RULES } from './danitha-g3';
 import { DEATH_TOLL_C_STATIC_RULES } from './death-toll-c';
 import { DEVOTION_BONUS_STATIC_RULES } from './devotion-bonus';
@@ -44,6 +47,7 @@ import {
   STATIC_PAY_ENERGY_ALT_COST,
   STATIC_PAY_ZERO_ALT_COST_COLORLESS_FROM_HAND,
   STATIC_PAY_ZERO_ALT_COST_FROM_EXILE,
+  STATIC_PAY_ZERO_ALT_COST_TYPED_CREATURES,
 } from './energy-alt';
 import { EQUIPMENT_KIT_STATIC_RULES } from './equipment-kit';
 import { ETERNAL_MIGHT_STATIC_RULES } from './eternal-might';
@@ -57,7 +61,7 @@ import { GRAND_LARCENY_C_STATIC_RULES } from './grand-larceny-c';
 import { GRANT_STATIC_RULES } from './grants';
 import { GRAVEYARD_UNTARGETABLE_STATIC_RULES } from './graveyard-untargetable';
 import { GROUP_CONDITIONAL_ALSO_STATIC_RULES } from './group-conditional-also';
-import { GROUP_LOSES_STATIC_RULES } from './group-loses';
+import { GROUP_LOSES_EARLY_STATIC_RULES, GROUP_LOSES_STATIC_RULES } from './group-loses';
 import { HAND_SIZE_STATIC_RULES } from './hand-size';
 import { HASHATON_G2_STATIC_RULES } from './hashaton-group-2';
 import { HASHATON_G3_STATIC_RULES } from './hashaton-group-3';
@@ -77,13 +81,16 @@ import { NOTES_EXILE_STATIC_RULES } from './notes-exile';
 import { OMNATH_STATIC_RULES } from './omnath';
 import { STATIC_BEGIN_GAME_ON_BATTLEFIELD } from './opening-hand';
 import { OPPONENTS_END_STEP_STATIC_RULES } from './opponents-end-step';
+import { OPPONENTS_MUST_ATTACK_STATIC_RULES } from './opponents-must-attack';
 import { PERMANENT_ABILITY_COST_STATIC_RULES } from './permanent-ability-cost';
 import { PLAY_RULE_STATIC_RULES } from './play-rules';
 import { POWER_LESS_GOADED_STATIC_RULES } from './power-less-goaded';
 import { PREVENT_COUNTERS_STATIC_RULES } from './prevent-counters';
+import { PREVENT_GIVE_CONTROL_STATIC_RULES } from './prevent-give-control';
 import { PREVENT_N_STATIC_RULES } from './prevent-n';
 import { PRISMARI_G1_STATIC_RULES } from './prismari-g1';
 import { PT_COUNT_STATIC_RULES } from './pt-count';
+import { PT_COUNTERS_ON_AFFECTED_STATIC_RULES } from './pt-counters-on-affected';
 import { PT_COUNTERS_ON_SOURCE_STATIC_RULES } from './pt-counters-on-source';
 import { RADIATION_STATIC_RULES } from './radiation';
 import { RESTRICTION_STATIC_RULES } from './restrictions';
@@ -92,7 +99,7 @@ import { SAME_NAME_GOADED_STATIC_RULES } from './same-name-goaded';
 import { SHALAI_STATIC_RULES } from './shalai';
 import { SKIP_EXTRA_TURNS_STATIC_RULES } from './skip-extra-turns';
 import { SKYBONDER_STATIC_RULES } from './skybonder';
-import { SLIVER_LORDS_STATIC_RULES } from './sliver-lords';
+import { CREATURES_ARE_TYPES_EVERYWHERE_RULES, SLIVER_LORDS_STATIC_RULES } from './sliver-lords';
 import { SPELL_KEYWORD_GRANT_STATIC_RULES } from './spell-keyword-grant';
 import { STUN_LOCK_STATIC_RULES } from './stun-lock';
 import { TREASURE_SPELL_GRANT_STATIC_RULES } from './treasure-spell-grant';
@@ -174,16 +181,22 @@ export const STATIC_RULES = [
   ...ANGEL_PLANESWALKER_GRANT_RULES,
   // Treeshaker Chimera: "All creatures able to block ~ do so.", whose first words are those of `static.permanents`.
   ...LURE_STATIC_RULES,
+  // Biotransference: "Creatures you control are artifacts in addition to their other types. The same is true for ..."
+  ...CREATURES_ARE_TYPES_EVERYWHERE_RULES,
+  // Toxicrene: "All lands have \"{T}: Add one mana of any color\" and lose all other abilities.", whose first words are those of `static.permanents`.
+  ...GROUP_LOSES_EARLY_STATIC_RULES,
   ...GRANT_STATIC_RULES,
   // Multiclass Baldric: "Equipped creature has lifelink if you control a Cleric, deathtouch if ...", "As long as you have a full party, prevent all damage that would be dealt to equipped creature."
   ...ATTACHED_CONDITION_STATIC_RULES,
   ...PT_COUNT_STATIC_RULES,
   // Call for Unity: "Creatures you control get +1/+1 for each unity counter on ~."
   ...PT_COUNTERS_ON_SOURCE_STATIC_RULES,
+  ...PT_COUNTERS_ON_AFFECTED_STATIC_RULES,
   // CR 702.103: "~ and enchanted creature each get +1/+1 for each creature you control ..." (a bestow card).
   ...BESTOW_PT_STATIC_RULES,
   ...RESTRICTION_STATIC_RULES,
   ...PLAY_RULE_STATIC_RULES,
+  ...COST_REMOVE_COUNTERS_STATIC_RULES,
   ...COST_STATIC_RULES,
   ...EMINENCE_STATIC_RULES,
   ...EACH_SPELL_COST_STATIC_RULES,
@@ -203,6 +216,8 @@ export const STATIC_RULES = [
   ...DINOSAUR_STATIC_RULES,
   // Imprisoned in the Moon: "Enchanted permanent is a colorless land with \"{T}: Add {C}\" and loses all other card types and abilities."
   STATIC_ATTACHED_BECOMES_WITH_ABILITY,
+  // Swift Reconfiguration (Buckle Up deck, issue 176): "Enchanted permanent is a Vehicle artifact with crew 5 and it loses all other card types."
+  STATIC_ATTACHED_BECOMES_VEHICLE,
   // Issue 160 (D-628): "Creatures with power less than ~'s power can't block creatures you control."
   ...BLOCK_POWER_STATIC_RULES,
   // Abzan Armor deck: "Creatures your opponents control without flying or reach can't block creatures with power 2 or less."
@@ -234,6 +249,7 @@ export const STATIC_RULES = [
   STATIC_PAY_ENERGY_ALT_COST,
   STATIC_PAY_ZERO_ALT_COST_FROM_EXILE,
   STATIC_PAY_ZERO_ALT_COST_COLORLESS_FROM_HAND,
+  STATIC_PAY_ZERO_ALT_COST_TYPED_CREATURES,
   // Miracle Worker deck (issue 109): "Once during each of your turns, you may cast a spell from your hand by paying life equal to its mana value rather than paying its mana cost."
   STATIC_CAST_ONCE_EACH_TURN,
   STATIC_CAST_FROM_HAND_FREE,
@@ -241,6 +257,8 @@ export const STATIC_RULES = [
   ...HOFRI_STATIC_RULES,
   // Hashaton deck, group 2 (D-363): "Your opponents can't gain life."
   ...HASHATON_G2_STATIC_RULES,
+  // Seeker of Slaanesh (CR 508.1d): "Each opponent must attack with at least one creature each combat if able."
+  ...OPPONENTS_MUST_ATTACK_STATIC_RULES,
   // Blame Game deck, counting group (Trouble in Pairs): "If an opponent would begin an extra turn, that player skips that turn instead."
   ...SKIP_EXTRA_TURNS_STATIC_RULES,
   // Strong, the Brutish Thespian (CR 728.1a): "You gain life rather than lose life from radiation."
@@ -285,6 +303,8 @@ export const STATIC_RULES = [
   ...VELOCI_B_STATIC_RULES,
   // Teenage Mutant Ninja Turtles Commander deck (Vigor): "If damage would be dealt to another creature you control, prevent that damage. Put a +1/+1 counter on that creature for each 1 damage prevented this way."
   ...PREVENT_COUNTERS_STATIC_RULES,
+  // Khârn the Betrayer: "If damage would be dealt to ~, prevent that damage and an opponent of your choice gains control of it."
+  ...PREVENT_GIVE_CONTROL_STATIC_RULES,
   // Heart-Shaped Herb: "If a source an opponent controls would deal damage to you, prevent 1 of that damage."
   ...PREVENT_N_STATIC_RULES,
   // Food and Fellowship deck, group B (Sam): "Activated abilities of Foods you control cost {1} less to activate."
@@ -297,6 +317,8 @@ export const STATIC_RULES = [
   ...KOPALA_STATIC_RULES,
   // Galadriel deck, group 3 (issue 43): "~ saddles Mounts and crews Vehicles as though its power were 2 greater."
   ...GALADRIEL_G3_STATIC_RULES,
+  // Buckle Up deck (issue 176): "~ crews Vehicles as though its power were 2 greater."
+  ...CREW_BONUS_STATIC_RULES,
   // Issue 145 (Hatsune Miku deck): "Creature spells you cast have demonstrate."
   ...SPELL_KEYWORD_GRANT_STATIC_RULES,
   ...EXILE_SPELL_GRANT_STATIC_RULES,

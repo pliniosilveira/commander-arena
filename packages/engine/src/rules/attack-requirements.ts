@@ -21,6 +21,7 @@ import { attackLimitsAgainst, combatCreatureLimit } from './combat-limits';
 import { controllerOf } from './control';
 import { derive } from './derive';
 import { goadersOf } from './goad';
+import { mayHaveStatic } from './printed-statics';
 import { hasRestriction } from './restrictions';
 import { matchesFilter } from './select';
 
@@ -108,6 +109,51 @@ function requirementsOf(state: GameState, id: ObjectId): Requirement[] {
   return out;
 }
 
+/**
+ * CR 508.1d, 604.1 (Seeker of Slaanesh): how many requirements "Each opponent must attack with at least one creature each combat if able" put on `seat`: one for each permanent
+ * an opponent of `seat` controls that has the ability after the layers.
+ */
+function attackWithOneRequirements(state: GameState, seat: SeatId): number {
+  let count = 0;
+  for (const id of state.battlefield) {
+    const obj = state.objects[id];
+    if (obj === undefined || controllerOf(state, obj) === seat) continue;
+    if (!opponentsOf(state, seat).includes(controllerOf(state, obj))) continue;
+    if (!mayHaveStatic(state, obj, 'opponentsMustAttack')) continue;
+    if (
+      derive(state, obj).abilities.some(
+        (a) => a.kind === 'static' && a.static.kind === 'opponentsMustAttack',
+      )
+    ) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+/**
+ * CR 508.1d: how many requirements of the player (not of a creature) a declaration by `seat` can obey: each "must attack with at least one creature" counts when some creature
+ * can attack at a target that costs nothing (the player is never required to pay, CR 508.1d) and attacks are not capped at none (CR 508.1c).
+ */
+function playerRequirementsMax(
+  state: GameState,
+  seat: SeatId,
+  candidates: readonly { attacker: ObjectId; targets: readonly AttackTarget[] }[],
+): number {
+  if (combatCreatureLimit(state, 'attack') === 0) return 0;
+  const free = candidates.some((c) => untaxedTargets(state, c.attacker, c.targets).length > 0);
+  return free ? attackWithOneRequirements(state, seat) : 0;
+}
+
+/** Whether `seat` must declare at least one attacker (CR 508.1d, Seeker of Slaanesh): a player requirement that some creature can obey for free. */
+export function mustAttackWithOne(
+  state: GameState,
+  seat: SeatId,
+  candidates: readonly { attacker: ObjectId; targets: readonly AttackTarget[] }[],
+): boolean {
+  return playerRequirementsMax(state, seat, candidates) > 0;
+}
+
 /** How many of `requirements` attacking `target` obeys. */
 function obeyed(requirements: readonly Requirement[], target: AttackTarget): number {
   return requirements.filter((r) => r === null || r(target)).length;
@@ -173,9 +219,15 @@ export function requiredAttackers(
 /** How many requirements the declaration obeys (CR 508.1d): each attacker counts those its target obeys. */
 export function requirementsObeyed(
   state: GameState,
+  seat: SeatId,
   attacks: readonly { attacker: ObjectId; target: AttackTarget }[],
 ): number {
-  return attacks.reduce((sum, a) => sum + obeyed(requirementsOf(state, a.attacker), a.target), 0);
+  const perCreature = attacks.reduce(
+    (sum, a) => sum + obeyed(requirementsOf(state, a.attacker), a.target),
+    0,
+  );
+  // CR 508.1d: "must attack with at least one creature" is obeyed by any declaration with an attacker.
+  return perCreature + (attacks.length > 0 ? attackWithOneRequirements(state, seat) : 0);
 }
 
 /**
@@ -186,6 +238,7 @@ export function requirementsObeyed(
  */
 export function maxObeyed(
   state: GameState,
+  seat: SeatId,
   candidates: readonly { attacker: ObjectId; targets: readonly AttackTarget[] }[],
 ): number {
   const limit = combatCreatureLimit(state, 'attack');
@@ -199,8 +252,9 @@ export function maxObeyed(
     .filter((x) => x.weight > 0)
     .sort((a, b) => b.weight - a.weight)
     .map((x) => ({ weight: x.weight, free: untaxedTargets(state, x.c.attacker, x.c.targets) }));
-  if (required.length === 0) return 0;
-  let total = 0;
+  const playerRequirements = playerRequirementsMax(state, seat, candidates);
+  if (required.length === 0) return playerRequirements;
+  let total = playerRequirements;
   let kept = 0;
   // The required creatures kept that can attack only limited permanents, each with the permanents it could attack: they are placed by matching (CR 508.1c).
   const placed: (readonly ObjectId[])[] = [];

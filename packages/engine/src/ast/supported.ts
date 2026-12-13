@@ -342,7 +342,7 @@ function walkEffect(
         `${path}.cost`,
         out,
         ['mana', 'payLife', 'discard', 'energy', 'energyAmount', 'sacrifice'],
-        effect.xIsHandSize === true,
+        effect.xIsHandSize === true || effect.xIsCount !== undefined,
       );
       // CR 701.21a, 118.12a (Gitrog Monster): "unless you sacrifice a land" is paid as Ward—Sacrifice is.
       unlessSacrificeIssues(effect.cost, `${path}.cost`, out);
@@ -634,6 +634,14 @@ function activationCostIssues(
       message: 'collect evidence is run only as an additional cost to cast a spell',
     });
   }
+  if (costs.some((c) => c.kind === 'removeCountersReduction')) {
+    // CR 118.8, 601.2f: "you may remove any number of +1/+1 counters ... costs {2} less" is the optional additional cost of a spell (`CardFace.additionalCosts`); no ability's cost is run.
+    out.push({
+      path,
+      message:
+        "removing counters to lower a spell's cost is run only as an additional cost to cast a spell",
+    });
+  }
   if (costs.some((c) => c.kind === 'waterbend' && c.optional === true)) {
     // CR 118.8: "you may waterbend {6}" is the optional additional cost of a spell (`CardFace.additionalCosts`); no ability's cost is optional.
     out.push({
@@ -802,8 +810,9 @@ function mayPaySacrificeIssues(costs: readonly Cost[], path: string, out: AstIss
   const sacrifices = costs.filter((c) => c.kind === 'sacrifice').length;
   for (const [i, c] of costs.entries()) {
     if (c.kind !== 'sacrifice') continue;
+    // Canoptek Wraith (CR 701.21a): "you may pay {3} and sacrifice it": the permanent the ability belongs to is the one permanent sacrificed.
     if (
-      'kind' in c.what ||
+      ('kind' in c.what && c.what.kind !== 'this') ||
       c.countX !== undefined ||
       c.anyNumber !== undefined ||
       c.alongside !== undefined
@@ -844,6 +853,7 @@ function triggerSubjectFilter(t: Trigger): ObjectFilter | null {
     case 'becomesTapped':
     case 'becomesUntapped':
     case 'becomesMonstrous':
+    case 'becomesRenowned':
     case 'transforms':
     case 'mutates':
     case 'finalChapterResolves':
@@ -1123,6 +1133,7 @@ function walkAbility(
         );
       } else if (
         a.keyword.kind === 'equip' ||
+        a.keyword.kind === 'fortify' ||
         a.keyword.kind === 'reconfigure' ||
         a.keyword.kind === 'levelUp'
       ) {

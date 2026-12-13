@@ -98,7 +98,8 @@ export type ManaRestriction =
 export interface ManaRider {
   /**
    * `haste`: the spell's permanent has haste until end of turn. `scry`: its controller scries `count` (a triggered ability of `source`, group 4 of the Vraska deck).
-   * `counters` (issue 241): the commander spell it was spent on enters with as many more +1/+1 counters as the times it has been cast from the command zone (`countCommanderCasts`).
+   * `counters` (issue 241): the commander spell it was spent on enters with as many more +1/+1 counters as the times it has been cast from the command zone (`countCommanderCasts`),
+   * or (Biophagus, `count`) the spell it was spent on enters with that many more +1/+1 counters.
    * `copy` (D-328): a triggered ability of `source` copies the spell (`newTargets`: whether its controller may choose new targets for the copy).
    * `exileLinked` (issue 121, Forger's Foundry): a triggered ability of `source` lets its controller exile the spell instead of putting it into its owner's graveyard as it resolves,
    * remembered as exiled with `source`.

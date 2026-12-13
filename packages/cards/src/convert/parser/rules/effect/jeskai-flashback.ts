@@ -265,9 +265,79 @@ export const EFFECT_GAIN_ESCAPE_FROM_MANA_COST = defineRule<Clauses>({
 });
 
 /** Quiet: it starts like "each ...", and must leave the diagnostics of the lines it does not read where they were. */
+const UNEARTH_RULE = 'effect.gain-unearth-graveyard-cards';
+
+/**
+ * `effect.gain-unearth-graveyard-cards`: "each artifact creature card in your graveyard gains unearth {3} until end of turn" (Ghost Ark; CR 702.84a: unearth, return the card to the
+ * battlefield for its cost, with haste, and exile it at the end of the turn; CR 611.2a, 611.2c: until end of turn, the cards fixed as the effect resolves). A generic mana cost only. The engine's
+ * `gainUnearth`. Not read: another graveyard, "target", another duration, a cost with a colour, another keyword, a second instruction.
+ */
+export const EFFECT_GAIN_UNEARTH_GRAVEYARD_CARDS = defineRule<Clauses>({
+  id: UNEARTH_RULE,
+  family: 'effect',
+  leading: ['each'],
+  cites: [
+    'CR 702.84a (Unearth)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 611.2c (Continuous Effects)',
+  ],
+  examples: [
+    'each artifact creature card in your graveyard gains unearth {3} until end of turn',
+    'each artifact creature card in your graveyard gains unearth {2} until end of turn',
+  ],
+  rejects: [
+    'each artifact creature card in a graveyard gains unearth {3} until end of turn',
+    'each artifact creature card in your graveyard gains unearth {3}',
+    'each artifact creature card in your graveyard gains unearth {3} until your next turn',
+    'each artifact creature card in your graveyard gains unearth {R} until end of turn',
+    'each creature card in your graveyard gains unearth {3} until end of turn',
+    'target artifact creature card in your graveyard gains unearth {3} until end of turn',
+    'each artifact creature card in your graveyard gains flashback {3} until end of turn',
+    'each artifact creature card in your graveyard gains unearth {3} until end of turn, then draw a card',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      new RegExp(
+        `each artifact creature cards? in your graveyard gains unearth \\{(\\d+)\\} until end of turn${BOUNDARY}(?!,| and\\b| then\\b)`,
+        'iu',
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const raw = ctx.text.slice(pos, r.pos);
+    const filter: IrFilter = { types: ['artifact', 'creature'], card: true, raw };
+    const noun: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter,
+      upTo: false,
+      plural: true,
+      other: false,
+      span,
+      rule: UNEARTH_RULE,
+    };
+    const cost: IrAmount = { kind: 'number', value: Number(r.value[1]), span };
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'clause',
+          verb: 'gainUnearth',
+          args: { cards: noun, cost },
+          optional: false,
+          span,
+          rule: UNEARTH_RULE,
+        },
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const JESKAI_FLASHBACK_EFFECT_RULES = [
   quietly(EFFECT_GAIN_FLASHBACK_FROM_MANA_COST),
   EFFECT_GAIN_JUMP_START,
   EFFECT_GAIN_FLASHBACK_TO_TARGET,
   quietly(EFFECT_GAIN_ESCAPE_FROM_MANA_COST),
+  quietly(EFFECT_GAIN_UNEARTH_GRAVEYARD_CARDS),
 ];

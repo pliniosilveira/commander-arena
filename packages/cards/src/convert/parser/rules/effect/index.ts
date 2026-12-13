@@ -27,6 +27,7 @@ import { ABZAN_SPELLS_EFFECT_RULES } from './abzan-spells';
 import { ADAPT_EFFECT_RULES } from './adapt';
 import { ADD_MANA_COMBINATION_EFFECT_RULES } from './add-mana-combination';
 import { ADD_MANA_POWER_EFFECT_RULES } from './add-mana-power';
+import { ADD_MANA_SACRIFICED_VALUE_EFFECT_RULES } from './add-mana-sacrificed-value';
 import { ADDITIONAL_LAND_EFFECT_RULES } from './additional-land';
 import { ADVOKIST_EFFECT_RULES } from './advokist';
 import { AHOY_G1B_EFFECT_RULES } from './ahoy-g1b';
@@ -55,6 +56,7 @@ import { AVENGERS_TRIGGERS_EFFECT_RULES } from './avengers-triggers';
 import { BARD_MISC_EFFECT_RULES } from './bard-misc';
 import { BECOMES_RULES } from './becomes';
 import { BECOMES_COPY_EXCEPT_TYPES_EFFECT_RULES } from './becomes-copy-except-types';
+import { BECOMES_COPY_EXILED_EFFECT_RULES } from './becomes-copy-exiled';
 import { BECOMES_COPY_GRAVEYARD_EFFECT_RULES } from './becomes-copy-graveyard';
 import { BECOMES_LEGENDARY_CREATURE_EFFECT_RULES } from './becomes-legendary-creature';
 import { BECOMES_PERMANENTLY_EFFECT_RULES } from './becomes-permanently';
@@ -70,7 +72,9 @@ import { CANT_GAIN_LIFE_EFFECT_RULES } from './cant-gain-life';
 import { CASE_EFFECT_RULES } from './case-solved';
 import { CAST_AMONG_EXILED_EFFECT_RULES } from './cast-among-exiled';
 import { CAST_COMMANDER_FREE_EFFECT_RULES } from './cast-commander-free';
+import { CAST_FREE_BOUNDED_EFFECT_RULES } from './cast-free-bounded';
 import { CAST_FREE_HAND_VALUE_EFFECT_RULES } from './cast-free-hand-value';
+import { EFFECT_CAST_HAND_OR_GRAVEYARD_FOR_LIFE } from './cast-hand-graveyard-life';
 import { CAST_MILLED_EFFECT_RULES } from './cast-milled';
 import { CATS_DOGS_G5_EFFECT_RULES } from './cats-dogs-g5';
 import { EFFECT_CHANGE_TARGET } from './change-target';
@@ -78,6 +82,7 @@ import { CHANGE_TEXT_EFFECT_RULES } from './change-text';
 import { CHOOSE_A_PLAYER_EFFECT_RULES } from './choose-a-player';
 import { CHOOSE_COPY_PAY_EFFECT_RULES } from './choose-copy-pay';
 import { CHOOSE_CREATURE_AND_OPPONENT_EFFECT_RULES } from './choose-creature-and-opponent';
+import { CHOOSE_LAND_SEARCH_SAME_NAME_EFFECT_RULES } from './choose-land-search-same-name';
 import { CHOOSE_NEW_TARGETS_EFFECT_RULES } from './choose-new-targets';
 import { CHOOSE_ONE_OF_THEM_EFFECT_RULES } from './choose-one-of-them';
 import { CHOOSE_OPPONENT_EFFECT_RULES } from './choose-opponent';
@@ -100,6 +105,7 @@ import { COPY_ABILITY_LEGENDARY_EFFECT_RULES } from './copy-ability-legendary';
 import { COPY_CAST_PAYING_EFFECT_RULES } from './copy-cast-paying';
 import { COPY_CHOSEN_TOKEN_EFFECT_RULES } from './copy-chosen-token';
 import { COPY_EACH_CHOSEN_EFFECT_RULES } from './copy-each-chosen';
+import { COPY_EACH_OTHER_TARGET_EFFECT_RULES } from './copy-each-other-target';
 import { COPY_ONE_OF_THEM_EFFECT_RULES } from './copy-one-of-them';
 import { EFFECT_COPY_SPELL } from './copy-spell';
 import { COPY_SPELL_TWICE_EFFECT_RULES } from './copy-spell-twice';
@@ -117,6 +123,7 @@ import { COUNTER_INTELLIGENCE_G3_EFFECT_RULES } from './counter-intelligence-g3'
 import { COUNTER_KIND_CHOICE_EFFECT_RULES } from './counter-kind-choice';
 import { COUNTER_KINDS_EFFECT_RULES } from './counter-kinds';
 import { COUNTER_TRIGGER_EFFECT_RULES } from './counter-trigger';
+import { COUNTER_YOUR_CHOICE_EFFECT_RULES } from './counter-your-choice';
 import { COUNTER_RULES } from './counters';
 import { COUNTERS_END_STEP_EFFECT_RULES } from './counters-end-step';
 import { CREATURES_SHARE_KEYWORDS_EFFECT_RULES } from './creatures-share-keywords';
@@ -127,6 +134,7 @@ import { DAMAGE_BATCH_EFFECT_RULES } from './damage-batch';
 import { DAMAGE_COUNT_OF_PLAYER_EFFECT_RULES } from './damage-count-of-player';
 import { DAMAGE_HAND_EFFECT_RULES } from './damage-hand';
 import { DAMAGE_IT_COUNT_EFFECT_RULES } from './damage-it-count';
+import { DAMAGE_RANDOM_OPPONENT_EFFECT_RULES } from './damage-random-opponent';
 import { DAMAGE_SELF_INSTEAD_EFFECT_RULES } from './damage-self-instead';
 import { DAMAGE_THEIR_CREATURES_EFFECT_RULES } from './damage-their-creatures';
 import { DAMAGE_UNPREVENTABLE_EFFECT_RULES } from './damage-unpreventable';
@@ -142,6 +150,7 @@ import { DEFENDING_EXILES_EFFECT_RULES } from './defending-exiles';
 import { DELAYED_RULES } from './delayed';
 import { DESTROY_COUNTERED_SOURCE_EFFECT_RULES } from './destroy-countered-source';
 import { DICE_TABLE_EFFECT_RULES } from './dice-table';
+import { DIFFERENT_POWERS_EFFECT_RULES } from './different-powers';
 import { DINOSAUR_EFFECT_RULES } from './dinosaurs';
 import { DIVIDED_INSTEAD_EFFECT_RULES } from './divided-instead';
 import { DO_ALL_ABOVE_EFFECT_RULES } from './do-all-above';
@@ -169,6 +178,7 @@ import { ENDURING_EFFECT_RULES } from './enduring';
 import { ENDURING_SAGAS_EFFECT_RULES } from './enduring-sagas';
 import { ENTERS_WITH_ADDITIONAL_EFFECT_RULES } from './enters-with-additional';
 import { ESPERS_EFFECT_RULES } from './espers';
+import { EXCESS_TREASURE_EFFECT_RULES } from './excess-treasure';
 import { EFFECT_EXILE_ALL_AND_GRAVEYARDS } from './exile-all-graveyards';
 import { EXILE_COUNTERS_EFFECT_RULES } from './exile-counters';
 import { EXILE_ONE_PER_CARD_TYPE_EFFECT_RULES } from './exile-one-per-card-type';
@@ -203,6 +213,7 @@ import { FLORIAN_EFFECT_RULES } from './florian';
 import { FOOD_D_EFFECT_RULES } from './food-d';
 import { FRIEND_OR_FOE_EFFECT_RULES } from './friend-or-foe';
 import { GAIN_RULES } from './gain';
+import { GAIN_ABILITY_TRAILING_EFFECT_RULES } from './gain-ability-trailing';
 import { GAIN_KEYWORD_ABILITY_EFFECT_RULES } from './gain-keyword-ability';
 import { GAIN_KEYWORD_CHOICE_EFFECT_RULES } from './gain-keyword-choice';
 import { GAIN_LIFE_AND_DRAW_EFFECT_RULES } from './gain-life-and-draw';
@@ -224,6 +235,7 @@ import { GRAVECAST_EFFECT_RULES } from './gravecast';
 import { GRAVEYARD_CAST_EFFECT_RULES } from './graveyard-cast';
 import { GRAVEYARD_CHOICE_RULES } from './graveyard-choice';
 import { GRAVEYARD_COPY_EFFECT_RULES } from './graveyard-copy';
+import { GRAVEYARD_TOP_EFFECT_RULES } from './graveyard-top';
 import { GRAVEYARDS_EXILE_COPY_RANDOM_EFFECT_RULES } from './graveyards-exile-copy-random';
 import { GRELL_EFFECT_RULES } from './grell';
 import { GRILKA_EFFECT_RULES } from './grilka';
@@ -276,6 +288,7 @@ import { LEAD_BASE_PT_GAINS_EFFECT_RULES } from './lead-base-pt-gains';
 import { LEAD_GAIN_NEXT_TURN_EFFECT_RULES } from './lead-gain-next-turn';
 import { LEAD_PUMP_GRANT_ABILITY_RULES } from './lead-pump-grant-ability-all';
 import { LEAD_SELF_BASE_PT_RULES } from './lead-self-base-pt';
+import { LEAVES_RETURN_THIS_CARD_EFFECT_RULES } from './leaves-return-this-card';
 import { LEGENDS_LEGACY_EFFECT_RULES } from './legends-legacy';
 import { LIBRARY_RULES } from './library';
 import { LIBRARY_ALL_BUT_BOTTOM_EFFECT_RULES } from './library-all-but-bottom';
@@ -339,6 +352,7 @@ import { PARLEY_EFFECT_RULES } from './parley';
 import { PARTY_EFFECT_RULES } from './party';
 import { PARTY_TIME_LIBRARY_EFFECT_RULES } from './party-time-library';
 import { EFFECT_PAY } from './pay';
+import { PAY_COUNT_OR_CANT_ATTACK_EFFECT_RULES } from './pay-count-or-cant-attack';
 import { EFFECT_PAY_ENERGY_ANY } from './pay-energy-any';
 import { PAY_HAND_OR_CANT_ATTACK_EFFECT_RULES } from './pay-hand-or-cant-attack';
 import { PAY_OR_CANT_ATTACK_EFFECT_RULES } from './pay-or-cant-attack';
@@ -354,6 +368,7 @@ import {
   EFFECT_DISCARD,
   EFFECT_DISCARD_HAND,
   EFFECT_DRAW,
+  EFFECT_ENERGY,
   EFFECT_LIFE,
   EFFECT_MANIFEST,
   EFFECT_MILL,
@@ -368,6 +383,7 @@ import { PLAYER_CHOOSES_ATTACKER_EFFECT_RULES } from './player-chooses-attacker'
 import { PLAYER_MANA_ABILITY_EFFECT_RULES } from './player-mana-ability';
 import { PLAYER_PROTECTION_COLOR_EFFECT_RULES } from './player-protection-color';
 import { PLAYER_PUTS_GRAVEYARD_CARD_EFFECT_RULES } from './player-puts-graveyard-card';
+import { PLAYER_THREE_TOKENS_EFFECT_RULES } from './player-three-tokens';
 import { PLAYERS_PUT_FROM_HAND_EFFECT_RULES } from './players-put-from-hand';
 import { PLOTTED_EFFECT_RULES } from './plotted';
 import { POPULATE_EFFECT_RULES } from './populate';
@@ -401,13 +417,17 @@ import { RECURSION_EFFECT_RULES } from './recursion';
 import { REGENERATE_RULES } from './regenerate';
 import { RESTRICT_RULES } from './restrict';
 import { RETURN_AS_AURA_EARLY_EFFECT_RULES } from './return-as-aura';
+import { RETURN_AS_CREATURES_EFFECT_RULES } from './return-as-creatures-if-x';
 import { RETURN_CONTROL_EFFECT_RULES } from './return-control';
 import { RETURN_IT_SELF_ATTACKING_EFFECT_RULES } from './return-it-self-attacking';
 import { RETURN_IT_SELF_GRAVEYARD_EFFECT_RULES } from './return-it-self-graveyard';
 import { RETURN_THEN_CHOSEN_PUT_EFFECT_RULES } from './return-then-chosen-put';
+import { RETURN_TOTAL_MANA_VALUE_EFFECT_RULES } from './return-total-mana-value';
+import { EFFECT_CHOOSE_TARGETS_RETURN_WITH_COUNTER_ARTIFACTS } from './return-total-mana-value-artifacts';
 import { RETURNED_LAND_EFFECT_RULES } from './returned-land';
 import { REVEAL_CHOSEN_TYPE_EFFECT_RULES } from './reveal-chosen-type';
 import { REVEAL_COMPARE_EFFECT_RULES } from './reveal-compare';
+import { EFFECT_REVEAL_HAND_CHOOSE_DISCARD } from './reveal-hand-discard';
 import { REVEAL_PAY_LIFE_EFFECT_RULES } from './reveal-pay-life';
 import { REVEAL_TAKE_EFFECT_RULES } from './reveal-take';
 import { REVEAL_THAT_MANY_EFFECT_RULES } from './reveal-that-many';
@@ -415,6 +435,7 @@ import { REVEAL_TOP_DUEL_EFFECT_RULES } from './reveal-top-duel';
 import { REVEAL_TOP_MAY_PUT_EFFECT_RULES } from './reveal-top-may-put';
 import { REVEAL_UNTIL_CAST_EFFECT_RULES } from './reveal-until-cast';
 import { REVEAL_UNTIL_OTHER_EFFECT_RULES } from './reveal-until-other';
+import { REVEAL_UNTIL_SHUFFLE_EFFECT_RULES } from './reveal-until-shuffle';
 import { REVEAL_X_CARDS_EFFECT_RULES } from './reveal-x-cards';
 import { REVIVAL_TRANCE_EFFECT_RULES } from './revival-trance';
 import { RIDERS_B_EFFECT_RULES } from './riders-b';
@@ -429,6 +450,7 @@ import { SEARCH_INSTEAD_EFFECT_RULES } from './search-instead';
 import { SEARCH_INSTEAD_EVIDENCE_EFFECT_RULES } from './search-instead-evidence';
 import { SEARCH_PAIR_RULES } from './search-pair';
 import { SECRET_CHOICES_EFFECT_RULES } from './secret-choices';
+import { SECRET_NUMBERS_EFFECT_RULES } from './secret-numbers';
 import { SECRET_PLAYER_EFFECT_RULES } from './secret-player';
 import { SECRET_VOTES_EFFECT_RULES } from './secret-votes';
 import { SEEK_OUT_EFFECT_RULES } from './seek-out';
@@ -467,6 +489,8 @@ import { VALIGARMANDA_EFFECT_RULES } from './valigarmanda';
 import { VALKI_EFFECT_RULES } from './valki';
 import { VAMPIRIC_BLOODLINE_F_EFFECT_RULES } from './vampiric-bloodline-f';
 import { VATS_EFFECT_RULES } from './vats';
+import { VAULT_112_EFFECT_RULES } from './vault-112';
+import { VEHICLE_ANIMATE_EFFECT_RULES } from './vehicle-animate';
 import { VELOCI_B_EFFECT_RULES } from './veloci-b';
 import { EFFECT_VENTURE } from './venture';
 import { VOTE_EFFECT_RULES } from './vote';
@@ -479,6 +503,7 @@ import { WILDFIRE_DEVILS_EFFECT_RULES } from './wildfire-devils';
 import { WIN_GAME_EFFECT_RULES } from './win-game';
 import { WITHERBLOOM_A_EFFECT_RULES } from './witherbloom-a';
 import { WITHERBLOOM_C_EARLY_EFFECT_RULES, WITHERBLOOM_C_EFFECT_RULES } from './witherbloom-c';
+import { X_AT_MOST_EFFECT_RULES } from './x-at-most';
 import { XANDERS_PACT_EFFECT_RULES } from './xanders-pact';
 import { YOU_MAY_HAVE_EFFECT_RULES } from './you-may-have';
 
@@ -973,6 +998,8 @@ export const EFFECT_EXILE = defineRule<Clauses>({
             'noun.target-creature-attacking-you',
             // Summary Dismissal (CR 406.1, 405.1): "exile all other spells", every spell on the stack but this one.
             'noun.all-other-spells',
+            // Plasma Caster (CR 608.2c): "exile the chosen creature", the target an earlier "choose target creature" named.
+            'noun.the-chosen-creature',
           ],
           'effect.exile',
         ),
@@ -1247,6 +1274,15 @@ const UNDER_THEIR_CONTROL: Parser<'owner'> = map(
   () => 'owner' as const,
 );
 
+/**
+ * " under their owners' control" after cards of every graveyard (Open the Vaults, CR 110.2a, 108.3, 404.1): each card comes back under the control of its own owner, whose graveyard it lay
+ * in. The plural "their owners'" is what a group of cards reads.
+ */
+const UNDER_THEIR_OWNERS_CONTROL: Parser<'owner'> = map(
+  pattern(/ under their owners['’] control/iu),
+  () => 'owner' as const,
+);
+
 /** " to the battlefield", then "tapped" and the control when the text says them, in that order, then the counter it enters with. */
 const TO_THE_BATTLEFIELD: Parser<IrZoneSpec> = map(
   spanned(
@@ -1260,7 +1296,7 @@ const TO_THE_BATTLEFIELD: Parser<IrZoneSpec> = map(
         ),
         null,
       ),
-      optional(choice(UNDER_CONTROL, UNDER_THEIR_CONTROL), null),
+      optional(choice(UNDER_CONTROL, UNDER_THEIR_CONTROL, UNDER_THEIR_OWNERS_CONTROL), null),
       optional(choice(WITH_A_COUNTER, WITH_N_COUNTERS), null),
     ),
   ),
@@ -1377,6 +1413,40 @@ const RETURN_THE_CHOSEN_CARDS: Parser<{ objects: IrNoun | IrNounList; to: IrZone
         ctx.text.startsWith(' under ', pos) ? fail(ctx, pos) : { ok: true, value: null, pos },
     ),
     ([, objects, , to]) => ({ objects, to }),
+  ),
+);
+
+/**
+ * "return them to the battlefield tapped under their owners' control" (Sudden Salvation; CR 608.2c, 110.2a, 400.3): the cards an earlier sentence chose as targets, each entering under
+ * its owner's control. Quiet: the plain form is `RETURN_THE_CHOSEN_CARDS`'s, and the flicker wording stays another rule's.
+ */
+const RETURN_THEM_UNDER_OWNERS_CONTROL: Parser<{ objects: IrNoun | IrNounList; to: IrZoneSpec }> =
+  quiet(
+    map(
+      sequence(
+        literal('return '),
+        operands(['noun.them'], 'effect.return'),
+        spanned(
+          sequence(
+            literal(' to the battlefield tapped'),
+            pattern(/ under their owners['’] control(?![\p{L}\p{N}])/iu),
+          ),
+        ),
+      ),
+      ([, objects, to]) => ({
+        objects,
+        to: zone('effect.return', to.span, 'battlefield', { tapped: true, whose: 'owner' }),
+      }),
+    ),
+  );
+
+/**
+ * "return those cards to your hand" (Song of Inspiration, CR 608.2c, 400.3): the cards an earlier sentence chose as targets from a graveyard, which the lowering checks they are.
+ */
+const RETURN_THOSE_CARDS_TO_HAND: Parser<{ objects: IrNoun | IrNounList; to: IrZoneSpec }> = quiet(
+  map(
+    sequence(literal('return '), operands(['noun.those-cards'], 'effect.return'), TO_YOUR_HAND),
+    ([, objects, to]) => ({ objects, to }),
   ),
 );
 
@@ -1626,10 +1696,14 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     'return X target creature cards from your graveyard to your hand',
     'return all land cards from your graveyard to the battlefield tapped',
     'return target creature card from a graveyard to the battlefield',
+    // Sudden Salvation (CR 110.2a, 400.3): the chosen cards, tapped, each under its owner's control.
+    "return them to the battlefield tapped under their owners' control",
     // Pulse of Murasa (CR 400.3): one card of any graveyard, to its owner's hand.
     "return target creature or land card from a graveyard to its owner's hand",
     "return target creature card from an opponent's graveyard to its owner's hand",
     'return target creature card from a graveyard to the battlefield under your control',
+    // Open the Vaults (CR 110.2a, 404.1): every card of the kind from every graveyard, each under its owner's control.
+    "return all artifact and enchantment cards from all graveyards to the battlefield under their owners' control",
     "return target creature card from a graveyard to the battlefield under its owner's control",
     'return target creature card from your graveyard to the battlefield tapped under your control',
     // Alesha, Who Smiles at Death (CR 508.4): the card joins the combat of the attack the trigger is about.
@@ -1802,6 +1876,8 @@ export const EFFECT_RETURN = defineRule<Clauses>({
       RETURN_FROM_ANY_GRAVEYARD_TO_OWNERS_HAND,
       RETURN_THAT_CARD,
       RETURN_THE_CHOSEN_CARDS,
+      RETURN_THEM_UNDER_OWNERS_CONTROL,
+      RETURN_THOSE_CARDS_TO_HAND,
       RETURN_THIS_CARD,
     ),
     ({ objects, to, attachTo }) => ({
@@ -1999,6 +2075,7 @@ export const EFFECT_RULES = [
   ...IMPULSE_EXILE_EFFECT_RULES,
   // Grand Larceny deck, group B: "that player exiles the top card of their library", "target opponent chooses X cards from their hand", "look at that player's hand" and the rest start like the plain player, look and may rules, and are tried first.
   // Lieutenant Nyota Uhura: before `effect.player-exiles-top-of-their-library`, whose phrase is a prefix of the three sentences.
+  ...CAST_FREE_BOUNDED_EFFECT_RULES,
   ...EXILE_TOP_X_CAST_EFFECT_RULES,
   ...GRAND_LARCENY_B_EFFECT_RULES,
   // The Omenkeel: "that player exiles that many cards from the top of their library" and "you may play lands from among those cards for as long as they remain exiled".
@@ -2021,6 +2098,7 @@ export const EFFECT_RULES = [
   // Wurmquake: "for each opponent with three or more poison counters, you create another one of those tokens" starts like the plain "for each" rules, and is tried first.
   ...ANOTHER_TOKEN_PER_PLAYER_EFFECT_RULES,
   ...FLINT_RIDER_EFFECT_RULES,
+  EFFECT_REVEAL_HAND_CHOOSE_DISCARD,
   ...VALKI_EFFECT_RULES,
   // Ahoy Mateys deck, group 10: "each creature that convoked ~ connives" and the reveal of each player's top card with a token for each nonland card; they start like other rules on "each" and are tried first.
   ...AHOY_G10_EFFECT_RULES,
@@ -2028,6 +2106,7 @@ export const EFFECT_RULES = [
   ...RECRUIT_EFFECT_RULES,
   // Peace Offering deck (issue 112): the offers to each player or each opponent and what follows for those who took them, and Selvala's reveal; they start like other rules on "each" and are tried first.
   ...PEACE_OFFERING_EFFECT_RULES,
+  ...COPY_EACH_OTHER_TARGET_EFFECT_RULES,
   // Kynaios and Tiro of Meletis (issue 140): "each player may put a land card from their hand onto the battlefield, then each opponent who didn't draws a card"; it starts like other rules on "each".
   ...PLAYERS_PUT_FROM_HAND_EFFECT_RULES,
   // Peace Offering deck, group F (Fisher's Talent): a look at the top card whose land may be revealed, and a token if it was; it starts like other rules on "look" and is tried first.
@@ -2103,6 +2182,8 @@ export const EFFECT_RULES = [
   // Issue 110 (Llanowar Loamspeaker): "target land you control becomes a 3/3 Elemental creature with haste until end of turn. It's still a land", before `effect.becomes`, which stops at "3/3".
   ...ANIMATE_LAND_EFFECT_RULES,
   ...PRISMARI_G2_EFFECT_RULES,
+  // Buckle Up (Dance of the Manse): "Return ... to the battlefield. If X is 6 or more, those permanents are 4/4 creatures ..." starts like `effect.return` and is tried first.
+  ...RETURN_AS_CREATURES_EFFECT_RULES,
   // Neheb, Dreadhorde Champion: "add that much {R}" (the number an earlier instruction counted).
   ...THAT_MUCH_MANA_EFFECT_RULES,
   // Odric, Lunarch Marshal: "creatures you control gain first strike until end of turn if a creature you control has first strike. The same is true for ...".
@@ -2169,6 +2250,7 @@ export const EFFECT_RULES = [
   // Mob Verdict, Prisoner's Dilemma: damage for the votes received and to the opponents who chose a word, before the plain damage rules they start like.
   ...SECRET_CHOICES_EFFECT_RULES,
   ...DAMAGE_THEIR_CREATURES_EFFECT_RULES,
+  ...DAMAGE_RANDOM_OPPONENT_EFFECT_RULES,
   ...DAMAGE_UNPREVENTABLE_EFFECT_RULES,
   ...SPELLS_CANT_BE_COUNTERED_THIS_TURN_EFFECT_RULES,
   ...DESTROY_COUNTERED_SOURCE_EFFECT_RULES,
@@ -2185,11 +2267,15 @@ export const EFFECT_RULES = [
   // Abzan Armor deck, group C (Expel the Interlopers): "Choose a number between 0 and 10."
   ...ABZAN_SPELLS_EFFECT_RULES,
   ...KEEPS_UP_TO_EFFECT_RULES,
+  // Celestial Judgment, Sigarda's Vanguard (CR 208.1, 608.2d): the choice of creatures with different powers and "destroy each creature not chosen this way", before `effect.destroy`.
+  ...DIFFERENT_POWERS_EFFECT_RULES,
   ...KEEP_DESTROY_REST_EFFECT_RULES,
   ...GAIN_KEYWORD_CHOICE_EFFECT_RULES,
   // Stick Together (CR 700.8d): "each player chooses a party from among creatures they control, then sacrifices the rest" (read quietly: it starts like the other "each player" rules).
   ...PARTY_EFFECT_RULES,
   ...GAIN_KEYWORD_ABILITY_EFFECT_RULES,
+  // Undying Malice: a triggered ability given for the turn, the duration at the end of the sentence.
+  ...GAIN_ABILITY_TRAILING_EFFECT_RULES,
   // Quandrix Unlimited deck, group D2: "you gain life and draw cards equal to its power".
   ...GAIN_LIFE_AND_DRAW_EFFECT_RULES,
   ...SCYTHE_SPECTER_EFFECT_RULES,
@@ -2244,6 +2330,8 @@ export const EFFECT_RULES = [
   ...REVEAL_UNTIL_OTHER_EFFECT_RULES,
   // Strago and Relm (issue 97): "Target opponent exiles cards from the top of their library until they exile ... You may cast that card without paying its mana cost."
   ...EXILE_UNTIL_CAST_EFFECT_RULES,
+  EFFECT_CAST_HAND_OR_GRAVEYARD_FOR_LIFE,
+  EFFECT_CHOOSE_TARGETS_RETURN_WITH_COUNTER_ARTIFACTS,
   ...LAND_CREATURE_KEYWORDS_EFFECT_RULES,
   ...BECOMES_LEGENDARY_CREATURE_EFFECT_RULES,
   ...LAND_CREATURE_COLORED_KEYWORDS_EFFECT_RULES,
@@ -2251,6 +2339,8 @@ export const EFFECT_RULES = [
   ...TRICKY_TERRAIN_MISC_EFFECT_RULES,
   ...BECOMES_COPY_GRAVEYARD_EFFECT_RULES,
   ...BECOMES_COPY_EXCEPT_TYPES_EFFECT_RULES,
+  // Curie, Emergent Intelligence: "~ becomes a copy of the exiled creature, except it has ..." starts like the plain `~` rules.
+  ...BECOMES_COPY_EXILED_EFFECT_RULES,
   ...OBSCURA_G2_EFFECT_RULES,
   ...RETURN_IT_SELF_GRAVEYARD_EFFECT_RULES,
   ...RETURN_IT_SELF_ATTACKING_EFFECT_RULES,
@@ -2277,6 +2367,8 @@ export const EFFECT_RULES = [
   ...LEGENDS_LEGACY_EFFECT_RULES,
   // Eerie Ultimatum (issue 140): "return any number of permanent cards with different names from your graveyard to the battlefield".
   ...EERIE_ULTIMATUM_EFFECT_RULES,
+  ...RETURN_TOTAL_MANA_VALUE_EFFECT_RULES,
+  ...CHOOSE_LAND_SEARCH_SAME_NAME_EFFECT_RULES,
   // Planeswalker Party deck (Chandra, Awakened Inferno): the damage and the exile of what dies, before the plain damage, which would read the first sentence and leave the rest.
   ...PLANESWALKER_PARTY_EFFECT_RULES,
   ...THEN_MAY_RETURN_EFFECT_RULES,
@@ -2306,6 +2398,8 @@ export const EFFECT_RULES = [
   // "Counter target spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard. You may cast that card ... for as long as it remains exiled": starts like the plain counter.
   ...COUNTER_EXILE_CAST_WHILE_EXILED_EFFECT_RULES,
   // Stage P34 (D-152): the top cards exiled and played, an extra combat, Discover, revealing the top card, Behold and the rider of mana.
+  // Expert-Level Safe: 'exile the top two cards of your library face down' starts like `effect.exile-top`, and 'you and target opponent each secretly choose 1, 2, or 3' like the plain player rules.
+  ...SECRET_NUMBERS_EFFECT_RULES,
   ...DRAGON_EFFECT_RULES,
   ...DRAGON_LIBRARY_EFFECT_RULES,
   ...KORVOLD_EFFECT_RULES,
@@ -2343,6 +2437,8 @@ export const EFFECT_RULES = [
   ...LIMIT_BREAK_G1_EFFECT_RULES,
   // Counter Blitz deck, group G (Sin, Unending Cataclysm): "put its counters on target creature you control", "shuffle this card into its owner's library".
   ...COUNTER_BLITZ_G_EFFECT_RULES,
+  // Necron Dynasties deck, issue 163 (Lucius the Eternal): "When that creature leaves the battlefield, return this card from exile to the battlefield under its owner's control."
+  ...LEAVES_RETURN_THIS_CARD_EFFECT_RULES,
   // Counter Intelligence deck, group 2: "Put those counters on target permanent you control".
   ...COUNTER_INTELLIGENCE_G2_EFFECT_RULES,
   // Counter Intelligence deck, group 3: "~ becomes a copy of target artifact you control", "any number of target ... become 3/3 artifact creatures", "choose any number of permanents you control that had a counter put on them this way" and "those permanents phase out" start like the plain becomes, any-number, choose and those rules.
@@ -2399,6 +2495,8 @@ export const EFFECT_RULES = [
   ...ASSIMILATE_EFFECT_RULES,
   // Issue 171 (Bedecked Brokers, group 1): "for each kind of counter ...".
   ...COUNTER_KINDS_EFFECT_RULES,
+  ...COUNTER_YOUR_CHOICE_EFFECT_RULES,
+  ...VAULT_112_EFFECT_RULES,
   // Issue 171 (Bedecked Brokers, group 2): "choose a kind of counter ...", "put a counter of that kind on ...".
   ...COUNTER_KIND_CHOICE_EFFECT_RULES,
   ...MOVE_COUNTERS_ONTO_THAT_EFFECT_RULES,
@@ -2550,6 +2648,8 @@ export const EFFECT_RULES = [
   ...DOD_STATICS_EFFECT_RULES,
   // Stage P69 (D-256, D-257): the Bruna deck, "Do this only once each turn" and "pay {X}, where X is less than or equal to the amount of life you gained".
   ...BRUNA_EFFECT_RULES,
+  // Mortarion, Daemon Primarch: "X can't be greater than the amount of life you lost this turn.", the limit of the offer below.
+  ...X_AT_MOST_EFFECT_RULES,
   // Rose Room Treasurer: "pay {X}", the offer whose "When you do, ..." reads X.
   ...PAY_X_REFLEXIVE_EFFECT_RULES,
   // Flameblast Dragon: "pay {X}{R}", the offer whose "If you do, ..." reads X.
@@ -2563,6 +2663,7 @@ export const EFFECT_RULES = [
   ...DICE_TABLE_EFFECT_RULES,
   // Berserker's Frenzy (CR 509.1): the rows of its table.
   ...BERSERKER_EFFECT_RULES,
+  ...VEHICLE_ANIMATE_EFFECT_RULES,
   ...CLASH_DEFENDING_EFFECT_RULES,
   // Locke, Treasure Hunter (issue 97): "you may cast a spell from among those cards".
   ...LOCKE_EFFECT_RULES,
@@ -2625,6 +2726,8 @@ export const EFFECT_RULES = [
   ...LOOK_ELSE_EFFECT_RULES,
   ...REVEAL_UNTIL_CAST_EFFECT_RULES,
   ...HAND_BOTTOM_ANY_EFFECT_RULES,
+  // Gisa and Geralf deck (Stillness in Motion): "put five cards from your graveyard on top of your library in any order".
+  ...GRAVEYARD_TOP_EFFECT_RULES,
   ...FAMILY_MATTERS_C_EFFECT_RULES,
   ...LIBRARY_TOP_EFFECT_RULES,
   // Stage P31 (D-140): before `effect.tap`, which reads "tap" and stops at the count.
@@ -2636,12 +2739,17 @@ export const EFFECT_RULES = [
   // Mirari's Wake, Vorinclex: "add one mana of any type that land produced", before `effect.add-mana`.
   ...PRODUCED_TYPE_MANA_EFFECT_RULES,
   ...ADD_MANA_POWER_EFFECT_RULES,
+  ...ADD_MANA_SACRIFICED_VALUE_EFFECT_RULES,
   EFFECT_ADD_MANA,
   // The sentence before "Add an amount of mana of that color equal to your devotion to that color" (Nykthos, Shrine to Nyx).
   EFFECT_CHOOSE_COLOR,
   EFFECT_CHOOSE_CREATURE_TYPE,
   // Before `effect.player` and `effect.draw`: "you draw a card" is a prefix of the delayed draw (stage P26).
   ...DELAYED_RULES,
+  // Overencumbered: "enchanted opponent creates a Clue token, a Food token, and a Junk token" starts like `effect.player`, and is tried first.
+  ...PLAYER_THREE_TOKENS_EFFECT_RULES,
+  // Overencumbered: "that player may pay {1} for each artifact they control. If they don't, creatures can't attack this combat." starts like `effect.player`, and is tried first.
+  ...PAY_COUNT_OR_CANT_ATTACK_EFFECT_RULES,
   EFFECT_PLAYER,
   EFFECT_DRAW,
   // CR 701.49: "Venture into the dungeon."
@@ -2652,6 +2760,8 @@ export const EFFECT_RULES = [
   EFFECT_LIFE,
   EFFECT_PLAYER_LOCK,
   EFFECT_PLAYER_PROTECTION,
+  // Synth Eradicator (CR 107.14): "you may get {E}{E}".
+  EFFECT_ENERGY,
   // CR 122.1i: "you may get two rad counters".
   EFFECT_RAD,
   EFFECT_MANIFEST,
@@ -2691,6 +2801,8 @@ export const EFFECT_RULES = [
   ...TRANSFORM_RULES,
   ...ATTACH_RULES,
   ...LIBRARY_RULES,
+  // Before the general put-from-hand rule, which would read only the start of "... onto the battlefield attached to it" (Holy Avenger).
+  ...AURA_PER_TOKEN_EFFECT_RULES,
   ...PUT_RULES,
   ...PUT_ANY_GRAVEYARD_RULES,
   ...RECURSION_EFFECT_RULES,
@@ -2711,11 +2823,14 @@ export const EFFECT_RULES = [
   ...FLORIAN_EFFECT_RULES,
   // Sadistic Shell Game: each player chooses a creature the controller doesn't control, then those creatures are destroyed.
   ...SHELL_GAME_EFFECT_RULES,
+  // Aspiring Champion: "reveal cards ... until you reveal a creature card. Put that card onto the battlefield, then shuffle the rest into your library".
+  ...REVEAL_UNTIL_SHUFFLE_EFFECT_RULES,
   // Explorers of the Deep deck, group D (Bygone Marvels, Memory): "copy ~ twice" of the spell's own cast trigger, "each player shuffles their hand and graveyard into their library, then draws".
   ...STACK_SPELLS_D_EFFECT_RULES,
   // Virtue and Valor deck, group B (Retether): "Only creatures can be enchanted this way.", the rider of a return of Aura cards.
   ...ENCHANT_ONLY_RIDER_EFFECT_RULES,
   // Virtue and Valor deck, group B (Liberated Livestock): "For each of those tokens, you may put an Aura card from your hand and/or graveyard onto the battlefield attached to it."
-  ...AURA_PER_TOKEN_EFFECT_RULES,
   ...OBSCURA_G2_LATE_EFFECT_RULES,
+  // Science! (Fallout) deck (Bottle-Cap Blast): "If excess damage was dealt to a permanent this way, create that many tapped Treasure tokens."
+  ...EXCESS_TREASURE_EFFECT_RULES,
 ];

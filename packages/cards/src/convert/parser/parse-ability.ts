@@ -62,6 +62,8 @@ const SPELL_STATICS = [
   'static.cost-per-extra-target',
   // D-492: "As an additional cost to cast ~, you may sacrifice one or more creatures. When you do, copy ~ for each creature sacrificed this way." is tried first (it starts like the next).
   'static.additional-cost-sacrifice-copies',
+  // Hierophant Bio-Titan (CR 118.8, 601.2f): "As an additional cost to cast ~, you may remove any number of +1/+1 counters from among creatures you control. ~ costs {2} less ..." is tried first too.
+  'static.additional-cost-remove-counters',
   'static.additional-cost',
   'static.free-cast',
   // Flare of Malice (CR 118.9, 701.21a): "You may sacrifice a nontoken black creature rather than pay this spell's mana cost."
@@ -445,6 +447,22 @@ function readOther(sk: AbilitySkeleton, rules: RuleLookup): ParseOutcome {
   if (keyword.ok) return { ok: true, abilities: keyword.value, recognised: keyword.recognised };
   failures.push(failureOf(keyword, 0, keyword.progress > 0 ? 'keyword' : null, 'keyword.line', []));
   if (sk.face === 'spell') {
+    // CR 113.6b (Their Number Is Legion): "You may cast this card from your graveyard." on an instant or sorcery is the card's own permission, not a clause of the spell: read as the
+    // static ability it is before the spell text, which would take it for the effect of a triggered ability that works from the graveyard.
+    if (/^you may cast this card from your graveyard/iu.test(sk.text)) {
+      const permission = runDetailed(
+        family<IrStatic>('static', { only: ['static.cast-from-graveyard'] }),
+        sk.text,
+        0,
+        end,
+        rules,
+      );
+      if (permission.ok) {
+        const s = permission.value;
+        const ability: IrAbility = { kind: 'static', statement: s, span: s.span, rule: s.rule };
+        return { ok: true, abilities: [ability], recognised: permission.recognised };
+      }
+    }
     const body = readBody(sk, rules, [], 'spell.effect', SPELL_SENTENCE);
     if (body.ok) {
       const spell: IrAbility = {

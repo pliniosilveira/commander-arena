@@ -21,6 +21,7 @@ import type {
   StackAbility,
   TargetSpec,
   Trigger,
+  TriggerDamagedRecipientSelector,
 } from '@commander-arena/engine';
 import {
   amountPhrase,
@@ -282,7 +283,9 @@ export function targetText(spec: TargetSpec | undefined): string {
                 ? ' that player controls'
                 : controller === 'defendingPlayer'
                   ? ' defending player controls'
-                  : '';
+                  : controller === 'enchantedPlayer'
+                    ? ' enchanted player controls'
+                    : '';
       // D-149: "target commander you own": the commander a player designated and owns, wherever it is controlled.
       const owned =
         (spec.what.filter.commander === 'yours' ? ' you own' : '') +
@@ -554,7 +557,7 @@ function graveyardsText(filter: ObjectFilter): string | null {
 
 /** The recipient of damage: an object selector or a player selector. */
 function recipientText(
-  to: ObjectSelector | PlayerSelector | AttackedBySelector,
+  to: ObjectSelector | PlayerSelector | AttackedBySelector | TriggerDamagedRecipientSelector,
   ability: WithTargets,
   self: string,
 ): string {
@@ -577,6 +580,8 @@ function recipientText(
       return 'each player who controls fewer of them than the most';
     case 'controllerOf':
       return 'its controller';
+    case 'eachControllerOf':
+      return 'each opponent who controls one or more of those permanents';
     case 'ownerOf':
       return 'its owner';
     case 'triggerSubject':
@@ -596,6 +601,9 @@ function recipientText(
       return 'the enchanted player';
     case 'chosenPlayer':
       return 'that player';
+    case 'triggerDamagedRecipient':
+      // CR 120.2, 603.2 (Ghyrson Starn): what the damage that caused the trigger went to.
+      return 'that permanent or player';
     case 'attackedBy':
       // D-139 (CR 508.1b): "the player or planeswalker it's attacking".
       return "the player or planeswalker it's attacking";
@@ -723,6 +731,7 @@ const RESTRICTION_EFFECT: Readonly<Record<Restriction, string>> = {
   cantBeBlockedExceptByHaste: "can't be blocked except by creatures with haste",
   cantAttackPlayersAlreadyAttacked: "can't attack a player it has already attacked this turn",
   cantBeBlockedExceptByThreeOrMore: "can't be blocked except by three or more creatures",
+  cantBeBlockedExceptBySixOrMore: "can't be blocked except by six or more creatures",
   cantBeBlockedByMoreThanOne: "can't be blocked by more than one creature",
   attacksEachCombat: 'attacks if able',
   attacksOpponentWithMostLife: 'attacks the opponent with the most life if able',
@@ -854,6 +863,8 @@ function payerWords(player: PlayerSelector): { readonly who: string; readonly th
     case 'controllerOf':
     case 'ownerOf':
       return { who: 'that player', third: true };
+    case 'eachControllerOf':
+      return { who: 'they', third: false };
     case 'target':
       return { who: 'that player', third: true };
     case 'defendingPlayer':
@@ -1291,6 +1302,13 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       if (effect.xIsHandSize === true) {
         return `${what} unless ${payer.who} pays {X}, where X is the number of cards in their hand`;
       }
+      // Overencumbered (CR 107.3): {X} is the number of the permanents the filter names that the player asked controls.
+      if (effect.xIsCount !== undefined) {
+        const counted = groupPhrase(effect.xIsCount)?.replace(/ you control$/, ' they control');
+        if (counted !== undefined) {
+          return `${what} unless ${payer.who} pays {1} for each of the ${counted}`;
+        }
+      }
       return `${what} unless ${payer.who} ${unlessCostPhrase(effect.cost, payer.third)}`;
     }
     case 'cumulativeUpkeep':
@@ -1320,6 +1338,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'monstrosity':
       // CR 701.37a (D-445): "Monstrosity 5"; a count the game reads has no short word, so the label shows the cost only.
       return typeof effect.count === 'number' ? `Monstrosity ${effect.count}` : '';
+    case 'renown':
+      // CR 702.112a: "Renown 1"; a count the game reads has no short word, so the label shows the cost only.
+      return typeof effect.count === 'number' ? `Renown ${effect.count}` : '';
     case 'transform':
       // CR 701.27a (D-395 provisional): "Transform this creature".
       return `Transform ${object(effect.objects)}`;
@@ -1789,6 +1810,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       // D-187: "up to that many target creatures gain double strike": several targets, the plural verb.
       // D-653 (CR 604.1): the keyword works on its controller's turn only, "gains first strike during your turn until end of turn".
       return `${capital(object(effect.objects))} ${object(effect.objects).startsWith('up to ') ? 'gain' : 'gains'} ${grantedKeywordWords(effect.keyword)}${effect.duringYourTurn === true ? ' during your turn' : ''}${effect.duration === 'untilEndOfTurn' ? ' until end of turn' : effect.duration === 'untilYourNextTurn' ? ' until your next turn' : ''}`;
+    case 'returnThisSpellToHand':
+      // CR 608.2n (Haunting Imitation).
+      return "Return this spell to its owner's hand";
     case 'exileSpellWithTimeCounters':
       // D-651 (CR 608.2n, 122.1, 702.62b): "Exile this spell with three time counters on it".
       return `Exile this spell with ${effect.count} time counters on it`;
@@ -1914,6 +1938,10 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       // Abzan Armor group A (CR 609.4, 611.2c): "Creatures you control with defender can attack this turn as though they didn't have defender".
       const group = groupPhrase(effect.creatures);
       if (group === null) return UNSAID;
+      // Overencumbered (CR 508.1a, 511.3): "Creatures can't attack this combat."
+      const when = effect.duration === 'thisCombat' ? 'this combat' : 'this turn';
+      if (effect.restriction === 'cantAttack') return `${capital(group)} can't attack ${when}`;
+      if (effect.restriction === 'cantBlock') return `${capital(group)} can't block ${when}`;
       return effect.restriction === 'canAttackAsThoughNoDefender'
         ? `${capital(group)} can attack this turn as though they didn't have defender`
         : `Until end of turn, ${group} assign combat damage equal to their toughness rather than their power`;
@@ -2149,7 +2177,7 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       return `Roll a ${effect.sides}-sided die`;
     case 'controlBlocks':
       // CR 509.1a (Berserker's Frenzy): the controller of the effect declares the blockers this turn.
-      return 'You choose which creatures block this turn and how those creatures block';
+      return `You choose which creatures block this ${effect.duration === 'combat' ? 'combat' : 'turn'} and how those creatures block`;
     case 'search':
       return searchText(effect);
     case 'dealDamageToSelf':
