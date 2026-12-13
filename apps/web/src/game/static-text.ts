@@ -301,15 +301,18 @@ export function lordWording(effect: StaticEffect, ctx: StaticContext): string | 
       const has =
         effect.keyword.kind === 'protection' && effect.keyword.from === 'chosenCardType'
           ? 'protection from the chosen card type'
-          : // CR 702.16j (Vexilus Praetor): "protection from everything".
-            effect.keyword.kind === 'protection' && effect.keyword.from === 'everything'
-            ? 'protection from everything'
-            : effect.keyword.kind === 'protection' && effect.keyword.from === 'cardType'
-              ? `protection from ${effect.keyword.types.map(pluralCardType).join(' and from ')}`
-              : // CR 702.16a, 205.3m (Feline Sovereign): "protection from Dogs".
-                effect.keyword.kind === 'protection' && effect.keyword.from === 'subtype'
-                ? `protection from ${effect.keyword.subtypes.map(pluralSubtype).join(' and from ')}`
-                : grantedKeywordWords(effect.keyword);
+          : // CR 702.16a, 607.2d (Riders of Gavony): "protection from creatures of the chosen type".
+            effect.keyword.kind === 'protection' && effect.keyword.from === 'chosenCreatureType'
+            ? 'protection from creatures of the chosen type'
+            : // CR 702.16j (Vexilus Praetor): "protection from everything".
+              effect.keyword.kind === 'protection' && effect.keyword.from === 'everything'
+              ? 'protection from everything'
+              : effect.keyword.kind === 'protection' && effect.keyword.from === 'cardType'
+                ? `protection from ${effect.keyword.types.map(pluralCardType).join(' and from ')}`
+                : // CR 702.16a, 205.3m (Feline Sovereign): "protection from Dogs".
+                  effect.keyword.kind === 'protection' && effect.keyword.from === 'subtype'
+                  ? `protection from ${effect.keyword.subtypes.map(pluralSubtype).join(' and from ')}`
+                  : grantedKeywordWords(effect.keyword);
       return `${subject.text} ${subject.many ? 'have' : 'has'} ${has}`;
     }
     case 'restriction': {
@@ -345,6 +348,12 @@ export function lordWording(effect: StaticEffect, ctx: StaticContext): string | 
       // D-139 (CR 205.1b): "Other creatures you control are Juggernauts in addition to their other creature types".
       if (effect.chosenType === true) return null;
       const subject = subjectWords(effect.subject, ctx);
+      // CR 205.3m (Curse of Conformity): "Nonlegendary creatures enchanted player controls lose all creature types".
+      if (effect.loseCreatureTypes === true) {
+        return subject === null
+          ? null
+          : `${subject.text} ${subject.many ? 'lose' : 'loses'} all creature types`;
+      }
       // D-145 (CR 205.1a): without `additive` the types replace the old ones: "Enchanted creature is an Elk creature".
       if (effect.additive !== true) {
         const kind = replacedKind(effect);

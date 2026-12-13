@@ -47,8 +47,17 @@ export function togglePermanent(
 
 /** The fields a crew choice adds to the sacrifice ones; a plain `{ min, max }` is not a crew. */
 type CrewFields = Partial<
-  Pick<ChoosePermanentDecision, 'purpose' | 'powers' | 'minTotalPower' | 'maxTotalPower'>
+  Pick<
+    ChoosePermanentDecision,
+    'purpose' | 'powers' | 'minTotalPower' | 'maxTotalPower' | 'distinctPowers'
+  >
 >;
+
+/** "Choose any number of creatures with different powers" (CR 208.1, 608.2d): true when two of the creatures chosen have the same power, which the engine refuses. */
+function repeatsPower(chosen: readonly ObjectId[], decision: CrewFields): boolean {
+  const powers = decision.distinctPowers;
+  return powers !== undefined && new Set(chosen.map((id) => powers[id])).size !== chosen.length;
+}
 
 /**
  * True for "choose any number of creatures with total power 4 or less, then sacrifice the others" (CR 608.2d, 701.21a, Slaughter the Strong): the permanents clicked are the ones kept, with
@@ -103,6 +112,7 @@ export function permanentsReady(
   decision: Pick<ChoosePermanentDecision, 'min' | 'max'> & CrewFields,
 ): boolean {
   if (chosen.length < decision.min || chosen.length > decision.max) return false;
+  if (repeatsPower(chosen, decision)) return false;
   if (isKeepByPower(decision) && crewTotal(chosen, decision) > (decision.maxTotalPower ?? 0)) {
     return false;
   }
@@ -115,6 +125,7 @@ export function permanentsHint(
   decision: Pick<ChoosePermanentDecision, 'min' | 'max'> & CrewFields,
 ): string | null {
   if (permanentsReady(chosen, decision)) return null;
+  if (repeatsPower(chosen, decision)) return 'Choose creatures with different powers';
   if (isKeepByPower(decision))
     return `Keep creatures with total power ${decision.maxTotalPower ?? 0} or less`;
   if (isCrew(decision)) {
@@ -157,6 +168,12 @@ export function permanentsDetail(
   }
   if (isKeep(decision)) {
     return `Keeping ${plural(chosen.length, 'creature')}, total power ${crewTotal(chosen, decision)} of at most ${decision.maxTotalPower ?? 0}. The others are sacrificed.`;
+  }
+  if (decision.distinctPowers !== undefined) {
+    // Sigarda's Vanguard, Celestial Judgment: no two creatures of the same power.
+    return decision.min !== undefined && decision.min > 0
+      ? `Choose one creature of each power: ${plural(chosen.length, 'creature')} chosen. The others are destroyed.`
+      : `${plural(chosen.length, 'creature')} chosen, each with a different power. Click one again to take it back.`;
   }
   if (decision.purpose === 'devour') return devourDetail(chosen.length, decision.devourQuality);
   if (decision.purpose === 'entersRemoveCounters') return removeCountersDetail(chosen.length);

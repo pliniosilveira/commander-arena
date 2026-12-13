@@ -569,10 +569,15 @@ function exilesIn(effect: Effect): number {
     case 'exileTop':
       // Journey to the Lost City: or several cards ("exile the top four cards of your library"): every card is remembered as it is exiled.
       // Share the Spoils (CR 607.2a, 701.13): "exile the top card of each player's library" or "of their library" (the player of the event) is one instruction too.
-      return effect.faceDown !== true &&
+      // Wall of Mourning (CR 406.3, 607.2a): the same, face down, from the controller's own library.
+      return (effect.faceDown !== true &&
         (effect.from === undefined ||
           effect.from.kind === 'eachPlayer' ||
-          effect.from.kind === 'triggerPlayer')
+          effect.from.kind === 'triggerPlayer')) ||
+        (effect.faceDown === true &&
+          effect.unseen === true &&
+          effect.from === undefined &&
+          effect.randomOpponent === undefined)
         ? 1
         : 0;
     // CR 607.2a, 610.3 (Foreboding Steamboat): "each player chooses two creatures they control. Exile them until ~ leaves the battlefield": the creatures the players chose are what

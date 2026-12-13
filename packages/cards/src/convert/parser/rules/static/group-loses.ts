@@ -77,6 +77,67 @@ export const STATIC_GROUP_LOSES_ABILITIES_BASE_PT = defineRule<IrStatic>({
 });
 
 /**
+ * `static.group-base-pt-loses-creature-types`: "Nonlegendary creatures enchanted player controls have base power and toughness 3/3 and lose all creature types." (Curse of Conformity;
+ * CR 613.4b base power and toughness, 205.3m and 613.1d creature types, 613.7 timestamps, 303.4m). The engine's static `setPt` and `setTypes` with `loseCreatureTypes`, the group as the
+ * subject (layers 4 and 7b; counters and +N/+N effects still apply on top, CR 613.4c; a changeling still loses every type, CR 613.3). Not read: a singular subject, one effect alone,
+ * the effects in the other order, a duration or a condition, "all other", base power and toughness that are not numbers, "have the creature types".
+ */
+export const STATIC_GROUP_BASE_PT_LOSES_CREATURE_TYPES = defineRule<IrStatic>({
+  id: 'static.group-base-pt-loses-creature-types',
+  family: 'static',
+  leading: [],
+  cites: [
+    'CR 613.4b (Interaction of Continuous Effects)',
+    'CR 613.1d (Interaction of Continuous Effects)',
+    'CR 205.3m (Subtypes)',
+    'CR 613.7 (Interaction of Continuous Effects)',
+    'CR 303.4m (Aura)',
+  ],
+  examples: [
+    'Nonlegendary creatures enchanted player controls have base power and toughness 3/3 and lose all creature types.',
+    'Creatures your opponents control have base power and toughness 1/1 and lose all creature types.',
+  ],
+  rejects: [
+    'Nonlegendary creatures enchanted player controls have base power and toughness 3/3 and lose all creature types',
+    'Nonlegendary creatures enchanted player controls lose all creature types.',
+    'Nonlegendary creatures enchanted player controls have base power and toughness 3/3.',
+    'Nonlegendary creatures enchanted player controls lose all creature types and have base power and toughness 3/3.',
+    'Nonlegendary creatures enchanted player controls have base power and toughness 3/3 and loses all creature types.',
+    'Nonlegendary creatures enchanted player controls have base power and toughness 3/3 and lose all other creature types.',
+    'Nonlegendary creatures enchanted player controls have base power and toughness X/X and lose all creature types.',
+    'Nonlegendary creatures enchanted player controls have base power and toughness 3/3 and lose all creature types until end of turn.',
+    'Enchanted creature has base power and toughness 3/3 and loses all creature types.',
+  ],
+  parse: (ctx, pos) => {
+    const subject = family<IrNoun>('noun', { only: GROUPS })(ctx, pos);
+    if (!subject.ok) return subject;
+    if (!subject.value.plural) return fail(ctx, pos);
+    const r = sequence(
+      pattern(/ have /iu),
+      BASE_PT('static.group-base-pt-loses-creature-types'),
+      pattern(/ and lose all creature types(?![\p{L}\p{N}])/iu),
+      literal('.'),
+    )(ctx, subject.pos);
+    if (!r.ok) return r;
+    const [, basePt] = r.value;
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject: subject.value,
+        effects: [
+          { kind: 'basePt', power: basePt.power, toughness: basePt.toughness },
+          { kind: 'loseCreatureTypes' },
+        ],
+        span: { start: pos, end: r.pos },
+        rule: 'static.group-base-pt-loses-creature-types',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `static.group-has-mana-ability-and-loses-others`: "All lands have "{T}: Add one mana of any color" and lose all other abilities." (Toxicrene; CR 613.1f Layer 6 abilities, 613.7
  * timestamps, 605.1a mana abilities): a group has one mana ability in quotes and loses every other ability, in the one effect, so the ability it is given stays (the lowering keeps the
  * order the text says: the abilities go, then the mana ability is given, both with the timestamp of the permanent). The engine's `loseAllAbilities` and `grantAbility` with the group as
@@ -131,7 +192,10 @@ export const STATIC_GROUP_HAS_MANA_ABILITY_AND_LOSES_OTHERS = defineRule<IrStati
   },
 });
 
-export const GROUP_LOSES_STATIC_RULES = [STATIC_GROUP_LOSES_ABILITIES_BASE_PT].map(quietly);
+export const GROUP_LOSES_STATIC_RULES = [
+  STATIC_GROUP_LOSES_ABILITIES_BASE_PT,
+  STATIC_GROUP_BASE_PT_LOSES_CREATURE_TYPES,
+].map(quietly);
 
 /** Before `static.permanents`, which reads the group and the quoted ability and stops at the quote. */
 export const GROUP_LOSES_EARLY_STATIC_RULES = [STATIC_GROUP_HAS_MANA_ABILITY_AND_LOSES_OTHERS].map(

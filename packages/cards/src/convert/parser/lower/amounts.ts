@@ -58,14 +58,6 @@ function statSource(
     if (moved.length > 0) return { ok: false, needs: moved, at, rule };
     return { ok: true, value: { kind: 'moved' }, rule };
   }
-  // Death's Presence (CR 603.10a, 608.2h): "the creature that died" is the subject of a dies trigger; in any other ability the words name no object the engine can read.
-  if (
-    of.det === 'triggerSubject' &&
-    of.filter.raw === 'the creature that died' &&
-    !ctx.diesTrigger
-  ) {
-    return { ok: false, needs: [], at, rule };
-  }
   const ref = objectRefOf(of, ctx, { triggerSubject: true, sacrificed: true, movedFrom: true });
   if (!ref.ok) return ref;
   // Redemptor Dreadnought (CR 607.2a, 608.2h): "the power of the exiled card" after "if a card is exiled with it": the card the permanent with the ability exiled with its linked ability.
@@ -101,6 +93,14 @@ function statSource(
     return { ok: true, value: ref.value, rule };
   }
   return { ok: false, needs: [], at, rule };
+}
+
+/**
+ * "the power of the creature that died" (Death's Presence, CR 603.10a, 608.2h): the words name the creature a dies trigger is about, so they are read only in the body of one
+ * (anywhere else "that died" is about something the text does not say, and the amount stays unread).
+ */
+function isDiedCreatureWords(of: IrNoun, ctx: LowerContext): boolean {
+  return of.det === 'triggerSubject' && /that died$/u.test(of.filter.raw ?? '') && !ctx.diesTrigger;
 }
 
 /**
@@ -187,6 +187,8 @@ export function lowerAmount(
     case 'powerOf': {
       const blocked = needs('powerOf');
       if (blocked !== null) return blocked;
+      if (isDiedCreatureWords(amount.of, ctx))
+        return { ok: false, needs: [], at: amount.span, rule };
       const of = statSource(amount.of, ctx, amount.span, rule);
       if (!of.ok) return of;
       return { ok: true, value: { kind: 'powerOf', of: of.value }, rule };
@@ -194,6 +196,8 @@ export function lowerAmount(
     case 'toughnessOf': {
       const blocked = needs('toughnessOf');
       if (blocked !== null) return blocked;
+      if (isDiedCreatureWords(amount.of, ctx))
+        return { ok: false, needs: [], at: amount.span, rule };
       const of = statSource(amount.of, ctx, amount.span, rule);
       if (!of.ok) return of;
       return { ok: true, value: { kind: 'toughnessOf', of: of.value }, rule };

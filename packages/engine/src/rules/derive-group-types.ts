@@ -43,6 +43,10 @@ interface LostTypes {
   readonly kind: 'lose';
   readonly types: readonly CardType[];
 }
+/** "... lose all creature types" (CR 205.3m): every creature type the object has goes; its card types stay. */
+interface LostCreatureTypes {
+  readonly kind: 'loseCreatureTypes';
+}
 interface LinkedTypes {
   readonly kind: 'linked';
   readonly from: ObjectFilter;
@@ -80,6 +84,7 @@ interface TypeSource {
     | NamedColors
     | LinkedTypes
     | LostTypes
+    | LostCreatureTypes
     | AllCreatureTypes
     | OffBattlefieldTypes
     | PermanentSpellTypes
@@ -265,6 +270,14 @@ function scan(state: GameState): Index {
             types: s.types,
             ...(s.onlyTypes === undefined ? {} : { onlyTypes: s.onlyTypes }),
           },
+          ...condition,
+        });
+      } else if (s.kind === 'setTypes' && s.chosenType === undefined && s.loseCreatureTypes) {
+        // CR 205.3m, 613.1d (Curse of Conformity): "lose all creature types", layer 4; the types a changeling has (a characteristic-defining ability) go too.
+        sources.push({
+          object,
+          subject: s.subject,
+          what: { kind: 'loseCreatureTypes' },
           ...condition,
         });
       } else if (s.kind === 'setTypes' && s.chosenType === undefined) {
@@ -622,6 +635,10 @@ export function groupTypeEffects(
     }
     if (src.what.kind === 'lose') {
       out.push({ ...base, change: { kind: 'setTypes', remove: src.what.types } });
+      continue;
+    }
+    if (src.what.kind === 'loseCreatureTypes') {
+      out.push({ ...base, change: { kind: 'setTypes', loseCreatureTypes: true } });
       continue;
     }
     if (src.what.kind === 'colors') {
