@@ -69,6 +69,7 @@ const EXECUTABLE_KEYWORDS = [
   'fading', // scenario-xx-keyword-batch-2 (CR 702.32)
   'rampage', // scenario-xx-keyword-batch-2 (CR 702.23)
   'ingest', // scenario-xx-keyword-batch-2 (CR 702.115)
+  'renown', // scenario-xx-renown (CR 702.112)
   'fabricate', // convert-grammar-engine-mardu-surge (issue 101, on the real card)
   'graft', // scenario-xx-graft (CR 702.58)
   'bloodthirst', // cards convert-grammar-engine-eldrazi-incursion-e1 (CR 702.54)
@@ -212,6 +213,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   fading: { kind: 'fading', count: 3 },
   rampage: { kind: 'rampage', count: 2 },
   ingest: { kind: 'ingest' },
+  renown: { kind: 'renown', count: 1 },
   changeling: { kind: 'changeling' },
   devoid: { kind: 'devoid' },
   partner: { kind: 'partner' },
@@ -450,6 +452,7 @@ describe('supported feature gate', () => {
         'becomesCrewed',
         'becomesMonarch',
         'becomesMonstrous',
+        'becomesRenowned',
         'becomesTapped',
         'becomesUntapped',
         'becomesTarget',
