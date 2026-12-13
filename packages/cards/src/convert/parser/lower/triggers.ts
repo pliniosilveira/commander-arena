@@ -78,6 +78,7 @@ const TRIGGER_KIND = {
   becomesTapped: 'becomesTapped',
   becomesUntapped: 'becomesUntapped',
   becomesMonstrous: 'becomesMonstrous',
+  becomesRenowned: 'becomesRenowned',
   becomesCrewed: 'becomesCrewed',
   transforms: 'transforms',
   mutates: 'mutates',
@@ -532,6 +533,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     case 'becomesUnblocked':
     case 'becomesUntapped':
     case 'becomesMonstrous':
+    case 'becomesRenowned':
     case 'becomesCrewed':
     case 'transforms':
     case 'mutates': {
@@ -3308,6 +3310,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:becomesTapped',
   'trigger:becomesUntapped',
   'trigger:becomesMonstrous',
+  'trigger:becomesRenowned',
   'trigger:becomesCrewed',
   'trigger:transforms',
   'trigger:mutates',

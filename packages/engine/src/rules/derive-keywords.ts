@@ -551,6 +551,19 @@ function rampageAbility(count: number): Ability {
   };
 }
 
+/**
+ * CR 702.112a (Renown): "When this creature deals combat damage to a player, if it isn't renowned, put N +1/+1 counters on it and it becomes renowned." The "if" is an intervening "if"
+ * (CR 603.4): it holds as the creature deals the damage and again as the ability resolves. Each instance triggers separately.
+ */
+function renownAbility(count: number): Ability {
+  return {
+    kind: 'triggered',
+    trigger: { kind: 'dealsCombatDamage', what: { kind: 'this' }, to: 'player' },
+    interveningIf: { kind: 'not', term: { kind: 'thisRenowned' } },
+    effect: { kind: 'renown', count },
+  };
+}
+
 /** CR 702.115a (Ingest): "Whenever this creature deals combat damage to a player, that player exiles the top card of their library." */
 const INGEST_ABILITY: Ability = {
   kind: 'triggered',
@@ -1403,6 +1416,8 @@ export function expansionOf(ability: Ability): Ability[] {
       return [rampageAbility(ability.keyword.count)];
     case 'ingest':
       return [INGEST_ABILITY];
+    case 'renown':
+      return [renownAbility(ability.keyword.count)];
     case 'graft':
       return [GRAFT_ABILITY];
     // CR 702.54a (issue 115): a static ability applied as the permanent enters (`rules/enters-group.ts`), no ability of its own.

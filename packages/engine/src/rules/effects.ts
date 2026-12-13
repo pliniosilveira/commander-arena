@@ -5864,6 +5864,34 @@ function runEffect(
       };
     }
 
+    case 'renown': {
+      // CR 702.112a, 702.112b: "If this creature isn't renowned, put N +1/+1 counters on it and it becomes renowned": the permanent the ability belongs to, if it is still on the
+      // battlefield. A permanent that can't have the counters still becomes renowned.
+      const source = res.source === null ? undefined : state.objects[res.source];
+      if (source?.zone !== 'battlefield' || source.renowned === true) return done(state);
+      const count = amountOf(state, effect.count, ctx, targets);
+      let afterCounters = state;
+      const renownEvents: GameEvent[] = [];
+      if (count > 0 && !blocks(state, counterBlockers(state), source, '+1/+1')) {
+        const put = counterCountOn(state, source, '+1/+1', count);
+        afterCounters = patchObject(afterCounters, source.id, {
+          counters: { ...source.counters, '+1/+1': (source.counters['+1/+1'] ?? 0) + put },
+        });
+        renownEvents.push({
+          kind: 'counterAdded',
+          object: source.id,
+          counter: '+1/+1',
+          count: put,
+          by: ctx.controller,
+        });
+      }
+      renownEvents.push({ kind: 'becameRenowned', object: source.id });
+      return {
+        ...done(patchObject(afterCounters, source.id, { renowned: true }), renownEvents),
+        performed: 1,
+      };
+    }
+
     case 'exileRandomFromGraveyard': {
       // CR 701.13 (D-235): one card of the controller's graveyard, chosen by the game's random number generator.
       const yard = getSeat(state, res.controller).graveyard;

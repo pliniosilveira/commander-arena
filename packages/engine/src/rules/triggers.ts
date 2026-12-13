@@ -771,6 +771,9 @@ function occurrences(
     case 'becomesMonstrous':
       // CR 701.37a, 701.37b: the permanent that became monstrous.
       return event.kind === 'becameMonstrous' ? [{ subject: event.object, seat: null }] : [];
+    case 'becomesRenowned':
+      // CR 702.112a, 702.112b: the creature that became renowned.
+      return event.kind === 'becameRenowned' ? [{ subject: event.object, seat: null }] : [];
     case 'fights':
       // CR 701.14a (Fight): each of the two creatures that fought is an occurrence, so "a creature you control fights" triggers once for each of mine.
       return event.kind === 'fought'
@@ -1594,6 +1597,7 @@ function matches(
     case 'dealtDamage':
     case 'becomesUntapped':
     case 'becomesMonstrous':
+    case 'becomesRenowned':
     case 'becomesCrewed':
     case 'transforms':
     case 'mutates':
@@ -2160,6 +2164,7 @@ function isRelevant(event: GameEvent): boolean {
     case 'transformed': // CR 701.27e
     case 'mutated': // CR 702.140d: "Whenever this creature mutates"
     case 'becameMonstrous': // CR 701.37: "When this creature becomes monstrous"
+    case 'becameRenowned': // CR 702.112a: "When this creature becomes renowned"
     case 'becameCrewed': // CR 702.122e: "Whenever this Vehicle becomes crewed"
     case 'explored': // CR 701.44a
     case 'fought': // CR 701.14a (Foe-Razer Regent): "whenever a creature you control fights"

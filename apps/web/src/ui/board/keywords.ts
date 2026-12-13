@@ -68,6 +68,7 @@ const LABELS: Readonly<Record<string, readonly [short: string, full: string]>> =
   fading: ['Fad', 'Fading'],
   rampage: ['Rmp', 'Rampage'],
   ingest: ['Ing', 'Ingest'],
+  renown: ['Rnw', 'Renown'],
   graft: ['Grf', 'Graft'],
   bloodthirst: ['Bth', 'Bloodthirst'],
   backup: ['Bkp', 'Backup'],
@@ -219,6 +220,8 @@ const PARAMETERIZED: Readonly<
   // "Fading 4" and "Rampage 2": one chip per instance (CR 702.32b, 702.23c).
   fading: (text) => numbered(text, 'Fading', 'Fad'),
   rampage: (text) => numbered(text, 'Rampage', 'Rmp'),
+  // "Renown 1": one chip per instance (CR 702.112a: each triggers separately).
+  renown: (text) => numbered(text, 'Renown', 'Rnw'),
   // "Graft 3": one chip per instance (CR 702.58b).
   graft: (text) => numbered(text, 'Graft', 'Grf'),
   // "Bloodthirst 2": one chip per instance (CR 702.54c).

@@ -1338,6 +1338,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'monstrosity':
       // CR 701.37a (D-445): "Monstrosity 5"; a count the game reads has no short word, so the label shows the cost only.
       return typeof effect.count === 'number' ? `Monstrosity ${effect.count}` : '';
+    case 'renown':
+      // CR 702.112a: "Renown 1"; a count the game reads has no short word, so the label shows the cost only.
+      return typeof effect.count === 'number' ? `Renown ${effect.count}` : '';
     case 'transform':
       // CR 701.27a (D-395 provisional): "Transform this creature".
       return `Transform ${object(effect.objects)}`;

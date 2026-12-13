@@ -4977,6 +4977,12 @@ export type Effect =
    */
   | { readonly kind: 'monstrosity'; readonly count: Amount }
   /**
+   * "Put N +1/+1 counters on it and it becomes renowned" (CR 702.112a, 702.112b): what renown does. `count` is N, an amount read as the effect resolves. The permanent is the one the ability
+   * belongs to; nothing happens when it has left the battlefield or is renowned already. Renowned is a designation (`GameObject.renowned`) that stays until the permanent leaves the
+   * battlefield and is not copiable. A permanent that can't have +1/+1 counters still becomes renowned. Only in an ability of a permanent.
+   */
+  | { readonly kind: 'renown'; readonly count: Amount }
+  /**
    * "Exile a card from your graveyard at random" (CR 701.13, D-235): the controller exiles one card of their graveyard chosen at random by the game's generator (none when it is empty);
    * it is what `moved` names afterwards ("You may play the exiled card this turn", `mayPlay`).
    */
@@ -9650,6 +9656,11 @@ export type Trigger =
    * once each time, and a permanent that is monstrous already does nothing when told to become monstrous, so it triggers nothing.
    */
   | { readonly kind: 'becomesMonstrous'; readonly what: TriggerSubject }
+  /**
+   * "When this creature becomes renowned", "Whenever a creature you control becomes renowned" (CR 702.112a, 702.112b, 603.2): a creature that becomes renowned by renown (the event
+   * `becameRenowned`); it triggers once each time, and a creature that is renowned already becomes nothing.
+   */
+  | { readonly kind: 'becomesRenowned'; readonly what: TriggerSubject }
   /** "Whenever this Vehicle becomes crewed" (Ghost Ark, CR 702.122e, 603.2): a crew ability of the Vehicle resolved (the event `becameCrewed`). */
   | { readonly kind: 'becomesCrewed'; readonly what: TriggerSubject }
   /**
@@ -10725,6 +10736,12 @@ export type Keyword =
   | { readonly kind: 'rampage'; readonly count: number }
   /** CR 702.115a (Ingest): "Whenever this creature deals combat damage to a player, that player exiles the top card of their library." A triggered ability written by `rules/derive-keywords.ts`. Printed only. */
   | { readonly kind: 'ingest' }
+  /**
+   * CR 702.112a (Renown): "Renown N" means "When this creature deals combat damage to a player, if it isn't renowned, put N +1/+1 counters on it and it becomes renowned." A triggered
+   * ability written by `rules/derive-keywords.ts` (the intervening "if" is read as it triggers and as it resolves, CR 603.4); each instance triggers separately. `count` is N, a positive
+   * integer. Printed only.
+   */
+  | { readonly kind: 'renown'; readonly count: number }
   /**
    * CR 702.123a (Fabricate, issue 101): "Fabricate N" means "When this permanent enters, you may put N +1/+1 counters on it. If you don't, create N 1/1 colorless Servo artifact creature
    * tokens." A triggered ability the engine writes when it derives the object's abilities (`rules/derive-keywords.ts`), asked as `playersMay`; each instance triggers separately
@@ -12004,6 +12021,11 @@ export type Condition =
    * monstrosity and is still the same object, CR 701.37b, 400.7). Reads the designation only, which no layer changes, so a static ability may use it in any layer.
    */
   | { readonly kind: 'thisMonstrous' }
+  /**
+   * "As long as this creature is renowned", "if it's renowned" (CR 702.112b, 611.3a): the permanent the condition belongs to has the renowned designation (it became renowned by renown and is
+   * still the same object, CR 400.7). Reads the designation only, which no layer changes, so a static ability may use it in any layer.
+   */
+  | { readonly kind: 'thisRenowned' }
   /**
    * "If an opponent was dealt 7 or more damage this turn" (D-151, CR 120.3): the damage the players the selector names were dealt this turn, by
    * any source, combat or not, as it was dealt after prevention (the damage of the whole turn so far, from every source): `opponent` is true

@@ -68,6 +68,8 @@ const STATIC_CONDITIONS = [
   'condition.this-entered-this-turn',
   // Fleecemane Lion (CR 701.37b): "~ is monstrous".
   'condition.this-monstrous',
+  // Honored Hierarch (CR 702.112b): "~ is renowned".
+  'condition.this-renowned',
   // Lyse Hext (CR 601.2i, 611.3a): "you've cast two or more noncreature spells this turn", a read of the turn log.
   'condition.spells-cast-this-turn',
   // Captain Mar-Vell (CR 601.2i, 102.2): "an opponent has cast a spell this turn", a read of the turn log.
@@ -633,6 +635,7 @@ export const STATIC_CONDITIONAL_PREFIX = defineRule<IrStatic>({
       condition?.rule === 'condition.this-enchanted-by-count' ||
       // Fleecemane Lion: after "As long as ~ is monstrous", "it" is ~.
       condition?.rule === 'condition.this-monstrous' ||
+      condition?.rule === 'condition.this-renowned' ||
       // Beast, Erudite Aerialist: after "As long as you've put one or more +1/+1 counters on ~ this turn", "he" (or "it") is ~.
       condition?.rule === 'condition.you-put-counters-on-self-this-turn' ||
       (condition?.rule === 'condition.this-has-counter' &&

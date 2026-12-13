@@ -144,6 +144,8 @@ type EventName =
   | 'becomesUntapped'
   // CR 701.37 (Monstrosity): "becomes monstrous".
   | 'becomesMonstrous'
+  // CR 702.112 (Renown): "becomes renowned".
+  | 'becomesRenowned'
   // CR 702.122e: "becomes crewed" (a crew ability of the Vehicle resolves).
   | 'becomesCrewed'
   // CR 701.40b, 708.8: "is turned face up".
@@ -186,6 +188,11 @@ const EVENT_WORDS: Readonly<Record<EventName, Parser<EventName>>> = {
   becomesMonstrous: map(
     pattern(/ becomes monstrous(?![\p{L}\p{N}])/iu),
     (): EventName => 'becomesMonstrous',
+  ),
+  // CR 702.112a, 702.112b: "becomes renowned" (once when renown makes the creature renowned).
+  becomesRenowned: map(
+    pattern(/ becomes renowned(?![\p{L}\p{N}])/iu),
+    (): EventName => 'becomesRenowned',
   ),
   // CR 702.122e: "becomes crewed" means a crew ability of the Vehicle resolves.
   becomesCrewed: map(
@@ -259,6 +266,7 @@ const OR_EVENT = choice(
   EVENT_WORDS.becomesTargetSpellOpponent,
   EVENT_WORDS.becomesTargetSpell,
   EVENT_WORDS.becomesMonstrous,
+  EVENT_WORDS.becomesRenowned,
   EVENT_WORDS.dealsCombatDamageToPlayer,
 );
 
@@ -656,6 +664,17 @@ export const TRIGGER_BECOMES_MONSTROUS = singleEvent(
     ],
   },
 );
+
+/** `trigger.becomes-renowned`: "~ becomes renowned" (CR 702.112a, 702.112b, 603.2: renown makes the creature renowned; the engine's `becomesRenowned`). */
+export const TRIGGER_BECOMES_RENOWNED = singleEvent('trigger.becomes-renowned', 'becomesRenowned', {
+  cites: [
+    'CR 702.112a (Renown)',
+    'CR 702.112b (Renown)',
+    'CR 603.2 (Handling Triggered Abilities)',
+  ],
+  examples: ['~ becomes renowned', 'a creature you control becomes renowned'],
+  rejects: ['~ becomes renown', '~ becomes renowned or attacks', '~ becomes tapped'],
+});
 
 /** `trigger.becomes-crewed`: "~ becomes crewed" (Ghost Ark; CR 702.122e: a crew ability of the Vehicle resolves; CR 603.2; the engine's `becomesCrewed`). */
 export const TRIGGER_BECOMES_CREWED = singleEvent('trigger.becomes-crewed', 'becomesCrewed', {
@@ -2191,6 +2210,7 @@ export const TRIGGER_RULES = [
   TRIGGER_BECOMES_TAPPED,
   TRIGGER_BECOMES_UNTAPPED,
   TRIGGER_BECOMES_MONSTROUS,
+  TRIGGER_BECOMES_RENOWNED,
   TRIGGER_BECOMES_CREWED,
   TRIGGER_TURNED_FACE_UP,
   TRIGGER_BLOCKS_A_CREATURE,

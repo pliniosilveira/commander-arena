@@ -510,6 +510,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'solve',
     // D-445: "Monstrosity N" (CR 701.37).
     'monstrosity',
+    'renown',
     'exileRandomFromGraveyard',
     'chooseRandomFromGraveyard',
     'randomSplit',
@@ -1000,6 +1001,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'becomesUntapped',
     // CR 701.37: "When this creature becomes monstrous".
     'becomesMonstrous',
+    // CR 702.112a: "When this creature becomes renowned".
+    'becomesRenowned',
     // Ghost Ark (CR 702.122e): "Whenever this Vehicle becomes crewed".
     'becomesCrewed',
     // CR 701.27e: "When this creature transforms into ~".
@@ -1327,6 +1330,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'fading',
     'rampage',
     'ingest',
+    // CR 702.112 (Renown).
+    'renown',
     // CR 702.58 (Graft).
     'graft',
     // Issue 115 (CR 702.54): Bloodthirst N.
@@ -2426,6 +2431,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'thisEnteredThisTurn',
     // CR 701.37b: "as long as this creature is monstrous".
     'thisMonstrous',
+    // CR 702.112b: "as long as this creature is renowned".
+    'thisRenowned',
     'playerDealtDamage',
     // D-475: "if a player was dealt combat damage by a Zombie this turn".
     'combatDamagedBy',
@@ -4418,6 +4425,8 @@ export const CONDITION_KINDS = [
   'thisEnteredThisTurn',
   /** "As long as this creature is monstrous" (CR 701.37b): the engine's `thisMonstrous`. */
   'thisMonstrous',
+  /** "As long as this creature is renowned" (CR 702.112b): the engine's `thisRenowned`. */
+  'thisRenowned',
   /** "An opponent was dealt 7 or more damage this turn" (D-151): the engine's `playerDealtDamage`. */
   'playerDealtDamage',
   /** "If a player was dealt combat damage by a Zombie this turn" (CR 120.2a, D-475): the engine's `combatDamagedBy`. */
@@ -5373,6 +5382,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   gainLevel: true,
   solve: true,
   monstrosity: true,
+  renown: true,
   exileRandomFromGraveyard: true,
   chooseRandomFromGraveyard: true,
   randomSplit: true,
@@ -5644,6 +5654,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   becomesTapped: true,
   becomesUntapped: true,
   becomesMonstrous: true,
+  becomesRenowned: true,
   becomesCrewed: true,
   transforms: true,
   mutates: true,
@@ -5839,6 +5850,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   fading: true,
   rampage: true,
   ingest: true,
+  renown: true,
   graft: true,
   bloodthirst: true,
   backup: true,
