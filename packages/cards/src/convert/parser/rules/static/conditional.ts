@@ -80,6 +80,9 @@ const STATIC_CONDITIONS = [
   'condition.cast-a-spell-this-turn',
   // Arixmethes, Slumbering Isle: "~ has a slumber counter on it", a plain test of the layer 4 effect that makes it a land.
   'condition.this-has-counter',
+  // Orochi Merge-Keeper (CR 700.9): "~ is modified"; Kosei, Penitent Warlord: "~ is enchanted, equipped, and has a counter on it".
+  'condition.this-modified',
+  'condition.this-enchanted-equipped-counter',
   // Primordial Hydra: "~ has ten or more +1/+1 counters on it".
   'condition.this-has-counter-count',
   // Quest for the Goblin Lord (CR 122.1, 611.3a): "~ has five or more quest counters on it".
@@ -638,6 +641,8 @@ export const STATIC_CONDITIONAL_PREFIX = defineRule<IrStatic>({
       // Fleecemane Lion: after "As long as ~ is monstrous", "it" is ~.
       condition?.rule === 'condition.this-monstrous' ||
       condition?.rule === 'condition.this-renowned' ||
+      condition?.rule === 'condition.this-modified' ||
+      condition?.rule === 'condition.this-enchanted-equipped-counter' ||
       // Beast, Erudite Aerialist: after "As long as you've put one or more +1/+1 counters on ~ this turn", "he" (or "it") is ~.
       condition?.rule === 'condition.you-put-counters-on-self-this-turn' ||
       (condition?.rule === 'condition.this-has-counter' &&

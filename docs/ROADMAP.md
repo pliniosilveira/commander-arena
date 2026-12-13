@@ -467,7 +467,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - "Enchanted creature is <one color or legendary>" is the only host condition by quality; a creature type, "is red or white", "isn't green" and a keyword or power of the host are not read.
 - `abilityCostReduction` names Equip abilities, a target filter or artifact subtypes; Crew, Cycling and "abilities you activate" are not read.
 - A cost reduction that depends on the targets restricts only the first mandatory target slot: a spell whose second slot could be the cheap target is offered fewer choices than the rules allow.
-- "Modified" is not read as the subject of a "dies" trigger; a static subject ignores layer 4 Equipment or Aura changes.
+- "Modified" in a static subject or in "as long as ~ is modified" ignores layer 4 Equipment or Aura changes.
 - "Other Elves you control" (`noun.other-subtype-permanents`) is not read by `effect.pump-others`.
 - Umbra armor: the destruction of the Aura takes the Aura's own shield or indestructible and asks no question.
 - Two creatures that each need an answer in one state-based-action check are asked one per check.

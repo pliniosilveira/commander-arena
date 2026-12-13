@@ -653,6 +653,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.sacrifice': whenever,
   'trigger.or-subjects': whenever,
   'trigger.dies-or-subjects': whenever,
+  'trigger.attached-or-another': whenever,
   'trigger.self-dies-or-another': whenever,
   'trigger.enters-from-graveyard': whenever,
   'trigger.cast': whenever,
@@ -2293,6 +2294,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.this-enchanted-by-count': permanent((e) => `As long as ${e}, it has flying.`),
   'condition.this-monstrous': permanent((e) => `As long as ${e}, it has flying.`),
   'condition.this-renowned': permanent((e) => `As long as ${e}, it has flying.`),
+  'condition.this-modified': permanent((e) => `As long as ${e}, it has flying.`),
+  'condition.this-enchanted-equipped-counter': permanent((e) => `As long as ${e}, it has flying.`),
   'condition.this-entered-this-turn': permanent(
     (e) => `As long as ${e}, enchanted creature has hexproof.`,
   ),

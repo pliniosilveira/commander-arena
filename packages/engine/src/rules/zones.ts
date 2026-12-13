@@ -325,6 +325,8 @@ function recordLki(
     ...(departedTogether === undefined ? {} : { departedTogether }),
     ...(auras.length === 0 ? {} : { auras }),
     ...(attachments.length === 0 ? {} : { attachments }),
+    // CR 700.9, 113.7a (One with the Kami: "another modified creature you control dies"): whether it was modified, read while its counters and attachments are still there.
+    ...(isModified(state, obj) ? { modified: true as const } : {}),
     // CR 113.7a: what it was just before it left, including who controlled it then (a control-changing effect, CR 613.1b, is not kept).
     object: { ...obj, controller: controllerOf(state, obj) },
     characteristics: {

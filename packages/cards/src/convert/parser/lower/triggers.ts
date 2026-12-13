@@ -155,10 +155,42 @@ function whatOf(t: IrTrigger, ctx: LowerContext): LowerResult<TriggerSubject> {
   if (subject === undefined) return failure(t);
   if (subject.det === 'self') return { ok: true, value: { kind: 'this' }, rule: subject.rule };
   if (subject.det === 'enchanted' || subject.det === 'equipped') {
+    if (t.alsoSubject !== undefined) return attachedOrOtherWhat(t, subject, t.alsoSubject, ctx);
     return attachedWhat(subject, t.event, ctx);
   }
   if (subject.det !== 'a') return failure(subject);
   return lowerFilter(subject);
+}
+
+/**
+ * "Enchanted creature or another modified creature you control dies" (One with the Kami, CR 603.2c): the permanent the Aura enchants, or a permanent of the second kind. One filter that
+ * is either (`anyOf`), so a creature that is both triggers the ability once. "Another" is already said by the union: the enchanted creature is not a second one. The first member is read
+ * from the permanent the Aura was attached to when the event happened (`hostOfSource`, D-111), which only a death or another event that looks back in time may name.
+ */
+function attachedOrOtherWhat(
+  t: IrTrigger,
+  host: IrNoun,
+  other: IrNoun,
+  ctx: LowerContext,
+): LowerResult<TriggerSubject> {
+  if (t.event !== 'dies' || other.det !== 'a') return failure(other);
+  // The host must be a creature the Aura enchants (`attachedWhat` checks it and that the face is an Aura).
+  const attached = attachedWhat(host, t.event, ctx);
+  if (!attached.ok) return attached;
+  const blocked = missingFeatures(['selector:hostOfSource']);
+  if (blocked.length > 0) return failure(other, blocked);
+  const second = lowerFilter({ ...other, other: false });
+  if (!second.ok) return second;
+  const { zone: _zone, ...secondWithoutZone } = second.value;
+  void _zone;
+  return {
+    ok: true,
+    value: {
+      ...(second.value.zone === undefined ? {} : { zone: second.value.zone }),
+      anyOf: [{ types: ['creature'], hostOfSource: true }, secondWithoutZone],
+    },
+    rule: other.rule,
+  };
 }
 
 /** An enters trigger names `this` or a filter; the subject cannot be attached to anything yet. */

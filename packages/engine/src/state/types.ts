@@ -1273,6 +1273,8 @@ export interface LastKnownInfo {
   readonly basePower?: number | null;
   /** The base toughness it had (CR 208.4b); absent in a record made before it was kept. */
   readonly baseToughness?: number | null;
+  /** It was modified as it left the battlefield (CR 700.9, 113.7a: a counter, an Equipment, or an Aura its controller controlled); absent when it was not. */
+  readonly modified?: true;
   /**
    * The Auras attached to it as it left the battlefield, with the player who controlled each (CR 113.7a, 303.4e, D-654): "for each Aura you controlled that was attached to it"
    * (`aurasAttachedToTriggerSubject`). Absent when none was.
