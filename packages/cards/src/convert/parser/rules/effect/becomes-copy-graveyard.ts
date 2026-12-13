@@ -1,12 +1,12 @@
 /**
  * Effect rule of the Revenant Recon deck (Lazav, the Multifarious): a permanent that becomes a copy of a creature card of a graveyard, with exceptions.
  */
-import { fail, literal, pattern, sequence } from '../../combinators';
-import type { IrArg, IrClause, IrNoun } from '../../ir/types';
+import { fail, literal, pattern, satisfy, sequence } from '../../combinators';
+import type { IrArg, IrClause, IrDuration, IrNoun } from '../../ir/types';
 import { SIMPLE_KEYWORDS } from '../keyword/vocabulary';
 import { defineRule, family, spanned } from '../registry';
 import { flag } from './dragons';
-import { type Clauses, makeClause } from './operands';
+import { type Clauses, makeClause, single } from './operands';
 
 const ID = 'effect.becomes-copy-of-graveyard-card';
 
@@ -171,7 +171,76 @@ export const EFFECT_BECOMES_COPY_OF_GRAVEYARD_CARD_WITH_KEYWORD = defineRule<Cla
   },
 });
 
+const PERMANENT_ID = 'effect.becomes-copy-of-graveyard-permanent-card-until-end-of-turn';
+
+/**
+ * `effect.becomes-copy-of-graveyard-permanent-card-until-end-of-turn`: "~ becomes a copy of target permanent card in your graveyard until end of turn" (Shifting Woodland; CR 707.2,
+ * 707.3, 611.2a, 613.2a, 514.2: the permanent gets the copiable values of the card as they are when the ability resolves, a layer 1 effect that ends in the cleanup step; counters, damage
+ * and other effects stay). The engine's `becomeCopy` of `~`, of the target card, until end of turn. Only `~` itself, only a permanent card of your graveyard, only this duration. Not read: no
+ * duration, another duration, another card kind, a graveyard that is not yours, another subject, an exception, a mana value.
+ */
+export const EFFECT_BECOMES_COPY_OF_GRAVEYARD_PERMANENT_CARD = defineRule<Clauses>({
+  id: PERMANENT_ID,
+  family: 'effect',
+  leading: ['~'],
+  cites: [
+    'CR 707.2 (Copying Objects)',
+    'CR 707.3 (Copying Objects)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 613.2a (Interaction of Continuous Effects)',
+    'CR 514.2 (Cleanup Step)',
+  ],
+  examples: ['~ becomes a copy of target permanent card in your graveyard until end of turn'],
+  rejects: [
+    '~ becomes a copy of target permanent card in your graveyard',
+    '~ becomes a copy of target permanent card in your graveyard until your next turn',
+    '~ becomes a copy of target creature card in your graveyard until end of turn',
+    '~ becomes a copy of target permanent card in a graveyard until end of turn',
+    "~ becomes a copy of target permanent card in an opponent's graveyard until end of turn",
+    '~ becomes a copy of target permanent card in your graveyard with mana value X until end of turn',
+    '~ becomes a copy of target permanent card in your graveyard until end of turn, except it has haste',
+    '~ becomes a copy of target permanent card in your graveyard until end of turn.',
+    'target land becomes a copy of target permanent card in your graveyard until end of turn',
+    '~ becomes a copy of target permanent in your graveyard until end of turn',
+  ],
+  parse: single(
+    PERMANENT_ID,
+    sequence(
+      family<IrNoun>('noun', { only: ['noun.self'] }),
+      literal(' becomes a copy of '),
+      satisfy(
+        family<IrNoun>('noun', { only: ['noun.target-cards-in-your-graveyard'] }),
+        (n) =>
+          n.det === 'target' &&
+          !n.plural &&
+          !n.upTo &&
+          !n.other &&
+          n.count === undefined &&
+          n.filter.zone === 'graveyard' &&
+          n.filter.controller === 'you' &&
+          n.filter.manaValueX !== true &&
+          n.filter.manaValueAtMostAmount === undefined &&
+          // "permanent card": a card of any permanent type, the six types as a choice, and nothing else said of it.
+          n.filter.anyOf?.length === 6 &&
+          (n.filter.types ?? []).length === 0 &&
+          (n.filter.subtypes ?? []).length === 0 &&
+          (n.filter.supertypes ?? []).length === 0 &&
+          (n.filter.notTypes ?? []).length === 0,
+      ),
+      literal(' '),
+      family<IrDuration>('duration'),
+      pattern(/(?=\.|$)/u),
+    ),
+    ([objects, , of, , duration]): {
+      verb: string;
+      args: Record<string, IrNoun>;
+      duration: IrDuration;
+    } => ({ verb: 'becomeCopyFromGraveyardPermanent', args: { objects, of }, duration }),
+  ),
+});
+
 export const BECOMES_COPY_GRAVEYARD_EFFECT_RULES = [
   EFFECT_BECOMES_COPY_OF_GRAVEYARD_CARD,
   EFFECT_BECOMES_COPY_OF_GRAVEYARD_CARD_WITH_KEYWORD,
+  EFFECT_BECOMES_COPY_OF_GRAVEYARD_PERMANENT_CARD,
 ];

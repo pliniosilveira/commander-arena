@@ -1221,6 +1221,8 @@ export interface IrCondition extends IrNode {
         readonly repeat?: true;
         /** "... or pays 3 life" (Indulgent Tormentor, CR 118.12a): the other cost the player may pay instead of `cost`. */
         readonly orCost?: readonly IrCost[];
+        /** "... pays {X}, where X is ~'s power" (Esper Sentinel, CR 107.3, 118.12a): the {X} of the cost is the power of the source; the engine's `unlessPays.xAmount`. */
+        readonly xIsSourcePower?: true;
       }
     // Craig Boone (CR 608.2d): "unless that creature's controller has ~ deal that much damage to them"; `who` is the player asked
     | { readonly kind: 'unlessDealsDamage'; readonly who: IrNoun }
@@ -1750,6 +1752,8 @@ export type IrCost = IrNode &
     | { readonly kind: 'exileThis' }
     // "Exile this card from your graveyard" marks the activated ability as functioning there.
     | { readonly kind: 'exileThisFromGraveyard' }
+    // "Exile this card from your hand" (Simian Spirit Guide, CR 113.6b, 118.3): the cost of a mana ability that works from the hand
+    | { readonly kind: 'exileThisFromHand' }
     // "Behold a Jace" (CR 701.4, D-151): as an additional cost of a spell, reveal a matching hand card or choose a matching permanent.
     // `handOnly` ("reveal a colorless creature card from your hand", Calamity of the Titans, CR 701.20a): a card of the hand only, remembered by the spell.
     | { readonly kind: 'behold'; readonly what: IrNoun; readonly handOnly?: true }
@@ -2845,7 +2849,15 @@ export type IrStaticEffect =
   /** "Your devotion to each color and each combination of colors is increased by one." (Altar of the Pantheon, CR 700.5): the engine's `devotionBonus` of the controller. */
   | { readonly kind: 'devotionBonus'; readonly amount: number }
   /** "If this card is in your opening hand, you may begin the game with it on the battlefield." (CR 103.6): the engine's `beginGameOnBattlefield` of the card itself. */
-  | { readonly kind: 'beginGameOnBattlefield' }
+  | {
+      readonly kind: 'beginGameOnBattlefield';
+      /** "and you're not the starting player". */
+      readonly notStartingPlayer?: true;
+      /** "with a luck counter on it". */
+      readonly counter?: string;
+      /** "If you do, exile a card from your hand." */
+      readonly exileFromHand?: true;
+    }
   /**
    * "As long as ~ isn't on the battlefield, it's a 1/1 Insect creature in addition to its other types." (Death Toll deck, group C, Grist, the Hunger Tide; CR 604.3): the engine's
    * `creatureOffBattlefield` of the card itself. `subtypes` are the creature types as written (capitalised).
@@ -2981,6 +2993,11 @@ export type IrStaticEffect =
       readonly alsoLook?: true;
       /** "You may play lands and cast spells from the top of your library." (One with the Multiverse, CR 305.1, 601.3): also the permission to cast every spell from there. */
       readonly alsoCast?: true;
+      /**
+       * "You may play lands and cast spells from the top of your library. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost." (Bolas's
+       * Citadel, CR 305.1, 601.3, 118.9, 119.4): also the permission to cast every spell from there, for that alternative cost only.
+       */
+      readonly alsoCastForLife?: true;
     }
   /** "You may play Forests from your graveyard.", "You may play lands from your graveyard." (Death Toll deck, group D, CR 305.1): `landType` is the basic land type named, none for any land. The subject is `you`. */
   | { readonly kind: 'playLandsFromGraveyard'; readonly landType?: string }

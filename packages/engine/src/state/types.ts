@@ -3225,6 +3225,8 @@ export interface ResolutionContext {
   readonly entersRemoved?: readonly ObjectId[];
   /** The answer to "exile a card from your graveyard" as it enters (Living Lore, `asEntersExile`): the card chosen (none when the graveyard had no match), for the move that asked it. Absent until answered; cleared once that move is done. */
   readonly entersExiled?: readonly ObjectId[];
+  /** The answer to "you may discard a land card instead" as a permanent would enter (Mox Diamond, `asEntersDiscard`): the card the player discarded, or none (it is put into its owner's graveyard). Absent until answered; cleared once that move is done. */
+  readonly entersDiscarded?: readonly ObjectId[];
   /** The answers to the riot questions (CR 702.136a, 702.136b, D-185) of the move that asks them, one for each instance so far: `counter` or `haste`. Cleared once that move is done. */
   readonly entersRiot?: readonly string[];
   /** The card of the hand revealed for "you may reveal a Mountain or Plains card from your hand" (CR 701.20a, D-225), for the move that asked. Absent until answered; cleared once that move is done. */

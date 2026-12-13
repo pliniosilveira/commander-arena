@@ -681,6 +681,8 @@ export interface GameView {
       | 'opponentChoice'
       | 'handChoice'
       | 'entersExile'
+      | 'entersDiscard'
+      | 'openingExile'
       | 'behold'
       | 'additionalExile'
       | 'reveal'

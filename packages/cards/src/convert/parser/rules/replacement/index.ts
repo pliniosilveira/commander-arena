@@ -32,6 +32,7 @@ import { ENERGY_GAIN_REPLACEMENT_RULES } from './energy-gain';
 import { ENTERS_AS_COPY_COUNTERS_RULES } from './enters-as-copy-counters';
 import { ENTERS_AS_COPY_CREATURE_BONUS_RULES } from './enters-as-copy-creature-bonus';
 import { ENTERS_COUNTER_CHOICE_REPLACEMENT_RULES } from './enters-counter-choice';
+import { ENTERS_DISCARD_REPLACEMENT_RULES } from './enters-discard';
 import { ENTERS_EMBLEM_REPLACEMENT_RULES } from './enters-emblem';
 import { ENTERS_EXILE_REPLACEMENT_RULES } from './enters-exile';
 import { EXILE_PAIR_COPY_REPLACEMENT_RULES } from './exile-pair-copy';
@@ -594,4 +595,6 @@ export const REPLACEMENT_RULES = [
   ...ENTERS_EMBLEM_REPLACEMENT_RULES,
   // Living Lore: "As ~ enters, exile an instant or sorcery card from your graveyard."
   ...ENTERS_EXILE_REPLACEMENT_RULES,
+  // Mox Diamond: "If ~ would enter, you may discard a land card instead. ..."
+  ...ENTERS_DISCARD_REPLACEMENT_RULES,
 ];
