@@ -3,7 +3,7 @@
  * `choose` selector from the revealed hand of the player the noun names (`fromHandOf`, `revealHand`), with `discard`: the controller chooses, that player discards.
  */
 import type { IrClause } from '../ir/types';
-import { REVEAL_HAND_FILTERS } from '../reveal-hand-filters';
+import { revealHandFilter } from '../reveal-hand-filters';
 import { arg, type Effects, failure } from './clauses';
 import { playerSelectorOf } from './nouns';
 import type { Lowering } from './types';
@@ -16,7 +16,8 @@ export const REVEAL_HAND_CHOOSE_DISCARD: Lowering<IrClause, Effects> = {
     const owner = arg(clause, 'player');
     const kind = arg(clause, 'kind');
     if (owner?.kind !== 'noun' || kind?.kind !== 'name') return failure(clause);
-    const wanted = REVEAL_HAND_FILTERS[kind.name];
+    const limit = arg(clause, 'limit');
+    const wanted = revealHandFilter(kind.name, limit?.kind === 'name' ? limit.name : undefined);
     if (wanted === undefined) return failure(clause);
     const from = playerSelectorOf(owner, ctx);
     if (!from.ok) return from;
