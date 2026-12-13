@@ -91,8 +91,6 @@ describe('the lines read (CR 701.9, 701.20a, 608.2d)', () => {
       'Each opponent reveals their hand. You choose a nonland card from it. That player discards that card.',
       // the hand is not revealed to a choice that is not the controller's
       'Target opponent reveals their hand. They choose a nonland card from it. That player discards that card.',
-      // a mana value limit is not read here
-      'Target player reveals their hand. You choose a nonland card from it with mana value 3 or less. That player discards that card.',
       // another instruction after the discard in the same sentence
       'Target opponent reveals their hand. You choose a nonland card from it. That player discards that card and draws a card.',
     ]) {

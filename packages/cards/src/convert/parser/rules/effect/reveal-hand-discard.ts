@@ -2,9 +2,9 @@
  * Effect rule of the hand-discard spells (Duress, Thoughtseize, Inquisition of Kozilek, Kitesail Freebooter, Agonizing Syphon family; CR 701.9, 701.20a, 402.3, 608.2d): "Target opponent
  * reveals their hand. You choose a nonland card from it. That player discards that card."
  */
-import { pattern, satisfy } from '../../combinators';
+import { fail, pattern, satisfy } from '../../combinators';
 import type { IrNameArg, IrNoun } from '../../ir/types';
-import { REVEAL_HAND_FILTER_SOURCE } from '../../reveal-hand-filters';
+import { REVEAL_HAND_CHOOSE_SOURCE, revealHandLimit } from '../../reveal-hand-filters';
 import { defineRule, family } from '../registry';
 import { type Clauses, makeClause } from './operands';
 
@@ -33,6 +33,8 @@ export const EFFECT_REVEAL_HAND_CHOOSE_DISCARD = defineRule<Clauses>({
     'target opponent reveals their hand. You choose a noncreature, nonland card from it. That player discards that card',
     'target opponent reveals their hand. You choose a creature or planeswalker card from it. That player discards that card',
     'target player reveals their hand. You choose an instant or sorcery card from it. That player discards that card',
+    'target player reveals their hand. You choose a nonland card from it with mana value 3 or less. That player discards that card',
+    'target player reveals their hand. You choose a card with mana value X or less from it. That player discards that card',
   ],
   rejects: [
     'target opponent reveals their hand',
@@ -40,7 +42,8 @@ export const EFFECT_REVEAL_HAND_CHOOSE_DISCARD = defineRule<Clauses>({
     'target opponent reveals their hand. You choose a nonland card from it. Exile that card',
     'each opponent reveals their hand. You choose a nonland card from it. That player discards that card',
     'target opponent reveals their hand. They choose a nonland card from it. That player discards that card',
-    'target opponent reveals their hand. You choose a nonland card with mana value 3 or less from it. That player discards that card',
+    'target opponent reveals their hand. You choose a nonland card with mana value 3 or less from it with mana value 2 or greater. That player discards that card',
+    'target opponent reveals their hand. You choose a nonland card from it with mana value less than 3. That player discards that card',
     'target opponent reveals their hand. You choose a nonland card from it. That player discards that card and draws a card',
     'target opponent reveals their hand. You choose two nonland cards from it. That player discards those cards',
     'you reveal your hand. You choose a nonland card from it. That player discards that card',
@@ -53,24 +56,29 @@ export const EFFECT_REVEAL_HAND_CHOOSE_DISCARD = defineRule<Clauses>({
     if (!who.ok) return who;
     const tail = pattern(
       new RegExp(
-        `\\s+reveals their hand\\.\\s+you choose an? (?:(${REVEAL_HAND_FILTER_SOURCE})\\s+)?card from it\\.\\s+that player discards that card(?![\\p{L}\\p{N}])(?!,| and\\b| then\\b)`,
+        `\\s+reveals their hand\\.\\s+${REVEAL_HAND_CHOOSE_SOURCE}\\.\\s+that player discards that card(?![\\p{L}\\p{N}])(?!,| and\\b| then\\b)`,
         'iu',
       ),
     )(ctx, who.pos);
     if (!tail.ok) return tail;
+    const limit = revealHandLimit(tail.value);
+    if (limit === null) return fail(ctx, pos);
+    const span = { start: who.pos, end: tail.pos };
     const kind: IrNameArg = {
       kind: 'name',
       name: (tail.value[1] ?? '').toLowerCase().replace(/\s+/g, ' '),
-      span: { start: who.pos, end: tail.pos },
+      span,
       rule: ID,
     };
+    const limitArg: IrNameArg | undefined =
+      limit === undefined ? undefined : { kind: 'name', name: limit, span, rule: ID };
     return {
       ok: true,
       value: [
         makeClause(
           ID,
           'revealHandChooseDiscard',
-          { player: who.value, kind },
+          { player: who.value, kind, ...(limitArg === undefined ? {} : { limit: limitArg }) },
           { start: pos, end: tail.pos },
         ),
       ],

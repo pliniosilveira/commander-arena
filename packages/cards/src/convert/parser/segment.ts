@@ -14,7 +14,7 @@
  * (proposal section 8, first risk).
  */
 import type { Span } from './ir/types';
-import { REVEAL_HAND_FILTER_SOURCE } from './reveal-hand-filters';
+import { REVEAL_HAND_CHOOSE_SOURCE } from './reveal-hand-filters';
 import { CHAPTER_PREFIX } from './roman';
 import { ASSIMILATE_TRIPLE_JOINS } from './segment-assimilate';
 import {
@@ -1810,10 +1810,17 @@ const MAY_CAST_THAT_CARD_ENERGY =
 const MAY_CAST_THAT_CARD_LIFE =
   /^you may cast that card by paying life equal to the spell['’]s mana value rather than paying its mana cost\.$/i;
 /**
- * "Target opponent reveals their hand. You choose a nonland card from it. Exile that card." (Cruelclaw's Heist, issue 685, CR 701.20a, 402.3, 608.2d): "it" is the hand the first sentence
- * reveals and "that card" the one the second chooses, so the three sentences are one instruction (`effect.reveal-hand-choose-exile`).
+ * "Target opponent reveals their hand. You choose a nonland card from it. Exile that card." (Cruelclaw's Heist, issue 685) and "... That player discards that card." (Duress; CR 701.9,
+ * 701.13, 701.20a, 402.3, 608.2d): "it" is the hand the first sentence reveals and "that card" the one the second chooses, so the sentences are one instruction
+ * (`effect.reveal-hand-choose-exile`, `effect.reveal-hand-choose-discard`); the first may follow the comma of a trigger ("When this creature enters, ..."). The second names a kind of card and
+ * may limit its mana value (`reveal-hand-filters.ts`), and may end with "and exile that card" itself.
  */
-const REVEALS_THEIR_HAND = /^target (?:opponent|player) reveals their hand\.$/i;
+const REVEALS_THEIR_HAND = /(?:^|, )target (?:opponent|player) reveals their hand\.$/i;
+const YOU_CHOOSE_FROM_IT = new RegExp(`^${REVEAL_HAND_CHOOSE_SOURCE}\\.$`, 'i');
+const YOU_CHOOSE_FROM_IT_AND_EXILE = new RegExp(
+  `^${REVEAL_HAND_CHOOSE_SOURCE} and exile that card\\.$`,
+  'i',
+);
 /**
  * "Each opponent reveals their hand. For each opponent, exile a creature card they revealed this way until ~ leaves the battlefield." (Valki, God of Lies, issue 143, CR 701.20a, 608.2d, 610.3):
  * "they revealed this way" is the hand the first sentence reveals, so the two are one instruction (`effect.reveal-hands-exile-creature-until-leaves`; the first may follow the comma of a trigger).
@@ -1827,16 +1834,6 @@ const FOR_EACH_OPPONENT_EXILE_REVEALED_CREATURE =
  */
 const CHOOSE_LINKED_EXILE_MV_X = /^choose a creature card exiled with ~ with mana value X\.$/i;
 const BECOMES_A_COPY_OF_THAT_CARD = /^~ becomes a copy of that card\.$/i;
-const YOU_CHOOSE_NONLAND_FROM_IT = /^you choose a nonland card from it\.$/i;
-/**
- * "Target opponent reveals their hand. You choose a nonland card from it. That player discards that card." (Duress, CR 701.9, 701.20a, 608.2d): the same three sentences with a discard
- * (`effect.reveal-hand-choose-discard`); the first may follow the comma of a trigger ("When this creature enters, ...").
- */
-const REVEALS_THEIR_HAND_DISCARD = /(?:^|, )target (?:opponent|player) reveals their hand\.$/i;
-const YOU_CHOOSE_KIND_FROM_IT = new RegExp(
-  `^you choose an? (?:(?:${REVEAL_HAND_FILTER_SOURCE})\\s+)?card from it\\.$`,
-  'i',
-);
 const THAT_PLAYER_DISCARDS_THAT_CARD = /^that player discards that card\.$/i;
 const EXILE_THAT_CARD = /^exile that card\.$/i;
 /**
@@ -2251,30 +2248,27 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       i += 1;
       continue;
     }
-    // Duress (CR 701.9): the hand revealed, the card chosen from it and its discard are one instruction.
-    if (
-      a !== undefined &&
-      b !== undefined &&
-      c !== undefined &&
-      said(a, REVEALS_THEIR_HAND_DISCARD) &&
-      said(b, YOU_CHOOSE_KIND_FROM_IT) &&
-      said(c, THAT_PLAYER_DISCARDS_THAT_CARD)
-    ) {
-      out.push({ start: a.start, end: c.end });
-      i += 2;
-      continue;
-    }
-    // Cruelclaw's Heist (issue 685): the hand revealed, the card chosen from it and its exile are one instruction.
+    // Duress, Cruelclaw's Heist (CR 701.9, 701.13): the hand revealed, the card chosen from it and its discard or exile are one instruction; the choice may end with "and exile that card".
     if (
       a !== undefined &&
       b !== undefined &&
       c !== undefined &&
       said(a, REVEALS_THEIR_HAND) &&
-      said(b, YOU_CHOOSE_NONLAND_FROM_IT) &&
-      said(c, EXILE_THAT_CARD)
+      said(b, YOU_CHOOSE_FROM_IT) &&
+      (said(c, THAT_PLAYER_DISCARDS_THAT_CARD) || said(c, EXILE_THAT_CARD))
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;
+      continue;
+    }
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, REVEALS_THEIR_HAND) &&
+      said(b, YOU_CHOOSE_FROM_IT_AND_EXILE)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
       continue;
     }
     // Strago and Relm (issue 97): the exile until a card is found, the free cast of it and, when there is one, what a creature spell gains.

@@ -3,6 +3,7 @@
  * player, one card of it exiled face down and remembered by nobody, which the permission after it (`mayPlay` of `moved`, `lower.may-play`) names.
  */
 import type { IrClause } from '../ir/types';
+import { revealHandFilter } from '../reveal-hand-filters';
 import { amountArg, arg, type Effects, failure } from './clauses';
 import { playerSelectorOf } from './nouns';
 import type { Lowering } from './types';
@@ -127,6 +128,13 @@ export const REVEAL_HAND_CHOOSE_EXILE: Lowering<IrClause, Effects> = {
     if (owner?.kind !== 'noun') return failure(clause);
     const from = playerSelectorOf(owner, ctx);
     if (!from.ok) return from;
+    const kind = arg(clause, 'kind');
+    const limit = arg(clause, 'limit');
+    const wanted = revealHandFilter(
+      kind?.kind === 'name' ? kind.name : 'nonland',
+      limit?.kind === 'name' ? limit.name : undefined,
+    );
+    if (wanted === undefined) return failure(clause);
     ctx.exiled = 'cards';
     return {
       ok: true,
@@ -135,7 +143,7 @@ export const REVEAL_HAND_CHOOSE_EXILE: Lowering<IrClause, Effects> = {
           kind: 'moveToZone',
           objects: {
             kind: 'choose',
-            filter: { zone: 'hand', notTypes: ['land'], controller: 'you', card: true },
+            filter: { ...wanted, zone: 'hand', controller: 'you', card: true },
             fromHandOf: from.value,
             revealHand: true,
           },
