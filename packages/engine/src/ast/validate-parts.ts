@@ -6433,6 +6433,26 @@ export function checkCondition(
       ) {
         issue(out, `${path}.player`, 'only cardsInGraveyard names a player, and only anOpponent');
       }
+      // CR 404.1, 205.3m (Tomb Tyrant): a kind of card counted in the controller's graveyard; no zone, controller or owner of its own, and not with an opponent's graveyard.
+      if (c.kind === 'cardsInGraveyard' && c.filter !== undefined) {
+        checkFilter(c.filter, `${path}.filter`, out);
+        if (c.player !== undefined) {
+          issue(
+            out,
+            `${path}.filter`,
+            'a filter counts the controller’s graveyard: not with player',
+          );
+        }
+        for (const key of ['zone', 'controller'] as const) {
+          if (c.filter[key] !== undefined) {
+            issue(
+              out,
+              `${path}.filter.${key}`,
+              `the cards counted are in the graveyard: no ${key}`,
+            );
+          }
+        }
+      }
       break;
     case 'playerDealtDamage':
       // D-151, CR 120.3: damage dealt to the controller or to an opponent this turn.
