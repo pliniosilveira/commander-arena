@@ -479,6 +479,8 @@ export interface LowerContext {
   payXReflexive: boolean;
   /** True while the "If you do" sentence of "you may pay one or more {E}" is lowered (issue 105, CR 107.14, 608.2c): "that many" is the number of energy counters paid, the X of the payment. */
   payEnergyX: boolean;
+  /** True while the body of a combat damage batch trigger to your opponents is lowered (Hordewing Skaab, CR 603.2c): the opponents it damaged are counted (`triggerDamagedPlayerCount`). */
+  damagedPlayerCountTrigger: boolean;
   /** True in the body of a triggered ability (CR 603.3d): the number of targets of a slot ("up to X target ...") may be read as it triggers. */
   triggeredBody: boolean;
   /** True once a `search` of the text was lowered (Lorehold group 1): "If you search your library this way" asks what a search before it did. */
@@ -763,6 +765,7 @@ export function newContext(
     payReflexive: false,
     payXReflexive: false,
     payEnergyX: false,
+    damagedPlayerCountTrigger: false,
     triggeredBody: false,
     discardBatchTrigger: false,
     graveyardBatchTrigger: false,

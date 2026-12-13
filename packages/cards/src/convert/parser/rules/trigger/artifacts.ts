@@ -52,11 +52,16 @@ export const TRIGGER_COMBAT_DAMAGE_BATCH = defineRule<IrTrigger>({
     'two or more creatures you control deal combat damage to a player',
     // Contaminant Grafter (CR 603.2c): "to one or more players" is one trigger for the whole event, whoever was damaged.
     'one or more creatures you control deal combat damage to one or more players',
+    // Hordewing Skaab (CR 603.2c): one trigger for the event, counting the opponents damaged.
+    'one or more Zombies you control deal combat damage to one or more of your opponents',
     // D-431 (CR 208.4b): the sources are creatures whose power is more than their base power (Kutzil).
     'one or more creatures you control each with power greater than its base power deals combat damage to a player',
     'one or more creatures you control with power greater than its base power deal combat damage to an opponent',
   ],
   rejects: [
+    'one or more Zombies you control deal combat damage to one or more of your opponent',
+    'one or more Zombies you control deal combat damage to one or more of the opponents',
+    'one or more Zombies you control deal combat damage to one of your opponents',
     'one or more creatures you control each with power greater than its base power deal combat damage to a player',
     'one or more creatures you control with power greater than its base power deals combat damage to a player',
     'one or more creatures you control each with power greater than 3 deals combat damage to a player',
@@ -95,7 +100,7 @@ export const TRIGGER_COMBAT_DAMAGE_BATCH = defineRule<IrTrigger>({
         spanned(
           pattern(
             new RegExp(
-              ` deals? combat damage to (a player|an opponent|one or more players)${NOT_IN_WORD}`,
+              ` deals? combat damage to (a player|an opponent|one or more players|one or more of your opponents)${NOT_IN_WORD}`,
               'iu',
             ),
           ),
@@ -111,24 +116,28 @@ export const TRIGGER_COMBAT_DAMAGE_BATCH = defineRule<IrTrigger>({
     const said = (words.value[1] ?? '').toLowerCase();
     const opponent = said === 'an opponent';
     const several = said === 'one or more players';
+    // CR 603.2c (Hordewing Skaab): "one or more of your opponents" is one trigger for the whole event, counting the opponents damaged; no player is the antecedent of "that player".
+    const opponents = said === 'one or more of your opponents';
     const subject: IrNoun = {
       ...makeNoun('trigger.combat-damage-batch', group.span, 'a', filter),
       plural: true,
     };
-    const recipient = makeNoun(
-      'trigger.combat-damage-batch',
-      { start: words.span.end - said.length, end: words.span.end },
-      opponent ? 'eachOpponent' : 'eachPlayer',
-      { raw: said },
-    );
+    const recipient = opponents
+      ? undefined
+      : makeNoun(
+          'trigger.combat-damage-batch',
+          { start: words.span.end - said.length, end: words.span.end },
+          opponent ? 'eachOpponent' : 'eachPlayer',
+          { raw: said },
+        );
     return {
       ok: true,
       value: {
         kind: 'trigger',
         event: 'combatDamageBatch',
         subject,
-        damaged: opponent ? 'opponent' : several ? 'players' : 'player',
-        recipient,
+        damaged: opponents ? 'opponents' : opponent ? 'opponent' : several ? 'players' : 'player',
+        ...(recipient === undefined ? {} : { recipient }),
         ...(atLeast > 1 ? { atLeast } : {}),
         args: {},
         span: { start: pos, end: r.pos },

@@ -44,6 +44,7 @@ import {
   DIFFERENT_POWERS_VALUE,
 } from './card-types';
 import { countAmount, counted } from './count';
+import { NUMBER_OF_OPPONENTS_DEALT_DAMAGE_THIS_WAY } from './damaged-players';
 import { DESTROYED_VALUE_AMOUNT } from './death-toll-d';
 import { DIFFERENT_NAMES_COUNT } from './different-names';
 import { ENERGY_YOU_HAVE } from './energy-paid';
@@ -907,6 +908,8 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     NUMBER_OF_OPPONENTS_WHO_CONTROL,
     // Corrupted (Glissa's Retriever): "the number of opponents who have three or more poison counters".
     NUMBER_OF_OPPONENTS_WITH_POISON,
+    // Hordewing Skaab (CR 603.2c): "the number of opponents dealt damage this way".
+    NUMBER_OF_OPPONENTS_DEALT_DAMAGE_THIS_WAY,
     COMMANDER_MANA_VALUE,
     LINKED_EXILED_STAT,
     DIED_CREATURE_STAT,

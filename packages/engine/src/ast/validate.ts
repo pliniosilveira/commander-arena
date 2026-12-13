@@ -3496,6 +3496,10 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         ...(a.trigger.kind === 'damageBatch' && a.trigger.to === 'opponents'
           ? { triggerDamagedPlayerCount: true, triggerDamagedPlayers: true }
           : {}),
+        // CR 603.2c (Hordewing Skaab): the opponents the sources of a combat damage batch to opponents hurt are counted, not named.
+        ...(a.trigger.kind === 'combatDamageBatch' && a.trigger.to === 'opponents'
+          ? { triggerDamagedPlayerCount: true }
+          : {}),
         ...(damagesACreature(a.trigger) ? { triggerDamagedObject: true } : {}),
         ...(a.trigger.kind === 'sourceDealsDamage' && a.trigger.batch !== true
           ? { triggerDamagedRecipient: true }
