@@ -87,7 +87,9 @@ describe('CR 103.6: begin the game with it on the battlefield, not as the starti
     g.act(other).accept();
     const onBf = g.state.battlefield.filter((id) => g.state.objects[id]?.controller === other);
     expect(onBf).toHaveLength(1);
-    const obj = g.state.objects[onBf[0] ?? -1];
+    const first0 = onBf[0];
+    if (first0 === undefined) throw new Error('nothing on the battlefield');
+    const obj = g.state.objects[first0];
     expect(obj?.counters).toMatchObject({ luck: 1 });
   });
 
