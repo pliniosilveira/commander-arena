@@ -149,6 +149,7 @@ export interface IrNoun extends IrNode {
     | 'enchantedPlayer' // "enchanted player" of an Aura that enchants a player (Fraying Sanity)
     | 'sacrificed' // "the sacrificed creature": what the cost of the ability sacrificed (stage P29, D-133)
     | 'attackedBy' // "the player or planeswalker it's attacking" (stage P31, D-140): what the creature `of` attacks
+    | 'triggerDamagedRecipient' // "that permanent or player" (Ghyrson Starn, CR 120.2): what the damage that caused a `sourceDealsDamage` trigger went to
     | 'linkedExile' // "the exiled card" (stage P32, D-147, CR 607.2a): what the linked ability of this permanent exiled
     | 'damagedThisWay' // "each player dealt damage this way" (Chandra, Fire of Kaladesh, CR 120.3): the players the damage before it was dealt to
     | 'discardedThisWay' // "each player who discarded a card this way" (stage P52, D-210): the players of the discard before it
@@ -2573,6 +2574,12 @@ export interface IrTrigger extends IrNode {
   /** 'noncombatDamageDealt' (Dragonborn Champion): damage of any kind, combat too, of at least `damageAtLeast` from one source in one event. */
   readonly anyDamage?: true;
   readonly damageAtLeast?: number;
+  /**
+   * 'sourceDealsDamage' (Ghyrson Starn, The Red Terror, CR 120.2, 603.2c): "a red source you control deals damage ..." (`sourceColor` the color word, "another source" is `another`,
+   * "exactly 1 damage" is `damageExactly`; "to one or more permanents and/or players" is `batch`).
+   */
+  readonly sourceColor?: string;
+  readonly damageExactly?: number;
   /** 'countersAdded' "an opponent puts one or more counters on a creature they control" (Bold Plagiarist, CR 122.6, 109.4): the creature is controlled by the player who put them. */
   readonly byControls?: true;
   /** 'countersAdded' "the twelfth hour counter is put on ~" (Midnight Clock, issue 121): the number of counters of the kind the putting reaches. */

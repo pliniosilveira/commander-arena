@@ -1059,6 +1059,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'restriction.x-not-zero': permanent((e) => `{X}{G}: Draw a card. ${e}`),
   'restriction.cost-reduced-by': permanent((e) => `{4}: Draw a card. ${e}`),
   'noun.attacked-by-it': permanent((e) => `Whenever ~ attacks, ~ deals 1 damage to ${e}.`),
+  'noun.that-permanent-or-player': permanent(
+    (e) =>
+      `Whenever another source you control deals damage to a permanent or player, ~ deals 1 damage to ${e}.`,
+  ),
   'noun.all-they-control': spell((e) => `Each player sacrifices ${e}.`),
   'static.cast-as-though-flash': asIs,
   'static.linked-exile': asIs,
@@ -2040,6 +2044,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.same-name-goaded': asIs,
   'static.power-less-goaded': asIs,
   'trigger.noncombat-damage': whenever,
+  'trigger.your-source-deals-damage': whenever,
   'trigger.source-deals-damage-at-least': whenever,
   'trigger.player-dealt-damage': whenever,
   'trigger.damage-to-player-prevented': whenever,

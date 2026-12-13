@@ -141,6 +141,8 @@ export const DAMAGE_RECIPIENTS = [
   'noun.another-target-of-same-controller',
   // Fear, Fire, Foes! (CR 109.4, 608.2c): "1 damage to each other creature with the same controller", the controller of the target before it.
   'noun.each-other-of-same-controller',
+  // Ghyrson Starn (CR 120.2, 603.2): "~ deals 2 damage to that permanent or player", what the damage of the trigger went to.
+  'noun.that-permanent-or-player',
   // Embrose, Dean of Shadow (CR 608.2c): "~ deals 2 damage to that creature", the creature an earlier clause named.
   'noun.that-object',
   // Fear of Burning Alive (CR 115.1, 109.4, 603.2): "~ deals that amount of damage to target creature that player controls", the player of the event of the trigger.

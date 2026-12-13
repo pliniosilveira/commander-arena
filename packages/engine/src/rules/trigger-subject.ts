@@ -14,6 +14,8 @@ export function readsTriggerSubject(ability: Ability): boolean {
   // CR 603.3d: so does a target filter that reads the triggering object ("with mana value less than or equal to that spell's mana value").
   const effects = JSON.stringify([ability.effect, ability.modes ?? [], ability.targets ?? []]);
   if (effects.includes('"triggerSubject"') || effects.includes('"triggerCard"')) return true;
+  // CR 120.2, 603.2 (Ghyrson Starn): "that permanent or player" is the permanent the damage went to, when it went to one.
+  if (effects.includes('"triggerDamagedRecipient"')) return true;
   // CR 508.5, 603.3d (Elite Scaleguard): "tap target creature defending player controls" of a creature that is not this one attacking reads the player that creature attacks,
   // as the targets are chosen and again as the ability resolves.
   if (effects.includes('"defendingPlayer"')) return true;
@@ -80,6 +82,8 @@ export function readsTriggerPlayer(ability: Ability): boolean {
     (JSON.stringify([ability.effect, ability.modes ?? [], ability.targets ?? []]).includes(
       '"triggerPlayer"',
     ) ||
+      // CR 120.2, 603.2 (Ghyrson Starn): "that permanent or player" is the player the damage went to, when it went to one.
+      JSON.stringify(ability.effect).includes('"triggerDamagedRecipient"') ||
       // Issue 159: "each opponent attacking that player" reads the player the trigger is about.
       JSON.stringify(ability.effect).includes('"opponentsAttackingTriggerPlayer"') ||
       // Issue 506 (U.S.S. Prometheus): "each other opponent" leaves out the player the event is about, so the player must stay on the stack object.
