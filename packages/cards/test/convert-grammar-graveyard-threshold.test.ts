@@ -158,3 +158,26 @@ describe('the same count of another zone of yours (CR 401.1, 402.1)', () => {
     table(['Plains', 'Plains', 'Plains']).expect.pt(HAND.name, 5, 5);
   });
 });
+
+describe('a count of the library in a static ability (CR 401.1)', () => {
+  const LIB = parsed(
+    'SYNTHETIC Library Grower',
+    'Creature — Test',
+    'As long as there are three or more cards in your library, ~ gets +3/+3.',
+    { manaCost: '{1}{B}', power: '2', toughness: '2' },
+  );
+  const table = (library: readonly string[]) =>
+    scenario({ seats: 2 })
+      .define(LIB)
+      .seat(0)
+      .battlefield(LIB.name)
+      .library(...library)
+      .seat(1)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+
+  test('two cards: 2/2, three: 5/5', () => {
+    table(['Plains', 'Plains']).expect.pt(LIB.name, 2, 2);
+    table(['Plains', 'Plains', 'Plains']).expect.pt(LIB.name, 5, 5);
+  });
+});

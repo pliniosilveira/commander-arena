@@ -231,8 +231,7 @@ const REAL: readonly (readonly [
         effect: {
           kind: 'conditional',
           condition: {
-            kind: 'amountIs',
-            amount: { kind: 'countOf', filter: { zone: 'graveyard', controller: 'you' } },
+            kind: 'cardsInGraveyard',
             compare: { cmp: 'atLeast', value: 7 },
           },
           effect: {
@@ -501,8 +500,7 @@ describe('"If <test>, instead ..." on the line after the one it replaces (CR 608
     );
     expect(parsed.spell?.effect).toMatchObject({
       condition: {
-        kind: 'amountIs',
-        amount: { kind: 'countOf', filter: { zone: 'graveyard', controller: 'you' } },
+        kind: 'cardsInGraveyard',
         compare: { cmp: 'atLeast', value: 7 },
       },
     });
