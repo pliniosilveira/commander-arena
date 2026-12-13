@@ -5942,7 +5942,12 @@ export type Effect =
   | {
       readonly kind: 'delayedCopy';
       readonly casts?: readonly ObjectFilter[];
-      readonly activation?: { readonly loyalty?: true; readonly ofChosenType?: true };
+      readonly activation?: {
+        readonly loyalty?: true;
+        readonly ofChosenType?: true;
+        /** "... or activate an ability with {X} in its activation cost" (Magus Lucea Kane, CR 107.3, 602.2b): only an ability activated with an {X} in the mana of its cost. */
+        readonly xCost?: true;
+      };
       readonly count?: number;
       readonly repeat?: true;
     }

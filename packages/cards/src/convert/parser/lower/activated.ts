@@ -62,7 +62,7 @@ function gate(node: At, needs: readonly FeatureRef[]): LowerFailure | null {
 /** What a mana ability may do besides adding mana (CR 605.1a): damage, a life change or rad counters to you. */
 type Also = Extract<
   Effect,
-  { kind: 'dealDamage' | 'loseLife' | 'gainLife' | 'gainRad' | 'conditional' }
+  { kind: 'dealDamage' | 'loseLife' | 'gainLife' | 'gainRad' | 'conditional' | 'delayedCopy' }
 >;
 
 function isAlso(effect: Effect): effect is Also {
@@ -74,6 +74,9 @@ function isAlso(effect: Effect): effect is Also {
     // Harold and Bob, First Numens (CR 122.1i, 605.3b): "You get two rad counters."
     case 'gainRad':
       return effect.player.kind === 'you';
+    // Magus Lucea Kane (CR 603.7, 605.1a, 707.10): the delayed copy of the next spell or ability with {X} in its cost, made as the mana is added.
+    case 'delayedCopy':
+      return true;
     // Altar of the Pantheon (CR 605.1a): "If you control a God, you gain 1 life.": your own life gain, only when a test on the game holds.
     case 'conditional':
       return (

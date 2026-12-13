@@ -12,6 +12,7 @@ import {
   checkCondition,
   checkCosts,
   checkDelayedCast,
+  checkDelayedCopy,
   checkEnumList,
   checkFilter,
   checkStateAmount,
@@ -456,6 +457,11 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
             },
             out,
           );
+          return;
+        }
+        // Magus Lucea Kane (CR 603.7, 605.1a, 707.10): the delayed copy of the next spell or ability with {X} in its cost.
+        if (e?.kind === 'delayedCopy') {
+          checkDelayedCopy(e, `${path}.also[${i}]`, out);
           return;
         }
         // Altar of the Pantheon (CR 605.1a, 608.2c): "If you control a God, you gain 1 life.": your own life gain, made conditional by a test on the game. The planner reads no mana

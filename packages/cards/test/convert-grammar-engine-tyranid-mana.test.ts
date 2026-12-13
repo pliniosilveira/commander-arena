@@ -21,7 +21,7 @@ const counters = (g: ScenarioGame, label: string) =>
   g.state.objects[g.id(label)]?.counters['+1/+1'] ?? 0;
 
 describe('the real cards, whole', () => {
-  test.each(['Biophagus', 'Nexos', 'Haruspex'])('%s is supported', (name) => {
+  test.each(['Biophagus', 'Nexos', 'Haruspex', 'Magus Lucea Kane'])('%s is supported', (name) => {
     const imported = real(name);
     expect(imported.support.unparsed).toEqual([]);
     expect(imported.support.status).toBe('supported');
@@ -34,7 +34,7 @@ const BIO = parsed(
   'SYNTHETIC Parsed Biophagus',
   'Creature',
   '{T}: Add one mana of any color. If this mana is spent to cast a creature spell, that creature enters with an additional +1/+1 counter on it.',
-  { manaCost: '{1}{G}', colors: ['G'], power: 1, toughness: 3 },
+  { manaCost: '{1}{G}', colors: ['G'], power: '1', toughness: '3' },
 );
 
 describe('mana that gives the creature it casts a counter', () => {
@@ -78,7 +78,7 @@ const NEXOS = parsed(
   'SYNTHETIC Parsed Nexos',
   'Creature',
   'Basic lands you control have "{T}: Add {C}{C}. Spend this mana only on costs that contain {X}."',
-  { manaCost: '{2}{R}', colors: ['R'], power: 1, toughness: 1 },
+  { manaCost: '{2}{R}', colors: ['R'], power: '1', toughness: '1' },
 );
 const XSPELL = parsed('SYNTHETIC Parsed X Gain', 'Sorcery', 'You gain X life.', {
   manaCost: '{X}',
@@ -149,7 +149,7 @@ const HARUSPEX = parsed(
   'SYNTHETIC Parsed Haruspex',
   'Creature — Mutant',
   '{T}, Remove X +1/+1 counters from ~: Add X mana of any one color.',
-  { manaCost: '{1}{G}', colors: ['G'], power: 1, toughness: 1 },
+  { manaCost: '{1}{G}', colors: ['G'], power: '1', toughness: '1' },
 );
 
 describe('removing X counters for X mana of one color', () => {
@@ -201,7 +201,9 @@ describe('removing X counters for X mana of one color', () => {
       } as never);
     const base = { kind: 'anyCombinationRemoved', counter: '+1/+1' };
     expect(withProduction({ ...base, oneColor: true })).toEqual([]);
-    expect(withProduction({ ...base, oneColor: true, colors: ['B', 'R'] }).length).toBeGreaterThan(0);
+    expect(withProduction({ ...base, oneColor: true, colors: ['B', 'R'] }).length).toBeGreaterThan(
+      0,
+    );
     expect(withProduction({ ...base, oneColor: false }).length).toBeGreaterThan(0);
   });
 
@@ -210,5 +212,114 @@ describe('removing X counters for X mana of one color', () => {
     expect(g.act(0).try.tapForMana(HARUSPEX.name, { combination: 'GG', removed: 2 }).ok).toBe(
       false,
     );
+  });
+});
+
+// ---- Magus Lucea Kane: the delayed copy of the next spell or ability with {X} in its cost (CR 603.7, 603.7b, 107.3, 707.10)
+
+const KANE = parsed(
+  'SYNTHETIC Parsed Kane',
+  'Legendary Creature — Human Wizard',
+  '{T}: Add {C}{C}. When you next cast a spell with {X} in its mana cost or activate an ability with {X} in its activation cost this turn, copy that spell or ability. You may choose new targets for the copy.',
+  { manaCost: '{2}{G}', colors: ['G'], power: '1', toughness: '3' },
+);
+const XRING = parsed('SYNTHETIC Parsed X Ring', 'Artifact', '{X}: You gain X life.', {
+  manaCost: '{1}',
+});
+
+const FLAT_RING = parsed('SYNTHETIC Parsed Flat Ring', 'Artifact', '{1}: You gain 1 life.', {
+  manaCost: '{1}',
+});
+
+describe('copying the next spell or ability with {X} in its cost', () => {
+  const start = () =>
+    scenario()
+      .seat(0)
+      .define(KANE)
+      .define(XSPELL)
+      .define(PLAIN)
+      .define(XRING)
+      .define(FLAT_RING)
+      .battlefield(FLAT_RING.name, { label: 'flat' })
+      .battlefield(KANE.name, { label: 'kane' })
+      .battlefield(XRING.name, { label: 'ring' })
+      .battlefield('Plains', { count: 6 })
+      .hand(XSPELL.name, { label: 'x' })
+      .hand(XSPELL.name, { label: 'x2' })
+      .hand(PLAIN.name, { label: 'plain' })
+      .library(...LIB)
+      .seat(1)
+      .library(...LIB)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('the mana ability does not use the stack and adds {C}{C}', () => {
+    const g = start();
+    g.act(0).tapForMana('kane');
+    g.expect.pool(0, 'CC');
+    expect(g.state.stack.length).toBe(0);
+  });
+
+  test('the next spell with {X} is copied: the copy resolves too', () => {
+    const g = start();
+    g.act(0).tapForMana('kane');
+    g.act(0).cast('x', { x: 2 });
+    g.act(0).payAuto();
+    g.passAll();
+    expect(g.view(0).seats[0]?.life).toBe(44);
+  });
+
+  test('a spell without {X} is not copied and does not use the trigger up', () => {
+    const g = start();
+    g.act(0).tapForMana('kane');
+    g.act(0).cast('plain');
+    g.act(0).payAuto();
+    g.passAll();
+    expect(g.view(0).seats[0]?.life).toBe(42);
+    g.act(0).cast('x', { x: 1 });
+    g.act(0).payAuto();
+    g.passAll();
+    expect(g.view(0).seats[0]?.life).toBe(44);
+  });
+
+  test('it triggers once: the second spell with {X} is not copied', () => {
+    const g = start();
+    g.act(0).tapForMana('kane');
+    g.act(0).cast('x', { x: 1 });
+    g.act(0).payAuto();
+    g.passAll();
+    expect(g.view(0).seats[0]?.life).toBe(42);
+    g.act(0).cast('x2', { x: 1 });
+    g.act(0).payAuto();
+    g.passAll();
+    expect(g.view(0).seats[0]?.life).toBe(43);
+  });
+
+  test('an activated ability with {X} in its cost is copied too', () => {
+    const g = start();
+    g.act(0).tapForMana('kane');
+    g.act(0).activate('ring', { x: 3, pay: true });
+    g.passAll();
+    expect(g.view(0).seats[0]?.life).toBe(46);
+  });
+
+  test('an ability without {X} is not copied and does not use the trigger up', () => {
+    const g = start();
+    g.act(0).tapForMana('kane');
+    g.act(0).activate('flat', { pay: true });
+    g.passAll();
+    expect(g.view(0).seats[0]?.life).toBe(41);
+    g.act(0).cast('x', { x: 1 });
+    g.act(0).payAuto();
+    g.passAll();
+    expect(g.view(0).seats[0]?.life).toBe(43);
+  });
+
+  test('without Kane having made mana, nothing is copied', () => {
+    const g = start();
+    g.act(0).cast('x', { x: 2 });
+    g.act(0).payAuto();
+    g.passAll();
+    expect(g.view(0).seats[0]?.life).toBe(42);
   });
 });

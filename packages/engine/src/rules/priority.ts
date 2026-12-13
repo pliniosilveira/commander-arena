@@ -3,6 +3,7 @@
  * to do, with the options computed by the same legality code that validates the answer.
  */
 import type { SeatId } from '../ids';
+import type { ManaColor } from '../mana/types';
 import type { PriorityOption } from '../state/decisions';
 import type { GameEvent } from '../state/events';
 import { getObject, seatsInOrder } from '../state/ops';
@@ -32,7 +33,6 @@ import {
   removableCounters,
   tapXFilterOf,
 } from './mana-abilities';
-import type { ManaColor } from '../mana';
 import { canActivateManaAbility, manaAbilitiesOf } from './mana-engine';
 import { representativeCombinations } from './mana-outcomes';
 import { activatablePlayerMana, PLAYER_MANA_ABILITY } from './player-mana';

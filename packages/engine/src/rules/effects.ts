@@ -3977,6 +3977,7 @@ function runEffect(
           who: 'you',
           anySource: true,
           ...(effect.activation.loyalty === true ? { loyalty: true as const } : {}),
+          ...(effect.activation.xCost === true ? { xCost: true as const } : {}),
           ...(ofSource === undefined ? {} : { ofSource }),
         });
       }
