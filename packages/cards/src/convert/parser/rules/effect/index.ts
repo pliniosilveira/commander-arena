@@ -72,6 +72,7 @@ import { CANT_GAIN_LIFE_EFFECT_RULES } from './cant-gain-life';
 import { CASE_EFFECT_RULES } from './case-solved';
 import { CAST_AMONG_EXILED_EFFECT_RULES } from './cast-among-exiled';
 import { CAST_COMMANDER_FREE_EFFECT_RULES } from './cast-commander-free';
+import { CAST_FREE_BOUNDED_EFFECT_RULES } from './cast-free-bounded';
 import { CAST_FREE_HAND_VALUE_EFFECT_RULES } from './cast-free-hand-value';
 import { EFFECT_CAST_HAND_OR_GRAVEYARD_FOR_LIFE } from './cast-hand-graveyard-life';
 import { CAST_MILLED_EFFECT_RULES } from './cast-milled';
@@ -104,6 +105,7 @@ import { COPY_ABILITY_LEGENDARY_EFFECT_RULES } from './copy-ability-legendary';
 import { COPY_CAST_PAYING_EFFECT_RULES } from './copy-cast-paying';
 import { COPY_CHOSEN_TOKEN_EFFECT_RULES } from './copy-chosen-token';
 import { COPY_EACH_CHOSEN_EFFECT_RULES } from './copy-each-chosen';
+import { COPY_EACH_OTHER_TARGET_EFFECT_RULES } from './copy-each-other-target';
 import { COPY_ONE_OF_THEM_EFFECT_RULES } from './copy-one-of-them';
 import { EFFECT_COPY_SPELL } from './copy-spell';
 import { COPY_SPELL_TWICE_EFFECT_RULES } from './copy-spell-twice';
@@ -132,6 +134,7 @@ import { DAMAGE_BATCH_EFFECT_RULES } from './damage-batch';
 import { DAMAGE_COUNT_OF_PLAYER_EFFECT_RULES } from './damage-count-of-player';
 import { DAMAGE_HAND_EFFECT_RULES } from './damage-hand';
 import { DAMAGE_IT_COUNT_EFFECT_RULES } from './damage-it-count';
+import { DAMAGE_RANDOM_OPPONENT_EFFECT_RULES } from './damage-random-opponent';
 import { DAMAGE_SELF_INSTEAD_EFFECT_RULES } from './damage-self-instead';
 import { DAMAGE_THEIR_CREATURES_EFFECT_RULES } from './damage-their-creatures';
 import { DAMAGE_UNPREVENTABLE_EFFECT_RULES } from './damage-unpreventable';
@@ -2070,6 +2073,7 @@ export const EFFECT_RULES = [
   ...IMPULSE_EXILE_EFFECT_RULES,
   // Grand Larceny deck, group B: "that player exiles the top card of their library", "target opponent chooses X cards from their hand", "look at that player's hand" and the rest start like the plain player, look and may rules, and are tried first.
   // Lieutenant Nyota Uhura: before `effect.player-exiles-top-of-their-library`, whose phrase is a prefix of the three sentences.
+  ...CAST_FREE_BOUNDED_EFFECT_RULES,
   ...EXILE_TOP_X_CAST_EFFECT_RULES,
   ...GRAND_LARCENY_B_EFFECT_RULES,
   // The Omenkeel: "that player exiles that many cards from the top of their library" and "you may play lands from among those cards for as long as they remain exiled".
@@ -2099,6 +2103,7 @@ export const EFFECT_RULES = [
   ...RECRUIT_EFFECT_RULES,
   // Peace Offering deck (issue 112): the offers to each player or each opponent and what follows for those who took them, and Selvala's reveal; they start like other rules on "each" and are tried first.
   ...PEACE_OFFERING_EFFECT_RULES,
+  ...COPY_EACH_OTHER_TARGET_EFFECT_RULES,
   // Kynaios and Tiro of Meletis (issue 140): "each player may put a land card from their hand onto the battlefield, then each opponent who didn't draws a card"; it starts like other rules on "each".
   ...PLAYERS_PUT_FROM_HAND_EFFECT_RULES,
   // Peace Offering deck, group F (Fisher's Talent): a look at the top card whose land may be revealed, and a token if it was; it starts like other rules on "look" and is tried first.
@@ -2242,6 +2247,7 @@ export const EFFECT_RULES = [
   // Mob Verdict, Prisoner's Dilemma: damage for the votes received and to the opponents who chose a word, before the plain damage rules they start like.
   ...SECRET_CHOICES_EFFECT_RULES,
   ...DAMAGE_THEIR_CREATURES_EFFECT_RULES,
+  ...DAMAGE_RANDOM_OPPONENT_EFFECT_RULES,
   ...DAMAGE_UNPREVENTABLE_EFFECT_RULES,
   ...SPELLS_CANT_BE_COUNTERED_THIS_TURN_EFFECT_RULES,
   ...DESTROY_COUNTERED_SOURCE_EFFECT_RULES,

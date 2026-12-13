@@ -632,6 +632,19 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
       if (r.all !== undefined && r.all !== true) issue(out, `${path}.all`, 'all is true or absent');
       break;
     }
+    case 'asEntersExile': {
+      // CR 614.12, 406.3 (Living Lore): the cards are those of the graveyard of the controller, so the filter names neither a zone nor a controller nor an owner.
+      checkFilter(r.filter, `${path}.filter`, out);
+      const f = r.filter as { zone?: unknown; controller?: unknown; owner?: unknown } | undefined;
+      if (f?.zone !== undefined || f?.controller !== undefined || f?.owner !== undefined) {
+        issue(
+          out,
+          `${path}.filter`,
+          "the cards are those of the controller's graveyard: no zone, controller or owner",
+        );
+      }
+      break;
+    }
     case 'asEntersChoose':
       // CR 614.12a (D-100): what is chosen is a creature type or a color; D-151: or a name from a list the card gives; D-376: or a card type.
       if (

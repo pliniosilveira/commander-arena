@@ -34,6 +34,7 @@ import type {
   IrFilter,
   IrModes,
   IrQuotedAbility,
+  IrSentence,
 } from '../ir/types';
 import { lowerAmount } from './amounts';
 import { amountArg, operand } from './clauses';
@@ -1482,7 +1483,7 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
   // Primordial Mist (CR 400.7): the cost exiled a permanent, so "that card" of the effect is the card it became in exile.
   const previousExiled = ctx.exiled;
   if (costs.some((c) => c.kind === 'exilePermanent')) ctx.exiled = 'cards';
-  const sentenced = lowerSentences(ability.body.sentences, ctx);
+  const sentenced = lowerSentencesWithSpendOnly(ability.body.sentences, ctx);
   ctx.exiled = previousExiled;
   ctx.activatedBody = false;
   ctx.graveyardSource = false;
@@ -1589,6 +1590,56 @@ function lowerModalActivated(
     ...restrictionFields(restrictions),
   };
   return { ok: true, value: [value], rule: ability.rule };
+}
+
+/**
+ * "Add {R}{R}{R}. Spend this mana only to cast instant or sorcery spells." in an ability that uses the stack (Jaya Ballard's +1; CR 106.6, 605.1a: a loyalty ability is no mana
+ * ability, so its mana is an effect): the sentence after the `addMana` one restricts the mana that sentence added, so it becomes the `spendOnly` of that effect's fixed production
+ * (`ManaProduction.spendOnly`). Only a restriction to spells of some card types is read, which is what the engine's effect carries; anything else says more than that and the
+ * sentence stays unrun. No such pair: the sentences are lowered as they are.
+ */
+function lowerSentencesWithSpendOnly(
+  sentences: readonly IrSentence[],
+  ctx: LowerContext,
+): LowerResult<readonly Effect[]> {
+  const at = sentences.findIndex((s) => s.clauses.some((c) => c.verb === 'spendOnly'));
+  if (at <= 0) return lowerSentences(sentences, ctx);
+  const sentence = sentences[at];
+  const added = sentences[at - 1];
+  const [spendClause] = sentence?.clauses ?? [];
+  const [addClause] = added?.clauses ?? [];
+  if (
+    sentence === undefined ||
+    spendClause === undefined ||
+    addClause === undefined ||
+    sentence.clauses.length !== 1 ||
+    added?.clauses.length !== 1 ||
+    addClause.verb !== 'addMana' ||
+    sentences.filter((s) => s.clauses.some((c) => c.verb === 'spendOnly')).length !== 1
+  ) {
+    return lowerSentences(sentences, ctx);
+  }
+  const only = spendOnlyOf(spendClause);
+  const keys = Object.keys(only ?? {});
+  if (only === null || only === undefined || only.types === undefined || keys.length !== 1) {
+    return lowerSentences(sentences, ctx);
+  }
+  const types = only.types;
+  const rest = sentences.filter((_, i) => i !== at);
+  const lowered = lowerSentences(rest, ctx);
+  if (!lowered.ok) return lowered;
+  const mana = lowered.value.filter(
+    (e) => e.kind === 'addMana' && e.mana.kind === 'fixed' && e.mana.spendOnly === undefined,
+  );
+  if (mana.length !== 1) return failure(spendClause);
+  return {
+    ...lowered,
+    value: lowered.value.map((e) =>
+      e === mana[0] && e.kind === 'addMana' && e.mana.kind === 'fixed'
+        ? { ...e, mana: { ...e.mana, spendOnly: { types } } }
+        : e,
+    ),
+  };
 }
 
 /** An ability with costs and a body: a mana ability when it has that shape, else an activation. */

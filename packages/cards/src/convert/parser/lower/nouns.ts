@@ -222,6 +222,8 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   // D-437 (Feather group 3): "a spell that targets ~" and "that targets only ~" (CR 115.1, 115.9c).
   'selector:isSource',
   'selector:targetsOnly',
+  // Radiant Performer (CR 115.9c): "target spell or ability that targets only a single permanent or player".
+  'selector:targetsOnlyPermanentOrPlayer',
   'selector:powerAboveBase',
   'selector:powerDiffersFromBase',
   'selector:basePowerIs',
@@ -741,6 +743,13 @@ function lowerFilterAt(
     if (!aimed.ok) return aimed;
     targetsOnly = aimed.value;
   }
+  // Radiant Performer (CR 115.9c): "that targets only a single permanent or player", a spell or ability on the stack (a target slot, never a member of a choice).
+  if (filter.targetsOnlyPermanentOrPlayer === true) {
+    if (inner || !onStack || targetsObject !== undefined || targetsOnly !== undefined) {
+      return bad([]);
+    }
+    parts.push('selector:targetsOnlyPermanentOrPlayer');
+  }
   if (filter.targetsSelf === true || filter.targetsOnlySelf === true) {
     if (!onStack || targetsObject !== undefined) return bad([]);
     parts.push('selector:isSource');
@@ -1031,6 +1040,9 @@ function lowerFilterAt(
     ...(filter.powerX === true ? { powerX: true as const } : {}),
     ...(filter.named === undefined ? {} : { named: filter.named }),
     ...(filter.singleTarget === true ? { singleTarget: true as const } : {}),
+    ...(filter.targetsOnlyPermanentOrPlayer === true
+      ? { targetsOnlyPermanentOrPlayer: true as const }
+      : {}),
     ...(filter.sharesCreatureTypeWithIt === true
       ? { sharesCreatureTypeWith: 'triggerSubject' as const }
       : {}),

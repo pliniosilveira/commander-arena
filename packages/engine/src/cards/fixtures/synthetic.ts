@@ -170,6 +170,7 @@ import { SYNTHETIC_LIFE_GAIN_LIST } from './synthetic-life-gain';
 import { SYNTHETIC_LIFE_LOST_GROUP_LIST } from './synthetic-life-lost-group';
 import { SYNTHETIC_LIVING_LIST } from './synthetic-living';
 import { SYNTHETIC_LIVING_DEATH_LIST } from './synthetic-living-death';
+import { SYNTHETIC_LORE_EXILE_LIST } from './synthetic-lore-exile';
 import { SYNTHETIC_LOREHOLD_G1_LIST } from './synthetic-lorehold-g1';
 import { SYNTHETIC_LOREHOLD_G2_LIST } from './synthetic-lorehold-g2';
 import { SYNTHETIC_LOREHOLD_G3_LIST } from './synthetic-lorehold-g3';
@@ -205,6 +206,7 @@ import { SYNTHETIC_NIV_PRIMITIVES_LIST } from './synthetic-niv-primitives';
 import { SYNTHETIC_PARSER_SHAPES_LIST } from './synthetic-parser-shapes';
 import { SYNTHETIC_PARTY_LIST } from './synthetic-party';
 import { SYNTHETIC_PEACE_OFFERING_FISHER_LIST } from './synthetic-peace-offering-fisher';
+import { SYNTHETIC_PERFORMER_LIST } from './synthetic-performer';
 import { SYNTHETIC_PILES_LIST } from './synthetic-piles';
 import { SYNTHETIC_PLANESWALKER_LIST } from './synthetic-planeswalkers';
 import { SYNTHETIC_PLATE_LIST } from './synthetic-plate';
@@ -581,6 +583,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_HASHATON_G5_LIST,
   ...SYNTHETIC_EMBALM_LIST,
   ...SYNTHETIC_GRAVEYARD_COPY_LIST,
+  ...SYNTHETIC_LORE_EXILE_LIST,
   ...SYNTHETIC_GRAVEYARD_X_COPY_LIST,
   ...SYNTHETIC_HASHATON_G7_LIST,
   ...SYNTHETIC_HASHATON_G3_LIST,
@@ -622,6 +625,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_DANITHA_G2_LIST,
   ...SYNTHETIC_DANITHA_G3_LIST,
   ...SYNTHETIC_FEATHER_G3_LIST,
+  ...SYNTHETIC_PERFORMER_LIST,
   ...SYNTHETIC_GISA_G1_LIST,
   ...SYNTHETIC_GISA_G3_LIST,
   ...SYNTHETIC_DOD_STATICS_LIST,

@@ -33,6 +33,7 @@ import { ENTERS_AS_COPY_COUNTERS_RULES } from './enters-as-copy-counters';
 import { ENTERS_AS_COPY_CREATURE_BONUS_RULES } from './enters-as-copy-creature-bonus';
 import { ENTERS_COUNTER_CHOICE_REPLACEMENT_RULES } from './enters-counter-choice';
 import { ENTERS_EMBLEM_REPLACEMENT_RULES } from './enters-emblem';
+import { ENTERS_EXILE_REPLACEMENT_RULES } from './enters-exile';
 import { EXILE_PAIR_COPY_REPLACEMENT_RULES } from './exile-pair-copy';
 import { EXILE_UNCAST_REPLACEMENT_RULES } from './exile-uncast';
 import { EXPLORE_AGAIN_REPLACEMENT_RULES } from './explore-again';
@@ -583,4 +584,6 @@ export const REPLACEMENT_RULES = [
   ...COUNTER_BLITZ_G_REPLACEMENT_RULES,
   // Tibalt, Cosmic Impostor: "As ~ enters, you get an emblem with ..."
   ...ENTERS_EMBLEM_REPLACEMENT_RULES,
+  // Living Lore: "As ~ enters, exile an instant or sorcery card from your graveyard."
+  ...ENTERS_EXILE_REPLACEMENT_RULES,
 ];

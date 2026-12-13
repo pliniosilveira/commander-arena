@@ -267,6 +267,8 @@ export interface GraveyardPlaySource {
   /** `playLandsFromGraveyard`: the land cards that may be played (any land when absent); the permission is not used up by a use. */
   readonly lands?: ObjectFilter;
   readonly unlimited?: true;
+  /** `playFromGraveyardOnceEachTurn` with `unlimited` (the emblem of Jaya Ballard): the permission works in any turn, not only the controller's own. */
+  readonly anyTurn?: true;
   /** `playFromGraveyardEachType`: one use a turn for each permanent type (`TurnLog.graveyardSlots`), the land play included. */
   readonly eachType?: true;
   /** Issue 102 (Kotis): the other cards of the graveyard a spell cast with this permission exiles as an additional cost. */
@@ -695,6 +697,10 @@ function graveyardPlaysOf(
         ...(a.static.putElsewhereThisTurn === true ? { putElsewhereThisTurn: true as const } : {}),
         ...(a.static.milledThisTurn === true ? { milledThisTurn: true as const } : {}),
         ...(a.static.exileInstead === true ? { exileInstead: true as const } : {}),
+        // CR 601.2a, 114.4 (Jaya Ballard's emblem): "You may cast instant and sorcery spells from your graveyard": any turn, never used up.
+        ...(a.static.unlimited === true
+          ? { unlimited: true as const, anyTurn: true as const }
+          : {}),
         ...(a.static.manaValueAtMost === undefined
           ? {}
           : { manaValueAtMost: a.static.manaValueAtMost }),
@@ -1055,6 +1061,8 @@ function buildIndex(state: GameState): BoardIndex {
         });
       }
     }
+    // CR 114.4 (Jaya Ballard): "You may cast instant and sorcery spells from your graveyard." works from the command zone.
+    graveyardPlays.push(...graveyardPlaysOf(object, printed));
     // Tamiyo, Field Researcher: "You may cast spells from your hand without paying their mana costs."
     for (const a of printed) {
       if (a.kind === 'static' && a.static.kind === 'castOnceEachTurn') {

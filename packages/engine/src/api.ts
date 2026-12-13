@@ -150,6 +150,7 @@ import {
   answerResolutionEntersAuraHost,
   answerResolutionEntersChosen,
   answerResolutionEntersCopy,
+  answerResolutionEntersExile,
   answerResolutionEntersPaid,
   answerResolutionMutate,
   answerResolutionOptional,
@@ -1484,6 +1485,9 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
         }
         return acceptCastFree(state, card);
       }
+      // CR 614.12, 607.2a (Living Lore): the card of the graveyard exiled as a permanent enters.
+      if (d.purpose === 'entersExile')
+        return finishResolutionAnswer(answerResolutionEntersExile(state, action.objects));
       // CR 701.20a (D-225): the card revealed for a land's "you may reveal a Mountain or Plains card from your hand", chosen among several.
       if (d.purpose === 'reveal') {
         if (state.resolution !== null) {

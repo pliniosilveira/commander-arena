@@ -152,6 +152,9 @@ function checkLinkedExile(face: CardFace, path: string, out: AstIssue[]): void {
           // Drach'Nyen (CR 607.2a): "Equipped creature gets +X/+0, where X is the exiled card's power" reads the cards the permanent exiled.
           (a.static?.kind === 'modifyPt' &&
             JSON.stringify(a.static).includes('"linkedExilePower"')) ||
+          // Living Lore (CR 607.2a, 604.3): "equal to the exiled card's mana value".
+          (a.static?.kind === 'characteristicPt' &&
+            JSON.stringify(a.static).includes('"linkedExileManaValue"')) ||
           // Evendo Brushrazer (CR 607.2a): "you may play cards exiled with this creature".
           a.static?.kind === 'playFromLinkedExile' ||
           // Issue 102 (Steward of the Harvest): "all activated abilities of all land cards exiled with ~".
@@ -183,6 +186,8 @@ function checkLinkedExile(face: CardFace, path: string, out: AstIssue[]): void {
       ((a?.kind === 'triggered' || a?.kind === 'activated') && hasLinkedExile(a.effect)) ||
       // Issue 121 (Forger's Foundry): the mana ability's rider exiles the spell it was spent on with the permanent.
       (a?.kind === 'mana' && JSON.stringify(a.spentRider ?? null).includes('"exileLinked":true')) ||
+      // Living Lore (CR 607.2a, 614.12): "As this creature enters, exile ... card from your graveyard" remembers the card it exiled.
+      (a?.kind === 'replacement' && a.replacement?.kind === 'asEntersExile') ||
       // The Darkness Crystal (CR 607.2a): the replacement "instead exile it" remembers the card it exiled.
       (a?.kind === 'replacement' &&
         a.replacement?.kind === 'wouldDie' &&

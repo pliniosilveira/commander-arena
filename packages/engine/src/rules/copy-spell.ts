@@ -27,7 +27,8 @@
  * (CR 903.9b, 608.2d) and the resolution go on with the answer.
  */
 import type { Ability, Cost } from '../ast/types';
-import type { ObjectId } from '../ids';
+import type { ObjectId, SeatId } from '../ids';
+import type { ChosenTarget } from '../state/chosen';
 import type { TargetsDecision } from '../state/decisions';
 import type { GameEvent } from '../state/events';
 import {
@@ -39,7 +40,7 @@ import {
 } from '../state/ops';
 import type { CopySpellExcept, GameObject, GameState, ResolutionContext } from '../state/types';
 import { becameTargetEvents } from './becomes-target';
-import { type CopyCandidateQuery, copyCandidates } from './copy-candidates';
+import { type CopyCandidateQuery, copyCandidates, copyTargetCandidates } from './copy-candidates';
 import { extraCopiesFor } from './copy-extra';
 import { type CopySpellInstruction, copiedSpell, grantKeywordsToSpells } from './copy-source';
 import { modalOfAbility, modalOfSpellText, specModes } from './modes';
@@ -73,7 +74,14 @@ function replacedMake(
   res: ResolutionContext,
   ins: CopySpellInstruction,
 ): StepOutcome | null {
-  if (ins.replaced === true || ins.count <= 0 || ins.retarget !== undefined) return null;
+  if (
+    ins.replaced === true ||
+    ins.count <= 0 ||
+    ins.retarget !== undefined ||
+    ins.retargetSeat !== undefined
+  ) {
+    return null;
+  }
   const original = copiedSpell(state, ins.spell);
   if (original === null || original.stack?.kind !== 'spell') return null;
   const extra = extraCopiesFor(state, ins.controller ?? res.controller);
@@ -101,7 +109,11 @@ function queryOf(res: ResolutionContext, ins: CopySpellInstruction): CopyCandida
 }
 
 /** The instruction that makes the copy of `spell` that has `target` as the target of every instance of the word "target" (CR 707.10e). */
-function copyFor(ins: CopySpellInstruction, target: ObjectId): CopySpellInstruction {
+function copyFor(
+  ins: CopySpellInstruction,
+  target: ObjectId | undefined,
+  seat?: SeatId,
+): CopySpellInstruction {
   return {
     kind: 'copySpell',
     spell: ins.spell,
@@ -109,7 +121,8 @@ function copyFor(ins: CopySpellInstruction, target: ObjectId): CopySpellInstruct
     newTargets: 'no',
     stage: 'make',
     copy: null,
-    retarget: target,
+    ...(target === undefined ? {} : { retarget: target }),
+    ...(seat === undefined ? {} : { retargetSeat: seat }),
     ...(ins.controller === undefined ? {} : { controller: ins.controller }),
   };
 }
@@ -206,6 +219,17 @@ function expandEach(
   ins: CopySpellInstruction,
 ): StepOutcome {
   const original = copiedSpell(state, ins.spell);
+  // CR 707.10e, 115.3 (Radiant Performer): a copy for each other permanent and player the spell or ability could target; the controller of the effect has them put onto the stack.
+  if (original !== null && ins.eachOtherTarget === true) {
+    const copier = ins.controller ?? res.controller;
+    return done(
+      state,
+      [],
+      copyTargetCandidates(state, copier, original).map((t) =>
+        t.kind === 'player' ? copyFor(ins, undefined, t.seat) : copyFor(ins, t.id),
+      ),
+    );
+  }
   if (original === null || (ins.forEach === undefined && ins.among === undefined)) {
     return done(state);
   }
@@ -214,6 +238,26 @@ function expandEach(
     state,
     [],
     candidates.map((id) => copyFor(ins, id)),
+  );
+}
+
+/**
+ * CR 707.10e (D-438, Radiant Performer): the targets of a copy made for one permanent or player: that one is the target of every instance of the word "target", whether the original
+ * had a permanent or a player for it.
+ */
+function retargeted(
+  targets: readonly ChosenTarget[],
+  object: ObjectId | undefined,
+  seat: SeatId | undefined,
+): readonly ChosenTarget[] {
+  if (seat !== undefined) {
+    return targets.map((t) => ({ kind: 'player' as const, seat, specId: t.specId }));
+  }
+  if (object === undefined) return targets;
+  return targets.map((t) =>
+    t.kind === 'object'
+      ? { ...t, id: object }
+      : { kind: 'object' as const, id: object, specId: t.specId },
   );
 }
 
@@ -226,6 +270,7 @@ function copyObject(
   retarget?: ObjectId,
   gains?: readonly Ability[],
   except?: CopySpellExcept,
+  retargetSeat?: SeatId,
 ): GameObject | null {
   const card = printedCard(original);
   const stack = original.stack;
@@ -242,10 +287,7 @@ function copyObject(
       damage: 0,
       stack: {
         ...stack,
-        chosenTargets:
-          retarget === undefined
-            ? stack.chosenTargets
-            : stack.chosenTargets.map((t) => (t.kind === 'object' ? { ...t, id: retarget } : t)),
+        chosenTargets: retargeted(stack.chosenTargets, retarget, retargetSeat),
       },
     };
   }
@@ -275,10 +317,7 @@ function copyObject(
       abilityIndex: null,
       ability: null,
       // D-438 (CR 707.10e): a copy for each object has that object as the target of every instance of the word "target".
-      chosenTargets:
-        retarget === undefined
-          ? stack.chosenTargets
-          : stack.chosenTargets.map((t) => (t.kind === 'object' ? { ...t, id: retarget } : t)),
+      chosenTargets: retargeted(stack.chosenTargets, retarget, retargetSeat),
       x: stack.x,
       chosenModes: stack.chosenModes,
       castFromCommandZone: false,
@@ -321,7 +360,16 @@ function makeCopy(
   const [timestamp, s2] = allocateTimestamp(s1);
   // D-438 (CR 707.10): "that player copies that spell": the copy belongs to the player who has it put onto the stack.
   const copier = ins.controller ?? res.controller;
-  const copy = copyObject(original, id, timestamp, copier, ins.retarget, ins.gains, ins.except);
+  const copy = copyObject(
+    original,
+    id,
+    timestamp,
+    copier,
+    ins.retarget,
+    ins.gains,
+    ins.except,
+    ins.retargetSeat,
+  );
   if (copy === null) return done(state);
   const placed = addToZone(setObject(s2, copy), 'stack', null, id);
   // Spinerock Tyrant (CR 707.10, 613.1f): "those spells gain wither": the copy has the keywords too.

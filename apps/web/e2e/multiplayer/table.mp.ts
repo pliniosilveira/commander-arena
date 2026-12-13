@@ -103,7 +103,7 @@ async function openTable(hostPage: Page): Promise<string> {
     document.cookie = `__Host-ca_session=${token}; Path=/; Secure`;
   }, HOST_SESSION_TOKEN);
   await hostPage.reload();
-  await hostPage.getByRole('button', { name: 'Invite friends' }).click();
+  await hostPage.getByRole('button', { name: 'Create room' }).click();
   const link = hostPage.getByTestId('invite-link');
   await expect(link).toHaveValue(/\?join=/, { timeout: 30_000 });
   return link.inputValue();

@@ -85,9 +85,52 @@ describe('castFree of a graveyard card with the mana value of a target as the li
     expect(messages(counterpoint({ manaValueAtMost: lost })).length).toBeGreaterThan(0);
   });
 
-  test('a card chosen from the hand with that limit is refused', () => {
+  // Reinterpret (CR 608.2g, 202.3, 608.2h): "cast a spell with equal or lesser mana value from your hand".
+  test('a card chosen from the hand with that limit is valid', () => {
+    expect(messages(counterpoint({ zone: 'hand', manaValueAtMost: valueOfTarget }))).toEqual([]);
+  });
+
+  test('a card chosen from the command zone with that limit is refused', () => {
     expect(
-      messages(counterpoint({ zone: 'hand', manaValueAtMost: valueOfTarget })).join('\n'),
-    ).toContain('graveyard');
+      messages(counterpoint({ zone: 'command', manaValueAtMost: valueOfTarget })).join('\n'),
+    ).toContain('graveyard or the hand');
+  });
+});
+
+// Muse Vortex (CR 701.13, 401.4, 400.7): the split of the cards an earlier effect exiled.
+const vortex = (split: Record<string, unknown>) =>
+  singleFace({
+    name: 'SYNTHETIC Vortex',
+    manaCost: ['X', 'U'],
+    colors: [],
+    colorIdentity: [],
+    oracleText: 'Test.',
+    types: ['sorcery'],
+    spell: {
+      x: true,
+      effect: {
+        kind: 'sequence',
+        effects: [
+          { kind: 'exileTop', count: { kind: 'x' } },
+          { kind: 'moveToZone', objects: { kind: 'moved' }, to: 'hand', ...split },
+        ],
+      },
+    },
+  } as never);
+
+describe('moveToZone.restToBottomRandom', () => {
+  test('is valid after an exile, into the hand', () => {
+    expect(messages(vortex({ restToBottomRandom: spells }))).toEqual([]);
+  });
+
+  test.each([
+    [{ to: 'graveyard' }],
+    [{ objects: { kind: 'each', filter: { zone: 'exile' } } }],
+    [{ random: true, position: 'bottom' }],
+    [{ atRandom: true }],
+    [{ restToBottomRandom: { zone: 'exile', ...spells } }],
+  ])('%o is refused', (extra) => {
+    const split = { restToBottomRandom: spells, ...extra };
+    expect(messages(vortex(split)).join('\n')).toContain('restToBottomRandom');
   });
 });

@@ -1399,6 +1399,27 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
           );
         }
       }
+      // CR 601.2a (Jaya Ballard's emblem): "You may cast instant and sorcery spells from your graveyard": no limit, so only a plain permission to cast.
+      if (s.unlimited !== undefined) {
+        if (s.unlimited !== true) {
+          issue(out, `${path}.unlimited`, 'unlimited must be true when present');
+        } else if (
+          s.cast === undefined ||
+          s.land === true ||
+          s.exileOthers !== undefined ||
+          s.sacrifice !== undefined ||
+          s.putElsewhereThisTurn !== undefined ||
+          s.milledThisTurn !== undefined ||
+          s.entersTapped !== undefined ||
+          s.gains !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.unlimited`,
+            'unlimited is only for a permission to cast, with no land, extra cost, restriction or rider but exileInstead',
+          );
+        }
+      }
       if (s.land !== undefined && s.land !== true)
         issue(out, `${path}.land`, 'land must be true when present');
       if (s.entersTapped !== undefined && s.entersTapped !== true) {

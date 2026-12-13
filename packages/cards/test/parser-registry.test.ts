@@ -464,6 +464,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Whenever you scry, ~ gets +1/+1 until end of turn ${e}.`,
   ),
   'amount.number-of': spell((e) => `You gain life ${e}.`),
+  // Living Lore: the mana value of the exiled card, read by the characteristic-defining ability.
+  'amount.exiled-card-mana-value': permanent((e) => `~'s power and toughness are each ${e}.`),
+  // Crackling Drake: the cards you own in two zones, read by the characteristic-defining ability.
+  'amount.number-of-owned-in-zones': permanent((e) => `~'s power is ${e}.`),
   // Commander Spock: the limit of a mana value, read by the amount family inside its instruction.
   'amount.number-of-different-names': spell(
     (e) =>
@@ -2242,6 +2246,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.play-linked-exile-each-turn': asIs,
   'static.play-linked-exile-any-color': asIs,
   'replacement.as-enters-get-emblem': asIs,
+  'replacement.as-enters-exile-from-graveyard': asIs,
   'condition.devotion': permanent((e) => `As long as ${e}, ~ has flying.`),
   'condition.control-different-powers': permanent(
     (e) => `As long as ${e}, you may cast creature spells from the top of your library.`,
@@ -2499,6 +2504,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.ring-bearer-chosen': permanent((e) => `Whenever ${e}, draw a card.`),
   // Group 4 (D-232): the permission to play from the graveyard is a line of its own.
   'static.graveyard-play-once-each-turn': asIs,
+  'static.graveyard-play-unlimited': asIs,
   // Group 4 (D-208): the rider of the mana a land adds follows the "Add" sentence of its mana ability.
   'effect.mana-rider-scry': permanent((e) => `{T}: Add {G}. ${cap(e)}.`),
   // Group 3-c (D-354): the cast of a card of a graveyard is read in the body of a trigger (a second rider sentence is joined to the first).
