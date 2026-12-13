@@ -120,12 +120,12 @@ describe('the batch is supported and valid', () => {
     );
   });
 
-  test('only skulk of the batch can be granted: the others are parametric or expand into abilities', () => {
+  // Evolve is grantable since Tyranid Prime (each granted instance triggers on its own).
+  test('only skulk and evolve of the batch can be granted: the others are parametric or expand into abilities', () => {
     expect(GRANTABLE_KEYWORDS).toContain('skulk');
     for (const kind of [
       'battleCry',
       'mentor',
-      'evolve',
       'bushido',
       'affinity',
       'convoke',
