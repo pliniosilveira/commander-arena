@@ -76,6 +76,25 @@ export const REQUIRE_OBJECTS_ATTACK_PLAYER: Lowering<IrClause, Effects> = {
     }
     const objects = objectSelectorOf(named, ctx);
     if (!objects.ok) return objects;
+    // "Target creature attacks target opponent this turn if able" (Ravener): the player is a second target of the ability, and the requirement lasts for this turn (CR 514.2).
+    const chosen = arg(clause, 'player');
+    if (chosen !== undefined) {
+      if (chosen.kind !== 'noun' || chosen.det !== 'target') return failure(clause);
+      const player = playerSelectorOf(chosen, ctx);
+      if (!player.ok) return player;
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'requireObjectsAttackPlayer',
+            objects: objects.value,
+            player: player.value,
+            duration: 'untilEndOfTurn',
+          },
+        ],
+        rule: clause.rule,
+      };
+    }
     const effect: Effect = {
       kind: 'requireObjectsAttackPlayer',
       objects: objects.value,

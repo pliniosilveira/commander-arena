@@ -237,11 +237,14 @@ export const CONDITION_ENTERED_THIS_TURN = defineRule<IrCondition>({
     // Riders of Rohan deck, group C (Éowyn, Shieldmaiden, CR 400.7): "another" leaves out the permanent with the ability.
     'another Human entered the battlefield under your control this turn',
     'another creature entered the battlefield under your control this turn',
+    // Tyranid Swarm deck (Lictor, CR 400.7, 110.2): it came in under a player other than the controller.
+    'a creature entered the battlefield under an opponent’s control this turn',
+    'two or more nonland permanents entered the battlefield under an opponent’s control this turn',
+    'a Food entered the battlefield under an opponent’s control this turn',
   ],
   rejects: [
     'two or more nonland permanents entered the battlefield under your control',
     'two nonland permanents entered the battlefield under your control this turn',
-    'two or more nonland permanents entered the battlefield under an opponent’s control this turn',
     'two or more nonland permanents entered the battlefield this turn',
     'a creature you control entered the battlefield under your control this turn',
     'a red creature entered the battlefield under your control this turn',
@@ -250,7 +253,6 @@ export const CONDITION_ENTERED_THIS_TURN = defineRule<IrCondition>({
     'two or more creature entered the battlefield under your control this turn',
     'a creatures entered the battlefield under your control this turn',
     'a Food you control entered the battlefield under your control this turn',
-    'a Food entered the battlefield under an opponent’s control this turn',
     'two or more another creatures entered the battlefield under your control this turn',
     'another entered the battlefield under your control this turn',
     'another Elf entered the battlefield under an opponent’s control this turn',
@@ -262,7 +264,10 @@ export const CONDITION_ENTERED_THIS_TURN = defineRule<IrCondition>({
   parse: (ctx, pos) => {
     const id = 'condition.entered-this-turn';
     const entered = pattern(
-      new RegExp(` entered the battlefield under your control this turn${BOUNDARY}`, 'iu'),
+      new RegExp(
+        ` entered the battlefield under (your|an opponent['’]s) control this turn${BOUNDARY}`,
+        'iu',
+      ),
     );
     // Two or more: "two or more nonland permanents". One: "a creature", "an artifact".
     const several = sequence(
@@ -275,10 +280,12 @@ export const CONDITION_ENTERED_THIS_TURN = defineRule<IrCondition>({
     let filter: IrFilter;
     let end: number;
     let other = false;
+    let opponent = false;
     if (several.ok) {
       count = several.value[0].value;
       filter = several.value[2];
       end = several.pos;
+      opponent = /opponent/iu.test(several.value[3][1] ?? '');
     } else {
       const single = sequence(pattern(/(?:an? |another )/iu), kindOf(false), entered)(ctx, pos);
       if (!single.ok) return single;
@@ -286,7 +293,10 @@ export const CONDITION_ENTERED_THIS_TURN = defineRule<IrCondition>({
       filter = single.value[1];
       end = single.pos;
       other = /^another /iu.test(ctx.text.slice(pos, pos + 8));
+      opponent = /opponent/iu.test(single.value[2][1] ?? '');
     }
+    // "another" leaves out the permanent with the ability, which never came in under an opponent: not a reading the engine has.
+    if (other && opponent) return fail(ctx, pos);
     // What the engine reads of a permanent that entered: its card types, the types it is not, its subtypes and whether it is a token. Nothing else.
     if (
       Object.keys(filter).some(
@@ -305,6 +315,7 @@ export const CONDITION_ENTERED_THIS_TURN = defineRule<IrCondition>({
         ...(filter.subtypes === undefined ? {} : { subtypes: filter.subtypes }),
         ...(filter.token === undefined ? {} : { token: filter.token }),
         ...(other ? { other: true as const } : {}),
+        ...(opponent ? { opponent: true as const } : {}),
       }),
       pos: end,
     };

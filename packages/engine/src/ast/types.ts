@@ -7487,7 +7487,11 @@ export type Effect =
       readonly kind: 'requireObjectsAttackPlayer';
       readonly objects: ObjectSelector;
       readonly player: PlayerSelector;
-      readonly duration: 'untilEndOfYourNextTurn';
+      /**
+       * `untilEndOfYourNextTurn` for the wording above. `untilEndOfTurn` ("Target creature attacks target opponent this turn if able", Ravener; CR 508.1d, 611.2a, 514.2): the same
+       * requirement for the rest of this turn only, ending in the cleanup step; the creature is any creature, its controller attacks the player if able in this turn's combat.
+       */
+      readonly duration: 'untilEndOfYourNextTurn' | 'untilEndOfTurn';
     }
   /**
    * "Goad target creature" (D-639, CR 701.15a-d): each creature `objects` names is goaded by the controller of the effect until their next turn begins (CR 500.1, the
@@ -11776,6 +11780,11 @@ export type Condition =
        * a permanent has the condition (a triggered ability's intervening "if", a static ability); another reading of the condition fails it.
        */
       readonly other?: true;
+      /**
+       * "If a creature entered the battlefield under an opponent's control this turn" (Lictor; CR 400.7, 110.2): the permanent entered under the control of a player other than the
+       * condition's controller (an opponent in every game the engine plays: all other players are opponents, CR 102.2), as it entered, counting those that have left since.
+       */
+      readonly opponent?: true;
     }
   /**
    * "As long as this Aura entered this turn" (D-423, CR 400.7, 611.3a): the permanent the condition belongs to entered the battlefield during this turn and is still the same

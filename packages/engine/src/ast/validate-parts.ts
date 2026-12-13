@@ -10099,8 +10099,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // CR 508.1d, 611.2a: each creature named attacks the player named in every combat through the end of the next turn of the controller of the effect.
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
-      if (e.duration !== 'untilEndOfYourNextTurn') {
-        issue(out, `${path}.duration`, 'this lasts through the end of your next turn');
+      if (e.duration !== 'untilEndOfYourNextTurn' && e.duration !== 'untilEndOfTurn') {
+        issue(
+          out,
+          `${path}.duration`,
+          'this lasts through the end of your next turn or through the end of this turn',
+        );
       }
       break;
     case 'requireAttackSource':

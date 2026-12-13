@@ -10,7 +10,7 @@
  * exception ("except by creatures with flying") and a quality of the target the noun rules do not read ("with
  * flying") are other lines and stay unread; "with power 3 or less" is read since stage P18 (D-111).
  */
-import { chain, fail, literal, map, pattern, refuseAt, sequence } from '../../combinators';
+import { chain, fail, literal, map, pattern, refuseAt, satisfy, sequence } from '../../combinators';
 import type { IrArg, IrClause, IrDuration, IrNoun, IrRestrictionKind, Span } from '../../ir/types';
 import { defineRule, family, spanned } from '../registry';
 import { EXCEPT_BY_KIND } from '../static/restriction-words';
@@ -553,6 +553,59 @@ export const EFFECT_RESTRICT_THOSE = defineRule<Clauses>({
 });
 
 /**
+ * `effect.restrict-that`: "That creature can't be blocked this turn." (Trygon Prime; CR 509.1b, 611.2a, 608.2c): the same restriction as `effect.restrict` on the creature an earlier
+ * sentence of the text chose, not a target of its own. One creature, with the verb of one creature and "this turn". Not read: a plural ("those creatures", `effect.restrict-those`), a
+ * token noun, another restriction than the ones of `effect.restrict`, a missing "this turn".
+ */
+export const EFFECT_RESTRICT_THAT = defineRule<Clauses>({
+  id: `${RULE}-that`,
+  family: 'effect',
+  leading: ['that'],
+  cites: [
+    'CR 509.1b (Declare Blockers Step)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 514.2 (Cleanup Step)',
+  ],
+  examples: [
+    "That creature can't be blocked this turn",
+    'That creature can’t be blocked this turn',
+    "that creature can't block this turn",
+    'that creature attacks this turn if able',
+  ],
+  rejects: [
+    "That permanent can't be blocked this turn",
+    "That creature can't be blocked",
+    "That creature can't be blocked until end of turn",
+    "That creature can't be blocked this turn and you draw a card",
+    "Those creatures can't be blocked this turn",
+    'That creature attack this turn if able',
+    "That creature can't attack this turn",
+    "That creature can't be blocked this turn except by creatures with flying",
+  ],
+  parse: single(
+    `${RULE}-that`,
+    sequence(
+      satisfy(
+        family<IrNoun>('noun', { only: ['noun.that-object'] }),
+        (n) => !n.plural && /^that creature$/iu.test(n.filter.raw ?? ''),
+      ),
+      TAIL,
+    ),
+    ([objects, { restriction, span }]) => {
+      const kind: IrArg = { kind: 'restrictionKind', restriction, span, rule: `${RULE}-that` };
+      const duration: IrDuration = {
+        kind: 'duration',
+        scope: 'thisTurn',
+        span,
+        rule: `${RULE}-that`,
+      };
+      return { verb: 'restrict', args: { objects, restriction: kind }, duration };
+    },
+  ),
+});
+
+/**
  * `effect.restrict-while-controlling`: "up to one target creature can't block for as long as you control ~" (stage P45, D-197, CR 509.1b, 611.2b,
  * 613.11): the same effect as `effect.restrict` with the duration of an ability of a permanent, which does nothing when the permanent is not on the
  * battlefield under its controller's control as the ability resolves and ends, for good, as that stops being so. One creature (a target; "up to one"
@@ -771,6 +824,7 @@ export const RESTRICT_RULES = [
   EFFECT_RESTRICT_SELF,
   EFFECT_RESTRICT_SELF_AND_TARGET,
   EFFECT_RESTRICT_THOSE,
+  EFFECT_RESTRICT_THAT,
   EFFECT_RESTRICT_COMBAT,
   EFFECT_RESTRICT_NEXT_COMBAT,
   EFFECT_RESTRICT_WHILE_CONTROLLING,
