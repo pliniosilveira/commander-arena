@@ -49,6 +49,7 @@ import { runArrange, runArrangeMoved, runPutOnTop } from './arrange';
 import { runAssignControl } from './assign-control';
 import { runAssimilate } from './assimilate';
 import { attachEntered, attachObject, attachToPlayer, canEnchantPlayer, unattach } from './attach';
+import { runChooseAttach } from './attach-choice';
 import { pickRandom, runAttackRandomOpponent } from './attack-random-opponent';
 import { entryAttachment, runAuraEntry, withAsAuraEntries, withAuraEntries } from './aura-entry';
 import { runBecomeAura } from './become-aura';
@@ -598,6 +599,7 @@ export function runInstruction(
   if (instruction.kind === 'chooseParty') return runChooseParty(state, res, instruction);
   if (instruction.kind === 'chooseMove') return runChooseMove(state, res, instruction);
   if (instruction.kind === 'chooseTap') return runChooseTap(state, res, instruction);
+  if (instruction.kind === 'chooseAttach') return runChooseAttach(state, res, instruction);
   if (instruction.kind === 'chooseEach') return runChooseEach(state, res, instruction);
   if (instruction.kind === 'warpReveal') return runWarpReveal(state, res, instruction);
   if (instruction.kind === 'proliferate') return runProliferate(state, res, instruction, flow);
@@ -6610,6 +6612,17 @@ function runEffect(
       }
       // D-206 (CR 701.3b): "you may attach it to target creature you control. If you do, ...": it was done when something was attached.
       return { ...done(next, events), performed: attached };
+    }
+
+    case 'attachChosen': {
+      // CR 701.3, 608.2d (Cass, Hand of Vengeance): "attach any number of Equipment that were attached to it to that creature": the controller chooses, as the effect runs, among what could be attached.
+      const hostId = resolveObjects(state, effect.to, ctx, targets)[0];
+      if (hostId === undefined || state.objects[hostId]?.zone !== 'battlefield') return done(state);
+      return done(
+        state,
+        [],
+        [{ kind: 'chooseAttach' as const, filter: effect.filter, host: hostId, chosen: null }],
+      );
     }
 
     case 'attachToRandomOpponent': {

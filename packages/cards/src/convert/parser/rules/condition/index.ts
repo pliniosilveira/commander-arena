@@ -151,6 +151,7 @@ import { VELOCI_B_CONDITION_RULES } from './veloci-b';
 import { VIRTUE_AURA_CONDITION_RULES } from './virtue-auras';
 import { VOTE_RESULT_CONDITION_RULES } from './vote-results';
 import { VRASKA_CONDITION_RULES } from './vraska';
+import { WAS_ATTACHED_CONDITION_RULES } from './was-attached';
 import { CONDITION_X_AT_LEAST } from './x-at-least';
 import { CONDITION_X_EXACTLY } from './x-exactly';
 import { YOUR_PERMANENT_ATTACKING_CONDITION_RULES } from './your-creature-attacking';
@@ -845,6 +846,8 @@ export const CONDITION_RULES = [
   ...PUT_WITH_THIS_ABILITY_CONDITION_RULES,
   // Rapid Augmenter: "it wasn't cast".
   ...NOT_CAST_CONDITION_RULES,
+  // Cass, Hand of Vengeance: "it was enchanted or equipped".
+  ...WAS_ATTACHED_CONDITION_RULES,
   // White Glove Gourmand: "another Human died under your control this turn".
   ...SUBTYPE_DIED_CONDITION_RULES,
   // Quandrix Unlimited deck, group I: "if that spell's mana cost or that ability's activation cost contains {X}".

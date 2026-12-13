@@ -574,7 +574,9 @@ export interface ChoosePermanentDecision extends DecisionBase {
     | 'removeCountersCost'
     // CR 702.154a, 508.1g: the creature an attacker with enlist taps as the optional cost of attacking (`enlistAttacks`); `min` 0, `max` 1, `source` the attacker asked about.
     | 'enlist'
-    | 'keep';
+    | 'keep'
+    // CR 701.3, 608.2d (Cass, Hand of Vengeance): "attach any number of Equipment that were attached to it to that creature": `legal` are the permanents that could be attached to `subject`, `min` 0.
+    | 'attach';
   /**
    * For `'fight'` (D-145, CR 701.14: "Each of those tokens fights a different one of those creatures"): `seat` (the controller of the effect)
    * chooses which creature of `legal` the creature `subject` fights; exactly one (`min` = `max` = 1). For `'auraHost'` (D-149, CR 303.4f):

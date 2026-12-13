@@ -696,6 +696,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'createToken',
     'search',
     'attach',
+    // Cass, Hand of Vengeance (CR 701.3, 608.2d): `attachChosen`, "attach any number of Equipment that were attached to it to that creature".
+    'attachChosen',
     // CR 701.3d, 702.151a (Reconfigure): `unattach`.
     'unattach',
     // Maddening Hex (CR 303.4m, 701.3): `attachToRandomOpponent`, "attach this Aura to another one of your opponents chosen at random".
@@ -1883,6 +1885,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attachedTo',
     // Zack Fair: "an Equipment that was attached to ~" (`AttachedTo` `sacrificedCost`, last-known information, CR 113.7a).
     'attachedToSacrificedCost',
+    // Cass, Hand of Vengeance: "Aura cards that were attached to it" (`AttachedTo` `triggerSubject`, last-known information, CR 603.10a).
+    'attachedToTriggerSubject',
     'enchanted',
     // Limit Break deck, group 1: "equipped creature" (`ObjectFilter.equipped`).
     'equipped',
@@ -3820,6 +3824,8 @@ export const SELECTOR_KINDS = [
   'attachedTo',
   /** "An Equipment that was attached to ~" after ~ was sacrificed to pay a cost (Zack Fair, CR 113.7a): the engine's `AttachedTo` `sacrificedCost`. */
   'attachedToSacrificedCost',
+  /** "Aura cards that were attached to it" when a permanent dies (Cass, Hand of Vengeance, CR 603.10a): the engine's `AttachedTo` `triggerSubject`. */
+  'attachedToTriggerSubject',
   /** "Creatures that aren't enchanted" (CR 303.4, D-422): the engine's `ObjectFilter.enchanted`. */
   'enchanted',
   /** "Equipped creature", "creatures that are equipped" (CR 301.5, Limit Break deck group 1): the engine's `ObjectFilter.equipped`. */
@@ -5493,6 +5499,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   createToken: true,
   search: true,
   attach: true,
+  attachChosen: true,
   unattach: true,
   attachToRandomOpponent: true,
   attachToPlayer: true,

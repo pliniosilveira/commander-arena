@@ -1921,6 +1921,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.not-cast': permanent(
     (e) => `Whenever another creature you control enters, if ${e}, you gain 1 life.`,
   ),
+  // Cass, Hand of Vengeance: the intervening "if" of a trigger about a creature that dies.
+  'condition.was-attached': permanent(
+    (e) => `Whenever a creature you control dies, if ${e}, you gain 1 life.`,
+  ),
   'noun.subtype-pair': permanent((e) => `${cap(e)} get +1/+1.`),
   'noun.other-subtype-pair': permanent((e) => `${cap(e)} get +1/+1.`),
   // Miracle Worker deck (issue 109, Secret Arcade).

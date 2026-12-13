@@ -49,6 +49,7 @@ import { ARTIFACT_EFFECT_RULES } from './artifacts';
 import { ARVINOX_EFFECT_RULES } from './arvinox';
 import { ASSIMILATE_EFFECT_RULES } from './assimilate';
 import { ATTACH_RULES } from './attach';
+import { ATTACHED_CARDS_RULES } from './attached-cards';
 import { AURA_GRAVEYARD_EFFECT_RULES } from './aura-graveyard';
 import { AURA_PER_TOKEN_EFFECT_RULES } from './aura-per-token';
 import { AVENGERS_STATICS_EFFECT_RULES } from './avengers-statics';
@@ -2800,6 +2801,8 @@ export const EFFECT_RULES = [
   ...PREVENT_RULES,
   ...TRANSFORM_RULES,
   ...ATTACH_RULES,
+  // Cass, Hand of Vengeance: the Auras and Equipment that were attached to a permanent that died.
+  ...ATTACHED_CARDS_RULES,
   ...LIBRARY_RULES,
   // Before the general put-from-hand rule, which would read only the start of "... onto the battlefield attached to it" (Holy Avenger).
   ...AURA_PER_TOKEN_EFFECT_RULES,

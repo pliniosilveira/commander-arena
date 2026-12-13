@@ -135,6 +135,8 @@ export interface FilterContext {
   readonly attackersOfYouOrPlaneswalkers?: readonly ObjectId[];
   /** The number `manaValueAtMost` stands for (D-230), worked out by the caller that has the state. */
   readonly manaValueLimit?: number;
+  /** The permanent whose event caused the trigger, for `attachedTo` `triggerSubject` (CR 113.7a, 603.10a): read from the resolution by the caller; absent matches nothing. */
+  readonly triggerSubject?: ObjectId;
   /** The permanents sacrificed to pay the cost of the ability that is resolving, for `attachedTo` `sacrificedCost` (CR 113.7a): read from the resolution by the caller; absent matches nothing. */
   readonly costSacrificed?: readonly ObjectId[];
   /** The cards `notTriggerCard` leaves out (CR 400.7, 603.10a): the card the permanent the trigger is about became, read by the caller; absent leaves nothing out. */
@@ -256,6 +258,18 @@ function attachedToHolds(
       (state.lki[id]?.attachments ?? []).some((a) => a.id === obj.id),
     );
   }
+  // CR 113.7a, 603.10a, 400.7 (Cass, Hand of Vengeance): "an Aura card that was attached to it", "an Equipment that was attached to it": what the permanent the trigger is about had attached
+  // as it left the battlefield (its last-known information). An Aura card is the new object the Aura became in its owner's graveyard, an Equipment stays where it was.
+  if (attached.kind === 'triggerSubject') {
+    const subject = ctx.triggerSubject;
+    if (subject === undefined) return false;
+    return (state.lki[subject]?.attachments ?? []).some(
+      (a) =>
+        a.id === obj.id ||
+        state.lki[a.id]?.successor === obj.id ||
+        state.lki[a.id]?.companionSuccessor === obj.id,
+    );
+  }
   const target = obj.attachedTo;
   if (target === null) return false;
   if (attached.kind === 'source') return ctx.source !== null && target === ctx.source;
@@ -299,6 +313,23 @@ function hasAuraAttached(
 ): boolean | null {
   const describeOther = ctx.describeOther;
   if (describeOther === undefined) return null;
+  // CR 113.7a, 603.10a (Cass, Hand of Vengeance): "if it was enchanted or equipped" of a permanent that has left the battlefield: what was attached to it as it left (its last-known
+  // information, the Auras already in the graveyard by now). An attachment that is still on the battlefield is read as it is, one that left is read as it last was.
+  const info = state.lki[obj.id];
+  if (info !== undefined && state.objects[obj.id]?.zone !== 'battlefield') {
+    return (info.attachments ?? []).some((a) => {
+      const live = state.objects[a.id];
+      const subtypes =
+        live?.zone === 'battlefield'
+          ? describeOther(live).subtypes
+          : (state.lki[a.id]?.characteristics.subtypes ?? []);
+      return (
+        a.id !== excluding &&
+        subtypes.includes(subtype) &&
+        (by === undefined || a.controller === by)
+      );
+    });
+  }
   return state.battlefield.some((id) => {
     const other = state.objects[id];
     return (
