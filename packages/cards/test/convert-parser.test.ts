@@ -1608,6 +1608,8 @@ describe('unmatched abilities', () => {
       'effect.shuffle-this-card-into-library',
       'effect.that-creature-leaves-return-this-card',
       'effect.put-those-counters',
+      'effect.put-those-counters-on-self',
+      'effect.move-all-counters-from-self',
       'effect.put-choice-of-counters',
       'effect.becomes-copy-of-target',
       'effect.target-becomes-copy-of-target',
