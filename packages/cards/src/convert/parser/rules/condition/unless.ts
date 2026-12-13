@@ -434,3 +434,60 @@ export const CONDITION_UNLESS_PAYS_REPEAT = defineRule<IrCondition>({
     };
   },
 });
+
+/**
+ * `condition.unless-pays-x-power`: "unless that player pays {X}, where X is ~'s power" (Esper Sentinel; CR 107.3, 118.12a): the payment is as many generic mana as the power of the permanent
+ * with the ability, worked out as the instruction resolves. Read as the plain "unless ... pays" with `xIsSourcePower`. Not read: another stat or object ("where X is its toughness", "where X
+ * is that creature's power"), a bare {X}, another payer, more words after "power".
+ */
+export const CONDITION_UNLESS_PAYS_X_POWER = defineRule<IrCondition>({
+  id: 'condition.unless-pays-x-power',
+  family: 'condition',
+  leading: ['unless'],
+  cites: [
+    'CR 107.3 (Mana Costs)',
+    'CR 118.12a (Costs)',
+    'CR 118.3 (Costs)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    "unless that player pays {X}, where X is ~'s power",
+    "unless they pay {X}, where X is ~'s power",
+    "unless you pay {X}, where X is ~'s power",
+  ],
+  rejects: [
+    'unless that player pays {X}',
+    "unless that player pays {X}, where X is ~'s toughness",
+    "unless that player pays {X}, where X is that creature's power",
+    "unless that player pays {X}, where X is ~'s power plus one",
+    "unless that player pays {1}, where X is ~'s power",
+    "unless that player pays {X} where X is ~'s power",
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      literal('unless '),
+      PAYER,
+      spanned(literal('{X}')),
+      pattern(/, where X is ~['’]s power(?![\p{L}\p{N}])/iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, who, symbol] = r.value;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: {
+          kind: 'unlessPays',
+          who,
+          cost: [
+            { kind: 'mana', symbols: ['X'], span: symbol.span, rule: 'condition.unless-pays-x-power' },
+          ],
+          xIsSourcePower: true,
+        },
+        span: { start: pos, end: r.pos },
+        rule: 'condition.unless-pays-x-power',
+      },
+      pos: r.pos,
+    };
+  },
+});

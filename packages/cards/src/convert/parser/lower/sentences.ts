@@ -478,7 +478,7 @@ function lowerUnless(sentence: IrSentence, ctx: LowerContext): LowerResult<Effec
       cost.push({ kind: 'sacrifice', what: { kind: 'target', id: only.id } });
       continue;
     }
-    const lowered = lowerCost(item, { unless: true });
+    const lowered = lowerCost(item, { unless: true, x: test.xIsSourcePower === true });
     if (!lowered.ok) return lowered;
     cost.push(lowered.value);
   }
@@ -497,6 +497,9 @@ function lowerUnless(sentence: IrSentence, ctx: LowerContext): LowerResult<Effec
     effect: group === null ? oneEffect(body.value) : { ...group.effect, player: YOU },
     ...(clause.optional ? { optional: true as const } : {}),
     ...(test.repeat === true ? { repeat: true as const } : {}),
+    ...(test.xIsSourcePower === true
+      ? { xAmount: { kind: 'powerOf' as const, of: { kind: 'this' as const } } }
+      : {}),
   };
   if (group !== null) {
     const blockedEach = missingFeatures(['effect:forEachPlayer']);

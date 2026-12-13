@@ -84,6 +84,7 @@ import { CHOOSE_COPY_PAY_EFFECT_RULES } from './choose-copy-pay';
 import { CHOOSE_CREATURE_AND_OPPONENT_EFFECT_RULES } from './choose-creature-and-opponent';
 import { CHOOSE_LAND_SEARCH_SAME_NAME_EFFECT_RULES } from './choose-land-search-same-name';
 import { CHOOSE_NEW_TARGETS_EFFECT_RULES } from './choose-new-targets';
+import { RETARGET_SPELL_OR_ABILITY_EFFECT_RULES } from './retarget-spell-or-ability';
 import { CHOOSE_ONE_OF_THEM_EFFECT_RULES } from './choose-one-of-them';
 import { CHOOSE_OPPONENT_EFFECT_RULES } from './choose-opponent';
 import { CHOOSE_OPPONENT_LIBRARY_CARD_EFFECT_RULES } from './choose-opponent-library-card';
@@ -352,6 +353,7 @@ import { PARLEY_EFFECT_RULES } from './parley';
 import { PARTY_EFFECT_RULES } from './party';
 import { PARTY_TIME_LIBRARY_EFFECT_RULES } from './party-time-library';
 import { EFFECT_PAY } from './pay';
+import { MAY_PAY_ELSE_EFFECT_RULES } from './may-pay-else';
 import { PAY_COUNT_OR_CANT_ATTACK_EFFECT_RULES } from './pay-count-or-cant-attack';
 import { EFFECT_PAY_ENERGY_ANY } from './pay-energy-any';
 import { PAY_HAND_OR_CANT_ATTACK_EFFECT_RULES } from './pay-hand-or-cant-attack';
@@ -2191,6 +2193,7 @@ export const EFFECT_RULES = [
   ...CREATURES_SHARE_KEYWORDS_EFFECT_RULES,
   ...SHARE_KEYWORDS_EFFECT_RULES,
   ...CHOOSE_NEW_TARGETS_EFFECT_RULES,
+  ...RETARGET_SPELL_OR_ABILITY_EFFECT_RULES,
   ...MNEMONIC_DELUGE_EFFECT_RULES,
   ...SPELLTWINE_EFFECT_RULES,
   ...MARDU_SURGE_EFFECT_RULES,
@@ -2750,6 +2753,7 @@ export const EFFECT_RULES = [
   ...PLAYER_THREE_TOKENS_EFFECT_RULES,
   // Overencumbered: "that player may pay {1} for each artifact they control. If they don't, creatures can't attack this combat." starts like `effect.player`, and is tried first.
   ...PAY_COUNT_OR_CANT_ATTACK_EFFECT_RULES,
+  ...MAY_PAY_ELSE_EFFECT_RULES,
   EFFECT_PLAYER,
   EFFECT_DRAW,
   // CR 701.49: "Venture into the dungeon."

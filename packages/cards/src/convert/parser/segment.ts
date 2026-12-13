@@ -1138,6 +1138,13 @@ const THAT_PLAYER_MAY_PAY_COUNT =
   /(?:^|, )that player may pay \{1\} for each [a-z]+ they control\.$/i;
 const IF_THEY_DONT_CREATURES_CANT_ATTACK_COMBAT =
   /^if they don['’]t, creatures can['’]t attack this combat\.$/i;
+/**
+ * "Whenever an opponent draws a card, that player may pay {2}. If the player doesn't, you create a Treasure token." (Smothering Tithe, CR 118.12a): the second sentence says what happens when
+ * the player the first asks does not pay, so the two are read as one instruction (`effect.that-player-may-pay-else-create-token`).
+ */
+const THAT_PLAYER_MAY_PAY_COST = /(?:^|, )that player may pay (?:\{[^}]+\})+\.$/i;
+const IF_THE_PLAYER_DOESNT_YOU_CREATE =
+  /^if (?:the player|they|that player) (?:doesn['’]t|don['’]t), you create [^.]*\.$/i;
 const IF_THEY_DONT_CANT_ATTACK =
   /^if they don['’]t, creatures they control can['’]t attack [\p{L}]+ you control this turn\.$/iu;
 
@@ -3053,6 +3060,14 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       b !== undefined &&
       said(a, THEY_MAY_PAY) &&
       said(b, IF_THEY_DONT_CANT_ATTACK)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+    } else if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, THAT_PLAYER_MAY_PAY_COST) &&
+      said(b, IF_THE_PLAYER_DOESNT_YOU_CREATE)
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;
