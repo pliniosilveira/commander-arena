@@ -15034,7 +15034,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     case 'controlBlocks':
-      // CR 509.1 (Berserker's Frenzy): no parameters; the controller of the effect declares the blockers of the turn.
+      // CR 509.1 (Berserker's Frenzy, Odric): the controller of the effect declares the blockers of the turn, or of this combat with `duration` `combat`.
+      if (e.duration !== undefined && e.duration !== 'combat') {
+        issue(out, `${path}.duration`, "controlBlocks duration can only be 'combat'");
+      }
       break;
     case 'pickDieResult':
       // The choice of one of two dice belongs to the engine (`rollDie` with `count` 2); a card writes the roll.
