@@ -505,6 +505,7 @@ export function checkFilter(
       'monarch',
       'chosenPlayer',
       'triggerAttackedPlayer',
+      'enchantedPlayer',
     ])
   ) {
     issue(out, `${path}.controller`, `unknown controller filter ${JSON.stringify(f.controller)}`);
@@ -644,6 +645,9 @@ export function checkFilter(
   }
   if (f.noManaAbilities !== undefined && f.noManaAbilities !== true) {
     issue(out, `${path}.noManaAbilities`, 'noManaAbilities must be true when present');
+  }
+  if (f.hasManaAbility !== undefined && f.hasManaAbility !== true) {
+    issue(out, `${path}.hasManaAbility`, 'hasManaAbility must be true when present');
   }
   if (f.hasMadness !== undefined && f.hasMadness !== true) {
     issue(out, `${path}.hasMadness`, 'hasMadness must be true when present');
@@ -1447,7 +1451,8 @@ export const readsKeywords = (f: ObjectFilter): boolean =>
   f.keywords !== undefined ||
   f.notKeywords !== undefined ||
   f.noAbilities !== undefined ||
-  f.noManaAbilities !== undefined;
+  f.noManaAbilities !== undefined ||
+  f.hasManaAbility !== undefined;
 
 /** `diceResultCount` counts the dice whose result is even, or exactly a die result from 1. */
 /** A `countOf` that reads only the game as the effect runs: its filter has no target, no moved object, no trigger subject and no X (the shape `manaValueAtMost` takes, D-230). */
@@ -7127,6 +7132,7 @@ function checkChooseMove(
       sel.differentNames === undefined &&
       sel.onePerCardType === undefined &&
       sel.totalManaValueAtMost === undefined &&
+      sel.totalPowerAtMost === undefined &&
       sel.fromMoved !== true &&
       sel.fromExileOf === undefined &&
       (sel.filter?.zone ?? 'battlefield') !== 'battlefield')
@@ -7242,6 +7248,33 @@ function checkChooseMove(
         out,
         `${path}.totalManaValueAtMost`,
         "totalManaValueAtMost is a whole number of at least 0, with anyNumber and optional, no count, for cards chosen from one graveyard (zone 'graveyard') and none of minCardTypes, differentNames, onePerCardType, fromMoved, fromSacrificed, fromAnyGraveyard, alsoGraveyard, eachGraveyard, chosenBy or players",
+      );
+    }
+  }
+  // CR 208.1, 608.2d, 608.2h (Moorland Rescuer): "any number of other creature cards with total power X or less from your graveyard": the cards chosen together stay within the limit.
+  if (sel.totalPowerAtMost !== undefined) {
+    checkAmount(sel.totalPowerAtMost, `${path}.totalPowerAtMost`, scope, out);
+    if (
+      sel.anyNumber !== true ||
+      sel.optional !== true ||
+      sel.count !== undefined ||
+      sel.filter?.zone !== 'graveyard' ||
+      sel.totalManaValueAtMost !== undefined ||
+      sel.minCardTypes !== undefined ||
+      sel.differentNames !== undefined ||
+      sel.onePerCardType !== undefined ||
+      sel.fromMoved !== undefined ||
+      sel.fromSacrificed !== undefined ||
+      sel.fromAnyGraveyard !== undefined ||
+      sel.alsoGraveyard !== undefined ||
+      sel.eachGraveyard !== undefined ||
+      sel.chosenBy !== undefined ||
+      sel.players !== undefined
+    ) {
+      issue(
+        out,
+        `${path}.totalPowerAtMost`,
+        "totalPowerAtMost is an amount, with anyNumber and optional, no count, for cards chosen from one graveyard (zone 'graveyard') and none of totalManaValueAtMost, minCardTypes, differentNames, onePerCardType, fromMoved, fromSacrificed, fromAnyGraveyard, alsoGraveyard, eachGraveyard, chosenBy or players",
       );
     }
   }
@@ -8872,6 +8905,28 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      // CR 208.1, 608.2d (Sigarda's Vanguard, Celestial Judgment): "with different powers", any number or one of each power.
+      if (e.differentPowers !== undefined) {
+        if (
+          e.differentPowers !== true ||
+          (e.anyNumber !== true && e.exactly !== true) ||
+          (e.anyNumber === true && e.exactly === true) ||
+          e.differentNames !== undefined ||
+          e.chooser !== undefined ||
+          e.perVote !== undefined ||
+          e.perChoice !== undefined ||
+          e.perPlayer !== undefined ||
+          e.perOpponent !== undefined ||
+          e.damageSource !== undefined ||
+          e.atRandom !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.differentPowers`,
+            'differentPowers is true, with anyNumber or exactly (not both) and no differentNames, chooser, perVote, perChoice, perPlayer, perOpponent, damageSource or atRandom',
+          );
+        }
+      }
       if (e.fromMoved !== undefined) {
         if (e.fromMoved !== true)
           issue(out, `${path}.fromMoved`, 'fromMoved must be true when present');
@@ -8921,7 +8976,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         // Kamiz (CR 608.2d): "choose another attacking creature with lesser power" is forced, among the attackers of any player.
         !(e.filter.controller === undefined && e.filter.attacking === true) &&
         e.filter.controller !== 'you' &&
-        !(e.filter.controller === undefined && e.exactly !== true) &&
+        !(
+          e.filter.controller === undefined &&
+          (e.exactly !== true || e.differentPowers === true)
+        ) &&
         !(e.filter.controller === undefined && e.filter.attachedTo?.kind === 'sacrificedCost')
       ) {
         issue(
@@ -15121,7 +15179,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     case 'controlBlocks':
-      // CR 509.1 (Berserker's Frenzy): no parameters; the controller of the effect declares the blockers of the turn.
+      // CR 509.1 (Berserker's Frenzy, Odric): the controller of the effect declares the blockers of the turn, or of this combat with `duration` `combat`.
+      if (e.duration !== undefined && e.duration !== 'combat') {
+        issue(out, `${path}.duration`, "controlBlocks duration can only be 'combat'");
+      }
       break;
     case 'pickDieResult':
       // The choice of one of two dice belongs to the engine (`rollDie` with `count` 2); a card writes the roll.

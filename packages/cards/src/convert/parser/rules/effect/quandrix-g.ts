@@ -1,7 +1,7 @@
 /**
  * Effect rules of the Quandrix Unlimited deck, group G: "Distribute X +1/+1 counters among any number of target creatures you control" (CR 601.2d, 122.6).
  */
-import { choice, literal, map, pattern, satisfy, sequence } from '../../combinators';
+import { choice, literal, map, optional, pattern, satisfy, sequence } from '../../combinators';
 import type { IrAmount, IrCounterSpec, IrNoun } from '../../ir/types';
 import { defineRule, family, spanned } from '../registry';
 import { type Clauses, operands, single } from './operands';
@@ -30,8 +30,13 @@ export const EFFECT_DISTRIBUTE_COUNTERS = defineRule<Clauses>({
     'distribute 4 -1/-1 counters among any number of target creatures you don’t control',
     // Abzan Charm (CR 601.2d, 115.1): one or two targets, each getting at least 1.
     'distribute two +1/+1 counters among one or two target creatures',
+    // Biogenic Upgrade (CR 601.2d, 701.10): one to three targets, then each of those creatures doubles its counters of the kind.
+    'distribute three +1/+1 counters among one, two, or three target creatures, then double the number of +1/+1 counters on each of those creatures',
   ],
   rejects: [
+    'distribute three +1/+1 counters among one, two, or three target creatures, then double the number of +1/+1 counters on those creatures',
+    'distribute three +1/+1 counters among one, two, or three target creatures, then draw a card',
+    'distribute three +1/+1 counters among one, two, or three target creatures, then double the number of +1/+1 counters on each of those creatures and draw a card',
     'distribute X +1/+1 counters among target creatures you control',
     'distribute two +1/+1 counters among one or three target creatures',
     'distribute two +1/+1 counters among one or two target creature',
@@ -65,13 +70,35 @@ export const EFFECT_DISTRIBUTE_COUNTERS = defineRule<Clauses>({
         // "one or two target creatures": at least one target, at most two (the noun's `minTargets` and count).
         satisfy(
           family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
-          (n) => n.minTargets === 1 && n.count?.kind === 'number' && n.count.value === 2,
+          (n) =>
+            n.minTargets === 1 &&
+            n.count?.kind === 'number' &&
+            (n.count.value === 2 || n.count.value === 3),
         ),
       ),
+      optional(
+        map(
+          sequence(
+            literal(', then double the number of '),
+            map(
+              spanned(pattern(COUNTER_NAME)),
+              ({ value, span }): IrCounterSpec => ({
+                kind: 'counterSpec',
+                name: value[0].toLowerCase(),
+                span,
+                rule: 'effect.distribute-counters',
+              }),
+            ),
+            literal(' counters on each of those creatures'),
+          ),
+          ([, doubled]) => doubled,
+        ),
+        null,
+      ),
     ),
-    ([, count, , counter, , to]) => ({
+    ([, count, , counter, , to, doubled]) => ({
       verb: 'distributeCounters',
-      args: { count, counter, to },
+      args: doubled === null ? { count, counter, to } : { count, counter, to, doubled },
     }),
   ),
 });

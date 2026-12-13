@@ -282,7 +282,9 @@ export function targetText(spec: TargetSpec | undefined): string {
                 ? ' that player controls'
                 : controller === 'defendingPlayer'
                   ? ' defending player controls'
-                  : '';
+                  : controller === 'enchantedPlayer'
+                    ? ' enchanted player controls'
+                    : '';
       // D-149: "target commander you own": the commander a player designated and owns, wherever it is controlled.
       const owned =
         (spec.what.filter.commander === 'yours' ? ' you own' : '') +
@@ -2157,7 +2159,7 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       return `Roll a ${effect.sides}-sided die`;
     case 'controlBlocks':
       // CR 509.1a (Berserker's Frenzy): the controller of the effect declares the blockers this turn.
-      return 'You choose which creatures block this turn and how those creatures block';
+      return `You choose which creatures block this ${effect.duration === 'combat' ? 'combat' : 'turn'} and how those creatures block`;
     case 'search':
       return searchText(effect);
     case 'dealDamageToSelf':

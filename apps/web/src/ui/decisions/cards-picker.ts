@@ -38,6 +38,8 @@ type Range = Pick<ChooseCardsDecision, 'min' | 'max'> &
       | 'minCardTypes'
       | 'minTotalManaValue'
       | 'totalManaValue'
+      | 'maxTotalManaValue'
+      | 'maxTotalPower'
       | 'distinctNames'
       | 'onePerCardType'
     >
@@ -58,9 +60,9 @@ export function toggleFound(
 
 /** True when the picks have a mana value over the limit the decision sets (none: false). */
 function overTotal(chosen: readonly ObjectId[], decision: Range): boolean {
-  const total = decision.totalManaValue;
-  return (
-    total !== undefined && chosen.reduce((n, id) => n + (total.values[id] ?? 0), 0) > total.limit
+  return [decision.totalManaValue, decision.maxTotalManaValue, decision.maxTotalPower].some(
+    (total) =>
+      total !== undefined && chosen.reduce((n, id) => n + (total.values[id] ?? 0), 0) > total.limit,
   );
 }
 
@@ -122,8 +124,12 @@ export function foundHint(chosen: readonly ObjectId[], decision: Range): string 
   ) {
     return 'Choose lands that share a land type';
   }
+  // CR 208.1 (Moorland Rescuer): "total power X or less".
+  if (decision.maxTotalPower !== undefined && overTotal(chosen, decision)) {
+    return `Choose cards with total power ${decision.maxTotalPower.limit} or less`;
+  }
   if (overTotal(chosen, decision)) {
-    return `Choose cards with total mana value ${decision.totalManaValue?.limit ?? 0} or less`;
+    return `Choose cards with total mana value ${(decision.totalManaValue ?? decision.maxTotalManaValue)?.limit ?? 0} or less`;
   }
   if (decision.minTotalManaValue !== undefined) {
     return `Choose cards with total mana value ${decision.minTotalManaValue.amount} or greater, or none`;
