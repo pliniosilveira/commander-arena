@@ -20,6 +20,7 @@ import type { GameEvent } from '../state/events';
 import { definitionOf } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { alternativeOf, madnessCostOfFace } from './alt-costs';
+import { derive } from './derive';
 import { hasGrantedMadness } from './mana-cost-keyword-grant';
 import { moveObject } from './zones';
 
@@ -59,6 +60,8 @@ export function discardOne(
   const obj = state.objects[id];
   if (obj === undefined) return null;
   const madness = hasMadness(state, obj);
+  // CR 701.9a, 603.2: the card types it had in the hand, for "for the first time each turn" with a kind of card.
+  const types = derive(state, obj).types;
   const moved = moveObject(state, { object: id, to: madness ? 'exile' : 'graveyard' });
   if (moved.kind !== 'done') return null;
   // CR 701.9 (Ghost of Ramirez DePietro): a card discarded into the graveyard is "discarded this turn" there; one exiled by madness, or sent to the command zone, is not in it.
@@ -83,7 +86,7 @@ export function discardOne(
     ...kept,
     turnLog: {
       ...kept.turnLog,
-      discards: [...(kept.turnLog.discards ?? []), { seat, object: moved.newObject }],
+      discards: [...(kept.turnLog.discards ?? []), { seat, object: moved.newObject, types }],
     },
   };
   const events: GameEvent[] = [

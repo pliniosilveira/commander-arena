@@ -4302,7 +4302,12 @@ export interface TurnLog {
    * `thisDiscardedThisTurn`) and by "if you discarded a card this turn" (`seat` alone). A card that left the graveyard is a new object (CR 400.7) and no longer matches. Absent until a
    * discard was recorded, so the state of a game where none was is as it was.
    */
-  readonly discards?: readonly { readonly seat: SeatId; readonly object: ObjectId | null }[];
+  readonly discards?: readonly {
+    readonly seat: SeatId;
+    readonly object: ObjectId | null;
+    /** The card types the card had in the hand as it was discarded (CR 603.2, 701.9a: "for the first time each turn" with a kind of card). Absent in a log written before this was kept. */
+    readonly types?: readonly CardType[];
+  }[];
   /**
    * Each card put into a graveyard this turn from a library (milled, CR 701.17; or any other move from a library), by the id it has in the graveyard, a discard not among them
    * (Captain N'ghathrod, `putFromLibraryThisTurn`). A token is not a card. Absent until one was recorded, so the state of a game where none was is as it was.

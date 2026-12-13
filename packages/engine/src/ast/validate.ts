@@ -2286,6 +2286,31 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       if (t.batch !== undefined && t.batch !== true) {
         issue(out, `${path}.batch`, 'batch must be true when present');
       }
+      // CR 603.2c, 701.9a (Veronica, Dissident Scribe): "for the first time each turn" is of the batch of the controller's own discards, and a filter of card types is all it reads.
+      if (t.firstTimeEachTurn !== undefined) {
+        if (
+          t.firstTimeEachTurn !== true ||
+          t.batch !== true ||
+          t.who !== 'you' ||
+          t.another === true
+        ) {
+          issue(
+            out,
+            `${path}.firstTimeEachTurn`,
+            'firstTimeEachTurn must be true, and it goes with batch, who "you" and not another',
+          );
+        }
+        if (
+          t.filter !== undefined &&
+          Object.keys(t.filter).some((k) => k !== 'types' && k !== 'notTypes')
+        ) {
+          issue(
+            out,
+            `${path}.filter`,
+            'firstTimeEachTurn reads card types only: the filter has types or notTypes',
+          );
+        }
+      }
       // D-383: "a creature card": read against the card where it went (a graveyard, or exile for madness), so no zone, controller or owner.
       if (t.filter !== undefined) {
         checkFilter(t.filter, `${path}.filter`, out);
