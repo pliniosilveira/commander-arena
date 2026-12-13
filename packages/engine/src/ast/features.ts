@@ -1323,6 +1323,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 702.46 (Soulshift) and CR 702.43 (Modular).
     'soulshift',
     'modular',
+    // CR 702.32 (Fading), CR 702.23 (Rampage) and CR 702.115 (Ingest).
+    'fading',
+    'rampage',
+    'ingest',
     // CR 702.58 (Graft).
     'graft',
     // Issue 115 (CR 702.54): Bloodthirst N.
@@ -5832,6 +5836,9 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   afterlife: true,
   soulshift: true,
   modular: true,
+  fading: true,
+  rampage: true,
+  ingest: true,
   graft: true,
   bloodthirst: true,
   backup: true,

@@ -66,6 +66,9 @@ const EXECUTABLE_KEYWORDS = [
   'afterlife', // scenario-xx-afterlife (CR 702.135)
   'soulshift', // scenario-xx-soulshift (CR 702.46)
   'modular', // scenario-xx-modular (CR 702.43)
+  'fading', // scenario-xx-keyword-batch-2 (CR 702.32)
+  'rampage', // scenario-xx-keyword-batch-2 (CR 702.23)
+  'ingest', // scenario-xx-keyword-batch-2 (CR 702.115)
   'fabricate', // convert-grammar-engine-mardu-surge (issue 101, on the real card)
   'graft', // scenario-xx-graft (CR 702.58)
   'bloodthirst', // cards convert-grammar-engine-eldrazi-incursion-e1 (CR 702.54)
@@ -206,6 +209,9 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   horsemanship: { kind: 'horsemanship' },
   soulshift: { kind: 'soulshift', count: 2 },
   modular: { kind: 'modular', count: 2 },
+  fading: { kind: 'fading', count: 3 },
+  rampage: { kind: 'rampage', count: 2 },
+  ingest: { kind: 'ingest' },
   changeling: { kind: 'changeling' },
   devoid: { kind: 'devoid' },
   partner: { kind: 'partner' },

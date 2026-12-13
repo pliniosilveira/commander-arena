@@ -35,6 +35,8 @@ export function readsTriggerSubject(ability: Ability): boolean {
     effects.includes('"subjectPowerLessThanThis"')
   )
     return true;
+  // CR 509.1h, 702.23b (Rampage): "for each creature blocking it" counts the blockers of the attacker the trigger is about, as the ability resolves.
+  if (effects.includes('"blockersOfTriggerSubject"')) return true;
   // D-654 (CR 603.10a): "for each Aura you controlled that was attached to it" reads the Auras of the creature the trigger is about, from its last-known information.
   if (effects.includes('"aurasAttachedToTriggerSubject"')) return true;
   // CR 614.1c, 122.6 (Yuna, Grand Summoner): "that creature enters with two additional +1/+1 counters" is about the spell that was cast.

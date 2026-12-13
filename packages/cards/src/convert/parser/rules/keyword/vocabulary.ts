@@ -62,6 +62,7 @@ export type SimpleKeyword = Extract<
   | 'paradigm'
   | 'readAhead'
   | 'dethrone'
+  | 'ingest'
   | 'melee'
   | 'training'
   | 'enlist'
@@ -170,6 +171,8 @@ export const SIMPLE_KEYWORDS: readonly (readonly [string, SimpleKeyword])[] = [
   // Keyword batch 4 (D-151; stage P34): printed abilities, never granted (the engine's `GRANTABLE_KEYWORDS` has none of them).
   ['read ahead', 'readAhead'],
   ['dethrone', 'dethrone'],
+  // CR 702.115a (Ingest): a printed ability, never granted.
+  ['ingest', 'ingest'],
   // Limit Break deck, group 4 (CR 702.121a, Tifa, Martial Artist): a printed ability, never granted (the engine's `GRANTABLE_KEYWORDS` does not list it).
   ['melee', 'melee'],
   // CR 702.149a (Training): a printed ability and, as a static ability's grant to a group, "Creature tokens you control have training" (the engine lists it in its GRANTABLE_KEYWORDS).

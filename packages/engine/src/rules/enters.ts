@@ -176,6 +176,12 @@ export function entersWithCounters(
       counters = { ...counters, time: (counters.time ?? 0) + a.keyword.count };
     }
   }
+  // CR 702.32a (Fading): "This permanent enters with N fade counters on it"; each instance works separately (CR 702.32b).
+  for (const a of abilities) {
+    if (a.kind === 'keyword' && a.keyword.kind === 'fading') {
+      counters = { ...counters, fade: (counters.fade ?? 0) + a.keyword.count };
+    }
+  }
   // CR 702.58a (Graft): "This permanent enters with N +1/+1 counters on it"; each instance works separately (CR 702.58b).
   for (const a of abilities) {
     if (a.kind === 'keyword' && a.keyword.kind === 'graft') {

@@ -10712,6 +10712,20 @@ export type Keyword =
    */
   | { readonly kind: 'modular'; readonly count: number }
   /**
+   * CR 702.32a (Fading): "Fading N" means "This permanent enters with N fade counters on it" and "At the beginning of your upkeep, remove a fade counter from this permanent. If you can't,
+   * sacrifice the permanent." The counters are put as it enters (`rules/enters.ts`), the upkeep ability is written by `rules/derive-keywords.ts`; each instance works separately
+   * (CR 702.32b). `count` is N, a positive integer. Printed only.
+   */
+  | { readonly kind: 'fading'; readonly count: number }
+  /**
+   * CR 702.23a (Rampage): "Rampage N" means "Whenever this creature becomes blocked, it gets +N/+N until end of turn for each creature blocking it beyond the first." A triggered ability
+   * written by `rules/derive-keywords.ts` (the number of blockers is counted as it resolves, CR 702.23b); each instance triggers separately (CR 702.23c). `count` is N, a positive integer.
+   * Printed only.
+   */
+  | { readonly kind: 'rampage'; readonly count: number }
+  /** CR 702.115a (Ingest): "Whenever this creature deals combat damage to a player, that player exiles the top card of their library." A triggered ability written by `rules/derive-keywords.ts`. Printed only. */
+  | { readonly kind: 'ingest' }
+  /**
    * CR 702.123a (Fabricate, issue 101): "Fabricate N" means "When this permanent enters, you may put N +1/+1 counters on it. If you don't, create N 1/1 colorless Servo artifact creature
    * tokens." A triggered ability the engine writes when it derives the object's abilities (`rules/derive-keywords.ts`), asked as `playersMay`; each instance triggers separately
    * (CR 702.123b). `count` is N, a positive integer. Printed only.

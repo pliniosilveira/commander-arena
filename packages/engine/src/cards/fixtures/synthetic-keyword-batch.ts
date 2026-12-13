@@ -1,8 +1,9 @@
 /**
  * SYNTHETIC KEYWORD BATCH CARDS. NOT REAL MAGIC CARDS.
  *
- * Invented for the tests of Soulshift (CR 702.46a) and Modular (CR 702.43a): creatures that carry
- * them and the Spirit cards a soulshift trigger looks for. Names start with "SYNTHETIC "; oracleId
+ * Invented for the tests of Soulshift (CR 702.46a), Modular (CR 702.43a), Fading (CR 702.32a),
+ * Rampage (CR 702.23a) and Ingest (CR 702.115a): creatures that carry them and the Spirit cards a
+ * soulshift trigger looks for. Names start with "SYNTHETIC "; oracleId
  * is null. The text describes what the AST does; it is not Oracle text.
  */
 import type { CardDefinition } from '../definition';
@@ -86,5 +87,41 @@ export const SYNTHETIC_KEYWORD_BATCH_LIST: readonly CardDefinition[] = [
       { kind: 'keyword', keyword: { kind: 'modular', count: 1 } },
       { kind: 'keyword', keyword: { kind: 'modular', count: 1 } },
     ],
+  }),
+  singleFace({
+    name: 'SYNTHETIC Fading Sprite',
+    manaCost: ['1', 'G'],
+    types: ['creature'],
+    subtypes: ['Faerie'],
+    colors: ['G'],
+    colorIdentity: ['G'],
+    power: 3,
+    toughness: 3,
+    oracleText: 'Fading 2',
+    abilities: [{ kind: 'keyword', keyword: { kind: 'fading', count: 2 } }],
+  }),
+  singleFace({
+    name: 'SYNTHETIC Rampage Brute',
+    manaCost: ['2', 'G'],
+    types: ['creature'],
+    subtypes: ['Beast'],
+    colors: ['G'],
+    colorIdentity: ['G'],
+    power: 4,
+    toughness: 4,
+    oracleText: 'Rampage 2',
+    abilities: [{ kind: 'keyword', keyword: { kind: 'rampage', count: 2 } }],
+  }),
+  singleFace({
+    name: 'SYNTHETIC Ingest Drone',
+    manaCost: ['2'],
+    types: ['creature'],
+    subtypes: ['Drone'],
+    colors: [],
+    colorIdentity: [],
+    power: 2,
+    toughness: 2,
+    oracleText: 'Ingest',
+    abilities: [{ kind: 'keyword', keyword: { kind: 'ingest' } }],
   }),
 ];
