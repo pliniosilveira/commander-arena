@@ -114,12 +114,56 @@ export const EXILE_PUT_WITH_SELF: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "For each Aura and Equipment you control, you may attach it to a creature you control." (Inventory Management; CR 608.2c, 701.3a): the engine's `forEachObject` of the Auras and
+ * Equipment the controller has, each with a choice of up to one creature they control (none: it stays) and an `attach` of the one gone through to it. Read in a spell or in an ability
+ * of a permanent, as any instruction.
+ */
+export const FOR_EACH_ATTACHMENT_ATTACH: Lowering<IrClause, Effects> = {
+  head: 'forEachAttachmentAttach',
+  id: 'lower.for-each-attachment-attach',
+  needs: [
+    'effect:forEachObject',
+    'effect:chooseObjects',
+    'effect:attach',
+    'selector:chosen',
+    'selector:moved',
+  ],
+  lower(clause) {
+    const effect: Effect = {
+      kind: 'forEachObject',
+      objects: {
+        kind: 'each',
+        filter: {
+          zone: 'battlefield',
+          controller: 'you',
+          anyOf: [{ subtypes: ['Aura'] }, { subtypes: ['Equipment'] }],
+        },
+      },
+      effect: {
+        kind: 'sequence',
+        effects: [
+          {
+            kind: 'chooseObjects',
+            id: 'host',
+            filter: { zone: 'battlefield', types: ['creature'], controller: 'you' },
+            count: 1,
+          },
+          { kind: 'attach', object: { kind: 'moved' }, to: { kind: 'chosen', id: 'host' } },
+        ],
+      },
+    };
+    return { ok: true, value: [effect], rule: clause.rule };
+  },
+};
+
 export const AURA_GRAVEYARD_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   AURA_SWAPS_ENCHANT,
   IT_BECOMES_AURA,
   RETURN_ENCHANTED_CARD_ATTACH,
   SACRIFICE_LINKED_CREATURE,
   EXILE_PUT_WITH_SELF,
+  FOR_EACH_ATTACHMENT_ATTACH,
 ];
 
 /** Features the lowerings of this file can name, for the dimension test. */
@@ -128,6 +172,10 @@ export const AURA_GRAVEYARD_NEEDS: readonly FeatureRef[] = [
   'effect:becomeAura',
   'effect:moveToZone',
   'effect:attach',
+  'effect:forEachObject',
+  'effect:chooseObjects',
+  'selector:chosen',
+  'selector:moved',
   'effect:sacrifice',
   'effect:exile',
   'selector:putWithThis',

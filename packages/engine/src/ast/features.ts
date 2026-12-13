@@ -804,6 +804,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'repeat',
     // CR 608.2c, 400.7j: "For each of those tokens, ..." (the effect done for each token the effects before it made).
     'forEachCreatedToken',
+    // CR 608.2c, 701.3a (Inventory Management): "For each Aura and Equipment you control, you may attach it to ..." (`forEachObject`).
+    'forEachObject',
     // CR 122.1, 608.2c: "for each kind of counter on ..." (`forEachCounterKind`).
     'forEachCounterKind',
     // CR 122.1, 608.2d (Aven Courier, Contractual Safeguard, Crystalline Giant): "choose a kind of counter ..." (`chooseCounterKind`).
@@ -5550,6 +5552,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   coinFlipPerOpponent: true,
   repeat: true,
   forEachCreatedToken: true,
+  forEachObject: true,
   forEachCounterKind: true,
   chooseCounterKind: true,
   delayedCast: true,

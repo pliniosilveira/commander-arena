@@ -3089,6 +3089,18 @@ function runEffect(
           ),
       );
     }
+    case 'forEachObject': {
+      // CR 608.2c, 701.3a (Inventory Management): "For each Aura and Equipment you control, ...": the objects are read as the instruction comes up, then the effect is done once for each
+      // (an object that has left by then is no longer on the battlefield, so the attach does nothing), with `moved` naming only that one.
+      const body = effect.effect.kind === 'sequence' ? effect.effect.effects : [effect.effect];
+      return done(
+        state,
+        [],
+        resolveObjects(state, effect.objects, ctx, targets).flatMap((id) =>
+          body.map((each) => ({ kind: 'effect' as const, effect: each, moved: [id] })),
+        ),
+      );
+    }
     case 'forEachCounterKind': {
       // CR 122.1, 608.2c (Skyship Plunderer, Bribe Taker, Exotic Pets, Denry Klin): the kinds of counter are read as this instruction comes up, then the effect is done once for each kind,
       // alphabetically, one after the other, with the kind written into a copy of it (`bakeCounterKind`).

@@ -3327,10 +3327,13 @@ const ATTACH: Lowering<IrClause, Effects> = {
     // Auras, Equipment or Fortifications are targets of the ability (a spell may name them: it does not attach itself).
     const attachesTargets = object.det === 'target';
     if (ctx.selfGone || (ctx.owner === 'spell' && !attachesTargets)) return failure(clause);
-    if (
-      attachesTargets &&
-      !(object.filter.subtypes ?? []).some((t) => ATTACHABLE_SUBTYPES.includes(t))
-    ) {
+    // Codsworth, Handy Helper (CR 701.3): "attach target Aura or Equipment you control to target creature you control": the union of subtypes is the filter's `anyOf`; every branch
+    // must name an attachable subtype, or an object that is not one could be named.
+    const attachable = (filter: typeof object.filter): boolean =>
+      filter.anyOf === undefined
+        ? (filter.subtypes ?? []).some((t) => ATTACHABLE_SUBTYPES.includes(t))
+        : filter.anyOf.every(attachable);
+    if (attachesTargets && !attachable(object.filter)) {
       return failure(clause);
     }
     if (to.plural || (to.count?.kind === 'number' && to.count.value !== 1)) {

@@ -10868,6 +10868,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       checkRef({ kind: 'moved' }, 'object', `${path}`, scope, out);
       checkEffect(e.effect, `${path}.effect`, scope, out);
       break;
+    case 'forEachObject':
+      // CR 608.2c, 701.3a: the objects the selector names, one at a time; `moved` inside names that one.
+      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      checkEffect(e.effect, `${path}.effect`, { ...scope, movedAvailable: true }, out);
+      break;
     case 'repeat':
       // CR 608.2c, 701.38b: the number is read as the effect runs, in the scope of the effects before it (a `votesFor` reads the vote earlier in the sequence).
       checkAmount(e.times, `${path}.times`, scope, out);
