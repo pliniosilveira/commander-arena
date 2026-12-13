@@ -2345,6 +2345,31 @@ function runEffect(
           lastMoved: [],
         };
       }
+      // Muse Vortex (CR 701.13, 608.2c, 401.4, 400.7): "put the exiled instant and sorcery cards that weren't cast this way into your hand and the rest on the bottom of your library in a
+      // random order": of the cards an earlier effect exiled, only those still in exile are split (a card cast is a new object on the stack, CR 400.7); the ones that match go to the hand,
+      // each other one goes to the bottom of its owner's library in an order the seeded generator makes.
+      if (effect.restToBottomRandom !== undefined) {
+        const filter = effect.restToBottomRandom;
+        const still = resolveObjects(state, effect.objects as ObjectSelector, ctx, targets).filter(
+          (id) => state.objects[id]?.zone === 'exile',
+        );
+        const keep = still.filter((id) => {
+          const card = state.objects[id];
+          return (
+            card !== undefined && matchesFilter(state, card, { ...filter, zone: 'exile' }, ctx)
+          );
+        });
+        const [order, rng] = shuffle(
+          still.filter((id) => !keep.includes(id)),
+          state.rng,
+        );
+        return moving({ ...state, rng }, [
+          ...moveInstructions(keep, 'hand').map(
+            (m): Instruction => (m.kind === 'move' ? { ...m, countsToHand: true } : m),
+          ),
+          ...moveInstructions(order, 'library', 'bottom'),
+        ]);
+      }
       let ids = resolveObjects(state, effect.objects as ObjectSelector, ctx, targets).filter(
         (id) => state.objects[id] !== undefined,
       );

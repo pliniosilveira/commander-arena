@@ -71,6 +71,7 @@ import { CANT_GAIN_LIFE_EFFECT_RULES } from './cant-gain-life';
 import { CASE_EFFECT_RULES } from './case-solved';
 import { CAST_AMONG_EXILED_EFFECT_RULES } from './cast-among-exiled';
 import { CAST_COMMANDER_FREE_EFFECT_RULES } from './cast-commander-free';
+import { CAST_FREE_BOUNDED_EFFECT_RULES } from './cast-free-bounded';
 import { CAST_FREE_HAND_VALUE_EFFECT_RULES } from './cast-free-hand-value';
 import { EFFECT_CAST_HAND_OR_GRAVEYARD_FOR_LIFE } from './cast-hand-graveyard-life';
 import { CAST_MILLED_EFFECT_RULES } from './cast-milled';
@@ -2048,6 +2049,7 @@ export const EFFECT_RULES = [
   ...IMPULSE_EXILE_EFFECT_RULES,
   // Grand Larceny deck, group B: "that player exiles the top card of their library", "target opponent chooses X cards from their hand", "look at that player's hand" and the rest start like the plain player, look and may rules, and are tried first.
   // Lieutenant Nyota Uhura: before `effect.player-exiles-top-of-their-library`, whose phrase is a prefix of the three sentences.
+  ...CAST_FREE_BOUNDED_EFFECT_RULES,
   ...EXILE_TOP_X_CAST_EFFECT_RULES,
   ...GRAND_LARCENY_B_EFFECT_RULES,
   // The Omenkeel: "that player exiles that many cards from the top of their library" and "you may play lands from among those cards for as long as they remain exiled".

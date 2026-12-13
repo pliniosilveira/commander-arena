@@ -11830,6 +11830,29 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       ) {
         issue(out, `${path}.random`, "random is true, with to 'library' and position 'bottom'");
       }
+      // Muse Vortex (CR 401.4, 400.7): "put the exiled instant and sorcery cards ... into your hand and the rest on the bottom of your library in a random order": a split of the cards an
+      // earlier effect moved, still in exile.
+      if (e.restToBottomRandom !== undefined) {
+        if (
+          e.to !== 'hand' ||
+          kindOf(e.objects) !== 'moved' ||
+          e.random !== undefined ||
+          e.position !== undefined ||
+          e.atRandom !== undefined ||
+          e.ownersArrange !== undefined ||
+          e.beneathTop !== undefined ||
+          e.tapped !== undefined ||
+          e.player !== undefined ||
+          e.restToBottomRandom.zone !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.restToBottomRandom`,
+            "restToBottomRandom splits the cards an effect before moved ('moved') into the hand, with a filter that names no zone and no other option",
+          );
+        }
+        checkFilter(e.restToBottomRandom, `${path}.restToBottomRandom`, out);
+      }
       // CR 401.4: "on the bottom of their owners' libraries": each owner arranges the cards that reach the bottom of their library.
       if (
         e.ownersArrange !== undefined &&
@@ -13146,11 +13169,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         ) {
           const { manaValueAtMost: _limit, ...rest } = choose.filter;
           void _limit;
-          if (choose.filter.zone !== 'graveyard') {
+          // Reinterpret: "cast a spell with equal or lesser mana value from your hand" than the countered spell: or from the hand.
+          if (choose.filter.zone !== 'graveyard' && choose.filter.zone !== 'hand') {
             issue(
               out,
               `${path}.objects.filter.manaValueAtMost`,
-              'the mana value of a target is the limit only of a card chosen from the graveyard',
+              'the mana value of a target is the limit only of a card chosen from the graveyard or the hand',
             );
           }
           checkAmount(limit, `${path}.objects.filter.manaValueAtMost`, scope, out);
