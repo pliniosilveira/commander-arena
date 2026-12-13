@@ -6231,6 +6231,13 @@ export type Effect =
        */
       readonly random?: true;
       /**
+       * "Then put the exiled instant and sorcery cards that weren't cast this way into your hand and the rest on the bottom of your library in a random order" (Muse Vortex, CR 701.13, 608.2c,
+       * 401.4, 400.7): of the cards `objects` names (`moved`: the cards an earlier `exileTop` exiled) that are still in exile (a card cast is a new object on the stack), those the filter matches
+       * go `to` the hand, and every other one goes on the bottom of its owner's library in an order the seeded generator makes. Only with `to` `hand`, `objects` `moved`, and no `random`,
+       * `position`, `atRandom`, `ownersArrange`, `beneathTop` or other option; the filter names no zone.
+       */
+      readonly restToBottomRandom?: ObjectFilter;
+      /**
        * "Put all creatures on the bottom of their owners' libraries" (CR 401.4, 108.3, 400.3): each owner of two or more of the cards that reach the bottom of their library arranges
        * them there in an order they choose and do not reveal (an `arrangeCards` decision of purpose `bottom`, the owners asked in turn order, CR 101.4). A token ceases to exist
        * (CR 111.7) and a commander its owner puts into the command zone (CR 903.9b) is not among them. Only with `to` `library`, `position` `bottom`, a selector that is no

@@ -72,6 +72,43 @@ function lowerByValueOfThatSpell(
 }
 
 /**
+ * "You may cast a spell with equal or lesser mana value from your hand without paying its mana cost" (Reinterpret; CR 608.2g, 118.9, 202.3, 608.2h): the engine's `castFree` of a choice
+ * from the controller's hand (a card that is no land) whose limit is the mana value of the target spell an earlier sentence named, as it last was.
+ */
+function lowerHandByValueOfThatSpell(
+  clause: IrClause,
+  spells: IrArg,
+  ctx: LowerContext,
+): LowerResult<Effects> {
+  const limit = amountArg(clause, 'valueLimit', ctx);
+  if (!limit.ok) return limit;
+  const blocked = missingFeatures(['ability:castFreeManaValueOfTarget']);
+  if (blocked.length > 0) return failure(clause, blocked);
+  // Only the target spell of an earlier sentence is "that spell" here: the limit must read a target.
+  if (
+    typeof limit.value !== 'object' ||
+    limit.value.kind !== 'manaValueOf' ||
+    limit.value.of.kind !== 'target'
+  ) {
+    return failure(clause);
+  }
+  if (spells.kind !== 'noun' || spells.filter.zone !== 'hand') return failure(clause);
+  return {
+    ok: true,
+    value: [
+      {
+        kind: 'castFree',
+        objects: {
+          kind: 'choose',
+          filter: { zone: 'hand', notTypes: ['land'], manaValueAtMost: limit.value },
+        },
+      },
+    ],
+    rule: clause.rule,
+  };
+}
+
+/**
  * "You may cast an instant or sorcery spell from your graveyard with mana value 4 or less without paying its mana cost. If that spell would be put into your graveyard, exile it instead."
  * (Diviner of Mist, issue 102; CR 608.2g, 118.9, 614.1a): the engine's `castFree` of a choice from the controller's graveyard, with `exileInstead` for the rider. The engine asks the
  * controller (and the question may be declined), so the "you may" is that question and no `may` of its own (`acceptsOptional`).
@@ -85,7 +122,11 @@ export const CAST_CHOSEN_GRAVEYARD_SPELL: Lowering<IrClause, Effects> = {
     // Counterpoint (CR 608.2g, 202.3, 608.2h): "cast a creature, instant, sorcery, or planeswalker spell from your graveyard with mana value less than or equal to that spell's mana value
     // without paying its mana cost": the limit is the mana value of the target spell an earlier sentence named, read by the engine as the effect starts.
     const spells = arg(clause, 'spells');
-    if (spells !== undefined) return lowerByValueOfThatSpell(clause, spells, ctx);
+    if (spells !== undefined) {
+      return spells.kind === 'noun' && spells.filter.zone === 'hand'
+        ? lowerHandByValueOfThatSpell(clause, spells, ctx)
+        : lowerByValueOfThatSpell(clause, spells, ctx);
+    }
     const limit = arg(clause, 'limit');
     if (limit?.kind !== 'number') return failure(clause);
     const rider = arg(clause, 'exileInstead');

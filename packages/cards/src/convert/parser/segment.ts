@@ -1569,6 +1569,16 @@ const THEN_THAT_PLAYER_PUTS_REST_BOTTOM =
   /^then that player puts the rest on the bottom of their library in a random order\.$/i;
 const MAY_CAST_INSTANT_SORCERY_FROM_AMONG =
   /^you may cast an instant or sorcery spell from among them without paying its mana cost\.$/i;
+/**
+ * "Exile the top X cards of your library. You may cast an instant or sorcery spell with mana value X or less from among them without paying its mana cost. Then put the exiled instant and
+ * sorcery cards that weren't cast this way into your hand and the rest on the bottom of your library in a random order." (Muse Vortex, CR 701.13, 608.2g, 118.9, 401.4): three sentences that
+ * are one instruction, kept together for `effect.exile-top-x-cast-free-split`.
+ */
+const EXILE_TOP_X_CARDS = /^exile the top X cards of your library\.$/i;
+const MAY_CAST_INSTANT_SORCERY_MV_X_FROM_AMONG =
+  /^you may cast an instant or sorcery spell with mana value X or less from among them without paying its mana cost\.$/i;
+const THEN_PUT_EXILED_INSTANTS_SORCERIES_HAND_REST_BOTTOM =
+  /^then put the exiled instant and sorcery cards that weren['’]t cast this way into your hand and the rest on the bottom of your library in a random order\.$/i;
 const FOR_EACH_REVEALED_THIS_WAY = /^for each [^.]*? card revealed this way, [^.]*\.$/i;
 /** "Otherwise, put that card into your hand." (Coiling Oracle, issue 310, CR 608.2c): the third sentence of the instruction of `REVEAL_TOP_CARD`, the card that is not of the kind goes into the hand. */
 const OTHERWISE_PUT_INTO_HAND =
@@ -2580,6 +2590,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, TARGET_PLAYER_EXILES_TOP_X_WHERE) &&
       said(b, MAY_CAST_INSTANT_SORCERY_FROM_AMONG) &&
       said(c, THEN_THAT_PLAYER_PUTS_REST_BOTTOM)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, EXILE_TOP_X_CARDS) &&
+      said(b, MAY_CAST_INSTANT_SORCERY_MV_X_FROM_AMONG) &&
+      said(c, THEN_PUT_EXILED_INSTANTS_SORCERIES_HAND_REST_BOTTOM)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;

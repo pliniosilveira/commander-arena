@@ -249,6 +249,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'lookSplitTop',
     // CR 401.4, 108.3: "Put all creatures on the bottom of their owners' libraries" (`moveToZone.ownersArrange`).
     'moveOwnersArrange',
+    // Muse Vortex (CR 401.4, 400.7): "put the exiled instant and sorcery cards that weren't cast this way into your hand and the rest on the bottom of your library in a random order" (`moveToZone.restToBottomRandom`).
+    'moveRestToBottomRandom',
     // CR 401.7, 706.2: "Put target creature into its owner's library just beneath the top X cards of that library" (`moveToZone.beneathTop`).
     'moveBeneathTop',
     // CR 122.6, 614.1c (Grave Endeavor): "... to the battlefield with a number of +1/+1 counters on it equal to that result" (`moveToZone.withCountersAmount`).
@@ -3305,6 +3307,8 @@ export const ABILITY_FEATURES = [
   'lookSplitTop',
   /** "Put all creatures on the bottom of their owners' libraries" (CR 401.4, 108.3): the engine's `moveToZone.ownersArrange`, each owner ordering their cards. */
   'moveOwnersArrange',
+  /** "Put the exiled instant and sorcery cards that weren't cast this way into your hand and the rest on the bottom of your library in a random order" (Muse Vortex, CR 401.4): the engine's `moveToZone.restToBottomRandom`. */
+  'moveRestToBottomRandom',
   /** "Put target creature into its owner's library just beneath the top X cards of that library" (CR 401.7): the engine's `moveToZone.beneathTop`, an amount of cards above it. */
   'moveBeneathTop',
   /** "Return a creature card from your graveyard to the battlefield with a number of +1/+1 counters on it equal to that result" (Grave Endeavor, CR 122.6, 614.1c): the engine's `moveToZone.withCountersAmount`. */
@@ -5123,6 +5127,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   lookReorderFromPlayer: true,
   lookSplitTop: true,
   moveOwnersArrange: true,
+  moveRestToBottomRandom: true,
   moveBeneathTop: true,
   moveWithCountersAmount: true,
   chooseFromCommandZone: true,
