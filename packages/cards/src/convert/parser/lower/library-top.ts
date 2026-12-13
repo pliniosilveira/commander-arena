@@ -65,6 +65,52 @@ const LOOK_TOP_X_ONE_ON_TOP: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Look at the top X cards of your library, where X is your devotion to blue. Put up to one of them on top of your library and the rest on the bottom of your library in a random order. If X
+ * is greater than or equal to the number of cards in your library, you win the game." (Thassa's Oracle, CR 401.2, 104.2b): the engine's `lookAtTop` (up to one card on top), then `winGame`
+ * when the library holds no more than X cards (not `amountGreaterThan` of the library over X). X is a count of the game, so it is read again for the comparison, unchanged by the look.
+ */
+const LOOK_TOP_X_UP_TO_ONE_ON_TOP_WIN: Lowering<IrClause, Effects> = {
+  head: 'lookTopXUpToOneOnTopWin',
+  id: 'lower.look-top-x-up-to-one-on-top-win',
+  needs: [
+    'effect:lookAtTop',
+    'effect:winGame',
+    'effect:conditional',
+    'condition:not',
+    'condition:amountGreaterThan',
+    'amount:countOf',
+  ],
+  lower(clause, ctx) {
+    const count = amountArg(clause, 'count', ctx);
+    if (!count.ok) return count;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'lookAtTop',
+          count: count.value,
+          take: { filter: {}, max: 1, to: 'top', hidden: true },
+          rest: 'bottomRandom',
+        },
+        {
+          kind: 'conditional',
+          condition: {
+            kind: 'not',
+            term: {
+              kind: 'amountGreaterThan',
+              amount: { kind: 'countOf', filter: { zone: 'library', controller: 'you' } },
+              than: count.value,
+            },
+          },
+          effect: { kind: 'winGame', player: { kind: 'you' } },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "Look at the top card of your library. If it's a land card, you may put it onto the battlefield tapped. If you don't put the card onto the battlefield, put it into your hand."
  * (CR 608.2c) and, untapped, "If it's a permanent card, you may put it onto the battlefield. If you don't put it onto the battlefield, put it into your hand." (N'Yami-Class Mother
  * Ship): one card looked at, put onto the battlefield when it is of the kind and the player chooses, else into the hand, unrevealed (`take.elseAnyToHand`).
@@ -199,6 +245,7 @@ export const LIBRARY_TOP_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_THAT_MANY_TAKE_HAND,
   LOOK_TOP_X_MAY_PUT_BATTLEFIELD,
   LOOK_TOP_X_ONE_ON_TOP,
+  LOOK_TOP_X_UP_TO_ONE_ON_TOP_WIN,
   LOOK_TOP_ELSE_HAND,
   LOOK_TOP_ELSE_HAND_UNTAPPED,
   LOOK_TOP_MAY_BATTLEFIELD,

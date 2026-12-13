@@ -2017,6 +2017,7 @@ describe('unmatched abilities', () => {
       'effect.reveal-that-many-take-hand',
       'effect.look-top-x-may-put-battlefield-rest-bottom',
       'effect.look-top-x-one-on-top',
+      'effect.look-top-x-up-to-one-on-top-win-if-library-small',
       'effect.look-top-land-else-hand',
       'effect.look-top-land-may-battlefield',
       'effect.tap-chosen',
