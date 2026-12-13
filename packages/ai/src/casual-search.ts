@@ -17,6 +17,7 @@ import { chooseCardTypeCover } from './casual-card-types';
 import { chooseCardsToLose } from './casual-choices';
 import { chooseCostDiscard, isWardDiscard } from './casual-costs';
 import { chooseAnyNumberToDiscard, chooseBehold } from './casual-dragons';
+import { chooseEnteringDiscard } from './casual-enters-discard';
 import { chooseEnteringExile } from './casual-enters-exile';
 import { chooseEvidenceCover } from './casual-evidence';
 import { chooseFreeCast } from './casual-free';
@@ -284,6 +285,10 @@ export function chooseCardsFromZone(view: GameView, d: ChooseCardsDecision): Act
   if (d.purpose === 'handChoice') return chooseCostDiscard(view, d);
   // CR 607.2a, 614.12 (Living Lore): the instant or sorcery card exiled as the creature enters: the highest mana value.
   if (d.purpose === 'entersExile') return chooseEnteringExile(view, d);
+  // CR 103.6 (Gemstone Caverns): the card exiled from the hand once the land has begun the game on the battlefield: the card wanted least, as for a discard.
+  if (d.purpose === 'openingExile') return chooseCostDiscard(view, d);
+  // CR 614.12, 701.9 (Mox Diamond): the land card discarded as the artifact would enter, or none.
+  if (d.purpose === 'entersDiscard') return chooseEnteringDiscard(view, d);
   // CR 701.4 (D-151): behold a Dragon; "discard any number of cards" (a discard with no minimum that is no cost).
   if (d.purpose === 'behold') return chooseBehold(view, d);
   if (d.purpose === 'discard' && d.min === 0 && d.forCost !== true && d.orSingle === undefined) {

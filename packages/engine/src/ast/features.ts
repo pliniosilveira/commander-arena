@@ -1472,6 +1472,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'asEntersRemoveCounters',
     // Living Lore: "As this creature enters, exile an instant or sorcery card from your graveyard".
     'asEntersExile',
+    // Mox Diamond (CR 614.1a, 614.12, 701.9): "If this artifact would enter, you may discard a land card instead. If you do, put this artifact onto the battlefield. If you don't, put it into its owner's graveyard." (`asEntersDiscard`).
+    'asEntersDiscard',
     // Neverwinter Hydra: "As this creature enters, roll X d6".
     'asEntersRollDice',
     // Tibalt, Cosmic Impostor: "As this planeswalker enters, you get an emblem with ...".
@@ -1570,6 +1572,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exileFromGraveyard',
     // "{T}, Remove any number of storage counters from this land: Add {C} for each storage counter removed this way." (Mage-Ring Network, CR 118.3, 122.1, 605.3b): the number is chosen by the player.
     'removeCountersAnyNumber',
+    // "Exile this card from your hand: Add {R}." (Simian Spirit Guide, CR 113.6b, 118.3, 605.3): only a mana ability that works from the hand (`ManaAbility.functionsIn`).
+    'exileThis',
   ],
   // D-099: `couldProduce` (CR 106.7) and `combination` ("Add {R}{R}, {R}{W}, or {W}{W}").
   manaProductionKinds: [
@@ -5944,6 +5948,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   asEntersChoose: true,
   asEntersRemoveCounters: true,
   asEntersExile: true,
+  asEntersDiscard: true,
   asEntersRollDice: true,
   asEntersEmblem: true,
   wouldDie: true,

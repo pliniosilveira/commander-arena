@@ -71,7 +71,9 @@ export function paymentSources(state: GameState, seat: SeatId): readonly Payment
 
 function paymentSourcesFresh(state: GameState, seat: SeatId): PaymentSource[] {
   const out: PaymentSource[] = [];
-  for (const id of state.battlefield) {
+  // CR 113.6b, 605.3 (Simian Spirit Guide): the cards of the hand with a mana ability that works from there are sources too.
+  const ids = [...state.battlefield, ...getSeat(state, seat).hand];
+  for (const id of ids) {
     const obj = getObject(state, id);
     const d = derive(state, obj);
     for (const { abilityIndex, ability } of manaAbilitiesOf(state, obj)) {

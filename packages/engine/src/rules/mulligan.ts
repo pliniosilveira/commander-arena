@@ -1,6 +1,7 @@
 /**
  * The London mulligan (CR 103.5, 103.5c) and the opening-hand actions (CR 103.6) of a game that `createGame` (`rules/setup.ts`) has dealt, up to the first turn (CR 103.8).
  */
+import type { StaticEffect } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import { shuffle } from '../rng';
 import type { MulliganDecision } from '../state/decisions';
@@ -167,16 +168,25 @@ export function nextDeclaration(state: GameState): Outcome {
   return { state: askMulligan(next, first), events };
 }
 
-/** CR 103.6: whether the card in a hand may begin the game on the battlefield (its face has `beginGameOnBattlefield`). */
-function mayBeginOnBattlefield(state: GameState, id: ObjectId): boolean {
+/** CR 103.6: the `beginGameOnBattlefield` static of the card in a hand, or null when it may not begin the game on the battlefield. */
+function beginRuleOf(state: GameState, id: ObjectId): BeginRule | null {
   const obj = getObject(state, id);
-  if (obj.card === null) return false;
-  const face = definitionOf(state, obj.card).faces[0];
-  return (
-    face?.abilities.some(
-      (a) => a.kind === 'static' && a.static.kind === 'beginGameOnBattlefield',
-    ) === true
-  );
+  if (obj.card === null) return null;
+  for (const a of definitionOf(state, obj.card).faces[0]?.abilities ?? []) {
+    if (a.kind === 'static' && a.static.kind === 'beginGameOnBattlefield') return a.static;
+  }
+  return null;
+}
+
+type BeginRule = Extract<StaticEffect, { kind: 'beginGameOnBattlefield' }>;
+
+/**
+ * CR 103.6, 103.1 (Gemstone Caverns): whether the card in the hand of `seat` may begin the game on the battlefield. With `notStartingPlayer` the starting player (the active seat
+ * while the game has not begun) is not asked.
+ */
+function mayBeginOnBattlefield(state: GameState, seat: SeatId, id: ObjectId): boolean {
+  const rule = beginRuleOf(state, id);
+  return rule !== null && !(rule.notStartingPlayer === true && seat === state.turn.activeSeat);
 }
 
 /**
@@ -191,7 +201,7 @@ function askOpeningHand(state: GameState, after: { seat: SeatId; id: ObjectId } 
   for (let k = 0; k < count; k += 1) {
     const seat = (start + k) % count;
     const ids = [...getSeat(state, seat).hand]
-      .filter((id) => mayBeginOnBattlefield(state, id))
+      .filter((id) => mayBeginOnBattlefield(state, seat, id))
       .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
     for (const id of ids) {
       if (
@@ -231,24 +241,61 @@ export function resumeOpeningHand(
   return askOpeningHand(state, { seat: asked.seat, id: asked.source });
 }
 
-/** The answer to "begin the game with this card on the battlefield?" (CR 103.6): accepting puts it onto the battlefield, then the next question or the first turn. */
+/**
+ * The answer to "begin the game with this card on the battlefield?" (CR 103.6): accepting puts it onto the battlefield (with its counter, CR 122.6), then, when the card has the player
+ * exile a card from their hand (Gemstone Caverns) and the hand is not empty, that question; otherwise the next question or the first turn.
+ */
 export function answerOpeningHand(state: GameState, accept: boolean): Outcome | null {
   const d = state.pending;
   if (d?.kind !== 'confirmOptional' || d.purpose !== 'openingHand') return null;
   let next: GameState = { ...state, pending: null };
   const events: GameEvent[] = [];
   if (accept) {
+    const rule = beginRuleOf(state, d.source);
     const moved = moveObject(next, {
       object: d.source,
       to: 'battlefield',
       tapped: false,
       commanderChoice: null,
       toSeat: d.seat,
+      ...(rule?.counter === undefined ? {} : { withCounters: rule.counter }),
     });
     if (moved.kind !== 'done') return null;
     next = moved.state;
     events.push(...moved.events);
+    const hand = [...getSeat(next, d.seat).hand];
+    if (rule?.exileFromHand === true && hand.length > 0) {
+      return {
+        state: setPending(next, {
+          kind: 'chooseCards',
+          seat: d.seat,
+          source: d.source,
+          purpose: 'openingExile',
+          zone: 'hand',
+          legal: hand,
+          min: 1,
+          max: 1,
+          reveal: true,
+          prompt: 'Exile a card from your hand.',
+        }),
+        events,
+      };
+    }
   }
   const after = askOpeningHand(next, { seat: d.seat, id: d.source });
   return { state: after.state, events: [...events, ...after.events] };
+}
+
+/** CR 103.6 (Gemstone Caverns, "If you do, exile a card from your hand"): the card chosen is exiled, then the next opening-hand question or the first turn. */
+export function answerOpeningExile(state: GameState, chosen: readonly ObjectId[]): Outcome | null {
+  const d = state.pending;
+  const [card] = chosen;
+  if (d?.kind !== 'chooseCards' || d.purpose !== 'openingExile' || card === undefined) return null;
+  const moved = moveObject(
+    { ...state, pending: null },
+    { object: card, to: 'exile', tapped: false, commanderChoice: null },
+  );
+  if (moved.kind !== 'done') return null;
+  const after = askOpeningHand(moved.state, { seat: d.seat, id: d.source });
+  return { state: after.state, events: [...moved.events, ...after.events] };
 }
