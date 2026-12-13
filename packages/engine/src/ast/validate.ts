@@ -375,6 +375,7 @@ function checkKeyword(k: Keyword, path: string, out: AstIssue[]): void {
     case 'fear':
     case 'intimidate':
     case 'shadow':
+    case 'horsemanship':
     case 'flying':
     case 'firstStrike':
     case 'doubleStrike':

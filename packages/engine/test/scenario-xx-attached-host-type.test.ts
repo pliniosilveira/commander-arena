@@ -165,6 +165,8 @@ describe('GRANTABLE_KEYWORDS is exported for the parser', () => {
         'fear',
         'intimidate',
         'shadow',
+        // CR 702.31: read by the blocker check.
+        'horsemanship',
         // D-110: read straight from the abilities left after layer 6.
         'infect',
         'wither',

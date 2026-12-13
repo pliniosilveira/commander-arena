@@ -10306,6 +10306,8 @@ export type Keyword =
   | { readonly kind: 'intimidate' }
   /** CR 702.28 (Shadow): can block and be blocked only by creatures with shadow. */
   | { readonly kind: 'shadow' }
+  /** CR 702.31 (Horsemanship): can't be blocked by creatures without horsemanship; can block creatures with or without it. Grantable. */
+  | { readonly kind: 'horsemanship' }
   /**
    * CR 702.108a (Prowess): "Whenever you cast a noncreature spell, this creature gets +1/+1 until
    * end of turn." A triggered ability; the engine expands it when it derives the object's
@@ -10697,6 +10699,18 @@ export type Keyword =
    * integer. Printed only.
    */
   | { readonly kind: 'afterlife'; readonly count: number }
+  /**
+   * CR 702.46a (Soulshift): "Soulshift N" means "When this permanent is put into a graveyard from the battlefield, you may return target Spirit card with mana value N or less from
+   * your graveyard to your hand." A triggered ability the engine writes when it derives the object's abilities (`rules/derive-keywords.ts`); each instance triggers separately
+   * (CR 702.46b). `count` is N, a positive integer. Printed only.
+   */
+  | { readonly kind: 'soulshift'; readonly count: number }
+  /**
+   * CR 702.43a (Modular): "Modular N" means "This permanent enters with N +1/+1 counters on it" and "When this permanent is put into a graveyard from the battlefield, you may put a
+   * +1/+1 counter on target artifact creature for each +1/+1 counter on this permanent." The static half is applied by `entersWithCounters` (`rules/enters.ts`), the triggered half
+   * is written by `rules/derive-keywords.ts`; each instance works separately (CR 702.43b). `count` is N, a positive integer. Printed only.
+   */
+  | { readonly kind: 'modular'; readonly count: number }
   /**
    * CR 702.123a (Fabricate, issue 101): "Fabricate N" means "When this permanent enters, you may put N +1/+1 counters on it. If you don't, create N 1/1 colorless Servo artifact creature
    * tokens." A triggered ability the engine writes when it derives the object's abilities (`rules/derive-keywords.ts`), asked as `playersMay`; each instance triggers separately

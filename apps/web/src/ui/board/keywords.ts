@@ -45,6 +45,7 @@ const LABELS: Readonly<Record<string, readonly [short: string, full: string]>> =
   fear: ['Fear', 'Fear'],
   intimidate: ['Int', 'Intimidate'],
   shadow: ['Shd', 'Shadow'],
+  horsemanship: ['Hrs', 'Horsemanship'],
   landwalk: ['Lw', 'Landwalk'],
   // Keyword batch 1 (D-104, D-110).
   changeling: ['Chg', 'Changeling'],
@@ -62,6 +63,8 @@ const LABELS: Readonly<Record<string, readonly [short: string, full: string]>> =
   mobilize: ['Mob', 'Mobilize'],
   fabricate: ['Fab', 'Fabricate'],
   afterlife: ['Aft', 'Afterlife'],
+  soulshift: ['Sft', 'Soulshift'],
+  modular: ['Mod', 'Modular'],
   graft: ['Grf', 'Graft'],
   bloodthirst: ['Bth', 'Bloodthirst'],
   backup: ['Bkp', 'Backup'],
@@ -207,6 +210,9 @@ const PARAMETERIZED: Readonly<
   // "Fabricate 2": one chip per instance (CR 702.123b).
   fabricate: (text) => numbered(text, 'Fabricate', 'Fab'),
   afterlife: (text) => numbered(text, 'Afterlife', 'Aft'),
+  // "Soulshift 3" and "Modular 2": one chip per instance (CR 702.46b, 702.43b).
+  soulshift: (text) => numbered(text, 'Soulshift', 'Sft'),
+  modular: (text) => numbered(text, 'Modular', 'Mod'),
   // "Graft 3": one chip per instance (CR 702.58b).
   graft: (text) => numbered(text, 'Graft', 'Grf'),
   // "Bloodthirst 2": one chip per instance (CR 702.54c).

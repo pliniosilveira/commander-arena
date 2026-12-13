@@ -223,6 +223,17 @@ export const SYNTHETIC_RESTRICTION_LIST: readonly CardDefinition[] = [
   creature('SYNTHETIC Fear Bear', 'Fear', 'B', [kw('fear')]),
   creature('SYNTHETIC Intimidate Bear', 'Intimidate', 'R', [kw('intimidate')]),
   creature('SYNTHETIC Shadow Bear', 'Shadow', 'U', [kw('shadow')]),
+  // CR 702.31 (Horsemanship): the attacker, a blocker that has it too, and one that has flying besides.
+  creature('SYNTHETIC Horse Rider', 'Horsemanship', 'W', [kw('horsemanship')]),
+  creature('SYNTHETIC Horse Guard', 'Horsemanship', 'W', [kw('horsemanship')], { p: 1, t: 4 }),
+  creature('SYNTHETIC Horse Flier', 'Flying, horsemanship', 'W', [
+    kw('flying'),
+    kw('horsemanship'),
+  ]),
+  creature('SYNTHETIC Horse Raider', 'Flying, horsemanship', 'W', [
+    kw('flying'),
+    kw('horsemanship'),
+  ]),
   // Evasion abilities are cumulative (CR 509.1b): flying and fear together.
   creature('SYNTHETIC Dread Wraith', 'Flying, fear', 'B', [kw('flying'), kw('fear')]),
   creature('SYNTHETIC Black Flier', 'Flying', 'B', [kw('flying')]),

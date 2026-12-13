@@ -271,6 +271,7 @@ const EVASION = [
   'trample',
   'menace',
   'shadow',
+  'horsemanship',
   'fear',
   'intimidate',
   'landwalk',

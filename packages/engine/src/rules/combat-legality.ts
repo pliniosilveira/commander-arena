@@ -251,10 +251,12 @@ function evades(state: GameState, blocker: GameObject, attacker: GameObject): bo
   if (ringBearerSeat(state, attacker) !== null && (b.power ?? 0) > (a.power ?? 0)) return true;
   const artifactCreature = b.types.includes('artifact') && b.types.includes('creature');
   let attackerShadow = false;
+  let attackerHorsemanship = false;
   for (const ability of a.abilities) {
     if (ability.kind !== 'keyword') continue;
     const k = ability.keyword;
     if (k.kind === 'shadow') attackerShadow = true;
+    else if (k.kind === 'horsemanship') attackerHorsemanship = true;
     // CR 702.118b (D-120): a creature with skulk can't be blocked by creatures with greater power, read
     // as the blockers are declared.
     else if (k.kind === 'skulk' && (b.power ?? 0) > (a.power ?? 0)) return true;
@@ -275,7 +277,9 @@ function evades(state: GameState, blocker: GameObject, attacker: GameObject): bo
   // CR 702.28b: a creature with shadow can't be blocked by creatures without shadow, and a
   // creature without shadow can't be blocked by creatures with shadow.
   const blockerShadow = abilitiesHaveKeyword(b.abilities, 'shadow');
-  return attackerShadow !== blockerShadow;
+  if (attackerShadow !== blockerShadow) return true;
+  // CR 702.31b (Horsemanship): a creature with horsemanship can't be blocked by creatures without it; it can block creatures with or without it.
+  return attackerHorsemanship && !abilitiesHaveKeyword(b.abilities, 'horsemanship');
 }
 
 /**

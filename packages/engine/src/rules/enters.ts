@@ -182,6 +182,12 @@ export function entersWithCounters(
       counters = { ...counters, '+1/+1': (counters['+1/+1'] ?? 0) + a.keyword.count };
     }
   }
+  // CR 702.43a (Modular): "This permanent enters with N +1/+1 counters on it"; each instance works separately (CR 702.43b).
+  for (const a of abilities) {
+    if (a.kind === 'keyword' && a.keyword.kind === 'modular') {
+      counters = { ...counters, '+1/+1': (counters['+1/+1'] ?? 0) + a.keyword.count };
+    }
+  }
   // CR 702.156a (Ravenous): "This permanent enters with X +1/+1 counters on it"; each instance works separately.
   for (const a of abilities) {
     if (a.kind === 'keyword' && a.keyword.kind === 'ravenous' && x > 0) {

@@ -459,6 +459,56 @@ function afterlifeAbility(count: number): Ability {
 }
 
 /**
+ * CR 702.46a (Soulshift): "When this permanent is put into a graveyard from the battlefield, you may return target Spirit card with mana value N or less from your graveyard to your
+ * hand." Each instance triggers separately (CR 702.46b).
+ */
+function soulshiftAbility(count: number): Ability {
+  return {
+    kind: 'triggered',
+    trigger: { kind: 'dies', what: { kind: 'this' } },
+    targets: [
+      {
+        id: 't1',
+        what: {
+          kind: 'object',
+          filter: {
+            zone: 'graveyard',
+            subtypes: ['Spirit'],
+            controller: 'you',
+            manaValue: { cmp: 'atMost', value: count },
+          },
+        },
+      },
+    ],
+    effect: { kind: 'moveToZone', objects: { kind: 'target', id: 't1' }, to: 'hand' },
+    optional: true,
+  };
+}
+
+/**
+ * CR 702.43a (Modular): "When this permanent is put into a graveyard from the battlefield, you may put a +1/+1 counter on target artifact creature for each +1/+1 counter on this
+ * permanent." The count is read from the permanent as it left the battlefield (CR 603.10a, 608.2h). The static half is `entersWithCounters`. Each instance works separately
+ * (CR 702.43b).
+ */
+const MODULAR_ABILITY: Ability = {
+  kind: 'triggered',
+  trigger: { kind: 'dies', what: { kind: 'this' } },
+  targets: [
+    {
+      id: 't1',
+      what: { kind: 'object', filter: { zone: 'battlefield', types: ['artifact', 'creature'] } },
+    },
+  ],
+  effect: {
+    kind: 'addCounters',
+    objects: { kind: 'target', id: 't1' },
+    counter: '+1/+1',
+    count: { kind: 'countersOn', of: { kind: 'this' }, counter: '+1/+1' },
+  },
+  optional: true,
+};
+
+/**
  * CR 702.58a (Graft): "Whenever another creature enters, if this permanent has a +1/+1 counter on it, you may move a +1/+1 counter from this permanent onto that creature." The creature
  * may be anyone's. The "if" is an intervening "if" (CR 603.4): it holds as the creature enters and again as the ability resolves. The static half, "enters with N +1/+1 counters", is
  * applied by `entersWithCounters` (`rules/enters.ts`). Each instance is a separate ability (CR 702.58b).
@@ -1293,6 +1343,10 @@ export function expansionOf(ability: Ability): Ability[] {
       return [fabricateAbility(ability.keyword.count)];
     case 'afterlife':
       return [afterlifeAbility(ability.keyword.count)];
+    case 'soulshift':
+      return [soulshiftAbility(ability.keyword.count)];
+    case 'modular':
+      return [MODULAR_ABILITY];
     case 'graft':
       return [GRAFT_ABILITY];
     // CR 702.54a (issue 115): a static ability applied as the permanent enters (`rules/enters-group.ts`), no ability of its own.

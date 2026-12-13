@@ -688,6 +688,8 @@ function lowerNumbered(
     | 'mobilize'
     | 'fabricate'
     | 'afterlife'
+    | 'soulshift'
+    | 'modular'
     | 'graft'
     | 'bloodthirst'
     | 'bushido'
@@ -978,6 +980,8 @@ export function lowerKeyword(
     ability.name === 'mobilize' ||
     ability.name === 'fabricate' ||
     ability.name === 'afterlife' ||
+    ability.name === 'soulshift' ||
+    ability.name === 'modular' ||
     ability.name === 'graft' ||
     ability.name === 'bloodthirst' ||
     ability.name === 'bushido' ||
@@ -2336,6 +2340,8 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:mobilize',
   'keyword:fabricate',
   'keyword:afterlife',
+  'keyword:soulshift',
+  'keyword:modular',
   'keyword:graft',
   'keyword:bloodthirst',
   'keyword:partnerWith',

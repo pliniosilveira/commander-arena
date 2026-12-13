@@ -146,6 +146,8 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
       return true;
     case 'afflict':
     case 'afterlife':
+    case 'soulshift':
+    case 'modular':
     case 'dredge':
     case 'annihilator':
     case 'casualty':
@@ -153,7 +155,7 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
     case 'backup':
     case 'bushido':
     case 'toxic':
-      // CR 702.86a, 702.45a, 702.164a: "Annihilator N", "Bushido N", "Toxic N": N is a number, at least 1.
+      // CR 702.86a, 702.45a, 702.164a, 702.46a, 702.43a: "Annihilator N", "Bushido N", "Toxic N", "Soulshift N", "Modular N": N is a number, at least 1.
       if (!isCount(k.count) || k.count < 1) {
         issue(out, `${path}.count`, `${k.kind} needs a positive integer`);
       }
