@@ -2634,6 +2634,8 @@ export type Instruction =
       readonly kind: 'putOnTop';
       readonly seat: SeatId;
       readonly count: number;
+      /** Stillness in Motion (CR 401.4, 404.1): the cards are chosen among those of the graveyard of `seat`, not of their hand. */
+      readonly fromGraveyard?: true;
       readonly chosen: readonly ObjectId[] | null;
       /** Issue 81 (Jace, Multiverse Architect): the cards go on the bottom of the library, not on top (one card, or any number with `anyNumber`). */
       readonly toBottom?: true;

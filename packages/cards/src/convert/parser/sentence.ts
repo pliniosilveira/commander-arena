@@ -350,6 +350,8 @@ const LEAD_CONDITIONS = [
   // Approach of the Second Sun: two joinable conditions with " and " (`condition.and`), "If this spell was cast from your hand and you've cast another spell named ~ this game, ...".
   'condition.and',
   ...LEAD_GAME_STATE_CONDITIONS,
+  // Stillness in Motion (CR 401.1, 608.2c): "Then if your library has no cards in it, exile ~ ..." after "mill three cards".
+  'condition.cards-in-library',
   // Slithermuse: "If that player has more cards in hand than you, ..." after "Choose an opponent.".
   ...CHOSEN_PLAYER_CONDITION_RULES.map((r) => r.id),
   ...TURN_CONDITIONS,

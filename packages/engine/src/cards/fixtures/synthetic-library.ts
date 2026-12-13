@@ -140,6 +140,14 @@ export const SYNTHETIC_LIBRARY_LIST: readonly CardDefinition[] = [
     'U',
     { kind: 'putFromHandOnTop', count: 2 },
   ),
+  // The shape of Stillness in Motion's second half: put cards from your graveyard on top of your library in any order.
+  spell(
+    'SYNTHETIC Rebuild Two',
+    'Put two cards from your graveyard on top of your library in any order.',
+    ['U'],
+    'U',
+    { kind: 'putFromGraveyardOnTop', count: 2 },
+  ),
   // Scry as a triggered ability, and as a sequence with a draw.
   singleFace({
     name: 'SYNTHETIC Seer Of The Door',

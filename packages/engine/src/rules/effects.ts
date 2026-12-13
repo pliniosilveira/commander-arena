@@ -6514,6 +6514,17 @@ function runEffect(
       return done(state, [], [{ kind: 'putOnTop', seat: res.controller, count, chosen: null }]);
     }
 
+    case 'putFromGraveyardOnTop': {
+      // CR 401.4, 404.1, 608.2d (Stillness in Motion): the controller chooses cards of their graveyard and the order they go on top of their library in.
+      const count = amountOf(state, effect.count, ctx, targets);
+      if (count <= 0) return done(state);
+      return done(
+        state,
+        [],
+        [{ kind: 'putOnTop', seat: res.controller, count, fromGraveyard: true, chosen: null }],
+      );
+    }
+
     case 'putFromHandOnBottom':
       // CR 401.4, 608.2d: "any number of cards from your hand on the bottom of your library": none up to the whole hand, in the order the player chooses; the cards put are what the
       // effects after it call "that many" (`moved` starts empty and each move adds its card).
