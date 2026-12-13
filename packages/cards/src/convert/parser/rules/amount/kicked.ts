@@ -167,4 +167,8 @@ export const FOR_EACH_AMOUNTS = [
   'amount.for-each-party-creature',
   // Jyoti, Moag Ancient (CR 903.8): the times the controller cast their commander from the command zone this game.
   'amount.for-each-commander-cast',
+  // Ascendant Acolyte (CR 122.1): the counters of one kind among the permanents of a group.
+  'amount.for-each-counter-among',
+  // Kaima, the Fractured Calm (CR 701.15a): the creatures an earlier goad goaded.
+  'amount.for-each-goaded-this-way',
 ] as const;

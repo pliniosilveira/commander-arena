@@ -843,6 +843,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'amount.for-each-opponent': spell((e) => `Draw a card ${e}.`),
   'amount.for-each-this-way': spell((e) => `Draw a card ${e}.`),
+  // Ascendant Acolyte (CR 122.1, 614.12): the counters of one kind among a group.
+  'amount.for-each-counter-among': spell((e) => `Draw a card ${e}.`),
+  // Kaima, the Fractured Calm (CR 701.15a, 608.2c): the creatures the goad before it goaded.
+  'amount.for-each-goaded-this-way': spell((e) => `Goad target creature. Draw a card ${e}.`),
   'effect.put-from-among-those-cards-onto-battlefield': spell(
     () =>
       'Exile the top four cards of your library. You may put a land card from among those cards onto the battlefield.',

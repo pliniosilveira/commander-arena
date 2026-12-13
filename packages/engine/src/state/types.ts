@@ -3466,6 +3466,8 @@ export interface ThisWayCounts {
   readonly exiledPowerOwn?: number;
   /** The total power, as each was goaded, of the creatures `goad` effects goaded (Havoc Eater: "the total power of creatures goaded this way", CR 701.15a); left out until some are goaded. */
   readonly goadedPower?: number;
+  /** The creatures `goad` effects goaded (Kaima, the Fractured Calm: "for each creature goaded this way", CR 701.15a, 701.15d); left out until some are goaded. */
+  readonly goadedCount?: number;
   /** The greatest mana value among the cards `revealTopCard` effects revealed (Alexander, Ship's Fool: "the greatest mana value among cards revealed this way", CR 701.20a, 202.3); left out until a card is revealed. */
   readonly revealedGreatest?: number;
 }

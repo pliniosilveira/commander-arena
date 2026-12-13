@@ -960,6 +960,7 @@ export function lowerAmount(
             kind: 'aggregate',
             how: amount.how,
             stat: amount.stat,
+            ...(amount.counter === undefined ? {} : { counter: amount.counter }),
             filter: { ...plain.value, controlledBy: named.value },
           },
           rule,
@@ -969,7 +970,13 @@ export function lowerAmount(
       if (!filter.ok) return filter;
       return {
         ok: true,
-        value: { kind: 'aggregate', how: amount.how, stat: amount.stat, filter: filter.value },
+        value: {
+          kind: 'aggregate',
+          how: amount.how,
+          stat: amount.stat,
+          ...(amount.counter === undefined ? {} : { counter: amount.counter }),
+          filter: filter.value,
+        },
         rule,
       };
     }

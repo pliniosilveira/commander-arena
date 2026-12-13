@@ -3214,6 +3214,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   discardedTypeCount: 'a discard effect',
   chosenStillOnBattlefield: 'a controllersMayExile effect',
   goadedPower: 'a goad effect',
+  goadedCount: 'a goad effect',
   revealedGreatest: 'a revealTopCard effect',
 };
 
@@ -3301,7 +3302,7 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
   // Disorienting Choice: "if one or more of the chosen permanents are still on the battlefield".
   if (e?.kind === 'controllersMayExile') return ['chosenStillOnBattlefield'];
   // Havoc Eater (CR 701.15a): "the total power of creatures goaded this way".
-  if (e?.kind === 'goad') return ['goadedPower'];
+  if (e?.kind === 'goad') return ['goadedPower', 'goadedCount'];
   // Alexander, Ship's Fool (CR 701.20a): "the greatest mana value among cards revealed this way".
   if (e?.kind === 'revealTopCard') return ['revealedGreatest'];
   // D-210: what the players asked do is counted whether or not anyone accepts (the counts are 0 then).
@@ -3682,6 +3683,17 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       }
       if (!isOneOf(a.stat, ['power', 'toughness', 'manaValue', 'counters'])) {
         issue(out, `${path}.stat`, `unknown stat ${JSON.stringify(a.stat)}`);
+      }
+      // CR 122.1: a counter kind narrows the stat `counters` only.
+      if (
+        a.counter !== undefined &&
+        (a.stat !== 'counters' || typeof a.counter !== 'string' || a.counter === '')
+      ) {
+        issue(
+          out,
+          `${path}.counter`,
+          'a counter kind goes with the stat "counters" and is a counter name',
+        );
       }
       if (a.filter === undefined || a.filter === null) {
         issue(out, `${path}.filter`, 'an aggregate needs a filter');

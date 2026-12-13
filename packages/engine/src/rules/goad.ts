@@ -41,11 +41,13 @@ export function runGoad(
   let next = state;
   const made: ContinuousEffect[] = [];
   let power = 0;
+  let count = 0;
   const taken = state.seats[ctx.controller]?.turnsTaken ?? 0;
   for (const id of affected) {
     if (effectGoaders(next, id).includes(ctx.controller)) continue;
     const goaded = state.objects[id];
     if (goaded !== undefined) power += derive(state, goaded).power ?? 0;
+    count += 1;
     const [timestamp, stamped] = allocateTimestamp(next);
     next = stamped;
     made.push({
@@ -65,10 +67,10 @@ export function runGoad(
     });
   }
   if (made.length === 0) return done(state);
-  // Havoc Eater (CR 608.2c): "the total power of creatures goaded this way", for the `thisWay` count `goadedPower`.
+  // Havoc Eater (CR 608.2c): "the total power of creatures goaded this way", for the `thisWay` counts `goadedPower` and (Kaima, the Fractured Calm) `goadedCount`.
   return {
     ...done({ ...next, continuousEffects: [...next.continuousEffects, ...made] }),
-    thisWay: { goadedPower: Math.max(0, power) },
+    thisWay: { goadedPower: Math.max(0, power), goadedCount: count },
   };
 }
 
