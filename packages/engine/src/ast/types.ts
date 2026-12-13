@@ -12231,7 +12231,12 @@ export type Replacement =
          * "... a number of +1/+1 counters on it equal to the total of those results" (Neverwinter Hydra, CR 614.12, 706.2): the total of the dice the permanent rolled as it entered
          * (`asEntersRollDice` on the same face), 0 for one that rolled none.
          */
-        | { readonly kind: 'diceTotalAsEntered' };
+        | { readonly kind: 'diceTotalAsEntered' }
+        /**
+         * "... two +1/+1 counters on it for each time you've cast your commander from the command zone this game" (The Swarmlord, CR 903.8, 614.12): the times the controller's
+         * commanders were cast from the command zone (`GameState.commanderCasts`), read as the permanent enters, multiplied by `times` (2 or more; 1 when absent).
+         */
+        | { readonly kind: 'commanderCasts'; readonly times?: number };
       /**
        * "This permanent escapes with a +1/+1 counter" (CR 702.138c, D-124): the counters are put on it only if it
        * escaped, i.e. its spell was cast from a graveyard for its escape cost. Only on a face with an escape cost.

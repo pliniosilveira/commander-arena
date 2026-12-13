@@ -66,7 +66,7 @@ import { quietFlow } from './damage-order';
 import { entersTransformed } from './day-night';
 import { derive, oracleTextOf } from './derive';
 import { permanentAlternative } from './derive-alt';
-import { characteristicPtOf } from './derive-count';
+import { characteristicPtOf, commandersCastCount } from './derive-count';
 import { typeViewOf } from './derive-view';
 import { dieReplacementFor } from './die-replacement';
 import { createEmblem } from './emblem';
@@ -1084,6 +1084,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
       request.countersRemoved ?? 0,
       diceTotal,
       request.entersChosen?.option ?? null,
+      commandersCastCount(nextBefore, enterController),
     );
     // CR 614.1c, 122.6 (Yuna, Grand Summoner): "that creature enters with two additional +1/+1 counters on it", from the effect the spell used up as it was cast.
     if (old.zone === 'stack' && old.stack?.entersWithCounters !== undefined) {

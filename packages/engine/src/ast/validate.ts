@@ -550,6 +550,16 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
         if (times !== undefined && (!isCount(times) || times < 2)) {
           issue(out, `${path}.count.times`, 'the multiple of X is an integer of 2 or more');
         }
+      } else if (kindOf(r.count) === 'commanderCasts') {
+        // The Swarmlord (CR 903.8): the times the controller cast their commanders from the command zone, times 1 (absent) or an integer of 2 or more.
+        const times = (r.count as { times?: unknown }).times;
+        if (times !== undefined && (!isCount(times) || times < 2)) {
+          issue(
+            out,
+            `${path}.count.times`,
+            'the multiple of the commander casts is an integer of 2 or more',
+          );
+        }
       } else if (kindOf(r.count) === 'diceTotalAsEntered') {
         // Neverwinter Hydra: the total of the dice rolled as it entered; the face must roll them (below).
       } else if (kindOf(r.count) === 'countersRemovedAsEntered') {
