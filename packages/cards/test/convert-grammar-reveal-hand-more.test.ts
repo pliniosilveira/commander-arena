@@ -66,10 +66,10 @@ describe('the card is exiled (CR 701.13)', () => {
     });
   });
 
-  test('another instruction in the same sentence, or "until" a permanent leaves, is not read', () => {
+  test('another instruction in the same sentence, or another duration, is not read', () => {
     for (const text of [
       `${HAND} You choose a nonland card from it and exile that card and draw a card.`,
-      `${HAND} You choose a nonland card from it. Exile that card until this creature leaves the battlefield.`,
+      `${HAND} You choose a nonland card from it. Exile that card until end of turn.`,
     ]) {
       expect(dropped(text, 'sorcery'), text).toMatchObject({ reason: 'unrecognised' });
     }
@@ -160,5 +160,61 @@ describe('the cards play (CR 701.9, 701.13, 202.3)', () => {
     g.expect.zone(DEAR, 'exile', { seat: 1 });
     g.expect.zone(CHEAP, 'hand', { seat: 1 });
     g.expect.zone('Forest', 'hand', { seat: 1 });
+  });
+});
+
+describe('exiled until the permanent leaves the battlefield (CR 610.3, 607.2a)', () => {
+  const FREEBOOTER = 'SYNTHETIC Hand Pirate';
+  const text =
+    'When ~ enters, target opponent reveals their hand. You choose a noncreature, nonland card from it. Exile that card until ~ leaves the battlefield.';
+  const pirate = parsed(FREEBOOTER, 'Creature — Pirate', text, {
+    manaCost: '{1}{B}',
+    power: '1',
+    toughness: '2',
+  });
+
+  test('is valid and the exile lasts until the permanent leaves', () => {
+    expect(validateCard(pirate)).toEqual([]);
+    const json = JSON.stringify(pirate.faces[0]?.abilities);
+    expect(json).toContain('"untilSourceLeaves":true');
+  });
+
+  test('a spell is not read (nothing for it to leave)', () => {
+    expect(
+      dropped(
+        `${HAND} You choose a nonland card from it. Exile that card until ~ leaves the battlefield.`,
+        'sorcery',
+      ),
+    ).toMatchObject({ reason: 'notRunnable' });
+  });
+
+  const table = () =>
+    scenario({ seats: 3 })
+      .define(pirate)
+      .seat(0)
+      .library('Plains', 'Plains', 'Plains', 'Plains')
+      .hand(pirate.name, 'Lightning Bolt')
+      .battlefield('Swamp', 'Swamp', 'Mountain', 'Mountain')
+      .seat(1)
+      .library('Plains', 'Plains', 'Plains', 'Plains')
+      .hand('Llanowar Elves', 'Lightning Bolt', 'Forest')
+      .seat(2)
+      .library('Plains', 'Plains', 'Plains', 'Plains')
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+
+  test('the chosen card is exiled, and comes back when the permanent leaves', () => {
+    const g = table();
+    g.act(0).cast(pirate.name, { pay: true });
+    g.passAll();
+    g.act(0).chooseTargets({ player: 1 });
+    g.passAll();
+    // The only noncreature, nonland card of the hand is chosen without a question.
+    g.expect.zone('Lightning Bolt', 'exile', { seat: 1 });
+    g.expect.zone('Llanowar Elves', 'hand', { seat: 1 });
+    g.act(0).cast('Lightning Bolt', { targets: [pirate.name], pay: true });
+    g.passAll();
+    g.expect.zone('Lightning Bolt', 'hand', { seat: 1 });
+    g.expect.invariants();
   });
 });
