@@ -480,7 +480,12 @@ export const CONDITION_UNLESS_PAYS_X_POWER = defineRule<IrCondition>({
           kind: 'unlessPays',
           who,
           cost: [
-            { kind: 'mana', symbols: ['X'], span: symbol.span, rule: 'condition.unless-pays-x-power' },
+            {
+              kind: 'mana',
+              symbols: ['X'],
+              span: symbol.span,
+              rule: 'condition.unless-pays-x-power',
+            },
           ],
           xIsSourcePower: true,
         },

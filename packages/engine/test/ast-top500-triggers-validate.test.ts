@@ -41,7 +41,10 @@ describe('countersDouble with no kind of counter', () => {
 });
 
 describe('unlessPays with xAmount', () => {
-  const pays = (extra: Record<string, unknown>, cost: readonly { kind: 'mana'; symbols: string[] }[]) =>
+  const pays = (
+    extra: Record<string, unknown>,
+    cost: readonly { kind: 'mana'; symbols: string[] }[],
+  ) =>
     whenever({
       kind: 'unlessPays',
       player: { kind: 'you' },
@@ -51,14 +54,14 @@ describe('unlessPays with xAmount', () => {
       ...extra,
     } as Effect);
   test('a mana cost of {X} is valid', () => {
-    expect(validateCard(card([pays({}, [{ kind: 'mana', symbols: ['X'] }])], ['creature']))).toEqual(
-      [],
-    );
+    expect(
+      validateCard(card([pays({}, [{ kind: 'mana', symbols: ['X'] }])], ['creature'])),
+    ).toEqual([]);
   });
   test('a cost with other symbols, or with a count of the hand too, is not', () => {
-    expect(validateCard(card([pays({}, [{ kind: 'mana', symbols: ['1'] }])], ['creature']))).not.toEqual(
-      [],
-    );
+    expect(
+      validateCard(card([pays({}, [{ kind: 'mana', symbols: ['1'] }])], ['creature'])),
+    ).not.toEqual([]);
     expect(
       validateCard(
         card([pays({ xIsHandSize: true }, [{ kind: 'mana', symbols: ['X'] }])], ['creature']),

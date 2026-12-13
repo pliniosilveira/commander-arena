@@ -155,7 +155,12 @@ describe('Esper Sentinel: an opponent draws you a card unless they pay {X}, X be
 });
 
 /** A SYNTHETIC card, written as the Oracle text it would have, read by the grammar with no override. */
-function synthetic(name: string, manaCost: string, typeLine: string, oracleText: string): CardDefinition {
+function synthetic(
+  name: string,
+  manaCost: string,
+  typeLine: string,
+  oracleText: string,
+): CardDefinition {
   const card = {
     oracleId: null,
     name,
@@ -443,7 +448,7 @@ describe('Deflecting Swat: you may choose new targets for target spell or abilit
   });
 });
 
-describe("The Ozolith: counters of a creature that left move to it and on to a creature at your combat", () => {
+describe('The Ozolith: counters of a creature that left move to it and on to a creature at your combat', () => {
   const ozolith = real('The Ozolith');
   const table = (): ScenarioGame =>
     scenario({ seats: 2 })

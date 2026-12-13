@@ -4,7 +4,7 @@
 import { fail, literal, pattern, sequence } from '../../combinators';
 import type { IrCost, IrNoun } from '../../ir/types';
 import { defineRule, family, quietly, spanned } from '../registry';
-import { type Clauses } from './operands';
+import type { Clauses } from './operands';
 
 const ID = 'effect.that-player-may-pay-else-create-token';
 
@@ -17,11 +17,7 @@ export const EFFECT_THAT_PLAYER_MAY_PAY_ELSE_CREATE_TOKEN = defineRule<Clauses>(
   id: ID,
   family: 'effect',
   leading: ['that'],
-  cites: [
-    'CR 118.12a (Costs)',
-    'CR 111.2 (Tokens)',
-    'CR 608.2d (Resolving Spells and Abilities)',
-  ],
+  cites: ['CR 118.12a (Costs)', 'CR 111.2 (Tokens)', 'CR 608.2d (Resolving Spells and Abilities)'],
   examples: [
     "that player may pay {2}. If the player doesn't, you create a Treasure token",
     'that player may pay {1}. If they don’t, you create a Treasure token',
@@ -31,7 +27,7 @@ export const EFFECT_THAT_PLAYER_MAY_PAY_ELSE_CREATE_TOKEN = defineRule<Clauses>(
     "that player may pay {2}. If you don't, you create a Treasure token",
     "that player may pay {2}. If the player doesn't, that player creates a Treasure token",
     "that player may pay {X}. If the player doesn't, you create a Treasure token",
-    "that player may pay {2}. If the player does, you create a Treasure token",
+    'that player may pay {2}. If the player does, you create a Treasure token',
     "that player may pay {2}. If the player doesn't, you create two Treasure tokens and draw a card",
     "you may pay {2}. If you don't, you create a Treasure token",
     "that opponent may pay {2}. If the player doesn't, you create a Treasure token",
@@ -82,4 +78,6 @@ export const EFFECT_THAT_PLAYER_MAY_PAY_ELSE_CREATE_TOKEN = defineRule<Clauses>(
   },
 });
 
-export const MAY_PAY_ELSE_EFFECT_RULES = [EFFECT_THAT_PLAYER_MAY_PAY_ELSE_CREATE_TOKEN].map(quietly);
+export const MAY_PAY_ELSE_EFFECT_RULES = [EFFECT_THAT_PLAYER_MAY_PAY_ELSE_CREATE_TOKEN].map(
+  quietly,
+);

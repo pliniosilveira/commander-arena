@@ -51,10 +51,14 @@ export const EFFECT_CHOOSE_NEW_TARGETS_OF_TARGET = defineRule<Clauses>({
       span,
       rule: ID,
     };
-    return { ok: true, value: [makeClause(ID, 'chooseNewTargetsOfTarget', { spell }, span)], pos: r.pos };
+    return {
+      ok: true,
+      value: [makeClause(ID, 'chooseNewTargetsOfTarget', { spell }, span)],
+      pos: r.pos,
+    };
   },
 });
 
-export const RETARGET_SPELL_OR_ABILITY_EFFECT_RULES = [
-  EFFECT_CHOOSE_NEW_TARGETS_OF_TARGET,
-].map(quietly);
+export const RETARGET_SPELL_OR_ABILITY_EFFECT_RULES = [EFFECT_CHOOSE_NEW_TARGETS_OF_TARGET].map(
+  quietly,
+);
