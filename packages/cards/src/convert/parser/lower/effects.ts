@@ -903,7 +903,10 @@ const DAMAGE: Lowering<IrClause, Effects> = {
     // to (the defending player or a target), so the count is made of that player's hand as the damage is dealt.
     const only = itemsOf(to);
     const single = only.length === 1 ? only[0] : undefined;
-    if (single?.det === 'defendingPlayer' || (single?.det === 'target' && single.filter.types === undefined)) {
+    if (
+      single?.det === 'defendingPlayer' ||
+      (single?.det === 'target' && single.filter.types === undefined)
+    ) {
       const them = recipientOf(single, ctx);
       if (them.ok && them.value.kind !== 'each') ctx.theirPlayer = them.value as PlayerSelector;
     }

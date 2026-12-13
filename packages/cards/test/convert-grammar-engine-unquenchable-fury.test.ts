@@ -16,7 +16,9 @@ const fury = parsed(
   'Enchant creature\nEnchanted creature has "Whenever this creature attacks, it deals X damage to defending player, where X is the number of cards in their hand."\nWhen ~ is put into your graveyard from the battlefield, return it to your hand.',
   { manaCost: '{1}{R}' },
 );
-const kill = parsed('SYNTHETIC Kill Spell', 'Instant', 'Destroy target creature.', { manaCost: '{B}' });
+const kill = parsed('SYNTHETIC Kill Spell', 'Instant', 'Destroy target creature.', {
+  manaCost: '{B}',
+});
 const ogre = parsed('SYNTHETIC Parsed Ogre 3/3', 'Creature — Ogre', '', {
   manaCost: '{2}{R}',
   power: '3',

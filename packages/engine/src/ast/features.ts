@@ -5663,6 +5663,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   endStep: true,
   cleanupStep: true,
   permanentSacrificed: true,
+  sacrificedSelf: true,
   becomesAttached: true,
   becomesUnattached: true,
   becomesTapped: true,

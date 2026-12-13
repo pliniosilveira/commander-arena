@@ -48,8 +48,10 @@ export const EFFECT_ADD_MANA_POWER = defineRule<Clauses>({
         literal(' '),
         family<IrAmount>('amount', { only: ['amount.power-of'] }),
       ),
-      ([, , , amount]) => amount.kind === 'powerOf' &&
-      (amount.of.det === 'self' || (amount.of.det === 'anaphor' && amount.of.filter.raw === 'it')),
+      ([, , , amount]) =>
+        amount.kind === 'powerOf' &&
+        (amount.of.det === 'self' ||
+          (amount.of.det === 'anaphor' && amount.of.filter.raw === 'it')),
     ),
     ([, symbol, , amount]) => ({
       verb: 'addMana',

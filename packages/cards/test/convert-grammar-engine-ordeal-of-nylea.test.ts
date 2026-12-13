@@ -37,7 +37,10 @@ function table(counters: number) {
     .define(bear)
     .seat(0)
     .library(...LIBRARY)
-    .battlefield(bear.name, { label: 'bear', ...(counters > 0 ? { counters: { '+1/+1': counters } } : {}) })
+    .battlefield(bear.name, {
+      label: 'bear',
+      ...(counters > 0 ? { counters: { '+1/+1': counters } } : {}),
+    })
     .battlefield(ordeal.name, { label: 'ordeal', attachedTo: 'bear' })
     .seat(1)
     .library(...LIBRARY)
