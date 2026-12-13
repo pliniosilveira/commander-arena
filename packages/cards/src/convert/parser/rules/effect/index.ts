@@ -1155,7 +1155,10 @@ const RETURN_TARGET_OWNED: Parser<{ objects: IrNoun | IrNounList; to: IrZoneSpec
 const RETURN_SPELL_OR_CREATURE_TO_HAND = map(
   sequence(
     literal('return '),
-    operands(['noun.target-spell-or-creature'], 'effect.return'),
+    operands(
+      ['noun.target-spell-or-creature', 'noun.target-spell-or-nonland-permanent-opponent-controls'],
+      'effect.return',
+    ),
     spanned(OWNERS_HAND),
   ),
   ([, objects, to]): { objects: IrNoun | IrNounList; to: IrZoneSpec } => ({
