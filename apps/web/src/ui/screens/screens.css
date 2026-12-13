@@ -681,3 +681,26 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Settings: the cards sit in a grid, two columns when there is room, and the opponent choice starts at the
+   left under its label instead of hanging at the right edge. */
+.scr-settings-page {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  align-content: start;
+  align-items: start;
+  gap: 14px;
+}
+.scr-settings-page > .scr-claude-head {
+  grid-column: 1 / -1;
+}
+.scr-settings-page .scr-seg-group {
+  margin-left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.scr-settings-page .scr-seg-label {
+  position: static;
+  margin: 0;
+}
