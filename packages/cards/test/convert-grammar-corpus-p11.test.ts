@@ -197,11 +197,8 @@ const COUNTER_UNLESS: readonly Line[] = [
   {
     kind: 'instant',
     text: 'Counter target noncreature spell. If that spell is countered this way, exile it instead of putting it into its owner’s graveyard.',
-    expect: no(
-      'If that spell is countered this way, exile it instead of putting it into its owner’s graveyard.',
-      'spell.effect',
-    ),
-    note: 'replay: 1 card',
+    expect: OK,
+    note: 'replay: 1 card; read since the Force of Negation group (`effect.counter-exile-instead`)',
   },
 ];
 

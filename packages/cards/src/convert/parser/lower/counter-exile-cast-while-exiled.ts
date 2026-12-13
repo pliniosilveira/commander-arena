@@ -39,4 +39,21 @@ export const COUNTER_EXILE_CAST_WHILE_EXILED: Lowering<IrClause, Effects> = {
   },
 };
 
-export const COUNTER_EXILE_CAST_WHILE_EXILED_LOWERINGS = [COUNTER_EXILE_CAST_WHILE_EXILED];
+/** "Counter target noncreature spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard." (Force of Negation, CR 701.6a, 614.1a): the engine's `counter` with `exileInstead`. */
+export const COUNTER_EXILE_INSTEAD: Lowering<IrClause, Effects> = {
+  head: 'counterExileInstead',
+  id: 'lower.counter-exile-instead',
+  needs: ['effect:counter'],
+  lower(clause, ctx) {
+    return eachObject(clause, ctx, (objects) => ({
+      kind: 'counter',
+      objects,
+      exileInstead: true,
+    }));
+  },
+};
+
+export const COUNTER_EXILE_CAST_WHILE_EXILED_LOWERINGS = [
+  COUNTER_EXILE_CAST_WHILE_EXILED,
+  COUNTER_EXILE_INSTEAD,
+];

@@ -49,6 +49,42 @@ export const EFFECT_COUNTER_EXILE_CAST_WHILE_EXILED = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.counter-exile-instead`: "counter target noncreature spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard." (Force of Negation,
+ * CR 701.6a, 614.1a). Two sentences that `splitSentences` keeps together. The engine's `counter` with `exileInstead`. Not read: a counter with a condition ("unless"), another place
+ * for the spell, no second sentence, a third sentence (`effect.counter-exile-cast-while-exiled`).
+ */
+export const EFFECT_COUNTER_EXILE_INSTEAD = defineRule<Clauses>({
+  id: 'effect.counter-exile-instead',
+  family: 'effect',
+  leading: ['counter'],
+  cites: ['CR 701.6a (Counter)', 'CR 614.1a (Replacement Effects)'],
+  examples: [
+    "counter target noncreature spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard",
+    "counter target spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard",
+  ],
+  rejects: [
+    'counter target noncreature spell',
+    "counter target spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard. You may cast that card without paying its mana cost for as long as it remains exiled",
+    "counter target spell unless its controller pays {1}. If that spell is countered this way, exile it instead of putting it into its owner's graveyard",
+    "counter target spell. If that spell is countered this way, put it into its owner's hand",
+  ],
+  parse: single(
+    'effect.counter-exile-instead',
+    sequence(
+      literal('counter '),
+      family<IrNoun>('noun', {
+        only: ['noun.target-spell'],
+      }),
+      pattern(
+        /\. if that spell is countered this way, exile it instead of putting it into its owner['’]s graveyard(?![\p{L}\p{N}])/iu,
+      ),
+    ),
+    ([, objects]) => ({ verb: 'counterExileInstead', args: { objects } }),
+  ),
+});
+
 export const COUNTER_EXILE_CAST_WHILE_EXILED_EFFECT_RULES = [
   EFFECT_COUNTER_EXILE_CAST_WHILE_EXILED,
+  EFFECT_COUNTER_EXILE_INSTEAD,
 ].map(quietly);

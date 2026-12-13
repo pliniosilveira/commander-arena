@@ -181,7 +181,6 @@ describe('Transcendent Dragon: "When ~ enters, if you cast it, counter target sp
   test.each([
     // "if you cast it" is the intervening "if" of a trigger about the permanent itself.
     "Whenever another creature enters, if you cast it, counter target spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard, then you may cast it without paying its mana cost.",
-    "When ~ enters, counter target spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard.",
     "When ~ enters, if you cast it, counter target spell unless its controller pays {1}. If that spell is countered this way, exile it instead of putting it into its owner's graveyard, then you may cast it without paying its mana cost.",
   ])('not read: %s', (text) => {
     expect(dropped(text, 'creature').reason).toBeDefined();

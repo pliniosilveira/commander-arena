@@ -248,8 +248,34 @@ const CREW_GRANT: Parser<Effects> = map(
   (m): Effects => [{ kind: 'grantCrew', power: Number(m[1]) }],
 );
 
+/**
+ * `"Ward—Pay 2 life."` and `"Ward {2}."` in quotes (Hexing Squelcher, CR 702.21a): the ward keyword a group is given, with its cost, read as `have ward {2}` is.
+ */
+const QUOTED_WARD: Parser<Effects> = (ctx, pos) => {
+  const r = quiet(
+    sequence(
+      pattern(/["“]/u),
+      choice(
+        map(
+          sequence(pattern(/ward—/iu), family<IrCost>('cost', { only: ['cost.pay-life'] })),
+          ([, cost]) => cost,
+        ),
+        map(
+          sequence(pattern(/ward /iu), family<IrCost>('cost', { only: ['cost.mana'] })),
+          ([, cost]) => cost,
+        ),
+      ),
+      optional(literal('.'), null),
+      pattern(/["”]/u),
+    ),
+  )(ctx, pos);
+  if (!r.ok) return r;
+  return { ok: true, value: [{ kind: 'grantWard', cost: [r.value[1]] }], pos: r.pos };
+};
+
 /** What a subject has: keywords it can be granted, one ability in quotes, a protection (stage P70) or (stage P31) a base power and toughness. */
 export const HAS_WHAT: Parser<Effects> = choice(
+  QUOTED_WARD,
   QUOTED_MANA,
   QUOTED_ABILITY,
   QUOTED_COST_INCREASE,
@@ -505,7 +531,7 @@ export function unit(only: readonly string[], mode: RestrictionSubject): Parser<
 /** Whether the statement ends with a quoted ability, whose own period is inside the quote (Oracle text adds no second). */
 export function endsInQuote(effects: Effects): boolean {
   const last = effects[effects.length - 1]?.kind;
-  return last === 'grantQuoted' || last === 'grantAbility';
+  return last === 'grantQuoted' || last === 'grantAbility' || last === 'grantWard';
 }
 
 /**
@@ -692,6 +718,9 @@ export const STATIC_PERMANENTS = defineRule<IrStatic>({
     'All creatures have haste.',
     'All Slivers have flying.',
     'Lands you control have "{T}: Add {G}."',
+    // Hexing Squelcher (CR 702.21a, 613.1f): the ward keyword in quotes, with its cost.
+    'Other creatures you control have "Ward—Pay 2 life."',
+    'Other creatures you control have "Ward {2}."',
     // Nexos (CR 106.6, 107.3, 613.1f): the granted mana can be spent only on costs with {X}.
     'Basic lands you control have "{T}: Add {C}{C}. Spend this mana only on costs that contain {X}."',
     // Desert Bloom deck, group G5 (Dune Chanter, CR 613.1d): the cards you own outside the battlefield too.

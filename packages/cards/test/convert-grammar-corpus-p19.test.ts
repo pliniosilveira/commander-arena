@@ -85,8 +85,8 @@ const REPLAY: readonly Line[] = [
   {
     kind: 'instant',
     text: "Choose one —\n• Counter target spell if it's blue.\n• Destroy target permanent if it's blue.",
-    expect: no("if it's blue.\n• Destroy target permanent if it's blue.", 'noun.target-spell'),
-    note: 'replay: 1 card; a condition on a spell target is not read',
+    expect: OK,
+    note: 'replay: 1 card; read since the Pyroblast group (`condition.it-is-color` on a spell target)',
   },
   {
     kind: 'creature',
