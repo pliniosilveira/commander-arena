@@ -485,6 +485,13 @@ export function lowerCondition(
       }
       return ok({ kind: 'triggerPlayerControlsAtLeast', filter: filter.value, count: test.count });
     }
+    case 'defendingPlayerHasMore': {
+      // CR 508.5, 603.4 (Aerial Surveyor): the intervening "if" of the attack trigger of the creature itself, whose defending player is the one it attacks.
+      if (!ctx?.selfAttackTrigger || ctx.interveningCondition !== true) return failure(c, []);
+      const blocked = missingFeatures(['condition:defendingPlayerHasMore']);
+      if (blocked.length > 0) return failure(c, blocked);
+      return ok({ kind: 'defendingPlayerHasMore', stat: test.stat });
+    }
     case 'damagedDealtExcessThisTurn': {
       // CR 120.10, 603.4 (Overclocked Electromancer): the intervening "if" of a trigger about combat damage to a creature, of that creature.
       if (ctx?.combatDamageToCreatureTrigger !== true || ctx.interveningCondition !== true) {

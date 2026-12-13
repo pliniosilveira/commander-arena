@@ -21,6 +21,7 @@ import { ARTIFACT_STATIC_RULES } from './artifacts';
 import { ARWEN_STATIC_RULES } from './arwen';
 import { ATTACHED_ASSIGN_AS_UNBLOCKED_STATIC_RULES } from './attached-assign-as-unblocked';
 import { STATIC_ATTACHED_BECOMES_WITH_ABILITY } from './attached-becomes-ability';
+import { STATIC_ATTACHED_BECOMES_VEHICLE } from './attached-becomes-vehicle';
 import { ATTACHED_CONDITION_STATIC_RULES } from './attached-conditions';
 import { BESTOW_PT_STATIC_RULES } from './bestow-pt';
 import { BLITZ_GRANT_STATIC_RULES } from './blitz-grant';
@@ -32,6 +33,7 @@ import { CAST_ONLY_DURING_STATIC_RULES } from './cast-only-during';
 import { CASUALTY_SPELL_GRANT_STATIC_RULES } from './casualty-spell-grant';
 import { CONDITIONAL_STATIC_RULES } from './conditional';
 import { COST_STATIC_RULES } from './cost';
+import { CREW_BONUS_STATIC_RULES } from './crew-bonus';
 import { DANITHA_G3_STATIC_RULES } from './danitha-g3';
 import { DEATH_TOLL_C_STATIC_RULES } from './death-toll-c';
 import { DEVOTION_BONUS_STATIC_RULES } from './devotion-bonus';
@@ -205,6 +207,8 @@ export const STATIC_RULES = [
   ...DINOSAUR_STATIC_RULES,
   // Imprisoned in the Moon: "Enchanted permanent is a colorless land with \"{T}: Add {C}\" and loses all other card types and abilities."
   STATIC_ATTACHED_BECOMES_WITH_ABILITY,
+  // Swift Reconfiguration (Buckle Up deck, issue 176): "Enchanted permanent is a Vehicle artifact with crew 5 and it loses all other card types."
+  STATIC_ATTACHED_BECOMES_VEHICLE,
   // Issue 160 (D-628): "Creatures with power less than ~'s power can't block creatures you control."
   ...BLOCK_POWER_STATIC_RULES,
   // Abzan Armor deck: "Creatures your opponents control without flying or reach can't block creatures with power 2 or less."
@@ -299,6 +303,8 @@ export const STATIC_RULES = [
   ...KOPALA_STATIC_RULES,
   // Galadriel deck, group 3 (issue 43): "~ saddles Mounts and crews Vehicles as though its power were 2 greater."
   ...GALADRIEL_G3_STATIC_RULES,
+  // Buckle Up deck (issue 176): "~ crews Vehicles as though its power were 2 greater."
+  ...CREW_BONUS_STATIC_RULES,
   // Issue 145 (Hatsune Miku deck): "Creature spells you cast have demonstrate."
   ...SPELL_KEYWORD_GRANT_STATIC_RULES,
   ...EXILE_SPELL_GRANT_STATIC_RULES,

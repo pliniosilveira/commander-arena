@@ -61,6 +61,7 @@ export function withAuraEntries(
           tapped: m.tapped,
           ...(m.controller === undefined ? {} : { controller: m.controller }),
           ...(m.withCounters === undefined ? {} : { withCounters: m.withCounters }),
+          ...(m.asCreature === undefined ? {} : { asCreature: m.asCreature }),
           ...(hostTypes === undefined ? {} : { hostTypes }),
           ...(hostsAmong === undefined ? {} : { hostsAmong }),
           chosen: null,
@@ -193,6 +194,7 @@ export function runAuraEntry(
       ...(instruction.controller === undefined ? {} : { controller: instruction.controller }),
       ...(instruction.withCounters === undefined ? {} : { withCounters: instruction.withCounters }),
       ...(instruction.asAura === undefined ? {} : { asAura: instruction.asAura }),
+      ...(instruction.asCreature === undefined ? {} : { asCreature: instruction.asCreature }),
     },
   ]);
 }
