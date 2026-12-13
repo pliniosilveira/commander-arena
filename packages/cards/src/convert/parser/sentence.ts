@@ -1340,6 +1340,8 @@ export const SPELL_SENTENCE: Parser<IrSentence> = sentenceParser({
   afterDraw: true,
   // Jailbreak: "When that permanent enters, return up to one target permanent card with equal or lesser mana value from your graveyard to the battlefield."
   afterEnters: true,
+  // Fiery Encore: "Discard a card, then draw a card. When you discard a nonland card this way, ~ deals damage equal to that card's mana value to target creature or planeswalker."
+  afterDiscard: true,
 });
 
 /**
