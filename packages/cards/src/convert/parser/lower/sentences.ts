@@ -4363,6 +4363,12 @@ function ellipticalSearch(
   return { ok: true, value: [{ ...base, max: cards.count.value }], rule: clause.rule };
 }
 
+/** The kind of the amount of the cards a draw instruction draws, if the clause is one with an amount. */
+function drawnAmountKind(clause: IrClause | undefined): string | undefined {
+  const amount = clause?.args.amount;
+  return amount !== undefined && isIrAmount(amount) ? amount.kind : undefined;
+}
+
 /** The `thisWay` amounts a clause reads, wherever in its amounts they are (a token's count, a draw's count, ...). */
 function thisWaysOf(clause: IrClause): Extract<IrAmount, { kind: 'thisWay' }>[] {
   const out: Extract<IrAmount, { kind: 'thisWay' }>[] = [];
@@ -4612,6 +4618,17 @@ function thisWaysAreSupported(
           amount.thatMany === true &&
           afterOffer &&
           before.filter((earlier) => earlier.verb !== 'shuffle').at(-1)?.verb === 'payEnergyAny'
+        ) {
+          continue;
+        }
+        // Hordewing Skaab (CR 603.2c, 608.2c): "If you do, discard that many cards" after "you may draw cards equal to the number of opponents dealt damage this way" counts the same
+        // opponents; `lowerAmount` reads it as `triggerDamagedPlayerCount`.
+        if (
+          amount.thatMany === true &&
+          afterOffer &&
+          ctx.damagedPlayerCountTrigger &&
+          before.at(-1)?.verb === 'draw' &&
+          drawnAmountKind(before.at(-1)) === 'triggerDamagedPlayerCount'
         ) {
           continue;
         }

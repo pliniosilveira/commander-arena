@@ -1,7 +1,7 @@
 /**
  * The amount of the Ahoy Mateys deck, group 1 (Malcolm, Keen-Eyed Navigator): "for each opponent dealt damage".
  */
-import { pattern } from '../../combinators';
+import { type Parser, pattern } from '../../combinators';
 import type { IrAmount } from '../../ir/types';
 import { defineRule } from '../registry';
 
@@ -35,6 +35,24 @@ export const AMOUNT_FOR_EACH_OPPONENT_DEALT_DAMAGE = defineRule<IrAmount>({
     };
   },
 });
+
+/**
+ * "the number of opponents dealt damage this way" (Hordewing Skaab; CR 603.2c, 120.2, 608.2c): the opponents the group of sources of the trigger dealt damage to in the one event, the
+ * same count as "for each opponent dealt damage" (`triggerDamagedPlayerCount`). Read as a value of `amount.equal-to`. Not read: "for each opponent", the singular "opponent", "dealt
+ * damage this turn", a missing "this way".
+ */
+export const NUMBER_OF_OPPONENTS_DEALT_DAMAGE_THIS_WAY: Parser<IrAmount> = (ctx, pos) => {
+  const r = pattern(/the number of opponents dealt (?:combat )?damage this way(?![\p{L}\p{N}])/iu)(
+    ctx,
+    pos,
+  );
+  if (!r.ok) return r;
+  return {
+    ok: true,
+    value: { kind: 'triggerDamagedPlayerCount', span: { start: pos, end: r.pos } },
+    pos: r.pos,
+  };
+};
 
 /**
  * `amount.for-each-creature-blocking-it`: "for each creature blocking it" (She-Hulk, Wallbreaker: "put a +1/+1 counter on that Hero for each creature blocking it"; CR 509.1h, 506.4,
