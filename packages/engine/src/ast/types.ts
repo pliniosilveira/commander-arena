@@ -1554,6 +1554,13 @@ export interface ObjectFilter {
    * a token that copies nothing, a face-down creature and an {X} on the battlefield count 0, CR 202.3b, 202.3e). An object with no mana value matches neither.
    */
   readonly manaValueParity?: 'odd' | 'even';
+  /**
+   * "An artifact card with mana cost {0} or {1}" (Urza's Saga, CR 202.1, 107.4a): the object's mana cost, symbol for symbol, is one of these (each a list of symbols as a card's
+   * `manaCost` writes them: `['0']`, `['1']`, `['1', 'G']`), in any order. A mana cost is not a mana value: an object with no mana cost (a land, a token that copies nothing, CR 202.1b)
+   * matches none of them, though its mana value is 0, so "mana cost {0}" and "mana value 0" differ. Read from the characteristics the object has now (a copy has the cost of what it
+   * copies); where the caller knows none (a spell's stack characteristics, a look-back) it fails closed. Never empty, and each list has at least one symbol.
+   */
+  readonly manaCostOneOf?: readonly (readonly string[])[];
   /** Only objects that are not this ability's source ("another creature"). */
   readonly other?: boolean;
   /**

@@ -608,6 +608,8 @@ export interface IrFilter {
   readonly firstOfTypeThisTurn?: true;
   /** "target spell with mana value X" (Kozilek, the Great Distortion): X is the mana value of the card the cost of the same ability discards; the lowering of the counter reads it only with that cost. */
   readonly manaValueOfDiscarded?: true;
+  /** "with mana cost {0} or {1}" (Urza's Saga, CR 202.1, 107.4a): the card's mana cost is one of these, symbol for symbol, so a card with no mana cost is none of them (the engine's `manaCostOneOf`). */
+  readonly manaCostOneOf?: readonly (readonly string[])[];
   /** "with an even mana value" (Desecrate Reality, CR 202.3): the mana value is odd or even (the engine's `manaValueParity`; zero is even). */
   readonly manaValueParity?: 'odd' | 'even';
   /** "that entered this turn" (group 4 of the Vraska deck, CR 400.7): a permanent that entered the battlefield during this turn (the engine's `enteredThisTurn`). */
