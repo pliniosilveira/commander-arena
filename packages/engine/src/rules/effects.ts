@@ -2093,6 +2093,7 @@ function runEffect(
             count,
             ...(each.ifType === undefined ? {} : { ifType: each.ifType }),
             ...(each.ifSubtype === undefined ? {} : { ifSubtype: each.ifSubtype }),
+            ...(each.ifXInManaCost === undefined ? {} : { ifXInManaCost: each.ifXInManaCost }),
           });
         }
         return runEffect(

@@ -3030,6 +3030,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.restrict-next-combat': spell(
     (e) => `Target creature an opponent controls can't block this turn. ${cap(e)}.`,
   ),
+  // The First Tyrannic War: the counters the card put onto the battlefield by the sentence before it enters with.
+  'effect.if-x-cost-enters-with-counters-amount': spell(
+    (e) => `You may put a creature card from your hand onto the battlefield. ${cap(e)}.`,
+  ),
   'effect.if-type-enters-with-additional-counters': spell(
     (e) => `Return target creature card from your graveyard to the battlefield. ${cap(e)}.`,
   ),

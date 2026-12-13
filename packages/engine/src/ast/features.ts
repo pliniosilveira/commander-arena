@@ -253,6 +253,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'moveBeneathTop',
     // CR 122.6, 614.1c (Grave Endeavor): "... to the battlefield with a number of +1/+1 counters on it equal to that result" (`moveToZone.withCountersAmount`).
     'moveWithCountersAmount',
+    // The First Tyrannic War (CR 107.3, 614.1c): "If its mana cost contains {X}, it enters with a number of +1/+1 counters on it" (`CountersAmount.ifXInManaCost`).
+    'moveWithCountersIfX',
     // Issue 103: "You may put a commander you own from the command zone onto the battlefield." (`ChooseSelector` of cards in the command zone).
     'chooseFromCommandZone',
     // Ahoy Mateys deck, group 3 (Zara): "You may put a creature card from defending player's hand onto the battlefield" (`ChooseSelector.fromHandOf`).
@@ -3315,6 +3317,8 @@ export const ABILITY_FEATURES = [
   'moveBeneathTop',
   /** "Return a creature card from your graveyard to the battlefield with a number of +1/+1 counters on it equal to that result" (Grave Endeavor, CR 122.6, 614.1c): the engine's `moveToZone.withCountersAmount`. */
   'moveWithCountersAmount',
+  /** "If its mana cost contains {X}, it enters with a number of +1/+1 counters on it" (The First Tyrannic War, CR 107.3, 614.1c): the engine's `CountersAmount.ifXInManaCost` of `moveToZone.withCountersAmount`. */
+  'moveWithCountersIfX',
   /** "You may put a commander you own from the command zone onto the battlefield" (issue 103, CR 903.3, 608.2d): a `ChooseSelector` of the cards of the command zone of the controller. */
   'chooseFromCommandZone',
   /** "You may put a creature card from defending player's hand onto the battlefield" (Zara, CR 608.2d, 402.3): the engine's `ChooseSelector.fromHandOf` of a `moveToZone` onto the battlefield. */
@@ -5133,6 +5137,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   moveOwnersArrange: true,
   moveBeneathTop: true,
   moveWithCountersAmount: true,
+  moveWithCountersIfX: true,
   chooseFromCommandZone: true,
   chooseFromDefendersHand: true,
   targetChosenByControllerOf: true,

@@ -3763,6 +3763,11 @@ export interface CountersAmount {
   readonly amount: Amount;
   readonly ifType?: 'creature' | 'planeswalker';
   readonly ifSubtype?: string;
+  /**
+   * "If its mana cost contains {X}, it enters with a number of +1/+1 counters on it equal to ..." (The First Tyrannic War, CR 107.3, 202.1, 614.1c, 707.9b): the counters are put on only
+   * when the mana cost of the permanent as it enters has {X} in it (the mana cost of what it copies when it enters as a copy). Not with `ifType` or `ifSubtype`.
+   */
+  readonly ifXInManaCost?: true;
 }
 
 /**
@@ -3776,6 +3781,8 @@ export interface EntryCounter extends EnteringCounters {
    * permanent has this creature type as it enters (its card's subtypes, and every creature type a characteristic-defining ability such as changeling gives it). Not with `ifType`.
    */
   readonly ifSubtype?: string;
+  /** As `CountersAmount.ifXInManaCost`: only when the mana cost of the permanent as it enters has {X} in it (The First Tyrannic War). Not with `ifType` or `ifSubtype`. */
+  readonly ifXInManaCost?: true;
 }
 
 /** Which damage a prevention effect covers (CR 615.1): all of it, or only combat or noncombat damage (CR 120.2). */
