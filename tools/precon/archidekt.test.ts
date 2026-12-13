@@ -66,6 +66,7 @@ describe('a deck from the API', () => {
       categories: [
         { name: 'Ramp', includedInDeck: true },
         { name: 'Side Stuff', includedInDeck: false },
+        { name: 'Tokens', includedInDeck: false },
       ],
       cards: [
         extra('Commander', 1, 'Zed the Test'),

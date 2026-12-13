@@ -66,11 +66,11 @@ describe('archidektDeckFromApi', () => {
   });
 });
 
-test("a player's deck keeps a category named Tokens that Archidekt counts in the deck; a ready-made deck leaves it out", () => {
-  const answer = {
+test("a category named Tokens is left out only when Archidekt says it is not in the deck, for a player's deck and a ready-made one", () => {
+  const answerWith = (tokensIncluded: boolean) => ({
     name: 'Tokens matter',
     categories: [
-      { name: 'Tokens', includedInDeck: true },
+      { name: 'Tokens', includedInDeck: tokensIncluded },
       { name: 'Maybeboard', includedInDeck: false },
       // Set to count in the deck; a Commander deck still never plays its sideboard.
       { name: 'Sideboard', includedInDeck: true },
@@ -81,15 +81,18 @@ test("a player's deck keeps a category named Tokens that Archidekt counts in the
       card('Maybe Card', ['Maybeboard']),
       card('Side Card', ['Sideboard']),
     ],
-  };
-  const mine = archidektDeckFromApi(1, answer, { precon: false });
-  const precon = archidektDeckFromApi(1, answer);
-  if (typeof mine === 'string' || typeof precon === 'string') throw new Error('no deck');
-  expect(mine.text).toContain('Token Maker');
-  expect(mine.text).not.toMatch(/Maybe Card|Side Card/);
-  expect(mine.cards).toBe(2);
-  expect(precon.text).not.toContain('Token Maker');
-  expect(precon.cards).toBe(1);
+  });
+  for (const options of [{ precon: false }, {}]) {
+    const counted = archidektDeckFromApi(1, answerWith(true), options);
+    const flagged = archidektDeckFromApi(1, answerWith(false), options);
+    if (typeof counted === 'string' || typeof flagged === 'string') throw new Error('no deck');
+    // A real card filed under Tokens (a token maker of a precon) stays in the deck.
+    expect(counted.text).toContain('Token Maker');
+    expect(counted.text).not.toMatch(/Maybe Card|Side Card/);
+    expect(counted.cards).toBe(2);
+    expect(flagged.text).not.toContain('Token Maker');
+    expect(flagged.cards).toBe(1);
+  }
 });
 
 describe('archidektListingFromApi', () => {
