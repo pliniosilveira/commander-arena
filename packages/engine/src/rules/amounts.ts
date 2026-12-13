@@ -194,11 +194,17 @@ export function statOf(
   state: GameState,
   id: ObjectId,
   stat: 'power' | 'toughness' | 'manaValue' | 'counters',
+  /** With `counters`: only the counters of this kind (CR 122.1), not every kind. */
+  counter?: string,
 ): number | null {
   const obj = state.objects[id];
   if (obj === undefined) return null;
   // CR 122.1: counters belong to no layer; every kind on the object counts.
-  if (stat === 'counters') return Object.values(obj.counters).reduce((n, c) => n + c, 0);
+  if (stat === 'counters') {
+    return counter === undefined
+      ? Object.values(obj.counters).reduce((n, c) => n + c, 0)
+      : (obj.counters[counter] ?? 0);
+  }
   const d = derive(state, obj);
   if (stat === 'power') return d.power;
   if (stat === 'toughness') return d.toughness;
@@ -220,7 +226,7 @@ function aggregateOf(
     for (const id of ctx.chosenObjects?.[amount.chosen] ?? []) {
       const value =
         state.objects[id]?.zone === 'battlefield'
-          ? statOf(state, id, amount.stat)
+          ? statOf(state, id, amount.stat, amount.counter)
           : amount.stat === 'power'
             ? (state.lki[id]?.power ?? null)
             : amount.stat === 'toughness'
@@ -235,7 +241,7 @@ function aggregateOf(
   // Command the Dreadhorde (CR 202.3, 608.2b): "the total mana value of those cards", the targets of one slot that are still legal.
   if (amount.targets !== undefined) {
     for (const id of resolveObjects(state, { kind: 'target', id: amount.targets }, ctx, targets)) {
-      const value = statOf(state, id, amount.stat);
+      const value = statOf(state, id, amount.stat, amount.counter);
       if (value === null) continue;
       best = Math.max(best, value);
       total += value;
@@ -246,7 +252,7 @@ function aggregateOf(
     if (id === ctx.excluded) continue;
     const obj = state.objects[id];
     if (obj === undefined || !matchesFilter(state, obj, filter, ctx)) continue;
-    const value = statOf(state, id, amount.stat);
+    const value = statOf(state, id, amount.stat, amount.counter);
     if (value === null) continue;
     best = Math.max(best, value);
     total += value;

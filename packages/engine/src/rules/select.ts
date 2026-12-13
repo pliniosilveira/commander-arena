@@ -788,7 +788,10 @@ export function manaValueLimitOf(
     for (const id of objectsInZone(state, zone)) {
       const obj = getObject(state, id);
       if (!matchesFilter(state, obj, amount.filter, ctx)) continue;
-      total += Object.values(obj.counters).reduce((n, c) => n + c, 0);
+      total +=
+        amount.counter === undefined
+          ? Object.values(obj.counters).reduce((n, c) => n + c, 0)
+          : (obj.counters[amount.counter] ?? 0);
     }
     return total;
   }

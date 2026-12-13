@@ -549,6 +549,12 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                   : {
                       goadedPower: (res.thisWay?.goadedPower ?? 0) + (out.thisWay.goadedPower ?? 0),
                     }),
+                // Kaima, the Fractured Calm: the creatures goaded; left out until some are.
+                ...(res.thisWay?.goadedCount === undefined && out.thisWay.goadedCount === undefined
+                  ? {}
+                  : {
+                      goadedCount: (res.thisWay?.goadedCount ?? 0) + (out.thisWay.goadedCount ?? 0),
+                    }),
                 // Alexander, Ship's Fool: the greatest mana value among cards revealed, not a sum; left out until a card is revealed.
                 ...(res.thisWay?.revealedGreatest === undefined &&
                 out.thisWay.revealedGreatest === undefined

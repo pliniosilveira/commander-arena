@@ -316,6 +316,11 @@ export type Amount =
        * object with none counts 0, so no object is left out.
        */
       readonly stat: 'power' | 'toughness' | 'manaValue' | 'counters';
+      /**
+       * "For each +1/+1 counter among other creatures you control" (Ascendant Acolyte, CR 122.1, 614.12): with the stat `counters`, only the counters of this kind (the name the engine writes
+       * it by, "+1/+1") on the objects count, instead of the counters of every kind. Only with `stat: 'counters'`.
+       */
+      readonly counter?: string;
       readonly filter: ObjectFilter;
       /**
        * "The total power of those creatures" (Benthic Anomaly, issue 115; CR 608.2c, 608.2h): the objects are the permanents an earlier `chooseObjects` of this resolution remembered
@@ -918,6 +923,9 @@ export type ThisWayKind =
   // Havoc Eater (CR 701.15a, 701.15d, 608.2c): "the total power of creatures goaded this way": the power, as each was goaded, of the creatures the `goad` effects of this resolution goaded
   // (one the same player had goaded already is not goaded again, so it is not counted).
   | 'goadedPower'
+  // Kaima, the Fractured Calm (CR 701.15a, 701.15d, 608.2c): "for each creature goaded this way": how many creatures the `goad` effects of this resolution goaded (one the same player had
+  // goaded already is not goaded again, so it is not counted).
+  | 'goadedCount'
   // Alexander, Ship's Fool (CR 701.20a, 202.3, 608.2c): "the greatest mana value among cards revealed this way": the greatest mana value of the cards `revealTopCard` effects of this resolution revealed.
   | 'revealedGreatest';
 
