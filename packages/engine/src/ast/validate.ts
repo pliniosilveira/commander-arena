@@ -3599,6 +3599,21 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
             );
           }
         }
+        // CR 508.5, 603.4 (Aerial Surveyor): "defending player" is read from the creature the ability belongs to, so it needs that creature's own attacks trigger.
+        if (
+          conditionHas(a.interveningIf, 'defendingPlayerHasMore') &&
+          !(
+            a.trigger?.kind === 'attacks' &&
+            'kind' in a.trigger.what &&
+            a.trigger.what.kind === 'this'
+          )
+        ) {
+          issue(
+            out,
+            `${path}.interveningIf`,
+            'defendingPlayerHasMore reads the defending player of the creature with the ability: it needs an attacks trigger of this creature',
+          );
+        }
         // D-648: "that opponent" is the player a `playerAttacksOpponent` trigger is about.
         if (
           conditionHas(a.interveningIf, 'attackedHasMoreLifeThanOtherOpponent') &&

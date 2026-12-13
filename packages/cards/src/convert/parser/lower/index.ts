@@ -74,6 +74,7 @@ import { THEN_MAY_RETURN_NEEDS } from './then-may-return';
 import { lowerTriggered, TRIGGER_NEEDS } from './triggers';
 import { TROYAN_G4_NEEDS } from './troyan-g4';
 import type { FaceCosts, LowerContext, LowerResult, SpellParts } from './types';
+import { VEHICLE_ANIMATE_NEEDS } from './vehicle-animate';
 import { VOTE_PERMANENTS_NEEDS } from './vote-permanents';
 import { WIN_GAME_NEEDS } from './win-game';
 
@@ -233,6 +234,7 @@ export const DECLARED_NEEDS: readonly FeatureRef[] = [
     ...COUNTER_INTELLIGENCE_G2_NEEDS,
     ...COUNTER_INTELLIGENCE_G3_NEEDS,
     ...BERSERKER_NEEDS,
+    ...VEHICLE_ANIMATE_NEEDS,
     ...DRAGON_NEEDS,
     ...TROYAN_G4_NEEDS,
     ...KORVOLD_NEEDS,

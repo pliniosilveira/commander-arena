@@ -339,6 +339,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'copyEntersAddsTriggered',
     // "..., except it's an artifact and it has \"{T}: Add {U}.\"" (`entersAsCopy.addActivated`, CR 707.9b).
     'copyEntersAddsActivated',
+    // "..., except it's a Vehicle artifact with crew 3 and it loses all other card types" (`entersAsCopy.setTypes`, CR 707.9b, 205.1a).
+    'copyEntersSetsTypes',
     // "Reveal the top X cards of your library. Put all land cards from among them onto the battlefield tapped" (`lookAtTop` with `take.all`, CR 701.20).
     'lookTakeAll',
     // "Reveal the top X cards of your library. You may put any number of permanent cards with mana value X or less from among them onto the battlefield" (`lookAtTop` with `take.any`, CR 701.20, 202.3).
@@ -437,6 +439,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'moveHostTypes',
     // CR 303.4f, 613.1d, 613.1f (Harold and Bob, First Numens): "It's an Aura enchantment with enchant Forest you control and \"...\" ~ loses all other abilities": `moveToZone.asAura`.
     'moveAsAura',
+    // CR 205.1b, 613.1d, 613.4b (Dance of the Manse): "those permanents are 4/4 creatures in addition to their other types": `moveToZone.asCreature`.
+    'moveAsCreature',
     // CR 303.4f, 303.4g (Liberated Livestock): "you may put an Aura card from your hand and/or graveyard onto the battlefield attached to it": a chosen card with `moveToZone.attachTo`.
     'attachedCardChoice',
     // CR 110.2a (The Beamtown Bullies): "target opponent whose turn it is puts target creature card ... onto the battlefield under their control" (`moveToZone.controlledBy`).
@@ -2213,6 +2217,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'putCountersThisTurn',
     // Bruna deck: "if that player controls more creatures than you" in a trigger about a player.
     'triggerPlayerHasMore',
+    // Aerial Surveyor: "if defending player controls more lands than you" in an attacks trigger of the creature itself.
+    'defendingPlayerHasMore',
     // Tataru Taru: "if it isn't that player's turn" in a trigger about a player.
     'triggerPlayerTurn',
     // O-Kagachi: "if that player attacked you during their last turn" in a trigger about a player.
@@ -3373,6 +3379,8 @@ export const ABILITY_FEATURES = [
   'copyEntersAddsTriggered',
   /** "..., except it has \"<activated or mana ability>\"" (CR 707.9b): the engine's `entersAsCopy.addActivated`. */
   'copyEntersAddsActivated',
+  /** "..., except it's a Vehicle artifact ... and it loses all other card types" (CR 707.9b, 205.1a): the engine's `entersAsCopy.setTypes`. */
+  'copyEntersSetsTypes',
   /** "Put all land cards from among them onto the battlefield tapped" (CR 701.20, 608.2c): the engine's `lookAtTop` with `take.all`, no question. */
   'lookTakeAll',
   /** "You may put any number of permanent cards with mana value X or less from among them onto the battlefield" (CR 701.20, 202.3): the engine's `lookAtTop` with `take.any`. */
@@ -3473,6 +3481,8 @@ export const ABILITY_FEATURES = [
   'moveHostTypes',
   /** "Return it to the battlefield. It's an Aura enchantment with enchant Forest you control and \"...\"" (CR 303.4f, 613.1d, 613.1f, Harold and Bob, First Numens): a `moveToZone` with `asAura`. */
   'moveAsAura',
+  /** "Return ... to the battlefield. If X is 6 or more, those permanents are 4/4 creatures in addition to their other types." (CR 205.1b, 613.4b, Dance of the Manse): a `moveToZone` with `asCreature`. */
+  'moveAsCreature',
   /** "You may put an Aura card from your hand and/or graveyard onto the battlefield attached to it" (CR 303.4f, Liberated Livestock): a `moveToZone` choice of cards with `attachTo`. */
   'attachedCardChoice',
   /** "Target opponent whose turn it is puts target creature card from your graveyard onto the battlefield under their control" (CR 110.2a, The Beamtown Bullies): a `moveToZone` with `controlledBy`. */
@@ -4151,6 +4161,8 @@ export const CONDITION_KINDS = [
   'subjectSharesNameWith',
   /** "If that player controls more creatures than you", the player being the one of the event (CR 603.4): the engine's `triggerPlayerHasMore`. */
   'triggerPlayerHasMore',
+  /** "If defending player controls more lands than you" (CR 508.5, 603.4; Aerial Surveyor): the engine's `defendingPlayerHasMore`. */
+  'defendingPlayerHasMore',
   /** "If it's that player's turn", the player being the one of the event (CR 603.4, 500.1, Tataru Taru): the engine's `triggerPlayerTurn`. */
   'triggerPlayerTurn',
   /** "If that player attacked you during their last turn", the player being the one of the event (CR 508.6, 603.4, O-Kagachi): the engine's `triggerPlayerAttackedYouLastTurn`. */
@@ -5132,6 +5144,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   copyEntersAddsStatics: true,
   copyEntersAddsTriggered: true,
   copyEntersAddsActivated: true,
+  copyEntersSetsTypes: true,
   lookTakeAll: true,
   lookTakeAny: true,
   lookTakeRestMoved: true,
@@ -5182,6 +5195,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   putWithSource: true,
   moveHostTypes: true,
   moveAsAura: true,
+  moveAsCreature: true,
   attachedCardChoice: true,
   moveControlledBy: true,
   flashSacrificeRider: true,

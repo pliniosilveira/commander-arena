@@ -34,6 +34,7 @@ import { SYNTHETIC_BLOCK_POWER_LIST } from './synthetic-block-power';
 import { SYNTHETIC_BOOK_EXALTED_LIST } from './synthetic-book-exalted';
 import { SYNTHETIC_BRAIDS_LIST } from './synthetic-braids';
 import { SYNTHETIC_BRUNA_SEARCH_LIST } from './synthetic-bruna-search';
+import { SYNTHETIC_BUCKLE_UP_LIST } from './synthetic-buckle-up';
 import { SYNTHETIC_CANT_SACRIFICE_LIST } from './synthetic-cant-sacrifice';
 import { SYNTHETIC_CAST_LIMIT_LIST } from './synthetic-cast-limit';
 import { SYNTHETIC_CAST_ONCE_LIST } from './synthetic-cast-once';
@@ -549,6 +550,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_ATTACK_BATCH_LIST,
   ...SYNTHETIC_ENTERS_GROUP_LIST,
   ...SYNTHETIC_COMMANDER_TRIGGER_LIST,
+  ...SYNTHETIC_BUCKLE_UP_LIST,
   ...SYNTHETIC_COUNTER_DOUBLING_LIST,
   ...SYNTHETIC_REMOVE_COUNTERS_MANA_LIST,
   ...SYNTHETIC_CRUCIBLE_G4_LIST,

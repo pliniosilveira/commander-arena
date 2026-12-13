@@ -375,6 +375,10 @@ function effectOf(
       if (!cost.ok) return cost;
       return ok({ kind: 'grantKeyword', subject, keyword: { kind: 'equip', cost: [cost.value] } });
     }
+    case 'grantCrew': {
+      // CR 702.122a, 613.1f (Kotori, Pilot Prodigy; Swift Reconfiguration): a Crew ability given to the subject; the engine expands the keyword where it derives the abilities.
+      return ok({ kind: 'grantKeyword', subject, keyword: { kind: 'crew', power: effect.power } });
+    }
     case 'grantUmbraArmor': {
       // CR 702.89a, 613.1f (Umbra Mystic): the engine's `grantAbility` of a replacement `umbraArmor` to a group of Auras; `validateCard` holds the subject to Auras.
       return ok({
@@ -833,6 +837,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:loseKeyword'];
     case 'grantEquip':
       return ['static:grantKeyword', 'keyword:equip'];
+    case 'grantCrew':
+      return ['static:grantKeyword', 'keyword:crew'];
     case 'grantUmbraArmor':
       return ['static:grantAbility', 'replacement:umbraArmor'];
     case 'grantProtection':
@@ -1239,6 +1245,7 @@ function takesCondition(effect: IrStaticEffect): boolean {
     case 'ptCountersOnSource':
     case 'grantKeyword':
     case 'grantEquip':
+    case 'grantCrew':
     case 'grantUmbraArmor':
     case 'loseKeyword':
     case 'grantProtection':

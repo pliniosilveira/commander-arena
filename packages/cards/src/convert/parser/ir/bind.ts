@@ -1362,10 +1362,25 @@ class Binder {
             test?.kind === 'manaValueAtMostAmount' ||
             test?.kind === 'manaValueAtLeastAmount')
             ? { ...s.condition, test: { ...test, who: this.noun(test.who) } }
-            : // "Then if she has nine or more time counters on her, ..." (Kes, CR 122.1): the pronoun of the count is the permanent the sentences before it named.
-              s.condition !== undefined && countsCountersOnPronoun(s.condition)
-              ? this.countersPronoun(s.condition)
-              : s.condition;
+            : // "If it's not a Vehicle, it has base power and toughness 1/1" (Katsumasa, the Animator): the denial of the same test, whose "it" is bound the same way.
+              s.condition !== undefined &&
+                !trailingTest &&
+                test?.kind === 'not' &&
+                test.term.test.kind === 'objectMatches'
+              ? {
+                  ...s.condition,
+                  test: {
+                    ...test,
+                    term: {
+                      ...test.term,
+                      test: { ...test.term.test, who: this.noun(test.term.test.who) },
+                    },
+                  },
+                }
+              : // "Then if she has nine or more time counters on her, ..." (Kes, CR 122.1): the pronoun of the count is the permanent the sentences before it named.
+                s.condition !== undefined && countsCountersOnPronoun(s.condition)
+                ? this.countersPronoun(s.condition)
+                : s.condition;
         // "Target opponent may have you draw three cards" (stage P52, D-210): the player asked is named before the clauses, and later sentences may say "that player".
         // Willie Lumpkin (CR 608.2d): "you draw a card and that player may draw a card": the player asked is the player of the trigger, never the "you" of the sentence before it.
         const wasAsked = this.playerAsked;

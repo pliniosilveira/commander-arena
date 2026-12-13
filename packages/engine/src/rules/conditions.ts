@@ -27,6 +27,7 @@ import {
   spellsCastThisTurnHolds,
 } from './condition-reads';
 import { controlledSince, controllerOf } from './control';
+import { defendingPlayerOfAbility } from './defending';
 import { derive } from './derive';
 import { designationHolders, hasMaxSpeed } from './designations';
 import { kickedWith } from './kicks';
@@ -1225,6 +1226,16 @@ export function evaluateCondition(
             })
           );
         }),
+      );
+    }
+    case 'defendingPlayerHasMore': {
+      // CR 508.5, 603.4, 109.4 (Aerial Surveyor): the defending player of the creature with this ability has more of the stat than the controller, read as it triggers and as it
+      // resolves; the creature stays listed in the combat after it has left, so the player is still known (CR 506.4).
+      const defending = defendingPlayerOfAbility(state, ctx);
+      return (
+        defending !== null &&
+        playerStatOf(state, defending, condition.stat) >
+          playerStatOf(state, ctx.controller, condition.stat)
       );
     }
     case 'triggerPlayerHasMore':

@@ -50,6 +50,7 @@ import { DANITHA_G2_CONDITION_RULES, DANITHA_G2_LATE_CONDITION_RULES } from './d
 import { DANITHA_G3_CONDITION_RULES } from './danitha-g3';
 import { DEATH_TOLL_B_CONDITION_RULES } from './death-toll-b';
 import { DEATH_TOLL_D_CONDITION_RULES } from './death-toll-d';
+import { DEFENDING_PLAYER_MORE_CONDITION_RULES } from './defending-player-more';
 import { DEVOTION_CONDITION_RULES } from './devotion';
 import { DIFFERENT_NAMES_CONDITION_RULES } from './different-names';
 import { DIFFERENT_POWERS_CONDITION_RULES } from './different-powers';
@@ -787,6 +788,7 @@ export const CONDITION_RULES = [
   ...HOFRI_CONDITION_RULES,
   // Turf War: "that player controls one or more lands with contested counters on them".
   ...TURF_WAR_CONDITION_RULES,
+  ...DEFENDING_PLAYER_MORE_CONDITION_RULES,
   ...THAT_PLAYERS_TURN_CONDITION_RULES,
   ...THAT_PLAYER_ATTACKED_YOU_LAST_TURN_CONDITION_RULES,
   // Issue 26 (the Danitha deck, D-403): "you don't put it onto the battlefield".

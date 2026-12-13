@@ -1546,6 +1546,7 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
         : (['ability:copyEntersFromGraveyard'] as const)),
       ...(event.args.exileTwo === undefined ? [] : (['ability:copyEntersExilesTwo'] as const)),
       ...(event.args.addTypes === undefined ? [] : (['ability:copyEntersAddsTypes'] as const)),
+      ...(event.args.setTypes === undefined ? [] : (['ability:copyEntersSetsTypes'] as const)),
       ...(event.args.addStatic === undefined ? [] : (['ability:copyEntersAddsStatics'] as const)),
       ...(event.args.tapped === undefined ? [] : (['ability:copyEntersTapped'] as const)),
       ...(event.args.addTriggered === undefined
@@ -1577,6 +1578,36 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       const word = keywordKind(name);
       if (word === undefined || !isGrantable(word)) return failure(ability);
       gains.push(plainKeyword(word));
+    }
+    // CR 702.122a, 707.9b (Imposter Mech): "except it's a Vehicle artifact with crew 3": the Crew ability the copy has, part of its copiable values.
+    const crewPower = event.args.crew;
+    if (crewPower !== undefined) {
+      const crewGate = gate(ability, ['keyword:crew']);
+      if (crewGate !== null) return crewGate;
+      if (
+        crewPower.kind !== 'number' ||
+        !Number.isSafeInteger(crewPower.value) ||
+        crewPower.value < 1
+      ) {
+        return failure(ability);
+      }
+      gains.push({ kind: 'crew', power: crewPower.value });
+    }
+    // CR 707.9b, 205.1a (Imposter Mech): "except it's a Vehicle artifact ... and it loses all other card types": the card types the copy has instead of the ones it copies, and the
+    // subtype of one of them it is.
+    const setTypesList = event.args.setTypes;
+    if (
+      setTypesList !== undefined &&
+      (setTypesList.kind !== 'typeList' ||
+        setTypesList.additive === true ||
+        setTypesList.colors !== undefined ||
+        setTypesList.cardTypes === undefined ||
+        setTypesList.cardTypes.length === 0 ||
+        !setTypesList.cardTypes.every((t) => (CARD_TYPES as readonly string[]).includes(t)) ||
+        event.args.exceptTypes !== undefined ||
+        event.args.addTypes !== undefined)
+    ) {
+      return failure(ability);
     }
     // CR 707.9b, 205.4a, 122.6 (Moritte of the Frost): "except it's legendary and snow in addition to its other types and, if it's a creature, it enters with two additional +1/+1
     // counters on it and has changeling": supertypes of the copy, and the counters and keywords only a copy that is a creature gets.
@@ -1687,6 +1718,14 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
         : {}),
       ...(gains.length > 0 ? { gains } : {}),
       ...(exceptTypes?.kind === 'typeList' ? { addSubtypes: [...exceptTypes.subtypes] } : {}),
+      ...(setTypesList?.kind === 'typeList' && setTypesList.cardTypes !== undefined
+        ? {
+            setTypes: setTypesList.cardTypes as CardType[],
+            ...(setTypesList.subtypes.length > 0
+              ? { addSubtypes: [...setTypesList.subtypes] }
+              : {}),
+          }
+        : {}),
       ...(fromGraveyard ? { fromGraveyard: true as const } : {}),
       // CR 614.12, 707.9b, 122.6: "... a number of additional +1/+1 counters on it equal to the power of the other card".
       ...(exileTwo ? { exileTwoFromGraveyards: { counter: '+1/+1' } } : {}),

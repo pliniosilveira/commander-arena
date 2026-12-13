@@ -6280,6 +6280,14 @@ export type Effect =
         readonly abilities: readonly Ability[];
       };
       /**
+       * "Return up to X target artifact and/or non-Aura enchantment cards ... from your graveyard to the battlefield. If X is 6 or more, those permanents are 4/4 creatures in addition to
+       * their other types." (Dance of the Manse; CR 205.1b, 613.1d, 613.4b, 400.7): each card put onto the battlefield by this effect enters as a creature of this power and toughness
+       * besides its other types, as two continuous effects of its own that last as long as it stays on the battlefield (a new object each time): layer 4 adds the creature type, layer 7b sets
+       * its power and toughness. It is a creature from the moment it exists, so it does not enter as a noncreature permanent and then become a creature; an effect that later sets its power and
+       * toughness (a later timestamp) overrides these numbers. Only with `to` `battlefield` and a selector that is not `choose`, and not with `asAura`, `faceDownAs`, `transformed` or `attachTo`.
+       */
+      readonly asCreature?: { readonly power: number; readonly toughness: number };
+      /**
        * "You may exile any number of non-Angel creatures you control until this creature leaves the battlefield" (Glorious Protector, CR 610.3, 608.2d): the permanents chosen as the effect
        * resolves (a `choose` selector with `anyNumber` and `optional`, among the battlefield permanents the controller controls) are exiled and return to the battlefield under their
        * owners' control when the permanent the ability belongs to leaves it, as `exile.until` does (CR 610.3a, 610.3b: if it has left already, nothing is exiled; a token is gone, CR 111.7).
@@ -11079,6 +11087,13 @@ export type Condition =
    */
   | { readonly kind: 'subjectControllerHasMore'; readonly stat: PlayerStat }
   /**
+   * "If defending player controls more lands than you" (Aerial Surveyor, CR 508.5, 603.4, 109.4): the defending player of the creature this ability belongs to (the player it
+   * attacks, the controller of the planeswalker or the protector of the battle it attacks, as `PlayerSelector` `defendingPlayer`) has a greater `stat` than the controller of the
+   * ability. Read as the ability triggers and again as it resolves (an intervening "if"). With several opponents it is the one player this creature attacks. Only the intervening
+   * "if" of an `attacks` trigger of `this` (`validateCard`); false when the creature is not in the combat.
+   */
+  | { readonly kind: 'defendingPlayerHasMore'; readonly stat: PlayerStat }
+  /**
    * "Draw a card if you control that creature. If you don't control it, its controller loses 1 life." (Auntie Ool, Cursewretch; CR 603.10a, 608.2h, 109.4): the controller of this
    * ability controls the permanent whose event caused the trigger, read as it is or as it last was once it has left (the controller it had then). `not` of it is "if you don't
    * control it". Read in a conditional effect, or as the intervening "if", of a trigger about a permanent (`entersBattlefield`, `dies`, `countersAdded` and the like); false where
@@ -12380,6 +12395,12 @@ export type Replacement =
        * copiable values (the copy of a creature is also an artifact). Never empty.
        */
       readonly addTypes?: readonly CardType[];
+      /**
+       * "..., except it's a Vehicle artifact with crew 3 and it loses all other card types" (Imposter Mech, CR 707.9b, 205.1a): the permanent has exactly these card types, instead of
+       * the ones it copies, part of its copiable values. The creature types of the original go with the creature type it loses; its other subtypes stay, and `addSubtypes` may name
+       * a subtype of one of these types (Vehicle for an artifact). Never empty, and not with `addTypes`.
+       */
+      readonly setTypes?: readonly CardType[];
       /**
        * "You may have ~ enter as a copy of any creature card in your graveyard that was put there from the battlefield this turn" (Federation Fleet deck, CR 614.12, 707.9, 707.2,
        * 700.4): what is copied is a card in the graveyard of the controller, not a permanent on the battlefield. `what` then names the zone `graveyard` (and may carry
