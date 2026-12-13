@@ -509,6 +509,56 @@ const MODULAR_ABILITY: Ability = {
 };
 
 /**
+ * CR 702.32a (Fading): "At the beginning of your upkeep, remove a fade counter from this permanent. If you can't, sacrifice the permanent." The counters it enters with are put by
+ * `rules/enters.ts`. One ability, not two: whether a counter can be removed is read as the ability resolves (CR 608.2c), so the permanent is sacrificed on the upkeep after its last
+ * counter went, and not on the one it lost it.
+ */
+const FADING_ABILITY: Ability = {
+  kind: 'triggered',
+  trigger: { kind: 'upkeep', whose: 'you' },
+  effect: {
+    kind: 'conditional',
+    condition: {
+      kind: 'amountIs',
+      amount: { kind: 'countersOn', of: { kind: 'this' }, counter: 'fade' },
+      compare: { cmp: 'atLeast', value: 1 },
+    },
+    effect: { kind: 'removeCounters', objects: { kind: 'this' }, counter: 'fade', count: 1 },
+    else: { kind: 'sacrifice', objects: { kind: 'this' } },
+  },
+};
+
+/**
+ * CR 702.23a, 702.23b (Rampage): "Whenever this creature becomes blocked, it gets +N/+N until end of turn for each creature blocking it beyond the first." The blockers are counted as
+ * the ability resolves (CR 702.23b); one blocker gives nothing. Each instance triggers separately (CR 702.23c).
+ */
+function rampageAbility(count: number): Ability {
+  const beyondFirst = {
+    kind: 'times',
+    factor: count,
+    of: { kind: 'minus', of: { kind: 'blockersOfTriggerSubject' }, by: 1 },
+  } as const;
+  return {
+    kind: 'triggered',
+    trigger: { kind: 'becomesBlocked', what: { kind: 'this' } },
+    effect: {
+      kind: 'modifyPt',
+      objects: { kind: 'this' },
+      power: beyondFirst,
+      toughness: beyondFirst,
+      duration: 'untilEndOfTurn',
+    },
+  };
+}
+
+/** CR 702.115a (Ingest): "Whenever this creature deals combat damage to a player, that player exiles the top card of their library." */
+const INGEST_ABILITY: Ability = {
+  kind: 'triggered',
+  trigger: { kind: 'dealsCombatDamage', what: { kind: 'this' }, to: 'player' },
+  effect: { kind: 'exileTop', count: 1, from: { kind: 'triggerPlayer' } },
+};
+
+/**
  * CR 702.58a (Graft): "Whenever another creature enters, if this permanent has a +1/+1 counter on it, you may move a +1/+1 counter from this permanent onto that creature." The creature
  * may be anyone's. The "if" is an intervening "if" (CR 603.4): it holds as the creature enters and again as the ability resolves. The static half, "enters with N +1/+1 counters", is
  * applied by `entersWithCounters` (`rules/enters.ts`). Each instance is a separate ability (CR 702.58b).
@@ -1347,6 +1397,12 @@ export function expansionOf(ability: Ability): Ability[] {
       return [soulshiftAbility(ability.keyword.count)];
     case 'modular':
       return [MODULAR_ABILITY];
+    case 'fading':
+      return [FADING_ABILITY];
+    case 'rampage':
+      return [rampageAbility(ability.keyword.count)];
+    case 'ingest':
+      return [INGEST_ABILITY];
     case 'graft':
       return [GRAFT_ABILITY];
     // CR 702.54a (issue 115): a static ability applied as the permanent enters (`rules/enters-group.ts`), no ability of its own.

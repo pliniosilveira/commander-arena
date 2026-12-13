@@ -65,6 +65,9 @@ const LABELS: Readonly<Record<string, readonly [short: string, full: string]>> =
   afterlife: ['Aft', 'Afterlife'],
   soulshift: ['Sft', 'Soulshift'],
   modular: ['Mod', 'Modular'],
+  fading: ['Fad', 'Fading'],
+  rampage: ['Rmp', 'Rampage'],
+  ingest: ['Ing', 'Ingest'],
   graft: ['Grf', 'Graft'],
   bloodthirst: ['Bth', 'Bloodthirst'],
   backup: ['Bkp', 'Backup'],
@@ -213,6 +216,9 @@ const PARAMETERIZED: Readonly<
   // "Soulshift 3" and "Modular 2": one chip per instance (CR 702.46b, 702.43b).
   soulshift: (text) => numbered(text, 'Soulshift', 'Sft'),
   modular: (text) => numbered(text, 'Modular', 'Mod'),
+  // "Fading 4" and "Rampage 2": one chip per instance (CR 702.32b, 702.23c).
+  fading: (text) => numbered(text, 'Fading', 'Fad'),
+  rampage: (text) => numbered(text, 'Rampage', 'Rmp'),
   // "Graft 3": one chip per instance (CR 702.58b).
   graft: (text) => numbered(text, 'Graft', 'Grf'),
   // "Bloodthirst 2": one chip per instance (CR 702.54c).

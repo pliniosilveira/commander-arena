@@ -690,6 +690,8 @@ function lowerNumbered(
     | 'afterlife'
     | 'soulshift'
     | 'modular'
+    | 'fading'
+    | 'rampage'
     | 'graft'
     | 'bloodthirst'
     | 'bushido'
@@ -982,6 +984,8 @@ export function lowerKeyword(
     ability.name === 'afterlife' ||
     ability.name === 'soulshift' ||
     ability.name === 'modular' ||
+    ability.name === 'fading' ||
+    ability.name === 'rampage' ||
     ability.name === 'graft' ||
     ability.name === 'bloodthirst' ||
     ability.name === 'bushido' ||
@@ -2342,6 +2346,9 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:afterlife',
   'keyword:soulshift',
   'keyword:modular',
+  'keyword:fading',
+  'keyword:rampage',
+  'keyword:ingest',
   'keyword:graft',
   'keyword:bloodthirst',
   'keyword:partnerWith',
