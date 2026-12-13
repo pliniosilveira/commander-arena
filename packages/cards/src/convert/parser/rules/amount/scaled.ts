@@ -44,6 +44,8 @@ export const EQUAL_AMOUNTS = [
   // Christine Chapel (CR 201.2): "gain life equal to the number of differently named lands you control".
   'amount.number-of-different-names',
   'amount.power-of',
+  // Curie, Emergent Intelligence (CR 208.4b): "draw cards equal to its base power".
+  'amount.base-power-of',
   'amount.mana-value-of',
   // Stage P52 (D-210): "equal to the total mana value of those cards" after a mill.
   'amount.milled-value-this-way',

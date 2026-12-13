@@ -2,10 +2,11 @@
  * Lowerings of the cards where each opponent makes a named choice (Seize the Spotlight; CR 101.4, 608.2d): the choice, what is done for each player who chose a word, and the sentences that
  * read the creatures taken. Each is the engine's node for one template (`rules/effect/player-choices.ts`).
  */
-import type { Effect } from '@commander-arena/engine';
+import type { Effect, PlayerSelector } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
 import { arg, type Effects, failure } from './clauses';
 import type { FeatureRef } from './features';
+import { playerSelectorOf } from './nouns';
 import type { LowerContext, Lowering, LowerResult } from './types';
 
 const YOU = { kind: 'you' } as const;
@@ -18,20 +19,30 @@ export const EACH_PLAYER_CHOOSES: Lowering<IrClause, Effects> = {
   head: 'eachPlayerChooses',
   id: 'lower.each-player-chooses',
   needs: ['effect:eachPlayerChooses'],
-  lower(clause) {
+  lower(clause, ctx) {
     const options = arg(clause, 'options');
     const who = arg(clause, 'who');
     if (
       options?.kind !== 'choiceKind' ||
       options.what !== 'option' ||
-      options.options === undefined ||
-      who?.kind !== 'name'
+      options.options === undefined
     ) {
+      return failure(clause);
+    }
+    // "You and target opponent each secretly choose 1, 2, or 3" (Expert-Level Safe): the players are the noun the text names (you and a target).
+    let players: PlayerSelector;
+    if (who?.kind === 'name') {
+      players = { kind: who.name === 'opponent' ? 'eachOpponent' : 'eachPlayer' };
+    } else if (who?.kind === 'noun') {
+      const named = playerSelectorOf(who, ctx);
+      if (!named.ok) return named;
+      players = named.value;
+    } else {
       return failure(clause);
     }
     const effect: Effect = {
       kind: 'eachPlayerChooses',
-      players: { kind: who.name === 'opponent' ? 'eachOpponent' : 'eachPlayer' },
+      players,
       options: options.options,
       ...(arg(clause, 'secret')?.kind === 'flag' ? { secret: true as const } : {}),
     };

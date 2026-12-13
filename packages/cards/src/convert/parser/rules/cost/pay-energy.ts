@@ -80,7 +80,7 @@ export const COST_PAY_ENERGY_AMOUNT = defineRule<IrCost>({
     map(
       sequence(
         literal('pay an amount of {E} '),
-        family<IrAmount>('amount', { only: EQUAL_AMOUNTS }),
+        family<IrAmount>('amount', { only: [...EQUAL_AMOUNTS, 'amount.mana-value-of-target'] }),
       ),
       ([, amount]) => amount,
     ),

@@ -3,6 +3,7 @@
  */
 import type {
   Ability,
+  Amount,
   CardType,
   Color,
   Effect,
@@ -18,6 +19,7 @@ import {
   type SimpleKeyword,
 } from '../rules/keyword/vocabulary';
 import { CREATURE_TYPES } from '../rules/noun/creature-types';
+import { lowerAmount } from './amounts';
 import { arg, type Effects, eachObject, failure, operand } from './clauses';
 import { type FeatureRef, missingFeatures } from './features';
 import { colorLetter, lowerFilter, objectRefOf, playerSelectorOf } from './nouns';
@@ -642,6 +644,13 @@ export function lowerGraveyardPlayStatic(
     if (!lowered.ok) return lowered;
     sacrifice = lowered.value;
   }
+  // Arcade Gannon (CR 202.3, 122.1): the amount the mana value of the spell is compared with, read as the spell is cast.
+  let manaValueAtMost: Amount | undefined;
+  if (effect.manaValueAtMost !== undefined) {
+    const lowered = lowerAmount(effect.manaValueAtMost, ctx, ability.rule);
+    if (!lowered.ok) return lowered;
+    manaValueAtMost = lowered.value;
+  }
   let gains: Ability | undefined;
   if (effect.gains !== undefined) {
     const own = lowerTokenAbility(effect.gains, [], [], ctx);
@@ -664,6 +673,7 @@ export function lowerGraveyardPlayStatic(
           ...(effect.putElsewhereThisTurn === true ? { putElsewhereThisTurn: true as const } : {}),
           ...(effect.milledThisTurn === true ? { milledThisTurn: true as const } : {}),
           ...(effect.exileInstead === true ? { exileInstead: true as const } : {}),
+          ...(manaValueAtMost === undefined ? {} : { manaValueAtMost }),
         },
       },
     ],

@@ -40,12 +40,16 @@ export function checkAngelsTrigger(t: Trigger, path: string, out: AstIssue[]): b
   switch (t?.kind) {
     case 'lifeGained':
     case 'investigated':
+    case 'energyGained':
     case 'lifeLost':
       if (!isOneOf(t.who, ['you', 'opponent', 'any'])) {
         issue(out, `${path}.who`, `unknown player ${String(t.who)}`);
       }
-      if (t.firstEachTurn !== undefined && t.firstEachTurn !== true) {
+      if (t.kind !== 'energyGained' && t.firstEachTurn !== undefined && t.firstEachTurn !== true) {
         issue(out, `${path}.firstEachTurn`, 'firstEachTurn must be true when present');
+      }
+      if (t.kind === 'energyGained' && t.duringTurn !== undefined && t.duringTurn !== 'you') {
+        issue(out, `${path}.duringTurn`, 'duringTurn must be "you" when present');
       }
       if (t.kind === 'lifeLost' && t.duringTheirTurn !== undefined) {
         if (t.duringTheirTurn !== true) {
@@ -348,6 +352,7 @@ export function checkAngelsTrigger(t: Trigger, path: string, out: AstIssue[]): b
               f.attackingOpponents !== undefined ||
               f.attackingOrBlocking !== undefined ||
               f.blocking !== undefined ||
+              f.blockingAttached !== undefined ||
               f.unblocked !== undefined,
           )
         ) {

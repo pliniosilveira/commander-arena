@@ -25,7 +25,7 @@ import { faceOf } from './rules/legality';
 import { cardsOf, isCommanderCardId, meldCardsIssue } from './rules/melded';
 import { modalOfObject } from './rules/modes';
 import { linkedPartnerOf } from './rules/pairing';
-import { abilityXCost, hasX, NO_X, spellXCost } from './rules/x-value';
+import { abilityXCost, definesXByPayment, hasX, NO_X, spellXCost } from './rules/x-value';
 import { definitionOf, printedCard } from './state/ops';
 import type { GameState } from './state/types';
 
@@ -242,7 +242,15 @@ export function checkInvariants(state: GameState): string[] {
           : obj.stack.ability?.kind === 'activated'
             ? abilityXCost(obj.stack.ability.cost)
             : NO_X;
-      if (obj.zone !== 'stack' || !Number.isSafeInteger(x) || x < 0 || !hasX(announced)) {
+      // CR 107.3f, 608.2c (Vault 112): an ability whose effect pays any amount and then reads it as X ("pay any amount of {E}. If you paid one or more {E} this way, ... that many") has
+      // the X as the resolution makes the payment, for as long as it goes on resolving (a later question of the same resolution leaves it on the stack).
+      const byPayment = obj.stack.ability != null && definesXByPayment(obj.stack.ability);
+      if (
+        obj.zone !== 'stack' ||
+        !Number.isSafeInteger(x) ||
+        x < 0 ||
+        !(hasX(announced) || byPayment)
+      ) {
         problems.push(`${id} has an announced X of ${x} that it cannot have`);
       }
     }

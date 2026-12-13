@@ -168,6 +168,7 @@ The ready-made decks work without any setup:
 | Buckle Up | A Commander precon led by Kotori, Pilot Prodigy. |
 | Coven Counters | A Commander precon led by Leinore, Autumn Sovereign. |
 | The Ruinous Powers | A Commander precon led by Abaddon the Despoiler. |
+| Science! | A Commander precon led by Dr. Madison Li. |
 
 ## Playing with your own deck
 

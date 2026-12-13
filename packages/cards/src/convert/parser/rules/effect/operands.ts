@@ -64,6 +64,8 @@ export const PERMANENT_OPERANDS = [
   'noun.all-permanents',
   // CR 111.1: "all creature tokens".
   'noun.all-tokens',
+  // Shaun, Father of Synths (CR 111.1, 205.3m): "all Synth tokens you control".
+  'noun.all-subtype-tokens',
   // CR 208.1: "all creatures with power greater than target creature's power".
   'noun.all-with-power-above-target',
   // Mandate of Abaddon (CR 208.1): "all creatures with power less than that creature's power".
