@@ -376,7 +376,9 @@ describe('static abilities with subjects (CR 611.3, 613)', () => {
       });
     expect(messages(token(['Equipment']))).toEqual([]);
     expect(messages(token(['Clue']))).toEqual([
-      expect.stringContaining('only an Equipment or an Aura token can have an "attached" static ability'),
+      expect.stringContaining(
+        'only an Equipment or an Aura token can have an "attached" static ability',
+      ),
     ]);
   });
 });

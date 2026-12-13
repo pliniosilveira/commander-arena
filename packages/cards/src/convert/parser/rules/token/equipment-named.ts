@@ -19,12 +19,7 @@ export const TOKEN_EQUIPMENT_NAMED = defineRule<IrToken>({
   id: 'token.equipment-named',
   family: 'token',
   leading: ['a'],
-  cites: [
-    'CR 111.3 (Tokens)',
-    'CR 111.4 (Tokens)',
-    'CR 301.5 (Artifacts)',
-    'CR 702.6a (Equip)',
-  ],
+  cites: ['CR 111.3 (Tokens)', 'CR 111.4 (Tokens)', 'CR 301.5 (Artifacts)', 'CR 702.6a (Equip)'],
   examples: [
     'a colorless Book Equipment artifact token named Wasteland Survival Guide with "Equipped creature gets +1/+1 for each quest counter among permanents you control" and equip {1}',
     'a colorless Equipment artifact token named Blade with "Equipped creature gets +2/+0" and equip {3}',
@@ -58,7 +53,8 @@ export const TOKEN_EQUIPMENT_NAMED = defineRule<IrToken>({
         pattern(/artifact token named /),
         NAME,
         pattern(/ with /),
-        (ctx, pos) => readQuotedAbility(ctx, pos, { mana: false, statics: true, unpunctuated: true }),
+        (ctx, pos) =>
+          readQuotedAbility(ctx, pos, { mana: false, statics: true, unpunctuated: true }),
         pattern(/ and equip (?=\{)/),
         satisfy(family<IrCost>('cost', { only: ['cost.mana'] }), isPlainMana),
       ),

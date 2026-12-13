@@ -145,7 +145,9 @@ const createdTokens: Parser<{
       value: {
         token: {
           ...token,
-          ...(enchants === 'land' ? { enchantsLand: true as const } : { enchantsCreature: true as const }),
+          ...(enchants === 'land'
+            ? { enchantsLand: true as const }
+            : { enchantsCreature: true as const }),
           ...(quoted === null ? {} : { abilities: [quoted] }),
         },
         alternative: null,
@@ -316,8 +318,8 @@ export const EFFECT_CREATE_TOKEN = defineRule<Clauses>({
     'create a Wicked Role token attached to target creatures you control',
     'create a white Aura enchantment token named Contract',
     'create a white Aura enchantment token named Contract attached to target creature',
-    'create a white Aura enchantment token named Contract attached to target creature. The token has enchant land',
-    'create a white Aura enchantment token named Contract attached to up to one target creature. The token has enchant creature',
+    'create a white Aura enchantment token named Contract attached to target creature. The token has enchant planeswalker',
+    'create a white Aura enchantment token named Contract attached to up to two target creatures. The token has enchant creature',
     'create a white Aura enchantment token named Contract attached to target creatures. The token has enchant creature',
   ],
   parse: single(

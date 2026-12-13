@@ -64,7 +64,10 @@ describe('Vault 101: Birthday Party: the lowering', () => {
             kind: 'moveToZone',
             objects: {
               kind: 'choose',
-              filter: { zone: 'hand', anyOf: [{ subtypes: ['Aura'] }, { subtypes: ['Equipment'] }] },
+              filter: {
+                zone: 'hand',
+                anyOf: [{ subtypes: ['Aura'] }, { subtypes: ['Equipment'] }],
+              },
               optional: true,
               alsoGraveyard: true,
             },

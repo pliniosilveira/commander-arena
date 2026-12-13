@@ -835,6 +835,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.where-x-as-activated': permanent(
     (e) => `{3}, {T}: Up to X target creatures you control get +1/+0 until end of turn, ${e}.`,
   ),
+  'amount.for-each-counter-among': spell((e) => `Draw a card ${e}.`),
   'amount.for-each-counter': spell((e) => `Draw a card ${e}.`),
   // Blitzball Stadium: the cards a creature draws when it deals combat damage.
   'amount.for-each-counter-kind': permanent(
@@ -1837,6 +1838,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.transmute': asIs,
   'keyword.outlast': asIs,
   'keyword.fortify': asIs,
+  'token.equipment-named': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary-adds-types': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary-adds-subtype': permanent((e) => `When ~ enters, create ${e}.`),

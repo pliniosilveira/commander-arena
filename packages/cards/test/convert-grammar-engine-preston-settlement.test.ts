@@ -78,7 +78,10 @@ describe('Preston Garvey, Minuteman: the Settlement (CR 303.4f, 605.1a)', () => 
     g.passAll();
     const [token] = settlements(g);
     expect(token).toBeDefined();
-    const host = token?.attachedTo === null || token === undefined ? undefined : g.state.objects[token.attachedTo];
+    const host =
+      token?.attachedTo === null || token === undefined
+        ? undefined
+        : g.state.objects[token.attachedTo];
     expect(host).toMatchObject({ zone: 'battlefield', owner: 0, token: null });
     g.act(0).tapForMana('Mountain', { ability: 1, color: 'U' });
     g.expect.pool(0, 'U');
