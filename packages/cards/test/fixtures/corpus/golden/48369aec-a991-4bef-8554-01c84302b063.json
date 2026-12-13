@@ -1,17 +1,8 @@
 {
   "name": "Aetherspouts",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "For each attacking creature, its owner puts it on their choice of the top or bottom of their library.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "effect.for-each-pump-all"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "a45c95bb"
+  "ast": "5a897bad"
 }

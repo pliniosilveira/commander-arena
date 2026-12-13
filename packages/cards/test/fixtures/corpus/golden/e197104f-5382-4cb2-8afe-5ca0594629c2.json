@@ -1,17 +1,8 @@
 {
   "name": "Reinterpret",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "Counter target spell. You may cast a spell with equal or lesser mana value from your hand without paying its mana cost.",
-      "reason": "unrecognised",
-      "slot": "effect",
-      "closestRule": "effect.cast-from-hand-or-graveyard-for-life"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "4573574c"
+  "ast": "8d7a8cd8"
 }
