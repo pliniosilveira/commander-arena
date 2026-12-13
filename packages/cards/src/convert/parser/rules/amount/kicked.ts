@@ -143,6 +143,8 @@ export const FOR_EACH_AMOUNTS = [
   'amount.for-each-aura-attached',
   // Oona, Queen of the Fae (issue 138): the cards of the chosen color an earlier exile exiled.
   'amount.for-each-chosen-color-exiled',
+  // Vault 21: House Gambit (CR 202.3): the cards revealed this way that share a mana value with another.
+  'amount.for-each-card-sharing-mana-value',
   // Lorehold Spirit deck group 2 (issue 86): the votes for one option of the vote the text made.
   'amount.for-each-vote',
   // CR 700.4: the creatures that died this turn (history, read from the turn log).

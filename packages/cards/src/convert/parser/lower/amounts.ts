@@ -1301,6 +1301,14 @@ export function lowerAmount(
         return { ok: false, needs: [], at: amount.span, rule };
       return { ok: true, value: { kind: 'movedCount' }, rule };
     }
+    case 'sharingManaValueRevealed': {
+      // CR 202.3, 608.2c (Vault 21: House Gambit): the cards a reveal from the hand before it named (`moved`) that share a mana value with another of them.
+      const blocked = needs('movedCount');
+      if (blocked !== null) return blocked;
+      if (ctx.lastEffectKind !== 'handCards')
+        return { ok: false, needs: [], at: amount.span, rule };
+      return { ok: true, value: { kind: 'movedCount', sharingManaValue: true }, rule };
+    }
     case 'exiledOfChosenColor': {
       // CR 608.2c, 105.1 (Oona): the cards of the chosen color among those the exile before it moved (`moved`).
       const blocked = needs('movedCount');

@@ -3022,6 +3022,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `Choose a color. Target opponent exiles the top three cards of their library. Create a 1/1 blue Faerie creature token ${e}.`,
   ),
+  // Vault 21: House Gambit: after a reveal of cards from the hand.
+  'amount.for-each-card-sharing-mana-value': spell(
+    (e) => `Reveal up to five nonland cards from your hand. Create a Treasure token ${e}.`,
+  ),
   'noun.exactly-targets-controlled-by-different-players': spell(
     (e) => `Choose ${e}. Return those creatures to their owners' hands.`,
   ),

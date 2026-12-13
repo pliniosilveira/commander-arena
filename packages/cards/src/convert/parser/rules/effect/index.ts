@@ -431,6 +431,7 @@ import { EFFECT_CHOOSE_TARGETS_RETURN_WITH_COUNTER_ARTIFACTS } from './return-to
 import { RETURNED_LAND_EFFECT_RULES } from './returned-land';
 import { REVEAL_CHOSEN_TYPE_EFFECT_RULES } from './reveal-chosen-type';
 import { REVEAL_COMPARE_EFFECT_RULES } from './reveal-compare';
+import { REVEAL_FROM_HAND_EFFECT_RULES } from './reveal-from-hand';
 import { EFFECT_REVEAL_HAND_CHOOSE_DISCARD } from './reveal-hand-discard';
 import { REVEAL_PAY_LIFE_EFFECT_RULES } from './reveal-pay-life';
 import { REVEAL_TAKE_EFFECT_RULES } from './reveal-take';
@@ -2082,6 +2083,8 @@ export const EFFECT_RULES = [
   ...CAST_FREE_BOUNDED_EFFECT_RULES,
   ...EXILE_TOP_X_CAST_EFFECT_RULES,
   ...GRAND_LARCENY_B_EFFECT_RULES,
+  // Vault 21: House Gambit: "reveal up to five nonland cards from your hand".
+  ...REVEAL_FROM_HAND_EFFECT_RULES,
   // The Omenkeel: "that player exiles that many cards from the top of their library" and "you may play lands from among those cards for as long as they remain exiled".
   ...OMENKEEL_EFFECT_RULES,
   // Issue 144 (Grenzo): "until end of turn, you may cast that card and you may spend mana as though it were mana of any color ...", before the plain `effect.may-play`.
