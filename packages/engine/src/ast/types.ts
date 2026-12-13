@@ -13272,7 +13272,7 @@ export type StaticEffect =
       readonly energy: number;
       /**
        * "Once each turn, you may pay {0} rather than pay the mana cost for a creature spell you cast from exile." (Tlincalli Hunter, CR 118.9, 601.2b, 601.2a): the zone the spell is cast
-       * from, the hand when left out. Only a card in exile the player may cast (a play permission); the alternative cost is paid in place of the mana cost.
+       * from, any zone it is cast from when left out (Rooftop Storm: "spells you cast"). Only a card in exile the player may cast (a play permission); the alternative cost is paid in place of the mana cost.
        */
       readonly from?: 'hand' | 'exile';
       /**

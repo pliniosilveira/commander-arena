@@ -712,7 +712,8 @@ export function castZone(
       return 'graveyard';
     }
     // D-232: or a permanent's "Once during each of your turns, you may cast an artifact spell from your graveyard".
-    return alternative === undefined &&
+    // CR 118.9, 601.2b: an alternative cost a permanent gives to the spells its controller casts (`grantEnergyAlternative`, Rooftop Storm's {0}) applies to a spell cast with that permission too.
+    return (alternative === undefined || alternative === 'energyGrant') &&
       faceIndex === 0 &&
       (mayCastFromGraveyard(state, seat, obj) ||
         graveyardPlayPermission(state, seat, obj, false) !== null)
@@ -1416,6 +1417,8 @@ export function alternativeCastObjects(
           (id) => !onAdventure.includes(id) && mayPlayFromExile(state, seat, getObject(state, id)),
         )
       : []),
+    // CR 118.9, 601.2a: the cards in the graveyard a permission lets the seat cast, for an alternative cost a permanent gives to the spells it casts.
+    ...(kind === 'energyGrant' ? getSeat(state, seat).graveyard : []),
   ];
   return faceOptions(state, candidates, (obj, face) => canCast(state, seat, obj, kind, face));
 }
