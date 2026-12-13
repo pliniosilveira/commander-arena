@@ -32,7 +32,9 @@ const table = (where: 'hand' | 'battlefield', lands: number) => {
   const b = scenario({ seats: 2 }).define(guide).seat(0);
   const withCard = where === 'hand' ? b.hand(GUIDE, 'Lightning Bolt') : b.hand('Lightning Bolt');
   const placed = where === 'battlefield' ? withCard.battlefield(GUIDE) : withCard;
-  return (lands > 0 ? placed.battlefield(...Array.from({ length: lands }, () => 'Mountain')) : placed)
+  return (
+    lands > 0 ? placed.battlefield(...Array.from({ length: lands }, () => 'Mountain')) : placed
+  )
     .at('precombatMain', { active: 0, turn: 3 })
     .build();
 };

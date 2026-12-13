@@ -1,9 +1,10 @@
 // "Exile this card from your hand: Add {R}." (CR 113.6b, 118.3, 605.1a): the REAL Oracle text of Simian Spirit Guide (the corpus's golden.jsonl) goes through the grammar as a card with
 // no override and reads as supported: a mana ability that works from the hand, whose only cost is the exile of the card itself.
 import { readFileSync } from 'node:fs';
+import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { fromGoldenCard, importCard, parseGolden } from '../src/index';
-import { NO_OVERRIDES } from './convert-grammar-helpers';
+import { NO_OVERRIDES, parsed } from './convert-grammar-helpers';
 import { read } from './parser-p5-helpers';
 
 const GOLDEN = parseGolden(
@@ -37,5 +38,37 @@ describe('a mana ability that works from the hand', () => {
     expect(read('{1}, Exile this card from your hand: Add {R}{R}.', 'creature').abilities).toEqual(
       [],
     );
+  });
+});
+
+describe('the card played in a game', () => {
+  // SYNTHETIC name; the text is the real Oracle text of Simian Spirit Guide.
+  const guide = parsed(
+    'SYNTHETIC Hand Ape',
+    'Creature — Ape Spirit',
+    'Exile this card from your hand: Add {R}.',
+    { manaCost: '{2}{R}', power: '2', toughness: '2', colors: ['R'] },
+  );
+  const table = (lands: number) =>
+    scenario({ seats: 2 })
+      .define(guide)
+      .seat(0)
+      .hand(guide.name, 'Lightning Bolt')
+      .battlefield(...Array.from({ length: lands }, () => 'Mountain'))
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+
+  test('it pays for a spell when no land can, and is exiled', () => {
+    const g = table(0);
+    g.act(0).cast('Lightning Bolt', { targets: [{ player: 1 }], pay: true });
+    g.expect.zone(guide.name, 'exile', { seat: 0 });
+    g.passAll();
+    g.expect.life(1, 37);
+  });
+
+  test('a land pays first and the card stays in the hand', () => {
+    const g = table(1);
+    g.act(0).cast('Lightning Bolt', { targets: [{ player: 1 }], pay: true });
+    g.expect.zone(guide.name, 'hand', { seat: 0 });
   });
 });

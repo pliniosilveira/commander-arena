@@ -2840,7 +2840,15 @@ export type IrStaticEffect =
   /** "Your devotion to each color and each combination of colors is increased by one." (Altar of the Pantheon, CR 700.5): the engine's `devotionBonus` of the controller. */
   | { readonly kind: 'devotionBonus'; readonly amount: number }
   /** "If this card is in your opening hand, you may begin the game with it on the battlefield." (CR 103.6): the engine's `beginGameOnBattlefield` of the card itself. */
-  | { readonly kind: 'beginGameOnBattlefield' }
+  | {
+      readonly kind: 'beginGameOnBattlefield';
+      /** "and you're not the starting player". */
+      readonly notStartingPlayer?: true;
+      /** "with a luck counter on it". */
+      readonly counter?: string;
+      /** "If you do, exile a card from your hand." */
+      readonly exileFromHand?: true;
+    }
   /**
    * "As long as ~ isn't on the battlefield, it's a 1/1 Insect creature in addition to its other types." (Death Toll deck, group C, Grist, the Hunger Tide; CR 604.3): the engine's
    * `creatureOffBattlefield` of the card itself. `subtypes` are the creature types as written (capitalised).
