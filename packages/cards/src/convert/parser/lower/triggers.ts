@@ -1379,6 +1379,13 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
               ? 'opponent'
               : null;
       if (by === null) return failure(t);
+      // Ordeal of Nylea (CR 701.21a, 603.10a): "When you sacrifice this Aura": the permanent with the ability, looked back at as it was.
+      if (t.selfSacrificed === true) {
+        if (by !== 'you' || t.duringTurn !== undefined) return failure(t);
+        const blocked = missingFeatures(['trigger:sacrificedSelf']);
+        if (blocked.length > 0) return failure(t, blocked);
+        return ok({ kind: 'permanentSacrificed', by, self: true });
+      }
       // "... during your turn" (Szarel, CR 603.2): the active player is the controller of this ability.
       if (t.duringTurn === 'you') {
         const during = missingFeatures(['trigger:sacrificedDuringYourTurn']);
