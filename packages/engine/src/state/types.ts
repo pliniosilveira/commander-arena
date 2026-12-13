@@ -1283,6 +1283,11 @@ export interface LastKnownInfo {
    * 303.4): "an Equipment that was attached to it" (`AttachedTo` `sacrificedCost`). Absent when nothing was.
    */
   readonly attachments?: readonly { readonly id: ObjectId; readonly controller: SeatId }[];
+  /**
+   * The Equipment attached to it as it left the battlefield, with the player who controlled each (CR 113.7a, 301.5, 603.10a): "if it was equipped" (`ObjectFilter.equipped`, read from the
+   * last-known information of a permanent that has left). Absent when none was.
+   */
+  readonly equipment?: readonly { readonly id: ObjectId; readonly controller: SeatId }[];
 }
 
 /**

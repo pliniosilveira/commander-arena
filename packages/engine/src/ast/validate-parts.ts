@@ -731,6 +731,16 @@ export function checkFilter(
       'equipped must be a boolean (true: has an Equipment, false: has none)',
     );
   }
+  if (f.enchantedOrEquipped !== undefined && f.enchantedOrEquipped !== true) {
+    issue(out, `${path}.enchantedOrEquipped`, 'enchantedOrEquipped must be true when present');
+  }
+  if (f.enchantedOrEquipped === true && (f.enchanted === false || f.equipped === false)) {
+    issue(
+      out,
+      `${path}.enchantedOrEquipped`,
+      'a permanent that is enchanted or equipped has something attached: enchanted and equipped are not false',
+    );
+  }
   if (f.hasAttached !== undefined && (typeof f.hasAttached !== 'string' || f.hasAttached === '')) {
     issue(out, `${path}.hasAttached`, 'hasAttached must be the subtype of the attached permanent');
   }
@@ -767,6 +777,7 @@ export function checkFilter(
     (f.attachedTo !== undefined ||
       f.enchanted !== undefined ||
       f.equipped !== undefined ||
+      f.enchantedOrEquipped === true ||
       f.hasAttached !== undefined ||
       f.enchantedByYou === true ||
       f.enchantedByOther === true ||

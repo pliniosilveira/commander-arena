@@ -21,6 +21,11 @@ export const ATTACHMENT_SUFFIX: Parser<AttachedToWhat> = choice(
     pattern(new RegExp(` attached to it${BOUNDARY}`, 'iu')),
     (): AttachedToWhat => ({ kind: 'it' }),
   ),
+  // Animal Friend (CR 113.6): in a quoted ability, "this creature" is written `~`, the creature that has the ability: the Auras and Equipment attached to it.
+  map(
+    pattern(new RegExp(` attached to ~${BOUNDARY}`, 'iu')),
+    (): AttachedToWhat => ({ kind: 'source' }),
+  ),
   map(
     pattern(new RegExp(` that['’]s attached to a creature${BOUNDARY}`, 'iu')),
     (): AttachedToWhat => ({ kind: 'type', types: ['creature'] }),

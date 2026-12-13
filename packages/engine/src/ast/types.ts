@@ -1563,6 +1563,12 @@ export interface ObjectFilter {
    */
   readonly notTriggerCard?: true;
   /**
+   * "for each Aura and Equipment attached to this creature other than Animal Friend" (Animal Friend, CR 113.6, 613.1f, 109.1): the permanent that gives the ability (`ObjectRef` `granter`) is
+   * not matched. Only inside the ability a static `grantAbility` gives, where the engine writes in the permanent that gives it (`rules/granter.ts`), as it does for every `granter`; elsewhere
+   * the card is refused (`validateCard`). A granter that has left the battlefield leaves nothing out.
+   */
+  readonly notGranter?: Extract<ObjectRef, { readonly kind: 'granter' }>;
+  /**
    * "With a counter on it", "with a +1/+1 counter on it" (D-145, CR 122.1): the object has at least one counter of any kind (`true`) or of
    * the named kind (a counter named as the engine writes it: "+1/+1", "stun", "page"). Read from the object as it is, or as it last was
    * when it has left (CR 113.7a). Counters belong to no layer, so a static ability may name them in its subject.
@@ -1747,6 +1753,12 @@ export interface ObjectFilter {
    * the attachments (the Aura's subtype through layers 1, 4 and 5). Only `true`; with `enchanted: false` it is a contradiction (`validateCard`).
    */
   readonly enchantedByYou?: true;
+  /**
+   * "A creature you control that's enchanted or equipped", "if it was enchanted or equipped" (Dogmeat, Ever Loyal; Cass, Hand of Vengeance; CR 303.4, 301.5, 603.10a): the permanent has at
+   * least one Aura or one Equipment attached to it, as it is or, once it has left the battlefield, as it last was (CR 113.7a). Read where the filter is matched against the game, as
+   * `enchanted` and `equipped` are, so a static ability's group cannot name it (`validateCard`). Only `true`; with `enchanted: false` or `equipped: false` it is a contradiction (`validateCard`).
+   */
+  readonly enchantedOrEquipped?: true;
   /**
    * "Enchant creature with another Aura attached to it" (Daybreak Coronet, CR 303.4a, 702.5a, 303.4d): the permanent has at least one Aura attached to it that is not the source of the
    * filter (the Aura whose enchant ability reads it, or the Aura spell). An Aura of any controller counts. Read from the attachments (the Aura's subtype through layers 1, 4 and 5)

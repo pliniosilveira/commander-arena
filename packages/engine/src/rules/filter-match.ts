@@ -297,6 +297,16 @@ function hasAuraAttached(
   subtype = 'Aura',
   excluding?: ObjectId | null,
 ): boolean | null {
+  // CR 113.7a, 603.10a ("if it was enchanted", "if it was equipped"): a permanent that has left the battlefield is read from what was attached to it as it left, which its
+  // last-known information kept; the Auras are state-based actions away from the graveyard by the time the ability resolves.
+  if (state.objects[obj.id] === undefined && (subtype === 'Aura' || subtype === 'Equipment')) {
+    const lki = state.lki[obj.id];
+    if (lki !== undefined) {
+      return (subtype === 'Aura' ? (lki.auras ?? []) : (lki.equipment ?? [])).some(
+        (a) => a.id !== excluding && (by === undefined || a.controller === by),
+      );
+    }
+  }
   const describeOther = ctx.describeOther;
   if (describeOther === undefined) return null;
   return state.battlefield.some((id) => {
@@ -327,6 +337,8 @@ export function matchesFilterWith(
   if (filter.other && ctx.source !== null && obj.id === ctx.source) return false;
   // CR 400.7, 603.10a (Puca's Covenant): "another target permanent card": not the card the permanent the trigger is about became.
   if (filter.notTriggerCard === true && (ctx.excludedCards ?? []).includes(obj.id)) return false;
+  // CR 113.6, 109.1 (Animal Friend): "other than [the permanent that gave this ability]".
+  if (filter.notGranter?.object !== undefined && obj.id === filter.notGranter.object) return false;
   // CR 508.1 (Shared Animosity): "each other attacking creature": not the creature the trigger is about, which the caller lists in `excludedCards`.
   if (filter.otherThanTriggerSubject === true && (ctx.excludedCards ?? []).includes(obj.id))
     return false;
@@ -402,6 +414,14 @@ export function matchesFilterWith(
   if (
     filter.equipped !== undefined &&
     hasAuraAttached(state, obj, ctx, undefined, 'Equipment') !== filter.equipped
+  ) {
+    return false;
+  }
+  // CR 303.4, 301.5 (Dogmeat, Ever Loyal; Cass, Hand of Vengeance): "enchanted or equipped": an Aura or an Equipment is attached to it.
+  if (
+    filter.enchantedOrEquipped === true &&
+    hasAuraAttached(state, obj, ctx) !== true &&
+    hasAuraAttached(state, obj, ctx, undefined, 'Equipment') !== true
   ) {
     return false;
   }
