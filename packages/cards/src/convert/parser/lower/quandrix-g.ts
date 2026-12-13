@@ -28,7 +28,9 @@ export const DISTRIBUTE_COUNTERS: Lowering<IrClause, Effects> = {
     }
     // Numa, Joraga Chieftain (CR 603.12, 603.3d): in the reflexive ability of "you may pay {X}{X}" the X is the number paid, and the ability divides it as it goes on the stack.
     const reflexivePaid = ctx.owner === 'ability' && ctx.payXReflexive && count.kind === 'x';
-    if (ctx.owner !== 'spell' && !reflexivePaid) return failure(clause);
+    // Broodlord (CR 107.3m, 603.3d): in the enters trigger of the permanent itself, X is the X of the spell it came from, and the ability divides it as it goes on the stack.
+    const enteredX = ctx.owner === 'ability' && ctx.entersX && count.kind === 'x';
+    if (ctx.owner !== 'spell' && !reflexivePaid && !enteredX) return failure(clause);
     const amount = lowerAmount(count, ctx, clause.rule);
     if (!amount.ok) return amount;
     const total: Amount = amount.value;

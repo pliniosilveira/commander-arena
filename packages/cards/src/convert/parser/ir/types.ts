@@ -2712,6 +2712,16 @@ export type IrStaticEffect =
    */
   | { readonly kind: 'ptColorsOfAffected'; readonly power: boolean; readonly toughness: boolean }
   /**
+   * "Each creature you control gets +1/+1 for each +1/+1 counter on it." (Clamavus, CR 122.1, 613.4c): +1 to each stat whose flag is set, for each counter of the kind `counter` (any kind when
+   * left out) on the creature the effect affects, each its own (the engine's `countersOnAffected`).
+   */
+  | {
+      readonly kind: 'ptCountersOnAffected';
+      readonly power: boolean;
+      readonly toughness: boolean;
+      readonly counter?: string;
+    }
+  /**
    * "~'s power and toughness are each equal to the number of cards in your hand", "~'s power is equal to
    * ..." (stage P20, CR 604.3, 208.2a): a characteristic-defining ability; `stats` is what the text
    * defines and `count` the number it is equal to (`amount.number-of`).

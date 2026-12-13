@@ -619,6 +619,26 @@ const STAT_OF_HEAD =
 const STAT_OF =
   (rule: string): Parser<IrAmount> =>
   (ctx, pos) => {
+    // "the power of the creature that died" (Death's Presence, CR 208.1, 603.10a, 608.2h): the creature whose death caused the trigger, read as it last existed on the battlefield. The
+    // object is the trigger's subject, so a target of the same ability ("put X counters on target creature you control") is not mistaken for it.
+    const died = spanned(
+      pattern(/the (power|toughness) of the creature that died(?![\p{L}\p{N}'’])/iu),
+    )(ctx, pos);
+    if (died.ok) {
+      const of: IrNoun = {
+        kind: 'noun',
+        det: 'triggerSubject',
+        filter: { raw: 'the creature that died' },
+        upTo: false,
+        plural: false,
+        other: false,
+        span: died.value.span,
+        rule,
+      };
+      const kind =
+        (died.value.value[1] ?? '').toLowerCase() === 'power' ? 'powerOf' : 'toughnessOf';
+      return { ok: true, value: { kind, of, span: died.value.span }, pos: died.pos };
+    }
     const m = pattern(STAT_OF_HEAD)(ctx, pos);
     if (!m.ok) return m;
     const head = m.value[1] ?? '';
@@ -1319,6 +1339,9 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     'where X is the total power of creatures you control',
     "where X is that creature's power",
     "where X is that creature's toughness",
+    // Death's Presence (CR 208.1, 608.2h): the creature whose death caused the trigger, as it last existed.
+    'where X is the power of the creature that died',
+    'where X is the toughness of the creature that died',
     'where X is the sacrificed creature’s power',
     'where X is its power',
     'where X is your devotion to black',
@@ -1407,6 +1430,7 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
   rejects: [
     "where X is the amassed Army's toughness",
     'where X is the amassed Army',
+    'where X is the power of the creature that dies',
     "where X is the amassed creature's power",
     'where X is that excess',
     'where X is the excess damage',
