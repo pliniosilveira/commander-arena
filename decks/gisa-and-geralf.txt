@@ -82,39 +82,3 @@ Mainboard
 1x Wonder
 1x Zombie Master
 1x Zul Ashur, Lich Lord
-
----
-
-Template report for "Gisa and Geralf": 9 unsupported card(s).
-
-Ability templates the parser could not read (cards blocked, abilities, template, example):
-- 1 card(s), 1 ability(ies): At the beginning of your first main phase, mill N cards. Then you may pay {M} and N life. If you do, put a card from among those cards into your hand.
-    e.g. At the beginning of your first main phase, mill three cards. Then you may pay {1} and 3 life. If you do, put a card from among those cards into your hand.
-    cards: Ripples of Undeath
-- 1 card(s), 1 ability(ies): At the beginning of your upkeep, mill N cards. Then if your library has no cards in it, exile ~ and put N cards from your graveyard on top of your library in any order.
-    e.g. At the beginning of your upkeep, mill three cards. Then if your library has no cards in it, exile ~ and put five cards from your graveyard on top of your library in any order.
-    cards: Stillness in Motion
-- 1 card(s), 1 ability(ies): Choose N. If there are N or more permanent cards in your graveyard as you cast ~, choose N or more instead. • Return target nonland permanent to its owner's hand. • Target opponent discards a card. • Look at the top N cards of your library. Put N of them into your hand and the rest into your graveyard.
-    e.g. Choose one. If there are eight or more permanent cards in your graveyard as you cast ~, choose one or more instead.
-• Return target nonland permanent to its owner's hand.
-• Target opponent discards a card.
-• Look at the top three cards of your library. Put one of them into your hand and the rest into your graveyard.
-    cards: Wail of the Forgotten
-- 1 card(s), 1 ability(ies): Draw N cards. Then discard a card unless there are N or more mana values among cards in your graveyard.
-    e.g. Draw two cards. Then discard a card unless there are five or more mana values among cards in your graveyard.
-    cards: Tainted Indulgence
-- 1 card(s), 1 ability(ies): Whenever N or more Zombies you control deal combat damage to N or more of your opponents, you may draw cards equal to the number of opponents dealt damage this way. If you do, discard that many cards.
-    e.g. Whenever one or more Zombies you control deal combat damage to one or more of your opponents, you may draw cards equal to the number of opponents dealt damage this way. If you do, discard that many cards.
-    cards: Hordewing Skaab
-- 1 card(s), 1 ability(ies): Whenever you cast a spell from your graveyard, draw a card.
-    e.g. Whenever you cast a spell from your graveyard, draw a card.
-    cards: Secrets of the Dead
-- 1 card(s), 1 ability(ies): You may pay {M} rather than pay the mana cost for Zombie creature spells you cast.
-    e.g. You may pay {0} rather than pay the mana cost for Zombie creature spells you cast.
-    cards: Rooftop Storm
-- 1 card(s), 1 ability(ies): {M}, {T}, Sacrifice a creature: Return a Zombie creature card at random from your graveyard to the battlefield. Activate only during your turn and only if there are at least N Zombie creature cards in your graveyard.
-    e.g. {2}{B}, {T}, Sacrifice a creature: Return a Zombie creature card at random from your graveyard to the battlefield. Activate only during your turn and only if there are at least three Zombie creature cards in your graveyard.
-    cards: Tomb Tyrant
-- 1 card(s), 1 ability(ies): {X}: ~ becomes a copy of target creature card in your graveyard with mana value X, except it has flying and this ability. Activate only as a sorcery.
-    e.g. {X}: ~ becomes a copy of target creature card in your graveyard with mana value X, except it has flying and this ability. Activate only as a sorcery.
-    cards: Likeness Looter
