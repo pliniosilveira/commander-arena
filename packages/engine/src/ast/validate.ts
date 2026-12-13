@@ -646,6 +646,19 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
       }
       break;
     }
+    case 'asEntersDiscard': {
+      // CR 614.12, 701.9 (Mox Diamond): the cards are those of the hand of the controller, so the filter names neither a zone nor a controller nor an owner.
+      checkFilter(r.filter, `${path}.filter`, out);
+      const f = r.filter as { zone?: unknown; controller?: unknown; owner?: unknown } | undefined;
+      if (f?.zone !== undefined || f?.controller !== undefined || f?.owner !== undefined) {
+        issue(
+          out,
+          `${path}.filter`,
+          "the cards are those of the controller's hand: no zone, controller or owner",
+        );
+      }
+      break;
+    }
     case 'asEntersChoose':
       // CR 614.12a (D-100): what is chosen is a creature type or a color; D-151: or a name from a list the card gives; D-376: or a card type.
       if (
@@ -981,19 +994,22 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       ) {
         issue(out, `${path}.from`, "from lists 'hand' and 'libraryTop', each at most once");
       }
-      // CR 118.9 (Tamiyo, Field Researcher's emblem): the permission with no limit is "cast spells from your hand without paying their mana costs" only.
+      // CR 118.9 (Tamiyo, Field Researcher's emblem, Bolas's Citadel): the permission with no limit is "cast spells from your hand without paying their mana costs" or "pay life equal
+      // to its mana value rather than pay its mana cost" for the spells cast from the top of the library.
       if (
         s.unlimited !== undefined &&
         (s.unlimited !== true ||
-          s.alternative !== 'free' ||
           s.from === undefined ||
           s.from.length !== 1 ||
-          s.from[0] !== 'hand')
+          !(
+            (s.alternative === 'free' && s.from[0] === 'hand') ||
+            (s.alternative === 'lifeForMana' && s.from[0] === 'libraryTop')
+          ))
       ) {
         issue(
           out,
           `${path}.unlimited`,
-          "a permission with no limit is 'free', from the 'hand' only",
+          "a permission with no limit is 'free' from the 'hand', or 'lifeForMana' from the 'libraryTop'",
         );
       }
       checkFilter(s.spells, `${path}.spells`, out);
@@ -1207,8 +1223,23 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         issue(out, `${path}.subtypes`, 'name at least one creature type');
       }
       break;
-    case 'noMaximumHandSize':
     case 'beginGameOnBattlefield':
+      // CR 103.6, 122.6 (Gemstone Caverns): a counter put on the card as it enters is a kind with a name and a whole number of them, at least one.
+      if (
+        s.counter !== undefined &&
+        (typeof s.counter.counter !== 'string' ||
+          s.counter.counter === '' ||
+          !isCount(s.counter.count) ||
+          s.counter.count < 1)
+      ) {
+        issue(
+          out,
+          `${path}.counter`,
+          'the counter is a named kind, a whole number of them, 1 or more',
+        );
+      }
+      break;
+    case 'noMaximumHandSize':
     case 'graveyardCardsCantBeTargeted':
     case 'attachedCantBeTargetedByOpponents':
       break;
@@ -4541,6 +4572,15 @@ function checkFace(
     face.types.some((t) => isPermanentType(t)),
     out,
   );
+  // CR 305.1, 614.12 (Mox Diamond): a land is played, not put onto the battlefield by a spell or an ability, so it is never asked to discard as it would enter.
+  if (
+    face.types.some((t) => t === 'land') &&
+    face.abilities.some(
+      (a) => a?.kind === 'replacement' && a.replacement?.kind === 'asEntersDiscard',
+    )
+  ) {
+    issue(out, `${path}.abilities`, 'asEntersDiscard is for a permanent that is not a land');
+  }
   checkCastFace(face.abilities, face.spell, face, path, out, face.alternativeCosts);
   if (face.additionalCosts !== undefined) {
     checkAdditionalCosts(face.additionalCosts, `${path}.additionalCosts`, out);

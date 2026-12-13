@@ -63,6 +63,7 @@ import { CHOOSE_COPY_PAY_LOWERINGS } from './choose-copy-pay';
 import { CHOOSE_CREATURE_AND_OPPONENT_LOWERINGS } from './choose-creature-and-opponent';
 import { CHOOSE_LAND_SEARCH_SAME_NAME_LOWERINGS } from './choose-land-search-same-name';
 import { CHOOSE_NEW_TARGETS_LOWERINGS } from './choose-new-targets';
+import { CHOOSE_NEW_TARGETS_OF_TARGET_LOWERINGS } from './choose-new-targets-of-target';
 import { CHOOSE_ONE_OF_THEM_LOWERINGS } from './choose-one-of-them';
 import { CHOOSE_PER_OPPONENT_LOWERINGS } from './choose-per-opponent';
 import { CHOOSE_PER_OPPONENT_COPY_LOWERINGS } from './choose-per-opponent-copy';
@@ -4672,6 +4673,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...FEDERATION_F_LOWERINGS,
   ...PRISMARI_G2_LOWERINGS,
   ...CHOOSE_NEW_TARGETS_LOWERINGS,
+  ...CHOOSE_NEW_TARGETS_OF_TARGET_LOWERINGS,
   ...COPY_CAST_PAYING_LOWERINGS,
   // Prismari deck, group 3 (issue 87): spells cast from among exiled cards, piles of exiled cards, and the instructions that exile them.
   ...PRISMARI_G3_LOWERINGS,

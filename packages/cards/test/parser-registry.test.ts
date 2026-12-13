@@ -195,6 +195,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.reveal-top': asIs,
   'static.play-lands-from-top': asIs,
   'static.play-lands-and-cast-from-top': asIs,
+  'static.play-lands-and-cast-from-top-for-life': asIs,
   'static.cast-once-each-turn': asIs,
   'static.cast-from-hand-free': asIs,
   'static.play-lands-from-graveyard': asIs,
@@ -675,6 +676,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `Whenever you attack with two or more creatures, put two quest counters on ~. When you do, ~ deals 2 damage to up to one target creature ${e}.`,
   ),
+  // Esper Sentinel: the payment is the power of the permanent with the ability.
+  'condition.unless-pays-x-power': permanent(
+    (e) => `Whenever an opponent casts a spell, draw a card ${e}.`,
+  ),
   'condition.unless-pays': permanent(
     (e) => `Whenever an opponent casts a spell, you may draw a card ${e}.`,
   ),
@@ -1138,6 +1143,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.counters-plus-each-kind': asIs,
   'replacement.player-counters-plus': asIs,
   'replacement.counters-double': asIs,
+  'replacement.counters-double-each-kind': asIs,
   'replacement.life-gain-bonus': asIs,
   'static.player-hexproof': asIs,
   'static.cant-lose-win': asIs,
@@ -2257,6 +2263,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.play-linked-exile-any-color': asIs,
   'replacement.as-enters-get-emblem': asIs,
   'replacement.as-enters-exile-from-graveyard': asIs,
+  'replacement.would-enter-may-discard': asIs,
   'condition.devotion': permanent((e) => `As long as ${e}, ~ has flying.`),
   'condition.control-different-powers': permanent(
     (e) => `As long as ${e}, you may cast creature spells from the top of your library.`,
@@ -2484,6 +2491,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Whenever a creature deals combat damage to a player, if ${e}, you gain 1 life.`,
   ),
   'cost.discard-this': permanent((e) => `{1}, ${e}: Draw a card.`),
+  'cost.exile-this-from-hand': permanent((e) => `${e}: Add {R}.`),
   'cost.exile-this': permanent((e) => `{1}, {T}, ${e}: Draw a card.`),
   'cost.put-this-on-library-bottom': permanent((e) => `{1}, {T}, ${e}: Draw a card.`),
   // The card exiles itself from the graveyard as the cost of an ability it has there; Behold is an additional cost of a spell.
@@ -2897,6 +2905,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.target-spell-or-nonland-permanent': spell(
     (e) => `Put ${e} into its owner's library second from the top.`,
   ),
+  'noun.target-spell-or-nonland-permanent-opponent-controls': spell(
+    (e) => `Return ${e} to its owner's hand.`,
+  ),
   // Counter Blitz deck, group C (Endless Detour).
   'noun.target-spell-permanent-or-graveyard-card': spell(
     (e) => `The owner of ${e} puts it on their choice of the top or bottom of their library.`,
@@ -2924,6 +2935,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Issue 81 (Jace, Multiverse Architect): the payer is the player whose combat it is.
   'effect.pay-or-cant-attack-planeswalkers': permanent(
     (e) => `At the beginning of combat on each opponent's turn, ${e}.`,
+  ),
+  // Smothering Tithe: the payer is the player the trigger is about.
+  'effect.that-player-may-pay-else-create-token': permanent(
+    (e) => `Whenever an opponent draws a card, ${e}.`,
   ),
   'effect.return-to-battlefield-delayed': permanent((e) => `Whenever ~ dies, ${e}.`),
   // Multiverse Reforged deck (issue 81): "that many" is the creatures the exile before it exiled.

@@ -746,13 +746,13 @@ describe('"unless that player pays {1}" (CR 118.12a)', () => {
   test.each([
     [
       'Whenever an opponent casts a spell, draw a card unless that player pays {X}.',
-      '{X}.',
-      'condition.unless-pays',
+      '.',
+      'condition.unless-pays-x-power',
     ],
     [
       'Whenever an opponent casts a spell, draw a card unless that player pays X life.',
       'X life.',
-      'condition.unless-pays',
+      'condition.unless-pays-x-power',
     ],
     [
       'Whenever an opponent casts a spell, you may draw a card unless any opponent pays {1}.',
@@ -761,13 +761,13 @@ describe('"unless that player pays {1}" (CR 118.12a)', () => {
     ],
     [
       'Whenever an opponent casts a spell, draw a card and lose 1 life unless that player pays {1}.',
-      'that player pays {1}.',
-      'condition.unless-controller-has-source-deal-damage',
+      '{1}.',
+      'condition.unless-pays-x-power',
     ],
     [
       'Whenever an opponent casts a spell, draw a card unless that player pays {R/W}.',
       '{R/W}.',
-      'condition.unless-pays',
+      'condition.unless-pays-x-power',
     ],
     [
       "Whenever an opponent casts their fifth noncreature spell each turn, draw a card unless that player pays {X}, where X is ~'s power.",

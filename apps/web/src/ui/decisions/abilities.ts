@@ -53,6 +53,18 @@ export function hasActivation(decision: PriorityDecision, id: ObjectId): boolean
   return decision.options.some((o) => o.kind === 'activate' && o.object === id);
 }
 
+/** True when the decision lists a mana ability of this card while it is in the hand (CR 113.6b: "Exile this card from your hand: Add {R}."). */
+export function hasHandManaAbility(
+  decision: PriorityDecision,
+  id: ObjectId,
+  index?: Index,
+): boolean {
+  return (
+    index?.get(id)?.zone === 'hand' &&
+    decision.options.some((o) => o.kind === 'activateAbility' && o.source === id)
+  );
+}
+
 /** True when the decision lists a special action (Suspend, Foretell: D-128; Plot) for this card in the hand. */
 export function hasSpecialAction(decision: PriorityDecision, id: ObjectId): boolean {
   return decision.options.some(
@@ -156,7 +168,10 @@ export function menuItems(decision: PriorityDecision, id: ObjectId, index?: Inde
       o.extraColors === undefined &&
       o.removed === undefined &&
       o.forPlayer === undefined
-        ? `Mana ability ${o.abilityIndex + 1}`
+        ? card?.zone === 'hand'
+          ? // CR 113.6b: the cost is the card itself.
+            `Exile ${name} from your hand for mana`
+          : `Mana ability ${o.abilityIndex + 1}`
         : manaChoiceLabel(
             o.abilityIndex,
             o.color,

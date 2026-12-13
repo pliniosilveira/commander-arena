@@ -10205,7 +10205,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
-      if (e.xIsHandSize !== undefined || e.xIsCount !== undefined) {
+      if (e.xAmount !== undefined) {
+        // Esper Sentinel (CR 107.3, 118.12a): "pay {X}, where X is this creature's power": the amount is worked out as the instruction resolves.
+        checkAmount(e.xAmount, `${path}.xAmount`, scope, out);
+        if (e.xIsHandSize !== undefined || e.xIsCount !== undefined || e.orCosts !== undefined) {
+          issue(out, `${path}.xAmount`, 'xAmount is not with xIsHandSize, xIsCount or orCosts');
+        }
+      }
+      if (e.xIsHandSize !== undefined || e.xIsCount !== undefined || e.xAmount !== undefined) {
         if (e.xIsHandSize !== undefined && e.xIsHandSize !== true)
           issue(out, `${path}.xIsHandSize`, 'xIsHandSize is true when present');
         if (!e.cost.every((c) => c.kind === 'mana' && c.symbols.every((s) => s === 'X'))) {
@@ -12936,7 +12943,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (
         e.take?.to === 'top' &&
         (e.take.max !== 1 ||
-          e.take.min !== 1 ||
+          (e.take.min !== 1 && e.take.min !== undefined) ||
           e.take.hidden !== true ||
           e.take.tapped !== undefined ||
           e.take.totalManaValue !== undefined ||
@@ -12948,7 +12955,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(
           out,
           `${path}.take`,
-          'a card put on top is one card (min and max 1), hidden, with no tapped, totalManaValue, all, elseAnyToHand or revealAll, and the rest goes to the bottom or the graveyard',
+          'a card put on top is one card (max 1, min 1, or no min for "up to one"), hidden, with no tapped, totalManaValue, all, elseAnyToHand or revealAll, and the rest goes to the bottom or the graveyard',
         );
       }
       // CR 701.20a, 701.20b (Fisher's Talent): "You may reveal it if it's a land card": at most one card, only revealed, so it stays where it is with what was not taken.

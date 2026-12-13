@@ -135,6 +135,9 @@ export const REVEAL_HAND_CHOOSE_EXILE: Lowering<IrClause, Effects> = {
       limit?.kind === 'name' ? limit.name : undefined,
     );
     if (wanted === undefined) return failure(clause);
+    // CR 610.3 (Kitesail Freebooter): "until ~ leaves the battlefield" is for an ability of a permanent; the card is returned to its owner's hand when that permanent leaves.
+    const until = arg(clause, 'until') !== undefined;
+    if (until && ctx.owner !== 'ability') return failure(clause);
     ctx.exiled = 'cards';
     return {
       ok: true,
@@ -148,6 +151,7 @@ export const REVEAL_HAND_CHOOSE_EXILE: Lowering<IrClause, Effects> = {
             revealHand: true,
           },
           to: 'exile',
+          ...(until ? { untilSourceLeaves: true as const } : {}),
         },
       ],
       rule: clause.rule,

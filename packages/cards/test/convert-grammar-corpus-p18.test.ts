@@ -127,8 +127,8 @@ const DRAWS: readonly Line[] = [
   {
     kind: 'enchantment',
     text: "Whenever an opponent draws a card, that player may pay {2}. If the player doesn't, you create a Treasure token.",
-    expect: no("may pay {2}. If the player doesn't, you create a Treasure token.", 'effect.player'),
-    note: 'replay: 1 card; "that player" is read since stage P29; "may pay" with a rider is not "unless"',
+    expect: OK,
+    note: 'replay: 1 card (Smothering Tithe); "that player may pay {N}. If the player doesn\'t, you create ..." is an unless-pays condition on the token',
   },
   {
     kind: 'enchantment',
@@ -178,8 +178,8 @@ const DAMAGE: readonly Line[] = [
   {
     kind: 'creature',
     text: 'Whenever a creature you control leaves the battlefield, if it had counters on it, put those counters on ~.',
-    expect: no('those counters on ~.', 'effect.put-that-number-counters'),
-    note: 'replay: 1 card; "if it had counters" is not a condition the grammar reads (the engine refuses a look-back condition that counts)',
+    expect: OK,
+    note: 'replay: 1 card (The Ozolith); "if it had counters on it" reads the counters the left-the-battlefield object had (CR 603.10a)',
   },
   {
     kind: 'enchantment',
@@ -364,8 +364,8 @@ const UNLESS: readonly Line[] = [
   {
     kind: 'enchantment',
     text: 'Whenever an opponent casts a spell, draw a card unless that player pays {X}.',
-    expect: no('{X}.', 'condition.unless-pays'),
-    note: 'SYNTHETIC; no X in a triggered ability (CR 107.3j)',
+    expect: no('.', 'condition.unless-pays-x-power'),
+    note: 'SYNTHETIC; no X in a triggered ability (CR 107.3j); only "where X is ~\'s power" gives it a value',
   },
 ];
 

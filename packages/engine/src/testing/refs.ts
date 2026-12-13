@@ -167,7 +167,17 @@ export function tapAction(
   card: CardRef,
   options: TapOptions = {},
 ): Action {
-  const obj = resolveObject(ctx, card, { zones: ['battlefield'], seat });
+  // CR 113.6b (Simian Spirit Guide): a card of the hand may have a mana ability that works from there.
+  // The battlefield is tried first, so a card of the same name in the hand is not a second match; the hand only when the battlefield has none.
+  const onBattlefield = (): GameObject | null => {
+    try {
+      return resolveObject(ctx, card, { zones: ['battlefield'], seat });
+    } catch (e) {
+      if (e instanceof ScenarioError && e.message.startsWith('No card named')) return null;
+      throw e;
+    }
+  };
+  const obj = onBattlefield() ?? resolveObject(ctx, card, { zones: ['hand'], seat });
   const { state } = ctx;
   const abilities = derive(state, obj).abilities;
   const abilityIndex = options.ability ?? abilities.findIndex((a) => a.kind === 'mana');
