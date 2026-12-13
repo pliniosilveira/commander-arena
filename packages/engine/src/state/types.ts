@@ -2605,6 +2605,11 @@ export type Instruction =
    */
   | { readonly kind: 'arrangeMoved' }
   /**
+   * After "its owner puts it on their choice of the top or bottom of their library" (`ownerPutsOnLibrary`, CR 401.4): each owner of two or more of `cards` (the cards the effect moved, by
+   * card, since a zone change gives a new object) that now sit together on top of, or at the bottom of, their library arranges each group in any order. See rules/owner-library-choice.ts.
+   */
+  | { readonly kind: 'arrangeOwnerPlaced'; readonly cards: readonly CardId[] }
+  /**
    * "Put N cards from your hand on top of your library in any order": `seat` chooses `count` cards
    * of their hand (all of it when it holds fewer). `chosen` is null until they have answered the
    * `chooseCards` decision with purpose 'putOnTop'; the first card chosen ends up on top.

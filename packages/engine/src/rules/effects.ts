@@ -200,7 +200,7 @@ import { runMyriad } from './myriad';
 import { nextMainStep, nextMainStepThisTurn } from './next-main';
 import { runNextSpellModifier } from './next-spell';
 import { runNextSpellPayLife } from './next-spell-life';
-import { runOwnerLibraryChoice } from './owner-library-choice';
+import { runArrangeOwnerPlaced, runOwnerLibraryChoice } from './owner-library-choice';
 import { partyInstruction, runChooseParty } from './party-choice';
 import { phaseOut } from './phasing';
 import { runPileSeparate, startPileSeparate } from './pile-separate';
@@ -618,6 +618,8 @@ export function runInstruction(
   if (instruction.kind === 'discard') return runDiscard(state, res, instruction);
   if (instruction.kind === 'arrange') return runArrange(state, res, instruction);
   if (instruction.kind === 'arrangeMoved') return runArrangeMoved(state, res);
+  if (instruction.kind === 'arrangeOwnerPlaced')
+    return runArrangeOwnerPlaced(state, instruction.cards);
   if (instruction.kind === 'drawUpTo') return runDrawUpTo(state, res, instruction);
   if (instruction.kind === 'chooseNumber') return runChooseNumber(state, res, instruction);
   if (instruction.kind === 'lookTake') return runLookTake(state, res, instruction);
