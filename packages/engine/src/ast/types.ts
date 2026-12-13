@@ -14837,6 +14837,11 @@ export interface ManaAbility {
        * +1/+1 counters (this cast included), for each such mana spent on it. Read as the permanent enters.
        */
       | { readonly countersCommanderCasts: true }
+      /**
+       * `{ counters: N }` (Biophagus, CR 106.6, 122.6): "If this mana is spent to cast a creature spell, that creature enters with an additional +1/+1 counter on it": the spell the
+       * mana is spent on enters with N more +1/+1 counters for each such mana spent on it. Read as the permanent enters.
+       */
+      | { readonly counters: number }
       | { readonly copySpell: 'may' | 'no' }
       /**
        * `{ exileLinked: true }` (issue 121, Forger's Foundry, CR 106.6, 603.2, 607.2a): "When you spend this mana to cast an instant or sorcery spell with mana value 3 or less, you may exile that

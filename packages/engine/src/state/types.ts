@@ -759,6 +759,8 @@ export interface StackData {
    * (CR 903.8) more +1/+1 counters (`rules/zones.ts`). Absent when none, and for an ability.
    */
   readonly commanderCastCounters?: number;
+  /** The additional +1/+1 counters the permanent this spell becomes enters with from mana with a fixed `counters` rider spent on it (Biophagus, CR 122.6). Absent when none, and for an ability. */
+  readonly manaRiderCounters?: number;
   /**
    * The counters the permanent this spell becomes enters with, from `nextSpellModifier` effects used up as the spell was cast (Yuna, Grand Summoner: "that creature enters with two additional +1/+1
    * counters on it", CR 614.1c, 122.6). Absent when none.

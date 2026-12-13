@@ -270,6 +270,12 @@ function spentRiderOf(clause: IrClause): ManaAbility['spentRider'] | null {
     if (!plainClause(clause)) return null;
     return { spells: { commander: true }, grants: { countersCommanderCasts: true } };
   }
+  // "If this mana is spent to cast a creature spell, that creature enters with an additional +1/+1 counter on it." (Biophagus, CR 106.6, 122.6): the spell is a creature spell.
+  const creatureCounters = clause.args.creatureSpellCounters;
+  if (creatureCounters?.kind === 'number') {
+    if (!plainClause(clause)) return null;
+    return { spells: { types: ['creature'] }, grants: { counters: creatureCounters.value } };
+  }
   // "When you spend this mana to cast a spell or activate an ability, copy that spell or ability. You may choose new targets for the copy." (Sunken Palace, CR 106.6, 603.2, 707.10,
   // 707.10c): any spell, and an activated ability too; the copy may have new targets.
   const orAbility = clause.args.copyAbility;
@@ -715,7 +721,7 @@ function lowerManaAbility(
     ...(spentRider !== undefined &&
     spentRider !== null &&
     typeof spentRider.grants === 'object' &&
-    'countersCommanderCasts' in spentRider.grants
+    ('countersCommanderCasts' in spentRider.grants || 'counters' in spentRider.grants)
       ? (['ability:manaSpentRiderCounters'] as const)
       : []),
     ...(spentRider !== undefined &&

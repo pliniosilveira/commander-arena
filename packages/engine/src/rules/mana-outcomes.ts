@@ -140,6 +140,10 @@ export function spentRiderOf(ability: ManaAbility, source: ObjectId): ManaRider 
   if (typeof grants === 'object' && 'countersCommanderCasts' in grants) {
     return { kind: 'counters', countCommanderCasts: true, ...riderSpells(rider.spells) };
   }
+  // Biophagus (CR 122.6): a fixed number of additional +1/+1 counters, carried by the mana like the commander's.
+  if (typeof grants === 'object' && 'counters' in grants) {
+    return { kind: 'counters', count: grants.counters, ...riderSpells(rider.spells) };
+  }
   const byCommander = typeof grants === 'object' && 'scryCommanderCasts' in grants;
   const scry = grants === 'haste' || byCommander ? null : (grants as { scry: number }).scry;
   return {

@@ -866,6 +866,7 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
           (('scry' in scry && Number.isInteger(scry.scry) && scry.scry >= 1) ||
             ('scryCommanderCasts' in scry && scry.scryCommanderCasts === true) ||
             ('countersCommanderCasts' in scry && scry.countersCommanderCasts === true) ||
+            ('counters' in scry && Number.isInteger(scry.counters) && scry.counters >= 1) ||
             // D-328: "copy that spell" with or without "you may choose new targets for the copy".
             ('copySpell' in scry && (scry.copySpell === 'may' || scry.copySpell === 'no')) ||
             // Issue 121 (Forger's Foundry): "you may exile that spell instead of putting it into its owner's graveyard as it resolves".

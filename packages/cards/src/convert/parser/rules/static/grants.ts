@@ -75,7 +75,9 @@ export const QUOTED_MANA: Parser<Effects> = (ctx, pos) => {
     optional(
       sequence(
         literal(' '),
-        family<readonly IrClause[]>('effect', { only: ['effect.spend-only'] }),
+        family<readonly IrClause[]>('effect', {
+          only: ['effect.spend-only', 'effect.spend-only-x-cost'],
+        }),
         literal('.'),
       ),
       null,
@@ -675,6 +677,8 @@ export const STATIC_PERMANENTS = defineRule<IrStatic>({
     'All creatures have haste.',
     'All Slivers have flying.',
     'Lands you control have "{T}: Add {G}."',
+    // Nexos (CR 106.6, 107.3, 613.1f): the granted mana can be spent only on costs with {X}.
+    'Basic lands you control have "{T}: Add {C}{C}. Spend this mana only on costs that contain {X}."',
     // Desert Bloom deck, group G5 (Dune Chanter, CR 613.1d): the cards you own outside the battlefield too.
     "Lands you control and land cards you own that aren't on the battlefield are Deserts in addition to their other types.",
     // Miracle Worker deck (Secret Arcade, CR 613.1d, 205.1b): the permanent spells you control too.

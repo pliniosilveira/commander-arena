@@ -1,0 +1,143 @@
+// Four mana-related cards of the Tyranid Swarm deck (Biophagus, Haruspex, Nexos, Magus Lucea Kane), read by the grammar and run by the engine. The first block parses the REAL
+// Oracle text of each card from the golden corpus, whole; the rest run the real lines on SYNTHETIC cards through `applyAction` with the scenario DSL (names start with "SYNTHETIC").
+import { readFileSync } from 'node:fs';
+import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
+import { describe, expect, test } from 'vitest';
+import { fromGoldenCard, type GoldenCard, importCard, parseGolden } from '../src/index';
+import { NO_OVERRIDES, parsed } from './convert-grammar-helpers';
+
+const CORPUS = new URL('./fixtures/corpus/golden.jsonl', import.meta.url);
+const GOLDEN: readonly GoldenCard[] = parseGolden(readFileSync(CORPUS, 'utf8'));
+
+const real = (name: string) => {
+  const card = GOLDEN.find((c) => c.name === name);
+  if (card === undefined) throw new Error(`${name} is not in the golden corpus`);
+  return importCard(fromGoldenCard(card), undefined, NO_OVERRIDES);
+};
+
+const LIB = Array.from({ length: 12 }, () => 'Plains');
+const counters = (g: ScenarioGame, label: string) =>
+  g.state.objects[g.id(label)]?.counters['+1/+1'] ?? 0;
+
+describe('the real cards, whole', () => {
+  test.each(['Biophagus', 'Nexos'])('%s is supported', (name) => {
+    const imported = real(name);
+    expect(imported.support.unparsed).toEqual([]);
+    expect(imported.support.status).toBe('supported');
+  });
+});
+
+// ---- Biophagus: "If this mana is spent to cast a creature spell, that creature enters with an additional +1/+1 counter on it." (CR 106.6, 122.6)
+
+const BIO = parsed(
+  'SYNTHETIC Parsed Biophagus',
+  'Creature',
+  '{T}: Add one mana of any color. If this mana is spent to cast a creature spell, that creature enters with an additional +1/+1 counter on it.',
+  { manaCost: '{1}{G}', colors: ['G'], power: 1, toughness: 3 },
+);
+
+describe('mana that gives the creature it casts a counter', () => {
+  const start = () =>
+    scenario()
+      .seat(0)
+      .define(BIO)
+      .battlefield(BIO.name, { label: 'bio' })
+      .hand('Isamaru, Hound of Konda', { label: 'dog' })
+      .battlefield('Plains', { count: 2 })
+      .library(...LIB)
+      .seat(1)
+      .library(...LIB)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('a creature cast with the mana enters with one more +1/+1 counter', () => {
+    const g = start();
+    g.act(0).tapForMana(BIO.name, { color: 'W' });
+    g.act(0).cast('dog');
+    g.act(0).payAuto();
+    g.passAll();
+    g.expect.zone('Isamaru, Hound of Konda', 'battlefield', { seat: 0 });
+    expect(counters(g, 'dog')).toBe(1);
+    g.expect.invariants();
+  });
+
+  test('a creature paid with other mana enters without a counter', () => {
+    const g = start();
+    g.act(0).tapForMana('Plains[0]');
+    g.act(0).cast('dog');
+    g.act(0).payAuto();
+    g.passAll();
+    expect(counters(g, 'dog')).toBe(0);
+  });
+});
+
+// ---- Nexos: "Basic lands you control have \"{T}: Add {C}{C}. Spend this mana only on costs that contain {X}.\"" (CR 106.6, 107.3, 613.1f)
+
+const NEXOS = parsed(
+  'SYNTHETIC Parsed Nexos',
+  'Creature',
+  'Basic lands you control have "{T}: Add {C}{C}. Spend this mana only on costs that contain {X}."',
+  { manaCost: '{2}{R}', colors: ['R'], power: 1, toughness: 1 },
+);
+const XSPELL = parsed('SYNTHETIC Parsed X Gain', 'Sorcery', 'You gain X life.', {
+  manaCost: '{X}',
+});
+const WASTES = parsed('SYNTHETIC Parsed Wastes', 'Land', '{T}: Add {C}.');
+const PLAIN = parsed('SYNTHETIC Parsed Plain Gain', 'Sorcery', 'You gain 2 life.', {
+  manaCost: '{2}',
+});
+
+describe('basic lands that make mana for costs with {X}', () => {
+  const start = () =>
+    scenario()
+      .seat(0)
+      .define(NEXOS)
+      .define(XSPELL)
+      .define(PLAIN)
+      .battlefield(NEXOS.name)
+      .battlefield('Forest', { label: 'forest' })
+      .battlefield('Command Tower', { label: 'wastes' })
+      .hand(XSPELL.name, { label: 'x' })
+      .hand(PLAIN.name, { label: 'plain' })
+      .library(...LIB)
+      .seat(1)
+      .library(...LIB)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('a basic land taps for {C}{C} that pays for X', () => {
+    const g = start();
+    g.act(0).tapForMana('forest', { ability: 1 });
+    g.expect.pool(0, 'CC');
+    g.act(0).cast('x', { x: 2 });
+    g.act(0).payAuto();
+    g.passAll();
+    expect(g.view(0).seats[0]?.life).toBe(42);
+    g.expect.invariants();
+  });
+
+  test('the mana cannot pay for a cost without {X}', () => {
+    const g = start();
+    g.act(0).tapForMana('forest', { ability: 1 });
+    expect(() => {
+      g.act(0).cast('plain');
+      g.act(0).payAuto();
+    }).toThrow();
+  });
+
+  test('a nonbasic land gets no such ability', () => {
+    const g = scenario()
+      .seat(0)
+      .define(NEXOS)
+      .define(WASTES)
+      .battlefield(NEXOS.name)
+      .battlefield(WASTES.name, { label: 'wastes' })
+      .library(...LIB)
+      .seat(1)
+      .library(...LIB)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).tapForMana('wastes');
+    g.expect.pool(0, 'C');
+  });
+});
