@@ -209,6 +209,8 @@ function describeObject(state: GameState, obj: GameObject): FilterSubject {
         get isFaceDown() {
           return isFaceDown(lki.object);
         },
+        // CR 700.9, 603.10a (One with the Kami): a look-back trigger reads whether the permanent was modified as it last was.
+        modified: lki.modified === true,
       };
     }
   }

@@ -194,7 +194,10 @@ function walk(c: Condition, path: string, out: AstIssue[]): void {
   switch (c?.kind) {
     case 'controlsAtLeast':
     case 'thisMatches': {
-      const problem = filterProblem(c.filter);
+      // CR 700.9 (Orochi Merge-Keeper): "~ is modified" is read before the layers are settled (`rules/modified-before-layers.ts`), so a static ability's condition may name it on the permanent itself.
+      const { modified: _modified, ...withoutModified } = c.filter;
+      void _modified;
+      const problem = filterProblem(c.kind === 'thisMatches' ? withoutModified : c.filter);
       if (problem !== null) {
         issue(
           out,
