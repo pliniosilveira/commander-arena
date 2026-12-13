@@ -1,17 +1,8 @@
 {
   "name": "Agility Bobblehead",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "{3}, {T}: Up to X target creatures you control each gain haste until end of turn and can't be blocked this turn except by creatures with haste, where X is the number of Bobbleheads you control as you activate this ability.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "effect.becomes-creature-with-keywords"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "39133f0e"
+  "ast": "9ad0d48d"
 }

@@ -1,17 +1,8 @@
 {
   "name": "Vault 101: Birthday Party",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "II, III — You may put an Aura or Equipment card from your hand or graveyard onto the battlefield. If an Equipment is put onto the battlefield this way, you may attach it to a creature you control.",
-      "reason": "unrecognised",
-      "slot": "effect",
-      "closestRule": "effect.add-counters-counted-kinds"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "03126dd4"
+  "ast": "e09383f2"
 }

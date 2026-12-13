@@ -1,17 +1,8 @@
 {
   "name": "Preston Garvey, Minuteman",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "At the beginning of combat on your turn, create a green Aura enchantment token named Settlement attached to up to one target land you control. It has enchant land and \"Enchanted land has '{T}: Add one mana of any color.'\"",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "effect.create-token"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "e3915071"
+  "ast": "a71f41e2"
 }

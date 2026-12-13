@@ -1,17 +1,8 @@
 {
   "name": "Cait, Cage Brawler",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "Whenever ~ attacks, you and defending player each draw a card, then discard a card. Put two +1/+1 counters on ~ if you discarded the card with the greatest mana value among those cards or tied for greatest.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "noun.self"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "def5931c"
+  "ast": "b06f08c2"
 }

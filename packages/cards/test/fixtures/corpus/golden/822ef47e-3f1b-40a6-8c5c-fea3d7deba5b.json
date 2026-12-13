@@ -1,17 +1,8 @@
 {
   "name": "Single Combat",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "Each player chooses a creature or planeswalker they control, then sacrifices the rest. Players can't cast creature or planeswalker spells until the end of your next turn.",
-      "reason": "unrecognised",
-      "slot": "effect",
-      "closestRule": "effect.each-player-chooses-words"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "1a45464f"
+  "ast": "94d041e4"
 }
