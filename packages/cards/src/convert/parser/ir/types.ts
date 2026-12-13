@@ -1178,7 +1178,8 @@ export interface IrCondition extends IrNode {
     // "If each opponent chose silence" (Prisoner's Dilemma, CR 101.4): the tally of the choice before it in the same text; the word as the card words it
     | { readonly kind: 'allChose'; readonly option: string }
     // "If a creature is destroyed this way" (Death Toll deck, CR 608.2c, 701.8): what a destroy before it in the same text did
-    | { readonly kind: 'destroyedThisWay' }
+    // `type`: the card type the text names when it is not "creature" ("If an artifact is destroyed this way", Acolyte Hybrid): the lowering checks that the targets of the text are all of it
+    | { readonly kind: 'destroyedThisWay'; readonly type?: 'artifact' }
     // "If that creature dies this way" (Saw in Half, CR 700.4, 608.2c): the creature a destroy before it in the same text named went to a graveyard; `who` is that creature
     | { readonly kind: 'diesThisWay'; readonly who: IrNoun }
     | {
