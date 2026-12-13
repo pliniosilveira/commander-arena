@@ -23,6 +23,7 @@ Every limit under "Deferred engine features" and "Deferred grammar" is refused o
 - **Face-down permanents**: Morph, Megamorph and Disguise are built.
 - **Cockatrice `.cod` import** (low priority): pasted text only.
 - **XMage scenarios** (removed; see the git history): eighteen scenarios to port as our own tests; none is ported.
+- **Aetherspouts**: an owner whose whole library is only the cards just placed gets one top arrangement.
 
 ## Known rules deviations
 
@@ -195,7 +196,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - A cost reduced by the ability's own targets (Wayta) is assumed met when asking whether it may be activated, and the targets offered are not narrowed to ones that pay: other targets can leave an unpayable cost.
 - "With no abilities" in a static ability's group does not see abilities that a static ability of another permanent gave (Dancer's Chakrams); only a "+N/+N" and the as-though-unblocked rule may name it.
 - Planar Nexus "is every nonbasic land type" adds its land types to those an older effect gave, where it may replace them (CR 205.1a, unverified here); setting a nonbasic land type keeps the old ones likewise.
-- A token copy of "the exiled card" (Phantom Steed) is made only while the card is still exiled with the permanent; once the permanent has left and the card returned, no token is made (last-known information unchecked against the CR).
+- A token copy of "the exiled card" (Phantom Steed) is made only while the card is still exiled with the permanent (last-known information unchecked against the CR).
 - Maximum hand size (CR 613.11): a "no maximum hand size" or "maximum hand size is N" static ability granted by another effect is ordered by its permanent's timestamp, not the later timestamp of the granting effect (CR 613.7a).
 - Offspring given to spells (Zinnia, Valley's Voice): the permanent keeps the token trigger after the giver leaves, and a spell with printed offspring is asked about its own cost only. Rulings and CR 702.156 (Ravenous) numbering unverified.
 - "Put onto the battlefield with this ability" (Kodama of the East Tree) is remembered per source object, not per ability: a permanent with two such abilities would not tell them apart. No card has both.
@@ -712,7 +713,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Bold Plagiarist records the counters it copies as put by its controller, so a trigger about who put counters sees the controller, not the opponent who put them.
 - Boreas Charger with no opponent who controls more lands still does a search of zero cards and shuffles the library, which shows in the log.
 - Morophon, the Boundless (`colorCostReduction`): hybrid halves are chosen to remove the most symbols; when two such choices leave different hybrid symbols, the engine picks one and does not ask the caster (CR 118.7e).
-- Tile power and toughness colours: a card that is a copy made "except" with another power and toughness is compared with the printed card of that name when its owner's deck stores one (the view has no base values).
+- Tile power and toughness colours: a copy made "except" with other power and toughness is compared with the printed card of that name (the view has no base values).
 - Concerted Effort: chosen-quality protections are not shared.
 - "Faces a villainous choice" is read for "that player" only, with two options; the choice of each player of a group (CR 701.55d) and a choice whose option names a target are not read.
 - Twinning Staff adds no extra copy to a spell copied once per possible target (a `retarget` copy).
