@@ -2,7 +2,14 @@
 
 import { parseArgs } from 'node:util';
 
-export type Command = 'templates' | 'coverage' | 'extract' | 'replay' | 'decks' | 'from-issue';
+export type Command =
+  | 'templates'
+  | 'coverage'
+  | 'extract'
+  | 'replay'
+  | 'decks'
+  | 'from-issue'
+  | 'families';
 
 export interface Options {
   readonly command: Command;
@@ -37,6 +44,10 @@ export const USAGE = `Usage:
   pnpm coverage:cards  (--file <path> | --download) [options]   all three reports
   pnpm corpus:templates (--file <path> | --download) [options]  backlog.md and templates.json only
   pnpm corpus:extract --file <path> --names <file> [options]    add real cards to the golden corpus
+  pnpm corpus:families (--file <path> | --download) [--out <dir>] [--all]
+                                                                families.md and families.json: the
+                                                                ranked work list (grammar gaps and
+                                                                missing engine features)
   pnpm corpus:replay [--file <templates.json>] [--out <file>]   replay reports/templates.json through
                                                                 the current parser (offline)
   pnpm corpus:decks --file <path> --deck <decklist> [--deck <decklist> ...] [--out <file>]
@@ -138,9 +149,10 @@ export function parseOptions(argv: readonly string[]): Options | string {
     command !== 'extract' &&
     command !== 'replay' &&
     command !== 'decks' &&
+    command !== 'families' &&
     command !== 'from-issue'
   ) {
-    return 'the first argument must be "templates", "coverage", "extract", "replay", "decks" or "from-issue"';
+    return 'the first argument must be "templates", "coverage", "extract", "replay", "decks", "families" or "from-issue"';
   }
   if (extra.length > 0) return `unexpected argument "${extra[0]}"`;
   if (command === 'from-issue') return fromIssueOptions(values);
@@ -190,6 +202,9 @@ export function parseOptions(argv: readonly string[]): Options | string {
     return 'use either --file or --download, not both';
   }
   if (command === 'templates' && (values.check === true || values['update-baseline'] === true)) {
+    return '--check and --update-baseline belong to coverage:cards';
+  }
+  if (command === 'families' && (values.check === true || values['update-baseline'] === true)) {
     return '--check and --update-baseline belong to coverage:cards';
   }
   if (values.check === true && values['update-baseline'] === true) {

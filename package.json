@@ -26,6 +26,7 @@
     "corpus:templates": "node tools/corpus/cli.ts templates",
     "coverage:cards": "node tools/corpus/cli.ts coverage",
     "corpus:extract": "node tools/corpus/cli.ts extract",
+    "corpus:families": "node tools/corpus/cli.ts families",
     "corpus:replay": "node tools/corpus/cli.ts replay",
     "corpus:decks": "node tools/corpus/cli.ts decks",
     "corpus:from-issue": "node tools/corpus/cli.ts from-issue",

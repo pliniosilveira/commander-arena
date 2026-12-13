@@ -18,6 +18,7 @@ import { renderCoverage } from './render-coverage.ts';
 import { renderReplay } from './render-replay.ts';
 import { parseTemplatesFile, replayTemplates } from './replay.ts';
 import { runDecks } from './run-decks.ts';
+import { runFamilies } from './run-families.ts';
 import { percent } from './types.ts';
 
 export interface Io {
@@ -96,6 +97,7 @@ export async function run(argv: readonly string[], io: Io, deps: Deps): Promise<
   if (options.command === 'from-issue') return fromIssue(options, deps.repoRoot, io);
   if (options.command === 'replay') return replay(options, deps, io);
   if (options.command === 'decks') return runDecks(options, deps.repoRoot, io);
+  if (options.command === 'families') return runFamilies(options, deps, io);
   const outDir = path.resolve(options.out ?? path.join(deps.repoRoot, 'reports'));
   const baselineFile = path.resolve(
     options.baseline ?? path.join(outDir, 'coverage-baseline.json'),

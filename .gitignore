@@ -19,6 +19,7 @@ docs/rules/bulletins/
 docs/rules/*.tmp
 # Generated reports (docs/CORPUS.md): only templates.json, coverage-baseline.json and the README are committed
 reports/*.md
+reports/families.json
 !reports/README.md
 # The baseline and candidate agent code of the AI benchmark (tools/ai/baseline.ts)
 tools/ai/.baseline/
