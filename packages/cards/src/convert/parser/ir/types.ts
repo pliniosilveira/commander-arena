@@ -907,6 +907,8 @@ export type IrAmount =
       readonly kind: 'aggregate';
       readonly how: 'greatest' | 'total';
       readonly stat: 'power' | 'toughness' | 'manaValue' | 'counters';
+      /** "for each +1/+1 counter among other creatures you control" (Ascendant Acolyte, CR 122.1): with the stat `counters`, only the counters of this kind. */
+      readonly counter?: string;
       readonly of: IrNoun;
       /** "the greatest mana value among noncreature permanents you control and noncreature cards in your graveyard" (Dragon Man, CR 202.3): the second group, of cards in another zone. */
       readonly also?: IrNoun;
@@ -1047,6 +1049,7 @@ export type IrAmount =
         | 'destroyedCreaturesOfAffected'
         | 'destroyedValue'
         | 'goadedPower'
+        | 'goadedCount'
         | 'playersDrew'
         | 'cardsDrawn'
         | 'cardsRevealed'

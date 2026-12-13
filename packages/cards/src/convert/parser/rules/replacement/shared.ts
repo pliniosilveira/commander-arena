@@ -150,23 +150,44 @@ export function countersTail(
                       'amount.for-each-died',
                       // The Swarmlord (CR 903.8, 614.12): "... for each time you've cast your commander from the command zone this game".
                       'amount.for-each-commander-cast',
+                      // Ascendant Acolyte (CR 122.1, 614.12): "... for each +1/+1 counter among other creatures you control".
+                      'amount.for-each-counter-among',
                     ],
                   }),
                   // Grave Danger (issue 159, Unbreathing Horde): "... for each other Zombie you control and each Zombie
                   // card in your graveyard": a second count joined by "and each", added to the first (CR 614.12).
                   optional(
-                    sequence(literal(' and '), countAmount(rule, literal('each '), false)),
+                    choice(
+                      map(
+                        sequence(literal(' and '), countAmount(rule, literal('each '), false)),
+                        ([, more]) => ({ more, again: null as string | null }),
+                      ),
+                      // Ulasht, the Hate Seed (CR 614.12): "... for each other red creature you control and a +1/+1 counter on it for each other green creature you control":
+                      // the same kind of counter again (checked below), each with its own count, added.
+                      map(
+                        sequence(
+                          pattern(/ and an? /i),
+                          spanned(pattern(/[+-]\d+\/[+-]\d+|[a-z]+/i)),
+                          pattern(/ counter on (?:it|him|her) /i),
+                          countAmount(rule, literal('for each '), false),
+                        ),
+                        ([, again, , more]) => ({ more, again: again.value[0].toLowerCase() }),
+                      ),
+                    ),
                     null,
                   ),
                 ),
-                ([, each, more]): IrAmount =>
-                  more === null
-                    ? each
-                    : {
-                        kind: 'sum',
-                        of: [each, more[1]],
-                        span: { start: each.span.start, end: more[1].span.end },
-                      },
+                ([, each, extra]): { each: IrAmount; again: string | null } => ({
+                  each:
+                    extra === null
+                      ? each
+                      : {
+                          kind: 'sum',
+                          of: [each, extra.more],
+                          span: { start: each.span.start, end: extra.more.span.end },
+                        },
+                  again: extra?.again ?? null,
+                }),
               ),
             ),
             null,
@@ -175,7 +196,12 @@ export function countersTail(
       literal('.'),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [, quantity, , kind, , each] = r.value;
+    const [, quantity, , kind, , counted] = r.value;
+    const each = counted?.each ?? null;
+    // Ulasht: a second "and a <kind> counter on it for each ..." is the same kind of counter as the first.
+    if (counted?.again != null && counted.again !== kind.value[0].toLowerCase()) {
+      return fail(ctx, pos);
+    }
     // The engine counts as the permanent enters (CR 614.12), one counter for each: "two counters for each" and an X
     // counted by "for each" are other statements.
     // The Swarmlord (CR 903.8): "two +1/+1 counters on it for each time you've cast your commander": the engine multiplies that count.

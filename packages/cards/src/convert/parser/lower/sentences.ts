@@ -4448,6 +4448,9 @@ function countsWhatHappened(
         (word === 'permanent' || names(earlier.args.objects).every((n) => n === word))
       );
     }
+    case 'goadedCount':
+      // Kaima, the Fractured Calm (CR 701.15a, 608.2c): "for each creature goaded this way": a `goad` before it in the same text.
+      return earlier.verb === 'goad';
     case 'goadedPower':
       // Havoc Eater (CR 701.15a, 608.2c): "the total power of creatures goaded this way": a `goad` before it in the same text.
       return earlier.verb === 'goad';
