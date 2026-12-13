@@ -1891,7 +1891,9 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
             },
             energy: first.count,
             ...(first.colorless === true ? { anySpell: true as const } : {}),
+            // "from your hand" is only read for the colorless rule (Darksteel Monolith); a grant that names no zone is for any zone the spell is cast from.
             ...(first.fromExile === true ? { from: 'exile' as const } : {}),
+            ...(first.colorless === true ? { from: 'hand' as const } : {}),
             ...(first.oncePerTurn === true ? { oncePerTurn: true as const } : {}),
           },
         },

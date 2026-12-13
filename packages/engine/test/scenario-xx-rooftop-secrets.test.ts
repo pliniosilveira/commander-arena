@@ -121,6 +121,49 @@ describe('"You may pay {0} rather than pay the mana cost for Zombie creature spe
   });
 });
 
+describe('"{0} rather than the mana cost for Zombie creature spells you cast" with a graveyard permission (Gisa and Geralf)', () => {
+  const GISA = 'SYNTHETIC Graveyard Necromancer';
+  const necromancer = singleFaceCard({
+    name: GISA,
+    manaCost: ['2', 'U', 'B'],
+    types: ['creature'],
+    colors: ['U', 'B'],
+    colorIdentity: ['U', 'B'],
+    power: 4,
+    toughness: 4,
+    oracleText:
+      'Once during each of your turns, you may cast a Zombie creature spell from your graveyard.',
+    abilities: [
+      {
+        kind: 'static',
+        static: {
+          kind: 'playFromGraveyardOnceEachTurn',
+          cast: { types: ['creature'], subtypes: ['Zombie'] },
+        },
+      },
+    ],
+  });
+  const game = (withStorm: boolean) => {
+    let b = scenario({ seats: 2 }).define(storm).define(necromancer).define(zombie).seat(0);
+    b = withStorm ? b.battlefield(STORM, GISA) : b.battlefield(GISA);
+    return b.graveyard(ZOMBIE, ZOMBIE).seat(1).at('precombatMain', { active: 0, turn: 1 }).build();
+  };
+
+  test('a Zombie in the graveyard is cast for {0}, once during the turn (CR 118.9, 601.2a)', () => {
+    const g = game(true);
+    g.act(0).cast('SYNTHETIC Costly Zombie[1]', { alternative: 'energyGrant' });
+    g.passAll();
+    g.expect.zone(ZOMBIE, 'battlefield', { seat: 0 });
+    // The permission is used up: the second Zombie in the graveyard cannot be cast.
+    g.expect.illegal(0, { cast: ZOMBIE, alternative: 'energyGrant' });
+  });
+
+  test('without the {0} permanent the graveyard Zombie is not cast for free', () => {
+    const g = game(false);
+    g.expect.illegal(0, { cast: 'SYNTHETIC Costly Zombie[1]', alternative: 'energyGrant' });
+  });
+});
+
 describe('"Whenever you cast a spell from your graveyard, draw a card"', () => {
   const game = () =>
     scenario({ seats: 3 })
