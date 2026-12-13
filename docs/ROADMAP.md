@@ -21,8 +21,8 @@ Every limit under "Deferred engine features" and "Deferred grammar" is refused o
 - **Stack legibility, deferred (D-199).** (a) A *defined* X on the stack ("where X is the number of Dragons you control"): the announced X is shown, a computed one is not, as the web has no `Amount` evaluator; the engine would have to put the value in the view (a public API change and an `ENGINE_VERSION` bump). (b) A short highlight on the permanents a resolution touched (no animation layer; the log names them). (c) Stopping for an opponent's board-wiping or costly activated abilities: only spells stop by default; abilities keep the D-138 stops.
 - **v2, multiplayer** (design for it now, build it after v1; nothing in v1 assumes exactly two players). M10 engine: built for two to six seats (soaks with 3, 4 and 6 seats); left: a player who leaves the game (CR 800.4i, "Unread wordings and small limits"). M11: table layout, opponent focus, threat assessment, performance with 5 AIs.
 - **Face-down permanents**: Morph, Megamorph and Disguise are built.
-- **Cockatrice `.cod` import** (low priority): the import reads pasted text only.
-- **XMage scenarios** (from the survey of other projects, removed from the repository; see the git history) are a list of eighteen scenarios to port as our own tests with expected results re-derived from today's CR; none is ported.
+- **Cockatrice `.cod` import** (low priority): pasted text only.
+- **XMage scenarios** (removed; see the git history): eighteen scenarios to port as our own tests; none is ported.
 
 ## Known rules deviations
 
@@ -139,6 +139,7 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.
 
+- **Lose-control trigger.** "When you lose control of ~" fires on a control change on the battlefield only (unverified: no CR text). The AI picks the first opponent for the hand-over.
 - **Sneak on a creature.** Sneak is built for instants and sorceries only; a creature spell cast for its sneak cost enters tapped and attacking the returned creature's target, which is not built, so `validateCard` refuses it.
 - Waterbend (CR 701.67): a spell's affordability check counts every untapped artifact and creature, so a spell can be offered that the cap of N taps cannot pay; "whenever you waterbend" (CR 701.67c) is not run.
 - "Before attackers are declared" (Loyal Retainers) is read from the step: a main phase after combat counts as after it, and a skipped combat leaves main 2 as after.

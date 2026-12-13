@@ -593,9 +593,12 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
         }
         return out;
       };
+      // CR 508.1d (Seeker of Slaanesh): "no attack" is not a declaration when the player must attack with at least one creature.
       const base =
         d.mustAttack.length === 0
-          ? [[]]
+          ? d.mustAttackWithOne === true
+            ? []
+            : [[]]
           : (targets.length === 0 ? [null] : targets).map((t) => required(t));
       const alone = d.candidates
         .filter((c) => !d.mustAttack.includes(c.attacker))

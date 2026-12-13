@@ -1291,6 +1291,13 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'lifeGainDouble' });
   }
+  if (event.verb === 'lifeGainToLoss') {
+    if (event.condition !== undefined || Object.keys(event.args).length > 0)
+      return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:lifeGainToLoss']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'lifeGainToLoss', players: 'opponents' });
+  }
   if (event.verb === 'energyGainDouble') {
     // CR 107.14, 614.1a (Aether Refinery): every getting of energy of the controller is doubled.
     if (event.condition !== undefined || Object.keys(event.args).length > 0)

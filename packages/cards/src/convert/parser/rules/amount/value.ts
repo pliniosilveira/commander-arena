@@ -1512,6 +1512,8 @@ export const AMOUNT_FOR_EACH_OPPONENT = defineRule<IrAmount>({
     // Issue 160 (D-626): the opponents with less.
     'for each opponent who controls fewer creatures than you',
     'for each opponent who has fewer cards in hand than you',
+    // Great Unclean One: life is "less", not "fewer".
+    'for each opponent who has less life than you',
   ],
   rejects: [
     'for each opponent',
@@ -1523,16 +1525,20 @@ export const AMOUNT_FOR_EACH_OPPONENT = defineRule<IrAmount>({
     'for each opponent who controls more creatures',
     'for each opponent who has more creatures than you',
     'for each opponent who controls more life than you',
+    'for each opponent who has less cards in hand than you',
   ],
   parse: (ctx, pos) => {
     const r = spanned(
       pattern(
-        /for each opponent who (?:(?:has|controls) (more|fewer) (life|cards in hand|creatures)) than you(?![\p{L}\p{N}])/iu,
+        /for each opponent who (?:(?:has|controls) (more|fewer|less) (life|cards in hand|creatures)) than you(?![\p{L}\p{N}])/iu,
       ),
     )(ctx, pos);
     if (!r.ok) return r;
     const word = (r.value.value[2] ?? '').toLowerCase();
-    const fewer = (r.value.value[1] ?? '').toLowerCase() === 'fewer';
+    // "less" is only said of life ("has less life than you", Great Unclean One), "fewer" of the others; both are the opponents with less.
+    const comparison = (r.value.value[1] ?? '').toLowerCase();
+    if (comparison === 'less' && word !== 'life') return fail(ctx, pos);
+    const fewer = comparison !== 'more';
     // "has more life", "has more cards in hand", "controls more creatures" (and "fewer"): the verb goes with its stat.
     const verb = /(has|controls)/i.exec(r.value.value[0] ?? '')?.[1]?.toLowerCase();
     if ((word === 'creatures') !== (verb === 'controls')) return fail(ctx, pos);

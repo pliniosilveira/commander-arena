@@ -475,6 +475,7 @@ describe('supported feature gate', () => {
         'exiledFromLibraryOrGraveyard',
         'exploits',
         'gainsControlOfThis',
+        'losesControlOfThis',
         // CR 714.2d (Narci, Fable Singer): "the final chapter ability of a Saga you control resolves".
         'finalChapterResolves',
         'connives',
@@ -590,6 +591,8 @@ describe('supported feature gate', () => {
       'entersBattlefieldFromYourGraveyard',
       // Exit from Exile precon (issue 168): "a land you control enters from exile".
       'entersBattlefieldFromExile',
+      // The Lost and the Damned: "a land you control enters from anywhere other than your hand".
+      'entersBattlefieldNotFromYourHand',
       'leftGraveyardDuringYourTurn',
       // Szarel, Genesis Shepherd: "Whenever you sacrifice another nontoken permanent during your turn".
       'sacrificedDuringYourTurn',
