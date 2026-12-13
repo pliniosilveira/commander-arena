@@ -459,6 +459,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Whenever you scry, ~ gets +1/+1 until end of turn ${e}.`,
   ),
   'amount.number-of': spell((e) => `You gain life ${e}.`),
+  // Crackling Drake: the cards you own in two zones, read by the characteristic-defining ability.
+  'amount.number-of-owned-in-zones': permanent((e) => `~'s power is ${e}.`),
   // Commander Spock: the limit of a mana value, read by the amount family inside its instruction.
   'amount.number-of-different-names': spell(
     (e) =>
