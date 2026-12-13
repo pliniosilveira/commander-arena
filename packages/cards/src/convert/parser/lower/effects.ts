@@ -690,6 +690,8 @@ function simple(
     head: verb,
     id: `lower.${verb}`,
     needs: [`effect:${verb}`],
+    // Pyroblast (CR 608.2c): "Counter target spell if it's blue", "Destroy target permanent if it's blue": the test of the target is read as the instruction comes up.
+    ...(verb === 'counter' || verb === 'destroy' ? { takesObjectTest: true as const } : {}),
     // Search for Azcanta (CR 701.27, 608.2d): "Then if you have seven or more cards in your graveyard, you may transform ~": the controller's choice is the engine's `may` of the transform,
     // so a sentence after others (its own condition beside it) is asked on its own, not for the ability as a whole.
     ...(verb === 'transform' ? { acceptsOptional: true as const } : {}),

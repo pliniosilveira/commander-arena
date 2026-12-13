@@ -33,12 +33,12 @@ import { definitionOf, getSeat, patchSeat, printedCard } from '../state/ops';
 import type { GameObject, GameState, StackData } from '../state/types';
 import { grantedBlitzOf, grantedEnergyOf, grantedEvokeOf } from './alt-cost-grant';
 import {
+  altExileOf,
   alternativeOf,
   buybackCostOf,
   costPerExtraTargetOf,
   entwineCostOf,
   escalateCostOf,
-  evokeExileOf,
   flashbackCostOf,
   graveyardCostOf,
   graveyardDiscardOf,
@@ -887,7 +887,11 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     sacrificeCount = sacAlt.count;
   }
   // CR 702.74a, 118.9: an evoke cost that exiles a card of the hand ("Evoke—Exile a red card from your hand"): one such card, chosen before X and the targets like the optional exile.
-  const evokeExile = alternative === 'evoke' ? evokeExileOf(face) : undefined;
+  // CR 118.9, 118.3 (Force of Will, Force of Negation): the same for a `payLife` or `payMana` cost that exiles a card of the hand.
+  const evokeExile =
+    alternative === 'evoke' || alternative === 'payLife' || alternative === 'payMana'
+      ? altExileOf(face, alternative)
+      : undefined;
   if (evokeExile !== undefined) exileFromHand = evokeExile;
   // CR 702.34a, 118.9, 601.2h, 701.21a: "Flashback—Sacrifice three creatures" also sacrifices that many permanents the caster controls, chosen after the targets like an additional cost's sacrifice.
   const flashbackSacrifice =

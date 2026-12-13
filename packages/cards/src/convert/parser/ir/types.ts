@@ -2791,6 +2791,8 @@ export type IrStaticEffect =
   | { readonly kind: 'grantEquip'; readonly cost: IrCost }
   // Kotori, Pilot Prodigy (CR 702.122a, 613.1f): "have crew 2": the Crew ability a group of Vehicles is given (the engine's `grantKeyword` of `crew`).
   | { readonly kind: 'grantCrew'; readonly power: number }
+  // Hexing Squelcher (CR 702.21a, 613.1f): `have "Ward—Pay 2 life."`: the ward keyword a group is given, with its cost (the engine's `grantKeyword` of `ward`).
+  | { readonly kind: 'grantWard'; readonly cost: readonly IrCost[] }
   // Umbra Mystic (CR 702.89a, 613.1f): "Auras attached to permanents you control have umbra armor": the engine's `grantAbility` of the replacement `umbraArmor` to a group of Auras.
   | { readonly kind: 'grantUmbraArmor' }
   /**
@@ -2946,6 +2948,13 @@ export type IrStaticEffect =
    * when the `condition` (read for the caster as the spell is cast) holds. The subject is `~`.
    */
   | { readonly kind: 'lifeAlternative'; readonly life: number; readonly condition?: IrCondition }
+  // Force of Will, Force of Negation (CR 118.9, 118.3, 601.2b): "You may pay 1 life and exile a blue card from your hand rather than pay ~'s mana cost", "If it's not your turn, you may exile a blue card from your hand rather than ...": the color of the card exiled from the hand, the life paid with it and whether the cost is only open on a turn that is not the caster's.
+  | {
+      readonly kind: 'exileHandAlternative';
+      readonly color: string;
+      readonly life?: number;
+      readonly notYourTurn?: true;
+    }
   /**
    * "You may pay {1}{B} rather than pay ~'s mana cost." (Baleful Mastery, CR 118.9, 601.2b): an alternative cost of the face that pays the mana `cost` (symbols without braces) instead of the
    * mana cost. The subject is `~`.
@@ -3574,7 +3583,8 @@ export type IrStaticEffect =
    * "Your opponents can't cast spells during your turn." (stage P37, D-180, CR 101.2, 604.1): no opponent of the controller of the permanent casts a
    * spell in a turn of that controller. The subject is `you`; a condition ("As long as ~ is attached to a creature") may go with it.
    */
-  | { readonly kind: 'opponentsCantCast' }
+  // Grand Abolisher (CR 101.2, 602.5, 605.1a): `activateAbilitiesOf` lists the card types whose abilities the opponents can't activate either ("or activate abilities of artifacts, creatures, or enchantments").
+  | { readonly kind: 'opponentsCantCast'; readonly activateAbilitiesOf?: readonly string[] }
   /**
    * "Creature spells you control can't be countered." (stage P40, D-186, CR 101.2, 604.1): the spells of the controller that the subject describes
    * ("Creature spells you control", "Spells you control") are not countered while the permanent has the ability. The subject is the group of spells.

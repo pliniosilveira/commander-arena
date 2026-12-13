@@ -3349,7 +3349,7 @@ export type AlternativeCost =
        */
       readonly cost: readonly Cost[];
       /**
-       * `evoke` only (CR 702.74a, 118.9, 601.2b, 601.2h: "Evoke—Exile a red card from your hand"): besides the `cost` (mana, {0} when it has none) the caster exiles one other card
+       * `evoke` and `payMana` (Force of Negation: "If it's not your turn, you may exile a blue card from your hand rather than pay this spell's mana cost", CR 118.9; evoke: CR 702.74a, 601.2b, 601.2h, "Evoke—Exile a red card from your hand"): besides the `cost` (mana, {0} when it has none) the caster exiles one other card
        * from their hand that matches the filter, chosen as the spell is cast (`chooseCards`, purpose `additionalExile`). The cost can be paid only while such a card is in the hand; the
        * card cast is never that card (it is on the stack by then, CR 601.2a).
        */
@@ -3415,6 +3415,11 @@ export type AlternativeCost =
       readonly cost: readonly Cost[];
       /** The life paid as part of the cost (CR 118.4): a positive whole number. */
       readonly life: number;
+      /**
+       * Force of Will (CR 118.9, 118.3, 601.2b): "You may pay 1 life and exile a blue card from your hand rather than pay this spell's mana cost": besides the life, the caster exiles one
+       * other card from their hand that matches the filter, chosen as the spell is cast; the cost can be paid only while such a card is in the hand (never the spell itself).
+       */
+      readonly exileFromHand?: ObjectFilter;
       readonly condition?: Condition;
     }
   | {
@@ -14584,7 +14589,15 @@ export type StaticEffect =
    * means (from the hand, with an alternative cost, for free as an effect resolves: "can't" beats "can", CR 101.2). Activated abilities, lands and
    * special actions are not spells and are not stopped. Read where the engine decides whether a card can be cast (`rules/cast-restrictions.ts`).
    */
-  | { readonly kind: 'opponentsCantCastOnYourTurn' }
+  | {
+      readonly kind: 'opponentsCantCastOnYourTurn';
+      /**
+       * "During your turn, your opponents can't cast spells or activate abilities of artifacts, creatures, or enchantments." (Grand Abolisher, CR 101.2, 602.5, 605.1a): during a turn of the
+       * controller, no opponent activates an activated ability, a mana ability included, of an object that is one of these card types as the layers leave it, whatever zone it is in
+       * (`rules/activation-lock.ts`). Left out, only casting is stopped.
+       */
+      readonly activateAbilitiesOf?: readonly CardType[];
+    }
   /**
    * "Your opponents can't cast spells with mana value 3 or less." (CR 101.2, 601.2, 604.1, 202.3, D-282): while the permanent has the ability, no opponent of its
    * controller can cast a spell that `spells` describes (the spell as it is on the stack, CR 601.2a: its mana value, types, colors; the filter names no zone and no

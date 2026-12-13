@@ -13,6 +13,7 @@ import { getSeat, loseLifeBy, patchObject } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { abilityKey } from './ability-key';
 import { exileChosen, exileCostCandidates } from './activation-exile';
+import { activationLockedByOpponentsPermanent } from './activation-lock';
 import { withArtifactActivation } from './artifact-activations';
 import { evaluateCondition } from './conditions';
 import { controlledSince, controllerOf } from './control';
@@ -427,6 +428,10 @@ export function physicalRefusal(
   }
   // CR 602.5, 605.1a, 607.2d (Phyrexian Revoker): "Activated abilities of sources with the chosen name can't be activated" includes the mana abilities.
   if (activationLockedByName(state, obj)) {
+    return `${name}'s activated abilities cannot be activated`;
+  }
+  // CR 101.2, 605.1a (Grand Abolisher): the opponents of the active player can't activate abilities of artifacts, creatures or enchantments, mana abilities included.
+  if (activationLockedByOpponentsPermanent(state, seat, obj)) {
     return `${name}'s activated abilities cannot be activated`;
   }
   if (hasCost(ability, 'tap') && !canTapForMana(state, obj, seat)) {
