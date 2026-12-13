@@ -296,7 +296,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Protection from a color applies its prevention before the other prevention effects of a damage event; CR 616.1 lets the affected player choose the order.
 - Protection from a quality other than colors, card types, creature types, mana values, multicolored and everything is not read.
 - "Target player adds one mana of any color": mana that a spell or ability adds to another player's pool carries no restriction or rider.
-- Granting a static ability for good: only "You can't lose the game" and "your opponents can't win the game"; another static ability, a quoted activated or triggered ability, or a duration ("until end of turn") is not built.
+- Granting a static ability for good: only "You can't lose the game" and "your opponents can't win the game"; another static ability or a duration ("until end of turn") is not built.
 - A sentence that follows a quoted ability in the same ability is not read, except an "Activate ..." or "This ability costs ..." restriction.
 - Backup: a creature with a static ability or a keyword with a parameter printed below the Backup keyword is not supported.
 - "Total mana value" look: the AI takes the cards greedily within the limit; it does not search for the best subset.

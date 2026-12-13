@@ -12,6 +12,7 @@ import {
   SUPERTYPES,
 } from '../characteristics';
 import { FILTERABLE_KEYWORDS, GRANTABLE_KEYWORDS } from './features';
+import { isValidManaSymbol } from './symbols';
 import type {
   Ability,
   Amount,
@@ -1168,6 +1169,24 @@ export function checkFilter(
   }
   if (f.manaValueParity !== undefined && !isOneOf(f.manaValueParity, ['odd', 'even'])) {
     issue(out, `${path}.manaValueParity`, "manaValueParity must be 'odd' or 'even'");
+  }
+  // Urza's Saga (CR 202.1, 107.4a): "with mana cost {0} or {1}": costs of valid mana symbols, none empty.
+  if (f.manaCostOneOf !== undefined) {
+    if (!Array.isArray(f.manaCostOneOf) || f.manaCostOneOf.length === 0) {
+      issue(out, `${path}.manaCostOneOf`, 'manaCostOneOf lists at least one mana cost');
+    } else {
+      f.manaCostOneOf.forEach((cost, i) => {
+        if (!Array.isArray(cost) || cost.length === 0) {
+          issue(out, `${path}.manaCostOneOf[${i}]`, 'a mana cost has at least one symbol');
+        } else {
+          cost.forEach((symbol, j) => {
+            if (!isValidManaSymbol(symbol)) {
+              issue(out, `${path}.manaCostOneOf[${i}][${j}]`, `unknown mana symbol ${symbol}`);
+            }
+          });
+        }
+      });
+    }
   }
   // D-111: power, toughness and mana value comparisons.
   for (const key of ['power', 'toughness', 'manaValue', 'colorCount'] as const) {

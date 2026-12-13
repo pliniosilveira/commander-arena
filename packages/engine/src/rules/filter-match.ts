@@ -95,6 +95,17 @@ function compares(cmp: NumberComparison | undefined, value: number | null | unde
   return value === cmp.value;
 }
 
+/** CR 202.1, 107.4a: whether a mana cost (null: none) is, symbol for symbol and in any order, one of the costs. */
+function hasManaCostOneOf(
+  cost: readonly string[] | null | undefined,
+  costs: readonly (readonly string[])[],
+): boolean {
+  if (cost === null || cost === undefined || cost.length === 0) return false;
+  const key = (symbols: readonly string[]) => [...symbols].sort().join('|');
+  const mine = key(cost);
+  return costs.some((c) => key(c) === mine);
+}
+
 /** Who "you" is and what "other" excludes (`SelectContext` has these two and more). */
 export interface FilterContext {
   readonly controller: SeatId;
@@ -586,6 +597,10 @@ export function matchesFilterWith(
   }
   if (!compares(filter.toughness, d.toughness)) return false;
   if (!compares(filter.manaValue, d.manaValue)) return false;
+  // CR 202.1, 107.4a (Urza's Saga): "with mana cost {0} or {1}": the cost itself, symbol for symbol, in any order; an object with no mana cost has none of them (its mana value of 0 is no cost).
+  if (filter.manaCostOneOf !== undefined && !hasManaCostOneOf(d.manaCost, filter.manaCostOneOf)) {
+    return false;
+  }
   // Twins of Discord (issue 115, CR 202.3): "creatures with mana value of that quality": the mana value now is odd or even (0 is even).
   if (filter.manaValueParity !== undefined) {
     if (d.manaValue === null || d.manaValue === undefined) return false;

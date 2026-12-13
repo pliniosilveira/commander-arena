@@ -2207,6 +2207,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'powerParity',
     // Twins of Discord (issue 115): "mana value of that quality" (`ObjectFilter.manaValueParity`).
     'manaValueParity',
+    // Urza's Saga (CR 202.1): "with mana cost {0} or {1}" (`ObjectFilter.manaCostOneOf`).
+    'manaCostOneOf',
     // D-139: "mana value X" and "whose controller was dealt combat damage by this creature this turn".
     'manaValueX',
     // "With mana value X" in the reflexive ability of "you may pay {X}" (`ObjectFilter.manaValueTriggerAmount`).
@@ -4191,6 +4193,8 @@ export const SELECTOR_KINDS = [
   'powerParity',
   /** "Creatures with mana value of that quality" (Twins of Discord, issue 115, CR 202.3): the engine's `ObjectFilter.manaValueParity`. */
   'manaValueParity',
+  /** "An artifact card with mana cost {0} or {1}" (Urza's Saga, CR 202.1, 107.4a): the engine's `ObjectFilter.manaCostOneOf`. */
+  'manaCostOneOf',
   /** "With mana value X" (CR 202.3, D-139): the engine's `ObjectFilter.manaValueX`. */
   'manaValueX',
   /** "With mana value X" in the reflexive ability of "you may pay {X}" (CR 107.3f, 603.12): the engine's `ObjectFilter.manaValueTriggerAmount`. */
