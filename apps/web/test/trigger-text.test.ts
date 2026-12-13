@@ -301,6 +301,7 @@ const SAMPLES: Record<Trigger['kind'], Trigger> = {
   dealsCombatDamage: { kind: 'dealsCombatDamage', what: { kind: 'this' }, to: 'player' },
   dealsDamage: { kind: 'dealsDamage', what: { kind: 'this' }, to: 'opponent' },
   noncombatDamageDealt: { kind: 'noncombatDamageDealt', by: 'you', to: 'opponent' },
+  sourceDealsDamage: { kind: 'sourceDealsDamage', by: 'you', another: true, exactly: 1 },
   dealtDamageToPlayer: { kind: 'dealtDamageToPlayer', who: 'you' },
   dealtDamage: { kind: 'dealtDamage', what: { kind: 'this' } },
   leavesBattlefield: { kind: 'leavesBattlefield', what: { kind: 'this' } },
@@ -461,6 +462,19 @@ describe('"Whenever a player attacks you" (Mirkwood Trapper, CR 508.1b)', () => 
     ).toBe('Whenever a player attacks you');
     expect(triggerWording({ kind: 'attackBatch', who: 'any', atLeast: 1 }, ctx)).toBe(
       'Whenever one or more creatures attack',
+    );
+  });
+});
+
+describe('sourceDealsDamage (CR 120.2, 603.2c)', () => {
+  test('said with its source, color, amount and batch', () => {
+    expect(
+      say({ kind: 'sourceDealsDamage', by: 'you', another: true, exactly: 1 } as Trigger),
+    ).toBe('Whenever another source you control deals exactly 1 damage to a permanent or player');
+    expect(
+      say({ kind: 'sourceDealsDamage', by: 'you', colors: ['R'], batch: true } as Trigger),
+    ).toBe(
+      'Whenever a red source you control deals damage to one or more permanents and/or players',
     );
   });
 });

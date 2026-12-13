@@ -759,6 +759,8 @@ export interface StackData {
    * (CR 903.8) more +1/+1 counters (`rules/zones.ts`). Absent when none, and for an ability.
    */
   readonly commanderCastCounters?: number;
+  /** The additional +1/+1 counters the permanent this spell becomes enters with from mana with a fixed `counters` rider spent on it (Biophagus, CR 122.6). Absent when none, and for an ability. */
+  readonly manaRiderCounters?: number;
   /**
    * The counters the permanent this spell becomes enters with, from `nextSpellModifier` effects used up as the spell was cast (Yuna, Grand Summoner: "that creature enters with two additional +1/+1
    * counters on it", CR 614.1c, 122.6). Absent when none.
@@ -954,6 +956,11 @@ export interface StackData {
   readonly blighted?: true;
   /** For a spell cast with the optional waterbend of its additional cost paid (CR 118.8): true, which the condition `additionalCostPaid` reads and the cost of the spell counts. Absent otherwise. */
   readonly waterbent?: true;
+  /**
+   * For a spell cast with the optional "remove any number of counters ... costs {2} less for each counter removed this way" of its additional cost (CR 118.8, 601.2f): how many counters the caster
+   * announced and removed, possibly 0 once the question was asked. The cost of the spell counts it (`rules/cast-cost.ts`). Absent before the question is asked and for a spell with no such cost.
+   */
+  readonly countersRemoved?: number;
   /** For a spell cast with the optional collect evidence of its additional cost paid (CR 701.59a, 701.59c): true, which the condition `additionalCostPaid` reads ("if evidence was collected"). Absent otherwise. */
   readonly evidenced?: true;
   /**
@@ -1477,6 +1484,11 @@ export interface CastingContext {
     | 'untap'
     | 'waterbend'
     | 'removeCounters';
+  /**
+   * While a spell's counters are being removed for the cost that lowers it (CR 118.8, 601.2f, `removeCountersReduction`): how many counters are still to come off, the permanent of each asked in
+   * turn (a `choosePermanent` of purpose `removeCountersCost`). Absent otherwise.
+   */
+  readonly countersOwed?: number;
   /** True once the offering question (CR 702.48a) has been asked or settled for this cast, so it is asked once. */
   readonly offeringAsked?: true;
   /**

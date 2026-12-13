@@ -17,6 +17,7 @@ import {
   SUPERTYPES,
   type Supertype,
   type TargetSpec,
+  type TriggerDamagedRecipientSelector,
 } from '@commander-arena/engine';
 import type { IrFilter, IrNoun, IrNounList } from '../ir/types';
 import { isGrantable, keywordKind } from '../rules/keyword/vocabulary';
@@ -183,6 +184,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:manaValueX',
   'selector:controllerDamagedBySource',
   'selector:attackedBy',
+  'selector:triggerDamagedRecipient',
   'selector:hasCounter',
   'selector:nonbasicLandType',
   'selector:noCounter',
@@ -2863,6 +2865,19 @@ export function recipientOf(
     (noun.det === 'target' && noun.filter.player !== undefined);
   if (asPlayer) return playerSelectorOf(noun, ctx);
   return objectSelectorOf(noun, ctx, options);
+}
+
+/**
+ * "That permanent or player" (Ghyrson Starn, CR 120.2, 603.2): the recipient of the damage that caused a `sourceDealsDamage` trigger, the engine's `triggerDamagedRecipient`.
+ */
+export function triggerDamagedRecipientOf(
+  noun: IrNoun,
+  ctx: LowerContext,
+): LowerResult<TriggerDamagedRecipientSelector> {
+  if (noun.det !== 'triggerDamagedRecipient' || !ctx.damagedRecipient) return failure(noun, []);
+  const blocked = gate(noun, ['selector:triggerDamagedRecipient']);
+  if (blocked !== null) return blocked;
+  return { ok: true, value: { kind: 'triggerDamagedRecipient' }, rule: noun.rule };
 }
 
 /**

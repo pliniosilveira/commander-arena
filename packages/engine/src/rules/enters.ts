@@ -166,6 +166,8 @@ export function entersWithCounters(
   rolled = 0,
   /** The option the permanent chose as it entered (`asEntersChoose` of `what` `option`): the kind of counter an `entersWithCounters` with `ofChosenOption` puts on it (Denry Klin). */
   chosenOption: string | null = null,
+  /** The times the controller cast their commanders from the command zone (CR 903.8): what `commanderCasts` reads (The Swarmlord). */
+  commanderCasts = 0,
 ): Record<string, number> {
   let counters: Record<string, number> = { ...base };
   // CR 702.63a (Vanishing): "This permanent enters with N time counters on it"; each instance works separately (CR 702.63c).
@@ -211,7 +213,9 @@ export function entersWithCounters(
                   ? removed * (r.count.times ?? 1)
                   : r.count.kind === 'diceTotalAsEntered'
                     ? rolled
-                    : x * (r.count.times ?? 1);
+                    : r.count.kind === 'commanderCasts'
+                      ? commanderCasts * (r.count.times ?? 1)
+                      : x * (r.count.times ?? 1);
       // CR 614.12a (Denry Klin): "your choice of a +1/+1, first strike, or vigilance counter": the kind the controller chose as it entered.
       const kind = r.ofChosenOption === true ? chosenOption : r.counter;
       if (kind !== null && count > 0) {

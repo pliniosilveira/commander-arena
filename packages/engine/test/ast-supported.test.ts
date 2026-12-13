@@ -517,6 +517,7 @@ describe('supported feature gate', () => {
         'roomFullyUnlocked',
         // D-513: "Whenever you scry".
         'scries',
+        'sourceDealsDamage',
         'state',
         'step',
         // Galadriel group 1: "Whenever you surveil".

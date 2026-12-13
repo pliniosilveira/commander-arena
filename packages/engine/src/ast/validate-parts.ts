@@ -35,6 +35,7 @@ import type {
   ThisWayKind,
   TokenDefinition,
   TokenPreset,
+  TriggerDamagedRecipientSelector,
 } from './types';
 import { COMBAT_STEPS, ZONES } from './types';
 import { type AstIssue, isCount, isOneOf, issue, kindOf, type Out } from './validate-base';
@@ -195,6 +196,8 @@ export interface Scope {
   readonly monstrousX?: boolean;
   /** True in the effect of a triggered ability whose trigger has a player (`triggerPlayer`, D-133). */
   readonly triggerPlayer?: boolean;
+  /** True in the effect of a `sourceDealsDamage` trigger that is not a batch: `triggerDamagedRecipient` names the permanent or player the damage went to (CR 120.2). */
+  readonly triggerDamagedRecipient?: boolean;
   /** True in the effect of a triggered ability whose trigger deals damage (`triggerDamage`, D-133). */
   readonly triggerDamage?: boolean;
   /** True in the effect of a `cycled` trigger: `triggerCycleX` reads the X of the cycling cost (issue 81, Shark Typhoon). */
@@ -2260,6 +2263,15 @@ export function declareTargets(
             "only a slot of a spell's own text (not an ability or a mode) divides the X announced for the spell",
           );
         }
+      } else if (kindOf(spec.divide.total) === 'enteredX') {
+        // CR 107.3m, 601.2d, 603.3d (Broodlord): "When this creature enters, distribute X +1/+1 counters among ...": the X of the spell the permanent came from, read as the trigger goes on the stack.
+        if (!upToEntersX) {
+          issue(
+            out,
+            `${p}.divide.total`,
+            "'enteredX' needs a triggered ability whose trigger is this permanent entering the battlefield",
+          );
+        }
       } else if (kindOf(spec.divide.total) === 'triggerDamage') {
         // CR 603.12, 603.3d: the number paid for a `payAnyAmount` is what its reflexive ability divides.
         if (divideAllowed !== 'paid') {
@@ -3098,11 +3110,22 @@ export const PLAYER_ONLY = [
 ];
 
 export function checkDamageRecipient(
-  to: ObjectSelector | PlayerSelector | AttackedBySelector,
+  to: ObjectSelector | PlayerSelector | AttackedBySelector | TriggerDamagedRecipientSelector,
   path: string,
   scope: Scope,
   out: Out,
 ): void {
+  if (kindOf(to) === 'triggerDamagedRecipient') {
+    // CR 120.2, 603.2 (Ghyrson Starn): "that permanent or player": the recipient of the damage event of a `sourceDealsDamage` trigger that is not a batch.
+    if (scope.triggerDamagedRecipient !== true) {
+      issue(
+        out,
+        path,
+        "'triggerDamagedRecipient' needs a triggered ability whose trigger is sourceDealsDamage and not a batch",
+      );
+    }
+    return;
+  }
   if (kindOf(to) === 'attackedBy') {
     // CR 508.1b (D-139): "the player or planeswalker it's attacking": the attacker is this permanent or the permanent a trigger is about.
     checkDamageSource((to as AttackedBySelector).of, `${path}.of`, scope, out);
@@ -4925,6 +4948,21 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
     }
     return;
   }
+  // CR 122.1, 613.4c (Clamavus): "for each +1/+1 counter on it": plain (+N/+N) only, the counters of one kind (or every kind) on the creature each effect affects.
+  if (amount?.kind === 'countersOnAffected') {
+    if (!plain) {
+      issue(out, path, 'a characteristic-defining ability counts objects, not counters');
+    }
+    const counter = (a as { counter?: unknown }).counter;
+    if (counter !== undefined && (typeof counter !== 'string' || counter.length === 0)) {
+      issue(
+        out,
+        `${path}.counter`,
+        'countersOnAffected names a kind of counter, or none for every kind',
+      );
+    }
+    return;
+  }
   if (amount?.kind === 'commanderManaValue' || amount?.kind === 'commanderCasts') {
     if ((amount as { zones?: unknown }).zones !== undefined) {
       issue(out, path, 'a static power or toughness reads every commander, not those in a zone');
@@ -5265,6 +5303,38 @@ export function checkCost(
           out,
           `${path}.amount`,
           'the total mana value of collect evidence must be a positive integer',
+        );
+      }
+      break;
+    case 'removeCountersReduction':
+      // CR 118.8, 601.2f, 122.1: "you may remove any number of +1/+1 counters from among creatures you control. This spell costs {2} less ...": a kind of counter, the player's own
+      // permanents on the battlefield, and a positive whole number of generic mana for each counter.
+      if (typeof cost.counter !== 'string' || cost.counter === '') {
+        issue(out, `${path}.counter`, 'the kind of counter removed must be named');
+      }
+      if (!isCount(cost.reduction) || cost.reduction < 1) {
+        issue(
+          out,
+          `${path}.reduction`,
+          'the generic mana each counter takes off the cost must be a positive integer',
+        );
+      }
+      checkFilter(cost.among, `${path}.among`, out);
+      if (filterSome(cost.among, (f) => f.controller !== undefined && f.controller !== 'you')) {
+        issue(
+          out,
+          `${path}.among`,
+          'counters are removed only from permanents you control (CR 118.8)',
+        );
+      }
+      if (filterSome(cost.among, (f) => f.zone !== undefined && f.zone !== 'battlefield')) {
+        issue(out, `${path}.among`, 'counters are removed only from permanents on the battlefield');
+      }
+      if (filterSome(cost.among, (f) => f.stackKind !== undefined || f.owner !== undefined)) {
+        issue(
+          out,
+          `${path}.among`,
+          'the permanents are named by type, subtype, color and the like: no stackKind or owner',
         );
       }
       break;
@@ -8796,6 +8866,54 @@ function isDelayedCastBody(e: Effect | undefined, targeted = false): boolean {
 }
 
 /**
+ * The effect `delayedCopy` (CR 603.7, 707.10): a delayed ability that copies the next spell or ability the controller casts or activates. Shared by a spell or ability and by the extra
+ * effects of a mana ability (Magus Lucea Kane).
+ */
+export function checkDelayedCopy(
+  e: Extract<Effect, { readonly kind: 'delayedCopy' }>,
+  path: string,
+  out: Out,
+): void {
+  // CR 603.7, 707.10 (Jaya's Phoenix, Leori, Repeated Reverberation): the spells it waits for are cast spells; an activation, a loyalty one or one of a planeswalker of the chosen type.
+  const casts = e.casts ?? [];
+  if (casts.length === 0 && e.activation === undefined) {
+    issue(out, path, 'a delayed copy waits for a cast or an activation');
+  }
+  casts.forEach((filter, i) => {
+    checkFilter(filter, `${path}.casts[${i}]`, out);
+    if (filter?.stackKind !== 'spell') {
+      issue(out, `${path}.casts[${i}]`, 'a delayed copy waits for spells (stackKind "spell")');
+    }
+  });
+  if (e.activation !== undefined) {
+    if (
+      (e.activation.loyalty !== undefined && e.activation.loyalty !== true) ||
+      (e.activation.ofChosenType !== undefined && e.activation.ofChosenType !== true) ||
+      (e.activation.xCost !== undefined && e.activation.xCost !== true)
+    ) {
+      issue(out, `${path}.activation`, 'loyalty, ofChosenType and xCost are true when present');
+    }
+    if (
+      [e.activation.loyalty, e.activation.ofChosenType, e.activation.xCost].filter(
+        (flag) => flag === true,
+      ).length > 1
+    ) {
+      issue(
+        out,
+        `${path}.activation`,
+        'a delayed copy names a loyalty ability, a type or an {X} cost, not two of them',
+      );
+    }
+  }
+  if (e.count !== undefined && (!Number.isInteger(e.count) || e.count < 1)) {
+    issue(out, `${path}.count`, 'count is a whole number of 1 or more');
+  }
+  if (e.repeat !== undefined && e.repeat !== true) {
+    issue(out, `${path}.repeat`, 'repeat must be true when present');
+  }
+}
+
+/**
  * The effect `delayedCast` (CR 603.7, D-336): creates a delayed triggered ability on the controller's next cast of a spell the filter names. Shared by a spell or ability and by the
  * extra effects of a mana ability (Brass Infiniscope).
  */
@@ -9446,7 +9564,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
         const to = kindOf(e.to);
-        if (PLAYER_ONLY.includes(to) || to === 'giftRecipient' || to === 'attackedBy') {
+        if (
+          PLAYER_ONLY.includes(to) ||
+          to === 'giftRecipient' ||
+          to === 'attackedBy' ||
+          to === 'triggerDamagedRecipient'
+        ) {
           issue(
             out,
             `${path}.trampleExcess`,
@@ -10168,8 +10291,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // CR 508.1d, 611.2a: each creature named attacks the player named in every combat through the end of the next turn of the controller of the effect.
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
-      if (e.duration !== 'untilEndOfYourNextTurn') {
-        issue(out, `${path}.duration`, 'this lasts through the end of your next turn');
+      if (e.duration !== 'untilEndOfYourNextTurn' && e.duration !== 'untilEndOfTurn') {
+        issue(
+          out,
+          `${path}.duration`,
+          'this lasts through the end of your next turn or through the end of this turn',
+        );
       }
       break;
     case 'requireAttackSource':
@@ -11083,41 +11210,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, path, 'a delayed attacker change gives whole numbers of power and toughness');
       }
       break;
-    case 'delayedCopy': {
-      // CR 603.7, 707.10 (Jaya's Phoenix, Leori, Repeated Reverberation): the spells it waits for are cast spells; an activation, a loyalty one or one of a planeswalker of the chosen type.
-      const casts = e.casts ?? [];
-      if (casts.length === 0 && e.activation === undefined) {
-        issue(out, path, 'a delayed copy waits for a cast or an activation');
-      }
-      casts.forEach((filter, i) => {
-        checkFilter(filter, `${path}.casts[${i}]`, out);
-        if (filter?.stackKind !== 'spell') {
-          issue(out, `${path}.casts[${i}]`, 'a delayed copy waits for spells (stackKind "spell")');
-        }
-      });
-      if (e.activation !== undefined) {
-        if (
-          (e.activation.loyalty !== undefined && e.activation.loyalty !== true) ||
-          (e.activation.ofChosenType !== undefined && e.activation.ofChosenType !== true)
-        ) {
-          issue(out, `${path}.activation`, 'loyalty and ofChosenType are true when present');
-        }
-        if (e.activation.loyalty === true && e.activation.ofChosenType === true) {
-          issue(
-            out,
-            `${path}.activation`,
-            'a delayed copy names a loyalty ability or a type, not both',
-          );
-        }
-      }
-      if (e.count !== undefined && (!Number.isInteger(e.count) || e.count < 1)) {
-        issue(out, `${path}.count`, 'count is a whole number of 1 or more');
-      }
-      if (e.repeat !== undefined && e.repeat !== true) {
-        issue(out, `${path}.repeat`, 'repeat must be true when present');
-      }
+    case 'delayedCopy':
+      checkDelayedCopy(e, path, out);
       break;
-    }
     case 'spellGainsKeyword':
       // CR 702.44a, 702.44d: the spell whose casting caused the trigger (a `castSpell` trigger or a `delayedCast`) gains Sunburst, and nothing else.
       if (kindOf(e.spell) === 'triggerSubject') {
@@ -12277,6 +12372,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
               issue(out, `${at}.ifSubtype`, 'ifSubtype does not go with ifType');
             }
           }
+          // The First Tyrannic War (CR 107.3, 614.1c): "if its mana cost contains {X}".
+          if (w?.ifXInManaCost !== undefined) {
+            if (w.ifXInManaCost !== true)
+              issue(out, `${at}.ifXInManaCost`, 'ifXInManaCost must be true');
+            if (w.ifType !== undefined || w.ifSubtype !== undefined) {
+              issue(
+                out,
+                `${at}.ifXInManaCost`,
+                'ifXInManaCost does not go with ifType or ifSubtype',
+              );
+            }
+          }
           // Gilraen (CR 122.6): more kinds of counter it enters with, each named once and not the first kind.
           const names = [w?.counter, ...(w?.also ?? []).map((a) => a?.counter)];
           (w?.also ?? []).forEach((a, j) => {
@@ -12586,6 +12693,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             }
             if (each.ifType !== undefined) {
               issue(out, `${at}.ifSubtype`, 'ifSubtype does not go with ifType');
+            }
+          }
+          // The First Tyrannic War (CR 107.3, 614.1c): "if its mana cost contains {X}", in place of a card type or a subtype.
+          if (each?.ifXInManaCost !== undefined) {
+            if (each.ifXInManaCost !== true)
+              issue(out, `${at}.ifXInManaCost`, 'ifXInManaCost must be true');
+            if (each.ifType !== undefined || each.ifSubtype !== undefined) {
+              issue(
+                out,
+                `${at}.ifXInManaCost`,
+                'ifXInManaCost does not go with ifType or ifSubtype',
+              );
             }
           }
         });

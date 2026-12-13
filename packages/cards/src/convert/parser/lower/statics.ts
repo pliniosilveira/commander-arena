@@ -651,6 +651,20 @@ function effectOf(
         power: effect.power ? { kind: 'colorsOfAffected' } : 0,
         toughness: effect.toughness ? { kind: 'colorsOfAffected' } : 0,
       });
+    case 'ptCountersOnAffected': {
+      // CR 122.1, 613.4c (Clamavus): +1 for each counter of the kind on the creature each effect affects, worked out as the characteristics are; only a group has "it" for each member.
+      if (subject.kind !== 'filter') return failure(at);
+      const counters =
+        effect.counter === undefined
+          ? ({ kind: 'countersOnAffected' } as const)
+          : ({ kind: 'countersOnAffected', counter: effect.counter } as const);
+      return ok({
+        kind: 'modifyPt',
+        subject,
+        power: effect.power ? counters : 0,
+        toughness: effect.toughness ? counters : 0,
+      });
+    }
     case 'ptTimesAttacked':
       // CR 508.1, 613.4c (stage P41, D-188): +1 for each time the creature affected has attacked this turn, read from the turn log as it is looked at.
       return ok({
@@ -947,6 +961,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:modifyPt', 'amount:unspentMana'];
     case 'ptCountersOnSource':
       return ['static:modifyPt', 'amount:countersOnSource'];
+    case 'ptCountersOnAffected':
+      return ['static:modifyPt', 'amount:countersOnAffected'];
     case 'loseAllAbilities':
       return ['static:loseAllAbilities'];
     case 'loseCreatureTypes':
@@ -1008,6 +1024,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return playRuleNeeds(effect);
     case 'additionalCost':
     case 'optionalSacrificeCopies':
+    case 'optionalRemoveCountersReduction':
     case 'freeCast':
     case 'lifeAlternative':
     case 'manaAlternative':

@@ -5,6 +5,7 @@
 import type { ChooseXDecision } from '@commander-arena/engine';
 import { unlessCostText } from '../../game/cost-text';
 import { repeatedCost } from '../../game/dinosaurs-text';
+import { amongWhat } from '../../game/remove-counters-cost-text';
 
 type Range = Pick<ChooseXDecision, 'min' | 'max'>;
 
@@ -21,6 +22,11 @@ export function isReplicate(d: Partial<Pick<ChooseXDecision, 'purpose'>>): boole
 /** True for the number of times a Squad cost is paid (CR 702.157a), asked like a Multikicker. */
 export function isSquad(d: Partial<Pick<ChooseXDecision, 'purpose'>>): boolean {
   return d.purpose === 'squad';
+}
+
+/** True for the number of counters removed to lower the cost of a spell (CR 118.8, 601.2f: "you may remove any number of +1/+1 counters ... costs {2} less for each"), asked like a Multikicker. */
+export function isRemoveCountersReduction(d: Partial<Pick<ChooseXDecision, 'purpose'>>): boolean {
+  return d.purpose === 'removeCountersReduction';
 }
 
 /** True for "you may pay any amount of {R}" (CR 118.1, D-151): how many times to pay one symbol, from 0, with no way back. */
@@ -44,6 +50,7 @@ export function isCount(d: Partial<Pick<ChooseXDecision, 'purpose'>>): boolean {
     isMultikicker(d) ||
     isReplicate(d) ||
     isSquad(d) ||
+    isRemoveCountersReduction(d) ||
     isPayAnyAmount(d) ||
     isDrawUpTo(d) ||
     isChooseNumber(d)
@@ -147,6 +154,7 @@ export function xPrompt(
   if (isMultikicker(d)) return multikickerPrompt(d);
   if (isReplicate(d)) return replicatePrompt(d);
   if (isSquad(d)) return squadPrompt(d);
+  if (isRemoveCountersReduction(d)) return removeCountersPrompt({ ...d, min: d.min ?? 0 });
   if (isPayAnyAmount(d)) return payAmountPrompt(d);
   if (isDrawUpTo(d)) return drawUpToPrompt(d);
   if (isChooseNumber(d)) return chooseNumberPrompt({ ...d, min: d.min ?? 0 });
@@ -249,6 +257,34 @@ export function squadPrompt(d: Pick<ChooseXDecision, 'cost' | 'max'>): string {
 export function squadButtonText(times: number): string {
   if (times <= 0) return "Don't pay squad";
   return times === 1 ? 'Pay squad once' : `Pay squad ${times} times`;
+}
+
+/** The cost of a removeCountersReduction decision, or null when the decision names none. */
+function removalCostOf(d: Pick<ChooseXDecision, 'cost'>) {
+  const cost = d.cost?.find((c) => c.kind === 'removeCountersReduction');
+  return cost?.kind === 'removeCountersReduction' ? cost : null;
+}
+
+/** "Remove +1/+1 counters from among creatures you control to lower the cost? Each counter takes {2} off. You can remove 1 to 3." (CR 118.8, 601.2f). */
+export function removeCountersPrompt(
+  d: Pick<ChooseXDecision, 'cost' | 'min' | 'max' | 'sourceName'>,
+): string {
+  const cost = removalCostOf(d);
+  const range = d.min === d.max ? `${d.max}` : `${d.min} to ${d.max}`;
+  if (cost === null) return `${d.sourceName}: how many counters to remove? (${range})`;
+  return `${d.sourceName}: remove ${cost.counter} counters from among ${amongWhat(cost.among)}? Each one takes {${cost.reduction}} off its cost, never the colored mana. You can remove ${range}.`;
+}
+
+/** "Remove no counters", "Remove 1 counter", "Remove 3 counters": the confirm button of that question. */
+export function removeCountersButtonText(times: number): string {
+  if (times <= 0) return 'Remove no counters';
+  return times === 1 ? 'Remove 1 counter' : `Remove ${times} counters`;
+}
+
+/** What `times` counters take off the cost: "{4} less"; "" for none. */
+export function removeCountersCostAt(d: Pick<ChooseXDecision, 'cost'>, times: number): string {
+  const cost = removalCostOf(d);
+  return cost === null || times <= 0 ? '' : `{${cost.reduction * times}} less`;
 }
 
 /** The symbols of the cost paid each time: `['R']` for "any amount of {R}"; none when the decision names no cost. */

@@ -257,6 +257,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'moveBeneathTop',
     // CR 122.6, 614.1c (Grave Endeavor): "... to the battlefield with a number of +1/+1 counters on it equal to that result" (`moveToZone.withCountersAmount`).
     'moveWithCountersAmount',
+    // The First Tyrannic War (CR 107.3, 614.1c): "If its mana cost contains {X}, it enters with a number of +1/+1 counters on it" (`CountersAmount.ifXInManaCost`).
+    'moveWithCountersIfX',
     // Issue 103: "You may put a commander you own from the command zone onto the battlefield." (`ChooseSelector` of cards in the command zone).
     'chooseFromCommandZone',
     // Ahoy Mateys deck, group 3 (Zara): "You may put a creature card from defending player's hand onto the battlefield" (`ChooseSelector.fromHandOf`).
@@ -414,6 +416,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'optionalWaterbend',
     // "As an additional cost to cast this spell, you may collect evidence 8" (`Cost` `collectEvidence` with `optional`, CR 701.59a, 118.8): asked as the spell is cast, exiles cards of the graveyard with total mana value 8 or greater.
     'optionalCollectEvidence',
+    // "As an additional cost to cast this spell, you may remove any number of +1/+1 counters from among creatures you control. This spell costs {2} less to cast for each counter removed this way" (`Cost` `removeCountersReduction`, CR 118.8, 601.2f, 122.1).
+    'optionalRemoveCountersReduction',
     // "Waterbend {6}: Draw a card." (`Cost` `waterbend` without `optional` in an activated ability, CR 701.67a, 602.2b): asked as the ability is activated, taps artifacts and creatures for its generic mana.
     'activatedWaterbend',
     // D-583: "{T}, Sacrifice one or more artifacts: ..." (`Cost` `sacrifice` with `anyNumber` and `atLeastOne` in an activated ability, CR 602.2b, 701.21a).
@@ -1046,6 +1050,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'leavesBattlefield',
     // D-333: "Whenever a source you control deals noncombat damage to an opponent".
     'noncombatDamageDealt',
+    // CR 120.2, 603.2c: "Whenever another source you control deals exactly 1 damage to a permanent or player" (Ghyrson Starn), "a red source you control deals damage to one or more permanents and/or players" (The Red Terror).
+    'sourceDealsDamage',
     // CR 120.2: "Whenever you're dealt damage" (Sun Droplet).
     'dealtDamageToPlayer',
     // CR 615.6: "Whenever damage that would be dealt to you is prevented" (Selfless Squire).
@@ -1588,6 +1594,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'gainLife',
     'gainRad',
     'delayedCast',
+    // Magus Lucea Kane (CR 603.7, 605.1a, 707.10): "When you next cast a spell with {X} in its mana cost or activate an ability with {X} in its activation cost this turn, copy that spell or ability."
+    'delayedCopy',
     'conditional',
   ],
   // Selvala, Explorer Returned (issue 128, CR 605.1a): the extra effects of a `byEffects` production only (validate-mana.ts `checkByEffectsAlso` limits them further).
@@ -1699,6 +1707,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'waterbend',
     // CR 701.59a: "you may collect evidence 8", the optional additional cost of a spell (never the cost of an ability: `supported.ts`).
     'collectEvidence',
+    // CR 118.8, 601.2f: "you may remove any number of +1/+1 counters from among creatures you control. This spell costs {2} less to cast for each counter removed this way", the optional additional cost of a spell that lowers its total cost.
+    'removeCountersReduction',
     // CR 701.26b: "Untap two tapped creatures you control" as the cost of an activated ability.
     'untapPermanents',
     // D-139: "Put a page counter on this artifact" and "Return an artifact you control to its owner's hand" as costs.
@@ -2184,6 +2194,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'controllerDamagedBySource',
     // D-139: "the player or planeswalker it's attacking" (`dealDamage.to` `attackedBy`).
     'attackedBy',
+    // CR 120.2, 603.2: "deals 2 damage to that permanent or player" (`dealDamage.to` `triggerDamagedRecipient`).
+    'triggerDamagedRecipient',
     // D-145: "with a counter on it" (`ObjectFilter.hasCounter`), "target commander" (`ObjectFilter.commander`).
     'hasCounter',
     // CR 205.3i (Wonderscape Sage): "a nonbasic land type" (`ObjectFilter.nonbasicLandType`).
@@ -2841,6 +2853,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'unspentMana',
     // CR 122.1: "for each unity counter on this enchantment" (a static ability's +N/+N).
     'countersOnSource',
+    // CR 122.1 (Clamavus): "for each +1/+1 counter on it" of each creature a group static ability affects (a static ability's +N/+N).
+    'countersOnAffected',
     // CR 119.1, 903.7 (Anya, Merciless Angel): "for each opponent whose life total is less than half their starting life total" (a static ability's +N/+N).
     'opponentsBelowHalfStartingLife',
     // CR 104.3, 800.4a (Rampant Frogantua): "for each player who has lost the game" (a static ability's +N/+N).
@@ -3085,6 +3099,8 @@ export const GRANTABLE_KEYWORDS: readonly Keyword['kind'][] = [
   'persist',
   // CR 702.101a, 702.101b (Extort): "Other creatures you control have extort"; each instance granted is a triggered ability of its own, like afflict's.
   'extort',
+  // CR 702.100a (Evolve): "Other creatures you control have evolve"; each instance granted is a triggered ability of its own (Scryfall ruling 2022-10-07: multiple instances trigger separately).
+  'evolve',
 ];
 
 /** Keyword kinds an object filter can test. Toxic is parameterized but filters only on its presence. */
@@ -3345,6 +3361,8 @@ export const ABILITY_FEATURES = [
   'moveBeneathTop',
   /** "Return a creature card from your graveyard to the battlefield with a number of +1/+1 counters on it equal to that result" (Grave Endeavor, CR 122.6, 614.1c): the engine's `moveToZone.withCountersAmount`. */
   'moveWithCountersAmount',
+  /** "If its mana cost contains {X}, it enters with a number of +1/+1 counters on it" (The First Tyrannic War, CR 107.3, 614.1c): the engine's `CountersAmount.ifXInManaCost` of `moveToZone.withCountersAmount`. */
+  'moveWithCountersIfX',
   /** "You may put a commander you own from the command zone onto the battlefield" (issue 103, CR 903.3, 608.2d): a `ChooseSelector` of the cards of the command zone of the controller. */
   'chooseFromCommandZone',
   /** "You may put a creature card from defending player's hand onto the battlefield" (Zara, CR 608.2d, 402.3): the engine's `ChooseSelector.fromHandOf` of a `moveToZone` onto the battlefield. */
@@ -3501,6 +3519,8 @@ export const ABILITY_FEATURES = [
   'optionalWaterbend',
   /** "As an additional cost to cast this spell, you may collect evidence 8" (CR 701.59a, 118.8, 601.2b): a `collectEvidence` cost with `optional` in a face's `additionalCosts`, asked as the spell is cast; `additionalCostPaid` reads it ("if evidence was collected", CR 701.59c). */
   'optionalCollectEvidence',
+  /** "As an additional cost to cast this spell, you may remove any number of +1/+1 counters from among creatures you control. This spell costs {2} less to cast for each counter removed this way" (CR 118.8, 601.2b, 601.2f, 122.1): a `removeCountersReduction` cost in a face's `additionalCosts`, announced as the spell is cast (a `chooseX` of purpose `removeCountersReduction`), each counter removed taking generic mana off the total cost. */
+  'optionalRemoveCountersReduction',
   /** "Waterbend {6}: Draw a card." (CR 701.67a, 602.2b): a `waterbend` cost without `optional` in an activated ability, whose generic mana the activator may pay by tapping untapped artifacts and creatures (a `choosePermanent` of purpose `waterbendCost`). */
   'activatedWaterbend',
   /** "{T}, Sacrifice one or more artifacts: ..." (D-583, CR 602.2b, 701.21a, 118.3): a `sacrifice` cost with `anyNumber` and `atLeastOne` in an activated ability, chosen as the cost is paid; `sacrificedAsCost` counts what was sacrificed. */
@@ -4151,6 +4171,8 @@ export const SELECTOR_KINDS = [
   'controllerDamagedBySource',
   /** "Deals X damage to the player or planeswalker it's attacking" (CR 508.1b, D-139): the engine's `dealDamage.to` `attackedBy`. */
   'attackedBy',
+  /** "Deals 2 damage to that permanent or player" (CR 120.2, 603.2, Ghyrson Starn): the engine's `dealDamage.to` `triggerDamagedRecipient`. */
+  'triggerDamagedRecipient',
   /** "A creature with a counter on it" (CR 122.1, D-145): the engine's `ObjectFilter.hasCounter`. */
   'hasCounter',
   /** "That land had a nonbasic land type" (CR 205.3i, 305.6): the engine's `ObjectFilter.nonbasicLandType`. */
@@ -4880,6 +4902,8 @@ export const AMOUNT_KINDS = [
   'unspentMana',
   /** "For each unity counter on this enchantment" (CR 122.1, 613.4c): the engine's `countersOnSource`, a static ability's +N/+N. */
   'countersOnSource',
+  /** "For each +1/+1 counter on it" of each creature a static ability affects (CR 122.1, 613.4c, Clamavus): the engine's `countersOnAffected`, a static ability's +N/+N. */
+  'countersOnAffected',
   /** "For each opponent whose life total is less than half their starting life total" (CR 119.1, 903.7): the engine's `opponentsBelowHalfStartingLife`, a static ability's +N/+N. */
   'opponentsBelowHalfStartingLife',
   /** "For each player who has lost the game" (CR 104.3, 800.4a): the engine's `playersLost`, a static ability's +N/+N. */
@@ -5185,6 +5209,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   moveRestToBottomRandom: true,
   moveBeneathTop: true,
   moveWithCountersAmount: true,
+  moveWithCountersIfX: true,
   chooseFromCommandZone: true,
   chooseFromDefendersHand: true,
   targetChosenByControllerOf: true,
@@ -5263,6 +5288,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   optionalGraveyardExile: true,
   optionalWaterbend: true,
   optionalCollectEvidence: true,
+  optionalRemoveCountersReduction: true,
   activatedWaterbend: true,
   sacrificeOneOrMore: true,
   sacrificeEach: true,
@@ -5634,6 +5660,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   dealsCombatDamage: true,
   dealsDamage: true,
   noncombatDamageDealt: true,
+  sourceDealsDamage: true,
   dealtDamageToPlayer: true,
   damageToPlayerPrevented: true,
   dealtDamage: true,
@@ -5958,6 +5985,7 @@ const COST_TABLE: KindTable<Cost['kind']> = {
   blight: true,
   waterbend: true,
   collectEvidence: true,
+  removeCountersReduction: true,
   exileFromGraveyard: true,
   putLinkedExileInGraveyard: true,
   putOpponentExileInGraveyard: true,

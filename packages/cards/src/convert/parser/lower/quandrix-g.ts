@@ -28,9 +28,13 @@ export const DISTRIBUTE_COUNTERS: Lowering<IrClause, Effects> = {
     }
     // Numa, Joraga Chieftain (CR 603.12, 603.3d): in the reflexive ability of "you may pay {X}{X}" the X is the number paid, and the ability divides it as it goes on the stack.
     const reflexivePaid = ctx.owner === 'ability' && ctx.payXReflexive && count.kind === 'x';
+    // Broodlord (CR 107.3m, 603.3d): in the enters trigger of the permanent itself, X is the X of the spell it came from, and the ability divides it as it goes on the stack.
+    const enteredX = ctx.owner === 'ability' && ctx.entersX && count.kind === 'x';
     // Verdurous Gearhulk (CR 601.2d, 603.3d): a triggered ability divides a fixed number as it is put on the stack; the X an ability has is not announced, so it stays refused.
     const fixedInAbility = ctx.owner === 'ability' && count.kind === 'number';
-    if (ctx.owner !== 'spell' && !reflexivePaid && !fixedInAbility) return failure(clause);
+    if (ctx.owner !== 'spell' && !reflexivePaid && !enteredX && !fixedInAbility) {
+      return failure(clause);
+    }
     // Biogenic Upgrade (CR 701.10): ", then double the number of +1/+1 counters on each of those creatures" is of the kind just distributed.
     const doubled = arg(clause, 'doubled');
     if (

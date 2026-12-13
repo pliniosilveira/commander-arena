@@ -828,6 +828,18 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       }
       return `Whenever ${source} deals noncombat damage to ${trigger.to === 'opponent' ? 'an opponent' : 'a player'}`;
     }
+    case 'sourceDealsDamage': {
+      // CR 120.2, 603.2c (Ghyrson Starn, The Red Terror): "Whenever another source you control deals exactly 1 damage to a permanent or player".
+      const color =
+        trigger.colors?.length === 1 ? (COLOR_NAMES[trigger.colors[0] ?? ''] ?? null) : null;
+      if (trigger.colors !== undefined && color === null) return null;
+      const source = `${trigger.another === true ? 'another' : 'a'} ${color === null ? '' : `${color} `}source you control`;
+      if (trigger.batch === true) {
+        return `Whenever ${source} deals damage to one or more permanents and/or players`;
+      }
+      const amount = trigger.exactly === undefined ? '' : `exactly ${trigger.exactly} `;
+      return `Whenever ${source} deals ${amount}damage to a permanent or player`;
+    }
     case 'castSpell': {
       // CR 601.2i, 603.2 (D-183): the spell's own ability, "When you cast this spell".
       if (trigger.self === true) return 'When you cast this spell';

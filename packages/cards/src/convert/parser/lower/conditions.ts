@@ -1612,6 +1612,7 @@ export function lowerCondition(
         ...(test.subtypes === undefined ? {} : { subtypes: [...test.subtypes] }),
         ...(test.token === undefined ? {} : { token: test.token }),
         ...(test.other === true ? { other: true as const } : {}),
+        ...(test.opponent === true ? { opponent: true as const } : {}),
       });
     }
     case 'hadCounters':
@@ -1685,6 +1686,19 @@ export function lowerCondition(
       // destroyed (an indestructible one, or one a regeneration shield saved, is not counted); the sentence that offers the destroy checks that the permanents it names are creatures.
       const blocked = missingFeatures(['condition:thisWayAtLeast']);
       if (blocked.length > 0) return failure(c, blocked);
+      // "If an artifact is destroyed this way" (Acolyte Hybrid): the engine counts every permanent the destroy destroyed, so the text may only name targets of that one type (anything
+      // else is refused, never guessed).
+      if (test.type !== undefined) {
+        const targets = ctx?.targets ?? [];
+        if (
+          targets.length === 0 ||
+          !targets.every(
+            (t) => t.what.kind === 'object' && t.what.filter.types?.join() === test.type,
+          )
+        ) {
+          return failure(c, []);
+        }
+      }
       return ok({ kind: 'thisWayAtLeast', what: 'destroyed', count: 1 });
     }
     case 'diesThisWay': {

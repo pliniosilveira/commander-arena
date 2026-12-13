@@ -256,6 +256,7 @@ import { SYNTHETIC_SLIVER_B_LIST } from './synthetic-sliver-b';
 import { SYNTHETIC_SLIVER_C_LIST } from './synthetic-sliver-c';
 import { SYNTHETIC_SNOW_LIST } from './synthetic-snow';
 import { SYNTHETIC_SOULBOND_LIST } from './synthetic-soulbond';
+import { SYNTHETIC_SOURCE_DAMAGE_LIST } from './synthetic-source-damage';
 import { SYNTHETIC_SPELL_GAINS_LIST } from './synthetic-spell-gains';
 import { SYNTHETIC_SQUIRREL_G1_LIST } from './synthetic-squirrel-g1';
 import { SYNTHETIC_STATICS_ARTIFACTS_LIST } from './synthetic-statics-artifacts';
@@ -674,6 +675,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_NIV_PRIMITIVES_LIST,
   ...SYNTHETIC_HOSTS_MISC_LIST,
   ...SYNTHETIC_NIV_DRAW_LIST,
+  ...SYNTHETIC_SOURCE_DAMAGE_LIST,
   ...SYNTHETIC_SUBJECT_LIST,
   ...SYNTHETIC_MASS_LIST,
   ...SYNTHETIC_GREATEST_LIST,

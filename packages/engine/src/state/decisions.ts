@@ -534,8 +534,8 @@ export interface ChoosePermanentDecision extends DecisionBase {
    * an activated ability that puts -1/-1 counters on a creature the player controls ("Blight 1"), always `forCost`: `legal` are the creatures they control that can
    * have the counters put on them, `min` and `max` are 1. `'untapCost'` (CR 701.26b): the cost of an activated ability that untaps tapped permanents ("Untap two
    * tapped creatures you control"), always `forCost`: `legal` are the tapped permanents the player controls that match, `min` and `max` the number to untap.
-   * `'removeCountersCost'` (CR 118.3, 122.1): the cost of an activated ability that removes counters "from among" permanents ("Remove two +1/+1 counters from among creatures you control"),
-   * always `forCost`: `legal` are the permanents the player controls that match and have a counter of the kind, `min` and `max` are 1 (one counter at a time).
+   * `'removeCountersCost'` (CR 118.3, 122.1): the cost of an activated ability that removes counters "from among" permanents ("Remove two +1/+1 counters from among creatures you control"), or the
+   * counters a spell's additional cost removes to lower its cost (`removeCountersReduction`), always `forCost`: `legal` are the permanents the player controls that match and have a counter of the kind, `min` and `max` are 1 (one counter at a time).
    * `'exileCost'` (Primordial Mist, CR 118.3, 406.3): the cost of an activated ability that exiles a permanent the player controls ("Exile a face-down permanent you control face up"),
    * always `forCost`: `legal` are the permanents the player controls that match, `min` and `max` are 1.
    */
@@ -1620,6 +1620,8 @@ export interface ChooseXDecision extends DecisionBase {
     | 'replicate'
     // CR 702.157a: the number of times the squad cost is paid, asked after the replicate question.
     | 'squad'
+    // CR 118.8, 601.2f: how many counters to remove from among the permanents the cost names ("you may remove any number of +1/+1 counters from among creatures you control. This spell costs {2} less to cast for each counter removed this way"), from `min` (the fewest that leave the cost payable) to `max` (the counters there are); `cost` is that cost.
+    | 'removeCountersReduction'
     | 'payAnyAmount'
     | 'drawUpTo'
     // "Choose a number between 0 and 10" (CR 608.2d): asked while a spell or ability resolves, from `min` to `max`, with no way back.

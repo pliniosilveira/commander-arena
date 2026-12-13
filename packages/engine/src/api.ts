@@ -47,6 +47,8 @@ import {
   answerOffspring,
   answerPayment,
   answerPayOptions,
+  answerRemoveCountersChoice,
+  answerRemoveCountersFrom,
   answerReplicas,
   answerSquads,
   answerTargets,
@@ -1382,7 +1384,12 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
           : answerBlight(state, action.objects);
       }
       // CR 118.3, 122.1: the permanent a counter is removed from to pay "Remove two +1/+1 counters from among creatures you control".
-      if (d.purpose === 'removeCountersCost') return answerRemoveCounters(state, action.objects);
+      // CR 118.8, 601.2f: or the permanent a counter comes off for a spell's additional cost that lowers its cost (asked as the spell is cast).
+      if (d.purpose === 'removeCountersCost') {
+        return state.casting?.activation == null
+          ? answerRemoveCountersFrom(state, action.objects)
+          : answerRemoveCounters(state, action.objects);
+      }
       // CR 701.67a: the artifacts and creatures tapped for the generic mana of a waterbend cost.
       if (d.purpose === 'waterbendCost') return answerWaterbend(state, action.objects);
       // CR 701.26b: the permanents untapped to pay "Untap two tapped creatures you control".
@@ -1587,6 +1594,10 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
       if (d.purpose === 'replicate') return answerReplicas(state, action.value);
       // CR 702.157a: the count of Squad is asked the same way.
       if (d.purpose === 'squad') return answerSquads(state, action.value);
+      // CR 118.8, 601.2f: how many counters to remove to lower the cost of the spell.
+      if (d.purpose === 'removeCountersReduction') {
+        return answerRemoveCountersChoice(state, action.value);
+      }
       return answerX(state, action.value);
     }
     case 'chooseModes': {

@@ -12,7 +12,7 @@ import type { Effect, ObjectSelector, PlayerSelector } from '../ast/types';
 import type { ObjectId } from '../ids';
 import type { DamageRecipient } from '../state/combat-types';
 import type { GameEvent } from '../state/events';
-import { opponentsOf } from '../state/ops';
+import { getSeat, opponentsOf } from '../state/ops';
 import type { ChosenTarget, GameObject, GameState, ResolutionContext } from '../state/types';
 import { pickRandom } from './attack-random-opponent';
 import { controllerOf } from './control';
@@ -79,6 +79,23 @@ export function runDealDamage(
       target.kind === 'player'
         ? { kind: 'player', seat: target.seat }
         : { kind: 'object', id: target.object };
+    const r = dealDamageAsking(state, damageSource, to, amount, false, flow);
+    return r.kind === 'asked' ? asking(state, r) : done(r.state, r.events);
+  }
+  if (effect.to.kind === 'triggerDamagedRecipient') {
+    // CR 120.2, 603.2, 608.2b (Ghyrson Starn): "that permanent or player": whatever the damage that caused the trigger was dealt to. A permanent that has left the battlefield, or a
+    // player who has left the game, is dealt nothing.
+    const player = ctx.triggerPlayer;
+    const object = ctx.triggerSubject;
+    const to: DamageRecipient | null =
+      object !== undefined
+        ? state.objects[object]?.zone === 'battlefield'
+          ? { kind: 'object', id: object }
+          : null
+        : player !== undefined && !getSeat(state, player).hasLost
+          ? { kind: 'player', seat: player }
+          : null;
+    if (to === null) return done(state);
     const r = dealDamageAsking(state, damageSource, to, amount, false, flow);
     return r.kind === 'asked' ? asking(state, r) : done(r.state, r.events);
   }

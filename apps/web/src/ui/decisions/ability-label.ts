@@ -21,6 +21,7 @@ import type {
   StackAbility,
   TargetSpec,
   Trigger,
+  TriggerDamagedRecipientSelector,
 } from '@commander-arena/engine';
 import {
   amountPhrase,
@@ -556,7 +557,7 @@ function graveyardsText(filter: ObjectFilter): string | null {
 
 /** The recipient of damage: an object selector or a player selector. */
 function recipientText(
-  to: ObjectSelector | PlayerSelector | AttackedBySelector,
+  to: ObjectSelector | PlayerSelector | AttackedBySelector | TriggerDamagedRecipientSelector,
   ability: WithTargets,
   self: string,
 ): string {
@@ -600,6 +601,9 @@ function recipientText(
       return 'the enchanted player';
     case 'chosenPlayer':
       return 'that player';
+    case 'triggerDamagedRecipient':
+      // CR 120.2, 603.2 (Ghyrson Starn): what the damage that caused the trigger went to.
+      return 'that permanent or player';
     case 'attackedBy':
       // D-139 (CR 508.1b): "the player or planeswalker it's attacking".
       return "the player or planeswalker it's attacking";

@@ -175,6 +175,8 @@ describe('GRANTABLE_KEYWORDS is exported for the parser', () => {
         'prowess',
         // Pontiff of Blight (CR 702.101b): each instance granted triggers separately.
         'extort',
+        // Tyranid Prime: each instance of evolve granted triggers separately.
+        'evolve',
         // D-185: riot, given to a group by a static ability and read as a permanent enters (an effect or an attached host cannot give it).
         'riot',
         // CR 702.98a: unleash, given to a group by a static ability and read as a permanent enters, like riot.

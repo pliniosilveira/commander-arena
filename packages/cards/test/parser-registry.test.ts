@@ -1086,6 +1086,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'restriction.x-not-zero': permanent((e) => `{X}{G}: Draw a card. ${e}`),
   'restriction.cost-reduced-by': permanent((e) => `{4}: Draw a card. ${e}`),
   'noun.attacked-by-it': permanent((e) => `Whenever ~ attacks, ~ deals 1 damage to ${e}.`),
+  'noun.that-permanent-or-player': permanent(
+    (e) =>
+      `Whenever another source you control deals damage to a permanent or player, ~ deals 1 damage to ${e}.`,
+  ),
   'noun.all-they-control': spell((e) => `Each player sacrifices ${e}.`),
   'static.cast-as-though-flash': asIs,
   'static.linked-exile': asIs,
@@ -1179,6 +1183,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.players-cant-activate-loyalty-abilities': asIs,
   // Sludge Monster: the line stands alone.
   'static.group-loses-abilities-base-pt': asIs,
+  // Toxicrene: the line stands alone.
+  'static.group-has-mana-ability-and-loses-others': asIs,
   // Curse of Conformity: the line stands alone.
   'static.group-base-pt-loses-creature-types': asIs,
   'static.opponent-search-top-only': asIs,
@@ -1889,6 +1895,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.n-or-more-attack-a-player': whenever,
   'trigger.you-attack-player-with-one-or-more': whenever,
   'static.pt-counters-on-source': asIs,
+  'static.pt-counters-on-affected': asIs,
   'condition.not-declared-attacker': permanent(
     (e) => `Whenever a creature becomes tapped, if ${e}, you gain 1 life.`,
   ),
@@ -2077,6 +2084,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.same-name-goaded': asIs,
   'static.power-less-goaded': asIs,
   'trigger.noncombat-damage': whenever,
+  'trigger.your-source-deals-damage': whenever,
   'trigger.source-deals-damage-at-least': whenever,
   'trigger.player-dealt-damage': whenever,
   'trigger.damage-to-player-prevented': whenever,
@@ -2147,6 +2155,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.auras-equipment-modified': spell((e) => `${cap(e)} gain hexproof until end of turn.`),
   // Stage P64 (D-217): the nouns, effects and conditions of the Vraska EDHREC deck's second group.
   'noun.token-permanents': permanent((e) => `${cap(e)} have haste.`),
+  // Deathleaper, Terror Weapon: "Creatures you control that entered this turn have double strike."
+  'noun.permanents-entered-this-turn': permanent((e) => `${cap(e)} have double strike.`),
   // D-369: "Zombie tokens you control".
   'noun.subtype-token-permanents': permanent((e) => `${cap(e)} have haste.`),
   // Arterial Alchemy: "Blood tokens you control" is the group of the Equipment kit.
@@ -2481,6 +2491,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   // Issue 241 (Opal Palace).
   'effect.mana-rider-counters-commander': permanent((e) => `{T}: Add {G}. ${cap(e)}.`),
+  'effect.mana-rider-creature-counter': permanent((e) => `{T}: Add {G}. ${cap(e)}.`),
+  // Magus Lucea Kane: the delayed copy a mana ability creates (the sentence ends with its own sentence about new targets).
+  'effect.next-x-cast-or-activation-copy': permanent((e) => `{T}: Add {C}{C}. ${cap(e)}.`),
   'amount.damage-dealt-by-trigger': permanent(
     (e) =>
       `Whenever one or more creatures you control deal combat damage to a player, create a 0/0 green and blue Fractal creature token. Put a number of +1/+1 counters on it ${e}.`,
@@ -2630,6 +2643,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.companion': asIs,
   // D-492: the optional sacrifice and the copies are one statement of a spell.
   'static.additional-cost-sacrifice-copies': spell((e) => e),
+  // Hierophant Bio-Titan (CR 118.8, 601.2f): the optional removal of counters and the reduction it brings are one statement of a spell.
+  'static.additional-cost-remove-counters': spell((e) => e),
   // Hylda deck, group 2 (D-517, D-518, D-520, D-521, D-523): the group of a target player, the group "those creatures" says, a target of the player of the event, the card types of
   // a graveyard, the state of the permanent an Aura enchants and the cost of an ability that depends on the turn.
   'noun.all-permanents-of-target-player': spell((e) => `Tap ${e}.`),
@@ -3084,6 +3099,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.may-cast-this-from-graveyard': permanent((e) => `At the beginning of your upkeep, ${e}.`),
   'effect.restrict-next-combat': spell(
     (e) => `Target creature an opponent controls can't block this turn. ${cap(e)}.`,
+  ),
+  // The First Tyrannic War: the counters the card put onto the battlefield by the sentence before it enters with.
+  'effect.if-x-cost-enters-with-counters-amount': spell(
+    (e) => `You may put a creature card from your hand onto the battlefield. ${cap(e)}.`,
   ),
   'effect.if-type-enters-with-additional-counters': spell(
     (e) => `Return target creature card from your graveyard to the battlefield. ${cap(e)}.`,

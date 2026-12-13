@@ -46,6 +46,7 @@ import { CREATURE_LAND_PAIR_NOUN_RULES } from './creature-land-pair';
 import { CREATURES_NAMED_NOUN_RULES } from './creatures-named';
 import { CREATURES_THAT_ARE_EQUIPPED_NOUN_RULES } from './creatures-that-are-equipped';
 import { CROSS_ZONE_NOUN_RULES } from './cross-zone';
+import { NOUN_THAT_PERMANENT_OR_PLAYER } from './damaged-recipient';
 import { DANITHA_G3_NOUN_RULES } from './danitha-g3';
 import { DEALT_DAMAGE_TO_YOU_NOUN_RULES } from './dealt-damage-to-you';
 import { DESERT_BLOOM_NOUN_RULES } from './desert-bloom';
@@ -55,6 +56,7 @@ import { DRAGON_NOUN_RULES } from './dragons';
 import { EACH_PAIR_NOUN_RULES } from './each-pair';
 import { EDHREC_EARLY_NOUN_RULES, EDHREC_NOUN_RULES } from './edhrec';
 import { ENCHANTED_BY_YOU_NOUN_RULES } from './enchanted-by-you';
+import { ENTERED_GROUP_NOUN_RULES } from './entered-group';
 import { ESPERS_NOUN_RULES } from './espers';
 import { ETERNAL_MIGHT_NOUN_RULES } from './eternal-might';
 import { FAE_DOMINION_NOUN_RULES } from './fae-dominion';
@@ -1764,6 +1766,8 @@ export const NOUN_RULES = [
   NOUN_ANY_TARGET,
   // Stage P37 (D-180): "target player or planeswalker" and "each creature that player controls", whose first words are those of `noun.player`
   // and of `noun.each-permanent`.
+  // Ghyrson Starn: "that permanent or player", before `noun.that-object` stops at "that permanent".
+  NOUN_THAT_PERMANENT_OR_PLAYER,
   ...KORVOLD_EARLY_NOUN_RULES,
   // Before `noun.player`: "you and target opponent each" starts with "you", "each other player" with "each".
   ...PLAYER_NOUN_RULES,
@@ -1935,6 +1939,8 @@ export const NOUN_RULES = [
   ...CREATURE_LAND_PAIR_NOUN_RULES,
   // Issue 104 (Eternal Might deck): "creatures you control that are Zombies and/or tokens", which `noun.plain-permanents` would stop in the middle of.
   ...ETERNAL_MIGHT_NOUN_RULES,
+  // Deathleaper, Terror Weapon: "creatures you control that entered this turn", which `noun.plain-permanents` would stop in the middle of.
+  ...ENTERED_GROUP_NOUN_RULES,
   NOUN_PLAIN_PERMANENTS,
   NOUN_IT,
   NOUN_HE,

@@ -12,6 +12,7 @@ import {
   checkCondition,
   checkCosts,
   checkDelayedCast,
+  checkDelayedCopy,
   checkEnumList,
   checkFilter,
   checkStateAmount,
@@ -458,6 +459,11 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
           );
           return;
         }
+        // Magus Lucea Kane (CR 603.7, 605.1a, 707.10): the delayed copy of the next spell or ability with {X} in its cost.
+        if (e?.kind === 'delayedCopy') {
+          checkDelayedCopy(e, `${path}.also[${i}]`, out);
+          return;
+        }
         // Altar of the Pantheon (CR 605.1a, 608.2c): "If you control a God, you gain 1 life.": your own life gain, made conditional by a test on the game. The planner reads no mana
         // from it, and no life it could lose, so only gaining life is allowed; no "otherwise".
         if (e?.kind === 'conditional') {
@@ -866,6 +872,7 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
           (('scry' in scry && Number.isInteger(scry.scry) && scry.scry >= 1) ||
             ('scryCommanderCasts' in scry && scry.scryCommanderCasts === true) ||
             ('countersCommanderCasts' in scry && scry.countersCommanderCasts === true) ||
+            ('counters' in scry && Number.isInteger(scry.counters) && scry.counters >= 1) ||
             // D-328: "copy that spell" with or without "you may choose new targets for the copy".
             ('copySpell' in scry && (scry.copySpell === 'may' || scry.copySpell === 'no')) ||
             // Issue 121 (Forger's Foundry): "you may exile that spell instead of putting it into its owner's graveyard as it resolves".

@@ -210,7 +210,68 @@ export const EFFECT_REQUIRE_CREATURE_ATTACKS_THAT_PLAYER = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.require-creature-attacks-target-player`: "target creature attacks target opponent this turn if able" (Ravener; CR 508.1d, 611.2a, 611.2c, 514.2): a requirement on the creature
+ * chosen, for this turn's combat only, to attack the player chosen, which are two targets of the same ability. The engine's `requireObjectsAttackPlayer` ending with the turn. The
+ * creature is any creature (its controller attacks, CR 508.1d, if able). Not read: a group, "attack" for "attacks", a player who is not a target, a missing "this turn" or "if able",
+ * another duration, a second instruction.
+ */
+export const EFFECT_REQUIRE_CREATURE_ATTACKS_TARGET_PLAYER = defineRule<Clauses>({
+  id: 'effect.require-creature-attacks-target-player',
+  family: 'effect',
+  leading: ['target', 'up', 'one'],
+  cites: [
+    'CR 508.1d (Declare Attackers Step)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 611.2c (Continuous Effects)',
+    'CR 514.2 (Cleanup Step)',
+  ],
+  examples: [
+    'target creature attacks target opponent this turn if able',
+    'Target creature attacks target opponent this turn if able',
+    'target creature attacks target player this turn if able',
+    'target creature an opponent controls attacks target opponent this turn if able',
+  ],
+  rejects: [
+    'target creature attacks target opponent this turn',
+    'target creature attacks target opponent if able',
+    'target creature attack target opponent this turn if able',
+    'target creatures attack target opponent this turn if able',
+    'target creature attacks that player this turn if able',
+    'target creature attacks you this turn if able',
+    'target creature attacks target opponent each combat if able',
+    'target creature attacks target opponent this turn if able and draw a card',
+    'target creature attacks target creature this turn if able',
+    'target creature attacks target opponent next turn if able',
+  ],
+  parse: single(
+    'effect.require-creature-attacks-target-player',
+    (ctx, pos) => {
+      const subject = operands(
+        ['noun.target-permanent'],
+        'effect.require-creature-attacks-target-player',
+      )(ctx, pos);
+      if (!subject.ok) return subject;
+      if (subject.value.kind !== 'noun' || subject.value.plural) return fail(ctx, pos);
+      const attacks = pattern(/ attacks /iu)(ctx, subject.pos);
+      if (!attacks.ok) return attacks;
+      const player = satisfy(
+        family<IrNoun>('noun', { only: ['noun.player'] }),
+        (noun) => noun.det === 'target' && !noun.plural,
+      )(ctx, attacks.pos);
+      if (!player.ok) return player;
+      const words = pattern(
+        / this turn if able(?![\p{L}\p{N}])(?!\s+(?:and|then)(?![\p{L}\p{N}]))/iu,
+      )(ctx, player.pos);
+      if (!words.ok) return words;
+      return { ok: true, value: [subject.value, player.value] as const, pos: words.pos };
+    },
+    ([objects, player]) => ({ verb: 'requireObjectsAttackPlayer', args: { objects, player } }),
+  ),
+});
+
 export const GIDEON_EFFECT_RULES = [
+  EFFECT_REQUIRE_CREATURE_ATTACKS_TARGET_PLAYER,
   EFFECT_REQUIRE_CREATURE_ATTACKS_THAT_PLAYER,
   EFFECT_REQUIRE_ATTACK_SOURCE,
   EFFECT_REQUIRE_ATTACK_PLAYER,

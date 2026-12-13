@@ -254,6 +254,8 @@ const INSTANCE_KEYWORDS: readonly (string | null)[] = [
   'firebending',
   'myriad',
   'extort',
+  // CR 702.100a (Evolve; Scryfall ruling 2022-10-07): multiple instances of evolve trigger separately.
+  'evolve',
   // CR 702.121b: if a creature has multiple instances of melee, each triggers separately.
   'melee',
   // CR 702.110a: each instance of exploit is its own enters trigger (a granted one besides a printed one).

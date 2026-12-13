@@ -75,6 +75,7 @@ describe('the dimensions', () => {
       // CR 118.8: "you may waterbend {6}", the optional additional cost of a spell.
       'waterbend',
       'collectEvidence',
+      'removeCountersReduction',
       'untapPermanents',
       // D-139: "Put a page counter on this artifact", "Return an artifact you control to its owner's hand".
       'putCounters',

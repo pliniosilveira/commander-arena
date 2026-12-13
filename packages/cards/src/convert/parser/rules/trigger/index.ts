@@ -113,6 +113,7 @@ import { ROLL_AT_LEAST_TRIGGER_RULES } from './roll-at-least';
 import { ROOM_TRIGGER_RULES } from './room';
 import { SACRIFICE_AND_GRAVEYARD_TRIGGER_RULES } from './sacrifice-and-graveyard';
 import { SELF_OR_COMMANDER_ALONE_TRIGGER_RULES } from './self-or-commander-alone';
+import { SOURCE_DAMAGE_TRIGGER_RULES } from './source-damage';
 import {
   attachedSubject,
   isPlainLandYouControl,
@@ -2203,6 +2204,8 @@ export const TRIGGER_RULES = [
   ...DEALS_DAMAGE_TRIGGER_RULES,
   // Issue 25 (D-333): "a source you control deals noncombat damage to an opponent".
   ...NONCOMBAT_DAMAGE_TRIGGER_RULES,
+  // Ghyrson Starn, The Red Terror: "another source you control deals exactly 1 damage to a permanent or player".
+  ...SOURCE_DAMAGE_TRIGGER_RULES,
   // Issue 190 (Sun Droplet): "you're dealt damage".
   ...PLAYER_DEALT_DAMAGE_TRIGGER_RULES,
   // Riders of Rohan deck, group D (Selfless Squire): "damage that would be dealt to you is prevented".

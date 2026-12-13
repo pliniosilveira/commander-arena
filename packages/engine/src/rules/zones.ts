@@ -66,7 +66,7 @@ import { quietFlow } from './damage-order';
 import { entersTransformed } from './day-night';
 import { derive, oracleTextOf } from './derive';
 import { permanentAlternative } from './derive-alt';
-import { characteristicPtOf } from './derive-count';
+import { characteristicPtOf, commandersCastCount } from './derive-count';
 import { typeViewOf } from './derive-view';
 import { dieReplacementFor } from './die-replacement';
 import { createEmblem } from './emblem';
@@ -141,6 +141,7 @@ import { cantBeSacrificed } from './sacrifice-prevention';
 import { countMatching } from './select';
 import { sourceInfo } from './source-info';
 import { createTokens } from './tokens';
+import { xSymbolCount } from './x-value';
 
 export interface MoveRequest {
   readonly object: ObjectId;
@@ -1137,6 +1138,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
       request.countersRemoved ?? 0,
       diceTotal,
       request.entersChosen?.option ?? null,
+      commandersCastCount(nextBefore, enterController),
     );
     // CR 614.1c, 122.6 (Yuna, Grand Summoner): "that creature enters with two additional +1/+1 counters on it", from the effect the spell used up as it was cast.
     if (old.zone === 'stack' && old.stack?.entersWithCounters !== undefined) {
@@ -1164,6 +1166,13 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
         ) {
           continue;
         }
+        // The First Tyrannic War (CR 107.3, 202.1, 707.9b): "if its mana cost contains {X}": the mana cost of the permanent as it enters, that of what it copies when it enters as a copy.
+        if (
+          entry.ifXInManaCost === true &&
+          xSymbolCount(copiedEntry?.characteristics.manaCost ?? entering?.manaCost ?? []) === 0
+        ) {
+          continue;
+        }
         // Gilraen (CR 122.6): `also` are more kinds of counter it enters with.
         for (const each of [
           { counter: entry.counter, count: entry.count },
@@ -1179,6 +1188,10 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     if (manaCounters > 0 && old.card !== null) {
       const extra = manaCounters * (state.commanderCasts[old.card] ?? 0);
       if (extra > 0) counters = { ...counters, '+1/+1': (counters['+1/+1'] ?? 0) + extra };
+    }
+    const fixedManaCounters = old.zone === 'stack' ? (old.stack?.manaRiderCounters ?? 0) : 0;
+    if (fixedManaCounters > 0) {
+      counters = { ...counters, '+1/+1': (counters['+1/+1'] ?? 0) + fixedManaCounters };
     }
     // CR 702.82a, 702.136a (D-185): the counters of devour and of the riot instances that chose the counter.
     counters = addCounterMaps(

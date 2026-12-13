@@ -790,6 +790,8 @@ const createAction: Action = (subject, you, rule) =>
           'token.number-of',
           // Saw in Half: "its controller creates two tokens that are copies of that creature, except their power is half ...", before the plain copy.
           'token.copies-half-pt',
+          // Genestealer Patriarch: "you create a token that's a copy of that creature, except it's a Tyranid in addition to its other types", before the plain copy.
+          'token.copy-adds-subtype',
           'token.copy',
           'token.copy-that-creature',
         ]),

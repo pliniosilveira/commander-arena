@@ -550,6 +550,16 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
         if (times !== undefined && (!isCount(times) || times < 2)) {
           issue(out, `${path}.count.times`, 'the multiple of X is an integer of 2 or more');
         }
+      } else if (kindOf(r.count) === 'commanderCasts') {
+        // The Swarmlord (CR 903.8): the times the controller cast their commanders from the command zone, times 1 (absent) or an integer of 2 or more.
+        const times = (r.count as { times?: unknown }).times;
+        if (times !== undefined && (!isCount(times) || times < 2)) {
+          issue(
+            out,
+            `${path}.count.times`,
+            'the multiple of the commander casts is an integer of 2 or more',
+          );
+        }
       } else if (kindOf(r.count) === 'diceTotalAsEntered') {
         // Neverwinter Hydra: the total of the dice rolled as it entered; the face must roll them (below).
       } else if (kindOf(r.count) === 'countersRemovedAsEntered') {
@@ -2648,6 +2658,33 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
         issue(out, `${path}.who`, `unknown player ${String(t.who)}`);
       }
       break;
+    case 'sourceDealsDamage':
+      // CR 120.2, 603.2c (Ghyrson Starn, The Red Terror): whose source it is, the colors it has, "another", the exact amount, and "one or more".
+      if (!isOneOf(t.by, ['you'])) {
+        issue(out, `${path}.by`, `unknown source controller ${String(t.by)}`);
+      }
+      if (
+        t.colors !== undefined &&
+        (!Array.isArray(t.colors) ||
+          t.colors.length === 0 ||
+          !t.colors.every((c: unknown) => isOneOf(c, COLORS)) ||
+          new Set(t.colors).size !== t.colors.length)
+      ) {
+        issue(out, `${path}.colors`, 'colors is a list of at least one distinct color');
+      }
+      if (t.another !== undefined && t.another !== true) {
+        issue(out, `${path}.another`, 'another is true when present');
+      }
+      if (t.batch !== undefined && t.batch !== true) {
+        issue(out, `${path}.batch`, 'batch is true when present');
+      }
+      if (t.exactly !== undefined && (!Number.isInteger(t.exactly) || t.exactly < 1)) {
+        issue(out, `${path}.exactly`, 'exactly is a positive whole number');
+      }
+      if (t.batch === true && t.exactly !== undefined) {
+        issue(out, `${path}.exactly`, 'a batch has no one amount: exactly does not go with batch');
+      }
+      break;
     case 'noncombatDamageDealt':
       // D-333: whose source it is and which player it damaged; any object can be the source, so there is no subject to check.
       if (!isOneOf(t.by, ['you', 'any'])) {
@@ -3460,6 +3497,9 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           ? { triggerDamagedPlayerCount: true, triggerDamagedPlayers: true }
           : {}),
         ...(damagesACreature(a.trigger) ? { triggerDamagedObject: true } : {}),
+        ...(a.trigger.kind === 'sourceDealsDamage' && a.trigger.batch !== true
+          ? { triggerDamagedRecipient: true }
+          : {}),
         ...(triggerHasPlayer(a.trigger) ? { triggerPlayer: true } : {}),
         ...(hasDamage(a.trigger) ? { triggerDamage: true } : {}),
         ...(hasTargetCount(a.trigger) ? { triggerTargetCount: true } : {}),

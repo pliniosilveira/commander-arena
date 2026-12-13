@@ -342,6 +342,9 @@ export const REPLACEMENT_ENTERS_WITH_COUNTERS = defineRule<IrAbility>({
     // Stage P69 (D-254): Everflowing Chalice.
     '~ enters with a +1/+1 counter on it for each time it was kicked.',
     '~ enters with a charge counter on it for each time it was kicked.',
+    // The Swarmlord (CR 903.8, 614.12): a multiple of the times the commander was cast from the command zone.
+    "~ enters with two +1/+1 counters on it for each time you've cast your commander from the command zone this game.",
+    "~ enters with a +1/+1 counter on it for each time you've cast your commander from the command zone this game.",
     // Issue 101 (Bone Devourer, CR 614.12): a count of what died this turn.
     '~ enters with a number of +1/+1 counters on it equal to the number of creatures that died this turn.', // Centaur Vinecrasher (CR 614.12): a count of the cards in graveyards, counted as it enters.
     '~ enters with a number of +1/+1 counters on it equal to the number of land cards in all graveyards.',
@@ -353,6 +356,8 @@ export const REPLACEMENT_ENTERS_WITH_COUNTERS = defineRule<IrAbility>({
     '~ enters with two +1/+1 counters on it for each creature you control.',
     '~ enters with two +1/+1 counters on it for each time it was kicked.',
     '~ enters with X +1/+1 counters on it for each creature you control.',
+    "~ enters with X +1/+1 counters on it for each time you've cast your commander from the command zone this game.",
+    "~ enters with two +1/+1 counters on it for each time you've cast your commander from the command zone.",
     '~ enters with X +1/+1 counters on it, where X is the total toughness of other creatures you control',
     '~ enters with X +1/+1 counters on it, where Y is the total toughness of other creatures you control.',
     '~ enters with a +1/+1 counter on it for each creature.',

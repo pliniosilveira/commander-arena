@@ -2218,6 +2218,24 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
         count: { kind: 'sum', of: parts },
       });
     }
+    // "enters with two +1/+1 counters on it for each time you've cast your commander from the command zone this game" (The Swarmlord, CR 903.8, 614.12): read as it enters.
+    if (count?.kind === 'commanderCasts') {
+      if (count.player !== undefined) return failure(ability);
+      const blocked = gate(ability, [
+        'ability:replacement',
+        'replacement:entersWithCounters',
+        'amount:commanderCasts',
+      ]);
+      if (blocked !== null) return blocked;
+      return entry({
+        kind: 'entersWithCounters',
+        counter: counter.name,
+        count:
+          count.times === undefined
+            ? { kind: 'commanderCasts' }
+            : { kind: 'commanderCasts', times: count.times },
+      });
+    }
     // "enters with a charge counter on it for each time it was kicked" (D-254, CR 702.33c, 614.1c): the kicks of the spell it came from.
     if (count?.kind === 'timesKicked') {
       const blocked = gate(ability, [

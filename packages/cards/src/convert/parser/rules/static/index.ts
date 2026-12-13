@@ -33,6 +33,7 @@ import { CAST_ONLY_DURING_STATIC_RULES } from './cast-only-during';
 import { CASUALTY_SPELL_GRANT_STATIC_RULES } from './casualty-spell-grant';
 import { CONDITIONAL_STATIC_RULES } from './conditional';
 import { COST_STATIC_RULES } from './cost';
+import { COST_REMOVE_COUNTERS_STATIC_RULES } from './cost-remove-counters';
 import { CREW_BONUS_STATIC_RULES } from './crew-bonus';
 import { DANITHA_G3_STATIC_RULES } from './danitha-g3';
 import { DEATH_TOLL_C_STATIC_RULES } from './death-toll-c';
@@ -59,7 +60,7 @@ import { GRAND_LARCENY_C_STATIC_RULES } from './grand-larceny-c';
 import { GRANT_STATIC_RULES } from './grants';
 import { GRAVEYARD_UNTARGETABLE_STATIC_RULES } from './graveyard-untargetable';
 import { GROUP_CONDITIONAL_ALSO_STATIC_RULES } from './group-conditional-also';
-import { GROUP_LOSES_STATIC_RULES } from './group-loses';
+import { GROUP_LOSES_EARLY_STATIC_RULES, GROUP_LOSES_STATIC_RULES } from './group-loses';
 import { HAND_SIZE_STATIC_RULES } from './hand-size';
 import { HASHATON_G2_STATIC_RULES } from './hashaton-group-2';
 import { HASHATON_G3_STATIC_RULES } from './hashaton-group-3';
@@ -88,6 +89,7 @@ import { PREVENT_GIVE_CONTROL_STATIC_RULES } from './prevent-give-control';
 import { PREVENT_N_STATIC_RULES } from './prevent-n';
 import { PRISMARI_G1_STATIC_RULES } from './prismari-g1';
 import { PT_COUNT_STATIC_RULES } from './pt-count';
+import { PT_COUNTERS_ON_AFFECTED_STATIC_RULES } from './pt-counters-on-affected';
 import { PT_COUNTERS_ON_SOURCE_STATIC_RULES } from './pt-counters-on-source';
 import { RADIATION_STATIC_RULES } from './radiation';
 import { RESTRICTION_STATIC_RULES } from './restrictions';
@@ -180,16 +182,20 @@ export const STATIC_RULES = [
   ...LURE_STATIC_RULES,
   // Biotransference: "Creatures you control are artifacts in addition to their other types. The same is true for ..."
   ...CREATURES_ARE_TYPES_EVERYWHERE_RULES,
+  // Toxicrene: "All lands have \"{T}: Add one mana of any color\" and lose all other abilities.", whose first words are those of `static.permanents`.
+  ...GROUP_LOSES_EARLY_STATIC_RULES,
   ...GRANT_STATIC_RULES,
   // Multiclass Baldric: "Equipped creature has lifelink if you control a Cleric, deathtouch if ...", "As long as you have a full party, prevent all damage that would be dealt to equipped creature."
   ...ATTACHED_CONDITION_STATIC_RULES,
   ...PT_COUNT_STATIC_RULES,
   // Call for Unity: "Creatures you control get +1/+1 for each unity counter on ~."
   ...PT_COUNTERS_ON_SOURCE_STATIC_RULES,
+  ...PT_COUNTERS_ON_AFFECTED_STATIC_RULES,
   // CR 702.103: "~ and enchanted creature each get +1/+1 for each creature you control ..." (a bestow card).
   ...BESTOW_PT_STATIC_RULES,
   ...RESTRICTION_STATIC_RULES,
   ...PLAY_RULE_STATIC_RULES,
+  ...COST_REMOVE_COUNTERS_STATIC_RULES,
   ...COST_STATIC_RULES,
   ...EMINENCE_STATIC_RULES,
   ...EACH_SPELL_COST_STATIC_RULES,

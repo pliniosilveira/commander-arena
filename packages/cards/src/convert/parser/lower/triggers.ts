@@ -32,7 +32,7 @@ import { lowerCondition } from './conditions';
 import { lowerCost } from './costs';
 import { type FeatureRef, missingFeatures } from './features';
 import { lowerModes, MODAL_NEEDS, NO_EFFECT } from './modal';
-import { lowerFilter } from './nouns';
+import { colorLetter, lowerFilter } from './nouns';
 import {
   lowerMayInstead,
   lowerOfferSentence,
@@ -616,6 +616,24 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         to: t.damaged,
         ...(t.anyDamage === true ? { anyDamage: true as const } : {}),
         ...(t.damageAtLeast === undefined ? {} : { atLeast: t.damageAtLeast }),
+      });
+    }
+    case 'sourceDealsDamage': {
+      // "Whenever another source you control deals exactly 1 damage to a permanent or player" (Ghyrson Starn), "Whenever a red source you control deals damage to one or more permanents
+      // and/or players" (The Red Terror; CR 120.2, 603.2c): whose source, its color, "another", the exact amount, and "one or more".
+      if (t.by !== 'you') return failure(t);
+      const color = t.sourceColor === undefined ? undefined : colorLetter(t.sourceColor);
+      if (t.sourceColor !== undefined && color === undefined) return failure(t);
+      if (t.batch === true && t.damageExactly !== undefined) return failure(t);
+      const missing = missingFeatures(['trigger:sourceDealsDamage']);
+      if (missing.length > 0) return failure(t, missing);
+      return ok({
+        kind: 'sourceDealsDamage',
+        by: 'you',
+        ...(color === undefined ? {} : { colors: [color] }),
+        ...(t.another === true ? { another: true as const } : {}),
+        ...(t.damageExactly === undefined ? {} : { exactly: t.damageExactly }),
+        ...(t.batch === true ? { batch: true as const } : {}),
       });
     }
     case 'combatDamageBatch': {
@@ -2543,6 +2561,9 @@ function lowerTriggeredAbility(
   ctx.monstrousX = triggers.every(
     (t) => t.kind === 'becomesMonstrous' && 'kind' in t.what && t.what.kind === 'this',
   );
+  // Ghyrson Starn (CR 120.2, 603.2): "that permanent or player" is what the damage of a `sourceDealsDamage` trigger went to, which a batch ("one or more permanents and/or players")
+  // does not have, and no other trigger has.
+  ctx.damagedRecipient = triggers.every((t) => t.kind === 'sourceDealsDamage' && t.batch !== true);
   // A "dies" trigger of `~` itself: by the time the effect runs it is a card in a graveyard.
   // The same for "~ leaves the battlefield" (stage P18): it has left when the effect runs.
   ctx.selfGone = triggers.some(
@@ -3325,6 +3346,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:lifeGained',
   'trigger:lifeLost',
   'trigger:noncombatDamageDealt',
+  'trigger:sourceDealsDamage',
   'trigger:dealtDamageToPlayer',
   'trigger:damageToPlayerPrevented',
   'trigger:countersAdded',

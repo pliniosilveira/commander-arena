@@ -189,7 +189,6 @@ describe("only skulk is grantable of the keywords of batch 2 (the engine's GRANT
   test.each([
     ['Target creature gains battle cry until end of turn.', 'battle cry until end of turn.'],
     ['Target creature gains mentor until end of turn.', 'mentor until end of turn.'],
-    ['Target creature gains evolve until end of turn.', 'evolve until end of turn.'],
     ['Target creature gains convoke until end of turn.', 'convoke until end of turn.'],
     ['Target creature gains cascade until end of turn.', 'cascade until end of turn.'],
     ['Target creature gains storm until end of turn.', 'storm until end of turn.'],

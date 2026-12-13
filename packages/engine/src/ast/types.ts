@@ -1107,6 +1107,12 @@ export type StaticPtAmount =
    */
   | { readonly kind: 'colorsOfAffected' }
   /**
+   * "Each creature you control gets +1/+1 for each +1/+1 counter on it" (Clamavus; CR 122.1, 613.4c, 611.3a): the counters of the kind `counter` on the creature this static ability
+   * affects, each of them its own (left out: the counters of every kind on it added together). A count of counters is no layer 7 characteristic, so it cannot loop (CR 613.8), and it is
+   * read each time the characteristics are worked out. Plain (+N/+N) only, in a `modifyPt` whose subject is a group of permanents, so "it" is each of them.
+   */
+  | { readonly kind: 'countersOnAffected'; readonly counter?: string }
+  /**
    * "Omnath gets +1/+1 for each unspent mana you have" (issue 81, CR 106.4, 613.4c): the number of mana in the pool of the controller of the ability, read each time the characteristics
    * are worked out. Plain (+N/+N) only, in a `modifyPt` of the permanent itself.
    */
@@ -2905,6 +2911,21 @@ export type Cost =
    */
   | { readonly kind: 'collectEvidence'; readonly amount: number; readonly optional?: true }
   /**
+   * "As an additional cost to cast this spell, you may remove any number of +1/+1 counters from among creatures you control. This spell costs {2} less to cast for each counter removed this way"
+   * (Frenzied Metabolism; CR 118.8, 601.2b, 601.2f, 122.1): the one form of a spell's additional cost (`CardFace.additionalCosts`) that changes the total cost. As the spell is cast the caster
+   * announces how many counters of the kind `counter` they remove from among the permanents `among` matches that they control (a `chooseX` decision of purpose `removeCountersReduction`,
+   * `min` the fewest that leave the whole cost payable, `max` the counters there are: more than the reduction can use may be removed), then chooses the permanent each counter comes off (a
+   * `choosePermanent` of purpose `removeCountersCost` and `forCost`, not asked when there is no choice). The counters are removed before the cost is determined; `cancel` puts them back (CR 733).
+   * Each counter removed takes `reduction` generic mana off the total cost, which never goes below the colored and other non-generic part (CR 601.2f). The spell remembers the number
+   * (`StackData.countersRemoved`). `reduction` is a positive whole number; `among` names the battlefield and the player's own permanents only. At most one in a face.
+   */
+  | {
+      readonly kind: 'removeCountersReduction';
+      readonly counter: string;
+      readonly among: ObjectFilter;
+      readonly reduction: number;
+    }
+  /**
    * "Discard a card", "discard two cards" (CR 701.9, 118.8): the paying player chooses `count` cards
    * from their hand (the whole hand when it holds exactly that many), with a `chooseCards` decision
    * of purpose `discard` and `forCost` set. A player with fewer cards than `count` cannot pay (CR
@@ -3780,6 +3801,15 @@ export interface AttackedBySelector {
 }
 
 /**
+ * "That permanent or player" (CR 120.2, 603.2, 608.2h; Ghyrson Starn, Kelermorph): the recipient of a `dealDamage` that is whatever the damage event of a
+ * `sourceDealsDamage` trigger (not a batch) dealt damage to: a permanent (read as it is now: one that has left the battlefield is dealt nothing) or a
+ * player still in the game.
+ */
+export interface TriggerDamagedRecipientSelector {
+  readonly kind: 'triggerDamagedRecipient';
+}
+
+/**
  * Where some of the cards a `search` effect found go (CR 701.23). The first `count` cards the
  * player found go to the first destination, the next `count` to the second, and `'rest'` (last
  * entry only) takes whatever is left. `tapped` applies to the battlefield only. `library` is "shuffle and put that card on top"
@@ -3807,6 +3837,11 @@ export interface CountersAmount {
   readonly amount: Amount;
   readonly ifType?: 'creature' | 'planeswalker';
   readonly ifSubtype?: string;
+  /**
+   * "If its mana cost contains {X}, it enters with a number of +1/+1 counters on it equal to ..." (The First Tyrannic War, CR 107.3, 202.1, 614.1c, 707.9b): the counters are put on only
+   * when the mana cost of the permanent as it enters has {X} in it (the mana cost of what it copies when it enters as a copy). Not with `ifType` or `ifSubtype`.
+   */
+  readonly ifXInManaCost?: true;
 }
 
 /**
@@ -3820,6 +3855,8 @@ export interface EntryCounter extends EnteringCounters {
    * permanent has this creature type as it enters (its card's subtypes, and every creature type a characteristic-defining ability such as changeling gives it). Not with `ifType`.
    */
   readonly ifSubtype?: string;
+  /** As `CountersAmount.ifXInManaCost`: only when the mana cost of the permanent as it enters has {X} in it (The First Tyrannic War). Not with `ifType` or `ifSubtype`. */
+  readonly ifXInManaCost?: true;
 }
 
 /** Which damage a prevention effect covers (CR 615.1): all of it, or only combat or noncombat damage (CR 120.2). */
@@ -4250,7 +4287,7 @@ export type Effect =
   | {
       readonly kind: 'dealDamage';
       readonly amount: Amount;
-      readonly to: ObjectSelector | PlayerSelector | AttackedBySelector;
+      readonly to: ObjectSelector | PlayerSelector | AttackedBySelector | TriggerDamagedRecipientSelector;
       readonly from?: ObjectRef;
       /**
        * "If the creature you control has trample, excess damage is dealt to that creature's controller instead" (D-145, CR 702.19b, 120.3):
@@ -6018,7 +6055,12 @@ export type Effect =
   | {
       readonly kind: 'delayedCopy';
       readonly casts?: readonly ObjectFilter[];
-      readonly activation?: { readonly loyalty?: true; readonly ofChosenType?: true };
+      readonly activation?: {
+        readonly loyalty?: true;
+        readonly ofChosenType?: true;
+        /** "... or activate an ability with {X} in its activation cost" (Magus Lucea Kane, CR 107.3, 602.2b): only an ability activated with an {X} in the mana of its cost. */
+        readonly xCost?: true;
+      };
       readonly count?: number;
       readonly repeat?: true;
     }
@@ -7567,7 +7609,11 @@ export type Effect =
       readonly kind: 'requireObjectsAttackPlayer';
       readonly objects: ObjectSelector;
       readonly player: PlayerSelector;
-      readonly duration: 'untilEndOfYourNextTurn';
+      /**
+       * `untilEndOfYourNextTurn` for the wording above. `untilEndOfTurn` ("Target creature attacks target opponent this turn if able", Ravener; CR 508.1d, 611.2a, 514.2): the same
+       * requirement for the rest of this turn only, ending in the cleanup step; the creature is any creature, its controller attacks the player if able in this turn's combat.
+       */
+      readonly duration: 'untilEndOfYourNextTurn' | 'untilEndOfTurn';
     }
   /**
    * "Goad target creature" (D-639, CR 701.15a-d): each creature `objects` names is goaded by the controller of the effect until their next turn begins (CR 500.1, the
@@ -8835,6 +8881,11 @@ export type ManaProduction =
       readonly kind: 'anyCombinationRemoved';
       readonly counter: string;
       readonly colors?: readonly ('W' | 'U' | 'B' | 'R' | 'G')[];
+      /**
+       * "{T}, Remove X +1/+1 counters from this creature: Add X mana of any one color." (Haruspex; CR 106.1b, 107.3, 605.3b): all the mana is of the one color the activation names
+       * (every color of the named combination is the same), never colorless. Not with `colors`.
+       */
+      readonly oneColor?: true;
     }
   /**
    * "{T}, Remove any number of storage counters from this land: Add {C} for each storage counter removed this way." (Mage-Ring Network; CR 106.1, 118.3, 122.1, 605.3b): `mana` once for
@@ -9351,6 +9402,23 @@ export type Trigger =
       readonly anyDamage?: true;
       /** "5 or more damage" (Dragonborn Champion): the source dealt at least this much to the player in the one event; smaller amounts do not add up across events (the official ruling). */
       readonly atLeast?: number;
+    }
+  /**
+   * "Whenever [another | a red] source you control deals [exactly 1] damage to a permanent or player" and "Whenever a red source you control deals damage to one or more permanents and/or
+   * players" (CR 120.2, 120.8, 603.2, 603.2c, 603.2g; Ghyrson Starn, Kelermorph; The Red Terror): damage of any kind (combat or not) that a source `by` names deals to a permanent or a
+   * player. Any object can be the source, a spell on the stack and a permanent that has left included (read as it is or as it last was, CR 113.7a); `colors` limits it to sources that
+   * have one of these colors, `another` leaves out the permanent with this ability. `exactly` is the amount the source dealt to that one recipient in the one event ("exactly 1 damage"):
+   * damage that is prevented entirely, or is 0, is not dealt and triggers nothing (CR 120.8, 603.2g), and the amount is what was left after prevention. Without `batch` it triggers once for
+   * each source and each recipient (CR 603.2c); the recipient is "that permanent or player" (`triggerDamagedRecipient`). With `batch` ("one or more permanents and/or players") it triggers
+   * once for each source for all the damage it deals at the same time (one damage event of an instruction or a combat damage step), whatever it hurt; it has no recipient and no `exactly`.
+   */
+  | {
+      readonly kind: 'sourceDealsDamage';
+      readonly by: 'you';
+      readonly colors?: readonly Color[];
+      readonly another?: true;
+      readonly exactly?: number;
+      readonly batch?: true;
     }
   /**
    * "Whenever you're dealt damage" (CR 120.2, 120.3, 603.2, 603.2c, 603.2g; Sun Droplet): damage of any kind, from any source, that a player `who` names is dealt (`you`: the controller of
@@ -11880,6 +11948,11 @@ export type Condition =
        * a permanent has the condition (a triggered ability's intervening "if", a static ability); another reading of the condition fails it.
        */
       readonly other?: true;
+      /**
+       * "If a creature entered the battlefield under an opponent's control this turn" (Lictor; CR 400.7, 110.2): the permanent entered under the control of a player other than the
+       * condition's controller (an opponent in every game the engine plays: all other players are opponents, CR 102.2), as it entered, counting those that have left since.
+       */
+      readonly opponent?: true;
     }
   /**
    * "As long as this Aura entered this turn" (D-423, CR 400.7, 611.3a): the permanent the condition belongs to entered the battlefield during this turn and is still the same
@@ -12305,7 +12378,12 @@ export type Replacement =
          * "... a number of +1/+1 counters on it equal to the total of those results" (Neverwinter Hydra, CR 614.12, 706.2): the total of the dice the permanent rolled as it entered
          * (`asEntersRollDice` on the same face), 0 for one that rolled none.
          */
-        | { readonly kind: 'diceTotalAsEntered' };
+        | { readonly kind: 'diceTotalAsEntered' }
+        /**
+         * "... two +1/+1 counters on it for each time you've cast your commander from the command zone this game" (The Swarmlord, CR 903.8, 614.12): the times the controller's
+         * commanders were cast from the command zone (`GameState.commanderCasts`), read as the permanent enters, multiplied by `times` (2 or more; 1 when absent).
+         */
+        | { readonly kind: 'commanderCasts'; readonly times?: number };
       /**
        * "This permanent escapes with a +1/+1 counter" (CR 702.138c, D-124): the counters are put on it only if it
        * escaped, i.e. its spell was cast from a graveyard for its escape cost. Only on a face with an escape cost.
@@ -14992,6 +15070,11 @@ export interface ManaAbility {
        * +1/+1 counters (this cast included), for each such mana spent on it. Read as the permanent enters.
        */
       | { readonly countersCommanderCasts: true }
+      /**
+       * `{ counters: N }` (Biophagus, CR 106.6, 122.6): "If this mana is spent to cast a creature spell, that creature enters with an additional +1/+1 counter on it": the spell the
+       * mana is spent on enters with N more +1/+1 counters for each such mana spent on it. Read as the permanent enters.
+       */
+      | { readonly counters: number }
       | { readonly copySpell: 'may' | 'no' }
       /**
        * `{ exileLinked: true }` (issue 121, Forger's Foundry, CR 106.6, 603.2, 607.2a): "When you spend this mana to cast an instant or sorcery spell with mana value 3 or less, you may exile that

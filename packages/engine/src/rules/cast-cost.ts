@@ -83,6 +83,7 @@ import { energyOf } from './pay-unless';
 import { playPermissionAnyColor, playPermissionAnyType } from './play-permission-color';
 import { playPermissionLess } from './play-permission-cost';
 import { lifeTotalIsLocked } from './player-lock';
+import { removableCounters, removeCountersReductionOf } from './remove-counters-reduction';
 import { sacrificeCandidates, tapCandidates } from './sacrifice';
 import { matchesFilter, type SelectContext } from './select';
 import { playerSpellDiscount } from './spell-discount';
@@ -347,6 +348,11 @@ export interface CostRequest {
   readonly offspring?: boolean;
   /** Whether the optional waterbend cost is paid (CR 118.8): left out, what the spell on the stack says (`StackData.waterbent`); false for a card that is not on the stack yet. */
   readonly waterbent?: boolean;
+  /**
+   * How many counters the caster removes for the cost "you may remove any number of counters ... This spell costs {2} less to cast for each counter removed this way" (CR 118.8, 601.2f):
+   * left out, what the spell on the stack says (`StackData.countersRemoved`), and before the question is asked the most the caster could remove when `optimistic`, else none.
+   */
+  readonly countersRemoved?: number;
   /** The card's own object while it is still in its zone (see `reductionFor`). */
   readonly excluded?: ObjectId;
   /** The X announced for the spell (CR 107.3a, 601.2b): 0 when it has none or none was announced yet. */
@@ -623,6 +629,17 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   const waterbend =
     (request.waterbent ?? spell.stack?.waterbent === true) ? waterbendAmountOf(face) : null;
   if (waterbend !== null) symbols.push(String(waterbend));
+  // CR 118.8, 601.2f: "This spell costs {2} less to cast for each counter removed this way": a reduction of the generic mana of the total cost, which never takes the colored mana off.
+  const counterCost = removeCountersReductionOf(face);
+  const countersOff =
+    counterCost === null
+      ? 0
+      : counterCost.reduction *
+        (request.countersRemoved ??
+          spell.stack?.countersRemoved ??
+          (request.optimistic === true
+            ? removableCounters(state, seat, request.excluded ?? spell.id, counterCost)
+            : 0));
   // CR 702.120a (D-145): an escalate cost is paid for each mode chosen beyond the first, as an additional cost.
   const escalate = escalateCostOf(face);
   const modes = request.modes ?? spell.stack?.chosenModes.length ?? 0;
@@ -794,6 +811,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
       request.zone,
       alternative,
     ) +
+      countersOff +
       // CR 702.180a (Harmonize): the tapped creature's power in generic mana off the total cost.
       (alternative === 'harmonize'
         ? harmonizeReduction(

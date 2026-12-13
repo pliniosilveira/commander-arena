@@ -13,6 +13,7 @@ import type { ChosenValues, GameObject, GameState } from '../state/types';
 import { amountOf, historyCount } from './amounts';
 import { entryCounters } from './counter-bonus';
 import { quietFlow } from './damage-order';
+import { commandersCastCount } from './derive-count';
 import { entersAsSaga, entersTapped, entersWithCounters } from './enters';
 import {
   addCounterMaps,
@@ -184,6 +185,9 @@ export function makeTokens(
                 : countMatching(before, a.filter, { controller: seat, source: id }),
         0,
         entry?.removed ?? 0,
+        0,
+        null,
+        commandersCastCount(before, seat),
       ),
       abilities,
       chosen ?? null,

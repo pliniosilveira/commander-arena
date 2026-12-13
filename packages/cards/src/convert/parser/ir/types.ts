@@ -149,6 +149,7 @@ export interface IrNoun extends IrNode {
     | 'enchantedPlayer' // "enchanted player" of an Aura that enchants a player (Fraying Sanity)
     | 'sacrificed' // "the sacrificed creature": what the cost of the ability sacrificed (stage P29, D-133)
     | 'attackedBy' // "the player or planeswalker it's attacking" (stage P31, D-140): what the creature `of` attacks
+    | 'triggerDamagedRecipient' // "that permanent or player" (Ghyrson Starn, CR 120.2): what the damage that caused a `sourceDealsDamage` trigger went to
     | 'linkedExile' // "the exiled card" (stage P32, D-147, CR 607.2a): what the linked ability of this permanent exiled
     | 'damagedThisWay' // "each player dealt damage this way" (Chandra, Fire of Kaladesh, CR 120.3): the players the damage before it was dealt to
     | 'discardedThisWay' // "each player who discarded a card this way" (stage P52, D-210): the players of the discard before it
@@ -937,7 +938,13 @@ export type IrAmount =
       readonly span: Span;
     }
   // "for each time you've cast your commander from the command zone this game" (stage P68, D-229, CR 903.8)
-  | { readonly kind: 'commanderCasts'; readonly player?: IrNoun; readonly span: Span }
+  | {
+      readonly kind: 'commanderCasts';
+      readonly player?: IrNoun;
+      /** "two +1/+1 counters on it for each time you've cast your commander" (The Swarmlord): the count multiplied, 2 or more. */
+      readonly times?: number;
+      readonly span: Span;
+    }
   // "your life total" or the life total of the player this effect names (CR 119.1)
   | { readonly kind: 'lifeTotalOf'; readonly of: IrNoun; readonly span: Span }
   // "the damage dealt to target opponent this turn" (CR 120.3): all the damage dealt to the player so far this turn
@@ -1199,7 +1206,8 @@ export interface IrCondition extends IrNode {
     // "If they match" (Expert-Level Safe, CR 101.4): the choices of the players of the choice before it in the same text were all the same
     | { readonly kind: 'choicesMatch' }
     // "If a creature is destroyed this way" (Death Toll deck, CR 608.2c, 701.8): what a destroy before it in the same text did
-    | { readonly kind: 'destroyedThisWay' }
+    // `type`: the card type the text names when it is not "creature" ("If an artifact is destroyed this way", Acolyte Hybrid): the lowering checks that the targets of the text are all of it
+    | { readonly kind: 'destroyedThisWay'; readonly type?: 'artifact' }
     // "If that creature dies this way" (Saw in Half, CR 700.4, 608.2c): the creature a destroy before it in the same text named went to a graveyard; `who` is that creature
     | { readonly kind: 'diesThisWay'; readonly who: IrNoun }
     | {
@@ -1637,6 +1645,8 @@ export interface IrCondition extends IrNode {
         readonly token?: boolean;
         /** "another Elf entered the battlefield under your control this turn" (issue 17, CR 400.7): the permanent with the condition does not count. */
         readonly other?: true;
+        /** "a creature entered the battlefield under an opponent's control this turn" (Lictor, CR 400.7): it came in under a player other than the controller. */
+        readonly opponent?: true;
       }
     // D-063: "if A and B", "if A or B", "if not A"
     | { readonly kind: 'and' | 'or'; readonly terms: readonly IrCondition[] }
@@ -2599,6 +2609,12 @@ export interface IrTrigger extends IrNode {
   /** 'noncombatDamageDealt' (Dragonborn Champion): damage of any kind, combat too, of at least `damageAtLeast` from one source in one event. */
   readonly anyDamage?: true;
   readonly damageAtLeast?: number;
+  /**
+   * 'sourceDealsDamage' (Ghyrson Starn, The Red Terror, CR 120.2, 603.2c): "a red source you control deals damage ..." (`sourceColor` the color word, "another source" is `another`,
+   * "exactly 1 damage" is `damageExactly`; "to one or more permanents and/or players" is `batch`).
+   */
+  readonly sourceColor?: string;
+  readonly damageExactly?: number;
   /** 'countersAdded' "an opponent puts one or more counters on a creature they control" (Bold Plagiarist, CR 122.6, 109.4): the creature is controlled by the player who put them. */
   readonly byControls?: true;
   /** 'countersAdded' "the twelfth hour counter is put on ~" (Midnight Clock, issue 121): the number of counters of the kind the putting reaches. */
@@ -2737,6 +2753,16 @@ export type IrStaticEffect =
    * creature the effect affects has (the engine's `colorsOfAffected`).
    */
   | { readonly kind: 'ptColorsOfAffected'; readonly power: boolean; readonly toughness: boolean }
+  /**
+   * "Each creature you control gets +1/+1 for each +1/+1 counter on it." (Clamavus, CR 122.1, 613.4c): +1 to each stat whose flag is set, for each counter of the kind `counter` (any kind when
+   * left out) on the creature the effect affects, each its own (the engine's `countersOnAffected`).
+   */
+  | {
+      readonly kind: 'ptCountersOnAffected';
+      readonly power: boolean;
+      readonly toughness: boolean;
+      readonly counter?: string;
+    }
   /**
    * "~'s power and toughness are each equal to the number of cards in your hand", "~'s power is equal to
    * ..." (stage P20, CR 604.3, 208.2a): a characteristic-defining ability; `stats` is what the text
@@ -2896,6 +2922,16 @@ export type IrStaticEffect =
    * 603.12, 707.10): the cost is any number of the permanents `what` names, and the spell is copied for each. The statement's subject is `~`.
    */
   | { readonly kind: 'optionalSacrificeCopies'; readonly what: IrNoun }
+  /**
+   * "As an additional cost to cast ~, you may remove any number of +1/+1 counters from among creatures you control. ~ costs {2} less to cast for each counter removed this way." (Hierophant
+   * Bio-Titan, CR 118.8, 601.2b, 601.2f, 122.1): `counter` the kind, `what` the permanents they come off, `reduction` the generic mana each takes off the cost. The statement's subject is `~`.
+   */
+  | {
+      readonly kind: 'optionalRemoveCountersReduction';
+      readonly counter: string;
+      readonly what: IrNoun;
+      readonly reduction: number;
+    }
   /**
    * "If you control a commander, you may cast ~ without paying its mana cost." (stage P13, CR
    * 118.9): an alternative cost of the card itself. The statement's subject is `~`.

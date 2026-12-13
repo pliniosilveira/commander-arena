@@ -261,6 +261,7 @@ import {
   objectSelectorOf,
   playerSelectorOf,
   recipientOf,
+  triggerDamagedRecipientOf,
 } from './nouns';
 import { OBSCURA_G2_LOWERINGS } from './obscura-g2';
 import { OPPONENT_REVEALS_PUT_LOWERINGS } from './opponent-reveals-put';
@@ -930,7 +931,9 @@ const DAMAGE: Lowering<IrClause, Effects> = {
       const recipient =
         item.det === 'attackedBy'
           ? attackedByOf(item, ctx)
-          : recipientOf(item, ctx, { triggerSubject: item.det === 'triggerSubject' });
+          : item.det === 'triggerDamagedRecipient'
+            ? triggerDamagedRecipientOf(item, ctx)
+            : recipientOf(item, ctx, { triggerSubject: item.det === 'triggerSubject' });
       if (!recipient.ok) return recipient;
       effects.push({
         kind: 'dealDamage',

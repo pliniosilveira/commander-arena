@@ -493,10 +493,11 @@ export const EFFECT_ADD_MANA = defineRule<Clauses>({
   ),
 });
 
-/** What an additional mana is: one symbol ("{C}", "{G}") or "one mana of any color" (CR 106.1b, 605.3b: the player chooses the color as the mana ability is activated). */
+/** What an additional mana is: one or more symbols ("{C}", "{G}", "{G}{G}") or "one mana of any color" (CR 106.1b, 605.3b: the player chooses the color as the mana ability is activated). */
 const ADDITIONAL_WHAT: Parser<{ spec: IrManaSpec['what']; span: Span }> = choice(
-  map(spanned(ONE_SYMBOL), (s) => ({
-    spec: { kind: 'symbols', symbols: [s.value] } as IrManaSpec['what'],
+  // Overgrowth: "{G}{G}", two fixed symbols in a row (CR 106.1, 605.1b).
+  map(spanned(MANA_SYMBOLS), (s) => ({
+    spec: { kind: 'symbols', symbols: s.value } as IrManaSpec['what'],
     span: s.span,
   })),
   map(spanned(literal('one mana of any color')), (s) => ({
@@ -540,6 +541,7 @@ export const EFFECT_ADD_ADDITIONAL_MANA = defineRule<Clauses>({
   examples: [
     'add an additional {C}',
     'add an additional {G}',
+    'add an additional {G}{G}',
     // Regal Behemoth (CR 106.1b, 605.3b): the color is named as the mana ability that triggered this one is activated.
     'add an additional one mana of any color',
   ],
@@ -571,6 +573,8 @@ export const EFFECT_CONTROLLER_ADDS_ADDITIONAL_MANA = defineRule<Clauses>({
   examples: [
     'its controller adds an additional one mana of any color',
     'its controller adds an additional {G}',
+    // Overgrowth: two symbols.
+    'its controller adds an additional {G}{G}',
     // Utopia Sprawl: the color the Aura chose as it entered.
     'its controller adds an additional one mana of the chosen color',
   ],
@@ -581,6 +585,7 @@ export const EFFECT_CONTROLLER_ADDS_ADDITIONAL_MANA = defineRule<Clauses>({
     'its controller adds an additional two mana of any color',
     'its controller adds an additional one mana of any type',
     'its controller adds an additional {X}',
+    'its controller adds an additional {G}{X}',
     'its controller add an additional {G}',
     'its owner adds an additional {G}',
     'you add an additional {G}',

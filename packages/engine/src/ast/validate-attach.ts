@@ -98,8 +98,13 @@ export function checkStaticSubject(
             powerLessThanSource,
             attackingOpponents,
             attackingChosenPlayer: _attackingChosenPlayer,
+            // CR 400.7 (Deathleaper, Terror Weapon): "creatures you control that entered this turn" is read from the turn log, which no layer changes (`subjectAffects`).
+            enteredThisTurn: _entered,
+            notEnteredThisTurn: _notEntered,
             ...rest
           } = f;
+          // The permanents that entered under the controller are read by the filters of a resolving effect only.
+          if (f.enteredUnderYourControl !== undefined) return true;
           // CR 508.1b (D-650): "creatures attacking your opponents" is read from the combat in progress, as `attacking` is; the other forms need the source's own view.
           if (attackingOpponents !== undefined && attackingOpponents !== 'players') return true;
           // CR 701.15a (Baeloth Barrityl): only the group a static ability goads may compare power with its source: `derive` reads the source's power before the goad pass.
