@@ -11002,6 +11002,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // Extract Brain, Silent-Blade Oni (CR 608.2d, 402.3): one player, and the number of cards that player chooses from their hand (the whole hand when it is left out).
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
       if (e.count !== undefined) checkAmount(e.count, `${path}.count`, scope, out);
+      if (e.filter !== undefined) checkFilter(e.filter, `${path}.filter`, out);
+      // Vault 21: House Gambit: "up to" needs a number of cards to name.
+      if (e.upTo === true && e.count === undefined) {
+        issue(out, `${path}.upTo`, 'upTo needs a count');
+      }
       break;
     case 'exilePiles':
       // D-663 (CR 700.3, 406.3): the number of cards of each pile; the chosen pile goes to the graveyard.

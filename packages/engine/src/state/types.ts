@@ -2344,6 +2344,10 @@ export type Instruction =
       readonly count: number;
       readonly cards: readonly ObjectId[];
       readonly chosen: readonly ObjectId[] | null;
+      /** "Up to" (Vault 21: House Gambit): the player may choose fewer, none at all (`min` 0). */
+      readonly upTo?: true;
+      /** The cards chosen are revealed (CR 701.20a): a `cardsRevealed` event, and the decision shows them (`reveal`). */
+      readonly reveal?: true;
     }
   /**
    * "An opponent chooses a nonland card exiled this way" (`opponentChoosesCard`, D-660, CR 608.2d): `seat` is the opponent who chooses, `cards` the cards of `moved` the filter

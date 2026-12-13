@@ -646,6 +646,11 @@ export type Amount =
        * card that was exiled keeps its colors). The filter names no zone and no controller; `chosenColor` reads the color a `chooseColor` of the same resolution chose.
        */
       readonly filter?: ObjectFilter;
+      /**
+       * "For each of those cards that has the same mana value as another card revealed this way" (Vault 21: House Gambit, CR 202.3, 202.3e, 608.2c): only the objects `moved` names whose mana
+       * value is the mana value of another of them, each as it is now (an {X} in the cost counts as 0 outside the stack). Not with `filter`.
+       */
+      readonly sharingManaValue?: true;
     }
   /**
    * "For each of those cards that are still exiled" (D-151): the cards the effect before this one in the sequence that created the delayed trigger
@@ -5627,8 +5632,19 @@ export type Effect =
    * player (a target, the player of a trigger). With `count` that player chooses that many cards of their own hand, as many as they can when it holds fewer (a `chooseCards` decision of
    * purpose `handChoice`; the cards stay hidden from the other players); without it every card of the hand is named. The cards named stay in the hand and are what `moved` names afterwards;
    * the controller looks at them as the `castFree` with `fromHand` after it asks which one to cast. Nothing is moved.
+   *
+   * "Reveal up to five nonland cards from your hand" (Vault 21: House Gambit; CR 701.20a, 701.20b, 608.2d): `filter` (no zone, no controller) limits the cards that can be named to those
+   * it matches, `upTo` lets the player name fewer, none included (the question is asked whenever a card matches), and `reveal` shows the cards named to every player (one
+   * `cardsRevealed` event from the hand) while they stay in it. The cards named are what `moved` names afterwards.
    */
-  | { readonly kind: 'handCards'; readonly player: PlayerSelector; readonly count?: Amount }
+  | {
+      readonly kind: 'handCards';
+      readonly player: PlayerSelector;
+      readonly count?: Amount;
+      readonly filter?: ObjectFilter;
+      readonly upTo?: true;
+      readonly reveal?: true;
+    }
   /**
    * "An opponent chooses a nonland card exiled this way." (CR 608.2d, 101.4, D-660, Plargg and Nassari): an opponent of the controller (the first one in turn order who is still in
    * the game: with more than two players the controller does not choose which, as for `revealAndSeparate`) chooses one of the cards `moved` names that `filter` matches, among the
