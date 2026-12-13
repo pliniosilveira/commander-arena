@@ -13,22 +13,29 @@ export const EFFECT_PAY_ENERGY_ANY = defineRule<Clauses>({
   family: 'effect',
   leading: ['pay'],
   cites: ['CR 107.14 (Energy)', 'CR 118.1 (Costs)', 'CR 118.3 (Costs)'],
-  examples: ['pay one or more {E}'],
+  // "Pay any amount of {E}" (Vault 112: Sadistic Simulation, CR 107.14) is the same payment with no "may": zero is a legal amount, so the clause is optional all the same.
+  examples: ['pay one or more {E}', 'pay any amount of {E}'],
   rejects: [
     'pay one or more {R}',
     'pay one or more {E}{E}',
-    'pay any amount of {E}',
+    'pay any amount of {R}',
+    'pay any amount of',
     'pay one or more',
     'pay {E}',
     'pay two or more {E}',
     'pays one or more {E}',
   ],
   parse: (ctx, pos) => {
-    const r = pattern(/pay one or more \{E\}(?![\p{L}\p{N}{])/iu)(ctx, pos);
+    const r = pattern(/pay (one or more|any amount of) \{E\}(?![\p{L}\p{N}{])/iu)(ctx, pos);
     if (!r.ok) return r;
+    const clause = makeClause(RULE, 'payEnergyAny', {}, { start: pos, end: r.pos });
     return {
       ok: true,
-      value: [makeClause(RULE, 'payEnergyAny', {}, { start: pos, end: r.pos })],
+      value: [
+        (r.value[1] ?? '').toLowerCase() === 'any amount of'
+          ? { ...clause, optional: true }
+          : clause,
+      ],
       pos: r.pos,
     };
   },

@@ -571,7 +571,7 @@ describe('flicker: "Exile target creature, then return it to the battlefield und
       dropped(
         "Exile each creature you control, then return them to the battlefield under their owners' control.",
       ),
-    ).toMatchObject({ reason: 'unrecognised' });
+    ).toMatchObject({ reason: 'unboundReference' });
     expect(
       dropped(
         "Exile two target creatures you control, then return those cards to the battlefield under their owners' control.",

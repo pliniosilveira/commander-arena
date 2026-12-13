@@ -150,6 +150,9 @@ export function lowerAmount(
       }
       const defined = ctx.xIs;
       if (defined !== null) {
+        // An X defined "as you activate this ability" is the number of targets only.
+        if (defined.amount.kind === 'asActivated')
+          return { ok: false, needs: [], at: amount.span, rule };
         // CR 107.3c: X is what the text defines it as, wherever the sentence reads it.
         defined.used = true;
         ctx.xIs = null;
@@ -185,13 +188,18 @@ export function lowerAmount(
       return { ok: true, value: { kind: 'x' }, rule };
     }
     case 'powerOf': {
-      const blocked = needs('powerOf');
+      // CR 208.4b (Curie, Emergent Intelligence): "equal to its base power".
+      const blocked = needs(amount.base === true ? 'basePowerOf' : 'powerOf');
       if (blocked !== null) return blocked;
       if (isDiedCreatureWords(amount.of, ctx))
         return { ok: false, needs: [], at: amount.span, rule };
       const of = statSource(amount.of, ctx, amount.span, rule);
       if (!of.ok) return of;
-      return { ok: true, value: { kind: 'powerOf', of: of.value }, rule };
+      return {
+        ok: true,
+        value: { kind: amount.base === true ? 'basePowerOf' : 'powerOf', of: of.value },
+        rule,
+      };
     }
     case 'toughnessOf': {
       const blocked = needs('toughnessOf');
@@ -1056,6 +1064,12 @@ export function lowerAmount(
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'commanderColors' }, rule };
     }
+    case 'asActivated': {
+      // CR 602.2b, 107.3c (Endurance Bobblehead): read as the ability is activated, which only the number of targets of an activated ability does (`asActivatedX`); anywhere else the
+      // text would be read when the ability resolves, so it is refused.
+      if (!ctx.asActivatedX) return { ok: false, needs: [], at: amount.span, rule };
+      return lowerAmount(amount.of, ctx, rule);
+    }
     case 'half': {
       const blocked = needs('half');
       if (blocked !== null) return blocked;
@@ -1454,6 +1468,7 @@ function staticCannotRead(f: IrNoun['filter'], keywords = false): boolean {
     f.attackingOpponents !== undefined ||
     f.attackingOrBlocking === true ||
     f.blocking === true ||
+    f.blockingAttached === true ||
     f.unblocked === true ||
     f.attacking === true ||
     f.manaValueX === true ||
@@ -1878,6 +1893,7 @@ export const AMOUNT_NEEDS = [
   'amount:lifePaidAsEntered',
   'amount:countersRemovedAsCost',
   'amount:powerOf',
+  'amount:basePowerOf',
   'amount:manaValueOf',
   'amount:colorsOf',
   'amount:countOf',

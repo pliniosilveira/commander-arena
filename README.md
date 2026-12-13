@@ -169,6 +169,7 @@ The ready-made decks work without any setup:
 | Coven Counters | A Commander precon led by Leinore, Autumn Sovereign. |
 | The Ruinous Powers | A Commander precon led by Abaddon the Despoiler. |
 | Prismari Performance | A Commander precon led by Zaffai, Thunder Conductor. |
+| Science! | A Commander precon led by Dr. Madison Li. |
 
 ## Playing with your own deck
 

@@ -68,6 +68,7 @@ describe('amounts that read an object', () => {
       'number',
       'x',
       'powerOf',
+      'basePowerOf',
       'manaValueOf',
       'colorsOf',
       // D-151: "the difference" (Discover).

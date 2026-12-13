@@ -43,6 +43,7 @@ import {
 import { REVEAL_UNTIL_TRIPLE_JOINS } from './segment-reveal-until';
 import { SEARCH_INSTEAD_TRIPLE_JOINS } from './segment-search-instead';
 import { SEARCH_SPLIT_REST_JOIN } from './segment-search-rest';
+import { SECRET_NUMBERS_PAIR_JOINS } from './segment-secret-numbers';
 import { SUSPEND_GRANT_PAIR_JOINS, SUSPEND_GRANT_TRIPLE_JOINS } from './segment-suspend-grant';
 
 export type FaceKind = 'spell' | 'permanent';
@@ -1121,6 +1122,14 @@ const THAT_OPPONENT_MAY_PAY_HAND =
   /(?:^|, )that opponent may pay \{X\}, where X is the number of cards in their hand\.$/i;
 const IF_THEY_DONT_CANT_ATTACK_YOU_COMBAT =
   /^if they don['’]t, they can['’]t attack you this combat\.$/i;
+/**
+ * "At the beginning of combat on enchanted opponent's turn, that player may pay {1} for each artifact they control. If they don't, creatures can't attack this combat." (Overencumbered,
+ * CR 118.12a, 508.1a): the same pair of sentences, read as one instruction (`effect.pay-count-or-cant-attack`).
+ */
+const THAT_PLAYER_MAY_PAY_COUNT =
+  /(?:^|, )that player may pay \{1\} for each [a-z]+ they control\.$/i;
+const IF_THEY_DONT_CREATURES_CANT_ATTACK_COMBAT =
+  /^if they don['’]t, creatures can['’]t attack this combat\.$/i;
 const IF_THEY_DONT_CANT_ATTACK =
   /^if they don['’]t, creatures they control can['’]t attack [\p{L}]+ you control this turn\.$/iu;
 
@@ -2760,6 +2769,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...PEACE_OFFERING_PAIR_JOINS,
           ...PREVENT_REFLECT_PAIR_JOINS,
           ...SUSPEND_GRANT_PAIR_JOINS,
+          ...SECRET_NUMBERS_PAIR_JOINS,
         ].some(([first, second]) => said(a, first) && said(b, second)) ||
         (said(a, EXILE_TOP_CARD_SENTENCE) && said(b, PLAY_UNTIL_EXILE_ANOTHER)) ||
         (said(a, MAY_EXILE_TOP_CARD_SENTENCE) && said(b, IF_YOU_DO_PLAY_UNTIL_EXILE_ANOTHER)) ||
@@ -3018,6 +3028,14 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       b !== undefined &&
       said(a, THAT_OPPONENT_MAY_PAY_HAND) &&
       said(b, IF_THEY_DONT_CANT_ATTACK_YOU_COMBAT)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+    } else if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, THAT_PLAYER_MAY_PAY_COUNT) &&
+      said(b, IF_THEY_DONT_CREATURES_CANT_ATTACK_COMBAT)
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;

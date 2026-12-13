@@ -559,6 +559,9 @@ function wordsOf(condition: Condition, negate: boolean, ctx: AmountContext): str
       return negate
         ? `not every player chose ${condition.option}`
         : `each player chose ${condition.option}`;
+    case 'choicesMatch':
+      // CR 101.4: "if they match" (Expert-Level Safe).
+      return negate ? 'the choices do not match' : 'the choices match';
     case 'clashWon':
       // CR 701.30d: "if you win" the clash.
       return negate ? 'you did not win the clash' : 'you win the clash';
