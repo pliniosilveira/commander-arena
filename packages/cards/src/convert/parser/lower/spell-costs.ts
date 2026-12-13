@@ -236,6 +236,46 @@ function lowerSacrificeCopies(
   };
 }
 
+/**
+ * "As an additional cost to cast ~, you may remove any number of +1/+1 counters from among creatures you control. ~ costs {2} less to cast for each counter removed this way." (Hierophant
+ * Bio-Titan, CR 118.8, 601.2b, 601.2f, 122.1): the engine's `removeCountersReduction` additional cost of the face. The permanents are the player's own, on the battlefield.
+ */
+function lowerRemoveCountersReduction(
+  ability: Static,
+  effect: Extract<
+    Static['statement']['effects'][number],
+    { kind: 'optionalRemoveCountersReduction' }
+  >,
+): LowerResult<FaceCosts> {
+  const { what } = effect;
+  if (what.det !== 'a' || what.other || what.count !== undefined || effect.reduction < 1) {
+    return failure(ability);
+  }
+  const filter = lowerFilter(what);
+  if (!filter.ok) return filter;
+  if (filter.value.controller !== 'you') return failure(ability);
+  const blocked = missingFeatures([
+    'cost:removeCountersReduction',
+    'ability:optionalRemoveCountersReduction',
+  ]);
+  if (blocked.length > 0) return failure(ability, blocked);
+  return {
+    ok: true,
+    value: {
+      ...NONE,
+      additionalCosts: [
+        {
+          kind: 'removeCountersReduction',
+          counter: effect.counter,
+          among: filter.value,
+          reduction: effect.reduction,
+        },
+      ],
+    },
+    rule: ability.rule,
+  };
+}
+
 function lowerFree(ability: Static, condition: IrCondition | undefined): LowerResult<FaceCosts> {
   // The alternative cost itself has no `FeatureRef`: it is named by `castAlternatives`.
   if (!SUPPORTED_FEATURES.castAlternatives.includes('free')) return failure(ability);
@@ -453,6 +493,9 @@ export function lowerSpellCosts(ability: Static): SpellCostLowering | null {
     return lowerAdditional(ability, effect.costs, effect.orCosts, effect.optional);
   }
   if (effect.kind === 'optionalSacrificeCopies') return lowerSacrificeCopies(ability, effect);
+  if (effect.kind === 'optionalRemoveCountersReduction') {
+    return lowerRemoveCountersReduction(ability, effect);
+  }
   if (effect.kind === 'freeCast') return lowerFree(ability, effect.condition);
   if (effect.kind === 'lifeAlternative') return lowerLifeAlternative(ability, effect);
   if (effect.kind === 'manaAlternative') return lowerManaAlternative(ability, effect);

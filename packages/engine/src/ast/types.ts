@@ -2868,6 +2868,21 @@ export type Cost =
    */
   | { readonly kind: 'collectEvidence'; readonly amount: number; readonly optional?: true }
   /**
+   * "As an additional cost to cast this spell, you may remove any number of +1/+1 counters from among creatures you control. This spell costs {2} less to cast for each counter removed this way"
+   * (Frenzied Metabolism; CR 118.8, 601.2b, 601.2f, 122.1): the one form of a spell's additional cost (`CardFace.additionalCosts`) that changes the total cost. As the spell is cast the caster
+   * announces how many counters of the kind `counter` they remove from among the permanents `among` matches that they control (a `chooseX` decision of purpose `removeCountersReduction`,
+   * `min` the fewest that leave the whole cost payable, `max` the counters there are: more than the reduction can use may be removed), then chooses the permanent each counter comes off (a
+   * `choosePermanent` of purpose `removeCountersCost` and `forCost`, not asked when there is no choice). The counters are removed before the cost is determined; `cancel` puts them back (CR 733).
+   * Each counter removed takes `reduction` generic mana off the total cost, which never goes below the colored and other non-generic part (CR 601.2f). The spell remembers the number
+   * (`StackData.countersRemoved`). `reduction` is a positive whole number; `among` names the battlefield and the player's own permanents only. At most one in a face.
+   */
+  | {
+      readonly kind: 'removeCountersReduction';
+      readonly counter: string;
+      readonly among: ObjectFilter;
+      readonly reduction: number;
+    }
+  /**
    * "Discard a card", "discard two cards" (CR 701.9, 118.8): the paying player chooses `count` cards
    * from their hand (the whole hand when it holds exactly that many), with a `chooseCards` decision
    * of purpose `discard` and `forCost` set. A player with fewer cards than `count` cannot pay (CR

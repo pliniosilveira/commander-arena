@@ -2895,6 +2895,16 @@ export type IrStaticEffect =
    */
   | { readonly kind: 'optionalSacrificeCopies'; readonly what: IrNoun }
   /**
+   * "As an additional cost to cast ~, you may remove any number of +1/+1 counters from among creatures you control. ~ costs {2} less to cast for each counter removed this way." (Hierophant
+   * Bio-Titan, CR 118.8, 601.2b, 601.2f, 122.1): `counter` the kind, `what` the permanents they come off, `reduction` the generic mana each takes off the cost. The statement's subject is `~`.
+   */
+  | {
+      readonly kind: 'optionalRemoveCountersReduction';
+      readonly counter: string;
+      readonly what: IrNoun;
+      readonly reduction: number;
+    }
+  /**
    * "If you control a commander, you may cast ~ without paying its mana cost." (stage P13, CR
    * 118.9): an alternative cost of the card itself. The statement's subject is `~`.
    */

@@ -138,6 +138,9 @@ export function chooseXAnswer(view: GameView, d: ChooseXDecision): Action {
   if (d.purpose === 'replicate') return chooseReplicasAnswer(view, d);
   // CR 702.157a: every payment makes a token copy, so it pays as often as it can, as for Replicate.
   if (d.purpose === 'squad') return chooseSquadAnswer(view, d);
+  // CR 118.8, 601.2f ("you may remove any number of +1/+1 counters ... This spell costs {2} less to cast for each counter removed this way"): counters are what makes its creatures big, so it
+  // removes the fewest that leave the spell castable (the engine's `min`, 0 when it can pay the whole cost) and keeps the rest.
+  if (d.purpose === 'removeCountersReduction') return { kind: 'chooseX', value: d.min };
   // D-151: "pay any amount of {R}. When you do, it deals that much damage": all it can pay, the damage goes to the opponent or a creature it kills.
   if (d.purpose === 'payAnyAmount') return { kind: 'chooseX', value: d.max };
   // D-217: "may draw up to two cards": drawing is a gain, so as many as it may.

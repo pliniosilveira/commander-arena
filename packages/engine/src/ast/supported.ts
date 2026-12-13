@@ -634,6 +634,14 @@ function activationCostIssues(
       message: 'collect evidence is run only as an additional cost to cast a spell',
     });
   }
+  if (costs.some((c) => c.kind === 'removeCountersReduction')) {
+    // CR 118.8, 601.2f: "you may remove any number of +1/+1 counters ... costs {2} less" is the optional additional cost of a spell (`CardFace.additionalCosts`); no ability's cost is run.
+    out.push({
+      path,
+      message:
+        "removing counters to lower a spell's cost is run only as an additional cost to cast a spell",
+    });
+  }
   if (costs.some((c) => c.kind === 'waterbend' && c.optional === true)) {
     // CR 118.8: "you may waterbend {6}" is the optional additional cost of a spell (`CardFace.additionalCosts`); no ability's cost is optional.
     out.push({

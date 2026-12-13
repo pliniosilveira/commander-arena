@@ -5266,6 +5266,38 @@ export function checkCost(
         );
       }
       break;
+    case 'removeCountersReduction':
+      // CR 118.8, 601.2f, 122.1: "you may remove any number of +1/+1 counters from among creatures you control. This spell costs {2} less ...": a kind of counter, the player's own
+      // permanents on the battlefield, and a positive whole number of generic mana for each counter.
+      if (typeof cost.counter !== 'string' || cost.counter === '') {
+        issue(out, `${path}.counter`, 'the kind of counter removed must be named');
+      }
+      if (!isCount(cost.reduction) || cost.reduction < 1) {
+        issue(
+          out,
+          `${path}.reduction`,
+          'the generic mana each counter takes off the cost must be a positive integer',
+        );
+      }
+      checkFilter(cost.among, `${path}.among`, out);
+      if (filterSome(cost.among, (f) => f.controller !== undefined && f.controller !== 'you')) {
+        issue(
+          out,
+          `${path}.among`,
+          'counters are removed only from permanents you control (CR 118.8)',
+        );
+      }
+      if (filterSome(cost.among, (f) => f.zone !== undefined && f.zone !== 'battlefield')) {
+        issue(out, `${path}.among`, 'counters are removed only from permanents on the battlefield');
+      }
+      if (filterSome(cost.among, (f) => f.stackKind !== undefined || f.owner !== undefined)) {
+        issue(
+          out,
+          `${path}.among`,
+          'the permanents are named by type, subtype, color and the like: no stackKind or owner',
+        );
+      }
+      break;
     case 'waterbend':
       // CR 118.8: "you may waterbend {6}": a positive number of generic mana.
       if (!isCount(cost.amount) || cost.amount < 1) {
