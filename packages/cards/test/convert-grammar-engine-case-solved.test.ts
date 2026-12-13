@@ -73,8 +73,7 @@ test('the card is a valid Case: three abilities, the last two read through the C
       kind: 'and',
       terms: [
         {
-          kind: 'amountIs',
-          amount: { kind: 'countOf', filter: { zone: 'graveyard', controller: 'you' } },
+          kind: 'cardsInGraveyard',
           compare: { cmp: 'atLeast', value: 15 },
         },
         { kind: 'not', term: { kind: 'thisSolved' } },

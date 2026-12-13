@@ -921,9 +921,22 @@ export function lowerCondition(
       // amounts a condition reads name no target, X or trigger subject (`validateCard` refuses those).
       const blocked = missingFeatures(['condition:amountIs']);
       if (blocked.length > 0) return failure(c, blocked);
+      const { cmp, value } = test.compare;
+      // CR 404.1, 611.3a (Threshold): "there are seven or more cards in your graveyard" counts no kind of card, so it is the engine's `cardsInGraveyard`, which reads no characteristic and
+      // which a static ability of layer 4 or 7 may therefore have (`amountIs` of a `countOf` may not, CR 613.8).
+      const plainGraveyard =
+        test.amount.kind === 'countOf' &&
+        test.amount.of.other !== true &&
+        test.amount.of.filter.zone === 'graveyard' &&
+        test.amount.of.filter.controller === 'you' &&
+        Object.keys(test.amount.of.filter).every(
+          (k) => k === 'card' || k === 'zone' || k === 'controller' || k === 'raw',
+        );
+      if (plainGraveyard && missingFeatures(['condition:cardsInGraveyard']).length === 0) {
+        return ok({ kind: 'cardsInGraveyard', compare: { cmp, value } });
+      }
       const amount = lowerAmount(test.amount, ctx ?? newContext('ability', []), c.rule);
       if (!amount.ok) return amount;
-      const { cmp, value } = test.compare;
       // CR 402.1, 608.2c (Kozilek, the Great Distortion): "equal to the difference" after "if you have fewer than seven cards in hand" is the number less the cards in hand.
       if (test.fewerThan !== undefined && ctx !== undefined) ctx.comparedHandLimit = test.fewerThan;
       return ok({ kind: 'amountIs', amount: amount.value, compare: { cmp, value } });

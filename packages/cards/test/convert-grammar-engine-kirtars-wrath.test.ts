@@ -16,7 +16,7 @@ describe('the lowering', () => {
   test('both ways destroy all creatures without regeneration, and only the second makes the tokens', () => {
     expect(wrath.faces[0]?.spell?.effect).toMatchObject({
       kind: 'conditional',
-      condition: { kind: 'amountIs' },
+      condition: { kind: 'cardsInGraveyard' },
       effect: {
         kind: 'sequence',
         effects: [
