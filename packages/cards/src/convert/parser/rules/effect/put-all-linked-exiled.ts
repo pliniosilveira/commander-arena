@@ -110,6 +110,39 @@ export const EFFECT_PUT_EACH_PERMANENT_CARD_EXILED_WITH_OWNER = defineRule<Claus
   ),
 });
 
+/**
+ * `effect.put-all-exiled-with-into-owners-hands`: "put all cards exiled with it into their owners' hands" (Expert-Level Safe; CR 607.2a, 400.3, 108.3: every card the permanent exiled with
+ * its linked ability goes to its owner's hand, the permanent being read as it last existed when it has left already). The engine's `moveToZone` of `linkedExile` to the hand. Not read: another
+ * zone, "your hand", "target", "each", only the permanent cards, a second instruction.
+ */
+export const EFFECT_PUT_ALL_EXILED_WITH_INTO_OWNERS_HANDS = defineRule<Clauses>({
+  id: 'effect.put-all-exiled-with-into-owners-hands',
+  family: 'effect',
+  leading: ['put'],
+  cites: ['CR 607.2a (Linked Abilities)', 'CR 400.3 (General)', 'CR 108.3 (Owner and Controller)'],
+  examples: [
+    "put all cards exiled with it into their owners' hands",
+    "put all cards exiled with ~ into their owners' hands",
+  ],
+  rejects: [
+    'put all cards exiled with it into your hand',
+    "put all cards exiled with it onto the battlefield under their owners' control",
+    "put all permanent cards exiled with it into their owners' hands",
+    "put each card exiled with it into its owner's hand",
+    "put all cards exiled with it into their owners' graveyards",
+    "put all cards exiled with it into their owners' hands and draw a card",
+    "put all cards exiled with it into their owners' hands, then sacrifice it",
+    "put target card exiled with it into its owner's hand",
+  ],
+  parse: single(
+    'effect.put-all-exiled-with-into-owners-hands',
+    pattern(
+      /put all cards exiled with (?:it|~) into their owners['’] hands(?![\p{L}\p{N}])(?!\s+and\b|,)/iu,
+    ),
+    () => ({ verb: 'putAllLinkedExiledIntoOwnersHands', args: {} }),
+  ),
+});
+
 const COUNT_WORDS: Readonly<Record<string, number>> = { two: 2, three: 3, four: 4 };
 
 /**
@@ -167,4 +200,5 @@ export const PUT_ALL_LINKED_EXILED_EFFECT_RULES = [
   EFFECT_PUT_ALL_PERMANENT_CARDS_EXILED_WITH_THEN_SACRIFICE,
   EFFECT_RETURN_ALL_EXILED_WITH_TO_BATTLEFIELD,
   EFFECT_PUT_EACH_PERMANENT_CARD_EXILED_WITH_OWNER,
+  EFFECT_PUT_ALL_EXILED_WITH_INTO_OWNERS_HANDS,
 ];

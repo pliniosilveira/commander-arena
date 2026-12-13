@@ -2706,6 +2706,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `Each opponent secretly chooses silence or snitch, then the choices are revealed. If ${e}, ~ deals 4 damage to each of them.`,
   ),
+  // Expert-Level Safe: what a choice of two players came to.
+  'condition.choices-match': spell(
+    (e) =>
+      `You and target opponent each secretly choose 1, 2, or 3. Then those choices are revealed. If ${e}, you gain 1 life.`,
+  ),
   // Lorehold Spirit deck, group 3 (issue 86): "a player has one or fewer cards in hand" in the intervening "if" of an upkeep trigger.
   'condition.a-player-cards-in-hand': permanent(
     (e) => `At the beginning of your upkeep, if ${e}, ~ becomes prepared.`,
