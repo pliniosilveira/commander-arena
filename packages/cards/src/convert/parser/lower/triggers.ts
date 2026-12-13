@@ -2598,6 +2598,15 @@ function lowerTriggeredAbility(
     (t) => t.kind === 'dies' && 'kind' in t.what && t.what.kind === 'this',
   );
   ctx.diesTrigger = triggers.every((t) => t.kind === 'dies');
+  ctx.diesOwnGraveyard =
+    triggers.length > 0 &&
+    triggers.every(
+      (t) =>
+        t.kind === 'dies' &&
+        t.graveyardOwner === 'you' &&
+        'kind' in t.what &&
+        (t.what.kind === 'this' || t.what.kind === 'attached'),
+    );
   ctx.entersTrigger = triggers.length > 0 && triggers.every((t) => t.kind === 'entersBattlefield');
   ctx.tapsTrigger = triggers.length > 0 && triggers.every((t) => t.kind === 'becomesTapped');
   // Athreos (CR 400.7, 603.10a): "dies or is put into exile ... return that card": the card is looked for in each zone the events name.

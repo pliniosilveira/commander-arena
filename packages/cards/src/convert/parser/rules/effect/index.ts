@@ -1199,10 +1199,18 @@ const RETURN_TO_HAND = map(
  */
 const RETURN_IT_TO_HAND: Parser<{ objects: IrNoun | IrNounList; to: IrZoneSpec }> = quiet(
   map(
-    sequence(literal('return '), operands(['noun.it'], 'effect.return'), spanned(OWNERS_HAND)),
-    ([, objects, to]): { objects: IrNoun | IrNounList; to: IrZoneSpec } => ({
+    sequence(
+      literal('return '),
+      operands(['noun.it'], 'effect.return'),
+      choice(
+        map(spanned(OWNERS_HAND), (to) => ({ to, whose: 'owner' as const })),
+        // Unquenchable Fury (CR 700.4, 108.3): "When ~ is put into your graveyard from the battlefield, return it to your hand": the lowering reads it only there, where the owner is you.
+        map(spanned(literal(' to your hand')), (to) => ({ to, whose: 'you' as const })),
+      ),
+    ),
+    ([, objects, { to, whose }]): { objects: IrNoun | IrNounList; to: IrZoneSpec } => ({
       objects,
-      to: zone('effect.return', to.span, 'hand', { whose: 'owner' }),
+      to: zone('effect.return', to.span, 'hand', { whose }),
     }),
   ),
 );
@@ -1719,6 +1727,8 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     "return target spell you don't control to its owner's hand",
     // Stage P35 (D-176): "it", the card a permanent became when it went to its owner's graveyard.
     "return it to its owner's hand",
+    // Unquenchable Fury (CR 700.4): the card of the Aura that went to its controller's own graveyard.
+    'return it to your hand',
     // Ashcloud Phoenix (CR 708.2a, 708.3): the card a creature became, back on the battlefield face down.
     'return it to the battlefield face down under your control',
     // Jolted Awake (issue 114): the target card an earlier sentence chose, said with where it is.
