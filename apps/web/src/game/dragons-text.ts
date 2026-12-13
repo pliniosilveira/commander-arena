@@ -387,6 +387,7 @@ export function spentRiderText(rider: {
     | { readonly scry: number }
     | { readonly scryCommanderCasts: true }
     | { readonly countersCommanderCasts: true }
+    | { readonly counters: number }
     | { readonly copySpell: 'may' | 'no' }
     | { readonly exileLinked: true };
 }): string | null {
@@ -405,6 +406,19 @@ export function spentRiderText(rider: {
   // Issue 241 (CR 122.6, 903.8): Opal Palace's "If you spend this mana to cast your commander, it enters with a number of additional +1/+1 counters on it equal to the number of times it's been cast from the command zone this game".
   if (typeof grants === 'object' && 'countersCommanderCasts' in grants) {
     return "If you spend this mana to cast your commander, it enters with a number of additional +1/+1 counters on it equal to the number of times it's been cast from the command zone this game";
+  }
+  // Biophagus (CR 122.6, 614.1c): "If this mana is spent to cast a creature spell, that creature enters with an additional +1/+1 counter on it"; each mana spent adds its own counter.
+  if (typeof grants === 'object' && 'counters' in grants) {
+    const kinds = spells.types ?? [];
+    if (kinds.length === 0 || spells.subtypes !== undefined || spells.sharesTypeWithCommander) {
+      return null;
+    }
+    const noun = `${kinds.join(' or ')} spell`;
+    const counters =
+      grants.counters === 1
+        ? 'an additional +1/+1 counter'
+        : `${grants.counters} additional +1/+1 counters`;
+    return `If this mana is spent to cast ${/^[aeiou]/i.test(noun) ? 'an' : 'a'} ${noun}, that ${kinds.join(' or ')} enters with ${counters} on it`;
   }
   // Issue 121 (CR 607.2a): Forger's Foundry's "When you spend this mana to cast an instant or sorcery spell with mana value 3 or less, you may exile that spell instead of putting it into its owner's graveyard as it resolves".
   if (typeof grants === 'object' && 'exileLinked' in grants) {
