@@ -4933,28 +4933,30 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
                             test === 'searchedThisWay' ||
                             test === 'notDrewThisWay'
                           ? 'thisWayAtLeast'
-                          : test === 'otherAttachedToHost' ||
-                              test === 'attachedCount' ||
-                              test === 'xAtLeast' ||
-                              test === 'xExactly'
-                            ? 'amountIs'
-                            : test === 'attackersAtYou'
-                              ? 'attackersAtYouAtLeast'
-                              : test === 'attackedHasMoreLife'
-                                ? 'attackedHasMoreLifeThanOtherOpponent'
-                                : test === 'spellCouldTargetOtherOpponent'
-                                  ? 'spellCouldTarget'
-                                  : test === 'controlsThat'
-                                    ? 'subjectControlledByYou'
-                                    : test === 'thatPlayersTurn'
-                                      ? 'triggerPlayerTurn'
-                                      : test === 'thatPlayerAttackedYouLastTurn'
-                                        ? 'triggerPlayerAttackedYouLastTurn'
-                                        : test === 'thatPlayerControlsAtLeast'
-                                          ? 'triggerPlayerControlsAtLeast'
-                                          : test === 'altCostPaid' || test === 'madnessCostPaid'
-                                            ? 'castForAlternative'
-                                            : test;
+                          : test === 'discardedGreatestThisWay'
+                            ? 'youDiscardedGreatestThisWay'
+                            : test === 'otherAttachedToHost' ||
+                                test === 'attachedCount' ||
+                                test === 'xAtLeast' ||
+                                test === 'xExactly'
+                              ? 'amountIs'
+                              : test === 'attackersAtYou'
+                                ? 'attackersAtYouAtLeast'
+                                : test === 'attackedHasMoreLife'
+                                  ? 'attackedHasMoreLifeThanOtherOpponent'
+                                  : test === 'spellCouldTargetOtherOpponent'
+                                    ? 'spellCouldTarget'
+                                    : test === 'controlsThat'
+                                      ? 'subjectControlledByYou'
+                                      : test === 'thatPlayersTurn'
+                                        ? 'triggerPlayerTurn'
+                                        : test === 'thatPlayerAttackedYouLastTurn'
+                                          ? 'triggerPlayerAttackedYouLastTurn'
+                                          : test === 'thatPlayerControlsAtLeast'
+                                            ? 'triggerPlayerControlsAtLeast'
+                                            : test === 'altCostPaid' || test === 'madnessCostPaid'
+                                              ? 'castForAlternative'
+                                              : test;
     return failure(
       clause,
       kind === 'raw' ||

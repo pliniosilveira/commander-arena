@@ -40,6 +40,26 @@ export function lowerAuraPerToken(
     };
     return { ok: true, value: [put], rule: clause.rule };
   }
+  if (clause?.verb === 'forEachAttackerCopyAura') {
+    // Three Dog (CR 707.2, 303.4f, 608.2c): a copy of the Aura sacrificed earlier in the ability, one for each other attacking creature, attached to it. The engine's validator
+    // refuses a copy of "the sacrificed object" in an ability that sacrificed nothing before it.
+    if (more.length > 0 || clause.optional || sentence.condition !== undefined) {
+      return refuse(sentence);
+    }
+    if (clause.condition !== undefined || clause.duration !== undefined) return refuse(sentence);
+    const needs = missingFeatures(['selector:tokenAttachToEach']);
+    if (needs.length > 0) return { ...refuse(sentence), needs };
+    const copies: Effect = {
+      kind: 'createToken',
+      token: { kind: 'copyOf', object: { kind: 'sacrificed' } },
+      count: 1,
+      attachToEach: {
+        kind: 'each',
+        filter: { types: ['creature'], other: true, controller: 'you', attacking: true },
+      },
+    };
+    return { ok: true, value: [copies], rule: clause.rule };
+  }
   if (clause?.verb !== 'forEachTokenPutAura' && clause?.verb !== 'forEachTokenAttachEquipment') {
     return null;
   }

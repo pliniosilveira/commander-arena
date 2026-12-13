@@ -449,6 +449,8 @@ const TRAILING_CONDITIONS = [
   'condition.it-was-attacking',
   // Deathbringer Liege: "you may destroy target creature if it's tapped" (CR 608.2c); `trailingTapped` below turns it into a test of the object "it" names.
   'condition.this-tapped',
+  // Cait, Cage Brawler (CR 202.3, 608.2c): "put two +1/+1 counters on ~ if you discarded the card with the greatest mana value among those cards or tied for greatest", after a discard.
+  'condition.discarded-greatest-this-way',
   // Cryptic Pursuit: "exile it if it's an instant or sorcery card" (CR 608.2c): the test of the object "it" names, as `trailingTapped` makes the tapped test.
   'condition.it-matches',
   // Marcus, Mutant Mayor: "draw a card if that creature has a +1/+1 counter on it" (CR 122.1, 608.2c): the test of the creature the trigger is about.
@@ -1051,6 +1053,7 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
     let condition: IrCondition | undefined;
     let reflexive = false;
     let reflexiveThey = false;
+    let reflexiveSacrificed = false;
     let afterDiscard: IrSentence['afterDiscard'];
     let afterExile = false;
     let afterEnters = false;
@@ -1128,10 +1131,16 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
         literal('when you pay this cost one or more times, '),
         // Yes Man, Personal Securitron (CR 603.12): "Target opponent gains control of ~. When they do, ...": the reflexive ability of what the player named before it did.
         map(literal('when they do, '), () => 'when they do, '),
+        // Three Dog, Galaxy News DJ (CR 603.12): "you may pay {2} and sacrifice an Aura attached to ~. When you sacrifice an Aura this way, ...": the reflexive ability of the sacrifice the payment made.
+        map(
+          literal('when you sacrifice an aura this way, '),
+          () => 'when you sacrifice an aura this way, ',
+        ),
       )(ctx, start);
       if (lead.ok) {
         reflexive = true;
         if (lead.value === 'when they do, ') reflexiveThey = true;
+        if (lead.value === 'when you sacrifice an aura this way, ') reflexiveSacrificed = true;
         at = lead.pos;
       }
     }
@@ -1313,7 +1322,11 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
         afterReveal === undefined &&
         !afterDraw &&
         afterCounters === undefined
-          ? { reflexive: true as const, ...(reflexiveThey ? { reflexiveBy: 'they' as const } : {}) }
+          ? {
+              reflexive: true as const,
+              ...(reflexiveThey ? { reflexiveBy: 'they' as const } : {}),
+              ...(reflexiveSacrificed ? { reflexiveBy: 'sacrificedAura' as const } : {}),
+            }
           : {}),
         ...(afterReveal === undefined ? {} : { afterReveal }),
         ...(afterDraw ? { afterDraw: true as const } : {}),

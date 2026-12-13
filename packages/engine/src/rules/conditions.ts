@@ -334,6 +334,13 @@ export function evaluateCondition(
     case 'thisWayAtLeast':
       // D-210 (CR 608.2c): "if a creature card was discarded this way": what the effects before this one did.
       return thisWayCount(state, ctx.thisWay, condition.what) >= condition.count;
+    case 'youDiscardedGreatestThisWay': {
+      // CR 202.3, 608.2c, 701.9 (Cait, Cage Brawler): the greatest mana value the controller discarded is the greatest among the cards the discards of this resolution discarded.
+      const greatest = ctx.thisWay?.discardedGreatest;
+      return (
+        greatest !== undefined && ctx.thisWay?.discardedGreatestBy?.[ctx.controller] === greatest
+      );
+    }
     case 'didPrevious':
       // CR 603.12, 608.2c (D-135; Learn, CR 701.48a, reads the same way): "if you do": the nearest `may` effect before this was accepted and did something.
       return (ctx.performed ?? 0) > 0;

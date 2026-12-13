@@ -1184,6 +1184,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'discardedThisWay'; readonly creature: boolean }
     // "If you discarded an instant or sorcery card this way" (D-358, CR 608.2c, 701.9): what a discard before it in the same text did
     | { readonly kind: 'discardedSpellThisWay' }
+    // "If you discarded the card with the greatest mana value among those cards or tied for greatest" (Cait, Cage Brawler, CR 202.3, 608.2c): what the discards before it in the same text did
+    | { readonly kind: 'discardedGreatestThisWay' }
     // "If it has greater power than ~" (Federation Fleet deck, group D, CR 208.1, 603.4): the power of the creature the trigger is about against the power of the permanent with the ability
     | { readonly kind: 'subjectGreaterPower' }
     // "If you put two or more +1/+1 counters on creatures this way" (Federation Fleet deck, group D, CR 122.6, 608.2c): what the counters an instruction before it in the same text put on creatures were
@@ -1433,6 +1435,8 @@ export interface IrCondition extends IrNode {
         readonly kind: 'attachedCount';
         readonly attachment: IrFilter;
         readonly compare: IrComparison;
+        /** "two or more Equipment are attached to it" (Brass Knuckles, CR 301.5): the count is of what is attached to the permanent this one is attached to, this one included. */
+        readonly onHost?: true;
       }
     // "~ entered this turn" (D-427, CR 400.7): the permanent itself entered the battlefield this turn
     | { readonly kind: 'thisEnteredThisTurn' }
@@ -2363,9 +2367,10 @@ export interface IrSentence extends IrNode {
   readonly reflexive?: true;
   /**
    * "When they do, ..." (Yes Man, Personal Securitron, CR 603.12): `reflexive`, said of the player an instruction acted on ("Target opponent gains control of ~.") instead of "you". The lowering
-   * reads it only after an instruction whose player is that one (a gain of control), and refuses it anywhere else.
+   * reads it only after an instruction whose player is that one (a gain of control), and refuses it anywhere else. `sacrificedAura` ("When you sacrifice an Aura this way, ..." after "you may pay {2} and
+   * sacrifice an Aura attached to ~", Three Dog, Galaxy News DJ): the lowering reads it only after an offer whose cost sacrifices an Aura.
    */
-  readonly reflexiveBy?: 'they';
+  readonly reflexiveBy?: 'they' | 'sacrificedAura';
   /**
    * "When you discard a nonland card this way, ..." (Federation Fleet deck, group D, CR 603.12, 608.2c): a reflexive triggered ability created when the discards of the instructions before it
    * in the same text discarded a card of the kind. Not `reflexive` ("When you do" asks whether a "you may" offer was taken): the lowering reads it alone, and refuses it where no discard came before.

@@ -174,9 +174,55 @@ export const CONDITION_DISCARDED_SPELL_THIS_WAY = defineRule<IrCondition>({
   },
 });
 
+/**
+ * `condition.discarded-greatest-this-way`: "you discarded the card with the greatest mana value among those cards or tied for greatest" (Cait, Cage Brawler; CR 202.3, 608.2c, 701.9):
+ * of the cards the discards before it in the same text made (those cards), one of the controller's has the greatest mana value, alone or tied. The engine's
+ * `youDiscardedGreatestThisWay`; false when the controller discarded nothing. Only after a discard of the same text, which `validateCard` checks. Not read: the least mana value, another
+ * player ("an opponent discarded"), "that card", "this way", a missing "or tied for greatest", words after it.
+ */
+export const CONDITION_DISCARDED_GREATEST_THIS_WAY = defineRule<IrCondition>({
+  id: 'condition.discarded-greatest-this-way',
+  family: 'condition',
+  leading: ['you'],
+  cites: [
+    'CR 202.3 (Mana Value)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 701.9 (Discard)',
+  ],
+  examples: [
+    'you discarded the card with the greatest mana value among those cards or tied for greatest',
+    'You discarded the card with the greatest mana value among those cards or tied for greatest',
+  ],
+  rejects: [
+    'you discarded the card with the greatest mana value among those cards',
+    'you discarded the card with the least mana value among those cards or tied for least',
+    'an opponent discarded the card with the greatest mana value among those cards or tied for greatest',
+    'you discarded a card with the greatest mana value among those cards or tied for greatest',
+    'you discarded the card with the greatest mana value among those cards or tied for greatest and',
+    'you discard the card with the greatest mana value among those cards or tied for greatest',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /you discarded the card with the greatest mana value among those cards or tied for greatest(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'discardedGreatestThisWay' },
+        span: { start: pos, end: r.pos },
+        rule: 'condition.discarded-greatest-this-way',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const CHOOSER_CONDITION_RULES = [
   CONDITION_PLAYER_DECLINES,
   CONDITION_EACH_OPPONENT_DECLINES,
   CONDITION_DISCARDED_THIS_WAY,
   CONDITION_DISCARDED_SPELL_THIS_WAY,
+  CONDITION_DISCARDED_GREATEST_THIS_WAY,
 ];
