@@ -1000,6 +1000,13 @@ const REVEAL_THOSE_PUT_SHUFFLE = /^reveal those cards, put them into your hand, 
 const DEALS_DAMAGE_TO_TARGET = /^~ deals [^.]* damage to target [^.]*\.$/i;
 const EXILE_IF_WOULD_DIE_THIS_TURN =
   /^if (?:a permanent dealt damage this way|that (?:creature|permanent)) would die this turn, exile it instead\.$/i;
+/**
+ * "~ fights up to one target creature an opponent controls. If that creature would die this turn, exile it instead." (Mawloc, CR 701.14, 614.1a): the fight and the replacement of the creature
+ * fought are one instruction, kept together for `effect.fight-exile-if-dies`.
+ */
+const FIGHTS_TARGET = /^[^.]* fights [^.]*target [^.]*\.$/i;
+const EXILE_IF_THAT_WOULD_DIE_THIS_TURN =
+  /^if that creature would die this turn, exile it instead\.$/i;
 const IF_YOU_DONT_HAND = /^if you don['’]t, put it into your hand\.$/i;
 
 /**
@@ -2948,6 +2955,14 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       b !== undefined &&
       said(a, DEALS_DAMAGE_TO_TARGET) &&
       said(b, EXILE_IF_WOULD_DIE_THIS_TURN)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+    } else if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, FIGHTS_TARGET) &&
+      said(b, EXILE_IF_THAT_WOULD_DIE_THIS_TURN)
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;

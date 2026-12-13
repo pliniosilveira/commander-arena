@@ -72,6 +72,20 @@ export const FIGHT: Lowering<IrClause, Effects> = {
     if (first.value.kind === 'thisSpell' || second.value.kind === 'thisSpell') {
       return failure(clause);
     }
+    // "If that creature would die this turn, exile it instead" (Mawloc; CR 614.1a, 614.6): the creature fought is marked after the fight, whether or not it was dealt damage.
+    if (arg(clause, 'exileIfDies') !== undefined) {
+      if (second.value.kind !== 'target') return failure(clause);
+      const blocked = missingFeatures(['effect:exileIfDiesThisTurn']);
+      if (blocked.length > 0) return failure(clause, blocked);
+      return {
+        ok: true,
+        value: [
+          { kind: 'fight', fighters: first.value, against: second.value },
+          { kind: 'exileIfDiesThisTurn', objects: second.value },
+        ],
+        rule: clause.rule,
+      };
+    }
     return {
       ok: true,
       value: [{ kind: 'fight', fighters: first.value, against: second.value }],

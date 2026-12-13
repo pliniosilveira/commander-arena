@@ -1616,6 +1616,8 @@ export interface IrCondition extends IrNode {
         readonly token?: boolean;
         /** "another Elf entered the battlefield under your control this turn" (issue 17, CR 400.7): the permanent with the condition does not count. */
         readonly other?: true;
+        /** "a creature entered the battlefield under an opponent's control this turn" (Lictor, CR 400.7): it came in under a player other than the controller. */
+        readonly opponent?: true;
       }
     // D-063: "if A and B", "if A or B", "if not A"
     | { readonly kind: 'and' | 'or'; readonly terms: readonly IrCondition[] }

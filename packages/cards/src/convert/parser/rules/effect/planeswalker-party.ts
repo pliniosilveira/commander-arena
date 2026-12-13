@@ -87,6 +87,70 @@ export const EFFECT_DAMAGE_EXILE_IF_DIES = defineRule<Clauses>({
   },
 });
 
+const FIGHT_EXILE_ID = 'effect.fight-exile-if-dies';
+
+/**
+ * `effect.fight-exile-if-dies`: "~ fights up to one target creature an opponent controls. If that creature would die this turn, exile it instead." (Mawloc; CR 701.14, 614.1a, 614.6,
+ * 700.4): a fight and the replacement of what the creature fought would do, which are one instruction (the segmenter keeps the two sentences together). The lowering turns the second
+ * sentence into the engine's `exileIfDiesThisTurn` of the creature fought, whether or not the fight dealt it damage (a Scryfall ruling of Mawloc: it is exiled if it would die this turn
+ * for any reason). Only a target as the creature fought. Not read: a fight against a group, another recipient of "that creature", "until end of turn", a later sentence.
+ */
+export const EFFECT_FIGHT_EXILE_IF_DIES = defineRule<Clauses>({
+  id: FIGHT_EXILE_ID,
+  family: 'effect',
+  leading: ['~', 'it', 'target', 'another', 'up'],
+  cites: [
+    'CR 701.14 (Fight)',
+    'CR 614.1a (Replacement Effects)',
+    'CR 614.6 (Replacement Effects)',
+    'CR 700.4 (Dies)',
+  ],
+  examples: [
+    '~ fights target creature an opponent controls. If that creature would die this turn, exile it instead',
+    'it fights up to one target creature an opponent controls. If that creature would die this turn, exile it instead',
+    'target creature you control fights target creature you don’t control. If that creature would die this turn, exile it instead',
+  ],
+  rejects: [
+    'it fights up to one target creature an opponent controls. If that creature would die this turn, exile it',
+    'it fights up to one target creature an opponent controls. If that creature would die, exile it instead',
+    'it fights target creature an opponent controls. If that creature would die this turn, exile it instead and draw a card',
+    'it fights target creature an opponent controls. If that creature would die this turn, put it on the bottom of its owner’s library instead',
+    'it fights target creature an opponent controls. If that creature would die until end of turn, exile it instead',
+    'it fights target creature an opponent controls. If that permanent would die this turn, exile it instead',
+    'it fights target creature an opponent controls. If it would die this turn, exile it instead',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      family<Clauses>('effect', { only: ['effect.fight'] }),
+      pattern(/\. if that creature would die this turn, exile it instead(?![\p{L}\p{N}])/iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [clauses] = r.value;
+    const [first, ...rest] = clauses;
+    const against = first?.args.against;
+    // The creature fought is a target: "that creature" is that target (CR 115.1).
+    if (
+      first === undefined ||
+      rest.length > 0 ||
+      first.verb !== 'fight' ||
+      against?.kind !== 'noun' ||
+      against.det !== 'target'
+    ) {
+      return fail(ctx, pos);
+    }
+    const marked = makeClause(
+      FIGHT_EXILE_ID,
+      'fight',
+      {
+        ...first.args,
+        exileIfDies: { kind: 'flag', value: true, span: first.span, rule: FIGHT_EXILE_ID },
+      },
+      first.span,
+    );
+    return { ok: true, value: [{ ...marked, rule: FIGHT_EXILE_ID }], pos: r.pos };
+  },
+});
+
 const BECOMES_ID = 'effect.lead-each-becomes-creature';
 
 /**
@@ -828,6 +892,7 @@ export const EFFECT_MOVE_COUNTER_FROM_SELF = defineRule<Clauses>({
 
 export const PLANESWALKER_PARTY_EFFECT_RULES = [
   quietly(EFFECT_DAMAGE_EXILE_IF_DIES),
+  quietly(EFFECT_FIGHT_EXILE_IF_DIES),
   quietly(EFFECT_MOVE_COUNTER_FROM_SELF),
   quietly(EFFECT_DRAW_THEN_MAY_DISCARD),
   quietly(EFFECT_ADD_ONE_OF_NONCREATURE_ONLY),
