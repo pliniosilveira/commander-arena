@@ -2422,6 +2422,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'noObjectVotes',
     // CR 101.4: "If each opponent chose silence" after an `eachPlayerChooses`.
     'allChose',
+    // CR 101.4: "If they match" after an `eachPlayerChooses` (Expert-Level Safe).
+    'choicesMatch',
     // "If X is 10 or more" (CR 107.3, 608.2c).
     'thisInYourGraveyard',
     // CR 603.4 (Animate Dead): "if it's on the battlefield".
@@ -4373,6 +4375,8 @@ export const CONDITION_KINDS = [
   'noObjectVotes',
   /** "If each opponent chose silence" after a choice (CR 101.4, Prisoner's Dilemma): the engine's `allChose`. */
   'allChose',
+  /** "If they match" after a choice of several players (CR 101.4, Expert-Level Safe): the engine's `choicesMatch`. */
+  'choicesMatch',
   /** "If this card is in your graveyard" (CR 113.6b, D-271): the engine's `thisInYourGraveyard`. */
   'thisInYourGraveyard',
   /** "If it's on the battlefield" (CR 603.4, 400.7, Animate Dead): the engine's `thisOnBattlefield`. */

@@ -3034,6 +3034,11 @@ export type Instruction =
       readonly lookBy?: SeatId;
       /** With `faceDown` and `linkTo` and no `lookBy` (Hideaway, CR 702.75a, 406.3): the player who looked at the card before exiling it, who may go on looking at it (`lookers`). */
       readonly lookedBy?: SeatId;
+      /**
+       * With `faceDown` and `linkTo` and no `lookBy` (Expert-Level Safe, CR 607.2a, 406.3: "exile the top two cards of your library face down", ruled: its controller may not look at them): the
+       * card is `exiledFaceDown` and remembered by the permanent, but nobody may look at it, not even the controller of the permanent (no Hideaway look).
+       */
+      readonly nobodyLooks?: true;
       /** The land is played (CR 305.1, 305.2a: it counts as the player's land play), as an effect allows (`castFree` with `play`, D-145). */
       readonly playAsLand?: true;
       /**

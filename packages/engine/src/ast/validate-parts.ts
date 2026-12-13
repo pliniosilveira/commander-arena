@@ -6419,6 +6419,7 @@ export function checkCondition(
       );
       break;
     case 'allChose':
+    case 'choicesMatch':
     case 'voteMost':
     case 'noObjectVotes':
     case 'voteTied':
@@ -8480,6 +8481,16 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
           out,
           `${path}.option`,
           `"${c.option}" is not an option of the vote (${scope.voteOptions.join(', ')})`,
+        );
+      }
+      break;
+    case 'choicesMatch':
+      // CR 101.4 (Expert-Level Safe): "If they match": needs the choice of several players before it in the same sequence.
+      if (scope.choiceOptions === undefined) {
+        issue(
+          out,
+          path,
+          'choicesMatch needs an eachPlayerChooses effect before it in the same sequence',
         );
       }
       break;

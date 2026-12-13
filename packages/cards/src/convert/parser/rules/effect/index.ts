@@ -441,6 +441,7 @@ import { SEARCH_INSTEAD_EFFECT_RULES } from './search-instead';
 import { SEARCH_INSTEAD_EVIDENCE_EFFECT_RULES } from './search-instead-evidence';
 import { SEARCH_PAIR_RULES } from './search-pair';
 import { SECRET_CHOICES_EFFECT_RULES } from './secret-choices';
+import { SECRET_NUMBERS_EFFECT_RULES } from './secret-numbers';
 import { SECRET_PLAYER_EFFECT_RULES } from './secret-player';
 import { SECRET_VOTES_EFFECT_RULES } from './secret-votes';
 import { SEEK_OUT_EFFECT_RULES } from './seek-out';
@@ -2378,6 +2379,8 @@ export const EFFECT_RULES = [
   // "Counter target spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard. You may cast that card ... for as long as it remains exiled": starts like the plain counter.
   ...COUNTER_EXILE_CAST_WHILE_EXILED_EFFECT_RULES,
   // Stage P34 (D-152): the top cards exiled and played, an extra combat, Discover, revealing the top card, Behold and the rider of mana.
+  // Expert-Level Safe: 'exile the top two cards of your library face down' starts like `effect.exile-top`, and 'you and target opponent each secretly choose 1, 2, or 3' like the plain player rules.
+  ...SECRET_NUMBERS_EFFECT_RULES,
   ...DRAGON_EFFECT_RULES,
   ...DRAGON_LIBRARY_EFFECT_RULES,
   ...KORVOLD_EFFECT_RULES,

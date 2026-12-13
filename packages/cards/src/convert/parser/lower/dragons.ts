@@ -88,6 +88,15 @@ export const EXILE_TOP: Lowering<IrClause, Effects> = {
       }
       if (blockedExcept.length > 0) return failure(clause, blockedExcept);
     }
+    // Expert-Level Safe (CR 607.2a, 406.3): "exile the top two cards of your library face down" in the ability of a permanent: the permanent remembers the cards ("exiled with it"); a spell
+    // remembers nothing, so there they are only face down.
+    const linkedByAbility =
+      arg(clause, 'linkedIfPermanent')?.kind === 'flag' &&
+      ctx.owner === 'ability' &&
+      faceDown?.value === true &&
+      from === undefined &&
+      lookAt === undefined &&
+      linked === undefined;
     ctx.exiled = 'top';
     ctx.exiledFaceDown = faceDown?.value === true;
     // Ugin, the Ineffable (CR 406.3): "exile the top card of your library face down and look at it": the controller looked at the card of their own library, with no link.
@@ -101,7 +110,7 @@ export const EXILE_TOP: Lowering<IrClause, Effects> = {
           ...(from === undefined ? {} : { from }),
           ...(random === undefined ? {} : { randomOpponent: true as const }),
           ...(faceDown?.value === true ? { faceDown: true as const } : {}),
-          ...(linked?.value === true ? { linked: true as const } : {}),
+          ...(linked?.value === true || linkedByAbility ? { linked: true as const } : {}),
           ...(lookAt?.value === true ? { lookAt: true as const } : {}),
           ...(bottom?.value === true ? { bottom: true as const } : {}),
           ...(exceptBottom?.value === true ? { exceptBottom: true as const } : {}),

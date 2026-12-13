@@ -288,6 +288,7 @@ describe('the dimensions', () => {
       // Vault 11: "If no creature got votes".
       'noObjectVotes',
       'allChose',
+      'choicesMatch',
       // CR 107.3: "If X is 10 or more".
       'thisInYourGraveyard',
       'thisOnBattlefield',

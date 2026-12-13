@@ -311,6 +311,8 @@ const LEAD_CONDITIONS = [
   'condition.different-mana-values-exiled-with-self',
   // Prisoner's Dilemma: "If each opponent chose silence, ..." after a choice.
   'condition.each-opponent-chose',
+  // Expert-Level Safe: "If they match, ..." after a choice of several players.
+  'condition.choices-match',
   // Death Toll deck, group B: "If two cards that share all their card types were milled this way, sacrifice ~." after a mill.
   'condition.two-milled-cards-share-all-types',
   'condition.two-milled-nonland-cards-share-color',

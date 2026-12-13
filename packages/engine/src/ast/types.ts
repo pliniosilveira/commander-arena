@@ -4698,7 +4698,8 @@ export type Effect =
       readonly faceDown?: true;
       /**
        * "Exile the top card of your library. ... cards exiled with this enchantment" (Valakut Exploration, CR 607.2a): the cards exiled are remembered by the permanent the ability belongs
-       * to, as `exile.linked` does, for the `linkedExile` reference or the `exiledWithSource` filter of another ability of the same face. Only in an ability of a permanent, face up.
+       * to, as `exile.linked` does, for the `linkedExile` reference or the `exiledWithSource` filter of another ability of the same face. Only in an ability of a permanent, face up, or (Expert-Level
+       * Safe, "exile the top two cards of your library face down", ruling: its controller may not look at them) face down from the controller's own library, which nobody may look at (no `lookAt`).
        */
       readonly linked?: true;
       /**
@@ -11952,6 +11953,11 @@ export type Condition =
    * are still in the game) chose `option`, and at least one did. Only in a `conditional` after an `eachPlayerChooses` of the same sequence that offers `option` (`validateCard` checks it).
    */
   | { readonly kind: 'allChose'; readonly option: string }
+  /**
+   * "If they match" (CR 101.4, 608.2d, Expert-Level Safe; CR 701.38a read for a choice): at least two players made a choice in the latest `eachPlayerChooses` of this resolution and all of
+   * them chose the same option. A single choice (the other player left the game) matches nothing. Only in a `conditional` after an `eachPlayerChooses` of the same sequence (`validateCard` checks it).
+   */
+  | { readonly kind: 'choicesMatch' }
   /**
    * "If this card is in your graveyard" (CR 113.6b, 603.4, D-271): the source of the condition is an object that is in its owner's graveyard, and the
    * controller of the condition is that owner. Read from the object itself (not from last-known information: once the card leaves, it is a new object

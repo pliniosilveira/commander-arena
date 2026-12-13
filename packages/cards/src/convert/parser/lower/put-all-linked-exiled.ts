@@ -88,6 +88,18 @@ export const PUT_EACH_LINKED_EXILED_PERMANENT_OWNER: Lowering<IrClause, Effects>
   }),
 };
 
+/** "Put all cards exiled with it into their owners' hands." (Expert-Level Safe, CR 607.2a, 400.3, 108.3): the `linkedExile` cards, read from last-known information once the permanent has left, to their owners' hands. */
+export const PUT_ALL_LINKED_EXILED_INTO_OWNERS_HANDS: Lowering<IrClause, Effects> = {
+  head: 'putAllLinkedExiledIntoOwnersHands',
+  id: 'lower.put-all-linked-exiled-into-owners-hands',
+  needs: ['effect:moveToZone'],
+  lower: (clause) => ({
+    ok: true,
+    value: [{ kind: 'moveToZone', objects: { kind: 'linkedExile' }, to: 'hand' }],
+    rule: clause.rule,
+  }),
+};
+
 /**
  * "Return two cards exiled with ~ to the battlefield under their owners' control and put the rest on the bottom of their owners' libraries." (Vault 13: Dweller's Journey,
  * CR 607.2a, 110.2a, 401.4, 608.2d): the controller chooses that many of the cards the permanent exiled with its linked ability (a `choose` of cards in exile) and they enter under their
@@ -131,4 +143,5 @@ export const PUT_ALL_LINKED_EXILED_LOWERINGS: readonly Lowering<IrClause, Effect
   PUT_ALL_LINKED_EXILED_THEN_SACRIFICE,
   RETURN_ALL_LINKED_EXILED_TO_BATTLEFIELD,
   PUT_EACH_LINKED_EXILED_PERMANENT_OWNER,
+  PUT_ALL_LINKED_EXILED_INTO_OWNERS_HANDS,
 ];

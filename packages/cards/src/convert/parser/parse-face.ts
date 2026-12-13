@@ -601,6 +601,31 @@ function exilesIn(effect: Effect): number {
 }
 
 /**
+ * Expert-Level Safe (CR 607.2a, 406.3): the face-down exiles of the controller's own library that the lowering marked `linked` already ("exile the top two cards of your library face down" in an
+ * ability of a permanent), counted at any depth of the effect. They remember their cards as they are exiled, so this pass has nothing to link in them; it only leaves the reader of the
+ * cards ("put all cards exiled with ~ ...") with them instead of refusing it for want of an exile it could link.
+ */
+function linkedFaceDownExilesIn(effect: Effect): number {
+  switch (effect.kind) {
+    case 'exileTop':
+      return effect.faceDown === true && effect.linked === true && effect.from === undefined
+        ? 1
+        : 0;
+    case 'may':
+      return linkedFaceDownExilesIn(effect.effect);
+    case 'sequence':
+      return effect.effects.reduce((n, e) => n + linkedFaceDownExilesIn(e), 0);
+    case 'conditional':
+      return (
+        linkedFaceDownExilesIn(effect.effect) +
+        (effect.else === undefined ? 0 : linkedFaceDownExilesIn(effect.else))
+      );
+    default:
+      return 0;
+  }
+}
+
+/**
  * S.S. Botany Bay (CR 607.2a): an ability whose every exile is a player exiling a card from their own graveyard ("Each opponent exiles a card from their graveyard. You may exile a card
  * from your graveyard."): the cards of all of them are exiled with the permanent, so more than one is not a reason to refuse the link.
  */
@@ -889,6 +914,17 @@ function linkExile(abilities: readonly Ability[]): {
       ),
       refused: [],
     };
+  }
+  // Expert-Level Safe (CR 607.2a): the abilities that exile face down are linked already; with no other exile to link, the readers keep them.
+  if (
+    exilers.length === 0 &&
+    replacers.length === 0 &&
+    abilities.some(
+      (a) =>
+        (a.kind === 'triggered' || a.kind === 'activated') && linkedFaceDownExilesIn(a.effect) > 0,
+    )
+  ) {
+    return { abilities: [...abilities], refused: [] };
   }
   const [only] = exilers;
   const one = only !== undefined ? abilities[only] : undefined;

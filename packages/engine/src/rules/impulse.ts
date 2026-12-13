@@ -115,6 +115,8 @@ export function runExileTop(
     const source = res.source;
     // Lobelia, Defender of Bag End (CR 607.2a, 406.3): "look at the top card of each opponent's library and exile those cards face down": linked, face down, and the controller looked.
     const lookBy = effect.lookAt === true ? res.controller : undefined;
+    // Expert-Level Safe (CR 607.2a, 406.3): face down and linked with no one looking: nobody may look at the cards, the controller of the permanent included.
+    const nobodyLooks = effect.faceDown === true && effect.lookAt !== true;
     return moving(
       current,
       moves.map((m) =>
@@ -124,6 +126,7 @@ export function runExileTop(
               linkTo: source,
               ...(effect.faceDown === true ? { faceDown: true as const } : {}),
               ...(lookBy === undefined ? {} : { lookBy }),
+              ...(nobodyLooks ? { nobodyLooks: true as const } : {}),
             }
           : m,
       ),

@@ -1010,6 +1010,11 @@ export function evaluateCondition(
       const tally = Object.entries(ctx.votes ?? {});
       return tally.length > 0 && tally.every(([option]) => option === condition.option);
     }
+    case 'choicesMatch': {
+      // CR 101.4 (Expert-Level Safe): "if they match": two or more choices of the latest `eachPlayerChooses` of this resolution (its tally) and every one of them the same option.
+      const tally = Object.values(ctx.votes ?? {});
+      return tally.length === 1 && (tally[0] ?? 0) >= 2;
+    }
     case 'coinFlipsWonAtLeast':
       // CR 705.2 (Yusri): at least that many of the flips of the resolution were won.
       return ctx.coinTally !== undefined && ctx.coinTally.won >= condition.count;
