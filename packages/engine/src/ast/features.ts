@@ -2809,6 +2809,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'unspentMana',
     // CR 122.1: "for each unity counter on this enchantment" (a static ability's +N/+N).
     'countersOnSource',
+    // CR 122.1 (Clamavus): "for each +1/+1 counter on it" of each creature a group static ability affects (a static ability's +N/+N).
+    'countersOnAffected',
     // CR 119.1, 903.7 (Anya, Merciless Angel): "for each opponent whose life total is less than half their starting life total" (a static ability's +N/+N).
     'opponentsBelowHalfStartingLife',
     // CR 104.3, 800.4a (Rampant Frogantua): "for each player who has lost the game" (a static ability's +N/+N).
@@ -3053,6 +3055,8 @@ export const GRANTABLE_KEYWORDS: readonly Keyword['kind'][] = [
   'persist',
   // CR 702.101a, 702.101b (Extort): "Other creatures you control have extort"; each instance granted is a triggered ability of its own, like afflict's.
   'extort',
+  // CR 702.100a (Evolve): "Other creatures you control have evolve"; each instance granted is a triggered ability of its own (Scryfall ruling 2022-10-07: multiple instances trigger separately).
+  'evolve',
 ];
 
 /** Keyword kinds an object filter can test. Toxic is parameterized but filters only on its presence. */
@@ -4822,6 +4826,8 @@ export const AMOUNT_KINDS = [
   'unspentMana',
   /** "For each unity counter on this enchantment" (CR 122.1, 613.4c): the engine's `countersOnSource`, a static ability's +N/+N. */
   'countersOnSource',
+  /** "For each +1/+1 counter on it" of each creature a static ability affects (CR 122.1, 613.4c, Clamavus): the engine's `countersOnAffected`, a static ability's +N/+N. */
+  'countersOnAffected',
   /** "For each opponent whose life total is less than half their starting life total" (CR 119.1, 903.7): the engine's `opponentsBelowHalfStartingLife`, a static ability's +N/+N. */
   'opponentsBelowHalfStartingLife',
   /** "For each player who has lost the game" (CR 104.3, 800.4a): the engine's `playersLost`, a static ability's +N/+N. */

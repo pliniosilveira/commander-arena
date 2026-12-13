@@ -575,6 +575,9 @@ export function staticAmountOf(
   // CR 122.1, 613.4c (Call for Unity): the counters of the kind on the permanent that has the ability.
   // Gavel of the Righteous: with no kind named, the counters of every kind on it added together.
   if (amount.kind === 'countersOnSource') return countersOfKind(source.counters, amount.counter);
+  // CR 122.1, 613.4c (Clamavus): the counters of the kind on the permanent each effect affects, one value for each creature of the group.
+  if (amount.kind === 'countersOnAffected')
+    return countersOfKind(recipient.counters, amount.counter);
   // CR 119.1, 102.2, 903.7 (Anya, Merciless Angel): the opponents of the controller below half the starting life total, as the characteristics are worked out.
   if (amount.kind === 'opponentsBelowHalfStartingLife') {
     const you = controllerOf(state, source);

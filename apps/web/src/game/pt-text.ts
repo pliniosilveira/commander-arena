@@ -144,6 +144,17 @@ function partOf(amount: PtAmount | StaticPtAmount, ctx: AmountContext = {}): Par
           : `for each ${amount.counter} counter on this permanent`,
     };
   }
+  if (amount.kind === 'countersOnAffected') {
+    // CR 122.1 (Clamavus): "+1/+1 for each +1/+1 counter on it".
+    return {
+      sign: '+',
+      mag: '1',
+      each:
+        amount.counter === undefined
+          ? 'for each counter on it'
+          : `for each ${amount.counter} counter on it`,
+    };
+  }
   if (amount.kind === 'unspentMana') {
     // Issue 81 (Omnath, CR 106.4): "+1/+1 for each unspent mana you have".
     return { sign: '+', mag: '1', each: 'for each unspent mana you have' };

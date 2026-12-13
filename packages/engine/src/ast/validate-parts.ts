@@ -2232,6 +2232,15 @@ export function declareTargets(
             "only a slot of a spell's own text (not an ability or a mode) divides the X announced for the spell",
           );
         }
+      } else if (kindOf(spec.divide.total) === 'enteredX') {
+        // CR 107.3m, 601.2d, 603.3d (Broodlord): "When this creature enters, distribute X +1/+1 counters among ...": the X of the spell the permanent came from, read as the trigger goes on the stack.
+        if (!upToEntersX) {
+          issue(
+            out,
+            `${p}.divide.total`,
+            "'enteredX' needs a triggered ability whose trigger is this permanent entering the battlefield",
+          );
+        }
       } else if (kindOf(spec.divide.total) === 'triggerDamage') {
         // CR 603.12, 603.3d: the number paid for a `payAnyAmount` is what its reflexive ability divides.
         if (divideAllowed !== 'paid') {
@@ -4881,6 +4890,21 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
         out,
         `${path}.counter`,
         'countersOnSource names a kind of counter, or none for every kind',
+      );
+    }
+    return;
+  }
+  // CR 122.1, 613.4c (Clamavus): "for each +1/+1 counter on it": plain (+N/+N) only, the counters of one kind (or every kind) on the creature each effect affects.
+  if (amount?.kind === 'countersOnAffected') {
+    if (!plain) {
+      issue(out, path, 'a characteristic-defining ability counts objects, not counters');
+    }
+    const counter = (a as { counter?: unknown }).counter;
+    if (counter !== undefined && (typeof counter !== 'string' || counter.length === 0)) {
+      issue(
+        out,
+        `${path}.counter`,
+        'countersOnAffected names a kind of counter, or none for every kind',
       );
     }
     return;

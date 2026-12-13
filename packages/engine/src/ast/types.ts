@@ -1095,6 +1095,12 @@ export type StaticPtAmount =
    */
   | { readonly kind: 'colorsOfAffected' }
   /**
+   * "Each creature you control gets +1/+1 for each +1/+1 counter on it" (Clamavus; CR 122.1, 613.4c, 611.3a): the counters of the kind `counter` on the creature this static ability
+   * affects, each of them its own (left out: the counters of every kind on it added together). A count of counters is no layer 7 characteristic, so it cannot loop (CR 613.8), and it is
+   * read each time the characteristics are worked out. Plain (+N/+N) only, in a `modifyPt` whose subject is a group of permanents, so "it" is each of them.
+   */
+  | { readonly kind: 'countersOnAffected'; readonly counter?: string }
+  /**
    * "Omnath gets +1/+1 for each unspent mana you have" (issue 81, CR 106.4, 613.4c): the number of mana in the pool of the controller of the ability, read each time the characteristics
    * are worked out. Plain (+N/+N) only, in a `modifyPt` of the permanent itself.
    */

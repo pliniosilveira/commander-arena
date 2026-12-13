@@ -58,6 +58,14 @@ function statSource(
     if (moved.length > 0) return { ok: false, needs: moved, at, rule };
     return { ok: true, value: { kind: 'moved' }, rule };
   }
+  // Death's Presence (CR 603.10a, 608.2h): "the creature that died" is the subject of a dies trigger; in any other ability the words name no object the engine can read.
+  if (
+    of.det === 'triggerSubject' &&
+    of.filter.raw === 'the creature that died' &&
+    !ctx.diesTrigger
+  ) {
+    return { ok: false, needs: [], at, rule };
+  }
   const ref = objectRefOf(of, ctx, { triggerSubject: true, sacrificed: true, movedFrom: true });
   if (!ref.ok) return ref;
   // Redemptor Dreadnought (CR 607.2a, 608.2h): "the power of the exiled card" after "if a card is exiled with it": the card the permanent with the ability exiled with its linked ability.

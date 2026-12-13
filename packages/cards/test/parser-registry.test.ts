@@ -1852,6 +1852,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.n-or-more-attack-a-player': whenever,
   'trigger.you-attack-player-with-one-or-more': whenever,
   'static.pt-counters-on-source': asIs,
+  'static.pt-counters-on-affected': asIs,
   'condition.not-declared-attacker': permanent(
     (e) => `Whenever a creature becomes tapped, if ${e}, you gain 1 life.`,
   ),
