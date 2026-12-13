@@ -1107,6 +1107,13 @@ export type StaticPtAmount =
    */
   | { readonly kind: 'colorsOfAffected' }
   /**
+   * "Equipped creature gets +1/+1 for each quest counter among permanents you control" (Moira Brown, Guide Author) and "~'s power is equal to the number of +1/+1 counters on lands you control"
+   * (Toph, the Blind Bandit; CR 122.1, 604.3, 208.2a, 613.4c): the counters of the kind `counter` (every kind when it is left out) on the battlefield permanents `filter` matches, added
+   * together, read each time the characteristics are worked out. The filter reads no power, toughness, combat, source power or keyword, and the permanents it matches are those after
+   * layers 1, 4 and 5 (counters belong to no layer, CR 613.8, so the count cannot loop). A characteristic-defining ability or a plain (+N/+N) modifier.
+   */
+  | { readonly kind: 'countersAmong'; readonly filter: ObjectFilter; readonly counter?: string }
+  /**
    * "Each creature you control gets +1/+1 for each +1/+1 counter on it" (Clamavus; CR 122.1, 613.4c, 611.3a): the counters of the kind `counter` on the creature this static ability
    * affects, each of them its own (left out: the counters of every kind on it added together). A count of counters is no layer 7 characteristic, so it cannot loop (CR 613.8), and it is
    * read each time the characteristics are worked out. Plain (+N/+N) only, in a `modifyPt` whose subject is a group of permanents, so "it" is each of them.
@@ -1175,12 +1182,8 @@ export type DefinedPtAmount =
    * actions, and a characteristic-defining ability sets the number as it is).
    */
   | { readonly kind: 'lifeTotalOf'; readonly player: { readonly kind: 'you' } }
-  /**
-   * "~'s power is equal to the number of +1/+1 counters on lands you control" (Toph, the Blind Bandit; CR 122.1, 604.3, 208.2a): the counters of the kind `counter` (every kind when it is
-   * left out) on the battlefield permanents `filter` matches, added together, read each time the characteristics are worked out. The filter reads no power, toughness, combat, source power
-   * or keyword, and the permanents it matches are those after layers 1, 4 and 5 (counters belong to no layer, CR 613.8, so the count cannot loop). A characteristic-defining ability only.
-   */
-  | { readonly kind: 'countersAmong'; readonly filter: ObjectFilter; readonly counter?: string }
+  /** "~'s power is equal to the number of +1/+1 counters on lands you control" (Toph, the Blind Bandit, CR 122.1, 604.3, 208.2a): see `StaticPtAmount`. */
+  | Extract<StaticPtAmount, { readonly kind: 'countersAmong' }>
   /**
    * "~'s power is equal to the greatest number noted for it this turn" (Bell Borca, Spectral Sergeant; CR 604.3, 208.2a): the greatest of the numbers the permanent's own
    * `notesExiledManaValue` ability noted this turn, 0 when it noted none (and anywhere but the battlefield, where nothing is noted). A characteristic-defining ability only.

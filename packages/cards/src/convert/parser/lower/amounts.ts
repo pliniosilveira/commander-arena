@@ -1576,6 +1576,17 @@ export function lowerStaticPtStep(
       ? { ok: true, value: { kind: 'colorsAmong', filter: filter.value }, rule }
       : filter;
   }
+  // CR 122.1, 613.4c (Moira Brown, Guide Author): "+1/+1 for each quest counter among permanents you control", the engine's `countersAmong`, which follows the board and the counters
+  // (no layer 7 value, CR 613.8); a step other than 1 is not a multiple the engine reads.
+  if (count.kind === 'countersOnGroup') {
+    if (step !== 1) return { ok: false, needs: [], at: count.span, rule };
+    const defined = lowerDefinedPt(count, ctx, rule);
+    return defined.ok && typeof defined.value === 'object' && defined.value.kind === 'countersAmong'
+      ? { ok: true, value: defined.value, rule }
+      : defined.ok
+        ? { ok: false, needs: [], at: count.span, rule }
+        : defined;
+  }
   // CR 119.1, 903.7 (Anya, Merciless Angel): "+3/+3 for each opponent whose life total is less than half their starting life total": the engine's
   // `opponentsBelowHalfStartingLife`, which follows each change of life; the step is the factor.
   if (

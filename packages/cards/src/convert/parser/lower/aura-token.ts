@@ -18,7 +18,7 @@ import type { LowerContext, LowerResult } from './types';
 
 /**
  * "Create a white Aura enchantment token named Contract attached to target creature an opponent controls. The token has enchant creature and \"...\"" (issue 89, CR 303.4f, 303.4g,
- * 111.2, 111.4, 702.5a): the engine's `createToken` of a custom Aura token with `attachTo` the target of the text. One token of one color that enchants a creature; its abilities
+ * 111.2, 111.4, 702.5a): the engine's `createToken` of a custom Aura token with `attachTo` the target of the text. One token of one color that enchants a creature or a land (a host that is "up to one target" makes no token when none is chosen, the engine's `createToken`); its abilities
  * in quotes are read as the face of an Aura (the "enchanted creature" they say is the permanent it is attached to). Anything else is refused: the engine creates an Aura token only
  * attached to a target.
  */
@@ -37,7 +37,7 @@ export function lowerAuraToken(
   const subtypes = [...(token.subtypes ?? [])];
   if (
     host?.kind !== 'noun' ||
-    token.enchantsCreature !== true ||
+    (token.enchantsCreature === true) === (token.enchantsLand === true) ||
     types.length !== 1 ||
     types[0] !== 'enchantment' ||
     subtypes.length !== 1 ||
@@ -51,8 +51,7 @@ export function lowerAuraToken(
     by.controller !== undefined ||
     count !== 1 ||
     host.det !== 'target' ||
-    host.plural ||
-    host.upTo
+    host.plural
   ) {
     return { ok: false, needs: [], ...at };
   }
@@ -64,11 +63,13 @@ export function lowerAuraToken(
     'selector:target',
   ]);
   if (blocked.length > 0) return { ok: false, needs: blocked, ...at };
+  // CR 303.4a, 702.5a: what the token enchants (Preston Garvey: "It has enchant land and ...").
+  const enchants = token.enchantsLand === true ? 'land' : 'creature';
   const abilities: Ability[] = [
-    { kind: 'keyword', keyword: { kind: 'enchant', filter: { types: ['creature'] } } },
+    { kind: 'keyword', keyword: { kind: 'enchant', filter: { types: [enchants] } } },
   ];
   for (const quoted of token.abilities ?? []) {
-    const own = lowerTokenAbility(quoted, types, subtypes, ctx);
+    const own = lowerTokenAbility(quoted, types, subtypes, ctx, true);
     if (!own.ok) return own;
     abilities.push(own.value);
   }
@@ -89,7 +90,7 @@ export function lowerAuraToken(
     toughness: null,
     loyalty: null,
     defense: null,
-    oracleText: own === '' ? 'Enchant creature' : `Enchant creature\n${own}`,
+    oracleText: own === '' ? `Enchant ${enchants}` : `Enchant ${enchants}\n${own}`,
     abilities,
   };
   return {

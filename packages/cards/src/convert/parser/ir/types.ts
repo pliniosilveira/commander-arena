@@ -2159,6 +2159,8 @@ export interface IrToken extends IrNode {
   readonly attacking?: true;
   /** "The token has enchant creature" (issue 89, CR 702.5a): an Aura token that enchants a creature. */
   readonly enchantsCreature?: true;
+  /** The Aura token enchants a land (Preston Garvey: "It has enchant land and ..."), CR 303.4a. */
+  readonly enchantsLand?: true;
   readonly count: IrAmount;
   /**
    * Set by bind() on a token made one at a time ("create a 2/2 red Dwarf creature token"; stage P48, D-205): the name later words use for it ("that token",

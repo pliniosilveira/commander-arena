@@ -497,10 +497,11 @@ function walkEffect(
           effect.attachTo !== undefined,
         );
         if (a.kind === 'static' && 'subject' in a.static && a.static.subject.kind === 'attached') {
-          if (!def.subtypes.includes('Equipment')) {
+          // CR 303.4, 301.5: what an Equipment or an Aura (Preston Garvey's Settlement token) gives to the permanent it is attached to.
+          if (!def.subtypes.includes('Equipment') && !def.subtypes.includes('Aura')) {
             out.push({
               path: `${path}.token.definition.abilities[${i}]`,
-              message: 'only an Equipment token can have an "attached" static ability',
+              message: 'only an Equipment or an Aura token can have an "attached" static ability',
             });
           }
         }

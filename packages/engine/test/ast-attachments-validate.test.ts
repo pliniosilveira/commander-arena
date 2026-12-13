@@ -339,7 +339,7 @@ describe('static abilities with subjects (CR 611.3, 613)', () => {
     }
   });
 
-  test('a token with an attached static ability must be an Equipment', () => {
+  test('a token with an attached static ability must be an Equipment or an Aura', () => {
     const token = (subtypes: string[]) =>
       singleFace({
         name: 'SYNTHETIC Test Token Maker',
@@ -376,7 +376,9 @@ describe('static abilities with subjects (CR 611.3, 613)', () => {
       });
     expect(messages(token(['Equipment']))).toEqual([]);
     expect(messages(token(['Clue']))).toEqual([
-      expect.stringContaining('only an Equipment token can have an "attached" static ability'),
+      expect.stringContaining(
+        'only an Equipment or an Aura token can have an "attached" static ability',
+      ),
     ]);
   });
 });

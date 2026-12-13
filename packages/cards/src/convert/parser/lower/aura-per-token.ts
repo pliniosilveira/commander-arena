@@ -1,4 +1,7 @@
 /**
+ * Also the lowering of "If an Equipment is put onto the battlefield this way, you may attach it to a creature you control." (Vault 101: Birthday Party), which reads what the
+ * instruction before it put onto the battlefield.
+ *
  * Lowering of "For each of those tokens, you may put an Aura card from your hand and/or graveyard onto the battlefield attached to it." (Virtue and Valor deck, issue 139, Liberated
  * Livestock; CR 608.2c, 400.7j, 303.4f, 303.4g): the sentence reads the tokens the instruction before it made, so it is refused after anything else.
  */
@@ -39,6 +42,60 @@ export function lowerAuraPerToken(
       attachTo: { kind: 'attached' },
     };
     return { ok: true, value: [put], rule: clause.rule };
+  }
+  if (clause?.verb === 'attachEquipmentPutThisWay') {
+    // Vault 101: Birthday Party (CR 608.2c, 400.7j, 301.5, 701.3): "If an Equipment is put onto the battlefield this way, you may attach it to a creature you control." The card is
+    // what the instruction before it put onto the battlefield (`moved`), which can only be a `moveToZone` of a card to the battlefield; the creature is chosen as the effect resolves
+    // (none: the Equipment stays unattached), and only for an Equipment.
+    if (more.length > 0 || clause.optional || sentence.condition !== undefined) {
+      return refuse(sentence);
+    }
+    if (clause.condition !== undefined || clause.duration !== undefined) return refuse(sentence);
+    const before = previous?.effects ?? [];
+    const [put, ...rest] = before;
+    if (
+      put?.kind !== 'moveToZone' ||
+      put.to !== 'battlefield' ||
+      rest.length > 0 ||
+      put.objects.kind !== 'choose'
+    ) {
+      return refuse(sentence);
+    }
+    const needs = missingFeatures([
+      'effect:chooseObjects',
+      'effect:attach',
+      'effect:conditional',
+      'selector:moved',
+      'selector:chosen',
+    ]);
+    if (needs.length > 0) return { ...refuse(sentence), needs };
+    const id = 'attach1';
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'conditional',
+          condition: {
+            kind: 'objectMatches',
+            of: { kind: 'moved' },
+            filter: { subtypes: ['Equipment'] },
+          },
+          effect: {
+            kind: 'sequence',
+            effects: [
+              {
+                kind: 'chooseObjects',
+                id,
+                filter: { zone: 'battlefield', types: ['creature'], controller: 'you' },
+                count: 1,
+              },
+              { kind: 'attach', object: { kind: 'moved' }, to: { kind: 'chosen', id } },
+            ],
+          },
+        },
+      ],
+      rule: clause.rule,
+    };
   }
   if (clause?.verb !== 'forEachTokenPutAura' && clause?.verb !== 'forEachTokenAttachEquipment') {
     return null;
