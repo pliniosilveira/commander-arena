@@ -449,4 +449,80 @@ export const STATIC_GRAVEYARD_PLAY = defineRule<IrStatic>({
   },
 });
 
-export const HOFRI_STATIC_RULES = [STATIC_GRAVEYARD_PLAY].map(quietly);
+/**
+ * `static.graveyard-play-unlimited`: "You may cast instant and sorcery spells from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead."
+ * (the emblem of Jaya Ballard; CR 601.2a, 404.1, 114.4, 614.1a): the controller may cast the instant and sorcery cards of their own graveyard in any turn, any number of times, and a
+ * spell cast this way is exiled instead of going to the graveyard. The engine's `playFromGraveyardOnceEachTurn` with `unlimited` and `exileInstead`. Not read: another list of
+ * types, "or", the singular, another zone or player's graveyard, the sentence without the exile rider, a rider that names a different graveyard, a land.
+ */
+export const STATIC_GRAVEYARD_PLAY_UNLIMITED = defineRule<IrStatic>({
+  id: 'static.graveyard-play-unlimited',
+  family: 'static',
+  leading: ['you'],
+  cites: [
+    'CR 601.2a (Casting Spells)',
+    'CR 404.1 (Graveyard)',
+    'CR 614.1a (Replacement Effects)',
+    'CR 114.4 (Emblems)',
+  ],
+  examples: [
+    'You may cast instant and sorcery spells from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead.',
+  ],
+  rejects: [
+    'You may cast instant and sorcery spells from your graveyard.',
+    'You may cast instant and sorcery spells from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead',
+    'You may cast instant and sorcery spells from your graveyard. If a spell cast this way would be put into a graveyard, exile it instead.',
+    'You may cast instant or sorcery spells from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead.',
+    'You may cast instant and sorcery spell from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead.',
+    'You may cast instant and sorcery spells from your hand. If a spell cast this way would be put into your graveyard, exile it instead.',
+    "You may cast instant and sorcery spells from an opponent's graveyard. If a spell cast this way would be put into your graveyard, exile it instead.",
+    'You may cast creature and sorcery spells from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead.',
+    'You may cast instant, sorcery, and creature spells from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead.',
+    'You may play instant and sorcery spells from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead.',
+    'Once during each of your turns, you may cast instant and sorcery spells from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.graveyard-play-unlimited';
+    const r = pattern(
+      /you may cast instant and sorcery spells from your graveyard\. if a spell cast this way would be put into your graveyard, exile it instead\./iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'you',
+      filter: { raw: 'You' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: pos },
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [
+          {
+            kind: 'graveyardPlay',
+            cast: {
+              anyOf: ['instant', 'sorcery'].map((t): IrFilter => ({ types: [t], raw: t })),
+              raw: 'instant and sorcery spells',
+            },
+            land: false,
+            entersTapped: false,
+            exileInstead: true,
+            unlimited: true,
+          },
+        ],
+        span: { start: pos, end: r.pos },
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+export const HOFRI_STATIC_RULES = [STATIC_GRAVEYARD_PLAY, STATIC_GRAVEYARD_PLAY_UNLIMITED].map(
+  quietly,
+);

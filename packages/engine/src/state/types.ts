@@ -2609,6 +2609,11 @@ export type Instruction =
    */
   | { readonly kind: 'arrangeMoved' }
   /**
+   * After "its owner puts it on their choice of the top or bottom of their library" (`ownerPutsOnLibrary`, CR 401.4): each owner of two or more of `cards` (the cards the effect moved, by
+   * card, since a zone change gives a new object) that now sit together on top of, or at the bottom of, their library arranges each group in any order. See rules/owner-library-choice.ts.
+   */
+  | { readonly kind: 'arrangeOwnerPlaced'; readonly cards: readonly CardId[] }
+  /**
    * "Put N cards from your hand on top of your library in any order": `seat` chooses `count` cards
    * of their hand (all of it when it holds fewer). `chosen` is null until they have answered the
    * `chooseCards` decision with purpose 'putOnTop'; the first card chosen ends up on top.
@@ -2804,6 +2809,10 @@ export type Instruction =
       readonly among?: readonly ObjectId[];
       readonly controller?: SeatId;
       readonly retarget?: ObjectId;
+      /** Radiant Performer (CR 707.10e): the player the copy targets in every instance of the word "target", instead of `retarget`. */
+      readonly retargetSeat?: SeatId;
+      /** Radiant Performer (CR 707.10e, 115.3): the stage `each` makes a copy for each other permanent and player the spell or ability could target (`copySpell.forEachOtherTarget`). */
+      readonly eachOtherTarget?: true;
       /** Nalfeshnee (CR 707.10f, 613.1f): what the permanent the copy becomes has (`copySpell.permanentGains`). */
       readonly gains?: readonly Ability[];
       /** Donal, Herald of Wings (CR 707.9b, 707.10f): the exceptions to the copiable values of the copy (`copySpell.except`). */
@@ -3174,6 +3183,8 @@ export interface ResolutionContext {
   readonly entersDevour?: readonly ObjectId[];
   /** The answer to "remove all counters from any number of permanents" as it enters (Sin, Unending Cataclysm): the permanents chosen, none being an answer, for the move that asked it. Absent until answered, and cleared once that move is done. */
   readonly entersRemoved?: readonly ObjectId[];
+  /** The answer to "exile a card from your graveyard" as it enters (Living Lore, `asEntersExile`): the card chosen (none when the graveyard had no match), for the move that asked it. Absent until answered; cleared once that move is done. */
+  readonly entersExiled?: readonly ObjectId[];
   /** The answers to the riot questions (CR 702.136a, 702.136b, D-185) of the move that asks them, one for each instance so far: `counter` or `haste`. Cleared once that move is done. */
   readonly entersRiot?: readonly string[];
   /** The card of the hand revealed for "you may reveal a Mountain or Plains card from your hand" (CR 701.20a, D-225), for the move that asked. Absent until answered; cleared once that move is done. */

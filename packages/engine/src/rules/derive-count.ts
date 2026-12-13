@@ -419,6 +419,21 @@ function linkedExilePowerFor(state: GameState, source: GameObject): number {
 }
 
 /**
+ * CR 607.2a, 202.3, 604.3 (Living Lore): "the exiled card's mana value": the total mana value of the cards the permanent `source` exiled with its linked ability that are still in exile (an
+ * {X} counts 0 there, CR 202.3e). A permanent outside the battlefield has no link (a new object, CR 400.7), so it reads 0. The mana value is a type-view value (layers 1, 4, 5), never a layer 7
+ * one, so the characteristic-defining ability cannot loop (CR 613.8).
+ */
+function linkedExileManaValueFor(state: GameState, source: GameObject): number {
+  let total = 0;
+  for (const id of source.linkedExile ?? []) {
+    const obj = state.objects[id];
+    if (obj === undefined || obj.zone !== 'exile') continue;
+    total += typeViewOf(state, obj).manaValue ?? 0;
+  }
+  return total;
+}
+
+/**
  * CR 202.3, 613.4c (Glint Raker): "the greatest mana value among artifacts you control": the largest mana value of the battlefield permanents the filter matches, 0 with none. Read
  * through `typeViewOf` like a count (layers 1, 4 and 5), whose mana value is that of the copiable values (a copy has the copied card's, CR 707.2) and nothing of layer 7.
  */
@@ -616,6 +631,7 @@ export function staticAmountOf(
   if (amount.kind === 'greatestPowerAmong')
     return greatestPrintedPowerFor(state, amount.filter, source);
   if (amount.kind === 'linkedExilePower') return linkedExilePowerFor(state, source);
+  if (amount.kind === 'linkedExileManaValue') return linkedExileManaValueFor(state, source);
   if (amount.kind === 'greatestManaValueAmong')
     return greatestManaValueAmongForSource(state, amount.filter, source, amount.also);
   if (amount.kind === 'times')

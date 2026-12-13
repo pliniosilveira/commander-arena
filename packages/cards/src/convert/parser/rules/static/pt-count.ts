@@ -241,6 +241,10 @@ export const STATIC_DEFINES_PT = defineRule<IrStatic>({
     "~'s base toughness is equal to the number of cards in your hand.",
     // CR 122.1, 604.3 (Toph, the Blind Bandit): the counters of a kind on the permanents of a group.
     "~'s power is equal to the number of +1/+1 counters on lands you control.",
+    // CR 604.3, 108.3 (Crackling Drake): the cards you own in two zones, added.
+    "~'s power is equal to the total number of instant and sorcery cards you own in exile and in your graveyard.",
+    // CR 607.2a, 202.3, 604.3 (Living Lore): the mana value of the card the permanent exiled as it entered.
+    "~'s power and toughness are each equal to the exiled card's mana value.",
     // CR 205.2a, 208.2a (Nighthawk Scavenger): the printed `1+*` is stated whole by "1 plus ...".
     "~'s power is equal to 1 plus the number of card types among cards in your opponents' graveyards.",
     // CR 208.2a (Lhurgoyf, Polygoyf): the printed `1+*` toughness is that number plus 1.
@@ -254,6 +258,7 @@ export const STATIC_DEFINES_PT = defineRule<IrStatic>({
     "~'s power and toughness are equal to the number of lands you control.",
     "~'s power and toughness are each equal to twice the number of lands you control.",
     "~'s power and toughness are each equal to the number of lands you control plus 1.",
+    "~'s power is equal to the total number of instant and sorcery cards you own in exile.",
     "~'s power and toughness are each equal to its mana value.",
     "~'s power is equal to the number of creatures you control and its toughness is equal to the number of lands you control.",
     "~'s power and toughness are each equal to the greatest power among creatures you control.",
@@ -277,6 +282,8 @@ export const STATIC_DEFINES_PT = defineRule<IrStatic>({
       only: [
         'amount.equal-to',
         'amount.number-of',
+        'amount.number-of-owned-in-zones',
+        'amount.exiled-card-mana-value',
         'amount.number-of-different-names',
         'amount.greatest-noted',
       ],
@@ -309,6 +316,8 @@ export const STATIC_DEFINES_PT = defineRule<IrStatic>({
         count.value.how === 'greatest' &&
         count.value.stat === 'manaValue'
       ) &&
+      // Living Lore (CR 607.2a, 202.3, 604.3): "the exiled card's mana value", the card the permanent exiled with its linked ability.
+      !(count.value.kind === 'manaValueOf' && count.value.of.det === 'linkedExile') &&
       // CR 205.2a (Polygoyf): the card types among cards in all graveyards, with the toughness stated as that number plus a whole number.
       !(count.value.kind === 'cardTypesAmong' && plus?.ok) &&
       !lifeTotal

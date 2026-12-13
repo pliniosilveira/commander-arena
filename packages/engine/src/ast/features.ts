@@ -251,6 +251,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'lookSplitTop',
     // CR 401.4, 108.3: "Put all creatures on the bottom of their owners' libraries" (`moveToZone.ownersArrange`).
     'moveOwnersArrange',
+    // Muse Vortex (CR 401.4, 400.7): "put the exiled instant and sorcery cards that weren't cast this way into your hand and the rest on the bottom of your library in a random order" (`moveToZone.restToBottomRandom`).
+    'moveRestToBottomRandom',
     // CR 401.7, 706.2: "Put target creature into its owner's library just beneath the top X cards of that library" (`moveToZone.beneathTop`).
     'moveBeneathTop',
     // CR 122.6, 614.1c (Grave Endeavor): "... to the battlefield with a number of +1/+1 counters on it equal to that result" (`moveToZone.withCountersAmount`).
@@ -1442,6 +1444,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'asEntersChoose',
     // Sin, Unending Cataclysm: "As this enters, remove all counters from any number of artifacts, creatures, and enchantments".
     'asEntersRemoveCounters',
+    // Living Lore: "As this creature enters, exile an instant or sorcery card from your graveyard".
+    'asEntersExile',
     // Neverwinter Hydra: "As this creature enters, roll X d6".
     'asEntersRollDice',
     // Tibalt, Cosmic Impostor: "As this planeswalker enters, you get an emblem with ...".
@@ -1903,6 +1907,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'targetsYou',
     // D-437: "a spell that targets only this creature" and "a spell that targets this creature" (`ObjectFilter.targetsOnly`, `isSource`).
     'targetsOnly',
+    // Radiant Performer: "target spell or ability that targets only a single permanent or player" (`ObjectFilter.targetsOnlyPermanentOrPlayer`).
+    'targetsOnlyPermanentOrPlayer',
+    // Radiant Performer: "copy that spell or ability for each other permanent or player the spell or ability could target" (`copySpell.forEachOtherTarget`).
+    'copyForEachOtherTarget',
     'isSource',
     // D-438: "copy that spell for each other creature you control that the spell could target" (`copySpell.forEach`, `copier`).
     'copyForEach',
@@ -2801,6 +2809,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'greatestPowerAmong',
     // CR 607.2a (Drach'Nyen): "the exiled card's power" (a static ability's +X/+0).
     'linkedExilePower',
+    // CR 607.2a, 202.3, 604.3 (Living Lore): "the exiled card's mana value" (a characteristic-defining ability's amount).
+    'linkedExileManaValue',
     // CR 202.3, 613.4c: "the greatest mana value among artifacts you control" (a static ability's +X/+0).
     'greatestManaValueAmong',
     // CR 122.1, 604.3 (Toph, the Blind Bandit): "the number of +1/+1 counters on lands you control" (a characteristic-defining ability's amount).
@@ -3329,6 +3339,8 @@ export const ABILITY_FEATURES = [
   'lookSplitTop',
   /** "Put all creatures on the bottom of their owners' libraries" (CR 401.4, 108.3): the engine's `moveToZone.ownersArrange`, each owner ordering their cards. */
   'moveOwnersArrange',
+  /** "Put the exiled instant and sorcery cards that weren't cast this way into your hand and the rest on the bottom of your library in a random order" (Muse Vortex, CR 401.4): the engine's `moveToZone.restToBottomRandom`. */
+  'moveRestToBottomRandom',
   /** "Put target creature into its owner's library just beneath the top X cards of that library" (CR 401.7): the engine's `moveToZone.beneathTop`, an amount of cards above it. */
   'moveBeneathTop',
   /** "Return a creature card from your graveyard to the battlefield with a number of +1/+1 counters on it equal to that result" (Grave Endeavor, CR 122.6, 614.1c): the engine's `moveToZone.withCountersAmount`. */
@@ -3814,6 +3826,10 @@ export const SELECTOR_KINDS = [
   'targetsYou',
   /** "That targets only this creature" (CR 115.9c, D-437): the engine's `ObjectFilter.targetsOnly`. */
   'targetsOnly',
+  /** "That targets only a single permanent or player" (Radiant Performer, CR 115.9c): the engine's `ObjectFilter.targetsOnlyPermanentOrPlayer`. */
+  'targetsOnlyPermanentOrPlayer',
+  /** "Copy that spell or ability for each other permanent or player it could target" (Radiant Performer, CR 707.10e): the engine's `copySpell.forEachOtherTarget`. */
+  'copyForEachOtherTarget',
   /** "This creature" as the object a filter describes, "that targets this creature" (D-437): the engine's `ObjectFilter.isSource`. */
   'isSource',
   /** "Copy that spell for each other creature you control that the spell could target", "that player copies" (CR 707.10, 707.10e, D-438): the engine's `copySpell.forEach` and `copier`. */
@@ -4832,6 +4848,8 @@ export const AMOUNT_KINDS = [
   'greatestPowerAmong',
   /** "The exiled card's power" (CR 607.2a, 613.4c): the engine's `linkedExilePower`, a static ability's +X/+0. */
   'linkedExilePower',
+  /** "The exiled card's mana value" (CR 607.2a, 202.3, 604.3): the engine's `linkedExileManaValue`, a characteristic-defining ability's amount. */
+  'linkedExileManaValue',
   /** "The greatest mana value among artifacts you control" (CR 202.3, 613.4c): the engine's `greatestManaValueAmong`, a static ability's +X/+0. */
   'greatestManaValueAmong',
   /** "The number of +1/+1 counters on lands you control" (CR 122.1, 604.3): the engine's `countersAmong`, a characteristic-defining ability's amount. */
@@ -5164,6 +5182,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   lookReorderFromPlayer: true,
   lookSplitTop: true,
   moveOwnersArrange: true,
+  moveRestToBottomRandom: true,
   moveBeneathTop: true,
   moveWithCountersAmount: true,
   chooseFromCommandZone: true,
@@ -5855,6 +5874,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   asTransforms: true,
   asEntersChoose: true,
   asEntersRemoveCounters: true,
+  asEntersExile: true,
   asEntersRollDice: true,
   asEntersEmblem: true,
   wouldDie: true,

@@ -84,7 +84,7 @@ export function graveyardPlayPermission(
     // CR 404.1: the cards of the graveyard of their owner, the player's own unless the permission reads every graveyard (`playFromGraveyardsPutFromLibraries`).
     if (obj.owner !== seat && source.fromLibraries !== true) continue;
     // "During each of your turns" and "once during each of your turns" permissions work in the controller's own turn only.
-    if (!ownTurn && source.surveiled !== true) continue;
+    if (!ownTurn && source.surveiled !== true && source.anyTurn !== true) continue;
     // CR 701.25a, 400.7 (Eye of Duskmantle): the card as it is in the graveyard now, put there by a surveil of this player this turn.
     if (
       source.surveiled === true &&

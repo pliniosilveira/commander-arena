@@ -247,10 +247,10 @@ const UNREAD: readonly Line[] = [
     kind: 'instant',
     text: 'Prevent all combat damage that would be dealt to you this turn. For each 2 damage prevented this way, create a 2/1 white and black Inkling creature token with flying.',
     expect: no(
-      'For each 2 damage prevented this way, create a 2/1 white and black Inkling creature token with flying.',
-      'spell.effect',
+      '2 damage prevented this way, create a 2/1 white and black Inkling creature token with flying.',
+      'noun.each-permanent',
     ),
-    note: 'SYNTHETIC; only "for each 1 damage" is read: another number is a different amount of tokens',
+    note: 'SYNTHETIC; only "for each 1 damage" is read: another number is a different amount of tokens (the diagnostic stops after "for each", where `effect.for-each-owner-puts-on-library` wants a group of permanents)',
   },
   {
     kind: 'instant',

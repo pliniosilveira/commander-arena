@@ -60,6 +60,9 @@ function amountWords(amount: Amount | PtAmount | DefinedPtAmount, ctx: AmountCon
       if (among === null || (amount.also !== undefined && also === null)) return UNKNOWN;
       return `the greatest mana value among ${among}${also === null ? '' : ` and ${also}`}`;
     }
+    case 'linkedExileManaValue':
+      // CR 607.2a, 202.3e (Living Lore): the mana value of the card exiled as it entered.
+      return "the exiled card's mana value";
     case 'greatestNoted':
       // CR 604.3 (Bell Borca, Spectral Sergeant): the notes the permanent keeps for the turn.
       return 'the greatest number noted for it this turn';

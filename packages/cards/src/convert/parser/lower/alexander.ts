@@ -4,7 +4,7 @@
  */
 import type { Effect } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
-import { type Effects, failure } from './clauses';
+import { amountArg, type Effects, failure } from './clauses';
 import { type FeatureRef, missingFeatures } from './features';
 import type { Lowering } from './types';
 
@@ -46,9 +46,32 @@ export const DAMAGE_RANDOM_OPPONENT_GREATEST_REVEALED: Lowering<IrClause, Effect
   },
 };
 
+/**
+ * "~ deals N damage to an opponent chosen at random" (Zaffai, Thunder Conductor; CR 101.4, 120.3): the same `dealDamage` of one random opponent (`randomOpponent`), for an amount the text
+ * gives. The engine's `dealDamage` has the source of the ability as its source.
+ */
+export const DAMAGE_OPPONENT_CHOSEN_AT_RANDOM: Lowering<IrClause, Effects> = {
+  head: 'damageOpponentChosenAtRandom',
+  id: 'lower.damage-opponent-chosen-at-random',
+  needs: ['effect:dealDamage', 'selector:eachOpponent'],
+  lower(clause, ctx) {
+    if (clause.optional) return failure(clause);
+    const amount = amountArg(clause, 'amount', ctx);
+    if (!amount.ok) return amount;
+    const effect: Effect = {
+      kind: 'dealDamage',
+      amount: amount.value,
+      to: { kind: 'eachOpponent' },
+      randomOpponent: true,
+    };
+    return { ok: true, value: [effect], rule: clause.rule };
+  },
+};
+
 export const ALEXANDER_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   EACH_PLAYER_REVEALS_TOP_THEN_DRAWS,
   DAMAGE_RANDOM_OPPONENT_GREATEST_REVEALED,
+  DAMAGE_OPPONENT_CHOSEN_AT_RANDOM,
 ];
 
 /** Features the lowerings of this file can name, for the dimension test. */

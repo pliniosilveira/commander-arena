@@ -1068,6 +1068,12 @@ export type StaticPtAmount =
    */
   | { readonly kind: 'linkedExilePower' }
   /**
+   * "~'s power and toughness are each equal to the exiled card's mana value" (Living Lore, CR 607.2a, 202.3, 604.3, 613.4a): the total mana value of the cards the source permanent exiled
+   * with its linked ability (`asEntersExile`, `exile.linked`) that are still in exile, 0 with none (the permanent is in another zone, or the card left exile: the link is lost, CR 400.7). A
+   * card in exile has the mana value of its printed cost, an {X} counting 0 (CR 202.3e). A characteristic-defining ability's amount only (never a plain +X/+X).
+   */
+  | { readonly kind: 'linkedExileManaValue' }
+  /**
    * "~ gets +X/+0, where X is the greatest mana value among artifacts you control" (Glint Raker, CR 202.3, 613.4c, 107.3c): the largest mana value the battlefield permanents `filter`
    * matches have, read through the layers 1, 4 and 5 like a count (`typeViewOf`: a copy, a token that copies a card, counts its copied mana value, CR 202.3, 707.2; a token that is no
    * copy has no mana cost, so 0, CR 202.1b), so it follows the board and reads nothing of layer 7 (a mana value is no layer 7 characteristic, CR 613.8). No object matched is 0. `filter`
@@ -1174,6 +1180,8 @@ export type DefinedPtAmount =
    * `notesExiledManaValue` ability noted this turn, 0 when it noted none (and anywhere but the battlefield, where nothing is noted). A characteristic-defining ability only.
    */
   | { readonly kind: 'greatestNoted' }
+  /** "~'s power and toughness are each equal to the exiled card's mana value" (Living Lore, CR 607.2a, 202.3, 604.3): see `Amount`. A characteristic-defining ability only. */
+  | Extract<StaticPtAmount, { readonly kind: 'linkedExileManaValue' }>
   /**
    * "~'s power and toughness are each equal to the number of differently named lands you control" (Lt. Arex, Ever-Adapting; CR 201.2, 604.3, 208.2a): the distinct names the battlefield
    * permanents `filter` matches have, each counted once, read through layers 1, 4 and 5 (a name is changed by a copy effect only, so the count cannot loop). A characteristic-defining ability only.
@@ -1948,6 +1956,12 @@ export interface ObjectFilter {
    * (a player target is none, and a spell with a second different target does not match). Read where `targetsObject` is, with the same limits.
    */
   readonly targetsOnly?: ObjectFilter;
+  /**
+   * "Target spell or ability that targets only a single permanent or player" (Radiant Performer, CR 115.9c, 115.1): a spell or ability on the stack whose chosen targets are one permanent
+   * on the battlefield or one player, whatever the number of times it was chosen (the same permanent or player for two instances of the word "target" is still a single one), and
+   * nothing else. Read where `targetsOnly` is, with the same limits.
+   */
+  readonly targetsOnlyPermanentOrPlayer?: true;
   /**
    * "This creature" as the object a filter describes (D-437): the object is the source of the ability that reads the filter. It is the inner
    * filter of `targetsObject` or `targetsOnly` ("a spell that targets this creature"), and nothing else (`validateCard`).
@@ -5735,6 +5749,13 @@ export type Effect =
        */
       readonly forEach?: ObjectFilter;
       /**
+       * "Copy that spell or ability for each other permanent or player the spell or ability could target. Each copy targets a different one of those permanents and players." (Radiant
+       * Performer, CR 707.10, 707.10e, 115.3): instead of `forEach`, one copy for each permanent on the battlefield and each player, other than the one the spell or ability targets now, that
+       * is a legal target for each instance of the word "target" the targets stand for, each copy aimed at one of them in every instance and controlled by the controller of the effect.
+       * Nobody chooses (`newTargets` is `no`, and there is no `count`). The spell is a `target` of the stack (an ability is copied as a spell is, CR 707.10).
+       */
+      readonly forEachOtherTarget?: true;
+      /**
        * "That player copies that spell" (D-438, CR 707.10): the copy is put onto the stack under the control of the player the event of the trigger is about
        * (`triggerPlayer`: the player who cast the spell), not the controller of the ability. Without it the controller of the ability copies.
        * `opponent` (D-665, CR 702.144a, Demonstrate): "choose an opponent. That player copies the spell and may choose new targets for that copy": the first opponent in turn
@@ -6285,6 +6306,13 @@ export type Effect =
        * the seeded generator makes, nobody choosing and nobody seeing it. Only with `to` `library` and `position` `bottom`.
        */
       readonly random?: true;
+      /**
+       * "Then put the exiled instant and sorcery cards that weren't cast this way into your hand and the rest on the bottom of your library in a random order" (Muse Vortex, CR 701.13, 608.2c,
+       * 401.4, 400.7): of the cards `objects` names (`moved`: the cards an earlier `exileTop` exiled) that are still in exile (a card cast is a new object on the stack), those the filter matches
+       * go `to` the hand, and every other one goes on the bottom of its owner's library in an order the seeded generator makes. Only with `to` `hand`, `objects` `moved`, and no `random`,
+       * `position`, `atRandom`, `ownersArrange`, `beneathTop` or other option; the filter names no zone.
+       */
+      readonly restToBottomRandom?: ObjectFilter;
       /**
        * "Put all creatures on the bottom of their owners' libraries" (CR 401.4, 108.3, 400.3): each owner of two or more of the cards that reach the bottom of their library arranges
        * them there in an order they choose and do not reveal (an `arrangeCards` decision of purpose `bottom`, the owners asked in turn order, CR 101.4). A token ceases to exist
@@ -12373,6 +12401,13 @@ export type Replacement =
       readonly all?: true;
     }
   /**
+   * "As this creature enters, exile an instant or sorcery card from your graveyard" (Living Lore, CR 614.12, 607.2a, 406.3): as the permanent enters, its controller exiles one card of their
+   * own graveyard that `filter` matches (a filter of cards: no zone, controller or owner), before the permanent is on the battlefield, and the permanent remembers it as exiled with it (the
+   * link `GameObject.linkedExile`, read by `linkedExile` and `linkedExileManaValue`). The card is chosen by the controller (a `chooseCards` decision of purpose `entersExile`, none asked when
+   * the graveyard has one match); with no match nothing is exiled and the permanent enters with no link. Only on a face that reads the link.
+   */
+  | { readonly kind: 'asEntersExile'; readonly filter: ObjectFilter }
+  /**
    * "If a nontoken creature an opponent controls would die, instead exile that card and create a 2/2 black Zombie creature
    * token" (D-133, CR 614.1a, 700.4): a replacement effect of a permanent on the battlefield, for each creature that
    * `what` matches (read as a permanent, relative to the controller of the permanent with this ability: `controller:
@@ -14273,6 +14308,12 @@ export type StaticEffect =
        * the graveyard (flashback) uses that one, and the rider does not apply. Only with `cast`.
        */
       readonly exileInstead?: true;
+      /**
+       * "You may cast instant and sorcery spells from your graveyard. If a spell cast this way would be put into your graveyard, exile it instead." (the emblem of Jaya Ballard; CR 601.2a,
+       * 404.1, 114.4, 614.1a): the permission is not limited to the controller's own turn and is not used up: every spell `cast` matches in the controller's own graveyard, any number of
+       * times, at the timing of its types. Only with `cast`, and not with `land`, `exileOthers`, `sacrifice`, `putElsewhereThisTurn` or `milledThisTurn`.
+       */
+      readonly unlimited?: true;
       /**
        * "Once during each of your turns, you may cast an artifact or Human spell from your graveyard with mana value less than or equal to the number of quest counters on this creature."
        * (Arcade Gannon; CR 601.2a, 202.3, 122.1): only a card whose mana value (an {X} counts as 0 in a graveyard, CR 202.3e) is at most this amount, read as the spell is cast, with the

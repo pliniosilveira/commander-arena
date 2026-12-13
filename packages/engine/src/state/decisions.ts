@@ -760,6 +760,11 @@ export interface ChooseCardsDecision extends DecisionBase {
     | 'separate'
     | 'opponentChoice'
     | 'handChoice'
+    /**
+     * Living Lore (CR 614.12, 607.2a, "As this creature enters, exile an instant or sorcery card from your graveyard"): exactly one of `legal`, the cards of the graveyard of `seat` (`zone`
+     * 'graveyard', all public) that the permanent about to enter may exile; `source` is that permanent. The card is exiled with the permanent as it enters.
+     */
+    | 'entersExile'
     /** Out of the Tombs (CR 614.1a): the card of the graveyard that returns in place of a draw from an empty library, in the draw step (no resolution). */
     | 'drawEmpty';
   readonly zone: 'library' | 'hand' | 'graveyard' | 'exile' | 'command' | 'battlefield';

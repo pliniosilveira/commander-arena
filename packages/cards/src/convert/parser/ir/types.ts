@@ -398,6 +398,8 @@ export interface IrFilter {
   readonly anyZone?: true;
   /** "that targets only a single creature you control" (issue 144, CR 115.9c): a spell whose chosen targets are one object of this kind, however many times it was chosen. */
   readonly targetsOnly?: IrFilter;
+  /** "that targets only a single permanent or player" (Radiant Performer, CR 115.9c): a spell or ability whose chosen targets are one permanent or one player, however many times it was chosen. */
+  readonly targetsOnlyPermanentOrPlayer?: true;
   /** "that targets you" (Siren Stormtamer, CR 115.1, 601.2c): a spell or ability with a chosen target that is the player the filter is read for ("you"). Only a member of a choice on the stack. */
   readonly targetsYou?: true;
   /** "that targets ~" (Feather group 3, D-437, CR 115.1): a spell with a chosen target that is the source of the ability. */
@@ -3493,6 +3495,8 @@ export type IrStaticEffect =
       readonly milledThisTurn?: true;
       /** "If a spell cast this way would be put into your graveyard, exile it instead." (Kess, Dissident Mage, CR 614.1a): the engine's `exileInstead`. */
       readonly exileInstead?: true;
+      /** "You may cast instant and sorcery spells from your graveyard." (the emblem of Jaya Ballard, CR 601.2a): the engine's `unlimited`, with no "once during each of your turns". */
+      readonly unlimited?: true;
       /** "with mana value less than or equal to the number of quest counters on ~" (Arcade Gannon, CR 202.3, 122.1): the engine's `manaValueAtMost`. */
       readonly manaValueAtMost?: IrAmount;
     }

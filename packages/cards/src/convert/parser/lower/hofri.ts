@@ -673,6 +673,7 @@ export function lowerGraveyardPlayStatic(
           ...(effect.putElsewhereThisTurn === true ? { putElsewhereThisTurn: true as const } : {}),
           ...(effect.milledThisTurn === true ? { milledThisTurn: true as const } : {}),
           ...(effect.exileInstead === true ? { exileInstead: true as const } : {}),
+          ...(effect.unlimited === true ? { unlimited: true as const } : {}),
           ...(manaValueAtMost === undefined ? {} : { manaValueAtMost }),
         },
       },

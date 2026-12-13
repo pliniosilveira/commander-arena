@@ -222,7 +222,8 @@ export function chosenIssues(
       a.replacement?.kind === 'entersTappedUnlessPays' ||
       a.replacement?.kind === 'entersTappedMayGainRad' ||
       a.replacement?.kind === 'entersAsCopy' ||
-      (a.replacement?.kind === 'asEntersRemoveCounters' && a.replacement.all !== true)
+      (a.replacement?.kind === 'asEntersRemoveCounters' && a.replacement.all !== true) ||
+      a.replacement?.kind === 'asEntersExile'
     ) {
       questions += 1;
     }

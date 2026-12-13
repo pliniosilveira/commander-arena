@@ -4,9 +4,10 @@
  */
 import type { Condition, ObjectFilter } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
+import type { ChosenTarget } from '../state/chosen';
 import type { GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
-import { legalTargets, matchesFilter, type SelectContext } from './select';
+import { legalTargets, matchesFilter, type SelectContext, sameTarget } from './select';
 import { targetSpecsOf } from './target-specs';
 
 /** What `copyCandidates` reads: who copies, whom the effect belongs to and what names the permanents. */
@@ -76,6 +77,37 @@ export function copyCandidates(
           isLegalForEach(id)
         );
       });
+}
+
+/**
+ * CR 707.10e, 115.3 (Radiant Performer): the permanents on the battlefield and the players, other than the one the spell or ability targets now, that are a legal target for every instance
+ * of the word "target" the targets stand for, read for the player the copies belong to with the spell or ability as the source. In the order the first slot lists them. The targets the
+ * spell or ability has are compared as the same permanent or player whatever the slot they were chosen for. Empty when it has no target.
+ */
+export function copyTargetCandidates(
+  state: GameState,
+  copier: SeatId,
+  original: GameObject,
+): ChosenTarget[] {
+  const chosen = original.stack?.chosenTargets ?? [];
+  const used = new Set(chosen.map((t) => t.specId));
+  const specs = targetSpecsOf(state, original).filter((spec) => used.has(spec.id));
+  const aiming: SelectContext = {
+    controller: copier,
+    source: original.id,
+    stackObject: original.id,
+  };
+  const legal = specs.map((spec) => legalTargets(state, spec, aiming));
+  const [first, ...rest] = legal;
+  if (first === undefined) return [];
+  const same = (a: ChosenTarget, b: ChosenTarget): boolean =>
+    sameTarget(a, { ...b, specId: a.specId });
+  return first.filter(
+    (t) =>
+      (t.kind === 'player' || state.objects[t.id]?.zone === 'battlefield') &&
+      !chosen.some((c) => same(t, c)) &&
+      rest.every((list) => list.some((o) => same(t, o))),
+  );
 }
 
 /**

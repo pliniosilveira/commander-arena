@@ -200,7 +200,7 @@ import { runMyriad } from './myriad';
 import { nextMainStep, nextMainStepThisTurn } from './next-main';
 import { runNextSpellModifier } from './next-spell';
 import { runNextSpellPayLife } from './next-spell-life';
-import { runOwnerLibraryChoice } from './owner-library-choice';
+import { runArrangeOwnerPlaced, runOwnerLibraryChoice } from './owner-library-choice';
 import { partyInstruction, runChooseParty } from './party-choice';
 import { phaseOut } from './phasing';
 import { runPileSeparate, startPileSeparate } from './pile-separate';
@@ -635,6 +635,8 @@ export function runInstruction(
   if (instruction.kind === 'discard') return runDiscard(state, res, instruction);
   if (instruction.kind === 'arrange') return runArrange(state, res, instruction);
   if (instruction.kind === 'arrangeMoved') return runArrangeMoved(state, res);
+  if (instruction.kind === 'arrangeOwnerPlaced')
+    return runArrangeOwnerPlaced(state, instruction.cards);
   if (instruction.kind === 'drawUpTo') return runDrawUpTo(state, res, instruction);
   if (instruction.kind === 'chooseNumber') return runChooseNumber(state, res, instruction);
   if (instruction.kind === 'lookTake') return runLookTake(state, res, instruction);
@@ -926,6 +928,7 @@ export function runInstruction(
       ...(res.entersProtector === undefined ? {} : { entersProtector: res.entersProtector }),
       ...(res.entersDevour === undefined ? {} : { entersDevour: res.entersDevour }),
       ...(res.entersRemoved === undefined ? {} : { entersRemoved: res.entersRemoved }),
+      ...(res.entersExiled === undefined ? {} : { entersExiled: res.entersExiled }),
       ...(res.entersRiot === undefined ? {} : { entersRiot: res.entersRiot }),
       ...(res.entersRevealed === undefined ? {} : { entersRevealed: res.entersRevealed }),
       // "Under its owner's control" or "under your control" (CR 110.2): that seat takes the permanent.
@@ -2369,6 +2372,31 @@ function runEffect(
           lastMoved: [],
         };
       }
+      // Muse Vortex (CR 701.13, 608.2c, 401.4, 400.7): "put the exiled instant and sorcery cards that weren't cast this way into your hand and the rest on the bottom of your library in a
+      // random order": of the cards an earlier effect exiled, only those still in exile are split (a card cast is a new object on the stack, CR 400.7); the ones that match go to the hand,
+      // each other one goes to the bottom of its owner's library in an order the seeded generator makes.
+      if (effect.restToBottomRandom !== undefined) {
+        const filter = effect.restToBottomRandom;
+        const still = resolveObjects(state, effect.objects as ObjectSelector, ctx, targets).filter(
+          (id) => state.objects[id]?.zone === 'exile',
+        );
+        const keep = still.filter((id) => {
+          const card = state.objects[id];
+          return (
+            card !== undefined && matchesFilter(state, card, { ...filter, zone: 'exile' }, ctx)
+          );
+        });
+        const [order, rng] = shuffle(
+          still.filter((id) => !keep.includes(id)),
+          state.rng,
+        );
+        return moving({ ...state, rng }, [
+          ...moveInstructions(keep, 'hand').map(
+            (m): Instruction => (m.kind === 'move' ? { ...m, countsToHand: true } : m),
+          ),
+          ...moveInstructions(order, 'library', 'bottom'),
+        ]);
+      }
       let ids = resolveObjects(state, effect.objects as ObjectSelector, ctx, targets).filter(
         (id) => state.objects[id] !== undefined,
       );
@@ -2776,6 +2804,25 @@ function runEffect(
                 ? { exceptTargetController: true as const }
                 : {}),
               chosen: null,
+            })),
+          ),
+          performed: spells.length,
+        };
+      }
+      // Radiant Performer (CR 707.10e, 115.3): a copy for each other permanent and player the spell or ability could target (`rules/copy-spell.ts` finds them).
+      if (effect.forEachOtherTarget === true) {
+        return {
+          ...done(
+            state,
+            [],
+            spells.map((id) => ({
+              kind: 'copySpell' as const,
+              spell: id,
+              count: 0,
+              newTargets: 'no' as const,
+              stage: 'each' as const,
+              copy: null,
+              eachOtherTarget: true as const,
             })),
           ),
           performed: spells.length,

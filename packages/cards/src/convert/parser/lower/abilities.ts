@@ -35,6 +35,7 @@ import { lowerCost } from './costs';
 import { lowerEntersRemoveCounters, lowerEntersRollDice } from './counter-blitz-g';
 import { lowerClause } from './effects';
 import { lowerEntersEmblem } from './enters-emblem';
+import { lowerEntersExile } from './enters-exile';
 import { type FeatureRef, missingFeatures } from './features';
 import { lowerKickerAndOr } from './kicker-and-or';
 import { lowerModes } from './modal';
@@ -1092,6 +1093,8 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     }) as const;
   // Counter Blitz deck, group G (Sin, Unending Cataclysm): two abilities from one line.
   if (event.verb === 'entersRemoveCounters') return lowerEntersRemoveCounters(ability);
+  // Living Lore (CR 614.12, 607.2a): "As ~ enters, exile an instant or sorcery card from your graveyard."
+  if (event.verb === 'entersExile') return lowerEntersExile(ability);
   // Neverwinter Hydra: two abilities from one line as well.
   if (event.verb === 'entersRollDice') return lowerEntersRollDice(ability);
   // Tibalt, Cosmic Impostor: "As ~ enters, you get an emblem with ...".
@@ -2376,6 +2379,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:asEntersChoose',
   'replacement:asEntersRemoveCounters',
   'replacement:asEntersRollDice',
+  'replacement:asEntersExile',
   'replacement:entersAsCopy',
   'replacement:skipDraw',
   'replacement:emptyLibraryDrawReturn',

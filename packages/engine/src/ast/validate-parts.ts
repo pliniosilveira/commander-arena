@@ -1106,6 +1106,23 @@ export function checkFilter(
       );
     }
   }
+  // CR 115.9c (Radiant Performer): "that targets only a single permanent or player" is about a spell or ability on the stack, as `targetsObject` is.
+  if (f.targetsOnlyPermanentOrPlayer !== undefined) {
+    if (f.targetsOnlyPermanentOrPlayer !== true) {
+      issue(
+        out,
+        `${path}.targetsOnlyPermanentOrPlayer`,
+        'targetsOnlyPermanentOrPlayer must be true',
+      );
+    }
+    if (f.zone !== 'stack' && f.stackKind === undefined && where.onStack !== true) {
+      issue(
+        out,
+        `${path}.targetsOnlyPermanentOrPlayer`,
+        "only a spell or ability on the stack has targets chosen: the filter's zone is 'stack' or it has a stackKind",
+      );
+    }
+  }
   // D-437: "this creature" is the object a spell targets, in the filter of `targetsObject` or `targetsOnly`: the permanent that has the ability.
   if (f.isSource !== undefined) {
     if (f.isSource !== true) issue(out, `${path}.isSource`, 'isSource must be true');
@@ -1427,6 +1444,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.named !== undefined ||
   f.targetsObject !== undefined ||
   f.abilitySource !== undefined ||
+  f.targetsOnlyPermanentOrPlayer !== undefined ||
   f.targetsPlayer !== undefined;
 
 /**
@@ -4804,6 +4822,17 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
       );
     } else if (player?.kind !== 'you') {
       issue(out, `${path}.player`, 'a characteristic-defining ability reads the life total of you');
+    }
+    return;
+  }
+  // CR 607.2a, 202.3, 604.3 (Living Lore): "the exiled card's mana value": a characteristic-defining ability's amount only.
+  if (amount?.kind === 'linkedExileManaValue') {
+    if (plain) {
+      issue(
+        out,
+        path,
+        'a linked exile mana value is the amount of a characteristic-defining ability',
+      );
     }
     return;
   }
@@ -11260,6 +11289,29 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      // Radiant Performer (CR 707.10e, 115.3): a copy for each other permanent and player the target spell or ability could target; nobody chooses.
+      if (e.forEachOtherTarget !== undefined) {
+        if (
+          e.forEachOtherTarget !== true ||
+          kindOf(e.spell) !== 'target' ||
+          e.newTargets !== 'no' ||
+          e.count !== undefined ||
+          e.forEach !== undefined ||
+          e.copier !== undefined ||
+          e.newTarget !== undefined ||
+          e.chooseAndPay !== undefined ||
+          e.chooseOne !== undefined ||
+          e.permanentGains !== undefined ||
+          e.except !== undefined ||
+          e.bothGain !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.forEachOtherTarget`,
+            'a copy for each other permanent and player is made for a target spell or ability, newTargets "no", with no count, forEach, copier, newTarget, chooseAndPay, chooseOne, permanentGains, except or bothGain',
+          );
+        }
+      }
       // Feather, Radiant Arbiter (CR 707.10e, 601.2h): the controller chooses which permanents the spell of the trigger could target and pays the mana of `cost` for each, then a copy is made for each.
       if (e.chooseAndPay !== undefined) {
         const pay = e.chooseAndPay;
@@ -11941,6 +11993,29 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         (e.random !== true || e.to !== 'library' || e.position !== 'bottom')
       ) {
         issue(out, `${path}.random`, "random is true, with to 'library' and position 'bottom'");
+      }
+      // Muse Vortex (CR 401.4, 400.7): "put the exiled instant and sorcery cards ... into your hand and the rest on the bottom of your library in a random order": a split of the cards an
+      // earlier effect moved, still in exile.
+      if (e.restToBottomRandom !== undefined) {
+        if (
+          e.to !== 'hand' ||
+          kindOf(e.objects) !== 'moved' ||
+          e.random !== undefined ||
+          e.position !== undefined ||
+          e.atRandom !== undefined ||
+          e.ownersArrange !== undefined ||
+          e.beneathTop !== undefined ||
+          e.tapped !== undefined ||
+          e.player !== undefined ||
+          e.restToBottomRandom.zone !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.restToBottomRandom`,
+            "restToBottomRandom splits the cards an effect before moved ('moved') into the hand, with a filter that names no zone and no other option",
+          );
+        }
+        checkFilter(e.restToBottomRandom, `${path}.restToBottomRandom`, out);
       }
       // CR 401.4: "on the bottom of their owners' libraries": each owner arranges the cards that reach the bottom of their library.
       if (
@@ -13260,11 +13335,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         ) {
           const { manaValueAtMost: _limit, ...rest } = choose.filter;
           void _limit;
-          if (choose.filter.zone !== 'graveyard') {
+          // Reinterpret: "cast a spell with equal or lesser mana value from your hand" than the countered spell: or from the hand.
+          if (choose.filter.zone !== 'graveyard' && choose.filter.zone !== 'hand') {
             issue(
               out,
               `${path}.objects.filter.manaValueAtMost`,
-              'the mana value of a target is the limit only of a card chosen from the graveyard',
+              'the mana value of a target is the limit only of a card chosen from the graveyard or the hand',
             );
           }
           checkAmount(limit, `${path}.objects.filter.manaValueAtMost`, scope, out);
@@ -14024,25 +14100,27 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.mana?.kind === 'fixed' && e.mana.times !== undefined) {
         checkAmount(e.mana.times, `${path}.mana.times`, scope, out);
       }
-      // Narset of the Ancient Way (CR 106.6, 205.2a): "Spend this mana only to cast a noncreature spell": the card types the spell must not have.
+      // Narset of the Ancient Way (CR 106.6, 205.2a): "Spend this mana only to cast a noncreature spell": the card types the spell must not have. Jaya Ballard: "Spend this mana only to
+      // cast instant or sorcery spells": the card types the spell must have one of. One list, not both.
       if (e.mana?.kind === 'fixed' && e.mana.spendOnly !== undefined) {
         const only = e.mana.spendOnly;
+        const list = only.notTypes ?? only.types;
         if (
-          only.notTypes === undefined ||
-          Object.keys(only).some((k) => k !== 'notTypes') ||
-          !Array.isArray(only.notTypes) ||
-          only.notTypes.length === 0
+          list === undefined ||
+          Object.keys(only).length !== 1 ||
+          !Array.isArray(list) ||
+          list.length === 0
         ) {
           issue(
             out,
             `${path}.mana.spendOnly`,
-            'an effect restricts its mana by the card types the spell must not have (notTypes)',
+            'an effect restricts its mana by the card types the spell must not have (notTypes) or must have one of (types)',
           );
         } else {
           checkEnumList(
             out,
-            `${path}.mana.spendOnly.notTypes`,
-            only.notTypes,
+            `${path}.mana.spendOnly.${only.notTypes === undefined ? 'types' : 'notTypes'}`,
+            list,
             CARD_TYPES,
             'card type',
           );
