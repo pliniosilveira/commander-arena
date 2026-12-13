@@ -1744,7 +1744,7 @@ const COPY_ONE_OF_THOSE =
  * Aura token is created attached to a target and the sentence after it says what it enchants and has, so the two are read as one (`effect.create-token`).
  */
 const CREATE_AURA_TOKEN = /^create [^.]* Aura enchantment token [^.]*\.$/i;
-const TOKEN_HAS_ENCHANT = /^the token has enchant creature(?:\.| and ["“].*["”]\.?)$/i;
+const TOKEN_HAS_ENCHANT = /^(?:the token|it) has enchant (?:creature|land)(?:\.| and ["“].*["”]\.?)$/i;
 
 /**
  * "Look at the top four cards of your library. You may put a land card from among them onto the battlefield tapped. If you don't, put a card from among them into your hand. Put

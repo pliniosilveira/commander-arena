@@ -27,7 +27,7 @@ import {
 import type { IrAmount, IrNoun, IrQuotedAbility, IrToken } from '../../ir/types';
 import { FOR_EACH_TAIL, scaled } from '../amount/scaled';
 import { defineRule, family } from '../registry';
-import { TOKEN_QUOTED_ABILITY } from '../static/quoted';
+import { readQuotedAbility, TOKEN_QUOTED_ABILITY } from '../static/quoted';
 import { type Clauses, makeClause, single } from './operands';
 
 /**
@@ -73,24 +73,36 @@ const OR_ANOTHER_TOKEN: Parser<IrToken> = satisfy(
  */
 const AURA_TOKEN_TAIL: Parser<{
   attachTo: IrNoun;
-  enchants: true;
+  enchants: 'creature' | 'land';
   quoted: IrQuotedAbility | null;
 }> = (ctx, pos) => {
   const head = sequence(
     literal(' attached to '),
     refuseAt(
       family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
-      (n) => !n.plural && !n.upTo && n.anyNumber !== true,
+      (n) => !n.plural && n.anyNumber !== true,
       (_n, _ctx, start) => start,
     ),
-    literal('. The token has enchant creature'),
-    optional(sequence(literal(' and '), TOKEN_QUOTED_ABILITY), null),
+    // CR 303.4a, 702.5a (Preston Garvey): "It has enchant land and ..." says what the token enchants as "The token has enchant creature" does.
+    pattern(/\. (?:The token|It) has enchant (creature|land)(?![\p{L}\p{N}])/iu),
+    optional(
+      sequence(
+        literal(' and '),
+        choice(
+          TOKEN_QUOTED_ABILITY,
+          // Preston Garvey: "Enchanted land has '{T}: Add one mana of any color.'": the Aura's own static ability that grants an ability to what it enchants.
+          (c, at) => readQuotedAbility(c, at, { mana: true, statics: true }),
+        ),
+      ),
+      null,
+    ),
   )(ctx, pos);
   if (!head.ok) return head;
-  const [, attachTo, , rider] = head.value;
+  const [, attachTo, enchant, rider] = head.value;
+  const enchants = (enchant[1] ?? '').toLowerCase() === 'land' ? 'land' : 'creature';
   return {
     ok: true,
-    value: { attachTo, enchants: true, quoted: rider === null ? null : rider[1] },
+    value: { attachTo, enchants, quoted: rider === null ? null : rider[1] },
     pos: head.pos,
   };
 };
@@ -127,13 +139,13 @@ const createdTokens: Parser<{
   if (token.rule === 'token.aura') {
     const tail = AURA_TOKEN_TAIL(ctx, head.pos);
     if (!tail.ok) return tail;
-    const { attachTo, quoted } = tail.value;
+    const { attachTo, enchants, quoted } = tail.value;
     return {
       ok: true,
       value: {
         token: {
           ...token,
-          enchantsCreature: true,
+          ...(enchants === 'land' ? { enchantsLand: true as const } : { enchantsCreature: true as const }),
           ...(quoted === null ? {} : { abilities: [quoted] }),
         },
         alternative: null,

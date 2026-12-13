@@ -4061,7 +4061,11 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
   const types = (token.types ?? []) as CardType[];
   // CR 303.4f, 111.4 (issue 89): "a white Aura enchantment token named Contract attached to target creature ... The token has enchant creature": an Aura token, created attached to the
   // target the text names; it is not a creature and has no power or toughness.
-  if (token.subtypes?.includes('Aura') === true || token.enchantsCreature === true) {
+  if (
+    token.subtypes?.includes('Aura') === true ||
+    token.enchantsCreature === true ||
+    token.enchantsLand === true
+  ) {
     return lowerAuraToken(clause, token, count.value, entersTapped, by, colors, types, ctx);
   }
   const creature = types.includes('creature');
