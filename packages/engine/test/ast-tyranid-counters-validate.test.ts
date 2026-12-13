@@ -96,3 +96,25 @@ describe('countersOnAffected', () => {
     ).toBeGreaterThan(0);
   });
 });
+
+describe('an enters-with count of the commander casts (CR 903.8, 614.12)', () => {
+  const entersWith = (count: unknown): Ability =>
+    ({
+      kind: 'replacement',
+      replacement: { kind: 'entersWithCounters', counter: '+1/+1', count },
+    }) as Ability;
+
+  test('is allowed with no multiple or a multiple of 2 or more', () => {
+    expect(issues(creature([entersWith({ kind: 'commanderCasts' })], ['G']))).toEqual([]);
+    expect(issues(creature([entersWith({ kind: 'commanderCasts', times: 2 })], ['G']))).toEqual([]);
+  });
+
+  test('refuses a multiple of 1 or a fraction', () => {
+    expect(
+      issues(creature([entersWith({ kind: 'commanderCasts', times: 1 })], ['G'])).length,
+    ).toBeGreaterThan(0);
+    expect(
+      issues(creature([entersWith({ kind: 'commanderCasts', times: 2.5 })], ['G'])).length,
+    ).toBeGreaterThan(0);
+  });
+});

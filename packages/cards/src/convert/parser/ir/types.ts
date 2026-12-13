@@ -921,7 +921,13 @@ export type IrAmount =
       readonly span: Span;
     }
   // "for each time you've cast your commander from the command zone this game" (stage P68, D-229, CR 903.8)
-  | { readonly kind: 'commanderCasts'; readonly player?: IrNoun; readonly span: Span }
+  | {
+      readonly kind: 'commanderCasts';
+      readonly player?: IrNoun;
+      /** "two +1/+1 counters on it for each time you've cast your commander" (The Swarmlord): the count multiplied, 2 or more. */
+      readonly times?: number;
+      readonly span: Span;
+    }
   // "your life total" or the life total of the player this effect names (CR 119.1)
   | { readonly kind: 'lifeTotalOf'; readonly of: IrNoun; readonly span: Span }
   // "the damage dealt to target opponent this turn" (CR 120.3): all the damage dealt to the player so far this turn

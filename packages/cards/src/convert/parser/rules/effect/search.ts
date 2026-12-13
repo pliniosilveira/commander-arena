@@ -303,6 +303,8 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
     'search your library for any number of nonland permanent cards with total mana value 4 or less, put them onto the battlefield tapped, then shuffle',
     // Issue 160 (D-626): "up to X", with X defined right after the noun.
     'search your library for up to X basic land cards, where X is the number of tapped creatures you control, put those cards onto the battlefield tapped, then shuffle',
+    // Sporocyst (CR 107.3m): "up to X" with no definition, the X of the spell the permanent came from.
+    'search your library for up to X basic land cards, put them onto the battlefield tapped, then shuffle',
     // Wild Endeavor (CR 706.3): a number of cards equal to the other result of two dice.
     'search your library for a number of basic land cards equal to the other result, put them onto the battlefield tapped, then shuffle',
     'search your library for a number of basic land cards equal to that result, put them onto the battlefield tapped, then shuffle',
@@ -343,9 +345,9 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
     'search their library for a basic land card, put it onto the battlefield, then shuffle',
     'search your library for a creature card with mana value 3 or less, put it onto the battlefield, then shuffle',
     'search your library for a card, reveal those cards, put it into your hand, then shuffle',
-    'search your library for up to X basic land cards, put those cards onto the battlefield tapped, then shuffle',
     'search your library for up to X basic land cards, where X is the number of tapped creatures you control, put it onto the battlefield tapped, then shuffle',
     'search your library for a number of Plains cards, reveal those cards, put them into your hand, then shuffle',
+    'search your library for X basic land cards, put them onto the battlefield tapped, then shuffle',
     'search your library for a number of Plains cards equal to the difference, reveal those cards, put one of them onto the battlefield and the rest, then shuffle',
     'search your library for two Plains cards, reveal those cards, put one of them onto the battlefield tapped and the rest into your hand, then shuffle',
     'search your library for any number of creature cards with total mana value 6 or less, put it onto the battlefield, then shuffle',
@@ -415,9 +417,16 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
             literal(', '),
             family<IrAmount>('amount', { only: ['amount.where-x'] }),
           )(ctx, after);
-          if (!defined.ok) return defined;
-          amount = defined.value[1];
-          after = defined.pos;
+          if (defined.ok) {
+            amount = defined.value[1];
+            after = defined.pos;
+          } else if (/^up to X /u.test(ctx.text.slice(where.pos))) {
+            // CR 107.3, 107.3m (Sporocyst): "up to X basic land cards, put them ..." with no definition: the X of the text, which the lowering reads as the X of the spell
+            // (an enters trigger of the permanent itself) or refuses where no X exists.
+            amount = { kind: 'x', span: { start: where.pos, end: after } };
+          } else {
+            return defined;
+          }
         }
       }
       const tail = tailFor(cards, true, amount !== null)(ctx, after);
