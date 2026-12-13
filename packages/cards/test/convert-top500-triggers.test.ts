@@ -43,6 +43,8 @@ describe('every card is valid', () => {
 
 describe('Esper Sentinel: an opponent draws you a card unless they pay {X}, X being its power', () => {
   const sentinel = real('Esper Sentinel');
+  const untappedMountains = (g: ScenarioGame): number =>
+    g.find({ name: 'Mountain', zone: 'battlefield', seat: 1 }).filter((o) => !o.tapped).length;
   const table = (counters?: Record<string, number>): ScenarioGame =>
     scenario({ seats: 3 })
       .define(sentinel)
@@ -75,6 +77,8 @@ describe('Esper Sentinel: an opponent draws you a card unless they pay {X}, X be
     g.act(1).payAuto();
     g.passAll();
     expect(g.state.seats[0]?.hand.length).toBe(0);
+    // One Mountain for Lightning Bolt and one for {X} with X = 1: two of the four are left.
+    expect(untappedMountains(g)).toBe(2);
   });
 
   test('X is the power as it is now: a +1/+1 counter makes it {2}', () => {
@@ -83,10 +87,10 @@ describe('Esper Sentinel: an opponent draws you a card unless they pay {X}, X be
     g.passAll();
     g.act(1).accept();
     g.act(1).payAuto();
-    // Two of the four Mountains were tapped for Bolt's cost {R}: one for the spell and two for {X}, one is left.
-    expect(g.state.seats[1]?.hand.length).toBeLessThan(3);
     g.passAll();
     expect(g.state.seats[0]?.hand.length).toBe(0);
+    // One Mountain for Lightning Bolt and two for {X} with X = 2: one of the four is left.
+    expect(untappedMountains(g)).toBe(1);
   });
 
   test('X is read from the power: with {4} owed and only three lands left they are not asked', () => {
