@@ -26,6 +26,7 @@ export type SimpleKeyword = Extract<
   | 'fear'
   | 'intimidate'
   | 'shadow'
+  | 'horsemanship'
   | 'changeling'
   | 'devoid'
   | 'partner'
@@ -113,6 +114,7 @@ export const SIMPLE_KEYWORDS: readonly (readonly [string, SimpleKeyword])[] = [
   ['fear', 'fear'],
   ['intimidate', 'intimidate'],
   ['shadow', 'shadow'],
+  ['horsemanship', 'horsemanship'],
   // Keyword batch 1 (D-104, D-110; stage P17). The engine runs each of them; only infect and wither can
   // also be granted (the engine's `GRANTABLE_KEYWORDS`), the rest are printed abilities.
   ['changeling', 'changeling'],

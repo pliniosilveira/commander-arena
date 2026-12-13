@@ -29,6 +29,9 @@ export const NUMBERED_KEYWORDS = [
   'mobilize',
   // CR 702.135a: "Afterlife 1".
   'afterlife',
+  // CR 702.46a: "Soulshift 3". CR 702.43a: "Modular 2".
+  'soulshift',
+  'modular',
   // Issue 101 (CR 702.123a): "Fabricate 2".
   'fabricate',
   // CR 702.58a: "Graft 3".

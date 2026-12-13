@@ -1273,6 +1273,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'fear',
     'intimidate',
     'shadow',
+    // CR 702.31: Horsemanship.
+    'horsemanship',
     // D-110: keyword batch 1.
     'changeling',
     'devoid',
@@ -1316,6 +1318,9 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'fabricate',
     // CR 702.135: Afterlife N.
     'afterlife',
+    // CR 702.46 (Soulshift) and CR 702.43 (Modular).
+    'soulshift',
+    'modular',
     // CR 702.58 (Graft).
     'graft',
     // Issue 115 (CR 702.54): Bloodthirst N.
@@ -3054,6 +3059,8 @@ export const GRANTABLE_KEYWORDS: readonly Keyword['kind'][] = [
   'fear',
   'intimidate',
   'shadow',
+  // CR 702.31: "gains horsemanship".
+  'horsemanship',
   // D-149: "Clues you control have exalted": each instance granted is a triggered ability of its own (CR 702.83b), and so is prowess's.
   'exalted',
   'prowess',
@@ -5794,6 +5801,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   fear: true,
   intimidate: true,
   shadow: true,
+  horsemanship: true,
   changeling: true,
   devoid: true,
   partner: true,
@@ -5819,6 +5827,8 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   mobilize: true,
   fabricate: true,
   afterlife: true,
+  soulshift: true,
+  modular: true,
   graft: true,
   bloodthirst: true,
   backup: true,

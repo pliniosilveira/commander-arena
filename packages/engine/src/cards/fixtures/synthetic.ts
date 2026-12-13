@@ -153,6 +153,7 @@ import { SYNTHETIC_HYLDA_G3_LIST } from './synthetic-hylda-g3';
 import { SYNTHETIC_INITIATIVE_LIST } from './synthetic-initiative';
 import { SYNTHETIC_JESKAI_FLASHBACK_LIST } from './synthetic-jeskai-flashback';
 import { SYNTHETIC_JUMP_START_LIST } from './synthetic-jump-start';
+import { SYNTHETIC_KEYWORD_BATCH_LIST } from './synthetic-keyword-batch';
 import { SYNTHETIC_KEYWORD_LIST } from './synthetic-keywords';
 import { SYNTHETIC_KEYWORD2_LIST } from './synthetic-keywords-2';
 import { SYNTHETIC_KICKER_LIST } from './synthetic-kicker';
@@ -522,6 +523,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_KEYWORD_LIST,
   ...SYNTHETIC_KEYWORD2_LIST,
   ...SYNTHETIC_GRAFT_LIST,
+  ...SYNTHETIC_KEYWORD_BATCH_LIST,
   ...SYNTHETIC_TRIGGER_MORE_LIST,
   ...SYNTHETIC_MODAL_LIST,
   ...SYNTHETIC_REPEATABLE_LIST,

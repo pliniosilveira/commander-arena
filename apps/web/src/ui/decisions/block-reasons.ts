@@ -74,6 +74,9 @@ export function blockRefusals(
   } else if (!attackerShadow && blockerShadow) {
     reasons.push('shadow: a creature with shadow can block only creatures with shadow');
   }
+  if (attacker.keywords.includes('horsemanship') && !blocker.keywords.includes('horsemanship')) {
+    reasons.push('horsemanship: only creatures with horsemanship can block it');
+  }
   return reasons;
 }
 
