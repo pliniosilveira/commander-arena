@@ -951,6 +951,57 @@ export const STATIC_PLAY_LANDS_AND_CAST_FROM_TOP = defineRule<IrStatic>({
   },
 });
 
+const LIFE_ID = 'static.play-lands-and-cast-from-top-for-life';
+
+/**
+ * `static.play-lands-and-cast-from-top-for-life`: "You may play lands and cast spells from the top of your library. If you cast a spell this way, pay life equal to its mana value rather than
+ * pay its mana cost." (Bolas's Citadel; CR 305.1, 601.3, 401.5, 118.9, 119.4, 202.3, 604.1): the permission to play lands from the top card of the controller's library, and to cast every
+ * spell there for the alternative cost of paying life equal to its mana value (never for its mana cost), at the timing of its types and in any turn. The engine's
+ * `playLandsFromTopOfLibrary` and `castOnceEachTurn` with `unlimited`. Not read: a kind of land or of spell, another zone, "lose" for "pay", another amount of life, a line with more text.
+ */
+export const STATIC_PLAY_LANDS_AND_CAST_FROM_TOP_FOR_LIFE = defineRule<IrStatic>({
+  id: LIFE_ID,
+  family: 'static',
+  leading: ['you'],
+  cites: [
+    'CR 305.1 (Lands)',
+    'CR 601.3 (Casting Spells)',
+    'CR 401.5 (Library)',
+    'CR 118.9 (Costs)',
+    'CR 119.4 (Life)',
+    'CR 604.1 (Handling Static Abilities)',
+  ],
+  examples: [
+    'You may play lands and cast spells from the top of your library. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost.',
+  ],
+  rejects: [
+    'You may play lands and cast spells from the top of your library. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost',
+    'You may play lands and cast spells from the top of your library. If you cast a spell this way, pay 2 life rather than pay its mana cost.',
+    'You may play lands and cast spells from the top of your library. If you cast a spell this way, you lose life equal to its mana value rather than pay its mana cost.',
+    'You may play lands and cast creature spells from the top of your library. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost.',
+    'You may play lands and cast spells from your graveyard. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost.',
+    'You may play lands and cast spells from the top of your library. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost. Draw a card.',
+    'You may play lands and cast spells from the top of your library.',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /you may play lands and cast spells from the top of your library\. if you cast a spell this way, pay life equal to its mana value rather than pay its mana cost\.(?!\s*\S)/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const who = subject('you', 'you', { start: pos, end: pos + 3 }, LIFE_ID);
+    return {
+      ok: true,
+      value: statement(
+        LIFE_ID,
+        who,
+        { kind: 'playLandsFromTopOfLibrary', alsoCastForLife: true },
+        { start: pos, end: r.pos },
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
 /**
  * `static.activate-as-though-haste`: "You may activate abilities of creatures you control as though those creatures had haste." (issue 345, Thousand-Year Elixir; CR 702.10b, 302.6,
  * 604.1: the creatures' abilities with {T} or {Q} in the cost are not held back by summoning sickness; attacking is not an activation). Not read: another group of creatures, "as
@@ -1051,6 +1102,7 @@ export const PLAY_RULE_STATIC_RULES = [
   STATIC_GRAVEYARD_PLAY_EACH_TYPE,
   STATIC_LOOK_AND_PLAY_LANDS_FROM_TOP,
   STATIC_PLAY_LANDS_AND_CAST_FROM_TOP,
+  STATIC_PLAY_LANDS_AND_CAST_FROM_TOP_FOR_LIFE,
   STATIC_ACTIVATE_AS_THOUGH_HASTE,
   STATIC_LOYALTY_ACTIVATION_LIMIT,
   STATIC_ATTACK_TAX,

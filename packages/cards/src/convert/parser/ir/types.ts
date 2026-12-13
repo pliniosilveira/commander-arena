@@ -2976,6 +2976,11 @@ export type IrStaticEffect =
       readonly alsoLook?: true;
       /** "You may play lands and cast spells from the top of your library." (One with the Multiverse, CR 305.1, 601.3): also the permission to cast every spell from there. */
       readonly alsoCast?: true;
+      /**
+       * "You may play lands and cast spells from the top of your library. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost." (Bolas's
+       * Citadel, CR 305.1, 601.3, 118.9, 119.4): also the permission to cast every spell from there, for that alternative cost only.
+       */
+      readonly alsoCastForLife?: true;
     }
   /** "You may play Forests from your graveyard.", "You may play lands from your graveyard." (Death Toll deck, group D, CR 305.1): `landType` is the basic land type named, none for any land. The subject is `you`. */
   | { readonly kind: 'playLandsFromGraveyard'; readonly landType?: string }

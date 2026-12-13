@@ -30,6 +30,25 @@ const NUMBER_WORDS: Readonly<Record<string, number>> = {
  * filter names the cards by what they are: no zone and no controller (the words "in your hand" or "in your graveyard" are read by the caller). `raw` is the text read.
  */
 const GRANTED_CARDS: Parser<IrNoun> = (ctx, pos) => {
+  // Underworld Breach (CR 205.2a, 702.138a): "nonland card", every card that is not a land card; the filter leaves land out.
+  const nonland = pattern(new RegExp(`nonland cards?${BOUNDARY}`, 'iu'))(ctx, pos);
+  if (nonland.ok) {
+    const raw = ctx.text.slice(pos, nonland.pos);
+    return {
+      ok: true,
+      value: {
+        kind: 'noun',
+        det: 'each',
+        filter: { notTypes: ['land'], card: true, raw },
+        upTo: false,
+        plural: true,
+        other: false,
+        span: { start: pos, end: nonland.pos },
+        rule: RULE,
+      },
+      pos: nonland.pos,
+    };
+  }
   const one = pattern(new RegExp(`(${CARD_TYPES}) cards?${BOUNDARY}`, 'iu'))(ctx, pos);
   const several = (join: 'or' | 'and') =>
     sequence(typeChoice(CARD_TYPES, false, join), pattern(new RegExp(` cards?${BOUNDARY}`, 'iu')));
@@ -109,8 +128,12 @@ export const STATIC_CARDS_HAVE_KEYWORD_FROM_MANA_COST = defineRule<IrStatic>({
     "Each enchantment card in your graveyard has escape. The escape cost is equal to the card's mana cost plus exile three other cards from your graveyard.",
     'Each enchantment card in your graveyard has escape. The escape cost is equal to the card’s mana cost plus exile three other cards from your graveyard.',
     'Each artifact or creature card in your graveyard has escape. The escape cost is equal to its mana cost plus exile two other cards from your graveyard.',
+    // Underworld Breach (CR 702.138a): every card of the graveyard that is not a land card.
+    "Each nonland card in your graveyard has escape. The escape cost is equal to the card's mana cost plus exile three other cards from your graveyard.",
   ],
   rejects: [
+    'Each noncreature card in your graveyard has escape. The escape cost is equal to its mana cost plus exile three other cards from your graveyard.',
+    'Each nonland, nonartifact card in your graveyard has escape. The escape cost is equal to its mana cost plus exile three other cards from your graveyard.',
     'Each enchantment card in your hand has miracle.',
     'Each enchantment card in your hand has miracle. Its miracle cost is equal to its mana cost reduced by {4}',
     'Each enchantment card in your hand has miracle. Its miracle cost is equal to its mana cost reduced by {W}.',

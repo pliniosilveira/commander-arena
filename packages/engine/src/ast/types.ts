@@ -13345,6 +13345,9 @@ export type StaticEffect =
       /**
        * "You may cast spells from your hand without paying their mana costs." (the emblem of Tamiyo, Field Researcher; CR 118.9, 601.2b, 601.2f, 107.3b): the permission has no
        * limit: every spell `spells` matches, in any turn (at the timing of its types, CR 601.3), and nothing is recorded as used. Only with `from` `hand` and `free`.
+       * "You may play lands and cast spells from the top of your library. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost." (Bolas's Citadel;
+       * CR 118.9, 119.4, 601.3, 401.5): with `from` `libraryTop` and `lifeForMana` the permission is every spell `spells` matches on top of the library, in any turn, and the spell is cast
+       * for that alternative cost only. The permission to play lands from there is `playLandsFromTopOfLibrary`.
        */
       readonly unlimited?: true;
     }

@@ -195,6 +195,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.reveal-top': asIs,
   'static.play-lands-from-top': asIs,
   'static.play-lands-and-cast-from-top': asIs,
+  'static.play-lands-and-cast-from-top-for-life': asIs,
   'static.cast-once-each-turn': asIs,
   'static.cast-from-hand-free': asIs,
   'static.play-lands-from-graveyard': asIs,
@@ -2897,6 +2898,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.target-spell-or-permanent': permanent((e) => `{1}: ${e} becomes white until end of turn.`),
   'noun.target-spell-or-nonland-permanent': spell(
     (e) => `Put ${e} into its owner's library second from the top.`,
+  ),
+  'noun.target-spell-or-nonland-permanent-opponent-controls': spell(
+    (e) => `Return ${e} to its owner's hand.`,
   ),
   // Counter Blitz deck, group C (Endless Detour).
   'noun.target-spell-permanent-or-graveyard-card': spell(
