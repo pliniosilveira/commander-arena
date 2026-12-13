@@ -3168,6 +3168,8 @@ export interface ResolutionContext {
   readonly entersDevour?: readonly ObjectId[];
   /** The answer to "remove all counters from any number of permanents" as it enters (Sin, Unending Cataclysm): the permanents chosen, none being an answer, for the move that asked it. Absent until answered, and cleared once that move is done. */
   readonly entersRemoved?: readonly ObjectId[];
+  /** The answer to "exile a card from your graveyard" as it enters (Living Lore, `asEntersExile`): the card chosen (none when the graveyard had no match), for the move that asked it. Absent until answered; cleared once that move is done. */
+  readonly entersExiled?: readonly ObjectId[];
   /** The answers to the riot questions (CR 702.136a, 702.136b, D-185) of the move that asks them, one for each instance so far: `counter` or `haste`. Cleared once that move is done. */
   readonly entersRiot?: readonly string[];
   /** The card of the hand revealed for "you may reveal a Mountain or Plains card from your hand" (CR 701.20a, D-225), for the move that asked. Absent until answered; cleared once that move is done. */

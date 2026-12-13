@@ -1434,6 +1434,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'asEntersChoose',
     // Sin, Unending Cataclysm: "As this enters, remove all counters from any number of artifacts, creatures, and enchantments".
     'asEntersRemoveCounters',
+    // Living Lore: "As this creature enters, exile an instant or sorcery card from your graveyard".
+    'asEntersExile',
     // Neverwinter Hydra: "As this creature enters, roll X d6".
     'asEntersRollDice',
     // Tibalt, Cosmic Impostor: "As this planeswalker enters, you get an emblem with ...".
@@ -2779,6 +2781,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'greatestPowerAmong',
     // CR 607.2a (Drach'Nyen): "the exiled card's power" (a static ability's +X/+0).
     'linkedExilePower',
+    // CR 607.2a, 202.3, 604.3 (Living Lore): "the exiled card's mana value" (a characteristic-defining ability's amount).
+    'linkedExileManaValue',
     // CR 202.3, 613.4c: "the greatest mana value among artifacts you control" (a static ability's +X/+0).
     'greatestManaValueAmong',
     // CR 122.1, 604.3 (Toph, the Blind Bandit): "the number of +1/+1 counters on lands you control" (a characteristic-defining ability's amount).
@@ -4792,6 +4796,8 @@ export const AMOUNT_KINDS = [
   'greatestPowerAmong',
   /** "The exiled card's power" (CR 607.2a, 613.4c): the engine's `linkedExilePower`, a static ability's +X/+0. */
   'linkedExilePower',
+  /** "The exiled card's mana value" (CR 607.2a, 202.3, 604.3): the engine's `linkedExileManaValue`, a characteristic-defining ability's amount. */
+  'linkedExileManaValue',
   /** "The greatest mana value among artifacts you control" (CR 202.3, 613.4c): the engine's `greatestManaValueAmong`, a static ability's +X/+0. */
   'greatestManaValueAmong',
   /** "The number of +1/+1 counters on lands you control" (CR 122.1, 604.3): the engine's `countersAmong`, a characteristic-defining ability's amount. */
@@ -5811,6 +5817,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   asTransforms: true,
   asEntersChoose: true,
   asEntersRemoveCounters: true,
+  asEntersExile: true,
   asEntersRollDice: true,
   asEntersEmblem: true,
   wouldDie: true,

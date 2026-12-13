@@ -16,6 +16,7 @@ import { DIFFERENT_NAMES_AMOUNT_RULES } from './different-names';
 import { DISCARDED_TYPES_AMOUNT_RULES } from './discarded-types';
 import { AMOUNT_FOR_EACH_AURA_ATTACHED, AMOUNT_FOR_EACH_STILL_EXILED } from './dragons';
 import { ENERGY_PAID_AMOUNT_RULES } from './energy-paid';
+import { EXILED_CARD_MANA_VALUE_AMOUNT_RULES } from './exiled-card-mana-value';
 import { EXPERIENCE_AMOUNT_RULES } from './experience';
 import { F144_AMOUNT_RULES } from './f144';
 import { FAE_DOMINION_AMOUNT_RULES } from './fae-dominion';
@@ -609,6 +610,8 @@ export const AMOUNT_RULES = [
   ...GALADRIEL_G2_AMOUNT_RULES,
   // Prismari Performance deck (Crackling Drake): cards you own in two zones, added; before `amount.number-of`, which would stop after the first noun.
   ...OWNED_IN_ZONES_AMOUNT_RULES,
+  // Living Lore: the mana value of the card the permanent exiled with its linked ability.
+  ...EXILED_CARD_MANA_VALUE_AMOUNT_RULES,
   ...DIFFERENT_NAMES_AMOUNT_RULES,
   ...COUNT_AMOUNT_RULES,
   ...FOR_EACH_VALUE_RULES,

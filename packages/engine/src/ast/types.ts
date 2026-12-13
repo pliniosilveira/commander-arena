@@ -1062,6 +1062,12 @@ export type StaticPtAmount =
    */
   | { readonly kind: 'linkedExilePower' }
   /**
+   * "~'s power and toughness are each equal to the exiled card's mana value" (Living Lore, CR 607.2a, 202.3, 604.3, 613.4a): the total mana value of the cards the source permanent exiled
+   * with its linked ability (`asEntersExile`, `exile.linked`) that are still in exile, 0 with none (the permanent is in another zone, or the card left exile: the link is lost, CR 400.7). A
+   * card in exile has the mana value of its printed cost, an {X} counting 0 (CR 202.3e). A characteristic-defining ability's amount only (never a plain +X/+X).
+   */
+  | { readonly kind: 'linkedExileManaValue' }
+  /**
    * "~ gets +X/+0, where X is the greatest mana value among artifacts you control" (Glint Raker, CR 202.3, 613.4c, 107.3c): the largest mana value the battlefield permanents `filter`
    * matches have, read through the layers 1, 4 and 5 like a count (`typeViewOf`: a copy, a token that copies a card, counts its copied mana value, CR 202.3, 707.2; a token that is no
    * copy has no mana cost, so 0, CR 202.1b), so it follows the board and reads nothing of layer 7 (a mana value is no layer 7 characteristic, CR 613.8). No object matched is 0. `filter`
@@ -1168,6 +1174,8 @@ export type DefinedPtAmount =
    * `notesExiledManaValue` ability noted this turn, 0 when it noted none (and anywhere but the battlefield, where nothing is noted). A characteristic-defining ability only.
    */
   | { readonly kind: 'greatestNoted' }
+  /** "~'s power and toughness are each equal to the exiled card's mana value" (Living Lore, CR 607.2a, 202.3, 604.3): see `Amount`. A characteristic-defining ability only. */
+  | Extract<StaticPtAmount, { readonly kind: 'linkedExileManaValue' }>
   /**
    * "~'s power and toughness are each equal to the number of differently named lands you control" (Lt. Arex, Ever-Adapting; CR 201.2, 604.3, 208.2a): the distinct names the battlefield
    * permanents `filter` matches have, each counted once, read through layers 1, 4 and 5 (a name is changed by a copy effect only, so the count cannot loop). A characteristic-defining ability only.
@@ -12275,6 +12283,13 @@ export type Replacement =
        */
       readonly all?: true;
     }
+  /**
+   * "As this creature enters, exile an instant or sorcery card from your graveyard" (Living Lore, CR 614.12, 607.2a, 406.3): as the permanent enters, its controller exiles one card of their
+   * own graveyard that `filter` matches (a filter of cards: no zone, controller or owner), before the permanent is on the battlefield, and the permanent remembers it as exiled with it (the
+   * link `GameObject.linkedExile`, read by `linkedExile` and `linkedExileManaValue`). The card is chosen by the controller (a `chooseCards` decision of purpose `entersExile`, none asked when
+   * the graveyard has one match); with no match nothing is exiled and the permanent enters with no link. Only on a face that reads the link.
+   */
+  | { readonly kind: 'asEntersExile'; readonly filter: ObjectFilter }
   /**
    * "If a nontoken creature an opponent controls would die, instead exile that card and create a 2/2 black Zombie creature
    * token" (D-133, CR 614.1a, 700.4): a replacement effect of a permanent on the battlefield, for each creature that

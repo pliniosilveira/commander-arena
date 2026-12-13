@@ -761,12 +761,14 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
       head.kind === 'move' &&
       (state.resolution?.entersDevour !== undefined ||
         state.resolution?.entersRiot !== undefined ||
-        state.resolution?.entersRemoved !== undefined)
+        state.resolution?.entersRemoved !== undefined ||
+        state.resolution?.entersExiled !== undefined)
     ) {
       const {
         entersDevour: _devoured,
         entersRiot: _riot,
         entersRemoved: _removed,
+        entersExiled: _exiled,
         ...rest
       } = state.resolution;
       state = { ...state, resolution: rest };
@@ -1025,6 +1027,7 @@ function finish(
       ...(res.entersProtector === undefined ? {} : { entersProtector: res.entersProtector }),
       ...(res.entersDevour === undefined ? {} : { entersDevour: res.entersDevour }),
       ...(res.entersRemoved === undefined ? {} : { entersRemoved: res.entersRemoved }),
+      ...(res.entersExiled === undefined ? {} : { entersExiled: res.entersExiled }),
       ...(res.entersRiot === undefined ? {} : { entersRiot: res.entersRiot }),
       ...(res.entersRevealed === undefined ? {} : { entersRevealed: res.entersRevealed }),
       ...(adventure && timeCounters === null ? { onAdventure: true as const } : {}),
@@ -1165,7 +1168,8 @@ function finish(
     } else if (
       moved.decision.kind === 'confirmOptional' ||
       moved.decision.kind === 'chooseOption' ||
-      moved.decision.kind === 'choosePermanent'
+      moved.decision.kind === 'choosePermanent' ||
+      moved.decision.kind === 'chooseCards'
     ) {
       // CR 614.12, 614.12a: the permanent asks as it enters; the resolution waits (still in `state`)
       // and finishes the move when the answer arrives.
@@ -1663,6 +1667,26 @@ export function answerResolutionRemoveCounters(
   if (entering !== d.source) return null;
   return continueResolution(
     { ...state, pending: null, resolution: { ...res, entersRemoved: chosen } },
+    [],
+  );
+}
+
+/**
+ * Records the answer to "As this enters, exile a card from your graveyard" (Living Lore, CR 614.12, 607.2a) for the permanent that asked, as `answerResolutionRemoveCounters` does, then
+ * continues. Null when no such question is waiting.
+ */
+export function answerResolutionEntersExile(
+  state: GameState,
+  chosen: readonly ObjectId[],
+): ResolveOutcome | null {
+  const res = state.resolution;
+  const d = state.pending;
+  if (!res || d?.kind !== 'chooseCards' || d.purpose !== 'entersExile') return null;
+  const head = res.queue[0];
+  const entering = head === undefined ? res.object : head.kind === 'move' ? head.object : null;
+  if (entering !== d.source) return null;
+  return continueResolution(
+    { ...state, pending: null, resolution: { ...res, entersExiled: chosen } },
     [],
   );
 }
