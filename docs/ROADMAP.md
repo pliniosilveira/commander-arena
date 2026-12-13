@@ -24,6 +24,7 @@ Every limit under "Deferred engine features" and "Deferred grammar" is refused o
 - **Cockatrice `.cod` import** (low priority): pasted text only.
 - **XMage scenarios** (removed; see the git history): eighteen scenarios to port as our own tests; none is ported.
 - **Aetherspouts**: an owner whose whole library is only the cards just placed gets one top arrangement.
+- **Living Lore**: the as-enters exile is asked only for permanent spells, not for token copies, clones or lands; one dead in the same combat still offers its sacrifice.
 
 ## Known rules deviations
 
@@ -389,7 +390,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Piles: with fewer than two cards revealed the separator is not asked; the chooser still is.
 - Morph: a non-mana morph cost, a manifested card turned up for its morph cost (CR 701.40c) and an {X} morph cost are not built.
 - "Manifest the top card of target opponent's library" runs in the engine but the parser does not read it, nor "manifest the top two cards" or a count.
-- "Whenever ~ or another creature you control is turned face up" with a token that enters with X counters (Printlifter Ooze) is not read; "choose new targets" (Boltbender) and mana that stays through phases (Branch of Vitu-Ghazi) are not built.
+- "Choose new targets" (Boltbender) and mana that stays through phases (Branch of Vitu-Ghazi) are not built; "turned face up" with an X-counter token (Printlifter Ooze) is not read.
 - Turning a manifested card face up: the cost is revealed when the card is turned up, not when the player starts the action (CR 701.40b); a cancelled payment shows nobody anything.
 - A manifested commander is hidden as a face-down creature, but the public commander damage table is keyed by the card and would name it once it deals combat damage.
 - The object ids of cards in hidden zones appear in events; an id encodes the card's position in its owner's decklist, so a player who knew the list could read it.
@@ -622,7 +623,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Demonstrate copies for the first opponent in turn order; with more opponents the choice of which opponent is not offered.
 - Retrace is printed only and never granted; it does not combine with another way to cast from the graveyard.
 - The web shows piles and the new choices with generic wording.
-- Ward, not built: a token "with ward {2}", a condition "it has ward {2}", and a granted ward whose cost is a sacrifice or a discard read from the text.
+- Ward, not built: a token "with ward {2}", a condition "it has ward {2}", a granted ward costing a sacrifice or a discard.
 - Goad, not built: "Goad target creature" and "tap ... and goad it" in the grammar, a visible goaded mark on the web board, "is goaded" of a group or the card itself, and a condition on the static ability.
 - A cost reduction that depends on a target: the "may this be cast at all" check assumes the most favourable target, so a cast may be offered and fail when the cost is paid.
 - Breena, the Demagogue: the grammar of "that opponent has more life than another of your opponents" is not built.
@@ -700,7 +701,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Undercity is the only dungeon: no other dungeon card, no choice of dungeon for "venture into the dungeon", and the parser reads neither "venture into Undercity" nor "if you have the initiative" (the engine runs both).
 - A room ability of a dungeon with no legal target is removed with no `abilityRemoved` event, so the log shows only the venture. The casual agent values rooms from a fixed table, with no look-ahead.
 - The `exilePermanent` cost exiles one permanent, only in an activated ability (no spell additional cost, no keyword cost). Mana "only to turn permanents face up" covers morph and manifest costs, not megamorph.
-- Academy Manufactor: the Clue, Food and Treasure it makes enter untapped and carry nothing the instruction said of the replaced token ("create a tapped Treasure"); no ruling for that case was read.
+- Academy Manufactor: the Clue, Food and Treasure it makes enter untapped, ignoring what the replaced token instruction said ("create a tapped Treasure").
 - Graveyard permissions with a sacrifice (Exploration Broodship): when several permanents give a card a permission to be cast from the graveyard, the first in battlefield order is used; the caster cannot pick the one with the cheaper additional cost.
 - Case cards: "When this Case becomes solved" has no trigger wording (the `becameSolved` event exists); "To solve" with a condition the grammar cannot read leaves the Case unsupported.
 - AI look-ahead: a line's next-turn value comes from one sample of the hidden cards; a second sample at depth 2 was measured and gave no gain.
