@@ -2499,6 +2499,7 @@ describe('unmatched abilities', () => {
       'amount.discarded-most-this-way',
       'amount.damage-dealt-this-way',
       'amount.for-each-and-each',
+      'amount.number-of-owned-in-zones',
       'amount.number-of-different-names',
       'amount.for-each',
       'amount.number-of',

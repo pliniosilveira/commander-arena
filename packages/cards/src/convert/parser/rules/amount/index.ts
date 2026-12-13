@@ -42,6 +42,7 @@ import { NUMBER_LEADING, NUMBER_WORDS } from './number-words';
 import { OPPONENTS_BELOW_HALF_LIFE_AMOUNT_RULES } from './opponents-below-half-life';
 import { OPPONENTS_WHO_CONTROL_AMOUNT_RULES } from './opponents-who-control';
 import { OPPONENTS_WITH_POISON_AMOUNT_RULES } from './opponents-with-poison';
+import { OWNED_IN_ZONES_AMOUNT_RULES } from './owned-in-zones';
 import { PARTY_AMOUNT_RULES } from './party';
 import { PLAYERS_LOST_AMOUNT_RULES } from './players-lost';
 import { PLAYERS_WHO_AMOUNT_RULES } from './players-who';
@@ -606,6 +607,8 @@ export const AMOUNT_RULES = [
   AMOUNT_DAMAGE_DEALT_THIS_WAY,
   // Galadriel deck, group 2 (D-539): two counts added; before `amount.for-each`, which would stop after the first.
   ...GALADRIEL_G2_AMOUNT_RULES,
+  // Prismari Performance deck (Crackling Drake): cards you own in two zones, added; before `amount.number-of`, which would stop after the first noun.
+  ...OWNED_IN_ZONES_AMOUNT_RULES,
   ...DIFFERENT_NAMES_AMOUNT_RULES,
   ...COUNT_AMOUNT_RULES,
   ...FOR_EACH_VALUE_RULES,
