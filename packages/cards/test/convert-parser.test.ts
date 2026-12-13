@@ -1228,6 +1228,7 @@ describe('unmatched abilities', () => {
       'effect.damage-opponents-who-chose',
       'effect.damage-opponents-and-their-creatures',
       'effect.damage-it-opponents-and-their-creatures',
+      'effect.damage-opponent-chosen-at-random',
       'effect.damage-cant-be-prevented-this-turn',
       'effect.spells-you-cast-this-turn-cant-be-countered',
       'effect.destroy-countered-ability-source',
