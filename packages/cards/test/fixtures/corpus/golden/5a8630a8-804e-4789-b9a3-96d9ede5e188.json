@@ -1,0 +1,17 @@
+{
+  "name": "Brass Knuckles",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "Equipped creature has double strike as long as two or more Equipment are attached to it.",
+      "reason": "unrecognised",
+      "slot": "condition",
+      "closestRule": "static.conditional-suffix"
+    }
+  ],
+  "reasons": [],
+  "ast": "3bf77f5a"
+}

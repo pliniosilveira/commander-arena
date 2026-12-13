@@ -1,0 +1,17 @@
+{
+  "name": "Vault 21: House Gambit",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "III — Reveal up to five nonland cards from your hand. For each of those cards that has the same mana value as another card revealed this way, create a Treasure token.",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "ability.triggered"
+    }
+  ],
+  "reasons": [],
+  "ast": "ee385479"
+}

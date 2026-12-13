@@ -1,0 +1,25 @@
+{
+  "name": "Grim Reaper's Sprint",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "~ costs {3} less to cast if a creature died this turn.",
+      "reason": "unrecognised",
+      "slot": "condition",
+      "closestRule": "static.self-cost-reduction"
+    },
+    {
+      "face": 0,
+      "ability": 2,
+      "text": "When ~ enters, untap each creature you control. If it's your main phase, there is an additional combat phase after this phase.",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "ability.triggered"
+    }
+  ],
+  "reasons": [],
+  "ast": "83c46f2f"
+}

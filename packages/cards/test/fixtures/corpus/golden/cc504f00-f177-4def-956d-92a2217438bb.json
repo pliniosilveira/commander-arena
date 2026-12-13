@@ -1,0 +1,17 @@
+{
+  "name": "Three Dog, Galaxy News DJ",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Whenever you attack, you may pay {2} and sacrifice an Aura attached to ~. When you sacrifice an Aura this way, for each other attacking creature you control, create a token that's a copy of that Aura attached to that creature.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "noun.a-permanent"
+    }
+  ],
+  "reasons": [],
+  "ast": "68a644f8"
+}

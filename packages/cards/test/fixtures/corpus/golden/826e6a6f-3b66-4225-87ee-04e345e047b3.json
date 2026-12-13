@@ -1,0 +1,17 @@
+{
+  "name": "Bighorner Rancher",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "{T}: Add an amount of {G} equal to the greatest power among creatures you control.",
+      "reason": "unrecognised",
+      "slot": "amount",
+      "closestRule": "effect.add-mana-sacrificed-mana-value"
+    }
+  ],
+  "reasons": [],
+  "ast": "67cee013"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Perception Bobblehead",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "{3}, {T}: Look at the top X cards of your library, where X is the number of Bobbleheads you control. You may cast a spell with mana value 3 or less from among them without paying its mana cost. Put the rest on the bottom of your library in a random order.",
+      "reason": "unrecognised",
+      "slot": "amount",
+      "closestRule": "effect.look-top-x-may-put-battlefield-rest-bottom"
+    }
+  ],
+  "reasons": [],
+  "ast": "36d78016"
+}

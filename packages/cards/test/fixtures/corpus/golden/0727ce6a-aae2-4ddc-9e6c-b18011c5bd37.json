@@ -1,0 +1,17 @@
+{
+  "name": "Ian the Reckless",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Whenever ~ attacks, if it's modified, you may have it deal damage equal to its power to you and any target.",
+      "reason": "unrecognised",
+      "slot": "condition",
+      "closestRule": "ability.triggered"
+    }
+  ],
+  "reasons": [],
+  "ast": "3270d596"
+}

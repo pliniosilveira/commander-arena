@@ -1,0 +1,17 @@
+{
+  "name": "Cass, Hand of Vengeance",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "Whenever ~ or another creature you control dies, if it was enchanted or equipped, return any number of Aura cards that were attached to it from your graveyard to the battlefield attached to target creature, then attach any number of Equipment that were attached to it to that creature.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "effect.return"
+    }
+  ],
+  "reasons": [],
+  "ast": "5add10cb"
+}
