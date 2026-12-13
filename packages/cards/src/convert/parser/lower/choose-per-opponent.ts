@@ -25,6 +25,10 @@ const CHOOSE_ONE_PER_OPPONENT_DESTROY: Lowering<IrClause, Effects> = {
           filter: filter.value,
           // "a creature with the greatest power among creatures that player controls" (Highcliff Felidar, CR 608.2d).
           ...(greatest?.kind === 'flag' && greatest.value ? { greatest: 'power' as const } : {}),
+          // "Destroy one of them chosen at random" (Chaos Defiler, CR 608.2d): only one of the permanents chosen is destroyed.
+          ...(clause.args.atRandom?.kind === 'flag' && clause.args.atRandom.value
+            ? { atRandom: true as const }
+            : {}),
         },
       ],
       rule: clause.rule,

@@ -35,6 +35,8 @@ export const STATIC_SELF = defineRule<IrStatic>({
     "~ can't block.",
     "~ can't be blocked.",
     '~ attacks each combat if able.',
+    // Khârn the Betrayer (CR 508.1d, 509.1c): both requirements.
+    '~ attacks or blocks each combat if able.',
     "~ doesn't untap during your untap step.",
     "~ can't be countered.",
     "~ can't block and can't be blocked.",
@@ -91,6 +93,8 @@ export const STATIC_SELF = defineRule<IrStatic>({
     "~ can't attack.",
     "~ can't attack or block.",
     '~ attack each combat if able.',
+    '~ attacks or blocks each turn if able.',
+    '~ attacks or blocks each combat.',
     '~ attacks each turn if able.',
     "~ doesn't untap during its controller's untap step.",
     "~ doesn't untap during each other player's untap step.",

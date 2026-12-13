@@ -14,7 +14,7 @@ import type { Replacement } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { ReplacementQuestion } from '../state/decisions';
 import type { GameEvent } from '../state/events';
-import { getSeat, patchSeat } from '../state/ops';
+import { getSeat, loseLifeBy, opponentsOf, patchSeat } from '../state/ops';
 import type { GameState } from '../state/types';
 import { controllerOf } from './control';
 import type { OrderFlow } from './damage-order';
@@ -23,7 +23,10 @@ import { lifeTotalIsLocked } from './player-lock';
 import { cannotGainLife } from './player-protection';
 import { sourceInfo } from './source-info';
 
-type LifeGainReplacement = Extract<Replacement, { kind: 'lifeGainBonus' | 'lifeGainDouble' }>;
+type LifeGainReplacement = Extract<
+  Replacement,
+  { kind: 'lifeGainBonus' | 'lifeGainDouble' | 'lifeGainToLoss' }
+>;
 
 interface Candidate {
   readonly key: string;
@@ -47,12 +50,19 @@ function replacementsFor(state: GameState, seat: SeatId): Candidate[] {
   const candidates: Candidate[] = [];
   for (const id of state.battlefield) {
     const obj = state.objects[id];
-    if (obj === undefined || controllerOf(state, obj) !== seat) continue;
+    if (obj === undefined) continue;
+    const controller = controllerOf(state, obj);
+    const ownGain = controller === seat;
+    // "If an opponent would gain life, ..." (Plague Drone): the permanent's controller is not the one who gains.
+    const opponentGain = opponentsOf(state, controller).includes(seat);
+    if (!ownGain && !opponentGain) continue;
     derive(state, obj).abilities.forEach((ability, index) => {
       if (
         ability.kind === 'replacement' &&
-        (ability.replacement.kind === 'lifeGainBonus' ||
-          ability.replacement.kind === 'lifeGainDouble')
+        ((ownGain &&
+          (ability.replacement.kind === 'lifeGainBonus' ||
+            ability.replacement.kind === 'lifeGainDouble')) ||
+          (opponentGain && ability.replacement.kind === 'lifeGainToLoss'))
       ) {
         candidates.push({
           key: `lifeGain:${id}:${index}`,
@@ -66,10 +76,12 @@ function replacementsFor(state: GameState, seat: SeatId): Candidate[] {
 }
 
 function applyReplacement(amount: number, effect: LifeGainReplacement): number {
+  if (effect.kind === 'lifeGainToLoss') return amount;
   return effect.kind === 'lifeGainBonus' ? amount + effect.amount : amount * 2;
 }
 
 function effectText(effect: LifeGainReplacement): string {
+  if (effect.kind === 'lifeGainToLoss') return 'Lose that much life instead';
   return effect.kind === 'lifeGainBonus'
     ? `Gain ${effect.amount} more life`
     : 'Gain twice that much life';
@@ -92,6 +104,7 @@ export function gainLife(
   let gained = amount;
   let remaining = replacements;
   let free = false;
+  let loses = false;
   while (remaining.length > 0) {
     const kinds = new Set(remaining.map(({ effect }) => effect.kind));
     const orderMatters = !free && kinds.size > 1;
@@ -133,8 +146,21 @@ export function gainLife(
     } else if (orderMatters && !flow.ask) {
       free = true;
     }
+    if (selected.effect.kind === 'lifeGainToLoss') {
+      // CR 614.1a, 616.1: the gain is replaced by a loss, so there is no gain left for the other effects to change.
+      loses = true;
+      break;
+    }
     gained = applyReplacement(gained, selected.effect);
     remaining = remaining.filter(({ key }) => key !== selected.key);
+  }
+  if (loses) {
+    const before = getSeat(state, seat).life;
+    return {
+      kind: 'gained',
+      state: loseLifeBy(state, seat, gained),
+      events: [{ kind: 'lifeChanged', seat, from: before, to: before - gained }],
+    };
   }
   const s = getSeat(state, seat);
   const next = patchSeat(state, seat, { life: s.life + gained });

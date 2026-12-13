@@ -303,9 +303,67 @@ export const EFFECT_UNTIL_NEXT_TURN_ATTACKERS_GET = defineRule<Clauses>({
   },
 });
 
+const NEXT_SPELL_ID = 'effect.copy-next-instant-or-sorcery-spell';
+
+/**
+ * `effect.copy-next-instant-or-sorcery-spell`: "Copy the next instant or sorcery spell you cast this turn when you cast it. You may choose new targets for the copy." (Tzaangor Shaman; CR
+ * 603.7, 603.7a, 601.2i, 707.10, 707.10c): a delayed triggered ability, made as the ability resolves, that waits for the controller's next instant or sorcery spell this turn, whichever it
+ * is, and copies it as it is cast. The engine's `delayedCopy` with the two spell types. Each time the ability that makes it triggers makes one (a creature that deals combat damage twice
+ * makes two). Not read: another kind of spell, "each", another duration, no sentence about the new targets, a rider, a spell of another player.
+ */
+export const EFFECT_COPY_NEXT_INSTANT_OR_SORCERY_SPELL = defineRule<Clauses>({
+  id: NEXT_SPELL_ID,
+  family: 'effect',
+  leading: ['copy'],
+  cites: [
+    'CR 603.7 (Delayed Triggered Abilities)',
+    'CR 601.2i (Casting Spells)',
+    'CR 707.10 (Copying Objects)',
+    'CR 707.10c (Copying Objects)',
+  ],
+  examples: [
+    'copy the next instant or sorcery spell you cast this turn when you cast it. You may choose new targets for the copy',
+  ],
+  rejects: [
+    'copy the next instant or sorcery spell you cast this turn when you cast it',
+    'copy the next instant spell you cast this turn when you cast it. You may choose new targets for the copy',
+    'copy the next spell you cast this turn when you cast it. You may choose new targets for the copy',
+    'copy each instant or sorcery spell you cast this turn when you cast it. You may choose new targets for the copy',
+    'copy the next instant or sorcery spell you cast when you cast it. You may choose new targets for the copy',
+    'copy the next instant or sorcery spell you cast this turn. You may choose new targets for the copy',
+    'copy the next instant or sorcery spell an opponent casts this turn when they cast it. You may choose new targets for the copy',
+    'copy the next instant or sorcery spell you cast this turn when you cast it. You may choose new targets for the copies',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        new RegExp(
+          `copy the next instant or sorcery spell you cast this turn when you cast it${NEW_TARGETS_COPY.source}`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const { span } = r.value;
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          NEXT_SPELL_ID,
+          'delayedCopy',
+          { instant: flag(NEXT_SPELL_ID, true, span), sorcery: flag(NEXT_SPELL_ID, true, span) },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const COPY_LOYALTY_EFFECT_RULES = [
   EFFECT_UNTIL_NEXT_TURN_ATTACKERS_GET,
   EFFECT_COPY_NEXT_LOYALTY_ABILITY,
+  EFFECT_COPY_NEXT_INSTANT_OR_SORCERY_SPELL,
   EFFECT_UNTIL_EOT_ACTIVATE_OF_TYPE_COPY,
   EFFECT_NEXT_CAST_OR_LOYALTY_COPY_TWICE,
   EFFECT_CHOOSE_PLANESWALKER_TYPE,

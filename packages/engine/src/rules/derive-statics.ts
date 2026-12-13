@@ -29,6 +29,7 @@ import type {
 } from '../ast/types';
 import type { Color } from '../characteristics';
 import type { ObjectId, SeatId } from '../ids';
+import { opponentsLifeLost } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { colorsNotInCommanderIdentity } from './commander-colors';
 import { controllerOf } from './control';
@@ -1585,9 +1586,22 @@ function spellGrantsOn(state: GameState, target: GameObject, base: StaticBase): 
     }
     const filter: ObjectFilter = { ...source.what, zone: 'stack' };
     // "You" is the permanent's controller, read against the controller of the spell.
-    if (
-      !matchesFilterWith(state, target, () => base, filter, subjectContextOf(state, source.object))
-    ) {
+    const context = subjectContextOf(state, source.object);
+    // CR 202.3, 119.3 (Abaddon the Despoiler): "with mana value X or less, where X is the total amount of life your opponents have lost this turn", read as the spell is looked at.
+    const limit = filter.manaValueAtMost;
+    const limited: FilterContext =
+      limit === undefined
+        ? context
+        : {
+            ...context,
+            manaValueLimit:
+              typeof limit === 'number'
+                ? limit
+                : limit.kind === 'opponentsLifeLostThisTurn'
+                  ? opponentsLifeLost(state, context.controller)
+                  : 0,
+          };
+    if (!matchesFilterWith(state, target, () => base, filter, limited)) {
       continue;
     }
     let keyword: Keyword;

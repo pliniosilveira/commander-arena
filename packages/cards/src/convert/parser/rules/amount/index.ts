@@ -54,6 +54,7 @@ import { THAT_NUMBER_AMOUNT_RULES } from './that-number';
 import { THOSE_CARDS_VALUE_AMOUNT_RULES } from './those-cards-value';
 import { TIMES_X_AMOUNT_RULES } from './times-x';
 import { FOR_EACH_VALUE_RULES, VALUE_AMOUNT_RULES } from './value';
+import { X_PLUS_AMOUNT_RULES } from './x-plus';
 
 const WORD_RE = new RegExp(`(${NUMBER_WORDS.join('|')})(?![\\p{L}\\p{N}])`, 'iu');
 
@@ -621,6 +622,8 @@ export const AMOUNT_RULES = [
   ...HALF_X_AMOUNT_RULES,
   // Judith deck, damage group (Crackle with Power): "five times X".
   ...TIMES_X_AMOUNT_RULES,
+  // Let the Galaxy Burn: "X plus 2".
+  ...X_PLUS_AMOUNT_RULES,
 ];
 
 /** The amounts of a damage or life clause: a number or X, never an article. */
