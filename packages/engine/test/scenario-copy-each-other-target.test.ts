@@ -161,7 +161,8 @@ describe('a spell that targets only one permanent or player is copied for each o
     // Both instances of "target" become the one other permanent, and it must be a legal target for each ("creature you control" for the copy's controller, and a creature with flying):
     // only the Angel of seat 0 is.
     expect(copies.map((c) => [c.controller, c.targets])).toEqual([[0, [ANGEL, ANGEL]]]);
-    const aimed = g.state.objects[g.state.stack.at(-1) ?? '']?.stack?.chosenTargets ?? [];
+    const top = g.state.stack.at(-1);
+    const aimed = top === undefined ? [] : (g.state.objects[top]?.stack?.chosenTargets ?? []);
     expect(
       aimed.map((t) => (t.kind === 'object' ? g.state.objects[t.id]?.controller : -1)),
     ).toEqual([0, 0]);
