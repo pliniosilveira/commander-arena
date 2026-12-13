@@ -1,0 +1,17 @@
+{
+  "name": "Death's Presence",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Whenever a creature you control dies, put X +1/+1 counters on target creature you control, where X is the power of the creature that died.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "ability.triggered"
+    }
+  ],
+  "reasons": [],
+  "ast": "821eafbe"
+}

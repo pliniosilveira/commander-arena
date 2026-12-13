@@ -1,0 +1,17 @@
+{
+  "name": "Overgrowth",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "Whenever enchanted land is tapped for mana, its controller adds an additional {G}{G}.",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "effect.controller-adds-additional-mana"
+    }
+  ],
+  "reasons": [],
+  "ast": "5eed2974"
+}

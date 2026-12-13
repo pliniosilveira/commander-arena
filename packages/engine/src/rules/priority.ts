@@ -32,6 +32,7 @@ import {
   removableCounters,
   tapXFilterOf,
 } from './mana-abilities';
+import type { ManaColor } from '../mana';
 import { canActivateManaAbility, manaAbilitiesOf } from './mana-engine';
 import { representativeCombinations } from './mana-outcomes';
 import { activatablePlayerMana, PLAYER_MANA_ABILITY } from './player-mana';
@@ -169,10 +170,14 @@ export function priorityOptions(state: GameState, seat: SeatId): PriorityOption[
       // to the ones it has, the representative combinations of that many mana (`activateManaAbility` takes any other combination that is named).
       if (ability.production.kind === 'anyCombinationRemoved') {
         for (let removed = 1; removed <= removableCounters(obj, ability); removed += 1) {
-          for (const combination of representativeCombinations(
-            removed,
-            ability.production.colors,
-          )) {
+          // Haruspex (CR 106.1b): "X mana of any one color": one play for each color, all the mana of it.
+          const listed =
+            ability.production.oneColor === true
+              ? (['W', 'U', 'B', 'R', 'G'] as const).map((c) =>
+                  Array.from({ length: removed }, () => c as ManaColor),
+                )
+              : representativeCombinations(removed, ability.production.colors);
+          for (const combination of listed) {
             options.push({
               kind: 'activateAbility',
               source: id,

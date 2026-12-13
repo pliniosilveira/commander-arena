@@ -1,0 +1,17 @@
+{
+  "name": "Ravener",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 2,
+      "text": "When ~ enters, target creature attacks target opponent this turn if able.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "noun.target-permanent"
+    }
+  ],
+  "reasons": [],
+  "ast": "a03f7433"
+}

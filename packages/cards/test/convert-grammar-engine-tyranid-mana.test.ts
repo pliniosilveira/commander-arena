@@ -1,6 +1,7 @@
 // Four mana-related cards of the Tyranid Swarm deck (Biophagus, Haruspex, Nexos, Magus Lucea Kane), read by the grammar and run by the engine. The first block parses the REAL
 // Oracle text of each card from the golden corpus, whole; the rest run the real lines on SYNTHETIC cards through `applyAction` with the scenario DSL (names start with "SYNTHETIC").
 import { readFileSync } from 'node:fs';
+import { validateCard } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { fromGoldenCard, type GoldenCard, importCard, parseGolden } from '../src/index';
@@ -20,7 +21,7 @@ const counters = (g: ScenarioGame, label: string) =>
   g.state.objects[g.id(label)]?.counters['+1/+1'] ?? 0;
 
 describe('the real cards, whole', () => {
-  test.each(['Biophagus', 'Nexos'])('%s is supported', (name) => {
+  test.each(['Biophagus', 'Nexos', 'Haruspex'])('%s is supported', (name) => {
     const imported = real(name);
     expect(imported.support.unparsed).toEqual([]);
     expect(imported.support.status).toBe('supported');
@@ -139,5 +140,75 @@ describe('basic lands that make mana for costs with {X}', () => {
       .build();
     g.act(0).tapForMana('wastes');
     g.expect.pool(0, 'C');
+  });
+});
+
+// ---- Haruspex: "{T}, Remove X +1/+1 counters from ~: Add X mana of any one color." (CR 106.1b, 107.3, 122.1, 605.3b)
+
+const HARUSPEX = parsed(
+  'SYNTHETIC Parsed Haruspex',
+  'Creature — Mutant',
+  '{T}, Remove X +1/+1 counters from ~: Add X mana of any one color.',
+  { manaCost: '{1}{G}', colors: ['G'], power: 1, toughness: 1 },
+);
+
+describe('removing X counters for X mana of one color', () => {
+  const start = (counters: number) =>
+    scenario()
+      .seat(0)
+      .define(HARUSPEX)
+      .battlefield(HARUSPEX.name, { counters: { '+1/+1': counters } })
+      .library(...LIB)
+      .seat(1)
+      .library(...LIB)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('X counters come off and X mana of the named color is added, and it taps', () => {
+    const g = start(3);
+    g.act(0).tapForMana(HARUSPEX.name, { combination: 'RR', removed: 2 });
+    g.expect.counters(HARUSPEX.name, { '+1/+1': 1 });
+    g.expect.pool(0, 'RR');
+    g.expect.invariants();
+  });
+
+  test('mana of two colors, colorless mana and a number that is not the counters removed are refused', () => {
+    const g = start(3);
+    expect(g.act(0).try.tapForMana(HARUSPEX.name, { combination: 'RG', removed: 2 }).ok).toBe(
+      false,
+    );
+    expect(g.act(0).try.tapForMana(HARUSPEX.name, { combination: 'CC', removed: 2 }).ok).toBe(
+      false,
+    );
+    expect(g.act(0).try.tapForMana(HARUSPEX.name, { combination: 'RRR', removed: 2 }).ok).toBe(
+      false,
+    );
+    g.expect.counters(HARUSPEX.name, { '+1/+1': 3 });
+  });
+
+  test('oneColor is valid alone and refused beside a list of colors', () => {
+    const face = HARUSPEX.faces[0];
+    if (face === undefined) throw new Error('no face');
+    const withProduction = (production: unknown) =>
+      validateCard({
+        ...HARUSPEX,
+        faces: [
+          {
+            ...face,
+            abilities: face.abilities.map((a) => (a.kind === 'mana' ? { ...a, production } : a)),
+          },
+        ],
+      } as never);
+    const base = { kind: 'anyCombinationRemoved', counter: '+1/+1' };
+    expect(withProduction({ ...base, oneColor: true })).toEqual([]);
+    expect(withProduction({ ...base, oneColor: true, colors: ['B', 'R'] }).length).toBeGreaterThan(0);
+    expect(withProduction({ ...base, oneColor: false }).length).toBeGreaterThan(0);
+  });
+
+  test('more counters than it has are refused', () => {
+    const g = start(1);
+    expect(g.act(0).try.tapForMana(HARUSPEX.name, { combination: 'GG', removed: 2 }).ok).toBe(
+      false,
+    );
   });
 });

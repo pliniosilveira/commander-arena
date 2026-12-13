@@ -8737,6 +8737,11 @@ export type ManaProduction =
       readonly kind: 'anyCombinationRemoved';
       readonly counter: string;
       readonly colors?: readonly ('W' | 'U' | 'B' | 'R' | 'G')[];
+      /**
+       * "{T}, Remove X +1/+1 counters from this creature: Add X mana of any one color." (Haruspex; CR 106.1b, 107.3, 605.3b): all the mana is of the one color the activation names
+       * (every color of the named combination is the same), never colorless. Not with `colors`.
+       */
+      readonly oneColor?: true;
     }
   /**
    * "{T}, Remove any number of storage counters from this land: Add {C} for each storage counter removed this way." (Mage-Ring Network; CR 106.1, 118.3, 122.1, 605.3b): `mana` once for

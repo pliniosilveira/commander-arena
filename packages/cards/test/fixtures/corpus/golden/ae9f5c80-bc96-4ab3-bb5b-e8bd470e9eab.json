@@ -1,0 +1,17 @@
+{
+  "name": "Magus Lucea Kane",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "Psychic Stimulus — {T}: Add {C}{C}. When you next cast a spell with {X} in its mana cost or activate an ability with {X} in its activation cost this turn, copy that spell or ability. You may choose new targets for the copy.",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "ability.activated"
+    }
+  ],
+  "reasons": [],
+  "ast": "942ecdee"
+}

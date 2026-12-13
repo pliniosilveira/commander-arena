@@ -1,0 +1,16 @@
+{
+  "name": "Nexos",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Strategic Coordinator — Basic lands you control have \"{T}: Add {C}{C}. Spend this mana only on costs that contain {X}.\"",
+      "reason": "notRunnable",
+      "closestRule": "static.permanents"
+    }
+  ],
+  "reasons": [],
+  "ast": "346e73b0"
+}

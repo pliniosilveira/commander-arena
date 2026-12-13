@@ -443,7 +443,10 @@ function lowerManaAbility(
   const xFromRemoved =
     removesX &&
     spec?.kind === 'manaSpec' &&
-    (spec.what.kind === 'anyCombinationX' || spec.what.kind === 'anyCombinationRemoved') &&
+    (spec.what.kind === 'anyCombinationX' ||
+      spec.what.kind === 'anyCombinationRemoved' ||
+      // Haruspex (CR 106.1b, 107.3): "Remove X +1/+1 counters from ~: Add X mana of any one color": X is the counters the cost removes.
+      spec.what.kind === 'anyOneColorX') &&
     whereOf === undefined;
   if (removesX && !xFromRemoved) return failure(ability);
   // Molten Slagheap: "X mana in any combination of {B} and/or {R}" counts the X of the cost "Remove X ... counters from ~" and nothing else.
@@ -527,7 +530,9 @@ function lowerManaAbility(
     production =
       spec?.kind === 'manaSpec' && spec.what.kind === 'anyCombinationRemoved'
         ? { kind: 'anyCombinationRemoved', counter: removed.counter, colors: spec.what.colors }
-        : { kind: 'anyCombinationRemoved', counter: removed.counter };
+        : spec?.kind === 'manaSpec' && spec.what.kind === 'anyOneColorX'
+          ? { kind: 'anyCombinationRemoved', counter: removed.counter, oneColor: true }
+          : { kind: 'anyCombinationRemoved', counter: removed.counter };
   } else if (
     spec.what.kind === 'thatColor' ||
     spec.what.kind === 'anyOneColorX' ||

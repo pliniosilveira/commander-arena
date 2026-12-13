@@ -371,6 +371,10 @@ export function activateManaAbility(
           }`,
         );
       }
+      // Haruspex (CR 106.1b): "X mana of any one color": every mana is of the same color.
+      if (found.ability.production.oneColor === true && new Set(named).size > 1) {
+        return refuse(`${name} adds mana of one color`);
+      }
     } else if (combination !== null) {
       return refuse(`${name} makes one mana for each counter removed: no color to choose`);
     }
