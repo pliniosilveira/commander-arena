@@ -1842,7 +1842,7 @@ const FOR_EACH_OPPONENT_EXILE_REVEALED_CREATURE =
 const CHOOSE_LINKED_EXILE_MV_X = /^choose a creature card exiled with ~ with mana value X\.$/i;
 const BECOMES_A_COPY_OF_THAT_CARD = /^~ becomes a copy of that card\.$/i;
 const THAT_PLAYER_DISCARDS_THAT_CARD = /^that player discards that card\.$/i;
-const EXILE_THAT_CARD = /^exile that card\.$/i;
+const EXILE_THAT_CARD = /^exile that card(?: until ~ leaves the battlefield)?\.$/i;
 /**
  * "Choose an opponent at random. Exile the top card of that player's library." (The Ruinous Powers, issue 685, CR 101.4, 701.13): "that player" is the opponent the first sentence chooses, so
  * the two are one instruction (`effect.choose-random-opponent-exile-top`).

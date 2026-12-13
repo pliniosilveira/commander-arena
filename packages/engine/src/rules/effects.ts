@@ -1027,6 +1027,8 @@ export function runInstruction(
                 card,
                 controller: res.controller,
                 ...(instruction.untilMonarch !== undefined ? { untilMonarch: true as const } : {}),
+                // CR 610.3: "returns the object to its previous zone": a card exiled from a hand goes back to that hand.
+                ...(subject.zone === 'hand' ? { fromHand: true as const } : {}),
               })),
             ],
           }
