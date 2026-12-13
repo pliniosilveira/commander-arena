@@ -333,6 +333,25 @@ export function matchesFilter(
     }
     return aimed && matchesFilter(state, obj, rest, ctx);
   }
+  // CR 115.9c (Radiant Performer): "that targets only a single permanent or player": the targets chosen are one permanent on the battlefield or one player, chosen once or more.
+  if (filter.targetsOnlyPermanentOrPlayer !== undefined) {
+    const { targetsOnlyPermanentOrPlayer: _single, ...rest } = filter;
+    const unchosen = (obj.stack?.chosenTargets.length ?? 0) === 0;
+    let aimed = ctx.spellTargetsMayHold === true && unchosen;
+    if (!aimed) {
+      const targets = obj.stack?.chosenTargets ?? [];
+      const first = targets[0];
+      aimed =
+        first !== undefined &&
+        targets.every((t) =>
+          first.kind === 'player'
+            ? t.kind === 'player' && t.seat === first.seat
+            : t.kind === 'object' && t.id === first.id,
+        ) &&
+        (first.kind === 'player' || state.objects[first.id]?.zone === 'battlefield');
+    }
+    return aimed && matchesFilter(state, obj, rest, ctx);
+  }
   // D-437: a disjunction one of whose members reads what a spell targets ("an Equipment spell or a spell that targets a creature you control"): the outer filter
   // says where to look, each member is matched as a filter of its own with that.
   if (
@@ -340,6 +359,7 @@ export function matchesFilter(
       (m) =>
         m.targetsObject !== undefined ||
         m.targetsOnly !== undefined ||
+        m.targetsOnlyPermanentOrPlayer !== undefined ||
         m.targetsPlayer !== undefined,
     )
   ) {

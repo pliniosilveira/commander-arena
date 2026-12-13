@@ -104,6 +104,7 @@ import { lowerCopyToken } from './copies';
 import { COPY_CAST_PAYING_LOWERINGS } from './copy-cast-paying';
 import { COPY_CHOSEN_TOKEN_LOWERINGS } from './copy-chosen-token';
 import { COPY_EACH_CHOSEN_LOWERINGS } from './copy-each-chosen';
+import { COPY_EACH_OTHER_TARGET_LOWERINGS } from './copy-each-other-target';
 import { COPY_LOYALTY_LOWERINGS } from './copy-loyalty';
 import { COPY_ONE_OF_THEM_LOWERINGS } from './copy-one-of-them';
 import { COPY_SPELL, COUNTER_THAT_SPELL, EXILE_ON_RESOLVE, RETURN_THAT_SPELL } from './copy-spell';
@@ -4611,6 +4612,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   // Cabaretti Cacophony deck, group 2 (Master of Ceremonies): "For each player who chose money, you and that player each create a Treasure token."
   perChooserYouAndThatPlayerEachLowering(lowerCreateToken),
   ...peaceOfferingLowerings(lowerCreateToken),
+  ...COPY_EACH_OTHER_TARGET_LOWERINGS,
   // Peace Offering deck, group F (Fisher's Talent): "Look at the top card of your library. You may reveal it if it's a land card. Create ... if you revealed it this way."
   lookTopMayRevealCreateLowering(lowerCreateToken),
   // Ahoy Mateys deck, group 8: "Until end of turn, each creature card in your graveyard gains "Escape-{3}{B}, Exile four other cards from your graveyard."".

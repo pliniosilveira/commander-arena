@@ -2805,6 +2805,10 @@ export type Instruction =
       readonly among?: readonly ObjectId[];
       readonly controller?: SeatId;
       readonly retarget?: ObjectId;
+      /** Radiant Performer (CR 707.10e): the player the copy targets in every instance of the word "target", instead of `retarget`. */
+      readonly retargetSeat?: SeatId;
+      /** Radiant Performer (CR 707.10e, 115.3): the stage `each` makes a copy for each other permanent and player the spell or ability could target (`copySpell.forEachOtherTarget`). */
+      readonly eachOtherTarget?: true;
       /** Nalfeshnee (CR 707.10f, 613.1f): what the permanent the copy becomes has (`copySpell.permanentGains`). */
       readonly gains?: readonly Ability[];
       /** Donal, Herald of Wings (CR 707.9b, 707.10f): the exceptions to the copiable values of the copy (`copySpell.except`). */

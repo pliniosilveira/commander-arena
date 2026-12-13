@@ -478,7 +478,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Spree (CR 702.172: "+ {cost} — effect" bullets and a "choose one or more" lead) is not read.
 - Mode costs: the hand shows the card's mana cost alone; the cost of each mode is in the mode's text in the modes decision.
 - Copies of a spell for each other creature go onto the stack in battlefield order (oldest permanent first), not in an order the player chooses.
-- A copy of a spell for each creature of an opponent, for each permanent or for each player is not read.
+- A copy of a spell for each creature of an opponent, each permanent or each player is not read, except a target spell's other permanents and players.
 - A copy's target legality is read with the spell itself as the source (CR 707.10e); a restriction that reads the copy's own characteristics differently would need the copy as the source.
 - "Targets only" is read as the trigger triggers; a spell whose targets change before the trigger resolves is not looked at again.
 - "That targets only ~" is read only in the filter of a cast trigger: a slot "target spell that targets only ~" and the triggers of an ability that targets only a creature are not read.
