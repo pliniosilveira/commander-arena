@@ -35,6 +35,7 @@ import type {
   ThisWayKind,
   TokenDefinition,
   TokenPreset,
+  TriggerDamagedRecipientSelector,
 } from './types';
 import { COMBAT_STEPS, ZONES } from './types';
 import { type AstIssue, isCount, isOneOf, issue, kindOf, type Out } from './validate-base';
@@ -195,6 +196,8 @@ export interface Scope {
   readonly monstrousX?: boolean;
   /** True in the effect of a triggered ability whose trigger has a player (`triggerPlayer`, D-133). */
   readonly triggerPlayer?: boolean;
+  /** True in the effect of a `sourceDealsDamage` trigger that is not a batch: `triggerDamagedRecipient` names the permanent or player the damage went to (CR 120.2). */
+  readonly triggerDamagedRecipient?: boolean;
   /** True in the effect of a triggered ability whose trigger deals damage (`triggerDamage`, D-133). */
   readonly triggerDamage?: boolean;
   /** True in the effect of a `cycled` trigger: `triggerCycleX` reads the X of the cycling cost (issue 81, Shark Typhoon). */
@@ -3079,11 +3082,22 @@ export const PLAYER_ONLY = [
 ];
 
 export function checkDamageRecipient(
-  to: ObjectSelector | PlayerSelector | AttackedBySelector,
+  to: ObjectSelector | PlayerSelector | AttackedBySelector | TriggerDamagedRecipientSelector,
   path: string,
   scope: Scope,
   out: Out,
 ): void {
+  if (kindOf(to) === 'triggerDamagedRecipient') {
+    // CR 120.2, 603.2 (Ghyrson Starn): "that permanent or player": the recipient of the damage event of a `sourceDealsDamage` trigger that is not a batch.
+    if (scope.triggerDamagedRecipient !== true) {
+      issue(
+        out,
+        path,
+        "'triggerDamagedRecipient' needs a triggered ability whose trigger is sourceDealsDamage and not a batch",
+      );
+    }
+    return;
+  }
   if (kindOf(to) === 'attackedBy') {
     // CR 508.1b (D-139): "the player or planeswalker it's attacking": the attacker is this permanent or the permanent a trigger is about.
     checkDamageSource((to as AttackedBySelector).of, `${path}.of`, scope, out);
@@ -9401,7 +9415,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
         const to = kindOf(e.to);
-        if (PLAYER_ONLY.includes(to) || to === 'giftRecipient' || to === 'attackedBy') {
+        if (
+          PLAYER_ONLY.includes(to) ||
+          to === 'giftRecipient' ||
+          to === 'attackedBy' ||
+          to === 'triggerDamagedRecipient'
+        ) {
           issue(
             out,
             `${path}.trampleExcess`,

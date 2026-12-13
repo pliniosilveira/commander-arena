@@ -134,6 +134,8 @@ interface Occurrence {
   readonly player?: SeatId;
   /** The damage the event dealt, for `triggerDamage` and `dealtDamage` (D-133). */
   readonly damage?: number;
+  /** For `sourceDealsDamage` (CR 120.2): the source that dealt the damage, which `subject` is not (that is the permanent damaged, if it was one). */
+  readonly damageSource?: ObjectId;
   readonly targetCount?: number;
   /** For `playsCard`: the zone the land was played from or the spell was cast from (CR 305.1, 601.2a), for "from exile". */
   readonly fromZone?: Zone;
@@ -982,6 +984,24 @@ function occurrences(
     case 'damageBatch':
       // CR 603.2c (D-139): "one or more": once for the whole batch of damage, found after the events are read (`batchTriggers`).
       return [];
+    case 'sourceDealsDamage':
+      // CR 120.2, 603.2c, 120.8 (Ghyrson Starn): one occurrence for each source and each recipient, with the amount that was dealt; a batch ("one or more permanents and/or players")
+      // is found after the events are read (`sourceDamageBatchTriggers`). Damage that was prevented entirely, or is 0, has no event (CR 603.2g).
+      return trigger.batch !== true &&
+        event.kind === 'damageDealt' &&
+        event.amount > 0 &&
+        (trigger.exactly === undefined || event.amount === trigger.exactly)
+        ? [
+            {
+              subject: event.to.kind === 'object' ? event.to.id : null,
+              seat: controllerOfSource(state, event.source),
+              damaged: event.to,
+              damage: event.amount,
+              damageSource: event.source,
+              ...(event.to.kind === 'player' ? { player: event.to.seat } : {}),
+            },
+          ]
+        : [];
     case 'lifeGained':
       // CR 119.9 (D-149): one occurrence for each gain of life.
       return event.kind === 'lifeGained'
@@ -1593,6 +1613,12 @@ function matches(
     case 'combatDamageBatch':
     case 'damageBatch':
       return false;
+    case 'sourceDealsDamage':
+      return (
+        trigger.batch !== true &&
+        occ.damageSource !== undefined &&
+        damageSourceMatches(state, trigger, occ.damageSource, candidate)
+      );
     case 'entersCausesTrigger': {
       // CR 603.2, 603.6a, 113.7a (Aboleth Spawn): the permanent that entered, as it is or as it last was, matches the filter ("a creature") and is controlled by the player `who` names.
       if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
@@ -2648,6 +2674,7 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
     }
   }
   found.push(...batchTriggers(state, events, members, candidateOf));
+  found.push(...sourceDamageBatchTriggers(state, events, members, candidateOf));
   return found;
 }
 
@@ -2824,6 +2851,77 @@ function opponentsCombatBatchTriggers(
       ...(readsTriggerDamage(ability) ? { damage: dealt } : {}),
     },
   ];
+}
+
+/**
+ * CR 120.2, 603.2, 113.7a (Ghyrson Starn, The Red Terror): whether a source of damage is one a `sourceDealsDamage` trigger names: a source the controller of the ability controls (as it is, or as
+ * it last was), not the permanent with the ability itself when the trigger says "another", and one of the colors the trigger names, if it names any.
+ */
+function damageSourceMatches(
+  state: GameState,
+  trigger: Extract<Trigger, { kind: 'sourceDealsDamage' }>,
+  source: ObjectId,
+  candidate: Candidate,
+): boolean {
+  if (controllerOfSource(state, source) !== candidate.controller) return false;
+  if (trigger.another === true && source === candidate.id) return false;
+  if (trigger.colors === undefined) return true;
+  const obj = objectOrLki(state, source);
+  return (
+    obj !== null &&
+    matchesFilter(
+      state,
+      obj,
+      // A filter reads the battlefield unless it names a zone: the source may be a spell on the stack, or in the zone it moved to.
+      { colors: trigger.colors, zone: obj.zone },
+      { controller: candidate.controller, source: candidate.id },
+    )
+  );
+}
+
+/**
+ * CR 603.2c, 120.2 (The Red Terror): "Whenever a red source you control deals damage to one or more permanents and/or players": the damage of one run of events is the event of its source,
+ * so the ability triggers once for each source the trigger names that dealt damage in it, however many permanents and players it hurt. Prevented damage has no event (CR 603.2g).
+ */
+function sourceDamageBatchTriggers(
+  state: GameState,
+  events: readonly GameEvent[],
+  members: readonly ObjectId[],
+  candidateOf: (id: ObjectId) => Candidate | null,
+): PendingTrigger[] {
+  const sources = [
+    ...new Set(events.flatMap((e) => (e.kind === 'damageDealt' && e.amount > 0 ? [e.source] : []))),
+  ];
+  if (sources.length === 0) return [];
+  const found: PendingTrigger[] = [];
+  for (const id of members) {
+    const candidate = candidateOf(id);
+    if (!candidate) continue;
+    for (const { index, ability } of candidate.triggered) {
+      const trigger = ability.trigger;
+      if (trigger.kind !== 'sourceDealsDamage' || trigger.batch !== true) continue;
+      for (const source of sources) {
+        if (!damageSourceMatches(state, trigger, source, candidate)) continue;
+        if (
+          ability.interveningIf !== undefined &&
+          !evaluateCondition(state, ability.interveningIf, {
+            controller: candidate.controller,
+            source: id,
+          })
+        ) {
+          continue;
+        }
+        found.push({
+          source: id,
+          controller: candidate.controller,
+          abilityIndex: index,
+          ability,
+          subject: null,
+        });
+      }
+    }
+  }
+  return found;
 }
 
 /**

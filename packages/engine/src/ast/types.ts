@@ -3736,6 +3736,15 @@ export interface AttackedBySelector {
 }
 
 /**
+ * "That permanent or player" (CR 120.2, 603.2, 608.2h; Ghyrson Starn, Kelermorph): the recipient of a `dealDamage` that is whatever the damage event of a
+ * `sourceDealsDamage` trigger (not a batch) dealt damage to: a permanent (read as it is now: one that has left the battlefield is dealt nothing) or a
+ * player still in the game.
+ */
+export interface TriggerDamagedRecipientSelector {
+  readonly kind: 'triggerDamagedRecipient';
+}
+
+/**
  * Where some of the cards a `search` effect found go (CR 701.23). The first `count` cards the
  * player found go to the first destination, the next `count` to the second, and `'rest'` (last
  * entry only) takes whatever is left. `tapped` applies to the battlefield only. `library` is "shuffle and put that card on top"
@@ -4199,7 +4208,7 @@ export type Effect =
   | {
       readonly kind: 'dealDamage';
       readonly amount: Amount;
-      readonly to: ObjectSelector | PlayerSelector | AttackedBySelector;
+      readonly to: ObjectSelector | PlayerSelector | AttackedBySelector | TriggerDamagedRecipientSelector;
       readonly from?: ObjectRef;
       /**
        * "If the creature you control has trample, excess damage is dealt to that creature's controller instead" (D-145, CR 702.19b, 120.3):
@@ -9273,6 +9282,23 @@ export type Trigger =
       readonly anyDamage?: true;
       /** "5 or more damage" (Dragonborn Champion): the source dealt at least this much to the player in the one event; smaller amounts do not add up across events (the official ruling). */
       readonly atLeast?: number;
+    }
+  /**
+   * "Whenever [another | a red] source you control deals [exactly 1] damage to a permanent or player" and "Whenever a red source you control deals damage to one or more permanents and/or
+   * players" (CR 120.2, 120.8, 603.2, 603.2c, 603.2g; Ghyrson Starn, Kelermorph; The Red Terror): damage of any kind (combat or not) that a source `by` names deals to a permanent or a
+   * player. Any object can be the source, a spell on the stack and a permanent that has left included (read as it is or as it last was, CR 113.7a); `colors` limits it to sources that
+   * have one of these colors, `another` leaves out the permanent with this ability. `exactly` is the amount the source dealt to that one recipient in the one event ("exactly 1 damage"):
+   * damage that is prevented entirely, or is 0, is not dealt and triggers nothing (CR 120.8, 603.2g), and the amount is what was left after prevention. Without `batch` it triggers once for
+   * each source and each recipient (CR 603.2c); the recipient is "that permanent or player" (`triggerDamagedRecipient`). With `batch` ("one or more permanents and/or players") it triggers
+   * once for each source for all the damage it deals at the same time (one damage event of an instruction or a combat damage step), whatever it hurt; it has no recipient and no `exactly`.
+   */
+  | {
+      readonly kind: 'sourceDealsDamage';
+      readonly by: 'you';
+      readonly colors?: readonly Color[];
+      readonly another?: true;
+      readonly exactly?: number;
+      readonly batch?: true;
     }
   /**
    * "Whenever you're dealt damage" (CR 120.2, 120.3, 603.2, 603.2c, 603.2g; Sun Droplet): damage of any kind, from any source, that a player `who` names is dealt (`you`: the controller of

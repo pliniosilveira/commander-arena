@@ -38,6 +38,11 @@ export interface LowerContext {
    */
   monstrousX: boolean;
   /**
+   * True in the body of "Whenever [another] source you control deals [exactly 1] damage to a permanent or player" (a `sourceDealsDamage` trigger that is not a batch, CR 120.2, 603.2c):
+   * "that permanent or player" is what that damage went to, the engine's `triggerDamagedRecipient`. In any other ability it is not read.
+   */
+  damagedRecipient: boolean;
+  /**
    * True when the permanent the ability is on is gone by the time the effect runs: a "dies"
    * trigger of `~` itself, or an ability whose cost sacrifices `~` (CR 400.7: it is a new object
    * in the graveyard). An effect that acts on `~` as a permanent (tap, untap, exile, return it to
@@ -696,6 +701,7 @@ export function newContext(
     usesX: false,
     entersX: false,
     monstrousX: false,
+    damagedRecipient: false,
     selfGone: false,
     costSacrifice: null,
     costRemovedAll: null,

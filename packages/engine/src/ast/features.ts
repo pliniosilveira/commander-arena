@@ -1040,6 +1040,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'leavesBattlefield',
     // D-333: "Whenever a source you control deals noncombat damage to an opponent".
     'noncombatDamageDealt',
+    // CR 120.2, 603.2c: "Whenever another source you control deals exactly 1 damage to a permanent or player" (Ghyrson Starn), "a red source you control deals damage to one or more permanents and/or players" (The Red Terror).
+    'sourceDealsDamage',
     // CR 120.2: "Whenever you're dealt damage" (Sun Droplet).
     'dealtDamageToPlayer',
     // CR 615.6: "Whenever damage that would be dealt to you is prevented" (Selfless Squire).
@@ -2160,6 +2162,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'controllerDamagedBySource',
     // D-139: "the player or planeswalker it's attacking" (`dealDamage.to` `attackedBy`).
     'attackedBy',
+    // CR 120.2, 603.2: "deals 2 damage to that permanent or player" (`dealDamage.to` `triggerDamagedRecipient`).
+    'triggerDamagedRecipient',
     // D-145: "with a counter on it" (`ObjectFilter.hasCounter`), "target commander" (`ObjectFilter.commander`).
     'hasCounter',
     // CR 205.3i (Wonderscape Sage): "a nonbasic land type" (`ObjectFilter.nonbasicLandType`).
@@ -4105,6 +4109,8 @@ export const SELECTOR_KINDS = [
   'controllerDamagedBySource',
   /** "Deals X damage to the player or planeswalker it's attacking" (CR 508.1b, D-139): the engine's `dealDamage.to` `attackedBy`. */
   'attackedBy',
+  /** "Deals 2 damage to that permanent or player" (CR 120.2, 603.2, Ghyrson Starn): the engine's `dealDamage.to` `triggerDamagedRecipient`. */
+  'triggerDamagedRecipient',
   /** "A creature with a counter on it" (CR 122.1, D-145): the engine's `ObjectFilter.hasCounter`. */
   'hasCounter',
   /** "That land had a nonbasic land type" (CR 205.3i, 305.6): the engine's `ObjectFilter.nonbasicLandType`. */
@@ -5581,6 +5587,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   dealsCombatDamage: true,
   dealsDamage: true,
   noncombatDamageDealt: true,
+  sourceDealsDamage: true,
   dealtDamageToPlayer: true,
   damageToPlayerPrevented: true,
   dealtDamage: true,
