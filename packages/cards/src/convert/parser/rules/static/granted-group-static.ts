@@ -11,14 +11,23 @@ export const QUOTED_GROUP_STATIC: Parser<readonly IrStaticEffect[]> = (ctx, pos)
   const read = readQuotedAbility(ctx, pos, { mana: false, statics: true });
   if (!read.ok) return read;
   const { ability } = read.value;
+  // Criminal Past (CR 604.1, 613.1f, 611.3a): `"This creature gets +X/+0, where X is the number of creature cards in your graveyard."`: a counted bonus the creature that has the ability gives
+  // itself; `~` is that creature, so only a group (never the permanent that grants) is given it (`lower/granted-group-static.ts`).
+  const own =
+    ability.kind === 'static' &&
+    ability.statement.subject.det === 'self' &&
+    ability.statement.effects.length === 1 &&
+    ability.statement.effects[0]?.kind === 'ptAmount';
   if (
     ability.kind !== 'static' ||
-    ability.statement.subject.det !== 'each' ||
+    (ability.statement.subject.det !== 'each' && !own) ||
     ability.statement.condition !== undefined ||
     ability.statement.also !== undefined ||
     ability.statement.functionsIn !== undefined ||
     ability.statement.effects.length === 0 ||
-    !ability.statement.effects.every((e) => e.kind === 'pt' || e.kind === 'grantKeyword')
+    !ability.statement.effects.every(
+      (e) => e.kind === 'pt' || e.kind === 'grantKeyword' || (own && e.kind === 'ptAmount'),
+    )
   ) {
     return fail(ctx, pos);
   }
