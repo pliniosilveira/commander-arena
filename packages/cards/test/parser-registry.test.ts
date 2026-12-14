@@ -1927,6 +1927,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.graveyard-cards-have-scavenge-mana-cost': asIs,
   'static.nonland-cards-in-hand-have-miracle-cost': asIs,
   'static.subtype-cards-have-retrace': asIs,
+  'static.nonland-permanent-cards-have-retrace': asIs,
   'static.subtype-cards-have-madness': asIs,
   'condition.resolved-times': permanent(
     (e) => `Whenever a creature you control enters, scry 1. If ${e}, you gain 1 life.`,
