@@ -226,6 +226,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'lookTakeFromPlayer',
     // Orcish Spy (CR 401.2, 701.20e): "Look at the top three cards of target player's library" (`lookAtTop` with `take.max` 0).
     'lookTakeNothing',
+    // Dimir Charm (CR 401.2, 404.1): "Look at the top three cards of target player's library. Put one back and the rest into that player's graveyard" (`lookAtTop` with `from`, `take.to` `top`, `rest` `graveyard`).
+    'lookTakePutBack',
     // The Bears of Littjara (CR 120.3, 608.2h): "Each creature with power 4 or greater you control deals damage equal to its power to that permanent" (`dealDamageFromEach` with `amount: 'power'`).
     'dealDamageFromEachPower',
     // Realmbreaker, the Invasion Tree (CR 608.2d, 404.1): "Put a land card from their graveyard onto the battlefield tapped under your control" (`ChooseSelector.fromGraveyardOf`).
@@ -3384,6 +3386,8 @@ export const ABILITY_FEATURES = [
   'lookTakeFromPlayer',
   /** "Look at the top three cards of target player's library" (Orcish Spy, CR 401.2, 701.20e): the engine's `lookAtTop` with nothing taken (`take.max` 0, `rest` `top`). */
   'lookTakeNothing',
+  /** "Look at the top three cards of target player's library. Put one back and the rest into that player's graveyard" (Dimir Charm, CR 401.2, 404.1): the engine's `lookAtTop` with `from`, one card taken to `top` and `rest` `graveyard`. */
+  'lookTakePutBack',
   /** "Each creature with power 4 or greater you control deals damage equal to its power to that permanent" (The Bears of Littjara, CR 120.3, 608.2h): the engine's `dealDamageFromEach` with `amount: 'power'`. */
   'dealDamageFromEachPower',
   /** "Put a land card from their graveyard onto the battlefield tapped under your control" (Realmbreaker, CR 608.2d, 404.1): the engine's `ChooseSelector.fromGraveyardOf` of a `moveToZone`. */
@@ -5272,6 +5276,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   lookTakeKinds: true,
   lookTakeFromPlayer: true,
   lookTakeNothing: true,
+  lookTakePutBack: true,
   dealDamageFromEachPower: true,
   chooseFromGraveyardOf: true,
   lookTakeReveal: true,
