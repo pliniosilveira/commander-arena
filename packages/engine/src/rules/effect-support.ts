@@ -17,13 +17,14 @@ import type { OrderFlow } from './damage-order';
 import { derive } from './derive';
 import { replacementSources } from './die-replacement';
 import { isFirstDrawOfDrawStep } from './draw-replace';
-import { drawSkippedBy, emptyLibraryReturnBy } from './draw-skip';
+import { drawSkippedBy, drawWinBy, emptyLibraryReturnBy } from './draw-skip';
 import { gainLife, type LifeGainResult } from './life-gain';
 import { lifeTotalIsLocked } from './player-lock';
 import { drawLimitReached } from './player-protection';
 import { prepareCardOf } from './prepare';
 import { resolveObjects, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
+import { winTheGame } from './win-game';
 import { moveObject } from './zones';
 
 export { amountOf };
@@ -179,6 +180,16 @@ export function drawCard(
     const moved = moveObject(state, { object: card, to: 'battlefield' });
     if (moved.kind === 'needsDecision') return { kind: 'needsDecision', decision: moved.decision };
     return { kind: 'done', state: moved.state, events: [skipped, ...moved.events] };
+  }
+  // CR 614.1a, 614.11, 104.2b (Laboratory Maniac): the draw is replaced by the controller winning the game (nothing is drawn, so no loss for an empty library, CR 121.4).
+  const winner = drawWinBy(state, seat);
+  if (winner !== null) {
+    const won = winTheGame(state, seat);
+    return {
+      kind: 'done',
+      state: won.state,
+      events: [{ kind: 'drawSkipped', seat, source: winner }, ...won.events],
+    };
   }
   // CR 121.2b (Narset, Parter of Veils): a draw past "can't draw more than one card each turn" does not happen: nothing moves and nothing is drawn.
   if (drawLimitReached(state, seat)) return { kind: 'done', state, events: [] };

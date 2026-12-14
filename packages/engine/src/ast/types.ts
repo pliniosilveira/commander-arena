@@ -13115,6 +13115,14 @@ export type Replacement =
    */
   | { readonly kind: 'emptyLibraryDrawReturn'; readonly filter: ObjectFilter }
   /**
+   * "If you would draw a card while your library has no cards in it, you win the game instead." (Laboratory Maniac, CR 614.1a, 614.11, 121.6a, 104.2b): a replacement effect of a
+   * permanent on the battlefield for every card its controller would draw while `while` holds (a plain condition, read for the controller as the draw would happen:
+   * `PLAIN_CONDITIONS` of `validate-static-condition.ts`; without it, every draw). The draw does not happen (nothing was drawn and, as it was not attempted, the player does not
+   * lose for an empty library, CR 121.4, 704.5b) and the controller wins the game, unless an effect says they can't (CR 104.2b). It applies to each draw on its own (CR 614.11a).
+   * A `skipDraw` or an `emptyLibraryDrawReturn` that applies to the same draw goes first. It is the ability of the permanent (lost with "loses all abilities").
+   */
+  | { readonly kind: 'winInsteadOfDraw'; readonly while?: Condition }
+  /**
    * "As long as you control a creature, if damage dealt to a planeswalker you control of the chosen type would result in all loyalty counters on it being removed, instead all but
    * one of those counters are removed." (CR 614.1a, 120.3c, 704.5i; Deification): a replacement effect of a permanent on the battlefield for the damage dealt to a planeswalker
    * that `planeswalkers` matches (read for the planeswalker as it is, with `controller: 'you'` required: the controller of the permanent with the ability; `chosenPlaneswalkerType`
