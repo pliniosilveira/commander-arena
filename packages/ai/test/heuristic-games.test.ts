@@ -57,7 +57,10 @@ class Watch implements Agent {
     ];
     const key = JSON.stringify([position, { ...decision, id: 0 }, action]);
     this.run = key === this.last ? this.run + 1 : 1;
-    if (this.run >= 3) this.repeats += 1;
+    // A coin call is asked once for each flip, and nothing on the board shows a flip until it resolves: a cumulative upkeep that flips a coin asks for a call once
+    // for each age counter (CR 702.24a, CR 705.2), so equal calls in a row are not a loop.
+    const coinCall = decision.kind === 'chooseOption' && decision.options.join() === 'Heads,Tails';
+    if (this.run >= 3 && !coinCall) this.repeats += 1;
     this.last = key;
     return action;
   }
