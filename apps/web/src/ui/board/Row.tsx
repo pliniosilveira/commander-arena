@@ -103,6 +103,7 @@ function GroupTile({
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: hover only widens what the button shows
     <span
+      ref={ref}
       className="board-group"
       // The cards behind the front one stand beside the tile: the group keeps that room clear.
       style={{ marginRight: stackShape(objects.length).extraW }}
