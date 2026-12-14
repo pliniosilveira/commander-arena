@@ -2656,6 +2656,7 @@ describe('unmatched abilities', () => {
       'static.graveyard-cards-have-flashback',
       'static.cards-have-keyword-from-mana-cost',
       'static.subtype-cards-have-retrace',
+      'static.nonland-permanent-cards-have-retrace',
       'static.subtype-cards-have-madness',
       'static.graveyard-cards-have-encore-mana-cost',
       'static.graveyard-cards-have-scavenge-mana-cost',
