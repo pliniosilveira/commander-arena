@@ -862,6 +862,17 @@ export function lowerAmount(
       if (!filter.ok) return filter;
       return { ok: true, value: { kind: 'creatureTypesAmong', filter: filter.value }, rule };
     }
+    case 'basicLandTypesAmong': {
+      // "For each basic land type among lands you control" (Domain, CR 205.3i): the engine's `basicLandTypesAmong`, of permanents on the battlefield.
+      const blocked = needs('basicLandTypesAmong');
+      if (blocked !== null) return blocked;
+      if (amount.of.filter.zone !== undefined && amount.of.filter.zone !== 'battlefield') {
+        return { ok: false, needs: [], at: amount.span, rule };
+      }
+      const filter = countFilter(amount.of);
+      if (!filter.ok) return filter;
+      return { ok: true, value: { kind: 'basicLandTypesAmong', filter: filter.value }, rule };
+    }
     case 'greatestSharedCreatureType': {
       // "The greatest number of creatures you control that have a creature type in common" (Skemfar Shadowsage, CR 205.3m): the engine's `greatestSharedCreatureType`, of permanents on the battlefield.
       const blocked = needs('greatestSharedCreatureType');
@@ -2005,6 +2016,7 @@ export const AMOUNT_NEEDS = [
   'amount:greatestManaValueAmong',
   'amount:cardTypesAmong',
   'amount:creatureTypesAmong',
+  'amount:basicLandTypesAmong',
   'amount:counterKindsAmong',
   'amount:eachKindCount',
   'amount:greatestSharedCreatureType',

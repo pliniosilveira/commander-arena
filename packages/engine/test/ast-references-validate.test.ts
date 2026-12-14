@@ -128,6 +128,8 @@ describe('amounts that read an object', () => {
       'differentNamesAmong',
       'differentPowersAmong',
       'creatureTypesAmong',
+      // CR 205.3i (Domain): "for each basic land type among lands you control".
+      'basicLandTypesAmong',
       // Issue 171 (Storm of Forms): "for each kind of counter among permanents you control".
       'counterKindsAmong',
       'eachKindCount',

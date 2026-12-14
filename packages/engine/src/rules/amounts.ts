@@ -9,7 +9,7 @@
  * objects or an amount of life or cards is needed).
  */
 import type { Amount, ObjectFilter, PlayerStat, ThisWayKind } from '../ast/types';
-import { isPermanentType } from '../characteristics';
+import { BASIC_LAND_TYPES, isPermanentType } from '../characteristics';
 import { CREATURE_TYPES } from '../data/creature-types';
 import type { ObjectId, SeatId } from '../ids';
 import { getSeat, objectsInZone, opponentsOf, seatsInOrder } from '../state/ops';
@@ -93,6 +93,7 @@ type StateAmount = Extract<
       | 'differentNamesAmong'
       | 'differentPowersAmong'
       | 'creatureTypesAmong'
+      | 'basicLandTypesAmong'
       | 'counterKindsAmong'
       | 'greatestSharedCreatureType'
       | 'colorsAmong';
@@ -181,6 +182,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'differentNamesAmong' ||
     amount.kind === 'differentPowersAmong' ||
     amount.kind === 'creatureTypesAmong' ||
+    amount.kind === 'basicLandTypesAmong' ||
     amount.kind === 'counterKindsAmong' ||
     amount.kind === 'greatestSharedCreatureType' ||
     amount.kind === 'colorsAmong'
@@ -350,6 +352,23 @@ function creatureTypesAmongOf(state: GameState, filter: ObjectFilter, ctx: Selec
     if (obj === undefined || !matchesFilter(state, obj, filter, ctx)) continue;
     for (const subtype of derive(state, obj).subtypes) {
       if (CREATURE_TYPE_SET.has(subtype)) seen.add(subtype);
+    }
+  }
+  return seen.size;
+}
+
+/**
+ * CR 205.3i, 207.2c (Domain; Leyline Binding): "the number of basic land types among lands you control": the basic land types (Plains, Island, Swamp, Mountain, Forest) of the battlefield
+ * permanents the filter matches, each once, as the permanents have them now (layers 1 and 4, through `derive`: a land with another land type set by an effect counts what it has).
+ */
+function basicLandTypesAmongOf(state: GameState, filter: ObjectFilter, ctx: SelectContext): number {
+  const seen = new Set<string>();
+  for (const id of objectsInZone(state, filter.zone ?? 'battlefield')) {
+    if (id === ctx.excluded) continue;
+    const obj = state.objects[id];
+    if (obj === undefined || !matchesFilter(state, obj, filter, ctx)) continue;
+    for (const subtype of derive(state, obj).subtypes) {
+      if (Object.hasOwn(BASIC_LAND_TYPES, subtype)) seen.add(subtype);
     }
   }
   return seen.size;
@@ -848,6 +867,8 @@ export function stateAmountOf(
       return differentPowersAmongOf(state, amount.filter, ctx);
     case 'creatureTypesAmong':
       return creatureTypesAmongOf(state, amount.filter, ctx);
+    case 'basicLandTypesAmong':
+      return basicLandTypesAmongOf(state, amount.filter, ctx);
     case 'counterKindsAmong':
       return counterKindsAmongOf(state, amount.filter, ctx);
     case 'greatestSharedCreatureType':

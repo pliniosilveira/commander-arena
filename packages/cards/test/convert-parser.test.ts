@@ -2542,6 +2542,7 @@ describe('unmatched abilities', () => {
       'amount.for-each-counter-kind-among',
       'amount.for-each-different-power',
       'amount.for-each-creature-type',
+      'amount.for-each-basic-land-type',
       'amount.for-each-card-type',
       'amount.for-each-card-type-among-those-cards',
       'amount.for-each-different-mana-value',
