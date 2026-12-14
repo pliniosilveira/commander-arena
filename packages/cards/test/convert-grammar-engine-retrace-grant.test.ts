@@ -131,3 +131,84 @@ describe('played', () => {
     expect(retraceOptions(g.state)).toEqual([]);
   });
 });
+
+// Six (CR 702.81a, 611.3a, 613.1f): "During your turn, nonland permanent cards in your graveyard have retrace."
+const SIX_LINE = 'During your turn, nonland permanent cards in your graveyard have retrace.';
+const SIX = parsed('SYNTHETIC Retrace Treefolk', 'Legendary Creature — Treefolk', SIX_LINE, {
+  manaCost: '{2}{G}',
+  power: '2',
+  toughness: '4',
+  colors: ['G'],
+});
+const SPELL = parsed('SYNTHETIC Plain Sorcery', 'Sorcery', 'You gain 1 life.', {
+  manaCost: '{1}{G}',
+  colors: ['G'],
+});
+const ARTIFACT_LAND = parsed('SYNTHETIC Plain Artifact Land', 'Artifact Land', '{T}: Add {G}.', {});
+
+describe('the "During your turn" line reads as the engine node', () => {
+  test('nonland permanent cards, in your turn', () => {
+    expect(readAll(SIX_LINE, 'creature').abilities).toEqual([
+      {
+        kind: 'static',
+        static: {
+          kind: 'grantKeywordFromManaCost',
+          what: {
+            anyOf: [
+              { types: ['artifact'] },
+              { types: ['creature'] },
+              { types: ['enchantment'] },
+              { types: ['planeswalker'] },
+              { types: ['battle'] },
+            ],
+            notTypes: ['land'],
+          },
+          grant: { kind: 'retrace' },
+        },
+        condition: { kind: 'yourTurn' },
+      },
+    ]);
+  });
+
+  test('wordings the engine does not run stay dropped, whole', () => {
+    const lines = [
+      'During an opponent’s turn, nonland permanent cards in your graveyard have retrace.',
+      'During your turn, permanent cards in your graveyard have retrace.',
+      'During your turn, nonland permanent cards in your hand have retrace.',
+    ];
+    for (const text of lines)
+      expect(read(text, 'creature').unparsed.length, text).toBeGreaterThan(0);
+  });
+});
+
+describe('played', () => {
+  function sixBoard(active: 0 | 1) {
+    return scenario()
+      .define(SIX)
+      .define(MERFOLK)
+      .define(SPELL)
+      .define(ARTIFACT_LAND)
+      .seat(0)
+      .graveyard(MERFOLK.name, SPELL.name, ARTIFACT_LAND.name, 'Forest')
+      .hand('Forest')
+      .battlefield(SIX.name)
+      .battlefield('Island', { count: 2 })
+      .battlefield('Forest', { count: 2 })
+      .library('Forest', 'Forest')
+      .seat(1)
+      .library('Forest')
+      .at('precombatMain', { active })
+      .build();
+  }
+
+  test('on your turn a nonland permanent card is cast from the graveyard; a spell and a land card are not', () => {
+    const g = sixBoard(0);
+    expect(retraceOptions(g.state)).toHaveLength(1);
+    g.expect.illegal(0, { cast: SPELL.name, alternative: 'retrace' });
+    g.expect.illegal(0, { cast: ARTIFACT_LAND.name, alternative: 'retrace' });
+  });
+
+  test('on an opponent’s turn nothing is offered (CR 611.3a)', () => {
+    expect(getLegalActions(sixBoard(1).state, 0).filter((a) => a.kind === 'castSpell')).toEqual([]);
+  });
+});

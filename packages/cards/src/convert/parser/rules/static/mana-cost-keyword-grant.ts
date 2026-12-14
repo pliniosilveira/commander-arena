@@ -290,6 +290,89 @@ export const STATIC_SUBTYPE_CARDS_HAVE_RETRACE = defineRule<IrStatic>({
 });
 
 /**
+ * `static.nonland-permanent-cards-have-retrace`: "Nonland permanent cards in your graveyard have retrace." (Six, said after "During your turn, "). The permanent cards of the controller's
+ * graveyard that are no land card (CR 110.1, 205.2a) have retrace (CR 702.81a), for as long as the permanent is on the battlefield (CR 604.3, 613.1f). The engine's
+ * `grantKeywordFromManaCost` of `retrace`. Not read: another zone, another keyword, "permanent cards" without "nonland", cards of another player, "until end of turn".
+ */
+export const STATIC_NONLAND_PERMANENT_CARDS_HAVE_RETRACE = defineRule<IrStatic>({
+  id: 'static.nonland-permanent-cards-have-retrace',
+  family: 'static',
+  leading: [],
+  cites: [
+    'CR 702.81a (Retrace)',
+    'CR 110.1 (Permanents)',
+    'CR 205.2a (Card Types)',
+    'CR 613.1f (Interaction of Continuous Effects)',
+    'CR 604.3 (Handling Static Abilities)',
+  ],
+  examples: ['Nonland permanent cards in your graveyard have retrace.'],
+  rejects: [
+    'Nonland permanent cards in your graveyard have flashback.',
+    'Nonland permanent cards in your graveyard have retrace',
+    'Nonland permanent cards in your hand have retrace.',
+    'Nonland permanent cards in a graveyard have retrace.',
+    'Permanent cards in your graveyard have retrace.',
+    'Nonland cards in your graveyard have retrace.',
+    'Nonland permanent cards in your graveyard have retrace until end of turn.',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/nonland permanent cards in your graveyard have retrace\.(?![\p{L}\p{N}])/iu)(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    const raw = ctx.text.slice(pos, r.pos);
+    // A permanent card is of one of the permanent types (CR 110.1); "nonland" also leaves out an artifact land (CR 205.2a).
+    const filter: IrFilter = {
+      anyOf: PERMANENT_CARD_TYPES.filter((t) => t !== 'land').map(
+        (t): IrFilter => ({ types: [t], raw: t }),
+      ),
+      notTypes: ['land'],
+      card: true,
+      raw,
+    };
+    const rule = 'static.nonland-permanent-cards-have-retrace';
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject: {
+          kind: 'noun',
+          det: 'you',
+          filter: { raw: 'You' },
+          upTo: false,
+          plural: false,
+          other: false,
+          span: { start: pos, end: pos + 4 },
+          rule,
+        },
+        effects: [
+          {
+            kind: 'manaCostKeywordGrant',
+            cards: {
+              kind: 'noun',
+              det: 'each',
+              filter,
+              upTo: false,
+              plural: true,
+              other: false,
+              span: { start: pos, end: r.pos },
+              rule,
+            },
+            keyword: 'retrace',
+            reduce: 0,
+            exile: 0,
+          },
+        ],
+        span: { start: pos, end: r.pos },
+        rule,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `static.subtype-cards-have-madness`: "Each Vampire creature card you own that isn't on the battlefield has madness. The madness cost is equal to its mana cost." The creature cards of
  * one creature type that the controller owns, anywhere but on the battlefield, have madness (CR 702.35a), for as long as the permanent is on the battlefield (CR 604.3, 613.1f): the engine
  * reads it where madness matters, a card of the hand being discarded and a card in exile after it was. The cost is the card's mana cost (CR 118.9). The engine's
@@ -629,6 +712,7 @@ export const STATIC_NONLAND_CARDS_HAVE_MIRACLE_COST = defineRule<IrStatic>({
 export const MANA_COST_KEYWORD_GRANT_STATIC_RULES = [
   STATIC_CARDS_HAVE_KEYWORD_FROM_MANA_COST,
   STATIC_SUBTYPE_CARDS_HAVE_RETRACE,
+  STATIC_NONLAND_PERMANENT_CARDS_HAVE_RETRACE,
   STATIC_SUBTYPE_CARDS_HAVE_MADNESS,
   STATIC_GRAVEYARD_CARDS_HAVE_ENCORE_MANA_COST,
   STATIC_GRAVEYARD_CARDS_HAVE_SCAVENGE_MANA_COST,

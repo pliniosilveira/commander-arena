@@ -560,6 +560,20 @@ export function checkStaticCondition(
     checkCondition(condition, `${path}.condition`, out);
     return;
   }
+  // CR 702.81a, 611.3a (Six): "During your turn, nonland permanent cards in your graveyard have retrace": read where the grant is looked at (`grantsFor` in
+  // `rules/mana-cost-keyword-grant.ts`, with `staticConditionHolds`), which no layer changes. Only the controller's own turn.
+  if (s?.kind === 'grantKeywordFromManaCost') {
+    if (kindOf(condition) !== 'yourTurn') {
+      issue(
+        out,
+        `${path}.condition`,
+        'a grantKeywordFromManaCost static ability takes only the condition yourTurn',
+      );
+      return;
+    }
+    checkCondition(condition, `${path}.condition`, out);
+    return;
+  }
   // CR 611.3a, 613.8 (Abaddon the Despoiler): "During your turn, spells you cast from your hand ... have cascade": read as the spell is looked at (`spellGrantsOn` in
   // `rules/derive-statics.ts`), which no layer changes. Only the controller's own turn.
   if (s?.kind === 'grantKeywordToSpells') {
