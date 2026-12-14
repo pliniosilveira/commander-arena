@@ -3149,6 +3149,8 @@ export type IrStaticEffect =
       readonly kind: 'restrictUnless';
       readonly restrictions: readonly ('cantAttack' | 'cantBlock')[];
       readonly unless: IrCondition;
+      /** "unless defending player controls an Island" (CR 508.5): the condition is read for the player attacked, as "you". */
+      readonly defending?: true;
     }
   /**
    * "Equipped creature gets +X/+X, where X is the greatest mana value among your commanders" (stage P32, D-147, CR 613.4c): the stats named

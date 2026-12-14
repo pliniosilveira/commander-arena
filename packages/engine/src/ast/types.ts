@@ -13749,6 +13749,11 @@ export type StaticEffect =
       readonly subject: { readonly kind: 'this' };
       readonly restrictions: readonly ('cantAttack' | 'cantBlock')[];
       readonly unless: Condition;
+      /**
+       * "Serpent of the Endless Sea can't attack unless defending player controls an Island" (CR 508.1a, 508.5): the condition is read for the player attacked (the controller of an attacked
+       * planeswalker, the protector of an attacked battle) as "you", once for each attack target, so the creature may still attack another player. Only with `cantAttack` alone.
+       */
+      readonly defending?: true;
     }
   /**
    * "~ costs {1} less to cast for each creature on the battlefield", "Artifact spells you cast cost

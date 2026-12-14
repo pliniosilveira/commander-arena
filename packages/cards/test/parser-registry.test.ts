@@ -1113,6 +1113,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.escalate': asIs,
   'keyword.entwine': asIs,
   'static.cant-attack-block-unless': asIs,
+  'static.cant-attack-unless-defending-player': asIs,
   'static.creatures-with-less-power-cant-block': asIs,
   'static.attached-becomes': asIs,
   'static.attached-becomes-with-ability': asIs,
