@@ -3169,13 +3169,15 @@ const LOOK_TAKE_ONE_BOTTOM: Lowering<IrClause, Effects> = {
   lower(clause, ctx) {
     const count = amountArg(clause, 'count', ctx);
     if (!count.ok) return count;
+    const taken = arg(clause, 'taken');
+    if (taken?.kind !== 'number') return failure(clause);
     return {
       ok: true,
       value: [
         {
           kind: 'lookAtTop',
           count: count.value,
-          take: { filter: {}, max: 1, min: 1, hidden: true },
+          take: { filter: {}, max: taken.value, min: taken.value, hidden: true },
           rest: 'bottomRandom',
         },
       ],

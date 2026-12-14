@@ -65,8 +65,8 @@ describe('a different wording is not read (a card is supported or unsupported, n
       'Look at the top five cards of your library. Put two of them into your hand and the rest on the bottom of your library.',
     ],
     [
-      'the rest go to the graveyard',
-      'Look at the top five cards of your library. Put two of them into your hand and the rest into your graveyard.',
+      'the rest go into exile',
+      'Look at the top five cards of your library. Put two of them into your hand and the rest into exile.',
     ],
     [
       'the whole of the cards looked at is taken',

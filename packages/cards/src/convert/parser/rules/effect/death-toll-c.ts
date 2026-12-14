@@ -129,46 +129,48 @@ export const EFFECT_LOOK_TAKE_ONE_GRAVEYARD = defineRule<Clauses>({
     'look at the top two cards of your library. put one of those cards into your hand and the other into your graveyard',
     // Maestros Charm (CR 401.2, 701.20a): "those cards" and "the rest".
     'look at the top five cards of your library. put one of those cards into your hand and the rest into your graveyard',
+    // Commune with Evil, Rakshasa's Bargain, Dark Bargain: more than one card taken, and "the other" when one is left.
+    'look at the top four cards of your library. put two of them into your hand and the rest into your graveyard',
+    'look at the top three cards of your library. put two of those cards into your hand and the other into your graveyard',
+    'look at the top two cards of your library. put one of them into your hand and the other into your graveyard',
   ],
   rejects: [
     'look at the top three cards of your library. put one of them into your hand',
     'look at the top three cards of your library. put one of them into your hand and the rest on the bottom of your library in any order',
-    'look at the top three cards of your library. put two of them into your hand and the rest into your graveyard',
     'look at the top three cards of your library. put one of them into your hand and the rest into exile',
     'look at the top one card of your library. put one of them into your hand and the rest into your graveyard',
     'look at the top x cards of your library. put one of them into your hand and the rest into your graveyard',
+    // the number taken must be smaller than the number looked at
+    'look at the top three cards of your library. put three of them into your hand and the rest into your graveyard',
+    'look at the top two cards of your library. put three of them into your hand and the rest into your graveyard',
+    'look at the top three cards of your library. put zero of them into your hand and the rest into your graveyard',
+    // "the other" says one card is left
     'look at the top three cards of your library. put one of those cards into your hand and the other into your graveyard',
-    'look at the top two cards of your library. put one of them into your hand and the other into your graveyard',
+    'look at the top five cards of your library. put two of them into your hand and the other into your graveyard',
     'look at the top three cards of target player’s library. put one of them into your hand and the rest into your graveyard',
+    'look at the top three cards of your library. put one of them into your hand and the rest into your graveyards',
   ],
   parse: single(
     'effect.look-take-one-graveyard',
-    choice(
+    satisfy(
       sequence(
         literal('look at the top '),
         satisfy(NUMBER, (a) => a.kind === 'number' && a.value >= 2),
-        literal(
-          ' cards of your library. put one of them into your hand and the rest into your graveyard',
+        literal(' cards of your library. put '),
+        satisfy(NUMBER, (a) => a.kind === 'number' && a.value >= 1),
+        pattern(
+          /\s+of\s+(?:them|those cards)\s+into your hand and the (rest|other) into your graveyard(?![\p{L}\p{N}])/iu,
         ),
       ),
-      // Maestros Charm: "one of those cards" and "the rest", any count of two or more.
-      sequence(
-        literal('look at the top '),
-        satisfy(NUMBER, (a) => a.kind === 'number' && a.value >= 2),
-        literal(
-          ' cards of your library. put one of those cards into your hand and the rest into your graveyard',
-        ),
-      ),
-      // "the other" says two cards: only a count of two reads it (Nymris, Oona's Trickster).
-      sequence(
-        literal('look at the top '),
-        satisfy(NUMBER, (a) => a.kind === 'number' && a.value === 2),
-        literal(
-          ' cards of your library. put one of those cards into your hand and the other into your graveyard',
-        ),
-      ),
+      ([, count, , taken, tail]) => {
+        if (count.kind !== 'number' || taken.kind !== 'number' || taken.value >= count.value) {
+          return false;
+        }
+        // "the other" says one card is left (Nymris, Oona's Trickster).
+        return (tail[1] ?? '').toLowerCase() === 'rest' || count.value - taken.value === 1;
+      },
     ),
-    ([, count]) => ({ verb: 'lookTakeOneGraveyard', args: { count } }),
+    ([, count, , taken]) => ({ verb: 'lookTakeOneGraveyard', args: { count, taken } }),
   ),
 });
 
