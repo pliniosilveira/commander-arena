@@ -2985,6 +2985,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'token.copy-exiled-card': permanent(
     (e) => `{X}, {T}, Exile an artifact card with mana value X from your graveyard: Create ${e}.`,
   ),
+  // Cleaver Skaab: the copies of the permanent the cost sacrificed.
+  'token.copy-sacrificed': permanent((e) => `{3}, {T}, Sacrifice another Zombie: Create ${e}.`),
   'noun.target-card-in-a-graveyard-this-turn': spell(
     (e) => `Choose ${e}. Put that card into its owner's hand.`,
   ),
