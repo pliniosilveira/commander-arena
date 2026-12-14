@@ -299,6 +299,7 @@ import { LIBRARY_TOP_EFFECT_RULES } from './library-top';
 import { LIMIT_BREAK_G1_EFFECT_RULES } from './limit-break-g1';
 import { LOCKE_EFFECT_RULES } from './locke';
 import { LOOK_ELSE_EFFECT_RULES } from './look-else';
+import { LOOK_PUT_BACK_EFFECT_RULES } from './look-put-back';
 import { LOOK_TOP_X_CAST_FREE_EFFECT_RULES } from './look-top-x-cast-free';
 import { LOREHOLD_G1_EFFECT_RULES } from './lorehold-g1';
 import { LOREHOLD_G2_EFFECT_RULES } from './lorehold-g2';
@@ -2112,6 +2113,7 @@ export const EFFECT_RULES = [
   // Wurmquake: "for each opponent with three or more poison counters, you create another one of those tokens" starts like the plain "for each" rules, and is tried first.
   ...ANOTHER_TOKEN_PER_PLAYER_EFFECT_RULES,
   ...FLINT_RIDER_EFFECT_RULES,
+  ...LOOK_PUT_BACK_EFFECT_RULES,
   EFFECT_REVEAL_HAND_CHOOSE_DISCARD,
   ...VALKI_EFFECT_RULES,
   // Ahoy Mateys deck, group 10: "each creature that convoked ~ connives" and the reveal of each player's top card with a token for each nonland card; they start like other rules on "each" and are tried first.

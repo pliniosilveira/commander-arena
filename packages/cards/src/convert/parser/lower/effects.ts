@@ -237,6 +237,7 @@ import { LIBRARY_TOP_LOWERINGS } from './library-top';
 import { LIMIT_BREAK_G1_LOWERINGS } from './limit-break-g1';
 import { LOCKE_LOWERINGS } from './locke';
 import { LOOK_ELSE_LOWERINGS } from './look-else';
+import { LOOK_PUT_BACK_LOWERINGS } from './look-put-back';
 import { LOREHOLD_G1_LOWERINGS } from './lorehold-g1';
 import { LOREHOLD_G2_LOWERINGS } from './lorehold-g2';
 import { MAESTROS_G3_LOWERINGS } from './maestros-g3';
@@ -4654,6 +4655,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...PLAYERS_PUT_FROM_HAND_LOWERINGS,
   ...PARTY_TIME_LIBRARY_LOWERINGS,
   ...IMPULSE_EXILE_LOWERINGS,
+  ...LOOK_PUT_BACK_LOWERINGS,
   REVEAL_HAND_CHOOSE_DISCARD,
   ...EXILEPLAY_LOWERINGS,
   ...VALKI_LOWERINGS,

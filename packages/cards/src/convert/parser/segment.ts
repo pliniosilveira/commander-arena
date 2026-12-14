@@ -763,6 +763,14 @@ const PUT_HAND_TOP_BOTTOM =
  */
 const LOOK_REORDER_TARGET_PLAYER =
   /^look at the top [^.]* cards of target (?:player|opponent)['’]s library, then put them back in any order\.$/i;
+/**
+ * "Look at the top three cards of target player's library. Put one back and the rest into that player's graveyard." (Dimir Charm, CR 401.2, 404.1): the second sentence says what is done
+ * with the cards the first one looks at, so the two are one instruction (`effect.look-target-library-put-one-back`).
+ */
+const LOOK_AT_TOP_TARGET_LIBRARY =
+  /^look at the top [^.]* cards of target (?:player|opponent)['’]s library\.$/i;
+const PUT_ONE_BACK_REST_THEIR_GRAVEYARD =
+  /^put one back and the rest into that player['’]s graveyard\.$/i;
 const MAY_HAVE_THAT_PLAYER_SHUFFLE = /^you may have that player shuffle\.$/i;
 
 /**
@@ -2845,6 +2853,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
             said(b, PUT_HAND_TOP_BOTTOM) ||
             said(b, PUT_HAND_REST_GRAVEYARD))) ||
         (said(a, LOOK_REORDER_TARGET_PLAYER) && said(b, MAY_HAVE_THAT_PLAYER_SHUFFLE)) ||
+        (said(a, LOOK_AT_TOP_TARGET_LIBRARY) && said(b, PUT_ONE_BACK_REST_THEIR_GRAVEYARD)) ||
         (said(a, CHOOSE_GRAVEYARD_PAIR) && said(b, MAY_RETURN_THOSE_CARDS)) ||
         (said(a, CAST_TARGET_FROM_GRAVEYARD) && said(b, EXILE_THAT_SPELL_INSTEAD)) ||
         (said(a, CAST_PER_OPPONENT_FREE) && said(b, EXILE_A_SPELL_CAST_THIS_WAY_INSTEAD)) ||

@@ -7423,9 +7423,11 @@ function checkChooseMove(
     if (
       !Number.isInteger(sel.totalManaValueAtMost) ||
       sel.totalManaValueAtMost < 0 ||
-      sel.anyNumber !== true ||
       sel.optional !== true ||
-      sel.count !== undefined ||
+      // "any number of" (no count), or "up to N" (Lively Dirge: a count of at least 1, no anyNumber).
+      (sel.anyNumber === true
+        ? sel.count !== undefined
+        : typeof sel.count !== 'number' || !Number.isInteger(sel.count) || sel.count < 1) ||
       sel.filter?.zone !== 'graveyard' ||
       sel.minCardTypes !== undefined ||
       sel.differentNames !== undefined ||
@@ -7441,7 +7443,7 @@ function checkChooseMove(
       issue(
         out,
         `${path}.totalManaValueAtMost`,
-        "totalManaValueAtMost is a whole number of at least 0, with anyNumber and optional, no count, for cards chosen from one graveyard (zone 'graveyard') and none of minCardTypes, differentNames, onePerCardType, fromMoved, fromSacrificed, fromAnyGraveyard, alsoGraveyard, eachGraveyard, chosenBy or players",
+        "totalManaValueAtMost is a whole number of at least 0, with optional and either anyNumber (no count) or a count of at least 1, for cards chosen from one graveyard (zone 'graveyard') and none of minCardTypes, differentNames, onePerCardType, fromMoved, fromSacrificed, fromAnyGraveyard, alsoGraveyard, eachGraveyard, chosenBy or players",
       );
     }
   }
@@ -13028,16 +13030,20 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         e.take.kinds === undefined &&
         e.take.hidden === undefined &&
         e.take.all === undefined;
+      // Dimir Charm (CR 401.2, 404.1): "Look at the top three cards of target player's library. Put one back and the rest into that player's graveyard.": one card stays on top (the
+      // `to: 'top'` shape checked below), the rest go to the graveyard of the owner of the library.
+      const putBack = e.take?.to === 'top' && e.rest === 'graveyard';
       if (
         e.from !== undefined &&
         e.take?.to !== 'exileFaceDownUnlinked' &&
         !lookOnly &&
-        !revealedPut
+        !revealedPut &&
+        !putBack
       ) {
         issue(
           out,
           `${path}.from`,
-          "from (another player's library) needs take.to 'exileFaceDownUnlinked', a look with nothing taken (max 0), or revealed cards of which one is put onto the battlefield (revealAll, take.to 'battlefield', max 1, rest 'bottomRandom')",
+          "from (another player's library) needs take.to 'exileFaceDownUnlinked', a look with nothing taken (max 0), one card put back on top with the rest in the graveyard (take.to 'top', rest 'graveyard'), or revealed cards of which one is put onto the battlefield (revealAll, take.to 'battlefield', max 1, rest 'bottomRandom')",
         );
       }
       if (
