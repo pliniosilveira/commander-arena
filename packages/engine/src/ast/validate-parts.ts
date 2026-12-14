@@ -7880,6 +7880,11 @@ function checkCopySource(ref: ObjectRef, path: string, scope: Scope, out: Out): 
       }
       checkSacrificedEarlier(path, scope, out);
       break;
+    case 'sacrificedCost':
+      // CR 707.2, 113.7a, 602.2b, 601.2h (Cleaver Skaab): "create two tokens that are copies of the sacrificed creature": the permanent the cost of the activated ability sacrificed (or the additional
+      // cost of the spell), as it last existed on the battlefield: a token copy of it has its copiable values, not its counters or the effects that changed it.
+      checkSacrificedCost(path, scope, out);
+      break;
     case 'movedFrom':
       // CR 707.2, 608.2h, 113.7a (Curie, Emergent Intelligence): "becomes a copy of the exiled creature": the permanent a cost or an effect before it moved, as it last existed where it was
       // (its last-known information, which keeps what it was copying), by the id it had there.
@@ -7900,7 +7905,7 @@ function checkCopySource(ref: ObjectRef, path: string, scope: Scope, out: Out): 
       issue(
         out,
         path,
-        'a copy is made from this permanent, a target, the permanent chosen or the triggering permanent',
+        'a copy is made from this permanent, a target, the permanent chosen, the one sacrificed or the triggering permanent',
       );
   }
 }
