@@ -348,17 +348,6 @@ function libraryUnion(ctx: Parameters<Parser<IrFilter>>[0], pos: number) {
 
 type Bare = Omit<IrNoun, 'span' | 'rule'>;
 
-/** CR 701.23b: whether the cards are looked for by a stated quality (a card type, a subtype or a supertype), so the player is not required to find them. A bare "cards" or a named card has none. */
-function hasStatedQuality(filter: IrFilter): boolean {
-  return (
-    filter.named === undefined &&
-    ((filter.types?.length ?? 0) > 0 ||
-      (filter.subtypes?.length ?? 0) > 0 ||
-      (filter.supertypes?.length ?? 0) > 0 ||
-      (filter.anyOf?.length ?? 0) > 0)
-  );
-}
-
 /**
  * `noun.library-card`: "a" or "an" and one card, or "up to N" (two or more) and cards. A count
  * without "up to" ("two basic land cards") is not read: a search for a quality may find fewer
@@ -614,9 +603,9 @@ export const NOUN_LIBRARY_CARD = defineRule<IrNoun>({
 });
 
 /**
- * `noun.library-cards-counted`: "four basic land cards" (Planar Engineering; CR 701.23b): a count of two or more cards looked for by a stated quality (a card type, a subtype or a
- * supertype), so the player is not required to find them all, as for "up to four". Only a search reads it (`effect.search`): "reveal cards until you reveal two land cards" says
- * another thing (the player must reveal them), so the other rules that read `noun.library-card` do not see this one. Not read: a bare "cards", a named card, one card, "up to".
+ * `noun.library-cards-counted`: "four basic land cards" (Planar Engineering; CR 701.23b): a count of two or more cards, by a stated quality (a card type, a subtype or a
+ * supertype: the player is not required to find them all, as for "up to four") or with none (Final Parting, CR 701.23d: "two cards" must be found, or as many as the library holds). Only a search reads it (`effect.search`): "reveal cards until you reveal two land cards" says
+ * another thing (the player must reveal them), so the other rules that read `noun.library-card` do not see this one. Not read: a named card, one card, "up to".
  */
 export const NOUN_LIBRARY_CARDS_COUNTED = defineRule<IrNoun>({
   id: 'noun.library-cards-counted',
@@ -629,9 +618,12 @@ export const NOUN_LIBRARY_CARDS_COUNTED = defineRule<IrNoun>({
     'two basic land cards',
     'three Forest cards',
     '2 creature cards',
+    // Final Parting (CR 701.23d): a quantity of cards with no quality must be found.
+    'two cards',
+    'three cards',
   ],
   rejects: [
-    'two cards',
+    'one card',
     'four basic land card',
     'one basic land card',
     'two cards named Regna',
@@ -645,12 +637,13 @@ export const NOUN_LIBRARY_CARDS_COUNTED = defineRule<IrNoun>({
       sequence(
         spanned(satisfy(quantity, (n) => n >= 2)),
         literal(' '),
-        satisfy(libraryPhrase(true), hasStatedQuality),
+        satisfy(libraryPhrase(true), (f) => f.named === undefined),
       ),
       ([count, , filter]): Bare => ({
         kind: 'noun',
         det: 'a',
         filter,
+        // CR 701.23b, 701.23d: a stated quality lets the player find fewer; "two cards" does not (the engine reads the filter).
         upTo: true,
         plural: true,
         other: false,
