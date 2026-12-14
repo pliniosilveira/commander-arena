@@ -1475,7 +1475,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'giftPromised' }
     // "if you cast it" (CR 601.2a, 603.4): the permanent the trigger is about came from a spell that was cast
     // "if you cast it from your hand" (Amped Raptor, CR 601.2a, 608.2c): `from` the hand
-    | { readonly kind: 'wasCast'; readonly from?: 'hand' }
+    // "if you didn't cast it" / "if you didn't cast it from your hand" (Phage the Untouchable, CR 601.2a, 603.4): `negated`, the other way round
+    | { readonly kind: 'wasCast'; readonly from?: 'hand'; readonly negated?: true }
     // "an opponent controls four or more nonbasic lands" (stage P30): some one opponent controls that many
     | { readonly kind: 'opponentControls'; readonly noun: IrNoun; readonly atLeast: IrAmount }
     // "an opponent controls no basic lands" (Hagra Mauling, CR 109.4): some one opponent controls none that match
