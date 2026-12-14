@@ -1374,6 +1374,7 @@ describe('unmatched abilities', () => {
       'effect.player-reveals-until-you-put',
       'effect.controller-reveals-until-puts',
       'effect.that-player-reveals-until-you-put-rest-graveyard',
+      'effect.self-owner-shuffles-reveals-until-named',
       'effect.that-player-exiles-until-cast-by-paying-life',
       'effect.target-player-exiles-until-cast-bottom',
       'effect.player-exiles-until-cast',
