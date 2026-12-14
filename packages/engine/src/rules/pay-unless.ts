@@ -332,6 +332,9 @@ export function runCounterUnlessPays(
         cost: instruction.cost,
         purpose: purposeOf(instruction),
         ...(instruction.kind === 'counterUnlessPays' ? { subject: instruction.object } : {}),
+        ...(instruction.kind === 'unlessPays' && instruction.subject !== undefined
+          ? { subject: instruction.subject }
+          : {}),
         ...upkeepField(instruction),
       },
     };

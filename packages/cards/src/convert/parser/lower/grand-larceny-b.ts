@@ -145,7 +145,9 @@ const REVEAL_UP_TO_FROM_HAND: Lowering<IrClause, Effects> = {
           count: count.value,
           upTo: true,
           reveal: true,
-          ...(nonland?.kind === 'flag' && nonland.value ? { filter: { notTypes: ['land'] } } : {}),
+          ...(nonland?.kind === 'flag' && nonland.value
+            ? { filter: { zone: 'hand' as const, notTypes: ['land'] } }
+            : {}),
         },
       ],
       rule: clause.rule,

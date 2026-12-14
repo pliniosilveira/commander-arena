@@ -124,7 +124,12 @@ export function describeSearch(search: SearchEffect): string {
     const shuffle = search.shuffle ? ' Then your library is shuffled.' : '';
     return `Choose any number of ${what === '' ? '' : `${what} `}cards${where}.${shuffle}`;
   }
-  const noun = `${what === '' ? '' : `${what} `}${search.max === 1 ? 'card' : 'cards'}${named}${sharing}`;
+  // CR 202.1 (Urza's Saga): "with mana cost {0} or {1}": the costs a card must have, which the player cannot tell from the card type alone.
+  const costs =
+    search.filter.manaCostOneOf === undefined
+      ? ''
+      : ` with mana cost ${orList(search.filter.manaCostOneOf.map((c) => c.map((s) => `{${s}}`).join('')))}`;
+  const noun = `${what === '' ? '' : `${what} `}${search.max === 1 ? 'card' : 'cards'}${named}${sharing}${costs}`;
   const clauses: string[] = [];
   let start = 0;
   for (let i = 0; i < search.destinations.length; i += 1) {

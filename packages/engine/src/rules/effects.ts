@@ -203,6 +203,7 @@ import { runNextSpellModifier } from './next-spell';
 import { runNextSpellPayLife } from './next-spell-life';
 import { runArrangeOwnerPlaced, runOwnerLibraryChoice } from './owner-library-choice';
 import { partyInstruction, runChooseParty } from './party-choice';
+import { runPayLifeOrPutOnTop } from './pay-or-top';
 import { phaseOut } from './phasing';
 import { runPileSeparate, startPileSeparate } from './pile-separate';
 import { runYouCantAttackPlayers, runYouCantSacrifice } from './player-bans';
@@ -6551,6 +6552,10 @@ function runEffect(
     case 'handCards':
       // CR 608.2d, 402.3 (Extract Brain, Silent-Blade Oni): a player chooses cards of their hand, or the whole hand is looked at; the cards are `moved` (rules/hand-cards.ts).
       return startHandCards(state, effect, ctx, targets);
+
+    case 'payLifeOrPutOnTop':
+      // CR 118.1, 119.4, 401.4 (Sylvan Library): for each card chosen, the controller pays the life or the card goes on top of its owner's library (rules/pay-or-top.ts).
+      return runPayLifeOrPutOnTop(state, effect, ctx, targets);
 
     case 'opponentChoosesCard':
       // CR 608.2d (D-660): an opponent chooses one of the cards moved; the others are `moved` afterwards (rules/choose-aside.ts).

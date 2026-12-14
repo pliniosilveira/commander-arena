@@ -70,7 +70,7 @@ describe('the card', () => {
           count: 5,
           upTo: true,
           reveal: true,
-          filter: { notTypes: ['land'] },
+          filter: { zone: 'hand', notTypes: ['land'] },
         },
         {
           kind: 'createToken',

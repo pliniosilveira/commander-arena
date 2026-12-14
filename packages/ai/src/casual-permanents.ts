@@ -409,6 +409,17 @@ function payForEffect(d: ConfirmOptionalDecision, view: GameView): Action {
 }
 
 /**
+ * "Pay 4 life or put the card on top of your library" (Sylvan Library, `payLifeOrPutOnTop`, a `mayPay` question that names the card, `subject`, in the hand of the agent): paying keeps the
+ * card, declining draws it again next turn. The agent pays when the life stays above `PAY_LIFE_ABOVE` and the card is one it wants now: a spell, or a land while it has fewer than five.
+ */
+function answerKeepCard(d: ConfirmOptionalDecision, card: ObjectView, view: GameView): Action {
+  const life = (d.cost ?? []).reduce((sum, c) => sum + fixedLifeOf(c), 0);
+  if (life > 0 && ownLife(view) - life <= PAY_LIFE_ABOVE) return { kind: 'declineOptional' };
+  const lands = view.battlefield.filter((o) => o.controller === view.viewer && isLand(o)).length;
+  return !isLand(card) || lands < 5 ? { kind: 'acceptOptional' } : { kind: 'declineOptional' };
+}
+
+/**
  * What one way of paying an additional cost to cast a spell costs the agent (D-181, CR 118.8): mana is the cheapest (what is not spent is wasted
  * if nothing else is cast), then a card from the hand or life (more when it would leave the agent in danger), and a permanent the dearest.
  */
@@ -486,7 +497,11 @@ export function confirmOptional(d: ConfirmOptionalDecision, view: GameView): Act
   // "You may reveal a Mountain or Plains card from your hand. If you don't, it enters tapped" (D-208, CR 701.20): revealing costs nothing but information, and the land
   // enters untapped, so the agent always does.
   if (d.reveal !== undefined) return { kind: 'acceptOptional' };
-  if (d.purpose === 'mayPay') return payForEffect(d, view);
+  if (d.purpose === 'mayPay') {
+    const kept = d.subject === undefined ? undefined : findObject(view, d.subject);
+    if (kept?.zone === 'hand') return answerKeepCard(d, kept, view);
+    return payForEffect(d, view);
+  }
   // "Its controller may search their library for a basic land card ..." (CR 701.23a): asked of the
   // agent when it is the one who would search, on its own spell or on an opponent's. A card found is
   // free, and so is the shuffle.

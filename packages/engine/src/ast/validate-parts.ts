@@ -12,6 +12,7 @@ import {
   SUPERTYPES,
 } from '../characteristics';
 import { FILTERABLE_KEYWORDS, GRANTABLE_KEYWORDS } from './features';
+import { isValidManaSymbol } from './symbols';
 import type {
   Ability,
   Amount,
@@ -598,6 +599,7 @@ export function checkFilter(
     'discardedOrFromLibraryThisTurn',
     'putFromLibraryThisTurn',
     'milledThisTurn',
+    'drawnThisTurn',
     'notCastFromHand',
     'castFromHand',
     'castFromGraveyard',
@@ -957,6 +959,13 @@ export function checkFilter(
       "only a card in a graveyard was milled: the filter's zone is 'graveyard'",
     );
   }
+  if (f.drawnThisTurn === true && f.zone !== 'hand') {
+    issue(
+      out,
+      `${path}.drawnThisTurn`,
+      "only a card in a hand was drawn: the filter's zone is 'hand'",
+    );
+  }
   // CR 607.2a (Lorehold group 2): "card exiled with this creature" is a card in exile.
   if (f.exiledWithSource === true && f.zone !== 'exile') {
     issue(
@@ -1187,6 +1196,24 @@ export function checkFilter(
   }
   if (f.manaValueParity !== undefined && !isOneOf(f.manaValueParity, ['odd', 'even'])) {
     issue(out, `${path}.manaValueParity`, "manaValueParity must be 'odd' or 'even'");
+  }
+  // Urza's Saga (CR 202.1, 107.4a): "with mana cost {0} or {1}": costs of valid mana symbols, none empty.
+  if (f.manaCostOneOf !== undefined) {
+    if (!Array.isArray(f.manaCostOneOf) || f.manaCostOneOf.length === 0) {
+      issue(out, `${path}.manaCostOneOf`, 'manaCostOneOf lists at least one mana cost');
+    } else {
+      f.manaCostOneOf.forEach((cost, i) => {
+        if (!Array.isArray(cost) || cost.length === 0) {
+          issue(out, `${path}.manaCostOneOf[${i}]`, 'a mana cost has at least one symbol');
+        } else {
+          cost.forEach((symbol, j) => {
+            if (!isValidManaSymbol(symbol)) {
+              issue(out, `${path}.manaCostOneOf[${i}][${j}]`, `unknown mana symbol ${symbol}`);
+            }
+          });
+        }
+      });
+    }
   }
   // D-111: power, toughness and mana value comparisons.
   for (const key of ['power', 'toughness', 'manaValue', 'colorCount'] as const) {
@@ -1467,6 +1494,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.discardedOrFromLibraryThisTurn !== undefined ||
   f.putFromLibraryThisTurn !== undefined ||
   f.milledThisTurn !== undefined ||
+  f.drawnThisTurn !== undefined ||
   f.enteredThisTurn !== undefined ||
   f.notEnteredThisTurn !== undefined ||
   f.dealtDamageThisTurn !== undefined ||
@@ -11108,10 +11136,34 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // Extract Brain, Silent-Blade Oni (CR 608.2d, 402.3): one player, and the number of cards that player chooses from their hand (the whole hand when it is left out).
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
       if (e.count !== undefined) checkAmount(e.count, `${path}.count`, scope, out);
-      if (e.filter !== undefined) checkFilter(e.filter, `${path}.filter`, out);
+      // Sylvan Library (CR 608.2d, 121.1): "cards in your hand drawn this turn": only cards of a hand, read for the controller of the effect.
+      if (e.filter !== undefined) {
+        checkFilter(e.filter, `${path}.filter`, out, scope);
+        if (e.filter.zone !== 'hand') {
+          issue(
+            out,
+            `${path}.filter.zone`,
+            "the cards are chosen from a hand: the filter's zone is 'hand'",
+          );
+        }
+        if (e.filter.controller !== undefined && e.filter.controller !== 'you') {
+          issue(
+            out,
+            `${path}.filter.controller`,
+            'the cards are those of the hand of the player: controller is left out or you',
+          );
+        }
+      }
       // Vault 21: House Gambit: "up to" needs a number of cards to name.
       if (e.upTo === true && e.count === undefined) {
         issue(out, `${path}.upTo`, 'upTo needs a count');
+      }
+      break;
+    case 'payLifeOrPutOnTop':
+      // Sylvan Library (CR 118.1, 119.4, 401.4): the cards the effect before it (a `handCards`) chose, and a whole number of life to pay for each.
+      checkRef(e.objects as ObjectRef, 'object', `${path}.objects`, scope, out);
+      if (!Number.isInteger(e.life) || e.life < 1) {
+        issue(out, `${path}.life`, 'life is a whole number of life, one or more');
       }
       break;
     case 'exilePiles':

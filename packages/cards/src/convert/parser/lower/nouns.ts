@@ -118,6 +118,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:power',
   'selector:toughness',
   'selector:manaValue',
+  'selector:manaCostOneOf',
   'selector:attackingYou',
   'selector:attackingOpponents',
   'selector:attackingTriggerAttacked',
@@ -538,6 +539,11 @@ function lowerFilterAt(
   if (filter.firstOfTypeThisTurn === true) {
     if (inner) return bad([]);
     parts.push('selector:firstOfTypeThisTurn');
+  }
+  // Urza's Saga (CR 202.1): "with mana cost {0} or {1}", a characteristic of the card that no member of a choice carries.
+  if (filter.manaCostOneOf !== undefined) {
+    if (inner) return bad([]);
+    parts.push('selector:manaCostOneOf');
   }
   // Desecrate Reality (CR 202.3): "with an even mana value", a characteristic of the object that no member of a choice carries.
   if (filter.manaValueParity !== undefined) {
@@ -1003,6 +1009,7 @@ function lowerFilterAt(
       ? { dealtDamageBySourceThisTurn: true as const }
       : {}),
     ...(filter.manaValueParity === undefined ? {} : { manaValueParity: filter.manaValueParity }),
+    ...(filter.manaCostOneOf === undefined ? {} : { manaCostOneOf: filter.manaCostOneOf }),
     ...(filter.turnedFaceUpThisTurn === true ? { turnedFaceUpThisTurn: true as const } : {}),
     ...(filter.attackedThisTurn === true ? { attackedThisTurn: true as const } : {}),
     ...(filter.dealtDamageToYouThisTurn === true

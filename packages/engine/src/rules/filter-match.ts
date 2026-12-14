@@ -95,6 +95,17 @@ function compares(cmp: NumberComparison | undefined, value: number | null | unde
   return value === cmp.value;
 }
 
+/** CR 202.1, 107.4a: whether a mana cost (null: none) is, symbol for symbol and in any order, one of the costs. */
+function hasManaCostOneOf(
+  cost: readonly string[] | null | undefined,
+  costs: readonly (readonly string[])[],
+): boolean {
+  if (cost === null || cost === undefined || cost.length === 0) return false;
+  const key = (symbols: readonly string[]) => [...symbols].sort().join('|');
+  const mine = key(cost);
+  return costs.some((c) => key(c) === mine);
+}
+
 /** Who "you" is and what "other" excludes (`SelectContext` has these two and more). */
 export interface FilterContext {
   readonly controller: SeatId;
@@ -212,6 +223,8 @@ export interface FilterContext {
   readonly fromLibrary?: readonly ObjectId[];
   /** The cards milled this turn (`milledThisTurn`): the turn log, read by the caller; absent fails the flag closed. */
   readonly milled?: readonly ObjectId[];
+  /** The cards the controller drew this turn (`drawnThisTurn`, CR 121.1): the turn log (`TurnLog.drawn`), read by the caller; absent fails the flag closed. */
+  readonly drawn?: readonly ObjectId[];
   /** The permanents that entered the battlefield this turn (`enteredThisTurn`, group 4 of the Vraska deck): the turn log, read by the caller; absent fails the flag closed. */
   readonly entered?: readonly ObjectId[];
   /** The permanents dealt damage this turn (`dealtDamageThisTurn`, CR 120.3): the turn log, read by the caller; absent fails the flag closed. */
@@ -637,6 +650,10 @@ export function matchesFilterWith(
   }
   if (!compares(filter.toughness, d.toughness)) return false;
   if (!compares(filter.manaValue, d.manaValue)) return false;
+  // CR 202.1, 107.4a (Urza's Saga): "with mana cost {0} or {1}": the cost itself, symbol for symbol, in any order; an object with no mana cost has none of them (its mana value of 0 is no cost).
+  if (filter.manaCostOneOf !== undefined && !hasManaCostOneOf(d.manaCost, filter.manaCostOneOf)) {
+    return false;
+  }
   // Twins of Discord (issue 115, CR 202.3): "creatures with mana value of that quality": the mana value now is odd or even (0 is even).
   if (filter.manaValueParity !== undefined) {
     if (d.manaValue === null || d.manaValue === undefined) return false;
@@ -715,6 +732,8 @@ export function matchesFilterWith(
   }
   // CR 701.17a, 404.1 (Raul): "that was milled this turn".
   if (filter.milledThisTurn === true && !(ctx.milled ?? []).includes(obj.id)) return false;
+  // CR 121.1, 400.7 (Sylvan Library): "cards in your hand drawn this turn": the same object was drawn by the controller during this turn.
+  if (filter.drawnThisTurn === true && !(ctx.drawn ?? []).includes(obj.id)) return false;
   // CR 601.2a (D-235): "Spells you cast from anywhere other than your hand": a spell on the stack that was cast from another zone.
   if (filter.notCastFromHand === true) {
     const from =

@@ -2755,6 +2755,8 @@ export type Instruction =
       readonly ifPaid?: true;
       /** Protection Racket (`revealPayLife`): with `ifPaid`, what runs when the payer does not pay (or cannot), instead of nothing; `whenPaid` runs when they do. */
       readonly otherwise?: readonly Instruction[];
+      /** Sylvan Library (`payLifeOrPutOnTop`): the card the question is about, which the question names (`ConfirmOptionalDecision.subject`, purpose 'mayPay'). Only with `ifPaid`. */
+      readonly subject?: ObjectId;
       /** "... unless you pay {3} and repeat this process" (`unlessPays.repeat`): `whenPaid` runs when the payment is made, and `effect` when it is not. */
       readonly repeat?: true;
       /** An upkeep keyword's payment (D-127): carried into the decisions it asks (`upkeep`). */
@@ -4336,6 +4338,12 @@ export interface TurnLog {
    * another effect is not among them (Raul, `milledThisTurn`). A token is not a card. Absent until one was recorded, so the state of a game where none was is as it was.
    */
   readonly milled?: readonly ObjectId[];
+  /**
+   * Each card drawn this turn (CR 121.1), in order, by the player who drew it and the id it has in the hand (a draw that a replacement or the command zone took over is not here). A card that
+   * leaves the hand is a new object (CR 400.7) and no longer matches, so "cards in your hand drawn this turn" (Sylvan Library, `ObjectFilter.drawnThisTurn`) is read from this list. Absent until
+   * a card was drawn, so the state of a game where none was is as it was.
+   */
+  readonly drawn?: readonly { readonly seat: SeatId; readonly object: ObjectId }[];
   /**
    * Each card put into a graveyard this turn from a zone other than the battlefield (a hand, a library, the stack, exile, the command zone), by the id it has in the graveyard (CR 404.1,
    * 400.7; Banon, the Returners' Leader: "put there from anywhere other than the battlefield this turn"). A token is not a card. Absent until one was recorded.

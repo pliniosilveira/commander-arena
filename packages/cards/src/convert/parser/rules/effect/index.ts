@@ -361,6 +361,7 @@ import { PAY_COUNT_OR_CANT_ATTACK_EFFECT_RULES } from './pay-count-or-cant-attac
 import { EFFECT_PAY_ENERGY_ANY } from './pay-energy-any';
 import { PAY_HAND_OR_CANT_ATTACK_EFFECT_RULES } from './pay-hand-or-cant-attack';
 import { PAY_OR_CANT_ATTACK_EFFECT_RULES } from './pay-or-cant-attack';
+import { PAY_OR_TOP_EFFECT_RULES } from './pay-or-top';
 import { PAY_X_PLUS_EFFECT_RULES } from './pay-x-plus';
 import { PAY_X_REFLEXIVE_EFFECT_RULES } from './pay-x-reflexive';
 import { PEACE_OFFERING_EFFECT_RULES } from './peace-offering';
@@ -2090,6 +2091,7 @@ export const EFFECT_RULES = [
   ...GRAND_LARCENY_B_EFFECT_RULES,
   // Vault 21: House Gambit: "reveal up to five nonland cards from your hand".
   ...REVEAL_FROM_HAND_EFFECT_RULES,
+  ...PAY_OR_TOP_EFFECT_RULES,
   // The Omenkeel: "that player exiles that many cards from the top of their library" and "you may play lands from among those cards for as long as they remain exiled".
   ...OMENKEEL_EFFECT_RULES,
   // Issue 144 (Grenzo): "until end of turn, you may cast that card and you may spend mana as though it were mana of any color ...", before the plain `effect.may-play`.

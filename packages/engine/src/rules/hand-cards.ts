@@ -56,15 +56,16 @@ export function startHandCards(
 ): StepOutcome {
   const [seat] = resolvePlayers(state, effect.player, ctx, targets);
   if (seat === undefined) return { ...done(state), lastMoved: [] };
-  // "Reveal up to five nonland cards from your hand": only the cards the filter matches can be named (the filter names no zone).
+  const hand = getSeat(state, seat).hand;
+  // CR 608.2d, 121.1 (Sylvan Library): "cards in your hand drawn this turn": only the cards of the hand the filter matches can be chosen.
+  const filter =
+    effect.filter === undefined ? undefined : { ...effect.filter, zone: 'hand' as const };
   const cards =
-    effect.filter === undefined
-      ? getSeat(state, seat).hand
-      : getSeat(state, seat).hand.filter((id) => {
-          const obj = state.objects[id];
-          return (
-            obj !== undefined && matchesFilter(state, obj, { ...effect.filter, zone: 'hand' }, ctx)
-          );
+    filter === undefined
+      ? hand
+      : hand.filter((id) => {
+          const card = state.objects[id];
+          return card !== undefined && matchesFilter(state, card, filter, ctx);
         });
   const reveal = effect.reveal === true;
   const count = effect.count === undefined ? undefined : amountOf(state, effect.count, ctx, []);
