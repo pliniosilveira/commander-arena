@@ -293,6 +293,9 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
     'search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle',
     // CR 701.23b (Planar Engineering): a count of cards with a stated quality, put at once.
     'search your library for four basic land cards, put them onto the battlefield tapped, then shuffle',
+    // Final Parting (CR 701.23d): a quantity of cards with no quality is found in full; one goes to the hand and the other to the graveyard.
+    'search your library for two cards. Put one into your hand and the other into your graveyard. Then shuffle',
+    'search your library for two cards, put one into your hand and the other into your graveyard, then shuffle',
     'search your library for a Plains, Island, Swamp, or Mountain card, put it onto the battlefield tapped, then shuffle',
     'search your library for a Forest card, put that card onto the battlefield, then shuffle',
     'search your library for a creature card, reveal it, put it into your hand, then shuffle',
@@ -453,7 +456,9 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
           }
         }
       }
-      const tail = tailFor(cards, true, amount !== null)(ctx, after);
+      // Final Parting (CR 701.23d): after a counted noun the put may be a sentence of its own ("... for two cards. Put one into your hand and the other into your graveyard.").
+      const counted = cards.count?.kind === 'number';
+      const tail = tailFor(cards, true, amount !== null || counted)(ctx, after);
       if (!tail.ok) return tail;
       // Issue 104: with several zones the card is put at once, one card, with no shuffle in the sentence. Tower Winder (CR 701.20a): it may be revealed.
       if (zones !== null && (tail.value.shuffle.value || cards.plural || amount !== null)) {
