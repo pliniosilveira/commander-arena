@@ -681,6 +681,8 @@ const sacrificeAction: Action = (subject, you, rule) =>
                   'noun.a-permanent',
                   // Gluttonous Hellkite (CR 107.3a, 701.21a): "each player sacrifices X creatures", the X of the spell.
                   'noun.x-permanents',
+                  // Ravenous Rotbelly (CR 608.2c, 701.21a): "each opponent sacrifices that many creatures of their choice".
+                  'noun.that-many-permanents',
                   'noun.all-they-control',
                 ],
               }),

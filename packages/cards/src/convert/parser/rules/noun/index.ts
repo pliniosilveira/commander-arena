@@ -123,6 +123,7 @@ import { QUANDRIX_NOUN_RULES } from './quandrix';
 import { QUANDRIX_D1_NOUN_RULES } from './quandrix-d1';
 import { QUANDRIX_G_NOUN_RULES, QUANDRIX_G_TARGET_NOUN_RULES } from './quandrix-g';
 import { RANDOM_OPPONENT_NOUN_RULES } from './random-opponent';
+import { SACRIFICE_COUNTED_NOUN_RULES } from './sacrifice-counted';
 import { SAME_CONTROLLER_TARGET_NOUN_RULES } from './same-controller-target';
 import { SAME_NAME_NOUN_RULES, SAME_NAME_TOKENS_NOUN_RULES } from './same-name';
 import { SPELL_OR_CREATURE_NOUN_RULES } from './spell-or-creature';
@@ -1818,6 +1819,8 @@ export const NOUN_RULES = [
   ...CREATURES_NAMED_NOUN_RULES,
   // Legate Lanius: "a tenth of the creatures they control of their choice, rounded up".
   ...FRACTION_OF_OWN_NOUN_RULES,
+  // Ravenous Rotbelly: "up to three Zombies" and "that many creatures" as what a player sacrifices.
+  ...SACRIFICE_COUNTED_NOUN_RULES,
   // Stage P34 (D-152): "each other opponent" and "each of up to two other targets".
   ...DRAGON_NOUN_RULES,
   // Special Move: "any other target", the second target of a bite.
