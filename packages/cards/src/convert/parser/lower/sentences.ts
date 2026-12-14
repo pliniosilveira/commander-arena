@@ -357,10 +357,16 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
     noteMoved(lowered.value, ctx);
     noteExiledOwnGraveyards(clause, lowered.value, ctx);
     // Issue 104: the card the player chose from their graveyard and exiled is "that card" of the clause after it.
+    // Hour of Eternity (CR 608.2c): the cards "Exile X target creature cards from your graveyard" exiled are "that card" of the clause after it, one at a time.
     ctx.chosenExiled =
-      clause.verb === 'exileChosenCard' &&
-      lowered.value.length === 1 &&
-      lowered.value[0]?.kind === 'moveToZone';
+      (clause.verb === 'exileChosenCard' &&
+        lowered.value.length === 1 &&
+        lowered.value[0]?.kind === 'moveToZone') ||
+      (clause.args.objects?.kind === 'noun' &&
+        clause.args.objects.rule === 'noun.x-target-graveyard-cards' &&
+        clause.verb === 'exile' &&
+        lowered.value.length === 1 &&
+        lowered.value[0]?.kind === 'exile');
     noteCreated(lowered.value, ctx);
     noteMadeToken(clause, lowered.value, ctx);
     // D-411: "them" of a choice from among the cards milled: the clause before it was one mill of the controller's own library.

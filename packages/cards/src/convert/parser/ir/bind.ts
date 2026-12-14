@@ -1259,6 +1259,29 @@ class Binder {
         },
       });
     }
+    // Hour of Eternity (CR 608.2c, 400.7j): "Exile X target creature cards from your graveyard. For each card exiled this way, create a token that's a copy of that card": "that card" is
+    // each card the exile moved, one at a time, which the engine names `moved` (the target slot itself is plural, so no pronoun of one card binds to it).
+    if (
+      clause.verb === 'exile' &&
+      clause.args.objects?.kind === 'noun' &&
+      clause.args.objects.rule === 'noun.x-target-graveyard-cards'
+    ) {
+      this.antecedents.push({
+        kind: 'object',
+        thatCardOnly: true,
+        noun: {
+          kind: 'noun',
+          det: 'a',
+          filter: { raw: 'card' },
+          upTo: false,
+          plural: false,
+          other: false,
+          span: clause.span,
+          rule: clause.rule,
+          ref: 'moved',
+        },
+      });
+    }
     if (clause.verb === 'exileChosenCard') {
       this.antecedents.push({
         kind: 'object',
