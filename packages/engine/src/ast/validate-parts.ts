@@ -3496,6 +3496,7 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'differentNamesAmong':
     case 'differentPowersAmong':
     case 'creatureTypesAmong':
+    case 'basicLandTypesAmong':
     case 'greatestSharedCreatureType':
     case 'colorsAmong':
     case 'opponentsWithMore':
@@ -3903,6 +3904,33 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
             out,
             `${path}.filter`,
             'creatureTypesAmong cannot read the combat, the source power, power or toughness',
+          );
+        }
+      }
+      break;
+    case 'basicLandTypesAmong':
+      // CR 205.3i (Domain): the distinct basic land types among the battlefield permanents a filter matches; no combat, source power, power or toughness is read.
+      if (a.filter === undefined || a.filter === null) {
+        issue(out, `${path}.filter`, 'basicLandTypesAmong needs a filter');
+      } else {
+        checkFilter(a.filter, `${path}.filter`, out);
+        if (filterSome(a.filter, (f) => f.zone !== undefined && f.zone !== 'battlefield')) {
+          issue(
+            out,
+            `${path}.filter.zone`,
+            'basicLandTypesAmong counts the basic land types of permanents on the battlefield',
+          );
+        }
+        if (
+          filterSome(
+            a.filter,
+            (f) => readsCombatOrSource(f) || f.power !== undefined || f.toughness !== undefined,
+          )
+        ) {
+          issue(
+            out,
+            `${path}.filter`,
+            'basicLandTypesAmong cannot read the combat, the source power, power or toughness',
           );
         }
       }

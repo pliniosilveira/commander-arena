@@ -394,6 +394,12 @@ export type Amount =
    */
   | { readonly kind: 'creatureTypesAmong'; readonly filter: ObjectFilter }
   /**
+   * "Domain: ... for each basic land type among lands you control" (Leyline Binding, Radha's Firebrand; CR 205.3i, 207.2c): how many of the five basic land types (Plains, Island, Swamp,
+   * Mountain, Forest) the battlefield permanents `filter` matches have between them, each counted once however many have it, as the permanents have them now (layers 1 and 4). Other land
+   * types (Desert, Gate, ...) are not counted. The filter names the battlefield (or leaves it out) and reads no power, toughness, combat or source power.
+   */
+  | { readonly kind: 'basicLandTypesAmong'; readonly filter: ObjectFilter }
+  /**
    * "Target creature gets +X/+X, where X is the number of different kinds of counters among permanents you control" (Perrie, the Pulverizer), "copy it for each kind of counter among
    * permanents you control" (Storm of Forms; CR 122.1, 608.2c): how many distinct kinds of counter the battlefield permanents `filter` matches have between them, each counted once however
    * many permanents or counters have it, read as the effect resolves. The filter names the battlefield (or leaves it out) and reads no power, toughness, combat or source power.

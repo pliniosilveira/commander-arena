@@ -1693,6 +1693,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.for-each-creature-type': spell(
     (e) => `Target creature gets +1/+1 until end of turn ${e}.`,
   ),
+  // Domain (CR 205.3i): the count of the basic land types among the lands of a group.
+  'amount.for-each-basic-land-type': spell(
+    (e) => `Target creature gets +1/+1 until end of turn ${e}.`,
+  ),
   'amount.for-each-card-type-among-those-cards': permanent(
     (e) =>
       `Whenever one or more cards are put into your graveyard from your library, each opponent loses 1 life ${e}.`,

@@ -2900,6 +2900,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'differentPowersAmong',
     // CR 205.3m: "for each creature type among creatures you control" (Valiant Changeling).
     'creatureTypesAmong',
+    // CR 205.3i: "for each basic land type among lands you control" (Domain; `basicLandTypesAmong`).
+    'basicLandTypesAmong',
     // CR 122.1: "the number of different kinds of counters among permanents you control" (Perrie, the Pulverizer; `counterKindsAmong`).
     'counterKindsAmong',
     // CR 122.1: "the same number of each kind of counter" in the body of a `forEachCounterKind` (Denry Klin).
@@ -4985,6 +4987,8 @@ export const AMOUNT_KINDS = [
   'differentPowersAmong',
   /** "For each creature type among creatures you control" (CR 205.3m): the engine's `creatureTypesAmong`. */
   'creatureTypesAmong',
+  /** "For each basic land type among lands you control" (CR 205.3i, Domain): the engine's `basicLandTypesAmong`. */
+  'basicLandTypesAmong',
   /** "The number of different kinds of counters among permanents you control" (CR 122.1, Perrie, the Pulverizer): the engine's `counterKindsAmong`. */
   'counterKindsAmong',
   /** "The same number of each kind of counter" (CR 122.1, Denry Klin): the engine's `eachKindCount`, in the body of a `forEachCounterKind`. */
