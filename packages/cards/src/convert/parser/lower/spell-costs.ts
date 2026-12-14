@@ -12,7 +12,9 @@
 import {
   type Ability,
   type AlternativeCost,
+  type Condition,
   type Cost,
+  type ObjectFilter,
   SUPPORTED_FEATURES,
 } from '@commander-arena/engine';
 import type { IrAbility, IrCondition, IrCost, IrKeyword } from '../ir/types';
@@ -315,6 +317,44 @@ function lowerLifeAlternative(
 }
 
 /**
+ * "You may pay 1 life and exile a blue card from your hand rather than pay ~'s mana cost." (Force of Will, CR 118.9, 118.3, 601.2b), "If it's not your turn, you may exile a blue card from
+ * your hand rather than pay ~'s mana cost." (Force of Negation): the engine's alternative cost `payLife` (with life) or `payMana` ({0}) with the filter of the card exiled from the hand.
+ */
+function lowerExileHandAlternative(
+  ability: Static,
+  effect: Extract<IrAbility, { kind: 'static' }>['statement']['effects'][number] & {
+    kind: 'exileHandAlternative';
+  },
+): LowerResult<FaceCosts> {
+  const life = effect.life;
+  if (life !== undefined && (!Number.isSafeInteger(life) || life < 1)) return failure(ability);
+  const blocked = missingFeatures([
+    life === undefined ? 'castAlternative:payMana' : 'castAlternative:payLife',
+    'cost:exileFromHand',
+    'cost:mana',
+    ...(effect.notYourTurn === true ? ['condition:yourTurn' as const] : []),
+  ]);
+  if (blocked.length > 0) return failure(ability, blocked);
+  const letter = { white: 'W', blue: 'U', black: 'B', red: 'R', green: 'G' }[effect.color];
+  if (letter === undefined) return failure(ability);
+  const exileFromHand = { colors: [letter], zone: 'hand', card: true } as ObjectFilter;
+  const cost = [{ kind: 'mana' as const, symbols: ['0'] }];
+  const condition: Condition | undefined =
+    effect.notYourTurn === true ? { kind: 'not', term: { kind: 'yourTurn' } } : undefined;
+  const entry: AlternativeCost =
+    life === undefined
+      ? { kind: 'payMana', cost, exileFromHand, ...(condition === undefined ? {} : { condition }) }
+      : {
+          kind: 'payLife',
+          cost,
+          life,
+          exileFromHand,
+          ...(condition === undefined ? {} : { condition }),
+        };
+  return { ok: true, value: { ...NONE, alternativeCosts: [entry] }, rule: ability.rule };
+}
+
+/**
  * "You may pay {1}{B} rather than pay ~'s mana cost." (Baleful Mastery, CR 118.9, 601.2b, 601.2f): the engine's alternative cost `payMana`: the mana is paid in place of the mana cost, with
  * no other effect on the spell. The mana is plain (no X, no hybrid), as for the named alternative costs.
  */
@@ -499,6 +539,7 @@ export function lowerSpellCosts(ability: Static): SpellCostLowering | null {
   if (effect.kind === 'freeCast') return lowerFree(ability, effect.condition);
   if (effect.kind === 'lifeAlternative') return lowerLifeAlternative(ability, effect);
   if (effect.kind === 'manaAlternative') return lowerManaAlternative(ability, effect);
+  if (effect.kind === 'exileHandAlternative') return lowerExileHandAlternative(ability, effect);
   if (effect.kind === 'tapAlternative') return lowerTapAlternative(ability, effect);
   if (effect.kind === 'graveyardSacrificeAlternative') {
     return lowerGraveyardSacrificeAlternative(ability, effect);

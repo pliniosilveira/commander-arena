@@ -11,7 +11,14 @@ import { isNamedAlternative } from '../../game/alt-cost';
 import { midPossessiveOf, possessiveOf, seatNameOf } from '../../game/seat-name';
 import { canPassTurn } from '../../policy/should-stop';
 import { STEP_LABELS } from '../format';
-import { hasActivation, hasSpecialAction, type MenuItem, manaAction, menuItems } from './abilities';
+import {
+  hasActivation,
+  hasHandManaAbility,
+  hasSpecialAction,
+  type MenuItem,
+  manaAction,
+  menuItems,
+} from './abilities';
 import { castAction } from './flashback';
 import { castPlayOptions, playAction } from './layouts';
 import { type Index, nameOf } from './lookup';
@@ -106,6 +113,8 @@ export function clickOutcome(
   if (
     hasActivation(decision, id) ||
     hasSpecialAction(decision, id) ||
+    // CR 113.6b (Simian Spirit Guide): a card in the hand with a mana ability that works from there: using it exiles the card, so it is asked about, never done by a click that casts.
+    hasHandManaAbility(decision, id, index) ||
     castPlayOptions(decision, id).length > 1 ||
     namedAlternativeOnly(decision, id)
   ) {
@@ -121,7 +130,8 @@ export function clickOutcome(
     // asked about even when it is the only thing to do: it costs the card or its place, and a stray
     // tap, for example on the opponent's turn when the card cannot be cast, must not use it.
     const fromCardZone =
-      only.action.kind === 'activate' && (card?.zone === 'hand' || card?.zone === 'graveyard');
+      (only.action.kind === 'activate' && (card?.zone === 'hand' || card?.zone === 'graveyard')) ||
+      (only.action.kind === 'activateAbility' && card?.zone === 'hand');
     return more.length === 0 &&
       !namedAlternativeOnly(decision, id) &&
       !hasSpecialAction(decision, id) &&

@@ -90,6 +90,7 @@ import {
   copyCandidates,
   copyPairOthers,
 } from './enters-copy';
+import { entersDiscardCandidates, entersDiscardDecision, entersDiscardOf } from './enters-discard';
 import { entersExileCandidates, entersExileDecision, entersExileOf } from './enters-exile';
 import {
   addCounterMaps,
@@ -191,6 +192,11 @@ export interface MoveRequest {
    * permanent enters (none when no card matched). Absent means "not asked yet". Ignored for a permanent without that ability.
    */
   readonly entersExiled?: readonly ObjectId[];
+  /**
+   * The controller's answer to "If this artifact would enter, you may discard a land card instead" (`asEntersDiscard`, Mox Diamond, CR 614.12, 701.9), once asked: the card they discarded
+   * (the discard is already done), or none, and the permanent is put into its owner's graveyard instead. Absent means "not asked yet". Ignored for a permanent without that ability.
+   */
+  readonly entersDiscarded?: readonly ObjectId[];
   /** Set by `moveObject` itself: the exiled cards `entersExiled` became (new objects in exile), which the permanent that enters remembers as exiled with it (`GameObject.linkedExile`). */
   readonly exiledLinked?: readonly ObjectId[];
   /** Set by `moveObject` itself: how many counters came off the permanents of `entersRemoved`, which the permanent's `countersRemovedAsEntered` counters read. */
@@ -321,9 +327,18 @@ function recordLki(
       ? [{ id, controller: controllerOf(state, attachment) }]
       : [];
   });
+  // CR 113.7a, 301.5, 603.10a: the Equipment attached to it now, for "if it was equipped".
+  const equipment = state.battlefield.flatMap((id) => {
+    const attachment = state.objects[id];
+    return attachment?.attachedTo === obj.id &&
+      derive(state, attachment).subtypes.includes('Equipment')
+      ? [{ id, controller: controllerOf(state, attachment) }]
+      : [];
+  });
   const info: LastKnownInfo = {
     ...(departedTogether === undefined ? {} : { departedTogether }),
     ...(auras.length === 0 ? {} : { auras }),
+    ...(equipment.length === 0 ? {} : { equipment }),
     ...(attachments.length === 0 ? {} : { attachments }),
     // CR 113.7a: what it was just before it left, including who controlled it then (a control-changing effect, CR 613.1b, is not kept).
     object: { ...obj, controller: controllerOf(state, obj) },
@@ -1023,6 +1038,29 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
         sourceInfo(state, old.id)?.name ?? '',
       ),
     };
+  }
+
+  // Mox Diamond (CR 614.1a, 614.12, 701.9): "If this artifact would enter, you may discard a land card instead. If you do, put this artifact onto the battlefield. If you don't, put it
+  // into its owner's graveyard.": the controller chooses before the permanent is on the battlefield, so the question is asked while it is still where it was. With no card to discard it goes
+  // to the graveyard without a question; the discard itself was done as the answer was taken.
+  const discardFilter = entersDiscardOf(faceAbilities);
+  if (discardFilter !== null && to === 'battlefield') {
+    if (request.entersDiscarded === undefined) {
+      const legal = entersDiscardCandidates(before, enterController, discardFilter, old.id);
+      if (legal.length === 0) return moveObject(state, { ...request, entersDiscarded: [] });
+      return {
+        kind: 'needsDecision',
+        decision: entersDiscardDecision(
+          enterController,
+          old.id,
+          legal,
+          sourceInfo(state, old.id)?.name ?? '',
+        ),
+      };
+    }
+    if (request.entersDiscarded.length === 0) {
+      return moveObject(state, { object: old.id, to: 'graveyard', toSeat: old.owner });
+    }
   }
 
   // --- Commit.

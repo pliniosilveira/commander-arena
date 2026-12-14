@@ -423,7 +423,7 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
     case 'countersDouble':
       // CR 614.1a, 122.6: the permanents whose counters of one kind are doubled.
       checkEnteringFilter(r.what, `${path}.what`, out);
-      if (typeof r.counter !== 'string' || r.counter === '') {
+      if (r.counter !== undefined && (typeof r.counter !== 'string' || r.counter === '')) {
         issue(out, `${path}.counter`, 'counter name must be non-empty');
       }
       return true;
@@ -999,9 +999,21 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
     case 'cantCastThis':
       // The condition (checked with the ability) says when; without one the card could never be cast.
       return true;
-    case 'opponentsCantCastOnYourTurn':
-      // D-179: no parameters; an optional condition is read when a spell is cast.
+    case 'opponentsCantCastOnYourTurn': {
+      // D-179: an optional condition is read when a spell is cast. Grand Abolisher: the card types whose abilities the opponents can't activate either.
+      const types = (s as { activateAbilitiesOf?: unknown }).activateAbilitiesOf;
+      if (
+        types !== undefined &&
+        (!Array.isArray(types) || types.length === 0 || !types.every((t) => isOneOf(t, CARD_TYPES)))
+      ) {
+        issue(
+          out,
+          `${path}.activateAbilitiesOf`,
+          'activateAbilitiesOf is a non-empty list of card types',
+        );
+      }
       return true;
+    }
     default:
       return false;
   }

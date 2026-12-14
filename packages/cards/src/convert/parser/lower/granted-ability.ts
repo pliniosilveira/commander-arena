@@ -1,10 +1,11 @@
 /** A resolving spell gives a target creature an activated or triggered ability until end of turn. */
+import type { Ability } from '@commander-arena/engine';
 import type { IrClause, IrQuotedAbility } from '../ir/types';
 import { arg, type Effects, eachObject, failure, operand } from './clauses';
 import { missingFeatures } from './features';
 import { objectSelectorOf } from './nouns';
 import { lowerQuotedGrantedAbility, lowerQuotedGrantedManaAbility } from './quoted-ability';
-import type { Lowering } from './types';
+import type { Lowering, LowerResult } from './types';
 
 export const GRANT_ABILITY: Lowering<IrClause, Effects> = {
   head: 'grantAbility',
@@ -49,14 +50,27 @@ export const GRANT_ABILITY_PERMANENTLY: Lowering<IrClause, Effects> = {
   lower(clause, ctx) {
     const quoted = arg(clause, 'ability');
     if (quoted?.kind !== 'quoted') return failure(clause);
-    const ability = lowerQuotedGrantedAbility(quoted as IrQuotedAbility, clause, ctx, ['creature']);
+    // "~ gains \"{T}: Add {C}.\"" (Urza's Saga, CR 611.2a, 613.1f): "~" is the permanent with the ability, so its types are the face's; "it" is a permanent an earlier sentence named.
+    const what = operand(clause, 'objects');
+    const itself = what?.kind === 'noun' && (what.det === 'self' || what.ref === 'self');
+    const types = itself ? ctx.faceTypes : ['creature'];
+    const inner = (quoted as IrQuotedAbility).ability;
+    // A mana ability (CR 605.1a) is lowered as such; any other activated ability, or a triggered one, as the ability of a permanent.
+    const mana =
+      inner.kind === 'activated'
+        ? lowerQuotedGrantedManaAbility(quoted as IrQuotedAbility, clause, types, ctx)
+        : null;
+    const ability: LowerResult<Ability> =
+      mana?.ok === true
+        ? mana
+        : lowerQuotedGrantedAbility(quoted as IrQuotedAbility, clause, ctx, types);
     if (!ability.ok) return ability;
-    if (ability.value.kind !== 'triggered') return failure(clause);
     // "You may exile ~. If you do, it gains \"Whenever ..., if ~ is exiled, ...\"" (Cosima, CR 400.7, 613.1f): "it" is the card the exile of ~ moved, a new object in exile (the engine's
     // `moved`), which the ability that works from exile is given to. Read only for an ability of that kind (the engine gives one that works from exile to a card in exile only).
-    const what = operand(clause, 'objects');
-    if (ctx.selfMoved && what?.kind === 'noun' && (what.det === 'self' || what.ref === 'self')) {
-      if (ability.value.functionsIn !== 'exile') return failure(clause);
+    if (ctx.selfMoved && itself) {
+      if (ability.value.kind !== 'triggered' || ability.value.functionsIn !== 'exile') {
+        return failure(clause);
+      }
       const blocked = missingFeatures(['selector:moved', 'ability:functionsInExile']);
       if (blocked.length > 0) return failure(clause, blocked);
       return {

@@ -130,6 +130,7 @@ export function checkStaticSubject(
             f.enchantedByOther !== undefined ||
             f.hasAttached !== undefined ||
             f.enchantedByYou === true ||
+            f.enchantedOrEquipped === true ||
             // Umbra Mystic: a host named only by who controls it needs no view of it (`readsOnlyController`).
             (f.attachedTo?.kind === 'matching' && !readsOnlyController(f.attachedTo.filter)),
         )

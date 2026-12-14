@@ -24,7 +24,7 @@ Every limit under "Deferred engine features" and "Deferred grammar" is refused o
 - **Cockatrice `.cod` import** (low priority): pasted text only.
 - **XMage scenarios** (removed; see the git history): eighteen scenarios to port as our own tests; none is ported.
 - **Aetherspouts**: an owner whose whole library is only the cards just placed gets one top arrangement.
-- **Living Lore**: the as-enters exile is asked only for permanent spells, not for token copies, clones or lands; one dead in the same combat still offers its sacrifice.
+- **Living Lore**: the as-enters exile is asked only for permanent spells, not for token copies, clones or lands; one dead in the same combat still offers its sacrifice. Mox Diamond's discard skips token copies too.
 
 ## Known rules deviations
 
@@ -142,7 +142,7 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.
 
 - **Lose-control trigger.** "When you lose control of ~" fires on a control change on the battlefield only (unverified: no CR text). The AI picks the first opponent for the hand-over.
-- **Sneak on a creature.** Sneak is built for instants and sorceries only; a creature spell cast for its sneak cost enters tapped and attacking the returned creature's target, which is not built, so `validateCard` refuses it.
+- **Sneak on a creature.** Sneak is built for instants and sorceries only; `validateCard` refuses it on a creature spell (the attack target of a sneaked creature is not built).
 - Waterbend (CR 701.67): a spell's affordability check counts every untapped artifact and creature, so a spell can be offered that the cap of N taps cannot pay; "whenever you waterbend" (CR 701.67c) is not run.
 - "Before attackers are declared" (Loyal Retainers) is read from the step: a main phase after combat counts as after it, and a skipped combat leaves main 2 as after.
 - "Whenever that creature attacks the monarch this turn" and "When the creature an opponent controls dies this turn, if ..." are read only after one target slot of the matching creature; `attackedPlayerHasDesignation` serves only an attack at a player.
@@ -296,7 +296,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Protection from a color applies its prevention before the other prevention effects of a damage event; CR 616.1 lets the affected player choose the order.
 - Protection from a quality other than colors, card types, creature types, mana values, multicolored and everything is not read.
 - "Target player adds one mana of any color": mana that a spell or ability adds to another player's pool carries no restriction or rider.
-- Granting a static ability for good: only "You can't lose the game" and "your opponents can't win the game"; another static ability, a quoted activated or triggered ability, or a duration ("until end of turn") is not built.
+- Granting a static ability for good: only "You can't lose the game" and "your opponents can't win the game"; another static ability or a duration ("until end of turn") is not built.
 - A sentence that follows a quoted ability in the same ability is not read, except an "Activate ..." or "This ability costs ..." restriction.
 - Backup: a creature with a static ability or a keyword with a parameter printed below the Backup keyword is not supported.
 - "Total mana value" look: the AI takes the cards greedily within the limit; it does not search for the best subset.

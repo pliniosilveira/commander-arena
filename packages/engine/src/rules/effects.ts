@@ -49,6 +49,7 @@ import { runArrange, runArrangeMoved, runPutOnTop } from './arrange';
 import { runAssignControl } from './assign-control';
 import { runAssimilate } from './assimilate';
 import { attachEntered, attachObject, attachToPlayer, canEnchantPlayer, unattach } from './attach';
+import { runChooseAttach } from './attach-choice';
 import { pickRandom, runAttackRandomOpponent } from './attack-random-opponent';
 import { entryAttachment, runAuraEntry, withAsAuraEntries, withAuraEntries } from './aura-entry';
 import { runBecomeAura } from './become-aura';
@@ -202,6 +203,7 @@ import { runNextSpellModifier } from './next-spell';
 import { runNextSpellPayLife } from './next-spell-life';
 import { runArrangeOwnerPlaced, runOwnerLibraryChoice } from './owner-library-choice';
 import { partyInstruction, runChooseParty } from './party-choice';
+import { runPayLifeOrPutOnTop } from './pay-or-top';
 import { phaseOut } from './phasing';
 import { runPileSeparate, startPileSeparate } from './pile-separate';
 import { runYouCantAttackPlayers, runYouCantSacrifice } from './player-bans';
@@ -598,6 +600,7 @@ export function runInstruction(
   if (instruction.kind === 'chooseParty') return runChooseParty(state, res, instruction);
   if (instruction.kind === 'chooseMove') return runChooseMove(state, res, instruction);
   if (instruction.kind === 'chooseTap') return runChooseTap(state, res, instruction);
+  if (instruction.kind === 'chooseAttach') return runChooseAttach(state, res, instruction);
   if (instruction.kind === 'chooseEach') return runChooseEach(state, res, instruction);
   if (instruction.kind === 'warpReveal') return runWarpReveal(state, res, instruction);
   if (instruction.kind === 'proliferate') return runProliferate(state, res, instruction, flow);
@@ -929,6 +932,7 @@ export function runInstruction(
       ...(res.entersDevour === undefined ? {} : { entersDevour: res.entersDevour }),
       ...(res.entersRemoved === undefined ? {} : { entersRemoved: res.entersRemoved }),
       ...(res.entersExiled === undefined ? {} : { entersExiled: res.entersExiled }),
+      ...(res.entersDiscarded === undefined ? {} : { entersDiscarded: res.entersDiscarded }),
       ...(res.entersRiot === undefined ? {} : { entersRiot: res.entersRiot }),
       ...(res.entersRevealed === undefined ? {} : { entersRevealed: res.entersRevealed }),
       // "Under its owner's control" or "under your control" (CR 110.2): that seat takes the permanent.
@@ -2616,7 +2620,12 @@ function runEffect(
                     effect.cost,
                     countMatching(state, effect.xIsCount, { ...ctx, controller: seat }),
                   )
-                : costWithEnergyAmounts(state, effect.cost, ctx, targets);
+                : effect.xAmount !== undefined
+                  ? costWithHandSizeX(
+                      effect.cost,
+                      Math.max(0, amountOf(state, effect.xAmount, ctx, targets)),
+                    )
+                  : costWithEnergyAmounts(state, effect.cost, ctx, targets);
           if (cost === null) return [];
           // Indulgent Tormentor (CR 118.12a): the other costs the player may pay, worked out as the first is.
           const orCosts = (effect.orCosts ?? []).map((alt) =>
@@ -3087,6 +3096,18 @@ function runEffect(
           .flatMap((id) =>
             body.map((each) => ({ kind: 'effect' as const, effect: each, moved: [id] })),
           ),
+      );
+    }
+    case 'forEachObject': {
+      // CR 608.2c, 701.3a (Inventory Management): "For each Aura and Equipment you control, ...": the objects are read as the instruction comes up, then the effect is done once for each
+      // (an object that has left by then is no longer on the battlefield, so the attach does nothing), with `moved` naming only that one.
+      const body = effect.effect.kind === 'sequence' ? effect.effect.effects : [effect.effect];
+      return done(
+        state,
+        [],
+        resolveObjects(state, effect.objects, ctx, targets).flatMap((id) =>
+          body.map((each) => ({ kind: 'effect' as const, effect: each, moved: [id] })),
+        ),
       );
     }
     case 'forEachCounterKind': {
@@ -5340,6 +5361,37 @@ function runEffect(
           return done(state);
         }
       }
+      // CR 303.4f, 303.4g, 111.2 (Three Dog, Galaxy News DJ): "for each other attacking creature you control, create a token that's a copy of that Aura attached to that creature": one token for
+      // each permanent the selector names, in that order, entering attached to it; a permanent the token could not legally be attached to gets none (CR 303.4i).
+      if (effect.attachToEach !== undefined) {
+        const hosts = resolveObjects(state, effect.attachToEach, ctx, targets);
+        for (const host of hosts) {
+          for (const seat of creators) {
+            if (!auraTokenCanEnterAttached(next, seat, described, host)) continue;
+            const made = makeSettled(
+              next,
+              res,
+              seat,
+              [{ definition, count, original: true }],
+              effect.tapped === true,
+              flow,
+              false,
+              host,
+            );
+            if (made.kind === 'asked') return asking(state, made);
+            next = made.state;
+            events.push(...made.events);
+            front.push(...made.front);
+            created = [...created, ...made.created];
+          }
+        }
+        return {
+          ...done(next, events, front),
+          lastMoved: created,
+          createdTokens: [...(res.createdTokens ?? []), ...created],
+          performed: created.length,
+        };
+      }
       for (const seat of creators) {
         // D-221 (CR 616.1): the replacement effects of the creation are settled with the creator's answers; then the tokens are made, those that ask (D-185:
         // a choice, riot, devour, a land copy's question) one instruction each.
@@ -6501,6 +6553,10 @@ function runEffect(
       // CR 608.2d, 402.3 (Extract Brain, Silent-Blade Oni): a player chooses cards of their hand, or the whole hand is looked at; the cards are `moved` (rules/hand-cards.ts).
       return startHandCards(state, effect, ctx, targets);
 
+    case 'payLifeOrPutOnTop':
+      // CR 118.1, 119.4, 401.4 (Sylvan Library): for each card chosen, the controller pays the life or the card goes on top of its owner's library (rules/pay-or-top.ts).
+      return runPayLifeOrPutOnTop(state, effect, ctx, targets);
+
     case 'opponentChoosesCard':
       // CR 608.2d (D-660): an opponent chooses one of the cards moved; the others are `moved` afterwards (rules/choose-aside.ts).
       return startOpponentChoosesCard(state, res, effect, ctx);
@@ -6610,6 +6666,17 @@ function runEffect(
       }
       // D-206 (CR 701.3b): "you may attach it to target creature you control. If you do, ...": it was done when something was attached.
       return { ...done(next, events), performed: attached };
+    }
+
+    case 'attachChosen': {
+      // CR 701.3, 608.2d (Cass, Hand of Vengeance): "attach any number of Equipment that were attached to it to that creature": the controller chooses, as the effect runs, among what could be attached.
+      const hostId = resolveObjects(state, effect.to, ctx, targets)[0];
+      if (hostId === undefined || state.objects[hostId]?.zone !== 'battlefield') return done(state);
+      return done(
+        state,
+        [],
+        [{ kind: 'chooseAttach' as const, filter: effect.filter, host: hostId, chosen: null }],
+      );
     }
 
     case 'attachToRandomOpponent': {

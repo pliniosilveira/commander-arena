@@ -342,7 +342,9 @@ function walkEffect(
         `${path}.cost`,
         out,
         ['mana', 'payLife', 'discard', 'energy', 'energyAmount', 'sacrifice'],
-        effect.xIsHandSize === true || effect.xIsCount !== undefined,
+        effect.xIsHandSize === true ||
+          effect.xIsCount !== undefined ||
+          effect.xAmount !== undefined,
       );
       // CR 701.21a, 118.12a (Gitrog Monster): "unless you sacrifice a land" is paid as Ward—Sacrifice is.
       unlessSacrificeIssues(effect.cost, `${path}.cost`, out);
@@ -497,10 +499,11 @@ function walkEffect(
           effect.attachTo !== undefined,
         );
         if (a.kind === 'static' && 'subject' in a.static && a.static.subject.kind === 'attached') {
-          if (!def.subtypes.includes('Equipment')) {
+          // CR 303.4, 301.5: what an Equipment or an Aura (Preston Garvey's Settlement token) gives to the permanent it is attached to.
+          if (!def.subtypes.includes('Equipment') && !def.subtypes.includes('Aura')) {
             out.push({
               path: `${path}.token.definition.abilities[${i}]`,
-              message: 'only an Equipment token can have an "attached" static ability',
+              message: 'only an Equipment or an Aura token can have an "attached" static ability',
             });
           }
         }

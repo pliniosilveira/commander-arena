@@ -145,6 +145,26 @@ export function checkDelayedTrigger(
   if (kind === 'unlessPays') {
     const unless = inner as Extract<Effect, { kind: 'unlessPays' }>;
     const sacrifice = unless.effect;
+    // Pact of Negation (CR 603.7, 118.12a, 104.3a): "At the beginning of your next upkeep, pay {3}{U}{U}. If you don't, you lose the game.": its controller pays a mana cost or loses the game.
+    if (kindOf(sacrifice) === 'loseGame') {
+      const loses = sacrifice as Extract<Effect, { kind: 'loseGame' }>;
+      if (
+        loses.player?.kind !== 'you' ||
+        unless.player?.kind !== 'you' ||
+        unless.optional !== undefined ||
+        unless.upkeep !== undefined ||
+        !Array.isArray(unless.cost) ||
+        unless.cost.length === 0 ||
+        !unless.cost.every((c) => c?.kind === 'mana')
+      ) {
+        issue(
+          out,
+          `${path}.effect`,
+          'a delayed payment or loss of the game has its controller pay a mana cost or lose the game',
+        );
+      }
+      return;
+    }
     const payable = (c: Cost | undefined): boolean =>
       c?.kind === 'mana' ||
       c?.kind === 'energy' ||
@@ -329,11 +349,20 @@ export function checkDelayedTrigger(
       times !== null &&
       times.kind === 'manaSpent' &&
       times.of !== undefined;
-    if (mana?.kind !== 'fixed' || !(spentOnTarget || (isCount(times) && times >= 1))) {
+    // Mana Drain (CR 603.7c, 202.3): or the mana value of the spell the ability targets, fixed as the ability is created.
+    const valueOfTarget =
+      typeof times === 'object' &&
+      times !== null &&
+      times.kind === 'manaValueOf' &&
+      kindOf(times.of) === 'target';
+    if (
+      mana?.kind !== 'fixed' ||
+      !(spentOnTarget || valueOfTarget || (isCount(times) && times >= 1))
+    ) {
       issue(
         out,
         `${path}.effect.mana`,
-        'a delayed mana effect adds fixed mana a number of times, a number or the mana spent on the spell it targets',
+        'a delayed mana effect adds fixed mana a number of times, a number, the mana spent on the spell it targets or its mana value',
       );
     }
     if (e.at?.step !== 'nextMain' && e.at?.whose !== 'you') {

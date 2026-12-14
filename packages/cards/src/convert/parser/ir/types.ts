@@ -608,6 +608,8 @@ export interface IrFilter {
   readonly firstOfTypeThisTurn?: true;
   /** "target spell with mana value X" (Kozilek, the Great Distortion): X is the mana value of the card the cost of the same ability discards; the lowering of the counter reads it only with that cost. */
   readonly manaValueOfDiscarded?: true;
+  /** "with mana cost {0} or {1}" (Urza's Saga, CR 202.1, 107.4a): the card's mana cost is one of these, symbol for symbol, so a card with no mana cost is none of them (the engine's `manaCostOneOf`). */
+  readonly manaCostOneOf?: readonly (readonly string[])[];
   /** "with an even mana value" (Desecrate Reality, CR 202.3): the mana value is odd or even (the engine's `manaValueParity`; zero is even). */
   readonly manaValueParity?: 'odd' | 'even';
   /** "that entered this turn" (group 4 of the Vraska deck, CR 400.7): a permanent that entered the battlefield during this turn (the engine's `enteredThisTurn`). */
@@ -652,12 +654,16 @@ export interface IrFilter {
         readonly types: readonly string[];
         readonly controller?: 'you' | 'opponent';
       };
+  /** "other than ¤" (Animal Friend, CR 113.6, 109.1): not the permanent that gives the quoted ability the count is in (the engine's `notGranter`). */
+  readonly notGranter?: true;
   /** "that aren't enchanted" (`false`), "that are enchanted" (`true`) (D-426, CR 303.4): the permanent has no Aura attached to it (or has one). */
   readonly enchanted?: boolean;
   /** "equipped creature", "equipped attacking creature you control" (Limit Break deck group 1, CR 301.5): the permanent has an Equipment attached to it (the engine's `equipped`). */
   readonly equipped?: true;
   /** "creatures you control with a Communicator attached to them" (Starfleet Communicator, CR 301.5, 303.4): the permanent has a permanent of this subtype attached to it (the engine's `hasAttached`). */
   readonly hasAttached?: string;
+  /** "it was enchanted or equipped" (Cass, Hand of Vengeance, CR 303.4, 301.5): the engine's `enchantedOrEquipped`. */
+  readonly enchantedOrEquipped?: true;
   /** "enchanted by an Aura you control" (D-647, CR 303.4e): the engine's `enchantedByYou`. */
   readonly enchantedByYou?: true;
   /** "with another Aura attached to it" (Daybreak Coronet, CR 303.4a, 702.5a): the engine's `enchantedByOther`. */
@@ -1135,6 +1141,8 @@ export type IrAmount =
   | { readonly kind: 'coinFlipsWon'; readonly span: Span }
   // Oona, Queen of the Fae (issue 138, CR 608.2c, 105.1): "for each card of the chosen color exiled this way", the cards the instruction before it exiled that have the color a "Choose a color" chose
   | { readonly kind: 'exiledOfChosenColor'; readonly span: Span }
+  // Vault 21: House Gambit (CR 202.3, 608.2c): "for each of those cards that has the same mana value as another card revealed this way"
+  | { readonly kind: 'sharingManaValueRevealed'; readonly span: Span }
   // D-654 (CR 603.10a, 113.7a): "for each Aura you controlled that was attached to it": the Auras of the controller that were attached to the permanent the trigger is about
   | { readonly kind: 'aurasAttachedToIt'; readonly span: Span }
   /** Number of cards selected for the spell's optional additional exile cost (D-575). */
@@ -1184,6 +1192,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'discardedThisWay'; readonly creature: boolean }
     // "If you discarded an instant or sorcery card this way" (D-358, CR 608.2c, 701.9): what a discard before it in the same text did
     | { readonly kind: 'discardedSpellThisWay' }
+    // "If you discarded the card with the greatest mana value among those cards or tied for greatest" (Cait, Cage Brawler, CR 202.3, 608.2c): what the discards before it in the same text did
+    | { readonly kind: 'discardedGreatestThisWay' }
     // "If it has greater power than ~" (Federation Fleet deck, group D, CR 208.1, 603.4): the power of the creature the trigger is about against the power of the permanent with the ability
     | { readonly kind: 'subjectGreaterPower' }
     // "If you put two or more +1/+1 counters on creatures this way" (Federation Fleet deck, group D, CR 122.6, 608.2c): what the counters an instruction before it in the same text put on creatures were
@@ -1218,6 +1228,8 @@ export interface IrCondition extends IrNode {
         readonly repeat?: true;
         /** "... or pays 3 life" (Indulgent Tormentor, CR 118.12a): the other cost the player may pay instead of `cost`. */
         readonly orCost?: readonly IrCost[];
+        /** "... pays {X}, where X is ~'s power" (Esper Sentinel, CR 107.3, 118.12a): the {X} of the cost is the power of the source; the engine's `unlessPays.xAmount`. */
+        readonly xIsSourcePower?: true;
       }
     // Craig Boone (CR 608.2d): "unless that creature's controller has ~ deal that much damage to them"; `who` is the player asked
     | { readonly kind: 'unlessDealsDamage'; readonly who: IrNoun }
@@ -1268,6 +1280,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'notPutWithThisAbility' }
     // "it wasn't cast" (Rapid Augmenter, CR 601.2a, 603.4): the intervening "if" of a trigger about another permanent that enters
     | { readonly kind: 'notCast' }
+    // "it was enchanted or equipped" (Cass, Hand of Vengeance, CR 303.4, 301.5, 603.4): the intervening "if" of a trigger about a permanent that left the battlefield
+    | { readonly kind: 'wasAttached'; readonly enchanted: boolean; readonly equipped: boolean }
     // "if that spell's mana cost or that ability's activation cost contains {X}" (Quandrix Unlimited deck group I, CR 107.3, 603.4): part of the events of the cast-or-activate trigger, read by its lowering
     | { readonly kind: 'costContainsX' }
     // "if one or more permanents were sacrificed to activate it" (Ashnod the Uncaring, CR 602.2b, 603.4): part of the event of the activation trigger, read by its lowering
@@ -1433,6 +1447,8 @@ export interface IrCondition extends IrNode {
         readonly kind: 'attachedCount';
         readonly attachment: IrFilter;
         readonly compare: IrComparison;
+        /** "two or more Equipment are attached to it" (Brass Knuckles, CR 301.5): the count is of what is attached to the permanent this one is attached to, this one included. */
+        readonly onHost?: true;
       }
     // "~ entered this turn" (D-427, CR 400.7): the permanent itself entered the battlefield this turn
     | { readonly kind: 'thisEnteredThisTurn' }
@@ -1747,6 +1763,8 @@ export type IrCost = IrNode &
     | { readonly kind: 'exileThis' }
     // "Exile this card from your graveyard" marks the activated ability as functioning there.
     | { readonly kind: 'exileThisFromGraveyard' }
+    // "Exile this card from your hand" (Simian Spirit Guide, CR 113.6b, 118.3): the cost of a mana ability that works from the hand
+    | { readonly kind: 'exileThisFromHand' }
     // "Behold a Jace" (CR 701.4, D-151): as an additional cost of a spell, reveal a matching hand card or choose a matching permanent.
     // `handOnly` ("reveal a colorless creature card from your hand", Calamity of the Titans, CR 701.20a): a card of the hand only, remembered by the spell.
     | { readonly kind: 'behold'; readonly what: IrNoun; readonly handOnly?: true }
@@ -2155,6 +2173,8 @@ export interface IrToken extends IrNode {
   readonly attacking?: true;
   /** "The token has enchant creature" (issue 89, CR 702.5a): an Aura token that enchants a creature. */
   readonly enchantsCreature?: true;
+  /** The Aura token enchants a land (Preston Garvey: "It has enchant land and ..."), CR 303.4a. */
+  readonly enchantsLand?: true;
   readonly count: IrAmount;
   /**
    * Set by bind() on a token made one at a time ("create a 2/2 red Dwarf creature token"; stage P48, D-205): the name later words use for it ("that token",
@@ -2363,9 +2383,10 @@ export interface IrSentence extends IrNode {
   readonly reflexive?: true;
   /**
    * "When they do, ..." (Yes Man, Personal Securitron, CR 603.12): `reflexive`, said of the player an instruction acted on ("Target opponent gains control of ~.") instead of "you". The lowering
-   * reads it only after an instruction whose player is that one (a gain of control), and refuses it anywhere else.
+   * reads it only after an instruction whose player is that one (a gain of control), and refuses it anywhere else. `sacrificedAura` ("When you sacrifice an Aura this way, ..." after "you may pay {2} and
+   * sacrifice an Aura attached to ~", Three Dog, Galaxy News DJ): the lowering reads it only after an offer whose cost sacrifices an Aura.
    */
-  readonly reflexiveBy?: 'they';
+  readonly reflexiveBy?: 'they' | 'sacrificedAura';
   /**
    * "When you discard a nonland card this way, ..." (Federation Fleet deck, group D, CR 603.12, 608.2c): a reflexive triggered ability created when the discards of the instructions before it
    * in the same text discarded a card of the kind. Not `reflexive` ("When you do" asks whether a "you may" offer was taken): the lowering reads it alone, and refuses it where no discard came before.
@@ -2791,6 +2812,8 @@ export type IrStaticEffect =
   | { readonly kind: 'grantEquip'; readonly cost: IrCost }
   // Kotori, Pilot Prodigy (CR 702.122a, 613.1f): "have crew 2": the Crew ability a group of Vehicles is given (the engine's `grantKeyword` of `crew`).
   | { readonly kind: 'grantCrew'; readonly power: number }
+  // Hexing Squelcher (CR 702.21a, 613.1f): `have "Ward—Pay 2 life."`: the ward keyword a group is given, with its cost (the engine's `grantKeyword` of `ward`).
+  | { readonly kind: 'grantWard'; readonly cost: readonly IrCost[] }
   // Umbra Mystic (CR 702.89a, 613.1f): "Auras attached to permanents you control have umbra armor": the engine's `grantAbility` of the replacement `umbraArmor` to a group of Auras.
   | { readonly kind: 'grantUmbraArmor' }
   /**
@@ -2838,7 +2861,15 @@ export type IrStaticEffect =
   /** "Your devotion to each color and each combination of colors is increased by one." (Altar of the Pantheon, CR 700.5): the engine's `devotionBonus` of the controller. */
   | { readonly kind: 'devotionBonus'; readonly amount: number }
   /** "If this card is in your opening hand, you may begin the game with it on the battlefield." (CR 103.6): the engine's `beginGameOnBattlefield` of the card itself. */
-  | { readonly kind: 'beginGameOnBattlefield' }
+  | {
+      readonly kind: 'beginGameOnBattlefield';
+      /** "and you're not the starting player". */
+      readonly notStartingPlayer?: true;
+      /** "with a luck counter on it". */
+      readonly counter?: string;
+      /** "If you do, exile a card from your hand." */
+      readonly exileFromHand?: true;
+    }
   /**
    * "As long as ~ isn't on the battlefield, it's a 1/1 Insect creature in addition to its other types." (Death Toll deck, group C, Grist, the Hunger Tide; CR 604.3): the engine's
    * `creatureOffBattlefield` of the card itself. `subtypes` are the creature types as written (capitalised).
@@ -2946,6 +2977,13 @@ export type IrStaticEffect =
    * when the `condition` (read for the caster as the spell is cast) holds. The subject is `~`.
    */
   | { readonly kind: 'lifeAlternative'; readonly life: number; readonly condition?: IrCondition }
+  // Force of Will, Force of Negation (CR 118.9, 118.3, 601.2b): "You may pay 1 life and exile a blue card from your hand rather than pay ~'s mana cost", "If it's not your turn, you may exile a blue card from your hand rather than ...": the color of the card exiled from the hand, the life paid with it and whether the cost is only open on a turn that is not the caster's.
+  | {
+      readonly kind: 'exileHandAlternative';
+      readonly color: string;
+      readonly life?: number;
+      readonly notYourTurn?: true;
+    }
   /**
    * "You may pay {1}{B} rather than pay ~'s mana cost." (Baleful Mastery, CR 118.9, 601.2b): an alternative cost of the face that pays the mana `cost` (symbols without braces) instead of the
    * mana cost. The subject is `~`.
@@ -2974,6 +3012,11 @@ export type IrStaticEffect =
       readonly alsoLook?: true;
       /** "You may play lands and cast spells from the top of your library." (One with the Multiverse, CR 305.1, 601.3): also the permission to cast every spell from there. */
       readonly alsoCast?: true;
+      /**
+       * "You may play lands and cast spells from the top of your library. If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost." (Bolas's
+       * Citadel, CR 305.1, 601.3, 118.9, 119.4): also the permission to cast every spell from there, for that alternative cost only.
+       */
+      readonly alsoCastForLife?: true;
     }
   /** "You may play Forests from your graveyard.", "You may play lands from your graveyard." (Death Toll deck, group D, CR 305.1): `landType` is the basic land type named, none for any land. The subject is `you`. */
   | { readonly kind: 'playLandsFromGraveyard'; readonly landType?: string }
@@ -3574,7 +3617,8 @@ export type IrStaticEffect =
    * "Your opponents can't cast spells during your turn." (stage P37, D-180, CR 101.2, 604.1): no opponent of the controller of the permanent casts a
    * spell in a turn of that controller. The subject is `you`; a condition ("As long as ~ is attached to a creature") may go with it.
    */
-  | { readonly kind: 'opponentsCantCast' }
+  // Grand Abolisher (CR 101.2, 602.5, 605.1a): `activateAbilitiesOf` lists the card types whose abilities the opponents can't activate either ("or activate abilities of artifacts, creatures, or enchantments").
+  | { readonly kind: 'opponentsCantCast'; readonly activateAbilitiesOf?: readonly string[] }
   /**
    * "Creature spells you control can't be countered." (stage P40, D-186, CR 101.2, 604.1): the spells of the controller that the subject describes
    * ("Creature spells you control", "Spells you control") are not countered while the permanent has the ability. The subject is the group of spells.

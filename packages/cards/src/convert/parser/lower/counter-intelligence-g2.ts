@@ -31,6 +31,43 @@ const PUT_THOSE_COUNTERS: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Put those counters on ~." (The Ozolith, CR 603.10a, 122.1, 113.7a): in the body of a trigger about a permanent that left the battlefield with counters on it, the counters it had as it
+ * last was, put on the permanent with the ability by the engine's `putCountersOf` of the triggering permanent. Anywhere else "those counters" names nothing, so it is refused.
+ */
+const PUT_THOSE_COUNTERS_ON_SELF: Lowering<IrClause, Effects> = {
+  head: 'putThoseCountersOnSelf',
+  id: 'lower.put-those-counters-on-self',
+  needs: ['effect:putCountersOf'],
+  lower(clause, ctx) {
+    if (!ctx.hadCountersTrigger) return failure(clause);
+    return {
+      ok: true,
+      value: [{ kind: 'putCountersOf', from: { kind: 'triggerSubject' }, to: { kind: 'this' } }],
+      rule: clause.rule,
+    };
+  },
+};
+
+/** "Move all counters from ~ onto target creature." (The Ozolith, CR 122.1, 122.6): the engine's `moveAllCounters` of the permanent with the ability onto the target. */
+const MOVE_ALL_COUNTERS_FROM_SELF: Lowering<IrClause, Effects> = {
+  head: 'moveAllCountersFromSelf',
+  id: 'lower.move-all-counters-from-self',
+  needs: ['effect:moveAllCounters', 'selector:target'],
+  lower(clause, ctx) {
+    const to = arg(clause, 'to');
+    if (to?.kind !== 'noun') return failure(clause);
+    const target = objectRefOf(to, ctx);
+    if (!target.ok) return target;
+    if (target.value.kind !== 'target') return failure(clause);
+    return {
+      ok: true,
+      value: [{ kind: 'moveAllCounters', from: { kind: 'this' }, to: target.value }],
+      rule: clause.rule,
+    };
+  },
+};
+
 /** "a +1/+1 counter", "two charge counters": the words the player is shown for one of the choices. */
 function counterWords(count: number, name: string): string {
   const words = ['zero', 'a', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
@@ -77,12 +114,15 @@ const PUT_CHOICE_OF_COUNTERS: Lowering<IrClause, Effects> = {
 
 export const COUNTER_INTELLIGENCE_G2_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   PUT_THOSE_COUNTERS,
+  PUT_THOSE_COUNTERS_ON_SELF,
+  MOVE_ALL_COUNTERS_FROM_SELF,
   PUT_CHOICE_OF_COUNTERS,
 ];
 
 /** Features the lowerings of this file can name, for the dimension test. */
 export const COUNTER_INTELLIGENCE_G2_NEEDS: readonly FeatureRef[] = [
   'effect:putCountersOf',
+  'effect:moveAllCounters',
   'selector:target',
   'effect:chooseOne',
   'effect:addCounters',

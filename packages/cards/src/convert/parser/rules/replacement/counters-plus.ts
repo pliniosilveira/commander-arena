@@ -284,9 +284,70 @@ export const REPLACEMENT_PLAYER_COUNTERS_PLUS = defineRule<IrAbility>({
   },
 });
 
+/**
+ * `replacement.counters-double-each-kind`: "If an effect would put one or more counters on a permanent you control, it puts twice that many of those counters on that permanent
+ * instead." (Doubling Season; CR 614.1a, 122.6, 614.5, 616.1: every putting of counters of any kind on a permanent of the controller, each kind doubled on its own, and each such effect
+ * applies once to one putting). The engine's `countersDouble` with no kind. The permanents are the controller's own and one at a time. Not read: a named kind (the other rule
+ * `replacement.counters-double`), another player's permanents, a group, "three times", a missing "instead", a missing period, a condition, or more after the sentence.
+ */
+export const REPLACEMENT_COUNTERS_DOUBLE_EACH_KIND = defineRule<IrAbility>({
+  id: 'replacement.counters-double-each-kind',
+  family: 'replacement',
+  leading: ['if'],
+  cites: [
+    'CR 614.1a (Replacement Effects)',
+    'CR 122.6 (Counters)',
+    'CR 614.5 (Replacement Effects)',
+    'CR 616.1 (Interaction of Replacement and/or Prevention Effects)',
+  ],
+  examples: [
+    'If an effect would put one or more counters on a permanent you control, it puts twice that many of those counters on that permanent instead.',
+    'If an effect would put one or more counters on a creature you control, it puts twice that many of those counters on that creature instead.',
+  ],
+  rejects: [
+    'If an effect would put one or more counters on a permanent you control, it puts twice that many of those counters on that permanent instead',
+    'If an effect would put one or more counters on a permanent you control, it puts twice that many of those counters on that permanent.',
+    'If an effect would put one or more counters on a permanent an opponent controls, it puts twice that many of those counters on that permanent instead.',
+    'If an effect would put one or more counters on a permanent, it puts twice that many of those counters on that permanent instead.',
+    'If an effect would put one or more counters on permanents you control, it puts twice that many of those counters on them instead.',
+    'If an effect would put one or more counters on a permanent you control, it puts three times that many of those counters on that permanent instead.',
+    'If an effect would put one or more +1/+1 counters on a permanent you control, it puts twice that many of those counters on that permanent instead.',
+    'If an effect would put one or more counters on a permanent you control, it puts twice that many of those counters on target permanent instead.',
+    'If an effect would put one or more counters on a permanent you control, it puts twice that many of those counters on that permanent instead. Draw a card.',
+    'If an effect would put one or more counters on a permanent you control, it puts twice that many of those counters on that permanent instead if you control a Dragon.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'replacement.counters-double-each-kind';
+    const r = sequence(
+      literal('if an effect would put one or more counters on '),
+      quiet(family<IrNoun>('noun', { only: ['noun.a-permanent'] })),
+      literal(', it puts twice that many of those counters on '),
+      pattern(/that (?:creature|permanent)(?![\p{L}\p{N}])/iu),
+      pattern(/ instead(?![\p{L}\p{N}])/iu),
+      literal('.'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, what] = r.value;
+    if (what.filter.controller !== 'you' || what.count !== undefined || what.plural) {
+      return fail(ctx, pos);
+    }
+    const span = { start: pos, end: r.pos };
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'countersDoubleEachKind',
+      args: { what },
+      optional: false,
+      span,
+      rule: id,
+    };
+    return { ok: true, value: replacement(id, span, event), pos: r.pos };
+  },
+});
+
 export const COUNTERS_PLUS_REPLACEMENT_RULES = [
   REPLACEMENT_COUNTERS_PLUS,
   REPLACEMENT_COUNTERS_PLUS_EACH_KIND,
   REPLACEMENT_PLAYER_COUNTERS_PLUS,
   REPLACEMENT_COUNTERS_DOUBLE,
+  REPLACEMENT_COUNTERS_DOUBLE_EACH_KIND,
 ].map(quietly);

@@ -430,18 +430,19 @@ export function checkAlternativeCosts(
     }
     // CR 702.74a, 118.9 ("Evoke—Exile a red card from your hand"): an evoke cost may exile a card of the hand that matches a filter; no other kind has the field.
     const exileFromHand = (alt as { readonly exileFromHand?: ObjectFilter }).exileFromHand;
-    if (alt.kind === 'evoke') {
+    // CR 118.9 (Force of Will, Force of Negation): a payLife or payMana cost may too.
+    if (alt.kind === 'evoke' || alt.kind === 'payLife' || alt.kind === 'payMana') {
       if (exileFromHand !== undefined) {
         checkFilter(exileFromHand, `${p}.exileFromHand`, out);
         if (exileFromHand.zone !== 'hand') {
-          issue(out, `${p}.exileFromHand.zone`, 'an evoke exile cost selects cards from the hand');
+          issue(out, `${p}.exileFromHand.zone`, 'an exile cost selects cards from the hand');
         }
       }
     } else if (exileFromHand !== undefined) {
       issue(
         out,
         `${p}.exileFromHand`,
-        `only evoke exiles a card from the hand (${alt.kind} has none)`,
+        `only evoke, payLife and payMana exile a card from the hand (${alt.kind} has none)`,
       );
     }
     // CR 702.152a, 118.3 ("Blitz—{2}{R}{R}, Discard a card."): a blitz cost may discard cards of the hand, a positive whole number; no other kind has the field.

@@ -34,6 +34,8 @@ const MV_BELOW_POWER = 'noun.library-card-mana-value-below-power';
 const MV_N = 'noun.library-card-mana-value-n';
 /** Trinket Mage: "an artifact card with mana value 1 or less" / "6 or greater". */
 const MV_BOUND = 'noun.library-card-mana-value-bound';
+/** Urza's Saga: "an artifact card with mana cost {0} or {1}", the cost itself and not the mana value. */
+const MANA_COST = 'noun.library-card-mana-cost';
 
 type Place = Pick<IrZoneSpec, 'zone' | 'whose' | 'tapped'>;
 
@@ -386,7 +388,7 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
       const zones = zonesOf(where.value[1] ?? '', { start: pos, end: where.pos });
       if (zones === 'bad') return fail(ctx, pos);
       const noun = choice(
-        quiet(family<IrNoun>('noun', { only: [MV_X, MV_BELOW_POWER, MV_N, MV_BOUND] })),
+        quiet(family<IrNoun>('noun', { only: [MV_X, MV_BELOW_POWER, MV_N, MV_BOUND, MANA_COST] })),
         family<IrNoun>('noun', { only: [NOUN, COUNTED] }),
       )(ctx, where.pos);
       if (!noun.ok) return noun;

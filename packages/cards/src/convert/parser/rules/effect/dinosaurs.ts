@@ -95,6 +95,9 @@ export const EFFECT_DOUBLE_PT = defineRule<Clauses>({
     'double its power and toughness until end of turn',
     // Devilish Valet (CR 701.10): the possessive of the source itself.
     "double ~'s power until end of turn",
+    // Junk Jet (CR 701.10): the possessive of the creature an Equipment or Aura is attached to.
+    "double equipped creature's power until end of turn",
+    "double enchanted creature's power and toughness until end of turn",
   ],
   rejects: [
     'double its power',
@@ -116,6 +119,9 @@ export const EFFECT_DOUBLE_PT = defineRule<Clauses>({
     'double the number of counters on target creature',
     "double ~'s power",
     "double ~'s mana value until end of turn",
+    "double equipped creature's power",
+    "double equipped creatures's power until end of turn",
+    "double equipped creature's mana value until end of turn",
   ],
   parse: single(
     'effect.double-pt',
@@ -136,6 +142,25 @@ export const EFFECT_DOUBLE_PT = defineRule<Clauses>({
             family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
             (noun) => !noun.plural && !noun.upTo && noun.count === undefined,
           ),
+          literal("'s "),
+          spanned(STATS),
+          literal(' '),
+          family<IrDuration>('duration'),
+        ),
+        ([, objects, , stats, , duration]): DoubleParts => [
+          'double the ',
+          stats,
+          ' of ',
+          objects,
+          ' ',
+          duration,
+        ],
+      ),
+      // Junk Jet: "double equipped creature's power until end of turn", the possessive of the permanent the source is attached to.
+      map(
+        sequence(
+          literal('double '),
+          family<IrNoun>('noun', { only: ['noun.attached-permanent'] }),
           literal("'s "),
           spanned(STATS),
           literal(' '),

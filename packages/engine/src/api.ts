@@ -114,7 +114,13 @@ import { sameCombination } from './rules/mana-outcomes';
 import { arrangeMeldedCards } from './rules/melded';
 import { isLegalModeSet } from './rules/modes';
 import { monarchAfterLoss } from './rules/monarch';
-import { answerOpeningHand, bottomCards, keepHand, takeMulligan } from './rules/mulligan';
+import {
+  answerOpeningExile,
+  answerOpeningHand,
+  bottomCards,
+  keepHand,
+  takeMulligan,
+} from './rules/mulligan';
 import { isLegalParty } from './rules/party';
 import { answerResolutionPile } from './rules/pile-answer';
 import { endOneOfPermissions } from './rules/play-permission-one';
@@ -150,6 +156,7 @@ import {
   answerResolutionEntersAuraHost,
   answerResolutionEntersChosen,
   answerResolutionEntersCopy,
+  answerResolutionEntersDiscard,
   answerResolutionEntersExile,
   answerResolutionEntersPaid,
   answerResolutionMutate,
@@ -1475,6 +1482,11 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
         const r = resumeDrawStep({ ...state, pending: null }, null, card);
         return ok(r.state, r.events);
       }
+      // CR 103.6 (Gemstone Caverns): the card exiled from the hand after beginning the game with the land on the battlefield.
+      if (d.purpose === 'openingExile') {
+        const r = answerOpeningExile(state, action.objects);
+        return r === null ? fail('Choose a card to exile') : ok(r.state, r.events);
+      }
       // CR 608.2g (D-145): "You may cast a spell ... without paying its mana cost", "You may play the exiled card": none or one card.
       if (d.purpose === 'cast') {
         const [card] = action.objects;
@@ -1488,6 +1500,9 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
       // CR 614.12, 607.2a (Living Lore): the card of the graveyard exiled as a permanent enters.
       if (d.purpose === 'entersExile')
         return finishResolutionAnswer(answerResolutionEntersExile(state, action.objects));
+      // CR 614.12, 701.9 (Mox Diamond): the card discarded as a permanent would enter, or none.
+      if (d.purpose === 'entersDiscard')
+        return finishResolutionAnswer(answerResolutionEntersDiscard(state, action.objects));
       // CR 701.20a (D-225): the card revealed for a land's "you may reveal a Mountain or Plains card from your hand", chosen among several.
       if (d.purpose === 'reveal') {
         if (state.resolution !== null) {

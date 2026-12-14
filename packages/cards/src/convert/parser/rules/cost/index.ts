@@ -288,6 +288,8 @@ export const COST_SACRIFICE = defineRule<IrCost>({
               'noun.x-permanents',
               // D-583 (CR 602.2b, 701.21a): "Sacrifice one or more artifacts", at least one of them.
               'noun.one-or-more-permanents',
+              // Three Dog, Galaxy News DJ (CR 303.4, 701.21a): "sacrifice an Aura attached to ~".
+              'noun.aura-attached-to-self',
             ],
           }),
           // CR 701.21a, 118.3: "Sacrifice a Swamp and a Forest": a different permanent for each part.

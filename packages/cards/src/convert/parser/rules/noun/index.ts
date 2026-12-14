@@ -81,6 +81,7 @@ import { JUDITH_REANIMATE_NOUN_RULES } from './judith-reanimate';
 import { KLINGON_FURY_NOUN_RULES } from './klingon-fury';
 import { KORVOLD_EARLY_NOUN_RULES, KORVOLD_NOUN_RULES } from './korvold';
 import { LIBRARY_NOUN_RULES } from './library';
+import { NOUN_LIBRARY_CARD_MANA_COST } from './library-mana-cost';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_BELOW_POWER } from './library-mv-below-power';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_BOUND } from './library-mv-bound';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_N } from './library-mv-n';
@@ -1977,6 +1978,8 @@ export const NOUN_RULES = [
   NOUN_LIBRARY_CARD_MANA_VALUE_N,
   // Trinket Mage, Ranger-Captain of Eos: "a creature card with mana value 2 or less" in a search.
   NOUN_LIBRARY_CARD_MANA_VALUE_BOUND,
+  // Urza's Saga: "an artifact card with mana cost {0} or {1}" in a search.
+  NOUN_LIBRARY_CARD_MANA_COST,
   // Bag of Tricks: "a creature card with mana value equal to the result" in a reveal.
   NOUN_LIBRARY_CARD_MANA_VALUE_RESULT,
   NOUN_LIBRARY_CARD_MANA_VALUE_BELOW_POWER,

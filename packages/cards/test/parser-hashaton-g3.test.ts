@@ -241,8 +241,6 @@ describe('"If one or more tokens would be created under your control, twice that
     'If one or more tokens would be created under an opponent’s control, twice that many of those tokens are created instead.',
     'If one or more tokens would be created, twice that many of those tokens are created instead.',
     'If an effect would create one or more creature tokens under your control, it creates twice that many of those tokens instead.',
-    // counters are another replacement
-    'If an effect would put one or more counters on a permanent you control, it puts twice that many of those counters on that permanent instead.',
   ])('is not read: %s', (text) => {
     expect(dropped(text, 'creature')).toMatchObject({ reason: 'unrecognised' });
   });

@@ -53,6 +53,7 @@ import { SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
 import { defineRule, family, spanned } from '../registry';
 
 const ON_THE_BATTLEFIELD = pattern(new RegExp(` on the battlefield${BOUNDARY}`, 'iu'));
+const OTHER_THAN_GRANTER = pattern(new RegExp(` other than ¤${BOUNDARY}`, 'u'));
 const ATTACKING_YOU = pattern(new RegExp(` attacking you${BOUNDARY}`, 'iu'));
 /**
  * " target opponent controls", " target player controls" (Hylda group 3, CR 109.4, 115.1): the permanents a player the text targets controls, "Draw a card for each tapped
@@ -194,6 +195,12 @@ function battlefield(plural: boolean): Parser<{ filter: IrFilter; other: boolean
     if (attached.value !== null) {
       filter = { ...filter, attachedTo: attached.value };
       end = attached.pos;
+      // Animal Friend (CR 113.6, 109.1): "other than ¤", the Aura that gives the quoted ability the count is in.
+      const except = OTHER_THAN_GRANTER(ctx, end);
+      if (except.ok) {
+        filter = { ...filter, notGranter: true };
+        end = except.pos;
+      }
       return {
         ok: true,
         value: { filter: { ...filter, raw: ctx.text.slice(pos, end) }, other: other.value },

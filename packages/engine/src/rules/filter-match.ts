@@ -95,6 +95,17 @@ function compares(cmp: NumberComparison | undefined, value: number | null | unde
   return value === cmp.value;
 }
 
+/** CR 202.1, 107.4a: whether a mana cost (null: none) is, symbol for symbol and in any order, one of the costs. */
+function hasManaCostOneOf(
+  cost: readonly string[] | null | undefined,
+  costs: readonly (readonly string[])[],
+): boolean {
+  if (cost === null || cost === undefined || cost.length === 0) return false;
+  const key = (symbols: readonly string[]) => [...symbols].sort().join('|');
+  const mine = key(cost);
+  return costs.some((c) => key(c) === mine);
+}
+
 /** Who "you" is and what "other" excludes (`SelectContext` has these two and more). */
 export interface FilterContext {
   readonly controller: SeatId;
@@ -135,6 +146,8 @@ export interface FilterContext {
   readonly attackersOfYouOrPlaneswalkers?: readonly ObjectId[];
   /** The number `manaValueAtMost` stands for (D-230), worked out by the caller that has the state. */
   readonly manaValueLimit?: number;
+  /** The permanent whose event caused the trigger, for `attachedTo` `triggerSubject` (CR 113.7a, 603.10a): read from the resolution by the caller; absent matches nothing. */
+  readonly triggerSubject?: ObjectId;
   /** The permanents sacrificed to pay the cost of the ability that is resolving, for `attachedTo` `sacrificedCost` (CR 113.7a): read from the resolution by the caller; absent matches nothing. */
   readonly costSacrificed?: readonly ObjectId[];
   /** The cards `notTriggerCard` leaves out (CR 400.7, 603.10a): the card the permanent the trigger is about became, read by the caller; absent leaves nothing out. */
@@ -210,6 +223,8 @@ export interface FilterContext {
   readonly fromLibrary?: readonly ObjectId[];
   /** The cards milled this turn (`milledThisTurn`): the turn log, read by the caller; absent fails the flag closed. */
   readonly milled?: readonly ObjectId[];
+  /** The cards the controller drew this turn (`drawnThisTurn`, CR 121.1): the turn log (`TurnLog.drawn`), read by the caller; absent fails the flag closed. */
+  readonly drawn?: readonly ObjectId[];
   /** The permanents that entered the battlefield this turn (`enteredThisTurn`, group 4 of the Vraska deck): the turn log, read by the caller; absent fails the flag closed. */
   readonly entered?: readonly ObjectId[];
   /** The permanents dealt damage this turn (`dealtDamageThisTurn`, CR 120.3): the turn log, read by the caller; absent fails the flag closed. */
@@ -256,6 +271,18 @@ function attachedToHolds(
       (state.lki[id]?.attachments ?? []).some((a) => a.id === obj.id),
     );
   }
+  // CR 113.7a, 603.10a, 400.7 (Cass, Hand of Vengeance): "an Aura card that was attached to it", "an Equipment that was attached to it": what the permanent the trigger is about had attached
+  // as it left the battlefield (its last-known information). An Aura card is the new object the Aura became in its owner's graveyard, an Equipment stays where it was.
+  if (attached.kind === 'triggerSubject') {
+    const subject = ctx.triggerSubject;
+    if (subject === undefined) return false;
+    return (state.lki[subject]?.attachments ?? []).some(
+      (a) =>
+        a.id === obj.id ||
+        state.lki[a.id]?.successor === obj.id ||
+        state.lki[a.id]?.companionSuccessor === obj.id,
+    );
+  }
   const target = obj.attachedTo;
   if (target === null) return false;
   if (attached.kind === 'source') return ctx.source !== null && target === ctx.source;
@@ -297,8 +324,35 @@ function hasAuraAttached(
   subtype = 'Aura',
   excluding?: ObjectId | null,
 ): boolean | null {
+  // CR 113.7a, 603.10a ("if it was enchanted", "if it was equipped"): a permanent that has left the battlefield is read from what was attached to it as it left, which its
+  // last-known information kept; the Auras are state-based actions away from the graveyard by the time the ability resolves.
+  if (state.objects[obj.id] === undefined && (subtype === 'Aura' || subtype === 'Equipment')) {
+    const lki = state.lki[obj.id];
+    if (lki !== undefined) {
+      return (subtype === 'Aura' ? (lki.auras ?? []) : (lki.equipment ?? [])).some(
+        (a) => a.id !== excluding && (by === undefined || a.controller === by),
+      );
+    }
+  }
   const describeOther = ctx.describeOther;
   if (describeOther === undefined) return null;
+  // CR 113.7a, 603.10a (Cass, Hand of Vengeance): "if it was enchanted or equipped" of a permanent that has left the battlefield: what was attached to it as it left (its last-known
+  // information, the Auras already in the graveyard by now). An attachment that is still on the battlefield is read as it is, one that left is read as it last was.
+  const info = state.lki[obj.id];
+  if (info !== undefined && state.objects[obj.id]?.zone !== 'battlefield') {
+    return (info.attachments ?? []).some((a) => {
+      const live = state.objects[a.id];
+      const subtypes =
+        live?.zone === 'battlefield'
+          ? describeOther(live).subtypes
+          : (state.lki[a.id]?.characteristics.subtypes ?? []);
+      return (
+        a.id !== excluding &&
+        subtypes.includes(subtype) &&
+        (by === undefined || a.controller === by)
+      );
+    });
+  }
   return state.battlefield.some((id) => {
     const other = state.objects[id];
     return (
@@ -327,6 +381,8 @@ export function matchesFilterWith(
   if (filter.other && ctx.source !== null && obj.id === ctx.source) return false;
   // CR 400.7, 603.10a (Puca's Covenant): "another target permanent card": not the card the permanent the trigger is about became.
   if (filter.notTriggerCard === true && (ctx.excludedCards ?? []).includes(obj.id)) return false;
+  // CR 113.6, 109.1 (Animal Friend): "other than [the permanent that gave this ability]".
+  if (filter.notGranter?.object !== undefined && obj.id === filter.notGranter.object) return false;
   // CR 508.1 (Shared Animosity): "each other attacking creature": not the creature the trigger is about, which the caller lists in `excludedCards`.
   if (filter.otherThanTriggerSubject === true && (ctx.excludedCards ?? []).includes(obj.id))
     return false;
@@ -402,6 +458,14 @@ export function matchesFilterWith(
   if (
     filter.equipped !== undefined &&
     hasAuraAttached(state, obj, ctx, undefined, 'Equipment') !== filter.equipped
+  ) {
+    return false;
+  }
+  // CR 303.4, 301.5 (Dogmeat, Ever Loyal; Cass, Hand of Vengeance): "enchanted or equipped": an Aura or an Equipment is attached to it.
+  if (
+    filter.enchantedOrEquipped === true &&
+    hasAuraAttached(state, obj, ctx) !== true &&
+    hasAuraAttached(state, obj, ctx, undefined, 'Equipment') !== true
   ) {
     return false;
   }
@@ -586,6 +650,10 @@ export function matchesFilterWith(
   }
   if (!compares(filter.toughness, d.toughness)) return false;
   if (!compares(filter.manaValue, d.manaValue)) return false;
+  // CR 202.1, 107.4a (Urza's Saga): "with mana cost {0} or {1}": the cost itself, symbol for symbol, in any order; an object with no mana cost has none of them (its mana value of 0 is no cost).
+  if (filter.manaCostOneOf !== undefined && !hasManaCostOneOf(d.manaCost, filter.manaCostOneOf)) {
+    return false;
+  }
   // Twins of Discord (issue 115, CR 202.3): "creatures with mana value of that quality": the mana value now is odd or even (0 is even).
   if (filter.manaValueParity !== undefined) {
     if (d.manaValue === null || d.manaValue === undefined) return false;
@@ -664,6 +732,8 @@ export function matchesFilterWith(
   }
   // CR 701.17a, 404.1 (Raul): "that was milled this turn".
   if (filter.milledThisTurn === true && !(ctx.milled ?? []).includes(obj.id)) return false;
+  // CR 121.1, 400.7 (Sylvan Library): "cards in your hand drawn this turn": the same object was drawn by the controller during this turn.
+  if (filter.drawnThisTurn === true && !(ctx.drawn ?? []).includes(obj.id)) return false;
   // CR 601.2a (D-235): "Spells you cast from anywhere other than your hand": a spell on the stack that was cast from another zone.
   if (filter.notCastFromHand === true) {
     const from =

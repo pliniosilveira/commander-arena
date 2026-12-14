@@ -31,12 +31,26 @@ export function objectSubject(rule: string): Parser<IrNoun> {
         ),
         // D-476: "a Zombie token you control with power 6 or greater" (tokens: true).
         map(permanentPhrase(false, 'all', true), withoutZone),
+        // Dogmeat, Ever Loyal (CR 303.4, 301.5): "a creature you control that's enchanted or equipped", an Aura or an Equipment attached to it.
+        optional(ENCHANTED_OR_EQUIPPED, false),
       ),
     ),
-    ({ value: [lead, filter], span }) =>
-      makeNoun(rule, span, 'a', filter, lead.toLowerCase().startsWith('another')),
+    ({ value: [lead, filter, attached], span }) =>
+      makeNoun(
+        rule,
+        span,
+        'a',
+        attached ? { ...filter, enchantedOrEquipped: true } : filter,
+        lead.toLowerCase().startsWith('another'),
+      ),
   );
 }
+
+/** " that's enchanted or equipped", after the permanent phrase of a subject. */
+const ENCHANTED_OR_EQUIPPED: Parser<boolean> = map(
+  pattern(/ that['’]s enchanted or equipped(?![\p{L}\p{N}])/iu),
+  () => true,
+);
 
 /**
  * "a commander you control", "another commander you control", "a commander", "your commander" (stage P33, D-150, CR 903.3): the object is

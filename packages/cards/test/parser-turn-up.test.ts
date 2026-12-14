@@ -155,7 +155,6 @@ describe('"Counter target spell. If that spell is countered this way, exile it i
   });
 
   test.each([
-    "When ~ is turned face up, counter target spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard.",
     "When ~ is turned face up, counter target spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard. You may cast that card without paying its mana cost.",
     "When ~ is turned face up, counter target spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard. You may cast that card for as long as it remains exiled.",
   ])('a shorter or different text stays unread: %s', (text) => {

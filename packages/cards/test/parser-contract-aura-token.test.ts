@@ -47,6 +47,27 @@ describe('"create a white Aura enchantment token ... attached to target creature
     });
   });
 
+  test('"up to one target" host and "It has enchant land" (Preston Garvey, CR 303.4a, 115.1b)', () => {
+    const [ability] = read(
+      'At the beginning of combat on your turn, create a green Aura enchantment token named Settlement attached to up to one target land you control. It has enchant land.',
+    );
+    expect(ability).toMatchObject({
+      targets: [{ id: 't1', min: 0, max: 1 }],
+      effect: {
+        kind: 'createToken',
+        attachTo: { kind: 'target', id: 't1' },
+        token: {
+          definition: {
+            name: 'Settlement',
+            abilities: [
+              { kind: 'keyword', keyword: { kind: 'enchant', filter: { types: ['land'] } } },
+            ],
+          },
+        },
+      },
+    });
+  });
+
   test.each([
     // No target to be attached to, or no sentence that says what it enchants: never an Aura token that enters attached to nothing.
     [
@@ -54,13 +75,13 @@ describe('"create a white Aura enchantment token ... attached to target creature
     ],
     [`${create}`],
     [
-      'Whenever ~ enters, create a white Aura enchantment token named Contract attached to target creature an opponent controls. The token has enchant land.',
+      'Whenever ~ enters, create a white Aura enchantment token named Contract attached to target creature an opponent controls. The token has enchant planeswalker.',
     ],
     [
       'Whenever ~ enters, create two white Aura enchantment tokens named Contract attached to target creature an opponent controls. The token has enchant creature.',
     ],
     [
-      'Whenever ~ enters, create a white Aura enchantment token named Contract attached to up to one target creature. The token has enchant creature.',
+      'Whenever ~ enters, create a white Aura enchantment token named Contract attached to up to two target creatures. The token has enchant creature.',
     ],
   ])('is dropped, never half read (SYNTHETIC): %s', (text) => {
     expect(dropped(text, 'creature', ['Inkling', 'Bird']).stoppedAt).toBeDefined();

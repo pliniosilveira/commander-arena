@@ -26,6 +26,7 @@ import { ABOLETH_EFFECT_RULES } from './aboleth';
 import { ABZAN_SPELLS_EFFECT_RULES } from './abzan-spells';
 import { ADAPT_EFFECT_RULES } from './adapt';
 import { ADD_MANA_COMBINATION_EFFECT_RULES } from './add-mana-combination';
+import { ADD_MANA_GREATEST_POWER_EFFECT_RULES } from './add-mana-greatest-power';
 import { ADD_MANA_POWER_EFFECT_RULES } from './add-mana-power';
 import { ADD_MANA_SACRIFICED_VALUE_EFFECT_RULES } from './add-mana-sacrificed-value';
 import { ADDITIONAL_LAND_EFFECT_RULES } from './additional-land';
@@ -49,6 +50,7 @@ import { ARTIFACT_EFFECT_RULES } from './artifacts';
 import { ARVINOX_EFFECT_RULES } from './arvinox';
 import { ASSIMILATE_EFFECT_RULES } from './assimilate';
 import { ATTACH_RULES } from './attach';
+import { ATTACHED_CARDS_RULES } from './attached-cards';
 import { AURA_GRAVEYARD_EFFECT_RULES } from './aura-graveyard';
 import { AURA_PER_TOKEN_EFFECT_RULES } from './aura-per-token';
 import { AVENGERS_STATICS_EFFECT_RULES } from './avengers-statics';
@@ -214,6 +216,7 @@ import { FOOD_D_EFFECT_RULES } from './food-d';
 import { FRIEND_OR_FOE_EFFECT_RULES } from './friend-or-foe';
 import { GAIN_RULES } from './gain';
 import { GAIN_ABILITY_TRAILING_EFFECT_RULES } from './gain-ability-trailing';
+import { GAIN_CANT_BE_BLOCKED_HASTE_EFFECT_RULES } from './gain-cant-be-blocked-haste';
 import { GAIN_KEYWORD_ABILITY_EFFECT_RULES } from './gain-keyword-ability';
 import { GAIN_KEYWORD_CHOICE_EFFECT_RULES } from './gain-keyword-choice';
 import { GAIN_LIFE_AND_DRAW_EFFECT_RULES } from './gain-life-and-draw';
@@ -296,6 +299,7 @@ import { LIBRARY_TOP_EFFECT_RULES } from './library-top';
 import { LIMIT_BREAK_G1_EFFECT_RULES } from './limit-break-g1';
 import { LOCKE_EFFECT_RULES } from './locke';
 import { LOOK_ELSE_EFFECT_RULES } from './look-else';
+import { LOOK_TOP_X_CAST_FREE_EFFECT_RULES } from './look-top-x-cast-free';
 import { LOREHOLD_G1_EFFECT_RULES } from './lorehold-g1';
 import { LOREHOLD_G2_EFFECT_RULES } from './lorehold-g2';
 import { LOSE_KEYWORDS_EFFECT_RULES } from './lose-keywords';
@@ -313,6 +317,7 @@ import { MANIFEST_COUNTERS_EFFECT_RULES } from './manifest-counters';
 import { MANIFEST_DREAD_EFFECT_RULES } from './manifest-dread';
 import { MARDU_SURGE_EFFECT_RULES } from './mardu-surge';
 import { MAY_BECOME_CREATURE_EFFECT_RULES } from './may-become-creature';
+import { MAY_PAY_ELSE_EFFECT_RULES } from './may-pay-else';
 import { MAY_PLAY_ANY_TYPE_EFFECT_RULES } from './may-play-any-type';
 import { MAY_PLAY_THIS_WAY_FREE_EFFECT_RULES } from './may-play-this-way-free';
 import { MELD_EFFECT_RULES } from './meld';
@@ -356,6 +361,7 @@ import { PAY_COUNT_OR_CANT_ATTACK_EFFECT_RULES } from './pay-count-or-cant-attac
 import { EFFECT_PAY_ENERGY_ANY } from './pay-energy-any';
 import { PAY_HAND_OR_CANT_ATTACK_EFFECT_RULES } from './pay-hand-or-cant-attack';
 import { PAY_OR_CANT_ATTACK_EFFECT_RULES } from './pay-or-cant-attack';
+import { PAY_OR_TOP_EFFECT_RULES } from './pay-or-top';
 import { PAY_X_PLUS_EFFECT_RULES } from './pay-x-plus';
 import { PAY_X_REFLEXIVE_EFFECT_RULES } from './pay-x-reflexive';
 import { PEACE_OFFERING_EFFECT_RULES } from './peace-offering';
@@ -416,6 +422,7 @@ import { RECRUIT_EFFECT_RULES } from './recruit';
 import { RECURSION_EFFECT_RULES } from './recursion';
 import { REGENERATE_RULES } from './regenerate';
 import { RESTRICT_RULES } from './restrict';
+import { RETARGET_SPELL_OR_ABILITY_EFFECT_RULES } from './retarget-spell-or-ability';
 import { RETURN_AS_AURA_EARLY_EFFECT_RULES } from './return-as-aura';
 import { RETURN_AS_CREATURES_EFFECT_RULES } from './return-as-creatures-if-x';
 import { RETURN_CONTROL_EFFECT_RULES } from './return-control';
@@ -427,6 +434,7 @@ import { EFFECT_CHOOSE_TARGETS_RETURN_WITH_COUNTER_ARTIFACTS } from './return-to
 import { RETURNED_LAND_EFFECT_RULES } from './returned-land';
 import { REVEAL_CHOSEN_TYPE_EFFECT_RULES } from './reveal-chosen-type';
 import { REVEAL_COMPARE_EFFECT_RULES } from './reveal-compare';
+import { REVEAL_FROM_HAND_EFFECT_RULES } from './reveal-from-hand';
 import { EFFECT_REVEAL_HAND_CHOOSE_DISCARD } from './reveal-hand-discard';
 import { REVEAL_PAY_LIFE_EFFECT_RULES } from './reveal-pay-life';
 import { REVEAL_TAKE_EFFECT_RULES } from './reveal-take';
@@ -1155,7 +1163,10 @@ const RETURN_TARGET_OWNED: Parser<{ objects: IrNoun | IrNounList; to: IrZoneSpec
 const RETURN_SPELL_OR_CREATURE_TO_HAND = map(
   sequence(
     literal('return '),
-    operands(['noun.target-spell-or-creature'], 'effect.return'),
+    operands(
+      ['noun.target-spell-or-creature', 'noun.target-spell-or-nonland-permanent-opponent-controls'],
+      'effect.return',
+    ),
     spanned(OWNERS_HAND),
   ),
   ([, objects, to]): { objects: IrNoun | IrNounList; to: IrZoneSpec } => ({
@@ -2078,6 +2089,9 @@ export const EFFECT_RULES = [
   ...CAST_FREE_BOUNDED_EFFECT_RULES,
   ...EXILE_TOP_X_CAST_EFFECT_RULES,
   ...GRAND_LARCENY_B_EFFECT_RULES,
+  // Vault 21: House Gambit: "reveal up to five nonland cards from your hand".
+  ...REVEAL_FROM_HAND_EFFECT_RULES,
+  ...PAY_OR_TOP_EFFECT_RULES,
   // The Omenkeel: "that player exiles that many cards from the top of their library" and "you may play lands from among those cards for as long as they remain exiled".
   ...OMENKEEL_EFFECT_RULES,
   // Issue 144 (Grenzo): "until end of turn, you may cast that card and you may spend mana as though it were mana of any color ...", before the plain `effect.may-play`.
@@ -2191,6 +2205,7 @@ export const EFFECT_RULES = [
   ...CREATURES_SHARE_KEYWORDS_EFFECT_RULES,
   ...SHARE_KEYWORDS_EFFECT_RULES,
   ...CHOOSE_NEW_TARGETS_EFFECT_RULES,
+  ...RETARGET_SPELL_OR_ABILITY_EFFECT_RULES,
   ...MNEMONIC_DELUGE_EFFECT_RULES,
   ...SPELLTWINE_EFFECT_RULES,
   ...MARDU_SURGE_EFFECT_RULES,
@@ -2402,6 +2417,8 @@ export const EFFECT_RULES = [
   ...SECRET_NUMBERS_EFFECT_RULES,
   ...DRAGON_EFFECT_RULES,
   ...DRAGON_LIBRARY_EFFECT_RULES,
+  // Before the plain group gain (`effect.gain-keyword-targets`), which would read the start of the same sentence.
+  ...GAIN_CANT_BE_BLOCKED_HASTE_EFFECT_RULES,
   ...KORVOLD_EFFECT_RULES,
   // Victory Chimes, Spectral Searchlight: the mana a player of the controller's choice gets.
   ...MANA_CHOSEN_PLAYER_EFFECT_RULES,
@@ -2730,6 +2747,7 @@ export const EFFECT_RULES = [
   ...GRAVEYARD_TOP_EFFECT_RULES,
   ...FAMILY_MATTERS_C_EFFECT_RULES,
   ...LIBRARY_TOP_EFFECT_RULES,
+  ...LOOK_TOP_X_CAST_FREE_EFFECT_RULES,
   // Stage P31 (D-140): before `effect.tap`, which reads "tap" and stops at the count.
   ...ARTIFACT_EFFECT_RULES,
   EFFECT_TAP,
@@ -2739,6 +2757,7 @@ export const EFFECT_RULES = [
   // Mirari's Wake, Vorinclex: "add one mana of any type that land produced", before `effect.add-mana`.
   ...PRODUCED_TYPE_MANA_EFFECT_RULES,
   ...ADD_MANA_POWER_EFFECT_RULES,
+  ...ADD_MANA_GREATEST_POWER_EFFECT_RULES,
   ...ADD_MANA_SACRIFICED_VALUE_EFFECT_RULES,
   EFFECT_ADD_MANA,
   // The sentence before "Add an amount of mana of that color equal to your devotion to that color" (Nykthos, Shrine to Nyx).
@@ -2750,6 +2769,7 @@ export const EFFECT_RULES = [
   ...PLAYER_THREE_TOKENS_EFFECT_RULES,
   // Overencumbered: "that player may pay {1} for each artifact they control. If they don't, creatures can't attack this combat." starts like `effect.player`, and is tried first.
   ...PAY_COUNT_OR_CANT_ATTACK_EFFECT_RULES,
+  ...MAY_PAY_ELSE_EFFECT_RULES,
   EFFECT_PLAYER,
   EFFECT_DRAW,
   // CR 701.49: "Venture into the dungeon."
@@ -2800,6 +2820,8 @@ export const EFFECT_RULES = [
   ...PREVENT_RULES,
   ...TRANSFORM_RULES,
   ...ATTACH_RULES,
+  // Cass, Hand of Vengeance: the Auras and Equipment that were attached to a permanent that died.
+  ...ATTACHED_CARDS_RULES,
   ...LIBRARY_RULES,
   // Before the general put-from-hand rule, which would read only the start of "... onto the battlefield attached to it" (Holy Avenger).
   ...AURA_PER_TOKEN_EFFECT_RULES,

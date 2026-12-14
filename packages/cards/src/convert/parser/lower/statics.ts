@@ -375,6 +375,13 @@ function effectOf(
       if (!cost.ok) return cost;
       return ok({ kind: 'grantKeyword', subject, keyword: { kind: 'equip', cost: [cost.value] } });
     }
+    case 'grantWard': {
+      // CR 702.21a, 613.1f (Hexing Squelcher): the ward keyword with its cost, given to the subject.
+      const costs = effect.cost.map((c) => lowerCost(c));
+      const lowered = costs.flatMap((c) => (c.ok ? [c.value] : []));
+      if (lowered.length !== costs.length) return failure(at);
+      return ok({ kind: 'grantKeyword', subject, keyword: { kind: 'ward', cost: lowered } });
+    }
     case 'grantCrew': {
       // CR 702.122a, 613.1f (Kotori, Pilot Prodigy; Swift Reconfiguration): a Crew ability given to the subject; the engine expands the keyword where it derives the abilities.
       return ok({ kind: 'grantKeyword', subject, keyword: { kind: 'crew', power: effect.power } });
@@ -874,6 +881,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:grantKeyword', 'keyword:equip'];
     case 'grantCrew':
       return ['static:grantKeyword', 'keyword:crew'];
+    case 'grantWard':
+      return ['static:grantKeyword', 'keyword:ward'];
     case 'grantUmbraArmor':
       return ['static:grantAbility', 'replacement:umbraArmor'];
     case 'grantProtection':
@@ -1028,6 +1037,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'freeCast':
     case 'lifeAlternative':
     case 'manaAlternative':
+    case 'exileHandAlternative':
     case 'tapAlternative':
     case 'graveyardSacrificeAlternative':
     case 'sacrificeAlternative':
@@ -1288,6 +1298,7 @@ function takesCondition(effect: IrStaticEffect): boolean {
     case 'grantKeyword':
     case 'grantEquip':
     case 'grantCrew':
+    case 'grantWard':
     case 'grantUmbraArmor':
     case 'loseKeyword':
     case 'grantProtection':
@@ -2470,6 +2481,7 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
     first.kind === 'additionalCost' ||
     first.kind === 'freeCast' ||
     first.kind === 'lifeAlternative' ||
+    first.kind === 'exileHandAlternative' ||
     first.kind === 'manaAlternative'
   ) {
     return failure(ability);
@@ -2518,7 +2530,19 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
     if (missing.length > 0) return failure(ability, missing);
     return {
       ok: true,
-      value: [{ kind: 'static', static: { kind: 'beginGameOnBattlefield' } }],
+      value: [
+        {
+          kind: 'static',
+          static: {
+            kind: 'beginGameOnBattlefield',
+            ...(first.notStartingPlayer === true ? { notStartingPlayer: true as const } : {}),
+            ...(first.counter === undefined
+              ? {}
+              : { counter: { counter: first.counter, count: 1 } }),
+            ...(first.exileFromHand === true ? { exileFromHand: true as const } : {}),
+          },
+        },
+      ],
       rule: ability.rule,
     };
   }

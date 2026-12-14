@@ -34,6 +34,7 @@ import { lowerQuotedCopyActivated, lowerQuotedCopyStatic } from './copy-statics'
 import { lowerCost } from './costs';
 import { lowerEntersRemoveCounters, lowerEntersRollDice } from './counter-blitz-g';
 import { lowerClause } from './effects';
+import { lowerEntersDiscard } from './enters-discard';
 import { lowerEntersEmblem } from './enters-emblem';
 import { lowerEntersExile } from './enters-exile';
 import { type FeatureRef, missingFeatures } from './features';
@@ -1105,6 +1106,8 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
   if (event.verb === 'entersRemoveCounters') return lowerEntersRemoveCounters(ability);
   // Living Lore (CR 614.12, 607.2a): "As ~ enters, exile an instant or sorcery card from your graveyard."
   if (event.verb === 'entersExile') return lowerEntersExile(ability);
+  // Mox Diamond (CR 614.12, 701.9): "If ~ would enter, you may discard a land card instead. ..."
+  if (event.verb === 'entersDiscard') return lowerEntersDiscard(ability);
   // Neverwinter Hydra: two abilities from one line as well.
   if (event.verb === 'entersRollDice') return lowerEntersRollDice(ability);
   // Tibalt, Cosmic Impostor: "As ~ enters, you get an emblem with ...".
@@ -1257,6 +1260,22 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       kind: 'countersDouble',
       what: objects.other ? { ...filter, other: true } : filter,
       counter: '+1/+1',
+    });
+  }
+  if (event.verb === 'countersDoubleEachKind') {
+    // "If an effect would put one or more counters on a permanent you control, it puts twice that many of those counters on that permanent instead." (Doubling Season, CR 614.1a,
+    // 122.6): the engine's `countersDouble` with no kind named, every kind doubled on its own.
+    const objects = event.args.what;
+    if (objects?.kind !== 'noun' || event.condition !== undefined) return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:countersDouble']);
+    if (blocked !== null) return blocked;
+    const what = lowerFilter(objects);
+    if (!what.ok) return what;
+    const { zone, ...filter } = what.value;
+    void zone;
+    return built({
+      kind: 'countersDouble',
+      what: objects.other ? { ...filter, other: true } : filter,
     });
   }
   if (event.verb === 'proliferateDouble') {
@@ -2414,6 +2433,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:asEntersRemoveCounters',
   'replacement:asEntersRollDice',
   'replacement:asEntersExile',
+  'replacement:asEntersDiscard',
   'replacement:entersAsCopy',
   'replacement:skipDraw',
   'replacement:emptyLibraryDrawReturn',

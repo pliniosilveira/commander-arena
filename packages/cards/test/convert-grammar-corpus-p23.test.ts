@@ -213,15 +213,6 @@ const UNREAD: readonly Line[] = [
     note: 'SYNTHETIC: the condition is lowered only as the sacrifice of the permanent in its own enters trigger',
   },
   {
-    kind: 'enchantment',
-    text: "Each nonland card in your graveyard has escape. The escape cost is equal to the card's mana cost plus exile three other cards from your graveyard.",
-    expect: no(
-      "card in your graveyard has escape. The escape cost is equal to the card's mana cost plus exile three other cards from your graveyard.",
-      'noun.each-permanent',
-    ),
-    note: 'the real shape of Underworld Breach: "nonland" is no card type the grant of escape reads (it reads "Each enchantment card"), so it stays dropped',
-  },
-  {
     kind: 'creature',
     text: '~ escapes with a +1/+1 counter on it for each creature you control.',
     expect: no('for each creature you control.', 'replacement.escapes-with-counters'),

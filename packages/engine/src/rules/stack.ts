@@ -44,6 +44,7 @@ import { exiledAsItResolves, returnExiledSpell } from './exile-on-resolve';
 import { faceDownBy } from './face-down';
 import { isAdventureSpell, isOmenSpell } from './layouts';
 import { faceOf, targetSpecsOf } from './legality';
+import { discardOne } from './madness';
 import { chosenEffect, modalOfObject } from './modes';
 import { mergeOnto, mergeRefusal, mutatePositionDecision } from './mutate';
 import { mutateTargetOf } from './mutate-target';
@@ -766,13 +767,15 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
       (state.resolution?.entersDevour !== undefined ||
         state.resolution?.entersRiot !== undefined ||
         state.resolution?.entersRemoved !== undefined ||
-        state.resolution?.entersExiled !== undefined)
+        state.resolution?.entersExiled !== undefined ||
+        state.resolution?.entersDiscarded !== undefined)
     ) {
       const {
         entersDevour: _devoured,
         entersRiot: _riot,
         entersRemoved: _removed,
         entersExiled: _exiled,
+        entersDiscarded: _discarded,
         ...rest
       } = state.resolution;
       state = { ...state, resolution: rest };
@@ -1032,6 +1035,7 @@ function finish(
       ...(res.entersDevour === undefined ? {} : { entersDevour: res.entersDevour }),
       ...(res.entersRemoved === undefined ? {} : { entersRemoved: res.entersRemoved }),
       ...(res.entersExiled === undefined ? {} : { entersExiled: res.entersExiled }),
+      ...(res.entersDiscarded === undefined ? {} : { entersDiscarded: res.entersDiscarded }),
       ...(res.entersRiot === undefined ? {} : { entersRiot: res.entersRiot }),
       ...(res.entersRevealed === undefined ? {} : { entersRevealed: res.entersRevealed }),
       ...(adventure && timeCounters === null ? { onAdventure: true as const } : {}),
@@ -1241,6 +1245,7 @@ export function answerResolutionChoice(
     head.kind !== 'chooseObjects' &&
     head.kind !== 'chooseMove' &&
     head.kind !== 'chooseTap' &&
+    head.kind !== 'chooseAttach' &&
     head.kind !== 'chooseEach' &&
     head.kind !== 'fightPairs' &&
     head.kind !== 'proliferate' &&
@@ -1693,6 +1698,34 @@ export function answerResolutionEntersExile(
     { ...state, pending: null, resolution: { ...res, entersExiled: chosen } },
     [],
   );
+}
+
+/**
+ * Records the answer to "you may discard a land card instead" (Mox Diamond, CR 614.12, 701.9) for the permanent that asked, then continues. A card chosen is discarded here, as the answer is
+ * taken, so that the discard is one like any other (madness, the log of discards, the `discarded` event); the permanent then enters. With none chosen the move puts it into its owner's
+ * graveyard. Null when no such question is waiting.
+ */
+export function answerResolutionEntersDiscard(
+  state: GameState,
+  chosen: readonly ObjectId[],
+): ResolveOutcome | null {
+  const res = state.resolution;
+  const d = state.pending;
+  if (!res || d?.kind !== 'chooseCards' || d.purpose !== 'entersDiscard') return null;
+  const head = res.queue[0];
+  const entering = head === undefined ? res.object : head.kind === 'move' ? head.object : null;
+  if (entering !== d.source) return null;
+  let next: GameState = { ...state, pending: null };
+  const events: GameEvent[] = [];
+  const done: ObjectId[] = [];
+  for (const id of chosen) {
+    const discarded = discardOne(next, d.seat, id);
+    if (discarded === null) continue;
+    next = discarded.state;
+    events.push(...discarded.events);
+    done.push(id);
+  }
+  return continueResolution({ ...next, resolution: { ...res, entersDiscarded: done } }, events);
 }
 
 /**
@@ -2374,7 +2407,18 @@ function unlessHead(state: GameState) {
 
 function continueUnless(answer: UnlessAnswer, res: ResolutionContext) {
   return continueResolution(
-    { ...answer.state, pending: null, resolution: { ...res, queue: answer.queue } },
+    {
+      ...answer.state,
+      pending: null,
+      resolution: {
+        ...res,
+        queue: answer.queue,
+        // CR 701.21a, 603.12 (Three Dog, Galaxy News DJ): the permanents the payment sacrificed, for "that Aura" of the effect after it.
+        ...(answer.sacrificed === undefined
+          ? {}
+          : { sacrificed: [...(res.sacrificed ?? []), ...answer.sacrificed] }),
+      },
+    },
     answer.events,
   );
 }
