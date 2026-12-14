@@ -1019,6 +1019,13 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `Whenever another creature you control dies, put a +1/+1 counter on ~. If ${e}, put two +1/+1 counters on ~ instead.`,
   ),
+  // Undead Unleashed deck (Wilhelt, the Rotcleaver; Prowling Geistcatcher): what a creature that died had been, as it last was.
+  'condition.it-had-keyword': permanent(
+    (e) => `Whenever another creature you control dies, if ${e}, you gain 1 life.`,
+  ),
+  'condition.that-was-token': permanent(
+    (e) => `Whenever you sacrifice another creature, exile it. If ${e}, put a +1/+1 counter on ~.`,
+  ),
   'condition.it-is-not-a-type': permanent(
     (e) => `When ~ dies, if ${e}, return it to the battlefield under its owner's control.`,
   ),
