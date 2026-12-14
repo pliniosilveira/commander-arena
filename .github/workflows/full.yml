@@ -122,7 +122,8 @@ jobs:
     # Pinned: `ubuntu-latest` became Ubuntu 26.04 on 17 November, and `playwright install --with-deps chromium` stops there ("Playwright does not support chromium on
     # ubuntu26.04-x64"), so the browser tests did not run for three nights. Move it back to `ubuntu-latest` when the pinned Playwright supports the newer release.
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    # `pnpm e2e` alone takes about 50 minutes now (269 tests on 2 workers), then `pnpm e2e:multiplayer`: 45 cancelled the job at test 232 with none failing.
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
