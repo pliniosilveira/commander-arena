@@ -138,9 +138,6 @@ test.describe('issue 19: who blocks whom', () => {
     const order = await theirs.evaluateAll((tiles) =>
       tiles.map((t) => t.getAttribute('data-pairs')),
     );
-    // The pointer rests on the last tile the setup clicked, and a stack of equal Goblins shows its pop-up while hovered: with the pointer on the opponent's stack the pop-up can
-    // cover this tile, and Playwright checks what is under the point before it moves the pointer there, so it would wait for the whole timeout. A player moves the pointer first.
-    await page.mouse.move(0, 0);
     await mine(page).first().click();
     await page.locator('[data-field-seat="1"] .board-tile[data-pairs="2"]').click();
     await expect(arrows).toHaveCount(1);
