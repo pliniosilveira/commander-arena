@@ -240,6 +240,8 @@ const REDUCTION_CONDITIONS = [
   // Avenge: "~ costs {2} less to cast if a player attacked you during their last turn". Heroic Return: "... if a creature is attacking you".
   'condition.player-attacked-you-last-turn',
   'condition.creature-attacking-you',
+  // Grim Reaper's Sprint (Morbid): "~ costs {3} less to cast if a creature died this turn" (CR 700.4: read from the turn's history as the total cost is determined).
+  'condition.creature-died-this-turn',
 ] as const;
 
 const REDUCTION_IF: Parser<IrCondition> = map(
@@ -313,6 +315,8 @@ export const STATIC_SELF_COST_REDUCTION = defineRule<IrStatic>({
     // Fast Forward (CR 508.1b, 508.6): a count of the opponents attacked this turn.
     '~ costs {1} less to cast for each opponent you attacked this turn.',
     '~ costs {1} less to cast for each creature that died this turn.',
+    // Grim Reaper's Sprint (CR 700.4, 601.2f): a condition on the turn's deaths.
+    '~ costs {3} less to cast if a creature died this turn.',
   ],
   rejects: [
     "~ costs {1} less to cast for each creature type among creatures you control. This effect can't reduce the amount of mana this spell costs by more than {W}.",

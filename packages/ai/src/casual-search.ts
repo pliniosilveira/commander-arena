@@ -282,7 +282,11 @@ export function chooseCardsFromZone(view: GameView, d: ChooseCardsDecision): Act
   // CR 608.2d (D-661): the card an opponent sets aside among the cards exiled (Plargg and Nassari).
   if (d.purpose === 'opponentChoice') return chooseCardToSetAside(view, d);
   // CR 608.2d, 402.3 (Extract Brain): the cards of the agent's own hand an opponent will look at and may cast: the cards wanted least, as for a discard.
-  if (d.purpose === 'handChoice') return chooseCostDiscard(view, d);
+  if (d.purpose === 'handChoice') {
+    // CR 701.20a (Vault 21: House Gambit): "reveal up to five cards from your hand": revealing costs nothing, so name as many as are allowed.
+    if (d.reveal && d.min < d.max) return { kind: 'chooseCards', objects: d.legal.slice(0, d.max) };
+    return chooseCostDiscard(view, d);
+  }
   // CR 607.2a, 614.12 (Living Lore): the instant or sorcery card exiled as the creature enters: the highest mana value.
   if (d.purpose === 'entersExile') return chooseEnteringExile(view, d);
   // CR 103.6 (Gemstone Caverns): the card exiled from the hand once the land has begun the game on the battlefield: the card wanted least, as for a discard.

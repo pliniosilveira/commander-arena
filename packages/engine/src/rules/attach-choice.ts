@@ -1,0 +1,83 @@
+/**
+ * "Attach any number of Equipment that were attached to it to that creature" (Cass, Hand of Vengeance; CR 701.3, 701.3b, 608.2d, 113.7a). The controller chooses none to all of the
+ * permanents on the battlefield the filter matches that could be attached to the permanent the effect names (CR 701.3b: one that could not does not move, so it is not offered),
+ * with a `choosePermanent` decision of purpose `attach`; each one chosen becomes attached to it, in the order chosen (each gets a new timestamp, CR 701.3c).
+ */
+import type { ObjectId } from '../ids';
+import type { GameEvent } from '../state/events';
+import { objectsInZone } from '../state/ops';
+import type { GameState, Instruction, ResolutionContext } from '../state/types';
+import { attachObject, canAttach } from './attach';
+import { matchesFilter } from './select';
+import { done, type StepOutcome } from './step-outcome';
+
+type ChooseAttachInstruction = Extract<Instruction, { kind: 'chooseAttach' }>;
+
+/** The permanents on the battlefield that match the filter and could be attached to the host as things stand. */
+function attachCandidates(
+  state: GameState,
+  res: ResolutionContext,
+  instruction: ChooseAttachInstruction,
+): ObjectId[] {
+  const host = state.objects[instruction.host];
+  if (host?.zone !== 'battlefield') return [];
+  const scoped = { ...instruction.filter, zone: 'battlefield' as const };
+  return objectsInZone(state, 'battlefield').filter((id) => {
+    const obj = state.objects[id];
+    return (
+      obj !== undefined &&
+      obj.id !== host.id &&
+      matchesFilter(state, obj, scoped, {
+        controller: res.controller,
+        source: res.source,
+        ...(res.triggerSubject === undefined ? {} : { triggerSubject: res.triggerSubject }),
+      }) &&
+      canAttach(state, obj, host)
+    );
+  });
+}
+
+export function runChooseAttach(
+  state: GameState,
+  res: ResolutionContext,
+  instruction: ChooseAttachInstruction,
+): StepOutcome {
+  if (instruction.chosen !== null) {
+    let next = state;
+    const events: GameEvent[] = [
+      {
+        kind: 'permanentsChosen',
+        seat: res.controller,
+        source: res.object,
+        objects: instruction.chosen,
+        purpose: 'effect',
+        automatic: false,
+      },
+    ];
+    let attached = 0;
+    for (const id of instruction.chosen) {
+      const r = attachObject(next, id, instruction.host);
+      next = r.state;
+      events.push(...r.events);
+      if (r.events.some((e) => e.kind === 'attached')) attached += 1;
+    }
+    return { ...done(next, events), performed: attached };
+  }
+  const legal = attachCandidates(state, res, instruction);
+  if (legal.length === 0) return done(state);
+  return {
+    state,
+    events: [],
+    front: [],
+    needs: {
+      kind: 'choosePermanent',
+      seat: res.controller,
+      source: res.object,
+      purpose: 'attach',
+      subject: instruction.host,
+      min: 0,
+      max: legal.length,
+      legal,
+    },
+  };
+}

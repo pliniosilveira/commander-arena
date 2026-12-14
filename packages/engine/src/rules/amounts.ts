@@ -927,6 +927,14 @@ export function stateAmountOf(
     case 'movedCount': {
       // CR 608.2c: "that much" after cards were put somewhere: the objects the instruction before it moved (what `moved` names).
       const filter = amount.filter;
+      if (amount.sharingManaValue === true) {
+        // CR 202.3, 202.3e (Vault 21: House Gambit): a card counts when another card moved has the same mana value as it.
+        const values = (ctx.moved ?? []).flatMap((id) => {
+          const obj = state.objects[id];
+          return obj === undefined ? [] : [manaValueOfCost(derive(state, obj).manaCost, obj)];
+        });
+        return values.filter((v, i) => values.some((w, j) => j !== i && w === v)).length;
+      }
       if (filter === undefined) return (ctx.moved ?? []).length;
       // Oona (CR 105.1): "for each card of the chosen color exiled this way": only the moved objects the filter matches, as they are now.
       return (ctx.moved ?? []).filter((id) => {

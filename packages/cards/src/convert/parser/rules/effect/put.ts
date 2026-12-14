@@ -273,6 +273,8 @@ type PutLimit = IrArg | true | 'subject' | 'subjectBelow' | { readonly powerLimi
 const PERMANENT_MARK = 'permanent';
 /** Starts the two types of "a creature or land card" (Composer of Spring): a card of either type, not of both. */
 const EITHER_MARK = 'either:';
+/** Starts the two subtypes of "an Aura or Equipment card" (Vault 101: Birthday Party): a card with either subtype, not both. */
+const EITHER_SUBTYPES_MARK = 'eitherSubtypes:';
 
 /**
  * `effect.put-from-hand`: "You may put an artifact card from your hand onto the battlefield.", "put a creature card from your hand onto
@@ -316,6 +318,9 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
     'you may put a permanent card with mana value 7 or less from your hand onto the battlefield',
     // Issue 103 (Selvala's Stampede, CR 701.38b): up to one card for each vote for an option.
     'you may put a permanent card from your hand onto the battlefield for each free vote',
+    // Vault 101: Birthday Party (CR 205.3g, 205.3h): a card with either of two subtypes.
+    'you may put an Aura or Equipment card from your hand or graveyard onto the battlefield',
+    'you may put an Equipment or Aura card from your hand onto the battlefield',
     // Federation Fleet deck, group E (Unification): a card of an artifact-only subtype.
     'you may put a Spacecraft card from your hand or graveyard onto the battlefield',
     'you may put a Vehicle card from your hand onto the battlefield',
@@ -357,6 +362,8 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
     'you may put a permanent card from your hand onto the battlefield for each vote',
     'you may put a permanent card from your hand onto the battlefield for each free votes',
     'you may put a Spacecraft Dragon card from your hand onto the battlefield',
+    'you may put an Aura or Equipment or Aura card from your hand onto the battlefield',
+    'you may put an Aura or Dragon card from your hand onto the battlefield',
     'you may put a card from your hand onto the battlefield',
     'you may put a permanent card with equal or lesser mana value from your library onto the battlefield',
     'you may put a permanent card with equal or lesser mana values from your hand onto the battlefield',
@@ -383,10 +390,12 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
                 many(
                   map(
                     sequence(
+                      // Vault 101: "an Aura or Equipment card" is a card with either subtype, read below.
+                      pattern(/(?!(?:Aura or Equipment|Equipment or Aura) card(?![\p{L}\p{N}]))/u),
                       satisfy(SUBTYPE_WORD_NUMBERED, (w) => w.plural !== true),
                       literal(' '),
                     ),
-                    ([w]) => w.subtype,
+                    ([, w]) => w.subtype,
                   ),
                 ),
                 choice(
@@ -400,6 +409,11 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
                       ),
                     ),
                     (m): string[] => [`${EITHER_MARK}${m[0].toLowerCase().replace(' or ', ',')}`],
+                  ),
+                  // Vault 101: Birthday Party (CR 205.3g, 205.3h): "an Aura or Equipment card", a card with either of the two subtypes.
+                  map(
+                    pattern(/(?:Aura or Equipment|Equipment or Aura)(?= card(?![\p{L}\p{N}]))/u),
+                    (m): string[] => [`${EITHER_SUBTYPES_MARK}${m[0].replace(' or ', ',')}`],
                   ),
                   typeWords(PERMANENT_TYPES, false),
                   // Federation Fleet deck, group E (Unification): "a Spacecraft card", a card named by one of the artifact-only subtypes alone (a creature type alone is read above, Strefan).
@@ -523,9 +537,15 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
         stat !== null
           ? null
           : (limit as IrArg);
+      const eitherSubtypes = typeWordsRead.find((w) => w.startsWith(EITHER_SUBTYPES_MARK));
+      const eitherSubtypeNames =
+        eitherSubtypes === undefined
+          ? []
+          : eitherSubtypes.slice(EITHER_SUBTYPES_MARK.length).split(',');
       const either = typeWordsRead.find((w) => w.startsWith(EITHER_MARK));
       const eitherTypes = either === undefined ? [] : either.slice(EITHER_MARK.length).split(',');
-      const types = anyPermanent || either !== undefined ? [] : typeWordsRead;
+      const types =
+        anyPermanent || either !== undefined || eitherSubtypes !== undefined ? [] : typeWordsRead;
       const objects: IrNoun = {
         kind: 'noun',
         det: 'a',
@@ -538,6 +558,9 @@ export const EFFECT_PUT_FROM_HAND = defineRule<Clauses>({
             : {}),
           ...(eitherTypes.length > 0
             ? { anyOf: eitherTypes.map((t): IrFilter => ({ types: [t], raw: t })) }
+            : {}),
+          ...(eitherSubtypeNames.length > 0
+            ? { anyOf: eitherSubtypeNames.map((t): IrFilter => ({ subtypes: [t], raw: t })) }
             : {}),
           ...(types.length > 0 ? { types } : {}),
           ...(subtypes.length > 0 ? { subtypes } : {}),

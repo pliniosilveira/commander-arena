@@ -873,6 +873,22 @@ export function lowerCondition(
       };
       const attachment = lowerFilter(noun);
       if (!attachment.ok) return attachment;
+      // "As long as two or more Equipment are attached to it" (Brass Knuckles, CR 301.5, 611.3a): what is attached to the permanent the source is attached to, the source included.
+      // The source must be an attachment itself (a static ability of an Equipment or an Aura), so that it has a host.
+      if (test.onHost === true) {
+        const faceSubtypes = ctx?.faceSubtypes ?? [];
+        if (!faceSubtypes.includes('Equipment') && !faceSubtypes.includes('Aura')) {
+          return failure(c, []);
+        }
+        return ok({
+          kind: 'amountIs',
+          amount: {
+            kind: 'countOf',
+            filter: { ...attachment.value, attachedTo: { kind: 'host' } },
+          },
+          compare: test.compare,
+        });
+      }
       return ok({
         kind: 'amountIs',
         amount: {
@@ -1249,6 +1265,27 @@ export function lowerCondition(
       if (blocked.length > 0) return failure(c, blocked);
       if (itIsSelf || ctx?.interveningCondition !== true) return failure(c, []);
       return ok({ kind: 'subjectMatches', filter: { notCast: true } });
+    }
+    case 'wasAttached': {
+      // CR 303.4, 301.5, 603.4, 113.7a (Cass, Hand of Vengeance): "if it was enchanted or equipped", the intervening "if" of a trigger about a permanent that left the battlefield: what was
+      // attached to it as it left (the engine's `subjectMatches` with `enchanted` or `equipped`).
+      const blocked = missingFeatures([
+        'condition:subjectMatches',
+        ...(test.enchanted ? (['selector:enchanted'] as const) : []),
+        ...(test.equipped ? (['selector:equipped'] as const) : []),
+      ]);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (ctx?.interveningCondition !== true) return failure(c, []);
+      if (test.enchanted && test.equipped) {
+        return ok({
+          kind: 'subjectMatches',
+          filter: { anyOf: [{ enchanted: true }, { equipped: true }] },
+        });
+      }
+      return ok({
+        kind: 'subjectMatches',
+        filter: test.enchanted ? { enchanted: true } : { equipped: true },
+      });
     }
     case 'opponentControls': {
       // CR 109.4 (stage P30, D-135): some one opponent controls that many permanents that match.
@@ -1670,6 +1707,13 @@ export function lowerCondition(
         what: test.creature ? 'discardedCreature' : 'discardedNoncreature',
         count: 1,
       });
+    }
+    case 'discardedGreatestThisWay': {
+      // "If you discarded the card with the greatest mana value among those cards or tied for greatest" (Cait, Cage Brawler, CR 202.3, 608.2c, 701.9): what the discards before it in the same
+      // text did; `validateCard` refuses it with no discard before it.
+      const blocked = missingFeatures(['condition:youDiscardedGreatestThisWay']);
+      if (blocked.length > 0) return failure(c, blocked);
+      return ok({ kind: 'youDiscardedGreatestThisWay' });
     }
     case 'searchedThisWay': {
       // "If you search your library this way" (Lorehold group 1, CR 608.2c, 701.23a): what a search before it in the same text did; with no search lowered before it there is nothing to ask.

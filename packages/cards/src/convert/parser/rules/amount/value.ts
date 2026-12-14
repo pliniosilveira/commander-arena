@@ -1575,6 +1575,56 @@ export const AMOUNT_FOR_EACH_COUNTER = defineRule<IrAmount>({
 });
 
 /**
+ * `amount.for-each-counter-among`: "for each quest counter among permanents you control" (Moira Brown, Guide Author; CR 122.1, 608.2c, 613.4c: the counters of one kind on the
+ * battlefield permanents a plural group names, added together). After a quantity, as `amount.for-each-counter` is. Not read: a counter of no kind ("for each counter among ..."), a
+ * singular or "on" group, "among" with no group, a word that is no counter ("for each creature among ...").
+ */
+export const AMOUNT_FOR_EACH_COUNTER_AMONG = defineRule<IrAmount>({
+  id: 'amount.for-each-counter-among',
+  family: 'amount',
+  leading: ['for'],
+  cites: ['CR 122.1 (Counters)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  examples: [
+    'for each quest counter among permanents you control',
+    'for each +1/+1 counter among creatures you control',
+    'for each charge counter among artifacts you control',
+  ],
+  rejects: [
+    'for each counter among permanents you control',
+    'for each quest counters among permanents you control',
+    'for each quest counter among',
+    'for each quest counter among permanent you control',
+    'for each quest counter on permanents you control',
+    'for each creature among permanents you control',
+    'for each quest counter among permanents you control you control',
+  ],
+  // Quiet: a "for each" this rule does not read stops where `amount.for-each` stops.
+  parse: quiet((ctx, pos) => {
+    const head = spanned(sequence(literal('for each '), COUNTER_NAME, literal(' counter among ')))(
+      ctx,
+      pos,
+    );
+    if (!head.ok) return head;
+    const name = head.value.value[1][0];
+    if (!/^[+-]/.test(name) && /^(?:creatures?|cards?|permanents?|lands?|counters?)$/i.test(name)) {
+      return fail(ctx, pos);
+    }
+    const of = counted('amount.for-each-counter-among', true)(ctx, head.pos);
+    if (!of.ok) return of;
+    return {
+      ok: true,
+      value: {
+        kind: 'countersOnGroup',
+        of: of.value,
+        counter: name.toLowerCase(),
+        span: { start: pos, end: of.pos },
+      },
+      pos: of.pos,
+    };
+  }),
+});
+
+/**
  * `amount.for-each-opponent`: "for each opponent who has more cards in hand than you", "for each opponent who has
  * more life than you", "for each opponent who controls more creatures than you" (CR 102.2: the opponents still in
  * the game; the engine counts those whose total is greater than yours, now).
@@ -1904,6 +1954,7 @@ export const AMOUNT_FOR_EACH_THIS_WAY = defineRule<IrAmount>({
 export const VALUE_AMOUNT_RULES = [AMOUNT_EQUAL_TO, AMOUNT_WHERE_X_AS_ACTIVATED, AMOUNT_WHERE_X];
 export const FOR_EACH_VALUE_RULES = [
   AMOUNT_FOR_EACH_COUNTER,
+  AMOUNT_FOR_EACH_COUNTER_AMONG,
   AMOUNT_FOR_EACH_COUNTER_KIND,
   AMOUNT_FOR_EACH_OPPONENT,
   AMOUNT_FOR_EACH_THIS_WAY,

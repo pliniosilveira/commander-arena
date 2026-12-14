@@ -175,6 +175,11 @@ export function permanentsDetail(
       ? `Choose one creature of each power: ${plural(chosen.length, 'creature')} chosen. The others are destroyed.`
       : `${plural(chosen.length, 'creature')} chosen, each with a different power. Click one again to take it back.`;
   }
+  if (decision.purpose === 'attach') {
+    return chosen.length === 0
+      ? 'Click Equipment to attach them, or Confirm to attach none.'
+      : `${plural(chosen.length, 'Equipment', 'Equipment')} chosen. Click one again to take it back.`;
+  }
   if (decision.purpose === 'devour') return devourDetail(chosen.length, decision.devourQuality);
   if (decision.purpose === 'entersRemoveCounters') return removeCountersDetail(chosen.length);
   // D-139: "you may tap any number of untapped Myr you control".
@@ -437,6 +442,11 @@ export function choosePermanentPrompt(
   index: Index,
 ): string {
   if (isFight(decision)) return fightPrompt(decision, index);
+  // Cass, Hand of Vengeance (CR 701.3, 608.2d): the Equipment that were attached to the creature that died, moved to the creature the Auras went to.
+  if (decision.purpose === 'attach') {
+    const host = decision.subject === undefined ? 'that creature' : nameOf(index, decision.subject);
+    return `Choose any number of Equipment to attach to ${host} (${nameOf(index, decision.source)}).`;
+  }
   // Enlist (CR 702.154a, 508.1g): an optional cost of the attack, up to one creature; the confirm with none chosen declines it.
   if (decision.purpose === 'enlist') {
     return `Enlist: tap up to one creature you control to give ${nameOf(index, decision.source)} +X/+0 (X is its power), or confirm with none.`;

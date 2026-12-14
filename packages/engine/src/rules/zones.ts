@@ -327,9 +327,18 @@ function recordLki(
       ? [{ id, controller: controllerOf(state, attachment) }]
       : [];
   });
+  // CR 113.7a, 301.5, 603.10a: the Equipment attached to it now, for "if it was equipped".
+  const equipment = state.battlefield.flatMap((id) => {
+    const attachment = state.objects[id];
+    return attachment?.attachedTo === obj.id &&
+      derive(state, attachment).subtypes.includes('Equipment')
+      ? [{ id, controller: controllerOf(state, attachment) }]
+      : [];
+  });
   const info: LastKnownInfo = {
     ...(departedTogether === undefined ? {} : { departedTogether }),
     ...(auras.length === 0 ? {} : { auras }),
+    ...(equipment.length === 0 ? {} : { equipment }),
     ...(attachments.length === 0 ? {} : { attachments }),
     // CR 113.7a: what it was just before it left, including who controlled it then (a control-changing effect, CR 613.1b, is not kept).
     object: { ...obj, controller: controllerOf(state, obj) },
