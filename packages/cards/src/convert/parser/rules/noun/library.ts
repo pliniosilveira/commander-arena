@@ -207,6 +207,10 @@ function libraryPhraseOne(plural: boolean): Parser<IrFilter> {
       // "a snow permanent card", "a nonland permanent card" (D-260, CR 110.1, 205.4g): a card of any of the permanent types, less those the "non" words leave out.
       map(pattern(new RegExp(`permanent${BOUNDARY}`, 'iu')), () => ({ permanent: true as const })),
       map(typeWords(CARD_TYPES, false), (t) => ({ types: t })),
+      // "a Rebel permanent card" (Lin Sivvi, CR 205.3, 110.1): a subtype is of one card type, so "permanent" says nothing more than the subtype does.
+      map(sequence(SUBTYPE, pattern(new RegExp(` permanent${BOUNDARY}`, 'iu'))), ([subtype]) => ({
+        subtype,
+      })),
       map(SUBTYPE, (subtype) => ({ subtype })),
     )(ctx, modifiers.pos);
     const kindEnd = kind.ok ? kind.pos : modifiers.pos;
@@ -389,6 +393,7 @@ export const NOUN_LIBRARY_CARD = defineRule<IrNoun>({
     'up to two basic land cards and/or Desert cards',
     'up to X basic land cards',
     'a snow permanent card',
+    'a Rebel permanent card',
     'a nonland permanent card',
     'up to two permanent cards',
     'a snow permanent card, a legendary card, or a Saga card',
