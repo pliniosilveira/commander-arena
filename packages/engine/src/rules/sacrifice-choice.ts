@@ -233,6 +233,23 @@ export function runChooseSacrifice(
       },
     };
   }
+  // CR 701.21a, 608.2d (Ravenous Rotbelly): "sacrifice up to three Zombies": the player chooses none up to `count` of the candidates, even when there are no more than that.
+  if (instruction.upTo === true) {
+    return {
+      state,
+      events: [],
+      front: [],
+      needs: {
+        kind: 'choosePermanent',
+        seat,
+        source: res.object,
+        purpose: 'sacrifice',
+        min: 0,
+        max: Math.min(count, legal.length),
+        legal,
+      },
+    };
+  }
   if (legal.length <= count) {
     return proceed(legal, [chosenEvent(legal, true)]);
   }

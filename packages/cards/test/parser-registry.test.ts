@@ -1725,6 +1725,13 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Whenever a land you control enters, if ${e}, you gain 1 life.`,
   ),
   'noun.one-or-more-permanents': spell((e) => `Sacrifice ${e}.`),
+  // Ravenous Rotbelly: what a player sacrifices, up to a number of Zombies, or as many creatures as the sacrifice before it.
+  'noun.up-to-n-permanents': spell((e) => `Sacrifice ${e}.`),
+  'noun.that-many-permanents': spell(
+    (e) => `Sacrifice a Zombie. Each opponent sacrifices ${e} of their choice.`,
+  ),
+  // Empty the Laboratory: the sacrifice before it names the Zombies whose number the reveal counts.
+  'effect.reveal-until-number-sacrificed': spell((e) => `Sacrifice X Zombies, then ${e}.`),
   'static.pt-times-attacked': asIs,
   'static.pt-shared-creature-types': asIs,
   // Stage P45 (D-197): the Ring. The trigger follows "Whenever"; the condition follows a landfall trigger's comma; the token is what "create" makes.

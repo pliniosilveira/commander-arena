@@ -7060,6 +7060,14 @@ function checkSacrificeSelector(
   if (choose.anyNumber === true && choose.count !== undefined) {
     issue(out, `${path}.count`, 'any number of permanents has no count');
   }
+  // CR 701.21a, 608.2d (Ravenous Rotbelly): "sacrifice up to three Zombies": none up to a count, so it needs a count and is not "any number".
+  if (choose.upTo !== undefined) {
+    if (choose.upTo !== true) {
+      issue(out, `${path}.upTo`, 'upTo must be true when present');
+    } else if (choose.count === undefined || choose.anyNumber === true) {
+      issue(out, `${path}.upTo`, 'up to a number of permanents needs a count and is not anyNumber');
+    }
+  }
   // D-187: "one or more": at least one of any number.
   if (
     choose.atLeastOne !== undefined &&
@@ -15110,7 +15118,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           e.ifThisWay !== 'discardedNonland' &&
           e.ifThisWay !== 'discarded' &&
           e.ifThisWay !== 'countersPut' &&
-          e.ifThisWay !== 'cardsDrawn'
+          e.ifThisWay !== 'cardsDrawn' &&
+          // CR 603.12, 701.21a (Ravenous Rotbelly): "When you sacrifice one or more Zombies this way": made when the sacrifice before it took at least one permanent.
+          e.ifThisWay !== 'sacrificed'
         ) {
           issue(out, `${path}.ifThisWay`, `unknown count ${JSON.stringify(e.ifThisWay)}`);
         } else if (!(scope.thisWay ?? []).includes(e.ifThisWay)) {

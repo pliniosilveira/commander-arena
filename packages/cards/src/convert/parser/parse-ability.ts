@@ -189,6 +189,7 @@ function splitOffer(sentence: IrSentence): IrSentence[] {
     sentence.delayed !== undefined ||
     sentence.mayBy !== undefined ||
     sentence.afterExile === true ||
+    sentence.afterSacrifice !== undefined ||
     sentence.afterDiscard !== undefined
   ) {
     return [sentence];

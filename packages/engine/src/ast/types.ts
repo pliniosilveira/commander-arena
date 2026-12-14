@@ -3682,6 +3682,8 @@ export interface ChooseSelector {
   /**
    * "Untap up to three lands" (D-216, CR 701.26a): the player chooses none up to `count` of the tapped permanents the filter matches, on the battlefield
    * (the filter's `controller` is as written: left out, the permanents of any player). Only for `untap`, with `count`.
+   * "You may sacrifice up to three Zombies" (CR 701.21a, 608.2d): for `sacrifice`, the player chooses none up to `count` of the permanents they control that match, even when only one
+   * does; with `count` and never with `anyNumber`. What was sacrificed is what `thisWay` `sacrificed` counts.
    */
   readonly upTo?: true;
   /**

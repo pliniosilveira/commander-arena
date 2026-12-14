@@ -2782,7 +2782,8 @@ function lowerTriggeredAbility(
       return true;
     }
     return (
-      (boughtSentence(next) || next.reflexive === true) &&
+      // Ravenous Rotbelly (CR 603.12): "you may sacrifice up to three Zombies. When you sacrifice one or more Zombies this way, ...": the engine's `may` of the sacrifice, and the sentence after it reads what was sacrificed.
+      (boughtSentence(next) || next.reflexive === true || next.afterSacrifice !== undefined) &&
       s.clauses.every((c) => c.optional) &&
       !offerSentence(s)
     );
