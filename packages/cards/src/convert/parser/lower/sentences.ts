@@ -2599,6 +2599,7 @@ function lowerMay(
       (c) =>
         c.optional &&
         c.verb !== 'putFromAmong' &&
+        c.verb !== 'exileFromAmongMilled' &&
         c.verb !== 'putFromZone' &&
         c.verb !== 'castFree',
     )

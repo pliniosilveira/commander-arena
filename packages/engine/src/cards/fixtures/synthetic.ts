@@ -281,6 +281,7 @@ import { SYNTHETIC_TURN_UP_MORE_LIST } from './synthetic-turn-up-more';
 import { SYNTHETIC_TURNLOG_LIST } from './synthetic-turnlog';
 import { SYNTHETIC_UNBLOCKED_LIST } from './synthetic-unblocked';
 import { SYNTHETIC_UNBOUND_I_LIST } from './synthetic-unbound-i';
+import { SYNTHETIC_UNDEAD_UNLEASHED_D_LIST } from './synthetic-undead-unleashed-d';
 import { SYNTHETIC_UNLEASH_LIST } from './synthetic-unleash';
 import { SYNTHETIC_UNLESS_EACH_LIST } from './synthetic-unless-each';
 import { SYNTHETIC_UNTIL_LEAVES_LIST } from './synthetic-until-leaves';
@@ -629,6 +630,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_DANITHA_G1B_LIST,
   ...SYNTHETIC_QUEST_RECALLER_LIST,
   ...SYNTHETIC_DANITHA_G2_LIST,
+  ...SYNTHETIC_UNDEAD_UNLEASHED_D_LIST,
   ...SYNTHETIC_DANITHA_G3_LIST,
   ...SYNTHETIC_FEATHER_G3_LIST,
   ...SYNTHETIC_PERFORMER_LIST,

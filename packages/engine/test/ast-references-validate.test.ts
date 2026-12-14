@@ -168,6 +168,7 @@ describe('amounts that read an object', () => {
       'opponentsAttackedThisCombat',
       'enlistedPower',
       'movedCount',
+      'movedTotal',
       'opponentsWithMore',
       // Slithermuse: "the difference" between the chosen player's hand and yours.
       'chosenPlayerLead',

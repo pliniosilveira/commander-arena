@@ -1141,6 +1141,12 @@ export type IrAmount =
   | { readonly kind: 'exiledStillThere'; readonly span: Span }
   // Issue 144 (CR 608.2c): "for each card put into your graveyard this way", the cards the instruction before it moved
   | { readonly kind: 'movedCount'; readonly span: Span }
+  // Stitcher Geralf (CR 208.1, 608.2c): "the total power of the cards exiled this way", the stat of the cards the instruction before it moved, added
+  | {
+      readonly kind: 'movedTotal';
+      readonly stat: 'power' | 'toughness' | 'manaValue';
+      readonly span: Span;
+    }
   // CR 705.2 (Mirror March): "for each flip you won", the coins the text flipped before it that the controller won
   | { readonly kind: 'coinFlipsWon'; readonly span: Span }
   // Oona, Queen of the Fae (issue 138, CR 608.2c, 105.1): "for each card of the chosen color exiled this way", the cards the instruction before it exiled that have the color a "Choose a color" chose
@@ -3931,6 +3937,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'shortfall',
   'exiledStillThere',
   'movedCount',
+  'movedTotal',
   // Grime Gorger (CR 608.2c): "for each card exiled this way" in an effect; `lowerClauses` refuses it unless the instruction before it exiled cards.
   'exiledAsCost',
   'coinFlipsWon',

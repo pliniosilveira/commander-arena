@@ -66,6 +66,7 @@ type StateAmount = Extract<
       | 'opponentsAttackedThisCombat'
       | 'enlistedPower'
       | 'movedCount'
+      | 'movedTotal'
       | 'cardsStillExiled'
       | 'cardsDrawnThisTurn'
       | 'cardsDiscardedThisTurn'
@@ -153,6 +154,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'opponentsAttackedThisCombat' ||
     amount.kind === 'enlistedPower' ||
     amount.kind === 'movedCount' ||
+    amount.kind === 'movedTotal' ||
     amount.kind === 'cardsStillExiled' ||
     amount.kind === 'cardsDrawnThisTurn' ||
     amount.kind === 'cardsDiscardedThisTurn' ||
@@ -941,6 +943,23 @@ export function stateAmountOf(
         const obj = state.objects[id];
         return obj !== undefined && matchesFilter(state, obj, { ...filter, zone: obj.zone }, ctx);
       }).length;
+    }
+    case 'movedTotal': {
+      // CR 208.1, 202.3, 608.2c (Stitcher Geralf): "the total power of the cards exiled this way": the stat of every object the instruction before it moved, added, as each is now (a card
+      // in exile has its printed characteristics); a card with no such stat counts 0, and a negative total is 0 (CR 107.1b).
+      let total = 0;
+      for (const id of ctx.moved ?? []) {
+        const obj = state.objects[id];
+        if (obj === undefined) continue;
+        const derived = derive(state, obj);
+        total +=
+          amount.stat === 'power'
+            ? (derived.power ?? 0)
+            : amount.stat === 'toughness'
+              ? (derived.toughness ?? 0)
+              : manaValueOfCost(derived.manaCost, obj);
+      }
+      return Math.max(0, total);
     }
     case 'cardsStillExiled':
       // CR 400.7: a card that left exile is a new object, so only the very objects still there count.

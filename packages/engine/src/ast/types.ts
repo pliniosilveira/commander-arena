@@ -668,6 +668,16 @@ export type Amount =
       readonly sharingManaValue?: true;
     }
   /**
+   * "Create an X/X blue Zombie creature token, where X is the total power of the cards exiled this way" (Stitcher Geralf, CR 208.1, 202.3, 608.2c, 608.2h): the `stat` of the objects
+   * `moved` names (the cards the instruction before it put somewhere), added together, each as `derive` gives it now (a card in exile has its printed characteristics; an {X} in a mana
+   * cost counts as 0 there, CR 202.3e). A card with no such stat counts 0; a negative total is read as 0 (CR 107.1b). 0 when it moved nothing (an instruction that moved nothing leaves
+   * nothing to add, so the token of the card is a 0/0). Not for a static ability.
+   */
+  | {
+      readonly kind: 'movedTotal';
+      readonly stat: 'power' | 'toughness' | 'manaValue';
+    }
+  /**
    * "For each of those cards that are still exiled" (D-151): the cards the effect before this one in the sequence that created the delayed trigger
    * exiled (`moved`), counted when the delayed trigger resolves: those that are still in exile, as the same objects (a card that left exile
    * is a new object, CR 400.7, and is not counted). Valid only in the effect of a `delayedTrigger` that follows an effect that put cards in
@@ -3755,7 +3765,8 @@ export interface ChooseSelector {
   /**
    * "Destroy all creatures, then return a creature card put into a graveyard this way to the battlefield under your control" (issue 159, CR 608.2c, 400.7j): with
    * `fromMoved`, the candidates are the cards the effect before it moved that are in any player's graveyard (not only the chooser's), and they may be put onto the
-   * battlefield as well as into the hand. Without `fromMoved` (Extract from Darkness, "you put a creature card from a graveyard onto the battlefield under your control", CR 404.1,
+   * battlefield or into exile ("Each player mills three cards. You may exile a creature card from among the cards milled this way", Shadow Kin; "Exile up to two creature cards put into
+   * graveyards this way", Stitcher Geralf, CR 608.2c, 400.7j: `optional` with a `count` chooses none up to that many) as well as into the hand. Without `fromMoved` (Extract from Darkness, "you put a creature card from a graveyard onto the battlefield under your control", CR 404.1,
    * 608.2d): the candidates are the matching cards in every player's graveyard, with `filter.zone` `graveyard`; the chooser (the controller) picks without targeting.
    */
   readonly fromAnyGraveyard?: true;

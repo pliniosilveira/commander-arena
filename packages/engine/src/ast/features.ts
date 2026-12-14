@@ -198,6 +198,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'mayPlayFromGraveyard',
     // D-411: "Mill four cards. You may put a land card from among them into your hand." (`ChooseSelector.fromMoved`: the choice among the cards `moved` names).
     'chooseAmongMoved',
+    // Undead Unleashed deck (CR 608.2c, 400.7j): "Each player mills three cards. Exile up to two creature cards put into graveyards this way." (`ChooseSelector.fromMoved` with `fromAnyGraveyard`, into exile).
+    'chooseAmongMovedExile',
     // CR 701.21a (Danse Macabre): "Return a creature card put into a graveyard this way" after a sacrifice (`ChooseSelector.fromSacrificed`).
     'chooseAmongSacrificed',
     // D-544: "You may put a land card from your hand or graveyard onto the battlefield." (`ChooseSelector.alsoGraveyard`: the cards of both places are the candidates).
@@ -2938,6 +2940,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'enlistedPower',
     // CR 608.2c (Valakut Exploration): "that much" after cards were put somewhere.
     'movedCount',
+    // CR 208.1, 608.2c (Stitcher Geralf): "the total power of the cards exiled this way".
+    'movedTotal',
     'opponentsWithMore',
     // Slithermuse: "draw cards equal to the difference" with the player chosen before it (`chosenPlayerLead`).
     'chosenPlayerLead',
@@ -3358,6 +3362,8 @@ export const ABILITY_FEATURES = [
   'mayPlayFromGraveyard',
   /** "Mill four cards. You may put a land card from among them into your hand" (D-411, CR 608.2c, 608.2d): the engine's `ChooseSelector.fromMoved` of a `moveToZone`. */
   'chooseAmongMoved',
+  /** "Each player mills three cards. Exile up to two creature cards put into graveyards this way" (Undead Unleashed deck, CR 608.2c, 400.7j): the engine's `ChooseSelector.fromMoved` with `fromAnyGraveyard` of a `moveToZone` into exile. */
+  'chooseAmongMovedExile',
   /** "Return a creature card put into a graveyard this way" after a sacrifice (Danse Macabre, CR 701.21a): the engine's `ChooseSelector.fromSacrificed` of a `moveToZone` onto the battlefield. */
   'chooseAmongSacrificed',
   /** "You may put a land card from your hand or graveyard onto the battlefield" (D-544, CR 608.2d, 110.2a): the engine's `ChooseSelector.alsoGraveyard` of a `moveToZone` onto the battlefield. */
@@ -5023,6 +5029,8 @@ export const AMOUNT_KINDS = [
   'enlistedPower',
   /** "That much" after cards were put somewhere (CR 608.2c, Valakut Exploration): the engine's `movedCount`. */
   'movedCount',
+  /** "The total power of the cards exiled this way" (CR 208.1, 608.2c, Stitcher Geralf): the engine's `movedTotal`. */
+  'movedTotal',
   /** "For each creature sacrificed / destroyed this way", "for each opponent who drew a card this way" (D-131): the engine's `thisWay`. */
   'thisWay',
   /** "For each opponent who has more life / cards in hand / creatures than you" (D-131): the engine's `opponentsWithMore`. */
@@ -5262,6 +5270,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   manaToChosenPlayer: true,
   mayPlayFromGraveyard: true,
   chooseAmongMoved: true,
+  chooseAmongMovedExile: true,
   chooseAmongSacrificed: true,
   chooseAlsoGraveyard: true,
   chooseHandOrCommand: true,

@@ -457,9 +457,9 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - A spell's own conditional flash: the grammar reads only "it targets <a kind of permanent or a commander>"; "if you control a Dragon" and the like run in the engine but are not read.
 - The attach to "that creature" needs a trigger that names a creature; "it" is the token of the same sentence only.
 - The attach to "that creature": the AI reads the entering creature as the newest creature on the battlefield, which is wrong when several creatures enter at once.
-- "You may put a creature card from among them onto the battlefield" after a mill is not built; the card taken from among the milled cards goes into the hand only.
+- "You may put a creature card from among them onto the battlefield" after a mill is not built; the card taken goes into the hand or, after a mill by you or each player, into exile.
 - "Target player mills four cards. You may put a land card from among them into your hand" is not lowered; "them" is read only right after one mill of the controller's own library.
-- The cards milled are the new objects in the graveyard; a card that a replacement effect sent elsewhere is not among them (CR 701.17c finds it in the zone it moved to).
+- A card milled that a replacement effect sent elsewhere is not among the milled cards (CR 701.17c).
 - After a mill, "If you don't" is read only after the choice of a card from among the milled cards; after other offers it stays unread.
 - `objectMatches.inZone` knows `hand` only.
 - "For each Aura attached to it" binds "it" only for a static ability with subject `~` or "enchanted creature"; for a group ("Creatures you control get +1/+1 for each Aura attached to it") or an effect it is not.
