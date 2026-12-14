@@ -15,16 +15,24 @@ import { defineRule, family, spanned } from '../registry';
 export const CONDITION_LIFE_GAINED_THIS_TURN = defineRule<IrCondition>({
   id: 'condition.life-gained-this-turn',
   family: 'condition',
-  leading: ['you'],
-  cites: ['CR 119.3 (Life)', 'CR 603.4 (Handling Triggered Abilities)'],
+  leading: ['you', 'your'],
+  cites: ['CR 119.3 (Life)', 'CR 603.4 (Handling Triggered Abilities)', 'CR 102.4 (Players)'],
   examples: [
     'you gained 3 or more life this turn',
     'you gained 4 or more life this turn',
     'you gained five or more life this turn',
     // D-363 (the Hashaton deck, Ob Nixilis): "you gained life this turn" is at least 1 life gained (CR 119.9: a gain of 0 life is no event).
     'you gained life this turn',
+    // Regna, the Redeemer (CR 102.4): "your team" is "you" in a game that is not a multiplayer game between teams, the only games there are.
+    'your team gained life this turn',
+    'your team gained 3 or more life this turn',
   ],
   rejects: [
+    'your team gained life',
+    'your team gained 3 life this turn',
+    'their team gained life this turn',
+    "an opponent's team gained life this turn",
+    'your teammates gained life this turn',
     'you gained 3 or more life',
     'you gained life this turn and',
     'you gained life',
@@ -39,7 +47,7 @@ export const CONDITION_LIFE_GAINED_THIS_TURN = defineRule<IrCondition>({
   ],
   parse: (ctx, pos) => {
     const gainedAndLost = pattern(
-      new RegExp(`you gained and lost life this turn${BOUNDARY}`, 'iu'),
+      new RegExp(`(?:you|your team) gained and lost life this turn${BOUNDARY}`, 'iu'),
     )(ctx, pos);
     if (gainedAndLost.ok) {
       return {
@@ -53,12 +61,15 @@ export const CONDITION_LIFE_GAINED_THIS_TURN = defineRule<IrCondition>({
         pos: gainedAndLost.pos,
       };
     }
-    const bare = pattern(new RegExp(`you gained life this turn${BOUNDARY}`, 'iu'))(ctx, pos);
+    const bare = pattern(new RegExp(`(?:you|your team) gained life this turn${BOUNDARY}`, 'iu'))(
+      ctx,
+      pos,
+    );
     const r = bare.ok
       ? { ...bare, value: 1 }
       : (() => {
           const counted = sequence(
-            pattern(/you gained /iu),
+            pattern(/(?:you|your team) gained /iu),
             spanned(satisfy(quantity, (n) => n >= 1)),
             pattern(new RegExp(` or more life this turn${BOUNDARY}`, 'iu')),
           )(ctx, pos);

@@ -1100,6 +1100,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.state': whenever,
   // Counter Intelligence deck, group 3 (Darksteel Reactor): "~ has twenty or more charge counters on it".
   'trigger.state-has': whenever,
+  // Krav & Regna deck: "you control seven or more Thrulls".
+  'trigger.state-control': whenever,
   'trigger.enters-during': whenever,
   'condition.control-a-greatest-among': permanent(
     (e) => `When ~ enters, if ${e}, you gain 1 life.`,
