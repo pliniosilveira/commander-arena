@@ -2,6 +2,7 @@
  * Lowerings of the Quandrix Unlimited deck, group D2: the instructions that reveal as many cards as an X says and put the cards of one kind onto the battlefield tapped, the rest on the
  * bottom of the library in a random order. Same contract as effects.ts: each declares the engine features it needs and is checked before it runs.
  */
+import type { CardType } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
 import { withoutZone } from '../rules/noun/phrases';
 import { amountArg, arg, type Effects, failure, operand } from './clauses';
@@ -253,6 +254,60 @@ const REVEAL_UNTIL_THAT_PLAYER_PUTS_REST_GRAVEYARD: Lowering<IrClause, Effects> 
   },
 };
 
+/**
+ * "~'s owner shuffles it into their library. If that player does, they reveal cards from the top of that library until a card named ~ is revealed. The player puts that card onto the
+ * battlefield and all other cards revealed this way into their graveyard." (Mirror-Mad Phantasm, CR 701.24, 701.20, 400.7, 108.3, 110.2a, 404.1): the engine's `moveToZone` of the permanent
+ * with the ability into its owner's library; if it moved, the owner shuffles and the engine's `revealUntil` of the owner's library for a card with the card's own name puts that card
+ * onto the battlefield under the owner's control and every other card revealed into the graveyard. The name is the card's own whole name (a shorter name for it is refused).
+ */
+const SHUFFLE_SELF_REVEAL_UNTIL_NAMED: Lowering<IrClause, Effects> = {
+  head: 'shuffleSelfRevealUntilNamed',
+  id: 'lower.shuffle-self-reveal-until-named',
+  needs: [
+    'effect:moveToZone',
+    'effect:shuffle',
+    'effect:revealUntil',
+    'effect:conditional',
+    'condition:movedAtLeast',
+    'selector:ownerOf',
+    'selector:named',
+  ],
+  lower(clause, ctx) {
+    const player = operand(clause, 'player');
+    if (player?.kind !== 'noun' || player.det !== 'ownerOf' || player.of?.det !== 'self') {
+      return failure(clause);
+    }
+    if (ctx.selfName === '' || ctx.selfName !== ctx.cardName) return failure(clause);
+    const owner = { kind: 'ownerOf', of: { kind: 'this' } } as const;
+    return {
+      ok: true,
+      value: [
+        { kind: 'moveToZone', objects: { kind: 'this' }, to: 'library' },
+        {
+          kind: 'conditional',
+          condition: { kind: 'movedAtLeast', count: 1 },
+          effect: {
+            kind: 'sequence',
+            effects: [
+              { kind: 'shuffle', player: owner },
+              {
+                kind: 'revealUntil',
+                // The card named is this card: it has the types of the face, so it is never an Aura unless this card is (CR 303.4f).
+                filter: { named: ctx.selfName, types: ctx.faceTypes as CardType[] },
+                put: 'battlefield',
+                from: owner,
+                putUnder: 'revealer',
+                rest: 'graveyard',
+              },
+            ],
+          },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const QUANDRIX_D2_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_UNTIL_X,
   REVEAL_UNTIL_X_GRAVEYARD,
@@ -262,4 +317,5 @@ export const QUANDRIX_D2_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_UNTIL_TAKE_AND_LOSE_LIFE,
   REVEAL_UNTIL_PUTS_OWN,
   REVEAL_UNTIL_THAT_PLAYER_PUTS_REST_GRAVEYARD,
+  SHUFFLE_SELF_REVEAL_UNTIL_NAMED,
 ];

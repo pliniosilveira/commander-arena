@@ -1421,6 +1421,12 @@ export const readsCombatOrSourceBesidesBaseValues = (f: ObjectFilter): boolean =
   return readsCombatOrSource(rest);
 };
 
+/** `readsCombatOrSource` without `named`: the name of a card is read from the card (CR 201.2), which a library holds as well as the battlefield (Mirror-Mad Phantasm: "until a card named ~ is revealed"). */
+export const readsCombatOrSourceBesidesNamed = (f: ObjectFilter): boolean => {
+  const { named: _named, ...rest } = f;
+  return readsCombatOrSource(rest);
+};
+
 /** `readsCombatOrSource` without `commander`: what the quality of an equip ability may not read ("Equip commander" reads it, D-259). */
 export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.attacking !== undefined ||
@@ -13749,7 +13755,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             f.owner !== undefined ||
             f.stackKind !== undefined ||
             f.other !== undefined ||
-            readsCombatOrSource(f),
+            readsCombatOrSourceBesidesNamed(f),
         )
       ) {
         issue(
