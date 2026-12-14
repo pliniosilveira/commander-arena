@@ -4,6 +4,7 @@
  * intervening "if" (CR 603.4: checked as the ability triggers and again as it resolves).
  */
 import {
+  choice,
   fail,
   literal,
   map,
@@ -66,12 +67,18 @@ export const CONDITION_CARD_TYPES_AMONG = defineRule<IrCondition>({
     'there are four or more card types among creature cards in your graveyard',
     'there are six or more card types among permanents you control and/or cards in your graveyard',
     'there are six or more card types among cards in your graveyard and/or permanents you control',
+    // Matzalantli, the Great Door (CR 110.4a, 205.2a): only the types a permanent can have.
+    'there are four or more permanent types among cards in your graveyard',
+    'there are three or more permanent types among creature cards in your graveyard',
   ],
   rejects: [
     'there are four card types among cards in your graveyard',
     'there are four or more card types among cards in your graveyard.',
     'there are four or more card types',
     'there are four or more types among cards in your graveyard',
+    'there are four or more permanent types among permanents you control',
+    'there are four or more permanent types among cards in your graveyard and/or cards in your hand',
+    'there are four permanent types among cards in your graveyard',
     'there are four or more card types among permanents you control',
     'there are four or more card types among permanents you control and/or creatures you control',
     'there are four or more card types among cards in your graveyard and/or cards in your hand',
@@ -86,7 +93,8 @@ export const CONDITION_CARD_TYPES_AMONG = defineRule<IrCondition>({
     const r = sequence(
       literal('there are '),
       numberCompare(),
-      literal(' card types among '),
+      // Matzalantli, the Great Door: "permanent types" counts only the types a permanent can have (CR 110.4a, 205.2a).
+      choice(literal(' card types among '), literal(' permanent types among ')),
       // The plural group of cards in a zone: "cards in your graveyard".
       counted('condition.card-types-among', true),
       // Happily Ever After: "among permanents you control and/or cards in your graveyard": a second group, of the battlefield and a zone.
@@ -99,7 +107,7 @@ export const CONDITION_CARD_TYPES_AMONG = defineRule<IrCondition>({
       ),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [, compare, , of, also] = r.value;
+    const [, compare, typeWords, of, also] = r.value;
     // Only cards in a zone other than the battlefield (the count phrase also reads permanents), or, with "and/or", one group of each.
     if (
       also === undefined
@@ -111,6 +119,7 @@ export const CONDITION_CARD_TYPES_AMONG = defineRule<IrCondition>({
       kind: 'cardTypesAmong',
       of,
       ...(also === undefined ? {} : { also }),
+      ...(typeWords.startsWith(' permanent') ? { permanentOnly: true as const } : {}),
       span: { start: of.span.start, end: (also ?? of).span.end },
     };
     return {

@@ -820,6 +820,7 @@ export function lowerAmount(
             kind: 'cardTypesAmong',
             filter: main.value,
             also: { ...extra.value, zone: 'battlefield' },
+            ...(amount.permanentOnly === true ? { permanentOnly: true as const } : {}),
           },
           rule,
         };
@@ -829,7 +830,15 @@ export function lowerAmount(
       }
       const filter = countFilter(amount.of);
       if (!filter.ok) return filter;
-      return { ok: true, value: { kind: 'cardTypesAmong', filter: filter.value }, rule };
+      return {
+        ok: true,
+        value: {
+          kind: 'cardTypesAmong',
+          filter: filter.value,
+          ...(amount.permanentOnly === true ? { permanentOnly: true as const } : {}),
+        },
+        rule,
+      };
     }
     case 'counterKindsAmong': {
       // "The number of different kinds of counters among permanents you control" (Perrie, the Pulverizer, CR 122.1): the engine's `counterKindsAmong`, of permanents on the battlefield.

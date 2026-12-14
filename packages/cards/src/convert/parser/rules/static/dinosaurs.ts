@@ -67,8 +67,11 @@ export const STATIC_CANT_ATTACK_BLOCK_UNLESS = defineRule<IrStatic>({
     "~ can't attack or block unless you control a commander.",
     "~ can't attack unless you have 30 or more life.",
     "~ can't attack or block unless you have the city's blessing.",
+    // The Ancient One (Descend 8): a count of the cards of a zone.
+    "~ can't attack or block unless there are eight or more permanent cards in your graveyard.",
   ],
   rejects: [
+    "~ can't attack or block unless there are eight permanent cards in your graveyard.",
     "~ can't attack or block unless you control another creature with power 4 or greater",
     "~ can't attack or block unless",
     "~ can't attack or block unless it is raining.",

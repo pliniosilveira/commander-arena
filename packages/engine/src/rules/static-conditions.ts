@@ -134,7 +134,12 @@ export function staticConditionHolds(
       // CR 205.2a (delirium): the card types among the cards of a zone outside the battlefield.
       const n =
         condition.amount.kind === 'cardTypesAmong'
-          ? cardTypesAmongForSource(state, condition.amount.filter, source)
+          ? cardTypesAmongForSource(
+              state,
+              condition.amount.filter,
+              source,
+              condition.amount.permanentOnly === true,
+            )
           : condition.amount.kind === 'countOf'
             ? countForSource(state, condition.amount.filter, source)
             : condition.amount.kind === 'partySize' // CR 700.8: the party of the source's controller, through layers 1, 4 and 5

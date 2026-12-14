@@ -3804,6 +3804,10 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      // Matzalantli: "permanent types among cards": only the permanent card types are counted.
+      if (a.permanentOnly !== undefined && a.permanentOnly !== true) {
+        issue(out, `${path}.permanentOnly`, 'permanentOnly is true or left out');
+      }
       // Happily Ever After: a second filter, of a zone it names itself (the battlefield too), whose types are counted with the first one's.
       if (a.also !== undefined) {
         if (a.also === null) {
