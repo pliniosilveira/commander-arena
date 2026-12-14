@@ -832,6 +832,7 @@ export function lowerAmount(
             kind: 'cardTypesAmong',
             filter: main.value,
             also: { ...extra.value, zone: 'battlefield' },
+            ...(amount.permanentOnly === true ? { permanentOnly: true as const } : {}),
           },
           rule,
         };
@@ -841,7 +842,15 @@ export function lowerAmount(
       }
       const filter = countFilter(amount.of);
       if (!filter.ok) return filter;
-      return { ok: true, value: { kind: 'cardTypesAmong', filter: filter.value }, rule };
+      return {
+        ok: true,
+        value: {
+          kind: 'cardTypesAmong',
+          filter: filter.value,
+          ...(amount.permanentOnly === true ? { permanentOnly: true as const } : {}),
+        },
+        rule,
+      };
     }
     case 'counterKindsAmong': {
       // "The number of different kinds of counters among permanents you control" (Perrie, the Pulverizer, CR 122.1): the engine's `counterKindsAmong`, of permanents on the battlefield.
@@ -1046,6 +1055,13 @@ export function lowerAmount(
       const player = playerSelectorOf(amount.of, ctx);
       if (!player.ok) return player;
       return { ok: true, value: { kind: 'lifeTotalOf', player: player.value }, rule };
+    }
+    case 'cardsInLibraryOf': {
+      const blocked = needs('cardsInLibraryOf');
+      if (blocked !== null) return blocked;
+      const player = playerSelectorOf(amount.of, ctx);
+      if (!player.ok) return player;
+      return { ok: true, value: { kind: 'cardsInLibraryOf', player: player.value }, rule };
     }
     case 'greatestCountOfAnOpponent': {
       const blocked = needs('greatestCountOfAnOpponent');
@@ -1984,6 +2000,7 @@ export const AMOUNT_NEEDS = [
   'amount:commanderManaValue',
   'amount:commanderCasts',
   'amount:lifeTotalOf',
+  'amount:cardsInLibraryOf',
   'amount:damageDealtToThisTurn',
   'amount:damageToThisThisTurn',
   'amount:greatestCountOfAnOpponent',

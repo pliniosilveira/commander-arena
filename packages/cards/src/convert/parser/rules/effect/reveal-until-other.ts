@@ -145,8 +145,53 @@ export const EFFECT_THAT_PLAYER_REVEALS_UNTIL_YOU_PUT_REST_GRAVEYARD = defineRul
   ),
 });
 
+/**
+ * `effect.self-owner-shuffles-reveals-until-named`: "~'s owner shuffles it into their library. If that player does, they reveal cards from the top of that library until a card named ~ is
+ * revealed. The player puts that card onto the battlefield and all other cards revealed this way into their graveyard" (CR 701.24, 701.20, 400.7, 108.3, 110.2a, 404.1): three sentences that
+ * `splitSentences` keeps together (`segment-reveal-until.ts`). The permanent with the ability goes into its owner's library, which that owner shuffles; if it did, the owner reveals cards
+ * from the top of that library until a card with the card's own name is revealed, puts that card onto the battlefield under their control and the other cards revealed into their graveyard.
+ * Not read: another subject than the owner of the permanent itself, another place for the card or for the other cards, a reveal that is not until a card of the card's own name.
+ */
+export const EFFECT_SELF_OWNER_SHUFFLES_REVEALS_UNTIL_NAMED = defineRule<Clauses>({
+  id: 'effect.self-owner-shuffles-reveals-until-named',
+  family: 'effect',
+  leading: ["~'s", '~’s'],
+  cites: [
+    'CR 701.24 (Shuffle)',
+    'CR 701.20 (Reveal)',
+    'CR 400.7 (General)',
+    'CR 108.3 (Owner and Controller)',
+    'CR 110.2a (Permanents)',
+    'CR 404.1 (Graveyard)',
+  ],
+  examples: [
+    "~'s owner shuffles it into their library. If that player does, they reveal cards from the top of that library until a card named ~ is revealed. The player puts that card onto the battlefield and all other cards revealed this way into their graveyard",
+    '~’s owner shuffles it into their library. If that player does, they reveal cards from the top of that library until a card named ~ is revealed. The player puts that card onto the battlefield and all other cards revealed this way into their graveyard',
+  ],
+  rejects: [
+    "~'s owner shuffles it into their library",
+    "~'s owner shuffles it into their library. If that player does, they reveal cards from the top of that library until a card named ~ is revealed",
+    "~'s owner shuffles it into their library. If that player does, they reveal cards from the top of that library until a card named ~ is revealed. The player puts that card onto the battlefield and all other cards revealed this way into their hand",
+    "~'s owner shuffles it into their library. If that player does, they reveal cards from the top of that library until a creature card is revealed. The player puts that card onto the battlefield and all other cards revealed this way into their graveyard",
+    "~'s owner shuffles it into their library. If that player does, they reveal cards from the top of that library until a card named Other is revealed. The player puts that card onto the battlefield and all other cards revealed this way into their graveyard",
+    "~'s owner shuffles it into their library. The player puts that card onto the battlefield and all other cards revealed this way into their graveyard",
+    "~'s controller shuffles it into their library. If that player does, they reveal cards from the top of that library until a card named ~ is revealed. The player puts that card onto the battlefield and all other cards revealed this way into their graveyard",
+  ],
+  parse: single(
+    'effect.self-owner-shuffles-reveals-until-named',
+    sequence(
+      family<IrNoun>('noun', { only: ['noun.self-owner'] }),
+      literal(
+        ' shuffles it into their library. if that player does, they reveal cards from the top of that library until a card named ~ is revealed. the player puts that card onto the battlefield and all other cards revealed this way into their graveyard',
+      ),
+    ),
+    ([player]) => ({ verb: 'shuffleSelfRevealUntilNamed', args: { player } }),
+  ),
+});
+
 export const REVEAL_UNTIL_OTHER_EFFECT_RULES = [
   EFFECT_PLAYER_REVEALS_UNTIL_YOU_PUT,
   EFFECT_CONTROLLER_REVEALS_UNTIL_PUTS,
   EFFECT_THAT_PLAYER_REVEALS_UNTIL_YOU_PUT_REST_GRAVEYARD,
+  EFFECT_SELF_OWNER_SHUFFLES_REVEALS_UNTIL_NAMED,
 ];

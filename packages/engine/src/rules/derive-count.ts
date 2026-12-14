@@ -16,7 +16,7 @@
  * It must not import `derive`: `derive` depends on this file.
  */
 import type { Ability, DefinedPtAmount, Keyword, ObjectFilter, StaticPtAmount } from '../ast/types';
-import type { Color } from '../characteristics';
+import { type Color, isPermanentType } from '../characteristics';
 import { CREATURE_TYPES } from '../data/creature-types';
 import { manaValue } from '../mana';
 import { definitionOf, getSeat, objectsInZone, opponentsOf } from '../state/ops';
@@ -285,6 +285,7 @@ export function cardTypesAmongForSource(
   state: GameState,
   filter: ObjectFilter,
   source: GameObject,
+  permanentOnly = false,
 ): number {
   const zone = filter.zone ?? 'graveyard';
   const chosen = chosenOf(state, source.id);
@@ -300,7 +301,9 @@ export function cardTypesAmongForSource(
     if (obj === undefined) continue;
     const view = typeViewOf(state, obj);
     if (!matchesFilterWith(state, obj, () => view, filter, ctx)) continue;
-    for (const type of view.types) seen.add(type);
+    for (const type of view.types) {
+      if (!permanentOnly || isPermanentType(type)) seen.add(type);
+    }
   }
   return seen.size;
 }
@@ -653,14 +656,14 @@ export function staticAmountOf(
         (typeof part === 'number'
           ? part
           : part.kind === 'cardTypesAmong'
-            ? cardTypesAmongForSource(state, part.filter, source)
+            ? cardTypesAmongForSource(state, part.filter, source, part.permanentOnly === true)
             : countForRecipient(state, part.filter, source, recipient, keywordsOf)),
       0,
     );
   }
   // CR 205.2a, 604.3: the card types among the cards of a zone other than the battlefield.
   if (amount.kind === 'cardTypesAmong')
-    return cardTypesAmongForSource(state, amount.filter, source);
+    return cardTypesAmongForSource(state, amount.filter, source, amount.permanentOnly === true);
   return countForRecipient(state, amount.filter, source, recipient, keywordsOf);
 }
 

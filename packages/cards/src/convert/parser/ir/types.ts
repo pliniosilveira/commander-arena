@@ -792,6 +792,8 @@ export type IrAmount =
       readonly kind: 'cardTypesAmong';
       readonly of: IrNoun;
       readonly also?: IrNoun;
+      /** "permanent types among cards in your graveyard" (Matzalantli, CR 110.4a): only the permanent card types are counted. */
+      readonly permanentOnly?: true;
       readonly span: Span;
     }
   // "for each creature type among creatures you control" (Valiant Changeling, CR 205.3m): the creature types the permanents of the group have between them, each once
@@ -955,6 +957,8 @@ export type IrAmount =
     }
   // "your life total" or the life total of the player this effect names (CR 119.1)
   | { readonly kind: 'lifeTotalOf'; readonly of: IrNoun; readonly span: Span }
+  // "half their library, rounded down" (Singularity Rupture, CR 401.1, 701.17a): the number of cards in the library of the player this effect names
+  | { readonly kind: 'cardsInLibraryOf'; readonly of: IrNoun; readonly span: Span }
   // "the damage dealt to target opponent this turn" (CR 120.3): all the damage dealt to the player so far this turn
   | { readonly kind: 'damageDealtToThisTurn'; readonly of: IrNoun; readonly span: Span }
   // "the amount of damage dealt to ~ this turn by sources they controlled" (Grothama, All-Devouring, CR 120.3): what sources of each player dealt to the permanent of the ability
@@ -1490,7 +1494,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'giftPromised' }
     // "if you cast it" (CR 601.2a, 603.4): the permanent the trigger is about came from a spell that was cast
     // "if you cast it from your hand" (Amped Raptor, CR 601.2a, 608.2c): `from` the hand
-    | { readonly kind: 'wasCast'; readonly from?: 'hand' }
+    // "if you didn't cast it" / "if you didn't cast it from your hand" (Phage the Untouchable, CR 601.2a, 603.4): `negated`, the other way round
+    | { readonly kind: 'wasCast'; readonly from?: 'hand'; readonly negated?: true }
     // "an opponent controls four or more nonbasic lands" (stage P30): some one opponent controls that many
     | { readonly kind: 'opponentControls'; readonly noun: IrNoun; readonly atLeast: IrAmount }
     // "an opponent controls no basic lands" (Hagra Mauling, CR 109.4): some one opponent controls none that match
@@ -2941,6 +2946,8 @@ export type IrStaticEffect =
       readonly objects: IrNoun;
       /** "The first activated ability of an artifact you activate each turn costs {2} less to activate." (Tezzeret, Betrayer of Flesh, issue 128, CR 602.2b, 605.1a): only the first activation of the turn. */
       readonly firstEachTurn?: true;
+      /** "This effect can't reduce the mana in that cost to less than one mana." (Training Grounds, CR 601.2f, 118.7): the mana the cost keeps at least. */
+      readonly minTotal?: number;
     }
   // "Activated abilities of creatures you control cost {X} less to activate, where X is ~'s power. This effect can't reduce the mana in that cost to less than one mana." (Agatha of the
   // Vile Cauldron, issue 345, CR 601.2f, 118.7): the power of the permanent itself taken off the generic mana, leaving at least one mana.
@@ -3160,6 +3167,8 @@ export type IrStaticEffect =
       readonly from: IrFilter;
       /** Trazyn the Infinite: the cards are those of the controller's graveyard, not the exiled ones. */
       readonly yourGraveyard?: true;
+      /** Necrotic Ooze: the cards of every graveyard. */
+      readonly allGraveyards?: true;
       /** Rex, Cyber-Hound: every card in exile with a counter of this kind on it (the name of the counter as the engine writes it). */
       readonly withCounter?: string;
     }
@@ -3171,6 +3180,8 @@ export type IrStaticEffect =
       readonly kind: 'restrictUnless';
       readonly restrictions: readonly ('cantAttack' | 'cantBlock')[];
       readonly unless: IrCondition;
+      /** "unless defending player controls an Island" (CR 508.5): the condition is read for the player attacked, as "you". */
+      readonly defending?: true;
     }
   /**
    * "Equipped creature gets +X/+X, where X is the greatest mana value among your commanders" (stage P32, D-147, CR 613.4c): the stats named

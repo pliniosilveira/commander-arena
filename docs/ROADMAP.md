@@ -22,7 +22,7 @@ Every limit under "Deferred engine features" and "Deferred grammar" is refused o
 - **v2, multiplayer** (design for it now, build it after v1; nothing in v1 assumes exactly two players). M10 engine: built for two to six seats (soaks with 3, 4 and 6 seats); left: a player who leaves the game (CR 800.4i, "Unread wordings and small limits"). M11: table layout, opponent focus, threat assessment, performance with 5 AIs.
 - **Face-down permanents**: Morph, Megamorph and Disguise are built.
 - **Cockatrice `.cod` import** (low priority): pasted text only.
-- **XMage scenarios** (removed; see the git history): eighteen scenarios to port as our own tests; none is ported.
+- **XMage scenarios** (removed; see the git history): none is ported.
 - **Aetherspouts**: an owner whose whole library is only the cards just placed gets one top arrangement.
 - **Living Lore**: the as-enters exile is asked only for permanent spells, not for token copies, clones or lands; one dead in the same combat still offers its sacrifice. Mox Diamond's discard skips token copies too.
 
@@ -139,6 +139,7 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 
 ## Unread wordings and small limits
 
+- **"Can't attack unless defending player ..."**: "is poisoned" and "enchanted permanent" are unread.
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.
 
 - **Lose-control trigger.** "When you lose control of ~" fires on a control change on the battlefield only (unverified: no CR text). The AI picks the first opponent for the hand-over.

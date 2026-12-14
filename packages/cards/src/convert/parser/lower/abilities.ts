@@ -1376,6 +1376,14 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     const when = lowerCondition(event.condition);
     return when.ok ? built({ kind: 'skipDraw', while: when.value }) : when;
   }
+  if (event.verb === 'winInsteadOfDraw') {
+    // CR 614.11, 121.6a, 104.2b (Laboratory Maniac): every draw of the controller, or only while the plain condition holds, makes them win the game instead.
+    const blocked = gate(ability, ['ability:replacement', 'replacement:winInsteadOfDraw']);
+    if (blocked !== null) return blocked;
+    if (event.condition === undefined) return built({ kind: 'winInsteadOfDraw' });
+    const when = lowerCondition(event.condition);
+    return when.ok ? built({ kind: 'winInsteadOfDraw', while: when.value }) : when;
+  }
   if (event.verb === 'emptyLibraryDrawReturn') {
     // CR 614.11, 121.6a (Out of the Tombs): every draw of the controller with an empty library returns a card of the kind from their graveyard, or they lose.
     const cards = event.args.cards;
@@ -2438,6 +2446,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:entersAsCopy',
   'replacement:skipDraw',
   'replacement:emptyLibraryDrawReturn',
+  'replacement:winInsteadOfDraw',
   'replacement:keepOneLoyalty',
   'replacement:tokensInstead',
   'replacement:countersPlus',

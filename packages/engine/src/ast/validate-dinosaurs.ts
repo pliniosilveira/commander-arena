@@ -41,6 +41,20 @@ export function checkDinosaursStatic(s: StaticEffect, path: string, out: AstIssu
           issue(out, `${path}.restrictions`, 'a restriction is named once');
         }
       }
+      if (s.defending !== undefined) {
+        if (
+          s.defending !== true ||
+          !Array.isArray(s.restrictions) ||
+          s.restrictions.length !== 1 ||
+          s.restrictions[0] !== 'cantAttack'
+        ) {
+          issue(
+            out,
+            `${path}.defending`,
+            'defending is true and only with the one restriction cantAttack (the condition is read for the player attacked)',
+          );
+        }
+      }
       if (s.unless === undefined || s.unless === null) {
         issue(out, `${path}.unless`, 'restrictionUnless needs the condition that lifts it');
       } else {

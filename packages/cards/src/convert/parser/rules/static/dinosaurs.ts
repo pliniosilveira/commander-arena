@@ -67,8 +67,11 @@ export const STATIC_CANT_ATTACK_BLOCK_UNLESS = defineRule<IrStatic>({
     "~ can't attack or block unless you control a commander.",
     "~ can't attack unless you have 30 or more life.",
     "~ can't attack or block unless you have the city's blessing.",
+    // The Ancient One (Descend 8): a count of the cards of a zone.
+    "~ can't attack or block unless there are eight or more permanent cards in your graveyard.",
   ],
   rejects: [
+    "~ can't attack or block unless there are eight permanent cards in your graveyard.",
     "~ can't attack or block unless you control another creature with power 4 or greater",
     "~ can't attack or block unless",
     "~ can't attack or block unless it is raining.",
@@ -450,8 +453,115 @@ export const STATIC_PT_AMOUNT = defineRule<IrStatic>({
   },
 });
 
+/**
+ * What a defending player's condition says in the words of the same condition said of "you": "controls an Island" is "you control an Island", "is the monarch" "you are the monarch",
+ * "has seven or more cards in their graveyard" "you have seven or more cards in your graveyard". The engine reads the condition once for each player that may be attacked, as that player
+ * (`restrictionUnless.defending`), so the same test serves. Null for any other wording.
+ */
+function asYou(tail: string): string | null {
+  const controls = /^controls (.+)$/iu.exec(tail);
+  if (controls?.[1] !== undefined) return `you control ${controls[1]}`;
+  if (/^is the monarch$/iu.test(tail)) return 'you are the monarch';
+  const graveyard = /^has (.+) in their graveyard$/iu.exec(tail);
+  if (graveyard?.[1] !== undefined) return `you have ${graveyard[1]} in your graveyard`;
+  return null;
+}
+
+/** The conditions a defending player's test may be: the ones of "you control ...", "you are the monarch" and "you have N or more cards in your graveyard". */
+const DEFENDING_CONDITIONS = [
+  'condition.control-a',
+  'condition.control-land-type',
+  'condition.designation',
+  'condition.amount-count',
+] as const;
+
+/** Every span of the IR the parse of the rewritten text made, set to `span` (the rewritten text is not the card's text). */
+function withSpan<T>(node: T, span: { start: number; end: number }): T {
+  if (Array.isArray(node)) return node.map((n) => withSpan(n, span)) as T;
+  if (node === null || typeof node !== 'object') return node;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(node)) out[k] = k === 'span' ? span : withSpan(v, span);
+  return out as T;
+}
+
+/**
+ * `static.cant-attack-unless-defending-player`: "~ can't attack unless defending player controls an Island.", "... is the monarch.", "... has seven or more cards in their graveyard."
+ * (Serpent of the Endless Sea, Manta Ray; CR 508.1a, 508.5): the creature may be declared attacking only a player (or a planeswalker's controller, a battle's protector) of whom the
+ * condition holds, and may still attack another player. The condition is read in the words of "you" (`asYou`) and evaluated by the engine once for each player that may be attacked
+ * (`restrictionUnless` with `defending`). Not read: "can't block", another subject, a condition `asYou` does not turn into one the grammar reads ("is poisoned"), a second instruction.
+ */
+export const STATIC_CANT_ATTACK_UNLESS_DEFENDING_PLAYER = defineRule<IrStatic>({
+  id: 'static.cant-attack-unless-defending-player',
+  family: 'static',
+  leading: ['~'],
+  cites: [
+    'CR 508.1a (Declare Attackers Step)',
+    'CR 508.5 (Declare Attackers Step)',
+    'CR 604.1 (Handling Static Abilities)',
+  ],
+  examples: [
+    "~ can't attack unless defending player controls an Island.",
+    "~ can't attack unless defending player controls a creature with flying.",
+    "~ can't attack unless defending player controls a blue permanent.",
+    '~ can’t attack unless defending player controls a Swamp.',
+    "~ can't attack unless defending player is the monarch.",
+    "~ can't attack unless defending player has seven or more cards in their graveyard.",
+  ],
+  rejects: [
+    "~ can't attack unless defending player controls an Island",
+    "~ can't attack unless defending player controls a",
+    "~ can't attack or block unless defending player controls an Island.",
+    "~ can't block unless defending player controls an Island.",
+    "~ can't attack unless defending player is poisoned.",
+    "~ can't attack unless defending player controls an Island and draw a card.",
+    "~ can't attack unless an opponent controls an Island.",
+    "Creatures you control can't attack unless defending player controls an Island.",
+    "~ can't attack unless you control a Dragon.",
+  ],
+  parse: (ctx, pos) => {
+    const head = pattern(/~ can['’]t attack unless defending player ([^.]+)\./iu)(ctx, pos);
+    if (!head.ok) return head;
+    const text = asYou((head.value[1] ?? '').trim());
+    if (text === null) return fail(ctx, pos);
+    // The condition is read from its own text; it must be the whole of it.
+    const inner = { ...ctx, text };
+    const c = quiet(family<IrCondition>('condition', { only: DEFENDING_CONDITIONS }))(inner, 0);
+    if (!c.ok || c.pos !== text.length) return fail(ctx, pos);
+    const span = { start: pos, end: head.pos };
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'self',
+      filter: { raw: '~' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: pos + 1 },
+      rule: 'static.cant-attack-unless-defending-player',
+    };
+    return {
+      ok: true,
+      value: staticOf(
+        'static.cant-attack-unless-defending-player',
+        subject,
+        [
+          {
+            kind: 'restrictUnless',
+            restrictions: ['cantAttack'],
+            unless: withSpan(c.value, span),
+            defending: true,
+          },
+        ],
+        pos,
+        head.pos,
+      ),
+      pos: head.pos,
+    };
+  },
+});
+
 export const DINOSAUR_STATIC_RULES = [
   STATIC_CANT_ATTACK_BLOCK_UNLESS,
+  STATIC_CANT_ATTACK_UNLESS_DEFENDING_PLAYER,
   STATIC_ATTACHED_BECOMES,
   STATIC_PT_AMOUNT,
 ];

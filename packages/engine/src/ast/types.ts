@@ -362,7 +362,16 @@ export type Amount =
    * `also` (Happily Ever After, "card types among permanents you control and/or cards in your graveyard"): a second filter whose objects, in the zone it names (the battlefield or
    * another zone, never the stack), add their types to the same set, each type still counted once. Not in a static ability's condition or count (CR 613.8: battlefield types move with layer 4).
    */
-  | { readonly kind: 'cardTypesAmong'; readonly filter: ObjectFilter; readonly also?: ObjectFilter }
+  | {
+      readonly kind: 'cardTypesAmong';
+      readonly filter: ObjectFilter;
+      readonly also?: ObjectFilter;
+      /**
+       * "There are four or more permanent types among cards in your graveyard" (Matzalantli, the Great Door, CR 205.2a, 110.4a): only the permanent types (artifact, battle,
+       * creature, enchantment, land, planeswalker) are counted, so an instant, a sorcery or a kindred type adds nothing.
+       */
+      readonly permanentOnly?: true;
+    }
   /**
    * "The number of different mana values among instant and sorcery cards in your graveyard" (Eris, Roar of the Storm, issue 121, CR 202.3): how many distinct mana values the objects
    * `filter` matches have between them, each counted once however many cards have it (a card with no mana cost has mana value 0, CR 202.1b). The filter names a zone other than the
@@ -472,6 +481,12 @@ export type Amount =
     }
   /** A player's current life total, read when the containing instruction resolves (CR 119.1). */
   | { readonly kind: 'lifeTotalOf'; readonly player: PlayerSelector }
+  /**
+   * "Mill half their library, rounded down" (Singularity Rupture, CR 401.1, 701.17a, 107.1a): the number of cards in the library of the player a selector names, read as the amount is.
+   * Several players only where the amount is read for each affected player of a `mill` (the same selector as the `mill`'s `player`, a `half` of it as well): each mills a share of their
+   * own library.
+   */
+  | { readonly kind: 'cardsInLibraryOf'; readonly player: PlayerSelector }
   /**
    * "Draw cards equal to the damage dealt to target opponent this turn" (Knollspine Dragon; CR 120.3, 608.2c): all the damage dealt to the player the selector names so far this
    * turn, by every source and of every kind (`TurnLog.damageTaken`), whether or not it changed their life total; damage that was prevented was not dealt. Read as the amount is read. One player.
@@ -6265,6 +6280,15 @@ export type Effect =
       readonly kind: 'extraTurn';
       readonly player: PlayerSelector;
       /** "Take an extra turn after this one for each coin that comes up heads" (Ral Zarek, CR 500.7): that many extra turns; one when absent. */
+      readonly count?: Amount;
+    }
+  /**
+   * "You skip your next two turns", "target player skips their next turn" (CR 614.10, 500.7): each player the selector names will skip that many of the turns they would
+   * next begin (one when `count` is absent); the turns are counted off as the turn order reaches them, an extra turn included, and the other players' turns go on. See `rules/skip-turns.ts`.
+   */
+  | {
+      readonly kind: 'skipTurns';
+      readonly player: PlayerSelector;
       readonly count?: Amount;
     }
   /**
@@ -13219,6 +13243,14 @@ export type Replacement =
    */
   | { readonly kind: 'emptyLibraryDrawReturn'; readonly filter: ObjectFilter }
   /**
+   * "If you would draw a card while your library has no cards in it, you win the game instead." (Laboratory Maniac, CR 614.1a, 614.11, 121.6a, 104.2b): a replacement effect of a
+   * permanent on the battlefield for every card its controller would draw while `while` holds (a plain condition, read for the controller as the draw would happen:
+   * `PLAIN_CONDITIONS` of `validate-static-condition.ts`; without it, every draw). The draw does not happen (nothing was drawn and, as it was not attempted, the player does not
+   * lose for an empty library, CR 121.4, 704.5b) and the controller wins the game, unless an effect says they can't (CR 104.2b). It applies to each draw on its own (CR 614.11a).
+   * A `skipDraw` or an `emptyLibraryDrawReturn` that applies to the same draw goes first. It is the ability of the permanent (lost with "loses all abilities").
+   */
+  | { readonly kind: 'winInsteadOfDraw'; readonly while?: Condition }
+  /**
    * "As long as you control a creature, if damage dealt to a planeswalker you control of the chosen type would result in all loyalty counters on it being removed, instead all but
    * one of those counters are removed." (CR 614.1a, 120.3c, 704.5i; Deification): a replacement effect of a permanent on the battlefield for the damage dealt to a planeswalker
    * that `planeswalkers` matches (read for the planeswalker as it is, with `controller: 'you'` required: the controller of the permanent with the ability; `chosenPlaneswalkerType`
@@ -13853,6 +13885,11 @@ export type StaticEffect =
       readonly subject: { readonly kind: 'this' };
       readonly restrictions: readonly ('cantAttack' | 'cantBlock')[];
       readonly unless: Condition;
+      /**
+       * "Serpent of the Endless Sea can't attack unless defending player controls an Island" (CR 508.1a, 508.5): the condition is read for the player attacked (the controller of an attacked
+       * planeswalker, the protector of an attacked battle) as "you", once for each attack target, so the creature may still attack another player. Only with `cantAttack` alone.
+       */
+      readonly defending?: true;
     }
   /**
    * "~ costs {1} less to cast for each creature on the battlefield", "Artifact spells you cast cost
@@ -14224,6 +14261,13 @@ export type StaticEffect =
        * graveyard of the controller of the permanent that `from` matches, not the cards exiled with it. Read each time the abilities of a permanent are looked at.
        */
       readonly yourGraveyard?: true;
+      /**
+       * "As long as ~ is on the battlefield, it has all activated abilities of all creature cards in all graveyards" (Necrotic Ooze, CR 613.1f, 404.1): the cards are those of every graveyard,
+       * whoever owns it (the cards of every seat, in seat order), that `from` matches. Not with `yourGraveyard` or `withCounter`. The abilities are the cards' printed activated and mana abilities,
+       * so another permanent's gained abilities are never copied again (no loop); an ability that refers to its own card refers to the permanent that has it. Read each time the abilities of a
+       * permanent are looked at, so a card that leaves a graveyard takes its abilities with it.
+       */
+      readonly allGraveyards?: true;
       /**
        * "~ has all activated abilities of all cards in exile with brain counters on them" (Rex, Cyber-Hound, CR 613.1f, 122.1): the cards are every card in exile (whoever owns it) that has a
        * counter of this kind on it and that `from` matches, not the cards exiled with the permanent. Not with `yourGraveyard`. Read each time the abilities of a permanent are looked at.

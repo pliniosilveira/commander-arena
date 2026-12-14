@@ -1595,7 +1595,13 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         const attachedHost =
           inner.subject?.kind === 'attached' &&
           !('andThis' in inner.subject && inner.subject.andThis === true);
-        if (attachedHost) {
+        // Criminal Past (CR 604.1, 613.1f, 611.3a): "Commander creatures you own have \"This creature gets +X/+0, where X is the number of creature cards in your graveyard.\"": the
+        // creature that has the ability gets a counted bonus itself (`this`), worked out from the controller of that creature each time its characteristics are.
+        const ownBonus =
+          inner.kind === 'modifyPt' &&
+          inner.subject?.kind === 'this' &&
+          (typeof inner.power !== 'number' || typeof inner.toughness !== 'number');
+        if (attachedHost || ownBonus) {
           // Nothing more to check: the subject reads no characteristic.
         } else if (inner.subject?.kind !== 'filter') {
           issue(
@@ -1621,6 +1627,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         }
         if (
           inner.kind === 'modifyPt' &&
+          !ownBonus &&
           (typeof inner.power !== 'number' || typeof inner.toughness !== 'number')
         ) {
           issue(

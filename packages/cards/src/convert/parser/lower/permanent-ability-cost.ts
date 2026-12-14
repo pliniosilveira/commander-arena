@@ -39,6 +39,7 @@ export function lowerPermanentAbilityCostReduction(
           objects,
           amount: effect.amount,
           ...(effect.firstEachTurn === true ? { firstOfArtifactEachTurn: true as const } : {}),
+          ...(effect.minTotal === undefined ? {} : { minTotal: effect.minTotal }),
         },
       },
     ],

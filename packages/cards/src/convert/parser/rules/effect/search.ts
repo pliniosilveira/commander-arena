@@ -32,6 +32,8 @@ const MV_X = 'noun.library-card-mana-value-x';
 const MV_BELOW_POWER = 'noun.library-card-mana-value-below-power';
 /** Tribute Mage: "an artifact card with mana value 2", tried before the plain noun for the same reason. */
 const MV_N = 'noun.library-card-mana-value-n';
+/** Trinket Mage: "an artifact card with mana value 1 or less" / "6 or greater". */
+const MV_BOUND = 'noun.library-card-mana-value-bound';
 /** Urza's Saga: "an artifact card with mana cost {0} or {1}", the cost itself and not the mana value. */
 const MANA_COST = 'noun.library-card-mana-cost';
 
@@ -293,6 +295,9 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
     'search your library for up to two basic land cards, put them onto the battlefield tapped, then shuffle',
     // CR 701.23b (Planar Engineering): a count of cards with a stated quality, put at once.
     'search your library for four basic land cards, put them onto the battlefield tapped, then shuffle',
+    // Final Parting (CR 701.23d): a quantity of cards with no quality is found in full; one goes to the hand and the other to the graveyard.
+    'search your library for two cards. Put one into your hand and the other into your graveyard. Then shuffle',
+    'search your library for two cards, put one into your hand and the other into your graveyard, then shuffle',
     'search your library for a Plains, Island, Swamp, or Mountain card, put it onto the battlefield tapped, then shuffle',
     'search your library for a Forest card, put that card onto the battlefield, then shuffle',
     'search your library for a creature card, reveal it, put it into your hand, then shuffle',
@@ -357,7 +362,6 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
     'search your library for a creature card, reveal it and put it into your hand',
     'search their library for a basic land card and put it onto the battlefield',
     'search their library for a basic land card, put it onto the battlefield, then shuffle',
-    'search your library for a creature card with mana value 3 or less, put it onto the battlefield, then shuffle',
     'search your library for a card, reveal those cards, put it into your hand, then shuffle',
     'search your library for up to X basic land cards, where X is the number of tapped creatures you control, put it onto the battlefield tapped, then shuffle',
     'search your library for a number of Plains cards, reveal those cards, put them into your hand, then shuffle',
@@ -387,7 +391,7 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
       const zones = zonesOf(where.value[1] ?? '', { start: pos, end: where.pos });
       if (zones === 'bad') return fail(ctx, pos);
       const noun = choice(
-        quiet(family<IrNoun>('noun', { only: [MV_X, MV_BELOW_POWER, MV_N, MANA_COST] })),
+        quiet(family<IrNoun>('noun', { only: [MV_X, MV_BELOW_POWER, MV_N, MV_BOUND, MANA_COST] })),
         family<IrNoun>('noun', { only: [NOUN, COUNTED] }),
       )(ctx, where.pos);
       if (!noun.ok) return noun;
@@ -453,7 +457,9 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
           }
         }
       }
-      const tail = tailFor(cards, true, amount !== null)(ctx, after);
+      // Final Parting (CR 701.23d): after a counted noun the put may be a sentence of its own ("... for two cards. Put one into your hand and the other into your graveyard.").
+      const counted = cards.count?.kind === 'number';
+      const tail = tailFor(cards, true, amount !== null || counted)(ctx, after);
       if (!tail.ok) return tail;
       // Issue 104: with several zones the card is put at once, one card, with no shuffle in the sentence. Tower Winder (CR 701.20a): it may be revealed.
       if (zones !== null && (tail.value.shuffle.value || cards.plural || amount !== null)) {

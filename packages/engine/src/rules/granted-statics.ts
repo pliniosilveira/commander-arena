@@ -13,6 +13,7 @@
  */
 import type { Ability, StaticEffect } from '../ast/types';
 import type { GameObject, GameState } from '../state/types';
+import { staticAmountOf } from './derive-count';
 import { grantTimestampOf, type StaticGrant } from './derive-layers';
 import type { StaticBase } from './derive-statics';
 import { printedAbilities } from './derive-statics';
@@ -113,8 +114,14 @@ export function grantedStaticsOn(
           timestamp,
         });
       } else if (base.layer6Only !== true) {
-        power += typeof s.power === 'number' ? s.power : 0;
-        toughness += typeof s.toughness === 'number' ? s.toughness : 0;
+        // Criminal Past (CR 611.3a, 613.4c): a creature's own counted bonus is worked out from the creature that has the ability ("your" is its controller now); a group's is a number.
+        if (s.subject.kind === 'this') {
+          power += staticAmountOf(state, s.power, object, target, base.keywordsOf);
+          toughness += staticAmountOf(state, s.toughness, object, target, base.keywordsOf);
+        } else {
+          power += typeof s.power === 'number' ? s.power : 0;
+          toughness += typeof s.toughness === 'number' ? s.toughness : 0;
+        }
       }
     }
   }

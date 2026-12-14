@@ -753,6 +753,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'venture',
     // CR 500.7: "take an extra turn after this one".
     'extraTurn',
+    // CR 614.10: "you skip your next two turns".
+    'skipTurns',
     // Issue 97 (Kefka): "each player who owns a spell you cast this way loses life equal to its mana value".
     'loseLifeManaValue',
     // D-131: "mill N cards" (CR 701.17).
@@ -1546,6 +1548,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'skipDraw',
     // CR 614.1a, 614.11 (Out of the Tombs): "If you would draw a card while your library has no cards in it, instead return a creature card from your graveyard to the battlefield. If you can't, you lose the game."
     'emptyLibraryDrawReturn',
+    // CR 614.1a, 614.11, 104.2b (Laboratory Maniac): "If you would draw a card while your library has no cards in it, you win the game instead."
+    'winInsteadOfDraw',
     // CR 614.1a, 120.3c (Deification): "if damage dealt to a planeswalker you control would result in all loyalty counters on it being removed, instead all but one are removed".
     'keepOneLoyalty',
     // D-379 (CR 614.11): "If you would draw a card except the first one you draw in each of your draw steps, draw two cards instead."
@@ -2863,6 +2867,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // D-229: "for each time you've cast your commander from the command zone this game".
     'commanderCasts',
     'lifeTotalOf',
+    'cardsInLibraryOf',
     // "the damage dealt to target opponent this turn" (CR 120.3): the engine's `damageDealtToThisTurn`.
     'damageDealtToThisTurn',
     // "the greatest number of artifacts an opponent controls" (CR 109.4): the engine's `greatestCountOfAnOpponent`.
@@ -4940,6 +4945,8 @@ export const AMOUNT_KINDS = [
   'commanderCasts',
   /** A player's current life total at resolution (CR 119.1). */
   'lifeTotalOf',
+  /** "Half their library, rounded down" (CR 401.1, 701.17a): the engine's `cardsInLibraryOf`, the cards in a player's library. */
+  'cardsInLibraryOf',
   /** "The damage dealt to target opponent this turn" (CR 120.3, 608.2c): the engine's `damageDealtToThisTurn`, from `TurnLog.damageTaken`. */
   'damageDealtToThisTurn',
   /** "The greatest number of artifacts an opponent controls" (CR 109.4, 608.2c): the engine's `greatestCountOfAnOpponent`. */
@@ -5578,6 +5585,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   earthbend: true,
   venture: true,
   extraTurn: true,
+  skipTurns: true,
   loseLifeManaValue: true,
   delayedTrigger: true,
   prepare: true,
@@ -6034,6 +6042,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   damageDouble: true,
   skipDraw: true,
   emptyLibraryDrawReturn: true,
+  winInsteadOfDraw: true,
   keepOneLoyalty: true,
   drawInstead: true,
   drawRedirect: true,

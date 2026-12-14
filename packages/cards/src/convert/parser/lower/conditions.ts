@@ -1256,6 +1256,14 @@ export function lowerCondition(
       // CR 601.2a, 603.4: "if you cast it" is read only as the intervening "if" of a trigger about the source itself, where "it" is the permanent the spell became.
       const blocked = missingFeatures(['condition:wasCast']);
       if (blocked.length > 0) return failure(c, blocked);
+      if (test.negated === true) {
+        // Phage the Untouchable (CR 601.2a, 603.4): "if you didn't cast it [from your hand]", the intervening "if" of a trigger about the source itself: no spell cast from that zone
+        // (or from any zone) became this permanent. A card cast from the command zone, or put onto the battlefield by an effect, was not cast from the hand (CR 903.8).
+        if (!itIsSelf || ctx?.interveningCondition !== true) return failure(c, []);
+        const was: Condition =
+          test.from === 'hand' ? { kind: 'wasCast', from: 'hand' } : { kind: 'wasCast' };
+        return ok({ kind: 'not', term: was });
+      }
       if (test.from === 'hand') {
         // Amped Raptor (CR 601.2a, 603.4, 608.2c): "if you cast it from your hand", the intervening "if" of a trigger about the source itself or the "if" of an instruction of its
         // effect ("Then if you cast it from your hand, ..."), read as it resolves; "it" is the permanent the spell became.

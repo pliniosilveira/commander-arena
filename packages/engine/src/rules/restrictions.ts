@@ -23,6 +23,8 @@ function restrictedUnless(state: GameState, obj: GameObject, restriction: Restri
   if (obj.zone !== 'battlefield') return false;
   for (const a of derive(state, obj).abilities) {
     if (a.kind !== 'static' || a.static.kind !== 'restrictionUnless') continue;
+    // CR 508.5: "unless defending player ...": read for each attack target (`attack-bans.ts`), not for the creature.
+    if (a.static.defending === true) continue;
     if (!a.static.restrictions.includes(restriction)) continue;
     if (
       !evaluateCondition(state, a.static.unless, {

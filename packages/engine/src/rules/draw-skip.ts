@@ -64,3 +64,21 @@ export function emptyLibraryReturnBy(state: GameState, seat: SeatId): EmptyLibra
   }
   return null;
 }
+
+/**
+ * Laboratory Maniac (CR 614.1a, 614.11, 121.6a, 104.2b): "If you would draw a card while your library has no cards in it, you win the game instead." The oldest permanent of
+ * `seat` whose `winInsteadOfDraw` applies now (its `while` holds for the controller as the draw would happen), or null.
+ */
+export function drawWinBy(state: GameState, seat: SeatId): ObjectId | null {
+  for (const id of state.battlefield) {
+    const obj = state.objects[id];
+    if (obj === undefined || controllerOf(state, obj) !== seat) continue;
+    for (const ability of derive(state, obj).abilities) {
+      if (ability.kind !== 'replacement' || ability.replacement.kind !== 'winInsteadOfDraw')
+        continue;
+      const when = ability.replacement.while;
+      if (when === undefined || plainConditionHolds(state, when, seat)) return id;
+    }
+  }
+  return null;
+}

@@ -69,6 +69,8 @@ export interface Scope {
   readonly declinedPlayer?: boolean;
   /** The players a gainLife/loseLife names: "a third of their life" may read the life of exactly these, each as it applies (issue 497). */
   readonly lifeAffected?: PlayerSelector;
+  /** The players a mill names: "half their library" may read the library of exactly these, each as they mill (Singularity Rupture). */
+  readonly millAffected?: PlayerSelector;
   /** Whether the kind 'x' amount has an X to read (an X in the cost or a spell with X). */
   readonly xAllowed: boolean;
   /** Validates an ability nested in the tree, such as one a token carries (set by validate.ts). */
@@ -1458,6 +1460,12 @@ export const readsCombatOrSourceBesidesBasePt = (f: ObjectFilter): boolean => {
 /** `readsCombatOrSource` without the base power and toughness tests (`basePowerIs`, `baseToughnessIs`, `basePowerOrToughnessIs`), which `derive` reads for a permanent that entered (Bess, Soul Nourisher). */
 export const readsCombatOrSourceBesidesBaseValues = (f: ObjectFilter): boolean => {
   const { basePowerIs: _p, baseToughnessIs: _t, basePowerOrToughnessIs: _o, ...rest } = f;
+  return readsCombatOrSource(rest);
+};
+
+/** `readsCombatOrSource` without `named`: the name of a card is read from the card (CR 201.2), which a library holds as well as the battlefield (Mirror-Mad Phantasm: "until a card named ~ is revealed"). */
+export const readsCombatOrSourceBesidesNamed = (f: ObjectFilter): boolean => {
+  const { named: _named, ...rest } = f;
   return readsCombatOrSource(rest);
 };
 
@@ -3856,6 +3864,10 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      // Matzalantli: "permanent types among cards": only the permanent card types are counted.
+      if (a.permanentOnly !== undefined && a.permanentOnly !== true) {
+        issue(out, `${path}.permanentOnly`, 'permanentOnly is true or left out');
+      }
       // Happily Ever After: a second filter, of a zone it names itself (the battlefield too), whose types are counted with the first one's.
       if (a.also !== undefined) {
         if (a.also === null) {
@@ -4136,6 +4148,16 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
         JSON.stringify(a.player) !== JSON.stringify(scope.lifeAffected)
       ) {
         checkSinglePlayer(a.player, `${path}.player`, 'lifeTotalOf', out);
+      }
+      break;
+    case 'cardsInLibraryOf':
+      // CR 401.1, 701.17a: several players only where the amount is read per player a `mill` affects ("half their library", Singularity Rupture).
+      checkPlayerSelector(a.player, `${path}.player`, scope, out);
+      if (
+        selectsSeveralPlayers(a.player) &&
+        JSON.stringify(a.player) !== JSON.stringify(scope.millAffected)
+      ) {
+        checkSinglePlayer(a.player, `${path}.player`, 'cardsInLibraryOf', out);
       }
       break;
     case 'radCounters':
@@ -9808,7 +9830,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'mill':
       // CR 701.17: each player the selector names mills the amount.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
-      checkAmount(e.count, `${path}.count`, scope, out);
+      checkAmount(e.count, `${path}.count`, { ...scope, millAffected: e.player }, out);
       break;
     case 'manifest':
       // CR 701.40a (D-309): each player the selector names manifests the top card of a library, theirs or `fromLibraryOf`'s.
@@ -11488,6 +11510,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'extraTurn':
       // CR 500.7: each player the selector names takes an extra turn.
+      checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      break;
+    case 'skipTurns':
+      // CR 614.10: each player the selector names skips their next turns.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
       break;
     case 'becomeMonarch':
@@ -13884,7 +13910,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             f.owner !== undefined ||
             f.stackKind !== undefined ||
             f.other !== undefined ||
-            readsCombatOrSource(f),
+            readsCombatOrSourceBesidesNamed(f),
         )
       ) {
         issue(
