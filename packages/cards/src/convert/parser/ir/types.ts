@@ -2725,6 +2725,8 @@ export type IrRestrictionKind =
   // "~ attacks an opponent with the most life among your opponents each combat if able" (Galactus, CR 508.1d): only of `~` itself, behind "unless".
   | 'attacksOpponentWithMostLife'
   | 'doesntUntap'
+  // "Enchanted creature's ... its activated abilities can't be activated" (Arrest, CR 602.5, 605.1a): only of the permanent an Aura is attached to.
+  | 'cantActivateAbilities'
   | 'cantBeCountered'
   // "This spell can't be copied" (Display of Power): the spell's own ability, like cantBeCountered.
   | 'cantBeCopied'
