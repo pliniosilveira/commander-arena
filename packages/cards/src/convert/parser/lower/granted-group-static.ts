@@ -52,3 +52,46 @@ export function lowerGrantedGroupStatics(
   }
   return { ok: true, value: out, rule: at.rule };
 }
+
+export type OwnCountAbility = Extract<Ability, { kind: 'static' }> & {
+  readonly static: Extract<StaticEffect, { kind: 'modifyPt' }> & {
+    readonly subject: { readonly kind: 'this' };
+  };
+};
+
+/**
+ * `Commander creatures you own have "This creature gets +X/+0, where X is the number of creature cards in your graveyard."` (Criminal Past; CR 604.1, 613.1f, 611.3a): a counted bonus
+ * that each creature of the group has as its own, `~` being that creature. The quoted text is bound and lowered like the static ability of a card (a `modifyPt` of `this`), and the
+ * engine's `grantAbility` gives it to each creature of the group; "your" is read against the controller of the creature that has it now (`rules/granted-statics.ts`), so a commander
+ * another player controls counts that player's graveyard. A card that names itself inside the quotes is not read: `~` would be that card, not the creature that has the ability.
+ */
+export function lowerGrantedOwnCountStatic(
+  quoted: IrQuotedAbility,
+  at: At,
+  ctx: LowerContext,
+  lowerStatic: (ability: Static, ctx: LowerContext) => LowerResult<readonly Ability[]>,
+): LowerResult<OwnCountAbility> {
+  const inner = quoted.ability;
+  if (inner.kind !== 'static' || ctx.namedInQuotes) return failure(at);
+  const missing = missingFeatures(['ability:static', 'static:grantAbility']);
+  if (missing.length > 0) return failure(at, missing);
+  const bound = bind(inner, {});
+  if (!bound.ok || bound.ability.kind !== 'static') return failure(at);
+  const own = newContext('ability', [], [], ctx.cardName);
+  const lowered = lowerStatic(bound.ability, own);
+  if (!lowered.ok) return failure(at, lowered.needs);
+  const [only, ...more] = lowered.value;
+  if (
+    own.usesX ||
+    only === undefined ||
+    more.length > 0 ||
+    only.kind !== 'static' ||
+    only.static.kind !== 'modifyPt' ||
+    only.static.subject.kind !== 'this' ||
+    only.condition !== undefined ||
+    only.functionsIn !== undefined
+  ) {
+    return failure(at);
+  }
+  return { ok: true, value: only as OwnCountAbility, rule: at.rule };
+}
