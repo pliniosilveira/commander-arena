@@ -13210,6 +13210,20 @@ export type Replacement =
       readonly recipients?: 'opponents' | 'opponentPlayers' | 'chosenPlayer';
     }
   /**
+   * "If a Zombie you control would deal combat damage to a player, instead that player mills that many cards." (Undead Alchemist, CR 614.1a, 120.3, 510.2, 701.17a, 616.1): a replacement
+   * effect of a permanent on the battlefield for every damage event whose source `sources` matches (read as for `damageBonus`: as the source is, or as it last was, `controller: 'you'`
+   * required, a creature type, color or card type; no zone) and whose recipient is a player, any player, the controller's own included. With `combatOnly` (the only form read) it is combat
+   * damage alone. The damage is not dealt: nothing it would do happens (no life lost, no lifelink, no commander damage, no "deals combat damage to a player" trigger, CR 120.3); the
+   * damaged player mills as many cards as the damage would have been at that point of the process (after the prevention and the increases that went before it, CR 616.1f), as one
+   * replacement of the event (CR 614.5: a second one, of the same or of another permanent, finds nothing left to replace). The damaged player orders it with the other effects that change
+   * the event (CR 616.1, `rules/damage-order.ts`). Damage to a permanent is not replaced. It is the ability of the permanent (lost with "loses all abilities").
+   */
+  | {
+      readonly kind: 'damageMill';
+      readonly sources: ObjectFilter;
+      readonly combatOnly?: true;
+    }
+  /**
    * "If you would draw a card, skip that draw instead." (D-332, CR 614.1a, 614.11, 121.6): a replacement effect of a permanent on the battlefield
    * for every card its controller would draw, by an effect or by the draw step. The draw simply does not happen: no card moves, nothing was
    * drawn (no "whenever you draw" ability triggers, CR 121.1) and, as the draw was not attempted, the player does not lose for an empty library

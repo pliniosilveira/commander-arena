@@ -712,6 +712,19 @@ export function describeEvent(
         'CR 614.9',
       );
     }
+    case 'damageMilled':
+      // CR 614.1a, 701.17a (Undead Alchemist): "X's 3 combat damage to you is replaced: you mill 3 cards." The `milled` line that follows says which cards.
+      return line(
+        'major',
+        `${name(event.source)}'s ${event.amount} ${event.combat ? 'combat ' : ''}damage to ${
+          event.seat === viewer ? 'you' : who(event.seat)
+        } is replaced: ${event.seat === viewer ? 'you mill' : `${who(event.seat)} mills`} ${
+          event.amount === 1 ? 'a card' : `${event.amount} cards`
+        } instead.`,
+        event.seat,
+        [event.source],
+        'CR 614.1a',
+      );
     case 'lifeChanged':
       return line(
         'major',

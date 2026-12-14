@@ -1546,6 +1546,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'damageBonus',
     // CR 614.1a: "If a source you control would deal damage to a permanent or player, it deals double that damage to that permanent or player instead."
     'damageDouble',
+    // CR 614.1a, 120.3, 701.17a (Undead Alchemist): "If a Zombie you control would deal combat damage to a player, instead that player mills that many cards."
+    'damageMill',
     // D-332: "If you would draw a card while your library has no cards in it, skip that draw instead."
     'skipDraw',
     // CR 614.1a, 614.11 (Out of the Tombs): "If you would draw a card while your library has no cards in it, instead return a creature card from your graveyard to the battlefield. If you can't, you lose the game."
@@ -6049,6 +6051,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   redirectDamage: true,
   damageBonus: true,
   damageDouble: true,
+  damageMill: true,
   skipDraw: true,
   emptyLibraryDrawReturn: true,
   winInsteadOfDraw: true,

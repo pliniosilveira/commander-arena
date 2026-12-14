@@ -1398,6 +1398,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.enters-as-copy-plain': asIs,
   'replacement.redirect-damage': asIs,
   'replacement.damage-bonus': asIs,
+  'replacement.damage-mill': asIs,
   'replacement.damage-bonus-noncombat': asIs,
   'replacement.damage-bonus-another': asIs,
   'replacement.damage-bonus-power': asIs,
