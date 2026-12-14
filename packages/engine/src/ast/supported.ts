@@ -1373,7 +1373,8 @@ function additionalCostIssues(face: CardFace, base: string, out: AstIssue[]): vo
         c.kind === 'exilePermanent' ||
         c.kind === 'putLinkedExileInGraveyard' ||
         c.kind === 'putOpponentExileInGraveyard' ||
-        c.kind === 'exileFromHand'
+        c.kind === 'exileFromHand' ||
+        c.kind === 'exileAnyFromGraveyard'
       ) {
         out.push({
           path: `${base}.additionalCostChoice[${w}][${i}]`,

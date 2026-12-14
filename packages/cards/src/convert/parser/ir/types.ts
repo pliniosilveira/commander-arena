@@ -1763,6 +1763,8 @@ export type IrCost = IrNode &
     // Ulamog's Nullifier (CR 608.2d): "two cards your opponents own from exile into their owners' graveyards", the offer of a "you may": `count` cards (left out, one)
     | { readonly kind: 'putOpponentExile'; readonly what: IrNoun; readonly count?: number }
     | { readonly kind: 'exileFromHand'; readonly what: IrNoun }
+    // "Exile any number of creature cards from your graveyard" (Gorex, the Tombshell, CR 118.8, 601.2b): as an additional cost of a spell, any number of cards of the kind (none too), chosen as it is cast; the engine's `exileAnyFromGraveyard`
+    | { readonly kind: 'exileAnyFromGraveyard'; readonly what: IrNoun }
     // "Discard this card" (stage P68, D-229, CR 701.9, 113.6b): the card itself, from the hand; "Exile ~" (CR 118.1): the permanent itself
     | { readonly kind: 'discardThis' }
     // "Discard your hand" (issue 160, D-626, CR 701.9): every card of the hand, none chosen

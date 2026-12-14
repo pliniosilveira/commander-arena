@@ -488,38 +488,12 @@ function readOther(sk: AbilitySkeleton, rules: RuleLookup): ParseOutcome {
       end,
       rules,
     );
-    const sentences = splitSentences(sk.text, 0, end);
-    if (
-      sentences.length > 1 &&
-      sk.text.includes('for each card exiled this way') &&
-      /^as an additional cost to cast ~, you may exile any number of /iu.test(sk.text)
-    ) {
-      const abilities: IrAbility[] = [];
-      const recognised: string[] = [];
-      for (const span of sentences) {
-        const part = runDetailed(
-          family<IrStatic>('static', { only: SPELL_STATICS }),
-          sk.text,
-          span.start,
-          span.end,
-          rules,
-        );
-        if (!part.ok) {
-          abilities.length = 0;
-          break;
-        }
-        abilities.push({
-          kind: 'static',
-          statement: part.value,
-          span: part.value.span,
-          rule: part.value.rule,
-        });
-        recognised.push(...part.recognised);
-      }
-      if (abilities.length === sentences.length) {
-        return { ok: true, abilities, recognised: unique(recognised) };
-      }
-    }
+    const additional = readAdditionalThenReduction(
+      sk,
+      rules,
+      family<IrStatic>('static', { only: SPELL_STATICS }),
+    );
+    if (additional !== undefined) return additional;
     if (own.ok) {
       const s = own.value;
       const ability: IrAbility = { kind: 'static', statement: s, span: s.span, rule: s.rule };
@@ -529,6 +503,11 @@ function readOther(sk: AbilitySkeleton, rules: RuleLookup): ParseOutcome {
     if (!own.ok) failures.push(failureOf(own, 0, null, NO_RULE, []));
   } else {
     const statement = runDetailed(family<IrStatic>('static'), sk.text, 0, end, rules);
+    // Gorex, the Tombshell: the same two sentences on a creature card.
+    const additional = statement.ok
+      ? undefined
+      : readAdditionalThenReduction(sk, rules, family<IrStatic>('static'));
+    if (additional !== undefined) return additional;
     if (statement.ok) {
       const s = statement.value;
       const ability: IrAbility = { kind: 'static', statement: s, span: s.span, rule: s.rule };
@@ -537,6 +516,39 @@ function readOther(sk: AbilitySkeleton, rules: RuleLookup): ParseOutcome {
     failures.push(failureOf(statement, 0, null, NO_RULE, []));
   }
   return { ok: false, failure: best(failures) };
+}
+
+/**
+ * "As an additional cost to cast ~, you may exile any number of creature cards from your graveyard. ~ costs {2} less to cast for each card exiled this way." (CR 118.8,
+ * 601.2b, 601.2f): two sentences of one line, each its own static ability; every one must read, else `undefined` and the line keeps the failure of the whole-line reading.
+ */
+function readAdditionalThenReduction(
+  sk: AbilitySkeleton,
+  rules: RuleLookup,
+  statics: Parser<IrStatic>,
+): ParseOutcome | undefined {
+  const sentences = splitSentences(sk.text, 0, sk.text.length);
+  if (
+    sentences.length < 2 ||
+    !sk.text.includes('for each card exiled this way') ||
+    !/^as an additional cost to cast ~, you may exile any number of /iu.test(sk.text)
+  ) {
+    return undefined;
+  }
+  const abilities: IrAbility[] = [];
+  const recognised: string[] = [];
+  for (const span of sentences) {
+    const part = runDetailed(statics, sk.text, span.start, span.end, rules);
+    if (!part.ok) return undefined;
+    abilities.push({
+      kind: 'static',
+      statement: part.value,
+      span: part.value.span,
+      rule: part.value.rule,
+    });
+    recognised.push(...part.recognised);
+  }
+  return { ok: true, abilities, recognised: unique(recognised) };
 }
 
 function readReplacement(sk: AbilitySkeleton, rules: RuleLookup): ParseOutcome {

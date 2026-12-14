@@ -421,7 +421,11 @@ export function parseFaceText(
   // CR 607.1, 607.2: abilities that read what another ability of the face put onto the battlefield are linked to it (or refused), after the exile link.
   const putWith = linkPutWith(withChosenCardType(abilities));
   const keptAt = abilities.map((_, i) => i).filter((i) => !putWith.refused.includes(i));
-  const grouped = groupLevels(linkExile(putWith.abilities));
+  // Gorex, the Tombshell (CR 607.2a): the cards a spell's additional cost exiled and linked to the permanent are what its abilities read; no ability of the face has to exile them.
+  const costExiles = additionalCosts.some(
+    (c) => c.kind === 'exileAnyFromGraveyard' && c.linked === true,
+  );
+  const grouped = groupLevels(linkExile(putWith.abilities, costExiles));
   const linked = {
     abilities: grouped.abilities,
     // The passes count the abilities `linkPutWith` kept: their indexes are mapped back to the lines of the face.
@@ -826,7 +830,10 @@ function withChosenCardType(abilities: readonly Ability[]): readonly Ability[] {
  * exiles, once; its exile is then marked `linked` (the engine remembers what it exiled). Otherwise the reader is refused (its index in
  * `refused`), never guessed.
  */
-function linkExile(abilities: readonly Ability[]): {
+function linkExile(
+  abilities: readonly Ability[],
+  costExiles = false,
+): {
   abilities: Ability[];
   refused: number[];
 } {
@@ -898,6 +905,16 @@ function linkExile(abilities: readonly Ability[]): {
     };
   }
   if (readers.length === 0) return { abilities: [...abilities], refused: [] };
+  // The additional cost exiles and links the cards, and no ability of the face exiles: the readers read what the cost exiled.
+  if (
+    costExiles &&
+    !abilities.some(
+      (a) => (a.kind === 'triggered' || a.kind === 'activated') && exilesIn(a.effect) > 0,
+    ) &&
+    !abilities.some((a) => a.kind === 'replacement' && a.replacement.kind === 'wouldDie')
+  ) {
+    return { abilities: [...abilities], refused: [] };
+  }
   // Share the Spoils (CR 607.2a): "When they do, exile the top card of their library" of the permission itself is lowered already linked: it is the permission's own part, not another
   // ability that exiles with the permanent, so it does not count as an exiler to link or to tell apart.
   const exilers = abilities.flatMap((a, i) =>

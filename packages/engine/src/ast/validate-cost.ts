@@ -23,6 +23,7 @@ export const ADDITIONAL_COST_KINDS: readonly Cost['kind'][] = [
   'payXLife',
   'discardX',
   'exileFromHand',
+  'exileAnyFromGraveyard',
   'exileFromGraveyard',
   'blight',
   'waterbend',
@@ -166,6 +167,21 @@ export function checkAdditionalCosts(costs: readonly Cost[], path: string, out: 
           );
         }
         break;
+      case 'exileAnyFromGraveyard':
+        // CR 118.8, 601.2b, 607.2a (Gorex, the Tombshell): "you may exile any number of creature cards from your graveyard": the caster's own graveyard (no zone, no controller in the
+        // filter), chosen before the cost is worked out, alone among the graveyard exiles of a spell.
+        graveyardExiles += 1;
+        if (cost.filter?.zone !== undefined || cost.filter?.controller !== undefined) {
+          issue(
+            out,
+            `${p}.filter`,
+            "the cards exiled are in the caster's graveyard: no zone, no controller",
+          );
+        }
+        if (cost.linked !== undefined && cost.linked !== true) {
+          issue(out, `${p}.linked`, 'linked is true when present');
+        }
+        break;
       case 'blight':
         blights += 1;
         // CR 118.8, 701.68a: "you may blight 1" is the one form of a spell's additional blight; a mandatory one is not run.
@@ -278,6 +294,13 @@ export function checkAdditionalCostChoice(
         out,
         p,
         'a choice of additional costs has no cost that removes counters to lower the cost (it is announced before the choice)',
+      );
+    }
+    if (way.some((c) => c?.kind === 'exileAnyFromGraveyard')) {
+      issue(
+        out,
+        p,
+        'a choice of additional costs has no exile of any number of graveyard cards (it is asked before the choice)',
       );
     }
     if (way.some((c) => c?.kind === 'tapPermanents')) {

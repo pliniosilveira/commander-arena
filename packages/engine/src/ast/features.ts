@@ -200,6 +200,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseAmongMoved',
     // Undead Unleashed deck (CR 608.2c, 400.7j): "Each player mills three cards. Exile up to two creature cards put into graveyards this way." (`ChooseSelector.fromMoved` with `fromAnyGraveyard`, into exile).
     'chooseAmongMovedExile',
+    // Undead Unleashed deck (CR 608.2d, 400.7): "For each player, choose a creature card in that player's graveyard. Put those cards onto the battlefield under your control." (`ChooseSelector.eachGraveyard` onto the battlefield).
+    'chooseEachGraveyardBattlefield',
     // CR 701.21a (Danse Macabre): "Return a creature card put into a graveyard this way" after a sacrifice (`ChooseSelector.fromSacrificed`).
     'chooseAmongSacrificed',
     // D-544: "You may put a land card from your hand or graveyard onto the battlefield." (`ChooseSelector.alsoGraveyard`: the cards of both places are the candidates).
@@ -1726,6 +1728,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'discardX',
     // D-575: optional exiling of any number of cards from hand as a spell's additional cost.
     'exileFromHand',
+    // Undead Unleashed deck (CR 118.8, 601.2b, 607.2a): "you may exile any number of creature cards from your graveyard" as a spell's additional cost, the cards exiled with the permanent.
+    'exileAnyFromGraveyard',
     'sacrifice',
     'removeCounters',
     // Geometric Nexus (CR 118.3, 122.1): "Remove all charge counters from this artifact" as a cost.
@@ -3364,6 +3368,8 @@ export const ABILITY_FEATURES = [
   'chooseAmongMoved',
   /** "Each player mills three cards. Exile up to two creature cards put into graveyards this way" (Undead Unleashed deck, CR 608.2c, 400.7j): the engine's `ChooseSelector.fromMoved` with `fromAnyGraveyard` of a `moveToZone` into exile. */
   'chooseAmongMovedExile',
+  /** "For each player, choose a creature card in that player's graveyard. Put those cards onto the battlefield under your control" (Undead Unleashed deck, CR 608.2d, 400.7): the engine's `ChooseSelector.eachGraveyard` of a `moveToZone` onto the battlefield, the cards entering together. */
+  'chooseEachGraveyardBattlefield',
   /** "Return a creature card put into a graveyard this way" after a sacrifice (Danse Macabre, CR 701.21a): the engine's `ChooseSelector.fromSacrificed` of a `moveToZone` onto the battlefield. */
   'chooseAmongSacrificed',
   /** "You may put a land card from your hand or graveyard onto the battlefield" (D-544, CR 608.2d, 110.2a): the engine's `ChooseSelector.alsoGraveyard` of a `moveToZone` onto the battlefield. */
@@ -5271,6 +5277,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   mayPlayFromGraveyard: true,
   chooseAmongMoved: true,
   chooseAmongMovedExile: true,
+  chooseEachGraveyardBattlefield: true,
   chooseAmongSacrificed: true,
   chooseAlsoGraveyard: true,
   chooseHandOrCommand: true,
@@ -6082,6 +6089,7 @@ const COST_TABLE: KindTable<Cost['kind']> = {
   payXLife: true,
   discardX: true,
   exileFromHand: true,
+  exileAnyFromGraveyard: true,
   sacrifice: true,
   discard: true,
   behold: true,

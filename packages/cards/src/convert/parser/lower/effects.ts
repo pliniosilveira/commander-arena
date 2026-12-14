@@ -357,6 +357,7 @@ import type { LowerContext, LowerFailure, Lowering, LowerResult } from './types'
 import { UNBOUND_I_LOWERINGS } from './unbound-i';
 import { UNDEAD_UNLEASHED_D_LOWERINGS } from './undead-unleashed-d';
 import { UNDEAD_UNLEASHED_E_LOWERINGS } from './undead-unleashed-e';
+import { UNDEAD_UNLEASHED_F_LOWERINGS } from './undead-unleashed-f';
 import { VALKI_LOWERINGS } from './valki';
 import { VAMPIRIC_BLOODLINE_F_LOWERINGS } from './vampiric-bloodline-f';
 import { VAULT_112_LOWERINGS } from './vault-112';
@@ -4659,6 +4660,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   // D-411: "you may put a land card from among them into your hand" after a mill.
   ...DANITHA_G2_LOWERINGS,
   ...UNDEAD_UNLEASHED_D_LOWERINGS,
+  // Undead Unleashed deck, group 10: "For each player, choose a creature card in that player's graveyard. Put those cards onto the battlefield under your control."
+  ...UNDEAD_UNLEASHED_F_LOWERINGS,
   // Undead Unleashed deck, group 9: "~ becomes a copy of that card, except it has this ability".
   ...UNDEAD_UNLEASHED_E_LOWERINGS,
   // Death Toll deck (Winter): "you may exile any number of cards from your graveyard with four or more card types among them. If you do, put a permanent card from among them onto the battlefield".

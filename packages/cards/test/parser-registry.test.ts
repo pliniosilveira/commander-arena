@@ -2543,6 +2543,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'cost.exile-any-hand': spell(
     (e) => `As an additional cost to cast ~, you may ${e}. Draw a card.`,
   ),
+  'cost.exile-any-graveyard': spell(
+    (e) => `As an additional cost to cast ~, you may ${e}. Draw a card.`,
+  ),
   'effect.mana-rider-scry-commander': permanent((e) => `{T}: Add {G}. ${cap(e)}.`),
   // Issue 230 (Forgotten Ancient).
   'effect.move-counters-onto-others': permanent(

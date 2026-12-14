@@ -282,6 +282,11 @@ export function activationCostPart(cost: Cost, self = 'permanent'): string {
         .join(' or ');
       return `Exile any number of ${colors === '' ? '' : `${colors} `}cards from your hand (optional)`;
     }
+    case 'exileAnyFromGraveyard': {
+      // CR 118.8, 601.2b (Gorex, the Tombshell): any number of cards of the kind, none too.
+      const kinds = (cost.filter.types ?? []).join(' or ');
+      return `Exile any number of ${kinds === '' ? '' : `${kinds} `}cards from your graveyard (optional)`;
+    }
     case 'removeCounters':
       // CR 118.3, 122.1: "Remove two +1/+1 counters from among creatures you control".
       // Gavel of the Righteous, Tekuthal, Moxite Refinery: no kind named, an X announced, all from one permanent.

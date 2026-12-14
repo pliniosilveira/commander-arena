@@ -675,6 +675,39 @@ function payGraveyardCost(state: GameState, events: GameEvent[], finish: Finish)
 function payAdditionalExile(state: GameState, events: GameEvent[], finish: Finish): Result {
   const casting = state.casting;
   if (!casting) return fail('No cast in progress');
+  // CR 118.8, 601.2h, 607.2a (Gorex, the Tombshell): "you may exile any number of creature cards from your graveyard": the cards chosen before the cost was worked out are exiled now; with
+  // `linked` the permanent the spell becomes remembers them.
+  const gy = casting.extra?.exileAnyGraveyard;
+  if (gy !== undefined) {
+    let next = state;
+    const exiled: ObjectId[] = [];
+    const out = [...events];
+    for (const id of gy.cards) {
+      if (next.objects[id]?.zone !== 'graveyard') {
+        return fail('A chosen card is no longer in your graveyard');
+      }
+      const moved = moveObject(next, { object: id, to: 'exile' });
+      if (moved.kind !== 'done' || moved.newObject === null) {
+        return fail('A chosen card cannot be exiled');
+      }
+      next = moved.state;
+      exiled.push(moved.newObject);
+      out.push(...moved.events);
+    }
+    const spell = next.objects[casting.object];
+    if (spell?.stack != null) {
+      next = patchObject(next, casting.object, {
+        stack: {
+          ...spell.stack,
+          exiledAsCost: exiled,
+          ...(gy.linked === true && exiled.length > 0
+            ? { escapeExiled: [...(spell.stack.escapeExiled ?? []), ...exiled] }
+            : {}),
+        },
+      });
+    }
+    return payOptionalBlight(next, out, finish);
+  }
   const ids = casting.extra?.exileFromHand ?? [];
   if (ids.length === 0) return payOptionalBlight(state, events, finish);
   let next = state;

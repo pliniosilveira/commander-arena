@@ -1580,6 +1580,8 @@ export interface CastingContext {
     readonly exileGraveyardLinked?: true;
     /** Cards selected from hand for an optional exile additional cost, moved after mana is paid. */
     readonly exileFromHand?: ObjectId[];
+    /** Cards of the caster's graveyard chosen for "you may exile any number of creature cards from your graveyard" (`Cost` `exileAnyFromGraveyard`), exiled once the mana is paid; `linked`: with the permanent the spell becomes. */
+    readonly exileAnyGraveyard?: { readonly cards: ObjectId[]; readonly linked?: true };
     /** The number of -1/-1 counters of an optional blight additional cost ("you may blight 1"), asked once the mana is paid; absent for none. `blightAsked` is set while the question is pending. */
     readonly blight?: number;
     readonly blightAsked?: true;
@@ -2181,6 +2183,8 @@ export type Instruction =
         readonly distinct?: true;
         /** With `distinct` (`eachPlayerMayPutFromHand`): the seats whose cards entered are kept as `thisWay` `putBy` and `playersPut` (CR 608.2c: "each opponent who didn't"). */
         readonly recordBy?: true;
+        /** "For each player, choose a creature card in that player's graveyard. Put those cards onto the battlefield" (`ChooseSelector.eachGraveyard` to the battlefield, CR 608.2d): the graveyards still to choose from, in turn order; the chooser stays the same. */
+        readonly laterGraveyards?: readonly SeatId[];
         readonly later: readonly SeatId[];
         readonly held: readonly {
           readonly seat: SeatId;

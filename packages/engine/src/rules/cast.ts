@@ -91,6 +91,7 @@ import {
   canPaySpellCost,
   castAs,
   castManaPlan,
+  exilableFor,
   isNamedAlternative,
   largestSpellX,
   replicateCostFor,
@@ -1088,6 +1089,43 @@ function toCostChoice(state: GameState, events: GameEvent[]): Result {
       events,
     );
   }
+  // CR 118.8, 601.2b, 601.2f (Gorex, the Tombshell): "you may exile any number of creature cards from your graveyard": the cards are chosen here, before the cost is worked out, so that
+  // "costs {2} less to cast for each card exiled this way" can read how many; they are exiled as the cost is paid.
+  const graveyardExile = face?.additionalCosts?.find(
+    (cost) => cost.kind === 'exileAnyFromGraveyard',
+  );
+  if (graveyardExile?.kind === 'exileAnyFromGraveyard' && stack.exiledAsCost === undefined) {
+    const legal = exilableFor(state, casting.seat, casting.object, graveyardExile.filter);
+    if (legal.length > 0) {
+      return ok(
+        setPending(
+          { ...state, casting: { ...casting, stage: 'additionalExile' } },
+          {
+            kind: 'chooseCards',
+            seat: casting.seat,
+            source: casting.object,
+            purpose: 'additionalExile',
+            zone: 'graveyard',
+            legal,
+            min: 0,
+            max: legal.length,
+            reveal: true,
+            prompt:
+              `You may exile any number of ${(graveyardExile.filter.types ?? []).join(' or ')} cards from your graveyard`.replace(
+                '  ',
+                ' ',
+              ),
+            forCost: true,
+          },
+        ),
+        events,
+      );
+    }
+    return toCostChoice(
+      patchObject(state, casting.object, { stack: { ...stack, exiledAsCost: [] } }),
+      events,
+    );
+  }
   const choice = face?.additionalCostChoice;
   if (choice === undefined) return toHarmonize(state, events);
   const card = getObject(casting.snapshot, casting.from);
@@ -1476,6 +1514,14 @@ function toPayment(state: GameState, events: GameEvent[]): Result {
         exile: cost.exile,
         ...(cost.exileGraveyard === undefined ? {} : { exileGraveyard: cost.exileGraveyard }),
         ...(cost.exileFromHand === null ? {} : { exileFromHand: [...(stack?.exiledAsCost ?? [])] }),
+        ...(cost.exileAnyGraveyard === undefined
+          ? {}
+          : {
+              exileAnyGraveyard: {
+                cards: [...(stack?.exiledAsCost ?? [])],
+                ...(cost.exileAnyGraveyard.linked === true ? { linked: true as const } : {}),
+              },
+            }),
         tap: cost.tap,
         ...(alternativeOfStack(stack) === 'sneak' ? { returnToHand: SNEAK_RETURN_FILTER } : {}),
         ...(cost.blight === undefined ? {} : { blight: cost.blight }),

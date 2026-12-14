@@ -150,10 +150,14 @@ function lowerAdditional(
         ? { ok: true, value: { ...NONE, additionalCosts: [bend.value] }, rule: ability.rule }
         : bend;
     }
-    if (only.kind !== 'exileFromHand') return failure(ability);
+    if (only.kind !== 'exileFromHand' && only.kind !== 'exileAnyFromGraveyard') {
+      return failure(ability);
+    }
     const cost = additional(only);
     if (!cost.ok) return cost;
-    const blocked = missingFeatures(['cost:exileFromHand']);
+    const blocked = missingFeatures([
+      only.kind === 'exileFromHand' ? 'cost:exileFromHand' : 'cost:exileAnyFromGraveyard',
+    ]);
     return blocked.length > 0
       ? failure(ability, blocked)
       : { ok: true, value: { ...NONE, additionalCosts: [cost.value] }, rule: ability.rule };
