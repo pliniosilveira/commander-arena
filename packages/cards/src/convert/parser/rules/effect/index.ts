@@ -495,6 +495,7 @@ import { TYPE_SHARERS_EFFECT_RULES } from './type-sharers';
 import { UNBOUND_B_EFFECT_RULES } from './unbound-b';
 import { UNBOUND_I_EFFECT_RULES } from './unbound-i';
 import { UNDEAD_UNLEASHED_D_EFFECT_RULES } from './undead-unleashed-d';
+import { UNDEAD_UNLEASHED_E_EFFECT_RULES } from './undead-unleashed-e';
 import { UP_TO_THAT_MANY_EFFECT_RULES } from './up-to-that-many';
 import { VALIGARMANDA_EFFECT_RULES } from './valigarmanda';
 import { VALKI_EFFECT_RULES } from './valki';
@@ -2725,6 +2726,8 @@ export const EFFECT_RULES = [
   ...DANITHA_G2_EFFECT_RULES,
   // Undead Unleashed deck, groups 7 and 8: "exile up to two creature cards put into graveyards this way" after a mill by each player.
   ...UNDEAD_UNLEASHED_D_EFFECT_RULES,
+  // Undead Unleashed deck, group 9: "~ becomes a copy of that card, except it has this ability" after the exile of a card from among the cards milled.
+  ...UNDEAD_UNLEASHED_E_EFFECT_RULES,
   // Galadriel deck, group 2 (D-542): "put up to two land cards from among them into your hand".
   ...GALADRIEL_G2_EFFECT_RULES,
   ...DANITHA_G4_EFFECT_RULES,
