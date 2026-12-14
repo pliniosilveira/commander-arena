@@ -300,7 +300,8 @@ test('the game survives a reload of the host’s page and a silent drop of the g
 
   // The host resumes: the game is back on the host's page, and the guest's page reconnects by itself.
   await card.getByRole('button', { name: 'Resume the game with your friends' }).click();
-  await expect(hostPage.locator('.app')).toHaveAttribute('data-screen', 'playing', {
+  // A two-seat game is drawn on the table board unless the build asks for the classic one (`game/duel-board.ts`), so its screen is `table`, not `playing`.
+  await expect(hostPage.locator('.app')).toHaveAttribute('data-screen', /^(playing|table)$/, {
     timeout: 60_000,
   });
   await expect(guestPage.getByTestId('connection-banner')).toHaveCount(0, { timeout: 90_000 });
