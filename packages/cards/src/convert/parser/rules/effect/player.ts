@@ -622,10 +622,32 @@ const cloakAction: Action = (subject, you, rule) =>
   );
 
 /** "mills two cards", "mill X cards", "mills cards equal to ..." (CR 701.17: the top cards of the library go to the graveyard). */
-export const millAction: Action = (subject, you, rule) =>
-  map(spanned(cardsAmount(verbWord('mill', you))), ({ value: amount, span }) =>
-    actionClause(rule, 'mill', { player: subject, amount }, span),
+export const millAction: Action = (subject, you, rule) => {
+  // Singularity Rupture (CR 701.17a, 107.1a, 401.1): "mill half their library, rounded down": each player the subject names mills the stated share of their own library.
+  const halfLibrary: Parser<IrAmount> = map(
+    spanned(
+      sequence(
+        verbWord('mill', you),
+        pattern(
+          new RegExp(
+            `half (${subject.det === 'you' ? 'your' : 'their'}) library, rounded (down|up)(?![\\p{L}\\p{N}])`,
+            'iu',
+          ),
+        ),
+      ),
+    ),
+    ({ value, span }): IrAmount => ({
+      kind: 'half',
+      of: { kind: 'cardsInLibraryOf', of: subject, span },
+      round: (value[1][2] ?? '').toLowerCase() as 'down' | 'up',
+      span,
+    }),
   );
+  return map(
+    spanned(choice(halfLibrary, cardsAmount(verbWord('mill', you)))),
+    ({ value: amount, span }) => actionClause(rule, 'mill', { player: subject, amount }, span),
+  );
+};
 
 /**
  * "sacrifices a creature of their choice", "sacrifices two creatures", "sacrifices a creature" (CR 701.21a, 608.2d, 101.4:
@@ -738,6 +760,33 @@ const extraTurnAction: Action = (subject, you, rule) =>
     ),
     ({ span }) => actionClause(rule, 'extraTurn', { player: subject }, span),
   );
+
+/**
+ * "skips their next turn", "skip your next two turns" (CR 614.10, 500.7): the player the subject names skips the next turns they would begin. The possessive is the subject's own
+ * ("your" for "you", "their" for the others). Not read: a step or phase ("skip your next draw step"), a turn that is not the next ones, "that turn".
+ */
+const skipTurnsAction: Action = (subject, you, rule) => {
+  const own = subject.det === 'you' ? 'your' : 'their';
+  const count: Parser<IrAmount | undefined> = choice(
+    map(pattern(new RegExp(`${own} next turn(?![\\p{L}\\p{N}])`, 'iu')), () => undefined),
+    map(
+      sequence(
+        pattern(new RegExp(`${own} next `, 'iu')),
+        family<IrAmount>('amount', { only: ['amount.number'] }),
+        pattern(/ turns(?![\p{L}\p{N}])/iu),
+      ),
+      ([, amount]) => amount,
+    ),
+  );
+  return map(spanned(sequence(verbWord('skip', you), count)), ({ value, span }) =>
+    actionClause(
+      rule,
+      'skipTurns',
+      value[1] === undefined ? { player: subject } : { player: subject, amount: value[1] },
+      span,
+    ),
+  );
+};
 
 /**
  * "gains control of ~" said of "that player" (CR 613.1b, 611.2a, 110.2: a control-changing effect with no duration lasts until the game ends or another effect changes it; the player
@@ -908,6 +957,7 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'CR 726.3 (The Initiative)',
     'CR 101.4 (Handling Simultaneous Decisions)',
     'CR 104.3e (Ending the Game)',
+    'CR 614.10 (Replacement Effects)',
   ],
   examples: [
     'you become the monarch',
@@ -920,6 +970,10 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'target opponent takes the initiative',
     'target player takes an extra turn after this one',
     'you take an extra turn after this one',
+    'you skip your next two turns',
+    'you skip your next turn',
+    'target player skips their next turn',
+    'each opponent skips their next three turns',
     'you draw a card',
     'you gain 4 life',
     'each opponent loses 3 life',
@@ -1006,6 +1060,9 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'each player puts all cards they exiled this way onto the battlefield',
     'each player exiles all creature cards from their graveyard, then sacrifices all creatures they control, then puts all cards they exiled this way onto the battlefield',
     'target player mills two cards',
+    'any number of target players each mill half their library, rounded down',
+    'each opponent mills half their library, rounded up',
+    'you mill half your library, rounded up',
     'each opponent mills X cards',
     'enchanted player mills X cards',
     'you mill three cards',
@@ -1074,6 +1131,10 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'target player searches their library for a Forest card, puts that card onto the battlefield, then shuffles',
   ],
   rejects: [
+    'each opponent mills half your library, rounded down',
+    'each opponent mills half their library',
+    'each opponent mills half their library rounded down',
+    'each opponent mills half their library, rounded sideways',
     // D-372: after a bare comma the next words are a verb of the same subject, which agrees with it.
     'you draw a card, discards a card',
     'you draw a card, you discard a card',
@@ -1199,6 +1260,14 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'target player become the monarch',
     'any number of target players become the monarch',
     'target player take an extra turn after this one',
+    'you skip their next turn',
+    'target player skips your next turn',
+    'target player skip their next turn',
+    'you skip your next draw step',
+    'you skip your next two',
+    'you skip your next turns',
+    'you skip your next X turns',
+    'target player skips their next turn and',
     'target player takes two extra turns after this one',
     'you takes an extra turn after this one',
     'each opponent becomes the monarch',
@@ -1264,6 +1333,8 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
         alone('effect.player.monarch', monarchAction),
         alone('effect.player.initiative', initiativeAction),
         alone('effect.player.extra-turn', extraTurnAction),
+        // CR 614.10: "you skip your next two turns".
+        alone('effect.player.skip-turns', skipTurnsAction),
         alone('effect.player.lose-game', loseGameAction),
         alone('effect.player.gain-control-of-self', gainControlOfSelfAction),
         // Riders of Rohan deck, group B (Field of Ruin): the players the subject names search their own libraries.

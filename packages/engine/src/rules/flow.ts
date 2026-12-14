@@ -63,7 +63,7 @@ import { hasOptionalUntap, hasRestriction } from './restrictions';
 import { addLoreCounters } from './saga';
 import { setPending } from './set-pending';
 import { settle } from './settle';
-import { drawStepIsSkipped, extraTurnIsSkipped } from './skip-turns';
+import { drawStepIsSkipped, extraTurnIsSkipped, skipTurnIfOwed } from './skip-turns';
 import { resolveTop } from './stack';
 import { keepsDamage, maximumHandSizeOf } from './statics';
 import { collectTriggers } from './triggers';
@@ -807,17 +807,35 @@ function startNextTurn(input: GameState): Outcome {
         skipped.push({ kind: 'turnSkipped', seat });
         continue;
       }
+      // CR 614.10 ("You skip your next two turns"): the player still owes a skipped turn, and this one is it.
+      const owed = skipTurnIfOwed(state, seat);
+      if (owed.skipped) {
+        state = owed.state;
+        skipped.push({ kind: 'turnSkipped', seat });
+        continue;
+      }
       return join({ state, events: skipped }, startTurn(state, seat, { resumeAfter }));
     }
   }
   const count = state.seats.length;
   const first = (resumeAfter + 1) % count;
-  const next = seatsInOrder(state, first)[0];
+  // CR 614.10: a player who still owes a skipped turn is passed over and the turn order goes on with the next player (a skip is counted off each time, so this ends).
+  let next = seatsInOrder(state, first)[0];
+  while (next !== undefined) {
+    const owed = skipTurnIfOwed(state, next);
+    if (!owed.skipped) break;
+    state = owed.state;
+    skipped.push({ kind: 'turnSkipped', seat: next });
+    next = seatsInOrder(state, (next + 1) % count)[0];
+  }
   if (next === undefined) return { state, events: skipped };
   // CR 800.4m (issue 507): the seats passed over on the way to `next` have left the game, and the turn each would have had begins now, so what lasted until it ends.
+  const remaining = seatsInOrder(state, first);
   const passedOver: SeatId[] = [];
-  for (let i = 0; i < count && (first + i) % count !== next; i += 1)
-    passedOver.push((first + i) % count);
+  for (let i = 0; i < count && (first + i) % count !== next; i += 1) {
+    const passed = (first + i) % count;
+    if (!remaining.includes(passed)) passedOver.push(passed);
+  }
   const expired = expireLeftSeatTurnStartEffects(state, passedOver);
   return join(
     { state: expired.state, events: [...skipped, ...expired.events] },

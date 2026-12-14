@@ -2789,6 +2789,29 @@ const EXTRA_TURN: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "You skip your next two turns", "target player skips their next turn" (CR 614.10): the engine's `skipTurns` for the player named, for the one turn or the number the text gives. */
+const SKIP_TURNS: Lowering<IrClause, Effects> = {
+  head: 'skipTurns',
+  id: 'lower.skipTurns',
+  needs: ['effect:skipTurns'],
+  lower(clause, ctx) {
+    const who = arg(clause, 'player');
+    if (who?.kind !== 'noun') return failure(clause);
+    const player = playerSelectorOf(who, ctx);
+    if (!player.ok) return player;
+    if (arg(clause, 'amount') === undefined) {
+      return { ok: true, value: [{ kind: 'skipTurns', player: player.value }], rule: clause.rule };
+    }
+    const count = amountArg(clause, 'amount', ctx);
+    if (!count.ok) return count;
+    return {
+      ok: true,
+      value: [{ kind: 'skipTurns', player: player.value, count: count.value }],
+      rule: clause.rule,
+    };
+  },
+};
+
 /**
  * "You become the monarch" (CR 725.1, stage P25, D-127): the engine's effect names the one player, here the
  * controller (the grammar reads "you" only).
@@ -4502,6 +4525,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   TAKE_INITIATIVE,
   VENTURE,
   EXTRA_TURN,
+  SKIP_TURNS,
   DELAYED_DRAW,
   DELAYED_TRANSFORM,
   UNATTACH,

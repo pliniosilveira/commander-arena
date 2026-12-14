@@ -570,6 +570,7 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
       }
       return true;
     case 'skipDraw':
+    case 'winInsteadOfDraw':
       // D-332: the draw of the controller; the condition is read as it would happen, for the controller, with nothing else.
       if (r.while !== undefined) checkPlainCondition(r.while, `${path}.while`, out);
       return true;

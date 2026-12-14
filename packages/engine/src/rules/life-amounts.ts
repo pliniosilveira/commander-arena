@@ -127,3 +127,37 @@ export function resolveMayPayCost(
   }
   return resolved;
 }
+
+/**
+ * The amount a `mill` makes `seat` mill (Singularity Rupture: "each mill half their library, rounded down", CR 701.17a, 107.1a, 401.1): the library of the player the effect is
+ * applying to, divided and rounded as the amount says, when the amount is `cardsInLibraryOf` of the players the effect names (or a `half` of it); else the one amount for everybody.
+ */
+export function millAmountFor(
+  state: GameState,
+  amount: Amount,
+  seat: SeatId,
+  everyone: number,
+  players: PlayerSelector,
+): number {
+  const own = ownLibraryAmount(state, amount, seat, players);
+  return own ?? everyone;
+}
+
+function ownLibraryAmount(
+  state: GameState,
+  amount: Amount,
+  seat: SeatId,
+  players: PlayerSelector,
+): number | null {
+  if (typeof amount !== 'object') return null;
+  if (amount.kind === 'cardsInLibraryOf') {
+    return JSON.stringify(amount.player) === JSON.stringify(players)
+      ? getSeat(state, seat).library.length
+      : null;
+  }
+  if (amount.kind !== 'half') return null;
+  const of = ownLibraryAmount(state, amount.of, seat, players);
+  if (of === null) return null;
+  const divisor = amount.divisor ?? 2;
+  return amount.round === 'down' ? Math.floor(of / divisor) : Math.ceil(of / divisor);
+}

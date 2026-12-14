@@ -1317,6 +1317,11 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'extraTurn':
       // CR 500.7: "take an extra turn after this one", "target player takes an extra turn after this one".
       return `${playerVerb(effect.player, ability, 'take')} an extra turn after this one`;
+    case 'skipTurns': {
+      // CR 614.10: "you skip your next two turns", "target player skips their next turn".
+      const own = effect.player.kind === 'you' ? 'your' : 'their';
+      return `${playerVerb(effect.player, ability, 'skip')} ${own} next ${quantity(effect.count ?? 1, defs, { one: 'turn', many: 'turns' })}`;
+    }
     case 'loseLifeManaValue':
       // Issue 97 (Kefka): "each player who owns a spell you cast this way loses life equal to its mana value".
       return 'Each player who owns a spell cast this way loses life equal to its mana value';

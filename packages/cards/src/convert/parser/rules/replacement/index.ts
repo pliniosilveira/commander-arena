@@ -56,6 +56,7 @@ import { TOKEN_PLUS_PREDEFINED_REPLACEMENT_RULES } from './token-plus-predefined
 import { TOKEN_SWAP_REPLACEMENT_RULES } from './token-swap';
 import { TRANSFORM_COPY_REPLACEMENT_RULES } from './transform-copy';
 import { UNLESS_RULES } from './unless';
+import { WIN_INSTEAD_OF_DRAW_REPLACEMENT_RULES } from './win-instead-of-draw';
 
 /**
  * `replacement.enters-tapped`: "~ enters tapped." and "~ enters the battlefield tapped." A
@@ -557,6 +558,7 @@ export const REPLACEMENT_RULES = [
   // Issue 25 (D-332): "If you would draw a card while your library has no cards in it, skip that draw instead."
   ...EMPTY_LIBRARY_DRAW_RETURN_REPLACEMENT_RULES,
   ...SKIP_DRAW_REPLACEMENT_RULES,
+  ...WIN_INSTEAD_OF_DRAW_REPLACEMENT_RULES,
   // Hashaton deck, group 3 (D-378, D-379): the two replacement effects of Bard, King of Dale.
   ...HASHATON_G3_REPLACEMENT_RULES,
   // Squirreled Away deck, group 1: "..., those tokens plus that many ... are created instead" and "..., instead create one of each".

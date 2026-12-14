@@ -1040,6 +1040,11 @@ export interface SeatState {
    * turn begins right after the turn does and no one can act in between (CR 502.4).
    */
   readonly previousTurnStartTimestamp: number;
+  /**
+   * CR 614.10 ("You skip your next two turns"): how many of the turns this player would next begin are still to be skipped (absent when none). `rules/skip-turns.ts` counts one off
+   * each time the turn order reaches this player, an extra turn included.
+   */
+  readonly turnsToSkip?: number;
   readonly hasLost: boolean;
   /**
    * The companion this player revealed before the game (CR 103.2b, 702.139): `definition` indexes `GameState.definitions`, and the card is

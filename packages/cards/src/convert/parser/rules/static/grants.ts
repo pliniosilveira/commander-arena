@@ -717,6 +717,8 @@ export const STATIC_PERMANENTS = defineRule<IrStatic>({
     'Plant creatures you control have haste.',
     'All creatures have haste.',
     'All Slivers have flying.',
+    // Criminal Past (CR 604.1, 613.1f, 611.3a): a group is given a counted +X/+0 of its own.
+    'Commander creatures you own have menace and "~ gets +X/+0, where X is the number of creature cards in your graveyard."',
     'Lands you control have "{T}: Add {G}."',
     // Hexing Squelcher (CR 702.21a, 613.1f): the ward keyword in quotes, with its cost.
     'Other creatures you control have "Ward—Pay 2 life."',

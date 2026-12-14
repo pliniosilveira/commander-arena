@@ -14,10 +14,24 @@ describe('it has all activated abilities of the artifact cards in your graveyard
     expect(json).toContain('"artifact"');
   });
 
+  test('all graveyards (Necrotic Ooze) lowers to the all-graveyards grant', () => {
+    const json = JSON.stringify(
+      readAll(
+        'As long as ~ is on the battlefield, it has all activated abilities of all creature cards in all graveyards.',
+        'creature',
+        [],
+      ).abilities,
+    );
+    expect(json).toContain('"grantActivatedAbilitiesOfLinkedExile"');
+    expect(json).toContain('"allGraveyards":true');
+    expect(json).not.toContain('"yourGraveyard"');
+    expect(json).toContain('"creature"');
+  });
+
   test('another graveyard or another kind of card is dropped (SYNTHETIC)', () => {
     expect(
-      dropped(TEXT.replace('your graveyard', 'all graveyards'), 'creature', []).text,
-    ).toContain('all graveyards');
+      dropped(TEXT.replace('your graveyard', 'each graveyard'), 'creature', []).text,
+    ).toContain('each graveyard');
     expect(dropped(TEXT.replace('artifact', 'land'), 'creature', []).text).toContain('land cards');
   });
 });

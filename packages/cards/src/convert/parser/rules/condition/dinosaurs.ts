@@ -159,4 +159,6 @@ export const UNLESS_CONDITIONS = [
   'condition.you-have-many-cards-in-hand',
   // Wayward Swordtooth: "~ can't attack or block unless you have the city's blessing." (CR 702.131c).
   'condition.designation',
+  // The Ancient One: "~ can't attack or block unless there are eight or more permanent cards in your graveyard." (a count of the cards of a zone).
+  'condition.amount-count',
 ] as const;

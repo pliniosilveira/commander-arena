@@ -52,7 +52,7 @@ import { isEquipmentKitStatic, lowerEquipmentKitStatic } from './equipment-kit';
 import { isHandCyclingStatic, lowerHandCyclingStatic } from './eternal-might';
 import { type FeatureRef, missingFeatures } from './features';
 import { lowerGraveyardAbilityCostReduction } from './gisa-g4';
-import { lowerGrantedGroupStatics } from './granted-group-static';
+import { lowerGrantedGroupStatics, lowerGrantedOwnCountStatic } from './granted-group-static';
 import {
   isAttachedUntargetable,
   isGraveyardUntargetable,
@@ -529,6 +529,7 @@ function effectOf(
         subject,
         from: from.value,
         ...(effect.yourGraveyard === true ? { yourGraveyard: true as const } : {}),
+        ...(effect.allGraveyards === true ? { allGraveyards: true as const } : {}),
         ...(effect.withCounter === undefined ? {} : { withCounter: effect.withCounter }),
       });
     }
@@ -1579,6 +1580,23 @@ function lowerPart(
           ...(condition === undefined ? {} : { condition }),
         });
       }
+      continue;
+    }
+    // Criminal Past (CR 604.1, 613.1f, 611.3a): `Commander creatures you own have "This creature gets +X/+0, where X is the number of creature cards in your graveyard."`: a counted bonus
+    // each creature of the group has as its own.
+    if (
+      effect.kind === 'grantAbility' &&
+      effect.ability.ability.kind === 'static' &&
+      effect.ability.ability.statement.subject.det === 'self' &&
+      subject.value.kind === 'filter'
+    ) {
+      const own = lowerGrantedOwnCountStatic(effect.ability, ability, ctx, lowerStatic);
+      if (!own.ok) return own;
+      abilities.push({
+        kind: 'static',
+        static: { kind: 'grantAbility', subject: subject.value, ability: own.value },
+        ...(condition === undefined ? {} : { condition }),
+      });
       continue;
     }
     const lowered = effectOf(effect, subject.value, ability, ctx);

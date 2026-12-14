@@ -109,6 +109,7 @@ describe('amounts that read an object', () => {
       'commanderManaValue',
       'commanderCasts',
       'lifeTotalOf',
+      'cardsInLibraryOf',
       'damageDealtToThisTurn',
       'greatestCountOfAnOpponent',
       'playerCount',

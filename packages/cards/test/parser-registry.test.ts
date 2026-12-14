@@ -525,6 +525,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'cost.reveal-this': permanent((e) => `{B}, ${e}: Draw a card.`),
   // Stalking Leonin: the cost of the ability that reveals the player the permanent chose secretly.
   'cost.reveal-chosen-player': permanent((e) => `${e}: Draw a card.`),
+  'static.creature-ability-cost-reduction-floor': asIs,
   'static.creature-ability-cost-reduction-power': asIs,
   'static.graveyard-ability-cost-reduction': asIs,
   'static.graveyard-ability-cost-reduction-floor': asIs,
@@ -1039,6 +1040,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.was-cast-from-hand': permanent(
     (e) => `When ~ enters, you gain 1 life. Then if ${e}, draw a card.`,
   ),
+  // Phage the Untouchable: the intervening "if" of an enters trigger of the permanent itself.
+  'condition.was-not-cast': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   'condition.opponent-controls-at-least': permanent(
     (e) =>
       `{4}{B}{B}: Return this card from your graveyard to the battlefield. This ability costs {4} less to activate if ${e}.`,
@@ -2081,6 +2084,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Issue 25 (D-332): the line of its own; the trigger follows "Whenever".
   'replacement.empty-library-draw-return': asIs,
   'replacement.skip-draw': asIs,
+  'replacement.win-instead-of-draw': asIs,
   // Deification: the line of its own ("As long as ..." is part of the replacement).
   'replacement.keep-one-loyalty': asIs,
   // Hashaton deck, group 3 (D-378 to D-380): the two replacements of Bard and the static of Darksteel Angel are lines of their own.

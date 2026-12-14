@@ -160,6 +160,7 @@ function checkLinkedExile(face: CardFace, path: string, out: AstIssue[]): void {
           // Issue 102 (Steward of the Harvest): "all activated abilities of all land cards exiled with ~".
           (a.static?.kind === 'grantActivatedAbilitiesOfLinkedExile' &&
             a.static.yourGraveyard !== true &&
+            a.static.allGraveyards !== true &&
             a.static.withCounter === undefined))) ||
       // Chrome Mox (CR 607.2a): a mana ability that makes mana of the colors of the cards the permanent exiled reads them.
       (a?.kind === 'mana' &&
@@ -313,6 +314,17 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
         if (s.yourGraveyard !== undefined) {
           issue(out, `${path}.withCounter`, 'withCounter and yourGraveyard name different cards');
         }
+      }
+      // Necrotic Ooze: the cards of every graveyard instead of the controller's.
+      if (
+        s.allGraveyards !== undefined &&
+        (s.yourGraveyard !== undefined || s.withCounter !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.allGraveyards`,
+          'allGraveyards names the cards of every graveyard, not those of yourGraveyard or withCounter',
+        );
       }
       return true;
     case 'grantActivatedAbilitiesOfTopCard':

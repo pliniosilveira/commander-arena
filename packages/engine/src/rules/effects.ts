@@ -172,6 +172,7 @@ import {
   costWithEnergyAmounts,
   costWithHandSizeX,
   lifeAmountFor,
+  millAmountFor,
   resolveMayPayCost,
 } from './life-amounts';
 import { runLookSplit } from './look-split';
@@ -4450,6 +4451,22 @@ function runEffect(
       );
     }
 
+    case 'skipTurns': {
+      // CR 614.10: the turns are skipped as the turn order reaches the player (`rules/flow.ts`, `rules/skip-turns.ts`); a player who has left the game has none.
+      const named = resolvePlayers(state, effect.player, ctx, targets);
+      const turns =
+        effect.count === undefined ? 1 : Math.max(0, amountOf(state, effect.count, ctx, targets));
+      const seats = seatsInOrder(state, state.turn.activeSeat).filter((s) => named.includes(s));
+      if (seats.length === 0 || turns === 0) return done(state);
+      let next = state;
+      for (const seat of seats) {
+        next = patchSeat(next, seat, {
+          turnsToSkip: (getSeat(next, seat).turnsToSkip ?? 0) + turns,
+        });
+      }
+      return done(next);
+    }
+
     case 'may':
       // CR 608.2d (D-135): "you may [do something]": the controller is asked as this comes up, and what the doing of it counts
       // for "if you do" starts again at 0 (`resetPerformed`). Declining drops only this instruction.
@@ -4783,9 +4800,16 @@ function runEffect(
     case 'mill': {
       // CR 701.17a (D-131): each player the selector names mills the amount, in the order CR 101.4 gives.
       const count = amountOf(state, effect.count, ctx, targets);
-      if (count <= 0) return done(state);
-      for (const seat of resolvePlayers(state, effect.player, ctx, targets)) {
-        const r = millCards(next, seat, count);
+      const milling = resolvePlayers(state, effect.player, ctx, targets);
+      // CR 701.17a, 107.1a (Singularity Rupture): "half their library" is each player's own library, read before anyone mills (the libraries are independent).
+      const counts = milling.map((seat) =>
+        millAmountFor(state, effect.count, seat, count, effect.player),
+      );
+      if (counts.every((n) => n <= 0)) return done(state);
+      for (const [i, seat] of milling.entries()) {
+        const n = counts[i] ?? 0;
+        if (n <= 0) continue;
+        const r = millCards(next, seat, n);
         next = r.state;
         events.push(...r.events);
       }
