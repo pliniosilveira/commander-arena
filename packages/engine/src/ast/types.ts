@@ -12027,6 +12027,12 @@ export type Condition =
    */
   | { readonly kind: 'beforeBlockers' }
   /**
+   * "Cast this spell only during the declare attackers step and only if you've been attacked this step." (Heavy Fog, Harsh Justice; CR 508.1, 508.6, 506.1): true while at least one creature
+   * was declared attacking the controller of the ability as a player in the combat phase in progress (`GameState.combatAttacks`; an attack on a planeswalker or a battle they control is
+   * not an attack on them, and a creature removed from combat since still counts). Read with `duringStep`: before the first combat of the game it is false, and between combats it still shows the last one.
+   */
+  | { readonly kind: 'youWereAttackedThisCombat' }
+  /**
    * "Activate only during your turn, before attackers are declared." (Loyal Retainers; CR 508.1, 602.5b): true in the untap, upkeep, draw and precombat main steps and the beginning of combat step
    * of any turn: every step before the declare attackers step, in which the active player declares attackers as the step begins. Read where the condition is read (an activation restriction
    * as the ability is activated); with `yourTurn` in an `and` it is the controller's own turn.

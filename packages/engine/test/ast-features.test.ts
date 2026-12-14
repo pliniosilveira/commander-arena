@@ -211,6 +211,7 @@ describe('the dimensions', () => {
       'duringStep',
       // Berserker's Frenzy: "Cast this spell only before combat or during combat before blockers are declared".
       'beforeBlockers',
+      'youWereAttackedThisCombat',
       'beforeAttackers',
       'yourMainPhase',
       'yourCombatPhase',

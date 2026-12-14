@@ -503,6 +503,9 @@ export function lowerAngelStatic(
                     'condition:duringStep',
                     'condition:yourTurn',
                     'condition:not',
+                    ...(effect.onlyDuring.attacked === true
+                      ? (['condition:youWereAttackedThisCombat', 'condition:and'] as const)
+                      : []),
                     ...(effect.onlyDuring.step === 'combat' ? (['condition:or'] as const) : []),
                   ] as const)
               : (['condition:ownTurnNumber'] as const)),
@@ -535,6 +538,7 @@ export function lowerAngelStatic(
 function castOnlyDuring(only: {
   readonly step: 'declareAttackers' | 'declareBlockers' | 'combat' | 'beforeBlockers';
   readonly opponentsTurn?: true;
+  readonly attacked?: true;
 }): Condition {
   // "Only before combat or during combat before blockers are declared" (Berserker's Frenzy, CR 509.1): not while it is a step ahead of the declare blockers step.
   if (only.step === 'beforeBlockers') return { kind: 'not', term: { kind: 'beforeBlockers' } };
@@ -560,7 +564,10 @@ function castOnlyDuring(only: {
     term:
       only.opponentsTurn === true
         ? { kind: 'and', terms: [during, { kind: 'not', term: { kind: 'yourTurn' } }] }
-        : during,
+        : only.attacked === true
+          ? // Heavy Fog (CR 508.6): the declare attackers step and a creature declared attacking the caster.
+            { kind: 'and', terms: [during, { kind: 'youWereAttackedThisCombat' }] }
+          : during,
   };
 }
 
