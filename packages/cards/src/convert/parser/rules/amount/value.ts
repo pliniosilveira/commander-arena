@@ -55,6 +55,7 @@ import { DAMAGE_DEALT_AMOUNT } from './hofri';
 import { TIMES_KICKED_VALUE } from './kicked';
 import { COLORS_AMONG_VALUE } from './korvold';
 import { MANA_SPENT_AMOUNT } from './mana-spent';
+import { MOVED_TOTAL_AMOUNT } from './moved-total';
 import { NUMBER_OF_OPPONENTS_WHO_CONTROL } from './opponents-who-control';
 import { NUMBER_OF_OPPONENTS_WITH_POISON } from './opponents-with-poison';
 import { PARTY_SIZE_VALUE } from './party';
@@ -930,6 +931,8 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     DESTROYED_VALUE_AMOUNT,
     // Blame Game deck (Havoc Eater, CR 701.15a): "the total power of creatures goaded this way".
     GOADED_POWER_AMOUNT,
+    // Undead Unleashed deck (Stitcher Geralf, CR 208.1, 608.2c): "the total power of the cards exiled this way".
+    MOVED_TOTAL_AMOUNT,
     // Surrounded by Orcs (CR 701.47a, 701.47b): "the amassed Army's power".
     AMASSED_ARMY_POWER,
     // Fall of Cair Andros (CR 120.10): "that excess damage".

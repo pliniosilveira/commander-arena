@@ -4421,6 +4421,12 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
     case 'movedCount':
       // CR 608.2c: what the instruction before it moved (`moved`): a trailing amount of the same resolution, never a number a static ability reads.
       break;
+    case 'movedTotal':
+      // CR 208.1, 608.2c: the stat of what the instruction before it moved (`moved`), added: a trailing amount of the same resolution, never a number a static ability reads.
+      if (a.stat !== 'power' && a.stat !== 'toughness' && a.stat !== 'manaValue') {
+        issue(out, `${path}.stat`, "stat is 'power', 'toughness' or 'manaValue'");
+      }
+      break;
     case 'timesKicked':
       // D-110: the card must have a kicker or multikicker (`checkCastFace`).
       break;
@@ -12577,6 +12583,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           among.fromMoved === true &&
           e.to !== 'hand' &&
           !(e.to === 'battlefield' && among.fromAnyGraveyard === true) &&
+          // CR 608.2c, 400.7j (Stitcher Geralf, Shadow Kin): "Each player mills three cards. Exile up to two creature cards put into graveyards this way": into exile, from every graveyard.
+          !(e.to === 'exile' && among.fromAnyGraveyard === true && zone === 'graveyard') &&
           // CR 608.2c, 608.2d (Rampant Frogantua): "Mill that many cards. Put any number of land cards from among them onto the battlefield tapped": the controller's own graveyard.
           !(e.to === 'battlefield' && zone === 'graveyard') &&
           !(e.to === 'battlefield' && zone === 'exile')
@@ -12584,7 +12592,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           issue(
             out,
             `${path}.to`,
-            'a choice among the cards an earlier effect moved is put into the hand (D-411), or onto the battlefield from a graveyard (issue 159) or exile',
+            'a choice among the cards an earlier effect moved is put into the hand (D-411), into exile from any graveyard, or onto the battlefield from a graveyard (issue 159) or exile',
           );
         }
       } else {

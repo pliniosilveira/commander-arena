@@ -2005,6 +2005,7 @@ describe('unmatched abilities', () => {
       'effect.return-random-graveyard-subtype-card',
       'effect.return-random-graveyard-card-to-hand',
       'effect.put-from-among',
+      'effect.exile-from-among-milled',
       'effect.put-up-to-from-among',
       'effect.pump-others',
       'effect.gain-keyword-others',

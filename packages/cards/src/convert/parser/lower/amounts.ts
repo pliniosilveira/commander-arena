@@ -1317,6 +1317,19 @@ export function lowerAmount(
         return { ok: false, needs: [], at: amount.span, rule };
       return { ok: true, value: { kind: 'movedCount' }, rule };
     }
+    case 'movedTotal': {
+      // CR 208.1, 202.3, 608.2c (Stitcher Geralf): "the total power of the cards exiled this way": the stat of the cards the exile before it moved (`moved`), added. Only after an
+      // instruction that exiled cards (an `exile` or a choice of cards put into exile); after any other nothing is named.
+      const blocked = needs('movedTotal');
+      if (blocked !== null) return blocked;
+      if (
+        ctx.lastEffectKind !== 'exile' &&
+        !(ctx.lastEffectKind === 'moveToZone' && ctx.lastMovedToExile)
+      ) {
+        return { ok: false, needs: [], at: amount.span, rule };
+      }
+      return { ok: true, value: { kind: 'movedTotal', stat: amount.stat }, rule };
+    }
     case 'sharingManaValueRevealed': {
       // CR 202.3, 608.2c (Vault 21: House Gambit): the cards a reveal from the hand before it named (`moved`) that share a mana value with another of them.
       const blocked = needs('movedCount');
@@ -2023,5 +2036,6 @@ export const AMOUNT_NEEDS = [
   'amount:triggerSpellX',
   'amount:votesFor',
   'amount:movedCount',
+  'amount:movedTotal',
   'amount:coinFlipsWon',
 ] as const;
