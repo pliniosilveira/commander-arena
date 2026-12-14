@@ -12548,20 +12548,24 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         // King Narfi's Betrayal (CR 608.2d, 607.2a): "you may exile a creature or planeswalker card from each graveyard", the cards exiled with this permanent.
         const eachGy = e.objects as ChooseSelector;
         if (eachGy.eachGraveyard !== undefined) {
+          // Ghouls' Night Out (CR 608.2d, 400.7, 110.2a): "For each player, choose a creature card in that player's graveyard. Put those cards onto the battlefield under your control": one card
+          // from each graveyard is required (no `optional`), and the cards chosen enter together (the engine's `together` of the choice).
+          const toBattlefield = e.to === 'battlefield';
           if (
             eachGy.eachGraveyard !== true ||
-            e.to !== 'exile' ||
+            (e.to !== 'exile' && !toBattlefield) ||
             zone !== 'graveyard' ||
-            (eachGy.optional !== undefined && eachGy.optional !== true) ||
+            (eachGy.optional !== undefined && (eachGy.optional !== true || toBattlefield)) ||
             (eachGy.count !== undefined && eachGy.count !== 1) ||
             eachGy.fromMoved !== undefined ||
             eachGy.alsoGraveyard !== undefined ||
-            eachGy.minCardTypes !== undefined
+            eachGy.minCardTypes !== undefined ||
+            (toBattlefield && (e.linked !== undefined || eachGy.anyNumber !== undefined))
           ) {
             issue(
               out,
               `${path}.objects.eachGraveyard`,
-              "eachGraveyard is true, with a choice (optional or not) of one card from the graveyard, to 'exile'",
+              "eachGraveyard is true, with a choice (optional or not) of one card from the graveyard, to 'exile', or a required choice of one card from each graveyard put onto the battlefield (not linked)",
             );
           }
         }

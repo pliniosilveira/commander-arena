@@ -2179,6 +2179,8 @@ export type Instruction =
         readonly distinct?: true;
         /** With `distinct` (`eachPlayerMayPutFromHand`): the seats whose cards entered are kept as `thisWay` `putBy` and `playersPut` (CR 608.2c: "each opponent who didn't"). */
         readonly recordBy?: true;
+        /** "For each player, choose a creature card in that player's graveyard. Put those cards onto the battlefield" (`ChooseSelector.eachGraveyard` to the battlefield, CR 608.2d): the graveyards still to choose from, in turn order; the chooser stays the same. */
+        readonly laterGraveyards?: readonly SeatId[];
         readonly later: readonly SeatId[];
         readonly held: readonly {
           readonly seat: SeatId;
