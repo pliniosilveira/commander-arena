@@ -13,9 +13,10 @@ const ID = 'trigger.put-into-opponent-graveyard';
 
 /**
  * `trigger.put-into-opponent-graveyard`: "a card is put into an opponent's graveyard from anywhere", "a creature card is put into an opponent's graveyard from anywhere" (CR 603.2: a card
- * put into a graveyard from another zone; CR 404.1: the graveyard of its owner, who is an opponent of the controller of the ability; CR 400.7). The engine's `putIntoGraveyard` of `who`
- * `opponent`. A kind of card is a filter on the card in the graveyard. Not read: your own graveyard, any graveyard, a zone other than "anywhere", "one or more", the past tense, more
- * words after it.
+ * put into a graveyard from another zone; CR 404.1: the graveyard of its owner, who is an opponent of the controller of the ability; CR 400.7), and, said of the library (Undead
+ * Alchemist), "a creature card is put into an opponent's graveyard from their library" (CR 603.2, 701.17a: a milled card; CR 404.1, 401.1: the library of its owner). The engine's
+ * `putIntoGraveyard` of `who` `opponent`, from `anywhere` or `library`. A kind of card is a filter on the card in the graveyard. Not read: your own graveyard, any graveyard, a zone
+ * other than "anywhere" or their library, "one or more", the past tense, more words after it.
  */
 export const TRIGGER_PUT_INTO_OPPONENT_GRAVEYARD = defineRule<IrTrigger>({
   id: ID,
@@ -27,12 +28,21 @@ export const TRIGGER_PUT_INTO_OPPONENT_GRAVEYARD = defineRule<IrTrigger>({
     "a creature card is put into an opponent's graveyard from anywhere",
     "a nonland card is put into an opponent's graveyard from anywhere",
     'a card is put into an opponent’s graveyard from anywhere',
+    // Undead Alchemist (CR 603.2, 701.17a): a card milled from the library of the opponent who owns it.
+    "a creature card is put into an opponent's graveyard from their library",
+    'a card is put into an opponent’s graveyard from their library',
+    "a nonland card is put into an opponent's graveyard from their library",
   ],
   rejects: [
     'a card is put into your graveyard from anywhere',
     'a card is put into a graveyard from anywhere',
     "a card is put into an opponent's graveyard",
     "a card is put into an opponent's graveyard from your library",
+    "a card is put into an opponent's graveyard from their hand",
+    "a card is put into an opponent's graveyard from their library and",
+    "a card is put into an opponent's graveyard from their library or",
+    "a card is put into an opponent's graveyard from their libraries",
+    "a card is put into an opponent's graveyard from the library",
     "a card is put into an opponent's graveyard from the battlefield",
     "an card is put into an opponent's graveyard from anywhere",
     "a creature card is put into an opponent's graveyard from anywhere and",
@@ -44,12 +54,12 @@ export const TRIGGER_PUT_INTO_OPPONENT_GRAVEYARD = defineRule<IrTrigger>({
   parse: (ctx, pos) => {
     const r = pattern(
       new RegExp(
-        `(an?) (?:(non)?(${CARD_KINDS}) )?card is put into an opponent['’]s graveyard from anywhere${NOT_IN_WORD}(?!\\s+(?:and|or)\\b)`,
+        `(an?) (?:(non)?(${CARD_KINDS}) )?card is put into an opponent['’]s graveyard from (anywhere|their library)${NOT_IN_WORD}(?!\\s+(?:and|or)\\b)`,
         'iu',
       ),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [, article, non, kind] = r.value;
+    const [, article, non, kind, zone] = r.value;
     const filter = cardFilter(article, non, kind);
     if (filter === null) return fail(ctx, pos);
     const span = { start: pos, end: r.pos };
@@ -60,6 +70,7 @@ export const TRIGGER_PUT_INTO_OPPONENT_GRAVEYARD = defineRule<IrTrigger>({
         event: 'putIntoGraveyard',
         subject: makeNoun(ID, span, 'a', filter),
         opponentGraveyard: true,
+        ...(zone?.toLowerCase() === 'anywhere' ? {} : { fromLibrary: true as const }),
         args: {},
         span,
         rule: ID,

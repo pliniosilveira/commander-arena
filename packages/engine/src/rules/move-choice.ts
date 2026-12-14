@@ -201,18 +201,24 @@ export function runChooseMove(
     if (group === undefined) throw new Error('A choice with no group cannot be held');
     const held = [...group.held, { seat: chooser, cards: objects, automatic }];
     const next = group.later[0];
-    if (next !== undefined) {
+    // CR 608.2d (Ghouls' Night Out): the same player chooses from the next graveyard, whose cards the choice offers.
+    const nextGraveyard = group.laterGraveyards?.[0];
+    if (next !== undefined || nextGraveyard !== undefined) {
       return done(
         state,
         [],
         [
           {
             ...instruction,
-            seat: next,
+            ...(next === undefined ? {} : { seat: next }),
+            ...(nextGraveyard === undefined ? {} : { graveyardOf: nextGraveyard }),
             chosen: null,
             together: {
               ...(group.distinct === true ? { distinct: true as const } : {}),
               ...(group.recordBy === true ? { recordBy: true as const } : {}),
+              ...(group.laterGraveyards === undefined
+                ? {}
+                : { laterGraveyards: group.laterGraveyards.slice(1) }),
               later: group.later.slice(1),
               held,
             },

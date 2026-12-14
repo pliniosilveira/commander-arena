@@ -76,6 +76,7 @@ import { GAME_STATE_CONDITION_RULES } from './game-state';
 import { GISA_G1_CONDITION_RULES } from './gisa-g1';
 import { GRAND_LARCENY_C_CONDITION_RULES } from './grand-larceny-c';
 import { GRAVEYARD_MANA_VALUES_CONDITION_RULES } from './graveyard-mana-values';
+import { HAD_KEYWORD_CONDITION_RULES } from './had-keyword';
 import { HAND_SIZE_CONDITION_RULES } from './hand-size';
 import { HAPPILY_EVER_AFTER_CONDITION_RULES } from './happily-ever-after';
 import { HOFRI_CONDITION_RULES } from './hofri';
@@ -751,6 +752,7 @@ export const CONDITION_RULES = [
   ...COUNTER_COUNT_CONDITION_RULES,
   // Sauron deck (Uglúk of the White Hand): "that creature was a Goblin or Orc", before `condition.it-matches`, which would stop after "a Goblin".
   ...THAT_WAS_EITHER_CONDITION_RULES,
+  ...HAD_KEYWORD_CONDITION_RULES,
   // Sting, the Glinting Dagger (CR 506.4, 509.1g): "it's blocking or blocked by a Goblin or Orc".
   ...BLOCKED_BY_CONDITION_RULES,
   ...RECURSION_CONDITION_RULES,

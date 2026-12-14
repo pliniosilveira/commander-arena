@@ -210,6 +210,34 @@ export function lowerCopyToken(
     const missing = missingFeatures(['token:tapped']);
     if (missing.length > 0) return { ok: false, needs: missing, ...at };
   }
+  // Hour of Eternity (CR 608.2c, 707.9b): "For each card exiled this way, create a token that's a copy of that card": the cards the exile before it moved, one at a time, each with
+  // a copy of itself (`moved` inside `forEachObject` names that one card), so a card that was not exiled makes no token.
+  if (
+    object.value.kind === 'moved' &&
+    typeof count.value === 'object' &&
+    count.value.kind === 'movedCount'
+  ) {
+    const missing = missingFeatures(['effect:forEachObject', 'selector:moved']);
+    if (missing.length > 0) return { ok: false, needs: missing, ...at };
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'forEachObject',
+          objects: { kind: 'moved' },
+          effect: {
+            kind: 'createToken',
+            token: { kind: 'copyOf', object: object.value, ...exceptions },
+            count: 1,
+            ...(token.tapped === true ? { tapped: true as const } : {}),
+            ...entering,
+            ...by,
+          },
+        },
+      ],
+      rule: clause.rule,
+    };
+  }
   return {
     ok: true,
     value: [

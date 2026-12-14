@@ -273,6 +273,56 @@ export const COST_EXILE_ANY_HAND = defineRule<IrCost>({
   },
 });
 
+/**
+ * `cost.exile-any-graveyard`: "exile any number of creature cards from your graveyard" as a spell additional cost (Gorex, the Tombshell; CR 118.8, 601.2b): any
+ * number of cards of one kind, none too, the engine's `exileAnyFromGraveyard`.
+ */
+export const COST_EXILE_ANY_GRAVEYARD = defineRule<IrCost>({
+  id: 'cost.exile-any-graveyard',
+  family: 'cost',
+  leading: ['exile'],
+  cites: ['CR 118.8 (Costs)', 'CR 406.1 (Exile)', 'CR 701.13a (Exile)'],
+  examples: [
+    'exile any number of creature cards from your graveyard',
+    'exile any number of cards from your graveyard',
+  ],
+  rejects: [
+    'exile any number of creature cards from your hand',
+    'exile any number of creatures from your graveyard',
+    'exile any number of creature cards from your graveyard and',
+    'exile any number of artifact or creature cards from your graveyard',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        /exile any number of (?:(artifact|creature|land|enchantment|planeswalker|instant|sorcery|battle) )?cards from your graveyard(?![\p{L}\p{N}'’])/iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const type = r.value.value[1]?.toLowerCase();
+    const span = r.value.span;
+    const what: IrNoun = {
+      kind: 'noun',
+      det: 'a',
+      filter: {
+        ...(type === undefined ? {} : { types: [type] }),
+        raw: ctx.text.slice(pos, r.pos),
+      },
+      anyNumber: true,
+      upTo: false,
+      plural: true,
+      other: false,
+      span,
+      rule: 'cost.exile-any-graveyard',
+    };
+    return {
+      ok: true,
+      value: { kind: 'exileAnyFromGraveyard', what, span, rule: 'cost.exile-any-graveyard' },
+      pos: r.pos,
+    };
+  },
+});
+
 export const HOFRI_COST_RULES = [
   COST_DISCARD_THIS,
   COST_EXILE_THIS_FROM_GRAVEYARD,
@@ -280,4 +330,5 @@ export const HOFRI_COST_RULES = [
   COST_EXILE_THIS,
   COST_EXILE_GRAVEYARD_CARDS,
   COST_EXILE_ANY_HAND,
+  COST_EXILE_ANY_GRAVEYARD,
 ];

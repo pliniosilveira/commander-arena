@@ -114,7 +114,7 @@ const COPIES: readonly Line[] = [
     text: "Create a token that's a copy of ~.",
     expect: {
       engine:
-        'a copy is made from this permanent, a target, the permanent chosen or the triggering permanent',
+        'a copy is made from this permanent, a target, the permanent chosen, the one sacrificed or the triggering permanent',
     },
     note: 'SYNTHETIC; "~" in an instant is the spell',
   },

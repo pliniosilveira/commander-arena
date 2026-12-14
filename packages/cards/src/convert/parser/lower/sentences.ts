@@ -357,10 +357,20 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
     noteMoved(lowered.value, ctx);
     noteExiledOwnGraveyards(clause, lowered.value, ctx);
     // Issue 104: the card the player chose from their graveyard and exiled is "that card" of the clause after it.
+    // Hour of Eternity (CR 608.2c) and Shadow Kin: the cards "Exile X target creature cards from your graveyard" exiled, and the card the player chose from among the cards milled and
+    // exiled, are "that card" of the clause after it.
     ctx.chosenExiled =
-      clause.verb === 'exileChosenCard' &&
-      lowered.value.length === 1 &&
-      lowered.value[0]?.kind === 'moveToZone';
+      ((clause.verb === 'exileChosenCard' ||
+        (clause.verb === 'exileFromAmongMilled' &&
+          clause.args.objects?.kind === 'noun' &&
+          !clause.args.objects.plural)) &&
+        lowered.value.length === 1 &&
+        lowered.value[0]?.kind === 'moveToZone') ||
+      (clause.args.objects?.kind === 'noun' &&
+        clause.args.objects.rule === 'noun.x-target-graveyard-cards' &&
+        clause.verb === 'exile' &&
+        lowered.value.length === 1 &&
+        lowered.value[0]?.kind === 'exile');
     noteCreated(lowered.value, ctx);
     noteMadeToken(clause, lowered.value, ctx);
     // D-411: "them" of a choice from among the cards milled: the clause before it was one mill of the controller's own library.
@@ -2534,8 +2544,14 @@ function lowerMay(
   const destroyed = next?.condition?.test.kind === 'destroyedThisWay';
   // CR 608.2c, 400.7j (Deathgorge Scavenger): "you may exile target card from a graveyard. If a creature card is exiled this way, ...": the sentence after the offer tests the card the exile moved.
   const exiled = next?.condition?.test.kind === 'exiledThisWay';
+  // Ravenous Rotbelly (CR 603.12): "you may sacrifice up to three Zombies. When you sacrifice one or more Zombies this way, ...": the offer is the engine's `may`, and `lowerAfterSacrifice` reads the sentence after it.
+  const sacrificed = next?.afterSacrifice !== undefined;
   const follows =
-    next?.condition?.test.kind === 'didPrevious' || next?.reflexive === true || destroyed || exiled;
+    next?.condition?.test.kind === 'didPrevious' ||
+    next?.reflexive === true ||
+    destroyed ||
+    exiled ||
+    sacrificed;
   // The sentence after the offer may ask the players itself ("If you do, each opponent may ..."): `lowerPlayersMay` reads it.
   if (next === undefined || !follows) return null;
   if (
@@ -2564,11 +2580,13 @@ function lowerMay(
     }
   }
   const reflexive = next.reflexive === true;
-  const blocked = missingFeatures([
-    'effect:may',
-    reflexive ? 'effect:reflexive' : 'condition:didPrevious',
-    ...(reflexive ? [] : (['effect:conditional'] as const)),
-  ]);
+  const followNeeds: readonly FeatureRef[] = sacrificed
+    ? ['effect:reflexive']
+    : [
+        reflexive ? 'effect:reflexive' : 'condition:didPrevious',
+        ...(reflexive ? [] : (['effect:conditional'] as const)),
+      ];
+  const blocked = missingFeatures(['effect:may', ...followNeeds]);
   if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
   if (sentence.condition !== undefined || sentence.instead === true) return refuse(sentence);
   // Armix, Filigree Thrasher (CR 107.3c, 603.12): "..., where X is ..." of the reflexive ability defines the X its own clauses read (read below), as it does in `lowerDoneReflexive`.
@@ -2599,6 +2617,7 @@ function lowerMay(
       (c) =>
         c.optional &&
         c.verb !== 'putFromAmong' &&
+        c.verb !== 'exileFromAmongMilled' &&
         c.verb !== 'putFromZone' &&
         c.verb !== 'castFree',
     )
@@ -2620,6 +2639,8 @@ function lowerMay(
       optional:
         (c.verb === 'exileOneOfThem' ||
           c.verb === 'exileChosenCard' ||
+          // Undead Unleashed deck (Shadow Kin): "you may exile a creature card from among the cards milled this way. If you do, ...": the choice of none or one card is the offer.
+          c.verb === 'exileFromAmongMilled' ||
           c.verb === 'exileGraveyardCardTypes') &&
         c.optional,
     })),
@@ -2646,6 +2667,11 @@ function lowerMay(
     return refuse(sentence);
   }
   const may: Effect = chooseAny ? only : { kind: 'may', effect: only };
+  // The offer is a sacrifice the controller chooses: what the sentence after it names is checked against it by `lowerAfterSacrifice`, which reads that sentence next.
+  if (sacrificed) {
+    if (only.kind !== 'sacrifice') return refuse(sentence);
+    return { ok: true, value: [may], rule: sentence.clauses[0]?.rule ?? sentence.rule, last: i };
+  }
   // Squirreled Away deck, group 4 (Insatiable Frugivore): "..., then you may exile three cards from your graveyard. If you do, repeat this process.": the sentence after the offer is the
   // repeat of the whole process, which `lowerRepeatWhile` reads with the offer, so only the offer is taken here.
   if (!reflexive && next.clauses.some((c) => c.verb === 'repeatProcessAgain')) {
@@ -3472,6 +3498,64 @@ function lowerAfterDiscard(
     ],
     replaceable: false,
   });
+  return { last: i };
+}
+
+/**
+ * "You may sacrifice up to three Zombies. When you sacrifice one or more Zombies this way, each opponent sacrifices that many creatures of their choice." (Ravenous Rotbelly; CR 603.12, 701.21a,
+ * 608.2c): the engine's `reflexive` ability with `ifThisWay` of `sacrificed`, created when the sacrifice before it took at least one permanent; its targets are its own and "that many" is the
+ * number sacrificed this way (the `thisWay` amount, fixed as the ability is created). The kind the sentence names must be the one the sacrifice before it chose among, which is the controller's
+ * own "you may sacrifice" offer. It is the last sentence of the text; any other shape is refused, never guessed.
+ */
+function lowerAfterSacrifice(
+  sentence: IrSentence,
+  sentences: readonly IrSentence[],
+  i: number,
+  steps: Step[],
+  ctx: LowerContext,
+): StepResult {
+  const refused = (needs?: readonly FeatureRef[]): StepResult => ({
+    stopped: needs === undefined ? refuse(sentence) : { ...refuse(sentence), needs },
+  });
+  const named = sentence.afterSacrifice;
+  if (
+    named === undefined ||
+    i !== sentences.length - 1 ||
+    sentence.condition !== undefined ||
+    sentence.where !== undefined ||
+    sentence.instead === true ||
+    sentence.otherwise === true ||
+    sentence.delayed !== undefined ||
+    sentence.mayBy !== undefined ||
+    sentence.clauses.some((c) => c.optional || c.condition !== undefined)
+  ) {
+    return refused();
+  }
+  // The offer before it: the controller's own "you may sacrifice ..." of the permanents the sentence names.
+  const offer = steps[steps.length - 1]?.effects.at(-1);
+  if (
+    offer?.kind !== 'may' ||
+    offer.effect.kind !== 'sacrifice' ||
+    offer.effect.objects.kind !== 'choose' ||
+    offer.effect.player !== undefined
+  ) {
+    return refused();
+  }
+  const kind = lowerFilter(named);
+  if (!kind.ok) return { stopped: kind };
+  const { controller: _you, ...chosenKind } = kind.value;
+  void _you;
+  if (JSON.stringify(chosenKind) !== JSON.stringify(offer.effect.objects.filter)) return refused();
+  const blocked = missingFeatures(['effect:reflexive']);
+  if (blocked.length > 0) return refused(blocked);
+  // "that many" after the offer is the number the sacrifice took, whichever wrapper the offer has.
+  const before = ctx.lastEffectKind;
+  ctx.lastEffectKind = 'sacrifice';
+  const effect = lowerReflexive(sentence, ctx);
+  ctx.lastEffectKind = before;
+  if (!effect.ok) return { stopped: effect };
+  if (effect.value.kind !== 'reflexive') return refused();
+  steps.push({ effects: [{ ...effect.value, ifThisWay: 'sacrificed' }], replaceable: false });
   return { last: i };
 }
 
@@ -5499,6 +5583,9 @@ function lowerStep(
   // "When you discard a nonland card this way, ..." (Federation Fleet deck, group D, CR 603.12): the reflexive ability of the discards before it.
   if (sentence.afterDiscard !== undefined)
     return lowerAfterDiscard(sentence, sentences, i, steps, ctx);
+  // "When you sacrifice one or more Zombies this way, ..." (Ravenous Rotbelly, CR 603.12): the reflexive ability of the sacrifice the offer before it made.
+  if (sentence.afterSacrifice !== undefined)
+    return lowerAfterSacrifice(sentence, sentences, i, steps, ctx);
   // "When you exile a card this way, ..." (Cait Sith, Fortune Teller, CR 603.12): the reflexive ability of the exile of the top card before it.
   if (sentence.afterExile === true) return lowerAfterExile(sentence, sentences, i, steps, ctx);
   // "When that permanent enters, ..." (Jailbreak, CR 603.12): the reflexive ability of the card the sentence before it put onto the battlefield.

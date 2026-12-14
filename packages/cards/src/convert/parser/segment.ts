@@ -46,6 +46,7 @@ import { SEARCH_INSTEAD_TRIPLE_JOINS } from './segment-search-instead';
 import { SEARCH_COUNTED_SPLIT_TRIPLE_JOINS, SEARCH_SPLIT_REST_JOIN } from './segment-search-rest';
 import { SECRET_NUMBERS_PAIR_JOINS } from './segment-secret-numbers';
 import { SUSPEND_GRANT_PAIR_JOINS, SUSPEND_GRANT_TRIPLE_JOINS } from './segment-suspend-grant';
+import { UNDEAD_UNLEASHED_F_JOINS } from './segment-undead-unleashed-f';
 
 export type FaceKind = 'spell' | 'permanent';
 
@@ -987,6 +988,15 @@ const PUT_THAT_CARD =
  */
 const EXILE_THEN_REVEAL_THAT_MANY =
   /^exile all [^.]*, then reveal cards from the top of your library until you reveal that many creature cards\.$/i;
+/**
+ * "Sacrifice X Zombies, then reveal cards from the top of your library until you reveal a number of Zombie creature cards equal to the number of Zombies sacrificed this way. Put those cards
+ * onto the battlefield and the rest on the bottom of your library in a random order." (Empty the Laboratory): two sentences that are one instruction, kept together for
+ * `effect.reveal-until-number-sacrificed`.
+ */
+const SACRIFICE_THEN_REVEAL_NUMBER =
+  /^sacrifice X [^.,]*, then reveal cards from the top of your library until you reveal a number of [^.]* equal to the number of [^.]* sacrificed this way\.$/i;
+const PUT_THOSE_BOTTOM_RANDOM =
+  /^put those cards onto the battlefield and the rest on the bottom of your library in a random order\.$/i;
 const PUT_ALL_REVEALED_SHUFFLE_REST =
   /^put all creature cards revealed this way onto the battlefield, then shuffle the rest of the revealed cards into your library\.$/i;
 /**
@@ -2840,6 +2850,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...PREVENT_REFLECT_PAIR_JOINS,
           ...SUSPEND_GRANT_PAIR_JOINS,
           ...SECRET_NUMBERS_PAIR_JOINS,
+          ...UNDEAD_UNLEASHED_F_JOINS,
         ].some(([first, second]) => said(a, first) && said(b, second)) ||
         (said(a, EXILE_TOP_CARD_SENTENCE) && said(b, PLAY_UNTIL_EXILE_ANOTHER)) ||
         (said(a, MAY_EXILE_TOP_CARD_SENTENCE) && said(b, IF_YOU_DO_PLAY_UNTIL_EXILE_ANOTHER)) ||
@@ -3097,6 +3108,14 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       b !== undefined &&
       said(a, EXILE_THEN_REVEAL_THAT_MANY) &&
       said(b, PUT_ALL_REVEALED_SHUFFLE_REST)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+    } else if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, SACRIFICE_THEN_REVEAL_NUMBER) &&
+      said(b, PUT_THOSE_BOTTOM_RANDOM)
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;

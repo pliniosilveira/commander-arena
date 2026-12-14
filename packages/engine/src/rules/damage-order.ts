@@ -35,6 +35,7 @@ import { opponentsOf, patchObject } from '../state/ops';
 import type { GameState } from '../state/types';
 import { controllerOf } from './control';
 import { bonusApplied, bonusesFor, bonusKey } from './damage-bonus';
+import { millKey, millsFor } from './damage-mill';
 import type { DamageEvent, DamageModifier } from './damage-modifier';
 import { markSpent } from './damage-once';
 import { modifierText, nameOf } from './damage-order-text';
@@ -111,7 +112,16 @@ function modifiersFor(
       key: bonusKey(bonus),
       origin: { kind: 'increase', bonus },
     }));
-  if (!state.continuousEffects.some(isShield)) return [...statics, ...increases(), ...redirects()];
+  // CR 614.1a: the replacement of the damage by milling goes last by default: it is the effect a player would choose last (the damage is not dealt, but cards are lost).
+  const mills = (): DamageModifier[] =>
+    millsFor(state, event, used).map((mill) => ({
+      kind: 'mill',
+      key: millKey(mill),
+      origin: { kind: 'mill', mill },
+    }));
+  if (!state.continuousEffects.some(isShield)) {
+    return [...statics, ...increases(), ...redirects(), ...mills()];
+  }
   if (to.kind === 'object' && state.objects[to.id]?.zone !== 'battlefield') return statics;
   const fits = state.continuousEffects
     .filter(isShield)
@@ -127,6 +137,7 @@ function modifiersFor(
     ...fits.filter((s) => s.change.amount !== 'all').map(toModifier),
     ...increases(),
     ...redirects(),
+    ...mills(),
   ];
 }
 
@@ -201,12 +212,26 @@ export interface GiveControlRider {
   readonly to: SeatId;
 }
 
+/**
+ * "Instead that player mills that many cards" (CR 614.1a, 701.17a, Undead Alchemist): `seat` mills `count` cards right after the settling, from the top of their library; the damage that
+ * would have been dealt is not.
+ */
+export interface MillRider {
+  readonly mill: true;
+  readonly seat: SeatId;
+  readonly count: number;
+  /** The permanent with the replacement and the source of the damage, for the log. */
+  readonly source: ObjectId;
+  readonly combat: boolean;
+}
+
 export type Rider =
   | TokenRider
   | CounterRider
   | ReflectRider
   | RemoveCountersRider
-  | GiveControlRider;
+  | GiveControlRider
+  | MillRider;
 
 /** The opponents of the player who chooses for a static prevention that gives control away (CR 615.5), still in the game, in seat order; empty when it gives none. */
 export const giveControlOptions = (state: GameState, p: StaticPrevention): readonly SeatId[] =>
@@ -242,6 +267,10 @@ const eventAt = (event: DamageEvent, current: Settling): DamageEvent => ({
   to: current.to,
   amount: current.amount,
 });
+
+/** The cards the player would mill in place of the damage, as the process stands (CR 614.1a, `damage-mill.ts`). */
+const milledBy = (current: Settling): number =>
+  current.riders.reduce((n, r) => ('mill' in r ? n + r.count : n), 0);
 
 /** The effects that apply to the event at this point of the process, in the default order. */
 const modifiersAt = (event: DamageEvent, current: Settling): readonly DamageModifier[] =>
@@ -323,6 +352,28 @@ export function applyModifier(
       amount: bonusApplied(current.state, origin.bonus, current.amount),
       applied: current.applied + 1,
       used: [...current.used, modifier.key],
+    };
+  }
+  if (origin.kind === 'mill') {
+    // CR 614.1a, 120.3: the damage is not dealt; the damaged player mills that many cards instead (the rider). It is not prevention: nothing is reported as prevented.
+    return {
+      ...current,
+      amount: 0,
+      applied: current.applied + 1,
+      used: [...current.used, modifier.key],
+      riders:
+        current.to.kind === 'player'
+          ? [
+              ...current.riders,
+              {
+                mill: true,
+                seat: current.to.seat,
+                count: current.amount,
+                source: current.event.source,
+                combat: current.event.combat,
+              },
+            ]
+          : current.riders,
     };
   }
   if (origin.kind === 'redirect') {
@@ -551,6 +602,8 @@ interface Outcome {
   readonly left: ReadonlyMap<string, readonly number[]>;
   /** The counters the prevention effects applied so far put on the recipient (Vigor): more is better for the player. */
   readonly counters: number;
+  /** The cards the replacements by milling applied so far make the player mill: fewer is better for the player. */
+  readonly milled: number;
   readonly key: string;
 }
 
@@ -565,13 +618,14 @@ function summarize(current: Settling, members: readonly Member[]): Outcome {
   }
   for (const list of left.values()) list.sort((a, b) => b - a);
   const counters = current.riders.reduce((n, r) => ('counter' in r ? n + r.count : n), 0);
-  const key = `${current.amount}|${counters}|${current.amount > 0 ? recipientKey(current.to) : '-'}|${[
+  const milled = milledBy(current);
+  const key = `${current.amount}|${counters}|${milled}|${current.amount > 0 ? recipientKey(current.to) : '-'}|${[
     ...left,
   ]
     .map(([g, l]) => `${g}=${l.join(',')}`)
     .sort()
     .join(';')}`;
-  return { amount: current.amount, to: current.to, left, counters, key };
+  return { amount: current.amount, to: current.to, left, counters, milled, key };
 }
 
 /**
@@ -581,7 +635,7 @@ function summarize(current: Settling, members: readonly Member[]): Outcome {
  * results that each keep something the other loses do not dominate each other, and ask.
  */
 function dominates(a: Outcome, b: Outcome): boolean {
-  if (a.amount > b.amount || a.counters < b.counters) return false;
+  if (a.amount > b.amount || a.counters < b.counters || a.milled > b.milled) return false;
   if (a.amount > 0 && recipientKey(a.to) !== recipientKey(b.to)) return false;
   for (const [group, theirs] of b.left) {
     const mine = a.left.get(group) ?? [];
@@ -720,7 +774,9 @@ function question(current: Settling, options: readonly DamageModifier[]): Replac
           ? ownerOf(m.origin.redirect)
           : m.origin.kind === 'increase'
             ? m.origin.bonus.object
-            : undefined;
+            : m.origin.kind === 'mill'
+              ? m.origin.mill.object
+              : undefined;
     return {
       option: m.key,
       kind: m.kind,
@@ -731,6 +787,7 @@ function question(current: Settling, options: readonly DamageModifier[]): Replac
         ...(end.to.kind === 'object' ? { toName: nameOf(current.state, end.to.id) } : {}),
         amount: end.amount,
         prevented: end.prevented - current.prevented,
+        ...(milledBy(end) > milledBy(current) ? { milled: milledBy(end) - milledBy(current) } : {}),
       },
     };
   });

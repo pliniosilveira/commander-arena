@@ -1204,6 +1204,18 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       sources: permanents ? { ...filter, zone: 'battlefield' as const } : filter,
     });
   }
+  if (event.verb === 'damageMill') {
+    // CR 614.1a, 120.3, 701.17a (Undead Alchemist): the combat damage a source the controller controls would deal to a player is replaced by that player milling that many cards.
+    const sources = event.args.sources;
+    if (sources?.kind !== 'noun' || event.condition !== undefined) return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:damageMill']);
+    if (blocked !== null) return blocked;
+    const lowered = lowerFilter(sources);
+    if (!lowered.ok) return lowered;
+    const { zone, ...filter } = lowered.value;
+    void zone;
+    return built({ kind: 'damageMill', sources: filter, combatOnly: true });
+  }
   if (event.verb === 'countersPlus') {
     // "If one or more +1/+1 counters would be put on a creature you control, that many plus one +1/+1 counters are put on it instead." (Quandrix Unlimited deck, group A,
     // CR 614.1a, 122.6): the engine's `countersPlus` of the permanent. The permanents are the noun's filter as they are on the battlefield (the controller's own, "another"
@@ -2453,6 +2465,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:playerCountersPlus',
   'replacement:damageBonus',
   'replacement:damageDouble',
+  'replacement:damageMill',
   'replacement:drawInstead',
   'replacement:drawRedirect',
   'replacement:drawSplit',

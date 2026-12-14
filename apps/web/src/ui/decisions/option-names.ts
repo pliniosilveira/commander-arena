@@ -293,7 +293,7 @@ export function replacementThen(amount: number, to?: string): string {
 
 type Outcome = Extract<
   NonNullable<ChooseOptionDecision['replacement']>['choices'][number],
-  { kind: 'prevent' | 'redirect' | 'increase' }
+  { kind: 'prevent' | 'redirect' | 'increase' | 'mill' }
 >['outcome'];
 type DamageEvent = NonNullable<
   Extract<NonNullable<ChooseOptionDecision['replacement']>, { event: object }>['event']
@@ -433,10 +433,15 @@ export function namedOptionRows(
         choice.kind !== 'tokens' &&
         'amount' in choice.outcome
       ) {
-        detail = replacementThen(
-          choice.outcome.amount,
-          newRecipient(question.event.to, choice.outcome),
-        );
+        const milled = 'milled' in choice.outcome ? (choice.outcome.milled ?? 0) : 0;
+        // CR 614.1a, 701.17a: a replacement by milling leaves no damage: "Then: you mill 3 cards".
+        detail =
+          milled > 0
+            ? `Then: you mill ${milled === 1 ? 'a card' : `${milled} cards`}`
+            : replacementThen(
+                choice.outcome.amount,
+                newRecipient(question.event.to, choice.outcome),
+              );
       } else if (choice?.kind === 'tokens') {
         // "Then: 3 Dragon": the tokens made if this effect goes first and the rest follow the default order.
         detail = `Then: ${choice.outcome.tokens.join(' and ') || 'no tokens'}`;
