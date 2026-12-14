@@ -149,6 +149,8 @@ describe('the same decision on a fast and on a slow device', () => {
       expect(slow.clock.t).toBeGreaterThan(500 * fast.clock.t);
       expect(b).toEqual(a);
     },
+    // Two decisions are searched (about 1 s on a laptop) and a CI runner is 4 to 5 times slower: the default 5 s was reached, so 30 s leaves room.
+    30_000,
   );
 });
 
