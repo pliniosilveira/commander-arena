@@ -649,6 +649,7 @@ describe('unmatched abilities', () => {
       'trigger.state',
       'trigger.state-has',
       'trigger.enters-during',
+      'trigger.state-control',
       'trigger.combat-damage-batch-goaded',
       'trigger.combat-damage-batch-subtypes',
       'trigger.enters',

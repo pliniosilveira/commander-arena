@@ -114,6 +114,7 @@ import { ROOM_TRIGGER_RULES } from './room';
 import { SACRIFICE_AND_GRAVEYARD_TRIGGER_RULES } from './sacrifice-and-graveyard';
 import { SELF_OR_COMMANDER_ALONE_TRIGGER_RULES } from './self-or-commander-alone';
 import { SOURCE_DAMAGE_TRIGGER_RULES } from './source-damage';
+import { TRIGGER_STATE_CONTROL } from './state-control';
 import {
   attachedSubject,
   isPlainLandYouControl,
@@ -2189,6 +2190,7 @@ export const TRIGGER_RULES = [
   // Stage P31 (D-140): a group dealing combat damage, tapping for mana, a state, and "enters during the declare attackers step", which
   // `trigger.enters` would stop at.
   ...ARTIFACT_TRIGGER_RULES,
+  TRIGGER_STATE_CONTROL,
   ...GOADED_BATCH_TRIGGER_RULES,
   // Teenage Mutant Ninja Turtles Commander deck (Heroes in a Half Shell): "one or more Mutants, Ninjas, and/or Turtles you control deal combat damage to a player".
   ...DAMAGE_BATCH_SUBTYPES_TRIGGER_RULES,
