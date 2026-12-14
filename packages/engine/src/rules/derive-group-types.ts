@@ -415,34 +415,41 @@ export function exiledWithCounterCardsOf(
   return out;
 }
 
-/** Every card in the graveyard of the controller of `source` that the filter describes, read as printed (CR 404.1, 613.1f); Trazyn the Infinite. */
+/**
+ * Every card in the graveyard of the controller of `source` that the filter describes, read as printed (CR 404.1, 613.1f); Trazyn the Infinite. With `allGraveyards` the cards of every
+ * seat's graveyard, in seat order (Necrotic Ooze).
+ */
 export function graveyardCardsOf(
   state: GameState,
   source: GameObject,
   from: ObjectFilter,
+  allGraveyards = false,
 ): GameObject[] {
   const out: GameObject[] = [];
   const owner = controllerOf(state, source);
-  for (const id of state.seats[owner]?.graveyard ?? []) {
-    const card = state.objects[id];
-    if (card === undefined) continue;
-    const c = copiableValues(state, card).characteristics;
-    const view: FilterSubject = {
-      types: c.types,
-      supertypes: c.supertypes,
-      subtypes: c.subtypes,
-      colors: c.colors,
-    };
-    if (
-      matchesFilterWith(
-        state,
-        card,
-        () => view,
-        { ...from, zone: 'graveyard' },
-        { controller: owner, source: source.id },
-      )
-    ) {
-      out.push(card);
+  const seats = allGraveyards ? state.seats : [state.seats[owner]];
+  for (const seat of seats) {
+    for (const id of seat?.graveyard ?? []) {
+      const card = state.objects[id];
+      if (card === undefined) continue;
+      const c = copiableValues(state, card).characteristics;
+      const view: FilterSubject = {
+        types: c.types,
+        supertypes: c.supertypes,
+        subtypes: c.subtypes,
+        colors: c.colors,
+      };
+      if (
+        matchesFilterWith(
+          state,
+          card,
+          () => view,
+          { ...from, zone: 'graveyard' },
+          { controller: owner, source: source.id },
+        )
+      ) {
+        out.push(card);
+      }
     }
   }
   return out;

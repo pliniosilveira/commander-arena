@@ -1766,8 +1766,8 @@ export function staticEffectsOn(
       // permanent's timestamp (read from the cards as printed: in exile no layer but a copy effect changes them).
       // Trazyn the Infinite (CR 613.1f, 404.1): "has all activated abilities of all artifact cards in your graveyard", the cards of the controller's graveyard instead of the linked exile.
       const cards =
-        mod.yourGraveyard === true
-          ? graveyardCardsOf(state, source.object, mod.from)
+        mod.yourGraveyard === true || mod.allGraveyards === true
+          ? graveyardCardsOf(state, source.object, mod.from, mod.allGraveyards === true)
           : mod.withCounter !== undefined
             ? exiledWithCounterCardsOf(state, source.object, mod.withCounter, mod.from)
             : linkedCardsOf(state, source.object, mod.from);

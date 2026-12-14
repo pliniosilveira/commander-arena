@@ -247,7 +247,7 @@ export const STATIC_SELF_LINKED_EXILE_ABILITIES = defineRule<IrStatic>({
 /**
  * `static.self-graveyard-abilities`: "As long as ~ is on the battlefield, it has all activated abilities of all artifact cards in your graveyard." (Trazyn the Infinite; CR 613.1f, 404.1,
  * 113.6: the activated and mana abilities of the cards of its controller's graveyard are given to it in layer 6; the words "on the battlefield" only say where a static ability works). The
- * engine's `grantActivatedAbilitiesOfLinkedExile` with `yourGraveyard`. Not read: another subject, "all abilities", another graveyard, another kind of card than "artifact cards" or
+ * engine's `grantActivatedAbilitiesOfLinkedExile` with `yourGraveyard`. Not read: another subject, "all abilities", another graveyard than "your graveyard" or "all graveyards", another kind of card than "artifact cards" or
  * "creature cards", "that card", a rider after it, no "as long as ~ is on the battlefield".
  */
 export const STATIC_SELF_GRAVEYARD_ABILITIES = defineRule<IrStatic>({
@@ -262,11 +262,13 @@ export const STATIC_SELF_GRAVEYARD_ABILITIES = defineRule<IrStatic>({
   examples: [
     'As long as ~ is on the battlefield, it has all activated abilities of all artifact cards in your graveyard.',
     'As long as ~ is on the battlefield, it has all activated abilities of all creature cards in your graveyard.',
+    'As long as ~ is on the battlefield, it has all activated abilities of all creature cards in all graveyards.',
   ],
   rejects: [
     'As long as ~ is on the battlefield, it has all activated abilities of all artifact cards in your graveyard',
     'As long as ~ is on the battlefield, it has all abilities of all artifact cards in your graveyard.',
-    'As long as ~ is on the battlefield, it has all activated abilities of all artifact cards in all graveyards.',
+    'As long as ~ is on the battlefield, it has all activated abilities of all artifact cards in all graveyards',
+    'As long as ~ is on the battlefield, it has all activated abilities of all artifact cards in each graveyard.',
     'As long as ~ is on the battlefield, it has all activated abilities of all artifact cards in your graveyard and flying.',
     'As long as ~ is on the battlefield, it has all activated abilities of that card.',
     'As long as ~ is on the battlefield, it has all activated abilities of all land cards in your graveyard.',
@@ -278,7 +280,7 @@ export const STATIC_SELF_GRAVEYARD_ABILITIES = defineRule<IrStatic>({
       literal('As long as '),
       spanned(literal('~')),
       pattern(
-        / is on the battlefield, it has all activated abilities of all (artifact|creature) cards in your graveyard\./u,
+        / is on the battlefield, it has all activated abilities of all (artifact|creature) cards in (your graveyard|all graveyards)\./u,
       ),
     )(ctx, pos);
     if (!r.ok) return r;
@@ -302,7 +304,9 @@ export const STATIC_SELF_GRAVEYARD_ABILITIES = defineRule<IrStatic>({
           {
             kind: 'grantActivatedAbilitiesOfLinkedExile',
             from: { types: [tail[1] as string], raw: 'cards' },
-            yourGraveyard: true,
+            ...(tail[2] === 'all graveyards'
+              ? { allGraveyards: true as const }
+              : { yourGraveyard: true as const }),
           },
         ],
         span: { start: pos, end: r.pos },
