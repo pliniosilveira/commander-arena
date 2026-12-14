@@ -1322,6 +1322,12 @@ export interface ObjectFilter {
    */
   readonly milledThisTurn?: true;
   /**
+   * "Cards in your hand drawn this turn" (Sylvan Library; CR 121.1, 400.7): the card is in a hand and was drawn, this turn, by the controller of the ability that reads the filter (a card put
+   * into a hand another way was not drawn). Read from the turn log (`TurnLog.drawn`) where the filter is matched, so a card that left the hand and came back is a new object and does not
+   * count; only with `zone` `hand`, and refused in a static ability, as `putFromBattlefieldThisTurn` is.
+   */
+  readonly drawnThisTurn?: true;
+  /**
    * "Spells you cast from anywhere other than your hand" (CR 601.2a, 601.2f, D-235): the spell on the stack was cast from a zone other than the hand (the graveyard, exile, the command
    * zone, the library). Read from the spell itself as it is cast, so only a spell is matched; in a cost reduction (`costReduction.spells`) it is read as the cost is determined.
    */
@@ -5618,8 +5624,26 @@ export type Effect =
    * player (a target, the player of a trigger). With `count` that player chooses that many cards of their own hand, as many as they can when it holds fewer (a `chooseCards` decision of
    * purpose `handChoice`; the cards stay hidden from the other players); without it every card of the hand is named. The cards named stay in the hand and are what `moved` names afterwards;
    * the controller looks at them as the `castFree` with `fromHand` after it asks which one to cast. Nothing is moved.
+   * `filter` ("Choose two cards in your hand drawn this turn", Sylvan Library; CR 608.2d, 121.1): only the cards of the hand it matches (a filter of the zone `hand`, read for the controller of the
+   * effect, so `drawnThisTurn` means the cards that player drew) can be chosen, or named when `count` is left out; with no more of them than `count` they are all named and nothing is asked.
    */
-  | { readonly kind: 'handCards'; readonly player: PlayerSelector; readonly count?: Amount }
+  | {
+      readonly kind: 'handCards';
+      readonly player: PlayerSelector;
+      readonly count?: Amount;
+      readonly filter?: ObjectFilter;
+    }
+  /**
+   * "For each of those cards, pay 4 life or put the card on top of your library" (Sylvan Library; CR 118.1, 119.4, 401.4, 608.2d): for each card `objects` names (`moved`: the cards the effect
+   * before it chose, still in the hand), in the order they were chosen, the controller is asked whether to pay `life` life (the question and payment of "you may pay [life]", purpose `mayPay`,
+   * naming the card); a card whose life is paid stays where it is, and a card whose life is not (declined, or the controller's life total is below the amount: CR 119.4) is put on top of its
+   * owner's library as soon as it is answered, so the last card put ends on top. A card that has left the hand since is a new object (CR 400.7) and is skipped. Only `moved`.
+   */
+  | {
+      readonly kind: 'payLifeOrPutOnTop';
+      readonly objects: Extract<ObjectRef, { readonly kind: 'moved' }>;
+      readonly life: number;
+    }
   /**
    * "An opponent chooses a nonland card exiled this way." (CR 608.2d, 101.4, D-660, Plargg and Nassari): an opponent of the controller (the first one in turn order who is still in
    * the game: with more than two players the controller does not choose which, as for `revealAndSeparate`) chooses one of the cards `moved` names that `filter` matches, among the

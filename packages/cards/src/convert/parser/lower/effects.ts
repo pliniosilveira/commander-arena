@@ -275,6 +275,7 @@ import {
 import { PARTY_LOWERINGS } from './party';
 import { PARTY_TIME_LIBRARY_LOWERINGS } from './party-time-library';
 import { PAY_COUNT_LOWERINGS } from './pay-count-or-cant-attack';
+import { PAY_OR_TOP_LOWERINGS } from './pay-or-top';
 import { peaceOfferingLowerings } from './peace-offering';
 import { lookTopMayRevealCreateLowering } from './peace-offering-fisher';
 import { PHASE_OUT_SOME_LOWERINGS } from './phase-out-some';
@@ -4609,6 +4610,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...VALKI_LOWERINGS,
   ...LIBRARY_LOOK_LOWERINGS,
   ...GRAND_LARCENY_B_LOWERINGS,
+  ...PAY_OR_TOP_LOWERINGS,
   ...DURNAN_LOWERINGS,
   ...MANIFEST_DREAD_LOWERINGS,
   ...MANIFEST_COUNTERS_LOWERINGS,

@@ -679,6 +679,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // D-303: "Reveal the top five cards of your library. An opponent separates those cards into two piles. Put one pile into your hand and the other into your graveyard." (CR 700.3).
     'revealAndSeparate',
     'putFromHandOnTop',
+    // Sylvan Library: "For each of those cards, pay 4 life or put the card on top of your library".
+    'payLifeOrPutOnTop',
     // Stillness in Motion: "put five cards from your graveyard on top of your library in any order".
     'putFromGraveyardOnTop',
     // Issue 81 (Jace, Multiverse Architect): "put a card from your hand on the bottom of your library".
@@ -1820,6 +1822,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'putFromLibraryThisTurn',
     // Raul, Trouble Shooter: "that was milled this turn" (`ObjectFilter.milledThisTurn`).
     'milledThisTurn',
+    // Sylvan Library: "cards in your hand drawn this turn" (`ObjectFilter.drawnThisTurn`).
+    'drawnThisTurn',
     // D-235: "spells you cast from anywhere other than your hand" (`ObjectFilter.notCastFromHand`).
     'notCastFromHand',
     // D-638: "an instant or sorcery spell ... from your hand" (`ObjectFilter.castFromHand`).
@@ -3792,6 +3796,8 @@ export const SELECTOR_KINDS = [
   'putFromLibraryThisTurn',
   /** "That was milled this turn" (CR 701.17a, 404.1, Raul, Trouble Shooter): the engine's `ObjectFilter.milledThisTurn`. */
   'milledThisTurn',
+  /** "Cards in your hand drawn this turn" (CR 121.1, 400.7, Sylvan Library): the engine's `ObjectFilter.drawnThisTurn`. */
+  'drawnThisTurn',
   /** "That entered this turn" (CR 400.7, group 4 of the Vraska deck): the engine's `ObjectFilter.enteredThisTurn`. */
   'enteredThisTurn',
   /** "That didn't enter this turn" (CR 400.7, Let the Galaxy Burn): the engine's `ObjectFilter.notEnteredThisTurn`. */
@@ -5490,6 +5496,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   lookAndSplit: true,
   revealAndSeparate: true,
   putFromHandOnTop: true,
+  payLifeOrPutOnTop: true,
   putFromGraveyardOnTop: true,
   putFromHandOnBottom: true,
   cantAttackPlaneswalkers: true,

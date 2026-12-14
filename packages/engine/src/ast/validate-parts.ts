@@ -599,6 +599,7 @@ export function checkFilter(
     'discardedOrFromLibraryThisTurn',
     'putFromLibraryThisTurn',
     'milledThisTurn',
+    'drawnThisTurn',
     'notCastFromHand',
     'castFromHand',
     'castFromGraveyard',
@@ -937,6 +938,13 @@ export function checkFilter(
       out,
       `${path}.milledThisTurn`,
       "only a card in a graveyard was milled: the filter's zone is 'graveyard'",
+    );
+  }
+  if (f.drawnThisTurn === true && f.zone !== 'hand') {
+    issue(
+      out,
+      `${path}.drawnThisTurn`,
+      "only a card in a hand was drawn: the filter's zone is 'hand'",
     );
   }
   // CR 607.2a (Lorehold group 2): "card exiled with this creature" is a card in exile.
@@ -1446,6 +1454,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.discardedOrFromLibraryThisTurn !== undefined ||
   f.putFromLibraryThisTurn !== undefined ||
   f.milledThisTurn !== undefined ||
+  f.drawnThisTurn !== undefined ||
   f.enteredThisTurn !== undefined ||
   f.notEnteredThisTurn !== undefined ||
   f.dealtDamageThisTurn !== undefined ||
@@ -11014,6 +11023,31 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // Extract Brain, Silent-Blade Oni (CR 608.2d, 402.3): one player, and the number of cards that player chooses from their hand (the whole hand when it is left out).
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
       if (e.count !== undefined) checkAmount(e.count, `${path}.count`, scope, out);
+      // Sylvan Library (CR 608.2d, 121.1): "cards in your hand drawn this turn": only cards of a hand, read for the controller of the effect.
+      if (e.filter !== undefined) {
+        checkFilter(e.filter, `${path}.filter`, out, scope);
+        if (e.filter.zone !== 'hand') {
+          issue(
+            out,
+            `${path}.filter.zone`,
+            "the cards are chosen from a hand: the filter's zone is 'hand'",
+          );
+        }
+        if (e.filter.controller !== undefined && e.filter.controller !== 'you') {
+          issue(
+            out,
+            `${path}.filter.controller`,
+            'the cards are those of the hand of the player: controller is left out or you',
+          );
+        }
+      }
+      break;
+    case 'payLifeOrPutOnTop':
+      // Sylvan Library (CR 118.1, 119.4, 401.4): the cards the effect before it (a `handCards`) chose, and a whole number of life to pay for each.
+      checkRef(e.objects as ObjectRef, 'object', `${path}.objects`, scope, out);
+      if (!Number.isInteger(e.life) || e.life < 1) {
+        issue(out, `${path}.life`, 'life is a whole number of life, one or more');
+      }
       break;
     case 'exilePiles':
       // D-663 (CR 700.3, 406.3): the number of cards of each pile; the chosen pile goes to the graveyard.
