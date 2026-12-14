@@ -125,6 +125,8 @@ const RECURSION_LEAD_CONDITIONS = [
   'condition.it-is-not-a-type',
   // Uglúk of the White Hand: "If that creature was a Goblin or Orc, put two +1/+1 counters on ~ instead."
   'condition.that-was-either',
+  // Prowling Geistcatcher: "If that creature was a token, put a +1/+1 counter on ~."
+  'condition.that-was-token',
   // Moria Scavenger (CR 602.2b, 701.9a): "If the discarded card was a creature card, amass Orcs 1." in the body of an activated ability whose cost discards.
   'condition.discarded-card-matches',
   // D-298: "If its mana value was 3 or less, scry 1."
