@@ -6222,6 +6222,15 @@ export type Effect =
       readonly count?: Amount;
     }
   /**
+   * "You skip your next two turns", "target player skips their next turn" (CR 614.10, 500.7): each player the selector names will skip that many of the turns they would
+   * next begin (one when `count` is absent); the turns are counted off as the turn order reaches them, an extra turn included, and the other players' turns go on. See `rules/skip-turns.ts`.
+   */
+  | {
+      readonly kind: 'skipTurns';
+      readonly player: PlayerSelector;
+      readonly count?: Amount;
+    }
+  /**
    * "Each player who owns a spell you cast this way loses life equal to its mana value" (Kefka, Dancing Mad, issue 97; CR 202.3, 119.3, 101.4): of the objects `spells` names (`moved`) only those that are
    * spells on the stack count (the ones a `castFree` with `remember` cast: they are still there while the ability resolves, CR 608.2g); for each, in APNAP order of their owners, its owner loses life equal to
    * its mana value (an {X} counts as the X announced, CR 202.3e).

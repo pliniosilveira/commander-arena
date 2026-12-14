@@ -6,6 +6,7 @@
 
 import type { StaticEffect } from '../ast/types';
 import type { SeatId } from '../ids';
+import { getSeat, setSeat } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
 import { derive } from './derive';
@@ -46,4 +47,21 @@ export function drawStepIsSkipped(state: GameState, seat: SeatId): boolean {
     if (hasStatic(state, obj, 'skipsDrawStep')) return true;
   }
   return false;
+}
+
+/**
+ * CR 614.10 ("You skip your next two turns"): `seat` is about to begin a turn (an extra turn or its place in the turn order). When it still has turns to skip, one is counted off and the
+ * turn does not begin: returns the new state and whether it was skipped.
+ */
+export function skipTurnIfOwed(
+  state: GameState,
+  seat: SeatId,
+): { readonly state: GameState; readonly skipped: boolean } {
+  const owed = getSeat(state, seat).turnsToSkip ?? 0;
+  if (owed <= 0) return { state, skipped: false };
+  const { turnsToSkip: _owed, ...rest } = getSeat(state, seat);
+  return {
+    state: setSeat(state, owed === 1 ? rest : { ...rest, turnsToSkip: owed - 1 }),
+    skipped: true,
+  };
 }

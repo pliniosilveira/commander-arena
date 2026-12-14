@@ -293,7 +293,7 @@ export function describeEvent(
     case 'turnSkipped':
       return line(
         'major',
-        `${possessive(event.seat, viewer, after.seats.length)} extra turn is skipped.`,
+        `${possessive(event.seat, viewer, after.seats.length)} turn is skipped.`,
         event.seat,
         [],
         'CR 614.10',

@@ -740,6 +740,33 @@ const extraTurnAction: Action = (subject, you, rule) =>
   );
 
 /**
+ * "skips their next turn", "skip your next two turns" (CR 614.10, 500.7): the player the subject names skips the next turns they would begin. The possessive is the subject's own
+ * ("your" for "you", "their" for the others). Not read: a step or phase ("skip your next draw step"), a turn that is not the next ones, "that turn".
+ */
+const skipTurnsAction: Action = (subject, you, rule) => {
+  const own = subject.det === 'you' ? 'your' : 'their';
+  const count: Parser<IrAmount | undefined> = choice(
+    map(pattern(new RegExp(`${own} next turn(?![\\p{L}\\p{N}])`, 'iu')), () => undefined),
+    map(
+      sequence(
+        pattern(new RegExp(`${own} next `, 'iu')),
+        family<IrAmount>('amount', { only: ['amount.number'] }),
+        pattern(/ turns(?![\p{L}\p{N}])/iu),
+      ),
+      ([, amount]) => amount,
+    ),
+  );
+  return map(spanned(sequence(verbWord('skip', you), count)), ({ value, span }) =>
+    actionClause(
+      rule,
+      'skipTurns',
+      value[1] === undefined ? { player: subject } : { player: subject, amount: value[1] },
+      span,
+    ),
+  );
+};
+
+/**
  * "gains control of ~" said of "that player" (CR 613.1b, 611.2a, 110.2: a control-changing effect with no duration lasts until the game ends or another effect changes it; the player
  * who gains control is the one the subject names): the player the event of a trigger is about, taking the permanent with the ability ("that player draws three cards and gains
  * control of ~"), or the one player a target names ("target opponent gains control of ~", Humble Defector). The engine's `gainControl` of `this` for that player. Not read: any other subject,
@@ -908,6 +935,7 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'CR 726.3 (The Initiative)',
     'CR 101.4 (Handling Simultaneous Decisions)',
     'CR 104.3e (Ending the Game)',
+    'CR 614.10 (Replacement Effects)',
   ],
   examples: [
     'you become the monarch',
@@ -920,6 +948,10 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'target opponent takes the initiative',
     'target player takes an extra turn after this one',
     'you take an extra turn after this one',
+    'you skip your next two turns',
+    'you skip your next turn',
+    'target player skips their next turn',
+    'each opponent skips their next three turns',
     'you draw a card',
     'you gain 4 life',
     'each opponent loses 3 life',
@@ -1199,6 +1231,14 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'target player become the monarch',
     'any number of target players become the monarch',
     'target player take an extra turn after this one',
+    'you skip their next turn',
+    'target player skips your next turn',
+    'target player skip their next turn',
+    'you skip your next draw step',
+    'you skip your next two',
+    'you skip your next turns',
+    'you skip your next X turns',
+    'target player skips their next turn and',
     'target player takes two extra turns after this one',
     'you takes an extra turn after this one',
     'each opponent becomes the monarch',
@@ -1264,6 +1304,8 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
         alone('effect.player.monarch', monarchAction),
         alone('effect.player.initiative', initiativeAction),
         alone('effect.player.extra-turn', extraTurnAction),
+        // CR 614.10: "you skip your next two turns".
+        alone('effect.player.skip-turns', skipTurnsAction),
         alone('effect.player.lose-game', loseGameAction),
         alone('effect.player.gain-control-of-self', gainControlOfSelfAction),
         // Riders of Rohan deck, group B (Field of Ruin): the players the subject names search their own libraries.

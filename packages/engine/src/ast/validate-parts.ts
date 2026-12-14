@@ -11351,6 +11351,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // CR 500.7: each player the selector names takes an extra turn.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
       break;
+    case 'skipTurns':
+      // CR 614.10: each player the selector names skips their next turns.
+      checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      break;
     case 'becomeMonarch':
       // CR 725.3 (D-127): one player becomes the monarch, so the selector names exactly one.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);

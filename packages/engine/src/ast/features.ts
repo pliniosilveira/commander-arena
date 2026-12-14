@@ -751,6 +751,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'venture',
     // CR 500.7: "take an extra turn after this one".
     'extraTurn',
+    // CR 614.10: "you skip your next two turns".
+    'skipTurns',
     // Issue 97 (Kefka): "each player who owns a spell you cast this way loses life equal to its mana value".
     'loseLifeManaValue',
     // D-131: "mill N cards" (CR 701.17).
@@ -5539,6 +5541,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   earthbend: true,
   venture: true,
   extraTurn: true,
+  skipTurns: true,
   loseLifeManaValue: true,
   delayedTrigger: true,
   prepare: true,
