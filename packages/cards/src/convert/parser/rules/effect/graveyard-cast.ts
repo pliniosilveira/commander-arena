@@ -3,12 +3,12 @@
  * cast a spell this turn, you may cast that card. If you do, you can't cast additional spells this turn." The first sentence is `effect.choose-graveyard-cards`, the conditions
  * are `condition.no-spell-cast-this-turn` and `condition.if-you-do`; the lowerings are in `lower/graveyard-cast.ts` and `lower/sentences.ts`.
  */
-import { choice, literal, optional, pattern, satisfy, sequence } from '../../combinators';
-import type { IrNoun } from '../../ir/types';
+import { choice, fail, literal, optional, pattern, satisfy, sequence } from '../../combinators';
+import type { IrNoun, IrTypeList } from '../../ir/types';
 import { BOUNDARY } from '../noun/phrases';
 import { defineRule, family, quietly, spanned } from '../registry';
 import { flag } from './dragons';
-import { type Clauses, operands, single } from './operands';
+import { type Clauses, makeClause, operands, single } from './operands';
 
 const CAST_THAT_CARD = 'effect.may-cast-that-card';
 
@@ -321,6 +321,82 @@ export const EFFECT_CANT_CAST_UNTIL_YOUR_NEXT_TURN = defineRule<Clauses>({
   ),
 });
 
+const PLAYERS_CANT_CAST_TYPES = 'effect.players-cant-cast-types-until-end-of-your-next-turn';
+const CAST_TYPE = '(creature|planeswalker|artifact|enchantment|instant|sorcery)';
+
+/**
+ * `effect.players-cant-cast-types-until-end-of-your-next-turn`: "players can't cast creature or planeswalker spells until the end of your next turn" (Single Combat; CR 101.2: "can't"
+ * beats "can"; CR 611.2a, 500.1: the effect of a resolving spell lasts until the cleanup step of the controller's next turn, the one that comes after this moment; CR 601.2: a spell cast
+ * earlier is unaffected). The engine's `playerCantCastSpells` for each player, with the card types of the spells it stops. Not read: another subject ("your opponents", "you", "target
+ * player"), spells with no type, more than two types, another duration, a second instruction joined to it.
+ */
+export const EFFECT_PLAYERS_CANT_CAST_TYPES_UNTIL_END_OF_YOUR_NEXT_TURN = defineRule<Clauses>({
+  id: PLAYERS_CANT_CAST_TYPES,
+  family: 'effect',
+  leading: ['players'],
+  cites: [
+    'CR 101.2 (Golden Rules)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 500.1 (Beginning Phase)',
+    'CR 601.2 (Casting Spells)',
+  ],
+  examples: [
+    "players can't cast creature or planeswalker spells until the end of your next turn",
+    'players can’t cast creature or planeswalker spells until the end of your next turn',
+    "players can't cast creature spells until the end of your next turn",
+  ],
+  rejects: [
+    "players can't cast creature or planeswalker spells",
+    "players can't cast creature or planeswalker spells this turn",
+    "players can't cast creature or planeswalker spells until your next turn",
+    "players can't cast creature or planeswalker spells until the end of turn",
+    "players can't cast spells until the end of your next turn",
+    "players can't cast creature or creature spells until the end of your next turn",
+    "players can't cast creature, artifact or planeswalker spells until the end of your next turn",
+    "your opponents can't cast creature spells until the end of your next turn",
+    "players can't cast creature or planeswalker spells until the end of your next turn and draw a card",
+    "players can't cast a creature spell until the end of your next turn",
+    'players can cast creature spells until the end of your next turn',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        new RegExp(
+          `players can['’]t cast ${CAST_TYPE}(?: or ${CAST_TYPE})? spells until the end of your next turn${BOUNDARY}`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, first, second] = r.value.value;
+    if (first === undefined) return fail(ctx, pos);
+    const cardTypes = [first, ...(second === undefined ? [] : [second])].map((t) =>
+      t.toLowerCase(),
+    );
+    if (new Set(cardTypes).size !== cardTypes.length) return fail(ctx, pos);
+    const span = r.value.span;
+    const what: IrTypeList = {
+      kind: 'typeList',
+      subtypes: [],
+      cardTypes,
+      span,
+      rule: PLAYERS_CANT_CAST_TYPES,
+    };
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          PLAYERS_CANT_CAST_TYPES,
+          'playersCantCastTypesUntilEndOfYourNextTurn',
+          { what },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 const OPPONENTS_CANT_CAST = 'effect.opponents-cant-cast-spells-this-turn';
 
 /**
@@ -368,4 +444,5 @@ export const GRAVEYARD_CAST_EFFECT_RULES = [
   EFFECT_MAY_CAST_IT_AS_ADVENTURE,
   EFFECT_MAY_CAST_IT_FROM_GRAVEYARD_THIS_TURN,
   EFFECT_CANT_CAST_ADDITIONAL_SPELLS,
+  EFFECT_PLAYERS_CANT_CAST_TYPES_UNTIL_END_OF_YOUR_NEXT_TURN,
 ].map(quietly);

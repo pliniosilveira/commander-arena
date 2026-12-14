@@ -89,11 +89,14 @@ export function cardCandidates(
   chosenCreatureType?: string,
   /** CR 903.8, 408.1 (Next of Kin): "from your hand or from the command zone": the cards of the command zone too. */
   alsoCommand = false,
+  /** CR 113.7a, 603.10a (Cass, Hand of Vengeance): "Aura cards that were attached to it": the permanent the trigger is about, for `attachedTo` `triggerSubject`. */
+  triggerSubject?: ObjectId,
 ): ObjectId[] {
   // Issue 103: "mana value less than or equal to that damage" reads the damage of the event that caused the trigger.
   const ctx = {
     controller: seat,
     source,
+    ...(triggerSubject === undefined ? {} : { triggerSubject }),
     ...(triggerDamage === undefined ? {} : { triggerDamage }),
     ...(chosenCreatureType === undefined
       ? {}
@@ -421,6 +424,7 @@ export function runChooseMove(
               instruction.handOf,
               res.chosenCreatureType,
               instruction.alsoCommand === true,
+              res.triggerSubject,
             ).filter(
               // D-411: only the cards the effect before it moved.
               (id) => instruction.among === undefined || instruction.among.includes(id),

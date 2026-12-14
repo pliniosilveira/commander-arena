@@ -654,12 +654,16 @@ export interface IrFilter {
         readonly types: readonly string[];
         readonly controller?: 'you' | 'opponent';
       };
+  /** "other than ¤" (Animal Friend, CR 113.6, 109.1): not the permanent that gives the quoted ability the count is in (the engine's `notGranter`). */
+  readonly notGranter?: true;
   /** "that aren't enchanted" (`false`), "that are enchanted" (`true`) (D-426, CR 303.4): the permanent has no Aura attached to it (or has one). */
   readonly enchanted?: boolean;
   /** "equipped creature", "equipped attacking creature you control" (Limit Break deck group 1, CR 301.5): the permanent has an Equipment attached to it (the engine's `equipped`). */
   readonly equipped?: true;
   /** "creatures you control with a Communicator attached to them" (Starfleet Communicator, CR 301.5, 303.4): the permanent has a permanent of this subtype attached to it (the engine's `hasAttached`). */
   readonly hasAttached?: string;
+  /** "it was enchanted or equipped" (Cass, Hand of Vengeance, CR 303.4, 301.5): the engine's `enchantedOrEquipped`. */
+  readonly enchantedOrEquipped?: true;
   /** "enchanted by an Aura you control" (D-647, CR 303.4e): the engine's `enchantedByYou`. */
   readonly enchantedByYou?: true;
   /** "with another Aura attached to it" (Daybreak Coronet, CR 303.4a, 702.5a): the engine's `enchantedByOther`. */
@@ -1137,6 +1141,8 @@ export type IrAmount =
   | { readonly kind: 'coinFlipsWon'; readonly span: Span }
   // Oona, Queen of the Fae (issue 138, CR 608.2c, 105.1): "for each card of the chosen color exiled this way", the cards the instruction before it exiled that have the color a "Choose a color" chose
   | { readonly kind: 'exiledOfChosenColor'; readonly span: Span }
+  // Vault 21: House Gambit (CR 202.3, 608.2c): "for each of those cards that has the same mana value as another card revealed this way"
+  | { readonly kind: 'sharingManaValueRevealed'; readonly span: Span }
   // D-654 (CR 603.10a, 113.7a): "for each Aura you controlled that was attached to it": the Auras of the controller that were attached to the permanent the trigger is about
   | { readonly kind: 'aurasAttachedToIt'; readonly span: Span }
   /** Number of cards selected for the spell's optional additional exile cost (D-575). */
@@ -1186,6 +1192,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'discardedThisWay'; readonly creature: boolean }
     // "If you discarded an instant or sorcery card this way" (D-358, CR 608.2c, 701.9): what a discard before it in the same text did
     | { readonly kind: 'discardedSpellThisWay' }
+    // "If you discarded the card with the greatest mana value among those cards or tied for greatest" (Cait, Cage Brawler, CR 202.3, 608.2c): what the discards before it in the same text did
+    | { readonly kind: 'discardedGreatestThisWay' }
     // "If it has greater power than ~" (Federation Fleet deck, group D, CR 208.1, 603.4): the power of the creature the trigger is about against the power of the permanent with the ability
     | { readonly kind: 'subjectGreaterPower' }
     // "If you put two or more +1/+1 counters on creatures this way" (Federation Fleet deck, group D, CR 122.6, 608.2c): what the counters an instruction before it in the same text put on creatures were
@@ -1272,6 +1280,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'notPutWithThisAbility' }
     // "it wasn't cast" (Rapid Augmenter, CR 601.2a, 603.4): the intervening "if" of a trigger about another permanent that enters
     | { readonly kind: 'notCast' }
+    // "it was enchanted or equipped" (Cass, Hand of Vengeance, CR 303.4, 301.5, 603.4): the intervening "if" of a trigger about a permanent that left the battlefield
+    | { readonly kind: 'wasAttached'; readonly enchanted: boolean; readonly equipped: boolean }
     // "if that spell's mana cost or that ability's activation cost contains {X}" (Quandrix Unlimited deck group I, CR 107.3, 603.4): part of the events of the cast-or-activate trigger, read by its lowering
     | { readonly kind: 'costContainsX' }
     // "if one or more permanents were sacrificed to activate it" (Ashnod the Uncaring, CR 602.2b, 603.4): part of the event of the activation trigger, read by its lowering
@@ -1437,6 +1447,8 @@ export interface IrCondition extends IrNode {
         readonly kind: 'attachedCount';
         readonly attachment: IrFilter;
         readonly compare: IrComparison;
+        /** "two or more Equipment are attached to it" (Brass Knuckles, CR 301.5): the count is of what is attached to the permanent this one is attached to, this one included. */
+        readonly onHost?: true;
       }
     // "~ entered this turn" (D-427, CR 400.7): the permanent itself entered the battlefield this turn
     | { readonly kind: 'thisEnteredThisTurn' }
@@ -2161,6 +2173,8 @@ export interface IrToken extends IrNode {
   readonly attacking?: true;
   /** "The token has enchant creature" (issue 89, CR 702.5a): an Aura token that enchants a creature. */
   readonly enchantsCreature?: true;
+  /** The Aura token enchants a land (Preston Garvey: "It has enchant land and ..."), CR 303.4a. */
+  readonly enchantsLand?: true;
   readonly count: IrAmount;
   /**
    * Set by bind() on a token made one at a time ("create a 2/2 red Dwarf creature token"; stage P48, D-205): the name later words use for it ("that token",
@@ -2369,9 +2383,10 @@ export interface IrSentence extends IrNode {
   readonly reflexive?: true;
   /**
    * "When they do, ..." (Yes Man, Personal Securitron, CR 603.12): `reflexive`, said of the player an instruction acted on ("Target opponent gains control of ~.") instead of "you". The lowering
-   * reads it only after an instruction whose player is that one (a gain of control), and refuses it anywhere else.
+   * reads it only after an instruction whose player is that one (a gain of control), and refuses it anywhere else. `sacrificedAura` ("When you sacrifice an Aura this way, ..." after "you may pay {2} and
+   * sacrifice an Aura attached to ~", Three Dog, Galaxy News DJ): the lowering reads it only after an offer whose cost sacrifices an Aura.
    */
-  readonly reflexiveBy?: 'they';
+  readonly reflexiveBy?: 'they' | 'sacrificedAura';
   /**
    * "When you discard a nonland card this way, ..." (Federation Fleet deck, group D, CR 603.12, 608.2c): a reflexive triggered ability created when the discards of the instructions before it
    * in the same text discarded a card of the kind. Not `reflexive` ("When you do" asks whether a "you may" offer was taken): the lowering reads it alone, and refuses it where no discard came before.

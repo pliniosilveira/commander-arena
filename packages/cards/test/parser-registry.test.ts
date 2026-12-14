@@ -845,6 +845,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.where-x-as-activated': permanent(
     (e) => `{3}, {T}: Up to X target creatures you control get +1/+0 until end of turn, ${e}.`,
   ),
+  'amount.for-each-counter-among': spell((e) => `Draw a card ${e}.`),
   'amount.for-each-counter': spell((e) => `Draw a card ${e}.`),
   // Blitzball Stadium: the cards a creature draws when it deals combat damage.
   'amount.for-each-counter-kind': permanent(
@@ -1601,6 +1602,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.it-was-attacking': permanent(
     (e) => `Whenever a creature you control dies, you gain 1 life if ${e}.`,
   ),
+  'condition.it-was-attached': permanent(
+    (e) => `Whenever another creature you control dies, if ${e}, you gain 1 life.`,
+  ),
   'condition.it-attacking-opponents': permanent(
     (e) => `Whenever enchanted creature attacks, it gets +2/+0 until end of turn if ${e}.`,
   ),
@@ -1851,6 +1855,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.transmute': asIs,
   'keyword.outlast': asIs,
   'keyword.fortify': asIs,
+  'token.equipment-named': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary-adds-types': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary-adds-subtype': permanent((e) => `When ~ enters, create ${e}.`),
@@ -2306,6 +2311,12 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.other-attached-to-host': permanent((e) => `As long as ${e}, it has first strike.`),
   'condition.host-is-creature': permanent((e) => `As long as ${e}, it gets +1/+1.`),
   'condition.this-enchanted-by-count': permanent((e) => `As long as ${e}, it has flying.`),
+  'condition.equipment-attached-to-it': permanent((e) => `As long as ${e}, it has flying.`),
+  'noun.aura-attached-to-self': permanent((e) => `Sacrifice ${e}: Draw a card.`),
+  'condition.discarded-greatest-this-way': spell(
+    (e) => `Each player discards a card. You gain 1 life if ${e}.`,
+  ),
+  'condition.its-modified': permanent((e) => `Whenever ~ attacks, if ${e}, draw a card.`),
   'condition.this-monstrous': permanent((e) => `As long as ${e}, it has flying.`),
   'condition.this-renowned': permanent((e) => `As long as ${e}, it has flying.`),
   'condition.this-entered-this-turn': permanent(
@@ -3039,6 +3050,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.for-each-chosen-color-exiled': spell(
     (e) =>
       `Choose a color. Target opponent exiles the top three cards of their library. Create a 1/1 blue Faerie creature token ${e}.`,
+  ),
+  // Vault 21: House Gambit: after a reveal of cards from the hand.
+  'amount.for-each-card-sharing-mana-value': spell(
+    (e) => `Reveal up to five nonland cards from your hand. Create a Treasure token ${e}.`,
   ),
   'noun.exactly-targets-controlled-by-different-players': spell(
     (e) => `Choose ${e}. Return those creatures to their owners' hands.`,

@@ -1245,6 +1245,7 @@ export function answerResolutionChoice(
     head.kind !== 'chooseObjects' &&
     head.kind !== 'chooseMove' &&
     head.kind !== 'chooseTap' &&
+    head.kind !== 'chooseAttach' &&
     head.kind !== 'chooseEach' &&
     head.kind !== 'fightPairs' &&
     head.kind !== 'proliferate' &&
@@ -2406,7 +2407,18 @@ function unlessHead(state: GameState) {
 
 function continueUnless(answer: UnlessAnswer, res: ResolutionContext) {
   return continueResolution(
-    { ...answer.state, pending: null, resolution: { ...res, queue: answer.queue } },
+    {
+      ...answer.state,
+      pending: null,
+      resolution: {
+        ...res,
+        queue: answer.queue,
+        // CR 701.21a, 603.12 (Three Dog, Galaxy News DJ): the permanents the payment sacrificed, for "that Aura" of the effect after it.
+        ...(answer.sacrificed === undefined
+          ? {}
+          : { sacrificed: [...(res.sacrificed ?? []), ...answer.sacrificed] }),
+      },
+    },
     answer.events,
   );
 }

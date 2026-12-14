@@ -50,6 +50,8 @@ export const FOR_EACH = family<IrAmount>('amount', {
     'amount.for-each-graveyard-with-cards',
     // Mycosynth Fiend (CR 122.1, 102.2): the poison counters the opponents have between them.
     'amount.for-each-opponents-poison',
+    // Moira Brown, Guide Author (CR 122.1, 613.4c): the counters of one kind among the permanents of a group.
+    'amount.for-each-counter-among',
   ],
 });
 

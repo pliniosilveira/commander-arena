@@ -17,7 +17,7 @@
       "text": "−10: Create a colorless Equipment artifact token named Stoneforged Blade. It has indestructible, \"Equipped creature gets +5/+5 and has double strike,\" and equip {0}.",
       "reason": "unrecognised",
       "slot": "token",
-      "closestRule": "token.defined-pt"
+      "closestRule": "token.equipment-named"
     }
   ],
   "reasons": [],

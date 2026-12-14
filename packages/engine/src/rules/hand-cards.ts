@@ -5,15 +5,47 @@
  * players; nothing is asked when the hand holds no more than that many, or when the player has none); without it every card of the hand is named.
  */
 import type { Effect } from '../ast/types';
-import type { ObjectId } from '../ids';
+import type { ObjectId, SeatId } from '../ids';
 import { getSeat } from '../state/ops';
 import type { ChosenTarget, GameState, Instruction, ResolutionContext } from '../state/types';
+import { derive } from './derive';
 import { amountOf } from './effect-support';
 import { matchesFilter, resolvePlayers, type SelectContext } from './select';
 import { sourceInfo } from './source-info';
 import { done, type StepOutcome } from './step-outcome';
 
 type HandCards = Extract<Instruction, { kind: 'handCards' }>;
+
+/**
+ * The cards named are done: they are what `moved` names afterwards, and with `reveal` (CR 701.20a, 701.20b: "Reveal up to five nonland cards from your hand", Vault 21: House Gambit) one
+ * `cardsRevealed` event shows them to every player; they stay in the hand.
+ */
+function finish(
+  state: GameState,
+  seat: SeatId,
+  cards: readonly ObjectId[],
+  reveal: boolean,
+): StepOutcome {
+  const shown = reveal
+    ? cards.flatMap((id) => {
+        const obj = state.objects[id];
+        return obj?.card == null ? [] : [{ card: obj.card, name: derive(state, obj).name }];
+      })
+    : [];
+  const events =
+    shown.length === 0
+      ? []
+      : [
+          {
+            kind: 'cardsRevealed' as const,
+            seat,
+            cards: shown.map((c) => c.card),
+            names: shown.map((c) => c.name),
+            from: 'hand' as const,
+          },
+        ];
+  return { ...done(state, events), lastMoved: cards };
+}
 
 /** The effect as it starts: the one player it names, and the cards of their hand to choose from. */
 export function startHandCards(
@@ -35,11 +67,31 @@ export function startHandCards(
           const card = state.objects[id];
           return card !== undefined && matchesFilter(state, card, filter, ctx);
         });
+  const reveal = effect.reveal === true;
   const count = effect.count === undefined ? undefined : amountOf(state, effect.count, ctx, []);
-  // Every card of the hand, or all there are when the hand holds no more than the player must choose: nothing to choose.
-  if (count === undefined || count >= cards.length) return { ...done(state), lastMoved: cards };
-  if (count <= 0) return { ...done(state), lastMoved: [] };
-  return done(state, [], [{ kind: 'handCards', seat, count, cards, chosen: null }]);
+  const upTo = effect.upTo === true;
+  // "Up to" lets the player name fewer, so it asks whenever there is a card to name.
+  if (!upTo && (count === undefined || count >= cards.length)) {
+    // Every card of the hand, or all there are when the hand holds no more than the player must choose: nothing to choose.
+    return finish(state, seat, cards, reveal);
+  }
+  if (cards.length === 0 || count === undefined || count <= 0)
+    return finish(state, seat, [], reveal);
+  return done(
+    state,
+    [],
+    [
+      {
+        kind: 'handCards',
+        seat,
+        count,
+        cards,
+        chosen: null,
+        ...(upTo ? { upTo: true as const } : {}),
+        ...(reveal ? { reveal: true as const } : {}),
+      },
+    ],
+  );
 }
 
 export function runHandCards(
@@ -51,7 +103,9 @@ export function runHandCards(
   const cards = ins.cards.filter((id) => state.objects[id]?.zone === 'hand');
   if (ins.chosen === null) {
     const count = Math.min(ins.count, cards.length);
-    if (count >= cards.length) return { ...done(state), lastMoved: cards };
+    if (ins.upTo !== true && count >= cards.length) {
+      return finish(state, ins.seat, cards, ins.reveal === true);
+    }
     const info = sourceInfo(state, res.source);
     return {
       state,
@@ -64,13 +118,13 @@ export function runHandCards(
         purpose: 'handChoice',
         zone: 'hand',
         legal: cards,
-        min: count,
+        min: ins.upTo === true ? 0 : count,
         max: count,
-        reveal: false,
-        prompt: `Choose ${count === 1 ? 'a card' : `${count} cards`} from your hand for ${info?.name ?? 'this effect'}.`,
+        reveal: ins.reveal === true,
+        prompt: `Choose ${ins.upTo === true ? 'up to ' : ''}${count === 1 ? 'a card' : `${count} cards`} from your hand for ${info?.name ?? 'this effect'}.`,
       },
     };
   }
   const picked: readonly ObjectId[] = ins.chosen.filter((id) => cards.includes(id));
-  return { ...done(state), lastMoved: picked };
+  return finish(state, ins.seat, picked, ins.reveal === true);
 }

@@ -39,6 +39,7 @@ import { ANIMATE_FOR_GOOD_LOWERINGS } from './animate-for-good';
 import { ARCANUM_LOWERINGS } from './arcanum';
 import { ARDEN_LOWERINGS } from './arden';
 import { ASSIMILATE_LOWERINGS } from './assimilate';
+import { ATTACHED_CARDS_LOWERINGS } from './attached-cards';
 import { AURA_GRAVEYARD_LOWERINGS } from './aura-graveyard';
 import { lowerAuraToken } from './aura-token';
 import { AVENGERS_STATICS_LOWERINGS } from './avengers-statics';
@@ -3331,10 +3332,13 @@ const ATTACH: Lowering<IrClause, Effects> = {
     // Auras, Equipment or Fortifications are targets of the ability (a spell may name them: it does not attach itself).
     const attachesTargets = object.det === 'target';
     if (ctx.selfGone || (ctx.owner === 'spell' && !attachesTargets)) return failure(clause);
-    if (
-      attachesTargets &&
-      !(object.filter.subtypes ?? []).some((t) => ATTACHABLE_SUBTYPES.includes(t))
-    ) {
+    // Codsworth, Handy Helper (CR 701.3): "attach target Aura or Equipment you control to target creature you control": the union of subtypes is the filter's `anyOf`; every branch
+    // must name an attachable subtype, or an object that is not one could be named.
+    const attachable = (filter: typeof object.filter): boolean =>
+      filter.anyOf === undefined
+        ? (filter.subtypes ?? []).some((t) => ATTACHABLE_SUBTYPES.includes(t))
+        : filter.anyOf.every(attachable);
+    if (attachesTargets && !attachable(object.filter)) {
       return failure(clause);
     }
     if (to.plural || (to.count?.kind === 'number' && to.count.value !== 1)) {
@@ -4065,7 +4069,11 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
   const types = (token.types ?? []) as CardType[];
   // CR 303.4f, 111.4 (issue 89): "a white Aura enchantment token named Contract attached to target creature ... The token has enchant creature": an Aura token, created attached to the
   // target the text names; it is not a creature and has no power or toughness.
-  if (token.subtypes?.includes('Aura') === true || token.enchantsCreature === true) {
+  if (
+    token.subtypes?.includes('Aura') === true ||
+    token.enchantsCreature === true ||
+    token.enchantsLand === true
+  ) {
     return lowerAuraToken(clause, token, count.value, entersTapped, by, colors, types, ctx);
   }
   const creature = types.includes('creature');
@@ -4084,7 +4092,8 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
     token.power === undefined &&
     token.toughness === undefined &&
     token.ptAmount !== true &&
-    (token.keywords ?? []).length === 0 &&
+    // Moira Brown (CR 702.6a): the equip ability of an Equipment token is the one keyword of a token that is no creature.
+    (token.keywords ?? []).every((word) => EQUIP_WORD.test(word)) &&
     types.length > 0;
   // Issue 105 (Pia Nalaar, Chief Mechanic, CR 301.7, 302.1): a Vehicle token is an artifact with power and toughness that is no creature until it is crewed.
   const vehicle =
@@ -4100,6 +4109,19 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
   // "with flying": a keyword ability of the token itself (CR 702), one for each word.
   const abilities: Ability[] = [];
   for (const word of token.keywords ?? []) {
+    // "... and equip {1}" (Moira Brown, CR 702.6a): the equip ability of an Equipment token, with a cost of plain mana.
+    const equip = EQUIP_WORD.exec(word);
+    if (equip?.[1] !== undefined) {
+      const unsupportedEquip = missingFeatures(['ability:keyword', 'keyword:equip']);
+      if (unsupportedEquip.length > 0) return { ok: false, needs: unsupportedEquip, ...at };
+      if (!subtypes.includes('Equipment')) return { ok: false, needs: [], ...at };
+      const symbols = [...equip[1].matchAll(/\{([^}]+)\}/gu)].map((m) => m[1] ?? '');
+      abilities.push({
+        kind: 'keyword',
+        keyword: { kind: 'equip', cost: [{ kind: 'mana', symbols }] },
+      });
+      continue;
+    }
     // "with flying and devour 2" (stage P40, D-186, CR 702.82a): the one keyword of a token that takes a number.
     const devour = /^devour ([1-9]\d*)$/.exec(word);
     if (devour !== null) {
@@ -4154,7 +4176,7 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
   }
   // "with \"When ~ dies, you gain 1 life.\"" (stage P35, D-176, CR 111.4, 113.1): the abilities in quotes, the token's own.
   for (const quoted of token.abilities ?? []) {
-    const own = lowerTokenAbility(quoted, types, subtypes, ctx);
+    const own = lowerTokenAbility(quoted, types, subtypes, ctx, subtypes.includes('Equipment'));
     if (!own.ok) return own;
     abilities.push(own.value);
   }
@@ -4222,6 +4244,9 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
     rule: clause.rule,
   };
 }
+
+/** "equip {1}": the keyword word of an Equipment token (CR 702.6a), with the symbols of its plain mana cost. */
+const EQUIP_WORD = /^equip ((?:\{[^}]+\})+)$/u;
 
 /** The mana of the intrinsic ability of each basic land type (CR 305.6). */
 const BASIC_LAND_MANA: Readonly<Record<string, ManaColor | undefined>> = {
@@ -4754,6 +4779,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...ADAPT_LOWERINGS,
   ...ABZAN_SPELLS_LOWERINGS,
   ...KEEPS_UP_TO_LOWERINGS,
+  ...ATTACHED_CARDS_LOWERINGS,
   ...KEEP_DESTROY_REST_LOWERINGS,
   ...GAIN_KEYWORD_CHOICE_LOWERINGS,
   ...PARTY_LOWERINGS,
@@ -4939,28 +4965,30 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
                             test === 'searchedThisWay' ||
                             test === 'notDrewThisWay'
                           ? 'thisWayAtLeast'
-                          : test === 'otherAttachedToHost' ||
-                              test === 'attachedCount' ||
-                              test === 'xAtLeast' ||
-                              test === 'xExactly'
-                            ? 'amountIs'
-                            : test === 'attackersAtYou'
-                              ? 'attackersAtYouAtLeast'
-                              : test === 'attackedHasMoreLife'
-                                ? 'attackedHasMoreLifeThanOtherOpponent'
-                                : test === 'spellCouldTargetOtherOpponent'
-                                  ? 'spellCouldTarget'
-                                  : test === 'controlsThat'
-                                    ? 'subjectControlledByYou'
-                                    : test === 'thatPlayersTurn'
-                                      ? 'triggerPlayerTurn'
-                                      : test === 'thatPlayerAttackedYouLastTurn'
-                                        ? 'triggerPlayerAttackedYouLastTurn'
-                                        : test === 'thatPlayerControlsAtLeast'
-                                          ? 'triggerPlayerControlsAtLeast'
-                                          : test === 'altCostPaid' || test === 'madnessCostPaid'
-                                            ? 'castForAlternative'
-                                            : test;
+                          : test === 'discardedGreatestThisWay'
+                            ? 'youDiscardedGreatestThisWay'
+                            : test === 'otherAttachedToHost' ||
+                                test === 'attachedCount' ||
+                                test === 'xAtLeast' ||
+                                test === 'xExactly'
+                              ? 'amountIs'
+                              : test === 'attackersAtYou'
+                                ? 'attackersAtYouAtLeast'
+                                : test === 'attackedHasMoreLife'
+                                  ? 'attackedHasMoreLifeThanOtherOpponent'
+                                  : test === 'spellCouldTargetOtherOpponent'
+                                    ? 'spellCouldTarget'
+                                    : test === 'controlsThat'
+                                      ? 'subjectControlledByYou'
+                                      : test === 'thatPlayersTurn'
+                                        ? 'triggerPlayerTurn'
+                                        : test === 'thatPlayerAttackedYouLastTurn'
+                                          ? 'triggerPlayerAttackedYouLastTurn'
+                                          : test === 'thatPlayerControlsAtLeast'
+                                            ? 'triggerPlayerControlsAtLeast'
+                                            : test === 'altCostPaid' || test === 'madnessCostPaid'
+                                              ? 'castForAlternative'
+                                              : test;
     return failure(
       clause,
       kind === 'raw' ||
@@ -4978,6 +5006,7 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
         kind === 'enteredFromGraveyard' ||
         kind === 'notPutWithThisAbility' ||
         kind === 'notCast' ||
+        kind === 'wasAttached' ||
         kind === 'discardedCardHasKeyword' ||
         kind === 'costContainsX' ||
         kind === 'sacrificedToActivate' ||

@@ -45,6 +45,8 @@ export function attachedToWords(filter: ObjectFilter): string | null {
   if (to.kind === 'source' || to.kind === 'host') return ' attached to it';
   // A permanent sacrificed as a cost (Zack Fair): its attachments are read from last-known information, which no phrase of this text says.
   if (to.kind === 'sacrificedCost') return null;
+  // Cass, Hand of Vengeance: what was attached to the permanent the trigger is about as it left the battlefield.
+  if (to.kind === 'triggerSubject') return ' that were attached to it';
   const { types, ...rest } = to.filter;
   if (Object.keys(rest).length > 0 || types === undefined || types.length === 0) return null;
   const kind = types.join(' or ');

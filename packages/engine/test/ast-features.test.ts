@@ -191,6 +191,8 @@ describe('the dimensions', () => {
       'powerAtMostAmount',
       // D-210: "if a creature card was discarded this way".
       'thisWayAtLeast',
+      // CR 202.3, 608.2c (Cait, Cage Brawler): "if you discarded the card with the greatest mana value among those cards or tied for greatest".
+      'youDiscardedGreatestThisWay',
       'diedThisWay',
       'objectMatches',
       'spellCouldTarget',
