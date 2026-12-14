@@ -171,6 +171,7 @@ import {
   costWithEnergyAmounts,
   costWithHandSizeX,
   lifeAmountFor,
+  millAmountFor,
   resolveMayPayCost,
 } from './life-amounts';
 import { runLookSplit } from './look-split';
@@ -4769,9 +4770,16 @@ function runEffect(
     case 'mill': {
       // CR 701.17a (D-131): each player the selector names mills the amount, in the order CR 101.4 gives.
       const count = amountOf(state, effect.count, ctx, targets);
-      if (count <= 0) return done(state);
-      for (const seat of resolvePlayers(state, effect.player, ctx, targets)) {
-        const r = millCards(next, seat, count);
+      const milling = resolvePlayers(state, effect.player, ctx, targets);
+      // CR 701.17a, 107.1a (Singularity Rupture): "half their library" is each player's own library, read before anyone mills (the libraries are independent).
+      const counts = milling.map((seat) =>
+        millAmountFor(state, effect.count, seat, count, effect.player),
+      );
+      if (counts.every((n) => n <= 0)) return done(state);
+      for (const [i, seat] of milling.entries()) {
+        const n = counts[i] ?? 0;
+        if (n <= 0) continue;
+        const r = millCards(next, seat, n);
         next = r.state;
         events.push(...r.events);
       }

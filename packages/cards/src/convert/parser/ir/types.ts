@@ -949,6 +949,8 @@ export type IrAmount =
     }
   // "your life total" or the life total of the player this effect names (CR 119.1)
   | { readonly kind: 'lifeTotalOf'; readonly of: IrNoun; readonly span: Span }
+  // "half their library, rounded down" (Singularity Rupture, CR 401.1, 701.17a): the number of cards in the library of the player this effect names
+  | { readonly kind: 'cardsInLibraryOf'; readonly of: IrNoun; readonly span: Span }
   // "the damage dealt to target opponent this turn" (CR 120.3): all the damage dealt to the player so far this turn
   | { readonly kind: 'damageDealtToThisTurn'; readonly of: IrNoun; readonly span: Span }
   // "the amount of damage dealt to ~ this turn by sources they controlled" (Grothama, All-Devouring, CR 120.3): what sources of each player dealt to the permanent of the ability

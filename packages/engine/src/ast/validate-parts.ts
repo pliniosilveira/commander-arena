@@ -69,6 +69,8 @@ export interface Scope {
   readonly declinedPlayer?: boolean;
   /** The players a gainLife/loseLife names: "a third of their life" may read the life of exactly these, each as it applies (issue 497). */
   readonly lifeAffected?: PlayerSelector;
+  /** The players a mill names: "half their library" may read the library of exactly these, each as they mill (Singularity Rupture). */
+  readonly millAffected?: PlayerSelector;
   /** Whether the kind 'x' amount has an X to read (an X in the cost or a spell with X). */
   readonly xAllowed: boolean;
   /** Validates an ability nested in the tree, such as one a token carries (set by validate.ts). */
@@ -4084,6 +4086,16 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
         JSON.stringify(a.player) !== JSON.stringify(scope.lifeAffected)
       ) {
         checkSinglePlayer(a.player, `${path}.player`, 'lifeTotalOf', out);
+      }
+      break;
+    case 'cardsInLibraryOf':
+      // CR 401.1, 701.17a: several players only where the amount is read per player a `mill` affects ("half their library", Singularity Rupture).
+      checkPlayerSelector(a.player, `${path}.player`, scope, out);
+      if (
+        selectsSeveralPlayers(a.player) &&
+        JSON.stringify(a.player) !== JSON.stringify(scope.millAffected)
+      ) {
+        checkSinglePlayer(a.player, `${path}.player`, 'cardsInLibraryOf', out);
       }
       break;
     case 'radCounters':
@@ -9724,7 +9736,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'mill':
       // CR 701.17: each player the selector names mills the amount.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
-      checkAmount(e.count, `${path}.count`, scope, out);
+      checkAmount(e.count, `${path}.count`, { ...scope, millAffected: e.player }, out);
       break;
     case 'manifest':
       // CR 701.40a (D-309): each player the selector names manifests the top card of a library, theirs or `fromLibraryOf`'s.

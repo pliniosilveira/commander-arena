@@ -1028,6 +1028,13 @@ export function lowerAmount(
       if (!player.ok) return player;
       return { ok: true, value: { kind: 'lifeTotalOf', player: player.value }, rule };
     }
+    case 'cardsInLibraryOf': {
+      const blocked = needs('cardsInLibraryOf');
+      if (blocked !== null) return blocked;
+      const player = playerSelectorOf(amount.of, ctx);
+      if (!player.ok) return player;
+      return { ok: true, value: { kind: 'cardsInLibraryOf', player: player.value }, rule };
+    }
     case 'greatestCountOfAnOpponent': {
       const blocked = needs('greatestCountOfAnOpponent');
       if (blocked !== null) return blocked;
@@ -1946,6 +1953,7 @@ export const AMOUNT_NEEDS = [
   'amount:commanderManaValue',
   'amount:commanderCasts',
   'amount:lifeTotalOf',
+  'amount:cardsInLibraryOf',
   'amount:damageDealtToThisTurn',
   'amount:damageToThisThisTurn',
   'amount:greatestCountOfAnOpponent',

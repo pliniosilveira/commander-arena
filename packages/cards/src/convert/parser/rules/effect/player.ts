@@ -622,10 +622,32 @@ const cloakAction: Action = (subject, you, rule) =>
   );
 
 /** "mills two cards", "mill X cards", "mills cards equal to ..." (CR 701.17: the top cards of the library go to the graveyard). */
-export const millAction: Action = (subject, you, rule) =>
-  map(spanned(cardsAmount(verbWord('mill', you))), ({ value: amount, span }) =>
-    actionClause(rule, 'mill', { player: subject, amount }, span),
+export const millAction: Action = (subject, you, rule) => {
+  // Singularity Rupture (CR 701.17a, 107.1a, 401.1): "mill half their library, rounded down": each player the subject names mills the stated share of their own library.
+  const halfLibrary: Parser<IrAmount> = map(
+    spanned(
+      sequence(
+        verbWord('mill', you),
+        pattern(
+          new RegExp(
+            `half (${subject.det === 'you' ? 'your' : 'their'}) library, rounded (down|up)(?![\\p{L}\\p{N}])`,
+            'iu',
+          ),
+        ),
+      ),
+    ),
+    ({ value, span }): IrAmount => ({
+      kind: 'half',
+      of: { kind: 'cardsInLibraryOf', of: subject, span },
+      round: (value[1][2] ?? '').toLowerCase() as 'down' | 'up',
+      span,
+    }),
   );
+  return map(
+    spanned(choice(halfLibrary, cardsAmount(verbWord('mill', you)))),
+    ({ value: amount, span }) => actionClause(rule, 'mill', { player: subject, amount }, span),
+  );
+};
 
 /**
  * "sacrifices a creature of their choice", "sacrifices two creatures", "sacrifices a creature" (CR 701.21a, 608.2d, 101.4:
@@ -1006,6 +1028,9 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'each player puts all cards they exiled this way onto the battlefield',
     'each player exiles all creature cards from their graveyard, then sacrifices all creatures they control, then puts all cards they exiled this way onto the battlefield',
     'target player mills two cards',
+    'any number of target players each mill half their library, rounded down',
+    'each opponent mills half their library, rounded up',
+    'you mill half your library, rounded up',
     'each opponent mills X cards',
     'enchanted player mills X cards',
     'you mill three cards',
@@ -1074,6 +1099,10 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'target player searches their library for a Forest card, puts that card onto the battlefield, then shuffles',
   ],
   rejects: [
+    'each opponent mills half your library, rounded down',
+    'each opponent mills half their library',
+    'each opponent mills half their library rounded down',
+    'each opponent mills half their library, rounded sideways',
     // D-372: after a bare comma the next words are a verb of the same subject, which agrees with it.
     'you draw a card, discards a card',
     'you draw a card, you discard a card',
