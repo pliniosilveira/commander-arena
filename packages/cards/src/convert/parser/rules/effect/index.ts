@@ -937,6 +937,8 @@ export const EFFECT_EXILE = defineRule<Clauses>({
     'exile target creature an opponent controls until an opponent becomes the monarch',
     // Lorehold group 2 (issue 86): a card of your graveyard that is none of the types the words leave out.
     'exile target noncreature, nonland card from your graveyard',
+    // Hour of Eternity (CR 107.3a, 601.2b-c): as many targets as the X announced for the spell.
+    'exile X target creature cards from your graveyard',
     // Soul Snare (CR 508.1b, 506.3): an attacker of the controller or of a planeswalker the controller controls.
     "exile target creature that's attacking you or a planeswalker you control",
     // Legions to Ashes (CR 201.2, 608.2c): the target and the tokens with its name that its controller controls.
@@ -978,6 +980,8 @@ export const EFFECT_EXILE = defineRule<Clauses>({
         operands(
           [
             ...GRAVEYARD_OPERANDS,
+            // Hour of Eternity (CR 107.3a, 601.2b-c): "exile X target creature cards from your graveyard", as many targets as the X announced.
+            'noun.x-target-graveyard-cards',
             // Lorehold group 2 (issue 86): "exile target noncreature, nonland card from your graveyard".
             'noun.target-nonmatching-graveyard-card',
             'noun.player-graveyard',

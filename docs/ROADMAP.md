@@ -431,7 +431,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - `effect.copy-each-token`: a token group with no creature type and no card kind is refused because it could be an Aura token (a Role).
 - "Discard X cards" is an additional cost of a spell only: not an activated ability's cost, not "discard X cards at random" or "discard X creature cards"; `discardX` and `discard` together are refused.
 - "X target ..." is read for objects in a spell's text only: not "up to X", an ability or trigger target, players, a slot with a kicker or gift condition, or a mode.
-- "X target ...": the grammar reads "X target creature cards from your graveyard" only.
+- "X target ...": the grammar reads "return" or "exile X target creature cards from your graveyard" only.
 - The casual agent picks the first X legal graveyard cards for "return X target creature cards".
 - The casual agent's `worthCasting` of a recursion spell with one "target creature card from your graveyard" ("Raise Dead") still asks for an opposing creature.
 - The Phyrexian symbol is read only as `{B/P}` in an ordinary activated ability's cost: `{W/U/P}`, a Phyrexian symbol beside a hybrid, X or snow symbol, `{P}`, and a mana ability's, keyword's or additional cost stay unread.
