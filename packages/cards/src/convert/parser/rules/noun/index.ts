@@ -81,6 +81,7 @@ import { JUDITH_REANIMATE_NOUN_RULES } from './judith-reanimate';
 import { KLINGON_FURY_NOUN_RULES } from './klingon-fury';
 import { KORVOLD_EARLY_NOUN_RULES, KORVOLD_NOUN_RULES } from './korvold';
 import { LIBRARY_NOUN_RULES } from './library';
+import { NOUN_LIBRARY_CARD_MANA_COST } from './library-mana-cost';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_BELOW_POWER } from './library-mv-below-power';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_N } from './library-mv-n';
 import { NOUN_LIBRARY_CARD_MANA_VALUE_RESULT } from './library-mv-result';
@@ -1974,6 +1975,8 @@ export const NOUN_RULES = [
   // Finale of Devastation: "a creature card with mana value X or less" in a search.
   NOUN_LIBRARY_CARD_MANA_VALUE_X,
   NOUN_LIBRARY_CARD_MANA_VALUE_N,
+  // Urza's Saga: "an artifact card with mana cost {0} or {1}" in a search.
+  NOUN_LIBRARY_CARD_MANA_COST,
   // Bag of Tricks: "a creature card with mana value equal to the result" in a reveal.
   NOUN_LIBRARY_CARD_MANA_VALUE_RESULT,
   NOUN_LIBRARY_CARD_MANA_VALUE_BELOW_POWER,

@@ -532,9 +532,8 @@ describe('counted amounts: "for each ..." and "equal to the number of ..." (CR 6
 
   test.each([
     // The engine counts objects of a filter: a quality it cannot say, a plain "creature" with no controller.
-    // The closest rule is the registry's nearest guess; the counters-among rule joined it and ties.
-    ['Draw a card for each creature.', '.', 'amount.for-each-counter-among'],
-    ['Draw a card for each opponent.', '.', 'amount.for-each-counter-among'],
+    ['Draw a card for each creature.', '.', 'amount.for-each'],
+    ['Draw a card for each opponent.', '.', 'amount.for-each-player-who'],
     [
       'You gain 1 life for each creature you control with flying or reach.',
       'or reach.',

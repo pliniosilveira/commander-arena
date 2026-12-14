@@ -12,6 +12,7 @@ import {
   SUPERTYPES,
 } from '../characteristics';
 import { FILTERABLE_KEYWORDS, GRANTABLE_KEYWORDS } from './features';
+import { isValidManaSymbol } from './symbols';
 import type {
   Ability,
   Amount,
@@ -234,7 +235,7 @@ export interface Scope {
   readonly attackBatchTrigger?: boolean;
   /** True in the effect of a triggered ability whose intervening "if" is `yourMainPhase`: an `extraCombat` follows a main phase (D-187). */
   readonly mainPhaseTrigger?: boolean;
-  /** True in the effect of a `conditional` whose condition is `yourCombatPhase`: an `extraCombat` follows the combat phase that is going on (issue 144). */
+  /** True in the effect of a `conditional` whose condition is `yourCombatPhase` or `yourMainPhase`: an `extraCombat` follows the combat or main phase that is going on (issue 144; CR 505.1, 506.1). */
   readonly combatPhaseCondition?: boolean;
   /**
    * True in the effect of a spell that can be cast only during a step of combat (Illusionist's Gambit: "Cast this spell only during the declare blockers step on an opponent's turn",
@@ -598,6 +599,7 @@ export function checkFilter(
     'discardedOrFromLibraryThisTurn',
     'putFromLibraryThisTurn',
     'milledThisTurn',
+    'drawnThisTurn',
     'notCastFromHand',
     'castFromHand',
     'castFromGraveyard',
@@ -715,7 +717,13 @@ export function checkFilter(
   }
   // D-422: attachments: "attached to it", "that isn't enchanted", "enchanted creature" (of the source).
   if (f.attachedTo !== undefined) {
-    checkAttachedTo(f.attachedTo, `${path}.attachedTo`, out, ownerScope);
+    checkAttachedTo(
+      f.attachedTo,
+      `${path}.attachedTo`,
+      out,
+      ownerScope ??
+        (where.triggerSubject === undefined ? undefined : { triggerSubject: where.triggerSubject }),
+    );
   }
   if (f.enchanted !== undefined && typeof f.enchanted !== 'boolean') {
     issue(
@@ -729,6 +737,16 @@ export function checkFilter(
       out,
       `${path}.equipped`,
       'equipped must be a boolean (true: has an Equipment, false: has none)',
+    );
+  }
+  if (f.enchantedOrEquipped !== undefined && f.enchantedOrEquipped !== true) {
+    issue(out, `${path}.enchantedOrEquipped`, 'enchantedOrEquipped must be true when present');
+  }
+  if (f.enchantedOrEquipped === true && (f.enchanted === false || f.equipped === false)) {
+    issue(
+      out,
+      `${path}.enchantedOrEquipped`,
+      'a permanent that is enchanted or equipped has something attached: enchanted and equipped are not false',
     );
   }
   if (f.hasAttached !== undefined && (typeof f.hasAttached !== 'string' || f.hasAttached === '')) {
@@ -767,12 +785,15 @@ export function checkFilter(
     (f.attachedTo !== undefined ||
       f.enchanted !== undefined ||
       f.equipped !== undefined ||
+      f.enchantedOrEquipped === true ||
       f.hasAttached !== undefined ||
       f.enchantedByYou === true ||
       f.enchantedByOther === true ||
       f.hostOfSource === true) &&
     f.zone !== undefined &&
-    f.zone !== 'battlefield'
+    f.zone !== 'battlefield' &&
+    // CR 603.10a (Cass, Hand of Vengeance): the Aura cards that were attached to a permanent that died are in a graveyard.
+    f.attachedTo?.kind !== 'triggerSubject'
   ) {
     issue(
       out,
@@ -936,6 +957,13 @@ export function checkFilter(
       out,
       `${path}.milledThisTurn`,
       "only a card in a graveyard was milled: the filter's zone is 'graveyard'",
+    );
+  }
+  if (f.drawnThisTurn === true && f.zone !== 'hand') {
+    issue(
+      out,
+      `${path}.drawnThisTurn`,
+      "only a card in a hand was drawn: the filter's zone is 'hand'",
     );
   }
   // CR 607.2a (Lorehold group 2): "card exiled with this creature" is a card in exile.
@@ -1169,6 +1197,24 @@ export function checkFilter(
   if (f.manaValueParity !== undefined && !isOneOf(f.manaValueParity, ['odd', 'even'])) {
     issue(out, `${path}.manaValueParity`, "manaValueParity must be 'odd' or 'even'");
   }
+  // Urza's Saga (CR 202.1, 107.4a): "with mana cost {0} or {1}": costs of valid mana symbols, none empty.
+  if (f.manaCostOneOf !== undefined) {
+    if (!Array.isArray(f.manaCostOneOf) || f.manaCostOneOf.length === 0) {
+      issue(out, `${path}.manaCostOneOf`, 'manaCostOneOf lists at least one mana cost');
+    } else {
+      f.manaCostOneOf.forEach((cost, i) => {
+        if (!Array.isArray(cost) || cost.length === 0) {
+          issue(out, `${path}.manaCostOneOf[${i}]`, 'a mana cost has at least one symbol');
+        } else {
+          cost.forEach((symbol, j) => {
+            if (!isValidManaSymbol(symbol)) {
+              issue(out, `${path}.manaCostOneOf[${i}][${j}]`, `unknown mana symbol ${symbol}`);
+            }
+          });
+        }
+      });
+    }
+  }
   // D-111: power, toughness and mana value comparisons.
   for (const key of ['power', 'toughness', 'manaValue', 'colorCount'] as const) {
     const c = f[key];
@@ -1308,6 +1354,8 @@ interface FilterWhere {
   readonly afterSacrifice?: boolean;
   /** CR 208.1, 608.2c (Kamiz, Obscura Oculus): the filter of a `chooseObjects`, which reads `powerLessThan` as it runs. */
   readonly powerLessThanOk?: boolean;
+  /** CR 603.10a (Cass, Hand of Vengeance): what the trigger of the ability is about, for `attachedTo` `triggerSubject` in a choice of the effect. */
+  readonly triggerSubject?: 'permanent' | 'stack';
 }
 
 /** The parts of a filter a host named by `attachedTo` may have (D-422): what layers 1, 4 and 5 give it, and its controller; nothing of layers 6 and 7, nothing of the game. */
@@ -1326,7 +1374,12 @@ const HOST_FILTER_KEYS: readonly string[] = [
 ];
 
 /** D-422: what an `attachedTo` filter names: the source, its host, or a permanent a plain filter describes. */
-function checkAttachedTo(a: AttachedTo, path: string, out: Out, scope?: Scope): void {
+function checkAttachedTo(
+  a: AttachedTo,
+  path: string,
+  out: Out,
+  scope?: Pick<Scope, 'triggerSubject' | 'sacrificedCost'>,
+): void {
   switch (a?.kind) {
     case 'source':
     case 'host':
@@ -1338,6 +1391,16 @@ function checkAttachedTo(a: AttachedTo, path: string, out: Out, scope?: Scope): 
           out,
           path,
           "attachedTo 'sacrificedCost' needs an activated ability whose cost sacrifices a permanent, read as it resolves",
+        );
+      }
+      return;
+    case 'triggerSubject':
+      // CR 113.7a, 603.10a (Cass, Hand of Vengeance): read from the last-known information of the permanent the trigger is about.
+      if (scope?.triggerSubject !== 'permanent') {
+        issue(
+          out,
+          path,
+          "attachedTo 'triggerSubject' needs a triggered ability whose trigger is about a permanent",
         );
       }
       return;
@@ -1368,7 +1431,11 @@ function checkAttachedTo(a: AttachedTo, path: string, out: Out, scope?: Scope): 
       return;
     }
     default:
-      issue(out, path, `attachedTo is source, host, matching or sacrificedCost, not ${kindOf(a)}`);
+      issue(
+        out,
+        path,
+        `attachedTo is source, host, matching, triggerSubject or sacrificedCost, not ${kindOf(a)}`,
+      );
   }
 }
 
@@ -1427,6 +1494,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.discardedOrFromLibraryThisTurn !== undefined ||
   f.putFromLibraryThisTurn !== undefined ||
   f.milledThisTurn !== undefined ||
+  f.drawnThisTurn !== undefined ||
   f.enteredThisTurn !== undefined ||
   f.notEnteredThisTurn !== undefined ||
   f.dealtDamageThisTurn !== undefined ||
@@ -5020,11 +5088,9 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
     checkCountOnly(amount, path, out, 'colorsAmong', false);
     return;
   }
-  // CR 122.1, 604.3 (Toph, the Blind Bandit): "the number of +1/+1 counters on lands you control": a characteristic-defining ability only.
+  // CR 122.1, 604.3, 613.4c (Toph, the Blind Bandit; Moira Brown): "the number of +1/+1 counters on lands you control", "+1/+1 for each quest counter among permanents you control": a
+  // characteristic-defining ability or a plain modifier (counters are no layer 7 value, so the count cannot loop).
   if (amount?.kind === 'countersAmong') {
-    if (plain) {
-      issue(out, path, 'a count of counters is the amount of a characteristic-defining ability');
-    }
     const counter = (amount as { counter?: unknown }).counter;
     if (counter !== undefined && (typeof counter !== 'string' || counter === '')) {
       issue(out, `${path}.counter`, 'counter is the name of a kind of counter');
@@ -6119,6 +6185,7 @@ export function checkCondition(
       break;
     case 'didPrevious':
     case 'thisWayAtLeast':
+    case 'youDiscardedGreatestThisWay':
     case 'movedTotalManaValue':
     case 'movedAtLeast':
     case 'movedShareAllCardTypes':
@@ -7175,7 +7242,9 @@ function checkChooseMove(
   /** "Each opponent chooses a creature with the greatest mana value among creatures they control. Return those creatures ..." (`moveToZone.player`): the `greatest` and `least` of the choice are allowed. */
   perPlayer = false,
 ): void {
-  checkFilter(sel.filter, `${path}.filter`, out);
+  checkFilter(sel.filter, `${path}.filter`, out, undefined, undefined, {
+    ...(scope.triggerSubject === undefined ? {} : { triggerSubject: scope.triggerSubject }),
+  });
   // CR 107.3a: "mana value X or less" of a card chosen reads the X of the spell or ability that has one.
   if (
     (sel.filter?.manaValueAtMost as { kind?: string } | undefined)?.kind === 'x' &&
@@ -7247,6 +7316,9 @@ function checkChooseMove(
       sel.totalPowerAtMost === undefined &&
       sel.fromMoved !== true &&
       sel.fromExileOf === undefined &&
+      // CR 608.2d, 303.4f (Cass, Hand of Vengeance): "return any number of Aura cards that were attached to it from your graveyard to the battlefield attached to target creature":
+      // none to all of the cards of the controller's graveyard that the filter matches.
+      !(sel.filter?.zone === 'graveyard' && sel.filter.attachedTo?.kind === 'triggerSubject') &&
       (sel.filter?.zone ?? 'battlefield') !== 'battlefield')
   ) {
     issue(
@@ -7788,6 +7860,14 @@ function checkCopySource(ref: ObjectRef, path: string, scope: Scope, out: Out): 
       // CR 707.2, 400.7j: "you may exile a creature card from your graveyard. If you do, create a token that's a copy of that card": the card the effect before it moved.
       checkRef(ref, 'object', path, scope, out);
       break;
+    case 'sacrificed':
+      // CR 707.2, 113.7a, 701.21a (Three Dog, Galaxy News DJ): "sacrifice an Aura attached to ~. When you sacrifice an Aura this way, ... create a token that's a copy of that Aura": the permanent the
+      // payment sacrificed, as it last existed on the battlefield.
+      if ((ref as { byController?: unknown }).byController !== undefined) {
+        issue(out, path, 'a copy of the sacrificed permanent names no controller');
+      }
+      checkSacrificedEarlier(path, scope, out);
+      break;
     case 'movedFrom':
       // CR 707.2, 608.2h, 113.7a (Curie, Emergent Intelligence): "becomes a copy of the exiled creature": the permanent a cost or an effect before it moved, as it last existed where it was
       // (its last-known information, which keeps what it was copying), by the id it had there.
@@ -7926,8 +8006,15 @@ function checkAuraTokenAttachment(
         ? TOKEN_PRESETS[e.token.preset]
         : undefined;
   const isAura = definition?.subtypes?.includes('Aura') === true;
-  if (e.attachToEach !== undefined && (e.attachToEach !== true || e.attachTo?.kind !== 'target')) {
-    issue(out, `${path}.attachToEach`, 'attachToEach goes with an attachTo that is a target');
+  if (
+    e.attachToEachTarget !== undefined &&
+    (e.attachToEachTarget !== true || e.attachTo?.kind !== 'target')
+  ) {
+    issue(
+      out,
+      `${path}.attachToEachTarget`,
+      'attachToEachTarget goes with an attachTo that is a target',
+    );
   }
   if (e.attachTo === undefined) {
     if (isAura) {
@@ -8650,6 +8737,16 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
       }
       if (!isCount(c.count) || c.count < 1) {
         issue(out, `${path}.count`, 'a count of one or more');
+      }
+      break;
+    case 'youDiscardedGreatestThisWay':
+      // CR 701.9, 202.3 (Cait, Cage Brawler): what a discard earlier in the same sequence did.
+      if (!(scope.thisWay ?? []).includes('discardedGreatest')) {
+        issue(
+          out,
+          path,
+          "'youDiscardedGreatestThisWay' needs a discard effect before it in the same sequence",
+        );
       }
       break;
     case 'diedThisWay':
@@ -9900,6 +9997,24 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       // CR 303.4f, 303.4g, 701.3 (issue 89): an Aura token is created attached to a target of the ability (its host is named by the effect, never chosen), and only an Aura token is.
       checkAuraTokenAttachment(e, path, scope, out);
+      // CR 303.4f, 303.4g (Three Dog, Galaxy News DJ): "for each other attacking creature you control, create a token that's a copy of that Aura attached to that creature".
+      if (e.attachToEach !== undefined) {
+        checkObjectSelector(e.attachToEach, `${path}.attachToEach`, scope, out);
+        if (
+          e.token?.kind !== 'copyOf' ||
+          e.attachTo !== undefined ||
+          e.attacking !== undefined ||
+          e.forEachOpponent !== undefined ||
+          e.controller !== undefined ||
+          e.tapped !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.attachToEach`,
+            'a token made for each permanent is a copy of an Aura, created attached to it, with no attachTo, attacking, forEachOpponent, controller or tapped',
+          );
+        }
+      }
       // Ugin, the Ineffable (CR 603.7, 603.7c): "When that token leaves the battlefield, put the exiled card into your hand": the cards an earlier effect of the sequence exiled
       // (`moved`, the scope's `ownTopExiled`), the tokens the controller's own.
       if (e.exiledToHandWhenLeaves !== undefined) {
@@ -10317,12 +10432,28 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'playerCantCastSpells':
       // CR 101.2, 601.2: the players named can't cast spells for the rest of the turn.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
-      if (e.duration !== 'untilEndOfTurn' && e.duration !== 'untilYourNextTurn') {
+      if (
+        e.duration !== 'untilEndOfTurn' &&
+        e.duration !== 'untilYourNextTurn' &&
+        e.duration !== 'untilEndOfYourNextTurn'
+      ) {
         issue(
           out,
           `${path}.duration`,
-          "this player effect lasts until end of turn or until the controller's next turn",
+          "this player effect lasts until end of turn, until the controller's next turn or through the end of it",
         );
+      }
+      // CR 101.2 (Single Combat): the card types of the spells that can't be cast, one or more.
+      if (e.spellTypes !== undefined) {
+        if (!Array.isArray(e.spellTypes) || e.spellTypes.length === 0) {
+          issue(out, `${path}.spellTypes`, 'spellTypes is a list of one or more card types');
+        } else {
+          for (const [i, t] of e.spellTypes.entries()) {
+            if (!CARD_TYPES.includes(t)) {
+              issue(out, `${path}.spellTypes[${i}]`, `unknown card type ${String(t)}`);
+            }
+          }
+        }
       }
       break;
     case 'requireObjectsAttackSource':
@@ -10718,7 +10849,19 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         checkSubjectRef(e.exiling, 'permanent', `${path}.exiling`, scope, out);
       }
       // D-511 (CR 603.12): "you may pay {1}. When you do, ...": the effect runs when the payment was made.
-      checkEffect(e.effect, `${path}.effect`, { ...scope, paidAvailable: true }, out);
+      // CR 701.21a, 603.12 (Three Dog, Galaxy News DJ): a payment that sacrifices a permanent makes it the permanent "that Aura", "that creature" of the effect after it reads.
+      checkEffect(
+        e.effect,
+        `${path}.effect`,
+        {
+          ...scope,
+          paidAvailable: true,
+          ...(Array.isArray(e.cost) && e.cost.some((c) => c?.kind === 'sacrifice')
+            ? { sacrificedEarlier: true }
+            : {}),
+        },
+        out,
+      );
       break;
     }
     case 'cumulativeUpkeep':
@@ -10890,6 +11033,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       checkRef({ kind: 'moved' }, 'object', `${path}`, scope, out);
       checkEffect(e.effect, `${path}.effect`, scope, out);
       break;
+    case 'forEachObject':
+      // CR 608.2c, 701.3a: the objects the selector names, one at a time; `moved` inside names that one.
+      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      checkEffect(e.effect, `${path}.effect`, { ...scope, movedAvailable: true }, out);
+      break;
     case 'repeat':
       // CR 608.2c, 701.38b: the number is read as the effect runs, in the scope of the effects before it (a `votesFor` reads the vote earlier in the sequence).
       checkAmount(e.times, `${path}.times`, scope, out);
@@ -11010,6 +11158,35 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // Extract Brain, Silent-Blade Oni (CR 608.2d, 402.3): one player, and the number of cards that player chooses from their hand (the whole hand when it is left out).
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
       if (e.count !== undefined) checkAmount(e.count, `${path}.count`, scope, out);
+      // Sylvan Library (CR 608.2d, 121.1): "cards in your hand drawn this turn": only cards of a hand, read for the controller of the effect.
+      if (e.filter !== undefined) {
+        checkFilter(e.filter, `${path}.filter`, out, scope);
+        if (e.filter.zone !== 'hand') {
+          issue(
+            out,
+            `${path}.filter.zone`,
+            "the cards are chosen from a hand: the filter's zone is 'hand'",
+          );
+        }
+        if (e.filter.controller !== undefined && e.filter.controller !== 'you') {
+          issue(
+            out,
+            `${path}.filter.controller`,
+            'the cards are those of the hand of the player: controller is left out or you',
+          );
+        }
+      }
+      // Vault 21: House Gambit: "up to" needs a number of cards to name.
+      if (e.upTo === true && e.count === undefined) {
+        issue(out, `${path}.upTo`, 'upTo needs a count');
+      }
+      break;
+    case 'payLifeOrPutOnTop':
+      // Sylvan Library (CR 118.1, 119.4, 401.4): the cards the effect before it (a `handCards`) chose, and a whole number of life to pay for each.
+      checkRef(e.objects as ObjectRef, 'object', `${path}.objects`, scope, out);
+      if (!Number.isInteger(e.life) || e.life < 1) {
+        issue(out, `${path}.life`, 'life is a whole number of life, one or more');
+      }
       break;
     case 'exilePiles':
       // D-663 (CR 700.3, 406.3): the number of cards of each pile; the chosen pile goes to the graveyard.
@@ -14684,6 +14861,15 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         checkSubjectRef(e.to, 'permanent', `${path}.to`, scope, out);
       else checkRef(e.to, 'object', `${path}.to`, scope, out);
       break;
+    case 'attachChosen':
+      // CR 701.3, 608.2d (Cass, Hand of Vengeance): the permanents are chosen on resolution among the battlefield objects the filter names.
+      checkFilter(e.filter, `${path}.filter`, out, undefined, undefined, {
+        ...(scope.triggerSubject === undefined ? {} : { triggerSubject: scope.triggerSubject }),
+      });
+      if (e.filter.zone !== undefined && e.filter.zone !== 'battlefield')
+        issue(out, `${path}.filter`, 'attachChosen chooses among permanents on the battlefield');
+      checkRef(e.to, 'object', `${path}.to`, scope, out);
+      break;
     case 'attachToRandomOpponent':
       // CR 701.3, 303.4m (Maddening Hex): the Aura is named by reference ("this"); `other` is true when present.
       checkRef(e.object, 'object', `${path}.object`, scope, out);
@@ -14706,7 +14892,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       checkEffect(
         e.effect,
         `${path}.effect`,
-        e.condition.kind === 'yourCombatPhase' ? { ...scope, combatPhaseCondition: true } : scope,
+        e.condition.kind === 'yourCombatPhase' || e.condition.kind === 'yourMainPhase'
+          ? { ...scope, combatPhaseCondition: true }
+          : scope,
         out,
       );
       if (e.else !== undefined) checkEffect(e.else, `${path}.else`, scope, out);

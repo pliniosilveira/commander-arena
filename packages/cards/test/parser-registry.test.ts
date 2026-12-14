@@ -369,6 +369,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.nth-spell-cost-reduction': asIs,
   'static.first-typed-spell-cost-reduction': asIs,
   'static.pay-life-alt-cost': asIs,
+  'static.exile-hand-alt-cost': asIs,
   'static.pay-mana-alt-cost': asIs,
   'static.spells-have-affinity': asIs,
   // Long-Lost Lances (CR 301.5): the creatures of a group that have an Equipment attached.
@@ -619,6 +620,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.library-card-mana-value-n': spell(
     (e) => `Search your library for ${e} and put it onto the battlefield.`,
   ),
+  // Urza's Saga: the cost itself, not the mana value.
+  'noun.library-card-mana-cost': spell(
+    (e) => `Search your library for ${e} and put it onto the battlefield.`,
+  ),
   // Bag of Tricks: the mana value is the result of the die rolled before the reveal.
   'noun.library-card-mana-value-result': spell(
     (e) =>
@@ -843,6 +848,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.where-x-as-activated': permanent(
     (e) => `{3}, {T}: Up to X target creatures you control get +1/+0 until end of turn, ${e}.`,
   ),
+  'amount.for-each-counter-among': spell((e) => `Draw a card ${e}.`),
   'amount.for-each-counter': spell((e) => `Draw a card ${e}.`),
   // Blitzball Stadium: the cards a creature draws when it deals combat damage.
   'amount.for-each-counter-kind': permanent(
@@ -850,8 +856,6 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'amount.for-each-opponent': spell((e) => `Draw a card ${e}.`),
   'amount.for-each-this-way': spell((e) => `Draw a card ${e}.`),
-  // Ascendant Acolyte (CR 122.1, 614.12): the counters of one kind among a group.
-  'amount.for-each-counter-among': spell((e) => `Draw a card ${e}.`),
   // Kaima, the Fractured Calm (CR 701.15a, 608.2c): the creatures the goad before it goaded.
   'amount.for-each-goaded-this-way': spell((e) => `Goad target creature. Draw a card ${e}.`),
   'effect.put-from-among-those-cards-onto-battlefield': spell(
@@ -1002,6 +1006,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P30 (D-135, D-136): the recursion slice. "Gift a card" is a line of its own; the conditions begin a sentence or follow the
   // trigger; "enters untapped" and "dies or is put into exile" are triggers; the reduction of a cost ends an activated ability.
   'keyword.gift': asIs,
+  // Pyroblast (CR 608.2c): the color of the target of an instruction before it.
+  'condition.it-is-color': spell((e) => `Counter target spell if ${e}.`),
   'condition.it-matches': spell(
     (e) => `Return target creature card from your graveyard to your hand. If ${e}, draw a card.`,
   ),
@@ -1601,6 +1607,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.it-was-attacking': permanent(
     (e) => `Whenever a creature you control dies, you gain 1 life if ${e}.`,
   ),
+  'condition.it-was-attached': permanent(
+    (e) => `Whenever another creature you control dies, if ${e}, you gain 1 life.`,
+  ),
   'condition.it-attacking-opponents': permanent(
     (e) => `Whenever enchanted creature attacks, it gets +2/+0 until end of turn if ${e}.`,
   ),
@@ -1683,6 +1692,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.or-subjects-and-unlock': whenever,
   'amount.for-each-color': permanent((e) => `Equipped creature gets +1/+1 ${e}.`),
   'static.opponents-cant-cast': asIs,
+  'static.opponents-cant-cast-or-activate': asIs,
   'static.opponents-cant-cast-spells': asIs,
   'static.players-cant-cast-more-than-one-noncreature-spell': asIs,
   'static.opponents-cant-cast-during-combat': asIs,
@@ -1850,6 +1860,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.transmute': asIs,
   'keyword.outlast': asIs,
   'keyword.fortify': asIs,
+  'token.equipment-named': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary-adds-types': permanent((e) => `When ~ enters, create ${e}.`),
   'token.copy-not-legendary-adds-subtype': permanent((e) => `When ~ enters, create ${e}.`),
@@ -2305,9 +2316,14 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.other-attached-to-host': permanent((e) => `As long as ${e}, it has first strike.`),
   'condition.host-is-creature': permanent((e) => `As long as ${e}, it gets +1/+1.`),
   'condition.this-enchanted-by-count': permanent((e) => `As long as ${e}, it has flying.`),
+  'condition.equipment-attached-to-it': permanent((e) => `As long as ${e}, it has flying.`),
+  'noun.aura-attached-to-self': permanent((e) => `Sacrifice ${e}: Draw a card.`),
+  'condition.discarded-greatest-this-way': spell(
+    (e) => `Each player discards a card. You gain 1 life if ${e}.`,
+  ),
+  'condition.its-modified': permanent((e) => `Whenever ~ attacks, if ${e}, draw a card.`),
   'condition.this-monstrous': permanent((e) => `As long as ${e}, it has flying.`),
   'condition.this-renowned': permanent((e) => `As long as ${e}, it has flying.`),
-  'condition.this-modified': permanent((e) => `As long as ${e}, it has flying.`),
   'condition.this-enchanted-equipped-counter': permanent((e) => `As long as ${e}, it has flying.`),
   'condition.this-entered-this-turn': permanent(
     (e) => `As long as ${e}, enchanted creature has hexproof.`,
@@ -3041,6 +3057,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `Choose a color. Target opponent exiles the top three cards of their library. Create a 1/1 blue Faerie creature token ${e}.`,
   ),
+  // Vault 21: House Gambit: after a reveal of cards from the hand.
+  'amount.for-each-card-sharing-mana-value': spell(
+    (e) => `Reveal up to five nonland cards from your hand. Create a Treasure token ${e}.`,
+  ),
   'noun.exactly-targets-controlled-by-different-players': spell(
     (e) => `Choose ${e}. Return those creatures to their owners' hands.`,
   ),
@@ -3076,6 +3096,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.self-also-types': asIs,
   'static.self-every-land-type': asIs,
   'effect.delayed-mana-any-combination': spell((e) => `Counter target spell. ${cap(e)}.`),
+  'effect.delayed-mana-value': spell((e) => `Counter target spell. ${cap(e)}.`),
   // Embodiment of Fury (issue 692): the offer ("you may") is read by the sentence of the triggered ability.
   'effect.may-have-target-land-become-creature': permanent(
     (e) => `Whenever a land you control enters, you may ${e}.`,

@@ -83,6 +83,8 @@ export const FOR_EACH_AMOUNTS = [
   // Exit from Exile deck (Journey to the Lost City): the creature cards the exile before it exiled.
   'amount.for-each-creature-card-among-those-cards',
   'amount.for-each-counter',
+  // Moira Brown, Guide Author (CR 122.1): the counters of one kind among the permanents a group names.
+  'amount.for-each-counter-among',
   // Otharri, Suns' Glory (CR 122.1): the experience counters the controller has.
   'amount.for-each-experience-counter',
   // Mariposa Military Base (CR 122.1i, 728.1): the rad counters the controller has.
@@ -141,6 +143,8 @@ export const FOR_EACH_AMOUNTS = [
   'amount.for-each-aura-attached',
   // Oona, Queen of the Fae (issue 138): the cards of the chosen color an earlier exile exiled.
   'amount.for-each-chosen-color-exiled',
+  // Vault 21: House Gambit (CR 202.3): the cards revealed this way that share a mana value with another.
+  'amount.for-each-card-sharing-mana-value',
   // Lorehold Spirit deck group 2 (issue 86): the votes for one option of the vote the text made.
   'amount.for-each-vote',
   // CR 700.4: the creatures that died this turn (history, read from the turn log).
@@ -167,8 +171,6 @@ export const FOR_EACH_AMOUNTS = [
   'amount.for-each-party-creature',
   // Jyoti, Moag Ancient (CR 903.8): the times the controller cast their commander from the command zone this game.
   'amount.for-each-commander-cast',
-  // Ascendant Acolyte (CR 122.1): the counters of one kind among the permanents of a group.
-  'amount.for-each-counter-among',
   // Kaima, the Fractured Calm (CR 701.15a): the creatures an earlier goad goaded.
   'amount.for-each-goaded-this-way',
 ] as const;

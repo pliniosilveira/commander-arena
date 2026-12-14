@@ -124,7 +124,7 @@ export const SYNTHETIC_UPGRADES_SORCERIES_LIST: readonly CardDefinition[] = [
         token: SMOKE_BLESSING,
         count: 1,
         attachTo: { kind: 'target', id: 't1' },
-        attachToEach: true,
+        attachToEachTarget: true,
       },
     },
   }),

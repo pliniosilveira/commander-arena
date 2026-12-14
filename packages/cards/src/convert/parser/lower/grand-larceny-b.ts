@@ -124,6 +124,37 @@ const HAND_CARDS: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Reveal up to five nonland cards from your hand" (Vault 21: House Gambit; CR 701.20a, 608.2d): the engine's `handCards` of the controller with `upTo`, `reveal` and, for "nonland",
+ * the filter of the cards that are not lands. The cards stay in the hand and are what "those cards" and "revealed this way" name.
+ */
+const REVEAL_UP_TO_FROM_HAND: Lowering<IrClause, Effects> = {
+  head: 'revealUpToFromHand',
+  id: 'lower.reveal-up-to-from-hand',
+  needs: ['effect:handCards'],
+  lower(clause, ctx) {
+    const count = amountArg(clause, 'count', ctx);
+    if (!count.ok) return count;
+    const nonland = arg(clause, 'nonland');
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'handCards',
+          player: { kind: 'you' },
+          count: count.value,
+          upTo: true,
+          reveal: true,
+          ...(nonland?.kind === 'flag' && nonland.value
+            ? { filter: { zone: 'hand' as const, notTypes: ['land'] } }
+            : {}),
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 /** "Look at those cards" (Extract Brain; CR 402.3): no instruction of its own, only after the player chose the cards; the cast after it shows the controller the cards. */
 const LOOK_AT_THOSE_CARDS: Lowering<IrClause, Effects> = {
   head: 'lookAtThoseCards',
@@ -140,5 +171,6 @@ export const GRAND_LARCENY_B_LOWERINGS: readonly Lowering<IrClause, Effects>[] =
   PUT_OWNED_LANDS_FROM_EXILE,
   PUT_LAND_FROM_THEIR_GRAVEYARD,
   HAND_CARDS,
+  REVEAL_UP_TO_FROM_HAND,
   LOOK_AT_THOSE_CARDS,
 ];

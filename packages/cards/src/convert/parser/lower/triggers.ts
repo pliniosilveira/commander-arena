@@ -1044,13 +1044,20 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const kind = t.subject?.filter;
       // "Whenever you discard one or more nonland cards" (Lorehold group 1, CR 603.2c): one trigger for the cards discarded together.
       const batch = t.batch === true ? { batch: true as const } : {};
+      // "... for the first time each turn" (Veronica, Dissident Scribe, CR 603.2c): the first batch of the turn; only a batch is read so.
+      if (t.firstEachTurn === true && t.batch !== true) return failure(t);
+      const first = t.firstEachTurn === true ? { firstTimeEachTurn: true as const } : {};
+      if (t.firstEachTurn === true) {
+        const blocked = missingFeatures(['trigger:discardedFirstTime']);
+        if (blocked.length > 0) return failure(t, blocked);
+      }
       if (kind === undefined || (kind.types === undefined && kind.notTypes === undefined)) {
-        return ok({ kind: 'discarded', who, ...another, ...batch });
+        return ok({ kind: 'discarded', who, ...another, ...batch, ...first });
       }
       if (t.subject === undefined) return failure(t);
       const filter = lowerFilter(t.subject);
       if (!filter.ok) return filter;
-      return ok({ kind: 'discarded', who, ...another, ...batch, filter: filter.value });
+      return ok({ kind: 'discarded', who, ...another, ...batch, ...first, filter: filter.value });
     }
     case 'drawn': {
       const who = whoOf(t.actor);
@@ -3355,6 +3362,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:dealtDamageNoncombat',
   'trigger:dealtDamageExcess',
   'trigger:dealtDamageFirstTime',
+  'trigger:discardedFirstTime',
   'trigger:becomesTapped',
   'trigger:becomesUntapped',
   'trigger:becomesMonstrous',

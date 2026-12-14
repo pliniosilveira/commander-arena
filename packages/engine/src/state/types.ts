@@ -1285,6 +1285,11 @@ export interface LastKnownInfo {
    * 303.4): "an Equipment that was attached to it" (`AttachedTo` `sacrificedCost`). Absent when nothing was.
    */
   readonly attachments?: readonly { readonly id: ObjectId; readonly controller: SeatId }[];
+  /**
+   * The Equipment attached to it as it left the battlefield, with the player who controlled each (CR 113.7a, 301.5, 603.10a): "if it was equipped" (`ObjectFilter.equipped`, read from the
+   * last-known information of a permanent that has left). Absent when none was.
+   */
+  readonly equipment?: readonly { readonly id: ObjectId; readonly controller: SeatId }[];
 }
 
 /**
@@ -2147,6 +2152,13 @@ export type Instruction =
       readonly chosen: readonly ObjectId[] | null;
     }
   | {
+      /** `attachChosen` (Cass, Hand of Vengeance, CR 701.3, 608.2d): the controller chooses which of the permanents `filter` matches are attached to `host`. */
+      readonly kind: 'chooseAttach';
+      readonly filter: ObjectFilter;
+      readonly host: ObjectId;
+      readonly chosen: readonly ObjectId[] | null;
+    }
+  | {
       readonly kind: 'chooseMove';
       readonly filter: ObjectFilter;
       readonly count: number;
@@ -2341,6 +2353,10 @@ export type Instruction =
       readonly count: number;
       readonly cards: readonly ObjectId[];
       readonly chosen: readonly ObjectId[] | null;
+      /** "Up to" (Vault 21: House Gambit): the player may choose fewer, none at all (`min` 0). */
+      readonly upTo?: true;
+      /** The cards chosen are revealed (CR 701.20a): a `cardsRevealed` event, and the decision shows them (`reveal`). */
+      readonly reveal?: true;
     }
   /**
    * "An opponent chooses a nonland card exiled this way" (`opponentChoosesCard`, D-660, CR 608.2d): `seat` is the opponent who chooses, `cards` the cards of `moved` the filter
@@ -2751,6 +2767,8 @@ export type Instruction =
       readonly ifPaid?: true;
       /** Protection Racket (`revealPayLife`): with `ifPaid`, what runs when the payer does not pay (or cannot), instead of nothing; `whenPaid` runs when they do. */
       readonly otherwise?: readonly Instruction[];
+      /** Sylvan Library (`payLifeOrPutOnTop`): the card the question is about, which the question names (`ConfirmOptionalDecision.subject`, purpose 'mayPay'). Only with `ifPaid`. */
+      readonly subject?: ObjectId;
       /** "... unless you pay {3} and repeat this process" (`unlessPays.repeat`): `whenPaid` runs when the payment is made, and `effect` when it is not. */
       readonly repeat?: true;
       /** An upkeep keyword's payment (D-127): carried into the decisions it asks (`upkeep`). */
@@ -3771,7 +3789,7 @@ export type ContinuousChange =
   /** Prevents all increases and decreases to the player's life total (D-607). */
   | { readonly kind: 'playerCantChangeLifeTotal' }
   /** The players of the effect can't cast spells until the effect ends (`playerCantCastSpells`, CR 101.2): read wherever the engine decides whether a spell can be cast (`rules/cast-restrictions.ts`). */
-  | { readonly kind: 'playerCantCastSpells' }
+  | { readonly kind: 'playerCantCastSpells'; readonly spellTypes?: readonly CardType[] }
   /** The players of the effect can't gain life until the effect ends (`playerCantGainLife`, CR 119.7): read by `cannotGainLife`. */
   | { readonly kind: 'playerCantGainLife' }
   /** The players of the effect have no maximum hand size until the effect ends (`noMaxHandSizeUntilYourNextTurn`, CR 402.2, 514.1): read by `maximumHandSizeOf`, ordered by the effect's timestamp (CR 613.11). */
@@ -4318,7 +4336,12 @@ export interface TurnLog {
    * `thisDiscardedThisTurn`) and by "if you discarded a card this turn" (`seat` alone). A card that left the graveyard is a new object (CR 400.7) and no longer matches. Absent until a
    * discard was recorded, so the state of a game where none was is as it was.
    */
-  readonly discards?: readonly { readonly seat: SeatId; readonly object: ObjectId | null }[];
+  readonly discards?: readonly {
+    readonly seat: SeatId;
+    readonly object: ObjectId | null;
+    /** The card types the card had in the hand as it was discarded (CR 603.2, 701.9a: "for the first time each turn" with a kind of card). Absent in a log written before this was kept. */
+    readonly types?: readonly CardType[];
+  }[];
   /**
    * Each card put into a graveyard this turn from a library (milled, CR 701.17; or any other move from a library), by the id it has in the graveyard, a discard not among them
    * (Captain N'ghathrod, `putFromLibraryThisTurn`). A token is not a card. Absent until one was recorded, so the state of a game where none was is as it was.
@@ -4329,6 +4352,12 @@ export interface TurnLog {
    * another effect is not among them (Raul, `milledThisTurn`). A token is not a card. Absent until one was recorded, so the state of a game where none was is as it was.
    */
   readonly milled?: readonly ObjectId[];
+  /**
+   * Each card drawn this turn (CR 121.1), in order, by the player who drew it and the id it has in the hand (a draw that a replacement or the command zone took over is not here). A card that
+   * leaves the hand is a new object (CR 400.7) and no longer matches, so "cards in your hand drawn this turn" (Sylvan Library, `ObjectFilter.drawnThisTurn`) is read from this list. Absent until
+   * a card was drawn, so the state of a game where none was is as it was.
+   */
+  readonly drawn?: readonly { readonly seat: SeatId; readonly object: ObjectId }[];
   /**
    * Each card put into a graveyard this turn from a zone other than the battlefield (a hand, a library, the stack, exile, the command zone), by the id it has in the graveyard (CR 404.1,
    * 400.7; Banon, the Returners' Leader: "put there from anywhere other than the battlefield this turn"). A token is not a card. Absent until one was recorded.

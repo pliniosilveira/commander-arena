@@ -121,6 +121,9 @@ const DELAYED_ENTERS_LEAD = /^whenever an? [^,.]+ enters this turn, /i;
 const DELAYED_ATTACKS_LEAD = /^whenever an? [^,.]+ attacks this turn, /i;
 /** "At the beginning of the next main phase this turn, " (Vivien's Stampede, CR 603.7, 603.7a): the lead of a spell's sentence that creates a delayed triggered ability for the turn. */
 const DELAYED_MAIN_LEAD = /^at the beginning of the next main phase this turn, /i;
+/** "At the beginning of your next upkeep, pay {3}{U}{U}. If you don't, you lose the game." (Pact of Negation, CR 603.7, 118.12a): the lines of a spell that create a delayed triggered ability. */
+const DELAYED_UPKEEP_PAY_LEAD =
+  /^at the beginning of your next upkeep, pay (?:\{[^}]+\})+\. if you don['’]t, you lose the game\.$/i;
 /** A line that starts a modal spell or ability: "Choose one —", "Choose one. If you control ...". */
 /** "Tiered" (D-433, CR 702.183a) is the lead line of a modal text whose modes have costs, as "Choose one —" is of the others. */
 const MODAL_HEADER =
@@ -618,6 +621,8 @@ const PUT_THOSE_CARDS_ONTO = /^put those cards onto the battlefield under your c
 const TAKE_ANY_OF_CHOSEN_TYPE =
   /^you may reveal any number of cards of the chosen type from among them and put the revealed cards into your hand\.$/i;
 /** "You may cast an instant or sorcery spell with mana value less than or equal to ~'s power from among them without paying its mana cost." (Velomachus Lorehold, CR 608.2g): the middle sentence of the same instruction (`effect.look-cast-free`). */
+const AT_NEXT_UPKEEP_PAY = /^at the beginning of your next upkeep, pay (?:\{[^}]+\})+\.$/i;
+const IF_YOU_DONT_LOSE_THE_GAME = /^if you don['’]t, you lose the game\.$/i;
 const COUNTER_TARGET_SPELL = /^counter target [^.]*\.$/i;
 /** "If that spell is countered this way, exile it instead of putting it into its owner's graveyard, then you may cast it without paying its mana cost." (Transcendent Dragon, CR 701.6a, 614.1a, 608.2g): what the counter before it does to the spell (`effect.counter-exile-cast`). */
 const EXILE_COUNTERED_THEN_CAST =
@@ -1752,7 +1757,8 @@ const COPY_ONE_OF_THOSE =
  * Aura token is created attached to a target and the sentence after it says what it enchants and has, so the two are read as one (`effect.create-token`).
  */
 const CREATE_AURA_TOKEN = /^create [^.]* Aura enchantment token [^.]*\.$/i;
-const TOKEN_HAS_ENCHANT = /^the token has enchant creature(?:\.| and ["“].*["”]\.?)$/i;
+const TOKEN_HAS_ENCHANT =
+  /^(?:the token|it) has enchant (?:creature|land)(?:\.| and ["“].*["”]\.?)$/i;
 
 /**
  * "Look at the top four cards of your library. You may put a land card from among them onto the battlefield tapped. If you don't, put a card from among them into your hand. Put
@@ -2883,6 +2889,12 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, OPPONENTS_CHOOSE_OWN_GRAVEYARD_CARD) && said(b, PUT_THOSE_CARDS_ONTO)) ||
         (said(a, CHOOSE_EXILED_VOID_CARD) && said(b, MAY_PLAY_IT_FREE)) ||
         (said(a, COUNTER_TARGET_SPELL) && said(b, EXILE_COUNTERED_THEN_CAST)) ||
+        // Pact of Negation (CR 603.7, 118.12a): "At the beginning of your next upkeep, pay {3}{U}{U}." and "If you don't, you lose the game." are one delayed payment.
+        (said(a, AT_NEXT_UPKEEP_PAY) && said(b, IF_YOU_DONT_LOSE_THE_GAME)) ||
+        // Force of Negation (CR 701.6a, 614.1a): "Counter target noncreature spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard." (the three-sentence form of Kheru Spellsnatcher is kept whole below).
+        (said(a, COUNTER_TARGET_SPELL) &&
+          said(b, EXILE_COUNTERED_INSTEAD) &&
+          !(c !== undefined && said(c, MAY_CAST_FREE_WHILE_EXILED))) ||
         (said(a, SHUFFLE_THEN_REVEAL_UNTIL) && said(b, EXILE_THAT_CARD_REST_BOTTOM)) ||
         (said(a, WHENEVER_COPY_EXILED_CARD) && said(b, MAY_CAST_THE_COPY)) ||
         (said(a, MAY_CAST_IN_A_GRAVEYARD) && said(b, WHEN_CAST_IT_GAINS_ABILITIES)) ||
@@ -3494,7 +3506,8 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
     !DELAYED_COMBAT_BATCH_LEAD.test(text) &&
     !DELAYED_ENTERS_LEAD.test(text) &&
     !DELAYED_ATTACKS_LEAD.test(text) &&
-    !DELAYED_MAIN_LEAD.test(text)
+    !DELAYED_MAIN_LEAD.test(text) &&
+    !DELAYED_UPKEEP_PAY_LEAD.test(text)
   ) {
     const word = /^\S+/.exec(text) ?? [''];
     const wordSpan = { start: 0, end: word[0].length };

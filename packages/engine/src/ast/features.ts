@@ -679,6 +679,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // D-303: "Reveal the top five cards of your library. An opponent separates those cards into two piles. Put one pile into your hand and the other into your graveyard." (CR 700.3).
     'revealAndSeparate',
     'putFromHandOnTop',
+    // Sylvan Library: "For each of those cards, pay 4 life or put the card on top of your library".
+    'payLifeOrPutOnTop',
     // Stillness in Motion: "put five cards from your graveyard on top of your library in any order".
     'putFromGraveyardOnTop',
     // Issue 81 (Jace, Multiverse Architect): "put a card from your hand on the bottom of your library".
@@ -696,6 +698,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'createToken',
     'search',
     'attach',
+    // Cass, Hand of Vengeance (CR 701.3, 608.2d): `attachChosen`, "attach any number of Equipment that were attached to it to that creature".
+    'attachChosen',
     // CR 701.3d, 702.151a (Reconfigure): `unattach`.
     'unattach',
     // Maddening Hex (CR 303.4m, 701.3): `attachToRandomOpponent`, "attach this Aura to another one of your opponents chosen at random".
@@ -804,6 +808,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'repeat',
     // CR 608.2c, 400.7j: "For each of those tokens, ..." (the effect done for each token the effects before it made).
     'forEachCreatedToken',
+    // CR 608.2c, 701.3a (Inventory Management): "For each Aura and Equipment you control, you may attach it to ..." (`forEachObject`).
+    'forEachObject',
     // CR 122.1, 608.2c: "for each kind of counter on ..." (`forEachCounterKind`).
     'forEachCounterKind',
     // CR 122.1, 608.2d (Aven Courier, Contractual Safeguard, Crystalline Giant): "choose a kind of counter ..." (`chooseCounterKind`).
@@ -1248,6 +1254,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'dealtDamageExcess',
     // Hercules, Olympian Hero: "Whenever ~ is dealt damage for the first time each turn" (`dealtDamage` with `firstTimeEachTurn`).
     'dealtDamageFirstTime',
+    // Veronica, Dissident Scribe: "Whenever you discard one or more nonland cards for the first time each turn" (`discarded` with `batch` and `firstTimeEachTurn`).
+    'discardedFirstTime',
   ],
   keywordKinds: [
     'flying',
@@ -1824,6 +1832,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'putFromLibraryThisTurn',
     // Raul, Trouble Shooter: "that was milled this turn" (`ObjectFilter.milledThisTurn`).
     'milledThisTurn',
+    // Sylvan Library: "cards in your hand drawn this turn" (`ObjectFilter.drawnThisTurn`).
+    'drawnThisTurn',
     // D-235: "spells you cast from anywhere other than your hand" (`ObjectFilter.notCastFromHand`).
     'notCastFromHand',
     // D-638: "an instant or sorcery spell ... from your hand" (`ObjectFilter.castFromHand`).
@@ -1891,9 +1901,13 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attachedTo',
     // Zack Fair: "an Equipment that was attached to ~" (`AttachedTo` `sacrificedCost`, last-known information, CR 113.7a).
     'attachedToSacrificedCost',
+    // Cass, Hand of Vengeance: "Aura cards that were attached to it" (`AttachedTo` `triggerSubject`, last-known information, CR 603.10a).
+    'attachedToTriggerSubject',
     'enchanted',
     // Limit Break deck, group 1: "equipped creature" (`ObjectFilter.equipped`).
     'equipped',
+    // Dogmeat, Cass (CR 303.4, 301.5): "enchanted or equipped" (`ObjectFilter.enchantedOrEquipped`).
+    'enchantedOrEquipped',
     // Starfleet Communicator: "creatures you control with a Communicator attached to them" (`ObjectFilter.hasAttached`).
     'hasAttached',
     // D-647: "each creature that's enchanted by an Aura you control" (`ObjectFilter.enchantedByYou`).
@@ -1964,6 +1978,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'named',
     // D-652: "for each opponent, create two 3/3 tokens that attack that opponent this turn if able" (`createToken.forEachOpponent`).
     'tokensPerOpponent',
+    // Three Dog, Galaxy News DJ (CR 303.4f): "for each other attacking creature you control, create a token that's a copy of that Aura attached to that creature" (`createToken.attachToEach`).
+    'tokenAttachToEach',
     // D-650: "Until end of turn, you don't lose this mana as steps and phases end" (`addMana` of a fixed production with `staysUntilEndOfTurn`).
     'manaStays',
     // CR 702.189a, 500.5a: "Until end of combat, you don't lose this mana as steps and phases end" (`addMana` of a fixed production with `staysUntilEndOfCombat`).
@@ -2211,6 +2227,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'powerParity',
     // Twins of Discord (issue 115): "mana value of that quality" (`ObjectFilter.manaValueParity`).
     'manaValueParity',
+    // Urza's Saga (CR 202.1): "with mana cost {0} or {1}" (`ObjectFilter.manaCostOneOf`).
+    'manaCostOneOf',
     // D-139: "mana value X" and "whose controller was dealt combat damage by this creature this turn".
     'manaValueX',
     // "With mana value X" in the reflexive ability of "you may pay {X}" (`ObjectFilter.manaValueTriggerAmount`).
@@ -2234,6 +2252,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'countersAtLeast',
     // Puca's Covenant: "another target permanent card ... from your graveyard" of a trigger about a creature that died (`ObjectFilter.notTriggerCard`).
     'notTriggerCard',
+    // Animal Friend (CR 113.6, 613.1f): "other than [the Aura that gives the ability]" (`ObjectFilter.notGranter`).
+    'notGranter',
     'commander',
     // CR 903.3 (Subjugate the Hobbits): "each noncommander creature" (`ObjectFilter.notCommander`).
     'notCommander',
@@ -2369,6 +2389,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'powerAtMostAmount',
     // D-210: "if a creature card was discarded this way" (`thisWayAtLeast`).
     'thisWayAtLeast',
+    // CR 202.3, 608.2c (Cait, Cage Brawler): "if you discarded the card with the greatest mana value among those cards or tied for greatest".
+    'youDiscardedGreatestThisWay',
     // CR 700.4, 608.2h (Saw in Half): "If that creature dies this way".
     'diedThisWay',
     'objectMatches',
@@ -2785,7 +2807,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attacking',
     // Issue 89: an Aura token that enters attached to a target (`createToken.attachTo`).
     'attached',
-    // Smoke Spirits' Aid: "For each of up to X target creatures, create an Aura token attached to that creature" (CR 608.2c): `createToken.attachToEach`.
+    // Smoke Spirits' Aid: "For each of up to X target creatures, create an Aura token attached to that creature" (CR 608.2c): `createToken.attachToEachTarget`.
     'attachedEach',
     // Ugin, the Ineffable: "When that token leaves the battlefield, put the exiled card into your hand" (`createToken.exiledToHandWhenLeaves`).
     'leavesReturnsExiled',
@@ -3702,6 +3724,8 @@ export const TRIGGER_FEATURES = [
   'dealtDamageExcess',
   /** "Whenever this creature is dealt damage for the first time each turn" (CR 120.3, 603.2, Hercules, Olympian Hero): the engine's `dealtDamage` with `firstTimeEachTurn`. */
   'dealtDamageFirstTime',
+  /** "Whenever you discard one or more nonland cards for the first time each turn" (CR 603.2c, 701.9a): the engine's `discarded` with `batch` and `firstTimeEachTurn`. */
+  'discardedFirstTime',
 ] as const;
 export type TriggerFeatureKind = (typeof TRIGGER_FEATURES)[number];
 
@@ -3798,6 +3822,8 @@ export const SELECTOR_KINDS = [
   'putFromLibraryThisTurn',
   /** "That was milled this turn" (CR 701.17a, 404.1, Raul, Trouble Shooter): the engine's `ObjectFilter.milledThisTurn`. */
   'milledThisTurn',
+  /** "Cards in your hand drawn this turn" (CR 121.1, 400.7, Sylvan Library): the engine's `ObjectFilter.drawnThisTurn`. */
+  'drawnThisTurn',
   /** "That entered this turn" (CR 400.7, group 4 of the Vraska deck): the engine's `ObjectFilter.enteredThisTurn`. */
   'enteredThisTurn',
   /** "That didn't enter this turn" (CR 400.7, Let the Galaxy Burn): the engine's `ObjectFilter.notEnteredThisTurn`. */
@@ -3832,10 +3858,14 @@ export const SELECTOR_KINDS = [
   'attachedTo',
   /** "An Equipment that was attached to ~" after ~ was sacrificed to pay a cost (Zack Fair, CR 113.7a): the engine's `AttachedTo` `sacrificedCost`. */
   'attachedToSacrificedCost',
+  /** "Aura cards that were attached to it" when a permanent dies (Cass, Hand of Vengeance, CR 603.10a): the engine's `AttachedTo` `triggerSubject`. */
+  'attachedToTriggerSubject',
   /** "Creatures that aren't enchanted" (CR 303.4, D-422): the engine's `ObjectFilter.enchanted`. */
   'enchanted',
   /** "Equipped creature", "creatures that are equipped" (CR 301.5, Limit Break deck group 1): the engine's `ObjectFilter.equipped`. */
   'equipped',
+  /** "A creature that's enchanted or equipped", "if it was enchanted or equipped" (CR 303.4, 301.5, 603.10a, Dogmeat, Ever Loyal): the engine's `ObjectFilter.enchantedOrEquipped`. */
+  'enchantedOrEquipped',
   /** "Creatures with a Communicator attached to them" (CR 301.5, 303.4, 701.3, Starfleet Communicator): the engine's `ObjectFilter.hasAttached`. */
   'hasAttached',
   /** "Enchanted by an Aura you control" (CR 303.4e, D-647): the engine's `ObjectFilter.enchantedByYou`. */
@@ -3906,6 +3936,8 @@ export const SELECTOR_KINDS = [
   'named',
   /** "For each opponent, create two 3/3 tokens that attack that opponent this turn if able" (CR 111.2, 508.1d, D-652): the engine's `createToken.forEachOpponent`. */
   'tokensPerOpponent',
+  /** "For each other attacking creature you control, create a token that's a copy of that Aura attached to that creature" (CR 303.4f, 111.2; Three Dog, Galaxy News DJ): the engine's `createToken.attachToEach`. */
+  'tokenAttachToEach',
   /** "Until end of turn, you don't lose this mana as steps and phases end" (CR 500.5, 106.4, D-650): the engine's `staysUntilEndOfTurn` of a fixed `addMana` production. */
   'manaStays',
   /** "Until end of combat, you don't lose this mana as steps and phases end" (CR 702.189a, 500.5a): the engine's `staysUntilEndOfCombat` of a fixed `addMana` production. */
@@ -4199,6 +4231,8 @@ export const SELECTOR_KINDS = [
   'powerParity',
   /** "Creatures with mana value of that quality" (Twins of Discord, issue 115, CR 202.3): the engine's `ObjectFilter.manaValueParity`. */
   'manaValueParity',
+  /** "An artifact card with mana cost {0} or {1}" (Urza's Saga, CR 202.1, 107.4a): the engine's `ObjectFilter.manaCostOneOf`. */
+  'manaCostOneOf',
   /** "With mana value X" (CR 202.3, D-139): the engine's `ObjectFilter.manaValueX`. */
   'manaValueX',
   /** "With mana value X" in the reflexive ability of "you may pay {X}" (CR 107.3f, 603.12): the engine's `ObjectFilter.manaValueTriggerAmount`. */
@@ -4223,6 +4257,8 @@ export const SELECTOR_KINDS = [
   'countersAtLeast',
   /** "Another target permanent card" besides the card the creature that died became (CR 400.7, 603.10a, 109.1): the engine's `ObjectFilter.notTriggerCard`. */
   'notTriggerCard',
+  /** "Each Aura and Equipment attached to this creature other than [the Aura that gave the ability]" (CR 113.6, 613.1f, Animal Friend): the engine's `ObjectFilter.notGranter`. */
+  'notGranter',
   /** "Target commander" (CR 903.3, D-145): the engine's `ObjectFilter.commander`. */
   'commander',
   /** "Each noncommander creature" (CR 903.3, Subjugate the Hobbits): the engine's `ObjectFilter.notCommander`. */
@@ -4377,6 +4413,8 @@ export const CONDITION_KINDS = [
   'powerAtMostAmount',
   /** "If a creature card was discarded this way" (CR 608.2c, D-210): the engine's `thisWayAtLeast`. */
   'thisWayAtLeast',
+  /** "If you discarded the card with the greatest mana value among those cards or tied for greatest" (Cait, Cage Brawler; CR 202.3, 608.2c): the engine's `youDiscardedGreatestThisWay`. */
+  'youDiscardedGreatestThisWay',
   /** "If you control the artifact with the greatest mana value or tied for the greatest" (D-139): the engine's `controlsGreatest`. */
   'controlsGreatest',
   /** "If it's your main phase" (CR 505.1, D-187): the engine's `yourMainPhase`. */
@@ -4833,7 +4871,7 @@ export const TOKEN_KINDS = [
   'attacking',
   /** "Create a white Aura enchantment token ... attached to target creature" (CR 303.4f, 111.2): the engine's `createToken.attachTo`. */
   'attached',
-  /** "For each of up to X target creatures, create a ... Aura token ... attached to that creature" (Smoke Spirits' Aid, CR 608.2c): the engine's `createToken.attachToEach`. */
+  /** "For each of up to X target creatures, create a ... Aura token ... attached to that creature" (Smoke Spirits' Aid, CR 608.2c): the engine's `createToken.attachToEachTarget`. */
   'attachedEach',
   /** "Create a 2/2 ... token. When that token leaves the battlefield, put the exiled card into your hand." (CR 603.7, 603.7c): the engine's `createToken.exiledToHandWhenLeaves`. */
   'leavesReturnsExiled',
@@ -4918,7 +4956,7 @@ export const AMOUNT_KINDS = [
   'linkedExileManaValue',
   /** "The greatest mana value among artifacts you control" (CR 202.3, 613.4c): the engine's `greatestManaValueAmong`, a static ability's +X/+0. */
   'greatestManaValueAmong',
-  /** "The number of +1/+1 counters on lands you control" (CR 122.1, 604.3): the engine's `countersAmong`, a characteristic-defining ability's amount. */
+  /** "The number of +1/+1 counters on lands you control" (CR 122.1, 604.3): the engine's `countersAmong`, a characteristic-defining ability's amount or a static ability's +N/+N. */
   'countersAmong',
   /** "The number of card types among cards in your graveyard" (CR 205.2a, D-518): the engine's `cardTypesAmong`. */
   'cardTypesAmong',
@@ -5496,6 +5534,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   lookAndSplit: true,
   revealAndSeparate: true,
   putFromHandOnTop: true,
+  payLifeOrPutOnTop: true,
   putFromGraveyardOnTop: true,
   putFromHandOnBottom: true,
   cantAttackPlaneswalkers: true,
@@ -5507,6 +5546,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   createToken: true,
   search: true,
   attach: true,
+  attachChosen: true,
   unattach: true,
   attachToRandomOpponent: true,
   attachToPlayer: true,
@@ -5564,6 +5604,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   coinFlipPerOpponent: true,
   repeat: true,
   forEachCreatedToken: true,
+  forEachObject: true,
   forEachCounterKind: true,
   chooseCounterKind: true,
   delayedCast: true,
@@ -5808,6 +5849,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   dealtDamageNoncombat: true,
   dealtDamageExcess: true,
   dealtDamageFirstTime: true,
+  discardedFirstTime: true,
 };
 const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   flying: true,

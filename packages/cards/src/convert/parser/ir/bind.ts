@@ -740,8 +740,17 @@ class Binder {
     }
     if (condition === undefined || test?.kind !== 'objectMatches') return condition;
     // "When ~ dies, if it was a creature, ..." (Enduring Tenacity): "it" is the card itself, which the lowering reads as `thisMatches`, not a permanent the event is about.
-    if (trigger.subject?.det === 'self') return condition;
+    // "Whenever ~ or another creature you control dies, if it was enchanted or equipped, ..." (Cass, Hand of Vengeance, CR 603.2c): one ability per subject, and "it" is the subject
+    // of the event that happened, this permanent or the other one, as it last was (`triggerSubject`), so a trigger with alternatives binds it to the event.
+    const forEither = trigger.alternatives !== undefined && trigger.alternatives.length > 0;
+    if (trigger.subject?.det === 'self' && !forEither) return condition;
     const who = this.noun(test.who);
+    if (forEither && who.det === 'anaphor' && /^it$/iu.test(who.filter.raw)) {
+      return {
+        ...condition,
+        test: { ...test, who: { ...who, det: 'triggerSubject', ref: 'trig' } },
+      };
+    }
     const hostLeft =
       (trigger.event === 'dies' || trigger.event === 'leavesBattlefield') &&
       (trigger.subject?.det === 'enchanted' || trigger.subject?.det === 'equipped');

@@ -54,6 +54,57 @@ export const EFFECT_GAINS_TRIGGERED_ABILITY_PERMANENTLY = defineRule<Clauses>({
   ),
 });
 
+/** A quoted activated or mana ability: a triggered one is `effect.gains-triggered-ability-permanently`'s. */
+const ACTIVATED_QUOTE: Parser<IrQuotedAbility> = (ctx, pos) => {
+  const read = readQuotedAbility(ctx, pos, { mana: true });
+  if (!read.ok) return read;
+  return read.value.ability.kind === 'activated' ? read : fail(ctx, pos);
+};
+
+const ACTIVATED_ID = 'effect.gains-activated-ability-permanently';
+
+/**
+ * `effect.gains-activated-ability-permanently`: "~ gains \"{T}: Add {C}.\"", "~ gains \"{2}, {T}: Create a 0/0 colorless Construct artifact creature token with '~ gets +1/+1 for each
+ * artifact you control.'\"" (Urza's Saga chapters I and II; CR 611.2a, 613.1f, 602.1, 605.1a: an effect of a resolving ability with no duration lasts for the rest of the game, and the
+ * permanent has the ability as its own, read in layer 6). The subject is the permanent with the ability ("~"); the words in quotes are one activated or mana ability. The
+ * engine's `grantAbility` with the duration `permanent`. Not read: a duration, a keyword with it, "it" (the rule of a returned card reads its mana ability) or a target or a group as the subject,
+ * a triggered ability (the other rule), a static one, "has", two abilities.
+ */
+export const EFFECT_GAINS_ACTIVATED_ABILITY_PERMANENTLY = defineRule<Clauses>({
+  id: ACTIVATED_ID,
+  family: 'effect',
+  leading: ['~'],
+  cites: [
+    'CR 611.2a (Continuous Effects)',
+    'CR 613.1f (Interaction of Continuous Effects)',
+    'CR 602.1 (Activating Activated Abilities)',
+    'CR 605.1a (Mana Abilities)',
+  ],
+  examples: [
+    '~ gains "{T}: Add {C}."',
+    '~ gains "{T}: Add {G}."',
+    '~ gains "{1}, {T}: Draw a card."',
+    '~ gains "{2}, {T}: Create a 0/0 colorless Construct artifact creature token with \'~ gets +1/+1 for each artifact you control.\'"',
+  ],
+  rejects: [
+    '~ gains "{T}: Add {C}." until end of turn',
+    '~ gains flying and "{T}: Add {C}."',
+    '~ gains "When ~ dies, draw a card."',
+    '~ gains "{T}: Add {C}',
+    '~ gains flying',
+    '~ has "{T}: Add {C}."',
+    'it gains "{1}, {T}: Draw a card."',
+    'they gain "{T}: Add {C}."',
+    'target creature gains "{T}: Add {C}."',
+    '~ gains "{T}: Add {C}." and "{1}, {T}: Draw a card."',
+  ],
+  parse: single(
+    ACTIVATED_ID,
+    sequence(family<IrNoun>('noun', { only: ['noun.self'] }), literal(' gains '), ACTIVATED_QUOTE),
+    ([objects, , ability]) => ({ verb: 'grantAbilityPermanently', args: { objects, ability } }),
+  ),
+});
+
 /** A quoted static ability that says only "~ can't be sacrificed" (no period inside the quotes, as Stilt-Man writes it). */
 const CANT_BE_SACRIFICED_QUOTE: Parser<IrQuotedAbility> = (ctx, pos) => {
   const read = readQuotedAbility(ctx, pos, { mana: false, statics: true, unpunctuated: true });
@@ -237,6 +288,7 @@ export const EFFECT_LEAD_GRANTS_IT_TRIGGERED_ABILITY = defineRule<Clauses>({
 
 export const GRANT_PERMANENTLY_EFFECT_RULES = [
   EFFECT_GAINS_TRIGGERED_ABILITY_PERMANENTLY,
+  EFFECT_GAINS_ACTIVATED_ABILITY_PERMANENTLY,
   EFFECT_LEAD_GRANTS_IT_TRIGGERED_ABILITY,
   EFFECT_GAINS_CANT_BE_SACRIFICED,
   EFFECT_RETURN_EXILED_CARD_TAPPED,

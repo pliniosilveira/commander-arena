@@ -67,6 +67,8 @@ const STATIC_CONDITIONS = [
   // Issue 139 (Virtue and Valor): "enchanted permanent is a creature", "~ is enchanted by exactly one Aura".
   'condition.host-is-creature',
   'condition.this-enchanted-by-count',
+  // Brass Knuckles (CR 301.5): "two or more Equipment are attached to it".
+  'condition.equipment-attached-to-it',
   'condition.this-entered-this-turn',
   // Fleecemane Lion (CR 701.37b): "~ is monstrous".
   'condition.this-monstrous',
@@ -81,7 +83,7 @@ const STATIC_CONDITIONS = [
   // Arixmethes, Slumbering Isle: "~ has a slumber counter on it", a plain test of the layer 4 effect that makes it a land.
   'condition.this-has-counter',
   // Orochi Merge-Keeper (CR 700.9): "~ is modified"; Kosei, Penitent Warlord: "~ is enchanted, equipped, and has a counter on it".
-  'condition.this-modified',
+  'condition.its-modified',
   'condition.this-enchanted-equipped-counter',
   // Primordial Hydra: "~ has ten or more +1/+1 counters on it".
   'condition.this-has-counter-count',
@@ -641,7 +643,7 @@ export const STATIC_CONDITIONAL_PREFIX = defineRule<IrStatic>({
       // Fleecemane Lion: after "As long as ~ is monstrous", "it" is ~.
       condition?.rule === 'condition.this-monstrous' ||
       condition?.rule === 'condition.this-renowned' ||
-      condition?.rule === 'condition.this-modified' ||
+      condition?.rule === 'condition.its-modified' ||
       condition?.rule === 'condition.this-enchanted-equipped-counter' ||
       // Beast, Erudite Aerialist: after "As long as you've put one or more +1/+1 counters on ~ this turn", "he" (or "it") is ~.
       condition?.rule === 'condition.you-put-counters-on-self-this-turn' ||

@@ -1,17 +1,8 @@
 {
   "name": "Sylvan Library",
   "group": "training",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "At the beginning of your draw step, you may draw two additional cards. If you do, choose two cards in your hand drawn this turn. For each of those cards, pay 4 life or put the card on top of your library.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "noun.target-permanent"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "0d933d56"
+  "ast": "83d492fc"
 }

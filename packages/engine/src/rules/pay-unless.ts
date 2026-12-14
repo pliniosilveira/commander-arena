@@ -332,6 +332,9 @@ export function runCounterUnlessPays(
         cost: instruction.cost,
         purpose: purposeOf(instruction),
         ...(instruction.kind === 'counterUnlessPays' ? { subject: instruction.object } : {}),
+        ...(instruction.kind === 'unlessPays' && instruction.subject !== undefined
+          ? { subject: instruction.subject }
+          : {}),
         ...upkeepField(instruction),
       },
     };
@@ -440,6 +443,8 @@ export interface UnlessAnswer {
   readonly state: GameState;
   readonly events: GameEvent[];
   readonly queue: readonly Instruction[];
+  /** The permanents the payment sacrificed, which the effect after the payment reads as `sacrificed` (CR 701.21a, 603.12; Three Dog, Galaxy News DJ). */
+  readonly sacrificed?: readonly ObjectId[];
 }
 
 /**
@@ -492,6 +497,7 @@ export function acceptUnless(
     events.push(...paid.events);
   }
   const rest = res.queue.slice(1);
+  let sacrificed: readonly ObjectId[] = [];
   // CR 701.68a (Ward—Blight 2): with several creatures that can take the counters the payer chooses one (stage 'blight'); with one the engine chooses it.
   const blight = blightOf(head.cost);
   if (blight > 0) {
@@ -530,12 +536,18 @@ export function acceptUnless(
     }
     next = gone.state;
     events.push(...gone.events);
+    sacrificed = legal;
   }
   // CR 608.2d (Ulamog's Nullifier): with exactly as many cards of exile as are asked for they all go to their owners' graveyards, with more the payer chooses (stage 'putExile').
   const exiled = opponentExileOf(next, payer, res.source, head.cost);
   if (exiled !== null) {
     if (exiled.legal.length > exiled.count) {
-      return { state: next, events, queue: [{ ...head, stage: 'putExile' }, ...rest] };
+      return {
+        state: next,
+        events,
+        queue: [{ ...head, stage: 'putExile' }, ...rest],
+        ...(sacrificed.length === 0 ? {} : { sacrificed }),
+      };
     }
     const moved = linkedExileToGraveyard(next, exiled.legal);
     if (moved !== null) {
@@ -546,7 +558,12 @@ export function acceptUnless(
   const discard = discardOf(head.cost);
   const hand = getSeat(next, payer).hand;
   if (discard > 0 && hand.length > discard) {
-    return { state: next, events, queue: [{ ...head, stage: 'discard' }, ...rest] };
+    return {
+      state: next,
+      events,
+      queue: [{ ...head, stage: 'discard' }, ...rest],
+      ...(sacrificed.length === 0 ? {} : { sacrificed }),
+    };
   }
   if (discard > 0) {
     const moved = discardObjects(next, payer, hand);
@@ -555,7 +572,12 @@ export function acceptUnless(
       events.push(...moved.events);
     }
   }
-  return { state: next, events, queue: afterDiscard(head, rest) };
+  return {
+    state: next,
+    events,
+    queue: afterDiscard(head, rest),
+    ...(sacrificed.length === 0 ? {} : { sacrificed }),
+  };
 }
 
 /**
@@ -689,6 +711,7 @@ export function sacrificeUnless(
     state: gone.state,
     events: gone.events,
     queue: afterDiscard(head, res.queue.slice(1)),
+    sacrificed: chosen,
   };
 }
 

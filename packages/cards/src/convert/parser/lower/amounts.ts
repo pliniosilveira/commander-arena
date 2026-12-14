@@ -542,8 +542,20 @@ export function lowerAmount(
       };
     }
     case 'countersOnGroup':
-      // The counters of a kind on a group are read by a characteristic-defining ability only (`lowerDefinedPt`); an instruction that counts them is not read (honest: unsupported).
-      return { ok: false, needs: [], at: amount.span, rule };
+      // "for each +1/+1 counter among other creatures you control" (Ascendant Acolyte, CR 122.1, 614.12): the counters of one kind on the objects a group names, added together, as the
+      // engine's `aggregate` of the stat `counters` with that kind. A characteristic-defining ability reads it through `lowerDefinedPt` (Moira Brown) instead.
+      return lowerAmount(
+        {
+          kind: 'aggregate',
+          how: 'total',
+          stat: 'counters',
+          counter: amount.counter,
+          of: amount.of,
+          span: amount.span,
+        },
+        ctx,
+        rule,
+      );
     case 'attackersGreatestPower': {
       // CR 508.1, 603.2: the creatures the attack declaration of an `attackBatch` trigger held, read as the ability resolves; `validateCard` refuses it in any other ability.
       const blocked = needs('attackersGreatestPower');
@@ -1308,6 +1320,14 @@ export function lowerAmount(
         return { ok: false, needs: [], at: amount.span, rule };
       return { ok: true, value: { kind: 'movedCount' }, rule };
     }
+    case 'sharingManaValueRevealed': {
+      // CR 202.3, 608.2c (Vault 21: House Gambit): the cards a reveal from the hand before it named (`moved`) that share a mana value with another of them.
+      const blocked = needs('movedCount');
+      if (blocked !== null) return blocked;
+      if (ctx.lastEffectKind !== 'handCards')
+        return { ok: false, needs: [], at: amount.span, rule };
+      return { ok: true, value: { kind: 'movedCount', sharingManaValue: true }, rule };
+    }
     case 'exiledOfChosenColor': {
       // CR 608.2c, 105.1 (Oona): the cards of the chosen color among those the exile before it moved (`moved`).
       const blocked = needs('movedCount');
@@ -1582,6 +1602,17 @@ export function lowerStaticPtStep(
     return filter.ok
       ? { ok: true, value: { kind: 'colorsAmong', filter: filter.value }, rule }
       : filter;
+  }
+  // CR 122.1, 613.4c (Moira Brown, Guide Author): "+1/+1 for each quest counter among permanents you control", the engine's `countersAmong`, which follows the board and the counters
+  // (no layer 7 value, CR 613.8); a step other than 1 is not a multiple the engine reads.
+  if (count.kind === 'countersOnGroup') {
+    if (step !== 1) return { ok: false, needs: [], at: count.span, rule };
+    const defined = lowerDefinedPt(count, ctx, rule);
+    return defined.ok && typeof defined.value === 'object' && defined.value.kind === 'countersAmong'
+      ? { ok: true, value: defined.value, rule }
+      : defined.ok
+        ? { ok: false, needs: [], at: count.span, rule }
+        : defined;
   }
   // CR 119.1, 903.7 (Anya, Merciless Angel): "+3/+3 for each opponent whose life total is less than half their starting life total": the engine's
   // `opponentsBelowHalfStartingLife`, which follows each change of life; the step is the factor.

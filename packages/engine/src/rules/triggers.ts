@@ -2339,6 +2339,31 @@ function firstGraveyardEntryOfTurn(
     );
 }
 
+/**
+ * Whether no card the filter of `trigger` names was discarded by `seat` before these events this turn (CR 603.2c, 701.9a: "for the first time each turn"). `state` already holds
+ * every discard of these events (`TurnLog.discards`), so the earlier ones are the log less the `discarded` events. Only card types are kept for an earlier card, which is all a
+ * filter of this trigger reads (`validateCard`).
+ */
+function firstDiscardOfTurn(
+  state: GameState,
+  trigger: Extract<Trigger, { kind: 'discarded' }>,
+  events: readonly GameEvent[],
+  seat: SeatId,
+): boolean {
+  const inEvents = events.filter((e) => e.kind === 'discarded').length;
+  const log = state.turnLog.discards ?? [];
+  const types = trigger.filter?.types;
+  const notTypes = trigger.filter?.notTypes;
+  return !log
+    .slice(0, Math.max(0, log.length - inEvents))
+    .some(
+      (entry) =>
+        entry.seat === seat &&
+        (types === undefined || types.every((t) => entry.types?.includes(t) === true)) &&
+        (notTypes === undefined || !notTypes.some((t) => entry.types?.includes(t) === true)),
+    );
+}
+
 /** The cards (as the objects they became) that left the graveyard of `seat` for another zone in these events (CR 400.7, 603.2c; D-232). */
 function cardsThatLeftGraveyard(
   state: GameState,
@@ -2543,6 +2568,13 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
             ability.trigger.kind === 'putIntoGraveyard' &&
             ability.trigger.firstTimeEachTurn === true &&
             !firstGraveyardEntryOfTurn(state, ability.trigger, events, trigController)
+          ) {
+            continue;
+          }
+          if (
+            ability.trigger.kind === 'discarded' &&
+            ability.trigger.firstTimeEachTurn === true &&
+            !firstDiscardOfTurn(state, ability.trigger, events, trigController)
           ) {
             continue;
           }

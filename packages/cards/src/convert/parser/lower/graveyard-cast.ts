@@ -218,6 +218,51 @@ export const MAY_CAST_ADVENTURE: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Players can't cast creature or planeswalker spells until the end of your next turn" (Single Combat, CR 101.2, 611.2a, 500.1): the engine's `playerCantCastSpells` of each player with
+ * the card types of the spells and the duration `untilEndOfYourNextTurn`.
+ */
+export const PLAYERS_CANT_CAST_TYPES_UNTIL_END_OF_YOUR_NEXT_TURN: Lowering<IrClause, Effects> = {
+  head: 'playersCantCastTypesUntilEndOfYourNextTurn',
+  id: 'lower.players-cant-cast-types-until-end-of-your-next-turn',
+  needs: ['effect:playerCantCastSpells'],
+  lower(clause) {
+    const blocked = missingFeatures(['effect:playerCantCastSpells']);
+    if (blocked.length > 0)
+      return { ok: false, needs: blocked, at: clause.span, rule: clause.rule };
+    const what = clause.args.what;
+    if (what?.kind !== 'typeList' || what.cardTypes === undefined) return failure(clause);
+    const spellTypes = what.cardTypes.flatMap((t) => {
+      const known = CAST_TYPES.find((k) => k === t);
+      return known === undefined ? [] : [known];
+    });
+    if (spellTypes.length === 0 || spellTypes.length !== what.cardTypes.length) {
+      return failure(clause);
+    }
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'playerCantCastSpells',
+          player: { kind: 'eachPlayer' },
+          duration: 'untilEndOfYourNextTurn',
+          spellTypes,
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+const CAST_TYPES = [
+  'creature',
+  'planeswalker',
+  'artifact',
+  'enchantment',
+  'instant',
+  'sorcery',
+] as const;
+
 export const GRAVEYARD_CAST_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   CAST_THAT_CARD,
   CAST_DISCARDED_FROM_GRAVEYARD,
@@ -227,4 +272,5 @@ export const GRAVEYARD_CAST_LOWERINGS: readonly Lowering<IrClause, Effects>[] = 
   CANT_CAST_ADDITIONAL_SPELLS,
   OPPONENTS_CANT_CAST_SPELLS_THIS_TURN,
   CANT_CAST_UNTIL_YOUR_NEXT_TURN,
+  PLAYERS_CANT_CAST_TYPES_UNTIL_END_OF_YOUR_NEXT_TURN,
 ];

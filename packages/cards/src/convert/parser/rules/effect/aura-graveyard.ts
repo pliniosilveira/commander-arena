@@ -218,10 +218,51 @@ export const EFFECT_IT_BECOMES_AURA_WITH_ENCHANT = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.for-each-attachment-attach-to-creature`: "For each Aura and Equipment you control, you may attach it to a creature you control." (Inventory Management; CR 608.2c, 701.3a,
+ * 303.4b, 301.5c): the controller goes through the Auras and Equipment they control as the instruction comes up, one after the other, and may choose a creature they control for each
+ * and attach it there (an Aura only to what it could enchant; one that cannot be attached stays). The engine's `forEachObject` of a choice of a creature and an `attach`. Not read: another
+ * kind of permanent ("each Equipment"), another controller, "target", another host than a creature you control, no "may", "each Aura and each Equipment", another sentence or a second
+ * instruction after it.
+ */
+export const EFFECT_FOR_EACH_ATTACHMENT_ATTACH_TO_CREATURE = defineRule<Clauses>({
+  id: 'effect.for-each-attachment-attach-to-creature',
+  family: 'effect',
+  leading: ['for'],
+  cites: [
+    'CR 608.2c (Resolving Spells and Abilities)',
+    'CR 701.3a (Attach)',
+    'CR 303.4b (Auras)',
+    'CR 301.5c (Artifacts)',
+  ],
+  examples: [
+    'for each Aura and Equipment you control, you may attach it to a creature you control',
+  ],
+  rejects: [
+    'for each Equipment you control, you may attach it to a creature you control',
+    'for each Aura you control, you may attach it to a creature you control',
+    'for each Aura and Equipment you control, attach it to a creature you control',
+    'for each Aura and Equipment you control, you may attach it to target creature you control',
+    'for each Aura and Equipment you control, you may attach it to a creature',
+    'for each Aura and Equipment you control, you may attach it to a creature an opponent controls',
+    'for each Aura and Equipment, you may attach it to a creature you control',
+    'for each Aura and Equipment you control, you may attach it to a creature you control and draw a card',
+    'you may attach it to a creature you control',
+  ],
+  parse: single(
+    'effect.for-each-attachment-attach-to-creature',
+    pattern(
+      /for each Aura and Equipment you control, you may attach it to a creature you control(?![\p{L}\p{N}])(?!\s*(?:,|and\b|then\b))/iu,
+    ),
+    () => ({ verb: 'forEachAttachmentAttach', args: {} }),
+  ),
+});
+
 export const AURA_GRAVEYARD_EFFECT_RULES = [
   EFFECT_IT_BECOMES_AURA_WITH_ENCHANT,
   EFFECT_AURA_SWAPS_ENCHANT,
   EFFECT_RETURN_ENCHANTED_CARD_ATTACH,
   EFFECT_CONTROLLER_SACRIFICES_LINKED,
   EFFECT_EXILE_PUT_WITH_SELF,
+  EFFECT_FOR_EACH_ATTACHMENT_ATTACH_TO_CREATURE,
 ].map(quietly);

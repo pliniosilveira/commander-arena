@@ -222,6 +222,8 @@ const TURN_CONDITIONS = [
   'condition.no-spell-cast-this-turn',
   // Issue 144 (Great Train Heist): "If it's your combat phase, there is an additional combat phase after this phase." (CR 506.1, 500.8).
   'condition.your-combat-phase',
+  // Grim Reaper's Sprint: "If it's your main phase, there is an additional combat phase after this phase." (CR 505.1, 500.8).
+  'condition.your-main-phase',
   // Merciful Mandate: "If it's a combat phase, you may end the combat phase." (CR 506.1, 724.2).
   'condition.a-combat-phase',
   // Limit Break deck, group 4 (Tifa, Martial Artist): "If it's the first combat phase of your turn, there is an additional combat phase after this phase."
@@ -482,8 +484,12 @@ const TRAILING_CONDITIONS = [
   'condition.it-was-attacking',
   // Deathbringer Liege: "you may destroy target creature if it's tapped" (CR 608.2c); `trailingTapped` below turns it into a test of the object "it" names.
   'condition.this-tapped',
+  // Cait, Cage Brawler (CR 202.3, 608.2c): "put two +1/+1 counters on ~ if you discarded the card with the greatest mana value among those cards or tied for greatest", after a discard.
+  'condition.discarded-greatest-this-way',
   // Cryptic Pursuit: "exile it if it's an instant or sorcery card" (CR 608.2c): the test of the object "it" names, as `trailingTapped` makes the tapped test.
   'condition.it-matches',
+  // Pyroblast (CR 608.2c): "counter target spell if it's blue".
+  'condition.it-is-color',
   // Marcus, Mutant Mayor: "draw a card if that creature has a +1/+1 counter on it" (CR 122.1, 608.2c): the test of the creature the trigger is about.
   'condition.object-has-counter',
   // Selvala, Heart of the Wilds: "its controller may draw a card if its power is greater than each other creature's power" (CR 608.2c).
@@ -788,10 +794,16 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
       whose: 'each' as const,
     })),
     // Vanish into Memory (CR 603.7, 603.7c): the controller's next upkeep.
-    map(literal('at the beginning of your next upkeep, '), () => ({
-      step: 'upkeep' as const,
-      whose: 'you' as const,
-    })),
+    // Pact of Negation (CR 603.7, 118.12a): "At the beginning of your next upkeep, pay {3}{U}{U}. If you don't, you lose the game." is one instruction of its own (`effect.delayed-pay-or-lose`), not a delayed "pay".
+    (ctx, pos) =>
+      /^at the beginning of your next upkeep, pay (?:\{[^}]+\})+\. if you don['’]t, you lose the game/iu.test(
+        ctx.text.slice(pos),
+      )
+        ? fail(ctx, pos)
+        : map(literal('at the beginning of your next upkeep, '), () => ({
+            step: 'upkeep' as const,
+            whose: 'you' as const,
+          }))(ctx, pos),
     // The Eagles Are Coming! (CR 603.7, 603.7a): the next upkeep of whoever's turn it is.
     map(literal('at the beginning of the next upkeep, '), () => ({
       step: 'upkeep' as const,
@@ -1085,6 +1097,7 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
     let condition: IrCondition | undefined;
     let reflexive = false;
     let reflexiveThey = false;
+    let reflexiveSacrificed = false;
     let afterDiscard: IrSentence['afterDiscard'];
     let afterExile = false;
     let afterEnters = false;
@@ -1162,10 +1175,16 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
         literal('when you pay this cost one or more times, '),
         // Yes Man, Personal Securitron (CR 603.12): "Target opponent gains control of ~. When they do, ...": the reflexive ability of what the player named before it did.
         map(literal('when they do, '), () => 'when they do, '),
+        // Three Dog, Galaxy News DJ (CR 603.12): "you may pay {2} and sacrifice an Aura attached to ~. When you sacrifice an Aura this way, ...": the reflexive ability of the sacrifice the payment made.
+        map(
+          literal('when you sacrifice an aura this way, '),
+          () => 'when you sacrifice an aura this way, ',
+        ),
       )(ctx, start);
       if (lead.ok) {
         reflexive = true;
         if (lead.value === 'when they do, ') reflexiveThey = true;
+        if (lead.value === 'when you sacrifice an aura this way, ') reflexiveSacrificed = true;
         at = lead.pos;
       }
     }
@@ -1347,7 +1366,11 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
         afterReveal === undefined &&
         !afterDraw &&
         afterCounters === undefined
-          ? { reflexive: true as const, ...(reflexiveThey ? { reflexiveBy: 'they' as const } : {}) }
+          ? {
+              reflexive: true as const,
+              ...(reflexiveThey ? { reflexiveBy: 'they' as const } : {}),
+              ...(reflexiveSacrificed ? { reflexiveBy: 'sacrificedAura' as const } : {}),
+            }
           : {}),
         ...(afterReveal === undefined ? {} : { afterReveal }),
         ...(afterDraw ? { afterDraw: true as const } : {}),

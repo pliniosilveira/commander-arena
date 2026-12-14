@@ -2173,7 +2173,8 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       return entry({ kind: 'entersWithCounters', counter: counter.name, count: counted.value });
     }
     // "where X is the total toughness of other creatures you control" (Towering Titan, CR 614.12, 208.1): the total or greatest of a stat over a group, read as it enters.
-    if (count?.kind === 'aggregate') {
+    // "for each +1/+1 counter among other creatures you control" (Ascendant Acolyte, CR 122.1, 614.12): the counters of one kind on a group, read as it enters, as the engine's `aggregate`.
+    if (count?.kind === 'aggregate' || count?.kind === 'countersOnGroup') {
       const blocked = gate(ability, [
         'ability:replacement',
         'replacement:entersWithCounters',

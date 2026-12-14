@@ -157,6 +157,9 @@ export const TRIGGER_DISCARDED = defineRule<IrTrigger>({
     'you discard one or more creature cards',
     'an opponent discards one or more cards',
     'a player discards one or more land cards',
+    // Veronica, Dissident Scribe (CR 603.2c): the first batch of the turn.
+    'you discard one or more nonland cards for the first time each turn',
+    'you discard one or more cards for the first time each turn',
   ],
   rejects: [
     'you discard cards',
@@ -180,6 +183,9 @@ export const TRIGGER_DISCARDED = defineRule<IrTrigger>({
     'each opponent discards a card',
     'you discard two cards',
     'you discard a card or draw a card',
+    'you discard a nonland card for the first time each turn',
+    'you discard one or more nonland cards for the first time',
+    'you discard one or more nonland cards for the first time each turns',
   ],
   parse: (ctx, pos) => {
     const who = choice(
@@ -204,6 +210,10 @@ export const TRIGGER_DISCARDED = defineRule<IrTrigger>({
     const r = sequence(who, spanned(DISCARDED_CARD))(ctx, pos);
     if (!r.ok) return r;
     const [actor, card] = r.value;
+    // Veronica, Dissident Scribe: " for the first time each turn" ends the batch of "one or more cards" (CR 603.2c), and no other form.
+    const first = pattern(/ for the first time each turn(?![\p{L}\p{N}])/iu)(ctx, r.pos);
+    if (first.ok && !card.value.batch) return fail(ctx, pos);
+    const end = first.ok ? first.pos : r.pos;
     return {
       ok: true,
       value: {
@@ -213,11 +223,12 @@ export const TRIGGER_DISCARDED = defineRule<IrTrigger>({
         // The card discarded is what "that card" of the ability means (CR 701.9a): the engine's `triggerSubject`.
         subject: makeNoun('trigger.discarded', card.span, 'a', card.value.filter),
         ...(card.value.batch ? { batch: true as const } : {}),
+        ...(first.ok ? { firstEachTurn: true as const } : {}),
         args: {},
-        span: { start: pos, end: r.pos },
+        span: { start: pos, end },
         rule: 'trigger.discarded',
       },
-      pos: r.pos,
+      pos: end,
     };
   },
 });

@@ -494,6 +494,14 @@ export function matchesFilter(
       ? { fromLibrary: state.turnLog.graveyardedFromLibrary ?? [] }
       : {}),
     ...(filter.milledThisTurn === true ? { milled: state.turnLog.milled ?? [] } : {}),
+    // CR 121.1 (Sylvan Library): the cards the controller of the ability drew this turn.
+    ...(filter.drawnThisTurn === true
+      ? {
+          drawn: (state.turnLog.drawn ?? [])
+            .filter((d) => d.seat === ctx.controller)
+            .map((d) => d.object),
+        }
+      : {}),
     // CR 400.7: "that entered the battlefield under your control this turn" keeps the permanents that came in under the controller of the ability.
     ...(filter.enteredThisTurn === true || filter.notEnteredThisTurn === true
       ? {
@@ -599,6 +607,7 @@ function readsGame(f: ObjectFilter): boolean {
     f.discardedOrFromLibraryThisTurn === true ||
     f.putFromLibraryThisTurn === true ||
     f.milledThisTurn === true ||
+    f.drawnThisTurn === true ||
     f.enteredThisTurn === true ||
     f.notEnteredThisTurn === true ||
     f.dealtDamageThisTurn === true ||

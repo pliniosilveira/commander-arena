@@ -71,7 +71,7 @@ describe('"For each of up to X target creatures, create a red Aura enchantment t
       kind: 'createToken',
       count: 1,
       attachTo: { kind: 'target', id: 't1' },
-      attachToEach: true,
+      attachToEachTarget: true,
       token: {
         kind: 'custom',
         definition: {
@@ -96,7 +96,7 @@ describe('"For each of up to X target creatures, create a red Aura enchantment t
       'For each of up to X target creatures, create a red Aura enchantment token named Smoke Blessing attached to that creature. Those tokens have enchant creature.',
       'sorcery',
     ).spell;
-    expect(spell?.effect).toMatchObject({ kind: 'createToken', attachToEach: true });
+    expect(spell?.effect).toMatchObject({ kind: 'createToken', attachToEachTarget: true });
   });
 
   test('near misses are dropped, never half read', () => {

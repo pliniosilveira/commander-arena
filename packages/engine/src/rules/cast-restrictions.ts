@@ -191,7 +191,9 @@ export function castForbiddenByOpponentsPermanent(
   x = 0,
 ): boolean {
   // CR 101.2, 611.2a: "You can't cast additional spells this turn": an effect that lasts until end of turn, for every way of casting.
-  if (castIsLocked(state, seat)) return true;
+  if (castIsLocked(state, seat, spell === undefined ? undefined : derive(state, spell).types)) {
+    return true;
+  }
   // CR 101.2, 604.1 (D-282): "Your opponents can't cast spells with mana value 3 or less": a spell that a permanent of an opponent of the caster describes.
   if (spell !== undefined && forbiddenBySpellFilter(state, seat, spell, x)) return true;
   // CR 101.2, 604.1 (Deafening Silence): "Each player can't cast more than one noncreature spell each turn".

@@ -366,6 +366,8 @@ export function optionalSource(
  */
 export function optionalSubject(d: ConfirmOptionalDecision, index: Index): ObjectView | null {
   if (d.purpose !== undefined && d.purpose !== 'mayPay') return null;
+  // Sylvan Library (`payLifeOrPutOnTop`): "pay 4 life or put the card on top of your library" names the card each question is about.
+  if (d.purpose === 'mayPay' && d.subject !== undefined) return index.get(d.subject) ?? null;
   const id = index.get(d.source)?.triggerSubject;
   return id === undefined ? null : (index.get(id) ?? null);
 }
@@ -447,6 +449,15 @@ export function optionalAsk(d: ConfirmOptionalDecision, index: Index, seatCount 
     };
   }
   if (d.purpose === 'mayPay') {
+    // Sylvan Library (`payLifeOrPutOnTop`): the question names a card of the hand; declining puts it on top of the library.
+    const kept = d.subject === undefined ? undefined : index.get(d.subject);
+    if (kept !== undefined) {
+      return {
+        prompt: `${unlessCostAsk(d.cost ?? [])} to keep ${kept.name} in your hand? If you don't, put it on top of your library.`,
+        ...unlessButtons(d.cost ?? []),
+        cancellable: false,
+      };
+    }
     // Declining does nothing, and nothing is rewound by it: no Cancel (the engine refuses it).
     return {
       prompt: mayPayPrompt(d.cost ?? [], d, index),

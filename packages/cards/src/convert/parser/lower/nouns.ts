@@ -118,6 +118,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:power',
   'selector:toughness',
   'selector:manaValue',
+  'selector:manaCostOneOf',
   'selector:attackingYou',
   'selector:attackingOpponents',
   'selector:attackingTriggerAttacked',
@@ -213,6 +214,7 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:attachedTo',
   'selector:enchanted',
   'selector:equipped',
+  'selector:enchantedOrEquipped',
   'selector:hasAttached',
   'selector:enchantedByYou',
   'selector:enchantedByOther',
@@ -450,6 +452,8 @@ function lowerFilterAt(
   if (filter.countersAtLeast !== undefined) parts.push('selector:countersAtLeast');
   if (filter.commander !== undefined) parts.push('selector:commander');
   if (filter.notCommander === true) parts.push('selector:notCommander');
+  // CR 113.6 (Animal Friend): "other than ¤", the permanent that gives the quoted ability.
+  if (filter.notGranter === true) parts.push('selector:notGranter');
   if (filter.isSelf === true) parts.push('selector:isSource');
   // D-180 (stage P37): "that was put there from the battlefield this turn" (CR 700.4), a card of a graveyard (the engine reads it of the filter of
   // a target or an `each` selector, never of a member of a choice).
@@ -535,6 +539,11 @@ function lowerFilterAt(
   if (filter.firstOfTypeThisTurn === true) {
     if (inner) return bad([]);
     parts.push('selector:firstOfTypeThisTurn');
+  }
+  // Urza's Saga (CR 202.1): "with mana cost {0} or {1}", a characteristic of the card that no member of a choice carries.
+  if (filter.manaCostOneOf !== undefined) {
+    if (inner) return bad([]);
+    parts.push('selector:manaCostOneOf');
   }
   // Desecrate Reality (CR 202.3): "with an even mana value", a characteristic of the object that no member of a choice carries.
   if (filter.manaValueParity !== undefined) {
@@ -791,6 +800,11 @@ function lowerFilterAt(
     if (inner || (filter.zone !== undefined && filter.zone !== 'battlefield')) return bad([]);
     parts.push('selector:equipped');
   }
+  // CR 303.4, 301.5: "it was enchanted or equipped": an Aura or an Equipment is attached, read where the filter is matched against the game.
+  if (filter.enchantedOrEquipped === true) {
+    if (inner || (filter.zone !== undefined && filter.zone !== 'battlefield')) return bad([]);
+    parts.push('selector:enchantedOrEquipped');
+  }
   // CR 301.5, 303.4: "with a Communicator attached to them": a permanent of that subtype is attached, read where the filter is matched against the game.
   if (filter.hasAttached !== undefined) {
     if (inner || (filter.zone !== undefined && filter.zone !== 'battlefield')) return bad([]);
@@ -947,6 +961,7 @@ function lowerFilterAt(
         }),
     ...(filter.commander === undefined ? {} : { commander: filter.commander }),
     ...(filter.notCommander === true ? { notCommander: true as const } : {}),
+    ...(filter.notGranter === true ? { notGranter: { kind: 'granter' as const } } : {}),
     ...(filter.anyZone === true && inner ? { anyZone: true as const } : {}),
     ...(filter.isSelf === true ? { isSource: true as const } : {}),
     ...(filter.manaValueX === true ? { manaValueX: true as const } : {}),
@@ -994,6 +1009,7 @@ function lowerFilterAt(
       ? { dealtDamageBySourceThisTurn: true as const }
       : {}),
     ...(filter.manaValueParity === undefined ? {} : { manaValueParity: filter.manaValueParity }),
+    ...(filter.manaCostOneOf === undefined ? {} : { manaCostOneOf: filter.manaCostOneOf }),
     ...(filter.turnedFaceUpThisTurn === true ? { turnedFaceUpThisTurn: true as const } : {}),
     ...(filter.attackedThisTurn === true ? { attackedThisTurn: true as const } : {}),
     ...(filter.dealtDamageToYouThisTurn === true
@@ -1065,6 +1081,7 @@ function lowerFilterAt(
     ...(attachedTo === undefined ? {} : { attachedTo }),
     ...(filter.enchanted === undefined ? {} : { enchanted: filter.enchanted }),
     ...(filter.equipped === true ? { equipped: true as const } : {}),
+    ...(filter.enchantedOrEquipped === true ? { enchantedOrEquipped: true as const } : {}),
     ...(filter.hasAttached === undefined ? {} : { hasAttached: filter.hasAttached }),
     ...(filter.enchantedByYou === true ? { enchantedByYou: true as const } : {}),
     ...(filter.enchantedByOther === true ? { enchantedByOther: true as const } : {}),

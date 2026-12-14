@@ -166,6 +166,7 @@ import { SYNTHETIC_LAYOUT_LIST } from './synthetic-layouts';
 import { SYNTHETIC_LEVELER_LIST } from './synthetic-leveler';
 import { SYNTHETIC_LIBRARY_LIST } from './synthetic-library';
 import { SYNTHETIC_LIBRARY_ARTIFACTS_LIST } from './synthetic-library-artifacts';
+import { SYNTHETIC_LIBRARY_DRAW_LIST } from './synthetic-library-draw';
 import { SYNTHETIC_LIFE_COST_LIST } from './synthetic-life-cost';
 import { SYNTHETIC_LIFE_GAIN_LIST } from './synthetic-life-gain';
 import { SYNTHETIC_LIFE_LOST_GROUP_LIST } from './synthetic-life-lost-group';
@@ -516,6 +517,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_RESTRICTION_LIST,
   ...SYNTHETIC_REVEAL_DUEL_LIST,
   ...SYNTHETIC_REVEAL_PAY_LIFE_LIST,
+  ...SYNTHETIC_LIBRARY_DRAW_LIST,
   ...SYNTHETIC_COST_LIST,
   ...SYNTHETIC_CROSS_ZONE_LIST,
   ...SYNTHETIC_MANA_PLUS_LIST,

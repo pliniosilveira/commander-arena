@@ -327,9 +327,18 @@ function recordLki(
       ? [{ id, controller: controllerOf(state, attachment) }]
       : [];
   });
+  // CR 113.7a, 301.5, 603.10a: the Equipment attached to it now, for "if it was equipped".
+  const equipment = state.battlefield.flatMap((id) => {
+    const attachment = state.objects[id];
+    return attachment?.attachedTo === obj.id &&
+      derive(state, attachment).subtypes.includes('Equipment')
+      ? [{ id, controller: controllerOf(state, attachment) }]
+      : [];
+  });
   const info: LastKnownInfo = {
     ...(departedTogether === undefined ? {} : { departedTogether }),
     ...(auras.length === 0 ? {} : { auras }),
+    ...(equipment.length === 0 ? {} : { equipment }),
     ...(attachments.length === 0 ? {} : { attachments }),
     // CR 700.9, 113.7a (One with the Kami: "another modified creature you control dies"): whether it was modified, read while its counters and attachments are still there.
     ...(isModified(state, obj) ? { modified: true as const } : {}),

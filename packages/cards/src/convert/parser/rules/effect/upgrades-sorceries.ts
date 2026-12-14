@@ -118,7 +118,7 @@ const ID_AURAS = 'effect.for-each-target-create-aura-token';
 /**
  * `effect.for-each-target-create-aura-token`: "For each of up to X target creatures, create a red Aura enchantment token named Smoke Blessing attached to that creature. Those tokens have
  * enchant creature and \"...\"" (Smoke Spirits' Aid; CR 608.2c, 303.4f, 111.2, 702.5a: one Aura token is created for each target chosen, attached to it; the controller of the spell
- * owns them). The engine's `createToken` of the custom Aura token with `attachToEach` and a target slot of up to X creatures. The two sentences are kept together by the segmenter
+ * owns them). The engine's `createToken` of the custom Aura token with `attachToEachTarget` and a target slot of up to X creatures. The two sentences are kept together by the segmenter
  * (`segment-aura-tokens.ts`). Not read: a number of targets other than "up to X", something other than creatures, another place for the token than "that creature", a count other than one
  * token for each, "the token" for "those tokens", an enchant ability other than "enchant creature", more after it.
  */

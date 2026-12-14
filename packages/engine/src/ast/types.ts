@@ -651,6 +651,11 @@ export type Amount =
        * card that was exiled keeps its colors). The filter names no zone and no controller; `chosenColor` reads the color a `chooseColor` of the same resolution chose.
        */
       readonly filter?: ObjectFilter;
+      /**
+       * "For each of those cards that has the same mana value as another card revealed this way" (Vault 21: House Gambit, CR 202.3, 202.3e, 608.2c): only the objects `moved` names whose mana
+       * value is the mana value of another of them, each as it is now (an {X} in the cost counts as 0 outside the stack). Not with `filter`.
+       */
+      readonly sharingManaValue?: true;
     }
   /**
    * "For each of those cards that are still exiled" (D-151): the cards the effect before this one in the sequence that created the delayed trigger
@@ -1115,6 +1120,13 @@ export type StaticPtAmount =
    */
   | { readonly kind: 'colorsOfAffected' }
   /**
+   * "Equipped creature gets +1/+1 for each quest counter among permanents you control" (Moira Brown, Guide Author) and "~'s power is equal to the number of +1/+1 counters on lands you control"
+   * (Toph, the Blind Bandit; CR 122.1, 604.3, 208.2a, 613.4c): the counters of the kind `counter` (every kind when it is left out) on the battlefield permanents `filter` matches, added
+   * together, read each time the characteristics are worked out. The filter reads no power, toughness, combat, source power or keyword, and the permanents it matches are those after
+   * layers 1, 4 and 5 (counters belong to no layer, CR 613.8, so the count cannot loop). A characteristic-defining ability or a plain (+N/+N) modifier.
+   */
+  | { readonly kind: 'countersAmong'; readonly filter: ObjectFilter; readonly counter?: string }
+  /**
    * "Each creature you control gets +1/+1 for each +1/+1 counter on it" (Clamavus; CR 122.1, 613.4c, 611.3a): the counters of the kind `counter` on the creature this static ability
    * affects, each of them its own (left out: the counters of every kind on it added together). A count of counters is no layer 7 characteristic, so it cannot loop (CR 613.8), and it is
    * read each time the characteristics are worked out. Plain (+N/+N) only, in a `modifyPt` whose subject is a group of permanents, so "it" is each of them.
@@ -1183,12 +1195,8 @@ export type DefinedPtAmount =
    * actions, and a characteristic-defining ability sets the number as it is).
    */
   | { readonly kind: 'lifeTotalOf'; readonly player: { readonly kind: 'you' } }
-  /**
-   * "~'s power is equal to the number of +1/+1 counters on lands you control" (Toph, the Blind Bandit; CR 122.1, 604.3, 208.2a): the counters of the kind `counter` (every kind when it is
-   * left out) on the battlefield permanents `filter` matches, added together, read each time the characteristics are worked out. The filter reads no power, toughness, combat, source power
-   * or keyword, and the permanents it matches are those after layers 1, 4 and 5 (counters belong to no layer, CR 613.8, so the count cannot loop). A characteristic-defining ability only.
-   */
-  | { readonly kind: 'countersAmong'; readonly filter: ObjectFilter; readonly counter?: string }
+  /** "~'s power is equal to the number of +1/+1 counters on lands you control" (Toph, the Blind Bandit, CR 122.1, 604.3, 208.2a): see `StaticPtAmount`. */
+  | Extract<StaticPtAmount, { readonly kind: 'countersAmong' }>
   /**
    * "~'s power is equal to the greatest number noted for it this turn" (Bell Borca, Spectral Sergeant; CR 604.3, 208.2a): the greatest of the numbers the permanent's own
    * `notesExiledManaValue` ability noted this turn, 0 when it noted none (and anywhere but the battlefield, where nothing is noted). A characteristic-defining ability only.
@@ -1329,6 +1337,12 @@ export interface ObjectFilter {
    * object and does not count; refused in a static ability, as `putFromBattlefieldThisTurn` is.
    */
   readonly milledThisTurn?: true;
+  /**
+   * "Cards in your hand drawn this turn" (Sylvan Library; CR 121.1, 400.7): the card is in a hand and was drawn, this turn, by the controller of the ability that reads the filter (a card put
+   * into a hand another way was not drawn). Read from the turn log (`TurnLog.drawn`) where the filter is matched, so a card that left the hand and came back is a new object and does not
+   * count; only with `zone` `hand`, and refused in a static ability, as `putFromBattlefieldThisTurn` is.
+   */
+  readonly drawnThisTurn?: true;
   /**
    * "Spells you cast from anywhere other than your hand" (CR 601.2a, 601.2f, D-235): the spell on the stack was cast from a zone other than the hand (the graveyard, exile, the command
    * zone, the library). Read from the spell itself as it is cast, so only a spell is matched; in a cost reduction (`costReduction.spells`) it is read as the cost is determined.
@@ -1562,6 +1576,13 @@ export interface ObjectFilter {
    * a token that copies nothing, a face-down creature and an {X} on the battlefield count 0, CR 202.3b, 202.3e). An object with no mana value matches neither.
    */
   readonly manaValueParity?: 'odd' | 'even';
+  /**
+   * "An artifact card with mana cost {0} or {1}" (Urza's Saga, CR 202.1, 107.4a): the object's mana cost, symbol for symbol, is one of these (each a list of symbols as a card's
+   * `manaCost` writes them: `['0']`, `['1']`, `['1', 'G']`), in any order. A mana cost is not a mana value: an object with no mana cost (a land, a token that copies nothing, CR 202.1b)
+   * matches none of them, though its mana value is 0, so "mana cost {0}" and "mana value 0" differ. Read from the characteristics the object has now (a copy has the cost of what it
+   * copies); where the caller knows none (a spell's stack characteristics, a look-back) it fails closed. Never empty, and each list has at least one symbol.
+   */
+  readonly manaCostOneOf?: readonly (readonly string[])[];
   /** Only objects that are not this ability's source ("another creature"). */
   readonly other?: boolean;
   /**
@@ -1570,6 +1591,12 @@ export interface ObjectFilter {
    * the ability (which is no card in a graveyard). Only in the target filter or the `choose` filter of a trigger about a permanent (`validateCard`); where there is no such card nothing is left out.
    */
   readonly notTriggerCard?: true;
+  /**
+   * "for each Aura and Equipment attached to this creature other than Animal Friend" (Animal Friend, CR 113.6, 613.1f, 109.1): the permanent that gives the ability (`ObjectRef` `granter`) is
+   * not matched. Only inside the ability a static `grantAbility` gives, where the engine writes in the permanent that gives it (`rules/granter.ts`), as it does for every `granter`; elsewhere
+   * the card is refused (`validateCard`). A granter that has left the battlefield leaves nothing out.
+   */
+  readonly notGranter?: Extract<ObjectRef, { readonly kind: 'granter' }>;
   /**
    * "With a counter on it", "with a +1/+1 counter on it" (D-145, CR 122.1): the object has at least one counter of any kind (`true`) or of
    * the named kind (a counter named as the engine writes it: "+1/+1", "stun", "page"). Read from the object as it is, or as it last was
@@ -1755,6 +1782,12 @@ export interface ObjectFilter {
    * the attachments (the Aura's subtype through layers 1, 4 and 5). Only `true`; with `enchanted: false` it is a contradiction (`validateCard`).
    */
   readonly enchantedByYou?: true;
+  /**
+   * "A creature you control that's enchanted or equipped", "if it was enchanted or equipped" (Dogmeat, Ever Loyal; Cass, Hand of Vengeance; CR 303.4, 301.5, 603.10a): the permanent has at
+   * least one Aura or one Equipment attached to it, as it is or, once it has left the battlefield, as it last was (CR 113.7a). Read where the filter is matched against the game, as
+   * `enchanted` and `equipped` are, so a static ability's group cannot name it (`validateCard`). Only `true`; with `enchanted: false` or `equipped: false` it is a contradiction (`validateCard`).
+   */
+  readonly enchantedOrEquipped?: true;
   /**
    * "Enchant creature with another Aura attached to it" (Daybreak Coronet, CR 303.4a, 702.5a, 303.4d): the permanent has at least one Aura attached to it that is not the source of the
    * filter (the Aura whose enchant ability reads it, or the Aura spell). An Aura of any controller counts. Read from the attachments (the Aura's subtype through layers 1, 4 and 5)
@@ -2004,6 +2037,12 @@ export type AttachedTo =
    * only in an activated ability whose cost sacrifices something (`validateCard`).
    */
   | { readonly kind: 'sacrificedCost' }
+  /**
+   * "Aura cards that were attached to it", "Equipment that were attached to it" in a triggered ability about a permanent that left the battlefield (Cass, Hand of Vengeance, CR 113.7a,
+   * 603.10a, 301.5, 303.4): the object was attached to the permanent whose event caused the trigger as it left (its last-known information). An Aura is read in the graveyard it went
+   * to (the new object the Aura became, CR 400.7), an Equipment on the battlefield, where it stays unattached. Valid only in a triggered ability whose trigger is about a permanent.
+   */
+  | { readonly kind: 'triggerSubject' }
   | { readonly kind: 'matching'; readonly filter: ObjectFilter };
 
 /**
@@ -3357,7 +3396,7 @@ export type AlternativeCost =
        */
       readonly cost: readonly Cost[];
       /**
-       * `evoke` only (CR 702.74a, 118.9, 601.2b, 601.2h: "Evoke—Exile a red card from your hand"): besides the `cost` (mana, {0} when it has none) the caster exiles one other card
+       * `evoke` and `payMana` (Force of Negation: "If it's not your turn, you may exile a blue card from your hand rather than pay this spell's mana cost", CR 118.9; evoke: CR 702.74a, 601.2b, 601.2h, "Evoke—Exile a red card from your hand"): besides the `cost` (mana, {0} when it has none) the caster exiles one other card
        * from their hand that matches the filter, chosen as the spell is cast (`chooseCards`, purpose `additionalExile`). The cost can be paid only while such a card is in the hand; the
        * card cast is never that card (it is on the stack by then, CR 601.2a).
        */
@@ -3423,6 +3462,11 @@ export type AlternativeCost =
       readonly cost: readonly Cost[];
       /** The life paid as part of the cost (CR 118.4): a positive whole number. */
       readonly life: number;
+      /**
+       * Force of Will (CR 118.9, 118.3, 601.2b): "You may pay 1 life and exile a blue card from your hand rather than pay this spell's mana cost": besides the life, the caster exiles one
+       * other card from their hand that matches the filter, chosen as the spell is cast; the cost can be paid only while such a card is in the hand (never the spell itself).
+       */
+      readonly exileFromHand?: ObjectFilter;
       readonly condition?: Condition;
     }
   | {
@@ -4101,6 +4145,12 @@ export type Effect =
    * while it runs (so `attachTo` `moved` is that token). Valid only after a `createToken` in the same sequence (Goldwardens' Gambit: `effect` may be a `sequence`, each effect of it run with that token: "choose an Equipment you control, then attach it to the token").
    */
   | { readonly kind: 'forEachCreatedToken'; readonly effect: Effect }
+  /**
+   * "For each Aura and Equipment you control, you may attach it to a creature you control." (Inventory Management; CR 608.2c, 701.3a): the objects `objects` names are read as this
+   * instruction comes up (those on the battlefield, or in the zone the filter names), then `effect` is done once for each, one after the other, with `moved` naming that one object alone
+   * while it runs (a `sequence` is taken apart so each of its effects carries it, as `forEachCreatedToken` does).
+   */
+  | { readonly kind: 'forEachObject'; readonly objects: ObjectSelector; readonly effect: Effect }
   | { readonly kind: 'prepare'; readonly objects: ObjectSelector }
   /**
    * "Populate." (CR 701.36a, 701.36b, D-639): "choose a creature token you control and create a token that's a copy of that creature token." The controller of the effect
@@ -5614,8 +5664,32 @@ export type Effect =
    * player (a target, the player of a trigger). With `count` that player chooses that many cards of their own hand, as many as they can when it holds fewer (a `chooseCards` decision of
    * purpose `handChoice`; the cards stay hidden from the other players); without it every card of the hand is named. The cards named stay in the hand and are what `moved` names afterwards;
    * the controller looks at them as the `castFree` with `fromHand` after it asks which one to cast. Nothing is moved.
+   * `filter` ("Choose two cards in your hand drawn this turn", Sylvan Library; CR 608.2d, 121.1): only the cards of the hand it matches (a filter of the zone `hand`, read for the controller of the
+   * effect, so `drawnThisTurn` means the cards that player drew) can be chosen, or named when `count` is left out; with no more of them than `count` they are all named and nothing is asked.
+   *
+   * "Reveal up to five nonland cards from your hand" (Vault 21: House Gambit; CR 701.20a, 701.20b, 608.2d): `filter` (zone hand, no controller) limits the cards that can be named to those
+   * it matches, `upTo` lets the player name fewer, none included (the question is asked whenever a card matches), and `reveal` shows the cards named to every player (one
+   * `cardsRevealed` event from the hand) while they stay in it. The cards named are what `moved` names afterwards.
    */
-  | { readonly kind: 'handCards'; readonly player: PlayerSelector; readonly count?: Amount }
+  | {
+      readonly kind: 'handCards';
+      readonly player: PlayerSelector;
+      readonly count?: Amount;
+      readonly filter?: ObjectFilter;
+      readonly upTo?: true;
+      readonly reveal?: true;
+    }
+  /**
+   * "For each of those cards, pay 4 life or put the card on top of your library" (Sylvan Library; CR 118.1, 119.4, 401.4, 608.2d): for each card `objects` names (`moved`: the cards the effect
+   * before it chose, still in the hand), in the order they were chosen, the controller is asked whether to pay `life` life (the question and payment of "you may pay [life]", purpose `mayPay`,
+   * naming the card); a card whose life is paid stays where it is, and a card whose life is not (declined, or the controller's life total is below the amount: CR 119.4) is put on top of its
+   * owner's library as soon as it is answered, so the last card put ends on top. A card that has left the hand since is a new object (CR 400.7) and is skipped. Only `moved`.
+   */
+  | {
+      readonly kind: 'payLifeOrPutOnTop';
+      readonly objects: Extract<ObjectRef, { readonly kind: 'moved' }>;
+      readonly life: number;
+    }
   /**
    * "An opponent chooses a nonland card exiled this way." (CR 608.2d, 101.4, D-660, Plargg and Nassari): an opponent of the controller (the first one in turn order who is still in
    * the game: with more than two players the controller does not choose which, as for `revealAndSeparate`) chooses one of the cards `moved` names that `filter` matches, among the
@@ -7335,7 +7409,13 @@ export type Effect =
        * `untilYourNextTurn` (issue 128, Innocuous Researcher: "If you do, you can't cast spells until your next turn", CR 611.2a, 500.1): the effect ends as the next turn of the controller of
        * the spell or ability begins (the turn it resolves in is not counted).
        */
-      readonly duration: 'untilEndOfTurn' | 'untilYourNextTurn';
+      readonly duration: 'untilEndOfTurn' | 'untilYourNextTurn' | 'untilEndOfYourNextTurn';
+      /**
+       * "Players can't cast creature or planeswalker spells until the end of your next turn." (Single Combat, CR 101.2, 601.2, 611.2a, 500.1): only a spell with one of these card types (as it
+       * would be on the stack) is stopped; left out, no spell is. `untilEndOfYourNextTurn` ends with the cleanup step of the next turn of the controller of the spell or ability that comes
+       * after this moment (a turn of theirs that has begun already is not counted).
+       */
+      readonly spellTypes?: readonly CardType[];
     }
   /**
    * "Your opponents can't gain life this turn" (Atarka's Command, CR 119.7, 611.2a): until end of turn the players `player` names (as the effect resolves) can't gain life, by any means
@@ -8749,7 +8829,13 @@ export type Effect =
        * is a target slot with any number of targets, and `count` tokens are created for each of the targets still legal as the effect resolves, in the order they were chosen, each attached to its
        * own target (one the Aura could not legally enchant gets none, CR 303.4g). `moved` names every token created. Only with `attachTo` of kind `target`.
        */
-      readonly attachToEach?: true;
+      readonly attachToEachTarget?: true;
+      /**
+       * "For each other attacking creature you control, create a token that's a copy of that Aura attached to that creature" (Three Dog, Galaxy News DJ; CR 303.4f, 303.4g, 111.2, 707.2,
+       * 608.2c): one token of `token` (a `copyOf` an Aura) is created for each permanent the selector names as the effect resolves, in that order, entering attached to it. A token that could
+       * not legally be attached to its permanent (its enchant ability, protection; CR 303.4i) is not created, and the others are. Only with a `copyOf` token that is an Aura, and not with `attachTo`, `attacking`, `forEachOpponent` or `controller`.
+       */
+      readonly attachToEach?: ObjectSelector;
       /**
        * "Create a 2/2 colorless Spirit creature token. When that token leaves the battlefield, put the exiled card into your hand." (Ugin, the Ineffable; CR 603.7, 603.7c, 603.7e,
        * 603.6c): for each token created, a delayed triggered ability of the controller of the effect, about that token only, that triggers the first time it leaves the battlefield
@@ -8767,6 +8853,13 @@ export type Effect =
    * enters, you may attach this Aura to that creature". An Aura is attached only if it could legally enchant that permanent; otherwise it stays where it is.
    */
   | { readonly kind: 'attach'; readonly object: ObjectRef; readonly to: ObjectRef }
+  /**
+   * "Attach any number of Equipment that were attached to it to that creature." (Cass, Hand of Vengeance; CR 701.3, 701.3b, 608.2d, 113.7a): the controller chooses none to all of the permanents
+   * on the battlefield that `filter` matches (an Equipment that was attached to the permanent the trigger is about: `attachedTo` `triggerSubject`) and that could be attached to the permanent
+   * `to` names (one that could not, CR 701.3b, is not offered), and each one chosen becomes attached to it, in the order chosen. Nothing is asked when none qualifies or `to` is no longer on the
+   * battlefield. `filter` names no zone but the battlefield. Performed (`didPrevious`) when something was attached.
+   */
+  | { readonly kind: 'attachChosen'; readonly filter: ObjectFilter; readonly to: ObjectRef }
   /**
    * CR 701.3d (Attach), 702.151a (Reconfigure): `object` (an Aura or Equipment) becomes unattached from the permanent it is attached to and stays on the battlefield. One that is attached to nothing
    * does nothing. The second ability of the Reconfigure keyword is this effect on "this permanent".
@@ -9790,6 +9883,11 @@ export type Trigger =
        * cards and `triggerCards` all of them (as the objects they became in the graveyard, or in exile for madness), so "you may exile one of them" can choose among them.
        */
       readonly batch?: true;
+      /**
+       * "Whenever you discard one or more nonland cards for the first time each turn" (Veronica, Dissident Scribe; CR 603.2c, 701.9a): only when no card the `who`, `another` and `filter`
+       * name was discarded earlier this turn (`TurnLog.discards`, with the card types each had in the hand). Only with `batch`; the filter reads card types only (`types`, `notTypes`).
+       */
+      readonly firstTimeEachTurn?: true;
     }
   /**
    * "Whenever one or more other creatures and/or artifacts you control die" (CR 603.10a, 603.2c, 700.4, D-206): a batch trigger. The permanents that
@@ -11843,6 +11941,12 @@ export type Condition =
    * `conditional` effect after an effect that makes the count (`discardedCreature` and `discardedNoncreature` after a discard).
    */
   | { readonly kind: 'thisWayAtLeast'; readonly what: ThisWayKind; readonly count: number }
+  /**
+   * "If you discarded the card with the greatest mana value among those cards or tied for greatest" (Cait, Cage Brawler; CR 202.3, 608.2c, 701.9): the controller discarded a card
+   * whose mana value (read in the hand, an {X} counting 0) equals the greatest among all the cards the `discard` effects of this resolution discarded. False when the controller
+   * discarded no card, whatever the others discarded. Only in a `conditional` effect after a `discard` of the same sequence.
+   */
+  | { readonly kind: 'youDiscardedGreatestThisWay' }
   /**
    * "If that creature dies this way" (Saw in Half, CR 700.4, 608.2c, 608.2h): the object `of` names (a target of the spell) was destroyed by a `destroy` effect earlier in this
    * resolution and went to a graveyard as a result, as it last existed (a token, which goes to the graveyard and then ceases to exist, counts). It is false when the destroy did nothing
@@ -14646,7 +14750,15 @@ export type StaticEffect =
    * means (from the hand, with an alternative cost, for free as an effect resolves: "can't" beats "can", CR 101.2). Activated abilities, lands and
    * special actions are not spells and are not stopped. Read where the engine decides whether a card can be cast (`rules/cast-restrictions.ts`).
    */
-  | { readonly kind: 'opponentsCantCastOnYourTurn' }
+  | {
+      readonly kind: 'opponentsCantCastOnYourTurn';
+      /**
+       * "During your turn, your opponents can't cast spells or activate abilities of artifacts, creatures, or enchantments." (Grand Abolisher, CR 101.2, 602.5, 605.1a): during a turn of the
+       * controller, no opponent activates an activated ability, a mana ability included, of an object that is one of these card types as the layers leave it, whatever zone it is in
+       * (`rules/activation-lock.ts`). Left out, only casting is stopped.
+       */
+      readonly activateAbilitiesOf?: readonly CardType[];
+    }
   /**
    * "Your opponents can't cast spells with mana value 3 or less." (CR 101.2, 601.2, 604.1, 202.3, D-282): while the permanent has the ability, no opponent of its
    * controller can cast a spell that `spells` describes (the spell as it is on the stack, CR 601.2a: its mana value, types, colors; the filter names no zone and no

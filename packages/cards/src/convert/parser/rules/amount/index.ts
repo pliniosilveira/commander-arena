@@ -58,6 +58,7 @@ import { THAT_NUMBER_AMOUNT_RULES } from './that-number';
 import { THOSE_CARDS_VALUE_AMOUNT_RULES } from './those-cards-value';
 import { TIMES_X_AMOUNT_RULES } from './times-x';
 import { FOR_EACH_VALUE_RULES, VALUE_AMOUNT_RULES } from './value';
+import { VAULT_21_AMOUNT_RULES } from './vault-21';
 import { X_PLUS_AMOUNT_RULES } from './x-plus';
 
 const WORD_RE = new RegExp(`(${NUMBER_WORDS.join('|')})(?![\\p{L}\\p{N}])`, 'iu');
@@ -683,6 +684,8 @@ export const AMOUNT_RULES = [
   AMOUNT_FOR_EACH_AURA_ATTACHED,
   // Oona, Queen of the Fae (issue 138): "for each card of the chosen color exiled this way".
   ...FAE_DOMINION_AMOUNT_RULES,
+  // Vault 21: House Gambit: "for each of those cards that has the same mana value as another card revealed this way".
+  ...VAULT_21_AMOUNT_RULES,
   AMOUNT_FOR_EACH_MANA_SPENT,
   AMOUNT_FOR_EACH_COLOR_SPENT,
   // Lorehold Spirit deck, group 2 (issue 86): "for each past vote".

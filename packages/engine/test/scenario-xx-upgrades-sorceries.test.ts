@@ -175,7 +175,7 @@ describe('for each of up to X target creatures, create an Aura token attached to
   const attachedTo = (g: ScenarioGame, host: string): string[] =>
     g.state.battlefield.filter((id) => g.state.objects[id]?.attachedTo === g.id(host));
 
-  test('the card is valid, and attachToEach goes only with an attachTo that is a target', () => {
+  test('the card is valid, and attachToEachTarget goes only with an attachTo that is a target', () => {
     const card = syntheticCard(BLESS);
     expect(validateCard(card)).toEqual([]);
     const face = card.faces[0];
