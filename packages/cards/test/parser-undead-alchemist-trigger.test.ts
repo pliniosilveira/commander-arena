@@ -48,7 +48,7 @@ describe('"put into an opponent\'s graveyard from their library" (CR 603.2, 404.
     }
   });
 
-  test('the golden row of Undead Alchemist: the trigger is read, so only the combat damage replacement is left unread', () => {
+  test('the golden row of Undead Alchemist: the trigger and the combat damage replacement are both read', () => {
     const rows = readFileSync(new URL('./fixtures/corpus/golden.jsonl', import.meta.url), 'utf8')
       .split('\n')
       .filter((line) => line.trim() !== '')
@@ -56,8 +56,6 @@ describe('"put into an opponent\'s graveyard from their library" (CR 603.2, 404.
     const card = rows.find((c) => c.name === 'Undead Alchemist');
     if (card === undefined) throw new Error('Undead Alchemist is not in the golden corpus');
     const imported = importCard(fromGoldenCard(card), undefined, NO_OVERRIDES);
-    expect(imported.support.unparsed.map((u) => u.text)).toEqual([
-      'If a Zombie you control would deal combat damage to a player, instead that player mills that many cards.',
-    ]);
+    expect(imported.support.unparsed).toEqual([]);
   });
 });
