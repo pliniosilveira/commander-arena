@@ -437,6 +437,7 @@ import { REVEAL_CHOSEN_TYPE_EFFECT_RULES } from './reveal-chosen-type';
 import { REVEAL_COMPARE_EFFECT_RULES } from './reveal-compare';
 import { REVEAL_FROM_HAND_EFFECT_RULES } from './reveal-from-hand';
 import { EFFECT_REVEAL_HAND_CHOOSE_DISCARD } from './reveal-hand-discard';
+import { REVEAL_NUMBER_SACRIFICED_EFFECT_RULES } from './reveal-number-sacrificed';
 import { REVEAL_PAY_LIFE_EFFECT_RULES } from './reveal-pay-life';
 import { REVEAL_TAKE_EFFECT_RULES } from './reveal-take';
 import { REVEAL_THAT_MANY_EFFECT_RULES } from './reveal-that-many';
@@ -495,6 +496,7 @@ import { UNBOUND_B_EFFECT_RULES } from './unbound-b';
 import { UNBOUND_I_EFFECT_RULES } from './unbound-i';
 import { UNDEAD_UNLEASHED_D_EFFECT_RULES } from './undead-unleashed-d';
 import { UNDEAD_UNLEASHED_F_EFFECT_RULES } from './undead-unleashed-f';
+import { UNDEAD_UNLEASHED_E_EFFECT_RULES } from './undead-unleashed-e';
 import { UP_TO_THAT_MANY_EFFECT_RULES } from './up-to-that-many';
 import { VALIGARMANDA_EFFECT_RULES } from './valigarmanda';
 import { VALKI_EFFECT_RULES } from './valki';
@@ -937,6 +939,8 @@ export const EFFECT_EXILE = defineRule<Clauses>({
     'exile target creature an opponent controls until an opponent becomes the monarch',
     // Lorehold group 2 (issue 86): a card of your graveyard that is none of the types the words leave out.
     'exile target noncreature, nonland card from your graveyard',
+    // Hour of Eternity (CR 107.3a, 601.2b-c): as many targets as the X announced for the spell.
+    'exile X target creature cards from your graveyard',
     // Soul Snare (CR 508.1b, 506.3): an attacker of the controller or of a planeswalker the controller controls.
     "exile target creature that's attacking you or a planeswalker you control",
     // Legions to Ashes (CR 201.2, 608.2c): the target and the tokens with its name that its controller controls.
@@ -978,6 +982,8 @@ export const EFFECT_EXILE = defineRule<Clauses>({
         operands(
           [
             ...GRAVEYARD_OPERANDS,
+            // Hour of Eternity (CR 107.3a, 601.2b-c): "exile X target creature cards from your graveyard", as many targets as the X announced.
+            'noun.x-target-graveyard-cards',
             // Lorehold group 2 (issue 86): "exile target noncreature, nonland card from your graveyard".
             'noun.target-nonmatching-graveyard-card',
             'noun.player-graveyard',
@@ -2305,6 +2311,7 @@ export const EFFECT_RULES = [
   // Quandrix Unlimited deck, group D2: "reveal the top X cards ... put all land cards from among them onto the battlefield tapped", "reveal cards until you reveal X land cards".
   ...REVEAL_X_CARDS_EFFECT_RULES,
   ...REVEAL_THAT_MANY_EFFECT_RULES,
+  ...REVEAL_NUMBER_SACRIFICED_EFFECT_RULES,
   ...COPY_SPELL_TWICE_EFFECT_RULES,
   // CR 702.44a (Sunburst): "it gains sunburst" of the spell of a cast trigger.
   ...SPELL_GAINS_EFFECT_RULES,
@@ -2722,6 +2729,8 @@ export const EFFECT_RULES = [
   ...UNDEAD_UNLEASHED_D_EFFECT_RULES,
   // Undead Unleashed deck, group 10: "For each player, choose a creature card in that player's graveyard. Put those cards onto the battlefield under your control."
   ...UNDEAD_UNLEASHED_F_EFFECT_RULES,
+  // Undead Unleashed deck, group 9: "~ becomes a copy of that card, except it has this ability" after the exile of a card from among the cards milled.
+  ...UNDEAD_UNLEASHED_E_EFFECT_RULES,
   // Galadriel deck, group 2 (D-542): "put up to two land cards from among them into your hand".
   ...GALADRIEL_G2_EFFECT_RULES,
   ...DANITHA_G4_EFFECT_RULES,

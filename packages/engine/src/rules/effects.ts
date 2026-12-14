@@ -1931,6 +1931,7 @@ function runEffect(
               ...(effect.exploit === true ? { exploiter: res.source } : {}),
               ...(what.anyNumber === true ? { anyNumber: true as const } : {}),
               ...(what.atLeastOne === true ? { atLeastOne: true as const } : {}),
+              ...(what.upTo === true ? { upTo: true as const } : {}),
               ...(what.greatest === undefined ? {} : { greatest: what.greatest }),
               ...(what.least === undefined ? {} : { least: what.least }),
               ...(what.fromTriggerSources === true ? { fromTriggerSources: true as const } : {}),

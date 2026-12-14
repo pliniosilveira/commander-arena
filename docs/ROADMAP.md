@@ -322,7 +322,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - A target slot of two zones: other types ("artifacts and/or artifact cards"), "from a graveyard" or "your graveyard", an activated ability or a spell, another verb (destroy, return, tap) and the singular form are unsupported.
 - A target slot of two zones: "other" on a dies or leaves-the-battlefield trigger, or on an ability that works from the graveyard, is unsupported; the engine does not leave the source out of the card half.
 - A target slot of two zones: an exile "until this leaves the battlefield" is refused; it would need the return of a graveyard card to the battlefield.
-- Return of a linked exile: only "return the exiled cards to their owners' hands"; "Return the exiled card to its owner's hand", "to the battlefield" with several cards and "exiled with ~" after a different exile phrasing are not.
+- Return of a linked exile: several cards read only "to their owners' hands" and "each card exiled with it to the battlefield under your control"; one card "to its owner's hand" and other wordings are not.
 - Rolling a die: not built are other numbers of dice ("roll a d20 twice"), a roll by another player, "you may roll", rerolls, modifiers other than an added amount, and a second roll in one ability.
 - Rolling a die: not built are a result used as a number ("draw cards equal to the result"), ignored rolls, triggers on a roll ("Whenever you roll a die"), the planar die and stored results.
 - `thisInYourGraveyard` is read only for a trigger that works from the graveyard and returns its own card; "Whenever a creature dies, if ~ is in your graveyard, ..." that does not move the card is not read.
@@ -431,7 +431,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - `effect.copy-each-token`: a token group with no creature type and no card kind is refused because it could be an Aura token (a Role).
 - "Discard X cards" is an additional cost of a spell only: not an activated ability's cost, not "discard X cards at random" or "discard X creature cards"; `discardX` and `discard` together are refused.
 - "X target ..." is read for objects in a spell's text only: not "up to X", an ability or trigger target, players, a slot with a kicker or gift condition, or a mode.
-- "X target ...": the grammar reads "X target creature cards from your graveyard" only.
+- "X target ...": the grammar reads "return" or "exile X target creature cards from your graveyard" only.
 - The casual agent picks the first X legal graveyard cards for "return X target creature cards".
 - The casual agent's `worthCasting` of a recursion spell with one "target creature card from your graveyard" ("Raise Dead") still asks for an opposing creature.
 - The Phyrexian symbol is read only as `{B/P}` in an ordinary activated ability's cost: `{W/U/P}`, a Phyrexian symbol beside a hybrid, X or snow symbol, `{P}`, and a mana ability's, keyword's or additional cost stay unread.
