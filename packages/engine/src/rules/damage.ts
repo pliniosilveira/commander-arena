@@ -37,6 +37,7 @@ import { abilitiesHaveKeyword } from './keywords';
 import { gainLife } from './life-gain';
 import { keepsOneLoyalty } from './loyalty-floor';
 import { commanderCardOf } from './melded';
+import { millCards } from './mill';
 import { givePoisonCounters } from './player-counters';
 import { lifeTotalIsLocked } from './player-lock';
 import { damageCausesNoLifeLoss, playerHasProtectionFrom } from './player-protection';
@@ -307,6 +308,25 @@ export function dealDamageAsking(
   // CR 615.5: the additional effect of a prevention effect happens as the damage is prevented ("for each 1 damage prevented this way, create a token").
   let made: { state: GameState; events: GameEvent[] } = { state: shielded.state, events: [] };
   for (const rider of shielded.riders) {
+    if ('mill' in rider) {
+      // CR 614.1a, 701.17a, 120.3 (Undead Alchemist): the damage is not dealt; its amount is milled from the top of the damaged player's library instead.
+      const milled = millCards(made.state, rider.seat, rider.count);
+      made = {
+        state: milled.state,
+        events: [
+          ...made.events,
+          {
+            kind: 'damageMilled',
+            source: rider.source,
+            seat: rider.seat,
+            amount: rider.count,
+            combat: rider.combat,
+          },
+          ...milled.events,
+        ],
+      };
+      continue;
+    }
     if ('reflect' in rider) {
       // CR 615.5 (Comeuppance, Deflecting Palm): immediately after the prevention, the spell deals that much damage (not combat damage; the original source's keywords do not apply).
       const target = reflectTarget(made.state, rider);
