@@ -477,6 +477,12 @@ export type Amount =
   /** A player's current life total, read when the containing instruction resolves (CR 119.1). */
   | { readonly kind: 'lifeTotalOf'; readonly player: PlayerSelector }
   /**
+   * "Mill half their library, rounded down" (Singularity Rupture, CR 401.1, 701.17a, 107.1a): the number of cards in the library of the player a selector names, read as the amount is.
+   * Several players only where the amount is read for each affected player of a `mill` (the same selector as the `mill`'s `player`, a `half` of it as well): each mills a share of their
+   * own library.
+   */
+  | { readonly kind: 'cardsInLibraryOf'; readonly player: PlayerSelector }
+  /**
    * "Draw cards equal to the damage dealt to target opponent this turn" (Knollspine Dragon; CR 120.3, 608.2c): all the damage dealt to the player the selector names so far this
    * turn, by every source and of every kind (`TurnLog.damageTaken`), whether or not it changed their life total; damage that was prevented was not dealt. Read as the amount is read. One player.
    */

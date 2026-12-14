@@ -929,6 +929,7 @@ class Binder {
           ...(amount.also === undefined ? {} : { also: this.noun(amount.also) }),
         };
       case 'lifeTotalOf':
+      case 'cardsInLibraryOf':
       case 'damageDealtToThisTurn':
       case 'greatestCountOfAnOpponent':
         return { ...amount, of: this.noun(amount.of) };
