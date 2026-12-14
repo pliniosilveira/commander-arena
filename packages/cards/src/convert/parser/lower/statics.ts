@@ -624,6 +624,7 @@ function effectOf(
         subject: { kind: 'this' },
         restrictions: [...effect.restrictions],
         unless: unless.value,
+        ...(effect.defending === true ? { defending: true as const } : {}),
       });
     }
     case 'ptUnspentMana':

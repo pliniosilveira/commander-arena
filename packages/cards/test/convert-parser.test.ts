@@ -2719,6 +2719,7 @@ describe('unmatched abilities', () => {
       'static.self-graveyard-abilities',
       'static.self-counter-exile-abilities',
       'static.cant-attack-block-unless',
+      'static.cant-attack-unless-defending-player',
       'static.attached-becomes',
       'static.pt-amount',
       'static.attached-becomes-with-ability',

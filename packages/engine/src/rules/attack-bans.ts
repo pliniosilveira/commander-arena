@@ -7,7 +7,9 @@ import type { ObjectId } from '../ids';
 import type { AttackTarget } from '../state/combat-types';
 import { getObject, playerToRightOf, seatsInOrder } from '../state/ops';
 import type { GameState } from '../state/types';
+import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
+import { defenderOf } from './defending';
 import { derive } from './derive';
 import { hasRestriction } from './restrictions';
 import { matchesFilter } from './select';
@@ -41,6 +43,20 @@ export function withoutBannedTargets(
         );
       });
     }
+  }
+  // CR 508.1a, 508.5 (Serpent of the Endless Sea): "~ can't attack unless defending player controls an Island": the condition is read once for each target, with the player attacked as
+  // "you" (the controller of an attacked planeswalker, the protector of an attacked battle); a target whose defending player fails it is left out.
+  for (const a of derive(state, obj).abilities) {
+    if (a.kind !== 'static' || a.static.kind !== 'restrictionUnless' || a.static.defending !== true)
+      continue;
+    const { unless } = a.static;
+    allowed = allowed.filter((t) => {
+      const defender = defenderOf(state, t);
+      return (
+        defender !== null &&
+        evaluateCondition(state, unless, { controller: defender, source: attacker })
+      );
+    });
   }
   // CR 508.1a, 508.6: "~ can't attack a player it has already attacked this turn": the players this creature was declared attacking earlier this turn (an attack on a planeswalker
   // or a battle is not an attack on a player, so `attackedPlayers` has none for it) are left out; planeswalkers and battles can still be attacked.
