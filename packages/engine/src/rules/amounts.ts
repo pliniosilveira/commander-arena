@@ -9,6 +9,7 @@
  * objects or an amount of life or cards is needed).
  */
 import type { Amount, ObjectFilter, PlayerStat, ThisWayKind } from '../ast/types';
+import { isPermanentType } from '../characteristics';
 import { CREATURE_TYPES } from '../data/creature-types';
 import type { ObjectId, SeatId } from '../ids';
 import { getSeat, objectsInZone, opponentsOf, seatsInOrder } from '../state/ops';
@@ -264,6 +265,7 @@ function cardTypesAmongOf(
   filter: ObjectFilter,
   ctx: SelectContext,
   also?: ObjectFilter,
+  permanentOnly = false,
 ): number {
   const seen = new Set<string>();
   // `also` (Happily Ever After: "among permanents you control and/or cards in your graveyard"): the objects of the second filter add their types to the same set.
@@ -272,7 +274,9 @@ function cardTypesAmongOf(
       if (id === ctx.excluded) continue;
       const obj = state.objects[id];
       if (obj === undefined || !matchesFilter(state, obj, f, ctx)) continue;
-      for (const type of derive(state, obj).types) seen.add(type);
+      for (const type of derive(state, obj).types) {
+        if (!permanentOnly || isPermanentType(type)) seen.add(type);
+      }
     }
   }
   return seen.size;
@@ -822,7 +826,13 @@ export function stateAmountOf(
       return amount.total === true ? Math.max(0, sum) : best;
     }
     case 'cardTypesAmong':
-      return cardTypesAmongOf(state, amount.filter, ctx, amount.also);
+      return cardTypesAmongOf(
+        state,
+        amount.filter,
+        ctx,
+        amount.also,
+        amount.permanentOnly === true,
+      );
     case 'differentManaValuesAmong':
       return differentManaValuesAmongOf(state, amount.filter, ctx);
     case 'differentNamesAmong':

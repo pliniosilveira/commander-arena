@@ -595,6 +595,10 @@ class Binder {
               /^that card$/iu.test(noun.filter.raw.trim()) ||
               // Revenant Recon deck (Twilight Prophet): "Reveal the top card of your library and put it into your hand": "it" is the card revealed, the engine's `moved`.
               (this.clauseVerb === 'putItIntoHand' && /^it$/iu.test(noun.filter.raw.trim())) ||
+              // The Ancient One (CR 202.3, 603.12): "When you discard a card this way, target player mills cards equal to its mana value": in an amount, "it" is the card the discard discarded.
+              (this.inAmount &&
+                a.noun.ref === 'discarded' &&
+                /^its?$/iu.test(noun.filter.raw.trim())) ||
               (this.sentenceCastsIt &&
                 a.noun.ref === 'moved' &&
                 /^it$/iu.test(noun.filter.raw.trim()))) &&

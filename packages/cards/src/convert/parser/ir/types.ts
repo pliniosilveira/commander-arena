@@ -788,6 +788,8 @@ export type IrAmount =
       readonly kind: 'cardTypesAmong';
       readonly of: IrNoun;
       readonly also?: IrNoun;
+      /** "permanent types among cards in your graveyard" (Matzalantli, CR 110.4a): only the permanent card types are counted. */
+      readonly permanentOnly?: true;
       readonly span: Span;
     }
   // "for each creature type among creatures you control" (Valiant Changeling, CR 205.3m): the creature types the permanents of the group have between them, each once
