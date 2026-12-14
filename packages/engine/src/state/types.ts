@@ -1854,6 +1854,8 @@ export type Instruction =
       readonly anyNumber?: true;
       /** "One or more" (`ChooseSelector.atLeastOne`, D-187): with `anyNumber`, at least one of the candidates. */
       readonly atLeastOne?: true;
+      /** "Up to three Zombies" (`ChooseSelector.upTo`, CR 701.21a): none up to `count` of the candidates, even when there are no more than `count`. */
+      readonly upTo?: true;
       /** "A creature with the greatest power among creatures they control" (`ChooseSelector.greatest`, D-135). */
       readonly greatest?: 'power' | 'toughness' | 'manaValue';
       /** "A creature with the least power among creatures they control" (`ChooseSelector.least`). */

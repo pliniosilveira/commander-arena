@@ -2404,6 +2404,12 @@ export interface IrSentence extends IrNode {
    */
   readonly afterDiscard?: 'nonland' | 'any';
   /**
+   * "When you sacrifice one or more Zombies this way, ..." (Ravenous Rotbelly, CR 603.12, 701.21a): a reflexive triggered ability created when the "you may sacrifice ..." sentence before it sacrificed
+   * at least one permanent; the noun is the kind the sentence names, which the lowering checks against what that sentence sacrificed. Not `reflexive` ("When you do" asks whether a "you may" offer
+   * was taken): the lowering reads it alone, and refuses it where no such sacrifice came before.
+   */
+  readonly afterSacrifice?: IrNoun;
+  /**
    * "When you exile a card this way, ..." (Cait Sith, Fortune Teller, CR 603.12, 701.13): a reflexive triggered ability created when the exile of the instructions before it in the same text
    * exiled a card. Not `reflexive` ("When you do" asks whether a "you may" offer was taken): the lowering reads it alone, and refuses it where no exile of the top card came before.
    */
