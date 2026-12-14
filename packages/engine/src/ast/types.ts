@@ -10388,7 +10388,7 @@ export type Trigger =
  * - `cantBeCountered`: a spell that can't be countered (CR 101.2, 701.6, 113.6g);
  * - `cantBeCopied`: a spell that can't be copied (CR 707.10 (unverified: the rule for "can't be copied"); Display of Power: "This spell can't be copied."): no effect puts a copy of it on the stack;
  * - `cantActivateAbilities`: its activated abilities, mana abilities and loyalty abilities included, can't be activated (CR 602.5, 605.1a; Galadriel group 3:
- *   "Its activated abilities can't be activated this turn"). Only an effect gives it (`restrict`, until end of turn).
+ *   "Its activated abilities can't be activated this turn"; as a static ability of an Aura, Arrest: "Enchanted creature can't attack or block, and its activated abilities can't be activated").
  * An object gets one from a static ability (`StaticEffect` `restriction`, which "loses all abilities"
  * removes) or from a continuous effect (`restrict`, which it does not, CR 613.11).
  */

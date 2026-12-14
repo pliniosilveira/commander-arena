@@ -3211,6 +3211,8 @@ export const RESTRICTIONS: readonly Restriction[] = [
   'cantBeCountered',
   // "This spell can't be copied." (Display of Power): a spell's own ability, like cantBeCountered.
   'cantBeCopied',
+  // CR 602.5, 605.1a (Arrest): "Enchanted creature's activated abilities can't be activated", an Aura's static ability.
+  'cantActivateAbilities',
 ];
 
 /**
