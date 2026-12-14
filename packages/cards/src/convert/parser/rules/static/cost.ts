@@ -981,6 +981,7 @@ const ADDITIONAL_COST: Parser<IrCost> = choice(
       'cost.pay-life',
       'cost.pay-x-life',
       'cost.exile-any-hand',
+      'cost.exile-any-graveyard',
       'cost.exile-graveyard-cards',
       'cost.blight',
       'cost.waterbend',
@@ -1159,6 +1160,7 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
       may !== undefined &&
       (costs.length !== 1 ||
         (costs[0]?.kind !== 'exileFromHand' &&
+          costs[0]?.kind !== 'exileAnyFromGraveyard' &&
           costs[0]?.kind !== 'blight' &&
           costs[0]?.kind !== 'waterbend' &&
           costs[0]?.kind !== 'collectEvidence' &&

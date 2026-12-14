@@ -2851,6 +2851,13 @@ export type Cost =
   | { readonly kind: 'discardX' }
   /** "As an additional cost, you may exile any number of cards from your hand" (D-575). */
   | { readonly kind: 'exileFromHand'; readonly filter: ObjectFilter }
+  /**
+   * "As an additional cost to cast this spell, you may exile any number of creature cards from your graveyard. This spell costs {2} less to cast for each card exiled this way" (Gorex, the
+   * Tombshell; CR 118.8, 601.2b, 601.2f, 601.2h, 607.2a): the caster chooses none, or any number, of the cards of their own graveyard that the filter matches, as the spell is cast and before
+   * its cost is worked out (`chooseCards`, purpose `additionalExile`, so `exiledAsCost` can reduce the cost); the cards are exiled as the cost is paid. Only an additional cost of a spell
+   * (`CardFace.additionalCosts`), alone as its kind, with a filter of `zone` `graveyard`. `linked`: the cards are exiled with the permanent the spell becomes (it remembers them, CR 607.2a).
+   */
+  | { readonly kind: 'exileAnyFromGraveyard'; readonly filter: ObjectFilter; readonly linked?: true }
   | {
       readonly kind: 'sacrifice';
       /**

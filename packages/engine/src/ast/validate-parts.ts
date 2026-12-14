@@ -5276,6 +5276,10 @@ export function checkCost(
         issue(out, `${path}.filter.zone`, 'an additional exile cost selects cards from hand');
       }
       break;
+    case 'exileAnyFromGraveyard':
+      // CR 118.8 (Gorex, the Tombshell): an additional cost of a spell only (`checkAdditionalCosts` reads the rest).
+      checkFilter(cost.filter, `${path}.filter`, out);
+      break;
     case 'payLife':
       // D-135: a number, or an amount that reads the game as the ability is activated (only an activated ability's cost
       // takes the latter: `unsupportedFeatureIssues`).

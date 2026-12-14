@@ -479,6 +479,7 @@ describe('unmatched abilities', () => {
       'cost.exile-this',
       'cost.exile-graveyard-cards',
       'cost.exile-any-hand',
+      'cost.exile-any-graveyard',
       'cost.exile-face-down-permanent',
       'cost.exile-permanent-you-control',
       'cost.put-this-on-library-bottom',

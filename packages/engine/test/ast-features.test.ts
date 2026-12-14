@@ -59,6 +59,7 @@ describe('the dimensions', () => {
       'discardX',
       // D-575: an optional exile of any number of cards from hand as a spell cost.
       'exileFromHand',
+      'exileAnyFromGraveyard',
       'sacrifice',
       'removeCounters',
       'removeAllCounters',

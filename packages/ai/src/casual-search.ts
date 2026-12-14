@@ -275,6 +275,11 @@ function chooseSplitPile(view: GameView, d: ChooseCardsDecision): Action {
 
 export function chooseCardsFromZone(view: GameView, d: ChooseCardsDecision): Action {
   if (d.purpose === 'putOnTop') return choosePutOnTop(view, d);
+  // CR 118.8, 601.2b (Gorex, the Tombshell): "you may exile any number of creature cards from your graveyard" as the spell is cast: every one allowed, since each makes the spell cheaper and the
+  // spell may have been listed as castable only because of them.
+  if (d.purpose === 'additionalExile' && d.zone === 'graveyard') {
+    return { kind: 'chooseCards', objects: d.legal.slice(0, d.max) };
+  }
   // D-216: the piles of the cards looked at (Expressive Iteration).
   if (d.purpose === 'lookSplit') return chooseSplitPile(view, d);
   // D-303: the cards of pile 1 when the agent separates revealed cards into two piles (Fact or Fiction).

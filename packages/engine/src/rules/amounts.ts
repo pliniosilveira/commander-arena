@@ -1088,7 +1088,8 @@ export function stateAmountOf(
     }
     case 'exiledAsCost': {
       const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
-      return source?.stack?.exiledAsCost?.length ?? 0;
+      // CR 601.2b, 601.2f: before the cards are chosen, "may the spell be cast at all" counts the most that could be.
+      return source?.stack?.exiledAsCost?.length ?? ctx.exiledAsCostMay ?? 0;
     }
     case 'revealedCard': {
       // CR 608.2h: the card revealed for the additional cost, as it was revealed (the spell kept its mana value and power).

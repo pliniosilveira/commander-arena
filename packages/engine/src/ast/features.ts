@@ -1728,6 +1728,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'discardX',
     // D-575: optional exiling of any number of cards from hand as a spell's additional cost.
     'exileFromHand',
+    // Undead Unleashed deck (CR 118.8, 601.2b, 607.2a): "you may exile any number of creature cards from your graveyard" as a spell's additional cost, the cards exiled with the permanent.
+    'exileAnyFromGraveyard',
     'sacrifice',
     'removeCounters',
     // Geometric Nexus (CR 118.3, 122.1): "Remove all charge counters from this artifact" as a cost.
@@ -6087,6 +6089,7 @@ const COST_TABLE: KindTable<Cost['kind']> = {
   payXLife: true,
   discardX: true,
   exileFromHand: true,
+  exileAnyFromGraveyard: true,
   sacrifice: true,
   discard: true,
   behold: true,

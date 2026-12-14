@@ -132,6 +132,8 @@ export interface SpellCost {
   readonly exile: number;
   /** CR 118.8, 601.2b ("As an additional cost to cast this spell, exile three creature cards from your graveyard"): the cards of the caster's graveyard the cost exiles, of the kind the filter names; absent for none. */
   readonly exileGraveyard?: GraveyardExile;
+  /** "You may exile any number of creature cards from your graveyard" (`Cost` `exileAnyFromGraveyard`, CR 118.8, 601.2b, 607.2a): the kind of card, and whether the permanent the spell becomes remembers them; absent for none. */
+  readonly exileAnyGraveyard?: { readonly filter: ObjectFilter; readonly linked?: true };
   /** Optional number of cards selected from hand for an additional exile cost, if present. */
   readonly exileFromHand: ObjectFilter | null;
   /** CR 702.74a, 118.9 ("Evoke—Exile a red card from your hand"): the exile of `exileFromHand` is part of the alternative cost, so one such card must be exiled and one must be in the hand. */
@@ -260,6 +262,7 @@ function reductionFor(
   optimistic = false,
   castFrom?: CastFrom,
   alternative?: CastAlternative,
+  exiledMay?: number,
 ): number {
   let total = 0;
   const base = excluded === undefined ? {} : { excluded };
@@ -283,7 +286,18 @@ function reductionFor(
     ) {
       continue;
     }
-    total += amountOf(state, a.static.amount, { controller: seat, source: spell.id, ...base }, []);
+    // CR 601.2b, 601.2f (Gorex, the Tombshell): "costs {2} less to cast for each card exiled this way", read before the cards are chosen as the most that could be exiled.
+    total += amountOf(
+      state,
+      a.static.amount,
+      {
+        controller: seat,
+        source: spell.id,
+        ...base,
+        ...(exiledMay === undefined ? {} : { exiledAsCostMay: exiledMay }),
+      },
+      [],
+    );
   }
   for (const source of costReductionSources(state)) {
     // Issue 115: a reduction of colored mana only takes no generic mana (`colorReductionFor`).
@@ -713,6 +727,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   let blight = 0;
   let collectEvidence = 0;
   let exileGraveyard: GraveyardExile | undefined;
+  let exileAnyGraveyard: { readonly filter: ObjectFilter; readonly linked?: true } | undefined;
   // CR 118.3, 118.8 (New Blood): "As an additional cost to cast this spell, tap an untapped Vampire you control": the permanents tapped, chosen once the mana is paid like a tap alternative cost's.
   let additionalTap: TapRequirement | null = null;
   for (const c of additional) {
@@ -730,7 +745,12 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
       behold = c.filter;
       beholdHandOnly = c.handOnly === true;
     } else if (c.kind === 'exileFromHand') exileFromHand = c.filter;
-    else if (c.kind === 'exileFromGraveyard') {
+    else if (c.kind === 'exileAnyFromGraveyard') {
+      exileAnyGraveyard = {
+        filter: c.filter,
+        ...(c.linked === true ? { linked: true as const } : {}),
+      };
+    } else if (c.kind === 'exileFromGraveyard') {
       exileGraveyard = {
         filter: c.filter,
         count: c.count,
@@ -810,6 +830,11 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
       request.optimistic === true,
       request.zone,
       alternative,
+      request.optimistic === true &&
+        exileAnyGraveyard !== undefined &&
+        spell.stack?.exiledAsCost === undefined
+        ? exilableFor(state, seat, request.excluded ?? spell.id, exileAnyGraveyard.filter).length
+        : undefined,
     ) +
       countersOff +
       // CR 702.180a (Harmonize): the tapped creature's power in generic mana off the total cost.
@@ -945,6 +970,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     ...(beholdHandOnly ? { beholdHandOnly: true as const } : {}),
     exile,
     ...(exileGraveyard === undefined ? {} : { exileGraveyard }),
+    ...(exileAnyGraveyard === undefined ? {} : { exileAnyGraveyard }),
     exileFromHand,
     ...(evokeExile === undefined ? {} : { exileFromHandRequired: true as const }),
     ...(blight === 0 ? {} : { blight }),
