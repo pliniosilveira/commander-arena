@@ -14153,6 +14153,13 @@ export type StaticEffect =
        */
       readonly yourGraveyard?: true;
       /**
+       * "As long as ~ is on the battlefield, it has all activated abilities of all creature cards in all graveyards" (Necrotic Ooze, CR 613.1f, 404.1): the cards are those of every graveyard,
+       * whoever owns it (the cards of every seat, in seat order), that `from` matches. Not with `yourGraveyard` or `withCounter`. The abilities are the cards' printed activated and mana abilities,
+       * so another permanent's gained abilities are never copied again (no loop); an ability that refers to its own card refers to the permanent that has it. Read each time the abilities of a
+       * permanent are looked at, so a card that leaves a graveyard takes its abilities with it.
+       */
+      readonly allGraveyards?: true;
+      /**
        * "~ has all activated abilities of all cards in exile with brain counters on them" (Rex, Cyber-Hound, CR 613.1f, 122.1): the cards are every card in exile (whoever owns it) that has a
        * counter of this kind on it and that `from` matches, not the cards exiled with the permanent. Not with `yourGraveyard`. Read each time the abilities of a permanent are looked at.
        */
