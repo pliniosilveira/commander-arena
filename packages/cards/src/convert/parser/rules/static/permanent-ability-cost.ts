@@ -194,7 +194,96 @@ export const STATIC_FIRST_ARTIFACT_ABILITY_COST_REDUCTION = defineRule<IrStatic>
   },
 });
 
+/**
+ * `static.creature-ability-cost-reduction-floor`: "Activated abilities of creatures you control cost {2} less to activate. This effect can't reduce the mana in that cost to less than one
+ * mana." (Training Grounds; CR 601.2f, 602.2b, 118.7: the generic mana of the total cost of an activation goes down, and the whole cost keeps at least one mana, a generic number counting
+ * its value). A static ability of a permanent: the engine's `abilityCostReduction` of the creatures its controller controls, with a floor of one. Whole numbers of generic mana only; both
+ * sentences together. Not read: the first sentence alone (Foods and the like have their own rule, a creature group has none without the floor), another floor, "{X}", colored mana, "more",
+ * a creature type, another kind of permanent, a group that is not the controller's, "where X is" (the power rule).
+ */
+export const STATIC_CREATURE_ABILITY_COST_REDUCTION_FLOOR = defineRule<IrStatic>({
+  id: 'static.creature-ability-cost-reduction-floor',
+  family: 'static',
+  leading: ['activated'],
+  cites: [
+    'CR 601.2f (Casting Spells)',
+    'CR 602.2b (Activating Activated Abilities)',
+    'CR 118.7 (Costs)',
+  ],
+  examples: [
+    "Activated abilities of creatures you control cost {2} less to activate. This effect can't reduce the mana in that cost to less than one mana.",
+    "Activated abilities of creatures you control cost {1} less to activate. This effect can't reduce the mana in that cost to less than one mana.",
+  ],
+  rejects: [
+    'Activated abilities of creatures you control cost {2} less to activate.',
+    "Activated abilities of creatures you control cost {2} less to activate. This effect can't reduce the mana in that cost to less than two mana.",
+    "Activated abilities of creatures you control cost {2} less to activate. This effect can't reduce the mana in that cost to less than one mana",
+    "Activated abilities of creatures you control cost {X} less to activate. This effect can't reduce the mana in that cost to less than one mana.",
+    "Activated abilities of creatures you control cost {G} less to activate. This effect can't reduce the mana in that cost to less than one mana.",
+    "Activated abilities of creatures you control cost {0} less to activate. This effect can't reduce the mana in that cost to less than one mana.",
+    "Activated abilities of creatures you control cost {2} more to activate. This effect can't reduce the mana in that cost to less than one mana.",
+    "Activated abilities of creatures your opponents control cost {2} less to activate. This effect can't reduce the mana in that cost to less than one mana.",
+    "Activated abilities of creatures cost {2} less to activate. This effect can't reduce the mana in that cost to less than one mana.",
+    "Activated abilities of Elves you control cost {2} less to activate. This effect can't reduce the mana in that cost to less than one mana.",
+    "Activated abilities of artifacts you control cost {2} less to activate. This effect can't reduce the mana in that cost to less than one mana.",
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.creature-ability-cost-reduction-floor';
+    const r = sequence(
+      literal('activated abilities of '),
+      family<IrNoun>('noun', { only: ['noun.plain-permanents'] }),
+      literal(' cost '),
+      pattern(/\{([1-9]\d*)\}/),
+      pattern(
+        /\s*less to activate\. This effect can['’]t reduce the mana in that cost to less than one mana\./iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, objects, , amount] = r.value;
+    const { subtypes, types, anyOf } = objects.filter;
+    // Only the plain group "creatures you control": no creature type, no other card type, no other controller.
+    if (
+      objects.filter.controller !== 'you' ||
+      anyOf !== undefined ||
+      (subtypes ?? []).length > 0 ||
+      types?.length !== 1 ||
+      types[0] !== 'creature'
+    ) {
+      return fail(ctx, pos);
+    }
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'self',
+      filter: { raw: '~' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: { start: pos, end: pos },
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [
+          {
+            kind: 'permanentAbilityCostReduction',
+            amount: Number(amount[1]),
+            objects,
+            minTotal: 1,
+          },
+        ],
+        span: { start: pos, end: r.pos },
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const PERMANENT_ABILITY_COST_STATIC_RULES = [
   STATIC_PERMANENT_ABILITY_COST_REDUCTION,
+  STATIC_CREATURE_ABILITY_COST_REDUCTION_FLOOR,
   STATIC_FIRST_ARTIFACT_ABILITY_COST_REDUCTION,
 ];
