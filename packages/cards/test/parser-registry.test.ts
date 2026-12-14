@@ -525,6 +525,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'cost.reveal-this': permanent((e) => `{B}, ${e}: Draw a card.`),
   // Stalking Leonin: the cost of the ability that reveals the player the permanent chose secretly.
   'cost.reveal-chosen-player': permanent((e) => `${e}: Draw a card.`),
+  'static.creature-ability-cost-reduction-floor': asIs,
   'static.creature-ability-cost-reduction-power': asIs,
   'static.graveyard-ability-cost-reduction': asIs,
   'static.graveyard-ability-cost-reduction-floor': asIs,
