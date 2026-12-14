@@ -357,8 +357,12 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
     noteMoved(lowered.value, ctx);
     noteExiledOwnGraveyards(clause, lowered.value, ctx);
     // Issue 104: the card the player chose from their graveyard and exiled is "that card" of the clause after it.
+    // Undead Unleashed deck (Shadow Kin): the card the player chose from among the cards milled and exiled is "that card" of the clause after it, as well.
     ctx.chosenExiled =
-      clause.verb === 'exileChosenCard' &&
+      (clause.verb === 'exileChosenCard' ||
+        (clause.verb === 'exileFromAmongMilled' &&
+          clause.args.objects?.kind === 'noun' &&
+          !clause.args.objects.plural)) &&
       lowered.value.length === 1 &&
       lowered.value[0]?.kind === 'moveToZone';
     noteCreated(lowered.value, ctx);
@@ -2621,6 +2625,8 @@ function lowerMay(
       optional:
         (c.verb === 'exileOneOfThem' ||
           c.verb === 'exileChosenCard' ||
+          // Undead Unleashed deck (Shadow Kin): "you may exile a creature card from among the cards milled this way. If you do, ...": the choice of none or one card is the offer.
+          c.verb === 'exileFromAmongMilled' ||
           c.verb === 'exileGraveyardCardTypes') &&
         c.optional,
     })),

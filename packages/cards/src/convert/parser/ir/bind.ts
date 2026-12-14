@@ -1259,7 +1259,14 @@ class Binder {
         },
       });
     }
-    if (clause.verb === 'exileChosenCard') {
+    // Undead Unleashed deck (Shadow Kin): "You may exile a creature card from among the cards milled this way. If you do, ~ becomes a copy of that card": "that card" is the one card the exile
+    // moved, which the engine names `moved` (a plural choice, "up to two creature cards", leaves "those cards" to the other readings).
+    if (
+      clause.verb === 'exileChosenCard' ||
+      (clause.verb === 'exileFromAmongMilled' &&
+        clause.args.objects?.kind === 'noun' &&
+        !clause.args.objects.plural)
+    ) {
       this.antecedents.push({
         kind: 'object',
         noun: {
