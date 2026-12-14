@@ -274,7 +274,7 @@ describe('combat damage of a Zombie you control to a player', () => {
     g.expect.librarySize(1, 0);
     expect(g.state.seats[1]?.graveyard.length).toBe(2);
     g.expect.life(1, 40);
-    expect(g.state.seats[1]?.lost).not.toBe(true);
+    expect(g.state.seats[1]?.hasLost).not.toBe(true);
   });
 
   test('noncombat damage dealt by a Zombie is not replaced (the effect says "combat damage")', () => {

@@ -87,7 +87,7 @@ describe('the fixtures are valid cards, and the validator holds the limits of th
     if (base === undefined) throw new Error('no card');
     const withEffect = (patch: Record<string, unknown>, objectsPatch: Record<string, unknown>) => {
       const [face] = base.faces;
-      if (face?.spell === undefined) throw new Error('no spell');
+      if (face?.spell === undefined || face.spell === null) throw new Error('no spell');
       const effect = face.spell.effect as unknown as { objects: Record<string, unknown> };
       return {
         ...base,
@@ -142,12 +142,11 @@ describe('one creature card is chosen from each graveyard', () => {
     g.act(0).chooseCards('d');
     const spider = g.state.battlefield
       .map((id) => g.state.objects[id])
-      .find(
-        (o) =>
-          o !== undefined &&
-          g.state.definitions[g.state.cards[o.card ?? '']?.definition ?? '']?.name ===
-            'Giant Spider',
-      );
+      .find((o) => {
+        if (o === undefined || o.card === null || o.card === undefined) return false;
+        const card = g.state.cards[o.card];
+        return card !== undefined && g.state.definitions[card.definition]?.name === 'Giant Spider';
+      });
     expect(spider?.owner).toBe(1);
     expect(spider === undefined ? undefined : controllerOf(g.state, spider)).toBe(0);
   });
