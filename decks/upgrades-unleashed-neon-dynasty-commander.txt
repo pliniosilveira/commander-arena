@@ -2,7 +2,7 @@ Commander
 1x Chishiro, the Shattered Blade
 
 Mainboard
-12x Mountain
+13x Mountain
 14x Forest
 1x Acidic Slime
 1x Agitator Ant
@@ -75,7 +75,7 @@ Mainboard
 1x Vastwood Surge
 1x Walking Skyscraper
 1x Whiptongue Hydra
-2x Mossfire Valley
+1x Mossfire Valley
 
 ---
 
