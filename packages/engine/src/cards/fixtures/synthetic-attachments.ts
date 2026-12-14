@@ -170,8 +170,14 @@ export const SYNTHETIC_ATTACHMENT_LIST: readonly CardDefinition[] = [
     power: 0,
     toughness: 4,
     oracleText:
-      'As long as this is attached to a creature, you may play lands and cast spells from the top of your library. Reconfigure {2}',
+      'As long as this is attached to a creature, you may look at the top card of your library any time, and you may play lands and cast spells from the top of your library. Reconfigure {2}',
     abilities: [
+      // Playing a card from the top asks to know it (CR 401.5): a permission to play it that did not let its controller look would tell them the top card is a land.
+      {
+        kind: 'static',
+        static: { kind: 'lookAtTopOfLibrary' },
+        condition: { kind: 'objectMatches', of: ATTACHED, filter: CREATURE },
+      },
       {
         kind: 'static',
         static: { kind: 'playLandsFromTopOfLibrary' },
