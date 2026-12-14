@@ -47,6 +47,8 @@ const CONDITIONAL_STATICS: readonly StaticEffect['kind'][] = [
   // The Reality Chip: "As long as ~ is attached to a creature, you may play lands and cast spells from the top of your library": read where the card on top is played or cast (`rules/library-play.ts`, `rules/legality.ts`).
   'playLandsFromTopOfLibrary',
   'castFromTopOfLibrary',
+  // The same card's "you may look at the top card of your library any time": read where the top card is shown (`topCardVisibleTo`, `rules/statics.ts`), as the play permission is.
+  'lookAtTopOfLibrary',
 ];
 
 /** The conditions a static ability that works in layer 4 or 5 may have: they read no characteristics, so they cannot depend on the layers (CR 613.8). */
