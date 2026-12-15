@@ -745,6 +745,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'effect.copy-each-plain': spell((e) => `${cap(e)}.`),
   'token.copy-card-exiled-with-self': permanent((e) => `{3}, {T}: Create ${e}.`),
+  // Skyclave Relic (CR 707.2, 110.5b): tapped token copies of the permanent itself.
+  'token.copies-of-self-tapped': permanent((e) => `When ~ enters, create ${e}.`),
   'effect.counter-that-unless-life': permanent(
     (e) =>
       `Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls, ${e}.`,
