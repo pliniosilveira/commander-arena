@@ -11493,7 +11493,8 @@ export type Condition =
   | {
       readonly kind: 'lifeTotal';
       readonly compare: NumberComparison;
-      readonly player?: 'opponent';
+      /** `opponent`: some opponent; `any` ("unless a player has 13 or less life", the Duskmourn lands; CR 119.1): some player still in the game, the controller included; absent: the controller. */
+      readonly player?: 'opponent' | 'any';
       readonly aboveStarting?: true;
     }
   /**

@@ -1307,7 +1307,7 @@ export interface IrCondition extends IrNode {
         readonly kind: 'lifeTotal';
         readonly compare: IrComparison;
         readonly aboveStarting?: true;
-        readonly player?: 'opponent';
+        readonly player?: 'opponent' | 'any';
       }
     // D-252 (the Bruna deck): "you gained 3 or more life this turn" (CR 119.3)
     | { readonly kind: 'lifeGainedThisTurn'; readonly atLeast: number }

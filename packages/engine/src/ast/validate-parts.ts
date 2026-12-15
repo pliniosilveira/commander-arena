@@ -6252,8 +6252,8 @@ export function checkCondition(
     case 'offspringPaid': // CR 702.175a: the face must have the Offspring keyword (`checkCastFace`)
       break;
     case 'lifeTotal':
-      if (c.player !== undefined && c.player !== 'opponent') {
-        issue(out, `${path}.player`, 'player must be opponent when present');
+      if (c.player !== undefined && c.player !== 'opponent' && c.player !== 'any') {
+        issue(out, `${path}.player`, 'player must be opponent or any when present');
       }
       // D-133, CR 119.1: a life total (or how far it is above the starting life total) against a whole number.
       if (!isOneOf(c.compare?.cmp, ['atLeast', 'atMost', 'equal'])) {
