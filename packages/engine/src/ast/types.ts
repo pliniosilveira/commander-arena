@@ -1756,6 +1756,12 @@ export interface ObjectFilter {
    */
   readonly manaValueExact?: true;
   /**
+   * "Each creature your opponents control with toughness X or less, where X is the number of Islands you control" (CR 208.1, 608.2h; Spectral Deluge): the object's toughness as it is now
+   * is at most the amount, read as the effect resolves. The amounts are those of `manaValueAtMost` (a number, a count of the objects a filter names that reads only the game...). An
+   * object with no toughness matches nothing. A filter has one toughness limit: not with `toughness`.
+   */
+  readonly toughnessAtMost?: Amount;
+  /**
    * "a spell with lesser mana value" (CR 202.3, Baral and Kari Zev): as `manaValueAtMost` with the limit not included: the mana value of the object is less than the amount
    * (the same amounts, `manaValueOf` of the `triggerSubject` of a `castSpell` trigger among them). A filter has one mana value limit.
    */

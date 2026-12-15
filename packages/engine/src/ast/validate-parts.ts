@@ -804,7 +804,7 @@ export function checkFilter(
     );
   }
   // D-230: "mana value X or less, where X is ...": an amount that reads no target and no earlier instruction.
-  for (const limitKey of ['manaValueAtMost', 'manaValueBelow'] as const) {
+  for (const limitKey of ['manaValueAtMost', 'manaValueBelow', 'toughnessAtMost'] as const) {
     if (f[limitKey] === undefined) continue;
     const a = f[limitKey] as {
       kind?: string;
@@ -853,7 +853,7 @@ export function checkFilter(
       countOfTargetControllerGraveyard ||
       // CR 608.2h (Epistolary Librarian): "mana value X or less, where X is the number of attacking creatures": a count of the objects a filter names as the effect resolves, the
       // filter naming no target, no object an earlier instruction moved, no trigger subject and no X.
-      (limitKey === 'manaValueAtMost' && a?.kind === 'countOf' && countReadsOnlyTheGame(a));
+      (limitKey !== 'manaValueBelow' && a?.kind === 'countOf' && countReadsOnlyTheGame(a));
     if (!ok) {
       issue(
         out,
@@ -869,11 +869,18 @@ export function checkFilter(
         'the X of the limit is used but nothing in this ability or spell has an X',
       );
     }
-    if (f.manaValue !== undefined) {
+    if (f.manaValue !== undefined && limitKey !== 'toughnessAtMost') {
       issue(
         out,
         `${path}.${limitKey}`,
         'a filter has one mana value limit: manaValue, manaValueAtMost or manaValueBelow',
+      );
+    }
+    if (f.toughness !== undefined && limitKey === 'toughnessAtMost') {
+      issue(
+        out,
+        `${path}.${limitKey}`,
+        'a filter has one toughness limit: toughness or toughnessAtMost',
       );
     }
   }
