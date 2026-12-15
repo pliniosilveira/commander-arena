@@ -5050,6 +5050,17 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
     }
     return;
   }
+  // CR 102.2, 102.3 (Blazing Sunsteel): "for each opponent you have": plain (+N/+N) only.
+  if (amount?.kind === 'opponentCount') {
+    if (!plain) {
+      issue(out, path, 'a characteristic-defining ability counts objects, not opponents');
+    }
+    const factor = (a as { factor?: unknown }).factor;
+    if (factor !== undefined && (!Number.isSafeInteger(factor) || factor === 0)) {
+      issue(out, `${path}.factor`, 'factor is a whole number other than 0');
+    }
+    return;
+  }
   // CR 122.1, 102.2 (Mycosynth Fiend): "for each poison counter your opponents have": plain (+N/+N) only.
   if (amount?.kind === 'opponentsPoisonCounters') {
     if (!plain) {
