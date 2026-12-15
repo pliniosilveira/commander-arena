@@ -224,6 +224,8 @@ const TURN_CONDITIONS = [
   'condition.no-spell-cast-this-turn',
   // Issue 144 (Great Train Heist): "If it's your combat phase, there is an additional combat phase after this phase." (CR 506.1, 500.8).
   'condition.your-combat-phase',
+  // Fated Return: "If it's your turn, scry 2." (CR 500.1, 608.2c).
+  'condition.your-turn',
   // Grim Reaper's Sprint: "If it's your main phase, there is an additional combat phase after this phase." (CR 505.1, 500.8).
   'condition.your-main-phase',
   // Merciful Mandate: "If it's a combat phase, you may end the combat phase." (CR 506.1, 724.2).
