@@ -156,6 +156,21 @@ describe('look at the top N cards, then put them back in any order (CR 401.2)', 
     ).toEqual({ kind: 'lookAndReorder', count: 2 });
   });
 
+  test('X is the X of the ability (Soothsaying, CR 107.3)', () => {
+    expect(
+      readAll(
+        '{X}: Look at the top X cards of your library, then put them back in any order.',
+        'enchantment',
+      ).abilities,
+    ).toEqual([
+      {
+        kind: 'activated',
+        cost: [{ kind: 'mana', symbols: ['X'] }],
+        effect: { kind: 'lookAndReorder', count: { kind: 'x' } },
+      },
+    ]);
+  });
+
   test('as an activated ability, after a mana cost', () => {
     expect(
       readAll(
@@ -229,10 +244,6 @@ describe('look at the top N cards, then put them back in any order (CR 401.2)', 
     [
       'Look at the top three cards of your library, then put one of them into your hand.',
       'your library, then put one of them into your hand.',
-    ],
-    [
-      'Look at the top X cards of your library, then put them back in any order.',
-      'then put them back in any order.',
     ],
   ])('%s stops at "%s"', (text, stoppedAt) => {
     expect(dropped(text, 'sorcery')).toMatchObject({ reason: 'unrecognised', stoppedAt });

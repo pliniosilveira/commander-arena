@@ -42,6 +42,9 @@ function numberOf(amount: IrArg): number {
   return amount.kind === 'number' ? amount.value : Number.NaN;
 }
 
+/** X alone, the X of the spell or ability (CR 107.3): "look at the top X cards of your library". */
+const X_ONLY: Parser<IrArg> = satisfy(NUMBER_OR_X, (a) => a.kind === 'x');
+
 const AT_LEAST = (n: number): Parser<IrArg> => satisfy(NUMBER, (a) => numberOf(a) >= n);
 
 /** A count of two or more: "look at the top seven cards". */
@@ -104,6 +107,7 @@ export const EFFECT_LOOK_REORDER = defineRule<Clauses>({
     'look at the top three cards of your library, then put them back in any order',
     'look at the top two cards of your library, then put them back in any order',
     'look at the top 4 cards of your library, then put them back in any order',
+    'look at the top X cards of your library, then put them back in any order',
   ],
   rejects: [
     'look at the top card of your library, then put it back',
@@ -111,7 +115,6 @@ export const EFFECT_LOOK_REORDER = defineRule<Clauses>({
     'look at the top three cards of your library, then put them back',
     'look at the top three cards of target player’s library, then put them back in any order',
     'look at the top three cards of your library, then put one of them into your hand',
-    'look at the top X cards of your library, then put them back in any order',
     'look at the top one cards of your library, then put them back in any order',
     'look at the top three cards of your library, then put them back in a random order',
   ],
@@ -119,7 +122,7 @@ export const EFFECT_LOOK_REORDER = defineRule<Clauses>({
     'effect.look-reorder',
     sequence(
       literal('look at the top '),
-      AT_LEAST(2),
+      choice(AT_LEAST(2), X_ONLY),
       literal(' cards of your library, then put them back in any order'),
     ),
     ([, count]) => ({ verb: 'lookAndReorder', args: { count } }),

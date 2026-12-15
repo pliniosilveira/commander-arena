@@ -1,17 +1,8 @@
 {
   "name": "Soothsaying",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "{X}: Look at the top X cards of your library, then put them back in any order.",
-      "reason": "unrecognised",
-      "slot": "amount",
-      "closestRule": "effect.look-top-x-up-to-one-on-top-win-if-library-small"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "9ef392c5"
+  "ast": "6dfce07a"
 }
