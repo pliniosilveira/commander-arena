@@ -491,6 +491,8 @@ describe('supported feature gate', () => {
         // CR 700.14: "Whenever you expend N".
         'expend',
         'exiledFromLibraryOrGraveyard',
+        // CR 603.2c (Hero of Bretagard): cards put into exile from your hand or permanents your spell or ability exiles.
+        'exiledBatch',
         'exploits',
         'gainsControlOfThis',
         'losesControlOfThis',

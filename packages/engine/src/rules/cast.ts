@@ -400,6 +400,10 @@ export function beginCast(
       namedAlternativeCostOf(definitionOf(state, obj.card).faces[face] ?? null, 'miracle') === null
         ? { miracleGrant: obj.miracleGrant }
         : {}),
+      // CR 702.143d: the foretell cost an effect gave the card as it became foretold, kept for the spell on the stack, which is a new object (CR 400.7).
+      ...(alternative === 'foretell' && obj.foretellGrant !== undefined
+        ? { foretellGrant: obj.foretellGrant }
+        : {}),
       // CR 702.35a, 613.1f: the madness a permanent gave the card (its cost is the card's mana cost), kept for the spell on the stack, which is a new object (CR 400.7).
       ...(alternative === 'madness' &&
       obj.card !== null &&

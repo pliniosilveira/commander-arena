@@ -23,7 +23,7 @@ import { isCostSacrificeCount, lowerAmount, lowerPtTerm } from './amounts';
 import { withoutZone } from './attachments';
 import { lowerAuraPerToken } from './aura-per-token';
 import { lowerChooseColorMana } from './chosen-color-mana';
-import { amountArg, arg, type Effects, failure } from './clauses';
+import { amountArg, arg, type Effects, failure, operand } from './clauses';
 import { lowerCondition } from './conditions';
 import { lowerCost } from './costs';
 import { lowerClause } from './effects';
@@ -366,6 +366,8 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
           !clause.args.objects.plural)) &&
         lowered.value.length === 1 &&
         lowered.value[0]?.kind === 'moveToZone') ||
+      // Arcane Artisan: "Target player exiles a card from their hand. ... a token that's a copy of that card": the card the player exiled.
+      (clause.verb === 'exileOwnHandCard' && lowered.value[0]?.kind === 'exileOwnHandCard') ||
       (clause.args.objects?.kind === 'noun' &&
         clause.args.objects.rule === 'noun.x-target-graveyard-cards' &&
         clause.verb === 'exile' &&
@@ -4299,6 +4301,9 @@ function lowerIfDone(
     rest[0].to === 'battlefield' &&
     previous?.effects.length === 2
   ) {
+    // Ghostly Flicker's kin: "if you do" after a flicker of a group is not read (which of the cards came back is not one question); only the one permanent is.
+    const flickered = operand(clause, 'objects');
+    if (flickered?.kind !== 'noun' || flickered.plural) return refuse(sentence);
     if (
       clause.optional ||
       clause.condition !== undefined ||
@@ -4775,6 +4780,15 @@ function thisWaysAreSupported(
         // of the text that also sacrifices makes the words ambiguous, so it is refused, never guessed.
         if (isCostSacrificeCount(amount, ctx)) {
           if (before.some((earlier) => earlier.verb === 'sacrifice')) return sentence;
+          continue;
+        }
+        // Hero of Bretagard (CR 603.2c): in the first instruction of an `exiledBatch` trigger "that many" is how many cards and permanents the batch exiled (`triggerDamage`, read by `lowerAmount`).
+        if (
+          amount.thatMany === true &&
+          ctx.exiledBatchTrigger &&
+          before.length === 0 &&
+          clause === sentence.clauses[0]
+        ) {
           continue;
         }
         // Hunter's Insight (CR 510.2): in the first instruction of the delayed ability "that many" is the damage dealt; `lowerCombatDamageThatCreatureTurn` rewrites it and refuses any left.

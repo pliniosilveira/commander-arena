@@ -27,18 +27,14 @@ import {
   isIrAmount,
   nounsOfClause,
 } from '../ir/types';
+import { lowerSentencesWithSpendOnly } from './activated';
 import { arg } from './clauses';
 import { lowerCondition } from './conditions';
 import { lowerCost } from './costs';
 import { type FeatureRef, missingFeatures } from './features';
 import { lowerModes, MODAL_NEEDS, NO_EFFECT } from './modal';
 import { colorLetter, lowerFilter } from './nouns';
-import {
-  lowerMayInstead,
-  lowerOfferSentence,
-  lowerSentences,
-  withoutAnyNumberOffer,
-} from './sentences';
+import { lowerMayInstead, lowerOfferSentence, withoutAnyNumberOffer } from './sentences';
 import { usesSharesWithSource } from './sliver-d';
 import type { LowerContext, LowerFailure, LowerResult } from './types';
 
@@ -1329,6 +1325,12 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const missing = missingFeatures([`trigger:${t.event}`]);
       if (missing.length > 0) return failure(t, missing);
       return ok({ kind: 'exiledFromLibraryOrGraveyard', who: 'you' });
+    }
+    case 'exiledBatch': {
+      // "one or more cards are put into exile from your hand or a spell or ability you control exiles one or more permanents from the battlefield" (Hero of Bretagard, CR 603.2c).
+      const missing = missingFeatures([`trigger:${t.event}`]);
+      if (missing.length > 0) return failure(t, missing);
+      return ok({ kind: 'exiledBatch', fromYourHand: true, permanentsByYou: true });
     }
     case 'putIntoGraveyard': {
       // "Whenever a land card is put into your graveyard from anywhere" (Death Toll deck, group B, CR 603.2, 603.2c): the kind of card is a filter on the card in the graveyard.
@@ -2622,6 +2624,7 @@ function lowerTriggeredAbility(
   ctx.damagedPlayerCountTrigger =
     triggers.length > 0 &&
     triggers.every((t) => t.kind === 'combatDamageBatch' && t.to === 'opponents');
+  ctx.exiledBatchTrigger = triggers.length > 0 && triggers.every((t) => t.kind === 'exiledBatch');
   ctx.opponentCreaturesDamagedYou =
     triggers.length > 0 &&
     triggers.every(
@@ -3002,7 +3005,7 @@ function lowerTriggeredAbility(
   ctx.graveyardSource = true;
   ctx.exileSource = JSON.stringify(interveningIf ?? null).includes('"thisExiled"');
   ctx.graveyardIt = JSON.stringify(interveningIf ?? null).includes('"thisInYourGraveyard"');
-  const lowered = lowerSentences(
+  const lowered = lowerSentencesWithSpendOnly(
     sentences.map((s, i) => ({
       ...s,
       clauses: s.clauses.map((c) => ({
@@ -3031,6 +3034,11 @@ function lowerTriggeredAbility(
   const [only] = effects;
   const effect: Effect =
     effects.length === 1 && only !== undefined ? only : { kind: 'sequence', effects: [...effects] };
+  // CR 106.6, 702.143a (Niko Defies Destiny): mana that only foretell and spells with foretell can spend is a feature of its own.
+  if (JSON.stringify(effect).includes('"spendOnly":{"foretell":true}')) {
+    const blockedForetell = missingFeatures(['ability:manaSpendOnlyForetell']);
+    if (blockedForetell.length > 0) return failure(ability, blockedForetell);
+  }
   // D-271 (CR 113.6b, 113.6m): "if ~ is in your graveyard" belongs to an ability that works from the graveyard, which a trigger says by what it does to its
   // own card ("return ~ from your graveyard to the battlefield"); a trigger that only has the condition is not read (its card would be on the battlefield).
   if (
@@ -3345,6 +3353,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:becomesTargetActivated',
   'trigger:becomesTargetOrYou',
   'trigger:chapter',
+  'ability:manaSpendOnlyForetell',
   'trigger:step',
   'trigger:drawn',
   'trigger:dealsCombatDamage',
@@ -3385,6 +3394,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:entersBatch',
   'trigger:leftGraveyard',
   'trigger:exiledFromLibraryOrGraveyard',
+  'trigger:exiledBatch',
   'trigger:putIntoGraveyard',
   'trigger:castNth',
   'trigger:castFirstOfKind',

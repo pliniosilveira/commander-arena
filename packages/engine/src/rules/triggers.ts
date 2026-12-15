@@ -867,6 +867,21 @@ function occurrences(
         event.card !== null
         ? [{ subject: null, seat: state.cards[event.card]?.owner ?? null }]
         : [];
+    case 'exiledBatch': {
+      // CR 603.2c, 400.7, 406.1 (Hero of Bretagard, Ranar the Ever-Watchful): a card put into exile from its owner's hand, and a permanent a spell or ability exiled from the battlefield (the seat
+      // is the controller of that spell or ability). Every one is an occurrence; `findTriggers` keeps the first and counts them all.
+      if (event.kind !== 'zoneChanged' || event.toZone !== 'exile' || event.component === true) {
+        return [];
+      }
+      if (trigger.fromYourHand === true && event.fromZone === 'hand' && event.card !== null) {
+        return [{ subject: null, seat: state.cards[event.card]?.owner ?? null, card: event.to }];
+      }
+      return trigger.permanentsByYou === true &&
+        event.fromZone === 'battlefield' &&
+        event.causedBy !== undefined
+        ? [{ subject: null, seat: event.causedBy, card: event.to }]
+        : [];
+    }
     case 'tapsForMana':
       // CR 106.12, 603.2 (D-189): the permanent tapped for mana (gone already when it was sacrificed as part of the ability: its last-known
       // information is read) and the player who tapped it.
@@ -1469,6 +1484,7 @@ function matches(
       );
     }
     case 'exiledFromLibraryOrGraveyard':
+    case 'exiledBatch':
       return occ.seat === candidate.controller;
     case 'gainsControlOfThis':
       // CR 603.2 (Risky Move): the permanent with the ability, now under the control of the controller of the ability.
@@ -2127,6 +2143,8 @@ function isRelevant(event: GameEvent): boolean {
         event.fromZone === 'battlefield' ||
         (event.fromZone === 'graveyard' && event.toZone !== 'graveyard') ||
         (event.toZone === 'exile' && event.fromZone === 'library') ||
+        // CR 603.2c (Hero of Bretagard): a card put into exile from a hand.
+        (event.toZone === 'exile' && event.fromZone === 'hand') ||
         // CR 603.2 (Skola Grovedancer): a card put into a graveyard from anywhere.
         (event.toZone === 'graveyard' && event.fromZone !== 'graveyard')
       );
@@ -2432,6 +2450,23 @@ function enteredBatchCards(
   );
 }
 
+/**
+ * The cards and permanents (as the exile objects they became) that the batch `exiledBatch` trigger `trigger` names in these events (CR 603.2c, 406.1; Hero of Bretagard): each card put into
+ * exile from the controller's hand and each permanent a spell or ability the controller controls exiled, in order.
+ */
+function exiledBatchCards(
+  state: GameState,
+  trigger: Extract<Trigger, { kind: 'exiledBatch' }>,
+  events: readonly GameEvent[],
+  candidate: Candidate,
+): ObjectId[] {
+  return events.flatMap((e) =>
+    occurrences(state, trigger, e, null).flatMap((occ) =>
+      occ.card !== undefined && matches(state, trigger, occ, candidate) ? [occ.card] : [],
+    ),
+  );
+}
+
 /** Every triggered ability that the events trigger, in event order (CR 603.2). */
 export function findTriggers(state: GameState, events: readonly GameEvent[]): PendingTrigger[] {
   if (!events.some(isRelevant)) return [];
@@ -2544,7 +2579,9 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
               ? putIntoGraveyardCards(state, ability.trigger, events, candidate, lore)
               : ability.trigger.kind === 'entersBatch'
                 ? enteredBatchCards(state, ability.trigger, events, candidate)
-                : null;
+                : ability.trigger.kind === 'exiledBatch'
+                  ? exiledBatchCards(state, ability.trigger, events, candidate)
+                  : null;
         for (const occ of occurrences(state, ability.trigger, event, lore, {
           events,
           index: eventIndex,
@@ -2586,6 +2623,7 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
             (ability.trigger.kind === 'lifeLost' && ability.trigger.batch === true) ||
             (ability.trigger.kind === 'leftGraveyard' && ability.trigger.each !== true) ||
             ability.trigger.kind === 'exiledFromLibraryOrGraveyard' ||
+            ability.trigger.kind === 'exiledBatch' ||
             (ability.trigger.kind === 'putIntoGraveyard' && ability.trigger.batch === true)
           ) {
             const key = `${id}:${index}`;
@@ -2726,6 +2764,10 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
                 }
               : {}),
             ...(discardedBatch === null ? {} : { cards: discardedBatch }),
+            // CR 603.2c (Hero of Bretagard): "that many" is the cards and permanents exiled in these events, however the trigger was noticed.
+            ...(ability.trigger.kind === 'exiledBatch' && discardedBatch !== null
+              ? { damage: discardedBatch.length }
+              : {}),
           });
         }
       }

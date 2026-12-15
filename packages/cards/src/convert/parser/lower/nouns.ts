@@ -137,6 +137,9 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:noAbilities',
   // Vampiric Bloodline deck (Midnight Arsonist): "without mana abilities", the engine's `ObjectFilter.noManaAbilities`.
   'selector:noManaAbilities',
+  // Niko Defies Destiny: "foretold card you own in exile" and "card with foretell", the engine's `ObjectFilter.foretold` and `hasForetell`.
+  'selector:foretold',
+  'selector:hasForetell',
   // Midnight Hunt Commander deck (Moonsilver Key): "an artifact card with a mana ability", the engine's `ObjectFilter.hasManaAbility`.
   'selector:hasManaAbility',
   'selector:triggerPlayer',
@@ -409,6 +412,9 @@ function lowerFilterAt(
   if (filter.noAbilities === true) parts.push('selector:noAbilities');
   // CR 605.1 (Midnight Arsonist): "without mana abilities".
   if (filter.noManaAbilities === true) parts.push('selector:noManaAbilities');
+  // CR 702.143c-d, 702.143a (Niko Defies Destiny): "foretold card", "card with foretell".
+  if (filter.foretold === true) parts.push('selector:foretold');
+  if (filter.hasForetell === true) parts.push('selector:hasForetell');
   // CR 605.1 (Moonsilver Key): "with a mana ability".
   if (filter.hasManaAbility === true) parts.push('selector:hasManaAbility');
   // D-139 (stage P31): "attacking creatures" (CR 508.1k), a number of colors (CR 105.2).
@@ -913,6 +919,8 @@ function lowerFilterAt(
     ...(filter.noAbilities === true ? { noAbilities: true as const } : {}),
     ...(filter.noManaAbilities === true ? { noManaAbilities: true as const } : {}),
     ...(filter.hasManaAbility === true ? { hasManaAbility: true as const } : {}),
+    ...(filter.foretold === true ? { foretold: true as const } : {}),
+    ...(filter.hasForetell === true ? { hasForetell: true as const } : {}),
     // "another creature": not the source itself (CR 109.1); the noun says it, not the filter.
     ...(noun.other && !inner ? { other: true } : {}),
     // A member of an `anyOf` may leave the source out on its own ("... and other Zombies you control", stage P29).

@@ -4431,6 +4431,26 @@ function runEffect(
       return done(next);
     }
 
+    case 'exileInsteadOfGraveyardThisTurn':
+      // CR 614.1a, 611.2a (Cosmic Intervention): for the rest of this turn the permanents the filter names are exiled instead of dying (`rules/turn-exile-replacement.ts`).
+      return done({
+        ...state,
+        turn: {
+          ...state.turn,
+          exileInsteadOfGraveyard: [
+            ...(state.turn.exileInsteadOfGraveyard ?? []),
+            {
+              seat: res.controller,
+              source: res.source,
+              what: effect.what,
+              ...(effect.returnAtNextEndStep === true
+                ? { returnAtNextEndStep: true as const }
+                : {}),
+            },
+          ],
+        },
+      });
+
     case 'exileIfLeaves': {
       // CR 614.1a, 614.6 (D-459): "If it would leave the battlefield, exile it instead of putting it anywhere else": each permanent the effect before it put onto the
       // battlefield is marked; `moveObject` exiles it when it would go anywhere else. A token the effect named is marked too (it ceases to exist in exile, CR 111.8).
@@ -5504,6 +5524,10 @@ function runEffect(
           }
         }
       }
+      // Arcane Artisan (CR 607.2a, 400.7): each token remembers the object whose ability made it (its id as it was, so also after it has left the battlefield).
+      if (effect.linked === true && res.source !== null) {
+        for (const id of created) next = patchObject(next, id, { createdWith: res.source });
+      }
       // D-230 (CR 607.2a): a token that copies a creature and links the cards exiled by the effect before it remembers them.
       if (effect.token.kind === 'copyOf' && effect.token.linkExiled === true) {
         const exiled = (ctx.moved ?? []).filter((id) => next.objects[id]?.zone === 'exile');
@@ -5954,6 +5978,25 @@ function runEffect(
       };
     }
 
+    case 'becomeForetold': {
+      // CR 702.143d (Ethereal Valkyrie): each named card still in exile becomes a foretold card, castable for a foretell cost after this turn. CR 702.143c: it was not foretold by the
+      // special action, so no `foretold` event and no count for "the first card you foretell".
+      let next = state;
+      let performed = 0;
+      for (const id of resolveObjects(state, effect.objects, ctx, targets)) {
+        const card = state.objects[id];
+        if (card?.zone !== 'exile' || card.card === null) continue;
+        next = patchObject(next, id, {
+          foretoldTurn: state.turn.number,
+          ...(effect.costReduction === undefined
+            ? {}
+            : { foretellGrant: { reduce: effect.costReduction } }),
+        });
+        performed += 1;
+      }
+      return { ...done(next), performed };
+    }
+
     case 'solve': {
       // CR 719.3a, 719.3b: "this Case becomes solved": the permanent the ability belongs to, if it is still on the battlefield and is not solved already (it stays solved until it
       // leaves the battlefield).
@@ -6251,6 +6294,28 @@ function runEffect(
         countsNonland: true as const,
         // CR 607.2a (S.S. Botany Bay): the permanent whose ability exiles the card remembers it.
         ...(effect.linked === true && res.source !== null ? { linkTo: res.source } : {}),
+        chosen: null,
+      });
+      const [first, ...later] = seats;
+      if (first === undefined) return done(state);
+      return done(
+        state,
+        [],
+        [later.length === 0 ? exile(first) : { ...exile(first), together: { later, held: [] } }],
+      );
+    }
+
+    case 'exileOwnHandCard': {
+      // CR 701.13, 402.1, 101.4 (Arcane Artisan): each player named chooses a card of their own hand, in turn order from the active player, and it is exiled; with several players the cards
+      // go together once the last has chosen. A hand of one card is exiled without a choice and an empty hand exiles nothing (`runChooseMove`).
+      const seats = resolvePlayers(state, effect.players, ctx, targets);
+      const exile = (seat: SeatId) => ({
+        kind: 'chooseMove' as const,
+        filter: { zone: 'hand' as const },
+        count: 1,
+        to: 'exile' as const,
+        position: 'top' as const,
+        seat,
         chosen: null,
       });
       const [first, ...later] = seats;

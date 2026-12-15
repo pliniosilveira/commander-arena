@@ -297,6 +297,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Littjara Mirrorlake (CR 707.9b, 614.1c): a token copy that enters with an additional +1/+1 counter.
   'token.copy-enters-counter': spell((e) => `Create ${e}.`),
   'token.copy-that-creature': permanent((e) => `Whenever another creature enters, create ${e}.`),
+  'token.copy-that-card': permanent((e) => `Whenever another creature enters, create ${e}.`),
   // Mishra deck, group C (Mirrorworks, Mishra, Eminent One).
   'token.copy-that-artifact': permanent((e) => `Whenever another artifact enters, create ${e}.`),
   'token.copy-except-name-additive': permanent(
@@ -1702,6 +1703,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Issue 115 (Mutated Cultist): the target of a removal of every counter.
   'noun.permanent-or-opponent': spell((e) => `Remove all counters from ${e}.`),
   'noun.each-permanent-of-player': spell((e) => `~ deals 1 damage to target player and ${e}.`),
+  // Niko Defies Destiny (CR 702.143c): the foretold cards the controller owns in exile.
+  'amount.for-each-foretold': spell((e) => `You gain 2 life ${e}.`),
+  // Ranar the Ever-Watchful (CR 702.143a, 116.2h).
+  'static.first-foretell-free': asIs,
   'amount.for-each-card-type': spell((e) => `Target creature gets +1/+1 until end of turn ${e}.`),
   // Eris (issue 121): the count of distinct mana values among the cards of a zone.
   'amount.for-each-different-mana-value': spell(
@@ -2513,6 +2518,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.self-put-into-graveyard': whenever,
   'trigger.put-with-self-dies': whenever,
   'trigger.cards-exiled-library-graveyard': whenever,
+  'trigger.exiled-hand-or-by-you': whenever,
   'trigger.cast-nth': whenever,
   // CR 603.2: a spell cast in a named turn, and two events of one sentence.
   'trigger.cast-during-your-turn': whenever,

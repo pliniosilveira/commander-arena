@@ -345,6 +345,10 @@ export interface IrFilter {
   readonly noManaAbilities?: true;
   /** "an artifact card with a mana ability" (Moonsilver Key, CR 605.1): the object has a mana ability; the engine's `ObjectFilter.hasManaAbility`. */
   readonly hasManaAbility?: true;
+  /** "foretold card you own in exile" (Niko Defies Destiny, CR 702.143c-d): a card in exile that became foretold; the engine's `ObjectFilter.foretold`. */
+  readonly foretold?: true;
+  /** "card with foretell" (Niko Defies Destiny, CR 702.143a): the card lists a foretell cost; the engine's `ObjectFilter.hasForetell`. */
+  readonly hasForetell?: true;
   /** For cards outside the battlefield this reads as the owner (CR 400.3, 404.1). */
   readonly controller?:
     | 'you'
@@ -2942,6 +2946,8 @@ export type IrStaticEffect =
   | { readonly kind: 'firstTargetingAbilityCostReduction'; readonly amount: number }
   /** "Plotting cards from your hand costs {2} less." (Doc Aurlock, Grizzled Genius, CR 702.170a): the engine's `plotCostReduction`, generic mana only. */
   | { readonly kind: 'plotCostReduction'; readonly amount: number }
+  /** "The first card you foretell each turn costs {0} to foretell." (Ranar the Ever-Watchful, CR 702.143a, 116.2h): the engine's `firstForetellFree`. */
+  | { readonly kind: 'firstForetellFree' }
   // "Strive — ~ costs {2}{R} more to cast for each target beyond the first." (Prismari deck, group 1, D-641, CR 601.2f): the mana symbols added once for each target beyond the first.
   | { readonly kind: 'costPerExtraTarget'; readonly cost: readonly string[] }
   // "Activated abilities of creature cards in your graveyard cost {1} less to activate." (Gisa deck, group 4, D-461, CR 601.2f, 118.7, 113.6b): the generic mana taken off

@@ -1632,6 +1632,8 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
     'each nonland permanent with mana value equal to the number of counters on target creature',
     'each nonland permanent with mana value equal to',
     'each nonland permanent without a fate counter on them',
+    'each creature with toughness X',
+    'each creature with toughness X or more',
     "each creature that isn't an Insect, Rat, Spider, or Rat",
     "each creature that's a Rat or Squirrel",
     "each creature that isn't an Insects",

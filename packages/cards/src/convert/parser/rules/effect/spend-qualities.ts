@@ -387,6 +387,44 @@ export const EFFECT_SPEND_ONLY_UNCOUNTERABLE = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.spend-only-foretell`: "Spend this mana only to foretell cards or cast spells that have foretell." (Niko Defies Destiny; CR 106.6, 116.2h, 702.143a): the mana pays the foretell
+ * special action or a spell with foretell. It says something about the mana before it; the lowering gives the engine its `spendOnly.foretell`. Not read: foretelling alone, casting
+ * alone, "foretold" spells, another order of the two halves, more words after it.
+ */
+export const EFFECT_SPEND_ONLY_FORETELL = defineRule<Clauses>({
+  id: 'effect.spend-only-foretell',
+  family: 'effect',
+  leading: ['spend'],
+  cites: [
+    'CR 106.6 (Mana)',
+    'CR 116.2h (Special Actions)',
+    'CR 702.143a (Foretell)',
+    'CR 605.1a (Mana Abilities)',
+  ],
+  examples: ['spend this mana only to foretell cards or cast spells that have foretell'],
+  rejects: [
+    'spend this mana only to foretell cards',
+    'spend this mana only to cast spells that have foretell',
+    'spend this mana only to cast spells that have foretell or foretell cards',
+    'spend this mana only to foretell cards or cast foretold spells',
+    'spend this mana only to foretell cards or cast spells that have foretell and draw a card',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /spend this mana only to foretell cards or cast spells that have foretell(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const id = 'effect.spend-only-foretell';
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: [makeClause(id, 'spendOnly', { foretell: flag(id, span) }, span)],
+      pos: r.pos,
+    };
+  },
+});
+
 export const SPEND_QUALITIES_EFFECT_RULES = [
   EFFECT_SPEND_ONLY_QUALITIES,
   EFFECT_SPEND_ONLY_UNCOUNTERABLE,
@@ -396,4 +434,5 @@ export const SPEND_QUALITIES_EFFECT_RULES = [
   EFFECT_SPEND_ONLY_COLORLESS,
   EFFECT_SPEND_ONLY_COMMANDER,
   EFFECT_SPEND_ONLY_LEGENDARY,
+  EFFECT_SPEND_ONLY_FORETELL,
 ].map(quietly);

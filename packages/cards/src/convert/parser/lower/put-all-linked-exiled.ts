@@ -57,6 +57,25 @@ export const RETURN_ALL_LINKED_EXILED_TO_BATTLEFIELD: Lowering<IrClause, Effects
   }),
 };
 
+/** "Return the exiled cards to the battlefield under your control." (Day of the Dragons, CR 607.2a, 110.2a, 603.10a): the `linkedExile` cards, each entering under the control of the controller of the effect. */
+export const RETURN_LINKED_EXILED_UNDER_YOUR_CONTROL: Lowering<IrClause, Effects> = {
+  head: 'returnLinkedExiledUnderYourControl',
+  id: 'lower.return-linked-exiled-under-your-control',
+  needs: ['effect:moveToZone'],
+  lower: (clause) => ({
+    ok: true,
+    value: [
+      {
+        kind: 'moveToZone',
+        objects: { kind: 'linkedExile' },
+        to: 'battlefield',
+        controller: 'you',
+      },
+    ],
+    rule: clause.rule,
+  }),
+};
+
 /** "Put each permanent card exiled with it onto the battlefield under the control of that card's owner." (Trove Warden, CR 607.2a, 110.2a, 603.10a) */
 export const PUT_EACH_LINKED_EXILED_PERMANENT_OWNER: Lowering<IrClause, Effects> = {
   head: 'putEachLinkedExiledPermanentOwner',
@@ -140,6 +159,7 @@ export const RETURN_LINKED_EXILED_REST_BOTTOM: Lowering<IrClause, Effects> = {
 
 export const PUT_ALL_LINKED_EXILED_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   RETURN_LINKED_EXILED_REST_BOTTOM,
+  RETURN_LINKED_EXILED_UNDER_YOUR_CONTROL,
   PUT_ALL_LINKED_EXILED_THEN_SACRIFICE,
   RETURN_ALL_LINKED_EXILED_TO_BATTLEFIELD,
   PUT_EACH_LINKED_EXILED_PERMANENT_OWNER,

@@ -483,6 +483,8 @@ export interface LowerContext {
   payEnergyX: boolean;
   /** True while the body of a combat damage batch trigger to your opponents is lowered (Hordewing Skaab, CR 603.2c): the opponents it damaged are counted (`triggerDamagedPlayerCount`). */
   damagedPlayerCountTrigger: boolean;
+  /** True while the body of an `exiledBatch` trigger is lowered (Hero of Bretagard, CR 603.2c): "that many" is the cards and permanents the batch exiled (`triggerDamage`). */
+  exiledBatchTrigger: boolean;
   /** True in the body of a triggered ability (CR 603.3d): the number of targets of a slot ("up to X target ...") may be read as it triggers. */
   triggeredBody: boolean;
   /** True once a `search` of the text was lowered (Lorehold group 1): "If you search your library this way" asks what a search before it did. */
@@ -652,6 +654,11 @@ export interface LowerContext {
   commanderValueAsked: boolean;
   comparedStat: 'life' | 'cardsInHand' | 'creatures' | 'lands' | null;
   /**
+   * The counters of one kind on one object that a count read before ("if it has eight or more night counters on it"), which "remove all of them" after it takes off (Replicating Ring).
+   * Null before one is read.
+   */
+  countedCounters: { readonly of: ObjectRef; readonly counter: string } | null;
+  /**
    * The object whose power "that creature has greater power than ~" compared with the source's (Conformer Shuriken), which "equal to the difference" after it is of: the gap between the
    * two powers. Null before one.
    */
@@ -778,6 +785,7 @@ export function newContext(
     payXReflexive: false,
     payEnergyX: false,
     damagedPlayerCountTrigger: false,
+    exiledBatchTrigger: false,
     triggeredBody: false,
     discardBatchTrigger: false,
     graveyardBatchTrigger: false,
@@ -824,6 +832,7 @@ export function newContext(
     commanderValueZones: null,
     commanderValueAsked: false,
     comparedStat: null,
+    countedCounters: null,
     comparedPowerOf: null,
     comparedSpellMana: false,
     comparedHandLimit: null,

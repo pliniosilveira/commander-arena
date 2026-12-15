@@ -402,8 +402,10 @@ export function predicate(mode: RestrictionSubject): Parser<Effects> {
   const andRestriction = map(sequence(pattern(AND_RESTRICTION), restriction), ([, what]) => what);
   // "... and are Juggernauts in addition to their other creature types" (stage P31), "..., and is an Angel in addition to its other
   // types" (stage P33): said of a group (plural) or of the permanent an Aura or Equipment is attached to.
+  // Hero of Bretagard (CR 205.1b, 613.1d): "As long as ~ has five or more counters on it, it has flying and is an Angel in addition to its other types": `~` itself, once a
+  // condition names it (`selfGrant`), is a type in addition to its own, in layer 4.
   const andAre =
-    mode === 'self' || mode === 'selfGrant'
+    mode === 'self'
       ? (_ctx: Parameters<Parser<Effects>>[0], pos: number) => fail(_ctx, pos)
       : quiet(
           map(sequence(pattern(/(?: and |, and |, )/iu), areTypes(plural)), ([, what]) => what),

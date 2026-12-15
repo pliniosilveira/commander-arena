@@ -680,6 +680,12 @@ export function checkFilter(
   if (f.hasMadness !== undefined && f.hasMadness !== true) {
     issue(out, `${path}.hasMadness`, 'hasMadness must be true when present');
   }
+  if (f.foretold !== undefined && f.foretold !== true) {
+    issue(out, `${path}.foretold`, 'foretold must be true when present');
+  }
+  if (f.hasForetell !== undefined && f.hasForetell !== true) {
+    issue(out, `${path}.hasForetell`, 'hasForetell must be true when present');
+  }
   if (f.firstManaSpentFromSubtypeThisTurn === true && f.manaSpentFromSubtype === undefined) {
     issue(
       out,
@@ -2616,6 +2622,13 @@ export function checkRef(
       }
       if (expect === 'player')
         issue(out, path, "'assimilatedWithThis' is a permanent, not a player");
+      break;
+    case 'createdWithThis':
+      // CR 607.2a, 400.7 (Arcane Artisan): "all tokens created with it", what an ability of this permanent created with `createToken.linked`: the permanent's own, so an ability's.
+      if (scope.owner === 'spell') {
+        issue(out, path, "'createdWithThis' is only valid in abilities of a permanent");
+      }
+      if (expect === 'player') issue(out, path, "'createdWithThis' is a permanent, not a player");
       break;
     case 'linkedExile':
       // D-145: "the exiled card" of a linked ability: the permanent's own, so an ability's (the face needs the ability that exiles it).
@@ -6975,6 +6988,8 @@ function movesObjects(e: Effect): boolean {
     e?.kind === 'createCopies' ||
     // Wildfire Devils (CR 701.13): the card a player exiled from their graveyard is "that card" (`copyCardAndCast` of `moved`).
     e?.kind === 'exileOwnGraveyardCard' ||
+    // Arcane Artisan (CR 400.7j): the card a player exiled from their hand is "that card" (a token that's a copy of it, "if a creature card is exiled this way").
+    e?.kind === 'exileOwnHandCard' ||
     e?.kind === 'populate' ||
     // CR 701.47a (Grishnákh): the Army an `amass` chose is "the amassed Army" of the reflexive ability that follows it.
     e?.kind === 'amass' ||
@@ -8385,7 +8400,7 @@ function checkSearch(
   }
   // CR 608.2c, 608.2d: "If <condition>, you may put that card onto the battlefield. If you don't, put it into your hand": one card found by you, which goes into the hand unless it is put.
   if (e.mayPut !== undefined) {
-    const put = e.mayPut as { condition?: Condition; tapped?: unknown };
+    const put = e.mayPut as { condition?: Condition; tapped?: unknown; mandatory?: unknown };
     if (put.condition === undefined || typeof put.condition !== 'object') {
       issue(out, `${path}.mayPut.condition`, 'mayPut needs a condition');
     } else {
@@ -8393,6 +8408,9 @@ function checkSearch(
     }
     if (put.tapped !== undefined && put.tapped !== true) {
       issue(out, `${path}.mayPut.tapped`, 'tapped must be true when present');
+    }
+    if (put.mandatory !== undefined && put.mandatory !== true) {
+      issue(out, `${path}.mayPut.mandatory`, 'mandatory must be true when present');
     }
     const only = e.destinations?.length === 1 ? e.destinations[0] : undefined;
     if (
@@ -10093,6 +10111,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      // Arcane Artisan (CR 607.2a): "exile all tokens created with it": the tokens are remembered by the permanent whose ability creates them.
+      if (e.linked !== undefined) {
+        if (e.linked !== true) issue(out, `${path}.linked`, 'linked must be true when present');
+        if (scope.owner !== 'ability') {
+          issue(
+            out,
+            `${path}.linked`,
+            'tokens created with this permanent: an ability of a permanent',
+          );
+        }
+      }
       // Ugin, the Ineffable (CR 603.7, 603.7c): "When that token leaves the battlefield, put the exiled card into your hand": the cards an earlier effect of the sequence exiled
       // (`moved`, the scope's `ownTopExiled`), the tokens the controller's own.
       if (e.exiledToHandWhenLeaves !== undefined) {
@@ -11007,6 +11036,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           scope,
           out,
         );
+      }
+      // Arcane Artisan (CR 603.7, 607.2a): the delayed exile of the tokens the permanent created with its linked ability, found as the delayed ability resolves.
+      if (e.effect?.kind === 'exile' && kindOf(e.effect.objects) === 'createdWithThis') {
+        checkObjectSelector(e.effect.objects as ObjectRef, `${path}.effect.objects`, scope, out);
       }
       // Depthshaker Titan (CR 603.7c): the delayed sacrifice of the targets of the ability names a target slot the ability declares.
       if (
@@ -12107,6 +12140,24 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);
       if (e.ifDamageDealt !== undefined && e.ifDamageDealt !== true) {
         issue(out, `${path}.ifDamageDealt`, 'ifDamageDealt must be true when present');
+      }
+      break;
+    case 'exileInsteadOfGraveyardThisTurn':
+      // CR 614.1a: the permanents the replacement covers, read as they are on the battlefield: the filter names no zone.
+      if (e.what === undefined) {
+        issue(
+          out,
+          `${path}.what`,
+          'exileInsteadOfGraveyardThisTurn needs a filter of the permanents',
+        );
+      } else {
+        checkFilter(e.what, `${path}.what`, out);
+        if (e.what.zone !== undefined) {
+          issue(out, `${path}.what.zone`, 'exileInsteadOfGraveyardThisTurn names no zone');
+        }
+      }
+      if (e.returnAtNextEndStep !== undefined && e.returnAtNextEndStep !== true) {
+        issue(out, `${path}.returnAtNextEndStep`, 'returnAtNextEndStep must be true when present');
       }
       break;
     case 'exileIfLeaves':
@@ -14073,6 +14124,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, path, 'only an ability of a permanent gains a level');
       }
       break;
+    case 'becomeForetold':
+      // CR 702.143d (Ethereal Valkyrie): the cards an earlier instruction moved; a foretell cost of its own is a whole number of generic mana off the mana cost.
+      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      if (e.costReduction !== undefined && !isCount(e.costReduction)) {
+        issue(out, `${path}.costReduction`, 'costReduction must be a whole number of at least 0');
+      }
+      break;
     case 'solve':
       // CR 719.3a: no fields; the permanent the ability belongs to.
       if (scope.owner !== 'ability') {
@@ -14269,6 +14327,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           'the cards each opponent chooses are in the graveyard of the controller: zone "graveyard", no controller or owner',
         );
       }
+      break;
+    case 'exileOwnHandCard':
+      // CR 701.13, 402.1 (Arcane Artisan): "target player exiles a card from their hand": the players of the selector, each choosing among their own cards.
+      checkPlayerSelector(e.players, `${path}.players`, scope, out);
       break;
     case 'exileOwnGraveyardCard':
       // D-231: "each player exiles a card from their graveyard": the players of the selector, each choosing among their own cards.
@@ -14566,7 +14628,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.mana?.kind === 'fixed' && e.mana.spendOnly !== undefined) {
         const only = e.mana.spendOnly;
         const list = only.notTypes ?? only.types;
-        if (
+        // CR 106.6, 702.143a (Niko Defies Destiny): "Spend this mana only to foretell cards or cast spells that have foretell": the one restriction with no card type.
+        if (Object.keys(only).length === 1 && only.foretell === true) {
+          // valid as it stands
+        } else if (
           list === undefined ||
           Object.keys(only).length !== 1 ||
           !Array.isArray(list) ||

@@ -9,7 +9,7 @@
       "text": "+2: Discard a card, then draw a card. If a land card is discarded this way, draw an additional card.",
       "reason": "unrecognised",
       "slot": "effect",
-      "closestRule": "ability.activated"
+      "closestRule": "effect.exile-instead-this-turn-return"
     }
   ],
   "reasons": [],

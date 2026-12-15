@@ -611,6 +611,7 @@ export function checkInvariants(state: GameState): string[] {
         ) &&
         !(obj.stack.alt === 'escape' && obj.stack.escapeGrant !== undefined) &&
         !(obj.stack.alt === 'miracle' && obj.stack.miracleGrant !== undefined) &&
+        !(obj.stack.alt === 'foretell' && obj.stack.foretellGrant !== undefined) &&
         !(obj.stack.alt === 'madness' && obj.stack.madnessGrant === true) &&
         !(obj.stack.alt === 'evoke' && obj.stack.evokeGrant !== undefined) &&
         !(obj.stack.alt === 'blitz' && obj.stack.blitzGrant === true)
@@ -655,7 +656,11 @@ export function checkInvariants(state: GameState): string[] {
     }
     if (obj.foretoldTurn !== undefined) {
       if (obj.zone !== 'exile') problems.push(`${id} is foretold but is not in exile`);
-      else if (face?.alternativeCosts?.some((a) => a.kind === 'foretell') !== true) {
+      else if (
+        face?.alternativeCosts?.some((a) => a.kind === 'foretell') !== true &&
+        obj.foretellGrant === undefined
+      ) {
+        // CR 702.143d: an effect can make a card foretold and give it a foretell cost (`foretellGrant`).
         problems.push(`${id} is foretold but has no foretell cost`);
       }
     }
