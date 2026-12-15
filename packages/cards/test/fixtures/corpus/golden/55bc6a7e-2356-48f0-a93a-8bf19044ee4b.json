@@ -1,0 +1,17 @@
+{
+  "name": "Time Stop",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "End the turn.",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "none"
+    }
+  ],
+  "reasons": [],
+  "ast": "f7a97f08"
+}

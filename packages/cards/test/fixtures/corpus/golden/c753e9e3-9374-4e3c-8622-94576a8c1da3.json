@@ -1,0 +1,17 @@
+{
+  "name": "Oubliette",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "When ~ enters, target creature phases out until ~ leaves the battlefield. Tap that creature as it phases in this way.",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "effect.phase-out"
+    }
+  ],
+  "reasons": [],
+  "ast": "73901a4c"
+}

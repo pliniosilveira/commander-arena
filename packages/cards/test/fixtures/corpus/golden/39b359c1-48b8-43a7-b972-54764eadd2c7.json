@@ -1,0 +1,17 @@
+{
+  "name": "Jeskai Infiltrator",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "When ~ deals combat damage to a player, exile it and the top card of your library in a face-down pile, shuffle that pile, then manifest those cards.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "effect.exile-with-time-counters-suspend"
+    }
+  ],
+  "reasons": [],
+  "ast": "037be24c"
+}

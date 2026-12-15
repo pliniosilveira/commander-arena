@@ -1,0 +1,23 @@
+{
+  "name": "Void Winnower",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Your opponents can't cast spells with even mana values.",
+      "reason": "unrecognised",
+      "closestRule": "none"
+    },
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "Your opponents can't block with creatures with even mana values.",
+      "reason": "unrecognised",
+      "closestRule": "none"
+    }
+  ],
+  "reasons": [],
+  "ast": "ebec09d4"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Toxrill, the Corrosive",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "Creatures you don't control get -1/-1 for each slime counter on them.",
+      "reason": "unrecognised",
+      "slot": "amount",
+      "closestRule": "amount.for-each"
+    }
+  ],
+  "reasons": [],
+  "ast": "9cf392a8"
+}

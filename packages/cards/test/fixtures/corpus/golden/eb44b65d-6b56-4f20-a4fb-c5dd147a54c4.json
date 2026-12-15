@@ -1,0 +1,17 @@
+{
+  "name": "Skyclave Relic",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 2,
+      "text": "When ~ enters, if it was kicked, create two tapped tokens that are copies of ~.",
+      "reason": "unrecognised",
+      "slot": "token",
+      "closestRule": "token.predefined"
+    }
+  ],
+  "reasons": [],
+  "ast": "c03613f7"
+}

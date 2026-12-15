@@ -1,0 +1,17 @@
+{
+  "name": "Psychic Battle",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Whenever a player chooses one or more targets, each player reveals the top card of their library. The player who reveals the card with the greatest mana value may change the target or targets. If two or more cards are tied for greatest, the target or targets remain unchanged. Changing targets this way doesn't trigger abilities of permanents named ~.",
+      "reason": "unrecognised",
+      "slot": "trigger",
+      "closestRule": "trigger.or"
+    }
+  ],
+  "reasons": [],
+  "ast": "7c36f0c6"
+}

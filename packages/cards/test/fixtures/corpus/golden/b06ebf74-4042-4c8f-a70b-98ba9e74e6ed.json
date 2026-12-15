@@ -1,0 +1,17 @@
+{
+  "name": "Inniaz, the Gale Force",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 2,
+      "text": "Whenever three or more creatures you control with flying attack, each player gains control of a nonland permanent of your choice controlled by the player to their right.",
+      "reason": "unrecognised",
+      "slot": "trigger",
+      "closestRule": "trigger.n-or-more-attack-a-player"
+    }
+  ],
+  "reasons": [],
+  "ast": "dc023478"
+}

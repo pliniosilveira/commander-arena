@@ -1,0 +1,17 @@
+{
+  "name": "Enigma Sphinx",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "When ~ is put into your graveyard from the battlefield, put it into your library third from the top.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "effect.put-library"
+    }
+  ],
+  "reasons": [],
+  "ast": "92d6a92f"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Extinction Event",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Choose odd or even. Exile each creature with mana value of the chosen quality.",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "effect.choose-cards-in-your-hand-drawn-this-turn"
+    }
+  ],
+  "reasons": [],
+  "ast": "a86977c4"
+}
