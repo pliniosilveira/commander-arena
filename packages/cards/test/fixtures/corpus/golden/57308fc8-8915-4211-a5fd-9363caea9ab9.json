@@ -1,17 +1,8 @@
 {
   "name": "Scourge of Fleets",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "When ~ enters, return each creature your opponents control with toughness X or less to its owner's hand, where X is the number of Islands you control.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "noun.each-permanent"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "265e57fb"
+  "ast": "cdf68353"
 }

@@ -1,16 +1,8 @@
 {
   "name": "Spinal Embrace",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "Untap target creature you don't control and gain control of it. It gains haste until end of turn. At the beginning of the next end step, sacrifice it. If you do, you gain life equal to its toughness.",
-      "reason": "notRunnable",
-      "closestRule": "effect.sacrifice"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "5586f967"
+  "ast": "81e5d676"
 }

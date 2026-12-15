@@ -1,16 +1,8 @@
 {
   "name": "Stinkdrinker Bandit",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "Prowl {1}{B}",
-      "reason": "unrecognised",
-      "closestRule": "none"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "b1b3f17f"
+  "ast": "e3aad4be"
 }

@@ -1,17 +1,8 @@
 {
   "name": "Marang River Prowler",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "You may cast this card from your graveyard as long as you control a black or green permanent.",
-      "reason": "unrecognised",
-      "slot": "condition",
-      "closestRule": "condition.control-a"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "1bb58172"
+  "ast": "ea7291cf"
 }

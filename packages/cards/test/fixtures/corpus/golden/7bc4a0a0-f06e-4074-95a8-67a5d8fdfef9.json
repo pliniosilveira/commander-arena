@@ -1,24 +1,8 @@
 {
   "name": "Latchkey Faerie",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "Prowl {2}{U}",
-      "reason": "unrecognised",
-      "closestRule": "none"
-    },
-    {
-      "face": 0,
-      "ability": 2,
-      "text": "When ~ enters, if its prowl cost was paid, draw a card.",
-      "reason": "unrecognised",
-      "slot": "condition",
-      "closestRule": "ability.triggered"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "324b9678"
+  "ast": "bac41658"
 }

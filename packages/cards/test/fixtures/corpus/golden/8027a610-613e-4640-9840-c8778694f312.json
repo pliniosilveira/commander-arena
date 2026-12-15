@@ -1,17 +1,8 @@
 {
   "name": "Lazav, Dimir Mastermind",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "Whenever a creature card is put into an opponent's graveyard from anywhere, you may have ~ become a copy of that card, except its name is ~, it's legendary in addition to its other types, and it has hexproof and this ability.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "effect.become-copy-keeping-this-ability"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "274e54c1"
+  "ast": "18540e33"
 }

@@ -1,17 +1,8 @@
 {
   "name": "Soaring Thought-Thief",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 2,
-      "text": "As long as an opponent has eight or more cards in their graveyard, Rogues you control get +1/+0.",
-      "reason": "unrecognised",
-      "slot": "condition",
-      "closestRule": "condition.opponent-poison-at-least"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "ed7242b3"
+  "ast": "ecc0d938"
 }

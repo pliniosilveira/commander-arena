@@ -1,16 +1,8 @@
 {
   "name": "Enigma Thief",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "Prowl {3}{U}",
-      "reason": "unrecognised",
-      "closestRule": "none"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "00567934"
+  "ast": "73c777a6"
 }

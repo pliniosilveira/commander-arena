@@ -1,17 +1,8 @@
 {
   "name": "Whispersteel Dagger",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "Whenever equipped creature deals combat damage to a player, you may cast a creature spell from that player's graveyard this turn, and you may spend mana as though it were mana of any color to cast that spell.",
-      "reason": "unrecognised",
-      "slot": "effect",
-      "closestRule": "effect.cast-from-hand-or-graveyard-for-life"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "8ce121eb"
+  "ast": "cc4c7dbe"
 }
