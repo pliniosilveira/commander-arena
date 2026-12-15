@@ -8,7 +8,8 @@ import { settled } from './harness/settle';
  * cards, not real ones) against the same deck. A scripted player, with Full Control on, plays lands
  * and casts whatever it can until the situation under test is on screen. The engine and the AI are
  * seeded and every click answers a settled page (e2e/harness/settle.ts), so a seed reaches the same
- * situation however slow the machine is.
+ * situation however slow the machine is. A scripted game takes about a minute on a runner and more
+ * than two on a slow one, so each test states a limit of five minutes.
  */
 const game = (seed: number) =>
   `/?autostart=synthetic-triggers-more,synthetic-triggers-more&seed=${seed}`;
@@ -70,7 +71,7 @@ async function playUntil(page: Page, ready: () => Promise<boolean>): Promise<voi
 const WHEN = 'At the beginning of combat on your turn, you gain 1 life';
 
 test('a beginning-of-combat trigger goes on the stack with its wording', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await start(page, SEED.combatTrigger);
@@ -93,7 +94,7 @@ function declineLine(prompt: string): string {
 }
 
 test('"unless that player pays": decline, and the effect happens', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await start(page, SEED.unlessPays);
@@ -116,7 +117,7 @@ test('"unless that player pays": decline, and the effect happens', async ({ page
 });
 
 test('"unless that player pays": pay, and nothing happens', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(300_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await start(page, SEED.unlessPays);
