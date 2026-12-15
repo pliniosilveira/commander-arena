@@ -47,6 +47,7 @@ import {
   graveyardPlayPermission,
   otherGraveyardCardsFromLibraries,
 } from './graveyard-play';
+import { graveyardSpellGrants, otherGraveyardSpellCards } from './graveyard-spell-grants';
 import { harmonizeWays } from './harmonize';
 import { hasGrantedJumpStart } from './jump-start-grant';
 import { hasKeyword } from './keywords';
@@ -407,6 +408,8 @@ function grantsCast(
   // CR 715.3 (Hildibrand Manderville): a permission to cast "as an Adventure" is the Adventure half's alone (`mayCastAdventureFromGraveyard`), never the card's normal cast.
   if (e.change.adventureOnly === true) return false;
   if (e.change.spells === undefined) return e.objects.includes(obj.id);
+  // Whispersteel Dagger (CR 601.2): a permission for the graveyard of another player covers no card of this seat's own.
+  if (e.change.graveyardOf !== undefined && e.change.graveyardOf !== obj.owner) return false;
   return matchesFilter(
     state,
     obj,
@@ -487,7 +490,12 @@ export function mayCastAdventureFromGraveyard(
 export function mayCastFromGraveyard(state: GameState, seat: SeatId, obj: GameObject): boolean {
   if (obj.zone !== 'graveyard') return false;
   // Issue 159, CR 601.2: "You may cast target creature card in a graveyard this turn" names a card of any player's graveyard.
-  if (obj.owner !== seat) return grantedFromAnyGraveyard(state, seat, obj);
+  // Whispersteel Dagger (CR 601.2, 108.3): or a permission to cast a spell from the graveyard of the player an event was about, which is not the seat's own.
+  if (obj.owner !== seat) {
+    return (
+      grantedFromAnyGraveyard(state, seat, obj) || graveyardSpellGrants(state, seat, obj).length > 0
+    );
+  }
   // D-135, CR 611.2a: "You may cast target Zombie creature card from your graveyard this turn" gave this card, as it is now
   // (a card that moved is a new object, CR 400.7), the permission until the end of the turn.
   if (state.continuousEffects.some((e) => grantsCast(state, e, seat, obj))) {
@@ -586,7 +594,11 @@ export function castZone(
       mayPlayFromExile(state, seat, obj, false, false, true) ||
       freeCastSlots(state, seat, obj, faceIndex).length > 0);
   // Issue 159: or a card of another player's graveyard that an effect named ("You may cast target creature card in a graveyard this turn").
-  const fromTheirGraveyard = obj.zone === 'graveyard' && grantedFromAnyGraveyard(state, seat, obj);
+  // Whispersteel Dagger (CR 601.2): or a card of the graveyard of the player an event was about, which a permission for the spells it describes covers.
+  const fromTheirGraveyard =
+    obj.zone === 'graveyard' &&
+    (grantedFromAnyGraveyard(state, seat, obj) ||
+      graveyardSpellGrants(state, seat, obj).length > 0);
   // CR 404.1 (Coram): or a card put into the graveyard of another player from a library this turn, which a permanent lets its controller cast.
   const fromLibraryGraveyard =
     obj.zone === 'graveyard' &&
@@ -1318,6 +1330,8 @@ export function castableObjects(state: GameState, seat: SeatId): FaceOption[] {
     ),
     // Issue 159: the cards of other players' graveyards that an effect lets the seat cast this turn.
     ...anyGraveyardCastable(state, seat),
+    // Whispersteel Dagger: the cards of the graveyard of the player an event was about that a permission for the spells it describes covers.
+    ...otherGraveyardSpellCards(state, seat, (owner) => zoneList(state, 'graveyard', owner)),
     // CR 404.1 (Coram): the cards put into the graveyard of another player from a library this turn.
     ...otherGraveyardCardsFromLibraries(state, seat),
   ];

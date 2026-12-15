@@ -78,6 +78,7 @@ import { CAST_FREE_BOUNDED_EFFECT_RULES } from './cast-free-bounded';
 import { CAST_FREE_HAND_VALUE_EFFECT_RULES } from './cast-free-hand-value';
 import { EFFECT_CAST_HAND_OR_GRAVEYARD_FOR_LIFE } from './cast-hand-graveyard-life';
 import { CAST_MILLED_EFFECT_RULES } from './cast-milled';
+import { EFFECT_CAST_SPELL_FROM_THAT_PLAYERS_GRAVEYARD_ANY_COLOR } from './cast-spell-that-players-graveyard';
 import { CATS_DOGS_G5_EFFECT_RULES } from './cats-dogs-g5';
 import { EFFECT_CHANGE_TARGET } from './change-target';
 import { CHANGE_TEXT_EFFECT_RULES } from './change-text';
@@ -2358,6 +2359,8 @@ export const EFFECT_RULES = [
   // Strago and Relm (issue 97): "Target opponent exiles cards from the top of their library until they exile ... You may cast that card without paying its mana cost."
   ...EXILE_UNTIL_CAST_EFFECT_RULES,
   EFFECT_CAST_HAND_OR_GRAVEYARD_FOR_LIFE,
+  // Whispersteel Dagger: the permission to cast a spell from the graveyard of the player an event is about, with mana of any color.
+  EFFECT_CAST_SPELL_FROM_THAT_PLAYERS_GRAVEYARD_ANY_COLOR,
   EFFECT_CHOOSE_TARGETS_RETURN_WITH_COUNTER_ARTIFACTS,
   ...LAND_CREATURE_KEYWORDS_EFFECT_RULES,
   ...BECOMES_LEGENDARY_CREATURE_EFFECT_RULES,

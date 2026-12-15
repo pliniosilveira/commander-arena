@@ -1671,6 +1671,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `Whenever one or more Rogues you control deal combat damage to a player, that player mills three cards. If ${e}, you draw a card.`,
   ),
+  // Whispersteel Dagger (CR 601.2, 609.4b): a permission in a combat damage trigger, about the player damaged.
+  'effect.cast-spell-from-that-players-graveyard-any-color': permanent(
+    (e) => `Whenever equipped creature deals combat damage to a player, ${e}.`,
+  ),
   'condition.milled-this-way': spell(
     (e) => `Mill three cards. If ${e}, each opponent loses 2 life.`,
   ),

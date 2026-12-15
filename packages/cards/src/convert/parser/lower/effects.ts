@@ -57,6 +57,7 @@ import { CANT_GAIN_LIFE_LOWERINGS } from './cant-gain-life';
 import { CASE_LOWERINGS } from './case-solved';
 import { CAST_FREE_BOUNDED_LOWERINGS } from './cast-free-bounded';
 import { CAST_HAND_OR_GRAVEYARD_FOR_LIFE } from './cast-hand-graveyard-life';
+import { MAY_CAST_SPELL_FROM_THAT_PLAYERS_GRAVEYARD } from './cast-spell-that-players-graveyard';
 import { CATS_DOGS_G5_LOWERINGS } from './cats-dogs-g5';
 import { CHANGE_TARGET } from './change-target';
 import { CHOOSE_A_PLAYER_LOWERINGS } from './choose-a-player';
@@ -4817,6 +4818,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...QUANDRIX_D2_LOWERINGS,
   ...EXILE_UNTIL_CAST_LOWERINGS,
   CAST_HAND_OR_GRAVEYARD_FOR_LIFE,
+  // Whispersteel Dagger: "you may cast a creature spell from that player's graveyard this turn, and you may spend mana as though it were mana of any color".
+  MAY_CAST_SPELL_FROM_THAT_PLAYERS_GRAVEYARD,
   RETURN_TARGETS_WITH_COUNTER_ARTIFACTS,
   ...MISC1_LOWERINGS,
   ...DAMAGE_BATCH_LOWERINGS,

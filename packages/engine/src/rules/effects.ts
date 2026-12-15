@@ -4702,7 +4702,14 @@ function runEffect(
       return runMayCastHandFree(state, res);
     case 'mayCastSpells':
       // CR 601.2, 611.2a (issue 159): "You may cast Zombie spells from your graveyard this turn" (rules/may-effects.ts).
-      return runMayCastSpells(state, res, effect);
+      return runMayCastSpells(
+        state,
+        res,
+        effect,
+        effect.graveyardOf === undefined
+          ? undefined
+          : resolvePlayers(state, effect.graveyardOf, ctx, targets)[0],
+      );
     case 'mayCast':
       // CR 608.2d, 601.2, 611.2a (Mission Briefing): "choose an instant or sorcery card in your graveyard. You may cast it this turn": the controller chooses the card as the effect
       // resolves (nothing is asked with one candidate, nothing happens with none), and the permission is then given to the card chosen, as it would be to a target.
