@@ -112,6 +112,7 @@ import { NOT_CAST_CONDITION_RULES } from './not-cast';
 import { OBJECT_TEST_CONDITION_RULES } from './object-tests';
 import { PARTY_CONDITION_RULES } from './party';
 import { PLAYED_LAND_CONDITION_RULES } from './played-land';
+import { PLAYER_MILLS_CONDITION_RULES } from './player-mills';
 import { PRISMARI_G2_CONDITION_RULES } from './prismari-g2';
 import { PRISMARI_G3_CONDITION_RULES } from './prismari-g3';
 import { PUT_WITH_THIS_ABILITY_CONDITION_RULES } from './put-with-this-ability';
@@ -772,6 +773,8 @@ export const CONDITION_RULES = [
   ...DRAGON_CONDITION_RULES,
   // Stage P37 (D-180): "you put a Cave onto the battlefield this way".
   ...KORVOLD_CONDITION_RULES,
+  // Anowon, the Ruin Thief: "the player mills at least one creature card this way".
+  ...PLAYER_MILLS_CONDITION_RULES,
   // Stage P49 (D-206): "at least four mana was spent to cast it", "a card left your graveyard this turn", "~ was cast from a graveyard".
   ...VRASKA_CONDITION_RULES,
   // Eldrazi Unbound deck, group B (Not of This World): "it targets a spell or ability that targets a creature you control with power 7 or greater".

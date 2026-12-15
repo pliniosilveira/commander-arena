@@ -10,6 +10,7 @@ import { COUNT_AMOUNT_RULES } from './count';
 import { COUNTERS_AMONG_AMOUNT_RULES } from './counters-among';
 import { COUNTERS_EVERYWHERE_AMOUNT_RULES } from './counters-everywhere';
 import { CREATURE_CARDS_AMONG_AMOUNT_RULES } from './creature-cards-among';
+import { DAMAGE_DEALT_TO_THEM_AMOUNT_RULES } from './damage-dealt-to-them';
 import { DAMAGED_PLAYERS_AMOUNT_RULES } from './damaged-players';
 import { DEALT_DAMAGE_AMOUNT_RULES } from './dealt-damage-this-way';
 import { DIFFERENT_NAMES_AMOUNT_RULES } from './different-names';
@@ -594,6 +595,8 @@ export const AMOUNT_RULES = [
   ...KORVOLD_AMOUNT_RULES,
   // Flint deck (issue 685): "for each 1 life your opponents have lost this turn".
   ...FLINT_AMOUNT_RULES,
+  // Anowon, the Ruin Thief (CR 120.3): "for each 1 damage dealt to them".
+  ...DAMAGE_DEALT_TO_THEM_AMOUNT_RULES,
   // CR 205.2a: "for each card type among cards in your graveyard".
   ...CARD_TYPES_AMOUNT_RULES,
   // Stage P68 (D-229): "for each time you've cast your commander from the command zone this game".

@@ -542,6 +542,11 @@ export interface LowerContext {
    */
   milledEach: boolean;
   /**
+   * True right after a clause that was one mill by the player a trigger is about (Anowon, the Ruin Thief, CR 701.17a, 608.2c): "If the player mills at least one creature card this way" reads
+   * the cards that mill put into the graveyard. Any other clause lowered after it makes it false again.
+   */
+  milledTriggerPlayer: boolean;
+  /**
    * True once a mill by the controller or by each player was lowered (Locke, Treasure Hunter): "a spell from among those cards" names the cards the latest mill of the
    * resolution milled (`mayCastOneMilled`), whatever was done in between. Never reset.
    */
@@ -787,6 +792,7 @@ export function newContext(
     chosenExiled: false,
     milled: false,
     milledEach: false,
+    milledTriggerPlayer: false,
     milledBefore: false,
     destroyed: false,
     createdToken: null,
