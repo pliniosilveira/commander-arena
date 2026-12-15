@@ -917,6 +917,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exileIfLeaves',
     // Chandra, Awakened Inferno: "If a permanent dealt damage this way would die this turn, exile it instead."
     'exileIfDiesThisTurn',
+    // Cosmic Intervention: "If a permanent you control would be put into a graveyard from the battlefield this turn, exile it instead. Return it ... at the beginning of the next end step."
+    'exileInsteadOfGraveyardThisTurn',
     // D-145: "reveal cards from the top of your library until you reveal a land card. Put it onto the battlefield tapped and the rest
     // on the bottom in a random order" (CR 701.20).
     'revealUntil',
@@ -5732,6 +5734,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   myriad: true,
   exileIfLeaves: true,
   exileIfDiesThisTurn: true,
+  exileInsteadOfGraveyardThisTurn: true,
   proliferate: true,
   eachPlayerChoosesDestroy: true,
   chooseOnePerOpponentDestroy: true,

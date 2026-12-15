@@ -378,6 +378,13 @@ export function lowerAmount(
         if (moved !== null) return moved;
         return { ok: true, value: { kind: 'movedCount' }, rule };
       }
+      // CR 608.2c, 701.13a (Day of the Dragons): "Exile all creatures you control. Then create that many ... tokens": right after an `exile`, "that many" is how many permanents it exiled
+      // (the engine's `movedCount`, the tokens that ceased to exist in exile included), not the amount of an event.
+      if (amount.thatMany === true && ctx.lastEffectKind === 'exile') {
+        const moved = needs('movedCount');
+        if (moved !== null) return moved;
+        return { ok: true, value: { kind: 'movedCount' }, rule };
+      }
       // CR 608.2c, 701.21a (Angelic Aberration): "sacrifice any number of creatures ... Create that many ... tokens": right after an instruction that sacrificed, "that many" is
       // how many permanents it sacrificed (the engine's `thisWay`), not the amount of an event.
       if (amount.thatMany === true && ctx.lastEffectKind === 'sacrifice') {

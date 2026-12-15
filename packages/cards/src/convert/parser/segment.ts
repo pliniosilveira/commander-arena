@@ -36,6 +36,10 @@ import {
 } from './segment-counter-group-a';
 import { FORETELL_TRIPLE_JOINS } from './segment-foretell';
 import {
+  EXILE_INSTEAD_RETURN_PAIR_JOINS,
+  EXILE_INSTEAD_RETURN_SPELL,
+} from './segment-exile-instead-return';
+import {
   PEACE_OFFERING_PAIR_JOINS,
   PEACE_OFFERING_QUAD_JOINS,
   PEACE_OFFERING_TRIPLE_JOINS,
@@ -2853,6 +2857,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         [
           ...PEACE_OFFERING_PAIR_JOINS,
           ...PREVENT_REFLECT_PAIR_JOINS,
+          ...EXILE_INSTEAD_RETURN_PAIR_JOINS,
           ...SUSPEND_GRANT_PAIR_JOINS,
           ...SECRET_NUMBERS_PAIR_JOINS,
           ...UNDEAD_UNLEASHED_F_JOINS,
@@ -3640,6 +3645,12 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
     (CHOOSE_REDIRECT_DAMAGE_SPELL.test(text) || CHOOSE_TARGET_REDIRECT_DIES_SPELL.test(text)) &&
     costColon(text) <= 0
   ) {
+    return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
+  }
+
+  // Cosmic Intervention (CR 611.2a, 614.1a): "If a permanent you control would be put into a graveyard from the battlefield this turn, exile it instead. Return it ...": the replacement is
+  // made by the spell for the turn, so the text is a spell of two sentences (`effect.exile-instead-this-turn-return`).
+  if (EXILE_INSTEAD_RETURN_SPELL.test(text)) {
     return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
   }
 

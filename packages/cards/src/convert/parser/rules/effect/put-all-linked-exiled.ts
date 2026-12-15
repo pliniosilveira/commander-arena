@@ -143,6 +143,40 @@ export const EFFECT_PUT_ALL_EXILED_WITH_INTO_OWNERS_HANDS = defineRule<Clauses>(
   ),
 });
 
+/**
+ * `effect.return-exiled-cards-under-your-control`: "return the exiled cards to the battlefield under your control" (Day of the Dragons; CR 607.2a, 110.2a, 603.10a: the leaves trigger of
+ * the permanent returns every card its linked ability exiled, the permanent being read as it last existed; each enters under the control of the player who performs the effect, not the
+ * owner). The engine's `moveToZone` of `linkedExile` to the battlefield, `controller` `you`. Not read: "the exiled card", "their owners' control", another zone, "tapped", "target", a second
+ * instruction.
+ */
+export const EFFECT_RETURN_EXILED_CARDS_UNDER_YOUR_CONTROL = defineRule<Clauses>({
+  id: 'effect.return-exiled-cards-under-your-control',
+  family: 'effect',
+  leading: ['return'],
+  cites: [
+    'CR 607.2a (Linked Abilities)',
+    'CR 110.2a (Permanents)',
+    'CR 603.10a (Handling Triggered Abilities)',
+  ],
+  examples: ['return the exiled cards to the battlefield under your control'],
+  rejects: [
+    'return the exiled card to the battlefield under your control',
+    "return the exiled cards to the battlefield under their owners' control",
+    'return the exiled cards to the battlefield',
+    'return the exiled cards to the battlefield tapped under your control',
+    "return the exiled cards to their owners' hands",
+    'return target exiled cards to the battlefield under your control',
+    'return the exiled cards to the battlefield under your control and draw a card',
+  ],
+  parse: single(
+    'effect.return-exiled-cards-under-your-control',
+    pattern(
+      /return the exiled cards to the battlefield under your control(?![\p{L}\p{N}])(?!\s+and\b|,)/iu,
+    ),
+    () => ({ verb: 'returnLinkedExiledUnderYourControl', args: {} }),
+  ),
+});
+
 const COUNT_WORDS: Readonly<Record<string, number>> = { two: 2, three: 3, four: 4 };
 
 /**
@@ -196,6 +230,7 @@ export const EFFECT_RETURN_N_EXILED_WITH_REST_BOTTOM = defineRule<Clauses>({
 });
 
 export const PUT_ALL_LINKED_EXILED_EFFECT_RULES = [
+  EFFECT_RETURN_EXILED_CARDS_UNDER_YOUR_CONTROL,
   EFFECT_RETURN_N_EXILED_WITH_REST_BOTTOM,
   EFFECT_PUT_ALL_PERMANENT_CARDS_EXILED_WITH_THEN_SACRIFICE,
   EFFECT_RETURN_ALL_EXILED_WITH_TO_BATTLEFIELD,

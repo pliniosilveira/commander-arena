@@ -184,6 +184,7 @@ import { ESPERS_EFFECT_RULES } from './espers';
 import { EXCESS_TREASURE_EFFECT_RULES } from './excess-treasure';
 import { EFFECT_EXILE_ALL_AND_GRAVEYARDS } from './exile-all-graveyards';
 import { EXILE_COUNTERS_EFFECT_RULES } from './exile-counters';
+import { EXILE_INSTEAD_THIS_TURN_RULES } from './exile-instead-this-turn';
 import { EXILE_ONE_PER_CARD_TYPE_EFFECT_RULES } from './exile-one-per-card-type';
 import { EXILE_OWNER_CAST_EFFECT_RULES } from './exile-owner-cast';
 import { EXILE_PILE_SHUFFLE_EFFECT_RULES } from './exile-pile-shuffle';
@@ -2295,6 +2296,7 @@ export const EFFECT_RULES = [
   ...CHOOSE_ONE_OF_THEM_EFFECT_RULES,
   ...PUT_FROM_AMONG_EXILED_EFFECT_RULES,
   ...PUT_ALL_LINKED_EXILED_EFFECT_RULES,
+  ...EXILE_INSTEAD_THIS_TURN_RULES,
   ...ADD_MANA_COMBINATION_EFFECT_RULES,
   ...MAY_PLAY_THIS_WAY_FREE_EFFECT_RULES,
   ...EXILE_UNTIL_PUT_REST_BOTTOM_EFFECT_RULES,

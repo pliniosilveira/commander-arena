@@ -7647,6 +7647,19 @@ export type Effect =
       readonly ifDamageDealt?: true;
     }
   /**
+   * "If a permanent you control would be put into a graveyard from the battlefield this turn, exile it instead. Return it to the battlefield under its owner's control at the beginning
+   * of the next end step." (Cosmic Intervention; CR 614.1a, 614.6, 700.4, 603.7, 603.7c, 111.8): a replacement effect for the rest of this turn (`TurnState.exileInsteadOfGraveyard`), for the
+   * permanents `what` matches (read as the permanent is on the battlefield, "you" the controller of the effect; the effect names no zone) that would be put into a graveyard from
+   * the battlefield, by any means: each is exiled instead, so it never dies, a permanent that is not on the battlefield yet when the effect resolves is covered too. With
+   * `returnAtNextEndStep` each card exiled this way gets a delayed triggered ability of its own that returns it to the battlefield under its owner's control at the beginning of the
+   * next end step; a token ceases to exist in exile (CR 111.8) and gets none.
+   */
+  | {
+      readonly kind: 'exileInsteadOfGraveyardThisTurn';
+      readonly what: ObjectFilter;
+      readonly returnAtNextEndStep?: true;
+    }
+  /**
    * "If it would leave the battlefield, exile it instead of putting it anywhere else." (CR 614.1a, 614.6, D-459): the second half of a reanimation like
    * Whip of Erebos', after the effect of the same sequence that put the permanents onto the battlefield (`moveToZone`, `objects` is `moved`): each permanent it names that is
    * on the battlefield is marked (`GameObject.exileIfLeaves`), and from then on, whatever would move it from the battlefield to another zone moves it to exile instead

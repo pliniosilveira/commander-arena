@@ -12101,6 +12101,24 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.ifDamageDealt`, 'ifDamageDealt must be true when present');
       }
       break;
+    case 'exileInsteadOfGraveyardThisTurn':
+      // CR 614.1a: the permanents the replacement covers, read as they are on the battlefield: the filter names no zone.
+      if (e.what === undefined) {
+        issue(
+          out,
+          `${path}.what`,
+          'exileInsteadOfGraveyardThisTurn needs a filter of the permanents',
+        );
+      } else {
+        checkFilter(e.what, `${path}.what`, out);
+        if (e.what.zone !== undefined) {
+          issue(out, `${path}.what.zone`, 'exileInsteadOfGraveyardThisTurn names no zone');
+        }
+      }
+      if (e.returnAtNextEndStep !== undefined && e.returnAtNextEndStep !== true) {
+        issue(out, `${path}.returnAtNextEndStep`, 'returnAtNextEndStep must be true when present');
+      }
+      break;
     case 'exileIfLeaves':
       // CR 614.1a (D-459): the object is what the effect before it put onto the battlefield.
       if (kindOf(e.objects) !== 'moved') {

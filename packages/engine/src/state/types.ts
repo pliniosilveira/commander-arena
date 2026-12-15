@@ -1132,6 +1132,16 @@ export interface UncounterableSpells {
   readonly spells: ObjectFilter;
 }
 
+/** One "if a permanent would be put into a graveyard from the battlefield this turn, exile it instead" effect (`TurnState.exileInsteadOfGraveyard`). */
+export interface ExileInsteadOfGraveyard {
+  /** The controller of the effect ("you" in its filter). */
+  readonly seat: SeatId;
+  /** The spell or ability that made it: the source of the delayed abilities it creates. */
+  readonly source: ObjectId;
+  readonly what: ObjectFilter;
+  readonly returnAtNextEndStep?: true;
+}
+
 export interface TurnState {
   /** 1-based turn counter for the whole game. */
   readonly number: number;
@@ -1151,6 +1161,11 @@ export interface TurnState {
    * ("you" in its filter) and the filter of the spells; gone with the turn. Read by `canBeCountered`. Absent when none.
    */
   readonly uncounterableSpells?: readonly UncounterableSpells[];
+  /**
+   * "If a permanent you control would be put into a graveyard from the battlefield this turn, exile it instead" (CR 614.1a, 611.2a; Cosmic Intervention): each effect that resolved this turn;
+   * gone with the turn. Read by `moveObject` (`rules/turn-exile-replacement.ts`). Absent when none.
+   */
+  readonly exileInsteadOfGraveyard?: readonly ExileInsteadOfGraveyard[];
   /**
    * Phases added to this turn that have not begun yet (CR 500.8, D-151, D-187), in the order they will occur. An effect that adds a phase "after this
    * phase" puts it directly after the phase that is going on, so it goes first in this list (CR 500.8: the most recently created one occurs first);
