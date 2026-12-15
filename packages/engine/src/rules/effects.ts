@@ -4402,6 +4402,26 @@ function runEffect(
       return done(next);
     }
 
+    case 'exileInsteadOfGraveyardThisTurn':
+      // CR 614.1a, 611.2a (Cosmic Intervention): for the rest of this turn the permanents the filter names are exiled instead of dying (`rules/turn-exile-replacement.ts`).
+      return done({
+        ...state,
+        turn: {
+          ...state.turn,
+          exileInsteadOfGraveyard: [
+            ...(state.turn.exileInsteadOfGraveyard ?? []),
+            {
+              seat: res.controller,
+              source: res.source,
+              what: effect.what,
+              ...(effect.returnAtNextEndStep === true
+                ? { returnAtNextEndStep: true as const }
+                : {}),
+            },
+          ],
+        },
+      });
+
     case 'exileIfLeaves': {
       // CR 614.1a, 614.6 (D-459): "If it would leave the battlefield, exile it instead of putting it anywhere else": each permanent the effect before it put onto the
       // battlefield is marked; `moveObject` exiles it when it would go anywhere else. A token the effect named is marked too (it ceases to exist in exile, CR 111.8).

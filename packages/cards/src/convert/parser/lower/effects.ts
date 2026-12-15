@@ -158,6 +158,7 @@ import { END_COMBAT_PHASE } from './end-combat-phase';
 import { ENDURING_LOWERINGS } from './enduring';
 import { ENDURING_SAGAS_LOWERINGS } from './enduring-sagas';
 import { EXILE_COUNTERS_LOWERINGS } from './exile-counters';
+import { EXILE_INSTEAD_THIS_TURN_RETURN } from './exile-instead-this-turn';
 import { EXILE_ONE_PER_CARD_TYPE_LOWERINGS } from './exile-one-per-card-type';
 import { EXILE_OWN_GRAVEYARD_LOWERINGS } from './exile-own-graveyards';
 import { EXILE_OWNER_CAST_LOWERINGS } from './exile-owner-cast';
@@ -3200,6 +3201,22 @@ const SACRIFICE: Lowering<IrClause, Effects> = {
     if (what.det === 'each' && what.rule === 'noun.all-they-control') {
       return lowerSacrificeAll(clause, what);
     }
+    // "Sacrifice all Dragons you control" (Day of the Dragons, CR 701.21a): every permanent of the kind the controller of the effect controls goes at once, nobody choosing, the
+    // engine's `each` selector (read for the controller of the effect: "you control" is in the filter).
+    if (what.det === 'each' && what.rule === 'noun.all-permanents') {
+      if (arg(clause, 'player') !== undefined || what.other || what.filter.controller !== 'you') {
+        return failure(clause);
+      }
+      const blocked = missingFeatures(['selector:each']);
+      if (blocked.length > 0) return failure(clause, blocked);
+      const filter = lowerFilter(what);
+      if (!filter.ok) return filter;
+      return {
+        ok: true,
+        value: [{ kind: 'sacrifice', objects: { kind: 'each', filter: filter.value } }],
+        rule: clause.rule,
+      };
+    }
     // The permanent itself is sacrificed by its controller, never by "each player".
     if (arg(clause, 'player') !== undefined && what.det !== 'a') return failure(clause);
     // "Sacrifice it" (stage P23) is the permanent itself only when the binding pass made "it" `~`; "it" as a
@@ -4923,6 +4940,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...DESTROY_COUNTERED_SOURCE_LOWERINGS,
   ...CHOOSE_ONE_OF_THEM_LOWERINGS,
   ...PUT_ALL_LINKED_EXILED_LOWERINGS,
+  EXILE_INSTEAD_THIS_TURN_RETURN,
   ...ADD_MANA_COMBINATION_LOWERINGS,
   ...MAY_PLAY_THIS_WAY_FREE_LOWERINGS,
   ...EXILE_UNTIL_PUT_REST_BOTTOM_LOWERINGS,
