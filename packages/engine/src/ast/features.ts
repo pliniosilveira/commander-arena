@@ -2079,8 +2079,6 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaValueExact',
     // Issue 100: "a spell with lesser mana value that shares a card type with it" (`manaValueBelow`, `sharesCardTypeWith`).
     'manaValueBelow',
-    // Spectral Deluge (CR 208.1): "each creature with toughness X or less, where X is ..." (`ObjectFilter.toughnessAtMost`).
-    'toughnessAtMost',
     'sharesCardTypeWith',
     // CR 105.1, 109.4 (Ringsight): "a card that shares a color with a legendary creature you control" (`ObjectFilter.sharesColorWith`).
     'sharesColorWith',
@@ -2129,6 +2127,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'powerLessThan',
     // Kamiz, Obscura Oculus: "choose another attacking creature with lesser power" (`ObjectFilter.powerLessThan`).
     'powerLessThan',
+    // Scourge of Fleets: "each creature ... with toughness X or less, where X is the number of Islands you control" (`ObjectFilter.toughnessAtMost`).
+    'toughnessAtMost',
     // Expel the Interlopers: "with power greater than or equal to the chosen number" (`ObjectFilter.powerAtLeastChosenNumber`).
     'powerAtLeastChosenNumber',
     // Valiant Endeavor: "with power greater than or equal to that result" (`ObjectFilter.powerAtLeastDieResult`).
@@ -3081,6 +3081,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'mutate',
     'spectacle',
     'freerunning',
+    'prowl',
     'escape',
     // CR 702.180: Harmonize.
     'harmonize',
@@ -4095,8 +4096,6 @@ export const SELECTOR_KINDS = [
   'manaValueExact',
   /** "A spell with lesser mana value" (CR 202.3, issue 100): the engine's `ObjectFilter.manaValueBelow`. */
   'manaValueBelow',
-  /** "With toughness X or less, where X is ..." (CR 208.1, Spectral Deluge): the engine's `ObjectFilter.toughnessAtMost`. */
-  'toughnessAtMost',
   /** "That shares a card type with it" (CR 205.2a, issue 100): the engine's `ObjectFilter.sharesCardTypeWith`. */
   'sharesCardTypeWith',
   /** "A card that shares a color with a legendary creature you control" (CR 105.1, 109.4, Ringsight): the engine's `ObjectFilter.sharesColorWith`. */
@@ -4149,6 +4148,8 @@ export const SELECTOR_KINDS = [
   'powerGreaterThan',
   /** "Choose another attacking creature with lesser power" (CR 208.1, 608.2c): the engine's `ObjectFilter.powerLessThan`. */
   'powerLessThan',
+  /** "Each creature with toughness X or less, where X is the number of Islands you control" (CR 208.1, 107.3c, 608.2c): the engine's `ObjectFilter.toughnessAtMost`. */
+  'toughnessAtMost',
   /** "With power greater than or equal to the chosen number" (CR 208.1, 608.2c, Expel the Interlopers): the engine's `ObjectFilter.powerAtLeastChosenNumber`. */
   'powerAtLeastChosenNumber',
   /** "With power greater than or equal to that result" (CR 208.1, 706.3, Valiant Endeavor): the engine's `ObjectFilter.powerAtLeastDieResult`. */
@@ -5211,6 +5212,7 @@ export const CAST_ALTERNATIVE_KINDS = [
   'mutate',
   'spectacle',
   'freerunning',
+  'prowl',
   'escape',
   'harmonize',
   'disturb',

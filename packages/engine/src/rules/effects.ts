@@ -3722,6 +3722,35 @@ function runEffect(
           ],
         });
       }
+      // Spinal Embrace (CR 603.7c, 701.21a, 608.2h): "At the beginning of the next end step, sacrifice it. If you do, you gain life equal to its toughness.": the same bound sacrifice of the
+      // targets as they are now, then what follows it (`conditional` on `didPrevious`, reading the permanent as it last was, `sacrificed`), in one delayed ability.
+      if (
+        effect.effect.kind === 'sequence' &&
+        effect.effect.effects[0]?.kind === 'sacrifice' &&
+        effect.effect.effects[0].objects.kind === 'target'
+      ) {
+        const [first, ...after] = effect.effect.effects;
+        if (first?.kind !== 'sacrifice' || first.objects.kind !== 'target') return done(state);
+        const ids = resolveObjects(state, first.objects, ctx, targets).filter(
+          (id) => state.objects[id]?.zone === 'battlefield',
+        );
+        if (ids.length === 0) return done(state);
+        const ability: TriggeredAbility = {
+          kind: 'triggered',
+          trigger,
+          effect: {
+            kind: 'sequence',
+            effects: [{ ...first, objects: { kind: 'boundObjects', ids } }, ...after],
+          },
+        };
+        return done({
+          ...state,
+          delayedTriggers: [
+            ...state.delayedTriggers,
+            { source: res.source, controller: res.controller, ability },
+          ],
+        });
+      }
       if (
         (effect.effect.kind === 'exile' ||
           effect.effect.kind === 'sacrifice' ||
@@ -4722,7 +4751,14 @@ function runEffect(
       return runMayCastHandFree(state, res);
     case 'mayCastSpells':
       // CR 601.2, 611.2a (issue 159): "You may cast Zombie spells from your graveyard this turn" (rules/may-effects.ts).
-      return runMayCastSpells(state, res, effect);
+      return runMayCastSpells(
+        state,
+        res,
+        effect,
+        effect.graveyardOf === undefined
+          ? undefined
+          : resolvePlayers(state, effect.graveyardOf, ctx, targets)[0],
+      );
     case 'mayCast':
       // CR 608.2d, 601.2, 611.2a (Mission Briefing): "choose an instant or sorcery card in your graveyard. You may cast it this turn": the controller chooses the card as the effect
       // resolves (nothing is asked with one candidate, nothing happens with none), and the permission is then given to the card chosen, as it would be to a target.

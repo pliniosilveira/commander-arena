@@ -285,7 +285,7 @@ test('near misses are not read: those creatures outside an attack batch, a turn 
     // "those creatures" with no attack declaration to name them.
     'Whenever a creature you control dies, those creatures get +4/+4 until end of turn.',
     'Whenever you attack with eight or more Goblins, those creatures get +4/+4 until end of turn.',
-    "Whenever an opponent draws a card, if it's your turn, create a tapped Treasure token.",
+    "Whenever an opponent draws a card, if it's your next turn, create a tapped Treasure token.",
     "Whenever an opponent draws a card, if it isn't that player's next turn, create a tapped Treasure token.",
   ];
   for (const text of lines) {

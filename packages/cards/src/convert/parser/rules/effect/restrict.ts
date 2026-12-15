@@ -88,10 +88,30 @@ function isSubtypeList(n: IrNoun): boolean {
   );
 }
 
+/**
+ * "X target creatures" (Open into Wonder, CR 107.3a, 601.2b-c): as many targets as the X announced for the spell, creatures and no other quality of the target slot beyond what the
+ * noun rule reads; the lowering turns the count into the engine's `countX` (a spell's own text only).
+ */
+function isXCreatures(n: IrNoun): boolean {
+  return (
+    n.det === 'target' &&
+    n.plural &&
+    !n.upTo &&
+    !n.other &&
+    n.count?.kind === 'x' &&
+    n.upToThatMany !== true &&
+    n.minTargets === undefined &&
+    n.filter.anyOf === undefined &&
+    n.filter.types?.length === 1 &&
+    n.filter.types[0] === 'creature'
+  );
+}
+
 export const targetCreatures = refuseAt(
   family<IrNoun>('noun', { only: ['noun.target-permanent', 'noun.target-creature-token'] }),
   (n) =>
     isSubtypeList(n) ||
+    isXCreatures(n) ||
     ((!n.plural || n.minTargets !== undefined || n.upTo) &&
       n.upToThatMany !== true &&
       n.det === 'target' &&
@@ -104,7 +124,7 @@ export const targetCreatures = refuseAt(
 export const EFFECT_RESTRICT = defineRule<Clauses>({
   id: RULE,
   family: 'effect',
-  leading: ['target', 'up', 'one'],
+  leading: ['target', 'up', 'one', 'x'],
   cites: [
     'CR 509.1b (Declare Blockers Step)',
     'CR 508.1d (Declare Attackers Step)',
@@ -133,6 +153,9 @@ export const EFFECT_RESTRICT = defineRule<Clauses>({
     "up to two target creatures can't block this turn",
     'up to two target creatures attack this turn if able',
     'one or two target creatures must be blocked this turn if able',
+    // Open into Wonder (CR 107.3a, 601.2b): as many targets as the X of the spell.
+    "X target creatures can't be blocked this turn",
+    'X target creatures attack this turn if able',
   ],
   rejects: [
     "target creature can't be blocked",
@@ -145,6 +168,10 @@ export const EFFECT_RESTRICT = defineRule<Clauses>({
     "target creature can't attack this turn",
     "target creatures can't block this turn",
     "two target creatures can't be blocked this turn",
+    "X target creature can't be blocked this turn",
+    "X target creatures can't attack this turn",
+    'X target creatures attacks this turn if able',
+    "X target creatures or planeswalkers can't be blocked this turn",
     "one or two target creatures can't attack this turn",
     'one or two target creatures attacks this turn if able',
     'up to two target creatures attacks this turn if able',

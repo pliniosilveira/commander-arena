@@ -146,8 +146,6 @@ export interface FilterContext {
   readonly attackersOfYouOrPlaneswalkers?: readonly ObjectId[];
   /** The number `manaValueAtMost` stands for (D-230), worked out by the caller that has the state. */
   readonly manaValueLimit?: number;
-  /** The number `toughnessAtMost` stands for (CR 208.1), worked out by the caller that has the state. */
-  readonly toughnessLimit?: number;
   /** The permanent whose event caused the trigger, for `attachedTo` `triggerSubject` (CR 113.7a, 603.10a): read from the resolution by the caller; absent matches nothing. */
   readonly triggerSubject?: ObjectId;
   /** The permanents sacrificed to pay the cost of the ability that is resolving, for `attachedTo` `sacrificedCost` (CR 113.7a): read from the resolution by the caller; absent matches nothing. */
@@ -667,14 +665,6 @@ export function matchesFilterWith(
     if (odd !== (filter.powerParity === 'odd')) return false;
   }
   if (!compares(filter.toughness, d.toughness)) return false;
-  // CR 208.1, 608.2h (Spectral Deluge): "with toughness X or less, where X is ...": the limit is worked out by the caller (`select.ts`); without it, or for an object with no toughness, the
-  // filter fails closed.
-  if (filter.toughnessAtMost !== undefined) {
-    if (ctx.toughnessLimit === undefined || d.toughness === null || d.toughness === undefined) {
-      return false;
-    }
-    if (d.toughness > ctx.toughnessLimit) return false;
-  }
   if (!compares(filter.manaValue, d.manaValue)) return false;
   // CR 202.1, 107.4a (Urza's Saga): "with mana cost {0} or {1}": the cost itself, symbol for symbol, in any order; an object with no mana cost has none of them (its mana value of 0 is no cost).
   if (filter.manaCostOneOf !== undefined && !hasManaCostOneOf(d.manaCost, filter.manaCostOneOf)) {

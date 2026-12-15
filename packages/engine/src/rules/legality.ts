@@ -7,6 +7,7 @@ import { overloadedText } from '../ast/overload';
 import type { AlternativeCost, Cost, ObjectFilter } from '../ast/types';
 import type { CardFace } from '../cards/definition';
 import type { CardType } from '../characteristics';
+import { CREATURE_TYPES } from '../data/creature-types';
 import type { ObjectId, SeatId } from '../ids';
 import { definitionOf, getObject, getSeat, opponentsOf, zoneList } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
@@ -34,6 +35,7 @@ import {
   castForbiddenByOwnAbility,
   leastAllowedX,
 } from './cast-restrictions';
+import { sameCreatureType } from './chosen';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
 import { derive } from './derive';
@@ -48,6 +50,7 @@ import {
   graveyardPlayPermission,
   otherGraveyardCardsFromLibraries,
 } from './graveyard-play';
+import { graveyardSpellGrants, otherGraveyardSpellCards } from './graveyard-spell-grants';
 import { harmonizeWays } from './harmonize';
 import { hasGrantedJumpStart } from './jump-start-grant';
 import { hasKeyword } from './keywords';
@@ -408,6 +411,8 @@ function grantsCast(
   // CR 715.3 (Hildibrand Manderville): a permission to cast "as an Adventure" is the Adventure half's alone (`mayCastAdventureFromGraveyard`), never the card's normal cast.
   if (e.change.adventureOnly === true) return false;
   if (e.change.spells === undefined) return e.objects.includes(obj.id);
+  // Whispersteel Dagger (CR 601.2): a permission for the graveyard of another player covers no card of this seat's own.
+  if (e.change.graveyardOf !== undefined && e.change.graveyardOf !== obj.owner) return false;
   return matchesFilter(
     state,
     obj,
@@ -488,7 +493,12 @@ export function mayCastAdventureFromGraveyard(
 export function mayCastFromGraveyard(state: GameState, seat: SeatId, obj: GameObject): boolean {
   if (obj.zone !== 'graveyard') return false;
   // Issue 159, CR 601.2: "You may cast target creature card in a graveyard this turn" names a card of any player's graveyard.
-  if (obj.owner !== seat) return grantedFromAnyGraveyard(state, seat, obj);
+  // Whispersteel Dagger (CR 601.2, 108.3): or a permission to cast a spell from the graveyard of the player an event was about, which is not the seat's own.
+  if (obj.owner !== seat) {
+    return (
+      grantedFromAnyGraveyard(state, seat, obj) || graveyardSpellGrants(state, seat, obj).length > 0
+    );
+  }
   // D-135, CR 611.2a: "You may cast target Zombie creature card from your graveyard this turn" gave this card, as it is now
   // (a card that moved is a new object, CR 400.7), the permission until the end of the turn.
   if (state.continuousEffects.some((e) => grantsCast(state, e, seat, obj))) {
@@ -587,7 +597,11 @@ export function castZone(
       mayPlayFromExile(state, seat, obj, false, false, true) ||
       freeCastSlots(state, seat, obj, faceIndex).length > 0);
   // Issue 159: or a card of another player's graveyard that an effect named ("You may cast target creature card in a graveyard this turn").
-  const fromTheirGraveyard = obj.zone === 'graveyard' && grantedFromAnyGraveyard(state, seat, obj);
+  // Whispersteel Dagger (CR 601.2): or a card of the graveyard of the player an event was about, which a permission for the spells it describes covers.
+  const fromTheirGraveyard =
+    obj.zone === 'graveyard' &&
+    (grantedFromAnyGraveyard(state, seat, obj) ||
+      graveyardSpellGrants(state, seat, obj).length > 0);
   // CR 404.1 (Coram): or a card put into the graveyard of another player from a library this turn, which a permanent lets its controller cast.
   const fromLibraryGraveyard =
     obj.zone === 'graveyard' &&
@@ -849,6 +863,26 @@ export function dealtCombatDamageWithAssassinOrCommander(state: GameState, seat:
   });
 }
 
+/**
+ * CR 702.76a (Prowl, Enigma Thief; rule number not checked against the rules text): whether `seat` dealt combat damage to a player this turn with a creature that shares a creature type with
+ * the spell (`TurnLog.combatDamaged`, kept as the damage is dealt, so a creature that has left, changed controller or lost the type still counts: the log has the types it had). A changeling
+ * has every creature type as the layers derive it, so it matches on both sides. `spell` is the spell as it would be cast (its creature types, with a Kindred type too).
+ */
+export function dealtCombatDamageSharingType(
+  state: GameState,
+  seat: SeatId,
+  spell: GameObject,
+): boolean {
+  const spellTypes = derive(state, spell).subtypes.filter((s) => CREATURE_TYPES.includes(s));
+  if (spellTypes.length === 0) return false;
+  return state.turnLog.combatDamaged.some(
+    (hit) =>
+      hit.controller === seat &&
+      hit.types.includes('creature') &&
+      hit.subtypes.some((s) => spellTypes.some((t) => sameCreatureType(s, t))),
+  );
+}
+
 export function opponentLostLifeThisTurn(state: GameState, seat: SeatId): boolean {
   return opponentsOf(state, seat).some((id) => getSeat(state, id).lifeLostThisTurn > 0);
 }
@@ -903,6 +937,9 @@ export function alternativeCostAllowed(
   if (kind === 'spectacle' && !opponentLostLifeThisTurn(state, seat)) return false;
   // CR 702.173a (Freerunning): "if you dealt combat damage to a player this turn with an Assassin or commander", read as the spell is cast, for the one casting it.
   if (kind === 'freerunning' && !dealtCombatDamageWithAssassinOrCommander(state, seat))
+    return false;
+  // CR 702.76a (Prowl): "if you dealt combat damage to a player this turn with a creature of a type the spell has", read as the spell is cast, for the one casting it.
+  if (kind === 'prowl' && !dealtCombatDamageSharingType(state, seat, castAs(obj, seat, face)))
     return false;
   return (
     alt.condition === undefined ||
@@ -1321,6 +1358,8 @@ export function castableObjects(state: GameState, seat: SeatId): FaceOption[] {
     ),
     // Issue 159: the cards of other players' graveyards that an effect lets the seat cast this turn.
     ...anyGraveyardCastable(state, seat),
+    // Whispersteel Dagger: the cards of the graveyard of the player an event was about that a permission for the spells it describes covers.
+    ...otherGraveyardSpellCards(state, seat, (owner) => zoneList(state, 'graveyard', owner)),
     // CR 404.1 (Coram): the cards put into the graveyard of another player from a library this turn.
     ...otherGraveyardCardsFromLibraries(state, seat),
   ];

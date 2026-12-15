@@ -3601,6 +3601,15 @@ export type ContinuousChange =
        * graveyard that this filter describes, whenever it is asked (`objects` is empty).
        */
       readonly spells?: ObjectFilter;
+      /**
+       * "You may cast a creature spell from that player's graveyard this turn" (`mayCastSpells.graveyardOf`, Whispersteel Dagger, CR 601.2, 108.3): with `spells`, the cards are those of
+       * this seat's graveyard (the player the trigger was about), cast by `seat`.
+       */
+      readonly graveyardOf?: SeatId;
+      /** "... and you may spend mana as though it were mana of any color to cast that spell" (`mayCastSpells.anyManaColor`, CR 609.4b): the spell cast with this permission carries `StackData.anyManaColor`. */
+      readonly anyManaColor?: true;
+      /** "You may cast a creature spell from ..." (`mayCastSpells.once`): casting a spell with this permission uses it up, as one spell is allowed. With `spells`. */
+      readonly once?: true;
       /** "You may cast target creature card in a graveyard this turn" (`mayCast.anyGraveyard`, issue 159): the named card may be in any player's graveyard. */
       readonly anyGraveyard?: true;
       /**

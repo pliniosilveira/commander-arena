@@ -1650,6 +1650,15 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'mayCastSpells':
       // Issue 159 (CR 601.2, 611.2a): "You may cast Zombie spells from your graveyard this turn".
       // The one word of the filter: a creature type ("Zombie spells") or a card type ("creature spells").
+      // Whispersteel Dagger (CR 601.2, 609.4b): "You may cast a creature spell from that player's graveyard this turn, and you may spend mana as though it were mana of any color".
+      if (effect.graveyardOf !== undefined) {
+        const kind = effect.spells.subtypes?.[0] ?? effect.spells.types?.[0] ?? '';
+        return `You may cast a ${kind} spell from that player's graveyard this turn${
+          effect.anyManaColor === true
+            ? ', and you may spend mana as though it were mana of any color to cast that spell'
+            : ''
+        }`;
+      }
       return `You may cast ${effect.spells.subtypes?.[0] ?? effect.spells.types?.[0] ?? ''} spells from your graveyard this turn`;
     case 'gainFlashbackToTarget':
       // CR 702.34a, 611.2a: "target instant or sorcery card in your graveyard gains flashback until end of turn".

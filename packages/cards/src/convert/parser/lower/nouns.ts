@@ -877,7 +877,7 @@ function lowerFilterAt(
   // "with mana value X or less" (stage P68, D-230): only a target reads it, and `declareTarget` takes the flag off once it has the amount (a filter that still has it is
   // not lowered: an `each` selector or a member would drop the limit).
   if (filter.manaValueAtMostX === true) return bad([]);
-  // "each creature with toughness X or less" (Spectral Deluge): the `each` selector takes the flag off once it has the amount.
+  // "with toughness X or less" (Scourge of Fleets): only the group of an effect reads it, which writes the amount (`selectorOf`); anywhere else the limit would be dropped.
   if (filter.toughnessAtMostX === true) return bad([]);
   // "historic" (stage P68, D-230, CR 700.6): an artifact, a legendary permanent or a Saga.
   let anyOfFinal = anyOf;
@@ -2415,10 +2415,10 @@ function selectorOf(
       void _x;
       eachNoun = { ...noun, filter: rest };
     }
-    // "Return each creature your opponents control with toughness X or less to its owner's hand, where X is the number of Islands you control" (Spectral Deluge, CR 208.1, 608.2h): the
-    // limit is the X the sentence defines, read as the effect resolves; the flag is replaced by the engine's `toughnessAtMost`.
-    let eachToughnessLimit: ObjectFilter['toughnessAtMost'];
-    if (noun.filter.toughnessAtMostX === true) {
+    // "Return each creature your opponents control with toughness X or less to its owner's hand, where X is the number of Islands you control" (Scourge of Fleets, CR 208.1,
+    // 107.3c, 608.2c): the X the sentence defines, read once as the group is selected (the engine's `toughnessAtMost`). With no definition of X there is nothing to read.
+    let eachToughness: ObjectFilter['toughnessAtMost'];
+    if (eachNoun.filter.toughnessAtMostX === true) {
       const refused = gate(noun, ['selector:toughnessAtMost']);
       if (refused !== null) return refused;
       const defined = ctx.xIs;
@@ -2426,7 +2426,7 @@ function selectorOf(
       defined.used = true;
       const amount = defined.lower();
       if (!amount.ok) return amount;
-      eachToughnessLimit = amount.value;
+      eachToughness = amount.value;
       const { toughnessAtMostX: _t, ...rest } = eachNoun.filter;
       void _t;
       eachNoun = { ...eachNoun, filter: rest };
@@ -2472,9 +2472,9 @@ function selectorOf(
             },
           };
     const filter =
-      eachToughnessLimit === undefined
+      eachToughness === undefined
         ? limited
-        : { ...limited, value: { ...limited.value, toughnessAtMost: eachToughnessLimit } };
+        : { ...limited, value: { ...limited.value, toughnessAtMost: eachToughness } };
     // "Target player's graveyard": the cards in it, selected by their owner (CR 108.3, 404.1).
     if (noun.of !== undefined) {
       const owned = gate(noun, ['selector:ownerRef']);
