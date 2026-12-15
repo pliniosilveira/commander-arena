@@ -504,6 +504,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'discard',
     // D-231: "Each player exiles a card from their graveyard" (Augusta).
     'exileOwnGraveyardCard',
+    // Arcane Artisan: "target player exiles a card from their hand" (CR 701.13, 402.1).
+    'exileOwnHandCard',
     // Rejoin the Fight: "each opponent chooses a creature card in your graveyard that hasn't been chosen".
     'eachOpponentChoosesGraveyardCard',
     // Kynaios and Tiro of Meletis: "each player may put a land card from their hand onto the battlefield".
@@ -1915,6 +1917,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'putWithThis',
     // "The Borg assimilated with this Saga" (`ObjectRef` `assimilatedWithThis`, `GameObject.assimilatedBy`).
     'assimilatedWithThis',
+    // Arcane Artisan: "all tokens created with it" (`ObjectRef` `createdWithThis`, `GameObject.createdWith`).
+    'createdWithThis',
     // Rapid Augmenter: "if it wasn't cast" (`ObjectFilter.notCast`).
     'notCast',
     // D-422: "Aura attached to it", "creatures that aren't enchanted", "enchanted creature" (`ObjectFilter.attachedTo`, `enchanted`, `hostOfSource`).
@@ -2837,6 +2841,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attached',
     // Ugin, the Ineffable: "When that token leaves the battlefield, put the exiled card into your hand" (`createToken.exiledToHandWhenLeaves`).
     'leavesReturnsExiled',
+    // Arcane Artisan: "tokens created with it" (`createToken.linked`, `GameObject.createdWith`).
+    'linkedTokens',
   ],
   amountKinds: [
     'number',
@@ -3893,6 +3899,8 @@ export const SELECTOR_KINDS = [
   'putWithThis',
   /** "The Borg assimilated with this Saga" (CR 607.2a, 400.7): the engine's `ObjectRef` `assimilatedWithThis`. */
   'assimilatedWithThis',
+  /** "All tokens created with it" (CR 607.2a, 400.7, Arcane Artisan): the engine's `ObjectRef` `createdWithThis`. */
+  'createdWithThis',
   /** "Aura attached to it", "attached to enchanted creature", "attached to a creature" (CR 303.4, 301.5, 701.3, D-422): the engine's `ObjectFilter.attachedTo`. */
   'attachedTo',
   /** "An Equipment that was attached to ~" after ~ was sacrificed to pay a cost (Zack Fair, CR 113.7a): the engine's `AttachedTo` `sacrificedCost`. */
@@ -4924,6 +4932,8 @@ export const TOKEN_KINDS = [
   'attached',
   /** "Create a 2/2 ... token. When that token leaves the battlefield, put the exiled card into your hand." (CR 603.7, 603.7c): the engine's `createToken.exiledToHandWhenLeaves`. */
   'leavesReturnsExiled',
+  /** "... exile all tokens created with it" (CR 607.2a, Arcane Artisan): the engine's `createToken.linked`, remembered as `GameObject.createdWith`. */
+  'linkedTokens',
 ] as const;
 export type TokenKind = (typeof TOKEN_KINDS)[number];
 
@@ -5494,6 +5504,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   draw: true,
   discard: true,
   exileOwnGraveyardCard: true,
+  exileOwnHandCard: true,
   eachOpponentChoosesGraveyardCard: true,
   eachPlayerMayPutFromHand: true,
   sparePermanents: true,

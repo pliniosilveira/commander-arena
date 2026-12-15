@@ -2608,6 +2608,13 @@ export function checkRef(
       if (expect === 'player')
         issue(out, path, "'assimilatedWithThis' is a permanent, not a player");
       break;
+    case 'createdWithThis':
+      // CR 607.2a, 400.7 (Arcane Artisan): "all tokens created with it", what an ability of this permanent created with `createToken.linked`: the permanent's own, so an ability's.
+      if (scope.owner === 'spell') {
+        issue(out, path, "'createdWithThis' is only valid in abilities of a permanent");
+      }
+      if (expect === 'player') issue(out, path, "'createdWithThis' is a permanent, not a player");
+      break;
     case 'linkedExile':
       // D-145: "the exiled card" of a linked ability: the permanent's own, so an ability's (the face needs the ability that exiles it).
       if (scope.owner === 'spell') {
@@ -6964,6 +6971,8 @@ function movesObjects(e: Effect): boolean {
     e?.kind === 'createCopies' ||
     // Wildfire Devils (CR 701.13): the card a player exiled from their graveyard is "that card" (`copyCardAndCast` of `moved`).
     e?.kind === 'exileOwnGraveyardCard' ||
+    // Arcane Artisan (CR 400.7j): the card a player exiled from their hand is "that card" (a token that's a copy of it, "if a creature card is exiled this way").
+    e?.kind === 'exileOwnHandCard' ||
     e?.kind === 'populate' ||
     // CR 701.47a (Grishnákh): the Army an `amass` chose is "the amassed Army" of the reflexive ability that follows it.
     e?.kind === 'amass' ||
@@ -10085,6 +10094,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      // Arcane Artisan (CR 607.2a): "exile all tokens created with it": the tokens are remembered by the permanent whose ability creates them.
+      if (e.linked !== undefined) {
+        if (e.linked !== true) issue(out, `${path}.linked`, 'linked must be true when present');
+        if (scope.owner !== 'ability') {
+          issue(
+            out,
+            `${path}.linked`,
+            'tokens created with this permanent: an ability of a permanent',
+          );
+        }
+      }
       // Ugin, the Ineffable (CR 603.7, 603.7c): "When that token leaves the battlefield, put the exiled card into your hand": the cards an earlier effect of the sequence exiled
       // (`moved`, the scope's `ownTopExiled`), the tokens the controller's own.
       if (e.exiledToHandWhenLeaves !== undefined) {
@@ -10999,6 +11019,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           scope,
           out,
         );
+      }
+      // Arcane Artisan (CR 603.7, 607.2a): the delayed exile of the tokens the permanent created with its linked ability, found as the delayed ability resolves.
+      if (e.effect?.kind === 'exile' && kindOf(e.effect.objects) === 'createdWithThis') {
+        checkObjectSelector(e.effect.objects as ObjectRef, `${path}.effect.objects`, scope, out);
       }
       // Depthshaker Titan (CR 603.7c): the delayed sacrifice of the targets of the ability names a target slot the ability declares.
       if (
@@ -14286,6 +14310,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           'the cards each opponent chooses are in the graveyard of the controller: zone "graveyard", no controller or owner',
         );
       }
+      break;
+    case 'exileOwnHandCard':
+      // CR 701.13, 402.1 (Arcane Artisan): "target player exiles a card from their hand": the players of the selector, each choosing among their own cards.
+      checkPlayerSelector(e.players, `${path}.players`, scope, out);
       break;
     case 'exileOwnGraveyardCard':
       // D-231: "each player exiles a card from their graveyard": the players of the selector, each choosing among their own cards.

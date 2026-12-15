@@ -127,6 +127,13 @@ export function checkDelayedTrigger(
   }
   if (kind === 'exile') {
     const exile = inner as Extract<Effect, { kind: 'exile' }>;
+    // Arcane Artisan (CR 603.7, 607.2a): "exile all tokens created with it at the beginning of the next end step": the tokens the permanent created, found as the ability resolves.
+    if (kindOf(exile.objects) === 'createdWithThis') {
+      if (exile.linked !== undefined || exile.until !== undefined) {
+        issue(out, `${path}.effect`, 'a delayed exile is a plain exile');
+      }
+      return;
+    }
     if (!exiledAvailable || kindOf(exile.objects) !== 'moved') {
       issue(
         out,

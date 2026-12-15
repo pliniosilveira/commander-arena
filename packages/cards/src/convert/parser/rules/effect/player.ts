@@ -28,6 +28,7 @@ import { type Clauses, connectorOf, listWithJoins, makeClause, VERB_LIST_JOIN } 
 import {
   exileGraveyardCardsAction,
   exileOwnGraveyardCardAction,
+  exileOwnHandCardAction,
   putExiledCardsAction,
 } from './player-exiled';
 import { returnOwnGraveyardCardAction } from './player-returns';
@@ -845,6 +846,8 @@ const createAction: Action = (subject, you, rule) =>
           'token.copy-adds-subtype',
           'token.copy',
           'token.copy-that-creature',
+          // Arcane Artisan: "that player creates a token that's a copy of that card", the card an instruction before it exiled.
+          'token.copy-that-card',
         ]),
       ),
     ),
@@ -1327,6 +1330,8 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
         alone('effect.player.put-exiled', putExiledCardsAction),
         // Relic of Progenitus (CR 701.13): "target player exiles a card from their graveyard".
         alone('effect.player.exile-own-card', exileOwnGraveyardCardAction),
+        // Arcane Artisan (CR 701.13, 402.1): "target player exiles a card from their hand".
+        alone('effect.player.exile-own-hand-card', exileOwnHandCardAction),
         // Obscura Confluence (CR 608.2d): "target player returns a creature card from their graveyard to their hand".
         alone('effect.player.return-own-card', returnOwnGraveyardCardAction),
         alone('effect.player.investigate', investigateAction),

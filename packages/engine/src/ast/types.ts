@@ -2266,6 +2266,11 @@ export type ObjectRef =
    */
   | { readonly kind: 'assimilatedWithThis' }
   /**
+   * "All tokens created with it" (Arcane Artisan, CR 607.2a, 400.7, 111.1): the tokens on the battlefield that a `createToken` with `linked` of the object the ability belongs to made
+   * (`GameObject.createdWith`), which may have left already, or whose creation may have resolved after it left (its id is what they remember). A token that is a copy of one of them is not.
+   */
+  | { readonly kind: 'createdWithThis' }
+  /**
    * "Your Ring-bearer" (CR 701.54e, Galadriel, Elven-Queen: "put a +1/+1 counter on your Ring-bearer"): the creature that is the Ring-bearer of the controller of the
    * effect, as it is now: on the battlefield under their control with their Ring-bearer designation. Nothing when they have none (the Ring has not tempted them, or the
    * creature has left or changed controller).
@@ -4966,6 +4971,12 @@ export type Effect =
        */
       readonly filter?: ObjectFilter;
     }
+  /**
+   * "Target player draws a card, then exiles a card from their hand" (Arcane Artisan; CR 701.13, 402.1, 101.4, 608.2d): each player `players` names, in turn order starting with the
+   * active player, chooses a card of their own hand and exiles it (a hand of one card exiles it without a choice, an empty hand exiles nothing, and nobody sees the choice of another
+   * before the last has chosen). The cards exiled are what `moved` names afterwards ("If a creature card is exiled this way, that player creates a token that's a copy of that card").
+   */
+  | { readonly kind: 'exileOwnHandCard'; readonly players: PlayerSelector }
   /**
    * "Each player may put a land card from their hand onto the battlefield" (Kynaios and Tiro of Meletis; CR 101.4, 608.2d, 614.12, 603.6a): each player `players` names, in the order of
    * CR 101.4, may choose a card of their own hand that `filter` matches (a `chooseCards` decision of purpose `move`, none allowed; nothing is asked of a player with no such card), without
@@ -8914,6 +8925,11 @@ export type Effect =
        * takes them and the other finds nothing. Nothing exiled, no ability. Only after an `exileTop` of the controller's own library in the same sequence (`validateCard`).
        */
       readonly exiledToHandWhenLeaves?: true;
+      /**
+       * "...exile all tokens created with it at the beginning of the next end step" (Arcane Artisan, CR 607.2a): each token made remembers the object whose ability made it
+       * (`GameObject.createdWith`, read by the `createdWithThis` reference), also when that object has left the battlefield. Only in an ability of a permanent.
+       */
+      readonly linked?: true;
     }
   /**
    * CR 701.3 (Attach): `object` (an Aura or Equipment) becomes attached to `to`. If it cannot be

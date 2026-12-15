@@ -17,6 +17,7 @@ import { SYNTHETIC_ALT_COST_LIST } from './synthetic-alt-costs';
 import { SYNTHETIC_AMOUNT_LIST } from './synthetic-amounts';
 import { SYNTHETIC_ANGELS_SHAPES_LIST } from './synthetic-angels-shapes';
 import { SYNTHETIC_ANGELS_STATICS_LIST } from './synthetic-angels-statics';
+import { SYNTHETIC_ARCANE_ARTISAN_LIST } from './synthetic-arcane-artisan';
 import { SYNTHETIC_ASCEND_LIST } from './synthetic-ascend';
 import { SYNTHETIC_ASSIMILATE_LIST } from './synthetic-assimilate';
 import { SYNTHETIC_ATTACHMENT_LIST } from './synthetic-attachments';
@@ -764,6 +765,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_TROYAN_G4_LIST,
   ...SYNTHETIC_HATE_MIRAGE_LIST,
   ...SYNTHETIC_WILDFIRE_DEVILS_LIST,
+  ...SYNTHETIC_ARCANE_ARTISAN_LIST,
   ...SYNTHETIC_PRISMARI_G1_LIST,
   ...SYNTHETIC_PRISMARI_G2_LIST,
   ...SYNTHETIC_PRISMARI_G3_LIST,

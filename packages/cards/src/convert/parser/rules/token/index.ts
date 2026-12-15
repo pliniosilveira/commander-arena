@@ -54,6 +54,7 @@ import {
 import { TOKEN_COPY_EXILED_CARD } from './copy-exiled-card';
 import { COPY_IT_NOT_LEGENDARY_TOKEN_RULES } from './copy-it-not-legendary';
 import { COPY_SACRIFICED_TOKEN_RULES } from './copy-sacrificed';
+import { TOKEN_COPY_THAT_CARD } from './copy-that-card';
 import { EQUIPMENT_NAMED_TOKEN_RULES } from './equipment-named';
 import { FAMILY_MATTERS_C_TOKEN_RULES } from './family-matters-c';
 import { GALADRIEL_G3_TOKEN_RULES } from './galadriel-g3';
@@ -1289,6 +1290,8 @@ export const TOKEN_RULES = [
   TOKEN_COPIES_X,
   TOKEN_COPY,
   TOKEN_COPY_THAT_CREATURE,
+  // Arcane Artisan: "a token that's a copy of that card", the card an instruction before it exiled.
+  TOKEN_COPY_THAT_CARD,
   // Osgir, the Reconstructor: "two tokens that are copies of the exiled card", the card the cost exiled from the graveyard.
   TOKEN_COPY_EXILED_CARD,
   // Cleaver Skaab: "two tokens that are copies of the sacrificed creature", the permanent the cost sacrificed.

@@ -54,6 +54,24 @@ export const exileOwnGraveyardCardAction: Action = (subject, you, rule) =>
         makeClause(rule, 'exileOwnGraveyardCard', { player: subject }, span),
       );
 
+/**
+ * "Target player draws a card, then exiles a card from their hand" (Arcane Artisan; CR 701.13, 402.1, 101.4): each player the subject names chooses a card of their own hand as the
+ * instruction resolves and exiles it. Said of players other than "you" (the verb has an "s"); "at random" (`exileRandomFromHand`), another number of cards, another zone and a kind of card
+ * are other instructions and stay unread.
+ */
+export const exileOwnHandCardAction: Action = (subject, you, rule) =>
+  // "That player exiles a card from their hand" is `effect.exile-card-from-their-hand`'s.
+  you || subject.rule === 'noun.that-player'
+    ? (ctx, pos) => fail(ctx, pos)
+    : map(
+        spanned(
+          pattern(
+            /exiles a card from their hand(?![\p{L}\p{N}])(?!\s+at random(?![\p{L}\p{N}]))/iu,
+          ),
+        ),
+        ({ span }) => makeClause(rule, 'exileOwnHandCard', { player: subject }, span),
+      );
+
 /** "puts all cards they exiled this way onto the battlefield": each of those cards goes under the control of its owner, the player who exiled it from their own graveyard. */
 export const putExiledCardsAction: Action = (subject, you, rule) =>
   you || !eachPlayer(subject)

@@ -3,6 +3,7 @@
  *
  * - `effect.look-defenders-hand-put-attacking`: "Look at defending player's hand. You may put a creature card from it onto the battlefield under your control tapped and attacking that
  *   player or a planeswalker they control." (Zara, CR 508.4, 402.3, 608.2d).
+ * - `effect.exile-created-tokens-at-end-step`: "exile all tokens created with it at the beginning of the next end step." (Arcane Artisan, CR 603.7, 607.2a).
  * - `effect.return-that-creature-at-end-step`: "Return that creature to its owner's hand at the beginning of the next end step." (Zara, CR 603.7, 603.7c, 108.3).
  */
 import { fail, pattern } from '../../combinators';
@@ -159,9 +160,58 @@ export const EFFECT_RETURN_SELF_AT_END_STEP = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.exile-created-tokens-at-end-step`: "exile all tokens created with it at the beginning of the next end step." (Arcane Artisan, CR 603.7, 607.2a, 400.7: a delayed triggered
+ * ability that exiles the tokens the permanent created with its linked ability, found as it resolves, also those made after the permanent left). The engine's `delayedTrigger` at the
+ * end step of each turn, whose effect exiles `createdWithThis`; "it" is the permanent the ability belongs to, which the face links to the effect that makes the tokens. Not read:
+ * "your next end step", "all tokens" of any other kind, another object, another zone, more text.
+ */
+export const EFFECT_EXILE_CREATED_TOKENS_AT_END_STEP = defineRule<Clauses>({
+  id: 'effect.exile-created-tokens-at-end-step',
+  family: 'effect',
+  leading: ['exile'],
+  cites: [
+    'CR 603.7 (Delayed Triggered Abilities)',
+    'CR 607.2a (Linked Abilities)',
+    'CR 400.7 (General)',
+  ],
+  examples: [
+    'exile all tokens created with it at the beginning of the next end step',
+    'Exile all tokens created with ~ at the beginning of the next end step',
+  ],
+  rejects: [
+    'exile all tokens created with it at the beginning of your next end step',
+    'exile all tokens created with it at the beginning of the next end step and draw a card',
+    'exile all tokens created with it',
+    'exile all tokens at the beginning of the next end step',
+    'exile all tokens created with that creature at the beginning of the next end step',
+    'exile all creature tokens created with it at the beginning of the next end step',
+    'exile all cards created with it at the beginning of the next end step',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.exile-created-tokens-at-end-step';
+    const r = spanned(
+      pattern(
+        new RegExp(
+          `exile all tokens created with (?:it|~) at the beginning of the next end step${BOUNDARY}`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    if (!endsSentence(ctx, r.pos)) return fail(ctx, pos);
+    return {
+      ok: true,
+      value: [makeClause(id, 'exileCreatedTokensAtEndStep', {}, r.value.span)],
+      pos: r.pos,
+    };
+  },
+});
+
 /** Quiet: a line these rules do not read stops where it always did. */
 export const AHOY_G3_EFFECT_RULES = [
   quietly(EFFECT_LOOK_DEFENDERS_HAND_PUT_ATTACKING),
   quietly(EFFECT_RETURN_THAT_CREATURE_AT_END_STEP),
   quietly(EFFECT_RETURN_SELF_AT_END_STEP),
+  quietly(EFFECT_EXILE_CREATED_TOKENS_AT_END_STEP),
 ];

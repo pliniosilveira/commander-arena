@@ -459,6 +459,9 @@ function objectText(what: ObjectSelector, ability: WithTargets, self: string): s
     case 'assimilatedWithThis':
       // CR 607.2a: "the Borg assimilated with this Saga".
       return 'the Borg assimilated with this permanent';
+    case 'createdWithThis':
+      // CR 607.2a: "tokens created with it".
+      return 'the tokens created with this permanent';
     case 'eachObject':
       // Canopy Gargantuan: the creature the counters are being put on right now.
       return 'that creature';
@@ -699,6 +702,7 @@ function recipientText(
     case 'linkedExile':
     case 'putWithThis':
     case 'assimilatedWithThis':
+    case 'createdWithThis':
     case 'eachObject':
     case 'votedObjects':
     case 'mostVotedObjects':

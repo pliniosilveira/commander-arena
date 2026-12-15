@@ -368,6 +368,11 @@ export interface GameObject {
    */
   readonly assimilatedBy?: ObjectId;
   /**
+   * The permanent whose ability created this token with `createToken.linked` (CR 607.2a, 400.7: "tokens created with it", Arcane Artisan): its object id as it was, read by the
+   * `createdWithThis` reference, also after that permanent has left, or when the ability resolves after it left. It is this object's own. Absent otherwise.
+   */
+  readonly createdWith?: ObjectId;
+  /**
    * Present on a card in exile that a Hideaway ability exiled face down (CR 702.75a, D-145): the permanent whose ability exiled it, whose
    * controller may look at it for as long as that permanent is still on the battlefield as the same object. The players who have been allowed to
    * look (the one who looked as it was exiled, each controller of the permanent) are in `lookers` and may go on looking until it leaves exile

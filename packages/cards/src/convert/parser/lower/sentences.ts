@@ -366,6 +366,8 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
           !clause.args.objects.plural)) &&
         lowered.value.length === 1 &&
         lowered.value[0]?.kind === 'moveToZone') ||
+      // Arcane Artisan: "Target player exiles a card from their hand. ... a token that's a copy of that card": the card the player exiled.
+      (clause.verb === 'exileOwnHandCard' && lowered.value[0]?.kind === 'exileOwnHandCard') ||
       (clause.args.objects?.kind === 'noun' &&
         clause.args.objects.rule === 'noun.x-target-graveyard-cards' &&
         clause.verb === 'exile' &&
