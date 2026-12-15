@@ -76,6 +76,3 @@ Mainboard
 1x Walking Skyscraper
 1x Whiptongue Hydra
 1x Mossfire Valley
-
----
-
