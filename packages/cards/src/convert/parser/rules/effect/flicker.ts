@@ -27,7 +27,7 @@ const RULE = 'effect.flicker';
  */
 const RETURN_BACK = spanned(
   pattern(
-    /, then return (it|that card|him|her) to the battlefield( tapped)?( transformed)? under (its owner['’]s|his owner['’]s|her owner['’]s|your) control(?! at the beginning of the next end step)/i,
+    /, then return (it|that card|him|her|those cards) to the battlefield( tapped)?( transformed)? under (its owner['’]s|his owner['’]s|her owner['’]s|their owner['’]s|their owners['’]|your) control(?! at the beginning of the next end step)/i,
   ),
 );
 
@@ -44,6 +44,12 @@ function returnBackReads(
 ): boolean {
   const p = pronoun.toLowerCase();
   const w = whose.toLowerCase().replace(/[’]/g, "'");
+  // Ghostly Flicker, Brago, King Eternal (CR 400.7j, 110.2a): "those cards" are the group the exile moved, back under their owners' control or the controller's; the group is never
+  // transformed (a double-faced card comes back front face up, CR 712.14a) and "their owner's" agrees with it.
+  if (p === 'those cards') {
+    return !transformed && (w === "their owner's" || w === "their owners'" || w === 'your');
+  }
+  if (w === "their owner's" || w === "their owners'") return false;
   if (!transformed)
     return (p === 'it' || p === 'that card') && (w === "its owner's" || w === 'your');
   if (tapped || p === 'that card') return false;
@@ -72,6 +78,11 @@ export const EFFECT_FLICKER = defineRule<Clauses>({
     "exile ~, then return it to the battlefield under its owner's control",
     "exile ~, then return him to the battlefield transformed under his owner's control",
     "exile ~, then return her to the battlefield transformed under her owner's control",
+    // Ghostly Flicker, Eerie Interlude's kin, Brago, King Eternal (CR 400.7j, 110.2a): a group of targets, all back at once.
+    'exile two target artifacts, creatures, and/or lands you control, then return those cards to the battlefield under your control',
+    "exile any number of target nonland permanents you control, then return those cards to the battlefield under their owner's control",
+    "exile two target creatures, then return those cards to the battlefield under their owners' control",
+    "exile any number of target creatures you control, then return those cards to the battlefield tapped under their owner's control",
     "exile ~, then return it to the battlefield transformed under its owner's control",
     "exile her, then return her to the battlefield transformed under her owner's control",
     "exile him, then return him to the battlefield transformed under his owner's control",
@@ -91,7 +102,16 @@ export const EFFECT_FLICKER = defineRule<Clauses>({
     "exile target creature then return it to the battlefield under its owner's control",
     "exile target creature, then return it to the battlefield under his owner's control",
     "exile each creature you control, then return it to the battlefield under its owner's control",
-    "exile two target creatures, then return those cards to the battlefield under their owners' control",
+    // The pronoun agrees with the noun in number, and "their owner's" goes with "those cards".
+    "exile target creature, then return those cards to the battlefield under its owner's control",
+    "exile target creature, then return those cards to the battlefield under their owner's control",
+    "exile two target creatures, then return it to the battlefield under its owner's control",
+    "exile two target creatures, then return them to the battlefield under their owners' control",
+    "exile two target creatures, then return those cards to the battlefield under its owner's control",
+    "exile two target creatures, then return those cards to the battlefield transformed under their owners' control",
+    "exile each creature you control, then return those cards to the battlefield under their owners' control",
+    "exile two target creatures, then return those cards to the battlefield under their owner's control at the beginning of the next end step",
+    'exile ~ and two target creatures, then return those cards to the battlefield under your control',
     "exile target creature. return it to the battlefield under its owner's control",
     "exile target creature, return it to the battlefield under its owner's control",
     "exile target card from a graveyard, then return it to the battlefield under its owner's control",
@@ -152,9 +172,19 @@ export const EFFECT_FLICKER = defineRule<Clauses>({
       // Hylda group 3 (Ojutai Exemplars): "Exile ~, then return it to the battlefield tapped under its owner's control." names the permanent with the ability.
       satisfy(
         family<IrNoun>('noun', {
-          only: [...GRAVEYARD_OPERANDS, 'noun.target-permanent', 'noun.self'],
+          only: [
+            ...GRAVEYARD_OPERANDS,
+            'noun.target-permanent',
+            'noun.self',
+            // Eerie Interlude, Brago, King Eternal (CR 115.1, 601.2c): "any number of target nonland permanents you control".
+            'noun.any-number-targets',
+          ],
         }),
-        (n) => (n.rule === 'noun.target-permanent' || n.rule === 'noun.self') && !n.plural,
+        (n) =>
+          (n.rule === 'noun.target-permanent' ||
+            n.rule === 'noun.self' ||
+            n.rule === 'noun.any-number-targets') &&
+          !(n.rule === 'noun.self' && n.plural),
       ),
       RETURN_BACK,
     )(ctx, pos);
@@ -164,6 +194,8 @@ export const EFFECT_FLICKER = defineRule<Clauses>({
     const tapped = tappedWord !== undefined;
     const transformed = transformedWord !== undefined;
     if (!returnBackReads(pronoun, tapped, transformed, whose)) return fail(ctx, pos);
+    // "it" and "that card" are one object, "those cards" the group of a plural slot of targets (CR 400.7j): the pronoun agrees with the noun in number.
+    if ((pronoun.toLowerCase() === 'those cards') !== objects.plural) return fail(ctx, pos);
     const to: IrZoneSpec = {
       kind: 'zoneSpec',
       zone: 'battlefield',
