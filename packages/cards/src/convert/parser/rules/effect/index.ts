@@ -134,6 +134,7 @@ import { DACK_EFFECT_RULES } from './dack';
 import { DAMAGE_BACK_TO_SELF_EFFECT_RULES } from './damage-back-to-self';
 import { DAMAGE_BATCH_EFFECT_RULES } from './damage-batch';
 import { DAMAGE_COUNT_OF_PLAYER_EFFECT_RULES } from './damage-count-of-player';
+import { DRAW_GAP_TO_MOST_EFFECT_RULES } from './draw-gap-to-most';
 import { DAMAGE_HAND_EFFECT_RULES } from './damage-hand';
 import { DAMAGE_IT_COUNT_EFFECT_RULES } from './damage-it-count';
 import { DAMAGE_RANDOM_OPPONENT_EFFECT_RULES } from './damage-random-opponent';
@@ -2272,6 +2273,7 @@ export const EFFECT_RULES = [
   ...DAMAGE_HAND_EFFECT_RULES,
   // Treacherous Terrain: "~ deals damage to each opponent equal to the number of lands that player controls", before the plain damage rules it starts like.
   ...DAMAGE_COUNT_OF_PLAYER_EFFECT_RULES,
+  ...DRAW_GAP_TO_MOST_EFFECT_RULES,
   ...DAMAGE_IT_COUNT_EFFECT_RULES,
   // Mob Verdict, Prisoner's Dilemma: damage for the votes received and to the opponents who chose a word, before the plain damage rules they start like.
   ...SECRET_CHOICES_EFFECT_RULES,

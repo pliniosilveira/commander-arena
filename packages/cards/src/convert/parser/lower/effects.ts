@@ -128,6 +128,7 @@ import { CREATURES_SHARE_KEYWORDS } from './creatures-share-keywords';
 import { DACK_LOWERINGS } from './dack';
 import { DAMAGE_BATCH_LOWERINGS } from './damage-batch';
 import { DAMAGE_COUNT_OF_PLAYER_LOWERINGS } from './damage-count-of-player';
+import { DRAW_GAP_TO_MOST_LOWERINGS } from './draw-gap-to-most';
 import { DAMAGE_UNPREVENTABLE_LOWERINGS } from './damage-unpreventable';
 import { DANITHA_G1B_LOWERINGS } from './danitha-g1b';
 import { DANITHA_G2_LOWERINGS } from './danitha-g2';
@@ -4878,6 +4879,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...REVEAL_UNTIL_SHUFFLE_LOWERINGS,
   ...STACK_SPELLS_D_LOWERINGS,
   ...DAMAGE_COUNT_OF_PLAYER_LOWERINGS,
+  ...DRAW_GAP_TO_MOST_LOWERINGS,
   // Lorehold Spirit deck, group 2 (issue 86): "Choose target card exiled with ~. You may cast that card this turn without paying its mana cost. ..."
   ...LOREHOLD_G2_LOWERINGS,
   ...FOOD_D_LOWERINGS,
