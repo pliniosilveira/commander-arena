@@ -75,6 +75,7 @@ import { amountArg, arg, type Effects, eachObject, failure, operand } from './cl
 import { CLOAK_LOWERINGS } from './cloak';
 import { COIN_COUNT_LOWERINGS } from './coin-counts';
 import { COLOR_COUNTERS_LOWERINGS } from './color-counters';
+import { COMMANDER_RETURN_LOWERINGS } from './commander-return';
 import { lowerCondition } from './conditions';
 import {
   BECOMES,
@@ -4714,6 +4715,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...EXILEPLAY_LOWERINGS,
   ...VALKI_LOWERINGS,
   ...LIBRARY_LOOK_LOWERINGS,
+  ...COMMANDER_RETURN_LOWERINGS,
   ...GRAND_LARCENY_B_LOWERINGS,
   ...PAY_OR_TOP_LOWERINGS,
   ...DURNAN_LOWERINGS,

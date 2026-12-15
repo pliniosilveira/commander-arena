@@ -1,17 +1,8 @@
 {
   "name": "Leadership Vacuum",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "Target player returns each commander they control from the battlefield to the command zone.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "effect.player"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "03a0d624"
+  "ast": "17f0b027"
 }

@@ -2216,6 +2216,7 @@ describe('unmatched abilities', () => {
       'effect.look-split-top',
       'effect.put-hand-top',
       'effect.put-hand-bottom',
+      'effect.player-returns-commanders',
       'effect.attach-equipment-put-this-way',
       'effect.put-aura-from-hand-attached-to-it',
       'effect.for-each-token-put-aura-attached',

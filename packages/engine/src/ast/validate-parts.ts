@@ -12405,7 +12405,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'transform':
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);
       break;
-    case 'moveToZone':
+    case 'moveToZone': {
       // CR 701.13 (Negative Zone Portal): "at random" picks one of the objects a plain selector names.
       if (
         e.atRandom !== undefined &&
@@ -12778,8 +12778,19 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           }
         });
       }
-      if (!isOneOf(e.to, ['hand', 'graveyard', 'library', 'battlefield', 'exile'])) {
-        // Issue 103: 'command' is the return of a delayed trigger (`checkDelayedTrigger`), never a move of its own.
+      // CR 903.9 (Leadership Vacuum): "Target player returns each commander they control from the battlefield to the command zone": a move of every commander on the battlefield
+      // that the filter names, to the command zone of its owner (the other move to 'command' is the return of a delayed trigger, `checkDelayedTrigger`).
+      const commandersToCommandZone =
+        e.to === 'command' &&
+        kindOf(e.objects) === 'each' &&
+        (e.objects as { filter?: { commander?: unknown; zone?: unknown } }).filter?.commander ===
+          true &&
+        (e.objects as { filter?: { zone?: unknown } }).filter?.zone === 'battlefield';
+      if (
+        !commandersToCommandZone &&
+        !isOneOf(e.to, ['hand', 'graveyard', 'library', 'battlefield', 'exile'])
+      ) {
+        // Issue 103: 'command' is the return of a delayed trigger (`checkDelayedTrigger`), never a move of its own, except the commanders of a battlefield group.
         issue(out, `${path}.to`, `cannot move to zone ${JSON.stringify(e.to)}`);
       }
       // CR 406.1, 608.2d: a card chosen from the hand or the graveyard can be exiled by the choice itself; every other exile is the `exile` effect.
@@ -13106,6 +13117,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         );
       }
       break;
+    }
     case 'lookAtTop': {
       // D-139: look at the top N cards of the controller's library and take some that match.
       checkAmount(e.count, `${path}.count`, scope, out);

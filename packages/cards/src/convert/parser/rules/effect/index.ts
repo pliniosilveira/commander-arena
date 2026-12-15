@@ -100,6 +100,7 @@ import { COIN_COUNT_EFFECT_RULES } from './coin-counts';
 import { COLOR_COUNTERS_EFFECT_RULES } from './color-counters';
 import { COLORS_AMONG_MANA_EFFECT_RULES } from './colors-among-mana';
 import { COMBAT_RULE_EFFECT_RULES } from './combat-rules';
+import { COMMANDER_RETURN_RULES } from './commander-return';
 import { CONTROL_EFFECT_RULES } from './control';
 import { CONTROLLER_DAMAGE_EFFECT_RULES } from './controller-damage';
 import { CONTROLLERS_MAY_EXILE_EFFECT_RULES } from './controllers-may-exile';
@@ -2861,6 +2862,7 @@ export const EFFECT_RULES = [
   // Cass, Hand of Vengeance: the Auras and Equipment that were attached to a permanent that died.
   ...ATTACHED_CARDS_RULES,
   ...LIBRARY_RULES,
+  ...COMMANDER_RETURN_RULES,
   // Before the general put-from-hand rule, which would read only the start of "... onto the battlefield attached to it" (Holy Avenger).
   ...AURA_PER_TOKEN_EFFECT_RULES,
   ...PUT_RULES,

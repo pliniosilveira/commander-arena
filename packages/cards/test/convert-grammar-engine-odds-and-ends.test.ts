@@ -127,3 +127,40 @@ describe('Void Winnower', () => {
     odd.expect.invariants();
   });
 });
+
+describe('Leadership Vacuum', () => {
+  const vacuum = real('Leadership Vacuum');
+  const VACUUM = vacuum.name;
+  const board = () =>
+    scenario()
+      .define(vacuum)
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(VACUUM)
+      .battlefield('Island', 'Island', 'Island')
+      .battlefield('Grizzly Bears', { label: 'mine' })
+      .seat(1)
+      .library(...LIBRARY)
+      .battlefield('Serra Angel', { commander: true, label: 'commander' })
+      .battlefield('Giant Spider', { label: 'other' })
+      .at('precombatMain', { active: 0, priority: 0 })
+      .build();
+
+  test("the target player's commander goes to the command zone, their other creatures stay, and the controller draws (CR 903.9)", () => {
+    const g = board();
+    g.act(0).cast(VACUUM, { targets: [{ player: 1 }], pay: true });
+    g.passAll();
+    g.expect.zone('Serra Angel', 'command', { seat: 1 });
+    g.expect.zone('Giant Spider', 'battlefield', { seat: 1 });
+    g.expect.zone('Grizzly Bears', 'battlefield', { seat: 0 });
+    g.expect.invariants();
+  });
+
+  test('a player with no commander on the battlefield loses nothing', () => {
+    const g = board();
+    g.act(0).cast(VACUUM, { targets: [{ player: 0 }], pay: true });
+    g.passAll();
+    g.expect.zone('Serra Angel', 'battlefield', { seat: 1 });
+    g.expect.zone('Grizzly Bears', 'battlefield', { seat: 0 });
+  });
+});
