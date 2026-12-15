@@ -136,6 +136,8 @@ const RECURSION_LEAD_CONDITIONS = [
   'condition.put-this-way',
   // Issue 159 (Liliana, Untouched by Death): "If at least one Zombie card is milled this way, each opponent loses 2 life."
   'condition.milled-this-way',
+  // Anowon, the Ruin Thief: "If the player mills at least one creature card this way, you draw a card."
+  'condition.that-player-mills-this-way',
   // D-412 (Danitha deck group 2): "If you control a Squirrel or returned a Squirrel card to your hand this way, create a Food token."
   'condition.control-or-returned',
   // Stage P49 (D-206): "Then if this spell was cast from a graveyard, put two +1/+1 counters on that token."

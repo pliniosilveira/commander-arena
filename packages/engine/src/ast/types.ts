@@ -4788,6 +4788,16 @@ export type Effect =
       readonly kind: 'mayCastSpells';
       readonly spells: ObjectFilter;
       readonly duration: 'untilEndOfTurn';
+      /**
+       * "You may cast a creature spell from that player's graveyard this turn" (Whispersteel Dagger, CR 601.2, 611.2a, 108.3): the cards are those of the graveyard of the player the trigger
+       * is about, not the controller's. The player is fixed as the effect resolves; the spell is cast by the controller of this effect, and goes to its owner's graveyard when it leaves
+       * the stack (CR 108.3). Valid where `triggerPlayer` is.
+       */
+      readonly graveyardOf?: Extract<PlayerSelector, { readonly kind: 'triggerPlayer' }>;
+      /** "... and you may spend mana as though it were mana of any color to cast that spell" (CR 609.4b): the spell cast with this permission carries `StackData.anyManaColor`. */
+      readonly anyManaColor?: true;
+      /** "You may cast a creature spell ..." (one spell, not every one): casting a spell with this permission uses it up (`rules/cast.ts`). */
+      readonly once?: true;
     }
   /**
    * "Until end of turn, you may cast a spell from among those cards" after a mill (Locke, Treasure Hunter; CR 701.17a, 601.2, 611.2a, 400.7j): until end of turn the controller of

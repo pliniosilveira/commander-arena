@@ -15660,6 +15660,23 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.duration !== 'untilEndOfTurn') {
         issue(out, `${path}.duration`, 'a cast permission lasts until end of turn');
       }
+      // Whispersteel Dagger (CR 601.2, 609.4b): the graveyard of the player the trigger is about, any color of mana, one spell.
+      if (e.graveyardOf !== undefined) {
+        if (e.graveyardOf.kind !== 'triggerPlayer') {
+          issue(
+            out,
+            `${path}.graveyardOf`,
+            'graveyardOf is the player of the trigger (triggerPlayer)',
+          );
+        }
+        checkPlayerSelector(e.graveyardOf, `${path}.graveyardOf`, scope, out);
+      }
+      if (e.anyManaColor !== undefined && e.anyManaColor !== true) {
+        issue(out, `${path}.anyManaColor`, 'anyManaColor must be true when present');
+      }
+      if (e.once !== undefined && e.once !== true) {
+        issue(out, `${path}.once`, 'once must be true when present');
+      }
       break;
     case 'shuffle':
       checkPlayerSelector(e.player, `${path}.player`, scope, out);

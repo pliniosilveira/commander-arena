@@ -374,14 +374,24 @@ export function runMayCastSpells(
   state: GameState,
   res: ResolutionContext,
   effect: Extract<Effect, { kind: 'mayCastSpells' }>,
+  graveyardOf?: SeatId,
 ): StepOutcome {
+  // Whispersteel Dagger (CR 601.2, 608.2h): the graveyard of the player the trigger is about; with no such player (they left the game) there is nothing to cast.
+  if (effect.graveyardOf !== undefined && graveyardOf === undefined) return done(state);
   const [timestamp, stamped] = allocateTimestamp(state);
   const created: ContinuousEffect = {
     id: `ce${timestamp}`,
     timestamp,
     objects: [],
     until: 'endOfTurn',
-    change: { kind: 'castPermission', seat: res.controller, spells: effect.spells },
+    change: {
+      kind: 'castPermission',
+      seat: res.controller,
+      spells: effect.spells,
+      ...(graveyardOf === undefined ? {} : { graveyardOf }),
+      ...(effect.anyManaColor === true ? { anyManaColor: true as const } : {}),
+      ...(effect.once === true ? { once: true as const } : {}),
+    },
   };
   return done({ ...stamped, continuousEffects: [...stamped.continuousEffects, created] });
 }

@@ -1174,7 +1174,10 @@ export function lowerCondition(
       // Issue 159 (CR 608.2c, 701.17a): the cards the mill before it put into the graveyard, any of them: the clause before must be a mill of your own library (`ctx.milled`).
       const blocked = missingFeatures(['condition:objectMatches']);
       if (blocked.length > 0) return failure(c, blocked);
-      if (ctx?.milled !== true && ctx?.milledEach !== true) return failure(c, []);
+      // Anowon, the Ruin Thief: "If the player mills at least one creature card this way": the mill before it was the trigger player's, and no other mill is read.
+      if (test.byTriggerPlayer === true) {
+        if (ctx?.milledTriggerPlayer !== true) return failure(c, []);
+      } else if (ctx?.milled !== true && ctx?.milledEach !== true) return failure(c, []);
       const filter = lowerFilter({
         kind: 'noun',
         det: 'a',
