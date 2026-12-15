@@ -857,6 +857,8 @@ export type IrAmount =
   | { readonly kind: 'energyPaidOrLostThisTurn'; readonly span: Span }
   // "the number of experience counters you have" (Meren of Clan Nel Toth, CR 122.1): the experience counters the controller has now
   | { readonly kind: 'experienceCounters'; readonly span: Span }
+  // "the damage dealt to your opponents this turn" (Notorious Throng, CR 120.3, 102.2): all the damage dealt to the opponents of the controller so far this turn
+  | { readonly kind: 'damageDealtToOpponentsThisTurn'; readonly span: Span }
   // "for each rad counter you have", "the total number of rad counters among players" (Mariposa Military Base, Vault 12: The Necropolis, CR 122.1i, 728.1): the rad counters of the controller or of every player
   | { readonly kind: 'radCounters'; readonly players: 'you' | 'eachPlayer'; readonly span: Span }
   // "for each counter among players and permanents" (Lumbering Megasloth, CR 122.1): the counters on the battlefield permanents plus those the players have
@@ -1264,6 +1266,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'altCostPaid'; readonly cost: readonly string[] }
     // "~'s madness cost was paid" (Avacyn's Judgment, CR 702.35a): the spell was cast for its madness cost
     | { readonly kind: 'madnessCostPaid' }
+    // "its prowl cost was paid" (`it`, the permanent of the ability) and "~'s prowl cost was paid" (`self`, a spell) (CR 702.76a)
+    | { readonly kind: 'prowlCostPaid'; readonly who: 'self' | 'it' }
     // "you cast ~ during your main phase" (issue 244, CR 601.2, 505.1)
     | { readonly kind: 'castInOwnMainPhase' }
     | { readonly kind: 'additionalCostPaid' }
@@ -3899,6 +3903,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'opponentsAttackedThisTurn',
   'energyPaidOrLostThisTurn',
   'experienceCounters',
+  'damageDealtToOpponentsThisTurn',
   'radCounters',
   'countersAmongPlayersAndPermanents',
   'energyCounters',

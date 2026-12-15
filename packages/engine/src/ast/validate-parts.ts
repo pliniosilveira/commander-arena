@@ -4207,7 +4207,6 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       break;
     case 'damageDealtToThisTurn':
       checkPlayerSelector(a.player, `${path}.player`, scope, out);
-      checkSinglePlayer(a.player, `${path}.player`, 'damageDealtToThisTurn', out);
       break;
     case 'playerCount':
       // CR 102.1: the number of players a selector names, read as the amount is read.
@@ -6802,11 +6801,11 @@ export function checkCondition(
     case 'foretold': // CR 702.143a: the face must list a foretell cost (`checkCastFace`)
       break;
     case 'castForAlternative': // CR 118.9 (Baleful Mastery): the face must list the alternative cost (`checkCastFace`)
-      if (c.alternative !== 'payMana' && c.alternative !== 'madness') {
+      if (c.alternative !== 'payMana' && c.alternative !== 'madness' && c.alternative !== 'prowl') {
         issue(
           out,
           `${path}.alternative`,
-          'castForAlternative names the payMana or the madness alternative cost',
+          'castForAlternative names the payMana, madness or prowl alternative cost',
         );
       }
       break;

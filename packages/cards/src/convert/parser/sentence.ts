@@ -152,6 +152,8 @@ const RECURSION_LEAD_CONDITIONS = [
   'condition.alt-cost-paid',
   // Avacyn's Judgment (CR 702.35a): "If this spell's madness cost was paid, it deals X damage divided as you choose among those permanents and/or players instead."
   'condition.madness-cost-paid',
+  // CR 702.76a (Notorious Throng): "If ~'s prowl cost was paid, take an extra turn after this one."
+  'condition.prowl-cost-paid',
   // Issue 233 (Martial Coup): "If X is 5 or more, destroy all other creatures."
   'condition.x-at-least',
   // Multiple Choice: "If X is 3, create a 4/4 blue and red Elemental creature token."

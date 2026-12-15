@@ -114,6 +114,7 @@ import { PARTY_CONDITION_RULES } from './party';
 import { PLAYED_LAND_CONDITION_RULES } from './played-land';
 import { PRISMARI_G2_CONDITION_RULES } from './prismari-g2';
 import { PRISMARI_G3_CONDITION_RULES } from './prismari-g3';
+import { CONDITION_PROWL_COST_PAID } from './prowl-cost-paid';
 import { PUT_WITH_THIS_ABILITY_CONDITION_RULES } from './put-with-this-ability';
 import { QUANDRIX_G_CONDITION_RULES } from './quandrix-g';
 import { RAD_COUNTER_CONDITION_RULES } from './rad-counters';
@@ -884,6 +885,7 @@ export const CONDITION_RULES = [
   CONDITION_ADDITIONAL_COST_PAID,
   CONDITION_EVIDENCE_COLLECTED,
   CONDITION_MADNESS_COST_PAID,
+  CONDITION_PROWL_COST_PAID,
   CONDITION_X_AT_LEAST,
   CONDITION_X_EXACTLY,
   CONDITION_THAT_OBJECT_POWER,

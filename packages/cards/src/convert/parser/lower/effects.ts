@@ -5033,7 +5033,9 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
                                           ? 'triggerPlayerAttackedYouLastTurn'
                                           : test === 'thatPlayerControlsAtLeast'
                                             ? 'triggerPlayerControlsAtLeast'
-                                            : test === 'altCostPaid' || test === 'madnessCostPaid'
+                                            : test === 'altCostPaid' ||
+                                                test === 'madnessCostPaid' ||
+                                                test === 'prowlCostPaid'
                                               ? 'castForAlternative'
                                               : test;
     return failure(
