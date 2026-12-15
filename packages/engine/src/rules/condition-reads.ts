@@ -123,6 +123,18 @@ export function lifeTotalHolds(state: GameState, seat: SeatId, condition: LifeCo
       }),
     );
   }
+  if (condition.player === 'any') {
+    // CR 119.1, 800.4a: some player still in the game, the player the condition is read for included.
+    return state.seats.some(
+      (other) =>
+        !other.hasLost &&
+        lifeTotalHolds(state, other.id, {
+          kind: 'lifeTotal',
+          compare: condition.compare,
+          ...(condition.aboveStarting === true ? { aboveStarting: true } : {}),
+        }),
+    );
+  }
   const life = getSeat(state, seat).life;
   const n = condition.aboveStarting === true ? life - state.settings.startingLife : life;
   const { cmp, value } = condition.compare;
