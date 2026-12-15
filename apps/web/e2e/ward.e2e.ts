@@ -132,8 +132,8 @@ test("ward: Don't pay counters the Bolt and the log says so once", async ({ page
 test('legend rule: a token copy of a legendary creature asks which to keep; the other dies', async ({
   page,
 }) => {
-  // The game needs about twenty turns of autopilot before the Twin Image can be cast.
-  test.setTimeout(120_000);
+  // The game needs about twenty turns of autopilot before the Twin Image can be cast: 80 s on a slow runner.
+  test.setTimeout(240_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(game(S_LEGEND));
