@@ -366,7 +366,12 @@ export const CONDITION_CONTROL_NONE = defineRule<IrCondition>({
   family: 'condition',
   leading: ['you'],
   cites: ['CR 603.4 (Handling Triggered Abilities)', 'CR 109.1 (Objects)'],
-  examples: ['you control no other creatures', 'you control no artifacts', 'you control no lands'],
+  examples: [
+    'you control no other creatures',
+    'you control no artifacts',
+    'you control no lands',
+    'you control no Islands',
+  ],
   rejects: [
     'you control no',
     'you control no creature',
@@ -384,7 +389,7 @@ export const CONDITION_CONTROL_NONE = defineRule<IrCondition>({
         map(literal(''), () => false),
       ),
       satisfy(
-        map(permanentPhrase(true, 'notBasicLand'), withoutZone),
+        choice(map(permanentPhrase(true, 'notBasicLand'), withoutZone), LAND_TYPE_PLURAL),
         (filter) => filter.controller === undefined,
       ),
     )(ctx, pos);
