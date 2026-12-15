@@ -2299,6 +2299,7 @@ describe('unmatched abilities', () => {
       'token.copy-exiled-card',
       'token.copy-sacrificed',
       'token.copy-card-exiled-with-self',
+      'token.copies-of-self-tapped',
       'noun.all-attacked-this-turn',
       'noun.commander-creatures-you-own',
       'noun.any-target',
