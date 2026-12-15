@@ -34,11 +34,11 @@ import {
   WHEN_THAT_CREATURE_DIES_RETURN,
   WHEN_THAT_CREATURE_DIES_RETURN_TAPPED,
 } from './segment-counter-group-a';
-import { FORETELL_TRIPLE_JOINS } from './segment-foretell';
 import {
   EXILE_INSTEAD_RETURN_PAIR_JOINS,
   EXILE_INSTEAD_RETURN_SPELL,
 } from './segment-exile-instead-return';
+import { FORETELL_TRIPLE_JOINS } from './segment-foretell';
 import {
   PEACE_OFFERING_PAIR_JOINS,
   PEACE_OFFERING_QUAD_JOINS,
