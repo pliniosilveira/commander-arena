@@ -12,7 +12,7 @@ import type { Lowering } from './types';
 const BECOME_COPY_KEEPING_ABILITY: Lowering<IrClause, Effects> = {
   head: 'becomeCopyKeepingAbility',
   id: 'lower.become-copy-keeping-ability',
-  needs: ['effect:becomeCopy', 'effect:may', 'selector:target'],
+  needs: ['effect:becomeCopy', 'effect:may'],
   // "Then you may have ~ become a copy ...": the offer is the engine's `may` of the copy.
   acceptsOptional: true,
   lower(clause, ctx) {
@@ -30,15 +30,24 @@ const BECOME_COPY_KEEPING_ABILITY: Lowering<IrClause, Effects> = {
     }
     const kind = keywordKind(word.name);
     if (kind === undefined) return failure(clause);
-    const source = objectRefOf(of, ctx);
+    // "..., it's legendary in addition to its other types" (Lazav, Dimir Mastermind; CR 707.9b, 205.4a): a flag only the rule of that text sets, and only as `true`.
+    const legendary = clause.args.addLegendary;
+    if (legendary !== undefined && (legendary.kind !== 'flag' || legendary.value !== true)) {
+      return failure(clause);
+    }
+    // "Whenever a creature card is put into an opponent's graveyard, you may have ~ become a copy of that card": the copied card is the one the trigger is about.
+    const source = objectRefOf(of, ctx, { triggerSubject: true });
     if (!source.ok) return source;
-    if (source.value.kind !== 'target') return failure(clause);
+    if (source.value.kind !== 'target' && source.value.kind !== 'triggerSubject') {
+      return failure(clause);
+    }
     const copy: Effect = {
       kind: 'becomeCopy',
       objects: { kind: 'this' },
       of: source.value,
       duration: 'permanent',
       keepName: true,
+      ...(legendary === undefined ? {} : { addSupertypes: ['legendary' as const] }),
       abilities: [{ kind: 'keyword', keyword: plainKeyword(kind) }],
       withThisAbility: true,
     };

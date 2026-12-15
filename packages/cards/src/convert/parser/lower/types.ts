@@ -542,6 +542,11 @@ export interface LowerContext {
    */
   milledEach: boolean;
   /**
+   * True right after a clause that was one mill by the player a trigger is about (Anowon, the Ruin Thief, CR 701.17a, 608.2c): "If the player mills at least one creature card this way" reads
+   * the cards that mill put into the graveyard. Any other clause lowered after it makes it false again.
+   */
+  milledTriggerPlayer: boolean;
+  /**
    * True once a mill by the controller or by each player was lowered (Locke, Treasure Hunter): "a spell from among those cards" names the cards the latest mill of the
    * resolution milled (`mayCastOneMilled`), whatever was done in between. Never reset.
    */
@@ -667,6 +672,11 @@ export interface LowerContext {
    */
   sacrificedRef: string | null;
   /**
+   * What "it" means in a later "sacrifice it" (Spinal Embrace, CR 701.21a, 613.1b): the reference of the target whose control an earlier `gainControl` with no duration took, so the
+   * permanent is the controller's to sacrifice. Null before one.
+   */
+  gainedControlRef: string | null;
+  /**
    * What "that creature" means in the count of "put a number of +1/+1 counters on each other creature you control equal to that creature's toughness" (Canopy Gargantuan, CR 608.2c): the
    * reference of the "each" noun the counters go on, which the engine's `eachObject` names. Null outside the count of such an instruction.
    */
@@ -780,6 +790,7 @@ export function newContext(
     searched: null,
     putFromHandRef: null,
     sacrificedRef: null,
+    gainedControlRef: null,
     eachRef: null,
     madeToken: null,
     movedFromRef: null,
@@ -787,6 +798,7 @@ export function newContext(
     chosenExiled: false,
     milled: false,
     milledEach: false,
+    milledTriggerPlayer: false,
     milledBefore: false,
     destroyed: false,
     createdToken: null,

@@ -383,6 +383,11 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
       lowered.value.length === 1 &&
       lowered.value[0]?.kind === 'mill' &&
       lowered.value[0].player.kind === 'eachPlayer';
+    // Anowon, the Ruin Thief: "If the player mills at least one creature card this way": the clause before it was one mill by the player the trigger is about.
+    ctx.milledTriggerPlayer =
+      lowered.value.length === 1 &&
+      lowered.value[0]?.kind === 'mill' &&
+      lowered.value[0].player.kind === 'triggerPlayer';
     // Issue 159: "Each opponent attacking that player does the same": the clause before it was one `createToken` for the controller.
     const only = lowered.value.length === 1 ? lowered.value[0] : undefined;
     ctx.createdToken = only?.kind === 'createToken' && only.controller === undefined ? only : null;
@@ -2921,6 +2926,48 @@ function lowerDelayedIfYouDo(
 ): LowerResult<Effects> | null {
   if (next?.condition?.test.kind !== 'didPrevious') return null;
   const [move, ...more] = done;
+  // Spinal Embrace (CR 701.21a, 608.2c, 608.2h, 113.7a): "At the beginning of the next end step, sacrifice it. If you do, you gain life equal to its toughness.": the second sentence is part of
+  // the delayed ability, run only when the sacrifice happened; "its toughness" is that of the permanent as it last was on the battlefield, the engine's `sacrificed`.
+  if (move?.kind === 'sacrifice' && move.objects.kind === 'target') {
+    if (
+      more.length > 0 ||
+      next.delayed !== undefined ||
+      next.where !== undefined ||
+      next.reflexive === true ||
+      next.instead === true ||
+      next.mayBy !== undefined ||
+      next.clauses.some((c) => c.optional)
+    ) {
+      return refuse(next);
+    }
+    const blockedSacrificed = missingFeatures([
+      'effect:conditional',
+      'condition:didPrevious',
+      'selector:sacrificed',
+    ]);
+    if (blockedSacrificed.length > 0) return { ...refuse(next), needs: blockedSacrificed };
+    const target = move.objects;
+    const gain = lowerClauses(next.clauses, ctx);
+    if (!gain.ok) return gain;
+    const [life, ...restGain] = gain.value;
+    if (
+      life?.kind !== 'gainLife' ||
+      restGain.length > 0 ||
+      life.player.kind !== 'you' ||
+      typeof life.amount !== 'object' ||
+      life.amount.kind !== 'toughnessOf' ||
+      life.amount.of.kind !== 'target' ||
+      life.amount.of.id !== target.id
+    ) {
+      return refuse(next);
+    }
+    const gained: Effect = { ...life, amount: { kind: 'toughnessOf', of: { kind: 'sacrificed' } } };
+    return {
+      ok: true,
+      value: [move, { kind: 'conditional', condition: { kind: 'didPrevious' }, effect: gained }],
+      rule: gain.rule,
+    };
+  }
   if (
     move?.kind !== 'moveToZone' ||
     move.objects.kind !== 'moved' ||

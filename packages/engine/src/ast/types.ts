@@ -490,7 +490,7 @@ export type Amount =
   | { readonly kind: 'cardsInLibraryOf'; readonly player: PlayerSelector }
   /**
    * "Draw cards equal to the damage dealt to target opponent this turn" (Knollspine Dragon; CR 120.3, 608.2c): all the damage dealt to the player the selector names so far this
-   * turn, by every source and of every kind (`TurnLog.damageTaken`), whether or not it changed their life total; damage that was prevented was not dealt. Read as the amount is read. One player.
+   * turn, by every source and of every kind (`TurnLog.damageTaken`), whether or not it changed their life total; damage that was prevented was not dealt. Read as the amount is read. Several players (`eachOpponent`, "the damage dealt to your opponents this turn"): the total of their damage.
    */
   | { readonly kind: 'damageDealtToThisTurn'; readonly player: PlayerSelector }
   /**
@@ -1760,6 +1760,12 @@ export interface ObjectFilter {
    * (the same amounts, `manaValueOf` of the `triggerSubject` of a `castSpell` trigger among them). A filter has one mana value limit.
    */
   readonly manaValueBelow?: Amount;
+  /**
+   * "Return each creature your opponents control with toughness X or less to its owner's hand, where X is the number of Islands you control" (Scourge of Fleets, CR 208.1, 107.3c,
+   * 608.2c): the toughness of the object is at most the amount, which the effect reads once as it selects the group (the objects are fixed then, CR 611.2c). A number or a `countOf`
+   * that reads only the game. Only the `each` selector of an effect reads it (`validateCard`); it replaces `toughness`.
+   */
+  readonly toughnessAtMost?: Amount;
   /**
    * Only objects whose power is less than the power of this ability's source (CR 702.134a, Mentor, D-120):
    * "target attacking creature with power less than this creature's power". The source's power is read as it
@@ -3271,6 +3277,8 @@ export type NamedAlternativeKind =
   | 'bestow'
   | 'spectacle'
   | 'freerunning'
+  // CR 702.76a (Prowl; rule number not checked against the rules text): the `cost` (mana only, no X) is paid instead of the mana cost of a spell that shares a creature type with a creature its caster controlled as it dealt combat damage to a player this turn.
+  | 'prowl'
   | 'escape'
   | 'harmonize'
   // CR 702.146a (Disturb): the card is cast transformed from its owner's graveyard; the cost is read from the front face (the cast face is the back face).
@@ -3300,7 +3308,7 @@ export type NamedAlternativeKind =
  * cast). Each is the new object's own: any zone change makes a new object without it (CR 400.7).
  */
 export type PermanentAlternativeKind =
-  | Extract<NamedAlternativeKind, 'evoke' | 'dash' | 'escape' | 'bestow' | 'impending' | 'blitz'>
+  | Extract<NamedAlternativeKind, 'evoke' | 'dash' | 'escape' | 'bestow' | 'impending' | 'blitz' | 'prowl'>
   | 'unearth'
   | 'suspend';
 
@@ -3336,6 +3344,9 @@ export type PermanentAlternativeKind =
  *   card is read as well.
  * - `freerunning` (CR 702.173a, 118.9, 601.2b, Petty Larceny): the `cost` is paid instead of the mana cost of a spell, but only if the caster dealt combat damage to a player this turn
  *   with an Assassin or a commander they controlled. The engine reads that condition itself (`TurnLog.combatDamaged`, at the first casting step), so the card lists only the cost.
+ * - `prowl` (CR 702.76a, not checked against the rules text; Enigma Thief): the `cost` is paid instead of the mana cost of a spell, but only if the caster dealt combat damage to a player this turn with a
+ *   creature that has a creature type the spell has (a changeling has every one). The engine reads that condition itself (`TurnLog.combatDamaged`, at the first casting step), so the card lists only the
+ *   cost; the permanent or spell remembers it (`GameObject.alt`, `StackData.alt`), which `castForAlternative` `prowl` reads ("if its prowl cost was paid").
  * - `escape` (D-124, CR 702.138): the card is cast from its owner's graveyard (the only alternative that is
  *   cast from there besides flashback), paying `cost` (mana only) instead of the mana cost and exiling `exile`
  *   other cards from that graveyard as part of the cost; the caster chooses them (`chooseCards`, purpose
@@ -4777,6 +4788,16 @@ export type Effect =
       readonly kind: 'mayCastSpells';
       readonly spells: ObjectFilter;
       readonly duration: 'untilEndOfTurn';
+      /**
+       * "You may cast a creature spell from that player's graveyard this turn" (Whispersteel Dagger, CR 601.2, 611.2a, 108.3): the cards are those of the graveyard of the player the trigger
+       * is about, not the controller's. The player is fixed as the effect resolves; the spell is cast by the controller of this effect, and goes to its owner's graveyard when it leaves
+       * the stack (CR 108.3). Valid where `triggerPlayer` is.
+       */
+      readonly graveyardOf?: Extract<PlayerSelector, { readonly kind: 'triggerPlayer' }>;
+      /** "... and you may spend mana as though it were mana of any color to cast that spell" (CR 609.4b): the spell cast with this permission carries `StackData.anyManaColor`. */
+      readonly anyManaColor?: true;
+      /** "You may cast a creature spell ..." (one spell, not every one): casting a spell with this permission uses it up (`rules/cast.ts`). */
+      readonly once?: true;
     }
   /**
    * "Until end of turn, you may cast a spell from among those cards" after a mill (Locke, Treasure Hunter; CR 701.17a, 601.2, 611.2a, 400.7j): until end of turn the controller of
@@ -11452,7 +11473,7 @@ export type Condition =
    * "You may pay {1}{B} rather than pay this spell's mana cost"). Read from the spell, or from its last-known information once it has left (CR 113.7a); a copy of the spell was cast the
    * same way (CR 707.10c). Only on a face that lists that alternative cost.
    */
-  | { readonly kind: 'castForAlternative'; readonly alternative: 'payMana' | 'madness' }
+  | { readonly kind: 'castForAlternative'; readonly alternative: 'payMana' | 'madness' | 'prowl' }
   /**
    * "If this spell was foretold" (CR 702.143a, 702.143c: a spell is foretold when it is cast from exile for its foretell cost): the spell that is resolving was cast for its
    * foretell cost. Read from the spell, or from its last-known information once it has left (CR 113.7a). Only on a face that lists a foretell cost.

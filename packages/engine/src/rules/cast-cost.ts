@@ -69,6 +69,7 @@ import { lifeOf } from './enters';
 import { escapeOf, grantedEscapeOf } from './escape-grant';
 import { faceDownByAlternative, faceDownSpellFields, isFaceDown } from './face-down';
 import { graveyardPlayPermission } from './graveyard-play';
+import { graveyardPermissionAnyColor } from './graveyard-spell-grants';
 import { harmonizeReduction } from './harmonize';
 import { asFace, printedFaceOf } from './layouts';
 import { libraryCastSacrificeOf } from './library-cast-cost';
@@ -187,6 +188,7 @@ export function isNamedAlternative(
     alternative === 'mutate' ||
     alternative === 'spectacle' ||
     alternative === 'freerunning' ||
+    alternative === 'prowl' ||
     alternative === 'escape' ||
     alternative === 'harmonize' ||
     alternative === 'disturb' ||
@@ -946,7 +948,11 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     spell.stack?.anyManaColor === true ||
     (request.excluded !== undefined &&
       zone === 'exile' &&
-      playPermissionAnyColor(state, seat, request.excluded));
+      playPermissionAnyColor(state, seat, request.excluded)) ||
+    // Whispersteel Dagger (CR 609.4b): the card still in a graveyard is read as the permission that lets it be cast says.
+    (request.excluded !== undefined &&
+      zone === 'graveyard' &&
+      graveyardPermissionAnyColor(state, seat, request.excluded));
   return {
     symbols: reduced,
     tax,

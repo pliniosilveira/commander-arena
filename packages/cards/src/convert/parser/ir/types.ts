@@ -434,6 +434,8 @@ export interface IrFilter {
   readonly manaValueX?: true;
   /** "with mana value X or less" (stage P68, D-230, CR 202.3): at most the X the sentence defines ("..., where X is this creature's power"). Only a target reads it. */
   readonly manaValueAtMostX?: true;
+  /** "each creature your opponents control with toughness X or less" (Scourge of Fleets, CR 208.1, 107.3c): at most the X the sentence defines ("..., where X is the number of Islands you control"). Only the group of an effect reads it. */
+  readonly toughnessAtMostX?: true;
   /** "with mana value equal to the result" (Bag of Tricks, CR 706.2, 202.3): exactly the result of the die the text rolled before. Only the cards a reveal looks for read it. */
   readonly manaValueIsDieResult?: true;
   /**
@@ -857,6 +859,8 @@ export type IrAmount =
   | { readonly kind: 'energyPaidOrLostThisTurn'; readonly span: Span }
   // "the number of experience counters you have" (Meren of Clan Nel Toth, CR 122.1): the experience counters the controller has now
   | { readonly kind: 'experienceCounters'; readonly span: Span }
+  // "the damage dealt to your opponents this turn" (Notorious Throng, CR 120.3, 102.2): all the damage dealt to the opponents of the controller so far this turn
+  | { readonly kind: 'damageDealtToOpponentsThisTurn'; readonly span: Span }
   // "for each rad counter you have", "the total number of rad counters among players" (Mariposa Military Base, Vault 12: The Necropolis, CR 122.1i, 728.1): the rad counters of the controller or of every player
   | { readonly kind: 'radCounters'; readonly players: 'you' | 'eachPlayer'; readonly span: Span }
   // "for each counter among players and permanents" (Lumbering Megasloth, CR 122.1): the counters on the battlefield permanents plus those the players have
@@ -1264,6 +1268,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'altCostPaid'; readonly cost: readonly string[] }
     // "~'s madness cost was paid" (Avacyn's Judgment, CR 702.35a): the spell was cast for its madness cost
     | { readonly kind: 'madnessCostPaid' }
+    // "its prowl cost was paid" (`it`, the permanent of the ability) and "~'s prowl cost was paid" (`self`, a spell) (CR 702.76a)
+    | { readonly kind: 'prowlCostPaid'; readonly who: 'self' | 'it' }
     // "you cast ~ during your main phase" (issue 244, CR 601.2, 505.1)
     | { readonly kind: 'castInOwnMainPhase' }
     | { readonly kind: 'additionalCostPaid' }
@@ -1489,7 +1495,7 @@ export interface IrCondition extends IrNode {
     // "a Dinosaur is dealt damage this way" (Marauding Raptor, CR 608.2c, 120.3): the object the instruction before it dealt damage to, against a filter that says what it is
     | { readonly kind: 'dealtDamageThisWay'; readonly filter: IrFilter }
     // "at least one Zombie card is milled this way" (issue 159, CR 608.2c, 701.17a): any card the mill before it put into the graveyard is described by the filter.
-    | { readonly kind: 'milledThisWay'; readonly filter: IrFilter }
+    | { readonly kind: 'milledThisWay'; readonly filter: IrFilter; readonly byTriggerPlayer?: true }
     // "If you don't, put a +1/+1 counter on ~" (Danitha deck group 2, D-411, CR 608.2c): the player did not put a card from among the cards the sentence before it milled into their hand
     | { readonly kind: 'youDont' }
     // "If you can't, sacrifice ~" (Eldrazi Monument, CR 608.2c, 701.21a): the sacrifice the sentence before it asks for sacrificed nothing
@@ -3899,6 +3905,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'opponentsAttackedThisTurn',
   'energyPaidOrLostThisTurn',
   'experienceCounters',
+  'damageDealtToOpponentsThisTurn',
   'radCounters',
   'countersAmongPlayersAndPermanents',
   'energyCounters',

@@ -364,6 +364,26 @@ export function checkFilter(
       issue(out, `${path}.power`, 'powerLessThan replaces power: set one of them');
     }
   }
+  // CR 208.1, 107.3c, 608.2c (Scourge of Fleets): "with toughness X or less, where X is ..." is read once as an `each` selector selects (`where.toughnessLimitOk`): a number, or a count of the game.
+  if (f.toughnessAtMost !== undefined) {
+    const a = f.toughnessAtMost as { kind?: string };
+    if (ownerScope === undefined || where.toughnessLimitOk !== true) {
+      issue(
+        out,
+        `${path}.toughnessAtMost`,
+        "toughnessAtMost is only read in the 'each' selector of an effect",
+      );
+    } else if (!(typeof a === 'number' || (a?.kind === 'countOf' && countReadsOnlyTheGame(a)))) {
+      issue(
+        out,
+        `${path}.toughnessAtMost`,
+        'the limit is a number or a count of the objects a filter names (no target, no X)',
+      );
+    }
+    if (f.toughness !== undefined) {
+      issue(out, `${path}.toughness`, 'toughnessAtMost replaces toughness: set one of them');
+    }
+  }
   // CR 208.1, 608.2c (Expel the Interlopers): "with power greater than or equal to the chosen number" reads the number an earlier `chooseNumber` of the same sequence chose.
   if (f.powerAtLeastChosenNumber !== undefined) {
     if (f.powerAtLeastChosenNumber !== true) {
@@ -1356,6 +1376,8 @@ interface FilterWhere {
   readonly afterSacrifice?: boolean;
   /** CR 208.1, 608.2c (Kamiz, Obscura Oculus): the filter of a `chooseObjects`, which reads `powerLessThan` as it runs. */
   readonly powerLessThanOk?: boolean;
+  /** CR 208.1, 608.2c (Scourge of Fleets): the filter of an `each` selector, which reads `toughnessAtMost` as it selects. */
+  readonly toughnessLimitOk?: boolean;
   /** CR 603.10a (Cass, Hand of Vengeance): what the trigger of the ability is about, for `attachedTo` `triggerSubject` in a choice of the effect. */
   readonly triggerSubject?: 'permanent' | 'stack';
 }
@@ -2655,7 +2677,10 @@ export function checkObjectSelector(
 ): void {
   if (kindOf(sel) === 'each') {
     const each = sel as Extract<ObjectSelector, { kind: 'each' }>;
-    checkFilter(each.filter, `${path}.filter`, out, scope, undefined, { powerLessThanOk: true });
+    checkFilter(each.filter, `${path}.filter`, out, scope, undefined, {
+      powerLessThanOk: true,
+      toughnessLimitOk: true,
+    });
     // D-151: "each other creature" besides the one an effect names.
     // D-650: "each other creature that's attacking ..." of an Aura's attack trigger: besides the creature the trigger is about.
     if (each.except?.kind === 'triggerSubject') {
@@ -4207,7 +4232,6 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       break;
     case 'damageDealtToThisTurn':
       checkPlayerSelector(a.player, `${path}.player`, scope, out);
-      checkSinglePlayer(a.player, `${path}.player`, 'damageDealtToThisTurn', out);
       break;
     case 'playerCount':
       // CR 102.1: the number of players a selector names, read as the amount is read.
@@ -6802,11 +6826,11 @@ export function checkCondition(
     case 'foretold': // CR 702.143a: the face must list a foretell cost (`checkCastFace`)
       break;
     case 'castForAlternative': // CR 118.9 (Baleful Mastery): the face must list the alternative cost (`checkCastFace`)
-      if (c.alternative !== 'payMana' && c.alternative !== 'madness') {
+      if (c.alternative !== 'payMana' && c.alternative !== 'madness' && c.alternative !== 'prowl') {
         issue(
           out,
           `${path}.alternative`,
-          'castForAlternative names the payMana or the madness alternative cost',
+          'castForAlternative names the payMana, madness or prowl alternative cost',
         );
       }
       break;
@@ -15635,6 +15659,23 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       if (e.duration !== 'untilEndOfTurn') {
         issue(out, `${path}.duration`, 'a cast permission lasts until end of turn');
+      }
+      // Whispersteel Dagger (CR 601.2, 609.4b): the graveyard of the player the trigger is about, any color of mana, one spell.
+      if (e.graveyardOf !== undefined) {
+        if (e.graveyardOf.kind !== 'triggerPlayer') {
+          issue(
+            out,
+            `${path}.graveyardOf`,
+            'graveyardOf is the player of the trigger (triggerPlayer)',
+          );
+        }
+        checkPlayerSelector(e.graveyardOf, `${path}.graveyardOf`, scope, out);
+      }
+      if (e.anyManaColor !== undefined && e.anyManaColor !== true) {
+        issue(out, `${path}.anyManaColor`, 'anyManaColor must be true when present');
+      }
+      if (e.once !== undefined && e.once !== true) {
+        issue(out, `${path}.once`, 'once must be true when present');
       }
       break;
     case 'shuffle':

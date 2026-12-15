@@ -310,6 +310,10 @@ export function checkCastFace(
       'freerunning is on a spell, not on a land (CR 702.173a)',
     );
   }
+  // CR 702.76a: prowl is a way to cast a spell, so it is on a card that is not a land.
+  if (alternatives.some((a) => a?.kind === 'prowl') && face.types.includes('land')) {
+    issue(out, `${path}.alternativeCosts`, 'prowl is on a spell, not on a land (CR 702.76a)');
+  }
   // CR 702.138a: escape casts a card from the graveyard, so it is on a card that is not a land, and it exiles
   // cards from the graveyard itself, which Delve would also do for the same cards (D-124 refuses the pair).
   if (alternatives.some((a) => a?.kind === 'escape')) {
@@ -346,6 +350,13 @@ export function checkCastFace(
       path,
       'the castForAlternative condition for madness needs a madness cost (CR 702.35a)',
     );
+  }
+  // CR 702.76a: likewise "if its prowl cost was paid" needs a prowl cost.
+  if (
+    !alternatives.some((a) => a?.kind === 'prowl') &&
+    (mentionsCastForAlternative(abilities, 'prowl') || mentionsCastForAlternative(spell, 'prowl'))
+  ) {
+    issue(out, path, 'the castForAlternative condition for prowl needs a prowl cost (CR 702.76a)');
   }
   // CR 702.143a: without a foretell cost no spell can have been foretold; the condition would never hold.
   if (

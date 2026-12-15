@@ -133,6 +133,14 @@ export function lowerCondition(
       if (ctx?.owner !== 'spell') return failure(c, []);
       return ok({ kind: 'castForAlternative', alternative: 'madness' });
     }
+    case 'prowlCostPaid': {
+      // CR 702.76a, 608.2c: the engine reads the alternative cost from the spell, or from the permanent that came from it; "its" is the source only in an ability about the source itself, and
+      // "~'s" is a spell's own (`validateCard` checks the face lists a prowl cost).
+      const blocked = missingFeatures(['condition:castForAlternative']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (test.who === 'it' ? !itIsSelf : ctx?.owner !== 'spell') return failure(c, []);
+      return ok({ kind: 'castForAlternative', alternative: 'prowl' });
+    }
     case 'xAtLeast': {
       // CR 107.3a, 608.2c (issue 233): the X announced for the spell; only a spell with an {X} in its cost has one (`validateCard` checks it).
       const blocked = missingFeatures(['condition:xAtLeast']);
@@ -1166,7 +1174,10 @@ export function lowerCondition(
       // Issue 159 (CR 608.2c, 701.17a): the cards the mill before it put into the graveyard, any of them: the clause before must be a mill of your own library (`ctx.milled`).
       const blocked = missingFeatures(['condition:objectMatches']);
       if (blocked.length > 0) return failure(c, blocked);
-      if (ctx?.milled !== true && ctx?.milledEach !== true) return failure(c, []);
+      // Anowon, the Ruin Thief: "If the player mills at least one creature card this way": the mill before it was the trigger player's, and no other mill is read.
+      if (test.byTriggerPlayer === true) {
+        if (ctx?.milledTriggerPlayer !== true) return failure(c, []);
+      } else if (ctx?.milled !== true && ctx?.milledEach !== true) return failure(c, []);
       const filter = lowerFilter({
         kind: 'noun',
         det: 'a',

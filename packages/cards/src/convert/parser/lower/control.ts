@@ -52,7 +52,7 @@ export const GAIN_CONTROL: Lowering<IrClause, Effects> = {
           ? playerSelectorOf(playerArg, ctx)
           : failure(clause);
     if (player !== undefined && !player.ok) return player;
-    return eachObject(
+    const lowered = eachObject(
       clause,
       ctx,
       (objects) => ({
@@ -64,6 +64,19 @@ export const GAIN_CONTROL: Lowering<IrClause, Effects> = {
       'objects',
       TRIGGER_SUBJECT,
     );
+    // Spinal Embrace (CR 701.21a, 613.1b): after control of a target is taken for good, "sacrifice it" is the controller's to do.
+    const taken = operand(clause, 'objects');
+    if (
+      lowered.ok &&
+      duration === 'permanent' &&
+      player === undefined &&
+      taken?.kind === 'noun' &&
+      taken.det === 'anaphor' &&
+      /^t\d+$/u.test(taken.ref ?? '')
+    ) {
+      ctx.gainedControlRef = taken.ref ?? null;
+    }
+    return lowered;
   },
 };
 

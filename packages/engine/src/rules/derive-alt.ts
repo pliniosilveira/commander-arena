@@ -29,7 +29,8 @@ export function permanentAlternative(
     alt === 'escape' ||
     alt === 'bestow' ||
     alt === 'impending' ||
-    alt === 'blitz'
+    alt === 'blitz' ||
+    alt === 'prowl'
     ? alt
     : undefined;
 }

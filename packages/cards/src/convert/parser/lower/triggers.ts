@@ -2817,6 +2817,8 @@ function lowerTriggeredAbility(
       // Vault 112: Sadistic Simulation (CR 608.2g): "you may play one of those cards without paying its mana cost": the engine's `castFree` asks, and may be declined.
       c.verb === 'playOneFree' ||
       c.verb === 'castHandOrGraveyardForLife' ||
+      // Whispersteel Dagger (CR 601.2): "you may cast a creature spell from that player's graveyard this turn" is a permission, no question of the ability's.
+      c.verb === 'mayCastSpellFromThatPlayersGraveyard' ||
       // Yusri, Fortune's Flame (CR 118.9): "you may cast spells from your hand this turn without paying their mana costs" is a permission, no question of the ability's.
       c.verb === 'mayCastHandFree' ||
       // Issue 102 (Diviner of Mist): the engine's `castFree` of a card of the graveyard asks, and may be declined.

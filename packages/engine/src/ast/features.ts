@@ -2111,6 +2111,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'powerLessThan',
     // Kamiz, Obscura Oculus: "choose another attacking creature with lesser power" (`ObjectFilter.powerLessThan`).
     'powerLessThan',
+    // Scourge of Fleets: "each creature ... with toughness X or less, where X is the number of Islands you control" (`ObjectFilter.toughnessAtMost`).
+    'toughnessAtMost',
     // Expel the Interlopers: "with power greater than or equal to the chosen number" (`ObjectFilter.powerAtLeastChosenNumber`).
     'powerAtLeastChosenNumber',
     // Valiant Endeavor: "with power greater than or equal to that result" (`ObjectFilter.powerAtLeastDieResult`).
@@ -3059,6 +3061,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'mutate',
     'spectacle',
     'freerunning',
+    'prowl',
     'escape',
     // CR 702.180: Harmonize.
     'harmonize',
@@ -4115,6 +4118,8 @@ export const SELECTOR_KINDS = [
   'powerGreaterThan',
   /** "Choose another attacking creature with lesser power" (CR 208.1, 608.2c): the engine's `ObjectFilter.powerLessThan`. */
   'powerLessThan',
+  /** "Each creature with toughness X or less, where X is the number of Islands you control" (CR 208.1, 107.3c, 608.2c): the engine's `ObjectFilter.toughnessAtMost`. */
+  'toughnessAtMost',
   /** "With power greater than or equal to the chosen number" (CR 208.1, 608.2c, Expel the Interlopers): the engine's `ObjectFilter.powerAtLeastChosenNumber`. */
   'powerAtLeastChosenNumber',
   /** "With power greater than or equal to that result" (CR 208.1, 706.3, Valiant Endeavor): the engine's `ObjectFilter.powerAtLeastDieResult`. */
@@ -5173,6 +5178,7 @@ export const CAST_ALTERNATIVE_KINDS = [
   'mutate',
   'spectacle',
   'freerunning',
+  'prowl',
   'escape',
   'harmonize',
   'disturb',
