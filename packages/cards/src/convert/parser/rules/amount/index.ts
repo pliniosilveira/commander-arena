@@ -22,6 +22,7 @@ import { F144_AMOUNT_RULES } from './f144';
 import { FAE_DOMINION_AMOUNT_RULES } from './fae-dominion';
 import { FEATHER_G1_AMOUNT_RULES } from './feather-g1';
 import { FLINT_AMOUNT_RULES } from './flint';
+import { FORETOLD_AMOUNT_RULES } from './foretold';
 import { GALADRIEL_G2_AMOUNT_RULES } from './galadriel-g2';
 import { GRAVEYARDS_WITH_AMOUNT_RULES } from './graveyards-with';
 import { GREATEST_NOTED_AMOUNT_RULES } from './greatest-noted';
@@ -672,6 +673,8 @@ export const AMOUNT_RULES = [
   ...GALADRIEL_G2_AMOUNT_RULES,
   // Prismari Performance deck (Crackling Drake): cards you own in two zones, added; before `amount.number-of`, which would stop after the first noun.
   ...OWNED_IN_ZONES_AMOUNT_RULES,
+  // Niko Defies Destiny: "for each foretold card you own in exile", before `amount.for-each`.
+  ...FORETOLD_AMOUNT_RULES,
   // Living Lore: the mana value of the card the permanent exiled with its linked ability.
   ...EXILED_CARD_MANA_VALUE_AMOUNT_RULES,
   ...DIFFERENT_NAMES_AMOUNT_RULES,

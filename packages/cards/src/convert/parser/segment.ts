@@ -31,6 +31,7 @@ import {
   WHEN_THAT_CREATURE_DIES_RETURN,
   WHEN_THAT_CREATURE_DIES_RETURN_TAPPED,
 } from './segment-counter-group-a';
+import { FORETELL_TRIPLE_JOINS } from './segment-foretell';
 import {
   PEACE_OFFERING_PAIR_JOINS,
   PEACE_OFFERING_QUAD_JOINS,
@@ -2421,6 +2422,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         ...SEARCH_COUNTED_SPLIT_TRIPLE_JOINS,
         ...REVEAL_UNTIL_TRIPLE_JOINS,
         ...SUSPEND_GRANT_TRIPLE_JOINS,
+        ...FORETELL_TRIPLE_JOINS,
       ].some(([first, second, third]) => said(a, first) && said(b, second) && said(c, third))
     ) {
       // Tempt with Discovery, Selvala, Explorer Returned: three sentences of one instruction (`segment-peace-offering.ts`).
