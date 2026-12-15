@@ -65,7 +65,7 @@ export const SYNTHETIC_FORETELL_EFFECTS_LIST: readonly CardDefinition[] = [
     manaCost: ['W'],
     types: ['sorcery'],
     colors: ['W'],
-    colorIdentity: ['W'],
+    colorIdentity: ['W', 'U'],
     oracleText:
       'Add {W}{U}. Spend this mana only to foretell cards or cast spells that have foretell.',
     spell: {

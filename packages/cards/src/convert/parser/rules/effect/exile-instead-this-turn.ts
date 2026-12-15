@@ -43,13 +43,13 @@ export const EFFECT_EXILE_INSTEAD_THIS_TURN_RETURN = defineRule<Clauses>({
   ],
   parse: (ctx, pos) => {
     const head = sequence(
-      literal('if '),
-      pattern(/an? /i),
+      // One token, so a sentence that only starts with "if" stops where it starts (the diagnostics point at the sentence, not past its first word).
+      pattern(/if an? /i),
       spanned(map(permanentPhrase(false, 'all'), withoutZone)),
       literal(' would be put into a graveyard from the battlefield this turn, exile it instead. '),
     )(ctx, pos);
     if (!head.ok) return head;
-    const { value: filter, span: nounSpan } = head.value[2];
+    const { value: filter, span: nounSpan } = head.value[1];
     // "A permanent you control": the controller of the spell, no other player's permanents.
     if (filter.controller !== 'you' || filter.anyOf !== undefined) return fail(ctx, pos);
     const tail = pattern(
