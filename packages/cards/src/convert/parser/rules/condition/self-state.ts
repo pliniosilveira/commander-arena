@@ -380,19 +380,16 @@ export const CONDITION_THIS_HAS_COUNTER = defineRule<IrCondition>({
 /**
  * `condition.this-counter-count`: "~ has fewer than three charge counters on it", "~ has three or more charge counters on it" (CR 122.1, 603.4: the number of counters of a
  * kind on the permanent compared with a number, read as the ability triggers and as it resolves). The engine's `amountIs` of `countersOn` of the permanent itself;
- * "fewer than N" is at most N - 1. With no kind named ("~ has four or more counters on it", Gavel of the Righteous) the counters of every kind added together. "It" is read as
- * the pronouns are (Replicating Ring: "Then if it has eight or more night counters on it"): the binding pass makes it the permanent the text last named, and a text with none is
- * not lowered. Not read: another permanent's counters, "no counters", other comparisons.
+ * "fewer than N" is at most N - 1. With no kind named ("~ has four or more counters on it", Gavel of the Righteous) the counters of every kind added together. Not read: another
+ * permanent's counters, "it", "no counters", other comparisons.
  */
 export const CONDITION_THIS_COUNTER_COUNT = defineRule<IrCondition>({
   id: 'condition.this-counter-count',
   family: 'condition',
-  leading: ['~', 'she', 'he', 'it'],
+  leading: ['~', 'she', 'he'],
   cites: ['CR 122.1 (Counters)', 'CR 603.4 (Handling Triggered Abilities)'],
   examples: [
     '~ has fewer than three charge counters on it',
-    // Replicating Ring (CR 122.1): "it" is the permanent the text named before.
-    'it has eight or more night counters on it',
     '~ has fewer than 3 charge counters on it',
     '~ has three or more charge counters on it',
     '~ has fewer than two +1/+1 counters on it',
@@ -410,7 +407,7 @@ export const CONDITION_THIS_COUNTER_COUNT = defineRule<IrCondition>({
     '~ has fewer than zero counters on it',
     '~ has fewer than three charge counters',
     '~ has fewer than three charge counters on it and',
-    'it has fewer than three charge counters on her',
+    'it has fewer than three charge counters on it',
     'she has nine or more time counters on it',
     'she has nine or more time counters on him',
     'he has nine or more time counters on her',
@@ -422,7 +419,7 @@ export const CONDITION_THIS_COUNTER_COUNT = defineRule<IrCondition>({
   parse: (ctx, pos) => {
     const r = spanned(
       sequence(
-        pattern(/(~|she|he|it) has /iu),
+        pattern(/(~|she|he) has /iu),
         choice<{ cmp: 'atMost' | 'atLeast'; value: number }>(
           map(
             sequence(
@@ -452,9 +449,7 @@ export const CONDITION_THIS_COUNTER_COUNT = defineRule<IrCondition>({
     // "she has ... on her" and "he has ... on him" name the card by a person's pronoun, which the binding pass makes the permanent the text last named; "~ ... on it" is the permanent itself.
     const subject = (head[1] ?? '').toLowerCase();
     const object = (tail[1] ?? '').toLowerCase();
-    if (object !== { '~': 'it', it: 'it', she: 'her', he: 'him' }[subject]) {
-      return fail(ctx, pos);
-    }
+    if (object !== { '~': 'it', she: 'her', he: 'him' }[subject]) return fail(ctx, pos);
     const name = named === null ? undefined : named[0][0].toLowerCase();
     if (name === 'no') return fail(ctx, pos);
     const span = r.value.span;
