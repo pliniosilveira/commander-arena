@@ -19,7 +19,7 @@ import {
 } from '../../combinators';
 import type { IrAmount, IrCondition, IrFilter, IrNoun, Span } from '../../ir/types';
 import { quantity } from '../amount/index';
-import { permanentPhrase, withoutZone } from '../noun/phrases';
+import { permanentPhrase, withColorPrefix, withoutZone } from '../noun/phrases';
 import { defineRule, spanned } from '../registry';
 import { CONDITION_ADDITIONAL_COST_PAID } from './additional-cost-paid';
 import { AHOY_G8_CONDITION_RULES } from './ahoy-g8';
@@ -289,8 +289,11 @@ export const CONDITION_CONTROL_A = defineRule<IrCondition>({
     'you control another creature',
     'you control another creature with power 4 or greater',
     'you control another Dinosaur',
+    // Marang River Prowler (CR 105.1, 105.2): colors joined with "or" mean at least one of them.
+    'you control a black or green permanent',
   ],
   rejects: [
+    'you control a black or black permanent',
     'you control a',
     'you control a creature you control',
     "you control a creature you don't control",
@@ -305,7 +308,7 @@ export const CONDITION_CONTROL_A = defineRule<IrCondition>({
       literal('you control '),
       choice(pattern(/an? /i), pattern(/another /i)),
       satisfy(
-        map(permanentPhrase(false, 'notBasicLand'), withoutZone),
+        map(withColorPrefix(permanentPhrase(false, 'notBasicLand')), withoutZone),
         (filter) => filter.controller === undefined,
       ),
     )(ctx, pos);
