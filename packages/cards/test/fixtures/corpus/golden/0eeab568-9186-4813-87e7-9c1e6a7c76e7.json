@@ -1,0 +1,17 @@
+{
+  "name": "Fated Return",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Put target creature card from a graveyard onto the battlefield under your control. It gains indestructible. If it's your turn, scry 2.",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "spell.effect"
+    }
+  ],
+  "reasons": [],
+  "ast": "a88cca5d"
+}

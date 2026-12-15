@@ -1,0 +1,25 @@
+{
+  "name": "Notorious Throng",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Prowl {5}{U}",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "none"
+    },
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "Create X 1/1 black Faerie Rogue creature tokens with flying, where X is the damage dealt to your opponents this turn. If ~'s prowl cost was paid, take an extra turn after this one.",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "effect.create-token-instead-with-treasure-on-roll"
+    }
+  ],
+  "reasons": [],
+  "ast": "f7c121ca"
+}

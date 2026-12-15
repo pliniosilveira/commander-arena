@@ -1,0 +1,17 @@
+{
+  "name": "Open into Wonder",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "X target creatures can't be blocked this turn. Until end of turn, those creatures gain \"Whenever ~ deals combat damage to a player, draw a card.\"",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "effect.connive"
+    }
+  ],
+  "reasons": [],
+  "ast": "f0b2acc8"
+}
