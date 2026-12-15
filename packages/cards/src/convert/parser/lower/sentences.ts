@@ -23,7 +23,7 @@ import { isCostSacrificeCount, lowerAmount, lowerPtTerm } from './amounts';
 import { withoutZone } from './attachments';
 import { lowerAuraPerToken } from './aura-per-token';
 import { lowerChooseColorMana } from './chosen-color-mana';
-import { amountArg, arg, type Effects, failure } from './clauses';
+import { amountArg, arg, type Effects, failure, operand } from './clauses';
 import { lowerCondition } from './conditions';
 import { lowerCost } from './costs';
 import { lowerClause } from './effects';
@@ -4252,6 +4252,9 @@ function lowerIfDone(
     rest[0].to === 'battlefield' &&
     previous?.effects.length === 2
   ) {
+    // Ghostly Flicker's kin: "if you do" after a flicker of a group is not read (which of the cards came back is not one question); only the one permanent is.
+    const flickered = operand(clause, 'objects');
+    if (flickered?.kind !== 'noun' || flickered.plural) return refuse(sentence);
     if (
       clause.optional ||
       clause.condition !== undefined ||

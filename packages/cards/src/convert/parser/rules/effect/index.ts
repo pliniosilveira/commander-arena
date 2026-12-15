@@ -952,6 +952,9 @@ export const EFFECT_EXILE = defineRule<Clauses>({
     'exile all other spells',
     // O-Kagachi (CR 115.1, 109.4): the permanents of the player of the trigger.
     'exile target nonland permanent that player controls',
+    // Eerie Interlude (CR 115.1, 601.2c): none to every legal target.
+    'exile any number of target creatures you control',
+    'exile any number of target nonland permanents you control',
   ],
   rejects: [
     'exile target creature until an opponent becomes the monarch or ~ leaves the battlefield',
@@ -990,6 +993,8 @@ export const EFFECT_EXILE = defineRule<Clauses>({
             'noun.player-graveyard',
             // Federation Fleet deck, group F (Stonespeaker Crystal): "exile any number of target players' graveyards".
             'noun.any-number-target-players-graveyards',
+            // Eerie Interlude (CR 115.1, 601.2c): "exile any number of target creatures you control", none to every legal target.
+            'noun.any-number-targets',
             'noun.all-graveyards',
             // D-270: "up to three other target creatures from the battlefield and/or creature cards from graveyards" (the one verb that moves a card out of any zone).
             'noun.target-creatures-battlefield-or-graveyard',
