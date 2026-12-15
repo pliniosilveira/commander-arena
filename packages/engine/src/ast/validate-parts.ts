@@ -660,6 +660,12 @@ export function checkFilter(
   if (f.hasMadness !== undefined && f.hasMadness !== true) {
     issue(out, `${path}.hasMadness`, 'hasMadness must be true when present');
   }
+  if (f.foretold !== undefined && f.foretold !== true) {
+    issue(out, `${path}.foretold`, 'foretold must be true when present');
+  }
+  if (f.hasForetell !== undefined && f.hasForetell !== true) {
+    issue(out, `${path}.hasForetell`, 'hasForetell must be true when present');
+  }
   if (f.firstManaSpentFromSubtypeThisTurn === true && f.manaSpentFromSubtype === undefined) {
     issue(
       out,
@@ -14049,6 +14055,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, path, 'only an ability of a permanent gains a level');
       }
       break;
+    case 'becomeForetold':
+      // CR 702.143d (Ethereal Valkyrie): the cards an earlier instruction moved; a foretell cost of its own is a whole number of generic mana off the mana cost.
+      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      if (e.costReduction !== undefined && !isCount(e.costReduction)) {
+        issue(out, `${path}.costReduction`, 'costReduction must be a whole number of at least 0');
+      }
+      break;
     case 'solve':
       // CR 719.3a: no fields; the permanent the ability belongs to.
       if (scope.owner !== 'ability') {
@@ -14542,7 +14555,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.mana?.kind === 'fixed' && e.mana.spendOnly !== undefined) {
         const only = e.mana.spendOnly;
         const list = only.notTypes ?? only.types;
-        if (
+        // CR 106.6, 702.143a (Niko Defies Destiny): "Spend this mana only to foretell cards or cast spells that have foretell": the one restriction with no card type.
+        if (Object.keys(only).length === 1 && only.foretell === true) {
+          // valid as it stands
+        } else if (
           list === undefined ||
           Object.keys(only).length !== 1 ||
           !Array.isArray(list) ||

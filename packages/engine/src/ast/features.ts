@@ -160,6 +160,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaSpendOnlyMulticolored',
     // Overgrown Zealot: "Spend this mana only to turn permanents face up." (`ManaAbility.spendOnly.turnFaceUp`)
     'manaSpendOnlyTurnFaceUp',
+    // Niko Defies Destiny: "Spend this mana only to foretell cards or cast spells that have foretell." (`spendOnly.foretell`)
+    'manaSpendOnlyForetell',
     'spendOnlyChosenColor',
     'manaCountOwnCounters',
     // Empowered Autogenerator: "Put a charge counter on this artifact. Add X mana ..." (`ManaAbility.putCounter`).
@@ -518,6 +520,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'gainLevel',
     // CR 719.3a: "this Case becomes solved".
     'solve',
+    // CR 702.143d (Ethereal Valkyrie): "It becomes foretold. Its foretell cost is its mana cost reduced by {2}."
+    'becomeForetold',
     // D-445: "Monstrosity N" (CR 701.37).
     'monstrosity',
     'renown',
@@ -1865,6 +1869,9 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaSpentFromSubtype',
     // Flint deck (Anje Falkenrath): "if it has madness" (`ObjectFilter.hasMadness`).
     'hasMadness',
+    // CR 702.143c-d (Niko Defies Destiny): "foretold cards you own in exile" (`ObjectFilter.foretold`) and "a card with foretell" (`ObjectFilter.hasForetell`).
+    'foretold',
+    'hasForetell',
     // Quantum Quandrix deck (Ruxa, Patient Professor): "creatures you control with no abilities" (`ObjectFilter.noAbilities`).
     'noAbilities',
     // Vampiric Bloodline deck (Midnight Arsonist): "artifacts without mana abilities" (`ObjectFilter.noManaAbilities`).
@@ -2757,6 +2764,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'activateAsThoughHaste',
     // CR 702.170a (Doc Aurlock, Grizzled Genius): "Plotting cards from your hand costs {2} less."
     'plotCostReduction',
+    // CR 702.143a, 116.2h (Ranar the Ever-Watchful): "The first card you foretell each turn costs {0} to foretell."
+    'firstForetellFree',
     // Issue 115 (Morophon, the Boundless, CR 601.2f, 118.7): "cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay."
     'colorCostReduction',
     // CR 606.3: "You may activate the loyalty abilities of planeswalkers you control twice each turn rather than only once."
@@ -3334,6 +3343,8 @@ export const ABILITY_FEATURES = [
   'manaSpendOnlyLegendary',
   /** "Spend this mana only to turn permanents face up" (CR 106.6, 701.40b, Overgrown Zealot): `ManaAbility.spendOnly.turnFaceUp`. */
   'manaSpendOnlyTurnFaceUp',
+  /** "Spend this mana only to foretell cards or cast spells that have foretell" (CR 106.6, 116.2h, 702.143a, Niko Defies Destiny): `spendOnly.foretell`. */
+  'manaSpendOnlyForetell',
   /** "Spend only mana of the chosen color to activate this ability" (issue 144, CR 602.2b): the `onlyChosenColor` of the mana cost of an activated ability. */
   'spendOnlyChosenColor',
   /** "Add {C} for each charge counter on this artifact" (CR 605.1a): a fixed production of a mana ability with `times` the counters on the permanent itself. */
@@ -3997,6 +4008,10 @@ export const SELECTOR_KINDS = [
   'manaSpentFromSubtype',
   /** "If it has madness" (CR 702.35a, Anje Falkenrath): the engine's `ObjectFilter.hasMadness`. */
   'hasMadness',
+  /** "Foretold cards you own in exile" (CR 702.143c-d, Niko Defies Destiny): the engine's `ObjectFilter.foretold`. */
+  'foretold',
+  /** "A card with foretell" (CR 702.143a, Niko Defies Destiny): the engine's `ObjectFilter.hasForetell`. */
+  'hasForetell',
   /** "Creatures with no abilities" (CR 113.12, Ruxa, Patient Professor): the engine's `ObjectFilter.noAbilities`. */
   'noAbilities',
   /** "Artifacts without mana abilities" (CR 605.1, Midnight Arsonist): the engine's `ObjectFilter.noManaAbilities`. */
@@ -4827,6 +4842,8 @@ export const STATIC_KINDS = [
   'activateAsThoughHaste',
   /** "Plotting cards from your hand costs {2} less" (CR 702.170a, Doc Aurlock, Grizzled Genius): the engine's `plotCostReduction`. */
   'plotCostReduction',
+  /** "The first card you foretell each turn costs {0} to foretell" (CR 702.143a, Ranar the Ever-Watchful): the engine's `firstForetellFree`. */
+  'firstForetellFree',
   /** "Spells of the chosen type you cast cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay." (CR 601.2f, 118.7, issue 115): the engine's `colorCostReduction`. */
   'colorCostReduction',
   /** "You may activate the loyalty abilities of planeswalkers you control twice each turn rather than only once" (CR 606.3): the engine's `loyaltyActivationLimit`. */
@@ -5268,6 +5285,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   manaSpendOnlyLegendary: true,
   manaSpendOnlyMulticolored: true,
   manaSpendOnlyTurnFaceUp: true,
+  manaSpendOnlyForetell: true,
   spendOnlyChosenColor: true,
   manaCountOwnCounters: true,
   manaPutCounter: true,
@@ -5473,6 +5491,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   phaseOut: true,
   gainLevel: true,
   solve: true,
+  becomeForetold: true,
   monstrosity: true,
   renown: true,
   exileRandomFromGraveyard: true,

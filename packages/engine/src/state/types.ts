@@ -390,6 +390,13 @@ export interface GameObject {
    */
   readonly foretoldTurn?: number;
   /**
+   * Present on a foretold card in exile that an effect gave a foretell cost (CR 702.143d: "That effect may give the card a foretell cost"): the foretell cost is the card's mana cost
+   * with `reduce` generic mana taken off ("Its foretell cost is its mana cost reduced by {2}"). Kept as the reduction, not as symbols, so that it stays right for whichever card a
+   * determinized sample puts in the slot. A card that prints a foretell cost has both: it may be cast for either (the cheaper is taken, `docs/ROADMAP.md`). It is the exile object's own
+   * (CR 400.7). Absent otherwise.
+   */
+  readonly foretellGrant?: { readonly reduce: number };
+  /**
    * Present on a card in a hand that its owner revealed as they drew it for a miracle ability a permanent gave it (`grantKeywordFromManaCost`, CR 702.94a, 603.11): the generic mana
    * its miracle cost is reduced by, noted as the card is revealed because the linked triggered ability exists independently of what gave it (CR 113.7a) and names that cost. Read only
    * as that ability resolves. It is the hand object's own: a new object after any zone change (CR 400.7) has none. Absent otherwise, and for a card that prints miracle.
@@ -689,6 +696,11 @@ export interface StackData {
    * because the card is a new object on the stack (CR 400.7). Absent for a card with a printed miracle cost and for every other spell.
    */
   readonly miracleGrant?: { readonly reduce: number; readonly cost?: readonly string[] };
+  /**
+   * The foretell cost a card was cast for when an effect gave it one as it became foretold (`becomeForetold`, CR 702.143d): kept on the spell because the card is a new object
+   * on the stack (CR 400.7). Absent for a card with a printed foretell cost only and for every other spell.
+   */
+  readonly foretellGrant?: { readonly reduce: number };
   /**
    * Present on a spell cast for its madness cost when a permanent gave the card madness (`grantKeywordFromManaCost`, CR 702.35a): the cost is the card's mana cost, which the card lists no
    * madness cost for. Absent for a card with a printed madness cost and for every other spell.
@@ -4108,6 +4120,11 @@ export type EffectEnd =
  * players ("whose controller was dealt combat damage by this creature this turn").
  */
 export interface TurnLog {
+  /**
+   * The seats that foretold a card this turn with the special action (CR 116.2h, 702.143a), once for each card, in order: "the first card you foretell each turn" (`firstForetellFree`)
+   * reads it. A card an effect made foretold (CR 702.143d) is not one they foretold (CR 702.143c). Absent when none.
+   */
+  readonly foretold?: readonly SeatId[];
   /**
    * The player who declares the blockers this turn (Berserker's Frenzy, `controlBlocks`, CR 509.1): they answer the declare blockers decision of every defending player, the latest effect
    * deciding. Absent unless an effect set it, so the state of a game without one hashes as before. The turn log starts afresh each turn, which ends the effect.

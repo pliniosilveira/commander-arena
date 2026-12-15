@@ -5918,6 +5918,25 @@ function runEffect(
       };
     }
 
+    case 'becomeForetold': {
+      // CR 702.143d (Ethereal Valkyrie): each named card still in exile becomes a foretold card, castable for a foretell cost after this turn. CR 702.143c: it was not foretold by the
+      // special action, so no `foretold` event and no count for "the first card you foretell".
+      let next = state;
+      let performed = 0;
+      for (const id of resolveObjects(state, effect.objects, ctx, targets)) {
+        const card = state.objects[id];
+        if (card?.zone !== 'exile' || card.card === null) continue;
+        next = patchObject(next, id, {
+          foretoldTurn: state.turn.number,
+          ...(effect.costReduction === undefined
+            ? {}
+            : { foretellGrant: { reduce: effect.costReduction } }),
+        });
+        performed += 1;
+      }
+      return { ...done(next), performed };
+    }
+
     case 'solve': {
       // CR 719.3a, 719.3b: "this Case becomes solved": the permanent the ability belongs to, if it is still on the battlefield and is not solved already (it stays solved until it
       // leaves the battlefield).

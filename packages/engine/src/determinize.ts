@@ -67,6 +67,10 @@ function hasForetell(state: GameState, card: CardId): boolean {
   return foretellCostOf(definitionOf(state, card).faces[0] ?? null) !== null;
 }
 
+function hasManaCost(state: GameState, card: CardId): boolean {
+  return (definitionOf(state, card).faces[0]?.manaCost ?? null) !== null;
+}
+
 /** Deals the pooled cards of one seat back into its slots; returns the objects that changed. */
 function redealCards(
   state: GameState,
@@ -116,7 +120,11 @@ function redealCards(
   // A foretold card is one with a foretell cost (CR 702.143a): the viewer knows that much about it.
   for (const id of hiddenExile) {
     if (getObject(state, id).foretoldTurn === undefined) continue;
-    const fits = pool.flatMap((c, i) => (hasForetell(state, c) ? [i] : []));
+    // CR 702.143d: a card an effect made foretold (`foretellGrant`) may be any card with a mana cost; the cost is read from the card, so it follows it.
+    const granted = getObject(state, id).foretellGrant !== undefined;
+    const fits = pool.flatMap((c, i) =>
+      hasForetell(state, c) || (granted && hasManaCost(state, c)) ? [i] : [],
+    );
     if (fits.length === 0) continue;
     const [pick, next] = nextInt(r, fits.length);
     r = next;

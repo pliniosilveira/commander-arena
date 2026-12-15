@@ -114,6 +114,7 @@ import { SYNTHETIC_FELIX_LIST } from './synthetic-felix';
 import { SYNTHETIC_FETCH_GRANTS_LIST } from './synthetic-fetch-grants';
 import { SYNTHETIC_FIGHT_LIST } from './synthetic-fight';
 import { SYNTHETIC_FOLLOWUP_LIST } from './synthetic-followups';
+import { SYNTHETIC_FORETELL_EFFECTS_LIST } from './synthetic-foretell-effects';
 import { SYNTHETIC_FORTIFICATION_LIST } from './synthetic-fortification';
 import { SYNTHETIC_FREE_CAST_LIST } from './synthetic-free-cast';
 import { SYNTHETIC_G8_LIST } from './synthetic-g8';
@@ -575,6 +576,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_MANA_LEGENDARY_LIST,
   ...SYNTHETIC_DEVOTION_BONUS_LIST,
   ...SYNTHETIC_MANA_LIFE_IF_LIST,
+  ...SYNTHETIC_FORETELL_EFFECTS_LIST,
   ...SYNTHETIC_MANA_TURN_UP_LIST,
   ...SYNTHETIC_NIV_GROUP_2B_B_LIST,
   ...SYNTHETIC_EXILE_MANA_LIST,

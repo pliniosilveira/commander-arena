@@ -39,6 +39,11 @@ export type ManaRestriction =
    */
   | { readonly kind: 'turnFaceUp' }
   /**
+   * "Spend this mana only to foretell cards or cast spells that have foretell" (CR 106.6, 116.2h, 702.143a; Niko Defies Destiny): it may be spent only on the cost of the special action of
+   * foretelling a card, and on a spell that has foretell (a card that lists a foretell cost, whatever it is cast for), never on another spell or an ability.
+   */
+  | { readonly kind: 'foretell' }
+  /**
    * May be spent only on spells (never on abilities) that match (CR 106.6; D-149: "Spend this mana only to cast an Angel spell"): the spell
    * has at least one of the card types listed (when `types` is given) and at least one of the subtypes listed (when `subtypes` is given).
    */

@@ -41,6 +41,7 @@ import { libraryCastSources, onceCastSources } from './derive-statics';
 import { emergeCandidates, emergeOf } from './emerge';
 import { escapeOf, grantedEscapeOf } from './escape-grant';
 import { hasGrantedFlashback } from './flashback-grant';
+import { foretellCostFor } from './foretell-grant';
 import { freeCastCards, freeCastSlots } from './free-cast';
 import {
   graveyardCastTypes,
@@ -690,7 +691,7 @@ export function castZone(
   if (alternative === 'foretell') {
     if (obj.zone !== 'exile' || obj.foretoldTurn === undefined || faceIndex !== 0) return null;
     if (state.turn.number <= obj.foretoldTurn) return null;
-    return alternativeOf(faceOf(state, obj), 'foretell') === null ? null : 'exile';
+    return foretellCostFor(faceOf(state, obj), obj) === null ? null : 'exile';
   }
   // CR 118.9, 601.2a (Eye of Duskmantle): a spell cast from the graveyard by paying life equal to its mana value rather than its mana cost, which the permission of a permanent says.
   if (alternative === 'lifeForMana' && obj.zone === 'graveyard') {
@@ -885,6 +886,8 @@ export function alternativeCostAllowed(
     // CR 702.152a, 118.9: a blitz cost a static ability gives a spell as it is cast from the hand or the command zone (rules/alt-cost-grant.ts).
     if (kind === 'blitz')
       return grantedBlitzOf(state, seat, castAs(obj, seat, face), obj.zone) !== null;
+    // CR 702.143d: a foretell cost an effect gave the card as it became foretold (`GameObject.foretellGrant`).
+    if (kind === 'foretell') return obj.foretellGrant !== undefined;
     return (
       kind === 'escape' && grantedEscapeOf(state, face === 0 ? obj : asFace(obj, face)) !== null
     );

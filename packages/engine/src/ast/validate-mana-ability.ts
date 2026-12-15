@@ -775,6 +775,14 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
       ) {
         issue(out, `${path}.spendOnly`, 'spendOnly turnFaceUp names nothing else');
       }
+      // CR 106.6, 116.2h, 702.143a (Niko Defies Destiny): "to foretell cards or cast spells that have foretell" stands alone.
+      if (only.foretell !== undefined) {
+        if (only.foretell !== true) {
+          issue(out, `${path}.spendOnly.foretell`, 'foretell must be true when present');
+        } else if (Object.keys(only).some((k) => k !== 'foretell')) {
+          issue(out, `${path}.spendOnly`, 'spendOnly foretell names nothing else');
+        }
+      }
       // CR 106.6 (Powerstone): "can't be spent to cast a nonartifact spell" names the card types a spell needs and stands alone.
       if (only.noSpellsWithout !== undefined) {
         if (!Array.isArray(only.noSpellsWithout) || only.noSpellsWithout.length === 0) {
@@ -809,6 +817,7 @@ export function checkManaAbility(a: ManaAbility, path: string, out: Out): void {
         only.noSpellsWithout === undefined &&
         only.anySpell !== true &&
         only.turnFaceUp !== true &&
+        only.foretell !== true &&
         only.fromGraveyard !== true &&
         only.notOwned !== true &&
         only.commander !== true &&
