@@ -1644,6 +1644,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'modal.spree': spell((e) => `${e}\n• {1} — Draw a card.\n• {2} — You gain 1 life.`),
   // Issue 144: a test of the turn before an instruction, and the doubling of the other creatures of the chosen type.
   'condition.your-combat-phase': spell((e) => `If ${e}, draw a card.`),
+  // Fated Return: "If it's your turn, scry 2." before an instruction.
+  'condition.your-turn': spell((e) => `Draw a card. If ${e}, scry 2.`),
   'condition.a-combat-phase': spell((e) => `If ${e}, draw a card.`),
   'static.triggers-additional-time-another': asIs,
   // Stage P37 (D-180): the Korvold deck's triggers and small statics. The statics are lines of their own; the trigger follows "When"; the
