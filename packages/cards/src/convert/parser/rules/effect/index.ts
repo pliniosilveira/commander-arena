@@ -843,6 +843,7 @@ export const EFFECT_DESTROY = defineRule<Clauses>({
     // Maelstrom Pulse (CR 201.2, 608.2c): the target and the other permanents with the same name.
     'destroy target nonland permanent and all other permanents with the same name as that permanent',
     "destroy target creature with power less than ~'s power",
+    'destroy target creature that was dealt damage this turn',
     // Otherworldly Escort (CR 120.3): a creature that dealt damage to you.
     'destroy target creature that dealt damage to you this turn',
     // Teysa, Envoy of Ghosts (CR 608.2c): the creature of the trigger, or the object an earlier instruction named.
@@ -854,7 +855,7 @@ export const EFFECT_DESTROY = defineRule<Clauses>({
     'destroy that card',
     'destroy up to two target creature',
     'destroy target card from a graveyard',
-    'destroy target creature that was dealt damage this turn',
+    'destroy target creature that was dealt damage',
   ],
   parse: single(
     'effect.destroy',

@@ -12,7 +12,7 @@ const FILLER = ['Island', 'Forest', 'Plains', 'Swamp'] as const;
 
 describe('the grammar reads the line', () => {
   test.each([
-    ['a target', TEXT.replace('destroy each creature', 'destroy target creature')],
+    ['a different span', TEXT.replace('this turn', 'this game')],
     ['a missing period', TEXT.slice(0, -1)],
   ])('%s is not read', (_what, text) => {
     expect(dropped(text, 'instant')).toBeDefined();

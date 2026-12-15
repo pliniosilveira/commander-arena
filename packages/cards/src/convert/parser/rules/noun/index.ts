@@ -1378,8 +1378,14 @@ export const NOUN_TARGET_PERMANENT = defineRule<IrNoun>({
     // Callidus Assassin (CR 201.2): the name the source of the ability has.
     'target creature with the same name as ~',
     'up to one other target creature with the same name as ~',
+    // You Are Already Dead (CR 120.3): a creature that has been dealt damage this turn.
+    'target creature that was dealt damage this turn',
+    'target creature an opponent controls that was dealt damage this turn',
   ],
   rejects: [
+    'target creature that was dealt damage',
+    'target creature that was dealt damage this game',
+    'target creatures that was dealt damage this turn',
     'up to one target creatures',
     'up to one other target creatures',
     'up to two other target creature',
@@ -1467,11 +1473,21 @@ export const NOUN_TARGET_PERMANENT = defineRule<IrNoun>({
             map(pattern(new RegExp(` with the same name as ~${BOUNDARY}`, 'iu')), () => true),
             false,
           ),
+          // You Are Already Dead (CR 120.3, 115.1): "target creature that was dealt damage this turn", read from the damage the permanent has been dealt as the target is chosen and checked
+          // (the engine's `dealtDamageThisTurn`). One target only: the plural wording is "that were".
+          optional(
+            map(
+              pattern(new RegExp(` that was dealt damage this turn${BOUNDARY}`, 'iu')),
+              () => true,
+            ),
+            false,
+          ),
         ),
-        ([filter, entered, sameName]): IrFilter => ({
+        ([filter, entered, sameName, dealt]): IrFilter => ({
           ...filter,
           ...(entered ? { enteredThisTurn: true as const } : {}),
           ...(sameName ? { sameNameAsSource: true as const } : {}),
+          ...(dealt ? { dealtDamageThisTurn: true as const } : {}),
         }),
       );
     },
