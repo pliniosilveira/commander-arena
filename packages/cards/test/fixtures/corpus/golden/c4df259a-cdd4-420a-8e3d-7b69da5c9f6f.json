@@ -1,0 +1,19 @@
+{
+  "name": "Day of the Dragons",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "When ~ leaves the battlefield, sacrifice all Dragons you control. Then return the exiled cards to the battlefield under your control.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "effect.sacrifice"
+    }
+  ],
+  "reasons": [
+    "faces[0].abilities[0].effect.effects[1].count: 'triggerDamage' needs a triggered ability whose trigger is damage being dealt (dealtDamage, dealsCombatDamage, dealsDamage or noncombatDamageDealt) or life being gained (lifeGained)"
+  ],
+  "ast": "b7a14d3b"
+}

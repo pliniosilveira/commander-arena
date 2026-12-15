@@ -1,0 +1,17 @@
+{
+  "name": "Ethereal Valkyrie",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "Whenever ~ enters or attacks, draw a card, then exile a card from your hand face down. It becomes foretold. Its foretell cost is its mana cost reduced by {2}.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "effect.exile-attacker-if-chosen-player"
+    }
+  ],
+  "reasons": [],
+  "ast": "269a8536"
+}

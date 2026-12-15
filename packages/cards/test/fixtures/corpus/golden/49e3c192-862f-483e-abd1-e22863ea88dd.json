@@ -1,0 +1,17 @@
+{
+  "name": "Tales of the Ancestors",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Each player with fewer cards in hand than the player with the most cards in hand draws cards equal to the difference.",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "noun.each-player-with-poison"
+    }
+  ],
+  "reasons": [],
+  "ast": "de350a68"
+}

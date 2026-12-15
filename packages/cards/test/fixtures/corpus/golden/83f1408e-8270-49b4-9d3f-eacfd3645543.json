@@ -1,0 +1,33 @@
+{
+  "name": "Hero of Bretagard",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Whenever one or more cards are put into exile from your hand or a spell or ability you control exiles one or more permanents from the battlefield, put that many +1/+1 counters on ~.",
+      "reason": "unrecognised",
+      "slot": "trigger",
+      "closestRule": "trigger.combat-damage-batch-subtypes"
+    },
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "As long as ~ has five or more counters on it, it has flying and is an Angel in addition to its other types.",
+      "reason": "unrecognised",
+      "slot": "static",
+      "closestRule": "static.conditional-prefix"
+    },
+    {
+      "face": 0,
+      "ability": 2,
+      "text": "As long as ~ has ten or more counters on it, it has indestructible and is a God in addition to its other types.",
+      "reason": "unrecognised",
+      "slot": "static",
+      "closestRule": "static.conditional-prefix"
+    }
+  ],
+  "reasons": [],
+  "ast": "b5886283"
+}

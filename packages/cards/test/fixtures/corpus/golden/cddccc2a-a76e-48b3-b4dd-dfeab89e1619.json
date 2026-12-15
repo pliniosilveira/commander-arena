@@ -1,0 +1,17 @@
+{
+  "name": "Cosmic Intervention",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "If a permanent you control would be put into a graveyard from the battlefield this turn, exile it instead. Return it to the battlefield under its owner's control at the beginning of the next end step.",
+      "reason": "unrecognised",
+      "slot": "replacement",
+      "closestRule": "replacement.would-die"
+    }
+  ],
+  "reasons": [],
+  "ast": "59d7525a"
+}

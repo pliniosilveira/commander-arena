@@ -1,0 +1,24 @@
+{
+  "name": "Ranar the Ever-Watchful",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "The first card you foretell each turn costs {0} to foretell.",
+      "reason": "unrecognised",
+      "closestRule": "none"
+    },
+    {
+      "face": 0,
+      "ability": 2,
+      "text": "Whenever one or more cards are put into exile from your hand or a spell or ability you control exiles one or more permanents from the battlefield, create a 1/1 white Spirit creature token with flying.",
+      "reason": "unrecognised",
+      "slot": "trigger",
+      "closestRule": "trigger.combat-damage-batch-subtypes"
+    }
+  ],
+  "reasons": [],
+  "ast": "55ff838b"
+}

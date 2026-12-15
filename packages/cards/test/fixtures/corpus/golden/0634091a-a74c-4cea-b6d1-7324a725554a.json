@@ -1,0 +1,17 @@
+{
+  "name": "Eerie Interlude",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Exile any number of target creatures you control. Return those cards to the battlefield under their owner's control at the beginning of the next end step.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "noun.any-number-target-graveyard-cards-total-power"
+    }
+  ],
+  "reasons": [],
+  "ast": "c4ace341"
+}

@@ -1,0 +1,33 @@
+{
+  "name": "Niko Defies Destiny",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "I — You gain 2 life for each foretold card you own in exile.",
+      "reason": "unrecognised",
+      "slot": "amount",
+      "closestRule": "amount.for-each"
+    },
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "II — Add {W}{U}. Spend this mana only to foretell cards or cast spells that have foretell.",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "ability.triggered"
+    },
+    {
+      "face": 0,
+      "ability": 2,
+      "text": "III — Return target card with foretell from your graveyard to your hand.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "noun.target-graveyard-card-shared-zone"
+    }
+  ],
+  "reasons": [],
+  "ast": "3c97692f"
+}

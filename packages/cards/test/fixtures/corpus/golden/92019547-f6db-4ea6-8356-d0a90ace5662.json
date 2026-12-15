@@ -1,0 +1,17 @@
+{
+  "name": "Soulherder",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Whenever a creature is exiled from the battlefield, put a +1/+1 counter on ~.",
+      "reason": "unrecognised",
+      "slot": "trigger",
+      "closestRule": "trigger.or"
+    }
+  ],
+  "reasons": [],
+  "ast": "397e3506"
+}

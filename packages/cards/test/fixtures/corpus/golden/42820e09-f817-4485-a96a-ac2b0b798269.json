@@ -1,0 +1,17 @@
+{
+  "name": "Stoic Farmer",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "When ~ enters, search your library for a basic Plains card and reveal it. If an opponent controls more lands than you, put it onto the battlefield tapped. Otherwise, put it into your hand. Then shuffle.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "effect.search-reveal-may-put-else-hand"
+    }
+  ],
+  "reasons": [],
+  "ast": "56838440"
+}

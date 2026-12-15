@@ -1,0 +1,17 @@
+{
+  "name": "Brago, King Eternal",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "Whenever ~ deals combat damage to a player, exile any number of target nonland permanents you control, then return those cards to the battlefield under their owner's control.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "noun.any-number-target-graveyard-cards-total-power"
+    }
+  ],
+  "reasons": [],
+  "ast": "aa1e575b"
+}
