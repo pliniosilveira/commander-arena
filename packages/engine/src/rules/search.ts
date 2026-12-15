@@ -319,7 +319,10 @@ export function runSearch(
       source: res.source,
     });
     // CR 608.2c: a mandatory put ("put it onto the battlefield tapped. Otherwise, put it into your hand") asks nobody: the card goes where the condition says.
-    if (asks) return done(state, events, [{ ...instruction, put: mayPut.mandatory === true ? true : null }]);
+    if (asks)
+      return done(state, events, [
+        { ...instruction, put: mayPut.mandatory === true ? true : null },
+      ]);
   }
   if (mayPut !== undefined && found.length > 0 && instruction.put === null) {
     const info = sourceInfo(state, res.source);

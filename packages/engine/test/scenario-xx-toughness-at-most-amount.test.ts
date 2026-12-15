@@ -75,7 +75,11 @@ describe('"each creature your opponents control with toughness X or less, where 
   test('a filter with both a toughness comparison and a toughness limit is refused (SYNTHETIC)', () => {
     const bad = JSON.parse(JSON.stringify(deluge));
     bad.faces[0].spell.effect.objects.filter.toughness = { cmp: 'atMost', value: 2 };
-    expect(validateCard(bad).map((i) => i.message).join(' ')).toContain('one toughness limit');
+    expect(
+      validateCard(bad)
+        .map((i) => i.message)
+        .join(' '),
+    ).toContain('one toughness limit');
   });
 
   test('with three Islands the 2/2 and the 3/3 of the opponent return, a creature of yours stays', () => {

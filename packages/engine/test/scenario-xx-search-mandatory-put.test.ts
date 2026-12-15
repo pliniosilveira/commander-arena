@@ -2,8 +2,8 @@
 // shuffle." (Stoic Farmer; `search.mayPut.mandatory`). Pins: CR 701.23a (search), CR 701.20a (reveal), CR 608.2c (the condition is read as the instruction comes up, and the card goes where the
 // text says, with nobody asked), CR 701.24a (shuffle), and that "an opponent" holds with any number of opponents. Cards: a SYNTHETIC sorcery defined here, the real Plains.
 import { describe, expect, test } from 'vitest';
-import { singleFaceCard } from './dsl-helpers';
 import { scenario } from '../src/testing/index';
+import { singleFaceCard } from './dsl-helpers';
 
 const FETCH = 'SYNTHETIC Mandatory Fetch';
 

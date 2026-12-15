@@ -13,7 +13,11 @@ export const EFFECT_REMOVE_ALL_OF_THEM = defineRule<Clauses>({
   id: ID,
   family: 'effect',
   leading: ['remove'],
-  cites: ['CR 122.1 (Counters)', 'CR 122.2 (Counters)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  cites: [
+    'CR 122.1 (Counters)',
+    'CR 122.2 (Counters)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+  ],
   examples: ['remove all of them'],
   rejects: [
     'remove all of those counters',
@@ -23,11 +27,10 @@ export const EFFECT_REMOVE_ALL_OF_THEM = defineRule<Clauses>({
     'remove all of them from it',
     'remove all of the',
   ],
-  parse: single(
-    ID,
-    spanned(pattern(/remove all of them(?![\p{L}\p{N}])(?! from\b)/iu)),
-    () => ({ verb: 'removeAllOfThem', args: {} }),
-  ),
+  parse: single(ID, spanned(pattern(/remove all of them(?![\p{L}\p{N}])(?! from\b)/iu)), () => ({
+    verb: 'removeAllOfThem',
+    args: {},
+  })),
 });
 
 export const REMOVE_ALL_OF_THEM_EFFECT_RULES = [EFFECT_REMOVE_ALL_OF_THEM];
