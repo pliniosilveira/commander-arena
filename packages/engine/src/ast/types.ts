@@ -1427,6 +1427,16 @@ export interface ObjectFilter {
    */
   readonly hasMadness?: true;
   /**
+   * "Foretold card you own in exile" (Niko Defies Destiny, CR 702.143c, 702.143d): the object is a card in exile that became foretold (the special action, or an effect), in whatever
+   * turn. Face down to every player but its owner, so a filter that counts them is read by their owner (`owner`) in practice. `true` only.
+   */
+  readonly foretold?: true;
+  /**
+   * "Target card with foretell from your graveyard" (Niko Defies Destiny, CR 702.143a): the card has foretell: one of its faces lists a foretell cost (`CardFace.alternativeCosts`). Read from
+   * the card itself, so it also reads a card in a graveyard, where it has no permanent to have a keyword. `true` only.
+   */
+  readonly hasForetell?: true;
+  /**
    * "The first spell you cast each turn that mana from a Treasure was spent to cast" (Rain of Riches, CR 601.2i): no other spell its caster cast this turn, before it, had mana spent on
    * it that a source of the subtype `manaSpentFromSubtype` made (`TurnLog.castSpells`; a copy is not cast, CR 707.10). Needs `manaSpentFromSubtype`. Read as `firstXSpellThisTurn` is.
    */
@@ -5063,6 +5073,18 @@ export type Effect =
    * an ability of a permanent.
    */
   | { readonly kind: 'solve' }
+  /**
+   * "It becomes foretold. Its foretell cost is its mana cost reduced by {2}." (Ethereal Valkyrie, CR 702.143d, 702.143c): each card `objects` names (`moved`: the card the earlier
+   * instruction exiled) that is still in exile becomes a foretold card: its owner may look at it as long as it stays in exile, and may cast it for its foretell cost in a later turn,
+   * even if the card has no foretell ability. `costReduction` gives it a foretell cost equal to its mana cost with that much generic mana taken off (`GameObject.foretellGrant`;
+   * 0 is the mana cost itself); left out, it is given none and can be cast that way only with a foretell cost of its own. The card is not "foretold by" its owner (CR 702.143c): nothing
+   * that triggers on the special action sees it, and "the first card you foretell" does not count it. A card that is not in exile (or a token) is left alone.
+   */
+  | {
+      readonly kind: 'becomeForetold';
+      readonly objects: Extract<ObjectRef, { readonly kind: 'moved' }>;
+      readonly costReduction?: number;
+    }
   /**
    * "Monstrosity 5" (CR 701.37a, 701.37b, D-445): "If this permanent isn't monstrous, put N +1/+1 counters on it and it becomes monstrous." `count` is N, an amount read as the effect
    * resolves. The permanent is the one the ability belongs to; nothing happens when it has left the battlefield or is monstrous already. Monstrous is a designation (`GameObject.monstrous`) that
@@ -14030,6 +14052,12 @@ export type StaticEffect =
    */
   | { readonly kind: 'plotCostReduction'; readonly amount: number }
   /**
+   * "The first card you foretell each turn costs {0} to foretell." (Ranar the Ever-Watchful, CR 702.143a, 116.2h, 118.7): a static ability of a permanent on the battlefield that makes the
+   * special action of foretelling the first card its controller foretells in a turn cost no mana instead of {2} (a cost that is replaced, not reduced: no effect that raises it applies). A
+   * card an effect made foretold (CR 702.143d) was not foretold with the action (CR 702.143c) and does not count. Several instances need no more than one card to be free.
+   */
+  | { readonly kind: 'firstForetellFree' }
+  /**
    * "Spells of the chosen type you cast cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay." (Morophon, the Boundless, issue 115;
    * CR 601.2f, 118.7, 118.7e, 118.7f, 604.2): a static ability of a permanent on the battlefield that takes up to one mana of each color of `colors` off the total cost of each spell
    * `spells` describes (a spell being cast, as `costReduction`'s filter does), as that cost is determined, with the other reductions. It reduces only colored mana: a color the cost
@@ -15335,6 +15363,12 @@ export interface ManaAbility {
      * permanent face up (a morph cost, the mana cost of a manifested creature card), never a spell and never an ability. Alone: no other `spendOnly` field.
      */
     readonly turnFaceUp?: true;
+    /**
+     * "Spend this mana only to foretell cards or cast spells that have foretell." (Niko Defies Destiny; CR 106.6, 116.2h, 702.143a): the mana can pay the {2} of the special action of
+     * foretelling a card, and the cost of a spell that has foretell (a card with a foretell cost of its own, cast from anywhere and for any of its costs), never another spell and never an
+     * ability. Alone: no other `spendOnly` field.
+     */
+    readonly foretell?: true;
     /**
      * "This mana can't be spent to cast a nonartifact spell." (Powerstone; CR 106.6, 111.10): the mana can pay for a spell with at least one of these card types, and for any ability or
      * special action (a cost of an ability of a nonartifact permanent included), but never for a spell without one of them. Alone: no other `spendOnly` field.

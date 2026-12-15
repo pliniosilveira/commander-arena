@@ -213,6 +213,7 @@ import { FLICKER_RULES } from './flicker';
 import { FLINT_RIDER_EFFECT_RULES } from './flint-riders';
 import { FLORIAN_EFFECT_RULES } from './florian';
 import { FOOD_D_EFFECT_RULES } from './food-d';
+import { FORETELL_EXILE_EFFECT_RULES } from './foretell-exile';
 import { FRIEND_OR_FOE_EFFECT_RULES } from './friend-or-foe';
 import { GAIN_RULES } from './gain';
 import { GAIN_ABILITY_TRAILING_EFFECT_RULES } from './gain-ability-trailing';
@@ -2260,6 +2261,8 @@ export const EFFECT_RULES = [
   ...FOOD_D_EFFECT_RULES,
   // Urianger Augurelt: "look at the top card of your library. you may exile it face down" and "until end of turn, you may play cards exiled with ~. spells you cast this way cost {2} less to cast".
   ...ARCANUM_EFFECT_RULES,
+  // Ethereal Valkyrie: "exile a card from your hand face down. It becomes foretold. ...", before the plain exile rules.
+  ...FORETELL_EXILE_EFFECT_RULES,
   ...AVENGERS_TRIGGERS_EFFECT_RULES,
   // Federation Fleet deck, group D: "you may reveal the top card of your library. Draw a card if it's an artifact card. If you don't draw a card this way, put two +1/+1 counters on ~."
   ...FEDERATION_D_EFFECT_RULES,

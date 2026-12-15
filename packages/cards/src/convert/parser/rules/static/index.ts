@@ -55,6 +55,7 @@ import { EXILE_SPELL_GRANT_STATIC_RULES } from './exile-spell-grant';
 import { F144_STATIC_RULES } from './f144';
 import { FACE_DOWN_COUNTER_STATIC_RULES } from './face-down-counters';
 import { FOR_EACH_UNBLOCKED_STATIC_RULES } from './for-each-unblocked';
+import { FORETELL_FIRST_FREE_STATIC_RULES } from './foretell-first-free';
 import { GALADRIEL_G3_STATIC_RULES } from './galadriel-g3';
 import { GISA_G4_STATIC_RULES } from './gisa-g4';
 import { GRAND_LARCENY_C_STATIC_RULES } from './grand-larceny-c';
@@ -297,6 +298,8 @@ export const STATIC_RULES = [
   // Limit Break deck, group 4 (Professor Hojo): "The first activated ability you activate during your turn that targets a creature you control costs {2} less to activate."
   ...LIMIT_BREAK_G4_STATIC_RULES,
   ...GRAND_LARCENY_C_STATIC_RULES,
+  // Ranar the Ever-Watchful: "The first card you foretell each turn costs {0} to foretell."
+  ...FORETELL_FIRST_FREE_STATIC_RULES,
   // Issue 41 (the Gisa deck, D-461): "Activated abilities of creature cards in your graveyard cost {1} less to activate."
   ...GISA_G4_STATIC_RULES,
   // Veloci-Ramp-Tor deck, group B (issue 137): "If a source would deal damage to another Dinosaur you control, prevent all but 1 of that damage."

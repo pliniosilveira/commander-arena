@@ -68,6 +68,7 @@ import { emergeReduction } from './emerge';
 import { lifeOf } from './enters';
 import { escapeOf, grantedEscapeOf } from './escape-grant';
 import { faceDownByAlternative, faceDownSpellFields, isFaceDown } from './face-down';
+import { foretellCostFor } from './foretell-grant';
 import { graveyardPlayPermission } from './graveyard-play';
 import { harmonizeReduction } from './harmonize';
 import { asFace, printedFaceOf } from './layouts';
@@ -533,7 +534,10 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
         : isNamedAlternative(alternative)
           ? ((alternative === 'madness'
               ? madnessCostOfFace(face)
-              : namedAlternativeCostOf(costFace, alternative)) ??
+              : alternative === 'foretell'
+                ? // CR 702.143a, 702.143d: the foretell cost the card lists or an effect gave it as it became foretold.
+                  foretellCostFor(costFace, spell)
+                : namedAlternativeCostOf(costFace, alternative)) ??
             // CR 702.74a, 118.9: the evoke cost a static ability gave the spell as it was cast (rules/alt-cost-grant.ts).
             (alternative === 'evoke'
               ? (grantedEvokeOf(state, seat, spell, zone)?.cost ?? null)
@@ -1338,8 +1342,14 @@ export function alternativeCostsOf(state: GameState, obj: GameObject): Alternati
     (zone === 'hand' || zone === 'command') && alternativeOf(face ?? null, 'blitz') === null
       ? grantedBlitzOf(state, obj.owner, spell, zone)
       : null;
+  // CR 702.143d: the foretell cost an effect gave a foretold card is listed as a printed one is (the cheaper when it prints one too, as it is cast).
+  const grantedForetell =
+    foretold && obj.foretellGrant !== undefined && alternativeOf(face ?? null, 'foretell') === null
+      ? foretellCostFor(face ?? null, obj)
+      : null;
   for (const alt of [
     ...(face?.alternativeCosts ?? []),
+    ...(grantedForetell === null ? [] : [{ kind: 'foretell' as const, cost: grantedForetell }]),
     ...(granted === null ? [] : [granted]),
     ...(grantedEvoke === null ? [] : [grantedEvoke]),
     ...(grantedBlitz === null ? [] : [grantedBlitz]),

@@ -121,6 +121,11 @@ function spendOnlyOf(clause: IrClause): ManaAbility['spendOnly'] | null {
   if (turnFaceUp?.kind === 'flag' && turnFaceUp.value) {
     return plainClause(clause) ? { turnFaceUp: true } : null;
   }
+  // "Spend this mana only to foretell cards or cast spells that have foretell." (Niko Defies Destiny, CR 106.6, 116.2h, 702.143a).
+  const foretell = clause.args.foretell;
+  if (foretell?.kind === 'flag' && foretell.value) {
+    return plainClause(clause) ? { foretell: true } : null;
+  }
   // "Spend this mana only to cast a spell from your graveyard." (issue 102, Lord of the Forsaken, CR 106.6, 601.2a).
   const fromGraveyard = clause.args.fromGraveyard;
   if (fromGraveyard?.kind === 'flag' && fromGraveyard.value) {
@@ -725,6 +730,7 @@ function lowerManaAbility(
     ...(spendOnly?.notOwned === true ? (['ability:manaSpendOnlyNotOwned'] as const) : []),
     ...(spendOnly?.commander === true ? (['ability:manaSpendOnlyCommander'] as const) : []),
     ...(spendOnly?.turnFaceUp === true ? (['ability:manaSpendOnlyTurnFaceUp'] as const) : []),
+    ...(spendOnly?.foretell === true ? (['ability:manaSpendOnlyForetell'] as const) : []),
     ...(riderClause === undefined ? [] : (['ability:manaSpentRider'] as const)),
     // D-328: the rider copies the spell the mana is spent on.
     ...(spentRider !== undefined &&
@@ -1614,7 +1620,7 @@ function lowerModalActivated(
  * (`ManaProduction.spendOnly`). Only a restriction to spells of some card types is read, which is what the engine's effect carries; anything else says more than that and the
  * sentence stays unrun. No such pair: the sentences are lowered as they are.
  */
-function lowerSentencesWithSpendOnly(
+export function lowerSentencesWithSpendOnly(
   sentences: readonly IrSentence[],
   ctx: LowerContext,
 ): LowerResult<readonly Effect[]> {
@@ -1637,10 +1643,13 @@ function lowerSentencesWithSpendOnly(
   }
   const only = spendOnlyOf(spendClause);
   const keys = Object.keys(only ?? {});
-  if (only === null || only === undefined || only.types === undefined || keys.length !== 1) {
-    return lowerSentences(sentences, ctx);
-  }
-  const types = only.types;
+  const restriction =
+    only?.types !== undefined && keys.length === 1
+      ? { types: only.types }
+      : only?.foretell === true && keys.length === 1
+        ? { foretell: true as const }
+        : null;
+  if (restriction === null) return lowerSentences(sentences, ctx);
   const rest = sentences.filter((_, i) => i !== at);
   const lowered = lowerSentences(rest, ctx);
   if (!lowered.ok) return lowered;
@@ -1652,7 +1661,7 @@ function lowerSentencesWithSpendOnly(
     ...lowered,
     value: lowered.value.map((e) =>
       e === mana[0] && e.kind === 'addMana' && e.mana.kind === 'fixed'
-        ? { ...e, mana: { ...e.mana, spendOnly: { types } } }
+        ? { ...e, mana: { ...e.mana, spendOnly: restriction } }
         : e,
     ),
   };
@@ -1770,6 +1779,7 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'ability:manaSpendOnlyLegendary',
   'ability:manaSpendOnlyMulticolored',
   'ability:manaSpendOnlyTurnFaceUp',
+  'ability:manaSpendOnlyForetell',
   'ability:spendOnlyChosenColor',
   'manaCost:tap',
   'manaCost:mana',

@@ -27,18 +27,14 @@ import {
   isIrAmount,
   nounsOfClause,
 } from '../ir/types';
+import { lowerSentencesWithSpendOnly } from './activated';
 import { arg } from './clauses';
 import { lowerCondition } from './conditions';
 import { lowerCost } from './costs';
 import { type FeatureRef, missingFeatures } from './features';
 import { lowerModes, MODAL_NEEDS, NO_EFFECT } from './modal';
 import { colorLetter, lowerFilter } from './nouns';
-import {
-  lowerMayInstead,
-  lowerOfferSentence,
-  lowerSentences,
-  withoutAnyNumberOffer,
-} from './sentences';
+import { lowerMayInstead, lowerOfferSentence, withoutAnyNumberOffer } from './sentences';
 import { usesSharesWithSource } from './sliver-d';
 import type { LowerContext, LowerFailure, LowerResult } from './types';
 
@@ -3007,7 +3003,7 @@ function lowerTriggeredAbility(
   ctx.graveyardSource = true;
   ctx.exileSource = JSON.stringify(interveningIf ?? null).includes('"thisExiled"');
   ctx.graveyardIt = JSON.stringify(interveningIf ?? null).includes('"thisInYourGraveyard"');
-  const lowered = lowerSentences(
+  const lowered = lowerSentencesWithSpendOnly(
     sentences.map((s, i) => ({
       ...s,
       clauses: s.clauses.map((c) => ({
@@ -3036,6 +3032,11 @@ function lowerTriggeredAbility(
   const [only] = effects;
   const effect: Effect =
     effects.length === 1 && only !== undefined ? only : { kind: 'sequence', effects: [...effects] };
+  // CR 106.6, 702.143a (Niko Defies Destiny): mana that only foretell and spells with foretell can spend is a feature of its own.
+  if (JSON.stringify(effect).includes('"spendOnly":{"foretell":true}')) {
+    const blockedForetell = missingFeatures(['ability:manaSpendOnlyForetell']);
+    if (blockedForetell.length > 0) return failure(ability, blockedForetell);
+  }
   // D-271 (CR 113.6b, 113.6m): "if ~ is in your graveyard" belongs to an ability that works from the graveyard, which a trigger says by what it does to its
   // own card ("return ~ from your graveyard to the battlefield"); a trigger that only has the condition is not read (its card would be on the battlefield).
   if (
@@ -3350,6 +3351,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:becomesTargetActivated',
   'trigger:becomesTargetOrYou',
   'trigger:chapter',
+  'ability:manaSpendOnlyForetell',
   'trigger:step',
   'trigger:drawn',
   'trigger:dealsCombatDamage',

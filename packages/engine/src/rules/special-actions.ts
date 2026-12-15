@@ -28,7 +28,7 @@ import {
   canForetell,
   canPlot,
   canSuspend,
-  FORETELL_ACTION_COST,
+  foretellActionCost,
   plotSymbols,
   suspendOf,
   suspendSymbols,
@@ -39,7 +39,7 @@ export type SpecialKind = 'suspend' | 'foretell' | 'plot';
 
 /** The mana of the action: the suspend cost of the card, or {2} (CR 702.143a). */
 function costOf(state: GameState, kind: SpecialKind, object: ObjectId): readonly string[] {
-  if (kind === 'foretell') return FORETELL_ACTION_COST;
+  if (kind === 'foretell') return foretellActionCost(state, getObject(state, object).owner);
   if (kind === 'plot') return plotSymbols(state, getObject(state, object)) ?? [];
   return suspendSymbols(state, getObject(state, object)) ?? [];
 }
@@ -107,13 +107,18 @@ export function answerSpecialPayment(
     );
   }
   const symbols = d.totalCost;
+  // CR 106.6: mana restricted to foretelling may pay the cost of the foretell action.
+  const spendTarget =
+    kind === 'foretell'
+      ? { ability: true as const, foretell: true as const }
+      : { ability: true as const };
   let paid: { state: GameState; events: GameEvent[] };
   if (action.kind === 'payManual') {
-    const r = payByTapping(state, seat, symbols, { ability: true }, action.taps);
+    const r = payByTapping(state, seat, symbols, spendTarget, action.taps);
     if ('error' in r) return fail(r.error);
     paid = r;
   } else {
-    const plan = planFor(state, seat, symbols, { ability: true });
+    const plan = planFor(state, seat, symbols, spendTarget);
     if (plan === null) return fail('You cannot pay that cost');
     paid = applyPaymentPlan(state, seat, plan, plan.lifePaid);
   }
@@ -145,6 +150,11 @@ function takeSpecialAction(
     events.push({ kind: 'plotted', seat, object: card });
   } else {
     next = patchObject(next, card, { foretoldTurn: next.turn.number });
+    // CR 116.2h, 702.143c: the card was foretold by the action; "the first card you foretell each turn" counts it (an effect that makes a card foretold is not this).
+    next = {
+      ...next,
+      turnLog: { ...next.turnLog, foretold: [...(next.turnLog.foretold ?? []), seat] },
+    };
     events.push({ kind: 'foretold', seat, object: card });
   }
   // CR 116.1: it does not use the stack; the same player has priority again.
