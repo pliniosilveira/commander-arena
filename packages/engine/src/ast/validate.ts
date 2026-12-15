@@ -2414,6 +2414,18 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
         issue(out, `${path}.fromGraveyard`, 'fromGraveyard must be true when present');
       }
       break;
+    case 'exiledBatch':
+      // CR 603.2c (Hero of Bretagard): the cards put into exile from the hand and the permanents exiled by a spell or ability of the controller; at least one.
+      if (t.fromYourHand !== undefined && t.fromYourHand !== true) {
+        issue(out, `${path}.fromYourHand`, 'fromYourHand must be true when present');
+      }
+      if (t.permanentsByYou !== undefined && t.permanentsByYou !== true) {
+        issue(out, `${path}.permanentsByYou`, 'permanentsByYou must be true when present');
+      }
+      if (t.fromYourHand !== true && t.permanentsByYou !== true) {
+        issue(out, path, 'exiledBatch names nothing: set fromYourHand or permanentsByYou');
+      }
+      break;
     case 'leftGraveyard':
     case 'exiledFromLibraryOrGraveyard':
       // D-229: the cards of the controller's own graveyard (and library): `who` is "you".
@@ -2833,6 +2845,8 @@ function hasDamage(t: Trigger): boolean {
     t?.kind === 'lifeGained' ||
     // CR 602.2b, 119.4 (Verrak): "pay that much life again": the life the ability's cost paid.
     (t?.kind === 'activatesAbility' && t.lifePaidAsCost === true) ||
+    // CR 603.2c (Hero of Bretagard): "that many" is the cards and permanents the batch exiled.
+    t?.kind === 'exiledBatch' ||
     // CR 119.3: "Whenever an opponent loses life, ... that many": the life that event lost. A batch spans several events, so it has no one amount.
     (t?.kind === 'lifeLost' && t.batch !== true) ||
     // CR 122.6: "Whenever you put one or more +1/+1 counters on a creature, you gain that much life": the counters this instance of putting put on.
@@ -3539,7 +3553,8 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         ...(a.trigger.kind === 'leftGraveyard' ||
         (a.trigger.kind === 'putIntoGraveyard' && a.trigger.batch === true) ||
         (a.trigger.kind === 'discarded' && a.trigger.batch === true) ||
-        a.trigger.kind === 'entersBatch'
+        a.trigger.kind === 'entersBatch' ||
+        a.trigger.kind === 'exiledBatch'
           ? { triggerCards: true }
           : {}),
         // CR 509.3d (Flanking): "the blocking creature" is the creature that blocked, `triggerSources`.

@@ -483,6 +483,8 @@ export interface LowerContext {
   payEnergyX: boolean;
   /** True while the body of a combat damage batch trigger to your opponents is lowered (Hordewing Skaab, CR 603.2c): the opponents it damaged are counted (`triggerDamagedPlayerCount`). */
   damagedPlayerCountTrigger: boolean;
+  /** True while the body of an `exiledBatch` trigger is lowered (Hero of Bretagard, CR 603.2c): "that many" is the cards and permanents the batch exiled (`triggerDamage`). */
+  exiledBatchTrigger: boolean;
   /** True in the body of a triggered ability (CR 603.3d): the number of targets of a slot ("up to X target ...") may be read as it triggers. */
   triggeredBody: boolean;
   /** True once a `search` of the text was lowered (Lorehold group 1): "If you search your library this way" asks what a search before it did. */
@@ -768,6 +770,7 @@ export function newContext(
     payXReflexive: false,
     payEnergyX: false,
     damagedPlayerCountTrigger: false,
+    exiledBatchTrigger: false,
     triggeredBody: false,
     discardBatchTrigger: false,
     graveyardBatchTrigger: false,

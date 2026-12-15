@@ -632,6 +632,7 @@ describe('unmatched abilities', () => {
       'trigger.cast-nth',
       'trigger.enters-one-or-more-creatures',
       'trigger.you-create-tokens',
+      'trigger.exiled-hand-or-by-you',
       'trigger.lands-enter-opponent-not-played',
       'trigger.graveyard-events',
       'trigger.cast-first-of-kind',

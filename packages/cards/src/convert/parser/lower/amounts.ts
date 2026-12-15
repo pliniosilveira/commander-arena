@@ -1393,6 +1393,12 @@ export function lowerAmount(
         if (counted !== null) return counted;
         return { ok: true, value: { kind: 'triggerDamagedPlayerCount' }, rule };
       }
+      // Hero of Bretagard (CR 603.2c): "put that many +1/+1 counters on ~" of a trigger on cards put into exile and permanents exiled: how many the batch was, which the event carries.
+      if (amount.thatMany === true && ctx.exiledBatchTrigger && ctx.lastEffectKind === null) {
+        const exiled = needs('triggerDamage');
+        if (exiled !== null) return exiled;
+        return { ok: true, value: { kind: 'triggerDamage' }, rule };
+      }
       if (amount.thatMany === true && ctx.payReflexive) {
         const paid = needs('triggerDamage');
         if (paid !== null) return paid;

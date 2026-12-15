@@ -1330,6 +1330,12 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       if (missing.length > 0) return failure(t, missing);
       return ok({ kind: 'exiledFromLibraryOrGraveyard', who: 'you' });
     }
+    case 'exiledBatch': {
+      // "one or more cards are put into exile from your hand or a spell or ability you control exiles one or more permanents from the battlefield" (Hero of Bretagard, CR 603.2c).
+      const missing = missingFeatures([`trigger:${t.event}`]);
+      if (missing.length > 0) return failure(t, missing);
+      return ok({ kind: 'exiledBatch', fromYourHand: true, permanentsByYou: true });
+    }
     case 'putIntoGraveyard': {
       // "Whenever a land card is put into your graveyard from anywhere" (Death Toll deck, group B, CR 603.2, 603.2c): the kind of card is a filter on the card in the graveyard.
       const missing = missingFeatures(
@@ -2622,6 +2628,7 @@ function lowerTriggeredAbility(
   ctx.damagedPlayerCountTrigger =
     triggers.length > 0 &&
     triggers.every((t) => t.kind === 'combatDamageBatch' && t.to === 'opponents');
+  ctx.exiledBatchTrigger = triggers.length > 0 && triggers.every((t) => t.kind === 'exiledBatch');
   ctx.opponentCreaturesDamagedYou =
     triggers.length > 0 &&
     triggers.every(
@@ -3383,6 +3390,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:entersBatch',
   'trigger:leftGraveyard',
   'trigger:exiledFromLibraryOrGraveyard',
+  'trigger:exiledBatch',
   'trigger:putIntoGraveyard',
   'trigger:castNth',
   'trigger:castFirstOfKind',
