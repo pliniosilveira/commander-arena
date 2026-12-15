@@ -19,7 +19,7 @@ import {
 } from '../../combinators';
 import type { IrAmount, IrCondition, IrFilter, IrNoun, Span } from '../../ir/types';
 import { quantity } from '../amount/index';
-import { permanentPhrase, withoutZone } from '../noun/phrases';
+import { permanentPhrase, withColorPrefix, withoutZone } from '../noun/phrases';
 import { defineRule, spanned } from '../registry';
 import { CONDITION_ADDITIONAL_COST_PAID } from './additional-cost-paid';
 import { AHOY_G8_CONDITION_RULES } from './ahoy-g8';
@@ -112,8 +112,10 @@ import { NOT_CAST_CONDITION_RULES } from './not-cast';
 import { OBJECT_TEST_CONDITION_RULES } from './object-tests';
 import { PARTY_CONDITION_RULES } from './party';
 import { PLAYED_LAND_CONDITION_RULES } from './played-land';
+import { PLAYER_MILLS_CONDITION_RULES } from './player-mills';
 import { PRISMARI_G2_CONDITION_RULES } from './prismari-g2';
 import { PRISMARI_G3_CONDITION_RULES } from './prismari-g3';
+import { CONDITION_PROWL_COST_PAID } from './prowl-cost-paid';
 import { PUT_WITH_THIS_ABILITY_CONDITION_RULES } from './put-with-this-ability';
 import { QUANDRIX_G_CONDITION_RULES } from './quandrix-g';
 import { RAD_COUNTER_CONDITION_RULES } from './rad-counters';
@@ -290,8 +292,11 @@ export const CONDITION_CONTROL_A = defineRule<IrCondition>({
     'you control another creature',
     'you control another creature with power 4 or greater',
     'you control another Dinosaur',
+    // Marang River Prowler (CR 105.1, 105.2): colors joined with "or" mean at least one of them.
+    'you control a black or green permanent',
   ],
   rejects: [
+    'you control a black or black permanent',
     'you control a',
     'you control a creature you control',
     "you control a creature you don't control",
@@ -306,7 +311,7 @@ export const CONDITION_CONTROL_A = defineRule<IrCondition>({
       literal('you control '),
       choice(pattern(/an? /i), pattern(/another /i)),
       satisfy(
-        map(permanentPhrase(false, 'notBasicLand'), withoutZone),
+        map(withColorPrefix(permanentPhrase(false, 'notBasicLand')), withoutZone),
         (filter) => filter.controller === undefined,
       ),
     )(ctx, pos);
@@ -773,6 +778,8 @@ export const CONDITION_RULES = [
   ...DRAGON_CONDITION_RULES,
   // Stage P37 (D-180): "you put a Cave onto the battlefield this way".
   ...KORVOLD_CONDITION_RULES,
+  // Anowon, the Ruin Thief: "the player mills at least one creature card this way".
+  ...PLAYER_MILLS_CONDITION_RULES,
   // Stage P49 (D-206): "at least four mana was spent to cast it", "a card left your graveyard this turn", "~ was cast from a graveyard".
   ...VRASKA_CONDITION_RULES,
   // Eldrazi Unbound deck, group B (Not of This World): "it targets a spell or ability that targets a creature you control with power 7 or greater".
@@ -887,6 +894,7 @@ export const CONDITION_RULES = [
   CONDITION_ADDITIONAL_COST_PAID,
   CONDITION_EVIDENCE_COLLECTED,
   CONDITION_MADNESS_COST_PAID,
+  CONDITION_PROWL_COST_PAID,
   CONDITION_X_AT_LEAST,
   CONDITION_X_EXACTLY,
   CONDITION_THAT_OBJECT_POWER,

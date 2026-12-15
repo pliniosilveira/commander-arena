@@ -81,6 +81,8 @@ test('the lands sit in one line, equal basic lands overlap, and the kinds follow
 test('a cluster overlaps sideways: the first card is in front, each next one shows a strip, and a click taps the very card', async ({
   page,
 }) => {
+  // Playing six lands took 51 s of the default 60 s on a slow runner.
+  test.setTimeout(180_000);
   await playLands(page, 6);
   const clusters = columns(page);
   const cols = await readColumns(page);

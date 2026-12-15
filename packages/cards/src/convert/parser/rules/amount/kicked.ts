@@ -151,10 +151,14 @@ export const FOR_EACH_AMOUNTS = [
   'amount.for-each-died',
   // Neheb, the Eternal (CR 119.3): "for each 1 life your opponents have lost this turn".
   'amount.for-each-opponents-life-lost',
+  // Anowon, the Ruin Thief (CR 120.3, 603.2c): "for each 1 damage dealt to them", the damage of the combat damage event of the trigger.
+  'amount.for-each-damage-dealt-to-them',
   // Celeborn the Wise (CR 701.22): the cards looked at by the scry that caused the trigger.
   'amount.for-each-scried',
   // Issue 81 (Occult Epiphany): the different card types among the cards an earlier discard discarded.
   'amount.for-each-card-type-discarded',
+  // CR 702.143c-d (Niko Defies Destiny): the foretold cards the controller owns in exile.
+  'amount.for-each-foretold',
   // CR 205.2a: the card types among the cards of a graveyard.
   'amount.for-each-card-type',
   // CR 205.2a, 603.2c: the card types among the cards of a batch trigger ("those cards").

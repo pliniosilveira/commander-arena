@@ -633,6 +633,22 @@ export function matchesFilterWith(
   ) {
     return false;
   }
+  // CR 702.143c-d (Niko Defies Destiny): "foretold card in exile": a card in exile that became foretold (the special action or an effect).
+  if (filter.foretold === true && !(obj.zone === 'exile' && obj.foretoldTurn !== undefined)) {
+    return false;
+  }
+  // CR 702.143a (Niko Defies Destiny): "card with foretell": a foretell cost the card lists, read from the card in any zone.
+  if (
+    filter.hasForetell === true &&
+    !(
+      obj.card !== null &&
+      definitionOf(state, obj.card).faces.some((f) =>
+        f.alternativeCosts?.some((a) => a.kind === 'foretell'),
+      )
+    )
+  ) {
+    return false;
+  }
   if (filter.notKeywords?.some((k) => d.keywords?.includes(k) === true)) return false;
   // CR 113.12 (Ruxa, Patient Professor): "with no abilities": no rules text at all, as the caller worked it out.
   if (filter.noAbilities === true && d.noAbilities !== true) return false;

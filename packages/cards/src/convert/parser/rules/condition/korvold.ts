@@ -71,6 +71,44 @@ export const CONDITION_PUT_THIS_WAY = defineRule<IrCondition>({
 });
 
 /**
+ * `condition.your-turn`: "it's your turn" (CR 500.1, 608.2c; Fated Return: "If it's your turn, scry 2."): the active player is the controller of the ability, read as the instruction runs (the
+ * engine's `yourTurn`). Not read: a negation ("it's not your turn"), another turn ("it's an opponent's turn", "it's your next turn"), a phase ("it's your main phase" is
+ * `condition.your-main-phase`), more words after it.
+ */
+export const CONDITION_YOUR_TURN = defineRule<IrCondition>({
+  id: 'condition.your-turn',
+  family: 'condition',
+  leading: ["it's", 'it’s', 'it'],
+  cites: ['CR 500.1 (General)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  examples: ["it's your turn", 'it’s your turn', 'it is your turn'],
+  rejects: [
+    "it's your turn.",
+    "it's not your turn",
+    "it's an opponent's turn",
+    "it's your next turn",
+    "it's your turns",
+    "it's your turn or",
+    "that's your turn",
+    "it's your main phase",
+    "it's their turn",
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(pattern(/it(?:['’]s| is) your turn(?![\p{L}\p{N}])/iu))(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'yourTurn' },
+        span: { start: pos, end: r.pos },
+        rule: 'condition.your-turn',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `condition.your-main-phase`: "it's your main phase" (CR 505.1: the precombat main phase and the postcombat main phase; it is your main phase when
  * it is a main phase of a turn of yours; stage P41, D-188). The engine's `yourMainPhase`, read as the event happens and again as the ability resolves
  * (CR 603.4). Not read: another phase ("it's your combat"), another turn ("it's not your main phase", "it's an opponent's main phase"), or "a main phase".
@@ -282,6 +320,7 @@ export const CONDITION_A_COMBAT_PHASE = defineRule<IrCondition>({
 export const KORVOLD_CONDITION_RULES = [
   CONDITION_PUT_THIS_WAY,
   CONDITION_MILLED_THIS_WAY,
+  CONDITION_YOUR_TURN,
   CONDITION_YOUR_MAIN_PHASE,
   CONDITION_YOUR_COMBAT_PHASE,
   CONDITION_A_COMBAT_PHASE,

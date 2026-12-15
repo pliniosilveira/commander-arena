@@ -574,9 +574,10 @@ describe('flicker: "Exile target creature, then return it to the battlefield und
         "Exile each creature you control, then return them to the battlefield under their owners' control.",
       ),
     ).toMatchObject({ reason: 'unboundReference' });
+    // A plural slot of targets is read since the flicker family (Ghostly Flicker): the exile moves them all and `moved` is the group; "each" names no slot.
     expect(
       dropped(
-        "Exile two target creatures you control, then return those cards to the battlefield under their owners' control.",
+        "Exile each creature you control, then return those cards to the battlefield under their owners' control.",
       ),
     ).toMatchObject({ reason: 'unrecognised' });
   });

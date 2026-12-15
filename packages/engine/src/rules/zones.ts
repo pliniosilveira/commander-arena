@@ -142,6 +142,7 @@ import { cantBeSacrificed } from './sacrifice-prevention';
 import { countMatching } from './select';
 import { sourceInfo } from './source-info';
 import { createTokens } from './tokens';
+import { returnDelayedFor, turnExileReplacementFor } from './turn-exile-replacement';
 import { xSymbolCount } from './x-value';
 
 export interface MoveRequest {
@@ -632,6 +633,14 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     derive(state, old).types.includes('creature');
   const dieInstead = dying ? dieReplacementFor(state, old, request.replacers) : null;
   if (dieInstead !== null) {
+    to = 'exile';
+    toSeat = null;
+  }
+  // CR 614.1a, 611.2a (Cosmic Intervention): "If a permanent you control would be put into a graveyard from the battlefield this turn, exile it instead": the replacement
+  // effect an effect made for this turn. It applies to what is still going to a graveyard after the replacements above.
+  const turnExile =
+    old.zone === 'battlefield' && to === 'graveyard' ? turnExileReplacementFor(state, old) : null;
+  if (turnExile !== null) {
     to = 'exile';
     toSeat = null;
   }
@@ -1987,6 +1996,13 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
           subject: null,
         },
       ],
+    };
+  }
+  // CR 603.7, 603.7c (Cosmic Intervention): "Return it to the battlefield under its owner's control at the beginning of the next end step": a delayed ability for each card exiled.
+  if (turnExile !== null && to === 'exile') {
+    next = {
+      ...next,
+      delayedTriggers: [...next.delayedTriggers, ...returnDelayedFor(next, turnExile, newId)],
     };
   }
   // CR 607.2a: the permanent with the replacement remembers the card it exiled ("exiled with ~"), when another ability of it reads that link.

@@ -183,7 +183,15 @@ function lifeWords(condition: Extract<Condition, { kind: 'lifeTotal' }>, negate:
   if (condition.player === 'opponent' && negate) {
     return lifeWords(condition, false).replace(/^an opponent has /, 'no opponent has ');
   }
-  const who = condition.player === 'opponent' ? 'an opponent has' : 'you have';
+  if (condition.player === 'any' && negate) {
+    return lifeWords(condition, false).replace(/^a player has /, 'no player has ');
+  }
+  const who =
+    condition.player === 'opponent'
+      ? 'an opponent has'
+      : condition.player === 'any'
+        ? 'a player has'
+        : 'you have';
   const bound = {
     atLeast: negate ? 'less than' : 'at least',
     atMost: negate ? 'more than' : 'at most',

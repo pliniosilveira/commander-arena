@@ -495,7 +495,7 @@ export type Amount =
   | { readonly kind: 'cardsInLibraryOf'; readonly player: PlayerSelector }
   /**
    * "Draw cards equal to the damage dealt to target opponent this turn" (Knollspine Dragon; CR 120.3, 608.2c): all the damage dealt to the player the selector names so far this
-   * turn, by every source and of every kind (`TurnLog.damageTaken`), whether or not it changed their life total; damage that was prevented was not dealt. Read as the amount is read. One player.
+   * turn, by every source and of every kind (`TurnLog.damageTaken`), whether or not it changed their life total; damage that was prevented was not dealt. Read as the amount is read. Several players (`eachOpponent`, "the damage dealt to your opponents this turn"): the total of their damage.
    */
   | { readonly kind: 'damageDealtToThisTurn'; readonly player: PlayerSelector }
   /**
@@ -1435,6 +1435,16 @@ export interface ObjectFilter {
    */
   readonly hasMadness?: true;
   /**
+   * "Foretold card you own in exile" (Niko Defies Destiny, CR 702.143c, 702.143d): the object is a card in exile that became foretold (the special action, or an effect), in whatever
+   * turn. Face down to every player but its owner, so a filter that counts them is read by their owner (`owner`) in practice. `true` only.
+   */
+  readonly foretold?: true;
+  /**
+   * "Target card with foretell from your graveyard" (Niko Defies Destiny, CR 702.143a): the card has foretell: one of its faces lists a foretell cost (`CardFace.alternativeCosts`). Read from
+   * the card itself, so it also reads a card in a graveyard, where it has no permanent to have a keyword. `true` only.
+   */
+  readonly hasForetell?: true;
+  /**
    * "The first spell you cast each turn that mana from a Treasure was spent to cast" (Rain of Riches, CR 601.2i): no other spell its caster cast this turn, before it, had mana spent on
    * it that a source of the subtype `manaSpentFromSubtype` made (`TurnLog.castSpells`; a copy is not cast, CR 707.10). Needs `manaSpentFromSubtype`. Read as `firstXSpellThisTurn` is.
    */
@@ -1768,6 +1778,12 @@ export interface ObjectFilter {
    * (the same amounts, `manaValueOf` of the `triggerSubject` of a `castSpell` trigger among them). A filter has one mana value limit.
    */
   readonly manaValueBelow?: Amount;
+  /**
+   * "Return each creature your opponents control with toughness X or less to its owner's hand, where X is the number of Islands you control" (Scourge of Fleets, CR 208.1, 107.3c,
+   * 608.2c): the toughness of the object is at most the amount, which the effect reads once as it selects the group (the objects are fixed then, CR 611.2c). A number or a `countOf`
+   * that reads only the game. Only the `each` selector of an effect reads it (`validateCard`); it replaces `toughness`.
+   */
+  readonly toughnessAtMost?: Amount;
   /**
    * Only objects whose power is less than the power of this ability's source (CR 702.134a, Mentor, D-120):
    * "target attacking creature with power less than this creature's power". The source's power is read as it
@@ -2257,6 +2273,11 @@ export type ObjectRef =
    * (`GameObject.assimilatedBy`), as that object is, or as it was when it has left. Nothing when it assimilated none, or when they have left (a permanent that left and came back is a new object).
    */
   | { readonly kind: 'assimilatedWithThis' }
+  /**
+   * "All tokens created with it" (Arcane Artisan, CR 607.2a, 400.7, 111.1): the tokens on the battlefield that a `createToken` with `linked` of the object the ability belongs to made
+   * (`GameObject.createdWith`), which may have left already, or whose creation may have resolved after it left (its id is what they remember). A token that is a copy of one of them is not.
+   */
+  | { readonly kind: 'createdWithThis' }
   /**
    * "Your Ring-bearer" (CR 701.54e, Galadriel, Elven-Queen: "put a +1/+1 counter on your Ring-bearer"): the creature that is the Ring-bearer of the controller of the
    * effect, as it is now: on the battlefield under their control with their Ring-bearer designation. Nothing when they have none (the Ring has not tempted them, or the
@@ -3279,6 +3300,8 @@ export type NamedAlternativeKind =
   | 'bestow'
   | 'spectacle'
   | 'freerunning'
+  // CR 702.76a (Prowl; rule number not checked against the rules text): the `cost` (mana only, no X) is paid instead of the mana cost of a spell that shares a creature type with a creature its caster controlled as it dealt combat damage to a player this turn.
+  | 'prowl'
   | 'escape'
   | 'harmonize'
   // CR 702.146a (Disturb): the card is cast transformed from its owner's graveyard; the cost is read from the front face (the cast face is the back face).
@@ -3308,7 +3331,7 @@ export type NamedAlternativeKind =
  * cast). Each is the new object's own: any zone change makes a new object without it (CR 400.7).
  */
 export type PermanentAlternativeKind =
-  | Extract<NamedAlternativeKind, 'evoke' | 'dash' | 'escape' | 'bestow' | 'impending' | 'blitz'>
+  | Extract<NamedAlternativeKind, 'evoke' | 'dash' | 'escape' | 'bestow' | 'impending' | 'blitz' | 'prowl'>
   | 'unearth'
   | 'suspend';
 
@@ -3344,6 +3367,9 @@ export type PermanentAlternativeKind =
  *   card is read as well.
  * - `freerunning` (CR 702.173a, 118.9, 601.2b, Petty Larceny): the `cost` is paid instead of the mana cost of a spell, but only if the caster dealt combat damage to a player this turn
  *   with an Assassin or a commander they controlled. The engine reads that condition itself (`TurnLog.combatDamaged`, at the first casting step), so the card lists only the cost.
+ * - `prowl` (CR 702.76a, not checked against the rules text; Enigma Thief): the `cost` is paid instead of the mana cost of a spell, but only if the caster dealt combat damage to a player this turn with a
+ *   creature that has a creature type the spell has (a changeling has every one). The engine reads that condition itself (`TurnLog.combatDamaged`, at the first casting step), so the card lists only the
+ *   cost; the permanent or spell remembers it (`GameObject.alt`, `StackData.alt`), which `castForAlternative` `prowl` reads ("if its prowl cost was paid").
  * - `escape` (D-124, CR 702.138): the card is cast from its owner's graveyard (the only alternative that is
  *   cast from there besides flashback), paying `cost` (mana only) instead of the mana cost and exiling `exile`
  *   other cards from that graveyard as part of the cost; the caster chooses them (`chooseCards`, purpose
@@ -4785,6 +4811,16 @@ export type Effect =
       readonly kind: 'mayCastSpells';
       readonly spells: ObjectFilter;
       readonly duration: 'untilEndOfTurn';
+      /**
+       * "You may cast a creature spell from that player's graveyard this turn" (Whispersteel Dagger, CR 601.2, 611.2a, 108.3): the cards are those of the graveyard of the player the trigger
+       * is about, not the controller's. The player is fixed as the effect resolves; the spell is cast by the controller of this effect, and goes to its owner's graveyard when it leaves
+       * the stack (CR 108.3). Valid where `triggerPlayer` is.
+       */
+      readonly graveyardOf?: Extract<PlayerSelector, { readonly kind: 'triggerPlayer' }>;
+      /** "... and you may spend mana as though it were mana of any color to cast that spell" (CR 609.4b): the spell cast with this permission carries `StackData.anyManaColor`. */
+      readonly anyManaColor?: true;
+      /** "You may cast a creature spell ..." (one spell, not every one): casting a spell with this permission uses it up (`rules/cast.ts`). */
+      readonly once?: true;
     }
   /**
    * "Until end of turn, you may cast a spell from among those cards" after a mill (Locke, Treasure Hunter; CR 701.17a, 601.2, 611.2a, 400.7j): until end of turn the controller of
@@ -4959,6 +4995,12 @@ export type Effect =
       readonly filter?: ObjectFilter;
     }
   /**
+   * "Target player draws a card, then exiles a card from their hand" (Arcane Artisan; CR 701.13, 402.1, 101.4, 608.2d): each player `players` names, in turn order starting with the
+   * active player, chooses a card of their own hand and exiles it (a hand of one card exiles it without a choice, an empty hand exiles nothing, and nobody sees the choice of another
+   * before the last has chosen). The cards exiled are what `moved` names afterwards ("If a creature card is exiled this way, that player creates a token that's a copy of that card").
+   */
+  | { readonly kind: 'exileOwnHandCard'; readonly players: PlayerSelector }
+  /**
    * "Each player may put a land card from their hand onto the battlefield" (Kynaios and Tiro of Meletis; CR 101.4, 608.2d, 614.12, 603.6a): each player `players` names, in the order of
    * CR 101.4, may choose a card of their own hand that `filter` matches (a `chooseCards` decision of purpose `move`, none allowed; nothing is asked of a player with no such card), without
    * the others seeing it; once the last has chosen, all the cards chosen enter the battlefield together, each under its owner's control (`tapped` when the text says so). The players whose
@@ -5071,6 +5113,18 @@ export type Effect =
    * an ability of a permanent.
    */
   | { readonly kind: 'solve' }
+  /**
+   * "It becomes foretold. Its foretell cost is its mana cost reduced by {2}." (Ethereal Valkyrie, CR 702.143d, 702.143c): each card `objects` names (`moved`: the card the earlier
+   * instruction exiled) that is still in exile becomes a foretold card: its owner may look at it as long as it stays in exile, and may cast it for its foretell cost in a later turn,
+   * even if the card has no foretell ability. `costReduction` gives it a foretell cost equal to its mana cost with that much generic mana taken off (`GameObject.foretellGrant`;
+   * 0 is the mana cost itself); left out, it is given none and can be cast that way only with a foretell cost of its own. The card is not "foretold by" its owner (CR 702.143c): nothing
+   * that triggers on the special action sees it, and "the first card you foretell" does not count it. A card that is not in exile (or a token) is left alone.
+   */
+  | {
+      readonly kind: 'becomeForetold';
+      readonly objects: Extract<ObjectRef, { readonly kind: 'moved' }>;
+      readonly costReduction?: number;
+    }
   /**
    * "Monstrosity 5" (CR 701.37a, 701.37b, D-445): "If this permanent isn't monstrous, put N +1/+1 counters on it and it becomes monstrous." `count` is N, an amount read as the effect
    * resolves. The permanent is the one the ability belongs to; nothing happens when it has left the battlefield or is monstrous already. Monstrous is a designation (`GameObject.monstrous`) that
@@ -7627,6 +7681,19 @@ export type Effect =
       readonly ifDamageDealt?: true;
     }
   /**
+   * "If a permanent you control would be put into a graveyard from the battlefield this turn, exile it instead. Return it to the battlefield under its owner's control at the beginning
+   * of the next end step." (Cosmic Intervention; CR 614.1a, 614.6, 700.4, 603.7, 603.7c, 111.8): a replacement effect for the rest of this turn (`TurnState.exileInsteadOfGraveyard`), for the
+   * permanents `what` matches (read as the permanent is on the battlefield, "you" the controller of the effect; the effect names no zone) that would be put into a graveyard from
+   * the battlefield, by any means: each is exiled instead, so it never dies, a permanent that is not on the battlefield yet when the effect resolves is covered too. With
+   * `returnAtNextEndStep` each card exiled this way gets a delayed triggered ability of its own that returns it to the battlefield under its owner's control at the beginning of the
+   * next end step; a token ceases to exist in exile (CR 111.8) and gets none.
+   */
+  | {
+      readonly kind: 'exileInsteadOfGraveyardThisTurn';
+      readonly what: ObjectFilter;
+      readonly returnAtNextEndStep?: true;
+    }
+  /**
    * "If it would leave the battlefield, exile it instead of putting it anywhere else." (CR 614.1a, 614.6, D-459): the second half of a reanimation like
    * Whip of Erebos', after the effect of the same sequence that put the permanents onto the battlefield (`moveToZone`, `objects` is `moved`): each permanent it names that is
    * on the battlefield is marked (`GameObject.exileIfLeaves`), and from then on, whatever would move it from the battlefield to another zone moves it to exile instead
@@ -8806,7 +8873,15 @@ export type Effect =
        * (`tapped` says how it enters); a "no", or a condition that does not hold, leaves the card to `destinations`, which is the one `hand` of the card (`max` 1, no `sharedLandType`,
        * `zones`, `maxAmount`, `totalManaValue` or `anyNumber`, `reveal` and `shuffle` as the text says).
        */
-      readonly mayPut?: { readonly condition: Condition; readonly tapped?: true };
+      readonly mayPut?: {
+        readonly condition: Condition;
+        readonly tapped?: true;
+        /**
+         * "If an opponent controls more lands than you, put it onto the battlefield tapped. Otherwise, put it into your hand" (CR 701.23, 608.2c; Stoic Farmer): the card is not a choice;
+         * when `condition` holds it goes onto the battlefield (`tapped` says how it enters), otherwise to the hand, and nobody is asked.
+         */
+        readonly mandatory?: true;
+      };
       /**
        * "Choose a land you control. Then search your library for up to two basic land cards which have the same name as the chosen land" (Canoptek Wraith, CR 201.2, 701.23, 608.2c): the
        * cards found have the same name as the object this reference names (as it is or as it last was), read as the search begins; `filter` is the rest of the description. A
@@ -8896,6 +8971,11 @@ export type Effect =
        * takes them and the other finds nothing. Nothing exiled, no ability. Only after an `exileTop` of the controller's own library in the same sequence (`validateCard`).
        */
       readonly exiledToHandWhenLeaves?: true;
+      /**
+       * "...exile all tokens created with it at the beginning of the next end step" (Arcane Artisan, CR 607.2a): each token made remembers the object whose ability made it
+       * (`GameObject.createdWith`, read by the `createdWithThis` reference), also when that object has left the battlefield. Only in an ability of a permanent.
+       */
+      readonly linked?: true;
     }
   /**
    * CR 701.3 (Attach): `object` (an Aura or Equipment) becomes attached to `to`. If it cannot be
@@ -10057,6 +10137,18 @@ export type Trigger =
    * into exile from a hand, the battlefield, the stack or an opponent's zones is not counted.
    */
   | { readonly kind: 'exiledFromLibraryOrGraveyard'; readonly who: 'you' }
+  /**
+   * "Whenever one or more cards are put into exile from your hand or a spell or ability you control exiles one or more permanents from the battlefield" (Hero of Bretagard, Ranar the
+   * Ever-Watchful; CR 603.2c, 400.7, 406.1): a batch trigger on the two things at once. `fromYourHand`: a card put into exile from the controller's hand, by anything; `permanentsByYou`: a
+   * permanent a spell or ability the controller controls exiled from the battlefield (any permanent, token or not, whoever controlled it; not an exile that is a cost or a rule). At least
+   * one is set. The ability triggers once for the events it looks at, however many cards and permanents they were (the official ruling of both cards); `triggerCards` are the exile objects they
+   * became and "that many" (`triggerDamage`) is how many. It does not look back in time: a permanent that left with the others is not there to trigger it.
+   */
+  | {
+      readonly kind: 'exiledBatch';
+      readonly fromYourHand?: true;
+      readonly permanentsByYou?: true;
+    }
   /**
    * "Whenever one or more artifact creatures you control deal combat damage to a player" (CR 510.2, 603.2c, D-139): a batch trigger. All
    * combat damage in a step is dealt at once, and the ability triggers once for each player damaged in it, however many of the sources
@@ -11488,7 +11580,7 @@ export type Condition =
    * "You may pay {1}{B} rather than pay this spell's mana cost"). Read from the spell, or from its last-known information once it has left (CR 113.7a); a copy of the spell was cast the
    * same way (CR 707.10c). Only on a face that lists that alternative cost.
    */
-  | { readonly kind: 'castForAlternative'; readonly alternative: 'payMana' | 'madness' }
+  | { readonly kind: 'castForAlternative'; readonly alternative: 'payMana' | 'madness' | 'prowl' }
   /**
    * "If this spell was foretold" (CR 702.143a, 702.143c: a spell is foretold when it is cast from exile for its foretell cost): the spell that is resolving was cast for its
    * foretell cost. Read from the spell, or from its last-known information once it has left (CR 113.7a). Only on a face that lists a foretell cost.
@@ -11529,7 +11621,8 @@ export type Condition =
   | {
       readonly kind: 'lifeTotal';
       readonly compare: NumberComparison;
-      readonly player?: 'opponent';
+      /** `opponent`: some opponent; `any` ("unless a player has 13 or less life", the Duskmourn lands; CR 119.1): some player still in the game, the controller included; absent: the controller. */
+      readonly player?: 'opponent' | 'any';
       readonly aboveStarting?: true;
     }
   /**
@@ -14054,6 +14147,12 @@ export type StaticEffect =
    */
   | { readonly kind: 'plotCostReduction'; readonly amount: number }
   /**
+   * "The first card you foretell each turn costs {0} to foretell." (Ranar the Ever-Watchful, CR 702.143a, 116.2h, 118.7): a static ability of a permanent on the battlefield that makes the
+   * special action of foretelling the first card its controller foretells in a turn cost no mana instead of {2} (a cost that is replaced, not reduced: no effect that raises it applies). A
+   * card an effect made foretold (CR 702.143d) was not foretold with the action (CR 702.143c) and does not count. Several instances need no more than one card to be free.
+   */
+  | { readonly kind: 'firstForetellFree' }
+  /**
    * "Spells of the chosen type you cast cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay." (Morophon, the Boundless, issue 115;
    * CR 601.2f, 118.7, 118.7e, 118.7f, 604.2): a static ability of a permanent on the battlefield that takes up to one mana of each color of `colors` off the total cost of each spell
    * `spells` describes (a spell being cast, as `costReduction`'s filter does), as that cost is determined, with the other reductions. It reduces only colored mana: a color the cost
@@ -15359,6 +15458,12 @@ export interface ManaAbility {
      * permanent face up (a morph cost, the mana cost of a manifested creature card), never a spell and never an ability. Alone: no other `spendOnly` field.
      */
     readonly turnFaceUp?: true;
+    /**
+     * "Spend this mana only to foretell cards or cast spells that have foretell." (Niko Defies Destiny; CR 106.6, 116.2h, 702.143a): the mana can pay the {2} of the special action of
+     * foretelling a card, and the cost of a spell that has foretell (a card with a foretell cost of its own, cast from anywhere and for any of its costs), never another spell and never an
+     * ability. Alone: no other `spendOnly` field.
+     */
+    readonly foretell?: true;
     /**
      * "This mana can't be spent to cast a nonartifact spell." (Powerstone; CR 106.6, 111.10): the mana can pay for a spell with at least one of these card types, and for any ability or
      * special action (a cost of an ability of a nonartifact permanent included), but never for a spell without one of them. Alone: no other `spendOnly` field.

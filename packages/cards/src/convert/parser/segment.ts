@@ -23,7 +23,10 @@ import {
   CHOOSE_TARGET_REDIRECT_DIES_TRIPLE_JOINS,
 } from './segment-avengers-statics';
 import { COUNTER_BLITZ_C_JOINS } from './segment-counter-blitz-c';
-import { COUNTER_BLITZ_E_SEARCH_JOIN } from './segment-counter-blitz-e';
+import {
+  COUNTER_BLITZ_E_SEARCH_JOIN,
+  SEARCH_PUT_OTHERWISE_HAND_JOIN,
+} from './segment-counter-blitz-e';
 import {
   CHOOSE_ANOTHER_ARTIFACT_CREATURE,
   CHOOSE_LAND_YOU_CONTROL,
@@ -32,6 +35,11 @@ import {
   WHEN_THAT_CREATURE_DIES_RETURN,
   WHEN_THAT_CREATURE_DIES_RETURN_TAPPED,
 } from './segment-counter-group-a';
+import {
+  EXILE_INSTEAD_RETURN_PAIR_JOINS,
+  EXILE_INSTEAD_RETURN_SPELL,
+} from './segment-exile-instead-return';
+import { FORETELL_TRIPLE_JOINS } from './segment-foretell';
 import {
   PEACE_OFFERING_PAIR_JOINS,
   PEACE_OFFERING_QUAD_JOINS,
@@ -2392,10 +2400,10 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     if (
       a !== undefined &&
       d !== undefined &&
-      said(a, COUNTER_BLITZ_E_SEARCH_JOIN[0]) &&
-      said(b, COUNTER_BLITZ_E_SEARCH_JOIN[1]) &&
-      said(c, COUNTER_BLITZ_E_SEARCH_JOIN[2]) &&
-      said(d, COUNTER_BLITZ_E_SEARCH_JOIN[3])
+      [COUNTER_BLITZ_E_SEARCH_JOIN, SEARCH_PUT_OTHERWISE_HAND_JOIN].some(
+        ([first, second, third, fourth]) =>
+          said(a, first) && said(b, second) && said(c, third) && said(d, fourth),
+      )
     ) {
       out.push({ start: a.start, end: d.end });
       i += 3;
@@ -2422,6 +2430,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         ...SEARCH_COUNTED_SPLIT_TRIPLE_JOINS,
         ...REVEAL_UNTIL_TRIPLE_JOINS,
         ...SUSPEND_GRANT_TRIPLE_JOINS,
+        ...FORETELL_TRIPLE_JOINS,
       ].some(([first, second, third]) => said(a, first) && said(b, second) && said(c, third))
     ) {
       // Tempt with Discovery, Selvala, Explorer Returned: three sentences of one instruction (`segment-peace-offering.ts`).
@@ -2849,6 +2858,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         [
           ...PEACE_OFFERING_PAIR_JOINS,
           ...PREVENT_REFLECT_PAIR_JOINS,
+          ...EXILE_INSTEAD_RETURN_PAIR_JOINS,
           ...SUSPEND_GRANT_PAIR_JOINS,
           ...SECRET_NUMBERS_PAIR_JOINS,
           ...REVEAL_UNTIL_PAIR_JOINS,
@@ -3638,6 +3648,12 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
     (CHOOSE_REDIRECT_DAMAGE_SPELL.test(text) || CHOOSE_TARGET_REDIRECT_DIES_SPELL.test(text)) &&
     costColon(text) <= 0
   ) {
+    return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
+  }
+
+  // Cosmic Intervention (CR 611.2a, 614.1a): "If a permanent you control would be put into a graveyard from the battlefield this turn, exile it instead. Return it ...": the replacement is
+  // made by the spell for the turn, so the text is a spell of two sentences (`effect.exile-instead-this-turn-return`).
+  if (EXILE_INSTEAD_RETURN_SPELL.test(text)) {
     return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
   }
 

@@ -64,6 +64,7 @@ import { ENTERS_AND_ATTACKS_TRIGGER_RULES } from './enters-and-attacks';
 import { EVENT_TRIGGER_RULES } from './events';
 import { EVOLVES_TRIGGER_RULES } from './evolves';
 import { EXERT_TRIGGER_RULES } from './exert';
+import { EXILE_BATCH_TRIGGER_RULES } from './exile-batch';
 import { EXILE_CAST_TRIGGER_RULES } from './exile-cast';
 import { EXILE_COUNTER_TRIGGER_RULES } from './exile-counter';
 import { EXPEND_TRIGGER_RULES } from './expend';
@@ -2179,6 +2180,8 @@ export const TRIGGER_RULES = [
   // Stage P68 (D-229): cards leaving a graveyard, exiled from a library or graveyard, "casts their second spell each turn", creatures with a mana value
   // entering together, "you create one or more creature tokens".
   ...HOFRI_TRIGGER_RULES,
+  // Hero of Bretagard, Ranar the Ever-Watchful: "one or more cards are put into exile from your hand or a spell or ability you control exiles one or more permanents from the battlefield".
+  ...EXILE_BATCH_TRIGGER_RULES,
   ...PARTY_TIME_LIBRARY_TRIGGER_RULES,
   // Syr Konrad: "another creature dies, or a creature card is put into a graveyard from anywhere other than the battlefield, or a creature card leaves your graveyard" (a prefix
   // of which `trigger.dies` would read, so it comes first).

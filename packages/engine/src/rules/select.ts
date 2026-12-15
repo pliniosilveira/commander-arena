@@ -1441,6 +1441,12 @@ export function resolveObjects(
       if (from === null) return [];
       return state.battlefield.filter((id) => state.objects[id]?.putWith === from);
     }
+    case 'createdWithThis': {
+      // CR 607.2a, 400.7 (Arcane Artisan): the tokens on the battlefield that the object the ability belongs to created with its linked ability, which may have left already (its id is what they remember).
+      const from = ctx.source;
+      if (from === null) return [];
+      return state.battlefield.filter((id) => state.objects[id]?.createdWith === from);
+    }
     case 'assimilatedWithThis': {
       // CR 607.2a, 400.7 (`assimilate`): the permanents on the battlefield that the object the ability belongs to assimilated, which may have left already (its id is what they remember).
       const from = ctx.source;
@@ -1565,6 +1571,14 @@ export function resolveObjects(
         eachFilter = {
           ...rest,
           power: { cmp: 'atMost', value: below === null ? Number.MIN_SAFE_INTEGER : below - 1 },
+        };
+      }
+      // CR 208.1, 107.3c, 608.2c (Scourge of Fleets): "with toughness X or less, where X is the number of Islands you control", read once now: the toughness the creatures must not exceed.
+      if (eachFilter.toughnessAtMost !== undefined) {
+        const { toughnessAtMost: amount, ...rest } = eachFilter;
+        eachFilter = {
+          ...rest,
+          toughness: { cmp: 'atMost', value: manaValueLimitOf(state, amount, ctx) },
         };
       }
       const matched = objectsInZone(state, zone).filter(

@@ -256,6 +256,7 @@ const SAMPLES: Record<Trigger['kind'], Trigger> = {
   enlists: { kind: 'enlists' },
   leftGraveyard: { kind: 'leftGraveyard', who: 'you' },
   exiledFromLibraryOrGraveyard: { kind: 'exiledFromLibraryOrGraveyard', who: 'you' },
+  exiledBatch: { kind: 'exiledBatch', fromYourHand: true, permanentsByYou: true },
   putIntoGraveyard: { kind: 'putIntoGraveyard', who: 'you', from: 'anywhere' },
   ringTempted: { kind: 'ringTempted' },
   dungeonCompleted: { kind: 'dungeonCompleted' },

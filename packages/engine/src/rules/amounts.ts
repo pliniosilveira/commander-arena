@@ -541,8 +541,11 @@ export function amountOf(
   }
   if (amount.kind === 'damageDealtToThisTurn') {
     // CR 120.3: the damage every source has dealt to the player this turn (damage prevented was never dealt).
-    const seat = resolvePlayers(state, amount.player, ctx, targets)[0];
-    return seat === undefined ? 0 : (state.turnLog.damageTaken[seat] ?? 0);
+    // CR 102.2, 101.4 (Notorious Throng: "the damage dealt to your opponents this turn"): the total over every player the selector names.
+    return resolvePlayers(state, amount.player, ctx, targets).reduce(
+      (total, seat) => total + (state.turnLog.damageTaken[seat] ?? 0),
+      0,
+    );
   }
   if (amount.kind === 'lifeTotalOf') {
     const seat = resolvePlayers(state, amount.player, ctx, targets)[0];

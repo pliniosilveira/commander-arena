@@ -19,6 +19,7 @@ const SEARCH_MAY_PUT: Lowering<IrClause, Effects> = {
   head: 'searchMayPut',
   id: 'lower.search-may-put',
   needs: ['effect:search', 'selector:searchMayPut', 'searchDestination:hand', 'condition:amountIs'],
+  // A `mandatory` flag (Stoic Farmer, CR 608.2c) also needs 'selector:searchMandatoryPut', checked below.
   lower(clause, ctx) {
     const cards = arg(clause, 'cards');
     const more = arg(clause, 'opponentsMore');
@@ -42,7 +43,12 @@ const SEARCH_MAY_PUT: Lowering<IrClause, Effects> = {
     if (!filter.ok) return filter;
     const amount = lowerAmount(more, ctx, clause.rule);
     if (!amount.ok) return amount;
-    const missing = missingFeatures(['selector:searchMayPut']);
+    const mandatory = arg(clause, 'mandatory');
+    const isMandatory = mandatory?.kind === 'flag' && mandatory.value;
+    const missing = missingFeatures([
+      'selector:searchMayPut',
+      ...(isMandatory ? (['selector:searchMandatoryPut'] as const) : []),
+    ]);
     if (missing.length > 0)
       return { ok: false, needs: missing, at: clause.span, rule: clause.rule };
     // D-178: the card found is "it" and "that card" for what follows.
@@ -61,6 +67,7 @@ const SEARCH_MAY_PUT: Lowering<IrClause, Effects> = {
           compare: { cmp: 'atLeast', value: 1 },
         },
         ...(tapped.value ? { tapped: true as const } : {}),
+        ...(isMandatory ? { mandatory: true as const } : {}),
       },
       reveal: true,
       shuffle: true,

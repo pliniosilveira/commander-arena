@@ -10,6 +10,8 @@ import { COUNT_AMOUNT_RULES } from './count';
 import { COUNTERS_AMONG_AMOUNT_RULES } from './counters-among';
 import { COUNTERS_EVERYWHERE_AMOUNT_RULES } from './counters-everywhere';
 import { CREATURE_CARDS_AMONG_AMOUNT_RULES } from './creature-cards-among';
+import { DAMAGE_DEALT_TO_THEM_AMOUNT_RULES } from './damage-dealt-to-them';
+import { DAMAGE_TO_OPPONENTS_AMOUNT_RULES } from './damage-to-opponents';
 import { DAMAGED_PLAYERS_AMOUNT_RULES } from './damaged-players';
 import { DEALT_DAMAGE_AMOUNT_RULES } from './dealt-damage-this-way';
 import { DIFFERENT_NAMES_AMOUNT_RULES } from './different-names';
@@ -22,6 +24,7 @@ import { F144_AMOUNT_RULES } from './f144';
 import { FAE_DOMINION_AMOUNT_RULES } from './fae-dominion';
 import { FEATHER_G1_AMOUNT_RULES } from './feather-g1';
 import { FLINT_AMOUNT_RULES } from './flint';
+import { FORETOLD_AMOUNT_RULES } from './foretold';
 import { GALADRIEL_G2_AMOUNT_RULES } from './galadriel-g2';
 import { GOADED_COUNT_AMOUNT_RULES } from './goaded-count';
 import { GRAVEYARDS_WITH_AMOUNT_RULES } from './graveyards-with';
@@ -595,6 +598,8 @@ export const AMOUNT_RULES = [
   ...KORVOLD_AMOUNT_RULES,
   // Flint deck (issue 685): "for each 1 life your opponents have lost this turn".
   ...FLINT_AMOUNT_RULES,
+  // Anowon, the Ruin Thief (CR 120.3): "for each 1 damage dealt to them".
+  ...DAMAGE_DEALT_TO_THEM_AMOUNT_RULES,
   // CR 205.2a: "for each card type among cards in your graveyard".
   ...CARD_TYPES_AMOUNT_RULES,
   // Stage P68 (D-229): "for each time you've cast your commander from the command zone this game".
@@ -642,6 +647,8 @@ export const AMOUNT_RULES = [
   AMOUNT_FOR_EACH_OTHER_SPELL_CAST,
   // Meren of Clan Nel Toth: "the number of experience counters you have".
   ...EXPERIENCE_AMOUNT_RULES,
+  // Notorious Throng: "the damage dealt to your opponents this turn".
+  ...DAMAGE_TO_OPPONENTS_AMOUNT_RULES,
   // Mariposa Military Base, Vault 12: The Necropolis (CR 122.1i, 728.1).
   ...RAD_AMOUNT_RULES,
   // Lumbering Megasloth: "for each counter among players and permanents".
@@ -674,6 +681,8 @@ export const AMOUNT_RULES = [
   ...GALADRIEL_G2_AMOUNT_RULES,
   // Prismari Performance deck (Crackling Drake): cards you own in two zones, added; before `amount.number-of`, which would stop after the first noun.
   ...OWNED_IN_ZONES_AMOUNT_RULES,
+  // Niko Defies Destiny: "for each foretold card you own in exile", before `amount.for-each`.
+  ...FORETOLD_AMOUNT_RULES,
   // Living Lore: the mana value of the card the permanent exiled with its linked ability.
   ...EXILED_CARD_MANA_VALUE_AMOUNT_RULES,
   ...DIFFERENT_NAMES_AMOUNT_RULES,

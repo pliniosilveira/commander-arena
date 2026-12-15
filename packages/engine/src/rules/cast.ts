@@ -119,6 +119,7 @@ import { escapeGrantData } from './escape-grant';
 import { faceDownByAlternative, faceDownSpellFields, nextFaceDownNumber } from './face-down';
 import { freeCastSlotToUse } from './free-cast';
 import { graveyardPlayPermission, markGraveyardPlay, riderOf, slotOf } from './graveyard-play';
+import { graveyardPermissionAnyColor, graveyardSpellPermissionUse } from './graveyard-spell-grants';
 import { harmonizeWays } from './harmonize';
 import {
   canCast,
@@ -399,6 +400,10 @@ export function beginCast(
       namedAlternativeCostOf(definitionOf(state, obj.card).faces[face] ?? null, 'miracle') === null
         ? { miracleGrant: obj.miracleGrant }
         : {}),
+      // CR 702.143d: the foretell cost an effect gave the card as it became foretold, kept for the spell on the stack, which is a new object (CR 400.7).
+      ...(alternative === 'foretell' && obj.foretellGrant !== undefined
+        ? { foretellGrant: obj.foretellGrant }
+        : {}),
       // CR 702.35a, 613.1f: the madness a permanent gave the card (its cost is the card's mana cost), kept for the spell on the stack, which is a new object (CR 400.7).
       ...(alternative === 'madness' &&
       obj.card !== null &&
@@ -448,7 +453,12 @@ export function beginCast(
         ? { lessGeneric: playPermissionLess(state, seat, obj.id) }
         : {}),
       // Issue 144 (CR 609.4b): "you may spend mana as though it were mana of any color to cast that spell" of the permission the card is cast with.
-      ...(zone === 'exile' && !resolving && playPermissionAnyColor(state, seat, obj.id)
+      ...((zone === 'exile' && !resolving && playPermissionAnyColor(state, seat, obj.id)) ||
+      // Whispersteel Dagger (CR 609.4b): "you may spend mana as though it were mana of any color to cast that spell" of the permission the card is cast from the graveyard with.
+      (zone === 'graveyard' &&
+        !resolving &&
+        alternative === undefined &&
+        graveyardPermissionAnyColor(state, seat, obj.id))
         ? { anyManaColor: true as const }
         : {}),
       // Share the Spoils (CR 607.2a): the permanent whose linked-exile permission the spell is cast with, for "when they do" (`playsCard` with `fromLinkedExile`).
@@ -485,6 +495,16 @@ export function beginCast(
   }
   // Nashi (CR 601.2): "you may play one of those cards": casting one of them from exile ends the permissions for the others (a cancelled cast restores the state before it, CR 733).
   if (zone === 'exile' && !resolving) next = endOneOfPermissions(next, seat, objectId);
+  // CR 601.2 (Whispersteel Dagger): "you may cast a creature spell from that player's graveyard this turn" is one spell: casting it uses up the permission it was cast with.
+  if (zone === 'graveyard' && !resolving && alternative === undefined) {
+    const used = graveyardSpellPermissionUse(state, seat, obj);
+    if (used?.change.kind === 'castPermission' && used.change.once === true) {
+      next = {
+        ...next,
+        continuousEffects: next.continuousEffects.filter((e) => e.id !== used.id),
+      };
+    }
+  }
   // CR 601.2 (`mayCastOneMilled`): "you may cast a spell from among those cards" is one spell for all the cards, so casting one of them from the graveyard uses up the permissions
   // the effect made for the others.
   if (zone === 'graveyard' && !resolving && alternative === undefined) {

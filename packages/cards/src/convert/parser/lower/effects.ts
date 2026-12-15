@@ -57,6 +57,7 @@ import { CANT_GAIN_LIFE_LOWERINGS } from './cant-gain-life';
 import { CASE_LOWERINGS } from './case-solved';
 import { CAST_FREE_BOUNDED_LOWERINGS } from './cast-free-bounded';
 import { CAST_HAND_OR_GRAVEYARD_FOR_LIFE } from './cast-hand-graveyard-life';
+import { MAY_CAST_SPELL_FROM_THAT_PLAYERS_GRAVEYARD } from './cast-spell-that-players-graveyard';
 import { CATS_DOGS_G5_LOWERINGS } from './cats-dogs-g5';
 import { CHANGE_TARGET } from './change-target';
 import { CHOOSE_A_PLAYER_LOWERINGS } from './choose-a-player';
@@ -142,6 +143,7 @@ import { DIFFERENT_POWERS_LOWERINGS } from './different-powers';
 import { DINOSAUR_LOWERINGS } from './dinosaurs';
 import { DO_ALL_ABOVE } from './do-all-above';
 import { DRAGON_LOWERINGS } from './dragons';
+import { DRAW_GAP_TO_MOST_LOWERINGS } from './draw-gap-to-most';
 import { DURNAN_LOWERINGS } from './durnan';
 import { EACH_PLAYER_CHOOSES_EXILE_LOWERINGS } from './each-player-chooses-exile';
 import { EACH_RETURNS_LOWERINGS } from './each-returns';
@@ -158,6 +160,7 @@ import { END_COMBAT_PHASE } from './end-combat-phase';
 import { ENDURING_LOWERINGS } from './enduring';
 import { ENDURING_SAGAS_LOWERINGS } from './enduring-sagas';
 import { EXILE_COUNTERS_LOWERINGS } from './exile-counters';
+import { EXILE_INSTEAD_THIS_TURN_RETURN } from './exile-instead-this-turn';
 import { EXILE_ONE_PER_CARD_TYPE_LOWERINGS } from './exile-one-per-card-type';
 import { EXILE_OWN_GRAVEYARD_LOWERINGS } from './exile-own-graveyards';
 import { EXILE_OWNER_CAST_LOWERINGS } from './exile-owner-cast';
@@ -179,6 +182,7 @@ import { FLASH_PERMISSION_LOWERINGS } from './flash-permission';
 import { FLEET_E_LOWERINGS } from './fleet-e';
 import { FLORIAN_LOWERINGS } from './florian';
 import { FOOD_D_LOWERINGS } from './food-d';
+import { FORETELL_EFFECT_LOWERINGS } from './foretell-effects';
 import { FRIEND_OR_FOE_LOWERINGS } from './friend-or-foe';
 import { GAIN_KEYWORD_CHOICE_LOWERINGS } from './gain-keyword-choice';
 import { GALADRIEL_G1_LOWERINGS } from './galadriel-g1';
@@ -309,6 +313,7 @@ import { RAMP_LANDS_LOWERINGS } from './ramp-lands';
 import { RANDOM_OPPONENT_LOWERINGS } from './random-opponent';
 import { RANDOM_TAKEOVER_LOWERINGS } from './random-takeover';
 import { RECRUIT_LOWERINGS } from './recruit';
+import { REMOVE_ALL_OF_THEM_LOWERINGS } from './remove-all-of-them';
 import { RETURN_AS_AURA_LOWERINGS } from './return-as-aura';
 import { lowerReturnAsCreature } from './return-as-creature';
 import { RETURN_CONTROL_LOWERINGS } from './return-control';
@@ -3223,6 +3228,22 @@ const SACRIFICE: Lowering<IrClause, Effects> = {
     if (what.det === 'each' && what.rule === 'noun.all-they-control') {
       return lowerSacrificeAll(clause, what);
     }
+    // "Sacrifice all Dragons you control" (Day of the Dragons, CR 701.21a): every permanent of the kind the controller of the effect controls goes at once, nobody choosing, the
+    // engine's `each` selector (read for the controller of the effect: "you control" is in the filter).
+    if (what.det === 'each' && what.rule === 'noun.all-permanents') {
+      if (arg(clause, 'player') !== undefined || what.other || what.filter.controller !== 'you') {
+        return failure(clause);
+      }
+      const blocked = missingFeatures(['selector:each']);
+      if (blocked.length > 0) return failure(clause, blocked);
+      const filter = lowerFilter(what);
+      if (!filter.ok) return filter;
+      return {
+        ok: true,
+        value: [{ kind: 'sacrifice', objects: { kind: 'each', filter: filter.value } }],
+        rule: clause.rule,
+      };
+    }
     // The permanent itself is sacrificed by its controller, never by "each player".
     if (arg(clause, 'player') !== undefined && what.det !== 'a') return failure(clause);
     // "Sacrifice it" (stage P23) is the permanent itself only when the binding pass made "it" `~`; "it" as a
@@ -3261,6 +3282,18 @@ const SACRIFICE: Lowering<IrClause, Effects> = {
       ctx.targets.some(
         (t) => t.id === what.ref && t.what.kind === 'object' && t.what.filter.controller === 'you',
       )
+    ) {
+      const ref = objectRefOf(what, ctx);
+      if (!ref.ok) return ref;
+      return { ok: true, value: [{ kind: 'sacrifice', objects: ref.value }], rule: clause.rule };
+    }
+    // "Untap target creature you don't control and gain control of it. ... At the beginning of the next end step, sacrifice it." (Spinal Embrace, CR 701.21a, 613.1b, 603.7c): the target
+    // whose control the instruction before it took for good is the controller's own to sacrifice; the engine's `sacrifice` of the target, which sacrifices only what its controller controls.
+    if (
+      what.det === 'anaphor' &&
+      what.ref !== undefined &&
+      what.ref === ctx.gainedControlRef &&
+      arg(clause, 'player') === undefined
     ) {
       const ref = objectRefOf(what, ctx);
       if (!ref.ok) return ref;
@@ -4851,6 +4884,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...QUANDRIX_D2_LOWERINGS,
   ...EXILE_UNTIL_CAST_LOWERINGS,
   CAST_HAND_OR_GRAVEYARD_FOR_LIFE,
+  // Whispersteel Dagger: "you may cast a creature spell from that player's graveyard this turn, and you may spend mana as though it were mana of any color".
+  MAY_CAST_SPELL_FROM_THAT_PLAYERS_GRAVEYARD,
   RETURN_TARGETS_WITH_COUNTER_ARTIFACTS,
   ...MISC1_LOWERINGS,
   ...DAMAGE_BATCH_LOWERINGS,
@@ -4912,12 +4947,16 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...REVEAL_UNTIL_SHUFFLE_LOWERINGS,
   ...STACK_SPELLS_D_LOWERINGS,
   ...DAMAGE_COUNT_OF_PLAYER_LOWERINGS,
+  ...DRAW_GAP_TO_MOST_LOWERINGS,
+  ...REMOVE_ALL_OF_THEM_LOWERINGS,
   // Lorehold Spirit deck, group 2 (issue 86): "Choose target card exiled with ~. You may cast that card this turn without paying its mana cost. ..."
   ...LOREHOLD_G2_LOWERINGS,
   ...FOOD_D_LOWERINGS,
   ...AVENGERS_TRIGGERS_LOWERINGS,
   // Urianger Augurelt: "Look at the top card of your library. You may exile it face down." and "... you may play cards exiled with ~. Spells you cast this way cost {2} less to cast."
   ...ARCANUM_LOWERINGS,
+  // Ethereal Valkyrie: "exile a card from your hand face down. It becomes foretold. Its foretell cost is its mana cost reduced by {2}."
+  ...FORETELL_EFFECT_LOWERINGS,
   ...NIV_GROUP_3_C_LOWERINGS,
   ...PRIMORDIAL_LOWERINGS,
   ...REVIVAL_TRANCE_LOWERINGS,
@@ -4957,6 +4996,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...DESTROY_COUNTERED_SOURCE_LOWERINGS,
   ...CHOOSE_ONE_OF_THEM_LOWERINGS,
   ...PUT_ALL_LINKED_EXILED_LOWERINGS,
+  EXILE_INSTEAD_THIS_TURN_RETURN,
   ...ADD_MANA_COMBINATION_LOWERINGS,
   ...MAY_PLAY_THIS_WAY_FREE_LOWERINGS,
   ...EXILE_UNTIL_PUT_REST_BOTTOM_LOWERINGS,
@@ -5067,7 +5107,9 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
                                           ? 'triggerPlayerAttackedYouLastTurn'
                                           : test === 'thatPlayerControlsAtLeast'
                                             ? 'triggerPlayerControlsAtLeast'
-                                            : test === 'altCostPaid' || test === 'madnessCostPaid'
+                                            : test === 'altCostPaid' ||
+                                                test === 'madnessCostPaid' ||
+                                                test === 'prowlCostPaid'
                                               ? 'castForAlternative'
                                               : test;
     return failure(

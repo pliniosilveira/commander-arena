@@ -39,6 +39,8 @@ const STATIC_CONDITIONS = [
   // Blame Game deck, counting group (Anya, Merciless Angel).
   'condition.life-below-half-starting',
   'condition.opponent-poison-at-least',
+  // Soaring Thought-Thief (CR 404.1, 102.2, 611.3a): "an opponent has eight or more cards in their graveyard", some opponent's graveyard, counted on its own.
+  'condition.opponent-cards-in-graveyard',
   'condition.this-tapped',
   // Sanwell, Avenger Ace (CR 506.4, 615.1): "an artifact creature you control is attacking", read where the damage would be dealt.
   'condition.your-permanent-is-attacking',

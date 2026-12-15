@@ -44,10 +44,19 @@ describe('a layer 4 static ability may test the counters on the permanent itself
     }
   });
 
-  test('a count of the counters is not read in a layer 4 effect', () => {
+  test('a count of the counters on the permanent itself is read too (CR 613.8: counters belong to no layer)', () => {
     const condition = {
       kind: 'amountIs',
       amount: { kind: 'countersOn', of: THIS, counter: 'slumber' },
+      compare: { cmp: 'atLeast', value: 1 },
+    };
+    expect(validateCard(withStatic(LAND, condition))).toEqual([]);
+  });
+
+  test('a count of the counters on every kind of permanent but this one is not', () => {
+    const condition = {
+      kind: 'amountIs',
+      amount: { kind: 'countersOn', of: { kind: 'target', id: 'x' }, counter: 'slumber' },
       compare: { cmp: 'atLeast', value: 1 },
     };
     expect(text(validateCard(withStatic(LAND, condition)))).toContain('reads no characteristic');

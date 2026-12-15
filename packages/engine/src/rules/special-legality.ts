@@ -22,7 +22,7 @@ import { castAs, reduceGeneric } from './cast-cost';
 import { castForbiddenByOpponentsPermanent } from './cast-restrictions';
 import { controllerOf } from './control';
 import { derive } from './derive';
-import { plotReductionSources } from './derive-statics';
+import { foretellFreeSources, plotReductionSources } from './derive-statics';
 import { faceOf, hasSorceryTiming, timingAllows } from './legality';
 import { planFor } from './mana-engine';
 import { splitSecondOnStack } from './split-second';
@@ -66,9 +66,22 @@ function couldBeginToCast(state: GameState, seat: SeatId, obj: GameObject): bool
   return timingAllows(state, seat, spell);
 }
 
-/** Whether `seat` can pay the mana of a special action now (the planner of every payment). */
-function canPay(state: GameState, seat: SeatId, symbols: readonly string[]): boolean {
-  return symbols.length === 0 || planFor(state, seat, symbols, { ability: true }) !== null;
+/** Whether `seat` can pay the mana of a special action now (the planner of every payment). `foretell`: the cost of foretelling a card, which mana restricted to foretelling may pay (CR 106.6). */
+function canPay(
+  state: GameState,
+  seat: SeatId,
+  symbols: readonly string[],
+  foretell = false,
+): boolean {
+  return (
+    symbols.length === 0 ||
+    planFor(
+      state,
+      seat,
+      symbols,
+      foretell ? { ability: true, foretell: true } : { ability: true },
+    ) !== null
+  );
 }
 
 /** The mana of the suspend action of this card (CR 702.62a), or null when it has no suspend. */
@@ -92,13 +105,23 @@ export function suspendableObjects(state: GameState, seat: SeatId): ObjectId[] {
   );
 }
 
-/** CR 702.143a, 116.2h: whether `seat` may foretell `obj` now: it is their turn and they can pay {2}. */
+/**
+ * The mana of the special action of foretelling a card for `seat` now (CR 702.143a, 116.2h): {2}, or nothing for the first card they foretell this turn when a permanent they control says
+ * it costs {0} (Ranar the Ever-Watchful, CR 118.9: a replaced cost, so nothing that raises it applies).
+ */
+export function foretellActionCost(state: GameState, seat: SeatId): readonly string[] {
+  const first = !(state.turnLog.foretold ?? []).includes(seat);
+  if (first && foretellFreeSources(state).some((o) => controllerOf(state, o) === seat)) return [];
+  return FORETELL_ACTION_COST;
+}
+
+/** CR 702.143a, 116.2h: whether `seat` may foretell `obj` now: it is their turn and they can pay the cost of the action. */
 export function canForetell(state: GameState, seat: SeatId, obj: GameObject): boolean {
   if (obj.zone !== 'hand' || obj.owner !== seat || obj.card === null) return false;
   if (state.turn.activeSeat !== seat) return false;
   if (foretellCostOf(faceOf(state, obj)) === null) return false;
   if (derive(state, castAs(obj, seat, 0)).types.includes('land')) return false;
-  return canPay(state, seat, FORETELL_ACTION_COST);
+  return canPay(state, seat, foretellActionCost(state, seat), true);
 }
 
 /** The cards in the hand of `seat` it may foretell now, in hand order. */

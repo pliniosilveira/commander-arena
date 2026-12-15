@@ -332,6 +332,7 @@ const ALTERNATIVE_KINDS: readonly AlternativeCost['kind'][] = [
   'mutate',
   'spectacle',
   'freerunning',
+  'prowl',
   'escape',
   'harmonize',
   'disturb',

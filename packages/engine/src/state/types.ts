@@ -368,6 +368,11 @@ export interface GameObject {
    */
   readonly assimilatedBy?: ObjectId;
   /**
+   * The permanent whose ability created this token with `createToken.linked` (CR 607.2a, 400.7: "tokens created with it", Arcane Artisan): its object id as it was, read by the
+   * `createdWithThis` reference, also after that permanent has left, or when the ability resolves after it left. It is this object's own. Absent otherwise.
+   */
+  readonly createdWith?: ObjectId;
+  /**
    * Present on a card in exile that a Hideaway ability exiled face down (CR 702.75a, D-145): the permanent whose ability exiled it, whose
    * controller may look at it for as long as that permanent is still on the battlefield as the same object. The players who have been allowed to
    * look (the one who looked as it was exiled, each controller of the permanent) are in `lookers` and may go on looking until it leaves exile
@@ -389,6 +394,13 @@ export interface GameObject {
    * object after any zone change (CR 400.7) has none. Absent otherwise.
    */
   readonly foretoldTurn?: number;
+  /**
+   * Present on a foretold card in exile that an effect gave a foretell cost (CR 702.143d: "That effect may give the card a foretell cost"): the foretell cost is the card's mana cost
+   * with `reduce` generic mana taken off ("Its foretell cost is its mana cost reduced by {2}"). Kept as the reduction, not as symbols, so that it stays right for whichever card a
+   * determinized sample puts in the slot. A card that prints a foretell cost has both: it may be cast for either (the cheaper is taken, `docs/ROADMAP.md`). It is the exile object's own
+   * (CR 400.7). Absent otherwise.
+   */
+  readonly foretellGrant?: { readonly reduce: number };
   /**
    * Present on a card in a hand that its owner revealed as they drew it for a miracle ability a permanent gave it (`grantKeywordFromManaCost`, CR 702.94a, 603.11): the generic mana
    * its miracle cost is reduced by, noted as the card is revealed because the linked triggered ability exists independently of what gave it (CR 113.7a) and names that cost. Read only
@@ -689,6 +701,11 @@ export interface StackData {
    * because the card is a new object on the stack (CR 400.7). Absent for a card with a printed miracle cost and for every other spell.
    */
   readonly miracleGrant?: { readonly reduce: number; readonly cost?: readonly string[] };
+  /**
+   * The foretell cost a card was cast for when an effect gave it one as it became foretold (`becomeForetold`, CR 702.143d): kept on the spell because the card is a new object
+   * on the stack (CR 400.7). Absent for a card with a printed foretell cost only and for every other spell.
+   */
+  readonly foretellGrant?: { readonly reduce: number };
   /**
    * Present on a spell cast for its madness cost when a permanent gave the card madness (`grantKeywordFromManaCost`, CR 702.35a): the cost is the card's mana cost, which the card lists no
    * madness cost for. Absent for a card with a printed madness cost and for every other spell.
@@ -1120,6 +1137,16 @@ export interface UncounterableSpells {
   readonly spells: ObjectFilter;
 }
 
+/** One "if a permanent would be put into a graveyard from the battlefield this turn, exile it instead" effect (`TurnState.exileInsteadOfGraveyard`). */
+export interface ExileInsteadOfGraveyard {
+  /** The controller of the effect ("you" in its filter). */
+  readonly seat: SeatId;
+  /** The spell or ability that made it: the source of the delayed abilities it creates. */
+  readonly source: ObjectId;
+  readonly what: ObjectFilter;
+  readonly returnAtNextEndStep?: true;
+}
+
 export interface TurnState {
   /** 1-based turn counter for the whole game. */
   readonly number: number;
@@ -1139,6 +1166,11 @@ export interface TurnState {
    * ("you" in its filter) and the filter of the spells; gone with the turn. Read by `canBeCountered`. Absent when none.
    */
   readonly uncounterableSpells?: readonly UncounterableSpells[];
+  /**
+   * "If a permanent you control would be put into a graveyard from the battlefield this turn, exile it instead" (CR 614.1a, 611.2a; Cosmic Intervention): each effect that resolved this turn;
+   * gone with the turn. Read by `moveObject` (`rules/turn-exile-replacement.ts`). Absent when none.
+   */
+  readonly exileInsteadOfGraveyard?: readonly ExileInsteadOfGraveyard[];
   /**
    * Phases added to this turn that have not begun yet (CR 500.8, D-151, D-187), in the order they will occur. An effect that adds a phase "after this
    * phase" puts it directly after the phase that is going on, so it goes first in this list (CR 500.8: the most recently created one occurs first);
@@ -3583,6 +3615,15 @@ export type ContinuousChange =
        * graveyard that this filter describes, whenever it is asked (`objects` is empty).
        */
       readonly spells?: ObjectFilter;
+      /**
+       * "You may cast a creature spell from that player's graveyard this turn" (`mayCastSpells.graveyardOf`, Whispersteel Dagger, CR 601.2, 108.3): with `spells`, the cards are those of
+       * this seat's graveyard (the player the trigger was about), cast by `seat`.
+       */
+      readonly graveyardOf?: SeatId;
+      /** "... and you may spend mana as though it were mana of any color to cast that spell" (`mayCastSpells.anyManaColor`, CR 609.4b): the spell cast with this permission carries `StackData.anyManaColor`. */
+      readonly anyManaColor?: true;
+      /** "You may cast a creature spell from ..." (`mayCastSpells.once`): casting a spell with this permission uses it up, as one spell is allowed. With `spells`. */
+      readonly once?: true;
       /** "You may cast target creature card in a graveyard this turn" (`mayCast.anyGraveyard`, issue 159): the named card may be in any player's graveyard. */
       readonly anyGraveyard?: true;
       /**
@@ -4122,6 +4163,11 @@ export type EffectEnd =
  * players ("whose controller was dealt combat damage by this creature this turn").
  */
 export interface TurnLog {
+  /**
+   * The seats that foretold a card this turn with the special action (CR 116.2h, 702.143a), once for each card, in order: "the first card you foretell each turn" (`firstForetellFree`)
+   * reads it. A card an effect made foretold (CR 702.143d) is not one they foretold (CR 702.143c). Absent when none.
+   */
+  readonly foretold?: readonly SeatId[];
   /**
    * The player who declares the blockers this turn (Berserker's Frenzy, `controlBlocks`, CR 509.1): they answer the declare blockers decision of every defending player, the latest effect
    * deciding. Absent unless an effect set it, so the state of a game without one hashes as before. The turn log starts afresh each turn, which ends the effect.

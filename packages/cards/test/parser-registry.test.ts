@@ -237,6 +237,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P23: Spectacle, Unearth and Escape are lines of their own.
   'keyword.spectacle': asIs,
   'keyword.freerunning': asIs,
+  'keyword.prowl': asIs,
   'keyword.unearth': asIs,
   // Stage P40: Encore is a line of its own, like Unearth.
   'keyword.encore': asIs,
@@ -296,6 +297,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Littjara Mirrorlake (CR 707.9b, 614.1c): a token copy that enters with an additional +1/+1 counter.
   'token.copy-enters-counter': spell((e) => `Create ${e}.`),
   'token.copy-that-creature': permanent((e) => `Whenever another creature enters, create ${e}.`),
+  'token.copy-that-card': permanent((e) => `Whenever another creature enters, create ${e}.`),
   // Mishra deck, group C (Mirrorworks, Mishra, Eminent One).
   'token.copy-that-artifact': permanent((e) => `Whenever another artifact enters, create ${e}.`),
   'token.copy-except-name-additive': permanent(
@@ -708,6 +710,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.opponents-at-least': permanent((e) => `~ enters tapped unless ${e}.`),
   // An intervening "if" (CR 603.4): the condition follows the trigger, after "if".
   'condition.control-none': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
+  'condition.prowl-cost-paid': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
+  'amount.damage-dealt-to-opponents-this-turn': permanent(
+    (e) =>
+      `At the beginning of your end step, choose target creature card in your graveyard. If that card's mana value is less than or equal to ${e}, return it to the battlefield.`,
+  ),
   'condition.madness-cost-paid': spell((e) => `Draw a card. If ${e}, you gain 1 life.`),
   'condition.kicked': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   // Stage P23: "unless it escaped" ends the sacrifice of a permanent in its own enters trigger.
@@ -1649,6 +1656,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'modal.spree': spell((e) => `${e}\n• {1} — Draw a card.\n• {2} — You gain 1 life.`),
   // Issue 144: a test of the turn before an instruction, and the doubling of the other creatures of the chosen type.
   'condition.your-combat-phase': spell((e) => `If ${e}, draw a card.`),
+  // Fated Return: "If it's your turn, scry 2." before an instruction.
+  'condition.your-turn': spell((e) => `Draw a card. If ${e}, scry 2.`),
   'condition.a-combat-phase': spell((e) => `If ${e}, draw a card.`),
   'static.triggers-additional-time-another': asIs,
   // Stage P37 (D-180): the Korvold deck's triggers and small statics. The statics are lines of their own; the trigger follows "When"; the
@@ -1666,6 +1675,19 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.paired': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   'noun.paired-creatures': permanent(
     (e) => `As long as ~ is paired with another creature, ${e} has flying.`,
+  ),
+  // Anowon, the Ruin Thief (CR 120.3, 603.2c, 701.17a): the mill of the combat damage trigger, and what it milled.
+  'amount.for-each-damage-dealt-to-them': permanent(
+    (e) =>
+      `Whenever one or more Rogues you control deal combat damage to a player, that player mills a card ${e}.`,
+  ),
+  'condition.that-player-mills-this-way': permanent(
+    (e) =>
+      `Whenever one or more Rogues you control deal combat damage to a player, that player mills three cards. If ${e}, you draw a card.`,
+  ),
+  // Whispersteel Dagger (CR 601.2, 609.4b): a permission in a combat damage trigger, about the player damaged.
+  'effect.cast-spell-from-that-players-graveyard-any-color': permanent(
+    (e) => `Whenever equipped creature deals combat damage to a player, ${e}.`,
   ),
   'condition.milled-this-way': spell(
     (e) => `Mill three cards. If ${e}, each opponent loses 2 life.`,
@@ -1686,6 +1708,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Issue 115 (Mutated Cultist): the target of a removal of every counter.
   'noun.permanent-or-opponent': spell((e) => `Remove all counters from ${e}.`),
   'noun.each-permanent-of-player': spell((e) => `~ deals 1 damage to target player and ${e}.`),
+  // Niko Defies Destiny (CR 702.143c): the foretold cards the controller owns in exile.
+  'amount.for-each-foretold': spell((e) => `You gain 2 life ${e}.`),
+  // Ranar the Ever-Watchful (CR 702.143a, 116.2h).
+  'static.first-foretell-free': asIs,
   'amount.for-each-card-type': spell((e) => `Target creature gets +1/+1 until end of turn ${e}.`),
   // Eris (issue 121): the count of distinct mana values among the cards of a zone.
   'amount.for-each-different-mana-value': spell(
@@ -2498,6 +2524,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.self-put-into-graveyard': whenever,
   'trigger.put-with-self-dies': whenever,
   'trigger.cards-exiled-library-graveyard': whenever,
+  'trigger.exiled-hand-or-by-you': whenever,
   'trigger.cast-nth': whenever,
   // CR 603.2: a spell cast in a named turn, and two events of one sentence.
   'trigger.cast-during-your-turn': whenever,

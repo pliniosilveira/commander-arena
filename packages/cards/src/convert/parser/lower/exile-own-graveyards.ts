@@ -64,6 +64,9 @@ export const PUT_EXILED_CARDS_THIS_WAY: Lowering<IrClause, Effects> = {
  * "Target player exiles a card from their graveyard" (Relic of Progenitus; CR 701.13, 101.4): the engine's `exileOwnGraveyardCard` of the players the subject names (a chosen
  * player, each opponent, ...), each choosing a card of their own graveyard as it resolves.
  */
+/** What `ctx.exiledRef` holds after a player exiled a card from their hand: the card is what "that card" names (no target of the text names it). */
+const OWN_HAND_EXILE = 'own-hand-exile';
+
 export const EXILE_OWN_GRAVEYARD_CARD: Lowering<IrClause, Effects> = {
   head: 'exileOwnGraveyardCard',
   id: 'lower.exile-own-graveyard-card',
@@ -76,6 +79,30 @@ export const EXILE_OWN_GRAVEYARD_CARD: Lowering<IrClause, Effects> = {
     return {
       ok: true,
       value: [{ kind: 'exileOwnGraveyardCard', players: players.value }],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
+ * "Target player draws a card, then exiles a card from their hand" (Arcane Artisan; CR 701.13, 402.1, 101.4): the engine's `exileOwnHandCard` of the players the subject names, each
+ * choosing a card of their own hand as it resolves. The card exiled is "that card" of the instructions after it, which the engine names `moved`.
+ */
+export const EXILE_OWN_HAND_CARD: Lowering<IrClause, Effects> = {
+  head: 'exileOwnHandCard',
+  id: 'lower.exile-own-hand-card',
+  needs: ['effect:exileOwnHandCard'],
+  lower(clause, ctx) {
+    const who = arg(clause, 'player');
+    if (who?.kind !== 'noun') return failure(clause);
+    const players = playerSelectorOf(who, ctx);
+    if (!players.ok) return players;
+    // "If a creature card is exiled this way" and "a copy of that card" read the card this instruction exiled, as they read the one an exile of the text names.
+    ctx.exiledRef = OWN_HAND_EXILE;
+    ctx.chosenExiled = true;
+    return {
+      ok: true,
+      value: [{ kind: 'exileOwnHandCard', players: players.value }],
       rule: clause.rule,
     };
   },
@@ -138,6 +165,7 @@ export const PLAYER_RETURNS_OWN_CARD: Lowering<IrClause, Effects> = {
 export const EXILE_OWN_GRAVEYARD_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   EXILE_OWN_GRAVEYARD_CARDS,
   EXILE_OWN_GRAVEYARD_CARD,
+  EXILE_OWN_HAND_CARD,
   PUT_EXILED_CARDS_THIS_WAY,
   PLAYER_RETURNS_OWN_CARD,
 ];

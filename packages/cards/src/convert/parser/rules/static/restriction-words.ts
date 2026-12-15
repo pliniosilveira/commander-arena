@@ -271,6 +271,8 @@ export function restrictionPhrase(subject: RestrictionSubject): Parser<IrStaticE
       phrase("can['’]t be copied", 'cantBeCopied'),
       // CR 509.1c (Nacatl War-Pride): "~ must be blocked by exactly one creature if able", said of `~` itself.
       phrase('must be blocked by exactly one creature if able', 'mustBeBlockedByExactlyOne'),
+      // CR 509.1c (Canopy Stalker): "~ must be blocked if able", said of `~` itself; the defending player must block it when any creature can.
+      phrase('must be blocked if able', 'mustBeBlocked'),
     );
   }
   if (subject === 'attached') {
