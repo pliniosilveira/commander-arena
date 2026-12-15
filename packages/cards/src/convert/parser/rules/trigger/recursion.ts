@@ -100,8 +100,13 @@ export const TRIGGER_LEAVES_TO = defineRule<IrTrigger>({
     // Shard of the Void Dragon (CR 700.4): "is put into a graveyard from the battlefield" is "dies", said of any permanent.
     'an artifact is put into a graveyard from the battlefield or is put into exile from the battlefield',
     '~ is put into a graveyard from the battlefield or is put into exile from the battlefield',
+    // Soulherder (CR 603.6c, 406.1): whoever exiles it, a creature leaving the battlefield for exile.
+    'a creature is exiled from the battlefield',
+    'another creature you control is exiled from the battlefield',
   ],
   rejects: [
+    'a creature is exiled',
+    'a creature is exiled from a graveyard',
     '~ dies',
     '~ is put into exile',
     '~ dies or is put into exile',
@@ -141,6 +146,10 @@ export const TRIGGER_LEAVES_TO = defineRule<IrTrigger>({
           pattern(new RegExp(` is put into exile from the battlefield${NOT_IN_WORD}`, 'iu')),
           () => ['exile'],
         ),
+        // Soulherder: "a creature is exiled from the battlefield" says the same.
+        map(pattern(new RegExp(` is exiled from the battlefield${NOT_IN_WORD}`, 'iu')), () => [
+          'exile',
+        ]),
       ),
     )(ctx, pos);
     if (!r.ok) return r;

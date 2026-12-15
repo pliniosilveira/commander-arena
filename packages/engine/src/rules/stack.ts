@@ -787,7 +787,17 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
     ) {
       state = { ...state, resolution: afterInstruction(state.resolution, head) };
     }
-    events.push(...out.events);
+    // CR 406.1, 603.2c: a permanent a spell or ability exiled from the battlefield is exiled by the controller of that spell or ability (what "a spell or ability you control exiles" reads).
+    events.push(
+      ...out.events.map((e) =>
+        e.kind === 'zoneChanged' &&
+        e.fromZone === 'battlefield' &&
+        e.toZone === 'exile' &&
+        e.component !== true
+          ? { ...e, causedBy: res.controller }
+          : e,
+      ),
+    );
   }
   throw new Error('Resolution did not finish');
 }

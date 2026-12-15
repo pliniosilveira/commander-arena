@@ -10022,6 +10022,18 @@ export type Trigger =
    */
   | { readonly kind: 'exiledFromLibraryOrGraveyard'; readonly who: 'you' }
   /**
+   * "Whenever one or more cards are put into exile from your hand or a spell or ability you control exiles one or more permanents from the battlefield" (Hero of Bretagard, Ranar the
+   * Ever-Watchful; CR 603.2c, 400.7, 406.1): a batch trigger on the two things at once. `fromYourHand`: a card put into exile from the controller's hand, by anything; `permanentsByYou`: a
+   * permanent a spell or ability the controller controls exiled from the battlefield (any permanent, token or not, whoever controlled it; not an exile that is a cost or a rule). At least
+   * one is set. The ability triggers once for the events it looks at, however many cards and permanents they were (the official ruling of both cards); `triggerCards` are the exile objects they
+   * became and "that many" (`triggerDamage`) is how many. It does not look back in time: a permanent that left with the others is not there to trigger it.
+   */
+  | {
+      readonly kind: 'exiledBatch';
+      readonly fromYourHand?: true;
+      readonly permanentsByYou?: true;
+    }
+  /**
    * "Whenever one or more artifact creatures you control deal combat damage to a player" (CR 510.2, 603.2c, D-139): a batch trigger. All
    * combat damage in a step is dealt at once, and the ability triggers once for each player damaged in it, however many of the sources
    * `what` names damaged that player (`atLeast` is the fewest sources: "two or more creatures ..."; one when left out). The sources are

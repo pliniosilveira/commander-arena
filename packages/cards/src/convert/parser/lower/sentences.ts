@@ -4730,6 +4730,15 @@ function thisWaysAreSupported(
           if (before.some((earlier) => earlier.verb === 'sacrifice')) return sentence;
           continue;
         }
+        // Hero of Bretagard (CR 603.2c): in the first instruction of an `exiledBatch` trigger "that many" is how many cards and permanents the batch exiled (`triggerDamage`, read by `lowerAmount`).
+        if (
+          amount.thatMany === true &&
+          ctx.exiledBatchTrigger &&
+          before.length === 0 &&
+          clause === sentence.clauses[0]
+        ) {
+          continue;
+        }
         // Hunter's Insight (CR 510.2): in the first instruction of the delayed ability "that many" is the damage dealt; `lowerCombatDamageThatCreatureTurn` rewrites it and refuses any left.
         if (
           amount.thatMany === true &&
