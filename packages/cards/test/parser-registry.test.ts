@@ -237,6 +237,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Stage P23: Spectacle, Unearth and Escape are lines of their own.
   'keyword.spectacle': asIs,
   'keyword.freerunning': asIs,
+  'keyword.prowl': asIs,
   'keyword.unearth': asIs,
   // Stage P40: Encore is a line of its own, like Unearth.
   'keyword.encore': asIs,
@@ -705,6 +706,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.opponents-at-least': permanent((e) => `~ enters tapped unless ${e}.`),
   // An intervening "if" (CR 603.4): the condition follows the trigger, after "if".
   'condition.control-none': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
+  'condition.prowl-cost-paid': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
+  'amount.damage-dealt-to-opponents-this-turn': permanent(
+    (e) =>
+      `At the beginning of your end step, choose target creature card in your graveyard. If that card's mana value is less than or equal to ${e}, return it to the battlefield.`,
+  ),
   'condition.madness-cost-paid': spell((e) => `Draw a card. If ${e}, you gain 1 life.`),
   'condition.kicked': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   // Stage P23: "unless it escaped" ends the sacrifice of a permanent in its own enters trigger.

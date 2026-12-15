@@ -7,6 +7,7 @@ import { overloadedText } from '../ast/overload';
 import type { AlternativeCost, Cost, ObjectFilter } from '../ast/types';
 import type { CardFace } from '../cards/definition';
 import type { CardType } from '../characteristics';
+import { CREATURE_TYPES } from '../data/creature-types';
 import type { ObjectId, SeatId } from '../ids';
 import { definitionOf, getObject, getSeat, opponentsOf, zoneList } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
@@ -34,6 +35,7 @@ import {
   castForbiddenByOwnAbility,
   leastAllowedX,
 } from './cast-restrictions';
+import { sameCreatureType } from './chosen';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
 import { derive } from './derive';
@@ -848,6 +850,26 @@ export function dealtCombatDamageWithAssassinOrCommander(state: GameState, seat:
   });
 }
 
+/**
+ * CR 702.76a (Prowl, Enigma Thief; rule number not checked against the rules text): whether `seat` dealt combat damage to a player this turn with a creature that shares a creature type with
+ * the spell (`TurnLog.combatDamaged`, kept as the damage is dealt, so a creature that has left, changed controller or lost the type still counts: the log has the types it had). A changeling
+ * has every creature type as the layers derive it, so it matches on both sides. `spell` is the spell as it would be cast (its creature types, with a Kindred type too).
+ */
+export function dealtCombatDamageSharingType(
+  state: GameState,
+  seat: SeatId,
+  spell: GameObject,
+): boolean {
+  const spellTypes = derive(state, spell).subtypes.filter((s) => CREATURE_TYPES.includes(s));
+  if (spellTypes.length === 0) return false;
+  return state.turnLog.combatDamaged.some(
+    (hit) =>
+      hit.controller === seat &&
+      hit.types.includes('creature') &&
+      hit.subtypes.some((s) => spellTypes.some((t) => sameCreatureType(s, t))),
+  );
+}
+
 export function opponentLostLifeThisTurn(state: GameState, seat: SeatId): boolean {
   return opponentsOf(state, seat).some((id) => getSeat(state, id).lifeLostThisTurn > 0);
 }
@@ -900,6 +922,9 @@ export function alternativeCostAllowed(
   if (kind === 'spectacle' && !opponentLostLifeThisTurn(state, seat)) return false;
   // CR 702.173a (Freerunning): "if you dealt combat damage to a player this turn with an Assassin or commander", read as the spell is cast, for the one casting it.
   if (kind === 'freerunning' && !dealtCombatDamageWithAssassinOrCommander(state, seat))
+    return false;
+  // CR 702.76a (Prowl): "if you dealt combat damage to a player this turn with a creature of a type the spell has", read as the spell is cast, for the one casting it.
+  if (kind === 'prowl' && !dealtCombatDamageSharingType(state, seat, castAs(obj, seat, face)))
     return false;
   return (
     alt.condition === undefined ||

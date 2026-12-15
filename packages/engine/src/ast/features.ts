@@ -3059,6 +3059,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'mutate',
     'spectacle',
     'freerunning',
+    'prowl',
     'escape',
     // CR 702.180: Harmonize.
     'harmonize',
@@ -5173,6 +5174,7 @@ export const CAST_ALTERNATIVE_KINDS = [
   'mutate',
   'spectacle',
   'freerunning',
+  'prowl',
   'escape',
   'harmonize',
   'disturb',

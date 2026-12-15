@@ -187,6 +187,7 @@ export function isNamedAlternative(
     alternative === 'mutate' ||
     alternative === 'spectacle' ||
     alternative === 'freerunning' ||
+    alternative === 'prowl' ||
     alternative === 'escape' ||
     alternative === 'harmonize' ||
     alternative === 'disturb' ||

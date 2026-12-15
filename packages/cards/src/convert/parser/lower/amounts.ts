@@ -615,6 +615,16 @@ export function lowerAmount(
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'experienceCounters' }, rule };
     }
+    case 'damageDealtToOpponentsThisTurn': {
+      // CR 120.3, 102.2, 101.4 (Notorious Throng): the damage dealt to each opponent of the controller so far this turn, added up, read as the instruction runs.
+      const blocked = needs('damageDealtToThisTurn');
+      if (blocked !== null) return blocked;
+      return {
+        ok: true,
+        value: { kind: 'damageDealtToThisTurn', player: { kind: 'eachOpponent' } },
+        rule,
+      };
+    }
     case 'radCounters': {
       // CR 122.1i, 728.1 (Mariposa Military Base, Vault 12: The Necropolis): the rad counters of the controller or of every player, read as the instruction runs or as the cost is determined.
       const blocked = needs('radCounters');

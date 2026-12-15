@@ -490,7 +490,7 @@ export type Amount =
   | { readonly kind: 'cardsInLibraryOf'; readonly player: PlayerSelector }
   /**
    * "Draw cards equal to the damage dealt to target opponent this turn" (Knollspine Dragon; CR 120.3, 608.2c): all the damage dealt to the player the selector names so far this
-   * turn, by every source and of every kind (`TurnLog.damageTaken`), whether or not it changed their life total; damage that was prevented was not dealt. Read as the amount is read. One player.
+   * turn, by every source and of every kind (`TurnLog.damageTaken`), whether or not it changed their life total; damage that was prevented was not dealt. Read as the amount is read. Several players (`eachOpponent`, "the damage dealt to your opponents this turn"): the total of their damage.
    */
   | { readonly kind: 'damageDealtToThisTurn'; readonly player: PlayerSelector }
   /**
@@ -3271,6 +3271,8 @@ export type NamedAlternativeKind =
   | 'bestow'
   | 'spectacle'
   | 'freerunning'
+  // CR 702.76a (Prowl; rule number not checked against the rules text): the `cost` (mana only, no X) is paid instead of the mana cost of a spell that shares a creature type with a creature its caster controlled as it dealt combat damage to a player this turn.
+  | 'prowl'
   | 'escape'
   | 'harmonize'
   // CR 702.146a (Disturb): the card is cast transformed from its owner's graveyard; the cost is read from the front face (the cast face is the back face).
@@ -3300,7 +3302,7 @@ export type NamedAlternativeKind =
  * cast). Each is the new object's own: any zone change makes a new object without it (CR 400.7).
  */
 export type PermanentAlternativeKind =
-  | Extract<NamedAlternativeKind, 'evoke' | 'dash' | 'escape' | 'bestow' | 'impending' | 'blitz'>
+  | Extract<NamedAlternativeKind, 'evoke' | 'dash' | 'escape' | 'bestow' | 'impending' | 'blitz' | 'prowl'>
   | 'unearth'
   | 'suspend';
 
@@ -3336,6 +3338,9 @@ export type PermanentAlternativeKind =
  *   card is read as well.
  * - `freerunning` (CR 702.173a, 118.9, 601.2b, Petty Larceny): the `cost` is paid instead of the mana cost of a spell, but only if the caster dealt combat damage to a player this turn
  *   with an Assassin or a commander they controlled. The engine reads that condition itself (`TurnLog.combatDamaged`, at the first casting step), so the card lists only the cost.
+ * - `prowl` (CR 702.76a, not checked against the rules text; Enigma Thief): the `cost` is paid instead of the mana cost of a spell, but only if the caster dealt combat damage to a player this turn with a
+ *   creature that has a creature type the spell has (a changeling has every one). The engine reads that condition itself (`TurnLog.combatDamaged`, at the first casting step), so the card lists only the
+ *   cost; the permanent or spell remembers it (`GameObject.alt`, `StackData.alt`), which `castForAlternative` `prowl` reads ("if its prowl cost was paid").
  * - `escape` (D-124, CR 702.138): the card is cast from its owner's graveyard (the only alternative that is
  *   cast from there besides flashback), paying `cost` (mana only) instead of the mana cost and exiling `exile`
  *   other cards from that graveyard as part of the cost; the caster chooses them (`chooseCards`, purpose
@@ -11452,7 +11457,7 @@ export type Condition =
    * "You may pay {1}{B} rather than pay this spell's mana cost"). Read from the spell, or from its last-known information once it has left (CR 113.7a); a copy of the spell was cast the
    * same way (CR 707.10c). Only on a face that lists that alternative cost.
    */
-  | { readonly kind: 'castForAlternative'; readonly alternative: 'payMana' | 'madness' }
+  | { readonly kind: 'castForAlternative'; readonly alternative: 'payMana' | 'madness' | 'prowl' }
   /**
    * "If this spell was foretold" (CR 702.143a, 702.143c: a spell is foretold when it is cast from exile for its foretell cost): the spell that is resolving was cast for its
    * foretell cost. Read from the spell, or from its last-known information once it has left (CR 113.7a). Only on a face that lists a foretell cost.
