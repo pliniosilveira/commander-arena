@@ -850,6 +850,9 @@ export function evaluateCondition(
     case 'sacrificedThisTurn':
       // CR 701.21a (Evendo Brushrazer): the controller sacrificed a permanent like this one this turn.
       return sacrificedThisTurnHolds(state, ctx.controller, condition);
+    case 'youWereAttackedThisCombat':
+      // CR 508.1, 508.6 (Heavy Fog): a creature was declared attacking the controller as a player in the combat phase in progress.
+      return (state.combatAttacks?.attacks ?? []).some((a) => a.player === ctx.controller);
     case 'beforeBlockers':
       // CR 500.1, 506.1, 509.1 (Berserker's Frenzy): "before combat or during combat before blockers are declared": every step ahead of the declare blockers step of the turn's combat.
       return (
