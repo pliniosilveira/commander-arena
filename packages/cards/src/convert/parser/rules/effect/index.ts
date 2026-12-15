@@ -286,6 +286,7 @@ import { LAND_CREATURE_KEYWORDS_EFFECT_RULES } from './land-creature-keywords';
 import { LAND_CREATURE_UNBLOCKABLE_EFFECT_RULES } from './land-creature-unblockable';
 import { LANDING_PARTY_EFFECT_RULES } from './landing-party';
 import { LANDING_PARTY_D_EFFECT_RULES } from './landing-party-d';
+import { LAZAV_EFFECT_RULES } from './lazav';
 import { LEAD_BASE_PT_EFFECT_RULES } from './lead-base-pt';
 import { LEAD_BASE_PT_GAINS_EFFECT_RULES } from './lead-base-pt-gains';
 import { LEAD_GAIN_NEXT_TURN_EFFECT_RULES } from './lead-gain-next-turn';
@@ -2198,6 +2199,8 @@ export const EFFECT_RULES = [
   ...WILD_RICOCHET_EFFECT_RULES,
   // Kimahri, Valiant Guardian (CR 707.9b): "have ~ become a copy of that creature, except its name is ~ and it has vigilance and this ability".
   ...KIMAHRI_EFFECT_RULES,
+  // Lazav, Dimir Mastermind (CR 707.9b): "have ~ become a copy of that card, except its name is ~, it's legendary in addition to its other types, and it has hexproof and this ability".
+  ...LAZAV_EFFECT_RULES,
   ...IRMA_EFFECT_RULES,
   // Prismari deck, group 2 (issue 87, D-647 and later): "for each opponent, create ... tokens that attack that opponent ...", "add ... Until end of turn, you don't lose this mana ...",
   // "exile ~ with three time counters on it" and "exile up to one target ... card from your graveyard and copy it. You may cast the copy ..." start like the plain "for each", add and exile
