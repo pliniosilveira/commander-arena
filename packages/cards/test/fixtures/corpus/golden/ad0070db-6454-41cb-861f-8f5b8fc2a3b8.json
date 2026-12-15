@@ -1,17 +1,8 @@
 {
   "name": "Ghostly Flicker",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "Exile two target artifacts, creatures, and/or lands you control, then return those cards to the battlefield under your control.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "effect.return"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "42e0c7ab"
+  "ast": "145f9d73"
 }

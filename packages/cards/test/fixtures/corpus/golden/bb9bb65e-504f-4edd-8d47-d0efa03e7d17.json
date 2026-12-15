@@ -1,17 +1,8 @@
 {
   "name": "Spectral Deluge",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "Return each creature your opponents control with toughness X or less to its owner's hand, where X is the number of Islands you control.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "noun.each-permanent"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "b6adde63"
+  "ast": "155a52be"
 }

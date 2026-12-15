@@ -1,25 +1,8 @@
 {
   "name": "Arcane Artisan",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "{2}{U}, {T}: Target player draws a card, then exiles a card from their hand. If a creature card is exiled this way, that player creates a token that's a copy of that card.",
-      "reason": "unrecognised",
-      "slot": "effect",
-      "closestRule": "ability.activated"
-    },
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "When ~ leaves the battlefield, exile all tokens created with it at the beginning of the next end step.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "noun.all-tokens"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "c9ddf896"
+  "ast": "5015a633"
 }
