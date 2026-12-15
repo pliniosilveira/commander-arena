@@ -215,6 +215,10 @@ export function lowerAmount(
       if (blocked !== null) return blocked;
       const of = statSource(amount.of, ctx, amount.span, rule);
       if (!of.ok) return of;
+      // "if it has eight or more night counters on it, remove all of them": the counters of this kind on this object are what "them" names.
+      if (amount.counter !== undefined && amount.kinds !== true) {
+        ctx.countedCounters = { of: of.value, counter: amount.counter };
+      }
       return {
         ok: true,
         value: {
