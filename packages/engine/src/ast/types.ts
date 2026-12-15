@@ -8781,7 +8781,15 @@ export type Effect =
        * (`tapped` says how it enters); a "no", or a condition that does not hold, leaves the card to `destinations`, which is the one `hand` of the card (`max` 1, no `sharedLandType`,
        * `zones`, `maxAmount`, `totalManaValue` or `anyNumber`, `reveal` and `shuffle` as the text says).
        */
-      readonly mayPut?: { readonly condition: Condition; readonly tapped?: true };
+      readonly mayPut?: {
+        readonly condition: Condition;
+        readonly tapped?: true;
+        /**
+         * "If an opponent controls more lands than you, put it onto the battlefield tapped. Otherwise, put it into your hand" (CR 701.23, 608.2c; Stoic Farmer): the card is not a choice;
+         * when `condition` holds it goes onto the battlefield (`tapped` says how it enters), otherwise to the hand, and nobody is asked.
+         */
+        readonly mandatory?: true;
+      };
       /**
        * "Choose a land you control. Then search your library for up to two basic land cards which have the same name as the chosen land" (Canoptek Wraith, CR 201.2, 701.23, 608.2c): the
        * cards found have the same name as the object this reference names (as it is or as it last was), read as the search begins; `filter` is the rest of the description. A

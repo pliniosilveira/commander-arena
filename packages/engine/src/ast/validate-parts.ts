@@ -8361,7 +8361,7 @@ function checkSearch(
   }
   // CR 608.2c, 608.2d: "If <condition>, you may put that card onto the battlefield. If you don't, put it into your hand": one card found by you, which goes into the hand unless it is put.
   if (e.mayPut !== undefined) {
-    const put = e.mayPut as { condition?: Condition; tapped?: unknown };
+    const put = e.mayPut as { condition?: Condition; tapped?: unknown; mandatory?: unknown };
     if (put.condition === undefined || typeof put.condition !== 'object') {
       issue(out, `${path}.mayPut.condition`, 'mayPut needs a condition');
     } else {
@@ -8369,6 +8369,9 @@ function checkSearch(
     }
     if (put.tapped !== undefined && put.tapped !== true) {
       issue(out, `${path}.mayPut.tapped`, 'tapped must be true when present');
+    }
+    if (put.mandatory !== undefined && put.mandatory !== true) {
+      issue(out, `${path}.mayPut.mandatory`, 'mandatory must be true when present');
     }
     const only = e.destinations?.length === 1 ? e.destinations[0] : undefined;
     if (
