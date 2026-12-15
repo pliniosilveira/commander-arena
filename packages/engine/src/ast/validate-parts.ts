@@ -364,6 +364,26 @@ export function checkFilter(
       issue(out, `${path}.power`, 'powerLessThan replaces power: set one of them');
     }
   }
+  // CR 208.1, 107.3c, 608.2c (Scourge of Fleets): "with toughness X or less, where X is ..." is read once as an `each` selector selects (`where.toughnessLimitOk`): a number, or a count of the game.
+  if (f.toughnessAtMost !== undefined) {
+    const a = f.toughnessAtMost as { kind?: string };
+    if (ownerScope === undefined || where.toughnessLimitOk !== true) {
+      issue(
+        out,
+        `${path}.toughnessAtMost`,
+        "toughnessAtMost is only read in the 'each' selector of an effect",
+      );
+    } else if (!(typeof a === 'number' || (a?.kind === 'countOf' && countReadsOnlyTheGame(a)))) {
+      issue(
+        out,
+        `${path}.toughnessAtMost`,
+        'the limit is a number or a count of the objects a filter names (no target, no X)',
+      );
+    }
+    if (f.toughness !== undefined) {
+      issue(out, `${path}.toughness`, 'toughnessAtMost replaces toughness: set one of them');
+    }
+  }
   // CR 208.1, 608.2c (Expel the Interlopers): "with power greater than or equal to the chosen number" reads the number an earlier `chooseNumber` of the same sequence chose.
   if (f.powerAtLeastChosenNumber !== undefined) {
     if (f.powerAtLeastChosenNumber !== true) {
@@ -1356,6 +1376,8 @@ interface FilterWhere {
   readonly afterSacrifice?: boolean;
   /** CR 208.1, 608.2c (Kamiz, Obscura Oculus): the filter of a `chooseObjects`, which reads `powerLessThan` as it runs. */
   readonly powerLessThanOk?: boolean;
+  /** CR 208.1, 608.2c (Scourge of Fleets): the filter of an `each` selector, which reads `toughnessAtMost` as it selects. */
+  readonly toughnessLimitOk?: boolean;
   /** CR 603.10a (Cass, Hand of Vengeance): what the trigger of the ability is about, for `attachedTo` `triggerSubject` in a choice of the effect. */
   readonly triggerSubject?: 'permanent' | 'stack';
 }
@@ -2655,7 +2677,10 @@ export function checkObjectSelector(
 ): void {
   if (kindOf(sel) === 'each') {
     const each = sel as Extract<ObjectSelector, { kind: 'each' }>;
-    checkFilter(each.filter, `${path}.filter`, out, scope, undefined, { powerLessThanOk: true });
+    checkFilter(each.filter, `${path}.filter`, out, scope, undefined, {
+      powerLessThanOk: true,
+      toughnessLimitOk: true,
+    });
     // D-151: "each other creature" besides the one an effect names.
     // D-650: "each other creature that's attacking ..." of an Aura's attack trigger: besides the creature the trigger is about.
     if (each.except?.kind === 'triggerSubject') {
