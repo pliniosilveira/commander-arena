@@ -1595,6 +1595,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `When ~ enters, it deals damage equal to its power to ${e}, where X is the number of times it was kicked.`,
   ),
+  // Jaya's Immolating Inferno (issue 193): the recipients of damage "to each of up to three targets".
+  'noun.each-of-up-to-n-targets': spell((e) => `~ deals 2 damage to ${e}.`),
   'noun.up-to-n-targets-bare': spell((e) => `~ deals 8 damage divided as you choose among ${e}.`),
   'condition.that-spells-stat': permanent(
     (e) => `Whenever you cast a creature spell, if ${e}, you gain 1 life.`,

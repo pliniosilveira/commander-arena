@@ -2396,6 +2396,7 @@ describe('unmatched abilities', () => {
       'noun.one-two-or-three-targets-bare',
       'noun.up-to-n-targets-bare',
       'noun.each-of-up-to-x-targets',
+      'noun.each-of-up-to-n-targets',
       'noun.all-tokens',
       'noun.all-subtype-tokens',
       'noun.that-object',
