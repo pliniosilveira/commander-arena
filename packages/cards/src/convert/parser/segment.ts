@@ -838,6 +838,8 @@ const CHOOSE_UP_TO_CREATURES = /^choose up to (?:one|two|three|four|five) creatu
 const DESTROY_THE_REST = /^destroy the rest\.$/i;
 /** "Whenever you attack, choose odd or even. Creatures with mana value of that quality can't block this turn." (Twins of Discord, issue 115): kept together for `effect.choose-parity-cant-block`. */
 const TRIGGER_CHOOSE_ODD_OR_EVEN = /^whenever [^,.]*, choose odd or even\.$/i;
+/** "Choose odd or even. Exile each creature with mana value of the chosen quality." (Extinction Event): kept together for `effect.choose-parity-exile`. */
+const EXILE_CHOSEN_PARITY = /^exile each creature with mana value of the chosen quality\.$/i;
 const CHOSEN_PARITY_CANT_BLOCK =
   /^creatures with mana value of that quality can['’]t block this turn\.$/i;
 
@@ -2890,6 +2892,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, RETURN_TO_BATTLEFIELD_SENTENCE) && said(b, IF_X_THOSE_ARE_CREATURES_SENTENCE)) ||
         (said(a, SHARE_KEYWORD_SENTENCE) && said(b, THE_SAME_IS_TRUE_SENTENCE)) ||
         (said(a, CHOOSE_ODD_OR_EVEN) && said(b, RETURN_CHOSEN_PARITY)) ||
+        (said(a, CHOOSE_ODD_OR_EVEN) && said(b, EXILE_CHOSEN_PARITY)) ||
         (said(a, CHOOSE_UP_TO_CREATURES) && said(b, DESTROY_THE_REST)) ||
         ((said(a, CHOOSE_ODD_OR_EVEN) || said(a, TRIGGER_CHOOSE_ODD_OR_EVEN)) &&
           said(b, CHOSEN_PARITY_CANT_BLOCK)) ||

@@ -1,0 +1,129 @@
+// The Odds and Ends Secret Lair Commander deck (issue 249): the REAL Oracle text of the cards below (the corpus's golden.jsonl) goes through the grammar with no override, is defined
+// in an engine scenario and is played through applyAction, so the nodes the parser writes for the real text are what the engine runs.
+// Pins: CR 608.2d (a choice as it resolves), CR 202.3 (mana value, odd or even; zero is even), CR 406.3 (exile).
+import { readFileSync } from 'node:fs';
+import { type CardDefinition, validateCard } from '@commander-arena/engine';
+import { scenario } from '@commander-arena/engine/testing';
+import { describe, expect, test } from 'vitest';
+import { fromGoldenCard, importCard, parseGolden } from '../src/index';
+import { NO_OVERRIDES } from './convert-grammar-helpers';
+
+const GOLDEN = parseGolden(
+  readFileSync(new URL('./fixtures/corpus/golden.jsonl', import.meta.url), 'utf8'),
+);
+
+/** The real card of the golden corpus, imported through the grammar only; it must read as supported. */
+function real(name: string): CardDefinition {
+  const card = GOLDEN.find((c) => c.name === name);
+  if (card === undefined) throw new Error(`${name} is not in the golden corpus`);
+  const imported = importCard(fromGoldenCard(card), undefined, NO_OVERRIDES);
+  expect(imported.support.reasons, name).toEqual([]);
+  expect(imported.support.unparsed, name).toEqual([]);
+  expect(imported.support.status, name).toBe('supported');
+  expect(validateCard(imported.definition), name).toEqual([]);
+  return imported.definition;
+}
+
+const LIBRARY = Array.from({ length: 8 }, () => 'Plains');
+
+describe('Extinction Event', () => {
+  const event = real('Extinction Event');
+  const EVENT = event.name;
+  const game = () =>
+    scenario()
+      .define(event)
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(EVENT)
+      .battlefield('Swamp', 'Swamp', 'Swamp', 'Swamp')
+      .battlefield('Grizzly Bears', { label: 'bears' }) // mana value 2
+      .battlefield('Llanowar Elves', { label: 'elves' }) // mana value 1
+      .battlefield('Serra Angel', { label: 'angel' }) // mana value 5
+      .seat(1)
+      .library(...LIBRARY)
+      .battlefield('Raging Goblin', { label: 'goblin' }) // mana value 1
+      .battlefield('Giant Spider', { label: 'spider' }) // mana value 4
+      .at('precombatMain', { active: 0, priority: 0 })
+      .build();
+
+  test('odd: every creature with an odd mana value (1 and 5) is exiled, whoever controls it', () => {
+    const g = game();
+    g.act(0).cast(EVENT, { pay: true });
+    g.passAll();
+    g.act(0).chooseOption('odd');
+    g.expect.zone('Llanowar Elves', 'exile', { seat: 0 });
+    g.expect.zone('Serra Angel', 'exile', { seat: 0 });
+    g.expect.zone('Raging Goblin', 'exile', { seat: 1 });
+    g.expect.zone('Grizzly Bears', 'battlefield', { seat: 0 });
+    g.expect.zone('Giant Spider', 'battlefield', { seat: 1 });
+    g.expect.invariants();
+  });
+
+  test('even: the creatures with an even mana value (2 and 4) are exiled', () => {
+    const g = game();
+    g.act(0).cast(EVENT, { pay: true });
+    g.passAll();
+    g.act(0).chooseOption('even');
+    g.expect.zone('Grizzly Bears', 'exile', { seat: 0 });
+    g.expect.zone('Giant Spider', 'exile', { seat: 1 });
+    g.expect.zone('Llanowar Elves', 'battlefield', { seat: 0 });
+    g.expect.zone('Raging Goblin', 'battlefield', { seat: 1 });
+    g.expect.zone('Serra Angel', 'battlefield', { seat: 0 });
+  });
+});
+
+describe('Void Winnower', () => {
+  const winnower = real('Void Winnower');
+  const WINNOWER = winnower.name;
+
+  test('opponents cannot cast a spell with an even mana value (zero is even), and can cast an odd one (CR 101.2, 202.3)', () => {
+    const board = () =>
+      scenario()
+        .define(winnower)
+        .seat(0)
+        .library(...LIBRARY)
+        .battlefield(WINNOWER)
+        .seat(1)
+        .library(...LIBRARY)
+        .battlefield('Mountain', 'Forest', 'Mountain')
+        .hand('Lightning Bolt', 'Grizzly Bears')
+        .at('precombatMain', { active: 1, priority: 1 })
+        .build();
+    const odd = board(); // Lightning Bolt has mana value 1: odd, they can be cast
+    odd.act(1).cast('Lightning Bolt', { targets: [{ player: 0 }], pay: true });
+    odd.expect.invariants();
+    // Grizzly Bears has mana value 2: even, it can't be cast (zero is even too, CR 202.3)
+    const even = board();
+    expect(() => even.act(1).cast('Grizzly Bears', { pay: true })).toThrow();
+  });
+
+  test('opponents cannot block with a creature with an even mana value, and can with an odd one (CR 509.1a)', () => {
+    const board = () =>
+      scenario()
+        .define(winnower)
+        .seat(0)
+        .library(...LIBRARY)
+        .battlefield(WINNOWER)
+        .battlefield('Grizzly Bears', { label: 'attacker' }) // mana value 2
+        .seat(1)
+        .library(...LIBRARY)
+        .battlefield('Llanowar Elves', { label: 'odd' }) // mana value 1
+        .battlefield('Giant Spider', { label: 'even' }) // mana value 4
+        .at('precombatMain', { active: 0 })
+        .build();
+    const toBlocks = () => {
+      const g = board();
+      g.advanceTo('declareAttackers');
+      g.act(0).attack('attacker');
+      g.advanceTo('declareBlockers');
+      return g;
+    };
+    const even = toBlocks();
+    expect(() =>
+      even.act(1).declareBlockers([{ blocker: 'even', attacker: 'attacker' }]),
+    ).toThrow();
+    const odd = toBlocks();
+    odd.act(1).declareBlockers([{ blocker: 'odd', attacker: 'attacker' }]);
+    odd.expect.invariants();
+  });
+});
