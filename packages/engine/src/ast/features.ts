@@ -1964,6 +1964,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'searchAnyNumber',
     // "If an opponent controls more lands than you, you may put that card onto the battlefield tapped. If you don't, put it into your hand" after a search (CR 608.2d; `search.mayPut`).
     'searchMayPut',
+    // "If an opponent controls more lands than you, put it onto the battlefield tapped. Otherwise, put it into your hand" after a search (CR 608.2c; `search.mayPut.mandatory`).
+    'searchMandatoryPut',
     // D-181: "target spell or ability with a single target" (`ObjectFilter.singleTarget`).
     'singleTarget',
     'targetCountAtLeast',
@@ -2071,6 +2073,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaValueExact',
     // Issue 100: "a spell with lesser mana value that shares a card type with it" (`manaValueBelow`, `sharesCardTypeWith`).
     'manaValueBelow',
+    // Spectral Deluge (CR 208.1): "each creature with toughness X or less, where X is ..." (`ObjectFilter.toughnessAtMost`).
+    'toughnessAtMost',
     'sharesCardTypeWith',
     // CR 105.1, 109.4 (Ringsight): "a card that shares a color with a legendary creature you control" (`ObjectFilter.sharesColorWith`).
     'sharesColorWith',
@@ -3939,6 +3943,8 @@ export const SELECTOR_KINDS = [
   'searchAnyNumber',
   /** "If an opponent controls more lands than you, you may put that card onto the battlefield tapped. If you don't, put it into your hand" (CR 608.2d): the engine's `search.mayPut`. */
   'searchMayPut',
+  /** "If an opponent controls more lands than you, put it onto the battlefield tapped. Otherwise, put it into your hand" (CR 608.2c): the engine's `search.mayPut.mandatory`. */
+  'searchMandatoryPut',
   /** "That targets a creature" (CR 115.1, 601.2c, D-206): the engine's `ObjectFilter.targetsObject`. */
   'targetsObject',
   /** "An ability from an artifact source" (CR 113.7a): the engine's `ObjectFilter.abilitySource`. */
@@ -4079,6 +4085,8 @@ export const SELECTOR_KINDS = [
   'manaValueExact',
   /** "A spell with lesser mana value" (CR 202.3, issue 100): the engine's `ObjectFilter.manaValueBelow`. */
   'manaValueBelow',
+  /** "With toughness X or less, where X is ..." (CR 208.1, Spectral Deluge): the engine's `ObjectFilter.toughnessAtMost`. */
+  'toughnessAtMost',
   /** "That shares a card type with it" (CR 205.2a, issue 100): the engine's `ObjectFilter.sharesCardTypeWith`. */
   'sharesCardTypeWith',
   /** "A card that shares a color with a legendary creature you control" (CR 105.1, 109.4, Ringsight): the engine's `ObjectFilter.sharesColorWith`. */

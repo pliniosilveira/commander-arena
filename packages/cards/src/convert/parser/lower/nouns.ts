@@ -877,6 +877,8 @@ function lowerFilterAt(
   // "with mana value X or less" (stage P68, D-230): only a target reads it, and `declareTarget` takes the flag off once it has the amount (a filter that still has it is
   // not lowered: an `each` selector or a member would drop the limit).
   if (filter.manaValueAtMostX === true) return bad([]);
+  // "each creature with toughness X or less" (Spectral Deluge): the `each` selector takes the flag off once it has the amount.
+  if (filter.toughnessAtMostX === true) return bad([]);
   // "historic" (stage P68, D-230, CR 700.6): an artifact, a legendary permanent or a Saga.
   let anyOfFinal = anyOf;
   if (filter.historic === true) {
@@ -2413,6 +2415,22 @@ function selectorOf(
       void _x;
       eachNoun = { ...noun, filter: rest };
     }
+    // "Return each creature your opponents control with toughness X or less to its owner's hand, where X is the number of Islands you control" (Spectral Deluge, CR 208.1, 608.2h): the
+    // limit is the X the sentence defines, read as the effect resolves; the flag is replaced by the engine's `toughnessAtMost`.
+    let eachToughnessLimit: ObjectFilter['toughnessAtMost'];
+    if (noun.filter.toughnessAtMostX === true) {
+      const refused = gate(noun, ['selector:toughnessAtMost']);
+      if (refused !== null) return refused;
+      const defined = ctx.xIs;
+      if (defined === null || defined.lower === undefined) return failure(noun, []);
+      defined.used = true;
+      const amount = defined.lower();
+      if (!amount.ok) return amount;
+      eachToughnessLimit = amount.value;
+      const { toughnessAtMostX: _t, ...rest } = eachNoun.filter;
+      void _t;
+      eachNoun = { ...eachNoun, filter: rest };
+    }
     // "Destroy each nonland permanent with mana value equal to the number of charge counters on ~" (Blast Zone, CR 202.3, 122.1, 113.7a): the exact mana value is the counters of that
     // kind on the permanent with the ability, as it is or as it last was (it is sacrificed as a cost); no other amount is the limit of a group.
     let eachExact = false;
@@ -2442,7 +2460,7 @@ function selectorOf(
     }
     const lowered = lowerFilter(eachNoun);
     if (!lowered.ok) return lowered;
-    const filter =
+    const limited =
       eachLimit === undefined
         ? lowered
         : {
@@ -2453,6 +2471,10 @@ function selectorOf(
               ...(eachExact ? { manaValueExact: true as const } : {}),
             },
           };
+    const filter =
+      eachToughnessLimit === undefined
+        ? limited
+        : { ...limited, value: { ...limited.value, toughnessAtMost: eachToughnessLimit } };
     // "Target player's graveyard": the cards in it, selected by their owner (CR 108.3, 404.1).
     if (noun.of !== undefined) {
       const owned = gate(noun, ['selector:ownerRef']);

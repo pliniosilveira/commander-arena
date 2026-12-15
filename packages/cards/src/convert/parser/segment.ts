@@ -22,7 +22,10 @@ import {
   CHOOSE_TARGET_REDIRECT_DIES_TRIPLE_JOINS,
 } from './segment-avengers-statics';
 import { COUNTER_BLITZ_C_JOINS } from './segment-counter-blitz-c';
-import { COUNTER_BLITZ_E_SEARCH_JOIN } from './segment-counter-blitz-e';
+import {
+  COUNTER_BLITZ_E_SEARCH_JOIN,
+  SEARCH_PUT_OTHERWISE_HAND_JOIN,
+} from './segment-counter-blitz-e';
 import {
   CHOOSE_ANOTHER_ARTIFACT_CREATURE,
   CHOOSE_LAND_YOU_CONTROL,
@@ -2392,10 +2395,10 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     if (
       a !== undefined &&
       d !== undefined &&
-      said(a, COUNTER_BLITZ_E_SEARCH_JOIN[0]) &&
-      said(b, COUNTER_BLITZ_E_SEARCH_JOIN[1]) &&
-      said(c, COUNTER_BLITZ_E_SEARCH_JOIN[2]) &&
-      said(d, COUNTER_BLITZ_E_SEARCH_JOIN[3])
+      [COUNTER_BLITZ_E_SEARCH_JOIN, SEARCH_PUT_OTHERWISE_HAND_JOIN].some(
+        ([first, second, third, fourth]) =>
+          said(a, first) && said(b, second) && said(c, third) && said(d, fourth),
+      )
     ) {
       out.push({ start: a.start, end: d.end });
       i += 3;

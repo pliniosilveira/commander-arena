@@ -142,6 +142,7 @@ import { DIFFERENT_POWERS_LOWERINGS } from './different-powers';
 import { DINOSAUR_LOWERINGS } from './dinosaurs';
 import { DO_ALL_ABOVE } from './do-all-above';
 import { DRAGON_LOWERINGS } from './dragons';
+import { DRAW_GAP_TO_MOST_LOWERINGS } from './draw-gap-to-most';
 import { DURNAN_LOWERINGS } from './durnan';
 import { EACH_PLAYER_CHOOSES_EXILE_LOWERINGS } from './each-player-chooses-exile';
 import { EACH_RETURNS_LOWERINGS } from './each-returns';
@@ -310,6 +311,7 @@ import { RAMP_LANDS_LOWERINGS } from './ramp-lands';
 import { RANDOM_OPPONENT_LOWERINGS } from './random-opponent';
 import { RANDOM_TAKEOVER_LOWERINGS } from './random-takeover';
 import { RECRUIT_LOWERINGS } from './recruit';
+import { REMOVE_ALL_OF_THEM_LOWERINGS } from './remove-all-of-them';
 import { RETURN_AS_AURA_LOWERINGS } from './return-as-aura';
 import { lowerReturnAsCreature } from './return-as-creature';
 import { RETURN_CONTROL_LOWERINGS } from './return-control';
@@ -4879,6 +4881,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...REVEAL_UNTIL_SHUFFLE_LOWERINGS,
   ...STACK_SPELLS_D_LOWERINGS,
   ...DAMAGE_COUNT_OF_PLAYER_LOWERINGS,
+  ...DRAW_GAP_TO_MOST_LOWERINGS,
+  ...REMOVE_ALL_OF_THEM_LOWERINGS,
   // Lorehold Spirit deck, group 2 (issue 86): "Choose target card exiled with ~. You may cast that card this turn without paying its mana cost. ..."
   ...LOREHOLD_G2_LOWERINGS,
   ...FOOD_D_LOWERINGS,

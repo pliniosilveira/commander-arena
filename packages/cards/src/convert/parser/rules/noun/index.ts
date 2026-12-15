@@ -1624,11 +1624,15 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
     'each nonland permanent without a fate counter on it',
     // Wave Goodbye (CR 122.1): no counter of any kind.
     'each nonland permanent without a counter on it',
+    // Spectral Deluge (CR 208.1): the toughness is at most the X a "where X is ..." defines.
+    'each creature your opponents control with toughness X or less',
   ],
   rejects: [
     'each nonland permanent with mana value equal to the number of counters on target creature',
     'each nonland permanent with mana value equal to',
     'each nonland permanent without a fate counter on them',
+    'each creature with toughness X',
+    'each creature with toughness X or more',
     "each creature that isn't an Insect, Rat, Spider, or Rat",
     "each creature that's a Rat or Squirrel",
     "each creature that isn't an Insects",
@@ -1698,10 +1702,15 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
             ),
             null,
           ),
+          // "each creature your opponents control with toughness X or less" (Spectral Deluge, CR 208.1): at most the X a "where X is ..." defines.
+          optional(
+            map(pattern(new RegExp(` with toughness X or less${BOUNDARY}`, 'u')), () => true),
+            false,
+          ),
         ),
         ([, other, , , otherThanSelf]) => !(other && otherThanSelf),
       ),
-      ([, other, filter, entered, otherThanSelf, limit, lacks]) => ({
+      ([, other, filter, entered, otherThanSelf, limit, lacks, toughnessAtMostX]) => ({
         filter: {
           ...(entered === 'not'
             ? { ...filter, notEnteredThisTurn: true as const }
@@ -1713,6 +1722,7 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
                 }
               : filter),
           ...(lacks === null ? {} : { noCounter: lacks }),
+          ...(toughnessAtMostX ? { toughnessAtMostX: true as const } : {}),
           ...(limit === null
             ? {}
             : { manaValueAtMostAmount: limit, manaValueExact: true as const }),

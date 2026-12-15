@@ -424,6 +424,10 @@ export function matchesFilter(
           ],
         }
       : {}),
+    // CR 208.1, 608.2h (Spectral Deluge): "with toughness X or less, where X is ...".
+    ...(filter.toughnessAtMost !== undefined
+      ? { toughnessLimit: manaValueLimitOf(state, filter.toughnessAtMost, ctx) }
+      : {}),
     // CR 202.3: "with lesser mana value": at most one less than the amount.
     ...(filter.manaValueBelow !== undefined
       ? { manaValueLimit: manaValueLimitOf(state, filter.manaValueBelow, ctx) - 1 }
@@ -597,6 +601,7 @@ function readsGame(f: ObjectFilter): boolean {
     f.attackingOrBlocking === true ||
     f.manaValueAtMost !== undefined ||
     f.manaValueBelow !== undefined ||
+    f.toughnessAtMost !== undefined ||
     f.sameNameAsSource === true ||
     f.powerLessThanSource === true ||
     f.powerGreaterThanSource === true ||

@@ -810,7 +810,7 @@ export function checkFilter(
     );
   }
   // D-230: "mana value X or less, where X is ...": an amount that reads no target and no earlier instruction.
-  for (const limitKey of ['manaValueAtMost', 'manaValueBelow'] as const) {
+  for (const limitKey of ['manaValueAtMost', 'manaValueBelow', 'toughnessAtMost'] as const) {
     if (f[limitKey] === undefined) continue;
     const a = f[limitKey] as {
       kind?: string;
@@ -859,7 +859,7 @@ export function checkFilter(
       countOfTargetControllerGraveyard ||
       // CR 608.2h (Epistolary Librarian): "mana value X or less, where X is the number of attacking creatures": a count of the objects a filter names as the effect resolves, the
       // filter naming no target, no object an earlier instruction moved, no trigger subject and no X.
-      (limitKey === 'manaValueAtMost' && a?.kind === 'countOf' && countReadsOnlyTheGame(a));
+      (limitKey !== 'manaValueBelow' && a?.kind === 'countOf' && countReadsOnlyTheGame(a));
     if (!ok) {
       issue(
         out,
@@ -875,11 +875,18 @@ export function checkFilter(
         'the X of the limit is used but nothing in this ability or spell has an X',
       );
     }
-    if (f.manaValue !== undefined) {
+    if (f.manaValue !== undefined && limitKey !== 'toughnessAtMost') {
       issue(
         out,
         `${path}.${limitKey}`,
         'a filter has one mana value limit: manaValue, manaValueAtMost or manaValueBelow',
+      );
+    }
+    if (f.toughness !== undefined && limitKey === 'toughnessAtMost') {
+      issue(
+        out,
+        `${path}.${limitKey}`,
+        'a filter has one toughness limit: toughness or toughnessAtMost',
       );
     }
   }
@@ -8367,7 +8374,7 @@ function checkSearch(
   }
   // CR 608.2c, 608.2d: "If <condition>, you may put that card onto the battlefield. If you don't, put it into your hand": one card found by you, which goes into the hand unless it is put.
   if (e.mayPut !== undefined) {
-    const put = e.mayPut as { condition?: Condition; tapped?: unknown };
+    const put = e.mayPut as { condition?: Condition; tapped?: unknown; mandatory?: unknown };
     if (put.condition === undefined || typeof put.condition !== 'object') {
       issue(out, `${path}.mayPut.condition`, 'mayPut needs a condition');
     } else {
@@ -8375,6 +8382,9 @@ function checkSearch(
     }
     if (put.tapped !== undefined && put.tapped !== true) {
       issue(out, `${path}.mayPut.tapped`, 'tapped must be true when present');
+    }
+    if (put.mandatory !== undefined && put.mandatory !== true) {
+      issue(out, `${path}.mayPut.mandatory`, 'mandatory must be true when present');
     }
     const only = e.destinations?.length === 1 ? e.destinations[0] : undefined;
     if (

@@ -160,6 +160,7 @@ import { DOD_STATICS_EFFECT_RULES } from './dod-statics';
 import { DRAGON_EFFECT_RULES } from './dragons';
 import { DRAGON_LIBRARY_EFFECT_RULES } from './dragons-more';
 import { DRAW_COMMANDER_CASTS_EFFECT_RULES } from './draw-commander-casts';
+import { DRAW_GAP_TO_MOST_EFFECT_RULES } from './draw-gap-to-most';
 import { DURNAN_EFFECT_RULES } from './durnan';
 import { EACH_LIBRARY_EFFECT_RULES } from './each-library';
 import { EACH_PLAYER_CHOOSES_RULES } from './each-player-chooses';
@@ -423,6 +424,7 @@ import { RANDOM_TAKEOVER_EFFECT_RULES } from './random-takeover';
 import { RECRUIT_EFFECT_RULES } from './recruit';
 import { RECURSION_EFFECT_RULES } from './recursion';
 import { REGENERATE_RULES } from './regenerate';
+import { REMOVE_ALL_OF_THEM_EFFECT_RULES } from './remove-all-of-them';
 import { RESTRICT_RULES } from './restrict';
 import { RETARGET_SPELL_OR_ABILITY_EFFECT_RULES } from './retarget-spell-or-ability';
 import { RETURN_AS_AURA_EARLY_EFFECT_RULES } from './return-as-aura';
@@ -2280,6 +2282,8 @@ export const EFFECT_RULES = [
   ...DAMAGE_HAND_EFFECT_RULES,
   // Treacherous Terrain: "~ deals damage to each opponent equal to the number of lands that player controls", before the plain damage rules it starts like.
   ...DAMAGE_COUNT_OF_PLAYER_EFFECT_RULES,
+  ...DRAW_GAP_TO_MOST_EFFECT_RULES,
+  ...REMOVE_ALL_OF_THEM_EFFECT_RULES,
   ...DAMAGE_IT_COUNT_EFFECT_RULES,
   // Mob Verdict, Prisoner's Dilemma: damage for the votes received and to the opponents who chose a word, before the plain damage rules they start like.
   ...SECRET_CHOICES_EFFECT_RULES,

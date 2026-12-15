@@ -1766,6 +1766,12 @@ export interface ObjectFilter {
    */
   readonly manaValueExact?: true;
   /**
+   * "Each creature your opponents control with toughness X or less, where X is the number of Islands you control" (CR 208.1, 608.2h; Spectral Deluge): the object's toughness as it is now
+   * is at most the amount, read as the effect resolves. The amounts are those of `manaValueAtMost` (a number, a count of the objects a filter names that reads only the game...). An
+   * object with no toughness matches nothing. A filter has one toughness limit: not with `toughness`.
+   */
+  readonly toughnessAtMost?: Amount;
+  /**
    * "a spell with lesser mana value" (CR 202.3, Baral and Kari Zev): as `manaValueAtMost` with the limit not included: the mana value of the object is less than the amount
    * (the same amounts, `manaValueOf` of the `triggerSubject` of a `castSpell` trigger among them). A filter has one mana value limit.
    */
@@ -8803,7 +8809,15 @@ export type Effect =
        * (`tapped` says how it enters); a "no", or a condition that does not hold, leaves the card to `destinations`, which is the one `hand` of the card (`max` 1, no `sharedLandType`,
        * `zones`, `maxAmount`, `totalManaValue` or `anyNumber`, `reveal` and `shuffle` as the text says).
        */
-      readonly mayPut?: { readonly condition: Condition; readonly tapped?: true };
+      readonly mayPut?: {
+        readonly condition: Condition;
+        readonly tapped?: true;
+        /**
+         * "If an opponent controls more lands than you, put it onto the battlefield tapped. Otherwise, put it into your hand" (CR 701.23, 608.2c; Stoic Farmer): the card is not a choice;
+         * when `condition` holds it goes onto the battlefield (`tapped` says how it enters), otherwise to the hand, and nobody is asked.
+         */
+        readonly mandatory?: true;
+      };
       /**
        * "Choose a land you control. Then search your library for up to two basic land cards which have the same name as the chosen land" (Canoptek Wraith, CR 201.2, 701.23, 608.2c): the
        * cards found have the same name as the object this reference names (as it is or as it last was), read as the search begins; `filter` is the rest of the description. A

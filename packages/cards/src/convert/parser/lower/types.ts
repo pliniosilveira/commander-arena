@@ -649,6 +649,11 @@ export interface LowerContext {
   commanderValueAsked: boolean;
   comparedStat: 'life' | 'cardsInHand' | 'creatures' | 'lands' | null;
   /**
+   * The counters of one kind on one object that a count read before ("if it has eight or more night counters on it"), which "remove all of them" after it takes off (Replicating Ring).
+   * Null before one is read.
+   */
+  countedCounters: { readonly of: ObjectRef; readonly counter: string } | null;
+  /**
    * The object whose power "that creature has greater power than ~" compared with the source's (Conformer Shuriken), which "equal to the difference" after it is of: the gap between the
    * two powers. Null before one.
    */
@@ -815,6 +820,7 @@ export function newContext(
     commanderValueZones: null,
     commanderValueAsked: false,
     comparedStat: null,
+    countedCounters: null,
     comparedPowerOf: null,
     comparedSpellMana: false,
     comparedHandLimit: null,

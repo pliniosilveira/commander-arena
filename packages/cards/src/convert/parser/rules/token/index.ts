@@ -943,23 +943,29 @@ export const TOKEN_DEFINED_PT = defineRule<IrToken>({
 /**
  * `token.noncreature-named`: "a colorless snow artifact token named Icy Manalith with \"{T}: Add one mana of any color.\"" (issue 345, Svella, Ice Shaper; CR 111.4, 205.4 snow,
  * 111.3): a token that is no creature (so it has no power or toughness and no creature type), with the name the effect gives it and the abilities in its quotes, if any ("a colorless
- * artifact token named Scrap" has none). One token. Not read: a color, a creature type, a number for the count, "creature", no name, a keyword besides the quotes, another card type.
+ * artifact token named Scrap" has none). One token, or a number of them written out ("eight colorless snow artifact tokens named Replicated Ring", Replicating Ring). Not read: a color,
+ * a creature type, an X or a "that many" for the count, "creature", no name, a keyword besides the quotes, another card type, a plural with "a" or a single with a number.
  */
 export const TOKEN_NONCREATURE_NAMED = defineRule<IrToken>({
   id: 'token.noncreature-named',
   family: 'token',
-  leading: ['a'],
+  leading: [],
   cites: ['CR 111.4 (Tokens)', 'CR 111.3 (Tokens)', 'CR 205.4 (Supertypes)'],
   examples: [
     'a colorless snow artifact token named Icy Manalith with "{T}: Add one mana of any color."',
     'a colorless artifact token named Gem with "{T}: Add {C}."',
     'a colorless artifact token named Scrap',
+    // Replicating Ring (CR 111.4, 111.3): several tokens, each with the name and the ability.
+    'eight colorless snow artifact tokens named Replicated Ring with "{T}: Add one mana of any color."',
+    'two colorless snow artifact tokens named Icy Manalith with "{T}: Add one mana of any color."',
   ],
   rejects: [
     'a colorless snow artifact token with "{T}: Add one mana of any color."',
     'a green snow artifact token named Icy Manalith with "{T}: Add one mana of any color."',
     'a colorless snow artifact creature token named Icy Manalith with "{T}: Add one mana of any color."',
-    'two colorless snow artifact tokens named Icy Manalith with "{T}: Add one mana of any color."',
+    'two colorless snow artifact token named Icy Manalith with "{T}: Add one mana of any color."',
+    'a colorless snow artifact tokens named Icy Manalith with "{T}: Add one mana of any color."',
+    'X colorless snow artifact tokens named Icy Manalith with "{T}: Add one mana of any color."',
     'a colorless snow enchantment token named Icy Manalith with "{T}: Add one mana of any color."',
     'a colorless snow artifact token named Icy Manalith with flying',
     'a colorless snow artifact token named icy with "{T}: Add one mana of any color."',
@@ -967,37 +973,44 @@ export const TOKEN_NONCREATURE_NAMED = defineRule<IrToken>({
   parse: node<Bare, IrToken>(
     'token.noncreature-named',
     map(
-      sequence(
-        spanned(literal('a colorless ')),
-        optional(
-          map(literal('snow '), () => true as const),
-          null,
-        ),
-        literal('artifact token named '),
-        TOKEN_NAME,
-        // Abilities in quotes are optional: "a colorless artifact token named Scrap" has none (CR 111.4, 111.3).
-        optional(
-          map(
-            sequence(
-              literal(' with '),
-              satisfy(
-                tokenWith(TOKEN_QUOTED_ABILITY_OR_CREW_BONUS),
-                (w) => w.abilities.length > 0 && w.keywords.length === 0,
-              ),
-            ),
-            ([, w]) => w.abilities,
+      satisfy(
+        sequence(
+          COUNT,
+          literal(' colorless '),
+          optional(
+            map(literal('snow '), () => true as const),
+            null,
           ),
-          [] as readonly IrQuotedAbility[],
+          literal('artifact'),
+          TOKEN_WORD,
+          literal(' named '),
+          TOKEN_NAME,
+          // Abilities in quotes are optional: "a colorless artifact token named Scrap" has none (CR 111.4, 111.3).
+          optional(
+            map(
+              sequence(
+                literal(' with '),
+                satisfy(
+                  tokenWith(TOKEN_QUOTED_ABILITY_OR_CREW_BONUS),
+                  (w) => w.abilities.length > 0 && w.keywords.length === 0,
+                ),
+              ),
+              ([, w]) => w.abilities,
+            ),
+            [] as readonly IrQuotedAbility[],
+          ),
         ),
+        // One token is "a ... token", any other number "... tokens"; an X or "that many" is not read.
+        ([count, , , , plural]) => count.kind === 'number' && (count.value !== 1) === plural,
       ),
-      ([article, snow, , named, abilities]): Bare => ({
+      ([count, , snow, , , , named, abilities]): Bare => ({
         kind: 'token',
         colors: [],
         types: ['artifact'],
         subtypes: [],
         named,
         ...(snow === null ? {} : { snow }),
-        count: { kind: 'number', value: 1, span: article.span },
+        count,
         abilities,
       }),
     ),
