@@ -15,8 +15,14 @@ const GREEN = 'Llanowar Elves';
 const RED = 'Raging Goblin';
 
 function game(permanent: string | undefined) {
-  const b = scenario().define(PROWLER).seat(0).graveyard(PROWLER.name).battlefield('Island', { count: 3 });
-  return (permanent === undefined ? b : b.battlefield(permanent)).at('precombatMain', { active: 0 }).build();
+  const b = scenario()
+    .define(PROWLER)
+    .seat(0)
+    .graveyard(PROWLER.name)
+    .battlefield('Island', { count: 3 });
+  return (permanent === undefined ? b : b.battlefield(permanent))
+    .at('precombatMain', { active: 0 })
+    .build();
 }
 
 describe('"as long as you control a black or green permanent"', () => {
