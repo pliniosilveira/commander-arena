@@ -49,6 +49,11 @@ export type GameEvent =
        * the cards a merged permanent became when it left.
        */
       readonly component?: true;
+      /**
+       * The controller of the spell or ability whose resolution moved a permanent from the battlefield to exile (CR 406.1, 603.2c, "a spell or ability you control exiles one or more
+       * permanents from the battlefield"; Hero of Bretagard, Ranar the Ever-Watchful). Only on that move; absent for an exile that is a cost, a rule or a replacement effect.
+       */
+      readonly causedBy?: SeatId;
     }
   /**
    * CR 603.6c, 800.4a: a phased-in permanent left the game because its owner (`owner`) left the game. It moved to no zone and became no new object, but a leaves-the-battlefield

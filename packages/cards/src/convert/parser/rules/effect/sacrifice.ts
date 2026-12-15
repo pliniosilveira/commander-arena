@@ -6,7 +6,7 @@
  * lowering sacrifices only the permanent the ability belongs to. Since stage P30 (D-135) "any number of other permanents" is read too
  * (CR 701.21a: the player chooses none, some or all), and since stage P41 (D-188) "one or more Treasures" (some or all, not none).
  */
-import { literal, optional, sequence } from '../../combinators';
+import { literal, optional, satisfy, sequence } from '../../combinators';
 import type { IrNoun } from '../../ir/types';
 import { defineRule, family } from '../registry';
 import { type Clauses, single } from './operands';
@@ -94,4 +94,42 @@ export const EFFECT_SACRIFICE = defineRule<Clauses>({
   ),
 });
 
-export const SACRIFICE_RULES = [EFFECT_SACRIFICE];
+/**
+ * `effect.sacrifice-all-you-control`: "sacrifice all Dragons you control", "sacrifice all creatures you control" (Day of the Dragons; CR 701.21a, 608.2c): every permanent of the kind that
+ * the controller of the effect controls is sacrificed at once, nobody choosing (the engine's `sacrifice` of an `each` selector). Only permanents "you control" are said: a sacrifice is made by
+ * the permanent's controller (CR 701.21a), so another controller is another instruction (`effect.sacrifice` of "each player sacrifices all ... they control"). Not read: "all" with no controller,
+ * an opponent's permanents, "other", "target", a trailing "of their choice".
+ */
+export const EFFECT_SACRIFICE_ALL_YOU_CONTROL = defineRule<Clauses>({
+  id: 'effect.sacrifice-all-you-control',
+  family: 'effect',
+  leading: ['sacrifice'],
+  cites: ['CR 701.21a (Sacrifice)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  examples: [
+    'sacrifice all Dragons you control',
+    'sacrifice all creatures you control',
+    'sacrifice all artifacts you control',
+  ],
+  rejects: [
+    'sacrifice all creatures',
+    'sacrifice all Dragons',
+    'sacrifice all creatures an opponent controls',
+    'sacrifice all other creatures you control',
+    'sacrifice all creatures you control of their choice',
+    'sacrifice all target creatures you control',
+    'sacrifice a Dragon you control',
+  ],
+  parse: single(
+    'effect.sacrifice-all-you-control',
+    sequence(
+      literal('sacrifice '),
+      satisfy(
+        family<IrNoun>('noun', { only: ['noun.all-permanents'] }),
+        (n) => n.det === 'each' && !n.other && n.filter.controller === 'you',
+      ),
+    ),
+    ([, objects]) => ({ verb: 'sacrifice', args: { objects } }),
+  ),
+});
+
+export const SACRIFICE_RULES = [EFFECT_SACRIFICE, EFFECT_SACRIFICE_ALL_YOU_CONTROL];

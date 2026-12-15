@@ -160,6 +160,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaSpendOnlyMulticolored',
     // Overgrown Zealot: "Spend this mana only to turn permanents face up." (`ManaAbility.spendOnly.turnFaceUp`)
     'manaSpendOnlyTurnFaceUp',
+    // Niko Defies Destiny: "Spend this mana only to foretell cards or cast spells that have foretell." (`spendOnly.foretell`)
+    'manaSpendOnlyForetell',
     'spendOnlyChosenColor',
     'manaCountOwnCounters',
     // Empowered Autogenerator: "Put a charge counter on this artifact. Add X mana ..." (`ManaAbility.putCounter`).
@@ -502,6 +504,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'discard',
     // D-231: "Each player exiles a card from their graveyard" (Augusta).
     'exileOwnGraveyardCard',
+    // Arcane Artisan: "target player exiles a card from their hand" (CR 701.13, 402.1).
+    'exileOwnHandCard',
     // Rejoin the Fight: "each opponent chooses a creature card in your graveyard that hasn't been chosen".
     'eachOpponentChoosesGraveyardCard',
     // Kynaios and Tiro of Meletis: "each player may put a land card from their hand onto the battlefield".
@@ -518,6 +522,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'gainLevel',
     // CR 719.3a: "this Case becomes solved".
     'solve',
+    // CR 702.143d (Ethereal Valkyrie): "It becomes foretold. Its foretell cost is its mana cost reduced by {2}."
+    'becomeForetold',
     // D-445: "Monstrosity N" (CR 701.37).
     'monstrosity',
     'renown',
@@ -913,6 +919,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exileIfLeaves',
     // Chandra, Awakened Inferno: "If a permanent dealt damage this way would die this turn, exile it instead."
     'exileIfDiesThisTurn',
+    // Cosmic Intervention: "If a permanent you control would be put into a graveyard from the battlefield this turn, exile it instead. Return it ... at the beginning of the next end step."
+    'exileInsteadOfGraveyardThisTurn',
     // D-145: "reveal cards from the top of your library until you reveal a land card. Put it onto the battlefield tapped and the rest
     // on the bottom in a random order" (CR 701.20).
     'revealUntil',
@@ -1046,6 +1054,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // D-229: "one or more cards leave your graveyard", "one or more cards are put into exile from your library and/or your graveyard".
     'leftGraveyard',
     'exiledFromLibraryOrGraveyard',
+    'exiledBatch',
     // CR 603.2, 603.2c: "Whenever a land card is put into your graveyard from anywhere" (once for each card, or a batch "for the first time each turn").
     'putIntoGraveyard',
     // CR 709.5h: "When you unlock this door" (Room).
@@ -1865,6 +1874,9 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaSpentFromSubtype',
     // Flint deck (Anje Falkenrath): "if it has madness" (`ObjectFilter.hasMadness`).
     'hasMadness',
+    // CR 702.143c-d (Niko Defies Destiny): "foretold cards you own in exile" (`ObjectFilter.foretold`) and "a card with foretell" (`ObjectFilter.hasForetell`).
+    'foretold',
+    'hasForetell',
     // Quantum Quandrix deck (Ruxa, Patient Professor): "creatures you control with no abilities" (`ObjectFilter.noAbilities`).
     'noAbilities',
     // Vampiric Bloodline deck (Midnight Arsonist): "artifacts without mana abilities" (`ObjectFilter.noManaAbilities`).
@@ -1905,6 +1917,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'putWithThis',
     // "The Borg assimilated with this Saga" (`ObjectRef` `assimilatedWithThis`, `GameObject.assimilatedBy`).
     'assimilatedWithThis',
+    // Arcane Artisan: "all tokens created with it" (`ObjectRef` `createdWithThis`, `GameObject.createdWith`).
+    'createdWithThis',
     // Rapid Augmenter: "if it wasn't cast" (`ObjectFilter.notCast`).
     'notCast',
     // D-422: "Aura attached to it", "creatures that aren't enchanted", "enchanted creature" (`ObjectFilter.attachedTo`, `enchanted`, `hostOfSource`).
@@ -1956,6 +1970,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'searchAnyNumber',
     // "If an opponent controls more lands than you, you may put that card onto the battlefield tapped. If you don't, put it into your hand" after a search (CR 608.2d; `search.mayPut`).
     'searchMayPut',
+    // "If an opponent controls more lands than you, put it onto the battlefield tapped. Otherwise, put it into your hand" after a search (CR 608.2c; `search.mayPut.mandatory`).
+    'searchMandatoryPut',
     // D-181: "target spell or ability with a single target" (`ObjectFilter.singleTarget`).
     'singleTarget',
     'targetCountAtLeast',
@@ -2111,6 +2127,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'powerLessThan',
     // Kamiz, Obscura Oculus: "choose another attacking creature with lesser power" (`ObjectFilter.powerLessThan`).
     'powerLessThan',
+    // Scourge of Fleets: "each creature ... with toughness X or less, where X is the number of Islands you control" (`ObjectFilter.toughnessAtMost`).
+    'toughnessAtMost',
     // Expel the Interlopers: "with power greater than or equal to the chosen number" (`ObjectFilter.powerAtLeastChosenNumber`).
     'powerAtLeastChosenNumber',
     // Valiant Endeavor: "with power greater than or equal to that result" (`ObjectFilter.powerAtLeastDieResult`).
@@ -2757,6 +2775,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'activateAsThoughHaste',
     // CR 702.170a (Doc Aurlock, Grizzled Genius): "Plotting cards from your hand costs {2} less."
     'plotCostReduction',
+    // CR 702.143a, 116.2h (Ranar the Ever-Watchful): "The first card you foretell each turn costs {0} to foretell."
+    'firstForetellFree',
     // Issue 115 (Morophon, the Boundless, CR 601.2f, 118.7): "cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay."
     'colorCostReduction',
     // CR 606.3: "You may activate the loyalty abilities of planeswalkers you control twice each turn rather than only once."
@@ -2821,6 +2841,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attached',
     // Ugin, the Ineffable: "When that token leaves the battlefield, put the exiled card into your hand" (`createToken.exiledToHandWhenLeaves`).
     'leavesReturnsExiled',
+    // Arcane Artisan: "tokens created with it" (`createToken.linked`, `GameObject.createdWith`).
+    'linkedTokens',
   ],
   amountKinds: [
     'number',
@@ -3059,6 +3081,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'mutate',
     'spectacle',
     'freerunning',
+    'prowl',
     'escape',
     // CR 702.180: Harmonize.
     'harmonize',
@@ -3334,6 +3357,8 @@ export const ABILITY_FEATURES = [
   'manaSpendOnlyLegendary',
   /** "Spend this mana only to turn permanents face up" (CR 106.6, 701.40b, Overgrown Zealot): `ManaAbility.spendOnly.turnFaceUp`. */
   'manaSpendOnlyTurnFaceUp',
+  /** "Spend this mana only to foretell cards or cast spells that have foretell" (CR 106.6, 116.2h, 702.143a, Niko Defies Destiny): `spendOnly.foretell`. */
+  'manaSpendOnlyForetell',
   /** "Spend only mana of the chosen color to activate this ability" (issue 144, CR 602.2b): the `onlyChosenColor` of the mana cost of an activated ability. */
   'spendOnlyChosenColor',
   /** "Add {C} for each charge counter on this artifact" (CR 605.1a): a fixed production of a mana ability with `times` the counters on the permanent itself. */
@@ -3875,6 +3900,8 @@ export const SELECTOR_KINDS = [
   'putWithThis',
   /** "The Borg assimilated with this Saga" (CR 607.2a, 400.7): the engine's `ObjectRef` `assimilatedWithThis`. */
   'assimilatedWithThis',
+  /** "All tokens created with it" (CR 607.2a, 400.7, Arcane Artisan): the engine's `ObjectRef` `createdWithThis`. */
+  'createdWithThis',
   /** "Aura attached to it", "attached to enchanted creature", "attached to a creature" (CR 303.4, 301.5, 701.3, D-422): the engine's `ObjectFilter.attachedTo`. */
   'attachedTo',
   /** "An Equipment that was attached to ~" after ~ was sacrificed to pay a cost (Zack Fair, CR 113.7a): the engine's `AttachedTo` `sacrificedCost`. */
@@ -3927,6 +3954,8 @@ export const SELECTOR_KINDS = [
   'searchAnyNumber',
   /** "If an opponent controls more lands than you, you may put that card onto the battlefield tapped. If you don't, put it into your hand" (CR 608.2d): the engine's `search.mayPut`. */
   'searchMayPut',
+  /** "If an opponent controls more lands than you, put it onto the battlefield tapped. Otherwise, put it into your hand" (CR 608.2c): the engine's `search.mayPut.mandatory`. */
+  'searchMandatoryPut',
   /** "That targets a creature" (CR 115.1, 601.2c, D-206): the engine's `ObjectFilter.targetsObject`. */
   'targetsObject',
   /** "An ability from an artifact source" (CR 113.7a): the engine's `ObjectFilter.abilitySource`. */
@@ -3997,6 +4026,10 @@ export const SELECTOR_KINDS = [
   'manaSpentFromSubtype',
   /** "If it has madness" (CR 702.35a, Anje Falkenrath): the engine's `ObjectFilter.hasMadness`. */
   'hasMadness',
+  /** "Foretold cards you own in exile" (CR 702.143c-d, Niko Defies Destiny): the engine's `ObjectFilter.foretold`. */
+  'foretold',
+  /** "A card with foretell" (CR 702.143a, Niko Defies Destiny): the engine's `ObjectFilter.hasForetell`. */
+  'hasForetell',
   /** "Creatures with no abilities" (CR 113.12, Ruxa, Patient Professor): the engine's `ObjectFilter.noAbilities`. */
   'noAbilities',
   /** "Artifacts without mana abilities" (CR 605.1, Midnight Arsonist): the engine's `ObjectFilter.noManaAbilities`. */
@@ -4115,6 +4148,8 @@ export const SELECTOR_KINDS = [
   'powerGreaterThan',
   /** "Choose another attacking creature with lesser power" (CR 208.1, 608.2c): the engine's `ObjectFilter.powerLessThan`. */
   'powerLessThan',
+  /** "Each creature with toughness X or less, where X is the number of Islands you control" (CR 208.1, 107.3c, 608.2c): the engine's `ObjectFilter.toughnessAtMost`. */
+  'toughnessAtMost',
   /** "With power greater than or equal to the chosen number" (CR 208.1, 608.2c, Expel the Interlopers): the engine's `ObjectFilter.powerAtLeastChosenNumber`. */
   'powerAtLeastChosenNumber',
   /** "With power greater than or equal to that result" (CR 208.1, 706.3, Valiant Endeavor): the engine's `ObjectFilter.powerAtLeastDieResult`. */
@@ -4827,6 +4862,8 @@ export const STATIC_KINDS = [
   'activateAsThoughHaste',
   /** "Plotting cards from your hand costs {2} less" (CR 702.170a, Doc Aurlock, Grizzled Genius): the engine's `plotCostReduction`. */
   'plotCostReduction',
+  /** "The first card you foretell each turn costs {0} to foretell" (CR 702.143a, Ranar the Ever-Watchful): the engine's `firstForetellFree`. */
+  'firstForetellFree',
   /** "Spells of the chosen type you cast cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay." (CR 601.2f, 118.7, issue 115): the engine's `colorCostReduction`. */
   'colorCostReduction',
   /** "You may activate the loyalty abilities of planeswalkers you control twice each turn rather than only once" (CR 606.3): the engine's `loyaltyActivationLimit`. */
@@ -4896,6 +4933,8 @@ export const TOKEN_KINDS = [
   'attached',
   /** "Create a 2/2 ... token. When that token leaves the battlefield, put the exiled card into your hand." (CR 603.7, 603.7c): the engine's `createToken.exiledToHandWhenLeaves`. */
   'leavesReturnsExiled',
+  /** "... exile all tokens created with it" (CR 607.2a, Arcane Artisan): the engine's `createToken.linked`, remembered as `GameObject.createdWith`. */
+  'linkedTokens',
 ] as const;
 export type TokenKind = (typeof TOKEN_KINDS)[number];
 
@@ -5173,6 +5212,7 @@ export const CAST_ALTERNATIVE_KINDS = [
   'mutate',
   'spectacle',
   'freerunning',
+  'prowl',
   'escape',
   'harmonize',
   'disturb',
@@ -5268,6 +5308,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   manaSpendOnlyLegendary: true,
   manaSpendOnlyMulticolored: true,
   manaSpendOnlyTurnFaceUp: true,
+  manaSpendOnlyForetell: true,
   spendOnlyChosenColor: true,
   manaCountOwnCounters: true,
   manaPutCounter: true,
@@ -5465,6 +5506,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   draw: true,
   discard: true,
   exileOwnGraveyardCard: true,
+  exileOwnHandCard: true,
   eachOpponentChoosesGraveyardCard: true,
   eachPlayerMayPutFromHand: true,
   sparePermanents: true,
@@ -5473,6 +5515,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   phaseOut: true,
   gainLevel: true,
   solve: true,
+  becomeForetold: true,
   monstrosity: true,
   renown: true,
   exileRandomFromGraveyard: true,
@@ -5704,6 +5747,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   myriad: true,
   exileIfLeaves: true,
   exileIfDiesThisTurn: true,
+  exileInsteadOfGraveyardThisTurn: true,
   proliferate: true,
   eachPlayerChoosesDestroy: true,
   chooseOnePerOpponentDestroy: true,
@@ -5766,6 +5810,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   entersBatch: true,
   leftGraveyard: true,
   exiledFromLibraryOrGraveyard: true,
+  exiledBatch: true,
   putIntoGraveyard: true,
   doorUnlocked: true,
   roomFullyUnlocked: true,

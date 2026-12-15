@@ -78,6 +78,7 @@ import { CAST_FREE_BOUNDED_EFFECT_RULES } from './cast-free-bounded';
 import { CAST_FREE_HAND_VALUE_EFFECT_RULES } from './cast-free-hand-value';
 import { EFFECT_CAST_HAND_OR_GRAVEYARD_FOR_LIFE } from './cast-hand-graveyard-life';
 import { CAST_MILLED_EFFECT_RULES } from './cast-milled';
+import { EFFECT_CAST_SPELL_FROM_THAT_PLAYERS_GRAVEYARD_ANY_COLOR } from './cast-spell-that-players-graveyard';
 import { CATS_DOGS_G5_EFFECT_RULES } from './cats-dogs-g5';
 import { EFFECT_CHANGE_TARGET } from './change-target';
 import { CHANGE_TEXT_EFFECT_RULES } from './change-text';
@@ -160,6 +161,7 @@ import { DOD_STATICS_EFFECT_RULES } from './dod-statics';
 import { DRAGON_EFFECT_RULES } from './dragons';
 import { DRAGON_LIBRARY_EFFECT_RULES } from './dragons-more';
 import { DRAW_COMMANDER_CASTS_EFFECT_RULES } from './draw-commander-casts';
+import { DRAW_GAP_TO_MOST_EFFECT_RULES } from './draw-gap-to-most';
 import { DURNAN_EFFECT_RULES } from './durnan';
 import { EACH_LIBRARY_EFFECT_RULES } from './each-library';
 import { EACH_PLAYER_CHOOSES_RULES } from './each-player-chooses';
@@ -183,6 +185,7 @@ import { ESPERS_EFFECT_RULES } from './espers';
 import { EXCESS_TREASURE_EFFECT_RULES } from './excess-treasure';
 import { EFFECT_EXILE_ALL_AND_GRAVEYARDS } from './exile-all-graveyards';
 import { EXILE_COUNTERS_EFFECT_RULES } from './exile-counters';
+import { EXILE_INSTEAD_THIS_TURN_RULES } from './exile-instead-this-turn';
 import { EXILE_ONE_PER_CARD_TYPE_EFFECT_RULES } from './exile-one-per-card-type';
 import { EXILE_OWNER_CAST_EFFECT_RULES } from './exile-owner-cast';
 import { EXILE_PILE_SHUFFLE_EFFECT_RULES } from './exile-pile-shuffle';
@@ -213,6 +216,7 @@ import { FLICKER_RULES } from './flicker';
 import { FLINT_RIDER_EFFECT_RULES } from './flint-riders';
 import { FLORIAN_EFFECT_RULES } from './florian';
 import { FOOD_D_EFFECT_RULES } from './food-d';
+import { FORETELL_EXILE_EFFECT_RULES } from './foretell-exile';
 import { FRIEND_OR_FOE_EFFECT_RULES } from './friend-or-foe';
 import { GAIN_RULES } from './gain';
 import { GAIN_ABILITY_TRAILING_EFFECT_RULES } from './gain-ability-trailing';
@@ -286,6 +290,7 @@ import { LAND_CREATURE_KEYWORDS_EFFECT_RULES } from './land-creature-keywords';
 import { LAND_CREATURE_UNBLOCKABLE_EFFECT_RULES } from './land-creature-unblockable';
 import { LANDING_PARTY_EFFECT_RULES } from './landing-party';
 import { LANDING_PARTY_D_EFFECT_RULES } from './landing-party-d';
+import { LAZAV_EFFECT_RULES } from './lazav';
 import { LEAD_BASE_PT_EFFECT_RULES } from './lead-base-pt';
 import { LEAD_BASE_PT_GAINS_EFFECT_RULES } from './lead-base-pt-gains';
 import { LEAD_GAIN_NEXT_TURN_EFFECT_RULES } from './lead-gain-next-turn';
@@ -422,6 +427,7 @@ import { RANDOM_TAKEOVER_EFFECT_RULES } from './random-takeover';
 import { RECRUIT_EFFECT_RULES } from './recruit';
 import { RECURSION_EFFECT_RULES } from './recursion';
 import { REGENERATE_RULES } from './regenerate';
+import { REMOVE_ALL_OF_THEM_EFFECT_RULES } from './remove-all-of-them';
 import { RESTRICT_RULES } from './restrict';
 import { RETARGET_SPELL_OR_ABILITY_EFFECT_RULES } from './retarget-spell-or-ability';
 import { RETURN_AS_AURA_EARLY_EFFECT_RULES } from './return-as-aura';
@@ -952,6 +958,9 @@ export const EFFECT_EXILE = defineRule<Clauses>({
     'exile all other spells',
     // O-Kagachi (CR 115.1, 109.4): the permanents of the player of the trigger.
     'exile target nonland permanent that player controls',
+    // Eerie Interlude (CR 115.1, 601.2c): none to every legal target.
+    'exile any number of target creatures you control',
+    'exile any number of target nonland permanents you control',
   ],
   rejects: [
     'exile target creature until an opponent becomes the monarch or ~ leaves the battlefield',
@@ -990,6 +999,8 @@ export const EFFECT_EXILE = defineRule<Clauses>({
             'noun.player-graveyard',
             // Federation Fleet deck, group F (Stonespeaker Crystal): "exile any number of target players' graveyards".
             'noun.any-number-target-players-graveyards',
+            // Eerie Interlude (CR 115.1, 601.2c): "exile any number of target creatures you control", none to every legal target.
+            'noun.any-number-targets',
             'noun.all-graveyards',
             // D-270: "up to three other target creatures from the battlefield and/or creature cards from graveyards" (the one verb that moves a card out of any zone).
             'noun.target-creatures-battlefield-or-graveyard',
@@ -2198,6 +2209,8 @@ export const EFFECT_RULES = [
   ...WILD_RICOCHET_EFFECT_RULES,
   // Kimahri, Valiant Guardian (CR 707.9b): "have ~ become a copy of that creature, except its name is ~ and it has vigilance and this ability".
   ...KIMAHRI_EFFECT_RULES,
+  // Lazav, Dimir Mastermind (CR 707.9b): "have ~ become a copy of that card, except its name is ~, it's legendary in addition to its other types, and it has hexproof and this ability".
+  ...LAZAV_EFFECT_RULES,
   ...IRMA_EFFECT_RULES,
   // Prismari deck, group 2 (issue 87, D-647 and later): "for each opponent, create ... tokens that attack that opponent ...", "add ... Until end of turn, you don't lose this mana ...",
   // "exile ~ with three time counters on it" and "exile up to one target ... card from your graveyard and copy it. You may cast the copy ..." start like the plain "for each", add and exile
@@ -2255,6 +2268,8 @@ export const EFFECT_RULES = [
   ...FOOD_D_EFFECT_RULES,
   // Urianger Augurelt: "look at the top card of your library. you may exile it face down" and "until end of turn, you may play cards exiled with ~. spells you cast this way cost {2} less to cast".
   ...ARCANUM_EFFECT_RULES,
+  // Ethereal Valkyrie: "exile a card from your hand face down. It becomes foretold. ...", before the plain exile rules.
+  ...FORETELL_EXILE_EFFECT_RULES,
   ...AVENGERS_TRIGGERS_EFFECT_RULES,
   // Federation Fleet deck, group D: "you may reveal the top card of your library. Draw a card if it's an artifact card. If you don't draw a card this way, put two +1/+1 counters on ~."
   ...FEDERATION_D_EFFECT_RULES,
@@ -2272,6 +2287,8 @@ export const EFFECT_RULES = [
   ...DAMAGE_HAND_EFFECT_RULES,
   // Treacherous Terrain: "~ deals damage to each opponent equal to the number of lands that player controls", before the plain damage rules it starts like.
   ...DAMAGE_COUNT_OF_PLAYER_EFFECT_RULES,
+  ...DRAW_GAP_TO_MOST_EFFECT_RULES,
+  ...REMOVE_ALL_OF_THEM_EFFECT_RULES,
   ...DAMAGE_IT_COUNT_EFFECT_RULES,
   // Mob Verdict, Prisoner's Dilemma: damage for the votes received and to the opponents who chose a word, before the plain damage rules they start like.
   ...SECRET_CHOICES_EFFECT_RULES,
@@ -2283,6 +2300,7 @@ export const EFFECT_RULES = [
   ...CHOOSE_ONE_OF_THEM_EFFECT_RULES,
   ...PUT_FROM_AMONG_EXILED_EFFECT_RULES,
   ...PUT_ALL_LINKED_EXILED_EFFECT_RULES,
+  ...EXILE_INSTEAD_THIS_TURN_RULES,
   ...ADD_MANA_COMBINATION_EFFECT_RULES,
   ...MAY_PLAY_THIS_WAY_FREE_EFFECT_RULES,
   ...EXILE_UNTIL_PUT_REST_BOTTOM_EFFECT_RULES,
@@ -2358,6 +2376,8 @@ export const EFFECT_RULES = [
   // Strago and Relm (issue 97): "Target opponent exiles cards from the top of their library until they exile ... You may cast that card without paying its mana cost."
   ...EXILE_UNTIL_CAST_EFFECT_RULES,
   EFFECT_CAST_HAND_OR_GRAVEYARD_FOR_LIFE,
+  // Whispersteel Dagger: the permission to cast a spell from the graveyard of the player an event is about, with mana of any color.
+  EFFECT_CAST_SPELL_FROM_THAT_PLAYERS_GRAVEYARD_ANY_COLOR,
   EFFECT_CHOOSE_TARGETS_RETURN_WITH_COUNTER_ARTIFACTS,
   ...LAND_CREATURE_KEYWORDS_EFFECT_RULES,
   ...BECOMES_LEGENDARY_CREATURE_EFFECT_RULES,

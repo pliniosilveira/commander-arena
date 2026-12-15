@@ -83,6 +83,8 @@ export function spendRestrictionOf(
   if (only.xCost === true) return { kind: 'xCost' };
   // CR 106.6, 701.40b (Overgrown Zealot): "Spend this mana only to turn permanents face up".
   if (only.turnFaceUp === true) return { kind: 'turnFaceUp' };
+  // CR 106.6, 116.2h, 702.143a (Niko Defies Destiny): "Spend this mana only to foretell cards or cast spells that have foretell".
+  if (only.foretell === true) return { kind: 'foretell' };
   // CR 106.6 (Jegantha, the Wellspring): "This mana can't be spent to pay generic mana costs."
   if (only.notGeneric === true) return { kind: 'notGeneric' };
   // CR 106.6 (Powerstone): "This mana can't be spent to cast a nonartifact spell."

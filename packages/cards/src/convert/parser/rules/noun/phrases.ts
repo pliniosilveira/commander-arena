@@ -642,6 +642,15 @@ export const NO_ABILITIES_SUFFIX: Parser<boolean> = map(
 );
 
 /**
+ * " with foretell" (Niko Defies Destiny, CR 702.143a): a card that lists a foretell cost, read from the card itself, so a card in a graveyard has it; the engine's
+ * `ObjectFilter.hasForetell`. Said of a card outside the battlefield only (the graveyard phrase reads it).
+ */
+export const WITH_FORETELL_SUFFIX: Parser<boolean> = map(
+  pattern(new RegExp(` with foretell${BOUNDARY}`, 'iu')),
+  () => true,
+);
+
+/**
  * " without mana abilities" (Midnight Arsonist, CR 605.1): the object has no mana ability, activated or triggered, printed or given; the engine's `ObjectFilter.noManaAbilities`. Plural
  * only: the singular is "without a mana ability", which is not read.
  */
@@ -2055,6 +2064,8 @@ export function graveyardPhrase(
       optional(quiet(comparisonSuffix(ALL_COMPARABLE)), undefined),
       // "creature card with no abilities from your graveyard" (Ruxa, Patient Professor, CR 113.12): a card outside the battlefield has its printed text.
       optional(quiet(NO_ABILITIES_SUFFIX), false),
+      // "card with foretell from your graveyard" (Niko Defies Destiny, CR 702.143a): the card lists a foretell cost.
+      optional(quiet(WITH_FORETELL_SUFFIX), false),
       // "with mana value X or less" (stage P68, D-230): at most the X a "where X is ..." says.
       optional(
         quiet(
@@ -2124,6 +2135,7 @@ export function graveyardPhrase(
       chosen,
       compared,
       noAbilitiesCard,
+      withForetell,
       atMostX,
       equalsX,
       totalPower,
@@ -2180,6 +2192,7 @@ export function graveyardPhrase(
           ...(historic === true ? { historic: true as const } : {}),
           ...(colorCount === undefined ? {} : { colorCount }),
           ...(noAbilitiesCard ? { noAbilities: true as const } : {}),
+          ...(withForetell ? { hasForetell: true as const } : {}),
           ...(chosen === undefined ? {} : { chosen }),
           ...(putThere === 'battlefield' ? { putFromBattlefieldThisTurn: true as const } : {}),
           ...(putThere === 'anywhere' ? { putIntoGraveyardThisTurn: true as const } : {}),

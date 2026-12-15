@@ -123,6 +123,18 @@ export function lifeTotalHolds(state: GameState, seat: SeatId, condition: LifeCo
       }),
     );
   }
+  if (condition.player === 'any') {
+    // CR 119.1, 800.4a: some player still in the game, the player the condition is read for included.
+    return state.seats.some(
+      (other) =>
+        !other.hasLost &&
+        lifeTotalHolds(state, other.id, {
+          kind: 'lifeTotal',
+          compare: condition.compare,
+          ...(condition.aboveStarting === true ? { aboveStarting: true } : {}),
+        }),
+    );
+  }
   const life = getSeat(state, seat).life;
   const n = condition.aboveStarting === true ? life - state.settings.startingLife : life;
   const { cmp, value } = condition.compare;
@@ -375,11 +387,27 @@ export function plainConditionHolds(
           ? turns <= value
           : turns === value;
     }
-    case 'amountIs':
-      // CR 700.5, 613.8 (Mogis, God of Slaughter): only the devotion of the controller is read here (`validateCard` allows no other amount in a layer 4 or 5 static ability).
+    case 'amountIs': {
+      // CR 122.1, 613.8 (Hero of Bretagard): "as long as ~ has five or more counters on it": the counters of the kind (every kind when none is named) on the permanent itself, which belong to
+      // no layer (`validateCard` allows only this and devotion in a layer 4 or 5 static ability).
+      if (
+        typeof condition.amount !== 'number' &&
+        condition.amount.kind === 'countersOn' &&
+        condition.amount.of.kind === 'this'
+      ) {
+        if (source === undefined) return false;
+        const wanted = condition.amount.counter;
+        const held =
+          wanted === undefined
+            ? Object.values(source.counters).reduce((sum, n) => sum + n, 0)
+            : (source.counters[wanted] ?? 0);
+        return numberMeets(held, condition.compare);
+      }
+      // CR 700.5, 613.8 (Mogis, God of Slaughter): the devotion of the controller.
       if (typeof condition.amount === 'number' || condition.amount.kind !== 'devotion')
         return false;
       return numberMeets(devotionOf(state, controller, condition.amount.colors), condition.compare);
+    }
     case 'and':
       return condition.terms.every((t) =>
         plainConditionHolds(state, t, controller, source, typesOf),

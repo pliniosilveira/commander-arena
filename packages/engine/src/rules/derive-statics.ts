@@ -444,6 +444,8 @@ interface BoardIndex {
   readonly hasteActivations: readonly HasteActivationSource[];
   /** Permanents with a `plotCostReduction` static ability, in battlefield order. */
   readonly plotReductions: readonly PlotReductionSource[];
+  /** Permanents with a `firstForetellFree` static ability, in battlefield order (CR 702.143a). */
+  readonly foretellFree: readonly GameObject[];
   /** Permanents with a `loyaltyActivationLimit` static ability, in battlefield order (CR 606.3). */
   readonly loyaltyLimits: readonly LoyaltyLimitSource[];
   /** Permanents with a `playFromGraveyardOnceEachTurn` static ability, in battlefield order (D-232). */
@@ -930,6 +932,7 @@ function buildIndex(state: GameState): BoardIndex {
   const libraryCasts: LibraryCastSource[] = [];
   const hasteActivations: HasteActivationSource[] = [];
   const plotReductions: PlotReductionSource[] = [];
+  const foretellFree: GameObject[] = [];
   const loyaltyLimits: LoyaltyLimitSource[] = [];
   const graveyardPlays: GraveyardPlaySource[] = [];
   const linkedExilePlays: LinkedExilePlaySource[] = [];
@@ -998,6 +1001,7 @@ function buildIndex(state: GameState): BoardIndex {
       if (a.kind === 'static' && a.static.kind === 'plotCostReduction') {
         plotReductions.push({ object, amount: a.static.amount });
       }
+      if (a.kind === 'static' && a.static.kind === 'firstForetellFree') foretellFree.push(object);
       if (a.kind === 'static' && a.static.kind === 'loyaltyActivationLimit') {
         loyaltyLimits.push({
           object,
@@ -1141,6 +1145,7 @@ function buildIndex(state: GameState): BoardIndex {
     libraryCasts,
     hasteActivations,
     plotReductions,
+    foretellFree,
     loyaltyLimits,
     graveyardPlays,
     linkedExilePlays,
@@ -1226,6 +1231,11 @@ export function loyaltyLimitSources(state: GameState): readonly LoyaltyLimitSour
 /** The permanents whose static ability takes generic mana off the plot cost of the cards their controller plots (CR 702.170a). */
 export function plotReductionSources(state: GameState): readonly PlotReductionSource[] {
   return indexOf(state).plotReductions;
+}
+
+/** The permanents whose static ability makes the first card their controller foretells each turn cost nothing to foretell (CR 702.143a, Ranar the Ever-Watchful). */
+export function foretellFreeSources(state: GameState): readonly GameObject[] {
+  return indexOf(state).foretellFree;
 }
 
 /** The permanents whose static ability lets their controller activate abilities of some creatures as though they had haste (issue 345). */

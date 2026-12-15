@@ -62,8 +62,12 @@ export const STATIC_SELF = defineRule<IrStatic>({
     "~ can attack as though it didn't have defender.",
     // CR 509.1c (Nacatl War-Pride): a requirement on the defending player, met by exactly one blocker.
     '~ must be blocked by exactly one creature if able.',
+    // Canopy Stalker (CR 509.1c): a requirement on the defending player, met by any one blocker.
+    '~ must be blocked if able.',
   ],
   rejects: [
+    '~ must be blocked if able',
+    '~ must be blocked.',
     '~ must be blocked by exactly one creature if able',
     '~ must be blocked by exactly two creatures if able.',
     '~ must be blocked by one creature if able.',

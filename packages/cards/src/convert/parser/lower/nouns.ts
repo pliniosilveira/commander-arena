@@ -137,6 +137,9 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:noAbilities',
   // Vampiric Bloodline deck (Midnight Arsonist): "without mana abilities", the engine's `ObjectFilter.noManaAbilities`.
   'selector:noManaAbilities',
+  // Niko Defies Destiny: "foretold card you own in exile" and "card with foretell", the engine's `ObjectFilter.foretold` and `hasForetell`.
+  'selector:foretold',
+  'selector:hasForetell',
   // Midnight Hunt Commander deck (Moonsilver Key): "an artifact card with a mana ability", the engine's `ObjectFilter.hasManaAbility`.
   'selector:hasManaAbility',
   'selector:triggerPlayer',
@@ -409,6 +412,9 @@ function lowerFilterAt(
   if (filter.noAbilities === true) parts.push('selector:noAbilities');
   // CR 605.1 (Midnight Arsonist): "without mana abilities".
   if (filter.noManaAbilities === true) parts.push('selector:noManaAbilities');
+  // CR 702.143c-d, 702.143a (Niko Defies Destiny): "foretold card", "card with foretell".
+  if (filter.foretold === true) parts.push('selector:foretold');
+  if (filter.hasForetell === true) parts.push('selector:hasForetell');
   // CR 605.1 (Moonsilver Key): "with a mana ability".
   if (filter.hasManaAbility === true) parts.push('selector:hasManaAbility');
   // D-139 (stage P31): "attacking creatures" (CR 508.1k), a number of colors (CR 105.2).
@@ -871,6 +877,8 @@ function lowerFilterAt(
   // "with mana value X or less" (stage P68, D-230): only a target reads it, and `declareTarget` takes the flag off once it has the amount (a filter that still has it is
   // not lowered: an `each` selector or a member would drop the limit).
   if (filter.manaValueAtMostX === true) return bad([]);
+  // "with toughness X or less" (Scourge of Fleets): only the group of an effect reads it, which writes the amount (`selectorOf`); anywhere else the limit would be dropped.
+  if (filter.toughnessAtMostX === true) return bad([]);
   // "historic" (stage P68, D-230, CR 700.6): an artifact, a legendary permanent or a Saga.
   let anyOfFinal = anyOf;
   if (filter.historic === true) {
@@ -911,6 +919,8 @@ function lowerFilterAt(
     ...(filter.noAbilities === true ? { noAbilities: true as const } : {}),
     ...(filter.noManaAbilities === true ? { noManaAbilities: true as const } : {}),
     ...(filter.hasManaAbility === true ? { hasManaAbility: true as const } : {}),
+    ...(filter.foretold === true ? { foretold: true as const } : {}),
+    ...(filter.hasForetell === true ? { hasForetell: true as const } : {}),
     // "another creature": not the source itself (CR 109.1); the noun says it, not the filter.
     ...(noun.other && !inner ? { other: true } : {}),
     // A member of an `anyOf` may leave the source out on its own ("... and other Zombies you control", stage P29).
@@ -2405,6 +2415,22 @@ function selectorOf(
       void _x;
       eachNoun = { ...noun, filter: rest };
     }
+    // "Return each creature your opponents control with toughness X or less to its owner's hand, where X is the number of Islands you control" (Scourge of Fleets, CR 208.1,
+    // 107.3c, 608.2c): the X the sentence defines, read once as the group is selected (the engine's `toughnessAtMost`). With no definition of X there is nothing to read.
+    let eachToughness: ObjectFilter['toughnessAtMost'];
+    if (eachNoun.filter.toughnessAtMostX === true) {
+      const refused = gate(noun, ['selector:toughnessAtMost']);
+      if (refused !== null) return refused;
+      const defined = ctx.xIs;
+      if (defined === null || defined.lower === undefined) return failure(noun, []);
+      defined.used = true;
+      const amount = defined.lower();
+      if (!amount.ok) return amount;
+      eachToughness = amount.value;
+      const { toughnessAtMostX: _t, ...rest } = eachNoun.filter;
+      void _t;
+      eachNoun = { ...eachNoun, filter: rest };
+    }
     // "Destroy each nonland permanent with mana value equal to the number of charge counters on ~" (Blast Zone, CR 202.3, 122.1, 113.7a): the exact mana value is the counters of that
     // kind on the permanent with the ability, as it is or as it last was (it is sacrificed as a cost); no other amount is the limit of a group.
     let eachExact = false;
@@ -2434,7 +2460,7 @@ function selectorOf(
     }
     const lowered = lowerFilter(eachNoun);
     if (!lowered.ok) return lowered;
-    const filter =
+    const limited =
       eachLimit === undefined
         ? lowered
         : {
@@ -2445,6 +2471,10 @@ function selectorOf(
               ...(eachExact ? { manaValueExact: true as const } : {}),
             },
           };
+    const filter =
+      eachToughness === undefined
+        ? limited
+        : { ...limited, value: { ...limited.value, toughnessAtMost: eachToughness } };
     // "Target player's graveyard": the cards in it, selected by their owner (CR 108.3, 404.1).
     if (noun.of !== undefined) {
       const owned = gate(noun, ['selector:ownerRef']);

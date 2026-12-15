@@ -1624,11 +1624,16 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
     'each nonland permanent without a fate counter on it',
     // Wave Goodbye (CR 122.1): no counter of any kind.
     'each nonland permanent without a counter on it',
+    // Scourge of Fleets (CR 208.1, 107.3c): the toughness limit is the X the sentence defines.
+    'each creature your opponents control with toughness X or less',
+    'each creature with toughness X or less',
   ],
   rejects: [
     'each nonland permanent with mana value equal to the number of counters on target creature',
     'each nonland permanent with mana value equal to',
     'each nonland permanent without a fate counter on them',
+    'each creature with toughness X',
+    'each creature with toughness X or more',
     "each creature that isn't an Insect, Rat, Spider, or Rat",
     "each creature that's a Rat or Squirrel",
     "each creature that isn't an Insects",
@@ -1648,6 +1653,9 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
     'each creature other than',
     'each creature other than target creature',
     'each other creature other than ~',
+    'each creature with toughness Y or less',
+    'each creature with toughness X or more',
+    'each creature with toughness X',
   ],
   parse: node<{ filter: IrFilter; other: boolean }, IrNoun>(
     ID.eachPermanent,
@@ -1698,10 +1706,15 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
             ),
             null,
           ),
+          // "each creature your opponents control with toughness X or less" (Scourge of Fleets, CR 208.1, 107.3c): at most the X the sentence defines, which the lowering reads.
+          optional(
+            map(pattern(/ with toughness X or less(?![\p{L}\p{N}'’])/u), () => true),
+            false,
+          ),
         ),
         ([, other, , , otherThanSelf]) => !(other && otherThanSelf),
       ),
-      ([, other, filter, entered, otherThanSelf, limit, lacks]) => ({
+      ([, other, filter, entered, otherThanSelf, limit, lacks, toughnessX]) => ({
         filter: {
           ...(entered === 'not'
             ? { ...filter, notEnteredThisTurn: true as const }
@@ -1713,6 +1726,7 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
                 }
               : filter),
           ...(lacks === null ? {} : { noCounter: lacks }),
+          ...(toughnessX ? { toughnessAtMostX: true as const } : {}),
           ...(limit === null
             ? {}
             : { manaValueAtMostAmount: limit, manaValueExact: true as const }),

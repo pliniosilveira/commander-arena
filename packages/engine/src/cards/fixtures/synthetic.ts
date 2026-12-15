@@ -17,6 +17,7 @@ import { SYNTHETIC_ALT_COST_LIST } from './synthetic-alt-costs';
 import { SYNTHETIC_AMOUNT_LIST } from './synthetic-amounts';
 import { SYNTHETIC_ANGELS_SHAPES_LIST } from './synthetic-angels-shapes';
 import { SYNTHETIC_ANGELS_STATICS_LIST } from './synthetic-angels-statics';
+import { SYNTHETIC_ARCANE_ARTISAN_LIST } from './synthetic-arcane-artisan';
 import { SYNTHETIC_ASCEND_LIST } from './synthetic-ascend';
 import { SYNTHETIC_ASSIMILATE_LIST } from './synthetic-assimilate';
 import { SYNTHETIC_ATTACHMENT_LIST } from './synthetic-attachments';
@@ -114,6 +115,7 @@ import { SYNTHETIC_FELIX_LIST } from './synthetic-felix';
 import { SYNTHETIC_FETCH_GRANTS_LIST } from './synthetic-fetch-grants';
 import { SYNTHETIC_FIGHT_LIST } from './synthetic-fight';
 import { SYNTHETIC_FOLLOWUP_LIST } from './synthetic-followups';
+import { SYNTHETIC_FORETELL_EFFECTS_LIST } from './synthetic-foretell-effects';
 import { SYNTHETIC_FORTIFICATION_LIST } from './synthetic-fortification';
 import { SYNTHETIC_FREE_CAST_LIST } from './synthetic-free-cast';
 import { SYNTHETIC_G8_LIST } from './synthetic-g8';
@@ -575,6 +577,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_MANA_LEGENDARY_LIST,
   ...SYNTHETIC_DEVOTION_BONUS_LIST,
   ...SYNTHETIC_MANA_LIFE_IF_LIST,
+  ...SYNTHETIC_FORETELL_EFFECTS_LIST,
   ...SYNTHETIC_MANA_TURN_UP_LIST,
   ...SYNTHETIC_NIV_GROUP_2B_B_LIST,
   ...SYNTHETIC_EXILE_MANA_LIST,
@@ -762,6 +765,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_TROYAN_G4_LIST,
   ...SYNTHETIC_HATE_MIRAGE_LIST,
   ...SYNTHETIC_WILDFIRE_DEVILS_LIST,
+  ...SYNTHETIC_ARCANE_ARTISAN_LIST,
   ...SYNTHETIC_PRISMARI_G1_LIST,
   ...SYNTHETIC_PRISMARI_G2_LIST,
   ...SYNTHETIC_PRISMARI_G3_LIST,

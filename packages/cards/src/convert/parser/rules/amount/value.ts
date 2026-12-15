@@ -45,6 +45,7 @@ import {
   DIFFERENT_POWERS_VALUE,
 } from './card-types';
 import { countAmount, counted } from './count';
+import { DAMAGE_DEALT_TO_OPPONENTS_THIS_TURN } from './damage-to-opponents';
 import { NUMBER_OF_OPPONENTS_DEALT_DAMAGE_THIS_WAY } from './damaged-players';
 import { DESTROYED_VALUE_AMOUNT } from './death-toll-d';
 import { DIFFERENT_NAMES_COUNT } from './different-names';
@@ -944,6 +945,8 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     ENERGY_YOU_HAVE,
     // Azlask, the Swelling Scourge (issue 115, CR 122.1): "the number of experience counters you have".
     EXPERIENCE_YOU_HAVE,
+    // Notorious Throng (CR 120.3, 102.2): "the damage dealt to your opponents this turn".
+    DAMAGE_DEALT_TO_OPPONENTS_THIS_TURN,
     // Vault 12: The Necropolis (CR 122.1i, 728.1): "the total number of rad counters among players".
     RAD_COUNTERS_VALUE,
   );

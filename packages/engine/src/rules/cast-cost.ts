@@ -68,7 +68,9 @@ import { emergeReduction } from './emerge';
 import { lifeOf } from './enters';
 import { escapeOf, grantedEscapeOf } from './escape-grant';
 import { faceDownByAlternative, faceDownSpellFields, isFaceDown } from './face-down';
+import { foretellCostFor } from './foretell-grant';
 import { graveyardPlayPermission } from './graveyard-play';
+import { graveyardPermissionAnyColor } from './graveyard-spell-grants';
 import { harmonizeReduction } from './harmonize';
 import { asFace, printedFaceOf } from './layouts';
 import { libraryCastSacrificeOf } from './library-cast-cost';
@@ -187,6 +189,7 @@ export function isNamedAlternative(
     alternative === 'mutate' ||
     alternative === 'spectacle' ||
     alternative === 'freerunning' ||
+    alternative === 'prowl' ||
     alternative === 'escape' ||
     alternative === 'harmonize' ||
     alternative === 'disturb' ||
@@ -533,7 +536,10 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
         : isNamedAlternative(alternative)
           ? ((alternative === 'madness'
               ? madnessCostOfFace(face)
-              : namedAlternativeCostOf(costFace, alternative)) ??
+              : alternative === 'foretell'
+                ? // CR 702.143a, 702.143d: the foretell cost the card lists or an effect gave it as it became foretold.
+                  foretellCostFor(costFace, spell)
+                : namedAlternativeCostOf(costFace, alternative)) ??
             // CR 702.74a, 118.9: the evoke cost a static ability gave the spell as it was cast (rules/alt-cost-grant.ts).
             (alternative === 'evoke'
               ? (grantedEvokeOf(state, seat, spell, zone)?.cost ?? null)
@@ -946,7 +952,11 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     spell.stack?.anyManaColor === true ||
     (request.excluded !== undefined &&
       zone === 'exile' &&
-      playPermissionAnyColor(state, seat, request.excluded));
+      playPermissionAnyColor(state, seat, request.excluded)) ||
+    // Whispersteel Dagger (CR 609.4b): the card still in a graveyard is read as the permission that lets it be cast says.
+    (request.excluded !== undefined &&
+      zone === 'graveyard' &&
+      graveyardPermissionAnyColor(state, seat, request.excluded));
   return {
     symbols: reduced,
     tax,
@@ -1338,8 +1348,14 @@ export function alternativeCostsOf(state: GameState, obj: GameObject): Alternati
     (zone === 'hand' || zone === 'command') && alternativeOf(face ?? null, 'blitz') === null
       ? grantedBlitzOf(state, obj.owner, spell, zone)
       : null;
+  // CR 702.143d: the foretell cost an effect gave a foretold card is listed as a printed one is (the cheaper when it prints one too, as it is cast).
+  const grantedForetell =
+    foretold && obj.foretellGrant !== undefined && alternativeOf(face ?? null, 'foretell') === null
+      ? foretellCostFor(face ?? null, obj)
+      : null;
   for (const alt of [
     ...(face?.alternativeCosts ?? []),
+    ...(grantedForetell === null ? [] : [{ kind: 'foretell' as const, cost: grantedForetell }]),
     ...(granted === null ? [] : [granted]),
     ...(grantedEvoke === null ? [] : [grantedEvoke]),
     ...(grantedBlitz === null ? [] : [grantedBlitz]),

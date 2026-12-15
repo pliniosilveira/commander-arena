@@ -23,7 +23,7 @@ import { isCostSacrificeCount, lowerAmount, lowerPtTerm } from './amounts';
 import { withoutZone } from './attachments';
 import { lowerAuraPerToken } from './aura-per-token';
 import { lowerChooseColorMana } from './chosen-color-mana';
-import { amountArg, arg, type Effects, failure } from './clauses';
+import { amountArg, arg, type Effects, failure, operand } from './clauses';
 import { lowerCondition } from './conditions';
 import { lowerCost } from './costs';
 import { lowerClause } from './effects';
@@ -366,6 +366,8 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
           !clause.args.objects.plural)) &&
         lowered.value.length === 1 &&
         lowered.value[0]?.kind === 'moveToZone') ||
+      // Arcane Artisan: "Target player exiles a card from their hand. ... a token that's a copy of that card": the card the player exiled.
+      (clause.verb === 'exileOwnHandCard' && lowered.value[0]?.kind === 'exileOwnHandCard') ||
       (clause.args.objects?.kind === 'noun' &&
         clause.args.objects.rule === 'noun.x-target-graveyard-cards' &&
         clause.verb === 'exile' &&
@@ -383,6 +385,11 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
       lowered.value.length === 1 &&
       lowered.value[0]?.kind === 'mill' &&
       lowered.value[0].player.kind === 'eachPlayer';
+    // Anowon, the Ruin Thief: "If the player mills at least one creature card this way": the clause before it was one mill by the player the trigger is about.
+    ctx.milledTriggerPlayer =
+      lowered.value.length === 1 &&
+      lowered.value[0]?.kind === 'mill' &&
+      lowered.value[0].player.kind === 'triggerPlayer';
     // Issue 159: "Each opponent attacking that player does the same": the clause before it was one `createToken` for the controller.
     const only = lowered.value.length === 1 ? lowered.value[0] : undefined;
     ctx.createdToken = only?.kind === 'createToken' && only.controller === undefined ? only : null;
@@ -2921,6 +2928,48 @@ function lowerDelayedIfYouDo(
 ): LowerResult<Effects> | null {
   if (next?.condition?.test.kind !== 'didPrevious') return null;
   const [move, ...more] = done;
+  // Spinal Embrace (CR 701.21a, 608.2c, 608.2h, 113.7a): "At the beginning of the next end step, sacrifice it. If you do, you gain life equal to its toughness.": the second sentence is part of
+  // the delayed ability, run only when the sacrifice happened; "its toughness" is that of the permanent as it last was on the battlefield, the engine's `sacrificed`.
+  if (move?.kind === 'sacrifice' && move.objects.kind === 'target') {
+    if (
+      more.length > 0 ||
+      next.delayed !== undefined ||
+      next.where !== undefined ||
+      next.reflexive === true ||
+      next.instead === true ||
+      next.mayBy !== undefined ||
+      next.clauses.some((c) => c.optional)
+    ) {
+      return refuse(next);
+    }
+    const blockedSacrificed = missingFeatures([
+      'effect:conditional',
+      'condition:didPrevious',
+      'selector:sacrificed',
+    ]);
+    if (blockedSacrificed.length > 0) return { ...refuse(next), needs: blockedSacrificed };
+    const target = move.objects;
+    const gain = lowerClauses(next.clauses, ctx);
+    if (!gain.ok) return gain;
+    const [life, ...restGain] = gain.value;
+    if (
+      life?.kind !== 'gainLife' ||
+      restGain.length > 0 ||
+      life.player.kind !== 'you' ||
+      typeof life.amount !== 'object' ||
+      life.amount.kind !== 'toughnessOf' ||
+      life.amount.of.kind !== 'target' ||
+      life.amount.of.id !== target.id
+    ) {
+      return refuse(next);
+    }
+    const gained: Effect = { ...life, amount: { kind: 'toughnessOf', of: { kind: 'sacrificed' } } };
+    return {
+      ok: true,
+      value: [move, { kind: 'conditional', condition: { kind: 'didPrevious' }, effect: gained }],
+      rule: gain.rule,
+    };
+  }
   if (
     move?.kind !== 'moveToZone' ||
     move.objects.kind !== 'moved' ||
@@ -4252,6 +4301,9 @@ function lowerIfDone(
     rest[0].to === 'battlefield' &&
     previous?.effects.length === 2
   ) {
+    // Ghostly Flicker's kin: "if you do" after a flicker of a group is not read (which of the cards came back is not one question); only the one permanent is.
+    const flickered = operand(clause, 'objects');
+    if (flickered?.kind !== 'noun' || flickered.plural) return refuse(sentence);
     if (
       clause.optional ||
       clause.condition !== undefined ||
@@ -4728,6 +4780,15 @@ function thisWaysAreSupported(
         // of the text that also sacrifices makes the words ambiguous, so it is refused, never guessed.
         if (isCostSacrificeCount(amount, ctx)) {
           if (before.some((earlier) => earlier.verb === 'sacrifice')) return sentence;
+          continue;
+        }
+        // Hero of Bretagard (CR 603.2c): in the first instruction of an `exiledBatch` trigger "that many" is how many cards and permanents the batch exiled (`triggerDamage`, read by `lowerAmount`).
+        if (
+          amount.thatMany === true &&
+          ctx.exiledBatchTrigger &&
+          before.length === 0 &&
+          clause === sentence.clauses[0]
+        ) {
           continue;
         }
         // Hunter's Insight (CR 510.2): in the first instruction of the delayed ability "that many" is the damage dealt; `lowerCombatDamageThatCreatureTurn` rewrites it and refuses any left.

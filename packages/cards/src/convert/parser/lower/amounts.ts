@@ -215,6 +215,10 @@ export function lowerAmount(
       if (blocked !== null) return blocked;
       const of = statSource(amount.of, ctx, amount.span, rule);
       if (!of.ok) return of;
+      // "if it has eight or more night counters on it, remove all of them": the counters of this kind on this object are what "them" names.
+      if (amount.counter !== undefined && amount.kinds !== true) {
+        ctx.countedCounters = { of: of.value, counter: amount.counter };
+      }
       return {
         ok: true,
         value: {
@@ -370,6 +374,13 @@ export function lowerAmount(
         ctx.lastEffectKind === 'moveToZone' &&
         ctx.owner === 'spell'
       ) {
+        const moved = needs('movedCount');
+        if (moved !== null) return moved;
+        return { ok: true, value: { kind: 'movedCount' }, rule };
+      }
+      // CR 608.2c, 701.13a (Day of the Dragons): "Exile all creatures you control. Then create that many ... tokens": right after an `exile`, "that many" is how many permanents it exiled
+      // (the engine's `movedCount`, the tokens that ceased to exist in exile included), not the amount of an event.
+      if (amount.thatMany === true && ctx.lastEffectKind === 'exile') {
         const moved = needs('movedCount');
         if (moved !== null) return moved;
         return { ok: true, value: { kind: 'movedCount' }, rule };
@@ -614,6 +625,16 @@ export function lowerAmount(
       const blocked = needs('experienceCounters');
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'experienceCounters' }, rule };
+    }
+    case 'damageDealtToOpponentsThisTurn': {
+      // CR 120.3, 102.2, 101.4 (Notorious Throng): the damage dealt to each opponent of the controller so far this turn, added up, read as the instruction runs.
+      const blocked = needs('damageDealtToThisTurn');
+      if (blocked !== null) return blocked;
+      return {
+        ok: true,
+        value: { kind: 'damageDealtToThisTurn', player: { kind: 'eachOpponent' } },
+        rule,
+      };
     }
     case 'radCounters': {
       // CR 122.1i, 728.1 (Mariposa Military Base, Vault 12: The Necropolis): the rad counters of the controller or of every player, read as the instruction runs or as the cost is determined.
@@ -1392,6 +1413,12 @@ export function lowerAmount(
         const counted = needs('triggerDamagedPlayerCount');
         if (counted !== null) return counted;
         return { ok: true, value: { kind: 'triggerDamagedPlayerCount' }, rule };
+      }
+      // Hero of Bretagard (CR 603.2c): "put that many +1/+1 counters on ~" of a trigger on cards put into exile and permanents exiled: how many the batch was, which the event carries.
+      if (amount.thatMany === true && ctx.exiledBatchTrigger && ctx.lastEffectKind === null) {
+        const exiled = needs('triggerDamage');
+        if (exiled !== null) return exiled;
+        return { ok: true, value: { kind: 'triggerDamage' }, rule };
       }
       if (amount.thatMany === true && ctx.payReflexive) {
         const paid = needs('triggerDamage');

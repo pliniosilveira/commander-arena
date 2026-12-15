@@ -136,6 +136,8 @@ const RECURSION_LEAD_CONDITIONS = [
   'condition.put-this-way',
   // Issue 159 (Liliana, Untouched by Death): "If at least one Zombie card is milled this way, each opponent loses 2 life."
   'condition.milled-this-way',
+  // Anowon, the Ruin Thief: "If the player mills at least one creature card this way, you draw a card."
+  'condition.that-player-mills-this-way',
   // D-412 (Danitha deck group 2): "If you control a Squirrel or returned a Squirrel card to your hand this way, create a Food token."
   'condition.control-or-returned',
   // Stage P49 (D-206): "Then if this spell was cast from a graveyard, put two +1/+1 counters on that token."
@@ -152,6 +154,8 @@ const RECURSION_LEAD_CONDITIONS = [
   'condition.alt-cost-paid',
   // Avacyn's Judgment (CR 702.35a): "If this spell's madness cost was paid, it deals X damage divided as you choose among those permanents and/or players instead."
   'condition.madness-cost-paid',
+  // CR 702.76a (Notorious Throng): "If ~'s prowl cost was paid, take an extra turn after this one."
+  'condition.prowl-cost-paid',
   // Issue 233 (Martial Coup): "If X is 5 or more, destroy all other creatures."
   'condition.x-at-least',
   // Multiple Choice: "If X is 3, create a 4/4 blue and red Elemental creature token."
@@ -224,6 +228,8 @@ const TURN_CONDITIONS = [
   'condition.no-spell-cast-this-turn',
   // Issue 144 (Great Train Heist): "If it's your combat phase, there is an additional combat phase after this phase." (CR 506.1, 500.8).
   'condition.your-combat-phase',
+  // Fated Return: "If it's your turn, scry 2." (CR 500.1, 608.2c).
+  'condition.your-turn',
   // Grim Reaper's Sprint: "If it's your main phase, there is an additional combat phase after this phase." (CR 505.1, 500.8).
   'condition.your-main-phase',
   // Merciful Mandate: "If it's a combat phase, you may end the combat phase." (CR 506.1, 724.2).
@@ -337,6 +343,8 @@ const LEAD_CONDITIONS = [
   'condition.there-are-kind-counters-on-it',
   // Kes, Evolving Telepath: "Then if she has nine or more time counters on her, sacrifice her." (CR 122.1, 608.2c).
   'condition.this-counter-count',
+  // Replicating Ring: "Then if it has eight or more night counters on it, remove all of them and ..." after a counter was put on ~ (CR 122.1, 608.2c).
+  'condition.this-has-counter-count',
   // Incubation Druid: "If ~ has a +1/+1 counter on it, add three mana of that type instead." (CR 122.1, 608.2c).
   'condition.this-has-counter',
   // Fevered Visions: "If the player is your opponent and has four or more cards in hand, ~ deals 2 damage to that player." (CR 603.2b, 402.1, 608.2c).

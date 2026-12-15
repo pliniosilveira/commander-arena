@@ -57,6 +57,8 @@ const ALTERNATIVES = [
   'mutate',
   'spectacle',
   'freerunning',
+  // CR 702.76a: Prowl.
+  'prowl',
   'morph',
   'disguise',
   'tapPermanents',
