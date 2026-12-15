@@ -5468,6 +5468,10 @@ function runEffect(
           }
         }
       }
+      // Arcane Artisan (CR 607.2a, 400.7): each token remembers the object whose ability made it (its id as it was, so also after it has left the battlefield).
+      if (effect.linked === true && res.source !== null) {
+        for (const id of created) next = patchObject(next, id, { createdWith: res.source });
+      }
       // D-230 (CR 607.2a): a token that copies a creature and links the cards exiled by the effect before it remembers them.
       if (effect.token.kind === 'copyOf' && effect.token.linkExiled === true) {
         const exiled = (ctx.moved ?? []).filter((id) => next.objects[id]?.zone === 'exile');
@@ -6234,6 +6238,28 @@ function runEffect(
         countsNonland: true as const,
         // CR 607.2a (S.S. Botany Bay): the permanent whose ability exiles the card remembers it.
         ...(effect.linked === true && res.source !== null ? { linkTo: res.source } : {}),
+        chosen: null,
+      });
+      const [first, ...later] = seats;
+      if (first === undefined) return done(state);
+      return done(
+        state,
+        [],
+        [later.length === 0 ? exile(first) : { ...exile(first), together: { later, held: [] } }],
+      );
+    }
+
+    case 'exileOwnHandCard': {
+      // CR 701.13, 402.1, 101.4 (Arcane Artisan): each player named chooses a card of their own hand, in turn order from the active player, and it is exiled; with several players the cards
+      // go together once the last has chosen. A hand of one card is exiled without a choice and an empty hand exiles nothing (`runChooseMove`).
+      const seats = resolvePlayers(state, effect.players, ctx, targets);
+      const exile = (seat: SeatId) => ({
+        kind: 'chooseMove' as const,
+        filter: { zone: 'hand' as const },
+        count: 1,
+        to: 'exile' as const,
+        position: 'top' as const,
+        seat,
         chosen: null,
       });
       const [first, ...later] = seats;
