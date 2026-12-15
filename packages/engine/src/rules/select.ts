@@ -1558,6 +1558,14 @@ export function resolveObjects(
           power: { cmp: 'atMost', value: below === null ? Number.MIN_SAFE_INTEGER : below - 1 },
         };
       }
+      // CR 208.1, 107.3c, 608.2c (Scourge of Fleets): "with toughness X or less, where X is the number of Islands you control", read once now: the toughness the creatures must not exceed.
+      if (eachFilter.toughnessAtMost !== undefined) {
+        const { toughnessAtMost: amount, ...rest } = eachFilter;
+        eachFilter = {
+          ...rest,
+          toughness: { cmp: 'atMost', value: manaValueLimitOf(state, amount, ctx) },
+        };
+      }
       const matched = objectsInZone(state, zone).filter(
         (id) => !left.includes(id) && matchesFilter(state, getObject(state, id), eachFilter, named),
       );

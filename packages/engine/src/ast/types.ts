@@ -1761,6 +1761,12 @@ export interface ObjectFilter {
    */
   readonly manaValueBelow?: Amount;
   /**
+   * "Return each creature your opponents control with toughness X or less to its owner's hand, where X is the number of Islands you control" (Scourge of Fleets, CR 208.1, 107.3c,
+   * 608.2c): the toughness of the object is at most the amount, which the effect reads once as it selects the group (the objects are fixed then, CR 611.2c). A number or a `countOf`
+   * that reads only the game. Only the `each` selector of an effect reads it (`validateCard`); it replaces `toughness`.
+   */
+  readonly toughnessAtMost?: Amount;
+  /**
    * Only objects whose power is less than the power of this ability's source (CR 702.134a, Mentor, D-120):
    * "target attacking creature with power less than this creature's power". The source's power is read as it
    * is now, or from last-known information if it has left the battlefield (CR 113.7a). Refused where

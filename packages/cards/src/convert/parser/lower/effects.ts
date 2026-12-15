@@ -3243,6 +3243,18 @@ const SACRIFICE: Lowering<IrClause, Effects> = {
       if (!ref.ok) return ref;
       return { ok: true, value: [{ kind: 'sacrifice', objects: ref.value }], rule: clause.rule };
     }
+    // "Untap target creature you don't control and gain control of it. ... At the beginning of the next end step, sacrifice it." (Spinal Embrace, CR 701.21a, 613.1b, 603.7c): the target
+    // whose control the instruction before it took for good is the controller's own to sacrifice; the engine's `sacrifice` of the target, which sacrifices only what its controller controls.
+    if (
+      what.det === 'anaphor' &&
+      what.ref !== undefined &&
+      what.ref === ctx.gainedControlRef &&
+      arg(clause, 'player') === undefined
+    ) {
+      const ref = objectRefOf(what, ctx);
+      if (!ref.ok) return ref;
+      return { ok: true, value: [{ kind: 'sacrifice', objects: ref.value }], rule: clause.rule };
+    }
     // "Whenever a Goblin or Orc you control deals combat damage to a player, you may sacrifice it." (Gorbag of Minas Morgul, CR 701.21a, 603.2c): "it" is the permanent the trigger is
     // about, which its controller (the controller of the ability) sacrifices; the engine's `sacrifice` of the `triggerSubject`.
     if (what.det === 'triggerSubject' && arg(clause, 'player') === undefined) {

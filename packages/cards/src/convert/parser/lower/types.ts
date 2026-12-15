@@ -667,6 +667,11 @@ export interface LowerContext {
    */
   sacrificedRef: string | null;
   /**
+   * What "it" means in a later "sacrifice it" (Spinal Embrace, CR 701.21a, 613.1b): the reference of the target whose control an earlier `gainControl` with no duration took, so the
+   * permanent is the controller's to sacrifice. Null before one.
+   */
+  gainedControlRef: string | null;
+  /**
    * What "that creature" means in the count of "put a number of +1/+1 counters on each other creature you control equal to that creature's toughness" (Canopy Gargantuan, CR 608.2c): the
    * reference of the "each" noun the counters go on, which the engine's `eachObject` names. Null outside the count of such an instruction.
    */
@@ -780,6 +785,7 @@ export function newContext(
     searched: null,
     putFromHandRef: null,
     sacrificedRef: null,
+    gainedControlRef: null,
     eachRef: null,
     madeToken: null,
     movedFromRef: null,
