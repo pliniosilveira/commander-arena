@@ -494,6 +494,17 @@ export type GameEvent =
       readonly amount: number;
       readonly combat: boolean;
     }
+  /**
+   * Damage that would have been dealt to `seat` is replaced by that player milling that many cards (CR 614.1a, 701.17a): the effect of Undead Alchemist. `amount` is the damage that is not
+   * dealt (CR 120.3: no `damageDealt` follows, so none of its results happens); the `milled` event that follows says which cards went to the graveyard.
+   */
+  | {
+      readonly kind: 'damageMilled';
+      readonly source: ObjectId;
+      readonly seat: SeatId;
+      readonly amount: number;
+      readonly combat: boolean;
+    }
   /** `seat` had `from` energy counters and has `to` (CR 107.14, 122.1, D-209): gained with "You get {E}{E}", paid with {E}. */
   | {
       readonly kind: 'energyChanged';

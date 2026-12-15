@@ -292,21 +292,24 @@ describe('the restriction cantActivateAbilities (CR 602.5)', () => {
     expect(full(restrict('cantActivateAbilities', 'untilEndOfTurn'))).toEqual([]);
   });
 
-  test('a static ability does not give it (no static form is built)', () => {
-    has(
+  test('a static ability may give it (the Aura of Arrest is read in the cards package, CR 602.5)', () => {
+    expect(
       full(
         permanent(
           [
             {
               kind: 'static',
-              static: { kind: 'restriction', subject: THIS, restriction: 'cantActivateAbilities' },
+              static: {
+                kind: 'restriction',
+                subject: THIS,
+                restriction: 'cantActivateAbilities',
+              },
             },
           ],
           ['creature'],
         ),
       ),
-      'cantActivateAbilities',
-    );
+    ).toEqual([]);
   });
 
   test('it does not last longer than the turn', () => {

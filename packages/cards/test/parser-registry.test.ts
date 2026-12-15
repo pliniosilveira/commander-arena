@@ -1024,6 +1024,13 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `Whenever another creature you control dies, put a +1/+1 counter on ~. If ${e}, put two +1/+1 counters on ~ instead.`,
   ),
+  // Undead Unleashed deck (Wilhelt, the Rotcleaver; Prowling Geistcatcher): what a creature that died had been, as it last was.
+  'condition.it-had-keyword': permanent(
+    (e) => `Whenever another creature you control dies, if ${e}, you gain 1 life.`,
+  ),
+  'condition.that-was-token': permanent(
+    (e) => `Whenever you sacrifice another creature, exile it. If ${e}, put a +1/+1 counter on ~.`,
+  ),
   'condition.it-is-not-a-type': permanent(
     (e) => `When ~ dies, if ${e}, return it to the battlefield under its owner's control.`,
   ),
@@ -1098,6 +1105,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.state': whenever,
   // Counter Intelligence deck, group 3 (Darksteel Reactor): "~ has twenty or more charge counters on it".
   'trigger.state-has': whenever,
+  // Krav & Regna deck: "you control seven or more Thrulls".
+  'trigger.state-control': whenever,
   'trigger.enters-during': whenever,
   'condition.control-a-greatest-among': permanent(
     (e) => `When ~ enters, if ${e}, you gain 1 life.`,
@@ -1396,6 +1405,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.enters-as-copy-plain': asIs,
   'replacement.redirect-damage': asIs,
   'replacement.damage-bonus': asIs,
+  'replacement.damage-mill': asIs,
   'replacement.damage-bonus-noncombat': asIs,
   'replacement.damage-bonus-another': asIs,
   'replacement.damage-bonus-power': asIs,
@@ -1690,6 +1700,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.for-each-creature-type': spell(
     (e) => `Target creature gets +1/+1 until end of turn ${e}.`,
   ),
+  // Domain (CR 205.3i): the count of the basic land types among the lands of a group.
+  'amount.for-each-basic-land-type': spell(
+    (e) => `Target creature gets +1/+1 until end of turn ${e}.`,
+  ),
   'amount.for-each-card-type-among-those-cards': permanent(
     (e) =>
       `Whenever one or more cards are put into your graveyard from your library, each opponent loses 1 life ${e}.`,
@@ -1730,6 +1744,13 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Whenever a land you control enters, if ${e}, you gain 1 life.`,
   ),
   'noun.one-or-more-permanents': spell((e) => `Sacrifice ${e}.`),
+  // Ravenous Rotbelly: what a player sacrifices, up to a number of Zombies, or as many creatures as the sacrifice before it.
+  'noun.up-to-n-permanents': spell((e) => `Sacrifice ${e}.`),
+  'noun.that-many-permanents': spell(
+    (e) => `Sacrifice a Zombie. Each opponent sacrifices ${e} of their choice.`,
+  ),
+  // Empty the Laboratory: the sacrifice before it names the Zombies whose number the reveal counts.
+  'effect.reveal-until-number-sacrificed': spell((e) => `Sacrifice X Zombies, then ${e}.`),
   'static.pt-times-attacked': asIs,
   'static.pt-shared-creature-types': asIs,
   // Stage P45 (D-197): the Ring. The trigger follows "Whenever"; the condition follows a landfall trigger's comma; the token is what "create" makes.
@@ -1911,6 +1932,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.graveyard-cards-have-scavenge-mana-cost': asIs,
   'static.nonland-cards-in-hand-have-miracle-cost': asIs,
   'static.subtype-cards-have-retrace': asIs,
+  'static.nonland-permanent-cards-have-retrace': asIs,
   'static.subtype-cards-have-madness': asIs,
   'condition.resolved-times': permanent(
     (e) => `Whenever a creature you control enters, scry 1. If ${e}, you gain 1 life.`,
@@ -2535,6 +2557,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'cost.exile-any-hand': spell(
     (e) => `As an additional cost to cast ~, you may ${e}. Draw a card.`,
   ),
+  'cost.exile-any-graveyard': spell(
+    (e) => `As an additional cost to cast ~, you may ${e}. Draw a card.`,
+  ),
   'effect.mana-rider-scry-commander': permanent((e) => `{T}: Add {G}. ${cap(e)}.`),
   // Issue 230 (Forgotten Ancient).
   'effect.move-counters-onto-others': permanent(
@@ -2991,6 +3016,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'token.copy-exiled-card': permanent(
     (e) => `{X}, {T}, Exile an artifact card with mana value X from your graveyard: Create ${e}.`,
   ),
+  // Cleaver Skaab: the copies of the permanent the cost sacrificed.
+  'token.copy-sacrificed': permanent((e) => `{3}, {T}, Sacrifice another Zombie: Create ${e}.`),
   'noun.target-card-in-a-graveyard-this-turn': spell(
     (e) => `Choose ${e}. Put that card into its owner's hand.`,
   ),

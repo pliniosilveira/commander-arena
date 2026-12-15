@@ -123,6 +123,7 @@ import { QUANDRIX_NOUN_RULES } from './quandrix';
 import { QUANDRIX_D1_NOUN_RULES } from './quandrix-d1';
 import { QUANDRIX_G_NOUN_RULES, QUANDRIX_G_TARGET_NOUN_RULES } from './quandrix-g';
 import { RANDOM_OPPONENT_NOUN_RULES } from './random-opponent';
+import { SACRIFICE_COUNTED_NOUN_RULES } from './sacrifice-counted';
 import { SAME_CONTROLLER_TARGET_NOUN_RULES } from './same-controller-target';
 import { SAME_NAME_NOUN_RULES, SAME_NAME_TOKENS_NOUN_RULES } from './same-name';
 import { SPELL_OR_CREATURE_NOUN_RULES } from './spell-or-creature';
@@ -1377,8 +1378,14 @@ export const NOUN_TARGET_PERMANENT = defineRule<IrNoun>({
     // Callidus Assassin (CR 201.2): the name the source of the ability has.
     'target creature with the same name as ~',
     'up to one other target creature with the same name as ~',
+    // You Are Already Dead (CR 120.3): a creature that has been dealt damage this turn.
+    'target creature that was dealt damage this turn',
+    'target creature an opponent controls that was dealt damage this turn',
   ],
   rejects: [
+    'target creature that was dealt damage',
+    'target creature that was dealt damage this game',
+    'target creatures that was dealt damage this turn',
     'up to one target creatures',
     'up to one other target creatures',
     'up to two other target creature',
@@ -1466,11 +1473,21 @@ export const NOUN_TARGET_PERMANENT = defineRule<IrNoun>({
             map(pattern(new RegExp(` with the same name as ~${BOUNDARY}`, 'iu')), () => true),
             false,
           ),
+          // You Are Already Dead (CR 120.3, 115.1): "target creature that was dealt damage this turn", read from the damage the permanent has been dealt as the target is chosen and checked
+          // (the engine's `dealtDamageThisTurn`). One target only: the plural wording is "that were".
+          optional(
+            map(
+              pattern(new RegExp(` that was dealt damage this turn${BOUNDARY}`, 'iu')),
+              () => true,
+            ),
+            false,
+          ),
         ),
-        ([filter, entered, sameName]): IrFilter => ({
+        ([filter, entered, sameName, dealt]): IrFilter => ({
           ...filter,
           ...(entered ? { enteredThisTurn: true as const } : {}),
           ...(sameName ? { sameNameAsSource: true as const } : {}),
+          ...(dealt ? { dealtDamageThisTurn: true as const } : {}),
         }),
       );
     },
@@ -1818,6 +1835,8 @@ export const NOUN_RULES = [
   ...CREATURES_NAMED_NOUN_RULES,
   // Legate Lanius: "a tenth of the creatures they control of their choice, rounded up".
   ...FRACTION_OF_OWN_NOUN_RULES,
+  // Ravenous Rotbelly: "up to three Zombies" and "that many creatures" as what a player sacrifices.
+  ...SACRIFICE_COUNTED_NOUN_RULES,
   // Stage P34 (D-152): "each other opponent" and "each of up to two other targets".
   ...DRAGON_NOUN_RULES,
   // Special Move: "any other target", the second target of a bite.

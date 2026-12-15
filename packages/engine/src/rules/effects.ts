@@ -1935,6 +1935,7 @@ function runEffect(
               ...(effect.exploit === true ? { exploiter: res.source } : {}),
               ...(what.anyNumber === true ? { anyNumber: true as const } : {}),
               ...(what.atLeastOne === true ? { atLeastOne: true as const } : {}),
+              ...(what.upTo === true ? { upTo: true as const } : {}),
               ...(what.greatest === undefined ? {} : { greatest: what.greatest }),
               ...(what.least === undefined ? {} : { least: what.least }),
               ...(what.fromTriggerSources === true ? { fromTriggerSources: true as const } : {}),
@@ -2249,9 +2250,13 @@ function runEffect(
         // One choice for each hand when the selector names several players (the hand owner of each choice); one player's hand is the one choice.
         const hands =
           sel.fromHandOf !== undefined && handOwners.length > 1 ? handOwners : [undefined];
-        const choices = graveyards.flatMap((graveyard) =>
+        const allChoices = graveyards.flatMap((graveyard) =>
           hands.map((hand) => ({ graveyard, hand })),
         );
+        // Ghouls' Night Out (CR 608.2d, 400.7, 603.6a): "For each player, choose a creature card in that player's graveyard. Put those cards onto the battlefield under your control": the
+        // choices are made one graveyard after the other, in one chain, and the cards chosen enter as one move once the last has been chosen (`together` with `laterGraveyards`).
+        const grouped = sel.eachGraveyard === true && effect.to === 'battlefield';
+        const choices = grouped ? allChoices.slice(0, 1) : allChoices;
         return {
           ...done(
             state,
@@ -2284,6 +2289,18 @@ function runEffect(
               ...(laterChoosers.length === 0
                 ? {}
                 : { together: { later: laterChoosers, held: [] } }),
+              ...(grouped
+                ? {
+                    together: {
+                      distinct: true as const,
+                      later: [],
+                      held: [],
+                      laterGraveyards: graveyards
+                        .flatMap((g) => (g === undefined ? [] : [g]))
+                        .slice(1),
+                    },
+                  }
+                : {}),
               ...(sel.greatest === undefined ? {} : { greatest: sel.greatest }),
               ...(sel.least === undefined ? {} : { least: sel.least }),
               filter: fixedLimit(state, sel.filter, ctx, targets),

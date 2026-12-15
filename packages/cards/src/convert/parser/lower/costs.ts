@@ -518,6 +518,16 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
         ? failure(cost, blocked)
         : ok({ kind: 'exileFromHand', filter: filter.value });
     }
+    // CR 118.8, 601.2b, 607.2a (Gorex, the Tombshell): "exile any number of creature cards from your graveyard", linked to the permanent the spell becomes.
+    case 'exileAnyFromGraveyard': {
+      if (options.additional !== true || cost.what.anyNumber !== true) return failure(cost);
+      const filter = lowerFilter({ ...cost.what, filter: { ...cost.what.filter } });
+      if (!filter.ok) return filter;
+      const blocked = missingFeatures(['cost:exileAnyFromGraveyard']);
+      return blocked.length > 0
+        ? failure(cost, blocked)
+        : ok({ kind: 'exileAnyFromGraveyard', filter: filter.value, linked: true });
+    }
   }
 }
 
@@ -542,6 +552,7 @@ export const COST_NEEDS: readonly FeatureRef[] = [
   'cost:putLinkedExileInGraveyard',
   'cost:putOpponentExileInGraveyard',
   'cost:exileFromHand',
+  'cost:exileAnyFromGraveyard',
   'cost:removeCounters',
   'cost:removeAllCounters',
   'cost:rollDie',

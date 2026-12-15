@@ -241,6 +241,54 @@ function counterKindsAmong(rule: string, head: string): Parser<IrAmount> {
   };
 }
 
+/** `<head><lands>`: the basic land types the battlefield permanents of a group have between them (CR 205.3i, Domain). */
+function basicLandTypesAmong(rule: string, head: string): Parser<IrAmount> {
+  return (ctx, pos) => {
+    const r = spanned(sequence(literal(head), counted(rule, true)))(ctx, pos);
+    if (!r.ok) return r;
+    const of = r.value.value[1];
+    // The permanents of the battlefield only: the engine's count reads the lands in play.
+    if (of.filter.card === true || (of.filter.zone ?? 'battlefield') !== 'battlefield') {
+      return fail(ctx, pos);
+    }
+    return {
+      ok: true,
+      value: { kind: 'basicLandTypesAmong', of, span: r.value.span },
+      pos: r.pos,
+    };
+  };
+}
+
+/** "the number of basic land types among lands you control", read after "where X is" and "equal to" (`amount/value.ts`). */
+export const BASIC_LAND_TYPES_AMONG_VALUE: Parser<IrAmount> = basicLandTypesAmong(
+  'amount.where-x',
+  'the number of basic land types among ',
+);
+
+/**
+ * `amount.for-each-basic-land-type`: "for each basic land type among lands you control" (Domain: Leyline Binding, Herd Migration; CR 205.3i, 207.2c, 608.2c): how many of the five basic land
+ * types the lands of a group have between them, each once. The engine's `basicLandTypesAmong`. Not read: "for each land type", "for each basic land type" with no group, "among cards in your
+ * graveyard", "among the lands you control", the plural "basic land types".
+ */
+export const AMOUNT_FOR_EACH_BASIC_LAND_TYPE = defineRule<IrAmount>({
+  id: 'amount.for-each-basic-land-type',
+  family: 'amount',
+  leading: ['for'],
+  cites: ['CR 205.3i (Land Types)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  examples: [
+    'for each basic land type among lands you control',
+    'for each basic land type among lands your opponents control',
+  ],
+  rejects: [
+    'for each land type among lands you control',
+    'for each basic land type',
+    'for each basic land type among cards in your graveyard',
+    'for each basic land type among the lands you control',
+    'for each basic land types among lands you control',
+  ],
+  parse: basicLandTypesAmong('amount.for-each-basic-land-type', 'for each basic land type among '),
+});
+
 /** "the number of different kinds of counters among permanents you control", read after "where X is" and "equal to" (`amount/value.ts`). */
 export const COUNTER_KINDS_AMONG_VALUE: Parser<IrAmount> = counterKindsAmong(
   'amount.where-x',
@@ -319,6 +367,7 @@ export const CARD_TYPES_AMOUNT_RULES = [
   AMOUNT_FOR_EACH_COUNTER_KIND_AMONG,
   AMOUNT_FOR_EACH_DIFFERENT_POWER,
   AMOUNT_FOR_EACH_CREATURE_TYPE,
+  AMOUNT_FOR_EACH_BASIC_LAND_TYPE,
   AMOUNT_FOR_EACH_CARD_TYPE,
   AMOUNT_FOR_EACH_CARD_TYPE_AMONG_THOSE_CARDS,
   AMOUNT_FOR_EACH_DIFFERENT_MANA_VALUE,

@@ -38,6 +38,7 @@ import { BOUNDARY, permanentPhrase } from '../noun/phrases';
 import { defineRule, spanned } from '../registry';
 import { AMASSED_ARMY_POWER, EXCESS_DAMAGE_OF_TRIGGER } from './amassed';
 import {
+  BASIC_LAND_TYPES_AMONG_VALUE,
   CARD_TYPES_AMONG_THOSE_VALUE,
   CARD_TYPES_AMONG_VALUE,
   COUNTER_KINDS_AMONG_VALUE,
@@ -55,6 +56,7 @@ import { DAMAGE_DEALT_AMOUNT } from './hofri';
 import { TIMES_KICKED_VALUE } from './kicked';
 import { COLORS_AMONG_VALUE } from './korvold';
 import { MANA_SPENT_AMOUNT } from './mana-spent';
+import { MOVED_TOTAL_AMOUNT } from './moved-total';
 import { NUMBER_OF_OPPONENTS_WHO_CONTROL } from './opponents-who-control';
 import { NUMBER_OF_OPPONENTS_WITH_POISON } from './opponents-with-poison';
 import { PARTY_SIZE_VALUE } from './party';
@@ -872,6 +874,8 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     CARD_TYPES_AMONG_THOSE_VALUE,
     // CR 122.1: "the number of different kinds of counters among permanents you control", before the count of objects.
     COUNTER_KINDS_AMONG_VALUE,
+    // CR 205.3i (Domain): "the number of basic land types among lands you control", before the count of objects.
+    BASIC_LAND_TYPES_AMONG_VALUE,
     // CR 700.8: "the number of creatures in your party", before the count of objects, which reads no "in your party".
     PARTY_SIZE_VALUE,
     // CR 702.33c (Marshal's Anthem): "the number of times ~ was kicked".
@@ -930,6 +934,8 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     DESTROYED_VALUE_AMOUNT,
     // Blame Game deck (Havoc Eater, CR 701.15a): "the total power of creatures goaded this way".
     GOADED_POWER_AMOUNT,
+    // Undead Unleashed deck (Stitcher Geralf, CR 208.1, 608.2c): "the total power of the cards exiled this way".
+    MOVED_TOTAL_AMOUNT,
     // Surrounded by Orcs (CR 701.47a, 701.47b): "the amassed Army's power".
     AMASSED_ARMY_POWER,
     // Fall of Cair Andros (CR 120.10): "that excess damage".

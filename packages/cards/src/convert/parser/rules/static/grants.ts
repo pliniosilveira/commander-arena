@@ -603,6 +603,10 @@ export const STATIC_ATTACHED = defineRule<IrStatic>({
     "Enchanted creature can't attack or block.",
     "Enchanted creature can't attack.",
     "Equipped creature has flying and can't attack.",
+    // Arrest (CR 602.5, 605.1a): the activated abilities of the permanent are locked too.
+    "Enchanted creature can't attack or block, and its activated abilities can't be activated.",
+    "Enchanted creature can't block, and its activated abilities can't be activated.",
+    "Enchanted permanent doesn't untap during its controller's untap step and its activated abilities can't be activated.",
     // Stage P33 (D-150): a creature type the permanent is in addition to its own.
     'Enchanted creature is an Angel in addition to its other types.',
     // Stage P70 (D-259, CR 702.16, 903.4): protection a static ability gives.
@@ -655,6 +659,7 @@ export const STATIC_ATTACHED = defineRule<IrStatic>({
     'Enchanted creature is an Angel in addition to its other types and gets +1/+1.',
     'Enchanted creature has flying, first strike and vigilance.',
     "Enchanted creature can't attack or block alone.",
+    "Enchanted creature can't attack or block, and its activated abilities can't be activated unless they're mana abilities.",
     "Enchanted creature can't attack you or planeswalkers.",
     "Enchanted creature gets +2/+2, has vigilance, and can't attack your opponents.",
     'Enchanted creature loses flying and flying.',

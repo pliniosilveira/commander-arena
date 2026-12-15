@@ -1310,9 +1310,9 @@ interface ReplacementChoiceBase {
 export interface DamageReplacementChoice extends ReplacementChoiceBase {
   /**
    * `prevent`: a shield or a static prevention; `redirect` (D-192, CR 614.9): the damage would be dealt to the permanent `object` instead; `increase`
-   * (CR 614.1a): the source deals more damage because of the permanent `object`.
+   * (CR 614.1a): the source deals more damage because of the permanent `object`; `mill` (CR 614.1a, 701.17a): the damaged player mills that many cards instead, because of `object`.
    */
-  readonly kind: 'prevent' | 'redirect' | 'increase';
+  readonly kind: 'prevent' | 'redirect' | 'increase' | 'mill';
   /** What happens to the damage if this effect is applied first and the rest follow the default order. */
   readonly outcome: {
     readonly to: DamageRecipient;
@@ -1322,6 +1322,8 @@ export interface DamageReplacementChoice extends ReplacementChoiceBase {
     readonly amount: number;
     /** What is prevented from this point. */
     readonly prevented: number;
+    /** The cards the damaged player mills in place of the damage, if this effect is applied first (`mill`, CR 701.17a); absent when none. */
+    readonly milled?: number;
   };
 }
 

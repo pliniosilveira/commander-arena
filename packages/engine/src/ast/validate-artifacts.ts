@@ -205,7 +205,11 @@ function checkLinkedExile(face: CardFace, path: string, out: AstIssue[]): void {
   // Redemptor Dreadnought: and the card an optional additional cost exiles from the graveyard with `linked`.
   const escapes =
     (face.alternativeCosts ?? []).some((a) => a?.kind === 'escape') ||
-    (face.additionalCosts ?? []).some((c) => c?.kind === 'exileFromGraveyard' && c.linked === true);
+    (face.additionalCosts ?? []).some(
+      (c) =>
+        (c?.kind === 'exileFromGraveyard' || c?.kind === 'exileAnyFromGraveyard') &&
+        c.linked === true,
+    );
   if ((reads || emblemReads) && !exiles && !hideaway && !escapes) {
     issue(
       out,

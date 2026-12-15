@@ -198,6 +198,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'mayPlayFromGraveyard',
     // D-411: "Mill four cards. You may put a land card from among them into your hand." (`ChooseSelector.fromMoved`: the choice among the cards `moved` names).
     'chooseAmongMoved',
+    // Undead Unleashed deck (CR 608.2c, 400.7j): "Each player mills three cards. Exile up to two creature cards put into graveyards this way." (`ChooseSelector.fromMoved` with `fromAnyGraveyard`, into exile).
+    'chooseAmongMovedExile',
+    // Undead Unleashed deck (CR 608.2d, 400.7): "For each player, choose a creature card in that player's graveyard. Put those cards onto the battlefield under your control." (`ChooseSelector.eachGraveyard` onto the battlefield).
+    'chooseEachGraveyardBattlefield',
     // CR 701.21a (Danse Macabre): "Return a creature card put into a graveyard this way" after a sacrifice (`ChooseSelector.fromSacrificed`).
     'chooseAmongSacrificed',
     // D-544: "You may put a land card from your hand or graveyard onto the battlefield." (`ChooseSelector.alsoGraveyard`: the cards of both places are the candidates).
@@ -226,6 +230,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'lookTakeFromPlayer',
     // Orcish Spy (CR 401.2, 701.20e): "Look at the top three cards of target player's library" (`lookAtTop` with `take.max` 0).
     'lookTakeNothing',
+    // Dimir Charm (CR 401.2, 404.1): "Look at the top three cards of target player's library. Put one back and the rest into that player's graveyard" (`lookAtTop` with `from`, `take.to` `top`, `rest` `graveyard`).
+    'lookTakePutBack',
     // The Bears of Littjara (CR 120.3, 608.2h): "Each creature with power 4 or greater you control deals damage equal to its power to that permanent" (`dealDamageFromEach` with `amount: 'power'`).
     'dealDamageFromEachPower',
     // Realmbreaker, the Invasion Tree (CR 608.2d, 404.1): "Put a land card from their graveyard onto the battlefield tapped under your control" (`ChooseSelector.fromGraveyardOf`).
@@ -1544,6 +1550,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'damageBonus',
     // CR 614.1a: "If a source you control would deal damage to a permanent or player, it deals double that damage to that permanent or player instead."
     'damageDouble',
+    // CR 614.1a, 120.3, 701.17a (Undead Alchemist): "If a Zombie you control would deal combat damage to a player, instead that player mills that many cards."
+    'damageMill',
     // D-332: "If you would draw a card while your library has no cards in it, skip that draw instead."
     'skipDraw',
     // CR 614.1a, 614.11 (Out of the Tombs): "If you would draw a card while your library has no cards in it, instead return a creature card from your graveyard to the battlefield. If you can't, you lose the game."
@@ -1726,6 +1734,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'discardX',
     // D-575: optional exiling of any number of cards from hand as a spell's additional cost.
     'exileFromHand',
+    // Undead Unleashed deck (CR 118.8, 601.2b, 607.2a): "you may exile any number of creature cards from your graveyard" as a spell's additional cost, the cards exiled with the permanent.
+    'exileAnyFromGraveyard',
     'sacrifice',
     'removeCounters',
     // Geometric Nexus (CR 118.3, 122.1): "Remove all charge counters from this artifact" as a cost.
@@ -2418,6 +2428,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'duringStep',
     // Berserker's Frenzy: "Cast this spell only before combat or during combat before blockers are declared" (`beforeBlockers`).
     'beforeBlockers',
+    // Heavy Fog: "only if you've been attacked this step" (`youWereAttackedThisCombat`).
+    'youWereAttackedThisCombat',
     // Loyal Retainers: "Activate only during your turn, before attackers are declared" (`beforeAttackers`).
     'beforeAttackers',
     // D-187: "if it's your main phase" (`yourMainPhase`).
@@ -2896,6 +2908,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'differentPowersAmong',
     // CR 205.3m: "for each creature type among creatures you control" (Valiant Changeling).
     'creatureTypesAmong',
+    // CR 205.3i: "for each basic land type among lands you control" (Domain; `basicLandTypesAmong`).
+    'basicLandTypesAmong',
     // CR 122.1: "the number of different kinds of counters among permanents you control" (Perrie, the Pulverizer; `counterKindsAmong`).
     'counterKindsAmong',
     // CR 122.1: "the same number of each kind of counter" in the body of a `forEachCounterKind` (Denry Klin).
@@ -2942,6 +2956,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'enlistedPower',
     // CR 608.2c (Valakut Exploration): "that much" after cards were put somewhere.
     'movedCount',
+    // CR 208.1, 608.2c (Stitcher Geralf): "the total power of the cards exiled this way".
+    'movedTotal',
     'opponentsWithMore',
     // Slithermuse: "draw cards equal to the difference" with the player chosen before it (`chosenPlayerLead`).
     'chosenPlayerLead',
@@ -3215,6 +3231,8 @@ export const RESTRICTIONS: readonly Restriction[] = [
   'cantBeCountered',
   // "This spell can't be copied." (Display of Power): a spell's own ability, like cantBeCountered.
   'cantBeCopied',
+  // CR 602.5, 605.1a (Arrest): "Enchanted creature's activated abilities can't be activated", an Aura's static ability.
+  'cantActivateAbilities',
 ];
 
 /**
@@ -3362,6 +3380,10 @@ export const ABILITY_FEATURES = [
   'mayPlayFromGraveyard',
   /** "Mill four cards. You may put a land card from among them into your hand" (D-411, CR 608.2c, 608.2d): the engine's `ChooseSelector.fromMoved` of a `moveToZone`. */
   'chooseAmongMoved',
+  /** "Each player mills three cards. Exile up to two creature cards put into graveyards this way" (Undead Unleashed deck, CR 608.2c, 400.7j): the engine's `ChooseSelector.fromMoved` with `fromAnyGraveyard` of a `moveToZone` into exile. */
+  'chooseAmongMovedExile',
+  /** "For each player, choose a creature card in that player's graveyard. Put those cards onto the battlefield under your control" (Undead Unleashed deck, CR 608.2d, 400.7): the engine's `ChooseSelector.eachGraveyard` of a `moveToZone` onto the battlefield, the cards entering together. */
+  'chooseEachGraveyardBattlefield',
   /** "Return a creature card put into a graveyard this way" after a sacrifice (Danse Macabre, CR 701.21a): the engine's `ChooseSelector.fromSacrificed` of a `moveToZone` onto the battlefield. */
   'chooseAmongSacrificed',
   /** "You may put a land card from your hand or graveyard onto the battlefield" (D-544, CR 608.2d, 110.2a): the engine's `ChooseSelector.alsoGraveyard` of a `moveToZone` onto the battlefield. */
@@ -3390,6 +3412,8 @@ export const ABILITY_FEATURES = [
   'lookTakeFromPlayer',
   /** "Look at the top three cards of target player's library" (Orcish Spy, CR 401.2, 701.20e): the engine's `lookAtTop` with nothing taken (`take.max` 0, `rest` `top`). */
   'lookTakeNothing',
+  /** "Look at the top three cards of target player's library. Put one back and the rest into that player's graveyard" (Dimir Charm, CR 401.2, 404.1): the engine's `lookAtTop` with `from`, one card taken to `top` and `rest` `graveyard`. */
+  'lookTakePutBack',
   /** "Each creature with power 4 or greater you control deals damage equal to its power to that permanent" (The Bears of Littjara, CR 120.3, 608.2h): the engine's `dealDamageFromEach` with `amount: 'power'`. */
   'dealDamageFromEachPower',
   /** "Put a land card from their graveyard onto the battlefield tapped under your control" (Realmbreaker, CR 608.2d, 404.1): the engine's `ChooseSelector.fromGraveyardOf` of a `moveToZone`. */
@@ -4460,6 +4484,8 @@ export const CONDITION_KINDS = [
   'duringStep',
   /** "Cast this spell only before combat or during combat before blockers are declared" (CR 509.1, Berserker's Frenzy): the engine's `beforeBlockers`. */
   'beforeBlockers',
+  /** "Cast this spell only during the declare attackers step and only if you've been attacked this step" (CR 508.6, Heavy Fog): the engine's `youWereAttackedThisCombat`. */
+  'youWereAttackedThisCombat',
   /** "Activate only during your turn, before attackers are declared" (CR 508.1, 602.5b, Loyal Retainers): the engine's `beforeAttackers`. */
   'beforeAttackers',
   /** "None of those creatures attacked you" (CR 508.1b, D-149): the engine's `attackersAttackedYou`. */
@@ -4975,6 +5001,8 @@ export const AMOUNT_KINDS = [
   'differentPowersAmong',
   /** "For each creature type among creatures you control" (CR 205.3m): the engine's `creatureTypesAmong`. */
   'creatureTypesAmong',
+  /** "For each basic land type among lands you control" (CR 205.3i, Domain): the engine's `basicLandTypesAmong`. */
+  'basicLandTypesAmong',
   /** "The number of different kinds of counters among permanents you control" (CR 122.1, Perrie, the Pulverizer): the engine's `counterKindsAmong`. */
   'counterKindsAmong',
   /** "The same number of each kind of counter" (CR 122.1, Denry Klin): the engine's `eachKindCount`, in the body of a `forEachCounterKind`. */
@@ -5029,6 +5057,8 @@ export const AMOUNT_KINDS = [
   'enlistedPower',
   /** "That much" after cards were put somewhere (CR 608.2c, Valakut Exploration): the engine's `movedCount`. */
   'movedCount',
+  /** "The total power of the cards exiled this way" (CR 208.1, 608.2c, Stitcher Geralf): the engine's `movedTotal`. */
+  'movedTotal',
   /** "For each creature sacrificed / destroyed this way", "for each opponent who drew a card this way" (D-131): the engine's `thisWay`. */
   'thisWay',
   /** "For each opponent who has more life / cards in hand / creatures than you" (D-131): the engine's `opponentsWithMore`. */
@@ -5268,6 +5298,8 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   manaToChosenPlayer: true,
   mayPlayFromGraveyard: true,
   chooseAmongMoved: true,
+  chooseAmongMovedExile: true,
+  chooseEachGraveyardBattlefield: true,
   chooseAmongSacrificed: true,
   chooseAlsoGraveyard: true,
   chooseHandOrCommand: true,
@@ -5282,6 +5314,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   lookTakeKinds: true,
   lookTakeFromPlayer: true,
   lookTakeNothing: true,
+  lookTakePutBack: true,
   dealDamageFromEachPower: true,
   chooseFromGraveyardOf: true,
   lookTakeReveal: true,
@@ -6040,6 +6073,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   redirectDamage: true,
   damageBonus: true,
   damageDouble: true,
+  damageMill: true,
   skipDraw: true,
   emptyLibraryDrawReturn: true,
   winInsteadOfDraw: true,
@@ -6080,6 +6114,7 @@ const COST_TABLE: KindTable<Cost['kind']> = {
   payXLife: true,
   discardX: true,
   exileFromHand: true,
+  exileAnyFromGraveyard: true,
   sacrifice: true,
   discard: true,
   behold: true,

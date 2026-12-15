@@ -3497,6 +3497,7 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'differentNamesAmong':
     case 'differentPowersAmong':
     case 'creatureTypesAmong':
+    case 'basicLandTypesAmong':
     case 'greatestSharedCreatureType':
     case 'colorsAmong':
     case 'opponentsWithMore':
@@ -3915,6 +3916,33 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
             out,
             `${path}.filter`,
             'creatureTypesAmong cannot read the combat, the source power, power or toughness',
+          );
+        }
+      }
+      break;
+    case 'basicLandTypesAmong':
+      // CR 205.3i (Domain): the distinct basic land types among the battlefield permanents a filter matches; no combat, source power, power or toughness is read.
+      if (a.filter === undefined || a.filter === null) {
+        issue(out, `${path}.filter`, 'basicLandTypesAmong needs a filter');
+      } else {
+        checkFilter(a.filter, `${path}.filter`, out);
+        if (filterSome(a.filter, (f) => f.zone !== undefined && f.zone !== 'battlefield')) {
+          issue(
+            out,
+            `${path}.filter.zone`,
+            'basicLandTypesAmong counts the basic land types of permanents on the battlefield',
+          );
+        }
+        if (
+          filterSome(
+            a.filter,
+            (f) => readsCombatOrSource(f) || f.power !== undefined || f.toughness !== undefined,
+          )
+        ) {
+          issue(
+            out,
+            `${path}.filter`,
+            'basicLandTypesAmong cannot read the combat, the source power, power or toughness',
           );
         }
       }
@@ -4432,6 +4460,12 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       break;
     case 'movedCount':
       // CR 608.2c: what the instruction before it moved (`moved`): a trailing amount of the same resolution, never a number a static ability reads.
+      break;
+    case 'movedTotal':
+      // CR 208.1, 608.2c: the stat of what the instruction before it moved (`moved`), added: a trailing amount of the same resolution, never a number a static ability reads.
+      if (a.stat !== 'power' && a.stat !== 'toughness' && a.stat !== 'manaValue') {
+        issue(out, `${path}.stat`, "stat is 'power', 'toughness' or 'manaValue'");
+      }
       break;
     case 'timesKicked':
       // D-110: the card must have a kicker or multikicker (`checkCastFace`).
@@ -5282,6 +5316,10 @@ export function checkCost(
         issue(out, `${path}.filter.zone`, 'an additional exile cost selects cards from hand');
       }
       break;
+    case 'exileAnyFromGraveyard':
+      // CR 118.8 (Gorex, the Tombshell): an additional cost of a spell only (`checkAdditionalCosts` reads the rest).
+      checkFilter(cost.filter, `${path}.filter`, out);
+      break;
     case 'payLife':
       // D-135: a number, or an amount that reads the game as the ability is activated (only an activated ability's cost
       // takes the latter: `unsupportedFeatureIssues`).
@@ -6115,6 +6153,7 @@ export function checkCondition(
     case 'playedLandThisTurn':
     case 'yourMainPhase':
     case 'beforeBlockers':
+    case 'youWereAttackedThisCombat':
     case 'beforeAttackers':
     case 'yourTurn':
     case 'opponentsEndStep':
@@ -7072,6 +7111,14 @@ function checkSacrificeSelector(
   if (choose.anyNumber === true && choose.count !== undefined) {
     issue(out, `${path}.count`, 'any number of permanents has no count');
   }
+  // CR 701.21a, 608.2d (Ravenous Rotbelly): "sacrifice up to three Zombies": none up to a count, so it needs a count and is not "any number".
+  if (choose.upTo !== undefined) {
+    if (choose.upTo !== true) {
+      issue(out, `${path}.upTo`, 'upTo must be true when present');
+    } else if (choose.count === undefined || choose.anyNumber === true) {
+      issue(out, `${path}.upTo`, 'up to a number of permanents needs a count and is not anyNumber');
+    }
+  }
   // D-187: "one or more": at least one of any number.
   if (
     choose.atLeastOne !== undefined &&
@@ -7435,9 +7482,11 @@ function checkChooseMove(
     if (
       !Number.isInteger(sel.totalManaValueAtMost) ||
       sel.totalManaValueAtMost < 0 ||
-      sel.anyNumber !== true ||
       sel.optional !== true ||
-      sel.count !== undefined ||
+      // "any number of" (no count), or "up to N" (Lively Dirge: a count of at least 1, no anyNumber).
+      (sel.anyNumber === true
+        ? sel.count !== undefined
+        : typeof sel.count !== 'number' || !Number.isInteger(sel.count) || sel.count < 1) ||
       sel.filter?.zone !== 'graveyard' ||
       sel.minCardTypes !== undefined ||
       sel.differentNames !== undefined ||
@@ -7453,7 +7502,7 @@ function checkChooseMove(
       issue(
         out,
         `${path}.totalManaValueAtMost`,
-        "totalManaValueAtMost is a whole number of at least 0, with anyNumber and optional, no count, for cards chosen from one graveyard (zone 'graveyard') and none of minCardTypes, differentNames, onePerCardType, fromMoved, fromSacrificed, fromAnyGraveyard, alsoGraveyard, eachGraveyard, chosenBy or players",
+        "totalManaValueAtMost is a whole number of at least 0, with optional and either anyNumber (no count) or a count of at least 1, for cards chosen from one graveyard (zone 'graveyard') and none of minCardTypes, differentNames, onePerCardType, fromMoved, fromSacrificed, fromAnyGraveyard, alsoGraveyard, eachGraveyard, chosenBy or players",
       );
     }
   }
@@ -7890,6 +7939,11 @@ function checkCopySource(ref: ObjectRef, path: string, scope: Scope, out: Out): 
       }
       checkSacrificedEarlier(path, scope, out);
       break;
+    case 'sacrificedCost':
+      // CR 707.2, 113.7a, 602.2b, 601.2h (Cleaver Skaab): "create two tokens that are copies of the sacrificed creature": the permanent the cost of the activated ability sacrificed (or the additional
+      // cost of the spell), as it last existed on the battlefield: a token copy of it has its copiable values, not its counters or the effects that changed it.
+      checkSacrificedCost(path, scope, out);
+      break;
     case 'movedFrom':
       // CR 707.2, 608.2h, 113.7a (Curie, Emergent Intelligence): "becomes a copy of the exiled creature": the permanent a cost or an effect before it moved, as it last existed where it was
       // (its last-known information, which keeps what it was copying), by the id it had there.
@@ -7910,7 +7964,7 @@ function checkCopySource(ref: ObjectRef, path: string, scope: Scope, out: Out): 
       issue(
         out,
         path,
-        'a copy is made from this permanent, a target, the permanent chosen or the triggering permanent',
+        'a copy is made from this permanent, a target, the permanent chosen, the one sacrificed or the triggering permanent',
       );
   }
 }
@@ -12557,20 +12611,24 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         // King Narfi's Betrayal (CR 608.2d, 607.2a): "you may exile a creature or planeswalker card from each graveyard", the cards exiled with this permanent.
         const eachGy = e.objects as ChooseSelector;
         if (eachGy.eachGraveyard !== undefined) {
+          // Ghouls' Night Out (CR 608.2d, 400.7, 110.2a): "For each player, choose a creature card in that player's graveyard. Put those cards onto the battlefield under your control": one card
+          // from each graveyard is required (no `optional`), and the cards chosen enter together (the engine's `together` of the choice).
+          const toBattlefield = e.to === 'battlefield';
           if (
             eachGy.eachGraveyard !== true ||
-            e.to !== 'exile' ||
+            (e.to !== 'exile' && !toBattlefield) ||
             zone !== 'graveyard' ||
-            (eachGy.optional !== undefined && eachGy.optional !== true) ||
+            (eachGy.optional !== undefined && (eachGy.optional !== true || toBattlefield)) ||
             (eachGy.count !== undefined && eachGy.count !== 1) ||
             eachGy.fromMoved !== undefined ||
             eachGy.alsoGraveyard !== undefined ||
-            eachGy.minCardTypes !== undefined
+            eachGy.minCardTypes !== undefined ||
+            (toBattlefield && (e.linked !== undefined || eachGy.anyNumber !== undefined))
           ) {
             issue(
               out,
               `${path}.objects.eachGraveyard`,
-              "eachGraveyard is true, with a choice (optional or not) of one card from the graveyard, to 'exile'",
+              "eachGraveyard is true, with a choice (optional or not) of one card from the graveyard, to 'exile', or a required choice of one card from each graveyard put onto the battlefield (not linked)",
             );
           }
         }
@@ -12592,6 +12650,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           among.fromMoved === true &&
           e.to !== 'hand' &&
           !(e.to === 'battlefield' && among.fromAnyGraveyard === true) &&
+          // CR 608.2c, 400.7j (Stitcher Geralf, Shadow Kin): "Each player mills three cards. Exile up to two creature cards put into graveyards this way": into exile, from every graveyard.
+          !(e.to === 'exile' && among.fromAnyGraveyard === true && zone === 'graveyard') &&
           // CR 608.2c, 608.2d (Rampant Frogantua): "Mill that many cards. Put any number of land cards from among them onto the battlefield tapped": the controller's own graveyard.
           !(e.to === 'battlefield' && zone === 'graveyard') &&
           !(e.to === 'battlefield' && zone === 'exile')
@@ -12599,7 +12659,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           issue(
             out,
             `${path}.to`,
-            'a choice among the cards an earlier effect moved is put into the hand (D-411), or onto the battlefield from a graveyard (issue 159) or exile',
+            'a choice among the cards an earlier effect moved is put into the hand (D-411), into exile from any graveyard, or onto the battlefield from a graveyard (issue 159) or exile',
           );
         }
       } else {
@@ -13050,16 +13110,20 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         e.take.kinds === undefined &&
         e.take.hidden === undefined &&
         e.take.all === undefined;
+      // Dimir Charm (CR 401.2, 404.1): "Look at the top three cards of target player's library. Put one back and the rest into that player's graveyard.": one card stays on top (the
+      // `to: 'top'` shape checked below), the rest go to the graveyard of the owner of the library.
+      const putBack = e.take?.to === 'top' && e.rest === 'graveyard';
       if (
         e.from !== undefined &&
         e.take?.to !== 'exileFaceDownUnlinked' &&
         !lookOnly &&
-        !revealedPut
+        !revealedPut &&
+        !putBack
       ) {
         issue(
           out,
           `${path}.from`,
-          "from (another player's library) needs take.to 'exileFaceDownUnlinked', a look with nothing taken (max 0), or revealed cards of which one is put onto the battlefield (revealAll, take.to 'battlefield', max 1, rest 'bottomRandom')",
+          "from (another player's library) needs take.to 'exileFaceDownUnlinked', a look with nothing taken (max 0), one card put back on top with the rest in the graveyard (take.to 'top', rest 'graveyard'), or revealed cards of which one is put onto the battlefield (revealAll, take.to 'battlefield', max 1, rest 'bottomRandom')",
         );
       }
       if (
@@ -15126,7 +15190,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           e.ifThisWay !== 'discardedNonland' &&
           e.ifThisWay !== 'discarded' &&
           e.ifThisWay !== 'countersPut' &&
-          e.ifThisWay !== 'cardsDrawn'
+          e.ifThisWay !== 'cardsDrawn' &&
+          // CR 603.12, 701.21a (Ravenous Rotbelly): "When you sacrifice one or more Zombies this way": made when the sacrifice before it took at least one permanent.
+          e.ifThisWay !== 'sacrificed'
         ) {
           issue(out, `${path}.ifThisWay`, `unknown count ${JSON.stringify(e.ifThisWay)}`);
         } else if (!(scope.thisWay ?? []).includes(e.ifThisWay)) {

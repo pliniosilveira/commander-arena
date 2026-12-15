@@ -105,7 +105,7 @@ describe('a token that is a copy of a target (CR 707.2)', () => {
     const refused = reasonOf("Create a token that's a copy of ~.");
     expect(refused.status).toBe('unsupported');
     expect(refused.reasons).toContain(
-      'a copy is made from this permanent, a target, the permanent chosen or the triggering permanent',
+      'a copy is made from this permanent, a target, the permanent chosen, the one sacrificed or the triggering permanent',
     );
   });
 

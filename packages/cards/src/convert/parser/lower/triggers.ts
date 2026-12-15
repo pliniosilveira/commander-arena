@@ -2830,7 +2830,8 @@ function lowerTriggeredAbility(
       return true;
     }
     return (
-      (boughtSentence(next) || next.reflexive === true) &&
+      // Ravenous Rotbelly (CR 603.12): "you may sacrifice up to three Zombies. When you sacrifice one or more Zombies this way, ...": the engine's `may` of the sacrifice, and the sentence after it reads what was sacrificed.
+      (boughtSentence(next) || next.reflexive === true || next.afterSacrifice !== undefined) &&
       s.clauses.every((c) => c.optional) &&
       !offerSentence(s)
     );
@@ -2881,6 +2882,8 @@ function lowerTriggeredAbility(
       (c.verb === 'putFromZone' && sentences.length > 1) ||
       // D-411: "you may put a land card from among them into your hand": the engine's choice of none or one card is the question.
       c.verb === 'putFromAmong' ||
+      // Undead Unleashed deck (Shadow Kin): "you may exile a creature card from among the cards milled this way": the engine's choice of none or one card is the question.
+      c.verb === 'exileFromAmongMilled' ||
       // Journey to the Lost City: "you may put a land card from among those cards onto the battlefield": the engine's choice of none or one exiled card is the offer.
       c.verb === 'putFromAmongExiled' ||
       // Mole Module (CR 608.2d): "mill four cards. You may put a permanent card from among them onto the battlefield": the engine's choice of none or one milled card is the offer.

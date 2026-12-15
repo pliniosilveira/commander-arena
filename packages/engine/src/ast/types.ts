@@ -399,6 +399,12 @@ export type Amount =
    */
   | { readonly kind: 'creatureTypesAmong'; readonly filter: ObjectFilter }
   /**
+   * "Domain: ... for each basic land type among lands you control" (Leyline Binding, Radha's Firebrand; CR 205.3i, 207.2c): how many of the five basic land types (Plains, Island, Swamp,
+   * Mountain, Forest) the battlefield permanents `filter` matches have between them, each counted once however many have it, as the permanents have them now (layers 1 and 4). Other land
+   * types (Desert, Gate, ...) are not counted. The filter names the battlefield (or leaves it out) and reads no power, toughness, combat or source power.
+   */
+  | { readonly kind: 'basicLandTypesAmong'; readonly filter: ObjectFilter }
+  /**
    * "Target creature gets +X/+X, where X is the number of different kinds of counters among permanents you control" (Perrie, the Pulverizer), "copy it for each kind of counter among
    * permanents you control" (Storm of Forms; CR 122.1, 608.2c): how many distinct kinds of counter the battlefield permanents `filter` matches have between them, each counted once however
    * many permanents or counters have it, read as the effect resolves. The filter names the battlefield (or leaves it out) and reads no power, toughness, combat or source power.
@@ -671,6 +677,16 @@ export type Amount =
        * value is the mana value of another of them, each as it is now (an {X} in the cost counts as 0 outside the stack). Not with `filter`.
        */
       readonly sharingManaValue?: true;
+    }
+  /**
+   * "Create an X/X blue Zombie creature token, where X is the total power of the cards exiled this way" (Stitcher Geralf, CR 208.1, 202.3, 608.2c, 608.2h): the `stat` of the objects
+   * `moved` names (the cards the instruction before it put somewhere), added together, each as `derive` gives it now (a card in exile has its printed characteristics; an {X} in a mana
+   * cost counts as 0 there, CR 202.3e). A card with no such stat counts 0; a negative total is read as 0 (CR 107.1b). 0 when it moved nothing (an instruction that moved nothing leaves
+   * nothing to add, so the token of the card is a 0/0). Not for a static ability.
+   */
+  | {
+      readonly kind: 'movedTotal';
+      readonly stat: 'power' | 'toughness' | 'manaValue';
     }
   /**
    * "For each of those cards that are still exiled" (D-151): the cards the effect before this one in the sequence that created the delayed trigger
@@ -2849,6 +2865,13 @@ export type Cost =
   | { readonly kind: 'discardX' }
   /** "As an additional cost, you may exile any number of cards from your hand" (D-575). */
   | { readonly kind: 'exileFromHand'; readonly filter: ObjectFilter }
+  /**
+   * "As an additional cost to cast this spell, you may exile any number of creature cards from your graveyard. This spell costs {2} less to cast for each card exiled this way" (Gorex, the
+   * Tombshell; CR 118.8, 601.2b, 601.2f, 601.2h, 607.2a): the caster chooses none, or any number, of the cards of their own graveyard that the filter matches, as the spell is cast and before
+   * its cost is worked out (`chooseCards`, purpose `additionalExile`, so `exiledAsCost` can reduce the cost); the cards are exiled as the cost is paid. Only an additional cost of a spell
+   * (`CardFace.additionalCosts`), alone as its kind, with a filter of `zone` `graveyard`. `linked`: the cards are exiled with the permanent the spell becomes (it remembers them, CR 607.2a).
+   */
+  | { readonly kind: 'exileAnyFromGraveyard'; readonly filter: ObjectFilter; readonly linked?: true }
   | {
       readonly kind: 'sacrifice';
       /**
@@ -3690,6 +3713,8 @@ export interface ChooseSelector {
   /**
    * "Untap up to three lands" (D-216, CR 701.26a): the player chooses none up to `count` of the tapped permanents the filter matches, on the battlefield
    * (the filter's `controller` is as written: left out, the permanents of any player). Only for `untap`, with `count`.
+   * "You may sacrifice up to three Zombies" (CR 701.21a, 608.2d): for `sacrifice`, the player chooses none up to `count` of the permanents they control that match, even when only one
+   * does; with `count` and never with `anyNumber`. What was sacrificed is what `thisWay` `sacrificed` counts.
    */
   readonly upTo?: true;
   /**
@@ -3742,8 +3767,8 @@ export interface ChooseSelector {
   readonly fromMoved?: true;
   /**
    * "Return any number of artifact creature cards with total mana value 6 or less from your graveyard to the battlefield" (Technomancer, CR 202.3, 608.2d): the cards chosen together have
-   * at most this total mana value (an {X} in a card's cost counts as 0 there, CR 202.3e). Only for a `moveToZone` choice from the controller's graveyard with `anyNumber` and `optional`, no
-   * `count`; the empty answer is always legal.
+   * at most this total mana value (an {X} in a card's cost counts as 0 there, CR 202.3e). Only for a `moveToZone` choice from the controller's graveyard with `optional` and either `anyNumber`
+   * (no `count`) or, "up to two creature cards with total mana value 4 or less" (Lively Dirge), a `count` of at least 1; the empty answer is always legal.
    */
   readonly totalManaValueAtMost?: number;
   /**
@@ -3763,7 +3788,8 @@ export interface ChooseSelector {
   /**
    * "Destroy all creatures, then return a creature card put into a graveyard this way to the battlefield under your control" (issue 159, CR 608.2c, 400.7j): with
    * `fromMoved`, the candidates are the cards the effect before it moved that are in any player's graveyard (not only the chooser's), and they may be put onto the
-   * battlefield as well as into the hand. Without `fromMoved` (Extract from Darkness, "you put a creature card from a graveyard onto the battlefield under your control", CR 404.1,
+   * battlefield or into exile ("Each player mills three cards. You may exile a creature card from among the cards milled this way", Shadow Kin; "Exile up to two creature cards put into
+   * graveyards this way", Stitcher Geralf, CR 608.2c, 400.7j: `optional` with a `count` chooses none up to that many) as well as into the hand. Without `fromMoved` (Extract from Darkness, "you put a creature card from a graveyard onto the battlefield under your control", CR 404.1,
    * 608.2d): the candidates are the matching cards in every player's graveyard, with `filter.zone` `graveyard`; the chooser (the controller) picks without targeting.
    */
   readonly fromAnyGraveyard?: true;
@@ -3825,7 +3851,9 @@ export interface ChooseSelector {
   /**
    * "Then you may exile a creature or planeswalker card from each graveyard" (King Narfi's Betrayal, CR 608.2d, 404.1): one choice for each graveyard, in turn order from the controller,
    * each among the cards in that player's graveyard that the filter matches (the controller chooses in all of them: the cards are not theirs). With `optional`, one card or none from
-   * each, with `count` 1. Only for `moveToZone` to exile, with `filter.zone` `graveyard` and no `fromMoved`.
+   * each, with `count` 1. Only for `moveToZone` to exile, with `filter.zone` `graveyard` and no `fromMoved`. Onto the battlefield (Ghouls' Night Out: "For each player, choose a creature
+   * card in that player's graveyard. Put those cards onto the battlefield under your control", CR 608.2d, 603.6a) one card is required from each graveyard, none from one with no match,
+   * and the cards chosen enter together once the last has been chosen; not with `optional` or `linked`.
    */
   readonly eachGraveyard?: true;
   /**
@@ -10424,7 +10452,7 @@ export type Trigger =
  * - `cantBeCountered`: a spell that can't be countered (CR 101.2, 701.6, 113.6g);
  * - `cantBeCopied`: a spell that can't be copied (CR 707.10 (unverified: the rule for "can't be copied"); Display of Power: "This spell can't be copied."): no effect puts a copy of it on the stack;
  * - `cantActivateAbilities`: its activated abilities, mana abilities and loyalty abilities included, can't be activated (CR 602.5, 605.1a; Galadriel group 3:
- *   "Its activated abilities can't be activated this turn"). Only an effect gives it (`restrict`, until end of turn).
+ *   "Its activated abilities can't be activated this turn"; as a static ability of an Aura, Arrest: "Enchanted creature can't attack or block, and its activated abilities can't be activated").
  * An object gets one from a static ability (`StaticEffect` `restriction`, which "loses all abilities"
  * removes) or from a continuous effect (`restrict`, which it does not, CR 613.11).
  */
@@ -12035,6 +12063,12 @@ export type Condition =
    */
   | { readonly kind: 'beforeBlockers' }
   /**
+   * "Cast this spell only during the declare attackers step and only if you've been attacked this step." (Heavy Fog, Harsh Justice; CR 508.1, 508.6, 506.1): true while at least one creature
+   * was declared attacking the controller of the ability as a player in the combat phase in progress (`GameState.combatAttacks`; an attack on a planeswalker or a battle they control is
+   * not an attack on them, and a creature removed from combat since still counts). Read with `duringStep`: before the first combat of the game it is false, and between combats it still shows the last one.
+   */
+  | { readonly kind: 'youWereAttackedThisCombat' }
+  /**
    * "Activate only during your turn, before attackers are declared." (Loyal Retainers; CR 508.1, 602.5b): true in the untap, upkeep, draw and precombat main steps and the beginning of combat step
    * of any turn: every step before the declare attackers step, in which the active player declares attackers as the step begins. Read where the condition is read (an activation restriction
    * as the ability is activated); with `yourTurn` in an `and` it is the controller's own turn.
@@ -13222,6 +13256,20 @@ export type Replacement =
       readonly kind: 'damageDouble';
       readonly sources: ObjectFilter;
       readonly recipients?: 'opponents' | 'opponentPlayers' | 'chosenPlayer';
+    }
+  /**
+   * "If a Zombie you control would deal combat damage to a player, instead that player mills that many cards." (Undead Alchemist, CR 614.1a, 120.3, 510.2, 701.17a, 616.1): a replacement
+   * effect of a permanent on the battlefield for every damage event whose source `sources` matches (read as for `damageBonus`: as the source is, or as it last was, `controller: 'you'`
+   * required, a creature type, color or card type; no zone) and whose recipient is a player, any player, the controller's own included. With `combatOnly` (the only form read) it is combat
+   * damage alone. The damage is not dealt: nothing it would do happens (no life lost, no lifelink, no commander damage, no "deals combat damage to a player" trigger, CR 120.3); the
+   * damaged player mills as many cards as the damage would have been at that point of the process (after the prevention and the increases that went before it, CR 616.1f), as one
+   * replacement of the event (CR 614.5: a second one, of the same or of another permanent, finds nothing left to replace). The damaged player orders it with the other effects that change
+   * the event (CR 616.1, `rules/damage-order.ts`). Damage to a permanent is not replaced. It is the ability of the permanent (lost with "loses all abilities").
+   */
+  | {
+      readonly kind: 'damageMill';
+      readonly sources: ObjectFilter;
+      readonly combatOnly?: true;
     }
   /**
    * "If you would draw a card, skip that draw instead." (D-332, CR 614.1a, 614.11, 121.6): a replacement effect of a permanent on the battlefield

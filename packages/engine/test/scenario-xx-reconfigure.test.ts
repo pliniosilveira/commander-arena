@@ -221,10 +221,18 @@ describe('"As long as ~ is attached to a creature, you may play lands and cast s
     g.expect.zone('Divination', 'graveyard', { seat: 0 });
   });
 
+  test('attached: its controller sees the top card of their library, nobody else does (CR 401.5); unattached: nobody does', () => {
+    const on = game('Forest', true);
+    expect(on.view(0).seats[0]?.libraryTop?.name).toBe('Forest');
+    expect(on.view(1).seats[0]?.libraryTop).toBeUndefined();
+    const off = game('Forest', false);
+    expect(off.view(0).seats[0]?.libraryTop).toBeUndefined();
+  });
+
   test('unattaching it ends both permissions (the condition is read as the card is played)', () => {
     const g = game('Divination', true);
     g.expect.legal(0, { cast: 'Divination' });
-    g.act(0).activate(CHIP, { ability: 4, pay: true }); // static, static, keyword, attach, unattach
+    g.act(0).activate(CHIP, { ability: 5, pay: true }); // static, static, static, keyword, attach, unattach
     g.passAll();
     g.expect.attached(CHIP, null);
     g.expect.illegal(0, { cast: { name: 'Divination', zone: 'library', seat: 0 } });

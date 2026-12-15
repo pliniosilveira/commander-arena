@@ -237,6 +237,7 @@ import { LIBRARY_TOP_LOWERINGS } from './library-top';
 import { LIMIT_BREAK_G1_LOWERINGS } from './limit-break-g1';
 import { LOCKE_LOWERINGS } from './locke';
 import { LOOK_ELSE_LOWERINGS } from './look-else';
+import { LOOK_PUT_BACK_LOWERINGS } from './look-put-back';
 import { LOREHOLD_G1_LOWERINGS } from './lorehold-g1';
 import { LOREHOLD_G2_LOWERINGS } from './lorehold-g2';
 import { MAESTROS_G3_LOWERINGS } from './maestros-g3';
@@ -355,6 +356,9 @@ import { TURF_WAR_LOWERINGS } from './turf-war';
 import type { LowerContext, LowerFailure, Lowering, LowerResult } from './types';
 import { UNBOUND_I_LOWERINGS } from './unbound-i';
 import { UPGRADES_SORCERIES_LOWERINGS } from './upgrades-sorceries';
+import { UNDEAD_UNLEASHED_D_LOWERINGS } from './undead-unleashed-d';
+import { UNDEAD_UNLEASHED_E_LOWERINGS } from './undead-unleashed-e';
+import { UNDEAD_UNLEASHED_F_LOWERINGS } from './undead-unleashed-f';
 import { VALKI_LOWERINGS } from './valki';
 import { VAMPIRIC_BLOODLINE_F_LOWERINGS } from './vampiric-bloodline-f';
 import { VAULT_112_LOWERINGS } from './vault-112';
@@ -3188,13 +3192,15 @@ const LOOK_TAKE_ONE_BOTTOM: Lowering<IrClause, Effects> = {
   lower(clause, ctx) {
     const count = amountArg(clause, 'count', ctx);
     if (!count.ok) return count;
+    const taken = arg(clause, 'taken');
+    if (taken?.kind !== 'number') return failure(clause);
     return {
       ok: true,
       value: [
         {
           kind: 'lookAtTop',
           count: count.value,
-          take: { filter: {}, max: 1, min: 1, hidden: true },
+          take: { filter: {}, max: taken.value, min: taken.value, hidden: true },
           rest: 'bottomRandom',
         },
       ],
@@ -3290,6 +3296,8 @@ const SACRIFICE: Lowering<IrClause, Effects> = {
       'selector:choose',
       ...(what.anyNumber === true ? (['selector:anyNumber'] as const) : []),
       ...(what.atLeastOne === true ? (['selector:atLeastOne'] as const) : []),
+      // Ravenous Rotbelly (CR 701.21a): "sacrifice up to three Zombies": none up to the count.
+      ...(what.upTo === true ? (['selector:upTo'] as const) : []),
       ...(what.greatest !== undefined ? (['selector:greatest'] as const) : []),
       ...(what.least !== undefined ? (['selector:least'] as const) : []),
       ...(what.dealtCombatDamageToYou === true
@@ -3298,6 +3306,8 @@ const SACRIFICE: Lowering<IrClause, Effects> = {
       ...(what.fractionOfOwn !== undefined ? (['selector:chooseFractionOfOwn'] as const) : []),
     ]);
     if (blocked.length > 0) return failure(clause, blocked);
+    // "Up to" is read only with the number the rules before the lowering gave it (a count of two or more): never "up to one" or an amount, whose choice the engine does not make.
+    if (what.upTo === true && what.count?.kind !== 'number') return failure(clause);
     const filter = lowerFilter(what);
     if (!filter.ok) return filter;
     // CR 107.3a, 701.21a (Nahiri's Lithoforming): "Sacrifice X lands": the number of permanents is the X of the spell, read as the effect runs (D-131); with fewer than X to
@@ -3307,6 +3317,12 @@ const SACRIFICE: Lowering<IrClause, Effects> = {
       const x = lowerAmount(what.count, ctx, clause.rule);
       if (!x.ok) return x;
       xCount = x.value;
+    }
+    // Ravenous Rotbelly (CR 608.2c, 701.21a): "each opponent sacrifices that many creatures of their choice": the number the sacrifice before it took, read as the effect runs.
+    if (what.count?.kind === 'thisWay') {
+      const many = lowerAmount(what.count, ctx, clause.rule);
+      if (!many.ok) return many;
+      xCount = many.value;
     }
     const count = what.count?.kind === 'number' ? what.count.value : 1;
     // "... When you do, ~ deals damage equal to that creature's power" (stage P36, D-178, CR 603.12, 608.2h): the one permanent chosen is what
@@ -3320,6 +3336,7 @@ const SACRIFICE: Lowering<IrClause, Effects> = {
       filter: filter.value,
       ...(what.anyNumber === true ? { anyNumber: true as const } : {}),
       ...(what.atLeastOne === true ? { atLeastOne: true as const } : {}),
+      ...(what.upTo === true ? { upTo: true as const } : {}),
       ...(what.greatest === undefined ? {} : { greatest: what.greatest }),
       ...(what.least === undefined ? {} : { least: what.least }),
       ...(what.dealtCombatDamageToYou === true ? { dealtCombatDamageToYou: true as const } : {}),
@@ -4677,6 +4694,11 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...VAMPIRIC_BLOODLINE_F_LOWERINGS,
   // D-411: "you may put a land card from among them into your hand" after a mill.
   ...DANITHA_G2_LOWERINGS,
+  ...UNDEAD_UNLEASHED_D_LOWERINGS,
+  // Undead Unleashed deck, group 10: "For each player, choose a creature card in that player's graveyard. Put those cards onto the battlefield under your control."
+  ...UNDEAD_UNLEASHED_F_LOWERINGS,
+  // Undead Unleashed deck, group 9: "~ becomes a copy of that card, except it has this ability".
+  ...UNDEAD_UNLEASHED_E_LOWERINGS,
   // Death Toll deck (Winter): "you may exile any number of cards from your graveyard with four or more card types among them. If you do, put a permanent card from among them onto the battlefield".
   ...DEATH_TOLL_WINTER_LOWERINGS,
   // Eerie Ultimatum (issue 140): "return any number of permanent cards with different names from your graveyard to the battlefield".
@@ -4687,6 +4709,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...PLAYERS_PUT_FROM_HAND_LOWERINGS,
   ...PARTY_TIME_LIBRARY_LOWERINGS,
   ...IMPULSE_EXILE_LOWERINGS,
+  ...LOOK_PUT_BACK_LOWERINGS,
   REVEAL_HAND_CHOOSE_DISCARD,
   ...EXILEPLAY_LOWERINGS,
   ...VALKI_LOWERINGS,

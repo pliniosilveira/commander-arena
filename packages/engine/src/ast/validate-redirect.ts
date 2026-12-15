@@ -10,7 +10,7 @@ import { type AstIssue, checkFilter, filterSome, issue } from './validate-parts'
 
 /** "If a red source you control would deal damage to an opponent or a permanent an opponent controls, it deals that much damage plus 2 instead" (CR 614.1a). */
 function checkDamageBonus(
-  r: Extract<Replacement, { kind: 'damageBonus' | 'damageDouble' }>,
+  r: Extract<Replacement, { kind: 'damageBonus' | 'damageDouble' | 'damageMill' }>,
   path: string,
   out: AstIssue[],
 ): void {
@@ -35,6 +35,10 @@ function checkDamageBonus(
         issue(out, `${path}.${flag}`, `${flag} must be true when present`);
       }
     }
+  }
+  // CR 614.1a, 120.3 (Undead Alchemist): the damage a source of the controller would deal to a player is replaced by milling.
+  if (r.kind === 'damageMill' && r.combatOnly !== undefined && r.combatOnly !== true) {
+    issue(out, `${path}.combatOnly`, 'combatOnly must be true when present');
   }
   checkFilter(r.sources, `${path}.sources`, out);
   if (r.kind === 'damageDouble' && r.recipients !== undefined) {
@@ -96,7 +100,7 @@ function checkDamageBonus(
 
 /** The replacement kinds D-192 and `damageBonus` add. True when `r` is one of them (it was checked here). */
 export function checkRedirectReplacement(r: Replacement, path: string, out: AstIssue[]): boolean {
-  if (r?.kind === 'damageBonus' || r?.kind === 'damageDouble') {
+  if (r?.kind === 'damageBonus' || r?.kind === 'damageDouble' || r?.kind === 'damageMill') {
     checkDamageBonus(r, path, out);
     return true;
   }

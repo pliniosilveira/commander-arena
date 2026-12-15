@@ -8,6 +8,7 @@ import type { StaticEffect } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import { getObject, getSeat } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
+import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
 import { derive } from './derive';
 import { anyGrantsStatic, mayHaveStatic } from './printed-statics';
@@ -146,7 +147,14 @@ export function topCardVisibleTo(
       kinds.some(
         (kind) =>
           mayHaveStatic(state, obj, kind) &&
-          derive(state, obj).abilities.some((a) => a.kind === 'static' && a.static.kind === kind),
+          derive(state, obj).abilities.some(
+            (a) =>
+              a.kind === 'static' &&
+              a.static.kind === kind &&
+              // "As long as ~ is attached to a creature, you may look at ...": the condition is read now, for the controller of the permanent.
+              (a.condition === undefined ||
+                evaluateCondition(state, a.condition, { controller: seat, source: obj.id })),
+          ),
       )
     );
   });

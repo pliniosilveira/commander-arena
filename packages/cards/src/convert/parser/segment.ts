@@ -47,6 +47,7 @@ import { SEARCH_INSTEAD_TRIPLE_JOINS } from './segment-search-instead';
 import { SEARCH_COUNTED_SPLIT_TRIPLE_JOINS, SEARCH_SPLIT_REST_JOIN } from './segment-search-rest';
 import { SECRET_NUMBERS_PAIR_JOINS } from './segment-secret-numbers';
 import { SUSPEND_GRANT_PAIR_JOINS, SUSPEND_GRANT_TRIPLE_JOINS } from './segment-suspend-grant';
+import { UNDEAD_UNLEASHED_F_JOINS } from './segment-undead-unleashed-f';
 
 export type FaceKind = 'spell' | 'permanent';
 
@@ -747,11 +748,11 @@ const SPLIT_THE_TOP =
  * sentence says what is done with the cards the first one looks at, so the two are read as one instruction (`effect.look-take-bottom`).
  */
 const PUT_HAND_REST_BOTTOM =
-  /^put \w+ of them into your hand and the rest on the bottom of your library in (?:any|a random) order\.$/i;
+  /^put \w+ of (?:them|those cards) into your hand and the rest on the bottom of your library in (?:any|a random) order\.$/i;
 const PUT_HAND_REST_TOP =
   /^put one of them into your hand and the rest on top of your library in any order\.$/i;
 const PUT_HAND_OTHER_BOTTOM =
-  /^put one of them into your hand and the other on the bottom of your library\.$/i;
+  /^put \w+ of (?:them|those cards) into your hand and the other on the bottom of your library\.$/i;
 /**
  * "Look at the top three cards of your library. Put one of those cards into your hand, one on top of your library, and one on the bottom of your library." (Telling Time, CR 401.2,
  * 608.2c): the second sentence says where each of the cards looked at goes, so the two are read as one instruction (`effect.look-split-top`).
@@ -764,6 +765,14 @@ const PUT_HAND_TOP_BOTTOM =
  */
 const LOOK_REORDER_TARGET_PLAYER =
   /^look at the top [^.]* cards of target (?:player|opponent)['’]s library, then put them back in any order\.$/i;
+/**
+ * "Look at the top three cards of target player's library. Put one back and the rest into that player's graveyard." (Dimir Charm, CR 401.2, 404.1): the second sentence says what is done
+ * with the cards the first one looks at, so the two are one instruction (`effect.look-target-library-put-one-back`).
+ */
+const LOOK_AT_TOP_TARGET_LIBRARY =
+  /^look at the top [^.]* cards of target (?:player|opponent)['’]s library\.$/i;
+const PUT_ONE_BACK_REST_THEIR_GRAVEYARD =
+  /^put one back and the rest into that player['’]s graveyard\.$/i;
 const MAY_HAVE_THAT_PLAYER_SHUFFLE = /^you may have that player shuffle\.$/i;
 
 /**
@@ -980,6 +989,15 @@ const PUT_THAT_CARD =
  */
 const EXILE_THEN_REVEAL_THAT_MANY =
   /^exile all [^.]*, then reveal cards from the top of your library until you reveal that many creature cards\.$/i;
+/**
+ * "Sacrifice X Zombies, then reveal cards from the top of your library until you reveal a number of Zombie creature cards equal to the number of Zombies sacrificed this way. Put those cards
+ * onto the battlefield and the rest on the bottom of your library in a random order." (Empty the Laboratory): two sentences that are one instruction, kept together for
+ * `effect.reveal-until-number-sacrificed`.
+ */
+const SACRIFICE_THEN_REVEAL_NUMBER =
+  /^sacrifice X [^.,]*, then reveal cards from the top of your library until you reveal a number of [^.]* equal to the number of [^.]* sacrificed this way\.$/i;
+const PUT_THOSE_BOTTOM_RANDOM =
+  /^put those cards onto the battlefield and the rest on the bottom of your library in a random order\.$/i;
 const PUT_ALL_REVEALED_SHUFFLE_REST =
   /^put all creature cards revealed this way onto the battlefield, then shuffle the rest of the revealed cards into your library\.$/i;
 /**
@@ -1434,7 +1452,7 @@ const PUT_ALL_REVEALED_HAND =
  * (`effect.look-take-one-graveyard`).
  */
 const PUT_HAND_REST_GRAVEYARD =
-  /^put one of (?:(?:them|those cards) into your hand and the rest|those cards into your hand and the other) into your graveyard\.$/i;
+  /^put \w+ of (?:them|those cards) into your hand and the (?:rest|other) into your graveyard\.$/i;
 /**
  * "When this creature enters, reveal the top two cards of your library. Put one of them into your hand and the other into your graveyard." (Chrome Courier, CR 701.20a, 608.2c): the
  * second sentence says what is done with the two cards the first one reveals, so the two are one instruction (`effect.reveal-take-one-graveyard`).
@@ -2835,6 +2853,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...SECRET_NUMBERS_PAIR_JOINS,
           ...REVEAL_UNTIL_PAIR_JOINS,
           ...AURA_TOKENS_EACH_PAIR_JOINS,
+          ...UNDEAD_UNLEASHED_F_JOINS,
         ].some(([first, second]) => said(a, first) && said(b, second)) ||
         (said(a, EXILE_TOP_CARD_SENTENCE) && said(b, PLAY_UNTIL_EXILE_ANOTHER)) ||
         (said(a, MAY_EXILE_TOP_CARD_SENTENCE) && said(b, IF_YOU_DO_PLAY_UNTIL_EXILE_ANOTHER)) ||
@@ -2848,6 +2867,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
             said(b, PUT_HAND_TOP_BOTTOM) ||
             said(b, PUT_HAND_REST_GRAVEYARD))) ||
         (said(a, LOOK_REORDER_TARGET_PLAYER) && said(b, MAY_HAVE_THAT_PLAYER_SHUFFLE)) ||
+        (said(a, LOOK_AT_TOP_TARGET_LIBRARY) && said(b, PUT_ONE_BACK_REST_THEIR_GRAVEYARD)) ||
         (said(a, CHOOSE_GRAVEYARD_PAIR) && said(b, MAY_RETURN_THOSE_CARDS)) ||
         (said(a, CAST_TARGET_FROM_GRAVEYARD) && said(b, EXILE_THAT_SPELL_INSTEAD)) ||
         (said(a, CAST_PER_OPPONENT_FREE) && said(b, EXILE_A_SPELL_CAST_THIS_WAY_INSTEAD)) ||
@@ -3091,6 +3111,14 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       b !== undefined &&
       said(a, EXILE_THEN_REVEAL_THAT_MANY) &&
       said(b, PUT_ALL_REVEALED_SHUFFLE_REST)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+    } else if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, SACRIFICE_THEN_REVEAL_NUMBER) &&
+      said(b, PUT_THOSE_BOTTOM_RANDOM)
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;

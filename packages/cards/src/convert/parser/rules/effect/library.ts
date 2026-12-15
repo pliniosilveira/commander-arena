@@ -935,6 +935,8 @@ export const EFFECT_LOOK_TAKE_BOTTOM = defineRule<Clauses>({
     'look at the top five cards of your library. put two of them into your hand and the rest on the bottom of your library in any order',
     'look at the top four cards of your library. put one of them into your hand and the rest on the bottom of your library in any order',
     'look at the top 3 cards of your library. put 1 of them into your hand and the rest on the bottom of your library in any order',
+    // Accumulate Wisdom, See the Truth, Prophetic Bolt: "those cards".
+    'look at the top three cards of your library. put one of those cards into your hand and the rest on the bottom of your library in any order',
   ],
   rejects: [
     'look at the top five cards of your library. put two of them into your hand and the rest on the bottom of your library',
@@ -957,7 +959,9 @@ export const EFFECT_LOOK_TAKE_BOTTOM = defineRule<Clauses>({
         AT_LEAST(2),
         literal(' cards of your library. put '),
         AT_LEAST(1),
-        literal(' of them into your hand and the rest on the bottom of your library in any order'),
+        pattern(
+          /\s+of\s+(?:them|those cards)\s+into your hand and the rest on the bottom of your library in any order(?![\p{L}\p{N}])/iu,
+        ),
       ),
       ([, count, , taken]) => numberOf(taken) < numberOf(count),
     ),
@@ -1045,7 +1049,11 @@ export const EFFECT_LOOK_TAKE_ONE_TOP = defineRule<Clauses>({
   ),
 });
 
-/** `effect.look-take-one-bottom`: the two-card "one ... the other on the bottom" form (Sleight of Hand). */
+/**
+ * `effect.look-take-one-bottom`: "Look at the top two cards of your library. Put one of them into your hand and the other on the bottom of your library" (Sleight of Hand, CR 401.2,
+ * 401.4): "the other" says one card is left, so the number taken is one fewer than the number looked at ("Put two of those cards into your hand and the other on the bottom" with three).
+ * Not read: another number left, another library, another place, "the rest".
+ */
 export const EFFECT_LOOK_TAKE_ONE_BOTTOM = defineRule<Clauses>({
   id: 'effect.look-take-one-bottom',
   family: 'effect',
@@ -1054,6 +1062,9 @@ export const EFFECT_LOOK_TAKE_ONE_BOTTOM = defineRule<Clauses>({
   examples: [
     'look at the top two cards of your library. put one of them into your hand and the other on the bottom of your library',
     'look at the top 2 cards of your library. put one of them into your hand and the other on the bottom of your library',
+    // Stress Dream, A Little Chat: "those cards", and more cards looked at.
+    'look at the top two cards of your library. put one of those cards into your hand and the other on the bottom of your library',
+    'look at the top three cards of your library. put two of those cards into your hand and the other on the bottom of your library',
   ],
   rejects: [
     'look at the top three cards of your library. put one of them into your hand and the other on the bottom of your library',
@@ -1061,6 +1072,7 @@ export const EFFECT_LOOK_TAKE_ONE_BOTTOM = defineRule<Clauses>({
     'look at the top two cards of your library. put one of them into your hand and the other on top of your library',
     'look at the top two cards of target player’s library. put one of them into your hand and the other on the bottom of your library',
     'look at the top two cards of your library. put two of them into your hand and the other on the bottom of your library',
+    'look at the top two cards of your library. put one of them into your hand and the other on the bottom of your library in any order',
   ],
   parse: single(
     'effect.look-take-one-bottom',
@@ -1068,13 +1080,15 @@ export const EFFECT_LOOK_TAKE_ONE_BOTTOM = defineRule<Clauses>({
       sequence(
         literal('look at the top '),
         NUMBER,
-        literal(
-          ' cards of your library. put one of them into your hand and the other on the bottom of your library',
+        literal(' cards of your library. put '),
+        AT_LEAST(1),
+        pattern(
+          /\s+of\s+(?:them|those cards)\s+into your hand and the other on the bottom of your library(?![\p{L}\p{N}])(?! in\b)/iu,
         ),
       ),
-      ([, count]) => numberOf(count) === 2,
+      ([, count, , taken]) => numberOf(count) - numberOf(taken) === 1 && numberOf(taken) >= 1,
     ),
-    ([, count]) => ({ verb: 'lookTakeOneBottom', args: { count } }),
+    ([, count, , taken]) => ({ verb: 'lookTakeOneBottom', args: { count, taken } }),
   ),
 });
 

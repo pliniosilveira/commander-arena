@@ -236,6 +236,10 @@ function castOnlyDuringWording(term: Condition): string | null {
   if (name === undefined) return null;
   const rest = terms.filter((t) => t !== step);
   if (rest.length === 0) return `Cast this spell only during ${name}`;
+  // Heavy Fog (CR 508.6): the declare attackers step and a creature declared attacking the caster.
+  if (rest.length === 1 && rest[0]?.kind === 'youWereAttackedThisCombat') {
+    return `Cast this spell only during ${name} and only if you've been attacked this step`;
+  }
   const [other, ...more] = rest;
   if (more.length > 0 || other?.kind !== 'not' || other.term.kind !== 'yourTurn') return null;
   return `Cast this spell only during ${name} on an opponent's turn`;

@@ -146,6 +146,34 @@ const REVEAL_UNTIL_THAT_MANY: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Reveal cards from the top of your library until you reveal a number of Zombie creature cards equal to the number of Zombies sacrificed this way. Put those cards onto the battlefield and
+ * the rest on the bottom of your library in a random order." (Empty the Laboratory, CR 701.20, 701.21a, 608.2c): the engine's `revealUntil` with the permanents the sacrifice before it
+ * sacrificed as its `count`; the cards found enter together, the rest go to the bottom in a random order. After any other instruction the clause is refused (the sacrifice must be the
+ * one right before it, which `thisWaysAreSupported` checks says the same permanents).
+ */
+const REVEAL_UNTIL_NUMBER_SACRIFICED: Lowering<IrClause, Effects> = {
+  head: 'revealUntilNumberSacrificed',
+  id: 'lower.reveal-until-number-sacrificed',
+  needs: ['effect:revealUntil', 'ability:revealUntilCount'],
+  lower(clause, ctx) {
+    if (ctx.lastEffectKind !== 'sacrifice') return failure(clause);
+    const card = arg(clause, 'card');
+    if (card?.kind !== 'noun') return failure(clause);
+    const filter = lowerFilter({ ...card, filter: withoutZone(card.filter) });
+    if (!filter.ok) return filter;
+    const count = amountArg(clause, 'count', ctx);
+    if (!count.ok) return count;
+    return {
+      ok: true,
+      value: [
+        { kind: 'revealUntil', filter: filter.value, count: count.value, put: 'battlefield' },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "Target opponent reveals cards from the top of their library until they reveal a historic permanent card. You put that card onto the battlefield under your control and lose life equal to that
  * permanent's mana value. That player puts the rest of the revealed cards on the bottom of their library in a random order." (Jhoira, Weatherlight Corsair, issue 81, CR 701.20, 401.4,
  * 110.2a, 119.3): the engine's `revealUntil` of that player's library with the card found left in it, then `moveToZone` of that card onto the battlefield under the controller's control and the
@@ -314,6 +342,7 @@ export const QUANDRIX_D2_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_TOP_PUT_ALL,
   UNTAP_MOVED,
   REVEAL_UNTIL_THAT_MANY,
+  REVEAL_UNTIL_NUMBER_SACRIFICED,
   REVEAL_UNTIL_TAKE_AND_LOSE_LIFE,
   REVEAL_UNTIL_PUTS_OWN,
   REVEAL_UNTIL_THAT_PLAYER_PUTS_REST_GRAVEYARD,

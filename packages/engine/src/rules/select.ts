@@ -69,6 +69,11 @@ export interface SelectContext {
    * "this" mean that permanent (a creature may target itself with its own ability).
    */
   readonly stackObject?: ObjectId;
+  /**
+   * "This spell costs {2} less to cast for each card exiled this way" before the caster has chosen the cards (the question "may this spell be cast at all?", CR 601.2b, 601.2f): the most
+   * cards the optional exile cost could exile, which `exiledAsCost` reads when the spell is not on the stack yet.
+   */
+  readonly exiledAsCostMay?: number;
   /** The X of the ability that would be activated is not announced yet (the legality check of an activation, CR 602.2b): `manaValueX` then matches any card with a mana value. */
   readonly xUnannounced?: true;
   /** What the previous move effect of this resolution produced: the `moved` reference (CR 400.7j). */

@@ -163,6 +163,8 @@ export const FOR_EACH_AMOUNTS = [
   'amount.for-each-different-mana-value',
   // Valiant Changeling (CR 205.3m): the distinct creature types among the permanents of a group.
   'amount.for-each-creature-type',
+  // Domain (CR 205.3i): the basic land types among the lands of a group.
+  'amount.for-each-basic-land-type',
   // Golden Ratio (CR 208.1): the distinct powers among the permanents of a group.
   'amount.for-each-different-power',
   // Issue 144 (Glimpse the Impossible): the cards the instruction before it put into the controller's graveyard.

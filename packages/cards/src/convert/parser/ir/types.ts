@@ -798,6 +798,7 @@ export type IrAmount =
     }
   // "for each creature type among creatures you control" (Valiant Changeling, CR 205.3m): the creature types the permanents of the group have between them, each once
   | { readonly kind: 'creatureTypesAmong'; readonly of: IrNoun; readonly span: Span }
+  | { readonly kind: 'basicLandTypesAmong'; readonly of: IrNoun; readonly span: Span }
   // "the number of different kinds of counters among permanents you control" (Perrie, the Pulverizer, CR 122.1): the kinds of counter the permanents of the group have between them, each once
   | { readonly kind: 'counterKindsAmong'; readonly of: IrNoun; readonly span: Span }
   | { readonly kind: 'greatestSharedCreatureType'; readonly of: IrNoun; readonly span: Span }
@@ -1144,6 +1145,12 @@ export type IrAmount =
   | { readonly kind: 'exiledStillThere'; readonly span: Span }
   // Issue 144 (CR 608.2c): "for each card put into your graveyard this way", the cards the instruction before it moved
   | { readonly kind: 'movedCount'; readonly span: Span }
+  // Stitcher Geralf (CR 208.1, 608.2c): "the total power of the cards exiled this way", the stat of the cards the instruction before it moved, added
+  | {
+      readonly kind: 'movedTotal';
+      readonly stat: 'power' | 'toughness' | 'manaValue';
+      readonly span: Span;
+    }
   // CR 705.2 (Mirror March): "for each flip you won", the coins the text flipped before it that the controller won
   | { readonly kind: 'coinFlipsWon'; readonly span: Span }
   // Oona, Queen of the Fae (issue 138, CR 608.2c, 105.1): "for each card of the chosen color exiled this way", the cards the instruction before it exiled that have the color a "Choose a color" chose
@@ -1760,6 +1767,8 @@ export type IrCost = IrNode &
     // Ulamog's Nullifier (CR 608.2d): "two cards your opponents own from exile into their owners' graveyards", the offer of a "you may": `count` cards (left out, one)
     | { readonly kind: 'putOpponentExile'; readonly what: IrNoun; readonly count?: number }
     | { readonly kind: 'exileFromHand'; readonly what: IrNoun }
+    // "Exile any number of creature cards from your graveyard" (Gorex, the Tombshell, CR 118.8, 601.2b): as an additional cost of a spell, any number of cards of the kind (none too), chosen as it is cast; the engine's `exileAnyFromGraveyard`
+    | { readonly kind: 'exileAnyFromGraveyard'; readonly what: IrNoun }
     // "Discard this card" (stage P68, D-229, CR 701.9, 113.6b): the card itself, from the hand; "Exile ~" (CR 118.1): the permanent itself
     | { readonly kind: 'discardThis' }
     // "Discard your hand" (issue 160, D-626, CR 701.9): every card of the hand, none chosen
@@ -2401,6 +2410,12 @@ export interface IrSentence extends IrNode {
    */
   readonly afterDiscard?: 'nonland' | 'any';
   /**
+   * "When you sacrifice one or more Zombies this way, ..." (Ravenous Rotbelly, CR 603.12, 701.21a): a reflexive triggered ability created when the "you may sacrifice ..." sentence before it sacrificed
+   * at least one permanent; the noun is the kind the sentence names, which the lowering checks against what that sentence sacrificed. Not `reflexive` ("When you do" asks whether a "you may" offer
+   * was taken): the lowering reads it alone, and refuses it where no such sacrifice came before.
+   */
+  readonly afterSacrifice?: IrNoun;
+  /**
    * "When you exile a card this way, ..." (Cait Sith, Fortune Teller, CR 603.12, 701.13): a reflexive triggered ability created when the exile of the instructions before it in the same text
    * exiled a card. Not `reflexive` ("When you do" asks whether a "you may" offer was taken): the lowering reads it alone, and refuses it where no exile of the top card came before.
    */
@@ -2732,6 +2747,8 @@ export type IrRestrictionKind =
   // "~ attacks an opponent with the most life among your opponents each combat if able" (Galactus, CR 508.1d): only of `~` itself, behind "unless".
   | 'attacksOpponentWithMostLife'
   | 'doesntUntap'
+  // "Enchanted creature's ... its activated abilities can't be activated" (Arrest, CR 602.5, 605.1a): only of the permanent an Aura is attached to.
+  | 'cantActivateAbilities'
   | 'cantBeCountered'
   // "This spell can't be copied" (Display of Power): the spell's own ability, like cantBeCountered.
   | 'cantBeCopied'
@@ -3477,6 +3494,8 @@ export type IrStaticEffect =
       readonly onlyDuring?: {
         readonly step: 'declareAttackers' | 'declareBlockers' | 'combat' | 'beforeBlockers';
         readonly opponentsTurn?: true;
+        /** "... and only if you've been attacked this step" (Heavy Fog; CR 508.1, 508.6): also only when a creature was declared attacking the caster as a player. */
+        readonly attacked?: true;
       };
     }
   /**
@@ -3864,6 +3883,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'colorsOf',
   'cardTypesAmong',
   'creatureTypesAmong',
+  'basicLandTypesAmong',
   'counterKindsAmong',
   'greatestSharedCreatureType',
   'differentNamesAmong',
@@ -3938,6 +3958,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'shortfall',
   'exiledStillThere',
   'movedCount',
+  'movedTotal',
   // Grime Gorger (CR 608.2c): "for each card exiled this way" in an effect; `lowerClauses` refuses it unless the instruction before it exiled cards.
   'exiledAsCost',
   'coinFlipsWon',
@@ -3963,6 +3984,7 @@ export function nounsOfAmount(amount: IrAmount): IrNoun[] {
     case 'aggregate':
     case 'colorsAmong':
     case 'creatureTypesAmong':
+    case 'basicLandTypesAmong':
     case 'counterKindsAmong':
     case 'greatestSharedCreatureType':
     case 'differentPowersAmong':

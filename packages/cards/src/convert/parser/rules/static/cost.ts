@@ -108,6 +108,8 @@ function reduction(): Parser<IrAmount> {
           'amount.for-each-party-creature',
           // Valiant Changeling (CR 205.3m): "costs {1} less to cast for each creature type among creatures you control".
           'amount.for-each-creature-type',
+          // Leyline Binding (CR 205.3i, Domain): "costs {1} less to cast for each basic land type among lands you control".
+          'amount.for-each-basic-land-type',
           // Bloodsoaked Insight (issue 685): "costs {1} less to cast for each 1 life your opponents have lost this turn".
           'amount.for-each-opponents-life-lost',
           // Rowdy Research (issue 111): "costs {1} less to cast for each creature that attacked this turn".
@@ -981,6 +983,7 @@ const ADDITIONAL_COST: Parser<IrCost> = choice(
       'cost.pay-life',
       'cost.pay-x-life',
       'cost.exile-any-hand',
+      'cost.exile-any-graveyard',
       'cost.exile-graveyard-cards',
       'cost.blight',
       'cost.waterbend',
@@ -1159,6 +1162,7 @@ export const STATIC_ADDITIONAL_COST = defineRule<IrStatic>({
       may !== undefined &&
       (costs.length !== 1 ||
         (costs[0]?.kind !== 'exileFromHand' &&
+          costs[0]?.kind !== 'exileAnyFromGraveyard' &&
           costs[0]?.kind !== 'blight' &&
           costs[0]?.kind !== 'waterbend' &&
           costs[0]?.kind !== 'collectEvidence' &&

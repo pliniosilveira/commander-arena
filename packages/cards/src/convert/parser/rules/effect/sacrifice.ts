@@ -38,6 +38,8 @@ export const EFFECT_SACRIFICE = defineRule<Clauses>({
     'sacrifice any number of creatures each with base power or toughness 1 or less',
     'sacrifice one or more Treasures',
     'sacrifice one or more other creatures',
+    'sacrifice up to three Zombies',
+    'sacrifice up to two other creatures',
     'sacrifice a permanent of their choice that shares a card type with it',
     'sacrifice a permanent that shares a card type with the chosen card',
     // Rakdos, Patron of Chaos (issue 685): the player who sacrifices chooses anyway (CR 701.21a), so "of their choice" adds nothing.
@@ -57,6 +59,10 @@ export const EFFECT_SACRIFICE = defineRule<Clauses>({
     'sacrifice any number of target creatures',
     'sacrifice one or more target creatures',
     'sacrifice one or more creatures an opponent controls',
+    'sacrifice up to one creature',
+    'sacrifice up to three Zombies you control',
+    'sacrifice up to three target creatures',
+    'sacrifice up to X creatures',
   ],
   parse: single(
     'effect.sacrifice',
@@ -75,6 +81,8 @@ export const EFFECT_SACRIFICE = defineRule<Clauses>({
           'noun.x-permanents',
           'noun.any-number-permanents',
           'noun.one-or-more-permanents',
+          // Ravenous Rotbelly (CR 701.21a): "you may sacrifice up to three Zombies".
+          'noun.up-to-n-permanents',
           'noun.it',
           // Grafted Exoskeleton: "sacrifice that permanent", the permanent the trigger is about.
           'noun.that-object',

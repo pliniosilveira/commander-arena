@@ -30,7 +30,7 @@ const FROM_AMONG = map(
 );
 
 /** The cards, in the plural, of one list of card types and creature types: "land cards", "creature cards", "Elf cards", "artifact creature cards". */
-const CARDS: Parser<{ types: string[]; subtypes: string[] }> = map(
+export const CARDS: Parser<{ types: string[]; subtypes: string[] }> = map(
   sequence(
     many(
       map(

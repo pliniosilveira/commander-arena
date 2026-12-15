@@ -299,6 +299,7 @@ import { LIBRARY_TOP_EFFECT_RULES } from './library-top';
 import { LIMIT_BREAK_G1_EFFECT_RULES } from './limit-break-g1';
 import { LOCKE_EFFECT_RULES } from './locke';
 import { LOOK_ELSE_EFFECT_RULES } from './look-else';
+import { LOOK_PUT_BACK_EFFECT_RULES } from './look-put-back';
 import { LOOK_TOP_X_CAST_FREE_EFFECT_RULES } from './look-top-x-cast-free';
 import { LOREHOLD_G1_EFFECT_RULES } from './lorehold-g1';
 import { LOREHOLD_G2_EFFECT_RULES } from './lorehold-g2';
@@ -436,6 +437,7 @@ import { REVEAL_CHOSEN_TYPE_EFFECT_RULES } from './reveal-chosen-type';
 import { REVEAL_COMPARE_EFFECT_RULES } from './reveal-compare';
 import { REVEAL_FROM_HAND_EFFECT_RULES } from './reveal-from-hand';
 import { EFFECT_REVEAL_HAND_CHOOSE_DISCARD } from './reveal-hand-discard';
+import { REVEAL_NUMBER_SACRIFICED_EFFECT_RULES } from './reveal-number-sacrificed';
 import { REVEAL_PAY_LIFE_EFFECT_RULES } from './reveal-pay-life';
 import { REVEAL_TAKE_EFFECT_RULES } from './reveal-take';
 import { REVEAL_THAT_MANY_EFFECT_RULES } from './reveal-that-many';
@@ -493,6 +495,9 @@ import { TURF_WAR_EFFECT_RULES } from './turf-war';
 import { TYPE_SHARERS_EFFECT_RULES } from './type-sharers';
 import { UNBOUND_B_EFFECT_RULES } from './unbound-b';
 import { UNBOUND_I_EFFECT_RULES } from './unbound-i';
+import { UNDEAD_UNLEASHED_D_EFFECT_RULES } from './undead-unleashed-d';
+import { UNDEAD_UNLEASHED_E_EFFECT_RULES } from './undead-unleashed-e';
+import { UNDEAD_UNLEASHED_F_EFFECT_RULES } from './undead-unleashed-f';
 import { UP_TO_THAT_MANY_EFFECT_RULES } from './up-to-that-many';
 import { UPGRADES_SORCERIES_EFFECT_RULES } from './upgrades-sorceries';
 import { VALIGARMANDA_EFFECT_RULES } from './valigarmanda';
@@ -840,6 +845,7 @@ export const EFFECT_DESTROY = defineRule<Clauses>({
     // Maelstrom Pulse (CR 201.2, 608.2c): the target and the other permanents with the same name.
     'destroy target nonland permanent and all other permanents with the same name as that permanent',
     "destroy target creature with power less than ~'s power",
+    'destroy target creature that was dealt damage this turn',
     // Otherworldly Escort (CR 120.3): a creature that dealt damage to you.
     'destroy target creature that dealt damage to you this turn',
     // Teysa, Envoy of Ghosts (CR 608.2c): the creature of the trigger, or the object an earlier instruction named.
@@ -851,7 +857,7 @@ export const EFFECT_DESTROY = defineRule<Clauses>({
     'destroy that card',
     'destroy up to two target creature',
     'destroy target card from a graveyard',
-    'destroy target creature that was dealt damage this turn',
+    'destroy target creature that was dealt damage',
   ],
   parse: single(
     'effect.destroy',
@@ -936,6 +942,8 @@ export const EFFECT_EXILE = defineRule<Clauses>({
     'exile target creature an opponent controls until an opponent becomes the monarch',
     // Lorehold group 2 (issue 86): a card of your graveyard that is none of the types the words leave out.
     'exile target noncreature, nonland card from your graveyard',
+    // Hour of Eternity (CR 107.3a, 601.2b-c): as many targets as the X announced for the spell.
+    'exile X target creature cards from your graveyard',
     // Soul Snare (CR 508.1b, 506.3): an attacker of the controller or of a planeswalker the controller controls.
     "exile target creature that's attacking you or a planeswalker you control",
     // Legions to Ashes (CR 201.2, 608.2c): the target and the tokens with its name that its controller controls.
@@ -977,6 +985,8 @@ export const EFFECT_EXILE = defineRule<Clauses>({
         operands(
           [
             ...GRAVEYARD_OPERANDS,
+            // Hour of Eternity (CR 107.3a, 601.2b-c): "exile X target creature cards from your graveyard", as many targets as the X announced.
+            'noun.x-target-graveyard-cards',
             // Lorehold group 2 (issue 86): "exile target noncreature, nonland card from your graveyard".
             'noun.target-nonmatching-graveyard-card',
             'noun.player-graveyard',
@@ -2133,6 +2143,7 @@ export const EFFECT_RULES = [
   // Wurmquake: "for each opponent with three or more poison counters, you create another one of those tokens" starts like the plain "for each" rules, and is tried first.
   ...ANOTHER_TOKEN_PER_PLAYER_EFFECT_RULES,
   ...FLINT_RIDER_EFFECT_RULES,
+  ...LOOK_PUT_BACK_EFFECT_RULES,
   EFFECT_REVEAL_HAND_CHOOSE_DISCARD,
   ...VALKI_EFFECT_RULES,
   // Ahoy Mateys deck, group 10: "each creature that convoked ~ connives" and the reveal of each player's top card with a token for each nonland card; they start like other rules on "each" and are tried first.
@@ -2322,6 +2333,7 @@ export const EFFECT_RULES = [
   // Quandrix Unlimited deck, group D2: "reveal the top X cards ... put all land cards from among them onto the battlefield tapped", "reveal cards until you reveal X land cards".
   ...REVEAL_X_CARDS_EFFECT_RULES,
   ...REVEAL_THAT_MANY_EFFECT_RULES,
+  ...REVEAL_NUMBER_SACRIFICED_EFFECT_RULES,
   ...COPY_SPELL_TWICE_EFFECT_RULES,
   // CR 702.44a (Sunburst): "it gains sunburst" of the spell of a cast trigger.
   ...SPELL_GAINS_EFFECT_RULES,
@@ -2737,6 +2749,12 @@ export const EFFECT_RULES = [
   ...DEATH_TOLL_B_EFFECT_RULES,
   // Issue 26 (D-411): "you may put a land card from among them into your hand" after a mill.
   ...DANITHA_G2_EFFECT_RULES,
+  // Undead Unleashed deck, groups 7 and 8: "exile up to two creature cards put into graveyards this way" after a mill by each player.
+  ...UNDEAD_UNLEASHED_D_EFFECT_RULES,
+  // Undead Unleashed deck, group 10: "For each player, choose a creature card in that player's graveyard. Put those cards onto the battlefield under your control."
+  ...UNDEAD_UNLEASHED_F_EFFECT_RULES,
+  // Undead Unleashed deck, group 9: "~ becomes a copy of that card, except it has this ability" after the exile of a card from among the cards milled.
+  ...UNDEAD_UNLEASHED_E_EFFECT_RULES,
   // Galadriel deck, group 2 (D-542): "put up to two land cards from among them into your hand".
   ...GALADRIEL_G2_EFFECT_RULES,
   ...DANITHA_G4_EFFECT_RULES,

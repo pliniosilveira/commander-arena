@@ -47,6 +47,8 @@ const CONDITIONAL_STATICS: readonly StaticEffect['kind'][] = [
   // The Reality Chip: "As long as ~ is attached to a creature, you may play lands and cast spells from the top of your library": read where the card on top is played or cast (`rules/library-play.ts`, `rules/legality.ts`).
   'playLandsFromTopOfLibrary',
   'castFromTopOfLibrary',
+  // The same card's "you may look at the top card of your library any time": read where the top card is shown (`topCardVisibleTo`, `rules/statics.ts`), as the play permission is.
+  'lookAtTopOfLibrary',
 ];
 
 /** The conditions a static ability that works in layer 4 or 5 may have: they read no characteristics, so they cannot depend on the layers (CR 613.8). */
@@ -555,6 +557,20 @@ export function checkStaticCondition(
         out,
         `${path}.condition`,
         'a grantFlashbackToGraveyardCards static ability takes only the condition yourTurn',
+      );
+      return;
+    }
+    checkCondition(condition, `${path}.condition`, out);
+    return;
+  }
+  // CR 702.81a, 611.3a (Six): "During your turn, nonland permanent cards in your graveyard have retrace": read where the grant is looked at (`grantsFor` in
+  // `rules/mana-cost-keyword-grant.ts`, with `staticConditionHolds`), which no layer changes. Only the controller's own turn.
+  if (s?.kind === 'grantKeywordFromManaCost') {
+    if (kindOf(condition) !== 'yourTurn') {
+      issue(
+        out,
+        `${path}.condition`,
+        'a grantKeywordFromManaCost static ability takes only the condition yourTurn',
       );
       return;
     }

@@ -20,6 +20,7 @@ import { COUNTER_INTELLIGENCE_G2_REPLACEMENT_RULES } from './counter-intelligenc
 import { COUNTERS_PLUS_REPLACEMENT_RULES } from './counters-plus';
 import { DAMAGE_BONUS_REPLACEMENT_RULES } from './damage-bonus';
 import { DAMAGE_DOUBLE_COUNTERS_REPLACEMENT_RULES } from './damage-double-counters';
+import { DAMAGE_MILL_REPLACEMENT_RULES } from './damage-mill';
 import { DANITHA_G4_REPLACEMENT_RULES } from './danitha-g4';
 import { DIE_REPLACEMENT_RULES } from './die';
 import { DRAGON_REPLACEMENT_RULES } from './dragons';
@@ -561,6 +562,8 @@ export const REPLACEMENT_RULES = [
   ...DAMAGE_BONUS_REPLACEMENT_RULES,
   // Teenage Mutant Ninja Turtles Commander deck (Raphael, the Muscle): "Double all damage that creatures you control with counters on them would deal."
   ...DAMAGE_DOUBLE_COUNTERS_REPLACEMENT_RULES,
+  // Undead Unleashed deck (Undead Alchemist): "If a Zombie you control would deal combat damage to a player, instead that player mills that many cards."
+  ...DAMAGE_MILL_REPLACEMENT_RULES,
   // Stage P66 (D-219): "If one or more artifact tokens would be created under your control, ... are created instead."
   ...EDHREC_REPLACEMENT_RULES,
   // Issue 25 (D-332): "If you would draw a card while your library has no cards in it, skip that draw instead."

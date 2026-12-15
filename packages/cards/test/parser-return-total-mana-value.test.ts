@@ -22,4 +22,24 @@ describe('return any number of cards with total mana value N or less', () => {
       expect(dropped(text, 'creature', ['Necron']).text).toBe(text);
     }
   });
+
+  test('"up to two" lowers to a choice with a count and the limit (Lively Dirge, SYNTHETIC trigger)', () => {
+    const text =
+      'When ~ enters, return up to two creature cards with total mana value 4 or less from your graveyard to the battlefield.';
+    const [ability] = readAll(text, 'creature', ['Necron']).abilities;
+    expect(JSON.stringify(ability)).toContain('"totalManaValueAtMost":4');
+    expect(JSON.stringify(ability)).toContain('"count":2');
+    expect(JSON.stringify(ability)).not.toContain('anyNumber');
+  });
+
+  test('"up to one", another comparison or a subtype is dropped, never half read (SYNTHETIC)', () => {
+    for (const line of [
+      'return up to one creature card with total mana value 4 or less from your graveyard to the battlefield.',
+      'return up to two creature cards with total mana value 4 or more from your graveyard to the battlefield.',
+      'return up to two Necron cards with total mana value 4 or less from your graveyard to the battlefield.',
+    ]) {
+      const text = `When ~ enters, ${line}`;
+      expect(dropped(text, 'creature', ['Necron']).text).toBe(text);
+    }
+  });
 });

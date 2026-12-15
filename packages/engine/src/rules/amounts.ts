@@ -9,7 +9,7 @@
  * objects or an amount of life or cards is needed).
  */
 import type { Amount, ObjectFilter, PlayerStat, ThisWayKind } from '../ast/types';
-import { isPermanentType } from '../characteristics';
+import { BASIC_LAND_TYPES, isPermanentType } from '../characteristics';
 import { CREATURE_TYPES } from '../data/creature-types';
 import type { ObjectId, SeatId } from '../ids';
 import { getSeat, objectsInZone, opponentsOf, seatsInOrder } from '../state/ops';
@@ -66,6 +66,7 @@ type StateAmount = Extract<
       | 'opponentsAttackedThisCombat'
       | 'enlistedPower'
       | 'movedCount'
+      | 'movedTotal'
       | 'cardsStillExiled'
       | 'cardsDrawnThisTurn'
       | 'cardsDiscardedThisTurn'
@@ -92,6 +93,7 @@ type StateAmount = Extract<
       | 'differentNamesAmong'
       | 'differentPowersAmong'
       | 'creatureTypesAmong'
+      | 'basicLandTypesAmong'
       | 'counterKindsAmong'
       | 'greatestSharedCreatureType'
       | 'colorsAmong';
@@ -153,6 +155,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'opponentsAttackedThisCombat' ||
     amount.kind === 'enlistedPower' ||
     amount.kind === 'movedCount' ||
+    amount.kind === 'movedTotal' ||
     amount.kind === 'cardsStillExiled' ||
     amount.kind === 'cardsDrawnThisTurn' ||
     amount.kind === 'cardsDiscardedThisTurn' ||
@@ -179,6 +182,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'differentNamesAmong' ||
     amount.kind === 'differentPowersAmong' ||
     amount.kind === 'creatureTypesAmong' ||
+    amount.kind === 'basicLandTypesAmong' ||
     amount.kind === 'counterKindsAmong' ||
     amount.kind === 'greatestSharedCreatureType' ||
     amount.kind === 'colorsAmong'
@@ -354,6 +358,23 @@ function creatureTypesAmongOf(state: GameState, filter: ObjectFilter, ctx: Selec
     if (obj === undefined || !matchesFilter(state, obj, filter, ctx)) continue;
     for (const subtype of derive(state, obj).subtypes) {
       if (CREATURE_TYPE_SET.has(subtype)) seen.add(subtype);
+    }
+  }
+  return seen.size;
+}
+
+/**
+ * CR 205.3i, 207.2c (Domain; Leyline Binding): "the number of basic land types among lands you control": the basic land types (Plains, Island, Swamp, Mountain, Forest) of the battlefield
+ * permanents the filter matches, each once, as the permanents have them now (layers 1 and 4, through `derive`: a land with another land type set by an effect counts what it has).
+ */
+function basicLandTypesAmongOf(state: GameState, filter: ObjectFilter, ctx: SelectContext): number {
+  const seen = new Set<string>();
+  for (const id of objectsInZone(state, filter.zone ?? 'battlefield')) {
+    if (id === ctx.excluded) continue;
+    const obj = state.objects[id];
+    if (obj === undefined || !matchesFilter(state, obj, filter, ctx)) continue;
+    for (const subtype of derive(state, obj).subtypes) {
+      if (Object.hasOwn(BASIC_LAND_TYPES, subtype)) seen.add(subtype);
     }
   }
   return seen.size;
@@ -852,6 +873,8 @@ export function stateAmountOf(
       return differentPowersAmongOf(state, amount.filter, ctx);
     case 'creatureTypesAmong':
       return creatureTypesAmongOf(state, amount.filter, ctx);
+    case 'basicLandTypesAmong':
+      return basicLandTypesAmongOf(state, amount.filter, ctx);
     case 'counterKindsAmong':
       return counterKindsAmongOf(state, amount.filter, ctx);
     case 'greatestSharedCreatureType':
@@ -947,6 +970,23 @@ export function stateAmountOf(
         const obj = state.objects[id];
         return obj !== undefined && matchesFilter(state, obj, { ...filter, zone: obj.zone }, ctx);
       }).length;
+    }
+    case 'movedTotal': {
+      // CR 208.1, 202.3, 608.2c (Stitcher Geralf): "the total power of the cards exiled this way": the stat of every object the instruction before it moved, added, as each is now (a card
+      // in exile has its printed characteristics); a card with no such stat counts 0, and a negative total is 0 (CR 107.1b).
+      let total = 0;
+      for (const id of ctx.moved ?? []) {
+        const obj = state.objects[id];
+        if (obj === undefined) continue;
+        const derived = derive(state, obj);
+        total +=
+          amount.stat === 'power'
+            ? (derived.power ?? 0)
+            : amount.stat === 'toughness'
+              ? (derived.toughness ?? 0)
+              : manaValueOfCost(derived.manaCost, obj);
+      }
+      return Math.max(0, total);
     }
     case 'cardsStillExiled':
       // CR 400.7: a card that left exile is a new object, so only the very objects still there count.
@@ -1075,7 +1115,8 @@ export function stateAmountOf(
     }
     case 'exiledAsCost': {
       const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
-      return source?.stack?.exiledAsCost?.length ?? 0;
+      // CR 601.2b, 601.2f: before the cards are chosen, "may the spell be cast at all" counts the most that could be.
+      return source?.stack?.exiledAsCost?.length ?? ctx.exiledAsCostMay ?? 0;
     }
     case 'revealedCard': {
       // CR 608.2h: the card revealed for the additional cost, as it was revealed (the spell kept its mana value and power).

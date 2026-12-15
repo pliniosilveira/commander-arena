@@ -42,6 +42,10 @@ export function modifierText(
     // CR 614.1a: "it deals that much damage plus 2 instead", "it deals double that damage instead".
     return `${bonusWords(state, origin.bonus)} (${nameOf(state, origin.bonus.object)})`;
   }
+  if (origin.kind === 'mill') {
+    // CR 614.1a, 701.17a: "instead that player mills that many cards".
+    return `Mill that many cards instead (${nameOf(state, origin.mill.object)})`;
+  }
   if (origin.kind === 'redirect') {
     // CR 614.9 (D-192): the same damage is dealt to the creature with the effect instead.
     return `Deal it to ${nameOf(state, origin.redirect.object)} instead`;

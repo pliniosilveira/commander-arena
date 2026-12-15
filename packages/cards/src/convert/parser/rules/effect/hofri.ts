@@ -4,6 +4,7 @@
 
 import { choice, fail, literal, pattern, satisfy, sequence } from '../../combinators';
 import type { IrAmount, IrArg, IrFlag, IrNoun, IrNounList, IrToken } from '../../ir/types';
+import { KEYWORD_WORDS } from '../keyword/list';
 import { defineRule, family, spanned } from '../registry';
 import { readQuotedAbility } from '../static/quoted';
 import { makeNoun } from '../trigger/subjects';
@@ -254,6 +255,9 @@ const BECOMES_COLORED_MANY = new RegExp(
   'u',
 );
 
+const GAIN_ONE = /^ and gains /u;
+const GAIN_MANY = /^ and they gain /u;
+
 /**
  * `effect.becomes-colored-in-addition`: what the permanents an earlier instruction put onto the battlefield are, "in addition to their other colors and types": "It's a black
  * Zombie in addition to its other colors and types", "They're black Zombies in addition to their other colors and types" (Grimoire of the Dead, Necromantic Selection; issue 159;
@@ -277,8 +281,16 @@ export const EFFECT_BECOMES_COLORED_IN_ADDITION = defineRule<Clauses>({
     'They’re black Zombies in addition to their other colors and types',
     // Liliana, Death's Majesty: the creature the sentence before returned.
     'That creature is a black Zombie in addition to its other colors and types',
+    // Ghouls' Night Out: the keyword the same objects gain, in the same sentence.
+    "They're black Zombies in addition to their other colors and types and they gain decayed",
+    "It's a black Zombie in addition to its other colors and types and gains decayed",
   ],
   rejects: [
+    "They're black Zombies in addition to their other colors and types and gain decayed",
+    "It's a black Zombie in addition to its other colors and types and they gain decayed",
+    "They're black Zombies in addition to their other colors and types and gains decayed",
+    "They're black Zombies in addition to their other colors and types and they gain decayed until end of turn",
+    "They're black Zombies in addition to their other colors and types and they gain banana",
     'That creature is a Zombie in addition to its other colors and types',
     'That creature is a black Zombie in addition to its other colors and types until end of turn',
     'That permanent is a black Zombie in addition to its other colors and types',
@@ -299,16 +311,31 @@ export const EFFECT_BECOMES_COLORED_IN_ADDITION = defineRule<Clauses>({
     const many = one === null ? BECOMES_COLORED_MANY.exec(rest) : null;
     const found = one ?? many;
     if (found === null) return fail(ctx, pos);
-    const span = { start: pos, end: pos + found[0].length };
+    const base = { start: pos, end: pos + found[0].length };
+    // Ghouls' Night Out (CR 613.1f): "..., and they gain decayed" / "..., and gains decayed": the keywords the same objects also gain for good, in the one clause.
+    const tail = (one === null ? GAIN_MANY : GAIN_ONE).exec(ctx.text.slice(base.end));
+    const gains = tail === null ? null : spanned(KEYWORD_WORDS)(ctx, base.end + tail[0].length);
+    if (gains !== null && !gains.ok) return fail(ctx, pos);
+    const span = { start: pos, end: gains === null ? base.end : gains.pos };
     const args: Record<string, IrArg> = {
       types: {
         kind: 'typeList',
         subtypes: [found[2] ?? ''],
         additive: true,
         colors: [found[1] ?? ''],
-        span,
+        span: base,
         rule: id,
       },
+      ...(gains === null
+        ? {}
+        : {
+            keywords: {
+              kind: 'keywordList',
+              names: gains.value.value,
+              span: gains.value.span,
+              rule: id,
+            } as IrArg,
+          }),
     };
     return { ok: true, value: [makeClause(id, 'becomesInAddition', args, span)], pos: span.end };
   },

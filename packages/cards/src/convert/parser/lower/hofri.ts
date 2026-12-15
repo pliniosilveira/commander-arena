@@ -96,7 +96,15 @@ const BECOMES_IN_ADDITION: Lowering<IrClause, Effects> = {
     if (types?.kind !== 'typeList' || types.additive !== true) return failure(clause);
     // Issue 159 (Grimoire of the Dead): "It's a black Zombie in addition to its other colors and types": the objects an instruction before it put onto the battlefield.
     if (types.colors !== undefined) {
-      if (ctx.movedOnto === null || pt !== undefined || words !== undefined) return failure(clause);
+      if (ctx.movedOnto === null || pt !== undefined) return failure(clause);
+      // Ghouls' Night Out (CR 613.1f): "..., and they gain decayed": the keywords the same objects also gain, for good.
+      const gained: SimpleKeyword[] = [];
+      for (const name of words?.kind === 'keywordList' ? words.names : []) {
+        const kind = keywordKind(name);
+        if (kind === undefined || !isGrantable(kind)) return failure(clause);
+        gained.push(kind);
+      }
+      if (words !== undefined && gained.length === 0) return failure(clause);
       if (!types.subtypes.every((t) => CREATURE_TYPES.has(t))) return failure(clause);
       const colors: Color[] = [];
       for (const word of types.colors) {
@@ -116,6 +124,14 @@ const BECOMES_IN_ADDITION: Lowering<IrClause, Effects> = {
             additive: true,
             duration: 'permanent',
           },
+          ...gained.map(
+            (kind): Effect => ({
+              kind: 'grantKeyword',
+              objects,
+              keyword: plainKeyword(kind),
+              duration: 'permanent',
+            }),
+          ),
         ],
         rule: clause.rule,
       };

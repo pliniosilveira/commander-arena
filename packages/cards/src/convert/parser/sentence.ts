@@ -125,6 +125,8 @@ const RECURSION_LEAD_CONDITIONS = [
   'condition.it-is-not-a-type',
   // Uglúk of the White Hand: "If that creature was a Goblin or Orc, put two +1/+1 counters on ~ instead."
   'condition.that-was-either',
+  // Prowling Geistcatcher: "If that creature was a token, put a +1/+1 counter on ~."
+  'condition.that-was-token',
   // Moria Scavenger (CR 602.2b, 701.9a): "If the discarded card was a creature card, amass Orcs 1." in the body of an activated ability whose cost discards.
   'condition.discarded-card-matches',
   // D-298: "If its mana value was 3 or less, scry 1."
@@ -623,6 +625,11 @@ interface SentenceOptions {
    */
   readonly afterExile?: boolean;
   /**
+   * "When you sacrifice one or more Zombies this way, ..." may start the sentence (Ravenous Rotbelly, CR 603.12): the reflexive ability the "you may sacrifice" sentence before it creates.
+   * Only the body of a triggered ability asks for it, where the lowering joins the two.
+   */
+  readonly afterSacrifice?: boolean;
+  /**
    * "When that permanent enters, ..." may start the sentence (Jailbreak, CR 603.12): the reflexive ability of the permanent the sentence before it put onto the battlefield. The text of a spell
    * asks for it.
    */
@@ -1100,6 +1107,7 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
     let reflexiveSacrificed = false;
     let afterDiscard: IrSentence['afterDiscard'];
     let afterExile = false;
+    let afterSacrifice: IrNoun | undefined;
     let afterEnters = false;
     let afterReveal: string | undefined;
     let afterDraw = false;
@@ -1157,6 +1165,19 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
       if (lead.ok) {
         reflexive = true;
         afterEnters = true;
+        at = lead.pos;
+      }
+    }
+    if (options.afterSacrifice === true && !reflexive) {
+      // "When you sacrifice one or more Zombies this way, ..." (Ravenous Rotbelly): made by a sacrifice of at least one permanent of the kind.
+      const lead = sequence(
+        literal('when you sacrifice '),
+        family<IrNoun>('noun', { only: ['noun.one-or-more-permanents'] }),
+        literal(' this way, '),
+      )(ctx, start);
+      if (lead.ok) {
+        reflexive = true;
+        afterSacrifice = lead.value[1];
         at = lead.pos;
       }
     }
@@ -1362,6 +1383,7 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
         ...(reflexive &&
         afterDiscard === undefined &&
         !afterExile &&
+        afterSacrifice === undefined &&
         !afterEnters &&
         afterReveal === undefined &&
         !afterDraw &&
@@ -1376,6 +1398,7 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
         ...(afterDraw ? { afterDraw: true as const } : {}),
         ...(afterCounters === undefined ? {} : { afterCounters }),
         ...(afterExile ? { afterExile: true as const } : {}),
+        ...(afterSacrifice === undefined ? {} : { afterSacrifice }),
         ...(afterEnters ? { afterEnters: true as const } : {}),
         ...(afterDiscard === undefined ? {} : { afterDiscard }),
         ...(delayed === undefined ? {} : { delayed }),
@@ -1463,6 +1486,8 @@ export const TRIGGER_SENTENCE: Parser<IrSentence> = sentenceParser({
   delayed: true,
   // Cait Sith, Fortune Teller: "When you exile a card this way, target creature you control gets +X/+0 until end of turn, where X is that card's mana value."
   afterExile: true,
+  // Ravenous Rotbelly: "When you sacrifice one or more Zombies this way, each opponent sacrifices that many creatures of their choice."
+  afterSacrifice: true,
   // Earthbender Ascension: "Put a quest counter on ~. When you do, if it has four or more quest counters on it, put a +1/+1 counter on target creature you control."
   afterCounters: true,
 });
