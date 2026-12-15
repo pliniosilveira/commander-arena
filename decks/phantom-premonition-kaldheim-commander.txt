@@ -78,4 +78,3 @@ Mainboard
 1x Warhorn Blast
 1x Whirler Rogue
 1x Windfall
-
