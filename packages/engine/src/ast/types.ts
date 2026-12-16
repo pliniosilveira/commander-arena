@@ -12906,6 +12906,14 @@ export type Replacement =
       readonly except?: Color;
     }
   /**
+   * "As this Equipment becomes attached to a creature, choose a color" (Sanctuary Blade, CR 701.3, 701.3b, 607.2d; the CR has no rule for "as ... becomes attached", it is modelled on 614.12a: the choice comes before the event): an ability of the Equipment itself. As an effect
+   * attaches it to a permanent it was not attached to (CR 701.3b: attaching it to what it is attached to already does nothing, so nothing is asked), its controller chooses a color
+   * (a `chooseOption` decision of purpose `resolvingColor`) before it is attached, and the answer replaces the one it kept before (`GameObject.chosen.color`), which `protection`
+   * from `chosenColor` ("the last chosen color") reads. Asked by the effects that attach (`attach`, `attachChosen`: the equip ability, "attach target Equipment you control to ...");
+   * an Equipment that enters attached, or that is attached by an effect that names no attach instruction, is not asked. Only a permanent asks (`validateCard`).
+   */
+  | { readonly kind: 'asAttachedChoose'; readonly what: 'color' }
+  /**
    * "As this creature enters, roll X d6" (Neverwinter Hydra, CR 614.12, 706.1, 706.2, 107.3m): as the permanent enters, its controller rolls X dice of `sides` sides, X being the X of the
    * spell it came from (no dice for a permanent that was not cast, CR 107.3g). The dice are rolled one after the other (`dieRolled` events) and the total of the results is what an
    * `entersWithCounters` of `diceTotalAsEntered` reads. Only on a face whose mana cost has an {X}.

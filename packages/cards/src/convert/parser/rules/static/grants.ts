@@ -183,7 +183,7 @@ const PROTECTION: Parser<Effects> = choice(
   // (the Aura of the chosen color stays attached, CR 702.16d, 704.5m).
   map(
     sequence(
-      pattern(/protection from the chosen color(?![\p{L}\p{N}])/iu),
+      pattern(/protection from the (?:last )?chosen color(?![\p{L}\p{N}])/iu),
       optional(pattern(/\. This effect doesn['\u2019]t remove ~(?![\p{L}\p{N}])/iu), null),
     ),
     ([, tail]): Effects => [

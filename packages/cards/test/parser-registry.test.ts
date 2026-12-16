@@ -2345,6 +2345,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.play-linked-exile-any-color': asIs,
   'replacement.as-enters-get-emblem': asIs,
   'replacement.as-enters-exile-from-graveyard': asIs,
+  'replacement.as-becomes-attached-choose': asIs,
   'replacement.would-enter-may-discard': asIs,
   'condition.devotion': permanent((e) => `As long as ${e}, ~ has flying.`),
   'condition.control-different-powers': permanent(

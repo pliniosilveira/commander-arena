@@ -1509,6 +1509,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 701.27, 712.18 (Ludevic, Necrogenius): "As this creature transforms into ..., it becomes a copy of a creature card exiled with it, except ...".
     'asTransforms',
     'asEntersChoose',
+    // CR 614.12a (Sanctuary Blade): "As this Equipment becomes attached to a creature, choose a color".
+    'asAttachedChoose',
     // Sin, Unending Cataclysm: "As this enters, remove all counters from any number of artifacts, creatures, and enchantments".
     'asEntersRemoveCounters',
     // Living Lore: "As this creature enters, exile an instant or sorcery card from your graveyard".
@@ -6154,6 +6156,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   asTurnedFaceUp: true,
   asTransforms: true,
   asEntersChoose: true,
+  asAttachedChoose: true,
   asEntersRemoveCounters: true,
   asEntersExile: true,
   asEntersDiscard: true,

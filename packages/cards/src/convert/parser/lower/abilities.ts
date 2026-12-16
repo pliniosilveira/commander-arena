@@ -1573,6 +1573,14 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       rule: ability.rule,
     };
   }
+  // Sanctuary Blade (CR 701.3, 607.2d): "As ~ becomes attached to a creature, choose a color."
+  if (event.verb === 'attachedChoose') {
+    const what = event.args.what;
+    if (what?.kind !== 'choiceKind' || what.what !== 'color') return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:asAttachedChoose']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'asAttachedChoose', what: 'color' });
+  }
   if (event.verb === 'entersChoose') {
     // D-100: "As ~ enters, choose a creature type / a color". On a permanent face only; the engine
     // refuses a second question on the same face (`validateCard`).
@@ -2455,6 +2463,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:entersTappedMayGainRad',
   'replacement:entersTappedUnlessReveals',
   'replacement:asEntersChoose',
+  'replacement:asAttachedChoose',
   'replacement:asEntersRemoveCounters',
   'replacement:asEntersRollDice',
   'replacement:asEntersExile',
