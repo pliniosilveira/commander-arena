@@ -592,6 +592,8 @@ export interface IrFilter {
   readonly castFromGraveyard?: true;
   /** "from exile" (Exit from Exile deck, CR 601.2a): a spell that was cast from exile (the engine's `castFromExile`). */
   readonly castFromExile?: true;
+  /** "from your library" (Melek, Izzet Paragon, CR 601.2a, 401.1): a spell its caster cast from their own library (the engine's `castFromLibrary`). */
+  readonly castFromLibrary?: true;
   /** "from your graveyard" (Emet-Selch of the Third Seat, CR 601.2a, 404.1): a spell its caster cast from their own graveyard (the engine's `castFromOwnGraveyard`). */
   readonly castFromOwnGraveyard?: true;
   /** "from your graveyard or from exile" (Doc Aurlock, Grizzled Genius, CR 601.2a, 404.1, 406.1): a spell cast from exile or from its caster's own graveyard (the engine's `castFromOwnGraveyardOrExile`). */

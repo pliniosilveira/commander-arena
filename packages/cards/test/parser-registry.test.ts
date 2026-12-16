@@ -547,6 +547,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.cast-from-hand': whenever,
   'trigger.cast-from-graveyard': whenever,
   'trigger.cast-from-your-graveyard': whenever,
+  'trigger.cast-from-your-library': whenever,
   'trigger.cast-from-exile': whenever,
   // Grand Larceny deck, group D1 (Ghostly Pilferer).
   'trigger.cast-not-from-hand': whenever,

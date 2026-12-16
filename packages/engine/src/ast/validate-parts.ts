@@ -626,6 +626,7 @@ export function checkFilter(
     'castFromHand',
     'castFromGraveyard',
     'castFromExile',
+    'castFromLibrary',
     'castFromOwnGraveyard',
     'castFromOwnGraveyardOrExile',
     'xInManaCost',
