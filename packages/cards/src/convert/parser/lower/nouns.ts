@@ -503,6 +503,11 @@ function lowerFilterAt(
     if (inner) return bad([]);
     parts.push('selector:castSpellFromExile');
   }
+  // Melek, Izzet Paragon: "a spell you cast from your library" (CR 601.2a, 401.1), a spell on the stack.
+  if (filter.castFromLibrary === true) {
+    if (inner) return bad([]);
+    parts.push('selector:castSpellFromLibrary');
+  }
   // Emet-Selch of the Third Seat: "spells you cast from your graveyard" (CR 601.2a, 404.1), a spell on the stack.
   if (filter.castFromOwnGraveyard === true) {
     if (inner) return bad([]);
@@ -994,6 +999,7 @@ function lowerFilterAt(
     ...(filter.castFromHand === true ? { castFromHand: true as const } : {}),
     ...(filter.castFromGraveyard === true ? { castFromGraveyard: true as const } : {}),
     ...(filter.castFromExile === true ? { castFromExile: true as const } : {}),
+    ...(filter.castFromLibrary === true ? { castFromLibrary: true as const } : {}),
     ...(filter.castFromOwnGraveyard === true ? { castFromOwnGraveyard: true as const } : {}),
     ...(filter.castFromOwnGraveyardOrExile === true
       ? { castFromOwnGraveyardOrExile: true as const }

@@ -1861,6 +1861,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'castSpellFromGraveyard',
     // Exit from Exile deck (Faldorn, Nalfeshnee): "a spell cast from exile" (`ObjectFilter.castFromExile`).
     'castSpellFromExile',
+    // Arcane Maelstrom deck (Melek, Izzet Paragon): "a spell you cast from your library" (`ObjectFilter.castFromLibrary`).
+    'castSpellFromLibrary',
     // Scions of Spellcraft deck (Emet-Selch of the Third Seat): "spells you cast from your graveyard" (`ObjectFilter.castFromOwnGraveyard`).
     'castFromOwnGraveyard',
     // Grand Larceny deck (Doc Aurlock, Grizzled Genius): "spells you cast from your graveyard or from exile" (`ObjectFilter.castFromOwnGraveyardOrExile`).
@@ -4012,6 +4014,8 @@ export const SELECTOR_KINDS = [
   'castSpellFromGraveyard',
   /** "A spell cast from exile" (CR 601.2a, 406.1): the engine's `ObjectFilter.castFromExile`. */
   'castSpellFromExile',
+  /** "A spell you cast from your library" (CR 601.2a, 401.1, Melek, Izzet Paragon): the engine's `ObjectFilter.castFromLibrary`. */
+  'castSpellFromLibrary',
   /** "Spells you cast from your graveyard" (CR 601.2a, 404.1, Emet-Selch of the Third Seat): the engine's `ObjectFilter.castFromOwnGraveyard`. */
   'castFromOwnGraveyard',
   /** "Spells you cast from your graveyard or from exile" (CR 601.2a, 404.1, 406.1, Doc Aurlock, Grizzled Genius): the engine's `ObjectFilter.castFromOwnGraveyardOrExile`. */

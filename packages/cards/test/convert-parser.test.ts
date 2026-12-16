@@ -538,6 +538,7 @@ describe('unmatched abilities', () => {
       'trigger.cast-from-hand',
       'trigger.cast-from-graveyard',
       'trigger.cast-from-your-graveyard',
+      'trigger.cast-from-your-library',
       'trigger.token-combat-damage-batch',
       'trigger.land-enters-or-cast-not-from-hand',
       'trigger.cast-not-from-hand',
