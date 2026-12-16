@@ -2418,6 +2418,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.all-not-legendary': spell((e) => `Destroy ${e}.`),
   'static.equip-cost-reduction': asIs,
   'static.boast-ability-cost-reduction': asIs,
+  'static.cycling-ability-cost-reduction': asIs,
+  'static.cycling-cost-replacement': asIs,
   // Stage P52 (D-210): the players an effect asks, and what the instructions before them did.
   // Issue 26 (the Danitha deck, D-403): the condition of the second sentence of an offer to put a card onto the battlefield.
   'condition.you-dont-put-it-onto-battlefield': spell(

@@ -750,7 +750,11 @@ export function checkAbilityCostReduction(
     checkObjectsAbilityReduction(s, path, out);
     return;
   }
-  if (s.abilities === 'firstTargetingYourCreature' || s.abilities === 'boast') {
+  if (
+    s.abilities === 'firstTargetingYourCreature' ||
+    s.abilities === 'boast' ||
+    s.abilities === 'cycling'
+  ) {
     // CR 602.2b (Professor Hojo, Dragonkin Berserker's Boast): the amount alone, read as a cost reduction's is.
     if (typeof s.amount === 'number') {
       if (!isCount(s.amount) || s.amount < 1) {

@@ -14401,6 +14401,28 @@ export type StaticEffect =
       readonly amount: Amount;
     }
   /**
+   * "Cycling abilities you activate cost {1} less to activate." (Fluctuator, CR 702.29a, 702.29e, 601.2f, 602.2b, 118.7): a static ability of a permanent on the battlefield that takes
+   * `amount` generic mana off the generic part of the mana cost of every cycling ability (Cycling or typecycling: the cost that discards the card itself `cycling`) its controller activates,
+   * whatever permanent it is on. Worked out as the ability is activated, with the other reductions; never below zero, only the generic part, and the reductions of several permanents add up.
+   */
+  | {
+      readonly kind: 'abilityCostReduction';
+      readonly abilities: 'cycling';
+      readonly amount: Amount;
+    }
+  /**
+   * "You may pay {1} rather than pay the cycling cost of the first card you cycle each turn." (Gavi, Nest Warden), "As long as you have seven or more cards in hand, you may pay {0} rather
+   * than pay cycling costs." (New Perspectives) (CR 702.29a, 118.9, 601.2f, 602.2b): a static ability of a permanent on the battlefield that lets its controller pay `cost` (mana) in place of the
+   * mana cost of a cycling ability (Cycling or typecycling) they activate: an alternative cost (CR 118.9), so reductions and increases apply to it afterwards. With `firstEachTurn` only the
+   * first card the controller cycles in a turn (`TurnLog.cycles`). The player may pay the cycling cost as printed, so a replacement that would cost more is never used; the ability's
+   * `condition` ("as long as you have seven or more cards in hand") is read as the ability is activated.
+   */
+  | {
+      readonly kind: 'cyclingCostReplacement';
+      readonly cost: readonly string[];
+      readonly firstEachTurn?: true;
+    }
+  /**
    * "Plotting cards from your hand costs {2} less." (Doc Aurlock, Grizzled Genius, CR 702.170a, 118.7): a static ability of a permanent on the battlefield that takes
    * `amount` generic mana off the generic part of the plot cost of each card its controller plots from their hand. Plotting is a special action, not a spell or an ability, so
    * this is no `costReduction`; it never takes the cost below zero and changes no colored mana, and every instance applies.

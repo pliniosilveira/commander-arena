@@ -1437,6 +1437,12 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
     case 'abilityCostIncrease':
       checkAbilityCostIncrease(s, path, out);
       break;
+    case 'cyclingCostReplacement':
+      // CR 702.29a, 118.9 (Gavi, New Perspectives): the mana paid in place of a cycling cost: mana symbols, any number (none is {0}).
+      if (!Array.isArray(s.cost) || s.cost.some((m) => typeof m !== 'string' || m === '')) {
+        issue(out, `${path}.cost`, 'a cycling cost replacement names mana symbols');
+      }
+      break;
     case 'firstForetellFree':
       // CR 702.143a, 116.2h (Ranar the Ever-Watchful): no parameters.
       break;

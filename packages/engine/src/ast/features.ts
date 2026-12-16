@@ -2732,6 +2732,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'costPerExtraTarget',
     // D-425: "Equip abilities you activate that target enchanted creature cost {3} less to activate".
     'abilityCostReduction',
+    // CR 702.29a, 118.9 (Gavi, New Perspectives): "You may pay {1} rather than pay the cycling cost of the first card you cycle each turn".
+    'cyclingCostReplacement',
     // Kopala, Warden of Waves: "Abilities your opponents activate that target a Merfolk you control cost {2} more to activate" (CR 601.2f, 602.2b).
     'abilityCostIncrease',
     'setTypes',
@@ -4870,6 +4872,8 @@ export const STATIC_KINDS = [
   'costPerExtraTarget',
   /** "Equip abilities you activate that target enchanted creature cost {3} less to activate." (CR 601.2f, 602.2b, 702.6a, D-425): the engine's `abilityCostReduction`. */
   'abilityCostReduction',
+  /** "You may pay {1} rather than pay the cycling cost of the first card you cycle each turn" (CR 702.29a, 118.9, Gavi, Nest Warden): the engine's `cyclingCostReplacement`. */
+  'cyclingCostReplacement',
   /** "Abilities your opponents activate that target a Merfolk you control cost {2} more to activate." (CR 601.2f, 602.2b, Kopala, Warden of Waves): the engine's `abilityCostIncrease`. */
   'abilityCostIncrease',
   /** "~ is the chosen type in addition to its other types." (D-100): the engine's `setTypes` static, layer 4. */

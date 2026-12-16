@@ -472,6 +472,12 @@ export function checkStaticCondition(
     checkCondition(condition, `${path}.condition`, out);
     return;
   }
+  // New Perspectives (CR 702.29a, 118.9): "As long as you have seven or more cards in hand, you may pay {0} rather than pay cycling costs": read as the cycling ability is activated
+  // (`rules/activate-adjust.ts`, with `staticConditionHolds`), which no layer changes.
+  if (s?.kind === 'cyclingCostReplacement') {
+    checkCondition(condition, `${path}.condition`, out);
+    return;
+  }
   // CR 702.187b (Mayhem): "As long as you discarded this card this turn, you may cast it from your graveyard": the card's own permission, read as the spell is cast (`rules/legality.ts`,
   // with `evaluateCondition`) from the turn log, which no layer changes.
   if (s?.kind === 'castFromGraveyard' && condition?.kind === 'thisDiscardedThisTurn') {

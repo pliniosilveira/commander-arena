@@ -1,17 +1,8 @@
 {
   "name": "Gavi, Nest Warden",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "You may pay {0} rather than pay the cycling cost of the first card you cycle each turn.",
-      "reason": "unrecognised",
-      "slot": "static",
-      "closestRule": "static.pay-life-alt-cost"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "2038f45f"
+  "ast": "9266dde6"
 }

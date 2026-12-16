@@ -14,7 +14,11 @@ import type { ActivatedAbility, GameObject, GameState } from '../state/types';
 import { amountOf } from './amounts';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
-import { abilityIncreaseSources, abilityReductionSources } from './derive-statics';
+import {
+  abilityIncreaseSources,
+  abilityReductionSources,
+  cyclingReplacementSources,
+} from './derive-statics';
 import { matchesFilter, powerOfObject } from './select';
 import { staticConditionHolds } from './static-conditions';
 import { reduceGeneric, withX, xSymbolCount } from './x-value';
@@ -71,11 +75,16 @@ export function abilityManaCost(
   const symbols = ability.cost.flatMap((c) =>
     c.kind === 'mana' ? withX(c.symbols, x) : c.kind === 'waterbend' ? [String(c.amount)] : [],
   );
+  // CR 702.29a, 118.9 (Gavi, New Perspectives): the cost a replacement lets the player pay in place of the cycling cost, when it is cheaper; the reductions below apply to it.
+  const replaced = cyclingReplacementFor(state, seat, ability, symbols);
+  if (replaced !== null) symbols.splice(0, symbols.length, ...replaced);
   // CR 601.2f: the total cost is the cost plus all increases, minus all reductions.
   const more = untargetedIncreaseFor(state, seat) + increaseFor(state, seat, targets);
   const ctx = { controller: seat, source: source.id };
   let free =
-    boastReductionFor(state, seat, ability) + equipReductionFor(state, seat, ability, targets);
+    boastReductionFor(state, seat, ability) +
+    cyclingReductionFor(state, seat, ability) +
+    equipReductionFor(state, seat, ability, targets);
   const { costReducedIf, costReducedBy, costReducedIfTargets, costReducedByTargetPower } = ability;
   if (costReducedIf !== undefined && evaluateCondition(state, costReducedIf.condition, ctx)) {
     free += costReducedIf.generic;
@@ -202,6 +211,48 @@ function objectsReductionsFor(
     }
   }
   return out;
+}
+
+/** Whether `ability` is a cycling ability: Cycling or typecycling, the cost that discards the card itself `cycling` (CR 702.29a, 702.29e). */
+function isCyclingAbility(ability: ActivatedAbility): boolean {
+  return ability.cost.some((c) => c.kind === 'discardThis' && c.cycling === true);
+}
+
+/**
+ * "Cycling abilities you activate cost {1} less to activate" (Fluctuator, CR 702.29a, 601.2f, 602.2b): how much the generic mana of this ability goes down for `seat` activating it,
+ * from the permanents of `seat` with an `abilityCostReduction` of `cycling` when the ability is a cycling ability. The reductions of several permanents add up.
+ */
+function cyclingReductionFor(state: GameState, seat: SeatId, ability: ActivatedAbility): number {
+  if (!isCyclingAbility(ability)) return 0;
+  let total = 0;
+  for (const s of abilityReductionSources(state)) {
+    if (s.cycling !== true || controllerOf(state, s.object) !== seat) continue;
+    const ctx = { controller: seat, source: s.object.id };
+    total += Math.max(0, amountOf(state, s.amount, ctx, []));
+  }
+  return total;
+}
+
+/**
+ * "You may pay {1} rather than pay the cycling cost of the first card you cycle each turn" (Gavi, Nest Warden), "you may pay {0} rather than pay cycling costs" (New Perspectives; CR 702.29a,
+ * 118.9, 601.2b): the mana `seat` pays in place of the `printed` mana of a cycling ability, from the permanents of `seat` with a `cyclingCostReplacement` whose condition holds and, for the
+ * first card each turn, before `seat` cycled a card this turn. The player may always pay the printed cost, so only a cheaper replacement (the cheapest of them) is used; null when none is.
+ */
+function cyclingReplacementFor(
+  state: GameState,
+  seat: SeatId,
+  ability: ActivatedAbility,
+  printed: readonly string[],
+): string[] | null {
+  if (!isCyclingAbility(ability)) return null;
+  let best: readonly string[] | null = null;
+  for (const s of cyclingReplacementSources(state)) {
+    if (controllerOf(state, s.object) !== seat) continue;
+    if (s.firstEachTurn === true && (state.turnLog.cycles ?? []).includes(seat)) continue;
+    if (s.condition !== undefined && !staticConditionHolds(state, s.condition, s.object)) continue;
+    if (manaIn(s.cost) < manaIn(best ?? printed)) best = s.cost;
+  }
+  return best === null ? null : [...best];
 }
 
 /**

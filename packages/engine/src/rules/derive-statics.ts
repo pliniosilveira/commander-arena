@@ -196,6 +196,8 @@ export interface AbilityReductionSource {
   readonly firstTargetingYourCreature?: true;
   /** "Boast abilities you activate cost {1} less to activate for each Dragon you control" (Dragonkin Berserker, CR 702.142a): see `abilityCostReduction`. */
   readonly boast?: true;
+  /** "Cycling abilities you activate cost {1} less to activate" (Fluctuator, CR 702.29a): see `abilityCostReduction`. */
+  readonly cycling?: true;
   readonly amount: Amount;
 }
 
@@ -243,6 +245,17 @@ export interface LibraryCastSource {
 export interface HasteActivationSource {
   readonly object: GameObject;
   readonly creatures: ObjectFilter;
+}
+
+/**
+ * A static ability of a permanent that lets its controller pay another mana cost in place of the cost of a cycling ability they activate (`cyclingCostReplacement`, CR 702.29a, 118.9):
+ * read by `rules/activate-adjust.ts`. `condition` ("As long as you have seven or more cards in hand") is read as the ability is activated.
+ */
+export interface CyclingReplacementSource {
+  readonly object: GameObject;
+  readonly cost: readonly string[];
+  readonly firstEachTurn?: true;
+  readonly condition?: Condition;
 }
 
 /** A static ability of a permanent that takes generic mana off the plot cost of the cards its controller plots (`plotCostReduction`, CR 702.170a). */
@@ -461,6 +474,8 @@ interface BoardIndex {
   readonly hasteActivations: readonly HasteActivationSource[];
   /** Permanents with a `plotCostReduction` static ability, in battlefield order. */
   readonly plotReductions: readonly PlotReductionSource[];
+  /** Permanents with a `cyclingCostReplacement` static ability, in battlefield order (CR 702.29a, 118.9). */
+  readonly cyclingReplacements: readonly CyclingReplacementSource[];
   /** Permanents with a `firstForetellFree` static ability, in battlefield order (CR 702.143a). */
   readonly foretellFree: readonly GameObject[];
   /** Permanents with a `loyaltyActivationLimit` static ability, in battlefield order (CR 606.3). */
@@ -658,7 +673,9 @@ function abilityReductionsOf(
             ? { object, firstTargetingYourCreature: true, amount: a.static.amount }
             : a.static.abilities === 'boast'
               ? { object, boast: true, amount: a.static.amount }
-              : { object, targeting: a.static.targeting, amount: a.static.amount },
+              : a.static.abilities === 'cycling'
+                ? { object, cycling: true, amount: a.static.amount }
+                : { object, targeting: a.static.targeting, amount: a.static.amount },
       );
     }
   }
@@ -952,6 +969,7 @@ function buildIndex(state: GameState): BoardIndex {
   const libraryCasts: LibraryCastSource[] = [];
   const hasteActivations: HasteActivationSource[] = [];
   const plotReductions: PlotReductionSource[] = [];
+  const cyclingReplacements: CyclingReplacementSource[] = [];
   const foretellFree: GameObject[] = [];
   const loyaltyLimits: LoyaltyLimitSource[] = [];
   const graveyardPlays: GraveyardPlaySource[] = [];
@@ -1021,6 +1039,14 @@ function buildIndex(state: GameState): BoardIndex {
       }
       if (a.kind === 'static' && a.static.kind === 'plotCostReduction') {
         plotReductions.push({ object, amount: a.static.amount });
+      }
+      if (a.kind === 'static' && a.static.kind === 'cyclingCostReplacement') {
+        cyclingReplacements.push({
+          object,
+          cost: a.static.cost,
+          ...(a.static.firstEachTurn === true ? { firstEachTurn: true as const } : {}),
+          ...(a.condition === undefined ? {} : { condition: a.condition }),
+        });
       }
       if (a.kind === 'static' && a.static.kind === 'firstForetellFree') foretellFree.push(object);
       if (a.kind === 'static' && a.static.kind === 'loyaltyActivationLimit') {
@@ -1174,6 +1200,7 @@ function buildIndex(state: GameState): BoardIndex {
     libraryCasts,
     hasteActivations,
     plotReductions,
+    cyclingReplacements,
     foretellFree,
     loyaltyLimits,
     graveyardPlays,
@@ -1256,6 +1283,11 @@ export function abilityIncreaseSources(state: GameState): readonly AbilityIncrea
 /** The permanents whose static ability raises the loyalty activation limit of some planeswalkers (CR 606.3). */
 export function loyaltyLimitSources(state: GameState): readonly LoyaltyLimitSource[] {
   return indexOf(state).loyaltyLimits;
+}
+
+/** The permanents whose static ability lets their controller pay another cost in place of a cycling cost (CR 702.29a, 118.9). */
+export function cyclingReplacementSources(state: GameState): readonly CyclingReplacementSource[] {
+  return indexOf(state).cyclingReplacements;
 }
 
 /** The permanents whose static ability takes generic mana off the plot cost of the cards their controller plots (CR 702.170a). */

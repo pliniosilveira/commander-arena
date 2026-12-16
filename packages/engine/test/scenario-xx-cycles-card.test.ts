@@ -138,3 +138,96 @@ describe('"Whenever you discard a noncreature, nonland card" (CR 205.2, 701.9a)'
     g.expect.life(0, life);
   });
 });
+
+describe('cycling cost changes (CR 702.29a, 118.9, 601.2f)', () => {
+  const DISCOUNT = 'SYNTHETIC Cycle Discounter'; // cycling abilities you activate cost {1} less
+  const SWAP_FIRST = 'SYNTHETIC Cycle Swap First'; // pay {1} rather than the cycling cost of the first card you cycle each turn
+  const SWAP_FREE = 'SYNTHETIC Cycle Swap Free'; // with seven or more cards in hand, pay {0} rather than cycling costs
+
+  test.each([DISCOUNT, SWAP_FIRST, SWAP_FREE])('%s is valid', (name) => {
+    expect(validateCard(syntheticCard(name))).toEqual([]);
+  });
+
+  /** Seat 0 has `lands` untapped Mountains, `battlefield` permanents and Cycling Bears (cycling {2}) in hand. */
+  function cyclingGame(lands: number, battlefield: readonly string[], bears = 1) {
+    return scenario()
+      .seat(0)
+      .life(20)
+      .library(...LIBRARY)
+      .hand(CYCLER, { count: bears })
+      .battlefield(...battlefield)
+      .battlefield('Mountain', { count: lands })
+      .seat(1)
+      .life(20)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0 })
+      .build();
+  }
+
+  test('without a cost change {2} is needed: one Mountain cannot pay it', () => {
+    const g = cyclingGame(1, []);
+    expect(() => g.act(0).activate(CYCLER, { pay: true })).toThrow();
+  });
+
+  test('"cost {1} less": cycling {2} is paid with one Mountain', () => {
+    const g = cyclingGame(1, [DISCOUNT]);
+    g.act(0).activate(CYCLER, { pay: true });
+    g.expect.zone(CYCLER, 'graveyard', { seat: 0 });
+  });
+
+  test('"cost {1} less" takes only generic mana: two reductions leave the cost at zero, not below', () => {
+    const g = cyclingGame(1, [DISCOUNT, DISCOUNT]);
+    g.act(0).activate(CYCLER, { pay: true });
+    g.expect.zone(CYCLER, 'graveyard', { seat: 0 });
+    // The Mountain was not tapped: the cost is {0}.
+    g.expect.tapped('Mountain', false);
+  });
+
+  test('"rather than pay the cycling cost of the first card you cycle each turn": {1} for the first, the printed {2} for the second', () => {
+    const g = cyclingGame(3, [SWAP_FIRST], 2);
+    g.act(0).activate({ name: CYCLER, zone: 'hand', nth: 0 }, { pay: true });
+    g.expect.zone(CYCLER, 'graveyard', { seat: 0 });
+    // Two Mountains left of three: {1} paid for the first card, so the second ({2}) is just payable...
+    g.act(0).activate({ name: CYCLER, zone: 'hand' }, { pay: true });
+    g.expect.handSize(0, 0);
+  });
+
+  test('the second card of the turn is not cheaper: with one Mountain left it cannot be cycled', () => {
+    const g = cyclingGame(2, [SWAP_FIRST], 2);
+    g.act(0).activate({ name: CYCLER, zone: 'hand', nth: 0 }, { pay: true });
+    expect(() => g.act(0).activate({ name: CYCLER, zone: 'hand' }, { pay: true })).toThrow();
+  });
+
+  test('"as long as you have seven or more cards in hand": cycling costs {0}', () => {
+    const g = scenario()
+      .seat(0)
+      .life(20)
+      .library(...LIBRARY)
+      .hand(CYCLER)
+      .hand('Forest', { count: 6 })
+      .battlefield(SWAP_FREE)
+      .seat(1)
+      .life(20)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).activate(CYCLER, { pay: true });
+    g.expect.zone(CYCLER, 'graveyard', { seat: 0 });
+  });
+
+  test('with six cards in hand the condition fails and the printed cost applies', () => {
+    const g = scenario()
+      .seat(0)
+      .life(20)
+      .library(...LIBRARY)
+      .hand(CYCLER)
+      .hand('Forest', { count: 5 })
+      .battlefield(SWAP_FREE)
+      .seat(1)
+      .life(20)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0 })
+      .build();
+    expect(() => g.act(0).activate(CYCLER, { pay: true })).toThrow();
+  });
+});

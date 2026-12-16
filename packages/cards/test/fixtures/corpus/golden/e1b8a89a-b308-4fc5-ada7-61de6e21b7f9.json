@@ -1,17 +1,8 @@
 {
   "name": "New Perspectives",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "As long as you have seven or more cards in hand, you may pay {0} rather than pay cycling costs.",
-      "reason": "unrecognised",
-      "slot": "condition",
-      "closestRule": "condition.amount-count"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "5370d9d9"
+  "ast": "d62527f6"
 }

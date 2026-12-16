@@ -72,4 +72,59 @@ export const SYNTHETIC_CYCLES_CARD_LIST: readonly CardDefinition[] = [
       },
     ],
   }),
+  // "Cycling abilities you activate cost {1} less to activate." (CR 702.29a, 601.2f)
+  singleFace({
+    name: 'SYNTHETIC Cycle Discounter',
+    manaCost: ['2'],
+    types: ['artifact'],
+    colors: [],
+    colorIdentity: [],
+    oracleText: 'Cycling abilities you activate cost {1} less to activate.',
+    abilities: [
+      { kind: 'static', static: { kind: 'abilityCostReduction', abilities: 'cycling', amount: 1 } },
+    ],
+  }),
+  // "You may pay {1} rather than pay the cycling cost of the first card you cycle each turn." (CR 702.29a, 118.9)
+  singleFace({
+    name: 'SYNTHETIC Cycle Swap First',
+    manaCost: ['1', 'R'],
+    types: ['creature'],
+    subtypes: ['Bird'],
+    colors: ['R'],
+    colorIdentity: ['R'],
+    power: 2,
+    toughness: 2,
+    oracleText:
+      'You may pay {1} rather than pay the cycling cost of the first card you cycle each turn.',
+    abilities: [
+      {
+        kind: 'static',
+        static: { kind: 'cyclingCostReplacement', cost: ['1'], firstEachTurn: true },
+      },
+    ],
+  }),
+  // "As long as you have seven or more cards in hand, you may pay {0} rather than pay cycling costs." (CR 702.29a, 118.9)
+  singleFace({
+    name: 'SYNTHETIC Cycle Swap Free',
+    manaCost: ['1', 'U'],
+    types: ['enchantment'],
+    colors: ['U'],
+    colorIdentity: ['U'],
+    oracleText:
+      'As long as you have seven or more cards in hand, you may pay {0} rather than pay cycling costs.',
+    abilities: [
+      {
+        kind: 'static',
+        static: { kind: 'cyclingCostReplacement', cost: ['0'] },
+        condition: {
+          kind: 'amountIs',
+          amount: {
+            kind: 'countOf',
+            filter: { zone: 'hand', controller: 'you' },
+          },
+          compare: { cmp: 'atLeast', value: 7 },
+        },
+      },
+    ],
+  }),
 ];
