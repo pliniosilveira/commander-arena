@@ -345,6 +345,7 @@ import { SEARCH_PAIR_LOWERINGS } from './search-pair';
 import { SECRET_CHOICES_LOWERINGS } from './secret-choices';
 import { SECRET_PLAYER_LOWERINGS } from './secret-player';
 import { SECRET_VOTES_LOWERINGS } from './secret-votes';
+import { SELF_GAINS_KEYWORDS_LOWERINGS } from './self-gains-keywords';
 import { SHARE_KEYWORDS_LOWERINGS } from './share-keywords';
 import { SHELL_GAME_LOWERINGS } from './shell-game';
 import { SHREDDER_LOWERINGS } from './shredder';
@@ -4964,6 +4965,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...HASHATON_GROUP_4_LOWERINGS,
   ...BOLSTER_LOWERINGS,
   ...SHARE_KEYWORDS_LOWERINGS,
+  // Symbiotic Swarm deck (issue 200, Majestic Myriarch): "~ gains flying until end of turn if you control a creature with flying. The same is true for ...".
+  ...SELF_GAINS_KEYWORDS_LOWERINGS,
   ...ASSIMILATE_LOWERINGS,
   ...COUNTER_KINDS_LOWERINGS,
   ...COUNTER_KIND_CHOICE_LOWERINGS,

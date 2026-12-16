@@ -2660,6 +2660,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.self-graveyard-abilities': asIs,
   'static.keywords-of-graveyard-cards': asIs,
   'static.keywords-of-delved-cards': asIs,
+  // Majestic Myriarch: the trigger of each combat, whose resolution tests the creatures you control.
+  'effect.self-gains-keywords-if-control': permanent(
+    (e) => `At the beginning of each combat, ${e}.`,
+  ),
   'static.self-counter-exile-abilities': asIs,
   'static.self-battlefield-abilities': asIs,
   'static.self-abilities-any-color': asIs,

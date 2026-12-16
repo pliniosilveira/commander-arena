@@ -168,12 +168,33 @@ describe('static.defines-pt: a characteristic-defining ability (CR 604.3, 208.2a
         toughness: count({ subtypes: ['Swamp'], controller: 'you' }),
       },
     ],
+    // CR 604.3, 208.2a (Majestic Myriarch): a whole number of times a count, the engine's `times`.
+    [
+      "~'s power and toughness are each equal to twice the number of creatures you control.",
+      {
+        kind: 'characteristicPt',
+        power: { kind: 'times', factor: 2, of: count({ types: ['creature'], controller: 'you' }) },
+        toughness: {
+          kind: 'times',
+          factor: 2,
+          of: count({ types: ['creature'], controller: 'you' }),
+        },
+      },
+    ],
+    [
+      "~'s toughness is equal to three times the number of lands you control.",
+      {
+        kind: 'characteristicPt',
+        toughness: { kind: 'times', factor: 3, of: count({ types: ['land'], controller: 'you' }) },
+      },
+    ],
   ] as const)('%s', (text, expected) => {
     expect(statics(text)).toEqual([expected]);
   });
 
   test.each([
-    "~'s power and toughness are each equal to twice the number of lands you control.",
+    "~'s power and toughness are each equal to twice the number of lands you control plus 1.",
+    "~'s power and toughness are each equal to twice your life total.",
     "~'s power and toughness are each equal to the number of lands you control plus 1.",
     "~'s power and toughness are each equal to its mana value.",
     "~'s power is equal to the number of creatures you control and its toughness is equal to the number of lands you control.",
