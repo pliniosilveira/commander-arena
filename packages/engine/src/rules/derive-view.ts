@@ -113,7 +113,7 @@ export function typeLayersOf(
     readonly supertypes: readonly Supertype[];
   },
   effects: readonly ContinuousEffect[],
-): TypeLayers {
+): TypeLayers & { readonly supertypes: readonly Supertype[] } {
   const first = applyTypeAndColorLayers(obj, base, effects);
   const group = groupTypeEffects(state, obj, {
     types: first.types,
@@ -121,12 +121,14 @@ export function typeLayersOf(
     subtypes: first.subtypes,
     colors: first.colors,
   });
-  if (group.length === 0) return first;
-  return applyTypeAndColorLayers(
-    obj,
-    base,
-    [...effects, ...group].sort((a, b) => a.timestamp - b.timestamp),
-  );
+  if (group.length === 0)
+    return { ...first, supertypes: applySupertypes(base.supertypes, effects) };
+  const all = [...effects, ...group].sort((a, b) => a.timestamp - b.timestamp);
+  // CR 205.4a, 613.1d (On Serra's Wings): "Enchanted creature is legendary": the supertypes a static ability adds come with its other layer 4 effects.
+  return {
+    ...applyTypeAndColorLayers(obj, base, all),
+    supertypes: applySupertypes(base.supertypes, all),
+  };
 }
 
 /** The type line and colors of an object after layers 4 and 5. */
@@ -216,7 +218,7 @@ function typeViewFresh(state: GameState, obj: GameObject): FilterSubject {
     // CR 201.2 (Galactus): "a creature named X" in a count or a static condition; a name is changed by a copy effect only (layer 1), which `textValuesOf` has applied.
     name: c.name,
     types: layers.types,
-    supertypes: applySupertypes(c.supertypes, effectsOn(state, obj.id)),
+    supertypes: layers.supertypes,
     subtypes: layers.subtypes,
     colors: layers.colors,
     // Read only by a filter that compares mana value.

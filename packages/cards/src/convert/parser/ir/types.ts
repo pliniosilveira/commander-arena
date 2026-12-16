@@ -3123,6 +3123,11 @@ export type IrStaticEffect =
       readonly subtypes: readonly string[];
       readonly types?: readonly string[];
     }
+  /**
+   * "Enchanted creature is legendary" (On Serra's Wings, CR 205.4a, 613.1d): the supertypes the subject has in addition to its own, in layer 4 (the engine's `setTypes` with `supertypes`).
+   * Said of the permanent an Aura or Equipment is attached to.
+   */
+  | { readonly kind: 'addSupertypes'; readonly supertypes: readonly string[] }
   /** "You may cast artifact spells as though they had flash." (stage P31, CR 601.3b, 702.8a). The subject is `you`. */
   | { readonly kind: 'castAsThoughFlash'; readonly spells: IrFilter; readonly anyPlayer?: true }
   /**

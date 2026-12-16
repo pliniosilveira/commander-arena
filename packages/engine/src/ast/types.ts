@@ -14234,6 +14234,11 @@ export type StaticEffect =
       readonly subtypes?: readonly Subtype[];
       readonly types?: readonly CardType[];
       /**
+       * "Enchanted creature is legendary" (On Serra's Wings, CR 205.4a, 613.1d): supertypes the subject has in addition to its own, in layer 4 with the permanent's timestamp. A
+       * supertype is never replaced by a type change (CR 205.4a), so it needs `additive`; it may stand alone, with no `types` or `subtypes`.
+       */
+      readonly supertypes?: readonly Supertype[];
+      /**
        * "Nonlegendary creatures enchanted player controls ... lose all creature types" (Curse of Conformity, CR 205.3m, 613.1d): the objects the subject names lose every creature type
        * they have, in layer 4 with the permanent's timestamp, a changeling's included (its all-types is a characteristic-defining ability applied first in the layer, CR 613.3), and keep
        * their card types. Alone: no `types`, `subtypes` or `additive`.
