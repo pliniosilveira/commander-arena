@@ -23,6 +23,7 @@ Every limit under "Deferred engine features" and "Deferred grammar" is refused o
 - **Face-down permanents**: Morph, Megamorph and Disguise are built.
 - **Cockatrice `.cod` import** (low priority): pasted text only.
 - **XMage scenarios** (removed; see the git history): none is ported.
+- **Bushido X**: only "where X is the number of attacking creatures" (Fumiko the Lowblood) is read; another definition of X leaves the card unsupported.
 - **Aetherspouts**: an owner whose whole library is only the cards just placed gets one top arrangement.
 - **Living Lore**: the as-enters exile is asked only for permanent spells, not for token copies, clones or lands; one dead in the same combat still offers its sacrifice. Mox Diamond's discard skips token copies too.
 

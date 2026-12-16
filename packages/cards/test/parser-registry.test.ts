@@ -290,6 +290,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.ward': asIs,
   'keyword.crew': asIs,
   'keyword.station': asIs,
+  // Fumiko the Lowblood (CR 702.45a): the card's own bushido line.
+  'keyword.self-has-bushido-x': asIs,
   // Level up (CR 702.87a): the keyword line stands alone.
   'keyword.level-up': asIs,
   'token.copy': spell((e) => `Create ${e}.`),

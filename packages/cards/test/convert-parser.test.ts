@@ -356,6 +356,7 @@ describe('unmatched abilities', () => {
       'keyword.ward',
       'keyword.crew',
       'keyword.station',
+      'keyword.self-has-bushido-x',
       'keyword.level-up',
       'keyword.buyback',
       'keyword.offspring',

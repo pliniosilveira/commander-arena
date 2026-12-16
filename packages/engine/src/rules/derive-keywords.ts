@@ -13,6 +13,7 @@
  */
 import type {
   Ability,
+  Amount,
   Condition,
   Cost,
   Keyword,
@@ -816,12 +817,17 @@ const EVOLVE_ABILITY: Ability = {
  * blocked. The two events cannot both happen to one creature in one declaration, because a blocking
  * creature is not an attacker.
  */
-function bushidoAbilities(count: number): Ability[] {
+function bushidoAbilities(count: number | 'attackingCreatures'): Ability[] {
+  // "Bushido X, where X is the number of attacking creatures" (Fumiko the Lowblood): X is counted as the trigger resolves (CR 107.3, 506.4).
+  const amount: Amount =
+    count === 'attackingCreatures'
+      ? { kind: 'countOf', filter: { types: ['creature'], attacking: true } }
+      : count;
   const effect = {
     kind: 'modifyPt',
     objects: { kind: 'this' },
-    power: count,
-    toughness: count,
+    power: amount,
+    toughness: amount,
     duration: 'untilEndOfTurn',
   } as const;
   return [
