@@ -1731,6 +1731,7 @@ describe('unmatched abilities', () => {
       'effect.for-each-counter-kind',
       'effect.put-same-number-each-kind',
       'effect.put-your-choice-of-counter',
+      'effect.that-player-may-put-or-remove-counter',
       'effect.exile-that-many-from-top',
       'effect.play-one-of-those-free',
       'effect.choose-counter-kind',

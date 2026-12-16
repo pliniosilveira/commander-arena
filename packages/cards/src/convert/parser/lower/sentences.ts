@@ -4005,7 +4005,10 @@ function lowerDoneReflexive(
 /**
  * "Then if ~ has no time counters on it, exile it. When you do, take an extra turn after this one." (Regenerations Restored, CR 603.12, 608.2c, 122.1): the exile is under a condition, and the
  * reflexive ability after it is created when the exile moved the permanent (`ifMoved`, carrying it), so it belongs inside the condition with the exile: nothing is created when the test
- * fails or the permanent was no longer there to exile. It is the last sentence of the text. Null when the sentences are not of this shape; any other reading is refused, never guessed.
+ * fails or the permanent was no longer there to exile. "Then if it has three or more doom counters on it, sacrifice ~. When you do, it deals 6 damage to each creature." (Lavabrink Floodgates,
+ * CR 603.12, 701.21a; ruling: it triggers only if the sacrifice was done while this ability resolved) is the same with a sacrifice: the reflexive ability is created when this resolution
+ * sacrificed a permanent (`ifThisWay` `sacrificed`), and it belongs inside the condition with the sacrifice, so a permanent sacrificed some other way, or the counters put some other way,
+ * never create it. It is the last sentence of the text. Null when the sentences are not of this shape; any other reading is refused, never guessed.
  */
 function lowerConditionalExileReflexive(
   sentence: IrSentence,
@@ -4016,7 +4019,7 @@ function lowerConditionalExileReflexive(
   const next = sentences[i + 1];
   if (next?.reflexive !== true || sentence.condition === undefined) return null;
   const [clause, ...more] = sentence.clauses;
-  if (clause?.verb !== 'exile') return null;
+  if (clause?.verb !== 'exile' && clause?.verb !== 'sacrifice') return null;
   if (
     i + 2 !== sentences.length ||
     more.length > 0 ||
@@ -4035,18 +4038,19 @@ function lowerConditionalExileReflexive(
   ) {
     return refuse(sentence);
   }
+  const sacrifices = clause.verb === 'sacrifice';
   const blocked = missingFeatures([
     'effect:reflexive',
     'effect:conditional',
-    'ability:reflexiveIfMoved',
+    ...(sacrifices ? [] : (['ability:reflexiveIfMoved'] as const)),
   ]);
   if (blocked.length > 0) return { ...refuse(next), needs: blocked };
   const condition = lowerCondition(sentence.condition, false, ctx);
   if (!condition.ok) return condition;
-  const exiled = lowerClauses(sentence.clauses, ctx);
-  if (!exiled.ok) return exiled;
-  const [only, ...rest] = exiled.value;
-  if (only?.kind !== 'exile' || rest.length > 0) return refuse(sentence);
+  const done = lowerClauses(sentence.clauses, ctx);
+  if (!done.ok) return done;
+  const [only, ...rest] = done.value;
+  if (only?.kind !== clause.verb || rest.length > 0) return refuse(sentence);
   const effect = lowerReflexive(next, ctx);
   if (!effect.ok) return effect;
   if (effect.value.kind !== 'reflexive') return refuse(next);
@@ -4058,7 +4062,12 @@ function lowerConditionalExileReflexive(
         condition: condition.value,
         effect: {
           kind: 'sequence',
-          effects: [only, { ...effect.value, ifMoved: true, carriesMoved: true }],
+          effects: [
+            only,
+            sacrifices
+              ? { ...effect.value, ifThisWay: 'sacrificed' }
+              : { ...effect.value, ifMoved: true, carriesMoved: true },
+          ],
         },
       },
     ],
