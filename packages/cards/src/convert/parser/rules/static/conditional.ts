@@ -722,19 +722,26 @@ export const STATIC_CONDITIONAL_SUFFIX = defineRule<IrStatic>({
     '~ has hexproof unless.',
   ],
   parse: (ctx, pos) => {
-    const read = sequence(
-      choice(ANY_UNIT, CAST_FROM_GRAVEYARD_UNIT),
-      // Federation Fleet deck, group E (Geordi La Forge): "~ can't be blocked if you control a Spacecraft." says the same as "as long as" (CR 611.3a).
-      // Tromokratis (CR 611.3a): "unless X" is "as long as X is not so".
-      choice(literal(' as long as '), literal(' if '), literal(' unless ')),
-      STATIC_CONDITION,
-    )(ctx, pos);
-    if (!read.ok) return read;
-    const [part, joiner, read_condition] = read.value;
+    const unit = choice(ANY_UNIT, CAST_FROM_GRAVEYARD_UNIT)(ctx, pos);
+    if (!unit.ok) return unit;
+    const part = unit.value;
+    // Federation Fleet deck, group E (Geordi La Forge): "~ can't be blocked if you control a Spacecraft." says the same as "as long as" (CR 611.3a).
+    // Tromokratis (CR 611.3a): "unless X" is "as long as X is not so".
+    const joined = choice(
+      literal(' as long as '),
+      literal(' if '),
+      literal(' unless '),
+    )(ctx, unit.pos);
+    if (!joined.ok) return joined;
+    const joiner = joined.value;
     // "unless" is read only for a keyword a permanent has (Tromokratis): the other statements it could follow ("can't block unless", "isn't a creature unless") are rules of their own.
+    // Checked before the condition so a rejected line stops at the "unless", where it stopped before.
     if (joiner === ' unless ' && !part.effects.every((e) => e.kind === 'grantKeyword')) {
-      return fail(ctx, pos);
+      return fail(ctx, unit.pos);
     }
+    const read = STATIC_CONDITION(ctx, joined.pos);
+    if (!read.ok) return read;
+    const read_condition = read.value;
     const end = PERIOD(ctx, read.pos);
     if (!end.ok) return end;
     const condition: IrCondition =
