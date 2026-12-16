@@ -335,7 +335,8 @@ interface SpellGrantSource {
             | 'cascade'
             | 'offspring'
             | 'replicate'
-            | 'casualty';
+            | 'casualty'
+            | 'conspire';
         }
       >
     | { readonly kind: 'replicateAtManaCost' };

@@ -67,6 +67,8 @@ const PLAIN: readonly Keyword['kind'][] = [
   'ravenous',
   'jobSelect',
   'forMirrodin',
+  // CR 702.78a: Conspire has no parameter.
+  'conspire',
 ];
 
 /** Checks the keyword when it is one of the batch; false when it is some other keyword. */

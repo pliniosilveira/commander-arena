@@ -3254,7 +3254,8 @@ export type IrStaticEffect =
         | 'improvise'
         | 'cascade'
         | 'replicateAtManaCost'
-        | 'casualty';
+        | 'casualty'
+        | 'conspire';
       /** "The first instant or sorcery spell you cast each turn has casualty 2." (Anhelo, CR 702.153a): the number after the keyword, a positive whole number; only with `casualty`. */
       readonly count?: number;
       /** "Cascade, cascade." (Zhulodok, CR 702.85a): the keyword is given this many times (2), each an instance that triggers by itself; left out, once. */

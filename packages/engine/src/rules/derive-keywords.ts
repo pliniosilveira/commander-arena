@@ -955,6 +955,24 @@ const CASUALTY_ABILITY: Ability = {
 };
 
 /**
+ * CR 702.78a: "Conspire" means, besides the optional additional cost of tapping two creatures, "When you cast this spell, if its conspire cost was paid, copy it. If the spell has any
+ * targets, you may choose new targets for the copy." The tapping is paid as the spell is cast (`rules/cast-additional.ts`), so the trigger is the spell's own "When you cast this
+ * spell" ability with the intervening "if" (CR 603.4). One ability whatever the number of instances (CR 702.78b: each instance copies the spell once for its own payment, which the count
+ * of costs paid gives).
+ */
+const CONSPIRE_ABILITY: Ability = {
+  kind: 'triggered',
+  trigger: { kind: 'castSpell', filter: { stackKind: 'spell' }, by: 'you', self: true },
+  interveningIf: { kind: 'conspirePaid' },
+  effect: {
+    kind: 'copySpell',
+    spell: { kind: 'triggerSubject' },
+    newTargets: 'may',
+    count: { kind: 'conspirePaid' },
+  },
+};
+
+/**
  * CR 702.41a: "Affinity for [text]" means "This spell costs {1} less to cast for each [text] you control":
  * a static ability that functions on the stack (CR 113.6d), a cost reduction of the spell itself (D-095,
  * D-101). What is counted is the caster's (`controller: 'you'`), on the battlefield, as the cost is
@@ -1462,6 +1480,8 @@ export function expansionOf(ability: Ability): Ability[] {
       return [REPLICATE_ABILITY];
     case 'casualty':
       return [CASUALTY_ABILITY];
+    case 'conspire':
+      return [CONSPIRE_ABILITY];
     case 'squad':
       return [SQUAD_ABILITY];
     case 'unearth':

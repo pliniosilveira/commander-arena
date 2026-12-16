@@ -4405,6 +4405,9 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
     case 'casualtyPaid':
       // CR 702.153a (Casualty): the creatures sacrificed for the casualty of the spell; the keyword expands to the ability that reads it.
       break;
+    case 'conspirePaid':
+      // CR 702.78a (Conspire): the conspire costs paid for the spell; the keyword expands to the ability that reads it.
+      break;
     case 'sacrificedAsCost':
       // D-491 (CR 118.8): what the spell sacrificed for its additional cost; the face is checked as a whole (`checkSacrificedAsCost`: only a spell's own cast trigger and text).
       break;
@@ -6860,6 +6863,7 @@ export function checkCondition(
     case 'additionalCostPaid': // CR 118.8, 701.68a: the face must list an optional blight additional cost (`checkAdditionalCostPaid`)
     case 'replicated': // D-129: the face must list a replicate cost (`checkCastFace`)
     case 'casualtyPaid': // CR 702.153a: the one the keyword expands to
+    case 'conspirePaid': // CR 702.78a: the one the keyword expands to
     case 'cameUnderControlSinceLastUpkeep': // D-127: where it may stand is checked with the trigger (validate.ts)
     case 'escaped': // D-124: the face must list an escape cost (`checkCastFace`)
     case 'foretold': // CR 702.143a: the face must list a foretell cost (`checkCastFace`)

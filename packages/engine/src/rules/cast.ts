@@ -74,6 +74,7 @@ import { becameTargetEvents } from './becomes-target';
 import {
   answerBehold,
   answerBlightAdditional,
+  answerConspireChoice,
   answerDiscard,
   answerExile,
   answerReturn,
@@ -1527,6 +1528,7 @@ function toPayment(state: GameState, events: GameEvent[]): Result {
         ...(cost.sacrificeCount === undefined ? {} : { sacrificeCount: cost.sacrificeCount }),
         ...(cost.sacrificeAny === undefined ? {} : { sacrificeAny: cost.sacrificeAny }),
         ...(cost.casualty === undefined ? {} : { casualty: cost.casualty }),
+        ...(cost.conspire === undefined ? {} : { conspire: cost.conspire }),
         discard: cost.discard,
         ...(cost.discardFilter === undefined ? {} : { discardFilter: cost.discardFilter }),
         behold: cost.behold,
@@ -1970,6 +1972,11 @@ export function answerCastReturnCommander(
   toCommandZone: boolean,
 ): Result | null {
   return answerReturnCommanderCast(state, object, toCommandZone, finishCast);
+}
+
+/** The answer to "tap two creatures to pay the conspire cost?" (CR 702.78a, 601.2b); `rules/cast-conspire.ts`. */
+export function answerCastConspire(state: GameState, accept: boolean): Result {
+  return answerConspireChoice(state, accept, finishCast);
 }
 
 /**

@@ -84,6 +84,7 @@ type StateAmount = Extract<
       | 'cardsToGraveyardThisTurn'
       | 'sacrificedAsCost'
       | 'casualtyPaid'
+      | 'conspirePaid'
       | 'tappedAsCostPower'
       | 'countersRemovedAsCost'
       | 'exiledAsCost'
@@ -173,6 +174,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'cardsToGraveyardThisTurn' ||
     amount.kind === 'sacrificedAsCost' ||
     amount.kind === 'casualtyPaid' ||
+    amount.kind === 'conspirePaid' ||
     amount.kind === 'tappedAsCostPower' ||
     amount.kind === 'countersRemovedAsCost' ||
     amount.kind === 'exiledAsCost' ||
@@ -1109,6 +1111,11 @@ export function stateAmountOf(
       // CR 702.153a, 702.153b (Casualty): the creatures sacrificed for the casualty of the spell that is the source, read from the spell or, once it has left the stack, from its last-known information (CR 113.7a).
       const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
       return source?.stack?.casualty ?? 0;
+    }
+    case 'conspirePaid': {
+      // CR 702.78a, 702.78b (Conspire): the conspire costs paid for the spell that is the source (one for each instance), read from the spell or, once it has left the stack, from its last-known information (CR 113.7a).
+      const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+      return source?.stack?.conspired ?? 0;
     }
     case 'exiledAsCost': {
       const source = ctx.source === null ? null : objectOrLki(state, ctx.source);

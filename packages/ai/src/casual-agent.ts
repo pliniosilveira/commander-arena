@@ -23,6 +23,7 @@ import { chooseBolsterCreature } from './casual-bolster';
 import { chooseCardsToLose, chooseMulligan, chooseTargets } from './casual-choices';
 import { chooseForController } from './casual-chooser';
 import { chooseAttackers, chooseBlockers } from './casual-combat';
+import { conspireAnswer } from './casual-conspire';
 import { upkeepAnswer, wardDiscardAnswer } from './casual-costs';
 import { chooseAuraHost, chooseProliferate } from './casual-counters';
 import { divideDamage } from './casual-damage';
@@ -212,6 +213,7 @@ export function createCasualHandlers(
         view,
         d,
         giftAnswer(view, d) ?? // D-135: Gift
+          conspireAnswer(view, d) ?? // CR 702.78a: Conspire
           upkeepAnswer(view, d) ??
           laterAnswer(view, d, worthCasting) ??
           wardDiscardAnswer(view, d) ??

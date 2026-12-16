@@ -269,7 +269,12 @@ const INSTANCE_KEYWORDS: readonly (string | null)[] = [
   'cascade',
   // CR 702.153b: each instance of casualty is paid for on its own (its own question as the spell is cast); the one trigger that copies the spell is added once (below).
   'casualty',
+  // CR 702.78b: each instance of conspire is paid for on its own (its own question as the spell is cast); the one trigger that copies the spell is added once (below).
+  'conspire',
 ];
+
+/** The keywords whose instances share the one triggered ability they expand to (it counts the payments of the instances). */
+const ONE_TRIGGER_KEYWORDS: readonly (string | null)[] = ['casualty', 'conspire'];
 
 /** The keywords a grant gives together with the abilities they stand for, once (D-478: Decayed, a static and a triggered ability; CR 702.56a: a Replicate given to a spell, with its trigger). */
 const EXPANDED_WHEN_GRANTED: readonly (string | null)[] = [
@@ -398,10 +403,10 @@ export function applyAbilityLayer(
     else if (INSTANCE_KEYWORDS.includes(keywordKindOf(step.grant))) {
       // CR 702.83b, 702.108b, 702.130b (D-149, D-472): every instance of exalted, prowess or afflict is its own triggered ability, so each grant adds one,
       // whatever the object already has, and the triggered ability the keyword stands for with it.
-      // CR 702.153b (Casualty): the trigger of the instances is one ability that copies the spell once for each creature sacrificed, so a second instance adds none.
+      // CR 702.153b (Casualty), 702.78b (Conspire): the trigger of the instances is one ability that copies the spell once for each payment, so a second instance adds none.
       const expansion = expansionOf(step.grant).filter(
         (e) =>
-          keywordKindOf(step.grant ?? e) !== 'casualty' ||
+          !ONE_TRIGGER_KEYWORDS.includes(keywordKindOf(step.grant ?? e)) ||
           !abilities.some((a) => JSON.stringify(a) === JSON.stringify(e)),
       );
       abilities = [...abilities, step.grant, ...expansion];

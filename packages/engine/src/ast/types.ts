@@ -844,6 +844,11 @@ export type Amount =
    * stack or from its last-known information once it has left (CR 113.7a). 0 when none was. Only in the abilities of a spell that name `castSpell` with `self`.
    */
   | { readonly kind: 'casualtyPaid' }
+  /**
+   * CR 702.78a, 702.78b (Conspire): the number of conspire costs paid for the spell the effect belongs to (one for each instance that was paid, two creatures tapped for each), read from the
+   * spell on the stack or from its last-known information once it has left (CR 113.7a). 0 when none was. Only in the abilities of a spell that name `castSpell` with `self`.
+   */
+  | { readonly kind: 'conspirePaid' }
   /** "For each card exiled this way" as an additional spell cost: the chosen cards for the cast, read at CR 601.2f. */
   | { readonly kind: 'exiledAsCost' }
   /**
@@ -10962,6 +10967,14 @@ export type Keyword =
    */
   | { readonly kind: 'casualty'; readonly count: number }
   /**
+   * CR 702.78a, 702.78b (Conspire): "As an additional cost to cast this spell, you may tap two untapped creatures you control that each share a color with it. When you cast this spell,
+   * if its conspire cost was paid, copy it. If the spell has any targets, you may choose new targets for the copy." The tapping is an optional additional cost, asked once the mana is
+   * paid (`rules/cast-conspire.ts`), one question for each instance (each instance is paid separately); the spell remembers how many were paid (`StackData.conspired`) and the engine
+   * expands the keyword (`rules/derive-keywords.ts`) into the one "When you cast this spell" trigger that copies it once for each. Only given to a spell as it is cast
+   * (`grantKeywordToSpells`), or printed on it.
+   */
+  | { readonly kind: 'conspire' }
+  /**
    * CR 702.189a (Firebending): "Firebending N" means "Whenever this creature attacks, add N {R}. Until end of combat, you don't lose this mana as steps and phases end." A triggered
    * ability the engine writes when it derives the object's abilities (`rules/derive-keywords.ts`); each instance triggers separately. `count` is N, a positive integer. Grantable:
    * "Target creature you control gains firebending 4 until end of turn."
@@ -11562,6 +11575,11 @@ export type Condition =
    * the spell, or from its last-known information once it has left (CR 113.7a). Needs a casualty ability on the card.
    */
   | { readonly kind: 'casualtyPaid' }
+  /**
+   * CR 702.78a (Conspire): "if its conspire cost was paid": two creatures were tapped for at least one instance of conspire of the spell as it was cast (`StackData.conspired` is at least 1).
+   * Read from the spell, or from its last-known information once it has left (CR 113.7a). Needs a conspire ability on the card.
+   */
+  | { readonly kind: 'conspirePaid' }
   /**
    * "If the {1}{B} cost was paid" (Baleful Mastery, CR 118.9, 601.2b, 608.2c): the spell that is resolving was cast for the alternative cost `alternative` names (`payMana`: the face's
    * "You may pay {1}{B} rather than pay this spell's mana cost"). Read from the spell, or from its last-known information once it has left (CR 113.7a); a copy of the spell was cast the
@@ -13542,6 +13560,10 @@ export type StaticEffect =
    *
    * `replicate` with a cost ("Artifact spells you cast have replicate {2}{U}.", CR 702.56a, 601.2b, 613.1f): the spell has that Replicate ability as it is cast, asked as a printed one is
    * (`replicateCostFor` reads it from `derive`); a spell with a replicate cost of its own keeps that one (CR 702.56b).
+   *
+   * `conspire` ("Each red or green instant or sorcery spell you cast has conspire.", Wort, the Raidmother, CR 702.78a, 702.78b, 613.1f): the spell has a Conspire ability as it is cast, asked
+   * once the mana is paid (`rules/cast-conspire.ts`); each grant is one more instance, paid separately, and the one trigger the keyword expands to copies the spell once for each payment.
+   * A spell that has lost the grant by the time it is cast (the permanent was sacrificed for the spell's cost) has no trigger. `what` may use `anyOf` for "red or green instant or sorcery".
    */
   | {
       readonly kind: 'grantKeywordToSpells';
@@ -13557,7 +13579,8 @@ export type StaticEffect =
                 | 'cascade'
                 | 'offspring'
                 | 'replicate'
-                | 'casualty';
+                | 'casualty'
+                | 'conspire';
             }
           >
         | { readonly kind: 'replicateAtManaCost' };

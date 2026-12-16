@@ -1036,6 +1036,10 @@ export interface ConfirmOptionalDecision extends DecisionBase {
     // CR 702.175a, 601.2b: "pay the offspring cost?", asked as a spell with offspring is cast, only when the whole cost with it can be paid; `source` is the spell on the
     // stack, `cost` the offspring cost. Accepting pays it, declining casts the spell without it, and `cancel` rewinds the cast, as for the kicker.
     | 'offspring'
+    // CR 702.78a, 601.2b: "tap two untapped creatures you control that each share a color with the spell?", the optional conspire cost of a spell, asked once the mana is paid, one question for
+    // each instance of conspire and only when two such creatures can be tapped; `source` is the spell on the stack and `tapCandidates` the creatures that may be tapped. Accepting taps two of them
+    // (a `choosePermanent` of purpose `tap` asks which two when there are more than two), declining casts the spell without it, and `cancel` rewinds the cast, as for the kicker.
+    | 'conspire'
     // CR 118.8, 601.2b: "you may waterbend {6}" as the optional additional cost of a spell, asked only when the whole cost with it can be paid; `cost` is the waterbend cost. Accepting
     // adds it to the cost and lets the caster tap artifacts and creatures for it, declining casts the spell without it, and `cancel` rewinds the cast, as for the kicker.
     | 'waterbend'
@@ -1045,6 +1049,8 @@ export interface ConfirmOptionalDecision extends DecisionBase {
     // CR 103.6: "If this card is in your opening hand, you may begin the game with it on the battlefield": `source` is the card in `seat`'s hand; accepting puts it onto the battlefield.
     | 'openingHand'
     | 'searchPut';
+  /** For purpose `'conspire'` (CR 702.78a): the untapped creatures the caster controls that each share a color with the spell, any two of which may be tapped for the conspire cost. */
+  readonly tapCandidates?: readonly ObjectId[];
   /**
    * For purpose `'exileMore'` (D-661, "As many times as you choose, you may exile the top card of your library"): the cards exiled so far by this effect, which are public (face up in
    * exile), so the player can see the total mana value before choosing again. Accepting exiles the top card of the library of `seat` and asks again; declining ends the effect.
