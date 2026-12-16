@@ -6359,6 +6359,7 @@ export function checkCondition(
     case 'powerAtMostAmount':
     case 'objectMatches':
     case 'discardedAsCostMatches':
+    case 'sacrificedAsCostMatches':
     case 'returnedAsCostMatches':
       // D-135: these read what a resolving effect knows (what it did, the object it names), so only a `conditional` effect has them.
       issue(out, path, `${c.kind} is only valid in a conditional effect (D-135)`);
@@ -8822,8 +8823,9 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
       }
       break;
     }
+    case 'sacrificedAsCostMatches':
     case 'discardedAsCostMatches':
-      // CR 602.2b, 701.9a: the card the cost discarded; the face is checked as a whole (`checkDiscardedAsCost`: only an activated ability whose cost discards from the hand).
+      // CR 602.2b, 701.9a, 118.8: the card the cost discarded or the permanent it sacrificed; the face is checked as a whole (`checkDiscardedAsCost`: only an activated ability whose cost discards from the hand).
       checkFilter(c.filter, `${path}.filter`, out);
       if (
         filterSome(
@@ -8838,7 +8840,7 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
         issue(
           out,
           `${path}.filter`,
-          'discardedAsCostMatches describes the card (type, subtype, color, ...): no zone, controller, owner or stackKind',
+          `${c.kind} describes the object (type, subtype, color, ...): no zone, controller, owner or stackKind`,
         );
       }
       break;

@@ -124,6 +124,7 @@ import { RECURSION_CONDITION_RULES } from './recursion';
 import { RETURNED_THIS_WAY_CONDITION_RULES } from './returned-this-way';
 import { REVOLT_CONDITION_RULES } from './revolt';
 import { RING_TEMPTED_CONDITION_RULES } from './ring-tempted';
+import { SACRIFICED_MATCHES_CONDITION_RULES } from './sacrificed-matches';
 import { SACRIFICED_THIS_TURN_CONDITION_RULES } from './sacrificed-this-turn';
 import { SACRIFICED_TO_ACTIVATE_CONDITION_RULES } from './sacrificed-to-activate';
 import { SELF_ON_BATTLEFIELD_CONDITION_RULES } from './self-on-battlefield';
@@ -872,6 +873,8 @@ export const CONDITION_RULES = [
   ...UNBOUND_I_CONDITION_RULES,
   // Ashnod the Uncaring: "if one or more permanents were sacrificed to activate it".
   ...SACRIFICED_TO_ACTIVATE_CONDITION_RULES,
+  // Nasty End: "the sacrificed creature was legendary".
+  ...SACRIFICED_MATCHES_CONDITION_RULES,
   // D-518, D-520 (Hylda deck, group 2): "there are four or more card types among cards in your graveyard", "enchanted creature is untapped".
   ...HYLDA_G2_CONDITION_RULES,
   // Tainted Indulgence: "there are five or more mana values among cards in your graveyard".

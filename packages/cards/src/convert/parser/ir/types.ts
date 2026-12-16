@@ -1499,6 +1499,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'objectMatches'; readonly who: IrNoun; readonly filter: IrFilter }
     // "the discarded card was a creature card" (Moria Scavenger, CR 602.2b, 701.9a): the card the cost of the activated ability discarded, against a filter that says what it is
     | { readonly kind: 'discardedAsCostMatches'; readonly filter: IrFilter }
+    // "the sacrificed creature was legendary" (Nasty End, CR 118.8, 608.2h): the permanent the additional cost of the spell sacrificed, as it last was, against a filter that says what it is
+    | { readonly kind: 'sacrificedAsCostMatches'; readonly filter: IrFilter }
     // "that land had a nonbasic land type" (Wonderscape Sage, CR 602.2b, 113.7a): the permanent the cost of the activated ability returned to its owner's hand, as it last was
     | { readonly kind: 'returnedAsCostMatches'; readonly filter: IrFilter }
     // "that card's mana value is less than or equal to the number of experience counters you have" (Meren of Clan Nel Toth, CR 202.3, 608.2c): the mana value of the object an earlier instruction named, against an amount

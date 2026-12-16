@@ -756,7 +756,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
       // D-491: "you may sacrifice one or more creatures" is no requirement for casting the spell: it is asked as the cost is paid.
       if (c.anyNumber === true) sacrificeAny = c.what;
       else {
-        sacrificeCount = c.countX === true ? x : 1;
+        sacrificeCount = c.countX === true ? x : (c.count ?? 1);
         if (sacrificeCount > 0) sacrifice = c.what;
       }
     } else if (c.kind === 'discard') {

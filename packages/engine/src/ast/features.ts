@@ -430,6 +430,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'discardManaValueOfTarget',
     // D-491: "As an additional cost to cast this spell, you may sacrifice one or more creatures" (`Cost` `sacrifice` with `anyNumber`, CR 118.8, 601.2b).
     'optionalSacrifice',
+    // Bankrupt in Blood: "As an additional cost to cast this spell, sacrifice two creatures" (`Cost` `sacrifice` with `count` in a face's `additionalCosts`, CR 118.8, 701.21a).
+    'additionalSacrificeCount',
     // "As an additional cost to cast this spell, you may blight 1" (`Cost` `blight` with `optional`, CR 118.8, 701.68a), and "Ward—Blight 2" (CR 702.21a).
     'optionalBlight',
     // Redemptor Dreadnought: "As an additional cost to cast this spell, you may exile a creature card from your graveyard" (`exileFromGraveyard` with `optional` and `linked`).
@@ -2466,6 +2468,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'spellCouldTarget',
     // CR 602.2b, 701.9a (Moria Scavenger): "If the discarded card was a creature card".
     'discardedAsCostMatches',
+    // CR 118.8, 608.2h (Nasty End): "If the sacrificed creature was legendary".
+    'sacrificedAsCostMatches',
     // CR 602.2b, 113.7a (Wonderscape Sage): "unless that land had a nonbasic land type" (`returnedAsCostMatches`, `ObjectFilter.nonbasicLandType`).
     'returnedAsCostMatches',
     'giftPromised',
@@ -3689,6 +3693,8 @@ export const ABILITY_FEATURES = [
   'discardManaValueOfTarget',
   /** "As an additional cost to cast this spell, you may sacrifice one or more creatures" (D-491, CR 118.8, 601.2b, 601.2h): a `sacrifice` cost with `anyNumber` in a face's `additionalCosts`, chosen as the cost is paid. */
   'optionalSacrifice',
+  /** "As an additional cost to cast this spell, sacrifice two creatures" (CR 118.8, 601.2b, 701.21a): a `sacrifice` cost with `count` of 2 or more in a face's `additionalCosts`, chosen among the permanents that match as the cost is paid; what was sacrificed is what `sacrificedAsCostMatches` reads. */
+  'additionalSacrificeCount',
   /** "As an additional cost to cast this spell, you may blight 1" (CR 118.8, 701.68a): a `blight` cost with `optional` in a face's `additionalCosts`, chosen as the cost is paid; `additionalCostPaid` reads it. */
   'optionalBlight',
   /** "As an additional cost to cast this spell, you may exile a creature card from your graveyard" (CR 118.8, 601.2b, 607.2a): an `exileFromGraveyard` additional cost with `optional` and `linked`. */
@@ -4523,6 +4529,8 @@ export const CONDITION_KINDS = [
   'spellCouldTarget',
   /** "If the discarded card was a creature card" (CR 602.2b, 701.9a): the engine's `discardedAsCostMatches`. */
   'discardedAsCostMatches',
+  /** "If the sacrificed creature was legendary" (CR 118.8, 608.2h): the engine's `sacrificedAsCostMatches`. */
+  'sacrificedAsCostMatches',
   /** "Unless that land had a nonbasic land type" (CR 602.2b, 113.7a): the engine's `returnedAsCostMatches`. */
   'returnedAsCostMatches',
   /** "If the gift was promised" (CR 702.174k, D-135): the engine's `giftPromised`. */
@@ -5542,6 +5550,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   discardCostX: true,
   discardManaValueOfTarget: true,
   optionalSacrifice: true,
+  additionalSacrificeCount: true,
   optionalBlight: true,
   optionalGraveyardExile: true,
   optionalWaterbend: true,

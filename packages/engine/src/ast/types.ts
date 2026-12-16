@@ -12089,6 +12089,12 @@ export type Condition =
    */
   | { readonly kind: 'discardedAsCostMatches'; readonly filter: ObjectFilter }
   /**
+   * "If the sacrificed creature was legendary" (Nasty End, CR 118.8, 601.2b, 701.21a, 608.2h, 113.7a): a permanent the additional cost of this spell sacrificed matches the filter, as it
+   * last was on the battlefield (last-known information). With several sacrificed permanents, any of them. The filter describes the permanent (type, subtype, supertype, ...): no zone,
+   * controller, owner or stackKind. Only in a `conditional` effect of a spell whose additional cost sacrifices permanents, or of an activated ability whose cost does (`validateCard`).
+   */
+  | { readonly kind: 'sacrificedAsCostMatches'; readonly filter: ObjectFilter }
+  /**
    * "Then discard a card unless that land had a nonbasic land type" (Wonderscape Sage, CR 602.2b, 118.3, 608.2h): the permanent the cost of this activated ability returned to its
    * owner's hand matches the filter, as it last was on the battlefield (last-known information, CR 113.7a: the subtypes it had there, not the card it became in the hand). With several
    * returned permanents, any of them. The filter describes the permanent (type, subtype, ...): no zone, controller, owner or stackKind. Only in a `conditional` effect of an activated
