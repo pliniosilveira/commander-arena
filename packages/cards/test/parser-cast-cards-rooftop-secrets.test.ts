@@ -46,11 +46,12 @@ describe('Secrets of the Dead: whenever you cast a spell from your graveyard, dr
   });
 
   test("an opponent casting, or a library, never lowers to the caster's own graveyard", () => {
-    for (const text of [
-      SECRETS.replace('you cast', 'an opponent casts'),
-      SECRETS.replace('your graveyard', 'your library'),
-    ]) {
-      expect(dropped(text, 'enchantment', []).text).toBe(text);
-    }
+    const opponent = SECRETS.replace('you cast', 'an opponent casts');
+    expect(dropped(opponent, 'enchantment', []).text).toBe(opponent);
+    // A library is read now (trigger.cast-from-your-library) as a library cast, never a graveyard one.
+    const library = SECRETS.replace('your graveyard', 'your library');
+    const json = JSON.stringify(readAll(library, 'enchantment', []).abilities);
+    expect(json).toContain('castFromLibrary');
+    expect(json).not.toContain('graveyard');
   });
 });
