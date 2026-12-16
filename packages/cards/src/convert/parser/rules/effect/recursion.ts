@@ -74,26 +74,32 @@ export const EFFECT_PUT_LIBRARY_NTH = defineRule<Clauses>({
   ],
   parse: single(
     PUT_NTH_RULE,
-    sequence(
-      literal('put '),
-      operands(
-        [
-          'noun.self',
-          'noun.it',
-          ...PERMANENT_OPERANDS,
-          // Commit (issue 136): "target spell or nonland permanent", a spell on the stack goes to its owner's library as well (CR 400.3).
-          'noun.target-spell-or-nonland-permanent',
-        ],
-        PUT_NTH_RULE,
-      ),
-      spanned(
-        pattern(
-          new RegExp(
-            ` into (?:(?:its|her|his|their) owner['’]s|your) library (${Object.keys(ORDINALS).join('|')}) from the top${NOT_IN_WORD}`,
-            'iu',
+    satisfy(
+      sequence(
+        literal('put '),
+        operands(
+          [
+            'noun.self',
+            'noun.it',
+            ...PERMANENT_OPERANDS,
+            // Commit (issue 136): "target spell or nonland permanent", a spell on the stack goes to its owner's library as well (CR 400.3).
+            'noun.target-spell-or-nonland-permanent',
+          ],
+          PUT_NTH_RULE,
+        ),
+        spanned(
+          pattern(
+            new RegExp(
+              ` into (?:(?:its|her|his|their) owner['’]s|your) library (${Object.keys(ORDINALS).join('|')}) from the top${NOT_IN_WORD}`,
+              'iu',
+            ),
           ),
         ),
       ),
+      // CR 400.3: "your library" is read only of ~ or "it" (the card the trigger put in your graveyard); a target may be another player's card.
+      ([, objects, where]) =>
+        !/ your library /iu.test(where.value[0] ?? '') ||
+        (objects.kind === 'noun' && (objects.det === 'self' || objects.det === 'anaphor')),
     ),
     ([, objects, where]): {
       verb: string;
