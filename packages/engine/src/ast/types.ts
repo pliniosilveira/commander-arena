@@ -14547,6 +14547,25 @@ export type StaticEffect =
       readonly onBattlefield?: true;
     }
   /**
+   * "As long as a creature card with flying is in a graveyard, this creature has flying. The same is true for fear, first strike, double strike, deathtouch, haste, landwalk, lifelink,
+   * protection, reach, trample, shroud, and vigilance." (Cairn Wanderer) and "If a creature card with flying was exiled with this creature's delve ability, this creature has flying. The
+   * same is true for first strike, ..." (Soulflayer; CR 613.1f, 702.9, 702.14, 702.16, 702.66a, 404.1, 607.2a): the permanent, which must be the subject (`this`), has, in layer 6 with
+   * its own timestamp, each keyword of the kinds `keywords` that some card `from` matches has as printed: all the cards of every graveyard, whoever owns it (`cards: 'allGraveyards'`), or
+   * the cards in exile that were exiled with its Delve ability as it was cast (`cards: 'delved'`, `GameObject.delveExiled`). The words "as long as" and "if" are this: there is no separate
+   * condition. A landwalk or protection is taken as the variant a card has (swampwalk, protection from red; each distinct variant found is one more instance, CR 702.14e, 702.16, and the
+   * same variant found on several cards is one). Only a keyword ability the card prints counts: a creature card whose own static ability gives itself the keyword has none (ruling), and
+   * so such a card gives nothing, and neither does a keyword another effect gave a card (the cards are read as printed, so no effect can loop). `from` is a filter of the card as printed (card types; no zone, owner or controller).
+   * Read each time the abilities of the permanent are looked at, so a card that leaves takes its keyword with it.
+   */
+  | {
+      readonly kind: 'grantKeywordsOfCards';
+      readonly subject: { readonly kind: 'this' };
+      readonly from: ObjectFilter;
+      readonly cards: 'allGraveyards' | 'delved';
+      /** The kinds of keyword taken over, never empty and none twice, each a keyword the engine can grant (`GRANTABLE_KEYWORDS`) or a landwalk or protection. */
+      readonly keywords: readonly Keyword['kind'][];
+    }
+  /**
    * "You may spend mana as though it were mana of any color to pay the activation costs of this artifact's abilities." (Manascape Refractor, CR 609.4b, 602.2b): while the permanent has the
    * ability, mana of any color (not colorless) pays a colored symbol of the mana cost of any ability of the permanent, mana abilities too. Read where the cost of one of its
    * abilities is paid (`rules/ability-any-color.ts`); it is the ability of the permanent itself, not of a group.

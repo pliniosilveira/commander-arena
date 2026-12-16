@@ -2717,6 +2717,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'grantActivatedAbilitiesOfTopCard',
     // Issue 102 (Steward of the Harvest): "Creatures you control have all activated abilities of all land cards exiled with ~".
     'grantActivatedAbilitiesOfLinkedExile',
+    // Cairn Wanderer, Soulflayer: "As long as a creature card with flying is in a graveyard, this creature has flying. The same is true for ..." (CR 613.1f, 702.66a).
+    'grantKeywordsOfCards',
     // Manascape Refractor: "You may spend mana as though it were mana of any color to pay the activation costs of ~'s abilities."
     'abilitiesPayAsAnyColor',
     'castAsThoughFlash',
@@ -4830,6 +4832,8 @@ export const STATIC_KINDS = [
   'grantActivatedAbilitiesOfTopCard',
   /** "Creatures you control have all activated abilities of all land cards exiled with this creature" (issue 102, CR 613.1f, 607.2a): the engine's `grantActivatedAbilitiesOfLinkedExile`. */
   'grantActivatedAbilitiesOfLinkedExile',
+  /** "As long as a creature card with flying is in a graveyard, this creature has flying. The same is true for ..." (Cairn Wanderer, Soulflayer; CR 613.1f, 702.66a): the engine's `grantKeywordsOfCards`. */
+  'grantKeywordsOfCards',
   /** "You may spend mana as though it were mana of any color to pay the activation costs of this artifact's abilities" (Manascape Refractor, CR 609.4b): the engine's `abilitiesPayAsAnyColor`. */
   'abilitiesPayAsAnyColor',
   /** "You may cast artifact spells as though they had flash" (CR 601.3b, D-139): the engine's `castAsThoughFlash`. */

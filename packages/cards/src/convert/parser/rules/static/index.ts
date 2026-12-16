@@ -70,6 +70,7 @@ import { HASHATON_G3_STATIC_RULES } from './hashaton-group-3';
 import { HASHATON_G6_STATIC_RULES } from './hashaton-group-6';
 import { HOFRI_STATIC_RULES } from './hofri';
 import { JESKAI_FLASHBACK_STATIC_RULES } from './jeskai-flashback';
+import { KEYWORDS_OF_CARDS_STATIC_RULES } from './keywords-of-cards';
 import { KOPALA_STATIC_RULES } from './kopala';
 import { KORVOLD_STATIC_RULES } from './korvold';
 import { LEGENDS_LEGACY_STATIC_RULES } from './legends-legacy';
@@ -214,6 +215,8 @@ export const STATIC_RULES = [
   ...MONARCH_CONTROL_STATIC_RULES,
   // Issue 144 (Conspicuous Snoop): "As long as the top card of your library is a Goblin card, ~ has all activated abilities of that card."
   ...F144_STATIC_RULES,
+  // Symbiotic Swarm deck (issue 200, Cairn Wanderer, Soulflayer): "As long as a creature card with flying is in a graveyard, ~ has flying. The same is true for ..."
+  ...KEYWORDS_OF_CARDS_STATIC_RULES,
   // Stage P32 (D-147): can't attack or block unless, an Aura that makes the creature something else, +X/+X for the commanders.
   ...DINOSAUR_STATIC_RULES,
   // Imprisoned in the Moon: "Enchanted permanent is a colorless land with \"{T}: Add {C}\" and loses all other card types and abilities."

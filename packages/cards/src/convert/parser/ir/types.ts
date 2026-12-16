@@ -3240,6 +3240,17 @@ export type IrStaticEffect =
       readonly onBattlefield?: true;
     }
   /**
+   * "As long as a creature card with flying is in a graveyard, ~ has flying. The same is true for fear, ..." (Cairn Wanderer) and "If a creature card with flying was exiled with ~'s delve
+   * ability, ~ has flying. The same is true for ..." (Soulflayer; CR 613.1f, 702.66a): the keywords of the creature cards of the graveyards, or of those the permanent delved. `keywords` are the
+   * family words in Oracle spelling ("first strike", "landwalk"), the first keyword first. The subject is `~`.
+   */
+  | {
+      readonly kind: 'grantKeywordsOfCards';
+      readonly from: IrFilter;
+      readonly cards: 'allGraveyards' | 'delved';
+      readonly keywords: readonly string[];
+    }
+  /**
    * "You may spend mana as though it were mana of any color to pay the activation costs of ~'s abilities." (Manascape Refractor, CR 609.4b, 602.2b): the permanent's own permission.
    * The subject is `~`.
    */
