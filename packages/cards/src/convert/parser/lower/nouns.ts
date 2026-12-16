@@ -1328,7 +1328,6 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
     (ctx.owner !== 'spell' ||
       ctx.triggeredBody ||
       noun.det !== 'target' ||
-      noun.filter.anyTarget !== true ||
       noun.count !== undefined ||
       noun.upTo === true ||
       noun.minTargets !== undefined ||
@@ -1336,7 +1335,14 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
       noun.perOpponent === true ||
       noun.otherTarget === true ||
       noun.chosenByOpponent === true ||
-      noun.upToThatMany === true)
+      noun.upToThatMany === true ||
+      // Strength of the Tajuru: the other form of the slot is a plain creature ("choose target creature, then choose another target creature for each time ~ was kicked").
+      (noun.filter.anyTarget !== true &&
+        (noun.other ||
+          noun.filter.player !== undefined ||
+          noun.orSpell !== undefined ||
+          noun.orCard !== undefined ||
+          noun.filter.raw !== 'creature')))
   ) {
     return failure(noun, []);
   }
@@ -1892,6 +1898,10 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
           return failure(noun, []);
         }
       }
+      if (noun.countKicks === true) {
+        const blocked = missingFeatures(['selector:countKicks']);
+        if (blocked.length > 0) return failure(noun, blocked);
+      }
       spec = countX
         ? {
             id,
@@ -1899,63 +1909,69 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
             countX: true,
             ...(noun.upTo ? { min: 0 } : {}),
           }
-        : anyNumberTarget
-          ? {
-              id,
-              what: { kind: 'object', filter: filter.value },
-              anyNumber: true,
-              ...(totalPower === undefined ? {} : { totalPowerAtMost: totalPower }),
-              ...(totalMana === undefined ? {} : { totalManaValueAtMost: totalMana }),
-              ...(noun.differentControllers === true
-                ? { differentControllers: true as const }
-                : {}),
-              ...(noun.everyController === true ? { everyController: true as const } : {}),
-              ...(noun.equalToughness === true ? { equalToughness: true as const } : {}),
-            }
-          : noun.perOpponent === true
+        : noun.countKicks === true
+          ? { id, what: { kind: 'object', filter: filter.value }, countKicks: true as const }
+          : anyNumberTarget
             ? {
                 id,
                 what: { kind: 'object', filter: filter.value },
-                onePerOpponent: true,
-                ...(noun.perOpponentPoisonAtLeast === undefined
-                  ? {}
-                  : { opponentsWithPoisonAtLeast: noun.perOpponentPoisonAtLeast }),
+                anyNumber: true,
+                ...(totalPower === undefined ? {} : { totalPowerAtMost: totalPower }),
+                ...(totalMana === undefined ? {} : { totalManaValueAtMost: totalMana }),
+                ...(noun.differentControllers === true
+                  ? { differentControllers: true as const }
+                  : {}),
+                ...(noun.everyController === true ? { everyController: true as const } : {}),
+                ...(noun.equalToughness === true ? { equalToughness: true as const } : {}),
               }
-            : upToAmount !== undefined
-              ? { id, what: { kind: 'object', filter: filter.value }, upToAmount }
-              : noun.upToTriggerAmount === true || upToCycleX || upToMilledAmount
-                ? { id, what: { kind: 'object', filter: filter.value }, upToTriggerAmount: true }
-                : noun.upToThatMany === true
-                  ? {
-                      id,
-                      what: { kind: 'object', filter: filter.value },
-                      // Loamcrafter Faun (CR 603.12): after "discard one or more land cards", "that many" is the cards discarded.
-                      upToThatMany: ctx.thisWay === 'discarded' ? ('discarded' as const) : true,
-                    }
-                  : {
-                      id,
-                      what: { kind: 'object', filter: filter.value },
-                      ...boundsOf(noun),
-                      ...(totalManaUpTo === undefined
-                        ? {}
-                        : { totalManaValueAtMost: totalManaUpTo }),
-                      ...(noun.randomTarget === true ? { random: true as const } : {}),
-                      ...(noun.differentControllers === true
-                        ? { differentControllers: true as const }
-                        : {}),
-                      ...(noun.singleGraveyard === true ? { singleGraveyard: true as const } : {}),
-                      ...(apart === undefined ? {} : { differentFrom: apart }),
-                      ...(sameController === undefined ? {} : { sameControllerAs: sameController }),
-                      ...(noun.chosenByTriggerPlayer === true
-                        ? { chosenBy: 'triggerPlayer' as const }
-                        : {}),
-                      // "a third target creature" (CR 115.3): also none of the targets of the slots before the nearest one.
-                      ...(apart === undefined ||
-                      noun.otherTargetAll !== true ||
-                      ctx.targets.length < 2
-                        ? {}
-                        : { alsoDifferentFrom: ctx.targets.slice(0, -1).map((t) => t.id) }),
-                    };
+            : noun.perOpponent === true
+              ? {
+                  id,
+                  what: { kind: 'object', filter: filter.value },
+                  onePerOpponent: true,
+                  ...(noun.perOpponentPoisonAtLeast === undefined
+                    ? {}
+                    : { opponentsWithPoisonAtLeast: noun.perOpponentPoisonAtLeast }),
+                }
+              : upToAmount !== undefined
+                ? { id, what: { kind: 'object', filter: filter.value }, upToAmount }
+                : noun.upToTriggerAmount === true || upToCycleX || upToMilledAmount
+                  ? { id, what: { kind: 'object', filter: filter.value }, upToTriggerAmount: true }
+                  : noun.upToThatMany === true
+                    ? {
+                        id,
+                        what: { kind: 'object', filter: filter.value },
+                        // Loamcrafter Faun (CR 603.12): after "discard one or more land cards", "that many" is the cards discarded.
+                        upToThatMany: ctx.thisWay === 'discarded' ? ('discarded' as const) : true,
+                      }
+                    : {
+                        id,
+                        what: { kind: 'object', filter: filter.value },
+                        ...boundsOf(noun),
+                        ...(totalManaUpTo === undefined
+                          ? {}
+                          : { totalManaValueAtMost: totalManaUpTo }),
+                        ...(noun.randomTarget === true ? { random: true as const } : {}),
+                        ...(noun.differentControllers === true
+                          ? { differentControllers: true as const }
+                          : {}),
+                        ...(noun.singleGraveyard === true
+                          ? { singleGraveyard: true as const }
+                          : {}),
+                        ...(apart === undefined ? {} : { differentFrom: apart }),
+                        ...(sameController === undefined
+                          ? {}
+                          : { sameControllerAs: sameController }),
+                        ...(noun.chosenByTriggerPlayer === true
+                          ? { chosenBy: 'triggerPlayer' as const }
+                          : {}),
+                        // "a third target creature" (CR 115.3): also none of the targets of the slots before the nearest one.
+                        ...(apart === undefined ||
+                        noun.otherTargetAll !== true ||
+                        ctx.targets.length < 2
+                          ? {}
+                          : { alsoDifferentFrom: ctx.targets.slice(0, -1).map((t) => t.id) }),
+                      };
     }
     ctx.targets.push(spec);
   }

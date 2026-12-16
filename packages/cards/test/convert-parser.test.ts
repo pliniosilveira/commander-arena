@@ -1395,6 +1395,7 @@ describe('unmatched abilities', () => {
       'effect.choose-per-opponent-controllers-may-exile',
       'effect.choose-per-opponent-deal-damage',
       'effect.choose-kick-targets-deal-damage',
+      'effect.choose-kick-creature-targets-put-counters',
       'effect.creatures-cant-attack-you-unless-pay',
       'effect.each-opponent-chooses-return',
       'effect.put-two-kinds-from-hand',
