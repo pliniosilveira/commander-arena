@@ -11,8 +11,9 @@ import { objectRefOf, objectSelectorOf } from './nouns';
 import type { Lowering } from './types';
 
 /**
- * "Exchange control of ~ and target nonland permanent." (CR 701.12a, 701.12b): the engine's `exchangeControl` of the permanent with the ability and a target; whether the two are
- * controlled by two players and still on the battlefield is read as the effect resolves.
+ * "Exchange control of ~ and target nonland permanent." and "exchange control of target creature you control and target creature an opponent controls" (CR 701.12a, 701.12b): the
+ * engine's `exchangeControl` of the permanent with the ability and a target, or of two targets (a slot each); whether the two are controlled by two players and still on the
+ * battlefield, and whether each target is still legal, is read as the effect resolves.
  */
 const EXCHANGE_CONTROL: Lowering<IrClause, Effects> = {
   head: 'exchangeControl',
@@ -26,8 +27,10 @@ const EXCHANGE_CONTROL: Lowering<IrClause, Effects> = {
     if (!a.ok) return a;
     const b = objectSelectorOf(second, ctx);
     if (!b.ok) return b;
-    // One is the permanent with the ability and the other a target: the same two kinds the engine's validator accepts.
-    if (a.value.kind !== 'this' || b.value.kind !== 'target') return failure(clause);
+    // The permanent with the ability and a target, or two targets (Chromeshell Crab, CR 115.1): the kinds the engine's validator accepts.
+    if (b.value.kind !== 'target' || (a.value.kind !== 'this' && a.value.kind !== 'target')) {
+      return failure(clause);
+    }
     return {
       ok: true,
       value: [{ kind: 'exchangeControl', first: a.value, second: b.value }],
