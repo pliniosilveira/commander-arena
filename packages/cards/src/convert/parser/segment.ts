@@ -160,6 +160,8 @@ const COST_WORDS =
 const COST_PUT_COUNTERS_WORDS = /^put (?:an? |\w+ )[^:,]* counters? on ~$/i;
 /** "Roll a d8: ..." (CR 602.2b, 706.1): a die rolled as the cost of an activated ability, with no symbol before it (`cost.roll-die`). */
 const COST_ROLL_DIE_WORDS = /^roll a d\d+$/i;
+/** "Unattach ~: ..." (Sunforger, CR 701.3d, 118.3): the Aura or Equipment unattached as the cost of an activated ability, with no symbol before it (`cost.unattach-this`). */
+const COST_UNATTACH_WORDS = /^unattach ~$/i;
 /**
  * The loyalty symbol that starts a loyalty ability (CR 606.2, 606.4, 606.5; stage P47, D-202): "+1", "−2" (U+2212, which Oracle text writes; a hyphen-minus and an
  * en dash too), "0", "−X", each with or without the square brackets of the rules text. The colon follows at once.
@@ -1215,6 +1217,13 @@ const FOR_EACH_OPPONENT_CHOOSE_TARGET =
 const CONTROLLER_MAY_EXILE_EACH_CHOSEN =
   /^for each permanent chosen this way, its controller may exile it\.$/i;
 const DEALS_DAMAGE_TO_EACH_OF_THOSE = /^~ deals (?:x|\d+) damage to each of those creatures\.$/i;
+/**
+ * "Choose any target, then choose another target for each time ~ was kicked. ~ deals X damage to each of them." (Comet Storm, CR 702.33c, 601.2b-c, 120.3): the damage is dealt to the
+ * targets the first sentence declares, so the two sentences are read as one instruction (`effect.choose-kick-targets-deal-damage`).
+ */
+const CHOOSE_TARGET_PER_KICK =
+  /^choose any target, then choose another target for each time ~ was kicked\.$/i;
+const DEALS_DAMAGE_TO_EACH_OF_THEM = /^~ deals (?:x|\d+) damage to each of them\.$/i;
 const THEN_IF_CHOSEN_STILL_SEARCH =
   /^then if one or more of the chosen permanents are still on the battlefield, you search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle\.$/i;
 
@@ -2826,6 +2835,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, CHOOSE_PER_OPPONENT) && said(b, COPY_ONE_OF_THOSE)) ||
         // Shellshock (CR 608.2d, 115.1): "For each opponent, choose up to one target creature that player controls. ~ deals X damage to each of those creatures."
         (said(a, FOR_EACH_OPPONENT_CHOOSE_TARGET) && said(b, DEALS_DAMAGE_TO_EACH_OF_THOSE)) ||
+        // Comet Storm (CR 702.33c, 601.2b-c): "Choose any target, then choose another target for each time ~ was kicked. ~ deals X damage to each of them."
+        (said(a, CHOOSE_TARGET_PER_KICK) && said(b, DEALS_DAMAGE_TO_EACH_OF_THEM)) ||
         (said(a, CREATE_AURA_TOKEN) && said(b, TOKEN_HAS_ENCHANT)) ||
         (said(a, LOOK_AT_TOP_CARD) && said(b, IF_ITS_CARD_MAY_TAKE)) ||
         (said(a, LOOK_AT_TOP_CARD) && said(b, YOU_MAY_EXILE_IT_FACE_DOWN)) ||
@@ -3718,7 +3729,8 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
       costText.includes('{') ||
       COST_WORDS.test(costText) ||
       COST_PUT_COUNTERS_WORDS.test(costText) ||
-      COST_ROLL_DIE_WORDS.test(costText)
+      COST_ROLL_DIE_WORDS.test(costText) ||
+      COST_UNATTACH_WORDS.test(costText)
     ) {
       return activatedSkeleton(text, colon, base);
     }

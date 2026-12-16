@@ -139,6 +139,12 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
         ? failure(cost, blocked)
         : ok({ kind: 'collectEvidence', amount: cost.amount, optional: true });
     }
+    case 'unattachThis':
+      // CR 701.3d, 118.3 (Sunforger): the cost of an ordinary activated ability only; a mana ability, a spell's additional cost and a keyword's cost are refused.
+      if (options.ordinary !== true) return failure(cost);
+      return missingFeatures(['cost:unattachThis']).length > 0
+        ? failure(cost, missingFeatures(['cost:unattachThis']))
+        : ok({ kind: 'unattachThis' });
     case 'exert':
       // CR 701.43a (issue 144): the cost of a mana ability only; an ordinary activated ability's `costKinds` does not list it, so that reading is refused with its feature.
       return ok({ kind: 'exert' });
@@ -556,6 +562,7 @@ export const COST_NEEDS: readonly FeatureRef[] = [
   'cost:removeCounters',
   'cost:removeAllCounters',
   'cost:rollDie',
+  'cost:unattachThis',
   'cost:energy',
   'cost:putCounters',
   'cost:returnToHand',

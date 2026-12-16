@@ -121,7 +121,16 @@ function nounCore(filter: ObjectFilter, base: string): string | null {
   if (filter.zone !== undefined && filter.zone !== 'battlefield' && filter.zone !== 'stack') {
     return null;
   }
-  const members = filter.anyOf ?? [];
+  // CR 105.1 (Sunforger): "a red or white instant card": members that only name one color each are the colors of the card, said before the card words; the card words are the filter's own.
+  const colorChoice =
+    filter.anyOf !== undefined &&
+    filter.anyOf.length >= 2 &&
+    filter.anyOf.every(
+      (m) => Object.keys(m).every((k) => k === 'colors') && (m.colors ?? []).length === 1,
+    )
+      ? filter.anyOf.map((m) => COLOR_NAMES[m.colors?.[0] ?? ''] ?? '')
+      : null;
+  const members = colorChoice === null ? (filter.anyOf ?? []) : [];
   let nouns: string;
   if (members.length > 0) {
     const parts = members.map((m) => nounCore(m, base));
@@ -150,6 +159,7 @@ function nounCore(filter: ObjectFilter, base: string): string | null {
     filter.colorless === true ? 'colorless' : '',
     (filter.notColors ?? []).map((c) => `non${COLOR_NAMES[c] ?? c}`).join(' '),
     (filter.colors ?? []).map((c) => COLOR_NAMES[c] ?? c).join(' and '),
+    colorChoice === null ? '' : colorChoice.join(' or '),
     (filter.supertypes ?? []).join(' '),
     (bare ? subtypes.slice(0, -1) : subtypes).join(' '),
   ].filter((w) => w !== '');

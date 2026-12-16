@@ -5,7 +5,7 @@
  */
 
 import type { CardFace } from '../cards/definition';
-import { CARD_TYPES } from '../characteristics';
+import { CARD_TYPES, SUPERTYPES } from '../characteristics';
 import type { ObjectFilter, StaticEffect } from './types';
 import { checkStaticSubject } from './validate-attach';
 import { isOneOf, kindOf } from './validate-base';
@@ -512,8 +512,23 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
         }
         return true;
       }
-      if (s.subtypes === undefined && s.types === undefined) {
-        issue(out, path, 'setTypes names the subtypes or the card types it adds');
+      if (s.subtypes === undefined && s.types === undefined && s.supertypes === undefined) {
+        issue(out, path, 'setTypes names the subtypes, the card types or the supertypes it adds');
+      }
+      // CR 205.4a, 613.1d (On Serra's Wings): "Enchanted creature is legendary": supertypes are added to the ones the object has, never replaced.
+      if (s.supertypes !== undefined) {
+        if (!Array.isArray(s.supertypes) || s.supertypes.length === 0) {
+          issue(out, `${path}.supertypes`, 'supertypes must be a non-empty list when present');
+        } else {
+          checkEnumList(out, `${path}.supertypes`, s.supertypes, SUPERTYPES, 'supertype');
+        }
+        if (s.additive !== true) {
+          issue(
+            out,
+            `${path}.additive`,
+            'supertypes are added: the static is additive (CR 205.4a)',
+          );
+        }
       }
       if (s.subtypes !== undefined) {
         if (!Array.isArray(s.subtypes) || s.subtypes.length === 0) {
