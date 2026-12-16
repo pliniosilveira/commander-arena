@@ -2779,6 +2779,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'playLandsFromGraveyard',
     // CR 607.2a, 601.2a (Evendo Brushrazer): "you may play cards exiled with this creature".
     'playFromLinkedExile',
+    // CR 601.2a, 305.1 (Haldan, Avid Arcanist): "You may play lands and cast noncreature spells from among cards you exiled that have fetch counters on them".
+    'playFromExiledByYou',
     // Issue 345 (CR 702.10b, 302.6): "You may activate abilities of creatures you control as though those creatures had haste."
     'activateAsThoughHaste',
     // CR 702.170a (Doc Aurlock, Grizzled Genius): "Plotting cards from your hand costs {2} less."
@@ -4872,6 +4874,8 @@ export const STATIC_KINDS = [
   'playLandsFromGraveyard',
   /** "You may play cards exiled with this creature" (CR 607.2a, 601.2a, Evendo Brushrazer): `playFromLinkedExile`. */
   'playFromLinkedExile',
+  /** "You may play lands and cast noncreature spells from among cards you exiled that have fetch counters on them" (CR 601.2a, 305.1, 609.4b, Haldan, Avid Arcanist): `playFromExiledByYou`. */
+  'playFromExiledByYou',
   /** "You may activate abilities of creatures you control as though those creatures had haste" (CR 702.10b, 302.6, issue 345): `activateAsThoughHaste`. */
   'activateAsThoughHaste',
   /** "Plotting cards from your hand costs {2} less" (CR 702.170a, Doc Aurlock, Grizzled Genius): the engine's `plotCostReduction`. */
