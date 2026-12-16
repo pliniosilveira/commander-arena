@@ -1212,8 +1212,11 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     }
     case 'copy': {
       // "Whenever you copy a spell" (Parnesse, CR 707.10): the controller's copy of a spell, the cast trigger of the copy only, about the spell that was copied.
-      if (t.actor?.det !== 'you') return failure(t);
-      return ok({ kind: 'castSpell', filter: { stackKind: 'spell' }, by: 'you', copiedOnly: true });
+      // Kalamax, the Stormsire: "Whenever you copy an instant spell": the kind of the spell that was copied is the filter.
+      if (t.actor?.det !== 'you' || t.subject === undefined) return failure(t);
+      const filter = lowerFilter(t.subject);
+      if (!filter.ok) return filter;
+      return ok({ kind: 'castSpell', filter: filter.value, by: 'you', copiedOnly: true });
     }
     case 'cast': {
       // CR 601.2i: "you cast" is the controller of this ability, "an opponent casts" a player it does not
