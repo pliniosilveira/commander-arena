@@ -1199,6 +1199,7 @@ describe('unmatched abilities', () => {
       'effect.add-that-much-mana',
       'effect.creatures-share-keywords',
       'effect.share-keywords',
+      'effect.self-gains-keywords-if-control',
       'effect.choose-new-targets',
       'effect.choose-new-targets-of-target',
       'effect.exile-copy-card-times',
