@@ -6583,6 +6583,20 @@ export function checkCondition(
       if (c.other !== undefined && c.other !== true) {
         issue(out, `${path}.other`, 'other is true when present');
       }
+      if (c.opponent !== undefined && c.opponent !== true) {
+        issue(out, `${path}.opponent`, 'opponent is true when present');
+      }
+      // CR 400.7, 110.2: "another" leaves out the permanent with the condition, which never came in under an opponent.
+      if (c.other === true && c.opponent === true) {
+        issue(out, `${path}.other`, 'other cannot be said with opponent');
+      }
+      // CR 102.2 (Whiplash Trap): the count of one opponent alone, so there must be opponents' entries to count.
+      if (c.perOpponent !== undefined && c.perOpponent !== true) {
+        issue(out, `${path}.perOpponent`, 'perOpponent is true when present');
+      }
+      if (c.perOpponent === true && c.opponent !== true) {
+        issue(out, `${path}.perOpponent`, 'perOpponent needs opponent');
+      }
       break;
     case 'aPlayerCardsInHand': // Lorehold group 3, CR 402.1: the same shape, for the hands of the players
     case 'cardsInLibrary': // D-331, CR 401.1: the same shape, for the library

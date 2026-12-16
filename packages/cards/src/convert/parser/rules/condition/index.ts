@@ -110,6 +110,7 @@ import { NIV_CONDITION_RULES } from './niv';
 import { NO_COUNTERS_CONDITION_RULES } from './no-counters';
 import { NOT_CAST_CONDITION_RULES } from './not-cast';
 import { OBJECT_TEST_CONDITION_RULES } from './object-tests';
+import { OPPONENT_ENTERED_CONDITION_RULES } from './opponent-entered';
 import { PARTY_CONDITION_RULES } from './party';
 import { PLAYED_LAND_CONDITION_RULES } from './played-land';
 import { PLAYER_MILLS_CONDITION_RULES } from './player-mills';
@@ -892,6 +893,8 @@ export const CONDITION_RULES = [
   CONDITION_KICKED,
   CONDITION_FORETOLD,
   ...GRAND_LARCENY_C_CONDITION_RULES,
+  // Arcane Maelstrom deck, group 5 (Whiplash Trap): "an opponent had two or more creatures enter the battlefield under their control this turn".
+  ...OPPONENT_ENTERED_CONDITION_RULES,
   CONDITION_CAST_IN_OWN_MAIN_PHASE,
   CONDITION_ADDITIONAL_COST_PAID,
   CONDITION_EVIDENCE_COLLECTED,

@@ -988,6 +988,7 @@ describe('unmatched abilities', () => {
       'condition.kicked',
       'condition.foretold',
       'condition.alt-cost-paid',
+      'condition.opponent-had-entered',
       'condition.cast-in-own-main-phase',
       'condition.additional-cost-paid',
       'condition.evidence-collected',
