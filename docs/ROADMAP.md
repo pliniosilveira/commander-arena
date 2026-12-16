@@ -141,6 +141,7 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 - **"Can't attack unless defending player ..."**: "is poisoned" and "enchanted permanent" are unread.
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.
 
+- **Color chosen as it becomes attached.** Sanctuary Blade asks only when an attach effect (equip, `attach`, `attachChosen`) moves it; one put onto the battlefield attached asks nothing and keeps its last color.
 - **Exiler record.** `exiledBy` is set by an effect's exile only (not by a cost, a rule, an Adventure or foretell), so `playFromExiledByYou` (Haldan) does not cover cards exiled those ways.
 - **Lose-control trigger.** "When you lose control of ~" fires on a control change on the battlefield only (unverified: no CR text). The AI picks the first opponent for the hand-over.
 - **Sneak on a creature.** Sneak is built for instants and sorceries only; `validateCard` refuses it on a creature spell (the attack target of a sneaked creature is not built).

@@ -678,6 +678,12 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
         issue(out, `${path}.what`, `unknown choice ${JSON.stringify(r.what)}`);
       }
       break;
+    case 'asAttachedChoose':
+      // CR 607.2d (Sanctuary Blade): only a color is chosen as an Equipment becomes attached.
+      if ((r.what as string) !== 'color') {
+        issue(out, `${path}.what`, `unknown choice ${JSON.stringify(r.what)}`);
+      }
+      break;
     case 'exileInsteadOfGraveyard':
     case 'exileUnlessCastWithMana':
       // Issue 839 (Luminous Phantom): nothing to check, the object it replaces is the one with the ability.

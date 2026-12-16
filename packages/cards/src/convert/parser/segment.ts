@@ -138,6 +138,8 @@ const DELAYED_UPKEEP_PAY_LEAD =
 const MODAL_HEADER =
   /^(?:choose\b|tiered(?:\n|$)|spree(?:\n|$)|you may choose two\. each mode must target a different player\.(?:\n|$))/i;
 const REPLACEMENT_ENTERS = /^(?:as )?~ enters\b/i;
+/** "As ~ becomes attached to a creature, choose a color." (Sanctuary Blade, CR 701.3): a choice of the Equipment as an effect attaches it. */
+const REPLACEMENT_BECOMES_ATTACHED = /^as ~ becomes attached to\b/i;
 /** "As ~ is turned face up, put five +1/+1 counters on it." (CR 701.40b, 708.8; Hooded Hydra): a replacement effect of the permanent as it is turned face up. */
 const REPLACEMENT_TURNED_UP = /^as ~ is turned face up,/i;
 /** "As ~ transforms into ~, it becomes a copy of a creature card exiled with it, except ..." (Ludevic, Necrogenius, CR 701.27, 712.18): the replacement effect of a permanent as it transforms. */
@@ -3688,6 +3690,7 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
 
   if (
     REPLACEMENT_ENTERS.test(text) ||
+    REPLACEMENT_BECOMES_ATTACHED.test(text) ||
     REPLACEMENT_TURNED_UP.test(text) ||
     REPLACEMENT_TRANSFORMS.test(text) ||
     REPLACEMENT_ENTER_AS_COPY.test(text) ||
