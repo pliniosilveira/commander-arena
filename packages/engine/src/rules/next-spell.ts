@@ -45,6 +45,7 @@ export function runNextSpellModifier(
       spells: effect.spells,
       lessGeneric: less,
       ...(effect.grants === undefined ? {} : { grants: effect.grants }),
+      ...(effect.affinity === undefined ? {} : { affinity: effect.affinity }),
       ...(effect.flash === true ? { flash: true as const } : {}),
       ...(effect.uncounterable === true ? { uncounterable: true as const } : {}),
       ...(chosen === undefined ? {} : { sourceChosen: chosen }),
@@ -81,7 +82,19 @@ export function nextSpellReduction(state: GameState, seat: SeatId, spell: GameOb
   // CR 702.125a, 702.125b (Undaunted): {1} less for each opponent of the caster still in the game, counted as the cost is determined (CR 601.2f).
   const opponents = opponentsOf(state, seat).length;
   return appliesTo(state, seat, spell).reduce(
-    (n, e) => n + e.change.lessGeneric + (e.change.grants === 'undaunted' ? opponents : 0),
+    (n, e) =>
+      n +
+      e.change.lessGeneric +
+      (e.change.grants === 'undaunted' ? opponents : 0) +
+      // CR 702.41a (Affinity): {1} less for each permanent of the kind the caster controls, counted now, as the cost is determined (CR 601.2f).
+      (e.change.affinity === undefined
+        ? 0
+        : amountOf(
+            state,
+            { kind: 'countOf', filter: { ...e.change.affinity, controller: 'you' } },
+            { controller: seat, source: spell.id },
+            [],
+          )),
     0,
   );
 }

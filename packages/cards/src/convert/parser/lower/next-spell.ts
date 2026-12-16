@@ -9,6 +9,14 @@ import { missingFeatures } from './features';
 import { lowerFilter } from './nouns';
 import type { Lowering } from './types';
 
+/** The permanents "affinity for <plural>" counts (CR 702.41a). */
+const AFFINITY_TYPES: Readonly<Record<string, CardType>> = {
+  artifacts: 'artifact',
+  creatures: 'creature',
+  enchantments: 'enchantment',
+  lands: 'land',
+};
+
 const NEXT_SPELL_MODIFIER: Lowering<IrClause, Effects> = {
   head: 'nextSpellModifier',
   id: 'lower.next-spell-modifier',
@@ -90,7 +98,16 @@ const NEXT_SPELL_MODIFIER: Lowering<IrClause, Effects> = {
           : { anyOf: cardTypes.map((t) => ({ types: [t] })) };
     const keyword = arg(clause, 'keyword');
     let effect: Extract<Effect, { kind: 'nextSpellModifier' }>;
-    if (keyword?.kind === 'keywordName') {
+    if (keyword?.kind === 'keywordName' && keyword.name.startsWith('affinity for ')) {
+      // Saheeli, the Gifted (CR 702.41a): "has affinity for artifacts": {1} less for each permanent of that type the controller has as the cost is determined.
+      const blocked = missingFeatures(['ability:nextSpellAffinity']);
+      if (blocked.length > 0)
+        return { ok: false, needs: blocked, at: clause.span, rule: clause.rule };
+      const counted = AFFINITY_TYPES[keyword.name.slice('affinity for '.length)];
+      if (counted === undefined)
+        return { ok: false, needs: [], at: clause.span, rule: clause.rule };
+      effect = { kind: 'nextSpellModifier', spells, affinity: { types: [counted] } };
+    } else if (keyword?.kind === 'keywordName') {
       if (keyword.name !== 'storm' && keyword.name !== 'cascade') {
         return { ok: false, needs: [], at: clause.span, rule: clause.rule };
       }

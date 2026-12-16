@@ -192,6 +192,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaSpentRiderUncounterable',
     // Mistrise Village: "The next spell you cast this turn can't be countered" (`nextSpellModifier.uncounterable`, CR 101.2).
     'nextSpellUncounterable',
+    // Saheeli, the Gifted: "The next spell you cast this turn has affinity for artifacts" (`nextSpellModifier.affinity`, CR 702.41a).
+    'nextSpellAffinity',
     // CR 605.1a, 608.2d: "{T}: A player of your choice adds {C}." (`ManaAbility.toChosenPlayer`).
     'manaToChosenPlayer',
     // Sunken Palace: "When you spend this mana to cast a spell or activate an ability, copy that spell or ability" (`spentRider.orAbility`, CR 707.10).
@@ -3391,6 +3393,8 @@ export const ABILITY_FEATURES = [
   'manaSpentRiderUncounterable',
   /** CR 101.2 (Mistrise Village): `nextSpellModifier.uncounterable`: the next spell the controller casts this turn can't be countered. */
   'nextSpellUncounterable',
+  /** CR 702.41a (Saheeli, the Gifted): `nextSpellModifier.affinity`: the next spell the controller casts this turn costs {1} less for each permanent of the kind they control. */
+  'nextSpellAffinity',
   /** "{T}: A player of your choice adds {C}." (Victory Chimes, CR 605.1a, 608.2d): `ManaAbility.toChosenPlayer`, the mana goes to a player the controller names as the ability is activated. */
   'manaToChosenPlayer',
   /** Sunken Palace (CR 707.10): `spentRider.orAbility`: the rider also triggers when the mana pays for an activated ability, and copies that ability. */
@@ -5326,6 +5330,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   manaSpentRiderExile: true,
   manaSpentRiderUncounterable: true,
   nextSpellUncounterable: true,
+  nextSpellAffinity: true,
   manaToChosenPlayer: true,
   mayPlayFromGraveyard: true,
   chooseAmongMoved: true,
