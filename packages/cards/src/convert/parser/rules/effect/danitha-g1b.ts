@@ -13,22 +13,27 @@ import { type Clauses, single } from './operands';
  * `effect.put-it-into-hand`: "put it into your hand" (CR 400.3: a card goes to its owner's hand; CR 608.2c: "it" is the object an earlier instruction of the text chose). "It" is
  * the card a target phrase of the text named, and the lowering accepts it only for a target card of your own graveyard (a card from there goes to your hand, CR 400.3); any other
  * "it" makes the clause unread. The words "you may" before it are the sentence's own, which the lowering refuses (nothing here is an offer). Not read: another zone, "its owner's
- * hand", "that card", "them", "put it into your hand and draw a card", "put it into your hand tapped".
+ * hand", "them", "put it into your hand and draw a card", "put it into your hand tapped".
  */
 export const EFFECT_PUT_IT_INTO_HAND = defineRule<Clauses>({
   id: 'effect.put-it-into-hand',
   family: 'effect',
   leading: ['put'],
   cites: ['CR 400.3 (General)', 'CR 608.2c (Resolving Spells and Abilities)'],
-  examples: ['put it into your hand', 'Put it into your hand'],
+  examples: [
+    'put it into your hand',
+    'Put it into your hand',
+    // Dark Tutelage: "reveal the top card of your library and put that card into your hand" (CR 608.2c): "that card" is the card revealed, as "it" is.
+    'put that card into your hand',
+  ],
   rejects: [
     "put it into its owner's hand",
     'put it into your graveyard',
     'put it into your library',
     'put it onto the battlefield',
-    'put that card into your hand',
     'put them into your hand',
     'put it into your hand and draw a card',
+    'put that card into your hand and draw a card',
     'put it into your hand then draw a card',
     'put it in your hand',
     'put it into their hand',
@@ -38,7 +43,7 @@ export const EFFECT_PUT_IT_INTO_HAND = defineRule<Clauses>({
     'effect.put-it-into-hand',
     sequence(
       literal('put '),
-      family<IrNoun>('noun', { only: ['noun.it'] }),
+      family<IrNoun>('noun', { only: ['noun.it', 'noun.that-card'] }),
       pattern(/ into your hand(?![\p{L}\p{N}])(?!\s+(?:and|then)(?![\p{L}\p{N}]))/iu),
     ),
     ([, objects]) => ({ verb: 'putItIntoHand', args: { objects } }),
