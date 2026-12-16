@@ -6,6 +6,7 @@
 
 import type { CardFace } from '../cards/definition';
 import { CARD_TYPES, SUPERTYPES } from '../characteristics';
+import { GRANTABLE_KEYWORDS } from './features';
 import type { ObjectFilter, StaticEffect } from './types';
 import { checkStaticSubject } from './validate-attach';
 import { isOneOf, kindOf } from './validate-base';
@@ -349,6 +350,57 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
         }
       }
       return true;
+    case 'grantKeywordsOfCards': {
+      // Cairn Wanderer, Soulflayer (CR 613.1f, 702.66a): the permanent's own ability; the cards, by a filter of the card as printed, are those of the graveyards or those it delved.
+      if (kindOf(s.subject) !== 'this') {
+        issue(
+          out,
+          `${path}.subject`,
+          'grantKeywordsOfCards is the ability of the permanent itself ("this")',
+        );
+      }
+      if (s.from === undefined || s.from === null || typeof s.from !== 'object') {
+        issue(out, `${path}.from`, 'grantKeywordsOfCards names the cards: a filter');
+      } else {
+        checkDescribing(s.from, `${path}.from`, out);
+        if (
+          filterSome(
+            s.from,
+            (f) => f.zone !== undefined || f.owner !== undefined || f.controller !== undefined,
+          )
+        ) {
+          issue(out, `${path}.from`, 'the cards are read as printed: no zone, owner or controller');
+        }
+      }
+      if (s.cards !== 'allGraveyards' && s.cards !== 'delved') {
+        issue(
+          out,
+          `${path}.cards`,
+          'grantKeywordsOfCards cards must be "allGraveyards" or "delved"',
+        );
+      }
+      if (!Array.isArray(s.keywords) || s.keywords.length === 0) {
+        issue(
+          out,
+          `${path}.keywords`,
+          'grantKeywordsOfCards needs a non-empty list of keyword kinds',
+        );
+      } else {
+        const seen = new Set<unknown>();
+        s.keywords.forEach((k, i) => {
+          if (k !== 'protection' && !GRANTABLE_KEYWORDS.includes(k)) {
+            issue(
+              out,
+              `${path}.keywords[${i}]`,
+              'grantKeywordsOfCards takes a keyword the engine can grant, or protection',
+            );
+          }
+          if (seen.has(k)) issue(out, `${path}.keywords[${i}]`, 'a keyword kind named twice');
+          seen.add(k);
+        });
+      }
+      return true;
+    }
     case 'abilitiesPayAsAnyColor':
       // Manascape Refractor (CR 609.4b): the permanent's own ability, with nothing to say besides its kind.
       return true;

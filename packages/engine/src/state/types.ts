@@ -357,6 +357,12 @@ export interface GameObject {
    */
   readonly linkedExile?: readonly ObjectId[];
   /**
+   * The cards exiled with this permanent's delve ability as it was cast (CR 702.66a, 607.2a: "a creature card with flying was exiled with this creature's delve ability"), in the order
+   * they were exiled; a card that has left exile is a new object (CR 400.7) and no longer one of them, so readers keep only those still in exile. Its own, like `linkedExile`: gone when the
+   * permanent leaves the battlefield (it is a new object then). Absent when nothing was exiled with Delve.
+   */
+  readonly delveExiled?: readonly ObjectId[];
+  /**
    * The permanent (an Aura) an effect of which put this permanent onto the battlefield with `moveToZone.putWithSource` (CR 400.7, 303.4; Animate Dead: "enchant creature put onto the
    * battlefield with this Aura"): its object id as it was, read by `ObjectFilter.putWithSource` and the `putWithThis` reference, also after that permanent has left. It is this object's own: a
    * permanent that leaves and returns is a new object with none. Absent otherwise.
@@ -977,6 +983,11 @@ export interface StackData {
    * are in exile (new objects, CR 400.7). The permanent the spell becomes has them as its `linkedExile` ("cards exiled with this creature").
    */
   readonly escapeExiled?: readonly ObjectId[];
+  /**
+   * For a spell cast with Delve (CR 702.66a): the cards the caster exiled from their graveyard to pay for it, as they are in exile (new objects, CR 400.7), in the order chosen. The permanent
+   * the spell becomes has them as its `delveExiled` ("exiled with this creature's delve ability", CR 607.2a). Absent for a spell that exiled nothing with Delve.
+   */
+  readonly delveExiled?: readonly ObjectId[];
   /**
    * For a spell whose additional cost revealed a card of the hand (`Cost` `behold` with `handOnly`, Calamity of the Titans; CR 701.20a, 608.2h): the mana value and power of the card as it
    * was revealed, which the amount `revealedCard` reads as the spell resolves. Absent for every other object.

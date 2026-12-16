@@ -386,6 +386,8 @@ describe('the dimensions', () => {
       'grantActivatedAbilitiesOfTopCard',
       // Issue 102 (Steward of the Harvest): the same for the cards exiled with the permanent.
       'grantActivatedAbilitiesOfLinkedExile',
+      // Cairn Wanderer, Soulflayer: "As long as a creature card with flying is in a graveyard, this creature has flying. The same is true for ..." (CR 613.1f, 702.66a).
+      'grantKeywordsOfCards',
       // Manascape Refractor: "You may spend mana as though it were mana of any color to pay the activation costs of ~'s abilities."
       'abilitiesPayAsAnyColor',
       'castAsThoughFlash',

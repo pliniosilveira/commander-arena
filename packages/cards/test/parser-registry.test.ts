@@ -2657,6 +2657,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.linked-exile-abilities': asIs,
   'static.self-linked-exile-abilities': asIs,
   'static.self-graveyard-abilities': asIs,
+  'static.keywords-of-graveyard-cards': asIs,
+  'static.keywords-of-delved-cards': asIs,
   'static.self-counter-exile-abilities': asIs,
   'static.self-battlefield-abilities': asIs,
   'static.self-abilities-any-color': asIs,

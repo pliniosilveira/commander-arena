@@ -384,6 +384,41 @@ export function linkedCardsOf(
 }
 
 /**
+ * Every card the permanent exiled with its Delve ability as it was cast that is still in exile and that the filter describes (CR 702.66a, 607.2a: "a creature card with flying was exiled with
+ * this creature's delve ability"), read as printed, in the order they were exiled. A card that has left exile is a new object (CR 400.7) and no longer one of them.
+ */
+export function delvedCardsOf(
+  state: GameState,
+  source: GameObject,
+  from: ObjectFilter,
+): GameObject[] {
+  const out: GameObject[] = [];
+  for (const id of source.delveExiled ?? []) {
+    const card = state.objects[id];
+    if (card?.zone !== 'exile') continue;
+    const c = copiableValues(state, card).characteristics;
+    const view: FilterSubject = {
+      types: c.types,
+      supertypes: c.supertypes,
+      subtypes: c.subtypes,
+      colors: c.colors,
+    };
+    if (
+      matchesFilterWith(
+        state,
+        card,
+        () => view,
+        { ...from, zone: 'exile' },
+        { controller: controllerOf(state, source), source: source.id },
+      )
+    ) {
+      out.push(card);
+    }
+  }
+  return out;
+}
+
+/**
  * Every card in exile, whoever owns it, that has a counter of the kind `counter` on it and that the filter describes, read as printed (CR 613.1f, 122.1): "all cards in exile with brain
  * counters on them" (Rex, Cyber-Hound), in the order the objects were put there.
  */
