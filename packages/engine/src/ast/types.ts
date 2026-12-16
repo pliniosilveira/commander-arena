@@ -4760,6 +4760,13 @@ export type Effect =
        */
       readonly carriesMoved?: true;
       /**
+       * "Exile another creature you control until ~ leaves the battlefield. When you do, distribute X +1/+1 counters among any number of target creatures, where X is the exiled creature's
+       * power" (Yannik, Scavenging Sentinel; CR 603.12, 608.2h, 113.7a, 400.7): the ability carries the ids the objects the effect before it moved had where they were (a token that ceased to
+       * exist included), which `movedFrom` names in it, as they last existed there, and what they became (`moved`, as for `carriesMoved`). The ability is created when the effect before it did something (as for any reflexive ability after one
+       * the engine can tell was done), and `divide.total` of its slot may read `powerOf` `movedFrom`, worked out as the ability goes on the stack (CR 603.3d). After an effect that moves objects.
+       */
+      readonly carriesMovedFrom?: true;
+      /**
        * "Exile the top card of your library. ... When you exile a card this way, target creature you control gets +X/+0 until end of turn, where X is that card's mana value" (Cait
        * Sith, Fortune Teller; CR 603.12, 701.13): the ability is created when the effect before it in the sequence moved a card (`moved` is not empty), not when the player merely did
        * something. Always with `carriesMoved`: the card is what `moved` names in the ability. An exile of the top card of an empty library moves nothing and creates none.
@@ -6719,6 +6726,8 @@ export type Effect =
        * "You may exile any number of non-Angel creatures you control until this creature leaves the battlefield" (Glorious Protector, CR 610.3, 608.2d): the permanents chosen as the effect
        * resolves (a `choose` selector with `anyNumber` and `optional`, among the battlefield permanents the controller controls) are exiled and return to the battlefield under their
        * owners' control when the permanent the ability belongs to leaves it, as `exile.until` does (CR 610.3a, 610.3b: if it has left already, nothing is exiled; a token is gone, CR 111.7).
+       * "Exile another creature you control until this creature leaves the battlefield" (Yannik, Scavenging Sentinel, CR 608.2d: not a target): the same with a choice of a number of
+       * permanents on the battlefield that is not `anyNumber` (one, unless `count` says more), nothing being asked when no more qualify than are needed.
        * Only with `to` `exile`, in an ability of a permanent.
        */
       readonly untilSourceLeaves?: true;
