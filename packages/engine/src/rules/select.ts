@@ -38,7 +38,7 @@ import { controllerOf } from './control';
 import { countersOfKind } from './counters-of-kind';
 import { defendingPlayerOfAbility } from './defending';
 import { derive } from './derive';
-import { keywordKindsOf } from './derive-keywords';
+import { keywordKindsOf, landwalkTypesOf } from './derive-keywords';
 import { isFaceDown } from './face-down';
 import { type FilterSubject, matchesFilterWith } from './filter-match';
 import { abilitiesHaveKeyword } from './keywords';
@@ -194,6 +194,9 @@ function describeObject(state: GameState, obj: GameObject): FilterSubject {
         get keywords() {
           return keywordKindsOf(lki.abilities);
         },
+        get landwalks() {
+          return landwalkTypesOf(lki.abilities);
+        },
         // CR 113.12: as it last was, from the abilities it had as it left.
         get noAbilities() {
           return hasNoAbilities(state, lki.object, lki.abilities);
@@ -234,6 +237,9 @@ function describeObject(state: GameState, obj: GameObject): FilterSubject {
     },
     get keywords() {
       return keywordKindsOf(d.abilities);
+    },
+    get landwalks() {
+      return landwalkTypesOf(d.abilities);
     },
     // CR 113.12: only a filter that says "with no abilities" reads it.
     get noAbilities() {

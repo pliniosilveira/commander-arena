@@ -51,6 +51,8 @@ export interface FilterParts {
   /** "with flying" and "without flying": the keyword words, lowercase (CR 702); stage P29. */
   readonly keywords: readonly string[];
   readonly notKeywords: readonly string[];
+  /** "without flying or islandwalk": the land types of the landwalks the object lacks (CR 702.14). */
+  readonly notLandwalks: readonly string[];
   /** "with no abilities" (Ruxa, Patient Professor, CR 113.12): no rules text at all. */
   readonly noAbilities: boolean;
   /** "nonbasic": none of these supertypes (CR 205.4); stage P30. */
@@ -101,6 +103,7 @@ export const NO_PARTS: FilterParts = {
   colorless: false,
   keywords: [],
   notKeywords: [],
+  notLandwalks: [],
   noAbilities: false,
   notSupertypes: [],
   attacking: false,
@@ -308,6 +311,7 @@ export function toFilter(
     ...(p.colorless ? { colorless: true as const } : {}),
     ...(p.keywords.length > 0 ? { keywords: p.keywords } : {}),
     ...(p.notKeywords.length > 0 ? { notKeywords: p.notKeywords } : {}),
+    ...(p.notLandwalks.length > 0 ? { notLandwalks: p.notLandwalks } : {}),
     ...(p.noAbilities ? { noAbilities: true as const } : {}),
     ...(p.notSupertypes.length > 0 ? { notSupertypes: p.notSupertypes } : {}),
     ...(p.attacking ? { attacking: true as const } : {}),
@@ -664,6 +668,8 @@ export interface KeywordSuffix {
   readonly has: boolean;
   /** The keyword as `SIMPLE_KEYWORDS` spells it ("first strike"). */
   readonly keyword: string;
+  /** "without flying or islandwalk" (Stormtide Leviathan, CR 702.14): the land type of a landwalk the object also lacks. Read only by `KEYWORD_OR_LANDWALK_SUFFIX`. */
+  readonly notLandwalks?: readonly string[];
 }
 
 /**
@@ -680,6 +686,34 @@ export const KEYWORD_SUFFIX: Parser<KeywordSuffix> = (ctx, pos) => {
     if (r.ok) {
       const has = (r.value[1] ?? '').toLowerCase() === 'with';
       return { ok: true, value: { has, keyword: word }, pos: r.pos };
+    }
+  }
+  return fail(ctx, pos);
+};
+
+/**
+ * " without flying or islandwalk" (Stormtide Leviathan, CR 702.14a, 702.14e): a keyword the engine can grant and the landwalk of a basic land type, both lacked. A landwalk of
+ * another land type is another ability, so each is named. Only the phrase of one noun reads it (`KEYWORD_SUFFIX` stays what it was for the other callers).
+ */
+export const KEYWORD_OR_LANDWALK_SUFFIX: Parser<KeywordSuffix> = (ctx, pos) => {
+  for (const word of GRANTABLE_KEYWORDS.map(([name]) => name)) {
+    const r = pattern(
+      new RegExp(
+        ` without ${word.replace(' ', '\\s+')} or (plains|island|swamp|mountain|forest)walk${BOUNDARY}`,
+        'iu',
+      ),
+    )(ctx, pos);
+    if (r.ok) {
+      const land = (r.value[1] ?? '').toLowerCase();
+      return {
+        ok: true,
+        value: {
+          has: false,
+          keyword: word,
+          notLandwalks: [land.charAt(0).toUpperCase() + land.slice(1)],
+        },
+        pos: r.pos,
+      };
     }
   }
   return fail(ctx, pos);
@@ -798,7 +832,10 @@ export function permanentPhrase(
         : { ok: true as const, value: false, pos: compared.pos };
     if (!manaValueX.ok) return manaValueX;
     // "creatures you control with flying", "creatures with flying you control" (stage P29).
-    const keyword = optional(quiet(KEYWORD_SUFFIX), undefined)(ctx, manaValueX.pos);
+    const keyword = optional(quiet(choice(KEYWORD_OR_LANDWALK_SUFFIX, KEYWORD_SUFFIX)), undefined)(
+      ctx,
+      manaValueX.pos,
+    );
     if (!keyword.ok) return keyword;
     // "creatures you control with no abilities" (Ruxa, Patient Professor, CR 113.12).
     const noAbilities = optional(quiet(NO_ABILITIES_SUFFIX), false)(ctx, keyword.pos);
@@ -944,7 +981,10 @@ export function permanentPhrase(
         ? {}
         : keyword.has
           ? { keywords: [keyword.keyword] }
-          : { notKeywords: [keyword.keyword] }),
+          : {
+              notKeywords: [keyword.keyword],
+              ...(keyword.notLandwalks === undefined ? {} : { notLandwalks: keyword.notLandwalks }),
+            }),
     });
     const filter = toFilter('battlefield', parts, ctx.text.slice(pos, r.pos));
     return {

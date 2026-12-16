@@ -37,7 +37,12 @@ import { controllerOf } from './control';
 import { copiableValues } from './copiable';
 import { alternativeAbilitiesOf } from './derive-alt';
 import { characteristicPtOf, grantedPtSets, stillHas } from './derive-count';
-import { expandKeywords, keywordKindsOf, OFFSPRING_ABILITY } from './derive-keywords';
+import {
+  expandKeywords,
+  keywordKindsOf,
+  landwalkTypesOf,
+  OFFSPRING_ABILITY,
+} from './derive-keywords';
 import {
   applyAbilityLayer,
   applyNameEffects,
@@ -367,6 +372,7 @@ function finish(
     },
     // D-149: read only by a static ability whose subject names a keyword, with the grants it depends on.
     keywordsWith: (grants) => keywordKindsOf(applyAbilityLayer(start, grants, effects)),
+    landwalksWith: (grants) => landwalkTypesOf(applyAbilityLayer(start, grants, effects)),
     // CR 113.12 (Ruxa): read only by a static ability whose subject says "with no abilities", with the grants it depends on.
     noAbilitiesWith: (grants) =>
       hasNoAbilities(state, obj, applyAbilityLayer(start, grants, effects)),

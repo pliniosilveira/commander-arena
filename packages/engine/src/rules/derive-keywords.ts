@@ -31,6 +31,21 @@ export function keywordKindsOf(abilities: readonly Ability[]): Keyword['kind'][]
   return out;
 }
 
+/** The land types of the landwalk abilities in a list (CR 702.14a, 702.14e: landwalks of different land types are different abilities); "nonbasic" is kept as is. */
+export function landwalkTypesOf(abilities: readonly Ability[]): string[] {
+  const out: string[] = [];
+  for (const a of abilities) {
+    if (
+      a.kind === 'keyword' &&
+      a.keyword.kind === 'landwalk' &&
+      !out.includes(a.keyword.landType)
+    ) {
+      out.push(a.keyword.landType);
+    }
+  }
+  return out;
+}
+
 /** Whether the abilities list holds the keyword (read from printed abilities, before any expansion). */
 export function hasPrintedKeyword(abilities: readonly Ability[], kind: Keyword['kind']): boolean {
   return abilities.some((a) => a.kind === 'keyword' && a.keyword.kind === kind);

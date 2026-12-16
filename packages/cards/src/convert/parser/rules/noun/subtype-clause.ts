@@ -3,7 +3,7 @@
  * (the object has at least one of them) and "creature that isn't an Insect, Rat, Spider, or Squirrel" (it has none of them). The same meaning as "non-Insect" words, said as a
  * clause after the noun, as `withColorList` does for colors.
  */
-import { optional, type Parser, pattern, quiet } from '../../combinators';
+import { fail, optional, type Parser, pattern, quiet } from '../../combinators';
 import type { IrFilter } from '../../ir/types';
 import { SUBTYPE_WORD_NUMBERED } from './subtypes';
 
@@ -61,3 +61,27 @@ export function withSubtypeClause(
     };
   };
 }
+
+/**
+ * " except for A, B, and C" after a plural noun (CR 205.3m): a list of plural creature types, read as the engine's `notSubtypes`: the permanents that have none of them. Only plural words
+ * (or a type that is its own plural) of the table of creature types are read, and a type may not be named twice.
+ */
+export const EXCEPT_FOR_SUBTYPES: Parser<readonly string[]> = (ctx, pos) => {
+  const lead = quiet(pattern(/[ ]except for[ ]/u))(ctx, pos);
+  if (!lead.ok) return lead;
+  const words: string[] = [];
+  let at = lead.pos;
+  for (;;) {
+    const word = SUBTYPE_WORD_NUMBERED(ctx, at);
+    if (!word.ok || word.value.plural === false) return fail(ctx, pos);
+    words.push(word.value.subtype);
+    const next = optional(quiet(pattern(/(?:, and |, or |, | and | or )/u)), null)(ctx, word.pos);
+    if (!next.ok || next.value === null) {
+      at = word.pos;
+      break;
+    }
+    at = next.pos;
+  }
+  if (new Set(words).size !== words.length) return fail(ctx, pos);
+  return { ok: true, value: words, pos: at };
+};

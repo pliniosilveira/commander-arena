@@ -1370,6 +1370,8 @@ export interface StaticBase extends FilterSubject {
    * a static ability reads that grants a keyword to "creatures you control with flying" (CR 613.8a, 613.8b).
    */
   readonly keywordsWith: (grants: readonly StaticGrant[]) => readonly Keyword['kind'][];
+  /** The land types of the landwalk abilities the target has after layer 6 with the given grants applied: what a subject that says "without islandwalk" reads. */
+  readonly landwalksWith: (grants: readonly StaticGrant[]) => readonly string[];
   /** Whether the target has no abilities at all after layer 6 with the given grants of static abilities applied (CR 113.12): what a static ability for "creatures you control with no abilities" reads. */
   readonly noAbilitiesWith: (grants: readonly StaticGrant[]) => boolean;
   /**
@@ -1438,7 +1440,11 @@ function dependsOnKeywords(mod: Modifier): boolean {
     mod.subject.kind === 'filter' &&
     filterReads(
       mod.subject.filter,
-      (f) => f.keywords !== undefined || f.notKeywords !== undefined || f.noAbilities !== undefined,
+      (f) =>
+        f.keywords !== undefined ||
+        f.notKeywords !== undefined ||
+        f.notLandwalks !== undefined ||
+        f.noAbilities !== undefined,
     )
   );
 }
@@ -1838,7 +1844,9 @@ export function staticEffectsOn(
       const applied = apply(source, mod, {
         ...base,
         ...(pt ? base.ptWith(power, toughness, sets, grants) : {}),
-        ...(keywords ? { keywords: base.keywordsWith(grants) } : {}),
+        ...(keywords
+          ? { keywords: base.keywordsWith(grants), landwalks: base.landwalksWith(grants) }
+          : {}),
         ...(noAbilities ? { noAbilities: base.noAbilitiesWith(grants) } : {}),
       });
       if (!applied) unapplied.push(entry);
@@ -1850,11 +1858,13 @@ export function staticEffectsOn(
   // has then, whatever the order on the battlefield. Layer 7c effects commute (CR 613.4c), so the order among them does not matter.
   if (base.layer6Only !== true) {
     const keywordsNow = base.keywordsWith(grants);
+    const landwalksNow = base.landwalksWith(grants);
     for (const { source, mod, pt, noAbilities } of entriesFor(index.late, target.id)) {
       apply(source, mod, {
         ...base,
         ...(pt ? base.ptWith(power, toughness, sets, grants) : {}),
         keywords: keywordsNow,
+        landwalks: landwalksNow,
         ...(noAbilities ? { noAbilities: base.noAbilitiesWith(grants) } : {}),
       });
     }

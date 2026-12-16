@@ -143,7 +143,11 @@ export function checkStaticSubject(
       }
       if (
         !keywords &&
-        filterSome(s.filter, (f) => f.keywords !== undefined || f.notKeywords !== undefined)
+        filterSome(
+          s.filter,
+          (f) =>
+            f.keywords !== undefined || f.notKeywords !== undefined || f.notLandwalks !== undefined,
+        )
       ) {
         issue(
           out,
