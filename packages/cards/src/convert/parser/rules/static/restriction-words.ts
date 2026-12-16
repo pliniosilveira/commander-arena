@@ -229,6 +229,8 @@ export function restrictionPhrase(subject: RestrictionSubject): Parser<IrStaticE
       : []),
     // Issue 201 (Shiny Impetus, CR 701.15): "is goaded", said of the permanent an Aura is attached to.
     ...(subject === 'attached' ? [phrase('is goaded', 'goaded')] : []),
+    // CR 509.1c (Predatory Impetus): "must be blocked if able", said of the permanent an Aura is attached to; a requirement on each defending player, as for `~`.
+    ...(subject === 'attached' ? [phrase('must be blocked if able', 'mustBeBlocked')] : []),
     // Before the plain "can't be blocked", whose words are a prefix of these (stage P29, D-133, CR 509.1b).
     phrase("can['’]t be blocked by more than one creature", 'cantBeBlockedByMoreThanOne'),
     phrase(
@@ -326,4 +328,4 @@ export function restrictionEffects(subject: RestrictionSubject): Parser<readonly
 
 /** What can follow " and " to start another restriction: a lookahead, so a failure stays at " and". */
 export const AND_RESTRICTION =
-  /\sand (?=can['’]t |attacks? |doesn['’]t |is goaded|its activated abilities )|,\sand (?=can['’]t |its activated abilities )|,\s(?=can['’]t )/i;
+  /\sand (?=can['’]t |attacks? |doesn['’]t |is goaded|must be blocked if able|its activated abilities )|,\sand (?=can['’]t |its activated abilities )|,\s(?=can['’]t |must be blocked if able)/i;
