@@ -120,6 +120,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'timesPerTurn',
     // CR 107.3a, 602.2b: "X can't be 0" on an activated ability (`ActivatedAbility.xNotZero`).
     'activatedXNotZero',
+    // Prototype Portal (CR 107.3a, 202.3, 607.2a): "{X}, {T}: ... X is the mana value of that card" (`ActivatedAbility.xFromLinkedExile`).
+    'activatedXFromLinkedExile',
     // Issue 345 (CR 702.177a): "Exhaust — {cost}: ..." (`ActivatedAbility.exhaust`).
     'exhaust',
     // CR 602.2: "Only your opponents may activate this ability" (`ActivatedAbility.activator`).
@@ -3319,6 +3321,8 @@ export const ABILITY_FEATURES = [
   'timesPerTurn',
   /** "{X}{G}: ... X can't be 0." (CR 107.3a, 602.2b): `ActivatedAbility.xNotZero`. */
   'activatedXNotZero',
+  /** "{X}, {T}: ... X is the mana value of that card" (Prototype Portal, CR 107.3a, 202.3, 607.2a): `ActivatedAbility.xFromLinkedExile`, X the mana value of the card exiled with the permanent. */
+  'activatedXFromLinkedExile',
   /** "Exhaust — {cost}: ..." (CR 702.177a, issue 345): `ActivatedAbility.exhaust`, activated only once. */
   'exhaust',
   /** "Only your opponents may activate this ability" (CR 602.2): `ActivatedAbility.activator`. */
@@ -5288,6 +5292,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   oncePerTurn: true,
   timesPerTurn: true,
   activatedXNotZero: true,
+  activatedXFromLinkedExile: true,
   exhaust: true,
   activatorOpponents: true,
   manaInstead: true,

@@ -21,6 +21,7 @@ import { derive } from './derive';
 import { encoreGrantSources } from './derive-statics';
 import { discardsByTargetManaValue, holdsCardOfManaValueOf } from './discard-cost';
 import { hasSorceryTiming } from './legality';
+import { linkedExileX } from './linked-exile-x';
 import { isLoyaltyAbility, loyaltyLimitReached } from './loyalty';
 import { loyaltyAbilitiesLocked } from './loyalty-lock';
 import { legalModeSets, modalOfAbility } from './modes';
@@ -220,7 +221,11 @@ export function activationRefusal(
   const adjusted = workedOutAbility(state, seat, obj, ability);
   // CR 107.3a, 602.2b: "X can't be 0": the cost must be payable with X = 1.
   // With no "X can't be 0", X is left unasked so a cost naming X by a card's mana value (Osgir) is checked for every X.
-  const minX = ability.xNotZero === true ? 1 : undefined;
+  // CR 107.3a, 202.3, 607.2a (Prototype Portal): "X is the mana value of that card" is no choice: with no card exiled with the permanent the ability cannot be activated, and with one the
+  // cost is checked for that X alone.
+  const fixedX = ability.xFromLinkedExile === true ? linkedExileX(state, obj) : undefined;
+  if (fixedX === null) return 'No card is exiled with that permanent, so X has no value';
+  const minX = fixedX ?? (ability.xNotZero === true ? 1 : undefined);
   const manaFor: ManaFor =
     (targets, ownTargetsMet = false) =>
     (x) =>

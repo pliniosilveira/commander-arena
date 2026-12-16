@@ -174,6 +174,8 @@ function checkLinkedExile(face: CardFace, path: string, out: AstIssue[]): void {
         // Lobelia, Defender of Bag End: the permission to play a card exiled with this permanent is a mode of a modal ability.
         (readsLinkedExile(a.effect) ||
           readsLinkedExile(a.modes) ||
+          // Prototype Portal (CR 107.3a, 607.2a): the X of the cost is the mana value of the card the permanent exiled.
+          (a.kind === 'activated' && a.xFromLinkedExile === true) ||
           JSON.stringify(a.targets ?? null).includes('"exiledWithSource":true'))),
   );
   // Tibalt, Cosmic Impostor (CR 607.2a, 114.4): the emblem the face makes as it enters reads the cards the face exiled with its linked abilities.

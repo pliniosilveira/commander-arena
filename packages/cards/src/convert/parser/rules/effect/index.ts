@@ -406,6 +406,7 @@ import { PRISMARI_G1_EFFECT_RULES } from './prismari-g1';
 import { PRISMARI_G2_EFFECT_RULES } from './prismari-g2';
 import { PRISMARI_G3_EFFECT_RULES } from './prismari-g3';
 import { PRODUCED_TYPE_MANA_EFFECT_RULES } from './produced-type-mana';
+import { PROTOTYPE_PORTAL_EFFECT_RULES } from './prototype-portal';
 import { PUMP_RULES } from './pump';
 import { PUMP_TARGETS_EFFECT_RULES } from './pump-targets';
 import { PUMP_THOSE_EFFECT_RULES } from './pump-those';
@@ -2680,6 +2681,8 @@ export const EFFECT_RULES = [
   ...LANDING_PARTY_EFFECT_RULES,
   // Issue 144 (Throne of Eldraine): the two sentences that restrict mana to the chosen color.
   ...THRONE_EFFECT_RULES,
+  // Prototype Portal: "exile an artifact card from your hand", "X is the mana value of that card".
+  ...PROTOTYPE_PORTAL_EFFECT_RULES,
   // CR 106.6 (Jegantha, the Wellspring): "This mana can't be spent to pay generic mana costs."
   ...MANA_NOT_GENERIC_EFFECT_RULES,
   // D-362 (Hashaton, group 8): "Choose target creature card in your graveyard.", before `effect.choose-target` of the Vraska rules, which reads "choose target creature".

@@ -223,6 +223,11 @@ export interface LowerContext {
    * search is the engine's `search` with `optional`, asked where it comes up.
    */
   activatedBody: boolean;
+  /**
+   * True while the body of an ordinary activated ability whose cost exiles something is lowered (Osgir, the Reconstructor): "the exiled card" is then the card the cost exiled. Without
+   * such a cost it is the card the permanent exiled with its linked ability (Prototype Portal, CR 607.2a).
+   */
+  costExiles: boolean;
   /** Set when a lowering used `graveyardSource`: the ability functions from the graveyard. */
   usedGraveyardSource: boolean;
   /** Set when a lowering used the card itself in the hand ("Put this card from your hand onto the battlefield", CR 113.6b): the ability functions from the hand. */
@@ -846,6 +851,7 @@ export function newContext(
     exileSource: false,
     graveyardIt: false,
     activatedBody: false,
+    costExiles: false,
     usedGraveyardSource: false,
     usedHandSource: false,
     dieSides: null,
