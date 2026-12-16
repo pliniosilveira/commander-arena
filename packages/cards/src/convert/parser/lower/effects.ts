@@ -167,7 +167,7 @@ import { EXILE_INSTEAD_THIS_TURN_RETURN } from './exile-instead-this-turn';
 import { EXILE_ONE_PER_CARD_TYPE_LOWERINGS } from './exile-one-per-card-type';
 import { EXILE_OWN_GRAVEYARD_LOWERINGS } from './exile-own-graveyards';
 import { EXILE_OWNER_CAST_LOWERINGS } from './exile-owner-cast';
-import { EXILE_PILE_SHUFFLE_BACK } from './exile-pile-shuffle';
+import { EXILE_PILE_MANIFEST, EXILE_PILE_SHUFFLE_BACK } from './exile-pile-shuffle';
 import { EXILE_UNTIL_CAST_LOWERINGS } from './exile-until-cast';
 import { EXILE_UNTIL_COUNT_PUT } from './exile-until-count';
 import { EXILE_UNTIL_PUT_REST_BOTTOM_LOWERINGS } from './exile-until-put-rest-bottom';
@@ -4615,6 +4615,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   SPELL_GAINS_KEYWORDS,
   EXILE_ON_RESOLVE,
   TAP_FOR_EACH_OPPONENT,
+  EXILE_PILE_MANIFEST,
   EXILE_PILE_SHUFFLE_BACK,
   MAY_HAVE_PLAYER_RETURN_THEN_CHOSEN_PUT,
   CHANGE_TARGET,

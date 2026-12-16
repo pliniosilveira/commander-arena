@@ -1818,6 +1818,7 @@ describe('unmatched abilities', () => {
       'effect.control-while-remains',
       'effect.exchange-control-of-all',
       'effect.tap-for-each-opponent',
+      'effect.exile-pile-manifest',
       'effect.exile-pile-shuffle-back',
       'effect.vote',
       'effect.that-player-returns',

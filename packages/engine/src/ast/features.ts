@@ -550,6 +550,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'becomeCopyOfCard',
     // Triumph of Saint Katherine (CR 406.3, 701.24): "exile it and the top six cards of your library in a face-down pile ... shuffle that pile and put it back on top".
     'exilePileShuffleBack',
+    // Jeskai Infiltrator (CR 701.40, 701.24): "exile it and the top card of your library in a face-down pile, shuffle that pile, then manifest those cards".
+    'exilePileManifest',
     'gainLife',
     // D-201: "Target player's life total becomes N" (CR 119.5).
     'setLifeTotal',
@@ -5637,6 +5639,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   gainLife: true,
   setLifeTotal: true,
   exilePileShuffleBack: true,
+  exilePileManifest: true,
   exchangeLifeWithPt: true,
   exchangeLifeTotals: true,
   loseLife: true,

@@ -16036,6 +16036,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.count`, 'the cards of the pile are a positive whole number');
       }
       break;
+    case 'exilePileManifest':
+      // Jeskai Infiltrator (CR 701.40): the permanent the ability is on, and the top card of the controller's library.
+      if (kindOf(e.objects) !== 'this' || scope.owner !== 'ability') {
+        issue(out, `${path}.objects`, "only 'this' in an ability is exiled with the pile");
+      }
+      break;
     case 'noMaxHandSizeUntilYourNextTurn':
     case 'noMaxHandSizeForGame':
       // CR 402.2: no parameters; it is the controller's.

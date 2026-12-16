@@ -8249,6 +8249,13 @@ export type Effect =
    */
   | { readonly kind: 'exilePileShuffleBack'; readonly objects: ObjectRef; readonly count: number }
   /**
+   * "Exile it and the top card of your library in a face-down pile, shuffle that pile, then manifest those cards." (Jeskai Infiltrator; CR 406.3, 701.24, 701.40a, 701.40e): the
+   * permanent `objects` names (only `this`, while it is still on the battlefield) and the top card of the controller's library are exiled face down together, the pile is put in a
+   * random order, and the cards are manifested one at a time in that order under the controller's control. A permanent that has left the battlefield is not exiled; the top card
+   * still is. See rules/exile-pile-manifest.ts.
+   */
+  | { readonly kind: 'exilePileManifest'; readonly objects: ObjectRef }
+  /**
    * "Roll a four-sided die" (CR 706.1, D-271): the controller of the effect rolls one die of `sides` sides, a whole number from 2 up (CR 706.1a: a die has N
    * equally likely outcomes, numbered 1 to N). The natural result (CR 706.2: the engine has no modifiers of a roll) is drawn from the seeded generator of the
    * game state (`nextInt`, one draw), emitted as the `dieRolled` event and kept for the rest of the resolution of this spell or ability: the condition

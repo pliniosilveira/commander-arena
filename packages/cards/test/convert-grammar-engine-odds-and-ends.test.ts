@@ -377,3 +377,37 @@ describe('Profane Transfusion', () => {
     g.expect.invariants();
   });
 });
+
+describe('Jeskai Infiltrator', () => {
+  const card = real('Jeskai Infiltrator');
+  const build = () =>
+    scenario()
+      .define(card)
+      .seat(0)
+      .library('Serra Angel', ...LIBRARY)
+      .battlefield(card.name)
+      .seat(1)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, priority: 0 })
+      .build();
+  const hit = (g: ReturnType<typeof build>) => {
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).declareAttackers([{ attacker: card.name }]);
+    g.passAll();
+  };
+  const faceDownOf = (g: ReturnType<typeof build>, seat: number) =>
+    Object.values(g.state.objects).filter(
+      (o) => o.zone === 'battlefield' && o.controller === seat && o.faceDown !== undefined,
+    );
+
+  test('it and the top card are exiled in a pile and both come back manifested (CR 701.40a, 701.24)', () => {
+    const g = build();
+    hit(g);
+    g.passAll();
+    g.passAll();
+    expect(faceDownOf(g, 0)).toHaveLength(2);
+    expect(g.state.seats[0]?.library).toHaveLength(LIBRARY.length);
+    g.expect.pt('Jeskai Infiltrator', 2, 2);
+    g.expect.invariants();
+  });
+});

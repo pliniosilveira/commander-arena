@@ -149,6 +149,7 @@ import { runGainEscape, runGainEscapeFromManaCost } from './escape-grant';
 import { runExchangeLifeWithPt } from './exchange-life';
 import { runExileAnyNumber } from './exile-any-number';
 import { markExileOnResolve } from './exile-on-resolve';
+import { runExilePileManifest } from './exile-pile-manifest';
 import { runExilePileShuffleBack } from './exile-pile-shuffle';
 import { runExilePiles, startExilePiles } from './exile-piles';
 import { runExileRandomFromHand } from './exile-random-hand';
@@ -5703,6 +5704,9 @@ function runEffect(
 
     case 'exilePileShuffleBack':
       return runExilePileShuffleBack(state, res, effect, ctx, targets);
+
+    case 'exilePileManifest':
+      return runExilePileManifest(state, res, effect, ctx, targets);
 
     case 'clash': {
       // CR 701.30b: the controller clashes with an opponent, in stages (rules/clash.ts); who won is what `clashWon` reads.
