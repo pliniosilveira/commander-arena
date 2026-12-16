@@ -1,0 +1,17 @@
+{
+  "name": "Nimble Obstructionist",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 3,
+      "text": "When you cycle this card, counter target activated or triggered ability you don't control.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "noun.target-activated-or-triggered-ability"
+    }
+  ],
+  "reasons": [],
+  "ast": "4a7c0026"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Mercurial Chemister",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "{R}, {T}, Discard a card: ~ deals damage to target creature equal to the discarded card's mana value.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "effect.damage-count"
+    }
+  ],
+  "reasons": [],
+  "ast": "762b82ae"
+}

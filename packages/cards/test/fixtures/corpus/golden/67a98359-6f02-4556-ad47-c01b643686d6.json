@@ -1,0 +1,16 @@
+{
+  "name": "Decree of Justice",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 2,
+      "text": "When you cycle this card, you may pay {X}. If you do, create X 1/1 white Soldier creature tokens.",
+      "reason": "notRunnable",
+      "closestRule": "effect.pay-x"
+    }
+  ],
+  "reasons": [],
+  "ast": "a1c864f9"
+}

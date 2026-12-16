@@ -1,0 +1,17 @@
+{
+  "name": "Crystalline Resonance",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Whenever you cycle a card, you may have ~ become a copy of another target permanent until your next turn, except it has this ability.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "effect.become-copy"
+    }
+  ],
+  "reasons": [],
+  "ast": "866f9d4a"
+}

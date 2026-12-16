@@ -1,0 +1,17 @@
+{
+  "name": "Rooting Moloch",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "When ~ enters, exile target card with a cycling ability from your graveyard. Until the end of your next turn, you may play that card.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "noun.target-graveyard-card"
+    }
+  ],
+  "reasons": [],
+  "ast": "93c46aca"
+}

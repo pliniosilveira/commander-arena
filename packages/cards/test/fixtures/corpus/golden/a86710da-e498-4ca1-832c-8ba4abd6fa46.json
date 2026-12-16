@@ -1,0 +1,25 @@
+{
+  "name": "Spellpyre Phoenix",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "When ~ enters, you may return target instant or sorcery card with a cycling ability from your graveyard to your hand.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "noun.target-graveyard-card-shared-zone"
+    },
+    {
+      "face": 0,
+      "ability": 2,
+      "text": "At the beginning of each end step, if you cycled two or more cards this turn, return this card from your graveyard to your hand.",
+      "reason": "unrecognised",
+      "slot": "condition",
+      "closestRule": "ability.triggered"
+    }
+  ],
+  "reasons": [],
+  "ast": "25d8eaa5"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Fluctuator",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Cycling abilities you activate cost {2} less to activate.",
+      "reason": "unrecognised",
+      "slot": "cost",
+      "closestRule": "keyword.cycling"
+    }
+  ],
+  "reasons": [],
+  "ast": "c44905f3"
+}

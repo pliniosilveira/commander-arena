@@ -1,0 +1,17 @@
+{
+  "name": "Ethereal Forager",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 2,
+      "text": "Whenever ~ attacks, you may return an instant or sorcery card exiled with ~ to its owner's hand.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "noun.a-permanent"
+    }
+  ],
+  "reasons": [],
+  "ast": "e6e4dc91"
+}
