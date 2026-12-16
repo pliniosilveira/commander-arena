@@ -254,7 +254,14 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
       if (what.det !== 'a' || (what.count !== undefined && what.count.kind !== 'number')) {
         return failure(cost);
       }
-      if (many > 1 && options.ordinary !== true && options.flashback !== true) return failure(cost);
+      if (
+        many > 1 &&
+        options.ordinary !== true &&
+        options.flashback !== true &&
+        options.additional !== true
+      ) {
+        return failure(cost);
+      }
       const filter = lowerFilter(what);
       return filter.ok
         ? ok({ kind: 'sacrifice', what: filter.value, ...(many > 1 ? { count: many } : {}) })

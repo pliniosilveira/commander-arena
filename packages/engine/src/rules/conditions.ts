@@ -506,6 +506,24 @@ export function evaluateCondition(
         );
       });
     }
+    case 'sacrificedAsCostMatches': {
+      // CR 118.8, 608.2h, 113.7a (Nasty End): the permanent the cost sacrificed, as it last was on the battlefield, against the filter. A spell carries what it sacrificed on the stack, or
+      // its last-known information does once it has left; an activated ability reads what its own cost sacrificed from its resolution.
+      const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+      const sacrificed = ctx.costSacrificed ?? source?.stack?.sacrificedAsCost ?? [];
+      return sacrificed.some((id) => {
+        const named = objectOrLki(state, id);
+        return (
+          named !== null &&
+          matchesFilter(
+            state,
+            named,
+            { ...condition.filter, zone: named.zone },
+            { controller: ctx.controller, source: ctx.source },
+          )
+        );
+      });
+    }
     case 'returnedAsCostMatches': {
       // CR 602.2b, 118.3, 113.7a (Wonderscape Sage): the permanent the cost returned to its owner's hand, as it last was on the battlefield, against the filter.
       return (ctx.costReturned ?? []).some((id) => {

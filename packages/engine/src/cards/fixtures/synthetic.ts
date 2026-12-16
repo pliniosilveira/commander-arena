@@ -250,6 +250,7 @@ import { SYNTHETIC_REVEAL_PAY_LIFE_LIST } from './synthetic-reveal-pay-life';
 import { SYNTHETIC_RING_LIST } from './synthetic-ring';
 import { SYNTHETIC_ROOM_LIST } from './synthetic-rooms';
 import { SYNTHETIC_ROUT_LIST } from './synthetic-rout';
+import { SYNTHETIC_SACRIFICE_COST_COUNT_LIST } from './synthetic-sacrifice-cost-count';
 import { SYNTHETIC_SACRIFICE_MANA_LIST } from './synthetic-sacrifice-mana';
 import { SYNTHETIC_SACRIFICE_PLAYS_LIST } from './synthetic-sacrifice-plays';
 import { SYNTHETIC_SAGA_LIST } from './synthetic-sagas';
@@ -653,6 +654,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_GISA_G3_LIST,
   ...SYNTHETIC_DOD_STATICS_LIST,
   ...SYNTHETIC_SACRIFICE_MANA_LIST,
+  ...SYNTHETIC_SACRIFICE_COST_COUNT_LIST,
   ...SYNTHETIC_FEATHER_G1_LIST,
   ...SYNTHETIC_GISA_G4_LIST,
   ...SYNTHETIC_GISA_G2_LIST,

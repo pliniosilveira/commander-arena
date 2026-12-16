@@ -1058,6 +1058,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.discarded-card-matches': permanent(
     (e) => `{T}, Discard a card: Draw a card. If ${e}, you gain 1 life.`,
   ),
+  // Nasty End: the test of an instruction of a spell whose additional cost sacrificed a creature (the cost is its own line).
+  'condition.sacrificed-permanent-matches': spell(
+    (e) => `Draw a card. If ${e}, draw two cards instead.`,
+  ),
   'condition.gift-promised': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   // Issue 100 (Transcendent Dragon): the intervening "if" of an enters trigger of the permanent itself.
   'condition.was-cast': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),

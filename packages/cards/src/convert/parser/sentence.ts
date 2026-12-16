@@ -129,6 +129,8 @@ const RECURSION_LEAD_CONDITIONS = [
   'condition.that-was-token',
   // Moria Scavenger (CR 602.2b, 701.9a): "If the discarded card was a creature card, amass Orcs 1." in the body of an activated ability whose cost discards.
   'condition.discarded-card-matches',
+  // Nasty End (CR 118.8, 608.2h): "If the sacrificed creature was legendary, draw three cards instead." in the text of a spell whose additional cost sacrifices a creature.
+  'condition.sacrificed-permanent-matches',
   // D-298: "If its mana value was 3 or less, scry 1."
   'condition.its-mana-value',
   'condition.gift-promised',
