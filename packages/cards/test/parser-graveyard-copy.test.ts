@@ -98,12 +98,25 @@ describe('"you may exile a creature card from your graveyard. If you do, create 
   });
 
   test.each([
-    // Any graveyard, more than one card, a card of the hand: another statement.
+    // Any graveyard, more than one card, a card of the library: another statement.
     'At the beginning of combat on your turn, you may exile a creature card from a graveyard. If you do, create a token that’s a copy of that card, except it’s a 4/4 black Zombie.',
     'At the beginning of combat on your turn, you may exile two creature cards from your graveyard. If you do, create a token that’s a copy of that card, except it’s a 4/4 black Zombie.',
-    'At the beginning of combat on your turn, you may exile a creature card from your hand. If you do, create a token that’s a copy of that card, except it’s a 4/4 black Zombie.',
+    'At the beginning of combat on your turn, you may exile a creature card from your library. If you do, create a token that’s a copy of that card, except it’s a 4/4 black Zombie.',
   ])('is not read: %s', (text) => {
     expect(dropped(text, 'artifact').reason).toBeDefined();
+  });
+
+  test('a creature card from your hand is the same shape with a hand filter', () => {
+    const ability = readAll(
+      'At the beginning of combat on your turn, you may exile a creature card from your hand. If you do, create a token that’s a copy of that card, except it’s a 4/4 black Zombie.',
+      'artifact',
+    ).abilities;
+    const json = JSON.stringify(ability);
+    expect(json).toContain(
+      '"filter":{"zone":"hand","types":["creature"],"controller":"you"},"optional":true},"to":"exile"',
+    );
+    expect(json).toContain('{"kind":"didPrevious"}');
+    expect(json).toContain('"setPt":{"power":4,"toughness":4}');
   });
 });
 

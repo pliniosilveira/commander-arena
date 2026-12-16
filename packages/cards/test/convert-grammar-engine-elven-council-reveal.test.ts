@@ -415,3 +415,110 @@ describe('the engine runs what the grammar lowered: Gandalf', () => {
     expect(count(g, 'Serra Angel')).toBe(2);
   });
 });
+
+describe('Saheeli’s Directive: any number of artifact cards with mana value X or less', () => {
+  const DIRECTIVE = parsed(
+    'SYNTHETIC Parsed Directive',
+    'Sorcery',
+    "Reveal the top X cards of your library. You may put any number of artifact cards with mana value X or less from among them onto the battlefield. Then put all cards revealed this way that weren't put onto the battlefield into your graveyard.",
+    { manaCost: '{X}{R}{R}{R}', colors: ['R'] },
+  );
+  // An artifact with {X} in its mana cost: in a library it counts as 0 (CR 202.3b).
+  const XROD = parsed('SYNTHETIC Parsed X Rod', 'Artifact', '{T}: Add {C}.', {
+    manaCost: '{X}{X}',
+  });
+  // Each sees the other enter: "whenever another artifact enters under your control, gain 1 life" (CR 603.6a: enters-the-battlefield triggers look at the simultaneous entry).
+  const WATCHER = parsed(
+    'SYNTHETIC Parsed Watcher',
+    'Artifact',
+    'Whenever another artifact you control enters, you gain 1 life.',
+    { manaCost: '{2}' },
+  );
+
+  const game = (top: readonly string[]) => {
+    let b = scenario()
+      .define(DIRECTIVE)
+      .define(XROD)
+      .define(WATCHER)
+      .seat(0)
+      .hand(DIRECTIVE.name)
+      .pool('RRRCCCCCC');
+    for (const [i, name] of top.entries()) b = b.library(name, { label: `t${i}` });
+    return b
+      .library('Swamp')
+      .seat(1)
+      .library('Island', 'Island')
+      .at('precombatMain', { active: 0, turn: 1 })
+      .build();
+  };
+  const decision = (g: ScenarioGame) => {
+    const d = g.state.pending;
+    if (d?.kind !== 'chooseCards') throw new Error(`expected chooseCards, got ${d?.kind}`);
+    return d;
+  };
+
+  test('the real card is supported', () => {
+    const imported = real("Saheeli's Directive");
+    expect(imported.support.unparsed).toEqual([]);
+    expect(imported.support.status).toBe('supported');
+    expect(validateCard(imported.definition)).toEqual([]);
+  });
+
+  test('only artifact cards with mana value X or less are offered; the rest go to the graveyard', () => {
+    const g = game(['Sol Ring', 'Grizzly Bears', 'Plains', 'Serra Angel']);
+    g.act(0).cast(DIRECTIVE.name, { x: 4, pay: true });
+    g.passAll();
+    expect(decision(g).legal).toEqual([g.id('t0')]);
+    g.act(0).chooseCards('t0');
+    g.expect.zone('Sol Ring', 'battlefield', { seat: 0 });
+    expect(cardNames(g, 'graveyard').sort()).toEqual(
+      ['Grizzly Bears', 'Plains', 'Serra Angel', DIRECTIVE.name].sort(),
+    );
+    g.expect.invariants();
+  });
+
+  test('each artifact is measured alone: the sum of the mana values may exceed X', () => {
+    const g = game([WATCHER.name, WATCHER.name, WATCHER.name]);
+    g.act(0).cast(DIRECTIVE.name, { x: 3, pay: true });
+    g.passAll();
+    expect(decision(g).legal).toHaveLength(3);
+    g.act(0).chooseCards('t0', 't1', 't2');
+    expect(cardNames(g, 'graveyard')).toEqual([DIRECTIVE.name]);
+  });
+
+  test('an artifact with {X} in its mana cost counts X as 0 in the library', () => {
+    const g = game([XROD.name, 'Sol Ring']);
+    g.act(0).cast(DIRECTIVE.name, { x: 2, pay: true });
+    g.passAll();
+    expect(decision(g).legal).toEqual([g.id('t0'), g.id('t1')]);
+  });
+
+  test('X = 0 reveals nothing and puts nothing onto the battlefield', () => {
+    const g = game(['Sol Ring']);
+    g.act(0).cast(DIRECTIVE.name, { x: 0, pay: true });
+    g.passAll();
+    expect(cardNames(g, 'library')[0]).toBe('Sol Ring');
+    expect(cardNames(g, 'graveyard')).toEqual([DIRECTIVE.name]);
+  });
+
+  test('"any number": none chosen sends every revealed card to the graveyard', () => {
+    const g = game(['Sol Ring', 'Plains']);
+    g.act(0).cast(DIRECTIVE.name, { x: 2, pay: true });
+    g.passAll();
+    g.act(0).chooseCards();
+    expect(cardNames(g, 'graveyard').sort()).toEqual(['Plains', 'Sol Ring', DIRECTIVE.name].sort());
+  });
+
+  test('the chosen artifacts enter together: each one sees the other enter', () => {
+    const g = game([WATCHER.name, WATCHER.name]);
+    const life = g.state.seats[0]?.life ?? 0;
+    g.act(0).cast(DIRECTIVE.name, { x: 2, pay: true });
+    g.passAll();
+    g.act(0).chooseCards('t0', 't1');
+    // Entering together, each watcher sees the other: two triggers wait to be ordered (one at a time would give one).
+    expect(g.state.pending?.kind).toBe('orderTriggers');
+    g.act(0).orderTriggers(0, 1);
+    g.passAll();
+    expect(g.state.seats[0]?.life).toBe(life + 2);
+  });
+});

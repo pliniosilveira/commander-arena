@@ -5721,6 +5721,11 @@ export type Effect =
       readonly lessGeneric?: Amount;
       readonly grants?: 'storm' | 'cascade' | 'undaunted';
       /**
+       * "The next spell you cast this turn has affinity for artifacts" (Saheeli, the Gifted, CR 702.41a, 601.2f): the spell `spells` describes costs {1} less for each permanent `affinity`
+       * matches that its caster controls, counted as the cost is determined (so it is fixed before the cost is paid); it reduces generic mana only. Used up by the cast that matches.
+       */
+      readonly affinity?: ObjectFilter;
+      /**
        * "The next spell of the chosen type you cast this turn can be cast as though it had flash" (Progenitor's Icon, CR 601.3b, 702.8a): the spell `spells` describes may be cast at
        * the timing of an instant (it gets no flash keyword). `chosenType` in `spells` reads the choice of the source as this resolves (CR 607.2d); the cast that matches uses it up.
        */
@@ -15507,6 +15512,12 @@ export type Ability =
        * activated only when its cost can be paid with X = 1. The cost has an {X}.
        */
       readonly xNotZero?: true;
+      /**
+       * "{X}, {T}: Create a token that's a copy of the exiled card. X is the mana value of that card." (Prototype Portal, CR 107.3a, 107.3e, 202.3, 607.2a, 602.2b): the {X} of the cost is
+       * not announced, it is the mana value of the card the permanent exiled with its linked ability (an {X} in that card's mana cost counts as 0, CR 202.3e), and the ability can be
+       * activated only while such a card is in exile. The cost has an {X} in its mana cost, and the face has a linked ability that exiles (`validateCard`).
+       */
+      readonly xFromLinkedExile?: true;
       /**
        * "Exhaust — {10}{R}{G}: ..." (issue 345, CR 702.177a) and "Activate only once." (Stalking Leonin): "Activate only once", the whole life of the object: once this ability of this object has been activated it cannot be
        * activated again, in any turn. It is the object's own count (`GameObject.exhaustUsed`): a permanent that left and came back is a new object (CR 400.7). Counted when the

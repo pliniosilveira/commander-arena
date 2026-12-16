@@ -39,6 +39,35 @@ const REVEAL_TOP_ANY_PERMANENTS: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Reveal the top X cards of your library. You may put any number of artifact cards with mana value X or less from among them onto the battlefield. Then put all cards revealed this way
+ * that weren't put onto the battlefield into your graveyard." (Saheeli's Directive, CR 701.20a, 202.3, 107.3a): the same `lookAtTop` as Genesis Wave with the artifact cards. Each card is
+ * measured by its own mana value (an {X} in a library counts as 0, CR 202.3b) and the cards chosen enter together (one move batch).
+ */
+const REVEAL_TOP_ANY_ARTIFACTS: Lowering<IrClause, Effects> = {
+  head: 'revealTopAnyArtifacts',
+  id: 'lower.reveal-top-any-artifacts',
+  needs: ['effect:lookAtTop', 'ability:lookTakeAny', 'amount:x'],
+  lower(clause, ctx) {
+    const count = amountArg(clause, 'count', ctx);
+    if (!count.ok) return count;
+    const effect: Effect = {
+      kind: 'lookAtTop',
+      count: count.value,
+      revealAll: true,
+      take: {
+        filter: { types: ['artifact'] },
+        max: 1,
+        to: 'battlefield',
+        any: true,
+        manaValueAtMost: count.value,
+      },
+      rest: 'graveyard',
+    };
+    return { ok: true, value: [effect], rule: clause.rule };
+  },
+};
+
+/**
  * "Reveal the top X cards of your library. You may put any number of Aura cards with mana value X or less from among them onto the battlefield. Then put all cards revealed this way that
  * weren't put onto the battlefield on the bottom of your library in a random order." (Knickknack Ouphe, CR 701.20a, 202.3, 303.4f): the same `lookAtTop` with the Aura cards, the rest on
  * the bottom in a random order. An Aura that could not be attached to anything is not offered (`rules/look-take.ts`).
@@ -112,6 +141,7 @@ const OPPONENTS_REVEAL_SHARE_TYPE: Lowering<IrClause, Effects> = {
 
 export const ELVEN_COUNCIL_REVEAL_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_TOP_ANY_PERMANENTS,
+  REVEAL_TOP_ANY_ARTIFACTS,
   REVEAL_TOP_ANY_AURAS,
   OPPONENTS_REVEAL_SHARE_TYPE,
 ];

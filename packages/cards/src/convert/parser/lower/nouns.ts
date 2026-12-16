@@ -2245,6 +2245,10 @@ export function objectRefOf(
   }
   // Osgir, the Reconstructor (CR 400.7, 602.2b): "the exiled card" of an ability whose cost exiled a card from the graveyard, the engine's `moved` (`validateCard` refuses it elsewhere).
   if (noun.det === 'exiledAsCost') {
+    // Prototype Portal (CR 607.2a, 707.2): in an ability whose cost exiles nothing, "the exiled card" is the card the permanent exiled with its linked ability.
+    if (ctx.activatedBody && !ctx.costExiles) {
+      return { ok: true, value: { kind: 'linkedExile' }, rule: noun.rule };
+    }
     return (
       gate(noun, ['selector:moved']) ?? { ok: true, value: { kind: 'moved' }, rule: noun.rule }
     );
