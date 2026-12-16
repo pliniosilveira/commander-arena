@@ -42,6 +42,7 @@ import {
 import { EXILE_UNTIL_COUNT_PAIR_JOINS } from './segment-exile-until-count';
 import { FORETELL_TRIPLE_JOINS } from './segment-foretell';
 import { KEYWORD_CARDS_PAIR_JOINS } from './segment-keyword-cards';
+import { REVEAL_CHOOSE_KEYWORD_TRIPLE_JOINS } from './segment-keyword-choose';
 import { KEYWORD_COUNTERS_TRIPLE_JOINS } from './segment-keyword-counters';
 import { KEYWORD_GAIN_PAIR_JOINS } from './segment-keyword-gain';
 import {
@@ -2444,6 +2445,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       c !== undefined &&
       [
         ...KEYWORD_COUNTERS_TRIPLE_JOINS,
+        ...REVEAL_CHOOSE_KEYWORD_TRIPLE_JOINS,
         ...PEACE_OFFERING_TRIPLE_JOINS,
         ...PREVENT_REFLECT_TRIPLE_JOINS,
         ...CHOOSE_TARGET_REDIRECT_DIES_TRIPLE_JOINS,

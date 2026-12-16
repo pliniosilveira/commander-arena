@@ -8439,6 +8439,13 @@ export type Effect =
          */
         readonly kinds?: readonly ObjectFilter[];
         /**
+         * "Put one of the chosen cards onto the battlefield, the other chosen cards into your hand, and the rest into your graveyard" (Selective Adaptation, CR 608.2d, 701.20a, 401.2):
+         * with `kinds`, `to` `'battlefield'` and a `min` of 1 ("Choose from among them a card with flying, a card with first strike, and so on": a card for each kind when one can be
+         * chosen, each a different card), the cards chosen for the kinds are not all put onto the battlefield: the controller chooses one of them for it (a `chooseCards` decision of
+         * purpose `lookTake`, asked only when more than one card was chosen) and the other chosen cards go into the hand. What is not chosen goes where `rest` says. `true` only.
+         */
+        readonly otherChosenToHand?: true;
+        /**
          * "You may put any number of permanent cards with mana value X or less from among them onto the battlefield" (Genesis Wave, CR 701.20, 608.2c, 202.3): the player may take any
          * number of the cards that match, up to every card looked at, whose number is not known until the effect runs (`count` may be X); `max` is 1 and unread. Only with `revealAll` and
          * `to: 'battlefield'` or `'hand'` (Dihada), with no `all`, `min`, `totalManaValue`, `hidden` or `elseAnyToHand`.

@@ -6538,6 +6538,8 @@ function runEffect(
             ...(effect.take.kinds === undefined
               ? {}
               : { kinds: effect.take.kinds, kindAt: 0, picked: [] as ObjectId[] }),
+            // Selective Adaptation (CR 608.2d): "put one of the chosen cards onto the battlefield, the other chosen cards into your hand".
+            ...(effect.take.otherChosenToHand === true ? { otherChosenToHand: true as const } : {}),
             // CR 701.20a (D-396): "Reveal the top five cards of your library" shows every one of them.
             ...(effect.revealAll === true ? { revealAll: true as const } : {}),
             ...(effect.movedIsRest === true ? { movedIsRest: true as const } : {}),

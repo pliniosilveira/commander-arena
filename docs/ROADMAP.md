@@ -145,6 +145,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - **Color chosen as it becomes attached.** Sanctuary Blade asks only when an attach effect (equip, `attach`, `attachChosen`) moves it; one put onto the battlefield attached asks nothing and keeps its last color.
 - **Keywords of graveyard cards.** Cairn Wanderer and Soulflayer (`grantKeywordsOfCards`) read the keyword abilities the cards print: a keyword another effect gave a card in a graveyard or in exile is not counted.
 - **Hexproof variants of Kathril.** A creature card with hexproof from [quality] gives no counter (no such keyword is built); the ruling of 2020-06-23 that one counter is put for each hexproof variant is not.
+- **Hexproof variants of Selective Adaptation.** A card with hexproof from [quality] is not "a card with hexproof" (no such keyword is built); a card with only that variant is never chosen for hexproof.
 - **Exiler record.** `exiledBy` is set by an effect's exile only (not by a cost, a rule, an Adventure or foretell), so `playFromExiledByYou` (Haldan) does not cover cards exiled those ways.
 - **Lose-control trigger.** "When you lose control of ~" fires on a control change on the battlefield only (unverified: no CR text). The AI picks the first opponent for the hand-over.
 - **Sneak on a creature.** Sneak is built for instants and sorceries only; `validateCard` refuses it on a creature spell (the attack target of a sneaked creature is not built).
