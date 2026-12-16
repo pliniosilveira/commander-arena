@@ -232,7 +232,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Sarkhan the Masterless and Sparkshaper Visionary: a planeswalker that becomes a creature keeps its planeswalker subtypes besides the creature types given.
 - The Mimeoplasm: a token that is a copy of it enters as itself and exiles nothing; a commander it exiles from a graveyard is not offered the command zone.
 - Cipher: a spell cast with flashback, jump-start, aftermath, harmonize or rebound is put where those say and not encoded; the encoded card is not shown on its creature.
-- A permanent that a group's "lose all abilities" strikes still applies its own static control effect ("The monarch controls enchanted creature"); that file cannot read groups without an import cycle.
+- A static control effect ("The monarch/You control enchanted creature") still applies when a group's "lose all abilities" strikes its Aura; an Aura under another such Aura reads its controller without it.
 - A group's "lose all abilities" reads types and colors from the copiable values (layer 1): a layer 4 or 5 effect that changes them is not seen. "Choose a nonland card name" accepts any name, land or not, typed.
 - The AI's block heuristics read only the menace keyword as a minimum of blockers; an attacker that "can't be blocked except by three or more creatures" is judged by the decision's `minBlockers` alone.
 - "Whenever one or more creatures you control deal combat damage to one or more players this turn" (`delayedCombatDamageBatchTurn`) triggers once for each player damaged, not once for the event; harmless for "you become the monarch".
