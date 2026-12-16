@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { SavedDeck } from '../import/types';
 import type { CommanderLook } from '../precons';
 import {
-  commanderNameOf,
+  commanderNamesOf,
   type DeckChoice,
   deckChoices,
   loadDisabledPrecons,
@@ -62,7 +62,7 @@ export function useDeckChoices(): DeckChoices {
   useEffect(() => {
     const client = env?.client;
     if (client === undefined) return;
-    const names = [...new Set(stored.saved.map((d) => commanderNameOf(d.text)))].filter(
+    const names = [...new Set(stored.saved.flatMap((d) => commanderNamesOf(d.text)))].filter(
       (n) => n !== '',
     );
     if (names.length === 0) return;
