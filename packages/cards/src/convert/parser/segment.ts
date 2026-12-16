@@ -1511,6 +1511,12 @@ const MAY_PUT_ANY_PERMANENTS_X =
 const THEN_PUT_REST_GRAVEYARD =
   /^then put all cards revealed this way that weren['’]t put onto the battlefield into your graveyard\.$/i;
 /**
+ * "Reveal the top X cards of your library. You may put any number of artifact cards with mana value X or less from among them onto the battlefield. Then put all cards revealed this way that
+ * weren't put onto the battlefield into your graveyard." (CR 701.20a): the second sentence of `effect.reveal-any-artifacts-x`; the third is `THEN_PUT_REST_GRAVEYARD`.
+ */
+const MAY_PUT_ANY_ARTIFACTS_X =
+  /^you may put any number of artifact cards with mana value X or less from among them onto the battlefield\.$/i;
+/**
  * "Reveal the top X cards of your library. You may put any number of Aura cards with mana value X or less from among them onto the battlefield. Then put all cards revealed this way that
  * weren't put onto the battlefield on the bottom of your library in a random order." (Knickknack Ouphe, CR 701.20a): three sentences that are one instruction, kept together for
  * `effect.reveal-any-auras-x`. Only all three in a row.
@@ -2258,7 +2264,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       a !== undefined &&
       c !== undefined &&
       said(a, REVEAL_THE_TOP) &&
-      said(b, MAY_PUT_ANY_PERMANENTS_X) &&
+      (said(b, MAY_PUT_ANY_PERMANENTS_X) || said(b, MAY_PUT_ANY_ARTIFACTS_X)) &&
       said(c, THEN_PUT_REST_GRAVEYARD)
     ) {
       out.push({ start: a.start, end: c.end });

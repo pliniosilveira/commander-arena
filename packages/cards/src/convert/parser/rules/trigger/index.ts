@@ -741,8 +741,8 @@ export const TRIGGER_BLOCKS = singleEvent('trigger.blocks', 'blocks', {
 
 /**
  * `trigger.blocks-a-creature`: "~ blocks a creature", "equipped creature blocks a creature" (CR 509.3b: it triggers once for each attacking creature the creature blocks, and "that
- * creature" of the effect is the one blocked; Brimaz, King of Oreskos; the engine's `blocks` with `blocksCreature`). Not read: "blocks a creature with flying" and the like, a plural
- * subject, "blocks target creature", "blocks or attacks".
+ * creature" of the effect is the one blocked; Brimaz, King of Oreskos; the engine's `blocks` with `blocksCreature`). "Blocks a creature with flying" and "without flying" (CR 702.9a)
+ * add the engine's `blockedFilter`. Not read: other keywords, a plural subject, "blocks target creature", "blocks or attacks".
  */
 export const TRIGGER_BLOCKS_A_CREATURE = defineRule<IrTrigger>({
   id: 'trigger.blocks-a-creature',
@@ -753,10 +753,13 @@ export const TRIGGER_BLOCKS_A_CREATURE = defineRule<IrTrigger>({
     '~ blocks a creature',
     'another creature you control blocks a creature',
     'equipped creature blocks a creature',
+    '~ blocks a creature with flying',
+    '~ blocks a creature without flying',
   ],
   rejects: [
     '~ blocks',
-    '~ blocks a creature with flying',
+    '~ blocks a creature with first strike',
+    '~ blocks a creature with flying or reach',
     '~ blocks target creature',
     '~ blocks a creature or attacks',
     '~ block a creature',
@@ -767,9 +770,12 @@ export const TRIGGER_BLOCKS_A_CREATURE = defineRule<IrTrigger>({
   parse: (ctx, pos) => {
     const r = sequence(
       permanentOrAttachedSubject('trigger.blocks-a-creature'),
-      pattern(/ blocks a creature(?![\p{L}\p{N}])(?! (?:with|or|and))/iu),
+      pattern(
+        /(?: blocks a creature(?![\p{L}\p{N}])(?! (?:with|without|or|and)))| blocks a creature (?:with|without) flying(?![\p{L}\p{N}])(?! or)/iu,
+      ),
     )(ctx, pos);
     if (!r.ok) return r;
+    const flying = /(with|without) flying$/iu.exec(r.value[1][0]);
     return {
       ok: true,
       value: {
@@ -777,6 +783,14 @@ export const TRIGGER_BLOCKS_A_CREATURE = defineRule<IrTrigger>({
           subject: r.value[0],
         }),
         blocksCreature: true,
+        ...(flying === null
+          ? {}
+          : {
+              blockedKeyword: {
+                keyword: 'flying' as const,
+                without: flying[1]?.toLowerCase() === 'without',
+              },
+            }),
       },
       pos: r.pos,
     };

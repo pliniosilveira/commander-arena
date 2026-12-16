@@ -482,6 +482,7 @@ export function checkDragonsEffect(
       if (
         e.lessGeneric === undefined &&
         e.grants === undefined &&
+        e.affinity === undefined &&
         e.flash !== true &&
         e.uncounterable !== true
       ) {
@@ -493,6 +494,17 @@ export function checkDragonsEffect(
       }
       if (e.lessGeneric !== undefined)
         checkAmount(e.lessGeneric, `${path}.lessGeneric`, scope, out);
+      if (e.affinity !== undefined) {
+        // CR 702.41a: what the caster controls on the battlefield, counted as the cost is determined (the rule of the `affinity` keyword).
+        checkFilter(e.affinity as ObjectFilter, `${path}.affinity`, out);
+        if (e.affinity.controller !== undefined || e.affinity.zone !== undefined) {
+          issue(
+            out,
+            `${path}.affinity`,
+            'affinity counts what the caster controls: no controller or zone',
+          );
+        }
+      }
       if (
         e.grants !== undefined &&
         e.grants !== 'storm' &&

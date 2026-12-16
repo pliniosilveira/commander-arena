@@ -330,6 +330,12 @@ export function restrictionEffects(subject: RestrictionSubject): Parser<readonly
   return choice(both, single);
 }
 
+/**
+ * Varchild, Betrayer of Kjeldor (CR 508.1a, 509.1a): a group restricted twice, "Survivors your opponents control can't block, and they can't attack you or planeswalkers you control.":
+ * ", and they " before the second restriction, said of a group only.
+ */
+export const AND_THEY_RESTRICTION = /,\sand they (?=can['’]t )/i;
+
 /** What can follow " and " to start another restriction: a lookahead, so a failure stays at " and". */
 export const AND_RESTRICTION =
   /\sand (?=can['’]t |attacks? |doesn['’]t |is goaded|must be blocked if able|its activated abilities )|,\sand (?=can['’]t |its activated abilities )|,\s(?=can['’]t |must be blocked if able)/i;

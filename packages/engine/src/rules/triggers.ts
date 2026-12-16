@@ -1620,7 +1620,6 @@ function matches(
     case 'finalChapterResolves':
     case 'connives': // CR 701.50f
     case 'evolves': // CR 702.100b
-    case 'blocks':
     case 'becomesBlocked':
     case 'becomesUnblocked':
     case 'fights':
@@ -1633,6 +1632,16 @@ function matches(
       // CR 116.2b: "Whenever you turn a permanent face up": the player who took the special action is the controller of this ability.
       if (trigger.by === 'you' && occ.seat !== candidate.controller) return false;
       return matchesWhat(state, trigger.what, subject, candidate);
+    case 'blocks': {
+      // CR 509.3b: "blocks a creature with flying": the attacker blocked, as it is when it is declared a blocked creature, matches the filter.
+      if (trigger.blockedFilter !== undefined) {
+        const blocked = occ.blocked === undefined ? null : objectOrLki(state, occ.blocked);
+        if (blocked === null || !matchesFilter(state, blocked, trigger.blockedFilter, ctx)) {
+          return false;
+        }
+      }
+      return matchesWhat(state, trigger.what, subject, candidate);
+    }
     case 'becomesBlockedBy': {
       // CR 702.25a: "a creature without flanking": the blocker as it is when it is declared.
       const blocker = occ.blocker === undefined ? null : objectOrLki(state, occ.blocker);

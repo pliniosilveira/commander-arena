@@ -1901,6 +1901,24 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       if (t.kind === 'blocks' && t.blocksCreature !== undefined && t.blocksCreature !== true) {
         issue(out, `${path}.blocksCreature`, 'blocksCreature is true or left out');
       }
+      if (t.kind === 'blocks' && t.blockedFilter !== undefined) {
+        if (t.blocksCreature !== true) {
+          issue(out, `${path}.blockedFilter`, 'blockedFilter needs blocksCreature');
+        }
+        checkFilter(t.blockedFilter, `${path}.blockedFilter`, out);
+        if (
+          filterSome(
+            t.blockedFilter,
+            (f) => f.zone !== undefined || f.owner !== undefined || f.stackKind !== undefined,
+          )
+        ) {
+          issue(
+            out,
+            `${path}.blockedFilter`,
+            'the creature blocked is on the battlefield: no zone, owner or stackKind',
+          );
+        }
+      }
       if (t.kind === 'becomesTapped') checkBecomesTapped(t, path, out);
       // D-135: "enters untapped" / "enters tapped" belongs to the enters trigger.
       if (
@@ -4145,6 +4163,22 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           issue(out, `${path}.xNotZero`, 'xNotZero must be true when present');
         if (a.cost?.some((c) => c?.kind === 'mana' && c.symbols?.includes('X') === true) !== true) {
           issue(out, `${path}.xNotZero`, 'xNotZero needs a mana cost with an {X}');
+        }
+      }
+      // CR 107.3a, 202.3, 607.2a (Prototype Portal): the {X} of the cost is the mana value of the card exiled with the permanent, so there is an {X} in the mana cost to give it to, no
+      // announcement that could be zero, and an ability of the permanent that exiles the card.
+      if (a.xFromLinkedExile !== undefined) {
+        if (a.xFromLinkedExile !== true)
+          issue(out, `${path}.xFromLinkedExile`, 'xFromLinkedExile must be true when present');
+        if (a.cost?.some((c) => c?.kind === 'mana' && c.symbols?.includes('X') === true) !== true) {
+          issue(out, `${path}.xFromLinkedExile`, 'xFromLinkedExile needs a mana cost with an {X}');
+        }
+        if (a.xNotZero !== undefined) {
+          issue(
+            out,
+            `${path}.xFromLinkedExile`,
+            'xFromLinkedExile and xNotZero are two X rules: one of them',
+          );
         }
       }
       // D-425: the engine writes it as it expands an Equip keyword; card data says "equip {N}" with the keyword.
