@@ -2659,6 +2659,7 @@ describe('unmatched abilities', () => {
       'amount.for-each-still-exiled',
       'amount.for-each-aura-attached',
       'amount.for-each-chosen-color-exiled',
+      'amount.for-each-non-type-card-exiled',
       'amount.for-each-card-sharing-mana-value',
       'amount.for-each-mana-spent',
       'amount.for-each-color-spent',
