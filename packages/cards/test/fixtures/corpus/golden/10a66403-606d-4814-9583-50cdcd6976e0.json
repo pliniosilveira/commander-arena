@@ -1,0 +1,16 @@
+{
+  "name": "Bankrupt in Blood",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "As an additional cost to cast ~, sacrifice two creatures.",
+      "reason": "notRunnable",
+      "closestRule": "cost.sacrifice"
+    }
+  ],
+  "reasons": [],
+  "ast": "95c37670"
+}

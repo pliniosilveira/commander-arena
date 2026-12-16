@@ -1,0 +1,25 @@
+{
+  "name": "Ajani Unrelenting",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Whenever you activate a loyalty ability, create a 2/2 colorless Wizard Soldier creature token named Cadet.",
+      "reason": "unrecognised",
+      "slot": "trigger",
+      "closestRule": "trigger.cast"
+    },
+    {
+      "face": 0,
+      "ability": 3,
+      "text": "−3: ~ deals 4 damage to each creature except for tokens you control.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "noun.each-permanent"
+    }
+  ],
+  "reasons": [],
+  "ast": "ae8dc68c"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Nasty End",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "Draw two cards. If the sacrificed creature was legendary, draw three cards instead.",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "spell.effect"
+    }
+  ],
+  "reasons": [],
+  "ast": "4eb4f713"
+}

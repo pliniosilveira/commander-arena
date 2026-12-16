@@ -1,0 +1,25 @@
+{
+  "name": "Transmutation Font",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "{T}: Create your choice of a Blood token, a Clue token, or a Food token.",
+      "reason": "unrecognised",
+      "slot": "token",
+      "closestRule": "effect.create-token"
+    },
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "{3}, {T}, Sacrifice three artifact tokens with different names: Search your library for an artifact card, put it onto the battlefield, then shuffle. Activate only as a sorcery.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "noun.a-token"
+    }
+  ],
+  "reasons": [],
+  "ast": "f2d98cde"
+}

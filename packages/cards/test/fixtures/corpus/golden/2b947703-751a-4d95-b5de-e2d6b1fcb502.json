@@ -1,0 +1,17 @@
+{
+  "name": "Isengard Unleashed",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Damage can't be prevented this turn. If a source you control would deal damage this turn to an opponent or a permanent an opponent controls, it deals triple that damage instead.",
+      "reason": "unrecognised",
+      "slot": "replacement",
+      "closestRule": "none"
+    }
+  ],
+  "reasons": [],
+  "ast": "dadcfef9"
+}

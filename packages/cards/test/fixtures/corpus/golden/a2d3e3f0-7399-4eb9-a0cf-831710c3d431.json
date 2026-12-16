@@ -1,0 +1,16 @@
+{
+  "name": "Presumed Dead",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Until end of turn, target creature gets +2/+0 and gains \"When ~ dies, return it to the battlefield under its owner's control and suspect it.\"",
+      "reason": "notRunnable",
+      "closestRule": "effect.lead-granted-ability"
+    }
+  ],
+  "reasons": [],
+  "ast": "e081a521"
+}
