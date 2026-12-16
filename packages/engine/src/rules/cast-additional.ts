@@ -29,6 +29,7 @@ import { statOf } from './amounts';
 import { beholdCandidates } from './behold';
 import { blightCandidates } from './blight-candidates';
 import { blightChosenEvent, putBlightCounters } from './blight-effect';
+import { answerConspire, answerConspireTap, payConspire } from './cast-conspire';
 import { discardableFor, exilable, exilableFor } from './cast-cost';
 import { controllerOf } from './control';
 import { derive } from './derive';
@@ -109,7 +110,16 @@ export function answerTap(state: GameState, chosen: readonly ObjectId[], finish:
   if (state.casting?.stage !== 'tap' || state.casting.activation !== null) {
     return fail('No permanents are being tapped for a spell');
   }
+  // CR 702.78a (Conspire): the question of an instance of conspire has its own answer.
+  if (state.casting.extra?.conspireAsked === 'tap') {
+    return answerConspireTap(state, chosen, (s, e) => payDiscard(s, e, finish));
+  }
   return tapChosen({ ...state, pending: null }, [], chosen, false, finish);
+}
+
+/** The answer to "tap two creatures to pay the conspire cost?" (CR 702.78a); the caller checked it against the decision. */
+export function answerConspireChoice(state: GameState, accept: boolean, finish: Finish): Result {
+  return answerConspire(state, accept, (s, e) => payDiscard(s, e, finish));
 }
 
 /**
@@ -439,7 +449,10 @@ function payCasualty(state: GameState, events: GameEvent[], finish: Finish): Res
   if (!casting) return fail('No cast in progress');
   const left = casting.extra?.casualty ?? [];
   const [power, ...rest] = left;
-  if (power === undefined || casting.extra === undefined) return payDiscard(state, events, finish);
+  if (power === undefined || casting.extra === undefined) {
+    // CR 702.78a (Conspire): the tapping of two creatures is asked after the casualty, then the discard.
+    return payConspire(state, events, (s, e) => payDiscard(s, e, finish));
+  }
   const legal = sacrificeCandidates(state, casting.seat, casting.object, {
     types: ['creature'],
     power: { cmp: 'atLeast', value: power },

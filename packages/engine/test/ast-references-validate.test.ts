@@ -78,6 +78,8 @@ describe('amounts that read an object', () => {
       'countOf',
       'timesKicked',
       'timesSquadPaid',
+      // CR 702.140c, 730.2: the number of times a creature has mutated.
+      'timesMutated',
       // D-183: "the amount of mana spent to cast it".
       'manaSpent',
       'times',
@@ -219,6 +221,7 @@ describe('amounts that read an object', () => {
       'cardsToGraveyardThisTurn',
       'sacrificedAsCost',
       'casualtyPaid',
+      'conspirePaid',
       // D-575: the cards selected for a spell's optional hand-exile cost.
       'exiledAsCost',
       // CR 608.2h: the card a spell's additional cost revealed from the hand.

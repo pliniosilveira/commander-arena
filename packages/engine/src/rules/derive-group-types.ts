@@ -11,7 +11,7 @@
  */
 
 import type { Ability, Condition, ObjectFilter, StaticEffect, StaticSubject } from '../ast/types';
-import type { CardType, Color } from '../characteristics';
+import type { CardType, Color, Supertype } from '../characteristics';
 import { isNonCreatureSubtype, type Subtype } from '../characteristics';
 import { CREATURE_TYPES } from '../data/creature-types';
 import type { ObjectId } from '../ids';
@@ -34,6 +34,8 @@ interface NamedTypes {
   readonly types: readonly CardType[];
   /** "In addition to its other types" (CR 205.1b); false replaces the card types and the creature types (D-145, CR 205.1a). */
   readonly additive: boolean;
+  /** "Enchanted creature is legendary" (On Serra's Wings, CR 205.4a, 613.1d): supertypes added to the object's own. Left out: none. */
+  readonly supertypes?: readonly Supertype[];
 }
 interface NamedColors {
   readonly kind: 'colors';
@@ -289,6 +291,7 @@ function scan(state: GameState): Index {
             subtypes: s.subtypes ?? [],
             types: s.types ?? [],
             additive: s.additive === true,
+            ...(s.supertypes === undefined ? {} : { supertypes: s.supertypes }),
           },
           ...condition,
         });
@@ -381,6 +384,41 @@ export function linkedCardsOf(
 }
 
 /**
+ * Every card the permanent exiled with its Delve ability as it was cast that is still in exile and that the filter describes (CR 702.66a, 607.2a: "a creature card with flying was exiled with
+ * this creature's delve ability"), read as printed, in the order they were exiled. A card that has left exile is a new object (CR 400.7) and no longer one of them.
+ */
+export function delvedCardsOf(
+  state: GameState,
+  source: GameObject,
+  from: ObjectFilter,
+): GameObject[] {
+  const out: GameObject[] = [];
+  for (const id of source.delveExiled ?? []) {
+    const card = state.objects[id];
+    if (card?.zone !== 'exile') continue;
+    const c = copiableValues(state, card).characteristics;
+    const view: FilterSubject = {
+      types: c.types,
+      supertypes: c.supertypes,
+      subtypes: c.subtypes,
+      colors: c.colors,
+    };
+    if (
+      matchesFilterWith(
+        state,
+        card,
+        () => view,
+        { ...from, zone: 'exile' },
+        { controller: controllerOf(state, source), source: source.id },
+      )
+    ) {
+      out.push(card);
+    }
+  }
+  return out;
+}
+
+/**
  * Every card in exile, whoever owns it, that has a counter of the kind `counter` on it and that the filter describes, read as printed (CR 613.1f, 122.1): "all cards in exile with brain
  * counters on them" (Rex, Cyber-Hound), in the order the objects were put there.
  */
@@ -410,6 +448,35 @@ export function exiledWithCounterCardsOf(
       )
     ) {
       out.push(card);
+    }
+  }
+  return out;
+}
+
+/**
+ * Every permanent on the battlefield, whoever controls it, other than `source`, that the filter describes as it is now (its types, subtypes and colors after layers 4 and 5, CR 613.1d, as `viewOf` reads them: this file does not import `derive-view`),
+ * in battlefield order: "all lands on the battlefield" (Manascape Refractor, CR 613.1f).
+ */
+export function battlefieldPermanentsOf(
+  state: GameState,
+  source: GameObject,
+  from: ObjectFilter,
+  viewOf: (permanent: GameObject) => FilterSubject,
+): GameObject[] {
+  const out: GameObject[] = [];
+  for (const id of state.battlefield) {
+    const permanent = state.objects[id];
+    if (permanent === undefined || permanent.id === source.id) continue;
+    if (
+      matchesFilterWith(
+        state,
+        permanent,
+        () => viewOf(permanent),
+        { ...from, zone: 'battlefield' },
+        { controller: controllerOf(state, source), source: source.id },
+      )
+    ) {
+      out.push(permanent);
     }
   }
   return out;
@@ -671,6 +738,7 @@ export function groupTypeEffects(
           ...(src.what.additive ? { additive: true as const } : {}),
           ...(src.what.subtypes.length === 0 ? {} : { subtypes: src.what.subtypes }),
           ...(src.what.types.length === 0 ? {} : { types: src.what.types }),
+          ...(src.what.supertypes === undefined ? {} : { supertypes: src.what.supertypes }),
         },
       });
       continue;

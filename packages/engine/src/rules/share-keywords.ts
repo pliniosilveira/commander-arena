@@ -9,22 +9,11 @@ import type { GameEvent } from '../state/events';
 import type { ChosenTarget, GameState } from '../state/types';
 import { runContinuous } from './continuous';
 import { derive } from './derive';
+import { isPersonalKeyword } from './personal-keyword';
 import { resolveObjects, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
 
 type ShareKeywords = Extract<Effect, { kind: 'shareKeywords' }>;
-
-/** A protection that depends on a choice or a player of the permanent that has it: given to another permanent it would mean something else, so it is not shared. */
-function isPersonal(keyword: Keyword): boolean {
-  if (keyword.kind !== 'protection') return false;
-  return (
-    keyword.from === 'chosenColor' ||
-    keyword.from === 'chosenCardType' ||
-    keyword.from === 'chosenCreatureType' ||
-    keyword.from === 'chosenPlayer' ||
-    keyword.from === 'colorsNotInCommanderIdentity'
-  );
-}
 
 export function runShareKeywords(
   state: GameState,
@@ -42,7 +31,8 @@ export function runShareKeywords(
     if (obj === undefined) continue;
     for (const ability of derive(state, obj).abilities) {
       if (ability.kind !== 'keyword') continue;
-      if (!effect.keywords.includes(ability.keyword.kind) || isPersonal(ability.keyword)) continue;
+      if (!effect.keywords.includes(ability.keyword.kind) || isPersonalKeyword(ability.keyword))
+        continue;
       found.set(JSON.stringify(ability.keyword), ability.keyword);
     }
   }

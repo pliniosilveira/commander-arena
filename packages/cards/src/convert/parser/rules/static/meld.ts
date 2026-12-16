@@ -163,8 +163,8 @@ export const STATIC_OPPONENTS_CANT_CAST_DURING_COMBAT = defineRule<IrStatic>({
 /**
  * `static.players-cant-cast-more-than-one-noncreature-spell`: "Each player can't cast more than one noncreature spell each turn." (Deafening Silence; CR 101.2: "can't" beats
  * "can"; CR 604.1; CR 601.2: casting a spell). While the permanent has the ability no player (each counted on their own, whoever controls it) can cast a noncreature spell once
- * they have cast one this turn, counting the whole turn. The engine's `castLimitPerTurn` with `notOfTypes: ['creature']` and `max: 1`. Not read: another subject ("your
- * opponents", "you"), another number or kind ("more than two", "creature spells"), another time ("each combat"), "or activate abilities", no period.
+ * they have cast one this turn, counting the whole turn. The engine's `castLimitPerTurn` with `notOfTypes: ['creature']` and `max: 1`; with no "noncreature" every spell counts (Rule of Law, Archon of Emeria) and it has no card type. Not read: another subject ("your
+ * opponents", "you"), another number or kind ("more than two", "creature spells", "non-Phyrexian"), another time ("each combat"), "or activate abilities", no period.
  */
 export const STATIC_PLAYERS_CANT_CAST_MORE_THAN_ONE_NONCREATURE_SPELL = defineRule<IrStatic>({
   id: 'static.players-cant-cast-more-than-one-noncreature-spell',
@@ -178,12 +178,13 @@ export const STATIC_PLAYERS_CANT_CAST_MORE_THAN_ONE_NONCREATURE_SPELL = defineRu
   examples: [
     "Each player can't cast more than one noncreature spell each turn.",
     'Each player can’t cast more than one noncreature spell each turn.',
+    "Each player can't cast more than one spell each turn.",
   ],
   rejects: [
     "Each player can't cast more than one noncreature spell each turn",
     "Each player can't cast more than two noncreature spells each turn.",
     "Each player can't cast more than one creature spell each turn.",
-    "Each player can't cast more than one spell each turn.",
+    "Each player can't cast more than one non-Phyrexian spell each turn.",
     "Each opponent can't cast more than one noncreature spell each turn.",
     "Your opponents can't cast more than one noncreature spell each turn.",
     "You can't cast more than one noncreature spell each turn.",
@@ -192,11 +193,12 @@ export const STATIC_PLAYERS_CANT_CAST_MORE_THAN_ONE_NONCREATURE_SPELL = defineRu
     "Each player can't cast more than one noncreature spell each turn and you draw a card.",
   ],
   parse: (ctx, pos) => {
-    const r = pattern(/each player can['’]t cast more than one noncreature spell each turn\./iu)(
+    const r = pattern(/each player can['’]t cast more than one (noncreature )?spell each turn\./iu)(
       ctx,
       pos,
     );
     if (!r.ok) return r;
+    const noncreature = (r.value[1] ?? '') !== '';
     const id = 'static.players-cant-cast-more-than-one-noncreature-spell';
     const span = { start: pos, end: r.pos };
     const subject: IrNoun = {
@@ -214,7 +216,73 @@ export const STATIC_PLAYERS_CANT_CAST_MORE_THAN_ONE_NONCREATURE_SPELL = defineRu
       value: {
         kind: 'static',
         subject,
-        effects: [{ kind: 'castLimitPerTurn', notOfTypes: ['creature'], max: 1 }],
+        effects: [
+          noncreature
+            ? { kind: 'castLimitPerTurn', notOfTypes: ['creature'], max: 1 }
+            : { kind: 'castLimitPerTurn', max: 1 },
+        ],
+        span,
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
+ * `static.players-cant-cast-spells-of-the-chosen-type`: "Players can't cast spells of the chosen type." (Archon of Valor's Reach; CR 101.2: "can't" beats "can"; CR 604.1; CR 601.2:
+ * whether a spell can be cast is decided before its costs are paid; CR 607.2d: "the chosen type" is what the permanent chose as it entered, here a card type, CR 205.2a). While the
+ * permanent has the ability no player at all, its controller included, can cast a spell of that card type. The engine's `playersCantCastSpells` of `chosenCardType`; the lowering
+ * refuses it, as the engine's validator does, unless the face also chooses a card type as it enters. Not read: another subject ("your opponents", "each opponent", "you"), another
+ * description of the spells ("creature spells", "noncreature spells"), another time ("during combat", "during your turn"), "or activate abilities", no period.
+ */
+export const STATIC_PLAYERS_CANT_CAST_SPELLS_OF_THE_CHOSEN_TYPE = defineRule<IrStatic>({
+  id: 'static.players-cant-cast-spells-of-the-chosen-type',
+  family: 'static',
+  leading: ['players'],
+  cites: [
+    'CR 101.2 (The Magic Golden Rules)',
+    'CR 604.1 (Handling Static Abilities)',
+    'CR 601.2 (Casting Spells)',
+    'CR 607.2d (Linked Abilities)',
+    'CR 205.2a (Card Types)',
+  ],
+  examples: [
+    "Players can't cast spells of the chosen type.",
+    'Players can’t cast spells of the chosen type.',
+  ],
+  rejects: [
+    "Players can't cast spells of the chosen type",
+    "Players can't cast spells.",
+    "Players can't cast creature spells of the chosen type.",
+    "Your opponents can't cast spells of the chosen type.",
+    "Each opponent can't cast spells of the chosen type.",
+    "You can't cast spells of the chosen type.",
+    "Players can't cast spells of the chosen type during combat.",
+    "Players can't cast spells of the chosen type or activate abilities.",
+    "Players can't cast spells of the chosen type and you draw a card.",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/players can['’]t cast spells of the chosen type\./iu)(ctx, pos);
+    if (!r.ok) return r;
+    const id = 'static.players-cant-cast-spells-of-the-chosen-type';
+    const span = { start: pos, end: r.pos };
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'each',
+      filter: { raw: 'player' },
+      upTo: false,
+      plural: true,
+      other: false,
+      span: { start: pos, end: pos + 7 },
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [{ kind: 'playersCantCastSpells', chosenCardType: true }],
         span,
         rule: id,
       },
@@ -224,6 +292,7 @@ export const STATIC_PLAYERS_CANT_CAST_MORE_THAN_ONE_NONCREATURE_SPELL = defineRu
 });
 
 export const MELD_STATIC_RULES = [
+  STATIC_PLAYERS_CANT_CAST_SPELLS_OF_THE_CHOSEN_TYPE,
   STATIC_PLAYERS_CANT_CAST_MORE_THAN_ONE_NONCREATURE_SPELL,
   STATIC_OPPONENTS_CANT_CAST_SPELLS,
   STATIC_OPPONENTS_CANT_CAST_DURING_COMBAT,

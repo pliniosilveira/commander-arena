@@ -599,6 +599,17 @@ describe('the free cast and the look-and-take', () => {
     // The default is the hand.
     expect(lookTakeDestination(look('o404'), idx)).toBe('hand');
     expect(confirmLabel(look('o404'), ['o1'])).toBe('Put into hand');
+    // Selective Adaptation (CR 608.2d): the question of the one chosen card that enters says so in the engine's own words; a card chosen for a keyword goes into the hand.
+    expect(
+      lookTakeDestination(
+        {
+          ...look('o404'),
+          prompt:
+            'Put one of the chosen cards onto the battlefield; the other chosen cards go into your hand, the rest into your graveyard',
+        },
+        idx,
+      ),
+    ).toBe('battlefield');
   });
 });
 

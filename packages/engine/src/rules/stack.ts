@@ -279,6 +279,10 @@ export function resolveTop(input: GameState): ResolveOutcome {
       ...(obj.stack?.movedBefore === undefined || obj.stack.returnedAsCost === undefined
         ? {}
         : { lastMovedFrom: obj.stack.returnedAsCost }),
+      // CR 603.12, 608.2h (Yannik): a reflexive ability that carries what the resolution before it moved, as it last existed where it was.
+      ...(obj.stack?.movedFromBefore === undefined
+        ? {}
+        : { lastMovedFrom: obj.stack.movedFromBefore }),
       ...(obj.stack?.triggerPlayer === undefined ? {} : { triggerPlayer: obj.stack.triggerPlayer }),
       ...(obj.stack?.triggerDamage === undefined ? {} : { triggerDamage: obj.stack.triggerDamage }),
       ...(obj.stack?.triggerDamaged === undefined
@@ -1268,6 +1272,7 @@ export function answerResolutionChoice(
     head.kind !== 'populate' &&
     head.kind !== 'copySpell' &&
     head.kind !== 'moveCounters' &&
+    head.kind !== 'distributeCounters' &&
     head.kind !== 'blight' &&
     head.kind !== 'conniveNext' &&
     head.kind !== 'spare'

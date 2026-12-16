@@ -8,6 +8,7 @@ import type { GameEvent } from '../state/events';
 import { objectsInZone } from '../state/ops';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
 import { attachObject, canAttach } from './attach';
+import { attachInstructions } from './attach-as-choose';
 import { matchesFilter } from './select';
 import { done, type StepOutcome } from './step-outcome';
 
@@ -54,6 +55,9 @@ export function runChooseAttach(
         automatic: false,
       },
     ];
+    // CR 614.12 (Sanctuary Blade): one that asks a color as it becomes attached is attached by the instructions that ask it.
+    const asking = attachInstructions(state, instruction.chosen, instruction.host);
+    if (asking.some((i) => i.kind === 'chooseColor')) return done(state, events, asking);
     let attached = 0;
     for (const id of instruction.chosen) {
       const r = attachObject(next, id, instruction.host);

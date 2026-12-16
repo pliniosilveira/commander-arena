@@ -134,6 +134,7 @@ import { withSubtypeClause } from './subtype-clause';
 import { TARGET_ISNT_SUBTYPE_NOUN_RULES } from './target-isnt-subtype';
 import { THOSE_CARDS_NOUN_RULES } from './those-cards';
 import { TOTAL_MANA_VALUE_NOUN_RULES } from './total-mana-value';
+import { withTypeClause } from './type-clause';
 import { UNBOUND_B_NOUN_RULES } from './unbound-b';
 import { VAMPIRIC_BLOODLINE_F_NOUN_RULES } from './vampiric-bloodline-f';
 import { VATS_NOUN_RULES } from './vats';
@@ -481,11 +482,19 @@ export const NOUN_TARGET_SPELL = defineRule<IrNoun>({
     'target spell an opponent controls',
     'target creature spell an opponent controls',
     'target creature spell with mana value 3 or less',
+    // Dawn Charm (CR 115.1, 601.2c): a spell with a chosen target that is the player the counterspell belongs to.
+    'target spell that targets you',
+    'target creature spell that targets you',
     // Frontline Medic (CR 107.3, 202.1): a spell whose mana cost has an {X}.
     'target spell with {X} in its mana cost',
     'target creature spell with {X} in its mana cost',
   ],
   rejects: [
+    'target spell that targets you and',
+    'target spell that targets youth',
+    'target spell that targets an opponent',
+    'target spell that target you',
+    'target spells that target you',
     'target spell with {X} in its mana cost and',
     'target spell with {X} in its',
     'target spells',
@@ -525,6 +534,16 @@ export const NOUN_TARGET_SPELL = defineRule<IrNoun>({
             pos: notMine.pos,
           }
         : head0;
+      // Dawn Charm (CR 115.1, 601.2c): "that targets you", a chosen target of the spell is the player the counterspell belongs to; the engine's `targetsPlayer` of 'you', which a spell
+      // with several targets, one of them that player, also meets.
+      const aimedAtYou = pattern(/ that targets you(?![\p{L}\p{N}'’])/iu)(ctx, head.pos);
+      if (aimedAtYou.ok) {
+        return {
+          ok: true,
+          value: { ...head.value[1], targetsYou: true as const },
+          pos: aimedAtYou.pos,
+        };
+      }
       // Frontline Medic (CR 107.3): "with {X} in its mana cost", the engine's `xInManaCost` of the spell on the stack.
       const xCost = pattern(/ with \{X\} in its mana cost(?![\p{L}\p{N}])/iu)(ctx, head.pos);
       if (xCost.ok) {
@@ -1381,8 +1400,19 @@ export const NOUN_TARGET_PERMANENT = defineRule<IrNoun>({
     // You Are Already Dead (CR 120.3): a creature that has been dealt damage this turn.
     'target creature that was dealt damage this turn',
     'target creature an opponent controls that was dealt damage this turn',
+    // Bounty Agent (CR 205.2a): a bare "permanent" with the card types it has said after it.
+    "target legendary permanent that's an artifact, creature, or enchantment",
+    "target permanent that's an artifact or creature",
+    "target nonland permanent you don't control that's an enchantment",
   ],
   rejects: [
+    "target creature that's an artifact",
+    "target permanent that's a artifact or creature",
+    "target permanent that's an artifact, or creature",
+    "target permanent that's an artifact and creature",
+    "target permanent that's an artifact or artifact",
+    "target permanent that's an Elf",
+    "target permanents that's an artifact or creature",
     'target creature that was dealt damage',
     'target creature that was dealt damage this game',
     'target creatures that was dealt damage this turn',
@@ -1452,7 +1482,7 @@ export const NOUN_TARGET_PERMANENT = defineRule<IrNoun>({
         satisfy(p, (f) => f.token !== true || f.controller !== undefined);
       const base = plural
         ? withToken(permanentPhrase(true, 'all', true))
-        : withColorList(withToken(permanentPhrase(false, 'all', true)));
+        : withTypeClause(withColorList(withToken(permanentPhrase(false, 'all', true))));
       // Issue 115 (Ruins of Oran-Rief, CR 400.7): "target colorless creature that entered this turn", the permanents that entered the battlefield during this turn and are still the
       // same objects (the engine's `enteredThisTurn`, read from the turn log as the target is chosen and checked).
       return map(

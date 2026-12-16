@@ -38,6 +38,8 @@ import { characteristicPtOf, staticAmountOf } from './derive-count';
 import {
   type AnimateStatic,
   animateAppliesTo,
+  battlefieldPermanentsOf,
+  delvedCardsOf,
   exiledWithCounterCardsOf,
   graveyardCardsOf,
   linkedCardOf,
@@ -54,6 +56,7 @@ import { intrinsicManaAbilities } from './land-types';
 import { hasLostAbilities } from './lost-abilities';
 import { landLostRulesText } from './lost-abilities-core';
 import { isCommanderCardId } from './melded';
+import { isPersonalKeyword } from './personal-keyword';
 import { staticConditionHolds } from './static-conditions';
 import { subjectAffects, subjectContextOf } from './static-subject';
 import { textValuesOf } from './text-change';
@@ -73,6 +76,7 @@ type Modifier = Extract<
       | 'takeFromLinkedExile'
       | 'grantActivatedAbilitiesOfTopCard'
       | 'grantActivatedAbilitiesOfLinkedExile'
+      | 'grantKeywordsOfCards'
       | 'loseAllAbilities';
   }
 > & {
@@ -306,6 +310,18 @@ export interface LinkedExilePlaySource {
 }
 
 /**
+ * A static ability of a permanent that lets its controller play the lands and cast the noncreature spells among the cards in exile they exiled that have counters of one kind on them
+ * (`playFromExiledByYou`, Haldan, Avid Arcanist): read by `rules/exiled-by.ts`. A permanent that lost all its abilities has none (CR 613.1f).
+ */
+export interface ExiledCounterPlaySource {
+  readonly object: GameObject;
+  /** The kind of counter the exiled card has on it ("fetch"). */
+  readonly counter: string;
+  /** The mana to cast a spell with this permission may be spent as though it were mana of any color (CR 609.4b). */
+  readonly anyManaColor?: true;
+}
+
+/**
  * A static ability of a permanent that gives the cards in its controller's hand a keyword (`grantKeywordToHandCards`, issue 104, CR 702.29a, 613.1f): read by `staticEffectsOn` for a
  * card in a hand. A permanent that lost all its abilities has none (CR 613.1f).
  */
@@ -335,7 +351,8 @@ interface SpellGrantSource {
             | 'cascade'
             | 'offspring'
             | 'replicate'
-            | 'casualty';
+            | 'casualty'
+            | 'conspire';
         }
       >
     | { readonly kind: 'replicateAtManaCost' };
@@ -452,6 +469,8 @@ interface BoardIndex {
   readonly graveyardPlays: readonly GraveyardPlaySource[];
   /** Permanents with a `playFromLinkedExile` static ability, in battlefield order. */
   readonly linkedExilePlays: readonly LinkedExilePlaySource[];
+  /** Permanents with a `playFromExiledByYou` static ability, in battlefield order. */
+  readonly exiledCounterPlays: readonly ExiledCounterPlaySource[];
   /** Permanents with a `grantKeywordToHandCards` static ability, in battlefield order (issue 104). */
   readonly handGrants: readonly HandGrantSource[];
   /** Permanents with a `grantKeywordToSpells` static ability, in battlefield order (issue 145). */
@@ -494,6 +513,7 @@ function isModifier(a: Ability): a is Extract<Ability, { kind: 'static' }> & { s
       a.static.kind === 'takeFromLinkedExile' ||
       a.static.kind === 'grantActivatedAbilitiesOfTopCard' ||
       a.static.kind === 'grantActivatedAbilitiesOfLinkedExile' ||
+      a.static.kind === 'grantKeywordsOfCards' ||
       a.static.kind === 'loseAllAbilities')
   );
 }
@@ -936,6 +956,7 @@ function buildIndex(state: GameState): BoardIndex {
   const loyaltyLimits: LoyaltyLimitSource[] = [];
   const graveyardPlays: GraveyardPlaySource[] = [];
   const linkedExilePlays: LinkedExilePlaySource[] = [];
+  const exiledCounterPlays: ExiledCounterPlaySource[] = [];
   const handGrants: HandGrantSource[] = [];
   const spellGrants: SpellGrantSource[] = [];
   const flashbackGrants: FlashbackGrantSource[] = [];
@@ -1012,6 +1033,14 @@ function buildIndex(state: GameState): BoardIndex {
     }
     graveyardPlays.push(...graveyardPlaysOf(object, printed));
     for (const a of printed) {
+      // CR 604.1, 113.6 (Haldan, Avid Arcanist): works while the permanent is on the battlefield with the ability.
+      if (a.kind === 'static' && a.static.kind === 'playFromExiledByYou') {
+        exiledCounterPlays.push({
+          object,
+          counter: a.static.counter,
+          ...(a.static.anyManaColor === true ? { anyManaColor: true as const } : {}),
+        });
+      }
       if (a.kind === 'static' && a.static.kind === 'playFromLinkedExile') {
         linkedExilePlays.push({
           object,
@@ -1149,6 +1178,7 @@ function buildIndex(state: GameState): BoardIndex {
     loyaltyLimits,
     graveyardPlays,
     linkedExilePlays,
+    exiledCounterPlays,
     handGrants,
     spellGrants,
     flashbackGrants,
@@ -1245,6 +1275,11 @@ export function hasteActivationSources(state: GameState): readonly HasteActivati
 
 export function libraryCastSources(state: GameState): readonly LibraryCastSource[] {
   return indexOf(state).libraryCasts;
+}
+
+/** The permanents whose `playFromExiledByYou` static ability is on (Haldan, Avid Arcanist), in battlefield order. */
+export function exiledCounterPlaySources(state: GameState): readonly ExiledCounterPlaySource[] {
+  return indexOf(state).exiledCounterPlays;
 }
 
 /** The permanents whose static ability lets their controller play the cards they exiled with their linked ability (Evendo Brushrazer). */
@@ -1377,6 +1412,11 @@ export interface StaticBase extends FilterSubject {
    * flying" counts (CR 613.4c reads layer 6, 613.8). Left out where no count names a keyword.
    */
   readonly keywordsOf?: (other: GameObject) => readonly Keyword['kind'][];
+  /**
+   * The abilities another permanent has after layer 6 (CR 613.1f): what "has all activated abilities of all lands on the battlefield" copies (Manascape Refractor). Left out where
+   * no ability reads it.
+   */
+  readonly abilitiesOf?: (other: GameObject) => readonly Ability[];
   /**
    * Set while only layer 6 is wanted (`keywordsAfterLayer6`): the "+N/+N" static abilities (layer 7c) are not applied, which is what
    * keeps a count of keywords from reading itself.
@@ -1775,6 +1815,20 @@ export function staticEffectsOn(
       // CR 613.1f, 607.2a (issue 102): the activated and mana abilities of each card the permanent exiled with its linked ability that the filter names, given in layer 6 with the
       // permanent's timestamp (read from the cards as printed: in exile no layer but a copy effect changes them).
       // Trazyn the Infinite (CR 613.1f, 404.1): "has all activated abilities of all artifact cards in your graveyard", the cards of the controller's graveyard instead of the linked exile.
+      if (mod.onBattlefield === true) {
+        // CR 613.1f, 305.6 (Manascape Refractor): "all activated abilities of all lands on the battlefield": the activated and mana abilities each of those permanents has after layer 6 (an
+        // intrinsic mana ability of a basic land type included), given in layer 6 with the permanent's timestamp. Triggered abilities are not given (ruling 2020-04-17).
+        for (const permanent of battlefieldPermanentsOf(state, source.object, mod.from, (p) =>
+          typeViewOf(state, p),
+        )) {
+          for (const ability of base.abilitiesOf?.(permanent) ?? []) {
+            if (ability.kind === 'activated' || ability.kind === 'mana') {
+              grants.push({ ability, timestamp: source.object.timestamp });
+            }
+          }
+        }
+        return true;
+      }
       const cards =
         mod.yourGraveyard === true || mod.allGraveyards === true
           ? graveyardCardsOf(state, source.object, mod.from, mod.allGraveyards === true)
@@ -1792,6 +1846,29 @@ export function staticEffectsOn(
           if (ability.kind === 'activated' || ability.kind === 'mana') {
             grants.push({ ability, timestamp: source.object.timestamp });
           }
+        }
+      }
+    } else if (mod.kind === 'grantKeywordsOfCards') {
+      // CR 613.1f, 404.1, 702.66a, 607.2a (Cairn Wanderer, Soulflayer): each keyword of the listed kinds that a card the filter names has as printed, given in layer 6 with the permanent's
+      // timestamp; the cards are those of every graveyard, or those exiled with the permanent's Delve. Only the keyword abilities the card prints count (a creature card whose own static
+      // ability gives it the keyword has none, ruling 2014-11-24), and the abilities other effects gave the cards are not read (no loop). A landwalk or protection is taken as it is
+      // (swampwalk, protection from red): CR 702.14e, 702.16 say different variants are different abilities, and one variant found on several cards is one instance.
+      const cards =
+        mod.cards === 'delved'
+          ? delvedCardsOf(state, source.object, mod.from)
+          : graveyardCardsOf(state, source.object, mod.from, true);
+      const given = new Set<string>();
+      for (const card of cards) {
+        for (const ability of printedAbilities(state, card)) {
+          if (ability.kind !== 'keyword' || !mod.keywords.includes(ability.keyword.kind)) continue;
+          if (isPersonalKeyword(ability.keyword)) continue;
+          const key = JSON.stringify(ability.keyword);
+          if (given.has(key)) continue;
+          given.add(key);
+          grants.push({
+            ability: { kind: 'keyword', keyword: ability.keyword },
+            timestamp: source.object.timestamp,
+          });
         }
       }
     } else if (mod.kind === 'takeFromLinkedExile') {

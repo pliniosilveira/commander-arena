@@ -5,6 +5,7 @@
  */
 import type { ObjectId, SeatId } from '../ids';
 import type { GameState } from '../state/types';
+import { exiledByYouAnyColor } from './exiled-by';
 import { linkedExileAnyColor } from './linked-exile-play';
 
 export function playPermissionAnyColor(state: GameState, seat: SeatId, object: ObjectId): boolean {
@@ -18,7 +19,9 @@ export function playPermissionAnyColor(state: GameState, seat: SeatId, object: O
         e.objects.includes(object),
     ) ||
     // Share the Spoils (CR 609.4b): "they may spend mana as though it were mana of any color to cast that spell" of the linked-exile permission the card is cast with.
-    (card !== undefined && linkedExileAnyColor(state, seat, card))
+    (card !== undefined && linkedExileAnyColor(state, seat, card)) ||
+    // Haldan, Avid Arcanist (CR 609.4b): "and you may spend mana as though it were mana of any color to cast those spells" of the permission to cast the cards the player exiled with counters.
+    (card !== undefined && exiledByYouAnyColor(state, seat, card))
   );
 }
 

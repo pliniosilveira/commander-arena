@@ -649,6 +649,18 @@ export function matchesFilterWith(
   ) {
     return false;
   }
+  // CR 702.140a (Otrimi, the Ever-Playful): "creature card with mutate": a mutate cost the card lists, read from the card in any zone.
+  if (
+    filter.hasMutate === true &&
+    !(
+      obj.card !== null &&
+      definitionOf(state, obj.card).faces.some((f) =>
+        f.alternativeCosts?.some((a) => a.kind === 'mutate'),
+      )
+    )
+  ) {
+    return false;
+  }
   if (filter.notKeywords?.some((k) => d.keywords?.includes(k) === true)) return false;
   // CR 113.12 (Ruxa, Patient Professor): "with no abilities": no rules text at all, as the caller worked it out.
   if (filter.noAbilities === true && d.noAbilities !== true) return false;
@@ -777,6 +789,13 @@ export function matchesFilterWith(
       ctx.castFrom ??
       (obj.zone === 'stack' && obj.stack?.kind === 'spell' ? obj.stack.castFrom : undefined);
     if (from !== 'exile') return false;
+  }
+  // CR 601.2a, 401.1 (Melek, Izzet Paragon): "a spell you cast from your library": cast from a library, the card owned by the caster (a library is its owner's).
+  if (filter.castFromLibrary === true) {
+    const from =
+      ctx.castFrom ??
+      (obj.zone === 'stack' && obj.stack?.kind === 'spell' ? obj.stack.castFrom : undefined);
+    if (from !== 'library' || obj.owner !== controllerOf(state, obj)) return false;
   }
   // CR 601.2a, 404.1 (Emet-Selch of the Third Seat): "spells you cast from your graveyard": cast from a graveyard, the card owned by the caster (a graveyard is its owner's, CR 404.1).
   if (filter.castFromOwnGraveyard === true) {

@@ -236,6 +236,15 @@ function mentionsTimesKicked(node: unknown): boolean {
   return Object.values(record).some(mentionsTimesKicked);
 }
 
+/** True when `node` (any JSON) holds a target slot that counts the kicks (`countKicks`) anywhere inside. */
+function mentionsCountKicks(node: unknown): boolean {
+  if (Array.isArray(node)) return node.some(mentionsCountKicks);
+  if (node === null || typeof node !== 'object') return false;
+  const record = node as Record<string, unknown>;
+  if (record.countKicks !== undefined) return true;
+  return Object.values(record).some(mentionsCountKicks);
+}
+
 /**
  * Face-level rules: Flashback is on an instant or a sorcery (CR 702.34a), and the `kicked`
  * condition needs a kicker ability for the card to have been kicked (CR 702.33d): without one it
@@ -736,6 +745,19 @@ export function checkCastFace(
         path,
         'kicked withKicker names one of the two costs of the face\'s "Kicker [A] and/or [B]" (CR 702.33f)',
       );
+    }
+  }
+  // CR 702.33c, 601.2b (Comet Storm): "another target for each time this spell was kicked" counts what only a multikicker can pay more than once, in the text of the spell itself:
+  // an ability has no kicks to count, and the kicks of a modal spell are announced after its modes, so a mode does not read them.
+  if (mentionsCountKicks(abilities) || mentionsCountKicks(spell)) {
+    if (!has('multikicker')) {
+      issue(out, path, 'targets counted by the kicks need a multikicker ability (CR 702.33c)');
+    }
+    if (mentionsCountKicks(abilities)) {
+      issue(out, `${path}.abilities`, 'only the text of a spell has targets counted by its kicks');
+    }
+    if (spell?.modes !== undefined || spell?.chooseModes !== undefined) {
+      issue(out, `${path}.spell`, 'targets counted by the kicks are not run in a modal spell');
     }
   }
   // D-110: "for each time it was kicked" counts what only a multikicker can pay more than once.

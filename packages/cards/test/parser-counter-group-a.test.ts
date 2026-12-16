@@ -160,11 +160,12 @@ describe('Together Forever: "Choose target creature ... When that creature dies 
     expect(probe.status).toBe('supported');
   });
 
-  test('another consequence than the return is not read', () => {
+  // "you gain 2 life" is read since Kelsien, the Plague (a delayed ability that names no target); one that names a target of its own is still not.
+  test('a consequence that names a target of its own is not read', () => {
     expect(
       status(
         'Enchantment',
-        '{1}: Choose target creature with a counter on it. When that creature dies this turn, you gain 2 life.',
+        '{1}: Choose target creature with a counter on it. When that creature dies this turn, destroy target artifact.',
       ).status,
     ).toBe('unsupported');
   });

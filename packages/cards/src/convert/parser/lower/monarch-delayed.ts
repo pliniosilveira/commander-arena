@@ -26,6 +26,10 @@ export const THAT_CREATURE_ATTACKS_MONARCH_NEEDS: readonly FeatureRef[] = [
   'selector:target',
   'selector:triggerSubject',
 ];
+export const TARGET_CREATURE_DIES_NEEDS: readonly FeatureRef[] = [
+  'effect:delayedDies',
+  'selector:target',
+];
 export const THAT_CREATURE_DIES_NEEDS: readonly FeatureRef[] = [
   'effect:delayedDies',
   'selector:target',
@@ -113,5 +117,34 @@ export function lowerThatCreatureDies(
       interveningIf: condition.value,
       effect: body.effect,
     },
+  };
+}
+
+/**
+ * "{T}: ~ deals 1 damage to target creature you don't control. When that creature dies this turn, you get an experience counter." (Kelsien, the Plague; CR 603.7, 603.7c, 700.4, 514.2): after
+ * a target slot of one creature, a delayed triggered ability of the controller that triggers once if that creature dies before the end of the turn (the engine's `delayedDies`, about
+ * that object only). The creature need not be a legal target any more as it dies, and the ability is created only if the target was still legal as the ability resolved, as the instruction
+ * before it ran. What it does names no target of its own.
+ */
+export function lowerTargetCreatureDies(
+  sentence: IrSentence,
+  ctx: LowerContext,
+  deps: DelayedDeps,
+): Result {
+  const [slot] = ctx.targets;
+  if (
+    ctx.targets.length !== 1 ||
+    slot === undefined ||
+    slot.what.kind !== 'object' ||
+    !(slot.what.filter.types ?? []).includes('creature') ||
+    (slot.max ?? 1) !== 1 ||
+    (slot.min ?? 1) !== 1
+  ) {
+    return { failed: deps.refuse(sentence) };
+  }
+  const body = inner(sentence, ctx, deps, TARGET_CREATURE_DIES_NEEDS);
+  if ('failed' in body) return body;
+  return {
+    effect: { kind: 'delayedDies', objects: { kind: 'target', id: slot.id }, effect: body.effect },
   };
 }

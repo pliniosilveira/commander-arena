@@ -140,6 +140,8 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   // Niko Defies Destiny: "foretold card you own in exile" and "card with foretell", the engine's `ObjectFilter.foretold` and `hasForetell`.
   'selector:foretold',
   'selector:hasForetell',
+  // Enhanced Evolution deck (Otrimi, the Ever-Playful): "creature card with mutate", the engine's `ObjectFilter.hasMutate`.
+  'selector:hasMutate',
   // Midnight Hunt Commander deck (Moonsilver Key): "an artifact card with a mana ability", the engine's `ObjectFilter.hasManaAbility`.
   'selector:hasManaAbility',
   'selector:triggerPlayer',
@@ -178,6 +180,8 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:countX',
   // Crackle with Power: "each of up to X targets" in a spell, any target (`TargetSpec.countX` with `min` 0 and `anyTarget`).
   'selector:countXAnyTarget',
+  // Comet Storm: "choose any target, then choose another target for each time ~ was kicked" (`TargetSpec.countKicks`).
+  'selector:countKicks',
   'selector:greatest',
   'selector:least',
   'selector:chooseDealtCombatDamageToYou',
@@ -415,6 +419,8 @@ function lowerFilterAt(
   // CR 702.143c-d, 702.143a (Niko Defies Destiny): "foretold card", "card with foretell".
   if (filter.foretold === true) parts.push('selector:foretold');
   if (filter.hasForetell === true) parts.push('selector:hasForetell');
+  // CR 702.140a (Otrimi, the Ever-Playful): "creature card with mutate".
+  if (filter.hasMutate === true) parts.push('selector:hasMutate');
   // CR 605.1 (Moonsilver Key): "with a mana ability".
   if (filter.hasManaAbility === true) parts.push('selector:hasManaAbility');
   // D-139 (stage P31): "attacking creatures" (CR 508.1k), a number of colors (CR 105.2).
@@ -502,6 +508,11 @@ function lowerFilterAt(
   if (filter.castFromExile === true) {
     if (inner) return bad([]);
     parts.push('selector:castSpellFromExile');
+  }
+  // Melek, Izzet Paragon: "a spell you cast from your library" (CR 601.2a, 401.1), a spell on the stack.
+  if (filter.castFromLibrary === true) {
+    if (inner) return bad([]);
+    parts.push('selector:castSpellFromLibrary');
   }
   // Emet-Selch of the Third Seat: "spells you cast from your graveyard" (CR 601.2a, 404.1), a spell on the stack.
   if (filter.castFromOwnGraveyard === true) {
@@ -921,6 +932,7 @@ function lowerFilterAt(
     ...(filter.hasManaAbility === true ? { hasManaAbility: true as const } : {}),
     ...(filter.foretold === true ? { foretold: true as const } : {}),
     ...(filter.hasForetell === true ? { hasForetell: true as const } : {}),
+    ...(filter.hasMutate === true ? { hasMutate: true as const } : {}),
     // "another creature": not the source itself (CR 109.1); the noun says it, not the filter.
     ...(noun.other && !inner ? { other: true } : {}),
     // A member of an `anyOf` may leave the source out on its own ("... and other Zombies you control", stage P29).
@@ -994,6 +1006,7 @@ function lowerFilterAt(
     ...(filter.castFromHand === true ? { castFromHand: true as const } : {}),
     ...(filter.castFromGraveyard === true ? { castFromGraveyard: true as const } : {}),
     ...(filter.castFromExile === true ? { castFromExile: true as const } : {}),
+    ...(filter.castFromLibrary === true ? { castFromLibrary: true as const } : {}),
     ...(filter.castFromOwnGraveyard === true ? { castFromOwnGraveyard: true as const } : {}),
     ...(filter.castFromOwnGraveyardOrExile === true
       ? { castFromOwnGraveyardOrExile: true as const }
@@ -1313,6 +1326,31 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
       return failure(noun, []);
     }
   }
+  // Comet Storm (CR 702.33c, 601.2b-c): "choose any target, then choose another target for each time ~ was kicked" is the engine's `countKicks` of any target, in a spell's own text
+  // (the kicks of an ability are not announced for it). Nothing else about the noun may set a count.
+  if (
+    noun.countKicks === true &&
+    (ctx.owner !== 'spell' ||
+      ctx.triggeredBody ||
+      noun.det !== 'target' ||
+      noun.count !== undefined ||
+      noun.upTo === true ||
+      noun.minTargets !== undefined ||
+      anyNumberTarget ||
+      noun.perOpponent === true ||
+      noun.otherTarget === true ||
+      noun.chosenByOpponent === true ||
+      noun.upToThatMany === true ||
+      // Strength of the Tajuru: the other form of the slot is a plain creature ("choose target creature, then choose another target creature for each time ~ was kicked").
+      (noun.filter.anyTarget !== true &&
+        (noun.other ||
+          noun.filter.player !== undefined ||
+          noun.orSpell !== undefined ||
+          noun.orCard !== undefined ||
+          noun.filter.raw !== 'creature')))
+  ) {
+    return failure(noun, []);
+  }
   if (!ctx.targets.some((t) => t.id === id)) {
     let spec: TargetSpec;
     if (noun.filter.anyTarget === true) {
@@ -1337,6 +1375,10 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         if (defined !== null) defined.used = true;
         anyUpToAmount = lowered.value;
       }
+      if (noun.countKicks === true) {
+        const blocked = missingFeatures(['selector:countKicks']);
+        if (blocked.length > 0) return failure(noun, blocked);
+      }
       if (eachOfUpToX) {
         const blocked = missingFeatures(['selector:countX', 'selector:countXAnyTarget']);
         if (blocked.length > 0) return failure(noun, blocked);
@@ -1352,11 +1394,13 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
             ? {}
             : { excluding: { subtypes: noun.filter.notSubtypes } }),
         },
-        ...(eachOfUpToX
-          ? { countX: true as const, min: 0 }
-          : anyUpToAmount === undefined
-            ? boundsOf(noun)
-            : { upToAmount: anyUpToAmount }),
+        ...(noun.countKicks === true
+          ? { countKicks: true as const }
+          : eachOfUpToX
+            ? { countX: true as const, min: 0 }
+            : anyUpToAmount === undefined
+              ? boundsOf(noun)
+              : { upToAmount: anyUpToAmount }),
         ...(differentFrom === undefined ? {} : { differentFrom }),
         ...(noun.chosenByOpponent === true ? { chosenBy: 'opponent' as const } : {}),
       };
@@ -1859,6 +1903,10 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
           return failure(noun, []);
         }
       }
+      if (noun.countKicks === true) {
+        const blocked = missingFeatures(['selector:countKicks']);
+        if (blocked.length > 0) return failure(noun, blocked);
+      }
       spec = countX
         ? {
             id,
@@ -1866,63 +1914,69 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
             countX: true,
             ...(noun.upTo ? { min: 0 } : {}),
           }
-        : anyNumberTarget
-          ? {
-              id,
-              what: { kind: 'object', filter: filter.value },
-              anyNumber: true,
-              ...(totalPower === undefined ? {} : { totalPowerAtMost: totalPower }),
-              ...(totalMana === undefined ? {} : { totalManaValueAtMost: totalMana }),
-              ...(noun.differentControllers === true
-                ? { differentControllers: true as const }
-                : {}),
-              ...(noun.everyController === true ? { everyController: true as const } : {}),
-              ...(noun.equalToughness === true ? { equalToughness: true as const } : {}),
-            }
-          : noun.perOpponent === true
+        : noun.countKicks === true
+          ? { id, what: { kind: 'object', filter: filter.value }, countKicks: true as const }
+          : anyNumberTarget
             ? {
                 id,
                 what: { kind: 'object', filter: filter.value },
-                onePerOpponent: true,
-                ...(noun.perOpponentPoisonAtLeast === undefined
-                  ? {}
-                  : { opponentsWithPoisonAtLeast: noun.perOpponentPoisonAtLeast }),
+                anyNumber: true,
+                ...(totalPower === undefined ? {} : { totalPowerAtMost: totalPower }),
+                ...(totalMana === undefined ? {} : { totalManaValueAtMost: totalMana }),
+                ...(noun.differentControllers === true
+                  ? { differentControllers: true as const }
+                  : {}),
+                ...(noun.everyController === true ? { everyController: true as const } : {}),
+                ...(noun.equalToughness === true ? { equalToughness: true as const } : {}),
               }
-            : upToAmount !== undefined
-              ? { id, what: { kind: 'object', filter: filter.value }, upToAmount }
-              : noun.upToTriggerAmount === true || upToCycleX || upToMilledAmount
-                ? { id, what: { kind: 'object', filter: filter.value }, upToTriggerAmount: true }
-                : noun.upToThatMany === true
-                  ? {
-                      id,
-                      what: { kind: 'object', filter: filter.value },
-                      // Loamcrafter Faun (CR 603.12): after "discard one or more land cards", "that many" is the cards discarded.
-                      upToThatMany: ctx.thisWay === 'discarded' ? ('discarded' as const) : true,
-                    }
-                  : {
-                      id,
-                      what: { kind: 'object', filter: filter.value },
-                      ...boundsOf(noun),
-                      ...(totalManaUpTo === undefined
-                        ? {}
-                        : { totalManaValueAtMost: totalManaUpTo }),
-                      ...(noun.randomTarget === true ? { random: true as const } : {}),
-                      ...(noun.differentControllers === true
-                        ? { differentControllers: true as const }
-                        : {}),
-                      ...(noun.singleGraveyard === true ? { singleGraveyard: true as const } : {}),
-                      ...(apart === undefined ? {} : { differentFrom: apart }),
-                      ...(sameController === undefined ? {} : { sameControllerAs: sameController }),
-                      ...(noun.chosenByTriggerPlayer === true
-                        ? { chosenBy: 'triggerPlayer' as const }
-                        : {}),
-                      // "a third target creature" (CR 115.3): also none of the targets of the slots before the nearest one.
-                      ...(apart === undefined ||
-                      noun.otherTargetAll !== true ||
-                      ctx.targets.length < 2
-                        ? {}
-                        : { alsoDifferentFrom: ctx.targets.slice(0, -1).map((t) => t.id) }),
-                    };
+            : noun.perOpponent === true
+              ? {
+                  id,
+                  what: { kind: 'object', filter: filter.value },
+                  onePerOpponent: true,
+                  ...(noun.perOpponentPoisonAtLeast === undefined
+                    ? {}
+                    : { opponentsWithPoisonAtLeast: noun.perOpponentPoisonAtLeast }),
+                }
+              : upToAmount !== undefined
+                ? { id, what: { kind: 'object', filter: filter.value }, upToAmount }
+                : noun.upToTriggerAmount === true || upToCycleX || upToMilledAmount
+                  ? { id, what: { kind: 'object', filter: filter.value }, upToTriggerAmount: true }
+                  : noun.upToThatMany === true
+                    ? {
+                        id,
+                        what: { kind: 'object', filter: filter.value },
+                        // Loamcrafter Faun (CR 603.12): after "discard one or more land cards", "that many" is the cards discarded.
+                        upToThatMany: ctx.thisWay === 'discarded' ? ('discarded' as const) : true,
+                      }
+                    : {
+                        id,
+                        what: { kind: 'object', filter: filter.value },
+                        ...boundsOf(noun),
+                        ...(totalManaUpTo === undefined
+                          ? {}
+                          : { totalManaValueAtMost: totalManaUpTo }),
+                        ...(noun.randomTarget === true ? { random: true as const } : {}),
+                        ...(noun.differentControllers === true
+                          ? { differentControllers: true as const }
+                          : {}),
+                        ...(noun.singleGraveyard === true
+                          ? { singleGraveyard: true as const }
+                          : {}),
+                        ...(apart === undefined ? {} : { differentFrom: apart }),
+                        ...(sameController === undefined
+                          ? {}
+                          : { sameControllerAs: sameController }),
+                        ...(noun.chosenByTriggerPlayer === true
+                          ? { chosenBy: 'triggerPlayer' as const }
+                          : {}),
+                        // "a third target creature" (CR 115.3): also none of the targets of the slots before the nearest one.
+                        ...(apart === undefined ||
+                        noun.otherTargetAll !== true ||
+                        ctx.targets.length < 2
+                          ? {}
+                          : { alsoDifferentFrom: ctx.targets.slice(0, -1).map((t) => t.id) }),
+                      };
     }
     ctx.targets.push(spec);
   }
@@ -2068,6 +2122,19 @@ export function objectRefOf(
       gate(noun, ['selector:moved']) ?? { ok: true, value: { kind: 'moved' }, rule: noun.rule }
     );
   }
+  // Pako, Arcane Retriever (CR 608.2c, 401): "exile the top card of each player's library and put a fetch counter on each of them": the cards the exile from every library moved, the engine's
+  // `moved`, right after it (any other instruction in between moves other objects).
+  if (
+    options.moved === true &&
+    noun.det === 'anaphor' &&
+    noun.plural &&
+    noun.ref === 'moved' &&
+    ctx.lastExiledEachLibrary
+  ) {
+    return (
+      gate(noun, ['selector:moved']) ?? { ok: true, value: { kind: 'moved' }, rule: noun.rule }
+    );
+  }
   // Urge to Feed (CR 608.2c, 701.26a): "each of those Vampires" after "tap any number of untapped Vampire creatures you control": the permanents that tap tapped, the engine's `tappedThisWay`.
   if (noun.det === 'anaphor' && ctx.tappedRef !== null && noun.ref === ctx.tappedRef) {
     return (
@@ -2137,6 +2204,18 @@ export function objectRefOf(
       gate(noun, ['selector:attached']) ?? {
         ok: true,
         value: { kind: 'attached' },
+        rule: noun.rule,
+      }
+    );
+  }
+  // "The exiled creature" (Yannik, Scavenging Sentinel; CR 603.12, 608.2h, 113.7a): the permanent the exile before the reflexive ability chose, the engine's `movedFrom` (as it last was on
+  // the battlefield), read in an amount of that reflexive ability only.
+  if (noun.det === 'exiledCreature') {
+    if (options.movedFrom !== true || !ctx.exiledCreature) return failure(noun, []);
+    return (
+      gate(noun, ['selector:movedFrom']) ?? {
+        ok: true,
+        value: { kind: 'movedFrom' },
         rule: noun.rule,
       }
     );
@@ -2658,8 +2737,19 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
     case 'eachPlayerControlling': {
       // CR 102.1, 109.4: the players who control a battlefield permanent like the noun after "who controls"; the filter names no controller (each player is "you" in turn).
       if (noun.of === undefined) return failure(noun, []);
-      const filter = lowerFilter(noun.of);
-      if (!filter.ok) return filter;
+      // CR 201.2 (Bonder's Ornament): "a permanent named ~", the tilde the card's whole name only when the card has no shorter name for it (a text that may name either is refused).
+      let kind = noun.of;
+      let named: string | undefined;
+      if (kind.filter.namedSelf === true) {
+        if (ctx.selfName === '' || ctx.selfName !== ctx.cardName) return failure(noun, []);
+        const { namedSelf: _named, ...rest } = kind.filter;
+        kind = { ...kind, filter: rest };
+        named = ctx.selfName;
+      }
+      const lowered = lowerFilter(kind);
+      if (!lowered.ok) return lowered;
+      const filter =
+        named === undefined ? lowered : { ...lowered, value: { ...lowered.value, named } };
       if (filter.value.controller !== undefined || filter.value.zone !== undefined) {
         return failure(noun, []);
       }
@@ -2668,6 +2758,7 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
       const blocked = gate(noun, [
         ...(need === undefined ? [] : [need]),
         ...(opponents ? (['ability:opponentsControlling'] as const) : []),
+        ...(named === undefined ? [] : (['selector:named'] as const)),
       ]);
       return (
         blocked ??

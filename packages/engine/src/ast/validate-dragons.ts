@@ -1326,6 +1326,15 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
         }
       }
       return true;
+    case 'playFromExiledByYou':
+      // CR 601.2a, 305.1, 609.4b (Haldan, Avid Arcanist): the kind of counter the exiled cards have, and the mana rider.
+      if (typeof s.counter !== 'string' || s.counter === '') {
+        issue(out, `${path}.counter`, 'counter must be the name of a kind of counter');
+      }
+      if (s.anyManaColor !== undefined && s.anyManaColor !== true) {
+        issue(out, `${path}.anyManaColor`, 'anyManaColor must be true when present');
+      }
+      return true;
     case 'playFromGraveyardOnceEachTurn':
       // CR 601.2a, 305.1 (D-232): the spells (as the card in the graveyard is) and/or the land that may be played from the graveyard, once each turn.
       if (s.cast === undefined && s.land !== true) {

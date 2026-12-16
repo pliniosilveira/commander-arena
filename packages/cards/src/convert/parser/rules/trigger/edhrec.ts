@@ -383,29 +383,44 @@ export const TRIGGER_ENCHANTED_BY_YOU_ATTACK = defineRule<IrTrigger>({
 });
 
 /**
- * `trigger.you-copy-a-spell`: "you copy a spell" (Parnesse, the Subtle Brush; CR 707.10, 603.2): the controller of the ability copies a spell, whatever put the copy on the stack. The engine's
- * `castSpell` with `copiedOnly`, about the spell that was copied. Not read: "cast or copy" (`trigger.cast-or-copy`), another player, a kind of spell, a copy of anything but a spell.
+ * `trigger.you-copy-a-spell`: "you copy a spell" and "you copy an instant spell" (Parnesse, the Subtle Brush; Kalamax, the Stormsire; CR 707.10, 603.2): the controller of the ability copies a
+ * spell, whatever put the copy on the stack, and the spell that was copied is one of the kind named. The engine's `castSpell` with `copiedOnly`, its filter the kind of spell. Not read: "cast or copy"
+ * (`trigger.cast-or-copy`), another player, plural spells, a spell of a zone ("from your graveyard"), a copy of anything but a spell.
  */
 export const TRIGGER_YOU_COPY_A_SPELL = defineRule<IrTrigger>({
   id: 'trigger.you-copy-a-spell',
   family: 'trigger',
   leading: ['you'],
   cites: ['CR 707.10 (Copying Objects)', 'CR 603.2 (Handling Triggered Abilities)'],
-  examples: ['you copy a spell'],
+  examples: [
+    'you copy a spell',
+    'you copy an instant spell',
+    'you copy an instant or sorcery spell',
+    'you copy a noncreature spell',
+  ],
   rejects: [
     'you copy a spell or',
-    'you copy an instant or sorcery spell',
+    'you copy an instant spell or',
+    'you copy an instant or sorcery spell or',
     'you cast or copy a spell',
     'an opponent copies a spell',
+    'an opponent copies an instant spell',
     'you copy spells',
+    'you copy instant spells',
     'you copy ~',
+    'you copy an instant',
+    'you copy an instant spell from your graveyard',
   ],
   parse: (ctx, pos) => {
     const id = 'trigger.you-copy-a-spell';
-    const r = sequence(youNoun(id), spanned(pattern(/ copy a spell(?![\p{L}\p{N}])/iu)))(ctx, pos);
+    const r = sequence(
+      youNoun(id),
+      literal(' copy '),
+      spanned(sequence(pattern(/an? /i), map(spellPhrase(), withoutZone))),
+    )(ctx, pos);
     if (!r.ok) return r;
-    const [actor, spell] = r.value;
-    const subject = makeNoun(id, spell.span, 'a', { raw: 'spell', types: [] });
+    const [actor, , spell] = r.value;
+    const subject = makeNoun(id, spell.span, 'a', spell.value[1]);
     return {
       ok: true,
       value: {

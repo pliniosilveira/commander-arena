@@ -61,7 +61,7 @@ describe('Crackle with Power: "five times X damage to each of up to X targets"',
   });
 
   test.each([
-    '~ deals five times X damage to each of up to two targets.',
+    '~ deals five times X damage to each of up to two targets you control.',
     '~ deals one times X damage to each of up to X targets.',
     '~ deals five times Y damage to each of up to X targets.',
   ])('near miss (SYNTHETIC): %s', NOT_READ);

@@ -149,4 +149,35 @@ export const SYNTHETIC_DIVIDE_ABILITIES_LIST: readonly CardDefinition[] = [
       },
     ],
   }),
+  // "Devour 3. When this creature enters, it deals X damage divided as you choose among up to X target creatures, where X is its power. Each of those creatures deals damage equal
+  // to its power to this creature." (the wording of a real card: the total is the power of the creature itself, read as the ability is put on the stack)
+  singleFace({
+    name: 'SYNTHETIC Divided Biter',
+    manaCost: ['5', 'G', 'G'],
+    types: ['creature'],
+    colors: ['G'],
+    colorIdentity: ['G'],
+    power: 3,
+    toughness: 3,
+    oracleText:
+      'Devour 3\nWhen this creature enters, it deals X damage divided as you choose among up to X target creatures, where X is its power. Each of those creatures deals damage equal to its power to this creature.',
+    abilities: [
+      { kind: 'keyword', keyword: { kind: 'devour', count: 3 } },
+      {
+        kind: 'triggered',
+        trigger: { kind: 'entersBattlefield', what: THIS },
+        targets: [
+          {
+            id: 't1',
+            what: { kind: 'object', filter: { types: ['creature'] } },
+            divide: { total: { kind: 'powerOf', of: THIS } },
+          },
+        ],
+        effect: {
+          kind: 'sequence',
+          effects: [DEAL, { kind: 'dealDamageFromEach', sources: T1, to: THIS, amount: 'power' }],
+        },
+      },
+    ],
+  }),
 ];

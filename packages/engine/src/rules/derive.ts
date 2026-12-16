@@ -160,6 +160,24 @@ export function keywordsAfterLayer6(state: GameState, obj: GameObject): readonly
   return hit;
 }
 
+/** The permanents whose abilities `abilitiesAfterLayer6` is reading now: one that reads itself again (two permanents that copy the abilities of each other's lands) gets none. */
+const readingAbilities = new Set<ObjectId>();
+
+/**
+ * The abilities `obj` has after layer 6 (CR 613.1f), for a static ability that copies the abilities of the permanents on the battlefield ("has all activated abilities of all lands on the
+ * battlefield", Manascape Refractor): `derive` stopped before layer 7, without the second pass that reads what other permanents give (a static ability cannot be copied this way). Two
+ * permanents that each copy the abilities of the other do not loop: the one being read already gives none of the abilities it would copy.
+ */
+function abilitiesAfterLayer6(state: GameState, obj: GameObject): readonly Ability[] {
+  if (readingAbilities.has(obj.id)) return [];
+  readingAbilities.add(obj.id);
+  try {
+    return deriveFresh(state, obj, true, false).abilities;
+  } finally {
+    readingAbilities.delete(obj.id);
+  }
+}
+
 const powerBeforeGoad = new WeakMap<GameState, WeakMap<GameObject, number | null>>();
 
 /**
@@ -286,12 +304,15 @@ function finish(
   const effects = turnLimited(state, obj, effectsOn(state, obj.id));
   // CR 205.4a, 613.1d (Cacophony Unleashed): "becomes a legendary ... creature": supertypes an effect adds, in layer 4.
   const supertypes = applySupertypes(ringed.supertypes, effects);
-  const input: DerivedBase = supertypes === ringed.supertypes ? ringed : { ...ringed, supertypes };
+  const seed: DerivedBase = supertypes === ringed.supertypes ? ringed : { ...ringed, supertypes };
   // Layers 4 and 5 (CR 613.1d, 613.1e). They come first because what static abilities affect is
   // matched against their result (a lord of Frogs affects a creature that became a Frog).
   // Changeling and Devoid (CR 702.73a, 702.114a) are characteristic-defining abilities that work in every
   // zone, so `derive` reads them from the printed (copiable) abilities of an object wherever it is.
-  const line = typeLayersOf(state, obj, input, effects);
+  const line = typeLayersOf(state, obj, seed, effects);
+  // The supertypes a static ability adds (CR 205.4a, 613.1d, On Serra's Wings) are in `line`, with the ones the effects of resolved spells added.
+  const input: DerivedBase =
+    line.supertypes === seed.supertypes ? seed : { ...seed, supertypes: line.supertypes };
   const colors = line.colors;
   // CR 208.3: a noncreature permanent has no power or toughness, even with some printed on its card.
   const creature = obj.zone !== 'battlefield' || line.types.includes('creature');
@@ -372,6 +393,8 @@ function finish(
       hasNoAbilities(state, obj, applyAbilityLayer(start, grants, effects)),
     // D-149: what a count of layer 7c reads of the other objects it counts (`keywordsAfterLayer6`).
     keywordsOf: (other) => keywordsAfterLayer6(state, other),
+    // CR 613.1f (Manascape Refractor): the abilities another permanent has after layer 6.
+    abilitiesOf: (other) => abilitiesAfterLayer6(state, other),
     layer6Only,
     skipPowerGoad,
     powerBeforeGoadOf: (other) => powerBeforeGoadOf(state, other),

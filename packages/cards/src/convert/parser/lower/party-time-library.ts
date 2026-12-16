@@ -40,6 +40,39 @@ const EXILE_ANY_NUMBER_UNTIL_LEAVES: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Exile another creature you control until ~ leaves the battlefield" (Yannik, Scavenging Sentinel; CR 608.2d, 610.3, 109.1): the engine's `moveToZone` into exile of a `choose`
+ * among the controller's permanents with `untilSourceLeaves`: one permanent, chosen as the ability resolves (nothing is asked when only one qualifies), not the permanent with the
+ * ability when the words say "another". Only in an ability of a permanent: an instant or a sorcery has no permanent to leave. What it exiled is what a reflexive ability after it reads
+ * (`lowerDoneReflexive`).
+ */
+const EXILE_PERMANENT_UNTIL_LEAVES: Lowering<IrClause, Effects> = {
+  head: 'exilePermanentUntilLeaves',
+  id: 'lower.exile-permanent-until-leaves',
+  needs: ['effect:moveToZone', 'selector:choose', 'ability:chooseExileUntilLeaves'],
+  lower(clause, ctx) {
+    const objects = arg(clause, 'objects');
+    if (objects?.kind !== 'noun' || ctx.owner !== 'ability') return failure(clause);
+    const filter = lowerFilter(objects);
+    if (!filter.ok) return filter;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'moveToZone',
+          objects: {
+            kind: 'choose',
+            filter: { ...filter.value, zone: 'battlefield', controller: 'you' },
+          },
+          to: 'exile',
+          untilSourceLeaves: true,
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "Look at the top four cards of your library. You may reveal a Cleric card, a Rogue card, a Warrior card, and/or a Wizard card from among them and put those cards into your hand.
  * Put the rest on the bottom of your library in a random order." (Harper Recruiter, CR 701.20, 401.4, 608.2d): the engine's `lookAtTop` with `take.kinds`, one card for each kind.
  */
@@ -163,6 +196,7 @@ export const PARTY_TIME_LIBRARY_LOWERINGS: readonly Lowering<IrClause, Effects>[
   balancePart('balanceCreatures', 'creatures'),
   LOOK_EXILE_CAST_ANY_TYPE,
   EXILE_ANY_NUMBER_UNTIL_LEAVES,
+  EXILE_PERMANENT_UNTIL_LEAVES,
   LOOK_TAKE_KINDS,
   LOOK_TAKE_UP_TO,
 ];

@@ -83,7 +83,10 @@ export function runReselectAttack(
   const obj = state.objects[instruction.object];
   if (attacker === undefined || obj?.zone !== 'battlefield') return done(state);
   const targets = attackTargets(state, controllerOf(state, obj)).filter(
-    (t) => instruction.among === undefined || allowedBy(state, t, instruction.among),
+    (t) =>
+      (instruction.among === undefined || allowedBy(state, t, instruction.among)) &&
+      // "Reselect which player" (Capricopian, CR 508.7): a planeswalker or a battle is not a choice.
+      (instruction.playersOnly !== true || t.kind === 'player'),
   );
   if (instruction.chosen !== null) {
     const picked = targets.find((t) => attackTargetOption(t) === instruction.chosen);

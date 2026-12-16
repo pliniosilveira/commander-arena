@@ -98,6 +98,7 @@ export function groupIdentical(triggers: readonly PendingTrigger[]): PendingTrig
       (t.sacrificedBefore === undefined ? '' : `s${t.sacrificedBefore.join(',')}#`) +
       (t.thisWayBefore === undefined ? '' : `w${JSON.stringify(t.thisWayBefore)}#`) +
       (t.movedBefore === undefined ? '' : `m${t.movedBefore.join(',')}#`) +
+      (t.movedFromBefore === undefined ? '' : `f${t.movedFromBefore.join(',')}#`) +
       (t.cards === undefined ? '' : `c${t.cards.join(',')}#`) +
       // CR 701.38a: a `votingFinished` ability reads the record of the vote that finished.
       (t.votes === undefined ? '' : `v${JSON.stringify(t.votes)}#`);
@@ -155,6 +156,7 @@ function pushTrigger(
       : { sacrificedBefore: trigger.sacrificedBefore }),
     ...(trigger.thisWayBefore === undefined ? {} : { thisWayBefore: trigger.thisWayBefore }),
     ...(trigger.movedBefore === undefined ? {} : { movedBefore: trigger.movedBefore }),
+    ...(trigger.movedFromBefore === undefined ? {} : { movedFromBefore: trigger.movedFromBefore }),
     ...(trigger.cards === undefined ? {} : { cards: trigger.cards }),
     ...(trigger.votes === undefined ? {} : { votes: trigger.votes }),
     ...(targets.length === 0 ? {} : { targets }),
@@ -277,6 +279,8 @@ function runQueue(input: GameState): PutResult {
         : { triggerAttacked: trigger.attacked }),
       // CR 603.12, 400.7j: "target creature card exiled this way" of a reflexive ability reads what the resolution that created it exiled.
       ...(trigger.movedBefore === undefined ? {} : { moved: trigger.movedBefore }),
+      // CR 603.12, 603.3d, 608.2h (Yannik): "where X is the exiled creature's power" of the division is read, as the ability goes on the stack, from what the resolution that created it moved.
+      ...(trigger.movedFromBefore === undefined ? {} : { movedFrom: trigger.movedFromBefore }),
       // CR 603.3d: a target filter that reads the object that caused the trigger ("mana value ... that spell's mana value").
       ...(trigger.subject === null || !readsTriggerSubject(trigger.ability)
         ? {}

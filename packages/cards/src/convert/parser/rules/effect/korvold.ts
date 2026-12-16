@@ -722,12 +722,14 @@ export const EFFECT_EXILE_TOP_FACE_DOWN = defineRule<Clauses>({
 export const EFFECT_MAY_LOOK_AND_PLAY = defineRule<Clauses>({
   id: 'effect.may-look-and-play',
   family: 'effect',
-  leading: ['you'],
+  // In the ability of a permanent the sentence layer has taken "you may" off the instruction (Mindleecher), so the words may also begin at "look".
+  leading: ['you', 'look'],
   cites: ['CR 406.3 (Exile)', 'CR 406.3a (Exile)', 'CR 601.2 (Casting Spells)', 'CR 305.1 (Lands)'],
   examples: [
     'you may look at and play those cards for as long as they remain exiled',
     'you may look at and play them for as long as they remain exiled',
     'you may look at and play that card for as long as it remains exiled',
+    'look at and play those cards for as long as they remain exiled',
   ],
   rejects: [
     'you may look at and play those cards',
@@ -745,7 +747,7 @@ export const EFFECT_MAY_LOOK_AND_PLAY = defineRule<Clauses>({
     const r = spanned(
       pattern(
         new RegExp(
-          `(?:you may look at and play (?:those cards|them) for as long as they remain exiled|you may look at and play that card for as long as it remains exiled)${BOUNDARY}(?!,| and\\b| then\\b)`,
+          `(?:(?:you may )?look at and play (?:those cards|them) for as long as they remain exiled|(?:you may )?look at and play that card for as long as it remains exiled)${BOUNDARY}(?!,| and\\b| then\\b)`,
           'iu',
         ),
       ),
