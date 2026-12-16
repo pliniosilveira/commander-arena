@@ -273,7 +273,11 @@ export function passTurnVerdict(
   if (view.result !== null || decision === null) return 'end';
   if (view.turn !== turn || view.activeSeat !== view.viewer) return 'end';
   if (decision.kind === 'declareAttackers') {
+    // CR 508.1 (Master Warcraft): a declaration another player chooses, or whose creatures another player chose, is never answered for them.
+    const chosenByAnother =
+      decision.attackingPlayer !== undefined || decision.chosenBy !== undefined;
     return decision.seat === view.viewer &&
+      !chosenByAnother &&
       decision.mustAttack.length === 0 &&
       decision.mustAttackWithOne !== true
       ? 'declareNoAttack'

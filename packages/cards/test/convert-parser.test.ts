@@ -1982,6 +1982,7 @@ describe('unmatched abilities', () => {
       'effect.return-those-cards-again',
       'effect.choose-any-number-of-creatures',
       'effect.you-choose-blocks',
+      'effect.you-choose-attackers',
       'effect.group-become-artifact-creatures',
       'effect.choose-a-permanent-you-control',
       'effect.attach-any-number-of-equipment-to-it',
