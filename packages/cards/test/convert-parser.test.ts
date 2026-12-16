@@ -1599,6 +1599,7 @@ describe('unmatched abilities', () => {
       'effect.chosen-player-adds-fixed-mana',
       'effect.choose-a-player',
       'effect.that-player-adds-any-color',
+      'effect.that-player-adds-mana-for-each',
       'effect.return-up-to-one-of-each-kind',
       'effect.pump-targets',
       'effect.return-exiled-with-at-random',

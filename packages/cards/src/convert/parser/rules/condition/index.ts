@@ -11,6 +11,7 @@ import {
   fail,
   literal,
   map,
+  optional,
   type Parser,
   pattern,
   satisfy,
@@ -371,8 +372,12 @@ export const CONDITION_CONTROL_NONE = defineRule<IrCondition>({
     'you control no artifacts',
     'you control no lands',
     'you control no Islands',
+    // Thopter Assembly: "other than ~" is "another" written after the noun (CR 109.1).
+    'you control no Thopters other than ~',
   ],
   rejects: [
+    'you control no Thopters other than',
+    'you control no other Thopters other than ~',
     'you control no',
     'you control no creature',
     'you control none',
@@ -392,9 +397,16 @@ export const CONDITION_CONTROL_NONE = defineRule<IrCondition>({
         choice(map(permanentPhrase(true, 'notBasicLand'), withoutZone), LAND_TYPE_PLURAL),
         (filter) => filter.controller === undefined,
       ),
+      optional(
+        map(literal(' other than ~'), () => true),
+        false,
+      ),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [, other, filter] = r.value;
+    const [, otherLead, filter, otherTrail] = r.value;
+    // "no other Thopters other than ~" says it twice: not read.
+    if (otherLead && otherTrail) return fail(ctx, pos);
+    const other = otherLead || otherTrail;
     const span = { start: pos, end: r.pos };
     const id = 'condition.control-none';
     const inner = condition(id, span, {

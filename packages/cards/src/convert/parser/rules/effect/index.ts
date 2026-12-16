@@ -319,6 +319,7 @@ import {
 } from './mana';
 import { MANA_CHOSEN_PLAYER_EFFECT_RULES } from './mana-chosen-player';
 import { MANA_NOT_GENERIC_EFFECT_RULES } from './mana-not-generic';
+import { MANA_THAT_PLAYER_EFFECT_RULES } from './mana-that-player';
 import { MANIFEST_COUNTERS_EFFECT_RULES } from './manifest-counters';
 import { MANIFEST_DREAD_EFFECT_RULES } from './manifest-dread';
 import { MARDU_SURGE_EFFECT_RULES } from './mardu-surge';
@@ -2454,6 +2455,8 @@ export const EFFECT_RULES = [
   ...KORVOLD_EFFECT_RULES,
   // Victory Chimes, Spectral Searchlight: the mana a player of the controller's choice gets.
   ...MANA_CHOSEN_PLAYER_EFFECT_RULES,
+  // Blinkmoth Urn: "that player adds {C} for each artifact they control".
+  ...MANA_THAT_PLAYER_EFFECT_RULES,
   ...MEREN_2_EFFECT_RULES,
   // Baldin, Century Herdmaster: "up to one hundred target creatures each get +0/+X until end of turn".
   ...PUMP_TARGETS_EFFECT_RULES,
