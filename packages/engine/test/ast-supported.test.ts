@@ -480,6 +480,7 @@ describe('supported feature gate', () => {
         'dies',
         'diesBatch',
         'discarded',
+        'cyclesCard',
         // CR 709.5h: "When you unlock this door".
         'doorUnlocked',
         'drawn',

@@ -663,8 +663,14 @@ export function payImmediateCosts(
       // CR 702.29c, 702.29f (D-179): discarded to pay a cycling cost, the card is cycled; it is where it wound up (the graveyard, exile for madness).
       if (costs.cycling) {
         const landed = discarded.events.find((e) => e.kind === 'zoneChanged' && e.from === source);
-        if (landed?.kind === 'zoneChanged')
+        if (landed?.kind === 'zoneChanged') {
           events.push({ kind: 'cycled', seat, object: landed.to, ...(x > 0 ? { x } : {}) });
+          // CR 702.29c, 603.2: remembered for "for the first time each turn" (`cyclesCard`).
+          state = {
+            ...state,
+            turnLog: { ...state.turnLog, cycles: [...(state.turnLog.cycles ?? []), seat] },
+          };
+        }
       }
     }
   }

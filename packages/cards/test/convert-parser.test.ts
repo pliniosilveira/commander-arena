@@ -701,6 +701,7 @@ describe('unmatched abilities', () => {
       'trigger.discarded',
       'trigger.leaves-batch',
       'trigger.cycled-or-discarded',
+      'trigger.cycles-a-card',
       'trigger.milled',
       'trigger.milled-each-card',
       'trigger.milled-together',

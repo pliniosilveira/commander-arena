@@ -415,8 +415,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Ugin, the Spirit Dragon stays unsupported: its -10 stops at "put up to seven permanent cards from your hand onto the battlefield".
 - `dealsCombatDamage` to "a player or planeswalker" has no "that player" ("..., that player discards a card" is not read).
 - `dealsCombatDamage`, not read: "a player or battle", "an opponent or planeswalker", "a creature or planeswalker", "a planeswalker or player" and "each opponent or planeswalker you attack"; a battle is never a recipient.
-- "You cycle or discard a card" and "... another card" only: "an opponent cycles or discards", a kind of card, "one or more cards", "your first card each turn" and "you cycle another card" are not read.
-- "Whenever you cycle a card" alone (no discard text) is another event, not built.
+- "You cycle or discard a card" and "... another card" only: "an opponent cycles or discards", a kind of card, "one or more cards" and "your first card each turn" are not read. "Whenever you cycle a card" reads you, an opponent or a player, "another" and "for the first time each turn".
 - "Choose a card type" offers nine card types, not Dungeon, Plane, Phenomenon, Scheme, Vanguard or Conspiracy; "choose a card type other than ...", "choose two card types" and "you may choose a card type" are not read.
 - Protection from a card type is read only as "You and creatures you control have protection from the chosen card type."; "protection from artifacts" or "protection from the chosen card type" as a keyword line has no grammar rule.
 - Protection of a player from a color, from a player or from everything is not modelled.

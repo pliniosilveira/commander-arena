@@ -93,6 +93,11 @@ describe('the other new kinds', () => {
     ],
     // D-374: cycling is discarding (CR 702.29a); "another" leaves out the card with the ability.
     [{ kind: 'discarded', who: 'you' }, 'Whenever you discard a card'],
+    [{ kind: 'cyclesCard', who: 'you' }, 'Whenever you cycle a card'],
+    [
+      { kind: 'cyclesCard', who: 'any', another: true, firstTimeEachTurn: true },
+      'Whenever a player cycles another card for the first time each turn',
+    ],
     // CR 701.20a (Inquisitor Eisenhorn): a reveal as the card is drawn; "an instant or sorcery card" is a disjunction of card types.
     [{ kind: 'revealsDrawn', who: 'you' }, 'Whenever you reveal a card this way'],
     [
@@ -326,6 +331,7 @@ const SAMPLES: Record<Trigger['kind'], Trigger> = {
   evolves: { kind: 'evolves', what: { kind: 'this' } },
   turnedFaceUp: { kind: 'turnedFaceUp', what: { kind: 'this' } },
   discarded: { kind: 'discarded', who: 'you' },
+  cyclesCard: { kind: 'cyclesCard', who: 'you' },
   diesBatch: { kind: 'diesBatch', what: { types: ['creature'], controller: 'you', other: true } },
   entersBatch: { kind: 'entersBatch', what: { token: true, controller: 'you' } },
   leavesBatch: { kind: 'leavesBatch', what: { types: ['artifact'], controller: 'you' } },

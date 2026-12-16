@@ -1080,6 +1080,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 701.40b, 708.8: "Whenever a permanent you control is turned face up".
     'turnedFaceUp',
     'discarded',
+    // CR 702.29a, 702.29c: "Whenever you cycle a card" (`cyclesCard`).
+    'cyclesCard',
     'diesBatch',
     'leavesBatch',
     'entersBatch',
@@ -6085,6 +6087,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   dealtDamageExcess: true,
   dealtDamageFirstTime: true,
   discardedFirstTime: true,
+  cyclesCard: true,
 };
 const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   flying: true,

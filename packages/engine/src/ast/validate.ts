@@ -2355,6 +2355,12 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
         issue(out, `${path}.mana`, `unknown mana type ${JSON.stringify(t.mana)}`);
       }
       break;
+    case 'cyclesCard':
+      // CR 702.29a, 702.29c: "whenever you cycle a card": whose cycling.
+      if (!isOneOf(t.who, ['you', 'opponent', 'any'])) {
+        issue(out, `${path}.who`, `unknown player ${JSON.stringify(t.who)}`);
+      }
+      break;
     case 'discarded':
       // D-206: "whenever you discard a card": whose discard.
       if (!isOneOf(t.who, ['you', 'opponent', 'any'])) {
@@ -2993,6 +2999,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'entersBatch':
     case 'becomesAttached':
     case 'becomesUnattached':
+    case 'cyclesCard':
     case 'discarded':
     case 'permanentSacrificed':
     case 'dealsCombatDamage':

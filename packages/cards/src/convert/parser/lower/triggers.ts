@@ -1052,6 +1052,17 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         ...(t.duringTurn === 'you' ? { duringTurn: 'you' as const } : {}),
       });
     }
+    case 'cyclesCard': {
+      // "Whenever you cycle a card" (CR 702.29a, 702.29c, 603.2): the player is relative to the controller.
+      const who = whoOf(t.actor);
+      if (who === null) return failure(t);
+      return ok({
+        kind: 'cyclesCard',
+        who,
+        ...(t.another === true ? { another: true as const } : {}),
+        ...(t.firstEachTurn === true ? { firstTimeEachTurn: true as const } : {}),
+      });
+    }
     case 'discarded': {
       // "Whenever you discard a card" (stage P49, D-206, CR 701.9a): the player is relative to the controller.
       const who = whoOf(t.actor);

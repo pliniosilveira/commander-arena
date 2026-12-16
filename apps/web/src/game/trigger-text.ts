@@ -683,6 +683,14 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       const said = base.replace(/^an? /u, 'one or more ').replace(/ card$/u, ' cards');
       return `Whenever ${who} mill${trigger.who === 'you' ? '' : 's'} ${said}`;
     }
+    case 'cyclesCard': {
+      // CR 702.29a, 702.29c: "Whenever you cycle a card".
+      const who =
+        trigger.who === 'you' ? 'you' : trigger.who === 'opponent' ? 'an opponent' : 'a player';
+      const card = trigger.another === true ? 'another card' : 'a card';
+      const first = trigger.firstTimeEachTurn === true ? ' for the first time each turn' : '';
+      return `Whenever ${who} cycle${trigger.who === 'you' ? '' : 's'} ${card}${first}`;
+    }
     case 'discarded': {
       // D-206 (CR 701.9a): "Whenever you discard a card".
       const who =

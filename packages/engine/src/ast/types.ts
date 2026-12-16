@@ -10211,6 +10211,18 @@ export type Trigger =
    */
   | { readonly kind: 'diesBatch'; readonly what: ObjectFilter }
   /**
+   * "Whenever you cycle a card", "Whenever a player cycles a card", "Whenever you cycle another card for the first time each turn" (CR 702.29a, 702.29c, 603.2): once for each card
+   * the player `who` names (relative to the controller of the ability) cycles, that is, discards to pay the cost of a cycling ability (the event `cycled`; a card discarded any other
+   * way is not cycled). `triggerSubject` is the card where it wound up (the graveyard, or exile for madness); `triggerPlayer` is the player who cycled it. `another`: not the card with
+   * this ability itself. `firstTimeEachTurn`: only when `who` cycled no card earlier this turn (`TurnLog.cycles`).
+   */
+  | {
+      readonly kind: 'cyclesCard';
+      readonly who: 'you' | 'opponent' | 'any';
+      readonly another?: boolean;
+      readonly firstTimeEachTurn?: true;
+    }
+  /**
    * "Whenever one or more artifacts you control leave the battlefield during your turn" (CR 603.10a, 603.2c, 603.6c, Oni-Cult Anvil): a batch trigger. The permanents that leave the
    * battlefield for any zone in one run of events (a sacrifice cost, a destroy effect, an exile) are one occurrence: the ability triggers once however many `what` names left together,
    * each as it was on the battlefield (the controller of this ability is "you" in the filter; a token leaves too). It looks back in time. `triggerSubject` is the first of them.

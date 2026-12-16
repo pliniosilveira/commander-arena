@@ -2042,6 +2042,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.discarded': whenever,
   'trigger.milled': whenever,
   'trigger.cycled-or-discarded': whenever,
+  'trigger.cycles-a-card': whenever,
   'condition.mana-spent-at-least': permanent(
     (e) => `Whenever you cast a noncreature spell, if ${e}, you gain 1 life.`,
   ),
