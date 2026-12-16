@@ -164,12 +164,17 @@ export const REVEAL_UNTIL_EACH_OPPONENT: Lowering<IrClause, Effects> = {
 export const REVEAL_UNTIL: Lowering<IrClause, Effects> = {
   head: 'revealUntil',
   id: 'lower.reveal-until',
-  needs: ['effect:revealUntil'],
+  needs: ['effect:revealUntil', 'effect:enterAttacking', 'selector:moved'],
   lower(clause, ctx) {
     const card = arg(clause, 'card');
     const to = arg(clause, 'to');
     if (card?.kind !== 'noun' || to?.kind !== 'zoneSpec') return failure(clause);
     if (to.zone !== 'battlefield' && to.zone !== 'hand') return failure(clause);
+    // Fireflux Squad (CR 508.4): "tapped and attacking" joins the combat of the attack the trigger is about, so it reads only in the attack trigger of the permanent itself (as `moveToZone` of `effect.return-to-battlefield` does).
+    const attacking = to.attacking === true;
+    if (attacking && (to.zone !== 'battlefield' || to.tapped !== true || !ctx.selfAttackTrigger)) {
+      return failure(clause);
+    }
     // Bag of Tricks (CR 706.2, 202.3): "with mana value equal to the result": exactly the result of the die the text rolled before; without a roll before it it is no card of the text.
     const { manaValueIsDieResult, ...plain } = card.filter;
     const byResult = manaValueIsDieResult === true;
@@ -201,6 +206,9 @@ export const REVEAL_UNTIL: Lowering<IrClause, Effects> = {
           put: to.zone,
           ...(to.tapped === true && to.zone === 'battlefield' ? { tapped: true as const } : {}),
         },
+        ...(attacking
+          ? [{ kind: 'enterAttacking' as const, objects: { kind: 'moved' as const } }]
+          : []),
       ],
       rule: clause.rule,
     };
