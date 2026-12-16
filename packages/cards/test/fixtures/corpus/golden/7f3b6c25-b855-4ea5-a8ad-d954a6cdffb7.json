@@ -1,25 +1,8 @@
 {
   "name": "Prototype Portal",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "When ~ enters, you may exile an artifact card from your hand.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "effect.exile-attacker-if-chosen-player"
-    },
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "{X}, {T}: Create a token that's a copy of the exiled card. X is the mana value of that card.",
-      "reason": "unrecognised",
-      "slot": "amount",
-      "closestRule": "amount.x"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "0b838aba"
+  "ast": "4202516d"
 }

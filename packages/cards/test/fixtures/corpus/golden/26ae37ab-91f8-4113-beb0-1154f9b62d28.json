@@ -1,25 +1,8 @@
 {
   "name": "Varchild, Betrayer of Kjeldor",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "Survivors your opponents control can't block, and they can't attack you or planeswalkers you control.",
-      "reason": "unrecognised",
-      "slot": "static",
-      "closestRule": "static.permanents"
-    },
-    {
-      "face": 0,
-      "ability": 2,
-      "text": "When ~ leaves the battlefield, gain control of all Survivors.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "noun.all-permanents"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "088b3646"
+  "ast": "34f0c45e"
 }

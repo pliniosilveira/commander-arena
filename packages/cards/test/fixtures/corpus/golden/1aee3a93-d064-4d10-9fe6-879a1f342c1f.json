@@ -1,17 +1,8 @@
 {
   "name": "Saheeli's Directive",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "Reveal the top X cards of your library. You may put any number of artifact cards with mana value X or less from among them onto the battlefield. Then put all cards revealed this way that weren't put onto the battlefield into your graveyard.",
-      "reason": "unrecognised",
-      "slot": "amount",
-      "closestRule": "effect.reveal-put-all"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "c9a625c1"
+  "ast": "13cc7ade"
 }

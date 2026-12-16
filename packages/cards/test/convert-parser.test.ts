@@ -1910,6 +1910,8 @@ describe('unmatched abilities', () => {
       'effect.put-creature-or-spacecraft-from-hand-with-counters',
       'effect.spend-only-monocolored-chosen',
       'effect.spend-only-chosen-color-activate',
+      'effect.exile-chosen-hand-typed-card',
+      'effect.x-is-exiled-card-mana-value',
       'effect.mana-not-generic',
       'effect.spend-only-turn-face-up',
       'effect.choose-graveyard-cards',
