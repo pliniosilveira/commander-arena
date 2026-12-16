@@ -1199,6 +1199,12 @@ export type StaticPtAmount =
    */
   | { readonly kind: 'opponentsPoisonCounters'; readonly factor?: number }
   /**
+   * "~ gets +1/+1 for each experience counter you have" (Kelsien, the Plague; CR 122.1, 613.4c, 611.3a): the experience counters the controller of the ability has (`SeatState.experience`,
+   * 0 with none; the opponents' counters are not counted), times `factor` (a whole number, not 0; 1 when left out), read each time the characteristics are worked out so it follows each
+   * counter the player gets. Plain (+N/+N) only, in a `modifyPt`. The same count as the `Amount` of that name.
+   */
+  | { readonly kind: 'experienceCounters'; readonly factor?: number }
+  /**
    * "Equipped creature gets +1/+0 for each opponent you have" (Blazing Sunsteel; CR 102.2, 102.3, 613.4c, 611.3a): the opponents of the controller of the ability still in the game (one who has
    * left the game is not counted), times `factor` (a whole number, not 0; 1 when left out), read each time the characteristics are worked out so it follows each player who leaves. Plain
    * (+N/+N) only. The same count as the `Amount` of that name.
@@ -11223,9 +11229,10 @@ export type Keyword =
   /**
    * CR 702.45a (Bushido): "Bushido N" means "Whenever this creature blocks or becomes blocked, it gets +N/+N
    * until end of turn." Expanded by `derive` into one ability for blocking and one for being blocked, for each
-   * instance (CR 702.45b). `count` is N, a positive integer.
+   * instance (CR 702.45b). `count` is N, a positive integer, or 'attackingCreatures' ("~ has bushido X, where X is the number of attacking creatures", Fumiko the Lowblood):
+   * the creatures attacking, of every player, counted as the ability resolves (CR 107.3, 506.4).
    */
-  | { readonly kind: 'bushido'; readonly count: number }
+  | { readonly kind: 'bushido'; readonly count: number | 'attackingCreatures' }
   /**
    * CR 702.25a (Flanking): "Flanking" means "Whenever this creature becomes blocked by a creature without flanking, the blocking creature gets -1/-1 until end of turn."
    * Expanded by `derive` into one `becomesBlockedBy` trigger for each instance (CR 702.25b), which triggers once for each blocking creature without flanking.
@@ -12898,6 +12905,14 @@ export type Replacement =
        */
       readonly except?: Color;
     }
+  /**
+   * "As this Equipment becomes attached to a creature, choose a color" (Sanctuary Blade, CR 701.3, 701.3b, 607.2d; the CR has no rule for "as ... becomes attached", it is modelled on 614.12a: the choice comes before the event): an ability of the Equipment itself. As an effect
+   * attaches it to a permanent it was not attached to (CR 701.3b: attaching it to what it is attached to already does nothing, so nothing is asked), its controller chooses a color
+   * (a `chooseOption` decision of purpose `resolvingColor`) before it is attached, and the answer replaces the one it kept before (`GameObject.chosen.color`), which `protection`
+   * from `chosenColor` ("the last chosen color") reads. Asked by the effects that attach (`attach`, `attachChosen`: the equip ability, "attach target Equipment you control to ...");
+   * an Equipment that enters attached, or that is attached by an effect that names no attach instruction, is not asked. Only a permanent asks (`validateCard`).
+   */
+  | { readonly kind: 'asAttachedChoose'; readonly what: 'color' }
   /**
    * "As this creature enters, roll X d6" (Neverwinter Hydra, CR 614.12, 706.1, 706.2, 107.3m): as the permanent enters, its controller rolls X dice of `sides` sides, X being the X of the
    * spell it came from (no dice for a permanent that was not cast, CR 107.3g). The dice are rolled one after the other (`dieRolled` events) and the total of the results is what an

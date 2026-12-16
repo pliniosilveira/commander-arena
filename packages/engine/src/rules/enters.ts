@@ -74,6 +74,11 @@ export function entersChoice(abilities: readonly Ability[]): ChoiceKind | null {
   return hasReadAhead(abilities) ? 'option' : null;
 }
 
+/** Whether these abilities choose a color as the permanent becomes attached (`asAttachedChoose`, Sanctuary Blade, CR 607.2d): the color it keeps as `GameObject.chosen.color`. */
+export function choosesColorWhenAttached(abilities: readonly Ability[]): boolean {
+  return replacementsOf(abilities).some((r) => r.kind === 'asAttachedChoose');
+}
+
 /** Whether `node`, or anything inside it, is a `choosePlayer` that the permanent keeps (`remember`, Triarch Stalker). */
 function keepsChosenPlayer(node: unknown): boolean {
   if (node === null || typeof node !== 'object') return false;

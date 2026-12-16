@@ -1785,6 +1785,16 @@ export type Instruction =
       readonly chosen: string | null;
     }
   /**
+   * `attachNow` (Sanctuary Blade, CR 701.3): attaches `object` to `host`. With `asked`, the instruction before it was a `chooseColor` the object's own "As this Equipment becomes
+   * attached to a creature, choose a color" (`asAttachedChoose`) asked, and the color chosen becomes the one the object keeps (`GameObject.chosen.color`) if it became attached.
+   */
+  | {
+      readonly kind: 'attachNow';
+      readonly object: ObjectId;
+      readonly host: ObjectId;
+      readonly asked: boolean;
+    }
+  /**
    * `chooseCounterKind` (Aven Courier, Contractual Safeguard, Crystalline Giant; CR 122.1, 608.2d): the kind of counter picked, null until then; "" when no kind could be chosen. It becomes
    * `ResolutionContext.chosenCounterKind`, which `addCounters` with `counterKind` `chosen` reads. Asked as a `chooseOption` decision of purpose `resolvingCounterKind` (the options are the kinds).
    */

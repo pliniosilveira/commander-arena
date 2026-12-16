@@ -1717,6 +1717,16 @@ export function lowerStaticPtStep(
       rule,
     };
   }
+  // CR 122.1, 613.4c (Kelsien, the Plague): "+1/+1 for each experience counter you have": the engine's static `experienceCounters`, the controller's own counters; the step is the factor.
+  if (count.kind === 'experienceCounters') {
+    const missing = missingFeatures(['amount:experienceCounters']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
+    return {
+      ok: true,
+      value: { kind: 'experienceCounters', ...(step === 1 ? {} : { factor: step }) },
+      rule,
+    };
+  }
   // CR 104.3, 800.4a, 613.4c (Rampant Frogantua): "+10/+10 for each player who has lost the game": the engine's `playersLost`; the step is the factor.
   if (count.kind === 'playersLost') {
     const missing = missingFeatures(['amount:playersLost']);

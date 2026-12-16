@@ -894,6 +894,11 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
         ...(condition === null ? {} : { interveningIf: condition }),
       }),
     ),
+    // Kelsien, the Plague (CR 603.7, 603.7c, 700.4, 514.2): "When that creature dies this turn, ": the creature the one target slot before it named, once.
+    map(literal('when that creature dies this turn, '), () => ({
+      step: 'targetCreatureDiesTurn' as const,
+      whose: 'you' as const,
+    })),
     // Human Torch (CR 603.7, 603.7c, 510.2, 514.2): the creature with the ability (`~`, or "he"/"she" of it), each time it deals combat damage to an opponent, this turn.
     map(
       pattern(/until end of turn, whenever (?:~|he|she) deals combat damage to an opponent, /iu),

@@ -34,6 +34,8 @@ export const EFFECT_COPY_SPELL_FOR_EACH = defineRule<Clauses>({
   examples: [
     "copy it for each time you've cast your commander from the command zone this game",
     "copy that spell for each time you've cast your commander from the command zone this game",
+    // Jirina Kudro's wording: "a commander" counts the controller's commanders, all of them (CR 903.8).
+    "copy it for each time you've cast a commander from the command zone this game",
     "copy it for each time you've cast your commander from the command zone this game. you may choose new targets for the copies",
     "copy that spell for each time you've cast your commander from the command zone this game. you may choose new targets for the copies",
     // Issue 171 (Storm of Forms, CR 122.1): a copy for each kind of counter among permanents you control.
@@ -43,7 +45,7 @@ export const EFFECT_COPY_SPELL_FOR_EACH = defineRule<Clauses>({
     "copy it for each time you've cast your commander from the command zone this game. you may choose new targets for the copy",
     "copy it for each time you've cast your commander from the command zone this game and draw a card",
     "copy it for each time you've cast your commander from the command zone",
-    "copy it for each time you've cast a commander from the command zone this game",
+    "copy it for each time you've cast a commander from the command zone this turn",
     'copy it for each time an opponent has cast their commander from the command zone this game',
     'copy it for each creature you control',
     'copy it for each time',

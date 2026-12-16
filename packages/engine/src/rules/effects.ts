@@ -49,6 +49,7 @@ import { runArrange, runArrangeMoved, runPutOnTop } from './arrange';
 import { runAssignControl } from './assign-control';
 import { runAssimilate } from './assimilate';
 import { attachEntered, attachObject, attachToPlayer, canEnchantPlayer, unattach } from './attach';
+import { attachInstructions, runAttachNow } from './attach-as-choose';
 import { runChooseAttach } from './attach-choice';
 import { pickRandom, runAttackRandomOpponent } from './attack-random-opponent';
 import { entryAttachment, runAuraEntry, withAsAuraEntries, withAuraEntries } from './aura-entry';
@@ -606,6 +607,7 @@ export function runInstruction(
   if (instruction.kind === 'chooseMove') return runChooseMove(state, res, instruction);
   if (instruction.kind === 'chooseTap') return runChooseTap(state, res, instruction);
   if (instruction.kind === 'chooseAttach') return runChooseAttach(state, res, instruction);
+  if (instruction.kind === 'attachNow') return runAttachNow(state, res, instruction);
   if (instruction.kind === 'chooseEach') return runChooseEach(state, res, instruction);
   if (instruction.kind === 'warpReveal') return runWarpReveal(state, res, instruction);
   if (instruction.kind === 'proliferate') return runProliferate(state, res, instruction, flow);
@@ -6853,8 +6855,12 @@ function runEffect(
       // names. One that is gone, or cannot be attached there, does not move (CR 701.3b).
       const hostId = resolveObjects(state, effect.to, ctx, targets)[0];
       if (hostId === undefined) return done(state);
+      const toAttach = resolveObjects(state, effect.object, ctx, targets);
+      // CR 614.12, 614.12a (Sanctuary Blade): "As this Equipment becomes attached to a creature, choose a color": the controller chooses before it is attached.
+      const asking = attachInstructions(state, toAttach, hostId);
+      if (asking.some((i) => i.kind === 'chooseColor')) return done(state, [], asking);
       let attached = 0;
-      for (const id of resolveObjects(state, effect.object, ctx, targets)) {
+      for (const id of toAttach) {
         const r = attachObject(next, id, hostId);
         next = r.state;
         events.push(...r.events);
