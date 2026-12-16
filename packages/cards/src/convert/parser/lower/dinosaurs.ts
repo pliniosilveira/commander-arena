@@ -164,12 +164,17 @@ export const REVEAL_UNTIL_EACH_OPPONENT: Lowering<IrClause, Effects> = {
 export const REVEAL_UNTIL: Lowering<IrClause, Effects> = {
   head: 'revealUntil',
   id: 'lower.reveal-until',
-  needs: ['effect:revealUntil'],
+  needs: ['effect:revealUntil', 'effect:enterAttacking', 'selector:moved'],
   lower(clause, ctx) {
     const card = arg(clause, 'card');
     const to = arg(clause, 'to');
     if (card?.kind !== 'noun' || to?.kind !== 'zoneSpec') return failure(clause);
     if (to.zone !== 'battlefield' && to.zone !== 'hand') return failure(clause);
+    // Fireflux Squad (CR 508.4): "tapped and attacking" joins the combat of the attack the trigger is about, so it reads only in the attack trigger of the permanent itself (as `moveToZone` of `effect.return-to-battlefield` does).
+    const attacking = to.attacking === true;
+    if (attacking && (to.zone !== 'battlefield' || to.tapped !== true || !ctx.selfAttackTrigger)) {
+      return failure(clause);
+    }
     // Bag of Tricks (CR 706.2, 202.3): "with mana value equal to the result": exactly the result of the die the text rolled before; without a roll before it it is no card of the text.
     const { manaValueIsDieResult, ...plain } = card.filter;
     const byResult = manaValueIsDieResult === true;
@@ -201,6 +206,9 @@ export const REVEAL_UNTIL: Lowering<IrClause, Effects> = {
           put: to.zone,
           ...(to.tapped === true && to.zone === 'battlefield' ? { tapped: true as const } : {}),
         },
+        ...(attacking
+          ? [{ kind: 'enterAttacking' as const, objects: { kind: 'moved' as const } }]
+          : []),
       ],
       rule: clause.rule,
     };
@@ -463,11 +471,55 @@ export const DEAL_DIVIDED_DAMAGE: Lowering<IrClause, Effects> = {
     ) {
       return failure(clause);
     }
-    const id = declareDividedTarget(to, ctx, total);
+    // Ravenous Gigantotherium (CR 603.3d, 608.2h): "where X is its power", the power of the permanent with the ability as it is put on the stack.
+    if (typeof total === 'object' && total !== null && total.kind === 'powerOf') {
+      const blocked = missingFeatures(['ability:divideOwnPower']);
+      if (blocked.length > 0) return failure(clause, blocked);
+    }
+    // "... deals X damage divided as you choose among up to X target creatures, where X is its power" (Ravenous Gigantotherium, CR 601.2d): the X of the number of targets is the X of the
+    // damage, so "up to X" is no bound beyond the total (each target gets at least 1, so no more than X can be chosen, and none may be). A number of targets that is another X is not read.
+    let divided = to;
+    if (to.count?.kind === 'x' && to.upTo) {
+      if (arg(clause, 'amount')?.kind !== 'x') return failure(clause);
+      const { count: _count, ...bare } = to;
+      void _count;
+      divided = { ...bare, upTo: false, anyNumber: true };
+    }
+    const id = declareDividedTarget(divided, ctx, total);
     if (!id.ok) return id;
     return {
       ok: true,
       value: [{ kind: 'dealDividedDamage', to: { kind: 'target', id: id.value } }],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
+ * "Reveal cards from the top of your library until you reveal a creature card. Put that card onto the battlefield and attach Shifting Shadow to it, then put all other cards revealed this
+ * way on the bottom of your library in a random order." (Shifting Shadow, CR 701.20, 401.4, 401.5, 701.3, 303.4f, 113.6): the engine's `revealUntil` that puts the card found onto the
+ * battlefield (the rest go to the bottom in a random order, which touches nothing the attaching reads), then an `attach` of the permanent that gives the ability (`granter`) to the card
+ * found (`moved`). Read only in an ability a static ability gives, where `granter` is a permanent (`validateCard` refuses it elsewhere).
+ */
+export const REVEAL_UNTIL_ATTACH: Lowering<IrClause, Effects> = {
+  head: 'revealUntilAttach',
+  id: 'lower.reveal-until-attach',
+  needs: ['effect:revealUntil', 'effect:attach', 'selector:granter', 'selector:moved'],
+  lower(clause, ctx) {
+    const card = arg(clause, 'card');
+    const granter = arg(clause, 'granter');
+    if (card?.kind !== 'noun' || granter?.kind !== 'noun' || granter.det !== 'granter') {
+      return failure(clause);
+    }
+    if (ctx.owner !== 'ability' || ctx.selfGone) return failure(clause);
+    const lowered = lowerFilter({ ...card, filter: withoutZone(card.filter) });
+    if (!lowered.ok) return lowered;
+    return {
+      ok: true,
+      value: [
+        { kind: 'revealUntil', filter: lowered.value, put: 'battlefield' },
+        { kind: 'attach', object: { kind: 'granter' }, to: { kind: 'moved' } },
+      ],
       rule: clause.rule,
     };
   },
@@ -481,6 +533,7 @@ export const DINOSAUR_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_UNTIL,
   REVEAL_UNTIL_VOTES,
   REVEAL_UNTIL_MAY_PUT,
+  REVEAL_UNTIL_ATTACH,
   CAST_FREE,
   DEAL_DIVIDED_DAMAGE,
 ];

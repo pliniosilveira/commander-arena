@@ -156,6 +156,7 @@ import { DESTROY_COUNTERED_SOURCE_EFFECT_RULES } from './destroy-countered-sourc
 import { DICE_TABLE_EFFECT_RULES } from './dice-table';
 import { DIFFERENT_POWERS_EFFECT_RULES } from './different-powers';
 import { DINOSAUR_EFFECT_RULES } from './dinosaurs';
+import { DISTRIBUTE_AMONG_EFFECT_RULES } from './distribute-among';
 import { DIVIDED_INSTEAD_EFFECT_RULES } from './divided-instead';
 import { DO_ALL_ABOVE_EFFECT_RULES } from './do-all-above';
 import { DOD_STATICS_EFFECT_RULES } from './dod-statics';
@@ -165,6 +166,7 @@ import { DRAW_COMMANDER_CASTS_EFFECT_RULES } from './draw-commander-casts';
 import { DRAW_GAP_TO_MOST_EFFECT_RULES } from './draw-gap-to-most';
 import { DURNAN_EFFECT_RULES } from './durnan';
 import { EACH_LIBRARY_EFFECT_RULES } from './each-library';
+import { EACH_OF_THOSE_DEALS_BACK_EFFECT_RULES } from './each-of-those-deals-back';
 import { EACH_PLAYER_CHOOSES_RULES } from './each-player-chooses';
 import { EACH_PLAYER_CHOOSES_EXILE_RULES } from './each-player-chooses-exile';
 import { EACH_RETURNS_EFFECT_RULES } from './each-returns';
@@ -282,6 +284,7 @@ import { KEEP_DESTROY_REST_EFFECT_RULES } from './keep-destroy-rest';
 import { KEEPS_UP_TO_EFFECT_RULES } from './keeps-up-to';
 import { KEFKA_EFFECT_RULES } from './kefka';
 import { KENRITH_EFFECT_RULES } from './kenrith';
+import { KEYWORD_COUNTERS_GRAVEYARD_EFFECT_RULES } from './keyword-counters-graveyard';
 import { KICK_TARGETS_DAMAGE_EFFECT_RULES } from './kick-targets-damage';
 import { KIMAHRI_EFFECT_RULES } from './kimahri';
 import { KORVOLD_EFFECT_RULES } from './korvold';
@@ -330,6 +333,7 @@ import { MAY_PLAY_ANY_TYPE_EFFECT_RULES } from './may-play-any-type';
 import { MAY_PLAY_THIS_WAY_FREE_EFFECT_RULES } from './may-play-this-way-free';
 import { MELD_EFFECT_RULES } from './meld';
 import { MEREN_2_EFFECT_RULES } from './meren-2';
+import { MINDLEECHER_EFFECT_RULES } from './mindleecher';
 import { MISC1_EFFECT_RULES } from './misc1';
 import { MISHRA_E2_EFFECT_RULES } from './mishra-e2';
 import { MNEMONIC_DELUGE_EFFECT_RULES } from './mnemonic-deluge';
@@ -408,6 +412,7 @@ import { PRISMARI_G1_EFFECT_RULES } from './prismari-g1';
 import { PRISMARI_G2_EFFECT_RULES } from './prismari-g2';
 import { PRISMARI_G3_EFFECT_RULES } from './prismari-g3';
 import { PRODUCED_TYPE_MANA_EFFECT_RULES } from './produced-type-mana';
+import { PROTECTION_FROM_PLAYER_EFFECT_RULES } from './protection-from-player';
 import { PUMP_RULES } from './pump';
 import { PUMP_TARGETS_EFFECT_RULES } from './pump-targets';
 import { PUMP_THOSE_EFFECT_RULES } from './pump-those';
@@ -441,6 +446,7 @@ import { RETURN_THEN_CHOSEN_PUT_EFFECT_RULES } from './return-then-chosen-put';
 import { RETURN_TOTAL_MANA_VALUE_EFFECT_RULES } from './return-total-mana-value';
 import { EFFECT_CHOOSE_TARGETS_RETURN_WITH_COUNTER_ARTIFACTS } from './return-total-mana-value-artifacts';
 import { RETURNED_LAND_EFFECT_RULES } from './returned-land';
+import { REVEAL_CHOOSE_KEYWORD_CARDS_EFFECT_RULES } from './reveal-choose-keyword-cards';
 import { REVEAL_CHOSEN_TYPE_EFFECT_RULES } from './reveal-chosen-type';
 import { REVEAL_COMPARE_EFFECT_RULES } from './reveal-compare';
 import { REVEAL_FROM_HAND_EFFECT_RULES } from './reveal-from-hand';
@@ -451,6 +457,7 @@ import { REVEAL_TAKE_EFFECT_RULES } from './reveal-take';
 import { REVEAL_THAT_MANY_EFFECT_RULES } from './reveal-that-many';
 import { REVEAL_TOP_DUEL_EFFECT_RULES } from './reveal-top-duel';
 import { REVEAL_TOP_MAY_PUT_EFFECT_RULES } from './reveal-top-may-put';
+import { REVEAL_UNTIL_ATTACH_EFFECT_RULES } from './reveal-until-attach';
 import { REVEAL_UNTIL_CAST_EFFECT_RULES } from './reveal-until-cast';
 import { REVEAL_UNTIL_OTHER_EFFECT_RULES } from './reveal-until-other';
 import { REVEAL_UNTIL_SHUFFLE_EFFECT_RULES } from './reveal-until-shuffle';
@@ -464,6 +471,7 @@ import { SACRIFICE_RULES } from './sacrifice';
 import { SAME_COUNTERS_EFFECT_RULES } from './same-counters';
 import { SCYTHE_SPECTER_EFFECT_RULES } from './scythe-specter';
 import { SEARCH_RULES } from './search';
+import { SEARCH_CONTROLLED_RULES } from './search-controlled';
 import { SEARCH_INSTEAD_EFFECT_RULES } from './search-instead';
 import { SEARCH_INSTEAD_EVIDENCE_EFFECT_RULES } from './search-instead-evidence';
 import { SEARCH_PAIR_RULES } from './search-pair';
@@ -472,6 +480,7 @@ import { SECRET_NUMBERS_EFFECT_RULES } from './secret-numbers';
 import { SECRET_PLAYER_EFFECT_RULES } from './secret-player';
 import { SECRET_VOTES_EFFECT_RULES } from './secret-votes';
 import { SEEK_OUT_EFFECT_RULES } from './seek-out';
+import { SELF_GAINS_KEYWORDS_EFFECT_RULES } from './self-gains-keywords-if-control';
 import { SHARE_KEYWORDS_EFFECT_RULES } from './share-keywords';
 import { SHELL_GAME_EFFECT_RULES } from './shell-game';
 import { SHREDDER_EFFECT_RULES } from './shredder';
@@ -483,6 +492,7 @@ import { SPELLTWINE_EFFECT_RULES } from './spelltwine';
 import { SPEND_QUALITIES_EFFECT_RULES } from './spend-qualities';
 import { SQUIRRELED_G4_EFFECT_RULES } from './squirreled-g4';
 import { STACK_SPELLS_D_EFFECT_RULES } from './stack-spells-d';
+import { STARRIX_EFFECT_RULES } from './starrix';
 import { SUSPECT_EFFECT_RULES } from './suspect';
 import { SUSPEND_GRANT_EFFECT_RULES } from './suspend-grant';
 import { TAP_FOR_EACH_OPPONENT_EFFECT_RULES } from './tap-for-each-opponent';
@@ -506,6 +516,7 @@ import { UNDEAD_UNLEASHED_D_EFFECT_RULES } from './undead-unleashed-d';
 import { UNDEAD_UNLEASHED_E_EFFECT_RULES } from './undead-unleashed-e';
 import { UNDEAD_UNLEASHED_F_EFFECT_RULES } from './undead-unleashed-f';
 import { UP_TO_THAT_MANY_EFFECT_RULES } from './up-to-that-many';
+import { UPGRADES_SORCERIES_EFFECT_RULES } from './upgrades-sorceries';
 import { VALIGARMANDA_EFFECT_RULES } from './valigarmanda';
 import { VALKI_EFFECT_RULES } from './valki';
 import { VAMPIRIC_BLOODLINE_F_EFFECT_RULES } from './vampiric-bloodline-f';
@@ -1248,10 +1259,29 @@ const RETURN_TO_HAND = map(
  */
 const RETURN_IT_TO_HAND: Parser<{ objects: IrNoun | IrNounList; to: IrZoneSpec }> = quiet(
   map(
-    sequence(literal('return '), operands(['noun.it'], 'effect.return'), spanned(OWNERS_HAND)),
-    ([, objects, to]): { objects: IrNoun | IrNounList; to: IrZoneSpec } => ({
+    sequence(
+      literal('return '),
+      operands(['noun.it'], 'effect.return'),
+      choice(
+        map(spanned(OWNERS_HAND), ({ span }) => ({
+          to: { span },
+          whose: 'owner' as 'owner' | 'you',
+        })),
+        // Unquenchable Fury (CR 700.4, 108.3): "When ~ is put into your graveyard from the battlefield, return it to your hand": the lowering reads it only there, where the owner is you.
+        // Not at the start of the text, where `effect.return-it-self-graveyard` reads the same words of a card that works from the graveyard.
+        map(
+          spanned((ctx, pos) =>
+            ctx.text.slice(0, pos).length > 'return it'.length
+              ? literal(' to your hand')(ctx, pos)
+              : fail(ctx, pos),
+          ),
+          ({ span }) => ({ to: { span }, whose: 'you' as 'owner' | 'you' }),
+        ),
+      ),
+    ),
+    ([, objects, { to, whose }]): { objects: IrNoun | IrNounList; to: IrZoneSpec } => ({
       objects,
-      to: zone('effect.return', to.span, 'hand', { whose: 'owner' }),
+      to: zone('effect.return', to.span, 'hand', { whose }),
     }),
   ),
 );
@@ -2122,6 +2152,7 @@ export const EFFECT_RULES = [
   ...FLAMESHAPE_EFFECT_RULES,
   // Stalking Leonin: "secretly choose an opponent" and "exile target creature that's attacking you if it's controlled by the chosen player" start like the plain choose and exile rules, and are tried first.
   ...SECRET_PLAYER_EFFECT_RULES,
+  ...PROTECTION_FROM_PLAYER_EFFECT_RULES,
   // Finale of Promise (issue 121): the four sentences of its one instruction start like a plain "you may cast", and are tried first.
   ...QUICK_DRAW_FIRST_EFFECT_RULES,
   // Take the Bait: "untap all attacking creatures and goad them" starts like the plain untap rule, and is tried first.
@@ -2151,6 +2182,8 @@ export const EFFECT_RULES = [
   ...BRAINSTEALER_G9_EFFECT_RULES,
   // Arvinox, the Mind Flail: "exile the bottom card of each opponent's library face down" and the permission sentence for those cards start like the plain exile and "for as long as" rules, and are tried first.
   ...ARVINOX_EFFECT_RULES,
+  // Mindleecher: "exile the top card of each opponent's library face down" starts like the plain exile rules, and is tried first.
+  ...MINDLEECHER_EFFECT_RULES,
   // Ixhel, Scion of Atraxa: "you may look at and play those cards for as long as they remain exiled, and you may spend mana as though ..." starts like the plain look-and-play rule, and is tried first.
   ...IXHEL_EFFECT_RULES,
   // Wurmquake: "for each opponent with three or more poison counters, you create another one of those tokens" starts like the plain "for each" rules, and is tried first.
@@ -2251,6 +2284,12 @@ export const EFFECT_RULES = [
   // Concerted Effort reads before Odric's rule: a list with a landwalk is its.
   ...CREATURES_SHARE_KEYWORDS_EFFECT_RULES,
   ...SHARE_KEYWORDS_EFFECT_RULES,
+  // Symbiotic Swarm deck (issue 200, Majestic Myriarch): "~ gains flying until end of turn if you control a creature with flying. The same is true for ...".
+  ...SELF_GAINS_KEYWORDS_EFFECT_RULES,
+  // Kathril, Aspect Warper: "put a flying counter on any creature you control if a creature card in your graveyard has flying. Repeat this process for ...".
+  ...KEYWORD_COUNTERS_GRAVEYARD_EFFECT_RULES,
+  // Selective Adaptation: "reveal the top seven cards of your library. choose from among them a card with flying, ... put one of the chosen cards onto the battlefield, ...".
+  ...REVEAL_CHOOSE_KEYWORD_CARDS_EFFECT_RULES,
   ...CHOOSE_NEW_TARGETS_EFFECT_RULES,
   ...RETARGET_SPELL_OR_ABILITY_EFFECT_RULES,
   ...MNEMONIC_DELUGE_EFFECT_RULES,
@@ -2286,6 +2325,7 @@ export const EFFECT_RULES = [
   ...EACH_LIBRARY_EFFECT_RULES,
   ...LIBRARY_ALL_BUT_BOTTOM_EFFECT_RULES,
   ...DAMAGE_BACK_TO_SELF_EFFECT_RULES,
+  ...EACH_OF_THOSE_DEALS_BACK_EFFECT_RULES,
   // Lorehold Spirit deck, group 2 (issue 86): "Choose target card exiled with ~. You may cast that card this turn without paying its mana cost. ..." starts like "choose target ...", tried first.
   ...LOREHOLD_G2_EFFECT_RULES,
   ...FOOD_D_EFFECT_RULES,
@@ -2327,6 +2367,7 @@ export const EFFECT_RULES = [
   ...ADD_MANA_COMBINATION_EFFECT_RULES,
   ...MAY_PLAY_THIS_WAY_FREE_EFFECT_RULES,
   ...EXILE_UNTIL_PUT_REST_BOTTOM_EFFECT_RULES,
+  ...STARRIX_EFFECT_RULES,
   ...CAST_AMONG_EXILED_EFFECT_RULES,
   ...LEAD_GAIN_NEXT_TURN_EFFECT_RULES,
   ...CHOOSE_OPPONENT_EFFECT_RULES,
@@ -2463,6 +2504,7 @@ export const EFFECT_RULES = [
   ...TROYAN_G4_EFFECT_RULES,
   // Quandrix Unlimited deck, group G: "Distribute X +1/+1 counters among any number of target creatures you control".
   ...QUANDRIX_G_EFFECT_RULES,
+  ...DISTRIBUTE_AMONG_EFFECT_RULES,
   // Lathiel: "distribute up to that many +1/+1 counters among any number of other target creatures" (a division of a triggered ability).
   ...UP_TO_THAT_MANY_EFFECT_RULES,
   // Jeskai free-cast cards (issue 100): "look at the top seven cards ... you may cast ... from among them without paying its mana cost".
@@ -2691,6 +2733,8 @@ export const EFFECT_RULES = [
   ...GRILKA_EFFECT_RULES,
   // Raining Cats and Dogs deck, group 5: Warp World.
   ...CATS_DOGS_G5_EFFECT_RULES,
+  // Upgrades Unleashed Neon Dynasty Commander deck, sorceries: Collision of Realms.
+  ...UPGRADES_SORCERIES_EFFECT_RULES,
   ...BECOMES_PERMANENTLY_EFFECT_RULES,
   ...REVEAL_TOP_MAY_PUT_EFFECT_RULES,
   ...DEFENDING_EXILES_EFFECT_RULES,
@@ -2820,6 +2864,7 @@ export const EFFECT_RULES = [
   // Mirari's Wake, Vorinclex: "add one mana of any type that land produced", before `effect.add-mana`.
   ...PRODUCED_TYPE_MANA_EFFECT_RULES,
   ...ADD_MANA_POWER_EFFECT_RULES,
+  ...REVEAL_UNTIL_ATTACH_EFFECT_RULES,
   ...ADD_MANA_GREATEST_POWER_EFFECT_RULES,
   ...ADD_MANA_SACRIFICED_VALUE_EFFECT_RULES,
   EFFECT_ADD_MANA,
@@ -2879,6 +2924,8 @@ export const EFFECT_RULES = [
   ...HAVE_GROUP_BECOMES_RULES,
   ...GROUP_BASE_PT_RULES,
   ...GROUP_BASE_PT_SOURCE_RULES,
+  // Yavimaya Dryad: a search whose card enters under the control of a target player (before `effect.search`, which would stop at "under").
+  ...SEARCH_CONTROLLED_RULES,
   ...SEARCH_RULES,
   ...PREVENT_RULES,
   ...TRANSFORM_RULES,

@@ -2,6 +2,7 @@
  * Lowering of "Put all permanent cards exiled with ~ onto the battlefield, then sacrifice it." (Journey to the Lost City, CR 607.2a, 110.2a, 701.21a): a `moveToZone` onto the
  * battlefield of every permanent card in exile that the permanent exiled with its linked ability (`exiledWithSource`), then the engine's `sacrifice` of the permanent itself.
  */
+import type { CardType } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
 import { arg, type Effects, failure } from './clauses';
 import type { Lowering } from './types';
@@ -55,6 +56,35 @@ export const RETURN_ALL_LINKED_EXILED_TO_BATTLEFIELD: Lowering<IrClause, Effects
     ],
     rule: clause.rule,
   }),
+};
+
+/**
+ * "Return each creature card exiled with ~ to the battlefield under its owner's control." (Endless Sands, CR 607.2a, 110.2a, 400.7): the `linkedExile` cards of that card type, each entering
+ * under the control of its owner. A card the permanent exiled that is of another type stays in exile.
+ */
+export const RETURN_EACH_TYPE_LINKED_EXILED_OWNER: Lowering<IrClause, Effects> = {
+  head: 'returnEachTypeLinkedExiledOwner',
+  id: 'lower.return-each-type-linked-exiled-owner',
+  needs: ['effect:moveToZone'],
+  lower: (clause) => {
+    const types = arg(clause, 'types');
+    if (types?.kind !== 'typeList' || types.cardTypes === undefined) return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'moveToZone',
+          objects: {
+            kind: 'linkedExile',
+            filter: { types: types.cardTypes as readonly CardType[] },
+          },
+          to: 'battlefield',
+          controller: 'owner',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
 };
 
 /** "Return the exiled cards to the battlefield under your control." (Day of the Dragons, CR 607.2a, 110.2a, 603.10a): the `linkedExile` cards, each entering under the control of the controller of the effect. */
@@ -162,6 +192,7 @@ export const PUT_ALL_LINKED_EXILED_LOWERINGS: readonly Lowering<IrClause, Effect
   RETURN_LINKED_EXILED_UNDER_YOUR_CONTROL,
   PUT_ALL_LINKED_EXILED_THEN_SACRIFICE,
   RETURN_ALL_LINKED_EXILED_TO_BATTLEFIELD,
+  RETURN_EACH_TYPE_LINKED_EXILED_OWNER,
   PUT_EACH_LINKED_EXILED_PERMANENT_OWNER,
   PUT_ALL_LINKED_EXILED_INTO_OWNERS_HANDS,
 ];

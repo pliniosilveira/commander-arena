@@ -53,6 +53,8 @@ export interface AbilityObjectRequest {
   readonly thisWayBefore?: ThisWayCounts;
   /** For a reflexive ability with `carriesMoved` (issue 89): the objects the resolution that created it had made or moved. */
   readonly movedBefore?: readonly ObjectId[];
+  /** For a reflexive ability with `carriesMovedFrom` (Yannik): the ids the objects that resolution moved had before they moved. */
+  readonly movedFromBefore?: readonly ObjectId[];
   /** For a `leftGraveyard` ability (D-232): the cards that left the graveyard. */
   readonly cards?: readonly ObjectId[];
   /** For a `votingFinished` ability (CR 701.38a): who voted for what in the vote that finished. */
@@ -116,6 +118,9 @@ export function pushAbilityObject(
         : { sacrificedBefore: request.sacrificedBefore }),
       ...(request.thisWayBefore === undefined ? {} : { thisWayBefore: request.thisWayBefore }),
       ...(request.movedBefore === undefined ? {} : { movedBefore: request.movedBefore }),
+      ...(request.movedFromBefore === undefined
+        ? {}
+        : { movedFromBefore: request.movedFromBefore }),
       ...(request.cards === undefined ? {} : { triggerCards: request.cards }),
       ...(request.votes === undefined ? {} : { triggerVotes: request.votes }),
       ...(request.chapter === undefined ? {} : { chapter: request.chapter }),

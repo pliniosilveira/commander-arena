@@ -1106,8 +1106,8 @@ interface Restrictions {
   readonly timesPerTurn?: number;
   /** "Activate only once." (Stalking Leonin): once in the life of the object, the engine's `exhaust` count. */
   readonly once?: true;
-  /** "Only your opponents may activate this ability" (CR 602.2). */
-  readonly activator?: 'opponents';
+  /** "Only your opponents may activate this ability" (CR 602.2); "Only the player ~ is attacking may activate this ability" (Capricopian). */
+  readonly activator?: 'opponents' | 'attackedPlayer';
   /** "X can't be 0." (Lair of the Hydra, CR 107.3a, 602.2b): the X announced is at least 1. */
   readonly xNotZero?: true;
 }
@@ -1131,7 +1131,7 @@ function restrictionsOf(
   let oncePerTurn = false;
   let timesPerTurn: number | undefined;
   let once = false;
-  let activator: 'opponents' | undefined;
+  let activator: 'opponents' | 'attackedPlayer' | undefined;
   let xNotZero = false;
   // CR 702.142a (Boast): "Boast — [Cost]: [Effect]" means "[Cost]: [Effect]. Activate only if this creature attacked this turn and only once each turn."
   if (ability.boast === true) {
@@ -1241,9 +1241,20 @@ function restrictionsOf(
       if (!allowTiming || activator !== undefined || restriction.condition !== undefined) {
         return failure(restriction);
       }
-      const blocked = gate(restriction, ['ability:activatorOpponents']);
+      const blocked = gate(restriction, [
+        restriction.activator === 'opponents'
+          ? 'ability:activatorOpponents'
+          : 'ability:activatorAttackedPlayer',
+      ]);
       if (blocked !== null) return blocked;
       activator = restriction.activator;
+      // "... and only during the declare attackers step." (Capricopian, CR 602.5b): the engine's `duringStep` as the test of the activation.
+      if (restriction.duringStep !== undefined) {
+        if (activateOnlyIf !== undefined) return failure(restriction);
+        const stepBlocked = gate(restriction, ['ability:activateOnlyIf', 'condition:duringStep']);
+        if (stepBlocked !== null) return stepBlocked;
+        activateOnlyIf = { kind: 'duringStep', step: restriction.duringStep };
+      }
       if (restriction.timing === 'sorcery') {
         if (timing !== undefined) return failure(restriction);
         timing = 'sorcery';
@@ -1822,6 +1833,7 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'ability:oncePerTurn',
   'ability:activatedXNotZero',
   'ability:activatorOpponents',
+  'ability:activatorAttackedPlayer',
   'ability:manaInstead',
   'manaAlso:dealDamage',
   'manaAlso:loseLife',

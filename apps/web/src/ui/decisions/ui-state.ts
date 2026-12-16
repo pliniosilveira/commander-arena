@@ -78,10 +78,20 @@ export interface ChooserAnchor {
   readonly bottom?: number;
 }
 
+/**
+ * The attack a declaration starts with: the creatures that must attack (`requiredAttacks`), or, when another player chose the attackers
+ * and the active player is asked what each attacks (CR 508.1b, `chosenBy`), the declaration that player made: a legal answer to change only in its targets.
+ */
+function startingAttacks(
+  d: Extract<PendingDecision, { kind: 'declareAttackers' }>,
+): UiState['attacks'] {
+  return d.chosenAttacks === undefined ? requiredAttacks(d, null) : d.chosenAttacks;
+}
+
 export function initialUi(pending: PendingDecision | null): UiState {
   return {
     decisionId: pending?.id ?? null,
-    attacks: pending?.kind === 'declareAttackers' ? requiredAttacks(pending, null) : [],
+    attacks: pending?.kind === 'declareAttackers' ? startingAttacks(pending) : [],
     preferredTarget: null,
     aiming: null,
     block: NO_BLOCKS,

@@ -132,6 +132,15 @@ describe('"{2}{U}, Sacrifice this creature: When you next cast ... copy it for e
     expect(JSON.stringify(parsed.abilities[0])).toContain('"newTargets":"no"');
   });
 
+  test('"a commander" counts the same casts as "your commander" (SYNTHETIC)', () => {
+    const parsed = readAll(
+      "{2}{U}, Sacrifice this creature: When you next cast an instant or sorcery spell this turn, copy it for each time you've cast a commander from the command zone this game.",
+      'creature',
+      ['Drake'],
+    );
+    expect(JSON.stringify(parsed.abilities[0])).toContain('"count":{"kind":"commanderCasts"}');
+  });
+
   test('the cost reduction of the same card already reads: instant and sorcery spells you cast cost {1} less', () => {
     const parsed = readAll(
       'Instant and sorcery spells you cast cost {1} less to cast.',
@@ -152,7 +161,6 @@ describe('"{2}{U}, Sacrifice this creature: When you next cast ... copy it for e
 
   test.each([
     "{2}{U}, Sacrifice this creature: When you next cast an instant or sorcery spell this turn, copy it for each time you've cast your commander from the command zone.",
-    "{2}{U}, Sacrifice this creature: When you next cast an instant or sorcery spell this turn, copy it for each time you've cast a commander from the command zone this game.",
     "{2}{U}, Sacrifice this creature: When you next cast an instant or sorcery spell this turn, copy it for each time you've cast your commander from the command zone this game. You may choose new targets for the copy.",
     "{2}{U}, Sacrifice this creature: When you next cast an instant or sorcery spell this turn, copy it for each time you've cast your commander from the command zone this game and draw a card.",
     "{2}{U}, Sacrifice this creature: When you next cast an instant or sorcery spell this turn, copy it for each time you've cast your commander from your hand this game.",

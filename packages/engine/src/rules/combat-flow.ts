@@ -88,14 +88,25 @@ export function nextCombatStep(state: GameState, step: StepId): StepId | null {
   }
 }
 
+type AttackersDecision = Extract<NewDecision, { kind: 'declareAttackers' }>;
+
 /**
  * The declare attackers question for `seat` (CR 508.1): who can attack what, who must, and what attacking costs
  * (D-125). Null when no creature can attack.
+ *
+ * "You choose which creatures attack this turn" (Master Warcraft, `controlAttacks`, CR 508.1): when another player chooses (`TurnLog.attacksChosenBy`, not one who has left the game,
+ * CR 800.4a), the question is the same, read for the creatures of `seat`, and is asked of that player (`attackingPlayer` names `seat`).
  */
-export function declareAttackersDecision(
-  state: GameState,
-  seat: SeatId,
-): Extract<NewDecision, { kind: 'declareAttackers' }> | null {
+export function declareAttackersDecision(state: GameState, seat: SeatId): AttackersDecision | null {
+  const own = attackersQuestion(state, seat);
+  const chooser = state.turnLog.attacksChosenBy;
+  if (own === null || chooser === undefined || chooser === seat) return own;
+  if (state.seats[chooser]?.hasLost === true) return own;
+  return { ...own, seat: chooser, attackingPlayer: seat };
+}
+
+/** The declare attackers question of the player whose creatures attack, asked of them (CR 508.1). */
+function attackersQuestion(state: GameState, seat: SeatId): AttackersDecision | null {
   const candidates = attackCandidates(state, seat);
   if (candidates.length === 0) return null;
   const attackCosts = attackCostsFor(state, seat, candidates);
@@ -361,14 +372,62 @@ export function answerCombatReplacement(
   );
 }
 
+/**
+ * The answer to the declare attackers question (CR 508.1). `seat` is the player whose creatures attack, the active player (the decision's `attackingPlayer` when another player answers it).
+ *
+ * "You choose which creatures attack this turn" (Master Warcraft, 2008 ruling): the player who chose the creatures (`attackingPlayer`) does not choose what they attack when one of them
+ * could attack more than one thing: the active player is asked next, with exactly those creatures (`chosenBy`, `chosenAttacks`), and cannot add or take one away.
+ * The cost to attack, exert and enlist are the active player's (CR 508.1g, 508.1h), and a declaration taken back goes to the player who chooses the creatures (CR 733).
+ */
 export function answerAttackers(
   state: GameState,
   seat: SeatId,
   attacks: readonly { attacker: ObjectId; target: AttackTarget }[],
+  d: Extract<PendingDecision, { kind: 'declareAttackers' }>,
 ): Result {
+  if (d.chosenAttacks !== undefined) {
+    const group = new Set(d.chosenAttacks.map((a) => a.attacker));
+    const same =
+      attacks.length === group.size &&
+      new Set(attacks.map((a) => a.attacker)).size === group.size &&
+      attacks.every((a) => group.has(a.attacker));
+    if (!same) return fail('Those creatures were chosen to attack');
+  }
   const error = validateAttacks(state, seat, attacks);
   if (error) return fail(error);
+  if (d.attackingPlayer !== undefined) {
+    const question = attackersQuestion(state, seat);
+    const choice = (attacker: ObjectId) =>
+      question?.candidates.find((c) => c.attacker === attacker)?.targets ?? [];
+    // CR 508.1b: what each creature attacks is the active player's to say, when there is a choice to make.
+    if (question !== null && attacks.some((a) => choice(a.attacker).length > 1)) {
+      const chosen = new Set(attacks.map((a) => a.attacker));
+      // The creatures are chosen, so "at least one" is met (CR 508.1d) and each of them is required.
+      const { mustAttackWithOne: _atLeastOne, ...narrowed } = question;
+      return ok(
+        setPending(
+          { ...state, pending: null },
+          {
+            ...narrowed,
+            candidates: question.candidates.filter((c) => chosen.has(c.attacker)),
+            mustAttack: attacks.map((a) => a.attacker),
+            chosenBy: d.seat,
+            chosenAttacks: attacks.map((a) => ({ attacker: a.attacker, target: a.target })),
+          },
+        ),
+        [],
+      );
+    }
+  }
   return askExerts(state, seat, attacks);
+}
+
+/**
+ * The declare attackers step goes on after the player who chose the attackers left the game while choosing (CR 800.4a, `controlAttacks`): the effect ended with them, and the active player
+ * is asked, or priority goes to them when no creature can attack (CR 508.8).
+ */
+export function resumeAttackers(state: GameState): Outcome {
+  return beginCombatStep(state, 'declareAttackers') ?? grantPriority(state, state.turn.activeSeat);
 }
 
 /**

@@ -923,6 +923,8 @@ export function checkDragonsEffect(
       // CR 500.8 (D-151): "after this phase": the combat phase the attack is part of.
       if (
         scope.attackTrigger !== true &&
+        // Akki Battle Squad (CR 508.1, 603.2, 500.8): "Whenever one or more modified creatures you control attack, ... After this phase, there is an additional combat phase."
+        scope.attackBatchTrigger !== true &&
         scope.exertTrigger !== true &&
         scope.combatDamageTrigger !== true &&
         scope.mainPhaseTrigger !== true &&
@@ -933,7 +935,7 @@ export function checkDragonsEffect(
         issue(
           out,
           path,
-          'an additional combat phase is added by a triggered ability of an attack or of combat damage, one that checks that it is your main phase, an effect that checks that it is your combat phase, or a spell cast only during a step of combat',
+          'an additional combat phase is added by a triggered ability of an attack, of a batch of attackers or of combat damage, one that checks that it is your main phase, an effect that checks that it is your combat phase, or a spell cast only during a step of combat',
         );
       }
       if (e.afterSecondMain !== undefined && e.afterSecondMain !== true) {
@@ -1324,6 +1326,15 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
         } else if (tp.anyManaColor !== undefined && tp.anyManaColor !== true) {
           issue(out, `${path}.turnPlayer.anyManaColor`, 'anyManaColor must be true when present');
         }
+      }
+      return true;
+    case 'playFromExiledByYou':
+      // CR 601.2a, 305.1, 609.4b (Haldan, Avid Arcanist): the kind of counter the exiled cards have, and the mana rider.
+      if (typeof s.counter !== 'string' || s.counter === '') {
+        issue(out, `${path}.counter`, 'counter must be the name of a kind of counter');
+      }
+      if (s.anyManaColor !== undefined && s.anyManaColor !== true) {
+        issue(out, `${path}.anyManaColor`, 'anyManaColor must be true when present');
       }
       return true;
     case 'playFromGraveyardOnceEachTurn':

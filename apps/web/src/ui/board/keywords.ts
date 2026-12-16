@@ -54,6 +54,8 @@ const LABELS: Readonly<Record<string, readonly [short: string, full: string]>> =
   annihilator: ['Ann', 'Annihilator'],
   // Maestros Massacre deck (CR 702.153a): Casualty N, on a spell.
   casualty: ['Cas', 'Casualty'],
+  // Arcane Maelstrom deck (CR 702.78a): Conspire, given to a spell as it is cast.
+  conspire: ['Csp', 'Conspire'],
   // Azula deck (CR 702.189a): Firebending N.
   firebending: ['Fbd', 'Firebending'],
   // Gisa deck group 1 (D-472): Afflict N (CR 702.130a).

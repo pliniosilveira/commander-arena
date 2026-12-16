@@ -215,6 +215,9 @@ export function chosenIssues(
           message: 'only a choice among options (what: "option") or card types lists options',
         });
       }
+    } else if (a.replacement?.kind === 'asAttachedChoose') {
+      // CR 607.2d (Sanctuary Blade): the color is chosen as the Equipment becomes attached, not as it enters: it is not a question of the entry, and the reads of "the chosen color" are its own.
+      if (a.replacement.what === 'color') asked.push('color');
     } else if (a.replacement?.kind === 'entersTappedUnlessReveals') {
       questions += 1;
       reveals += 1;

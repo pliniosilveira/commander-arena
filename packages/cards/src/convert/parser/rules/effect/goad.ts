@@ -38,6 +38,8 @@ export const EFFECT_GOAD = defineRule<Clauses>({
     'goad each suspected creature',
     // Kang Dynasty: the creatures an earlier sentence tapped.
     'goad those creatures',
+    // Kaima, the Fractured Calm (CR 303.4e): the creatures of the opponents that an Aura the controller controls enchants.
+    "goad each creature your opponents control that's enchanted by an Aura you control",
   ],
   rejects: [
     'goad those permanents',
@@ -55,6 +57,7 @@ export const EFFECT_GOAD = defineRule<Clauses>({
     'goads target creature',
     'goad',
     'goad target creature until end of turn',
+    "goad each creature your opponents control that's enchanted by an Aura your opponents control",
   ],
   parse: single(
     'effect.goad',
@@ -74,6 +77,8 @@ export const EFFECT_GOAD = defineRule<Clauses>({
           // Riders of Rohan deck, group B (Taunt from the Rampart): "goad all creatures your opponents control".
           'noun.all-permanents',
           'noun.each-permanent',
+          // Kaima, the Fractured Calm (CR 303.4e, 701.15a): "goad each creature your opponents control that's enchanted by an Aura you control".
+          'noun.each-creature-enchanted-by-you',
           // Kang Dynasty (CR 701.15a, 608.2c): "goad those creatures", the creatures an earlier instruction of the text tapped or chose.
           'noun.those-creatures',
         ],

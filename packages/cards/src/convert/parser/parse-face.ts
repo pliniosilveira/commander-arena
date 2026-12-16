@@ -866,6 +866,7 @@ function linkExile(
         (a.static.kind === 'grantActivatedAbilitiesOfLinkedExile' &&
           a.static.yourGraveyard !== true &&
           a.static.allGraveyards !== true &&
+          a.static.onBattlefield !== true &&
           a.static.withCounter === undefined))) ||
     // Chrome Mox (CR 607.2a): "{T}: Add one mana of any of the exiled card's colors" reads the colors of the cards the permanent exiled.
     (a.kind === 'mana' && JSON.stringify(a.production).includes('"exiledWithSource":true')) ||

@@ -245,9 +245,9 @@ export const EFFECT_BECOMES_SUBTYPE_IN_ADDITION = defineRule<Clauses>({
 });
 
 const COLOR_WORDS = '(white|blue|black|red|green)';
-/** "It's a black Zombie in addition to its other colors and types" (singular), "They're black Zombies in addition to their other colors and types" (plural). */
+/** "It's a black Zombie in addition to its other colors and types" (singular; also "Each of those creatures is ..." and "Each of them is ...", Ever After), "They're black Zombies in addition to their other colors and types" (plural). */
 const BECOMES_COLORED_ONE = new RegExp(
-  `^(?:[Ii]t['’]s|[Tt]hat creature is) an? ${COLOR_WORDS} ([A-Z][a-z]+) in addition to its other colors and types(?![\\p{L}\\p{N}])`,
+  `^(?:[Ii]t['’]s|[Tt]hat creature is|[Ee]ach of (?:those creatures|them) is) an? ${COLOR_WORDS} ([A-Z][a-z]+) in addition to its other colors and types(?![\\p{L}\\p{N}])`,
   'u',
 );
 const BECOMES_COLORED_MANY = new RegExp(
@@ -267,7 +267,7 @@ const GAIN_MANY = /^ and they gain /u;
 export const EFFECT_BECOMES_COLORED_IN_ADDITION = defineRule<Clauses>({
   id: 'effect.becomes-colored-in-addition',
   family: 'effect',
-  leading: ['it', 'it’s', "it's", 'they', 'they’re', "they're", 'that'],
+  leading: ['it', 'it’s', "it's", 'they', 'they’re', "they're", 'that', 'each'],
   cites: [
     'CR 105.3 (Colors)',
     'CR 205.1b (Type Line)',
@@ -284,6 +284,9 @@ export const EFFECT_BECOMES_COLORED_IN_ADDITION = defineRule<Clauses>({
     // Ghouls' Night Out: the keyword the same objects gain, in the same sentence.
     "They're black Zombies in addition to their other colors and types and they gain decayed",
     "It's a black Zombie in addition to its other colors and types and gains decayed",
+    // Ever After: every creature card the return before it put onto the battlefield, one by one.
+    'Each of those creatures is a black Zombie in addition to its other colors and types',
+    'Each of them is a black Zombie in addition to its other colors and types',
   ],
   rejects: [
     "They're black Zombies in addition to their other colors and types and gain decayed",
@@ -295,6 +298,9 @@ export const EFFECT_BECOMES_COLORED_IN_ADDITION = defineRule<Clauses>({
     'That creature is a black Zombie in addition to its other colors and types until end of turn',
     'That permanent is a black Zombie in addition to its other colors and types',
     'Those creatures are black Zombies in addition to their other colors and types',
+    'Each of those permanents is a black Zombie in addition to its other colors and types',
+    'Each of those creatures is a black Zombie in addition to its other types',
+    'Each of those creatures is a Zombie in addition to its other colors and types',
     "It's a black Zombie in addition to its other types",
     "It's a Zombie in addition to its other colors and types",
     "They're black Zombies in addition to their other types",

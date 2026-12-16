@@ -186,7 +186,7 @@ export const CONDITION_PLAYER_DEALT_DAMAGE = defineRule<IrCondition>({
  * What entered: a phrase of permanents ("nonland permanents", "creatures") or, since it is what the turn log tells apart, of tokens ("tokens",
  * "creature tokens"), without a zone.
  */
-function kindOf(plural: boolean): Parser<IrFilter> {
+export function kindOf(plural: boolean): Parser<IrFilter> {
   const tokens: Parser<IrFilter> = (ctx, pos) => {
     const r = sequence(
       many(MODIFIER),

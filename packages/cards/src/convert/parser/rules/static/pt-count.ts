@@ -50,6 +50,8 @@ export const FOR_EACH = family<IrAmount>('amount', {
     'amount.for-each-graveyard-with-cards',
     // Mycosynth Fiend (CR 122.1, 102.2): the poison counters the opponents have between them.
     'amount.for-each-opponents-poison',
+    // Kelsien, the Plague (CR 122.1): the experience counters the controller has.
+    'amount.for-each-experience-counter',
     // Blazing Sunsteel (CR 102.2, 102.3): the opponents of the controller still in the game.
     'amount.for-each-opponent-you-have',
     // Moira Brown, Guide Author (CR 122.1, 613.4c): the counters of one kind among the permanents of a group.
@@ -214,7 +216,7 @@ const TOUGHNESS_PLUS = map(
  * `validateCard` refuses a line for a stat the card prints as a number and a `*` with no line). It
  * works in every zone (CR 604.3), which the engine runs. Since stage P28 (D-131) the count may be a sum of counts
  * ("each equal to the number of Zombies on the battlefield plus the number of Zombie cards in all graveyards"). Not
- * read: a number added to a printed `*` that is not stated ("1 plus" is the whole number the printed `1+*` needs, CR 208.2a), "twice the number of", another player's objects, "the greatest power among", "the
+ * read: a number added to a printed `*` that is not stated ("1 plus" is the whole number the printed `1+*` needs, CR 208.2a), a multiple of anything but one count ("twice your life total"), another player's objects, "the greatest power among", "the
  * number of card types among" and a power line and a toughness line joined in one sentence.
  */
 export const STATIC_DEFINES_PT = defineRule<IrStatic>({
@@ -254,13 +256,19 @@ export const STATIC_DEFINES_PT = defineRule<IrStatic>({
     // CR 208.2a (Lhurgoyf, Polygoyf): the printed `1+*` toughness is that number plus 1.
     "~'s power is equal to the number of creature cards in all graveyards and its toughness is equal to that number plus 1.",
     "~'s power is equal to the number of card types among cards in all graveyards and its toughness is equal to that number plus 1.",
+    // CR 604.3, 208.2a (Majestic Myriarch): a whole number of times a count.
+    "~'s power and toughness are each equal to twice the number of creatures you control.",
+    "~'s power and toughness are each equal to twice the number of lands you control.",
+    "~'s toughness is equal to three times the number of cards in your hand.",
   ],
   rejects: [
     "~'s power and toughness are each equal to the number of creatures you control plus half the number of lands you control.",
     "~'s power and toughness are each equal to the number of lands you control",
     "~'s power and toughness are each equal to the number of lands",
     "~'s power and toughness are equal to the number of lands you control.",
-    "~'s power and toughness are each equal to twice the number of lands you control.",
+    "~'s power and toughness are each equal to twice the number of lands you control plus 1.",
+    "~'s power and toughness are each equal to twice the number of creatures you control or the number of lands you control, whichever is greater.",
+    "~'s power and toughness are each equal to twice your life total.",
     "~'s power and toughness are each equal to the number of lands you control plus 1.",
     "~'s power is equal to the total number of instant and sorcery cards you own in exile.",
     "~'s power and toughness are each equal to its mana value.",
@@ -306,6 +314,8 @@ export const STATIC_DEFINES_PT = defineRule<IrStatic>({
     if (
       count.value.kind !== 'countOf' &&
       count.value.kind !== 'sum' &&
+      // Majestic Myriarch (CR 604.3, 208.2a): "equal to twice the number of creatures you control", a whole number of 2 or more times one count.
+      !(count.value.kind === 'multiple' && count.value.of.kind === 'countOf') &&
       count.value.kind !== 'devotion' &&
       count.value.kind !== 'partySize' &&
       // Lt. Arex (CR 201.2, 604.3): "the number of differently named lands you control".

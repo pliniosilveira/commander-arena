@@ -1127,11 +1127,18 @@ class Binder {
     const before = this.antecedents.length;
     // CR 701.20a, 701.13, 608.2c: the card "Reveal the top card of your library" or "Exile the top card of your library" took is what "that card" of a later instruction names, the
     // engine's `moved`. Only one card: "the top two cards" has no "that card".
+    // Pako, Arcane Retriever (CR 608.2c, 401): "exile the top card of each player's library and put a fetch counter on each of them": from every library, so the cards are several ("each of
+    // them", "those cards"), the engine's plural `moved`, and no "that card".
+    const takesEachLibrary =
+      clause.verb === 'exileTop' &&
+      clause.args.from?.kind === 'noun' &&
+      clause.args.from.det === 'eachPlayer';
     const takesOneTopCard =
-      clause.verb === 'revealTopCard' ||
-      (clause.verb === 'exileTop' &&
-        clause.args.count?.kind === 'number' &&
-        clause.args.count.value === 1);
+      !takesEachLibrary &&
+      (clause.verb === 'revealTopCard' ||
+        (clause.verb === 'exileTop' &&
+          clause.args.count?.kind === 'number' &&
+          clause.args.count.value === 1));
     for (const [name, value] of entries) {
       const seen = this.antecedents.length;
       args[name] = this.arg(value);
@@ -1353,6 +1360,22 @@ class Binder {
           span: clause.span,
           rule: clause.rule,
           ref: 'discarded',
+        },
+      });
+    }
+    if (takesEachLibrary) {
+      this.antecedents.push({
+        kind: 'object',
+        noun: {
+          kind: 'noun',
+          det: 'a',
+          filter: { raw: 'cards' },
+          upTo: false,
+          plural: true,
+          other: false,
+          span: clause.span,
+          rule: clause.rule,
+          ref: 'moved',
         },
       });
     }
@@ -1620,7 +1643,19 @@ function seedTrigger(binder: Binder, source: IrTrigger): IrTrigger {
       rule: source.rule,
     });
   }
-  const subject = binder.seed(source.subject, 'triggerSubject', aboutSelf(source));
+  // One with the Kami (CR 603.10a): "Whenever enchanted creature or another modified creature you control dies, ... that creature's power": the creature of either kind that died is what "that
+  // creature" says (last-known information), not the permanent the Aura is attached to, so the antecedent is the event's subject while the trigger keeps its words.
+  const seeded = binder.seed(
+    source.alsoSubject !== undefined && source.subject !== undefined
+      ? { ...source.subject, det: 'a' }
+      : source.subject,
+    'triggerSubject',
+    aboutSelf(source),
+  );
+  const subject =
+    seeded !== undefined && source.alsoSubject !== undefined && source.subject !== undefined
+      ? { ...seeded, det: source.subject.det }
+      : seeded;
   const actor = binder.seed(source.actor, 'triggerActor');
   // The player a creature dealt combat damage to is the antecedent of "that player" (stage P18).
   const recipient = binder.seed(source.recipient, 'triggerActor');
@@ -1631,6 +1666,7 @@ function seedTrigger(binder: Binder, source: IrTrigger): IrTrigger {
       source.event === 'leavesBattlefield' ||
       source.event === 'enters') &&
     source.alternatives === undefined &&
+    source.alsoSubject === undefined &&
     subject !== undefined &&
     subject.det !== 'self' &&
     actor === undefined

@@ -353,6 +353,11 @@ export interface LowerContext {
   /** True in any dies trigger body, including a trigger about another creature (D-599). */
   diesTrigger: boolean;
   /**
+   * Unquenchable Fury (CR 700.4, 108.3, 404.1): true in the body of "When ~ is put into your graveyard from the battlefield": the card is in the graveyard of its owner, who is the
+   * player of the ability, so "your hand" and "its owner's hand" are one hand.
+   */
+  diesOwnGraveyard: boolean;
+  /**
    * The zones "that card" may be found in, in the body of a trigger about a permanent that went to a graveyard or to exile (Athreos, CR 400.7, 603.10a): the zones the
    * `leavesBattlefield` events name, when every event is a `dies` or a `leavesBattlefield` with `to`. Undefined elsewhere (the graveyard, the engine's default).
    */
@@ -526,6 +531,11 @@ export interface LowerContext {
    * CR 608.2h, 113.7a, 400.7): the reference the binding pass gave the permanent the return chose, which the engine's `movedFrom` names (the object as it last was where it was). Null otherwise.
    */
   movedFromRef: string | null;
+  /**
+   * True while the reflexive ability after "exile another creature you control until ~ leaves the battlefield" is lowered (Yannik, Scavenging Sentinel; CR 603.12, 608.2h, 113.7a): "the
+   * exiled creature" names the permanent that exile chose, which the engine's `movedFrom` names in the ability (the object as it last was on the battlefield).
+   */
+  exiledCreature: boolean;
   /** The mention of the last "tap any number of untapped ..." lowered (Urge to Feed, CR 608.2c): "each of those Vampires" of that mention names the permanents the tap tapped (the engine's `tappedThisWay`). Null before one. */
   tappedRef: string | null;
   /**
@@ -609,6 +619,13 @@ export interface LowerContext {
   lastLookRestMoved: boolean;
   /** The last instruction lowered was a `moveToZone` of cards into exile: "for each card exiled this way" counts the cards it moved (`movedCount`, Grime Gorger). */
   lastMovedToExile: boolean;
+  /** The last instruction lowered was an `exileTop` from every player's library (Pako, Arcane Retriever): "each of them" then names the cards it exiled (`moved`). */
+  lastExiledEachLibrary: boolean;
+  /**
+   * What the engine's `moved` names now are the cards an `exile` or an `exileTop` exiled, kept through the counters put on them (Pako, Arcane Retriever, CR 608.2c): "for each noncreature card
+   * exiled this way" after "put a fetch counter on each of them" counts those cards. False after any other instruction.
+   */
+  movedAreExiled: boolean;
   /**
    * True when the last instruction lowered was a `castFree` that remembers the spells it cast (Kefka, Dancing Mad, issue 97): "each player who owns a spell you cast this way" reads them. Set after
    * every instruction, so it holds only right after that cast.
@@ -802,6 +819,7 @@ export function newContext(
     eachRef: null,
     madeToken: null,
     movedFromRef: null,
+    exiledCreature: false,
     tappedRef: null,
     chosenExiled: false,
     milled: false,
@@ -821,6 +839,8 @@ export function newContext(
     lastWasDrawOffer: false,
     lastLookRestMoved: false,
     lastMovedToExile: false,
+    lastExiledEachLibrary: false,
+    movedAreExiled: false,
     lastCastRemembered: false,
     lastCounteredGroup: null,
     gainedGroup: false,
@@ -881,6 +901,7 @@ export function newContext(
     returnedDyingCard: false,
     itDied: false,
     diesTrigger: false,
+    diesOwnGraveyard: false,
     triggerCardZones: undefined,
     damageBatchTrigger: false,
     opponentsCreaturesBatchTrigger: false,

@@ -130,6 +130,7 @@ describe('the dimensions', () => {
       'xAtLeast',
       'replicated',
       'casualtyPaid',
+      'conspirePaid',
       // CR 118.8, 701.68a: "if this spell's additional cost was paid" (the optional blight).
       'additionalCostPaid',
       'sacrificedAsCost',
@@ -386,6 +387,10 @@ describe('the dimensions', () => {
       'grantActivatedAbilitiesOfTopCard',
       // Issue 102 (Steward of the Harvest): the same for the cards exiled with the permanent.
       'grantActivatedAbilitiesOfLinkedExile',
+      // Cairn Wanderer, Soulflayer: "As long as a creature card with flying is in a graveyard, this creature has flying. The same is true for ..." (CR 613.1f, 702.66a).
+      'grantKeywordsOfCards',
+      // Manascape Refractor: "You may spend mana as though it were mana of any color to pay the activation costs of ~'s abilities."
+      'abilitiesPayAsAnyColor',
       'castAsThoughFlash',
       'beginGameOnBattlefield',
       // Death Toll deck, group C: "As long as ~ isn't on the battlefield, it's a 1/1 Insect creature in addition to its other types."
@@ -444,6 +449,8 @@ describe('the dimensions', () => {
       // CR 305.1: "You may play Forests from your graveyard."
       'playLandsFromGraveyard',
       'playFromLinkedExile',
+      // CR 601.2a, 305.1 (Haldan, Avid Arcanist): "You may play lands and cast noncreature spells from among cards you exiled that have fetch counters on them".
+      'playFromExiledByYou',
       // Issue 345 (CR 702.10b, 302.6): "You may activate abilities of creatures you control as though those creatures had haste."
       'activateAsThoughHaste',
       'plotCostReduction',
@@ -456,6 +463,7 @@ describe('the dimensions', () => {
       'opponentsCantCastOnYourTurn',
       // D-282: "Your opponents can't cast spells with mana value 3 or less."
       'opponentsCantCastSpells',
+      'playersCantCastSpells',
       'castLimitPerTurn',
       // D-185: "Creature spells you control can't be countered."
       'spellsCantBeCountered',

@@ -1092,6 +1092,21 @@ export function lowerCondition(
         const matched = lowerFilter({ ...test.who, filter: test.filter });
         return matched.ok ? ok({ kind: 'thisMatches', filter: matched.value }) : matched;
       }
+      // "As long as ~ is modified, it has ..." (Orochi Merge-Keeper, CR 700.9, 611.3a): the permanent with the ability, whose "it" and "~" are the same object, as it is now: the
+      // engine's `thisMatches`. An intervening "if" is read above.
+      if (
+        test.who.det === 'anaphor' &&
+        (test.who.ref === undefined || test.who.ref === 'self') &&
+        /^it$/iu.test(test.who.filter.raw) &&
+        test.filter.modified === true &&
+        ctx?.owner === 'ability' &&
+        !ctx.selfGone
+      ) {
+        const thisBlocked = missingFeatures(['condition:thisMatches']);
+        if (thisBlocked.length > 0) return failure(c, thisBlocked);
+        const matched = lowerFilter({ ...test.who, det: 'self', filter: test.filter });
+        return matched.ok ? ok({ kind: 'thisMatches', filter: matched.value }) : matched;
+      }
       // "Whenever ~ attacks, double the number of +1/+1 counters on it. Then if it has power 10 or greater, ..." (Level Up, CR 208.1, 608.2c): "it" is the permanent with the ability
       // (the binding pass made it the antecedent of the sentence before), as it is when the instruction is worked out: the engine's `thisMatches`.
       if (
@@ -1107,6 +1122,33 @@ export function lowerCondition(
         if (thisBlocked.length > 0) return failure(c, thisBlocked);
         const matched = lowerFilter({ ...test.who, det: 'self', filter: test.filter });
         return matched.ok ? ok({ kind: 'thisMatches', filter: matched.value }) : matched;
+      }
+      // "Put a night counter on ~. Then if it has eight or more night counters on it, remove all of them" (Replicating Ring, CR 122.1, 608.2c): "it" is the permanent with the ability
+      // (the binding pass made it the antecedent of the sentence before), so the test is the count of those counters on it, as the words read before `itCounterCondition` (the parse
+      // of Ordeal of Nylea, whose "it" is another object) and as `lowerAmount` of that count names them for "remove all of them" (`countedCounters`).
+      if (
+        test.who.det === 'anaphor' &&
+        test.who.ref === 'self' &&
+        /^it$/iu.test(test.who.filter.raw) &&
+        test.filter.countersAtLeast !== undefined
+      ) {
+        return lowerCondition(
+          {
+            ...c,
+            test: {
+              kind: 'amountIs',
+              amount: {
+                kind: 'countersOn',
+                of: { ...test.who, det: 'self' },
+                counter: test.filter.countersAtLeast.counter,
+                span: c.span,
+              },
+              compare: { cmp: 'atLeast', value: test.filter.countersAtLeast.count },
+            },
+          },
+          itIsSelf,
+          ctx,
+        );
       }
       const id = test.who.ref ?? '';
       // "Put a card exiled with ~ into its owner's graveyard. If it's a land card" (stage P50, D-207): the card the instruction before moved.
@@ -1700,6 +1742,7 @@ export function lowerCondition(
         ...(test.token === undefined ? {} : { token: test.token }),
         ...(test.other === true ? { other: true as const } : {}),
         ...(test.opponent === true ? { opponent: true as const } : {}),
+        ...(test.perOpponent === true ? { perOpponent: true as const } : {}),
       });
     }
     case 'hadCounters':

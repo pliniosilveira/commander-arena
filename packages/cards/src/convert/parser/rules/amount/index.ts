@@ -19,6 +19,7 @@ import { DISCARDED_TYPES_AMOUNT_RULES } from './discarded-types';
 import { AMOUNT_FOR_EACH_AURA_ATTACHED, AMOUNT_FOR_EACH_STILL_EXILED } from './dragons';
 import { ENERGY_PAID_AMOUNT_RULES } from './energy-paid';
 import { EXILED_CARD_MANA_VALUE_AMOUNT_RULES } from './exiled-card-mana-value';
+import { EXILED_NON_TYPE_AMOUNT_RULES } from './exiled-non-type';
 import { EXPERIENCE_AMOUNT_RULES } from './experience';
 import { F144_AMOUNT_RULES } from './f144';
 import { FAE_DOMINION_AMOUNT_RULES } from './fae-dominion';
@@ -26,6 +27,7 @@ import { FEATHER_G1_AMOUNT_RULES } from './feather-g1';
 import { FLINT_AMOUNT_RULES } from './flint';
 import { FORETOLD_AMOUNT_RULES } from './foretold';
 import { GALADRIEL_G2_AMOUNT_RULES } from './galadriel-g2';
+import { GOADED_COUNT_AMOUNT_RULES } from './goaded-count';
 import { GRAVEYARDS_WITH_AMOUNT_RULES } from './graveyards-with';
 import { GREATEST_NOTED_AMOUNT_RULES } from './greatest-noted';
 import { HALF_X_AMOUNT_RULES } from './half-x';
@@ -43,6 +45,7 @@ import { KORVOLD_AMOUNT_RULES } from './korvold';
 import { LOREHOLD_G2_AMOUNT_RULES } from './lorehold-g2';
 import { AMOUNT_FOR_EACH_COLOR_SPENT, AMOUNT_FOR_EACH_MANA_SPENT } from './mana-spent';
 import { MANA_VALUE_OF_TARGET_AMOUNT_RULES } from './mana-value-of-target';
+import { MUTATED_AMOUNT_RULES } from './mutated';
 import { NUMBER_LEADING, NUMBER_WORDS } from './number-words';
 import { OPPONENTS_BELOW_HALF_LIFE_AMOUNT_RULES } from './opponents-below-half-life';
 import { OPPONENTS_WHO_CONTROL_AMOUNT_RULES } from './opponents-who-control';
@@ -610,6 +613,7 @@ export const AMOUNT_RULES = [
   ...CREATURE_CARDS_AMONG_AMOUNT_RULES,
   // Dimension X Pizzasaur: "the number of counters among permanents you control", bare.
   ...COUNTERS_AMONG_AMOUNT_RULES,
+  ...GOADED_COUNT_AMOUNT_RULES,
   // Aetherdrift energy deck (issue 105): "where X is the amount of {E} paid this way".
   ...ENERGY_PAID_AMOUNT_RULES,
   ...MANA_VALUE_OF_TARGET_AMOUNT_RULES,
@@ -645,6 +649,8 @@ export const AMOUNT_RULES = [
   AMOUNT_FOR_EACH_OTHER_SPELL_CAST,
   // Meren of Clan Nel Toth: "the number of experience counters you have".
   ...EXPERIENCE_AMOUNT_RULES,
+  // Insatiable Hemophage, Archipelagore (CR 702.140, 730.2): "the number of times ~ has mutated".
+  ...MUTATED_AMOUNT_RULES,
   // Notorious Throng: "the damage dealt to your opponents this turn".
   ...DAMAGE_TO_OPPONENTS_AMOUNT_RULES,
   // Mariposa Military Base, Vault 12: The Necropolis (CR 122.1i, 728.1).
@@ -691,6 +697,8 @@ export const AMOUNT_RULES = [
   AMOUNT_FOR_EACH_AURA_ATTACHED,
   // Oona, Queen of the Fae (issue 138): "for each card of the chosen color exiled this way".
   ...FAE_DOMINION_AMOUNT_RULES,
+  // Pako, Arcane Retriever: "for each noncreature card exiled this way".
+  ...EXILED_NON_TYPE_AMOUNT_RULES,
   // Vault 21: House Gambit: "for each of those cards that has the same mana value as another card revealed this way".
   ...VAULT_21_AMOUNT_RULES,
   AMOUNT_FOR_EACH_MANA_SPENT,

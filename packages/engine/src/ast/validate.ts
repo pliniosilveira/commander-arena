@@ -678,6 +678,12 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
         issue(out, `${path}.what`, `unknown choice ${JSON.stringify(r.what)}`);
       }
       break;
+    case 'asAttachedChoose':
+      // CR 607.2d (Sanctuary Blade): only a color is chosen as an Equipment becomes attached.
+      if ((r.what as string) !== 'color') {
+        issue(out, `${path}.what`, `unknown choice ${JSON.stringify(r.what)}`);
+      }
+      break;
     case 'exileInsteadOfGraveyard':
     case 'exileUnlessCastWithMana':
       // Issue 839 (Luminous Phantom): nothing to check, the object it replaces is the one with the ability.
@@ -815,12 +821,13 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         s.keyword?.kind !== 'offspring' &&
         s.keyword?.kind !== 'replicate' &&
         s.keyword?.kind !== 'casualty' &&
+        s.keyword?.kind !== 'conspire' &&
         s.keyword?.kind !== 'replicateAtManaCost'
       ) {
         issue(
           out,
           `${path}.keyword`,
-          'only demonstrate and convoke (and improvise, cascade, offspring, replicate, casualty, replicateAtManaCost) can be given to spells',
+          'only demonstrate and convoke (and improvise, cascade, offspring, replicate, casualty, conspire, replicateAtManaCost) can be given to spells',
         );
       }
       // CR 702.153a: the power a casualty given to spells asks for is a positive whole number.
@@ -1686,9 +1693,12 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
     case 'takeFromLinkedExile':
     case 'grantActivatedAbilitiesOfTopCard':
     case 'grantActivatedAbilitiesOfLinkedExile':
+    case 'grantKeywordsOfCards':
+    case 'abilitiesPayAsAnyColor':
     case 'castAsThoughFlash':
     case 'spellsCantBeCountered':
     case 'opponentsCantCastSpells':
+    case 'playersCantCastSpells':
     case 'castLimitPerTurn':
       checkArtifactsStatic(s, path, out);
       break;
@@ -2643,6 +2653,12 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       }
       if (t.duringTurn !== undefined && t.duringTurn !== 'you') {
         issue(out, `${path}.duringTurn`, "duringTurn must be 'you' when present");
+      }
+      if (t.self !== undefined && t.self !== true) {
+        issue(out, `${path}.self`, 'self must be true when present');
+      }
+      if (t.self === true && t.filter !== undefined) {
+        issue(out, `${path}.self`, 'self names the permanent with the ability: no filter');
       }
       if (t.filter !== undefined) checkFilter(t.filter, `${path}.filter`, out);
       break;
@@ -4093,7 +4109,9 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
       }
       // CR 602.2: "Only your opponents may activate this ability": an ability of a permanent, not a loyalty ability.
       if (a.activator !== undefined) {
-        if (a.activator !== 'opponents') issue(out, `${path}.activator`, 'activator is opponents');
+        if (a.activator !== 'opponents' && a.activator !== 'attackedPlayer') {
+          issue(out, `${path}.activator`, 'activator is opponents or attackedPlayer');
+        }
         if (a.cost?.some((c) => c?.kind === 'loyalty') === true) {
           issue(out, `${path}.activator`, 'a loyalty ability is activated by its controller only');
         }

@@ -191,6 +191,12 @@ export const MODIFIER: Parser<Modifier> = choice(
   word('equipped', (p) => ({ ...p, equipped: true })),
   // CR 303.4 (Syr Armont, Ellivere): "enchanted creatures you control", "an enchanted creature you control", a permanent with an Aura attached to it (the engine's `enchanted`).
   // Not before the type alone ("enchanted creature gets", "enchanted creature dies"): that is the permanent an Aura is attached to (`noun.attached-permanent`), unless a controller follows.
+  // Concord with the Kami (CR 303.4, 301.5): "if you control an enchanted creature": after "control an" the words describe a permanent, never the one an Aura is attached to (that one has
+  // no article: "enchanted creature gets +1/+1"), so no controller has to follow. Other places that say "an enchanted creature" stay with the rules that read them ("an enchanted creature dies").
+  map(pattern(/(?<=\bcontrols? an )enchanted /i), () => (p: FilterParts) => ({
+    ...p,
+    enchanted: true,
+  })),
   word(
     'enchanted',
     (p) => ({ ...p, enchanted: true }),
@@ -646,12 +652,12 @@ export const NO_ABILITIES_SUFFIX: Parser<boolean> = map(
 );
 
 /**
- * " with foretell" (Niko Defies Destiny, CR 702.143a): a card that lists a foretell cost, read from the card itself, so a card in a graveyard has it; the engine's
- * `ObjectFilter.hasForetell`. Said of a card outside the battlefield only (the graveyard phrase reads it).
+ * " with foretell" (Niko Defies Destiny, CR 702.143a) and " with mutate" (Otrimi, the Ever-Playful, CR 702.140a): a card that lists a foretell or a mutate cost, read from the card
+ * itself, so a card in a graveyard has it; the engine's `ObjectFilter.hasForetell` and `hasMutate`. Said of a card outside the battlefield only (the graveyard phrase reads it).
  */
-export const WITH_FORETELL_SUFFIX: Parser<boolean> = map(
-  pattern(new RegExp(` with foretell${BOUNDARY}`, 'iu')),
-  () => true,
+export const WITH_FORETELL_SUFFIX: Parser<'foretell' | 'mutate'> = map(
+  pattern(new RegExp(` with (foretell|mutate)${BOUNDARY}`, 'iu')),
+  (m): 'foretell' | 'mutate' => (m[1]?.toLowerCase() === 'mutate' ? 'mutate' : 'foretell'),
 );
 
 /**
@@ -2105,7 +2111,7 @@ export function graveyardPhrase(
       // "creature card with no abilities from your graveyard" (Ruxa, Patient Professor, CR 113.12): a card outside the battlefield has its printed text.
       optional(quiet(NO_ABILITIES_SUFFIX), false),
       // "card with foretell from your graveyard" (Niko Defies Destiny, CR 702.143a): the card lists a foretell cost.
-      optional(quiet(WITH_FORETELL_SUFFIX), false),
+      optional(quiet(WITH_FORETELL_SUFFIX), undefined),
       // "with mana value X or less" (stage P68, D-230): at most the X a "where X is ..." says.
       optional(
         quiet(
@@ -2232,7 +2238,8 @@ export function graveyardPhrase(
           ...(historic === true ? { historic: true as const } : {}),
           ...(colorCount === undefined ? {} : { colorCount }),
           ...(noAbilitiesCard ? { noAbilities: true as const } : {}),
-          ...(withForetell ? { hasForetell: true as const } : {}),
+          ...(withForetell === 'foretell' ? { hasForetell: true as const } : {}),
+          ...(withForetell === 'mutate' ? { hasMutate: true as const } : {}),
           ...(chosen === undefined ? {} : { chosen }),
           ...(putThere === 'battlefield' ? { putFromBattlefieldThisTurn: true as const } : {}),
           ...(putThere === 'anywhere' ? { putIntoGraveyardThisTurn: true as const } : {}),

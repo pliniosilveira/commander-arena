@@ -50,6 +50,8 @@ const EXECUTABLE_KEYWORDS = [
   'deckLimit', // convert-grammar-engine-witch-king (a deck-construction line, no effect in a game)
   'chooseBackground', // scenario-xx-choose-background
   'partnerCharacterSelect', // scenario-xx-partner-character-select
+  'partnerFriendsForever', // scenario-xx-partner-friends-doctor
+  'doctorsCompanion', // scenario-xx-partner-friends-doctor
   'companion', // parser-companion (CR 702.139a: functions outside the game, no effect in a game)
   'canBeCommander', // scenario-xx-planeswalker-commander
   'ascend', // scenario-xx-ascend
@@ -105,6 +107,7 @@ const EXECUTABLE_KEYWORDS = [
   'delve', // scenario-xx-pay-options
   'cascade', // scenario-xx-cascade
   'casualty', // convert-grammar-engine-maestros-g1
+  'conspire', // convert-grammar-engine-arcane-g11
   'demonstrate', // scenario-xx-prismari-g3-demonstrate (D-665)
   'retrace', // scenario-xx-prismari-g3-retrace (D-667)
   'jumpStart', // scenario-xx-jump-start
@@ -221,6 +224,8 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   deckLimit: { kind: 'deckLimit', limit: 9 },
   chooseBackground: { kind: 'chooseBackground' },
   partnerCharacterSelect: { kind: 'partnerCharacterSelect' },
+  partnerFriendsForever: { kind: 'partnerFriendsForever' },
+  doctorsCompanion: { kind: 'doctorsCompanion' },
   companion: { kind: 'companion', condition: { kind: 'noRepeatedManaSymbol' } },
   canBeCommander: { kind: 'canBeCommander' },
   ascend: { kind: 'ascend' },
@@ -277,6 +282,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   delve: { kind: 'delve' },
   cascade: { kind: 'cascade' },
   casualty: { kind: 'casualty', count: 2 },
+  conspire: { kind: 'conspire' },
   demonstrate: { kind: 'demonstrate' },
   retrace: { kind: 'retrace' },
   jumpStart: { kind: 'jumpStart' },
@@ -617,6 +623,8 @@ describe('supported feature gate', () => {
       'leftGraveyardDuringYourTurn',
       // Szarel, Genesis Shepherd: "Whenever you sacrifice another nontoken permanent during your turn".
       'sacrificedDuringYourTurn',
+      // Ordeal of Nylea: "When you sacrifice this Aura" (the sacrificed permanent is the source).
+      'sacrificedSelf',
       // Desert Warfare: "a Desert card is put into your graveyard from your hand or library".
       'putIntoGraveyardFromHand',
       // D-510: "Whenever you tap an untapped creature an opponent controls", "if it isn't being declared as an attacker", "one or more".

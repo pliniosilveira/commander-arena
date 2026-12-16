@@ -621,6 +621,10 @@ export function staticAmountOf(
       (amount.factor ?? 1)
     );
   }
+  // CR 122.1, 613.4c (Kelsien, the Plague): the experience counters of the controller, as the characteristics are worked out.
+  if (amount.kind === 'experienceCounters') {
+    return (getSeat(state, controllerOf(state, source)).experience ?? 0) * (amount.factor ?? 1);
+  }
   // CR 104.3, 800.4a (Rampant Frogantua): every player who has lost the game, the controller included, as the characteristics are worked out.
   if (amount.kind === 'playersLost')
     return state.seats.filter((seat) => seat.hasLost).length * (amount.factor ?? 1);

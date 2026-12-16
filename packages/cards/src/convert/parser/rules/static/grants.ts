@@ -183,7 +183,7 @@ const PROTECTION: Parser<Effects> = choice(
   // (the Aura of the chosen color stays attached, CR 702.16d, 704.5m).
   map(
     sequence(
-      pattern(/protection from the chosen color(?![\p{L}\p{N}])/iu),
+      pattern(/protection from the (?:last )?chosen color(?![\p{L}\p{N}])/iu),
       optional(pattern(/\. This effect doesn['\u2019]t remove ~(?![\p{L}\p{N}])/iu), null),
     ),
     ([, tail]): Effects => [
@@ -660,6 +660,10 @@ export const STATIC_ATTACHED = defineRule<IrStatic>({
     'Enchanted creature gets +1/+1 and is goaded.',
     'Enchanted creature has indestructible and is goaded.',
     'Enchanted creature gets +1/+1, has deathtouch, and is goaded.',
+    // CR 509.1c (Predatory Impetus): the defending player must block the creature if able.
+    'Enchanted creature must be blocked if able.',
+    'Enchanted creature gets +3/+3, must be blocked if able, and is goaded.',
+    'Enchanted creature has trample and must be blocked if able.',
     // Issue 89 (D-638, CR 702.21a): ward a static ability gives, with a mana cost.
     'Enchanted creature has ward {2}.',
     'Enchanted creature gets +1/+0 and has lifelink and ward {2}.',
@@ -682,6 +686,8 @@ export const STATIC_ATTACHED = defineRule<IrStatic>({
     'Enchanted creature gets +X/+X.',
     'Enchanted creature gets +1/+1 for each creature you control.',
     'Enchanted creature has flash.',
+    'Enchanted creature must be blocked.',
+    'Enchanted creature gets +3/+3, must be blocked if able, and is goaded twice.',
     'Enchanted creature has ward.',
     'Enchanted creature has ward 2.',
     // Stage P70 (D-259): protection from a quality that is not a color, a list that is not Oracle's, and the identity wording changed.

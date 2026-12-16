@@ -1747,6 +1747,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'moveCountersOnto':
       // Issue 230 (CR 122.1): the effect as the card writes it.
       return `Move any number of ${effect.counter} counters from this creature onto other creatures`;
+    case 'distributeCountersAmong':
+      // CR 608.2d (Vastwood Hydra): the effect as the card writes it.
+      return `Distribute a number of ${effect.counter} counters equal to ${amountPhrase(effect.count)} among any number of creatures you control`;
     case 'populate':
       // D-627 (CR 701.36): the keyword action.
       return 'Populate';
@@ -2195,6 +2198,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       }
       // CR 706.1 (D-271): "Roll a four-sided die".
       return `Roll a ${effect.sides}-sided die`;
+    case 'controlAttacks':
+      // CR 508.1 (Master Warcraft): the controller of the effect declares the attackers this turn.
+      return 'You choose which creatures attack this turn';
     case 'controlBlocks':
       // CR 509.1a (Berserker's Frenzy): the controller of the effect declares the blockers this turn.
       return `You choose which creatures block this ${effect.duration === 'combat' ? 'combat' : 'turn'} and how those creatures block`;

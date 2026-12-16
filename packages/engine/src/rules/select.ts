@@ -217,6 +217,8 @@ function describeObject(state: GameState, obj: GameObject): FilterSubject {
         get isFaceDown() {
           return isFaceDown(lki.object);
         },
+        // CR 700.9, 603.10a (One with the Kami): a look-back trigger reads whether the permanent was modified as it last was.
+        modified: lki.modified === true,
       };
     }
   }
@@ -808,7 +810,10 @@ export function manaValueLimitOf(
     for (const id of objectsInZone(state, zone)) {
       const obj = getObject(state, id);
       if (!matchesFilter(state, obj, amount.filter, ctx)) continue;
-      total += Object.values(obj.counters).reduce((n, c) => n + c, 0);
+      total +=
+        amount.counter === undefined
+          ? Object.values(obj.counters).reduce((n, c) => n + c, 0)
+          : (obj.counters[amount.counter] ?? 0);
     }
     return total;
   }
@@ -1283,7 +1288,19 @@ export function stillLegalTargets(
     legalBySpec.set(spec.id, legalTargets(state, spec, { ...ctx, targets: chosen }));
   }
   const legal = chosen.filter((t) =>
-    (legalBySpec.get(t.specId) ?? []).some((l) => sameTarget(l, t)),
+    (legalBySpec.get(t.specId) ?? []).some(
+      (l) =>
+        sameTarget(l, t) &&
+        // CR 608.2b, 109.4 (Decoy Gambit): "that player controls" is read again on resolution: a target of a slot with one target for each opponent that has changed controller since it was
+        // chosen is no longer a creature that player controls, so it is illegal.
+        !(
+          specs.find((s) => s.id === t.specId)?.onePerOpponent === true &&
+          l.kind === 'object' &&
+          t.kind === 'object' &&
+          t.group !== undefined &&
+          l.group !== t.group
+        ),
+    ),
   );
   // CR 608.2b, 208.1 (Reunion of the House): the total power of the targets of a slot is read again now; if it is more than the limit the whole selection is illegal.
   return legal.filter((t) => {
@@ -1419,7 +1436,11 @@ export function resolveObjects(
           ? undefined
           : (state.objects[ctx.source] ?? state.lki[ctx.source]?.object);
       const host = source?.attachedTo ?? null;
-      return host !== null && state.objects[host] !== undefined ? [host] : [];
+      // CR 603.10a, 113.7a (Smoke Spirits' Aid: "When enchanted creature dies, it deals 1 damage to its controller"): a host that has left the battlefield is still named while its last-known
+      // information is kept, so what is read from it ("its controller") is read as it last was.
+      return host !== null && (state.objects[host] !== undefined || state.lki[host] !== undefined)
+        ? [host]
+        : [];
     }
     case 'exiledThisResolution':
       // CR 400.7 (Timothar, Baron of Bats): the card an earlier exile of the resolution that gave the ability put into exile, while it is still that object in exile (a card that left is a
