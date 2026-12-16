@@ -7,9 +7,9 @@ import type { ObjectView } from '@commander-arena/engine';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test, vi } from 'vitest';
-import { Board } from '../src/ui/board/Board';
 import { CardFace } from '../src/ui/board/CardFace';
 import { PreviewPanel } from '../src/ui/board/PreviewPanel';
+import { TableBoard } from '../src/ui/board/TableBoard';
 import { DecisionLayer } from '../src/ui/decisions/DecisionLayer';
 import { PermanentPanel } from '../src/ui/decisions/PermanentPanel';
 import { initialUi } from '../src/ui/decisions/ui-state';
@@ -115,7 +115,7 @@ test('an uncrewed Vehicle: its printed 4/4 greyed in the P/T place, no "crewed" 
   const view = store.getState().snapshot?.view;
   const wagon = view === undefined ? undefined : permanent(view, WAGON, true);
   if (wagon === undefined) throw new Error('no Wagon');
-  const tile = tileOf(render(store, <Board />), wagon.id);
+  const tile = tileOf(render(store, <TableBoard />), wagon.id);
   expect(tile).toContain('class="board-stat board-stat-printed"');
   expect(tile).toMatch(/board-stat-printed[^>]*>4\/4</);
   expect(tile).not.toContain('board-stat-pt');
@@ -134,7 +134,7 @@ test('a crewed Vehicle: a "crewed" chip and a live 4/4 on the tile, a badge on t
   const wagon = view === undefined ? undefined : permanent(view, WAGON, true);
   if (view === undefined || wagon === undefined) throw new Error('no Wagon');
   expect(wagon.types).toContain('creature');
-  const tile = tileOf(render(store, <Board />), wagon.id);
+  const tile = tileOf(render(store, <TableBoard />), wagon.id);
   expect(tile).toContain('board-flag-crewed');
   expect(tile).toContain('>crewed<');
   expect(tile).toMatch(/board-stat-pt[^>]*>4\/4</);

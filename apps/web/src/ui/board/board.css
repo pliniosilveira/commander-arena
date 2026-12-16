@@ -15,12 +15,6 @@
   background: var(--bg);
 }
 
-.board-empty {
-  align-items: center;
-  justify-content: center;
-  color: var(--text-dim);
-}
-
 .board-dim {
   color: var(--text-dim);
 }
@@ -445,7 +439,7 @@
 }
 
 /* The zones of a mat, outlined and named as on a printed playmat: the creatures, the lands, the
-   other permanents (`Board.tsx`, `BackRow.tsx`), and the library, graveyard and exile piles
+   other permanents (`Field.tsx`, `BackRow.tsx`), and the library, graveyard and exile piles
    (`ZonePiles.tsx`). An empty zone stays, short, so an early table still fits the screen (a mat is
    at least half the view tall anyway, `.u-ground`); a line with no card inside it takes no room. */
 .board-row.is-empty {

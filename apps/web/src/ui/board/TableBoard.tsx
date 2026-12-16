@@ -1,9 +1,8 @@
 /**
- * The board for three or more players (docs/MORE_OPPONENTS_INVESTIGATION.md, "Board plan"): every
- * player's mat on one table the player moves over (`Universe.tsx`), two above and two below; your
- * hand under the table at the bottom left, and the flow cell, a column at the right edge, which holds the
- * turn box, the stack and the decision dock. It composes the pieces of the 1v1 board (`Field`,
- * `PlayerStrip`, `Hand`).
+ * The board of every game (docs/MORE_OPPONENTS_INVESTIGATION.md, "Board plan"): every player's mat
+ * on one table the player moves over (`Universe.tsx`), one above the other in a duel, two above and
+ * two below with more players; your hand under the table at the bottom left, and the flow cell, a
+ * column at the right edge, which holds the turn box, the stack and the decision dock.
  */
 import { type CSSProperties, type ReactNode, useMemo, useRef, useState } from 'react';
 import { useInteraction } from '../interaction';
@@ -14,9 +13,9 @@ import { StepBar } from '../panels/StepBar';
 import { AttackArrows, attackedSeats } from './AttackArrows';
 import { splitAttachments } from './attach';
 import { BlockArrows } from './BlockArrows';
-import { Field, ROW_ORDER_ME, ROW_ORDER_OPP, zoneContents } from './Board';
 import { CommanderPopup } from './CommanderPopup';
 import { exilePlayable } from './exile-play';
+import { Field, ROW_ORDER_ME, ROW_ORDER_OPP, zoneContents } from './Field';
 import { Hand } from './Hand';
 import { useMeasure } from './measure';
 import { OtherZonesStrip } from './OtherZonesStrip';
@@ -30,7 +29,7 @@ import { Universe, type UniverseMat } from './Universe';
 import { useQuestionZone } from './useQuestionZone';
 import { ZoneViewer } from './ZoneViewer';
 
-/** The cards of your hand are 15 percent smaller than on the 1v1 board: the table board needs the room. */
+/** The cards of your hand are 15 percent smaller than the printed size: the table needs the room. */
 const HAND_CARD_SCALE = 0.85;
 
 /** `flow` fills the flow cell, a column at the right edge beside the table: the turn box, the decision dock and the stack (`TableGame`). */

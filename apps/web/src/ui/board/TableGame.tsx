@@ -1,8 +1,7 @@
 /**
- * The screen of a game with several opponents (docs/MORE_OPPONENTS_INVESTIGATION.md, "Board plan"):
- * the `Game` screen of App.tsx with `TableBoard` for `Board`. The flow cell of the board holds what
- * floats at the edges of `Game`: the turn box, the decision dock (drawn into `.game-dock-slot`, as in
- * `Game`) and the stack. The log, the settings and the report button stay where they are in a 1v1 game.
+ * The screen of every game, a duel included (docs/MORE_OPPONENTS_INVESTIGATION.md, "Board plan"):
+ * `TableBoard`, whose flow cell holds the turn box, the decision dock (drawn into `.game-dock-slot`)
+ * and the stack. The log, the settings and the report button sit at the bottom right.
  */
 import { useState } from 'react';
 import { DecisionLayer } from '../decisions/DecisionLayer';
@@ -21,7 +20,7 @@ import { TableBoard } from './TableBoard';
 
 export function TableGame() {
   const [dockSlot, setDockSlot] = useState<HTMLElement | null>(null);
-  // A duel drawn on this board keeps the test id of `Game`, so one browser test serves both boards.
+  // A duel keeps the test id `game` (the browser tests start duels); a game with more seats has its own.
   const seats = useApp((s) => s.snapshot?.view.seats.length ?? 0);
   return (
     <div className="game" data-testid={seats > 2 ? 'game-table-board' : 'game'}>

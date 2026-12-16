@@ -3,8 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
 import { GameHost } from '../src/game/host';
 import { createAppStore } from '../src/store';
-import { Board } from '../src/ui/board/Board';
 import { PreviewPanel } from '../src/ui/board/PreviewPanel';
+import { TableBoard } from '../src/ui/board/TableBoard';
 import { type Interaction, InteractionProvider, NO_INTERACTION } from '../src/ui/interaction';
 import { StoreProvider } from '../src/ui/store-context';
 import { playThrough } from './bot';
@@ -44,7 +44,7 @@ describe('Board, the active player (D-153)', () => {
   test("the viewer's turn marks their strip, battlefield and hand; the other area stays idle", async () => {
     const store = await gameAfter(0);
     withActive(store, 0);
-    const html = render(store, <Board />);
+    const html = render(store, <TableBoard />);
     expect(html).toContain('aria-label="Your battlefield, your turn"');
     expect(html).toContain('aria-label="Opponent&#x27;s battlefield"');
     expect(html).toMatch(/board-field board-field-me is-active-area/);
@@ -60,7 +60,7 @@ describe('Board, the active player (D-153)', () => {
   test("the opponent's turn moves the highlight to their area and takes it off the hand", async () => {
     const store = await gameAfter(0);
     withActive(store, 1);
-    const html = render(store, <Board />);
+    const html = render(store, <TableBoard />);
     expect(html).toContain('aria-label="Opponent&#x27;s battlefield, opponent&#x27;s turn"');
     expect(html).toContain('aria-label="Your battlefield"');
     expect(html).toMatch(/board-field board-field-opp is-active-area/);
@@ -90,7 +90,7 @@ describe('Board', () => {
     if (view === undefined) throw new Error('no view');
     expect(view.battlefield.length).toBeGreaterThan(0);
 
-    const html = render(store, <Board />);
+    const html = render(store, <TableBoard />);
     const ids = new Set(attr(html, 'data-object-id'));
     for (const card of view.seats[0]?.hand ?? []) expect(ids.has(card.id)).toBe(true);
     for (const permanent of view.battlefield) expect(ids.has(permanent.id)).toBe(true);
@@ -103,7 +103,7 @@ describe('Board', () => {
     const opponent = view?.seats[1];
     if (view === undefined || opponent === undefined) throw new Error('no view');
     expect(opponent.hand).toBeNull();
-    const html = render(store, <Board />);
+    const html = render(store, <TableBoard />);
     expect(html).toContain(`aria-label="${opponent.handCount} cards in hand"`);
     const drawn = new Set(attr(html, 'data-object-id'));
     const knownToViewer = new Set<string>([
@@ -118,7 +118,7 @@ describe('Board', () => {
 
   test('the strips show life, the command zone and the three piles; an empty graveyard and exile keep their places', async () => {
     const store = await gameAfter(0);
-    const html = render(store, <Board />);
+    const html = render(store, <TableBoard />);
     expect(html).toContain('board-life-total');
     expect(html.match(/aria-label="Library, \d+ cards"/g)).toHaveLength(2);
     // Nothing is in a graveyard or in exile yet: their places stay, empty, so the column does not move.
@@ -153,7 +153,7 @@ describe('Board', () => {
     const view = store.getState().snapshot?.view;
     const [first, second, third] = view?.seats[0]?.hand ?? [];
     if (first === undefined || second === undefined || third === undefined) throw new Error('hand');
-    const html = render(store, <Board />, {
+    const html = render(store, <TableBoard />, {
       ...NO_INTERACTION,
       clickable: new Set([first.id]),
       selected: new Set([second.id]),
@@ -183,7 +183,7 @@ describe('Board', () => {
       html.split('<div').find((chunk) => chunk.includes('data-commander-chip="0"')) ?? '';
     const ix = { ...NO_INTERACTION, clickable: new Set([commander.id]) };
     // In the command zone and castable: the chip lights up.
-    expect(chip(render(store, <Board />, ix))).toContain('is-clickable');
+    expect(chip(render(store, <TableBoard />, ix))).toContain('is-clickable');
     // On the battlefield with an ability that can be activated, the card lights up there, the zone does not.
     const onField = { ...commander, zone: 'battlefield' as const };
     store.setState({
@@ -196,7 +196,7 @@ describe('Board', () => {
         },
       },
     });
-    const html = render(store, <Board />, ix);
+    const html = render(store, <TableBoard />, ix);
     // The zone no longer draws the card: an empty slot beside the tax, and the card's one tile on the battlefield.
     expect(chip(html)).toBe('');
     expect(html).toContain('board-cmdr-slot');
@@ -226,7 +226,7 @@ describe('Board', () => {
         },
       },
     });
-    const cast = render(store, <Board />, ix);
+    const cast = render(store, <TableBoard />, ix);
     expect(cast).toContain('data-cmdr-casts="2"');
     expect(cast).toContain('2 times');
     expect(cast).toContain('data-cmdr-tax="4"');
@@ -234,7 +234,7 @@ describe('Board', () => {
 
   test('without a game it says so instead of crashing', () => {
     const store = createAppStore({ client: new GameHost({ clock: () => 0 }) });
-    const html = render(store, <Board />);
+    const html = render(store, <TableBoard />);
     expect(html).toContain('No game in progress');
   });
 });
@@ -296,14 +296,14 @@ describe('PreviewPanel', () => {
 
     test('each strip shows its companion with the state it is in; nothing for a deck without one', async () => {
       const store = await withCompanions(false, true);
-      const html = render(store, <Board />);
+      const html = render(store, <TableBoard />);
       expect(html).toContain('aria-label="Your companion SYNTHETIC Companion Spider, Companion"');
       expect(html).toContain(
         'aria-label="The opponent&#x27;s companion SYNTHETIC Companion Spider, Used: brought into the game"',
       );
       expect(html).toContain('data-companion-brought="false"');
       expect(html).toContain('data-companion-brought="true"');
-      expect(render(await gameAfter(0), <Board />)).not.toContain('data-companion');
+      expect(render(await gameAfter(0), <TableBoard />)).not.toContain('data-companion');
     });
 
     test('hovering the chip shows the card in the preview panel, with its state', async () => {

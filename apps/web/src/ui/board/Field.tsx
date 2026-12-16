@@ -1,33 +1,21 @@
-/** The battlefield, both players' strips, the command zones and the human's hand (SPEC 10, A19). */
+/** A player's side of the table: the field of one seat, and what a zone of it opens (SPEC 10, A19). */
 import type { GameView, ObjectView } from '@commander-arena/engine';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef } from 'react';
 import type { LookedCard } from '../../game/looked-cards';
 import { useDropZone } from '../dnd/DragProvider';
-import { useInteraction } from '../interaction';
-import { useApp, useLookedCards } from '../store-context';
 import './board.css';
 import { lookTakeRevealed, pickerCards } from '../decisions/cards-picker';
-import { StepBar } from '../panels/StepBar';
-import { AttackArrows, attackedSeats } from './AttackArrows';
 import { areaClass, battlefieldLabel } from './active-area';
-import { type Attachments, splitAttachments } from './attach';
+import type { Attachments } from './attach';
 import { BackRow } from './BackRow';
-import { BlockArrows } from './BlockArrows';
-import { CommanderPopup } from './CommanderPopup';
 import { combatOrder, keptOrder } from './combat-order';
 import { ExilePlayStrip } from './ExilePlayStrip';
-import { type ExilePlayable, exilePlayable } from './exile-play';
-import { Hand } from './Hand';
-import { OtherZonesStrip } from './OtherZonesStrip';
-import { PlayerStrip, type ZoneRef } from './PlayerStrip';
-import { PairFocusProvider } from './pair-focus';
+import type { ExilePlayable } from './exile-play';
+import type { ZoneRef } from './PlayerStrip';
 import { BattlefieldRow } from './Row';
-import { combatRoles, type RowKind, rowKindOf, seatLabel } from './resolve';
+import { type combatRoles, type RowKind, rowKindOf, seatLabel } from './resolve';
 import { questionTitle } from './target-zone';
-import { Universe } from './Universe';
-import { useQuestionZone } from './useQuestionZone';
 import { Zone } from './Zone';
-import { ZoneViewer } from './ZoneViewer';
 
 /** The two lines of a battlefield: the creatures, and the back line (lands, then other permanents). */
 export type FieldLine = 'creature' | 'back';
@@ -175,9 +163,7 @@ export function zoneContents(
     // Exile is one shared zone in the engine; the board lists it per owner.
     return {
       title: `${seatLabel(view, zone.seat)} exile`,
-      objects: view.exile.filter(
-        (o) => o.owner === zone.seat || (zone.also !== undefined && zone.also.includes(o.id)),
-      ),
+      objects: view.exile.filter((o) => o.owner === zone.seat || zone.also?.includes(o.id)),
     };
   }
   // D-234 (CR 702.26): the permanents that are phased out: treated as though they do not exist, but listed here.
@@ -187,132 +173,4 @@ export function zoneContents(
   if (zone.kind === 'graveyard')
     return { title: `${who} graveyard`, objects: [...(seat?.graveyard ?? [])] };
   return { title: `${who} command zone`, objects: [...(seat?.command ?? [])] };
-}
-
-export function Board() {
-  const view = useApp((s) => s.snapshot?.view ?? null);
-  const [zone, setZone] = useState<ZoneRef | null>(null);
-  // The seat whose commander popup is open.
-  const [commanderSeat, setCommanderSeat] = useState<number | null>(null);
-  const looked = useLookedCards();
-  useQuestionZone(view, zone, setZone);
-  const ix = useInteraction();
-  const pendingBlocks = ix.pendingBlocks;
-  const roles = useMemo(
-    () => (view === null ? new Map() : combatRoles(view, pendingBlocks)),
-    [view, pendingBlocks],
-  );
-  const attachments = useMemo(() => splitAttachments(view?.battlefield ?? []), [view]);
-  // The cards playable from exile, computed once for the strip over the battlefield and for the chip rows (issue 49).
-  const exile = useMemo(
-    () => (view === null ? null : exilePlayable(view, ix.clickable)),
-    [view, ix.clickable],
-  );
-  if (view === null) return <section className="board board-empty">No game in progress.</section>;
-
-  // v1 is one opponent; the v2 layout (SPEC 10) will map over every other seat.
-  const me = view.seats.find((s) => s.id === view.viewer);
-  const opponent = view.seats.find((s) => s.id !== view.viewer);
-  if (me === undefined || opponent === undefined) return null;
-  const open = zone === null ? null : zoneContents(view, zone, looked);
-  const theirs = (
-    <>
-      <PlayerStrip
-        view={view}
-        seat={opponent}
-        onOpenZone={setZone}
-        onOpenCommander={setCommanderSeat}
-      />
-      <Field
-        view={view}
-        seat={opponent.id}
-        order={ROW_ORDER_OPP}
-        roles={roles}
-        attachments={attachments}
-      />
-    </>
-  );
-  const phased = (view.phasedOut ?? []).length > 0 && (
-    <div className="board-mid">
-      <button
-        type="button"
-        className="board-zone-btn board-exile"
-        onClick={() => setZone({ kind: 'phased' })}
-        aria-label={`Open phased out, ${(view.phasedOut ?? []).length} permanents`}
-      >
-        <span className="board-stat-label">Phased out</span> <b>{(view.phasedOut ?? []).length}</b>
-      </button>
-    </div>
-  );
-  const mine = (
-    <>
-      <Field
-        view={view}
-        seat={me.id}
-        order={ROW_ORDER_ME}
-        roles={roles}
-        attachments={attachments}
-        exile={exile}
-        onOpenZone={setZone}
-      />
-      <PlayerStrip view={view} seat={me} onOpenZone={setZone} onOpenCommander={setCommanderSeat} />
-    </>
-  );
-
-  return (
-    <PairFocusProvider>
-      <section className="board" aria-label="Battlefield">
-        {/* The two battlefields are mats, one above the other, on a table the player moves over
-            (`Universe.tsx`); your hand is held over it. */}
-        <Universe
-          cols={1}
-          mySeat={me.id}
-          mats={[
-            {
-              seat: opponent.id,
-              tone: 'opp1',
-              active: view.activeSeat === opponent.id,
-              attacked: attackedSeats(view).has(opponent.id),
-              col: 1,
-              row: 1,
-              content: theirs,
-            },
-            {
-              seat: me.id,
-              tone: 'me',
-              active: view.activeSeat === me.id,
-              attacked: attackedSeats(view).has(me.id),
-              col: 1,
-              row: 2,
-              content: mine,
-            },
-          ]}
-        />
-        {phased}
-        {/* Every step of the turn, above the hand. */}
-        <StepBar />
-        <OtherZonesStrip view={view} {...(exile ? { exile } : {})} />
-        <Hand cards={me.hand ?? []} active={view.activeSeat === me.id} />
-        {commanderSeat !== null && (
-          <CommanderPopup
-            view={view}
-            seatId={commanderSeat}
-            onClose={() => setCommanderSeat(null)}
-          />
-        )}
-        <BlockArrows roles={roles} />
-        <AttackArrows view={view} />
-        {open !== null && (
-          <ZoneViewer
-            title={open.title}
-            objects={open.objects}
-            {...(open.others === undefined ? {} : { others: open.others })}
-            {...(open.othersMark === undefined ? {} : { othersMark: open.othersMark })}
-            {...(open.markOwners === true ? { markOwners: true } : {})}
-            onClose={() => setZone(null)}
-          />
-        )}
-      </section>
-    </PairFocusProvider>
-  );
 }

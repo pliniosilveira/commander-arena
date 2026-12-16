@@ -7,7 +7,7 @@ import type { GameView, ObjectId } from '@commander-arena/engine';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
-import { Board } from '../src/ui/board/Board';
+import { TableBoard } from '../src/ui/board/TableBoard';
 import { ZoneViewer } from '../src/ui/board/ZoneViewer';
 import { DecisionLayer } from '../src/ui/decisions/DecisionLayer';
 import { objectIndex } from '../src/ui/decisions/lookup';
@@ -81,7 +81,7 @@ describe('Equipment and Auras', () => {
         render(
           store,
           <DecisionLayer>
-            <Board />
+            <TableBoard />
           </DecisionLayer>,
         ),
       );
@@ -91,7 +91,7 @@ describe('Equipment and Auras', () => {
       for (const land of view?.battlefield.filter((o) => o.types.includes('land')) ?? []) {
         expect(ids).not.toContain(land.id);
       }
-      expect(draggableIds(render(store, <Board />))).toEqual([]);
+      expect(draggableIds(render(store, <TableBoard />))).toEqual([]);
     },
   );
 
@@ -137,7 +137,7 @@ describe('Equipment and Auras', () => {
     const html = render(
       store,
       <DecisionLayer>
-        <Board />
+        <TableBoard />
       </DecisionLayer>,
     );
     const strip = html.match(/<button[^>]*board-attach[^>]*>/)?.[0] ?? '';
@@ -164,7 +164,7 @@ describe('flashback', () => {
       const html = render(
         store,
         <DecisionLayer>
-          <Board />
+          <TableBoard />
           <ZoneViewer title="Your graveyard" objects={grave} onClose={() => {}} />
         </DecisionLayer>,
       );

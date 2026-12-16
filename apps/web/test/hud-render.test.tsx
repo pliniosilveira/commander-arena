@@ -7,8 +7,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test } from 'vitest';
 import { GameHost } from '../src/game/host';
 import { createAppStore } from '../src/store';
-import { Board } from '../src/ui/board/Board';
 import { commanderDamageCardTitle } from '../src/ui/board/player-cards';
+import { TableBoard } from '../src/ui/board/TableBoard';
 import { TurnTracker } from '../src/ui/panels/TurnTracker';
 import { StoreProvider } from '../src/ui/store-context';
 
@@ -60,7 +60,7 @@ test('commander damage taken is a card of the player who took it, out of 21, nam
     };
   });
   const commander = store.getState().snapshot?.view.seats[1]?.command[0]?.name ?? '';
-  const html = render(store, <Board />);
+  const html = render(store, <TableBoard />);
   expect(html.match(/data-cmdr-damage="7"/g)).toHaveLength(1);
   expect(html).toContain(`aria-label="Commander damage dealt by ${commander}: 7/21"`);
   expect(html).toContain(`data-cmdr-damage-by="${commander}"`);
@@ -75,7 +75,7 @@ test('commander damage taken is a card of the player who took it, out of 21, nam
 
 test('no card while no commander damage was dealt', async () => {
   const store = await gameWith((v) => v);
-  expect(render(store, <Board />)).not.toContain('data-cmdr-damage');
+  expect(render(store, <TableBoard />)).not.toContain('data-cmdr-damage');
 });
 
 test('the tooltip says whose commander and the rule', () => {

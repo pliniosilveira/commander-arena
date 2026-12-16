@@ -3,14 +3,12 @@ import { withSettings } from './harness/settings';
 import { settled } from './harness/settle';
 
 /**
- * The game screen: the battlefield takes the whole width. The turn box (turn, priority, three steps)
- * floats at the top left and the turn panel at the right edge, both level with the top of the
- * opponent's battlefield; the panel holds the decision and action buttons, then the stack. The card
- * preview floats too, and the log and the settings are behind buttons at the bottom left.
+ * The game screen of a duel (the table board): the mats take the width the flow column leaves. The
+ * flow column at the right edge holds the turn box, the decision and action buttons, then the stack.
+ * The card preview floats at the left, and the log and the settings are behind buttons at the
+ * bottom right. `table-board.e2e.ts` holds the measurements of the board with several opponents.
  */
-// Pinned to the 1v1 board (`board=classic`) even in a build that draws duels on the table board: these
-// are its measurements. `table-board.e2e.ts` holds the table board's.
-const game = '/?autostart=white-knights,swamp-forest&seed=3&board=classic';
+const game = '/?autostart=white-knights,swamp-forest&seed=3';
 
 async function start(page: Page, width: number, height: number): Promise<void> {
   await page.setViewportSize({ width, height });
@@ -31,35 +29,38 @@ for (const [width, height] of [
   [1366, 768],
   [1920, 1080],
 ] as const) {
-  test(`the battlefield takes the full width and the turn panel holds the turn, the buttons and the stack at ${width}x${height}`, async ({
+  test(`the table takes the full width and the flow column holds the turn, the buttons and the stack at ${width}x${height}`, async ({
     page,
   }) => {
     await start(page, width, height);
-    const board = await box(page, '.board');
+    const board = await box(page, '.table-board');
     expect(board.x).toBe(0);
     expect(board.width).toBeCloseTo(width, 0);
     expect(board.y).toBe(0);
 
-    // The turn panel is at the right edge near the top of the table, and the turn box is at the left
-    // edge at the same height (the opponent's strip, with its piles, lies between them).
-    const panel = await box(page, '[data-testid="turn-panel"]');
-    const turnBox = await box(page, '.game > .pnl-tracker');
-    expect(panel.x + panel.width).toBeCloseTo(width - 8, 0);
-    expect(panel.y).toBeLessThan(height / 4);
-    expect(panel.y + panel.height).toBeLessThanOrEqual(height);
-    expect(turnBox.x).toBeLessThanOrEqual(16);
-    expect(Math.abs(turnBox.y - panel.y)).toBeLessThanOrEqual(16);
+    // The flow column is at the right edge for the full height, and the turn box is its first item.
+    const flow = await box(page, '[data-testid="table-flow"]');
+    const turnBox = await box(page, '[data-testid="table-flow"] .pnl-tracker');
+    expect(flow.x + flow.width).toBeCloseTo(width - 4, 0);
+    expect(flow.y).toBeLessThanOrEqual(8);
+    expect(flow.y + flow.height).toBeLessThanOrEqual(height);
+    expect(turnBox.x).toBeGreaterThanOrEqual(flow.x);
+    expect(turnBox.y).toBeLessThanOrEqual(flow.y + 16);
 
     // The turn box shows the turn and priority; the bar above the hand shows every step of the turn.
-    await expect(page.locator('.game > .pnl-tracker .pnl-priority')).toContainText('Priority');
+    await expect(
+      page.locator('[data-testid="table-flow"] .pnl-tracker .pnl-priority'),
+    ).toContainText('Priority');
     expect(await page.locator('.pnl-stepbar .pnl-step').count()).toBe(13);
     await expect(page.locator('.pnl-step-current')).toHaveCount(1);
 
-    // The turn panel holds the action buttons; the empty stack is out of sight (1px) but in the page.
-    await expect(page.locator('.turn-panel .dec-bar')).toBeVisible();
-    const stack = await box(page, '.turn-panel [aria-label="Stack"]');
+    // The flow column holds the action buttons; the empty stack is out of sight (1px) but in the page.
+    await expect(page.locator('[data-testid="table-flow"] .dec-bar')).toBeVisible();
+    const stack = await box(page, '[data-testid="table-flow"] [aria-label="Stack"]');
     expect(stack.width).toBeLessThanOrEqual(1);
-    await expect(page.locator('.turn-panel [aria-label="Stack"]')).toContainText('Stack is empty');
+    await expect(page.locator('[data-testid="table-flow"] [aria-label="Stack"]')).toContainText(
+      'Stack is empty',
+    );
 
     // The old top bar and the action bar toggles are gone.
     for (const name of ['Full Control', 'Manual mana', 'Undo']) {

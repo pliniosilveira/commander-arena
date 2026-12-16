@@ -4,7 +4,7 @@
  * the right edge for the full height, the other 8. The mats of the players are not placed here but
  * by `Universe.tsx`: the first opponent above on the left, the second above on the right, the third
  * below on the right, with you below on the left; a mat keeps its place for the whole game. A pure
- * function of the opponent count. One opponent in a game of two is today's board (`Board.tsx`).
+ * function of the opponent count. One opponent is a duel.
  */
 
 export type TableCellKey = 'opp1' | 'opp2' | 'opp3' | 'me' | 'flow';
@@ -30,7 +30,7 @@ const ME_SPAN = 22;
 
 /**
  * The areas for one to three opponents (one is what is left when the others lost); any other count
- * is a `RangeError`. A game that started with one opponent is `Board.tsx`, not this board.
+ * is a `RangeError`.
  */
 export function tableAreas(opponents: number): TableAreas {
   if (opponents < 1 || opponents > 3) {
