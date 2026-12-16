@@ -630,7 +630,7 @@ export type Amount =
    */
   | { readonly kind: 'statGapToMost'; readonly stat: PlayerStat }
   /**
-   * "The number of opponents you have" (CR 102.2, 102.3): the opponents of the controller still in the game, now. Not for a static ability's power or toughness.
+   * "The number of opponents you have" (CR 102.2, 102.3): the opponents of the controller still in the game, now. A static ability's +N/+N reads it as `StaticPtAmount` of that name.
    */
   | { readonly kind: 'opponentCount' }
   /**
@@ -1187,6 +1187,12 @@ export type StaticPtAmount =
    * in the game, have between them, times `factor` (a whole number, not 0; 1 when left out), read each time the characteristics are worked out so it follows each change. Plain (+N/+N) only.
    */
   | { readonly kind: 'opponentsPoisonCounters'; readonly factor?: number }
+  /**
+   * "Equipped creature gets +1/+0 for each opponent you have" (Blazing Sunsteel; CR 102.2, 102.3, 613.4c, 611.3a): the opponents of the controller of the ability still in the game (one who has
+   * left the game is not counted), times `factor` (a whole number, not 0; 1 when left out), read each time the characteristics are worked out so it follows each player who leaves. Plain
+   * (+N/+N) only. The same count as the `Amount` of that name.
+   */
+  | { readonly kind: 'opponentCount'; readonly factor?: number }
   /**
    * "~ gets +2/+0 for each graveyard with seven or more cards in it" (Master's Councillors; CR 404.1, 613.4c, 611.3a): the number of graveyards, every player's, that hold at least
    * `atLeast` cards (a whole number of 1 or more), times `factor` (a whole number, not 0; 1 when left out), read each time the characteristics are worked out so it follows each card
