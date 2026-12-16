@@ -48,6 +48,8 @@ describe('trigger kinds', () => {
       { kind: 'endStep', whose: 'each' },
       { kind: 'permanentSacrificed', by: 'you' },
       { kind: 'permanentSacrificed', by: 'any', filter: { types: ['creature'] } },
+      // CR 701.21a, 603.10a (Ordeal of Nylea): "When you sacrifice this Aura".
+      { kind: 'permanentSacrificed', by: 'you', self: true },
       { kind: 'becomesTapped', what: { kind: 'this' } },
     ] as const;
     for (const t of triggers)
@@ -68,6 +70,19 @@ describe('trigger kinds', () => {
         ),
       ).map((i) => i.path),
     ).toEqual(['ability.trigger.filter.types[0]']);
+    expect(
+      validateAbility(
+        trigger(
+          { kind: 'permanentSacrificed', by: 'you', self: true, filter: { types: ['creature'] } },
+          gain,
+        ),
+      ).map((i) => i.path),
+    ).toEqual(['ability.trigger.self']);
+    expect(
+      validateAbility(
+        trigger({ kind: 'permanentSacrificed', by: 'you', self: false } as never, gain),
+      ).map((i) => i.path),
+    ).toEqual(['ability.trigger.self']);
     expect(
       validateAbility(trigger({ kind: 'becomesTapped', what: { types: [] } } as never, gain))
         .length,

@@ -116,6 +116,8 @@ export const EFFECT_ADD_MANA_STAYS = defineRule<Clauses>({
     "add two mana of any one color. until end of turn, you don't lose this mana as steps and phases end",
     // Avatar Roku, Firebender (CR 500.5a): through the steps of combat.
     "add six {R}. until end of combat, you don't lose this mana as steps end",
+    // Tanuki Transplanter: an amount of mana equal to a power.
+    "add an amount of {G} equal to its power. until end of turn, you don't lose this mana as steps and phases end",
     // Colossal Plow: a life gain joined to the mana.
     "add {W}{W}{W} and you gain 3 life. until end of turn, you don't lose this mana as steps and phases end",
   ],
@@ -143,7 +145,11 @@ export const EFFECT_ADD_MANA_STAYS = defineRule<Clauses>({
       )
     )
       return fail(ctx, pos);
-    const added = family<Clauses>('effect', { only: ['effect.add-mana'] })(ctx, pos);
+    // Tanuki Transplanter: "add an amount of {G} equal to its power. Until end of turn, you don't lose this mana ..." (`effect.add-mana-power`).
+    const added = family<Clauses>('effect', { only: ['effect.add-mana', 'effect.add-mana-power'] })(
+      ctx,
+      pos,
+    );
     if (!added.ok) return added;
     const [only, ...more] = added.value;
     if (only === undefined || more.length > 0) return fail(ctx, pos);

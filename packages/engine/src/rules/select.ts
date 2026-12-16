@@ -214,6 +214,8 @@ function describeObject(state: GameState, obj: GameObject): FilterSubject {
         get isFaceDown() {
           return isFaceDown(lki.object);
         },
+        // CR 700.9, 603.10a (One with the Kami): a look-back trigger reads whether the permanent was modified as it last was.
+        modified: lki.modified === true,
       };
     }
   }
@@ -802,7 +804,10 @@ export function manaValueLimitOf(
     for (const id of objectsInZone(state, zone)) {
       const obj = getObject(state, id);
       if (!matchesFilter(state, obj, amount.filter, ctx)) continue;
-      total += Object.values(obj.counters).reduce((n, c) => n + c, 0);
+      total +=
+        amount.counter === undefined
+          ? Object.values(obj.counters).reduce((n, c) => n + c, 0)
+          : (obj.counters[amount.counter] ?? 0);
     }
     return total;
   }
@@ -1425,7 +1430,11 @@ export function resolveObjects(
           ? undefined
           : (state.objects[ctx.source] ?? state.lki[ctx.source]?.object);
       const host = source?.attachedTo ?? null;
-      return host !== null && state.objects[host] !== undefined ? [host] : [];
+      // CR 603.10a, 113.7a (Smoke Spirits' Aid: "When enchanted creature dies, it deals 1 damage to its controller"): a host that has left the battlefield is still named while its last-known
+      // information is kept, so what is read from it ("its controller") is read as it last was.
+      return host !== null && (state.objects[host] !== undefined || state.lki[host] !== undefined)
+        ? [host]
+        : [];
     }
     case 'exiledThisResolution':
       // CR 400.7 (Timothar, Baron of Bats): the card an earlier exile of the resolution that gave the ability put into exile, while it is still that object in exile (a card that left is a

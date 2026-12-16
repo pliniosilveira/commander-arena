@@ -71,6 +71,7 @@ import { crimeEvents } from './crime';
 import { derive } from './derive';
 import { discardCandidates, discardCostDecision, discardObjects } from './discard-cost';
 import { targetSpecsOf } from './legality';
+import { linkedExileX } from './linked-exile-x';
 import { isLoyaltyAbility } from './loyalty';
 import { payableSources } from './mana-engine';
 import {
@@ -235,6 +236,14 @@ export function toActivationX(state: GameState, events: GameEvent[]): Result {
   const ability = activation.ability;
   const perX = abilityXCost(ability.cost);
   if (!hasX(perX)) return toActivationTargets(state, events);
+  // CR 107.3a, 202.3, 607.2a (Prototype Portal): "X is the mana value of that card": nobody announces it; it is that of the card the permanent exiled, read before the ability is
+  // put on the stack (the legal actions checked that the cost can be paid for it).
+  if (ability.xFromLinkedExile === true) {
+    const linked = casting.snapshot.objects[activation.source];
+    const fixed = linked === undefined ? null : linkedExileX(casting.snapshot, linked);
+    if (fixed === null) return fail('No card is exiled with that permanent, so X has no value');
+    return toActivationTargets(setX(state, fixed), events);
+  }
   // The largest X the player could pay for the whole cost, asked of the state before the ability
   // went on the stack, as the legal actions do.
   const before = casting.snapshot;

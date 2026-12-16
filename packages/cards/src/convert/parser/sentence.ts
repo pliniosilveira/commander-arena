@@ -345,6 +345,8 @@ const LEAD_CONDITIONS = [
   'condition.there-are-kind-counters-on-it',
   // Kes, Evolving Telepath: "Then if she has nine or more time counters on her, sacrifice her." (CR 122.1, 608.2c).
   'condition.this-counter-count',
+  // Ordeal of Nylea: "Then if it has three or more +1/+1 counters on it, sacrifice ~." (CR 122.1, 608.2c): "it" is the object the sentence before named, not the permanent with the ability
+  // (`itCounterCondition` below).
   // Replicating Ring: "Then if it has eight or more night counters on it, remove all of them and ..." after a counter was put on ~ (CR 122.1, 608.2c).
   'condition.this-has-counter-count',
   // Incubation Druid: "If ~ has a +1/+1 counter on it, add three mana of that type instead." (CR 122.1, 608.2c).
@@ -382,6 +384,36 @@ const LEAD_CONDITIONS = [
  * some other "If" (or "If ~ was kicked" and a stop later) reports its stop where it always did, not after
  * the "If".
  */
+/**
+ * Ordeal of Nylea (CR 122.1, 608.2c): "Then if it has three or more +1/+1 counters on it" at the start of a sentence: "it" is the object the sentences before it named (the enchanted
+ * creature of an Aura trigger), not the permanent with the ability that `condition.this-has-counter-count` ("as long as it has ...") says. So here the same words are the engine's
+ * `objectMatches` with `countersAtLeast`, whose "it" the binding pass binds. "Or fewer" has no such test and stays as it was.
+ */
+function itCounterCondition(condition: IrCondition): IrCondition {
+  const { test } = condition;
+  if (
+    condition.rule !== 'condition.this-has-counter-count' ||
+    test.kind !== 'amountIs' ||
+    test.amount.kind !== 'countersOn' ||
+    test.amount.counter === undefined ||
+    test.compare.cmp !== 'atLeast'
+  ) {
+    return condition;
+  }
+  const { of } = test.amount;
+  return {
+    ...condition,
+    test: {
+      kind: 'objectMatches',
+      who: { ...of, det: 'anaphor', filter: { raw: 'it' } },
+      filter: {
+        countersAtLeast: { counter: test.amount.counter, count: test.compare.value },
+        raw: 'it',
+      },
+    },
+  };
+}
+
 function leadCondition(ifYouDo: boolean): Parser<IrCondition> {
   return quiet(
     map(
@@ -413,7 +445,7 @@ function leadCondition(ifYouDo: boolean): Parser<IrCondition> {
         }),
         literal(', '),
       ),
-      ([, condition]) => condition,
+      ([, condition]) => itCounterCondition(condition),
     ),
   );
 }

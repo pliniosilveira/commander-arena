@@ -1,0 +1,78 @@
+Commander
+1x Saheeli, the Gifted
+
+Mainboard
+12x Mountain
+15x Island
+1x Aether Gale
+1x Ancient Stone Idol
+1x Blasphemous Act
+1x Blinkmoth Urn
+1x Bosh, Iron Golem
+1x Brudiclad, Telchor Engineer
+1x Buried Ruin
+1x Chaos Warp
+1x Chief of the Foundry
+1x Command Tower
+1x Commander's Sphere
+1x Coveted Jewel
+1x Darksteel Citadel
+1x Darksteel Juggernaut
+1x Dreamstone Hedron
+1x Duplicant
+1x Echo Storm
+1x Enchanter's Bane
+1x Endless Atlas
+1x Etherium Sculptor
+1x Forge of Heroes
+1x Foundry of the Consuls
+1x Geode Golem
+1x Great Furnace
+1x Hedron Archive
+1x Hellkite Igniter
+1x Highland Lake
+1x Inkwell Leviathan
+1x Into the Roil
+1x Izzet Boilerworks
+1x Izzet Guildgate
+1x Izzet Signet
+1x Loyal Apprentice
+1x Loyal Drake
+1x Magmaquake
+1x Magnifying Glass
+1x Maverick Thopterist
+1x Mimic Vat
+1x Mind Stone
+1x Mirrorworks
+1x Myr Battlesphere
+1x Pilgrim's Eye
+1x Prismatic Lens
+1x Prototype Portal
+1x Psychosis Crawler
+1x Retrofitter Foundry
+1x Reverse Engineer
+1x Saheeli's Artistry
+1x Saheeli's Directive
+1x Scrabbling Claws
+1x Scuttling Doom Engine
+1x Seat of the Synod
+1x Sharding Sphinx
+1x Sol Ring
+1x Soul of New Phyrexia
+1x Steel Hellkite
+1x Swiftfoot Boots
+1x Swiftwater Cliffs
+1x Tawnos, Urza's Apprentice
+1x Thirst for Knowledge
+1x Thopter Assembly
+1x Thopter Engineer
+1x Thopter Spy Network
+1x Tidings
+1x Treasure Nabber
+1x Unstable Obelisk
+1x Unwinding Clock
+1x Varchild, Betrayer of Kjeldor
+1x Vedalken Humiliator
+1x Vessel of Endless Rest
+1x Whirler Rogue
+1x Worn Powerstone

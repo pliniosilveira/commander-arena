@@ -11,6 +11,7 @@ import {
   fail,
   literal,
   map,
+  optional,
   type Parser,
   pattern,
   satisfy,
@@ -145,6 +146,7 @@ import { THE_PLAYER_CONDITION_RULES } from './the-player';
 import { THEY_ARENT_ATTACKING_YOU_CONDITION_RULES } from './they-arent-attacking-you';
 import { THEY_ATTACKED_YOU_CONDITION_RULES } from './they-attacked-you';
 import { THAT_PLAYER_ATTACKED_YOU_LAST_TURN_CONDITION_RULES } from './they-attacked-you-last-turn';
+import { THIS_MODIFIED_CONDITION_RULES } from './this-modified';
 import { THIS_MONSTROUS_CONDITION_RULES } from './this-monstrous';
 import { THIS_RENOWNED_CONDITION_RULES } from './this-renowned';
 import { TURF_WAR_CONDITION_RULES } from './turf-war';
@@ -373,8 +375,12 @@ export const CONDITION_CONTROL_NONE = defineRule<IrCondition>({
     'you control no artifacts',
     'you control no lands',
     'you control no Islands',
+    // Thopter Assembly: "other than ~" is "another" written after the noun (CR 109.1).
+    'you control no Thopters other than ~',
   ],
   rejects: [
+    'you control no Thopters other than',
+    'you control no other Thopters other than ~',
     'you control no',
     'you control no creature',
     'you control none',
@@ -394,9 +400,16 @@ export const CONDITION_CONTROL_NONE = defineRule<IrCondition>({
         choice(map(permanentPhrase(true, 'notBasicLand'), withoutZone), LAND_TYPE_PLURAL),
         (filter) => filter.controller === undefined,
       ),
+      optional(
+        map(literal(' other than ~'), () => true),
+        false,
+      ),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [, other, filter] = r.value;
+    const [, otherLead, filter, otherTrail] = r.value;
+    // "no other Thopters other than ~" says it twice: not read.
+    if (otherLead && otherTrail) return fail(ctx, pos);
+    const other = otherLead || otherTrail;
     const span = { start: pos, end: r.pos };
     const id = 'condition.control-none';
     const inner = condition(id, span, {
@@ -835,6 +848,8 @@ export const CONDITION_RULES = [
   ...THIS_RENOWNED_CONDITION_RULES,
   // Issue 139 (Virtue and Valor): "enchanted permanent is a creature", "~ is enchanted by exactly one Aura".
   ...VIRTUE_AURA_CONDITION_RULES,
+  // Orochi Merge-Keeper, Kosei, Penitent Warlord: "~ is modified", "~ is enchanted, equipped, and has a counter on it".
+  ...THIS_MODIFIED_CONDITION_RULES,
   // Issue 89: "it's attacking one of your opponents".
   ...ATTACKING_OPPONENTS_CONDITION_RULES,
   ...WAS_ATTACHED_CONDITION_RULES,

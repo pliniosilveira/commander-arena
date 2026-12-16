@@ -120,6 +120,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'timesPerTurn',
     // CR 107.3a, 602.2b: "X can't be 0" on an activated ability (`ActivatedAbility.xNotZero`).
     'activatedXNotZero',
+    // Prototype Portal (CR 107.3a, 202.3, 607.2a): "{X}, {T}: ... X is the mana value of that card" (`ActivatedAbility.xFromLinkedExile`).
+    'activatedXFromLinkedExile',
     // Issue 345 (CR 702.177a): "Exhaust — {cost}: ..." (`ActivatedAbility.exhaust`).
     'exhaust',
     // CR 602.2: "Only your opponents may activate this ability" (`ActivatedAbility.activator`).
@@ -194,6 +196,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'manaSpentRiderUncounterable',
     // Mistrise Village: "The next spell you cast this turn can't be countered" (`nextSpellModifier.uncounterable`, CR 101.2).
     'nextSpellUncounterable',
+    // Saheeli, the Gifted: "The next spell you cast this turn has affinity for artifacts" (`nextSpellModifier.affinity`, CR 702.41a).
+    'nextSpellAffinity',
     // CR 605.1a, 608.2d: "{T}: A player of your choice adds {C}." (`ManaAbility.toChosenPlayer`).
     'manaToChosenPlayer',
     // Sunken Palace: "When you spend this mana to cast a spell or activate an ability, copy that spell or ability" (`spentRider.orAbility`, CR 707.10).
@@ -981,6 +985,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseOnePerOpponentDestroy',
     // Warp World: "Each player shuffles all permanents they own into their library, then reveals that many cards ... "
     'shuffleOwnedRevealPut',
+    // Collision of Realms: "Each player shuffles all creatures they own into their library. Each player who shuffled a nontoken creature ... reveals cards ... until ..."
+    'shuffleOwnedRevealUntil',
     // Disorienting Choice: "For each permanent chosen this way, its controller may exile it."
     'controllersMayExile',
     // D-151: "exile the top card of your library. You may play that card this turn" (CR 701.13, 601.2, 305.1).
@@ -1240,6 +1246,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'leftGraveyardDuringYourTurn',
     // CR 603.2 (Szarel, Genesis Shepherd): "Whenever you sacrifice another nontoken permanent during your turn" (`permanentSacrificed` with `duringTurn`).
     'sacrificedDuringYourTurn',
+    // CR 701.21a, 603.10a (Ordeal of Nylea): "When you sacrifice this Aura" (`permanentSacrificed` with `self`).
+    'sacrificedSelf',
     // Desert Warfare: "a Desert card is put into your graveyard from your hand or library" (`putIntoGraveyard` with `from` `handOrLibrary`).
     'putIntoGraveyardFromHand',
     // D-510: "Whenever you tap an untapped creature an opponent controls" (`becomesTapped` with `by`), "if it isn't being declared as an attacker"
@@ -2897,6 +2905,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attacking',
     // Issue 89: an Aura token that enters attached to a target (`createToken.attachTo`).
     'attached',
+    // Smoke Spirits' Aid: "For each of up to X target creatures, create an Aura token attached to that creature" (CR 608.2c): `createToken.attachToEachTarget`.
+    'attachedEach',
     // Ugin, the Ineffable: "When that token leaves the battlefield, put the exiled card into your hand" (`createToken.exiledToHandWhenLeaves`).
     'leavesReturnsExiled',
     // Arcane Artisan: "tokens created with it" (`createToken.linked`, `GameObject.createdWith`).
@@ -3389,6 +3399,8 @@ export const ABILITY_FEATURES = [
   'timesPerTurn',
   /** "{X}{G}: ... X can't be 0." (CR 107.3a, 602.2b): `ActivatedAbility.xNotZero`. */
   'activatedXNotZero',
+  /** "{X}, {T}: ... X is the mana value of that card" (Prototype Portal, CR 107.3a, 202.3, 607.2a): `ActivatedAbility.xFromLinkedExile`, X the mana value of the card exiled with the permanent. */
+  'activatedXFromLinkedExile',
   /** "Exhaust — {cost}: ..." (CR 702.177a, issue 345): `ActivatedAbility.exhaust`, activated only once. */
   'exhaust',
   /** "Only your opponents may activate this ability" (CR 602.2): `ActivatedAbility.activator`. */
@@ -3463,6 +3475,8 @@ export const ABILITY_FEATURES = [
   'manaSpentRiderUncounterable',
   /** CR 101.2 (Mistrise Village): `nextSpellModifier.uncounterable`: the next spell the controller casts this turn can't be countered. */
   'nextSpellUncounterable',
+  /** CR 702.41a (Saheeli, the Gifted): `nextSpellModifier.affinity`: the next spell the controller casts this turn costs {1} less for each permanent of the kind they control. */
+  'nextSpellAffinity',
   /** "{T}: A player of your choice adds {C}." (Victory Chimes, CR 605.1a, 608.2d): `ManaAbility.toChosenPlayer`, the mana goes to a player the controller names as the ability is activated. */
   'manaToChosenPlayer',
   /** Sunken Palace (CR 707.10): `spentRider.orAbility`: the rider also triggers when the mana pays for an activated ability, and copies that ability. */
@@ -3794,6 +3808,8 @@ export const TRIGGER_FEATURES = [
   'leftGraveyardDuringYourTurn',
   /** "Whenever you sacrifice another nontoken permanent during your turn" (CR 603.2, Szarel): `permanentSacrificed` with `duringTurn`. */
   'sacrificedDuringYourTurn',
+  /** "When you sacrifice this Aura" (CR 701.21a, 603.10a, Ordeal of Nylea): `permanentSacrificed` with `self`. */
+  'sacrificedSelf',
   /** "Whenever a Desert card is put into your graveyard from your hand or library" (CR 603.2, Desert Warfare): `putIntoGraveyard` with `from` `handOrLibrary`. */
   'putIntoGraveyardFromHand',
   /** "Whenever this creature or another permanent enters from a graveyard" (issue 102, CR 603.6a): `entersBattlefield` with `fromGraveyard`. */
@@ -5041,6 +5057,8 @@ export const TOKEN_KINDS = [
   'attacking',
   /** "Create a white Aura enchantment token ... attached to target creature" (CR 303.4f, 111.2): the engine's `createToken.attachTo`. */
   'attached',
+  /** "For each of up to X target creatures, create a ... Aura token ... attached to that creature" (Smoke Spirits' Aid, CR 608.2c): the engine's `createToken.attachToEachTarget`. */
+  'attachedEach',
   /** "Create a 2/2 ... token. When that token leaves the battlefield, put the exiled card into your hand." (CR 603.7, 603.7c): the engine's `createToken.exiledToHandWhenLeaves`. */
   'leavesReturnsExiled',
   /** "... exile all tokens created with it" (CR 607.2a, Arcane Artisan): the engine's `createToken.linked`, remembered as `GameObject.createdWith`. */
@@ -5404,6 +5422,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   oncePerTurn: true,
   timesPerTurn: true,
   activatedXNotZero: true,
+  activatedXFromLinkedExile: true,
   exhaust: true,
   activatorOpponents: true,
   activatorAttackedPlayer: true,
@@ -5443,6 +5462,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   manaSpentRiderExile: true,
   manaSpentRiderUncounterable: true,
   nextSpellUncounterable: true,
+  nextSpellAffinity: true,
   manaToChosenPlayer: true,
   mayPlayFromGraveyard: true,
   chooseAmongMoved: true,
@@ -5881,6 +5901,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   eachPlayerChoosesDestroy: true,
   chooseOnePerOpponentDestroy: true,
   shuffleOwnedRevealPut: true,
+  shuffleOwnedRevealUntil: true,
   controllersMayExile: true,
   exileTop: true,
   mayPlay: true,
@@ -5918,6 +5939,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   endStep: true,
   cleanupStep: true,
   permanentSacrificed: true,
+  sacrificedSelf: true,
   becomesAttached: true,
   becomesUnattached: true,
   becomesTapped: true,

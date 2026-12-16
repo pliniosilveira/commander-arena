@@ -936,6 +936,8 @@ export type IrAmount =
       readonly kind: 'aggregate';
       readonly how: 'greatest' | 'total';
       readonly stat: 'power' | 'toughness' | 'manaValue' | 'counters';
+      /** "for each +1/+1 counter among other creatures you control" (Ascendant Acolyte, CR 122.1): with the stat `counters`, only the counters of this kind. */
+      readonly counter?: string;
       readonly of: IrNoun;
       /** "the greatest mana value among noncreature permanents you control and noncreature cards in your graveyard" (Dragon Man, CR 202.3): the second group, of cards in another zone. */
       readonly also?: IrNoun;
@@ -1078,6 +1080,7 @@ export type IrAmount =
         | 'destroyedCreaturesOfAffected'
         | 'destroyedValue'
         | 'goadedPower'
+        | 'goadedCount'
         | 'playersDrew'
         | 'cardsDrawn'
         | 'cardsRevealed'
@@ -2506,6 +2509,8 @@ export interface IrTrigger extends IrNode {
   readonly event: string;
   /** What enters, dies, attacks ("~", "another creature you control"). */
   readonly subject?: IrNoun;
+  /** 'dies' (One with the Kami, CR 603.2c): "enchanted creature or another modified creature you control dies": a second subject, any one of which dying triggers the ability once. */
+  readonly alsoSubject?: IrNoun;
   /** Who does it ("you sacrifice", "a player sacrifices"). */
   readonly actor?: IrNoun;
   /** 'becomesAttached' (Siona, CR 701.3): the permanent the subject became attached to. */
@@ -2533,6 +2538,8 @@ export interface IrTrigger extends IrNode {
   readonly level?: number;
   /** 'cast', 'sacrifice' (the latter only `you`) and 'leavesBatch' (only `you`): only while the active player is an opponent of this ability's controller (`opponent`) or is the controller (`you`, "during your turn"). */
   readonly duringTurn?: 'you' | 'opponent';
+  /** 'sacrifice' (Ordeal of Nylea, CR 701.21a, 603.10a): "When you sacrifice this Aura", the permanent with the ability is the one sacrificed: the engine's `permanentSacrificed` with `self`. */
+  readonly selfSacrificed?: true;
   /** 'milled' (Glowing One, CR 603.2c): "whenever a player mills a nonland card", once for each card milled that the kind names: the engine's `milled` trigger with `perCard`. */
   readonly perCard?: true;
   /** 'milled' (Mirelurk Queen, CR 603.2c): "whenever one or more nonland cards are milled", the cards every player milled together: the engine's `milled` trigger with `together`. */

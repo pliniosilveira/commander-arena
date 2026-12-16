@@ -156,8 +156,57 @@ export const EFFECT_REVEAL_ANY_AURAS_X = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.reveal-any-artifacts-x`: "reveal the top X cards of your library. You may put any number of artifact cards with mana value X or less from among them onto the battlefield. Then put
+ * all cards revealed this way that weren't put onto the battlefield into your graveyard." (Saheeli's Directive; CR 701.20a Reveal, 401.4, 107.3a, 202.3, 110.2a, 404.1: as Genesis Wave with
+ * artifact cards; each card is measured by its own mana value, an {X} in the mana cost of a card in a library counts as 0, and the cards chosen enter together). Three sentences that
+ * `splitSentences` keeps together. The engine's `lookAtTop` of a reveal with `take.any`, `manaValueAtMost` X and the rest into the graveyard. Not read: another number than X, another kind
+ * of card, "up to", another place for the cards taken or the rest, a sentence missing.
+ */
+export const EFFECT_REVEAL_ANY_ARTIFACTS_X = defineRule<Clauses>({
+  id: 'effect.reveal-any-artifacts-x',
+  family: 'effect',
+  leading: ['reveal'],
+  cites: [
+    'CR 701.20a (Reveal)',
+    'CR 401.4 (Library)',
+    'CR 107.3a (Numbers and Symbols)',
+    'CR 202.3 (Mana Value)',
+    'CR 110.2a (Permanents)',
+    'CR 404.1 (Graveyard)',
+  ],
+  examples: [
+    "reveal the top X cards of your library. You may put any number of artifact cards with mana value X or less from among them onto the battlefield. Then put all cards revealed this way that weren't put onto the battlefield into your graveyard",
+  ],
+  rejects: [
+    'reveal the top X cards of your library',
+    'reveal the top X cards of your library. You may put any number of artifact cards with mana value X or less from among them onto the battlefield',
+    "reveal the top X cards of your library. Then put all cards revealed this way that weren't put onto the battlefield into your graveyard",
+    "reveal the top three cards of your library. You may put any number of artifact cards with mana value X or less from among them onto the battlefield. Then put all cards revealed this way that weren't put onto the battlefield into your graveyard",
+    "reveal the top X cards of your library. You may put any number of artifact cards with mana value 3 or less from among them onto the battlefield. Then put all cards revealed this way that weren't put onto the battlefield into your graveyard",
+    "reveal the top X cards of your library. You may put any number of creature cards with mana value X or less from among them onto the battlefield. Then put all cards revealed this way that weren't put onto the battlefield into your graveyard",
+    "reveal the top X cards of your library. You may put up to two artifact cards with mana value X or less from among them onto the battlefield. Then put all cards revealed this way that weren't put onto the battlefield into your graveyard",
+    "reveal the top X cards of your library. You may put any number of artifact cards with mana value X or less from among them into your hand. Then put all cards revealed this way that weren't put onto the battlefield into your graveyard",
+    "reveal the top X cards of your library. You may put any number of artifact cards with mana value X or less from among them onto the battlefield. Then put all cards revealed this way that weren't put onto the battlefield on the bottom of your library",
+    "reveal the top X cards of your library. You may put any number of artifact cards with mana value X or less from among them onto the battlefield. Then put all cards revealed this way that weren't put onto the battlefield into your graveyard and draw a card",
+  ],
+  parse: single(
+    'effect.reveal-any-artifacts-x',
+    map(
+      spanned(
+        pattern(
+          /reveal the top (X) cards of your library\.\s+you may put any number of artifact cards with mana value X or less from among them onto the battlefield\.\s+then put all cards revealed this way that weren['’]t put onto the battlefield into your graveyard(?![\p{L}\p{N}])(?!\s*(?:,|and\b|then\b))/iu,
+        ),
+      ),
+      ({ span }): IrAmount => ({ kind: 'x', span }),
+    ),
+    (count) => ({ verb: 'revealTopAnyArtifacts', args: { count } }),
+  ),
+});
+
 export const ELVEN_COUNCIL_REVEAL_EFFECT_RULES = [
   EFFECT_OPPONENTS_REVEAL_SHARE_TYPE,
   EFFECT_REVEAL_ANY_PERMANENTS_X,
+  EFFECT_REVEAL_ANY_ARTIFACTS_X,
   EFFECT_REVEAL_ANY_AURAS_X,
 ];

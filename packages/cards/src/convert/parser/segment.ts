@@ -18,6 +18,7 @@ import { REVEAL_HAND_CHOOSE_SOURCE } from './reveal-hand-filters';
 import { CHAPTER_PREFIX } from './roman';
 import { THE_SAME_IS_TRUE_SENTENCE } from './rules/keyword/same-is-true';
 import { ASSIMILATE_TRIPLE_JOINS } from './segment-assimilate';
+import { AURA_TOKENS_EACH_PAIR_JOINS } from './segment-aura-tokens';
 import {
   CHOOSE_TARGET_REDIRECT_DIES_SPELL,
   CHOOSE_TARGET_REDIRECT_DIES_TRIPLE_JOINS,
@@ -56,7 +57,7 @@ import {
   PREVENT_REFLECT_PAIR_JOINS,
   PREVENT_REFLECT_TRIPLE_JOINS,
 } from './segment-prevent-reflect';
-import { REVEAL_UNTIL_TRIPLE_JOINS } from './segment-reveal-until';
+import { REVEAL_UNTIL_PAIR_JOINS, REVEAL_UNTIL_TRIPLE_JOINS } from './segment-reveal-until';
 import { SEARCH_INSTEAD_TRIPLE_JOINS } from './segment-search-instead';
 import { SEARCH_COUNTED_SPLIT_TRIPLE_JOINS, SEARCH_SPLIT_REST_JOIN } from './segment-search-rest';
 import { SECRET_NUMBERS_PAIR_JOINS } from './segment-secret-numbers';
@@ -1508,6 +1509,12 @@ const MAY_PUT_ANY_PERMANENTS_X =
 const THEN_PUT_REST_GRAVEYARD =
   /^then put all cards revealed this way that weren['’]t put onto the battlefield into your graveyard\.$/i;
 /**
+ * "Reveal the top X cards of your library. You may put any number of artifact cards with mana value X or less from among them onto the battlefield. Then put all cards revealed this way that
+ * weren't put onto the battlefield into your graveyard." (CR 701.20a): the second sentence of `effect.reveal-any-artifacts-x`; the third is `THEN_PUT_REST_GRAVEYARD`.
+ */
+const MAY_PUT_ANY_ARTIFACTS_X =
+  /^you may put any number of artifact cards with mana value X or less from among them onto the battlefield\.$/i;
+/**
  * "Reveal the top X cards of your library. You may put any number of Aura cards with mana value X or less from among them onto the battlefield. Then put all cards revealed this way that
  * weren't put onto the battlefield on the bottom of your library in a random order." (Knickknack Ouphe, CR 701.20a): three sentences that are one instruction, kept together for
  * `effect.reveal-any-auras-x`. Only all three in a row.
@@ -2255,7 +2262,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       a !== undefined &&
       c !== undefined &&
       said(a, REVEAL_THE_TOP) &&
-      said(b, MAY_PUT_ANY_PERMANENTS_X) &&
+      (said(b, MAY_PUT_ANY_PERMANENTS_X) || said(b, MAY_PUT_ANY_ARTIFACTS_X)) &&
       said(c, THEN_PUT_REST_GRAVEYARD)
     ) {
       out.push({ start: a.start, end: c.end });
@@ -2891,6 +2898,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...SUSPEND_GRANT_PAIR_JOINS,
           ...EXILE_UNTIL_COUNT_PAIR_JOINS,
           ...SECRET_NUMBERS_PAIR_JOINS,
+          ...REVEAL_UNTIL_PAIR_JOINS,
+          ...AURA_TOKENS_EACH_PAIR_JOINS,
           ...KEYWORD_CARDS_PAIR_JOINS,
           ...KEYWORD_GAIN_PAIR_JOINS,
           ...UNDEAD_UNLEASHED_F_JOINS,

@@ -223,6 +223,11 @@ export interface LowerContext {
    * search is the engine's `search` with `optional`, asked where it comes up.
    */
   activatedBody: boolean;
+  /**
+   * True while the body of an ordinary activated ability whose cost exiles something is lowered (Osgir, the Reconstructor): "the exiled card" is then the card the cost exiled. Without
+   * such a cost it is the card the permanent exiled with its linked ability (Prototype Portal, CR 607.2a).
+   */
+  costExiles: boolean;
   /** Set when a lowering used `graveyardSource`: the ability functions from the graveyard. */
   usedGraveyardSource: boolean;
   /** Set when a lowering used the card itself in the hand ("Put this card from your hand onto the battlefield", CR 113.6b): the ability functions from the hand. */
@@ -352,6 +357,11 @@ export interface LowerContext {
   itDied: boolean;
   /** True in any dies trigger body, including a trigger about another creature (D-599). */
   diesTrigger: boolean;
+  /**
+   * Unquenchable Fury (CR 700.4, 108.3, 404.1): true in the body of "When ~ is put into your graveyard from the battlefield": the card is in the graveyard of its owner, who is the
+   * player of the ability, so "your hand" and "its owner's hand" are one hand.
+   */
+  diesOwnGraveyard: boolean;
   /**
    * The zones "that card" may be found in, in the body of a trigger about a permanent that went to a graveyard or to exile (Athreos, CR 400.7, 603.10a): the zones the
    * `leavesBattlefield` events name, when every event is a `dies` or a `leavesBattlefield` with `to`. Undefined elsewhere (the graveyard, the engine's default).
@@ -861,6 +871,7 @@ export function newContext(
     exileSource: false,
     graveyardIt: false,
     activatedBody: false,
+    costExiles: false,
     usedGraveyardSource: false,
     usedHandSource: false,
     dieSides: null,
@@ -896,6 +907,7 @@ export function newContext(
     returnedDyingCard: false,
     itDied: false,
     diesTrigger: false,
+    diesOwnGraveyard: false,
     triggerCardZones: undefined,
     damageBatchTrigger: false,
     opponentsCreaturesBatchTrigger: false,

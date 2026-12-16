@@ -343,6 +343,10 @@ export const REPLACEMENT_ENTERS_WITH_COUNTERS = defineRule<IrAbility>({
     '~ enters with a +1/+1 counter on it for each creature that died this turn.',
     // Grave Danger (issue 159): two counts joined by "and each".
     '~ enters with a +1/+1 counter on it for each other Zombie you control and each Zombie card in your graveyard.',
+    // Ascendant Acolyte (CR 122.1, 614.12): the counters of one kind on the other creatures you control, counted as it enters.
+    '~ enters with a +1/+1 counter on it for each +1/+1 counter among other creatures you control.',
+    // Ulasht, the Hate Seed (CR 614.12): the same kind of counter twice, each with its own count.
+    '~ enters with a +1/+1 counter on it for each other red creature you control and a +1/+1 counter on it for each other green creature you control.',
     // Stage P69 (D-254): Everflowing Chalice.
     '~ enters with a +1/+1 counter on it for each time it was kicked.',
     '~ enters with a charge counter on it for each time it was kicked.',
@@ -357,6 +361,10 @@ export const REPLACEMENT_ENTERS_WITH_COUNTERS = defineRule<IrAbility>({
     '~ enters with a number of +1/+1 counters on it equal to the number of creature cards in your graveyard.',
   ],
   rejects: [
+    '~ enters with a +1/+1 counter on it for each other red creature you control and a -1/-1 counter on it for each other green creature you control.',
+    '~ enters with a +1/+1 counter on it for each other red creature you control and a +1/+1 counter for each other green creature you control.',
+    '~ enters with a +1/+1 counter on it for each +1/+1 counter among other creatures you control and a +1/+1 counter on it for each.',
+    '~ enters with two +1/+1 counters on it for each +1/+1 counter among other creatures you control.',
     '~ enters with two +1/+1 counters on it for each creature you control.',
     '~ enters with two +1/+1 counters on it for each time it was kicked.',
     '~ enters with X +1/+1 counters on it for each creature you control.',
