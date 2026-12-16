@@ -306,6 +306,11 @@ export interface IrNoun extends IrNode {
    */
   readonly perOpponent?: true;
   /**
+   * "choose any target, then choose another target for each time ~ was kicked" (Comet Storm, CR 702.33c, 601.2b-c): a target noun of any target whose number is one plus the times the
+   * spell was kicked. The engine's `TargetSpec.countKicks`; only a spell's own text reads it.
+   */
+  readonly countKicks?: true;
+  /**
    * "for each opponent who has three or more poison counters as you cast ~, put up to one target creature card from that player's graveyard onto the battlefield under your control"
    * (Geth's Summons, CR 122.1, 115.1): with `perOpponent`, only the opponents with at least this many poison counters as the targets are chosen have a target.
    */
