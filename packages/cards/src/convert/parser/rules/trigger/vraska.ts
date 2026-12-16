@@ -119,6 +119,7 @@ const DISCARDED_CARD: Parser<{ filter: IrFilter; batch: boolean }> = (ctx, pos) 
   )(ctx, pos);
   if (two.ok) {
     const [whole, article, first, second] = two.value;
+    if (first === undefined || second === undefined) return fail(ctx, pos);
     if (first.toLowerCase() === second.toLowerCase()) return fail(ctx, pos);
     // The article agrees with the word after it: "a noncreature", never "an noncreature".
     if ((article ?? '').toLowerCase() !== 'a') return fail(ctx, pos);
