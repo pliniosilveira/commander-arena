@@ -2658,8 +2658,19 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
     case 'eachPlayerControlling': {
       // CR 102.1, 109.4: the players who control a battlefield permanent like the noun after "who controls"; the filter names no controller (each player is "you" in turn).
       if (noun.of === undefined) return failure(noun, []);
-      const filter = lowerFilter(noun.of);
-      if (!filter.ok) return filter;
+      // CR 201.2 (Bonder's Ornament): "a permanent named ~", the tilde the card's whole name only when the card has no shorter name for it (a text that may name either is refused).
+      let kind = noun.of;
+      let named: string | undefined;
+      if (kind.filter.namedSelf === true) {
+        if (ctx.selfName === '' || ctx.selfName !== ctx.cardName) return failure(noun, []);
+        const { namedSelf: _named, ...rest } = kind.filter;
+        kind = { ...kind, filter: rest };
+        named = ctx.selfName;
+      }
+      const lowered = lowerFilter(kind);
+      if (!lowered.ok) return lowered;
+      const filter =
+        named === undefined ? lowered : { ...lowered, value: { ...lowered.value, named } };
       if (filter.value.controller !== undefined || filter.value.zone !== undefined) {
         return failure(noun, []);
       }
@@ -2668,6 +2679,7 @@ export function playerSelectorOf(noun: IrNoun, ctx: LowerContext): LowerResult<P
       const blocked = gate(noun, [
         ...(need === undefined ? [] : [need]),
         ...(opponents ? (['ability:opponentsControlling'] as const) : []),
+        ...(named === undefined ? [] : (['selector:named'] as const)),
       ]);
       return (
         blocked ??
