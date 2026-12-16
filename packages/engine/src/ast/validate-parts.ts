@@ -14459,6 +14459,20 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         );
       }
       break;
+    case 'revealRandomFromHand':
+      // CR 701.20a (Planeswalker's Mischief): one player reveals a card of their own hand at random; what matches is run with that card as `moved`.
+      checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      if (!SINGLE_PLAYER_KINDS.includes(e.player?.kind)) {
+        issue(out, `${path}.player`, 'revealRandomFromHand names one player');
+      }
+      checkFilter(e.ifMatches, `${path}.ifMatches`, out);
+      checkEffect(
+        e.onMatch,
+        `${path}.onMatch`,
+        { ...scope, xAllowed: false, movedAvailable: true },
+        out,
+      );
+      break;
     case 'phaseOut':
       // CR 702.26 (D-234): the permanents an object selector names phase out.
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);

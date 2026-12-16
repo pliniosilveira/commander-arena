@@ -1595,6 +1595,14 @@ const IF_REVEALED_BECOME_COPY =
 const TWO_TARGET_PLAYERS_EXCHANGE_LIFE = /(?:^|, )two target players exchange life totals\.$/i;
 const CREATE_HORROR_BY_LIFE_DIFFERENCE =
   /^you create an X\/X colorless Horror artifact creature token, where X is the difference between those players['’] life totals\.$/i;
+/** Planeswalker's Mischief: the random reveal, the exile of an instant or sorcery card, the free cast while exiled and the return, kept together for `effect.reveal-random-exile-cast-or-return`. */
+const REVEALS_AT_RANDOM_FROM_HAND =
+  /(?:^|: )target opponent reveals a card at random from their hand\.$/i;
+const IF_INSTANT_OR_SORCERY_EXILE_IT = /^if it['’]s an instant or sorcery card, exile it\.$/i;
+const MAY_CAST_IT_WHILE_EXILED_FREE =
+  /^you may cast it without paying its mana cost for as long as it remains exiled\.$/i;
+const RETURN_IF_NOT_CAST_AT_END =
+  /^at the beginning of the next end step, if you haven['’]t cast it, return it to its owner['’]s hand\.$/i;
 const IF_NOT_CAST_DRAW = /^if you don['’]t cast it, draw a card\.$/i;
 const MAY_PUT_CREATURE_OR_SPACECRAFT =
   /(?:^|: )you may put a creature or spacecraft card from your hand onto the battlefield\.$/i;
@@ -2168,6 +2176,19 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;
+      continue;
+    }
+    // Planeswalker's Mischief: the random reveal, the exile, the free cast while exiled and the return.
+    if (
+      a !== undefined &&
+      d !== undefined &&
+      said(a, REVEALS_AT_RANDOM_FROM_HAND) &&
+      said(b, IF_INSTANT_OR_SORCERY_EXILE_IT) &&
+      said(c, MAY_CAST_IT_WHILE_EXILED_FREE) &&
+      said(d, RETURN_IF_NOT_CAST_AT_END)
+    ) {
+      out.push({ start: a.start, end: d.end });
+      i += 3;
       continue;
     }
     // Vesuvan Drifter: the reveal and the copy of the creature card revealed.

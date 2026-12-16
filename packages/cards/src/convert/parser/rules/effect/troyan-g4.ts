@@ -378,7 +378,56 @@ export const EFFECT_EXCHANGE_LIFE_CREATE_HORROR = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.reveal-random-exile-cast-or-return`: "target opponent reveals a card at random from their hand. If it's an instant or sorcery card, exile it. You may cast it without paying its
+ * mana cost for as long as it remains exiled. At the beginning of the next end step, if you haven't cast it, return it to its owner's hand." (Planeswalker's Mischief; CR 701.20a, 406.3, 601.2,
+ * 118.9, 603.7, 603.7c, 400.7): four sentences that the segmenter keeps together. The engine's `revealRandomFromHand` of the target opponent whose `onMatch` exiles the card, lets the
+ * controller cast it free while it stays exiled (`mayPlay`) and returns it to its owner's hand at the next end step (a delayed `moveToZone` of the card as it is now: once cast it is a
+ * new object and is not found). Not read: another type, another player, another way to cast it, another step, a card chosen rather than random.
+ */
+export const EFFECT_REVEAL_RANDOM_EXILE_CAST_OR_RETURN = defineRule<Clauses>({
+  id: 'effect.reveal-random-exile-cast-or-return',
+  family: 'effect',
+  leading: ['target'],
+  cites: [
+    'CR 701.20a (Reveal)',
+    'CR 406.3 (Exile)',
+    'CR 118.9 (Alternative Costs)',
+    'CR 603.7c (Delayed Triggered Abilities)',
+    'CR 400.7 (Zone changes)',
+  ],
+  examples: [
+    "target opponent reveals a card at random from their hand. If it's an instant or sorcery card, exile it. You may cast it without paying its mana cost for as long as it remains exiled. At the beginning of the next end step, if you haven't cast it, return it to its owner's hand",
+  ],
+  rejects: [
+    "target opponent reveals a card at random from their hand. If it's an instant or sorcery card, exile it",
+    "target opponent reveals a card at random from their hand. If it's a creature card, exile it. You may cast it without paying its mana cost for as long as it remains exiled. At the beginning of the next end step, if you haven't cast it, return it to its owner's hand",
+    "target player reveals a card at random from their hand. If it's an instant or sorcery card, exile it. You may cast it without paying its mana cost for as long as it remains exiled. At the beginning of the next end step, if you haven't cast it, return it to its owner's hand",
+    "target opponent reveals a card at random from their hand. If it's an instant or sorcery card, exile it. You may cast it without paying its mana cost for as long as it remains exiled. At the beginning of the next end step, if you haven't cast it, return it to its owner's hand and draw a card",
+    "target opponent reveals a card at random from their hand. If it's an instant or sorcery card, exile it. You may cast it for as long as it remains exiled. At the beginning of the next end step, if you haven't cast it, return it to its owner's hand",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /target opponent reveals a card at random from their hand\. if it['’]s an instant or sorcery card, exile it\. you may cast it without paying its mana cost for as long as it remains exiled\. at the beginning of the next end step, if you haven['’]t cast it, return it to its owner['’]s hand(?![\p{L}\p{N}])(?!\s+(?:and|then)(?![\p{L}\p{N}]))/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.reveal-random-exile-cast-or-return',
+          'revealRandomExileCastOrReturn',
+          {},
+          { start: pos, end: r.pos },
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const TROYAN_G4_EFFECT_RULES = [
+  quietly(EFFECT_REVEAL_RANDOM_EXILE_CAST_OR_RETURN),
   quietly(EFFECT_EXCHANGE_LIFE_CREATE_HORROR),
   quietly(EFFECT_REVEAL_TOP_BECOME_COPY),
   quietly(EFFECT_REVEAL_TOP_CAST_ODD_DRAW),

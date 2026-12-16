@@ -246,6 +246,7 @@ import { reselectAttackInstructions, runReselectAttack } from './reselect-attack
 import { canBeCountered, hasRestriction } from './restrictions';
 import { newReturnUnlessDraw, runReturnUnlessDraw } from './return-unless-draw';
 import { runRevealPayLife, runRevealTopPayLife } from './reveal-pay-life';
+import { runRevealRandomFromHand } from './reveal-random-hand';
 import { runRevealTop } from './reveal-top';
 import { runRevealTopBranches } from './reveal-top-branches';
 import { runRevealTopCard } from './reveal-top-card';
@@ -3803,7 +3804,19 @@ function runEffect(
           (effect.effect.kind === 'moveToZone' && effect.effect.to === 'library')) &&
         effect.effect.objects.kind === 'moved'
       ) {
-        const ids = (res.lastMoved ?? []).filter((id) => state.objects[id]?.zone === 'battlefield');
+        let ids = (res.lastMoved ?? []).filter((id) => state.objects[id]?.zone === 'battlefield');
+        // Planeswalker's Mischief (CR 603.7c, 400.7j): "At the beginning of the next end step, if you haven't cast it, return it to its owner's hand": the card an effect before it exiled,
+        // as it is now, in exile; once cast it is a new object and is not found.
+        const inExile =
+          ids.length === 0 &&
+          effect.effect.kind === 'moveToZone' &&
+          effect.effect.to === 'hand' &&
+          (res.lastMoved ?? []).some((id) => state.objects[id]?.zone === 'exile');
+        if (inExile) {
+          ids = (res.lastMoved ?? []).filter(
+            (id) => state.objects[id]?.zone === 'exile' && state.objects[id]?.token === null,
+          );
+        }
         // One delayed ability for all of them, as the text says (CR 603.7, "Exile them ..."): a player never has to order the tokens of one effect. It is the ability of the
         // source of the ability that created it (CR 603.7e), about those objects only (CR 603.7c). With none there is nothing to wait for.
         if (ids.length === 0) return done(state);
@@ -3812,7 +3825,14 @@ function runEffect(
           trigger,
           effect:
             effect.effect.kind === 'moveToZone'
-              ? { ...effect.effect, objects: { kind: 'boundObjects', ids } }
+              ? {
+                  ...effect.effect,
+                  objects: {
+                    kind: 'boundObjects',
+                    ids,
+                    ...(inExile ? { zone: 'exile' as const } : {}),
+                  },
+                }
               : { kind: effect.effect.kind, objects: { kind: 'boundObjects', ids } },
         };
         return done({
@@ -6218,6 +6238,10 @@ function runEffect(
         ],
       );
     }
+
+    case 'revealRandomFromHand':
+      // CR 701.20a: a card of a hand chosen at random is revealed (rules/reveal-random-hand.ts).
+      return runRevealRandomFromHand(state, res, effect, ctx, targets);
 
     case 'exileRandomFromHand':
       // CR 701.13 (D-393): one card of the hand of the player named, chosen by the game's random number generator (rules/exile-random-hand.ts).

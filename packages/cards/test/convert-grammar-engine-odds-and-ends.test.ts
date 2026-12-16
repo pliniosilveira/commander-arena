@@ -411,3 +411,53 @@ describe('Jeskai Infiltrator', () => {
     g.expect.invariants();
   });
 });
+
+describe("Planeswalker's Mischief", () => {
+  const card = real("Planeswalker's Mischief");
+  const build = (hand: string) =>
+    scenario()
+      .define(card)
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(card.name)
+      .battlefield('Island', { count: 4 })
+      .seat(1)
+      .library(...LIBRARY)
+      .hand(hand)
+      .at('precombatMain', { active: 0, priority: 0 })
+      .build();
+
+  test('an instant is exiled, may be cast free, and goes back to the hand at the end step if not cast (CR 603.7c)', () => {
+    const g = build('Lightning Bolt');
+    g.act(0).activate(card.name, { targets: [{ player: 1 }], pay: true });
+    g.passAll();
+    g.expect.zone('Lightning Bolt', 'exile', { seat: 1 });
+    g.advanceTo('upkeep', { turn: 'next' });
+    g.expect.zone('Lightning Bolt', 'hand', { seat: 1 });
+    g.expect.invariants();
+  });
+
+  test('the controller may cast the exiled card for free, and it is then not returned (CR 118.9, 400.7)', () => {
+    const g = build('Lightning Bolt');
+    g.act(0).activate(card.name, { targets: [{ player: 1 }], pay: true });
+    g.passAll();
+    g.act(0).cast(
+      { name: 'Lightning Bolt', zone: 'exile', seat: 1 },
+      { targets: [{ player: 1 }], alternative: 'free', pay: true },
+    );
+    g.passAll();
+    g.expect.life(1, 37);
+    g.expect.zone('Lightning Bolt', 'graveyard', { seat: 1 });
+    g.advanceTo('upkeep', { turn: 'next' });
+    g.expect.zone('Lightning Bolt', 'graveyard', { seat: 1 });
+    g.expect.invariants();
+  });
+
+  test('a card that is not an instant or sorcery stays in the hand', () => {
+    const g = build('Grizzly Bears');
+    g.act(0).activate(card.name, { targets: [{ player: 1 }], pay: true });
+    g.passAll();
+    g.expect.zone('Grizzly Bears', 'hand', { seat: 1 });
+    g.expect.invariants();
+  });
+});

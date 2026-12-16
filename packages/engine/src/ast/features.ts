@@ -552,6 +552,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exilePileShuffleBack',
     // Jeskai Infiltrator (CR 701.40, 701.24): "exile it and the top card of your library in a face-down pile, shuffle that pile, then manifest those cards".
     'exilePileManifest',
+    // Planeswalker's Mischief (CR 701.20a): a card revealed at random from a hand, and what follows when it matches.
+    'revealRandomFromHand',
     'gainLife',
     // D-201: "Target player's life total becomes N" (CR 119.5).
     'setLifeTotal',
@@ -5640,6 +5642,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   setLifeTotal: true,
   exilePileShuffleBack: true,
   exilePileManifest: true,
+  revealRandomFromHand: true,
   exchangeLifeWithPt: true,
   exchangeLifeTotals: true,
   loseLife: true,

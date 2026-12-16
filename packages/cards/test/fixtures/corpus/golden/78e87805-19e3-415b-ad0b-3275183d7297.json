@@ -1,17 +1,8 @@
 {
   "name": "Planeswalker's Mischief",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "{3}{U}: Target opponent reveals a card at random from their hand. If it's an instant or sorcery card, exile it. You may cast it without paying its mana cost for as long as it remains exiled. At the beginning of the next end step, if you haven't cast it, return it to its owner's hand. Activate only as a sorcery.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "effect.player"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "1f388c80"
+  "ast": "882bfdea"
 }

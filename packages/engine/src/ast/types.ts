@@ -5250,6 +5250,18 @@ export type Effect =
    */
   | { readonly kind: 'exileRandomFromHand'; readonly player: PlayerSelector }
   /**
+   * "Target opponent reveals a card at random from their hand. If it's an instant or sorcery card, exile it. You may cast it without paying its mana cost for as long as it remains
+   * exiled. At the beginning of the next end step, if you haven't cast it, return it to its owner's hand." (Planeswalker's Mischief; CR 701.20a, 406.3, 603.7): the one player `player` names
+   * reveals a card of their hand chosen at random by the game's generator (a public `cardsRevealed` event; the card stays in the hand; nothing for an empty hand). When `ifMatches`
+   * (a filter of cards in a hand) describes it, `onMatch` runs as the controller of this effect with the card revealed as `moved`. See rules/reveal-random-hand.ts.
+   */
+  | {
+      readonly kind: 'revealRandomFromHand';
+      readonly player: PlayerSelector;
+      readonly ifMatches: ObjectFilter;
+      readonly onMatch: Effect;
+    }
+  /**
    * "Any number of other target creatures you control phase out." (Guardian of Faith; CR 702.26a-p, D-234): each permanent `objects` names on the battlefield phases out,
    * and so do the Auras, Equipment and Fortifications attached to it (CR 702.26g: indirectly). A phased-out permanent is treated as though it does not exist (CR 702.26b):
    * it is taken out of combat, it is not a legal target, nothing sees it, and it triggers nothing (no zone change, CR 702.26d); it keeps its counters, damage, tapped

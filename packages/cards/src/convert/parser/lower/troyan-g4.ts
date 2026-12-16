@@ -238,7 +238,61 @@ export const EXCHANGE_LIFE_CREATE_HORROR: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Target opponent reveals a card at random from their hand. If it's an instant or sorcery card, exile it. You may cast it without paying its mana cost for as long as it remains exiled. At
+ * the beginning of the next end step, if you haven't cast it, return it to its owner's hand." (Planeswalker's Mischief; CR 701.20a, 406.3, 118.9, 603.7c): one slot for the target
+ * opponent and the engine's `revealRandomFromHand` whose `onMatch` exiles the card revealed, gives the controller the free cast of it while it stays exiled and returns it to its owner's
+ * hand at the next end step.
+ */
+export const REVEAL_RANDOM_EXILE_CAST_OR_RETURN: Lowering<IrClause, Effects> = {
+  head: 'revealRandomExileCastOrReturn',
+  id: 'lower.reveal-random-exile-cast-or-return',
+  needs: [
+    'effect:revealRandomFromHand',
+    'effect:exile',
+    'effect:mayPlay',
+    'effect:delayedTrigger',
+    'effect:moveToZone',
+    'selector:target',
+    'selector:moved',
+  ],
+  lower: (clause, ctx) => {
+    const id = `t${ctx.targets.length + 1}`;
+    ctx.targets.push({ id, what: { kind: 'player', filter: 'opponent' } });
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'revealRandomFromHand',
+          player: { kind: 'target', id },
+          ifMatches: { anyOf: [{ types: ['instant'] }, { types: ['sorcery'] }] },
+          onMatch: {
+            kind: 'sequence',
+            effects: [
+              { kind: 'exile', objects: { kind: 'moved' } },
+              {
+                kind: 'mayPlay',
+                objects: { kind: 'moved' },
+                free: true,
+                castOnly: true,
+                lasts: 'whileExiled',
+              },
+              {
+                kind: 'delayedTrigger',
+                at: { step: 'endStep', whose: 'each' },
+                effect: { kind: 'moveToZone', objects: { kind: 'moved' }, to: 'hand' },
+              },
+            ],
+          },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const TROYAN_G4_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  REVEAL_RANDOM_EXILE_CAST_OR_RETURN,
   EXCHANGE_LIFE_CREATE_HORROR,
   REVEAL_TOP_CAST,
   REVEAL_TOP_CAST_SHARED_TYPE,
@@ -251,6 +305,11 @@ export const TROYAN_G4_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
 
 /** Features the lowerings of this file can name, for the dimension test. */
 export const TROYAN_G4_NEEDS: readonly FeatureRef[] = [
+  'effect:revealRandomFromHand',
+  'effect:exile',
+  'effect:mayPlay',
+  'effect:delayedTrigger',
+  'selector:moved',
   'effect:exchangeLifeTotals',
   'effect:createToken',
   'token:custom',
