@@ -331,6 +331,7 @@ import { MAY_PLAY_ANY_TYPE_EFFECT_RULES } from './may-play-any-type';
 import { MAY_PLAY_THIS_WAY_FREE_EFFECT_RULES } from './may-play-this-way-free';
 import { MELD_EFFECT_RULES } from './meld';
 import { MEREN_2_EFFECT_RULES } from './meren-2';
+import { MINDLEECHER_EFFECT_RULES } from './mindleecher';
 import { MISC1_EFFECT_RULES } from './misc1';
 import { MISHRA_E2_EFFECT_RULES } from './mishra-e2';
 import { MNEMONIC_DELUGE_EFFECT_RULES } from './mnemonic-deluge';
@@ -486,6 +487,7 @@ import { SPELLTWINE_EFFECT_RULES } from './spelltwine';
 import { SPEND_QUALITIES_EFFECT_RULES } from './spend-qualities';
 import { SQUIRRELED_G4_EFFECT_RULES } from './squirreled-g4';
 import { STACK_SPELLS_D_EFFECT_RULES } from './stack-spells-d';
+import { STARRIX_EFFECT_RULES } from './starrix';
 import { SUSPECT_EFFECT_RULES } from './suspect';
 import { SUSPEND_GRANT_EFFECT_RULES } from './suspend-grant';
 import { TAP_FOR_EACH_OPPONENT_EFFECT_RULES } from './tap-for-each-opponent';
@@ -2134,6 +2136,8 @@ export const EFFECT_RULES = [
   ...BRAINSTEALER_G9_EFFECT_RULES,
   // Arvinox, the Mind Flail: "exile the bottom card of each opponent's library face down" and the permission sentence for those cards start like the plain exile and "for as long as" rules, and are tried first.
   ...ARVINOX_EFFECT_RULES,
+  // Mindleecher: "exile the top card of each opponent's library face down" starts like the plain exile rules, and is tried first.
+  ...MINDLEECHER_EFFECT_RULES,
   // Ixhel, Scion of Atraxa: "you may look at and play those cards for as long as they remain exiled, and you may spend mana as though ..." starts like the plain look-and-play rule, and is tried first.
   ...IXHEL_EFFECT_RULES,
   // Wurmquake: "for each opponent with three or more poison counters, you create another one of those tokens" starts like the plain "for each" rules, and is tried first.
@@ -2311,6 +2315,7 @@ export const EFFECT_RULES = [
   ...ADD_MANA_COMBINATION_EFFECT_RULES,
   ...MAY_PLAY_THIS_WAY_FREE_EFFECT_RULES,
   ...EXILE_UNTIL_PUT_REST_BOTTOM_EFFECT_RULES,
+  ...STARRIX_EFFECT_RULES,
   ...CAST_AMONG_EXILED_EFFECT_RULES,
   ...LEAD_GAIN_NEXT_TURN_EFFECT_RULES,
   ...CHOOSE_OPPONENT_EFFECT_RULES,

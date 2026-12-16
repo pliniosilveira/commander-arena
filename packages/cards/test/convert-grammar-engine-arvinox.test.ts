@@ -66,7 +66,7 @@ describe('the card reads', () => {
       "~ isn't a creature unless you control three or more permanents an opponent controls.",
       "~ isn't a creature unless you control three permanents you don't own.",
       "~ isn't a creature unless you control three or more creatures you don't own.",
-      "At the beginning of your end step, exile the top card of each opponent's library face down. For as long as those cards remain exiled, you may look at them, you may cast permanent spells from among them, and you may spend mana as though it were mana of any color to cast those spells.",
+      "At the beginning of your end step, exile the top card of each player's library face down. For as long as those cards remain exiled, you may look at them, you may cast permanent spells from among them, and you may spend mana as though it were mana of any color to cast those spells.",
       "At the beginning of your end step, exile the bottom card of each opponent's library face down. For as long as those cards remain exiled, you may look at them, you may cast spells from among them, and you may spend mana as though it were mana of any color to cast those spells.",
     ];
     for (const line of lines) {
