@@ -210,8 +210,14 @@ export const STATIC_GROUP_ENTERS_TAPPED = defineRule<IrStatic>({
     'Creatures your opponents control enter tapped.',
     'Artifacts your opponents control enter tapped.',
     'Creatures enter tapped.',
+    'Artifacts and creatures your opponents control enter tapped.',
+    'Artifacts, creatures, and lands your opponents control enter tapped.',
+    'Creatures and nonbasic lands your opponents control enter tapped.',
+    'Artifacts and lands enter tapped.',
   ],
   rejects: [
+    'Artifacts and creatures you control enter tapped.',
+    'Artifacts or creatures your opponents control enter tapped.',
     'Creatures your opponents control enter tapped',
     'Creatures enter tapped',
     'Creatures you control enter tapped.',
@@ -222,7 +228,9 @@ export const STATIC_GROUP_ENTERS_TAPPED = defineRule<IrStatic>({
     'Creature your opponents control enters tapped.',
   ],
   parse: (ctx, pos) => {
-    const subject = quiet(family<IrNoun>('noun', { only: ['noun.plain-permanents'] }))(ctx, pos);
+    const subject = quiet(
+      family<IrNoun>('noun', { only: ['noun.plain-permanents', 'noun.type-union-plural'] }),
+    )(ctx, pos);
     const controller = subject.ok ? subject.value.filter.controller : undefined;
     if (
       !subject.ok ||
