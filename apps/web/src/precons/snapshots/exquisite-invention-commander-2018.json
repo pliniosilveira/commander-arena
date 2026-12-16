@@ -3,7 +3,7 @@
   "name": "Exquisite Invention",
   "blurb": "A Commander precon led by Saheeli, the Gifted.",
   "source": "oracle_cards-2026-11-24T22-02-02-009-00-00.jsonl.gz",
-  "decklist": "Commander\n1x Saheeli, the Gifted\n\nMainboard\n12x Mountain\n15x Island\n1x Aether Gale\n1x Ancient Stone Idol\n1x Blasphemous Act\n1x Blinkmoth Urn\n1x Bosh, Iron Golem\n1x Brudiclad, Telchor Engineer\n1x Buried Ruin\n1x Chaos Warp\n1x Chief of the Foundry\n1x Command Tower\n1x Commander's Sphere\n1x Coveted Jewel\n1x Darksteel Citadel\n1x Darksteel Juggernaut\n1x Dreamstone Hedron\n1x Duplicant\n1x Echo Storm\n1x Enchanter's Bane\n1x Endless Atlas\n1x Etherium Sculptor\n1x Forge of Heroes\n1x Foundry of the Consuls\n1x Geode Golem\n1x Great Furnace\n1x Hedron Archive\n1x Hellkite Igniter\n1x Highland Lake\n1x Inkwell Leviathan\n1x Into the Roil\n1x Izzet Boilerworks\n1x Izzet Guildgate\n1x Izzet Signet\n1x Loyal Apprentice\n1x Loyal Drake\n1x Magmaquake\n1x Magnifying Glass\n1x Maverick Thopterist\n1x Mimic Vat\n1x Mind Stone\n1x Mirrorworks\n1x Myr Battlesphere\n1x Pilgrim's Eye\n1x Prismatic Lens\n1x Prototype Portal\n1x Psychosis Crawler\n1x Retrofitter Foundry\n1x Reverse Engineer\n1x Saheeli's Artistry\n1x Saheeli's Directive\n1x Scrabbling Claws\n1x Scuttling Doom Engine\n1x Seat of the Synod\n1x Sharding Sphinx\n1x Sol Ring\n1x Soul of New Phyrexia\n1x Steel Hellkite\n1x Swiftfoot Boots\n1x Swiftwater Cliffs\n1x Tawnos, Urza's Apprentice\n1x Thirst for Knowledge\n1x Thopter Assembly\n1x Thopter Engineer\n1x Thopter Spy Network\n1x Tidings\n1x Treasure Nabber\n1x Unstable Obelisk\n1x Unwinding Clock\n1x Varchild, Betrayer of Kjeldor\n1x Vedalken Humiliator\n1x Vessel of Endless Rest\n1x Whirler Rogue\n1x Worn Powerstone\n",
+  "decklist": "Commander\n1x Saheeli, the Gifted (c18) 44\n\nMainboard\n12x Mountain (c18) 303\n15x Island (c18) 296\n1x Aether Gale (c18) 80\n1x Ancient Stone Idol (c18) 53\n1x Blasphemous Act (c18) 120\n1x Blinkmoth Urn (c18) 197\n1x Bosh, Iron Golem (c18) 198\n1x Brudiclad, Telchor Engineer (c18) 39\n1x Buried Ruin (c18) 239\n1x Chaos Warp (c18) 122\n1x Chief of the Foundry (c18) 199\n1x Command Tower (c18) 240\n1x Commander's Sphere (c18) 200\n1x Coveted Jewel (c18) 54\n1x Darksteel Citadel (c18) 241\n1x Darksteel Juggernaut (c18) 202\n1x Dreamstone Hedron (c18) 204\n1x Duplicant (c18) 205\n1x Echo Storm (c18) 7\n1x Enchanter's Bane (c18) 21\n1x Endless Atlas (c18) 55\n1x Etherium Sculptor (c18) 90\n1x Forge of Heroes (c18) 58\n1x Foundry of the Consuls (c18) 248\n1x Geode Golem (c18) 56\n1x Great Furnace (c18) 250\n1x Hedron Archive (c18) 206\n1x Hellkite Igniter (c18) 124\n1x Highland Lake (c18) 255\n1x Inkwell Leviathan (c18) 91\n1x Into the Roil (c18) 92\n1x Izzet Boilerworks (c18) 256\n1x Izzet Guildgate (c18) 257\n1x Izzet Signet (c18) 207\n1x Loyal Apprentice (c18) 23\n1x Loyal Drake (c18) 10\n1x Magmaquake (c18) 125\n1x Magnifying Glass (c18) 208\n1x Maverick Thopterist (c18) 185\n1x Mimic Vat (c18) 209\n1x Mind Stone (c18) 210\n1x Mirrorworks (c18) 211\n1x Myr Battlesphere (c18) 212\n1x Pilgrim's Eye (c18) 214\n1x Prismatic Lens (c18) 215\n1x Prototype Portal (c18) 216\n1x Psychosis Crawler (c18) 217\n1x Retrofitter Foundry (c18) 57\n1x Reverse Engineer (c18) 99\n1x Saheeli's Artistry (c18) 100\n1x Saheeli's Directive (c18) 26\n1x Scrabbling Claws (c18) 218\n1x Scuttling Doom Engine (c18) 219\n1x Seat of the Synod (c18) 278\n1x Sharding Sphinx (c18) 101\n1x Sol Ring (c18) 222\n1x Soul of New Phyrexia (c18) 223\n1x Steel Hellkite (c18) 224\n1x Swiftfoot Boots (c18) 225\n1x Swiftwater Cliffs (c18) 284\n1x Tawnos, Urza's Apprentice (c18) 45\n1x Thirst for Knowledge (c18) 106\n1x Thopter Assembly (c18) 226\n1x Thopter Engineer (c18) 126\n1x Thopter Spy Network (c18) 107\n1x Tidings (c18) 108\n1x Treasure Nabber (c18) 27\n1x Unstable Obelisk (c18) 227\n1x Unwinding Clock (c18) 228\n1x Varchild, Betrayer of Kjeldor (c18) 28\n1x Vedalken Humiliator (c18) 13\n1x Vessel of Endless Rest (c18) 229\n1x Whirler Rogue (c18) 111\n1x Worn Powerstone (c18) 230",
   "set": "Commander 2018",
   "year": 2018,
   "cards": [
@@ -2989,5 +2989,382 @@
       "gameChanger": false,
       "relatedParts": []
     }
-  ]
+  ],
+  "printingArt": {
+    "c18/10": {
+      "name": "Loyal Drake",
+      "normal": "https://cards.scryfall.io/normal/front/1/c/1c719b37-6508-45bc-8cda-36aa85561e3b.jpg?1783934342",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/c/1c719b37-6508-45bc-8cda-36aa85561e3b.jpg?1783934342"
+    },
+    "c18/100": {
+      "name": "Saheeli's Artistry",
+      "normal": "https://cards.scryfall.io/normal/front/0/2/02e746ba-953b-417c-85fa-cd301bc05205.jpg?1783934304",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/2/02e746ba-953b-417c-85fa-cd301bc05205.jpg?1783934304"
+    },
+    "c18/101": {
+      "name": "Sharding Sphinx",
+      "normal": "https://cards.scryfall.io/normal/front/7/3/7367a533-0555-4b5d-b07d-aa58d37894dd.jpg?1783934305",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/3/7367a533-0555-4b5d-b07d-aa58d37894dd.jpg?1783934305"
+    },
+    "c18/106": {
+      "name": "Thirst for Knowledge",
+      "normal": "https://cards.scryfall.io/normal/front/f/b/fb15affd-e407-4358-a3c2-8770d8d74726.jpg?1783934304",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/b/fb15affd-e407-4358-a3c2-8770d8d74726.jpg?1783934304"
+    },
+    "c18/107": {
+      "name": "Thopter Spy Network",
+      "normal": "https://cards.scryfall.io/normal/front/e/d/edee5a68-21c3-47a6-84b7-a12748760943.jpg?1783934304",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/d/edee5a68-21c3-47a6-84b7-a12748760943.jpg?1783934304"
+    },
+    "c18/108": {
+      "name": "Tidings",
+      "normal": "https://cards.scryfall.io/normal/front/6/a/6a123f44-0a72-46d0-a73d-b4ab01b6c2df.jpg?1783934303",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/a/6a123f44-0a72-46d0-a73d-b4ab01b6c2df.jpg?1783934303"
+    },
+    "c18/111": {
+      "name": "Whirler Rogue",
+      "normal": "https://cards.scryfall.io/normal/front/7/3/73b9b5ce-5687-4c3a-ac33-189badf8b98d.jpg?1783934302",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/3/73b9b5ce-5687-4c3a-ac33-189badf8b98d.jpg?1783934302"
+    },
+    "c18/120": {
+      "name": "Blasphemous Act",
+      "normal": "https://cards.scryfall.io/normal/front/a/0/a09bb94a-1e47-43e7-a7e8-627c10cf8c1f.jpg?1783934298",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/0/a09bb94a-1e47-43e7-a7e8-627c10cf8c1f.jpg?1783934298"
+    },
+    "c18/122": {
+      "name": "Chaos Warp",
+      "normal": "https://cards.scryfall.io/normal/front/8/0/80cb5b8e-e410-42e0-813e-c54903130cf5.jpg?1783934297",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/0/80cb5b8e-e410-42e0-813e-c54903130cf5.jpg?1783934297"
+    },
+    "c18/124": {
+      "name": "Hellkite Igniter",
+      "normal": "https://cards.scryfall.io/normal/front/0/1/01d74967-10b2-424b-a0d6-8b35bf99a2a0.jpg?1783934296",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/1/01d74967-10b2-424b-a0d6-8b35bf99a2a0.jpg?1783934296"
+    },
+    "c18/125": {
+      "name": "Magmaquake",
+      "normal": "https://cards.scryfall.io/normal/front/9/0/90dcbc8e-e013-4501-a89b-0e5d5dc1298b.jpg?1783934296",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/0/90dcbc8e-e013-4501-a89b-0e5d5dc1298b.jpg?1783934296"
+    },
+    "c18/126": {
+      "name": "Thopter Engineer",
+      "normal": "https://cards.scryfall.io/normal/front/7/7/77b83dbe-77de-4446-96a5-6b4c4b6e8a27.jpg?1783934297",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/7/77b83dbe-77de-4446-96a5-6b4c4b6e8a27.jpg?1783934297"
+    },
+    "c18/13": {
+      "name": "Vedalken Humiliator",
+      "normal": "https://cards.scryfall.io/normal/front/0/3/039dff9a-881f-4a3d-8680-7f560ef0ea7e.jpg?1783934341",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/3/039dff9a-881f-4a3d-8680-7f560ef0ea7e.jpg?1783934341"
+    },
+    "c18/185": {
+      "name": "Maverick Thopterist",
+      "normal": "https://cards.scryfall.io/normal/front/2/8/28eb8ef1-5feb-4af1-bc39-dda5ba69546d.jpg?1783934273",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/8/28eb8ef1-5feb-4af1-bc39-dda5ba69546d.jpg?1783934273"
+    },
+    "c18/197": {
+      "name": "Blinkmoth Urn",
+      "normal": "https://cards.scryfall.io/normal/front/3/8/3879faf0-6e39-4275-82f6-7fb5c70fc6ce.jpg?1783934267",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/8/3879faf0-6e39-4275-82f6-7fb5c70fc6ce.jpg?1783934267"
+    },
+    "c18/198": {
+      "name": "Bosh, Iron Golem",
+      "normal": "https://cards.scryfall.io/normal/front/f/b/fb87532e-9d81-444d-b3ef-69b2528b6311.jpg?1783934267",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/b/fb87532e-9d81-444d-b3ef-69b2528b6311.jpg?1783934267"
+    },
+    "c18/199": {
+      "name": "Chief of the Foundry",
+      "normal": "https://cards.scryfall.io/normal/front/1/4/145ae70d-8d0d-4bf2-b50c-af75b6874899.jpg?1783934267",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/4/145ae70d-8d0d-4bf2-b50c-af75b6874899.jpg?1783934267"
+    },
+    "c18/200": {
+      "name": "Commander's Sphere",
+      "normal": "https://cards.scryfall.io/normal/front/8/b/8b991b05-60e4-49a6-9024-3465082d4932.jpg?1783934267",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/b/8b991b05-60e4-49a6-9024-3465082d4932.jpg?1783934267"
+    },
+    "c18/202": {
+      "name": "Darksteel Juggernaut",
+      "normal": "https://cards.scryfall.io/normal/front/2/2/22c4148a-477d-419e-8d6b-5d558048e0db.jpg?1783934266",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/2/22c4148a-477d-419e-8d6b-5d558048e0db.jpg?1783934266"
+    },
+    "c18/204": {
+      "name": "Dreamstone Hedron",
+      "normal": "https://cards.scryfall.io/normal/front/d/f/df32fd76-5f14-4000-beb1-4933d0675fbc.jpg?1783934264",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/f/df32fd76-5f14-4000-beb1-4933d0675fbc.jpg?1783934264"
+    },
+    "c18/205": {
+      "name": "Duplicant",
+      "normal": "https://cards.scryfall.io/normal/front/e/a/ea87504f-b373-448b-8444-46fdc3d93250.jpg?1783934264",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/a/ea87504f-b373-448b-8444-46fdc3d93250.jpg?1783934264"
+    },
+    "c18/206": {
+      "name": "Hedron Archive",
+      "normal": "https://cards.scryfall.io/normal/front/6/4/64bff432-b85c-4764-82a7-6ae93c8bed45.jpg?1783934264",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/4/64bff432-b85c-4764-82a7-6ae93c8bed45.jpg?1783934264"
+    },
+    "c18/207": {
+      "name": "Izzet Signet",
+      "normal": "https://cards.scryfall.io/normal/front/c/0/c0d08c40-5c25-47c2-b39d-90f52ba0f6f0.jpg?1783934264",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/0/c0d08c40-5c25-47c2-b39d-90f52ba0f6f0.jpg?1783934264"
+    },
+    "c18/208": {
+      "name": "Magnifying Glass",
+      "normal": "https://cards.scryfall.io/normal/front/2/0/20995638-e217-49f1-bccc-d1a344694fd8.jpg?1783934263",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/0/20995638-e217-49f1-bccc-d1a344694fd8.jpg?1783934263"
+    },
+    "c18/209": {
+      "name": "Mimic Vat",
+      "normal": "https://cards.scryfall.io/normal/front/d/1/d10802a6-f6dc-4b05-9c07-00a71891c608.jpg?1783934262",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/1/d10802a6-f6dc-4b05-9c07-00a71891c608.jpg?1783934262"
+    },
+    "c18/21": {
+      "name": "Enchanter's Bane",
+      "normal": "https://cards.scryfall.io/normal/front/b/d/bd5663b1-aa19-44d5-9f8d-fd174954889d.jpg?1783934337",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/d/bd5663b1-aa19-44d5-9f8d-fd174954889d.jpg?1783934337"
+    },
+    "c18/210": {
+      "name": "Mind Stone",
+      "normal": "https://cards.scryfall.io/normal/front/4/2/42bd038d-1005-4095-9310-108caa56465f.jpg?1783934262",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/2/42bd038d-1005-4095-9310-108caa56465f.jpg?1783934262"
+    },
+    "c18/211": {
+      "name": "Mirrorworks",
+      "normal": "https://cards.scryfall.io/normal/front/9/9/99fff4f2-1a12-4bb5-9904-6c058e5ed595.jpg?1783934263",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/9/99fff4f2-1a12-4bb5-9904-6c058e5ed595.jpg?1783934263"
+    },
+    "c18/212": {
+      "name": "Myr Battlesphere",
+      "normal": "https://cards.scryfall.io/normal/front/8/8/88d33b63-9a49-4c67-9932-270997f6625b.jpg?1783934262",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/8/88d33b63-9a49-4c67-9932-270997f6625b.jpg?1783934262"
+    },
+    "c18/214": {
+      "name": "Pilgrim's Eye",
+      "normal": "https://cards.scryfall.io/normal/front/9/7/9726a45e-9860-4d6a-b017-061f99ae09d5.jpg?1783934261",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/7/9726a45e-9860-4d6a-b017-061f99ae09d5.jpg?1783934261"
+    },
+    "c18/215": {
+      "name": "Prismatic Lens",
+      "normal": "https://cards.scryfall.io/normal/front/c/1/c135e598-61a2-4f38-b8ba-8d89cfa7b201.jpg?1783934261",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/1/c135e598-61a2-4f38-b8ba-8d89cfa7b201.jpg?1783934261"
+    },
+    "c18/216": {
+      "name": "Prototype Portal",
+      "normal": "https://cards.scryfall.io/normal/front/e/2/e2ccdd3b-9c39-4785-99b9-64b5de1177be.jpg?1783934261",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/2/e2ccdd3b-9c39-4785-99b9-64b5de1177be.jpg?1783934261"
+    },
+    "c18/217": {
+      "name": "Psychosis Crawler",
+      "normal": "https://cards.scryfall.io/normal/front/7/a/7ae86ac9-23fd-4585-a65e-8248428362f4.jpg?1783934262",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/a/7ae86ac9-23fd-4585-a65e-8248428362f4.jpg?1783934262"
+    },
+    "c18/218": {
+      "name": "Scrabbling Claws",
+      "normal": "https://cards.scryfall.io/normal/front/a/1/a16a52ac-29e6-449c-bb26-5946b1932b1b.jpg?1783934260",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/1/a16a52ac-29e6-449c-bb26-5946b1932b1b.jpg?1783934260"
+    },
+    "c18/219": {
+      "name": "Scuttling Doom Engine",
+      "normal": "https://cards.scryfall.io/normal/front/7/a/7ad0dfdd-2075-4a42-976b-e493246bc61c.jpg?1783934260",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/a/7ad0dfdd-2075-4a42-976b-e493246bc61c.jpg?1783934260"
+    },
+    "c18/222": {
+      "name": "Sol Ring",
+      "normal": "https://cards.scryfall.io/normal/front/8/3/83a0f2eb-2f6d-4aaa-b7a9-ea06d5de7eca.jpg?1783934257",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/3/83a0f2eb-2f6d-4aaa-b7a9-ea06d5de7eca.jpg?1783934257"
+    },
+    "c18/223": {
+      "name": "Soul of New Phyrexia",
+      "normal": "https://cards.scryfall.io/normal/front/b/b/bb5adf9b-7344-4410-87d5-e425b4b1023f.jpg?1783934257",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/b/bb5adf9b-7344-4410-87d5-e425b4b1023f.jpg?1783934257"
+    },
+    "c18/224": {
+      "name": "Steel Hellkite",
+      "normal": "https://cards.scryfall.io/normal/front/5/5/559d3dfb-b5c0-4f1b-880d-4182028fe97c.jpg?1783934257",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/5/559d3dfb-b5c0-4f1b-880d-4182028fe97c.jpg?1783934257"
+    },
+    "c18/225": {
+      "name": "Swiftfoot Boots",
+      "normal": "https://cards.scryfall.io/normal/front/1/a/1ae84b5c-d3ad-48a3-9ccc-1dd76cee392c.jpg?1783934256",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/a/1ae84b5c-d3ad-48a3-9ccc-1dd76cee392c.jpg?1783934256"
+    },
+    "c18/226": {
+      "name": "Thopter Assembly",
+      "normal": "https://cards.scryfall.io/normal/front/b/7/b743c4d6-8bf6-4250-a9c0-d85b0d38572d.jpg?1783934256",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/7/b743c4d6-8bf6-4250-a9c0-d85b0d38572d.jpg?1783934256"
+    },
+    "c18/227": {
+      "name": "Unstable Obelisk",
+      "normal": "https://cards.scryfall.io/normal/front/7/d/7d259416-d652-434c-85c2-ab6d0858e07f.jpg?1783934255",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/d/7d259416-d652-434c-85c2-ab6d0858e07f.jpg?1783934255"
+    },
+    "c18/228": {
+      "name": "Unwinding Clock",
+      "normal": "https://cards.scryfall.io/normal/front/c/3/c3fd1a59-4ade-459f-90d2-1fc67d6d1384.jpg?1783934255",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/3/c3fd1a59-4ade-459f-90d2-1fc67d6d1384.jpg?1783934255"
+    },
+    "c18/229": {
+      "name": "Vessel of Endless Rest",
+      "normal": "https://cards.scryfall.io/normal/front/b/9/b91f48c6-62ad-4a9f-b896-839dea2e56f3.jpg?1783934255",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/9/b91f48c6-62ad-4a9f-b896-839dea2e56f3.jpg?1783934255"
+    },
+    "c18/23": {
+      "name": "Loyal Apprentice",
+      "normal": "https://cards.scryfall.io/normal/front/b/5/b5fef5fe-3e59-4fd6-8a88-7c1cee56892f.jpg?1783934336",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/5/b5fef5fe-3e59-4fd6-8a88-7c1cee56892f.jpg?1783934336"
+    },
+    "c18/230": {
+      "name": "Worn Powerstone",
+      "normal": "https://cards.scryfall.io/normal/front/0/5/05812009-d1b8-4775-8188-f05cfdb4feed.jpg?1783934255",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/5/05812009-d1b8-4775-8188-f05cfdb4feed.jpg?1783934255"
+    },
+    "c18/239": {
+      "name": "Buried Ruin",
+      "normal": "https://cards.scryfall.io/normal/front/f/d/fdad59a0-9743-4164-b9ed-bf3df70f0c68.jpg?1783934251",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/d/fdad59a0-9743-4164-b9ed-bf3df70f0c68.jpg?1783934251"
+    },
+    "c18/240": {
+      "name": "Command Tower",
+      "normal": "https://cards.scryfall.io/normal/front/6/d/6d28946e-a478-4e0b-b39b-ec0236ddc9a5.jpg?1783934250",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/d/6d28946e-a478-4e0b-b39b-ec0236ddc9a5.jpg?1783934250"
+    },
+    "c18/241": {
+      "name": "Darksteel Citadel",
+      "normal": "https://cards.scryfall.io/normal/front/d/6/d61ecc3f-8c76-43e6-8f16-4863b2ea25fb.jpg?1783934251",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/6/d61ecc3f-8c76-43e6-8f16-4863b2ea25fb.jpg?1783934251"
+    },
+    "c18/248": {
+      "name": "Foundry of the Consuls",
+      "normal": "https://cards.scryfall.io/normal/front/0/9/09d83c1d-6916-48e7-8a0d-b5abadc34b2a.jpg?1783934248",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/9/09d83c1d-6916-48e7-8a0d-b5abadc34b2a.jpg?1783934248"
+    },
+    "c18/250": {
+      "name": "Great Furnace",
+      "normal": "https://cards.scryfall.io/normal/front/c/e/ce29187f-6c0b-4a38-a3f3-b152c1fa6613.jpg?1783934248",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/e/ce29187f-6c0b-4a38-a3f3-b152c1fa6613.jpg?1783934248"
+    },
+    "c18/255": {
+      "name": "Highland Lake",
+      "normal": "https://cards.scryfall.io/normal/front/d/0/d0e10439-1421-4c06-9aab-f6f6fec7ad02.jpg?1783934245",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/0/d0e10439-1421-4c06-9aab-f6f6fec7ad02.jpg?1783934245"
+    },
+    "c18/256": {
+      "name": "Izzet Boilerworks",
+      "normal": "https://cards.scryfall.io/normal/front/1/7/173cf321-4d5b-4b02-ad52-c7fc78b1afc9.jpg?1783934246",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/7/173cf321-4d5b-4b02-ad52-c7fc78b1afc9.jpg?1783934246"
+    },
+    "c18/257": {
+      "name": "Izzet Guildgate",
+      "normal": "https://cards.scryfall.io/normal/front/7/7/771ddb6f-607c-487e-b64b-5c9ff0579183.jpg?1783934245",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/7/771ddb6f-607c-487e-b64b-5c9ff0579183.jpg?1783934245"
+    },
+    "c18/26": {
+      "name": "Saheeli's Directive",
+      "normal": "https://cards.scryfall.io/normal/front/4/9/494c32ef-6fce-4330-9e34-a68497ae865e.jpg?1783934337",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/4/9/494c32ef-6fce-4330-9e34-a68497ae865e.jpg?1783934337"
+    },
+    "c18/27": {
+      "name": "Treasure Nabber",
+      "normal": "https://cards.scryfall.io/normal/front/6/c/6c6049a0-2c13-41ae-8c73-978be8b13031.jpg?1783934335",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/6/c/6c6049a0-2c13-41ae-8c73-978be8b13031.jpg?1783934335"
+    },
+    "c18/278": {
+      "name": "Seat of the Synod",
+      "normal": "https://cards.scryfall.io/normal/front/1/f/1fedc183-2d95-471c-ba78-2169e4df13f8.jpg?1783934238",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/1/f/1fedc183-2d95-471c-ba78-2169e4df13f8.jpg?1783934238"
+    },
+    "c18/28": {
+      "name": "Varchild, Betrayer of Kjeldor",
+      "normal": "https://cards.scryfall.io/normal/front/7/8/7849b360-afad-4f50-b455-3d118f7bfcd0.jpg?1783934335",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/7/8/7849b360-afad-4f50-b455-3d118f7bfcd0.jpg?1783934335"
+    },
+    "c18/284": {
+      "name": "Swiftwater Cliffs",
+      "normal": "https://cards.scryfall.io/normal/front/f/0/f040df34-f613-43f2-aaec-522d83b1ddb0.jpg?1783934234",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/0/f040df34-f613-43f2-aaec-522d83b1ddb0.jpg?1783934234"
+    },
+    "c18/296": {
+      "name": "Island",
+      "normal": "https://cards.scryfall.io/normal/front/2/8/28347f33-bfd5-48fd-ab10-228dfad1669d.jpg?1783934229",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/2/8/28347f33-bfd5-48fd-ab10-228dfad1669d.jpg?1783934229"
+    },
+    "c18/303": {
+      "name": "Mountain",
+      "normal": "https://cards.scryfall.io/normal/front/9/8/98c45686-6c6a-43de-abab-d0af9ef0e7e0.jpg?1783934225",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/9/8/98c45686-6c6a-43de-abab-d0af9ef0e7e0.jpg?1783934225"
+    },
+    "c18/39": {
+      "name": "Brudiclad, Telchor Engineer",
+      "normal": "https://cards.scryfall.io/normal/front/c/8/c8f6fd4d-7761-482c-a641-97eab1553e6a.jpg?1783934329",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/8/c8f6fd4d-7761-482c-a641-97eab1553e6a.jpg?1783934329"
+    },
+    "c18/44": {
+      "name": "Saheeli, the Gifted",
+      "normal": "https://cards.scryfall.io/normal/front/c/a/ca095559-ac77-4186-8d9b-b75ce0607582.jpg?1783934329",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/c/a/ca095559-ac77-4186-8d9b-b75ce0607582.jpg?1783934329"
+    },
+    "c18/45": {
+      "name": "Tawnos, Urza's Apprentice",
+      "normal": "https://cards.scryfall.io/normal/front/a/0/a031a6c1-d7d1-4980-ac8e-30440ff4408f.jpg?1783934328",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/a/0/a031a6c1-d7d1-4980-ac8e-30440ff4408f.jpg?1783934328"
+    },
+    "c18/53": {
+      "name": "Ancient Stone Idol",
+      "normal": "https://cards.scryfall.io/normal/front/d/3/d3975f5c-5dcd-40b8-9311-01a173c40381.jpg?1783934324",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/3/d3975f5c-5dcd-40b8-9311-01a173c40381.jpg?1783934324"
+    },
+    "c18/54": {
+      "name": "Coveted Jewel",
+      "normal": "https://cards.scryfall.io/normal/front/f/8/f83ed433-fae3-4fa5-acad-bb8a5b535ce3.jpg?1783934324",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/f/8/f83ed433-fae3-4fa5-acad-bb8a5b535ce3.jpg?1783934324"
+    },
+    "c18/55": {
+      "name": "Endless Atlas",
+      "normal": "https://cards.scryfall.io/normal/front/d/2/d2547a42-b2b9-4887-8671-4cf63a7b0eff.jpg?1783934323",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/d/2/d2547a42-b2b9-4887-8671-4cf63a7b0eff.jpg?1783934323"
+    },
+    "c18/56": {
+      "name": "Geode Golem",
+      "normal": "https://cards.scryfall.io/normal/front/0/5/05faf1a6-df6b-49fa-bbba-aaf52c39643f.jpg?1783934323",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/5/05faf1a6-df6b-49fa-bbba-aaf52c39643f.jpg?1783934323"
+    },
+    "c18/57": {
+      "name": "Retrofitter Foundry",
+      "normal": "https://cards.scryfall.io/normal/front/5/d/5da578b8-19e6-4068-9336-e7cd33c585f1.jpg?1783934323",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/d/5da578b8-19e6-4068-9336-e7cd33c585f1.jpg?1783934323"
+    },
+    "c18/58": {
+      "name": "Forge of Heroes",
+      "normal": "https://cards.scryfall.io/normal/front/8/2/826ff8c2-8a1d-45f5-a7e2-d8bf826fcadc.jpg?1783934322",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/2/826ff8c2-8a1d-45f5-a7e2-d8bf826fcadc.jpg?1783934322"
+    },
+    "c18/7": {
+      "name": "Echo Storm",
+      "normal": "https://cards.scryfall.io/normal/front/5/4/546da0df-db26-4f50-8b5e-eb09782dd1d1.jpg?1783934343",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/5/4/546da0df-db26-4f50-8b5e-eb09782dd1d1.jpg?1783934343"
+    },
+    "c18/80": {
+      "name": "Aether Gale",
+      "normal": "https://cards.scryfall.io/normal/front/e/8/e89f2a37-9e8e-4291-9595-3c20b00444b0.jpg?1783934315",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/e/8/e89f2a37-9e8e-4291-9595-3c20b00444b0.jpg?1783934315"
+    },
+    "c18/90": {
+      "name": "Etherium Sculptor",
+      "normal": "https://cards.scryfall.io/normal/front/3/d/3d800fe1-4b53-4002-9a0a-1f0b2461b800.jpg?1783934310",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/3/d/3d800fe1-4b53-4002-9a0a-1f0b2461b800.jpg?1783934310"
+    },
+    "c18/91": {
+      "name": "Inkwell Leviathan",
+      "normal": "https://cards.scryfall.io/normal/front/0/6/06ae6a96-b01a-4ba3-b8c1-87ef56ace103.jpg?1783934310",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/0/6/06ae6a96-b01a-4ba3-b8c1-87ef56ace103.jpg?1783934310"
+    },
+    "c18/92": {
+      "name": "Into the Roil",
+      "normal": "https://cards.scryfall.io/normal/front/8/1/8186440f-c56c-4f82-b7a7-1dcf0b62545e.jpg?1783934308",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/8/1/8186440f-c56c-4f82-b7a7-1dcf0b62545e.jpg?1783934308"
+    },
+    "c18/99": {
+      "name": "Reverse Engineer",
+      "normal": "https://cards.scryfall.io/normal/front/b/e/be8495b2-0fe8-4644-89c9-62a3f07bd7d0.jpg?1783934305",
+      "artCrop": "https://cards.scryfall.io/art_crop/front/b/e/be8495b2-0fe8-4644-89c9-62a3f07bd7d0.jpg?1783934305"
+    }
+  }
 }
