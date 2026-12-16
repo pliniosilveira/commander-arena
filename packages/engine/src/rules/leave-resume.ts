@@ -6,6 +6,7 @@
  *   CR 800.4f, the cost is not paid. The instruction that asked finds the payer gone and goes on as if they did not pay (`runCounterUnlessPays`),
  *   and the rest of the resolution follows at once. A resolution of an object of theirs has ended: the object left the game or ceased to exist.
  * - Their declaration of blockers, or the payment of its cost (CR 509.1d): the other defending players still declare theirs, in turn order (CR 802.4).
+ * - Their choice of which creatures attack, made for the active player ("You choose which creatures attack this turn", CR 508.1): the effect ended with them, and the active player declares.
  * - Their discard to hand size in the cleanup step (CR 514.1): their hand left the game with them, and the cleanup step goes on with no priority
  *   (CR 514.3), so the turn ends.
  * - A choice that is not about a cost, asked by the resolution of a spell or ability of another player still in the game (CR 800.4g): the resolution goes on from the
@@ -19,7 +20,7 @@ import type { PendingDecision } from '../state/decisions';
 import type { GameEvent } from '../state/events';
 import { getSeat } from '../state/ops';
 import type { GameState } from '../state/types';
-import { resumeBlockers } from './combat-flow';
+import { resumeAttackers, resumeBlockers } from './combat-flow';
 import { afterDiscard, afterResolution } from './flow';
 import { nextDeclaration, resumeOpeningHand } from './mulligan';
 import { grantPriority, type Outcome } from './priority';
@@ -73,6 +74,10 @@ export function goOnAfterLeaving(
       (asked.kind === 'payMana' && asked.purpose === 'blockTax')
     ) {
       return resumeBlockers(cleared);
+    }
+    // CR 800.4a (Master Warcraft): the player who was choosing the attackers of another player left, and the effect that gave them the choice ended with them.
+    if (asked.kind === 'declareAttackers' && asked.attackingPlayer !== undefined) {
+      return resumeAttackers(cleared);
     }
     if (asked.kind === 'discard' && state.turn.step === 'cleanup') return afterDiscard(cleared);
   }

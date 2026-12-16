@@ -2196,6 +2196,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       }
       // CR 706.1 (D-271): "Roll a four-sided die".
       return `Roll a ${effect.sides}-sided die`;
+    case 'controlAttacks':
+      // CR 508.1 (Master Warcraft): the controller of the effect declares the attackers this turn.
+      return 'You choose which creatures attack this turn';
     case 'controlBlocks':
       // CR 509.1a (Berserker's Frenzy): the controller of the effect declares the blockers this turn.
       return `You choose which creatures block this ${effect.duration === 'combat' ? 'combat' : 'turn'} and how those creatures block`;

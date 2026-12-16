@@ -686,6 +686,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'eachPlayerRollsBarHighest',
     // Berserker's Frenzy (CR 509.1): "You choose which creatures block this turn and how those creatures block."
     'controlBlocks',
+    // Master Warcraft (CR 508.1): "You choose which creatures attack this turn."
+    'controlAttacks',
     // CR 705.2: "flip a coin" (`coinFlip`, one for each call under a `chooseOne`) and "whenever you win a coin flip" (`winsCoinFlip`).
     'coinFlip',
     // "... unless you pay {3} and repeat this process" (Crooked Scales, CR 118.12a).
@@ -5676,6 +5678,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   pickDieResult: true,
   eachPlayerRollsBarHighest: true,
   controlBlocks: true,
+  controlAttacks: true,
   coinFlip: true,
   repeatable: true,
   clash: true,

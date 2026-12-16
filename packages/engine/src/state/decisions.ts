@@ -417,6 +417,22 @@ export interface DeclareAttackersDecision extends DecisionBase {
    */
   readonly mustAttack: readonly ObjectId[];
   /**
+   * The active player whose creatures attack, present only when `seat` is another player: an effect lets that player choose which creatures attack ("You choose which creatures attack this
+   * turn", Master Warcraft, `controlAttacks`, CR 508.1). `candidates`, `mustAttack` and the limits and costs are those of this player, read as the rules of CR 508.1a to 508.1d read them for the
+   * active player; the declaration is made by `seat` and attacks as theirs, and the costs of attacking, exert and enlist are paid and chosen by this player (CR 508.1g, 508.1h).
+   */
+  readonly attackingPlayer?: SeatId;
+  /**
+   * The second stage of a declaration chosen by another player (Master Warcraft, 2008 ruling): the player who chose which creatures attack. `seat` is the active player, who now chooses
+   * what each of those creatures attacks; `candidates` and `mustAttack` are narrowed to the creatures chosen, and the declaration must name exactly them. Absent for every other decision.
+   */
+  readonly chosenBy?: SeatId;
+  /** With `chosenBy`: the declaration the player who chose the creatures made, a legal answer that the active player may change only in what is attacked. */
+  readonly chosenAttacks?: readonly {
+    readonly attacker: ObjectId;
+    readonly target: AttackTarget;
+  }[];
+  /**
    * "Each opponent must attack with at least one creature each combat if able" (CR 508.1d, Seeker of Slaanesh): a requirement of the player, not of a creature: the declaration needs
    * at least one attacker, any one of the candidates that can attack for free. Absent when nothing requires it or no candidate can attack without paying.
    */
