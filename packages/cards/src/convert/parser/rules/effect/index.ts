@@ -283,6 +283,7 @@ import { KEEP_DESTROY_REST_EFFECT_RULES } from './keep-destroy-rest';
 import { KEEPS_UP_TO_EFFECT_RULES } from './keeps-up-to';
 import { KEFKA_EFFECT_RULES } from './kefka';
 import { KENRITH_EFFECT_RULES } from './kenrith';
+import { KEYWORD_COUNTERS_GRAVEYARD_EFFECT_RULES } from './keyword-counters-graveyard';
 import { KICK_TARGETS_DAMAGE_EFFECT_RULES } from './kick-targets-damage';
 import { KIMAHRI_EFFECT_RULES } from './kimahri';
 import { KORVOLD_EFFECT_RULES } from './korvold';
@@ -2241,6 +2242,8 @@ export const EFFECT_RULES = [
   ...SHARE_KEYWORDS_EFFECT_RULES,
   // Symbiotic Swarm deck (issue 200, Majestic Myriarch): "~ gains flying until end of turn if you control a creature with flying. The same is true for ...".
   ...SELF_GAINS_KEYWORDS_EFFECT_RULES,
+  // Kathril, Aspect Warper: "put a flying counter on any creature you control if a creature card in your graveyard has flying. Repeat this process for ...".
+  ...KEYWORD_COUNTERS_GRAVEYARD_EFFECT_RULES,
   ...CHOOSE_NEW_TARGETS_EFFECT_RULES,
   ...RETARGET_SPELL_OR_ABILITY_EFFECT_RULES,
   ...MNEMONIC_DELUGE_EFFECT_RULES,

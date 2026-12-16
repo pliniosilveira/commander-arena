@@ -1,11 +1,12 @@
 // "The same is true for fear, first strike, ..." (rules/keyword/same-is-true.ts): the keyword-list sentence the cards that say something of one keyword and then "the same" of others share
-// (Cairn Wanderer, Soulflayer, and later Majestic Myriarch, Kathril, Selective Adaptation). The words are keyword families: landwalk and protection stand for the variants a card has.
+// (Cairn Wanderer, Soulflayer, and later Majestic Myriarch, Kathril, Selective Adaptation; Kathril opens the list with "Repeat this process for"). The words are keyword families: landwalk and protection stand for the variants a card has.
 import { describe, expect, test } from 'vitest';
 import { createContext } from '../src/convert/parser/combinators';
 import {
   FAMILY_KINDS,
   FAMILY_WORDS,
   kindsOfFamilies,
+  repeatProcessFor,
   sameIsTrueFor,
   THE_SAME_IS_TRUE_SENTENCE,
 } from '../src/convert/parser/rules/keyword/same-is-true';
@@ -51,6 +52,29 @@ describe('sameIsTrueFor', () => {
     ['another sentence', '. The same is not true for haste.'],
   ])('does not read %s', (_why, text) => {
     expect(read('flying', text).ok).toBe(false);
+  });
+});
+
+describe('repeatProcessFor', () => {
+  const repeat = (first: string, text: string) => repeatProcessFor(first)(createContext(text), 0);
+
+  test('reads "Repeat this process for ..." after the period and stops before its period', () => {
+    const text = '. Repeat this process for first strike, double strike, and vigilance. Then more.';
+    const r = repeat('flying', text);
+    expect(r.ok && r.value).toEqual(['first strike', 'double strike', 'vigilance']);
+    expect(r.ok && text.slice(r.pos)).toBe('. Then more.');
+    const one = repeat('flying', '. repeat this process for reach.');
+    expect(one.ok && one.value).toEqual(['reach']);
+  });
+
+  test.each([
+    ['the first keyword again', '. Repeat this process for reach and flying.'],
+    ['a word that is not a family', '. Repeat this process for reach and defender.'],
+    ['no list', '. Repeat this process for .'],
+    ['the sentence of "the same is true"', '. The same is true for reach.'],
+    ['no period before it', ' Repeat this process for reach.'],
+  ])('does not read %s', (_why, text) => {
+    expect(repeat('flying', text).ok).toBe(false);
   });
 });
 

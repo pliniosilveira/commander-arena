@@ -4076,6 +4076,12 @@ export type Effect =
       /** "Put two +1/+1 counters on a creature you control" (D-653): the controller must choose `count` permanents (or all there are when fewer), not up to that many. */
       readonly exactly?: true;
       /**
+       * "Put a flying counter on any creature you control" once for each of several keywords (Kathril, Aspect Warper; CR 608.2d): when the player has no more candidates than the `count`
+       * they must choose, there is no choice to make, so the engine chooses them without a question (and says so, a `permanentsChosen` event with `automatic`). Only with `exactly`, and
+       * not with `chooser`, `perVote`, `perChoice`, `perPlayer`, `perOpponent`, `anyNumber`, `differentNames`, `differentPowers`, `fromMoved`, `fromChosen`, `fromTarget`, `damageSource` or `atRandom`.
+       */
+      readonly automatic?: true;
+      /**
        * "That player chooses an attacking creature" (Mirkwood Trapper, CR 608.2d, 603.2): the player this selector names (one player; the first when it names several) makes the choice, not the
        * controller of the ability, among the permanents the filter matches whoever controls them. Nothing is asked when that player is no longer in the game.
        */

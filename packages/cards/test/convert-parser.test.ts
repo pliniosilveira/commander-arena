@@ -1200,6 +1200,7 @@ describe('unmatched abilities', () => {
       'effect.creatures-share-keywords',
       'effect.share-keywords',
       'effect.self-gains-keywords-if-control',
+      'effect.keyword-counters-graveyard',
       'effect.choose-new-targets',
       'effect.choose-new-targets-of-target',
       'effect.exile-copy-card-times',
