@@ -3371,6 +3371,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   discardedTypeCount: 'a discard effect',
   chosenStillOnBattlefield: 'a controllersMayExile effect',
   goadedPower: 'a goad effect',
+  goadedCount: 'a goad effect',
   revealedGreatest: 'a revealTopCard effect',
 };
 
@@ -3462,7 +3463,7 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
   // Disorienting Choice: "if one or more of the chosen permanents are still on the battlefield".
   if (e?.kind === 'controllersMayExile') return ['chosenStillOnBattlefield'];
   // Havoc Eater (CR 701.15a): "the total power of creatures goaded this way".
-  if (e?.kind === 'goad') return ['goadedPower'];
+  if (e?.kind === 'goad') return ['goadedPower', 'goadedCount'];
   // Alexander, Ship's Fool (CR 701.20a): "the greatest mana value among cards revealed this way".
   if (e?.kind === 'revealTopCard') return ['revealedGreatest'];
   // D-210: what the players asked do is counted whether or not anyone accepts (the counts are 0 then).
@@ -3846,6 +3847,17 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       }
       if (!isOneOf(a.stat, ['power', 'toughness', 'manaValue', 'counters'])) {
         issue(out, `${path}.stat`, `unknown stat ${JSON.stringify(a.stat)}`);
+      }
+      // CR 122.1: a counter kind narrows the stat `counters` only.
+      if (
+        a.counter !== undefined &&
+        (a.stat !== 'counters' || typeof a.counter !== 'string' || a.counter === '')
+      ) {
+        issue(
+          out,
+          `${path}.counter`,
+          'a counter kind goes with the stat "counters" and is a counter name',
+        );
       }
       if (a.filter === undefined || a.filter === null) {
         issue(out, `${path}.filter`, 'an aggregate needs a filter');
@@ -8202,6 +8214,16 @@ function checkAuraTokenAttachment(
         ? TOKEN_PRESETS[e.token.preset]
         : undefined;
   const isAura = definition?.subtypes?.includes('Aura') === true;
+  if (
+    e.attachToEachTarget !== undefined &&
+    (e.attachToEachTarget !== true || e.attachTo?.kind !== 'target')
+  ) {
+    issue(
+      out,
+      `${path}.attachToEachTarget`,
+      'attachToEachTarget goes with an attachTo that is a target',
+    );
+  }
   if (e.attachTo === undefined) {
     if (isAura) {
       issue(out, `${path}.attachTo`, 'an Aura token is created attached to a target: name it');
@@ -16133,6 +16155,38 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         }
       }
       break;
+    case 'shuffleOwnedRevealUntil': {
+      // CR 701.24, 701.20a, 110.2a (Collision of Realms): the players, the permanents they own that are shuffled in (`what`, `ifShuffled`: filters of the battlefield, whose owner is the
+      // player; no zone, controller or owner of their own) and the cards revealed from a library (no zone, controller or owner either).
+      checkPlayerSelector(e.players, `${path}.players`, scope, out);
+      for (const key of ['what', 'ifShuffled', 'reveal'] as const) {
+        const f = e[key];
+        checkFilter(f, `${path}.${key}`, out);
+        if (
+          filterSome(
+            f,
+            (g) =>
+              g.zone !== undefined ||
+              g.controller !== undefined ||
+              g.owner !== undefined ||
+              g.stackKind !== undefined ||
+              g.other !== undefined ||
+              readsCombatOrSource(g),
+          )
+        ) {
+          issue(
+            out,
+            `${path}.${key}`,
+            'no zone, controller, owner, stackKind, other, or anything read from the game',
+          );
+        }
+      }
+      // A token does not exist in a library to be found again (CR 111.7): the permanents that make a player reveal are nontoken ones ("who shuffled a nontoken creature").
+      if (e.ifShuffled?.token !== false) {
+        issue(out, `${path}.ifShuffled`, 'ifShuffled names nontoken permanents (token: false)');
+      }
+      break;
+    }
     case 'chooseOnePerOpponentDestroy':
       // CR 608.2d (Ultimate Magic: Meteor): the permanents are a filter of the battlefield with no controller (each opponent's own permanents are the candidates for that opponent).
       checkFilter(e.filter, `${path}.filter`, out);

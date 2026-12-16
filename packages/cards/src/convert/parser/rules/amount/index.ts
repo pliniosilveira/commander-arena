@@ -27,6 +27,7 @@ import { FEATHER_G1_AMOUNT_RULES } from './feather-g1';
 import { FLINT_AMOUNT_RULES } from './flint';
 import { FORETOLD_AMOUNT_RULES } from './foretold';
 import { GALADRIEL_G2_AMOUNT_RULES } from './galadriel-g2';
+import { GOADED_COUNT_AMOUNT_RULES } from './goaded-count';
 import { GRAVEYARDS_WITH_AMOUNT_RULES } from './graveyards-with';
 import { GREATEST_NOTED_AMOUNT_RULES } from './greatest-noted';
 import { HALF_X_AMOUNT_RULES } from './half-x';
@@ -612,6 +613,7 @@ export const AMOUNT_RULES = [
   ...CREATURE_CARDS_AMONG_AMOUNT_RULES,
   // Dimension X Pizzasaur: "the number of counters among permanents you control", bare.
   ...COUNTERS_AMONG_AMOUNT_RULES,
+  ...GOADED_COUNT_AMOUNT_RULES,
   // Aetherdrift energy deck (issue 105): "where X is the amount of {E} paid this way".
   ...ENERGY_PAID_AMOUNT_RULES,
   ...MANA_VALUE_OF_TARGET_AMOUNT_RULES,

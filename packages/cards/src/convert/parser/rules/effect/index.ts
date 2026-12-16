@@ -456,6 +456,7 @@ import { REVEAL_TAKE_EFFECT_RULES } from './reveal-take';
 import { REVEAL_THAT_MANY_EFFECT_RULES } from './reveal-that-many';
 import { REVEAL_TOP_DUEL_EFFECT_RULES } from './reveal-top-duel';
 import { REVEAL_TOP_MAY_PUT_EFFECT_RULES } from './reveal-top-may-put';
+import { REVEAL_UNTIL_ATTACH_EFFECT_RULES } from './reveal-until-attach';
 import { REVEAL_UNTIL_CAST_EFFECT_RULES } from './reveal-until-cast';
 import { REVEAL_UNTIL_OTHER_EFFECT_RULES } from './reveal-until-other';
 import { REVEAL_UNTIL_SHUFFLE_EFFECT_RULES } from './reveal-until-shuffle';
@@ -514,6 +515,7 @@ import { UNDEAD_UNLEASHED_D_EFFECT_RULES } from './undead-unleashed-d';
 import { UNDEAD_UNLEASHED_E_EFFECT_RULES } from './undead-unleashed-e';
 import { UNDEAD_UNLEASHED_F_EFFECT_RULES } from './undead-unleashed-f';
 import { UP_TO_THAT_MANY_EFFECT_RULES } from './up-to-that-many';
+import { UPGRADES_SORCERIES_EFFECT_RULES } from './upgrades-sorceries';
 import { VALIGARMANDA_EFFECT_RULES } from './valigarmanda';
 import { VALKI_EFFECT_RULES } from './valki';
 import { VAMPIRIC_BLOODLINE_F_EFFECT_RULES } from './vampiric-bloodline-f';
@@ -1241,10 +1243,29 @@ const RETURN_TO_HAND = map(
  */
 const RETURN_IT_TO_HAND: Parser<{ objects: IrNoun | IrNounList; to: IrZoneSpec }> = quiet(
   map(
-    sequence(literal('return '), operands(['noun.it'], 'effect.return'), spanned(OWNERS_HAND)),
-    ([, objects, to]): { objects: IrNoun | IrNounList; to: IrZoneSpec } => ({
+    sequence(
+      literal('return '),
+      operands(['noun.it'], 'effect.return'),
+      choice(
+        map(spanned(OWNERS_HAND), ({ span }) => ({
+          to: { span },
+          whose: 'owner' as 'owner' | 'you',
+        })),
+        // Unquenchable Fury (CR 700.4, 108.3): "When ~ is put into your graveyard from the battlefield, return it to your hand": the lowering reads it only there, where the owner is you.
+        // Not at the start of the text, where `effect.return-it-self-graveyard` reads the same words of a card that works from the graveyard.
+        map(
+          spanned((ctx, pos) =>
+            ctx.text.slice(0, pos).length > 'return it'.length
+              ? literal(' to your hand')(ctx, pos)
+              : fail(ctx, pos),
+          ),
+          ({ span }) => ({ to: { span }, whose: 'you' as 'owner' | 'you' }),
+        ),
+      ),
+    ),
+    ([, objects, { to, whose }]): { objects: IrNoun | IrNounList; to: IrZoneSpec } => ({
       objects,
-      to: zone('effect.return', to.span, 'hand', { whose: 'owner' }),
+      to: zone('effect.return', to.span, 'hand', { whose }),
     }),
   ),
 );
@@ -2690,6 +2711,8 @@ export const EFFECT_RULES = [
   ...GRILKA_EFFECT_RULES,
   // Raining Cats and Dogs deck, group 5: Warp World.
   ...CATS_DOGS_G5_EFFECT_RULES,
+  // Upgrades Unleashed Neon Dynasty Commander deck, sorceries: Collision of Realms.
+  ...UPGRADES_SORCERIES_EFFECT_RULES,
   ...BECOMES_PERMANENTLY_EFFECT_RULES,
   ...REVEAL_TOP_MAY_PUT_EFFECT_RULES,
   ...DEFENDING_EXILES_EFFECT_RULES,
@@ -2819,6 +2842,7 @@ export const EFFECT_RULES = [
   // Mirari's Wake, Vorinclex: "add one mana of any type that land produced", before `effect.add-mana`.
   ...PRODUCED_TYPE_MANA_EFFECT_RULES,
   ...ADD_MANA_POWER_EFFECT_RULES,
+  ...REVEAL_UNTIL_ATTACH_EFFECT_RULES,
   ...ADD_MANA_GREATEST_POWER_EFFECT_RULES,
   ...ADD_MANA_SACRIFICED_VALUE_EFFECT_RULES,
   EFFECT_ADD_MANA,

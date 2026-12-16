@@ -31,6 +31,7 @@ import { ABOLETH_TRIGGER_RULES } from './aboleth';
 import { ACTIVATES_ABILITY_TRIGGER_RULES } from './activates-ability';
 import { ANGEL_TRIGGER_RULES } from './angels';
 import { ARTIFACT_TRIGGER_RULES } from './artifacts';
+import { ATTACHED_OR_ANOTHER_TRIGGER_RULES } from './attached-or-another';
 import { ATTACK_A_PLAYER_TRIGGER_RULES } from './attack-a-player';
 import { ATTACKS_YOU_OR_WALKERS_TRIGGER_RULES } from './attacks-you-or-walkers';
 import { AVENGERS_TRIGGERS_TRIGGER_RULES } from './avengers-triggers';
@@ -113,6 +114,7 @@ import { RIDERS_C_TRIGGER_RULES } from './riders-c';
 import { ROLL_AT_LEAST_TRIGGER_RULES } from './roll-at-least';
 import { ROOM_TRIGGER_RULES } from './room';
 import { SACRIFICE_AND_GRAVEYARD_TRIGGER_RULES } from './sacrifice-and-graveyard';
+import { SACRIFICE_SELF_TRIGGER_RULES } from './sacrifice-self';
 import { SELF_OR_COMMANDER_ALONE_TRIGGER_RULES } from './self-or-commander-alone';
 import { SOURCE_DAMAGE_TRIGGER_RULES } from './source-damage';
 import { TRIGGER_STATE_CONTROL } from './state-control';
@@ -2119,6 +2121,7 @@ export const TRIGGER_RULES = [
   ...ENTERS_AND_ATTACKS_TRIGGER_RULES,
   // Desert Warfare: "you sacrifice a Desert and whenever a Desert card is put into your graveyard from your hand or library" starts like `trigger.sacrifice`, which stops before the rest.
   ...SACRIFICE_AND_GRAVEYARD_TRIGGER_RULES,
+  ...SACRIFICE_SELF_TRIGGER_RULES,
   // Quandrix Unlimited deck, group E: "you cast a spell with {X} in its mana cost" and its first-each-turn form start like `trigger.cast`, which stops before the rest.
   ...QUANDRIX_E_TRIGGER_RULES,
   // Quandrix Unlimited deck, group I: "you cast an instant or sorcery spell or activate an ability, if ... contains {X}" starts like `trigger.cast`, which stops before the rest.
@@ -2132,6 +2135,8 @@ export const TRIGGER_RULES = [
   TRIGGER_SELF_OR_OTHER_LEAVES_TO,
   TRIGGER_OR_SUBJECTS,
   TRIGGER_DIES_OR_SUBJECTS,
+  // One with the Kami: "enchanted creature or another modified creature you control dies", which `trigger.or` reads a prefix of.
+  ...ATTACHED_OR_ANOTHER_TRIGGER_RULES,
   TRIGGER_SELF_DIES_OR_ANOTHER,
   TRIGGER_BECOMES_TARGET,
   // Azula deck (issue 597): "you cast a spell while ~ is attacking", of which "you cast a spell" is a prefix.

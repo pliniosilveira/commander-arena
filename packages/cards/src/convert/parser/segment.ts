@@ -18,6 +18,7 @@ import { REVEAL_HAND_CHOOSE_SOURCE } from './reveal-hand-filters';
 import { CHAPTER_PREFIX } from './roman';
 import { THE_SAME_IS_TRUE_SENTENCE } from './rules/keyword/same-is-true';
 import { ASSIMILATE_TRIPLE_JOINS } from './segment-assimilate';
+import { AURA_TOKENS_EACH_PAIR_JOINS } from './segment-aura-tokens';
 import {
   CHOOSE_TARGET_REDIRECT_DIES_SPELL,
   CHOOSE_TARGET_REDIRECT_DIES_TRIPLE_JOINS,
@@ -55,7 +56,7 @@ import {
   PREVENT_REFLECT_PAIR_JOINS,
   PREVENT_REFLECT_TRIPLE_JOINS,
 } from './segment-prevent-reflect';
-import { REVEAL_UNTIL_TRIPLE_JOINS } from './segment-reveal-until';
+import { REVEAL_UNTIL_PAIR_JOINS, REVEAL_UNTIL_TRIPLE_JOINS } from './segment-reveal-until';
 import { SEARCH_INSTEAD_TRIPLE_JOINS } from './segment-search-instead';
 import { SEARCH_COUNTED_SPLIT_TRIPLE_JOINS, SEARCH_SPLIT_REST_JOIN } from './segment-search-rest';
 import { SECRET_NUMBERS_PAIR_JOINS } from './segment-secret-numbers';
@@ -2890,6 +2891,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...SUSPEND_GRANT_PAIR_JOINS,
           ...EXILE_UNTIL_COUNT_PAIR_JOINS,
           ...SECRET_NUMBERS_PAIR_JOINS,
+          ...REVEAL_UNTIL_PAIR_JOINS,
+          ...AURA_TOKENS_EACH_PAIR_JOINS,
           ...KEYWORD_CARDS_PAIR_JOINS,
           ...KEYWORD_GAIN_PAIR_JOINS,
           ...UNDEAD_UNLEASHED_F_JOINS,

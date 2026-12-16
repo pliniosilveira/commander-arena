@@ -371,6 +371,7 @@ import { UNBOUND_I_LOWERINGS } from './unbound-i';
 import { UNDEAD_UNLEASHED_D_LOWERINGS } from './undead-unleashed-d';
 import { UNDEAD_UNLEASHED_E_LOWERINGS } from './undead-unleashed-e';
 import { UNDEAD_UNLEASHED_F_LOWERINGS } from './undead-unleashed-f';
+import { UPGRADES_SORCERIES_LOWERINGS } from './upgrades-sorceries';
 import { VALKI_LOWERINGS } from './valki';
 import { VAMPIRIC_BLOODLINE_F_LOWERINGS } from './vampiric-bloodline-f';
 import { VAULT_112_LOWERINGS } from './vault-112';
@@ -919,10 +920,22 @@ const DAMAGE: Lowering<IrClause, Effects> = {
         }
       }
     }
-    const amount = amountArg(clause, 'amount', ctx);
-    if (!amount.ok) return amount;
     const to = operand(clause, 'to');
     if (to === undefined) return failure(clause);
+    // Unquenchable Fury (CR 108.3, 402.1, 508.5): "it deals X damage to defending player, where X is the number of cards in their hand": "their" is the one player the damage goes
+    // to (the defending player or a target), so the count is made of that player's hand as the damage is dealt.
+    const only = itemsOf(to);
+    const single = only.length === 1 ? only[0] : undefined;
+    if (
+      single?.det === 'defendingPlayer' ||
+      (single?.det === 'target' && single.filter.types === undefined)
+    ) {
+      const them = recipientOf(single, ctx);
+      if (them.ok && them.value.kind !== 'each') ctx.theirPlayer = them.value as PlayerSelector;
+    }
+    const amount = amountArg(clause, 'amount', ctx);
+    ctx.theirPlayer = null;
+    if (!amount.ok) return amount;
     const effects: Effect[] = [];
     for (const item of itemsOf(to)) {
       // "Each other creature" leaves out the source of the ability, not the creature that deals the damage: it cannot
@@ -1316,6 +1329,16 @@ const RETURN: Lowering<IrClause, Effects> = {
     const refused = selfRefusal(clause, ctx);
     if (refused !== null) return refused;
     const chosen = operand(clause, 'objects');
+    // Unquenchable Fury (CR 700.4, 108.3): "return it to your hand" is "its owner's hand" only when the card went to the graveyard of the player of the ability.
+    if (
+      zone === 'hand' &&
+      to.whose === 'you' &&
+      chosen?.kind === 'noun' &&
+      /^it$/iu.test(chosen.filter.raw.trim()) &&
+      !ctx.diesOwnGraveyard
+    ) {
+      return failure(clause);
+    }
     // "... then return this card to the battlefield transformed under your control" (Journey to Eternity, CR 712.14a): the Aura card that went to the graveyard with the creature it
     // enchanted, entering with its back face up. Read nowhere else: "transformed" is never dropped from another return.
     if (to.transformed === true) {
@@ -4174,7 +4197,17 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
     token.enchantsCreature === true ||
     token.enchantsLand === true
   ) {
-    return lowerAuraToken(clause, token, count.value, entersTapped, by, colors, types, ctx);
+    return lowerAuraToken(
+      clause,
+      token,
+      count.value,
+      entersTapped,
+      by,
+      colors,
+      types,
+      ctx,
+      arg(clause, 'eachTarget')?.kind === 'flag',
+    );
   }
   const creature = types.includes('creature');
   // D-543 (CR 208.2a, 604.3): a token with no numbers has a characteristic-defining ability in its quotes that defines both ("Beau's power and toughness are each equal
@@ -4778,6 +4811,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   // The keyword action recruit: draw, discard, and a Human Soldier token for a nonland discard.
   ...RECRUIT_LOWERINGS,
   ...CATS_DOGS_G5_LOWERINGS,
+  ...UPGRADES_SORCERIES_LOWERINGS,
   revealEachTokenLowering(lowerCreateToken),
   revealCopyCreaturesLowering(lowerCreateToken),
   // Raining Cats and Dogs deck, group 5 (Phabine): the parley with a Citizen for each land and a pump for each nonland.

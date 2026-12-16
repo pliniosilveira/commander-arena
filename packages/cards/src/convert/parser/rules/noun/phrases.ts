@@ -188,6 +188,12 @@ export const MODIFIER: Parser<Modifier> = choice(
   word('equipped', (p) => ({ ...p, equipped: true })),
   // CR 303.4 (Syr Armont, Ellivere): "enchanted creatures you control", "an enchanted creature you control", a permanent with an Aura attached to it (the engine's `enchanted`).
   // Not before the type alone ("enchanted creature gets", "enchanted creature dies"): that is the permanent an Aura is attached to (`noun.attached-permanent`), unless a controller follows.
+  // Concord with the Kami (CR 303.4, 301.5): "if you control an enchanted creature": after "control an" the words describe a permanent, never the one an Aura is attached to (that one has
+  // no article: "enchanted creature gets +1/+1"), so no controller has to follow. Other places that say "an enchanted creature" stay with the rules that read them ("an enchanted creature dies").
+  map(pattern(/(?<=\bcontrols? an )enchanted /i), () => (p: FilterParts) => ({
+    ...p,
+    enchanted: true,
+  })),
   word(
     'enchanted',
     (p) => ({ ...p, enchanted: true }),

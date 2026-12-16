@@ -3028,6 +3028,13 @@ export function attackedByOf(noun: IrNoun, ctx: LowerContext): LowerResult<Attac
   if (blocked !== null) return blocked;
   const of = objectRefOf(noun.of, ctx);
   if (!of.ok) return of;
-  if (of.value.kind !== 'this') return failure(noun, []);
-  return { ok: true, value: { kind: 'attackedBy', of: of.value }, rule: noun.rule };
+  // Mage Slayer (CR 508.1b, 603.2): "Whenever equipped creature attacks, it deals damage ... to the player or planeswalker it's attacking": "it" is the creature the trigger is about.
+  const attacker: ObjectRef | undefined =
+    of.value.kind === 'attached' && ctx.attachedTrigger
+      ? { kind: 'triggerSubject' }
+      : of.value.kind === 'this' || of.value.kind === 'triggerSubject'
+        ? of.value
+        : undefined;
+  if (attacker === undefined) return failure(noun, []);
+  return { ok: true, value: { kind: 'attackedBy', of: attacker }, rule: noun.rule };
 }
