@@ -132,6 +132,12 @@ const NAMED_SUFFIX =
   / named (\p{Lu}[\p{L}'’-]*(?:,? [\p{L}'’-]+)*?)(?= and put (?:it|that card) |, put |, reveal |$)/u;
 
 /**
+ * " named ~" after "card" or "cards" (Squadron Hawk, Tempest Hawk, CR 201.2): the cards found have the name of the card the text is on. The parser does not know that name, so the filter
+ * says `namedSelf` and the search lowering gives it the name of the card (the tilde is the card's whole name only when the card has no shorter name for it). One card or "up to N" cards.
+ */
+const NAMED_SELF_SUFFIX = / named ~(?=, put |, reveal |$)/u;
+
+/**
  * "<what> cards and/or <what> cards" (Map the Frontier, CR 701.23a): plural cards that are of either kind, or of both at once across the cards found; each kind is a card
  * phrase of its own ("basic land cards and/or Desert cards"). Each card found is any one of the kinds, so the filter is their choice (CR 205.4g, 205.3i).
  */
@@ -247,6 +253,11 @@ function libraryPhraseOne(plural: boolean): Parser<IrFilter> {
       plural || kind.ok || modifiers.value.length > 0
         ? null
         : quiet(pattern(NAMED_SUFFIX))(ctx, shared.pos);
+    // "a card named ~", "up to three cards named ~": the name of the card the text is on.
+    const namedSelf =
+      kind.ok || modifiers.value.length > 0 || shared.pos !== word.pos
+        ? null
+        : quiet(pattern(NAMED_SELF_SUFFIX))(ctx, word.pos);
     // Mystical Teachings (CR 702.8a, 701.23): "a card with flash": the keyword the card has, one only, had and never "without" (the rest of a list is left unread).
     const withKeyword =
       named?.ok === true || shared.pos !== word.pos
@@ -291,13 +302,15 @@ function libraryPhraseOne(plural: boolean): Parser<IrFilter> {
       return { ok: true, value: { ...filter, card: true, anyOf }, pos: basicType.pos };
     }
     const end =
-      named?.ok === true
-        ? named.pos
-        : withKeyword?.ok === true
-          ? withKeyword.pos
-          : withManaAbility?.ok === true
-            ? withManaAbility.pos
-            : shared.pos;
+      namedSelf?.ok === true
+        ? namedSelf.pos
+        : named?.ok === true
+          ? named.pos
+          : withKeyword?.ok === true
+            ? withKeyword.pos
+            : withManaAbility?.ok === true
+              ? withManaAbility.pos
+              : shared.pos;
     const filter = toFilter(
       'library',
       {
@@ -316,6 +329,7 @@ function libraryPhraseOne(plural: boolean): Parser<IrFilter> {
         ...sharing,
         ...(withManaAbility?.ok === true ? { hasManaAbility: true as const } : {}),
         ...(named?.ok === true ? { named: named.value[1] ?? '' } : {}),
+        ...(namedSelf?.ok === true ? { namedSelf: true as const } : {}),
       },
       pos: end,
     };
@@ -642,7 +656,7 @@ export const NOUN_LIBRARY_CARDS_COUNTED = defineRule<IrNoun>({
       sequence(
         spanned(satisfy(quantity, (n) => n >= 2)),
         literal(' '),
-        satisfy(libraryPhrase(true), (f) => f.named === undefined),
+        satisfy(libraryPhrase(true), (f) => f.named === undefined && f.namedSelf !== true),
       ),
       ([count, , filter]): Bare => ({
         kind: 'noun',
