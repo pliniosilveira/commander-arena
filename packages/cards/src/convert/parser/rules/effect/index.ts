@@ -103,6 +103,7 @@ import { COMBAT_RULE_EFFECT_RULES } from './combat-rules';
 import { CONTROL_EFFECT_RULES } from './control';
 import { CONTROLLER_DAMAGE_EFFECT_RULES } from './controller-damage';
 import { CONTROLLERS_MAY_EXILE_EFFECT_RULES } from './controllers-may-exile';
+import { COPY_ABILITY_ARTIFACT_EFFECT_RULES } from './copy-ability-artifact';
 import { COPY_ABILITY_COLORLESS_EFFECT_RULES } from './copy-ability-colorless';
 import { COPY_ABILITY_LEGENDARY_EFFECT_RULES } from './copy-ability-legendary';
 import { COPY_CAST_PAYING_EFFECT_RULES } from './copy-cast-paying';
@@ -2160,6 +2161,8 @@ export const EFFECT_RULES = [
   ...COPY_ABILITY_COLORLESS_EFFECT_RULES,
   // The Peregrine Dynamo (issue 165): the same copy of an ability from "another legendary source that's not a commander" starts like a plain copy, and is tried first.
   ...COPY_ABILITY_LEGENDARY_EFFECT_RULES,
+  // Tawnos, Urza's Apprentice: the same copy of an ability from "an artifact source" starts like a plain copy, and is tried first.
+  ...COPY_ABILITY_ARTIFACT_EFFECT_RULES,
   // Eldrazi Incursion deck, group D (Ulalek, Fused Atrocity): "copy all spells you control, then copy all other activated and triggered abilities you control" starts like a plain copy, and is tried first.
   ...ELDRAZI_INCURSION_D_EFFECT_RULES,
   // Issue 133 (Diffusion Sliver): "counter that spell or ability unless its controller pays {2}" starts like the plain counter rules, and is tried first.
