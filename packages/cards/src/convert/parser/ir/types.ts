@@ -1940,7 +1940,8 @@ export interface IrZoneSpec extends IrNode {
   readonly kind: 'zoneSpec';
   /** "... put one of them onto the battlefield tapped and the rest into your hand" (Boreas Charger, CR 701.23): the place that takes the cards the ones before it left, in a search for a number of cards. */
   readonly rest?: true;
-  readonly zone: 'hand' | 'battlefield' | 'graveyard' | 'library' | 'exile';
+  /** `cast` is only a place a search sends its card ("Search your library for ... and cast that card without paying its mana cost", Sunforger, CR 608.2g, 118.9): the engine's search destination `cast`. */
+  readonly zone: 'hand' | 'battlefield' | 'graveyard' | 'library' | 'exile' | 'cast';
   /**
    * The zone the card comes from when the text says it, for an ability of the card itself: "Return this card from your
    * graveyard to the battlefield" (stage P30, CR 113.6b).

@@ -160,6 +160,14 @@ describe('the search of the library', () => {
     );
   });
 
+  test('a card that is cast (Sunforger, CR 608.2g): what it looks for, with the colors it may be, and the cast', () => {
+    const effect = syntheticCard('SYNTHETIC Free Tutor').faces[0]?.spell?.effect;
+    if (effect?.kind !== 'search') throw new Error('not a search');
+    expect(searchText(effect)).toBe(
+      'Search your library for a red or white instant with mana value 4 or less and cast it without paying its mana cost, then shuffle',
+    );
+  });
+
   test('anything else is only "Search your library", never a guess', () => {
     expect(searchText(search({ max: 2, destinations: [{ zone: 'hand', count: 2 }] }))).toBe(
       'Search your library',

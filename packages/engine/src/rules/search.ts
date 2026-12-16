@@ -127,22 +127,49 @@ function moveInstruction(
 function placeFound(
   search: SearchInstruction['search'],
   found: readonly ObjectId[],
-): { now: Instruction[]; onTop: ObjectId[]; positions: Map<ObjectId, number> } {
+): {
+  now: Instruction[];
+  onTop: ObjectId[];
+  positions: Map<ObjectId, number>;
+  cast: ObjectId[];
+} {
   const now: Instruction[] = [];
   const onTop: ObjectId[] = [];
+  const cast: ObjectId[] = [];
   const positions = new Map<ObjectId, number>();
   let next = 0;
   for (const d of search.destinations) {
     const n = d.count === 'rest' ? found.length - next : d.count;
     for (const id of found.slice(next, next + n)) {
-      if (d.zone === 'library') {
+      // CR 608.2g, 118.9 (Sunforger): the card found stays in the library until it is cast, after the rest of the search has been done (`castFound`).
+      if (d.zone === 'cast') cast.push(id);
+      else if (d.zone === 'library') {
         onTop.push(id);
         if (d.position !== undefined) positions.set(id, d.position);
       } else now.push(moveInstruction(id, d.zone, d.tapped === true));
     }
     next += n;
   }
-  return { now, onTop, positions };
+  return { now, onTop, positions, cast };
+}
+
+/**
+ * "... and cast that card without paying its mana cost" (CR 608.2g, 118.9, 701.23; Sunforger): the cards found are cast as the search resolves, by a `castFree` over them that must
+ * cast one when it can (min 1: the card is not kept). The steps of CR 601.2a-i are the ordinary ones, with no alternative cost, the mandatory additional costs paid and X 0
+ * (`rules/cast-free.ts`, `rules/cast-free-answer.ts`); a card that cannot be cast is not offered and stays in the library, which the shuffle after it then includes.
+ */
+function castFound(cards: readonly ObjectId[]): Instruction[] {
+  if (cards.length === 0) return [];
+  return [
+    {
+      kind: 'castFree',
+      objects: { kind: 'choose', filter: {} },
+      play: false,
+      cards,
+      mandatory: true,
+      chosen: null,
+    },
+  ];
 }
 
 /**
@@ -266,6 +293,8 @@ export function runSearch(
               ),
             },
           }),
+      // CR 608.2g (Sunforger): the card found is cast, so the question says so (an agent chooses the card worth casting).
+      ...(search.destinations.some((d) => d.zone === 'cast') ? { castFound: true as const } : {}),
       // D-262: the answer is checked against the land types of the cards offered (`validCardsChoice`).
       ...(search.sharedLandType === true
         ? { shareLandType: Object.fromEntries(legal.map((id) => [id, landTypesOf(state, id)])) }
@@ -368,7 +397,12 @@ export function runSearch(
     .map((id) => moveInstruction(id, 'library', false, placed.positions.get(id) ?? 'top'));
   return {
     // CR 303.4f: an Aura found for the battlefield chooses what it enchants as it enters.
-    ...done(state, events, [...withAuraEntries(state, placed.now), ...shuffled, ...top]),
+    ...done(state, events, [
+      ...withAuraEntries(state, placed.now),
+      ...castFound(placed.cast),
+      ...shuffled,
+      ...top,
+    ]),
     thisWay: searched ? { searched: 1, searchedBy: [seat] } : {},
   };
 }
