@@ -24,6 +24,7 @@ import {
 } from '@commander-arena/engine';
 import { createCasualHandlers } from './casual-agent';
 import { divideDamage } from './casual-damage';
+import { chooseForcedAttack, isForcedAttack } from './forced-attacks';
 import { type Budget, DIRECT, type Engine } from './heuristic-budget';
 
 export interface SimPolicy {
@@ -83,6 +84,15 @@ function simAction(state: GameState, me: SeatId, policy: SimPolicy): Action | nu
   if (d.kind === 'assignDamage')
     return { kind: 'assignDamage', assignments: divideDamage(d.choices) };
   if (d.kind === 'declareAttackers') {
+    // CR 508.1: another player takes part in the declaration (`attackingPlayer`, `chosenBy`): its own answer, whoever the policy attacks for.
+    if (isForcedAttack(d)) {
+      return (
+        chooseForcedAttack((policy.engine ?? DIRECT).view(state, d.seat), d) ?? {
+          kind: 'declareAttackers',
+          attacks: [],
+        }
+      );
+    }
     const attacks = d.seat === me ? policy.attacks : policy.theirAttacks;
     return attacks === undefined
       ? { kind: 'declareAttackers', attacks: [] }
