@@ -1,0 +1,89 @@
+Commander
+1x Kalamax, the Stormsire
+
+Mainboard
+1x Arcane Signet
+1x Artifact Mutation
+1x Bonder's Ornament
+1x Channeled Force
+1x Chaos Warp
+1x Charmbreaker Devils
+1x Chemister's Insight
+1x Cinder Glade
+1x Clash of Titans
+1x Comet Storm
+1x Command Tower
+1x Commander's Sphere
+1x Commune with Lava
+1x Crackling Drake
+1x Crop Rotation
+1x Curious Herd
+1x Decoy Gambit
+1x Deflecting Swat
+1x Desolate Lighthouse
+1x Djinn Illuminatus
+1x Dualcaster Mage
+1x Eon Frolicker
+1x Etali, Primal Storm
+1x Evolution Charm
+1x Exotic Orchard
+1x Frantic Search
+1x Frontier Bivouac
+1x Glademuse
+1x Goblin Dark-Dwellers
+1x Growth Spiral
+1x Gruul Turf
+1x Haldan, Avid Arcanist
+1x Halimar Depths
+1x Harrow
+1x Hunter's Insight
+1x Hunting Pack
+1x Izzet Boilerworks
+1x Jace, Architect of Thought
+1x Kessig Wolf Run
+1x Lavabrink Floodgates
+1x Lightning Greaves
+1x Lunar Mystic
+1x Melek, Izzet Paragon
+1x Mossfire Valley
+1x Mosswort Bridge
+1x Murmuring Mystic
+1x Myriad Landscape
+1x Nascent Metamorph
+1x Natural Connection
+1x Niblis of Frost
+1x Oran-Rief, the Vastwood
+1x Pako, Arcane Retriever
+1x Predatory Impetus
+1x Primal Empathy
+1x Prophetic Bolt
+1x Psychic Impetus
+1x Rashmi, Eternities Crafter
+1x Ravenous Gigantotherium
+1x Rugged Highlands
+1x Rupture Spire
+1x Scavenger Grounds
+1x Shiny Impetus
+1x Simic Growth Chamber
+1x Slice in Twain
+1x Sol Ring
+1x Solemn Simulacrum
+1x Starstorm
+1x Strength of the Tajuru
+1x Surreal Memoir
+1x Swarm Intelligence
+1x Swiftwater Cliffs
+1x Talrand, Sky Summoner
+1x Temur Charm
+1x Thornwood Falls
+1x Tribute to the Wild
+1x Twinning Staff
+1x Whiplash Trap
+1x Wilderness Reclamation
+1x Wort, the Raidmother
+1x Xyris, the Writhing Storm
+1x Yavimaya Coast
+5x Island
+5x Mountain
+8x Forest
+
