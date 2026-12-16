@@ -93,6 +93,10 @@ describe('the other new kinds', () => {
     ],
     // D-374: cycling is discarding (CR 702.29a); "another" leaves out the card with the ability.
     [{ kind: 'discarded', who: 'you' }, 'Whenever you discard a card'],
+    [
+      { kind: 'discarded', who: 'you', filter: { notTypes: ['creature', 'land'] } },
+      'Whenever you discard a noncreature, nonland card',
+    ],
     [{ kind: 'cyclesCard', who: 'you' }, 'Whenever you cycle a card'],
     [
       { kind: 'cyclesCard', who: 'any', another: true, firstTimeEachTurn: true },
