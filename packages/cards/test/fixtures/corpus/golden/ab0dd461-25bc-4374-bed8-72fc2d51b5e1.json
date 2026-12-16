@@ -1,0 +1,24 @@
+{
+  "name": "Sanctuary Blade",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "As ~ becomes attached to a creature, choose a color.",
+      "reason": "unrecognised",
+      "closestRule": "none"
+    },
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "Equipped creature gets +2/+0 and has protection from the last chosen color.",
+      "reason": "unrecognised",
+      "slot": "static",
+      "closestRule": "static.attached"
+    }
+  ],
+  "reasons": [],
+  "ast": "48ae9310"
+}
