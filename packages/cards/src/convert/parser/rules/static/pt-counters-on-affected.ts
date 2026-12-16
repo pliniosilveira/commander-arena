@@ -29,12 +29,16 @@ export const STATIC_PT_COUNTERS_ON_AFFECTED = defineRule<IrStatic>({
     'Creatures you control get +1/+1 for each +1/+1 counter on them.',
     'Each other creature you control gets +0/+1 for each charge counter on it.',
     'Each creature you control gets +1/+1 for each counter on it.',
+    // Toxrill (CR 122.1, 613.4c): each counter takes 1 away.
+    "Creatures you don't control get -1/-1 for each slime counter on them.",
+    'Each creature you control gets -1/-0 for each +1/+1 counter on it.',
   ],
   rejects: [
     'Each creature you control gets +1/+1 for each +1/+1 counter on it',
     'Each creature you control gets +2/+2 for each +1/+1 counter on it.',
     'Each creature you control gets +0/+0 for each +1/+1 counter on it.',
-    'Each creature you control gets -1/-1 for each +1/+1 counter on it.',
+    'Each creature you control gets +1/-1 for each +1/+1 counter on it.',
+    'Each creature you control gets -0/-0 for each +1/+1 counter on it.',
     'Each creature you control gets +1/+1 for each +1/+1 counter on ~.',
     'Each creature you control gets +1/+1 for each +1/+1 counter on target creature.',
     'Each creature you control gets +1/+1 for each +1/+1 counters on it.',
@@ -49,7 +53,7 @@ export const STATIC_PT_COUNTERS_ON_AFFECTED = defineRule<IrStatic>({
     const verb = (only: readonly string[], gets: string, it: string) =>
       sequence(
         quiet(family<IrNoun>('noun', { only })),
-        pattern(new RegExp(` ${gets} \\+([01])\\/\\+([01])(?![\\p{L}\\p{N}/])`, 'u')),
+        pattern(new RegExp(` ${gets} ([+-])([01])\\/\\1([01])(?![\\p{L}\\p{N}/])`, 'u')),
         pattern(
           new RegExp(
             ` for each (?:([+-]\\d+\\/[+-]\\d+|[a-z]+) )?counter on ${it}(?![\\p{L}\\p{N}])\\.`,
@@ -63,8 +67,9 @@ export const STATIC_PT_COUNTERS_ON_AFFECTED = defineRule<IrStatic>({
     )(ctx, pos);
     if (!r.ok) return r;
     const [subject, step, counted] = r.value;
-    const power = Number(step[1]);
-    const toughness = Number(step[2]);
+    const negative = step[1] === '-';
+    const power = Number(step[2]);
+    const toughness = Number(step[3]);
     const counter = counted[1];
     if (
       (power === 0 && toughness === 0) ||
@@ -83,6 +88,7 @@ export const STATIC_PT_COUNTERS_ON_AFFECTED = defineRule<IrStatic>({
             power: power === 1,
             toughness: toughness === 1,
             ...(counter === undefined ? {} : { counter }),
+            ...(negative ? { negative: true } : {}),
           },
         ],
         pos,

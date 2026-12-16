@@ -702,10 +702,11 @@ function effectOf(
     case 'ptCountersOnAffected': {
       // CR 122.1, 613.4c (Clamavus): +1 for each counter of the kind on the creature each effect affects, worked out as the characteristics are; only a group has "it" for each member.
       if (subject.kind !== 'filter') return failure(at);
-      const counters =
-        effect.counter === undefined
-          ? ({ kind: 'countersOnAffected' } as const)
-          : ({ kind: 'countersOnAffected', counter: effect.counter } as const);
+      const counters = {
+        kind: 'countersOnAffected' as const,
+        ...(effect.counter === undefined ? {} : { counter: effect.counter }),
+        ...(effect.negative === true ? { negative: true as const } : {}),
+      };
       return ok({
         kind: 'modifyPt',
         subject,

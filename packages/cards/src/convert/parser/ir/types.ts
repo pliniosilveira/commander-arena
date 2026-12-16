@@ -2842,6 +2842,8 @@ export type IrStaticEffect =
       readonly power: boolean;
       readonly toughness: boolean;
       readonly counter?: string;
+      /** Toxrill: "gets -1/-1 for each slime counter on it": each counter takes 1 away. */
+      readonly negative?: boolean;
     }
   /**
    * "~'s power and toughness are each equal to the number of cards in your hand", "~'s power is equal to

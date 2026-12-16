@@ -5199,6 +5199,10 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
         'countersOnAffected names a kind of counter, or none for every kind',
       );
     }
+    const negative = (a as { negative?: unknown }).negative;
+    if (negative !== undefined && negative !== true) {
+      issue(out, `${path}.negative`, 'countersOnAffected negative is true or left out');
+    }
     return;
   }
   if (amount?.kind === 'commanderManaValue' || amount?.kind === 'commanderCasts') {

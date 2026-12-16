@@ -226,3 +226,26 @@ describe('Oubliette', () => {
     g.expect.invariants();
   });
 });
+
+describe('Toxrill, the Corrosive', () => {
+  const toxrill = real('Toxrill, the Corrosive');
+
+  test("creatures its controller doesn't control get -1/-1 for each slime counter on them (CR 122.1, 613.4c)", () => {
+    const g = scenario()
+      .define(toxrill)
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(toxrill.name)
+      .battlefield('Serra Angel', { label: 'mine' }) // 4/4, no counters
+      .seat(1)
+      .library(...LIBRARY)
+      .battlefield('Serra Angel', { label: 'slimed', counters: { slime: 2 } })
+      .battlefield('Grizzly Bears', { label: 'clean' })
+      .at('precombatMain', { active: 0, priority: 0 })
+      .build();
+    g.expect.pt('slimed', 2, 2);
+    g.expect.pt('clean', 2, 2);
+    g.expect.pt('mine', 4, 4);
+    g.expect.invariants();
+  });
+});
