@@ -4253,6 +4253,9 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
         checkSinglePlayer(a.player, `${path}.player`, 'lifeTotalOf', out);
       }
       break;
+    case 'lifeTotalDifference':
+      checkPlayerSelector(a.players, `${path}.players`, scope, out);
+      break;
     case 'cardsInLibraryOf':
       // CR 401.1, 701.17a: several players only where the amount is read per player a `mill` affects ("half their library", Singularity Rupture).
       checkPlayerSelector(a.player, `${path}.player`, scope, out);
@@ -14837,6 +14840,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       ) {
         issue(out, `${path}.player`, 'an exchange is made by one player: name a single player');
       }
+      break;
+    case 'exchangeLifeTotals':
+      // CR 701.12a: two players swap their life totals; the selector names both (one slot of two targets).
+      checkPlayerSelector(e.players, `${path}.players`, scope, out);
       break;
     case 'setLifeTotal':
       // CR 119.5 (D-201): a whole number, 0 or more.

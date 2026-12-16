@@ -1591,6 +1591,10 @@ const MAY_CAST_IT_IF_ODD =
 /** Vesuvan Drifter: "If you reveal a creature card this way, ~ becomes a copy of that card until end of turn, except it has flying." kept with the reveal for `effect.reveal-top-become-copy`. */
 const IF_REVEALED_BECOME_COPY =
   /^if you reveal an? [^.,]* card this way, (?:~|this creature) becomes a copy of that card until end of turn, except it has [^.]*\.$/i;
+/** Profane Transfusion: the exchange of life totals and the token sized by the difference, kept together for `effect.exchange-life-create-horror`. */
+const TWO_TARGET_PLAYERS_EXCHANGE_LIFE = /(?:^|, )two target players exchange life totals\.$/i;
+const CREATE_HORROR_BY_LIFE_DIFFERENCE =
+  /^you create an X\/X colorless Horror artifact creature token, where X is the difference between those players['’] life totals\.$/i;
 const IF_NOT_CAST_DRAW = /^if you don['’]t cast it, draw a card\.$/i;
 const MAY_PUT_CREATURE_OR_SPACECRAFT =
   /(?:^|: )you may put a creature or spacecraft card from your hand onto the battlefield\.$/i;
@@ -2153,6 +2157,17 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     ) {
       out.push({ start: a.start, end: d.end });
       i += 3;
+      continue;
+    }
+    // Profane Transfusion: the exchange of life totals and the token sized by the difference.
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, TWO_TARGET_PLAYERS_EXCHANGE_LIFE) &&
+      said(b, CREATE_HORROR_BY_LIFE_DIFFERENCE)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
       continue;
     }
     // Vesuvan Drifter: the reveal and the copy of the creature card revealed.

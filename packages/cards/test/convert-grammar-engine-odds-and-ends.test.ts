@@ -350,3 +350,30 @@ describe('Vesuvan Drifter', () => {
     g.expect.invariants();
   });
 });
+
+describe('Profane Transfusion', () => {
+  const card = real('Profane Transfusion');
+  const build = () =>
+    scenario()
+      .define(card)
+      .seat(0)
+      .life(8)
+      .library(...LIBRARY)
+      .hand(card.name)
+      .battlefield('Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp')
+      .seat(1)
+      .life(20)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, priority: 0 })
+      .build();
+
+  test('the two players exchange life totals and the token is as large as the difference (CR 119.7, 208.2)', () => {
+    const g = build();
+    g.act(0).cast(card.name, { targets: [{ player: 0 }, { player: 1 }], pay: true });
+    g.passAll();
+    g.expect.life(0, 20);
+    g.expect.life(1, 8);
+    g.expect.pt('Horror', 12, 12);
+    g.expect.invariants();
+  });
+});

@@ -555,6 +555,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'setLifeTotal',
     // CR 701.12g: "Exchange target opponent's life total with this creature's toughness".
     'exchangeLifeWithPt',
+    // CR 701.12a: "Two target players exchange life totals".
+    'exchangeLifeTotals',
     'loseLife',
     // D-269: "Each player this creature attacked this turn loses the game." (CR 104.3e).
     'loseGame',
@@ -2945,6 +2947,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // D-229: "for each time you've cast your commander from the command zone this game".
     'commanderCasts',
     'lifeTotalOf',
+    'lifeTotalDifference',
     'cardsInLibraryOf',
     // "the damage dealt to target opponent this turn" (CR 120.3): the engine's `damageDealtToThisTurn`.
     'damageDealtToThisTurn',
@@ -5094,6 +5097,8 @@ export const AMOUNT_KINDS = [
   'commanderCasts',
   /** A player's current life total at resolution (CR 119.1). */
   'lifeTotalOf',
+  /** "The difference between those players' life totals" (CR 119.1): the engine's `lifeTotalDifference`. */
+  'lifeTotalDifference',
   /** "Half their library, rounded down" (CR 401.1, 701.17a): the engine's `cardsInLibraryOf`, the cards in a player's library. */
   'cardsInLibraryOf',
   /** "The damage dealt to target opponent this turn" (CR 120.3, 608.2c): the engine's `damageDealtToThisTurn`, from `TurnLog.damageTaken`. */
@@ -5633,6 +5638,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   setLifeTotal: true,
   exilePileShuffleBack: true,
   exchangeLifeWithPt: true,
+  exchangeLifeTotals: true,
   loseLife: true,
   loseGame: true,
   winGame: true,

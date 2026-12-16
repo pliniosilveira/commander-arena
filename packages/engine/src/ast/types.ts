@@ -489,6 +489,11 @@ export type Amount =
   /** A player's current life total, read when the containing instruction resolves (CR 119.1). */
   | { readonly kind: 'lifeTotalOf'; readonly player: PlayerSelector }
   /**
+   * "The difference between those players' life totals" (Profane Transfusion, CR 119.1, 107.1): the largest life total of the players `players` names less the smallest, so never
+   * below 0; none or one player is 0. Read when the containing instruction resolves.
+   */
+  | { readonly kind: 'lifeTotalDifference'; readonly players: PlayerSelector }
+  /**
    * "Mill half their library, rounded down" (Singularity Rupture, CR 401.1, 701.17a, 107.1a): the number of cards in the library of the player a selector names, read as the amount is.
    * Several players only where the amount is read for each affected player of a `mill` (the same selector as the `mill`'s `player`, a `half` of it as well): each mills a share of their
    * own library.
@@ -6932,6 +6937,12 @@ export type Effect =
    * exchange can't be completed (the player has left the game or the permanent is not on the battlefield, no `stat` of it, a player who can't gain life would be given a higher total, or whose
    * life total can't change would be given another) nothing happens (CR 701.12a). A player who can't lose life is not read (the engine has no such effect).
    */
+  /**
+   * "Two target players exchange life totals" (Profane Transfusion, CR 701.12a, 701.12g, 119.5, 119.7, 119.8): the two players `players` names (one slot of two targets) each gain or lose the
+   * life that makes their life total the other's as the effect resolves (the life gained or lost triggers what it triggers, replacement effects apply). If the entire exchange can't be
+   * completed (fewer than two players are still in the game) nothing happens (CR 701.12a).
+   */
+  | { readonly kind: 'exchangeLifeTotals'; readonly players: PlayerSelector }
   | {
       readonly kind: 'exchangeLifeWithPt';
       readonly player: PlayerSelector;

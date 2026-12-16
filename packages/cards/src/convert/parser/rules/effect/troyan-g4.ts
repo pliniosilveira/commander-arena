@@ -333,7 +333,53 @@ export const EFFECT_REVEAL_TOP_BECOME_COPY = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.exchange-life-create-horror`: "two target players exchange life totals. You create an X/X colorless Horror artifact creature token, where X is the difference between those
+ * players' life totals." (Profane Transfusion; CR 119.7, 119.8: exchanging life totals gains or loses the difference for each player; CR 111.4, 208.2: the token's size is read as it is
+ * created). Two sentences that the segmenter keeps together. The engine's `exchangeLifeTotals` of two target players and a `createToken` sized by `lifeTotalDifference` of the same two.
+ * Not read: one target player, another token, another creator, another difference.
+ */
+export const EFFECT_EXCHANGE_LIFE_CREATE_HORROR = defineRule<Clauses>({
+  id: 'effect.exchange-life-create-horror',
+  family: 'effect',
+  leading: ['two'],
+  cites: [
+    'CR 119.7 (Life)',
+    'CR 119.8 (Life)',
+    'CR 111.4 (Tokens)',
+    'CR 208.2 (Power and Toughness)',
+  ],
+  examples: [
+    "two target players exchange life totals. You create an X/X colorless Horror artifact creature token, where X is the difference between those players' life totals",
+  ],
+  rejects: [
+    "target player exchanges life totals with you. You create an X/X colorless Horror artifact creature token, where X is the difference between those players' life totals",
+    "two target players exchange life totals. You create an X/X black Horror creature token, where X is the difference between those players' life totals",
+    "two target players exchange life totals. You create an X/X colorless Horror artifact creature token, where X is the difference between those players' life totals and draw a card",
+    'two target players exchange life totals',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /two target players exchange life totals\. you create an x\/x colorless horror artifact creature token, where x is the difference between those players['’] life totals(?![\p{L}\p{N}])(?!\s+(?:and|then)(?![\p{L}\p{N}]))/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.exchange-life-create-horror',
+          'exchangeLifeCreateHorror',
+          {},
+          { start: pos, end: r.pos },
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const TROYAN_G4_EFFECT_RULES = [
+  quietly(EFFECT_EXCHANGE_LIFE_CREATE_HORROR),
   quietly(EFFECT_REVEAL_TOP_BECOME_COPY),
   quietly(EFFECT_REVEAL_TOP_CAST_ODD_DRAW),
   quietly(EFFECT_REVEAL_TOP_CAST),

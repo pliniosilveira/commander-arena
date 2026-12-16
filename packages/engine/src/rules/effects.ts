@@ -5070,6 +5070,34 @@ function runEffect(
       // CR 701.12g: the life total of a player and the power or toughness of a permanent swap.
       return runExchangeLifeWithPt(state, effect, ctx, targets, flow, res.source);
 
+    case 'exchangeLifeTotals': {
+      // CR 701.12a, 119.5, 119.7, 119.8 (Profane Transfusion): each of the two players gains or loses the life that makes their total the other's; with fewer than two players in the game
+      // (or the same player twice) the exchange can't be completed and nothing happens.
+      const seats = resolvePlayers(state, effect.players, ctx, targets).filter(
+        (seat) => !getSeat(state, seat).hasLost,
+      );
+      const [first, second] = seats;
+      if (first === undefined || second === undefined || first === second) return done(state);
+      const lifeOf = [getSeat(state, first).life, getSeat(state, second).life] as const;
+      for (const [seat, becomes] of [
+        [first, lifeOf[1]],
+        [second, lifeOf[0]],
+      ] as const) {
+        const delta = becomes - getSeat(next, seat).life;
+        if (delta === 0) continue;
+        const r =
+          delta > 0
+            ? gainLifeOf(next, seat, delta, flow, res.source)
+            : loseLifeOf(next, seat, -delta);
+        if ('kind' in r && r.kind === 'asked') {
+          return { state, events: [], front: [], needs: r.decision };
+        }
+        next = r.state;
+        events.push(...r.events);
+      }
+      return done(next, events);
+    }
+
     case 'setLifeTotal': {
       // CR 119.5 (D-201): the player gains or loses the life that takes their life total to the number; a player who has it already does neither.
       for (const seat of resolvePlayers(state, effect.player, ctx, targets)) {

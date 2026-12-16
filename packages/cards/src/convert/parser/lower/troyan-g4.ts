@@ -187,7 +187,59 @@ export const PUT_FROM_AMONG_EXILED: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Two target players exchange life totals. You create an X/X colorless Horror artifact creature token, where X is the difference between those players' life totals." (Profane
+ * Transfusion; CR 119.7, 119.8, 111.4): one slot of exactly two target players, the engine's `exchangeLifeTotals` of them, then a `createToken` whose size is the `lifeTotalDifference`
+ * of the same two, read after the exchange (the difference does not change by exchanging).
+ */
+export const EXCHANGE_LIFE_CREATE_HORROR: Lowering<IrClause, Effects> = {
+  head: 'exchangeLifeCreateHorror',
+  id: 'lower.exchange-life-create-horror',
+  needs: [
+    'effect:exchangeLifeTotals',
+    'effect:createToken',
+    'token:custom',
+    'amount:lifeTotalDifference',
+    'selector:target',
+  ],
+  lower: (clause, ctx) => {
+    const id = `t${ctx.targets.length + 1}`;
+    ctx.targets.push({ id, what: { kind: 'player', filter: 'any' }, min: 2, max: 2 });
+    const players = { kind: 'target', id } as const;
+    return {
+      ok: true,
+      value: [
+        { kind: 'exchangeLifeTotals', players },
+        {
+          kind: 'createToken',
+          token: {
+            kind: 'custom',
+            definition: {
+              name: 'Horror',
+              manaCost: null,
+              supertypes: [],
+              types: ['artifact', 'creature'],
+              subtypes: ['Horror'],
+              colors: [],
+              power: 0,
+              toughness: 0,
+              loyalty: null,
+              defense: null,
+              oracleText: '',
+              abilities: [],
+            },
+            ptAmount: { kind: 'lifeTotalDifference', players },
+          },
+          count: 1,
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const TROYAN_G4_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  EXCHANGE_LIFE_CREATE_HORROR,
   REVEAL_TOP_CAST,
   REVEAL_TOP_CAST_SHARED_TYPE,
   REVEAL_TOP_CAST_AT_MOST_LAND_DRAW,
@@ -199,6 +251,11 @@ export const TROYAN_G4_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
 
 /** Features the lowerings of this file can name, for the dimension test. */
 export const TROYAN_G4_NEEDS: readonly FeatureRef[] = [
+  'effect:exchangeLifeTotals',
+  'effect:createToken',
+  'token:custom',
+  'amount:lifeTotalDifference',
+  'selector:target',
   'effect:revealTopCast',
   'selector:sharesCreatureTypeWithControlled',
   'selector:manaValueParity',
