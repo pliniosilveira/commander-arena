@@ -823,6 +823,8 @@ export type IrAmount =
   | { readonly kind: 'differentPowersAmong'; readonly of: IrNoun; readonly span: Span }
   // "for each time it was kicked" (CR 702.33c), stage P17; `who` is the word that says which object
   | { readonly kind: 'timesKicked'; readonly who: 'self' | 'it'; readonly span: Span }
+  // "where X is the number of times ~ has mutated" (Insatiable Hemophage, CR 702.140c, 730.2): the times a mutating creature spell merged with the permanent of the ability
+  | { readonly kind: 'timesMutated'; readonly span: Span }
   // "equal to the total life lost this way" (CR 702.101a), stage P21: what an earlier loss of life in the same text lost
   | { readonly kind: 'lifeLostThisWay'; readonly span: Span }
   // "equal to the life that player lost this turn" (Hashaton deck group 2, D-365, CR 119.3): the life the player the instruction affects lost this turn
@@ -3924,6 +3926,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'differentNamesAmong',
   'differentPowersAmong',
   'timesKicked',
+  'timesMutated',
   'lifeLostThisWay',
   'lifeLostThisTurn',
   'attackersOfAffected',

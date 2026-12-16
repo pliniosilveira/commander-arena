@@ -170,6 +170,12 @@ export type Amount =
    */
   | { readonly kind: 'timesSquadPaid' }
   /**
+   * "The number of times this creature has mutated" (CR 702.140c, 702.140d, 730.2; Insatiable Hemophage, Archipelagore): how many times a mutating creature spell has merged with the
+   * permanent the source is. Every merge adds one component to the merged permanent, so it is the components beyond the first (`GameObject.merged`); 0 for a permanent that never mutated.
+   * Read from the source's own object, or from its last-known information once it has left (CR 113.7a). The source is the permanent of the ability that reads it.
+   */
+  | { readonly kind: 'timesMutated' }
+  /**
    * "The amount of mana spent to cast it", "for each mana from an artifact source spent to cast it" (CR 601.2h, D-183): how much mana was spent on
    * the cost of the spell in all, or, with `fromType`, how much of it was made by a source with that card type ("artifact": a Treasure, a Sol Ring, an
    * artifact creature) or subtype ("Desert": Cataclysmic Prospecting, "for each mana from a Desert spent to cast this spell"). The spell is the source of a "When you cast this spell" ability (`castSpell` with `self`: read from its stack data, or from

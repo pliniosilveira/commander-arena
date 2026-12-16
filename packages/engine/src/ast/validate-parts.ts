@@ -3592,6 +3592,8 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'enteredThisTurn':
     case 'diedThisTurn':
     case 'timesSquadPaid':
+    // CR 702.140c, 730.2: the permanent's own merges, read as the condition is checked.
+    case 'timesMutated':
     // CR 121.1, 603.4 (Lyra, Tolarian Archangel): "if you've drawn three or more cards this turn": the controller's own count, read as the ability triggers and resolves.
     case 'cardsDrawnThisTurn':
       checkAmount(a, path, NO_SCOPE, out);
@@ -4538,6 +4540,9 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       break;
     case 'timesSquadPaid':
       // CR 702.157a: the count of the squad cost of the source, 0 when it has none.
+      break;
+    case 'timesMutated':
+      // CR 702.140c, 730.2: the components of the source beyond the first, 0 when it is not a merged permanent.
       break;
     case 'manaSpent':
       // D-183: the spell that is the source of "When you cast this spell" paid for itself; nothing else has mana spent to cast it to read.
