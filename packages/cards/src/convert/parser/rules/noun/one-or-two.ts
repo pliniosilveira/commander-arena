@@ -247,10 +247,65 @@ export const NOUN_EACH_OF_UP_TO_X_TARGETS = defineRule<IrNoun>({
   },
 });
 
+/**
+ * `noun.each-of-up-to-n-targets`: "each of up to three targets", the recipients of "~ deals X damage to each of up to three targets" (Jaya's Immolating Inferno, CR 115.1, 115.4, 601.2c):
+ * one slot of any target (a creature, player, planeswalker or battle) with none to that many targets, each dealt the damage; a target is chosen once (CR 115.3). Two to twenty. Not read: "up to
+ * one" (the singular), "other" (`noun.other-targets`), a kind ("creatures"), a controller, "target" in the singular, X (`noun.each-of-up-to-x-targets`).
+ */
+export const NOUN_EACH_OF_UP_TO_N_TARGETS = defineRule<IrNoun>({
+  id: 'noun.each-of-up-to-n-targets',
+  family: 'noun',
+  leading: ['each'],
+  cites: [
+    'CR 115.1 (Targets)',
+    'CR 115.3 (Targets)',
+    'CR 115.4 (Targets)',
+    'CR 601.2c (Casting Spells)',
+  ],
+  examples: ['each of up to three targets', 'Each of up to two targets'],
+  rejects: [
+    'each of up to one target',
+    'each of up to one targets',
+    'each of up to three target',
+    'each of up to three other targets',
+    'each of up to three creatures',
+    'each of up to three targets you control',
+    'each of up to X targets',
+    'each of three targets',
+    'up to three targets',
+    'each of up to 3 targets',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(pattern(new RegExp(`each of up to (${UP_TO_COUNT}) targets${END}`, 'iu')))(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    const word = (r.value.value[1] ?? '').toLowerCase();
+    const count = NUMBER_WORDS.indexOf(word as (typeof NUMBER_WORDS)[number]) + 1;
+    return {
+      ok: true,
+      value: {
+        kind: 'noun',
+        det: 'target',
+        filter: { anyTarget: true, raw: 'any target' },
+        count: { kind: 'number', value: count, span: r.value.span },
+        upTo: true,
+        plural: true,
+        other: false,
+        span: r.value.span,
+        rule: 'noun.each-of-up-to-n-targets',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const ONE_OR_TWO_NOUN_RULES = [
   NOUN_ONE_OR_TWO_TARGETS,
   NOUN_ONE_OR_TWO_TARGETS_BARE,
   NOUN_ONE_TWO_OR_THREE_TARGETS_BARE,
   NOUN_UP_TO_N_TARGETS_BARE,
   NOUN_EACH_OF_UP_TO_X_TARGETS,
+  NOUN_EACH_OF_UP_TO_N_TARGETS,
 ].map(quietly);

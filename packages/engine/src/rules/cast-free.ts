@@ -224,51 +224,56 @@ export function runCastFree(
           }
         : {}),
       prompt:
-        ins.remaining === undefined
-          ? `You may ${ins.play ? 'play' : 'cast'} ${
-              ins.objects.kind === 'target'
-                ? 'the target card from your graveyard'
-                : ins.cardsZone === 'graveyard'
-                  ? 'a card that player milled'
-                  : ins.fromHand === true
-                    ? // Mad Wizard's Lair (CR 701.20a): the cards are the caster's own, drawn and revealed.
-                      legal.every((id) => state.objects[id]?.owner === (ins.seat ?? res.controller))
-                      ? 'one of those cards from your hand'
-                      : 'a card from among the cards you looked at in their hand'
-                    : ins.cards !== undefined
-                      ? 'a card from among those you looked at'
-                      : ins.objects.kind === 'choose'
-                        ? ins.objects.alsoGraveyard === true
-                          ? 'a card from your hand or graveyard'
-                          : ins.objects.filter.zone === 'graveyard'
-                            ? 'a card from your graveyard'
-                            : ins.objects.filter.zone === 'command'
-                              ? 'your commander from the command zone'
-                              : 'a card from your hand'
-                        : 'the exiled card'
-            } ${
-              ins.paying === true
-                ? 'by paying its mana cost'
-                : ins.energyForMana === true
-                  ? 'by paying energy equal to its mana value rather than paying its mana cost'
-                  : ins.lifeForMana === true
-                    ? "by paying life equal to the spell's mana value rather than paying its mana cost"
-                    : ins.payInstead === undefined
-                      ? 'without paying its mana cost'
-                      : ins.payInstead.some((c) => c.kind === 'discard')
-                        ? 'by discarding a card rather than paying its mana cost'
-                        : 'by paying its alternative cost'
-            }`
-          : ins.mandatory === true
-            ? 'Cast one of the copies without paying its mana cost'
-            : // D-660: "up to two spells from among them", "any number of spells from among them": one at a time, until the player stops.
-              `You may cast ${
-                ins.remaining === 'any'
-                  ? 'any number of spells'
-                  : `up to ${ins.remaining === 1 ? 'one more spell' : `${ins.remaining} spells`}`
-              } from ${
-                ins.objects.kind === 'choose' ? 'your hand' : 'among the exiled cards'
-              } without paying their mana costs`,
+        ins.remaining === undefined && ins.mandatory === true
+          ? // CR 608.2g, 701.23 (Sunforger): "cast that card without paying its mana cost", the card found by the search before it: it is cast, not offered.
+            'Cast the card you found without paying its mana cost'
+          : ins.remaining === undefined
+            ? `You may ${ins.play ? 'play' : 'cast'} ${
+                ins.objects.kind === 'target'
+                  ? 'the target card from your graveyard'
+                  : ins.cardsZone === 'graveyard'
+                    ? 'a card that player milled'
+                    : ins.fromHand === true
+                      ? // Mad Wizard's Lair (CR 701.20a): the cards are the caster's own, drawn and revealed.
+                        legal.every(
+                          (id) => state.objects[id]?.owner === (ins.seat ?? res.controller),
+                        )
+                        ? 'one of those cards from your hand'
+                        : 'a card from among the cards you looked at in their hand'
+                      : ins.cards !== undefined
+                        ? 'a card from among those you looked at'
+                        : ins.objects.kind === 'choose'
+                          ? ins.objects.alsoGraveyard === true
+                            ? 'a card from your hand or graveyard'
+                            : ins.objects.filter.zone === 'graveyard'
+                              ? 'a card from your graveyard'
+                              : ins.objects.filter.zone === 'command'
+                                ? 'your commander from the command zone'
+                                : 'a card from your hand'
+                          : 'the exiled card'
+              } ${
+                ins.paying === true
+                  ? 'by paying its mana cost'
+                  : ins.energyForMana === true
+                    ? 'by paying energy equal to its mana value rather than paying its mana cost'
+                    : ins.lifeForMana === true
+                      ? "by paying life equal to the spell's mana value rather than paying its mana cost"
+                      : ins.payInstead === undefined
+                        ? 'without paying its mana cost'
+                        : ins.payInstead.some((c) => c.kind === 'discard')
+                          ? 'by discarding a card rather than paying its mana cost'
+                          : 'by paying its alternative cost'
+              }`
+            : ins.mandatory === true
+              ? 'Cast one of the copies without paying its mana cost'
+              : // D-660: "up to two spells from among them", "any number of spells from among them": one at a time, until the player stops.
+                `You may cast ${
+                  ins.remaining === 'any'
+                    ? 'any number of spells'
+                    : `up to ${ins.remaining === 1 ? 'one more spell' : `${ins.remaining} spells`}`
+                } from ${
+                  ins.objects.kind === 'choose' ? 'your hand' : 'among the exiled cards'
+                } without paying their mana costs`,
     },
   };
 }
