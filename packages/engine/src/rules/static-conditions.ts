@@ -161,6 +161,12 @@ export function staticConditionHolds(
         ? state.seats.some((s) => s.id !== you && s.lifeLostThisTurn >= condition.atLeast)
         : state.seats.some((s) => !s.hasLost && s.lifeLostThisTurn >= condition.atLeast);
     }
+    case 'thisInCombat': // CR 506.4 (Tromokratis): attacking or blocking in the combat in progress, which no layer changes
+      return (
+        source.zone === 'battlefield' &&
+        ((state.combat?.attackers ?? []).some((a) => a.object === source.id) ||
+          (state.combat?.blocks ?? []).some((b) => b.blocker === source.id))
+      );
     case 'thisAttackedThisTurn': // CR 508.1 (Agent Frank Horrigan): the turn log, which no layer changes
       return state.turnLog.attacked.includes(source.id);
     case 'blockingOrBlockedBy': // CR 506.4, 509.1g (Sting, the Glinting Dagger): the combat in progress, which no layer changes

@@ -684,11 +684,19 @@ export const STATIC_REVEAL_FIRST_DRAW = defineRule<IrStatic>({
   },
 });
 
+const COLOR_LETTER: Readonly<Record<string, 'W' | 'U' | 'B' | 'R' | 'G'>> = {
+  white: 'W',
+  blue: 'U',
+  black: 'B',
+  red: 'R',
+  green: 'G',
+};
+
 /**
  * `static.untap-in-others-step`: "Untap all creatures you control during each other player's untap step." (CR 502.3: a permanent untaps in the untap step of
  * its controller; this ability makes the creatures of its controller untap in the untap step of every other player too; stage P68, D-229) and, D-320,
  * "Untap ~ during each other player's untap step." (the permanent itself, the engine's `self`). The creatures are "all creatures you control": another group,
- * another permanent ("Untap target land", "Untap enchanted creature"), another step and a condition are not read.
+ * "green and/or blue creatures you control" (one or two different colors, at least one of them: Murkfiend Liege) is read too. Another permanent ("Untap target land", "Untap enchanted creature"), another step and a condition are not read.
  */
 export const STATIC_UNTAP_IN_OTHERS_STEP = defineRule<IrStatic>({
   id: 'static.untap-in-others-step',
@@ -705,8 +713,20 @@ export const STATIC_UNTAP_IN_OTHERS_STEP = defineRule<IrStatic>({
     "Untap all permanents you control during each other player's untap step.",
     // Unwinding Clock: all artifacts of its controller.
     "Untap all artifacts you control during each other player's untap step.",
+    // Murkfiend Liege: a creature of at least one of the colors (CR 105.2).
+    "Untap all green and/or blue creatures you control during each other player's untap step.",
+    "Untap all green creatures you control during each other player's untap step.",
+    "Untap all white and/or black creatures you control during each other player's untap step.",
   ],
   rejects: [
+    "Untap all green and/or blue creatures you control during each other player's untap step",
+    "Untap all green and blue creatures you control during each other player's untap step.",
+    "Untap all green or blue creatures you control during each other player's untap step.",
+    "Untap all green and/or green creatures you control during each other player's untap step.",
+    "Untap all green and/or blue creatures during each other player's untap step.",
+    "Untap all green and/or blue permanents you control during each other player's untap step.",
+    'Untap all green and/or blue creatures you control during your untap step.',
+    "Untap all nongreen creatures you control during each other player's untap step.",
     "Untap all artifacts you control during each other player's untap step",
     "Untap all artifacts during each other player's untap step.",
     "Untap all lands you control during each opponent's untap step.",
@@ -757,6 +777,41 @@ export const STATIC_UNTAP_IN_OTHERS_STEP = defineRule<IrStatic>({
           { start: pos, end: self.pos },
         ),
         pos: self.pos,
+      };
+    }
+    // Murkfiend Liege: "Untap all green and/or blue creatures you control during each other player's untap step."
+    const word = '(white|blue|black|red|green)';
+    const colored = pattern(
+      new RegExp(`untap all ${word}(?: and/or ${word})? creatures you control ${tail}`, 'iu'),
+    )(ctx, pos);
+    if (colored.ok) {
+      const found = new RegExp(`^untap all ${word}(?: and/or ${word})? creatures `, 'iu').exec(
+        ctx.text.slice(pos),
+      );
+      if (found === null) return fail(ctx, pos);
+      const letters: ('W' | 'U' | 'B' | 'R' | 'G')[] = [];
+      for (const w of [found[1], found[2]]) {
+        const letter = w === undefined ? undefined : COLOR_LETTER[w.toLowerCase()];
+        if (w !== undefined && letter === undefined) return fail(ctx, pos);
+        if (letter !== undefined) letters.push(letter);
+      }
+      if (letters.length === 2 && letters[0] === letters[1]) return fail(ctx, pos);
+      const at = found[0].length;
+      const who = subject(
+        'you',
+        'you',
+        { start: pos + at, end: pos + at + 'you control'.length },
+        rule,
+      );
+      return {
+        ok: true,
+        value: statement(
+          rule,
+          who,
+          { kind: 'untapInOthersStep', colors: letters },
+          { start: pos, end: colored.pos },
+        ),
+        pos: colored.pos,
       };
     }
     const r = pattern(

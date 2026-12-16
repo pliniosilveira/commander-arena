@@ -55,6 +55,8 @@ export interface FilterSubject {
    * in the places that read filters without abilities: static abilities).
    */
   readonly keywords?: readonly Keyword['kind'][];
+  /** The land types of the landwalk abilities the object has (`notLandwalks`, CR 702.14); left out where the caller does not know them, which passes a `notLandwalks` test as `notKeywords` does. */
+  readonly landwalks?: readonly string[];
   /**
    * Whether the object has no abilities (`noAbilities`, CR 113.12); left out where the caller does not know, which fails the test closed (the callers that read filters before
    * layer 6 is settled are refused it by `validateCard`).
@@ -662,6 +664,8 @@ export function matchesFilterWith(
     return false;
   }
   if (filter.notKeywords?.some((k) => d.keywords?.includes(k) === true)) return false;
+  // CR 702.14a, 702.14e: "without islandwalk": none of the landwalk abilities of those land types.
+  if (filter.notLandwalks?.some((t) => d.landwalks?.includes(t) === true)) return false;
   // CR 113.12 (Ruxa, Patient Professor): "with no abilities": no rules text at all, as the caller worked it out.
   if (filter.noAbilities === true && d.noAbilities !== true) return false;
   // CR 605.1 (Midnight Arsonist): "without mana abilities", as the caller worked it out.

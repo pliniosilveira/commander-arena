@@ -5,6 +5,7 @@
 import {
   type Amount,
   type AttackedBySelector,
+  BASIC_LAND_TYPES,
   CARD_TYPES,
   type CardType,
   type Color,
@@ -15,6 +16,7 @@ import {
   type ObjectSelector,
   type PlayerSelector,
   SUPERTYPES,
+  type Subtype,
   type Supertype,
   type TargetSpec,
   type TriggerDamagedRecipientSelector,
@@ -411,7 +413,12 @@ function lowerFilterAt(
   const keywords = keywordsOf(filter.keywords);
   const notKeywords = keywordsOf(filter.notKeywords);
   if (keywords === null || notKeywords === null) return bad([]);
-  if (keywords.length > 0 || notKeywords.length > 0) parts.push('selector:keywords');
+  // CR 702.14a (Stormtide Leviathan): "without flying or islandwalk": the land types of the landwalks lacked, each a basic land type.
+  const notLandwalks = filter.notLandwalks ?? [];
+  if (notLandwalks.some((t) => !Object.hasOwn(BASIC_LAND_TYPES, t))) return bad([]);
+  if (keywords.length > 0 || notKeywords.length > 0 || notLandwalks.length > 0) {
+    parts.push('selector:keywords');
+  }
   // CR 113.12 (Ruxa, Patient Professor): "with no abilities".
   if (filter.noAbilities === true) parts.push('selector:noAbilities');
   // CR 605.1 (Midnight Arsonist): "without mana abilities".
@@ -927,6 +934,7 @@ function lowerFilterAt(
     ...(filter.token !== undefined ? { token: filter.token } : {}),
     ...(keywords.length > 0 ? { keywords } : {}),
     ...(notKeywords.length > 0 ? { notKeywords } : {}),
+    ...(notLandwalks.length > 0 ? { notLandwalks: notLandwalks as Subtype[] } : {}),
     ...(filter.noAbilities === true ? { noAbilities: true as const } : {}),
     ...(filter.noManaAbilities === true ? { noManaAbilities: true as const } : {}),
     ...(filter.hasManaAbility === true ? { hasManaAbility: true as const } : {}),

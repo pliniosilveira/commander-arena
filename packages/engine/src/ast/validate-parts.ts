@@ -5,6 +5,7 @@
  */
 import { TOKEN_PRESETS } from '../cards/tokens';
 import {
+  BASIC_LAND_TYPES,
   CARD_TYPES,
   COLORS,
   isNonCreatureSubtype,
@@ -12,6 +13,9 @@ import {
   SUPERTYPES,
 } from '../characteristics';
 import { FILTERABLE_KEYWORDS, GRANTABLE_KEYWORDS } from './features';
+
+const BASIC_LAND_TYPE_NAMES: readonly string[] = Object.keys(BASIC_LAND_TYPES);
+
 import { isValidManaSymbol } from './symbols';
 import type {
   Ability,
@@ -520,6 +524,8 @@ export function checkFilter(
   }
   checkEnumList(out, `${path}.keywords`, f.keywords, FILTERABLE_KEYWORDS, 'keyword');
   checkEnumList(out, `${path}.notKeywords`, f.notKeywords, FILTERABLE_KEYWORDS, 'keyword');
+  // CR 702.14a: a landwalk names a basic land type.
+  checkEnumList(out, `${path}.notLandwalks`, f.notLandwalks, BASIC_LAND_TYPE_NAMES, 'land type');
   if (
     f.controller !== undefined &&
     !isOneOf(f.controller, [
@@ -1565,6 +1571,7 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
 export const readsKeywords = (f: ObjectFilter): boolean =>
   f.keywords !== undefined ||
   f.notKeywords !== undefined ||
+  f.notLandwalks !== undefined ||
   f.noAbilities !== undefined ||
   f.noManaAbilities !== undefined ||
   f.hasManaAbility !== undefined;
@@ -6906,6 +6913,7 @@ export function checkCondition(
       }
       break;
     case 'thisAttackedThisTurn':
+    case 'thisInCombat':
       // CR 702.142a (Boast): no parameters; the permanent the ability belongs to.
       break;
     case 'blockingOrBlockedBy':

@@ -1032,6 +1032,13 @@ export function evaluateCondition(
       return (
         ctx.source !== null && state.turnLog.combatDamaged.some((d) => d.source === ctx.source)
       );
+    case 'thisInCombat':
+      // CR 506.4 (Tromokratis): the source is attacking or blocking in the combat in progress.
+      return (
+        ctx.source !== null &&
+        ((state.combat?.attackers ?? []).some((a) => a.object === ctx.source) ||
+          (state.combat?.blocks ?? []).some((b) => b.blocker === ctx.source))
+      );
     case 'thisAttackedThisTurn':
       // CR 702.142a (Boast): the source itself was declared as an attacker this turn (any combat phase).
       return ctx.source !== null && state.turnLog.attacked.includes(ctx.source);

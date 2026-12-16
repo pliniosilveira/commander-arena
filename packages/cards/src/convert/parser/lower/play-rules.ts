@@ -102,7 +102,12 @@ export function playRuleNeeds(effect: PlayRuleEffect): FeatureRef[] {
     case 'crewSaddleBonus':
       return ['static:crewSaddleBonus'];
     case 'untapInOthersStep':
-      return ['static:untapInOthersUntapStep'];
+      return [
+        'static:untapInOthersUntapStep',
+        ...(effect.colors !== undefined && effect.colors.length > 1
+          ? (['selector:anyOf'] as const)
+          : []),
+      ];
   }
 }
 
@@ -228,7 +233,14 @@ export function lowerPlayRule(
                     ? { controller: 'you' }
                     : effect.artifacts === true
                       ? { types: ['artifact'], controller: 'you' }
-                      : { types: ['creature'], controller: 'you' },
+                      : effect.colors !== undefined
+                        ? // "green and/or blue creatures": a creature with at least one of the colors (CR 105.2), not all of them.
+                          {
+                            types: ['creature'],
+                            controller: 'you',
+                            anyOf: effect.colors.map((c) => ({ colors: [c] })),
+                          }
+                        : { types: ['creature'], controller: 'you' },
               },
       });
     case 'attackTax': {

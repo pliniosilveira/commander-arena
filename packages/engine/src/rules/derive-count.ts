@@ -78,6 +78,7 @@ function namesKeywords(f: ObjectFilter): boolean {
   return (
     f.keywords !== undefined ||
     f.notKeywords !== undefined ||
+    f.notLandwalks !== undefined ||
     (f.anyOf?.some(namesKeywords) ?? false)
   );
 }

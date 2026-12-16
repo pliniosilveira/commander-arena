@@ -237,6 +237,45 @@ export const CONDITION_THIS_ATTACKING = defineRule<IrCondition>({
 });
 
 /**
+ * `condition.this-attacking-or-blocking`: "it's attacking or blocking", "~ is attacking or blocking" (Tromokratis; CR 506.4, 611.3a): the permanent itself is declared as an attacker or a
+ * blocker in the combat in progress. The engine's `thisInCombat`. Not read: another subject, only one of the two, a negative, a trailing word.
+ */
+export const CONDITION_THIS_ATTACKING_OR_BLOCKING = defineRule<IrCondition>({
+  id: 'condition.this-attacking-or-blocking',
+  family: 'condition',
+  leading: ['~', 'it', 'it’s', "it's"],
+  cites: ['CR 506.4 (Combat Phase)', 'CR 611.3a (Continuous Effects)'],
+  examples: [
+    "it's attacking or blocking",
+    'it’s attacking or blocking',
+    'it is attacking or blocking',
+    '~ is attacking or blocking',
+  ],
+  rejects: [
+    "it's attacking or blocking.",
+    "it's attacking",
+    "it's blocking",
+    "it's attacking or",
+    "it's not attacking or blocking",
+    'another creature is attacking or blocking',
+    "it's attacking or blocking a Zombie",
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(/(?:~|it)(?: is|['’]s) attacking or blocking(?![\p{L}\p{N}])(?!\s+\p{L})/iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: condition('condition.this-attacking-or-blocking', pos, r.pos, {
+        kind: 'thisInCombat',
+      }),
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `condition.attached-to`: "~ is attached to a creature", "it's attached to a creature" (CR 301.5, 303.4: an Equipment or an Aura is attached to a
  * permanent). The permanent is the one the ability is on, the host a creature: the engine's `objectMatches` of the permanent it is attached to.
  * Read as the condition of a static ability ("As long as this Equipment is attached to a creature, ..."). Not read: another kind of host,
@@ -615,6 +654,7 @@ export const SELF_STATE_CONDITION_RULES = [
   CONDITION_LIFE_TOTAL,
   CONDITION_THIS_TAPPED,
   CONDITION_THIS_ATTACKING,
+  CONDITION_THIS_ATTACKING_OR_BLOCKING,
   CONDITION_ATTACHED_TO,
   CONDITION_PAIRED,
   CONDITION_THIS_HAS_COUNTER,
