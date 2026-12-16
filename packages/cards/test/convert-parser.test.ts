@@ -2195,6 +2195,7 @@ describe('unmatched abilities', () => {
       'effect.lead-group-base-pt',
       'effect.group-base-pt',
       'effect.have-group-base-pt-source',
+      'effect.search-under-control',
       'effect.search',
       'effect.search-by',
       'effect.choose-redirect-damage',

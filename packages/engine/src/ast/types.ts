@@ -8928,6 +8928,12 @@ export type Effect =
        * destination is `exile`. Only with a `player` that is not `you`, an `exile` destination and no `optional`, `zones`, `mayPut`, `reveal`.
        */
       readonly byController?: true;
+      /**
+       * "Search your library for a Forest card, put it onto the battlefield tapped under target player's control, then shuffle" (CR 701.23, 110.2a, 108.3; Yavimaya Dryad): the cards found
+       * enter the battlefield under the control of the first player this names, read as the search begins, not of the controller of the effect; the searcher still owns them. When it names
+       * nobody (the target left the game) nothing is searched. Only with a `player` that is `you` and `battlefield` destinations alone, and no `byController`, `mayPut` or `zones`.
+       */
+      readonly controlledBy?: PlayerSelector;
       readonly destinations: readonly SearchDestination[];
       readonly reveal: boolean;
       readonly shuffle: boolean;

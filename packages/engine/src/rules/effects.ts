@@ -1406,6 +1406,13 @@ function searchInstructions(
   targets: readonly ChosenTarget[],
 ): Instruction[] {
   const seats = resolvePlayers(state, effect.player, ctx, targets);
+  // CR 110.2a, 608.2b (Yavimaya Dryad): "put it onto the battlefield tapped under target player's control": the player the effect names takes the cards found; with nobody named
+  // (the target is gone) nothing is searched.
+  const controlSeat =
+    effect.controlledBy === undefined
+      ? undefined
+      : resolvePlayers(state, effect.controlledBy, ctx, targets)[0];
+  if (effect.controlledBy !== undefined && controlSeat === undefined) return [];
   // CR 201.2, 608.2c (Canoptek Wraith): "which have the same name as the chosen land": the name of the object, as it is or as it last was, read as the search begins.
   if (effect.sameNameAs !== undefined) {
     const [ref] = resolveObjects(state, effect.sameNameAs, ctx, targets);
@@ -1447,6 +1454,7 @@ function searchInstructions(
     accepted: effect.optional === true ? null : true,
     chosen: null,
     ...(perSeat ? { maxBySeat } : {}),
+    ...(controlSeat === undefined ? {} : { controlSeat }),
   });
   const [first, ...later] = seats;
   if (first === undefined) return [];

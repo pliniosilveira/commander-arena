@@ -2331,6 +2331,8 @@ export type Instruction =
       readonly chosen: readonly ObjectId[] | null;
       /** `search.maxAmount` of `statGapToMost` (Scholarship Sponsor, CR 608.2c): the most cards each searching player may find, read for that player as "you"; `search.max` is unread. */
       readonly maxBySeat?: Readonly<Record<number, number>>;
+      /** `search.controlledBy` (CR 110.2a, Yavimaya Dryad): the player the cards found enter the battlefield under the control of, resolved as the search began. */
+      readonly controlSeat?: SeatId;
       /** `search.mayPut` (CR 608.2d): the answer of the searching player to "put that card onto the battlefield?": absent until the card is found, `null` once the search and the reveal have happened and the question is pending (or being asked), the answer after it. */
       readonly put?: boolean | null;
       /**

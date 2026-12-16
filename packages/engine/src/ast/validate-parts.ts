@@ -8522,6 +8522,23 @@ function checkSearch(
       );
     }
   }
+  // CR 110.2a (Yavimaya Dryad): "put it onto the battlefield tapped under target player's control": a player the ability names takes the cards you found in your own library.
+  if (e.controlledBy !== undefined) {
+    checkPlayerSelector(e.controlledBy, `${path}.controlledBy`, scope, out);
+    if (
+      e.player?.kind !== 'you' ||
+      e.byController !== undefined ||
+      e.mayPut !== undefined ||
+      e.zones !== undefined ||
+      e.destinations.some((d) => d?.zone !== 'battlefield')
+    ) {
+      issue(
+        out,
+        `${path}.controlledBy`,
+        'controlledBy is for a search of yours whose destinations are all the battlefield, with no byController, mayPut or zones',
+      );
+    }
+  }
   if (e.destinations.some((d) => d?.zone === 'exile') && e.byController !== true) {
     issue(
       out,

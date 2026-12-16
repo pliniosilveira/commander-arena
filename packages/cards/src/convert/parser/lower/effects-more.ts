@@ -223,6 +223,30 @@ export const SEARCH: Lowering<IrClause, Effects> = {
     if (rest && destinations.length !== 1 && !(xCount && destinations.length === 2)) {
       return failure(clause);
     }
+    // Yavimaya Dryad (CR 110.2a, 115.1): "... onto the battlefield tapped under target player's control": the player is a target of the ability, lowered here so it is numbered after
+    // the cards (which name no target). The cards go onto the battlefield, one, found by you.
+    const controlArg = arg(clause, 'control');
+    let controlledBy: PlayerSelector | undefined;
+    if (controlArg !== undefined) {
+      if (
+        controlArg.kind !== 'noun' ||
+        controlArg.det !== 'target' ||
+        who !== undefined ||
+        zones !== undefined ||
+        max !== 1 ||
+        rest ||
+        destinations.some((d) => d.zone !== 'battlefield')
+      ) {
+        return failure(clause);
+      }
+      const missing = missingFeatures(['selector:searchControlledBy']);
+      if (missing.length > 0) {
+        return { ok: false, needs: missing, at: controlArg.span, rule: controlArg.rule };
+      }
+      const selector = playerSelectorOf(controlArg, ctx);
+      if (!selector.ok) return selector;
+      controlledBy = selector.value;
+    }
     // D-178: the cards that were found are "it" and "that land" for what follows (the engine's `moved`).
     ctx.searched = cards.ref ?? null;
     ctx.didSearch = true;
@@ -244,6 +268,7 @@ export const SEARCH: Lowering<IrClause, Effects> = {
           ...(anyOf ? { anyNumber: true as const } : {}),
           ...(shared ? { sharedLandType: true as const } : {}),
           ...(zones === undefined ? {} : { zones }),
+          ...(controlledBy === undefined ? {} : { controlledBy }),
           destinations,
           reveal: reveal.value,
           shuffle: shuffle.value,
