@@ -42,6 +42,8 @@ const STATIC_CONDITIONS = [
   // Soaring Thought-Thief (CR 404.1, 102.2, 611.3a): "an opponent has eight or more cards in their graveyard", some opponent's graveyard, counted on its own.
   'condition.opponent-cards-in-graveyard',
   'condition.this-tapped',
+  // Tromokratis (CR 506.4): "it's attacking or blocking".
+  'condition.this-attacking-or-blocking',
   // Sanwell, Avenger Ace (CR 506.4, 615.1): "an artifact creature you control is attacking", read where the damage would be dealt.
   'condition.your-permanent-is-attacking',
   'condition.designation',
@@ -699,6 +701,8 @@ export const STATIC_CONDITIONAL_SUFFIX = defineRule<IrStatic>({
     // Federation Fleet deck, group E: "if" in place of "as long as".
     "~ can't be blocked if you control a Spacecraft.",
     '~ has flying if you control an artifact.',
+    // Tromokratis (CR 506.4, 611.3a): "unless" is "as long as" negated.
+    "~ has hexproof unless it's attacking or blocking.",
   ],
   rejects: [
     '~ gets +3/+3 if you control a banana.',
@@ -714,18 +718,34 @@ export const STATIC_CONDITIONAL_SUFFIX = defineRule<IrStatic>({
     'You may cast this card as long as you control a Zombie.',
     'Draw a card as long as you control a Zombie.',
     '~ gets +3/+3 until end of turn as long as you have 30 or more life.',
+    "~ has hexproof unless it's attacking or blocking",
+    '~ has hexproof unless.',
   ],
   parse: (ctx, pos) => {
     const read = sequence(
       choice(ANY_UNIT, CAST_FROM_GRAVEYARD_UNIT),
       // Federation Fleet deck, group E (Geordi La Forge): "~ can't be blocked if you control a Spacecraft." says the same as "as long as" (CR 611.3a).
-      choice(literal(' as long as '), literal(' if ')),
+      // Tromokratis (CR 611.3a): "unless X" is "as long as X is not so".
+      choice(literal(' as long as '), literal(' if '), literal(' unless ')),
       STATIC_CONDITION,
     )(ctx, pos);
     if (!read.ok) return read;
-    const [part, , condition] = read.value;
+    const [part, joiner, read_condition] = read.value;
+    // "unless" is read only for a keyword a permanent has (Tromokratis): the other statements it could follow ("can't block unless", "isn't a creature unless") are rules of their own.
+    if (joiner === ' unless ' && !part.effects.every((e) => e.kind === 'grantKeyword')) {
+      return fail(ctx, pos);
+    }
     const end = PERIOD(ctx, read.pos);
     if (!end.ok) return end;
+    const condition: IrCondition =
+      joiner === ' unless '
+        ? {
+            kind: 'condition',
+            test: { kind: 'not', term: read_condition },
+            span: read_condition.span,
+            rule: 'static.conditional-suffix',
+          }
+        : read_condition;
     const value = build('static.conditional-suffix', pos, end.pos, condition, [part]);
     return value === null ? fail(ctx, pos) : { ok: true, value, pos: end.pos };
   },

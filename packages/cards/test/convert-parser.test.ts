@@ -826,6 +826,7 @@ describe('unmatched abilities', () => {
       'condition.life-total',
       'condition.this-tapped',
       'condition.this-attacking',
+      'condition.this-attacking-or-blocking',
       'condition.attached-to',
       'condition.paired',
       'condition.this-has-counter',

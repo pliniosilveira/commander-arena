@@ -6782,6 +6782,7 @@ export function checkCondition(
       }
       break;
     case 'thisAttackedThisTurn':
+    case 'thisInCombat':
       // CR 702.142a (Boast): no parameters; the permanent the ability belongs to.
       break;
     case 'blockingOrBlockedBy':

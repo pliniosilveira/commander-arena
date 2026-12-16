@@ -99,6 +99,10 @@ const RESTRICTION_WORDS: Readonly<Record<Restriction, { one: string; many: strin
     one: "can't be blocked except by six or more creatures",
     many: "can't be blocked except by six or more creatures",
   },
+  cantBeBlockedUnlessAllDefenderCreaturesBlock: {
+    one: "can't be blocked unless all creatures defending player controls block it",
+    many: "can't be blocked unless all creatures defending player controls block them",
+  },
   cantBeBlockedByMoreThanOne: {
     one: "can't be blocked by more than one creature",
     many: "can't be blocked by more than one creature",

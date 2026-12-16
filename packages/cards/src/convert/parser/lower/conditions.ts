@@ -305,6 +305,11 @@ export function lowerCondition(
       const blocked = missingFeatures(['condition:thisAttackedThisTurn']);
       return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'thisAttackedThisTurn' });
     }
+    case 'thisInCombat': {
+      // CR 506.4 (Tromokratis): the source itself attacking or blocking, read from the combat in progress.
+      const blocked = missingFeatures(['condition:thisInCombat']);
+      return blocked.length > 0 ? failure(c, blocked) : ok({ kind: 'thisInCombat' });
+    }
     case 'coinFlipWon':
     case 'coinFlipLost': {
       // CR 705.2: whether the controller won the coin the text flipped before this condition; one with no flip before it in the text is not one of the text.
@@ -1915,6 +1920,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:yourMainPhase',
   'condition:yourCombatPhase',
   'condition:thisAttackedThisTurn',
+  'condition:thisInCombat',
   'condition:thisDiscardedThisTurn',
   'condition:yourTurn',
   'condition:yourUpkeep',

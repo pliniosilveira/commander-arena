@@ -1363,6 +1363,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'thisDealtCombatDamageToPlayerThisTurn'; readonly itWritten?: true }
     // Agent Frank Horrigan (CR 508.1): "it attacked this turn", the permanent itself was declared as an attacker this turn
     | { readonly kind: 'thisAttackedThisTurn' }
+    // Tromokratis (CR 506.4): "it's attacking or blocking", the permanent itself in the combat in progress
+    | { readonly kind: 'thisInCombat' }
     // D-271 (CR 706.2, 706.3a): "the result is 1", "the result is 4 or more": the die the roll before it in the same text rolled
     | { readonly kind: 'dieResult'; readonly compare: IrComparison }
     // CR 706.2 (Sword of Hours): "the result is greater than the damage dealt": the die the roll before it rolled, against an amount
@@ -2761,6 +2763,8 @@ export type IrRestrictionKind =
   | 'cantBeBlockedExceptByThreeOrMore'
   // "~ can't be blocked except by six or more creatures" (Hexmark Destroyer, CR 509.1b).
   | 'cantBeBlockedExceptBySixOrMore'
+  // "~ can't be blocked unless all creatures defending player controls block it" (Tromokratis, CR 509.1b).
+  | 'cantBeBlockedUnlessAllDefenderCreaturesBlock'
   | 'mustBeBlocked'
   // "~ must be blocked by exactly one creature if able" (Nacatl War-Pride, CR 509.1c): only of `~` itself.
   | 'mustBeBlockedByExactlyOne'

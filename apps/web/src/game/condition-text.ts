@@ -421,6 +421,11 @@ function wordsOf(condition: Condition, negate: boolean, ctx: AmountContext): str
         return `you ${negate ? "haven't" : 'have'} cast ${condition.atLeast} or more ${kinds} spells this turn`;
       }
       return `you ${negate ? "haven't" : 'have'} cast ${condition.atLeast} or more spells this turn`;
+    case 'thisInCombat':
+      // CR 506.4 (Tromokratis).
+      return negate
+        ? "this creature isn't attacking or blocking"
+        : 'this creature is attacking or blocking';
     case 'thisAttackedThisTurn':
       // CR 702.142a (Boast).
       return negate
