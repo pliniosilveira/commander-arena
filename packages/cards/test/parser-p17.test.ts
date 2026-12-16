@@ -75,11 +75,8 @@ describe('keywords without a parameter (CR 702)', () => {
   test.each([
     // D-490: "Partner with [name]" with a capitalised name is read now (`keyword.partner-with`); a line that names no card is not.
     'Partner with another legendary creature',
-    'Partner—Friends forever',
     'Partner—Father & son',
     'Partner—Survivors',
-    'Friends forever',
-    'Doctor’s companion',
     'Persist {1}',
     'Infectious',
   ])('%s is not read (another ability, or not a keyword)', (text) => {

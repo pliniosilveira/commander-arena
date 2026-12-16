@@ -1025,6 +1025,20 @@ export function lowerKeyword(
       rule: 'keyword.partner-character-select',
     };
   }
+  // CR 702.124i, 702.124m: "Partner—Friends forever" and "Doctor's companion": deck-construction lines with no effect in a game.
+  if (ability.name === 'partnerFriendsForever' || ability.name === 'doctorsCompanion') {
+    if (ability.params.length !== 0) return failure(ability);
+    const blocked = gate(ability, ['ability:keyword', `keyword:${ability.name}`]);
+    if (blocked !== null) return blocked;
+    return {
+      ok: true,
+      value: [{ kind: 'keyword', keyword: { kind: ability.name } }],
+      rule:
+        ability.name === 'partnerFriendsForever'
+          ? 'keyword.partner-friends-forever'
+          : 'keyword.doctors-companion',
+    };
+  }
   // CR 100.2a: "A deck can have up to nine cards named ~": a deck-construction line, no effect in a game.
   if (ability.name === 'deckLimit') {
     const [limit] = ability.params;
@@ -2395,6 +2409,8 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:bloodthirst',
   'keyword:partnerWith',
   'keyword:partnerCharacterSelect',
+  'keyword:partnerFriendsForever',
+  'keyword:doctorsCompanion',
   'keyword:deckLimit',
   'keyword:companion',
   'keyword:bushido',

@@ -249,7 +249,7 @@ describe('Partner with (CR 702.124j)', () => {
     'Partner with regna',
     'Partner with Regna, the Redeemer.',
     'Partner with Regna, the Redeemer, flying',
-    'Partner—Friends forever',
+    'Partner—Survivors',
     'Partner with Regna, the Redeemer and Krav, the Unredeemed',
   ])('another wording is dropped, never half read (SYNTHETIC): %s', (text) => {
     const parsed = read(text, 'creature');

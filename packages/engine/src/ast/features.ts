@@ -1319,6 +1319,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'deckLimit',
     'chooseBackground',
     'partnerCharacterSelect',
+    'partnerFriendsForever',
+    'doctorsCompanion',
     // CR 702.139a: Companion functions outside the game: a deck-construction line with no effect in a game.
     'companion',
     // D-200: "~ can be your commander".
@@ -5969,6 +5971,8 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   deckLimit: true,
   chooseBackground: true,
   partnerCharacterSelect: true,
+  partnerFriendsForever: true,
+  doctorsCompanion: true,
   companion: true,
   canBeCommander: true,
   compleated: true,
