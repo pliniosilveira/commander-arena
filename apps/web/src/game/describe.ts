@@ -1308,6 +1308,20 @@ export function describeEvent(
           'CR 508.7',
         );
       }
+      // CR 101.4, 608.2d (Decoy Gambit): "Opponent lets Grizzly Bears return to its owner's hand (Decoy Gambit)." or "Opponent has a card drawn instead (Decoy Gambit)." The choice is public.
+      if (event.purpose === 'returnUnlessDraw') {
+        const creature = asked?.kind === 'chooseOption' ? asked.punisher?.object : undefined;
+        const what = creature === undefined ? 'its creature' : name(creature);
+        return line(
+          'major',
+          event.option === 'draw'
+            ? `${who(event.seat)} ${verb(event.seat, 'have', 'has')} a card drawn instead of returning ${what} (${label(event.source)}).`
+            : `${who(event.seat)} ${verb(event.seat, 'let', 'lets')} ${what} return to its owner's hand (${label(event.source)}).`,
+          event.seat,
+          creature === undefined ? [] : [creature],
+          'CR 608.2d',
+        );
+      }
       // CR 608.2d, 801.5b: "You choose Opponent (Fact or Fiction)." The choice is public: the opponent chosen is the one asked next.
       if (event.purpose === 'chooseOpponent') {
         const seat = Number(/^seat:(\d+)$/.exec(event.option)?.[1]);

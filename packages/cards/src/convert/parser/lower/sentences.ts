@@ -33,7 +33,11 @@ import { noteExiledOwnGraveyards } from './exile-own-graveyards';
 import { type FeatureRef, missingFeatures } from './features';
 import { lowerMayPlayRider } from './flint-riders';
 import { linkImprintExiles } from './maestros-g3';
-import { lowerThatCreatureAttacksMonarch, lowerThatCreatureDies } from './monarch-delayed';
+import {
+  lowerTargetCreatureDies,
+  lowerThatCreatureAttacksMonarch,
+  lowerThatCreatureDies,
+} from './monarch-delayed';
 import { lowerFilter, playerSelectorOf } from './nouns';
 import { lowerThoseRestriction } from './riders-b';
 import type { LowerContext, LowerFailure, LowerResult } from './types';
@@ -301,6 +305,13 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
     // Dihada (CR 608.2c): "for each card put into your graveyard this way" after a reveal whose rest went into the graveyard.
     ctx.lastLookRestMoved = lastLowered?.kind === 'lookAtTop' && lastLowered.movedIsRest === true;
     ctx.lastMovedToExile = lastLowered?.kind === 'moveToZone' && lastLowered.to === 'exile';
+    // `addCounters` moves nothing, so the cards `moved` names stay those the exile before it exiled.
+    ctx.movedAreExiled =
+      lastLowered?.kind === 'exileTop' ||
+      lastLowered?.kind === 'exile' ||
+      (lastLowered?.kind === 'addCounters' && ctx.movedAreExiled);
+    ctx.lastExiledEachLibrary =
+      lastLowered?.kind === 'exileTop' && lastLowered.from?.kind === 'eachPlayer';
     ctx.lastCounteredGroup =
       lastLowered?.kind === 'addCounters' && lastLowered.objects.kind === 'each'
         ? lastLowered.objects
@@ -4005,7 +4016,10 @@ function lowerDoneReflexive(
 /**
  * "Then if ~ has no time counters on it, exile it. When you do, take an extra turn after this one." (Regenerations Restored, CR 603.12, 608.2c, 122.1): the exile is under a condition, and the
  * reflexive ability after it is created when the exile moved the permanent (`ifMoved`, carrying it), so it belongs inside the condition with the exile: nothing is created when the test
- * fails or the permanent was no longer there to exile. It is the last sentence of the text. Null when the sentences are not of this shape; any other reading is refused, never guessed.
+ * fails or the permanent was no longer there to exile. "Then if it has three or more doom counters on it, sacrifice ~. When you do, it deals 6 damage to each creature." (Lavabrink Floodgates,
+ * CR 603.12, 701.21a; ruling: it triggers only if the sacrifice was done while this ability resolved) is the same with a sacrifice: the reflexive ability is created when this resolution
+ * sacrificed a permanent (`ifThisWay` `sacrificed`), and it belongs inside the condition with the sacrifice, so a permanent sacrificed some other way, or the counters put some other way,
+ * never create it. It is the last sentence of the text. Null when the sentences are not of this shape; any other reading is refused, never guessed.
  */
 function lowerConditionalExileReflexive(
   sentence: IrSentence,
@@ -4016,7 +4030,7 @@ function lowerConditionalExileReflexive(
   const next = sentences[i + 1];
   if (next?.reflexive !== true || sentence.condition === undefined) return null;
   const [clause, ...more] = sentence.clauses;
-  if (clause?.verb !== 'exile') return null;
+  if (clause?.verb !== 'exile' && clause?.verb !== 'sacrifice') return null;
   if (
     i + 2 !== sentences.length ||
     more.length > 0 ||
@@ -4035,18 +4049,19 @@ function lowerConditionalExileReflexive(
   ) {
     return refuse(sentence);
   }
+  const sacrifices = clause.verb === 'sacrifice';
   const blocked = missingFeatures([
     'effect:reflexive',
     'effect:conditional',
-    'ability:reflexiveIfMoved',
+    ...(sacrifices ? [] : (['ability:reflexiveIfMoved'] as const)),
   ]);
   if (blocked.length > 0) return { ...refuse(next), needs: blocked };
   const condition = lowerCondition(sentence.condition, false, ctx);
   if (!condition.ok) return condition;
-  const exiled = lowerClauses(sentence.clauses, ctx);
-  if (!exiled.ok) return exiled;
-  const [only, ...rest] = exiled.value;
-  if (only?.kind !== 'exile' || rest.length > 0) return refuse(sentence);
+  const done = lowerClauses(sentence.clauses, ctx);
+  if (!done.ok) return done;
+  const [only, ...rest] = done.value;
+  if (only?.kind !== clause.verb || rest.length > 0) return refuse(sentence);
   const effect = lowerReflexive(next, ctx);
   if (!effect.ok) return effect;
   if (effect.value.kind !== 'reflexive') return refuse(next);
@@ -4058,7 +4073,12 @@ function lowerConditionalExileReflexive(
         condition: condition.value,
         effect: {
           kind: 'sequence',
-          effects: [only, { ...effect.value, ifMoved: true, carriesMoved: true }],
+          effects: [
+            only,
+            sacrifices
+              ? { ...effect.value, ifThisWay: 'sacrificed' }
+              : { ...effect.value, ifMoved: true, carriesMoved: true },
+          ],
         },
       },
     ],
@@ -5786,12 +5806,18 @@ function lowerStep(
     if (step === 'combatDamageThatCreatureTurn') {
       return lowerCombatDamageThatCreatureTurn(sentence, i, steps, ctx);
     }
-    if (step === 'thatCreatureAttacksMonarchTurn' || step === 'thatCreatureDiesTurn') {
+    if (
+      step === 'thatCreatureAttacksMonarchTurn' ||
+      step === 'thatCreatureDiesTurn' ||
+      step === 'targetCreatureDiesTurn'
+    ) {
       const deps = { lowerClauses, refuse, oneEffect };
       const delayedEffect =
         step === 'thatCreatureDiesTurn'
           ? lowerThatCreatureDies(sentence, ctx, deps)
-          : lowerThatCreatureAttacksMonarch(sentence, ctx, deps);
+          : step === 'targetCreatureDiesTurn'
+            ? lowerTargetCreatureDies(sentence, ctx, deps)
+            : lowerThatCreatureAttacksMonarch(sentence, ctx, deps);
       if ('failed' in delayedEffect) return stop(delayedEffect.failed);
       steps.push({ effects: [delayedEffect.effect], replaceable: false });
       return { last: i };

@@ -31,6 +31,27 @@ const entersDuring = (
   ...extra,
 });
 
+/**
+ * "{2}: Put a +1/+1 counter on this creature, then you may reselect which player this creature is attacking. Only the player this creature is attacking may activate this ability and
+ * only during the declare attackers step." (CR 508.7, 602.2, 506.3): the activator is the player attacked, so "you" is that player.
+ */
+const redirectAbility: Ability = {
+  kind: 'activated',
+  cost: [{ kind: 'mana', symbols: ['2'] }],
+  effect: {
+    kind: 'sequence',
+    effects: [
+      { kind: 'addCounters', objects: THIS, counter: '+1/+1', count: 1 },
+      {
+        kind: 'may',
+        effect: { kind: 'reselectAttack', objects: THIS, playersOnly: true },
+      },
+    ],
+  },
+  activateOnlyIf: { kind: 'duringStep', step: 'declareAttackers' },
+  activator: 'attackedPlayer',
+};
+
 export const SYNTHETIC_RESELECT_LIST: readonly CardDefinition[] = [
   // "Flash. When this artifact enters during the declare attackers step, you may reselect which player or permanent target attacking creature
   // is attacking. {T}: Add {U}."
@@ -65,5 +86,19 @@ export const SYNTHETIC_RESELECT_LIST: readonly CardDefinition[] = [
       flash,
       entersDuring('beginningOfCombat', { kind: 'draw', player: { kind: 'you' }, count: 1 }),
     ],
+  }),
+  // The ability of Capricopian, on a 1/1 (no X counters), to test who may activate it and whom it may be pointed at.
+  singleFace({
+    name: 'SYNTHETIC Redirecting Hydra',
+    manaCost: ['G'],
+    types: ['creature'],
+    subtypes: ['Hydra'],
+    colors: ['G'],
+    colorIdentity: ['G'],
+    power: 1,
+    toughness: 1,
+    oracleText:
+      '{2}: Put a +1/+1 counter on this creature, then you may reselect which player this creature is attacking. Only the player this creature is attacking may activate this ability and only during the declare attackers step.',
+    abilities: [redirectAbility],
   }),
 ];

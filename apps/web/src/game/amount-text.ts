@@ -389,6 +389,8 @@ export function amountPhrase(amount: Amount, ctx: AmountContext = {}): string {
     }
     case 'timesKicked':
       return 'the number of times it was kicked';
+    case 'timesMutated':
+      return 'the number of times it has mutated';
     case 'manaSpent':
       // D-183 (CR 601.2h): the mana spent to cast the spell, in all or from sources of a card type.
       // D-646 (CR 601.2h, 113.7a): "the amount of mana spent to cast that spell", the spell a cast trigger names.

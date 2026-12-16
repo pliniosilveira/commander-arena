@@ -31,6 +31,10 @@ export function optionPrompt(
   }
   // CR 701.30b: "clash with an opponent".
   if (d.purpose === 'clashOpponent') return `Choose an opponent to clash with (${d.sourceName}).`;
+  // CR 101.4, 608.2d (Decoy Gambit): the opponent whose creature a spell would return chooses to have its controller draw a card instead (the dialog names the creature).
+  if (d.purpose === 'returnUnlessDraw') {
+    return `Choose for ${d.sourceName}: have its controller draw a card, or return your creature to its owner's hand.`;
+  }
   // CR 608.2d, 801.5b: "an opponent separates / chooses / copies ...": the controller chooses which opponent.
   if (d.purpose === 'chooseOpponent') return `Choose an opponent (${d.sourceName}).`;
   // CR 800.4g: a player who has left the game had a choice to make; the controller chooses who makes it instead.

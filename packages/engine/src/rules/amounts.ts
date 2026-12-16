@@ -39,6 +39,7 @@ import {
   type SelectContext,
 } from './select';
 import { objectOrLki } from './source-info';
+import { timesMutatedOf } from './times-mutated';
 import { objectOption, seatOption } from './vote-options';
 
 export { devotionBonusOf, devotionCostOf, devotionOf, devotionSymbols } from './devotion';
@@ -84,6 +85,7 @@ type StateAmount = Extract<
       | 'cardsToGraveyardThisTurn'
       | 'sacrificedAsCost'
       | 'casualtyPaid'
+      | 'conspirePaid'
       | 'tappedAsCostPower'
       | 'countersRemovedAsCost'
       | 'exiledAsCost'
@@ -173,6 +175,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'cardsToGraveyardThisTurn' ||
     amount.kind === 'sacrificedAsCost' ||
     amount.kind === 'casualtyPaid' ||
+    amount.kind === 'conspirePaid' ||
     amount.kind === 'tappedAsCostPower' ||
     amount.kind === 'countersRemovedAsCost' ||
     amount.kind === 'exiledAsCost' ||
@@ -696,6 +699,10 @@ export function amountOf(
     const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
     return source === null ? 0 : (source.stack?.squads ?? source.squads ?? 0);
   }
+  // CR 702.140c, 730.2: "the number of times this creature has mutated": the source's own components beyond the first, or what its last-known information says.
+  if (amount.kind === 'timesMutated') {
+    return timesMutatedOf(ctx.source === null ? null : objectOrLki(state, ctx.source));
+  }
   // D-183: "the amount of mana spent to cast it": the spell that is the source (a `castSpell` trigger with `self`), as it is or as it last was.
   if (amount.kind === 'manaSpent') {
     // D-217 (CR 113.7a): "the amount of mana spent to cast that spell": the spell the ability targeted, as it last was once countered.
@@ -1115,6 +1122,11 @@ export function stateAmountOf(
       // CR 702.153a, 702.153b (Casualty): the creatures sacrificed for the casualty of the spell that is the source, read from the spell or, once it has left the stack, from its last-known information (CR 113.7a).
       const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
       return source?.stack?.casualty ?? 0;
+    }
+    case 'conspirePaid': {
+      // CR 702.78a, 702.78b (Conspire): the conspire costs paid for the spell that is the source (one for each instance), read from the spell or, once it has left the stack, from its last-known information (CR 113.7a).
+      const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+      return source?.stack?.conspired ?? 0;
     }
     case 'exiledAsCost': {
       const source = ctx.source === null ? null : objectOrLki(state, ctx.source);

@@ -29,6 +29,7 @@ const OWNERS = new Set([
   'rules/melded.ts',
   'rules/copiable.ts',
   'rules/mutate.ts',
+  'rules/times-mutated.ts',
   'rules/stack.ts',
   'rules/zones.ts',
   'rules/turn-face-down.ts',

@@ -12,7 +12,7 @@ import type { GameEvent } from '../state/events';
 import { getSeat } from '../state/ops';
 import type { ChosenTarget, GameState, Instruction, ResolutionContext } from '../state/types';
 import { derive } from './derive';
-import { moveInstructions } from './effect-support';
+import { amountOf, moveInstructions } from './effect-support';
 import { manaValueOfCost } from './mana-value';
 import { apnapOrder, matchesFilter, resolvePlayers, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
@@ -33,7 +33,10 @@ export function runExileUntilFound(
     const rest: ObjectId[] = [];
     // CR 202.3, 701.13 (Tasha's Hideous Laughter): the mana value of the cards this player has exiled so far, for `totalManaValue`.
     let total = 0;
-    for (;;) {
+    // CR 701.13, 107.3c (Auspicious Starrix): "until you exile X permanent cards": the cards the filter matched so far, and how many are wanted (read once, as the effect runs).
+    let matched = 0;
+    const wanted = effect.count === undefined ? undefined : amountOf(next, effect.count, ctx, []);
+    while (wanted === undefined || matched < wanted) {
       const top = getSeat(next, seat).library[0];
       const card = top === undefined ? undefined : next.objects[top];
       if (top === undefined || card === undefined) break;
@@ -57,7 +60,9 @@ export function runExileUntilFound(
       if (moved.newObject !== null) exiled.push(moved.newObject);
       if (match) {
         found.push(...(moved.newObject === null ? [] : [moved.newObject]));
-        break;
+        matched += 1;
+        if (wanted === undefined) break;
+        continue;
       }
       rest.push(...(moved.newObject === null ? [] : [moved.newObject]));
     }

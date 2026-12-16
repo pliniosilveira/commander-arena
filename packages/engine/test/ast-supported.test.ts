@@ -105,6 +105,7 @@ const EXECUTABLE_KEYWORDS = [
   'delve', // scenario-xx-pay-options
   'cascade', // scenario-xx-cascade
   'casualty', // convert-grammar-engine-maestros-g1
+  'conspire', // convert-grammar-engine-arcane-g11
   'demonstrate', // scenario-xx-prismari-g3-demonstrate (D-665)
   'retrace', // scenario-xx-prismari-g3-retrace (D-667)
   'jumpStart', // scenario-xx-jump-start
@@ -277,6 +278,7 @@ const KEYWORD_SAMPLES: Record<string, Keyword> = {
   delve: { kind: 'delve' },
   cascade: { kind: 'cascade' },
   casualty: { kind: 'casualty', count: 2 },
+  conspire: { kind: 'conspire' },
   demonstrate: { kind: 'demonstrate' },
   retrace: { kind: 'retrace' },
   jumpStart: { kind: 'jumpStart' },

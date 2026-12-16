@@ -39,6 +39,7 @@ import {
   EXILE_INSTEAD_RETURN_PAIR_JOINS,
   EXILE_INSTEAD_RETURN_SPELL,
 } from './segment-exile-instead-return';
+import { EXILE_UNTIL_COUNT_PAIR_JOINS } from './segment-exile-until-count';
 import { FORETELL_TRIPLE_JOINS } from './segment-foretell';
 import {
   PEACE_OFFERING_PAIR_JOINS,
@@ -138,6 +139,8 @@ const DELAYED_UPKEEP_PAY_LEAD =
 const MODAL_HEADER =
   /^(?:choose\b|tiered(?:\n|$)|spree(?:\n|$)|you may choose two\. each mode must target a different player\.(?:\n|$))/i;
 const REPLACEMENT_ENTERS = /^(?:as )?~ enters\b/i;
+/** "As ~ becomes attached to a creature, choose a color." (Sanctuary Blade, CR 701.3): a choice of the Equipment as an effect attaches it. */
+const REPLACEMENT_BECOMES_ATTACHED = /^as ~ becomes attached to\b/i;
 /** "As ~ is turned face up, put five +1/+1 counters on it." (CR 701.40b, 708.8; Hooded Hydra): a replacement effect of the permanent as it is turned face up. */
 const REPLACEMENT_TURNED_UP = /^as ~ is turned face up,/i;
 /** "As ~ transforms into ~, it becomes a copy of a creature card exiled with it, except ..." (Ludevic, Necrogenius, CR 701.27, 712.18): the replacement effect of a permanent as it transforms. */
@@ -1225,6 +1228,13 @@ const DEALS_DAMAGE_TO_EACH_OF_THOSE = /^~ deals (?:x|\d+) damage to each of thos
 const CHOOSE_TARGET_PER_KICK =
   /^choose any target, then choose another target for each time ~ was kicked\.$/i;
 const DEALS_DAMAGE_TO_EACH_OF_THEM = /^~ deals (?:x|\d+) damage to each of them\.$/i;
+/**
+ * "Choose target creature, then choose another target creature for each time ~ was kicked. Put X +1/+1 counters on each of them." (Strength of the Tajuru, CR 702.33c, 601.2b-c, 122.6):
+ * the counters go on the creatures the first sentence declares (`effect.choose-kick-creature-targets-put-counters`).
+ */
+const CHOOSE_CREATURE_PER_KICK =
+  /^choose target creature, then choose another target creature for each time ~ was kicked\.$/i;
+const PUT_COUNTERS_ON_EACH_OF_THEM = /^put (?:x|a|an|\w+) [^.,]* counters? on each of them\.$/i;
 const THEN_IF_CHOSEN_STILL_SEARCH =
   /^then if one or more of the chosen permanents are still on the battlefield, you search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle\.$/i;
 
@@ -2832,6 +2842,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, FOR_EACH_OPPONENT_CHOOSE_TARGET) && said(b, DEALS_DAMAGE_TO_EACH_OF_THOSE)) ||
         // Comet Storm (CR 702.33c, 601.2b-c): "Choose any target, then choose another target for each time ~ was kicked. ~ deals X damage to each of them."
         (said(a, CHOOSE_TARGET_PER_KICK) && said(b, DEALS_DAMAGE_TO_EACH_OF_THEM)) ||
+        // Strength of the Tajuru (CR 702.33c, 601.2b-c, 122.6): "Choose target creature, then choose another target creature for each time ~ was kicked. Put X +1/+1 counters on each of them."
+        (said(a, CHOOSE_CREATURE_PER_KICK) && said(b, PUT_COUNTERS_ON_EACH_OF_THEM)) ||
         (said(a, CREATE_AURA_TOKEN) && said(b, TOKEN_HAS_ENCHANT)) ||
         (said(a, LOOK_AT_TOP_CARD) && said(b, IF_ITS_CARD_MAY_TAKE)) ||
         (said(a, LOOK_AT_TOP_CARD) && said(b, YOU_MAY_EXILE_IT_FACE_DOWN)) ||
@@ -2871,6 +2883,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...PREVENT_REFLECT_PAIR_JOINS,
           ...EXILE_INSTEAD_RETURN_PAIR_JOINS,
           ...SUSPEND_GRANT_PAIR_JOINS,
+          ...EXILE_UNTIL_COUNT_PAIR_JOINS,
           ...SECRET_NUMBERS_PAIR_JOINS,
           ...REVEAL_UNTIL_PAIR_JOINS,
           ...AURA_TOKENS_EACH_PAIR_JOINS,
@@ -3465,7 +3478,7 @@ function activatedSkeleton(
   const all = splitSentences(text, colon + 1, text.length);
   // "Activate only ..." (CR 602.5) and "This ability costs {4} less to activate if ..." (stage P30, CR 601.2f) follow the effect.
   const firstRestriction = all.findIndex((s) =>
-    /^(?:activate\b|this ability costs\b|only your opponents may activate\b|x can['’]t be 0\.)/i.test(
+    /^(?:activate\b|this ability costs\b|only your opponents may activate\b|only the player ~ is attacking may activate\b|x can['’]t be 0\.)/i.test(
       text.slice(s.start),
     ),
   );
@@ -3680,6 +3693,7 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
 
   if (
     REPLACEMENT_ENTERS.test(text) ||
+    REPLACEMENT_BECOMES_ATTACHED.test(text) ||
     REPLACEMENT_TURNED_UP.test(text) ||
     REPLACEMENT_TRANSFORMS.test(text) ||
     REPLACEMENT_ENTER_AS_COPY.test(text) ||

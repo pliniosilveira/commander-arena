@@ -32,6 +32,7 @@ import { STATIC_CAST_FROM_HAND_FREE, STATIC_CAST_ONCE_EACH_TURN } from './cast-o
 import { CAST_ONLY_DURING_STATIC_RULES } from './cast-only-during';
 import { CASUALTY_SPELL_GRANT_STATIC_RULES } from './casualty-spell-grant';
 import { CONDITIONAL_STATIC_RULES } from './conditional';
+import { CONSPIRE_SPELL_GRANT_STATIC_RULES } from './conspire-spell-grant';
 import { COST_STATIC_RULES } from './cost';
 import { COST_REMOVE_COUNTERS_STATIC_RULES } from './cost-remove-counters';
 import { CREW_BONUS_STATIC_RULES } from './crew-bonus';
@@ -329,6 +330,8 @@ export const STATIC_RULES = [
   ...TREASURE_SPELL_GRANT_STATIC_RULES,
   // Maestros Massacre deck (Anhelo, the Painter): "The first instant or sorcery spell you cast each turn has casualty 2."
   ...CASUALTY_SPELL_GRANT_STATIC_RULES,
+  // Arcane Maelstrom deck (Wort, the Raidmother): "Each red or green instant or sorcery spell you cast has conspire."
+  ...CONSPIRE_SPELL_GRANT_STATIC_RULES,
   // Issue 133 (the Sliver Swarm deck, group B): the legend rule that does not apply, a chosen type for groups, Encore for the cards of a graveyard.
   ...SLIVER_LORDS_STATIC_RULES,
   // Everyone's Invited deck (issue 142), group 1: "Creatures you control are the chosen type in addition to their other types."

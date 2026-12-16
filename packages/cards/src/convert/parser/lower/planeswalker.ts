@@ -198,7 +198,14 @@ const DEAL_DAMAGE_FROM_EACH: Lowering<IrClause, Effects> = {
       if (!eachGroup.ok) return eachGroup;
       const victim = objectSelectorOf(to, ctx);
       if (!victim.ok) return victim;
-      if (eachGroup.value.kind !== 'each' || victim.value.kind !== 'target') {
+      // Ravenous Gigantotherium (CR 120.3, 608.2b): "Each of those creatures deals damage equal to its power to this creature": the targets of an earlier instruction deal it, to the
+      // permanent with the ability.
+      const ofTargets = eachGroup.value.kind === 'target' && victim.value.kind === 'this';
+      if (ofTargets) {
+        const blockedTargets = missingFeatures(['ability:dealDamageFromTargets']);
+        if (blockedTargets.length > 0) return failure(clause, blockedTargets);
+      }
+      if (!ofTargets && (eachGroup.value.kind !== 'each' || victim.value.kind !== 'target')) {
         return failure(clause);
       }
       return {
