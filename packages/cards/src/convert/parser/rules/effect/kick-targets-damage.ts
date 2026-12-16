@@ -47,6 +47,7 @@ export const EFFECT_CHOOSE_KICK_TARGETS_DEAL_DAMAGE = defineRule<Clauses>({
       kind: 'noun',
       det: 'target',
       filter: { anyTarget: true, raw: 'any target' },
+      upTo: false,
       plural: true,
       other: false,
       countKicks: true,

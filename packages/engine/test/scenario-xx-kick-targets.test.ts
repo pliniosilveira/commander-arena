@@ -12,7 +12,7 @@ import {
   syntheticCard,
   validateCard,
 } from '../src/index';
-import { scenario } from '../src/testing/index';
+import { scenario, type TargetRef } from '../src/testing/index';
 import { chooseXDecision, targetsDecision } from './pending-helpers';
 
 const STORM = 'SYNTHETIC Kicked Storm'; // {X}{R}{R} instant, Multikicker {1}: X damage to each of one target and one more for each kick
@@ -148,7 +148,7 @@ describe('the order of the cast: the kicks, then X, then one target and one more
     const t = targetsDecision(g);
     expect(t.specs[0]).toMatchObject({ specId: 't1', min: 3, max: 3 });
     // Fewer, more, and the same target twice are refused (CR 115.3).
-    for (const answer of [
+    const wrong: TargetRef[][] = [
       [{ player: 1 }, { player: 2 }],
       [
         { player: 1 },
@@ -156,7 +156,8 @@ describe('the order of the cast: the kicks, then X, then one target and one more
         { name: BEARS, zone: 'battlefield' },
         { name: SPIDER, zone: 'battlefield' },
       ],
-    ]) {
+    ];
+    for (const answer of wrong) {
       expect(() => g.act(0).chooseTargets(...answer)).toThrow();
     }
     expect(() => g.act(0).chooseTargets({ player: 1 }, { player: 1 }, { player: 2 })).toThrow();
