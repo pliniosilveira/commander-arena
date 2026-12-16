@@ -91,6 +91,18 @@ function chooseToFind(view: GameView, d: ChooseCardsDecision): Action {
     return o === undefined ? null : basicLandColor(o);
   };
   if (d.shareLandType !== undefined) return chooseSharedLandType(d, d.shareLandType, owned);
+  // CR 608.2g (Sunforger): "cast that card without paying its mana cost": the card found is cast, so the one worth the most (the highest mana value; the first listed on a tie).
+  if (d.castFound === true) {
+    const worth = (id: ObjectId): number => {
+      const o = cards.get(id);
+      return o === undefined ? 0 : manaValueOf(o);
+    };
+    const best = d.legal.reduce<ObjectId | undefined>(
+      (top, id) => (top === undefined || worth(id) > worth(top) ? id : top),
+      undefined,
+    );
+    return { kind: 'chooseCards', objects: best === undefined ? [] : [best] };
+  }
   const remaining = [...d.legal];
   const found: ObjectId[] = [];
   const want = Math.min(d.max, remaining.length);

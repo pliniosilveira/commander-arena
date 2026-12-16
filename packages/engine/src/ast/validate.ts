@@ -3220,6 +3220,7 @@ function checkActivationCosts(
     const needsBattlefield =
       kind === 'tap' ||
       kind === 'untap' ||
+      kind === 'unattachThis' ||
       kind === 'removeCounters' ||
       kind === 'loyalty' ||
       kind === 'putCounters' ||

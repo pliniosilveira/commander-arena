@@ -186,7 +186,9 @@ export const SEARCH: Lowering<IrClause, Effects> = {
         place.zone !== 'battlefield' &&
         place.zone !== 'hand' &&
         place.zone !== 'graveyard' &&
-        place.zone !== 'library'
+        place.zone !== 'library' &&
+        // Sunforger (CR 608.2g, 118.9): "cast that card without paying its mana cost".
+        place.zone !== 'cast'
       ) {
         const needs = missingFeatures([`searchDestination:${place.zone}`]);
         return { ok: false, needs, at: place.span, rule: place.rule };
@@ -260,4 +262,5 @@ export const SEARCH_NEEDS = [
   'searchDestination:library',
   'searchDestination:libraryNth',
   'searchDestination:exile',
+  'searchDestination:cast',
 ] as const;

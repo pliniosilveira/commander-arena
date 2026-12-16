@@ -179,6 +179,9 @@ export function activationCostPart(cost: Cost, self = 'permanent'): string {
       return '{T}';
     case 'untap':
       return '{Q}';
+    case 'unattachThis':
+      // CR 701.3d, 118.3 (Sunforger): the permanent with the ability becomes unattached as part of the cost.
+      return `Unattach this ${self}`;
     case 'exert':
       // CR 701.43a (issue 144): the permanent with the ability is exerted as part of the cost.
       return `Exert this ${self}`;

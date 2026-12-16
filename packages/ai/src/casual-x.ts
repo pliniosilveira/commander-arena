@@ -206,7 +206,10 @@ function onOffer(d: ChooseXDecision, value: number): number {
  */
 function chooseKicksAnswer(view: GameView, d: ChooseXDecision): Action {
   const life = (d.cost ?? []).reduce((sum, c) => sum + fixedLifeOf(c), 0);
-  let want = d.max;
+  // A spell with an {X} of its own is asked the kicks before X (CR 601.2b): it pays for half of the most it could (rounded down) and leaves the rest of its mana for X, as for Replicate
+  // (Comet Storm: every kick is another target, and X is the damage each of them takes).
+  const source = findObject(view, d.source);
+  let want = source !== undefined && hasXInCost(source) ? Math.floor(d.max / 2) : d.max;
   if (life > 0) {
     const spare = Math.max(0, ownLife(view) - PAY_LIFE_ABOVE - 1);
     want = Math.min(want, Math.floor(spare / life));
@@ -249,6 +252,8 @@ export function chooseXDamageTarget(view: GameView, d: TargetsDecision): ChosenT
   if (source?.x === undefined || !DAMAGE_X.test(source.oracleText)) return null;
   const [slot] = d.specs;
   if (slot === undefined || d.specs.length !== 1) return null;
+  // CR 601.2c (Comet Storm: "another target for each time this spell was kicked"): a slot that needs several targets is filled by the general choice, which takes the best-scored ones; a single aim is not an answer.
+  if (slot.min > 1) return null;
   const face = slot.legal.find((t) => t.kind === 'player' && t.seat !== view.viewer);
   if (face !== undefined && source.x >= opponentLife(view)) return [face];
   const legalCreatures = new Set(slot.legal.flatMap((t) => (t.kind === 'object' ? [t.id] : [])));

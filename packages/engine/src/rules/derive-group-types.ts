@@ -11,7 +11,7 @@
  */
 
 import type { Ability, Condition, ObjectFilter, StaticEffect, StaticSubject } from '../ast/types';
-import type { CardType, Color } from '../characteristics';
+import type { CardType, Color, Supertype } from '../characteristics';
 import { isNonCreatureSubtype, type Subtype } from '../characteristics';
 import { CREATURE_TYPES } from '../data/creature-types';
 import type { ObjectId } from '../ids';
@@ -34,6 +34,8 @@ interface NamedTypes {
   readonly types: readonly CardType[];
   /** "In addition to its other types" (CR 205.1b); false replaces the card types and the creature types (D-145, CR 205.1a). */
   readonly additive: boolean;
+  /** "Enchanted creature is legendary" (On Serra's Wings, CR 205.4a, 613.1d): supertypes added to the object's own. Left out: none. */
+  readonly supertypes?: readonly Supertype[];
 }
 interface NamedColors {
   readonly kind: 'colors';
@@ -289,6 +291,7 @@ function scan(state: GameState): Index {
             subtypes: s.subtypes ?? [],
             types: s.types ?? [],
             additive: s.additive === true,
+            ...(s.supertypes === undefined ? {} : { supertypes: s.supertypes }),
           },
           ...condition,
         });
@@ -671,6 +674,7 @@ export function groupTypeEffects(
           ...(src.what.additive ? { additive: true as const } : {}),
           ...(src.what.subtypes.length === 0 ? {} : { subtypes: src.what.subtypes }),
           ...(src.what.types.length === 0 ? {} : { types: src.what.types }),
+          ...(src.what.supertypes === undefined ? {} : { supertypes: src.what.supertypes }),
         },
       });
       continue;

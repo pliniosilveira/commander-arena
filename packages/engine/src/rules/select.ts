@@ -1249,6 +1249,9 @@ export function targetBounds(spec: TargetSpec): { min: number; max: number } {
   // D-386: "X target creature cards": as many as the announced X, which is 0 until it is (a spell is castable with X = 0, so the slot is no obstacle to
   // casting it); `targetChoiceSpecs` fixes the number once X is known.
   if (spec.countX === true) return { min: 0, max: Number.MAX_SAFE_INTEGER };
+  // CR 702.33c, 601.2c (Comet Storm): one target and one more for each kick; a spell is castable unkicked, so the slot needs one for the cast to be possible, and
+  // `targetChoiceSpecs` fixes the number once the kicks are announced.
+  if (spec.countKicks === true) return { min: 1, max: Number.MAX_SAFE_INTEGER };
   // CR 107.3c, 602.2b (Endurance Bobblehead): "up to X target creatures, where X is the number of ...": none at least; the number is fixed as an ability is activated or put on the stack,
   // when `upToAmount` is written as the bounds the slot has this time.
   if (spec.upToAmount !== undefined) return { min: 0, max: Number.MAX_SAFE_INTEGER };

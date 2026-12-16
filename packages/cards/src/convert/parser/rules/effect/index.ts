@@ -281,6 +281,7 @@ import { KEEP_DESTROY_REST_EFFECT_RULES } from './keep-destroy-rest';
 import { KEEPS_UP_TO_EFFECT_RULES } from './keeps-up-to';
 import { KEFKA_EFFECT_RULES } from './kefka';
 import { KENRITH_EFFECT_RULES } from './kenrith';
+import { KICK_TARGETS_DAMAGE_EFFECT_RULES } from './kick-targets-damage';
 import { KIMAHRI_EFFECT_RULES } from './kimahri';
 import { KORVOLD_EFFECT_RULES } from './korvold';
 import { LAND_CREATURE_ABILITY_EFFECT_RULES } from './land-creature-ability';
@@ -2386,6 +2387,8 @@ export const EFFECT_RULES = [
   ...CONTROLLERS_MAY_EXILE_EFFECT_RULES,
   // Shellshock: "For each opponent, choose up to one target creature that player controls. ~ deals X damage to each of those creatures."
   ...CHOOSE_PER_OPPONENT_DAMAGE_EFFECT_RULES,
+  // Comet Storm: "Choose any target, then choose another target for each time ~ was kicked. ~ deals X damage to each of them."
+  ...KICK_TARGETS_DAMAGE_EFFECT_RULES,
   ...COUNTER_BLITZ_C_EFFECT_RULES,
   ...COUNTER_BLITZ_E_EFFECT_RULES,
   ...SEARCH_INSTEAD_EVIDENCE_EFFECT_RULES,

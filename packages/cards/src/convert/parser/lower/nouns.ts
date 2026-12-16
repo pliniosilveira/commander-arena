@@ -178,6 +178,8 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:countX',
   // Crackle with Power: "each of up to X targets" in a spell, any target (`TargetSpec.countX` with `min` 0 and `anyTarget`).
   'selector:countXAnyTarget',
+  // Comet Storm: "choose any target, then choose another target for each time ~ was kicked" (`TargetSpec.countKicks`).
+  'selector:countKicks',
   'selector:greatest',
   'selector:least',
   'selector:chooseDealtCombatDamageToYou',
@@ -1313,6 +1315,25 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
       return failure(noun, []);
     }
   }
+  // Comet Storm (CR 702.33c, 601.2b-c): "choose any target, then choose another target for each time ~ was kicked" is the engine's `countKicks` of any target, in a spell's own text
+  // (the kicks of an ability are not announced for it). Nothing else about the noun may set a count.
+  if (
+    noun.countKicks === true &&
+    (ctx.owner !== 'spell' ||
+      ctx.triggeredBody ||
+      noun.det !== 'target' ||
+      noun.filter.anyTarget !== true ||
+      noun.count !== undefined ||
+      noun.upTo === true ||
+      noun.minTargets !== undefined ||
+      anyNumberTarget ||
+      noun.perOpponent === true ||
+      noun.otherTarget === true ||
+      noun.chosenByOpponent === true ||
+      noun.upToThatMany === true)
+  ) {
+    return failure(noun, []);
+  }
   if (!ctx.targets.some((t) => t.id === id)) {
     let spec: TargetSpec;
     if (noun.filter.anyTarget === true) {
@@ -1337,6 +1358,10 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         if (defined !== null) defined.used = true;
         anyUpToAmount = lowered.value;
       }
+      if (noun.countKicks === true) {
+        const blocked = missingFeatures(['selector:countKicks']);
+        if (blocked.length > 0) return failure(noun, blocked);
+      }
       if (eachOfUpToX) {
         const blocked = missingFeatures(['selector:countX', 'selector:countXAnyTarget']);
         if (blocked.length > 0) return failure(noun, blocked);
@@ -1352,11 +1377,13 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
             ? {}
             : { excluding: { subtypes: noun.filter.notSubtypes } }),
         },
-        ...(eachOfUpToX
-          ? { countX: true as const, min: 0 }
-          : anyUpToAmount === undefined
-            ? boundsOf(noun)
-            : { upToAmount: anyUpToAmount }),
+        ...(noun.countKicks === true
+          ? { countKicks: true as const }
+          : eachOfUpToX
+            ? { countX: true as const, min: 0 }
+            : anyUpToAmount === undefined
+              ? boundsOf(noun)
+              : { upToAmount: anyUpToAmount }),
         ...(differentFrom === undefined ? {} : { differentFrom }),
         ...(noun.chosenByOpponent === true ? { chosenBy: 'opponent' as const } : {}),
       };

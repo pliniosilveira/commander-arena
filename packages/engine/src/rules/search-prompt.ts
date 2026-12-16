@@ -59,6 +59,18 @@ function orList(items: readonly string[]): string {
  */
 export function describeFilter(f: ObjectFilter): string {
   const members = f.anyOf;
+  // "a red or white instant card" (CR 105.1): members that only name a color are said before the card words.
+  const colorMembers =
+    members !== undefined &&
+    members.length >= 2 &&
+    members.every((m) => Object.keys(m).every((k) => k === 'colors' || k === 'raw')) &&
+    members.every((m) => m.colors?.length === 1);
+  if (colorMembers) {
+    const colors = members.map((m) => COLOR_NAMES[(m.colors ?? [])[0] as Color]);
+    const { anyOf: _members, ...rest } = f;
+    void _members;
+    return [orList(colors), describeFilter(rest)].filter((w) => w !== '').join(' ');
+  }
   const permanent =
     members !== undefined &&
     members.length === PERMANENT_TYPES.length &&
@@ -81,6 +93,8 @@ function whereWords(d: SearchEffect['destinations'][number]): string {
       return 'on top of your library';
     case 'exile':
       return 'is exiled';
+    case 'cast':
+      return 'is cast without paying its mana cost';
     default: {
       const unreachable: never = d.zone;
       return unreachable;
@@ -110,6 +124,16 @@ function clause(
 /** The prompt of a search decision. */
 export function describeSearch(search: SearchEffect): string {
   const what = describeFilter(search.filter);
+  // CR 608.2g, 118.9 (Sunforger): the one card found is cast, not put anywhere.
+  if (search.destinations[0]?.zone === 'cast') {
+    const value = search.filter.manaValue;
+    const limit =
+      value === undefined || (value.cmp !== 'atMost' && value.cmp !== 'atLeast')
+        ? ''
+        : ` with mana value ${value.value} or ${value.cmp === 'atMost' ? 'less' : 'greater'}`;
+    const shuffle = search.shuffle ? ' Then your library is shuffled.' : '';
+    return `Choose up to one ${what === '' ? '' : `${what} `}card${limit}; cast it without paying its mana cost.${shuffle}`;
+  }
   const sharing = search.sharedLandType === true ? ' that share a land type' : '';
   const named = search.filter.named === undefined ? '' : ` named ${search.filter.named}`;
   if (search.totalManaValue !== undefined) {

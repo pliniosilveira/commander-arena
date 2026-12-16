@@ -635,7 +635,7 @@ export type Amount =
    */
   | { readonly kind: 'statGapToMost'; readonly stat: PlayerStat }
   /**
-   * "The number of opponents you have" (CR 102.2, 102.3): the opponents of the controller still in the game, now. Not for a static ability's power or toughness.
+   * "The number of opponents you have" (CR 102.2, 102.3): the opponents of the controller still in the game, now. A static ability's +N/+N reads it as `StaticPtAmount` of that name.
    */
   | { readonly kind: 'opponentCount' }
   /**
@@ -1195,6 +1195,12 @@ export type StaticPtAmount =
    * in the game, have between them, times `factor` (a whole number, not 0; 1 when left out), read each time the characteristics are worked out so it follows each change. Plain (+N/+N) only.
    */
   | { readonly kind: 'opponentsPoisonCounters'; readonly factor?: number }
+  /**
+   * "Equipped creature gets +1/+0 for each opponent you have" (Blazing Sunsteel; CR 102.2, 102.3, 613.4c, 611.3a): the opponents of the controller of the ability still in the game (one who has
+   * left the game is not counted), times `factor` (a whole number, not 0; 1 when left out), read each time the characteristics are worked out so it follows each player who leaves. Plain
+   * (+N/+N) only. The same count as the `Amount` of that name.
+   */
+  | { readonly kind: 'opponentCount'; readonly factor?: number }
   /**
    * "~ gets +2/+0 for each graveyard with seven or more cards in it" (Master's Councillors; CR 404.1, 613.4c, 611.3a): the number of graveyards, every player's, that hold at least
    * `atLeast` cards (a whole number of 1 or more), times `factor` (a whole number, not 0; 1 when left out), read each time the characteristics are worked out so it follows each card
@@ -2836,6 +2842,13 @@ export interface TargetSpec {
    * there are; only then may `what` be `anyTarget` (a player too), otherwise it is an `object` filter.
    */
   readonly countX?: true;
+  /**
+   * "Choose any target, then choose another target for each time this spell was kicked" (Comet Storm, CR 702.33c, 601.2b, 601.2c, 115.3): the slot takes one target plus one for each time the
+   * Multikicker cost was paid, so exactly `1 + kicks` different targets. The kicks are announced before X and the targets (CR 601.2b), so the question of how many times to pay the cost
+   * offers no count that leaves fewer legal targets than that. Only a slot of a spell's own text of a face with Multikicker (not an ability, not a mode); `min`, `max`, `divide`,
+   * `onePerOpponent`, `upToThatMany`, `anyNumber`, `countX`, `ifKicked`, `unlessKicked` and `ifGiftPromised` are left out. A copy of the spell keeps the kicks (CR 707.10) and so the count.
+   */
+  readonly countKicks?: true;
 }
 
 // ---- Costs (CR 118)
@@ -2857,6 +2870,12 @@ export type Cost =
     }
   | { readonly kind: 'tap' }
   | { readonly kind: 'untap' }
+  /**
+   * "{R}{W}, Unattach this Equipment: ..." (Sunforger; CR 701.3d, 118.3, 602.2b): the permanent with the ability, which is attached to a permanent, becomes unattached as the cost is
+   * paid. It can't be paid while the permanent is attached to nothing (ruling 2020-08-07), so the ability is not offered then. Only the cost of an ordinary activated ability of an Aura,
+   * Equipment or Fortification, on the battlefield; not a mana ability, not an additional cost of a spell.
+   */
+  | { readonly kind: 'unattachThis' }
   /**
    * "Exert ~" (issue 144, CR 701.43a, 701.43b): as the cost of a mana ability, the permanent itself does not untap during its controller's next untap step (the `restrict` of
    * `doesntUntap` of the exert of an attacker, `rules/exert.ts`). It may be exerted whether or not it is tapped and whether or not it was already exerted. No `exerted` event is
@@ -3935,10 +3954,13 @@ export interface TriggerDamagedRecipientSelector {
  * player found go to the first destination, the next `count` to the second, and `'rest'` (last
  * entry only) takes whatever is left. `tapped` applies to the battlefield only. `library` is "shuffle and put that card on top"
  * (D-405, CR 701.24b): the card found stays in the library, is left out of the shuffle and is put on top of it afterwards; the search's
- * `shuffle` is then true.
+ * `shuffle` is then true. `cast` is "cast that card without paying its mana cost" (Sunforger, CR 608.2g, 118.9, 701.23): the card found, still in the library, is cast
+ * as the search resolves (the steps of CR 601.2a-i, no timing restriction, nobody gets priority, no alternative cost, mandatory additional costs paid, an {X} in its cost is 0),
+ * by a `castFree` that must cast it if it can; a card that cannot be cast stays in the library. The shuffle comes after it. Only as the one destination of a search of
+ * the library for one card by the controller of the effect, with no `reveal`, `optional`, `zones` or counts other than one card.
  */
 export interface SearchDestination {
-  readonly zone: 'battlefield' | 'hand' | 'graveyard' | 'library' | 'exile';
+  readonly zone: 'battlefield' | 'hand' | 'graveyard' | 'library' | 'exile' | 'cast';
   readonly tapped?: boolean;
   readonly count: number | 'rest';
   /**
@@ -14264,6 +14286,11 @@ export type StaticEffect =
       readonly subtypes?: readonly Subtype[];
       readonly types?: readonly CardType[];
       /**
+       * "Enchanted creature is legendary" (On Serra's Wings, CR 205.4a, 613.1d): supertypes the subject has in addition to its own, in layer 4 with the permanent's timestamp. A
+       * supertype is never replaced by a type change (CR 205.4a), so it needs `additive`; it may stand alone, with no `types` or `subtypes`.
+       */
+      readonly supertypes?: readonly Supertype[];
+      /**
        * "Nonlegendary creatures enchanted player controls ... lose all creature types" (Curse of Conformity, CR 205.3m, 613.1d): the objects the subject names lose every creature type
        * they have, in layer 4 with the permanent's timestamp, a changeling's included (its all-types is a characteristic-defining ability applied first in the layer, CR 613.3), and keep
        * their card types. Alone: no `types`, `subtypes` or `additive`.
@@ -14969,7 +14996,7 @@ export type StaticEffect =
   /**
    * "Each player can't cast more than one noncreature spell each turn." (Deafening Silence, CR 101.2, 601.2, 604.1): while the permanent has the ability, no player (each
    * counted on their own, whoever controls the permanent) can cast a spell of the kind described once they have cast `max` spells of that kind this turn. The kind is
-   * `ofTypes` (a spell with one of these card types) and/or `notOfTypes` (a spell with none of them: "noncreature"); both read the card types the spell has as it is cast,
+   * `ofTypes` (a spell with one of these card types) and/or `notOfTypes` (a spell with none of them: "noncreature"), or neither ("Each player can't cast more than one spell each turn", Rule of Law: every spell); both read the card types the spell has as it is cast,
    * the earlier spells as they were cast (`turnLog.castSpells`), including those cast before the permanent entered and those that were countered. A copy is not cast
    * (CR 707.10) and does not count. Read where the engine decides whether a card can be cast (`rules/cast-restrictions.ts`).
    */
