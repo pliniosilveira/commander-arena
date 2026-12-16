@@ -56,7 +56,7 @@ describe('"Whenever you cycle a card"', () => {
       .at('precombatMain', { active: 0 })
       .build();
     // Casting is not cycling: nothing triggers.
-    g.act(0).cast('Lightning Bolt', { target: { player: 1 } });
+    g.act(0).cast('Lightning Bolt', { targets: [{ player: 1 }], pay: true });
     g.passAll();
     g.expect.life(0, 20);
   });
