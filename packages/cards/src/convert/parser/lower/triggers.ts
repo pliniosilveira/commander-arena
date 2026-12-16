@@ -1600,6 +1600,8 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
       'losesGame',
     ].includes(only.event) &&
       only.actor !== undefined) ||
+    // CR 701.9a (Megrim): "Whenever an opponent discards a card, that player ...": the engine's `discarded` occurrence has the player who discarded (a batch of one run of events has none).
+    (only.event === 'discarded' && only.batch !== true && only.actor !== undefined) ||
     // Exit from Exile deck (Bonecrusher Giant, CR 603.2, 115.1): the controller of the spell or ability that targeted is the player of the event, said or not ("that spell's controller").
     only.event === 'becomesTarget' ||
     ((only.event === 'dealsCombatDamage' ||
