@@ -2713,6 +2713,7 @@ describe('unmatched abilities', () => {
       'static.reveal-top',
       'static.play-lands-from-top',
       'static.play-lands-from-graveyard',
+      'static.play-exiled-by-you-with-counters',
       'static.graveyard-play-each-type',
       'static.look-and-play-lands-from-top',
       'static.play-lands-and-cast-from-top',

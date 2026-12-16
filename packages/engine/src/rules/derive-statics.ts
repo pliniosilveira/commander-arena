@@ -306,6 +306,18 @@ export interface LinkedExilePlaySource {
 }
 
 /**
+ * A static ability of a permanent that lets its controller play the lands and cast the noncreature spells among the cards in exile they exiled that have counters of one kind on them
+ * (`playFromExiledByYou`, Haldan, Avid Arcanist): read by `rules/exiled-by.ts`. A permanent that lost all its abilities has none (CR 613.1f).
+ */
+export interface ExiledCounterPlaySource {
+  readonly object: GameObject;
+  /** The kind of counter the exiled card has on it ("fetch"). */
+  readonly counter: string;
+  /** The mana to cast a spell with this permission may be spent as though it were mana of any color (CR 609.4b). */
+  readonly anyManaColor?: true;
+}
+
+/**
  * A static ability of a permanent that gives the cards in its controller's hand a keyword (`grantKeywordToHandCards`, issue 104, CR 702.29a, 613.1f): read by `staticEffectsOn` for a
  * card in a hand. A permanent that lost all its abilities has none (CR 613.1f).
  */
@@ -453,6 +465,8 @@ interface BoardIndex {
   readonly graveyardPlays: readonly GraveyardPlaySource[];
   /** Permanents with a `playFromLinkedExile` static ability, in battlefield order. */
   readonly linkedExilePlays: readonly LinkedExilePlaySource[];
+  /** Permanents with a `playFromExiledByYou` static ability, in battlefield order. */
+  readonly exiledCounterPlays: readonly ExiledCounterPlaySource[];
   /** Permanents with a `grantKeywordToHandCards` static ability, in battlefield order (issue 104). */
   readonly handGrants: readonly HandGrantSource[];
   /** Permanents with a `grantKeywordToSpells` static ability, in battlefield order (issue 145). */
@@ -937,6 +951,7 @@ function buildIndex(state: GameState): BoardIndex {
   const loyaltyLimits: LoyaltyLimitSource[] = [];
   const graveyardPlays: GraveyardPlaySource[] = [];
   const linkedExilePlays: LinkedExilePlaySource[] = [];
+  const exiledCounterPlays: ExiledCounterPlaySource[] = [];
   const handGrants: HandGrantSource[] = [];
   const spellGrants: SpellGrantSource[] = [];
   const flashbackGrants: FlashbackGrantSource[] = [];
@@ -1013,6 +1028,14 @@ function buildIndex(state: GameState): BoardIndex {
     }
     graveyardPlays.push(...graveyardPlaysOf(object, printed));
     for (const a of printed) {
+      // CR 604.1, 113.6 (Haldan, Avid Arcanist): works while the permanent is on the battlefield with the ability.
+      if (a.kind === 'static' && a.static.kind === 'playFromExiledByYou') {
+        exiledCounterPlays.push({
+          object,
+          counter: a.static.counter,
+          ...(a.static.anyManaColor === true ? { anyManaColor: true as const } : {}),
+        });
+      }
       if (a.kind === 'static' && a.static.kind === 'playFromLinkedExile') {
         linkedExilePlays.push({
           object,
@@ -1150,6 +1173,7 @@ function buildIndex(state: GameState): BoardIndex {
     loyaltyLimits,
     graveyardPlays,
     linkedExilePlays,
+    exiledCounterPlays,
     handGrants,
     spellGrants,
     flashbackGrants,
@@ -1246,6 +1270,11 @@ export function hasteActivationSources(state: GameState): readonly HasteActivati
 
 export function libraryCastSources(state: GameState): readonly LibraryCastSource[] {
   return indexOf(state).libraryCasts;
+}
+
+/** The permanents whose `playFromExiledByYou` static ability is on (Haldan, Avid Arcanist), in battlefield order. */
+export function exiledCounterPlaySources(state: GameState): readonly ExiledCounterPlaySource[] {
+  return indexOf(state).exiledCounterPlays;
 }
 
 /** The permanents whose static ability lets their controller play the cards they exiled with their linked ability (Evendo Brushrazer). */

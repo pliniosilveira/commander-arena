@@ -442,6 +442,8 @@ describe('the dimensions', () => {
       // CR 305.1: "You may play Forests from your graveyard."
       'playLandsFromGraveyard',
       'playFromLinkedExile',
+      // CR 601.2a, 305.1 (Haldan, Avid Arcanist): "You may play lands and cast noncreature spells from among cards you exiled that have fetch counters on them".
+      'playFromExiledByYou',
       // Issue 345 (CR 702.10b, 302.6): "You may activate abilities of creatures you control as though those creatures had haste."
       'activateAsThoughHaste',
       'plotCostReduction',

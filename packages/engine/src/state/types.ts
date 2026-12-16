@@ -414,6 +414,12 @@ export interface GameObject {
    */
   readonly plottedTurn?: number;
   /**
+   * Present on a card in exile that an effect exiled: the player who exiled it, the controller of that effect (CR 406.1, 608.2; "cards you exiled", Haldan, Avid Arcanist), who is not
+   * the card's owner when the effect moved another player's card. It is the exile object's own: a new object after any zone change (CR 400.7) has none. Absent for a card put into exile
+   * by a rule or a cost that sets none (state-based or replacement exile, an Adventure, foretell), and for a card that is not in exile.
+   */
+  readonly exiledBy?: SeatId;
+  /**
    * Present (true) on a card in exile that resolved as an Adventure (CR 715.3d): its owner may cast
    * the card's normal face from there, but not as an Adventure again. Absent otherwise; it ends
    * with the object (CR 400.7), whatever zone the card goes to next.

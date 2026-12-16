@@ -151,6 +151,7 @@ import { runExilePileShuffleBack } from './exile-pile-shuffle';
 import { runExilePiles, startExilePiles } from './exile-piles';
 import { runExileRandomFromHand } from './exile-random-hand';
 import { runExileUntilFound } from './exile-until-found';
+import { markExiledBy } from './exiled-by';
 import { runExplore } from './explore';
 import { fightOnce, isFightingCreature, runFightPairs } from './fight';
 import {
@@ -970,10 +971,15 @@ export function runInstruction(
     // names that permanent (CR 603.7c).
     // CR 303.4f (D-149): an Aura that entered by an effect enters attached to the object its controller chose.
     // CR 400.7 (Animate Dead): the permanent it became remembers the permanent it was put onto the battlefield with.
+    // CR 406.1, 608.2 (Haldan, Avid Arcanist): "cards you exiled": a card an effect exiled remembers the player who exiled it, the controller of the effect, not the card's owner.
+    const exileMarked =
+      instruction.to === 'exile'
+        ? markExiledBy(result.state, movedObjects, res.controller)
+        : result.state;
     const putWithState =
       instruction.putWith !== undefined && result.newObject !== null
-        ? patchObject(result.state, result.newObject, { putWith: instruction.putWith })
-        : result.state;
+        ? patchObject(exileMarked, result.newObject, { putWith: instruction.putWith })
+        : exileMarked;
     // `assimilate`: the permanent the card became remembers what assimilated it (`assimilatedWithThis`).
     const remembered =
       instruction.assimilatedBy !== undefined && result.newObject !== null

@@ -14896,6 +14896,20 @@ export type StaticEffect =
       readonly turnPlayer?: { readonly anyManaColor?: true };
     }
   /**
+   * "You may play lands and cast noncreature spells from among cards you exiled that have fetch counters on them, and you may spend mana as though it were mana of any color to cast those
+   * spells." (Haldan, Avid Arcanist; CR 601.2a, 305.1, 609.4b, 604.1, 122.1): while the permanent has the ability, its controller may play each land card, and cast each noncreature spell (the face
+   * cast is not a creature: a creature card with an Adventure is cast as the Adventure), among the cards in exile that player exiled (`GameObject.exiledBy`: the controller of the effect that
+   * exiled it, not the card's owner) that have a counter of the kind `counter` on them, whoever owns them. A card exiled before the permanent entered counts; a card that left exile and came back
+   * is a new object and does not (CR 400.7). The timing and the land drop are those of the card's type (CR 305.2, 307.1, 601.3); the permission is not used up. `anyManaColor`: the mana to
+   * cast such a spell may be spent as though it were mana of any color. The permission is the permanent's: it is gone when the permanent leaves the battlefield or loses its abilities.
+   */
+  | {
+      readonly kind: 'playFromExiledByYou';
+      /** The kind of counter the exiled card has on it ("fetch"). */
+      readonly counter: string;
+      readonly anyManaColor?: true;
+    }
+  /**
    * "You may activate abilities of creatures you control as though those creatures had haste." (CR 702.10b, 302.6, issue 345): while the permanent has the ability, a creature `creatures`
    * describes (read for the controller of the permanent: "you" is usual, the source is the permanent) is not held back by summoning sickness from an ability with {T} or {Q} in its
    * cost. It is no haste: the creature still cannot attack, and it is not shown with the keyword. A creature of another player never gets it.
