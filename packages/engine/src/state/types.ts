@@ -2584,6 +2584,10 @@ export type Instruction =
       readonly kinds?: readonly ObjectFilter[];
       readonly kindAt?: number;
       readonly picked?: readonly ObjectId[];
+      /** "... the other chosen cards into your hand" (`take.otherChosenToHand`, Selective Adaptation): one of the chosen cards goes onto the battlefield, the others into the hand. */
+      readonly otherChosenToHand?: true;
+      /** With `otherChosenToHand`, once every kind has its card: the cards chosen (more than one), of which the controller chooses the one that goes onto the battlefield. */
+      readonly splitFrom?: readonly ObjectId[];
       /** The remaining cards are left, ordered or randomized as the effect says. */
       readonly rest: 'bottomRandom' | 'graveyard' | 'top' | 'bottomChosen' | 'topChosen' | 'hand';
       readonly chosen: readonly ObjectId[] | null;

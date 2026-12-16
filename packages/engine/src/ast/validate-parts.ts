@@ -13416,9 +13416,19 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             issue(out, `${path}.take.max`, 'max is the number of kinds');
           }
         }
+        // Selective Adaptation (CR 608.2d): a card is chosen for each kind when one can be (`min` 1), one of them is put onto the battlefield and the others into the hand, the rest
+        // into the graveyard.
+        const split = e.take.otherChosenToHand === true;
+        if (split && (e.take.to !== 'battlefield' || e.take.min !== 1 || e.rest !== 'graveyard')) {
+          issue(
+            out,
+            `${path}.take.otherChosenToHand`,
+            "the chosen cards are split between the battlefield and the hand with take.to 'battlefield', a min of 1 and the rest in the graveyard",
+          );
+        }
         if (
-          (e.take.to !== undefined && e.take.to !== 'hand') ||
-          e.take.min !== undefined ||
+          (e.take.to !== undefined && e.take.to !== 'hand' && !split) ||
+          (e.take.min !== undefined && !split) ||
           e.take.hidden !== undefined ||
           e.take.all !== undefined ||
           e.take.tapped !== undefined ||
@@ -13433,6 +13443,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             'a take of one card for each kind goes into the hand, with an empty filter and no min, hidden, all, tapped, totalManaValue, manaValueAtMost or elseAnyToHand',
           );
         }
+      }
+      if (
+        e.take?.otherChosenToHand !== undefined &&
+        (e.take.otherChosenToHand !== true || e.take.kinds === undefined)
+      ) {
+        issue(
+          out,
+          `${path}.take.otherChosenToHand`,
+          'otherChosenToHand is true and goes with kinds',
+        );
       }
       // D-145: the cards taken go into the hand (default) or onto the battlefield, with an optional mana value limit.
       if (

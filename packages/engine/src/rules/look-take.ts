@@ -22,6 +22,7 @@ import type { GameState, Instruction, ResolutionContext } from '../state/types';
 import { auraCanEnter, withAuraEntries } from './aura-entry';
 import { derive } from './derive';
 import { moveInstructions } from './effect-support';
+import { kindPrompt, runSplit } from './look-take-split';
 import { manaValueOfCost } from './mana-value';
 import { matchesFilter } from './select';
 import { done, type StepOutcome } from './step-outcome';
@@ -94,6 +95,8 @@ export function runLookTake(state: GameState, res: ResolutionContext, ins: LookT
   if (ins.revealAll === true && ins.revealed !== true) {
     return done(state, [revealedEvent(state, seat, looked)], [{ ...ins, revealed: true }]);
   }
+  // Selective Adaptation (CR 608.2d): every kind has its card; one of them enters the battlefield, the others go into the hand (rules/look-take-split.ts).
+  if (ins.splitFrom !== undefined) return runSplit(state, res, ins, looked);
   // Harper Recruiter (CR 608.2d): one card for each kind, asked in turn; the cards chosen so far are not offered again. An answer moves on to the next kind.
   const kindFilter = ins.kinds === undefined ? undefined : ins.kinds[ins.kindAt ?? 0];
   const picked = ins.picked ?? [];
@@ -107,6 +110,10 @@ export function runLookTake(state: GameState, res: ResolutionContext, ins: LookT
     void _kinds;
     void _at;
     void _picked;
+    // Selective Adaptation: with more than one card chosen, the controller picks the one that enters the battlefield.
+    if (ins.otherChosenToHand === true && all.length > 1) {
+      return done(state, [], [{ ...plain, splitFrom: all, chosen: null }]);
+    }
     return runLookTake(state, res, { ...plain, chosen: all });
   }
   const legal = looked.filter((id) => {
@@ -130,8 +137,8 @@ export function runLookTake(state: GameState, res: ResolutionContext, ins: LookT
       // D-145: "with mana value less than or equal to the number of lands you control".
       (ins.manaValueAtMost === undefined ||
         manaValueOfCost(derive(state, card).manaCost, card) <= ins.manaValueAtMost) &&
-      // CR 303.4f, 303.4g: an Aura that could not be attached to anything cannot be chosen to be put onto the battlefield.
-      (ins.to !== 'battlefield' || auraCanEnter(state, id, seat))
+      // CR 303.4f, 303.4g: an Aura that could not be attached to anything cannot be chosen to be put onto the battlefield (not when only one of the cards chosen enters, Selective Adaptation).
+      (ins.to !== 'battlefield' || ins.otherChosenToHand === true || auraCanEnter(state, id, seat))
     );
   });
   const to = ins.to ?? 'hand';
@@ -172,6 +179,10 @@ export function runLookTake(state: GameState, res: ResolutionContext, ins: LookT
   if (ins.kinds !== undefined && legal.length === 0) {
     return runLookTake(state, res, { ...ins, chosen: [] });
   }
+  // CR 608.2d (Selective Adaptation): a card that must be chosen for a kind, with only one that can be: the whole answer is forced, so nobody is asked.
+  if (ins.kinds !== undefined && (ins.min ?? 0) >= 1 && legal.length === 1) {
+    return runLookTake(state, res, { ...ins, chosen: legal });
+  }
   if (chosenNow === null && legal.length > 0) {
     const decision: Omit<ChooseCardsDecision, 'id'> = {
       kind: 'chooseCards',
@@ -202,37 +213,40 @@ export function runLookTake(state: GameState, res: ResolutionContext, ins: LookT
             },
           }),
       reveal: to !== 'exileFaceDown' && ins.hidden !== true,
-      prompt: `${ins.revealAll === true ? 'Reveal' : 'Look at'} the top ${looked.length} card${looked.length === 1 ? '' : 's'} of ${ins.libraryOf === undefined ? 'your' : 'that player’s'} library. ${
-        ins.max === 0
-          ? 'Nothing may be taken; the cards stay on top'
-          : to === 'exileFaceDown'
-            ? ins.max === 1
-              ? 'Exile one of them face down'
-              : `Exile ${ins.max} of them face down`
-            : to === 'manifest'
-              ? 'Manifest one of them'
-              : ins.totalManaValue !== undefined
-                ? `Put any number of cards that match with total mana value ${ins.totalManaValue} or less onto the battlefield`
-                : ins.hidden === true && to === 'top'
-                  ? ins.min === undefined
-                    ? 'Put up to one of them on top of your library'
-                    : 'Put one of them on top of your library'
-                  : ins.hidden === true && to === 'hand'
-                    ? `Put ${ins.max === 1 ? 'one of them' : `${ins.max} of them`} into your hand`
-                    : mayTakeWords(ins, to)
-      }; the rest ${
-        ins.rest === 'graveyard'
-          ? 'go into your graveyard'
-          : ins.rest === 'hand'
-            ? 'go into your hand'
-            : ins.rest === 'top'
-              ? 'stay on top of your library'
-              : ins.rest === 'bottomChosen'
-                ? 'go on the bottom of your library in an order you choose'
-                : ins.rest === 'topChosen'
-                  ? 'go on top of your library in an order you choose'
-                  : 'go on the bottom of your library in a random order'
-      }`,
+      prompt:
+        ins.kinds !== undefined && ins.otherChosenToHand === true
+          ? kindPrompt(ins, looked.length)
+          : `${ins.revealAll === true ? 'Reveal' : 'Look at'} the top ${looked.length} card${looked.length === 1 ? '' : 's'} of ${ins.libraryOf === undefined ? 'your' : 'that player’s'} library. ${
+              ins.max === 0
+                ? 'Nothing may be taken; the cards stay on top'
+                : to === 'exileFaceDown'
+                  ? ins.max === 1
+                    ? 'Exile one of them face down'
+                    : `Exile ${ins.max} of them face down`
+                  : to === 'manifest'
+                    ? 'Manifest one of them'
+                    : ins.totalManaValue !== undefined
+                      ? `Put any number of cards that match with total mana value ${ins.totalManaValue} or less onto the battlefield`
+                      : ins.hidden === true && to === 'top'
+                        ? ins.min === undefined
+                          ? 'Put up to one of them on top of your library'
+                          : 'Put one of them on top of your library'
+                        : ins.hidden === true && to === 'hand'
+                          ? `Put ${ins.max === 1 ? 'one of them' : `${ins.max} of them`} into your hand`
+                          : mayTakeWords(ins, to)
+            }; the rest ${
+              ins.rest === 'graveyard'
+                ? 'go into your graveyard'
+                : ins.rest === 'hand'
+                  ? 'go into your hand'
+                  : ins.rest === 'top'
+                    ? 'stay on top of your library'
+                    : ins.rest === 'bottomChosen'
+                      ? 'go on the bottom of your library in an order you choose'
+                      : ins.rest === 'topChosen'
+                        ? 'go on top of your library in an order you choose'
+                        : 'go on the bottom of your library in a random order'
+            }`,
     };
     return { state, events: [], front: [], needs: decision };
   }

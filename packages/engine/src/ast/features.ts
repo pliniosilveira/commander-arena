@@ -230,6 +230,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'copyPtAmounts',
     // Harper Recruiter (CR 701.20, 608.2d): "You may reveal a Cleric card, a Rogue card, ... and/or a Wizard card from among them" (`lookAtTop` `take.kinds`).
     'lookTakeKinds',
+    // Selective Adaptation (CR 608.2d, 701.20a): "Choose from among them a card with flying, ... Put one of the chosen cards onto the battlefield, the other chosen cards into your hand" (`lookAtTop` `take.otherChosenToHand`).
+    'lookTakeChosenSplit',
     // Gonti, Lord of Luxury (CR 401.2, 406.3): "Look at the top four cards of target opponent's library, exile one of them face down, then put the rest on the bottom of that library in a random order" (`lookAtTop.from`).
     'lookTakeFromPlayer',
     // Orcish Spy (CR 401.2, 701.20e): "Look at the top three cards of target player's library" (`lookAtTop` with `take.max` 0).
@@ -3483,6 +3485,8 @@ export const ABILITY_FEATURES = [
   'copyPtAmounts',
   /** "You may reveal a Cleric card, a Rogue card, a Warrior card, and/or a Wizard card from among them and put those cards into your hand" (Harper Recruiter, CR 608.2d): the engine's `lookAtTop` with `take.kinds`. */
   'lookTakeKinds',
+  /** "Choose from among them a card with flying, a card with first strike, and so on ... Put one of the chosen cards onto the battlefield, the other chosen cards into your hand, and the rest into your graveyard" (Selective Adaptation, CR 608.2d, 701.20a): the engine's `lookAtTop` with `take.kinds` and `take.otherChosenToHand`. */
+  'lookTakeChosenSplit',
   /** "Look at the top four cards of target opponent's library, exile one of them face down, then put the rest on the bottom of that library in a random order" (Gonti, CR 401.2, 406.3): the engine's `lookAtTop` with `from`. */
   'lookTakeFromPlayer',
   /** "Look at the top three cards of target player's library" (Orcish Spy, CR 401.2, 701.20e): the engine's `lookAtTop` with nothing taken (`take.max` 0, `rest` `top`). */
@@ -5434,6 +5438,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   choosePerOpponent: true,
   copyPtAmounts: true,
   lookTakeKinds: true,
+  lookTakeChosenSplit: true,
   lookTakeFromPlayer: true,
   lookTakeNothing: true,
   lookTakePutBack: true,

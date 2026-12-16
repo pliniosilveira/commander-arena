@@ -445,6 +445,7 @@ import { RETURN_THEN_CHOSEN_PUT_EFFECT_RULES } from './return-then-chosen-put';
 import { RETURN_TOTAL_MANA_VALUE_EFFECT_RULES } from './return-total-mana-value';
 import { EFFECT_CHOOSE_TARGETS_RETURN_WITH_COUNTER_ARTIFACTS } from './return-total-mana-value-artifacts';
 import { RETURNED_LAND_EFFECT_RULES } from './returned-land';
+import { REVEAL_CHOOSE_KEYWORD_CARDS_EFFECT_RULES } from './reveal-choose-keyword-cards';
 import { REVEAL_CHOSEN_TYPE_EFFECT_RULES } from './reveal-chosen-type';
 import { REVEAL_COMPARE_EFFECT_RULES } from './reveal-compare';
 import { REVEAL_FROM_HAND_EFFECT_RULES } from './reveal-from-hand';
@@ -2244,6 +2245,8 @@ export const EFFECT_RULES = [
   ...SELF_GAINS_KEYWORDS_EFFECT_RULES,
   // Kathril, Aspect Warper: "put a flying counter on any creature you control if a creature card in your graveyard has flying. Repeat this process for ...".
   ...KEYWORD_COUNTERS_GRAVEYARD_EFFECT_RULES,
+  // Selective Adaptation: "reveal the top seven cards of your library. choose from among them a card with flying, ... put one of the chosen cards onto the battlefield, ...".
+  ...REVEAL_CHOOSE_KEYWORD_CARDS_EFFECT_RULES,
   ...CHOOSE_NEW_TARGETS_EFFECT_RULES,
   ...RETARGET_SPELL_OR_ABILITY_EFFECT_RULES,
   ...MNEMONIC_DELUGE_EFFECT_RULES,
