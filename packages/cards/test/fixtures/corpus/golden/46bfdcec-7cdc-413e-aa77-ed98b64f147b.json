@@ -1,0 +1,17 @@
+{
+  "name": "Insatiable Hemophage",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 2,
+      "text": "Whenever ~ mutates, each opponent loses X life and you gain X life, where X is the number of times ~ has mutated.",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "ability.triggered"
+    }
+  ],
+  "reasons": [],
+  "ast": "d800ea95"
+}

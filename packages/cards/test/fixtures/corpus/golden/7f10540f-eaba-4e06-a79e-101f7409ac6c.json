@@ -1,0 +1,17 @@
+{
+  "name": "Vastwood Hydra",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "When ~ dies, you may distribute a number of +1/+1 counters equal to the number of +1/+1 counters on ~ among any number of creatures you control.",
+      "reason": "unrecognised",
+      "slot": "amount",
+      "closestRule": "effect.distribute-counters"
+    }
+  ],
+  "reasons": [],
+  "ast": "1f4a3ba4"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Auspicious Starrix",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "Whenever ~ mutates, exile cards from the top of your library until you exile X permanent cards, where X is the number of times ~ has mutated. Put those permanent cards onto the battlefield.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "effect.exile-top-until-time-counters-suspend"
+    }
+  ],
+  "reasons": [],
+  "ast": "2bd371fb"
+}

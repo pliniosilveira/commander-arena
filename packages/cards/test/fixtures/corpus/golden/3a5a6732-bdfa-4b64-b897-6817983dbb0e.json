@@ -1,0 +1,17 @@
+{
+  "name": "Capricopian",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "{2}: Put a +1/+1 counter on ~, then you may reselect which player ~ is attacking. Only the player ~ is attacking may activate this ability and only during the declare attackers step.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "effect.player"
+    }
+  ],
+  "reasons": [],
+  "ast": "37581ec5"
+}

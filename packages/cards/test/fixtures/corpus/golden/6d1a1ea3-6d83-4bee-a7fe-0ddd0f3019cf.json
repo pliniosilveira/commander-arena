@@ -1,0 +1,17 @@
+{
+  "name": "Yavimaya Dryad",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "When ~ enters, you may search your library for a Forest card, put it onto the battlefield tapped under target player's control, then shuffle.",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "effect.search"
+    }
+  ],
+  "reasons": [],
+  "ast": "fe9e9ea2"
+}

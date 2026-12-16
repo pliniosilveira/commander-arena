@@ -1,0 +1,22 @@
+{
+  "name": "Boneyard Mycodrax",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "~'s power and toughness are each equal to the number of other creature cards in your graveyard.",
+      "reason": "unrecognised",
+      "slot": "amount",
+      "closestRule": "amount.number-of"
+    }
+  ],
+  "reasons": [
+    "faces[0].power: a printed '*' power needs a characteristic-defining ability that defines it (CR 208.2a, 604.3)",
+    "faces[0].toughness: a printed '*' toughness needs a characteristic-defining ability that defines it (CR 208.2a, 604.3)",
+    "faces[0].power: a printed '*' power with no characteristic-defining ability is not implemented by the engine",
+    "faces[0].toughness: a printed '*' toughness with no characteristic-defining ability is not implemented by the engine"
+  ],
+  "ast": "c7b4846e"
+}

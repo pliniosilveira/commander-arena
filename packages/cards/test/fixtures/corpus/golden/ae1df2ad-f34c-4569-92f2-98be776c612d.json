@@ -1,0 +1,17 @@
+{
+  "name": "Archipelagore",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "Whenever ~ mutates, tap up to X target creatures, where X is the number of times ~ has mutated. Those creatures don't untap during their controller's next untap step.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "ability.triggered"
+    }
+  ],
+  "reasons": [],
+  "ast": "b457b113"
+}
