@@ -164,6 +164,7 @@ import { DRAW_COMMANDER_CASTS_EFFECT_RULES } from './draw-commander-casts';
 import { DRAW_GAP_TO_MOST_EFFECT_RULES } from './draw-gap-to-most';
 import { DURNAN_EFFECT_RULES } from './durnan';
 import { EACH_LIBRARY_EFFECT_RULES } from './each-library';
+import { EACH_OF_THOSE_DEALS_BACK_EFFECT_RULES } from './each-of-those-deals-back';
 import { EACH_PLAYER_CHOOSES_RULES } from './each-player-chooses';
 import { EACH_PLAYER_CHOOSES_EXILE_RULES } from './each-player-chooses-exile';
 import { EACH_RETURNS_EFFECT_RULES } from './each-returns';
@@ -2263,6 +2264,7 @@ export const EFFECT_RULES = [
   ...EACH_LIBRARY_EFFECT_RULES,
   ...LIBRARY_ALL_BUT_BOTTOM_EFFECT_RULES,
   ...DAMAGE_BACK_TO_SELF_EFFECT_RULES,
+  ...EACH_OF_THOSE_DEALS_BACK_EFFECT_RULES,
   // Lorehold Spirit deck, group 2 (issue 86): "Choose target card exiled with ~. You may cast that card this turn without paying its mana cost. ..." starts like "choose target ...", tried first.
   ...LOREHOLD_G2_EFFECT_RULES,
   ...FOOD_D_EFFECT_RULES,

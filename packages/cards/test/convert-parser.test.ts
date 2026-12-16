@@ -1246,6 +1246,7 @@ describe('unmatched abilities', () => {
       'effect.exile-top-each-library',
       'effect.exile-all-but-bottom-card',
       'effect.damage-back-to-self',
+      'effect.each-of-those-deals-damage-equal-to-power-to-self',
       'effect.cast-exiled-with-self',
       'effect.look-exile-top-each-opponent',
       'effect.may-play-exiled-with-self-free',

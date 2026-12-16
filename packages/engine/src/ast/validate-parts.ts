@@ -2386,6 +2386,17 @@ export function declareTargets(
             'only the reflexive ability of a payAnyAmount divides the number paid',
           );
         }
+      } else if (kindOf(spec.divide.total) === 'powerOf') {
+        // CR 601.2d, 603.3d, 608.2h (a creature with "it deals X damage divided as you choose among up to X target creatures, where X is its power"): the power of the permanent
+        // with the ability, read as the ability is put on the stack. An object that is chosen or moved is not known yet at that point, so only `this` is read.
+        const of = (spec.divide.total as { of?: unknown }).of;
+        if (kindOf(of) !== 'this') {
+          issue(
+            out,
+            `${p}.divide.total`,
+            'a division reads the power of the permanent with the ability (this), not of another object',
+          );
+        }
       } else {
         checkStateAmount(spec.divide.total, `${p}.divide.total`, out, 'a division');
       }
@@ -9826,8 +9837,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'dealDamageFromEach':
       // CR 120.3 (Sarkhan the Masterless): a group of sources, the object each deals damage to, and a positive whole number.
-      if (kindOf(e.sources) !== 'each') {
-        issue(out, `${path}.sources`, 'dealDamageFromEach names its sources as a group (each)');
+      if (kindOf(e.sources) !== 'each' && kindOf(e.sources) !== 'target') {
+        issue(
+          out,
+          `${path}.sources`,
+          'dealDamageFromEach names its sources as a group (each) or as the targets of a slot (target)',
+        );
       } else {
         checkObjectSelector(e.sources, `${path}.sources`, scope, out);
       }
