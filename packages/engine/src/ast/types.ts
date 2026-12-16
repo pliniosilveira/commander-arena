@@ -9576,6 +9576,11 @@ export type Trigger =
        * attacker it blocks is what `triggerSources` names in the effect ("that creature"), as long as it is still on the battlefield.
        */
       readonly blocksCreature?: true;
+      /**
+       * "Whenever [a creature] blocks a creature with flying" (CR 509.3b, 702.9a): with `blocksCreature`, only an attacker that matches this filter, as it is when the blockers are
+       * declared, makes an occurrence. The filter is on the battlefield: no zone, owner, stack kind or combat.
+       */
+      readonly blockedFilter?: ObjectFilter;
     }
   /**
    * "Whenever [a creature] becomes blocked" (CR 509.1h, 702.45a, D-120): once for each attacking creature
