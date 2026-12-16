@@ -8251,7 +8251,7 @@ export function checkReplacementToken(spec: unknown, path: string, out: Out): vo
   }
 }
 
-const SEARCH_ZONES = ['battlefield', 'hand', 'graveyard', 'library', 'exile'];
+const SEARCH_ZONES = ['battlefield', 'hand', 'graveyard', 'library', 'exile', 'cast'];
 
 /** CR 701.23 (Search): the filter, the number of cards and where the cards found go. */
 function checkSearch(
@@ -8471,6 +8471,31 @@ function checkSearch(
       `${path}.destinations`,
       'a search exiles the card only when the controller searches (byController)',
     );
+  }
+  // CR 608.2g, 118.9 (Sunforger): "cast that card without paying its mana cost" casts the one card the controller found in their own library, as the search resolves.
+  if (e.destinations.some((d) => d?.zone === 'cast')) {
+    const only = e.destinations.length === 1 ? e.destinations[0] : undefined;
+    if (
+      only?.zone !== 'cast' ||
+      only.count !== 1 ||
+      e.max !== 1 ||
+      e.player?.kind !== 'you' ||
+      e.optional !== undefined ||
+      e.reveal === true ||
+      e.zones !== undefined ||
+      e.sharedLandType !== undefined ||
+      e.maxAmount !== undefined ||
+      e.totalManaValue !== undefined ||
+      e.anyNumber !== undefined ||
+      e.mayPut !== undefined ||
+      e.byController !== undefined
+    ) {
+      issue(
+        out,
+        `${path}.destinations`,
+        'a search that casts its card is yours, finds one card of your library, has one destination of one card, cast, and no optional, reveal, zones, shared land type, amount, total, any-number, mayPut or byController',
+      );
+    }
   }
   let fixed = 0;
   let hasRest = false;

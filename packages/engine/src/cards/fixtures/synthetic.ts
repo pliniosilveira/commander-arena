@@ -251,6 +251,7 @@ import { SYNTHETIC_SACRIFICE_PLAYS_LIST } from './synthetic-sacrifice-plays';
 import { SYNTHETIC_SAGA_LIST } from './synthetic-sagas';
 import { SYNTHETIC_SAME_CONTROLLER_LIST } from './synthetic-same-controller';
 import { SYNTHETIC_SEARCH_LIST } from './synthetic-search';
+import { SYNTHETIC_SEARCH_CAST_LIST } from './synthetic-search-cast';
 import { SYNTHETIC_SEARCH_ZONES_LIST } from './synthetic-search-zones';
 import { SYNTHETIC_SECOND_SUN_LIST } from './synthetic-second-sun';
 import { SYNTHETIC_SECRET_PLAYER_LIST } from './synthetic-secret-player';
@@ -651,6 +652,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_ACTIVATES_ABILITY_LIST,
   ...SYNTHETIC_UNBOUND_I_LIST,
   ...SYNTHETIC_SEARCH_ZONES_LIST,
+  ...SYNTHETIC_SEARCH_CAST_LIST,
   ...SYNTHETIC_HYLDA_G3_LIST,
   ...SYNTHETIC_UNTIL_LEAVES_LIST,
   ...SYNTHETIC_DESTROY_PER_OPPONENT_LIST,

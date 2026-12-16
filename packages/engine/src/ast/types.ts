@@ -3933,10 +3933,13 @@ export interface TriggerDamagedRecipientSelector {
  * player found go to the first destination, the next `count` to the second, and `'rest'` (last
  * entry only) takes whatever is left. `tapped` applies to the battlefield only. `library` is "shuffle and put that card on top"
  * (D-405, CR 701.24b): the card found stays in the library, is left out of the shuffle and is put on top of it afterwards; the search's
- * `shuffle` is then true.
+ * `shuffle` is then true. `cast` is "cast that card without paying its mana cost" (Sunforger, CR 608.2g, 118.9, 701.23): the card found, still in the library, is cast
+ * as the search resolves (the steps of CR 601.2a-i, no timing restriction, nobody gets priority, no alternative cost, mandatory additional costs paid, an {X} in its cost is 0),
+ * by a `castFree` that must cast it if it can; a card that cannot be cast stays in the library. The shuffle comes after it. Only as the one destination of a search of
+ * the library for one card by the controller of the effect, with no `reveal`, `optional`, `zones` or counts other than one card.
  */
 export interface SearchDestination {
-  readonly zone: 'battlefield' | 'hand' | 'graveyard' | 'library' | 'exile';
+  readonly zone: 'battlefield' | 'hand' | 'graveyard' | 'library' | 'exile' | 'cast';
   readonly tapped?: boolean;
   readonly count: number | 'rest';
   /**
