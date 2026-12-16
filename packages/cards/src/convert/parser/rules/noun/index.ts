@@ -130,7 +130,7 @@ import { SPELL_OR_CREATURE_NOUN_RULES } from './spell-or-creature';
 import { SQUIRRELED_G4_NOUN_RULES } from './squirreled-g4';
 import { STACK_ABILITY_EARLY_NOUN_RULES, STACK_ABILITY_NOUN_RULES } from './stack-ability';
 import { NOUN_SELF_AND_GROUP, NOUN_SUBTYPE_UNION, SUBJECT_NOUN_RULES } from './subjects';
-import { withSubtypeClause } from './subtype-clause';
+import { EXCEPT_FOR_SUBTYPES, withSubtypeClause } from './subtype-clause';
 import { TARGET_ISNT_SUBTYPE_NOUN_RULES } from './target-isnt-subtype';
 import { THOSE_CARDS_NOUN_RULES } from './those-cards';
 import { TOTAL_MANA_VALUE_NOUN_RULES } from './total-mana-value';
@@ -1518,8 +1518,16 @@ export const NOUN_ALL_PERMANENTS = defineRule<IrNoun>({
     'all permanents except for lands and tokens',
     // Scourglass (CR 110.1, 205.2a): the permanents that are neither artifacts nor lands.
     'all permanents except for artifacts and lands',
+    // Whelming Wave (CR 205.3m): the creatures that are none of the types listed.
+    'all creatures except for Krakens, Leviathans, Octopuses, and Serpents',
+    'all creatures except for Merfolk, Krakens, Leviathans, Octopuses, and Serpents',
+    'all creatures except for Elves',
   ],
   rejects: [
+    'all creatures except for Elf',
+    'all creatures except for Elves and Elves',
+    'all Elves except for Goblins',
+    'all creatures except for lands and Elves',
     'all permanents except for artifacts',
     'all creatures except for artifacts and lands',
     'all other permanents except for artifacts and lands and tokens',
@@ -1564,9 +1572,18 @@ export const NOUN_ALL_PERMANENTS = defineRule<IrNoun>({
             ),
             false,
           ),
+          // Whelming Wave (CR 205.3m): "all creatures except for Krakens, Leviathans, Octopuses, and Serpents", the creatures with none of those types.
+          optional(EXCEPT_FOR_SUBTYPES, null),
         ),
-        ([, other, filter, otherThanSelf, except]) =>
+        ([, other, filter, otherThanSelf, except, exceptTypes]) =>
           !(other && otherThanSelf) &&
+          !(
+            exceptTypes !== null &&
+            (except ||
+              filter.anyOf !== undefined ||
+              (filter.subtypes?.length ?? 0) > 0 ||
+              (filter.notSubtypes?.length ?? 0) > 0)
+          ) &&
           !(
             except &&
             (otherThanSelf ||
@@ -1575,13 +1592,15 @@ export const NOUN_ALL_PERMANENTS = defineRule<IrNoun>({
               filter.token !== undefined)
           ),
       ),
-      ([, other, filter, otherThanSelf, except]) => ({
+      ([, other, filter, otherThanSelf, except, exceptTypes]) => ({
         filter:
-          except === 'artifacts'
-            ? { ...filter, notTypes: ['artifact', 'land'] }
-            : except
-              ? { ...filter, notTypes: ['land'], token: false }
-              : filter,
+          exceptTypes !== null
+            ? { ...filter, notSubtypes: [...exceptTypes] }
+            : except === 'artifacts'
+              ? { ...filter, notTypes: ['artifact', 'land'] }
+              : except
+                ? { ...filter, notTypes: ['land'], token: false }
+                : filter,
         other: other || otherThanSelf,
       }),
     ),

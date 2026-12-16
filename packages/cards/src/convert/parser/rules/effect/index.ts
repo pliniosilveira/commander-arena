@@ -21,6 +21,7 @@ import {
 } from '../../combinators';
 import type { IrArg, IrCost, IrNoun, IrNounList, IrZoneSpec, Span } from '../../ir/types';
 import { FOR_EACH_TAIL, scaled } from '../amount/scaled';
+import { EXCEPT_FOR_SUBTYPES } from '../noun/subtype-clause';
 import { defineRule, family, spanned } from '../registry';
 import { ABOLETH_EFFECT_RULES } from './aboleth';
 import { ABZAN_SPELLS_EFFECT_RULES } from './abzan-spells';
@@ -1197,28 +1198,43 @@ const RETURN_SPELL_OR_CREATURE_TO_HAND = map(
 );
 
 const RETURN_TO_HAND = map(
-  sequence(
-    literal('return '),
-    // "return target creature that player controls to its owner's hand" (Sigil of Sleep, CR 115.1, 109.4, 400.3): the permanents of the player of the trigger.
-    operands(
-      [
-        // Echoing Truth (CR 201.2, 608.2c): the target and every other permanent with its name, each to its owner's hand.
-        'noun.target-permanent-and-same-name-permanents',
-        ...SELF_OR_PERMANENT_OPERANDS,
-        'noun.target-permanent-of-that-player',
-        // Run Away Together (issue 138): "choose two target creatures ... return those creatures to their owners' hands".
-        'noun.those-creatures',
-        // River's Rebuke (CR 608.2c): "return all nonland permanents target player controls to their owner's hand".
-        'noun.all-permanents-of-target-player',
-        // "return target spell you don't control to its owner's hand" (Hullbreaker Horror, CR 405.1, 108.3): a spell on the stack goes to its owner's hand.
-        'noun.target-spell',
-      ],
-      'effect.return',
+  satisfy(
+    sequence(
+      literal('return '),
+      // "return target creature that player controls to its owner's hand" (Sigil of Sleep, CR 115.1, 109.4, 400.3): the permanents of the player of the trigger.
+      operands(
+        [
+          // Echoing Truth (CR 201.2, 608.2c): the target and every other permanent with its name, each to its owner's hand.
+          'noun.target-permanent-and-same-name-permanents',
+          ...SELF_OR_PERMANENT_OPERANDS,
+          'noun.target-permanent-of-that-player',
+          // Run Away Together (issue 138): "choose two target creatures ... return those creatures to their owners' hands".
+          'noun.those-creatures',
+          // River's Rebuke (CR 608.2c): "return all nonland permanents target player controls to their owner's hand".
+          'noun.all-permanents-of-target-player',
+          // "return target spell you don't control to its owner's hand" (Hullbreaker Horror, CR 405.1, 108.3): a spell on the stack goes to its owner's hand.
+          'noun.target-spell',
+        ],
+        'effect.return',
+      ),
+      spanned(OWNERS_HAND),
+      // Whelming Wave (CR 205.3m): "return all creatures to their owners' hands except for Krakens, ...": the creatures that have none of those types, said after the destination.
+      optional(EXCEPT_FOR_SUBTYPES, null),
     ),
-    spanned(OWNERS_HAND),
+    // The exception names creature types: only a bare plural noun that has none of its own takes it.
+    ([, objects, , exceptTypes]) =>
+      exceptTypes === null ||
+      (objects.kind === 'noun' &&
+        objects.plural &&
+        objects.filter.anyOf === undefined &&
+        (objects.filter.subtypes?.length ?? 0) === 0 &&
+        (objects.filter.notSubtypes?.length ?? 0) === 0),
   ),
-  ([, objects, to]): { objects: IrNoun | IrNounList; to: IrZoneSpec } => ({
-    objects,
+  ([, objects, to, exceptTypes]): { objects: IrNoun | IrNounList; to: IrZoneSpec } => ({
+    objects:
+      exceptTypes === null || objects.kind !== 'noun'
+        ? objects
+        : { ...objects, filter: { ...objects.filter, notSubtypes: [...exceptTypes] } },
     to: zone('effect.return', to.span, 'hand', { whose: 'owner' }),
   }),
 );
@@ -1722,6 +1738,9 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     // Echoing Truth (CR 201.2, 400.3, 608.2c).
     'return target nonland permanent and all other permanents with the same name as that permanent to their owners’ hands',
     "return all creatures to their owners' hands",
+    // Whelming Wave (CR 205.3m): every creature that is none of the types listed.
+    "return all creatures to their owners' hands except for Krakens, Leviathans, Octopuses, and Serpents",
+    "return all creatures to their owners' hands except for Merfolk, Krakens, Leviathans, Octopuses, and Serpents",
     'return target creature card from your graveyard to your hand',
     'return target creature card from your graveyard to the battlefield',
     // D-386 (Hashaton, group 10): as many targets as the X announced for the spell.
@@ -1817,6 +1836,9 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     'return any number of target Aura and/or Equipment cards from your graveyard to the battlefield attached to enchanted creature',
   ],
   rejects: [
+    "return all creatures to their owners' hands except for Elf",
+    "return all Elves to their owners' hands except for Goblins",
+    "return target creature to its owner's hand except for Elves",
     'return to your hand target creature card from your graveyard',
     'return to your hand two target creature cards in your graveyard',
     'return to the battlefield two target creature cards in your graveyard',
