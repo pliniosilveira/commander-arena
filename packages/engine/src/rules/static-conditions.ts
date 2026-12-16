@@ -31,6 +31,7 @@ import { typeViewOf } from './derive-view';
 import { designationHolders, hasMaxSpeed } from './designations';
 import { devotionOf } from './devotion';
 import { matchesFilterWith } from './filter-match';
+import { modifiedBeforeLayers } from './modified-before-layers';
 import { partnerOf } from './pairing';
 
 /** The players a static ability's condition names (`validateCard`: you, each player, each opponent, this permanent's controller or owner). */
@@ -160,6 +161,12 @@ export function staticConditionHolds(
         ? state.seats.some((s) => s.id !== you && s.lifeLostThisTurn >= condition.atLeast)
         : state.seats.some((s) => !s.hasLost && s.lifeLostThisTurn >= condition.atLeast);
     }
+    case 'thisInCombat': // CR 506.4 (Tromokratis): attacking or blocking in the combat in progress, which no layer changes
+      return (
+        source.zone === 'battlefield' &&
+        ((state.combat?.attackers ?? []).some((a) => a.object === source.id) ||
+          (state.combat?.blocks ?? []).some((b) => b.blocker === source.id))
+      );
     case 'thisAttackedThisTurn': // CR 508.1 (Agent Frank Horrigan): the turn log, which no layer changes
       return state.turnLog.attacked.includes(source.id);
     case 'blockingOrBlockedBy': // CR 506.4, 509.1g (Sting, the Glinting Dagger): the combat in progress, which no layer changes
@@ -176,7 +183,11 @@ export function staticConditionHolds(
       return matchesFilterWith(
         state,
         source,
-        () => typeViewOf(state, source),
+        // CR 700.9 (Orochi Merge-Keeper): "modified" is read before the layers are settled, like the subject of a static ability (`rules/modified-before-layers.ts`).
+        () =>
+          condition.filter.modified === true
+            ? { ...typeViewOf(state, source), modified: modifiedBeforeLayers(state, source) }
+            : typeViewOf(state, source),
         { ...condition.filter, zone: source.zone },
         { controller: controllerOf(state, source), source: source.id },
       );

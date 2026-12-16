@@ -55,6 +55,8 @@ export interface FilterSubject {
    * in the places that read filters without abilities: static abilities).
    */
   readonly keywords?: readonly Keyword['kind'][];
+  /** The land types of the landwalk abilities the object has (`notLandwalks`, CR 702.14); left out where the caller does not know them, which passes a `notLandwalks` test as `notKeywords` does. */
+  readonly landwalks?: readonly string[];
   /**
    * Whether the object has no abilities (`noAbilities`, CR 113.12); left out where the caller does not know, which fails the test closed (the callers that read filters before
    * layer 6 is settled are refused it by `validateCard`).
@@ -633,7 +635,37 @@ export function matchesFilterWith(
   ) {
     return false;
   }
+  // CR 702.143c-d (Niko Defies Destiny): "foretold card in exile": a card in exile that became foretold (the special action or an effect).
+  if (filter.foretold === true && !(obj.zone === 'exile' && obj.foretoldTurn !== undefined)) {
+    return false;
+  }
+  // CR 702.143a (Niko Defies Destiny): "card with foretell": a foretell cost the card lists, read from the card in any zone.
+  if (
+    filter.hasForetell === true &&
+    !(
+      obj.card !== null &&
+      definitionOf(state, obj.card).faces.some((f) =>
+        f.alternativeCosts?.some((a) => a.kind === 'foretell'),
+      )
+    )
+  ) {
+    return false;
+  }
+  // CR 702.140a (Otrimi, the Ever-Playful): "creature card with mutate": a mutate cost the card lists, read from the card in any zone.
+  if (
+    filter.hasMutate === true &&
+    !(
+      obj.card !== null &&
+      definitionOf(state, obj.card).faces.some((f) =>
+        f.alternativeCosts?.some((a) => a.kind === 'mutate'),
+      )
+    )
+  ) {
+    return false;
+  }
   if (filter.notKeywords?.some((k) => d.keywords?.includes(k) === true)) return false;
+  // CR 702.14a, 702.14e: "without islandwalk": none of the landwalk abilities of those land types.
+  if (filter.notLandwalks?.some((t) => d.landwalks?.includes(t) === true)) return false;
   // CR 113.12 (Ruxa, Patient Professor): "with no abilities": no rules text at all, as the caller worked it out.
   if (filter.noAbilities === true && d.noAbilities !== true) return false;
   // CR 605.1 (Midnight Arsonist): "without mana abilities", as the caller worked it out.
@@ -761,6 +793,13 @@ export function matchesFilterWith(
       ctx.castFrom ??
       (obj.zone === 'stack' && obj.stack?.kind === 'spell' ? obj.stack.castFrom : undefined);
     if (from !== 'exile') return false;
+  }
+  // CR 601.2a, 401.1 (Melek, Izzet Paragon): "a spell you cast from your library": cast from a library, the card owned by the caster (a library is its owner's).
+  if (filter.castFromLibrary === true) {
+    const from =
+      ctx.castFrom ??
+      (obj.zone === 'stack' && obj.stack?.kind === 'spell' ? obj.stack.castFrom : undefined);
+    if (from !== 'library' || obj.owner !== controllerOf(state, obj)) return false;
   }
   // CR 601.2a, 404.1 (Emet-Selch of the Third Seat): "spells you cast from your graveyard": cast from a graveyard, the card owned by the caster (a graveyard is its owner's, CR 404.1).
   if (filter.castFromOwnGraveyard === true) {

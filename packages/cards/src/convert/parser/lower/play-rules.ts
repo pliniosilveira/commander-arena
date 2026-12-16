@@ -26,6 +26,7 @@ export type PlayRuleEffect = Extract<
       | 'revealTopOfLibrary'
       | 'playLandsFromTopOfLibrary'
       | 'playLandsFromGraveyard'
+      | 'playFromExiledByYou'
       | 'graveyardPlayEachType'
       | 'activateAsThoughHaste'
       | 'loyaltyActivationLimit'
@@ -45,6 +46,7 @@ export function isPlayRule(effect: IrStaticEffect): effect is PlayRuleEffect {
     effect.kind === 'revealTopOfLibrary' ||
     effect.kind === 'playLandsFromTopOfLibrary' ||
     effect.kind === 'playLandsFromGraveyard' ||
+    effect.kind === 'playFromExiledByYou' ||
     effect.kind === 'graveyardPlayEachType' ||
     effect.kind === 'activateAsThoughHaste' ||
     effect.kind === 'loyaltyActivationLimit' ||
@@ -80,6 +82,8 @@ export function playRuleNeeds(effect: PlayRuleEffect): FeatureRef[] {
             : ['static:playLandsFromTopOfLibrary'];
     case 'playLandsFromGraveyard':
       return ['static:playLandsFromGraveyard'];
+    case 'playFromExiledByYou':
+      return ['static:playFromExiledByYou'];
     case 'graveyardPlayEachType':
       return ['static:playFromGraveyardEachType'];
     case 'activateAsThoughHaste':
@@ -98,7 +102,12 @@ export function playRuleNeeds(effect: PlayRuleEffect): FeatureRef[] {
     case 'crewSaddleBonus':
       return ['static:crewSaddleBonus'];
     case 'untapInOthersStep':
-      return ['static:untapInOthersUntapStep'];
+      return [
+        'static:untapInOthersUntapStep',
+        ...(effect.colors !== undefined && effect.colors.length > 1
+          ? (['selector:anyOf'] as const)
+          : []),
+      ];
   }
 }
 
@@ -142,6 +151,12 @@ export function lowerPlayRule(
               ? { types: ['land'] }
               : { types: ['land'], subtypes: [effect.landType] },
         },
+      });
+    // "You may play lands and cast noncreature spells from among cards you exiled that have fetch counters on them, and you may spend mana as though it were mana of any color to cast those spells." (Haldan, Avid Arcanist, CR 601.2a, 305.1, 609.4b).
+    case 'playFromExiledByYou':
+      return ok({
+        kind: 'static',
+        static: { kind: 'playFromExiledByYou', counter: effect.counter, anyManaColor: true },
       });
     // "During each of your turns, you may play a land and cast a permanent spell of each permanent type from your graveyard." (Muldrotha, CR 601.2a, 305.1).
     case 'graveyardPlayEachType':
@@ -218,7 +233,14 @@ export function lowerPlayRule(
                     ? { controller: 'you' }
                     : effect.artifacts === true
                       ? { types: ['artifact'], controller: 'you' }
-                      : { types: ['creature'], controller: 'you' },
+                      : effect.colors !== undefined
+                        ? // "green and/or blue creatures": a creature with at least one of the colors (CR 105.2), not all of them.
+                          {
+                            types: ['creature'],
+                            controller: 'you',
+                            anyOf: effect.colors.map((c) => ({ colors: [c] })),
+                          }
+                        : { types: ['creature'], controller: 'you' },
               },
       });
     case 'attackTax': {
@@ -268,6 +290,7 @@ export const PLAY_RULE_NEEDS: readonly FeatureRef[] = [
   'static:castOnceEachTurn',
   'castAlternative:lifeForMana',
   'static:playLandsFromGraveyard',
+  'static:playFromExiledByYou',
   'static:playFromGraveyardEachType',
   'static:activateAsThoughHaste',
   'static:loyaltyActivationLimit',

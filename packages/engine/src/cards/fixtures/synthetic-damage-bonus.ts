@@ -10,6 +10,30 @@ import type { CardDefinition } from '../definition';
 import { singleFace } from './helpers';
 
 export const SYNTHETIC_DAMAGE_BONUS_LIST: readonly CardDefinition[] = [
+  // "If a source you control would deal damage this turn to an opponent or a permanent an opponent controls, it deals triple that damage instead." (`multiplyDamageThisTurn`)
+  singleFace({
+    name: 'SYNTHETIC Triple Rite',
+    manaCost: ['2', 'R', 'R'],
+    types: ['sorcery'],
+    colors: ['R'],
+    colorIdentity: ['R'],
+    oracleText:
+      "Damage can't be prevented this turn. If a source you control would deal damage this turn to an opponent or a permanent an opponent controls, it deals triple that damage instead.",
+    spell: {
+      effect: {
+        kind: 'sequence',
+        effects: [
+          { kind: 'damageCantBePreventedThisTurn' },
+          {
+            kind: 'multiplyDamageThisTurn',
+            sources: { controller: 'you' },
+            multiplier: 3,
+            duration: 'untilEndOfTurn',
+          },
+        ],
+      },
+    },
+  }),
   // "If a creature you control would deal damage to a permanent or player, it deals double that damage instead." (`damageDouble` of the creatures on the battlefield)
   singleFace({
     name: 'SYNTHETIC Brutal Rite',

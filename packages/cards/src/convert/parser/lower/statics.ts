@@ -19,6 +19,7 @@ import {
   type Supertype,
 } from '@commander-arena/engine';
 import type { IrAbility, IrNoun, IrStaticEffect, IrStaticPart } from '../ir/types';
+import { kindsOfFamilies } from '../rules/keyword/same-is-true';
 import {
   AFFLICT_WORD,
   ANNIHILATOR_WORD,
@@ -146,6 +147,7 @@ function namesKeyword(filter: ObjectFilter): boolean {
   return (
     filter.keywords !== undefined ||
     filter.notKeywords !== undefined ||
+    filter.notLandwalks !== undefined ||
     filter.noAbilities !== undefined ||
     (filter.anyOf?.some(namesKeyword) ?? false)
   );
@@ -531,8 +533,36 @@ function effectOf(
         ...(effect.yourGraveyard === true ? { yourGraveyard: true as const } : {}),
         ...(effect.allGraveyards === true ? { allGraveyards: true as const } : {}),
         ...(effect.withCounter === undefined ? {} : { withCounter: effect.withCounter }),
+        ...(effect.onBattlefield === true ? { onBattlefield: true as const } : {}),
       });
     }
+    case 'grantKeywordsOfCards': {
+      // CR 613.1f, 702.66a (Cairn Wanderer, Soulflayer): said of the permanent itself; the cards are read as printed (no zone or controller).
+      if (subject.kind !== 'this') return failure(at);
+      const from = lowerFilter({
+        kind: 'noun',
+        det: 'a',
+        filter: effect.from,
+        upTo: false,
+        plural: true,
+        other: false,
+        span: at.span,
+        rule: at.rule,
+      });
+      if (!from.ok) return from;
+      const keywords = kindsOfFamilies(effect.keywords);
+      if (keywords === null) return failure(at);
+      return ok({
+        kind: 'grantKeywordsOfCards',
+        subject,
+        from: from.value,
+        cards: effect.cards,
+        keywords,
+      });
+    }
+    case 'abilitiesPayAsAnyColor':
+      // CR 609.4b (Manascape Refractor): said of the permanent's own abilities.
+      return subject.kind === 'this' ? ok({ kind: 'abilitiesPayAsAnyColor' }) : failure(at);
     case 'cantBeSacrificed':
       // CR 701.21a, 101.2: said of the permanent itself, or (Assault Suit, CR 604.1, 613.1f) of the permanent an Aura or Equipment is attached to, which has the static ability given.
       if (subject.kind === 'attached') {
@@ -614,6 +644,16 @@ function effectOf(
             ...(effect.types === undefined ? {} : { types: effect.types as CardType[] }),
           })
         : failure(at);
+    case 'addSupertypes': {
+      // "Enchanted creature is legendary" (On Serra's Wings, CR 205.4a, 613.1d): supertypes added to the ones the permanent an Aura or Equipment is attached to has, in layer 4.
+      const supertypes = effect.supertypes.filter((t): t is Supertype =>
+        (SUPERTYPES as readonly string[]).includes(t),
+      );
+      if (subject.kind !== 'attached' || supertypes.length !== effect.supertypes.length) {
+        return failure(at);
+      }
+      return ok({ kind: 'setTypes', subject, additive: true, supertypes });
+    }
     case 'restrictUnless': {
       // CR 508.1a, 509.1a (stage P32, D-147): the permanent's own restriction, lifted while the condition holds for its controller
       // ("another" is every permanent but this one), read where the attack or block is declared and never in a layer.
@@ -921,6 +961,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:setPt'];
     case 'addTypes':
       return ['static:setTypes'];
+    case 'addSupertypes':
+      return ['static:setTypes'];
     case 'castAsThoughFlash':
       return ['static:castAsThoughFlash'];
     case 'selfFlashSacrificeAtCleanup':
@@ -933,12 +975,18 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:opponentsCantCastSpells'];
     case 'castLimitPerTurn':
       return ['static:castLimitPerTurn'];
+    case 'playersCantCastSpells':
+      return ['static:playersCantCastSpells'];
     case 'takeFromLinkedExile':
       return ['static:takeFromLinkedExile'];
     case 'grantActivatedAbilitiesOfTopCard':
       return ['static:grantActivatedAbilitiesOfTopCard'];
     case 'grantActivatedAbilitiesOfLinkedExile':
       return ['static:grantActivatedAbilitiesOfLinkedExile'];
+    case 'grantKeywordsOfCards':
+      return ['static:grantKeywordsOfCards'];
+    case 'abilitiesPayAsAnyColor':
+      return ['static:abilitiesPayAsAnyColor'];
     case 'costReduction':
       return effect.colors === undefined ? ['static:costReduction'] : ['static:colorCostReduction'];
     case 'costIncrease':
@@ -958,6 +1006,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:costPerExtraTarget'];
     case 'plotCostReduction':
       return ['static:plotCostReduction'];
+    case 'firstForetellFree':
+      return ['static:firstForetellFree'];
     case 'restrictUnless':
       return ['static:restrictionUnless'];
     case 'ptAmount':
@@ -1024,6 +1074,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'revealTopOfLibrary':
     case 'playLandsFromTopOfLibrary':
     case 'playLandsFromGraveyard':
+    case 'playFromExiledByYou':
     case 'graveyardPlayEachType':
     case 'activateAsThoughHaste':
     case 'loyaltyActivationLimit':
@@ -1097,6 +1148,9 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'preventDamageToThis':
       return ['static:preventDamageToThis'];
     case 'cantCastThis':
+      if (effect.onlyDuring?.step === 'beforeAttackers') {
+        return ['static:cantCastThis', 'condition:beforeAttackers', 'condition:not'];
+      }
       if (effect.onlyDuring !== undefined) {
         return [
           'static:cantCastThis',
@@ -1473,6 +1527,9 @@ function lowerPart(
         (e.kind === 'restriction' && e.restriction === 'mayAssignDamageAsUnblocked') ||
         // CR 508.1a (Troyan deck): "Creatures with flying can't attack you or planeswalkers you control." reads the keyword as the attackers are declared, after the layers.
         e.kind === 'cantAttackYou' ||
+        // CR 508.1a, 509.1b (Stormtide Leviathan): "Creatures without flying or islandwalk can't attack." is read as the attackers are declared, after the layers.
+        (e.kind === 'restriction' &&
+          (e.restriction === 'cantAttack' || e.restriction === 'cantBlock')) ||
         // D-149: a group named by a keyword may be given the cost increase: it gives no keyword, so it cannot change who is in the group (CR 613.8).
         (e.kind === 'grantAbility' && e.ability.ability.kind === 'static'),
     ),
@@ -2442,6 +2499,20 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
       rule: ability.rule,
     };
   }
+  // "The first card you foretell each turn costs {0} to foretell." (Ranar the Ever-Watchful, CR 702.143a, 116.2h).
+  if (first.kind === 'firstForetellFree') {
+    const { statement } = ability;
+    if (more.length > 0 || statement.condition !== undefined || statement.also !== undefined) {
+      return failure(ability);
+    }
+    const blocked = missingFeatures(['ability:static', 'static:firstForetellFree']);
+    if (blocked.length > 0) return failure(ability, blocked);
+    return {
+      ok: true,
+      value: [{ kind: 'static', static: { kind: 'firstForetellFree' } }],
+      rule: ability.rule,
+    };
+  }
   // "Activated abilities of Foods you control cost {1} less to activate." (Food and Fellowship deck, group B, CR 601.2f, 602.2b, 118.7).
   if (first.kind === 'permanentAbilityCostReduction')
     return lowerPermanentAbilityCostReduction(ability, first, more.length);
@@ -2510,6 +2581,7 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
     first.kind === 'takeFromLinkedExile' ||
     first.kind === 'grantActivatedAbilitiesOfTopCard' ||
     first.kind === 'opponentsCantCastSpells' ||
+    first.kind === 'playersCantCastSpells' ||
     first.kind === 'castLimitPerTurn'
   ) {
     if (more.length > 0) return failure(ability);
@@ -2610,6 +2682,7 @@ function lowerOwnStatic(
         | 'takeFromLinkedExile'
         | 'grantActivatedAbilitiesOfTopCard'
         | 'opponentsCantCastSpells'
+        | 'playersCantCastSpells'
         | 'castLimitPerTurn';
     }
   >,
@@ -2651,6 +2724,22 @@ function lowerOwnStatic(
       rule: ability.rule,
     };
   }
+  if (effect.kind === 'playersCantCastSpells') {
+    // CR 101.2, 607.2d (Archon of Valor's Reach): "Players can't cast spells of the chosen type": every player, the controller too; the type is the one the permanent chose.
+    if (subject.det !== 'each' || ability.statement.condition !== undefined) {
+      return failure(ability);
+    }
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'static',
+          static: { kind: 'playersCantCastSpells', spells: { chosenCardType: true } },
+        },
+      ],
+      rule: ability.rule,
+    };
+  }
   if (effect.kind === 'castLimitPerTurn') {
     // CR 101.2 (Deafening Silence): "Each player can't cast more than one noncreature spell each turn": every player, each on their own count.
     if (subject.det !== 'each' || ability.statement.condition !== undefined) {
@@ -2661,7 +2750,11 @@ function lowerOwnStatic(
       value: [
         {
           kind: 'static',
-          static: { kind: 'castLimitPerTurn', notOfTypes: effect.notOfTypes, max: effect.max },
+          static: {
+            kind: 'castLimitPerTurn',
+            ...(effect.notOfTypes === undefined ? {} : { notOfTypes: effect.notOfTypes }),
+            max: effect.max,
+          },
         },
       ],
       rule: ability.rule,
@@ -2858,6 +2951,7 @@ export const STATIC_NEEDS: readonly FeatureRef[] = [
   'static:costIncrease',
   'static:abilityCostIncrease',
   'static:plotCostReduction',
+  'static:firstForetellFree',
   // Issue 115 (Morophon, the Boundless): "cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay."
   'static:colorCostReduction',
   // D-428 (Danitha group 3): "Equip abilities you activate that target enchanted creature cost {3} less to activate."
@@ -2877,10 +2971,13 @@ export const STATIC_NEEDS: readonly FeatureRef[] = [
   'static:setPt',
   'static:castAsThoughFlash',
   'static:opponentsCantCastSpells',
+  'static:playersCantCastSpells',
   'static:castLimitPerTurn',
   'static:takeFromLinkedExile',
   'static:grantActivatedAbilitiesOfTopCard',
   'static:grantActivatedAbilitiesOfLinkedExile',
+  'static:grantKeywordsOfCards',
+  'static:abilitiesPayAsAnyColor',
   'static:restrictionUnless',
   'static:loseAllAbilities',
   'static:setColors',

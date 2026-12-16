@@ -137,7 +137,19 @@ export function choosePermanentToSacrifice(view: GameView, d: ChoosePermanentDec
       };
     })
     .sort((a, b) => a.value - b.value || a.index - b.index);
-  const chosen = ranked.slice(0, d.min).map((r) => r.id);
+  // CR 201.2 (Transmutation Font): "with different names": the least valuable permanent of each name, so the answer never repeats a name.
+  const names = d.distinctNames;
+  const seen = new Set<string>();
+  const chosen = ranked
+    .filter((r) => {
+      if (names === undefined) return true;
+      const name = names[r.id] ?? r.id;
+      if (seen.has(name)) return false;
+      seen.add(name);
+      return true;
+    })
+    .slice(0, d.min)
+    .map((r) => r.id);
   // Listed in the engine's order, like its own options.
   return {
     kind: 'choosePermanents',

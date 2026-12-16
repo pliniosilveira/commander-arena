@@ -600,13 +600,25 @@ const LEAD_GRANTED_ABILITY: Parser<Clauses> = (ctx, pos) => {
   const comma = literal(', ')(ctx, duration.pos);
   if (!comma.ok) return comma;
   const subject = family<IrNoun>('noun', {
-    only: ['noun.target-permanent', 'noun.any-number-targets', 'noun.that-object'],
+    only: [
+      'noun.target-permanent',
+      'noun.any-number-targets',
+      'noun.that-object',
+      // Open into Wonder (CR 608.2c): "those creatures", the group the sentence before chose.
+      'noun.those-creatures',
+    ],
   })(ctx, comma.pos);
   if (!subject.ok) return subject;
   // "that creature" (Malakir Rebirth, CR 608.2c): the creature an earlier sentence chose, which the binding pass resolves.
   const thatCreature =
     subject.value.det === 'anaphor' && /^that creature$/iu.test(subject.value.filter.raw);
-  if (subject.value.filter.types?.includes('creature') !== true && !thatCreature) {
+  const thoseCreatures =
+    subject.value.det === 'anaphor' && /^those creatures$/iu.test(subject.value.filter.raw);
+  if (
+    subject.value.filter.types?.includes('creature') !== true &&
+    !thatCreature &&
+    !thoseCreatures
+  ) {
     return fail(ctx, comma.pos);
   }
 
@@ -622,10 +634,13 @@ const LEAD_GRANTED_ABILITY: Parser<Clauses> = (ctx, pos) => {
     cursor = andGain.pos;
   } else {
     // "Until end of turn, any number of target creatures each gain \"Whenever ~ attacks, ...\"" (Launch the Fleet, CR 115.1d, 611.2a): a plural subject says "each gain".
-    const gain = (subject.value.anyNumber === true ? literal(' each gain ') : literal(' gains '))(
-      ctx,
-      cursor,
-    );
+    const gain = (
+      subject.value.anyNumber === true
+        ? literal(' each gain ')
+        : thoseCreatures
+          ? literal(' gain ')
+          : literal(' gains ')
+    )(ctx, cursor);
     if (!gain.ok) return gain;
     cursor = gain.pos;
   }
@@ -664,8 +679,12 @@ export const EFFECT_LEAD_GRANTED_ABILITY = defineRule<Clauses>({
     'Until end of turn, target creature gets +2/+0 and gains "When ~ dies, return it to the battlefield tapped under its owner\'s control."',
     'Until end of turn, any number of target creatures each gain "Whenever ~ attacks, draw a card."',
     'Until end of turn, that creature gains "When ~ dies, return it to the battlefield tapped under its owner\'s control."',
+    // Open into Wonder (CR 608.2c): the group an earlier sentence chose.
+    'Until end of turn, those creatures gain "Whenever ~ deals combat damage to a player, draw a card."',
   ],
   rejects: [
+    'Until end of turn, those creatures gains "Whenever ~ attacks, draw a card."',
+    'Until end of turn, those creature gain "Whenever ~ attacks, draw a card."',
     'Until end of turn, that land gains "When ~ dies, draw a card."',
     'Until end of turn, any number of target creatures gains "Whenever ~ attacks, draw a card."',
     'Until end of turn, target creature each gain "Whenever ~ attacks, draw a card."',

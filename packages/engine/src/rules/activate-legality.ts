@@ -21,6 +21,7 @@ import { derive } from './derive';
 import { encoreGrantSources } from './derive-statics';
 import { discardsByTargetManaValue, holdsCardOfManaValueOf } from './discard-cost';
 import { hasSorceryTiming } from './legality';
+import { linkedExileX } from './linked-exile-x';
 import { isLoyaltyAbility, loyaltyLimitReached } from './loyalty';
 import { loyaltyAbilitiesLocked } from './loyalty-lock';
 import { legalModeSets, modalOfAbility } from './modes';
@@ -148,6 +149,13 @@ export function activationRefusal(
     if (zone !== 'battlefield' || controllerOf(state, obj) === seat) {
       return 'Only an opponent of the controller may activate that ability';
     }
+  } else if (ability.activator === 'attackedPlayer') {
+    // CR 602.2, 506.3, 508.5 (Capricopian): "Only the player this creature is attacking may activate this ability": the creature attacks a player, and `seat` is that player.
+    // An attack on a planeswalker or a battle is not an attack on a player, so then nobody may activate it.
+    const attack = state.combat?.attackers.find((a) => a.object === obj.id);
+    if (zone !== 'battlefield' || attack?.target.kind !== 'player' || attack.target.seat !== seat) {
+      return 'Only the player that creature is attacking may activate that ability';
+    }
   } else if (zone === 'battlefield' ? controllerOf(state, obj) !== seat : obj.owner !== seat) {
     return 'You cannot activate an ability of an object you do not control';
   }
@@ -220,7 +228,11 @@ export function activationRefusal(
   const adjusted = workedOutAbility(state, seat, obj, ability);
   // CR 107.3a, 602.2b: "X can't be 0": the cost must be payable with X = 1.
   // With no "X can't be 0", X is left unasked so a cost naming X by a card's mana value (Osgir) is checked for every X.
-  const minX = ability.xNotZero === true ? 1 : undefined;
+  // CR 107.3a, 202.3, 607.2a (Prototype Portal): "X is the mana value of that card" is no choice: with no card exiled with the permanent the ability cannot be activated, and with one the
+  // cost is checked for that X alone.
+  const fixedX = ability.xFromLinkedExile === true ? linkedExileX(state, obj) : undefined;
+  if (fixedX === null) return 'No card is exiled with that permanent, so X has no value';
+  const minX = fixedX ?? (ability.xNotZero === true ? 1 : undefined);
   const manaFor: ManaFor =
     (targets, ownTargetsMet = false) =>
     (x) =>
@@ -313,7 +325,7 @@ export function activatableAbilities(
     const ownedBySeat = obj.zone !== 'battlefield' || controllerOf(state, obj) === seat;
     for (const { abilityIndex, ability } of activatedAbilitiesOf(state, obj)) {
       // Another player's permanent offers only what its ability lets an opponent activate (CR 602.2).
-      if (!ownedBySeat && ability.activator !== 'opponents') continue;
+      if (!ownedBySeat && ability.activator === undefined) continue;
       if (activationRefusal(state, seat, obj, abilityIndex) === null) {
         out.push({ object: id, abilityIndex });
       }

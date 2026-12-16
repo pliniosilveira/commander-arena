@@ -305,6 +305,8 @@ interface SpellKind {
   readonly anyOfSubtypes?: readonly string[];
   /** "artifact spells and colorless spells" (Mystic Forge): the card types of a spell that is either of those or colorless. */
   readonly orColorless?: readonly string[];
+  /** "instant and sorcery spells" (Melek, Izzet Paragon): a spell of either card type. */
+  readonly anyOfTypes?: readonly string[];
 }
 
 /**
@@ -342,8 +344,14 @@ export const STATIC_CAST_FROM_TOP = defineRule<IrStatic>({
     'You may cast artifact spells and colorless spells from the top of your library.',
     // Galea, Kindler of Hope (CR 205.3): spells with either of two artifact or enchantment subtypes.
     'You may cast Aura and Equipment spells from the top of your library.',
+    // Melek, Izzet Paragon (CR 205.2a): spells of either of two card types.
+    'You may cast instant and sorcery spells from the top of your library.',
+    'You may cast instant, sorcery, and creature spells from the top of your library.',
   ],
   rejects: [
+    'You may cast instant or sorcery spells from the top of your library.',
+    'You may cast instant and sorcery spells from the top of your library. If you cast a creature spell this way, it gains haste until end of turn.',
+    'You may cast instant and sorcery from the top of your library.',
     'You may cast Aura and Equipment spells from the top of your library. If you cast a creature spell this way, it gains haste until end of turn.',
     'You may cast artifact spells and colorless spells with mana value 3 or less from the top of your library.',
     'You may cast artifact spells and colorless spells from the top of your library. If you cast a creature spell this way, it gains haste until end of turn.',
@@ -381,6 +389,11 @@ export const STATIC_CAST_FROM_TOP = defineRule<IrStatic>({
       literal('you may cast '),
       optional(
         choice(
+          // Melek, Izzet Paragon (CR 205.2a, 601.3): "instant and sorcery spells", a spell of either card type.
+          map(
+            sequence(typeChoice(CARD_TYPES, false, 'and'), literal(' ')),
+            ([types]): SpellKind => ({ types: [], subtypes: [], anyOfTypes: types }),
+          ),
           // Mystic Forge (CR 105.2c, 601.3): "artifact spells and colorless spells", a spell that is an artifact or has no color (either one).
           map(
             sequence(typeWords(CARD_TYPES, false), literal(' spells and colorless ')),
@@ -436,6 +449,7 @@ export const STATIC_CAST_FROM_TOP = defineRule<IrStatic>({
     const { types, subtypes } = kind;
     const anyOfSubtypes = (kind as SpellKind).anyOfSubtypes;
     const orColorless = (kind as SpellKind).orColorless;
+    const anyOfTypes = (kind as SpellKind).anyOfTypes;
     const sacrifice = /by sacrificing/iu.test(ended[0] ?? '');
     // "artifact spells and colorless spells" names two kinds of spell; a word after it ("of the chosen type", "with mana value 3 or less") would say of which one.
     if (orColorless !== undefined && (chosenType || compared !== undefined || sacrifice)) {
@@ -447,6 +461,9 @@ export const STATIC_CAST_FROM_TOP = defineRule<IrStatic>({
       ...(anyOfSubtypes === undefined
         ? {}
         : { anyOf: anyOfSubtypes.map((w): IrFilter => ({ subtypes: [w], raw: w })) }),
+      ...(anyOfTypes === undefined
+        ? {}
+        : { anyOf: anyOfTypes.map((t): IrFilter => ({ types: [t], raw: t })) }),
       ...(orColorless === undefined
         ? {}
         : {

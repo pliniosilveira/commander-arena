@@ -510,8 +510,10 @@ describe('flicker: "Exile target creature, then return it to the battlefield und
     // the target it was before (CR 400.7). Anywhere else a pronoun after an exile is not read.
     // "Tap it" is read since stage P15 and refused: the exiled card has no tapped state to change.
     expect(dropped('Exile target creature. Tap it.')).toMatchObject({ reason: 'notRunnable' });
+    // "Return it to your hand" is read since the graveyard-return trigger, and refused here: the
+    // exiled card is not in a graveyard, so the text stays dropped.
     expect(dropped('Exile target creature, then return it to your hand.')).toMatchObject({
-      reason: 'unrecognised',
+      reason: 'notRunnable',
     });
     expect(
       dropped("Exile target creature. Return it to the battlefield under its owner's control."),
@@ -572,9 +574,10 @@ describe('flicker: "Exile target creature, then return it to the battlefield und
         "Exile each creature you control, then return them to the battlefield under their owners' control.",
       ),
     ).toMatchObject({ reason: 'unboundReference' });
+    // A plural slot of targets is read since the flicker family (Ghostly Flicker): the exile moves them all and `moved` is the group; "each" names no slot.
     expect(
       dropped(
-        "Exile two target creatures you control, then return those cards to the battlefield under their owners' control.",
+        "Exile each creature you control, then return those cards to the battlefield under their owners' control.",
       ),
     ).toMatchObject({ reason: 'unrecognised' });
   });

@@ -13,6 +13,7 @@
  */
 import type {
   Ability,
+  Amount,
   Condition,
   Cost,
   Keyword,
@@ -27,6 +28,21 @@ export function keywordKindsOf(abilities: readonly Ability[]): Keyword['kind'][]
   const out: Keyword['kind'][] = [];
   for (const a of abilities) {
     if (a.kind === 'keyword' && !out.includes(a.keyword.kind)) out.push(a.keyword.kind);
+  }
+  return out;
+}
+
+/** The land types of the landwalk abilities in a list (CR 702.14a, 702.14e: landwalks of different land types are different abilities); "nonbasic" is kept as is. */
+export function landwalkTypesOf(abilities: readonly Ability[]): string[] {
+  const out: string[] = [];
+  for (const a of abilities) {
+    if (
+      a.kind === 'keyword' &&
+      a.keyword.kind === 'landwalk' &&
+      !out.includes(a.keyword.landType)
+    ) {
+      out.push(a.keyword.landType);
+    }
   }
   return out;
 }
@@ -816,12 +832,17 @@ const EVOLVE_ABILITY: Ability = {
  * blocked. The two events cannot both happen to one creature in one declaration, because a blocking
  * creature is not an attacker.
  */
-function bushidoAbilities(count: number): Ability[] {
+function bushidoAbilities(count: number | 'attackingCreatures'): Ability[] {
+  // "Bushido X, where X is the number of attacking creatures" (Fumiko the Lowblood): X is counted as the trigger resolves (CR 107.3, 506.4).
+  const amount: Amount =
+    count === 'attackingCreatures'
+      ? { kind: 'countOf', filter: { types: ['creature'], attacking: true } }
+      : count;
   const effect = {
     kind: 'modifyPt',
     objects: { kind: 'this' },
-    power: count,
-    toughness: count,
+    power: amount,
+    toughness: amount,
     duration: 'untilEndOfTurn',
   } as const;
   return [
@@ -951,6 +972,24 @@ const CASUALTY_ABILITY: Ability = {
     spell: { kind: 'triggerSubject' },
     newTargets: 'may',
     count: { kind: 'casualtyPaid' },
+  },
+};
+
+/**
+ * CR 702.78a: "Conspire" means, besides the optional additional cost of tapping two creatures, "When you cast this spell, if its conspire cost was paid, copy it. If the spell has any
+ * targets, you may choose new targets for the copy." The tapping is paid as the spell is cast (`rules/cast-additional.ts`), so the trigger is the spell's own "When you cast this
+ * spell" ability with the intervening "if" (CR 603.4). One ability whatever the number of instances (CR 702.78b: each instance copies the spell once for its own payment, which the count
+ * of costs paid gives).
+ */
+const CONSPIRE_ABILITY: Ability = {
+  kind: 'triggered',
+  trigger: { kind: 'castSpell', filter: { stackKind: 'spell' }, by: 'you', self: true },
+  interveningIf: { kind: 'conspirePaid' },
+  effect: {
+    kind: 'copySpell',
+    spell: { kind: 'triggerSubject' },
+    newTargets: 'may',
+    count: { kind: 'conspirePaid' },
   },
 };
 
@@ -1462,6 +1501,8 @@ export function expansionOf(ability: Ability): Ability[] {
       return [REPLICATE_ABILITY];
     case 'casualty':
       return [CASUALTY_ABILITY];
+    case 'conspire':
+      return [CONSPIRE_ABILITY];
     case 'squad':
       return [SQUAD_ABILITY];
     case 'unearth':

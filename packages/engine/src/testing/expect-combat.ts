@@ -6,7 +6,7 @@ import { commanderDamageKey } from '../rules/sba';
 import type { AttackTarget } from '../state/combat-types';
 import { definitionOf } from '../state/ops';
 import type { GameState } from '../state/types';
-import { opponentSeat } from './combat-refs';
+import { attackingPlayerOf, opponentSeat } from './combat-refs';
 import {
   describeAttackTarget,
   describeObject,
@@ -158,9 +158,11 @@ export function createCombatExpectations(
           state,
         );
       }
-      const obj = resolveObject(ctx, card, { zones: ['battlefield'], seat: d.seat });
+      // The creatures are the active player's even when another player is asked to choose them (Master Warcraft).
+      const owner = attackingPlayerOf(state, d.seat);
+      const obj = resolveObject(ctx, card, { zones: ['battlefield'], seat: owner });
       const candidate = d.candidates.find((c) => c.attacker === obj.id);
-      const target = candidate?.targets[0] ?? { kind: 'player', seat: opponentSeat(state, d.seat) };
+      const target = candidate?.targets[0] ?? { kind: 'player', seat: opponentSeat(state, owner) };
       // CR 508.1d: the creatures that attack each combat if able are in every declaration.
       const required = d.mustAttack
         .filter((id) => id !== obj.id)

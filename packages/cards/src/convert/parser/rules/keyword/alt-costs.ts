@@ -234,6 +234,31 @@ export const KEYWORD_FREERUNNING = defineRule<readonly IrKeyword[]>({
 });
 
 /**
+ * `keyword.prowl`: "Prowl {3}{U}" (CR 702.76a: "You may cast this spell by paying [cost] rather than its mana cost if a player was dealt combat damage this turn by a source that, at the time it dealt
+ * that damage, was under your control and had any of this spell's creature types"; rule number and text not checked against the rules text; Enigma Thief). The engine reads the condition at the
+ * first casting step (`TurnLog.combatDamaged`), so the line is the cost and nothing else. Not read: no cost, {X}, a hybrid symbol, a cost that is not mana, a full stop, a second cost.
+ */
+export const KEYWORD_PROWL = defineRule<readonly IrKeyword[]>({
+  id: 'keyword.prowl',
+  family: 'keyword',
+  leading: ['prowl'],
+  cites: ['CR 702.76a (Prowl)', 'CR 118.9 (Alternative Costs)', 'CR 601.2b (Casting Spells)'],
+  examples: ['Prowl {3}{U}', 'Prowl {1}{B}', 'prowl {5}{U}'],
+  rejects: [
+    'Prowl',
+    'Prowl {X}{U}',
+    'Prowl {B/R}',
+    'Prowl {1}{B}.',
+    'Prowl—Pay 2 life.',
+    'Prowl {1}{B}, prowl {B}',
+    'Prowl {B} and haste',
+    'Prowler {B}',
+    'Dash {B}',
+  ],
+  parse: altCostKeyword('keyword.prowl', 'prowl'),
+});
+
+/**
  * `keyword.unearth`: "Unearth {R}" (CR 702.84a: "[Cost]: Return this card from your graveyard to the battlefield.
  * It gains haste. Exile it at the beginning of the next end step. If it would leave the battlefield, exile it
  * instead of putting it anywhere else. Activate only as a sorcery"). Not an alternative cost: it lowers to the
@@ -752,6 +777,7 @@ export const ALT_COST_KEYWORD_RULES = [
   KEYWORD_MUTATE,
   KEYWORD_SPECTACLE,
   KEYWORD_FREERUNNING,
+  KEYWORD_PROWL,
   KEYWORD_UNEARTH,
   KEYWORD_ENCORE,
   KEYWORD_SCAVENGE,

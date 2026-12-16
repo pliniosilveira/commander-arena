@@ -19,7 +19,12 @@ import {
   replicateCostOf,
 } from './rules/alt-costs';
 import { derive } from './rules/derive';
-import { entersChoice, entersOptions, remembersChosenPlayer } from './rules/enters';
+import {
+  choosesColorWhenAttached,
+  entersChoice,
+  entersOptions,
+  remembersChosenPlayer,
+} from './rules/enters';
 import { hasFuse } from './rules/layouts';
 import { faceOf } from './rules/legality';
 import { cardsOf, isCommanderCardId, meldCardsIssue } from './rules/melded';
@@ -484,6 +489,8 @@ export function checkInvariants(state: GameState): string[] {
       const kinds = new Set(abilityLists.map(entersChoice));
       // CR 607.2d (Triarch Stalker): "choose an opponent" in a triggered ability, kept by the permanent, is a chosen player too.
       if (abilityLists.some(remembersChosenPlayer)) kinds.add('player');
+      // CR 607.2d (Sanctuary Blade): an Equipment that chooses a color as it becomes attached keeps it.
+      if (abilityLists.some(choosesColorWhenAttached)) kinds.add('color');
       if (obj.zone !== 'battlefield' && obj.zone !== 'phased' && obj.emblem !== true) {
         problems.push(`${id} has a choice but is not on the battlefield`);
       }
@@ -611,6 +618,7 @@ export function checkInvariants(state: GameState): string[] {
         ) &&
         !(obj.stack.alt === 'escape' && obj.stack.escapeGrant !== undefined) &&
         !(obj.stack.alt === 'miracle' && obj.stack.miracleGrant !== undefined) &&
+        !(obj.stack.alt === 'foretell' && obj.stack.foretellGrant !== undefined) &&
         !(obj.stack.alt === 'madness' && obj.stack.madnessGrant === true) &&
         !(obj.stack.alt === 'evoke' && obj.stack.evokeGrant !== undefined) &&
         !(obj.stack.alt === 'blitz' && obj.stack.blitzGrant === true)
@@ -655,7 +663,11 @@ export function checkInvariants(state: GameState): string[] {
     }
     if (obj.foretoldTurn !== undefined) {
       if (obj.zone !== 'exile') problems.push(`${id} is foretold but is not in exile`);
-      else if (face?.alternativeCosts?.some((a) => a.kind === 'foretell') !== true) {
+      else if (
+        face?.alternativeCosts?.some((a) => a.kind === 'foretell') !== true &&
+        obj.foretellGrant === undefined
+      ) {
+        // CR 702.143d: an effect can make a card foretold and give it a foretell cost (`foretellGrant`).
         problems.push(`${id} is foretold but has no foretell cost`);
       }
     }

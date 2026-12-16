@@ -81,6 +81,14 @@ describe('search.mayPut', () => {
     expect(messages(bad).join(' ')).toContain('tapped must be true');
   });
 
+  test('a mandatory put is valid, and a mandatory flag that is not true is refused', () => {
+    expect(messages(search({ mayPut: { condition: MORE_LANDS, mandatory: true } }))).toEqual([]);
+    const bad = search({
+      mayPut: { condition: MORE_LANDS, mandatory: false as unknown as true },
+    });
+    expect(messages(bad).join(' ')).toContain('mandatory must be true');
+  });
+
   test('a condition that is not well formed is refused', () => {
     const bad = search({
       mayPut: { condition: { kind: 'controlsAtLeast', filter: {}, count: 0 } },

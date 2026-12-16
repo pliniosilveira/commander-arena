@@ -123,6 +123,18 @@ export function lifeTotalHolds(state: GameState, seat: SeatId, condition: LifeCo
       }),
     );
   }
+  if (condition.player === 'any') {
+    // CR 119.1, 800.4a: some player still in the game, the player the condition is read for included.
+    return state.seats.some(
+      (other) =>
+        !other.hasLost &&
+        lifeTotalHolds(state, other.id, {
+          kind: 'lifeTotal',
+          compare: condition.compare,
+          ...(condition.aboveStarting === true ? { aboveStarting: true } : {}),
+        }),
+    );
+  }
   const life = getSeat(state, seat).life;
   const n = condition.aboveStarting === true ? life - state.settings.startingLife : life;
   const { cmp, value } = condition.compare;
@@ -210,9 +222,14 @@ export function enteredThisTurnHolds(
 ): boolean {
   // CR 400.7 (Éowyn, Shieldmaiden): "another" leaves out the permanent with the ability; with no such permanent to leave out, the condition cannot be told and fails.
   if (condition.other === true && source === null) return false;
+  // CR 102.2, 800.4a (Whiplash Trap): "an opponent had two or more creatures enter ...": each opponent still in the game is counted alone, the entries of several are never added.
+  const perOpponent = condition.perOpponent === true && condition.opponent === true;
+  const opponents = perOpponent ? new Set(opponentsOf(state, seat)) : null;
+  const counts = new Map<SeatId, number>();
   let n = 0;
   for (const e of state.turnLog.entered) {
     if (condition.opponent === true ? e.controller === seat : e.controller !== seat) continue;
+    if (opponents !== null && !opponents.has(e.controller)) continue;
     // "Another Elf entered ...": the permanent the condition belongs to does not count (a permanent that left and came back is a new object, CR 400.7).
     if (condition.other === true && e.object === source) continue;
     if (condition.types?.some((t) => !e.types.includes(t))) continue;
@@ -220,7 +237,9 @@ export function enteredThisTurnHolds(
     if (condition.subtypes?.some((t) => !e.subtypes.includes(t))) continue;
     if (condition.token !== undefined && e.token !== condition.token) continue;
     n += 1;
+    counts.set(e.controller, (counts.get(e.controller) ?? 0) + 1);
   }
+  if (opponents !== null) return [...counts.values()].some((c) => c >= condition.count);
   return n >= condition.count;
 }
 
@@ -375,11 +394,27 @@ export function plainConditionHolds(
           ? turns <= value
           : turns === value;
     }
-    case 'amountIs':
-      // CR 700.5, 613.8 (Mogis, God of Slaughter): only the devotion of the controller is read here (`validateCard` allows no other amount in a layer 4 or 5 static ability).
+    case 'amountIs': {
+      // CR 122.1, 613.8 (Hero of Bretagard): "as long as ~ has five or more counters on it": the counters of the kind (every kind when none is named) on the permanent itself, which belong to
+      // no layer (`validateCard` allows only this and devotion in a layer 4 or 5 static ability).
+      if (
+        typeof condition.amount !== 'number' &&
+        condition.amount.kind === 'countersOn' &&
+        condition.amount.of.kind === 'this'
+      ) {
+        if (source === undefined) return false;
+        const wanted = condition.amount.counter;
+        const held =
+          wanted === undefined
+            ? Object.values(source.counters).reduce((sum, n) => sum + n, 0)
+            : (source.counters[wanted] ?? 0);
+        return numberMeets(held, condition.compare);
+      }
+      // CR 700.5, 613.8 (Mogis, God of Slaughter): the devotion of the controller.
       if (typeof condition.amount === 'number' || condition.amount.kind !== 'devotion')
         return false;
       return numberMeets(devotionOf(state, controller, condition.amount.colors), condition.compare);
+    }
     case 'and':
       return condition.terms.every((t) =>
         plainConditionHolds(state, t, controller, source, typesOf),

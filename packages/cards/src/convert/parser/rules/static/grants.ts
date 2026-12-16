@@ -37,7 +37,12 @@ import { defineRule, family } from '../registry';
 import { QUOTED_GROUP_STATIC } from './granted-group-static';
 import { QUOTED_NO_MAX_HAND_SIZE } from './granted-no-max-hand-size';
 import { QUOTED_ABILITY } from './quoted';
-import { AND_RESTRICTION, type RestrictionSubject, restrictionEffects } from './restriction-words';
+import {
+  AND_RESTRICTION,
+  AND_THEY_RESTRICTION,
+  type RestrictionSubject,
+  restrictionEffects,
+} from './restriction-words';
 import { QUOTED_COST_INCREASE } from './skybonder';
 
 type Effects = readonly IrStaticEffect[];
@@ -183,7 +188,7 @@ const PROTECTION: Parser<Effects> = choice(
   // (the Aura of the chosen color stays attached, CR 702.16d, 704.5m).
   map(
     sequence(
-      pattern(/protection from the chosen color(?![\p{L}\p{N}])/iu),
+      pattern(/protection from the (?:last )?chosen color(?![\p{L}\p{N}])/iu),
       optional(pattern(/\. This effect doesn['\u2019]t remove ~(?![\p{L}\p{N}])/iu), null),
     ),
     ([, tail]): Effects => [
@@ -399,15 +404,37 @@ export function predicate(mode: RestrictionSubject): Parser<Effects> {
     sequence(pattern(new RegExp(`(?: and |, and |, )${has}`, 'i')), HAS_WHAT),
     ([, what]) => what,
   );
-  const andRestriction = map(sequence(pattern(AND_RESTRICTION), restriction), ([, what]) => what);
+  const andRestriction = map(
+    sequence(
+      pattern(
+        plural
+          ? new RegExp(`${AND_RESTRICTION.source}|${AND_THEY_RESTRICTION.source}`, 'i')
+          : AND_RESTRICTION,
+      ),
+      restriction,
+    ),
+    ([, what]) => what,
+  );
   // "... and are Juggernauts in addition to their other creature types" (stage P31), "..., and is an Angel in addition to its other
   // types" (stage P33): said of a group (plural) or of the permanent an Aura or Equipment is attached to.
+  // Hero of Bretagard (CR 205.1b, 613.1d): "As long as ~ has five or more counters on it, it has flying and is an Angel in addition to its other types": `~` itself, once a
+  // condition names it (`selfGrant`), is a type in addition to its own, in layer 4.
   const andAre =
-    mode === 'self' || mode === 'selfGrant'
+    mode === 'self'
       ? (_ctx: Parameters<Parser<Effects>>[0], pos: number) => fail(_ctx, pos)
       : quiet(
           map(sequence(pattern(/(?: and |, and |, )/iu), areTypes(plural)), ([, what]) => what),
         );
+  // On Serra's Wings (CR 205.4a, 613.1d): "Enchanted creature is legendary, gets +1/+1, and has flying, vigilance, and lifelink.": the supertype an Aura or Equipment gives
+  // the permanent it is attached to, in addition to its own. Only that permanent: a supertype of `~` or of a group is not read.
+  const legendary: Parser<Effects> = map(
+    pattern(/is legendary(?![\p{L}\p{N}])/iu),
+    (): Effects => [{ kind: 'addSupertypes', supertypes: ['legendary'] }],
+  );
+  const andLegendary =
+    mode === 'attached'
+      ? quiet(map(sequence(pattern(/(?: and |, and |, )/iu), legendary), ([, what]) => what))
+      : (_ctx: Parameters<Parser<Effects>>[0], pos: number) => fail(_ctx, pos);
   // D-639 (CR 701.15b): "..., has deathtouch, and is goaded": the comma list of an Aura that gives keywords and goads, read as the restriction `is goaded` of issue 201.
   const andGoaded =
     mode === 'attached'
@@ -469,7 +496,7 @@ export function predicate(mode: RestrictionSubject): Parser<Effects> {
       ? (_ctx: Parameters<Parser<Effects>>[0], pos: number) => fail(_ctx, pos)
       : quiet(map(sequence(pattern(/(?: and |, and |, )/iu), loseWhat), ([, what]) => what));
   const more = map(
-    many(choice(andHas, andRestriction, andAre, andGoaded, andQuoted, andLoses)),
+    many(choice(andHas, andRestriction, andAre, andLegendary, andGoaded, andQuoted, andLoses)),
     (groups): Effects => groups.flat(),
   );
   const getsPt = map(
@@ -496,12 +523,34 @@ export function predicate(mode: RestrictionSubject): Parser<Effects> {
   // `static.attached-becomes` reads keeps the diagnostics it had.
   const areTypesFirst = plural ? areTypesRead : quiet(areTypesRead);
   const losesOnly = map(sequence(loseWhat, more), ([first, rest]): Effects => [...first, ...rest]);
+  // "is legendary, gets +1/+1, and has ...": what the permanent is comes first and what it gets after (`getsPt` already reads "gets +1/+1 and has ...").
+  const legendaryFirst: Parser<Effects> =
+    mode === 'attached'
+      ? map(
+          sequence(
+            legendary,
+            choice(
+              map(
+                sequence(
+                  pattern(/(?:, and |, | and )/iu),
+                  pattern(new RegExp(gets, 'i')),
+                  PT,
+                  more,
+                ),
+                ([, , pt, rest]): Effects => [pt, ...rest],
+              ),
+              more,
+            ),
+          ),
+          ([first, rest]): Effects => [...first, ...rest],
+        )
+      : (_ctx: Parameters<Parser<Effects>>[0], pos: number) => fail(_ctx, pos);
   const body =
     mode === 'self'
       ? restricted
       : mode === 'selfGrant'
         ? choice(getsPt, hasWhat, restricted)
-        : choice(getsPt, hasWhat, areTypesFirst, losesOnly, restricted);
+        : choice(getsPt, hasWhat, legendaryFirst, areTypesFirst, losesOnly, restricted);
   return map(sequence(pattern(/ /), body), ([, effects]) => effects);
 }
 
@@ -572,7 +621,7 @@ export function statement(
  * granted mana ability, stage P14; any other quoted ability is read as text and dropped whole by the
  * lowering), "Equipped creature can't be blocked." and, since the Danitha deck (D-407), "Enchanted creature can't attack or block." (CR 508.1a, 509.1a: two restrictions,
  * each its own static ability). Not read: "can't attack or block alone", "gets +X/+X", "for each", "as long as", ward and landwalk. Protection from colors, or from each color outside the commander's color identity
- * (stage P70, D-259), is read after "has".
+ * (stage P70, D-259), is read after "has". "Enchanted creature is legendary" (On Serra's Wings, CR 205.4a) is the supertype it has in addition to its own, first or after what it gets.
  */
 export const STATIC_ATTACHED = defineRule<IrStatic>({
   id: 'static.attached',
@@ -626,6 +675,10 @@ export const STATIC_ATTACHED = defineRule<IrStatic>({
     'Enchanted creature gets +1/+1 and is goaded.',
     'Enchanted creature has indestructible and is goaded.',
     'Enchanted creature gets +1/+1, has deathtouch, and is goaded.',
+    // CR 509.1c (Predatory Impetus): the defending player must block the creature if able.
+    'Enchanted creature must be blocked if able.',
+    'Enchanted creature gets +3/+3, must be blocked if able, and is goaded.',
+    'Enchanted creature has trample and must be blocked if able.',
     // Issue 89 (D-638, CR 702.21a): ward a static ability gives, with a mana cost.
     'Enchanted creature has ward {2}.',
     'Enchanted creature gets +1/+0 and has lifelink and ward {2}.',
@@ -635,6 +688,11 @@ export const STATIC_ATTACHED = defineRule<IrStatic>({
     // Dancer's Chakrams (CR 604.1, 613.1f): a static ability the creature is given, that gives "+N/+N" and a keyword to a group.
     'Equipped creature has "Other commanders you control get +2/+2 and have lifelink."',
     'Equipped creature gets +2/+2, has lifelink and "Other commanders you control get +2/+2 and have lifelink," and is a Performer in addition to its other types.',
+    // On Serra's Wings (CR 205.4a, 613.1d): a supertype the permanent has in addition to its own, first, last or alone.
+    'Enchanted creature is legendary, gets +1/+1, and has flying, vigilance, and lifelink.',
+    'Enchanted creature is legendary and has flying.',
+    'Equipped creature gets +1/+1 and is legendary.',
+    'Equipped creature is legendary.',
   ],
   rejects: [
     'Enchanted creature gets +2/+2',
@@ -643,6 +701,8 @@ export const STATIC_ATTACHED = defineRule<IrStatic>({
     'Enchanted creature gets +X/+X.',
     'Enchanted creature gets +1/+1 for each creature you control.',
     'Enchanted creature has flash.',
+    'Enchanted creature must be blocked.',
+    'Enchanted creature gets +3/+3, must be blocked if able, and is goaded twice.',
     'Enchanted creature has ward.',
     'Enchanted creature has ward 2.',
     // Stage P70 (D-259): protection from a quality that is not a color, a list that is not Oracle's, and the identity wording changed.
@@ -669,6 +729,11 @@ export const STATIC_ATTACHED = defineRule<IrStatic>({
     'Equipped creature has "{T}: Add {G}.".',
     'Equipped creature has "{T}: Add {G}." and flying.',
     'Creatures you control get +1/+1.',
+    'Enchanted creature is legendary, gets +1/+1, and has flying, vigilance, and lifelink',
+    'Enchanted creature is legendary and legendary.',
+    'Enchanted creature is legendary in addition to its other types.',
+    'Enchanted creature are legendary.',
+    'Creatures you control are legendary.',
   ],
   parse: statement('static.attached', ['noun.attached-permanent'], 'attached'),
 });
@@ -765,6 +830,8 @@ export const STATIC_PERMANENTS = defineRule<IrStatic>({
     "Creatures you control with power or toughness 1 or less can't be blocked.",
     // Rite of the Raging Storm (CR 508.1a, 201.2): the creatures with a name.
     "Creatures named Lightning Rager can't attack you or planeswalkers you control.",
+    // Exquisite Invention deck (Varchild, Betrayer of Kjeldor, CR 508.1a, 509.1a): two restrictions of a group, the second said with "they".
+    "Survivors your opponents control can't block, and they can't attack you or planeswalkers you control.",
     // Ruxa, Patient Professor (CR 113.12, 613.8): the creatures with no rules text at all.
     'Creatures you control with no abilities get +1/+1.',
     // Tricky Terrain deck (Dryad of the Ilysian Grove, CR 205.3i, 305.6, 613.1d): every basic land type added to a group of lands.

@@ -439,8 +439,21 @@ export const EFFECT_EXCESS_DAMAGE = defineRule<Clauses>({
 });
 
 /** " tapped" or " into your hand" etc. of the card put: where the card found goes. */
-function zoneArg(rule: string, span: Span, zone: IrZoneSpec['zone'], tapped: boolean): IrZoneSpec {
-  return { kind: 'zoneSpec', zone, ...(tapped ? { tapped: true } : {}), span, rule };
+function zoneArg(
+  rule: string,
+  span: Span,
+  zone: IrZoneSpec['zone'],
+  tapped: boolean,
+  attacking = false,
+): IrZoneSpec {
+  return {
+    kind: 'zoneSpec',
+    zone,
+    ...(tapped ? { tapped: true } : {}),
+    ...(attacking ? { attacking: true as const } : {}),
+    span,
+    rule,
+  };
 }
 
 /**
@@ -459,8 +472,11 @@ export const EFFECT_REVEAL_UNTIL = defineRule<Clauses>({
     'CR 401.4 (Library)',
     'CR 401.5 (Library)',
     'CR 110.2a (Permanents)',
+    'CR 508.4 (Declare Attackers Step)',
   ],
   examples: [
+    // Fireflux Squad (CR 508.4): the card found enters attacking, in an attack trigger.
+    'reveal cards from the top of your library until you reveal a creature card. Put that card onto the battlefield tapped and attacking and the rest on the bottom of your library in a random order',
     'reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield tapped and the rest on the bottom of your library in a random order',
     'reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield and the rest on the bottom of your library in a random order',
     'reveal cards from the top of your library until you reveal a nonland card. Put that card into your hand and the rest on the bottom of your library in a random order',
@@ -472,6 +488,8 @@ export const EFFECT_REVEAL_UNTIL = defineRule<Clauses>({
     'reveal cards from the top of your library until you reveal a land card',
     'reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield tapped',
     'reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield tapped and the rest into your graveyard',
+    'reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield and attacking and the rest on the bottom of your library in a random order',
+    'reveal cards from the top of your library until you reveal a land card. Put that card into your hand tapped and attacking and the rest on the bottom of your library in a random order',
     'reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield tapped and the rest on the bottom of your library in any order',
     'reveal cards from the top of your library until you reveal two land cards. Put that card onto the battlefield tapped and the rest on the bottom of your library in a random order',
     'reveal cards from the top of your library until you reveal a creature card with mana value 3 or less. Put that card into your hand and the rest on the bottom of your library in a random order',
@@ -490,7 +508,13 @@ export const EFFECT_REVEAL_UNTIL = defineRule<Clauses>({
       ),
       literal('. put that card '),
       spanned(
-        choice<{ zone: 'battlefield' | 'hand'; tapped: boolean }>(
+        choice<{ zone: 'battlefield' | 'hand'; tapped: boolean; attacking?: true }>(
+          // CR 508.4 (Fireflux Squad): "tapped and attacking": it joins the combat of the attack the trigger is about, never declared.
+          map(literal('onto the battlefield tapped and attacking'), () => ({
+            zone: 'battlefield' as const,
+            tapped: true,
+            attacking: true as const,
+          })),
           map(literal('onto the battlefield tapped'), () => ({
             zone: 'battlefield' as const,
             tapped: true,
@@ -508,7 +532,13 @@ export const EFFECT_REVEAL_UNTIL = defineRule<Clauses>({
       verb: 'revealUntil',
       args: {
         card: { ...card, upTo: false, plural: false },
-        to: zoneArg('effect.reveal-until', where.span, where.value.zone, where.value.tapped),
+        to: zoneArg(
+          'effect.reveal-until',
+          where.span,
+          where.value.zone,
+          where.value.tapped,
+          where.value.attacking === true,
+        ),
       },
     }),
   ),
@@ -838,6 +868,11 @@ export const EFFECT_FOR_EACH_CREATE = defineRule<Clauses>({
       /for each [a-z]+ target (?:player|opponent) controls, create a token that['’]s a copy of that [a-z]+(?:\.|$)/iu,
     )(ctx, pos);
     if (plain.ok) return fail(ctx, pos);
+    // Saheeli, the Gifted: "for each artifact you control, create a token that's a copy of it" is `effect.copy-each-you-control-it`'s: "it" is the permanent gone through.
+    const itself = pattern(
+      /for each [a-z]+ you control, create a token that['’]s a copy of it(?:\.|$)/iu,
+    )(ctx, pos);
+    if (itself.ok) return fail(ctx, pos);
     const r = sequence(
       // Quiet: "For each 1 damage prevented this way, create ..." stops where the older rules stop (at "For each").
       quiet(family<IrAmount>('amount', { only: FOR_EACH_AMOUNTS })),

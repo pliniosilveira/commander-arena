@@ -23,6 +23,7 @@ import { chooseBolsterCreature } from './casual-bolster';
 import { chooseCardsToLose, chooseMulligan, chooseTargets } from './casual-choices';
 import { chooseForController } from './casual-chooser';
 import { chooseAttackers, chooseBlockers } from './casual-combat';
+import { conspireAnswer } from './casual-conspire';
 import { upkeepAnswer, wardDiscardAnswer } from './casual-costs';
 import { chooseAuraHost, chooseProliferate } from './casual-counters';
 import { divideDamage } from './casual-damage';
@@ -64,6 +65,7 @@ import { chooseSecretRevealTarget } from './casual-secret-player';
 import { chooseSoulbondPartner } from './casual-soulbond';
 import { chooseCrewCreatures } from './casual-vehicles';
 import { chooseXAnswer, chooseXDamageTarget } from './casual-x';
+import { chooseForcedAttack } from './forced-attacks';
 import { chooseBlocksForDefender } from './forced-blocks';
 import { firstSafeAction } from './legal';
 import { MIN_KEEP_SIZE } from './random-agent';
@@ -137,7 +139,8 @@ export function createCasualHandlers(
     payMana: () => ({ kind: 'payAuto' }),
     discard: (d) => chooseCardsToLose(view, d),
     commanderZone: () => ({ kind: 'moveToCommandZone' }),
-    declareAttackers: (d) => chooseAttackers(view, d),
+    // CR 508.1: when another player takes part in the declaration (`attackingPlayer`, `chosenBy`), the answer is `forced-attacks.ts`'s.
+    declareAttackers: (d) => chooseForcedAttack(view, d) ?? chooseAttackers(view, d),
     // CR 509.1a: when another player's creatures are the ones declared (`defender`), the blocks are chosen against them.
     declareBlockers: (d) =>
       d.defender === undefined ? chooseBlockers(view, d) : chooseBlocksForDefender(view, d),
@@ -153,8 +156,8 @@ export function createCasualHandlers(
               ? { kind: 'choosePermanents', objects: [] } // CR 122.1, issue 230: the AI keeps the counters where they are (it never moves one)
               : d.purpose === 'amass'
                 ? chooseAmassArmy(view, d) // CR 701.47a, D-367: the Army with the most power gets the counters
-                : d.purpose === 'bolster'
-                  ? chooseBolsterCreature(view, d) // CR 701.39a: of the creatures tied for least toughness, the one with the most power gets the counters
+                : d.purpose === 'bolster' || d.purpose === 'distributeCounters'
+                  ? chooseBolsterCreature(view, d) // CR 701.39a: of the creatures tied for least toughness, the one with the most power gets the counters; CR 608.2d (Vastwood Hydra): each counter of a division goes to the creature with the most power
                   : d.purpose === 'populate' || d.purpose === 'copyTrigger'
                     ? choosePopulateToken(view, d) // CR 701.36a, D-639; Twilight Diviner (CR 603.2c): the creature that makes the best copy
                     : d.purpose === 'attach'
@@ -212,6 +215,7 @@ export function createCasualHandlers(
         view,
         d,
         giftAnswer(view, d) ?? // D-135: Gift
+          conspireAnswer(view, d) ?? // CR 702.78a: Conspire
           upkeepAnswer(view, d) ??
           laterAnswer(view, d, worthCasting) ??
           wardDiscardAnswer(view, d) ??

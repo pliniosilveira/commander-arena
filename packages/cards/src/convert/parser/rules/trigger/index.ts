@@ -31,6 +31,7 @@ import { ABOLETH_TRIGGER_RULES } from './aboleth';
 import { ACTIVATES_ABILITY_TRIGGER_RULES } from './activates-ability';
 import { ANGEL_TRIGGER_RULES } from './angels';
 import { ARTIFACT_TRIGGER_RULES } from './artifacts';
+import { ATTACHED_OR_ANOTHER_TRIGGER_RULES } from './attached-or-another';
 import { ATTACK_A_PLAYER_TRIGGER_RULES } from './attack-a-player';
 import { ATTACKS_YOU_OR_WALKERS_TRIGGER_RULES } from './attacks-you-or-walkers';
 import { AVENGERS_TRIGGERS_TRIGGER_RULES } from './avengers-triggers';
@@ -63,6 +64,7 @@ import { ENTERS_AND_ATTACKS_TRIGGER_RULES } from './enters-and-attacks';
 import { EVENT_TRIGGER_RULES } from './events';
 import { EVOLVES_TRIGGER_RULES } from './evolves';
 import { EXERT_TRIGGER_RULES } from './exert';
+import { EXILE_BATCH_TRIGGER_RULES } from './exile-batch';
 import { EXILE_CAST_TRIGGER_RULES } from './exile-cast';
 import { EXILE_COUNTER_TRIGGER_RULES } from './exile-counter';
 import { EXPEND_TRIGGER_RULES } from './expend';
@@ -112,6 +114,7 @@ import { RIDERS_C_TRIGGER_RULES } from './riders-c';
 import { ROLL_AT_LEAST_TRIGGER_RULES } from './roll-at-least';
 import { ROOM_TRIGGER_RULES } from './room';
 import { SACRIFICE_AND_GRAVEYARD_TRIGGER_RULES } from './sacrifice-and-graveyard';
+import { SACRIFICE_SELF_TRIGGER_RULES } from './sacrifice-self';
 import { SELF_OR_COMMANDER_ALONE_TRIGGER_RULES } from './self-or-commander-alone';
 import { SOURCE_DAMAGE_TRIGGER_RULES } from './source-damage';
 import { TRIGGER_STATE_CONTROL } from './state-control';
@@ -738,8 +741,8 @@ export const TRIGGER_BLOCKS = singleEvent('trigger.blocks', 'blocks', {
 
 /**
  * `trigger.blocks-a-creature`: "~ blocks a creature", "equipped creature blocks a creature" (CR 509.3b: it triggers once for each attacking creature the creature blocks, and "that
- * creature" of the effect is the one blocked; Brimaz, King of Oreskos; the engine's `blocks` with `blocksCreature`). Not read: "blocks a creature with flying" and the like, a plural
- * subject, "blocks target creature", "blocks or attacks".
+ * creature" of the effect is the one blocked; Brimaz, King of Oreskos; the engine's `blocks` with `blocksCreature`). "Blocks a creature with flying" and "without flying" (CR 702.9a)
+ * add the engine's `blockedFilter`. Not read: other keywords, a plural subject, "blocks target creature", "blocks or attacks".
  */
 export const TRIGGER_BLOCKS_A_CREATURE = defineRule<IrTrigger>({
   id: 'trigger.blocks-a-creature',
@@ -750,10 +753,13 @@ export const TRIGGER_BLOCKS_A_CREATURE = defineRule<IrTrigger>({
     '~ blocks a creature',
     'another creature you control blocks a creature',
     'equipped creature blocks a creature',
+    '~ blocks a creature with flying',
+    '~ blocks a creature without flying',
   ],
   rejects: [
     '~ blocks',
-    '~ blocks a creature with flying',
+    '~ blocks a creature with first strike',
+    '~ blocks a creature with flying or reach',
     '~ blocks target creature',
     '~ blocks a creature or attacks',
     '~ block a creature',
@@ -764,9 +770,12 @@ export const TRIGGER_BLOCKS_A_CREATURE = defineRule<IrTrigger>({
   parse: (ctx, pos) => {
     const r = sequence(
       permanentOrAttachedSubject('trigger.blocks-a-creature'),
-      pattern(/ blocks a creature(?![\p{L}\p{N}])(?! (?:with|or|and))/iu),
+      pattern(
+        /(?: blocks a creature(?![\p{L}\p{N}])(?! (?:with|without|or|and)))| blocks a creature (?:with|without) flying(?![\p{L}\p{N}])(?! or)/iu,
+      ),
     )(ctx, pos);
     if (!r.ok) return r;
+    const flying = /(with|without) flying$/iu.exec(r.value[1][0]);
     return {
       ok: true,
       value: {
@@ -774,6 +783,14 @@ export const TRIGGER_BLOCKS_A_CREATURE = defineRule<IrTrigger>({
           subject: r.value[0],
         }),
         blocksCreature: true,
+        ...(flying === null
+          ? {}
+          : {
+              blockedKeyword: {
+                keyword: 'flying' as const,
+                without: flying[1]?.toLowerCase() === 'without',
+              },
+            }),
       },
       pos: r.pos,
     };
@@ -2104,6 +2121,7 @@ export const TRIGGER_RULES = [
   ...ENTERS_AND_ATTACKS_TRIGGER_RULES,
   // Desert Warfare: "you sacrifice a Desert and whenever a Desert card is put into your graveyard from your hand or library" starts like `trigger.sacrifice`, which stops before the rest.
   ...SACRIFICE_AND_GRAVEYARD_TRIGGER_RULES,
+  ...SACRIFICE_SELF_TRIGGER_RULES,
   // Quandrix Unlimited deck, group E: "you cast a spell with {X} in its mana cost" and its first-each-turn form start like `trigger.cast`, which stops before the rest.
   ...QUANDRIX_E_TRIGGER_RULES,
   // Quandrix Unlimited deck, group I: "you cast an instant or sorcery spell or activate an ability, if ... contains {X}" starts like `trigger.cast`, which stops before the rest.
@@ -2117,6 +2135,8 @@ export const TRIGGER_RULES = [
   TRIGGER_SELF_OR_OTHER_LEAVES_TO,
   TRIGGER_OR_SUBJECTS,
   TRIGGER_DIES_OR_SUBJECTS,
+  // One with the Kami: "enchanted creature or another modified creature you control dies", which `trigger.or` reads a prefix of.
+  ...ATTACHED_OR_ANOTHER_TRIGGER_RULES,
   TRIGGER_SELF_DIES_OR_ANOTHER,
   TRIGGER_BECOMES_TARGET,
   // Azula deck (issue 597): "you cast a spell while ~ is attacking", of which "you cast a spell" is a prefix.
@@ -2174,6 +2194,8 @@ export const TRIGGER_RULES = [
   // Stage P68 (D-229): cards leaving a graveyard, exiled from a library or graveyard, "casts their second spell each turn", creatures with a mana value
   // entering together, "you create one or more creature tokens".
   ...HOFRI_TRIGGER_RULES,
+  // Hero of Bretagard, Ranar the Ever-Watchful: "one or more cards are put into exile from your hand or a spell or ability you control exiles one or more permanents from the battlefield".
+  ...EXILE_BATCH_TRIGGER_RULES,
   ...PARTY_TIME_LIBRARY_TRIGGER_RULES,
   // Syr Konrad: "another creature dies, or a creature card is put into a graveyard from anywhere other than the battlefield, or a creature card leaves your graveyard" (a prefix
   // of which `trigger.dies` would read, so it comes first).

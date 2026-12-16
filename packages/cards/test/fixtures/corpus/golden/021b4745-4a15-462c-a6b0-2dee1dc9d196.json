@@ -7,9 +7,8 @@
       "face": 0,
       "ability": 2,
       "text": "−X: Exile target nonland permanent card with mana value X from your graveyard. Create a token that's a copy of that card.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "token.copy-except-additive-colored"
+      "reason": "notRunnable",
+      "closestRule": "token.copy-that-card"
     },
     {
       "face": 0,

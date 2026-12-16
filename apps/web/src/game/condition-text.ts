@@ -183,7 +183,15 @@ function lifeWords(condition: Extract<Condition, { kind: 'lifeTotal' }>, negate:
   if (condition.player === 'opponent' && negate) {
     return lifeWords(condition, false).replace(/^an opponent has /, 'no opponent has ');
   }
-  const who = condition.player === 'opponent' ? 'an opponent has' : 'you have';
+  if (condition.player === 'any' && negate) {
+    return lifeWords(condition, false).replace(/^a player has /, 'no player has ');
+  }
+  const who =
+    condition.player === 'opponent'
+      ? 'an opponent has'
+      : condition.player === 'any'
+        ? 'a player has'
+        : 'you have';
   const bound = {
     atLeast: negate ? 'less than' : 'at least',
     atMost: negate ? 'more than' : 'at most',
@@ -413,6 +421,11 @@ function wordsOf(condition: Condition, negate: boolean, ctx: AmountContext): str
         return `you ${negate ? "haven't" : 'have'} cast ${condition.atLeast} or more ${kinds} spells this turn`;
       }
       return `you ${negate ? "haven't" : 'have'} cast ${condition.atLeast} or more spells this turn`;
+    case 'thisInCombat':
+      // CR 506.4 (Tromokratis).
+      return negate
+        ? "this creature isn't attacking or blocking"
+        : 'this creature is attacking or blocking';
     case 'thisAttackedThisTurn':
       // CR 702.142a (Boast).
       return negate

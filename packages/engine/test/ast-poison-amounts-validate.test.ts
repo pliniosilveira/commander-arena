@@ -81,3 +81,18 @@ describe('affectedControllerPoison in a modifyPt effect', () => {
     expect(validateCard(creature([draw])).length).toBeGreaterThan(0);
   });
 });
+
+describe('opponentCount as a static bonus (Blazing Sunsteel, CR 102.2, 102.3, 613.4c)', () => {
+  test('plain, with or without a factor', () => {
+    expect(validateCard(creature([staticBonus({ kind: 'opponentCount' })]))).toEqual([]);
+    expect(validateCard(creature([staticBonus({ kind: 'opponentCount', factor: 2 })]))).toEqual([]);
+  });
+
+  test('a factor of 0 or a fraction is refused', () => {
+    for (const factor of [0, 1.5]) {
+      expect(
+        validateCard(creature([staticBonus({ kind: 'opponentCount', factor })])).length,
+      ).toBeGreaterThan(0);
+    }
+  });
+});

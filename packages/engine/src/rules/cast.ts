@@ -44,6 +44,7 @@ import type { NewDecision } from '../state/decisions';
 import type { GameEvent } from '../state/events';
 import { definitionOf, getObject, getSeat, loseLifeBy, patchObject, patchSeat } from '../state/ops';
 import type { GameObject, GameState, PendingTrigger } from '../state/types';
+import { abilitiesPayAsAnyColor } from './ability-any-color';
 import {
   afterManaPaid,
   payCosts,
@@ -74,6 +75,7 @@ import { becameTargetEvents } from './becomes-target';
 import {
   answerBehold,
   answerBlightAdditional,
+  answerConspireChoice,
   answerDiscard,
   answerExile,
   answerReturn,
@@ -119,6 +121,7 @@ import { escapeGrantData } from './escape-grant';
 import { faceDownByAlternative, faceDownSpellFields, nextFaceDownNumber } from './face-down';
 import { freeCastSlotToUse } from './free-cast';
 import { graveyardPlayPermission, markGraveyardPlay, riderOf, slotOf } from './graveyard-play';
+import { graveyardPermissionAnyColor, graveyardSpellPermissionUse } from './graveyard-spell-grants';
 import { harmonizeWays } from './harmonize';
 import {
   canCast,
@@ -188,6 +191,7 @@ import { sourceInfo } from './source-info';
 import { spellSpendTarget } from './spend-target';
 import { striveTargetCap } from './strive';
 import {
+  maxKicksForTargets,
   maxTargetCountX,
   slotCanBeFilled,
   targetAnswerError,
@@ -399,6 +403,10 @@ export function beginCast(
       namedAlternativeCostOf(definitionOf(state, obj.card).faces[face] ?? null, 'miracle') === null
         ? { miracleGrant: obj.miracleGrant }
         : {}),
+      // CR 702.143d: the foretell cost an effect gave the card as it became foretold, kept for the spell on the stack, which is a new object (CR 400.7).
+      ...(alternative === 'foretell' && obj.foretellGrant !== undefined
+        ? { foretellGrant: obj.foretellGrant }
+        : {}),
       // CR 702.35a, 613.1f: the madness a permanent gave the card (its cost is the card's mana cost), kept for the spell on the stack, which is a new object (CR 400.7).
       ...(alternative === 'madness' &&
       obj.card !== null &&
@@ -448,7 +456,12 @@ export function beginCast(
         ? { lessGeneric: playPermissionLess(state, seat, obj.id) }
         : {}),
       // Issue 144 (CR 609.4b): "you may spend mana as though it were mana of any color to cast that spell" of the permission the card is cast with.
-      ...(zone === 'exile' && !resolving && playPermissionAnyColor(state, seat, obj.id)
+      ...((zone === 'exile' && !resolving && playPermissionAnyColor(state, seat, obj.id)) ||
+      // Whispersteel Dagger (CR 609.4b): "you may spend mana as though it were mana of any color to cast that spell" of the permission the card is cast from the graveyard with.
+      (zone === 'graveyard' &&
+        !resolving &&
+        alternative === undefined &&
+        graveyardPermissionAnyColor(state, seat, obj.id))
         ? { anyManaColor: true as const }
         : {}),
       // Share the Spoils (CR 607.2a): the permanent whose linked-exile permission the spell is cast with, for "when they do" (`playsCard` with `fromLinkedExile`).
@@ -485,6 +498,16 @@ export function beginCast(
   }
   // Nashi (CR 601.2): "you may play one of those cards": casting one of them from exile ends the permissions for the others (a cancelled cast restores the state before it, CR 733).
   if (zone === 'exile' && !resolving) next = endOneOfPermissions(next, seat, objectId);
+  // CR 601.2 (Whispersteel Dagger): "you may cast a creature spell from that player's graveyard this turn" is one spell: casting it uses up the permission it was cast with.
+  if (zone === 'graveyard' && !resolving && alternative === undefined) {
+    const used = graveyardSpellPermissionUse(state, seat, obj);
+    if (used?.change.kind === 'castPermission' && used.change.once === true) {
+      next = {
+        ...next,
+        continuousEffects: next.continuousEffects.filter((e) => e.id !== used.id),
+      };
+    }
+  }
   // CR 601.2 (`mayCastOneMilled`): "you may cast a spell from among those cards" is one spell for all the cards, so casting one of them from the graveyard uses up the permissions
   // the effect made for the others.
   if (zone === 'graveyard' && !resolving && alternative === undefined) {
@@ -757,11 +780,19 @@ function toKicker(state: GameState, events: GameEvent[]): Result {
   }
   // CR 702.33c, 601.2b (D-110): Multikicker asks how many times, up to the most the whole cost could be paid.
   const multiCost = multikickerCostOf(faceOf(before, spell));
+  // CR 601.2b, 601.2c, 115.3 (Comet Storm): "another target for each time this spell was kicked": no more kicks than the legal targets can take, one more for each.
+  const kickTargetCap = maxKicksForTargets(state, targetSpecsOf(state, stackObject), {
+    controller: seat,
+    source: casting.object,
+  });
   const maxKicks =
     multiCost === null
       ? 0
-      : largestPayableX((n) =>
-          canPayRequest(before, seat, spell, { ...request, kicked: n > 0, kicks: n }),
+      : Math.min(
+          kickTargetCap,
+          largestPayableX((n) =>
+            canPayRequest(before, seat, spell, { ...request, kicked: n > 0, kicks: n }),
+          ),
         );
   const asksKicks = multiCost !== null && maxKicks >= 1;
   const next: GameState = {
@@ -1507,6 +1538,7 @@ function toPayment(state: GameState, events: GameEvent[]): Result {
         ...(cost.sacrificeCount === undefined ? {} : { sacrificeCount: cost.sacrificeCount }),
         ...(cost.sacrificeAny === undefined ? {} : { sacrificeAny: cost.sacrificeAny }),
         ...(cost.casualty === undefined ? {} : { casualty: cost.casualty }),
+        ...(cost.conspire === undefined ? {} : { conspire: cost.conspire }),
         discard: cost.discard,
         ...(cost.discardFilter === undefined ? {} : { discardFilter: cost.discardFilter }),
         behold: cost.behold,
@@ -1952,6 +1984,11 @@ export function answerCastReturnCommander(
   return answerReturnCommanderCast(state, object, toCommandZone, finishCast);
 }
 
+/** The answer to "tap two creatures to pay the conspire cost?" (CR 702.78a, 601.2b); `rules/cast-conspire.ts`. */
+export function answerCastConspire(state: GameState, accept: boolean): Result {
+  return answerConspireChoice(state, accept, finishCast);
+}
+
 /**
  * The answer to the question of which permanents a `tapPermanents` alternative cost taps (D-149), or of which creature a harmonize cost taps (CR 702.180b).
  */
@@ -2272,11 +2309,14 @@ function abilitySpend(
   const blue = blueAsAnyColor ? ({ blueAsAnyColor: true } as const) : {};
   if (obj === undefined) return { ability: true, ...x, ...only, ...blue } as const;
   const d = derive(state, obj);
+  // Manascape Refractor (CR 609.4b): the permanent's own permission to spend mana as though it were mana of any color on its abilities.
+  const anyColor = abilitiesPayAsAnyColor(state, obj) ? ({ anyColor: true } as const) : {};
   return {
     ability: true,
     ...x,
     ...only,
     ...blue,
+    ...anyColor,
     // Issue 115 (CR 105.2, 109.2): the colors of the source and whether it is a permanent, which "abilities of colorless Eldrazi" reads.
     source: {
       types: d.types,

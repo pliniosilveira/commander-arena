@@ -26,6 +26,8 @@ export const ALTERNATIVE_NAMES: Readonly<Record<NamedAlternative, string>> = {
   spectacle: 'Spectacle',
   // CR 702.173a: cheaper after combat damage to a player by an Assassin or a commander.
   freerunning: 'Freerunning',
+  // CR 702.76a: cheaper after combat damage to a player by a creature that shares a type with the spell.
+  prowl: 'Prowl',
   escape: 'Escape',
   harmonize: 'Harmonize',
   // CR 702.146a: cast transformed from the graveyard.
@@ -137,6 +139,12 @@ const STACK_BADGES: Readonly<Partial<Record<MarkedAlternative, AlternativeBadge>
     title:
       'Cast for its freerunning cost: you dealt combat damage to a player this turn with an Assassin or commander.',
     fact: 'Cast for its freerunning cost',
+  },
+  prowl: {
+    text: 'prowl',
+    title:
+      'Cast for its prowl cost: you dealt combat damage to a player this turn with a creature that shares a creature type with this spell.',
+    fact: 'Cast for its prowl cost',
   },
   escape: {
     text: 'escaped',

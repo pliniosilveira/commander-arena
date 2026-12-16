@@ -223,6 +223,11 @@ export interface LowerContext {
    * search is the engine's `search` with `optional`, asked where it comes up.
    */
   activatedBody: boolean;
+  /**
+   * True while the body of an ordinary activated ability whose cost exiles something is lowered (Osgir, the Reconstructor): "the exiled card" is then the card the cost exiled. Without
+   * such a cost it is the card the permanent exiled with its linked ability (Prototype Portal, CR 607.2a).
+   */
+  costExiles: boolean;
   /** Set when a lowering used `graveyardSource`: the ability functions from the graveyard. */
   usedGraveyardSource: boolean;
   /** Set when a lowering used the card itself in the hand ("Put this card from your hand onto the battlefield", CR 113.6b): the ability functions from the hand. */
@@ -352,6 +357,11 @@ export interface LowerContext {
   itDied: boolean;
   /** True in any dies trigger body, including a trigger about another creature (D-599). */
   diesTrigger: boolean;
+  /**
+   * Unquenchable Fury (CR 700.4, 108.3, 404.1): true in the body of "When ~ is put into your graveyard from the battlefield": the card is in the graveyard of its owner, who is the
+   * player of the ability, so "your hand" and "its owner's hand" are one hand.
+   */
+  diesOwnGraveyard: boolean;
   /**
    * The zones "that card" may be found in, in the body of a trigger about a permanent that went to a graveyard or to exile (Athreos, CR 400.7, 603.10a): the zones the
    * `leavesBattlefield` events name, when every event is a `dies` or a `leavesBattlefield` with `to`. Undefined elsewhere (the graveyard, the engine's default).
@@ -483,6 +493,8 @@ export interface LowerContext {
   payEnergyX: boolean;
   /** True while the body of a combat damage batch trigger to your opponents is lowered (Hordewing Skaab, CR 603.2c): the opponents it damaged are counted (`triggerDamagedPlayerCount`). */
   damagedPlayerCountTrigger: boolean;
+  /** True while the body of an `exiledBatch` trigger is lowered (Hero of Bretagard, CR 603.2c): "that many" is the cards and permanents the batch exiled (`triggerDamage`). */
+  exiledBatchTrigger: boolean;
   /** True in the body of a triggered ability (CR 603.3d): the number of targets of a slot ("up to X target ...") may be read as it triggers. */
   triggeredBody: boolean;
   /** True once a `search` of the text was lowered (Lorehold group 1): "If you search your library this way" asks what a search before it did. */
@@ -524,6 +536,11 @@ export interface LowerContext {
    * CR 608.2h, 113.7a, 400.7): the reference the binding pass gave the permanent the return chose, which the engine's `movedFrom` names (the object as it last was where it was). Null otherwise.
    */
   movedFromRef: string | null;
+  /**
+   * True while the reflexive ability after "exile another creature you control until ~ leaves the battlefield" is lowered (Yannik, Scavenging Sentinel; CR 603.12, 608.2h, 113.7a): "the
+   * exiled creature" names the permanent that exile chose, which the engine's `movedFrom` names in the ability (the object as it last was on the battlefield).
+   */
+  exiledCreature: boolean;
   /** The mention of the last "tap any number of untapped ..." lowered (Urge to Feed, CR 608.2c): "each of those Vampires" of that mention names the permanents the tap tapped (the engine's `tappedThisWay`). Null before one. */
   tappedRef: string | null;
   /**
@@ -541,6 +558,11 @@ export interface LowerContext {
    * milled. Any other clause lowered after it makes it false again.
    */
   milledEach: boolean;
+  /**
+   * True right after a clause that was one mill by the player a trigger is about (Anowon, the Ruin Thief, CR 701.17a, 608.2c): "If the player mills at least one creature card this way" reads
+   * the cards that mill put into the graveyard. Any other clause lowered after it makes it false again.
+   */
+  milledTriggerPlayer: boolean;
   /**
    * True once a mill by the controller or by each player was lowered (Locke, Treasure Hunter): "a spell from among those cards" names the cards the latest mill of the
    * resolution milled (`mayCastOneMilled`), whatever was done in between. Never reset.
@@ -602,6 +624,13 @@ export interface LowerContext {
   lastLookRestMoved: boolean;
   /** The last instruction lowered was a `moveToZone` of cards into exile: "for each card exiled this way" counts the cards it moved (`movedCount`, Grime Gorger). */
   lastMovedToExile: boolean;
+  /** The last instruction lowered was an `exileTop` from every player's library (Pako, Arcane Retriever): "each of them" then names the cards it exiled (`moved`). */
+  lastExiledEachLibrary: boolean;
+  /**
+   * What the engine's `moved` names now are the cards an `exile` or an `exileTop` exiled, kept through the counters put on them (Pako, Arcane Retriever, CR 608.2c): "for each noncreature card
+   * exiled this way" after "put a fetch counter on each of them" counts those cards. False after any other instruction.
+   */
+  movedAreExiled: boolean;
   /**
    * True when the last instruction lowered was a `castFree` that remembers the spells it cast (Kefka, Dancing Mad, issue 97): "each player who owns a spell you cast this way" reads them. Set after
    * every instruction, so it holds only right after that cast.
@@ -647,6 +676,11 @@ export interface LowerContext {
   commanderValueAsked: boolean;
   comparedStat: 'life' | 'cardsInHand' | 'creatures' | 'lands' | null;
   /**
+   * The counters of one kind on one object that a count read before ("if it has eight or more night counters on it"), which "remove all of them" after it takes off (Replicating Ring).
+   * Null before one is read.
+   */
+  countedCounters: { readonly of: ObjectRef; readonly counter: string } | null;
+  /**
    * The object whose power "that creature has greater power than ~" compared with the source's (Conformer Shuriken), which "equal to the difference" after it is of: the gap between the
    * two powers. Null before one.
    */
@@ -666,6 +700,11 @@ export interface LowerContext {
    * permanent named, which the engine's `sacrificed` names. Null before a sacrifice of one.
    */
   sacrificedRef: string | null;
+  /**
+   * What "it" means in a later "sacrifice it" (Spinal Embrace, CR 701.21a, 613.1b): the reference of the target whose control an earlier `gainControl` with no duration took, so the
+   * permanent is the controller's to sacrifice. Null before one.
+   */
+  gainedControlRef: string | null;
   /**
    * What "that creature" means in the count of "put a number of +1/+1 counters on each other creature you control equal to that creature's toughness" (Canopy Gargantuan, CR 608.2c): the
    * reference of the "each" noun the counters go on, which the engine's `eachObject` names. Null outside the count of such an instruction.
@@ -768,6 +807,7 @@ export function newContext(
     payXReflexive: false,
     payEnergyX: false,
     damagedPlayerCountTrigger: false,
+    exiledBatchTrigger: false,
     triggeredBody: false,
     discardBatchTrigger: false,
     graveyardBatchTrigger: false,
@@ -780,13 +820,16 @@ export function newContext(
     searched: null,
     putFromHandRef: null,
     sacrificedRef: null,
+    gainedControlRef: null,
     eachRef: null,
     madeToken: null,
     movedFromRef: null,
+    exiledCreature: false,
     tappedRef: null,
     chosenExiled: false,
     milled: false,
     milledEach: false,
+    milledTriggerPlayer: false,
     milledBefore: false,
     destroyed: false,
     createdToken: null,
@@ -801,6 +844,8 @@ export function newContext(
     lastWasDrawOffer: false,
     lastLookRestMoved: false,
     lastMovedToExile: false,
+    lastExiledEachLibrary: false,
+    movedAreExiled: false,
     lastCastRemembered: false,
     lastCounteredGroup: null,
     gainedGroup: false,
@@ -812,6 +857,7 @@ export function newContext(
     commanderValueZones: null,
     commanderValueAsked: false,
     comparedStat: null,
+    countedCounters: null,
     comparedPowerOf: null,
     comparedSpellMana: false,
     comparedHandLimit: null,
@@ -825,6 +871,7 @@ export function newContext(
     exileSource: false,
     graveyardIt: false,
     activatedBody: false,
+    costExiles: false,
     usedGraveyardSource: false,
     usedHandSource: false,
     dieSides: null,
@@ -860,6 +907,7 @@ export function newContext(
     returnedDyingCard: false,
     itDied: false,
     diesTrigger: false,
+    diesOwnGraveyard: false,
     triggerCardZones: undefined,
     damageBatchTrigger: false,
     opponentsCreaturesBatchTrigger: false,

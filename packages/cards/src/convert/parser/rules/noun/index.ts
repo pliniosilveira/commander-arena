@@ -130,10 +130,11 @@ import { SPELL_OR_CREATURE_NOUN_RULES } from './spell-or-creature';
 import { SQUIRRELED_G4_NOUN_RULES } from './squirreled-g4';
 import { STACK_ABILITY_EARLY_NOUN_RULES, STACK_ABILITY_NOUN_RULES } from './stack-ability';
 import { NOUN_SELF_AND_GROUP, NOUN_SUBTYPE_UNION, SUBJECT_NOUN_RULES } from './subjects';
-import { withSubtypeClause } from './subtype-clause';
+import { EXCEPT_FOR_SUBTYPES, withSubtypeClause } from './subtype-clause';
 import { TARGET_ISNT_SUBTYPE_NOUN_RULES } from './target-isnt-subtype';
 import { THOSE_CARDS_NOUN_RULES } from './those-cards';
 import { TOTAL_MANA_VALUE_NOUN_RULES } from './total-mana-value';
+import { withTypeClause } from './type-clause';
 import { UNBOUND_B_NOUN_RULES } from './unbound-b';
 import { VAMPIRIC_BLOODLINE_F_NOUN_RULES } from './vampiric-bloodline-f';
 import { VATS_NOUN_RULES } from './vats';
@@ -481,11 +482,19 @@ export const NOUN_TARGET_SPELL = defineRule<IrNoun>({
     'target spell an opponent controls',
     'target creature spell an opponent controls',
     'target creature spell with mana value 3 or less',
+    // Dawn Charm (CR 115.1, 601.2c): a spell with a chosen target that is the player the counterspell belongs to.
+    'target spell that targets you',
+    'target creature spell that targets you',
     // Frontline Medic (CR 107.3, 202.1): a spell whose mana cost has an {X}.
     'target spell with {X} in its mana cost',
     'target creature spell with {X} in its mana cost',
   ],
   rejects: [
+    'target spell that targets you and',
+    'target spell that targets youth',
+    'target spell that targets an opponent',
+    'target spell that target you',
+    'target spells that target you',
     'target spell with {X} in its mana cost and',
     'target spell with {X} in its',
     'target spells',
@@ -525,6 +534,16 @@ export const NOUN_TARGET_SPELL = defineRule<IrNoun>({
             pos: notMine.pos,
           }
         : head0;
+      // Dawn Charm (CR 115.1, 601.2c): "that targets you", a chosen target of the spell is the player the counterspell belongs to; the engine's `targetsPlayer` of 'you', which a spell
+      // with several targets, one of them that player, also meets.
+      const aimedAtYou = pattern(/ that targets you(?![\p{L}\p{N}'’])/iu)(ctx, head.pos);
+      if (aimedAtYou.ok) {
+        return {
+          ok: true,
+          value: { ...head.value[1], targetsYou: true as const },
+          pos: aimedAtYou.pos,
+        };
+      }
       // Frontline Medic (CR 107.3): "with {X} in its mana cost", the engine's `xInManaCost` of the spell on the stack.
       const xCost = pattern(/ with \{X\} in its mana cost(?![\p{L}\p{N}])/iu)(ctx, head.pos);
       if (xCost.ok) {
@@ -1381,8 +1400,19 @@ export const NOUN_TARGET_PERMANENT = defineRule<IrNoun>({
     // You Are Already Dead (CR 120.3): a creature that has been dealt damage this turn.
     'target creature that was dealt damage this turn',
     'target creature an opponent controls that was dealt damage this turn',
+    // Bounty Agent (CR 205.2a): a bare "permanent" with the card types it has said after it.
+    "target legendary permanent that's an artifact, creature, or enchantment",
+    "target permanent that's an artifact or creature",
+    "target nonland permanent you don't control that's an enchantment",
   ],
   rejects: [
+    "target creature that's an artifact",
+    "target permanent that's a artifact or creature",
+    "target permanent that's an artifact, or creature",
+    "target permanent that's an artifact and creature",
+    "target permanent that's an artifact or artifact",
+    "target permanent that's an Elf",
+    "target permanents that's an artifact or creature",
     'target creature that was dealt damage',
     'target creature that was dealt damage this game',
     'target creatures that was dealt damage this turn',
@@ -1452,7 +1482,7 @@ export const NOUN_TARGET_PERMANENT = defineRule<IrNoun>({
         satisfy(p, (f) => f.token !== true || f.controller !== undefined);
       const base = plural
         ? withToken(permanentPhrase(true, 'all', true))
-        : withColorList(withToken(permanentPhrase(false, 'all', true)));
+        : withTypeClause(withColorList(withToken(permanentPhrase(false, 'all', true))));
       // Issue 115 (Ruins of Oran-Rief, CR 400.7): "target colorless creature that entered this turn", the permanents that entered the battlefield during this turn and are still the
       // same objects (the engine's `enteredThisTurn`, read from the turn log as the target is chosen and checked).
       return map(
@@ -1518,8 +1548,16 @@ export const NOUN_ALL_PERMANENTS = defineRule<IrNoun>({
     'all permanents except for lands and tokens',
     // Scourglass (CR 110.1, 205.2a): the permanents that are neither artifacts nor lands.
     'all permanents except for artifacts and lands',
+    // Whelming Wave (CR 205.3m): the creatures that are none of the types listed.
+    'all creatures except for Krakens, Leviathans, Octopuses, and Serpents',
+    'all creatures except for Merfolk, Krakens, Leviathans, Octopuses, and Serpents',
+    'all creatures except for Elves',
   ],
   rejects: [
+    'all creatures except for Elf',
+    'all creatures except for Elves and Elves',
+    'all Elves except for Goblins',
+    'all creatures except for lands and Elves',
     'all permanents except for artifacts',
     'all creatures except for artifacts and lands',
     'all other permanents except for artifacts and lands and tokens',
@@ -1564,9 +1602,18 @@ export const NOUN_ALL_PERMANENTS = defineRule<IrNoun>({
             ),
             false,
           ),
+          // Whelming Wave (CR 205.3m): "all creatures except for Krakens, Leviathans, Octopuses, and Serpents", the creatures with none of those types.
+          optional(EXCEPT_FOR_SUBTYPES, null),
         ),
-        ([, other, filter, otherThanSelf, except]) =>
+        ([, other, filter, otherThanSelf, except, exceptTypes]) =>
           !(other && otherThanSelf) &&
+          !(
+            exceptTypes !== null &&
+            (except ||
+              filter.anyOf !== undefined ||
+              (filter.subtypes?.length ?? 0) > 0 ||
+              (filter.notSubtypes?.length ?? 0) > 0)
+          ) &&
           !(
             except &&
             (otherThanSelf ||
@@ -1575,13 +1622,15 @@ export const NOUN_ALL_PERMANENTS = defineRule<IrNoun>({
               filter.token !== undefined)
           ),
       ),
-      ([, other, filter, otherThanSelf, except]) => ({
+      ([, other, filter, otherThanSelf, except, exceptTypes]) => ({
         filter:
-          except === 'artifacts'
-            ? { ...filter, notTypes: ['artifact', 'land'] }
-            : except
-              ? { ...filter, notTypes: ['land'], token: false }
-              : filter,
+          exceptTypes !== null
+            ? { ...filter, notSubtypes: [...exceptTypes] }
+            : except === 'artifacts'
+              ? { ...filter, notTypes: ['artifact', 'land'] }
+              : except
+                ? { ...filter, notTypes: ['land'], token: false }
+                : filter,
         other: other || otherThanSelf,
       }),
     ),
@@ -1624,11 +1673,18 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
     'each nonland permanent without a fate counter on it',
     // Wave Goodbye (CR 122.1): no counter of any kind.
     'each nonland permanent without a counter on it',
+    // Scourge of Fleets (CR 208.1, 107.3c): the toughness limit is the X the sentence defines.
+    'each creature your opponents control with toughness X or less',
+    'each creature with toughness X or less',
+    // Ajani Unrelenting (CR 111.1, 109.1): the nontoken creatures and the creatures an opponent controls.
+    'each creature except for tokens you control',
   ],
   rejects: [
     'each nonland permanent with mana value equal to the number of counters on target creature',
     'each nonland permanent with mana value equal to',
     'each nonland permanent without a fate counter on them',
+    'each creature with toughness X',
+    'each creature with toughness X or more',
     "each creature that isn't an Insect, Rat, Spider, or Rat",
     "each creature that's a Rat or Squirrel",
     "each creature that isn't an Insects",
@@ -1648,6 +1704,14 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
     'each creature other than',
     'each creature other than target creature',
     'each other creature other than ~',
+    'each creature with toughness Y or less',
+    'each creature with toughness X or more',
+    'each creature with toughness X',
+    'each creature except for tokens',
+    'each creature except for tokens you control or',
+    'each creature you control except for tokens you control',
+    'each token except for tokens you control',
+    'each creature except for creatures you control',
   ],
   parse: node<{ filter: IrFilter; other: boolean }, IrNoun>(
     ID.eachPermanent,
@@ -1698,11 +1762,36 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
             ),
             null,
           ),
+          // "each creature your opponents control with toughness X or less" (Scourge of Fleets, CR 208.1, 107.3c): at most the X the sentence defines, which the lowering reads.
+          optional(
+            map(pattern(/ with toughness X or less(?![\p{L}\p{N}'’])/u), () => true),
+            false,
+          ),
+          // Ajani Unrelenting (CR 109.1, 111.1): "each creature except for tokens you control", every creature that is not a token you control: a nontoken or one an opponent controls.
+          optional(
+            map(pattern(/ except for tokens you control(?![\p{L}\p{N}'’])/iu), () => true),
+            false,
+          ),
         ),
-        ([, other, , , otherThanSelf]) => !(other && otherThanSelf),
+        ([, other, filter, , otherThanSelf, , , , exceptYourTokens]) =>
+          !(other && otherThanSelf) &&
+          !(
+            exceptYourTokens &&
+            (filter.controller !== undefined ||
+              filter.token !== undefined ||
+              filter.anyOf !== undefined)
+          ),
       ),
-      ([, other, filter, entered, otherThanSelf, limit, lacks]) => ({
+      ([, other, filter, entered, otherThanSelf, limit, lacks, toughnessX, exceptYourTokens]) => ({
         filter: {
+          ...(exceptYourTokens
+            ? {
+                anyOf: [
+                  { token: false, raw: 'nontoken' },
+                  { controller: 'opponent' as const, raw: 'opponent' },
+                ],
+              }
+            : {}),
           ...(entered === 'not'
             ? { ...filter, notEnteredThisTurn: true as const }
             : entered
@@ -1713,6 +1802,7 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
                 }
               : filter),
           ...(lacks === null ? {} : { noCounter: lacks }),
+          ...(toughnessX ? { toughnessAtMostX: true as const } : {}),
           ...(limit === null
             ? {}
             : { manaValueAtMostAmount: limit, manaValueExact: true as const }),

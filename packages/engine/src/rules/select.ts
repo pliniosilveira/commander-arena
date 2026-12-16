@@ -38,7 +38,7 @@ import { controllerOf } from './control';
 import { countersOfKind } from './counters-of-kind';
 import { defendingPlayerOfAbility } from './defending';
 import { derive } from './derive';
-import { keywordKindsOf } from './derive-keywords';
+import { keywordKindsOf, landwalkTypesOf } from './derive-keywords';
 import { isFaceDown } from './face-down';
 import { type FilterSubject, matchesFilterWith } from './filter-match';
 import { abilitiesHaveKeyword } from './keywords';
@@ -194,6 +194,9 @@ function describeObject(state: GameState, obj: GameObject): FilterSubject {
         get keywords() {
           return keywordKindsOf(lki.abilities);
         },
+        get landwalks() {
+          return landwalkTypesOf(lki.abilities);
+        },
         // CR 113.12: as it last was, from the abilities it had as it left.
         get noAbilities() {
           return hasNoAbilities(state, lki.object, lki.abilities);
@@ -214,6 +217,8 @@ function describeObject(state: GameState, obj: GameObject): FilterSubject {
         get isFaceDown() {
           return isFaceDown(lki.object);
         },
+        // CR 700.9, 603.10a (One with the Kami): a look-back trigger reads whether the permanent was modified as it last was.
+        modified: lki.modified === true,
       };
     }
   }
@@ -234,6 +239,9 @@ function describeObject(state: GameState, obj: GameObject): FilterSubject {
     },
     get keywords() {
       return keywordKindsOf(d.abilities);
+    },
+    get landwalks() {
+      return landwalkTypesOf(d.abilities);
     },
     // CR 113.12: only a filter that says "with no abilities" reads it.
     get noAbilities() {
@@ -802,7 +810,10 @@ export function manaValueLimitOf(
     for (const id of objectsInZone(state, zone)) {
       const obj = getObject(state, id);
       if (!matchesFilter(state, obj, amount.filter, ctx)) continue;
-      total += Object.values(obj.counters).reduce((n, c) => n + c, 0);
+      total +=
+        amount.counter === undefined
+          ? Object.values(obj.counters).reduce((n, c) => n + c, 0)
+          : (obj.counters[amount.counter] ?? 0);
     }
     return total;
   }
@@ -1244,6 +1255,9 @@ export function targetBounds(spec: TargetSpec): { min: number; max: number } {
   // D-386: "X target creature cards": as many as the announced X, which is 0 until it is (a spell is castable with X = 0, so the slot is no obstacle to
   // casting it); `targetChoiceSpecs` fixes the number once X is known.
   if (spec.countX === true) return { min: 0, max: Number.MAX_SAFE_INTEGER };
+  // CR 702.33c, 601.2c (Comet Storm): one target and one more for each kick; a spell is castable unkicked, so the slot needs one for the cast to be possible, and
+  // `targetChoiceSpecs` fixes the number once the kicks are announced.
+  if (spec.countKicks === true) return { min: 1, max: Number.MAX_SAFE_INTEGER };
   // CR 107.3c, 602.2b (Endurance Bobblehead): "up to X target creatures, where X is the number of ...": none at least; the number is fixed as an ability is activated or put on the stack,
   // when `upToAmount` is written as the bounds the slot has this time.
   if (spec.upToAmount !== undefined) return { min: 0, max: Number.MAX_SAFE_INTEGER };
@@ -1274,7 +1288,19 @@ export function stillLegalTargets(
     legalBySpec.set(spec.id, legalTargets(state, spec, { ...ctx, targets: chosen }));
   }
   const legal = chosen.filter((t) =>
-    (legalBySpec.get(t.specId) ?? []).some((l) => sameTarget(l, t)),
+    (legalBySpec.get(t.specId) ?? []).some(
+      (l) =>
+        sameTarget(l, t) &&
+        // CR 608.2b, 109.4 (Decoy Gambit): "that player controls" is read again on resolution: a target of a slot with one target for each opponent that has changed controller since it was
+        // chosen is no longer a creature that player controls, so it is illegal.
+        !(
+          specs.find((s) => s.id === t.specId)?.onePerOpponent === true &&
+          l.kind === 'object' &&
+          t.kind === 'object' &&
+          t.group !== undefined &&
+          l.group !== t.group
+        ),
+    ),
   );
   // CR 608.2b, 208.1 (Reunion of the House): the total power of the targets of a slot is read again now; if it is more than the limit the whole selection is illegal.
   return legal.filter((t) => {
@@ -1410,7 +1436,11 @@ export function resolveObjects(
           ? undefined
           : (state.objects[ctx.source] ?? state.lki[ctx.source]?.object);
       const host = source?.attachedTo ?? null;
-      return host !== null && state.objects[host] !== undefined ? [host] : [];
+      // CR 603.10a, 113.7a (Smoke Spirits' Aid: "When enchanted creature dies, it deals 1 damage to its controller"): a host that has left the battlefield is still named while its last-known
+      // information is kept, so what is read from it ("its controller") is read as it last was.
+      return host !== null && (state.objects[host] !== undefined || state.lki[host] !== undefined)
+        ? [host]
+        : [];
     }
     case 'exiledThisResolution':
       // CR 400.7 (Timothar, Baron of Bats): the card an earlier exile of the resolution that gave the ability put into exile, while it is still that object in exile (a card that left is a
@@ -1431,6 +1461,12 @@ export function resolveObjects(
       const from = ctx.source;
       if (from === null) return [];
       return state.battlefield.filter((id) => state.objects[id]?.putWith === from);
+    }
+    case 'createdWithThis': {
+      // CR 607.2a, 400.7 (Arcane Artisan): the tokens on the battlefield that the object the ability belongs to created with its linked ability, which may have left already (its id is what they remember).
+      const from = ctx.source;
+      if (from === null) return [];
+      return state.battlefield.filter((id) => state.objects[id]?.createdWith === from);
     }
     case 'assimilatedWithThis': {
       // CR 607.2a, 400.7 (`assimilate`): the permanents on the battlefield that the object the ability belongs to assimilated, which may have left already (its id is what they remember).
@@ -1556,6 +1592,14 @@ export function resolveObjects(
         eachFilter = {
           ...rest,
           power: { cmp: 'atMost', value: below === null ? Number.MIN_SAFE_INTEGER : below - 1 },
+        };
+      }
+      // CR 208.1, 107.3c, 608.2c (Scourge of Fleets): "with toughness X or less, where X is the number of Islands you control", read once now: the toughness the creatures must not exceed.
+      if (eachFilter.toughnessAtMost !== undefined) {
+        const { toughnessAtMost: amount, ...rest } = eachFilter;
+        eachFilter = {
+          ...rest,
+          toughness: { cmp: 'atMost', value: manaValueLimitOf(state, amount, ctx) },
         };
       }
       const matched = objectsInZone(state, zone).filter(

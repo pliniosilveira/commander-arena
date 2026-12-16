@@ -8,6 +8,7 @@ import type { IrAbility, IrChoiceArg, IrClause } from '../../ir/types';
 import { defineRule } from '../registry';
 import { ADAMANTOISE_REPLACEMENT_RULES } from './adamantoise';
 import { ANGEL_REPLACEMENT_RULES } from './angels';
+import { ATTACHED_CHOOSE_REPLACEMENT_RULES } from './attached-choose';
 import { CATS_DOGS_G3_REPLACEMENT_RULES } from './cats-dogs-g3';
 import { COPY_EXCEPT_REPLACEMENT_RULES } from './copy-except';
 import { COPY_EXCEPT_QUOTED_REPLACEMENT_RULES } from './copy-except-quoted';
@@ -342,6 +343,10 @@ export const REPLACEMENT_ENTERS_WITH_COUNTERS = defineRule<IrAbility>({
     '~ enters with a +1/+1 counter on it for each creature that died this turn.',
     // Grave Danger (issue 159): two counts joined by "and each".
     '~ enters with a +1/+1 counter on it for each other Zombie you control and each Zombie card in your graveyard.',
+    // Ascendant Acolyte (CR 122.1, 614.12): the counters of one kind on the other creatures you control, counted as it enters.
+    '~ enters with a +1/+1 counter on it for each +1/+1 counter among other creatures you control.',
+    // Ulasht, the Hate Seed (CR 614.12): the same kind of counter twice, each with its own count.
+    '~ enters with a +1/+1 counter on it for each other red creature you control and a +1/+1 counter on it for each other green creature you control.',
     // Stage P69 (D-254): Everflowing Chalice.
     '~ enters with a +1/+1 counter on it for each time it was kicked.',
     '~ enters with a charge counter on it for each time it was kicked.',
@@ -356,6 +361,10 @@ export const REPLACEMENT_ENTERS_WITH_COUNTERS = defineRule<IrAbility>({
     '~ enters with a number of +1/+1 counters on it equal to the number of creature cards in your graveyard.',
   ],
   rejects: [
+    '~ enters with a +1/+1 counter on it for each other red creature you control and a -1/-1 counter on it for each other green creature you control.',
+    '~ enters with a +1/+1 counter on it for each other red creature you control and a +1/+1 counter for each other green creature you control.',
+    '~ enters with a +1/+1 counter on it for each +1/+1 counter among other creatures you control and a +1/+1 counter on it for each.',
+    '~ enters with two +1/+1 counters on it for each +1/+1 counter among other creatures you control.',
     '~ enters with two +1/+1 counters on it for each creature you control.',
     '~ enters with two +1/+1 counters on it for each time it was kicked.',
     '~ enters with X +1/+1 counters on it for each creature you control.',
@@ -592,6 +601,8 @@ export const REPLACEMENT_RULES = [
   ...ENTERS_EMBLEM_REPLACEMENT_RULES,
   // Living Lore: "As ~ enters, exile an instant or sorcery card from your graveyard."
   ...ENTERS_EXILE_REPLACEMENT_RULES,
+  // Ruthless Regiment deck (Sanctuary Blade): "As ~ becomes attached to a creature, choose a color."
+  ...ATTACHED_CHOOSE_REPLACEMENT_RULES,
   // Mox Diamond: "If ~ would enter, you may discard a land card instead. ..."
   ...ENTERS_DISCARD_REPLACEMENT_RULES,
 ];

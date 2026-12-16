@@ -41,6 +41,7 @@ export function checkKickerCost(
         c.countX === true ||
         c.anyNumber === true ||
         c.atLeastOne === true ||
+        c.differentNames !== undefined ||
         c.alongside !== undefined
       ) {
         issue(out, `${path}[${i}]`, 'a kicker sacrifice names one permanent by a filter');
@@ -80,6 +81,7 @@ export function checkFlashbackCost(cost: readonly Cost[], path: string, out: Ast
         c.anyNumber === true ||
         c.atLeastOne === true ||
         c.alongside !== undefined ||
+        c.differentNames !== undefined ||
         (c.count !== undefined && (!Number.isSafeInteger(c.count) || c.count < 2))
       ) {
         issue(
@@ -236,6 +238,15 @@ function mentionsTimesKicked(node: unknown): boolean {
   return Object.values(record).some(mentionsTimesKicked);
 }
 
+/** True when `node` (any JSON) holds a target slot that counts the kicks (`countKicks`) anywhere inside. */
+function mentionsCountKicks(node: unknown): boolean {
+  if (Array.isArray(node)) return node.some(mentionsCountKicks);
+  if (node === null || typeof node !== 'object') return false;
+  const record = node as Record<string, unknown>;
+  if (record.countKicks !== undefined) return true;
+  return Object.values(record).some(mentionsCountKicks);
+}
+
 /**
  * Face-level rules: Flashback is on an instant or a sorcery (CR 702.34a), and the `kicked`
  * condition needs a kicker ability for the card to have been kicked (CR 702.33d): without one it
@@ -310,6 +321,10 @@ export function checkCastFace(
       'freerunning is on a spell, not on a land (CR 702.173a)',
     );
   }
+  // CR 702.76a: prowl is a way to cast a spell, so it is on a card that is not a land.
+  if (alternatives.some((a) => a?.kind === 'prowl') && face.types.includes('land')) {
+    issue(out, `${path}.alternativeCosts`, 'prowl is on a spell, not on a land (CR 702.76a)');
+  }
   // CR 702.138a: escape casts a card from the graveyard, so it is on a card that is not a land, and it exiles
   // cards from the graveyard itself, which Delve would also do for the same cards (D-124 refuses the pair).
   if (alternatives.some((a) => a?.kind === 'escape')) {
@@ -346,6 +361,13 @@ export function checkCastFace(
       path,
       'the castForAlternative condition for madness needs a madness cost (CR 702.35a)',
     );
+  }
+  // CR 702.76a: likewise "if its prowl cost was paid" needs a prowl cost.
+  if (
+    !alternatives.some((a) => a?.kind === 'prowl') &&
+    (mentionsCastForAlternative(abilities, 'prowl') || mentionsCastForAlternative(spell, 'prowl'))
+  ) {
+    issue(out, path, 'the castForAlternative condition for prowl needs a prowl cost (CR 702.76a)');
   }
   // CR 702.143a: without a foretell cost no spell can have been foretold; the condition would never hold.
   if (
@@ -725,6 +747,19 @@ export function checkCastFace(
         path,
         'kicked withKicker names one of the two costs of the face\'s "Kicker [A] and/or [B]" (CR 702.33f)',
       );
+    }
+  }
+  // CR 702.33c, 601.2b (Comet Storm): "another target for each time this spell was kicked" counts what only a multikicker can pay more than once, in the text of the spell itself:
+  // an ability has no kicks to count, and the kicks of a modal spell are announced after its modes, so a mode does not read them.
+  if (mentionsCountKicks(abilities) || mentionsCountKicks(spell)) {
+    if (!has('multikicker')) {
+      issue(out, path, 'targets counted by the kicks need a multikicker ability (CR 702.33c)');
+    }
+    if (mentionsCountKicks(abilities)) {
+      issue(out, `${path}.abilities`, 'only the text of a spell has targets counted by its kicks');
+    }
+    if (spell?.modes !== undefined || spell?.chooseModes !== undefined) {
+      issue(out, `${path}.spell`, 'targets counted by the kicks are not run in a modal spell');
     }
   }
   // D-110: "for each time it was kicked" counts what only a multikicker can pay more than once.

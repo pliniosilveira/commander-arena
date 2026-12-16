@@ -35,6 +35,8 @@ export type SpendTarget =
       readonly devoid?: boolean;
       /** Whether the spell is legendary as it is cast (CR 205.4a); read by an `orLegendary` restriction (CR 106.6). */
       readonly legendary?: boolean;
+      /** Whether the spell is a card that has foretell (a foretell cost of its own, CR 702.143a); read by a `foretell` restriction (Niko Defies Destiny, CR 106.6). */
+      readonly hasForetell?: boolean;
     }
   /** An activated ability; with `source` (D-151) the card types and subtypes of the permanent it belongs to. */
   | {
@@ -44,6 +46,11 @@ export type SpendTarget =
        * mana restricted to turning permanents face up may pay it (CR 106.6).
        */
       readonly turnFaceUp?: true;
+      /**
+       * The cost of foretelling a card (CR 116.2h, 702.143a): a special action, so not an ability. Only mana without a restriction, mana that can't pay generic costs, mana that can't be
+       * spent on a nonartifact spell and mana restricted to foretelling may pay it (CR 106.6).
+       */
+      readonly foretell?: true;
       /** The activation cost has an {X} (CR 107.3, 602.2b). */
       readonly hasX?: true;
       /**
@@ -56,6 +63,11 @@ export type SpendTarget =
        * cost (not generic-only mana, and no other color or colorless mana). Read by the payment planner.
        */
       readonly blueAsAnyColor?: true;
+      /**
+       * "You may spend mana as though it were mana of any color to pay the activation costs of this artifact's abilities" (Manascape Refractor, CR 609.4b): a mana of a color pays any
+       * colored symbol of the cost. Colorless mana is no color, so it still pays generic mana only. Read by the payment planner.
+       */
+      readonly anyColor?: true;
       readonly source?: {
         readonly types: readonly string[];
         readonly subtypes: readonly string[];
@@ -94,6 +106,11 @@ export function restrictionAllows(
   // CR 106.6, 701.40b: "Spend this mana only to turn permanents face up": the special action's cost and nothing else; that cost, in turn, takes no other restricted mana.
   if (restriction.kind === 'turnFaceUp') return isAbility && target.turnFaceUp === true;
   if (isAbility && target.turnFaceUp === true) return restriction.kind === 'notGeneric';
+  // CR 106.6, 116.2h, 702.143a: "Spend this mana only to foretell cards or cast spells that have foretell": the special action's cost, or a spell with foretell; never an ability or another spell.
+  if (restriction.kind === 'foretell') {
+    return isAbility ? target.foretell === true : target.hasForetell === true;
+  }
+  if (isAbility && target.foretell === true) return restriction.kind === 'notGeneric';
   if (restriction.kind === 'abilitiesOnly') return isAbility;
   // CR 106.6, 107.3: a spell or an ability whose cost contains {X}.
   if (restriction.kind === 'xCost') return target.hasX === true;

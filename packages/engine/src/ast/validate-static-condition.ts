@@ -127,6 +127,16 @@ function plainOnly(
   // CR 700.5, 613.8 (Mogis, God of Slaughter): the devotion of the controller reads the mana costs of the permanents they control (layers 1 and 2 only), which no layer 4 to 7 effect changes.
   if (c?.kind === 'amountIs' && typeof c.amount !== 'number' && c.amount?.kind === 'devotion')
     return;
+  // CR 122.1, 613.8 (Hero of Bretagard): "as long as ~ has five or more counters on it": the counters of a kind on the permanent itself, which belong to no layer.
+  if (
+    c?.kind === 'amountIs' &&
+    typeof c.amount !== 'number' &&
+    c.amount?.kind === 'countersOn' &&
+    c.amount.of?.kind === 'this' &&
+    c.amount.kinds !== true
+  ) {
+    return;
+  }
   // CR 108.3, 613.8 (Arvinox, the Mind Flail): "you control three or more permanents you don't own": a count of the permanents the controller controls that they do not own. Who owns an
   // object is no characteristic and no layer changes it, so layer 4 may read it; the filter names nothing else.
   if (c?.kind === 'controlsAtLeast' && onlyOwnershipTest(c.filter)) return;
@@ -196,7 +206,10 @@ function walk(c: Condition, path: string, out: AstIssue[]): void {
   switch (c?.kind) {
     case 'controlsAtLeast':
     case 'thisMatches': {
-      const problem = filterProblem(c.filter);
+      // CR 700.9 (Orochi Merge-Keeper): "~ is modified" is read before the layers are settled (`rules/modified-before-layers.ts`), so a static ability's condition may name it on the permanent itself.
+      const { modified: _modified, ...withoutModified } = c.filter;
+      void _modified;
+      const problem = filterProblem(c.kind === 'thisMatches' ? withoutModified : c.filter);
       if (problem !== null) {
         issue(
           out,
@@ -341,6 +354,7 @@ function walk(c: Condition, path: string, out: AstIssue[]): void {
     case 'lifeGainedThisTurn': // D-252: the turn log, which no layer changes
     case 'spellsCastThisTurn': // CR 601.2i (Lyse Hext): the spells cast this turn, from the turn log, which no layer changes
     case 'thisAttackedThisTurn': // CR 508.1 (Agent Frank Horrigan): the turn log, which no layer changes
+    case 'thisInCombat': // CR 506.4 (Tromokratis): the combat in progress, which no layer changes
     case 'lifeGainedAndLostThisTurn': // D-593: both turn-log reads
     case 'castFromGraveyardThisTurn': // Issue 159: the turn log, which no layer changes
     case 'cardsInLibrary': // D-331: the cards in a zone, which no layer changes

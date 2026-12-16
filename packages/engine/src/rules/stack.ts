@@ -279,6 +279,10 @@ export function resolveTop(input: GameState): ResolveOutcome {
       ...(obj.stack?.movedBefore === undefined || obj.stack.returnedAsCost === undefined
         ? {}
         : { lastMovedFrom: obj.stack.returnedAsCost }),
+      // CR 603.12, 608.2h (Yannik): a reflexive ability that carries what the resolution before it moved, as it last existed where it was.
+      ...(obj.stack?.movedFromBefore === undefined
+        ? {}
+        : { lastMovedFrom: obj.stack.movedFromBefore }),
       ...(obj.stack?.triggerPlayer === undefined ? {} : { triggerPlayer: obj.stack.triggerPlayer }),
       ...(obj.stack?.triggerDamage === undefined ? {} : { triggerDamage: obj.stack.triggerDamage }),
       ...(obj.stack?.triggerDamaged === undefined
@@ -550,6 +554,12 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                   : {
                       goadedPower: (res.thisWay?.goadedPower ?? 0) + (out.thisWay.goadedPower ?? 0),
                     }),
+                // Kaima, the Fractured Calm: the creatures goaded; left out until some are.
+                ...(res.thisWay?.goadedCount === undefined && out.thisWay.goadedCount === undefined
+                  ? {}
+                  : {
+                      goadedCount: (res.thisWay?.goadedCount ?? 0) + (out.thisWay.goadedCount ?? 0),
+                    }),
                 // Alexander, Ship's Fool: the greatest mana value among cards revealed, not a sum; left out until a card is revealed.
                 ...(res.thisWay?.revealedGreatest === undefined &&
                 out.thisWay.revealedGreatest === undefined
@@ -787,7 +797,17 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
     ) {
       state = { ...state, resolution: afterInstruction(state.resolution, head) };
     }
-    events.push(...out.events);
+    // CR 406.1, 603.2c: a permanent a spell or ability exiled from the battlefield is exiled by the controller of that spell or ability (what "a spell or ability you control exiles" reads).
+    events.push(
+      ...out.events.map((e) =>
+        e.kind === 'zoneChanged' &&
+        e.fromZone === 'battlefield' &&
+        e.toZone === 'exile' &&
+        e.component !== true
+          ? { ...e, causedBy: res.controller }
+          : e,
+      ),
+    );
   }
   throw new Error('Resolution did not finish');
 }
@@ -1258,6 +1278,7 @@ export function answerResolutionChoice(
     head.kind !== 'populate' &&
     head.kind !== 'copySpell' &&
     head.kind !== 'moveCounters' &&
+    head.kind !== 'distributeCounters' &&
     head.kind !== 'blight' &&
     head.kind !== 'conniveNext' &&
     head.kind !== 'spare'

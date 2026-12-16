@@ -19,6 +19,7 @@ import { chooseRiot, chooseUnleash } from './casual-keywords';
 import { chooseLifePaid } from './casual-life-paid';
 import { choosePile } from './casual-piles';
 import { chooseProtectionCardType, chooseProtectionColor } from './casual-protection';
+import { chooseReturnUnlessDraw } from './casual-return-unless-draw';
 import { isLand, ownCommandZone, ownHand } from './casual-view';
 import { chooseColorWord, chooseVote } from './casual-vote';
 import { chooseWalkerType } from './casual-walker-type';
@@ -141,6 +142,8 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
   if (d.purpose === 'assignOpponent') return chooseFirstReplacement(d);
   // CR 701.30b: "clash with an opponent": which opponent. Nothing in the agent's plans reads it, so the first, deterministic and always legal.
   if (d.purpose === 'clashOpponent') return chooseFirstReplacement(d);
+  // CR 101.4, 608.2d (Decoy Gambit): "you draw a card" or the return of the agent's creature (casual-return-unless-draw.ts).
+  if (d.purpose === 'returnUnlessDraw') return chooseReturnUnlessDraw(view, d);
   // CR 608.2d, 801.5b: "an opponent separates / chooses / copies ...": which opponent. Nothing in the agent's plans reads it yet, so the first opponent left, deterministic and always legal.
   if (d.purpose === 'chooseOpponent') return chooseFirstReplacement(d);
   // CR 800.4g: which player makes the choice of a player who has left the game. Every one offered is an opponent, and nothing in the agent's plans tells them apart, so the first,

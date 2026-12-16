@@ -459,6 +459,9 @@ function objectText(what: ObjectSelector, ability: WithTargets, self: string): s
     case 'assimilatedWithThis':
       // CR 607.2a: "the Borg assimilated with this Saga".
       return 'the Borg assimilated with this permanent';
+    case 'createdWithThis':
+      // CR 607.2a: "tokens created with it".
+      return 'the tokens created with this permanent';
     case 'eachObject':
       // Canopy Gargantuan: the creature the counters are being put on right now.
       return 'that creature';
@@ -699,6 +702,7 @@ function recipientText(
     case 'linkedExile':
     case 'putWithThis':
     case 'assimilatedWithThis':
+    case 'createdWithThis':
     case 'eachObject':
     case 'votedObjects':
     case 'mostVotedObjects':
@@ -732,6 +736,8 @@ const RESTRICTION_EFFECT: Readonly<Record<Restriction, string>> = {
   cantAttackPlayersAlreadyAttacked: "can't attack a player it has already attacked this turn",
   cantBeBlockedExceptByThreeOrMore: "can't be blocked except by three or more creatures",
   cantBeBlockedExceptBySixOrMore: "can't be blocked except by six or more creatures",
+  cantBeBlockedUnlessAllDefenderCreaturesBlock:
+    "can't be blocked unless all creatures defending player controls block it",
   cantBeBlockedByMoreThanOne: "can't be blocked by more than one creature",
   attacksEachCombat: 'attacks if able',
   attacksOpponentWithMostLife: 'attacks the opponent with the most life if able',
@@ -1646,6 +1652,15 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'mayCastSpells':
       // Issue 159 (CR 601.2, 611.2a): "You may cast Zombie spells from your graveyard this turn".
       // The one word of the filter: a creature type ("Zombie spells") or a card type ("creature spells").
+      // Whispersteel Dagger (CR 601.2, 609.4b): "You may cast a creature spell from that player's graveyard this turn, and you may spend mana as though it were mana of any color".
+      if (effect.graveyardOf !== undefined) {
+        const kind = effect.spells.subtypes?.[0] ?? effect.spells.types?.[0] ?? '';
+        return `You may cast a ${kind} spell from that player's graveyard this turn${
+          effect.anyManaColor === true
+            ? ', and you may spend mana as though it were mana of any color to cast that spell'
+            : ''
+        }`;
+      }
       return `You may cast ${effect.spells.subtypes?.[0] ?? effect.spells.types?.[0] ?? ''} spells from your graveyard this turn`;
     case 'gainFlashbackToTarget':
       // CR 702.34a, 611.2a: "target instant or sorcery card in your graveyard gains flashback until end of turn".
@@ -1732,6 +1747,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'moveCountersOnto':
       // Issue 230 (CR 122.1): the effect as the card writes it.
       return `Move any number of ${effect.counter} counters from this creature onto other creatures`;
+    case 'distributeCountersAmong':
+      // CR 608.2d (Vastwood Hydra): the effect as the card writes it.
+      return `Distribute a number of ${effect.counter} counters equal to ${amountPhrase(effect.count)} among any number of creatures you control`;
     case 'populate':
       // D-627 (CR 701.36): the keyword action.
       return 'Populate';
@@ -2180,6 +2198,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
       }
       // CR 706.1 (D-271): "Roll a four-sided die".
       return `Roll a ${effect.sides}-sided die`;
+    case 'controlAttacks':
+      // CR 508.1 (Master Warcraft): the controller of the effect declares the attackers this turn.
+      return 'You choose which creatures attack this turn';
     case 'controlBlocks':
       // CR 509.1a (Berserker's Frenzy): the controller of the effect declares the blockers this turn.
       return `You choose which creatures block this ${effect.duration === 'combat' ? 'combat' : 'turn'} and how those creatures block`;

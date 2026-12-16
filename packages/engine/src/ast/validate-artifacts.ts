@@ -5,7 +5,8 @@
  */
 
 import type { CardFace } from '../cards/definition';
-import { CARD_TYPES } from '../characteristics';
+import { CARD_TYPES, SUPERTYPES } from '../characteristics';
+import { GRANTABLE_KEYWORDS } from './features';
 import type { ObjectFilter, StaticEffect } from './types';
 import { checkStaticSubject } from './validate-attach';
 import { isOneOf, kindOf } from './validate-base';
@@ -161,6 +162,7 @@ function checkLinkedExile(face: CardFace, path: string, out: AstIssue[]): void {
           (a.static?.kind === 'grantActivatedAbilitiesOfLinkedExile' &&
             a.static.yourGraveyard !== true &&
             a.static.allGraveyards !== true &&
+            a.static.onBattlefield !== true &&
             a.static.withCounter === undefined))) ||
       // Chrome Mox (CR 607.2a): a mana ability that makes mana of the colors of the cards the permanent exiled reads them.
       (a?.kind === 'mana' &&
@@ -174,6 +176,8 @@ function checkLinkedExile(face: CardFace, path: string, out: AstIssue[]): void {
         // Lobelia, Defender of Bag End: the permission to play a card exiled with this permanent is a mode of a modal ability.
         (readsLinkedExile(a.effect) ||
           readsLinkedExile(a.modes) ||
+          // Prototype Portal (CR 107.3a, 607.2a): the X of the cost is the mana value of the card the permanent exiled.
+          (a.kind === 'activated' && a.xFromLinkedExile === true) ||
           JSON.stringify(a.targets ?? null).includes('"exiledWithSource":true'))),
   );
   // Tibalt, Cosmic Impostor (CR 607.2a, 114.4): the emblem the face makes as it enters reads the cards the face exiled with its linked abilities.
@@ -330,6 +334,77 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
           'allGraveyards names the cards of every graveyard, not those of yourGraveyard or withCounter',
         );
       }
+      // Manascape Refractor (CR 613.1f): the permanents on the battlefield, instead of the cards of a graveyard, of the linked exile or with a counter.
+      if (s.onBattlefield !== undefined) {
+        if (s.onBattlefield !== true) {
+          issue(out, `${path}.onBattlefield`, 'onBattlefield must be true when present');
+        }
+        if (
+          s.yourGraveyard !== undefined ||
+          s.allGraveyards !== undefined ||
+          s.withCounter !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.onBattlefield`,
+            'onBattlefield names the permanents on the battlefield, not the cards of yourGraveyard, allGraveyards or withCounter',
+          );
+        }
+      }
+      return true;
+    case 'grantKeywordsOfCards': {
+      // Cairn Wanderer, Soulflayer (CR 613.1f, 702.66a): the permanent's own ability; the cards, by a filter of the card as printed, are those of the graveyards or those it delved.
+      if (kindOf(s.subject) !== 'this') {
+        issue(
+          out,
+          `${path}.subject`,
+          'grantKeywordsOfCards is the ability of the permanent itself ("this")',
+        );
+      }
+      if (s.from === undefined || s.from === null || typeof s.from !== 'object') {
+        issue(out, `${path}.from`, 'grantKeywordsOfCards names the cards: a filter');
+      } else {
+        checkDescribing(s.from, `${path}.from`, out);
+        if (
+          filterSome(
+            s.from,
+            (f) => f.zone !== undefined || f.owner !== undefined || f.controller !== undefined,
+          )
+        ) {
+          issue(out, `${path}.from`, 'the cards are read as printed: no zone, owner or controller');
+        }
+      }
+      if (s.cards !== 'allGraveyards' && s.cards !== 'delved') {
+        issue(
+          out,
+          `${path}.cards`,
+          'grantKeywordsOfCards cards must be "allGraveyards" or "delved"',
+        );
+      }
+      if (!Array.isArray(s.keywords) || s.keywords.length === 0) {
+        issue(
+          out,
+          `${path}.keywords`,
+          'grantKeywordsOfCards needs a non-empty list of keyword kinds',
+        );
+      } else {
+        const seen = new Set<unknown>();
+        s.keywords.forEach((k, i) => {
+          if (k !== 'protection' && !GRANTABLE_KEYWORDS.includes(k)) {
+            issue(
+              out,
+              `${path}.keywords[${i}]`,
+              'grantKeywordsOfCards takes a keyword the engine can grant, or protection',
+            );
+          }
+          if (seen.has(k)) issue(out, `${path}.keywords[${i}]`, 'a keyword kind named twice');
+          seen.add(k);
+        });
+      }
+      return true;
+    }
+    case 'abilitiesPayAsAnyColor':
+      // Manascape Refractor (CR 609.4b): the permanent's own ability, with nothing to say besides its kind.
       return true;
     case 'grantActivatedAbilitiesOfTopCard':
       // Issue 144 (CR 613.1f, 401.5): the permanent's own ability, naming the card on top of the library by a filter of the card as printed.
@@ -377,12 +452,17 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
         issue(out, `${path}.during`, 'opponentsCantCastSpells during must be "combat"');
       }
       return true;
+    case 'playersCantCastSpells':
+      // CR 101.2 (Archon of Valor's Reach): "Players can't cast spells of the chosen type": the filter describes the spell as it is on the stack.
+      if (s.spells === undefined || s.spells === null || typeof s.spells !== 'object') {
+        issue(out, `${path}.spells`, 'playersCantCastSpells needs a filter of the spells');
+      } else {
+        checkDescribing(s.spells, `${path}.spells`, out);
+      }
+      return true;
     case 'castLimitPerTurn': {
       // Deafening Silence (CR 101.2): "Each player can't cast more than one noncreature spell each turn".
-      const named = [s.ofTypes, s.notOfTypes].filter((t) => t !== undefined);
-      if (named.length === 0) {
-        issue(out, path, 'castLimitPerTurn needs ofTypes or notOfTypes');
-      }
+      // Rule of Law: with neither list the limit is on every spell.
       for (const [key, list] of [
         ['ofTypes', s.ofTypes],
         ['notOfTypes', s.notOfTypes],
@@ -513,8 +593,23 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
         }
         return true;
       }
-      if (s.subtypes === undefined && s.types === undefined) {
-        issue(out, path, 'setTypes names the subtypes or the card types it adds');
+      if (s.subtypes === undefined && s.types === undefined && s.supertypes === undefined) {
+        issue(out, path, 'setTypes names the subtypes, the card types or the supertypes it adds');
+      }
+      // CR 205.4a, 613.1d (On Serra's Wings): "Enchanted creature is legendary": supertypes are added to the ones the object has, never replaced.
+      if (s.supertypes !== undefined) {
+        if (!Array.isArray(s.supertypes) || s.supertypes.length === 0) {
+          issue(out, `${path}.supertypes`, 'supertypes must be a non-empty list when present');
+        } else {
+          checkEnumList(out, `${path}.supertypes`, s.supertypes, SUPERTYPES, 'supertype');
+        }
+        if (s.additive !== true) {
+          issue(
+            out,
+            `${path}.additive`,
+            'supertypes are added: the static is additive (CR 205.4a)',
+          );
+        }
       }
       if (s.subtypes !== undefined) {
         if (!Array.isArray(s.subtypes) || s.subtypes.length === 0) {

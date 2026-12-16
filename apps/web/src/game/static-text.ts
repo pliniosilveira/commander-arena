@@ -99,6 +99,10 @@ const RESTRICTION_WORDS: Readonly<Record<Restriction, { one: string; many: strin
     one: "can't be blocked except by six or more creatures",
     many: "can't be blocked except by six or more creatures",
   },
+  cantBeBlockedUnlessAllDefenderCreaturesBlock: {
+    one: "can't be blocked unless all creatures defending player controls block it",
+    many: "can't be blocked unless all creatures defending player controls block them",
+  },
   cantBeBlockedByMoreThanOne: {
     one: "can't be blocked by more than one creature",
     many: "can't be blocked by more than one creature",
@@ -390,6 +394,13 @@ export function lordWording(effect: StaticEffect, ctx: StaticContext): string | 
       return spells === null
         ? null
         : `Your opponents can't cast ${spells}${effect.during === 'combat' ? ' during combat' : ''}`;
+    }
+    case 'playersCantCastSpells': {
+      // CR 101.2, 607.2d (Archon of Valor's Reach): "Players can't cast spells of the chosen type".
+      const { chosenCardType, ...rest } = effect.spells;
+      return chosenCardType === true && Object.keys(rest).length === 0
+        ? "Players can't cast spells of the chosen type"
+        : null;
     }
     case 'castLimitPerTurn': {
       // CR 101.2 (Deafening Silence): "Each player can't cast more than one noncreature spell each turn".

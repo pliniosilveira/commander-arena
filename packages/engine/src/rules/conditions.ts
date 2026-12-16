@@ -221,6 +221,11 @@ export function evaluateCondition(
       const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
       return (source?.stack?.casualty ?? 0) > 0;
     }
+    case 'conspirePaid': {
+      // CR 702.78a, 603.4 (Conspire): "if its conspire cost was paid": the spell carries the count on the stack, or its last-known information does once it has left (CR 113.7a).
+      const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+      return (source?.stack?.conspired ?? 0) > 0;
+    }
     case 'offspringPaid': {
       // CR 702.175a, 603.4: the spell carries the fact on the stack and the permanent it became keeps it (`GameObject.offspringPaid`); once either has left, its last-known
       // information says (CR 113.7a), so the token is still made when the creature left before the trigger resolved.
@@ -248,7 +253,12 @@ export function evaluateCondition(
     case 'castForAlternative': {
       // CR 118.9, 608.2c (Baleful Mastery): "If the {1}{B} cost was paid": the spell carries the alternative cost on the stack (a copy of it too); last-known information says once it has left (CR 113.7a).
       const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
-      return source !== null && source.stack?.alt === condition.alternative;
+      // CR 702.76a (Prowl): a permanent that came from such a spell remembers it (`GameObject.alt`), for "When this creature enters, if its prowl cost was paid".
+      return (
+        source !== null &&
+        (source.stack?.alt === condition.alternative ||
+          (condition.alternative === 'prowl' && source.alt === 'prowl'))
+      );
     }
     case 'foretold': {
       // CR 702.143a (Foretell): a spell cast for its foretell cost carries the alternative cost on the stack; last-known information says once it has left (CR 113.7a).
@@ -484,6 +494,24 @@ export function evaluateCondition(
     case 'discardedAsCostMatches': {
       // CR 602.2b, 701.9a, 608.2h: the card the cost discarded, as it is in the graveyard (or exile) or as it last was once it has left, against the filter.
       return (ctx.costDiscarded ?? []).some((id) => {
+        const named = objectOrLki(state, id);
+        return (
+          named !== null &&
+          matchesFilter(
+            state,
+            named,
+            { ...condition.filter, zone: named.zone },
+            { controller: ctx.controller, source: ctx.source },
+          )
+        );
+      });
+    }
+    case 'sacrificedAsCostMatches': {
+      // CR 118.8, 608.2h, 113.7a (Nasty End): the permanent the cost sacrificed, as it last was on the battlefield, against the filter. A spell carries what it sacrificed on the stack, or
+      // its last-known information does once it has left; an activated ability reads what its own cost sacrificed from its resolution.
+      const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+      const sacrificed = ctx.costSacrificed ?? source?.stack?.sacrificedAsCost ?? [];
+      return sacrificed.some((id) => {
         const named = objectOrLki(state, id);
         return (
           named !== null &&
@@ -863,15 +891,24 @@ export function evaluateCondition(
         state.turn.step === 'beginningOfCombat' ||
         state.turn.step === 'declareAttackers'
       );
-    case 'beforeAttackers':
-      // CR 508.1 (Declare Attackers Step), 602.5b (Loyal Retainers): the declaration is the turn-based action that begins the declare attackers step, so every step ahead of it is "before attackers are declared".
-      return (
-        state.turn.step === 'untap' ||
-        state.turn.step === 'upkeep' ||
-        state.turn.step === 'draw' ||
-        state.turn.step === 'precombatMain' ||
-        state.turn.step === 'beginningOfCombat'
-      );
+    case 'beforeAttackers': {
+      // CR 508.1 (Declare Attackers Step), 602.5b (Loyal Retainers), 506.1, 500.8 (Master Warcraft): the declaration is the turn-based action that begins the declare attackers step, so every
+      // step ahead of it is "before attackers are declared", but only in the first combat phase of the turn: once a combat phase has ended, an additional main phase and the beginning of
+      // an additional combat phase come after attackers were declared (the 2013-09-20 ruling of Master Warcraft). The beginning of combat step counts the phase it begins (`beginCombatRecord`), so it is 1 there in the first combat phase.
+      const phases = state.turnLog.combatPhases ?? 0;
+      switch (state.turn.step) {
+        case 'untap':
+        case 'upkeep':
+        case 'draw':
+        case 'precombatMain':
+          return phases === 0;
+        case 'beginningOfCombat':
+          // 1 in a played game; 0 only when a test places the game in this step without the phase having been counted.
+          return phases <= 1;
+        default:
+          return false;
+      }
+    }
     case 'yourMainPhase':
       // CR 505.1 (D-187): the precombat main phase or the postcombat main phase, of a turn of the controller.
       return (
@@ -994,6 +1031,13 @@ export function evaluateCondition(
       // CR 510.2, 603.4, 603.10a (Wave of Rats): the source dealt combat damage to a player this turn, by the id it had as it dealt it; a "dies" ability's source is that id (last-known information).
       return (
         ctx.source !== null && state.turnLog.combatDamaged.some((d) => d.source === ctx.source)
+      );
+    case 'thisInCombat':
+      // CR 506.4 (Tromokratis): the source is attacking or blocking in the combat in progress.
+      return (
+        ctx.source !== null &&
+        ((state.combat?.attackers ?? []).some((a) => a.object === ctx.source) ||
+          (state.combat?.blocks ?? []).some((b) => b.blocker === ctx.source))
       );
     case 'thisAttackedThisTurn':
       // CR 702.142a (Boast): the source itself was declared as an attacker this turn (any combat phase).

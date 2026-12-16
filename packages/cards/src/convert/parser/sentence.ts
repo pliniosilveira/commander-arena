@@ -129,6 +129,8 @@ const RECURSION_LEAD_CONDITIONS = [
   'condition.that-was-token',
   // Moria Scavenger (CR 602.2b, 701.9a): "If the discarded card was a creature card, amass Orcs 1." in the body of an activated ability whose cost discards.
   'condition.discarded-card-matches',
+  // Nasty End (CR 118.8, 608.2h): "If the sacrificed creature was legendary, draw three cards instead." in the text of a spell whose additional cost sacrifices a creature.
+  'condition.sacrificed-permanent-matches',
   // D-298: "If its mana value was 3 or less, scry 1."
   'condition.its-mana-value',
   'condition.gift-promised',
@@ -136,6 +138,8 @@ const RECURSION_LEAD_CONDITIONS = [
   'condition.put-this-way',
   // Issue 159 (Liliana, Untouched by Death): "If at least one Zombie card is milled this way, each opponent loses 2 life."
   'condition.milled-this-way',
+  // Anowon, the Ruin Thief: "If the player mills at least one creature card this way, you draw a card."
+  'condition.that-player-mills-this-way',
   // D-412 (Danitha deck group 2): "If you control a Squirrel or returned a Squirrel card to your hand this way, create a Food token."
   'condition.control-or-returned',
   // Stage P49 (D-206): "Then if this spell was cast from a graveyard, put two +1/+1 counters on that token."
@@ -152,6 +156,8 @@ const RECURSION_LEAD_CONDITIONS = [
   'condition.alt-cost-paid',
   // Avacyn's Judgment (CR 702.35a): "If this spell's madness cost was paid, it deals X damage divided as you choose among those permanents and/or players instead."
   'condition.madness-cost-paid',
+  // CR 702.76a (Notorious Throng): "If ~'s prowl cost was paid, take an extra turn after this one."
+  'condition.prowl-cost-paid',
   // Issue 233 (Martial Coup): "If X is 5 or more, destroy all other creatures."
   'condition.x-at-least',
   // Multiple Choice: "If X is 3, create a 4/4 blue and red Elemental creature token."
@@ -224,6 +230,8 @@ const TURN_CONDITIONS = [
   'condition.no-spell-cast-this-turn',
   // Issue 144 (Great Train Heist): "If it's your combat phase, there is an additional combat phase after this phase." (CR 506.1, 500.8).
   'condition.your-combat-phase',
+  // Fated Return: "If it's your turn, scry 2." (CR 500.1, 608.2c).
+  'condition.your-turn',
   // Grim Reaper's Sprint: "If it's your main phase, there is an additional combat phase after this phase." (CR 505.1, 500.8).
   'condition.your-main-phase',
   // Merciful Mandate: "If it's a combat phase, you may end the combat phase." (CR 506.1, 724.2).
@@ -337,6 +345,10 @@ const LEAD_CONDITIONS = [
   'condition.there-are-kind-counters-on-it',
   // Kes, Evolving Telepath: "Then if she has nine or more time counters on her, sacrifice her." (CR 122.1, 608.2c).
   'condition.this-counter-count',
+  // Ordeal of Nylea: "Then if it has three or more +1/+1 counters on it, sacrifice ~." (CR 122.1, 608.2c): "it" is the object the sentence before named, not the permanent with the ability
+  // (`itCounterCondition` below).
+  // Replicating Ring: "Then if it has eight or more night counters on it, remove all of them and ..." after a counter was put on ~ (CR 122.1, 608.2c).
+  'condition.this-has-counter-count',
   // Incubation Druid: "If ~ has a +1/+1 counter on it, add three mana of that type instead." (CR 122.1, 608.2c).
   'condition.this-has-counter',
   // Fevered Visions: "If the player is your opponent and has four or more cards in hand, ~ deals 2 damage to that player." (CR 603.2b, 402.1, 608.2c).
@@ -372,6 +384,36 @@ const LEAD_CONDITIONS = [
  * some other "If" (or "If ~ was kicked" and a stop later) reports its stop where it always did, not after
  * the "If".
  */
+/**
+ * Ordeal of Nylea (CR 122.1, 608.2c): "Then if it has three or more +1/+1 counters on it" at the start of a sentence: "it" is the object the sentences before it named (the enchanted
+ * creature of an Aura trigger), not the permanent with the ability that `condition.this-has-counter-count` ("as long as it has ...") says. So here the same words are the engine's
+ * `objectMatches` with `countersAtLeast`, whose "it" the binding pass binds. "Or fewer" has no such test and stays as it was.
+ */
+function itCounterCondition(condition: IrCondition): IrCondition {
+  const { test } = condition;
+  if (
+    condition.rule !== 'condition.this-has-counter-count' ||
+    test.kind !== 'amountIs' ||
+    test.amount.kind !== 'countersOn' ||
+    test.amount.counter === undefined ||
+    test.compare.cmp !== 'atLeast'
+  ) {
+    return condition;
+  }
+  const { of } = test.amount;
+  return {
+    ...condition,
+    test: {
+      kind: 'objectMatches',
+      who: { ...of, det: 'anaphor', filter: { raw: 'it' } },
+      filter: {
+        countersAtLeast: { counter: test.amount.counter, count: test.compare.value },
+        raw: 'it',
+      },
+    },
+  };
+}
+
 function leadCondition(ifYouDo: boolean): Parser<IrCondition> {
   return quiet(
     map(
@@ -403,7 +445,7 @@ function leadCondition(ifYouDo: boolean): Parser<IrCondition> {
         }),
         literal(', '),
       ),
-      ([, condition]) => condition,
+      ([, condition]) => itCounterCondition(condition),
     ),
   );
 }
@@ -886,6 +928,11 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
         ...(condition === null ? {} : { interveningIf: condition }),
       }),
     ),
+    // Kelsien, the Plague (CR 603.7, 603.7c, 700.4, 514.2): "When that creature dies this turn, ": the creature the one target slot before it named, once.
+    map(literal('when that creature dies this turn, '), () => ({
+      step: 'targetCreatureDiesTurn' as const,
+      whose: 'you' as const,
+    })),
     // Human Torch (CR 603.7, 603.7c, 510.2, 514.2): the creature with the ability (`~`, or "he"/"she" of it), each time it deals combat damage to an opponent, this turn.
     map(
       pattern(/until end of turn, whenever (?:~|he|she) deals combat damage to an opponent, /iu),
@@ -1287,7 +1334,7 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
         ? optional(TRAILING_IF, null)
         : (_ctx, p) => ({ ok: true, value: null, pos: p });
     const r = sequence(
-      options.may === true ? CLAUSES_WITH_OFFER : CLAUSES,
+      options.may === true || options.may === 'afterTest' ? CLAUSES_WITH_OFFER : CLAUSES,
       trailing,
       optional(WHERE_X, null),
       unless,

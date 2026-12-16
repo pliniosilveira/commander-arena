@@ -395,6 +395,9 @@ export function restrictionWords(restriction: PoolRestriction): string {
     case 'xCost':
       // CR 106.6, 107.3 (Elementalist's Palette): a spell or an ability whose cost contains {X}.
       return 'Spend only on costs that contain {X}';
+    case 'foretell':
+      // CR 702.143a, 116.2h (Niko Defies Destiny): foretelling a card, or casting a spell that has foretell.
+      return 'Spend only to foretell cards or cast spells that have foretell';
     case 'spellTypes':
       return `Spend only to cast ${restriction.types.join(' or ')} spells`;
     case 'spellMatch': {

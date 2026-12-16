@@ -1,6 +1,6 @@
 /**
  * Turning the DSL's combat references into the engine's combat actions (CR 506-511), against the
- * current state. Attackers and blockers default to the acting seat's battlefield, the creature
+ * current state. Attackers and blockers default to the acting seat's battlefield (the active player's, for a seat that chooses the attackers for them), the creature
  * being blocked to the opponent's.
  */
 import type { SeatId } from '../ids';
@@ -44,16 +44,26 @@ export function attackTargetOf(
   return { kind: 'permanent', object: resolveObject(ctx, target, { zones: ['battlefield'] }).id };
 }
 
+/**
+ * The player whose creatures a declaration by `seat` names: `seat` itself, or the active player when `seat` is asked to choose which creatures attack for them ("You choose which
+ * creatures attack this turn", Master Warcraft, `attackingPlayer` of the decision). Their creatures are the defaults of the references and the opponent across the table is theirs.
+ */
+export function attackingPlayerOf(state: GameState, seat: SeatId): SeatId {
+  const d = state.pending;
+  return d?.kind === 'declareAttackers' && d.seat === seat ? (d.attackingPlayer ?? seat) : seat;
+}
+
 export function declareAttackersAction(
   ctx: RefContext,
   seat: SeatId,
   attacks: readonly AttackSpec[],
 ): Action {
+  const owner = attackingPlayerOf(ctx.state, seat);
   return {
     kind: 'declareAttackers',
     attacks: attacks.map((a) => ({
-      attacker: resolveObject(ctx, a.attacker, { zones: ['battlefield'], seat }).id,
-      target: attackTargetOf(ctx, seat, a.target),
+      attacker: resolveObject(ctx, a.attacker, { zones: ['battlefield'], seat: owner }).id,
+      target: attackTargetOf(ctx, owner, a.target),
     })),
   };
 }

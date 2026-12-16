@@ -72,6 +72,8 @@ function lowerChoice(
   const [one, other] = options;
   if (one === undefined || other === undefined || options.length > 3) return failure(ability);
   const costs = options.flat();
+  // CR 118.8: a count of permanents to sacrifice is the one sacrifice cost of a spell, not one way of a choice.
+  if (costs.some((c) => c.kind === 'sacrifice' && c.count !== undefined)) return failure(ability);
   if (costs.some((c) => c.kind === 'payXLife' || c.kind === 'discardX')) return failure(ability);
   // CR 118.8: the engine pays an exile of graveyard cards only as a cost of its own, not as one way of a choice.
   if (costs.some((c) => c.kind === 'exileFromGraveyard')) return failure(ability);
@@ -179,6 +181,10 @@ function lowerAdditional(
   if (lowered.some((c) => c.kind === 'payXLife')) needs.push('ability:xCost');
   // "Discard X cards" (D-386): X is announced the same way, and the engine pays it as the one discard cost of the spell.
   if (lowered.some((c) => c.kind === 'discardX')) needs.push('ability:xCost');
+  // "Sacrifice two creatures" (CR 118.8, 701.21a): a count of permanents, chosen as the cost is paid.
+  if (lowered.some((c) => c.kind === 'sacrifice' && c.count !== undefined)) {
+    needs.push('ability:additionalSacrificeCount');
+  }
   const missing = missingFeatures(needs);
   if (missing.length > 0) return failure(ability, missing);
   // The engine allows one "pay X life" (`checkAdditionalCosts`).
@@ -371,10 +377,16 @@ function lowerManaAlternative(
   if (effect.cost.length === 0) return failure(ability);
   const blocked = missingFeatures(['castAlternative:payMana', 'cost:mana']);
   if (blocked.length > 0) return failure(ability, blocked);
-  const entry: AlternativeCost = {
+  let entry: AlternativeCost = {
     kind: 'payMana',
     cost: [{ kind: 'mana', symbols: [...effect.cost] }],
   };
+  // Whiplash Trap (CR 118.9, 601.2b): "If an opponent had two or more creatures enter ..., you may pay {U} rather than ...": the condition the engine reads for the caster as the spell is cast.
+  if (effect.condition !== undefined) {
+    const lowered = lowerCondition(effect.condition);
+    if (!lowered.ok) return lowered;
+    entry = { ...entry, condition: lowered.value };
+  }
   return { ok: true, value: { ...NONE, alternativeCosts: [entry] }, rule: ability.rule };
 }
 
@@ -564,6 +576,7 @@ const NAMED_ALTERNATIVES = [
   'mutate',
   'spectacle',
   'freerunning',
+  'prowl',
   'escape',
   'harmonize',
   'disturb',
@@ -685,6 +698,7 @@ export const ALTERNATIVE_COST_NEEDS: readonly FeatureRef[] = [
   'castAlternative:mutate',
   'castAlternative:spectacle',
   'castAlternative:freerunning',
+  'castAlternative:prowl',
   'castAlternative:escape',
   'castAlternative:harmonize',
   'castAlternative:madness',

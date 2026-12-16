@@ -78,6 +78,7 @@ function namesKeywords(f: ObjectFilter): boolean {
   return (
     f.keywords !== undefined ||
     f.notKeywords !== undefined ||
+    f.notLandwalks !== undefined ||
     (f.anyOf?.some(namesKeywords) ?? false)
   );
 }
@@ -608,6 +609,10 @@ export function staticAmountOf(
       ).length * (amount.factor ?? 1)
     );
   }
+  // CR 102.2, 102.3, 613.4c (Blazing Sunsteel): the opponents of the controller still in the game, as the characteristics are worked out.
+  if (amount.kind === 'opponentCount') {
+    return opponentsOf(state, controllerOf(state, source)).length * (amount.factor ?? 1);
+  }
   // CR 122.1, 102.2, 613.4c (Mycosynth Fiend): the poison counters the opponents of the controller have between them, as the characteristics are worked out.
   if (amount.kind === 'opponentsPoisonCounters') {
     const you = controllerOf(state, source);
@@ -615,6 +620,10 @@ export function staticAmountOf(
       opponentsOf(state, you).reduce((sum, seat) => sum + getSeat(state, seat).poison, 0) *
       (amount.factor ?? 1)
     );
+  }
+  // CR 122.1, 613.4c (Kelsien, the Plague): the experience counters of the controller, as the characteristics are worked out.
+  if (amount.kind === 'experienceCounters') {
+    return (getSeat(state, controllerOf(state, source)).experience ?? 0) * (amount.factor ?? 1);
   }
   // CR 104.3, 800.4a (Rampant Frogantua): every player who has lost the game, the controller included, as the characteristics are worked out.
   if (amount.kind === 'playersLost')

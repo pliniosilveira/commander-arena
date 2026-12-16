@@ -4,7 +4,9 @@
  * type may pay for it (CR 609.4b).
  */
 import type { SpendTarget } from '../mana';
+import { definitionOf } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
+import { namedAlternativeCostOf } from './alt-costs';
 import { derive } from './derive';
 import { abilitiesHaveKeyword } from './keywords';
 import { manaValueOfCost } from './mana-value';
@@ -39,6 +41,12 @@ export function spellSpendTarget(
     // CR 205.4a, 106.6: whether the spell is legendary, which an "or a legendary creature spell" restriction reads.
     legendary: derived.supertypes.includes('legendary'),
     devoid: abilitiesHaveKeyword(derived.abilities, 'devoid'),
+    // CR 702.143a, 106.6: whether the spell is a card with foretell (a foretell cost of its own), which a "spells that have foretell" restriction reads (Niko Defies Destiny).
+    hasForetell:
+      spell.card !== null &&
+      definitionOf(state, spell.card).faces.some(
+        (f) => namedAlternativeCostOf(f, 'foretell') !== null,
+      ),
     // CR 601.2a, 106.6: the zone the spell is cast from, which a "from your graveyard" restriction reads.
     ...(castFrom === undefined ? {} : { castFrom }),
     ...(anyType ? { anyType: true as const } : {}),

@@ -1266,7 +1266,7 @@ export const STATIC_FREE_CAST = defineRule<IrStatic>({
 });
 
 /** The conditions of "If <condition>, you may pay 4 life rather than pay ~'s mana cost": what the caster controls, read as the spell is cast (CR 601.2b). */
-const LIFE_ALT_CONDITIONS = [
+export const LIFE_ALT_CONDITIONS = [
   // "you control a Swamp" (a basic land type, which `condition.control-a` leaves to this rule).
   'condition.control-land-type',
   'condition.control-a',

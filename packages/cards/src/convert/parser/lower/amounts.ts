@@ -215,6 +215,10 @@ export function lowerAmount(
       if (blocked !== null) return blocked;
       const of = statSource(amount.of, ctx, amount.span, rule);
       if (!of.ok) return of;
+      // "if it has eight or more night counters on it, remove all of them": the counters of this kind on this object are what "them" names.
+      if (amount.counter !== undefined && amount.kinds !== true) {
+        ctx.countedCounters = { of: of.value, counter: amount.counter };
+      }
       return {
         ok: true,
         value: {
@@ -374,6 +378,13 @@ export function lowerAmount(
         if (moved !== null) return moved;
         return { ok: true, value: { kind: 'movedCount' }, rule };
       }
+      // CR 608.2c, 701.13a (Day of the Dragons): "Exile all creatures you control. Then create that many ... tokens": right after an `exile`, "that many" is how many permanents it exiled
+      // (the engine's `movedCount`, the tokens that ceased to exist in exile included), not the amount of an event.
+      if (amount.thatMany === true && ctx.lastEffectKind === 'exile') {
+        const moved = needs('movedCount');
+        if (moved !== null) return moved;
+        return { ok: true, value: { kind: 'movedCount' }, rule };
+      }
       // CR 608.2c, 701.21a (Angelic Aberration): "sacrifice any number of creatures ... Create that many ... tokens": right after an instruction that sacrificed, "that many" is
       // how many permanents it sacrificed (the engine's `thisWay`), not the amount of an event.
       if (amount.thatMany === true && ctx.lastEffectKind === 'sacrifice') {
@@ -447,6 +458,12 @@ export function lowerAmount(
         return { ok: false, needs: [], at: amount.span, rule };
       }
       return { ok: true, value: { kind: 'timesKicked' }, rule };
+    }
+    case 'timesMutated': {
+      // CR 702.140c, 730.2: the merges of the permanent the ability is on; "~" is the source.
+      const blocked = needs('timesMutated');
+      if (blocked !== null) return blocked;
+      return { ok: true, value: { kind: 'timesMutated' }, rule };
     }
     case 'manaSpent': {
       // "the amount of mana spent to cast it" (stage P39, D-184, CR 601.2h): the spell the ability belongs to, which the engine reads in "When you cast
@@ -542,8 +559,20 @@ export function lowerAmount(
       };
     }
     case 'countersOnGroup':
-      // The counters of a kind on a group are read by a characteristic-defining ability only (`lowerDefinedPt`); an instruction that counts them is not read (honest: unsupported).
-      return { ok: false, needs: [], at: amount.span, rule };
+      // "for each +1/+1 counter among other creatures you control" (Ascendant Acolyte, CR 122.1, 614.12): the counters of one kind on the objects a group names, added together, as the
+      // engine's `aggregate` of the stat `counters` with that kind. A characteristic-defining ability reads it through `lowerDefinedPt` (Moira Brown) instead.
+      return lowerAmount(
+        {
+          kind: 'aggregate',
+          how: 'total',
+          stat: 'counters',
+          counter: amount.counter,
+          of: amount.of,
+          span: amount.span,
+        },
+        ctx,
+        rule,
+      );
     case 'attackersGreatestPower': {
       // CR 508.1, 603.2: the creatures the attack declaration of an `attackBatch` trigger held, read as the ability resolves; `validateCard` refuses it in any other ability.
       const blocked = needs('attackersGreatestPower');
@@ -614,6 +643,16 @@ export function lowerAmount(
       const blocked = needs('experienceCounters');
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'experienceCounters' }, rule };
+    }
+    case 'damageDealtToOpponentsThisTurn': {
+      // CR 120.3, 102.2, 101.4 (Notorious Throng): the damage dealt to each opponent of the controller so far this turn, added up, read as the instruction runs.
+      const blocked = needs('damageDealtToThisTurn');
+      if (blocked !== null) return blocked;
+      return {
+        ok: true,
+        value: { kind: 'damageDealtToThisTurn', player: { kind: 'eachOpponent' } },
+        rule,
+      };
     }
     case 'radCounters': {
       // CR 122.1i, 728.1 (Mariposa Military Base, Vault 12: The Necropolis): the rad counters of the controller or of every player, read as the instruction runs or as the cost is determined.
@@ -980,6 +1019,7 @@ export function lowerAmount(
             kind: 'aggregate',
             how: amount.how,
             stat: amount.stat,
+            ...(amount.counter === undefined ? {} : { counter: amount.counter }),
             filter: { ...plain.value, controlledBy: named.value },
           },
           rule,
@@ -989,7 +1029,13 @@ export function lowerAmount(
       if (!filter.ok) return filter;
       return {
         ok: true,
-        value: { kind: 'aggregate', how: amount.how, stat: amount.stat, filter: filter.value },
+        value: {
+          kind: 'aggregate',
+          how: amount.how,
+          stat: amount.stat,
+          ...(amount.counter === undefined ? {} : { counter: amount.counter }),
+          filter: filter.value,
+        },
         rule,
       };
     }
@@ -1358,6 +1404,17 @@ export function lowerAmount(
       }
       return { ok: true, value: { kind: 'movedCount', filter: { chosenColor: true } }, rule };
     }
+    case 'exiledNonType': {
+      // CR 608.2c, 205.2 (Pako, Arcane Retriever): "for each noncreature card exiled this way": the cards of the card type left out among those the exile before it moved (`moved`).
+      const blocked = needs('movedCount');
+      if (blocked !== null) return blocked;
+      if (!ctx.movedAreExiled) return { ok: false, needs: [], at: amount.span, rule };
+      return {
+        ok: true,
+        value: { kind: 'movedCount', filter: { notTypes: [amount.type as CardType] } },
+        rule,
+      };
+    }
     case 'exiledStillThere': {
       // CR 400.7 (stage P34, D-152): the cards the instruction before it exiled, counted when a delayed trigger resolves.
       if (ctx.exiled !== 'top') return { ok: false, needs: [], at: amount.span, rule };
@@ -1392,6 +1449,12 @@ export function lowerAmount(
         const counted = needs('triggerDamagedPlayerCount');
         if (counted !== null) return counted;
         return { ok: true, value: { kind: 'triggerDamagedPlayerCount' }, rule };
+      }
+      // Hero of Bretagard (CR 603.2c): "put that many +1/+1 counters on ~" of a trigger on cards put into exile and permanents exiled: how many the batch was, which the event carries.
+      if (amount.thatMany === true && ctx.exiledBatchTrigger && ctx.lastEffectKind === null) {
+        const exiled = needs('triggerDamage');
+        if (exiled !== null) return exiled;
+        return { ok: true, value: { kind: 'triggerDamage' }, rule };
       }
       if (amount.thatMany === true && ctx.payReflexive) {
         const paid = needs('triggerDamage');
@@ -1539,7 +1602,8 @@ function staticCannotRead(f: IrNoun['filter'], keywords = false): boolean {
     f.enteredThisTurn === true ||
     f.notEnteredThisTurn === true ||
     // D-149 (CR 613.4c, 613.8): a "+N/+N" count (layer 7c) may name a keyword, read after layer 6; a characteristic-defining ability (7a) may not.
-    (!keywords && (f.keywords !== undefined || f.notKeywords !== undefined)) ||
+    (!keywords &&
+      (f.keywords !== undefined || f.notKeywords !== undefined || f.notLandwalks !== undefined)) ||
     typeof f.controller === 'object' ||
     (f.anyOf?.some((m) => staticCannotRead(m, keywords)) ?? false)
   );
@@ -1653,6 +1717,16 @@ export function lowerStaticPtStep(
       rule,
     };
   }
+  // CR 102.2, 102.3, 613.4c (Blazing Sunsteel): "+1/+0 for each opponent you have": the engine's `opponentCount` (the opponents still in the game); the step is the factor.
+  if (count.kind === 'opponentCount') {
+    const missing = missingFeatures(['amount:opponentCount']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
+    return {
+      ok: true,
+      value: { kind: 'opponentCount', ...(step === 1 ? {} : { factor: step }) },
+      rule,
+    };
+  }
   // CR 122.1, 102.2, 613.4c (Mycosynth Fiend): "+1/+1 for each poison counter your opponents have": the engine's `opponentsPoisonCounters`; the step is the factor.
   if (count.kind === 'opponentsPoison') {
     const missing = missingFeatures(['amount:opponentsPoisonCounters']);
@@ -1660,6 +1734,16 @@ export function lowerStaticPtStep(
     return {
       ok: true,
       value: { kind: 'opponentsPoisonCounters', ...(step === 1 ? {} : { factor: step }) },
+      rule,
+    };
+  }
+  // CR 122.1, 613.4c (Kelsien, the Plague): "+1/+1 for each experience counter you have": the engine's static `experienceCounters`, the controller's own counters; the step is the factor.
+  if (count.kind === 'experienceCounters') {
+    const missing = missingFeatures(['amount:experienceCounters']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
+    return {
+      ok: true,
+      value: { kind: 'experienceCounters', ...(step === 1 ? {} : { factor: step }) },
       rule,
     };
   }
@@ -1930,6 +2014,17 @@ export function lowerDefinedPt(
     if (parts.length < 2) return { ok: false, needs: [], at: count.span, rule };
     return { ok: true, value: { kind: 'sum', of: parts }, rule };
   }
+  // CR 604.3, 208.2a (Majestic Myriarch): "equal to twice the number of creatures you control", the engine's `times` of a count (a whole number of 2 or more times it).
+  if (count.kind === 'multiple') {
+    const missing = missingFeatures(['amount:times']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
+    if (!Number.isSafeInteger(count.factor) || count.factor < 2) {
+      return { ok: false, needs: [], at: count.span, rule };
+    }
+    const of = countInStatic(count.of, ctx, rule);
+    if (!of.ok) return of;
+    return { ok: true, value: { kind: 'times', factor: count.factor, of: of.value }, rule };
+  }
   return count.kind === 'sum' ? sumInStatic(count, ctx, rule) : countInStatic(count, ctx, rule);
 }
 
@@ -1968,6 +2063,7 @@ export const AMOUNT_NEEDS = [
   'amount:colorsOf',
   'amount:countOf',
   'amount:timesKicked',
+  'amount:timesMutated',
   'amount:manaSpent',
   'amount:lifeLostThisWay',
   'amount:lifeLostThisTurn',

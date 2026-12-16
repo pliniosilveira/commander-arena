@@ -17,6 +17,7 @@ import { SYNTHETIC_ALT_COST_LIST } from './synthetic-alt-costs';
 import { SYNTHETIC_AMOUNT_LIST } from './synthetic-amounts';
 import { SYNTHETIC_ANGELS_SHAPES_LIST } from './synthetic-angels-shapes';
 import { SYNTHETIC_ANGELS_STATICS_LIST } from './synthetic-angels-statics';
+import { SYNTHETIC_ARCANE_ARTISAN_LIST } from './synthetic-arcane-artisan';
 import { SYNTHETIC_ASCEND_LIST } from './synthetic-ascend';
 import { SYNTHETIC_ASSIMILATE_LIST } from './synthetic-assimilate';
 import { SYNTHETIC_ATTACHMENT_LIST } from './synthetic-attachments';
@@ -38,6 +39,7 @@ import { SYNTHETIC_BRAIN_COUNTERS_LIST } from './synthetic-brain-counters';
 import { SYNTHETIC_BRUNA_SEARCH_LIST } from './synthetic-bruna-search';
 import { SYNTHETIC_BUCKLE_UP_LIST } from './synthetic-buckle-up';
 import { SYNTHETIC_CANT_SACRIFICE_LIST } from './synthetic-cant-sacrifice';
+import { SYNTHETIC_CAST_CHOSEN_TYPE_LIST } from './synthetic-cast-chosen-type';
 import { SYNTHETIC_CAST_LIMIT_LIST } from './synthetic-cast-limit';
 import { SYNTHETIC_CAST_ONCE_LIST } from './synthetic-cast-once';
 import { SYNTHETIC_CASTING_TARGETS_LIST } from './synthetic-casting-targets';
@@ -114,6 +116,7 @@ import { SYNTHETIC_FELIX_LIST } from './synthetic-felix';
 import { SYNTHETIC_FETCH_GRANTS_LIST } from './synthetic-fetch-grants';
 import { SYNTHETIC_FIGHT_LIST } from './synthetic-fight';
 import { SYNTHETIC_FOLLOWUP_LIST } from './synthetic-followups';
+import { SYNTHETIC_FORETELL_EFFECTS_LIST } from './synthetic-foretell-effects';
 import { SYNTHETIC_FORTIFICATION_LIST } from './synthetic-fortification';
 import { SYNTHETIC_FREE_CAST_LIST } from './synthetic-free-cast';
 import { SYNTHETIC_G8_LIST } from './synthetic-g8';
@@ -132,6 +135,7 @@ import { SYNTHETIC_GRAVEYARD_LIST } from './synthetic-graveyard';
 import { SYNTHETIC_GRAVEYARD_COPY_LIST } from './synthetic-graveyard-copy';
 import { SYNTHETIC_GRAVEYARD_X_COPY_LIST } from './synthetic-graveyard-x-copy';
 import { SYNTHETIC_GREATEST_LIST } from './synthetic-greatest';
+import { SYNTHETIC_HALDAN_LIST } from './synthetic-haldan';
 import { SYNTHETIC_HAPPILY_EVER_AFTER_LIST } from './synthetic-happily-ever-after';
 import { SYNTHETIC_HASHATON_G1_LIST } from './synthetic-hashaton-g1';
 import { SYNTHETIC_HASHATON_G2_LIST } from './synthetic-hashaton-g2';
@@ -156,6 +160,7 @@ import { SYNTHETIC_JUMP_START_LIST } from './synthetic-jump-start';
 import { SYNTHETIC_KEYWORD_BATCH_LIST } from './synthetic-keyword-batch';
 import { SYNTHETIC_KEYWORD_LIST } from './synthetic-keywords';
 import { SYNTHETIC_KEYWORD2_LIST } from './synthetic-keywords-2';
+import { SYNTHETIC_KICK_TARGETS_LIST } from './synthetic-kick-targets';
 import { SYNTHETIC_KICKER_LIST } from './synthetic-kicker';
 import { SYNTHETIC_KORVOLD_KEYWORDS_LIST } from './synthetic-korvold-keywords';
 import { SYNTHETIC_KORVOLD_SINGLES_LIST } from './synthetic-korvold-singles';
@@ -238,17 +243,20 @@ import { SYNTHETIC_REPEATABLE_LIST } from './synthetic-repeatable';
 import { SYNTHETIC_RESELECT_LIST } from './synthetic-reselect';
 import { SYNTHETIC_RESTRICTION_LIST } from './synthetic-restrictions';
 import { SYNTHETIC_RETURN_CONTROL_LIST } from './synthetic-return-control';
+import { SYNTHETIC_RETURN_UNLESS_DRAW_LIST } from './synthetic-return-unless-draw';
 import { SYNTHETIC_REVEAL_LIST } from './synthetic-reveal';
 import { SYNTHETIC_REVEAL_DUEL_LIST } from './synthetic-reveal-duel';
 import { SYNTHETIC_REVEAL_PAY_LIFE_LIST } from './synthetic-reveal-pay-life';
 import { SYNTHETIC_RING_LIST } from './synthetic-ring';
 import { SYNTHETIC_ROOM_LIST } from './synthetic-rooms';
 import { SYNTHETIC_ROUT_LIST } from './synthetic-rout';
+import { SYNTHETIC_SACRIFICE_COST_COUNT_LIST } from './synthetic-sacrifice-cost-count';
 import { SYNTHETIC_SACRIFICE_MANA_LIST } from './synthetic-sacrifice-mana';
 import { SYNTHETIC_SACRIFICE_PLAYS_LIST } from './synthetic-sacrifice-plays';
 import { SYNTHETIC_SAGA_LIST } from './synthetic-sagas';
 import { SYNTHETIC_SAME_CONTROLLER_LIST } from './synthetic-same-controller';
 import { SYNTHETIC_SEARCH_LIST } from './synthetic-search';
+import { SYNTHETIC_SEARCH_CAST_LIST } from './synthetic-search-cast';
 import { SYNTHETIC_SEARCH_ZONES_LIST } from './synthetic-search-zones';
 import { SYNTHETIC_SECOND_SUN_LIST } from './synthetic-second-sun';
 import { SYNTHETIC_SECRET_PLAYER_LIST } from './synthetic-secret-player';
@@ -279,6 +287,7 @@ import { SYNTHETIC_TURN_COUNT_PLAYERS_LIST } from './synthetic-turn-count-player
 import { SYNTHETIC_TURN_UP_LIST } from './synthetic-turn-up';
 import { SYNTHETIC_TURN_UP_MORE_LIST } from './synthetic-turn-up-more';
 import { SYNTHETIC_TURNLOG_LIST } from './synthetic-turnlog';
+import { SYNTHETIC_UNATTACH_COST_LIST } from './synthetic-unattach-cost';
 import { SYNTHETIC_UNBLOCKED_LIST } from './synthetic-unblocked';
 import { SYNTHETIC_UNBOUND_I_LIST } from './synthetic-unbound-i';
 import { SYNTHETIC_UNDEAD_UNLEASHED_D_LIST } from './synthetic-undead-unleashed-d';
@@ -287,6 +296,7 @@ import { SYNTHETIC_UNDEAD_UNLEASHED_F_LIST } from './synthetic-undead-unleashed-
 import { SYNTHETIC_UNLEASH_LIST } from './synthetic-unleash';
 import { SYNTHETIC_UNLESS_EACH_LIST } from './synthetic-unless-each';
 import { SYNTHETIC_UNTIL_LEAVES_LIST } from './synthetic-until-leaves';
+import { SYNTHETIC_UPGRADES_SORCERIES_LIST } from './synthetic-upgrades-sorceries';
 import { SYNTHETIC_UPKEEP_LIST } from './synthetic-upkeep';
 import { SYNTHETIC_URZA_LANDS_LIST } from './synthetic-urza-lands';
 import { SYNTHETIC_VEHICLE_LIST } from './synthetic-vehicles';
@@ -514,6 +524,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_UNLEASH_LIST,
   ...SYNTHETIC_MELD_LIST,
   ...SYNTHETIC_CAST_LIMIT_LIST,
+  ...SYNTHETIC_CAST_CHOSEN_TYPE_LIST,
   ...SYNTHETIC_SAGA_LIST,
   ...SYNTHETIC_LIBRARY_LIST,
   ...SYNTHETIC_REFERENCE_LIST,
@@ -575,6 +586,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_MANA_LEGENDARY_LIST,
   ...SYNTHETIC_DEVOTION_BONUS_LIST,
   ...SYNTHETIC_MANA_LIFE_IF_LIST,
+  ...SYNTHETIC_FORETELL_EFFECTS_LIST,
   ...SYNTHETIC_MANA_TURN_UP_LIST,
   ...SYNTHETIC_NIV_GROUP_2B_B_LIST,
   ...SYNTHETIC_EXILE_MANA_LIST,
@@ -601,6 +613,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_SQUIRREL_G1_LIST,
   ...SYNTHETIC_CATS_DOGS_G3_LIST,
   ...SYNTHETIC_CATS_DOGS_G5_LIST,
+  ...SYNTHETIC_UPGRADES_SORCERIES_LIST,
   ...SYNTHETIC_CANT_SACRIFICE_LIST,
   ...SYNTHETIC_CAST_ONCE_LIST,
   ...SYNTHETIC_COUNTERS_PLUS_LIST,
@@ -624,6 +637,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_FAE_DOMINION_LIST,
   ...SYNTHETIC_ROUT_LIST,
   ...SYNTHETIC_HASHATON_G10_LIST,
+  ...SYNTHETIC_KICK_TARGETS_LIST,
   ...SYNTHETIC_HASHATON_G9_LIST,
   ...SYNTHETIC_HYLDA_G1_LIST,
   ...SYNTHETIC_AVENGERS_TRIGGERS_LIST,
@@ -642,15 +656,18 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_GISA_G3_LIST,
   ...SYNTHETIC_DOD_STATICS_LIST,
   ...SYNTHETIC_SACRIFICE_MANA_LIST,
+  ...SYNTHETIC_SACRIFICE_COST_COUNT_LIST,
   ...SYNTHETIC_FEATHER_G1_LIST,
   ...SYNTHETIC_GISA_G4_LIST,
   ...SYNTHETIC_GISA_G2_LIST,
   ...SYNTHETIC_ACTIVATES_ABILITY_LIST,
   ...SYNTHETIC_UNBOUND_I_LIST,
   ...SYNTHETIC_SEARCH_ZONES_LIST,
+  ...SYNTHETIC_SEARCH_CAST_LIST,
   ...SYNTHETIC_HYLDA_G3_LIST,
   ...SYNTHETIC_UNTIL_LEAVES_LIST,
   ...SYNTHETIC_DESTROY_PER_OPPONENT_LIST,
+  ...SYNTHETIC_RETURN_UNLESS_DRAW_LIST,
   ...SYNTHETIC_ASSIMILATE_LIST,
   ...SYNTHETIC_HOFRI_LIST,
   ...SYNTHETIC_ETERNAL_MIGHT_LIST,
@@ -755,6 +772,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_SLIVER_C_LIST,
   ...SYNTHETIC_SACRIFICE_PLAYS_LIST,
   ...SYNTHETIC_SHARE_SPOILS_LIST,
+  ...SYNTHETIC_HALDAN_LIST,
   ...SYNTHETIC_CHOSEN_REVEAL_LIST,
   ...SYNTHETIC_PILES_LIST,
   ...SYNTHETIC_HASHATON_G2_LIST,
@@ -762,6 +780,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_TROYAN_G4_LIST,
   ...SYNTHETIC_HATE_MIRAGE_LIST,
   ...SYNTHETIC_WILDFIRE_DEVILS_LIST,
+  ...SYNTHETIC_ARCANE_ARTISAN_LIST,
   ...SYNTHETIC_PRISMARI_G1_LIST,
   ...SYNTHETIC_PRISMARI_G2_LIST,
   ...SYNTHETIC_PRISMARI_G3_LIST,
@@ -771,6 +790,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_LIFE_COST_LIST,
   ...SYNTHETIC_COPY_ABILITY_LIST,
   ...SYNTHETIC_BARD_MISC_LIST,
+  ...SYNTHETIC_UNATTACH_COST_LIST,
 ];
 
 export const SYNTHETIC_CARDS: Readonly<Record<string, CardDefinition>> = Object.fromEntries(

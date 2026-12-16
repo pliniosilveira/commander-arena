@@ -92,6 +92,9 @@ function possessive(ref: ObjectRef, ctx: AmountContext): string {
     case 'assimilatedWithThis':
       // CR 607.2a: the Borg this permanent assimilated.
       return "the assimilated Borg's";
+    case 'createdWithThis':
+      // CR 607.2a: the tokens this permanent created.
+      return "the created token's";
     case 'eachObject':
     case 'votedObjects':
     case 'mostVotedObjects':
@@ -146,6 +149,7 @@ function objectPronoun(ref: ObjectRef, ctx: AmountContext): string {
       return 'the exiled card';
     case 'putWithThis':
     case 'assimilatedWithThis':
+    case 'createdWithThis':
     case 'eachObject':
     case 'votedObjects':
     case 'mostVotedObjects':
@@ -252,6 +256,9 @@ function thisWayPhrase(what: ThisWayKind): string {
     case 'revealedGreatest':
       // Alexander, Ship's Fool (CR 701.20a, 202.3, 608.2c): "the greatest mana value among cards revealed this way".
       return 'the greatest mana value among the cards revealed this way';
+    case 'goadedCount':
+      // Kaima, the Fractured Calm (CR 701.15a, 608.2c): "for each creature goaded this way".
+      return 'the number of creatures goaded this way';
     case 'goadedPower':
       // Havoc Eater (CR 701.15a, 608.2c): "the total power of creatures goaded this way".
       return 'the total power of the creatures goaded this way';
@@ -382,6 +389,8 @@ export function amountPhrase(amount: Amount, ctx: AmountContext = {}): string {
     }
     case 'timesKicked':
       return 'the number of times it was kicked';
+    case 'timesMutated':
+      return 'the number of times it has mutated';
     case 'manaSpent':
       // D-183 (CR 601.2h): the mana spent to cast the spell, in all or from sources of a card type.
       // D-646 (CR 601.2h, 113.7a): "the amount of mana spent to cast that spell", the spell a cast trigger names.
@@ -436,7 +445,11 @@ export function amountPhrase(amount: Amount, ctx: AmountContext = {}): string {
       const things = thingsPhrase(amount.filter, true);
       if (things === null) return UNKNOWN_AMOUNT;
       // CR 122.1: the counters of every kind on the objects, added together.
-      if (amount.stat === 'counters') return `the number of counters among ${things}`;
+      if (amount.stat === 'counters') {
+        return amount.counter === undefined
+          ? `the number of counters among ${things}`
+          : `the number of ${amount.counter} counters among ${things}`;
+      }
       const stat = STAT_WORDS[amount.stat];
       return amount.how === 'greatest'
         ? `the greatest ${stat} among ${things}`

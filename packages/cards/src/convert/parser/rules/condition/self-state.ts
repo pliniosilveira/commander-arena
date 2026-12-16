@@ -102,11 +102,13 @@ const LIFE_COMPARE: Parser<LifeCompare> = choice<LifeCompare>(
 export const CONDITION_LIFE_TOTAL = defineRule<IrCondition>({
   id: 'condition.life-total',
   family: 'condition',
-  leading: ['you', 'an'],
+  leading: ['you', 'an', 'a'],
   cites: ['CR 119.1 (Life)', 'CR 903.7 (Commander)', 'CR 611.3a (Continuous Effects)'],
   examples: [
     'you have 30 or more life',
     'an opponent has 10 or less life',
+    // Razortrap Gorge (CR 119.1): any player still in the game.
+    'a player has 13 or less life',
     'you have at least 30 life',
     'you have five or less life',
     'you have 5 or fewer life',
@@ -121,13 +123,18 @@ export const CONDITION_LIFE_TOTAL = defineRule<IrCondition>({
     'you have 0 or more life',
     'you have at most 30 life',
     'each opponent has 30 or more life',
+    'a player has 13 life',
+    'each player has 13 or less life',
     'you have 30 or more life.',
     'you have seven or more creature cards in your graveyard',
     'you have at least 7 life more than your starting life total or more',
   ],
   parse: (ctx, pos) => {
     const r = spanned(
-      sequence(choice(literal('you have '), literal('an opponent has ')), LIFE_COMPARE),
+      sequence(
+        choice(literal('you have '), literal('an opponent has '), literal('a player has ')),
+        LIFE_COMPARE,
+      ),
     )(ctx, pos);
     if (!r.ok) return r;
     const { compare, aboveStarting } = r.value.value[1];
@@ -138,7 +145,9 @@ export const CONDITION_LIFE_TOTAL = defineRule<IrCondition>({
         compare,
         ...(r.value.value[0].toLowerCase().startsWith('an ')
           ? { player: 'opponent' as const }
-          : {}),
+          : r.value.value[0].toLowerCase().startsWith('a ')
+            ? { player: 'any' as const }
+            : {}),
         ...(aboveStarting ? { aboveStarting: true as const } : {}),
       }),
       pos: r.pos,
@@ -221,6 +230,45 @@ export const CONDITION_THIS_ATTACKING = defineRule<IrCondition>({
         kind: 'thisMatches',
         filter: { attacking: true, raw: r.value.value[0] },
         who: 'self',
+      }),
+      pos: r.pos,
+    };
+  },
+});
+
+/**
+ * `condition.this-attacking-or-blocking`: "it's attacking or blocking", "~ is attacking or blocking" (Tromokratis; CR 506.4, 611.3a): the permanent itself is declared as an attacker or a
+ * blocker in the combat in progress. The engine's `thisInCombat`. Not read: another subject, only one of the two, a negative, a trailing word.
+ */
+export const CONDITION_THIS_ATTACKING_OR_BLOCKING = defineRule<IrCondition>({
+  id: 'condition.this-attacking-or-blocking',
+  family: 'condition',
+  leading: ['~', 'it', 'it’s', "it's"],
+  cites: ['CR 506.4 (Combat Phase)', 'CR 611.3a (Continuous Effects)'],
+  examples: [
+    "it's attacking or blocking",
+    'it’s attacking or blocking',
+    'it is attacking or blocking',
+    '~ is attacking or blocking',
+  ],
+  rejects: [
+    "it's attacking or blocking.",
+    "it's attacking",
+    "it's blocking",
+    "it's attacking or",
+    "it's not attacking or blocking",
+    'another creature is attacking or blocking',
+    "it's attacking or blocking a Zombie",
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(/(?:~|it)(?: is|['’]s) attacking or blocking(?![\p{L}\p{N}])(?!\s+\p{L})/iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: condition('condition.this-attacking-or-blocking', pos, r.pos, {
+        kind: 'thisInCombat',
       }),
       pos: r.pos,
     };
@@ -606,6 +654,7 @@ export const SELF_STATE_CONDITION_RULES = [
   CONDITION_LIFE_TOTAL,
   CONDITION_THIS_TAPPED,
   CONDITION_THIS_ATTACKING,
+  CONDITION_THIS_ATTACKING_OR_BLOCKING,
   CONDITION_ATTACHED_TO,
   CONDITION_PAIRED,
   CONDITION_THIS_HAS_COUNTER,

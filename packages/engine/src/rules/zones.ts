@@ -142,6 +142,7 @@ import { cantBeSacrificed } from './sacrifice-prevention';
 import { countMatching } from './select';
 import { sourceInfo } from './source-info';
 import { createTokens } from './tokens';
+import { returnDelayedFor, turnExileReplacementFor } from './turn-exile-replacement';
 import { xSymbolCount } from './x-value';
 
 export interface MoveRequest {
@@ -340,6 +341,8 @@ function recordLki(
     ...(auras.length === 0 ? {} : { auras }),
     ...(equipment.length === 0 ? {} : { equipment }),
     ...(attachments.length === 0 ? {} : { attachments }),
+    // CR 700.9, 113.7a (One with the Kami: "another modified creature you control dies"): whether it was modified, read while its counters and attachments are still there.
+    ...(isModified(state, obj) ? { modified: true as const } : {}),
     // CR 113.7a: what it was just before it left, including who controlled it then (a control-changing effect, CR 613.1b, is not kept).
     object: { ...obj, controller: controllerOf(state, obj) },
     characteristics: {
@@ -630,6 +633,14 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     derive(state, old).types.includes('creature');
   const dieInstead = dying ? dieReplacementFor(state, old, request.replacers) : null;
   if (dieInstead !== null) {
+    to = 'exile';
+    toSeat = null;
+  }
+  // CR 614.1a, 611.2a (Cosmic Intervention): "If a permanent you control would be put into a graveyard from the battlefield this turn, exile it instead": the replacement
+  // effect an effect made for this turn. It applies to what is still going to a graveyard after the replacements above.
+  const turnExile =
+    old.zone === 'battlefield' && to === 'graveyard' ? turnExileReplacementFor(state, old) : null;
+  if (turnExile !== null) {
     to = 'exile';
     toSeat = null;
   }
@@ -1435,6 +1446,10 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     ...(to === 'battlefield' && (old.stack?.escapeExiled?.length ?? 0) > 0
       ? { linkedExile: [...(old.stack?.escapeExiled ?? [])] }
       : {}),
+    // CR 607.2a, 702.66a: the cards exiled to pay for Delve are exiled with the permanent the spell becomes ("exiled with this creature's delve ability").
+    ...(to === 'battlefield' && (old.stack?.delveExiled?.length ?? 0) > 0
+      ? { delveExiled: [...(old.stack?.delveExiled ?? [])] }
+      : {}),
     // CR 607.2a, 614.12 (Living Lore): the card exiled as the permanent entered is exiled with it.
     ...(to === 'battlefield' && (request.exiledLinked?.length ?? 0) > 0
       ? { linkedExile: [...(request.exiledLinked ?? [])] }
@@ -1985,6 +2000,13 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
           subject: null,
         },
       ],
+    };
+  }
+  // CR 603.7, 603.7c (Cosmic Intervention): "Return it to the battlefield under its owner's control at the beginning of the next end step": a delayed ability for each card exiled.
+  if (turnExile !== null && to === 'exile') {
+    next = {
+      ...next,
+      delayedTriggers: [...next.delayedTriggers, ...returnDelayedFor(next, turnExile, newId)],
     };
   }
   // CR 607.2a: the permanent with the replacement remembers the card it exiled ("exiled with ~"), when another ability of it reads that link.

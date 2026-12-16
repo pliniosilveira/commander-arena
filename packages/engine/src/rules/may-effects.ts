@@ -136,6 +136,8 @@ export function runReflexive(
           movedBefore: res.legalTargets.flatMap((t) => (t.kind === 'object' ? [t.id] : [])),
         }
       : {}),
+    // CR 603.12, 608.2h, 113.7a (Yannik): "where X is the exiled creature's power": the ids what the resolution before it moved had where it was (a token that ceased to exist has one), read from last-known information.
+    ...(effect.carriesMovedFrom === true ? { movedFromBefore: res.lastMovedFrom ?? [] } : {}),
     ...(effect.carriesMoved === true
       ? {
           movedBefore:
@@ -143,7 +145,9 @@ export function runReflexive(
               ? (res.lastMoved ?? [])
               : matchedMoved(state, res, effect.ifMovedMatches),
         }
-      : {}),
+      : effect.carriesMovedFrom === true
+        ? { movedBefore: res.lastMoved ?? [] }
+        : {}),
   };
   // CR 603.12 (Explosion of Riches, ruling 2020-11-10): "Whenever a card is drawn this way": a delayed-trigger-like reflexive ability for each card, not one for all of them.
   const copies =
@@ -374,14 +378,24 @@ export function runMayCastSpells(
   state: GameState,
   res: ResolutionContext,
   effect: Extract<Effect, { kind: 'mayCastSpells' }>,
+  graveyardOf?: SeatId,
 ): StepOutcome {
+  // Whispersteel Dagger (CR 601.2, 608.2h): the graveyard of the player the trigger is about; with no such player (they left the game) there is nothing to cast.
+  if (effect.graveyardOf !== undefined && graveyardOf === undefined) return done(state);
   const [timestamp, stamped] = allocateTimestamp(state);
   const created: ContinuousEffect = {
     id: `ce${timestamp}`,
     timestamp,
     objects: [],
     until: 'endOfTurn',
-    change: { kind: 'castPermission', seat: res.controller, spells: effect.spells },
+    change: {
+      kind: 'castPermission',
+      seat: res.controller,
+      spells: effect.spells,
+      ...(graveyardOf === undefined ? {} : { graveyardOf }),
+      ...(effect.anyManaColor === true ? { anyManaColor: true as const } : {}),
+      ...(effect.once === true ? { once: true as const } : {}),
+    },
   };
   return done({ ...stamped, continuousEffects: [...stamped.continuousEffects, created] });
 }

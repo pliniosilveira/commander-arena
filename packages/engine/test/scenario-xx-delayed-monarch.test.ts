@@ -116,7 +116,7 @@ describe('the cards are valid', () => {
     expect(validateCard(card)).toEqual([]);
   });
 
-  test('a delayedDies without targets still returns a card to hand unless it has an intervening "if"', () => {
+  test('a delayedDies without targets and without an intervening "if" is valid when its effect names no target (Kelsien)', () => {
     const face = fight.faces[0];
     if (face === undefined || face.spell === null || face.spell === undefined) {
       throw new Error('no spell');
@@ -143,7 +143,7 @@ describe('the cards are valid', () => {
         },
       ],
     } as never;
-    expect(validateCard(bare).length).toBeGreaterThan(0);
+    expect(validateCard(bare)).toEqual([]);
   });
 });
 

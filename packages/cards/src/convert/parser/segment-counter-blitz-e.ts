@@ -15,3 +15,13 @@ export const COUNTER_BLITZ_E_SEARCH_JOIN: readonly [RegExp, RegExp, RegExp, RegE
   IF_NOT_PUT_HAND,
   THEN_SHUFFLE,
 ];
+
+/**
+ * Stoic Farmer: the four sentences of a search that puts its card onto the battlefield or else into the hand with no choice (read by `effect.search-reveal-put-else-hand`).
+ */
+export const SEARCH_PUT_OTHERWISE_HAND_JOIN: readonly [RegExp, RegExp, RegExp, RegExp] = [
+  SEARCH_AND_REVEAL,
+  /^if an opponent [^.,]+, put it onto the battlefield(?: tapped)?\.$/i,
+  /^otherwise, put it into your hand\.$/i,
+  THEN_SHUFFLE,
+];

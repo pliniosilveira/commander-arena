@@ -417,6 +417,22 @@ export interface DeclareAttackersDecision extends DecisionBase {
    */
   readonly mustAttack: readonly ObjectId[];
   /**
+   * The active player whose creatures attack, present only when `seat` is another player: an effect lets that player choose which creatures attack ("You choose which creatures attack this
+   * turn", Master Warcraft, `controlAttacks`, CR 508.1). `candidates`, `mustAttack` and the limits and costs are those of this player, read as the rules of CR 508.1a to 508.1d read them for the
+   * active player; the declaration is made by `seat` and attacks as theirs, and the costs of attacking, exert and enlist are paid and chosen by this player (CR 508.1g, 508.1h).
+   */
+  readonly attackingPlayer?: SeatId;
+  /**
+   * The second stage of a declaration chosen by another player (Master Warcraft, 2008 ruling): the player who chose which creatures attack. `seat` is the active player, who now chooses
+   * what each of those creatures attacks; `candidates` and `mustAttack` are narrowed to the creatures chosen, and the declaration must name exactly them. Absent for every other decision.
+   */
+  readonly chosenBy?: SeatId;
+  /** With `chosenBy`: the declaration the player who chose the creatures made, a legal answer that the active player may change only in what is attacked. */
+  readonly chosenAttacks?: readonly {
+    readonly attacker: ObjectId;
+    readonly target: AttackTarget;
+  }[];
+  /**
    * "Each opponent must attack with at least one creature each combat if able" (CR 508.1d, Seeker of Slaanesh): a requirement of the player, not of a creature: the declaration needs
    * at least one attacker, any one of the candidates that can attack for free. Absent when nothing requires it or no candidate can attack without paying.
    */
@@ -563,6 +579,8 @@ export interface ChoosePermanentDecision extends DecisionBase {
     | 'populate'
     | 'copyTrigger'
     | 'moveCounters'
+    // CR 608.2d (Vastwood Hydra): the creature that gets the next counter of an effect that distributes counters among any number of untargeted creatures; `min` = `max` = 1, asked while counters are left and more than one creature could take them.
+    | 'distributeCounters'
     | 'untapChoice'
     | 'conniveOrder'
     | 'spare'
@@ -800,6 +818,11 @@ export interface ChooseCardsDecision extends DecisionBase {
    */
   readonly shareLandType?: Readonly<Record<ObjectId, readonly string[]>>;
   /**
+   * For `'search'` whose card found is cast ("... and cast that card without paying its mana cost", Sunforger, CR 608.2g, 118.9, `SearchDestination` `cast`): the card chosen is cast as the
+   * search resolves, so an agent chooses the one worth casting. Absent for every other search.
+   */
+  readonly castFound?: true;
+  /**
    * For a move "you may exile any number of cards from your graveyard with four or more card types among them" (CR 205.2a, `ChooseSelector.minCardTypes`): the cards chosen
    * together must have at least `count` different card types, given the card types of each card of `legal` (the answer is checked against them). The empty answer (`min` 0) is
    * always legal: it is the player declining. Absent for every other question.
@@ -1036,6 +1059,10 @@ export interface ConfirmOptionalDecision extends DecisionBase {
     // CR 702.175a, 601.2b: "pay the offspring cost?", asked as a spell with offspring is cast, only when the whole cost with it can be paid; `source` is the spell on the
     // stack, `cost` the offspring cost. Accepting pays it, declining casts the spell without it, and `cancel` rewinds the cast, as for the kicker.
     | 'offspring'
+    // CR 702.78a, 601.2b: "tap two untapped creatures you control that each share a color with the spell?", the optional conspire cost of a spell, asked once the mana is paid, one question for
+    // each instance of conspire and only when two such creatures can be tapped; `source` is the spell on the stack and `tapCandidates` the creatures that may be tapped. Accepting taps two of them
+    // (a `choosePermanent` of purpose `tap` asks which two when there are more than two), declining casts the spell without it, and `cancel` rewinds the cast, as for the kicker.
+    | 'conspire'
     // CR 118.8, 601.2b: "you may waterbend {6}" as the optional additional cost of a spell, asked only when the whole cost with it can be paid; `cost` is the waterbend cost. Accepting
     // adds it to the cost and lets the caster tap artifacts and creatures for it, declining casts the spell without it, and `cancel` rewinds the cast, as for the kicker.
     | 'waterbend'
@@ -1045,6 +1072,8 @@ export interface ConfirmOptionalDecision extends DecisionBase {
     // CR 103.6: "If this card is in your opening hand, you may begin the game with it on the battlefield": `source` is the card in `seat`'s hand; accepting puts it onto the battlefield.
     | 'openingHand'
     | 'searchPut';
+  /** For purpose `'conspire'` (CR 702.78a): the untapped creatures the caster controls that each share a color with the spell, any two of which may be tapped for the conspire cost. */
+  readonly tapCandidates?: readonly ObjectId[];
   /**
    * For purpose `'exileMore'` (D-661, "As many times as you choose, you may exile the top card of your library"): the cards exiled so far by this effect, which are public (face up in
    * exile), so the player can see the total mana value before choosing again. Accepting exiles the top card of the library of `seat` and asks again; declining ends the effect.
@@ -1167,6 +1196,9 @@ export interface ChooseOptionDecision extends DecisionBase {
     | 'protectionCardType'
     | 'counterPick'
     | 'clashOpponent'
+    // CR 101.4, 608.2d (Decoy Gambit): an opponent whose creature a spell targeted chooses "you draw a card" or the return of that creature: the options are `draw` and `return`; `source` is the
+    // spell and `punisher` says whose creature it is and what the opponents before this one chose. The answer cannot be taken back.
+    | 'returnUnlessDraw'
     // The Black Gate (CR 608.2d): "Choose a player with the most life or tied for most life": the options are `seat:<n>`.
     | 'playerChoice'
     // CR 608.2d, 801.5b: "an opponent separates / chooses / copies ...": the controller of the effect chooses which opponent (`source` is the spell or ability): the options are `seat:<n>`.
@@ -1230,6 +1262,14 @@ export interface ChooseOptionDecision extends DecisionBase {
    * other purposes.
    */
   readonly vote?: VoteQuestion;
+  /**
+   * For purpose `'returnUnlessDraw'` (CR 101.4, 608.2d, Decoy Gambit): `object` is the creature `seat` controls that the spell would return to its owner's hand, and `earlier` the choices of
+   * the opponents who chose before (in order, each public): `draw` is true when that opponent had the controller draw a card. Absent for the other purposes.
+   */
+  readonly punisher?: {
+    readonly object: ObjectId;
+    readonly earlier: readonly { readonly seat: SeatId; readonly draw: boolean }[];
+  };
   /**
    * For purpose `'riot'` (D-185, CR 702.136a: "You may have this permanent enter with an additional +1/+1 counter on it. If you don't, it gains
    * haste"): `options` are `counter` (the additional +1/+1 counter) and `haste`, in that order, and `source` is the permanent about to enter (or,

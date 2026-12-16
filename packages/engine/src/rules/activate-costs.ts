@@ -5,7 +5,7 @@
  * Activation announces X first, if the cost has one (CR 602.2b, 601.2b, D-103: an {X} in a mana cost
  * is X generic mana, "pay X life" is X life), and pays in this order (rules/activate.ts): targets
  * first (CR 602.2b, 601.2c), then
- *   1. the costs that need neither mana nor a choice: {T}, life, counters, "discard this card",
+ *   1. the costs that need neither mana nor a choice: {T}, life, counters, "discard this card", "Unattach this Equipment",
  *   2. mana, through the same `payMana` decision as a spell (CR 601.2g-h),
  *   3. the sacrifice, then the cards to discard (D-095): a source tapped for mana can still be
  *      sacrificed afterwards, or the creatures to tap for a crew cost (CR 702.122a), which stands
@@ -22,12 +22,14 @@ import type { PaymentPlan } from '../mana';
 import type { GameEvent } from '../state/events';
 import { getSeat, loseLifeBy, patchObject } from '../state/ops';
 import type { ActivationContext, GameObject, GameState } from '../state/types';
+import { abilitiesPayAsAnyColor } from './ability-any-color';
 import {
   exileCostCandidates,
   exileMatchValues,
   linkedExileCandidates,
   opponentExileCandidates,
 } from './activation-exile';
+import { unattach } from './attach';
 import { blightCandidates } from './blight-candidates';
 import { controllerOf } from './control';
 import { counterRemovalLocked } from './counter-lock';
@@ -57,6 +59,8 @@ export interface CostBreakdown {
   readonly tap: boolean;
   /** The untap symbol {Q} (CR 107.6): untap the permanent the ability belongs to. */
   readonly untap: boolean;
+  /** "Unattach this Equipment" (CR 701.3d, 118.3): the permanent the ability belongs to becomes unattached as the cost is paid, which only an attached permanent can do. */
+  readonly unattach: boolean;
   readonly life: number;
   /** "Pay {E}{E}" (CR 107.14, 118.3, issue 105): the energy counters the payer removes from themselves. */
   readonly energy: number;
@@ -103,6 +107,8 @@ export interface CostBreakdown {
   readonly sacrificeAny: boolean;
   /** "Sacrifice a Swamp and a Forest" (CR 701.21a): the filters of the other parts of the sacrifice, each paid by a different permanent from `sacrifice` and from each other; empty for one part. */
   readonly sacrificeAlongside: readonly ObjectFilter[];
+  /** "Sacrifice three artifact tokens with different names" (Transmutation Font, CR 201.2): no two of the `sacrificeCount` permanents chosen share a name. */
+  readonly sacrificeDifferentNames: boolean;
   /** The permanents to return to their owners' hands (D-139): the source itself, or a choice among a filter's matches; null for none. */
   readonly bounce: 'this' | ObjectFilter | null;
   /** How many of them; 1 for the source and for an ordinary cost. */
@@ -150,6 +156,7 @@ export interface CostBreakdown {
 export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
   let tap = false;
   let untap = false;
+  let unattach = false;
   let life = 0;
   let energy = 0;
   let discardThis = false;
@@ -166,6 +173,7 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
   let sacrificeCount = 1;
   let sacrificeAny = false;
   let sacrificeAlongside: readonly ObjectFilter[] = [];
+  let sacrificeDifferentNames = false;
   let sacrifices = 0;
   let bounce: CostBreakdown['bounce'] = null;
   let bounceCount = 1;
@@ -206,6 +214,9 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
         break;
       case 'untap':
         untap = true;
+        break;
+      case 'unattachThis':
+        unattach = true;
         break;
       case 'payLife':
         // D-135: an amount that reads the game was worked out as the ability was activated (`rules/activate-adjust.ts`).
@@ -305,6 +316,7 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
         // D-583 (CR 602.2b, 701.21a): "Sacrifice one or more artifacts": at least one, chosen as the cost is paid.
         sacrificeAny = cost.anyNumber === true && cost.atLeastOne === true;
         sacrificeAlongside = cost.alongside ?? [];
+        sacrificeDifferentNames = cost.differentNames === true;
         break;
       case 'exileFromGraveyard':
         exileCardsCosts += 1;
@@ -406,6 +418,7 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
   return {
     tap,
     untap,
+    unattach,
     life,
     energy,
     hasX: hasX(abilityXCost(costs)),
@@ -429,6 +442,7 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
     sacrificeCount,
     sacrificeAny,
     sacrificeAlongside,
+    sacrificeDifferentNames,
     bounce,
     bounceCount,
     bounceToLibraryBottom,
@@ -444,6 +458,16 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
     removeAmong,
     rollDie,
   };
+}
+
+/** The name of each of the permanents, as the engine derives it now (CR 201.2: "with different names" compares what the permanents are called now). */
+export function namesOf(state: GameState, ids: readonly ObjectId[]): Record<ObjectId, string> {
+  const names: Record<ObjectId, string> = {};
+  for (const id of ids) {
+    const obj = state.objects[id];
+    if (obj !== undefined) names[id] = derive(state, obj).name;
+  }
+  return names;
 }
 
 /** The permanents that can pay each part of a sacrifice cost of several parts, the first part first. */
@@ -485,6 +509,10 @@ function immediateRefusal(
     if (counterRemovalLocked(state, source, STUN_COUNTER))
       return 'its stun counter can’t be removed';
     if (isSummoningSickToActivate(state, source)) return 'it is summoning sick';
+  }
+  // CR 701.3d, 118.3 (Sunforger, ruling 2020-08-07): only a permanent that is attached to a permanent can become unattached, so a loose one can't pay "Unattach this Equipment".
+  if (costs.unattach && (source.zone !== 'battlefield' || source.attachedTo === null)) {
+    return 'it is not attached to anything';
   }
   // CR 119.4: life can be paid only if the life total is at least the amount.
   // A cost of no life is payable at any life total, a negative one included (the player cannot lose the game, CR 104.3b, issue 254).
@@ -559,6 +587,15 @@ export function payImmediateCosts(
     const untapped = untapPermanent(state, source);
     state = untapped.state;
     events.push(...untapped.events);
+  }
+  if (costs.unattach) {
+    // CR 701.3d, 602.2b: the permanent comes loose as the ability is activated, so it is already unattached while the ability is on the stack and when it resolves.
+    const host = state.objects[source]?.attachedTo ?? null;
+    if (host !== null) {
+      const loose = unattach(state, source, host, 'cost');
+      state = loose.state;
+      events.push(...loose.events);
+    }
   }
   if (costs.life > 0) {
     const life = getSeat(state, seat).life;
@@ -701,17 +738,20 @@ export function planActivationMana(
   const only = costs.onlyChosenColor ? ({ onlyColor: obj?.chosen?.color ?? null } as const) : {};
   // Grell Philosopher (CR 609.4b): blue mana may pay any color of the cost.
   const blue = costs.blueAsAnyColor ? ({ blueAsAnyColor: true } as const) : {};
+  // Manascape Refractor (CR 609.4b): the permanent's own permission to spend mana as though it were mana of any color on its abilities.
+  const anyColor = abilitiesPayAsAnyColor(state, obj) ? ({ anyColor: true } as const) : {};
   return planFor(
     planningState(state, source, costs),
     seat,
     costs.mana,
     d === null
-      ? { ability: true, ...x, ...only, ...blue }
+      ? { ability: true, ...x, ...only, ...blue, ...anyColor }
       : {
           ability: true,
           ...x,
           ...only,
           ...blue,
+          ...anyColor,
           // Issue 115 (CR 105.2, 109.2): the colors of the source and whether it is a permanent, which "abilities of colorless Eldrazi" reads.
           source: {
             types: d.types,
@@ -813,10 +853,18 @@ export function costRefusal(
     }
   } else if (parts.sacrifice !== null && parts.sacrificeCount > 0) {
     // CR 701.21a: permanents you control that match. `other` leaves the source out. (X = 0 of "Sacrifice X creatures" asks for none, D-488.)
-    const found = sacrificeCandidates(paid, seat, source.id, parts.sacrifice).length;
+    const candidates = sacrificeCandidates(paid, seat, source.id, parts.sacrifice);
+    const found = candidates.length;
     if (found === 0) return 'you have nothing to sacrifice';
     if (found < parts.sacrificeCount) {
       return `you control fewer than ${parts.sacrificeCount} permanents to sacrifice`;
+    }
+    // CR 201.2 (Transmutation Font): "with different names" needs that many different names among the permanents that match.
+    if (
+      parts.sacrificeDifferentNames &&
+      new Set(Object.values(namesOf(paid, candidates))).size < parts.sacrificeCount
+    ) {
+      return `you control fewer than ${parts.sacrificeCount} permanents with different names to sacrifice`;
     }
   }
   if (parts.bounce === 'this') {

@@ -449,6 +449,8 @@ describe('a game with a pool', () => {
       expect(together.fallbacks.flat()).toEqual([]);
       expect(together).toEqual(alone);
     },
+    // Each game is played twice; the default 5 s was reached on a CI runner.
+    60_000,
   );
 
   test('a pool of one worker is not used', async () => {

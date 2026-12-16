@@ -406,7 +406,7 @@ export function unattach(
   state: GameState,
   object: ObjectId,
   from: ObjectId,
-  reason: 'left' | 'illegal' | 'effect',
+  reason: 'left' | 'illegal' | 'effect' | 'cost',
 ): { state: GameState; events: GameEvent[] } {
   return {
     state: patchObject(state, object, { attachedTo: null }),

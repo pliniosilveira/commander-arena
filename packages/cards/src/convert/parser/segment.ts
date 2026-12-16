@@ -16,13 +16,18 @@
 import type { Span } from './ir/types';
 import { REVEAL_HAND_CHOOSE_SOURCE } from './reveal-hand-filters';
 import { CHAPTER_PREFIX } from './roman';
+import { THE_SAME_IS_TRUE_SENTENCE } from './rules/keyword/same-is-true';
 import { ASSIMILATE_TRIPLE_JOINS } from './segment-assimilate';
+import { AURA_TOKENS_EACH_PAIR_JOINS } from './segment-aura-tokens';
 import {
   CHOOSE_TARGET_REDIRECT_DIES_SPELL,
   CHOOSE_TARGET_REDIRECT_DIES_TRIPLE_JOINS,
 } from './segment-avengers-statics';
 import { COUNTER_BLITZ_C_JOINS } from './segment-counter-blitz-c';
-import { COUNTER_BLITZ_E_SEARCH_JOIN } from './segment-counter-blitz-e';
+import {
+  COUNTER_BLITZ_E_SEARCH_JOIN,
+  SEARCH_PUT_OTHERWISE_HAND_JOIN,
+} from './segment-counter-blitz-e';
 import {
   CHOOSE_ANOTHER_ARTIFACT_CREATURE,
   CHOOSE_LAND_YOU_CONTROL,
@@ -31,6 +36,17 @@ import {
   WHEN_THAT_CREATURE_DIES_RETURN,
   WHEN_THAT_CREATURE_DIES_RETURN_TAPPED,
 } from './segment-counter-group-a';
+import { DAMAGE_MULTIPLIER_SPELL } from './segment-damage-multiplier';
+import {
+  EXILE_INSTEAD_RETURN_PAIR_JOINS,
+  EXILE_INSTEAD_RETURN_SPELL,
+} from './segment-exile-instead-return';
+import { EXILE_UNTIL_COUNT_PAIR_JOINS } from './segment-exile-until-count';
+import { FORETELL_TRIPLE_JOINS } from './segment-foretell';
+import { KEYWORD_CARDS_PAIR_JOINS } from './segment-keyword-cards';
+import { REVEAL_CHOOSE_KEYWORD_TRIPLE_JOINS } from './segment-keyword-choose';
+import { KEYWORD_COUNTERS_TRIPLE_JOINS } from './segment-keyword-counters';
+import { KEYWORD_GAIN_PAIR_JOINS } from './segment-keyword-gain';
 import {
   PEACE_OFFERING_PAIR_JOINS,
   PEACE_OFFERING_QUAD_JOINS,
@@ -41,7 +57,7 @@ import {
   PREVENT_REFLECT_PAIR_JOINS,
   PREVENT_REFLECT_TRIPLE_JOINS,
 } from './segment-prevent-reflect';
-import { REVEAL_UNTIL_TRIPLE_JOINS } from './segment-reveal-until';
+import { REVEAL_UNTIL_PAIR_JOINS, REVEAL_UNTIL_TRIPLE_JOINS } from './segment-reveal-until';
 import { SEARCH_INSTEAD_TRIPLE_JOINS } from './segment-search-instead';
 import { SEARCH_COUNTED_SPLIT_TRIPLE_JOINS, SEARCH_SPLIT_REST_JOIN } from './segment-search-rest';
 import { SECRET_NUMBERS_PAIR_JOINS } from './segment-secret-numbers';
@@ -129,6 +145,8 @@ const DELAYED_UPKEEP_PAY_LEAD =
 const MODAL_HEADER =
   /^(?:choose\b|tiered(?:\n|$)|spree(?:\n|$)|you may choose two\. each mode must target a different player\.(?:\n|$))/i;
 const REPLACEMENT_ENTERS = /^(?:as )?~ enters\b/i;
+/** "As ~ becomes attached to a creature, choose a color." (Sanctuary Blade, CR 701.3): a choice of the Equipment as an effect attaches it. */
+const REPLACEMENT_BECOMES_ATTACHED = /^as ~ becomes attached to\b/i;
 /** "As ~ is turned face up, put five +1/+1 counters on it." (CR 701.40b, 708.8; Hooded Hydra): a replacement effect of the permanent as it is turned face up. */
 const REPLACEMENT_TURNED_UP = /^as ~ is turned face up,/i;
 /** "As ~ transforms into ~, it becomes a copy of a creature card exiled with it, except ..." (Ludevic, Necrogenius, CR 701.27, 712.18): the replacement effect of a permanent as it transforms. */
@@ -150,8 +168,13 @@ const COST_WORDS =
   /^(?:sacrifice|discard|pay|remove|exile|tap|reveal this card from your hand|reveal the player you chose)\b/i;
 /** "Put a -1/-1 counter on ~: Untap ~." (Devoted Druid, CR 118.3, 122.1): counters put on the permanent are a cost with no symbol before it. */
 const COST_PUT_COUNTERS_WORDS = /^put (?:an? |\w+ )[^:,]* counters? on ~$/i;
+/** "Return a land you control to its owner's hand: ..." (Trench Behemoth, CR 118.3): returning permanents you control as the whole cost, with no symbol before it (`cost.return-to-hand`). */
+const COST_RETURN_WORDS =
+  /^return (?:~|(?:an?|\w+) [^:,.]*? you control) to (?:its owner['\u2019]s hand|their (?:owner['\u2019]s hand|owners['\u2019] hands))$/iu;
 /** "Roll a d8: ..." (CR 602.2b, 706.1): a die rolled as the cost of an activated ability, with no symbol before it (`cost.roll-die`). */
 const COST_ROLL_DIE_WORDS = /^roll a d\d+$/i;
+/** "Unattach ~: ..." (Sunforger, CR 701.3d, 118.3): the Aura or Equipment unattached as the cost of an activated ability, with no symbol before it (`cost.unattach-this`). */
+const COST_UNATTACH_WORDS = /^unattach ~$/i;
 /**
  * The loyalty symbol that starts a loyalty ability (CR 606.2, 606.4, 606.5; stage P47, D-202): "+1", "−2" (U+2212, which Oracle text writes; a hyphen-minus and an
  * en dash too), "0", "−X", each with or without the square brackets of the rules text. The colon follows at once.
@@ -795,7 +818,6 @@ const SPEND_ONLY_SPELLS_SENTENCE = /^spend this mana only to cast spells\.$/i;
  */
 const SHARE_KEYWORD_SENTENCE =
   /^(?:(?:when|whenever|at) [^,.]*, )?creatures you control gain [^.]* until end of turn if a creature you control has [^.]*\.$/i;
-const THE_SAME_IS_TRUE_SENTENCE = /^the same is true for [^.]*\.$/i;
 /**
  * "Return up to X target artifact and/or non-Aura enchantment cards each with mana value X or less from your graveyard to the battlefield. If X is 6 or more, those permanents are 4/4
  * creatures in addition to their other types." (Dance of the Manse, CR 205.1b, 613.4b): the second sentence says what the permanents the first returns are, so the two are read as one
@@ -1207,6 +1229,20 @@ const FOR_EACH_OPPONENT_CHOOSE_TARGET =
 const CONTROLLER_MAY_EXILE_EACH_CHOSEN =
   /^for each permanent chosen this way, its controller may exile it\.$/i;
 const DEALS_DAMAGE_TO_EACH_OF_THOSE = /^~ deals (?:x|\d+) damage to each of those creatures\.$/i;
+/**
+ * "Choose any target, then choose another target for each time ~ was kicked. ~ deals X damage to each of them." (Comet Storm, CR 702.33c, 601.2b-c, 120.3): the damage is dealt to the
+ * targets the first sentence declares, so the two sentences are read as one instruction (`effect.choose-kick-targets-deal-damage`).
+ */
+const CHOOSE_TARGET_PER_KICK =
+  /^choose any target, then choose another target for each time ~ was kicked\.$/i;
+const DEALS_DAMAGE_TO_EACH_OF_THEM = /^~ deals (?:x|\d+) damage to each of them\.$/i;
+/**
+ * "Choose target creature, then choose another target creature for each time ~ was kicked. Put X +1/+1 counters on each of them." (Strength of the Tajuru, CR 702.33c, 601.2b-c, 122.6):
+ * the counters go on the creatures the first sentence declares (`effect.choose-kick-creature-targets-put-counters`).
+ */
+const CHOOSE_CREATURE_PER_KICK =
+  /^choose target creature, then choose another target creature for each time ~ was kicked\.$/i;
+const PUT_COUNTERS_ON_EACH_OF_THEM = /^put (?:x|a|an|\w+) [^.,]* counters? on each of them\.$/i;
 const THEN_IF_CHOSEN_STILL_SEARCH =
   /^then if one or more of the chosen permanents are still on the battlefield, you search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle\.$/i;
 
@@ -1475,6 +1511,12 @@ const MAY_PUT_ANY_PERMANENTS_X =
   /^you may put any number of permanent cards with mana value X or less from among them onto the battlefield\.$/i;
 const THEN_PUT_REST_GRAVEYARD =
   /^then put all cards revealed this way that weren['’]t put onto the battlefield into your graveyard\.$/i;
+/**
+ * "Reveal the top X cards of your library. You may put any number of artifact cards with mana value X or less from among them onto the battlefield. Then put all cards revealed this way that
+ * weren't put onto the battlefield into your graveyard." (CR 701.20a): the second sentence of `effect.reveal-any-artifacts-x`; the third is `THEN_PUT_REST_GRAVEYARD`.
+ */
+const MAY_PUT_ANY_ARTIFACTS_X =
+  /^you may put any number of artifact cards with mana value X or less from among them onto the battlefield\.$/i;
 /**
  * "Reveal the top X cards of your library. You may put any number of Aura cards with mana value X or less from among them onto the battlefield. Then put all cards revealed this way that
  * weren't put onto the battlefield on the bottom of your library in a random order." (Knickknack Ouphe, CR 701.20a): three sentences that are one instruction, kept together for
@@ -2223,7 +2265,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       a !== undefined &&
       c !== undefined &&
       said(a, REVEAL_THE_TOP) &&
-      said(b, MAY_PUT_ANY_PERMANENTS_X) &&
+      (said(b, MAY_PUT_ANY_PERMANENTS_X) || said(b, MAY_PUT_ANY_ARTIFACTS_X)) &&
       said(c, THEN_PUT_REST_GRAVEYARD)
     ) {
       out.push({ start: a.start, end: c.end });
@@ -2391,10 +2433,10 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     if (
       a !== undefined &&
       d !== undefined &&
-      said(a, COUNTER_BLITZ_E_SEARCH_JOIN[0]) &&
-      said(b, COUNTER_BLITZ_E_SEARCH_JOIN[1]) &&
-      said(c, COUNTER_BLITZ_E_SEARCH_JOIN[2]) &&
-      said(d, COUNTER_BLITZ_E_SEARCH_JOIN[3])
+      [COUNTER_BLITZ_E_SEARCH_JOIN, SEARCH_PUT_OTHERWISE_HAND_JOIN].some(
+        ([first, second, third, fourth]) =>
+          said(a, first) && said(b, second) && said(c, third) && said(d, fourth),
+      )
     ) {
       out.push({ start: a.start, end: d.end });
       i += 3;
@@ -2413,6 +2455,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       a !== undefined &&
       c !== undefined &&
       [
+        ...KEYWORD_COUNTERS_TRIPLE_JOINS,
+        ...REVEAL_CHOOSE_KEYWORD_TRIPLE_JOINS,
         ...PEACE_OFFERING_TRIPLE_JOINS,
         ...PREVENT_REFLECT_TRIPLE_JOINS,
         ...CHOOSE_TARGET_REDIRECT_DIES_TRIPLE_JOINS,
@@ -2421,6 +2465,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         ...SEARCH_COUNTED_SPLIT_TRIPLE_JOINS,
         ...REVEAL_UNTIL_TRIPLE_JOINS,
         ...SUSPEND_GRANT_TRIPLE_JOINS,
+        ...FORETELL_TRIPLE_JOINS,
       ].some(([first, second, third]) => said(a, first) && said(b, second) && said(c, third))
     ) {
       // Tempt with Discovery, Selvala, Explorer Returned: three sentences of one instruction (`segment-peace-offering.ts`).
@@ -2811,6 +2856,10 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, CHOOSE_PER_OPPONENT) && said(b, COPY_ONE_OF_THOSE)) ||
         // Shellshock (CR 608.2d, 115.1): "For each opponent, choose up to one target creature that player controls. ~ deals X damage to each of those creatures."
         (said(a, FOR_EACH_OPPONENT_CHOOSE_TARGET) && said(b, DEALS_DAMAGE_TO_EACH_OF_THOSE)) ||
+        // Comet Storm (CR 702.33c, 601.2b-c): "Choose any target, then choose another target for each time ~ was kicked. ~ deals X damage to each of them."
+        (said(a, CHOOSE_TARGET_PER_KICK) && said(b, DEALS_DAMAGE_TO_EACH_OF_THEM)) ||
+        // Strength of the Tajuru (CR 702.33c, 601.2b-c, 122.6): "Choose target creature, then choose another target creature for each time ~ was kicked. Put X +1/+1 counters on each of them."
+        (said(a, CHOOSE_CREATURE_PER_KICK) && said(b, PUT_COUNTERS_ON_EACH_OF_THEM)) ||
         (said(a, CREATE_AURA_TOKEN) && said(b, TOKEN_HAS_ENCHANT)) ||
         (said(a, LOOK_AT_TOP_CARD) && said(b, IF_ITS_CARD_MAY_TAKE)) ||
         (said(a, LOOK_AT_TOP_CARD) && said(b, YOU_MAY_EXILE_IT_FACE_DOWN)) ||
@@ -2848,8 +2897,14 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         [
           ...PEACE_OFFERING_PAIR_JOINS,
           ...PREVENT_REFLECT_PAIR_JOINS,
+          ...EXILE_INSTEAD_RETURN_PAIR_JOINS,
           ...SUSPEND_GRANT_PAIR_JOINS,
+          ...EXILE_UNTIL_COUNT_PAIR_JOINS,
           ...SECRET_NUMBERS_PAIR_JOINS,
+          ...REVEAL_UNTIL_PAIR_JOINS,
+          ...AURA_TOKENS_EACH_PAIR_JOINS,
+          ...KEYWORD_CARDS_PAIR_JOINS,
+          ...KEYWORD_GAIN_PAIR_JOINS,
           ...UNDEAD_UNLEASHED_F_JOINS,
         ].some(([first, second]) => said(a, first) && said(b, second)) ||
         (said(a, EXILE_TOP_CARD_SENTENCE) && said(b, PLAY_UNTIL_EXILE_ANOTHER)) ||
@@ -3441,7 +3496,7 @@ function activatedSkeleton(
   const all = splitSentences(text, colon + 1, text.length);
   // "Activate only ..." (CR 602.5) and "This ability costs {4} less to activate if ..." (stage P30, CR 601.2f) follow the effect.
   const firstRestriction = all.findIndex((s) =>
-    /^(?:activate\b|this ability costs\b|only your opponents may activate\b|x can['’]t be 0\.)/i.test(
+    /^(?:activate\b|this ability costs\b|only your opponents may activate\b|only the player ~ is attacking may activate\b|x can['’]t be 0\.)/i.test(
       text.slice(s.start),
     ),
   );
@@ -3638,6 +3693,17 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
     return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
   }
 
+  // Isengard Unleashed (CR 611.2a, 614.1a): "If a source you control would deal damage this turn to ..., it deals triple that damage instead." is the effect of a spell for the turn.
+  if (DAMAGE_MULTIPLIER_SPELL.test(text) && costColon(text) <= 0) {
+    return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
+  }
+
+  // Cosmic Intervention (CR 611.2a, 614.1a): "If a permanent you control would be put into a graveyard from the battlefield this turn, exile it instead. Return it ...": the replacement is
+  // made by the spell for the turn, so the text is a spell of two sentences (`effect.exile-instead-this-turn-return`).
+  if (EXILE_INSTEAD_RETURN_SPELL.test(text)) {
+    return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
+  }
+
   if (SPELL_LEAVE_EXILE_RIDER.test(text)) {
     return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
   }
@@ -3650,6 +3716,7 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
 
   if (
     REPLACEMENT_ENTERS.test(text) ||
+    REPLACEMENT_BECOMES_ATTACHED.test(text) ||
     REPLACEMENT_TURNED_UP.test(text) ||
     REPLACEMENT_TRANSFORMS.test(text) ||
     REPLACEMENT_ENTER_AS_COPY.test(text) ||
@@ -3696,7 +3763,9 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
       costText.includes('{') ||
       COST_WORDS.test(costText) ||
       COST_PUT_COUNTERS_WORDS.test(costText) ||
-      COST_ROLL_DIE_WORDS.test(costText)
+      COST_RETURN_WORDS.test(costText) ||
+      COST_ROLL_DIE_WORDS.test(costText) ||
+      COST_UNATTACH_WORDS.test(costText)
     ) {
       return activatedSkeleton(text, colon, base);
     }

@@ -11,6 +11,7 @@ import {
   fail,
   literal,
   map,
+  optional,
   type Parser,
   pattern,
   satisfy,
@@ -19,7 +20,7 @@ import {
 } from '../../combinators';
 import type { IrAmount, IrCondition, IrFilter, IrNoun, Span } from '../../ir/types';
 import { quantity } from '../amount/index';
-import { permanentPhrase, withoutZone } from '../noun/phrases';
+import { permanentPhrase, withColorPrefix, withoutZone } from '../noun/phrases';
 import { defineRule, spanned } from '../registry';
 import { CONDITION_ADDITIONAL_COST_PAID } from './additional-cost-paid';
 import { AHOY_G8_CONDITION_RULES } from './ahoy-g8';
@@ -110,10 +111,13 @@ import { NIV_CONDITION_RULES } from './niv';
 import { NO_COUNTERS_CONDITION_RULES } from './no-counters';
 import { NOT_CAST_CONDITION_RULES } from './not-cast';
 import { OBJECT_TEST_CONDITION_RULES } from './object-tests';
+import { OPPONENT_ENTERED_CONDITION_RULES } from './opponent-entered';
 import { PARTY_CONDITION_RULES } from './party';
 import { PLAYED_LAND_CONDITION_RULES } from './played-land';
+import { PLAYER_MILLS_CONDITION_RULES } from './player-mills';
 import { PRISMARI_G2_CONDITION_RULES } from './prismari-g2';
 import { PRISMARI_G3_CONDITION_RULES } from './prismari-g3';
+import { CONDITION_PROWL_COST_PAID } from './prowl-cost-paid';
 import { PUT_WITH_THIS_ABILITY_CONDITION_RULES } from './put-with-this-ability';
 import { QUANDRIX_G_CONDITION_RULES } from './quandrix-g';
 import { RAD_COUNTER_CONDITION_RULES } from './rad-counters';
@@ -121,6 +125,7 @@ import { RECURSION_CONDITION_RULES } from './recursion';
 import { RETURNED_THIS_WAY_CONDITION_RULES } from './returned-this-way';
 import { REVOLT_CONDITION_RULES } from './revolt';
 import { RING_TEMPTED_CONDITION_RULES } from './ring-tempted';
+import { SACRIFICED_MATCHES_CONDITION_RULES } from './sacrificed-matches';
 import { SACRIFICED_THIS_TURN_CONDITION_RULES } from './sacrificed-this-turn';
 import { SACRIFICED_TO_ACTIVATE_CONDITION_RULES } from './sacrificed-to-activate';
 import { SELF_ON_BATTLEFIELD_CONDITION_RULES } from './self-on-battlefield';
@@ -141,6 +146,7 @@ import { THE_PLAYER_CONDITION_RULES } from './the-player';
 import { THEY_ARENT_ATTACKING_YOU_CONDITION_RULES } from './they-arent-attacking-you';
 import { THEY_ATTACKED_YOU_CONDITION_RULES } from './they-attacked-you';
 import { THAT_PLAYER_ATTACKED_YOU_LAST_TURN_CONDITION_RULES } from './they-attacked-you-last-turn';
+import { THIS_MODIFIED_CONDITION_RULES } from './this-modified';
 import { THIS_MONSTROUS_CONDITION_RULES } from './this-monstrous';
 import { THIS_RENOWNED_CONDITION_RULES } from './this-renowned';
 import { TURF_WAR_CONDITION_RULES } from './turf-war';
@@ -289,8 +295,11 @@ export const CONDITION_CONTROL_A = defineRule<IrCondition>({
     'you control another creature',
     'you control another creature with power 4 or greater',
     'you control another Dinosaur',
+    // Marang River Prowler (CR 105.1, 105.2): colors joined with "or" mean at least one of them.
+    'you control a black or green permanent',
   ],
   rejects: [
+    'you control a black or black permanent',
     'you control a',
     'you control a creature you control',
     "you control a creature you don't control",
@@ -305,7 +314,7 @@ export const CONDITION_CONTROL_A = defineRule<IrCondition>({
       literal('you control '),
       choice(pattern(/an? /i), pattern(/another /i)),
       satisfy(
-        map(permanentPhrase(false, 'notBasicLand'), withoutZone),
+        map(withColorPrefix(permanentPhrase(false, 'notBasicLand')), withoutZone),
         (filter) => filter.controller === undefined,
       ),
     )(ctx, pos);
@@ -361,8 +370,17 @@ export const CONDITION_CONTROL_NONE = defineRule<IrCondition>({
   family: 'condition',
   leading: ['you'],
   cites: ['CR 603.4 (Handling Triggered Abilities)', 'CR 109.1 (Objects)'],
-  examples: ['you control no other creatures', 'you control no artifacts', 'you control no lands'],
+  examples: [
+    'you control no other creatures',
+    'you control no artifacts',
+    'you control no lands',
+    'you control no Islands',
+    // Thopter Assembly: "other than ~" is "another" written after the noun (CR 109.1).
+    'you control no Thopters other than ~',
+  ],
   rejects: [
+    'you control no Thopters other than',
+    'you control no other Thopters other than ~',
     'you control no',
     'you control no creature',
     'you control none',
@@ -379,12 +397,19 @@ export const CONDITION_CONTROL_NONE = defineRule<IrCondition>({
         map(literal(''), () => false),
       ),
       satisfy(
-        map(permanentPhrase(true, 'notBasicLand'), withoutZone),
+        choice(map(permanentPhrase(true, 'notBasicLand'), withoutZone), LAND_TYPE_PLURAL),
         (filter) => filter.controller === undefined,
+      ),
+      optional(
+        map(literal(' other than ~'), () => true),
+        false,
       ),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [, other, filter] = r.value;
+    const [, otherLead, filter, otherTrail] = r.value;
+    // "no other Thopters other than ~" says it twice: not read.
+    if (otherLead && otherTrail) return fail(ctx, pos);
+    const other = otherLead || otherTrail;
     const span = { start: pos, end: r.pos };
     const id = 'condition.control-none';
     const inner = condition(id, span, {
@@ -772,6 +797,8 @@ export const CONDITION_RULES = [
   ...DRAGON_CONDITION_RULES,
   // Stage P37 (D-180): "you put a Cave onto the battlefield this way".
   ...KORVOLD_CONDITION_RULES,
+  // Anowon, the Ruin Thief: "the player mills at least one creature card this way".
+  ...PLAYER_MILLS_CONDITION_RULES,
   // Stage P49 (D-206): "at least four mana was spent to cast it", "a card left your graveyard this turn", "~ was cast from a graveyard".
   ...VRASKA_CONDITION_RULES,
   // Eldrazi Unbound deck, group B (Not of This World): "it targets a spell or ability that targets a creature you control with power 7 or greater".
@@ -821,6 +848,8 @@ export const CONDITION_RULES = [
   ...THIS_RENOWNED_CONDITION_RULES,
   // Issue 139 (Virtue and Valor): "enchanted permanent is a creature", "~ is enchanted by exactly one Aura".
   ...VIRTUE_AURA_CONDITION_RULES,
+  // Orochi Merge-Keeper, Kosei, Penitent Warlord: "~ is modified", "~ is enchanted, equipped, and has a counter on it".
+  ...THIS_MODIFIED_CONDITION_RULES,
   // Issue 89: "it's attacking one of your opponents".
   ...ATTACKING_OPPONENTS_CONDITION_RULES,
   ...WAS_ATTACHED_CONDITION_RULES,
@@ -859,6 +888,8 @@ export const CONDITION_RULES = [
   ...UNBOUND_I_CONDITION_RULES,
   // Ashnod the Uncaring: "if one or more permanents were sacrificed to activate it".
   ...SACRIFICED_TO_ACTIVATE_CONDITION_RULES,
+  // Nasty End: "the sacrificed creature was legendary".
+  ...SACRIFICED_MATCHES_CONDITION_RULES,
   // D-518, D-520 (Hylda deck, group 2): "there are four or more card types among cards in your graveyard", "enchanted creature is untapped".
   ...HYLDA_G2_CONDITION_RULES,
   // Tainted Indulgence: "there are five or more mana values among cards in your graveyard".
@@ -880,10 +911,13 @@ export const CONDITION_RULES = [
   CONDITION_KICKED,
   CONDITION_FORETOLD,
   ...GRAND_LARCENY_C_CONDITION_RULES,
+  // Arcane Maelstrom deck, group 5 (Whiplash Trap): "an opponent had two or more creatures enter the battlefield under their control this turn".
+  ...OPPONENT_ENTERED_CONDITION_RULES,
   CONDITION_CAST_IN_OWN_MAIN_PHASE,
   CONDITION_ADDITIONAL_COST_PAID,
   CONDITION_EVIDENCE_COLLECTED,
   CONDITION_MADNESS_COST_PAID,
+  CONDITION_PROWL_COST_PAID,
   CONDITION_X_AT_LEAST,
   CONDITION_X_EXACTLY,
   CONDITION_THAT_OBJECT_POWER,

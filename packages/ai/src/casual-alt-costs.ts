@@ -111,6 +111,8 @@ export function chooseNamedAlternative(
   if (offered.has('awaken')) return 'awaken';
   // CR 702.173a: the cheaper cost, offered only when it is paid for by combat damage already dealt this turn.
   if (offered.has('freerunning')) return 'freerunning';
+  // CR 702.76a: likewise, offered only after combat damage to a player by a creature of a shared type this turn.
+  if (offered.has('prowl')) return 'prowl';
   if (offered.has('overload') && wantsOverload(view, card, ordinary)) return 'overload';
   if (offered.has('dash') && wantsDash(view, card, ordinary)) return 'dash';
   if (offered.has('blitz') && wantsBlitz(view, card)) return 'blitz';

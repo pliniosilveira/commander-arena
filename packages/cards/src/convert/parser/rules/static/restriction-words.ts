@@ -229,6 +229,8 @@ export function restrictionPhrase(subject: RestrictionSubject): Parser<IrStaticE
       : []),
     // Issue 201 (Shiny Impetus, CR 701.15): "is goaded", said of the permanent an Aura is attached to.
     ...(subject === 'attached' ? [phrase('is goaded', 'goaded')] : []),
+    // CR 509.1c (Predatory Impetus): "must be blocked if able", said of the permanent an Aura is attached to; a requirement on each defending player, as for `~`.
+    ...(subject === 'attached' ? [phrase('must be blocked if able', 'mustBeBlocked')] : []),
     // Before the plain "can't be blocked", whose words are a prefix of these (stage P29, D-133, CR 509.1b).
     phrase("can['’]t be blocked by more than one creature", 'cantBeBlockedByMoreThanOne'),
     phrase(
@@ -236,6 +238,10 @@ export function restrictionPhrase(subject: RestrictionSubject): Parser<IrStaticE
       'cantBeBlockedExceptByThreeOrMore',
     ),
     phrase("can['’]t be blocked except by six or more creatures", 'cantBeBlockedExceptBySixOrMore'),
+    phrase(
+      "can['’]t be blocked unless all creatures defending player controls block it",
+      'cantBeBlockedUnlessAllDefenderCreaturesBlock',
+    ),
     BLOCKED_EXCEPT_BY_FLYING,
     BLOCKED_EXCEPT_BY_LEGENDARY,
     BLOCKED_EXCEPT_BY_CARD_TYPE,
@@ -271,6 +277,8 @@ export function restrictionPhrase(subject: RestrictionSubject): Parser<IrStaticE
       phrase("can['’]t be copied", 'cantBeCopied'),
       // CR 509.1c (Nacatl War-Pride): "~ must be blocked by exactly one creature if able", said of `~` itself.
       phrase('must be blocked by exactly one creature if able', 'mustBeBlockedByExactlyOne'),
+      // CR 509.1c (Canopy Stalker): "~ must be blocked if able", said of `~` itself; the defending player must block it when any creature can.
+      phrase('must be blocked if able', 'mustBeBlocked'),
     );
   }
   if (subject === 'attached') {
@@ -322,6 +330,12 @@ export function restrictionEffects(subject: RestrictionSubject): Parser<readonly
   return choice(both, single);
 }
 
+/**
+ * Varchild, Betrayer of Kjeldor (CR 508.1a, 509.1a): a group restricted twice, "Survivors your opponents control can't block, and they can't attack you or planeswalkers you control.":
+ * ", and they " before the second restriction, said of a group only.
+ */
+export const AND_THEY_RESTRICTION = /,\sand they (?=can['’]t )/i;
+
 /** What can follow " and " to start another restriction: a lookahead, so a failure stays at " and". */
 export const AND_RESTRICTION =
-  /\sand (?=can['’]t |attacks? |doesn['’]t |is goaded|its activated abilities )|,\sand (?=can['’]t |its activated abilities )|,\s(?=can['’]t )/i;
+  /\sand (?=can['’]t |attacks? |doesn['’]t |is goaded|must be blocked if able|its activated abilities )|,\sand (?=can['’]t |its activated abilities )|,\s(?=can['’]t |must be blocked if able)/i;

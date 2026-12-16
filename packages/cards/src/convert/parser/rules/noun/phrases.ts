@@ -51,6 +51,8 @@ export interface FilterParts {
   /** "with flying" and "without flying": the keyword words, lowercase (CR 702); stage P29. */
   readonly keywords: readonly string[];
   readonly notKeywords: readonly string[];
+  /** "without flying or islandwalk": the land types of the landwalks the object lacks (CR 702.14). */
+  readonly notLandwalks: readonly string[];
   /** "with no abilities" (Ruxa, Patient Professor, CR 113.12): no rules text at all. */
   readonly noAbilities: boolean;
   /** "nonbasic": none of these supertypes (CR 205.4); stage P30. */
@@ -101,6 +103,7 @@ export const NO_PARTS: FilterParts = {
   colorless: false,
   keywords: [],
   notKeywords: [],
+  notLandwalks: [],
   noAbilities: false,
   notSupertypes: [],
   attacking: false,
@@ -188,6 +191,12 @@ export const MODIFIER: Parser<Modifier> = choice(
   word('equipped', (p) => ({ ...p, equipped: true })),
   // CR 303.4 (Syr Armont, Ellivere): "enchanted creatures you control", "an enchanted creature you control", a permanent with an Aura attached to it (the engine's `enchanted`).
   // Not before the type alone ("enchanted creature gets", "enchanted creature dies"): that is the permanent an Aura is attached to (`noun.attached-permanent`), unless a controller follows.
+  // Concord with the Kami (CR 303.4, 301.5): "if you control an enchanted creature": after "control an" the words describe a permanent, never the one an Aura is attached to (that one has
+  // no article: "enchanted creature gets +1/+1"), so no controller has to follow. Other places that say "an enchanted creature" stay with the rules that read them ("an enchanted creature dies").
+  map(pattern(/(?<=\bcontrols? an )enchanted /i), () => (p: FilterParts) => ({
+    ...p,
+    enchanted: true,
+  })),
   word(
     'enchanted',
     (p) => ({ ...p, enchanted: true }),
@@ -308,6 +317,7 @@ export function toFilter(
     ...(p.colorless ? { colorless: true as const } : {}),
     ...(p.keywords.length > 0 ? { keywords: p.keywords } : {}),
     ...(p.notKeywords.length > 0 ? { notKeywords: p.notKeywords } : {}),
+    ...(p.notLandwalks.length > 0 ? { notLandwalks: p.notLandwalks } : {}),
     ...(p.noAbilities ? { noAbilities: true as const } : {}),
     ...(p.notSupertypes.length > 0 ? { notSupertypes: p.notSupertypes } : {}),
     ...(p.attacking ? { attacking: true as const } : {}),
@@ -642,6 +652,15 @@ export const NO_ABILITIES_SUFFIX: Parser<boolean> = map(
 );
 
 /**
+ * " with foretell" (Niko Defies Destiny, CR 702.143a) and " with mutate" (Otrimi, the Ever-Playful, CR 702.140a): a card that lists a foretell or a mutate cost, read from the card
+ * itself, so a card in a graveyard has it; the engine's `ObjectFilter.hasForetell` and `hasMutate`. Said of a card outside the battlefield only (the graveyard phrase reads it).
+ */
+export const WITH_FORETELL_SUFFIX: Parser<'foretell' | 'mutate'> = map(
+  pattern(new RegExp(` with (foretell|mutate)${BOUNDARY}`, 'iu')),
+  (m): 'foretell' | 'mutate' => (m[1]?.toLowerCase() === 'mutate' ? 'mutate' : 'foretell'),
+);
+
+/**
  * " without mana abilities" (Midnight Arsonist, CR 605.1): the object has no mana ability, activated or triggered, printed or given; the engine's `ObjectFilter.noManaAbilities`. Plural
  * only: the singular is "without a mana ability", which is not read.
  */
@@ -655,6 +674,8 @@ export interface KeywordSuffix {
   readonly has: boolean;
   /** The keyword as `SIMPLE_KEYWORDS` spells it ("first strike"). */
   readonly keyword: string;
+  /** "without flying or islandwalk" (Stormtide Leviathan, CR 702.14): the land type of a landwalk the object also lacks. Read only by `KEYWORD_OR_LANDWALK_SUFFIX`. */
+  readonly notLandwalks?: readonly string[];
 }
 
 /**
@@ -671,6 +692,34 @@ export const KEYWORD_SUFFIX: Parser<KeywordSuffix> = (ctx, pos) => {
     if (r.ok) {
       const has = (r.value[1] ?? '').toLowerCase() === 'with';
       return { ok: true, value: { has, keyword: word }, pos: r.pos };
+    }
+  }
+  return fail(ctx, pos);
+};
+
+/**
+ * " without flying or islandwalk" (Stormtide Leviathan, CR 702.14a, 702.14e): a keyword the engine can grant and the landwalk of a basic land type, both lacked. A landwalk of
+ * another land type is another ability, so each is named. Only the phrase of one noun reads it (`KEYWORD_SUFFIX` stays what it was for the other callers).
+ */
+export const KEYWORD_OR_LANDWALK_SUFFIX: Parser<KeywordSuffix> = (ctx, pos) => {
+  for (const word of GRANTABLE_KEYWORDS.map(([name]) => name)) {
+    const r = pattern(
+      new RegExp(
+        ` without ${word.replace(' ', '\\s+')} or (plains|island|swamp|mountain|forest)walk${BOUNDARY}`,
+        'iu',
+      ),
+    )(ctx, pos);
+    if (r.ok) {
+      const land = (r.value[1] ?? '').toLowerCase();
+      return {
+        ok: true,
+        value: {
+          has: false,
+          keyword: word,
+          notLandwalks: [land.charAt(0).toUpperCase() + land.slice(1)],
+        },
+        pos: r.pos,
+      };
     }
   }
   return fail(ctx, pos);
@@ -789,7 +838,10 @@ export function permanentPhrase(
         : { ok: true as const, value: false, pos: compared.pos };
     if (!manaValueX.ok) return manaValueX;
     // "creatures you control with flying", "creatures with flying you control" (stage P29).
-    const keyword = optional(quiet(KEYWORD_SUFFIX), undefined)(ctx, manaValueX.pos);
+    const keyword = optional(quiet(choice(KEYWORD_OR_LANDWALK_SUFFIX, KEYWORD_SUFFIX)), undefined)(
+      ctx,
+      manaValueX.pos,
+    );
     if (!keyword.ok) return keyword;
     // "creatures you control with no abilities" (Ruxa, Patient Professor, CR 113.12).
     const noAbilities = optional(quiet(NO_ABILITIES_SUFFIX), false)(ctx, keyword.pos);
@@ -935,7 +987,10 @@ export function permanentPhrase(
         ? {}
         : keyword.has
           ? { keywords: [keyword.keyword] }
-          : { notKeywords: [keyword.keyword] }),
+          : {
+              notKeywords: [keyword.keyword],
+              ...(keyword.notLandwalks === undefined ? {} : { notLandwalks: keyword.notLandwalks }),
+            }),
     });
     const filter = toFilter('battlefield', parts, ctx.text.slice(pos, r.pos));
     return {
@@ -2055,6 +2110,8 @@ export function graveyardPhrase(
       optional(quiet(comparisonSuffix(ALL_COMPARABLE)), undefined),
       // "creature card with no abilities from your graveyard" (Ruxa, Patient Professor, CR 113.12): a card outside the battlefield has its printed text.
       optional(quiet(NO_ABILITIES_SUFFIX), false),
+      // "card with foretell from your graveyard" (Niko Defies Destiny, CR 702.143a): the card lists a foretell cost.
+      optional(quiet(WITH_FORETELL_SUFFIX), undefined),
       // "with mana value X or less" (stage P68, D-230): at most the X a "where X is ..." says.
       optional(
         quiet(
@@ -2124,6 +2181,7 @@ export function graveyardPhrase(
       chosen,
       compared,
       noAbilitiesCard,
+      withForetell,
       atMostX,
       equalsX,
       totalPower,
@@ -2180,6 +2238,8 @@ export function graveyardPhrase(
           ...(historic === true ? { historic: true as const } : {}),
           ...(colorCount === undefined ? {} : { colorCount }),
           ...(noAbilitiesCard ? { noAbilities: true as const } : {}),
+          ...(withForetell === 'foretell' ? { hasForetell: true as const } : {}),
+          ...(withForetell === 'mutate' ? { hasMutate: true as const } : {}),
           ...(chosen === undefined ? {} : { chosen }),
           ...(putThere === 'battlefield' ? { putFromBattlefieldThisTurn: true as const } : {}),
           ...(putThere === 'anywhere' ? { putIntoGraveyardThisTurn: true as const } : {}),

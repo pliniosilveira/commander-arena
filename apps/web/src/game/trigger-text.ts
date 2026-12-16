@@ -121,7 +121,16 @@ function nounCore(filter: ObjectFilter, base: string): string | null {
   if (filter.zone !== undefined && filter.zone !== 'battlefield' && filter.zone !== 'stack') {
     return null;
   }
-  const members = filter.anyOf ?? [];
+  // CR 105.1 (Sunforger): "a red or white instant card": members that only name one color each are the colors of the card, said before the card words; the card words are the filter's own.
+  const colorChoice =
+    filter.anyOf !== undefined &&
+    filter.anyOf.length >= 2 &&
+    filter.anyOf.every(
+      (m) => Object.keys(m).every((k) => k === 'colors') && (m.colors ?? []).length === 1,
+    )
+      ? filter.anyOf.map((m) => COLOR_NAMES[m.colors?.[0] ?? ''] ?? '')
+      : null;
+  const members = colorChoice === null ? (filter.anyOf ?? []) : [];
   let nouns: string;
   if (members.length > 0) {
     const parts = members.map((m) => nounCore(m, base));
@@ -150,6 +159,7 @@ function nounCore(filter: ObjectFilter, base: string): string | null {
     filter.colorless === true ? 'colorless' : '',
     (filter.notColors ?? []).map((c) => `non${COLOR_NAMES[c] ?? c}`).join(' '),
     (filter.colors ?? []).map((c) => COLOR_NAMES[c] ?? c).join(' and '),
+    colorChoice === null ? '' : colorChoice.join(' or '),
     (filter.supertypes ?? []).join(' '),
     (bare ? subtypes.slice(0, -1) : subtypes).join(' '),
   ].filter((w) => w !== '');
@@ -733,6 +743,13 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     case 'exiledFromLibraryOrGraveyard':
       // D-229 (CR 400.7, 603.2c).
       return 'Whenever one or more cards are put into exile from your library and/or your graveyard';
+    case 'exiledBatch':
+      // CR 603.2c, 406.1 (Hero of Bretagard, Ranar the Ever-Watchful).
+      return trigger.fromYourHand === true && trigger.permanentsByYou === true
+        ? 'Whenever one or more cards are put into exile from your hand or a spell or ability you control exiles one or more permanents from the battlefield'
+        : trigger.fromYourHand === true
+          ? 'Whenever one or more cards are put into exile from your hand'
+          : 'Whenever a spell or ability you control exiles one or more permanents from the battlefield';
     case 'putIntoGraveyard': {
       // CR 603.2, 603.2c: "Whenever a land card is put into your graveyard from anywhere", "one or more land cards ... for the first time each turn".
       const base = discardedCardWords(trigger.filter);
@@ -807,6 +824,7 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       if (trigger.to === 'opponent') return `${head} to an opponent`;
       // D-373 (CR 120.2a): a player, or a planeswalker.
       if (trigger.to === 'playerOrPlaneswalker') return `${head} to a player or planeswalker`;
+      if (trigger.to === 'playerOrBattle') return `${head} to a player or battle`;
       const victim =
         trigger.filter === undefined ? 'a creature' : filterPhrase(trigger.filter, 'creature');
       return victim === null ? null : `${head} to ${victim}`;

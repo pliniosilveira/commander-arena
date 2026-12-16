@@ -68,7 +68,9 @@ import { emergeReduction } from './emerge';
 import { lifeOf } from './enters';
 import { escapeOf, grantedEscapeOf } from './escape-grant';
 import { faceDownByAlternative, faceDownSpellFields, isFaceDown } from './face-down';
+import { foretellCostFor } from './foretell-grant';
 import { graveyardPlayPermission } from './graveyard-play';
+import { graveyardPermissionAnyColor } from './graveyard-spell-grants';
 import { harmonizeReduction } from './harmonize';
 import { asFace, printedFaceOf } from './layouts';
 import { libraryCastSacrificeOf } from './library-cast-cost';
@@ -120,6 +122,8 @@ export interface SpellCost {
   readonly sacrificeAny?: ObjectFilter | null;
   /** CR 702.153a (Casualty): the power each instance of casualty asks for, in the order they are asked; none when the spell has no casualty. Optional, asked once the mana is paid. */
   readonly casualty?: readonly number[];
+  /** CR 702.78a (Conspire): how many instances of conspire the spell has, one question for each; absent when none. Optional, asked once the mana is paid. */
+  readonly conspire?: number;
   /** How many cards to discard. */
   readonly discard: number;
   /** D-667 (CR 702.81a): the cards that may be discarded are those this filter matches ("a land card"); absent when any card may be. */
@@ -187,6 +191,7 @@ export function isNamedAlternative(
     alternative === 'mutate' ||
     alternative === 'spectacle' ||
     alternative === 'freerunning' ||
+    alternative === 'prowl' ||
     alternative === 'escape' ||
     alternative === 'harmonize' ||
     alternative === 'disturb' ||
@@ -464,6 +469,17 @@ export function casualtyPowersOf(state: GameState, spell: GameObject): readonly 
   return powers;
 }
 
+/**
+ * The conspire instances of `spell` (CR 702.78a, 702.78b): how many it has, printed or given to it as it is cast (`grantKeywordToSpells`, CR 613.1f), read from what `derive` gives the
+ * spell; each is paid separately. 0 for a spell with no conspire. Only a spell that is cast is asked: a copy of it is not cast (CR 707.10).
+ */
+export function conspireInstancesOf(state: GameState, spell: GameObject): number {
+  if (spell.copyOf !== undefined) return 0;
+  return derive(state, spell).abilities.filter(
+    (a) => a.kind === 'keyword' && a.keyword.kind === 'conspire',
+  ).length;
+}
+
 /** The ways the caster could pay the additional cost choice of the face: all of them, or `undefined` once for a face with no choice (D-181). */
 function costOptionsOf(face: CardFace | null): readonly (number | undefined)[] {
   return face?.additionalCostChoice === undefined
@@ -533,7 +549,10 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
         : isNamedAlternative(alternative)
           ? ((alternative === 'madness'
               ? madnessCostOfFace(face)
-              : namedAlternativeCostOf(costFace, alternative)) ??
+              : alternative === 'foretell'
+                ? // CR 702.143a, 702.143d: the foretell cost the card lists or an effect gave it as it became foretold.
+                  foretellCostFor(costFace, spell)
+                : namedAlternativeCostOf(costFace, alternative)) ??
             // CR 702.74a, 118.9: the evoke cost a static ability gave the spell as it was cast (rules/alt-cost-grant.ts).
             (alternative === 'evoke'
               ? (grantedEvokeOf(state, seat, spell, zone)?.cost ?? null)
@@ -717,6 +736,8 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   let sacrificeAny: ObjectFilter | null = null;
   // CR 702.153a (Casualty): optional, so it is no requirement for casting the spell; asked as the cost is paid.
   const casualty = casualtyPowersOf(state, spell);
+  // CR 702.78a (Conspire): optional too; the number of instances is fixed as the cost is determined (CR 601.2b, 601.2f).
+  const conspire = conspireInstancesOf(state, spell);
   let sacrificeCount = 1;
   let discard = 0;
   // CR 118.8, 701.9: "discard a land card" as an additional cost: the cards that may be discarded are those the filter matches.
@@ -735,7 +756,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
       // D-491: "you may sacrifice one or more creatures" is no requirement for casting the spell: it is asked as the cost is paid.
       if (c.anyNumber === true) sacrificeAny = c.what;
       else {
-        sacrificeCount = c.countX === true ? x : 1;
+        sacrificeCount = c.countX === true ? x : (c.count ?? 1);
         if (sacrificeCount > 0) sacrifice = c.what;
       }
     } else if (c.kind === 'discard') {
@@ -946,7 +967,11 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     spell.stack?.anyManaColor === true ||
     (request.excluded !== undefined &&
       zone === 'exile' &&
-      playPermissionAnyColor(state, seat, request.excluded));
+      playPermissionAnyColor(state, seat, request.excluded)) ||
+    // Whispersteel Dagger (CR 609.4b): the card still in a graveyard is read as the permission that lets it be cast says.
+    (request.excluded !== undefined &&
+      zone === 'graveyard' &&
+      graveyardPermissionAnyColor(state, seat, request.excluded));
   return {
     symbols: reduced,
     tax,
@@ -960,6 +985,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     ...(sacrificeCount === 1 ? {} : { sacrificeCount }),
     ...(sacrificeAny === null ? {} : { sacrificeAny }),
     ...(casualty.length === 0 ? {} : { casualty }),
+    ...(conspire === 0 ? {} : { conspire }),
     discard,
     ...(alternative === 'retrace'
       ? { discardFilter: RETRACE_DISCARD }
@@ -1338,8 +1364,14 @@ export function alternativeCostsOf(state: GameState, obj: GameObject): Alternati
     (zone === 'hand' || zone === 'command') && alternativeOf(face ?? null, 'blitz') === null
       ? grantedBlitzOf(state, obj.owner, spell, zone)
       : null;
+  // CR 702.143d: the foretell cost an effect gave a foretold card is listed as a printed one is (the cheaper when it prints one too, as it is cast).
+  const grantedForetell =
+    foretold && obj.foretellGrant !== undefined && alternativeOf(face ?? null, 'foretell') === null
+      ? foretellCostFor(face ?? null, obj)
+      : null;
   for (const alt of [
     ...(face?.alternativeCosts ?? []),
+    ...(grantedForetell === null ? [] : [{ kind: 'foretell' as const, cost: grantedForetell }]),
     ...(granted === null ? [] : [granted]),
     ...(grantedEvoke === null ? [] : [grantedEvoke]),
     ...(grantedBlitz === null ? [] : [grantedBlitz]),

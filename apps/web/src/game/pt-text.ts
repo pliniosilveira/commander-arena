@@ -112,12 +112,28 @@ function partOf(amount: PtAmount | StaticPtAmount, ctx: AmountContext = {}): Par
       each: 'for each opponent whose life total is less than half their starting life total',
     };
   }
+  if (amount.kind === 'opponentCount') {
+    // CR 102.2, 102.3 (Blazing Sunsteel): "+1/+0 for each opponent you have".
+    return {
+      sign: '+',
+      mag: String('factor' in amount ? (amount.factor ?? 1) : 1),
+      each: 'for each opponent you have',
+    };
+  }
   if (amount.kind === 'playersLost') {
     // CR 104.3, 800.4a (Rampant Frogantua): "+10/+10 for each player who has lost the game".
     return {
       sign: '+',
       mag: String(amount.factor ?? 1),
       each: 'for each player who has lost the game',
+    };
+  }
+  if (amount.kind === 'experienceCounters') {
+    // CR 122.1 (Kelsien, the Plague): "+1/+1 for each experience counter you have".
+    return {
+      sign: '+',
+      mag: String('factor' in amount ? (amount.factor ?? 1) : 1),
+      each: 'for each experience counter you have',
     };
   }
   if (amount.kind === 'timesAttacked') {

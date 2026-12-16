@@ -143,6 +143,8 @@ export const FOR_EACH_AMOUNTS = [
   'amount.for-each-aura-attached',
   // Oona, Queen of the Fae (issue 138): the cards of the chosen color an earlier exile exiled.
   'amount.for-each-chosen-color-exiled',
+  // Pako, Arcane Retriever (CR 608.2c): the cards of an earlier exile that are not of a card type.
+  'amount.for-each-non-type-card-exiled',
   // Vault 21: House Gambit (CR 202.3): the cards revealed this way that share a mana value with another.
   'amount.for-each-card-sharing-mana-value',
   // Lorehold Spirit deck group 2 (issue 86): the votes for one option of the vote the text made.
@@ -151,10 +153,14 @@ export const FOR_EACH_AMOUNTS = [
   'amount.for-each-died',
   // Neheb, the Eternal (CR 119.3): "for each 1 life your opponents have lost this turn".
   'amount.for-each-opponents-life-lost',
+  // Anowon, the Ruin Thief (CR 120.3, 603.2c): "for each 1 damage dealt to them", the damage of the combat damage event of the trigger.
+  'amount.for-each-damage-dealt-to-them',
   // Celeborn the Wise (CR 701.22): the cards looked at by the scry that caused the trigger.
   'amount.for-each-scried',
   // Issue 81 (Occult Epiphany): the different card types among the cards an earlier discard discarded.
   'amount.for-each-card-type-discarded',
+  // CR 702.143c-d (Niko Defies Destiny): the foretold cards the controller owns in exile.
+  'amount.for-each-foretold',
   // CR 205.2a: the card types among the cards of a graveyard.
   'amount.for-each-card-type',
   // CR 205.2a, 603.2c: the card types among the cards of a batch trigger ("those cards").
@@ -173,4 +179,6 @@ export const FOR_EACH_AMOUNTS = [
   'amount.for-each-party-creature',
   // Jyoti, Moag Ancient (CR 903.8): the times the controller cast their commander from the command zone this game.
   'amount.for-each-commander-cast',
+  // Kaima, the Fractured Calm (CR 701.15a): the creatures an earlier goad goaded.
+  'amount.for-each-goaded-this-way',
 ] as const;

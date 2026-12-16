@@ -94,7 +94,12 @@ export function seatBefore(view: GameView, me: SeatId): SeatId {
 /** The window of a decision of `view.viewer`, or null when it is in none. */
 export function windowOf(view: GameView, d: PendingDecision): Window | null {
   const me = view.viewer;
-  if (d.kind === 'declareAttackers') return view.activeSeat === me ? 'attack' : null;
+  // A declaration in which another player takes part (`attackingPlayer`, `chosenBy`, CR 508.1) is no window of the agent's own attack.
+  if (d.kind === 'declareAttackers') {
+    return view.activeSeat === me && d.attackingPlayer === undefined && d.chosenBy === undefined
+      ? 'attack'
+      : null;
+  }
   if (d.kind !== 'priority' || view.stack.length > 0) return null;
   if (view.activeSeat === me) {
     if (view.step === 'precombatMain') return 'main1';

@@ -49,6 +49,11 @@ export type GameEvent =
        * the cards a merged permanent became when it left.
        */
       readonly component?: true;
+      /**
+       * The controller of the spell or ability whose resolution moved a permanent from the battlefield to exile (CR 406.1, 603.2c, "a spell or ability you control exiles one or more
+       * permanents from the battlefield"; Hero of Bretagard, Ranar the Ever-Watchful). Only on that move; absent for an exile that is a cost, a rule or a replacement effect.
+       */
+      readonly causedBy?: SeatId;
     }
   /**
    * CR 603.6c, 800.4a: a phased-in permanent left the game because its owner (`owner`) left the game. It moved to no zone and became no new object, but a leaves-the-battlefield
@@ -896,6 +901,7 @@ export type GameEvent =
         | 'resolvingColor'
         | 'resolvingCounterKind'
         | 'clashOpponent'
+        | 'returnUnlessDraw'
         | 'playerChoice'
         | 'chooseOpponent'
         | 'standIn'
@@ -994,13 +1000,13 @@ export type GameEvent =
    * (an Aura that falls off goes to the graveyard, which is its `zoneChanged`). `reason` is
    * 'replaced' when it was attached to another permanent (CR 701.3b: the Equipment moved), 'left'
    * when `from` is no longer on the battlefield (CR 704.5n), 'illegal' when `from` is still there
-   * but can no longer be equipped (CR 704.5n, 704.5p), 'effect' when an effect unattached it (Reconfigure, CR 702.151a).
+   * but can no longer be equipped (CR 704.5n, 704.5p), 'effect' when an effect unattached it (Reconfigure, CR 702.151a), 'cost' when it was unattached to pay a cost (CR 701.3d, 118.3: "Unattach this Equipment").
    */
   | {
       readonly kind: 'unattached';
       readonly object: ObjectId;
       readonly from: ObjectId;
-      readonly reason: 'left' | 'illegal' | 'replaced' | 'effect';
+      readonly reason: 'left' | 'illegal' | 'replaced' | 'effect' | 'cost';
     }
   | { readonly kind: 'commanderMovedToCommandZone'; readonly card: CardId; readonly from: Zone }
   | { readonly kind: 'playerLost'; readonly seat: SeatId; readonly reason: LossReason }

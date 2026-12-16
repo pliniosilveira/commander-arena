@@ -188,7 +188,8 @@ function answersKicker(action: Action, pending: GameState['pending']): boolean {
     pending?.kind === 'confirmOptional' &&
     (pending.purpose === 'kicker' ||
       pending.purpose === 'buyback' ||
-      pending.purpose === 'offspring')
+      pending.purpose === 'offspring' ||
+      pending.purpose === 'conspire')
   );
 }
 

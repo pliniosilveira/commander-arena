@@ -391,21 +391,7 @@ describe('what a card may say', () => {
     );
   });
 
-  test('a sacrifice count of 2 or more is for an activated ability, not for a spell or a mana ability', () => {
-    const spell = {
-      ...syntheticCard('SYNTHETIC Raise Zombie'),
-    };
-    const face = firstFace(spell);
-    const card = {
-      ...spell,
-      faces: [
-        {
-          ...face,
-          additionalCosts: [{ kind: 'sacrifice', what: { types: ['artifact'] }, count: 2 }],
-        },
-      ],
-    } as never;
-    expect(messages(card)).toMatch(/count/);
+  test('a sacrifice count of 2 or more is for an activated ability or a spell, not for a mana ability', () => {
     const mana = withAbilities(LEDGER, [
       {
         kind: 'mana',

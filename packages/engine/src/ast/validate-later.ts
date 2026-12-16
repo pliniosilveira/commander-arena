@@ -127,6 +127,13 @@ export function checkDelayedTrigger(
   }
   if (kind === 'exile') {
     const exile = inner as Extract<Effect, { kind: 'exile' }>;
+    // Arcane Artisan (CR 603.7, 607.2a): "exile all tokens created with it at the beginning of the next end step": the tokens the permanent created, found as the ability resolves.
+    if (kindOf(exile.objects) === 'createdWithThis') {
+      if (exile.linked !== undefined || exile.until !== undefined) {
+        issue(out, `${path}.effect`, 'a delayed exile is a plain exile');
+      }
+      return;
+    }
     if (!exiledAvailable || kindOf(exile.objects) !== 'moved') {
       issue(
         out,
@@ -435,6 +442,32 @@ export function checkDelayedTrigger(
           out,
           `${path}.effect`,
           "a delayed put of the objects an effect before it moved into a library may be followed only by a reflexive 'when you do, draw a card' (ifMoved)",
+        );
+      }
+      return;
+    }
+    // Spinal Embrace (CR 603.7c, 701.21a, 608.2h): "sacrifice it. If you do, you gain life equal to its toughness": the sacrifice of the targets of the ability (bound as it is created), then,
+    // only if one was sacrificed, a life gain by the controller of the toughness of the permanent as it last was (`sacrificed`).
+    if (move?.kind === 'sacrifice') {
+      const then = make?.kind === 'conditional' ? make.effect : undefined;
+      if (
+        kindOf(move.objects) !== 'target' ||
+        move.byController !== undefined ||
+        move.player !== undefined ||
+        make?.kind !== 'conditional' ||
+        make.condition?.kind !== 'didPrevious' ||
+        make.else !== undefined ||
+        then?.kind !== 'gainLife' ||
+        then.player?.kind !== 'you' ||
+        typeof then.amount !== 'object' ||
+        then.amount?.kind !== 'toughnessOf' ||
+        kindOf(then.amount.of) !== 'sacrificed' ||
+        extra.length > 0
+      ) {
+        issue(
+          out,
+          `${path}.effect`,
+          "a delayed sacrifice of the targets of the ability may be followed only by 'if you do, you gain life equal to its toughness'",
         );
       }
       return;

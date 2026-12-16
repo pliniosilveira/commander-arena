@@ -39,6 +39,7 @@ import {
   type SelectContext,
 } from './select';
 import { objectOrLki } from './source-info';
+import { timesMutatedOf } from './times-mutated';
 import { objectOption, seatOption } from './vote-options';
 
 export { devotionBonusOf, devotionCostOf, devotionOf, devotionSymbols } from './devotion';
@@ -84,6 +85,7 @@ type StateAmount = Extract<
       | 'cardsToGraveyardThisTurn'
       | 'sacrificedAsCost'
       | 'casualtyPaid'
+      | 'conspirePaid'
       | 'tappedAsCostPower'
       | 'countersRemovedAsCost'
       | 'exiledAsCost'
@@ -173,6 +175,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'cardsToGraveyardThisTurn' ||
     amount.kind === 'sacrificedAsCost' ||
     amount.kind === 'casualtyPaid' ||
+    amount.kind === 'conspirePaid' ||
     amount.kind === 'tappedAsCostPower' ||
     amount.kind === 'countersRemovedAsCost' ||
     amount.kind === 'exiledAsCost' ||
@@ -199,11 +202,17 @@ export function statOf(
   state: GameState,
   id: ObjectId,
   stat: 'power' | 'toughness' | 'manaValue' | 'counters',
+  /** With `counters`: only the counters of this kind (CR 122.1), not every kind. */
+  counter?: string,
 ): number | null {
   const obj = state.objects[id];
   if (obj === undefined) return null;
   // CR 122.1: counters belong to no layer; every kind on the object counts.
-  if (stat === 'counters') return Object.values(obj.counters).reduce((n, c) => n + c, 0);
+  if (stat === 'counters') {
+    return counter === undefined
+      ? Object.values(obj.counters).reduce((n, c) => n + c, 0)
+      : (obj.counters[counter] ?? 0);
+  }
   const d = derive(state, obj);
   if (stat === 'power') return d.power;
   if (stat === 'toughness') return d.toughness;
@@ -225,7 +234,7 @@ function aggregateOf(
     for (const id of ctx.chosenObjects?.[amount.chosen] ?? []) {
       const value =
         state.objects[id]?.zone === 'battlefield'
-          ? statOf(state, id, amount.stat)
+          ? statOf(state, id, amount.stat, amount.counter)
           : amount.stat === 'power'
             ? (state.lki[id]?.power ?? null)
             : amount.stat === 'toughness'
@@ -240,7 +249,7 @@ function aggregateOf(
   // Command the Dreadhorde (CR 202.3, 608.2b): "the total mana value of those cards", the targets of one slot that are still legal.
   if (amount.targets !== undefined) {
     for (const id of resolveObjects(state, { kind: 'target', id: amount.targets }, ctx, targets)) {
-      const value = statOf(state, id, amount.stat);
+      const value = statOf(state, id, amount.stat, amount.counter);
       if (value === null) continue;
       best = Math.max(best, value);
       total += value;
@@ -251,7 +260,7 @@ function aggregateOf(
     if (id === ctx.excluded) continue;
     const obj = state.objects[id];
     if (obj === undefined || !matchesFilter(state, obj, filter, ctx)) continue;
-    const value = statOf(state, id, amount.stat);
+    const value = statOf(state, id, amount.stat, amount.counter);
     if (value === null) continue;
     best = Math.max(best, value);
     total += value;
@@ -535,8 +544,11 @@ export function amountOf(
   }
   if (amount.kind === 'damageDealtToThisTurn') {
     // CR 120.3: the damage every source has dealt to the player this turn (damage prevented was never dealt).
-    const seat = resolvePlayers(state, amount.player, ctx, targets)[0];
-    return seat === undefined ? 0 : (state.turnLog.damageTaken[seat] ?? 0);
+    // CR 102.2, 101.4 (Notorious Throng: "the damage dealt to your opponents this turn"): the total over every player the selector names.
+    return resolvePlayers(state, amount.player, ctx, targets).reduce(
+      (total, seat) => total + (state.turnLog.damageTaken[seat] ?? 0),
+      0,
+    );
   }
   if (amount.kind === 'lifeTotalOf') {
     const seat = resolvePlayers(state, amount.player, ctx, targets)[0];
@@ -686,6 +698,10 @@ export function amountOf(
   if (amount.kind === 'timesSquadPaid') {
     const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
     return source === null ? 0 : (source.stack?.squads ?? source.squads ?? 0);
+  }
+  // CR 702.140c, 730.2: "the number of times this creature has mutated": the source's own components beyond the first, or what its last-known information says.
+  if (amount.kind === 'timesMutated') {
+    return timesMutatedOf(ctx.source === null ? null : objectOrLki(state, ctx.source));
   }
   // D-183: "the amount of mana spent to cast it": the spell that is the source (a `castSpell` trigger with `self`), as it is or as it last was.
   if (amount.kind === 'manaSpent') {
@@ -1106,6 +1122,11 @@ export function stateAmountOf(
       // CR 702.153a, 702.153b (Casualty): the creatures sacrificed for the casualty of the spell that is the source, read from the spell or, once it has left the stack, from its last-known information (CR 113.7a).
       const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
       return source?.stack?.casualty ?? 0;
+    }
+    case 'conspirePaid': {
+      // CR 702.78a, 702.78b (Conspire): the conspire costs paid for the spell that is the source (one for each instance), read from the spell or, once it has left the stack, from its last-known information (CR 113.7a).
+      const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+      return source?.stack?.conspired ?? 0;
     }
     case 'exiledAsCost': {
       const source = ctx.source === null ? null : objectOrLki(state, ctx.source);

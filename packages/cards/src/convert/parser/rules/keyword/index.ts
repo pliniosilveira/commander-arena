@@ -5,6 +5,7 @@ import { affinityKeyword } from './affinity';
 import { AHOY_G10_KEYWORD_RULES } from './ahoy-g10';
 import { ALT_COST_KEYWORD_RULES } from './alt-costs';
 import { ATTACHMENT_KEYWORD_RULES } from './attachments';
+import { BUSHIDO_X_KEYWORD_RULES } from './bushido-x';
 import { CASTING_KEYWORD_RULES } from './casting';
 import { COMMANDER_KEYWORD_RULES } from './commander';
 import { COMPANION_KEYWORD_RULES } from './companion';
@@ -30,6 +31,7 @@ import { OFFERING_RULES } from './offering';
 import { OFFSPRING_KEYWORD_RULES } from './offspring';
 import { OUTLAST_KEYWORD_RULES } from './outlast';
 import { PARTNER_CHARACTER_SELECT_KEYWORD_RULES } from './partner-character-select';
+import { PARTNER_VARIANT_KEYWORD_RULES } from './partner-variants';
 import { PARTNER_WITH_KEYWORD_RULES } from './partner-with';
 import { PLOT_KEYWORD_RULES } from './plot';
 import { protectionKeyword } from './protection';
@@ -495,6 +497,7 @@ export const KEYWORD_RULES = [
   ...PARTNER_WITH_KEYWORD_RULES,
   ...DECK_LIMIT_KEYWORD_RULES,
   ...PARTNER_CHARACTER_SELECT_KEYWORD_RULES,
+  ...PARTNER_VARIANT_KEYWORD_RULES,
   ...COMPANION_KEYWORD_RULES,
   KEYWORD_LINE,
   KEYWORD_CYCLING,
@@ -526,6 +529,8 @@ export const KEYWORD_RULES = [
   ...WARD_CREW_RULES,
   // CR 702.184a (Station).
   ...STATION_KEYWORD_RULES,
+  // CR 702.45a (Bushido): "~ has bushido X, where X is the number of attacking creatures."
+  ...BUSHIDO_X_KEYWORD_RULES,
   // CR 702.87a (Level up): "Level up {1}{G}".
   ...LEVEL_UP_KEYWORD_RULES,
   // Galadriel deck, group 3 (D-548): "Buyback {2}".

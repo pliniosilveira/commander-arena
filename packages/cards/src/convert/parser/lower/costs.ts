@@ -139,6 +139,12 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
         ? failure(cost, blocked)
         : ok({ kind: 'collectEvidence', amount: cost.amount, optional: true });
     }
+    case 'unattachThis':
+      // CR 701.3d, 118.3 (Sunforger): the cost of an ordinary activated ability only; a mana ability, a spell's additional cost and a keyword's cost are refused.
+      if (options.ordinary !== true) return failure(cost);
+      return missingFeatures(['cost:unattachThis']).length > 0
+        ? failure(cost, missingFeatures(['cost:unattachThis']))
+        : ok({ kind: 'unattachThis' });
     case 'exert':
       // CR 701.43a (issue 144): the cost of a mana ability only; an ordinary activated ability's `costKinds` does not list it, so that reading is refused with its feature.
       return ok({ kind: 'exert' });
@@ -189,6 +195,16 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
     }
     case 'sacrifice': {
       const { what } = cost;
+      // CR 201.2: "with different names" needs two or more permanents chosen by a filter, nothing else (the checks follow the other readings).
+      if (
+        cost.differentNames === true &&
+        (what.det !== 'a' ||
+          cost.also !== undefined ||
+          what.count?.kind !== 'number' ||
+          what.anyNumber === true)
+      ) {
+        return failure(cost);
+      }
       if (what.det === 'self' && cost.also === undefined) {
         return ok({ kind: 'sacrifice', what: { kind: 'this' } });
       }
@@ -248,7 +264,23 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
       if (what.det !== 'a' || (what.count !== undefined && what.count.kind !== 'number')) {
         return failure(cost);
       }
-      if (many > 1 && options.ordinary !== true && options.flashback !== true) return failure(cost);
+      // "Sacrifice three artifact tokens with different names" (Transmutation Font, CR 201.2, 701.21a): the engine's `differentNames`, two or more permanents chosen as the cost of an
+      // ordinary activated ability is paid. One permanent has no other to differ from.
+      if (cost.differentNames === true) {
+        if (many < 2 || options.ordinary !== true) return failure(cost);
+        const filter = lowerFilter(what);
+        return filter.ok
+          ? ok({ kind: 'sacrifice', what: filter.value, count: many, differentNames: true })
+          : filter;
+      }
+      if (
+        many > 1 &&
+        options.ordinary !== true &&
+        options.flashback !== true &&
+        options.additional !== true
+      ) {
+        return failure(cost);
+      }
       const filter = lowerFilter(what);
       return filter.ok
         ? ok({ kind: 'sacrifice', what: filter.value, ...(many > 1 ? { count: many } : {}) })
@@ -556,6 +588,7 @@ export const COST_NEEDS: readonly FeatureRef[] = [
   'cost:removeCounters',
   'cost:removeAllCounters',
   'cost:rollDie',
+  'cost:unattachThis',
   'cost:energy',
   'cost:putCounters',
   'cost:returnToHand',

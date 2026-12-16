@@ -79,7 +79,9 @@ const GAIN_CONTROL_OBJECT = // One permanent: a target, or "that artifact" and "
             n.filter.power !== undefined ||
             n.filter.toughness !== undefined ||
             // Dihada (CR 205.2a, 613.1b): "all nonland permanents", the group the card type it is not names, whoever controls it.
-            n.filter.notTypes !== undefined))) &&
+            n.filter.notTypes !== undefined ||
+            // Varchild (CR 205.3m, 613.1b): "all Survivors", the group a creature type names, whoever controls it.
+            n.filter.subtypes !== undefined))) &&
       // CR 601.2c, 115.1 (Pyreswipe Hawk): "up to one target artifact", a single target that may be left unchosen; then the effect names nothing and does nothing. More than one
       // ("up to two target creatures") is a plural and stays unread.
       !n.upTo &&
@@ -147,6 +149,9 @@ export const EFFECT_GAIN_CONTROL = defineRule<Clauses>({
     'gain control of all creatures with power 3 or less until end of turn',
     // Legends' Legacy deck, group G2 (Dihada, Binder of Wills): every permanent that is not a land, whoever controls it.
     'gain control of all nonland permanents until end of turn',
+    // Exquisite Invention deck (Varchild, Betrayer of Kjeldor, CR 205.3m, 613.1b, 611.2a): every creature of a type, whoever controls it, with no duration.
+    'gain control of all Survivors',
+    'gain control of all Elves your opponents control',
   ],
   rejects: [
     'gain control of target creature until your next turn',

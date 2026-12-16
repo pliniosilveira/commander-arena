@@ -63,6 +63,12 @@ export function offspringPrompt(cost: readonly Cost[]): string {
   return `Pay the offspring cost${paid}? You'll create a 1/1 token copy when it enters.`;
 }
 
+/** The conspire question (CR 702.78a, 601.2b): tap two untapped creatures that each share a color with the spell, to copy it, asked as the spell is cast. */
+export function conspirePrompt(spellName: string): string {
+  const spell = spellName === '' ? 'the spell' : spellName;
+  return `Tap two untapped creatures you control that each share a color with ${spell}? When you cast it, you'll copy it and may choose new targets for the copy.`;
+}
+
 /** The buyback question (CR 702.27a, 601.2b): "Pay the buyback cost {2}?", asked as the spell is cast. */
 export function buybackPrompt(cost: readonly Cost[]): string {
   const parts = cost.map(kickerCostPart);
@@ -586,6 +592,16 @@ export function optionalAsk(d: ConfirmOptionalDecision, index: Index, seatCount 
       prompt: offspringPrompt(d.cost ?? []),
       yes: 'Pay',
       no: "Don't pay",
+      cancellable: true,
+    };
+  }
+  if (d.purpose === 'conspire') {
+    // Conspire (CR 702.78a, 601.2b): asked once the mana is paid, only when two untapped creatures that each share a color with the spell can be tapped. Accepting taps two of
+    // them (the next question asks which two when there are more) and copies the spell when it is cast; Cancel rewinds the cast (CR 733).
+    return {
+      prompt: conspirePrompt(d.sourceName),
+      yes: 'Tap two creatures',
+      no: "Don't conspire",
       cancellable: true,
     };
   }

@@ -98,8 +98,29 @@ const RETURN_SELF_AT_END_STEP: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "Exile all tokens created with it at the beginning of the next end step" (Arcane Artisan, CR 603.7, 607.2a): the delayed exile of the tokens the permanent created with its linked ability. */
+const EXILE_CREATED_TOKENS_AT_END_STEP: Lowering<IrClause, Effects> = {
+  head: 'exileCreatedTokensAtEndStep',
+  id: 'lower.exile-created-tokens-at-end-step',
+  needs: ['effect:delayedTrigger', 'effect:exile', 'selector:createdWithThis'],
+  lower(clause) {
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'delayedTrigger',
+          at: { step: 'endStep', whose: 'each' },
+          effect: { kind: 'exile', objects: { kind: 'createdWithThis' } },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const AHOY_G3_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   LOOK_HAND_PUT_ATTACKING,
   RETURN_AT_END_STEP,
   RETURN_SELF_AT_END_STEP,
+  EXILE_CREATED_TOKENS_AT_END_STEP,
 ];

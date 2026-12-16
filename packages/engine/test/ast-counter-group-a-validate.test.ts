@@ -170,15 +170,21 @@ describe('delayedDies (CR 603.7, 603.7c, 603.10a)', () => {
     expect(validateCard(card(['enchantment'], delayed(returned)))).toEqual([]);
   });
 
-  test('another effect is refused: only the return of the card to the hand is run', () => {
-    expect(messages(card(['enchantment'], delayed(draw)))).toContain(
-      "a delayedDies without targets returns the card the permanent became to its owner's hand: a moveToZone of 'triggerCard' to 'hand'",
-    );
+  test('another effect that names no target validates without an intervening "if" (Kelsien, CR 603.7)', () => {
+    expect(validateCard(card(['enchantment'], delayed(draw)))).toEqual([]);
     expect(
-      messages(card(['enchantment'], delayed({ ...returned, to: 'exile' } as Effect))),
-    ).toContain(
-      "a delayedDies without targets returns the card the permanent became to its owner's hand: a moveToZone of 'triggerCard' to 'hand'",
-    );
+      validateCard(
+        card(
+          ['enchantment'],
+          delayed({ kind: 'gainExperience', player: { kind: 'you' }, amount: 1 }),
+        ),
+      ),
+    ).toEqual([]);
+  });
+
+  test('an effect that names a target of its own is refused: the delayed ability has none declared', () => {
+    const destroy: Effect = { kind: 'destroy', objects: { kind: 'target', id: 't1' } };
+    expect(validateCard(card(['enchantment'], delayed(destroy))).length).toBeGreaterThan(0);
   });
 });
 

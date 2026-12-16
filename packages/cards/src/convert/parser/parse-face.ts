@@ -10,6 +10,7 @@ import type { UnparsedAbility } from '../../types';
 import { caseLine, solvedAbility, toSolveTrigger } from './case-labels';
 import { type CompileOptions, compileLine } from './compile';
 import { unparsedAbility } from './diagnostics';
+import { linkCreatedTokens } from './link-created-tokens';
 import { linkPutWith } from './link-put-with';
 import { expandAllAbove } from './lower/do-all-above';
 import { missingFeatures } from './lower/features';
@@ -419,8 +420,11 @@ export function parseFaceText(
     );
   }
   // CR 607.1, 607.2: abilities that read what another ability of the face put onto the battlefield are linked to it (or refused), after the exile link.
-  const putWith = linkPutWith(withChosenCardType(abilities));
-  const keptAt = abilities.map((_, i) => i).filter((i) => !putWith.refused.includes(i));
+  // Arcane Artisan (CR 607.2a): "exile all tokens created with it" reads the tokens the one ability that creates them made, which are marked `linked` (or the reader is refused).
+  const created = linkCreatedTokens(abilities);
+  const createdAt = abilities.map((_, i) => i).filter((i) => !created.refused.includes(i));
+  const putWith = linkPutWith(withChosenCardType(created.abilities));
+  const keptAt = created.abilities.map((_, i) => i).filter((i) => !putWith.refused.includes(i));
   // Gorex, the Tombshell (CR 607.2a): the cards a spell's additional cost exiled and linked to the permanent are what its abilities read; no ability of the face has to exile them.
   const costExiles = additionalCosts.some(
     (c) => c.kind === 'exileAnyFromGraveyard' && c.linked === true,
@@ -429,7 +433,11 @@ export function parseFaceText(
   const linked = {
     abilities: grouped.abilities,
     // The passes count the abilities `linkPutWith` kept: their indexes are mapped back to the lines of the face.
-    refused: [...putWith.refused, ...grouped.refused.map((i) => keptAt[i] ?? i)],
+    refused: [
+      ...created.refused,
+      ...putWith.refused.map((i) => createdAt[i] ?? i),
+      ...grouped.refused.map((i) => createdAt[keptAt[i] ?? i] ?? i),
+    ],
   };
   for (const at of linked.refused) {
     const line = lineOf[at];
@@ -858,6 +866,7 @@ function linkExile(
         (a.static.kind === 'grantActivatedAbilitiesOfLinkedExile' &&
           a.static.yourGraveyard !== true &&
           a.static.allGraveyards !== true &&
+          a.static.onBattlefield !== true &&
           a.static.withCounter === undefined))) ||
     // Chrome Mox (CR 607.2a): "{T}: Add one mana of any of the exiled card's colors" reads the colors of the cards the permanent exiled.
     (a.kind === 'mana' && JSON.stringify(a.production).includes('"exiledWithSource":true')) ||

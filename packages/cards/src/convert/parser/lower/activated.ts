@@ -121,6 +121,11 @@ function spendOnlyOf(clause: IrClause): ManaAbility['spendOnly'] | null {
   if (turnFaceUp?.kind === 'flag' && turnFaceUp.value) {
     return plainClause(clause) ? { turnFaceUp: true } : null;
   }
+  // "Spend this mana only to foretell cards or cast spells that have foretell." (Niko Defies Destiny, CR 106.6, 116.2h, 702.143a).
+  const foretell = clause.args.foretell;
+  if (foretell?.kind === 'flag' && foretell.value) {
+    return plainClause(clause) ? { foretell: true } : null;
+  }
   // "Spend this mana only to cast a spell from your graveyard." (issue 102, Lord of the Forsaken, CR 106.6, 601.2a).
   const fromGraveyard = clause.args.fromGraveyard;
   if (fromGraveyard?.kind === 'flag' && fromGraveyard.value) {
@@ -725,6 +730,7 @@ function lowerManaAbility(
     ...(spendOnly?.notOwned === true ? (['ability:manaSpendOnlyNotOwned'] as const) : []),
     ...(spendOnly?.commander === true ? (['ability:manaSpendOnlyCommander'] as const) : []),
     ...(spendOnly?.turnFaceUp === true ? (['ability:manaSpendOnlyTurnFaceUp'] as const) : []),
+    ...(spendOnly?.foretell === true ? (['ability:manaSpendOnlyForetell'] as const) : []),
     ...(riderClause === undefined ? [] : (['ability:manaSpentRider'] as const)),
     // D-328: the rider copies the spell the mana is spent on.
     ...(spentRider !== undefined &&
@@ -1100,8 +1106,8 @@ interface Restrictions {
   readonly timesPerTurn?: number;
   /** "Activate only once." (Stalking Leonin): once in the life of the object, the engine's `exhaust` count. */
   readonly once?: true;
-  /** "Only your opponents may activate this ability" (CR 602.2). */
-  readonly activator?: 'opponents';
+  /** "Only your opponents may activate this ability" (CR 602.2); "Only the player ~ is attacking may activate this ability" (Capricopian). */
+  readonly activator?: 'opponents' | 'attackedPlayer';
   /** "X can't be 0." (Lair of the Hydra, CR 107.3a, 602.2b): the X announced is at least 1. */
   readonly xNotZero?: true;
 }
@@ -1125,7 +1131,7 @@ function restrictionsOf(
   let oncePerTurn = false;
   let timesPerTurn: number | undefined;
   let once = false;
-  let activator: 'opponents' | undefined;
+  let activator: 'opponents' | 'attackedPlayer' | undefined;
   let xNotZero = false;
   // CR 702.142a (Boast): "Boast — [Cost]: [Effect]" means "[Cost]: [Effect]. Activate only if this creature attacked this turn and only once each turn."
   if (ability.boast === true) {
@@ -1235,9 +1241,20 @@ function restrictionsOf(
       if (!allowTiming || activator !== undefined || restriction.condition !== undefined) {
         return failure(restriction);
       }
-      const blocked = gate(restriction, ['ability:activatorOpponents']);
+      const blocked = gate(restriction, [
+        restriction.activator === 'opponents'
+          ? 'ability:activatorOpponents'
+          : 'ability:activatorAttackedPlayer',
+      ]);
       if (blocked !== null) return blocked;
       activator = restriction.activator;
+      // "... and only during the declare attackers step." (Capricopian, CR 602.5b): the engine's `duringStep` as the test of the activation.
+      if (restriction.duringStep !== undefined) {
+        if (activateOnlyIf !== undefined) return failure(restriction);
+        const stepBlocked = gate(restriction, ['ability:activateOnlyIf', 'condition:duringStep']);
+        if (stepBlocked !== null) return stepBlocked;
+        activateOnlyIf = { kind: 'duringStep', step: restriction.duringStep };
+      }
       if (restriction.timing === 'sorcery') {
         if (timing !== undefined) return failure(restriction);
         timing = 'sorcery';
@@ -1363,6 +1380,10 @@ function prepare(
     ...(costs.value.some((c) => c.kind === 'sacrifice' && c.alongside !== undefined)
       ? (['ability:sacrificeEach'] as const)
       : []),
+    // CR 201.2, 701.21a (Transmutation Font): "Sacrifice three artifact tokens with different names".
+    ...(costs.value.some((c) => c.kind === 'sacrifice' && c.differentNames === true)
+      ? (['ability:sacrificeDifferentNames'] as const)
+      : []),
   ]);
   if (blocked !== null) return blocked;
   // D-625: a cost that taps permanents may come with a mana cost and {T} (the permanents are chosen before the mana is paid); the engine still
@@ -1462,6 +1483,27 @@ function withoutChosenColorOnly(ability: Activated): [Activated, boolean] {
 }
 
 /**
+ * The ability without its last sentence when that sentence is "X is the mana value of that card." (Prototype Portal, CR 107.3a, 202.3, 607.2a), and whether it had it. The sentence says what
+ * the {X} of the cost is, which the engine's `xFromLinkedExile` carries; it is read nowhere else (the clause is refused by the sentence lowering anywhere else).
+ */
+function withoutXDefinition(ability: Activated): [Activated, boolean] {
+  const sentences = ability.body.sentences;
+  const last = sentences[sentences.length - 1];
+  const only = last?.clauses[0];
+  if (
+    sentences.length < 2 ||
+    last === undefined ||
+    last.clauses.length !== 1 ||
+    only?.verb !== 'xIsLinkedExileManaValue' ||
+    !plainClause(only) ||
+    last.condition !== undefined
+  ) {
+    return [ability, false];
+  }
+  return [{ ...ability, body: { ...ability.body, sentences: sentences.slice(0, -1) } }, true];
+}
+
+/**
  * Whether lowered effects name the source itself (`{ kind: 'this' }`). An ability that works from the graveyard may have several sentences ("Choose target creature. Put ... counters on
  * that creature.") as long as no later sentence reads the card the cost exiled (CR 113.7a, 400.7): one that does is refused, not guessed.
  */
@@ -1472,10 +1514,23 @@ function refersToThis(effects: readonly Effect[]): boolean {
 /** An ordinary activated ability: costs, then an effect on the stack (CR 602.2). */
 function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<readonly Ability[]> {
   // Issue 144 (Throne of Eldraine, CR 602.2b): the last sentence "Spend only mana of the chosen color to activate this ability." restricts the mana cost, not the effect.
-  const [ability, onlyChosenColor] = withoutChosenColorOnly(written);
-  const prepared = prepare(ability, ctx, onlyChosenColor ? ['ability:spendOnlyChosenColor'] : []);
+  const [chosenColored, onlyChosenColor] = withoutChosenColorOnly(written);
+  // Prototype Portal (CR 107.3a, 202.3, 607.2a): "X is the mana value of that card." defines the {X} of the cost as the mana value of the card the permanent exiled.
+  const [ability, xFromLinkedExile] = withoutXDefinition(chosenColored);
+  const prepared = prepare(ability, ctx, [
+    ...(onlyChosenColor ? (['ability:spendOnlyChosenColor'] as const) : []),
+    ...(xFromLinkedExile ? (['ability:activatedXFromLinkedExile'] as const) : []),
+  ]);
   if (!prepared.ok) return prepared;
   const { hasX, restrictions } = prepared.value;
+  // The {X} the sentence defines is the one of the mana cost, and it is not also "X can't be 0" or defined by the text of the effect.
+  if (
+    xFromLinkedExile &&
+    (restrictions.xNotZero === true ||
+      !prepared.value.costs.some((c) => c.kind === 'mana' && c.symbols.includes('X')))
+  ) {
+    return failure(written);
+  }
   if (onlyChosenColor && !prepared.value.costs.some((c) => c.kind === 'mana')) {
     return failure(written);
   }
@@ -1496,12 +1551,14 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
   // The sentences are lowered as the body of any other ability is, so an X that a sentence defines ("..., where X is
   // the number of creatures you control", stage P28) and what "this way" counts are read as they are everywhere.
   ctx.activatedBody = true;
+  ctx.costExiles = costs.some((c) => c.kind.startsWith('exile'));
   // Primordial Mist (CR 400.7): the cost exiled a permanent, so "that card" of the effect is the card it became in exile.
   const previousExiled = ctx.exiled;
   if (costs.some((c) => c.kind === 'exilePermanent')) ctx.exiled = 'cards';
   const sentenced = lowerSentencesWithSpendOnly(ability.body.sentences, ctx);
   ctx.exiled = previousExiled;
   ctx.activatedBody = false;
+  ctx.costExiles = false;
   ctx.graveyardSource = false;
   const functionsInGraveyard = ctx.usedGraveyardSource;
   const functionsInHand = ctx.usedHandSource;
@@ -1573,6 +1630,7 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
           ? { functionsIn: 'hand' as const }
           : {}),
     ...restrictionFields(restrictions),
+    ...(xFromLinkedExile ? { xFromLinkedExile: true as const } : {}),
   };
   return { ok: true, value: [value], rule: ability.rule };
 }
@@ -1614,7 +1672,7 @@ function lowerModalActivated(
  * (`ManaProduction.spendOnly`). Only a restriction to spells of some card types is read, which is what the engine's effect carries; anything else says more than that and the
  * sentence stays unrun. No such pair: the sentences are lowered as they are.
  */
-function lowerSentencesWithSpendOnly(
+export function lowerSentencesWithSpendOnly(
   sentences: readonly IrSentence[],
   ctx: LowerContext,
 ): LowerResult<readonly Effect[]> {
@@ -1637,10 +1695,13 @@ function lowerSentencesWithSpendOnly(
   }
   const only = spendOnlyOf(spendClause);
   const keys = Object.keys(only ?? {});
-  if (only === null || only === undefined || only.types === undefined || keys.length !== 1) {
-    return lowerSentences(sentences, ctx);
-  }
-  const types = only.types;
+  const restriction =
+    only?.types !== undefined && keys.length === 1
+      ? { types: only.types }
+      : only?.foretell === true && keys.length === 1
+        ? { foretell: true as const }
+        : null;
+  if (restriction === null) return lowerSentences(sentences, ctx);
   const rest = sentences.filter((_, i) => i !== at);
   const lowered = lowerSentences(rest, ctx);
   if (!lowered.ok) return lowered;
@@ -1652,7 +1713,7 @@ function lowerSentencesWithSpendOnly(
     ...lowered,
     value: lowered.value.map((e) =>
       e === mana[0] && e.kind === 'addMana' && e.mana.kind === 'fixed'
-        ? { ...e, mana: { ...e.mana, spendOnly: { types } } }
+        ? { ...e, mana: { ...e.mana, spendOnly: restriction } }
         : e,
     ),
   };
@@ -1770,6 +1831,7 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'ability:manaSpendOnlyLegendary',
   'ability:manaSpendOnlyMulticolored',
   'ability:manaSpendOnlyTurnFaceUp',
+  'ability:manaSpendOnlyForetell',
   'ability:spendOnlyChosenColor',
   'manaCost:tap',
   'manaCost:mana',
@@ -1811,7 +1873,9 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'ability:costReducedByTargetPower',
   'ability:oncePerTurn',
   'ability:activatedXNotZero',
+  'ability:activatedXFromLinkedExile',
   'ability:activatorOpponents',
+  'ability:activatorAttackedPlayer',
   'ability:manaInstead',
   'manaAlso:dealDamage',
   'manaAlso:loseLife',
@@ -1829,4 +1893,5 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'ability:energyCostX',
   'ability:sacrificeOneOrMore',
   'ability:sacrificeEach',
+  'ability:sacrificeDifferentNames',
 ];

@@ -54,6 +54,8 @@ const LABELS: Readonly<Record<string, readonly [short: string, full: string]>> =
   annihilator: ['Ann', 'Annihilator'],
   // Maestros Massacre deck (CR 702.153a): Casualty N, on a spell.
   casualty: ['Cas', 'Casualty'],
+  // Arcane Maelstrom deck (CR 702.78a): Conspire, given to a spell as it is cast.
+  conspire: ['Csp', 'Conspire'],
   // Azula deck (CR 702.189a): Firebending N.
   firebending: ['Fbd', 'Firebending'],
   // Gisa deck group 1 (D-472): Afflict N (CR 702.130a).
@@ -361,6 +363,10 @@ const RESTRICTIONS: Readonly<Record<Restriction, readonly [short: string, full: 
   ],
   cantBeBlockedExceptByThreeOrMore: ['Unbl3', "Can't be blocked except by three or more creatures"],
   cantBeBlockedExceptBySixOrMore: ['Unbl6', "Can't be blocked except by six or more creatures"],
+  cantBeBlockedUnlessAllDefenderCreaturesBlock: [
+    'UnblAll',
+    "Can't be blocked unless all creatures defending player controls block it",
+  ],
   cantBeBlockedByMoreThanOne: ['Blk≤1', "Can't be blocked by more than one creature"],
   attacksEachCombat: ['Atk!', 'Attacks each combat'],
   attacksOpponentWithMostLife: ['Atk!', 'Attacks the opponent with the most life'],
