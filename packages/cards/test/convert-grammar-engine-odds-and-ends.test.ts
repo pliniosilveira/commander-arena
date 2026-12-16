@@ -164,3 +164,29 @@ describe('Leadership Vacuum', () => {
     g.expect.zone('Grizzly Bears', 'battlefield', { seat: 0 });
   });
 });
+
+describe('Enigma Sphinx', () => {
+  const sphinx = real('Enigma Sphinx');
+  const SPHINX = sphinx.name;
+
+  test("when it dies it goes into its owner's library third from the top (CR 401.7)", () => {
+    const g = scenario()
+      .define(sphinx)
+      .seat(0)
+      .library('Plains', 'Island', 'Swamp', 'Forest', 'Mountain')
+      .battlefield(SPHINX)
+      .seat(1)
+      .library(...LIBRARY)
+      .hand('Murder')
+      .battlefield('Swamp', 'Swamp', 'Swamp')
+      .at('precombatMain', { active: 1, priority: 1 })
+      .build();
+    g.act(1).cast('Murder', { targets: [SPHINX], pay: true });
+    g.passAll();
+    g.expect.zone(SPHINX, 'library', { seat: 0 });
+    const library = g.state.seats[0]?.library ?? [];
+    const position = library.indexOf(g.object(SPHINX).id);
+    expect(position).toBe(2); // third from the top
+    g.expect.invariants();
+  });
+});

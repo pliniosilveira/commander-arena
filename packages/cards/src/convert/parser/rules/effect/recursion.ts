@@ -47,7 +47,7 @@ export const EFFECT_PUT_LIBRARY_NTH = defineRule<Clauses>({
   id: PUT_NTH_RULE,
   family: 'effect',
   leading: ['put'],
-  cites: ['CR 401.7 (Library)', 'CR 401.1 (Library)', 'CR 400.7 (General)'],
+  cites: ['CR 401.7 (Library)', 'CR 401.1 (Library)', 'CR 400.3 (General)', 'CR 400.7 (General)'],
   examples: [
     "put ~ into its owner's library third from the top",
     'put ~ into its owner’s library second from the top',
@@ -57,13 +57,15 @@ export const EFFECT_PUT_LIBRARY_NTH = defineRule<Clauses>({
     "put target creature into its owner's library third from the top",
     "put target spell or nonland permanent into its owner's library second from the top",
     "put ~ into their owner's library fifth from the top",
+    // Enigma Sphinx (CR 400.3): a card put into "your" library goes to its owner's, which is you for a card the trigger said went to your graveyard.
+    'put it into your library third from the top',
+    'put ~ into your library second from the top',
   ],
   rejects: [
     "put ~ into its owner's library",
     "put ~ into its owner's library first from the top",
     "put ~ into its owner's library third from the bottom",
     "put ~ into its owner's library third",
-    'put ~ into your library third from the top',
     "put ~ on top of its owner's library third from the top",
     "put ~ into its owner's library third from the top and draw a card",
     "put target creature card from your graveyard into its owner's library third from the top",
@@ -87,7 +89,7 @@ export const EFFECT_PUT_LIBRARY_NTH = defineRule<Clauses>({
       spanned(
         pattern(
           new RegExp(
-            ` into (?:its|her|his|their) owner['’]s library (${Object.keys(ORDINALS).join('|')}) from the top${NOT_IN_WORD}`,
+            ` into (?:(?:its|her|his|their) owner['’]s|your) library (${Object.keys(ORDINALS).join('|')}) from the top${NOT_IN_WORD}`,
             'iu',
           ),
         ),
