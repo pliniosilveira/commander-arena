@@ -1695,6 +1695,7 @@ export function lowerCondition(
         ...(test.token === undefined ? {} : { token: test.token }),
         ...(test.other === true ? { other: true as const } : {}),
         ...(test.opponent === true ? { opponent: true as const } : {}),
+        ...(test.perOpponent === true ? { perOpponent: true as const } : {}),
       });
     }
     case 'hadCounters':

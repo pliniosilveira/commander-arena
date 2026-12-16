@@ -222,9 +222,14 @@ export function enteredThisTurnHolds(
 ): boolean {
   // CR 400.7 (Éowyn, Shieldmaiden): "another" leaves out the permanent with the ability; with no such permanent to leave out, the condition cannot be told and fails.
   if (condition.other === true && source === null) return false;
+  // CR 102.2, 800.4a (Whiplash Trap): "an opponent had two or more creatures enter ...": each opponent still in the game is counted alone, the entries of several are never added.
+  const perOpponent = condition.perOpponent === true && condition.opponent === true;
+  const opponents = perOpponent ? new Set(opponentsOf(state, seat)) : null;
+  const counts = new Map<SeatId, number>();
   let n = 0;
   for (const e of state.turnLog.entered) {
     if (condition.opponent === true ? e.controller === seat : e.controller !== seat) continue;
+    if (opponents !== null && !opponents.has(e.controller)) continue;
     // "Another Elf entered ...": the permanent the condition belongs to does not count (a permanent that left and came back is a new object, CR 400.7).
     if (condition.other === true && e.object === source) continue;
     if (condition.types?.some((t) => !e.types.includes(t))) continue;
@@ -232,7 +237,9 @@ export function enteredThisTurnHolds(
     if (condition.subtypes?.some((t) => !e.subtypes.includes(t))) continue;
     if (condition.token !== undefined && e.token !== condition.token) continue;
     n += 1;
+    counts.set(e.controller, (counts.get(e.controller) ?? 0) + 1);
   }
+  if (opponents !== null) return [...counts.values()].some((c) => c >= condition.count);
   return n >= condition.count;
 }
 

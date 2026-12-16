@@ -19,6 +19,11 @@ import { BLIGHT_BADGE, blightPrompt, isBlight } from './permanents-blight';
 import { BOLSTER_BADGE, bolsterPrompt, isBolster } from './permanents-bolster';
 import { conniveOrderPrompt, isConniveOrder } from './permanents-connive';
 import {
+  DISTRIBUTE_COUNTERS_BADGE,
+  distributeCountersPrompt,
+  isDistributeCounters,
+} from './permanents-distribute-counters';
+import {
   cipherPrompt,
   entersCopyOtherPrompt,
   entersCopyPrompt,
@@ -235,6 +240,8 @@ export function angelsPermanentPrompt(
   if (isPopulate(decision)) return populatePrompt(decision, index);
   // Issue 230 (CR 122.1): "Move any number of +1/+1 counters from this creature onto other creatures".
   if (isMoveCounters(decision)) return moveCountersPrompt(decision, index);
+  // CR 608.2d (Vastwood Hydra): "distribute ... counters among any number of creatures you control", one counter at a time.
+  if (isDistributeCounters(decision)) return distributeCountersPrompt(decision, index);
   // D-407 (CR 701.68a): "Blight 1", a cost that puts -1/-1 counters on a creature you control.
   if (isBlight(decision)) return blightPrompt(decision, index);
   // CR 701.26b: "Untap two tapped creatures you control", a cost that untaps permanents.
@@ -264,6 +271,7 @@ export function angelsBadge(
   if (isBolster(decision)) return BOLSTER_BADGE;
   if (isPopulate(decision)) return POPULATE_BADGE;
   if (isMoveCounters(decision)) return MOVE_COUNTERS_BADGE;
+  if (isDistributeCounters(decision)) return DISTRIBUTE_COUNTERS_BADGE;
   if (isBlight(decision)) return BLIGHT_BADGE;
   if (isUntapCost(decision)) return UNTAP_COST_BADGE;
   if (isRemoveCountersCost(decision)) return REMOVE_COUNTERS_COST_BADGE;

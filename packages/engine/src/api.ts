@@ -33,6 +33,7 @@ import {
   answerCastAdditionalExile,
   answerCastBehold,
   answerCastBlight,
+  answerCastConspire,
   answerCastDiscard,
   answerCastExile,
   answerCastReturn,
@@ -126,6 +127,7 @@ import { answerResolutionPile } from './rules/pile-answer';
 import { endOneOfPermissions } from './rules/play-permission-one';
 import { grantPriority } from './rules/priority';
 import { fail, ok, type Result } from './rules/result';
+import { answerResolutionReturnUnlessDraw } from './rules/return-unless-draw-answer';
 import { matchesGroups } from './rules/sacrifice-groups';
 import { evaluateGameEnd } from './rules/sba';
 import { setPending } from './rules/set-pending';
@@ -179,6 +181,7 @@ import {
   continueResolution,
 } from './rules/stack';
 import { answerResolutionStandIn } from './rules/stand-in-answer';
+import { withOpponentGroups } from './rules/target-choice';
 import type { PutResult } from './rules/trigger-stack';
 import {
   answerTriggerModes,
@@ -503,6 +506,8 @@ function answerConfirm(
   if (d.purpose === 'buyback') return answerBuyback(state, accept);
   // CR 702.175a, 601.2b: "pay the offspring cost?" is asked while the spell is being cast.
   if (d.purpose === 'offspring') return answerOffspring(state, accept);
+  // CR 702.78a, 601.2b: "tap two creatures to pay the conspire cost?" is asked while the spell is being cast, once the mana is paid.
+  if (d.purpose === 'conspire') return answerCastConspire(state, accept);
   // CR 118.8, 601.2b: "waterbend {N}?" (the optional additional cost of a spell) is asked while the spell is being cast.
   if (d.purpose === 'waterbend') return answerWaterbendChoice(state, accept);
   // CR 118.8, 601.2b (D-181): "sacrifice an artifact or creature or pay {4}": which way, asked while the spell is being cast.
@@ -673,6 +678,11 @@ function answerChooseOption(
     // CR 701.30b: the opponent the controller chose to clash with.
     if (!d.options.includes(option)) return fail('That is not one of the options');
     return finishResolutionAnswer(answerResolutionClashOpponent(state, option));
+  }
+  if (d.purpose === 'returnUnlessDraw') {
+    // CR 101.4, 608.2d: an opponent chose whether the controller draws a card or their creature returns.
+    if (!d.options.includes(option)) return fail('That is not one of the options');
+    return finishResolutionAnswer(answerResolutionReturnUnlessDraw(state, option));
   }
   if (d.purpose === 'standIn') {
     // CR 800.4g: the player the controller chose to make the choice of a player who has left the game.
@@ -1279,13 +1289,18 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
       if (d.forCopy === true) return answerCopyTargetChoice(state, action);
       // CR 115.7a (D-181): the new target of a spell or ability a resolving effect changes the target of; there is no cancel.
       if (d.forChange === true) return answerChangeTargetChoice(state, action);
-      if (state.triggering !== null) return answerTriggerTargetChoice(state, action);
+      // CR 608.2b (Decoy Gambit): the targets of a slot with one for each opponent remember whose they were.
+      const grouped =
+        action.kind === 'chooseTargets'
+          ? { ...action, targets: withOpponentGroups(d, action.targets) }
+          : action;
+      if (state.triggering !== null) return answerTriggerTargetChoice(state, grouped);
       // Mogg Assassin (CR 602.2b): the player who chooses the slot the activator left to them cannot take the activation back.
       if (action.kind === 'cancel') {
         return d.forActivator === undefined ? cancelCast(state) : fail('Choose the target');
       }
       if (action.kind !== 'chooseTargets') return fail('Choose targets or cancel');
-      return answerTargets(state, action.targets);
+      return answerTargets(state, withOpponentGroups(d, action.targets));
     }
     case 'payMana': {
       // CR 508.1h (D-125): the cost of attacking is paid before the attackers are declared; `cancel` takes the
@@ -1552,6 +1567,7 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
           d.purpose === 'costChoice' ||
           d.purpose === 'buyback' ||
           d.purpose === 'offspring' ||
+          d.purpose === 'conspire' ||
           d.purpose === 'waterbend') &&
         action.kind === 'cancel'
       ) {

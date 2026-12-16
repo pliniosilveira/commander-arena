@@ -73,6 +73,7 @@ export {
   wouldBeSummoningSick,
 } from './mana-abilities';
 
+import { abilitiesPayAsAnyColor } from './ability-any-color';
 import { controllerOf } from './control';
 
 export { payableSources, paymentSources, planFor } from './mana-sources';
@@ -85,6 +86,7 @@ function poolPayment(
   state: GameState,
   seat: SeatId,
   symbols: readonly string[],
+  obj: GameObject,
 ): PaymentPlan | null {
   return planPayment({
     cost: parseManaCost(symbols),
@@ -92,7 +94,10 @@ function poolPayment(
     pool: getSeat(state, seat).manaPool,
     sources: [],
     lifeAvailable: 0,
-    spell: { ability: true },
+    // Manascape Refractor (CR 609.4b): mana of any color may pay the cost of an ability of a permanent that says so.
+    spell: abilitiesPayAsAnyColor(state, obj)
+      ? { ability: true, anyColor: true }
+      : { ability: true },
   });
 }
 
@@ -110,7 +115,7 @@ export function canActivateManaAbility(
 ): boolean {
   if (!canPayPhysicalCosts(state, obj, ability, seat)) return false;
   const symbols = manaCostSymbols(ability);
-  return symbols.length === 0 || poolPayment(state, seat, symbols) !== null;
+  return symbols.length === 0 || poolPayment(state, seat, symbols, obj) !== null;
 }
 
 function toManaObjects(
@@ -465,7 +470,7 @@ export function activateManaAbility(
   const symbols = manaCostSymbols(found.ability);
   if (symbols.length > 0) {
     // CR 605.3a, 118.3: the cost is paid from the mana already in the pool.
-    const plan = poolPayment(working, seat, symbols);
+    const plan = poolPayment(working, seat, symbols, obj);
     if (plan === null) {
       return refuse(
         `${name} costs ${showCost(symbols)}, which your mana pool does not hold: tap other sources first`,

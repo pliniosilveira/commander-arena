@@ -108,6 +108,7 @@ import {
 } from './permanents-angels';
 import { blightDetail, isBlight } from './permanents-blight';
 import { bolsterDetail, isBolster } from './permanents-bolster';
+import { distributeCountersDetail, isDistributeCounters } from './permanents-distribute-counters';
 import { entersCopyConfirm, entersCopyDetail, isEntersCopy } from './permanents-dragons';
 import { isMoveCounters, moveCountersDetail } from './permanents-move-counters';
 import { isPopulate, populateDetail } from './permanents-populate';
@@ -566,11 +567,13 @@ function handlers(
                       ? populateDetail(ui.permanents, index)
                       : isMoveCounters(d)
                         ? moveCountersDetail(ui.permanents, index)
-                        : isBlight(d)
-                          ? blightDetail(ui.permanents, index)
-                          : isSoulbond(d)
-                            ? soulbondDetail(ui.permanents, index)
-                            : permanentsDetail(ui.permanents, d),
+                        : isDistributeCounters(d)
+                          ? distributeCountersDetail(ui.permanents, index)
+                          : isBlight(d)
+                            ? blightDetail(ui.permanents, index)
+                            : isSoulbond(d)
+                              ? soulbondDetail(ui.permanents, index)
+                              : permanentsDetail(ui.permanents, d),
             // A sacrifice or a crew that is a cost of an ability being activated can be taken back:
             // Cancel rewinds the whole activation (CR 602.2b, 733), like cancelling a cast.
             cancel: d.forCost ? button('cancel', 'Cancel', () => act({ kind: 'cancel' })) : null,

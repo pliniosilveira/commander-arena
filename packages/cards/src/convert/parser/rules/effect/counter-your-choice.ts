@@ -3,7 +3,7 @@
  * as the effect resolves and one counter of it goes on the object. The engine's `chooseOne`, one `addCounters` option for each kind (`lower/counter-your-choice.ts`).
  */
 import { fail, literal, pattern, sequence } from '../../combinators';
-import type { IrNameArg, IrNoun } from '../../ir/types';
+import type { IrCounterSpec, IrNameArg, IrNoun } from '../../ir/types';
 import { defineRule, spanned } from '../registry';
 import { makeClause, operands } from './operands';
 
@@ -75,4 +75,73 @@ export const EFFECT_PUT_YOUR_CHOICE_OF_COUNTER = defineRule({
   },
 });
 
-export const COUNTER_YOUR_CHOICE_EFFECT_RULES = [EFFECT_PUT_YOUR_CHOICE_OF_COUNTER];
+/**
+ * `effect.that-player-may-put-or-remove-counter`: "that player may put a doom counter on ~ or remove a doom counter from it" (Lavabrink Floodgates; CR 122.1, 608.2d): the player the
+ * trigger is about chooses, as the effect resolves, to put one counter on the permanent with the ability, to remove one counter of the same kind from it, or to do neither. The same
+ * kind of counter in both halves, the permanent itself (`~`, then `~` or "it"). Not read: another subject ("you", "each player", "target player"), the halves the other way round, two
+ * kinds, a number other than one, another permanent, a trailing clause.
+ */
+const MAY_ID = 'effect.that-player-may-put-or-remove-counter';
+export const EFFECT_THAT_PLAYER_MAY_PUT_OR_REMOVE_COUNTER = defineRule({
+  id: MAY_ID,
+  family: 'effect',
+  leading: ['that'],
+  cites: ['CR 122.1 (Counters)', 'CR 608.2d (Resolving Spells and Abilities)'],
+  examples: [
+    'that player may put a doom counter on ~ or remove a doom counter from it',
+    'that player may put a doom counter on ~ or remove a doom counter from ~',
+    'that player may put a time counter on ~ or remove a time counter from it',
+  ],
+  rejects: [
+    'that player may put a doom counter on ~',
+    'you may put a doom counter on ~ or remove a doom counter from it',
+    'each player may put a doom counter on ~ or remove a doom counter from it',
+    'that player may remove a doom counter from it or put a doom counter on ~',
+    'that player may put a doom counter on ~ or remove a time counter from it',
+    'that player may put two doom counters on ~ or remove a doom counter from it',
+    'that player may put a doom counter on ~ or remove two doom counters from it',
+    'that player may put a doom counter on target creature or remove a doom counter from it',
+    'that player may put a doom counter on ~ or remove a doom counter from target creature',
+    'that player may put a doom counter on ~ or remove a doom counter from it and draw a card',
+    'that player may put a doom counter on ~ and remove a doom counter from it',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      sequence(
+        pattern(/that player may put an? ([a-z]+) counter on /iu),
+        operands(['noun.self'], MAY_ID),
+        pattern(/ or remove an? ([a-z]+) counter from /iu),
+        operands(['noun.self', 'noun.it'], MAY_ID),
+        pattern(/(?=\.|$)/u),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [put, onto, remove, from] = r.value.value;
+    const kind = (put[1] ?? '').toLowerCase();
+    if (kind === '' || kind !== (remove[1] ?? '').toLowerCase()) return fail(ctx, pos);
+    const span = r.value.span;
+    const counter: IrCounterSpec = { kind: 'counterSpec', name: kind, span, rule: MAY_ID };
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          MAY_ID,
+          'playerMayPutOrRemoveCounter',
+          {
+            counter,
+            count: { kind: 'number', value: 1, span },
+            objects: onto as IrNoun,
+            from: from as IrNoun,
+          },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+export const COUNTER_YOUR_CHOICE_EFFECT_RULES = [
+  EFFECT_PUT_YOUR_CHOICE_OF_COUNTER,
+  EFFECT_THAT_PLAYER_MAY_PUT_OR_REMOVE_COUNTER,
+];

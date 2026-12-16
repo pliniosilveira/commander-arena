@@ -122,6 +122,8 @@ export interface SpellCost {
   readonly sacrificeAny?: ObjectFilter | null;
   /** CR 702.153a (Casualty): the power each instance of casualty asks for, in the order they are asked; none when the spell has no casualty. Optional, asked once the mana is paid. */
   readonly casualty?: readonly number[];
+  /** CR 702.78a (Conspire): how many instances of conspire the spell has, one question for each; absent when none. Optional, asked once the mana is paid. */
+  readonly conspire?: number;
   /** How many cards to discard. */
   readonly discard: number;
   /** D-667 (CR 702.81a): the cards that may be discarded are those this filter matches ("a land card"); absent when any card may be. */
@@ -467,6 +469,17 @@ export function casualtyPowersOf(state: GameState, spell: GameObject): readonly 
   return powers;
 }
 
+/**
+ * The conspire instances of `spell` (CR 702.78a, 702.78b): how many it has, printed or given to it as it is cast (`grantKeywordToSpells`, CR 613.1f), read from what `derive` gives the
+ * spell; each is paid separately. 0 for a spell with no conspire. Only a spell that is cast is asked: a copy of it is not cast (CR 707.10).
+ */
+export function conspireInstancesOf(state: GameState, spell: GameObject): number {
+  if (spell.copyOf !== undefined) return 0;
+  return derive(state, spell).abilities.filter(
+    (a) => a.kind === 'keyword' && a.keyword.kind === 'conspire',
+  ).length;
+}
+
 /** The ways the caster could pay the additional cost choice of the face: all of them, or `undefined` once for a face with no choice (D-181). */
 function costOptionsOf(face: CardFace | null): readonly (number | undefined)[] {
   return face?.additionalCostChoice === undefined
@@ -723,6 +736,8 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   let sacrificeAny: ObjectFilter | null = null;
   // CR 702.153a (Casualty): optional, so it is no requirement for casting the spell; asked as the cost is paid.
   const casualty = casualtyPowersOf(state, spell);
+  // CR 702.78a (Conspire): optional too; the number of instances is fixed as the cost is determined (CR 601.2b, 601.2f).
+  const conspire = conspireInstancesOf(state, spell);
   let sacrificeCount = 1;
   let discard = 0;
   // CR 118.8, 701.9: "discard a land card" as an additional cost: the cards that may be discarded are those the filter matches.
@@ -970,6 +985,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     ...(sacrificeCount === 1 ? {} : { sacrificeCount }),
     ...(sacrificeAny === null ? {} : { sacrificeAny }),
     ...(casualty.length === 0 ? {} : { casualty }),
+    ...(conspire === 0 ? {} : { conspire }),
     discard,
     ...(alternative === 'retrace'
       ? { discardFilter: RETRACE_DISCARD }

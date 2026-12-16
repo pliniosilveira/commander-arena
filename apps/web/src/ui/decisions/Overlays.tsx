@@ -50,6 +50,7 @@ import { PilesDialog } from './PilesDialog';
 import { ProliferateDialog } from './ProliferateDialog';
 import { sacrificesWhenTapped } from './payment';
 import { isProliferate } from './permanents-angels';
+import { ReturnUnlessDrawDialog } from './ReturnUnlessDrawDialog';
 import { TargetsPanel } from './TargetsPanel';
 import { UntapDialog } from './UntapDialog';
 import type { UiState } from './ui-state';
@@ -320,6 +321,9 @@ export function ModalOverlay(props: OverlayProps): ReactNode {
       ) : drawQuestionOf(d) !== null ? (
         // CR 616.1: the order of the replacement effects of one draw, one list with a switch for the optional ones (DrawOrderDialog.tsx).
         <DrawOrderDialog key={d.id} d={d} question={drawQuestionOf(d) as DrawQuestion} act={act} />
+      ) : d.purpose === 'returnUnlessDraw' ? (
+        // CR 101.4, 608.2d (Decoy Gambit): "you draw a card" or the return of the player's creature, with the choices made before.
+        <ReturnUnlessDrawDialog key={d.id} d={d} view={view} act={act} />
       ) : d.purpose === 'pile' ? (
         // D-303 (CR 700.3): the two piles the other player made, with their cards.
         <PilesDialog key={d.id} d={d} view={view} act={act} />

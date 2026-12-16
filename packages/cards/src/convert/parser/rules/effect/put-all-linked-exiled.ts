@@ -3,7 +3,7 @@
  * The lowering is `lower/put-all-linked-exiled.ts`.
  */
 import { pattern } from '../../combinators';
-import type { IrAmount } from '../../ir/types';
+import type { IrAmount, IrTypeList } from '../../ir/types';
 import { defineRule } from '../registry';
 import { type Clauses, single } from './operands';
 
@@ -177,6 +177,64 @@ export const EFFECT_RETURN_EXILED_CARDS_UNDER_YOUR_CONTROL = defineRule<Clauses>
   ),
 });
 
+const EACH_TYPE_ID = 'effect.return-each-type-card-exiled-with-owner';
+
+/**
+ * `effect.return-each-type-card-exiled-with-owner`: "return each creature card exiled with ~ to the battlefield under its owner's control" (Endless Sands; CR 607.2a, 110.2a, 400.7: the
+ * cards of one permanent type that the permanent exiled with its linked ability, read as the permanent last existed when it was sacrificed to pay for the ability; a token or a
+ * permanent that was a creature only while it was exiled is no creature card, and the other cards stay exiled). The engine's `moveToZone` of the `linkedExile` cards a card-type filter
+ * matches, under their owners' control. Not read: "all", "each card" (an instant has no place to go), "permanent", two types, "your" control, "tapped", "target", a second instruction.
+ */
+export const EFFECT_RETURN_EACH_TYPE_CARD_EXILED_WITH_OWNER = defineRule<Clauses>({
+  id: EACH_TYPE_ID,
+  family: 'effect',
+  leading: ['return'],
+  cites: [
+    'CR 607.2a (Linked Abilities)',
+    'CR 110.2a (Permanents)',
+    'CR 400.7 (General)',
+    'CR 608.2c (Resolving Spells and Abilities)',
+  ],
+  examples: [
+    "return each creature card exiled with ~ to the battlefield under its owner's control",
+    "return each artifact card exiled with it to the battlefield under its owner's control",
+  ],
+  rejects: [
+    "return each card exiled with ~ to the battlefield under its owner's control",
+    "return each instant card exiled with ~ to the battlefield under its owner's control",
+    "return each permanent card exiled with ~ to the battlefield under its owner's control",
+    "return all creature cards exiled with ~ to the battlefield under their owners' control",
+    'return each creature card exiled with ~ to the battlefield under your control',
+    'return each creature card exiled with ~ to the battlefield',
+    "return each creature card exiled with ~ to the battlefield tapped under its owner's control",
+    "return target creature card exiled with ~ to the battlefield under its owner's control",
+    "return each creature card exiled with ~ to its owner's hand",
+    "return each creature card exiled with ~ to the battlefield under its owner's control and draw a card",
+    "return each creature card exiled with ~ to the battlefield under its owner's control, then sacrifice it",
+  ],
+  parse: single(
+    EACH_TYPE_ID,
+    pattern(
+      /return each (artifact|creature|enchantment|land|planeswalker|battle) card exiled with (?:it|~) to the battlefield under its owner['’]s control(?![\p{L}\p{N}])(?!\s+and\b|,)/iu,
+    ),
+    (m): { verb: string; args: Record<string, IrTypeList> } => {
+      const at = m.index ?? 0;
+      return {
+        verb: 'returnEachTypeLinkedExiledOwner',
+        args: {
+          types: {
+            kind: 'typeList',
+            subtypes: [],
+            cardTypes: [(m[1] ?? '').toLowerCase()],
+            span: { start: at, end: at + m[0].length },
+            rule: EACH_TYPE_ID,
+          },
+        },
+      };
+    },
+  ),
+});
+
 const COUNT_WORDS: Readonly<Record<string, number>> = { two: 2, three: 3, four: 4 };
 
 /**
@@ -230,6 +288,7 @@ export const EFFECT_RETURN_N_EXILED_WITH_REST_BOTTOM = defineRule<Clauses>({
 });
 
 export const PUT_ALL_LINKED_EXILED_EFFECT_RULES = [
+  EFFECT_RETURN_EACH_TYPE_CARD_EXILED_WITH_OWNER,
   EFFECT_RETURN_EXILED_CARDS_UNDER_YOUR_CONTROL,
   EFFECT_RETURN_N_EXILED_WITH_REST_BOTTOM,
   EFFECT_PUT_ALL_PERMANENT_CARDS_EXILED_WITH_THEN_SACRIFICE,

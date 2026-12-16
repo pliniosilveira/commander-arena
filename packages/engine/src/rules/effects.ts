@@ -49,6 +49,7 @@ import { runArrange, runArrangeMoved, runPutOnTop } from './arrange';
 import { runAssignControl } from './assign-control';
 import { runAssimilate } from './assimilate';
 import { attachEntered, attachObject, attachToPlayer, canEnchantPlayer, unattach } from './attach';
+import { attachInstructions, runAttachNow } from './attach-as-choose';
 import { runChooseAttach } from './attach-choice';
 import { pickRandom, runAttackRandomOpponent } from './attack-random-opponent';
 import { entryAttachment, runAuraEntry, withAsAuraEntries, withAuraEntries } from './aura-entry';
@@ -118,6 +119,7 @@ import { derive } from './derive';
 import { UNEARTH_EXILE_ABILITY } from './derive-alt';
 import { commanderManaValues } from './derive-count';
 import { settleDestruction } from './destroy-replacement';
+import { runDistributeCounters } from './distribute-among';
 import { runDraw } from './draw';
 import { runDrawUpTo } from './draw-up-to';
 import { runVenture } from './dungeon';
@@ -151,6 +153,7 @@ import { runExilePileShuffleBack } from './exile-pile-shuffle';
 import { runExilePiles, startExilePiles } from './exile-piles';
 import { runExileRandomFromHand } from './exile-random-hand';
 import { runExileUntilFound } from './exile-until-found';
+import { markExiledBy } from './exiled-by';
 import { runExplore } from './explore';
 import { fightOnce, isFightingCreature, runFightPairs } from './fight';
 import {
@@ -232,6 +235,7 @@ import {
   runProtectionCardType,
   runProtectionColor,
 } from './protection-choice';
+import { runProtectionFromPlayer } from './protection-from-player';
 import { gainRadCounters, loseRadCounters, radiate, radOf } from './rad';
 import { runRedirectDamageTo } from './redirect-effect';
 import { runRegenerate } from './regenerate';
@@ -239,6 +243,7 @@ import { runRemoveFromCombat } from './remove-from-combat';
 import { runReplaceEnchant } from './replace-enchant';
 import { reselectAttackInstructions, runReselectAttack } from './reselect-attack';
 import { canBeCountered, hasRestriction } from './restrictions';
+import { newReturnUnlessDraw, runReturnUnlessDraw } from './return-unless-draw';
 import { runRevealPayLife, runRevealTopPayLife } from './reveal-pay-life';
 import { runRevealTop } from './reveal-top';
 import { runRevealTopBranches } from './reveal-top-branches';
@@ -602,6 +607,7 @@ export function runInstruction(
   if (instruction.kind === 'chooseMove') return runChooseMove(state, res, instruction);
   if (instruction.kind === 'chooseTap') return runChooseTap(state, res, instruction);
   if (instruction.kind === 'chooseAttach') return runChooseAttach(state, res, instruction);
+  if (instruction.kind === 'attachNow') return runAttachNow(state, res, instruction);
   if (instruction.kind === 'chooseEach') return runChooseEach(state, res, instruction);
   if (instruction.kind === 'warpReveal') return runWarpReveal(state, res, instruction);
   if (instruction.kind === 'proliferate') return runProliferate(state, res, instruction, flow);
@@ -609,6 +615,7 @@ export function runInstruction(
   if (instruction.kind === 'reselectAttack') return runReselectAttack(state, res, instruction);
   if (instruction.kind === 'assignControl') return runAssignControl(state, res, instruction);
   if (instruction.kind === 'clash') return runClash(state, res, instruction);
+  if (instruction.kind === 'returnUnlessDraw') return runReturnUnlessDraw(state, res, instruction);
   if (instruction.kind === 'chooseOne') return runChooseOne(state, res, instruction);
   if (instruction.kind === 'protectionColor') {
     return runProtectionColor(state, res, instruction, contextOf(state, res), targets);
@@ -623,6 +630,8 @@ export function runInstruction(
   if (instruction.kind === 'amass') return runAmass(state, res, instruction, flow);
   if (instruction.kind === 'populate') return runPopulate(state, res, instruction, flow);
   if (instruction.kind === 'bolster') return runBolster(state, res, instruction);
+  if (instruction.kind === 'distributeCounters')
+    return runDistributeCounters(state, res, instruction);
   if (instruction.kind === 'blight') return runBlight(state, res, instruction);
   if (instruction.kind === 'moveCounters') return runMoveCounters(state, res, instruction);
   if (instruction.kind === 'counterPick') return runCounterPick(state, res, instruction);
@@ -969,10 +978,15 @@ export function runInstruction(
     // names that permanent (CR 603.7c).
     // CR 303.4f (D-149): an Aura that entered by an effect enters attached to the object its controller chose.
     // CR 400.7 (Animate Dead): the permanent it became remembers the permanent it was put onto the battlefield with.
+    // CR 406.1, 608.2 (Haldan, Avid Arcanist): "cards you exiled": a card an effect exiled remembers the player who exiled it, the controller of the effect, not the card's owner.
+    const exileMarked =
+      instruction.to === 'exile'
+        ? markExiledBy(result.state, movedObjects, res.controller)
+        : result.state;
     const putWithState =
       instruction.putWith !== undefined && result.newObject !== null
-        ? patchObject(result.state, result.newObject, { putWith: instruction.putWith })
-        : result.state;
+        ? patchObject(exileMarked, result.newObject, { putWith: instruction.putWith })
+        : exileMarked;
     // `assimilate`: the permanent the card became remembers what assimilated it (`assimilatedWithThis`).
     const remembered =
       instruction.assimilatedBy !== undefined && result.newObject !== null
@@ -1397,6 +1411,13 @@ function searchInstructions(
   targets: readonly ChosenTarget[],
 ): Instruction[] {
   const seats = resolvePlayers(state, effect.player, ctx, targets);
+  // CR 110.2a, 608.2b (Yavimaya Dryad): "put it onto the battlefield tapped under target player's control": the player the effect names takes the cards found; with nobody named
+  // (the target is gone) nothing is searched.
+  const controlSeat =
+    effect.controlledBy === undefined
+      ? undefined
+      : resolvePlayers(state, effect.controlledBy, ctx, targets)[0];
+  if (effect.controlledBy !== undefined && controlSeat === undefined) return [];
   // CR 201.2, 608.2c (Canoptek Wraith): "which have the same name as the chosen land": the name of the object, as it is or as it last was, read as the search begins.
   if (effect.sameNameAs !== undefined) {
     const [ref] = resolveObjects(state, effect.sameNameAs, ctx, targets);
@@ -1438,6 +1459,7 @@ function searchInstructions(
     accepted: effect.optional === true ? null : true,
     chosen: null,
     ...(perSeat ? { maxBySeat } : {}),
+    ...(controlSeat === undefined ? {} : { controlSeat }),
   });
   const [first, ...later] = seats;
   if (first === undefined) return [];
@@ -4353,6 +4375,28 @@ function runEffect(
       // CR 701.36 (D-627): the choice of the creature token and its copy come up as the instruction runs (rules/populate.ts).
       return done(state, [], [{ kind: 'populate', chosen: null }]);
 
+    case 'distributeCountersAmong': {
+      // CR 608.2d, 608.2h (Vastwood Hydra): the count is read now (a creature that left is read as it last existed, CR 113.7a); the objects are the ones the group names now, and the
+      // division is the controller's choice as the instruction runs (rules/distribute-among.ts).
+      const among = resolveObjects(state, effect.among, ctx, targets);
+      const count = Math.max(0, amountOf(state, effect.count, ctx, targets));
+      if (count === 0 || among.length === 0) return done(next);
+      return done(
+        next,
+        [],
+        [
+          {
+            kind: 'distributeCounters',
+            counter: effect.counter,
+            among,
+            left: count,
+            given: [],
+            chosen: null,
+          },
+        ],
+      );
+    }
+
     case 'bolster':
       // CR 701.39a: N is read now (CR 608.2h); the choice among the weakest creatures and the counters come up as the instruction runs (rules/bolster.ts).
       return done(
@@ -5140,6 +5184,7 @@ function runEffect(
           kind: 'reselectAttack' as const,
           object,
           chosen: null,
+          ...(effect.playersOnly === true ? { playersOnly: true as const } : {}),
         })),
       );
     }
@@ -6305,6 +6350,17 @@ function runEffect(
       );
     }
 
+    case 'returnUnlessDraw': {
+      // CR 101.4, 608.2d, 400.3 (Decoy Gambit): the creatures the target slot named that are still legal, each opponent who controls one choosing in turn whether the controller draws or
+      // the creature returns (rules/return-unless-draw.ts); nothing is asked when none is left.
+      const entry = newReturnUnlessDraw(
+        state,
+        res,
+        resolveObjects(state, effect.objects, ctx, targets),
+      );
+      return done(state, [], entry.entries.length === 0 ? [] : [entry]);
+    }
+
     case 'exileOwnHandCard': {
       // CR 701.13, 402.1, 101.4 (Arcane Artisan): each player named chooses a card of their own hand, in turn order from the active player, and it is exiled; with several players the cards
       // go together once the last has chosen. A hand of one card is exiled without a choice and an empty hand exiles nothing (`runChooseMove`).
@@ -6799,8 +6855,12 @@ function runEffect(
       // names. One that is gone, or cannot be attached there, does not move (CR 701.3b).
       const hostId = resolveObjects(state, effect.to, ctx, targets)[0];
       if (hostId === undefined) return done(state);
+      const toAttach = resolveObjects(state, effect.object, ctx, targets);
+      // CR 614.12, 614.12a (Sanctuary Blade): "As this Equipment becomes attached to a creature, choose a color": the controller chooses before it is attached.
+      const asking = attachInstructions(state, toAttach, hostId);
+      if (asking.some((i) => i.kind === 'chooseColor')) return done(state, [], asking);
       let attached = 0;
-      for (const id of resolveObjects(state, effect.object, ctx, targets)) {
+      for (const id of toAttach) {
         const r = attachObject(next, id, hostId);
         next = r.state;
         events.push(...r.events);
@@ -7392,6 +7452,10 @@ function runEffect(
     case 'grantPlayerProtectionFromChosenPlayer':
       // CR 702.16k (Guardian Archon): protection from the player the source chose secretly (`rules/player-lock.ts`).
       return runPlayerProtectionFromChosen(state, effect, ctx, targets);
+
+    case 'grantProtectionFromPlayer':
+      // CR 702.16k (Eon Frolicker): protection from the player a selector names, for the players and permanents named (`rules/protection-from-player.ts`).
+      return runProtectionFromPlayer(state, effect, ctx, targets);
 
     case 'grantPlayerProtectionFromChosenColor':
       // CR 702.16, 608.2d (Seht's Tiger): protection from the color a `chooseColor` of this resolution chose (`rules/player-lock.ts`).

@@ -127,6 +127,7 @@ function moveInstruction(
 function placeFound(
   search: SearchInstruction['search'],
   found: readonly ObjectId[],
+  controlSeat?: SeatId,
 ): {
   now: Instruction[];
   onTop: ObjectId[];
@@ -146,7 +147,15 @@ function placeFound(
       else if (d.zone === 'library') {
         onTop.push(id);
         if (d.position !== undefined) positions.set(id, d.position);
-      } else now.push(moveInstruction(id, d.zone, d.tapped === true));
+      } else {
+        const move = moveInstruction(id, d.zone, d.tapped === true);
+        // CR 110.2a (`search.controlledBy`): a card put onto the battlefield enters under the control of the player the effect names.
+        now.push(
+          controlSeat !== undefined && move.kind === 'move' && d.zone === 'battlefield'
+            ? { ...move, controller: 'you', controlSeat }
+            : move,
+        );
+      }
     }
     next += n;
   }
@@ -382,6 +391,7 @@ export function runSearch(
         }
       : search,
     found,
+    instruction.controlSeat,
   );
   const shuffled: Instruction[] = search.shuffle
     ? [

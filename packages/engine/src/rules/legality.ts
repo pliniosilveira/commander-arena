@@ -42,6 +42,7 @@ import { derive } from './derive';
 import { libraryCastSources, onceCastSources } from './derive-statics';
 import { emergeCandidates, emergeOf } from './emerge';
 import { escapeOf, grantedEscapeOf } from './escape-grant';
+import { exiledByYouPermitted } from './exiled-by';
 import { hasGrantedFlashback } from './flashback-grant';
 import { foretellCostFor } from './foretell-grant';
 import { freeCastCards, freeCastSlots } from './free-cast';
@@ -271,11 +272,18 @@ export function mayPlayFromExile(
    * `false` (the default) for one that lets it be cast another way.
    */
   life = false,
+  /**
+   * The face cast, when a spell is asked about (`castFrom`): "cast noncreature spells from among cards you exiled" (Haldan, Avid Arcanist, CR 601.2a) is no permission to cast a creature
+   * face. Left out, the card as a whole.
+   */
+  face: number | undefined = undefined,
 ): boolean {
   return (
     obj.zone === 'exile' &&
-    // CR 607.2a, 601.2a (Evendo Brushrazer): "you may play cards exiled with this creature", a permission of a static ability that pays the ordinary cost: no free or life alternative.
-    ((!free && !life && linkedExilePlayPermitted(state, seat, obj)) ||
+    // CR 601.2a, 305.1, 604.1 (Haldan, Avid Arcanist): "you may play lands and cast noncreature spells from among cards you exiled that have fetch counters on them": a permission of a permanent that pays the ordinary cost.
+    ((!free && !life && exiledByYouPermitted(state, seat, obj, asLand, face)) ||
+      // CR 607.2a, 601.2a (Evendo Brushrazer): "you may play cards exiled with this creature", a permission of a static ability that pays the ordinary cost: no free or life alternative.
+      (!free && !life && linkedExilePlayPermitted(state, seat, obj)) ||
       state.continuousEffects.some(
         (e) =>
           e.change.kind === 'playPermission' &&
@@ -765,7 +773,7 @@ export function castZone(
     }
     // Tlincalli Hunter: the alternative cost a permanent gives for spells cast from exile is paid instead of the mana cost of a card the player may cast from exile.
     return (alternative === undefined || alternative === 'energyGrant') &&
-      (mayPlayFromExile(state, seat, obj) ||
+      (mayPlayFromExile(state, seat, obj, false, false, false, faceIndex) ||
         // CR 113.6b (Squee, the Immortal): the card's own permission to be cast from exile.
         (alternative === undefined && mayCastFromExileByOwnAbility(state, seat, obj)))
       ? 'exile'
