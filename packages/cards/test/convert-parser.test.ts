@@ -2003,6 +2003,7 @@ describe('unmatched abilities', () => {
       'effect.choose-graveyard-pair',
       'effect.gain-class-level',
       'effect.exile-random-and-play',
+      'effect.phase-out-until-leaves',
       'effect.phase-out',
       'effect.become-copy-of-those-cards',
       'effect.opponent-splits-exiled',

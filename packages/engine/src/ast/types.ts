@@ -5245,7 +5245,18 @@ export type Effect =
    * it is taken out of combat, it is not a legal target, nothing sees it, and it triggers nothing (no zone change, CR 702.26d); it keeps its counters, damage, tapped
    * status and attachments. It phases in as the untap step of the player who controlled it as it phased out begins, before that player untaps (CR 702.26a), also with no zone change.
    */
-  | { readonly kind: 'phaseOut'; readonly objects: ObjectSelector }
+  | {
+      readonly kind: 'phaseOut';
+      readonly objects: ObjectSelector;
+      /**
+       * "... phases out until this enchantment leaves the battlefield" (Oubliette, CR 702.26, 610.3): the permanents do not phase in as their controller's untap step begins; they phase in
+       * as the permanent with the ability leaves the battlefield (immediately after, as the second one-shot effect of CR 610.3 does), with what phased out indirectly with them. An ability
+       * of a permanent only. Nothing phases out when the permanent has already left the battlefield as the effect resolves.
+       */
+      readonly until?: 'sourceLeaves';
+      /** "Tap that creature as it phases in this way" (Oubliette): each permanent is tapped as it phases in. Only with `until`. */
+      readonly tappedWhenPhasedIn?: true;
+    }
   /**
    * "..., then you may have this creature become a copy of an artifact or creature card from among those cards until end of turn" (Spirit of Resilience; CR 707.2, 613.2a,
    * 400.7, D-232): the cards that made the trigger trigger ("Whenever one or more cards leave your graveyard": those cards, as they are in the zones they went to) that have one

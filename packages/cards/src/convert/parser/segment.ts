@@ -848,6 +848,10 @@ const DESTROY_THE_REST = /^destroy the rest\.$/i;
 /** "Whenever you attack, choose odd or even. Creatures with mana value of that quality can't block this turn." (Twins of Discord, issue 115): kept together for `effect.choose-parity-cant-block`. */
 const TRIGGER_CHOOSE_ODD_OR_EVEN = /^whenever [^,.]*, choose odd or even\.$/i;
 /** "Choose odd or even. Exile each creature with mana value of the chosen quality." (Extinction Event): kept together for `effect.choose-parity-exile`. */
+/** "When ~ enters, target creature phases out until ~ leaves the battlefield. Tap that creature as it phases in this way." (Oubliette): kept together for `effect.phase-out-until-leaves`. */
+const PHASE_OUT_UNTIL_LEAVES_SENTENCE =
+  /^(?:when [^,.]*enters, )?target creature phases out until [^.]* leaves the battlefield\.$/i;
+const TAP_AS_IT_PHASES_IN = /^tap that creature as it phases in this way\.$/i;
 const EXILE_CHOSEN_PARITY = /^exile each creature with mana value of the chosen quality\.$/i;
 const CHOSEN_PARITY_CANT_BLOCK =
   /^creatures with mana value of that quality can['’]t block this turn\.$/i;
@@ -2925,6 +2929,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, SHARE_KEYWORD_SENTENCE) && said(b, THE_SAME_IS_TRUE_SENTENCE)) ||
         (said(a, CHOOSE_ODD_OR_EVEN) && said(b, RETURN_CHOSEN_PARITY)) ||
         (said(a, CHOOSE_ODD_OR_EVEN) && said(b, EXILE_CHOSEN_PARITY)) ||
+        (said(a, PHASE_OUT_UNTIL_LEAVES_SENTENCE) && said(b, TAP_AS_IT_PHASES_IN)) ||
         (said(a, CHOOSE_UP_TO_CREATURES) && said(b, DESTROY_THE_REST)) ||
         ((said(a, CHOOSE_ODD_OR_EVEN) || said(a, TRIGGER_CHOOSE_ODD_OR_EVEN)) &&
           said(b, CHOSEN_PARITY_CANT_BLOCK)) ||

@@ -1121,6 +1121,41 @@ export const EFFECT_BECOME_COPY_OF_THOSE_CARDS = defineRule<Clauses>({
 });
 
 /**
+ * `effect.phase-out-until-leaves`: "target creature phases out until ~ leaves the battlefield. Tap that creature as it phases in this way." (Oubliette; CR 702.26a, 610.3: the
+ * creature phases out and stays out until the permanent leaves the battlefield, whose leaving phases it in, tapped). Two sentences that `splitSentences` keeps together. The engine's
+ * `phaseOut` with `until` and `tappedWhenPhasedIn`. Not read: another target, another duration, a missing tap sentence.
+ */
+export const EFFECT_PHASE_OUT_UNTIL_LEAVES = defineRule<Clauses>({
+  id: 'effect.phase-out-until-leaves',
+  family: 'effect',
+  leading: ['target'],
+  cites: ['CR 702.26a (Phasing)', 'CR 610.3 (Continuous Effects)'],
+  examples: [
+    'target creature phases out until ~ leaves the battlefield. Tap that creature as it phases in this way',
+  ],
+  rejects: [
+    'target creature phases out until ~ leaves the battlefield',
+    'target creature phases out until end of turn. Tap that creature as it phases in this way',
+    'target permanent phases out until ~ leaves the battlefield. Tap that creature as it phases in this way',
+    'target creature phases in until ~ leaves the battlefield. Tap that creature as it phases in this way',
+  ],
+  parse: single(
+    'effect.phase-out-until-leaves',
+    satisfy(
+      sequence(
+        operands(['noun.target-permanent'], 'effect.phase-out-until-leaves'),
+        pattern(
+          / phases out until ~ leaves the battlefield\. tap that creature as it phases in this way(?![\p{L}\p{N}])/iu,
+        ),
+      ),
+      ([noun]) =>
+        !isPlural(noun) && noun.kind === 'noun' && noun.filter.types?.join() === 'creature',
+    ),
+    ([objects]) => ({ verb: 'phaseOutUntilLeaves', args: { objects } }),
+  ),
+});
+
+/**
  * `effect.phase-out`: "any number of other target creatures you control phase out", "target creature phases out" (Guardian of Faith; CR 702.26: the permanents phase out, with
  * what is attached to them, and phase in as their controller's next untap step begins). The engine's `phaseOut`. Not read: "phase in", an effect of a spell on permanents that
  * are not targets ("each creature you control phases out"), the keyword Phasing, another verb.
@@ -1259,6 +1294,7 @@ export const EFFECT_GAIN_CLASS_LEVEL = defineRule<Clauses>({
 export const HOFRI_EFFECT_RULES = [
   EFFECT_GAIN_CLASS_LEVEL,
   EFFECT_EXILE_RANDOM_AND_PLAY,
+  EFFECT_PHASE_OUT_UNTIL_LEAVES,
   EFFECT_PHASE_OUT,
   EFFECT_BECOME_COPY_OF_THOSE_CARDS,
   EFFECT_OPPONENT_SPLITS_EXILED,

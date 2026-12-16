@@ -190,3 +190,39 @@ describe('Enigma Sphinx', () => {
     g.expect.invariants();
   });
 });
+
+describe('Oubliette', () => {
+  const oubliette = real('Oubliette');
+  const OUBLIETTE = oubliette.name;
+  const game = () =>
+    scenario()
+      .define(oubliette)
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(OUBLIETTE)
+      .battlefield('Swamp', 'Swamp', 'Swamp')
+      .seat(1)
+      .library(...LIBRARY)
+      .hand('SYNTHETIC Break Enchantment')
+      .battlefield('Mountain')
+      .battlefield('Grizzly Bears', { label: 'bears' })
+      .at('precombatMain', { active: 0, priority: 0 })
+      .build();
+
+  test("the creature phases out, stays out through its controller's untap step, and phases in tapped when Oubliette leaves (CR 702.26a, 610.3)", () => {
+    const g = game();
+    g.act(0).cast(OUBLIETTE, { pay: true });
+    g.passAll();
+    g.passAll();
+    g.expect.zone('Grizzly Bears', 'phased', { seat: 1 });
+    // Seat 1's untap step comes: the creature does not phase in while Oubliette is still there.
+    g.advanceTo('upkeep', { turn: 'next' });
+    g.expect.zone('Grizzly Bears', 'phased', { seat: 1 });
+    g.act(1).cast('SYNTHETIC Break Enchantment', { targets: [OUBLIETTE], pay: true });
+    g.passAll();
+    g.expect.zone(OUBLIETTE, 'graveyard', { seat: 0 });
+    g.expect.zone('Grizzly Bears', 'battlefield', { seat: 1 });
+    g.expect.tapped('Grizzly Bears', true);
+    g.expect.invariants();
+  });
+});

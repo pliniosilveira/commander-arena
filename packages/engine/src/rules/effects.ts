@@ -6194,7 +6194,18 @@ function runEffect(
     case 'phaseOut': {
       // CR 702.26a-g (D-234): the permanents phase out, with what is attached to them (rules/phasing.ts).
       const ids = resolveObjects(state, effect.objects, ctx, targets);
-      const phased = phaseOut(state, ids);
+      // CR 610.3: "until this leaves the battlefield": nothing phases out when the permanent is already gone (610.3a), so it would never phase in.
+      const holder = effect.until === 'sourceLeaves' ? ctx.source : null;
+      if (holder !== null && state.objects[holder]?.zone !== 'battlefield') {
+        return { ...done(state, []), performed: 0 };
+      }
+      const phased = phaseOut(
+        state,
+        ids,
+        holder === null
+          ? undefined
+          : { source: holder, tapped: effect.tappedWhenPhasedIn === true },
+      );
       const before = new Set(state.phased ?? []);
       const moved = (phased.phased ?? []).filter((id) => !before.has(id));
       return {

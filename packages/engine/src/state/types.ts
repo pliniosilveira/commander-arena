@@ -212,6 +212,14 @@ export interface GameObject {
    */
   readonly phasedBy?: SeatId;
   /**
+   * "Target creature phases out until this enchantment leaves the battlefield" (Oubliette, CR 702.26, 610.3): the permanent that holds this one phased out. The permanent does not phase in as
+   * its controller's untap step begins; it phases in as `phasedUntil` leaves the battlefield (`rules/phasing.ts`, `releasePhasedOut`), tapped when `phasesInTapped` is set. Set with
+   * `phasedBy`, and on what phased out indirectly with it.
+   */
+  readonly phasedUntil?: ObjectId;
+  /** "Tap that creature as it phases in this way" (Oubliette): the permanent is tapped as it phases in. Only with `phasedUntil`. */
+  readonly phasesInTapped?: true;
+  /**
    * The level of the permanent (CR 716.2a-d, D-235): a designation, set by "[Cost]: Level N"; absent means level 1 (CR 716.2d). It is not a copiable value and stays as long as the
    * object does (it is a new object, at level 1, when it changes zones, CR 400.7).
    */

@@ -11,6 +11,7 @@ import type { GameEvent } from '../state/events';
 import type { GameState } from '../state/types';
 import { releaseExiled } from './exile-return';
 import { exileHeldByLeftPlayers } from './left-controller';
+import { releasePhasedOut } from './phasing';
 import { checkStateBasedActions, evaluateGameEnd } from './sba';
 import { putTriggersOnStack } from './trigger-stack';
 import { collectTriggers } from './triggers';
@@ -41,6 +42,12 @@ export function settle(input: GameState, prior: readonly GameEvent[] = []): Sett
         return { state, events, performed: true, decision: null, paused: true };
       }
       // The return runs as a resolution, which noted what its events triggered (`continueResolution`).
+    }
+    // CR 610.3, 702.26a (Oubliette): a permanent that phased out "until this leaves the battlefield" phases in right after it leaves.
+    const phasedIn = releasePhasedOut(state);
+    if (phasedIn !== null) {
+      state = phasedIn;
+      performedAny = true;
     }
     // CR 800.4c: a permanent whose control effect has ended while its default controller is out of the game is exiled as the effect ends, before anything else.
     const orphaned = exileHeldByLeftPlayers(state);
