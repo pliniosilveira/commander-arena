@@ -8,8 +8,8 @@
       "ability": 0,
       "text": "Until end of turn, whenever a creature deals combat damage to you, destroy that creature and create a 2/1 red Klingon Warrior creature token with haste.",
       "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "effect.lead-gain-becomes-subtype"
+      "slot": "effect",
+      "closestRule": "effect.you-and-permanents-gain-protection-from-that-player"
     }
   ],
   "reasons": [],

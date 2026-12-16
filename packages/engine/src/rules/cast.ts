@@ -44,6 +44,7 @@ import type { NewDecision } from '../state/decisions';
 import type { GameEvent } from '../state/events';
 import { definitionOf, getObject, getSeat, loseLifeBy, patchObject, patchSeat } from '../state/ops';
 import type { GameObject, GameState, PendingTrigger } from '../state/types';
+import { abilitiesPayAsAnyColor } from './ability-any-color';
 import {
   afterManaPaid,
   payCosts,
@@ -74,6 +75,7 @@ import { becameTargetEvents } from './becomes-target';
 import {
   answerBehold,
   answerBlightAdditional,
+  answerConspireChoice,
   answerDiscard,
   answerExile,
   answerReturn,
@@ -1536,6 +1538,7 @@ function toPayment(state: GameState, events: GameEvent[]): Result {
         ...(cost.sacrificeCount === undefined ? {} : { sacrificeCount: cost.sacrificeCount }),
         ...(cost.sacrificeAny === undefined ? {} : { sacrificeAny: cost.sacrificeAny }),
         ...(cost.casualty === undefined ? {} : { casualty: cost.casualty }),
+        ...(cost.conspire === undefined ? {} : { conspire: cost.conspire }),
         discard: cost.discard,
         ...(cost.discardFilter === undefined ? {} : { discardFilter: cost.discardFilter }),
         behold: cost.behold,
@@ -1981,6 +1984,11 @@ export function answerCastReturnCommander(
   return answerReturnCommanderCast(state, object, toCommandZone, finishCast);
 }
 
+/** The answer to "tap two creatures to pay the conspire cost?" (CR 702.78a, 601.2b); `rules/cast-conspire.ts`. */
+export function answerCastConspire(state: GameState, accept: boolean): Result {
+  return answerConspireChoice(state, accept, finishCast);
+}
+
 /**
  * The answer to the question of which permanents a `tapPermanents` alternative cost taps (D-149), or of which creature a harmonize cost taps (CR 702.180b).
  */
@@ -2301,11 +2309,14 @@ function abilitySpend(
   const blue = blueAsAnyColor ? ({ blueAsAnyColor: true } as const) : {};
   if (obj === undefined) return { ability: true, ...x, ...only, ...blue } as const;
   const d = derive(state, obj);
+  // Manascape Refractor (CR 609.4b): the permanent's own permission to spend mana as though it were mana of any color on its abilities.
+  const anyColor = abilitiesPayAsAnyColor(state, obj) ? ({ anyColor: true } as const) : {};
   return {
     ability: true,
     ...x,
     ...only,
     ...blue,
+    ...anyColor,
     // Issue 115 (CR 105.2, 109.2): the colors of the source and whether it is a permanent, which "abilities of colorless Eldrazi" reads.
     source: {
       types: d.types,

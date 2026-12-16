@@ -136,11 +136,13 @@ import { DAWNBREAK_LOWERINGS } from './dawnbreak';
 import { DEATH_TOLL_B_LOWERINGS } from './death-toll-b';
 import { DEATH_TOLL_C_LOWERINGS } from './death-toll-c';
 import { DEATH_TOLL_WINTER_LOWERINGS } from './death-toll-winter';
+import { DECOY_GAMBIT_LOWERINGS } from './decoy-gambit';
 import { DEFENDING_EXILES_LOWERINGS } from './defending-exiles';
 import { DESTINY_LOWERINGS } from './destiny';
 import { DESTROY_COUNTERED_SOURCE_LOWERINGS } from './destroy-countered-source';
 import { DIFFERENT_POWERS_LOWERINGS } from './different-powers';
 import { DINOSAUR_LOWERINGS } from './dinosaurs';
+import { DISTRIBUTE_AMONG_LOWERINGS } from './distribute-among';
 import { DO_ALL_ABOVE } from './do-all-above';
 import { DRAGON_LOWERINGS } from './dragons';
 import { DRAW_GAP_TO_MOST_LOWERINGS } from './draw-gap-to-most';
@@ -166,6 +168,7 @@ import { EXILE_OWN_GRAVEYARD_LOWERINGS } from './exile-own-graveyards';
 import { EXILE_OWNER_CAST_LOWERINGS } from './exile-owner-cast';
 import { EXILE_PILE_SHUFFLE_BACK } from './exile-pile-shuffle';
 import { EXILE_UNTIL_CAST_LOWERINGS } from './exile-until-cast';
+import { EXILE_UNTIL_COUNT_PUT } from './exile-until-count';
 import { EXILE_UNTIL_PUT_REST_BOTTOM_LOWERINGS } from './exile-until-put-rest-bottom';
 import { EXILECAST1_LOWERINGS } from './exilecast1';
 import { EXILED_WITH_LOWERINGS } from './exiled-with';
@@ -230,6 +233,7 @@ import { KEEP_DESTROY_REST_LOWERINGS } from './keep-destroy-rest';
 import { KEEPS_UP_TO_LOWERINGS } from './keeps-up-to';
 import { KEFKA_LOWERINGS } from './kefka';
 import { KENRITH_LOWERINGS } from './kenrith';
+import { KEYWORD_COUNTERS_GRAVEYARD_LOWERINGS } from './keyword-counters-graveyard';
 import { KIMAHRI_LOWERINGS } from './kimahri';
 import { KORVOLD_LOWERINGS } from './korvold';
 import { LANDING_PARTY_LOWERINGS } from './landing-party';
@@ -303,6 +307,7 @@ import { PRIMORDIAL_LOWERINGS } from './primordial';
 import { PRISMARI_G1_LOWERINGS } from './prismari-g1';
 import { PRISMARI_G2_LOWERINGS } from './prismari-g2';
 import { PRISMARI_G3_LOWERINGS } from './prismari-g3';
+import { PROTECTION_FROM_PLAYER_LOWERINGS } from './protection-from-player';
 import { PUT_ALL_LINKED_EXILED_LOWERINGS } from './put-all-linked-exiled';
 import { PUT_MILLED_LOWERINGS } from './put-milled';
 import { QUANDRIX_LOWERINGS } from './quandrix';
@@ -322,6 +327,7 @@ import { MAY_HAVE_PLAYER_RETURN_THEN_CHOSEN_PUT } from './return-then-chosen-put
 import { RETURN_TOTAL_MANA_VALUE_LOWERINGS } from './return-total-mana-value';
 import { RETURN_TARGETS_WITH_COUNTER_ARTIFACTS } from './return-total-mana-value-artifacts';
 import { RETURNED_LAND_LOWERINGS } from './returned-land';
+import { REVEAL_CHOOSE_KEYWORD_CARDS_LOWERINGS } from './reveal-choose-keyword-cards';
 import { REVEAL_CHOSEN_TYPE_LOWERINGS } from './reveal-chosen-type';
 import { REVEAL_COMPARE_LOWERINGS } from './reveal-compare';
 import { REVEAL_HAND_CHOOSE_DISCARD } from './reveal-hand-discard';
@@ -331,6 +337,7 @@ import { REVEAL_TOP_CARD_LOWERINGS } from './reveal-top-card';
 import { REVEAL_TOP_DUEL_LOWERINGS } from './reveal-top-duel';
 import { REVEAL_TOP_MAY_PUT_LOWERINGS } from './reveal-top-may-put';
 import { REVEAL_UNTIL_CAST_LOWERINGS } from './reveal-until-cast';
+import { REVEAL_UNTIL_COPY_LOWERINGS } from './reveal-until-copy';
 import { REVEAL_UNTIL_SHUFFLE_LOWERINGS } from './reveal-until-shuffle';
 import { REVIVAL_TRANCE_LOWERINGS } from './revival-trance';
 import { RIDERS_B_LOWERINGS } from './riders-b';
@@ -341,6 +348,7 @@ import { SEARCH_PAIR_LOWERINGS } from './search-pair';
 import { SECRET_CHOICES_LOWERINGS } from './secret-choices';
 import { SECRET_PLAYER_LOWERINGS } from './secret-player';
 import { SECRET_VOTES_LOWERINGS } from './secret-votes';
+import { SELF_GAINS_KEYWORDS_LOWERINGS } from './self-gains-keywords';
 import { SHARE_KEYWORDS_LOWERINGS } from './share-keywords';
 import { SHELL_GAME_LOWERINGS } from './shell-game';
 import { SHREDDER_LOWERINGS } from './shredder';
@@ -1708,6 +1716,25 @@ const RESELECT_ATTACK: Lowering<IrClause, Effects> = {
     const objects = operand(clause, 'objects');
     if (objects?.kind !== 'noun' || objects.det !== 'target') return failure(clause);
     return eachObject(clause, ctx, (selected) => ({ kind: 'reselectAttack', objects: selected }));
+  },
+};
+
+/**
+ * "You may reselect which player ~ is attacking" (Capricopian, CR 508.7): the engine's `reselectAttack` of the permanent with the ability, offering players only (CR 508.7c).
+ */
+const RESELECT_ATTACK_PLAYER: Lowering<IrClause, Effects> = {
+  head: 'reselectAttackPlayer',
+  id: 'lower.reselect-attack-player',
+  needs: ['effect:reselectAttack'],
+  lower(clause, ctx) {
+    const objects = operand(clause, 'objects');
+    if (objects?.kind !== 'noun' || objects.det !== 'self') return failure(clause);
+    if (ctx.selfGone || ctx.owner === 'spell') return failure(clause);
+    return {
+      ok: true,
+      value: [{ kind: 'reselectAttack', objects: { kind: 'this' }, playersOnly: true }],
+      rule: clause.rule,
+    };
   },
 };
 
@@ -4537,6 +4564,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   TAP_CHOSEN,
   UNTAP_CHOSEN,
   RESELECT_ATTACK,
+  mayOffer(RESELECT_ATTACK_PLAYER),
   MAY_CAST,
   MAY_CAST_SPELLS,
   simple('counter'),
@@ -4648,6 +4676,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...DINOSAUR_LOWERINGS,
   // Quandrix Unlimited deck, group G: "Distribute X +1/+1 counters among any number of target creatures you control".
   ...QUANDRIX_G_LOWERINGS,
+  ...DISTRIBUTE_AMONG_LOWERINGS,
   ...WITHERBLOOM_A_LOWERINGS,
   // Federation Fleet deck, group B (Ambassador K'Ehleyr): every player reveals the top card of their library and draws a card, a counter for each nonland card revealed.
   EACH_PLAYER_REVEALS_THEN_DRAWS,
@@ -4794,6 +4823,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...BECOME_COPY_EXILED_LOWERINGS,
   ...OBSCURA_G2_LOWERINGS,
   ...VRONOS_LOWERINGS,
+  ...DECOY_GAMBIT_LOWERINGS,
   // D-517, D-519: "Those creatures don't untap during ... next untap step", "Until your next turn, creatures ... enter tapped".
   ...HYLDA_G2_LOWERINGS,
   // Galadriel deck, group 1 (issue 43): "reveal the top card of your library. If it's a creature or land card, draw a card."
@@ -4807,6 +4837,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...REVEAL_TAKE_LOWERINGS,
   ...LOOK_ELSE_LOWERINGS,
   ...REVEAL_UNTIL_CAST_LOWERINGS,
+  ...REVEAL_UNTIL_COPY_LOWERINGS,
   ...HAND_BOTTOM_ANY_LOWERINGS,
   ...LIBRARY_TOP_LOWERINGS,
   ...DAWNBREAK_LOWERINGS,
@@ -4821,6 +4852,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...SECRET_VOTES_LOWERINGS,
   ...SECRET_CHOICES_LOWERINGS,
   ...SECRET_PLAYER_LOWERINGS,
+  ...PROTECTION_FROM_PLAYER_LOWERINGS,
   ...VOTE_PERMANENTS_LOWERINGS,
   ...PLAYER_CHOICES_LOWERINGS,
   ...FRIEND_OR_FOE_LOWERINGS,
@@ -4937,6 +4969,10 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...HASHATON_GROUP_4_LOWERINGS,
   ...BOLSTER_LOWERINGS,
   ...SHARE_KEYWORDS_LOWERINGS,
+  // Symbiotic Swarm deck (issue 200, Majestic Myriarch): "~ gains flying until end of turn if you control a creature with flying. The same is true for ...".
+  ...SELF_GAINS_KEYWORDS_LOWERINGS,
+  ...KEYWORD_COUNTERS_GRAVEYARD_LOWERINGS,
+  ...REVEAL_CHOOSE_KEYWORD_CARDS_LOWERINGS,
   ...ASSIMILATE_LOWERINGS,
   ...COUNTER_KINDS_LOWERINGS,
   ...COUNTER_KIND_CHOICE_LOWERINGS,
@@ -4968,6 +5004,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...ADD_MANA_COMBINATION_LOWERINGS,
   ...MAY_PLAY_THIS_WAY_FREE_LOWERINGS,
   ...EXILE_UNTIL_PUT_REST_BOTTOM_LOWERINGS,
+  EXILE_UNTIL_COUNT_PUT,
   ...RAMP_LANDS_LOWERINGS,
   ...MARDU_SURGE_LOWERINGS,
   ...TOKEN_CONTROL_LOWERINGS,

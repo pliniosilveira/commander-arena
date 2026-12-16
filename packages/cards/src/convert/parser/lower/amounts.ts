@@ -459,6 +459,12 @@ export function lowerAmount(
       }
       return { ok: true, value: { kind: 'timesKicked' }, rule };
     }
+    case 'timesMutated': {
+      // CR 702.140c, 730.2: the merges of the permanent the ability is on; "~" is the source.
+      const blocked = needs('timesMutated');
+      if (blocked !== null) return blocked;
+      return { ok: true, value: { kind: 'timesMutated' }, rule };
+    }
     case 'manaSpent': {
       // "the amount of mana spent to cast it" (stage P39, D-184, CR 601.2h): the spell the ability belongs to, which the engine reads in "When you cast
       // this spell" only (the spell is the source there); "it" is that spell only when the ability is about the source itself.
@@ -1379,6 +1385,17 @@ export function lowerAmount(
       }
       return { ok: true, value: { kind: 'movedCount', filter: { chosenColor: true } }, rule };
     }
+    case 'exiledNonType': {
+      // CR 608.2c, 205.2 (Pako, Arcane Retriever): "for each noncreature card exiled this way": the cards of the card type left out among those the exile before it moved (`moved`).
+      const blocked = needs('movedCount');
+      if (blocked !== null) return blocked;
+      if (!ctx.movedAreExiled) return { ok: false, needs: [], at: amount.span, rule };
+      return {
+        ok: true,
+        value: { kind: 'movedCount', filter: { notTypes: [amount.type as CardType] } },
+        rule,
+      };
+    }
     case 'exiledStillThere': {
       // CR 400.7 (stage P34, D-152): the cards the instruction before it exiled, counted when a delayed trigger resolves.
       if (ctx.exiled !== 'top') return { ok: false, needs: [], at: amount.span, rule };
@@ -1700,6 +1717,16 @@ export function lowerStaticPtStep(
       rule,
     };
   }
+  // CR 122.1, 613.4c (Kelsien, the Plague): "+1/+1 for each experience counter you have": the engine's static `experienceCounters`, the controller's own counters; the step is the factor.
+  if (count.kind === 'experienceCounters') {
+    const missing = missingFeatures(['amount:experienceCounters']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
+    return {
+      ok: true,
+      value: { kind: 'experienceCounters', ...(step === 1 ? {} : { factor: step }) },
+      rule,
+    };
+  }
   // CR 104.3, 800.4a, 613.4c (Rampant Frogantua): "+10/+10 for each player who has lost the game": the engine's `playersLost`; the step is the factor.
   if (count.kind === 'playersLost') {
     const missing = missingFeatures(['amount:playersLost']);
@@ -1967,6 +1994,17 @@ export function lowerDefinedPt(
     if (parts.length < 2) return { ok: false, needs: [], at: count.span, rule };
     return { ok: true, value: { kind: 'sum', of: parts }, rule };
   }
+  // CR 604.3, 208.2a (Majestic Myriarch): "equal to twice the number of creatures you control", the engine's `times` of a count (a whole number of 2 or more times it).
+  if (count.kind === 'multiple') {
+    const missing = missingFeatures(['amount:times']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
+    if (!Number.isSafeInteger(count.factor) || count.factor < 2) {
+      return { ok: false, needs: [], at: count.span, rule };
+    }
+    const of = countInStatic(count.of, ctx, rule);
+    if (!of.ok) return of;
+    return { ok: true, value: { kind: 'times', factor: count.factor, of: of.value }, rule };
+  }
   return count.kind === 'sum' ? sumInStatic(count, ctx, rule) : countInStatic(count, ctx, rule);
 }
 
@@ -2005,6 +2043,7 @@ export const AMOUNT_NEEDS = [
   'amount:colorsOf',
   'amount:countOf',
   'amount:timesKicked',
+  'amount:timesMutated',
   'amount:manaSpent',
   'amount:lifeLostThisWay',
   'amount:lifeLostThisTurn',

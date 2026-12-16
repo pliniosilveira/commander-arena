@@ -304,12 +304,14 @@ export function usePayOptions(
 ): { readonly state: GameState; readonly events: GameEvent[] } | null {
   let next = state;
   const events: GameEvent[] = [];
+  const delved: ObjectId[] = [];
   for (const id of objects) {
     if (mechanism === 'delve') {
       const moved = moveObject(next, { object: id, to: 'exile' });
       if (moved.kind !== 'done') return null;
       next = moved.state;
       events.push(...moved.events);
+      if (moved.newObject !== null) delved.push(moved.newObject);
     } else {
       next = patchObject(next, id, { tapped: true });
       events.push({
@@ -318,6 +320,13 @@ export function usePayOptions(
         ...(state.casting === null ? {} : { by: state.casting.seat }),
       });
     }
+  }
+  // CR 607.2a, 702.66a: the spell remembers the cards its Delve exiled; the permanent it becomes is the one they were "exiled with" (`GameObject.delveExiled`).
+  const spell = state.casting === null ? undefined : next.objects[state.casting.object];
+  if (delved.length > 0 && spell?.stack != null) {
+    next = patchObject(next, spell.id, {
+      stack: { ...spell.stack, delveExiled: [...(spell.stack.delveExiled ?? []), ...delved] },
+    });
   }
   return { state: next, events };
 }

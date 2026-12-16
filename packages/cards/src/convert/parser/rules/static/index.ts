@@ -32,6 +32,7 @@ import { STATIC_CAST_FROM_HAND_FREE, STATIC_CAST_ONCE_EACH_TURN } from './cast-o
 import { CAST_ONLY_DURING_STATIC_RULES } from './cast-only-during';
 import { CASUALTY_SPELL_GRANT_STATIC_RULES } from './casualty-spell-grant';
 import { CONDITIONAL_STATIC_RULES } from './conditional';
+import { CONSPIRE_SPELL_GRANT_STATIC_RULES } from './conspire-spell-grant';
 import { COST_STATIC_RULES } from './cost';
 import { COST_REMOVE_COUNTERS_STATIC_RULES } from './cost-remove-counters';
 import { CREW_BONUS_STATIC_RULES } from './crew-bonus';
@@ -69,6 +70,7 @@ import { HASHATON_G3_STATIC_RULES } from './hashaton-group-3';
 import { HASHATON_G6_STATIC_RULES } from './hashaton-group-6';
 import { HOFRI_STATIC_RULES } from './hofri';
 import { JESKAI_FLASHBACK_STATIC_RULES } from './jeskai-flashback';
+import { KEYWORDS_OF_CARDS_STATIC_RULES } from './keywords-of-cards';
 import { KOPALA_STATIC_RULES } from './kopala';
 import { KORVOLD_STATIC_RULES } from './korvold';
 import { LEGENDS_LEGACY_STATIC_RULES } from './legends-legacy';
@@ -213,6 +215,8 @@ export const STATIC_RULES = [
   ...MONARCH_CONTROL_STATIC_RULES,
   // Issue 144 (Conspicuous Snoop): "As long as the top card of your library is a Goblin card, ~ has all activated abilities of that card."
   ...F144_STATIC_RULES,
+  // Symbiotic Swarm deck (issue 200, Cairn Wanderer, Soulflayer): "As long as a creature card with flying is in a graveyard, ~ has flying. The same is true for ..."
+  ...KEYWORDS_OF_CARDS_STATIC_RULES,
   // Stage P32 (D-147): can't attack or block unless, an Aura that makes the creature something else, +X/+X for the commanders.
   ...DINOSAUR_STATIC_RULES,
   // Imprisoned in the Moon: "Enchanted permanent is a colorless land with \"{T}: Add {C}\" and loses all other card types and abilities."
@@ -329,6 +333,8 @@ export const STATIC_RULES = [
   ...TREASURE_SPELL_GRANT_STATIC_RULES,
   // Maestros Massacre deck (Anhelo, the Painter): "The first instant or sorcery spell you cast each turn has casualty 2."
   ...CASUALTY_SPELL_GRANT_STATIC_RULES,
+  // Arcane Maelstrom deck (Wort, the Raidmother): "Each red or green instant or sorcery spell you cast has conspire."
+  ...CONSPIRE_SPELL_GRANT_STATIC_RULES,
   // Issue 133 (the Sliver Swarm deck, group B): the legend rule that does not apply, a chosen type for groups, Encore for the cards of a graveyard.
   ...SLIVER_LORDS_STATIC_RULES,
   // Everyone's Invited deck (issue 142), group 1: "Creatures you control are the chosen type in addition to their other types."

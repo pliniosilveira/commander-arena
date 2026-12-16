@@ -1,6 +1,6 @@
 /**
  * Effect rules of Berserker's Frenzy (CR 509.1, 509.1c, 706.3; the rows of its d20 table): "Choose any number of creatures." (its "They block this turn if able." is
- * `effect.restrict-those`, which reads the creatures chosen) and "You choose which creatures block this turn and how those creatures block."
+ * `effect.restrict-those`, which reads the creatures chosen) and "You choose which creatures block this turn and how those creatures block." and, from Master Warcraft, "You choose which creatures attack this turn."
  */
 import { pattern } from '../../combinators';
 import { defineRule, quietly, spanned } from '../registry';
@@ -89,7 +89,40 @@ export const EFFECT_YOU_CHOOSE_BLOCKS = defineRule<Clauses>({
   ),
 });
 
+const ATTACKS_ID = 'effect.you-choose-attackers';
+
+/**
+ * `effect.you-choose-attackers`: "you choose which creatures attack this turn" (Master Warcraft; CR 508.1, 508.1a: the active player declares attackers; an effect gives that choice to another
+ * player for the turn). The engine's `controlAttacks`: the controller of the effect answers the declare attackers decision of the active player this turn (the active player then says what each
+ * chosen creature attacks). Not read: another duration ("this combat"), another player ("target opponent chooses"), "and how those creatures attack", a second instruction joined to it.
+ */
+export const EFFECT_YOU_CHOOSE_ATTACKERS = defineRule<Clauses>({
+  id: ATTACKS_ID,
+  family: 'effect',
+  leading: ['you'],
+  cites: ['CR 508.1 (Declare Attackers Step)', 'CR 508.1a (Declare Attackers Step)'],
+  examples: [
+    'you choose which creatures attack this turn',
+    'You choose which creatures attack this turn',
+  ],
+  rejects: [
+    'you choose which creatures attack this combat',
+    'you choose which creatures attack this turn and how those creatures attack',
+    'you choose which creatures attack',
+    'target opponent chooses which creatures attack this turn',
+    'you choose which creatures attack this turn and draw a card',
+    'you choose which creatures block this turn',
+    'you choose which creatures attacks this turn',
+  ],
+  parse: single(
+    ATTACKS_ID,
+    pattern(/you choose which creatures attack this turn(?=\.|$)/iu),
+    () => ({ verb: 'controlAttacks', args: {} }),
+  ),
+});
+
 export const BERSERKER_EFFECT_RULES = [
   EFFECT_CHOOSE_ANY_NUMBER_OF_CREATURES,
   EFFECT_YOU_CHOOSE_BLOCKS,
+  EFFECT_YOU_CHOOSE_ATTACKERS,
 ].map(quietly);

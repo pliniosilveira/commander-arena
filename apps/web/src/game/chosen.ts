@@ -34,6 +34,7 @@ export function optionText(
     | 'attackTarget'
     | 'assignOpponent'
     | 'clashOpponent'
+    | 'returnUnlessDraw'
     | 'playerChoice'
     | 'protector'
     | 'chooseOpponent'
@@ -65,6 +66,10 @@ export function optionText(
     return colorName(option);
   }
   if (purpose === 'riot') return riotAnswerText(option);
+  // CR 101.4, 608.2d (Decoy Gambit): `draw` has the spell's controller draw a card, `return` lets the creature go back to its owner's hand.
+  if (purpose === 'returnUnlessDraw') {
+    return option === 'draw' ? 'to have a card drawn' : 'to let the creature return';
+  }
   if (purpose === 'unleash') return unleashAnswerText(option);
   // Issue 81 (Dack Fayden): "seat:1" is the opponent in that seat (seats count from 0).
   if (
@@ -104,6 +109,7 @@ export function purposeNoun(
     | 'attackTarget'
     | 'assignOpponent'
     | 'clashOpponent'
+    | 'returnUnlessDraw'
     | 'playerChoice'
     | 'protector'
     | 'chooseOpponent'
@@ -143,6 +149,7 @@ export function purposeNoun(
   if (purpose === 'attackTarget') return 'player or permanent to attack';
   if (purpose === 'assignOpponent') return 'opponent to gain control';
   if (purpose === 'clashOpponent') return 'opponent to clash with';
+  if (purpose === 'returnUnlessDraw') return 'draw or return';
   if (purpose === 'playerChoice' || purpose === 'player') return 'player';
   if (purpose === 'secretOpponent') return 'opponent';
   if (purpose === 'opponentControl') return 'opponent to control it';

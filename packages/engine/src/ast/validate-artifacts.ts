@@ -6,6 +6,7 @@
 
 import type { CardFace } from '../cards/definition';
 import { CARD_TYPES, SUPERTYPES } from '../characteristics';
+import { GRANTABLE_KEYWORDS } from './features';
 import type { ObjectFilter, StaticEffect } from './types';
 import { checkStaticSubject } from './validate-attach';
 import { isOneOf, kindOf } from './validate-base';
@@ -161,6 +162,7 @@ function checkLinkedExile(face: CardFace, path: string, out: AstIssue[]): void {
           (a.static?.kind === 'grantActivatedAbilitiesOfLinkedExile' &&
             a.static.yourGraveyard !== true &&
             a.static.allGraveyards !== true &&
+            a.static.onBattlefield !== true &&
             a.static.withCounter === undefined))) ||
       // Chrome Mox (CR 607.2a): a mana ability that makes mana of the colors of the cards the permanent exiled reads them.
       (a?.kind === 'mana' &&
@@ -332,6 +334,77 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
           'allGraveyards names the cards of every graveyard, not those of yourGraveyard or withCounter',
         );
       }
+      // Manascape Refractor (CR 613.1f): the permanents on the battlefield, instead of the cards of a graveyard, of the linked exile or with a counter.
+      if (s.onBattlefield !== undefined) {
+        if (s.onBattlefield !== true) {
+          issue(out, `${path}.onBattlefield`, 'onBattlefield must be true when present');
+        }
+        if (
+          s.yourGraveyard !== undefined ||
+          s.allGraveyards !== undefined ||
+          s.withCounter !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.onBattlefield`,
+            'onBattlefield names the permanents on the battlefield, not the cards of yourGraveyard, allGraveyards or withCounter',
+          );
+        }
+      }
+      return true;
+    case 'grantKeywordsOfCards': {
+      // Cairn Wanderer, Soulflayer (CR 613.1f, 702.66a): the permanent's own ability; the cards, by a filter of the card as printed, are those of the graveyards or those it delved.
+      if (kindOf(s.subject) !== 'this') {
+        issue(
+          out,
+          `${path}.subject`,
+          'grantKeywordsOfCards is the ability of the permanent itself ("this")',
+        );
+      }
+      if (s.from === undefined || s.from === null || typeof s.from !== 'object') {
+        issue(out, `${path}.from`, 'grantKeywordsOfCards names the cards: a filter');
+      } else {
+        checkDescribing(s.from, `${path}.from`, out);
+        if (
+          filterSome(
+            s.from,
+            (f) => f.zone !== undefined || f.owner !== undefined || f.controller !== undefined,
+          )
+        ) {
+          issue(out, `${path}.from`, 'the cards are read as printed: no zone, owner or controller');
+        }
+      }
+      if (s.cards !== 'allGraveyards' && s.cards !== 'delved') {
+        issue(
+          out,
+          `${path}.cards`,
+          'grantKeywordsOfCards cards must be "allGraveyards" or "delved"',
+        );
+      }
+      if (!Array.isArray(s.keywords) || s.keywords.length === 0) {
+        issue(
+          out,
+          `${path}.keywords`,
+          'grantKeywordsOfCards needs a non-empty list of keyword kinds',
+        );
+      } else {
+        const seen = new Set<unknown>();
+        s.keywords.forEach((k, i) => {
+          if (k !== 'protection' && !GRANTABLE_KEYWORDS.includes(k)) {
+            issue(
+              out,
+              `${path}.keywords[${i}]`,
+              'grantKeywordsOfCards takes a keyword the engine can grant, or protection',
+            );
+          }
+          if (seen.has(k)) issue(out, `${path}.keywords[${i}]`, 'a keyword kind named twice');
+          seen.add(k);
+        });
+      }
+      return true;
+    }
+    case 'abilitiesPayAsAnyColor':
+      // Manascape Refractor (CR 609.4b): the permanent's own ability, with nothing to say besides its kind.
       return true;
     case 'grantActivatedAbilitiesOfTopCard':
       // Issue 144 (CR 613.1f, 401.5): the permanent's own ability, naming the card on top of the library by a filter of the card as printed.
@@ -377,6 +450,14 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
       }
       if (s.during !== undefined && s.during !== 'combat') {
         issue(out, `${path}.during`, 'opponentsCantCastSpells during must be "combat"');
+      }
+      return true;
+    case 'playersCantCastSpells':
+      // CR 101.2 (Archon of Valor's Reach): "Players can't cast spells of the chosen type": the filter describes the spell as it is on the stack.
+      if (s.spells === undefined || s.spells === null || typeof s.spells !== 'object') {
+        issue(out, `${path}.spells`, 'playersCantCastSpells needs a filter of the spells');
+      } else {
+        checkDescribing(s.spells, `${path}.spells`, out);
       }
       return true;
     case 'castLimitPerTurn': {

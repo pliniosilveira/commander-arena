@@ -44,6 +44,7 @@ import { hasNoTargetToChoose, noteChoice, withoutTried } from './casual-no-targe
 import { chooseRingBearerWithEvasion } from './casual-ring';
 import { chooseSecretRevealTarget } from './casual-secret-player';
 import { findObject } from './casual-view';
+import { chooseForcedAttack } from './forced-attacks';
 import { chooseBlocksForDefender } from './forced-blocks';
 import { ownActivations, type RankedActivation, rankActivations } from './heuristic-activations';
 import { chooseHeuristicAttack } from './heuristic-attacks';
@@ -454,6 +455,9 @@ export class HeuristicAgent implements ExplainingAgent {
       // The attack is not taken from the plan: the plan's play-out chose it from the view alone, and the
       // attack search on the sample (`heuristic-attacks.ts`) is the stronger rule and costs little.
       declareAttackers: (d) => {
+        // CR 508.1: another player takes part in the declaration (`attackingPlayer`, `chosenBy`): the attack search would answer for the wrong player, or drop a creature of a fixed group.
+        const forced = chooseForcedAttack(view, d);
+        if (forced !== null) return forced;
         const choice = chooseHeuristicAttack(view, d, {
           ...combatOf(think, inner, this.simAgents),
           weights: this.weights,

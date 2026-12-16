@@ -507,6 +507,7 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
         d.purpose === 'costChoice' ||
         d.purpose === 'buyback' ||
         d.purpose === 'offspring' ||
+        d.purpose === 'conspire' ||
         d.purpose === 'waterbend' ||
         d.purpose === 'exert'
           ? [{ kind: 'cancel' as const }]
@@ -578,11 +579,45 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
       // required creature is declared at a target that costs nothing.
       const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
       const costOf = (target: AttackTarget) => d.attackCosts?.find((c) => same(c.target, target));
+      const payable = (attacks: readonly { target: AttackTarget }[]) =>
+        (d.attackCosts ?? []).every(
+          (c) => attacks.filter((a) => same(a.target, c.target)).length <= c.affordable,
+        );
+      const roomForAll = (attacks: readonly { target: AttackTarget }[]) =>
+        (d.maxAttackers === undefined || attacks.length <= d.maxAttackers) &&
+        (d.attackLimits ?? []).every(
+          (l) => attacks.filter((a) => same(a.target, l.target)).length <= l.max,
+        );
       const targets = [
         ...new Map(
           d.candidates.flatMap((c) => c.targets).map((t) => [JSON.stringify(t), t] as const),
         ).values(),
       ];
+      // CR 508.1b (Master Warcraft, 2008 ruling): the creatures another player chose attack, and the active player says what each attacks. The list holds that player's own declaration
+      // first, then each creature of the group alone aimed at each other target it can attack (the rest keep what they were given), and the whole group aimed at each target all can attack.
+      if (d.chosenAttacks !== undefined) {
+        const chosen = d.chosenAttacks;
+        const canAttack = (attacker: ObjectId, target: AttackTarget) =>
+          (d.candidates.find((c) => c.attacker === attacker)?.targets ?? []).some((t) =>
+            same(t, target),
+          );
+        const aimed = chosen.flatMap((one) =>
+          targets
+            .filter((t) => canAttack(one.attacker, t))
+            .map((t) => chosen.map((c) => (c.attacker === one.attacker ? { ...c, target: t } : c))),
+        );
+        const all = targets
+          .filter((t) => chosen.every((c) => canAttack(c.attacker, t)))
+          .map((t) => chosen.map((c) => ({ attacker: c.attacker, target: t })));
+        const lists = [chosen.map((c) => ({ ...c })), ...aimed, ...all]
+          .filter(payable)
+          .filter(roomForAll);
+        const unique = [...new Map(lists.map((l) => [JSON.stringify(l), l] as const)).values()];
+        return [
+          ...unique.map((attacks) => ({ kind: 'declareAttackers' as const, attacks })),
+          { kind: 'concede' },
+        ];
+      }
       // CR 508.1d with CR 508.1c: the requirements are obeyed as far as the limits let them be. `mustAttack` lists the creatures under the most requirements
       // first, so with "No more than one creature can attack each combat" the first ones attack; a permanent with a limit of its own takes no more than it allows.
       const capOf = (t: AttackTarget) => d.attackLimits?.find((l) => same(l.target, t))?.max;
@@ -636,15 +671,6 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
             ]
           : [];
       });
-      const payable = (attacks: readonly { target: AttackTarget }[]) =>
-        (d.attackCosts ?? []).every(
-          (c) => attacks.filter((a) => same(a.target, c.target)).length <= c.affordable,
-        );
-      const roomForAll = (attacks: readonly { target: AttackTarget }[]) =>
-        (d.maxAttackers === undefined || attacks.length <= d.maxAttackers) &&
-        (d.attackLimits ?? []).every(
-          (l) => attacks.filter((a) => same(a.target, l.target)).length <= l.max,
-        );
       const lists = [...base, ...alone, ...everyone].filter(payable).filter(roomForAll);
       const unique = [...new Map(lists.map((l) => [JSON.stringify(l), l] as const)).values()];
       return [

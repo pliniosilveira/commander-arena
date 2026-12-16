@@ -149,6 +149,13 @@ export function activationRefusal(
     if (zone !== 'battlefield' || controllerOf(state, obj) === seat) {
       return 'Only an opponent of the controller may activate that ability';
     }
+  } else if (ability.activator === 'attackedPlayer') {
+    // CR 602.2, 506.3, 508.5 (Capricopian): "Only the player this creature is attacking may activate this ability": the creature attacks a player, and `seat` is that player.
+    // An attack on a planeswalker or a battle is not an attack on a player, so then nobody may activate it.
+    const attack = state.combat?.attackers.find((a) => a.object === obj.id);
+    if (zone !== 'battlefield' || attack?.target.kind !== 'player' || attack.target.seat !== seat) {
+      return 'Only the player that creature is attacking may activate that ability';
+    }
   } else if (zone === 'battlefield' ? controllerOf(state, obj) !== seat : obj.owner !== seat) {
     return 'You cannot activate an ability of an object you do not control';
   }
@@ -318,7 +325,7 @@ export function activatableAbilities(
     const ownedBySeat = obj.zone !== 'battlefield' || controllerOf(state, obj) === seat;
     for (const { abilityIndex, ability } of activatedAbilitiesOf(state, obj)) {
       // Another player's permanent offers only what its ability lets an opponent activate (CR 602.2).
-      if (!ownedBySeat && ability.activator !== 'opponents') continue;
+      if (!ownedBySeat && ability.activator === undefined) continue;
       if (activationRefusal(state, seat, obj, abilityIndex) === null) {
         out.push({ object: id, abilityIndex });
       }

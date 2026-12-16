@@ -8,6 +8,7 @@ import type { IrAbility, IrChoiceArg, IrClause } from '../../ir/types';
 import { defineRule } from '../registry';
 import { ADAMANTOISE_REPLACEMENT_RULES } from './adamantoise';
 import { ANGEL_REPLACEMENT_RULES } from './angels';
+import { ATTACHED_CHOOSE_REPLACEMENT_RULES } from './attached-choose';
 import { CATS_DOGS_G3_REPLACEMENT_RULES } from './cats-dogs-g3';
 import { COPY_EXCEPT_REPLACEMENT_RULES } from './copy-except';
 import { COPY_EXCEPT_QUOTED_REPLACEMENT_RULES } from './copy-except-quoted';
@@ -592,6 +593,8 @@ export const REPLACEMENT_RULES = [
   ...ENTERS_EMBLEM_REPLACEMENT_RULES,
   // Living Lore: "As ~ enters, exile an instant or sorcery card from your graveyard."
   ...ENTERS_EXILE_REPLACEMENT_RULES,
+  // Ruthless Regiment deck (Sanctuary Blade): "As ~ becomes attached to a creature, choose a color."
+  ...ATTACHED_CHOOSE_REPLACEMENT_RULES,
   // Mox Diamond: "If ~ would enter, you may discard a land card instead. ..."
   ...ENTERS_DISCARD_REPLACEMENT_RULES,
 ];

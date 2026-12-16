@@ -84,6 +84,57 @@ export const EFFECT_EXILE_ANY_NUMBER_UNTIL_LEAVES = defineRule<Clauses>({
   ),
 });
 
+const EXILE_ONE_RULE = 'effect.exile-permanent-until-leaves';
+
+/**
+ * `effect.exile-permanent-until-leaves`: "exile another creature you control until ~ leaves the battlefield" (Yannik, Scavenging Sentinel; CR 608.2d: the permanent is chosen as the
+ * ability resolves, it is not a target; CR 610.3: it returns when the permanent with the ability leaves the battlefield, and nothing is exiled when that has happened already). The engine's
+ * `moveToZone` into exile of a `choose` among the controller's permanents with `untilSourceLeaves`. Only one permanent the controller controls ("another" leaving out the permanent with
+ * the ability). Not read: a target, a count, "any number" (`effect.exile-any-number-until-leaves`), a permanent an opponent controls, another duration, "each".
+ */
+export const EFFECT_EXILE_PERMANENT_UNTIL_LEAVES = defineRule<Clauses>({
+  id: EXILE_ONE_RULE,
+  family: 'effect',
+  leading: ['exile'],
+  cites: [
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 610.3 (Duration of Continuous Effects)',
+    'CR 701.13 (Exile)',
+  ],
+  examples: [
+    'exile another creature you control until ~ leaves the battlefield',
+    'exile a creature you control until ~ leaves the battlefield',
+    'exile another nonland permanent you control until ~ leaves the battlefield',
+    'exile another artifact you control until ~ leaves the battlefield',
+  ],
+  rejects: [
+    'exile another creature you control',
+    'exile another creature you control until end of turn',
+    'exile another creature an opponent controls until ~ leaves the battlefield',
+    'exile another creature until ~ leaves the battlefield',
+    'exile target creature you control until ~ leaves the battlefield',
+    'exile another target creature you control until ~ leaves the battlefield',
+    'exile two other creatures you control until ~ leaves the battlefield',
+    'exile any number of other creatures you control until ~ leaves the battlefield',
+    'exile all other creatures you control until ~ leaves the battlefield',
+    'exile another creature you control until ~ leaves the battlefield and draw a card',
+    'exile another creature you control until ~ leaves the battlefield, then draw a card',
+  ],
+  parse: single(
+    EXILE_ONE_RULE,
+    sequence(
+      literal('exile '),
+      satisfy(
+        family<IrNoun>('noun', { only: ['noun.a-permanent'] }),
+        (n) => n.det === 'a' && n.count === undefined && n.filter.controller === 'you',
+      ),
+      UNTIL_SOURCE_LEAVES,
+      pattern(/(?![\p{L}\p{N}])(?!,|\s+(?:and|then)(?![\p{L}\p{N}]))/u),
+    ),
+    ([, objects]) => ({ verb: 'exilePermanentUntilLeaves', args: { objects } }),
+  ),
+});
+
 const NUMBER = family<IrArg>('amount', { only: ['amount.number'] });
 const KINDS_RULE = 'effect.look-take-kinds';
 
@@ -303,6 +354,7 @@ export const PARTY_TIME_LIBRARY_EFFECT_RULES = [
   EFFECT_BALANCE,
   EFFECT_LOOK_EXILE_CAST_ANY_TYPE,
   EFFECT_EXILE_ANY_NUMBER_UNTIL_LEAVES,
+  EFFECT_EXILE_PERMANENT_UNTIL_LEAVES,
   EFFECT_LOOK_TAKE_KINDS,
   EFFECT_LOOK_TAKE_UP_TO,
 ].map(quietly);

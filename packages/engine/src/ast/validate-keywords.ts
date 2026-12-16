@@ -26,6 +26,8 @@ const PLAIN: readonly Keyword['kind'][] = [
   'partner',
   'chooseBackground',
   'partnerCharacterSelect',
+  'partnerFriendsForever',
+  'doctorsCompanion',
   'canBeCommander',
   'ascend',
   'storied',
@@ -67,6 +69,8 @@ const PLAIN: readonly Keyword['kind'][] = [
   'ravenous',
   'jobSelect',
   'forMirrodin',
+  // CR 702.78a: Conspire has no parameter.
+  'conspire',
 ];
 
 /** Checks the keyword when it is one of the batch; false when it is some other keyword. */
@@ -156,11 +160,16 @@ export function checkBatchKeyword(k: Keyword, path: string, out: AstIssue[]): bo
     case 'casualty':
     case 'firebending':
     case 'backup':
-    case 'bushido':
     case 'toxic':
       // CR 702.86a, 702.45a, 702.164a, 702.46a, 702.43a: "Annihilator N", "Bushido N", "Toxic N", "Soulshift N", "Modular N", "Fading N", "Rampage N", "Renown N": N is a number, at least 1.
       if (!isCount(k.count) || k.count < 1) {
         issue(out, `${path}.count`, `${k.kind} needs a positive integer`);
+      }
+      return true;
+    case 'bushido':
+      // CR 702.45a: "Bushido N": N is a number, at least 1, or the number of attacking creatures ("bushido X, where X is the number of attacking creatures").
+      if (k.count !== 'attackingCreatures' && (!isCount(k.count) || k.count < 1)) {
+        issue(out, `${path}.count`, 'bushido needs a positive integer or the attacking creatures');
       }
       return true;
     case 'deckLimit':

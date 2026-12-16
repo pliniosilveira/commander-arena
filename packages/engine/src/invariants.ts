@@ -19,7 +19,12 @@ import {
   replicateCostOf,
 } from './rules/alt-costs';
 import { derive } from './rules/derive';
-import { entersChoice, entersOptions, remembersChosenPlayer } from './rules/enters';
+import {
+  choosesColorWhenAttached,
+  entersChoice,
+  entersOptions,
+  remembersChosenPlayer,
+} from './rules/enters';
 import { hasFuse } from './rules/layouts';
 import { faceOf } from './rules/legality';
 import { cardsOf, isCommanderCardId, meldCardsIssue } from './rules/melded';
@@ -484,6 +489,8 @@ export function checkInvariants(state: GameState): string[] {
       const kinds = new Set(abilityLists.map(entersChoice));
       // CR 607.2d (Triarch Stalker): "choose an opponent" in a triggered ability, kept by the permanent, is a chosen player too.
       if (abilityLists.some(remembersChosenPlayer)) kinds.add('player');
+      // CR 607.2d (Sanctuary Blade): an Equipment that chooses a color as it becomes attached keeps it.
+      if (abilityLists.some(choosesColorWhenAttached)) kinds.add('color');
       if (obj.zone !== 'battlefield' && obj.zone !== 'phased' && obj.emblem !== true) {
         problems.push(`${id} has a choice but is not on the battlefield`);
       }

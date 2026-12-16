@@ -499,15 +499,17 @@ export function lowerAngelStatic(
             : effect.onlyDuring !== undefined
               ? effect.onlyDuring.step === 'beforeBlockers'
                 ? (['condition:beforeBlockers', 'condition:not'] as const)
-                : ([
-                    'condition:duringStep',
-                    'condition:yourTurn',
-                    'condition:not',
-                    ...(effect.onlyDuring.attacked === true
-                      ? (['condition:youWereAttackedThisCombat', 'condition:and'] as const)
-                      : []),
-                    ...(effect.onlyDuring.step === 'combat' ? (['condition:or'] as const) : []),
-                  ] as const)
+                : effect.onlyDuring.step === 'beforeAttackers'
+                  ? (['condition:beforeAttackers', 'condition:not'] as const)
+                  : ([
+                      'condition:duringStep',
+                      'condition:yourTurn',
+                      'condition:not',
+                      ...(effect.onlyDuring.attacked === true
+                        ? (['condition:youWereAttackedThisCombat', 'condition:and'] as const)
+                        : []),
+                      ...(effect.onlyDuring.step === 'combat' ? (['condition:or'] as const) : []),
+                    ] as const)
               : (['condition:ownTurnNumber'] as const)),
         ]);
         if (blocked.length > 0) return failure(ability, blocked);
@@ -536,12 +538,19 @@ export function lowerAngelStatic(
  * `opponentsTurn`, the active player is not the player who would cast it (every other player is an opponent in a free-for-all game, CR 102.2): `cantCastThis` while that is not so.
  */
 function castOnlyDuring(only: {
-  readonly step: 'declareAttackers' | 'declareBlockers' | 'combat' | 'beforeBlockers';
+  readonly step:
+    | 'declareAttackers'
+    | 'declareBlockers'
+    | 'combat'
+    | 'beforeBlockers'
+    | 'beforeAttackers';
   readonly opponentsTurn?: true;
   readonly attacked?: true;
 }): Condition {
   // "Only before combat or during combat before blockers are declared" (Berserker's Frenzy, CR 509.1): not while it is a step ahead of the declare blockers step.
   if (only.step === 'beforeBlockers') return { kind: 'not', term: { kind: 'beforeBlockers' } };
+  // "Only before attackers are declared" (Master Warcraft, CR 508.1): not while it is the declare attackers step or later, or once a combat phase has been (the engine's `beforeAttackers`).
+  if (only.step === 'beforeAttackers') return { kind: 'not', term: { kind: 'beforeAttackers' } };
   // "Only during combat" (Take the Bait, CR 506.1): any step of the combat phase.
   const during: Condition =
     only.step === 'combat'
@@ -598,6 +607,7 @@ export const ANGEL_NEEDS: readonly FeatureRef[] = [
   'condition:ownTurnNumber',
   'condition:duringStep',
   'condition:beforeBlockers',
+  'condition:beforeAttackers',
   'condition:or',
   'condition:yourTurn',
   'replacement:othersEnterWithCounters',

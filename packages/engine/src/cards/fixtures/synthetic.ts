@@ -39,6 +39,7 @@ import { SYNTHETIC_BRAIN_COUNTERS_LIST } from './synthetic-brain-counters';
 import { SYNTHETIC_BRUNA_SEARCH_LIST } from './synthetic-bruna-search';
 import { SYNTHETIC_BUCKLE_UP_LIST } from './synthetic-buckle-up';
 import { SYNTHETIC_CANT_SACRIFICE_LIST } from './synthetic-cant-sacrifice';
+import { SYNTHETIC_CAST_CHOSEN_TYPE_LIST } from './synthetic-cast-chosen-type';
 import { SYNTHETIC_CAST_LIMIT_LIST } from './synthetic-cast-limit';
 import { SYNTHETIC_CAST_ONCE_LIST } from './synthetic-cast-once';
 import { SYNTHETIC_CASTING_TARGETS_LIST } from './synthetic-casting-targets';
@@ -134,6 +135,7 @@ import { SYNTHETIC_GRAVEYARD_LIST } from './synthetic-graveyard';
 import { SYNTHETIC_GRAVEYARD_COPY_LIST } from './synthetic-graveyard-copy';
 import { SYNTHETIC_GRAVEYARD_X_COPY_LIST } from './synthetic-graveyard-x-copy';
 import { SYNTHETIC_GREATEST_LIST } from './synthetic-greatest';
+import { SYNTHETIC_HALDAN_LIST } from './synthetic-haldan';
 import { SYNTHETIC_HAPPILY_EVER_AFTER_LIST } from './synthetic-happily-ever-after';
 import { SYNTHETIC_HASHATON_G1_LIST } from './synthetic-hashaton-g1';
 import { SYNTHETIC_HASHATON_G2_LIST } from './synthetic-hashaton-g2';
@@ -241,6 +243,7 @@ import { SYNTHETIC_REPEATABLE_LIST } from './synthetic-repeatable';
 import { SYNTHETIC_RESELECT_LIST } from './synthetic-reselect';
 import { SYNTHETIC_RESTRICTION_LIST } from './synthetic-restrictions';
 import { SYNTHETIC_RETURN_CONTROL_LIST } from './synthetic-return-control';
+import { SYNTHETIC_RETURN_UNLESS_DRAW_LIST } from './synthetic-return-unless-draw';
 import { SYNTHETIC_REVEAL_LIST } from './synthetic-reveal';
 import { SYNTHETIC_REVEAL_DUEL_LIST } from './synthetic-reveal-duel';
 import { SYNTHETIC_REVEAL_PAY_LIFE_LIST } from './synthetic-reveal-pay-life';
@@ -519,6 +522,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_UNLEASH_LIST,
   ...SYNTHETIC_MELD_LIST,
   ...SYNTHETIC_CAST_LIMIT_LIST,
+  ...SYNTHETIC_CAST_CHOSEN_TYPE_LIST,
   ...SYNTHETIC_SAGA_LIST,
   ...SYNTHETIC_LIBRARY_LIST,
   ...SYNTHETIC_REFERENCE_LIST,
@@ -659,6 +663,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_HYLDA_G3_LIST,
   ...SYNTHETIC_UNTIL_LEAVES_LIST,
   ...SYNTHETIC_DESTROY_PER_OPPONENT_LIST,
+  ...SYNTHETIC_RETURN_UNLESS_DRAW_LIST,
   ...SYNTHETIC_ASSIMILATE_LIST,
   ...SYNTHETIC_HOFRI_LIST,
   ...SYNTHETIC_ETERNAL_MIGHT_LIST,
@@ -763,6 +768,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_SLIVER_C_LIST,
   ...SYNTHETIC_SACRIFICE_PLAYS_LIST,
   ...SYNTHETIC_SHARE_SPOILS_LIST,
+  ...SYNTHETIC_HALDAN_LIST,
   ...SYNTHETIC_CHOSEN_REVEAL_LIST,
   ...SYNTHETIC_PILES_LIST,
   ...SYNTHETIC_HASHATON_G2_LIST,

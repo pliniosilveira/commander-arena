@@ -7,21 +7,24 @@ import type { IrAmount } from '../../ir/types';
 import { defineRule } from '../registry';
 
 /**
- * `amount.for-each-commander-cast`: "for each time you've cast your commander from the command zone this game" (CR 903.8, 601.2: the times the controller's
- * commanders were cast from the command zone, all of them added). Not read: another player's commander, "each time" with another verb, another zone, a turn
- * instead of the game.
+ * `amount.for-each-commander-cast`: "for each time you've cast your commander from the command zone this game" and "... cast a commander from ..." (Jirina Kudro; CR
+ * 903.8, 601.2: the times the controller's commanders were cast from the command zone, all of them added, the count the commander tax is made from). Not read: another
+ * player's commander, "each time" with another verb, another zone, a turn instead of the game.
  */
 export const AMOUNT_FOR_EACH_COMMANDER_CAST = defineRule<IrAmount>({
   id: 'amount.for-each-commander-cast',
   family: 'amount',
   leading: ['for'],
   cites: ['CR 903.8 (Commander)', 'CR 601.2 (Casting Spells)', 'CR 611.3a (Continuous Effects)'],
-  examples: ["for each time you've cast your commander from the command zone this game"],
+  examples: [
+    "for each time you've cast your commander from the command zone this game",
+    "for each time you've cast a commander from the command zone this game",
+  ],
   rejects: [
     "for each time you've cast your commander from the command zone",
     "for each time you've cast your commander from the command zone this turn",
     "for each time you've cast your commander from your hand this game",
-    "for each time you've cast a commander from the command zone this game",
+    "for each time you've cast a commander from the command zone this turn",
     'for each time an opponent has cast their commander from the command zone this game',
     "for each time you've cast a spell this game",
     'for each time',
@@ -29,7 +32,7 @@ export const AMOUNT_FOR_EACH_COMMANDER_CAST = defineRule<IrAmount>({
   ],
   parse: (ctx, pos) => {
     const r = pattern(
-      /for each time you['’]ve cast your commander from the command zone this game(?![\p{L}\p{N}])/iu,
+      /for each time you['’]ve cast (?:your|a) commander from the command zone this game(?![\p{L}\p{N}])/iu,
     )(ctx, pos);
     if (!r.ok) return r;
     return {

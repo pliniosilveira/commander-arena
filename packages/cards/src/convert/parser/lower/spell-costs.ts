@@ -371,10 +371,16 @@ function lowerManaAlternative(
   if (effect.cost.length === 0) return failure(ability);
   const blocked = missingFeatures(['castAlternative:payMana', 'cost:mana']);
   if (blocked.length > 0) return failure(ability, blocked);
-  const entry: AlternativeCost = {
+  let entry: AlternativeCost = {
     kind: 'payMana',
     cost: [{ kind: 'mana', symbols: [...effect.cost] }],
   };
+  // Whiplash Trap (CR 118.9, 601.2b): "If an opponent had two or more creatures enter ..., you may pay {U} rather than ...": the condition the engine reads for the caster as the spell is cast.
+  if (effect.condition !== undefined) {
+    const lowered = lowerCondition(effect.condition);
+    if (!lowered.ok) return lowered;
+    entry = { ...entry, condition: lowered.value };
+  }
   return { ok: true, value: { ...NONE, alternativeCosts: [entry] }, rule: ability.rule };
 }
 

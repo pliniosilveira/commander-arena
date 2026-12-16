@@ -1277,7 +1277,19 @@ export function stillLegalTargets(
     legalBySpec.set(spec.id, legalTargets(state, spec, { ...ctx, targets: chosen }));
   }
   const legal = chosen.filter((t) =>
-    (legalBySpec.get(t.specId) ?? []).some((l) => sameTarget(l, t)),
+    (legalBySpec.get(t.specId) ?? []).some(
+      (l) =>
+        sameTarget(l, t) &&
+        // CR 608.2b, 109.4 (Decoy Gambit): "that player controls" is read again on resolution: a target of a slot with one target for each opponent that has changed controller since it was
+        // chosen is no longer a creature that player controls, so it is illegal.
+        !(
+          specs.find((s) => s.id === t.specId)?.onePerOpponent === true &&
+          l.kind === 'object' &&
+          t.kind === 'object' &&
+          t.group !== undefined &&
+          l.group !== t.group
+        ),
+    ),
   );
   // CR 608.2b, 208.1 (Reunion of the House): the total power of the targets of a slot is read again now; if it is more than the limit the whole selection is illegal.
   return legal.filter((t) => {

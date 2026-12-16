@@ -32,7 +32,15 @@ export const DISTRIBUTE_COUNTERS: Lowering<IrClause, Effects> = {
     const enteredX = ctx.owner === 'ability' && ctx.entersX && count.kind === 'x';
     // Verdurous Gearhulk (CR 601.2d, 603.3d): a triggered ability divides a fixed number as it is put on the stack; the X an ability has is not announced, so it stays refused.
     const fixedInAbility = ctx.owner === 'ability' && count.kind === 'number';
-    if (ctx.owner !== 'spell' && !reflexivePaid && !enteredX && !fixedInAbility) {
+    // Yannik, Scavenging Sentinel (CR 107.3c, 603.3d, 603.12): "..., where X is the exiled creature's power": an X the sentence itself defines is that amount, read as the ability goes on the stack.
+    const definedInAbility = ctx.owner === 'ability' && ctx.xIs !== null && count.kind === 'x';
+    if (
+      ctx.owner !== 'spell' &&
+      !reflexivePaid &&
+      !enteredX &&
+      !fixedInAbility &&
+      !definedInAbility
+    ) {
       return failure(clause);
     }
     // Biogenic Upgrade (CR 701.10): ", then double the number of +1/+1 counters on each of those creatures" is of the kind just distributed.

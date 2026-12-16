@@ -357,6 +357,12 @@ export interface GameObject {
    */
   readonly linkedExile?: readonly ObjectId[];
   /**
+   * The cards exiled with this permanent's delve ability as it was cast (CR 702.66a, 607.2a: "a creature card with flying was exiled with this creature's delve ability"), in the order
+   * they were exiled; a card that has left exile is a new object (CR 400.7) and no longer one of them, so readers keep only those still in exile. Its own, like `linkedExile`: gone when the
+   * permanent leaves the battlefield (it is a new object then). Absent when nothing was exiled with Delve.
+   */
+  readonly delveExiled?: readonly ObjectId[];
+  /**
    * The permanent (an Aura) an effect of which put this permanent onto the battlefield with `moveToZone.putWithSource` (CR 400.7, 303.4; Animate Dead: "enchant creature put onto the
    * battlefield with this Aura"): its object id as it was, read by `ObjectFilter.putWithSource` and the `putWithThis` reference, also after that permanent has left. It is this object's own: a
    * permanent that leaves and returns is a new object with none. Absent otherwise.
@@ -413,6 +419,12 @@ export interface GameObject {
    * has none. Absent otherwise.
    */
   readonly plottedTurn?: number;
+  /**
+   * Present on a card in exile that an effect exiled: the player who exiled it, the controller of that effect (CR 406.1, 608.2; "cards you exiled", Haldan, Avid Arcanist), who is not
+   * the card's owner when the effect moved another player's card. It is the exile object's own: a new object after any zone change (CR 400.7) has none. Absent for a card put into exile
+   * by a rule or a cost that sets none (state-based or replacement exile, an Adventure, foretell), and for a card that is not in exile.
+   */
+  readonly exiledBy?: SeatId;
   /**
    * Present (true) on a card in exile that resolved as an Adventure (CR 715.3d): its owner may cast
    * the card's normal face from there, but not as an Adventure again. Absent otherwise; it ends
@@ -632,6 +644,11 @@ export interface StackData {
    * casualty and for one whose caster sacrificed none. A copy of the spell has it too (CR 707.10), which makes no difference to it: only casting triggers Casualty.
    */
   readonly casualty?: number;
+  /**
+   * How many conspire costs were paid for the spell (CR 702.78a, 702.78b: two creatures tapped for each instance paid), at least 1 when present. Absent for a spell with no conspire and for
+   * one whose caster paid none. A copy of the spell has it too (CR 707.10), which makes no difference to it: only casting triggers Conspire.
+   */
+  readonly conspired?: number;
   /** How many times the squad cost was paid (CR 702.157a), at least 1 when present; the permanent the spell becomes remembers it (`GameObject.squads`). */
   readonly squads?: number;
   /**
@@ -967,6 +984,11 @@ export interface StackData {
    */
   readonly escapeExiled?: readonly ObjectId[];
   /**
+   * For a spell cast with Delve (CR 702.66a): the cards the caster exiled from their graveyard to pay for it, as they are in exile (new objects, CR 400.7), in the order chosen. The permanent
+   * the spell becomes has them as its `delveExiled` ("exiled with this creature's delve ability", CR 607.2a). Absent for a spell that exiled nothing with Delve.
+   */
+  readonly delveExiled?: readonly ObjectId[];
+  /**
    * For a spell whose additional cost revealed a card of the hand (`Cost` `behold` with `handOnly`, Calamity of the Titans; CR 701.20a, 608.2h): the mana value and power of the card as it
    * was revealed, which the amount `revealedCard` reads as the spell resolves. Absent for every other object.
    */
@@ -999,6 +1021,8 @@ export interface StackData {
   readonly thisWayBefore?: ThisWayCounts;
   /** For a reflexive ability with `carriesMoved` (issue 89): the objects the resolution that created it had made or moved, which `moved` names in it (`StackData.movedBefore`). */
   readonly movedBefore?: readonly ObjectId[];
+  /** For a reflexive ability with `carriesMovedFrom` (Yannik): the ids the objects the resolution that created it moved had before they moved, which `movedFrom` names in it as they last existed. */
+  readonly movedFromBefore?: readonly ObjectId[];
   /** For a `leftGraveyard` ability (D-232): the cards that left the graveyard, as the objects they are now (`PendingTrigger.cards`). */
   readonly triggerCards?: readonly ObjectId[];
   /** For a `votingFinished` ability (CR 701.38a): who voted for what in the vote that finished (the `votesRevealed` event), read by the amounts, selectors and `chooseObjects.perVote` that read a vote. */
@@ -1379,6 +1403,8 @@ export interface PendingTrigger {
   readonly thisWayBefore?: ThisWayCounts;
   /** For a reflexive ability with `carriesMoved` (issue 89): the objects the resolution that created it had made or moved, which `moved` names in it (`StackData.movedBefore`). */
   readonly movedBefore?: readonly ObjectId[];
+  /** For a reflexive ability with `carriesMovedFrom` (Yannik): the ids the objects the resolution that created it moved had before they moved, which `movedFrom` names in it as they last existed. */
+  readonly movedFromBefore?: readonly ObjectId[];
   /** For a `leftGraveyard` trigger (D-232): the cards that left the graveyard in the events that triggered it, as the objects they became. */
   readonly cards?: readonly ObjectId[];
   /** For a `votingFinished` trigger (CR 701.38a): who voted for what in the vote that finished (`StackData.triggerVotes`). */
@@ -1588,6 +1614,13 @@ export interface CastingContext {
      */
     readonly casualty?: readonly number[];
     readonly casualtyAsked?: true;
+    /**
+     * CR 702.78a, 702.78b (Conspire): how many instances of conspire the spell has that have not been asked yet, one question for each ("tap two untapped creatures you control that each
+     * share a color with it"); absent for a spell with none. `conspireAsked` is set once a question is being asked: `confirm` while the caster is asked whether to pay it, `tap` while the
+     * caster chooses the two creatures (the answer goes to it and not to the tap cost of an alternative cost).
+     */
+    readonly conspire?: number;
+    readonly conspireAsked?: 'confirm' | 'tap';
     readonly discard: number;
     /** D-667 (CR 702.81a): the cards discarded are only those this filter matches ("a land card"); absent for any card. */
     readonly discardFilter?: ObjectFilter;
@@ -1698,6 +1731,8 @@ export type Instruction =
       readonly filter: ObjectFilter;
       readonly count: number;
       readonly exactly?: true;
+      /** `chooseObjects.automatic` (CR 608.2d): chosen by the engine, with no question, when there are no more candidates than `count`. */
+      readonly automatic?: true;
       /** The player who chooses (`chooseObjects.chooser`): the controller of the effect when absent. */
       readonly seat?: SeatId;
       /** `chooseObjects.perVote` (CR 701.38a): the filter is read for `seat` as "you", and the choice joins what `id` already names instead of replacing it (`first` starts it afresh). */
@@ -1765,6 +1800,16 @@ export type Instruction =
   | {
       readonly kind: 'chooseColor';
       readonly chosen: string | null;
+    }
+  /**
+   * `attachNow` (Sanctuary Blade, CR 701.3): attaches `object` to `host`. With `asked`, the instruction before it was a `chooseColor` the object's own "As this Equipment becomes
+   * attached to a creature, choose a color" (`asAttachedChoose`) asked, and the color chosen becomes the one the object keeps (`GameObject.chosen.color`) if it became attached.
+   */
+  | {
+      readonly kind: 'attachNow';
+      readonly object: ObjectId;
+      readonly host: ObjectId;
+      readonly asked: boolean;
     }
   /**
    * `chooseCounterKind` (Aven Courier, Contractual Safeguard, Crystalline Giant; CR 122.1, 608.2d): the kind of counter picked, null until then; "" when no kind could be chosen. It becomes
@@ -1948,6 +1993,8 @@ export type Instruction =
       readonly chosen: string | null;
       /** CR 508.4: only this player and the planeswalkers they control may be chosen (an effect that names "that player or a planeswalker they control"). */
       readonly among?: SeatId;
+      /** "Reselect which player ..." (CR 508.7): only players are offered, never a planeswalker or a battle. */
+      readonly playersOnly?: true;
     }
   /**
    * "For each of those permanents, choose a different opponent. Each opponent gains control of the permanent for which they were chosen." (`assignControlToOpponents`, issue 81,
@@ -2011,6 +2058,20 @@ export type Instruction =
   | {
       readonly kind: 'bolster';
       readonly amount: number;
+      readonly chosen: readonly ObjectId[] | null;
+    }
+  /**
+   * "Distribute a number of +1/+1 counters ... among any number of creatures you control" (`distributeCountersAmong`, CR 608.2d): the controller chooses one counter at a time which
+   * of `among` (read when the effect started) gets it (a `choosePermanent` decision of purpose 'distributeCounters', not asked when only one could take it). `left` counters are still to
+   * give out, `given` is what each object has been given so far (in the order first chosen); when `left` is 0 each share is put on its object as one placement. `chosen` is the answer to
+   * the question now asked, null until then. See rules/distribute-among.ts.
+   */
+  | {
+      readonly kind: 'distributeCounters';
+      readonly counter: string;
+      readonly among: readonly ObjectId[];
+      readonly left: number;
+      readonly given: readonly { readonly object: ObjectId; readonly count: number }[];
       readonly chosen: readonly ObjectId[] | null;
     }
   /**
@@ -2313,6 +2374,8 @@ export type Instruction =
       readonly chosen: readonly ObjectId[] | null;
       /** `search.maxAmount` of `statGapToMost` (Scholarship Sponsor, CR 608.2c): the most cards each searching player may find, read for that player as "you"; `search.max` is unread. */
       readonly maxBySeat?: Readonly<Record<number, number>>;
+      /** `search.controlledBy` (CR 110.2a, Yavimaya Dryad): the player the cards found enter the battlefield under the control of, resolved as the search began. */
+      readonly controlSeat?: SeatId;
       /** `search.mayPut` (CR 608.2d): the answer of the searching player to "put that card onto the battlefield?": absent until the card is found, `null` once the search and the reveal have happened and the question is pending (or being asked), the answer after it. */
       readonly put?: boolean | null;
       /**
@@ -2438,6 +2501,17 @@ export type Instruction =
    */
   | { readonly kind: 'exileAnyNumber'; readonly answer: boolean | null }
   /**
+   * "Return that creature to its owner's hand unless its controller has you draw a card" (`returnUnlessDraw`, CR 101.4, 608.2d, Decoy Gambit): `entries` are the creatures the
+   * effect's targets named that are still legal, with the opponent who controls each, in the order those opponents choose (APNAP); `decisions` what each opponent who has chosen chose
+   * (`draw` true: the controller draws), recorded as they answer. When all have chosen the controller draws and the creatures whose controllers did not choose the draw return together.
+   * See rules/return-unless-draw.ts.
+   */
+  | {
+      readonly kind: 'returnUnlessDraw';
+      readonly entries: readonly { readonly object: ObjectId; readonly seat: SeatId }[];
+      readonly decisions: readonly { readonly seat: SeatId; readonly draw: boolean }[];
+    }
+  /**
    * "Clash with an opponent" (`clash`, CR 701.30): `opponent` is the opponent who clashes with the controller (null until chosen, `chosen` the option answered, `seat:<n>`), `revealed` the card
    * each clashing player revealed and its mana value (null until they are revealed), `decisions` whether each player who revealed one has decided to put it on the bottom (in turn order), each recorded as the player answers. See rules/clash.ts.
    */
@@ -2510,6 +2584,10 @@ export type Instruction =
       readonly kinds?: readonly ObjectFilter[];
       readonly kindAt?: number;
       readonly picked?: readonly ObjectId[];
+      /** "... the other chosen cards into your hand" (`take.otherChosenToHand`, Selective Adaptation): one of the chosen cards goes onto the battlefield, the others into the hand. */
+      readonly otherChosenToHand?: true;
+      /** With `otherChosenToHand`, once every kind has its card: the cards chosen (more than one), of which the controller chooses the one that goes onto the battlefield. */
+      readonly splitFrom?: readonly ObjectId[];
       /** The remaining cards are left, ordered or randomized as the effect says. */
       readonly rest: 'bottomRandom' | 'graveyard' | 'top' | 'bottomChosen' | 'topChosen' | 'hand';
       readonly chosen: readonly ObjectId[] | null;
@@ -4161,6 +4239,11 @@ export interface TurnLog {
    * deciding. Absent unless an effect set it, so the state of a game without one hashes as before. The turn log starts afresh each turn, which ends the effect.
    */
   readonly blocksChosenBy?: SeatId;
+  /**
+   * The player who declares the attackers this turn (Master Warcraft, `controlAttacks`, CR 508.1): they answer the declare attackers decision of the active player in each combat phase of
+   * the turn, the latest effect deciding. Absent unless an effect set it, so the state of a game without one hashes as before. The turn log starts afresh each turn, which ends the effect.
+   */
+  readonly attacksChosenBy?: SeatId;
   /** The permanents whose "once during each of your turns, you may ... from your graveyard" has been used this turn (D-232, `playFromGraveyardOnceEachTurn`). */
   readonly graveyardPlays?: readonly ObjectId[];
   /** The permanents whose `playFromLinkedExile` permission of the player whose turn it is (`turnPlayer`, Share the Spoils) has been used this turn: one land or spell for each (CR 305.1, 601.2a). */

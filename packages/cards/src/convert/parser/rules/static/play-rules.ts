@@ -341,6 +341,67 @@ export const STATIC_PLAY_LANDS_FROM_GRAVEYARD = defineRule<IrStatic>({
 });
 
 /**
+ * `static.play-exiled-by-you-with-counters`: "You may play lands and cast noncreature spells from among cards you exiled that have fetch counters on them, and you may spend mana as though it
+ * were mana of any color to cast those spells." (Haldan, Avid Arcanist; CR 601.2a, 305.1, 609.4b, 122.1, 604.1): the lands and the noncreature spells among the cards in exile the controller
+ * exiled that have counters of the named kind (one word) on them, with the mana rider. The engine's `playFromExiledByYou`. Not read: the permission without the rider, "cast spells" for
+ * "cast noncreature spells", "cards you own", "cards exiled with ~", a counter with no kind or with a symbol in its name ("+1/+1"), a singular "a fetch counter", "creature spells",
+ * another mana rider ("any type"), "that spell", a missing comma or period, and a line with more text.
+ */
+export const STATIC_PLAY_EXILED_BY_YOU_WITH_COUNTERS = defineRule<IrStatic>({
+  id: 'static.play-exiled-by-you-with-counters',
+  family: 'static',
+  leading: ['you'],
+  cites: [
+    'CR 601.2a (Casting Spells)',
+    'CR 305.1 (Lands)',
+    'CR 609.4b (Effects That Modify How Mana Is Spent)',
+    'CR 122.1 (Counters)',
+    'CR 604.1 (Handling Static Abilities)',
+  ],
+  examples: [
+    'You may play lands and cast noncreature spells from among cards you exiled that have fetch counters on them, and you may spend mana as though it were mana of any color to cast those spells.',
+    'You may play lands and cast noncreature spells from among cards you exiled that have void counters on them, and you may spend mana as though it were mana of any color to cast those spells.',
+  ],
+  rejects: [
+    'You may play lands and cast noncreature spells from among cards you exiled that have fetch counters on them, and you may spend mana as though it were mana of any color to cast those spells',
+    'You may play lands and cast noncreature spells from among cards you exiled that have fetch counters on them.',
+    'You may play lands and cast spells from among cards you exiled that have fetch counters on them, and you may spend mana as though it were mana of any color to cast those spells.',
+    'You may play lands and cast noncreature spells from among cards you own that have fetch counters on them, and you may spend mana as though it were mana of any color to cast those spells.',
+    'You may play lands and cast noncreature spells from among cards exiled with ~ that have fetch counters on them, and you may spend mana as though it were mana of any color to cast those spells.',
+    'You may play lands and cast noncreature spells from among cards you exiled that have counters on them, and you may spend mana as though it were mana of any color to cast those spells.',
+    'You may play lands and cast noncreature spells from among cards you exiled that have +1/+1 counters on them, and you may spend mana as though it were mana of any color to cast those spells.',
+    'You may play lands and cast noncreature spells from among cards you exiled that have a fetch counter on them, and you may spend mana as though it were mana of any color to cast that spell.',
+    'You may play lands and cast creature spells from among cards you exiled that have fetch counters on them, and you may spend mana as though it were mana of any color to cast those spells.',
+    'You may play lands and cast noncreature spells from among cards you exiled that have fetch counters on them, and you may spend mana as though it were mana of any type to cast those spells.',
+    'You may play lands and cast noncreature spells from among cards you exiled that have fetch counters on them and you may spend mana as though it were mana of any color to cast those spells.',
+    'You may play lands and cast noncreature spells from among cards you exiled that have fetch counters on them, and you may spend mana as though it were mana of any color to cast those spells. You may look at the top card of your library any time.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.play-exiled-by-you-with-counters';
+    const r = pattern(
+      /you may play lands and cast noncreature spells from among cards you exiled that have ([a-z]+) counters on them, and you may spend mana as though it were mana of any color to cast those spells\./i,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const counter = (r.value[1] ?? '').toLowerCase();
+    // "a" and "no" are not a kind of counter ("have no counters on them").
+    if (counter === '' || counter === 'no' || counter === 'any') {
+      return fail(ctx, pos);
+    }
+    const who = subject('you', 'you', { start: pos, end: pos + 3 }, id);
+    return {
+      ok: true,
+      value: statement(
+        id,
+        who,
+        { kind: 'playFromExiledByYou', counter },
+        { start: pos, end: r.pos },
+      ),
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `static.graveyard-play-each-type`: "During each of your turns, you may play a land and cast a permanent spell of each permanent type from your graveyard." (Muldrotha, the Gravetide;
  * CR 601.2a, 305.1, 205.2a, 604.1: in its controller's own turn, a land card and a spell of each permanent type may come from the graveyard, one for each; the reminder text
  * "(If a card has multiple permanent types, choose one as you play it.)" is removed before the rules read the line). The engine's `playFromGraveyardEachType`. Not read: another
@@ -1099,6 +1160,7 @@ export const PLAY_RULE_STATIC_RULES = [
   STATIC_REVEAL_TOP,
   STATIC_PLAY_LANDS_FROM_TOP,
   STATIC_PLAY_LANDS_FROM_GRAVEYARD,
+  STATIC_PLAY_EXILED_BY_YOU_WITH_COUNTERS,
   STATIC_GRAVEYARD_PLAY_EACH_TYPE,
   STATIC_LOOK_AND_PLAY_LANDS_FROM_TOP,
   STATIC_PLAY_LANDS_AND_CAST_FROM_TOP,

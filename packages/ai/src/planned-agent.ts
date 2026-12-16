@@ -40,6 +40,7 @@ import type {
 } from '@commander-arena/engine';
 import type { Agent, DecideContext, FallbackRecord } from './agent';
 import { bouncesItself } from './casual-priority';
+import { isForcedAttack } from './forced-attacks';
 import { payHolding } from './heuristic-protect';
 import {
   defenseTier,
@@ -293,6 +294,11 @@ export class PlannedAgent implements Agent {
       this.castTurn = view.turn;
     }
     if (decision.kind === 'priority') this.active = null;
+    // CR 508.1: a declaration in which another player takes part (`attackingPlayer`, `chosenBy`) is not the agent's own attack: no plan is made for it and none is followed, and the
+    // winning-attack net below does not read it as one (it would send a group of its own, or one that is not the fixed group).
+    if (decision.kind === 'declareAttackers' && isForcedAttack(decision)) {
+      return this.executor.decide(view, decision, ctx);
+    }
     if (
       decision.kind === 'priority' ||
       decision.kind === 'declareAttackers' ||

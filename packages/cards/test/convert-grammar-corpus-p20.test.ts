@@ -202,9 +202,9 @@ const SYNTHETIC: readonly Line[] = [
   {
     kind: 'creature',
     stats: ['*', '*'],
-    text: "~'s power and toughness are each equal to twice the number of lands you control.",
-    expect: no('.', 'static.defines-pt'),
-    note: 'SYNTHETIC; "twice" is not read',
+    text: "~'s power and toughness are each equal to twice your life total.",
+    expect: no('your life total.', 'static.defines-pt'),
+    note: 'SYNTHETIC; "twice" of anything but one count is not read',
   },
   {
     kind: 'creature',

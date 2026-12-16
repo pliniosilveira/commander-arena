@@ -29,6 +29,7 @@ import {
 import { CREATURE_TYPES } from '../rules/noun/creature-types';
 import { lowerAmount } from './amounts';
 import { lowerEnchant, lowerEnchantPlayer } from './attachments';
+import { lowerBushidoX } from './bushido-x';
 import { lowerCondition } from './conditions';
 import { lowerQuotedCopyActivated, lowerQuotedCopyStatic } from './copy-statics';
 import { lowerCost } from './costs';
@@ -975,6 +976,10 @@ export function lowerKeyword(
   if (ability.name === 'enchantPlayer' || ability.name === 'enchantOpponent') {
     return lowerEnchantPlayer(ability);
   }
+  // CR 702.45a, 107.3c (Fumiko the Lowblood): "bushido X, where X is the number of attacking creatures": the number is an amount, not a digit.
+  if (ability.name === 'bushido' && ability.params[0]?.kind !== 'number') {
+    return lowerBushidoX(ability);
+  }
   if (
     ability.name === 'toxic' ||
     ability.name === 'annihilator' ||
@@ -1023,6 +1028,20 @@ export function lowerKeyword(
       ok: true,
       value: [{ kind: 'keyword', keyword: { kind: 'partnerCharacterSelect' } }],
       rule: 'keyword.partner-character-select',
+    };
+  }
+  // CR 702.124i, 702.124m: "Partner—Friends forever" and "Doctor's companion": deck-construction lines with no effect in a game.
+  if (ability.name === 'partnerFriendsForever' || ability.name === 'doctorsCompanion') {
+    if (ability.params.length !== 0) return failure(ability);
+    const blocked = gate(ability, ['ability:keyword', `keyword:${ability.name}`]);
+    if (blocked !== null) return blocked;
+    return {
+      ok: true,
+      value: [{ kind: 'keyword', keyword: { kind: ability.name } }],
+      rule:
+        ability.name === 'partnerFriendsForever'
+          ? 'keyword.partner-friends-forever'
+          : 'keyword.doctors-companion',
     };
   }
   // CR 100.2a: "A deck can have up to nine cards named ~": a deck-construction line, no effect in a game.
@@ -1567,6 +1586,14 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       })),
       rule: ability.rule,
     };
+  }
+  // Sanctuary Blade (CR 701.3, 607.2d): "As ~ becomes attached to a creature, choose a color."
+  if (event.verb === 'attachedChoose') {
+    const what = event.args.what;
+    if (what?.kind !== 'choiceKind' || what.what !== 'color') return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:asAttachedChoose']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'asAttachedChoose', what: 'color' });
   }
   if (event.verb === 'entersChoose') {
     // D-100: "As ~ enters, choose a creature type / a color". On a permanent face only; the engine
@@ -2395,6 +2422,8 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'keyword:bloodthirst',
   'keyword:partnerWith',
   'keyword:partnerCharacterSelect',
+  'keyword:partnerFriendsForever',
+  'keyword:doctorsCompanion',
   'keyword:deckLimit',
   'keyword:companion',
   'keyword:bushido',
@@ -2450,6 +2479,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:entersTappedMayGainRad',
   'replacement:entersTappedUnlessReveals',
   'replacement:asEntersChoose',
+  'replacement:asAttachedChoose',
   'replacement:asEntersRemoveCounters',
   'replacement:asEntersRollDice',
   'replacement:asEntersExile',
