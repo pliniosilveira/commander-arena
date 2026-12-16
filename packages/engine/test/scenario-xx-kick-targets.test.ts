@@ -17,6 +17,7 @@ import { chooseXDecision, targetsDecision } from './pending-helpers';
 
 const STORM = 'SYNTHETIC Kicked Storm'; // {X}{R}{R} instant, Multikicker {1}: X damage to each of one target and one more for each kick
 const VOLLEY = 'SYNTHETIC Kicked Volley'; // {R} sorcery, Multikicker {1}: 2 damage to each of one target and one more for each kick
+const SNARE = 'SYNTHETIC Kicked Snare'; // {R} sorcery, Multikicker {1}: 2 damage to each of one target creature and one more for each kick
 const TWIN = 'SYNTHETIC Twin Spell'; // {U}{U}: copy target instant or sorcery spell, new targets may be chosen
 const BOLT = 'Lightning Bolt';
 const BEARS = 'Grizzly Bears'; // 2/2
@@ -43,7 +44,7 @@ function table(lands: number, hand: readonly string[] = [STORM]) {
 }
 
 describe('the card shapes are valid and the engine lists the slot', () => {
-  test.each([STORM, VOLLEY])('%s', (name) => {
+  test.each([STORM, VOLLEY, SNARE])('%s', (name) => {
     expect(validateCard(syntheticCard(name))).toEqual([]);
   });
 
@@ -267,6 +268,48 @@ describe('the kicks offered are limited by the targets there are (CR 601.2b, 601
     g.act(0).cast(STORM);
     g.act(0).chooseX(3);
     expect(chooseXDecision(g)).toMatchObject({ purpose: 'spell', min: 0, max: 1 });
+  });
+});
+
+describe('a slot of creatures (CR 601.2c, 601.2b)', () => {
+  const snare = (creatures: readonly string[]) =>
+    scenario({ seats: 3 })
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(SNARE)
+      .battlefield('Mountain', { count: 6 })
+      .seat(1)
+      .library(...LIBRARY)
+      .battlefield(...creatures)
+      .seat(2)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('with no creature there is no target for the first slot: it cannot be cast', () => {
+    const g = snare([]);
+    g.expect.illegal(0, { cast: SNARE });
+  });
+
+  test('one creature: it is cast, and no kick is offered (a second creature would be needed)', () => {
+    const g = snare([SPIDER]);
+    g.expect.legal(0, { cast: SNARE });
+    g.act(0).cast(SNARE);
+    expect(g.state.pending?.kind).toBe('targets');
+    expect(targetsDecision(g).specs[0]).toMatchObject({ min: 1, max: 1 });
+  });
+
+  test('three creatures of two opponents: two kicks at most, three different creatures chosen', () => {
+    const g = snare([SPIDER, ELVES, BEARS]);
+    g.act(0).cast(SNARE);
+    expect(chooseXDecision(g)).toMatchObject({ purpose: 'multikicker', min: 0, max: 2 });
+    g.act(0).chooseX(2);
+    g.act(0).chooseTargets(SPIDER, ELVES, BEARS);
+    g.act(0).payAuto();
+    g.passAll();
+    g.expect.zone(ELVES, 'graveyard', { seat: 1 });
+    g.expect.zone(BEARS, 'graveyard', { seat: 1 });
+    g.expect.zone(SPIDER, 'battlefield', { seat: 1 });
   });
 });
 

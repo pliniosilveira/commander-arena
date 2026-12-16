@@ -52,4 +52,21 @@ export const SYNTHETIC_KICK_TARGETS_LIST: readonly CardDefinition[] = [
       effect: { kind: 'dealDamage', amount: 2, to: T1 },
     },
   }),
+  // The same with creatures only: it cannot be cast with no creature to aim at, and the kicks are limited by the creatures there are.
+  singleFace({
+    name: 'SYNTHETIC Kicked Snare',
+    manaCost: ['R'],
+    types: ['sorcery'],
+    colors: ['R'],
+    colorIdentity: ['R'],
+    oracleText:
+      'Multikicker {1}. Choose target creature, then choose another target creature for each time this spell was kicked. Deals 2 damage to each of them.',
+    abilities: [MULTIKICKER],
+    spell: {
+      targets: [
+        { id: 't1', what: { kind: 'object', filter: { types: ['creature'] } }, countKicks: true },
+      ],
+      effect: { kind: 'dealDamage', amount: 2, to: T1 },
+    },
+  }),
 ];
