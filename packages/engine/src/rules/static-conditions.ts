@@ -31,6 +31,7 @@ import { typeViewOf } from './derive-view';
 import { designationHolders, hasMaxSpeed } from './designations';
 import { devotionOf } from './devotion';
 import { matchesFilterWith } from './filter-match';
+import { modifiedBeforeLayers } from './modified-before-layers';
 import { partnerOf } from './pairing';
 
 /** The players a static ability's condition names (`validateCard`: you, each player, each opponent, this permanent's controller or owner). */
@@ -176,7 +177,11 @@ export function staticConditionHolds(
       return matchesFilterWith(
         state,
         source,
-        () => typeViewOf(state, source),
+        // CR 700.9 (Orochi Merge-Keeper): "modified" is read before the layers are settled, like the subject of a static ability (`rules/modified-before-layers.ts`).
+        () =>
+          condition.filter.modified === true
+            ? { ...typeViewOf(state, source), modified: modifiedBeforeLayers(state, source) }
+            : typeViewOf(state, source),
         { ...condition.filter, zone: source.zone },
         { controller: controllerOf(state, source), source: source.id },
       );

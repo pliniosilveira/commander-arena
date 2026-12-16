@@ -1,0 +1,156 @@
+/**
+ * Conditions about what is on the permanent itself, read after "as long as" of a static ability (Orochi Merge-Keeper, Kosei, Penitent Warlord; CR 700.9, 303.4, 301.5, 122.1,
+ * 611.3a): "~ is modified", and a list of "enchanted", "equipped" and "has a counter on it".
+ */
+import { fail, literal, type Parser, pattern, sequence } from '../../combinators';
+import type { IrCondition } from '../../ir/types';
+import { BOUNDARY } from '../noun/phrases';
+import { defineRule, spanned } from '../registry';
+
+/**
+ * `condition.this-modified`: "~ is modified" (CR 700.9: a permanent is modified if it has a counter on it, is equipped, or is enchanted by an Aura its controller controls). The
+ * permanent the ability is on. The engine's `thisMatches` with `modified`, read where the condition is read. Not read: another permanent ("target creature is modified"), "it is
+ * modified" (what "it" is has no antecedent here), a negative ("isn't modified") and "becomes modified" (an event, not a state).
+ */
+export const CONDITION_THIS_MODIFIED = defineRule<IrCondition>({
+  id: 'condition.this-modified',
+  family: 'condition',
+  leading: ['~'],
+  cites: ['CR 700.9 (Modified)', 'CR 611.3a (Continuous Effects)'],
+  examples: ['~ is modified'],
+  rejects: [
+    '~ is modified.',
+    "~ isn't modified",
+    '~ is not modified',
+    '~ becomes modified',
+    'it is modified',
+    'target creature is modified',
+    '~ is modified and',
+    '~ is modified creature',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(pattern(new RegExp(`~ is modified${BOUNDARY}`, 'iu')))(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'thisMatches', filter: { modified: true, raw: 'modified' }, who: 'self' },
+        span: { start: pos, end: r.pos },
+        rule: 'condition.this-modified',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+type SelfState = 'enchanted' | 'equipped' | 'counter';
+
+const STATE_WORDS: Parser<SelfState> = (ctx, pos) => {
+  const r = pattern(/(enchanted(?! by)|equipped(?! with)|has an? counter on it)(?![\p{L}\p{N}])/iu)(
+    ctx,
+    pos,
+  );
+  if (!r.ok) return r;
+  const word = (r.value[1] ?? '').toLowerCase();
+  const state: SelfState = word.startsWith('enchanted')
+    ? 'enchanted'
+    : word.startsWith('equipped')
+      ? 'equipped'
+      : 'counter';
+  return { ok: true, value: state, pos: r.pos };
+};
+
+/** One state of the permanent as a condition: an Aura on it, an Equipment on it, or a counter of any kind on it. */
+function stateCondition(state: SelfState, span: { start: number; end: number }): IrCondition {
+  const rule = 'condition.this-enchanted-equipped-counter';
+  if (state === 'counter') {
+    return {
+      kind: 'condition',
+      test: { kind: 'thisMatches', filter: { hasCounter: true, raw: 'a counter' }, who: 'self' },
+      span,
+      rule,
+    };
+  }
+  const subtype = state === 'enchanted' ? 'Aura' : 'Equipment';
+  return {
+    kind: 'condition',
+    test: {
+      kind: 'attachedCount',
+      attachment: { subtypes: [subtype], raw: subtype },
+      compare: { cmp: 'atLeast', value: 1 },
+    },
+    span,
+    rule,
+  };
+}
+
+/**
+ * `condition.this-enchanted-equipped-counter`: "~ is enchanted, equipped, and has a counter on it", "~ is enchanted and equipped" (CR 303.4, 301.5, 122.1: a permanent is enchanted
+ * when an Aura is attached to it, equipped when an Equipment is, and has a counter when at least one of any kind is on it; the Auras and Equipment of any controller count). Two or three
+ * of the states, each once, in the order the words give them, all of which must hold: the engine's `and` of `attachedCount` (the Auras, the Equipment) and `thisMatches` with `hasCounter`.
+ * Not read: one state alone ("~ is enchanted by exactly one Aura" is its own rule, "~ is equipped with"), a state twice, "or", another permanent ("enchanted creature is equipped") and "it".
+ */
+export const CONDITION_THIS_ENCHANTED_EQUIPPED_COUNTER = defineRule<IrCondition>({
+  id: 'condition.this-enchanted-equipped-counter',
+  family: 'condition',
+  leading: ['~'],
+  cites: [
+    'CR 303.4 (Auras)',
+    'CR 301.5 (Equipment)',
+    'CR 122.1 (Counters)',
+    'CR 611.3a (Continuous Effects)',
+  ],
+  examples: [
+    '~ is enchanted, equipped, and has a counter on it',
+    '~ is enchanted and equipped',
+    '~ is equipped and has a counter on it',
+    '~ is enchanted and has a counter on it',
+  ],
+  rejects: [
+    '~ is enchanted, equipped, and has a counter on it.',
+    '~ is enchanted',
+    '~ is enchanted by exactly one Aura',
+    '~ is enchanted and enchanted',
+    '~ is enchanted, equipped, or has a counter on it',
+    '~ is enchanted, equipped, and has a counter',
+    '~ is enchanted, equipped, and has a +1/+1 counter on it',
+    'it is enchanted and equipped',
+    'enchanted creature is equipped and has a counter on it',
+    '~ is enchanted, equipped, and',
+  ],
+  parse: (ctx, pos) => {
+    const lead = literal('~ is ')(ctx, pos);
+    if (!lead.ok) return lead;
+    const states: SelfState[] = [];
+    let at = lead.pos;
+    const first = STATE_WORDS(ctx, at);
+    if (!first.ok) return first;
+    states.push(first.value);
+    at = first.pos;
+    for (;;) {
+      const next = sequence(pattern(/(?:, and |, | and )/iu), STATE_WORDS)(ctx, at);
+      if (!next.ok) break;
+      states.push(next.value[1]);
+      at = next.pos;
+    }
+    // Two or three different states, in the order of the words ("enchanted", "equipped", "has a counter on it").
+    const order: SelfState[] = ['enchanted', 'equipped', 'counter'];
+    if (states.length < 2) return fail(ctx, pos);
+    const indexes = states.map((s) => order.indexOf(s));
+    if (indexes.some((n, i) => i > 0 && n <= (indexes[i - 1] ?? 0))) return fail(ctx, pos);
+    const span = { start: pos, end: at };
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'and', terms: states.map((s) => stateCondition(s, span)) },
+        span,
+        rule: 'condition.this-enchanted-equipped-counter',
+      },
+      pos: at,
+    };
+  },
+});
+
+export const THIS_MODIFIED_CONDITION_RULES = [CONDITION_THIS_ENCHANTED_EQUIPPED_COUNTER];

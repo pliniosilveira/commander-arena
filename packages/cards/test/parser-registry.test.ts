@@ -669,8 +669,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.permanent-owned-by-another-dies': whenever,
   'trigger.creature-dealt-damage-by-self-dies': whenever,
   'trigger.sacrifice': whenever,
+  // Ordeal of Nylea (CR 701.21a, 603.10a): "When you sacrifice this Aura".
+  'trigger.sacrifice-self': permanent((e) => `When ${e}, you gain 1 life.`),
   'trigger.or-subjects': whenever,
   'trigger.dies-or-subjects': whenever,
+  'trigger.attached-or-another': whenever,
   'trigger.self-dies-or-another': whenever,
   'trigger.enters-from-graveyard': whenever,
   'trigger.cast': whenever,
@@ -875,6 +878,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'amount.for-each-opponent': spell((e) => `Draw a card ${e}.`),
   'amount.for-each-this-way': spell((e) => `Draw a card ${e}.`),
+  // Kaima, the Fractured Calm (CR 701.15a, 608.2c): the creatures the goad before it goaded.
+  'amount.for-each-goaded-this-way': spell((e) => `Goad target creature. Draw a card ${e}.`),
   'effect.put-from-among-those-cards-onto-battlefield': spell(
     () =>
       'Exile the top four cards of your library. You may put a land card from among those cards onto the battlefield.',
@@ -2396,6 +2401,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.its-modified': permanent((e) => `Whenever ~ attacks, if ${e}, draw a card.`),
   'condition.this-monstrous': permanent((e) => `As long as ${e}, it has flying.`),
   'condition.this-renowned': permanent((e) => `As long as ${e}, it has flying.`),
+  'condition.this-enchanted-equipped-counter': permanent((e) => `As long as ${e}, it has flying.`),
   'condition.this-entered-this-turn': permanent(
     (e) => `As long as ${e}, enchanted creature has hexproof.`,
   ),

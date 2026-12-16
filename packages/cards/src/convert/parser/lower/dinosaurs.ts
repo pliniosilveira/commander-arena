@@ -495,6 +495,36 @@ export const DEAL_DIVIDED_DAMAGE: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Reveal cards from the top of your library until you reveal a creature card. Put that card onto the battlefield and attach Shifting Shadow to it, then put all other cards revealed this
+ * way on the bottom of your library in a random order." (Shifting Shadow, CR 701.20, 401.4, 401.5, 701.3, 303.4f, 113.6): the engine's `revealUntil` that puts the card found onto the
+ * battlefield (the rest go to the bottom in a random order, which touches nothing the attaching reads), then an `attach` of the permanent that gives the ability (`granter`) to the card
+ * found (`moved`). Read only in an ability a static ability gives, where `granter` is a permanent (`validateCard` refuses it elsewhere).
+ */
+export const REVEAL_UNTIL_ATTACH: Lowering<IrClause, Effects> = {
+  head: 'revealUntilAttach',
+  id: 'lower.reveal-until-attach',
+  needs: ['effect:revealUntil', 'effect:attach', 'selector:granter', 'selector:moved'],
+  lower(clause, ctx) {
+    const card = arg(clause, 'card');
+    const granter = arg(clause, 'granter');
+    if (card?.kind !== 'noun' || granter?.kind !== 'noun' || granter.det !== 'granter') {
+      return failure(clause);
+    }
+    if (ctx.owner !== 'ability' || ctx.selfGone) return failure(clause);
+    const lowered = lowerFilter({ ...card, filter: withoutZone(card.filter) });
+    if (!lowered.ok) return lowered;
+    return {
+      ok: true,
+      value: [
+        { kind: 'revealUntil', filter: lowered.value, put: 'battlefield' },
+        { kind: 'attach', object: { kind: 'granter' }, to: { kind: 'moved' } },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const DINOSAUR_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_UNTIL_EACH_OPPONENT,
   DOUBLE_PT,
@@ -503,6 +533,7 @@ export const DINOSAUR_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_UNTIL,
   REVEAL_UNTIL_VOTES,
   REVEAL_UNTIL_MAY_PUT,
+  REVEAL_UNTIL_ATTACH,
   CAST_FREE,
   DEAL_DIVIDED_DAMAGE,
 ];
