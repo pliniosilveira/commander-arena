@@ -1,17 +1,8 @@
 {
   "name": "Mindleecher",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 2,
-      "text": "Whenever ~ mutates, exile the top card of each opponent's library face down. You may look at and play those cards for as long as they remain exiled.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "effect.exile-top-of-target-library"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "c155e859"
+  "ast": "0669d6e9"
 }

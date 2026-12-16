@@ -1,17 +1,8 @@
 {
   "name": "Endless Sands",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 2,
-      "text": "{4}, {T}, Sacrifice ~: Return each creature card exiled with ~ to the battlefield under its owner's control.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "noun.all-graveyard-cards"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "8894b968"
+  "ast": "6ff76796"
 }

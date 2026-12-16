@@ -1,17 +1,8 @@
 {
   "name": "Otrimi, the Ever-Playful",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 2,
-      "text": "Whenever ~ deals combat damage to a player, return target creature card with mutate from your graveyard to your hand.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "noun.target-graveyard-card-shared-zone"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "ea373d5f"
+  "ast": "ca7e9511"
 }

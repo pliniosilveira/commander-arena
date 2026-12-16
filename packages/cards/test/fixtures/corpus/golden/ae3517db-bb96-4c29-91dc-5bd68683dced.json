@@ -1,24 +1,8 @@
 {
   "name": "Manascape Refractor",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "~ has all activated abilities of all lands on the battlefield.",
-      "reason": "unrecognised",
-      "slot": "static",
-      "closestRule": "static.conditional-suffix"
-    },
-    {
-      "face": 0,
-      "ability": 2,
-      "text": "You may spend mana as though it were mana of any color to pay the activation costs of ~'s abilities.",
-      "reason": "unrecognised",
-      "closestRule": "none"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "aeb22791"
+  "ast": "9d8fa88d"
 }
