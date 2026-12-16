@@ -35,6 +35,7 @@ import {
   permanentPhrase,
   toFilter,
   typeWords,
+  withColorPrefix,
 } from './phrases';
 
 /** A subtype as written on a card: one capitalized word ("Forest", "Aura"), CR 205.3b. */
@@ -152,7 +153,8 @@ function libraryAndOr(ctx: Parameters<Parser<IrFilter>>[0], pos: number) {
 
 /** The filter of "<what> card(s)", with the library as its zone (CR 401.1) and no owner. */
 export function libraryPhrase(plural: boolean): Parser<IrFilter> {
-  const one = libraryPhraseOne(plural);
+  // Sunforger (CR 105.1, 701.23a): "a red or white instant card": colors joined with "or" before the card words are a card of at least one of them.
+  const one = withColorPrefix(libraryPhraseOne(plural));
   if (!plural) return one;
   return (ctx, pos) => {
     const both = libraryAndOr(ctx, pos);
@@ -387,6 +389,10 @@ export const NOUN_LIBRARY_CARD = defineRule<IrNoun>({
     // Magda, Brazen Outlaw: a card type and a subtype in one choice.
     'an artifact or Dragon card',
     'a Forest or creature card',
+    // Sunforger (CR 105.1): colors joined with "or" before the card words: a card of at least one of them.
+    'a red or white instant card',
+    'a green or blue creature card',
+    'up to two red or white creature cards',
     'a Dragon, artifact, or enchantment card',
     'up to two basic land cards',
     'up to three Forest cards',
@@ -435,6 +441,9 @@ export const NOUN_LIBRARY_CARD = defineRule<IrNoun>({
     'a basic Plains or island card',
     'a basic Forest, or Island card',
     'a basic Forest or creature card',
+    'a red or red instant card',
+    'a red or instant card',
+    'a red or white green instant card',
     'an artifact or dragon card',
     'an artifact or Dragon card and a land card',
     'an artifact, or Dragon card',

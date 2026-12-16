@@ -11,6 +11,7 @@ import { getObject, getSeat } from '../state/ops';
 import type { GameState } from '../state/types';
 import { amountOf } from './amounts';
 import { controllerOf } from './control';
+import { timesKickedOf } from './kicks';
 import type { SlotMode } from './modes';
 import {
   legalTargets,
@@ -165,6 +166,24 @@ export function maxTargetCountX(
 }
 
 /**
+ * CR 702.33c, 601.2b, 601.2c (Comet Storm: "choose another target for each time this spell was kicked"): the most times the Multikicker cost can be paid, since the kicks are announced
+ * before the targets and each needs one more different target than the legal targets of its slot hold (CR 115.3). Unlimited when no slot counts the kicks.
+ */
+export function maxKicksForTargets(
+  state: GameState,
+  specs: readonly TargetSpec[],
+  ctx: SelectContext,
+): number {
+  let most = Number.MAX_SAFE_INTEGER;
+  for (const spec of specs) {
+    if (spec.countKicks === true) {
+      most = Math.min(most, Math.max(0, legalTargets(state, spec, ctx).length - 1));
+    }
+  }
+  return most;
+}
+
+/**
  * What a slot may offer, or null for "all of its legal targets": the objects (by id) after which the cost can be paid and whether a player may be chosen (a player is neither reduced
  * nor taxed by what a spell targets, so the cost with a player as the target is the cost with none, D-149).
  */
@@ -239,6 +258,19 @@ export function targetChoiceSpecs(
             : t,
         )
       : payableLegal;
+    // CR 702.33c, 601.2c (Comet Storm): one target and one more for each time the spell was kicked (the announcement offered no kicks beyond the legal targets, `maxKicksForTargets`).
+    if (spec.countKicks === true) {
+      const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+      const n = Math.min(1 + timesKickedOf(source), legal.length);
+      return {
+        specId: spec.id,
+        min: n,
+        max: n,
+        target: spec,
+        legal,
+        ...(slotMode === undefined ? {} : { mode: slotMode.mode }),
+      };
+    }
     // D-386: "X target creature cards": exactly X (the announcement offered no X larger than the legal targets, `maxTargetCountX`).
     if (spec.countX === true) {
       const n = Math.min(x, legal.length);

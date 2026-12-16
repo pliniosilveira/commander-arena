@@ -800,6 +800,11 @@ export interface ChooseCardsDecision extends DecisionBase {
    */
   readonly shareLandType?: Readonly<Record<ObjectId, readonly string[]>>;
   /**
+   * For `'search'` whose card found is cast ("... and cast that card without paying its mana cost", Sunforger, CR 608.2g, 118.9, `SearchDestination` `cast`): the card chosen is cast as the
+   * search resolves, so an agent chooses the one worth casting. Absent for every other search.
+   */
+  readonly castFound?: true;
+  /**
    * For a move "you may exile any number of cards from your graveyard with four or more card types among them" (CR 205.2a, `ChooseSelector.minCardTypes`): the cards chosen
    * together must have at least `count` different card types, given the card types of each card of `legal` (the answer is checked against them). The empty answer (`min` 0) is
    * always legal: it is the player declining. Absent for every other question.

@@ -614,6 +614,16 @@ function effectOf(
             ...(effect.types === undefined ? {} : { types: effect.types as CardType[] }),
           })
         : failure(at);
+    case 'addSupertypes': {
+      // "Enchanted creature is legendary" (On Serra's Wings, CR 205.4a, 613.1d): supertypes added to the ones the permanent an Aura or Equipment is attached to has, in layer 4.
+      const supertypes = effect.supertypes.filter((t): t is Supertype =>
+        (SUPERTYPES as readonly string[]).includes(t),
+      );
+      if (subject.kind !== 'attached' || supertypes.length !== effect.supertypes.length) {
+        return failure(at);
+      }
+      return ok({ kind: 'setTypes', subject, additive: true, supertypes });
+    }
     case 'restrictUnless': {
       // CR 508.1a, 509.1a (stage P32, D-147): the permanent's own restriction, lifted while the condition holds for its controller
       // ("another" is every permanent but this one), read where the attack or block is declared and never in a layer.
@@ -920,6 +930,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'basePt':
       return ['static:setPt'];
     case 'addTypes':
+      return ['static:setTypes'];
+    case 'addSupertypes':
       return ['static:setTypes'];
     case 'castAsThoughFlash':
       return ['static:castAsThoughFlash'];

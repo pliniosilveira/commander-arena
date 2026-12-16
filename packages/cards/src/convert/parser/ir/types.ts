@@ -306,6 +306,11 @@ export interface IrNoun extends IrNode {
    */
   readonly perOpponent?: true;
   /**
+   * "choose any target, then choose another target for each time ~ was kicked" (Comet Storm, CR 702.33c, 601.2b-c): a target noun of any target whose number is one plus the times the
+   * spell was kicked. The engine's `TargetSpec.countKicks`; only a spell's own text reads it.
+   */
+  readonly countKicks?: true;
+  /**
    * "for each opponent who has three or more poison counters as you cast ~, put up to one target creature card from that player's graveyard onto the battlefield under your control"
    * (Geth's Summons, CR 122.1, 115.1): with `perOpponent`, only the opponents with at least this many poison counters as the targets are chosen have a target.
    */
@@ -1814,6 +1819,8 @@ export type IrCost = IrNode &
     | { readonly kind: 'rollDie'; readonly sides: number }
     // "Exert ~" (issue 144, CR 701.43a): the permanent itself, as a cost
     | { readonly kind: 'exert' }
+    // "Unattach ~" (Sunforger, CR 701.3d, 118.3): the Aura or Equipment itself, as a cost
+    | { readonly kind: 'unattachThis' }
     // "Put a page counter on ~" (stage P31, CR 118.3, 122.1): counters put on the permanent itself as a cost
     | { readonly kind: 'putCounters'; readonly counter: string; readonly count: number }
     // "Return an artifact you control to its owner's hand", "Return ~ to its owner's hand" (stage P31, CR 118.3): `count` of them
@@ -1939,7 +1946,8 @@ export interface IrZoneSpec extends IrNode {
   readonly kind: 'zoneSpec';
   /** "... put one of them onto the battlefield tapped and the rest into your hand" (Boreas Charger, CR 701.23): the place that takes the cards the ones before it left, in a search for a number of cards. */
   readonly rest?: true;
-  readonly zone: 'hand' | 'battlefield' | 'graveyard' | 'library' | 'exile';
+  /** `cast` is only a place a search sends its card ("Search your library for ... and cast that card without paying its mana cost", Sunforger, CR 608.2g, 118.9): the engine's search destination `cast`. */
+  readonly zone: 'hand' | 'battlefield' | 'graveyard' | 'library' | 'exile' | 'cast';
   /**
    * The zone the card comes from when the text says it, for an ability of the card itself: "Return this card from your
    * graveyard to the battlefield" (stage P30, CR 113.6b).
@@ -3139,6 +3147,11 @@ export type IrStaticEffect =
       readonly subtypes: readonly string[];
       readonly types?: readonly string[];
     }
+  /**
+   * "Enchanted creature is legendary" (On Serra's Wings, CR 205.4a, 613.1d): the supertypes the subject has in addition to its own, in layer 4 (the engine's `setTypes` with `supertypes`).
+   * Said of the permanent an Aura or Equipment is attached to.
+   */
+  | { readonly kind: 'addSupertypes'; readonly supertypes: readonly string[] }
   /** "You may cast artifact spells as though they had flash." (stage P31, CR 601.3b, 702.8a). The subject is `you`. */
   | { readonly kind: 'castAsThoughFlash'; readonly spells: IrFilter; readonly anyPlayer?: true }
   /**

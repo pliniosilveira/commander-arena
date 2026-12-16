@@ -159,6 +159,7 @@ import { SYNTHETIC_JUMP_START_LIST } from './synthetic-jump-start';
 import { SYNTHETIC_KEYWORD_BATCH_LIST } from './synthetic-keyword-batch';
 import { SYNTHETIC_KEYWORD_LIST } from './synthetic-keywords';
 import { SYNTHETIC_KEYWORD2_LIST } from './synthetic-keywords-2';
+import { SYNTHETIC_KICK_TARGETS_LIST } from './synthetic-kick-targets';
 import { SYNTHETIC_KICKER_LIST } from './synthetic-kicker';
 import { SYNTHETIC_KORVOLD_KEYWORDS_LIST } from './synthetic-korvold-keywords';
 import { SYNTHETIC_KORVOLD_SINGLES_LIST } from './synthetic-korvold-singles';
@@ -253,6 +254,7 @@ import { SYNTHETIC_SACRIFICE_PLAYS_LIST } from './synthetic-sacrifice-plays';
 import { SYNTHETIC_SAGA_LIST } from './synthetic-sagas';
 import { SYNTHETIC_SAME_CONTROLLER_LIST } from './synthetic-same-controller';
 import { SYNTHETIC_SEARCH_LIST } from './synthetic-search';
+import { SYNTHETIC_SEARCH_CAST_LIST } from './synthetic-search-cast';
 import { SYNTHETIC_SEARCH_ZONES_LIST } from './synthetic-search-zones';
 import { SYNTHETIC_SECOND_SUN_LIST } from './synthetic-second-sun';
 import { SYNTHETIC_SECRET_PLAYER_LIST } from './synthetic-secret-player';
@@ -283,6 +285,7 @@ import { SYNTHETIC_TURN_COUNT_PLAYERS_LIST } from './synthetic-turn-count-player
 import { SYNTHETIC_TURN_UP_LIST } from './synthetic-turn-up';
 import { SYNTHETIC_TURN_UP_MORE_LIST } from './synthetic-turn-up-more';
 import { SYNTHETIC_TURNLOG_LIST } from './synthetic-turnlog';
+import { SYNTHETIC_UNATTACH_COST_LIST } from './synthetic-unattach-cost';
 import { SYNTHETIC_UNBLOCKED_LIST } from './synthetic-unblocked';
 import { SYNTHETIC_UNBOUND_I_LIST } from './synthetic-unbound-i';
 import { SYNTHETIC_UNDEAD_UNLEASHED_D_LIST } from './synthetic-undead-unleashed-d';
@@ -629,6 +632,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_FAE_DOMINION_LIST,
   ...SYNTHETIC_ROUT_LIST,
   ...SYNTHETIC_HASHATON_G10_LIST,
+  ...SYNTHETIC_KICK_TARGETS_LIST,
   ...SYNTHETIC_HASHATON_G9_LIST,
   ...SYNTHETIC_HYLDA_G1_LIST,
   ...SYNTHETIC_AVENGERS_TRIGGERS_LIST,
@@ -653,6 +657,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_ACTIVATES_ABILITY_LIST,
   ...SYNTHETIC_UNBOUND_I_LIST,
   ...SYNTHETIC_SEARCH_ZONES_LIST,
+  ...SYNTHETIC_SEARCH_CAST_LIST,
   ...SYNTHETIC_HYLDA_G3_LIST,
   ...SYNTHETIC_UNTIL_LEAVES_LIST,
   ...SYNTHETIC_DESTROY_PER_OPPONENT_LIST,
@@ -779,6 +784,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_LIFE_COST_LIST,
   ...SYNTHETIC_COPY_ABILITY_LIST,
   ...SYNTHETIC_BARD_MISC_LIST,
+  ...SYNTHETIC_UNATTACH_COST_LIST,
 ];
 
 export const SYNTHETIC_CARDS: Readonly<Record<string, CardDefinition>> = Object.fromEntries(

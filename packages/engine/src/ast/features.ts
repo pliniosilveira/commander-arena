@@ -1742,6 +1742,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'tap',
     // CR 107.6 (Order of Whiteclay): the untap symbol {Q}, "Untap this permanent".
     'untap',
+    // CR 701.3d, 118.3 (Sunforger): "Unattach this Equipment", payable only while it is attached.
+    'unattachThis',
     'mana',
     'payLife',
     'payXLife',
@@ -2221,6 +2223,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'countX',
     // Crackle with Power (CR 115.1, 601.2b-c): "each of up to X targets", any target, the X announced for the spell (`TargetSpec.countX` with `min` 0 and `what` `anyTarget`).
     'countXAnyTarget',
+    // Comet Storm (CR 702.33c, 601.2b-c): "choose any target, then choose another target for each time this spell was kicked" (`TargetSpec.countKicks`, one target plus one for each kick).
+    'countKicks',
     // Hylda group 3 (CR 115.1, 601.2c): "any number of target tapped creatures with different controllers" (`TargetSpec.differentControllers`).
     'differentControllers',
     // Waste Management (CR 115.1, 404.1): "up to two target cards from a single graveyard" (`TargetSpec.singleGraveyard`).
@@ -3084,7 +3088,15 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chosenNumber',
   ],
   // D-405: 'library' is "then shuffle and put that card on top".
-  searchDestinationKinds: ['battlefield', 'hand', 'graveyard', 'library', 'libraryNth', 'exile'],
+  searchDestinationKinds: [
+    'battlefield',
+    'hand',
+    'graveyard',
+    'library',
+    'libraryNth',
+    'exile',
+    'cast',
+  ],
   // D-121, D-124: the named alternative costs (Overload, Evoke, Dash, Spectacle, Escape).
   castAlternatives: [
     // Issue 105: energy rather than the mana cost, granted by a static ability of a permanent (`grantEnergyAlternative`).
@@ -4261,6 +4273,8 @@ export const SELECTOR_KINDS = [
   'countX',
   /** "Each of up to X targets" (Crackle with Power, CR 115.1, 601.2b-c): the engine's `TargetSpec.countX` with `min` 0 and `what` `anyTarget`, up to as many targets of any kind as the X announced. */
   'countXAnyTarget',
+  /** "Choose any target, then choose another target for each time this spell was kicked" (Comet Storm, CR 702.33c, 601.2b-c): the engine's `TargetSpec.countKicks`, one target plus one for each time the Multikicker cost was paid. */
+  'countKicks',
   /** "Any number of target tapped creatures with different controllers" (CR 115.1, 601.2c, Hylda group 3): the engine's `TargetSpec.differentControllers`. */
   'differentControllers',
   /** "Up to two target cards from a single graveyard" (CR 115.1, 404.1, Waste Management): the engine's `TargetSpec.singleGraveyard`, every target is in the graveyard of one player. */
@@ -5228,6 +5242,8 @@ export const SEARCH_DESTINATION_KINDS = [
   // CR 701.24b, 401.7: the card found stays in the library and is put Nth from the top once the rest is shuffled (`SearchDestination.position`).
   'libraryNth',
   'exile',
+  // CR 608.2g, 118.9, 701.23: "cast that card without paying its mana cost" (`SearchDestination` `cast`): the card found is cast as the search resolves.
+  'cast',
 ] as const;
 export type SearchDestinationKind = (typeof SEARCH_DESTINATION_KINDS)[number];
 
@@ -6177,6 +6193,7 @@ const COST_TABLE: KindTable<Cost['kind']> = {
   mana: true,
   tap: true,
   untap: true,
+  unattachThis: true,
   exert: true,
   payLife: true,
   payXLife: true,
