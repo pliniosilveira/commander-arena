@@ -2167,6 +2167,7 @@ describe('unmatched abilities', () => {
       'effect.restrict-that',
       'effect.restrict-combat',
       'effect.restrict-next-combat',
+      'effect.restrict-target-next-combat',
       'effect.restrict-while-controlling',
       'effect.loses-abilities',
       'effect.lead-loses-abilities',
