@@ -8718,6 +8718,8 @@ export const MAY_EFFECT_KINDS = [
   'choosePlayer',
   // Merciful Mandate (CR 724.2, 608.2d): "you may end the combat phase": a phase that was ended is something done (`performed`).
   'endCombatPhase',
+  // Capricopian (CR 508.7, 608.2d): "then you may reselect which player ~ is attacking": the question is the instruction; no "if you do" is read after it (choosing the player already attacked changes nothing).
+  'reselectAttack',
 ];
 
 /**

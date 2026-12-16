@@ -314,6 +314,34 @@ export const EFFECT_RESELECT_ATTACK = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.reselect-attack-player`: "reselect which player ~ is attacking" (Capricopian; CR 508.7, 508.7c: an effect may let a player choose again what an attacking creature attacks, here among
+ * the players it could have attacked, never a planeswalker or a battle). The creature is the permanent with the ability. Not read: "player or permanent", another creature, "target
+ * attacking creature".
+ */
+export const EFFECT_RESELECT_ATTACK_PLAYER = defineRule<Clauses>({
+  id: 'effect.reselect-attack-player',
+  family: 'effect',
+  leading: ['reselect'],
+  cites: ['CR 508.7 (Declare Attackers Step)', 'CR 508.7c (Declare Attackers Step)'],
+  examples: ['reselect which player ~ is attacking'],
+  rejects: [
+    'reselect which player or permanent ~ is attacking',
+    'reselect which player target attacking creature is attacking',
+    'reselect which player it is attacking',
+    'reselect which player ~ is blocking',
+  ],
+  parse: single(
+    'effect.reselect-attack-player',
+    sequence(
+      literal('reselect which player '),
+      family<IrNoun>('noun', { only: ['noun.self'] }),
+      literal(' is attacking'),
+    ),
+    ([, objects]) => ({ verb: 'reselectAttackPlayer', args: { objects } }),
+  ),
+});
+
 export const ARTIFACT_EFFECT_RULES = [
   EFFECT_TAP_CHOSEN,
   EFFECT_UNTAP_CHOSEN,
@@ -321,4 +349,5 @@ export const ARTIFACT_EFFECT_RULES = [
   EFFECT_TAP_THOSE,
   EFFECT_DEALS_DAMAGE_AND,
   EFFECT_RESELECT_ATTACK,
+  EFFECT_RESELECT_ATTACK_PLAYER,
 ];

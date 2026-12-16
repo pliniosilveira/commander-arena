@@ -5182,6 +5182,7 @@ function runEffect(
           kind: 'reselectAttack' as const,
           object,
           chosen: null,
+          ...(effect.playersOnly === true ? { playersOnly: true as const } : {}),
         })),
       );
     }

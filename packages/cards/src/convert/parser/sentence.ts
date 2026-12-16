@@ -1295,7 +1295,7 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
         ? optional(TRAILING_IF, null)
         : (_ctx, p) => ({ ok: true, value: null, pos: p });
     const r = sequence(
-      options.may === true ? CLAUSES_WITH_OFFER : CLAUSES,
+      options.may === true || options.may === 'afterTest' ? CLAUSES_WITH_OFFER : CLAUSES,
       trailing,
       optional(WHERE_X, null),
       unless,

@@ -1966,6 +1966,8 @@ export type Instruction =
       readonly chosen: string | null;
       /** CR 508.4: only this player and the planeswalkers they control may be chosen (an effect that names "that player or a planeswalker they control"). */
       readonly among?: SeatId;
+      /** "Reselect which player ..." (CR 508.7): only players are offered, never a planeswalker or a battle. */
+      readonly playersOnly?: true;
     }
   /**
    * "For each of those permanents, choose a different opponent. Each opponent gains control of the permanent for which they were chosen." (`assignControlToOpponents`, issue 81,

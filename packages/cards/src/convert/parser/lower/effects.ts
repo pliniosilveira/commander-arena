@@ -1715,6 +1715,25 @@ const RESELECT_ATTACK: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "You may reselect which player ~ is attacking" (Capricopian, CR 508.7): the engine's `reselectAttack` of the permanent with the ability, offering players only (CR 508.7c).
+ */
+const RESELECT_ATTACK_PLAYER: Lowering<IrClause, Effects> = {
+  head: 'reselectAttackPlayer',
+  id: 'lower.reselect-attack-player',
+  needs: ['effect:reselectAttack'],
+  lower(clause, ctx) {
+    const objects = operand(clause, 'objects');
+    if (objects?.kind !== 'noun' || objects.det !== 'self') return failure(clause);
+    if (ctx.selfGone || ctx.owner === 'spell') return failure(clause);
+    return {
+      ok: true,
+      value: [{ kind: 'reselectAttack', objects: { kind: 'this' }, playersOnly: true }],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "You may put an artifact card from your hand onto the battlefield" (stage P31, D-140, CR 400.7, 110.2a, 608.2d): the controller chooses a
  * card of the kind among the cards they own in that zone as the instruction runs (none with "you may"), the engine's `moveToZone` of a
  * `choose` selector (`optional` for "you may"); it enters under their control.
@@ -4540,6 +4559,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   TAP_CHOSEN,
   UNTAP_CHOSEN,
   RESELECT_ATTACK,
+  mayOffer(RESELECT_ATTACK_PLAYER),
   MAY_CAST,
   MAY_CAST_SPELLS,
   simple('counter'),

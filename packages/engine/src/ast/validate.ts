@@ -4082,7 +4082,9 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
       }
       // CR 602.2: "Only your opponents may activate this ability": an ability of a permanent, not a loyalty ability.
       if (a.activator !== undefined) {
-        if (a.activator !== 'opponents') issue(out, `${path}.activator`, 'activator is opponents');
+        if (a.activator !== 'opponents' && a.activator !== 'attackedPlayer') {
+          issue(out, `${path}.activator`, 'activator is opponents or attackedPlayer');
+        }
         if (a.cost?.some((c) => c?.kind === 'loyalty') === true) {
           issue(out, `${path}.activator`, 'a loyalty ability is activated by its controller only');
         }
