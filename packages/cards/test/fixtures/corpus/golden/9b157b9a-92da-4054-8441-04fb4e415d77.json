@@ -1,17 +1,8 @@
 {
   "name": "Stumpsquall Hydra",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "When ~ enters, distribute X +1/+1 counters among it and any number of commanders.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "effect.distribute-counters"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "5602ae11"
+  "ast": "63f15ab6"
 }
