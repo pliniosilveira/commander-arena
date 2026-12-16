@@ -974,6 +974,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.this-attacking': permanent(
     (e) => `Whenever you cast a spell while ${e}, you gain 1 life.`,
   ),
+  // Tromokratis (CR 506.4): "it's attacking or blocking", the condition of a static ability.
+  'condition.this-attacking-or-blocking': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   // CR 602.5b: "Activate only if ~ has a +1/+1 counter on it." is read after "if", like every condition.
   'condition.this-has-counter': permanent((e) => `{2}, {T}: Draw a card. Activate only if ${e}.`),
   // Issue 114 (Izzet Generatorium, CR 107.14, 602.5b).

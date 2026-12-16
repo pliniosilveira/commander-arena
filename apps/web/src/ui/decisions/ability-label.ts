@@ -736,6 +736,8 @@ const RESTRICTION_EFFECT: Readonly<Record<Restriction, string>> = {
   cantAttackPlayersAlreadyAttacked: "can't attack a player it has already attacked this turn",
   cantBeBlockedExceptByThreeOrMore: "can't be blocked except by three or more creatures",
   cantBeBlockedExceptBySixOrMore: "can't be blocked except by six or more creatures",
+  cantBeBlockedUnlessAllDefenderCreaturesBlock:
+    "can't be blocked unless all creatures defending player controls block it",
   cantBeBlockedByMoreThanOne: "can't be blocked by more than one creature",
   attacksEachCombat: 'attacks if able',
   attacksOpponentWithMostLife: 'attacks the opponent with the most life if able',
