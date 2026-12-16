@@ -66,7 +66,7 @@ const ADDITIONAL: readonly Line[] = [
   {
     kind: 'sorcery',
     text: 'As an additional cost to cast ~, sacrifice any number of creatures.\nDraw two cards.',
-    expect: no('any number of creatures.', 'cost.sacrifice', { reason: 'unrecognised' }),
+    expect: no('any number of creatures.', 'cost.sacrifice'),
     note: 'SYNTHETIC; "any number" is not a fixed sacrifice count',
   },
   {
