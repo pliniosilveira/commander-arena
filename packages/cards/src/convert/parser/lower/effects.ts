@@ -129,6 +129,7 @@ import { CREATURES_SHARE_KEYWORDS } from './creatures-share-keywords';
 import { DACK_LOWERINGS } from './dack';
 import { DAMAGE_BATCH_LOWERINGS } from './damage-batch';
 import { DAMAGE_COUNT_OF_PLAYER_LOWERINGS } from './damage-count-of-player';
+import { DAMAGE_MULTIPLIER_LOWERINGS } from './damage-multiplier';
 import { DAMAGE_UNPREVENTABLE_LOWERINGS } from './damage-unpreventable';
 import { DANITHA_G1B_LOWERINGS } from './danitha-g1b';
 import { DANITHA_G2_LOWERINGS } from './danitha-g2';
@@ -4994,6 +4995,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...PLAYER_CHOOSES_ATTACKER_LOWERINGS,
   ...ADDITIONAL_LAND_LOWERINGS,
   ...DAMAGE_UNPREVENTABLE_LOWERINGS,
+  ...DAMAGE_MULTIPLIER_LOWERINGS,
   ...SPELLS_CANT_BE_COUNTERED_THIS_TURN_LOWERINGS,
   ...DESTROY_COUNTERED_SOURCE_LOWERINGS,
   ...CHOOSE_ONE_OF_THEM_LOWERINGS,

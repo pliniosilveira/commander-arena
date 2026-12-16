@@ -747,6 +747,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'preventDamage',
     // CR 614.9 (Gideon's Sacrifice): "all damage that would be dealt this turn to you and permanents you control is dealt to the chosen permanent instead" (`redirectDamageTo`).
     'redirectDamageTo',
+    // CR 614.1a, 614.5 (Isengard Unleashed): "if a source you control would deal damage this turn to an opponent or a permanent an opponent controls, it deals triple that damage instead" (`multiplyDamageThisTurn`).
+    'multiplyDamageThisTurn',
     // D-120: regenerate (CR 701.19), "you may pay [cost]. If you do" (Extort) and Cascade (CR 702.85a).
     'regenerate',
     'mayPay',
@@ -5750,6 +5752,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   becomeCopy: true,
   preventDamage: true,
   redirectDamageTo: true,
+  multiplyDamageThisTurn: true,
   regenerate: true,
   mayPay: true,
   cascade: true,
