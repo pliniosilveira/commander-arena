@@ -1173,6 +1173,7 @@ describe('unmatched abilities', () => {
       'effect.each-other-token-becomes-copy',
       'effect.becomes-copy-except-keyword',
       'effect.copy-each-of-those-creatures',
+      'effect.copy-each-you-control-it',
       'effect.retarget-then-copy-spell',
       'effect.become-copy-keeping-this-ability',
       'effect.become-copy-it-keeping-this-ability',

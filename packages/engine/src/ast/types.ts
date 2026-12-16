@@ -5639,6 +5639,11 @@ export type Effect =
       readonly lessGeneric?: Amount;
       readonly grants?: 'storm' | 'cascade' | 'undaunted';
       /**
+       * "The next spell you cast this turn has affinity for artifacts" (Saheeli, the Gifted, CR 702.41a, 601.2f): the spell `spells` describes costs {1} less for each permanent `affinity`
+       * matches that its caster controls, counted as the cost is determined (so it is fixed before the cost is paid); it reduces generic mana only. Used up by the cast that matches.
+       */
+      readonly affinity?: ObjectFilter;
+      /**
        * "The next spell of the chosen type you cast this turn can be cast as though it had flash" (Progenitor's Icon, CR 601.3b, 702.8a): the spell `spells` describes may be cast at
        * the timing of an instant (it gets no flash keyword). `chosenType` in `spells` reads the choice of the source as this resolves (CR 607.2d); the cast that matches uses it up.
        */

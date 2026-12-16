@@ -838,6 +838,11 @@ export const EFFECT_FOR_EACH_CREATE = defineRule<Clauses>({
       /for each [a-z]+ target (?:player|opponent) controls, create a token that['’]s a copy of that [a-z]+(?:\.|$)/iu,
     )(ctx, pos);
     if (plain.ok) return fail(ctx, pos);
+    // Saheeli, the Gifted: "for each artifact you control, create a token that's a copy of it" is `effect.copy-each-you-control-it`'s: "it" is the permanent gone through.
+    const itself = pattern(
+      /for each [a-z]+ you control, create a token that['’]s a copy of it(?:\.|$)/iu,
+    )(ctx, pos);
+    if (itself.ok) return fail(ctx, pos);
     const r = sequence(
       // Quiet: "For each 1 damage prevented this way, create ..." stops where the older rules stop (at "For each").
       quiet(family<IrAmount>('amount', { only: FOR_EACH_AMOUNTS })),
