@@ -245,6 +245,7 @@ import { LOOK_PUT_BACK_LOWERINGS } from './look-put-back';
 import { LOREHOLD_G1_LOWERINGS } from './lorehold-g1';
 import { LOREHOLD_G2_LOWERINGS } from './lorehold-g2';
 import { MAESTROS_G3_LOWERINGS } from './maestros-g3';
+import { MANA_THAT_PLAYER_LOWERINGS } from './mana-that-player';
 import { MANIFEST_COUNTERS_LOWERINGS } from './manifest-counters';
 import { MANIFEST_DREAD_LOWERINGS } from './manifest-dread';
 import { MARDU_SURGE_LOWERINGS } from './mardu-surge';
@@ -4674,6 +4675,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...BECOME_COPY_GRAVEYARD_LOWERINGS,
   ...HASHATON_G5_LOWERINGS,
   ...HOFRI_LOWERINGS,
+  ...MANA_THAT_PLAYER_LOWERINGS,
   ...EXPAND_SPHERE_LOWERINGS,
   ...CASE_LOWERINGS,
   ...ENDURING_LOWERINGS,
