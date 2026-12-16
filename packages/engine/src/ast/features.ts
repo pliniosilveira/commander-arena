@@ -2021,6 +2021,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'searchAnyNumber',
     // "If an opponent controls more lands than you, you may put that card onto the battlefield tapped. If you don't, put it into your hand" after a search (CR 608.2d; `search.mayPut`).
     'searchMayPut',
+    // "Put it into your hand or graveyard" after a search (CR 608.2d, 701.23; `search.handOrGraveyard`, Dina's Guidance).
+    'searchHandOrGraveyard',
     // "If an opponent controls more lands than you, put it onto the battlefield tapped. Otherwise, put it into your hand" after a search (CR 608.2c; `search.mayPut.mandatory`).
     'searchMandatoryPut',
     // "Search your library for a Forest card, put it onto the battlefield tapped under target player's control" (CR 110.2a, 701.23; `search.controlledBy`).
@@ -4066,6 +4068,8 @@ export const SELECTOR_KINDS = [
   'searchAnyNumber',
   /** "If an opponent controls more lands than you, you may put that card onto the battlefield tapped. If you don't, put it into your hand" (CR 608.2d): the engine's `search.mayPut`. */
   'searchMayPut',
+  /** "Put it into your hand or graveyard" (CR 608.2d, 701.23): the engine's `search.handOrGraveyard`. */
+  'searchHandOrGraveyard',
   /** "If an opponent controls more lands than you, put it onto the battlefield tapped. Otherwise, put it into your hand" (CR 608.2c): the engine's `search.mayPut.mandatory`. */
   'searchMandatoryPut',
   /** "Put it onto the battlefield tapped under target player's control" after a search (CR 110.2a, Yavimaya Dryad): the engine's `search.controlledBy`. */

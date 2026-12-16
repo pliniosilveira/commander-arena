@@ -41,7 +41,6 @@ describe('"The monarch controls enchanted creature." (CR 613.1b, 725.1)', () => 
     ['The monarch controls enchanted creature and draws a card.', ' and draws a card.'],
     ['The monarch controls enchanted creatures.', 'The monarch controls enchanted creatures.'],
     ['The monarch controls equipped creature.', 'The monarch controls equipped creature.'],
-    ['You control enchanted creature.', 'You control enchanted creature.'],
   ])('is dropped, never half read (SYNTHETIC): %s', (text) => {
     expect(
       read(`Enchant creature\n${text}`, 'enchantment', ['Aura']).abilities.filter(

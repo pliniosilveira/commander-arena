@@ -1410,8 +1410,10 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       }
       break;
     case 'controlAttached':
-      // CR 613.1b, 725.1: the permanent this one is attached to is controlled by the monarch.
-      if (s.by !== 'monarch') issue(out, `${path}.by`, 'controlAttached is by the monarch');
+      // CR 613.1b, 725.1: the permanent this one is attached to is controlled by the monarch, or by the controller of this one.
+      if (s.by !== 'monarch' && s.by !== 'controller') {
+        issue(out, `${path}.by`, 'controlAttached is by the monarch or the controller');
+      }
       break;
     case 'goaded':
       // CR 701.15 (issue 201): the subject is goaded by the controller of the permanent with the ability.

@@ -42,7 +42,7 @@ test('a four-player game starts on the table board and the AIs play in turn', as
  */
 test('a duel on the table board draws both mats across the whole view', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
-  await page.goto('/?autostart=white-knights,swamp-forest&seed=3&board=table');
+  await page.goto('/?autostart=white-knights,swamp-forest&seed=3');
   await expect(page.getByText('Your opening hand')).toBeVisible({ timeout: 30_000 });
   await page.getByRole('button', { name: 'Keep', exact: true }).click();
   await expect(page.locator('.u-mat')).toHaveCount(2);

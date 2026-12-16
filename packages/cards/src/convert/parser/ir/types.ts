@@ -1962,6 +1962,8 @@ export interface IrZoneSpec extends IrNode {
   readonly kind: 'zoneSpec';
   /** "... put one of them onto the battlefield tapped and the rest into your hand" (Boreas Charger, CR 701.23): the place that takes the cards the ones before it left, in a search for a number of cards. */
   readonly rest?: true;
+  /** "... put it into your hand or graveyard" (Dina's Guidance, CR 701.23, 608.2d): `zone` is `hand`, and the searching player may send the card found to the graveyard instead. */
+  readonly orGraveyard?: true;
   /** `cast` is only a place a search sends its card ("Search your library for ... and cast that card without paying its mana cost", Sunforger, CR 608.2g, 118.9): the engine's search destination `cast`. */
   readonly zone: 'hand' | 'battlefield' | 'graveyard' | 'library' | 'exile' | 'cast';
   /**
@@ -2930,6 +2932,8 @@ export type IrStaticEffect =
   | { readonly kind: 'cantAttackYou'; readonly playersOnly?: true }
   // Fealty to the Realm (CR 613.1b, 725.1): "The monarch controls enchanted creature.": the engine's `controlAttached` by the monarch.
   | { readonly kind: 'controlByMonarch' }
+  // Control Magic (CR 613.1b, 303.4e): "You control enchanted creature.": the engine's `controlAttached` by the controller of the Aura.
+  | { readonly kind: 'controlByYou' }
   | { readonly kind: 'noMaxHandSize' }
   /** "Your maximum hand size is twenty." (Twenty-Toed Toad, CR 402.2, 613.11): the engine's `maximumHandSize` of the controller. */
   | { readonly kind: 'maxHandSize'; readonly size: number }

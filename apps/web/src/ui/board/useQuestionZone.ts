@@ -1,5 +1,5 @@
 /**
- * The Zone Picker of a pending question, for every board (the 1v1 `Board` and the `TableBoard`): a
+ * The Zone Picker of a pending question, (`TableBoard`): a
  * question whose cards are in a library, a graveyard or exile opens its picker by itself and closes
  * it when the question is answered; the player can close it to look at the board and open it again
  * with the button of the decision layer, which holds Confirm back while it is closed

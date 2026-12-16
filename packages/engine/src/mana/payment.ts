@@ -20,13 +20,15 @@
  *   5. fewest Improvise artifacts and Delve cards used (they exist only as extra sources, `abilityIndex < 0`, in
  *      the artifact tier: real mana sources come first; a Convoke creature stays an ordinary creature-tier source),
  *   6. fewest creature-tier sources tapped (a creature is kept for combat),
- *   7. least produced mana left over (waste from multi-mana outcomes),
- *   8. least flexibility lost (issue 18): the number of colors the tapped sources could have made, so a
+ *   7. fewest sources tapped for free (no mana in their cost): a Signet that turns one land's mana into two is used
+ *      when it saves a tap, so it is not left untapped with every land spent and no mana to start it,
+ *   8. least produced mana left over (waste from multi-mana outcomes),
+ *   9. least flexibility lost (issue 18): the number of colors the tapped sources could have made, so a
  *      colorless land or rock (Sol Ring, Wastes) is tapped before a colored land, a basic before a land that
  *      makes two colors, and any-color mana last,
- *   9. fewest artifact-tier, then land-tier sources tapped (a land before a rock of the same flexibility),
- *  10. fewest unrestricted pool mana spent (restricted pool mana is spent first),
- *  11. determinism: among exact ties the earliest object id, then ability index, then outcome.
+ *  10. fewest artifact-tier, then land-tier sources tapped (a land before a rock of the same flexibility),
+ *  11. fewest unrestricted pool mana spent (restricted pool mana is spent first),
+ *  12. determinism: among exact ties the earliest object id, then ability index, then outcome.
  * Pool mana is free in every tier component, so it is spent before any source is tapped.
  * A source object is never tapped twice, even if it has several mana abilities (all of them
  * need the permanent untapped), so abilities of one object are alternatives to each other.
@@ -101,12 +103,13 @@ const C_RESERVE = 2;
 const C_EXTRA = 3;
 const C_PAYOPT = 4;
 const C_CREATURE = 5;
-const C_WASTE = 6;
-const C_FLEX = 7;
-const C_ARTIFACT = 8;
-const C_LAND = 9;
-const C_POOL = 10;
-const COMPONENTS = 11;
+const C_FREE = 6;
+const C_WASTE = 7;
+const C_FLEX = 8;
+const C_ARTIFACT = 9;
+const C_LAND = 10;
+const C_POOL = 11;
+const COMPONENTS = 12;
 
 const TIER_COMPONENT: Record<PaymentSource['tier'], number> = {
   sacrifice: C_SACRIFICE,
@@ -404,6 +407,7 @@ function buildItems(
         vec[TIER_COMPONENT[source.tier]] = 1;
         vec[C_RESERVE] = reserveColors.size;
         vec[C_FLEX] = flexColors.size;
+        vec[C_FREE] = mandatory ? 0 : 1;
         vec[C_PAYOPT] = source.abilityIndex < 0 && source.tier === 'artifact' ? 1 : 0;
         vec[C_EXTRA] =
           source.weighExtraByLife === true

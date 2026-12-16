@@ -7,8 +7,8 @@ import type { GameView } from '@commander-arena/engine';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test, vi } from 'vitest';
-import { Board } from '../src/ui/board/Board';
 import { PreviewPanel } from '../src/ui/board/PreviewPanel';
+import { TableBoard } from '../src/ui/board/TableBoard';
 import { DecisionLayer } from '../src/ui/decisions/DecisionLayer';
 import { StoreProvider } from '../src/ui/store-context';
 import { chooseAction } from './bot';
@@ -92,7 +92,7 @@ test('a chosen type shows as a chip on the tile and as a row of the preview', as
   const banner = view.battlefield.find((o) => o.name === 'SYNTHETIC Rally Banner');
   if (banner === undefined) throw new Error('no banner');
   expect(banner.chosen).toEqual({ creatureType: 'Goblin' });
-  const board = render(store, <Board />);
+  const board = render(store, <TableBoard />);
   expect(board).toContain('title="Chosen type: Goblin"');
   expect(board).toMatch(/board-flag-chosen[^>]*>Goblin</);
   store.getState().hover(banner.id);
@@ -108,7 +108,7 @@ test('a chosen color shows by name', async () => {
   const view = await untilOnBattlefield(store, 'SYNTHETIC Hue Banner');
   const banner = view.battlefield.find((o) => o.name === 'SYNTHETIC Hue Banner');
   if (banner === undefined) throw new Error('no banner');
-  expect(render(store, <Board />)).toContain('title="Chosen color: Blue"');
+  expect(render(store, <TableBoard />)).toContain('title="Chosen color: Blue"');
   store.getState().hover(banner.id);
   const preview = render(store, <PreviewPanel />);
   expect(preview).toContain('<dt>Chosen color</dt>');

@@ -25,24 +25,33 @@ export function Side({
 }) {
   const commander = deck?.commander || fallbackCommander;
   const colors = deck?.colors ?? fallbackColors;
+  // Partners: every commander of the list is drawn, not only the first.
+  const commanders = deck?.commanders ?? (commander === '' ? [] : [commander]);
   return (
     <div className="dec-versus-side" data-versus-side={who}>
-      {commander !== '' && (
-        // No search for a special commander printing here: the deck's own printing (the one chosen for it, or its list's) is drawn.
-        <Art
-          name={commander}
-          isToken={false}
-          owner={seat}
-          version="normal"
-          className="dec-versus-card"
-        />
+      {commanders.length > 0 && (
+        <span className="dec-versus-cards">
+          {commanders.map((name) => (
+            // No search for a special commander printing here: the deck's own printing (the one chosen for it, or its list's) is drawn.
+            <Art
+              key={name}
+              name={name}
+              isToken={false}
+              owner={seat}
+              version="normal"
+              className="dec-versus-card"
+            />
+          ))}
+        </span>
       )}
       <span className="dec-versus-text">
         <span className="dec-versus-who">{label}</span>
         <span className="dec-versus-name">{deck?.name ?? commander}</span>
         {deck !== undefined && (
           <span className="dec-versus-commander">
-            {commander === '' ? 'No commander' : `Commander: ${commander}`}
+            {commanders.length === 0
+              ? 'No commander'
+              : `${commanders.length > 1 ? 'Commanders' : 'Commander'}: ${commanders.join(' & ')}`}
           </span>
         )}
       </span>

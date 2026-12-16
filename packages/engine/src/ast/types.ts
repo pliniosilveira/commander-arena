@@ -9046,6 +9046,12 @@ export type Effect =
         readonly mandatory?: true;
       };
       /**
+       * "Search your library for a creature card, reveal it, put it into your hand or graveyard, then shuffle" (CR 701.23, 608.2d; Dina's Guidance): the searching player chooses, once the
+       * card is found and revealed, whether it goes into their hand or their graveyard (asked as a `confirmOptional` of purpose `searchPut`, `putZone` `graveyard`: accepting is the graveyard). One
+       * card (`max` 1), the one destination `hand` (the choice replaces it), no `mayPut`, `sharedLandType`, `zones`, `maxAmount`, `totalManaValue`, `anyNumber` or `byController`.
+       */
+      readonly handOrGraveyard?: true;
+      /**
        * "Choose a land you control. Then search your library for up to two basic land cards which have the same name as the chosen land" (Canoptek Wraith, CR 201.2, 701.23, 608.2c): the
        * cards found have the same name as the object this reference names (as it is or as it last was), read as the search begins; `filter` is the rest of the description. A
        * reference that names nothing, or a card with another name, finds nothing.
@@ -14264,8 +14270,10 @@ export type StaticEffect =
    * (`rules/control.ts`, `controllerOf`) with the timestamp of the permanent with the ability, which an Aura gets as it becomes attached (CR 613.7e) and a new monarch does not change.
    * While there is no monarch it does nothing (the permanent stays with the controller the other layer 2 effects leave it). It ends when the permanent with the ability leaves the
    * battlefield, stops being attached or loses its abilities (CR 611.3a, 613.1f).
+   * `by: 'controller'` ("You control enchanted creature.", Control Magic, CR 613.1b, 303.4e): the controller of the permanent with the ability controls the permanent it is attached
+   * to, the same way, as the controller of the permanent with the ability is as the other effects of layer 2 leave it (this ability of another such permanent is not read for it).
    */
-  | { readonly kind: 'controlAttached'; readonly by: 'monarch' }
+  | { readonly kind: 'controlAttached'; readonly by: 'monarch' | 'controller' }
   /**
    * "Rhonas can't attack or block unless you control another creature with power 4 or greater" (D-145, CR 508.1a, 509.1a, 113.6): the
    * permanent has the restrictions `restrictions` (`cantAttack`, `cantBlock`) except while `unless` holds. `unless` is a full condition, read

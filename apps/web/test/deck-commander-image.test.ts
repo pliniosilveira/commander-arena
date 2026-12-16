@@ -35,6 +35,22 @@ test('a saved deck gets the art and colors of its commander from the looked-up c
   expect(deckChoices([], [], saved)[0]?.colors).toBeUndefined();
 });
 
+test('a saved deck with partners lists both commanders and the union of their colors', () => {
+  // SYNTHETIC: two partner commanders, one black and one white-blue.
+  const saved = [{ id: 's2', name: 'Pair', text: 'Commander\n1 Alpha\n1 Beta\n', savedAt: '' }];
+  const alpha = { image: 'https://x/a.jpg', colors: ['B'] };
+  const beta = { image: 'https://x/b.jpg', colors: ['U', 'W'] };
+  const both = new Map([
+    ['Alpha', alpha],
+    ['Beta', beta],
+  ]);
+  const [choice] = deckChoices([], [], saved, both);
+  expect(choice?.commanders).toEqual(['Alpha', 'Beta']);
+  expect(choice?.colors).toEqual(['W', 'U', 'B']);
+  // Until the second commander is known the colors stay unknown, not just the first one's.
+  expect(deckChoices([], [], saved, new Map([['Alpha', alpha]]))[0]?.colors).toBeUndefined();
+});
+
 test('a deck cell draws its commander from the printing links stored with the deck at once, with no default picture first', async () => {
   // SYNTHETIC: a precon whose list names a printing of its commander, and the links stored for it.
   const { createElement } = await import('react');

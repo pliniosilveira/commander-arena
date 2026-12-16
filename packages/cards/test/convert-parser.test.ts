@@ -2804,6 +2804,7 @@ describe('unmatched abilities', () => {
       'static.linked-exile',
       'static.attached-unless-monarch',
       'static.monarch-controls-attached',
+      'static.you-control-attached',
       'static.top-card-abilities',
       'static.linked-exile-abilities',
       'static.self-linked-exile-abilities',

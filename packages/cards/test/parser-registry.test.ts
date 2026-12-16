@@ -358,6 +358,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.attached': asIs,
   'static.attached-keywords-if': asIs,
   'static.monarch-controls-attached': asIs,
+  'static.you-control-attached': asIs,
   'static.group-then-conditional-also': asIs,
   'static.attached-then-conditional-more': asIs,
   'static.group-also-conditional-suffix': asIs,

@@ -9,8 +9,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test, vi } from 'vitest';
 import { GameHost } from '../src/game/host';
 import { createAppStore } from '../src/store';
-import { Board } from '../src/ui/board/Board';
 import { PreviewPanel } from '../src/ui/board/PreviewPanel';
+import { TableBoard } from '../src/ui/board/TableBoard';
 import { ZoneViewer } from '../src/ui/board/ZoneViewer';
 import { StoreProvider } from '../src/ui/store-context';
 import { landBot, OPPONENT, priority } from './alt-costs-decks';
@@ -55,7 +55,7 @@ describe('a face-down foretold card of the opponent', () => {
     );
     const view = store.getState().snapshot?.view;
     if (view === undefined) throw new Error('no view');
-    const html = render(store, <Board />);
+    const html = render(store, <TableBoard />);
     // No chip above the hand for a hidden face-down card: the exile pile and viewer carry it.
     expect(html).not.toContain('board-exile-chip');
     expect(html).not.toContain('Suspended and foretold cards in exile');
@@ -94,7 +94,7 @@ describe("the viewer's own foretold and suspended cards", () => {
     await session.act({ kind: 'payAuto' });
     const view = session.snapshot().view;
     expect(view.exile.some((o) => o.foretold === true)).toBe(true);
-    const html = render(store, <Board />);
+    const html = render(store, <TableBoard />);
     expect(html).toContain('SYNTHETIC Foretell Giant');
     expect(html).toContain('Foretold');
     const viewer = render(
@@ -118,7 +118,7 @@ describe("the viewer's own foretold and suspended cards", () => {
     await session.act(suspend);
     await session.act({ kind: 'payAuto' });
     const after = session.snapshot().view;
-    const html = render(store, <Board />);
+    const html = render(store, <TableBoard />);
     expect(html).toContain('time 3');
     expect(html).toContain('SYNTHETIC Suspend Bear');
     const viewer = render(

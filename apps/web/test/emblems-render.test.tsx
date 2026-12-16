@@ -11,11 +11,11 @@ import { describe, expect, test } from 'vitest';
 import { MONARCH_ID, MONARCH_TEXT, ringId, ringText } from '../src/game/designations';
 import { GameHost } from '../src/game/host';
 import { createAppStore } from '../src/store';
-import { Board } from '../src/ui/board/Board';
 import { emblemCards } from '../src/ui/board/emblems';
 import { PreviewPanel } from '../src/ui/board/PreviewPanel';
 import type { PlayerCard } from '../src/ui/board/player-cards';
 import { playerCardGroups } from '../src/ui/board/player-cards';
+import { TableBoard } from '../src/ui/board/TableBoard';
 import { StoreProvider } from '../src/ui/store-context';
 
 type Store = ReturnType<typeof createAppStore>;
@@ -96,7 +96,7 @@ describe('the emblem strip', () => {
   test('without a monarch, a Ring or an emblem, no strip is drawn', async () => {
     const store = await started();
     give(store, {});
-    const html = render(store, <Board />);
+    const html = render(store, <TableBoard />);
     expect(html).not.toContain('board-pcards');
     expect(html).not.toContain('data-emblem-kind');
     // The rows are still all there.
@@ -106,7 +106,7 @@ describe('the emblem strip', () => {
   test('the monarch is a small card in the strip of its player, with the text of CR 725.2', async () => {
     const store = await started();
     give(store, { monarch: 0 });
-    const html = render(store, <Board />);
+    const html = render(store, <TableBoard />);
     expect(count(html, 'data-emblem-kind="monarch"')).toBe(1);
     expect(html).toContain('data-player-cards="0"');
     expect(html).not.toContain('data-player-cards="1"');
@@ -127,7 +127,7 @@ describe('the emblem strip', () => {
         0: ['Creatures you control get +1/+1.', "Spells you control can't be countered."],
       },
     });
-    const html = render(store, <Board />);
+    const html = render(store, <TableBoard />);
     expect(count(html, 'data-emblem-kind="emblem"')).toBe(2);
     expect(html).toContain('Creatures you control get +1/+1.');
     expect(html).toContain('can&#x27;t be countered.');
@@ -142,7 +142,7 @@ describe('the emblem strip', () => {
       emblems: { 1: ['Creatures you control get +1/+1.'] },
       ring: { 1: 2 },
     });
-    const html = render(store, <Board />);
+    const html = render(store, <TableBoard />);
     expect(html).toContain('data-player-cards="1"');
     expect(html).not.toContain('data-player-cards="0"');
     expect(html).toContain('aria-label="Opponent&#x27;s player cards"');
@@ -156,7 +156,7 @@ describe('the emblem strip', () => {
   test('both players have their cards, each in their own strip', async () => {
     const store = await started();
     give(store, { monarch: 0, emblems: { 1: ['Creatures you control get +1/+1.'] } });
-    const html = render(store, <Board />);
+    const html = render(store, <TableBoard />);
     const mine = html.indexOf('data-mat-seat="0"');
     const theirs = html.indexOf('data-mat-seat="1"');
     expect(mine).toBeGreaterThan(-1);
@@ -218,14 +218,14 @@ describe('the cards of the strip as data', () => {
   test('the Ring card says how many times it has tempted its player', async () => {
     const store = await started();
     give(store, { ring: { 0: 3 } });
-    const html = render(store, <Board />);
+    const html = render(store, <TableBoard />);
     expect(html).toContain('data-ring-tempted="3"');
   });
 
   test('no marker label is left by the life total', async () => {
     const store = await started();
     give(store, { monarch: 0, ring: { 0: 2 } });
-    const html = render(store, <Board />);
+    const html = render(store, <TableBoard />);
     for (const flag of [
       'board-flag-monarch',
       'board-flag-initiative',
