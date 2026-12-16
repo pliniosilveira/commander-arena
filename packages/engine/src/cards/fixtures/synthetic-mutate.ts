@@ -188,4 +188,25 @@ export const SYNTHETIC_MUTATE_LIST: readonly CardDefinition[] = [
       },
     ],
   }),
+  // "Return target creature card with mutate from your graveyard to your hand." (`ObjectFilter.hasMutate`, CR 702.140a: the card lists a mutate cost, read in the graveyard.)
+  singleFace({
+    name: 'SYNTHETIC Mutate Recall',
+    manaCost: ['B'],
+    types: ['sorcery'],
+    colors: ['B'],
+    colorIdentity: ['B'],
+    oracleText: 'Return target creature card with mutate from your graveyard to your hand.',
+    spell: {
+      targets: [
+        {
+          id: 't1',
+          what: {
+            kind: 'object',
+            filter: { zone: 'graveyard', controller: 'you', types: ['creature'], hasMutate: true },
+          },
+        },
+      ],
+      effect: { kind: 'moveToZone', objects: { kind: 'target', id: 't1' }, to: 'hand' },
+    },
+  }),
 ];

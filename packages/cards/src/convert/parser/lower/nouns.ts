@@ -140,6 +140,8 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   // Niko Defies Destiny: "foretold card you own in exile" and "card with foretell", the engine's `ObjectFilter.foretold` and `hasForetell`.
   'selector:foretold',
   'selector:hasForetell',
+  // Enhanced Evolution deck (Otrimi, the Ever-Playful): "creature card with mutate", the engine's `ObjectFilter.hasMutate`.
+  'selector:hasMutate',
   // Midnight Hunt Commander deck (Moonsilver Key): "an artifact card with a mana ability", the engine's `ObjectFilter.hasManaAbility`.
   'selector:hasManaAbility',
   'selector:triggerPlayer',
@@ -417,6 +419,8 @@ function lowerFilterAt(
   // CR 702.143c-d, 702.143a (Niko Defies Destiny): "foretold card", "card with foretell".
   if (filter.foretold === true) parts.push('selector:foretold');
   if (filter.hasForetell === true) parts.push('selector:hasForetell');
+  // CR 702.140a (Otrimi, the Ever-Playful): "creature card with mutate".
+  if (filter.hasMutate === true) parts.push('selector:hasMutate');
   // CR 605.1 (Moonsilver Key): "with a mana ability".
   if (filter.hasManaAbility === true) parts.push('selector:hasManaAbility');
   // D-139 (stage P31): "attacking creatures" (CR 508.1k), a number of colors (CR 105.2).
@@ -928,6 +932,7 @@ function lowerFilterAt(
     ...(filter.hasManaAbility === true ? { hasManaAbility: true as const } : {}),
     ...(filter.foretold === true ? { foretold: true as const } : {}),
     ...(filter.hasForetell === true ? { hasForetell: true as const } : {}),
+    ...(filter.hasMutate === true ? { hasMutate: true as const } : {}),
     // "another creature": not the source itself (CR 109.1); the noun says it, not the filter.
     ...(noun.other && !inner ? { other: true } : {}),
     // A member of an `anyOf` may leave the source out on its own ("... and other Zombies you control", stage P29).

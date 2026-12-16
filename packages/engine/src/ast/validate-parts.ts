@@ -687,6 +687,9 @@ export function checkFilter(
   if (f.hasForetell !== undefined && f.hasForetell !== true) {
     issue(out, `${path}.hasForetell`, 'hasForetell must be true when present');
   }
+  if (f.hasMutate !== undefined && f.hasMutate !== true) {
+    issue(out, `${path}.hasMutate`, 'hasMutate must be true when present');
+  }
   if (f.firstManaSpentFromSubtypeThisTurn === true && f.manaSpentFromSubtype === undefined) {
     issue(
       out,

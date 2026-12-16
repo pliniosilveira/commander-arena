@@ -1460,6 +1460,11 @@ export interface ObjectFilter {
    */
   readonly hasForetell?: true;
   /**
+   * "Return target creature card with mutate from your graveyard to your hand" (Otrimi, the Ever-Playful, CR 702.140a): the card has mutate: one of its faces lists a mutate cost
+   * (`CardFace.alternativeCosts`). Read from the card itself, so it also reads a card in a graveyard, where it has no permanent to have a keyword. `true` only.
+   */
+  readonly hasMutate?: true;
+  /**
    * "The first spell you cast each turn that mana from a Treasure was spent to cast" (Rain of Riches, CR 601.2i): no other spell its caster cast this turn, before it, had mana spent on
    * it that a source of the subtype `manaSpentFromSubtype` made (`TurnLog.castSpells`; a copy is not cast, CR 707.10). Needs `manaSpentFromSubtype`. Read as `firstXSpellThisTurn` is.
    */
