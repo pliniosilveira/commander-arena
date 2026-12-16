@@ -1380,6 +1380,10 @@ function prepare(
     ...(costs.value.some((c) => c.kind === 'sacrifice' && c.alongside !== undefined)
       ? (['ability:sacrificeEach'] as const)
       : []),
+    // CR 201.2, 701.21a (Transmutation Font): "Sacrifice three artifact tokens with different names".
+    ...(costs.value.some((c) => c.kind === 'sacrifice' && c.differentNames === true)
+      ? (['ability:sacrificeDifferentNames'] as const)
+      : []),
   ]);
   if (blocked !== null) return blocked;
   // D-625: a cost that taps permanents may come with a mana cost and {T} (the permanents are chosen before the mana is paid); the engine still
@@ -1851,4 +1855,5 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'ability:energyCostX',
   'ability:sacrificeOneOrMore',
   'ability:sacrificeEach',
+  'ability:sacrificeDifferentNames',
 ];

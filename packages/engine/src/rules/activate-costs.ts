@@ -107,6 +107,8 @@ export interface CostBreakdown {
   readonly sacrificeAny: boolean;
   /** "Sacrifice a Swamp and a Forest" (CR 701.21a): the filters of the other parts of the sacrifice, each paid by a different permanent from `sacrifice` and from each other; empty for one part. */
   readonly sacrificeAlongside: readonly ObjectFilter[];
+  /** "Sacrifice three artifact tokens with different names" (Transmutation Font, CR 201.2): no two of the `sacrificeCount` permanents chosen share a name. */
+  readonly sacrificeDifferentNames: boolean;
   /** The permanents to return to their owners' hands (D-139): the source itself, or a choice among a filter's matches; null for none. */
   readonly bounce: 'this' | ObjectFilter | null;
   /** How many of them; 1 for the source and for an ordinary cost. */
@@ -171,6 +173,7 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
   let sacrificeCount = 1;
   let sacrificeAny = false;
   let sacrificeAlongside: readonly ObjectFilter[] = [];
+  let sacrificeDifferentNames = false;
   let sacrifices = 0;
   let bounce: CostBreakdown['bounce'] = null;
   let bounceCount = 1;
@@ -313,6 +316,7 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
         // D-583 (CR 602.2b, 701.21a): "Sacrifice one or more artifacts": at least one, chosen as the cost is paid.
         sacrificeAny = cost.anyNumber === true && cost.atLeastOne === true;
         sacrificeAlongside = cost.alongside ?? [];
+        sacrificeDifferentNames = cost.differentNames === true;
         break;
       case 'exileFromGraveyard':
         exileCardsCosts += 1;
@@ -438,6 +442,7 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
     sacrificeCount,
     sacrificeAny,
     sacrificeAlongside,
+    sacrificeDifferentNames,
     bounce,
     bounceCount,
     bounceToLibraryBottom,
@@ -453,6 +458,16 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
     removeAmong,
     rollDie,
   };
+}
+
+/** The name of each of the permanents, as the engine derives it now (CR 201.2: "with different names" compares what the permanents are called now). */
+export function namesOf(state: GameState, ids: readonly ObjectId[]): Record<ObjectId, string> {
+  const names: Record<ObjectId, string> = {};
+  for (const id of ids) {
+    const obj = state.objects[id];
+    if (obj !== undefined) names[id] = derive(state, obj).name;
+  }
+  return names;
 }
 
 /** The permanents that can pay each part of a sacrifice cost of several parts, the first part first. */
@@ -838,10 +853,18 @@ export function costRefusal(
     }
   } else if (parts.sacrifice !== null && parts.sacrificeCount > 0) {
     // CR 701.21a: permanents you control that match. `other` leaves the source out. (X = 0 of "Sacrifice X creatures" asks for none, D-488.)
-    const found = sacrificeCandidates(paid, seat, source.id, parts.sacrifice).length;
+    const candidates = sacrificeCandidates(paid, seat, source.id, parts.sacrifice);
+    const found = candidates.length;
     if (found === 0) return 'you have nothing to sacrifice';
     if (found < parts.sacrificeCount) {
       return `you control fewer than ${parts.sacrificeCount} permanents to sacrifice`;
+    }
+    // CR 201.2 (Transmutation Font): "with different names" needs that many different names among the permanents that match.
+    if (
+      parts.sacrificeDifferentNames &&
+      new Set(Object.values(namesOf(paid, candidates))).size < parts.sacrificeCount
+    ) {
+      return `you control fewer than ${parts.sacrificeCount} permanents with different names to sacrifice`;
     }
   }
   if (parts.bounce === 'this') {

@@ -446,6 +446,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'sacrificeOneOrMore',
     // "Sacrifice a Swamp and a Forest: ..." (`Cost` `sacrifice` with `alongside`, CR 701.21a, 118.3): a different permanent for each part.
     'sacrificeEach',
+    // "Sacrifice three artifact tokens with different names: ..." (`Cost` `sacrifice` with `count` and `differentNames`, CR 201.2, 701.21a): no two permanents sacrificed share a name.
+    'sacrificeDifferentNames',
     // D-511: "You may pay {1}. When you do, choose one —" (a `reflexive` effect with `modes`, and with `afterPayment` inside a `mayPay`, CR 603.12, 700.2b).
     'reflexiveModal',
     'reflexivePaid',
@@ -3705,6 +3707,8 @@ export const ABILITY_FEATURES = [
   'sacrificeOneOrMore',
   /** "Sacrifice a Swamp and a Forest" (CR 701.21a, 118.3, 602.2b): a `sacrifice` cost with `alongside` in an activated ability, one different permanent for each part, chosen as the cost is paid. */
   'sacrificeEach',
+  /** "Sacrifice three artifact tokens with different names" (CR 201.2, 701.21a, 118.3, 602.2b): a `sacrifice` cost with `count` and `differentNames` in an activated ability; the answer is a `choosePermanent` with `distinctNames`, and the cost can be paid only with that many different names. */
+  'sacrificeDifferentNames',
   /** "When you do, choose one —" (CR 603.12, 700.2b, 603.3c, D-511): a `reflexive` effect with `modes` and `chooseModes`. */
   'reflexiveModal',
   /** "You may pay {1}. When you do, ..." (CR 603.12, 118.1, D-511): a `reflexive` effect with `afterPayment`, the `effect` of a `mayPay`. */
@@ -5550,6 +5554,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   activatedWaterbend: true,
   sacrificeOneOrMore: true,
   sacrificeEach: true,
+  sacrificeDifferentNames: true,
   reflexiveModal: true,
   reflexivePaid: true,
   reflexiveCarriesTarget: true,

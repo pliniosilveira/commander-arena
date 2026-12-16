@@ -18,7 +18,7 @@ import type {
   PlayerSelector,
   TokenDefinition,
 } from '@commander-arena/engine';
-import type { IrClause, IrManaSpec, IrNoun, IrZoneSpec } from '../ir/types';
+import type { IrClause, IrManaSpec, IrNoun, IrToken, IrZoneSpec } from '../ir/types';
 import { keywordKind, landwalkOf, plainKeyword } from '../rules/keyword/vocabulary';
 import { ABZAN_SPELLS_LOWERINGS } from './abzan-spells';
 import { ADAPT_LOWERINGS } from './adapt';
@@ -3826,8 +3826,39 @@ function lowerEitherToken(
 ): LowerResult<Effects> {
   const first = arg(clause, 'token');
   if (first?.kind !== 'token' || other.kind !== 'token') return failure(clause);
+  return lowerTokenChoice(clause, [first, other], ctx);
+}
+
+/**
+ * "Create your choice of a Blood token, a Clue token, or a Food token" (Transmutation Font, CR 111.10, 608.2d): the engine's `chooseOne`, one option for each predefined token, each
+ * lowered as "create a ... token" is, the controller choosing as the effect resolves.
+ */
+const CREATE_TOKEN_CHOICE: Lowering<IrClause, Effects> = {
+  head: 'createTokenChoice',
+  id: 'lower.create-token-choice',
+  needs: ['effect:createToken', 'effect:chooseOne'],
+  lower(clause, ctx) {
+    const list = arg(clause, 'kinds');
+    if (list?.kind !== 'name') return failure(clause);
+    const tokens: IrToken[] = list.name.split(',').map((name) => ({
+      kind: 'token',
+      predefined: name as NonNullable<IrToken['predefined']>,
+      count: { kind: 'number', value: 1, span: list.span },
+      span: list.span,
+      rule: list.rule,
+    }));
+    return lowerTokenChoice({ ...clause, verb: 'createToken' }, tokens, ctx);
+  },
+};
+
+/** One `chooseOne` of the predefined tokens `tokens`, each option the `createToken` of one such token (CR 608.2d: chosen as the instruction resolves). */
+function lowerTokenChoice(
+  clause: IrClause,
+  tokens: readonly IrToken[],
+  ctx: LowerContext,
+): LowerResult<Effects> {
   const options: { label: string; effect: Effect }[] = [];
-  for (const token of [first, other]) {
+  for (const token of tokens) {
     if (token.predefined === undefined) return failure(clause);
     const made = lowerCreateToken({ ...clause, args: { ...clause.args, token } }, ctx);
     if (!made.ok) return made;
@@ -4433,6 +4464,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   DOUBLE_COUNTERS,
   REMOVE_COUNTER_CHOSEN,
   CREATE_TOKEN,
+  CREATE_TOKEN_CHOICE,
   CREATE_TOKEN_INSTEAD_WITH_TREASURE,
   ROLL_DIE_PLUS_PER_TREASURE_MANA,
   {

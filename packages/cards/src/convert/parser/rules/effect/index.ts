@@ -503,6 +503,7 @@ import { TIMED_FLASH_COUNTERS_EFFECT_RULES } from './timed-flash-counters';
 import { TOKEN_EFFECT_RULES } from './token';
 import { TOKEN_CONTROL_EFFECT_RULES } from './token-control';
 import { TOKEN_INSTEAD_WITH_TREASURE_EFFECT_RULES } from './token-instead-with-treasure';
+import { TOKEN_YOUR_CHOICE_EFFECT_RULES } from './token-your-choice';
 import { TRANSFORM_RULES } from './transform';
 import { TRICKY_TERRAIN_MISC_EFFECT_RULES } from './tricky-terrain-misc';
 import { TROYAN_G4_EFFECT_RULES } from './troyan-g4';
@@ -2215,6 +2216,8 @@ export const EFFECT_RULES = [
   // Mr. House: the roll plus a die per Treasure mana, and the token that is joined by a Treasure on a high roll; both start like the plain roll and create rules.
   ...ROLL_DIE_PER_TREASURE_MANA_EFFECT_RULES,
   ...TOKEN_INSTEAD_WITH_TREASURE_EFFECT_RULES,
+  // Transmutation Font: "create your choice of a Blood token, a Clue token, or a Food token".
+  ...TOKEN_YOUR_CHOICE_EFFECT_RULES,
   // V.A.T.S.: "Choose any number of target creatures with equal toughness. Destroy the chosen creatures." starts like `effect.choose-any-number-target`, and is tried first.
   ...VATS_EFFECT_RULES,
   ...PRISMARI_G1_EFFECT_RULES,

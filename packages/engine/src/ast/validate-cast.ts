@@ -41,6 +41,7 @@ export function checkKickerCost(
         c.countX === true ||
         c.anyNumber === true ||
         c.atLeastOne === true ||
+        c.differentNames !== undefined ||
         c.alongside !== undefined
       ) {
         issue(out, `${path}[${i}]`, 'a kicker sacrifice names one permanent by a filter');
@@ -80,6 +81,7 @@ export function checkFlashbackCost(cost: readonly Cost[], path: string, out: Ast
         c.anyNumber === true ||
         c.atLeastOne === true ||
         c.alongside !== undefined ||
+        c.differentNames !== undefined ||
         (c.count !== undefined && (!Number.isSafeInteger(c.count) || c.count < 2))
       ) {
         issue(
