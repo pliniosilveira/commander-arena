@@ -345,6 +345,8 @@ export interface IrFilter {
   /** "with flying" and "without flying" (stage P29): keywords without parameters, as the words spell them (lowercase). */
   readonly keywords?: readonly string[];
   readonly notKeywords?: readonly string[];
+  /** "without flying or islandwalk" (Stormtide Leviathan, CR 702.14): the land types of the landwalks the object lacks, as the land type words ("Island"); the engine's `ObjectFilter.notLandwalks`. */
+  readonly notLandwalks?: readonly string[];
   /** "with no abilities" (Ruxa, Patient Professor, CR 113.12): the object has no rules text at all; the engine's `ObjectFilter.noAbilities`. */
   readonly noAbilities?: true;
   /** "without mana abilities" (Midnight Arsonist, CR 605.1): the object has no mana ability; the engine's `ObjectFilter.noManaAbilities`. */
@@ -1380,6 +1382,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'thisDealtCombatDamageToPlayerThisTurn'; readonly itWritten?: true }
     // Agent Frank Horrigan (CR 508.1): "it attacked this turn", the permanent itself was declared as an attacker this turn
     | { readonly kind: 'thisAttackedThisTurn' }
+    // Tromokratis (CR 506.4): "it's attacking or blocking", the permanent itself in the combat in progress
+    | { readonly kind: 'thisInCombat' }
     // D-271 (CR 706.2, 706.3a): "the result is 1", "the result is 4 or more": the die the roll before it in the same text rolled
     | { readonly kind: 'dieResult'; readonly compare: IrComparison }
     // CR 706.2 (Sword of Hours): "the result is greater than the damage dealt": the die the roll before it rolled, against an amount
@@ -2798,6 +2802,8 @@ export type IrRestrictionKind =
   | 'cantBeBlockedExceptByThreeOrMore'
   // "~ can't be blocked except by six or more creatures" (Hexmark Destroyer, CR 509.1b).
   | 'cantBeBlockedExceptBySixOrMore'
+  // "~ can't be blocked unless all creatures defending player controls block it" (Tromokratis, CR 509.1b).
+  | 'cantBeBlockedUnlessAllDefenderCreaturesBlock'
   | 'mustBeBlocked'
   // "~ must be blocked by exactly one creature if able" (Nacatl War-Pride, CR 509.1c): only of `~` itself.
   | 'mustBeBlockedByExactlyOne'
@@ -3143,6 +3149,8 @@ export type IrStaticEffect =
       readonly permanents?: true;
       /** "Untap all artifacts you control during each other player's untap step." (Unwinding Clock): the artifacts of the controller. */
       readonly artifacts?: true;
+      /** "Untap all green and/or blue creatures you control during each other player's untap step." (Murkfiend Liege): the creatures of the controller that have at least one of these colors, as engine color letters. */
+      readonly colors?: readonly ('W' | 'U' | 'B' | 'R' | 'G')[];
     }
   /** "You may cast this card from your graveyard." (stage P29, D-133, CR 113.6b). The subject is `~`; a condition makes it "as long as ...". */
   | {

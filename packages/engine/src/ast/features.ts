@@ -2576,6 +2576,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'loyaltyAbilityActivatedThisTurn',
     // CR 702.142a: "Boast" ("Activate only if this creature attacked this turn").
     'thisAttackedThisTurn',
+    // CR 506.4, 611.3a (Tromokratis): "unless it's attacking or blocking".
+    'thisInCombat',
     // CR 506.4, 509.1g (Sting, the Glinting Dagger): "as long as it's blocking or blocked by a Goblin or Orc".
     'blockingOrBlockedBy',
     // CR 702.187b: "Mayhem" ("As long as you discarded this card this turn").
@@ -3303,6 +3305,8 @@ export const RESTRICTIONS: readonly Restriction[] = [
   'cantBeBlockedExceptByThreeOrMore',
   // CR 509.1b: "~ can't be blocked except by six or more creatures."
   'cantBeBlockedExceptBySixOrMore',
+  // CR 509.1b: "~ can't be blocked unless all creatures defending player controls block it."
+  'cantBeBlockedUnlessAllDefenderCreaturesBlock',
   // CR 508.1a, 508.6: "~ can't attack a player it has already attacked this turn."
   'cantAttackPlayersAlreadyAttacked',
   // D-648: "This creature can block only creatures with flying."
@@ -4685,6 +4689,8 @@ export const CONDITION_KINDS = [
   'loyaltyAbilityActivatedThisTurn',
   /** "Boast —" (CR 702.142a): "Activate only if this creature attacked this turn", the engine's `thisAttackedThisTurn`. */
   'thisAttackedThisTurn',
+  /** "~ has hexproof unless it's attacking or blocking" (CR 506.4, Tromokratis): the engine's `thisInCombat`. */
+  'thisInCombat',
   /** "As long as it's blocking or blocked by a Goblin or Orc" (CR 506.4, 509.1g, Sting, the Glinting Dagger): the engine's `blockingOrBlockedBy`. */
   'blockingOrBlockedBy',
   /** "Mayhem {cost}" (CR 702.187b): "As long as you discarded this card this turn", the engine's `thisDiscardedThisTurn`. */

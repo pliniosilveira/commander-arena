@@ -1595,6 +1595,12 @@ export interface ObjectFilter {
   readonly keywords?: readonly Keyword['kind'][];
   readonly notKeywords?: readonly Keyword['kind'][];
   /**
+   * "Without islandwalk" (CR 702.14a, 702.14e; Stormtide Leviathan: "Creatures without flying or islandwalk can't attack"): the object has none of the landwalk abilities of these land types
+   * (landwalks of different land types are different abilities, so "without islandwalk" does not mean "without swampwalk"). Read like `notKeywords`, from the abilities `derive` gives it
+   * now (or those it last had when it has left, CR 113.7a); a land type is a basic land type.
+   */
+  readonly notLandwalks?: readonly Subtype[];
+  /**
    * "Creatures you control with no abilities", "target creature card with no abilities from your graveyard" (Ruxa, Patient Professor; CR 113.12, 613.1f, 613.8): the object has no
    * abilities at all: nothing in its rules text (a keyword, a static, triggered or activated ability, or an ability that works only in another zone such as cycling or flashback),
    * whether printed or given. A permanent has none when it has lost them (CR 613.1f), and an ability an effect gives it ("has flying") takes it out of the set; an effect that only states a quality
@@ -10705,6 +10711,8 @@ export type Trigger =
  * - `cantBeBlockedExceptByThreeOrMore`: it can't be blocked except by three or more creatures (CR 509.1b, the way menace, CR 702.111b, asks two: a lone blocker, or two, is not a legal block;
  *   with `cantBeBlockedByMoreThanOne` nothing can block it);
  * - `cantBeBlockedExceptBySixOrMore`: the same with six blockers (CR 509.1b; "can't be blocked except by six or more creatures", Hexmark Destroyer);
+ * - `cantBeBlockedUnlessAllDefenderCreaturesBlock`: it can't be blocked unless every creature the defending player controls blocks it (CR 509.1b, a restriction on the whole block
+ *   declaration: Tromokratis; the defending player is the one it attacks; a creature that can't block it, or a tapped one, makes it unblockable);
  * - `cantBeBlockedByMoreThanOne`: no more than one creature can block it (D-133, CR 509.1b: "can't be blocked by more than
  *   one creature"; with menace nothing can block it, CR 702.111b);
  * - `attacksEachCombat`: it attacks each combat if able (CR 508.1d, a requirement);
@@ -10731,6 +10739,7 @@ export type Restriction =
   | 'cantBeBlockedExceptByHaste'
   | 'cantBeBlockedExceptByThreeOrMore'
   | 'cantBeBlockedExceptBySixOrMore'
+  | 'cantBeBlockedUnlessAllDefenderCreaturesBlock'
   | 'cantAttackPlayersAlreadyAttacked'
   | 'canBlockOnlyFlying'
   | 'canAttackAsThoughNoDefender'
@@ -12644,6 +12653,11 @@ export type Condition =
    * phase, from `TurnLog.attacked` (kept by the id the creature has now: a permanent that left and came back is a new object, CR 400.7). Reads the turn log only.
    */
   | { readonly kind: 'thisAttackedThisTurn' }
+  /**
+   * "~ has hexproof unless it's attacking or blocking" (Tromokratis; CR 506.4, 611.3a): the permanent the condition belongs to is a creature that is attacking or blocking in the
+   * combat in progress (`CombatState.attackers` and `blocks`, which no layer changes). Never holds outside combat.
+   */
+  | { readonly kind: 'thisInCombat' }
   /**
    * "Equipped creature has first strike as long as it's blocking or blocked by a Goblin or Orc" (Sting, the Glinting Dagger; CR 506.4, 509.1g, 509.1h, 611.3a): the creature `of` names
    * (the permanent the ability belongs to, or the one it is attached to) is in the combat in progress as a blocker of a creature that `filter` describes, or as an attacker that a creature

@@ -171,11 +171,29 @@ function controlsLandWalked(state: GameState, defender: SeatId, landType: string
 }
 
 /**
+ * CR 509.1b (Tromokratis): the creatures the player this attacker attacks controls (the "defending player" of that attacker, not of the combat); none when it is not attacking.
+ */
+function defenderCreatures(state: GameState, attacker: GameObject): GameObject[] {
+  const entry = state.combat?.attackers.find((a) => a.object === attacker.id);
+  const defender = entry === undefined ? null : attackerDefender(state, entry);
+  if (defender === null) return [];
+  return state.battlefield
+    .map((id) => getObject(state, id))
+    .filter((o) => controllerOf(state, o) === defender && isLiveCreature(state, o));
+}
+
+/**
  * How many creatures must block `attacker` if any do: two for menace (CR 702.111b), three or six for "can't be blocked except by three (six) or more creatures" (CR 509.1b),
  * otherwise one; the larger when it has several.
  */
 export function minBlockersOf(state: GameState, attacker: GameObject): number {
-  const menace = hasKeyword(state, attacker, 'menace') ? 2 : 1;
+  const menace = Math.max(
+    hasKeyword(state, attacker, 'menace') ? 2 : 1,
+    // CR 509.1b (Tromokratis): "can't be blocked unless all creatures defending player controls block it" needs every one of them.
+    hasRestriction(state, attacker, 'cantBeBlockedUnlessAllDefenderCreaturesBlock')
+      ? defenderCreatures(state, attacker).length
+      : 1,
+  );
   const three = hasRestriction(state, attacker, 'cantBeBlockedExceptByThreeOrMore')
     ? Math.max(menace, 3)
     : menace;
@@ -202,13 +220,32 @@ export function exactlyOneBlocker(state: GameState, attacker: ObjectId): boolean
  * that can't be blocked, landwalk (CR 702.14c), fear (CR 702.36b), intimidate (CR 702.13b),
  * skulk (CR 702.118b) and shadow (CR 702.28b, both directions). Different evasion abilities are cumulative (CR 509.1b).
  */
-function evades(state: GameState, blocker: GameObject, attacker: GameObject): boolean {
+function evades(
+  state: GameState,
+  blocker: GameObject,
+  attacker: GameObject,
+  skipAllBlock = false,
+): boolean {
   const a = derive(state, attacker);
   if (a.restrictions.includes('cantBeBlocked')) return true;
+  // CR 509.1b (Tromokratis): "can't be blocked unless all creatures defending player controls block it": if one of them could not block it (tapped, can't block, can't reach it), no declaration
+  // satisfies the restriction, so nothing can block it; with every one able, the declaration is checked as a whole (`minBlockersOf`).
+  if (
+    !skipAllBlock &&
+    a.restrictions.includes('cantBeBlockedUnlessAllDefenderCreaturesBlock') &&
+    defenderCreatures(state, attacker).some(
+      (c) => !canBlockAttacker(state, c, attacker, { skipAllBlockRestriction: true }),
+    )
+  ) {
+    return true;
+  }
   // CR 509.1b, 702.111b (D-133): menace needs two blockers and the restriction allows one, so nothing can block it.
   if (
     a.restrictions.includes('cantBeBlockedByMoreThanOne') &&
     (abilitiesHaveKeyword(a.abilities, 'menace') ||
+      (!skipAllBlock &&
+        a.restrictions.includes('cantBeBlockedUnlessAllDefenderCreaturesBlock') &&
+        defenderCreatures(state, attacker).length > 1) ||
       a.restrictions.includes('cantBeBlockedExceptByThreeOrMore') ||
       a.restrictions.includes('cantBeBlockedExceptBySixOrMore'))
   ) {
@@ -291,6 +328,7 @@ export function canBlockAttacker(
   state: GameState,
   blocker: GameObject,
   attacker: GameObject,
+  options: { skipAllBlockRestriction?: boolean } = {},
 ): boolean {
   if (!isLiveCreature(state, blocker) || blocker.tapped) return false;
   if (derive(state, blocker).types.includes('battle')) return false;
@@ -313,7 +351,7 @@ export function canBlockAttacker(
   ) {
     return false;
   }
-  if (evades(state, blocker, attacker)) return false;
+  if (evades(state, blocker, attacker, options.skipAllBlockRestriction === true)) return false;
   if (hasKeyword(state, attacker, 'flying')) {
     return hasKeyword(state, blocker, 'flying') || hasKeyword(state, blocker, 'reach');
   }

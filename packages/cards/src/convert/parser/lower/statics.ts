@@ -147,6 +147,7 @@ function namesKeyword(filter: ObjectFilter): boolean {
   return (
     filter.keywords !== undefined ||
     filter.notKeywords !== undefined ||
+    filter.notLandwalks !== undefined ||
     filter.noAbilities !== undefined ||
     (filter.anyOf?.some(namesKeyword) ?? false)
   );
@@ -1526,6 +1527,9 @@ function lowerPart(
         (e.kind === 'restriction' && e.restriction === 'mayAssignDamageAsUnblocked') ||
         // CR 508.1a (Troyan deck): "Creatures with flying can't attack you or planeswalkers you control." reads the keyword as the attackers are declared, after the layers.
         e.kind === 'cantAttackYou' ||
+        // CR 508.1a, 509.1b (Stormtide Leviathan): "Creatures without flying or islandwalk can't attack." is read as the attackers are declared, after the layers.
+        (e.kind === 'restriction' &&
+          (e.restriction === 'cantAttack' || e.restriction === 'cantBlock')) ||
         // D-149: a group named by a keyword may be given the cost increase: it gives no keyword, so it cannot change who is in the group (CR 613.8).
         (e.kind === 'grantAbility' && e.ability.ability.kind === 'static'),
     ),
