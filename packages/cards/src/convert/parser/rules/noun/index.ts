@@ -1657,6 +1657,8 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
     // Scourge of Fleets (CR 208.1, 107.3c): the toughness limit is the X the sentence defines.
     'each creature your opponents control with toughness X or less',
     'each creature with toughness X or less',
+    // Ajani Unrelenting (CR 111.1, 109.1): the nontoken creatures and the creatures an opponent controls.
+    'each creature except for tokens you control',
   ],
   rejects: [
     'each nonland permanent with mana value equal to the number of counters on target creature',
@@ -1686,6 +1688,11 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
     'each creature with toughness Y or less',
     'each creature with toughness X or more',
     'each creature with toughness X',
+    'each creature except for tokens',
+    'each creature except for tokens you control or',
+    'each creature you control except for tokens you control',
+    'each token except for tokens you control',
+    'each creature except for creatures you control',
   ],
   parse: node<{ filter: IrFilter; other: boolean }, IrNoun>(
     ID.eachPermanent,
@@ -1741,11 +1748,31 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
             map(pattern(/ with toughness X or less(?![\p{L}\p{N}'’])/u), () => true),
             false,
           ),
+          // Ajani Unrelenting (CR 109.1, 111.1): "each creature except for tokens you control", every creature that is not a token you control: a nontoken or one an opponent controls.
+          optional(
+            map(pattern(/ except for tokens you control(?![\p{L}\p{N}'’])/iu), () => true),
+            false,
+          ),
         ),
-        ([, other, , , otherThanSelf]) => !(other && otherThanSelf),
+        ([, other, filter, , otherThanSelf, , , , exceptYourTokens]) =>
+          !(other && otherThanSelf) &&
+          !(
+            exceptYourTokens &&
+            (filter.controller !== undefined ||
+              filter.token !== undefined ||
+              filter.anyOf !== undefined)
+          ),
       ),
-      ([, other, filter, entered, otherThanSelf, limit, lacks, toughnessX]) => ({
+      ([, other, filter, entered, otherThanSelf, limit, lacks, toughnessX, exceptYourTokens]) => ({
         filter: {
+          ...(exceptYourTokens
+            ? {
+                anyOf: [
+                  { token: false, raw: 'nontoken' },
+                  { controller: 'opponent' as const, raw: 'opponent' },
+                ],
+              }
+            : {}),
           ...(entered === 'not'
             ? { ...filter, notEnteredThisTurn: true as const }
             : entered
