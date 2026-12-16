@@ -303,3 +303,50 @@ describe('Yennett, Cryptic Sovereign', () => {
     g.expect.invariants();
   });
 });
+
+describe('Vesuvan Drifter', () => {
+  const drifter = real('Vesuvan Drifter');
+  const build = (top: string) =>
+    scenario()
+      .define(drifter)
+      .seat(0)
+      .library(top, ...LIBRARY)
+      .battlefield(drifter.name, { label: 'drifter' })
+      .seat(1)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, priority: 0 })
+      .build();
+
+  test('a revealed creature card is copied until end of turn (CR 707.2, 613.2a): a 2/2 instead of the 2/4', () => {
+    const g = build('Grizzly Bears'); // a 2/2 with no flying of its own
+    g.advanceTo('beginningOfCombat', { attack: false });
+    g.pass();
+    g.pass();
+    g.act(0).accept();
+    g.passAll();
+    g.expect.pt('drifter', 2, 2);
+    g.expect.invariants();
+  });
+
+  test('declining the reveal leaves it as it is', () => {
+    const g = build('Grizzly Bears');
+    g.advanceTo('beginningOfCombat', { attack: false });
+    g.pass();
+    g.pass();
+    g.act(0).decline();
+    g.passAll();
+    g.expect.pt('drifter', 2, 4);
+    g.expect.invariants();
+  });
+
+  test('a card that is not a creature is only revealed', () => {
+    const g = build('Forest');
+    g.advanceTo('beginningOfCombat', { attack: false });
+    g.pass();
+    g.pass();
+    g.act(0).accept();
+    g.passAll();
+    g.expect.pt('drifter', 2, 4);
+    g.expect.invariants();
+  });
+});

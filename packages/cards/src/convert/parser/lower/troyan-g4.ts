@@ -3,6 +3,7 @@
  * value. If you don't cast it, put it into your hand." and "exile the top eight cards of your library. You may put a land card from among them onto the battlefield. Until end of
  * turn, for each nonland card type, you may cast a spell of that type from among the exiled cards without paying its mana cost."
  */
+import type { Effect } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
 import { amountArg, arg, type Effects, failure } from './clauses';
 import { type FeatureRef, missingFeatures } from './features';
@@ -95,6 +96,37 @@ export const REVEAL_TOP_CAST_ODD_DRAW: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "You may reveal the top card of your library. If you reveal a creature card this way, ~ becomes a copy of that card until end of turn, except it has flying." (Vesuvan Drifter; CR
+ * 701.20a, 707.2, 707.9b, 613.2a): the engine's `may` of `revealTop` of your library whose `onMatch` is a `becomeCopy` of this permanent, of the card revealed, with flying added.
+ */
+export const REVEAL_TOP_BECOME_COPY: Lowering<IrClause, Effects> = {
+  head: 'revealTopBecomeCopy',
+  id: 'lower.reveal-top-become-copy',
+  needs: ['effect:revealTop', 'effect:becomeCopy', 'selector:this', 'selector:moved'],
+  // The words "you may" of the clause are the offer of the engine's `may` effect, which asks the question before the card is revealed.
+  acceptsOptional: true,
+  lower: (clause) => {
+    const reveal: Effect = {
+      kind: 'revealTop',
+      player: { kind: 'you' },
+      ifMatches: { types: ['creature'] },
+      onMatch: {
+        kind: 'becomeCopy',
+        objects: { kind: 'this' },
+        of: { kind: 'moved' },
+        duration: 'untilEndOfTurn',
+        abilities: [{ kind: 'keyword', keyword: { kind: 'flying' } }],
+      },
+    };
+    return {
+      ok: true,
+      value: [clause.optional ? { kind: 'may', effect: reveal } : reveal],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "Until end of turn, for each nonland card type, you may cast a spell of that type from among the exiled cards without paying its mana cost" (CR 601.2, 118.9, 611.2a): the
  * engine's `mayCastEachType` of the cards the instruction before it exiled (`moved`). After any other instruction "the exiled cards" has nothing to mean and the clause is not
  * lowered.
@@ -160,6 +192,7 @@ export const TROYAN_G4_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_TOP_CAST_SHARED_TYPE,
   REVEAL_TOP_CAST_AT_MOST_LAND_DRAW,
   REVEAL_TOP_CAST_ODD_DRAW,
+  REVEAL_TOP_BECOME_COPY,
   MAY_CAST_EACH_TYPE,
   PUT_FROM_AMONG_EXILED,
 ];

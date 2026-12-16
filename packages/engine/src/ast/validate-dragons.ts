@@ -754,8 +754,13 @@ export function checkDragonsEffect(
         );
       }
       if (e.onMatch !== undefined) {
-        // Galadriel group 1: what is done when the card revealed matches. It reads nothing of the card (the engine does not name it), so no target and no "it".
-        checkEffect(e.onMatch, `${path}.onMatch`, { ...scope, xAllowed: false }, out);
+        // Galadriel group 1: what is done when the card revealed matches; no target. Vesuvan Drifter (CR 701.20a, 707.2): the card revealed is `moved` while it runs ("a copy of that card").
+        checkEffect(
+          e.onMatch,
+          `${path}.onMatch`,
+          { ...scope, xAllowed: false, movedAvailable: true },
+          out,
+        );
       }
       if (
         e.otherwiseTo !== undefined &&

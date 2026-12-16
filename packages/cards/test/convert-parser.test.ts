@@ -1565,6 +1565,7 @@ describe('unmatched abilities', () => {
       'effect.cast-free',
       'effect.for-each-create',
       'effect.damage-divided',
+      'effect.reveal-top-become-copy',
       'effect.reveal-top-cast-odd-draw',
       'effect.reveal-top-cast',
       'effect.reveal-top-cast-shared-type',

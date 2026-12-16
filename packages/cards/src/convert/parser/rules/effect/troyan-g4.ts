@@ -281,7 +281,60 @@ export const EFFECT_REVEAL_TOP_CAST_ODD_DRAW = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.reveal-top-become-copy`: "you may reveal the top card of your library. If you reveal a creature card this way, ~ becomes a copy of that card until end of turn, except it has
+ * flying." (Vesuvan Drifter; CR 701.20a: the card is revealed and stays on top; CR 707.2, 707.9b, 613.2a: a layer 1 effect gives the permanent the copiable values of the card, plus the
+ * flying the text adds; CR 611.2a). Two sentences that the segmenter keeps together. The engine's `may` of `revealTop` whose `onMatch` is a `becomeCopy` of the card revealed. Not
+ * read: another card type, another keyword or none, another duration, another library, a reveal that is not optional.
+ */
+export const EFFECT_REVEAL_TOP_BECOME_COPY = defineRule<Clauses>({
+  id: 'effect.reveal-top-become-copy',
+  family: 'effect',
+  leading: ['reveal', 'you'],
+  cites: [
+    'CR 701.20a (Reveal)',
+    'CR 707.2 (Copying Objects)',
+    'CR 707.9b (Copying Objects)',
+    'CR 613.2a (Interaction of Continuous Effects)',
+  ],
+  examples: [
+    // The "you may" at the start of a whole ability is the ability's own, read before this rule.
+    'reveal the top card of your library. If you reveal a creature card this way, ~ becomes a copy of that card until end of turn, except it has flying',
+    'you may reveal the top card of your library. If you reveal a creature card this way, ~ becomes a copy of that card until end of turn, except it has flying',
+  ],
+  rejects: [
+    'you may reveal the top card of your library. If you reveal a creature card this way, ~ becomes a copy of that card until end of turn',
+    'you may reveal the top card of your library. If you reveal a land card this way, ~ becomes a copy of that card until end of turn, except it has flying',
+    'you may reveal the top card of your library. If you reveal a creature card this way, ~ becomes a copy of that card until end of turn, except it has haste',
+    'you may reveal the top card of your library. If you reveal a creature card this way, ~ becomes a copy of that card, except it has flying',
+    "you may reveal the top card of target player's library. If you reveal a creature card this way, ~ becomes a copy of that card until end of turn, except it has flying",
+    'you may reveal the top card of your library. If you reveal a creature card this way, ~ becomes a copy of that card until end of turn, except it has flying and draw a card',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /(you may )?reveal the top card of your library\. if you reveal a creature card this way, ~ becomes a copy of that card until end of turn, except it has flying(?![\p{L}\p{N}])(?!\s+(?:and|then)(?![\p{L}\p{N}]))/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [
+        {
+          ...makeClause(
+            'effect.reveal-top-become-copy',
+            'revealTopBecomeCopy',
+            {},
+            { start: pos, end: r.pos },
+          ),
+          ...(r.value[1] === undefined ? {} : { optional: true }),
+        },
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const TROYAN_G4_EFFECT_RULES = [
+  quietly(EFFECT_REVEAL_TOP_BECOME_COPY),
   quietly(EFFECT_REVEAL_TOP_CAST_ODD_DRAW),
   quietly(EFFECT_REVEAL_TOP_CAST),
   quietly(EFFECT_REVEAL_TOP_CAST_SHARED_TYPE),

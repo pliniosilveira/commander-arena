@@ -55,7 +55,8 @@ export function runRevealTop(
     ) {
       if (effect.onMatch !== undefined) {
         // "If it's a creature or land card, draw a card": the effect is the revealing player's own ("you" is that player), and the card stays on top.
-        moves.push({ kind: 'effect', effect: effect.onMatch, as: seat });
+        // Vesuvan Drifter (CR 701.20a, 707.2): "becomes a copy of that card": the revealed card is what `moved` names while the effect runs.
+        moves.push({ kind: 'effect', effect: effect.onMatch, as: seat, moved: [top] });
       } else if (effect.to !== undefined && effect.optional === true) {
         // "You may put that card onto the battlefield if it's a permanent card with mana value 3 or less. Otherwise, put that card into your hand." (CR 608.2d, 701.20a): the player who
         // revealed it is asked; a card they decline goes where a card that does not match goes (the `otherwiseTo` the validator requires), as the ruling says.

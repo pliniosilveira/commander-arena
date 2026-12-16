@@ -1588,6 +1588,9 @@ const IF_STILL_ON_TOP_DRAW = /^if that card is still on top of your library, dra
 /** Yennett, Cryptic Sovereign: the free cast of a revealed card with an odd mana value and the draw when it is not cast, kept with the reveal for `effect.reveal-top-cast-odd-draw`. */
 const MAY_CAST_IT_IF_ODD =
   /^you may cast it without paying its mana cost if its mana value is odd\.$/i;
+/** Vesuvan Drifter: "If you reveal a creature card this way, ~ becomes a copy of that card until end of turn, except it has flying." kept with the reveal for `effect.reveal-top-become-copy`. */
+const IF_REVEALED_BECOME_COPY =
+  /^if you reveal an? [^.,]* card this way, (?:~|this creature) becomes a copy of that card until end of turn, except it has [^.]*\.$/i;
 const IF_NOT_CAST_DRAW = /^if you don['’]t cast it, draw a card\.$/i;
 const MAY_PUT_CREATURE_OR_SPACECRAFT =
   /(?:^|: )you may put a creature or spacecraft card from your hand onto the battlefield\.$/i;
@@ -2150,6 +2153,17 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     ) {
       out.push({ start: a.start, end: d.end });
       i += 3;
+      continue;
+    }
+    // Vesuvan Drifter: the reveal and the copy of the creature card revealed.
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, REVEAL_TOP_CARD) &&
+      said(b, IF_REVEALED_BECOME_COPY)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
       continue;
     }
     // Yennett, Cryptic Sovereign: the reveal, the free cast of a card with an odd mana value and the draw when it is not cast.
