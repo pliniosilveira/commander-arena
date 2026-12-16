@@ -1563,6 +1563,7 @@ describe('unmatched abilities', () => {
       'effect.remove-those-counters',
       'effect.choose-parity-return',
       'effect.choose-parity-cant-block',
+      'effect.distribute-counters-among',
       'effect.distribute-counters-up-to-that-many',
       'effect.look-cast-free',
       'effect.look-cast-free-any',

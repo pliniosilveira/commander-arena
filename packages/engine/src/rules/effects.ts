@@ -118,6 +118,7 @@ import { derive } from './derive';
 import { UNEARTH_EXILE_ABILITY } from './derive-alt';
 import { commanderManaValues } from './derive-count';
 import { settleDestruction } from './destroy-replacement';
+import { runDistributeCounters } from './distribute-among';
 import { runDraw } from './draw';
 import { runDrawUpTo } from './draw-up-to';
 import { runVenture } from './dungeon';
@@ -627,6 +628,8 @@ export function runInstruction(
   if (instruction.kind === 'amass') return runAmass(state, res, instruction, flow);
   if (instruction.kind === 'populate') return runPopulate(state, res, instruction, flow);
   if (instruction.kind === 'bolster') return runBolster(state, res, instruction);
+  if (instruction.kind === 'distributeCounters')
+    return runDistributeCounters(state, res, instruction);
   if (instruction.kind === 'blight') return runBlight(state, res, instruction);
   if (instruction.kind === 'moveCounters') return runMoveCounters(state, res, instruction);
   if (instruction.kind === 'counterPick') return runCounterPick(state, res, instruction);
@@ -4369,6 +4372,28 @@ function runEffect(
     case 'populate':
       // CR 701.36 (D-627): the choice of the creature token and its copy come up as the instruction runs (rules/populate.ts).
       return done(state, [], [{ kind: 'populate', chosen: null }]);
+
+    case 'distributeCountersAmong': {
+      // CR 608.2d, 608.2h (Vastwood Hydra): the count is read now (a creature that left is read as it last existed, CR 113.7a); the objects are the ones the group names now, and the
+      // division is the controller's choice as the instruction runs (rules/distribute-among.ts).
+      const among = resolveObjects(state, effect.among, ctx, targets);
+      const count = Math.max(0, amountOf(state, effect.count, ctx, targets));
+      if (count === 0 || among.length === 0) return done(next);
+      return done(
+        next,
+        [],
+        [
+          {
+            kind: 'distributeCounters',
+            counter: effect.counter,
+            among,
+            left: count,
+            given: [],
+            chosen: null,
+          },
+        ],
+      );
+    }
 
     case 'bolster':
       // CR 701.39a: N is read now (CR 608.2h); the choice among the weakest creatures and the counters come up as the instruction runs (rules/bolster.ts).

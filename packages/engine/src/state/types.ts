@@ -2032,6 +2032,20 @@ export type Instruction =
       readonly chosen: readonly ObjectId[] | null;
     }
   /**
+   * "Distribute a number of +1/+1 counters ... among any number of creatures you control" (`distributeCountersAmong`, CR 608.2d): the controller chooses one counter at a time which
+   * of `among` (read when the effect started) gets it (a `choosePermanent` decision of purpose 'distributeCounters', not asked when only one could take it). `left` counters are still to
+   * give out, `given` is what each object has been given so far (in the order first chosen); when `left` is 0 each share is put on its object as one placement. `chosen` is the answer to
+   * the question now asked, null until then. See rules/distribute-among.ts.
+   */
+  | {
+      readonly kind: 'distributeCounters';
+      readonly counter: string;
+      readonly among: readonly ObjectId[];
+      readonly left: number;
+      readonly given: readonly { readonly object: ObjectId; readonly count: number }[];
+      readonly chosen: readonly ObjectId[] | null;
+    }
+  /**
    * "Populate" (`populate`, CR 701.36a, D-639): the controller chooses a creature token they control (a `choosePermanent` decision of purpose 'populate', asked only with two or
    * more) and creates a token that is a copy of it. `chosen` is the answer, null until then. See rules/populate.ts.
    */
