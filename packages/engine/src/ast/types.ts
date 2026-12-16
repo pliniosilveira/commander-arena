@@ -15229,6 +15229,12 @@ export type Ability =
        */
       readonly xNotZero?: true;
       /**
+       * "{X}, {T}: Create a token that's a copy of the exiled card. X is the mana value of that card." (Prototype Portal, CR 107.3a, 107.3e, 202.3, 607.2a, 602.2b): the {X} of the cost is
+       * not announced, it is the mana value of the card the permanent exiled with its linked ability (an {X} in that card's mana cost counts as 0, CR 202.3e), and the ability can be
+       * activated only while such a card is in exile. The cost has an {X} in its mana cost, and the face has a linked ability that exiles (`validateCard`).
+       */
+      readonly xFromLinkedExile?: true;
+      /**
        * "Exhaust — {10}{R}{G}: ..." (issue 345, CR 702.177a) and "Activate only once." (Stalking Leonin): "Activate only once", the whole life of the object: once this ability of this object has been activated it cannot be
        * activated again, in any turn. It is the object's own count (`GameObject.exhaustUsed`): a permanent that left and came back is a new object (CR 400.7). Counted when the
        * activation is complete. Only an ordinary activated ability, never a mana ability or a loyalty ability.
