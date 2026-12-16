@@ -1655,7 +1655,8 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
     }
     case 'declareAttackers': {
       if (action.kind !== 'declareAttackers') return fail('Declare attackers');
-      return answerAttackers(state, seat, action.attacks);
+      // CR 508.1 (Master Warcraft): when another player chooses the attackers, `seat` is that player and the creatures are those of the player the decision names.
+      return answerAttackers(state, d.attackingPlayer ?? seat, action.attacks, d);
     }
     case 'declareBlockers': {
       if (action.kind !== 'declareBlockers') return fail('Declare blockers');

@@ -1147,6 +1147,9 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'preventDamageToThis':
       return ['static:preventDamageToThis'];
     case 'cantCastThis':
+      if (effect.onlyDuring?.step === 'beforeAttackers') {
+        return ['static:cantCastThis', 'condition:beforeAttackers', 'condition:not'];
+      }
       if (effect.onlyDuring !== undefined) {
         return [
           'static:cantCastThis',

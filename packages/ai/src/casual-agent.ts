@@ -65,6 +65,7 @@ import { chooseSecretRevealTarget } from './casual-secret-player';
 import { chooseSoulbondPartner } from './casual-soulbond';
 import { chooseCrewCreatures } from './casual-vehicles';
 import { chooseXAnswer, chooseXDamageTarget } from './casual-x';
+import { chooseForcedAttack } from './forced-attacks';
 import { chooseBlocksForDefender } from './forced-blocks';
 import { firstSafeAction } from './legal';
 import { MIN_KEEP_SIZE } from './random-agent';
@@ -138,7 +139,8 @@ export function createCasualHandlers(
     payMana: () => ({ kind: 'payAuto' }),
     discard: (d) => chooseCardsToLose(view, d),
     commanderZone: () => ({ kind: 'moveToCommandZone' }),
-    declareAttackers: (d) => chooseAttackers(view, d),
+    // CR 508.1: when another player takes part in the declaration (`attackingPlayer`, `chosenBy`), the answer is `forced-attacks.ts`'s.
+    declareAttackers: (d) => chooseForcedAttack(view, d) ?? chooseAttackers(view, d),
     // CR 509.1a: when another player's creatures are the ones declared (`defender`), the blocks are chosen against them.
     declareBlockers: (d) =>
       d.defender === undefined ? chooseBlockers(view, d) : chooseBlocksForDefender(view, d),

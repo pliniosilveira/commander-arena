@@ -8263,6 +8263,15 @@ export type Effect =
       readonly results: readonly [number, number];
     }
   /**
+   * "You choose which creatures attack this turn." (Master Warcraft, CR 508.1, 508.1a, 508.1b): from the resolution of the effect to the end of the turn the controller of the effect, not the
+   * active player, answers the declare attackers decision of each combat phase of the turn: they choose which creatures attack, within what the rules allow (the restrictions and requirements
+   * of CR 508.1a to 508.1d apply as ever, to the active player's creatures). When some chosen creature could attack more than one player, planeswalker or battle, the active player then
+   * says what each of the chosen creatures attacks, and may not change which creatures attack (2008 ruling). The cost to attack, exert and enlist stay with the active player, who pays
+   * and chooses them (CR 508.1g, 508.1h); when the declaration is taken back the controller of the effect chooses again (CR 733). With several such effects in one turn the latest
+   * decides; a controller who has left the game no longer chooses (CR 800.4a). No parameters.
+   */
+  | { readonly kind: 'controlAttacks' }
+  /**
    * "You choose which creatures block this turn and how those creatures block." (Berserker's Frenzy, CR 509.1, 509.1a): from the resolution of the effect to the end of the turn the
    * controller of the effect, not the defending player, answers each declare blockers decision of the turn (that of every defending player, in turn order): they choose which creatures
    * block and which attacker each blocks, within what the rules allow (the restrictions and requirements of CR 509.1b and 509.1c apply as ever, and a cost to block is paid by the player
@@ -12270,8 +12279,9 @@ export type Condition =
   | { readonly kind: 'youWereAttackedThisCombat' }
   /**
    * "Activate only during your turn, before attackers are declared." (Loyal Retainers; CR 508.1, 602.5b): true in the untap, upkeep, draw and precombat main steps and the beginning of combat step
-   * of any turn: every step before the declare attackers step, in which the active player declares attackers as the step begins. Read where the condition is read (an activation restriction
-   * as the ability is activated); with `yourTurn` in an `and` it is the controller's own turn.
+   * of any turn: every step before the declare attackers step, in which the active player declares attackers as the step begins, but only until the first combat phase of the turn has
+   * reached its declare attackers step (`TurnLog.combatPhases`): the main phase and the beginning of combat of an additional combat phase are false. Read where the condition is read (an
+   * activation restriction as the ability is activated, "Cast this spell only before attackers are declared", Master Warcraft); with `yourTurn` in an `and` it is the controller's own turn.
    */
   | { readonly kind: 'beforeAttackers' }
   /**

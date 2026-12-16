@@ -5760,6 +5760,14 @@ function runEffect(
       return { ...done(next), dieResult: chosen, otherDieResult: a + b - chosen };
     }
 
+    case 'controlAttacks':
+      // CR 508.1 (Master Warcraft): this turn the controller of the effect declares the attackers of the active player (`turnLog.attacksChosenBy`, read as each declare attackers
+      // step asks, `rules/combat-flow.ts`). The latest effect decides.
+      return done({
+        ...next,
+        turnLog: { ...next.turnLog, attacksChosenBy: res.controller },
+      });
+
     case 'controlBlocks':
       // CR 509.1 (Berserker's Frenzy): this turn the controller of the effect declares the blockers (`turnLog.blocksChosenBy`, read as the declare blockers step asks).
       // Odric (`duration` `combat`): the choice is kept in the combat in progress and ends with it.

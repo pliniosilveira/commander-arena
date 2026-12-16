@@ -9,12 +9,14 @@
 import type { ObjectId, PendingDecision, SeatId } from '@commander-arena/engine';
 import {
   type AttackPick,
+  defaultAttackTarget,
   heldAttackers,
   setAttackTarget,
   toggleAttacker,
 } from '../decisions/attack';
 import { clickAttacker } from '../decisions/block';
-import { type Index, nameOf, seatLabel } from '../decisions/lookup';
+import { targetsChosenAgain } from '../decisions/chosen-attack';
+import { type Index, nameOf, sameAttackTarget, seatLabel } from '../decisions/lookup';
 import type { UiState } from '../decisions/ui-state';
 import { priorityGesture } from './priority-drag';
 import type { DragSource, DragSpec, DropResult, DropTarget, DropZone } from './types';
@@ -78,15 +80,28 @@ export function dragSpec(
       const candidate = pending.candidates.find((c) => c.attacker === id);
       if (candidate === undefined) return null;
       const name = nameOf(index, id);
-      const zones: DropZone[] = candidate.targets.map((t) =>
+      // CR 508.1b (Master Warcraft): another player's creatures are chosen and the active player says what each attacks afterwards, so there
+      // is one zone, the placeholder target the answer carries, and it says what the drop does.
+      const placeholder = targetsChosenAgain(pending)
+        ? defaultAttackTarget(candidate.targets, null)
+        : null;
+      const zones: DropZone[] = (
+        placeholder === null
+          ? candidate.targets
+          : candidate.targets.filter((t) => sameAttackTarget(t, placeholder))
+      ).map((t) =>
         t.kind === 'player'
           ? {
               target: { kind: 'seat', seat: t.seat },
-              label: `Attack ${seatLabel(t.seat, viewer, seatCount)}`,
+              label:
+                placeholder === null
+                  ? `Attack ${seatLabel(t.seat, viewer, seatCount)}`
+                  : `Make ${name} attack`,
             }
           : {
               target: { kind: 'object', id: t.object },
-              label: `Attack ${nameOf(index, t.object)}`,
+              label:
+                placeholder === null ? `Attack ${nameOf(index, t.object)}` : `Make ${name} attack`,
             },
       );
       if (ui.attacks.some((p) => p.attacker === id) && !heldAttackers(pending).includes(id)) {

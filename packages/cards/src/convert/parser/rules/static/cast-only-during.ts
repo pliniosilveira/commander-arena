@@ -20,7 +20,8 @@ const STEPS = {
  * game is in that step (of any combat phase of the turn, CR 506.8c) and, with "on an opponent's turn", the active player is an opponent of the player who would cast it. The engine's
  * `cantCastThis` with the negation of that condition (`duringStep`, `not yourTurn`). Not read: another step or a phase ("during your upkeep"), "before"
  * or "after" a point of combat (CR 506.8) except Berserker's Frenzy's whole phrase "before combat or during combat before blockers are declared" (every step ahead of the declare blockers
- * step, the engine's `beforeBlockers`), "on your turn", a second restriction. "During combat" (Take the Bait) is any step of the combat phase (CR 506.1).
+ * step, the engine's `beforeBlockers`) and Master Warcraft's "before attackers are declared" (every step ahead of the first declare attackers step of the turn, the engine's `beforeAttackers`, CR 508.1),
+ * "on your turn", a second restriction. "During combat" (Take the Bait) is any step of the combat phase (CR 506.1).
  */
 export const STATIC_CAST_ONLY_DURING_STEP = defineRule<IrStatic>({
   id: ID,
@@ -44,6 +45,8 @@ export const STATIC_CAST_ONLY_DURING_STEP = defineRule<IrStatic>({
     'cast ~ only during the declare blockers step.',
     // Berserker's Frenzy (CR 500.1, 506.1, 509.1): every step before blockers are declared.
     'Cast ~ only before combat or during combat before blockers are declared.',
+    // Master Warcraft (CR 508.1): every step before the first declare attackers step of the turn.
+    'Cast ~ only before attackers are declared.',
   ],
   rejects: [
     "Cast ~ only during the declare blockers step on an opponent's turn",
@@ -51,6 +54,10 @@ export const STATIC_CAST_ONLY_DURING_STEP = defineRule<IrStatic>({
     'Cast ~ only during the combat damage step.',
     'Cast ~ only during the declare blockers step on your turn.',
     'Cast ~ only before blockers are declared.',
+    'Cast ~ only before attackers are declared',
+    'Cast ~ only before attackers are declared on your turn.',
+    "Cast ~ only before attackers are declared on an opponent's turn.",
+    "Cast ~ only before attackers are declared and only if you've been attacked this step.",
     'Cast ~ only before combat.',
     "Cast ~ only during the declare blockers step and only if you've been attacked this step.",
     "Cast ~ only during combat and only if you've been attacked this step.",
@@ -66,7 +73,7 @@ export const STATIC_CAST_ONLY_DURING_STEP = defineRule<IrStatic>({
       pattern(/cast /iu),
       spanned(literal('~')),
       pattern(
-        / only (?:during (?:the (declare attackers|declare blockers) step|(combat))( on an opponent['’]s turn)?|(before combat or during combat before blockers are declared))( and only if you['’]ve been attacked this step)?\./iu,
+        / only (?:during (?:the (declare attackers|declare blockers) step|(combat))( on an opponent['’]s turn)?|(before combat or during combat before blockers are declared)|(before attackers are declared))( and only if you['’]ve been attacked this step)?\./iu,
       ),
     )(ctx, pos);
     if (!r.ok) return r;
@@ -74,11 +81,18 @@ export const STATIC_CAST_ONLY_DURING_STEP = defineRule<IrStatic>({
     // Take the Bait: "only during combat" is any step of the combat phase (CR 506.1).
     const named = (words[1] ?? '').toLowerCase() as keyof typeof STEPS;
     // Berserker's Frenzy: "before combat or during combat before blockers are declared" is every step ahead of the declare blockers step.
+    // Master Warcraft: "before attackers are declared" is every step ahead of the first declare attackers step of the turn (CR 508.1).
     const step =
-      words[4] !== undefined ? 'beforeBlockers' : words[2] === undefined ? STEPS[named] : 'combat';
+      words[5] !== undefined
+        ? 'beforeAttackers'
+        : words[4] !== undefined
+          ? 'beforeBlockers'
+          : words[2] === undefined
+            ? STEPS[named]
+            : 'combat';
     if (step === undefined) return fail(ctx, pos);
     // Heavy Fog: the extra clause belongs to the declare attackers step alone (the attackers are declared in it).
-    const attacked = words[5] !== undefined;
+    const attacked = words[6] !== undefined;
     if (attacked && step !== 'declareAttackers') return fail(ctx, pos);
     return {
       ok: true,

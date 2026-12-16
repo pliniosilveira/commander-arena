@@ -16060,6 +16060,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         );
       }
       break;
+    case 'controlAttacks':
+      // CR 508.1 (Master Warcraft): no parameters; the controller of the effect declares the attackers of the turn.
+      break;
     case 'controlBlocks':
       // CR 509.1 (Berserker's Frenzy, Odric): the controller of the effect declares the blockers of the turn, or of this combat with `duration` `combat`.
       if (e.duration !== undefined && e.duration !== 'combat') {

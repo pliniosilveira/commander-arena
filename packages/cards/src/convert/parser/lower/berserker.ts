@@ -1,6 +1,6 @@
 /**
  * Lowerings of Berserker's Frenzy (CR 509.1, 509.1c, 706.3): "Choose any number of creatures." (the "They block this turn if able." after it is the existing `lower.restrict`, which names the
- * creatures chosen) and "You choose which creatures block this turn and how those creatures block." The roll and the table around them are `lower.roll-die` and the die table of
+ * creatures chosen) and "You choose which creatures block this turn and how those creatures block." (and, Master Warcraft's, "You choose which creatures attack this turn."). The roll and the table around them are `lower.roll-die` and the die table of
  * `lower/sentences.ts`.
  */
 import type { Effect } from '@commander-arena/engine';
@@ -32,6 +32,16 @@ const CHOOSE_ANY_CREATURES: Lowering<IrClause, Effects> = {
   },
 };
 
+/** "You choose which creatures attack this turn" (Master Warcraft, CR 508.1, 508.1a): the engine's `controlAttacks`. */
+const CONTROL_ATTACKS: Lowering<IrClause, Effects> = {
+  head: 'controlAttacks',
+  id: 'lower.control-attacks',
+  needs: ['effect:controlAttacks'],
+  lower(clause) {
+    return { ok: true, value: [{ kind: 'controlAttacks' }], rule: clause.rule };
+  },
+};
+
 /** "You choose which creatures block this turn and how those creatures block": the engine's `controlBlocks`. */
 const CONTROL_BLOCKS: Lowering<IrClause, Effects> = {
   head: 'controlBlocks',
@@ -58,6 +68,7 @@ const CONTROL_BLOCKS_COMBAT: Lowering<IrClause, Effects> = {
 
 export const BERSERKER_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   CHOOSE_ANY_CREATURES,
+  CONTROL_ATTACKS,
   CONTROL_BLOCKS,
   CONTROL_BLOCKS_COMBAT,
 ];
@@ -67,4 +78,5 @@ export const BERSERKER_NEEDS: readonly FeatureRef[] = [
   'effect:chooseObjects',
   'selector:chosen',
   'effect:controlBlocks',
+  'effect:controlAttacks',
 ];
