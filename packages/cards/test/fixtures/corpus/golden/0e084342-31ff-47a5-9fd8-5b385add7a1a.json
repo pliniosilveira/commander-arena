@@ -1,0 +1,27 @@
+{
+  "name": "Saheeli, the Gifted",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "+1: The next spell you cast this turn has affinity for artifacts.",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "effect.next-spell-modifier"
+    },
+    {
+      "face": 0,
+      "ability": 2,
+      "text": "−7: For each artifact you control, create a token that's a copy of it. Those tokens gain haste. Exile those tokens at the beginning of the next end step.",
+      "reason": "notRunnable",
+      "closestRule": "noun.it",
+      "needs": [
+        "selector:bound"
+      ]
+    }
+  ],
+  "reasons": [],
+  "ast": "b9991f02"
+}

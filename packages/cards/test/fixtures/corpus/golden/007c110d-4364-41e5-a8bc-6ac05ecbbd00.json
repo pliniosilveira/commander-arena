@@ -1,0 +1,17 @@
+{
+  "name": "Thopter Assembly",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "At the beginning of your upkeep, if you control no Thopters other than ~, return ~ to its owner's hand and create five 1/1 colorless Thopter artifact creature tokens with flying.",
+      "reason": "unrecognised",
+      "slot": "condition",
+      "closestRule": "condition.control-none"
+    }
+  ],
+  "reasons": [],
+  "ast": "b87e3656"
+}

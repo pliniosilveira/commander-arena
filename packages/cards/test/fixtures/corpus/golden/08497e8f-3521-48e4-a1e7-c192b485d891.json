@@ -1,0 +1,17 @@
+{
+  "name": "Blinkmoth Urn",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "At the beginning of each player's first main phase, if ~ is untapped, that player adds {C} for each artifact they control.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "effect.player"
+    }
+  ],
+  "reasons": [],
+  "ast": "b4fd90b7"
+}

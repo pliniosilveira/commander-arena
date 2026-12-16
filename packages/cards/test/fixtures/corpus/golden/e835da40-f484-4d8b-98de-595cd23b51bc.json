@@ -1,0 +1,17 @@
+{
+  "name": "Tawnos, Urza's Apprentice",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "{U}{R}, {T}: Copy target activated or triggered ability you control from an artifact source. You may choose new targets for the copy.",
+      "reason": "unrecognised",
+      "slot": "effect",
+      "closestRule": "effect.copy-spell"
+    }
+  ],
+  "reasons": [],
+  "ast": "91d6e3ae"
+}
