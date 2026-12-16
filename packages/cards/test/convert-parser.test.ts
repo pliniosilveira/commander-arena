@@ -282,6 +282,8 @@ describe('unmatched abilities', () => {
       'keyword.partner-with',
       'keyword.deck-limit',
       'keyword.partner-character-select',
+      'keyword.partner-friends-forever',
+      'keyword.doctors-companion',
       'keyword.companion',
       'keyword.line',
       'keyword.cycling',

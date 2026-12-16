@@ -1919,6 +1919,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.offspring': asIs,
   'keyword.squad': asIs,
   'keyword.partner-character-select': asIs,
+  'keyword.partner-friends-forever': asIs,
+  'keyword.doctors-companion': asIs,
   // Plot (issue 121): the keyword line stands alone.
   'keyword.plot': asIs,
   // Ninjutsu (CR 702.49a): the keyword line stands alone.

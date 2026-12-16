@@ -11005,6 +11005,16 @@ export type Keyword =
    */
   | { readonly kind: 'partnerCharacterSelect' }
   /**
+   * CR 702.124i ("Partner—Friends forever", Stranger Things): a partner variant, a deck-construction ability that lets its card be a commander together with another legendary card that
+   * also has it, and does nothing in the game. Accepted so that a card with it validates; `packages/cards` checks the pair of commanders (D-053). It cannot be granted.
+   */
+  | { readonly kind: 'partnerFriendsForever' }
+  /**
+   * CR 702.124m ("Doctor's companion"): a deck-construction ability that lets its card be a commander together with a legendary Time Lord Doctor creature card, and does nothing in the game.
+   * Accepted so that a card with it validates; `packages/cards` checks the pair of commanders (D-053). It cannot be granted.
+   */
+  | { readonly kind: 'doctorsCompanion' }
+  /**
    * CR 903.3, 113.6n ("[this card] can be your commander", D-200): a deck-construction ability, like `partner`: it lets a card that is
    * not a legendary creature (a planeswalker) be a commander, and does nothing in the game. Accepted so that a card with it validates;
    * `packages/cards` reads the line when it checks a commander (D-053). It cannot be granted.
