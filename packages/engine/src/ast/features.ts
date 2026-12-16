@@ -1956,6 +1956,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'searchAnyNumber',
     // "If an opponent controls more lands than you, you may put that card onto the battlefield tapped. If you don't, put it into your hand" after a search (CR 608.2d; `search.mayPut`).
     'searchMayPut',
+    // "Put it into your hand or graveyard" after a search (CR 608.2d, 701.23; `search.handOrGraveyard`, Dina's Guidance).
+    'searchHandOrGraveyard',
     // D-181: "target spell or ability with a single target" (`ObjectFilter.singleTarget`).
     'singleTarget',
     'targetCountAtLeast',
@@ -3927,6 +3929,8 @@ export const SELECTOR_KINDS = [
   'searchAnyNumber',
   /** "If an opponent controls more lands than you, you may put that card onto the battlefield tapped. If you don't, put it into your hand" (CR 608.2d): the engine's `search.mayPut`. */
   'searchMayPut',
+  /** "Put it into your hand or graveyard" (CR 608.2d, 701.23): the engine's `search.handOrGraveyard`. */
+  'searchHandOrGraveyard',
   /** "That targets a creature" (CR 115.1, 601.2c, D-206): the engine's `ObjectFilter.targetsObject`. */
   'targetsObject',
   /** "An ability from an artifact source" (CR 113.7a): the engine's `ObjectFilter.abilitySource`. */

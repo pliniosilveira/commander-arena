@@ -1923,6 +1923,8 @@ export interface IrZoneSpec extends IrNode {
   readonly kind: 'zoneSpec';
   /** "... put one of them onto the battlefield tapped and the rest into your hand" (Boreas Charger, CR 701.23): the place that takes the cards the ones before it left, in a search for a number of cards. */
   readonly rest?: true;
+  /** "... put it into your hand or graveyard" (Dina's Guidance, CR 701.23, 608.2d): `zone` is `hand`, and the searching player may send the card found to the graveyard instead. */
+  readonly orGraveyard?: true;
   readonly zone: 'hand' | 'battlefield' | 'graveyard' | 'library' | 'exile';
   /**
    * The zone the card comes from when the text says it, for an ability of the card itself: "Return this card from your

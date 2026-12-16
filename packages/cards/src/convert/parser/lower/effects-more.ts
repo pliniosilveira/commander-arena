@@ -180,6 +180,24 @@ export const SEARCH: Lowering<IrClause, Effects> = {
       }
       zones = names;
     }
+    // Dina's Guidance (CR 701.23, 608.2d): "put it into your hand or graveyard": one card of the searcher, whose choice of the two zones the engine asks once it is found.
+    const orGraveyard = places.items.some((item) => item.orGraveyard === true);
+    if (orGraveyard) {
+      const missing = missingFeatures(['selector:searchHandOrGraveyard']);
+      if (missing.length > 0)
+        return { ok: false, needs: missing, at: places.span, rule: places.rule };
+      if (
+        places.items.length !== 1 ||
+        max !== 1 ||
+        rest ||
+        shared ||
+        zones !== undefined ||
+        may !== undefined ||
+        player.kind !== 'you'
+      ) {
+        return failure(clause);
+      }
+    }
     const destinations: SearchDestination[] = [];
     for (const place of places.items) {
       if (
@@ -242,6 +260,7 @@ export const SEARCH: Lowering<IrClause, Effects> = {
           ...(anyOf ? { anyNumber: true as const } : {}),
           ...(shared ? { sharedLandType: true as const } : {}),
           ...(zones === undefined ? {} : { zones }),
+          ...(orGraveyard ? { handOrGraveyard: true as const } : {}),
           destinations,
           reveal: reveal.value,
           shuffle: shuffle.value,

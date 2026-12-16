@@ -8783,6 +8783,12 @@ export type Effect =
        */
       readonly mayPut?: { readonly condition: Condition; readonly tapped?: true };
       /**
+       * "Search your library for a creature card, reveal it, put it into your hand or graveyard, then shuffle" (CR 701.23, 608.2d; Dina's Guidance): the searching player chooses, once the
+       * card is found and revealed, whether it goes into their hand or their graveyard (asked as a `confirmOptional` of purpose `searchPut`, `putZone` `graveyard`: accepting is the graveyard). One
+       * card (`max` 1), the one destination `hand` (the choice replaces it), no `mayPut`, `sharedLandType`, `zones`, `maxAmount`, `totalManaValue`, `anyNumber` or `byController`.
+       */
+      readonly handOrGraveyard?: true;
+      /**
        * "Choose a land you control. Then search your library for up to two basic land cards which have the same name as the chosen land" (Canoptek Wraith, CR 201.2, 701.23, 608.2c): the
        * cards found have the same name as the object this reference names (as it is or as it last was), read as the search begins; `filter` is the rest of the description. A
        * reference that names nothing, or a card with another name, finds nothing.
