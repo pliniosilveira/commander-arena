@@ -2074,6 +2074,19 @@ export function objectRefOf(
       gate(noun, ['selector:moved']) ?? { ok: true, value: { kind: 'moved' }, rule: noun.rule }
     );
   }
+  // Pako, Arcane Retriever (CR 608.2c, 401): "exile the top card of each player's library and put a fetch counter on each of them": the cards the exile from every library moved, the engine's
+  // `moved`, right after it (any other instruction in between moves other objects).
+  if (
+    options.moved === true &&
+    noun.det === 'anaphor' &&
+    noun.plural &&
+    noun.ref === 'moved' &&
+    ctx.lastExiledEachLibrary
+  ) {
+    return (
+      gate(noun, ['selector:moved']) ?? { ok: true, value: { kind: 'moved' }, rule: noun.rule }
+    );
+  }
   // Urge to Feed (CR 608.2c, 701.26a): "each of those Vampires" after "tap any number of untapped Vampire creatures you control": the permanents that tap tapped, the engine's `tappedThisWay`.
   if (noun.det === 'anaphor' && ctx.tappedRef !== null && noun.ref === ctx.tappedRef) {
     return (

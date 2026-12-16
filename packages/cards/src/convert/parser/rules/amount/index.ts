@@ -19,6 +19,7 @@ import { DISCARDED_TYPES_AMOUNT_RULES } from './discarded-types';
 import { AMOUNT_FOR_EACH_AURA_ATTACHED, AMOUNT_FOR_EACH_STILL_EXILED } from './dragons';
 import { ENERGY_PAID_AMOUNT_RULES } from './energy-paid';
 import { EXILED_CARD_MANA_VALUE_AMOUNT_RULES } from './exiled-card-mana-value';
+import { EXILED_NON_TYPE_AMOUNT_RULES } from './exiled-non-type';
 import { EXPERIENCE_AMOUNT_RULES } from './experience';
 import { F144_AMOUNT_RULES } from './f144';
 import { FAE_DOMINION_AMOUNT_RULES } from './fae-dominion';
@@ -691,6 +692,8 @@ export const AMOUNT_RULES = [
   AMOUNT_FOR_EACH_AURA_ATTACHED,
   // Oona, Queen of the Fae (issue 138): "for each card of the chosen color exiled this way".
   ...FAE_DOMINION_AMOUNT_RULES,
+  // Pako, Arcane Retriever: "for each noncreature card exiled this way".
+  ...EXILED_NON_TYPE_AMOUNT_RULES,
   // Vault 21: House Gambit: "for each of those cards that has the same mana value as another card revealed this way".
   ...VAULT_21_AMOUNT_RULES,
   AMOUNT_FOR_EACH_MANA_SPENT,

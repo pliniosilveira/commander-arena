@@ -301,6 +301,13 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
     // Dihada (CR 608.2c): "for each card put into your graveyard this way" after a reveal whose rest went into the graveyard.
     ctx.lastLookRestMoved = lastLowered?.kind === 'lookAtTop' && lastLowered.movedIsRest === true;
     ctx.lastMovedToExile = lastLowered?.kind === 'moveToZone' && lastLowered.to === 'exile';
+    // `addCounters` moves nothing, so the cards `moved` names stay those the exile before it exiled.
+    ctx.movedAreExiled =
+      lastLowered?.kind === 'exileTop' ||
+      lastLowered?.kind === 'exile' ||
+      (lastLowered?.kind === 'addCounters' && ctx.movedAreExiled);
+    ctx.lastExiledEachLibrary =
+      lastLowered?.kind === 'exileTop' && lastLowered.from?.kind === 'eachPlayer';
     ctx.lastCounteredGroup =
       lastLowered?.kind === 'addCounters' && lastLowered.objects.kind === 'each'
         ? lastLowered.objects

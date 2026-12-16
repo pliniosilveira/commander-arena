@@ -1379,6 +1379,17 @@ export function lowerAmount(
       }
       return { ok: true, value: { kind: 'movedCount', filter: { chosenColor: true } }, rule };
     }
+    case 'exiledNonType': {
+      // CR 608.2c, 205.2 (Pako, Arcane Retriever): "for each noncreature card exiled this way": the cards of the card type left out among those the exile before it moved (`moved`).
+      const blocked = needs('movedCount');
+      if (blocked !== null) return blocked;
+      if (!ctx.movedAreExiled) return { ok: false, needs: [], at: amount.span, rule };
+      return {
+        ok: true,
+        value: { kind: 'movedCount', filter: { notTypes: [amount.type as CardType] } },
+        rule,
+      };
+    }
     case 'exiledStillThere': {
       // CR 400.7 (stage P34, D-152): the cards the instruction before it exiled, counted when a delayed trigger resolves.
       if (ctx.exiled !== 'top') return { ok: false, needs: [], at: amount.span, rule };
