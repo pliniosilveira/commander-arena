@@ -2707,6 +2707,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'grantActivatedAbilitiesOfTopCard',
     // Issue 102 (Steward of the Harvest): "Creatures you control have all activated abilities of all land cards exiled with ~".
     'grantActivatedAbilitiesOfLinkedExile',
+    // Manascape Refractor: "You may spend mana as though it were mana of any color to pay the activation costs of ~'s abilities."
+    'abilitiesPayAsAnyColor',
     'castAsThoughFlash',
     // CR 103.6: "If this card is in your opening hand, you may begin the game with it on the battlefield." (`beginGameOnBattlefield`).
     'beginGameOnBattlefield',
@@ -4808,6 +4810,8 @@ export const STATIC_KINDS = [
   'grantActivatedAbilitiesOfTopCard',
   /** "Creatures you control have all activated abilities of all land cards exiled with this creature" (issue 102, CR 613.1f, 607.2a): the engine's `grantActivatedAbilitiesOfLinkedExile`. */
   'grantActivatedAbilitiesOfLinkedExile',
+  /** "You may spend mana as though it were mana of any color to pay the activation costs of this artifact's abilities" (Manascape Refractor, CR 609.4b): the engine's `abilitiesPayAsAnyColor`. */
+  'abilitiesPayAsAnyColor',
   /** "You may cast artifact spells as though they had flash" (CR 601.3b, D-139): the engine's `castAsThoughFlash`. */
   'castAsThoughFlash',
   /** "If this card is in your opening hand, you may begin the game with it on the battlefield" (CR 103.6): the engine's `beginGameOnBattlefield`. */

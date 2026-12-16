@@ -727,3 +727,4 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Two replacements of losing the game, or of a card entering, that both apply are not ordered by the affected player (CR 616.1); the oldest permanent applies, as `loseGameInstead` does.
 - A "whenever a land's ability causes you to add mana of the chosen color" trigger (Caged Sun) follows a land tapped for mana only, not a land mana ability with no {T} in its cost.
 - Foretell: printed and granted costs give the cheaper, no choice.
+- Manascape Refractor: a gained mana ability that costs mana (a filter land) is paid with mana of any color only from the pool; the auto-payment planner does not count it, so pay by hand.

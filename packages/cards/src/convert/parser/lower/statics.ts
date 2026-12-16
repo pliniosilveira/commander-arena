@@ -531,8 +531,12 @@ function effectOf(
         ...(effect.yourGraveyard === true ? { yourGraveyard: true as const } : {}),
         ...(effect.allGraveyards === true ? { allGraveyards: true as const } : {}),
         ...(effect.withCounter === undefined ? {} : { withCounter: effect.withCounter }),
+        ...(effect.onBattlefield === true ? { onBattlefield: true as const } : {}),
       });
     }
+    case 'abilitiesPayAsAnyColor':
+      // CR 609.4b (Manascape Refractor): said of the permanent's own abilities.
+      return subject.kind === 'this' ? ok({ kind: 'abilitiesPayAsAnyColor' }) : failure(at);
     case 'cantBeSacrificed':
       // CR 701.21a, 101.2: said of the permanent itself, or (Assault Suit, CR 604.1, 613.1f) of the permanent an Aura or Equipment is attached to, which has the static ability given.
       if (subject.kind === 'attached') {
@@ -951,6 +955,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:grantActivatedAbilitiesOfTopCard'];
     case 'grantActivatedAbilitiesOfLinkedExile':
       return ['static:grantActivatedAbilitiesOfLinkedExile'];
+    case 'abilitiesPayAsAnyColor':
+      return ['static:abilitiesPayAsAnyColor'];
     case 'costReduction':
       return effect.colors === undefined ? ['static:costReduction'] : ['static:colorCostReduction'];
     case 'costIncrease':
@@ -2915,6 +2921,7 @@ export const STATIC_NEEDS: readonly FeatureRef[] = [
   'static:takeFromLinkedExile',
   'static:grantActivatedAbilitiesOfTopCard',
   'static:grantActivatedAbilitiesOfLinkedExile',
+  'static:abilitiesPayAsAnyColor',
   'static:restrictionUnless',
   'static:loseAllAbilities',
   'static:setColors',

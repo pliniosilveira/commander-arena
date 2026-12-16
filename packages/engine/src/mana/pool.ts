@@ -63,6 +63,11 @@ export type SpendTarget =
        * cost (not generic-only mana, and no other color or colorless mana). Read by the payment planner.
        */
       readonly blueAsAnyColor?: true;
+      /**
+       * "You may spend mana as though it were mana of any color to pay the activation costs of this artifact's abilities" (Manascape Refractor, CR 609.4b): a mana of a color pays any
+       * colored symbol of the cost. Colorless mana is no color, so it still pays generic mana only. Read by the payment planner.
+       */
+      readonly anyColor?: true;
       readonly source?: {
         readonly types: readonly string[];
         readonly subtypes: readonly string[];

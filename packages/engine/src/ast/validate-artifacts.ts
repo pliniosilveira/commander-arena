@@ -161,6 +161,7 @@ function checkLinkedExile(face: CardFace, path: string, out: AstIssue[]): void {
           (a.static?.kind === 'grantActivatedAbilitiesOfLinkedExile' &&
             a.static.yourGraveyard !== true &&
             a.static.allGraveyards !== true &&
+            a.static.onBattlefield !== true &&
             a.static.withCounter === undefined))) ||
       // Chrome Mox (CR 607.2a): a mana ability that makes mana of the colors of the cards the permanent exiled reads them.
       (a?.kind === 'mana' &&
@@ -330,6 +331,26 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
           'allGraveyards names the cards of every graveyard, not those of yourGraveyard or withCounter',
         );
       }
+      // Manascape Refractor (CR 613.1f): the permanents on the battlefield, instead of the cards of a graveyard, of the linked exile or with a counter.
+      if (s.onBattlefield !== undefined) {
+        if (s.onBattlefield !== true) {
+          issue(out, `${path}.onBattlefield`, 'onBattlefield must be true when present');
+        }
+        if (
+          s.yourGraveyard !== undefined ||
+          s.allGraveyards !== undefined ||
+          s.withCounter !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.onBattlefield`,
+            'onBattlefield names the permanents on the battlefield, not the cards of yourGraveyard, allGraveyards or withCounter',
+          );
+        }
+      }
+      return true;
+    case 'abilitiesPayAsAnyColor':
+      // Manascape Refractor (CR 609.4b): the permanent's own ability, with nothing to say besides its kind.
       return true;
     case 'grantActivatedAbilitiesOfTopCard':
       // Issue 144 (CR 613.1f, 401.5): the permanent's own ability, naming the card on top of the library by a filter of the card as printed.
