@@ -31,8 +31,8 @@ export const SYNTHETIC_CAST_CHOSEN_TYPE_LIST: readonly CardDefinition[] = [
     manaCost: ['4', 'G', 'W'],
     types: ['creature'],
     subtypes: ['Archon'],
-    colors: ['G', 'W'],
-    colorIdentity: ['G', 'W'],
+    colors: ['W', 'G'],
+    colorIdentity: ['W', 'G'],
     power: 5,
     toughness: 6,
     oracleText:
