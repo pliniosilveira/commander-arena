@@ -2681,7 +2681,8 @@ export interface TargetSpec {
   /**
    * "Deals X damage divided as you choose among any number of target creatures" (CR 601.2d, D-145): the caster divides `total` among the
    * targets of this slot as the spell is cast, each target getting at least 1. `total` is read once, as the spell is cast ("where X is the
-   * greatest power among creatures you control as you cast this spell"): any amount that reads the game then (no target), or the X a spell's own text announces ("pay X life"). `max`
+   * greatest power among creatures you control as you cast this spell"): any amount that reads the game then (no target), the X a spell's own text announces ("pay X life"), or the power of
+   * the permanent with the ability (`powerOf` `this`, "it deals X damage divided as you choose among up to X target creatures, where X is its power", CR 603.3d, 608.2h: the shares are locked in as the ability goes on the stack). `max`
    * left out means any number (at most `total`, as each target needs 1); `min` defaults to 0 here. With a total of 0 no target can be chosen.
    * Only a slot of a spell's own text or of an activated or triggered ability (CR 601.2d, 602.2b, 603.3d: the division is announced as the ability is put on
    * the stack), a reflexive ability included (CR 603.12: put on the stack as a triggered ability, Blaster Hulk), not of a mode; a `dealDividedDamage` effect of the same spell or
@@ -4464,6 +4465,8 @@ export type Effect =
    * lifelink, infect and wither, prevention effects for that source; not combat damage). A source that is not on the battlefield deals none. `amount` is a positive whole number, or
    * `'power'` ("Each creature with power 4 or greater you control deals damage equal to its power to that permanent", The Bears of Littjara, CR 120.3, 608.2h): each source deals
    * as much as its own power was as the effect began (all read first, so no damage changes what a later source deals); a source with power 0 or less deals none (CR 120.8).
+   * `sources` may instead be a `target` of a slot of several targets ("Each of those creatures deals damage equal to its power to this creature", Ravenous Gigantotherium, CR 608.2b): each
+   * of the targets still legal is a source, and `to` is then `this`.
    */
   | {
       readonly kind: 'dealDamageFromEach';

@@ -236,6 +236,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'lookTakePutBack',
     // The Bears of Littjara (CR 120.3, 608.2h): "Each creature with power 4 or greater you control deals damage equal to its power to that permanent" (`dealDamageFromEach` with `amount: 'power'`).
     'dealDamageFromEachPower',
+    // Ravenous Gigantotherium (CR 120.3, 608.2b, 608.2h): "Each of those creatures deals damage equal to its power to this creature" (`dealDamageFromEach` with `sources` the targets of a slot).
+    'dealDamageFromTargets',
+    // Ravenous Gigantotherium (CR 601.2d, 603.3d, 608.2h): "it deals X damage divided as you choose among up to X target creatures, where X is its power" (`divide.total` of `powerOf` `this`).
+    'divideOwnPower',
     // Realmbreaker, the Invasion Tree (CR 608.2d, 404.1): "Put a land card from their graveyard onto the battlefield tapped under your control" (`ChooseSelector.fromGraveyardOf`).
     'chooseFromGraveyardOf',
     // Fisher's Talent (CR 701.20a, 701.20b): "Look at the top card of your library. You may reveal it if it's a land card." (`lookAtTop` with `take.to` `reveal`).
@@ -3439,6 +3443,10 @@ export const ABILITY_FEATURES = [
   'lookTakePutBack',
   /** "Each creature with power 4 or greater you control deals damage equal to its power to that permanent" (The Bears of Littjara, CR 120.3, 608.2h): the engine's `dealDamageFromEach` with `amount: 'power'`. */
   'dealDamageFromEachPower',
+  /** "Each of those creatures deals damage equal to its power to this creature" (Ravenous Gigantotherium, CR 120.3, 608.2b): the engine's `dealDamageFromEach` whose `sources` is a `target` slot, each target still legal dealing damage as much as its own power. */
+  'dealDamageFromTargets',
+  /** "~ deals X damage divided as you choose among up to X target creatures, where X is its power" (Ravenous Gigantotherium, CR 601.2d, 603.3d, 608.2h): a `divide.total` that is the `powerOf` `this`, read as the ability is put on the stack. */
+  'divideOwnPower',
   /** "Put a land card from their graveyard onto the battlefield tapped under your control" (Realmbreaker, CR 608.2d, 404.1): the engine's `ChooseSelector.fromGraveyardOf` of a `moveToZone`. */
   'chooseFromGraveyardOf',
   /** "Look at the top card of your library. You may reveal it if it's a land card." (Fisher's Talent, CR 701.20a, 701.20b): the engine's `lookAtTop` with `take.to` `reveal`: the card is only shown and stays on top. */
@@ -5353,6 +5361,8 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   lookTakeNothing: true,
   lookTakePutBack: true,
   dealDamageFromEachPower: true,
+  dealDamageFromTargets: true,
+  divideOwnPower: true,
   chooseFromGraveyardOf: true,
   lookTakeReveal: true,
   tokensSwap: true,

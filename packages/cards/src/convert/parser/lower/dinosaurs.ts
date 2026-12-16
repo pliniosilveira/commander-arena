@@ -463,7 +463,21 @@ export const DEAL_DIVIDED_DAMAGE: Lowering<IrClause, Effects> = {
     ) {
       return failure(clause);
     }
-    const id = declareDividedTarget(to, ctx, total);
+    // Ravenous Gigantotherium (CR 603.3d, 608.2h): "where X is its power", the power of the permanent with the ability as it is put on the stack.
+    if (typeof total === 'object' && total !== null && total.kind === 'powerOf') {
+      const blocked = missingFeatures(['ability:divideOwnPower']);
+      if (blocked.length > 0) return failure(clause, blocked);
+    }
+    // "... deals X damage divided as you choose among up to X target creatures, where X is its power" (Ravenous Gigantotherium, CR 601.2d): the X of the number of targets is the X of the
+    // damage, so "up to X" is no bound beyond the total (each target gets at least 1, so no more than X can be chosen, and none may be). A number of targets that is another X is not read.
+    let divided = to;
+    if (to.count?.kind === 'x' && to.upTo) {
+      if (arg(clause, 'amount')?.kind !== 'x') return failure(clause);
+      const { count: _count, ...bare } = to;
+      void _count;
+      divided = { ...bare, upTo: false, anyNumber: true };
+    }
+    const id = declareDividedTarget(divided, ctx, total);
     if (!id.ok) return id;
     return {
       ok: true,
