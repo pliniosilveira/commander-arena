@@ -1585,6 +1585,10 @@ const MAY_CAST_THAT_CARD_AT_MOST =
 const IF_LAND_MAY_PUT_TAPPED =
   /^if it['’]s a land card, you may put it onto the battlefield tapped\.$/i;
 const IF_STILL_ON_TOP_DRAW = /^if that card is still on top of your library, draw a card\.$/i;
+/** Yennett, Cryptic Sovereign: the free cast of a revealed card with an odd mana value and the draw when it is not cast, kept with the reveal for `effect.reveal-top-cast-odd-draw`. */
+const MAY_CAST_IT_IF_ODD =
+  /^you may cast it without paying its mana cost if its mana value is odd\.$/i;
+const IF_NOT_CAST_DRAW = /^if you don['’]t cast it, draw a card\.$/i;
 const MAY_PUT_CREATURE_OR_SPACECRAFT =
   /(?:^|: )you may put a creature or spacecraft card from your hand onto the battlefield\.$/i;
 const ENTERS_WITH_COUNTERS_BY_KIND =
@@ -2146,6 +2150,18 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     ) {
       out.push({ start: a.start, end: d.end });
       i += 3;
+      continue;
+    }
+    // Yennett, Cryptic Sovereign: the reveal, the free cast of a card with an odd mana value and the draw when it is not cast.
+    if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, REVEAL_TOP_CARD) &&
+      said(b, MAY_CAST_IT_IF_ODD) &&
+      said(c, IF_NOT_CAST_DRAW)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
       continue;
     }
     // Durnan of the Yawning Portal: the look, the offer of a creature card, the rest, the permission and undaunted.

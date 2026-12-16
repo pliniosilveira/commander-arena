@@ -234,7 +234,55 @@ export const EFFECT_REVEAL_TOP_CAST_AT_MOST_LAND_DRAW = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.reveal-top-cast-odd-draw`: "reveal the top card of your library. You may cast it without paying its mana cost if its mana value is odd. If you don't cast it, draw a card."
+ * (Yennett, Cryptic Sovereign; CR 701.20a: the card is revealed and stays on top; CR 608.2g, 118.9: a spell is cast as the effect resolves; CR 202.3: a mana value is odd or even, zero
+ * being even, so a land card is never cast; CR 121.1: the draw is a draw). Three sentences that the segmenter keeps together. The engine's `revealTopCast` with `ifMatches` of an odd
+ * mana value and `otherwiseTo` `draw` (the card is still on top when it was not cast). Not read: even, another library, another fate, anything after the draw.
+ */
+export const EFFECT_REVEAL_TOP_CAST_ODD_DRAW = defineRule<Clauses>({
+  id: 'effect.reveal-top-cast-odd-draw',
+  family: 'effect',
+  leading: ['reveal'],
+  cites: [
+    'CR 701.20a (Reveal)',
+    'CR 608.2g (Resolving Spells and Abilities)',
+    'CR 202.3 (Mana Cost and Color)',
+    'CR 121.1 (Drawing a Card)',
+  ],
+  examples: [
+    "reveal the top card of your library. you may cast it without paying its mana cost if its mana value is odd. if you don't cast it, draw a card",
+    'reveal the top card of your library. you may cast it without paying its mana cost if its mana value is odd. if you don’t cast it, draw a card',
+  ],
+  rejects: [
+    "reveal the top card of your library. you may cast it without paying its mana cost if its mana value is even. if you don't cast it, draw a card",
+    'reveal the top card of your library. you may cast it without paying its mana cost if its mana value is odd',
+    "reveal the top card of your library. you may cast it without paying its mana cost if its mana value is odd. if you don't cast it, put it into your hand",
+    "reveal the top card of target player's library. you may cast it without paying its mana cost if its mana value is odd. if you don't cast it, draw a card",
+    "reveal the top card of your library. you may cast it without paying its mana cost if its mana value is odd. if you don't cast it, draw a card and gain 1 life",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /reveal the top card of your library\. you may cast it without paying its mana cost if its mana value is odd\. if you don['’]t cast it, draw a card(?![\p{L}\p{N}])(?!\s+(?:and|then)(?![\p{L}\p{N}]))/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.reveal-top-cast-odd-draw',
+          'revealTopCastOddDraw',
+          {},
+          { start: pos, end: r.pos },
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const TROYAN_G4_EFFECT_RULES = [
+  quietly(EFFECT_REVEAL_TOP_CAST_ODD_DRAW),
   quietly(EFFECT_REVEAL_TOP_CAST),
   quietly(EFFECT_REVEAL_TOP_CAST_SHARED_TYPE),
   quietly(EFFECT_REVEAL_TOP_CAST_AT_MOST_LAND_DRAW),

@@ -80,6 +80,21 @@ export const REVEAL_TOP_CAST_AT_MOST_LAND_DRAW: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Reveal the top card of your library. You may cast it without paying its mana cost if its mana value is odd. If you don't cast it, draw a card." (Yennett, Cryptic Sovereign; CR
+ * 701.20a, 608.2g, 202.3, 121.1): the engine's `revealTopCast` with the card that may be cast described by an odd mana value, and the draw when it was not cast.
+ */
+export const REVEAL_TOP_CAST_ODD_DRAW: Lowering<IrClause, Effects> = {
+  head: 'revealTopCastOddDraw',
+  id: 'lower.reveal-top-cast-odd-draw',
+  needs: ['effect:revealTopCast', 'selector:manaValueParity'],
+  lower: (clause) => ({
+    ok: true,
+    value: [{ kind: 'revealTopCast', ifMatches: { manaValueParity: 'odd' }, otherwiseTo: 'draw' }],
+    rule: clause.rule,
+  }),
+};
+
+/**
  * "Until end of turn, for each nonland card type, you may cast a spell of that type from among the exiled cards without paying its mana cost" (CR 601.2, 118.9, 611.2a): the
  * engine's `mayCastEachType` of the cards the instruction before it exiled (`moved`). After any other instruction "the exiled cards" has nothing to mean and the clause is not
  * lowered.
@@ -144,6 +159,7 @@ export const TROYAN_G4_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_TOP_CAST,
   REVEAL_TOP_CAST_SHARED_TYPE,
   REVEAL_TOP_CAST_AT_MOST_LAND_DRAW,
+  REVEAL_TOP_CAST_ODD_DRAW,
   MAY_CAST_EACH_TYPE,
   PUT_FROM_AMONG_EXILED,
 ];
@@ -152,6 +168,7 @@ export const TROYAN_G4_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
 export const TROYAN_G4_NEEDS: readonly FeatureRef[] = [
   'effect:revealTopCast',
   'selector:sharesCreatureTypeWithControlled',
+  'selector:manaValueParity',
   'amount:manaValueOf',
   'selector:triggerSubject',
   'effect:mayCastEachType',

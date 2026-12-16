@@ -1,17 +1,8 @@
 {
   "name": "Yennett, Cryptic Sovereign",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "Whenever ~ attacks, reveal the top card of your library. You may cast it without paying its mana cost if its mana value is odd. If you don't cast it, draw a card.",
-      "reason": "unrecognised",
-      "slot": "effect",
-      "closestRule": "effect.cast-it-free"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "46699761"
+  "ast": "5cf07c66"
 }

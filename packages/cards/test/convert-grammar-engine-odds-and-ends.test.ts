@@ -249,3 +249,57 @@ describe('Toxrill, the Corrosive', () => {
     g.expect.invariants();
   });
 });
+
+describe('Yennett, Cryptic Sovereign', () => {
+  const yennett = real('Yennett, Cryptic Sovereign');
+  const build = (top: string) =>
+    scenario()
+      .define(yennett)
+      .seat(0)
+      .library(top, ...LIBRARY)
+      .battlefield(yennett.name)
+      .seat(1)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, priority: 0 })
+      .build();
+  const attack = (g: ReturnType<typeof build>) => {
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).declareAttackers([{ attacker: yennett.name }]);
+    g.passAll();
+  };
+
+  test('a card with an odd mana value is cast free when the player accepts, and nothing is drawn (CR 608.2g, 202.3)', () => {
+    const g = build('Serra Angel'); // mana value 5
+    attack(g);
+    g.act(0).accept();
+    g.passAll();
+    g.expect.zone('Serra Angel', 'battlefield', { seat: 0 });
+    g.expect.handSize(0, 0);
+    g.expect.invariants();
+  });
+
+  test('declining the cast draws the card instead', () => {
+    const g = build('Serra Angel');
+    attack(g);
+    g.act(0).decline();
+    g.passAll();
+    g.expect.zone('Serra Angel', 'hand', { seat: 0 });
+    g.expect.invariants();
+  });
+
+  test('a card with an even mana value cannot be cast and is drawn', () => {
+    const g = build('Grizzly Bears'); // mana value 2
+    attack(g);
+    g.passAll();
+    g.expect.zone('Grizzly Bears', 'hand', { seat: 0 });
+    g.expect.invariants();
+  });
+
+  test('a land card (mana value 0, even) is drawn', () => {
+    const g = build('Forest');
+    attack(g);
+    g.passAll();
+    g.expect.zone('Forest', 'hand', { seat: 0 });
+    g.expect.invariants();
+  });
+});
