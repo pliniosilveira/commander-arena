@@ -12287,6 +12287,12 @@ export type Condition =
        * condition's controller (an opponent in every game the engine plays: all other players are opponents, CR 102.2), as it entered, counting those that have left since.
        */
       readonly opponent?: true;
+      /**
+       * "If an opponent had two or more creatures enter the battlefield under their control this turn" (Whiplash Trap; CR 400.7, 110.2, 102.2): with `opponent`, the `count` is of ONE
+       * opponent alone: some opponent still in the game had at least `count` such permanents enter under their control, as each came in. The entries of two opponents are not added
+       * together (without it, `opponent` counts the entries of every opponent as one total). Needs `opponent`.
+       */
+      readonly perOpponent?: true;
     }
   /**
    * "As long as this Aura entered this turn" (D-423, CR 400.7, 611.3a): the permanent the condition belongs to entered the battlefield during this turn and is still the same

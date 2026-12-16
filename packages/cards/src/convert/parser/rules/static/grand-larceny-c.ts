@@ -2,9 +2,10 @@
  * Static statements of group C of the Grand Larceny deck (issue 119): "Plotting cards from your hand costs {2} less." (Doc Aurlock, Grizzled Genius; CR 702.170a, 118.7a) and "You may pay
  * {1}{B} rather than pay this spell's mana cost." (Baleful Mastery; CR 118.9).
  */
-import { literal, pattern, sequence } from '../../combinators';
-import type { IrNoun, IrStatic } from '../../ir/types';
-import { defineRule } from '../registry';
+import { literal, map, optional, pattern, quiet, sequence } from '../../combinators';
+import type { IrCondition, IrNoun, IrStatic } from '../../ir/types';
+import { defineRule, family } from '../registry';
+import { LIFE_ALT_CONDITIONS } from './cost';
 
 /**
  * `static.plot-cost-reduction`: "Plotting cards from your hand costs {2} less." (CR 702.170a: plotting is the special action of exiling a card with plot from the hand for its plot
@@ -67,19 +68,35 @@ export const STATIC_PLOT_COST_REDUCTION = defineRule<IrStatic>({
 });
 
 /**
+ * The conditions of "If <condition>, you may pay {U} rather than pay ~'s mana cost": what the caster controls (as for the life alternative cost) and, for the Traps (Whiplash Trap), that one
+ * opponent had creatures enter this turn. All are read for the caster as the spell is cast (CR 601.2b).
+ */
+const MANA_ALT_CONDITIONS = [...LIFE_ALT_CONDITIONS, 'condition.opponent-had-entered'] as const;
+
+/**
  * `static.pay-mana-alt-cost`: "You may pay {1}{B} rather than pay ~'s mana cost." (Baleful Mastery; CR 118.9: an alternative cost, chosen as the spell is cast, CR 601.2b, and
- * paid with the other costs, CR 601.2f). The engine's alternative cost `payMana`. Plain mana only: generic numbers and the five colors and {C}. Not read: {X}, hybrid or Phyrexian
- * mana, a cost with life or another part ("pay {B} and 4 life"), "instead of paying", a condition before or after it, "its mana cost", a number the text does not give.
+ * paid with the other costs, CR 601.2f), also behind a condition: "If an opponent had two or more creatures enter the battlefield under their control this turn, you may pay {U} rather than pay
+ * ~'s mana cost." (Whiplash Trap; the condition is read as the spell is cast, and the alternative cost stays optional, CR 118.9a). The engine's alternative cost `payMana`. Plain mana only:
+ * generic numbers and the five colors and {C}. Not read: {X}, hybrid or Phyrexian mana, a cost with life or another part ("pay {B} and 4 life"), "instead of paying", a condition after the
+ * cost or one the engine does not read at that time, "its mana cost", a number the text does not give.
  */
 export const STATIC_PAY_MANA_ALT_COST = defineRule<IrStatic>({
   id: 'static.pay-mana-alt-cost',
   family: 'static',
-  leading: ['you'],
-  cites: ['CR 118.9 (Costs)', 'CR 601.2b (Casting Spells)', 'CR 601.2f (Casting Spells)'],
+  leading: ['if', 'you'],
+  cites: [
+    'CR 118.9 (Costs)',
+    'CR 601.2b (Casting Spells)',
+    'CR 601.2f (Casting Spells)',
+    'CR 102.2 (Players)',
+  ],
   examples: [
     "You may pay {1}{B} rather than pay ~'s mana cost.",
     "You may pay {U} rather than pay ~'s mana cost.",
     "You may pay {2}{W}{W} rather than pay ~'s mana cost.",
+    "If an opponent had two or more creatures enter the battlefield under their control this turn, you may pay {U} rather than pay ~'s mana cost.",
+    "If an opponent had three or more nonland permanents enter the battlefield under their control this turn, you may pay {1}{U} rather than pay ~'s mana cost.",
+    "If you control a Swamp, you may pay {B} rather than pay ~'s mana cost.",
   ],
   rejects: [
     "You may pay {1}{B} rather than pay ~'s mana cost",
@@ -90,22 +107,45 @@ export const STATIC_PAY_MANA_ALT_COST = defineRule<IrStatic>({
     "You may pay {1}{B} instead of paying ~'s mana cost.",
     'You may pay {1}{B} rather than pay its mana cost.',
     "You may pay 4 life rather than pay ~'s mana cost.",
-    "If you control a Swamp, you may pay {1}{B} rather than pay ~'s mana cost.",
     "You may pay {1}{B} rather than pay ~'s mana cost and draw a card.",
     "You may pay {1}{B}rather than pay ~'s mana cost.",
     "You may pay 1B rather than pay ~'s mana cost.",
+    "If an opponent had two or more creatures enter the battlefield under their control this turn, you may pay {U} rather than pay ~'s mana cost",
+    'If an opponent had two or more creatures enter the battlefield under their control this turn, you may pay {U} rather than pay its mana cost.',
+    "If an opponent had two or more creatures enter the battlefield under their control this turn, you may pay {U} instead of paying ~'s mana cost.",
+    "If an opponent had two or more creatures enter the battlefield under their control this turn, pay {U} rather than pay ~'s mana cost.",
+    "If an opponent had two or more creatures enter the battlefield under their control this turn, you may pay {X} rather than pay ~'s mana cost.",
+    "If an opponent had two or more creatures enter the battlefield under their control this turn, you may pay {U} and 2 life rather than pay ~'s mana cost.",
+    "If an opponent had a creature enter the battlefield under their control this turn, you may pay {U} rather than pay ~'s mana cost.",
+    "You may pay {U} rather than pay ~'s mana cost if an opponent had two or more creatures enter the battlefield under their control this turn.",
+    "If an opponent controls a Swamp, you may pay {B} rather than pay ~'s mana cost.",
+    "If you control a Swamp, you may pay {B} rather than pay ~'s mana cost",
   ],
   parse: (ctx, pos) => {
     const id = 'static.pay-mana-alt-cost';
+    const lead = optional(
+      quiet(
+        map(
+          sequence(
+            literal('if '),
+            family<IrCondition>('condition', { only: MANA_ALT_CONDITIONS }),
+            literal(', '),
+          ),
+          ([, condition]) => condition,
+        ),
+      ),
+      null,
+    )(ctx, pos);
+    if (!lead.ok) return lead;
     const r = sequence(
       literal('you may pay '),
       pattern(/(?:\{(?:[1-9]\d*|[WUBRGC])\})+(?= rather than pay )/u),
       literal(" rather than pay ~'s mana cost"),
       literal('.'),
-    )(ctx, pos);
+    )(ctx, lead.pos);
     if (!r.ok) return r;
     const symbols = [...r.value[1][0].matchAll(/\{([^}]+)\}/gu)].map((m) => m[1] ?? '');
-    const selfAt = ctx.text.indexOf('~', pos);
+    const selfAt = ctx.text.indexOf('~', lead.pos);
     const subject: IrNoun = {
       kind: 'noun',
       det: 'self',
@@ -121,7 +161,13 @@ export const STATIC_PAY_MANA_ALT_COST = defineRule<IrStatic>({
       value: {
         kind: 'static',
         subject,
-        effects: [{ kind: 'manaAlternative', cost: symbols }],
+        effects: [
+          {
+            kind: 'manaAlternative',
+            cost: symbols,
+            ...(lead.value === null ? {} : { condition: lead.value }),
+          },
+        ],
         span: { start: pos, end: r.pos },
         rule: id,
       },

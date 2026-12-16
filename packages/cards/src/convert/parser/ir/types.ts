@@ -1691,6 +1691,8 @@ export interface IrCondition extends IrNode {
         readonly other?: true;
         /** "a creature entered the battlefield under an opponent's control this turn" (Lictor, CR 400.7): it came in under a player other than the controller. */
         readonly opponent?: true;
+        /** "an opponent had two or more creatures enter the battlefield under their control this turn" (Whiplash Trap, CR 102.2, 400.7): with `opponent`, the count is of one opponent alone. */
+        readonly perOpponent?: true;
       }
     // D-063: "if A and B", "if A or B", "if not A"
     | { readonly kind: 'and' | 'or'; readonly terms: readonly IrCondition[] }
@@ -3026,7 +3028,12 @@ export type IrStaticEffect =
    * "You may pay {1}{B} rather than pay ~'s mana cost." (Baleful Mastery, CR 118.9, 601.2b): an alternative cost of the face that pays the mana `cost` (symbols without braces) instead of the
    * mana cost. The subject is `~`.
    */
-  | { readonly kind: 'manaAlternative'; readonly cost: readonly string[] }
+  | {
+      readonly kind: 'manaAlternative';
+      readonly cost: readonly string[];
+      /** "If an opponent had two or more creatures enter the battlefield under their control this turn, you may pay {U} rather than pay ~'s mana cost." (Whiplash Trap, CR 118.9, 601.2b): read for the caster as the spell is cast. */
+      readonly condition?: IrCondition;
+    }
   /**
    * "You may play an additional land on each of your turns." and the forms with a number ("two additional lands")
    * and with "Each player ... on each of their turns" (stage P24, D-125, CR 305.2). The statement's subject is the

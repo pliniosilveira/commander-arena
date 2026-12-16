@@ -1461,6 +1461,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
   ),
   'condition.entered-this-turn': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
+  // Whiplash Trap (CR 102.2, 400.7): the entries of one opponent alone, in an intervening "if".
+  'condition.opponent-had-entered': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   // Stage P69 (D-271): the die roll and the card in the graveyard (Arden Angel).
   'effect.roll-die': spell((e) => `${cap(e)}.`),
   'effect.flip-coin-each-opponent': permanent((e) => `When ~ enters, ${e}.`),
