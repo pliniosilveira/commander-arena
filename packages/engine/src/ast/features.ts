@@ -2819,6 +2819,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'opponentsCantCastOnYourTurn',
     // D-282: "Your opponents can't cast spells with mana value 3 or less."
     'opponentsCantCastSpells',
+    // CR 101.2, 607.2d (Archon of Valor's Reach): "Players can't cast spells of the chosen type."
+    'playersCantCastSpells',
     // CR 101.2: "Each player can't cast more than one noncreature spell each turn."
     'castLimitPerTurn',
     // D-185: "Creature spells you control can't be countered."
@@ -4896,6 +4898,8 @@ export const STATIC_KINDS = [
   'opponentsCantCastOnYourTurn',
   /** "Your opponents can't cast spells with mana value 3 or less" (CR 101.2, D-282): the engine's `opponentsCantCastSpells`. */
   'opponentsCantCastSpells',
+  /** "Players can't cast spells of the chosen type" (CR 101.2, 607.2d, Archon of Valor's Reach): the engine's `playersCantCastSpells`. */
+  'playersCantCastSpells',
   /** "Each player can't cast more than one noncreature spell each turn" (CR 101.2, Deafening Silence): the engine's `castLimitPerTurn`. */
   'castLimitPerTurn',
   /** "Creature spells you control can't be countered" (CR 101.2, 701.6a, D-185): the engine's `spellsCantBeCountered`. */

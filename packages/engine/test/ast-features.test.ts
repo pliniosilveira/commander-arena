@@ -460,6 +460,7 @@ describe('the dimensions', () => {
       'opponentsCantCastOnYourTurn',
       // D-282: "Your opponents can't cast spells with mana value 3 or less."
       'opponentsCantCastSpells',
+      'playersCantCastSpells',
       'castLimitPerTurn',
       // D-185: "Creature spells you control can't be countered."
       'spellsCantBeCountered',

@@ -2829,6 +2829,7 @@ describe('unmatched abilities', () => {
       'static.spells-cant-be-countered',
       'static.pt-unspent-mana',
       'static.unspent-mana-colorless',
+      'static.players-cant-cast-spells-of-the-chosen-type',
       'static.players-cant-cast-more-than-one-noncreature-spell',
       'static.opponents-cant-cast-spells',
       'static.opponents-cant-cast-during-combat',

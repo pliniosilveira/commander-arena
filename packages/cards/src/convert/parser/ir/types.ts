@@ -3185,6 +3185,11 @@ export type IrStaticEffect =
       readonly during?: 'combat';
     }
   /**
+   * "Players can't cast spells of the chosen type." (Archon of Valor's Reach, CR 101.2, 601.2, 607.2d). The subject is `each player`. `chosenCardType`: the spells are those of the card type
+   * the permanent chose as it entered (`asEntersChoose` of `cardType`); no other description of the spells is read.
+   */
+  | { readonly kind: 'playersCantCastSpells'; readonly chosenCardType: true }
+  /**
    * "Each player can't cast more than one noncreature spell each turn." (Deafening Silence, CR 101.2, 601.2). The subject is `each player`. `notOfTypes` are the card types the
    * limited spells do not have ("noncreature"), `max` the number of them a player may cast in a turn.
    */

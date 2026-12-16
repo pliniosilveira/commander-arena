@@ -949,6 +949,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:opponentsCantCastSpells'];
     case 'castLimitPerTurn':
       return ['static:castLimitPerTurn'];
+    case 'playersCantCastSpells':
+      return ['static:playersCantCastSpells'];
     case 'takeFromLinkedExile':
       return ['static:takeFromLinkedExile'];
     case 'grantActivatedAbilitiesOfTopCard':
@@ -2545,6 +2547,7 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
     first.kind === 'takeFromLinkedExile' ||
     first.kind === 'grantActivatedAbilitiesOfTopCard' ||
     first.kind === 'opponentsCantCastSpells' ||
+    first.kind === 'playersCantCastSpells' ||
     first.kind === 'castLimitPerTurn'
   ) {
     if (more.length > 0) return failure(ability);
@@ -2645,6 +2648,7 @@ function lowerOwnStatic(
         | 'takeFromLinkedExile'
         | 'grantActivatedAbilitiesOfTopCard'
         | 'opponentsCantCastSpells'
+        | 'playersCantCastSpells'
         | 'castLimitPerTurn';
     }
   >,
@@ -2681,6 +2685,22 @@ function lowerOwnStatic(
             spells: spells.value,
             ...(effect.during === undefined ? {} : { during: effect.during }),
           },
+        },
+      ],
+      rule: ability.rule,
+    };
+  }
+  if (effect.kind === 'playersCantCastSpells') {
+    // CR 101.2, 607.2d (Archon of Valor's Reach): "Players can't cast spells of the chosen type": every player, the controller too; the type is the one the permanent chose.
+    if (subject.det !== 'each' || ability.statement.condition !== undefined) {
+      return failure(ability);
+    }
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'static',
+          static: { kind: 'playersCantCastSpells', spells: { chosenCardType: true } },
         },
       ],
       rule: ability.rule,
@@ -2917,6 +2937,7 @@ export const STATIC_NEEDS: readonly FeatureRef[] = [
   'static:setPt',
   'static:castAsThoughFlash',
   'static:opponentsCantCastSpells',
+  'static:playersCantCastSpells',
   'static:castLimitPerTurn',
   'static:takeFromLinkedExile',
   'static:grantActivatedAbilitiesOfTopCard',

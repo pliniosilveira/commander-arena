@@ -39,8 +39,10 @@ function withAnnouncedX(spell: GameObject, x: number): GameObject {
 }
 
 /**
- * CR 101.2, 604.1, 601.2 (D-282): whether a static ability `opponentsCantCastSpells` of a permanent that `seat` does not control describes `spell`, as it would be on
- * the stack with `x` announced. A permanent that lost its abilities has none (`derive`); every way of casting asks (`canCast`, `canCastDuringResolution`, the announcement of X).
+ * CR 101.2, 604.1, 601.2 (D-282): whether a static ability `opponentsCantCastSpells` of a permanent that `seat` does not control, or a static ability `playersCantCastSpells` of any
+ * permanent (Archon of Valor's Reach: "Players can't cast spells of the chosen type", the controller of the permanent too), describes `spell`, as it would be on the stack with `x`
+ * announced. A permanent that lost its abilities has none (`derive`); every way of casting asks (`canCast`, `canCastDuringResolution`, the announcement of X). "The chosen type"
+ * (CR 607.2d) is what the permanent chose as it entered. This is decided before any cost is paid (CR 601.2, 101.2), so the spell is not offered at all.
  */
 function forbiddenBySpellFilter(
   state: GameState,
@@ -51,25 +53,33 @@ function forbiddenBySpellFilter(
   let described: GameObject | undefined;
   for (const id of state.battlefield) {
     const obj = state.objects[id];
-    if (obj === undefined || controllerOf(state, obj) === seat) continue;
-    if (!mayHaveStatic(state, obj, 'opponentsCantCastSpells')) continue;
+    if (obj === undefined) continue;
+    const isCasterOwn = controllerOf(state, obj) === seat;
+    const mayStopOpponents = !isCasterOwn && mayHaveStatic(state, obj, 'opponentsCantCastSpells');
+    const mayStopPlayers = mayHaveStatic(state, obj, 'playersCantCastSpells');
+    if (!mayStopOpponents && !mayStopPlayers) continue;
     for (const a of derive(state, obj).abilities) {
-      if (
-        a.kind !== 'static' ||
-        a.static.kind !== 'opponentsCantCastSpells' ||
+      if (a.kind !== 'static') continue;
+      const effect = a.static;
+      // The opponents' kind is for an opponent of the controller only; the players' kind is for everyone (CR 101.2).
+      if (effect.kind === 'opponentsCantCastSpells') {
         // CR 500.1, 506.1 (Marisi): "during combat" is the combat phase of any turn.
-        (a.static.during === 'combat' && state.turn.phase !== 'combat') ||
-        (a.condition !== undefined && !staticConditionHolds(state, a.condition, obj))
-      ) {
+        if (isCasterOwn || (effect.during === 'combat' && state.turn.phase !== 'combat')) continue;
+      } else if (effect.kind !== 'playersCantCastSpells') {
         continue;
       }
+      if (a.condition !== undefined && !staticConditionHolds(state, a.condition, obj)) continue;
       described ??= withAnnouncedX(spell, x);
       if (
         matchesFilter(
           state,
           described,
-          { ...a.static.spells, zone: 'stack' },
-          { controller: controllerOf(state, obj), source: obj.id },
+          { ...effect.spells, zone: 'stack' },
+          {
+            controller: controllerOf(state, obj),
+            source: obj.id,
+            ...(obj.chosen === undefined ? {} : { sourceChosen: obj.chosen }),
+          },
         )
       ) {
         return true;
