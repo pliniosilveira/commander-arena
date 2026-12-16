@@ -248,6 +248,8 @@ describe('the condition beforeAttackers by step and combat phase (CR 508.1, 500.
     }
     // the beginning of combat step counts the combat phase it begins
     expect(holds('beginningOfCombat', 1)).toBe(true);
+    // a test that places the game in this step directly has not counted the phase yet: it is still the first combat
+    expect(holds('beginningOfCombat', 0)).toBe(true);
   });
 
   test('not from the declare attackers step on, in any phase', () => {

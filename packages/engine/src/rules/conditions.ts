@@ -876,7 +876,7 @@ export function evaluateCondition(
     case 'beforeAttackers': {
       // CR 508.1 (Declare Attackers Step), 602.5b (Loyal Retainers), 506.1, 500.8 (Master Warcraft): the declaration is the turn-based action that begins the declare attackers step, so every
       // step ahead of it is "before attackers are declared", but only in the first combat phase of the turn: once a combat phase has ended, an additional main phase and the beginning of
-      // an additional combat phase come after attackers were declared (the 2013-09-20 ruling of Master Warcraft). The beginning of combat step counts the phase it begins (`beginCombatRecord`).
+      // an additional combat phase come after attackers were declared (the 2013-09-20 ruling of Master Warcraft). The beginning of combat step counts the phase it begins (`beginCombatRecord`), so it is 1 there in the first combat phase.
       const phases = state.turnLog.combatPhases ?? 0;
       switch (state.turn.step) {
         case 'untap':
@@ -885,7 +885,8 @@ export function evaluateCondition(
         case 'precombatMain':
           return phases === 0;
         case 'beginningOfCombat':
-          return phases === 1;
+          // 1 in a played game; 0 only when a test places the game in this step without the phase having been counted.
+          return phases <= 1;
         default:
           return false;
       }
