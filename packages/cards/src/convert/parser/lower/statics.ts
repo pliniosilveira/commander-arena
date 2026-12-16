@@ -2677,7 +2677,11 @@ function lowerOwnStatic(
       value: [
         {
           kind: 'static',
-          static: { kind: 'castLimitPerTurn', notOfTypes: effect.notOfTypes, max: effect.max },
+          static: {
+            kind: 'castLimitPerTurn',
+            ...(effect.notOfTypes === undefined ? {} : { notOfTypes: effect.notOfTypes }),
+            max: effect.max,
+          },
         },
       ],
       rule: ability.rule,

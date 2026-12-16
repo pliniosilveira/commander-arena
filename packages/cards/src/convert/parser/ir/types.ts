@@ -3153,7 +3153,7 @@ export type IrStaticEffect =
    */
   | {
       readonly kind: 'castLimitPerTurn';
-      readonly notOfTypes: readonly (
+      readonly notOfTypes?: readonly (
         | 'creature'
         | 'instant'
         | 'sorcery'
