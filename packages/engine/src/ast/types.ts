@@ -7648,6 +7648,21 @@ export type Effect =
    */
   | { readonly kind: 'bolster'; readonly count: Amount }
   /**
+   * "Distribute a number of +1/+1 counters equal to the number of +1/+1 counters on this creature among any number of creatures you control." (CR 608.2d, 608.2h, 122.6; Vastwood
+   * Hydra): an effect that distributes counters among objects it does not target. `count` is read once as the effect runs (CR 608.2h: a creature that left the battlefield is read as it
+   * last existed, CR 113.7a); the controller then chooses the amount and the division among the objects `among` names (a group, `each`) that are on the battlefield and can have counters
+   * of the kind (CR 122.6), each object they choose receiving at least one (CR 608.2d). They choose one counter at a time (a `choosePermanent` decision of purpose
+   * 'distributeCounters', not asked when one object could take them all), and each object's share is then put on it as one placement, so a replacement effect of counters put on a
+   * permanent applies once to each share (CR 614.1a). With no object that can take them, or a count of 0 or less, nothing happens. Not the effect of a spell that announces a division
+   * among targets (`TargetSpec.divide`, CR 601.2d: `distributeCounters`).
+   */
+  | {
+      readonly kind: 'distributeCountersAmong';
+      readonly counter: string;
+      readonly count: Amount;
+      readonly among: ObjectSelector;
+    }
+  /**
    * "Blight 1." as an instruction (CR 701.68a, 701.68b): the controller puts `count` -1/-1 counters on a creature they control (a whole number of at least 1). They choose it with a
    * `choosePermanent` decision of purpose `blight` (not asked with one candidate, and said by `permanentsChosen` with `automatic`); a creature that can't have -1/-1 counters put on it
    * (CR 122.6, `cantHaveCounters`) is not offered, and with no creature that can take them the player can't blight and nothing happens. The counters go on as the effect of a spell or ability,

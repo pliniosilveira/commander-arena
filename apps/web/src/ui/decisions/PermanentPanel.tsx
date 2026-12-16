@@ -29,6 +29,7 @@ import { AMASS_TITLE, isAmass } from './permanents-amass';
 import { auraHostTitle, isAuraHost, isSpellTap, spellTapTitle } from './permanents-angels';
 import { BLIGHT_TITLE, isBlight } from './permanents-blight';
 import { BOLSTER_TITLE, isBolster } from './permanents-bolster';
+import { DISTRIBUTE_COUNTERS_TITLE, isDistributeCounters } from './permanents-distribute-counters';
 import { entersCopyTitle, isEntersCopy } from './permanents-dragons';
 import { isMoveCounters, MOVE_COUNTERS_TITLE } from './permanents-move-counters';
 import { COPY_TRIGGER_TITLE, isPopulate, POPULATE_TITLE } from './permanents-populate';
@@ -104,43 +105,45 @@ export function PermanentPanel({
             : POPULATE_TITLE
           : moveCounters
             ? MOVE_COUNTERS_TITLE
-            : blight
-              ? BLIGHT_TITLE
-              : isRemoveCountersCost(decision)
-                ? removeCountersCostTitle(decision, index)
-                : isUntapCost(decision)
-                  ? untapCostTitle(decision, index)
-                  : soulbond
-                    ? SOULBOND_TITLE
-                    : untapChoice
-                      ? UNTAP_CHOICE_TITLE
-                      : copy
-                        ? entersCopyTitle(legalNoun(decision.legal, index))
-                        : auraHost
-                          ? auraHostTitle(decision, index)
-                          : spellTap
-                            ? spellTapTitle(decision, index)
-                            : legend
-                              ? 'Legend rule'
-                              : fight
-                                ? fightTitle(decision, index)
-                                : crew
-                                  ? `Crew ${vehicle}`
-                                  : tap
-                                    ? `Tap to pay for ${vehicle}`
-                                    : bounce
-                                      ? `Return to pay for ${vehicle}`
-                                      : exile
-                                        ? `Exile to pay for ${vehicle}`
-                                        : tapEffect
-                                          ? `Tap for ${vehicle}`
-                                          : effect
-                                            ? `Choose for ${vehicle}`
-                                            : isSpellCost(decision, index)
-                                              ? `Sacrifice to cast ${vehicle}`
-                                              : isDefendingSacrifice(decision, index)
-                                                ? `Defending player sacrifices for ${vehicle}`
-                                                : `Sacrifice ${decision.forCost === true ? 'to pay for' : 'for'} ${vehicle}`;
+            : isDistributeCounters(decision)
+              ? DISTRIBUTE_COUNTERS_TITLE
+              : blight
+                ? BLIGHT_TITLE
+                : isRemoveCountersCost(decision)
+                  ? removeCountersCostTitle(decision, index)
+                  : isUntapCost(decision)
+                    ? untapCostTitle(decision, index)
+                    : soulbond
+                      ? SOULBOND_TITLE
+                      : untapChoice
+                        ? UNTAP_CHOICE_TITLE
+                        : copy
+                          ? entersCopyTitle(legalNoun(decision.legal, index))
+                          : auraHost
+                            ? auraHostTitle(decision, index)
+                            : spellTap
+                              ? spellTapTitle(decision, index)
+                              : legend
+                                ? 'Legend rule'
+                                : fight
+                                  ? fightTitle(decision, index)
+                                  : crew
+                                    ? `Crew ${vehicle}`
+                                    : tap
+                                      ? `Tap to pay for ${vehicle}`
+                                      : bounce
+                                        ? `Return to pay for ${vehicle}`
+                                        : exile
+                                          ? `Exile to pay for ${vehicle}`
+                                          : tapEffect
+                                            ? `Tap for ${vehicle}`
+                                            : effect
+                                              ? `Choose for ${vehicle}`
+                                              : isSpellCost(decision, index)
+                                                ? `Sacrifice to cast ${vehicle}`
+                                                : isDefendingSacrifice(decision, index)
+                                                  ? `Defending player sacrifices for ${vehicle}`
+                                                  : `Sacrifice ${decision.forCost === true ? 'to pay for' : 'for'} ${vehicle}`;
   const cause = sacrificeCause(decision, index, view.viewer);
   return (
     <section
@@ -156,35 +159,37 @@ export function PermanentPanel({
                 : 'Creature tokens to copy'
               : moveCounters
                 ? 'Creatures to move a counter onto'
-                : blight
-                  ? 'Creatures to blight'
-                  : isRemoveCountersCost(decision)
-                    ? 'Permanents to remove a counter from'
-                    : isUntapCost(decision)
-                      ? 'Permanents to untap'
-                      : soulbond
-                        ? 'Creatures to pair'
-                        : untapChoice
-                          ? 'Permanents to untap'
-                          : copy
-                            ? 'Permanents to copy'
-                            : auraHost
-                              ? 'Permanents to enchant'
-                              : legend
-                                ? 'Legend rule'
-                                : fight
-                                  ? 'Creatures to fight'
-                                  : crew
-                                    ? title
-                                    : tap || tapEffect
-                                      ? 'Permanents to tap'
-                                      : bounce
-                                        ? 'Permanents to return'
-                                        : exile
-                                          ? 'Permanents to exile'
-                                          : effect
-                                            ? 'Permanents to choose'
-                                            : 'Permanents to sacrifice'
+                : isDistributeCounters(decision)
+                  ? 'Creatures to give a counter to'
+                  : blight
+                    ? 'Creatures to blight'
+                    : isRemoveCountersCost(decision)
+                      ? 'Permanents to remove a counter from'
+                      : isUntapCost(decision)
+                        ? 'Permanents to untap'
+                        : soulbond
+                          ? 'Creatures to pair'
+                          : untapChoice
+                            ? 'Permanents to untap'
+                            : copy
+                              ? 'Permanents to copy'
+                              : auraHost
+                                ? 'Permanents to enchant'
+                                : legend
+                                  ? 'Legend rule'
+                                  : fight
+                                    ? 'Creatures to fight'
+                                    : crew
+                                      ? title
+                                      : tap || tapEffect
+                                        ? 'Permanents to tap'
+                                        : bounce
+                                          ? 'Permanents to return'
+                                          : exile
+                                            ? 'Permanents to exile'
+                                            : effect
+                                              ? 'Permanents to choose'
+                                              : 'Permanents to sacrifice'
       }
     >
       <h3 className="dec-panel-title">{title}</h3>

@@ -1745,6 +1745,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'moveCountersOnto':
       // Issue 230 (CR 122.1): the effect as the card writes it.
       return `Move any number of ${effect.counter} counters from this creature onto other creatures`;
+    case 'distributeCountersAmong':
+      // CR 608.2d (Vastwood Hydra): the effect as the card writes it.
+      return `Distribute a number of ${effect.counter} counters equal to ${amountPhrase(effect.count)} among any number of creatures you control`;
     case 'populate':
       // D-627 (CR 701.36): the keyword action.
       return 'Populate';

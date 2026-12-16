@@ -142,6 +142,7 @@ import { DESTINY_LOWERINGS } from './destiny';
 import { DESTROY_COUNTERED_SOURCE_LOWERINGS } from './destroy-countered-source';
 import { DIFFERENT_POWERS_LOWERINGS } from './different-powers';
 import { DINOSAUR_LOWERINGS } from './dinosaurs';
+import { DISTRIBUTE_AMONG_LOWERINGS } from './distribute-among';
 import { DO_ALL_ABOVE } from './do-all-above';
 import { DRAGON_LOWERINGS } from './dragons';
 import { DRAW_GAP_TO_MOST_LOWERINGS } from './draw-gap-to-most';
@@ -4650,6 +4651,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...DINOSAUR_LOWERINGS,
   // Quandrix Unlimited deck, group G: "Distribute X +1/+1 counters among any number of target creatures you control".
   ...QUANDRIX_G_LOWERINGS,
+  ...DISTRIBUTE_AMONG_LOWERINGS,
   ...WITHERBLOOM_A_LOWERINGS,
   // Federation Fleet deck, group B (Ambassador K'Ehleyr): every player reveals the top card of their library and draws a card, a counter for each nonland card revealed.
   EACH_PLAYER_REVEALS_THEN_DRAWS,

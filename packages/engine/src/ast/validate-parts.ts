@@ -12170,6 +12170,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // CR 701.39a: N +1/+1 counters.
       checkAmount(e.count, `${path}.count`, scope, out);
       break;
+    case 'distributeCountersAmong':
+      // CR 608.2d: counters of a kind among a group of objects the player chooses among as the effect resolves.
+      if (typeof e.counter !== 'string' || e.counter.length === 0) {
+        issue(out, `${path}.counter`, 'distributeCountersAmong names a kind of counter');
+      }
+      checkAmount(e.count, `${path}.count`, scope, out);
+      if (kindOf(e.among) !== 'each') {
+        issue(out, `${path}.among`, 'distributeCountersAmong names a group (each)');
+      } else {
+        checkObjectSelector(e.among, `${path}.among`, scope, out);
+      }
+      break;
     case 'blight':
       // CR 701.68a: "Blight 1" as an instruction: a positive number of -1/-1 counters.
       if (!isCount(e.count) || e.count < 1) {

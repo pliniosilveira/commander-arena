@@ -1268,6 +1268,7 @@ export function answerResolutionChoice(
     head.kind !== 'populate' &&
     head.kind !== 'copySpell' &&
     head.kind !== 'moveCounters' &&
+    head.kind !== 'distributeCounters' &&
     head.kind !== 'blight' &&
     head.kind !== 'conniveNext' &&
     head.kind !== 'spare'

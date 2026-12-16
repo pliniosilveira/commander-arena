@@ -563,6 +563,8 @@ export interface ChoosePermanentDecision extends DecisionBase {
     | 'populate'
     | 'copyTrigger'
     | 'moveCounters'
+    // CR 608.2d (Vastwood Hydra): the creature that gets the next counter of an effect that distributes counters among any number of untargeted creatures; `min` = `max` = 1, asked while counters are left and more than one creature could take them.
+    | 'distributeCounters'
     | 'untapChoice'
     | 'conniveOrder'
     | 'spare'

@@ -901,6 +901,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'populate',
     // CR 701.39a: "bolster 2".
     'bolster',
+    // CR 608.2d (Vastwood Hydra): "distribute a number of +1/+1 counters ... among any number of creatures you control", chosen as the effect resolves.
+    'distributeCountersAmong',
     // Keyword action assimilate (the reminder text of the Star Trek Borg cards is the rule): "Assimilate that card."
     'assimilate',
     // CR 401.4, 701.20a (Gift of Perfection): "Then each opponent puts the other cards they revealed this way on the bottom of their library in a random order."
@@ -5783,6 +5785,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   amass: true,
   populate: true,
   bolster: true,
+  distributeCountersAmong: true,
   assimilate: true,
   bottomRevealed: true,
   blight: true,

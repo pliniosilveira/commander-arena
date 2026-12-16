@@ -154,8 +154,8 @@ export function createCasualHandlers(
               ? { kind: 'choosePermanents', objects: [] } // CR 122.1, issue 230: the AI keeps the counters where they are (it never moves one)
               : d.purpose === 'amass'
                 ? chooseAmassArmy(view, d) // CR 701.47a, D-367: the Army with the most power gets the counters
-                : d.purpose === 'bolster'
-                  ? chooseBolsterCreature(view, d) // CR 701.39a: of the creatures tied for least toughness, the one with the most power gets the counters
+                : d.purpose === 'bolster' || d.purpose === 'distributeCounters'
+                  ? chooseBolsterCreature(view, d) // CR 701.39a: of the creatures tied for least toughness, the one with the most power gets the counters; CR 608.2d (Vastwood Hydra): each counter of a division goes to the creature with the most power
                   : d.purpose === 'populate' || d.purpose === 'copyTrigger'
                     ? choosePopulateToken(view, d) // CR 701.36a, D-639; Twilight Diviner (CR 603.2c): the creature that makes the best copy
                     : d.purpose === 'attach'
