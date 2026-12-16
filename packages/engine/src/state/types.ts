@@ -1216,6 +1216,11 @@ export interface TurnState {
    */
   readonly endingCombat?: true;
   /**
+   * Present, and `true`, from the moment an effect ends the turn (CR 724.1, Time Stop) until the resolution that began it is over: the flow then performs state-based actions with no
+   * priority, ends the phase and step and skips to the cleanup step (`rules/end-turn.ts`, `afterResolution`).
+   */
+  readonly endingTurn?: true;
+  /**
    * Present while an added phase is going on (D-187): the phase of the turn's own sequence it follows. When the added phases end the turn goes on with
    * the phase after that one, and an effect that adds a phase "after this phase" in the added one adds it after the added one.
    */

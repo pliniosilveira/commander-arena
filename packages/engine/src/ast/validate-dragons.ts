@@ -603,6 +603,7 @@ export function checkDragonsEffect(
       // CR 701.20a: the players who reveal the top card of their own library.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
       return true;
+    case 'endTheTurn':
     case 'endCombatPhase':
       // CR 724.2: no operands.
       return true;

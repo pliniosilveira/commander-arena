@@ -879,6 +879,8 @@ export function passPriority(input: GameState, seat: SeatId): Outcome {
 export function afterResolution(state: GameState, prior: readonly GameEvent[] = []): Outcome {
   // CR 724.2c to 724.2f: an effect ended the combat phase: state-based actions with no priority, then the next phase.
   if (state.turn.endingCombat === true) return endCombatPhaseNow(state, prior);
+  // CR 724.1c to 724.1f: an effect ended the turn: state-based actions with no priority, then the cleanup step.
+  if (state.turn.endingTurn === true) return endTurnNow(state, prior);
   const cleared: GameState = {
     ...state,
     turn: { ...state.turn, passedInSuccession: [] },
@@ -896,6 +898,34 @@ function endCombatPhaseNow(input: GameState, prior: readonly GameEvent[]): Outco
     turn: { ...sba.state.turn, step: 'endOfCombat', prioritySeat: null, passedInSuccession: [] },
   };
   return join({ state: skipped, events: [...prior, ...sba.events] }, endStep(skipped));
+}
+
+/**
+ * CR 724.1c to 724.1f: ends the turn an effect ended. State-based actions are checked with no priority given; the current phase and step end (everything is removed from combat, CR 724.1d)
+ * and the game skips to the cleanup step, with no end step (CR 724.1e), so no phase an effect added is begun. What triggered since the process began goes on the stack in the cleanup step
+ * (CR 724.1f, `runCleanup`). Ended during the cleanup step, a new cleanup step begins.
+ */
+function endTurnNow(input: GameState, prior: readonly GameEvent[]): Outcome {
+  const { endingTurn: _done, addedPhases: _added, addedAfter: _after, ...turn } = input.turn;
+  const sba = performStateBasedActionsOnly({ ...input, turn, pending: null });
+  if (sba.state.result) return { state: sba.state, events: [...prior, ...sba.events] };
+  let state: GameState = {
+    ...sba.state,
+    turn: { ...sba.state.turn, prioritySeat: null, passedInSuccession: [] },
+  };
+  const events = [...prior, ...sba.events];
+  if (state.turn.phase === 'combat') {
+    state = endCombat(state);
+    const expired = expireEndOfCombatEffects(state);
+    state = expired.state;
+    events.push(...expired.events);
+  }
+  // The step before the cleanup step ends without beginning the end step: `endStep` goes on to the next step, the cleanup step (a cleanup step that is going on is followed by a new one).
+  const ended: GameState = {
+    ...state,
+    turn: { ...state.turn, step: state.turn.step === 'cleanup' ? 'cleanup' : 'end' },
+  };
+  return join({ state: ended, events }, endStep(ended));
 }
 
 /** CR 514.1: the chosen cards are discarded, then cleanup continues. */

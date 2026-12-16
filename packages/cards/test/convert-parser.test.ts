@@ -1915,6 +1915,7 @@ describe('unmatched abilities', () => {
       'effect.each-player-reveals-top-then-draws',
       'effect.damage-random-opponent-greatest-revealed',
       'effect.end-combat-phase',
+      'effect.end-the-turn',
       'effect.lead-it-gains-keywords-and-ability',
       'effect.shuffle-owned-reveal-put',
       'effect.becomes-artifact-creature-permanently',

@@ -461,3 +461,63 @@ describe("Planeswalker's Mischief", () => {
     g.expect.invariants();
   });
 });
+
+describe('Time Stop', () => {
+  const card = real('Time Stop');
+  const build = () =>
+    scenario()
+      .define(card)
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(card.name)
+      .battlefield('Island', { count: 6 })
+      .battlefield('Grizzly Bears', { label: 'bears' })
+      .seat(1)
+      .library(...LIBRARY)
+      .hand('Lightning Bolt')
+      .battlefield('Mountain')
+      .at('precombatMain', { active: 0, priority: 0 })
+      .build();
+
+  test('the stack is exiled, the turn ends, and the next turn is the opponent’s (CR 724.1)', () => {
+    const g = build();
+    g.act(0).cast(card.name, { pay: true });
+    g.passAll();
+    g.expect.zone(card.name, 'exile', { seat: 0 });
+    expect(g.state.stack).toHaveLength(0);
+    expect(g.state.turn.activeSeat).toBe(1);
+    g.expect.invariants();
+  });
+
+  test('a spell below it on the stack is exiled and never resolves (CR 724.1b)', () => {
+    const g = scenario()
+      .define(card)
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(card.name, 'Lightning Bolt')
+      .battlefield('Island', { count: 6 })
+      .battlefield('Mountain')
+      .seat(1)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, priority: 0 })
+      .build();
+    g.act(0).cast('Lightning Bolt', { targets: [{ player: 1 }], pay: true });
+    g.act(0).cast(card.name, { pay: true });
+    g.passAll();
+    g.expect.zone('Lightning Bolt', 'exile', { seat: 0 });
+    g.expect.life(1, 40);
+    expect(g.state.stack).toHaveLength(0);
+    g.expect.invariants();
+  });
+
+  test('ended during combat: the attackers are removed from combat and deal no damage (CR 724.1d)', () => {
+    const g = build();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack('bears');
+    g.act(0).cast(card.name, { pay: true });
+    g.passAll();
+    g.expect.life(1, 40);
+    expect(g.state.turn.activeSeat).toBe(1);
+    g.expect.invariants();
+  });
+});

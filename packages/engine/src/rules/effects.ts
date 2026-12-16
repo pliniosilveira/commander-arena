@@ -138,6 +138,7 @@ import { createEmblem, rememberInEmblems } from './emblem';
 import { runEmpowerJace } from './empower';
 import { requireAttackingPlayer } from './encore';
 import { beginEndingCombat } from './end-combat-phase';
+import { beginEndingTurn } from './end-turn';
 import { gainEnergy, loseEnergy } from './energy';
 import { enterAsAura } from './enter-as-aura';
 import { enterAsCreature } from './enter-as-creature';
@@ -7364,6 +7365,15 @@ function runEffect(
     case 'revealTopCard':
       // CR 701.20a, 400.7j: reveal the top card; it is `moved` for the effects after it (rules/reveal-top-card.ts).
       return runRevealTopCard(state, effect, ctx, targets);
+
+    case 'endTheTurn': {
+      // CR 724.1 (Time Stop): rules/end-turn.ts.
+      const ending = beginEndingTurn(state, ctx.controller, ctx.source);
+      return {
+        ...done(ending.state, [], moveInstructions(ending.stackToExile, 'exile')),
+        performed: 1,
+      };
+    }
 
     case 'endCombatPhase': {
       // CR 724.2 (Merciful Mandate): rules/end-combat-phase.ts.
