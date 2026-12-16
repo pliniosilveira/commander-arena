@@ -339,6 +339,8 @@ export interface IrFilter {
   /** "with flying" and "without flying" (stage P29): keywords without parameters, as the words spell them (lowercase). */
   readonly keywords?: readonly string[];
   readonly notKeywords?: readonly string[];
+  /** "without flying or islandwalk" (Stormtide Leviathan, CR 702.14): the land types of the landwalks the object lacks, as the land type words ("Island"); the engine's `ObjectFilter.notLandwalks`. */
+  readonly notLandwalks?: readonly string[];
   /** "with no abilities" (Ruxa, Patient Professor, CR 113.12): the object has no rules text at all; the engine's `ObjectFilter.noAbilities`. */
   readonly noAbilities?: true;
   /** "without mana abilities" (Midnight Arsonist, CR 605.1): the object has no mana ability; the engine's `ObjectFilter.noManaAbilities`. */

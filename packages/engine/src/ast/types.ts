@@ -1553,6 +1553,12 @@ export interface ObjectFilter {
   readonly keywords?: readonly Keyword['kind'][];
   readonly notKeywords?: readonly Keyword['kind'][];
   /**
+   * "Without islandwalk" (CR 702.14a, 702.14e; Stormtide Leviathan: "Creatures without flying or islandwalk can't attack"): the object has none of the landwalk abilities of these land types
+   * (landwalks of different land types are different abilities, so "without islandwalk" does not mean "without swampwalk"). Read like `notKeywords`, from the abilities `derive` gives it
+   * now (or those it last had when it has left, CR 113.7a); a land type is a basic land type.
+   */
+  readonly notLandwalks?: readonly Subtype[];
+  /**
    * "Creatures you control with no abilities", "target creature card with no abilities from your graveyard" (Ruxa, Patient Professor; CR 113.12, 613.1f, 613.8): the object has no
    * abilities at all: nothing in its rules text (a keyword, a static, triggered or activated ability, or an ability that works only in another zone such as cycling or flashback),
    * whether printed or given. A permanent has none when it has lost them (CR 613.1f), and an ability an effect gives it ("has flying") takes it out of the set; an effect that only states a quality

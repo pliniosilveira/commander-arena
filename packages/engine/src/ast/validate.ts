@@ -846,6 +846,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
             f.stackKind !== undefined ||
             f.keywords !== undefined ||
             f.notKeywords !== undefined ||
+            f.notLandwalks !== undefined ||
             f.noManaAbilities !== undefined ||
             f.hasManaAbility !== undefined ||
             f.targetsObject !== undefined ||
@@ -967,6 +968,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
             f.stackKind !== undefined ||
             f.keywords !== undefined ||
             f.notKeywords !== undefined ||
+            f.notLandwalks !== undefined ||
             f.noManaAbilities !== undefined ||
             f.hasManaAbility !== undefined ||
             f.targetsObject !== undefined ||
@@ -1372,7 +1374,18 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       break;
     case 'restriction':
       // "Goaded creatures your opponents control can't block" (CR 701.15b): the subject may name a goaded creature.
-      checkStaticSubject(s.subject, `${path}.subject`, out, false, false, true, false, true);
+      // CR 508.1a, 509.1b, 613.8: a restriction on attacking or blocking changes no characteristic and is read as the attackers or blockers are declared, so its subject may
+      // name a keyword the objects have or lack (Stormtide Leviathan); any other restriction keeps the refusal.
+      checkStaticSubject(
+        s.subject,
+        `${path}.subject`,
+        out,
+        s.restriction === 'cantAttack' || s.restriction === 'cantBlock',
+        false,
+        true,
+        false,
+        true,
+      );
       if (!isOneOf(s.restriction, RESTRICTIONS)) {
         issue(out, `${path}.restriction`, `unknown restriction ${JSON.stringify(s.restriction)}`);
       }
