@@ -379,10 +379,7 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
       return true;
     case 'castLimitPerTurn': {
       // Deafening Silence (CR 101.2): "Each player can't cast more than one noncreature spell each turn".
-      const named = [s.ofTypes, s.notOfTypes].filter((t) => t !== undefined);
-      if (named.length === 0) {
-        issue(out, path, 'castLimitPerTurn needs ofTypes or notOfTypes');
-      }
+      // Rule of Law: with neither list the limit is on every spell.
       for (const [key, list] of [
         ['ofTypes', s.ofTypes],
         ['notOfTypes', s.notOfTypes],
