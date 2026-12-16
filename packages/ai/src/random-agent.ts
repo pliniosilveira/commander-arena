@@ -203,6 +203,8 @@ export function createRandomHandlers(draw: (n: number) => number): DecisionHandl
         d.minTotalPower !== undefined ||
         d.maxTotalPower !== undefined ||
         d.distinctPowers !== undefined ||
+        // CR 201.2 (Transmutation Font): "with different names": one of the listed sets, none of which repeats a name.
+        d.distinctNames !== undefined ||
         d.groups !== undefined
       ) {
         return pick(preferredActions(d), draw);

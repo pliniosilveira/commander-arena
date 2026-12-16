@@ -2976,6 +2976,13 @@ export type Cost =
        * and no `count`, `countX` or `anyNumber`.
        */
       readonly alongside?: readonly ObjectFilter[];
+      /**
+       * "Sacrifice three artifact tokens with different names" (Transmutation Font, CR 201.2, 701.21a, 118.3, 602.2b): the `count` permanents the player chooses to sacrifice have names that
+       * are all different from each other (two Treasure tokens are not two different names). The cost can be paid only when the player controls `count` matching permanents with that
+       * many different names, and the answer is a choice with no two names alike (`choosePermanent` `distinctNames`). Only the cost of an ordinary activated ability, with a filter in
+       * `what` and a `count` of 2 or more, never with `this`, `countX`, `anyNumber` or `alongside`.
+       */
+      readonly differentNames?: true;
     }
   /**
    * "Tap two untapped artifacts you control", "Tap three untapped Zombies you control" (D-133, CR 118.3): the player taps

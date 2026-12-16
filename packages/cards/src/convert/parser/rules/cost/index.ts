@@ -10,6 +10,7 @@ import {
   literal,
   many,
   map,
+  optional,
   type Parser,
   pattern,
   satisfy,
@@ -215,6 +216,13 @@ export const COST_MANA_X = defineRule<IrCost>({
 /** A cost of nothing is not a cost: "Pay 0 life" is not read. */
 const atLeastOne = (amount: IrAmount) => amount.kind === 'number' && amount.value >= 1;
 
+/** What `cost.sacrifice` reads: the permanents, the other parts, and "with different names" (CR 201.2). */
+interface SacrificeCost {
+  what: IrNoun;
+  also: IrNoun[];
+  differentNames?: true;
+}
+
 /**
  * `cost.sacrifice`: "Sacrifice ~", "Sacrifice a creature", "Sacrifice another permanent", "Sacrifice
  * two lands", "Sacrifice one or more artifacts" (CR 701.21, 118.1). Only your own permanents can be sacrificed (CR 701.21a), so the
@@ -247,8 +255,13 @@ export const COST_SACRIFICE = defineRule<IrCost>({
     // Glass-Cast Heart (CR 111.1, 701.21a): the permanent itself and a count of tokens of a subtype.
     'Sacrifice ~ and thirteen Blood tokens',
     'Sacrifice a Blood token',
+    // Transmutation Font (CR 201.2, 701.21a): the permanents sacrificed have names that are all different from each other.
+    'Sacrifice three artifact tokens with different names',
+    'Sacrifice two creatures with different names',
   ],
   rejects: [
+    'Sacrifice three artifact tokens with different',
+    'Sacrifice three artifact tokens with the same name',
     'Sacrifice a Swamp and',
     'Sacrifice one or more',
     'Sacrifice one or more target artifacts',
@@ -260,23 +273,26 @@ export const COST_SACRIFICE = defineRule<IrCost>({
     'Sacrifice all creatures',
     'Sacrifice a creature an opponent controls',
   ],
-  parse: node<{ what: IrNoun; also: IrNoun[] }, IrCost>(
+  parse: node<SacrificeCost, IrCost>(
     'cost.sacrifice',
     choice(
       // "sacrifice it" after "Remove ... counters from ~ and": the permanent with the ability (issue 159).
-      map(spanned(literal('sacrifice it')), ({ span }): { what: IrNoun; also: IrNoun[] } => ({
-        what: {
-          kind: 'noun',
-          det: 'self',
-          filter: { raw: '~' },
-          upTo: false,
-          plural: false,
-          other: false,
-          span,
-          rule: 'cost.sacrifice',
-        },
-        also: [],
-      })),
+      map(
+        spanned(literal('sacrifice it')),
+        ({ span }): SacrificeCost => ({
+          what: {
+            kind: 'noun',
+            det: 'self',
+            filter: { raw: '~' },
+            upTo: false,
+            plural: false,
+            other: false,
+            span,
+            rule: 'cost.sacrifice',
+          },
+          also: [],
+        }),
+      ),
       map(
         sequence(
           literal('sacrifice '),
@@ -293,6 +309,8 @@ export const COST_SACRIFICE = defineRule<IrCost>({
               'noun.aura-attached-to-self',
             ],
           }),
+          // Transmutation Font (CR 201.2): "Sacrifice three artifact tokens with different names": no two of the permanents share a name.
+          optional(literal(' with different names'), null),
           // CR 701.21a, 118.3: "Sacrifice a Swamp and a Forest": a different permanent for each part.
           many(
             map(
@@ -305,10 +323,19 @@ export const COST_SACRIFICE = defineRule<IrCost>({
             ),
           ),
         ),
-        ([, what, also]) => ({ what, also }),
+        ([, what, different, also]): SacrificeCost => ({
+          what,
+          also,
+          ...(different === null ? {} : { differentNames: true as const }),
+        }),
       ),
     ),
-    ({ what, also }) => ({ kind: 'sacrifice', what, ...(also.length > 0 ? { also } : {}) }),
+    ({ what, also, differentNames }) => ({
+      kind: 'sacrifice',
+      what,
+      ...(also.length > 0 ? { also } : {}),
+      ...(differentNames === true ? { differentNames } : {}),
+    }),
   ),
 });
 

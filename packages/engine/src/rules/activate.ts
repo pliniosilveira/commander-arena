@@ -42,6 +42,7 @@ import {
   activationCosts,
   type CostBreakdown,
   costRefusal,
+  namesOf,
   payImmediateCosts,
   sacrificeGroups,
 } from './activate-costs';
@@ -692,6 +693,25 @@ function paySacrifice(state: GameState, events: GameEvent[]): Result {
     return fail(
       legal.length === 0 ? 'You have nothing to sacrifice' : 'You do not have enough to sacrifice',
     );
+  }
+  // CR 201.2 (Transmutation Font): "Sacrifice three artifact tokens with different names": the answer holds no two names alike, so the choice carries each candidate's name.
+  if (costs.sacrificeDifferentNames) {
+    const distinctNames = namesOf(state, legal);
+    if (new Set(Object.values(distinctNames)).size < costs.sacrificeCount) {
+      return fail('You do not control enough permanents with different names to sacrifice');
+    }
+    if (legal.length === costs.sacrificeCount) return sacrificeChosen(state, events, legal, true);
+    return pause({ ...state, casting: { ...casting, stage: 'sacrifice' } }, events, {
+      kind: 'choosePermanent',
+      seat,
+      source: casting.object,
+      purpose: 'sacrifice',
+      min: costs.sacrificeCount,
+      max: costs.sacrificeCount,
+      legal,
+      forCost: true,
+      distinctNames,
+    });
   }
   // D-583 (CR 602.2b, 701.21a): "Sacrifice one or more artifacts" asks for one to all of them, and nothing is asked when only one qualifies.
   if (legal.length === costs.sacrificeCount) return sacrificeChosen(state, events, legal, true);

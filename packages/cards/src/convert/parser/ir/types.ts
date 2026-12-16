@@ -1727,6 +1727,8 @@ export type IrCost = IrNode &
         readonly what: IrNoun;
         readonly count?: number;
         readonly also?: readonly IrNoun[];
+        /** "Sacrifice three artifact tokens with different names" (Transmutation Font, CR 201.2): no two of the sacrificed permanents have the same name. */
+        readonly differentNames?: true;
       }
     // "Tap three untapped Zombies you control" (stage P29, D-133, CR 118.3): `filter` of the permanents, `count` how many
     | {

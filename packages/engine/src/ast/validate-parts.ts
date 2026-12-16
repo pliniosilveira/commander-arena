@@ -5661,6 +5661,25 @@ export function checkCost(
           });
         }
       }
+      if (cost.differentNames !== undefined) {
+        // CR 201.2, 701.21a (Transmutation Font): "Sacrifice three artifact tokens with different names": a count of 2 or more of the permanents a filter matches, no two sharing a name.
+        if (cost.differentNames !== true) {
+          issue(out, `${path}.differentNames`, 'differentNames must be true when present');
+        } else if (
+          cost.count === undefined ||
+          kindOf(cost.what) === 'this' ||
+          kindOf(cost.what) === 'target' ||
+          cost.countX !== undefined ||
+          cost.anyNumber !== undefined ||
+          cost.alongside !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.differentNames`,
+            'different names go with a count of 2 or more of the permanents a filter matches: not the permanent itself, a target, X, any number or alongside',
+          );
+        }
+      }
       if (cost.count !== undefined) {
         // D-133: "Sacrifice two artifacts": 2 or more, of permanents chosen among those that match.
         if (!isCount(cost.count) || cost.count < 2) {
