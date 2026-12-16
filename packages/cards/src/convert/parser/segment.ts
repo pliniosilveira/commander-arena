@@ -16,6 +16,7 @@
 import type { Span } from './ir/types';
 import { REVEAL_HAND_CHOOSE_SOURCE } from './reveal-hand-filters';
 import { CHAPTER_PREFIX } from './roman';
+import { THE_SAME_IS_TRUE_SENTENCE } from './rules/keyword/same-is-true';
 import { ASSIMILATE_TRIPLE_JOINS } from './segment-assimilate';
 import {
   CHOOSE_TARGET_REDIRECT_DIES_SPELL,
@@ -40,6 +41,10 @@ import {
 } from './segment-exile-instead-return';
 import { EXILE_UNTIL_COUNT_PAIR_JOINS } from './segment-exile-until-count';
 import { FORETELL_TRIPLE_JOINS } from './segment-foretell';
+import { KEYWORD_CARDS_PAIR_JOINS } from './segment-keyword-cards';
+import { REVEAL_CHOOSE_KEYWORD_TRIPLE_JOINS } from './segment-keyword-choose';
+import { KEYWORD_COUNTERS_TRIPLE_JOINS } from './segment-keyword-counters';
+import { KEYWORD_GAIN_PAIR_JOINS } from './segment-keyword-gain';
 import {
   PEACE_OFFERING_PAIR_JOINS,
   PEACE_OFFERING_QUAD_JOINS,
@@ -808,7 +813,6 @@ const SPEND_ONLY_SPELLS_SENTENCE = /^spend this mana only to cast spells\.$/i;
  */
 const SHARE_KEYWORD_SENTENCE =
   /^(?:(?:when|whenever|at) [^,.]*, )?creatures you control gain [^.]* until end of turn if a creature you control has [^.]*\.$/i;
-const THE_SAME_IS_TRUE_SENTENCE = /^the same is true for [^.]*\.$/i;
 /**
  * "Return up to X target artifact and/or non-Aura enchantment cards each with mana value X or less from your graveyard to the battlefield. If X is 6 or more, those permanents are 4/4
  * creatures in addition to their other types." (Dance of the Manse, CR 205.1b, 613.4b): the second sentence says what the permanents the first returns are, so the two are read as one
@@ -2440,6 +2444,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       a !== undefined &&
       c !== undefined &&
       [
+        ...KEYWORD_COUNTERS_TRIPLE_JOINS,
+        ...REVEAL_CHOOSE_KEYWORD_TRIPLE_JOINS,
         ...PEACE_OFFERING_TRIPLE_JOINS,
         ...PREVENT_REFLECT_TRIPLE_JOINS,
         ...CHOOSE_TARGET_REDIRECT_DIES_TRIPLE_JOINS,
@@ -2884,6 +2890,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...SUSPEND_GRANT_PAIR_JOINS,
           ...EXILE_UNTIL_COUNT_PAIR_JOINS,
           ...SECRET_NUMBERS_PAIR_JOINS,
+          ...KEYWORD_CARDS_PAIR_JOINS,
+          ...KEYWORD_GAIN_PAIR_JOINS,
           ...UNDEAD_UNLEASHED_F_JOINS,
         ].some(([first, second]) => said(a, first) && said(b, second)) ||
         (said(a, EXILE_TOP_CARD_SENTENCE) && said(b, PLAY_UNTIL_EXILE_ANOTHER)) ||

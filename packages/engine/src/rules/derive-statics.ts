@@ -39,6 +39,7 @@ import {
   type AnimateStatic,
   animateAppliesTo,
   battlefieldPermanentsOf,
+  delvedCardsOf,
   exiledWithCounterCardsOf,
   graveyardCardsOf,
   linkedCardOf,
@@ -55,6 +56,7 @@ import { intrinsicManaAbilities } from './land-types';
 import { hasLostAbilities } from './lost-abilities';
 import { landLostRulesText } from './lost-abilities-core';
 import { isCommanderCardId } from './melded';
+import { isPersonalKeyword } from './personal-keyword';
 import { staticConditionHolds } from './static-conditions';
 import { subjectAffects, subjectContextOf } from './static-subject';
 import { textValuesOf } from './text-change';
@@ -74,6 +76,7 @@ type Modifier = Extract<
       | 'takeFromLinkedExile'
       | 'grantActivatedAbilitiesOfTopCard'
       | 'grantActivatedAbilitiesOfLinkedExile'
+      | 'grantKeywordsOfCards'
       | 'loseAllAbilities';
   }
 > & {
@@ -510,6 +513,7 @@ function isModifier(a: Ability): a is Extract<Ability, { kind: 'static' }> & { s
       a.static.kind === 'takeFromLinkedExile' ||
       a.static.kind === 'grantActivatedAbilitiesOfTopCard' ||
       a.static.kind === 'grantActivatedAbilitiesOfLinkedExile' ||
+      a.static.kind === 'grantKeywordsOfCards' ||
       a.static.kind === 'loseAllAbilities')
   );
 }
@@ -1842,6 +1846,29 @@ export function staticEffectsOn(
           if (ability.kind === 'activated' || ability.kind === 'mana') {
             grants.push({ ability, timestamp: source.object.timestamp });
           }
+        }
+      }
+    } else if (mod.kind === 'grantKeywordsOfCards') {
+      // CR 613.1f, 404.1, 702.66a, 607.2a (Cairn Wanderer, Soulflayer): each keyword of the listed kinds that a card the filter names has as printed, given in layer 6 with the permanent's
+      // timestamp; the cards are those of every graveyard, or those exiled with the permanent's Delve. Only the keyword abilities the card prints count (a creature card whose own static
+      // ability gives it the keyword has none, ruling 2014-11-24), and the abilities other effects gave the cards are not read (no loop). A landwalk or protection is taken as it is
+      // (swampwalk, protection from red): CR 702.14e, 702.16 say different variants are different abilities, and one variant found on several cards is one instance.
+      const cards =
+        mod.cards === 'delved'
+          ? delvedCardsOf(state, source.object, mod.from)
+          : graveyardCardsOf(state, source.object, mod.from, true);
+      const given = new Set<string>();
+      for (const card of cards) {
+        for (const ability of printedAbilities(state, card)) {
+          if (ability.kind !== 'keyword' || !mod.keywords.includes(ability.keyword.kind)) continue;
+          if (isPersonalKeyword(ability.keyword)) continue;
+          const key = JSON.stringify(ability.keyword);
+          if (given.has(key)) continue;
+          given.add(key);
+          grants.push({
+            ability: { kind: 'keyword', keyword: ability.keyword },
+            timestamp: source.object.timestamp,
+          });
         }
       }
     } else if (mod.kind === 'takeFromLinkedExile') {

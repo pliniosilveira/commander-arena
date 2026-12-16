@@ -162,6 +162,12 @@ describe('the words of the pair', () => {
       lordWording({ kind: 'opponentsCantCastSpells', spells: {}, during: 'combat' }, {} as never),
     ).toBe("Your opponents can't cast spells during combat");
   });
+
+  test("players, of the chosen type (Archon of Valor's Reach)", () => {
+    expect(
+      lordWording({ kind: 'playersCantCastSpells', spells: { chosenCardType: true } }, {} as never),
+    ).toBe("Players can't cast spells of the chosen type");
+  });
 });
 
 describe('the commander question (CR 903.9b, 903.9c)', () => {

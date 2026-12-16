@@ -195,9 +195,14 @@ export type TakeTo =
  * when the view does not show the ability (a spell's effect is not in the view): nothing is guessed beyond the default.
  */
 export function lookTakeDestination(
-  decision: Pick<ChooseCardsDecision, 'source'>,
+  decision: Pick<ChooseCardsDecision, 'source'> & Partial<Pick<ChooseCardsDecision, 'prompt'>>,
   index: Index,
 ): TakeTo {
+  // Selective Adaptation (CR 608.2d): a card chosen for a keyword goes into the hand unless it is the one chosen card that enters the battlefield, which the engine's own words ask for
+  // (a spell's effect is not in the view, so the words are what there is to read).
+  if (decision.prompt?.startsWith('Put one of the chosen cards onto the battlefield') === true) {
+    return 'battlefield';
+  }
   const to = sourceEffect(decision, index, 'lookAtTop')?.take.to ?? 'hand';
   // A card taken to be cast ("You may cast ... from among them") is chosen by the question of the cast (purpose 'cast'), never by this one.
   if (to === 'castFree') return 'hand';
