@@ -1859,6 +1859,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.activate-ability-of-kind': whenever,
   'trigger.activate-ability-of-kinds': whenever,
   'trigger.activate-any-ability': whenever,
+  'trigger.activate-loyalty-ability': whenever,
   // Battlemage's Bracers (CR 602.2, 301.5a): an Equipment or an Aura (the examples say "equipped" and "enchanted").
   'trigger.activate-ability-of-attached': whenever,
   'trigger.targets-activated-batch': whenever,
