@@ -5028,6 +5028,14 @@ export type Effect =
       readonly own?: true;
     }
   /**
+   * "For each opponent, choose up to one target creature that player controls, then return that creature to its owner's hand unless its controller has you draw a card" (Decoy Gambit;
+   * CR 101.4, 608.2b, 608.2d, 400.3, 121.2): `objects` is a `target` of a slot with `onePerOpponent`. As the effect resolves, each opponent who still controls a creature the slot named (a
+   * target that changed controller is no longer legal, CR 608.2b) chooses, in APNAP order and knowing the choices before theirs, "you draw a card" or the return (a `chooseOption` decision of
+   * purpose `returnUnlessDraw`, options `draw` and `return`); then the controller draws a card for each opponent who chose it, and after that the creatures whose controllers chose the
+   * return go to their owners' hands together. An opponent with no such creature chooses nothing and cannot have the controller draw.
+   */
+  | { readonly kind: 'returnUnlessDraw'; readonly objects: ObjectSelector }
+  /**
    * "You may exile one of them from your graveyard" (CR 603.2c, 608.2d, 400.7, Lorehold group 1): of the cards that triggered this ability (`triggerCards`: the cards a batch
    * `discarded` trigger saw discarded, as the objects they became) the ones still in the graveyard of the controller, the controller chooses none or one and the card is exiled
    * (the choice is the offer: nothing is asked when no card is there). The card exiled is what `moved` names afterwards ("If you do, you may cast it this turn") and what

@@ -239,6 +239,7 @@ import { runRemoveFromCombat } from './remove-from-combat';
 import { runReplaceEnchant } from './replace-enchant';
 import { reselectAttackInstructions, runReselectAttack } from './reselect-attack';
 import { canBeCountered, hasRestriction } from './restrictions';
+import { newReturnUnlessDraw, runReturnUnlessDraw } from './return-unless-draw';
 import { runRevealPayLife, runRevealTopPayLife } from './reveal-pay-life';
 import { runRevealTop } from './reveal-top';
 import { runRevealTopBranches } from './reveal-top-branches';
@@ -609,6 +610,7 @@ export function runInstruction(
   if (instruction.kind === 'reselectAttack') return runReselectAttack(state, res, instruction);
   if (instruction.kind === 'assignControl') return runAssignControl(state, res, instruction);
   if (instruction.kind === 'clash') return runClash(state, res, instruction);
+  if (instruction.kind === 'returnUnlessDraw') return runReturnUnlessDraw(state, res, instruction);
   if (instruction.kind === 'chooseOne') return runChooseOne(state, res, instruction);
   if (instruction.kind === 'protectionColor') {
     return runProtectionColor(state, res, instruction, contextOf(state, res), targets);
@@ -6303,6 +6305,17 @@ function runEffect(
         [],
         [later.length === 0 ? exile(first) : { ...exile(first), together: { later, held: [] } }],
       );
+    }
+
+    case 'returnUnlessDraw': {
+      // CR 101.4, 608.2d, 400.3 (Decoy Gambit): the creatures the target slot named that are still legal, each opponent who controls one choosing in turn whether the controller draws or
+      // the creature returns (rules/return-unless-draw.ts); nothing is asked when none is left.
+      const entry = newReturnUnlessDraw(
+        state,
+        res,
+        resolveObjects(state, effect.objects, ctx, targets),
+      );
+      return done(state, [], entry.entries.length === 0 ? [] : [entry]);
     }
 
     case 'exileOwnHandCard': {

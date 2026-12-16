@@ -14343,6 +14343,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         );
       }
       break;
+    case 'returnUnlessDraw':
+      // CR 101.4, 608.2d (Decoy Gambit): the creatures named by a target slot of the spell or ability (one for each opponent): the opponents who control them choose.
+      if (kindOf(e.objects) !== 'target') {
+        issue(out, `${path}.objects`, 'returnUnlessDraw names the creatures of a target slot');
+      } else {
+        checkRef(e.objects as ObjectRef, 'object', `${path}.objects`, scope, out);
+      }
+      break;
     case 'exileOwnHandCard':
       // CR 701.13, 402.1 (Arcane Artisan): "target player exiles a card from their hand": the players of the selector, each choosing among their own cards.
       checkPlayerSelector(e.players, `${path}.players`, scope, out);

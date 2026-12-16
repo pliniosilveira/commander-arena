@@ -901,6 +901,7 @@ export type GameEvent =
         | 'resolvingColor'
         | 'resolvingCounterKind'
         | 'clashOpponent'
+        | 'returnUnlessDraw'
         | 'playerChoice'
         | 'chooseOpponent'
         | 'standIn'

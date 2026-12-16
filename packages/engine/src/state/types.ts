@@ -2438,6 +2438,17 @@ export type Instruction =
    */
   | { readonly kind: 'exileAnyNumber'; readonly answer: boolean | null }
   /**
+   * "Return that creature to its owner's hand unless its controller has you draw a card" (`returnUnlessDraw`, CR 101.4, 608.2d, Decoy Gambit): `entries` are the creatures the
+   * effect's targets named that are still legal, with the opponent who controls each, in the order those opponents choose (APNAP); `decisions` what each opponent who has chosen chose
+   * (`draw` true: the controller draws), recorded as they answer. When all have chosen the controller draws and the creatures whose controllers did not choose the draw return together.
+   * See rules/return-unless-draw.ts.
+   */
+  | {
+      readonly kind: 'returnUnlessDraw';
+      readonly entries: readonly { readonly object: ObjectId; readonly seat: SeatId }[];
+      readonly decisions: readonly { readonly seat: SeatId; readonly draw: boolean }[];
+    }
+  /**
    * "Clash with an opponent" (`clash`, CR 701.30): `opponent` is the opponent who clashes with the controller (null until chosen, `chosen` the option answered, `seat:<n>`), `revealed` the card
    * each clashing player revealed and its mana value (null until they are revealed), `decisions` whether each player who revealed one has decided to put it on the bottom (in turn order), each recorded as the player answers. See rules/clash.ts.
    */

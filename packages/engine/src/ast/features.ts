@@ -508,6 +508,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exileOwnHandCard',
     // Rejoin the Fight: "each opponent chooses a creature card in your graveyard that hasn't been chosen".
     'eachOpponentChoosesGraveyardCard',
+    // Decoy Gambit: "return that creature to its owner's hand unless its controller has you draw a card" (CR 101.4, 608.2d).
+    'returnUnlessDraw',
     // Kynaios and Tiro of Meletis: "each player may put a land card from their hand onto the battlefield".
     'eachPlayerMayPutFromHand',
     // D-231: Tragic Arrogance's choices of the permanents to keep and the sacrifice of the rest.
@@ -5512,6 +5514,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   exileOwnGraveyardCard: true,
   exileOwnHandCard: true,
   eachOpponentChoosesGraveyardCard: true,
+  returnUnlessDraw: true,
   eachPlayerMayPutFromHand: true,
   sparePermanents: true,
   splitCostExiled: true,
