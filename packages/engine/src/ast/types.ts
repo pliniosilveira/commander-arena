@@ -4906,6 +4906,19 @@ export type Effect =
       readonly duration: 'untilEndOfTurn';
     }
   /**
+   * "If a source you control would deal damage this turn to an opponent or a permanent an opponent controls, it deals triple that damage instead." (Isengard Unleashed, CR 614.1a, 614.5,
+   * 120.3, 616.1, 611.2a): a replacement effect until end of turn, a continuous effect of the state. The damage that a source `sources` matches (read for the controller of the effect;
+   * `controller: 'you'` required) would deal to any opponent of the controller, or to a creature, planeswalker or battle an opponent controls, is multiplied by `multiplier` (an integer of
+   * at least 2) as it is dealt: combat or not, by a permanent or a spell, and the same source stays the source (CR 120.3). Each effect applies once to a damage event (CR 614.5), so
+   * two resolutions multiply by the product, and the affected player orders it with the other effects that change the event (CR 616.1). `duration` is `untilEndOfTurn`.
+   */
+  | {
+      readonly kind: 'multiplyDamageThisTurn';
+      readonly sources: ObjectFilter;
+      readonly multiplier: number;
+      readonly duration: 'untilEndOfTurn';
+    }
+  /**
    * "Each instant and sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost." (CR 702.34a, 613.1f, 611.2a, 611.2c): the instant
    * and sorcery cards that `what` describes in the controller's graveyard as the effect resolves have flashback until the end of the turn, with the cost equal to their own mana cost
    * (CR 118.9). The cards are fixed as the effect resolves (CR 611.2c: an effect that changes characteristics affects the objects there then), so a card that enters the graveyard

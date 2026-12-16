@@ -15934,6 +15934,19 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.duration`, 'a cast permission lasts until end of turn');
       }
       break;
+    case 'multiplyDamageThisTurn':
+      // Isengard Unleashed (CR 614.1a): the sources are the controller's own; the multiplier makes more damage; until end of turn.
+      if (e.duration !== 'untilEndOfTurn') {
+        issue(out, `${path}.duration`, "a damage multiplier lasts 'untilEndOfTurn' (CR 514.2)");
+      }
+      if (!Number.isInteger(e.multiplier) || e.multiplier < 2) {
+        issue(out, `${path}.multiplier`, 'the multiplier is an integer of at least 2');
+      }
+      checkFilter(e.sources, `${path}.sources`, out);
+      if (e.sources.controller !== 'you') {
+        issue(out, `${path}.sources.controller`, "the sources are the controller's own ('you')");
+      }
+      break;
     case 'doubleNextCombatDamage':
       // Impulsive Maneuvers: the creature whose next combat damage is doubled, one object; until end of turn.
       if (kindOf(e.by) === 'each') {
