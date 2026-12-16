@@ -1032,7 +1032,7 @@ export interface ConfirmOptionalDecision extends DecisionBase {
    * and still the top card of their library); accepting puts it on the bottom of their library, declining leaves it on top. `source` is the spell or ability that resolves. Asked of each clashing
    * player in turn order, and the cards move only after the last has answered. `'searchPut'` (CR 608.2d, 701.23; `search.mayPut`, "If an opponent controls more lands than you, you may put that
    * card onto the battlefield tapped"): `seat` is the player who searched, `subject` the card they found (public: it was revealed), `source` the ability on the stack; accepting puts it onto the
-   * battlefield (tapped when the effect says so), declining puts it into the hand.
+   * battlefield (tapped when the effect says so), declining puts it into the hand. With `putZone` `'graveyard'` (`search.handOrGraveyard`, "put it into your hand or graveyard") accepting puts it into the graveyard instead.
    */
   readonly purpose?:
     | 'kicker'
@@ -1086,6 +1086,8 @@ export interface ConfirmOptionalDecision extends DecisionBase {
    * are declared. After the last question the cost of attacking is paid, if there is one (CR 508.1h), and the attackers are declared. `cancel` takes the
    * declaration back and asks the `declareAttackers` question again (CR 733).
    */
+  /** For purpose `'searchPut'` of a `search.handOrGraveyard`: the zone accepting puts the card into (the graveyard); declining puts it into the hand. Absent for a `mayPut` (the battlefield). */
+  readonly putZone?: 'graveyard';
   readonly exertAttacks?: readonly {
     readonly attacker: ObjectId;
     readonly target: AttackTarget;

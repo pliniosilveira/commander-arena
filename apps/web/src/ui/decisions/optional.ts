@@ -623,6 +623,17 @@ export function optionalAsk(d: ConfirmOptionalDecision, index: Index, seatCount 
     };
   }
   if (d.purpose === 'searchPut') {
+    // CR 608.2d, 701.23 (`search.handOrGraveyard`): "put it into your hand or graveyard": accepting is the graveyard.
+    if (d.putZone === 'graveyard') {
+      const found =
+        (d.subject === undefined ? undefined : index.get(d.subject)?.name) ?? 'the card';
+      return {
+        prompt: `${d.sourceName}: put ${found} into your hand or your graveyard?`,
+        yes: 'Put it into my graveyard',
+        no: 'Put it into my hand',
+        cancellable: false,
+      };
+    }
     // CR 608.2d, 701.23 (`search.mayPut`): the card found and revealed may be put onto the battlefield; otherwise it goes into the hand.
     const card = (d.subject === undefined ? undefined : index.get(d.subject)?.name) ?? 'the card';
     return {

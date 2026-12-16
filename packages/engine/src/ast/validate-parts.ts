@@ -8575,6 +8575,34 @@ function checkSearch(
       );
     }
   }
+  // CR 608.2d, 701.23 (Dina's Guidance): "put it into your hand or graveyard": one card found by you, whose one destination is the hand and which the player may send to the graveyard instead.
+  if (e.handOrGraveyard !== undefined) {
+    if (e.handOrGraveyard !== true) {
+      issue(out, `${path}.handOrGraveyard`, 'handOrGraveyard must be true when present');
+    }
+    const only = e.destinations?.length === 1 ? e.destinations[0] : undefined;
+    if (
+      e.player?.kind !== 'you' ||
+      e.max !== 1 ||
+      e.optional !== undefined ||
+      e.mayPut !== undefined ||
+      e.sharedLandType !== undefined ||
+      e.zones !== undefined ||
+      e.maxAmount !== undefined ||
+      e.totalManaValue !== undefined ||
+      e.anyNumber !== undefined ||
+      e.sameNameAs !== undefined ||
+      e.byController !== undefined ||
+      only?.zone !== 'hand' ||
+      only.count !== 1
+    ) {
+      issue(
+        out,
+        `${path}.handOrGraveyard`,
+        'a search that puts its card into the hand or the graveyard is yours, finds one card, has one destination, the hand, and no optional, mayPut, shared land type, zones, amount, total, any-number, same name or byController',
+      );
+    }
+  }
   if (!Array.isArray(e.destinations) || e.destinations.length === 0) {
     issue(out, `${path}.destinations`, 'a search needs at least one destination');
     return;
