@@ -10,8 +10,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test, vi } from 'vitest';
 import { GameHost } from '../src/game/host';
 import { createAppStore } from '../src/store';
-import { Board } from '../src/ui/board/Board';
 import { PreviewPanel } from '../src/ui/board/PreviewPanel';
+import { TableBoard } from '../src/ui/board/TableBoard';
 import { DecisionLayer } from '../src/ui/decisions/DecisionLayer';
 import { StoreProvider } from '../src/ui/store-context';
 import { chooseAction } from './bot';
@@ -79,7 +79,7 @@ test('the top card shows in the strip of the viewer and never in the opponent st
   const view = store.getState().snapshot?.view;
   const top = view?.seats[view.viewer]?.libraryTop;
   if (top === undefined) throw new Error('no top card');
-  const html = render(store, <Board />);
+  const html = render(store, <TableBoard />);
   expect(html.match(/data-library-top=/g)).toHaveLength(1);
   expect(html).toContain(`data-library-top="${top.id}"`);
   expect(html).toContain('Top card of your library:');
@@ -113,7 +113,7 @@ test('an additional land drop shows the land plays beside the counts', async () 
       mine(view, SCOUT).length > 0 &&
       view.seats[view.viewer]?.landsPlayedThisTurn === 1,
   );
-  const html = render(store, <Board />);
+  const html = render(store, <TableBoard />);
   expect(html).toContain('data-land-plays="1/2"');
   // No chip while a seat has the single ordinary drop.
   expect(html.match(/data-land-plays=/g)).toHaveLength(1);

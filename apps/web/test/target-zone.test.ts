@@ -1,7 +1,7 @@
 /** #23: when every legal target of a question is in one graveyard, that graveyard is opened. */
 import type { ChosenTarget, GameView, ObjectView, TargetsDecision } from '@commander-arena/engine';
 import { describe, expect, test } from 'vitest';
-import { zoneContents } from '../src/ui/board/Board';
+import { zoneContents } from '../src/ui/board/Field';
 import {
   questionTitle,
   questionZoneToOpen,

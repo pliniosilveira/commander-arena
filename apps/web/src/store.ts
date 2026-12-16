@@ -13,7 +13,6 @@ import type {
   StepId,
 } from '@commander-arena/engine';
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import { gameScreen } from './game/duel-board';
 import {
   type GameClient,
   type GameStarted,
@@ -43,7 +42,6 @@ export type Screen =
   | 'claude'
   | 'settings'
   | 'loading'
-  | 'playing'
   | 'table'
   | 'lobby'
   | 'join';
@@ -485,15 +483,7 @@ export function createAppStore(options: StoreOptions): AppStore {
       }
       if (known === null) prepareFor(begun.options);
       const started = begun.started;
-      // A game of three or more seats has a screen of its own, with the board for several opponents.
-      set({
-        screen: gameScreen(
-          started.snapshot.view.seats.length,
-          typeof window === 'undefined' ? '' : window.location.search,
-          import.meta.env.VITE_DUEL_BOARD as string | undefined,
-        ),
-        summary: started.summary,
-      });
+      set({ screen: 'table', summary: started.summary });
       apply(started.snapshot);
       // What another player's page did while this one was starting (issue 753), in order.
       for (const pushed of early.splice(0)) {

@@ -22,7 +22,7 @@ Without a pending question (a player opens a graveyard, the exile or the command
 
 ### When it opens
 
-`Board.tsx` and `TableBoard.tsx` (three or more players) open it by themselves through `useQuestionZone` (`board/useQuestionZone.ts`; `questionZoneToOpen` in `board/target-zone.ts` decides) when:
+`TableBoard.tsx` opens it by themselves through `useQuestionZone` (`board/useQuestionZone.ts`; `questionZoneToOpen` in `board/target-zone.ts` decides) when:
 
 - every legal target of a targets question is a card in one graveyard (#23); or
 - the player searches their own library (a `chooseCards` question with purpose `search`): the list is the matching cards the engine shows the searcher, titled "Search your library". The library itself stays hidden; or

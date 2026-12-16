@@ -237,7 +237,7 @@ export function mount(name: string): void {
   const view = make();
   const store = createAppStore({ client: new GameHost({ clock: () => 0 }) });
   store.setState({
-    screen: 'playing',
+    screen: 'table',
     snapshot: {
       revision: 1,
       view,
@@ -250,7 +250,10 @@ export function mount(name: string): void {
       logReset: null,
     },
   });
+  // The page's own root (styles.css gives it the height of the window): the table board takes its
+  // height from it, since its table is laid out inside it and not by its contents.
   const container = document.createElement('div');
+  container.id = 'root';
   document.body.replaceChildren(container);
   createRoot(container).render(
     <StoreProvider store={{ ...store, getInitialState: store.getState }}>

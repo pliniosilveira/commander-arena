@@ -337,45 +337,6 @@ button {
   min-height: 0;
 }
 
-/* The turn panel floats over the board at the right edge, level with the top of the opponent's
-   battlefield, and grows with its content down to the bottom of the screen; it scrolls inside.
-   In order: the decision and the action buttons (the dock, drawn into `.game-dock-slot`), then the
-   stack. */
-.turn-panel {
-  position: absolute;
-  top: 73px;
-  right: 8px;
-  z-index: 30;
-  width: var(--info-width);
-  max-height: calc(100% - 117px);
-  display: flex;
-  flex-direction: column;
-  gap: var(--gap);
-  padding: var(--gap);
-  overflow-y: auto;
-  background: var(--bg-raised);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-}
-/* The turn box: the turn, priority and the previous, current and next step, at the left edge, level
-   with the top of the opponent's battlefield. */
-.game > .pnl-tracker {
-  position: absolute;
-  top: 73px;
-  left: 8px;
-  z-index: 30;
-  width: var(--info-width);
-  padding: var(--gap);
-  background: var(--bg-raised);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-}
-.game > .pnl-tracker .pnl-tracker-info {
-  flex-wrap: wrap;
-  gap: 4px 8px;
-}
 .game-dock-slot {
   flex: none;
   display: flex;
@@ -386,27 +347,6 @@ button {
 }
 .game-dock-slot .dec-dock > :not(.dec-bar) {
   overflow: visible;
-}
-/* The stack is the last part of the panel and takes the height of its items: the panel scrolls. */
-.turn-panel .pnl-stack {
-  flex: none;
-  min-height: 0;
-  overflow: visible;
-}
-.turn-panel .pnl-stack-list {
-  overflow: visible;
-}
-/* An empty stack is out of sight (it stays in the page for a screen reader), and shows while a card
-   is dragged, since it is the place a spell is dropped to cast it. */
-:root:not([data-dnd-stack]) .turn-panel .pnl-stack-empty {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  border: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
 }
 /* The action bar has no outline of its own: the panel around it is the outline. */
 .game-dock-slot .dec-bar {
