@@ -2828,6 +2828,13 @@ export interface TargetSpec {
    * there are; only then may `what` be `anyTarget` (a player too), otherwise it is an `object` filter.
    */
   readonly countX?: true;
+  /**
+   * "Choose any target, then choose another target for each time this spell was kicked" (Comet Storm, CR 702.33c, 601.2b, 601.2c, 115.3): the slot takes one target plus one for each time the
+   * Multikicker cost was paid, so exactly `1 + kicks` different targets. The kicks are announced before X and the targets (CR 601.2b), so the question of how many times to pay the cost
+   * offers no count that leaves fewer legal targets than that. Only a slot of a spell's own text of a face with Multikicker (not an ability, not a mode); `min`, `max`, `divide`,
+   * `onePerOpponent`, `upToThatMany`, `anyNumber`, `countX`, `ifKicked`, `unlessKicked` and `ifGiftPromised` are left out. A copy of the spell keeps the kicks (CR 707.10) and so the count.
+   */
+  readonly countKicks?: true;
 }
 
 // ---- Costs (CR 118)

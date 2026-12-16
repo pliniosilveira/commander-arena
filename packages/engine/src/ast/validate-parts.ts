@@ -2033,6 +2033,32 @@ export function declareTargets(
         issue(out, `${p}.what`, 'X targets are objects (cards or permanents), not players');
       }
     }
+    if (spec.countKicks !== undefined) {
+      // Comet Storm, CR 702.33c, 601.2b, 601.2c: one target and one more for each time the spell was kicked. Whether the face can be kicked more than once, and that the slot is of
+      // the spell's own text (not an ability or a mode), is checked with the face (`checkCastFace`).
+      if (spec.countKicks !== true) {
+        issue(out, `${p}.countKicks`, 'countKicks must be true when present');
+      } else if (
+        spec.min !== undefined ||
+        spec.max !== undefined ||
+        spec.divide !== undefined ||
+        spec.onePerOpponent !== undefined ||
+        spec.upToThatMany !== undefined ||
+        spec.upToTriggerAmount !== undefined ||
+        spec.upToAmount !== undefined ||
+        spec.anyNumber !== undefined ||
+        spec.countX !== undefined ||
+        spec.ifKicked !== undefined ||
+        spec.unlessKicked !== undefined ||
+        spec.ifGiftPromised !== undefined
+      ) {
+        issue(
+          out,
+          p,
+          'targets counted by the kicks have no min, max, divide, onePerOpponent, upToThatMany, anyNumber, countX or kicker or gift condition',
+        );
+      }
+    }
     if (spec.anyNumber !== undefined) {
       // CR 115.1 (D-234): "any number of target ...": none at least, every legal target at most.
       if (spec.anyNumber !== true) {
