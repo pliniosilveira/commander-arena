@@ -1,5 +1,5 @@
 /** The question of an untargeted division of counters (CR 608.2d, Vastwood Hydra) as pure text: one counter at a time, the creature chosen on the board. */
-import type { ObjectView } from '@commander-arena/engine';
+import type { ObjectId, ObjectView } from '@commander-arena/engine';
 import { describe, expect, test } from 'vitest';
 import {
   DISTRIBUTE_COUNTERS_BADGE,
@@ -8,7 +8,7 @@ import {
   isDistributeCounters,
 } from '../src/ui/decisions/permanents-distribute-counters';
 
-const index = new Map([
+const index = new Map<ObjectId, ObjectView>([
   ['o1', { id: 'o1', name: 'Vastwood Hydra' } as unknown as ObjectView],
   ['o2', { id: 'o2', name: 'Grizzly Bears' } as unknown as ObjectView],
 ]);
