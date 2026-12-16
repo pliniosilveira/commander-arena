@@ -1619,6 +1619,7 @@ describe('unmatched abilities', () => {
       'effect.target-opponent-puts-graveyard-card',
       'effect.opponents-reveal-share-type',
       'effect.reveal-any-permanents-x',
+      'effect.reveal-any-artifacts-x',
       'effect.reveal-any-auras-x',
       'effect.lose-hexproof-shroud',
       'effect.lose-keywords-group',
