@@ -150,6 +150,7 @@ export interface IrNoun extends IrNode {
     | 'sacrificed' // "the sacrificed creature": what the cost of the ability sacrificed (stage P29, D-133)
     | 'attackedBy' // "the player or planeswalker it's attacking" (stage P31, D-140): what the creature `of` attacks
     | 'triggerDamagedRecipient' // "that permanent or player" (Ghyrson Starn, CR 120.2): what the damage that caused a `sourceDealsDamage` trigger went to
+    | 'exiledCreature' // "the exiled creature" (Yannik, CR 608.2h, 113.7a): the permanent the exile before the reflexive ability it is read in chose, as it last was on the battlefield
     | 'linkedExile' // "the exiled card" (stage P32, D-147, CR 607.2a): what the linked ability of this permanent exiled
     | 'damagedThisWay' // "each player dealt damage this way" (Chandra, Fire of Kaladesh, CR 120.3): the players the damage before it was dealt to
     | 'discardedThisWay' // "each player who discarded a card this way" (stage P52, D-210): the players of the discard before it

@@ -1526,6 +1526,7 @@ describe('unmatched abilities', () => {
       'effect.balance',
       'effect.look-exile-cast-any-type',
       'effect.exile-any-number-until-leaves',
+      'effect.exile-permanent-until-leaves',
       'effect.look-take-kinds',
       'effect.look-take-up-to',
       'effect.look-exile-creature-cast-undaunted',

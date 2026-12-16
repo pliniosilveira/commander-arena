@@ -1010,6 +1010,8 @@ export interface StackData {
   readonly thisWayBefore?: ThisWayCounts;
   /** For a reflexive ability with `carriesMoved` (issue 89): the objects the resolution that created it had made or moved, which `moved` names in it (`StackData.movedBefore`). */
   readonly movedBefore?: readonly ObjectId[];
+  /** For a reflexive ability with `carriesMovedFrom` (Yannik): the ids the objects the resolution that created it moved had before they moved, which `movedFrom` names in it as they last existed. */
+  readonly movedFromBefore?: readonly ObjectId[];
   /** For a `leftGraveyard` ability (D-232): the cards that left the graveyard, as the objects they are now (`PendingTrigger.cards`). */
   readonly triggerCards?: readonly ObjectId[];
   /** For a `votingFinished` ability (CR 701.38a): who voted for what in the vote that finished (the `votesRevealed` event), read by the amounts, selectors and `chooseObjects.perVote` that read a vote. */
@@ -1390,6 +1392,8 @@ export interface PendingTrigger {
   readonly thisWayBefore?: ThisWayCounts;
   /** For a reflexive ability with `carriesMoved` (issue 89): the objects the resolution that created it had made or moved, which `moved` names in it (`StackData.movedBefore`). */
   readonly movedBefore?: readonly ObjectId[];
+  /** For a reflexive ability with `carriesMovedFrom` (Yannik): the ids the objects the resolution that created it moved had before they moved, which `movedFrom` names in it as they last existed. */
+  readonly movedFromBefore?: readonly ObjectId[];
   /** For a `leftGraveyard` trigger (D-232): the cards that left the graveyard in the events that triggered it, as the objects they became. */
   readonly cards?: readonly ObjectId[];
   /** For a `votingFinished` trigger (CR 701.38a): who voted for what in the vote that finished (`StackData.triggerVotes`). */

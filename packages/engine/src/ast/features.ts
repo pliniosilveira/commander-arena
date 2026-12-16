@@ -455,6 +455,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'reflexiveMoved',
     // Espers to Magicite: "Exile each opponent's graveyard. When you do, ..." (a `reflexive` effect with `ifMoved`).
     'reflexiveIfMoved',
+    // Yannik, Scavenging Sentinel (CR 603.12, 608.2h): "When you do, distribute X +1/+1 counters ..., where X is the exiled creature's power" (a `reflexive` effect with `carriesMovedFrom`).
+    'reflexiveMovedFrom',
     // Explosion of Riches (CR 603.12): "Whenever a card is drawn this way, ..." (a `reflexive` effect with `perThisWay`: an ability for each card counted).
     'reflexivePerThisWay',
     'attachedToMoved',
@@ -3467,7 +3469,7 @@ export const ABILITY_FEATURES = [
   'chooseTotalManaValueAtMost',
   /** "Return any number of other creature cards with total power X or less from your graveyard to the battlefield, where X is this creature's power" (Moorland Rescuer, CR 208.1, 608.2d, 608.2h): the engine's `ChooseSelector.totalPowerAtMost` of a `moveToZone` of cards chosen from the graveyard. */
   'chooseTotalPowerAtMost',
-  /** "You may exile any number of non-Angel creatures you control until this creature leaves the battlefield" (Glorious Protector, CR 610.3, 608.2d): the engine's `moveToZone` into exile with `untilSourceLeaves` of an `anyNumber` choice among the controller's permanents. */
+  /** "You may exile any number of non-Angel creatures you control until this creature leaves the battlefield" (Glorious Protector, CR 610.3, 608.2d) and "exile another creature you control until ~ leaves the battlefield" (Yannik, Scavenging Sentinel): the engine's `moveToZone` into exile with `untilSourceLeaves` of a choice among the controller's permanents. */
   'chooseExileUntilLeaves',
   /** "For each opponent, choose a creature that player controls. Create a token that's a copy of one of those creatures" (Benthic Anomaly, issue 115, CR 101.4, 608.2d): the engine's `chooseObjects` with `perOpponent`, then with `fromChosen`. */
   'choosePerOpponent',
@@ -3701,6 +3703,8 @@ export const ABILITY_FEATURES = [
   'reflexiveMoved',
   /** "Exile each opponent's graveyard. When you do, ..." (CR 603.12, 400.7j, Espers to Magicite): a `reflexive` effect with `ifMoved` and `carriesMoved` after an effect that moves objects. */
   'reflexiveIfMoved',
+  /** "Exile another creature you control until ~ leaves the battlefield. When you do, distribute X +1/+1 counters among any number of target creatures, where X is the exiled creature's power" (CR 603.12, 608.2h, 113.7a, Yannik, Scavenging Sentinel): a `reflexive` effect with `carriesMovedFrom` after an effect that moves objects, whose division may be of `powerOf` `movedFrom`. */
+  'reflexiveMovedFrom',
   /** "Whenever a card is drawn this way, ..." (CR 603.12, Explosion of Riches): a `reflexive` effect with `perThisWay`, one ability for each card the effect before it counted. */
   'reflexivePerThisWay',
   /** "Return target Aura or Equipment card from your graveyard to the battlefield attached to that token" (CR 303.4f, 303.4g, issue 89): a `moveToZone` with `attachTo` `moved`. */
@@ -5531,6 +5535,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   mayPayExiling: true,
   reflexiveMoved: true,
   reflexiveIfMoved: true,
+  reflexiveMovedFrom: true,
   reflexivePerThisWay: true,
   attachedToMoved: true,
   delayedReturnAttached: true,
