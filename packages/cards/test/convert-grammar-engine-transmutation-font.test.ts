@@ -174,7 +174,8 @@ describe('Transmutation Font ("{T}: Create your choice of a Blood token, a Clue 
       expect(d.min).toBe(3);
       expect(d.max).toBe(3);
       expect(d.legal).toHaveLength(5);
-      const nameOf = (id: string) => d.distinctNames?.[id];
+      const nameOf = (id: string) =>
+        (d.distinctNames as Readonly<Record<string, string>> | undefined)?.[id];
       const listed = getLegalActions(g.state, 0).filter(
         (a): a is Extract<Action, { kind: 'choosePermanents' }> => a.kind === 'choosePermanents',
       );
