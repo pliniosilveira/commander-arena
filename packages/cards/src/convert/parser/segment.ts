@@ -38,6 +38,7 @@ import {
   EXILE_INSTEAD_RETURN_PAIR_JOINS,
   EXILE_INSTEAD_RETURN_SPELL,
 } from './segment-exile-instead-return';
+import { EXILE_UNTIL_COUNT_PAIR_JOINS } from './segment-exile-until-count';
 import { FORETELL_TRIPLE_JOINS } from './segment-foretell';
 import {
   PEACE_OFFERING_PAIR_JOINS,
@@ -2879,6 +2880,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...PREVENT_REFLECT_PAIR_JOINS,
           ...EXILE_INSTEAD_RETURN_PAIR_JOINS,
           ...SUSPEND_GRANT_PAIR_JOINS,
+          ...EXILE_UNTIL_COUNT_PAIR_JOINS,
           ...SECRET_NUMBERS_PAIR_JOINS,
           ...UNDEAD_UNLEASHED_F_JOINS,
         ].some(([first, second]) => said(a, first) && said(b, second)) ||

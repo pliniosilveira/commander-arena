@@ -161,6 +161,73 @@ export const SYNTHETIC_MUTATE_LIST: readonly CardDefinition[] = [
       },
     ],
   }),
+  // "Whenever this creature mutates, exile cards from the top of your library until you exile X permanent cards, where X is the number of times this creature has mutated. Put those
+  // permanent cards onto the battlefield." (`exileUntilFound` with `count` and `onlyFound`, then `moveToZone` of `moved`; CR 701.13, 107.3c.)
+  singleFace({
+    name: 'SYNTHETIC Mutate Digger',
+    manaCost: ['4', 'G'],
+    types: ['creature'],
+    subtypes: ['Beast'],
+    colors: ['G'],
+    colorIdentity: ['G'],
+    power: 6,
+    toughness: 6,
+    oracleText:
+      'Mutate {5}{G}. Whenever this creature mutates, exile cards from the top of your library until you exile X permanent cards, where X is the number of times this creature has mutated. Put those permanent cards onto the battlefield.',
+    alternativeCosts: [{ kind: 'mutate', cost: mana('5', 'G') }],
+    abilities: [
+      {
+        kind: 'triggered',
+        trigger: { kind: 'mutates', what: { kind: 'this' } },
+        effect: {
+          kind: 'sequence',
+          effects: [
+            {
+              kind: 'exileUntilFound',
+              players: { kind: 'you' },
+              filter: { notTypes: ['instant', 'sorcery'] },
+              count: { kind: 'timesMutated' },
+              onlyFound: true,
+            },
+            {
+              kind: 'moveToZone',
+              objects: { kind: 'moved' },
+              to: 'battlefield',
+              controller: 'you',
+            },
+          ],
+        },
+      },
+    ],
+  }),
+  // "Whenever this creature mutates, exile the top card of each opponent's library face down. You may look at and play those cards for as long as they remain exiled." (`exileTop` of
+  // `eachOpponent` with `faceDown`, then `mayPlay` of `moved` with `lookAt`; CR 406.3, 601.2, 305.1.)
+  singleFace({
+    name: 'SYNTHETIC Mutate Thief',
+    manaCost: ['4', 'B', 'B'],
+    types: ['creature'],
+    subtypes: ['Nightmare'],
+    colors: ['B'],
+    colorIdentity: ['B'],
+    power: 5,
+    toughness: 5,
+    oracleText:
+      "Mutate {4}{B}. Whenever this creature mutates, exile the top card of each opponent's library face down. You may look at and play those cards for as long as they remain exiled.",
+    alternativeCosts: [{ kind: 'mutate', cost: mana('4', 'B') }],
+    abilities: [
+      {
+        kind: 'triggered',
+        trigger: { kind: 'mutates', what: { kind: 'this' } },
+        effect: {
+          kind: 'sequence',
+          effects: [
+            { kind: 'exileTop', count: 1, from: { kind: 'eachOpponent' }, faceDown: true },
+            { kind: 'mayPlay', objects: { kind: 'moved' }, lasts: 'whileExiled', lookAt: true },
+          ],
+        },
+      },
+    ],
+  }),
   // A creature with a static ability, to see that an under component's abilities are there (CR 702.140e): "Other creatures you control get +1/+1."
   singleFace({
     name: 'SYNTHETIC Mutate Lord',

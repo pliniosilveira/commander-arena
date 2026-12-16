@@ -254,6 +254,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exileTopBottom',
     // Nicol Bolas, the Arisen (CR 701.13, 401.1): "Exile all but the bottom card of target player's library" (`exileTop.exceptBottom`).
     'exileTopExceptBottom',
+    // Auspicious Starrix (CR 701.13, 107.3c): "Exile cards from the top of your library until you exile X permanent cards" (`exileUntilFound.count`).
+    'exileUntilFoundCount',
     // Extract Power (CR 101.4, 406.3): "Look at the top card of each player's library, then exile those cards face down" (`exileTop` with `from` `eachPlayer`, `faceDown` and `lookAt`, no `linked`).
     'exileTopEachPlayerLooked',
     // Superior Foes of Spider-Man (CR 701.13, 608.2c): "you may exile the top card of your library. If you do, ..." (`may` of an `exileTop`).
@@ -3491,6 +3493,8 @@ export const ABILITY_FEATURES = [
   'exileTopBottom',
   /** "Exile all but the bottom card of target player's library" (Nicol Bolas, the Arisen, CR 701.13, 401.1): the engine's `exileTop.exceptBottom`. */
   'exileTopExceptBottom',
+  /** "Exile cards from the top of your library until you exile X permanent cards" (Auspicious Starrix, CR 701.13, 107.3c): the engine's `exileUntilFound.count`. */
+  'exileUntilFoundCount',
   /** "Look at the top card of each player's library, then exile those cards face down" (Extract Power, CR 101.4, 406.3): the engine's `exileTop` of `eachPlayer` with `faceDown` and `lookAt`, remembered by nothing. */
   'exileTopEachPlayerLooked',
   /** "You may exile the top card of your library. If you do, ..." (Superior Foes of Spider-Man, CR 701.13, 608.2c): the engine's `may` of an `exileTop`. */
@@ -5416,6 +5420,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   exileTopRandomOpponent: true,
   exileTopBottom: true,
   exileTopExceptBottom: true,
+  exileUntilFoundCount: true,
   exileTopEachPlayerLooked: true,
   mayExileTop: true,
   mayPlayWhenCast: true,

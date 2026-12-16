@@ -11328,6 +11328,22 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      // Auspicious Starrix (CR 701.13, 107.3c): until this many cards the filter describes are exiled; only those cards are `moved`, and nothing else decides where the others go.
+      if (e.count !== undefined) {
+        checkAmount(e.count, `${path}.count`, scope, out);
+        if (
+          e.onlyFound !== true ||
+          e.outcome !== undefined ||
+          e.restToBottom !== undefined ||
+          e.totalManaValue !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.count`,
+            'count needs onlyFound and does not go with outcome, restToBottom or totalManaValue',
+          );
+        }
+      }
       // Kang Prime (CR 701.13, 608.2c): only the card found is "that card"; the others stay exiled, so it cannot also send them to the library.
       if (
         e.onlyFound !== undefined &&

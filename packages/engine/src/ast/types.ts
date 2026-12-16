@@ -5797,6 +5797,12 @@ export type Effect =
        * `filter` is `{}`. A positive whole number. Not with `outcome`, `restToBottom` or `onlyFound`.
        */
       readonly totalManaValue?: number;
+      /**
+       * "Exile cards from the top of your library until you exile X permanent cards" (Auspicious Starrix, CR 701.13, 107.3c, 608.2c): a player stops after the exile that brings the number of cards
+       * the filter matches to this amount, read as the effect runs (a number of 0 or less exiles nothing), or when their library is empty (then every card of it was exiled). The other cards
+       * exiled stay exiled; `moved` names the cards found only. Needs `onlyFound`; not with `outcome`, `restToBottom` or `totalManaValue`.
+       */
+      readonly count?: Amount;
     }
   /**
    * "Target opponent chooses X cards from their hand. Look at those cards." and "Look at that player's hand." (Extract Brain, Silent-Blade Oni; CR 608.2d, 402.3): `player` names one
