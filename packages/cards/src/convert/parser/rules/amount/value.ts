@@ -58,6 +58,7 @@ import { TIMES_KICKED_VALUE } from './kicked';
 import { COLORS_AMONG_VALUE } from './korvold';
 import { MANA_SPENT_AMOUNT } from './mana-spent';
 import { MOVED_TOTAL_AMOUNT } from './moved-total';
+import { TIMES_MUTATED_VALUE } from './mutated';
 import { NUMBER_OF_OPPONENTS_WHO_CONTROL } from './opponents-who-control';
 import { NUMBER_OF_OPPONENTS_WITH_POISON } from './opponents-with-poison';
 import { PARTY_SIZE_VALUE } from './party';
@@ -881,6 +882,8 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     PARTY_SIZE_VALUE,
     // CR 702.33c (Marshal's Anthem): "the number of times ~ was kicked".
     TIMES_KICKED_VALUE,
+    // CR 702.140c, 730.2 (Insatiable Hemophage): "the number of times ~ has mutated", before the count of objects.
+    TIMES_MUTATED_VALUE,
     // CR 105.2 (Vivid): "the number of colors among permanents you control", before the count of objects, which reads no "colors among".
     COLORS_AMONG_VALUE,
     NUMBER_OF_ANY_COUNTERS(rule),

@@ -170,6 +170,12 @@ export type Amount =
    */
   | { readonly kind: 'timesSquadPaid' }
   /**
+   * "The number of times this creature has mutated" (CR 702.140c, 702.140d, 730.2; Insatiable Hemophage, Archipelagore): how many times a mutating creature spell has merged with the
+   * permanent the source is. Every merge adds one component to the merged permanent, so it is the components beyond the first (`GameObject.merged`); 0 for a permanent that never mutated.
+   * Read from the source's own object, or from its last-known information once it has left (CR 113.7a). The source is the permanent of the ability that reads it.
+   */
+  | { readonly kind: 'timesMutated' }
+  /**
    * "The amount of mana spent to cast it", "for each mana from an artifact source spent to cast it" (CR 601.2h, D-183): how much mana was spent on
    * the cost of the spell in all, or, with `fromType`, how much of it was made by a source with that card type ("artifact": a Treasure, a Sol Ring, an
    * artifact creature) or subtype ("Desert": Cataclysmic Prospecting, "for each mana from a Desert spent to cast this spell"). The spell is the source of a "When you cast this spell" ability (`castSpell` with `self`: read from its stack data, or from
@@ -1193,6 +1199,12 @@ export type StaticPtAmount =
    */
   | { readonly kind: 'opponentsPoisonCounters'; readonly factor?: number }
   /**
+   * "~ gets +1/+1 for each experience counter you have" (Kelsien, the Plague; CR 122.1, 613.4c, 611.3a): the experience counters the controller of the ability has (`SeatState.experience`,
+   * 0 with none; the opponents' counters are not counted), times `factor` (a whole number, not 0; 1 when left out), read each time the characteristics are worked out so it follows each
+   * counter the player gets. Plain (+N/+N) only, in a `modifyPt`. The same count as the `Amount` of that name.
+   */
+  | { readonly kind: 'experienceCounters'; readonly factor?: number }
+  /**
    * "Equipped creature gets +1/+0 for each opponent you have" (Blazing Sunsteel; CR 102.2, 102.3, 613.4c, 611.3a): the opponents of the controller of the ability still in the game (one who has
    * left the game is not counted), times `factor` (a whole number, not 0; 1 when left out), read each time the characteristics are worked out so it follows each player who leaves. Plain
    * (+N/+N) only. The same count as the `Amount` of that name.
@@ -1453,6 +1465,11 @@ export interface ObjectFilter {
    * the card itself, so it also reads a card in a graveyard, where it has no permanent to have a keyword. `true` only.
    */
   readonly hasForetell?: true;
+  /**
+   * "Return target creature card with mutate from your graveyard to your hand" (Otrimi, the Ever-Playful, CR 702.140a): the card has mutate: one of its faces lists a mutate cost
+   * (`CardFace.alternativeCosts`). Read from the card itself, so it also reads a card in a graveyard, where it has no permanent to have a keyword. `true` only.
+   */
+  readonly hasMutate?: true;
   /**
    * "The first spell you cast each turn that mana from a Treasure was spent to cast" (Rain of Riches, CR 601.2i): no other spell its caster cast this turn, before it, had mana spent on
    * it that a source of the subtype `manaSpentFromSubtype` made (`TurnLog.castSpells`; a copy is not cast, CR 707.10). Needs `manaSpentFromSubtype`. Read as `firstXSpellThisTurn` is.
@@ -5791,6 +5808,12 @@ export type Effect =
        * `filter` is `{}`. A positive whole number. Not with `outcome`, `restToBottom` or `onlyFound`.
        */
       readonly totalManaValue?: number;
+      /**
+       * "Exile cards from the top of your library until you exile X permanent cards" (Auspicious Starrix, CR 701.13, 107.3c, 608.2c): a player stops after the exile that brings the number of cards
+       * the filter matches to this amount, read as the effect runs (a number of 0 or less exiles nothing), or when their library is empty (then every card of it was exiled). The other cards
+       * exiled stay exiled; `moved` names the cards found only. Needs `onlyFound`; not with `outcome`, `restToBottom` or `totalManaValue`.
+       */
+      readonly count?: Amount;
     }
   /**
    * "Target opponent chooses X cards from their hand. Look at those cards." and "Look at that player's hand." (Extract Brain, Silent-Blade Oni; CR 608.2d, 402.3): `player` names one
@@ -6911,8 +6934,13 @@ export type Effect =
    * The creature's current target is among the options, so keeping it is the "may" not. The creature stays in combat, is not
    * declared as an attacker again, no attack trigger happens again and no requirement or restriction on declaring attackers applies
    * (CR 508.7a, 508.7b). A creature that is not attacking, or has no other target, is left as it is.
+   * `playersOnly` (Capricopian, "reselect which player this creature is attacking"): only the opponents of its controller are offered, never their planeswalkers or battles.
    */
-  | { readonly kind: 'reselectAttack'; readonly objects: ObjectSelector }
+  | {
+      readonly kind: 'reselectAttack';
+      readonly objects: ObjectSelector;
+      readonly playersOnly?: true;
+    }
   /**
    * CR 701.26a (Untap). `objects` may (D-216) be a `choose` selector with `upTo`, "Untap up to three lands." (Frantic Search): the controller chooses
    * none up to `count` of the tapped permanents on the battlefield the filter matches (CR 608.2d; not targets, so a permanent that cannot be
@@ -7647,6 +7675,21 @@ export type Effect =
    * nothing happens. `count` is N, read as the effect runs (CR 608.2h).
    */
   | { readonly kind: 'bolster'; readonly count: Amount }
+  /**
+   * "Distribute a number of +1/+1 counters equal to the number of +1/+1 counters on this creature among any number of creatures you control." (CR 608.2d, 608.2h, 122.6; Vastwood
+   * Hydra): an effect that distributes counters among objects it does not target. `count` is read once as the effect runs (CR 608.2h: a creature that left the battlefield is read as it
+   * last existed, CR 113.7a); the controller then chooses the amount and the division among the objects `among` names (a group, `each`) that are on the battlefield and can have counters
+   * of the kind (CR 122.6), each object they choose receiving at least one (CR 608.2d). They choose one counter at a time (a `choosePermanent` decision of purpose
+   * 'distributeCounters', not asked when one object could take them all), and each object's share is then put on it as one placement, so a replacement effect of counters put on a
+   * permanent applies once to each share (CR 614.1a). With no object that can take them, or a count of 0 or less, nothing happens. Not the effect of a spell that announces a division
+   * among targets (`TargetSpec.divide`, CR 601.2d: `distributeCounters`).
+   */
+  | {
+      readonly kind: 'distributeCountersAmong';
+      readonly counter: string;
+      readonly count: Amount;
+      readonly among: ObjectSelector;
+    }
   /**
    * "Blight 1." as an instruction (CR 701.68a, 701.68b): the controller puts `count` -1/-1 counters on a creature they control (a whole number of at least 1). They choose it with a
    * `choosePermanent` decision of purpose `blight` (not asked with one candidate, and said by `permanentsChosen` with `automatic`); a creature that can't have -1/-1 counters put on it
@@ -8928,6 +8971,12 @@ export type Effect =
        * destination is `exile`. Only with a `player` that is not `you`, an `exile` destination and no `optional`, `zones`, `mayPut`, `reveal`.
        */
       readonly byController?: true;
+      /**
+       * "Search your library for a Forest card, put it onto the battlefield tapped under target player's control, then shuffle" (CR 701.23, 110.2a, 108.3; Yavimaya Dryad): the cards found
+       * enter the battlefield under the control of the first player this names, read as the search begins, not of the controller of the effect; the searcher still owns them. When it names
+       * nobody (the target left the game) nothing is searched. Only with a `player` that is `you` and `battlefield` destinations alone, and no `byController`, `mayPut` or `zones`.
+       */
+      readonly controlledBy?: PlayerSelector;
       readonly destinations: readonly SearchDestination[];
       readonly reveal: boolean;
       readonly shuffle: boolean;
@@ -11180,9 +11229,10 @@ export type Keyword =
   /**
    * CR 702.45a (Bushido): "Bushido N" means "Whenever this creature blocks or becomes blocked, it gets +N/+N
    * until end of turn." Expanded by `derive` into one ability for blocking and one for being blocked, for each
-   * instance (CR 702.45b). `count` is N, a positive integer.
+   * instance (CR 702.45b). `count` is N, a positive integer, or 'attackingCreatures' ("~ has bushido X, where X is the number of attacking creatures", Fumiko the Lowblood):
+   * the creatures attacking, of every player, counted as the ability resolves (CR 107.3, 506.4).
    */
-  | { readonly kind: 'bushido'; readonly count: number }
+  | { readonly kind: 'bushido'; readonly count: number | 'attackingCreatures' }
   /**
    * CR 702.25a (Flanking): "Flanking" means "Whenever this creature becomes blocked by a creature without flanking, the blocking creature gets -1/-1 until end of turn."
    * Expanded by `derive` into one `becomesBlockedBy` trigger for each instance (CR 702.25b), which triggers once for each blocking creature without flanking.
@@ -12856,6 +12906,14 @@ export type Replacement =
       readonly except?: Color;
     }
   /**
+   * "As this Equipment becomes attached to a creature, choose a color" (Sanctuary Blade, CR 701.3, 701.3b, 607.2d; the CR has no rule for "as ... becomes attached", it is modelled on 614.12a: the choice comes before the event): an ability of the Equipment itself. As an effect
+   * attaches it to a permanent it was not attached to (CR 701.3b: attaching it to what it is attached to already does nothing, so nothing is asked), its controller chooses a color
+   * (a `chooseOption` decision of purpose `resolvingColor`) before it is attached, and the answer replaces the one it kept before (`GameObject.chosen.color`), which `protection`
+   * from `chosenColor` ("the last chosen color") reads. Asked by the effects that attach (`attach`, `attachChosen`: the equip ability, "attach target Equipment you control to ...");
+   * an Equipment that enters attached, or that is attached by an effect that names no attach instruction, is not asked. Only a permanent asks (`validateCard`).
+   */
+  | { readonly kind: 'asAttachedChoose'; readonly what: 'color' }
+  /**
    * "As this creature enters, roll X d6" (Neverwinter Hydra, CR 614.12, 706.1, 706.2, 107.3m): as the permanent enters, its controller rolls X dice of `sides` sides, X being the X of the
    * spell it came from (no dice for a permanent that was not cast, CR 107.3g). The dice are rolled one after the other (`dieRolled` events) and the total of the results is what an
    * `entersWithCounters` of `diceTotalAsEntered` reads. Only on a face whose mana cost has an {X}.
@@ -14471,7 +14529,20 @@ export type StaticEffect =
        * counter of this kind on it and that `from` matches, not the cards exiled with the permanent. Not with `yourGraveyard`. Read each time the abilities of a permanent are looked at.
        */
       readonly withCounter?: string;
+      /**
+       * "~ has all activated abilities of all lands on the battlefield" (Manascape Refractor, CR 613.1f, 305.6, 113.6): the cards are the permanents on the battlefield (of every player)
+       * that `from` matches as they are now (their types after layer 4), other than the permanent itself; it has the activated and mana abilities each of them has after layer 6 (the
+       * intrinsic mana ability of a basic land type included), read each time its abilities are looked at, so a land that leaves the battlefield takes its abilities with it. Not
+       * with `yourGraveyard`, `allGraveyards` or `withCounter`. The abilities of a permanent that itself reads the battlefield this way are not copied again (no loop).
+       */
+      readonly onBattlefield?: true;
     }
+  /**
+   * "You may spend mana as though it were mana of any color to pay the activation costs of this artifact's abilities." (Manascape Refractor, CR 609.4b, 602.2b): while the permanent has the
+   * ability, mana of any color (not colorless) pays a colored symbol of the mana cost of any ability of the permanent, mana abilities too. Read where the cost of one of its
+   * abilities is paid (`rules/ability-any-color.ts`); it is the ability of the permanent itself, not of a group.
+   */
+  | { readonly kind: 'abilitiesPayAsAnyColor' }
   /**
    * "You have hexproof." (CR 702.11b, 113.6, D-149): the controller of the permanent with the ability can't be the target of spells or
    * abilities their opponents control, while the permanent has the ability (the same as hexproof of a permanent, for the player). A player's
@@ -15339,8 +15410,11 @@ export type Ability =
        * "Only your opponents may activate this ability" (CR 602.2, 602.1; Oft-Nabbed Goat): the ability of a permanent is activated by a player who does not control the
        * permanent (an opponent of its controller), never by its controller; the ability is then controlled by the player who activated it (CR 602.2a), so "you" in its
        * effect is that player. Only an ability of the battlefield, never a loyalty ability or a mana ability.
+       * `'attackedPlayer'` ("Only the player this creature is attacking may activate this ability", Capricopian; CR 602.2, 506.3, 508.5): the permanent is an attacking creature whose
+       * attack target is a player and the activator is that player; one attacking a planeswalker or a battle has no such player, so nobody may activate it. The ability is controlled
+       * by the activator as `'opponents'` is.
        */
-      readonly activator?: 'opponents';
+      readonly activator?: 'opponents' | 'attackedPlayer';
       /**
        * "Activate only if you control five or more lands." (CR 602.5b, D-099): a restriction on
        * activating the ability, read for its controller with the permanent as the source, when it is

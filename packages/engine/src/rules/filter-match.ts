@@ -649,6 +649,18 @@ export function matchesFilterWith(
   ) {
     return false;
   }
+  // CR 702.140a (Otrimi, the Ever-Playful): "creature card with mutate": a mutate cost the card lists, read from the card in any zone.
+  if (
+    filter.hasMutate === true &&
+    !(
+      obj.card !== null &&
+      definitionOf(state, obj.card).faces.some((f) =>
+        f.alternativeCosts?.some((a) => a.kind === 'mutate'),
+      )
+    )
+  ) {
+    return false;
+  }
   if (filter.notKeywords?.some((k) => d.keywords?.includes(k) === true)) return false;
   // CR 113.12 (Ruxa, Patient Professor): "with no abilities": no rules text at all, as the caller worked it out.
   if (filter.noAbilities === true && d.noAbilities !== true) return false;

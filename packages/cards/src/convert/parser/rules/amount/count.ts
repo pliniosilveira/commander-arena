@@ -704,8 +704,19 @@ export function countedAre(rule: string): Parser<IrNoun> {
 
 /** What a count is of, as the group noun it is: `det` `each`, the filter and `other`. */
 export function counted(rule: string, plural: boolean): Parser<IrNoun> {
+  // Boneyard Mycodrax (CR 604.3, 400.3): "other creature cards in your graveyard": the cards of a zone that are not the source itself (the engine's `other`, read for the
+  // card the ability is on wherever it is, since a characteristic-defining ability works in the graveyard too, CR 604.3a).
+  const otherCards: Parser<{ filter: IrFilter; other: boolean }> = (ctx, pos) => {
+    const lead = literal('other ')(ctx, pos);
+    if (!lead.ok) return lead;
+    const found = cards(plural)(ctx, lead.pos);
+    return found.ok
+      ? { ok: true, value: { filter: found.value, other: true }, pos: found.pos }
+      : found;
+  };
   const phrase = choice(
     battlefield(plural),
+    otherCards,
     map(cards(plural), (filter) => ({ filter, other: false })),
   );
   return (ctx, pos) => {
@@ -884,8 +895,14 @@ export const AMOUNT_NUMBER_OF = defineRule<IrAmount>({
     'equal to the number of creature cards in target player’s graveyard',
     // Revivify (CR 700.4): the cards of your graveyard that went there from the battlefield this turn.
     'the number of creature cards in your graveyard that were put there from the battlefield this turn',
+    // Boneyard Mycodrax (CR 604.3, 400.3): the cards of a zone besides the card the ability is on.
+    'equal to the number of other creature cards in your graveyard',
+    'equal to the number of other cards in your hand',
   ],
   rejects: [
+    'equal to the number of other creature cards',
+    'equal to the number of other other creature cards in your graveyard',
+    'equal to the number of other',
     'equal to the number of',
     'equal to the number of creatures',
     'equal to the number of creature you control',

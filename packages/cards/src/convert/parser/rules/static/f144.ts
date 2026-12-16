@@ -386,10 +386,137 @@ export const STATIC_SELF_COUNTER_EXILE_ABILITIES = defineRule<IrStatic>({
   },
 });
 
+/**
+ * `static.self-battlefield-abilities`: "~ has all activated abilities of all lands on the battlefield." (Manascape Refractor; CR 613.1f, 305.6, 113.6: the activated and mana abilities of
+ * the lands on the battlefield, the intrinsic mana ability of a basic land type among them, are given to the permanent in layer 6). The engine's `grantActivatedAbilitiesOfLinkedExile`
+ * with `onBattlefield`. Not read: another subject, "all abilities", another kind of permanent than "lands", another zone, "lands you control", "that land", a rider after it.
+ */
+export const STATIC_SELF_BATTLEFIELD_ABILITIES = defineRule<IrStatic>({
+  id: 'static.self-battlefield-abilities',
+  family: 'static',
+  leading: ['~'],
+  cites: [
+    'CR 613.1f (Interaction of Continuous Effects)',
+    'CR 305.6 (Lands)',
+    'CR 113.6 (Abilities)',
+  ],
+  examples: ['~ has all activated abilities of all lands on the battlefield.'],
+  rejects: [
+    '~ has all activated abilities of all lands on the battlefield',
+    '~ has all abilities of all lands on the battlefield.',
+    '~ has all activated abilities of all lands you control.',
+    '~ has all activated abilities of all creatures on the battlefield.',
+    '~ has all activated abilities of all lands in your graveyard.',
+    '~ has all activated abilities of all lands on the battlefield and flying.',
+    '~ has all activated abilities of that land.',
+    'Creatures you control have all activated abilities of all lands on the battlefield.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.self-battlefield-abilities';
+    const r = sequence(
+      spanned(literal('~')),
+      literal(' has all activated abilities of all lands on the battlefield.'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [who] = r.value;
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'self',
+      filter: { raw: '~' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: who.span,
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [
+          {
+            kind: 'grantActivatedAbilitiesOfLinkedExile',
+            from: { types: ['land'], raw: 'lands' },
+            onBattlefield: true,
+          },
+        ],
+        span: { start: pos, end: r.pos },
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
+ * `static.self-abilities-any-color`: "You may spend mana as though it were mana of any color to pay the activation costs of ~'s abilities." (Manascape Refractor; CR 609.4b: mana of any
+ * color pays a colored symbol, 602.2b: the cost of an activated ability is paid as a cost is, 113.6: the permission works while the permanent is on the battlefield). The engine's
+ * `abilitiesPayAsAnyColor`. Not read: another permanent than `~`, "any type" (CR 609.4b names colorless mana too), another group of abilities ("abilities of lands"), casting spells,
+ * a rider after it.
+ */
+export const STATIC_SELF_ABILITIES_ANY_COLOR = defineRule<IrStatic>({
+  id: 'static.self-abilities-any-color',
+  family: 'static',
+  leading: ['you'],
+  cites: [
+    'CR 609.4b (Effects That Modify Costs and Payment)',
+    'CR 602.2b (Activating Activated Abilities)',
+    'CR 113.6 (Abilities)',
+  ],
+  examples: [
+    "You may spend mana as though it were mana of any color to pay the activation costs of ~'s abilities.",
+  ],
+  rejects: [
+    "You may spend mana as though it were mana of any color to pay the activation costs of ~'s abilities",
+    "You may spend mana as though it were mana of any type to pay the activation costs of ~'s abilities.",
+    "You may spend mana as though it were mana of any color to pay the activation costs of lands' abilities.",
+    'You may spend mana as though it were mana of any color to pay the activation costs of your abilities.',
+    "You may spend mana as though it were mana of any color to pay the activation costs of ~'s abilities and cast spells.",
+    "You may spend blue mana as though it were mana of any color to pay the activation costs of ~'s abilities.",
+    "You may spend mana as though it were mana of any color to cast ~'s spells.",
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.self-abilities-any-color';
+    const r = sequence(
+      literal(
+        'You may spend mana as though it were mana of any color to pay the activation costs of ',
+      ),
+      spanned(literal('~')),
+      literal("'s abilities."),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, who] = r.value;
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'self',
+      filter: { raw: '~' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span: who.span,
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [{ kind: 'abilitiesPayAsAnyColor' }],
+        span: { start: pos, end: r.pos },
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const F144_STATIC_RULES = [
   STATIC_TOP_CARD_ABILITIES,
   STATIC_LINKED_EXILE_ABILITIES,
   STATIC_SELF_LINKED_EXILE_ABILITIES,
   STATIC_SELF_GRAVEYARD_ABILITIES,
   STATIC_SELF_COUNTER_EXILE_ABILITIES,
+  STATIC_SELF_BATTLEFIELD_ABILITIES,
+  STATIC_SELF_ABILITIES_ANY_COLOR,
 ].map(quietly);

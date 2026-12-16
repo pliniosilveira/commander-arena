@@ -78,6 +78,8 @@ describe('amounts that read an object', () => {
       'countOf',
       'timesKicked',
       'timesSquadPaid',
+      // CR 702.140c, 730.2: the number of times a creature has mutated.
+      'timesMutated',
       // D-183: "the amount of mana spent to cast it".
       'manaSpent',
       'times',

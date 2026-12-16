@@ -687,6 +687,9 @@ export function checkFilter(
   if (f.hasForetell !== undefined && f.hasForetell !== true) {
     issue(out, `${path}.hasForetell`, 'hasForetell must be true when present');
   }
+  if (f.hasMutate !== undefined && f.hasMutate !== true) {
+    issue(out, `${path}.hasMutate`, 'hasMutate must be true when present');
+  }
   if (f.firstManaSpentFromSubtypeThisTurn === true && f.manaSpentFromSubtype === undefined) {
     issue(
       out,
@@ -3592,6 +3595,8 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
     case 'enteredThisTurn':
     case 'diedThisTurn':
     case 'timesSquadPaid':
+    // CR 702.140c, 730.2: the permanent's own merges, read as the condition is checked.
+    case 'timesMutated':
     // CR 121.1, 603.4 (Lyra, Tolarian Archangel): "if you've drawn three or more cards this turn": the controller's own count, read as the ability triggers and resolves.
     case 'cardsDrawnThisTurn':
       checkAmount(a, path, NO_SCOPE, out);
@@ -4539,6 +4544,9 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
     case 'timesSquadPaid':
       // CR 702.157a: the count of the squad cost of the source, 0 when it has none.
       break;
+    case 'timesMutated':
+      // CR 702.140c, 730.2: the components of the source beyond the first, 0 when it is not a merged permanent.
+      break;
     case 'manaSpent':
       // D-183: the spell that is the source of "When you cast this spell" paid for itself; nothing else has mana spent to cast it to read.
       if (a.of !== undefined) {
@@ -5106,6 +5114,17 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
   if (amount?.kind === 'opponentsPoisonCounters') {
     if (!plain) {
       issue(out, path, 'a characteristic-defining ability counts objects, not poison counters');
+    }
+    const factor = (a as { factor?: unknown }).factor;
+    if (factor !== undefined && (!Number.isSafeInteger(factor) || factor === 0)) {
+      issue(out, `${path}.factor`, 'factor is a whole number other than 0');
+    }
+    return;
+  }
+  // CR 122.1 (Kelsien, the Plague): "for each experience counter you have": plain (+N/+N) only.
+  if (amount?.kind === 'experienceCounters') {
+    if (!plain) {
+      issue(out, path, 'a characteristic-defining ability counts objects, not experience counters');
     }
     const factor = (a as { factor?: unknown }).factor;
     if (factor !== undefined && (!Number.isSafeInteger(factor) || factor === 0)) {
@@ -8522,6 +8541,23 @@ function checkSearch(
       );
     }
   }
+  // CR 110.2a (Yavimaya Dryad): "put it onto the battlefield tapped under target player's control": a player the ability names takes the cards you found in your own library.
+  if (e.controlledBy !== undefined) {
+    checkPlayerSelector(e.controlledBy, `${path}.controlledBy`, scope, out);
+    if (
+      e.player?.kind !== 'you' ||
+      e.byController !== undefined ||
+      e.mayPut !== undefined ||
+      e.zones !== undefined ||
+      e.destinations.some((d) => d?.zone !== 'battlefield')
+    ) {
+      issue(
+        out,
+        `${path}.controlledBy`,
+        'controlledBy is for a search of yours whose destinations are all the battlefield, with no byController, mayPut or zones',
+      );
+    }
+  }
   if (e.destinations.some((d) => d?.zone === 'exile') && e.byController !== true) {
     issue(
       out,
@@ -8696,6 +8732,8 @@ export const MAY_EFFECT_KINDS = [
   'choosePlayer',
   // Merciful Mandate (CR 724.2, 608.2d): "you may end the combat phase": a phase that was ended is something done (`performed`).
   'endCombatPhase',
+  // Capricopian (CR 508.7, 608.2d): "then you may reselect which player ~ is attacking": the question is the instruction; no "if you do" is read after it (choosing the player already attacked changes nothing).
+  'reselectAttack',
 ];
 
 /**
@@ -11306,6 +11344,22 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      // Auspicious Starrix (CR 701.13, 107.3c): until this many cards the filter describes are exiled; only those cards are `moved`, and nothing else decides where the others go.
+      if (e.count !== undefined) {
+        checkAmount(e.count, `${path}.count`, scope, out);
+        if (
+          e.onlyFound !== true ||
+          e.outcome !== undefined ||
+          e.restToBottom !== undefined ||
+          e.totalManaValue !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.count`,
+            'count needs onlyFound and does not go with outcome, restToBottom or totalManaValue',
+          );
+        }
+      }
       // Kang Prime (CR 701.13, 608.2c): only the card found is "that card"; the others stay exiled, so it cannot also send them to the library.
       if (
         e.onlyFound !== undefined &&
@@ -11569,23 +11623,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         (e.effect.to !== 'hand' && e.effect.to !== 'battlefield') ||
         kindOf(e.effect.objects) !== 'triggerCard'
       ) {
-        // Fight for the Throne (CR 603.4, 603.7): "..., if you control your commander, you become the monarch.": without targets, any effect that names none and reads at most the
-        // permanent that died, with the intervening "if" the ability checks as it triggers and as it resolves; without that test only the return to hand is a delayed ability that
-        // names no target.
-        if (e.interveningIf === undefined) {
-          issue(
-            out,
-            `${path}.effect`,
-            "a delayedDies without targets returns the card the permanent became to its owner's hand: a moveToZone of 'triggerCard' to 'hand'",
-          );
-        } else {
-          checkEffect(
-            e.effect,
-            `${path}.effect`,
-            { ...scope, targets: new Map(), triggerSubject: 'permanent' },
-            out,
-          );
-        }
+        // Fight for the Throne, Kelsien (CR 603.4, 603.7): without targets, any effect that names none and reads at most the permanent that died (`triggerSubject`), with or without the
+        // intervening "if" the ability checks as it triggers and as it resolves ("..., you get an experience counter.").
+        checkEffect(
+          e.effect,
+          `${path}.effect`,
+          { ...scope, targets: new Map(), triggerSubject: 'permanent' },
+          out,
+        );
       }
       if (e.interveningIf !== undefined) {
         checkCondition(e.interveningIf, `${path}.interveningIf`, out);
@@ -12169,6 +12214,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'bolster':
       // CR 701.39a: N +1/+1 counters.
       checkAmount(e.count, `${path}.count`, scope, out);
+      break;
+    case 'distributeCountersAmong':
+      // CR 608.2d: counters of a kind among a group of objects the player chooses among as the effect resolves.
+      if (typeof e.counter !== 'string' || e.counter.length === 0) {
+        issue(out, `${path}.counter`, 'distributeCountersAmong names a kind of counter');
+      }
+      checkAmount(e.count, `${path}.count`, scope, out);
+      if (kindOf(e.among) !== 'each') {
+        issue(out, `${path}.among`, 'distributeCountersAmong names a group (each)');
+      } else {
+        checkObjectSelector(e.among, `${path}.among`, scope, out);
+      }
       break;
     case 'blight':
       // CR 701.68a: "Blight 1" as an instruction: a positive number of -1/-1 counters.

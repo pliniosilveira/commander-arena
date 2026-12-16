@@ -642,12 +642,12 @@ export const NO_ABILITIES_SUFFIX: Parser<boolean> = map(
 );
 
 /**
- * " with foretell" (Niko Defies Destiny, CR 702.143a): a card that lists a foretell cost, read from the card itself, so a card in a graveyard has it; the engine's
- * `ObjectFilter.hasForetell`. Said of a card outside the battlefield only (the graveyard phrase reads it).
+ * " with foretell" (Niko Defies Destiny, CR 702.143a) and " with mutate" (Otrimi, the Ever-Playful, CR 702.140a): a card that lists a foretell or a mutate cost, read from the card
+ * itself, so a card in a graveyard has it; the engine's `ObjectFilter.hasForetell` and `hasMutate`. Said of a card outside the battlefield only (the graveyard phrase reads it).
  */
-export const WITH_FORETELL_SUFFIX: Parser<boolean> = map(
-  pattern(new RegExp(` with foretell${BOUNDARY}`, 'iu')),
-  () => true,
+export const WITH_FORETELL_SUFFIX: Parser<'foretell' | 'mutate'> = map(
+  pattern(new RegExp(` with (foretell|mutate)${BOUNDARY}`, 'iu')),
+  (m): 'foretell' | 'mutate' => (m[1]?.toLowerCase() === 'mutate' ? 'mutate' : 'foretell'),
 );
 
 /**
@@ -2065,7 +2065,7 @@ export function graveyardPhrase(
       // "creature card with no abilities from your graveyard" (Ruxa, Patient Professor, CR 113.12): a card outside the battlefield has its printed text.
       optional(quiet(NO_ABILITIES_SUFFIX), false),
       // "card with foretell from your graveyard" (Niko Defies Destiny, CR 702.143a): the card lists a foretell cost.
-      optional(quiet(WITH_FORETELL_SUFFIX), false),
+      optional(quiet(WITH_FORETELL_SUFFIX), undefined),
       // "with mana value X or less" (stage P68, D-230): at most the X a "where X is ..." says.
       optional(
         quiet(
@@ -2192,7 +2192,8 @@ export function graveyardPhrase(
           ...(historic === true ? { historic: true as const } : {}),
           ...(colorCount === undefined ? {} : { colorCount }),
           ...(noAbilitiesCard ? { noAbilities: true as const } : {}),
-          ...(withForetell ? { hasForetell: true as const } : {}),
+          ...(withForetell === 'foretell' ? { hasForetell: true as const } : {}),
+          ...(withForetell === 'mutate' ? { hasMutate: true as const } : {}),
           ...(chosen === undefined ? {} : { chosen }),
           ...(putThere === 'battlefield' ? { putFromBattlefieldThisTurn: true as const } : {}),
           ...(putThere === 'anywhere' ? { putIntoGraveyardThisTurn: true as const } : {}),

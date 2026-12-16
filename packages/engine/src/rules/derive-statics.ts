@@ -38,6 +38,7 @@ import { characteristicPtOf, staticAmountOf } from './derive-count';
 import {
   type AnimateStatic,
   animateAppliesTo,
+  battlefieldPermanentsOf,
   exiledWithCounterCardsOf,
   graveyardCardsOf,
   linkedCardOf,
@@ -1408,6 +1409,11 @@ export interface StaticBase extends FilterSubject {
    */
   readonly keywordsOf?: (other: GameObject) => readonly Keyword['kind'][];
   /**
+   * The abilities another permanent has after layer 6 (CR 613.1f): what "has all activated abilities of all lands on the battlefield" copies (Manascape Refractor). Left out where
+   * no ability reads it.
+   */
+  readonly abilitiesOf?: (other: GameObject) => readonly Ability[];
+  /**
    * Set while only layer 6 is wanted (`keywordsAfterLayer6`): the "+N/+N" static abilities (layer 7c) are not applied, which is what
    * keeps a count of keywords from reading itself.
    */
@@ -1805,6 +1811,20 @@ export function staticEffectsOn(
       // CR 613.1f, 607.2a (issue 102): the activated and mana abilities of each card the permanent exiled with its linked ability that the filter names, given in layer 6 with the
       // permanent's timestamp (read from the cards as printed: in exile no layer but a copy effect changes them).
       // Trazyn the Infinite (CR 613.1f, 404.1): "has all activated abilities of all artifact cards in your graveyard", the cards of the controller's graveyard instead of the linked exile.
+      if (mod.onBattlefield === true) {
+        // CR 613.1f, 305.6 (Manascape Refractor): "all activated abilities of all lands on the battlefield": the activated and mana abilities each of those permanents has after layer 6 (an
+        // intrinsic mana ability of a basic land type included), given in layer 6 with the permanent's timestamp. Triggered abilities are not given (ruling 2020-04-17).
+        for (const permanent of battlefieldPermanentsOf(state, source.object, mod.from, (p) =>
+          typeViewOf(state, p),
+        )) {
+          for (const ability of base.abilitiesOf?.(permanent) ?? []) {
+            if (ability.kind === 'activated' || ability.kind === 'mana') {
+              grants.push({ ability, timestamp: source.object.timestamp });
+            }
+          }
+        }
+        return true;
+      }
       const cards =
         mod.yourGraveyard === true || mod.allGraveyards === true
           ? graveyardCardsOf(state, source.object, mod.from, mod.allGraveyards === true)

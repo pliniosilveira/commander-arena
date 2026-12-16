@@ -44,6 +44,7 @@ import type { NewDecision } from '../state/decisions';
 import type { GameEvent } from '../state/events';
 import { definitionOf, getObject, getSeat, loseLifeBy, patchObject, patchSeat } from '../state/ops';
 import type { GameObject, GameState, PendingTrigger } from '../state/types';
+import { abilitiesPayAsAnyColor } from './ability-any-color';
 import {
   afterManaPaid,
   payCosts,
@@ -2308,11 +2309,14 @@ function abilitySpend(
   const blue = blueAsAnyColor ? ({ blueAsAnyColor: true } as const) : {};
   if (obj === undefined) return { ability: true, ...x, ...only, ...blue } as const;
   const d = derive(state, obj);
+  // Manascape Refractor (CR 609.4b): the permanent's own permission to spend mana as though it were mana of any color on its abilities.
+  const anyColor = abilitiesPayAsAnyColor(state, obj) ? ({ anyColor: true } as const) : {};
   return {
     ability: true,
     ...x,
     ...only,
     ...blue,
+    ...anyColor,
     // Issue 115 (CR 105.2, 109.2): the colors of the source and whether it is a permanent, which "abilities of colorless Eldrazi" reads.
     source: {
       types: d.types,

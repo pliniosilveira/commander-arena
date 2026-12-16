@@ -44,6 +44,7 @@ import { KORVOLD_AMOUNT_RULES } from './korvold';
 import { LOREHOLD_G2_AMOUNT_RULES } from './lorehold-g2';
 import { AMOUNT_FOR_EACH_COLOR_SPENT, AMOUNT_FOR_EACH_MANA_SPENT } from './mana-spent';
 import { MANA_VALUE_OF_TARGET_AMOUNT_RULES } from './mana-value-of-target';
+import { MUTATED_AMOUNT_RULES } from './mutated';
 import { NUMBER_LEADING, NUMBER_WORDS } from './number-words';
 import { OPPONENTS_BELOW_HALF_LIFE_AMOUNT_RULES } from './opponents-below-half-life';
 import { OPPONENTS_WHO_CONTROL_AMOUNT_RULES } from './opponents-who-control';
@@ -646,6 +647,8 @@ export const AMOUNT_RULES = [
   AMOUNT_FOR_EACH_OTHER_SPELL_CAST,
   // Meren of Clan Nel Toth: "the number of experience counters you have".
   ...EXPERIENCE_AMOUNT_RULES,
+  // Insatiable Hemophage, Archipelagore (CR 702.140, 730.2): "the number of times ~ has mutated".
+  ...MUTATED_AMOUNT_RULES,
   // Notorious Throng: "the damage dealt to your opponents this turn".
   ...DAMAGE_TO_OPPONENTS_AMOUNT_RULES,
   // Mariposa Military Base, Vault 12: The Necropolis (CR 122.1i, 728.1).

@@ -354,6 +354,8 @@ export interface IrFilter {
   readonly foretold?: true;
   /** "card with foretell" (Niko Defies Destiny, CR 702.143a): the card lists a foretell cost; the engine's `ObjectFilter.hasForetell`. */
   readonly hasForetell?: true;
+  /** "creature card with mutate" (Otrimi, the Ever-Playful, CR 702.140a): the card lists a mutate cost; the engine's `ObjectFilter.hasMutate`. */
+  readonly hasMutate?: true;
   /** For cards outside the battlefield this reads as the owner (CR 400.3, 404.1). */
   readonly controller?:
     | 'you'
@@ -823,6 +825,8 @@ export type IrAmount =
   | { readonly kind: 'differentPowersAmong'; readonly of: IrNoun; readonly span: Span }
   // "for each time it was kicked" (CR 702.33c), stage P17; `who` is the word that says which object
   | { readonly kind: 'timesKicked'; readonly who: 'self' | 'it'; readonly span: Span }
+  // "where X is the number of times ~ has mutated" (Insatiable Hemophage, CR 702.140c, 730.2): the times a mutating creature spell merged with the permanent of the ability
+  | { readonly kind: 'timesMutated'; readonly span: Span }
   // "equal to the total life lost this way" (CR 702.101a), stage P21: what an earlier loss of life in the same text lost
   | { readonly kind: 'lifeLostThisWay'; readonly span: Span }
   // "equal to the life that player lost this turn" (Hashaton deck group 2, D-365, CR 119.3): the life the player the instruction affects lost this turn
@@ -2367,6 +2371,8 @@ export interface IrSentence extends IrNode {
       // Fight for the Throne (CR 603.7, 603.7c, 603.4, 514.2): "When the creature an opponent controls dies this turn, if you control your commander, ": the creature the opponent's target slot
       // before it named, once, with the test of the lead (`interveningIf`) read as it dies.
       | 'thatCreatureDiesTurn'
+      // Kelsien, the Plague (CR 603.7, 603.7c, 700.4, 514.2): "When that creature dies this turn, ": the creature the one target slot before it chose, once, with nothing to test.
+      | 'targetCreatureDiesTurn'
       // Lyra, Tolarian Archangel (CR 603.7, 603.7c, 510.2, 514.2): "Until end of turn, whenever ~ deals combat damage to a player, ": the permanent with the ability, for the rest of the turn.
       | 'combatDamageSelfPlayerTurn'
       // Dovin, Grand Arbiter (CR 603.7, 603.2c, 510.3a, 514.2): "Until end of turn, whenever a creature you control deals combat damage to a player, ": each creature of the controller, for the rest of the turn.
@@ -2736,8 +2742,10 @@ export interface IrRestriction extends IrNode {
   readonly perTurn?: number;
   /** "Activate only once." (Stalking Leonin): once in the life of the object. */
   readonly once?: true;
-  /** "Only your opponents may activate this ability." (CR 602.2): who may activate it. */
-  readonly activator?: 'opponents';
+  /** "Only your opponents may activate this ability." (CR 602.2): who may activate it. `attackedPlayer`: "Only the player ~ is attacking may activate this ability." (Capricopian). */
+  readonly activator?: 'opponents' | 'attackedPlayer';
+  /** "... and only during the declare attackers step." (Capricopian, CR 602.5b, 506.1): the step of the combat phase the ability can be activated in. */
+  readonly duringStep?: 'declareAttackers';
   /** "X can't be 0." (Lair of the Hydra, CR 107.3a, 602.2b): the X announced for the activation is at least 1. */
   readonly xNotZero?: true;
   /** "Activate only if you control a Swamp." (stage P14, CR 602.5b): the test, read like any other. */
@@ -3222,7 +3230,14 @@ export type IrStaticEffect =
       readonly allGraveyards?: true;
       /** Rex, Cyber-Hound: every card in exile with a counter of this kind on it (the name of the counter as the engine writes it). */
       readonly withCounter?: string;
+      /** Manascape Refractor: "~ has all activated abilities of all lands on the battlefield": the permanents on the battlefield that `from` matches (CR 613.1f). */
+      readonly onBattlefield?: true;
     }
+  /**
+   * "You may spend mana as though it were mana of any color to pay the activation costs of ~'s abilities." (Manascape Refractor, CR 609.4b, 602.2b): the permanent's own permission.
+   * The subject is `~`.
+   */
+  | { readonly kind: 'abilitiesPayAsAnyColor' }
   /**
    * "~ can't attack or block unless you control another creature with power 4 or greater" (stage P32, D-147, CR 508.1a, 509.1a): the
    * restrictions (`cantAttack`, `cantBlock` or both) that hold unless the condition does. The subject is `~`.
@@ -3924,6 +3939,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'differentNamesAmong',
   'differentPowersAmong',
   'timesKicked',
+  'timesMutated',
   'lifeLostThisWay',
   'lifeLostThisTurn',
   'attackersOfAffected',

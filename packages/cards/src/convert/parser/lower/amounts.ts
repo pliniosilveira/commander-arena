@@ -459,6 +459,12 @@ export function lowerAmount(
       }
       return { ok: true, value: { kind: 'timesKicked' }, rule };
     }
+    case 'timesMutated': {
+      // CR 702.140c, 730.2: the merges of the permanent the ability is on; "~" is the source.
+      const blocked = needs('timesMutated');
+      if (blocked !== null) return blocked;
+      return { ok: true, value: { kind: 'timesMutated' }, rule };
+    }
     case 'manaSpent': {
       // "the amount of mana spent to cast it" (stage P39, D-184, CR 601.2h): the spell the ability belongs to, which the engine reads in "When you cast
       // this spell" only (the spell is the source there); "it" is that spell only when the ability is about the source itself.
@@ -1711,6 +1717,16 @@ export function lowerStaticPtStep(
       rule,
     };
   }
+  // CR 122.1, 613.4c (Kelsien, the Plague): "+1/+1 for each experience counter you have": the engine's static `experienceCounters`, the controller's own counters; the step is the factor.
+  if (count.kind === 'experienceCounters') {
+    const missing = missingFeatures(['amount:experienceCounters']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
+    return {
+      ok: true,
+      value: { kind: 'experienceCounters', ...(step === 1 ? {} : { factor: step }) },
+      rule,
+    };
+  }
   // CR 104.3, 800.4a, 613.4c (Rampant Frogantua): "+10/+10 for each player who has lost the game": the engine's `playersLost`; the step is the factor.
   if (count.kind === 'playersLost') {
     const missing = missingFeatures(['amount:playersLost']);
@@ -2016,6 +2032,7 @@ export const AMOUNT_NEEDS = [
   'amount:colorsOf',
   'amount:countOf',
   'amount:timesKicked',
+  'amount:timesMutated',
   'amount:manaSpent',
   'amount:lifeLostThisWay',
   'amount:lifeLostThisTurn',

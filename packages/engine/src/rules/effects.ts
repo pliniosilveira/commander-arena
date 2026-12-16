@@ -49,6 +49,7 @@ import { runArrange, runArrangeMoved, runPutOnTop } from './arrange';
 import { runAssignControl } from './assign-control';
 import { runAssimilate } from './assimilate';
 import { attachEntered, attachObject, attachToPlayer, canEnchantPlayer, unattach } from './attach';
+import { attachInstructions, runAttachNow } from './attach-as-choose';
 import { runChooseAttach } from './attach-choice';
 import { pickRandom, runAttackRandomOpponent } from './attack-random-opponent';
 import { entryAttachment, runAuraEntry, withAsAuraEntries, withAuraEntries } from './aura-entry';
@@ -118,6 +119,7 @@ import { derive } from './derive';
 import { UNEARTH_EXILE_ABILITY } from './derive-alt';
 import { commanderManaValues } from './derive-count';
 import { settleDestruction } from './destroy-replacement';
+import { runDistributeCounters } from './distribute-among';
 import { runDraw } from './draw';
 import { runDrawUpTo } from './draw-up-to';
 import { runVenture } from './dungeon';
@@ -605,6 +607,7 @@ export function runInstruction(
   if (instruction.kind === 'chooseMove') return runChooseMove(state, res, instruction);
   if (instruction.kind === 'chooseTap') return runChooseTap(state, res, instruction);
   if (instruction.kind === 'chooseAttach') return runChooseAttach(state, res, instruction);
+  if (instruction.kind === 'attachNow') return runAttachNow(state, res, instruction);
   if (instruction.kind === 'chooseEach') return runChooseEach(state, res, instruction);
   if (instruction.kind === 'warpReveal') return runWarpReveal(state, res, instruction);
   if (instruction.kind === 'proliferate') return runProliferate(state, res, instruction, flow);
@@ -627,6 +630,8 @@ export function runInstruction(
   if (instruction.kind === 'amass') return runAmass(state, res, instruction, flow);
   if (instruction.kind === 'populate') return runPopulate(state, res, instruction, flow);
   if (instruction.kind === 'bolster') return runBolster(state, res, instruction);
+  if (instruction.kind === 'distributeCounters')
+    return runDistributeCounters(state, res, instruction);
   if (instruction.kind === 'blight') return runBlight(state, res, instruction);
   if (instruction.kind === 'moveCounters') return runMoveCounters(state, res, instruction);
   if (instruction.kind === 'counterPick') return runCounterPick(state, res, instruction);
@@ -1406,6 +1411,13 @@ function searchInstructions(
   targets: readonly ChosenTarget[],
 ): Instruction[] {
   const seats = resolvePlayers(state, effect.player, ctx, targets);
+  // CR 110.2a, 608.2b (Yavimaya Dryad): "put it onto the battlefield tapped under target player's control": the player the effect names takes the cards found; with nobody named
+  // (the target is gone) nothing is searched.
+  const controlSeat =
+    effect.controlledBy === undefined
+      ? undefined
+      : resolvePlayers(state, effect.controlledBy, ctx, targets)[0];
+  if (effect.controlledBy !== undefined && controlSeat === undefined) return [];
   // CR 201.2, 608.2c (Canoptek Wraith): "which have the same name as the chosen land": the name of the object, as it is or as it last was, read as the search begins.
   if (effect.sameNameAs !== undefined) {
     const [ref] = resolveObjects(state, effect.sameNameAs, ctx, targets);
@@ -1447,6 +1459,7 @@ function searchInstructions(
     accepted: effect.optional === true ? null : true,
     chosen: null,
     ...(perSeat ? { maxBySeat } : {}),
+    ...(controlSeat === undefined ? {} : { controlSeat }),
   });
   const [first, ...later] = seats;
   if (first === undefined) return [];
@@ -4362,6 +4375,28 @@ function runEffect(
       // CR 701.36 (D-627): the choice of the creature token and its copy come up as the instruction runs (rules/populate.ts).
       return done(state, [], [{ kind: 'populate', chosen: null }]);
 
+    case 'distributeCountersAmong': {
+      // CR 608.2d, 608.2h (Vastwood Hydra): the count is read now (a creature that left is read as it last existed, CR 113.7a); the objects are the ones the group names now, and the
+      // division is the controller's choice as the instruction runs (rules/distribute-among.ts).
+      const among = resolveObjects(state, effect.among, ctx, targets);
+      const count = Math.max(0, amountOf(state, effect.count, ctx, targets));
+      if (count === 0 || among.length === 0) return done(next);
+      return done(
+        next,
+        [],
+        [
+          {
+            kind: 'distributeCounters',
+            counter: effect.counter,
+            among,
+            left: count,
+            given: [],
+            chosen: null,
+          },
+        ],
+      );
+    }
+
     case 'bolster':
       // CR 701.39a: N is read now (CR 608.2h); the choice among the weakest creatures and the counters come up as the instruction runs (rules/bolster.ts).
       return done(
@@ -5149,6 +5184,7 @@ function runEffect(
           kind: 'reselectAttack' as const,
           object,
           chosen: null,
+          ...(effect.playersOnly === true ? { playersOnly: true as const } : {}),
         })),
       );
     }
@@ -6819,8 +6855,12 @@ function runEffect(
       // names. One that is gone, or cannot be attached there, does not move (CR 701.3b).
       const hostId = resolveObjects(state, effect.to, ctx, targets)[0];
       if (hostId === undefined) return done(state);
+      const toAttach = resolveObjects(state, effect.object, ctx, targets);
+      // CR 614.12, 614.12a (Sanctuary Blade): "As this Equipment becomes attached to a creature, choose a color": the controller chooses before it is attached.
+      const asking = attachInstructions(state, toAttach, hostId);
+      if (asking.some((i) => i.kind === 'chooseColor')) return done(state, [], asking);
       let attached = 0;
-      for (const id of resolveObjects(state, effect.object, ctx, targets)) {
+      for (const id of toAttach) {
         const r = attachObject(next, id, hostId);
         next = r.state;
         events.push(...r.events);

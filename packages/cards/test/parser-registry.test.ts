@@ -290,6 +290,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.ward': asIs,
   'keyword.crew': asIs,
   'keyword.station': asIs,
+  // Fumiko the Lowblood (CR 702.45a): the card's own bushido line.
+  'keyword.self-has-bushido-x': asIs,
   // Level up (CR 702.87a): the keyword line stands alone.
   'keyword.level-up': asIs,
   'token.copy': spell((e) => `Create ${e}.`),
@@ -826,6 +828,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
       `At the beginning of your end step, choose target creature card in your graveyard. If that card's mana value is less than or equal to ${e}, return it to the battlefield.`,
   ),
   'amount.for-each-experience-counter': spell((e) => `Draw a card ${e}.`),
+  // Insatiable Hemophage: the times the creature has mutated.
+  'amount.times-mutated': permanent(
+    (e) =>
+      `At the beginning of your end step, choose target creature card in your graveyard. If that card's mana value is less than or equal to ${e}, return it to the battlefield.`,
+  ),
   // Mariposa Military Base (CR 122.1i): the rad counters a player has, as an amount.
   'amount.for-each-rad-counter': spell((e) => `Draw a card ${e}.`),
   'amount.rad-counters': spell(
@@ -1125,6 +1132,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'restriction.no-more-than-each-turn': permanent((e) => `{1}: Draw a card. ${e}`),
   'restriction.once': permanent((e) => `{1}: Draw a card. ${e}`),
   'restriction.x-not-zero': permanent((e) => `{X}{G}: Draw a card. ${e}`),
+  'restriction.attacked-player-only': permanent((e) => `{2}: Draw a card. ${e}`),
   'restriction.cost-reduced-by': permanent((e) => `{4}: Draw a card. ${e}`),
   'noun.attacked-by-it': permanent((e) => `Whenever ~ attacks, ~ deals 1 damage to ${e}.`),
   'noun.that-permanent-or-player': permanent(
@@ -2337,6 +2345,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.play-linked-exile-any-color': asIs,
   'replacement.as-enters-get-emblem': asIs,
   'replacement.as-enters-exile-from-graveyard': asIs,
+  'replacement.as-becomes-attached-choose': asIs,
   'replacement.would-enter-may-discard': asIs,
   'condition.devotion': permanent((e) => `As long as ${e}, ~ has flying.`),
   'condition.control-different-powers': permanent(
@@ -2649,6 +2658,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.self-linked-exile-abilities': asIs,
   'static.self-graveyard-abilities': asIs,
   'static.self-counter-exile-abilities': asIs,
+  'static.self-battlefield-abilities': asIs,
+  'static.self-abilities-any-color': asIs,
   // Group 7 (D-356): the additional beginning phase is said in the body of a trigger of the postcombat main phase.
   'effect.extra-beginning-phase': permanent(
     (e) => `At the beginning of each of your postcombat main phases, ${e}.`,

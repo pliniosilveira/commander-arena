@@ -23,6 +23,7 @@ Every limit under "Deferred engine features" and "Deferred grammar" is refused o
 - **Face-down permanents**: Morph, Megamorph and Disguise are built.
 - **Cockatrice `.cod` import** (low priority): pasted text only.
 - **XMage scenarios** (removed; see the git history): none is ported.
+- **Bushido X**: only "where X is the number of attacking creatures" (Fumiko the Lowblood) is read; another definition of X leaves the card unsupported.
 - **Aetherspouts**: an owner whose whole library is only the cards just placed gets one top arrangement.
 - **Living Lore**: the as-enters exile is asked only for permanent spells, not for token copies, clones or lands; one dead in the same combat still offers its sacrifice. Mox Diamond's discard skips token copies too.
 
@@ -141,12 +142,13 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 - **"Can't attack unless defending player ..."**: "is poisoned" and "enchanted permanent" are unread.
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.
 
+- **Color chosen as it becomes attached.** Sanctuary Blade asks only when an attach effect (equip, `attach`, `attachChosen`) moves it; one put onto the battlefield attached asks nothing and keeps its last color.
 - **Exiler record.** `exiledBy` is set by an effect's exile only (not by a cost, a rule, an Adventure or foretell), so `playFromExiledByYou` (Haldan) does not cover cards exiled those ways.
 - **Lose-control trigger.** "When you lose control of ~" fires on a control change on the battlefield only (unverified: no CR text). The AI picks the first opponent for the hand-over.
 - **Sneak on a creature.** Sneak is built for instants and sorceries only; `validateCard` refuses it on a creature spell (the attack target of a sneaked creature is not built).
 - Waterbend (CR 701.67): a spell's affordability check counts every untapped artifact and creature, so a spell can be offered that the cap of N taps cannot pay; "whenever you waterbend" (CR 701.67c) is not run.
 - "Before attackers are declared" (Loyal Retainers) is read from the step: a main phase after combat counts as after it, and a skipped combat leaves main 2 as after.
-- "Whenever that creature attacks the monarch this turn" and "When the creature an opponent controls dies this turn, if ..." are read only after one target slot of the matching creature; `attackedPlayerHasDesignation` serves only an attack at a player.
+- "Whenever that creature attacks the monarch this turn", "When that creature dies this turn", "When the creature an opponent controls dies this turn, if ..." are read only after one creature slot; `attackedPlayerHasDesignation` serves only an attack at a player.
 - "The number of differently named lands you control" (Strange new worlds cards) counts battlefield permanents of one named controller only; other zones, no controller and "or" groups are not read.
 - Extra votes (Tivit, Seller of Secrets): a voter's additional votes are asked one at a time after the first, so a later vote sees earlier ones.
 - **Info column** scrolls when overfull.
@@ -247,7 +249,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - A name set by `setTypes` (CR 612.8) applies in timestamp order with layer 4, not as layer 3, and only "it's a land named X" after a returned card is read.
 - Vanishing with no number (CR 702.63b) is unread, and so is "When the last time counter is removed from ~" written out in a card's own text; only the keyword with a number runs.
 - Explore ignores APNAP order and the choice of order of several explorers, and a permanent that left the battlefield first does not explore; two Topography Trackers make four explores (as for Tekuthal, unverified).
-- `delayedDies` only returns the card to its owner's hand; "those counters" and "that number" are read only after an intervening "if it had counters on it"; "support X" only in the enters trigger of its own permanent.
+- "Those counters" and "that number" are read only after an intervening "if it had counters on it"; "support X" only in the enters trigger of its own permanent.
 - Sunburst as the number of another ability (Modular-Sunburst, CR 702.44c) is unread; a spell gains sunburst only through a cast trigger, never a permanent or for a duration.
 - Two effects that proliferate twice multiply (four times), as two damage doublers do (CR 614.5); unverified, no ruling for the pair. "Equip—Pay {3} or remove a counter" is expanded as two equip abilities.
 - "If N or more cards have been exiled with ~" counts only the cards still in exile; a card that left exile is a new object (400.7). The Scryfall ruling counts every card exiled over the game (unverified).
@@ -727,3 +729,4 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Two replacements of losing the game, or of a card entering, that both apply are not ordered by the affected player (CR 616.1); the oldest permanent applies, as `loseGameInstead` does.
 - A "whenever a land's ability causes you to add mana of the chosen color" trigger (Caged Sun) follows a land tapped for mana only, not a land mana ability with no {T} in its cost.
 - Foretell: printed and granted costs give the cheaper, no choice.
+- Manascape Refractor: a gained mana ability that costs mana (a filter land) is paid with mana of any color only from the pool; the auto-payment planner does not count it, so pay by hand.

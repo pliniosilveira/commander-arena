@@ -386,6 +386,8 @@ describe('the dimensions', () => {
       'grantActivatedAbilitiesOfTopCard',
       // Issue 102 (Steward of the Harvest): the same for the cards exiled with the permanent.
       'grantActivatedAbilitiesOfLinkedExile',
+      // Manascape Refractor: "You may spend mana as though it were mana of any color to pay the activation costs of ~'s abilities."
+      'abilitiesPayAsAnyColor',
       'castAsThoughFlash',
       'beginGameOnBattlefield',
       // Death Toll deck, group C: "As long as ~ isn't on the battlefield, it's a 1/1 Insect creature in addition to its other types."

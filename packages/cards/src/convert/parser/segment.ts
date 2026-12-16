@@ -38,6 +38,7 @@ import {
   EXILE_INSTEAD_RETURN_PAIR_JOINS,
   EXILE_INSTEAD_RETURN_SPELL,
 } from './segment-exile-instead-return';
+import { EXILE_UNTIL_COUNT_PAIR_JOINS } from './segment-exile-until-count';
 import { FORETELL_TRIPLE_JOINS } from './segment-foretell';
 import {
   PEACE_OFFERING_PAIR_JOINS,
@@ -137,6 +138,8 @@ const DELAYED_UPKEEP_PAY_LEAD =
 const MODAL_HEADER =
   /^(?:choose\b|tiered(?:\n|$)|spree(?:\n|$)|you may choose two\. each mode must target a different player\.(?:\n|$))/i;
 const REPLACEMENT_ENTERS = /^(?:as )?~ enters\b/i;
+/** "As ~ becomes attached to a creature, choose a color." (Sanctuary Blade, CR 701.3): a choice of the Equipment as an effect attaches it. */
+const REPLACEMENT_BECOMES_ATTACHED = /^as ~ becomes attached to\b/i;
 /** "As ~ is turned face up, put five +1/+1 counters on it." (CR 701.40b, 708.8; Hooded Hydra): a replacement effect of the permanent as it is turned face up. */
 const REPLACEMENT_TURNED_UP = /^as ~ is turned face up,/i;
 /** "As ~ transforms into ~, it becomes a copy of a creature card exiled with it, except ..." (Ludevic, Necrogenius, CR 701.27, 712.18): the replacement effect of a permanent as it transforms. */
@@ -2879,6 +2882,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...PREVENT_REFLECT_PAIR_JOINS,
           ...EXILE_INSTEAD_RETURN_PAIR_JOINS,
           ...SUSPEND_GRANT_PAIR_JOINS,
+          ...EXILE_UNTIL_COUNT_PAIR_JOINS,
           ...SECRET_NUMBERS_PAIR_JOINS,
           ...UNDEAD_UNLEASHED_F_JOINS,
         ].some(([first, second]) => said(a, first) && said(b, second)) ||
@@ -3471,7 +3475,7 @@ function activatedSkeleton(
   const all = splitSentences(text, colon + 1, text.length);
   // "Activate only ..." (CR 602.5) and "This ability costs {4} less to activate if ..." (stage P30, CR 601.2f) follow the effect.
   const firstRestriction = all.findIndex((s) =>
-    /^(?:activate\b|this ability costs\b|only your opponents may activate\b|x can['’]t be 0\.)/i.test(
+    /^(?:activate\b|this ability costs\b|only your opponents may activate\b|only the player ~ is attacking may activate\b|x can['’]t be 0\.)/i.test(
       text.slice(s.start),
     ),
   );
@@ -3686,6 +3690,7 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
 
   if (
     REPLACEMENT_ENTERS.test(text) ||
+    REPLACEMENT_BECOMES_ATTACHED.test(text) ||
     REPLACEMENT_TURNED_UP.test(text) ||
     REPLACEMENT_TRANSFORMS.test(text) ||
     REPLACEMENT_ENTER_AS_COPY.test(text) ||

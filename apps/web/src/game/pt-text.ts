@@ -128,6 +128,14 @@ function partOf(amount: PtAmount | StaticPtAmount, ctx: AmountContext = {}): Par
       each: 'for each player who has lost the game',
     };
   }
+  if (amount.kind === 'experienceCounters') {
+    // CR 122.1 (Kelsien, the Plague): "+1/+1 for each experience counter you have".
+    return {
+      sign: '+',
+      mag: String('factor' in amount ? (amount.factor ?? 1) : 1),
+      each: 'for each experience counter you have',
+    };
+  }
   if (amount.kind === 'timesAttacked') {
     // D-187 (CR 508.1): "+1/+0 for each time it has attacked this turn".
     return { sign: '+', mag: '1', each: 'for each time it has attacked this turn' };

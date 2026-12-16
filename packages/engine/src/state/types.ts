@@ -1785,6 +1785,16 @@ export type Instruction =
       readonly chosen: string | null;
     }
   /**
+   * `attachNow` (Sanctuary Blade, CR 701.3): attaches `object` to `host`. With `asked`, the instruction before it was a `chooseColor` the object's own "As this Equipment becomes
+   * attached to a creature, choose a color" (`asAttachedChoose`) asked, and the color chosen becomes the one the object keeps (`GameObject.chosen.color`) if it became attached.
+   */
+  | {
+      readonly kind: 'attachNow';
+      readonly object: ObjectId;
+      readonly host: ObjectId;
+      readonly asked: boolean;
+    }
+  /**
    * `chooseCounterKind` (Aven Courier, Contractual Safeguard, Crystalline Giant; CR 122.1, 608.2d): the kind of counter picked, null until then; "" when no kind could be chosen. It becomes
    * `ResolutionContext.chosenCounterKind`, which `addCounters` with `counterKind` `chosen` reads. Asked as a `chooseOption` decision of purpose `resolvingCounterKind` (the options are the kinds).
    */
@@ -1966,6 +1976,8 @@ export type Instruction =
       readonly chosen: string | null;
       /** CR 508.4: only this player and the planeswalkers they control may be chosen (an effect that names "that player or a planeswalker they control"). */
       readonly among?: SeatId;
+      /** "Reselect which player ..." (CR 508.7): only players are offered, never a planeswalker or a battle. */
+      readonly playersOnly?: true;
     }
   /**
    * "For each of those permanents, choose a different opponent. Each opponent gains control of the permanent for which they were chosen." (`assignControlToOpponents`, issue 81,
@@ -2029,6 +2041,20 @@ export type Instruction =
   | {
       readonly kind: 'bolster';
       readonly amount: number;
+      readonly chosen: readonly ObjectId[] | null;
+    }
+  /**
+   * "Distribute a number of +1/+1 counters ... among any number of creatures you control" (`distributeCountersAmong`, CR 608.2d): the controller chooses one counter at a time which
+   * of `among` (read when the effect started) gets it (a `choosePermanent` decision of purpose 'distributeCounters', not asked when only one could take it). `left` counters are still to
+   * give out, `given` is what each object has been given so far (in the order first chosen); when `left` is 0 each share is put on its object as one placement. `chosen` is the answer to
+   * the question now asked, null until then. See rules/distribute-among.ts.
+   */
+  | {
+      readonly kind: 'distributeCounters';
+      readonly counter: string;
+      readonly among: readonly ObjectId[];
+      readonly left: number;
+      readonly given: readonly { readonly object: ObjectId; readonly count: number }[];
       readonly chosen: readonly ObjectId[] | null;
     }
   /**
@@ -2331,6 +2357,8 @@ export type Instruction =
       readonly chosen: readonly ObjectId[] | null;
       /** `search.maxAmount` of `statGapToMost` (Scholarship Sponsor, CR 608.2c): the most cards each searching player may find, read for that player as "you"; `search.max` is unread. */
       readonly maxBySeat?: Readonly<Record<number, number>>;
+      /** `search.controlledBy` (CR 110.2a, Yavimaya Dryad): the player the cards found enter the battlefield under the control of, resolved as the search began. */
+      readonly controlSeat?: SeatId;
       /** `search.mayPut` (CR 608.2d): the answer of the searching player to "put that card onto the battlefield?": absent until the card is found, `null` once the search and the reveal have happened and the question is pending (or being asked), the answer after it. */
       readonly put?: boolean | null;
       /**

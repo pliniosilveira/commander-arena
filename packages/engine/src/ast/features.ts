@@ -124,6 +124,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exhaust',
     // CR 602.2: "Only your opponents may activate this ability" (`ActivatedAbility.activator`).
     'activatorOpponents',
+    // CR 602.2, 506.3 (Capricopian): "Only the player this creature is attacking may activate this ability" (`ActivatedAbility.activator` 'attackedPlayer').
+    'activatorAttackedPlayer',
     // D-145: "If you control a creature with power 4 or greater, add two mana of any one color instead" (`ManaAbility.instead`).
     'manaInstead',
     // D-149: "Spend this mana only to cast an Angel spell." (`ManaAbility.spendOnly`)
@@ -254,6 +256,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exileTopBottom',
     // Nicol Bolas, the Arisen (CR 701.13, 401.1): "Exile all but the bottom card of target player's library" (`exileTop.exceptBottom`).
     'exileTopExceptBottom',
+    // Auspicious Starrix (CR 701.13, 107.3c): "Exile cards from the top of your library until you exile X permanent cards" (`exileUntilFound.count`).
+    'exileUntilFoundCount',
     // Extract Power (CR 101.4, 406.3): "Look at the top card of each player's library, then exile those cards face down" (`exileTop` with `from` `eachPlayer`, `faceDown` and `lookAt`, no `linked`).
     'exileTopEachPlayerLooked',
     // Superior Foes of Spider-Man (CR 701.13, 608.2c): "you may exile the top card of your library. If you do, ..." (`may` of an `exileTop`).
@@ -901,6 +905,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'populate',
     // CR 701.39a: "bolster 2".
     'bolster',
+    // CR 608.2d (Vastwood Hydra): "distribute a number of +1/+1 counters ... among any number of creatures you control", chosen as the effect resolves.
+    'distributeCountersAmong',
     // Keyword action assimilate (the reminder text of the Star Trek Borg cards is the rule): "Assimilate that card."
     'assimilate',
     // CR 401.4, 701.20a (Gift of Perfection): "Then each opponent puts the other cards they revealed this way on the bottom of their library in a random order."
@@ -1503,6 +1509,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 701.27, 712.18 (Ludevic, Necrogenius): "As this creature transforms into ..., it becomes a copy of a creature card exiled with it, except ...".
     'asTransforms',
     'asEntersChoose',
+    // CR 614.12a (Sanctuary Blade): "As this Equipment becomes attached to a creature, choose a color".
+    'asAttachedChoose',
     // Sin, Unending Cataclysm: "As this enters, remove all counters from any number of artifacts, creatures, and enchantments".
     'asEntersRemoveCounters',
     // Living Lore: "As this creature enters, exile an instant or sorcery card from your graveyard".
@@ -1891,6 +1899,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 702.143c-d (Niko Defies Destiny): "foretold cards you own in exile" (`ObjectFilter.foretold`) and "a card with foretell" (`ObjectFilter.hasForetell`).
     'foretold',
     'hasForetell',
+    // CR 702.140a (Otrimi, the Ever-Playful): "a creature card with mutate" (`ObjectFilter.hasMutate`).
+    'hasMutate',
     // Quantum Quandrix deck (Ruxa, Patient Professor): "creatures you control with no abilities" (`ObjectFilter.noAbilities`).
     'noAbilities',
     // Vampiric Bloodline deck (Midnight Arsonist): "artifacts without mana abilities" (`ObjectFilter.noManaAbilities`).
@@ -1986,6 +1996,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'searchMayPut',
     // "If an opponent controls more lands than you, put it onto the battlefield tapped. Otherwise, put it into your hand" after a search (CR 608.2c; `search.mayPut.mandatory`).
     'searchMandatoryPut',
+    // "Search your library for a Forest card, put it onto the battlefield tapped under target player's control" (CR 110.2a, 701.23; `search.controlledBy`).
+    'searchControlledBy',
     // D-181: "target spell or ability with a single target" (`ObjectFilter.singleTarget`).
     'singleTarget',
     'targetCountAtLeast',
@@ -2703,6 +2715,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'grantActivatedAbilitiesOfTopCard',
     // Issue 102 (Steward of the Harvest): "Creatures you control have all activated abilities of all land cards exiled with ~".
     'grantActivatedAbilitiesOfLinkedExile',
+    // Manascape Refractor: "You may spend mana as though it were mana of any color to pay the activation costs of ~'s abilities."
+    'abilitiesPayAsAnyColor',
     'castAsThoughFlash',
     // CR 103.6: "If this card is in your opening hand, you may begin the game with it on the battlefield." (`beginGameOnBattlefield`).
     'beginGameOnBattlefield',
@@ -2881,6 +2895,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'timesKicked',
     // CR 702.157a: "for each time its squad cost was paid".
     'timesSquadPaid',
+    // CR 702.140c, 730.2: "the number of times this creature has mutated".
+    'timesMutated',
     // D-183: "the amount of mana spent to cast it".
     'manaSpent',
     'times',
@@ -3353,6 +3369,8 @@ export const ABILITY_FEATURES = [
   'exhaust',
   /** "Only your opponents may activate this ability" (CR 602.2): `ActivatedAbility.activator`. */
   'activatorOpponents',
+  /** "Only the player this creature is attacking may activate this ability" (CR 602.2, 506.3, Capricopian): `ActivatedAbility.activator` 'attackedPlayer'. */
+  'activatorAttackedPlayer',
   'manaInstead',
   'manaSpendOnly',
   /** "Spend this mana only to cast a creature spell of the chosen type" (issue 199): `ManaAbility.spendOnly.chosenType`. */
@@ -3483,6 +3501,8 @@ export const ABILITY_FEATURES = [
   'exileTopBottom',
   /** "Exile all but the bottom card of target player's library" (Nicol Bolas, the Arisen, CR 701.13, 401.1): the engine's `exileTop.exceptBottom`. */
   'exileTopExceptBottom',
+  /** "Exile cards from the top of your library until you exile X permanent cards" (Auspicious Starrix, CR 701.13, 107.3c): the engine's `exileUntilFound.count`. */
+  'exileUntilFoundCount',
   /** "Look at the top card of each player's library, then exile those cards face down" (Extract Power, CR 101.4, 406.3): the engine's `exileTop` of `eachPlayer` with `faceDown` and `lookAt`, remembered by nothing. */
   'exileTopEachPlayerLooked',
   /** "You may exile the top card of your library. If you do, ..." (Superior Foes of Spider-Man, CR 701.13, 608.2c): the engine's `may` of an `exileTop`. */
@@ -3990,6 +4010,8 @@ export const SELECTOR_KINDS = [
   'searchMayPut',
   /** "If an opponent controls more lands than you, put it onto the battlefield tapped. Otherwise, put it into your hand" (CR 608.2c): the engine's `search.mayPut.mandatory`. */
   'searchMandatoryPut',
+  /** "Put it onto the battlefield tapped under target player's control" after a search (CR 110.2a, Yavimaya Dryad): the engine's `search.controlledBy`. */
+  'searchControlledBy',
   /** "That targets a creature" (CR 115.1, 601.2c, D-206): the engine's `ObjectFilter.targetsObject`. */
   'targetsObject',
   /** "An ability from an artifact source" (CR 113.7a): the engine's `ObjectFilter.abilitySource`. */
@@ -4066,6 +4088,8 @@ export const SELECTOR_KINDS = [
   'foretold',
   /** "A card with foretell" (CR 702.143a, Niko Defies Destiny): the engine's `ObjectFilter.hasForetell`. */
   'hasForetell',
+  /** "A creature card with mutate" (CR 702.140a, Otrimi, the Ever-Playful): the engine's `ObjectFilter.hasMutate`. */
+  'hasMutate',
   /** "Creatures with no abilities" (CR 113.12, Ruxa, Patient Professor): the engine's `ObjectFilter.noAbilities`. */
   'noAbilities',
   /** "Artifacts without mana abilities" (CR 605.1, Midnight Arsonist): the engine's `ObjectFilter.noManaAbilities`. */
@@ -4800,6 +4824,8 @@ export const STATIC_KINDS = [
   'grantActivatedAbilitiesOfTopCard',
   /** "Creatures you control have all activated abilities of all land cards exiled with this creature" (issue 102, CR 613.1f, 607.2a): the engine's `grantActivatedAbilitiesOfLinkedExile`. */
   'grantActivatedAbilitiesOfLinkedExile',
+  /** "You may spend mana as though it were mana of any color to pay the activation costs of this artifact's abilities" (Manascape Refractor, CR 609.4b): the engine's `abilitiesPayAsAnyColor`. */
+  'abilitiesPayAsAnyColor',
   /** "You may cast artifact spells as though they had flash" (CR 601.3b, D-139): the engine's `castAsThoughFlash`. */
   'castAsThoughFlash',
   /** "If this card is in your opening hand, you may begin the game with it on the battlefield" (CR 103.6): the engine's `beginGameOnBattlefield`. */
@@ -4998,6 +5024,8 @@ export const AMOUNT_KINDS = [
   'timesKicked',
   /** "For each time its squad cost was paid" (CR 702.157a): the engine's `timesSquadPaid`. */
   'timesSquadPaid',
+  /** "The number of times this creature has mutated" (CR 702.140c, 730.2): the engine's `timesMutated`. */
+  'timesMutated',
   /** "The amount of mana spent to cast it", "for each mana from an artifact source spent to cast it" (CR 601.2h, D-183): the engine's `manaSpent`. */
   'manaSpent',
   /** "The total life lost this way" (CR 702.101a, D-120): the engine's `lifeLostThisWay`. */
@@ -5336,6 +5364,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   activatedXNotZero: true,
   exhaust: true,
   activatorOpponents: true,
+  activatorAttackedPlayer: true,
   manaInstead: true,
   manaSpendOnly: true,
   manaSpendOnlyChosenType: true,
@@ -5402,6 +5431,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   exileTopRandomOpponent: true,
   exileTopBottom: true,
   exileTopExceptBottom: true,
+  exileUntilFoundCount: true,
   exileTopEachPlayerLooked: true,
   mayExileTop: true,
   mayPlayWhenCast: true,
@@ -5783,6 +5813,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   amass: true,
   populate: true,
   bolster: true,
+  distributeCountersAmong: true,
   assimilate: true,
   bottomRevealed: true,
   blight: true,
@@ -6125,6 +6156,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   asTurnedFaceUp: true,
   asTransforms: true,
   asEntersChoose: true,
+  asAttachedChoose: true,
   asEntersRemoveCounters: true,
   asEntersExile: true,
   asEntersDiscard: true,
