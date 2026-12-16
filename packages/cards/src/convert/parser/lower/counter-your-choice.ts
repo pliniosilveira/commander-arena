@@ -5,6 +5,8 @@
 import type { Effect } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
 import { arg, type Effects, failure } from './clauses';
+import { missingFeatures } from './features';
+import { REMOVE_COUNTERS_SELF } from './quandrix-g';
 import type { Lowering } from './types';
 
 /** `addCounters` is the lowering of "put a counter on ..." (`lower/effects.ts` passes it in: importing it here would be a cycle). */
@@ -41,6 +43,70 @@ function putCounterChoice(addCounters: Lowering<IrClause, Effects>): Lowering<Ir
   };
 }
 
+/**
+ * "That player may put a doom counter on ~ or remove a doom counter from it." (Lavabrink Floodgates; CR 122.1, 608.2d; ruling: the player whose upkeep it is may put one, remove one, or do
+ * nothing): the engine's `chooseOne` that is `optional` (one more answer, "Do nothing") and chosen by the player of the trigger, whose two options are the `addCounters` and the
+ * `removeCounters` of the permanent with the ability, each lowered as the one-instruction sentence is. Only where the trigger has a player the text can call "that player".
+ */
+function playerMayPutOrRemoveCounter(
+  addCounters: Lowering<IrClause, Effects>,
+): Lowering<IrClause, Effects> {
+  return {
+    head: 'playerMayPutOrRemoveCounter',
+    id: 'lower.player-may-put-or-remove-counter',
+    needs: ['effect:chooseOne', 'effect:addCounters', 'effect:removeCounters'],
+    lower(clause, ctx) {
+      const counter = arg(clause, 'counter');
+      const count = arg(clause, 'count');
+      const objects = arg(clause, 'objects');
+      const from = arg(clause, 'from');
+      if (
+        counter?.kind !== 'counterSpec' ||
+        count === undefined ||
+        objects === undefined ||
+        from === undefined ||
+        ctx.thatPlayer === null
+      ) {
+        return failure(clause);
+      }
+      const blocked = missingFeatures(ctx.thatPlayer.needs);
+      if (blocked.length > 0) return failure(clause, blocked);
+      const put = addCounters.lower({ ...clause, args: { objects, count, counter } }, ctx);
+      if (!put.ok) return put;
+      const take = REMOVE_COUNTERS_SELF.lower({ ...clause, args: { counter, count, from } }, ctx);
+      if (!take.ok) return take;
+      const [putOnly, ...putMore] = put.value;
+      const [takeOnly, ...takeMore] = take.value;
+      if (
+        putOnly?.kind !== 'addCounters' ||
+        takeOnly?.kind !== 'removeCounters' ||
+        putMore.length > 0 ||
+        takeMore.length > 0
+      ) {
+        return failure(clause);
+      }
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'chooseOne',
+            optional: true,
+            chooser: ctx.thatPlayer.selector,
+            options: [
+              { label: `Put a ${counter.name} counter on it`, effect: putOnly },
+              { label: `Remove a ${counter.name} counter from it`, effect: takeOnly },
+            ],
+          },
+        ],
+        rule: clause.rule,
+      };
+    },
+  };
+}
+
 export const counterYourChoiceLowerings = (
   addCounters: Lowering<IrClause, Effects>,
-): readonly Lowering<IrClause, Effects>[] => [putCounterChoice(addCounters)];
+): readonly Lowering<IrClause, Effects>[] => [
+  putCounterChoice(addCounters),
+  playerMayPutOrRemoveCounter(addCounters),
+];
