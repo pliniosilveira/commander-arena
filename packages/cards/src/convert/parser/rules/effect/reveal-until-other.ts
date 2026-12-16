@@ -189,9 +189,62 @@ export const EFFECT_SELF_OWNER_SHUFFLES_REVEALS_UNTIL_NAMED = defineRule<Clauses
   ),
 });
 
+/**
+ * `effect.target-opponent-reveals-until-becomes-copy`: "target opponent reveals cards from the top of their library until they reveal a creature card. ~ becomes a copy of that card until end of
+ * turn. Then that player puts all cards revealed this way on the bottom of their library in a random order" (Nascent Metamorph, CR 701.20, 707.2, 613.1a, 611.2a, 401.4, 401.5): three sentences
+ * that `splitSentences` keeps together (`segment-reveal-until.ts`). The engine's `revealUntil` of the library of that player (`from`) that moves nothing, the `becomeCopy` of the permanent with the
+ * ability of the card found while it is still in the library, until end of turn, then `bottomRevealed`: every card revealed, the card found too. Not read: another player, another
+ * permanent than the one with the ability, another duration, another place or order for the cards.
+ */
+export const EFFECT_TARGET_OPPONENT_REVEALS_UNTIL_BECOMES_COPY = defineRule<Clauses>({
+  id: 'effect.target-opponent-reveals-until-becomes-copy',
+  family: 'effect',
+  leading: ['target'],
+  cites: [
+    'CR 701.20 (Reveal)',
+    'CR 707.2 (Copying Objects)',
+    'CR 613.1a (Interaction of Continuous Effects)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 401.4 (Library)',
+    'CR 401.5 (Library)',
+  ],
+  examples: [
+    'target opponent reveals cards from the top of their library until they reveal a creature card. ~ becomes a copy of that card until end of turn. Then that player puts all cards revealed this way on the bottom of their library in a random order',
+    'target opponent reveals cards from the top of their library until they reveal a land card. ~ becomes a copy of that card until end of turn. Then that player puts all cards revealed this way on the bottom of their library in a random order',
+  ],
+  rejects: [
+    'target opponent reveals cards from the top of their library until they reveal a creature card',
+    'target opponent reveals cards from the top of their library until they reveal a creature card. ~ becomes a copy of that card until end of turn',
+    'target player reveals cards from the top of their library until they reveal a creature card. ~ becomes a copy of that card until end of turn. Then that player puts all cards revealed this way on the bottom of their library in a random order',
+    'target opponent reveals cards from the top of their library until they reveal a creature card. ~ becomes a copy of that card. Then that player puts all cards revealed this way on the bottom of their library in a random order',
+    'target opponent reveals cards from the top of their library until they reveal a creature card. ~ becomes a copy of that card until your next turn. Then that player puts all cards revealed this way on the bottom of their library in a random order',
+    'target opponent reveals cards from the top of their library until they reveal a creature card. ~ becomes a copy of that card until end of turn. Then that player puts all cards revealed this way into their graveyard',
+    'target opponent reveals cards from the top of their library until they reveal a creature card. ~ becomes a copy of that card until end of turn. Then that player puts all cards revealed this way on the bottom of their library in any order',
+  ],
+  parse: single(
+    'effect.target-opponent-reveals-until-becomes-copy',
+    sequence(
+      satisfy(
+        family<IrNoun>('noun', { only: ['noun.player'] }),
+        (noun) => noun.det === 'target' && noun.filter.player === 'opponent',
+      ),
+      literal(' reveals cards from the top of their library until they reveal '),
+      family<IrNoun>('noun', { only: ['noun.library-card'] }),
+      literal(
+        '. ~ becomes a copy of that card until end of turn. then that player puts all cards revealed this way on the bottom of their library in a random order',
+      ),
+    ),
+    ([player, , card]) => ({
+      verb: 'revealUntilBecomeCopy',
+      args: { player, card: { ...card, upTo: false, plural: false } },
+    }),
+  ),
+});
+
 export const REVEAL_UNTIL_OTHER_EFFECT_RULES = [
   EFFECT_PLAYER_REVEALS_UNTIL_YOU_PUT,
   EFFECT_CONTROLLER_REVEALS_UNTIL_PUTS,
   EFFECT_THAT_PLAYER_REVEALS_UNTIL_YOU_PUT_REST_GRAVEYARD,
   EFFECT_SELF_OWNER_SHUFFLES_REVEALS_UNTIL_NAMED,
+  EFFECT_TARGET_OPPONENT_REVEALS_UNTIL_BECOMES_COPY,
 ];

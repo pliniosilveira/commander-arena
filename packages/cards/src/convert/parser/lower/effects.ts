@@ -330,6 +330,7 @@ import { REVEAL_TOP_CARD_LOWERINGS } from './reveal-top-card';
 import { REVEAL_TOP_DUEL_LOWERINGS } from './reveal-top-duel';
 import { REVEAL_TOP_MAY_PUT_LOWERINGS } from './reveal-top-may-put';
 import { REVEAL_UNTIL_CAST_LOWERINGS } from './reveal-until-cast';
+import { REVEAL_UNTIL_COPY_LOWERINGS } from './reveal-until-copy';
 import { REVEAL_UNTIL_SHUFFLE_LOWERINGS } from './reveal-until-shuffle';
 import { REVIVAL_TRANCE_LOWERINGS } from './revival-trance';
 import { RIDERS_B_LOWERINGS } from './riders-b';
@@ -4805,6 +4806,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...REVEAL_TAKE_LOWERINGS,
   ...LOOK_ELSE_LOWERINGS,
   ...REVEAL_UNTIL_CAST_LOWERINGS,
+  ...REVEAL_UNTIL_COPY_LOWERINGS,
   ...HAND_BOTTOM_ANY_LOWERINGS,
   ...LIBRARY_TOP_LOWERINGS,
   ...DAWNBREAK_LOWERINGS,

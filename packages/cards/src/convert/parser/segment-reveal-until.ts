@@ -6,6 +6,9 @@
  *   first revealed, the third says where the other cards go.
  * - Mirror-Mad Phantasm (CR 701.24, 701.20, 400.7): "~'s owner shuffles it into their library. If that player does, they reveal cards from the top of that library until a card named ~
  *   is revealed. The player puts that card onto the battlefield and all other cards revealed this way into their graveyard." (`effect.self-owner-shuffles-reveals-until-named`).
+ * - Nascent Metamorph (CR 701.20a, 707.2, 401.4): "Target opponent reveals cards from the top of their library until they reveal a creature card. ~ becomes a copy of that card until end of
+ *   turn. Then that player puts all cards revealed this way on the bottom of their library in a random order." (`effect.target-opponent-reveals-until-becomes-copy`): the second sentence
+ *   copies the card the first revealed, the third puts every card revealed on the bottom.
  */
 
 /** Three sentences that are one instruction. */
@@ -19,5 +22,10 @@ export const REVEAL_UNTIL_TRIPLE_JOINS: readonly (readonly [RegExp, RegExp, RegE
     /^~['’]s owner shuffles it into their library\.$/i,
     /^if that player does, they reveal cards from the top of that library until a card named ~ is revealed\.$/i,
     /^the player puts that card onto the battlefield and all other cards revealed this way into their graveyard\.$/i,
+  ],
+  [
+    /^target opponent reveals cards from the top of their library until they reveal an? [^.]+ card\.$/i,
+    /^~ becomes a copy of that card until end of turn\.$/i,
+    /^then that player puts all cards revealed this way on the bottom of their library in a random order\.$/i,
   ],
 ];
