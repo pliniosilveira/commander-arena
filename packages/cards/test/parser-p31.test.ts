@@ -853,11 +853,12 @@ describe('costs and restrictions (CR 118.3, 601.2f, 602.5b)', () => {
       cost: [{ kind: 'returnToHand', what: { types: ['land'], controller: 'you' } }],
     });
     expect(
-      abilities("Return two Islands you control to their owner's hand: Draw a card.", 'creature')[0],
+      abilities(
+        "Return two Islands you control to their owner's hand: Draw a card.",
+        'creature',
+      )[0],
     ).toMatchObject({
-      cost: [
-        { kind: 'returnToHand', what: { subtypes: ['Island'], controller: 'you' }, count: 2 },
-      ],
+      cost: [{ kind: 'returnToHand', what: { subtypes: ['Island'], controller: 'you' }, count: 2 }],
     });
   });
 
