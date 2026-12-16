@@ -1199,6 +1199,12 @@ export type StaticPtAmount =
    */
   | { readonly kind: 'opponentsPoisonCounters'; readonly factor?: number }
   /**
+   * "~ gets +1/+1 for each experience counter you have" (Kelsien, the Plague; CR 122.1, 613.4c, 611.3a): the experience counters the controller of the ability has (`SeatState.experience`,
+   * 0 with none; the opponents' counters are not counted), times `factor` (a whole number, not 0; 1 when left out), read each time the characteristics are worked out so it follows each
+   * counter the player gets. Plain (+N/+N) only, in a `modifyPt`. The same count as the `Amount` of that name.
+   */
+  | { readonly kind: 'experienceCounters'; readonly factor?: number }
+  /**
    * "Equipped creature gets +1/+0 for each opponent you have" (Blazing Sunsteel; CR 102.2, 102.3, 613.4c, 611.3a): the opponents of the controller of the ability still in the game (one who has
    * left the game is not counted), times `factor` (a whole number, not 0; 1 when left out), read each time the characteristics are worked out so it follows each player who leaves. Plain
    * (+N/+N) only. The same count as the `Amount` of that name.

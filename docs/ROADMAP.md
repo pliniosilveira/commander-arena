@@ -147,7 +147,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - **Sneak on a creature.** Sneak is built for instants and sorceries only; `validateCard` refuses it on a creature spell (the attack target of a sneaked creature is not built).
 - Waterbend (CR 701.67): a spell's affordability check counts every untapped artifact and creature, so a spell can be offered that the cap of N taps cannot pay; "whenever you waterbend" (CR 701.67c) is not run.
 - "Before attackers are declared" (Loyal Retainers) is read from the step: a main phase after combat counts as after it, and a skipped combat leaves main 2 as after.
-- "Whenever that creature attacks the monarch this turn" and "When the creature an opponent controls dies this turn, if ..." are read only after one target slot of the matching creature; `attackedPlayerHasDesignation` serves only an attack at a player.
+- "Whenever that creature attacks the monarch this turn", "When that creature dies this turn", "When the creature an opponent controls dies this turn, if ..." are read only after one creature slot; `attackedPlayerHasDesignation` serves only an attack at a player.
 - "The number of differently named lands you control" (Strange new worlds cards) counts battlefield permanents of one named controller only; other zones, no controller and "or" groups are not read.
 - Extra votes (Tivit, Seller of Secrets): a voter's additional votes are asked one at a time after the first, so a later vote sees earlier ones.
 - **Info column** scrolls when overfull.
@@ -248,7 +248,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - A name set by `setTypes` (CR 612.8) applies in timestamp order with layer 4, not as layer 3, and only "it's a land named X" after a returned card is read.
 - Vanishing with no number (CR 702.63b) is unread, and so is "When the last time counter is removed from ~" written out in a card's own text; only the keyword with a number runs.
 - Explore ignores APNAP order and the choice of order of several explorers, and a permanent that left the battlefield first does not explore; two Topography Trackers make four explores (as for Tekuthal, unverified).
-- `delayedDies` only returns the card to its owner's hand; "those counters" and "that number" are read only after an intervening "if it had counters on it"; "support X" only in the enters trigger of its own permanent.
+- "Those counters" and "that number" are read only after an intervening "if it had counters on it"; "support X" only in the enters trigger of its own permanent.
 - Sunburst as the number of another ability (Modular-Sunburst, CR 702.44c) is unread; a spell gains sunburst only through a cast trigger, never a permanent or for a duration.
 - Two effects that proliferate twice multiply (four times), as two damage doublers do (CR 614.5); unverified, no ruling for the pair. "Equip—Pay {3} or remove a counter" is expanded as two equip abilities.
 - "If N or more cards have been exiled with ~" counts only the cards still in exile; a card that left exile is a new object (400.7). The Scryfall ruling counts every card exiled over the game (unverified).
