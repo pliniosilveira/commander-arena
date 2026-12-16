@@ -519,10 +519,27 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       if (!what.ok) return what;
       // CR 509.3b (Brimaz): "blocks a creature" is a feature of the engine's `blocks` trigger: once for each attacker blocked, which "that creature" names.
       if (t.blocksCreature !== true) return ok({ kind: 'blocks', what: what.value });
-      const blocked = missingFeatures(['trigger:blocksCreature']);
-      return blocked.length > 0
-        ? failure(t, blocked)
-        : ok({ kind: 'blocks', what: what.value, blocksCreature: true });
+      const blocked = missingFeatures(
+        t.blockedKeyword === undefined
+          ? ['trigger:blocksCreature']
+          : ['trigger:blocksCreature', 'trigger:blockedFilter'],
+      );
+      if (blocked.length > 0) return failure(t, blocked);
+      // CR 702.9a: "with flying" / "without flying" is a filter on the creature blocked.
+      const kw = t.blockedKeyword;
+      return ok({
+        kind: 'blocks',
+        what: what.value,
+        blocksCreature: true,
+        ...(kw === undefined
+          ? {}
+          : {
+              blockedFilter: {
+                types: ['creature'],
+                ...(kw.without ? { notKeywords: [kw.keyword] } : { keywords: [kw.keyword] }),
+              },
+            }),
+      });
     }
     case 'dies':
     case 'becomesBlocked':
@@ -3325,6 +3342,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:attacks',
   'trigger:alone',
   'trigger:blocksCreature',
+  'trigger:blockedFilter',
   'trigger:attacksAt',
   'trigger:dealtDamage',
   'trigger:dealtDamageNoncombat',
