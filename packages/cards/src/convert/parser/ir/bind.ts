@@ -1643,7 +1643,19 @@ function seedTrigger(binder: Binder, source: IrTrigger): IrTrigger {
       rule: source.rule,
     });
   }
-  const subject = binder.seed(source.subject, 'triggerSubject', aboutSelf(source));
+  // One with the Kami (CR 603.10a): "Whenever enchanted creature or another modified creature you control dies, ... that creature's power": the creature of either kind that died is what "that
+  // creature" says (last-known information), not the permanent the Aura is attached to, so the antecedent is the event's subject while the trigger keeps its words.
+  const seeded = binder.seed(
+    source.alsoSubject !== undefined && source.subject !== undefined
+      ? { ...source.subject, det: 'a' }
+      : source.subject,
+    'triggerSubject',
+    aboutSelf(source),
+  );
+  const subject =
+    seeded !== undefined && source.alsoSubject !== undefined && source.subject !== undefined
+      ? { ...seeded, det: source.subject.det }
+      : seeded;
   const actor = binder.seed(source.actor, 'triggerActor');
   // The player a creature dealt combat damage to is the antecedent of "that player" (stage P18).
   const recipient = binder.seed(source.recipient, 'triggerActor');
@@ -1654,6 +1666,7 @@ function seedTrigger(binder: Binder, source: IrTrigger): IrTrigger {
       source.event === 'leavesBattlefield' ||
       source.event === 'enters') &&
     source.alternatives === undefined &&
+    source.alsoSubject === undefined &&
     subject !== undefined &&
     subject.det !== 'self' &&
     actor === undefined

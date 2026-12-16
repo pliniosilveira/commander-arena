@@ -273,6 +273,7 @@ import {
 } from './select';
 import { runShareKeywords } from './share-keywords';
 import { runWarpReveal, startShuffleOwned } from './shuffle-owned';
+import { runShuffledRevealUntil, startShuffleOwnedUntil } from './shuffle-owned-until';
 import { recordTogether } from './simultaneous';
 import { runPair } from './soulbond';
 import { objectOrLki, sourceInfo } from './source-info';
@@ -627,6 +628,9 @@ export function runInstruction(
   if (instruction.kind === 'attachNow') return runAttachNow(state, res, instruction);
   if (instruction.kind === 'chooseEach') return runChooseEach(state, res, instruction);
   if (instruction.kind === 'warpReveal') return runWarpReveal(state, res, instruction);
+  if (instruction.kind === 'shuffledRevealUntil') {
+    return runShuffledRevealUntil(state, res, instruction);
+  }
   if (instruction.kind === 'proliferate') return runProliferate(state, res, instruction, flow);
   if (instruction.kind === 'auraEntry') return runAuraEntry(state, res, instruction);
   if (instruction.kind === 'reselectAttack') return runReselectAttack(state, res, instruction);
@@ -5511,15 +5515,16 @@ function runEffect(
       }
       // CR 303.4f, 303.4g (issue 89): "create an Aura token attached to target creature": the Aura enters attached to the object the effect names, which is not a choice of its
       // controller; when it could not legally be attached to that object (its enchant ability, protection; CR 303.4i) or the object is gone, the token is not created.
-      let attachHost: ObjectId | undefined;
+      // CR 608.2c, 608.2b (Smoke Spirits' Aid): with `attachToEachTarget`, "for each of up to X target creatures, create an Aura token attached to that creature": the targets of the slot still legal
+      // are the hosts, in the order they were chosen, and each gets its own token(s); one that cannot be enchanted (protection, hexproof does not matter: the Aura is not targeted) gets none.
+      let attachHosts: (ObjectId | undefined)[] = [undefined];
       if (effect.attachTo !== undefined) {
-        attachHost = resolveObjects(state, effect.attachTo, ctx, targets)[0];
-        if (
-          attachHost === undefined ||
-          !auraTokenCanEnterAttached(state, creators[0] ?? res.controller, described, attachHost)
-        ) {
-          return done(state);
-        }
+        const named = resolveObjects(state, effect.attachTo, ctx, targets);
+        attachHosts = (effect.attachToEachTarget === true ? named : named.slice(0, 1)).filter(
+          (host) =>
+            auraTokenCanEnterAttached(state, creators[0] ?? res.controller, described, host),
+        );
+        if (attachHosts.length === 0) return done(state);
       }
       // CR 303.4f, 303.4g, 111.2 (Three Dog, Galaxy News DJ): "for each other attacking creature you control, create a token that's a copy of that Aura attached to that creature": one token for
       // each permanent the selector names, in that order, entering attached to it; a permanent the token could not legally be attached to gets none (CR 303.4i).
@@ -5552,24 +5557,26 @@ function runEffect(
           performed: created.length,
         };
       }
-      for (const seat of creators) {
-        // D-221 (CR 616.1): the replacement effects of the creation are settled with the creator's answers; then the tokens are made, those that ask (D-185:
-        // a choice, riot, devour, a land copy's question) one instruction each.
-        const made = makeSettled(
-          next,
-          res,
-          seat,
-          [{ definition, count, original: true }],
-          effect.tapped === true,
-          flow,
-          effect.token.kind === 'copyOf' && effect.token.embalmed === true,
-          attachHost,
-        );
-        if (made.kind === 'asked') return asking(state, made);
-        next = made.state;
-        events.push(...made.events);
-        front.push(...made.front);
-        created = [...created, ...made.created];
+      for (const attachHost of attachHosts) {
+        for (const seat of creators) {
+          // D-221 (CR 616.1): the replacement effects of the creation are settled with the creator's answers; then the tokens are made, those that ask (D-185:
+          // a choice, riot, devour, a land copy's question) one instruction each.
+          const made = makeSettled(
+            next,
+            res,
+            seat,
+            [{ definition, count, original: true }],
+            effect.tapped === true,
+            flow,
+            effect.token.kind === 'copyOf' && effect.token.embalmed === true,
+            attachHost,
+          );
+          if (made.kind === 'asked') return asking(state, made);
+          next = made.state;
+          events.push(...made.events);
+          front.push(...made.front);
+          created = [...created, ...made.created];
+        }
       }
       // CR 701.16a (issue 128): each time the keyword action "investigate" was done is an event, however the Clue made was replaced.
       if (effect.investigate === true) {
@@ -7154,6 +7161,10 @@ function runEffect(
     case 'shuffleOwnedRevealPut':
       // CR 701.24, 701.20a (Warp World): every permanent a player owns goes into their library, then the rest in stages (rules/shuffle-owned.ts).
       return startShuffleOwned(state, effect, ctx, targets);
+
+    case 'shuffleOwnedRevealUntil':
+      // CR 701.24, 701.20a (Collision of Realms): the creatures each player owns go into their library, then each who shuffled a nontoken one reveals until a creature (rules/shuffle-owned-until.ts).
+      return startShuffleOwnedUntil(state, effect, ctx, targets);
 
     case 'chooseOnePerOpponentDestroy':
       // CR 608.2d, 701.8 (Ultimate Magic: Meteor): the controller chooses one permanent for each opponent, in turn order (rules/choose-each.ts).

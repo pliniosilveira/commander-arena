@@ -2641,6 +2641,12 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       if (t.duringTurn !== undefined && t.duringTurn !== 'you') {
         issue(out, `${path}.duringTurn`, "duringTurn must be 'you' when present");
       }
+      if (t.self !== undefined && t.self !== true) {
+        issue(out, `${path}.self`, 'self must be true when present');
+      }
+      if (t.self === true && t.filter !== undefined) {
+        issue(out, `${path}.self`, 'self names the permanent with the ability: no filter');
+      }
       if (t.filter !== undefined) checkFilter(t.filter, `${path}.filter`, out);
       break;
     case 'upkeep':

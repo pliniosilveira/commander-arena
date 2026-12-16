@@ -1334,6 +1334,8 @@ export interface LastKnownInfo {
   readonly basePower?: number | null;
   /** The base toughness it had (CR 208.4b); absent in a record made before it was kept. */
   readonly baseToughness?: number | null;
+  /** It was modified as it left the battlefield (CR 700.9, 113.7a: a counter, an Equipment, or an Aura its controller controlled); absent when it was not. */
+  readonly modified?: true;
   /**
    * The Auras attached to it as it left the battlefield, with the player who controlled each (CR 113.7a, 303.4e, D-654): "for each Aura you controlled that was attached to it"
    * (`aurasAttachedToTriggerSubject`). Absent when none was.
@@ -2692,6 +2694,16 @@ export type Instruction =
       readonly index: number;
     }
   /**
+   * `shuffleOwnedRevealUntil` (Collision of Realms; CR 701.24, 701.20a, 401.4): after the permanents went into their owners' libraries and those were shuffled, each seat of `checks`, in order,
+   * whose `shuffled` cards are in their library now, that is, were really put there (a commander that went to the command zone was not), reveals cards from the top of its library until
+   * one `filter` matches, as a `revealUntil` it does itself. See rules/shuffle-owned-until.ts.
+   */
+  | {
+      readonly kind: 'shuffledRevealUntil';
+      readonly checks: readonly { readonly seat: SeatId; readonly shuffled: readonly CardId[] }[];
+      readonly filter: ObjectFilter;
+    }
+  /**
    * "Proliferate" (`proliferate`, D-149, CR 701.34a): the controller chooses among the permanents that have a counter and the players with
    * poison counters (a `choosePermanent` decision of purpose 'proliferate'); `chosen` is the permanents answered, null until then, and
    * `players` the players. See rules/proliferate.ts.
@@ -3605,6 +3617,8 @@ export interface ThisWayCounts {
   readonly exiledPowerOwn?: number;
   /** The total power, as each was goaded, of the creatures `goad` effects goaded (Havoc Eater: "the total power of creatures goaded this way", CR 701.15a); left out until some are goaded. */
   readonly goadedPower?: number;
+  /** The creatures `goad` effects goaded (Kaima, the Fractured Calm: "for each creature goaded this way", CR 701.15a, 701.15d); left out until some are goaded. */
+  readonly goadedCount?: number;
   /** The greatest mana value among the cards `revealTopCard` effects revealed (Alexander, Ship's Fool: "the greatest mana value among cards revealed this way", CR 701.20a, 202.3); left out until a card is revealed. */
   readonly revealedGreatest?: number;
 }

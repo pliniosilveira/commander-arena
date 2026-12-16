@@ -322,6 +322,11 @@ export type Amount =
        * object with none counts 0, so no object is left out.
        */
       readonly stat: 'power' | 'toughness' | 'manaValue' | 'counters';
+      /**
+       * "For each +1/+1 counter among other creatures you control" (Ascendant Acolyte, CR 122.1, 614.12): with the stat `counters`, only the counters of this kind (the name the engine writes
+       * it by, "+1/+1") on the objects count, instead of the counters of every kind. Only with `stat: 'counters'`.
+       */
+      readonly counter?: string;
       readonly filter: ObjectFilter;
       /**
        * "The total power of those creatures" (Benthic Anomaly, issue 115; CR 608.2c, 608.2h): the objects are the permanents an earlier `chooseObjects` of this resolution remembered
@@ -965,6 +970,9 @@ export type ThisWayKind =
   // Havoc Eater (CR 701.15a, 701.15d, 608.2c): "the total power of creatures goaded this way": the power, as each was goaded, of the creatures the `goad` effects of this resolution goaded
   // (one the same player had goaded already is not goaded again, so it is not counted).
   | 'goadedPower'
+  // Kaima, the Fractured Calm (CR 701.15a, 701.15d, 608.2c): "for each creature goaded this way": how many creatures the `goad` effects of this resolution goaded (one the same player had
+  // goaded already is not goaded again, so it is not counted).
+  | 'goadedCount'
   // Alexander, Ship's Fool (CR 701.20a, 202.3, 608.2c): "the greatest mana value among cards revealed this way": the greatest mana value of the cards `revealTopCard` effects of this resolution revealed.
   | 'revealedGreatest';
 
@@ -8518,6 +8526,23 @@ export type Effect =
       readonly stages: readonly ObjectFilter[];
     }
   /**
+   * "Each player shuffles all creatures they own into their library. Each player who shuffled a nontoken creature into their library this way reveals cards from the top of their library
+   * until they reveal a creature card, then puts that card onto the battlefield and the rest on the bottom of their library in a random order." (Collision of Realms; CR 701.24 Shuffle,
+   * 701.20a Reveal, 110.2a, 401.4, 401.5, 101.4, 111.7, 903.9b, 608.2c): each player `players` names puts every battlefield permanent they own that `what` matches (a filter for
+   * permanents: no zone, controller or owner; tokens too, unless it says otherwise) into their library, those of all the players together, and shuffles the library. Then, in the order of
+   * CR 101.4, each of those players who put at least one permanent that `ifShuffled` matches (a filter for the permanent as it was on the battlefield) into a library reveals cards from the
+   * top of their own library until one that `reveal` matches (a filter for cards in a library: no zone, controller or owner), puts that card onto the battlefield under their control and
+   * the rest on the bottom of their library in a random order (a `revealUntil` they do themselves). `ifShuffled` names nontoken permanents (`token: false`). A commander its owner puts into the command zone (CR 903.9b) was not shuffled into the
+   * library and does not count; a token ceases to exist in the library (CR 111.7). Works for any number of players. See rules/shuffle-owned-until.ts.
+   */
+  | {
+      readonly kind: 'shuffleOwnedRevealUntil';
+      readonly players: PlayerSelector;
+      readonly what: ObjectFilter;
+      readonly ifShuffled: ObjectFilter;
+      readonly reveal: ObjectFilter;
+    }
+  /**
    * "For each opponent, choose an artifact or land that player controls. Destroy the chosen permanents." (Ultimate Magic: Meteor; CR 608.2d, 701.8, 102.2): the controller of the effect
    * chooses one permanent `filter` matches (a permanent on the battlefield) from the permanents each opponent still in the game controls, in turn order (a `choosePermanent` decision
    * of purpose 'effect', exactly one), asked of the controller and not of the opponent; nothing is asked for an opponent with no candidate. Then every permanent chosen is destroyed
@@ -9069,6 +9094,12 @@ export type Effect =
          * `moveToZone` before it in the same sequence put onto the battlefield; with none (it did not return, or is no longer there) no token is made.
          */
         | { readonly kind: 'moved' };
+      /**
+       * "For each of up to X target creatures, create a red Aura enchantment token named Smoke Blessing attached to that creature." (Smoke Spirits' Aid; CR 608.2c, 608.2b, 303.4f, 111.2): `attachTo`
+       * is a target slot with any number of targets, and `count` tokens are created for each of the targets still legal as the effect resolves, in the order they were chosen, each attached to its
+       * own target (one the Aura could not legally enchant gets none, CR 303.4g). `moved` names every token created. Only with `attachTo` of kind `target`.
+       */
+      readonly attachToEachTarget?: true;
       /**
        * "For each other attacking creature you control, create a token that's a copy of that Aura attached to that creature" (Three Dog, Galaxy News DJ; CR 303.4f, 303.4g, 111.2, 707.2,
        * 608.2c): one token of `token` (a `copyOf` an Aura) is created for each permanent the selector names as the effect resolves, in that order, entering attached to it. A token that could
@@ -9885,6 +9916,11 @@ export type Trigger =
       readonly filter?: ObjectFilter;
       /** "Whenever you sacrifice another nontoken permanent during your turn" (Szarel, CR 603.2): only while the active player is the controller of this ability. */
       readonly duringTurn?: 'you';
+      /**
+       * "When you sacrifice this Aura" (Ordeal of Nylea, CR 701.21a, 603.10a): only when the permanent sacrificed is the one with this ability, which looks back at it as it was on the
+       * battlefield. Not with `filter`.
+       */
+      readonly self?: true;
     }
   /**
    * "Whenever this becomes tapped" (CR 603.2e): not when it enters tapped.

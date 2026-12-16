@@ -559,8 +559,20 @@ export function lowerAmount(
       };
     }
     case 'countersOnGroup':
-      // The counters of a kind on a group are read by a characteristic-defining ability only (`lowerDefinedPt`); an instruction that counts them is not read (honest: unsupported).
-      return { ok: false, needs: [], at: amount.span, rule };
+      // "for each +1/+1 counter among other creatures you control" (Ascendant Acolyte, CR 122.1, 614.12): the counters of one kind on the objects a group names, added together, as the
+      // engine's `aggregate` of the stat `counters` with that kind. A characteristic-defining ability reads it through `lowerDefinedPt` (Moira Brown) instead.
+      return lowerAmount(
+        {
+          kind: 'aggregate',
+          how: 'total',
+          stat: 'counters',
+          counter: amount.counter,
+          of: amount.of,
+          span: amount.span,
+        },
+        ctx,
+        rule,
+      );
     case 'attackersGreatestPower': {
       // CR 508.1, 603.2: the creatures the attack declaration of an `attackBatch` trigger held, read as the ability resolves; `validateCard` refuses it in any other ability.
       const blocked = needs('attackersGreatestPower');
@@ -1007,6 +1019,7 @@ export function lowerAmount(
             kind: 'aggregate',
             how: amount.how,
             stat: amount.stat,
+            ...(amount.counter === undefined ? {} : { counter: amount.counter }),
             filter: { ...plain.value, controlledBy: named.value },
           },
           rule,
@@ -1016,7 +1029,13 @@ export function lowerAmount(
       if (!filter.ok) return filter;
       return {
         ok: true,
-        value: { kind: 'aggregate', how: amount.how, stat: amount.stat, filter: filter.value },
+        value: {
+          kind: 'aggregate',
+          how: amount.how,
+          stat: amount.stat,
+          ...(amount.counter === undefined ? {} : { counter: amount.counter }),
+          filter: filter.value,
+        },
         rule,
       };
     }
