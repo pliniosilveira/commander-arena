@@ -4076,6 +4076,12 @@ export type Effect =
       /** "Put two +1/+1 counters on a creature you control" (D-653): the controller must choose `count` permanents (or all there are when fewer), not up to that many. */
       readonly exactly?: true;
       /**
+       * "Put a flying counter on any creature you control" once for each of several keywords (Kathril, Aspect Warper; CR 608.2d): when the player has no more candidates than the `count`
+       * they must choose, there is no choice to make, so the engine chooses them without a question (and says so, a `permanentsChosen` event with `automatic`). Only with `exactly`, and
+       * not with `chooser`, `perVote`, `perChoice`, `perPlayer`, `perOpponent`, `anyNumber`, `differentNames`, `differentPowers`, `fromMoved`, `fromChosen`, `fromTarget`, `damageSource` or `atRandom`.
+       */
+      readonly automatic?: true;
+      /**
        * "That player chooses an attacking creature" (Mirkwood Trapper, CR 608.2d, 603.2): the player this selector names (one player; the first when it names several) makes the choice, not the
        * controller of the ability, among the permanents the filter matches whoever controls them. Nothing is asked when that player is no longer in the game.
        */
@@ -4759,6 +4765,13 @@ export type Effect =
        * instruction before the reflexive ability is a `createToken` (whose doing is a token created) or one of the kinds a `may` wraps.
        */
       readonly carriesMoved?: true;
+      /**
+       * "Exile another creature you control until ~ leaves the battlefield. When you do, distribute X +1/+1 counters among any number of target creatures, where X is the exiled creature's
+       * power" (Yannik, Scavenging Sentinel; CR 603.12, 608.2h, 113.7a, 400.7): the ability carries the ids the objects the effect before it moved had where they were (a token that ceased to
+       * exist included), which `movedFrom` names in it, as they last existed there, and what they became (`moved`, as for `carriesMoved`). The ability is created when the effect before it did something (as for any reflexive ability after one
+       * the engine can tell was done), and `divide.total` of its slot may read `powerOf` `movedFrom`, worked out as the ability goes on the stack (CR 603.3d). After an effect that moves objects.
+       */
+      readonly carriesMovedFrom?: true;
       /**
        * "Exile the top card of your library. ... When you exile a card this way, target creature you control gets +X/+0 until end of turn, where X is that card's mana value" (Cait
        * Sith, Fortune Teller; CR 603.12, 701.13): the ability is created when the effect before it in the sequence moved a card (`moved` is not empty), not when the player merely did
@@ -6719,6 +6732,8 @@ export type Effect =
        * "You may exile any number of non-Angel creatures you control until this creature leaves the battlefield" (Glorious Protector, CR 610.3, 608.2d): the permanents chosen as the effect
        * resolves (a `choose` selector with `anyNumber` and `optional`, among the battlefield permanents the controller controls) are exiled and return to the battlefield under their
        * owners' control when the permanent the ability belongs to leaves it, as `exile.until` does (CR 610.3a, 610.3b: if it has left already, nothing is exiled; a token is gone, CR 111.7).
+       * "Exile another creature you control until this creature leaves the battlefield" (Yannik, Scavenging Sentinel, CR 608.2d: not a target): the same with a choice of a number of
+       * permanents on the battlefield that is not `anyNumber` (one, unless `count` says more), nothing being asked when no more qualify than are needed.
        * Only with `to` `exile`, in an ability of a permanent.
        */
       readonly untilSourceLeaves?: true;
@@ -8423,6 +8438,13 @@ export type Effect =
          * filters and `filter` is left empty (`{}`). Only with `to` the hand (or left out), and with no `min`, `hidden`, `all`, `tapped`, `totalManaValue`, `manaValueAtMost` or `elseAnyToHand`.
          */
         readonly kinds?: readonly ObjectFilter[];
+        /**
+         * "Put one of the chosen cards onto the battlefield, the other chosen cards into your hand, and the rest into your graveyard" (Selective Adaptation, CR 608.2d, 701.20a, 401.2):
+         * with `kinds`, `to` `'battlefield'` and a `min` of 1 ("Choose from among them a card with flying, a card with first strike, and so on": a card for each kind when one can be
+         * chosen, each a different card), the cards chosen for the kinds are not all put onto the battlefield: the controller chooses one of them for it (a `chooseCards` decision of
+         * purpose `lookTake`, asked only when more than one card was chosen) and the other chosen cards go into the hand. What is not chosen goes where `rest` says. `true` only.
+         */
+        readonly otherChosenToHand?: true;
         /**
          * "You may put any number of permanent cards with mana value X or less from among them onto the battlefield" (Genesis Wave, CR 701.20, 608.2c, 202.3): the player may take any
          * number of the cards that match, up to every card looked at, whose number is not known until the effect runs (`count` may be X); `max` is 1 and unread. Only with `revealAll` and
@@ -14538,6 +14560,25 @@ export type StaticEffect =
       readonly onBattlefield?: true;
     }
   /**
+   * "As long as a creature card with flying is in a graveyard, this creature has flying. The same is true for fear, first strike, double strike, deathtouch, haste, landwalk, lifelink,
+   * protection, reach, trample, shroud, and vigilance." (Cairn Wanderer) and "If a creature card with flying was exiled with this creature's delve ability, this creature has flying. The
+   * same is true for first strike, ..." (Soulflayer; CR 613.1f, 702.9, 702.14, 702.16, 702.66a, 404.1, 607.2a): the permanent, which must be the subject (`this`), has, in layer 6 with
+   * its own timestamp, each keyword of the kinds `keywords` that some card `from` matches has as printed: all the cards of every graveyard, whoever owns it (`cards: 'allGraveyards'`), or
+   * the cards in exile that were exiled with its Delve ability as it was cast (`cards: 'delved'`, `GameObject.delveExiled`). The words "as long as" and "if" are this: there is no separate
+   * condition. A landwalk or protection is taken as the variant a card has (swampwalk, protection from red; each distinct variant found is one more instance, CR 702.14e, 702.16, and the
+   * same variant found on several cards is one). Only a keyword ability the card prints counts: a creature card whose own static ability gives itself the keyword has none (ruling), and
+   * so such a card gives nothing, and neither does a keyword another effect gave a card (the cards are read as printed, so no effect can loop). `from` is a filter of the card as printed (card types; no zone, owner or controller).
+   * Read each time the abilities of the permanent are looked at, so a card that leaves takes its keyword with it.
+   */
+  | {
+      readonly kind: 'grantKeywordsOfCards';
+      readonly subject: { readonly kind: 'this' };
+      readonly from: ObjectFilter;
+      readonly cards: 'allGraveyards' | 'delved';
+      /** The kinds of keyword taken over, never empty and none twice, each a keyword the engine can grant (`GRANTABLE_KEYWORDS`) or a landwalk or protection. */
+      readonly keywords: readonly Keyword['kind'][];
+    }
+  /**
    * "You may spend mana as though it were mana of any color to pay the activation costs of this artifact's abilities." (Manascape Refractor, CR 609.4b, 602.2b): while the permanent has the
    * ability, mana of any color (not colorless) pays a colored symbol of the mana cost of any ability of the permanent, mana abilities too. Read where the cost of one of its
    * abilities is paid (`rules/ability-any-color.ts`); it is the ability of the permanent itself, not of a group.
@@ -15101,6 +15142,16 @@ export type StaticEffect =
        * any player's turn. Left out, it holds at all times.
        */
       readonly during?: 'combat';
+    }
+  /**
+   * "Players can't cast spells of the chosen type." (Archon of Valor's Reach, CR 101.2, 601.2, 604.1, 607.2d): while the permanent has the ability, no player at all, its controller
+   * included, can cast a spell that `spells` describes (the spell as it is on the stack, CR 601.2a; the filter names no zone and no controller), by any means. With `chosenCardType`
+   * the spell's card type is the one the permanent chose as it entered (`asEntersChoose` of `cardType`, CR 614.12a). Whether a spell can be cast is decided before its costs are
+   * paid (CR 601.2, 101.2), so no cost makes it castable. Read where the engine decides whether a card can be cast (`rules/cast-restrictions.ts`), with `opponentsCantCastSpells`.
+   */
+  | {
+      readonly kind: 'playersCantCastSpells';
+      readonly spells: ObjectFilter;
     }
   /**
    * "Each player can't cast more than one noncreature spell each turn." (Deafening Silence, CR 101.2, 601.2, 604.1): while the permanent has the ability, no player (each

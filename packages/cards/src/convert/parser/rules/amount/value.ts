@@ -639,7 +639,7 @@ const DIED_CREATURE_STAT: Parser<IrAmount> = (ctx, pos) => {
 };
 
 const STAT_OF_HEAD =
-  /(its|that (?:creature|permanent)['’]s|the sacrificed (?:creature|permanent)['’]s|the exiled card['’]s|~['’]s) (power|toughness)(?![\p{L}\p{N}])/iu;
+  /(its|that (?:creature|permanent)['’]s|the sacrificed (?:creature|permanent)['’]s|the exiled (?:card|creature)['’]s|~['’]s) (power|toughness)(?![\p{L}\p{N}])/iu;
 
 /**
  * "its power", "that creature's toughness", "~'s power": a number read from one object (CR 208.1). The object is a
@@ -656,40 +656,54 @@ const STAT_OF =
     // "The exiled card's power" (stage P37, D-180, CR 400.7j, 608.2h): the card the instruction before it exiled, which is "that card" to the
     // binding pass (the most recent object the text named).
     const exiled = head.toLowerCase().startsWith('the exiled card');
-    const of: IrNoun = exiled
+    // "The exiled creature's power" (Yannik, Scavenging Sentinel, CR 608.2h, 113.7a): the permanent the exile before the reflexive ability chose, as it last was on the battlefield. The
+    // lowering reads it only there (`ctx.exiledCreature`), so the binding pass has nothing to find for it.
+    const exiledCreature = head.toLowerCase().startsWith('the exiled creature');
+    const of: IrNoun = exiledCreature
       ? {
           kind: 'noun',
-          det: 'anaphor',
-          filter: { raw: 'that card' },
+          det: 'exiledCreature',
+          filter: { raw: head.slice(0, head.length - 2) },
           upTo: false,
           plural: false,
           other: false,
           span: { start: pos, end: pos + head.length - 2 },
           rule,
         }
-      : sacrificed
+      : exiled
         ? {
             kind: 'noun',
-            det: 'sacrificed',
-            filter: { raw: head.slice(0, head.length - 2) },
+            det: 'anaphor',
+            filter: { raw: 'that card' },
             upTo: false,
             plural: false,
             other: false,
             span: { start: pos, end: pos + head.length - 2 },
             rule,
           }
-        : head.startsWith('~')
+        : sacrificed
           ? {
               kind: 'noun',
-              det: 'self',
-              filter: { raw: '~' },
+              det: 'sacrificed',
+              filter: { raw: head.slice(0, head.length - 2) },
               upTo: false,
               plural: false,
               other: false,
-              span: { start: pos, end: pos + 1 },
+              span: { start: pos, end: pos + head.length - 2 },
               rule,
             }
-          : possessedNoun(rule, head, pos);
+          : head.startsWith('~')
+            ? {
+                kind: 'noun',
+                det: 'self',
+                filter: { raw: '~' },
+                upTo: false,
+                plural: false,
+                other: false,
+                span: { start: pos, end: pos + 1 },
+                rule,
+              }
+            : possessedNoun(rule, head, pos);
     const span = { start: pos, end: m.pos };
     const kind = (m.value[2] ?? '').toLowerCase() === 'power' ? 'powerOf' : 'toughnessOf';
     return { ok: true, value: { kind, of, span }, pos: m.pos };
@@ -1393,6 +1407,8 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     'where X is the number of colors of mana spent to cast ~',
     // Stage P37 (D-180): the card an earlier instruction exiled.
     "where X is the exiled card's power",
+    // Yannik, Scavenging Sentinel (CR 608.2h, 113.7a): the creature the exile before the reflexive ability chose, as it last was on the battlefield.
+    "where X is the exiled creature's power",
     // Redemptor Dreadnought (CR 607.2a): the card a linked exile of the permanent holds.
     'where X is the power of the exiled card',
     // Stage P32 (D-147): the commanders' mana value, and a total read as the spell is cast.
