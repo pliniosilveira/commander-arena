@@ -33,6 +33,7 @@ import {
   answerCastAdditionalExile,
   answerCastBehold,
   answerCastBlight,
+  answerCastConspire,
   answerCastDiscard,
   answerCastExile,
   answerCastReturn,
@@ -503,6 +504,8 @@ function answerConfirm(
   if (d.purpose === 'buyback') return answerBuyback(state, accept);
   // CR 702.175a, 601.2b: "pay the offspring cost?" is asked while the spell is being cast.
   if (d.purpose === 'offspring') return answerOffspring(state, accept);
+  // CR 702.78a, 601.2b: "tap two creatures to pay the conspire cost?" is asked while the spell is being cast, once the mana is paid.
+  if (d.purpose === 'conspire') return answerCastConspire(state, accept);
   // CR 118.8, 601.2b: "waterbend {N}?" (the optional additional cost of a spell) is asked while the spell is being cast.
   if (d.purpose === 'waterbend') return answerWaterbendChoice(state, accept);
   // CR 118.8, 601.2b (D-181): "sacrifice an artifact or creature or pay {4}": which way, asked while the spell is being cast.
@@ -1552,6 +1555,7 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
           d.purpose === 'costChoice' ||
           d.purpose === 'buyback' ||
           d.purpose === 'offspring' ||
+          d.purpose === 'conspire' ||
           d.purpose === 'waterbend') &&
         action.kind === 'cancel'
       ) {

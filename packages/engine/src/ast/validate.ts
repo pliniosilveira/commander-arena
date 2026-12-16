@@ -815,12 +815,13 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
         s.keyword?.kind !== 'offspring' &&
         s.keyword?.kind !== 'replicate' &&
         s.keyword?.kind !== 'casualty' &&
+        s.keyword?.kind !== 'conspire' &&
         s.keyword?.kind !== 'replicateAtManaCost'
       ) {
         issue(
           out,
           `${path}.keyword`,
-          'only demonstrate and convoke (and improvise, cascade, offspring, replicate, casualty, replicateAtManaCost) can be given to spells',
+          'only demonstrate and convoke (and improvise, cascade, offspring, replicate, casualty, conspire, replicateAtManaCost) can be given to spells',
         );
       }
       // CR 702.153a: the power a casualty given to spells asks for is a positive whole number.

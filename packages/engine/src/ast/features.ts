@@ -1340,6 +1340,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'annihilator',
     // CR 702.153: Casualty N.
     'casualty',
+    // CR 702.78: Conspire (given to a spell as it is cast, or printed).
+    'conspire',
     // CR 702.189: Firebending N.
     'firebending',
     // D-472: Afflict N (CR 702.130).
@@ -2316,6 +2318,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'replicated',
     // CR 702.153a: "if a casualty cost was paid for it".
     'casualtyPaid',
+    // CR 702.78a: "if its conspire cost was paid".
+    'conspirePaid',
     // CR 118.8, 701.68a: "if this spell's additional cost was paid" (the optional blight).
     'additionalCostPaid',
     // D-491: "if you sacrificed one or more creatures to cast it" (`Cost` `sacrifice` with `anyNumber`).
@@ -3036,6 +3040,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'sacrificedAsCost',
     // CR 702.153a: the creatures sacrificed for the casualty of a spell.
     'casualtyPaid',
+    // CR 702.78a, 702.78b: the conspire costs paid for a spell, one for each instance.
+    'conspirePaid',
     // D-575: "for each card exiled this way" for a spell's additional cost.
     'exiledAsCost',
     // CR 608.2h: "the revealed card's mana value" for a spell's additional cost that reveals a card of the hand (`revealedCard`).
@@ -4357,6 +4363,8 @@ export const CONDITION_KINDS = [
   'replicated',
   /** "If a casualty cost was paid for it" (CR 702.153a): the engine's `casualtyPaid`. */
   'casualtyPaid',
+  /** "If its conspire cost was paid" (CR 702.78a): the engine's `conspirePaid`. */
+  'conspirePaid',
   /** "If this spell's additional cost was paid" (CR 118.8, 701.68a): the engine's `additionalCostPaid`. */
   'additionalCostPaid',
   /** "If you sacrificed one or more creatures to cast it" (CR 118.8, D-491): the engine's `sacrificedAsCost`. */
@@ -5160,6 +5168,8 @@ export const AMOUNT_KINDS = [
   'sacrificedAsCost',
   /** The creatures sacrificed for the casualty cost of a spell (CR 702.153a): the engine's `casualtyPaid`. */
   'casualtyPaid',
+  /** The conspire costs paid for a spell (CR 702.78a, 702.78b): the engine's `conspirePaid`. */
+  'conspirePaid',
   /** "For each card exiled this way" for a spell's additional cost (D-575): the engine's `exiledAsCost`. */
   'exiledAsCost',
   /** "The revealed card's mana value" for a spell's additional cost (CR 608.2h, Calamity of the Titans): the engine's `revealedCard`. */
@@ -5985,6 +5995,7 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   exalted: true,
   annihilator: true,
   casualty: true,
+  conspire: true,
   firebending: true,
   afflict: true,
   dredge: true,

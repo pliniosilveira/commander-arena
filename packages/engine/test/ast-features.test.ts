@@ -128,6 +128,7 @@ describe('the dimensions', () => {
       'xAtLeast',
       'replicated',
       'casualtyPaid',
+      'conspirePaid',
       // CR 118.8, 701.68a: "if this spell's additional cost was paid" (the optional blight).
       'additionalCostPaid',
       'sacrificedAsCost',

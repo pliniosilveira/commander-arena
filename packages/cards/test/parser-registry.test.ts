@@ -1935,6 +1935,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.first-spell-with-treasure-mana-has-cascade': asIs,
   'static.first-spell-has-cascade': asIs,
   'static.first-spell-has-casualty': asIs,
+  'static.each-spell-you-cast-has-conspire': asIs,
   'static.each-spell-you-cast-has-replicate': asIs,
   'static.permanent-spells-from-hand-gain-evoke': asIs,
   'static.colorless-spells-from-hand-have-double-cascade': asIs,

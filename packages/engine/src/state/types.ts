@@ -632,6 +632,11 @@ export interface StackData {
    * casualty and for one whose caster sacrificed none. A copy of the spell has it too (CR 707.10), which makes no difference to it: only casting triggers Casualty.
    */
   readonly casualty?: number;
+  /**
+   * How many conspire costs were paid for the spell (CR 702.78a, 702.78b: two creatures tapped for each instance paid), at least 1 when present. Absent for a spell with no conspire and for
+   * one whose caster paid none. A copy of the spell has it too (CR 707.10), which makes no difference to it: only casting triggers Conspire.
+   */
+  readonly conspired?: number;
   /** How many times the squad cost was paid (CR 702.157a), at least 1 when present; the permanent the spell becomes remembers it (`GameObject.squads`). */
   readonly squads?: number;
   /**
@@ -1588,6 +1593,13 @@ export interface CastingContext {
      */
     readonly casualty?: readonly number[];
     readonly casualtyAsked?: true;
+    /**
+     * CR 702.78a, 702.78b (Conspire): how many instances of conspire the spell has that have not been asked yet, one question for each ("tap two untapped creatures you control that each
+     * share a color with it"); absent for a spell with none. `conspireAsked` is set once a question is being asked: `confirm` while the caster is asked whether to pay it, `tap` while the
+     * caster chooses the two creatures (the answer goes to it and not to the tap cost of an alternative cost).
+     */
+    readonly conspire?: number;
+    readonly conspireAsked?: 'confirm' | 'tap';
     readonly discard: number;
     /** D-667 (CR 702.81a): the cards discarded are only those this filter matches ("a land card"); absent for any card. */
     readonly discardFilter?: ObjectFilter;

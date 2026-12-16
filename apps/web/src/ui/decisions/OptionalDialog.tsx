@@ -21,6 +21,7 @@ const DIALOG_LABELS: Readonly<
   kicker: 'Kicker',
   buyback: 'Buyback',
   offspring: 'Offspring',
+  conspire: 'Conspire',
   waterbend: 'Waterbend',
   ward: 'Ward',
   counterUnlessPays: 'Counterspell',

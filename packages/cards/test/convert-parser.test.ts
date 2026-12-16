@@ -2899,6 +2899,7 @@ describe('unmatched abilities', () => {
       'static.first-spell-with-treasure-mana-has-cascade',
       'static.first-spell-has-cascade',
       'static.first-spell-has-casualty',
+      'static.each-spell-you-cast-has-conspire',
       'static.legend-rule-doesnt-apply',
       'static.groups-are-the-chosen-type',
       'static.graveyard-cards-have-encore',
