@@ -37,8 +37,8 @@ export const SYNTHETIC_SEARCH_CAST_LIST: readonly CardDefinition[] = [
     name: 'SYNTHETIC Free Tutor',
     manaCost: ['R', 'W'],
     types: ['sorcery'],
-    colors: ['R', 'W'],
-    colorIdentity: ['R', 'W'],
+    colors: ['W', 'R'],
+    colorIdentity: ['W', 'R'],
     oracleText:
       'Search your library for a red or white instant card with mana value 4 or less and cast that card without paying its mana cost. Then shuffle.',
     spell: { effect: SEARCH_AND_CAST },
@@ -50,7 +50,7 @@ export const SYNTHETIC_SEARCH_CAST_LIST: readonly CardDefinition[] = [
     types: ['artifact'],
     subtypes: ['Equipment'],
     colors: [],
-    colorIdentity: [],
+    colorIdentity: ['W', 'R'],
     oracleText:
       '{R}{W}: Search your library for a red or white instant card with mana value 4 or less and cast that card without paying its mana cost. Then shuffle.',
     abilities: [
@@ -83,8 +83,8 @@ export const SYNTHETIC_SEARCH_CAST_LIST: readonly CardDefinition[] = [
     name: 'SYNTHETIC Boros Ward',
     manaCost: ['R', 'W'],
     types: ['instant'],
-    colors: ['R', 'W'],
-    colorIdentity: ['R', 'W'],
+    colors: ['W', 'R'],
+    colorIdentity: ['W', 'R'],
     oracleText: 'You gain 6 life.',
     spell: { effect: { kind: 'gainLife', player: YOU, amount: 6 } },
   }),
