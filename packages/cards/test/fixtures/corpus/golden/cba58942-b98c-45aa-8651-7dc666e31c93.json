@@ -1,17 +1,8 @@
 {
   "name": "Fumiko the Lowblood",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "~ has bushido X, where X is the number of attacking creatures.",
-      "reason": "unrecognised",
-      "slot": "static",
-      "closestRule": "static.conditional-suffix"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "d4b7c2cc"
+  "ast": "eea412bd"
 }

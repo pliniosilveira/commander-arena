@@ -1,17 +1,8 @@
 {
   "name": "Bounty Agent",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "{T}, Sacrifice ~: Destroy target legendary permanent that's an artifact, creature, or enchantment.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "noun.target-permanent"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "6b8798bb"
+  "ast": "87d1dc77"
 }

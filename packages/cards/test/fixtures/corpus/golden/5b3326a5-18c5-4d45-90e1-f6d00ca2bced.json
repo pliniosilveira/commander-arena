@@ -1,25 +1,8 @@
 {
   "name": "Kelsien, the Plague",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "~ gets +1/+1 for each experience counter you have.",
-      "reason": "unrecognised",
-      "slot": "amount",
-      "closestRule": "amount.for-each"
-    },
-    {
-      "face": 0,
-      "ability": 2,
-      "text": "{T}: ~ deals 1 damage to target creature you don't control. When that creature dies this turn, you get an experience counter.",
-      "reason": "unrecognised",
-      "slot": "effect",
-      "closestRule": "ability.activated"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "253c6c30"
+  "ast": "abfbb41d"
 }

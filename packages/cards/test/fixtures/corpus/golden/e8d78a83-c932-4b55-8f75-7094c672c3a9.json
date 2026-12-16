@@ -1,17 +1,8 @@
 {
   "name": "Unexpectedly Absent",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "Put target nonland permanent into its owner's library just beneath the top X cards of that library.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "noun.target-permanent"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "56fb5a6d"
+  "ast": "c726bbe2"
 }

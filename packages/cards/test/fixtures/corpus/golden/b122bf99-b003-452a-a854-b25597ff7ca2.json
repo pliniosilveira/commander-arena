@@ -1,17 +1,8 @@
 {
   "name": "Jirina Kudro",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "When ~ enters, create a 1/1 white Human Soldier creature token for each time you've cast a commander from the command zone this game.",
-      "reason": "unrecognised",
-      "slot": "amount",
-      "closestRule": "amount.for-each"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "46d6f8fb"
+  "ast": "776846d3"
 }
