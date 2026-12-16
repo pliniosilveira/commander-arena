@@ -11223,9 +11223,10 @@ export type Keyword =
   /**
    * CR 702.45a (Bushido): "Bushido N" means "Whenever this creature blocks or becomes blocked, it gets +N/+N
    * until end of turn." Expanded by `derive` into one ability for blocking and one for being blocked, for each
-   * instance (CR 702.45b). `count` is N, a positive integer.
+   * instance (CR 702.45b). `count` is N, a positive integer, or 'attackingCreatures' ("~ has bushido X, where X is the number of attacking creatures", Fumiko the Lowblood):
+   * the creatures attacking, of every player, counted as the ability resolves (CR 107.3, 506.4).
    */
-  | { readonly kind: 'bushido'; readonly count: number }
+  | { readonly kind: 'bushido'; readonly count: number | 'attackingCreatures' }
   /**
    * CR 702.25a (Flanking): "Flanking" means "Whenever this creature becomes blocked by a creature without flanking, the blocking creature gets -1/-1 until end of turn."
    * Expanded by `derive` into one `becomesBlockedBy` trigger for each instance (CR 702.25b), which triggers once for each blocking creature without flanking.
