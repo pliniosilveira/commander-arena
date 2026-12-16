@@ -826,6 +826,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
       `At the beginning of your end step, choose target creature card in your graveyard. If that card's mana value is less than or equal to ${e}, return it to the battlefield.`,
   ),
   'amount.for-each-experience-counter': spell((e) => `Draw a card ${e}.`),
+  // Insatiable Hemophage: the times the creature has mutated.
+  'amount.times-mutated': permanent(
+    (e) =>
+      `At the beginning of your end step, choose target creature card in your graveyard. If that card's mana value is less than or equal to ${e}, return it to the battlefield.`,
+  ),
   // Mariposa Military Base (CR 122.1i): the rad counters a player has, as an amount.
   'amount.for-each-rad-counter': spell((e) => `Draw a card ${e}.`),
   'amount.rad-counters': spell(

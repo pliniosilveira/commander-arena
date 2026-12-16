@@ -39,6 +39,7 @@ import {
   type SelectContext,
 } from './select';
 import { objectOrLki } from './source-info';
+import { timesMutatedOf } from './times-mutated';
 import { objectOption, seatOption } from './vote-options';
 
 export { devotionBonusOf, devotionCostOf, devotionOf, devotionSymbols } from './devotion';
@@ -691,6 +692,10 @@ export function amountOf(
   if (amount.kind === 'timesSquadPaid') {
     const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
     return source === null ? 0 : (source.stack?.squads ?? source.squads ?? 0);
+  }
+  // CR 702.140c, 730.2: "the number of times this creature has mutated": the source's own components beyond the first, or what its last-known information says.
+  if (amount.kind === 'timesMutated') {
+    return timesMutatedOf(ctx.source === null ? null : objectOrLki(state, ctx.source));
   }
   // D-183: "the amount of mana spent to cast it": the spell that is the source (a `castSpell` trigger with `self`), as it is or as it last was.
   if (amount.kind === 'manaSpent') {

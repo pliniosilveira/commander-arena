@@ -459,6 +459,12 @@ export function lowerAmount(
       }
       return { ok: true, value: { kind: 'timesKicked' }, rule };
     }
+    case 'timesMutated': {
+      // CR 702.140c, 730.2: the merges of the permanent the ability is on; "~" is the source.
+      const blocked = needs('timesMutated');
+      if (blocked !== null) return blocked;
+      return { ok: true, value: { kind: 'timesMutated' }, rule };
+    }
     case 'manaSpent': {
       // "the amount of mana spent to cast it" (stage P39, D-184, CR 601.2h): the spell the ability belongs to, which the engine reads in "When you cast
       // this spell" only (the spell is the source there); "it" is that spell only when the ability is about the source itself.
@@ -2016,6 +2022,7 @@ export const AMOUNT_NEEDS = [
   'amount:colorsOf',
   'amount:countOf',
   'amount:timesKicked',
+  'amount:timesMutated',
   'amount:manaSpent',
   'amount:lifeLostThisWay',
   'amount:lifeLostThisTurn',

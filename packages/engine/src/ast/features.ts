@@ -2883,6 +2883,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'timesKicked',
     // CR 702.157a: "for each time its squad cost was paid".
     'timesSquadPaid',
+    // CR 702.140c, 730.2: "the number of times this creature has mutated".
+    'timesMutated',
     // D-183: "the amount of mana spent to cast it".
     'manaSpent',
     'times',
@@ -5002,6 +5004,8 @@ export const AMOUNT_KINDS = [
   'timesKicked',
   /** "For each time its squad cost was paid" (CR 702.157a): the engine's `timesSquadPaid`. */
   'timesSquadPaid',
+  /** "The number of times this creature has mutated" (CR 702.140c, 730.2): the engine's `timesMutated`. */
+  'timesMutated',
   /** "The amount of mana spent to cast it", "for each mana from an artifact source spent to cast it" (CR 601.2h, D-183): the engine's `manaSpent`. */
   'manaSpent',
   /** "The total life lost this way" (CR 702.101a, D-120): the engine's `lifeLostThisWay`. */

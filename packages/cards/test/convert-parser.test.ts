@@ -2624,6 +2624,7 @@ describe('unmatched abilities', () => {
       'amount.for-each-other-spell-cast',
       'amount.experience-counters',
       'amount.for-each-experience-counter',
+      'amount.times-mutated',
       'amount.damage-dealt-to-opponents-this-turn',
       'amount.for-each-rad-counter',
       'amount.rad-counters',
