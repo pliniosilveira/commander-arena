@@ -113,6 +113,19 @@ const DISCARDED_CARD: Parser<{ filter: IrFilter; batch: boolean }> = (ctx, pos) 
           : { notTypes: [kind.toLowerCase()], raw };
     return { ok: true, value: { filter, batch: true }, pos: many.pos };
   }
+  // "a noncreature, nonland card" (Surly Badgersaur): two kinds left out, "non" and the kind twice (CR 205.2).
+  const two = pattern(
+    new RegExp(`(an?) non(${CARD_KINDS}), non(${CARD_KINDS}) card${NOT_IN_WORD}`, 'iu'),
+  )(ctx, pos);
+  if (two.ok) {
+    const [whole, article, first, second] = two.value;
+    if (first.toLowerCase() === second.toLowerCase()) return fail(ctx, pos);
+    // The article agrees with the word after it: "a noncreature", never "an noncreature".
+    if ((article ?? '').toLowerCase() !== 'a') return fail(ctx, pos);
+    const raw = whole.slice(whole.indexOf(' ') + 1);
+    const filter: IrFilter = { notTypes: [first.toLowerCase(), second.toLowerCase()], raw };
+    return { ok: true, value: { filter, batch: false }, pos: two.pos };
+  }
   const r = pattern(new RegExp(`(an?) (?:(non)?(${CARD_KINDS}) )?card${NOT_IN_WORD}`, 'iu'))(
     ctx,
     pos,
@@ -151,6 +164,7 @@ export const TRIGGER_DISCARDED = defineRule<IrTrigger>({
     'you discard a land card',
     'you discard an artifact card',
     'you discard a nonland card',
+    'you discard a noncreature, nonland card',
     'a player discards an instant card',
     'you discard one or more cards',
     'you discard one or more nonland cards',
@@ -177,6 +191,9 @@ export const TRIGGER_DISCARDED = defineRule<IrTrigger>({
     'you discard an creature card',
     'you discard a artifact card',
     'you discard a nonlandcard',
+    'you discard a noncreature, noncreature card',
+    'you discard an noncreature, nonland card',
+    'you discard a noncreature, nonland, nonartifact card',
     'you discard your first card each turn',
     'you discarded a card',
     'an opponent discard a card',

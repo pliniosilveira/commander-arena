@@ -56,4 +56,20 @@ export const SYNTHETIC_CYCLES_CARD_LIST: readonly CardDefinition[] = [
       },
     ],
   }),
+  // "Whenever you discard a noncreature, nonland card, you gain 1 life." (a filter of two excluded card types, CR 205.2, 701.9a)
+  singleFace({
+    name: 'SYNTHETIC Discard Spell Tithe',
+    manaCost: ['1', 'B'],
+    types: ['enchantment'],
+    colors: ['B'],
+    colorIdentity: ['B'],
+    oracleText: 'Whenever you discard a noncreature, nonland card, you gain 1 life.',
+    abilities: [
+      {
+        kind: 'triggered',
+        trigger: { kind: 'discarded', who: 'you', filter: { notTypes: ['creature', 'land'] } },
+        effect: { kind: 'gainLife', player: YOU, amount: 1 },
+      },
+    ],
+  }),
 ];

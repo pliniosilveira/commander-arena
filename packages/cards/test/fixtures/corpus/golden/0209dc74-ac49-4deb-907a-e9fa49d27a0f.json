@@ -1,17 +1,8 @@
 {
   "name": "Surly Badgersaur",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 2,
-      "text": "Whenever you discard a noncreature, nonland card, ~ fights up to one target creature you don't control.",
-      "reason": "unrecognised",
-      "slot": "trigger",
-      "closestRule": "trigger.discarded"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "d4445ee1"
+  "ast": "d5b1e6ea"
 }

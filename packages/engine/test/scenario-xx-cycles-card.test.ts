@@ -101,3 +101,40 @@ describe('"Whenever you cycle a card"', () => {
     g.expect.life(0, 21);
   });
 });
+
+describe('"Whenever you discard a noncreature, nonland card" (CR 205.2, 701.9a)', () => {
+  const SPELL_TITHE = 'SYNTHETIC Discard Spell Tithe';
+
+  /** Eight cards in hand at the end step: cleanup makes seat 0 discard one, and the test discards `card`. */
+  function discardGame(card: string) {
+    return scenario()
+      .seat(0)
+      .life(20)
+      .library(...LIBRARY)
+      .hand('Plains', { count: 7 })
+      .hand(card)
+      .battlefield(SPELL_TITHE)
+      .seat(1)
+      .life(20)
+      .library(...LIBRARY)
+      .at('end', { active: 0, turn: 3 })
+      .build();
+  }
+
+  test('the card is valid', () => {
+    expect(validateCard(syntheticCard(SPELL_TITHE))).toEqual([]);
+  });
+
+  test.each([
+    ['Lightning Bolt', 21],
+    ['Forest', 20],
+    ['SYNTHETIC Vanilla 2/2', 20],
+  ])('discarding %s leaves life at %i', (card, life) => {
+    const g = discardGame(card);
+    g.passAll();
+    g.expect.pending('discard', 0);
+    g.act(0).chooseCards({ name: card, zone: 'hand' });
+    g.passAll();
+    g.expect.life(0, life);
+  });
+});

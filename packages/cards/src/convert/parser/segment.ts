@@ -370,6 +370,11 @@ function topLevelCommas(text: string, start: number, end: number): number[] {
       !(
         text.slice(i - 8, i).toLowerCase() === 'nontoken' && /^, non-/i.test(text.slice(i, i + 6))
       ) &&
+      // CR 205.2, 701.9a (Surly Badgersaur): "Whenever you discard a noncreature, nonland card, ...": the comma between the two kinds left out is not the end of the trigger condition.
+      !(
+        /discards? an? non[a-z]+$/iu.test(text.slice(Math.max(0, i - 40), i)) &&
+        /^, non[a-z]+ card(?!s)/iu.test(text.slice(i, i + 20))
+      ) &&
       // D-448 (CR 603.2c): "Whenever ~ attacks, blocks, or becomes the target of a spell, ...": a comma between the events of a list is not the end of the trigger condition.
       !insideEventList(text, i) &&
       !insideOpponentEventList(text, i) &&
