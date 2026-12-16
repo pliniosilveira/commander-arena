@@ -22,6 +22,7 @@ import type { PaymentPlan } from '../mana';
 import type { GameEvent } from '../state/events';
 import { getSeat, loseLifeBy, patchObject } from '../state/ops';
 import type { ActivationContext, GameObject, GameState } from '../state/types';
+import { abilitiesPayAsAnyColor } from './ability-any-color';
 import {
   exileCostCandidates,
   exileMatchValues,
@@ -722,17 +723,20 @@ export function planActivationMana(
   const only = costs.onlyChosenColor ? ({ onlyColor: obj?.chosen?.color ?? null } as const) : {};
   // Grell Philosopher (CR 609.4b): blue mana may pay any color of the cost.
   const blue = costs.blueAsAnyColor ? ({ blueAsAnyColor: true } as const) : {};
+  // Manascape Refractor (CR 609.4b): the permanent's own permission to spend mana as though it were mana of any color on its abilities.
+  const anyColor = abilitiesPayAsAnyColor(state, obj) ? ({ anyColor: true } as const) : {};
   return planFor(
     planningState(state, source, costs),
     seat,
     costs.mana,
     d === null
-      ? { ability: true, ...x, ...only, ...blue }
+      ? { ability: true, ...x, ...only, ...blue, ...anyColor }
       : {
           ability: true,
           ...x,
           ...only,
           ...blue,
+          ...anyColor,
           // Issue 115 (CR 105.2, 109.2): the colors of the source and whether it is a permanent, which "abilities of colorless Eldrazi" reads.
           source: {
             types: d.types,

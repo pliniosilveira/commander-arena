@@ -419,6 +419,35 @@ export function exiledWithCounterCardsOf(
 }
 
 /**
+ * Every permanent on the battlefield, whoever controls it, other than `source`, that the filter describes as it is now (its types, subtypes and colors after layers 4 and 5, CR 613.1d, as `viewOf` reads them: this file does not import `derive-view`),
+ * in battlefield order: "all lands on the battlefield" (Manascape Refractor, CR 613.1f).
+ */
+export function battlefieldPermanentsOf(
+  state: GameState,
+  source: GameObject,
+  from: ObjectFilter,
+  viewOf: (permanent: GameObject) => FilterSubject,
+): GameObject[] {
+  const out: GameObject[] = [];
+  for (const id of state.battlefield) {
+    const permanent = state.objects[id];
+    if (permanent === undefined || permanent.id === source.id) continue;
+    if (
+      matchesFilterWith(
+        state,
+        permanent,
+        () => viewOf(permanent),
+        { ...from, zone: 'battlefield' },
+        { controller: controllerOf(state, source), source: source.id },
+      )
+    ) {
+      out.push(permanent);
+    }
+  }
+  return out;
+}
+
+/**
  * Every card in the graveyard of the controller of `source` that the filter describes, read as printed (CR 404.1, 613.1f); Trazyn the Infinite. With `allGraveyards` the cards of every
  * seat's graveyard, in seat order (Necrotic Ooze).
  */

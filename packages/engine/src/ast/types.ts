@@ -14471,7 +14471,20 @@ export type StaticEffect =
        * counter of this kind on it and that `from` matches, not the cards exiled with the permanent. Not with `yourGraveyard`. Read each time the abilities of a permanent are looked at.
        */
       readonly withCounter?: string;
+      /**
+       * "~ has all activated abilities of all lands on the battlefield" (Manascape Refractor, CR 613.1f, 305.6, 113.6): the cards are the permanents on the battlefield (of every player)
+       * that `from` matches as they are now (their types after layer 4), other than the permanent itself; it has the activated and mana abilities each of them has after layer 6 (the
+       * intrinsic mana ability of a basic land type included), read each time its abilities are looked at, so a land that leaves the battlefield takes its abilities with it. Not
+       * with `yourGraveyard`, `allGraveyards` or `withCounter`. The abilities of a permanent that itself reads the battlefield this way are not copied again (no loop).
+       */
+      readonly onBattlefield?: true;
     }
+  /**
+   * "You may spend mana as though it were mana of any color to pay the activation costs of this artifact's abilities." (Manascape Refractor, CR 609.4b, 602.2b): while the permanent has the
+   * ability, mana of any color (not colorless) pays a colored symbol of the mana cost of any ability of the permanent, mana abilities too. Read where the cost of one of its
+   * abilities is paid (`rules/ability-any-color.ts`); it is the ability of the permanent itself, not of a group.
+   */
+  | { readonly kind: 'abilitiesPayAsAnyColor' }
   /**
    * "You have hexproof." (CR 702.11b, 113.6, D-149): the controller of the permanent with the ability can't be the target of spells or
    * abilities their opponents control, while the permanent has the ability (the same as hexproof of a permanent, for the player). A player's
