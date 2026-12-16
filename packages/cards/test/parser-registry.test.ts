@@ -1753,6 +1753,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.opponents-cant-cast-or-activate': asIs,
   'static.opponents-cant-cast-spells': asIs,
   'static.players-cant-cast-more-than-one-noncreature-spell': asIs,
+  'static.players-cant-cast-spells-of-the-chosen-type': asIs,
   'static.opponents-cant-cast-during-combat': asIs,
   'static.group-enters-untapped': asIs,
   'static.group-enters-tapped': asIs,

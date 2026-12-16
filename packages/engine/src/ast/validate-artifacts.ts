@@ -398,6 +398,14 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
         issue(out, `${path}.during`, 'opponentsCantCastSpells during must be "combat"');
       }
       return true;
+    case 'playersCantCastSpells':
+      // CR 101.2 (Archon of Valor's Reach): "Players can't cast spells of the chosen type": the filter describes the spell as it is on the stack.
+      if (s.spells === undefined || s.spells === null || typeof s.spells !== 'object') {
+        issue(out, `${path}.spells`, 'playersCantCastSpells needs a filter of the spells');
+      } else {
+        checkDescribing(s.spells, `${path}.spells`, out);
+      }
+      return true;
     case 'castLimitPerTurn': {
       // Deafening Silence (CR 101.2): "Each player can't cast more than one noncreature spell each turn".
       // Rule of Law: with neither list the limit is on every spell.

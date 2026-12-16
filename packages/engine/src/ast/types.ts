@@ -15103,6 +15103,16 @@ export type StaticEffect =
       readonly during?: 'combat';
     }
   /**
+   * "Players can't cast spells of the chosen type." (Archon of Valor's Reach, CR 101.2, 601.2, 604.1, 607.2d): while the permanent has the ability, no player at all, its controller
+   * included, can cast a spell that `spells` describes (the spell as it is on the stack, CR 601.2a; the filter names no zone and no controller), by any means. With `chosenCardType`
+   * the spell's card type is the one the permanent chose as it entered (`asEntersChoose` of `cardType`, CR 614.12a). Whether a spell can be cast is decided before its costs are
+   * paid (CR 601.2, 101.2), so no cost makes it castable. Read where the engine decides whether a card can be cast (`rules/cast-restrictions.ts`), with `opponentsCantCastSpells`.
+   */
+  | {
+      readonly kind: 'playersCantCastSpells';
+      readonly spells: ObjectFilter;
+    }
+  /**
    * "Each player can't cast more than one noncreature spell each turn." (Deafening Silence, CR 101.2, 601.2, 604.1): while the permanent has the ability, no player (each
    * counted on their own, whoever controls the permanent) can cast a spell of the kind described once they have cast `max` spells of that kind this turn. The kind is
    * `ofTypes` (a spell with one of these card types) and/or `notOfTypes` (a spell with none of them: "noncreature"), or neither ("Each player can't cast more than one spell each turn", Rule of Law: every spell); both read the card types the spell has as it is cast,
