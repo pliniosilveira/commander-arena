@@ -37,7 +37,12 @@ import { defineRule, family } from '../registry';
 import { QUOTED_GROUP_STATIC } from './granted-group-static';
 import { QUOTED_NO_MAX_HAND_SIZE } from './granted-no-max-hand-size';
 import { QUOTED_ABILITY } from './quoted';
-import { AND_RESTRICTION, type RestrictionSubject, restrictionEffects } from './restriction-words';
+import {
+  AND_RESTRICTION,
+  AND_THEY_RESTRICTION,
+  type RestrictionSubject,
+  restrictionEffects,
+} from './restriction-words';
 import { QUOTED_COST_INCREASE } from './skybonder';
 
 type Effects = readonly IrStaticEffect[];
@@ -399,7 +404,17 @@ export function predicate(mode: RestrictionSubject): Parser<Effects> {
     sequence(pattern(new RegExp(`(?: and |, and |, )${has}`, 'i')), HAS_WHAT),
     ([, what]) => what,
   );
-  const andRestriction = map(sequence(pattern(AND_RESTRICTION), restriction), ([, what]) => what);
+  const andRestriction = map(
+    sequence(
+      pattern(
+        plural
+          ? new RegExp(`${AND_RESTRICTION.source}|${AND_THEY_RESTRICTION.source}`, 'i')
+          : AND_RESTRICTION,
+      ),
+      restriction,
+    ),
+    ([, what]) => what,
+  );
   // "... and are Juggernauts in addition to their other creature types" (stage P31), "..., and is an Angel in addition to its other
   // types" (stage P33): said of a group (plural) or of the permanent an Aura or Equipment is attached to.
   // Hero of Bretagard (CR 205.1b, 613.1d): "As long as ~ has five or more counters on it, it has flying and is an Angel in addition to its other types": `~` itself, once a
@@ -767,6 +782,8 @@ export const STATIC_PERMANENTS = defineRule<IrStatic>({
     "Creatures you control with power or toughness 1 or less can't be blocked.",
     // Rite of the Raging Storm (CR 508.1a, 201.2): the creatures with a name.
     "Creatures named Lightning Rager can't attack you or planeswalkers you control.",
+    // Exquisite Invention deck (Varchild, Betrayer of Kjeldor, CR 508.1a, 509.1a): two restrictions of a group, the second said with "they".
+    "Survivors your opponents control can't block, and they can't attack you or planeswalkers you control.",
     // Ruxa, Patient Professor (CR 113.12, 613.8): the creatures with no rules text at all.
     'Creatures you control with no abilities get +1/+1.',
     // Tricky Terrain deck (Dryad of the Ilysian Grove, CR 205.3i, 305.6, 613.1d): every basic land type added to a group of lands.
