@@ -842,6 +842,25 @@ describe('costs and restrictions (CR 118.3, 601.2f, 602.5b)', () => {
     });
   });
 
+  test('a returning cost with no symbol before it is the whole cost of an activated ability (CR 118.3)', () => {
+    expect(
+      abilities(
+        "Return a land you control to its owner's hand: Untap ~. It gains hexproof until end of turn.",
+        'creature',
+      )[0],
+    ).toMatchObject({
+      kind: 'activated',
+      cost: [{ kind: 'returnToHand', what: { types: ['land'], controller: 'you' } }],
+    });
+    expect(
+      abilities("Return two Islands you control to their owner's hand: Draw a card.", 'creature')[0],
+    ).toMatchObject({
+      cost: [
+        { kind: 'returnToHand', what: { subtypes: ['Island'], controller: 'you' }, count: 2 },
+      ],
+    });
+  });
+
   test('"Activate only once each turn." and "costs {2} less to activate for each creature you control"', () => {
     expect(
       abilities('{1}: Draw a card. Activate only once each turn.', 'artifact')[0],
