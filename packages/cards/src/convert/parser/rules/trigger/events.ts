@@ -384,6 +384,7 @@ export const TRIGGER_COMBAT_DAMAGE = defineRule<IrTrigger>({
     'a creature deals combat damage to one of your opponents',
     '~ deals combat damage to a creature',
     '~ deals combat damage to a player or planeswalker',
+    '~ deals combat damage to a player or battle',
     '~ deals combat damage to a player who controls more lands than you',
     'a creature you control deals combat damage to an opponent who controls more creatures than you',
     'a creature you control deals combat damage to a player or planeswalker',
@@ -402,6 +403,8 @@ export const TRIGGER_COMBAT_DAMAGE = defineRule<IrTrigger>({
     '~ deals damage to a player',
     '~ deals combat damage to a player or a planeswalker',
     '~ deals combat damage to a player or planeswalkers',
+    '~ deals combat damage to a player or battles',
+    '~ deals combat damage to a player or a battle',
     '~ deals combat damage to an opponent or planeswalker',
     '~ deals combat damage to a creature or planeswalker',
     '~ deals combat damage to you and',
@@ -436,6 +439,8 @@ export const TRIGGER_COMBAT_DAMAGE = defineRule<IrTrigger>({
       choice(
         // D-373: "to a player or planeswalker" before "to a player", of which it is an extension.
         damagedWords('playerOrPlaneswalker', ' to a player or planeswalker'),
+        // Furnace Reins (CR 120.2a, 506.3): a battle is damaged by an attacker like a planeswalker.
+        damagedWords('playerOrBattle', ' to a player or battle'),
         damagedWords('player', ' to a player'),
         damagedWords('opponent', ' to an opponent'),
         // Issue 101 (Gix, Yawgmoth Praetor): "one of your opponents" is an opponent of the controller.

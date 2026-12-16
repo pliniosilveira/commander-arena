@@ -96,7 +96,7 @@ export function triggerHasPlayer(t: Trigger): boolean {
       return t.to !== 'opponents' && t.to !== 'players';
     case 'dealsCombatDamage':
       // D-373: a planeswalker that is damaged is not a player, so "that player" would have no meaning.
-      return t.to !== 'creature' && t.to !== 'playerOrPlaneswalker';
+      return t.to !== 'creature' && t.to !== 'playerOrPlaneswalker' && t.to !== 'playerOrBattle';
     default:
       return false;
   }
