@@ -1213,6 +1213,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'alone',
     // CR 509.3b (Brimaz): "blocks a creature", a feature of the `blocks` trigger.
     'blocksCreature',
+    'blockedFilter',
     'attacksAt',
     'entersUntapped',
     'leavesToAnyOf',
@@ -3783,6 +3784,7 @@ export const TRIGGER_FEATURES = [
   'interveningIf',
   'alone',
   'blocksCreature',
+  'blockedFilter',
   'attacksAt',
   'entersUntapped',
   'leavesToAnyOf',
@@ -6028,6 +6030,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   interveningIf: true,
   alone: true,
   blocksCreature: true,
+  blockedFilter: true,
   attacksAt: true,
   entersUntapped: true,
   leavesToAnyOf: true,

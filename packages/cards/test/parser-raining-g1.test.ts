@@ -59,6 +59,13 @@ describe('Brimaz, King of Oreskos: tokens that join the combat (CR 508.4, 506.3e
     expect(ability).not.toMatchObject({ trigger: { blocksCreature: true } });
   });
 
+  test('"blocks a creature with flying": the token blocks the creature blocked', () => {
+    readAll(
+      "Whenever ~ blocks a creature with flying, create a 1/1 white Cat Soldier creature token that's blocking that creature.",
+      'creature',
+    );
+  });
+
   test('"blocks a creature" with another effect', () => {
     readAll('Whenever ~ blocks a creature, draw a card.', 'creature');
   });
@@ -76,9 +83,6 @@ describe('Brimaz, King of Oreskos: tokens that join the combat (CR 508.4, 506.3e
     );
     NOT_READ(
       "At the beginning of combat on your turn, create a 1/1 white Cat Soldier creature token with vigilance that's attacking.",
-    );
-    NOT_READ(
-      "Whenever ~ blocks a creature with flying, create a 1/1 white Cat Soldier creature token that's blocking that creature.",
     );
     NOT_READ(
       "Whenever ~ blocks a creature, create a 1/1 white Cat Soldier creature token that's blocking it.",

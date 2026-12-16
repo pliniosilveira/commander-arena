@@ -596,6 +596,7 @@ describe('supported feature gate', () => {
       'interveningIf',
       'alone',
       'blocksCreature',
+      'blockedFilter',
       'attacksAt',
       // D-135: "enters untapped" and "dies or is put into exile".
       'entersUntapped',
