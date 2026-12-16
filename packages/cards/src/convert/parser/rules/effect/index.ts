@@ -406,6 +406,7 @@ import { PRISMARI_G1_EFFECT_RULES } from './prismari-g1';
 import { PRISMARI_G2_EFFECT_RULES } from './prismari-g2';
 import { PRISMARI_G3_EFFECT_RULES } from './prismari-g3';
 import { PRODUCED_TYPE_MANA_EFFECT_RULES } from './produced-type-mana';
+import { PROTECTION_FROM_PLAYER_EFFECT_RULES } from './protection-from-player';
 import { PUMP_RULES } from './pump';
 import { PUMP_TARGETS_EFFECT_RULES } from './pump-targets';
 import { PUMP_THOSE_EFFECT_RULES } from './pump-those';
@@ -2099,6 +2100,7 @@ export const EFFECT_RULES = [
   ...FLAMESHAPE_EFFECT_RULES,
   // Stalking Leonin: "secretly choose an opponent" and "exile target creature that's attacking you if it's controlled by the chosen player" start like the plain choose and exile rules, and are tried first.
   ...SECRET_PLAYER_EFFECT_RULES,
+  ...PROTECTION_FROM_PLAYER_EFFECT_RULES,
   // Finale of Promise (issue 121): the four sentences of its one instruction start like a plain "you may cast", and are tried first.
   ...QUICK_DRAW_FIRST_EFFECT_RULES,
   // Take the Bait: "untap all attacking creatures and goad them" starts like the plain untap rule, and is tried first.

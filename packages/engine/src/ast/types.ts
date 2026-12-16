@@ -7486,6 +7486,20 @@ export type Effect =
       readonly duration: 'untilEndOfTurn';
     }
   /**
+   * "Until your next turn, you and planeswalkers you control gain protection from that player." (Eon Frolicker, CR 702.16k, 702.16b, 702.16c, 702.16e, 611.2a, 611.2c, 500.1): the players
+   * `player` names, and the permanents `objects` names (fixed as the effect resolves, CR 611.2c; none when it is left out), have protection from each player `from` names: spells and
+   * abilities that player controls can't target them, Auras that player controls can't enchant them, and damage from objects that player controls (or owns, when nobody controls them) is
+   * prevented, for `duration`. `untilYourNextTurn` ends as the next turn of the controller begins, the turn it resolves in not counted (an extra turn of another player in between is part of it).
+   * Nothing happens for a `from` that names nobody (the player has left the game). Unlike `grantPlayerProtectionFromChosenPlayer` the player is read from a selector (a target, "that player").
+   */
+  | {
+      readonly kind: 'grantProtectionFromPlayer';
+      readonly player: PlayerSelector;
+      readonly objects?: ObjectSelector;
+      readonly from: PlayerSelector;
+      readonly duration: 'untilEndOfTurn' | 'untilYourNextTurn';
+    }
+  /**
    * "You gain protection from the color of your choice until end of turn" (Seht's Tiger, CR 702.16, 702.16b, 702.16e, 608.2d): the players `player` names have protection from the color
    * a `chooseColor` before it in the same resolution chose (a `chooseOption` decision of purpose `resolvingColor`): spells and abilities from a source of that color can't target
    * them and damage from such a source is prevented. Nothing happens when no color was chosen. `duration` is `untilEndOfTurn`.
