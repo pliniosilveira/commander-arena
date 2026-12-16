@@ -306,8 +306,8 @@ export interface IrNoun extends IrNode {
    */
   readonly perOpponent?: true;
   /**
-   * "choose any target, then choose another target for each time ~ was kicked" (Comet Storm, CR 702.33c, 601.2b-c): a target noun of any target whose number is one plus the times the
-   * spell was kicked. The engine's `TargetSpec.countKicks`; only a spell's own text reads it.
+   * "choose any target, then choose another target for each time ~ was kicked" (Comet Storm, CR 702.33c, 601.2b-c): a target noun of any target (or, Strength of the Tajuru, of plain
+   * creatures) whose number is one plus the times the spell was kicked. The engine's `TargetSpec.countKicks`; only a spell's own text reads it.
    */
   readonly countKicks?: true;
   /**

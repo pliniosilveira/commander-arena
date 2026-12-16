@@ -1224,6 +1224,13 @@ const DEALS_DAMAGE_TO_EACH_OF_THOSE = /^~ deals (?:x|\d+) damage to each of thos
 const CHOOSE_TARGET_PER_KICK =
   /^choose any target, then choose another target for each time ~ was kicked\.$/i;
 const DEALS_DAMAGE_TO_EACH_OF_THEM = /^~ deals (?:x|\d+) damage to each of them\.$/i;
+/**
+ * "Choose target creature, then choose another target creature for each time ~ was kicked. Put X +1/+1 counters on each of them." (Strength of the Tajuru, CR 702.33c, 601.2b-c, 122.6):
+ * the counters go on the creatures the first sentence declares (`effect.choose-kick-creature-targets-put-counters`).
+ */
+const CHOOSE_CREATURE_PER_KICK =
+  /^choose target creature, then choose another target creature for each time ~ was kicked\.$/i;
+const PUT_COUNTERS_ON_EACH_OF_THEM = /^put (?:x|a|an|\w+) [^.,]* counters? on each of them\.$/i;
 const THEN_IF_CHOSEN_STILL_SEARCH =
   /^then if one or more of the chosen permanents are still on the battlefield, you search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle\.$/i;
 
@@ -2831,6 +2838,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, FOR_EACH_OPPONENT_CHOOSE_TARGET) && said(b, DEALS_DAMAGE_TO_EACH_OF_THOSE)) ||
         // Comet Storm (CR 702.33c, 601.2b-c): "Choose any target, then choose another target for each time ~ was kicked. ~ deals X damage to each of them."
         (said(a, CHOOSE_TARGET_PER_KICK) && said(b, DEALS_DAMAGE_TO_EACH_OF_THEM)) ||
+        // Strength of the Tajuru (CR 702.33c, 601.2b-c, 122.6): "Choose target creature, then choose another target creature for each time ~ was kicked. Put X +1/+1 counters on each of them."
+        (said(a, CHOOSE_CREATURE_PER_KICK) && said(b, PUT_COUNTERS_ON_EACH_OF_THEM)) ||
         (said(a, CREATE_AURA_TOKEN) && said(b, TOKEN_HAS_ENCHANT)) ||
         (said(a, LOOK_AT_TOP_CARD) && said(b, IF_ITS_CARD_MAY_TAKE)) ||
         (said(a, LOOK_AT_TOP_CARD) && said(b, YOU_MAY_EXILE_IT_FACE_DOWN)) ||
