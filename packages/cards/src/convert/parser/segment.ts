@@ -158,6 +158,9 @@ const COST_WORDS =
   /^(?:sacrifice|discard|pay|remove|exile|tap|reveal this card from your hand|reveal the player you chose)\b/i;
 /** "Put a -1/-1 counter on ~: Untap ~." (Devoted Druid, CR 118.3, 122.1): counters put on the permanent are a cost with no symbol before it. */
 const COST_PUT_COUNTERS_WORDS = /^put (?:an? |\w+ )[^:,]* counters? on ~$/i;
+/** "Return a land you control to its owner's hand: ..." (Trench Behemoth, CR 118.3): returning permanents you control as the whole cost, with no symbol before it (`cost.return-to-hand`). */
+const COST_RETURN_WORDS =
+  /^return (?:~|(?:an?|\w+) [^:,.]*? you control) to (?:its owner['\u2019]s hand|their (?:owner['\u2019]s hand|owners['\u2019] hands))$/iu;
 /** "Roll a d8: ..." (CR 602.2b, 706.1): a die rolled as the cost of an activated ability, with no symbol before it (`cost.roll-die`). */
 const COST_ROLL_DIE_WORDS = /^roll a d\d+$/i;
 /**
@@ -3712,6 +3715,7 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
       costText.includes('{') ||
       COST_WORDS.test(costText) ||
       COST_PUT_COUNTERS_WORDS.test(costText) ||
+      COST_RETURN_WORDS.test(costText) ||
       COST_ROLL_DIE_WORDS.test(costText)
     ) {
       return activatedSkeleton(text, colon, base);
