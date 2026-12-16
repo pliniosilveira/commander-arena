@@ -1570,6 +1570,15 @@
   border-radius: var(--radius);
   background: var(--bg-raised);
 }
+.dec-versus-cards {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+}
+.dec-versus-cards > .dec-versus-card {
+  flex: 1 1 0;
+  min-width: 0;
+}
 .dec-versus-card {
   width: 100%;
   aspect-ratio: 5 / 7;
