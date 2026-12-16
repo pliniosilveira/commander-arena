@@ -540,6 +540,23 @@ export function runInstruction(
         : instruction.anyNumber === true
           ? candidates.length
           : Math.min(instruction.count, candidates.length);
+    // CR 608.2d (Kathril, Aspect Warper): a player who must choose `count` permanents and has no more than that many to choose from has no choice to make: with `automatic` the engine
+    // chooses them and says so (as for a sacrifice), so that a creature chosen once for each of eleven keywords is not eleven questions with one answer.
+    if (instruction.automatic === true && candidates.length <= instruction.count) {
+      return {
+        ...done(state, [
+          {
+            kind: 'permanentsChosen',
+            seat: instruction.seat ?? res.controller,
+            source: res.object,
+            objects: candidates,
+            purpose: 'effect',
+            automatic: true,
+          },
+        ]),
+        front: [{ ...instruction, chosen: candidates }],
+      };
+    }
     return {
       state,
       events: [],
@@ -1607,6 +1624,7 @@ function runEffect(
             filter,
             count: effect.count,
             ...(effect.exactly === true ? { exactly: true as const } : {}),
+            ...(effect.automatic === true ? { automatic: true as const } : {}),
             ...(chooser === undefined ? {} : { seat: chooser }),
             ...(effect.anyNumber === true ? { anyNumber: true as const } : {}),
             ...(effect.differentNames === true ? { differentNames: true as const } : {}),

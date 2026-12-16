@@ -3387,6 +3387,10 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
     const other = new Set(thisWayProduced(e.else));
     return thisWayProduced(e.effect).filter((k) => other.has(k));
   }
+  // Kathril, Aspect Warper (CR 122.6, 608.2c): "for each counter put on a creature this way" after instructions that each put a counter only if their condition holds: a count of the counters
+  // really put is 0 when none did (`thisWayCount` reads an absent count as 0), so it is readable whether or not the conditional runs.
+  if (e?.kind === 'conditional')
+    return thisWayProduced(e.effect).filter((k) => k === 'countersPut');
   if (e?.kind === 'sacrifice') return ['sacrificed', 'sacrificedOwn', 'landCardsToGraveyard'];
   if (e?.kind === 'destroy')
     return [
@@ -9395,6 +9399,32 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.count`, 'chooseObjects count must be positive');
       if (e.exactly !== undefined && e.exactly !== true)
         issue(out, `${path}.exactly`, 'exactly must be true when present');
+      // CR 608.2d (Kathril, Aspect Warper): the engine makes a choice that has no alternative; a plain "choose exactly this many".
+      if (e.automatic !== undefined) {
+        if (
+          e.automatic !== true ||
+          e.exactly !== true ||
+          e.chooser !== undefined ||
+          e.perVote !== undefined ||
+          e.perChoice !== undefined ||
+          e.perPlayer !== undefined ||
+          e.perOpponent !== undefined ||
+          e.anyNumber !== undefined ||
+          e.differentNames !== undefined ||
+          e.differentPowers !== undefined ||
+          e.fromMoved !== undefined ||
+          e.fromChosen !== undefined ||
+          e.fromTarget !== undefined ||
+          e.damageSource !== undefined ||
+          e.atRandom !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.automatic`,
+            'automatic is true, with exactly and no chooser, perVote, perChoice, perPlayer, perOpponent, anyNumber, differentNames, differentPowers, fromMoved, fromChosen, fromTarget, damageSource or atRandom',
+          );
+        }
+      }
       // Ripples of Potential: any number of the permanents the effect before it produced.
       if (e.anyNumber !== undefined && (e.anyNumber !== true || e.exactly === true)) {
         issue(out, `${path}.anyNumber`, 'anyNumber must be true, and is not with exactly');

@@ -62,6 +62,24 @@ export function sameIsTrueFor(first: string): Parser<string[]> {
   };
 }
 
+/**
+ * The sentence "Repeat this process for A, B, and C." as it follows the sentence about the first keyword (Kathril, Aspect Warper): the same list as `sameIsTrueFor`, with the other opening.
+ * The words of the sentence only, none of them `first`, ending before the period (or at the end of the text).
+ */
+export function repeatProcessFor(first: string): Parser<string[]> {
+  const sentence = pattern(/\.\s+repeat this process for /iu);
+  return (ctx, pos) => {
+    const lead = sentence(ctx, pos);
+    if (!lead.ok) return lead;
+    const list = FAMILY_WORDS(ctx, lead.pos);
+    if (!list.ok) return list;
+    if (list.value.includes(first)) return fail(ctx, list.pos);
+    // The text of an effect may end here, without the period that closed the sentence.
+    const ends = pattern(/(?=\.|$)/u)(ctx, list.pos);
+    return ends.ok ? list : fail(ctx, list.pos);
+  };
+}
+
 /** The keyword kinds of `names` (family words), in order. */
 export function kindsOfFamilies(names: readonly string[]): Keyword['kind'][] | null {
   const kinds: Keyword['kind'][] = [];
