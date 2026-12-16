@@ -2526,6 +2526,7 @@ describe('unmatched abilities', () => {
       'noun.each-creature-that-is-subtype-or-subtype',
       'noun.each-creature-you-control-but-dont-own',
       'noun.each-type-union',
+      'noun.type-union-plural',
       'noun.each-planeswalker-type',
       'noun.each-other-attacking-opponent',
       'noun.attacking-chosen-player',
