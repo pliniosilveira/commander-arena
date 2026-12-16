@@ -2932,6 +2932,8 @@ export type IrStaticEffect =
   | { readonly kind: 'cantAttackYou'; readonly playersOnly?: true }
   // Fealty to the Realm (CR 613.1b, 725.1): "The monarch controls enchanted creature.": the engine's `controlAttached` by the monarch.
   | { readonly kind: 'controlByMonarch' }
+  // Control Magic (CR 613.1b, 303.4e): "You control enchanted creature.": the engine's `controlAttached` by the controller of the Aura.
+  | { readonly kind: 'controlByYou' }
   | { readonly kind: 'noMaxHandSize' }
   /** "Your maximum hand size is twenty." (Twenty-Toed Toad, CR 402.2, 613.11): the engine's `maximumHandSize` of the controller. */
   | { readonly kind: 'maxHandSize'; readonly size: number }

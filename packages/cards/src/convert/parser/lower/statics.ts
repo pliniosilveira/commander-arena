@@ -845,6 +845,17 @@ function effectOf(
       if (!plain) return failure(at);
       return ok({ kind: 'controlAttached', by: 'monarch' });
     }
+    case 'controlByYou': {
+      // CR 613.1b, 303.4e (Control Magic): "You control enchanted creature.": only the permanent an Aura is attached to, said by its type or none, with no other modifier.
+      const plain =
+        subject.kind === 'attached' &&
+        Object.keys(subject).every((k) => k === 'kind' || k === 'types') &&
+        (subject.types === undefined ||
+          (subject.types.length === 1 &&
+            ['creature', 'land', 'artifact'].includes(subject.types[0] ?? '')));
+      if (!plain) return failure(at);
+      return ok({ kind: 'controlAttached', by: 'controller' });
+    }
     case 'restriction': {
       // CR 113.6g: "can't be countered" is the spell's own ability, so its subject is `~`; `~` says
       // nothing else but restrictions (the grammar reads only those of it).
@@ -938,6 +949,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'cantRemoveCounters':
       return ['static:cantRemoveCounters'];
     case 'controlByMonarch':
+    case 'controlByYou':
       return ['static:controlAttached'];
     case 'grantAbility':
       return ['static:grantAbility'];

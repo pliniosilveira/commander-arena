@@ -14258,8 +14258,10 @@ export type StaticEffect =
    * (`rules/control.ts`, `controllerOf`) with the timestamp of the permanent with the ability, which an Aura gets as it becomes attached (CR 613.7e) and a new monarch does not change.
    * While there is no monarch it does nothing (the permanent stays with the controller the other layer 2 effects leave it). It ends when the permanent with the ability leaves the
    * battlefield, stops being attached or loses its abilities (CR 611.3a, 613.1f).
+   * `by: 'controller'` ("You control enchanted creature.", Control Magic, CR 613.1b, 303.4e): the controller of the permanent with the ability controls the permanent it is attached
+   * to, the same way, as the controller of the permanent with the ability is as the other effects of layer 2 leave it (this ability of another such permanent is not read for it).
    */
-  | { readonly kind: 'controlAttached'; readonly by: 'monarch' }
+  | { readonly kind: 'controlAttached'; readonly by: 'monarch' | 'controller' }
   /**
    * "Rhonas can't attack or block unless you control another creature with power 4 or greater" (D-145, CR 508.1a, 509.1a, 113.6): the
    * permanent has the restrictions `restrictions` (`cantAttack`, `cantBlock`) except while `unless` holds. `unless` is a full condition, read

@@ -1,5 +1,5 @@
 /**
- * Static control effects (CR 613.1b, 611.3a, D-189): "The monarch controls enchanted creature." (Fealty to the Realm). The ability is a layer 2 control effect of the
+ * Static control effects (CR 613.1b, 611.3a, D-189): "The monarch controls enchanted creature." (Fealty to the Realm) and "You control enchanted creature." (Control Magic). The ability is a layer 2 control effect of the
  * permanent that has it, applied to the permanent it is attached to with the timestamp of the permanent with the ability (CR 613.7a: an Aura gets a new one as it is
  * attached, CR 613.7e; a new monarch gives it none). `controllerOf` (`control.ts`) reads the sources found here among the continuous effects of the same layer, in timestamp
  * order, and the monarch as it is when it is read. The scan reads the printed abilities of the permanents that are attached to something (no `derive`: `derive` needs the
@@ -10,9 +10,12 @@ import type { GameState } from '../state/types';
 import { copiableValues } from './copiable';
 import { hasLostAbilitiesBase } from './lost-abilities-core';
 
-/** One static control effect on a permanent: who controls it (the monarch) and when the effect began. */
+/**
+ * One static control effect on a permanent: who controls it (the monarch, or the controller of the permanent `source` that has the ability) and when the effect began.
+ */
 export interface StaticControl {
-  readonly by: 'monarch';
+  readonly by: 'monarch' | 'controller';
+  readonly source: ObjectId;
   readonly timestamp: number;
 }
 
@@ -40,7 +43,7 @@ function scan(state: GameState): Found {
     for (const a of copiableValues(state, source).abilities) {
       if (a.kind !== 'static' || a.static.kind !== 'controlAttached') continue;
       const list = found.get(host.id) ?? [];
-      list.push({ by: a.static.by, timestamp: source.timestamp });
+      list.push({ by: a.static.by, source: source.id, timestamp: source.timestamp });
       found.set(host.id, list);
     }
   }
