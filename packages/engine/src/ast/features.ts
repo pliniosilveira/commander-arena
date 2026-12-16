@@ -230,6 +230,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'copyPtAmounts',
     // Harper Recruiter (CR 701.20, 608.2d): "You may reveal a Cleric card, a Rogue card, ... and/or a Wizard card from among them" (`lookAtTop` `take.kinds`).
     'lookTakeKinds',
+    // Selective Adaptation (CR 608.2d, 701.20a): "Choose from among them a card with flying, ... Put one of the chosen cards onto the battlefield, the other chosen cards into your hand" (`lookAtTop` `take.otherChosenToHand`).
+    'lookTakeChosenSplit',
     // Gonti, Lord of Luxury (CR 401.2, 406.3): "Look at the top four cards of target opponent's library, exile one of them face down, then put the rest on the bottom of that library in a random order" (`lookAtTop.from`).
     'lookTakeFromPlayer',
     // Orcish Spy (CR 401.2, 701.20e): "Look at the top three cards of target player's library" (`lookAtTop` with `take.max` 0).
@@ -455,6 +457,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'reflexiveMoved',
     // Espers to Magicite: "Exile each opponent's graveyard. When you do, ..." (a `reflexive` effect with `ifMoved`).
     'reflexiveIfMoved',
+    // Yannik, Scavenging Sentinel (CR 603.12, 608.2h): "When you do, distribute X +1/+1 counters ..., where X is the exiled creature's power" (a `reflexive` effect with `carriesMovedFrom`).
+    'reflexiveMovedFrom',
     // Explosion of Riches (CR 603.12): "Whenever a card is drawn this way, ..." (a `reflexive` effect with `perThisWay`: an ability for each card counted).
     'reflexivePerThisWay',
     'attachedToMoved',
@@ -686,6 +690,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'eachPlayerRollsBarHighest',
     // Berserker's Frenzy (CR 509.1): "You choose which creatures block this turn and how those creatures block."
     'controlBlocks',
+    // Master Warcraft (CR 508.1): "You choose which creatures attack this turn."
+    'controlAttacks',
     // CR 705.2: "flip a coin" (`coinFlip`, one for each call under a `chooseOne`) and "whenever you win a coin flip" (`winsCoinFlip`).
     'coinFlip',
     // "... unless you pay {3} and repeat this process" (Crooked Scales, CR 118.12a).
@@ -1337,6 +1343,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'deckLimit',
     'chooseBackground',
     'partnerCharacterSelect',
+    'partnerFriendsForever',
+    'doctorsCompanion',
     // CR 702.139a: Companion functions outside the game: a deck-construction line with no effect in a game.
     'companion',
     // D-200: "~ can be your commander".
@@ -2081,6 +2089,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseObjectsAtRandom',
     // CR 608.2d (Change of Plans): `chooseObjects.fromTarget`, "any number of them" among the targets of the spell.
     'chooseObjectsFromTarget',
+    // CR 608.2d (Kathril, Aspect Warper): `chooseObjects.automatic`, a choice with no more candidates than the number to choose is made by the engine.
+    'chooseObjectsAutomatic',
     // CR 701.38a, 701.38b (Vault 11: Voter's Dilemma): `voteFor.upToOne`, "each player secretly votes for up to one creature".
     'voteUpToOne',
     // Mysterious Stranger (CR 707.12, 608.2d): "choose one of them at random and copy it".
@@ -2719,6 +2729,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'grantActivatedAbilitiesOfTopCard',
     // Issue 102 (Steward of the Harvest): "Creatures you control have all activated abilities of all land cards exiled with ~".
     'grantActivatedAbilitiesOfLinkedExile',
+    // Cairn Wanderer, Soulflayer: "As long as a creature card with flying is in a graveyard, this creature has flying. The same is true for ..." (CR 613.1f, 702.66a).
+    'grantKeywordsOfCards',
     // Manascape Refractor: "You may spend mana as though it were mana of any color to pay the activation costs of ~'s abilities."
     'abilitiesPayAsAnyColor',
     'castAsThoughFlash',
@@ -2823,6 +2835,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'opponentsCantCastOnYourTurn',
     // D-282: "Your opponents can't cast spells with mana value 3 or less."
     'opponentsCantCastSpells',
+    // CR 101.2, 607.2d (Archon of Valor's Reach): "Players can't cast spells of the chosen type."
+    'playersCantCastSpells',
     // CR 101.2: "Each player can't cast more than one noncreature spell each turn."
     'castLimitPerTurn',
     // D-185: "Creature spells you control can't be countered."
@@ -3473,7 +3487,7 @@ export const ABILITY_FEATURES = [
   'chooseTotalManaValueAtMost',
   /** "Return any number of other creature cards with total power X or less from your graveyard to the battlefield, where X is this creature's power" (Moorland Rescuer, CR 208.1, 608.2d, 608.2h): the engine's `ChooseSelector.totalPowerAtMost` of a `moveToZone` of cards chosen from the graveyard. */
   'chooseTotalPowerAtMost',
-  /** "You may exile any number of non-Angel creatures you control until this creature leaves the battlefield" (Glorious Protector, CR 610.3, 608.2d): the engine's `moveToZone` into exile with `untilSourceLeaves` of an `anyNumber` choice among the controller's permanents. */
+  /** "You may exile any number of non-Angel creatures you control until this creature leaves the battlefield" (Glorious Protector, CR 610.3, 608.2d) and "exile another creature you control until ~ leaves the battlefield" (Yannik, Scavenging Sentinel): the engine's `moveToZone` into exile with `untilSourceLeaves` of a choice among the controller's permanents. */
   'chooseExileUntilLeaves',
   /** "For each opponent, choose a creature that player controls. Create a token that's a copy of one of those creatures" (Benthic Anomaly, issue 115, CR 101.4, 608.2d): the engine's `chooseObjects` with `perOpponent`, then with `fromChosen`. */
   'choosePerOpponent',
@@ -3481,6 +3495,8 @@ export const ABILITY_FEATURES = [
   'copyPtAmounts',
   /** "You may reveal a Cleric card, a Rogue card, a Warrior card, and/or a Wizard card from among them and put those cards into your hand" (Harper Recruiter, CR 608.2d): the engine's `lookAtTop` with `take.kinds`. */
   'lookTakeKinds',
+  /** "Choose from among them a card with flying, a card with first strike, and so on ... Put one of the chosen cards onto the battlefield, the other chosen cards into your hand, and the rest into your graveyard" (Selective Adaptation, CR 608.2d, 701.20a): the engine's `lookAtTop` with `take.kinds` and `take.otherChosenToHand`. */
+  'lookTakeChosenSplit',
   /** "Look at the top four cards of target opponent's library, exile one of them face down, then put the rest on the bottom of that library in a random order" (Gonti, CR 401.2, 406.3): the engine's `lookAtTop` with `from`. */
   'lookTakeFromPlayer',
   /** "Look at the top three cards of target player's library" (Orcish Spy, CR 401.2, 701.20e): the engine's `lookAtTop` with nothing taken (`take.max` 0, `rest` `top`). */
@@ -3707,6 +3723,8 @@ export const ABILITY_FEATURES = [
   'reflexiveMoved',
   /** "Exile each opponent's graveyard. When you do, ..." (CR 603.12, 400.7j, Espers to Magicite): a `reflexive` effect with `ifMoved` and `carriesMoved` after an effect that moves objects. */
   'reflexiveIfMoved',
+  /** "Exile another creature you control until ~ leaves the battlefield. When you do, distribute X +1/+1 counters among any number of target creatures, where X is the exiled creature's power" (CR 603.12, 608.2h, 113.7a, Yannik, Scavenging Sentinel): a `reflexive` effect with `carriesMovedFrom` after an effect that moves objects, whose division may be of `powerOf` `movedFrom`. */
+  'reflexiveMovedFrom',
   /** "Whenever a card is drawn this way, ..." (CR 603.12, Explosion of Riches): a `reflexive` effect with `perThisWay`, one ability for each card the effect before it counted. */
   'reflexivePerThisWay',
   /** "Return target Aura or Equipment card from your graveyard to the battlefield attached to that token" (CR 303.4f, 303.4g, issue 89): a `moveToZone` with `attachTo` `moved`. */
@@ -4126,6 +4144,8 @@ export const SELECTOR_KINDS = [
   'chooseLandType',
   /** "That player chooses an attacking creature" (CR 608.2d, Mirkwood Trapper): the engine's `chooseObjects.chooser`. */
   'chooseObjectsChooser',
+  /** "Put a flying counter on any creature you control" for each of several keywords (CR 608.2d, Kathril, Aspect Warper): the engine's `chooseObjects.automatic`, which asks nothing when the controller has no more creatures than the one to choose. */
+  'chooseObjectsAutomatic',
   /** "Choose any number of artifact tokens and/or creature tokens you control with different names" (CR 201.2, 608.2d, Battle for Bretagard): the engine's `chooseObjects.differentNames`. */
   'chooseObjectsDifferentNames',
   /** "Choose any number of creatures with different powers" (CR 208.1, 608.2d, Sigarda's Vanguard) and "choose a creature with that power" for each different power (Celestial Judgment): the engine's `chooseObjects.differentPowers`. */
@@ -4832,6 +4852,8 @@ export const STATIC_KINDS = [
   'grantActivatedAbilitiesOfTopCard',
   /** "Creatures you control have all activated abilities of all land cards exiled with this creature" (issue 102, CR 613.1f, 607.2a): the engine's `grantActivatedAbilitiesOfLinkedExile`. */
   'grantActivatedAbilitiesOfLinkedExile',
+  /** "As long as a creature card with flying is in a graveyard, this creature has flying. The same is true for ..." (Cairn Wanderer, Soulflayer; CR 613.1f, 702.66a): the engine's `grantKeywordsOfCards`. */
+  'grantKeywordsOfCards',
   /** "You may spend mana as though it were mana of any color to pay the activation costs of this artifact's abilities" (Manascape Refractor, CR 609.4b): the engine's `abilitiesPayAsAnyColor`. */
   'abilitiesPayAsAnyColor',
   /** "You may cast artifact spells as though they had flash" (CR 601.3b, D-139): the engine's `castAsThoughFlash`. */
@@ -4904,6 +4926,8 @@ export const STATIC_KINDS = [
   'opponentsCantCastOnYourTurn',
   /** "Your opponents can't cast spells with mana value 3 or less" (CR 101.2, D-282): the engine's `opponentsCantCastSpells`. */
   'opponentsCantCastSpells',
+  /** "Players can't cast spells of the chosen type" (CR 101.2, 607.2d, Archon of Valor's Reach): the engine's `playersCantCastSpells`. */
+  'playersCantCastSpells',
   /** "Each player can't cast more than one noncreature spell each turn" (CR 101.2, Deafening Silence): the engine's `castLimitPerTurn`. */
   'castLimitPerTurn',
   /** "Creature spells you control can't be countered" (CR 101.2, 701.6a, D-185): the engine's `spellsCantBeCountered`. */
@@ -5428,6 +5452,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   choosePerOpponent: true,
   copyPtAmounts: true,
   lookTakeKinds: true,
+  lookTakeChosenSplit: true,
   lookTakeFromPlayer: true,
   lookTakeNothing: true,
   lookTakePutBack: true,
@@ -5541,6 +5566,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   mayPayExiling: true,
   reflexiveMoved: true,
   reflexiveIfMoved: true,
+  reflexiveMovedFrom: true,
   reflexivePerThisWay: true,
   attachedToMoved: true,
   delayedReturnAttached: true,
@@ -5686,6 +5712,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   pickDieResult: true,
   eachPlayerRollsBarHighest: true,
   controlBlocks: true,
+  controlAttacks: true,
   coinFlip: true,
   repeatable: true,
   clash: true,
@@ -6062,6 +6089,8 @@ const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   deckLimit: true,
   chooseBackground: true,
   partnerCharacterSelect: true,
+  partnerFriendsForever: true,
+  doctorsCompanion: true,
   companion: true,
   canBeCommander: true,
   compleated: true,

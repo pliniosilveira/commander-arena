@@ -2208,6 +2208,18 @@ export function objectRefOf(
       }
     );
   }
+  // "The exiled creature" (Yannik, Scavenging Sentinel; CR 603.12, 608.2h, 113.7a): the permanent the exile before the reflexive ability chose, the engine's `movedFrom` (as it last was on
+  // the battlefield), read in an amount of that reflexive ability only.
+  if (noun.det === 'exiledCreature') {
+    if (options.movedFrom !== true || !ctx.exiledCreature) return failure(noun, []);
+    return (
+      gate(noun, ['selector:movedFrom']) ?? {
+        ok: true,
+        value: { kind: 'movedFrom' },
+        rule: noun.rule,
+      }
+    );
+  }
   // "The exiled card" (stage P32, D-147, CR 607.2a): what the linked ability of this permanent exiled (Hideaway), the engine's `linkedExile`.
   if (noun.det === 'linkedExile') {
     return { ok: true, value: { kind: 'linkedExile' }, rule: noun.rule };

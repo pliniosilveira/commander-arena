@@ -31,6 +31,7 @@ import { OFFERING_RULES } from './offering';
 import { OFFSPRING_KEYWORD_RULES } from './offspring';
 import { OUTLAST_KEYWORD_RULES } from './outlast';
 import { PARTNER_CHARACTER_SELECT_KEYWORD_RULES } from './partner-character-select';
+import { PARTNER_VARIANT_KEYWORD_RULES } from './partner-variants';
 import { PARTNER_WITH_KEYWORD_RULES } from './partner-with';
 import { PLOT_KEYWORD_RULES } from './plot';
 import { protectionKeyword } from './protection';
@@ -496,6 +497,7 @@ export const KEYWORD_RULES = [
   ...PARTNER_WITH_KEYWORD_RULES,
   ...DECK_LIMIT_KEYWORD_RULES,
   ...PARTNER_CHARACTER_SELECT_KEYWORD_RULES,
+  ...PARTNER_VARIANT_KEYWORD_RULES,
   ...COMPANION_KEYWORD_RULES,
   KEYWORD_LINE,
   KEYWORD_CYCLING,

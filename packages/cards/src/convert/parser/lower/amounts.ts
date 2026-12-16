@@ -2013,6 +2013,17 @@ export function lowerDefinedPt(
     if (parts.length < 2) return { ok: false, needs: [], at: count.span, rule };
     return { ok: true, value: { kind: 'sum', of: parts }, rule };
   }
+  // CR 604.3, 208.2a (Majestic Myriarch): "equal to twice the number of creatures you control", the engine's `times` of a count (a whole number of 2 or more times it).
+  if (count.kind === 'multiple') {
+    const missing = missingFeatures(['amount:times']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
+    if (!Number.isSafeInteger(count.factor) || count.factor < 2) {
+      return { ok: false, needs: [], at: count.span, rule };
+    }
+    const of = countInStatic(count.of, ctx, rule);
+    if (!of.ok) return of;
+    return { ok: true, value: { kind: 'times', factor: count.factor, of: of.value }, rule };
+  }
   return count.kind === 'sum' ? sumInStatic(count, ctx, rule) : countInStatic(count, ctx, rule);
 }
 

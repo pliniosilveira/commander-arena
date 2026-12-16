@@ -26,6 +26,7 @@ import { blockCostRow, blockCostText, blockCostWarning, blockTaxDetail } from '.
 import { CardNameDialog } from './CardNameDialog';
 import { CardPickerPanel } from './CardPickerPanel';
 import { toggleCard } from './cards';
+import { targetsChosenAgain } from './chosen-attack';
 import { commanderZoneDetail } from './commander-zone';
 import { DamagePanel } from './DamagePanel';
 import { Dialog } from './Dialog';
@@ -509,6 +510,8 @@ export function DockPanel(props: OverlayProps): ReactNode {
     },
 
     declareAttackers: (d) => {
+      // CR 508.1b (Master Warcraft): the targets sent are placeholders, the active player chooses them next: nothing to aim or to pay yet.
+      if (targetsChosenAgain(d)) return null;
       const multi = ui.attacks.flatMap((pick) => {
         const candidate = d.candidates.find((c) => c.attacker === pick.attacker);
         return candidate !== undefined && candidate.targets.length > 1 ? [{ pick, candidate }] : [];

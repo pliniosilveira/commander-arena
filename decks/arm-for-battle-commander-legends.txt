@@ -80,4 +80,3 @@ Mainboard
 1x Winds of Rath
 1x Word of Seizing
 9x Mountain
-

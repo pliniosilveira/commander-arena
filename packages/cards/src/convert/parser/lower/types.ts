@@ -531,6 +531,11 @@ export interface LowerContext {
    * CR 608.2h, 113.7a, 400.7): the reference the binding pass gave the permanent the return chose, which the engine's `movedFrom` names (the object as it last was where it was). Null otherwise.
    */
   movedFromRef: string | null;
+  /**
+   * True while the reflexive ability after "exile another creature you control until ~ leaves the battlefield" is lowered (Yannik, Scavenging Sentinel; CR 603.12, 608.2h, 113.7a): "the
+   * exiled creature" names the permanent that exile chose, which the engine's `movedFrom` names in the ability (the object as it last was on the battlefield).
+   */
+  exiledCreature: boolean;
   /** The mention of the last "tap any number of untapped ..." lowered (Urge to Feed, CR 608.2c): "each of those Vampires" of that mention names the permanents the tap tapped (the engine's `tappedThisWay`). Null before one. */
   tappedRef: string | null;
   /**
@@ -814,6 +819,7 @@ export function newContext(
     eachRef: null,
     madeToken: null,
     movedFromRef: null,
+    exiledCreature: false,
     tappedRef: null,
     chosenExiled: false,
     milled: false,

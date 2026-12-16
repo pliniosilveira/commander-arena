@@ -44,6 +44,7 @@ import {
   withType,
 } from './casual-priority';
 import { manaValueOf } from './casual-view';
+import { chooseForcedAttack } from './forced-attacks';
 import { chooseBlocksForDefender } from './forced-blocks';
 import { chooseGreedyAttack, chooseGreedyBlocks } from './greedy-combat';
 import { firstSafeAction } from './legal';
@@ -146,6 +147,9 @@ export class GreedyAgent implements ExplainingAgent {
         return action;
       },
       declareAttackers: (d) => {
+        // CR 508.1: another player takes part in the declaration (`attackingPlayer`, `chosenBy`).
+        const forced = chooseForcedAttack(view, d);
+        if (forced !== null) return forced;
         const { action, reason } = chooseGreedyAttack(view, d);
         note(reason);
         return action;

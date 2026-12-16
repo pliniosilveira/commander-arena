@@ -233,6 +233,7 @@ import { KEEP_DESTROY_REST_LOWERINGS } from './keep-destroy-rest';
 import { KEEPS_UP_TO_LOWERINGS } from './keeps-up-to';
 import { KEFKA_LOWERINGS } from './kefka';
 import { KENRITH_LOWERINGS } from './kenrith';
+import { KEYWORD_COUNTERS_GRAVEYARD_LOWERINGS } from './keyword-counters-graveyard';
 import { KIMAHRI_LOWERINGS } from './kimahri';
 import { KORVOLD_LOWERINGS } from './korvold';
 import { LANDING_PARTY_LOWERINGS } from './landing-party';
@@ -325,6 +326,7 @@ import { MAY_HAVE_PLAYER_RETURN_THEN_CHOSEN_PUT } from './return-then-chosen-put
 import { RETURN_TOTAL_MANA_VALUE_LOWERINGS } from './return-total-mana-value';
 import { RETURN_TARGETS_WITH_COUNTER_ARTIFACTS } from './return-total-mana-value-artifacts';
 import { RETURNED_LAND_LOWERINGS } from './returned-land';
+import { REVEAL_CHOOSE_KEYWORD_CARDS_LOWERINGS } from './reveal-choose-keyword-cards';
 import { REVEAL_CHOSEN_TYPE_LOWERINGS } from './reveal-chosen-type';
 import { REVEAL_COMPARE_LOWERINGS } from './reveal-compare';
 import { REVEAL_HAND_CHOOSE_DISCARD } from './reveal-hand-discard';
@@ -345,6 +347,7 @@ import { SEARCH_PAIR_LOWERINGS } from './search-pair';
 import { SECRET_CHOICES_LOWERINGS } from './secret-choices';
 import { SECRET_PLAYER_LOWERINGS } from './secret-player';
 import { SECRET_VOTES_LOWERINGS } from './secret-votes';
+import { SELF_GAINS_KEYWORDS_LOWERINGS } from './self-gains-keywords';
 import { SHARE_KEYWORDS_LOWERINGS } from './share-keywords';
 import { SHELL_GAME_LOWERINGS } from './shell-game';
 import { SHREDDER_LOWERINGS } from './shredder';
@@ -4998,6 +5001,10 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...HASHATON_GROUP_4_LOWERINGS,
   ...BOLSTER_LOWERINGS,
   ...SHARE_KEYWORDS_LOWERINGS,
+  // Symbiotic Swarm deck (issue 200, Majestic Myriarch): "~ gains flying until end of turn if you control a creature with flying. The same is true for ...".
+  ...SELF_GAINS_KEYWORDS_LOWERINGS,
+  ...KEYWORD_COUNTERS_GRAVEYARD_LOWERINGS,
+  ...REVEAL_CHOOSE_KEYWORD_CARDS_LOWERINGS,
   ...ASSIMILATE_LOWERINGS,
   ...COUNTER_KINDS_LOWERINGS,
   ...COUNTER_KIND_CHOICE_LOWERINGS,

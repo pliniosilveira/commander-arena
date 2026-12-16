@@ -1622,8 +1622,8 @@ export function declareTargets(
   path: string,
   out: Out,
   /** D-145: only the targets of a spell's own text, an activated ability or a triggered ability, a reflexive one included (not a mode), can divide something among them (CR 601.2d). */
-  /** `'paid'` (Numa, Joraga Chieftain): the reflexive ability of a `payAnyAmount`, whose division may also be of the number paid (`triggerDamage`, "distribute X +1/+1 counters ..." after "pay {X}{X}"). */
-  divideAllowed: boolean | 'paid' = false,
+  /** `'paid'` (Numa, Joraga Chieftain): the reflexive ability of a `payAnyAmount`, whose division may also be of the number paid (`triggerDamage`, "distribute X +1/+1 counters ..." after "pay {X}{X}"). `'moved'` (Yannik): the reflexive ability that carries what the effect before it moved (`carriesMovedFrom`), whose division may also be of the power of the object moved (`powerOf` `movedFrom`). */
+  divideAllowed: boolean | 'paid' | 'moved' = false,
   /** D-187: only the targets of a reflexive ability after a sacrifice can be "up to that many" (CR 603.12); `'discarded'`: after a discard, in a reflexive ability that counts the cards discarded (`ifThisWay`). */
   thatManyAllowed: boolean | 'discarded' = false,
   /** D-270: only the slot of a triggered ability can name objects of two zones (the one place the engine reads it). */
@@ -2419,11 +2419,13 @@ export function declareTargets(
         // CR 601.2d, 603.3d, 608.2h (a creature with "it deals X damage divided as you choose among up to X target creatures, where X is its power"): the power of the permanent
         // with the ability, read as the ability is put on the stack. An object that is chosen or moved is not known yet at that point, so only `this` is read.
         const of = (spec.divide.total as { of?: unknown }).of;
-        if (kindOf(of) !== 'this') {
+        // Yannik, Scavenging Sentinel (CR 603.12, 608.2h, 113.7a): "where X is the exiled creature's power" of the reflexive ability that carries the object the effect before it moved, as it last was.
+        const movedOk = divideAllowed === 'moved' && kindOf(of) === 'movedFrom';
+        if (kindOf(of) !== 'this' && !movedOk) {
           issue(
             out,
             `${p}.divide.total`,
-            'a division reads the power of the permanent with the ability (this), not of another object',
+            'a division reads the power of the permanent with the ability (this), or in a reflexive ability that carries what the effect before it moved (carriesMovedFrom) the power of the object moved (movedFrom), not of another object',
           );
         }
       } else {
@@ -3386,6 +3388,10 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
     const other = new Set(thisWayProduced(e.else));
     return thisWayProduced(e.effect).filter((k) => other.has(k));
   }
+  // Kathril, Aspect Warper (CR 122.6, 608.2c): "for each counter put on a creature this way" after instructions that each put a counter only if their condition holds: a count of the counters
+  // really put is 0 when none did (`thisWayCount` reads an absent count as 0), so it is readable whether or not the conditional runs.
+  if (e?.kind === 'conditional')
+    return thisWayProduced(e.effect).filter((k) => k === 'countersPut');
   if (e?.kind === 'sacrifice') return ['sacrificed', 'sacrificedOwn', 'landCardsToGraveyard'];
   if (e?.kind === 'destroy')
     return [
@@ -9415,6 +9421,32 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.count`, 'chooseObjects count must be positive');
       if (e.exactly !== undefined && e.exactly !== true)
         issue(out, `${path}.exactly`, 'exactly must be true when present');
+      // CR 608.2d (Kathril, Aspect Warper): the engine makes a choice that has no alternative; a plain "choose exactly this many".
+      if (e.automatic !== undefined) {
+        if (
+          e.automatic !== true ||
+          e.exactly !== true ||
+          e.chooser !== undefined ||
+          e.perVote !== undefined ||
+          e.perChoice !== undefined ||
+          e.perPlayer !== undefined ||
+          e.perOpponent !== undefined ||
+          e.anyNumber !== undefined ||
+          e.differentNames !== undefined ||
+          e.differentPowers !== undefined ||
+          e.fromMoved !== undefined ||
+          e.fromChosen !== undefined ||
+          e.fromTarget !== undefined ||
+          e.damageSource !== undefined ||
+          e.atRandom !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.automatic`,
+            'automatic is true, with exactly and no chooser, perVote, perChoice, perPlayer, perOpponent, anyNumber, differentNames, differentPowers, fromMoved, fromChosen, fromTarget, damageSource or atRandom',
+          );
+        }
+      }
       // Ripples of Potential: any number of the permanents the effect before it produced.
       if (e.anyNumber !== undefined && (e.anyNumber !== true || e.exactly === true)) {
         issue(out, `${path}.anyNumber`, 'anyNumber must be true, and is not with exactly');
@@ -12974,12 +13006,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // CR 406.1, 608.2d: a card chosen from the hand or the graveyard can be exiled by the choice itself; every other exile is the `exile` effect.
       if (e.to === 'exile') {
         const chosen = kindOf(e.objects) === 'choose' ? (e.objects as ChooseSelector) : null;
-        // Glorious Protector (CR 610.3): permanents of the controller chosen and exiled until the permanent with the ability leaves the battlefield.
+        // Glorious Protector (CR 610.3): permanents of the controller chosen and exiled until the permanent with the ability leaves the battlefield. Yannik, Scavenging Sentinel (CR 608.2d):
+        // "exile another creature you control until ~ leaves the battlefield": the same with a choice of a number of them, not "any number".
         const untilExile =
           e.untilSourceLeaves === true &&
           chosen !== null &&
-          ((chosen.anyNumber === true &&
-            (chosen.filter?.zone ?? 'battlefield') === 'battlefield') ||
+          (((chosen.filter?.zone ?? 'battlefield') === 'battlefield' &&
+            chosen.players === undefined &&
+            chosen.fromHandOf === undefined) ||
             // Valki, God of Lies (CR 610.3, 701.20a): "exile a creature card they revealed this way until ~ leaves the battlefield": a card chosen from a revealed hand.
             (chosen.fromHandOf !== undefined && chosen.revealHand === true));
         if (
@@ -13006,7 +13040,8 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           e.to !== 'exile' ||
           scope.owner !== 'ability' ||
           kindOf(e.objects) !== 'choose' ||
-          (((e.objects as ChooseSelector).anyNumber !== true ||
+          (((e.objects as ChooseSelector).players !== undefined ||
+            (e.objects as ChooseSelector).fromHandOf !== undefined ||
             ((e.objects as ChooseSelector).filter?.zone ?? 'battlefield') !== 'battlefield') &&
             !(
               (e.objects as ChooseSelector).fromHandOf !== undefined &&
@@ -13016,7 +13051,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           issue(
             out,
             `${path}.untilSourceLeaves`,
-            "untilSourceLeaves is true, with to 'exile' and an anyNumber choice of permanents on the battlefield or a choice from a revealed hand, in an ability of a permanent",
+            "untilSourceLeaves is true, with to 'exile' and a choice of permanents on the battlefield or a choice from a revealed hand, in an ability of a permanent",
           );
         }
       }
@@ -13403,9 +13438,19 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             issue(out, `${path}.take.max`, 'max is the number of kinds');
           }
         }
+        // Selective Adaptation (CR 608.2d): a card is chosen for each kind when one can be (`min` 1), one of them is put onto the battlefield and the others into the hand, the rest
+        // into the graveyard.
+        const split = e.take.otherChosenToHand === true;
+        if (split && (e.take.to !== 'battlefield' || e.take.min !== 1 || e.rest !== 'graveyard')) {
+          issue(
+            out,
+            `${path}.take.otherChosenToHand`,
+            "the chosen cards are split between the battlefield and the hand with take.to 'battlefield', a min of 1 and the rest in the graveyard",
+          );
+        }
         if (
-          (e.take.to !== undefined && e.take.to !== 'hand') ||
-          e.take.min !== undefined ||
+          (e.take.to !== undefined && e.take.to !== 'hand' && !split) ||
+          (e.take.min !== undefined && !split) ||
           e.take.hidden !== undefined ||
           e.take.all !== undefined ||
           e.take.tapped !== undefined ||
@@ -13420,6 +13465,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             'a take of one card for each kind goes into the hand, with an empty filter and no min, hidden, all, tapped, totalManaValue, manaValueAtMost or elseAnyToHand',
           );
         }
+      }
+      if (
+        e.take?.otherChosenToHand !== undefined &&
+        (e.take.otherChosenToHand !== true || e.take.kinds === undefined)
+      ) {
+        issue(
+          out,
+          `${path}.take.otherChosenToHand`,
+          'otherChosenToHand is true and goes with kinds',
+        );
       }
       // D-145: the cards taken go into the hand (default) or onto the battlefield, with an optional mana value limit.
       if (
@@ -15487,7 +15542,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         e.targets,
         `${path}.targets`,
         out,
-        true,
+        e.carriesMovedFrom === true ? 'moved' : true,
         scope.sacrificedEarlier === true ? true : e.ifThisWay === 'discarded' ? 'discarded' : false,
         false,
         false,
@@ -15527,11 +15582,30 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      // Yannik, Scavenging Sentinel (CR 603.12, 608.2h): "Exile another creature you control until ~ leaves the battlefield. When you do, ... where X is the exiled creature's power": the ability
+      // carries the ids of what the effect before it moved, which `movedFrom` names in it.
+      if (e.carriesMovedFrom !== undefined) {
+        if (e.carriesMovedFrom !== true) {
+          issue(out, `${path}.carriesMovedFrom`, 'carriesMovedFrom must be true when present');
+        } else if (
+          scope.movedAvailable !== true ||
+          e.afterPayment !== undefined ||
+          e.carriesTarget !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.carriesMovedFrom`,
+            'a reflexive ability carries what an effect before it moved (an exile, a destroy or a moveToZone), not the objects of a payment or of a target',
+          );
+        }
+      }
       const innerOf = (declared: Scope['targets']): Scope => ({
         owner: scope.owner,
         targets: declared,
         xAllowed: false,
-        ...(e.carriesMoved === true || e.carriesTarget === true ? { movedAvailable: true } : {}),
+        ...(e.carriesMoved === true || e.carriesTarget === true || e.carriesMovedFrom === true
+          ? { movedAvailable: true }
+          : {}),
         // D-177: the reflexive ability reads the permanent the resolution that created it sacrificed.
         ...(scope.sacrificedEarlier === true ? { sacrificedEarlier: true } : {}),
         // D-231: and the count the `ifThisWay` names.
@@ -16007,6 +16081,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           'ignoreLowest is true and goes with neither count nor plus',
         );
       }
+      break;
+    case 'controlAttacks':
+      // CR 508.1 (Master Warcraft): no parameters; the controller of the effect declares the attackers of the turn.
       break;
     case 'controlBlocks':
       // CR 509.1 (Berserker's Frenzy, Odric): the controller of the effect declares the blockers of the turn, or of this combat with `duration` `combat`.

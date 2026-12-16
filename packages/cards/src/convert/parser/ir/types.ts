@@ -150,6 +150,7 @@ export interface IrNoun extends IrNode {
     | 'sacrificed' // "the sacrificed creature": what the cost of the ability sacrificed (stage P29, D-133)
     | 'attackedBy' // "the player or planeswalker it's attacking" (stage P31, D-140): what the creature `of` attacks
     | 'triggerDamagedRecipient' // "that permanent or player" (Ghyrson Starn, CR 120.2): what the damage that caused a `sourceDealsDamage` trigger went to
+    | 'exiledCreature' // "the exiled creature" (Yannik, CR 608.2h, 113.7a): the permanent the exile before the reflexive ability it is read in chose, as it last was on the battlefield
     | 'linkedExile' // "the exiled card" (stage P32, D-147, CR 607.2a): what the linked ability of this permanent exiled
     | 'damagedThisWay' // "each player dealt damage this way" (Chandra, Fire of Kaladesh, CR 120.3): the players the damage before it was dealt to
     | 'discardedThisWay' // "each player who discarded a card this way" (stage P52, D-210): the players of the discard before it
@@ -3192,6 +3193,11 @@ export type IrStaticEffect =
       readonly during?: 'combat';
     }
   /**
+   * "Players can't cast spells of the chosen type." (Archon of Valor's Reach, CR 101.2, 601.2, 607.2d). The subject is `each player`. `chosenCardType`: the spells are those of the card type
+   * the permanent chose as it entered (`asEntersChoose` of `cardType`); no other description of the spells is read.
+   */
+  | { readonly kind: 'playersCantCastSpells'; readonly chosenCardType: true }
+  /**
    * "Each player can't cast more than one noncreature spell each turn." (Deafening Silence, CR 101.2, 601.2). The subject is `each player`. `notOfTypes` are the card types the
    * limited spells do not have ("noncreature"), `max` the number of them a player may cast in a turn.
    */
@@ -3239,6 +3245,17 @@ export type IrStaticEffect =
       readonly withCounter?: string;
       /** Manascape Refractor: "~ has all activated abilities of all lands on the battlefield": the permanents on the battlefield that `from` matches (CR 613.1f). */
       readonly onBattlefield?: true;
+    }
+  /**
+   * "As long as a creature card with flying is in a graveyard, ~ has flying. The same is true for fear, ..." (Cairn Wanderer) and "If a creature card with flying was exiled with ~'s delve
+   * ability, ~ has flying. The same is true for ..." (Soulflayer; CR 613.1f, 702.66a): the keywords of the creature cards of the graveyards, or of those the permanent delved. `keywords` are the
+   * family words in Oracle spelling ("first strike", "landwalk"), the first keyword first. The subject is `~`.
+   */
+  | {
+      readonly kind: 'grantKeywordsOfCards';
+      readonly from: IrFilter;
+      readonly cards: 'allGraveyards' | 'delved';
+      readonly keywords: readonly string[];
     }
   /**
    * "You may spend mana as though it were mana of any color to pay the activation costs of ~'s abilities." (Manascape Refractor, CR 609.4b, 602.2b): the permanent's own permission.
@@ -3549,7 +3566,12 @@ export type IrStaticEffect =
        * only on a turn of an opponent.
        */
       readonly onlyDuring?: {
-        readonly step: 'declareAttackers' | 'declareBlockers' | 'combat' | 'beforeBlockers';
+        readonly step:
+          | 'declareAttackers'
+          | 'declareBlockers'
+          | 'combat'
+          | 'beforeBlockers'
+          | 'beforeAttackers';
         readonly opponentsTurn?: true;
         /** "... and only if you've been attacked this step" (Heavy Fog; CR 508.1, 508.6): also only when a creature was declared attacking the caster as a player. */
         readonly attacked?: true;

@@ -148,6 +148,9 @@ export function createRandomHandlers(draw: (n: number) => number): DecisionHandl
     discard: (d) => ({ kind: 'chooseCards', objects: pickCards(d.hand, d.count, draw) }),
     commanderZone: (d) => pick(preferredActions(d), draw),
     declareAttackers: (d) => {
+      // CR 508.1: another player takes part in the declaration (`attackingPlayer`, `chosenBy`): a legal declaration the engine lists (the group of a second stage is fixed, and a random agent has
+      // no view to judge a first stage by), without a draw, so the games without such a decision are unchanged.
+      if (d.attackingPlayer !== undefined || d.chosenBy !== undefined) return firstSafeAction(d);
       // Each creature independently attacks with probability 50%, at a random legal target. A
       // creature that attacks each combat if able (CR 508.1d) attacks anyway, at its first target;
       // the draws are the same, so a game without one is unchanged.

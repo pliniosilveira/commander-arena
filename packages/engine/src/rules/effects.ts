@@ -541,6 +541,23 @@ export function runInstruction(
         : instruction.anyNumber === true
           ? candidates.length
           : Math.min(instruction.count, candidates.length);
+    // CR 608.2d (Kathril, Aspect Warper): a player who must choose `count` permanents and has no more than that many to choose from has no choice to make: with `automatic` the engine
+    // chooses them and says so (as for a sacrifice), so that a creature chosen once for each of eleven keywords is not eleven questions with one answer.
+    if (instruction.automatic === true && candidates.length <= instruction.count) {
+      return {
+        ...done(state, [
+          {
+            kind: 'permanentsChosen',
+            seat: instruction.seat ?? res.controller,
+            source: res.object,
+            objects: candidates,
+            purpose: 'effect',
+            automatic: true,
+          },
+        ]),
+        front: [{ ...instruction, chosen: candidates }],
+      };
+    }
     return {
       state,
       events: [],
@@ -1611,6 +1628,7 @@ function runEffect(
             filter,
             count: effect.count,
             ...(effect.exactly === true ? { exactly: true as const } : {}),
+            ...(effect.automatic === true ? { automatic: true as const } : {}),
             ...(chooser === undefined ? {} : { seat: chooser }),
             ...(effect.anyNumber === true ? { anyNumber: true as const } : {}),
             ...(effect.differentNames === true ? { differentNames: true as const } : {}),
@@ -5749,6 +5767,14 @@ function runEffect(
       return { ...done(next), dieResult: chosen, otherDieResult: a + b - chosen };
     }
 
+    case 'controlAttacks':
+      // CR 508.1 (Master Warcraft): this turn the controller of the effect declares the attackers of the active player (`turnLog.attacksChosenBy`, read as each declare attackers
+      // step asks, `rules/combat-flow.ts`). The latest effect decides.
+      return done({
+        ...next,
+        turnLog: { ...next.turnLog, attacksChosenBy: res.controller },
+      });
+
     case 'controlBlocks':
       // CR 509.1 (Berserker's Frenzy): this turn the controller of the effect declares the blockers (`turnLog.blocksChosenBy`, read as the declare blockers step asks).
       // Odric (`duration` `combat`): the choice is kept in the combat in progress and ends with it.
@@ -6527,6 +6553,8 @@ function runEffect(
             ...(effect.take.kinds === undefined
               ? {}
               : { kinds: effect.take.kinds, kindAt: 0, picked: [] as ObjectId[] }),
+            // Selective Adaptation (CR 608.2d): "put one of the chosen cards onto the battlefield, the other chosen cards into your hand".
+            ...(effect.take.otherChosenToHand === true ? { otherChosenToHand: true as const } : {}),
             // CR 701.20a (D-396): "Reveal the top five cards of your library" shows every one of them.
             ...(effect.revealAll === true ? { revealAll: true as const } : {}),
             ...(effect.movedIsRest === true ? { movedIsRest: true as const } : {}),

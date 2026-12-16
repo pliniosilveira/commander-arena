@@ -1680,10 +1680,12 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
     case 'takeFromLinkedExile':
     case 'grantActivatedAbilitiesOfTopCard':
     case 'grantActivatedAbilitiesOfLinkedExile':
+    case 'grantKeywordsOfCards':
     case 'abilitiesPayAsAnyColor':
     case 'castAsThoughFlash':
     case 'spellsCantBeCountered':
     case 'opponentsCantCastSpells':
+    case 'playersCantCastSpells':
     case 'castLimitPerTurn':
       checkArtifactsStatic(s, path, out);
       break;

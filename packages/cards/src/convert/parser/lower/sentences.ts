@@ -3972,6 +3972,10 @@ function lowerDoneReflexive(
         };
   const outerX = ctx.xIs;
   if (defined !== null) ctx.xIs = defined;
+  // Yannik, Scavenging Sentinel (CR 603.12, 608.2h): "the exiled creature" of the reflexive ability after "exile another creature you control until ~ leaves the battlefield" is that creature.
+  const outerExiled = ctx.exiledCreature;
+  const exilesUntilLeaves = only?.kind === 'moveToZone' && only.untilSourceLeaves === true;
+  ctx.exiledCreature = exilesUntilLeaves;
   // "When you do, you may ...": the offer is the engine's `may` around the instruction, asked as it resolves (CR 603.5); the reflexive ability still chooses its targets as it goes on the stack.
   const effect = lowerReflexive(
     offered === true
@@ -3979,6 +3983,7 @@ function lowerDoneReflexive(
       : next,
     ctx,
   );
+  ctx.exiledCreature = outerExiled;
   ctx.xIs = outerX;
   if (!effect.ok) return effect;
   if (offered === true && effect.value.kind === 'reflexive') {
@@ -3993,6 +3998,20 @@ function lowerDoneReflexive(
   if (defined !== null) {
     if (!defined.used) return refuse(next);
     ctx.xDefined = true;
+  }
+  // "..., where X is the exiled creature's power" (Yannik, Scavenging Sentinel; CR 603.12, 608.2h, 113.7a): the ability carries the permanent the exile before it chose, as it last was.
+  if (
+    exilesUntilLeaves &&
+    effect.value.kind === 'reflexive' &&
+    JSON.stringify(effect.value).includes('"movedFrom"')
+  ) {
+    const blockedMovedFrom = missingFeatures(['ability:reflexiveMovedFrom']);
+    if (blockedMovedFrom.length > 0) return { ...refuse(next), needs: blockedMovedFrom };
+    return {
+      ok: true,
+      value: [only, { ...effect.value, carriesMovedFrom: true }],
+      rule: clause.rule,
+    };
   }
   // "... attached to that token" in the reflexive ability is the token made before it: the ability carries what that resolution made (`moved`).
   if (

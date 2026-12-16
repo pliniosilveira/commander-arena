@@ -357,6 +357,12 @@ export interface GameObject {
    */
   readonly linkedExile?: readonly ObjectId[];
   /**
+   * The cards exiled with this permanent's delve ability as it was cast (CR 702.66a, 607.2a: "a creature card with flying was exiled with this creature's delve ability"), in the order
+   * they were exiled; a card that has left exile is a new object (CR 400.7) and no longer one of them, so readers keep only those still in exile. Its own, like `linkedExile`: gone when the
+   * permanent leaves the battlefield (it is a new object then). Absent when nothing was exiled with Delve.
+   */
+  readonly delveExiled?: readonly ObjectId[];
+  /**
    * The permanent (an Aura) an effect of which put this permanent onto the battlefield with `moveToZone.putWithSource` (CR 400.7, 303.4; Animate Dead: "enchant creature put onto the
    * battlefield with this Aura"): its object id as it was, read by `ObjectFilter.putWithSource` and the `putWithThis` reference, also after that permanent has left. It is this object's own: a
    * permanent that leaves and returns is a new object with none. Absent otherwise.
@@ -978,6 +984,11 @@ export interface StackData {
    */
   readonly escapeExiled?: readonly ObjectId[];
   /**
+   * For a spell cast with Delve (CR 702.66a): the cards the caster exiled from their graveyard to pay for it, as they are in exile (new objects, CR 400.7), in the order chosen. The permanent
+   * the spell becomes has them as its `delveExiled` ("exiled with this creature's delve ability", CR 607.2a). Absent for a spell that exiled nothing with Delve.
+   */
+  readonly delveExiled?: readonly ObjectId[];
+  /**
    * For a spell whose additional cost revealed a card of the hand (`Cost` `behold` with `handOnly`, Calamity of the Titans; CR 701.20a, 608.2h): the mana value and power of the card as it
    * was revealed, which the amount `revealedCard` reads as the spell resolves. Absent for every other object.
    */
@@ -1010,6 +1021,8 @@ export interface StackData {
   readonly thisWayBefore?: ThisWayCounts;
   /** For a reflexive ability with `carriesMoved` (issue 89): the objects the resolution that created it had made or moved, which `moved` names in it (`StackData.movedBefore`). */
   readonly movedBefore?: readonly ObjectId[];
+  /** For a reflexive ability with `carriesMovedFrom` (Yannik): the ids the objects the resolution that created it moved had before they moved, which `movedFrom` names in it as they last existed. */
+  readonly movedFromBefore?: readonly ObjectId[];
   /** For a `leftGraveyard` ability (D-232): the cards that left the graveyard, as the objects they are now (`PendingTrigger.cards`). */
   readonly triggerCards?: readonly ObjectId[];
   /** For a `votingFinished` ability (CR 701.38a): who voted for what in the vote that finished (the `votesRevealed` event), read by the amounts, selectors and `chooseObjects.perVote` that read a vote. */
@@ -1392,6 +1405,8 @@ export interface PendingTrigger {
   readonly thisWayBefore?: ThisWayCounts;
   /** For a reflexive ability with `carriesMoved` (issue 89): the objects the resolution that created it had made or moved, which `moved` names in it (`StackData.movedBefore`). */
   readonly movedBefore?: readonly ObjectId[];
+  /** For a reflexive ability with `carriesMovedFrom` (Yannik): the ids the objects the resolution that created it moved had before they moved, which `movedFrom` names in it as they last existed. */
+  readonly movedFromBefore?: readonly ObjectId[];
   /** For a `leftGraveyard` trigger (D-232): the cards that left the graveyard in the events that triggered it, as the objects they became. */
   readonly cards?: readonly ObjectId[];
   /** For a `votingFinished` trigger (CR 701.38a): who voted for what in the vote that finished (`StackData.triggerVotes`). */
@@ -1718,6 +1733,8 @@ export type Instruction =
       readonly filter: ObjectFilter;
       readonly count: number;
       readonly exactly?: true;
+      /** `chooseObjects.automatic` (CR 608.2d): chosen by the engine, with no question, when there are no more candidates than `count`. */
+      readonly automatic?: true;
       /** The player who chooses (`chooseObjects.chooser`): the controller of the effect when absent. */
       readonly seat?: SeatId;
       /** `chooseObjects.perVote` (CR 701.38a): the filter is read for `seat` as "you", and the choice joins what `id` already names instead of replacing it (`first` starts it afresh). */
@@ -2569,6 +2586,10 @@ export type Instruction =
       readonly kinds?: readonly ObjectFilter[];
       readonly kindAt?: number;
       readonly picked?: readonly ObjectId[];
+      /** "... the other chosen cards into your hand" (`take.otherChosenToHand`, Selective Adaptation): one of the chosen cards goes onto the battlefield, the others into the hand. */
+      readonly otherChosenToHand?: true;
+      /** With `otherChosenToHand`, once every kind has its card: the cards chosen (more than one), of which the controller chooses the one that goes onto the battlefield. */
+      readonly splitFrom?: readonly ObjectId[];
       /** The remaining cards are left, ordered or randomized as the effect says. */
       readonly rest: 'bottomRandom' | 'graveyard' | 'top' | 'bottomChosen' | 'topChosen' | 'hand';
       readonly chosen: readonly ObjectId[] | null;
@@ -4230,6 +4251,11 @@ export interface TurnLog {
    * deciding. Absent unless an effect set it, so the state of a game without one hashes as before. The turn log starts afresh each turn, which ends the effect.
    */
   readonly blocksChosenBy?: SeatId;
+  /**
+   * The player who declares the attackers this turn (Master Warcraft, `controlAttacks`, CR 508.1): they answer the declare attackers decision of the active player in each combat phase of
+   * the turn, the latest effect deciding. Absent unless an effect set it, so the state of a game without one hashes as before. The turn log starts afresh each turn, which ends the effect.
+   */
+  readonly attacksChosenBy?: SeatId;
   /** The permanents whose "once during each of your turns, you may ... from your graveyard" has been used this turn (D-232, `playFromGraveyardOnceEachTurn`). */
   readonly graveyardPlays?: readonly ObjectId[];
   /** The permanents whose `playFromLinkedExile` permission of the player whose turn it is (`turnPlayer`, Share the Spoils) has been used this turn: one land or spell for each (CR 305.1, 601.2a). */

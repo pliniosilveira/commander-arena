@@ -136,6 +136,8 @@ export function runReflexive(
           movedBefore: res.legalTargets.flatMap((t) => (t.kind === 'object' ? [t.id] : [])),
         }
       : {}),
+    // CR 603.12, 608.2h, 113.7a (Yannik): "where X is the exiled creature's power": the ids what the resolution before it moved had where it was (a token that ceased to exist has one), read from last-known information.
+    ...(effect.carriesMovedFrom === true ? { movedFromBefore: res.lastMovedFrom ?? [] } : {}),
     ...(effect.carriesMoved === true
       ? {
           movedBefore:
@@ -143,7 +145,9 @@ export function runReflexive(
               ? (res.lastMoved ?? [])
               : matchedMoved(state, res, effect.ifMovedMatches),
         }
-      : {}),
+      : effect.carriesMovedFrom === true
+        ? { movedBefore: res.lastMoved ?? [] }
+        : {}),
   };
   // CR 603.12 (Explosion of Riches, ruling 2020-11-10): "Whenever a card is drawn this way": a delayed-trigger-like reflexive ability for each card, not one for all of them.
   const copies =

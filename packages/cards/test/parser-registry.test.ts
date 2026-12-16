@@ -1758,6 +1758,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.opponents-cant-cast-or-activate': asIs,
   'static.opponents-cant-cast-spells': asIs,
   'static.players-cant-cast-more-than-one-noncreature-spell': asIs,
+  'static.players-cant-cast-spells-of-the-chosen-type': asIs,
   'static.opponents-cant-cast-during-combat': asIs,
   'static.group-enters-untapped': asIs,
   'static.group-enters-tapped': asIs,
@@ -1923,6 +1924,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.offspring': asIs,
   'keyword.squad': asIs,
   'keyword.partner-character-select': asIs,
+  'keyword.partner-friends-forever': asIs,
+  'keyword.doctors-companion': asIs,
   // Plot (issue 121): the keyword line stands alone.
   'keyword.plot': asIs,
   // Ninjutsu (CR 702.49a): the keyword line stands alone.
@@ -2663,6 +2666,12 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.linked-exile-abilities': asIs,
   'static.self-linked-exile-abilities': asIs,
   'static.self-graveyard-abilities': asIs,
+  'static.keywords-of-graveyard-cards': asIs,
+  'static.keywords-of-delved-cards': asIs,
+  // Majestic Myriarch: the trigger of each combat, whose resolution tests the creatures you control.
+  'effect.self-gains-keywords-if-control': permanent(
+    (e) => `At the beginning of each combat, ${e}.`,
+  ),
   'static.self-counter-exile-abilities': asIs,
   'static.self-battlefield-abilities': asIs,
   'static.self-abilities-any-color': asIs,
