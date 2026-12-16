@@ -52,6 +52,8 @@ describe('the dimensions', () => {
       'tap',
       // CR 107.6: the untap symbol {Q}.
       'untap',
+      // CR 701.3d, 118.3 (Sunforger): "Unattach this Equipment".
+      'unattachThis',
       'mana',
       'payLife',
       'payXLife',

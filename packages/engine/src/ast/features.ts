@@ -1732,6 +1732,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'tap',
     // CR 107.6 (Order of Whiteclay): the untap symbol {Q}, "Untap this permanent".
     'untap',
+    // CR 701.3d, 118.3 (Sunforger): "Unattach this Equipment", payable only while it is attached.
+    'unattachThis',
     'mana',
     'payLife',
     'payXLife',
@@ -6146,6 +6148,7 @@ const COST_TABLE: KindTable<Cost['kind']> = {
   mana: true,
   tap: true,
   untap: true,
+  unattachThis: true,
   exert: true,
   payLife: true,
   payXLife: true,

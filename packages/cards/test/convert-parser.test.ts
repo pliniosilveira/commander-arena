@@ -514,6 +514,7 @@ describe('unmatched abilities', () => {
       'cost.remove-all-counters',
       'cost.remove-any-number-counters',
       'cost.roll-die',
+      'cost.unattach-this',
       'trigger.enters-under-your-control-opponent-owned',
       'trigger.attack-with-opponent-owned',
       'trigger.creature-not-owned-dies',

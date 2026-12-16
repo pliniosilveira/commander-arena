@@ -282,6 +282,7 @@ import { SYNTHETIC_TURN_COUNT_PLAYERS_LIST } from './synthetic-turn-count-player
 import { SYNTHETIC_TURN_UP_LIST } from './synthetic-turn-up';
 import { SYNTHETIC_TURN_UP_MORE_LIST } from './synthetic-turn-up-more';
 import { SYNTHETIC_TURNLOG_LIST } from './synthetic-turnlog';
+import { SYNTHETIC_UNATTACH_COST_LIST } from './synthetic-unattach-cost';
 import { SYNTHETIC_UNBLOCKED_LIST } from './synthetic-unblocked';
 import { SYNTHETIC_UNBOUND_I_LIST } from './synthetic-unbound-i';
 import { SYNTHETIC_UNDEAD_UNLEASHED_D_LIST } from './synthetic-undead-unleashed-d';
@@ -777,6 +778,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_LIFE_COST_LIST,
   ...SYNTHETIC_COPY_ABILITY_LIST,
   ...SYNTHETIC_BARD_MISC_LIST,
+  ...SYNTHETIC_UNATTACH_COST_LIST,
 ];
 
 export const SYNTHETIC_CARDS: Readonly<Record<string, CardDefinition>> = Object.fromEntries(

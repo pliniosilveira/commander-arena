@@ -5368,6 +5368,7 @@ export function checkCost(
       break;
     case 'tap':
     case 'untap':
+    case 'unattachThis':
     case 'exert':
     case 'payXLife':
     case 'discardX':

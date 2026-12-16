@@ -1813,6 +1813,8 @@ export type IrCost = IrNode &
     | { readonly kind: 'rollDie'; readonly sides: number }
     // "Exert ~" (issue 144, CR 701.43a): the permanent itself, as a cost
     | { readonly kind: 'exert' }
+    // "Unattach ~" (Sunforger, CR 701.3d, 118.3): the Aura or Equipment itself, as a cost
+    | { readonly kind: 'unattachThis' }
     // "Put a page counter on ~" (stage P31, CR 118.3, 122.1): counters put on the permanent itself as a cost
     | { readonly kind: 'putCounters'; readonly counter: string; readonly count: number }
     // "Return an artifact you control to its owner's hand", "Return ~ to its owner's hand" (stage P31, CR 118.3): `count` of them
