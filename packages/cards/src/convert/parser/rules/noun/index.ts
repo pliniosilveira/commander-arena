@@ -135,6 +135,7 @@ import { TARGET_ISNT_SUBTYPE_NOUN_RULES } from './target-isnt-subtype';
 import { THOSE_CARDS_NOUN_RULES } from './those-cards';
 import { TOTAL_MANA_VALUE_NOUN_RULES } from './total-mana-value';
 import { withTypeClause } from './type-clause';
+import { TYPE_UNION_PLURAL_NOUN_RULES } from './type-union-plural';
 import { UNBOUND_B_NOUN_RULES } from './unbound-b';
 import { VAMPIRIC_BLOODLINE_F_NOUN_RULES } from './vampiric-bloodline-f';
 import { VATS_NOUN_RULES } from './vats';
@@ -2023,6 +2024,7 @@ export const NOUN_RULES = [
   ...AHOY_G4_NOUN_RULES,
   // D-268: "each artifact and creature your opponents control", which `noun.each-permanent` would stop in the middle of.
   ...AJANI_NOUN_RULES,
+  ...TYPE_UNION_PLURAL_NOUN_RULES,
   // Squirreled Away deck, group 4: "each Garruk you control".
   ...SQUIRRELED_G4_NOUN_RULES,
   // D-650: "each other creature that's attacking one of your opponents", which `noun.each-permanent` would stop in the middle of.

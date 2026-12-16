@@ -2748,6 +2748,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.conditional-each-is-creature-mana-value': asIs,
   // Bruna deck, Ajani (D-268).
   'noun.each-type-union': spell((e) => `Exile ${e}.`),
+  'noun.type-union-plural': permanent((e) => `${cap(e)} enter tapped.`),
   // Fear, Fire, Foes! (CR 109.4): the group after a target noun of the same effect.
   'noun.each-other-of-same-controller': spell(
     (e) => `~ deals 2 damage to target creature and 1 damage to ${e}.`,
