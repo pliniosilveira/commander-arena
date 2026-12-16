@@ -1019,6 +1019,7 @@ describe('unmatched abilities', () => {
       'effect.you-and-permanent-gain-protection-from-chosen-player',
       'effect.secretly-choose-opponent',
       'effect.exile-attacker-if-chosen-player',
+      'effect.you-and-permanents-gain-protection-from-that-player',
       'effect.cast-instant-and-sorcery-from-graveyard-x',
       'effect.untap-attackers-and-goad',
       'effect.look-exile-face-down-one',

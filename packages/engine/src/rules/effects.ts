@@ -232,6 +232,7 @@ import {
   runProtectionCardType,
   runProtectionColor,
 } from './protection-choice';
+import { runProtectionFromPlayer } from './protection-from-player';
 import { gainRadCounters, loseRadCounters, radiate, radOf } from './rad';
 import { runRedirectDamageTo } from './redirect-effect';
 import { runRegenerate } from './regenerate';
@@ -7392,6 +7393,10 @@ function runEffect(
     case 'grantPlayerProtectionFromChosenPlayer':
       // CR 702.16k (Guardian Archon): protection from the player the source chose secretly (`rules/player-lock.ts`).
       return runPlayerProtectionFromChosen(state, effect, ctx, targets);
+
+    case 'grantProtectionFromPlayer':
+      // CR 702.16k (Eon Frolicker): protection from the player a selector names, for the players and permanents named (`rules/protection-from-player.ts`).
+      return runProtectionFromPlayer(state, effect, ctx, targets);
 
     case 'grantPlayerProtectionFromChosenColor':
       // CR 702.16, 608.2d (Seht's Tiger): protection from the color a `chooseColor` of this resolution chose (`rules/player-lock.ts`).

@@ -302,6 +302,7 @@ import { PRIMORDIAL_LOWERINGS } from './primordial';
 import { PRISMARI_G1_LOWERINGS } from './prismari-g1';
 import { PRISMARI_G2_LOWERINGS } from './prismari-g2';
 import { PRISMARI_G3_LOWERINGS } from './prismari-g3';
+import { PROTECTION_FROM_PLAYER_LOWERINGS } from './protection-from-player';
 import { PUT_ALL_LINKED_EXILED_LOWERINGS } from './put-all-linked-exiled';
 import { PUT_MILLED_LOWERINGS } from './put-milled';
 import { QUANDRIX_LOWERINGS } from './quandrix';
@@ -4821,6 +4822,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...SECRET_VOTES_LOWERINGS,
   ...SECRET_CHOICES_LOWERINGS,
   ...SECRET_PLAYER_LOWERINGS,
+  ...PROTECTION_FROM_PLAYER_LOWERINGS,
   ...VOTE_PERMANENTS_LOWERINGS,
   ...PLAYER_CHOICES_LOWERINGS,
   ...FRIEND_OR_FOE_LOWERINGS,

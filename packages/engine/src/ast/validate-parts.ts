@@ -10533,6 +10533,19 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.duration`, 'this player protection lasts until end of turn');
       }
       break;
+    case 'grantProtectionFromPlayer':
+      // CR 702.16k, 611.2c: who gets it, the permanents it reaches (optional) and the player it is from.
+      checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      checkPlayerSelector(e.from, `${path}.from`, scope, out);
+      if (e.objects !== undefined) checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      if (e.duration !== 'untilEndOfTurn' && e.duration !== 'untilYourNextTurn') {
+        issue(
+          out,
+          `${path}.duration`,
+          'this protection lasts until end of turn or until the next turn of its controller',
+        );
+      }
+      break;
     case 'grantPlayerProtectionEverything':
     case 'preventPlayerLifeTotalChange':
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
