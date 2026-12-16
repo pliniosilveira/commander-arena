@@ -481,11 +481,19 @@ export const NOUN_TARGET_SPELL = defineRule<IrNoun>({
     'target spell an opponent controls',
     'target creature spell an opponent controls',
     'target creature spell with mana value 3 or less',
+    // Dawn Charm (CR 115.1, 601.2c): a spell with a chosen target that is the player the counterspell belongs to.
+    'target spell that targets you',
+    'target creature spell that targets you',
     // Frontline Medic (CR 107.3, 202.1): a spell whose mana cost has an {X}.
     'target spell with {X} in its mana cost',
     'target creature spell with {X} in its mana cost',
   ],
   rejects: [
+    'target spell that targets you and',
+    'target spell that targets youth',
+    'target spell that targets an opponent',
+    'target spell that target you',
+    'target spells that target you',
     'target spell with {X} in its mana cost and',
     'target spell with {X} in its',
     'target spells',
@@ -525,6 +533,16 @@ export const NOUN_TARGET_SPELL = defineRule<IrNoun>({
             pos: notMine.pos,
           }
         : head0;
+      // Dawn Charm (CR 115.1, 601.2c): "that targets you", a chosen target of the spell is the player the counterspell belongs to; the engine's `targetsPlayer` of 'you', which a spell
+      // with several targets, one of them that player, also meets.
+      const aimedAtYou = pattern(/ that targets you(?![\p{L}\p{N}'’])/iu)(ctx, head.pos);
+      if (aimedAtYou.ok) {
+        return {
+          ok: true,
+          value: { ...head.value[1], targetsYou: true as const },
+          pos: aimedAtYou.pos,
+        };
+      }
       // Frontline Medic (CR 107.3): "with {X} in its mana cost", the engine's `xInManaCost` of the spell on the stack.
       const xCost = pattern(/ with \{X\} in its mana cost(?![\p{L}\p{N}])/iu)(ctx, head.pos);
       if (xCost.ok) {

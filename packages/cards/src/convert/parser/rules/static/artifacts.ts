@@ -26,6 +26,7 @@ import {
   SUBTYPE_WORD,
   spellPhrase,
   toFilter,
+  typeChoice,
   typeWords,
 } from '../noun/phrases';
 import { SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
@@ -61,9 +62,33 @@ function spellEachPhrase(): Parser<IrFilter> {
       (m): IrFilter => ({ subtypes: [m[1] ?? ''], raw: m[1] ?? '' }),
     ),
   );
+  // "Aura and Equipment spells", "artifact, creature, and enchantment spells": the word "spells" said once for kinds joined by "and"; all card types or all subtypes
+  // (a card type is lowercase, a subtype capitalised, CR 205.3), each kind once.
+  const shared: Parser<IrFilter> = (ctx, pos) => {
+    const kinds = choice(
+      map(typeChoice(CARD_TYPES, false, 'and'), (words) => ({ words, subtypes: false })),
+      map(typeChoice(SUBTYPE_WORD, true, 'and'), (words) => ({ words, subtypes: true })),
+    )(ctx, pos);
+    if (!kinds.ok) return kinds;
+    const word = pattern(new RegExp(` spells${BOUNDARY}`, 'u'))(ctx, kinds.pos);
+    if (!word.ok) return fail(ctx, pos);
+    const { words, subtypes } = kinds.value;
+    const base = toFilter('stack', NO_PARTS, ctx.text.slice(pos, word.pos));
+    return {
+      ok: true,
+      value: {
+        ...base,
+        stackKind: 'spell',
+        anyOf: words.map(
+          (w): IrFilter => (subtypes ? { subtypes: [w], raw: w } : { types: [w], raw: w }),
+        ),
+      },
+      pos: word.pos,
+    };
+  };
   return (ctx, pos) => {
     const first = item(ctx, pos);
-    if (!first.ok) return first;
+    if (!first.ok) return shared(ctx, pos);
     const rest = many(map(sequence(literal(' and '), item), ([, member]) => member))(
       ctx,
       first.pos,
@@ -80,7 +105,7 @@ function spellEachPhrase(): Parser<IrFilter> {
 
 /**
  * `static.cast-as-though-flash`: "You may cast artifact spells as though they had flash.", "You may cast creature spells as though they
- * had flash.", "You may cast spells as though they had flash." (stage P31, D-140, CR 601.3b: an effect may let a player cast a spell at a
+ * had flash.", "You may cast Aura and Equipment spells as though they had flash.", "You may cast spells as though they had flash." (stage P31, D-140, CR 601.3b: an effect may let a player cast a spell at a
  * time they could not; CR 702.8a: flash lets a spell be cast any time its controller could cast an instant). The permission is the
  * controller's and names the spells as they are cast; it gives them no keyword.
  */
@@ -95,6 +120,8 @@ export const STATIC_CAST_AS_THOUGH_FLASH = defineRule<IrStatic>({
     'You may cast spells as though they had flash.',
     'You may cast green creature spells as though they had flash.',
     'You may cast sorcery spells and Dragon spells as though they had flash.',
+    'You may cast Aura and Equipment spells as though they had flash.',
+    'You may cast artifact and enchantment spells as though they had flash.',
     'Any player may cast Sliver spells as though they had flash.',
     'Any player may cast spells as though they had flash.',
   ],
@@ -109,6 +136,8 @@ export const STATIC_CAST_AS_THOUGH_FLASH = defineRule<IrStatic>({
     'Each player may cast artifact spells as though they had flash.',
     'You may cast artifact spell as though it had flash.',
     'You may cast sorcery spells and as though they had flash.',
+    'You may cast Aura and Equipment spell as though they had flash.',
+    'You may cast Aura, and Equipment spells as though they had flash.',
   ],
   parse: (ctx, pos) => {
     // Quiet: "You may cast this card from your hand ..." stops where it always did.

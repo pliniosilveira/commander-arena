@@ -1681,6 +1681,16 @@ export function lowerStaticPtStep(
       rule,
     };
   }
+  // CR 102.2, 102.3, 613.4c (Blazing Sunsteel): "+1/+0 for each opponent you have": the engine's `opponentCount` (the opponents still in the game); the step is the factor.
+  if (count.kind === 'opponentCount') {
+    const missing = missingFeatures(['amount:opponentCount']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
+    return {
+      ok: true,
+      value: { kind: 'opponentCount', ...(step === 1 ? {} : { factor: step }) },
+      rule,
+    };
+  }
   // CR 122.1, 102.2, 613.4c (Mycosynth Fiend): "+1/+1 for each poison counter your opponents have": the engine's `opponentsPoisonCounters`; the step is the factor.
   if (count.kind === 'opponentsPoison') {
     const missing = missingFeatures(['amount:opponentsPoisonCounters']);

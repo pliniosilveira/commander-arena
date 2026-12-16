@@ -236,7 +236,42 @@ function tailFor(cards: IrNoun, yours = true, newSentence = false): Parser<Tail>
         put,
       ),
     )(ctx, afterReveal);
+    // Nissa's Pilgrimage: the shuffle is a sentence of its own that the segmenter keeps with the search ("... into your hand. Then shuffle.").
+    const shuffledAfter = (at: number) =>
+      spanned(pattern(/(?:, then|\. then) shuffle(?: your library)?/i))(ctx, at);
     if (!placed.ok) {
+      // Sunforger (CR 608.2g, 118.9, 701.23): "search your library for a red or white instant card with mana value 4 or less and cast that card without paying its mana cost. Then shuffle.":
+      // the one card found is cast as the search resolves; no reveal, and the shuffle after it is a sentence of its own.
+      const andCast =
+        yours && !plural && !reveal.ok
+          ? spanned(
+              sequence(
+                literal(' and cast '),
+                referTo(false),
+                literal(' without paying its mana cost'),
+              ),
+            )(ctx, afterReveal)
+          : fail(ctx, afterReveal);
+      if (andCast.ok) {
+        const span = andCast.value.span;
+        const after = shuffledAfter(andCast.pos);
+        return {
+          ok: true,
+          value: {
+            reveal: revealFlag,
+            destinations: {
+              kind: 'destinations',
+              items: [zone({ zone: 'cast' }, span, 1)],
+              span,
+              rule: RULE,
+            },
+            shuffle: after.ok
+              ? flag(true, after.value.span)
+              : flag(false, { start: andCast.pos, end: andCast.pos }),
+          },
+          pos: after.ok ? after.pos : andCast.pos,
+        };
+      }
       // Lorehold group 1 (CR 701.23): "search your library for a Plains card and put it onto the battlefield tapped": one card put at once, with no reveal and no shuffle in the same
       // sentence (a shuffle after it is a sentence of its own: "If you search your library this way, shuffle.").
       const andPut =
@@ -267,11 +302,7 @@ function tailFor(cards: IrNoun, yours = true, newSentence = false): Parser<Tail>
       span: placed.value.span,
       rule: RULE,
     };
-    // Nissa's Pilgrimage: the shuffle is a sentence of its own that the segmenter keeps with the search ("... into your hand. Then shuffle.").
-    const shuffled = spanned(pattern(/(?:, then|\. then) shuffle(?: your library)?/i))(
-      ctx,
-      placed.pos,
-    );
+    const shuffled = shuffledAfter(placed.pos);
     const shuffle = shuffled.ok
       ? flag(true, shuffled.value.span)
       : flag(false, { start: placed.pos, end: placed.pos });
@@ -343,6 +374,9 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
     'search your library for a creature card, reveal it, and put it into your hand',
     // Moonsilver Key (CR 605.1a, 701.23): a card with a mana ability, or a basic land card.
     'search your library for an artifact card with a mana ability or a basic land card, reveal it, put it into your hand, then shuffle',
+    // Sunforger (CR 608.2g, 118.9, 701.23): the card found is cast without paying its mana cost, then the shuffle (a sentence of its own).
+    'search your library for a red or white instant card with mana value 4 or less and cast that card without paying its mana cost. Then shuffle',
+    'search your library for an instant card and cast it without paying its mana cost',
   ],
   rejects: [
     'search your library for a basic land card, put them onto the battlefield tapped, then shuffle',
@@ -381,6 +415,12 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
     "search your graveyard, hand, and/or library for up to two cards named God-Pharaoh's Gift and put them onto the battlefield",
     "search their graveyard, hand, and/or library for a card named God-Pharaoh's Gift and put it onto the battlefield",
     'search your library and/or graveyard for creature cards with mana value X or less and put them onto the battlefield',
+    // The card cast is one card of the library, not revealed, found by you.
+    'search your library for up to two instant cards and cast them without paying their mana costs',
+    'search your library for an instant card, reveal it and cast it without paying its mana cost',
+    'search your library for an instant card and cast those cards without paying its mana cost',
+    'search your library and/or graveyard for an instant card and cast it without paying its mana cost',
+    'search your library for an instant card and cast it',
   ],
   parse: single(
     RULE,
@@ -463,6 +503,10 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
       if (!tail.ok) return tail;
       // Issue 104: with several zones the card is put at once, one card, with no shuffle in the sentence. Tower Winder (CR 701.20a): it may be revealed.
       if (zones !== null && (tail.value.shuffle.value || cards.plural || amount !== null)) {
+        return fail(ctx, pos);
+      }
+      // A card cast is one found in the library: not with several zones.
+      if (zones !== null && tail.value.destinations.items.some((i) => i.zone === 'cast')) {
         return fail(ctx, pos);
       }
       return { ok: true, value: { cards, amount, zones, ...tail.value }, pos: tail.pos };

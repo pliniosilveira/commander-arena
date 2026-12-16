@@ -2040,6 +2040,32 @@ export function declareTargets(
         issue(out, `${p}.what`, 'X targets are objects (cards or permanents), not players');
       }
     }
+    if (spec.countKicks !== undefined) {
+      // Comet Storm, CR 702.33c, 601.2b, 601.2c: one target and one more for each time the spell was kicked. Whether the face can be kicked more than once, and that the slot is of
+      // the spell's own text (not an ability or a mode), is checked with the face (`checkCastFace`).
+      if (spec.countKicks !== true) {
+        issue(out, `${p}.countKicks`, 'countKicks must be true when present');
+      } else if (
+        spec.min !== undefined ||
+        spec.max !== undefined ||
+        spec.divide !== undefined ||
+        spec.onePerOpponent !== undefined ||
+        spec.upToThatMany !== undefined ||
+        spec.upToTriggerAmount !== undefined ||
+        spec.upToAmount !== undefined ||
+        spec.anyNumber !== undefined ||
+        spec.countX !== undefined ||
+        spec.ifKicked !== undefined ||
+        spec.unlessKicked !== undefined ||
+        spec.ifGiftPromised !== undefined
+      ) {
+        issue(
+          out,
+          p,
+          'targets counted by the kicks have no min, max, divide, onePerOpponent, upToThatMany, anyNumber, countX or kicker or gift condition',
+        );
+      }
+    }
     if (spec.anyNumber !== undefined) {
       // CR 115.1 (D-234): "any number of target ...": none at least, every legal target at most.
       if (spec.anyNumber !== true) {
@@ -5057,6 +5083,17 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
     }
     return;
   }
+  // CR 102.2, 102.3 (Blazing Sunsteel): "for each opponent you have": plain (+N/+N) only.
+  if (amount?.kind === 'opponentCount') {
+    if (!plain) {
+      issue(out, path, 'a characteristic-defining ability counts objects, not opponents');
+    }
+    const factor = (a as { factor?: unknown }).factor;
+    if (factor !== undefined && (!Number.isSafeInteger(factor) || factor === 0)) {
+      issue(out, `${path}.factor`, 'factor is a whole number other than 0');
+    }
+    return;
+  }
   // CR 122.1, 102.2 (Mycosynth Fiend): "for each poison counter your opponents have": plain (+N/+N) only.
   if (amount?.kind === 'opponentsPoisonCounters') {
     if (!plain) {
@@ -5338,6 +5375,7 @@ export function checkCost(
       break;
     case 'tap':
     case 'untap':
+    case 'unattachThis':
     case 'exert':
     case 'payXLife':
     case 'discardX':
@@ -8248,7 +8286,7 @@ export function checkReplacementToken(spec: unknown, path: string, out: Out): vo
   }
 }
 
-const SEARCH_ZONES = ['battlefield', 'hand', 'graveyard', 'library', 'exile'];
+const SEARCH_ZONES = ['battlefield', 'hand', 'graveyard', 'library', 'exile', 'cast'];
 
 /** CR 701.23 (Search): the filter, the number of cards and where the cards found go. */
 function checkSearch(
@@ -8468,6 +8506,31 @@ function checkSearch(
       `${path}.destinations`,
       'a search exiles the card only when the controller searches (byController)',
     );
+  }
+  // CR 608.2g, 118.9 (Sunforger): "cast that card without paying its mana cost" casts the one card the controller found in their own library, as the search resolves.
+  if (e.destinations.some((d) => d?.zone === 'cast')) {
+    const only = e.destinations.length === 1 ? e.destinations[0] : undefined;
+    if (
+      only?.zone !== 'cast' ||
+      only.count !== 1 ||
+      e.max !== 1 ||
+      e.player?.kind !== 'you' ||
+      e.optional !== undefined ||
+      e.reveal === true ||
+      e.zones !== undefined ||
+      e.sharedLandType !== undefined ||
+      e.maxAmount !== undefined ||
+      e.totalManaValue !== undefined ||
+      e.anyNumber !== undefined ||
+      e.mayPut !== undefined ||
+      e.byController !== undefined
+    ) {
+      issue(
+        out,
+        `${path}.destinations`,
+        'a search that casts its card is yours, finds one card of your library, has one destination of one card, cast, and no optional, reveal, zones, shared land type, amount, total, any-number, mayPut or byController',
+      );
+    }
   }
   let fixed = 0;
   let hasRest = false;

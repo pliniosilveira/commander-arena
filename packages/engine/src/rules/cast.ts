@@ -189,6 +189,7 @@ import { sourceInfo } from './source-info';
 import { spellSpendTarget } from './spend-target';
 import { striveTargetCap } from './strive';
 import {
+  maxKicksForTargets,
   maxTargetCountX,
   slotCanBeFilled,
   targetAnswerError,
@@ -777,11 +778,19 @@ function toKicker(state: GameState, events: GameEvent[]): Result {
   }
   // CR 702.33c, 601.2b (D-110): Multikicker asks how many times, up to the most the whole cost could be paid.
   const multiCost = multikickerCostOf(faceOf(before, spell));
+  // CR 601.2b, 601.2c, 115.3 (Comet Storm): "another target for each time this spell was kicked": no more kicks than the legal targets can take, one more for each.
+  const kickTargetCap = maxKicksForTargets(state, targetSpecsOf(state, stackObject), {
+    controller: seat,
+    source: casting.object,
+  });
   const maxKicks =
     multiCost === null
       ? 0
-      : largestPayableX((n) =>
-          canPayRequest(before, seat, spell, { ...request, kicked: n > 0, kicks: n }),
+      : Math.min(
+          kickTargetCap,
+          largestPayableX((n) =>
+            canPayRequest(before, seat, spell, { ...request, kicked: n > 0, kicks: n }),
+          ),
         );
   const asksKicks = multiCost !== null && maxKicks >= 1;
   const next: GameState = {

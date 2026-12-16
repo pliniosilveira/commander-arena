@@ -1,0 +1,25 @@
+{
+  "name": "Master Warcraft",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "Cast ~ only before attackers are declared.",
+      "reason": "unrecognised",
+      "slot": "static",
+      "closestRule": "static.cast-only-during-step"
+    },
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "You choose which creatures attack this turn.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "effect.player"
+    }
+  ],
+  "reasons": [],
+  "ast": "0373471c"
+}

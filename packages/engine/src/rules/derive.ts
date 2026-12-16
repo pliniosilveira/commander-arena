@@ -291,12 +291,15 @@ function finish(
   const effects = turnLimited(state, obj, effectsOn(state, obj.id));
   // CR 205.4a, 613.1d (Cacophony Unleashed): "becomes a legendary ... creature": supertypes an effect adds, in layer 4.
   const supertypes = applySupertypes(ringed.supertypes, effects);
-  const input: DerivedBase = supertypes === ringed.supertypes ? ringed : { ...ringed, supertypes };
+  const seed: DerivedBase = supertypes === ringed.supertypes ? ringed : { ...ringed, supertypes };
   // Layers 4 and 5 (CR 613.1d, 613.1e). They come first because what static abilities affect is
   // matched against their result (a lord of Frogs affects a creature that became a Frog).
   // Changeling and Devoid (CR 702.73a, 702.114a) are characteristic-defining abilities that work in every
   // zone, so `derive` reads them from the printed (copiable) abilities of an object wherever it is.
-  const line = typeLayersOf(state, obj, input, effects);
+  const line = typeLayersOf(state, obj, seed, effects);
+  // The supertypes a static ability adds (CR 205.4a, 613.1d, On Serra's Wings) are in `line`, with the ones the effects of resolved spells added.
+  const input: DerivedBase =
+    line.supertypes === seed.supertypes ? seed : { ...seed, supertypes: line.supertypes };
   const colors = line.colors;
   // CR 208.3: a noncreature permanent has no power or toughness, even with some printed on its card.
   const creature = obj.zone !== 'battlefield' || line.types.includes('creature');

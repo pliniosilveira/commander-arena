@@ -609,6 +609,10 @@ export function staticAmountOf(
       ).length * (amount.factor ?? 1)
     );
   }
+  // CR 102.2, 102.3, 613.4c (Blazing Sunsteel): the opponents of the controller still in the game, as the characteristics are worked out.
+  if (amount.kind === 'opponentCount') {
+    return opponentsOf(state, controllerOf(state, source)).length * (amount.factor ?? 1);
+  }
   // CR 122.1, 102.2, 613.4c (Mycosynth Fiend): the poison counters the opponents of the controller have between them, as the characteristics are worked out.
   if (amount.kind === 'opponentsPoisonCounters') {
     const you = controllerOf(state, source);

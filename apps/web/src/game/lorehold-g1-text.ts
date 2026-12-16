@@ -38,7 +38,11 @@ export function searchText(effect: SearchEffect): string {
         ? effect.zones.join(' and/or ')
         : `${effect.zones.slice(0, -1).join(', ')}, and/or ${effect.zones[effect.zones.length - 1]}`;
   if (card === null) return 'Search your library';
-  const put = `${place.zone === 'exile' ? 'exile it' : `put it ${WHERE[place.zone]}`}${place.tapped === true ? ' tapped' : ''}`;
+  // CR 608.2g, 118.9 (Sunforger): "cast that card without paying its mana cost".
+  const put =
+    place.zone === 'cast'
+      ? 'cast it without paying its mana cost'
+      : `${place.zone === 'exile' ? 'exile it' : `put it ${WHERE[place.zone]}`}${place.tapped === true ? ' tapped' : ''}`;
   const found = effect.reveal ? `, reveal it and ${put}` : ` and ${put}`;
   return `${effect.optional === true ? 'You may search' : 'Search'} your ${zones} for ${card}${found}${effect.shuffle ? ', then shuffle' : ''}`;
 }
