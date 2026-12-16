@@ -7,6 +7,7 @@ import { fail, literal, map, optional, pattern, sequence } from '../../combinato
 import type { IrAmount, IrCondition, IrRestriction } from '../../ir/types';
 import { FOR_EACH_TAIL, scaled } from '../amount/scaled';
 import { defineRule, family, node } from '../registry';
+import { ATTACKED_PLAYER_RESTRICTION_RULES } from './attacked-player';
 import { BEFORE_ATTACKERS_RESTRICTION_RULES } from './before-attackers';
 import { DOD_STATICS_RESTRICTION_RULES } from './dod-statics';
 import { FEATHER_G2_RESTRICTION_RULES } from './feather-g2';
@@ -298,4 +299,6 @@ export const RESTRICTION_RULES = [
   // Fire-Belly Changeling: "Activate no more than twice each turn."
   ...NO_MORE_THAN_RESTRICTION_RULES,
   ...X_NOT_ZERO_RESTRICTION_RULES,
+  // Capricopian: "Only the player ~ is attacking may activate this ability and only during the declare attackers step."
+  ...ATTACKED_PLAYER_RESTRICTION_RULES,
 ];

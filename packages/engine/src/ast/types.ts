@@ -6928,8 +6928,13 @@ export type Effect =
    * The creature's current target is among the options, so keeping it is the "may" not. The creature stays in combat, is not
    * declared as an attacker again, no attack trigger happens again and no requirement or restriction on declaring attackers applies
    * (CR 508.7a, 508.7b). A creature that is not attacking, or has no other target, is left as it is.
+   * `playersOnly` (Capricopian, "reselect which player this creature is attacking"): only the opponents of its controller are offered, never their planeswalkers or battles.
    */
-  | { readonly kind: 'reselectAttack'; readonly objects: ObjectSelector }
+  | {
+      readonly kind: 'reselectAttack';
+      readonly objects: ObjectSelector;
+      readonly playersOnly?: true;
+    }
   /**
    * CR 701.26a (Untap). `objects` may (D-216) be a `choose` selector with `upTo`, "Untap up to three lands." (Frantic Search): the controller chooses
    * none up to `count` of the tapped permanents on the battlefield the filter matches (CR 608.2d; not targets, so a permanent that cannot be
@@ -15390,8 +15395,11 @@ export type Ability =
        * "Only your opponents may activate this ability" (CR 602.2, 602.1; Oft-Nabbed Goat): the ability of a permanent is activated by a player who does not control the
        * permanent (an opponent of its controller), never by its controller; the ability is then controlled by the player who activated it (CR 602.2a), so "you" in its
        * effect is that player. Only an ability of the battlefield, never a loyalty ability or a mana ability.
+       * `'attackedPlayer'` ("Only the player this creature is attacking may activate this ability", Capricopian; CR 602.2, 506.3, 508.5): the permanent is an attacking creature whose
+       * attack target is a player and the activator is that player; one attacking a planeswalker or a battle has no such player, so nobody may activate it. The ability is controlled
+       * by the activator as `'opponents'` is.
        */
-      readonly activator?: 'opponents';
+      readonly activator?: 'opponents' | 'attackedPlayer';
       /**
        * "Activate only if you control five or more lands." (CR 602.5b, D-099): a restriction on
        * activating the ability, read for its controller with the permanent as the source, when it is
