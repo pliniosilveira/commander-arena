@@ -3096,6 +3096,8 @@ export type IrStaticEffect =
       readonly permanents?: true;
       /** "Untap all artifacts you control during each other player's untap step." (Unwinding Clock): the artifacts of the controller. */
       readonly artifacts?: true;
+      /** "Untap all green and/or blue creatures you control during each other player's untap step." (Murkfiend Liege): the creatures of the controller that have at least one of these colors, as engine color letters. */
+      readonly colors?: readonly ('W' | 'U' | 'B' | 'R' | 'G')[];
     }
   /** "You may cast this card from your graveyard." (stage P29, D-133, CR 113.6b). The subject is `~`; a condition makes it "as long as ...". */
   | {
