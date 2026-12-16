@@ -113,7 +113,13 @@ export const SEARCH: Lowering<IrClause, Effects> = {
     const counting = anyNumber === true ? missingFeatures(['selector:searchAnyNumber']) : [];
     if (counting.length > 0)
       return { ok: false, needs: counting, at: cards.span, rule: cards.rule };
-    const filter = lowerFilter({ ...cards, filter: withoutZone(single) });
+    // CR 201.2 (Squadron Hawk): "cards named ~": the name of the card the text is on, the tilde the whole name only when the card has no shorter name for it.
+    const { namedSelf, ...unnamed } = single;
+    if (namedSelf === true && (!ctx.namedWholeName || ctx.cardName === '')) return failure(clause);
+    const filter = lowerFilter({
+      ...cards,
+      filter: withoutZone(namedSelf === true ? { ...unnamed, named: ctx.cardName } : unnamed),
+    });
     if (!filter.ok) return filter;
     // "a creature card with mana value X or less" (Finale of Devastation, CR 107.3a, 202.3): the X announced for the spell, so only the text of a spell with an X of its own
     // reads it; a card in a library or a graveyard counts an {X} in its own cost as 0 (CR 202.3e).
