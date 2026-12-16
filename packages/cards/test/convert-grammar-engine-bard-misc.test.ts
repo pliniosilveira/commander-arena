@@ -135,7 +135,7 @@ describe('near misses stay unread', () => {
   });
   test('another source or a spell is not read', () => {
     NOT_READ(
-      'Copy target activated or triggered ability you control from an artifact source.',
+      'Copy target activated or triggered ability you control from a land source.',
       'instant',
     );
     NOT_READ(
