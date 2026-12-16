@@ -140,7 +140,7 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 ## Unread wordings and small limits
 
 - **"Can't attack unless defending player ..."**: "is poisoned" and "enchanted permanent" are unread.
-- **"Sacrifice two creatures" as one way of an additional-cost choice** ("... or pay {2}"): a count of permanents is read only as a spell's one fixed sacrifice cost; in a choice the line is unread.
+- **"Sacrifice two creatures" in an additional-cost choice** ("... or pay {2}"): a count is read only as a spell's one fixed sacrifice cost; in a choice the line is unread.
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.
 
 - **Color chosen as it becomes attached.** Sanctuary Blade asks only when an attach effect (equip, `attach`, `attachChosen`) moves it; one put onto the battlefield attached asks nothing and keeps its last color.

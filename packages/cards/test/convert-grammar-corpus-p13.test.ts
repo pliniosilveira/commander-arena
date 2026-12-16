@@ -65,9 +65,9 @@ const ADDITIONAL: readonly Line[] = [
   },
   {
     kind: 'sorcery',
-    text: 'As an additional cost to cast ~, sacrifice two creatures.\nDraw two cards.',
-    expect: no('sacrifice two creatures.', 'cost.sacrifice', { reason: 'notRunnable' }),
-    note: 'SYNTHETIC; the engine sacrifices one permanent as a cost',
+    text: 'As an additional cost to cast ~, sacrifice any number of creatures.\nDraw two cards.',
+    expect: no('any number of creatures.', 'cost.sacrifice', { reason: 'unrecognised' }),
+    note: 'SYNTHETIC; "any number" is not a fixed sacrifice count',
   },
   {
     kind: 'sorcery',
