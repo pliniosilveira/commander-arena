@@ -1171,6 +1171,9 @@ export interface ChooseOptionDecision extends DecisionBase {
     | 'protectionCardType'
     | 'counterPick'
     | 'clashOpponent'
+    // CR 101.4, 608.2d (Decoy Gambit): an opponent whose creature a spell targeted chooses "you draw a card" or the return of that creature: the options are `draw` and `return`; `source` is the
+    // spell and `punisher` says whose creature it is and what the opponents before this one chose. The answer cannot be taken back.
+    | 'returnUnlessDraw'
     // The Black Gate (CR 608.2d): "Choose a player with the most life or tied for most life": the options are `seat:<n>`.
     | 'playerChoice'
     // CR 608.2d, 801.5b: "an opponent separates / chooses / copies ...": the controller of the effect chooses which opponent (`source` is the spell or ability): the options are `seat:<n>`.
@@ -1234,6 +1237,14 @@ export interface ChooseOptionDecision extends DecisionBase {
    * other purposes.
    */
   readonly vote?: VoteQuestion;
+  /**
+   * For purpose `'returnUnlessDraw'` (CR 101.4, 608.2d, Decoy Gambit): `object` is the creature `seat` controls that the spell would return to its owner's hand, and `earlier` the choices of
+   * the opponents who chose before (in order, each public): `draw` is true when that opponent had the controller draw a card. Absent for the other purposes.
+   */
+  readonly punisher?: {
+    readonly object: ObjectId;
+    readonly earlier: readonly { readonly seat: SeatId; readonly draw: boolean }[];
+  };
   /**
    * For purpose `'riot'` (D-185, CR 702.136a: "You may have this permanent enter with an additional +1/+1 counter on it. If you don't, it gains
    * haste"): `options` are `counter` (the additional +1/+1 counter) and `haste`, in that order, and `source` is the permanent about to enter (or,

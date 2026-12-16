@@ -241,6 +241,7 @@ import { SYNTHETIC_REPEATABLE_LIST } from './synthetic-repeatable';
 import { SYNTHETIC_RESELECT_LIST } from './synthetic-reselect';
 import { SYNTHETIC_RESTRICTION_LIST } from './synthetic-restrictions';
 import { SYNTHETIC_RETURN_CONTROL_LIST } from './synthetic-return-control';
+import { SYNTHETIC_RETURN_UNLESS_DRAW_LIST } from './synthetic-return-unless-draw';
 import { SYNTHETIC_REVEAL_LIST } from './synthetic-reveal';
 import { SYNTHETIC_REVEAL_DUEL_LIST } from './synthetic-reveal-duel';
 import { SYNTHETIC_REVEAL_PAY_LIFE_LIST } from './synthetic-reveal-pay-life';
@@ -655,6 +656,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_HYLDA_G3_LIST,
   ...SYNTHETIC_UNTIL_LEAVES_LIST,
   ...SYNTHETIC_DESTROY_PER_OPPONENT_LIST,
+  ...SYNTHETIC_RETURN_UNLESS_DRAW_LIST,
   ...SYNTHETIC_ASSIMILATE_LIST,
   ...SYNTHETIC_HOFRI_LIST,
   ...SYNTHETIC_ETERNAL_MIGHT_LIST,

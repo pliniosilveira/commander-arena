@@ -1505,6 +1505,7 @@ describe('unmatched abilities', () => {
       'effect.phase-out-at-end-step',
       'effect.return-per-opponent',
       'effect.target-becomes-creature-for-good-unblockable',
+      'effect.choose-per-opponent-return-unless-draw',
       'effect.until-next-turn-attackers-get',
       'effect.copy-next-loyalty-ability',
       'effect.copy-next-instant-or-sorcery-spell',

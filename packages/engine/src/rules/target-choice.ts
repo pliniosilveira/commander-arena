@@ -311,6 +311,24 @@ function sameTargetOf(a: ChosenTarget, b: ChosenTarget): boolean {
   return a.kind === 'object' ? a.id === (b as typeof a).id : a.seat === (b as typeof a).seat;
 }
 
+/**
+ * CR 608.2b, 109.4 (Decoy Gambit): a target of a slot that takes one target for each opponent (`onePerGroup` without `eachController`) remembers whose it was as it was chosen (its `group`,
+ * the player who controlled it), so that on resolution a target that has since changed controller is seen to be no longer "a creature that player controls" (`stillLegalTargets`).
+ * The other targets are left as they are.
+ */
+export function withOpponentGroups(
+  pending: Pick<TargetsDecision, 'specs'>,
+  chosen: readonly ChosenTarget[],
+): ChosenTarget[] {
+  return chosen.map((t) => {
+    if (t.kind !== 'object' || t.group !== undefined) return t;
+    const spec = pending.specs.find((s) => s.specId === t.specId);
+    if (spec?.onePerGroup !== true || spec.eachController === true) return t;
+    const found = spec.legal.find((l) => sameTarget(l, t));
+    return found?.kind === 'object' && found.group !== undefined ? { ...t, group: found.group } : t;
+  });
+}
+
 export function targetAnswerError(
   pending: Pick<TargetsDecision, 'specs'>,
   chosen: readonly ChosenTarget[],
