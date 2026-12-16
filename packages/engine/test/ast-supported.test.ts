@@ -639,6 +639,7 @@ describe('supported feature gate', () => {
       'activatesAbilityX',
       // Avalanche of Sector 7: "an opponent activates an ability of an artifact they control".
       'activatesAbilityOfSource',
+      'activatesAbilityLoyalty',
       'activatesAbilitySacrificed',
       // Verrak, Warped Sengir: "if life was paid to activate it" (CR 602.2).
       'activatesAbilityLifePaid',

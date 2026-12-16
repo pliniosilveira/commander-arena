@@ -434,6 +434,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'discardManaValueOfTarget',
     // D-491: "As an additional cost to cast this spell, you may sacrifice one or more creatures" (`Cost` `sacrifice` with `anyNumber`, CR 118.8, 601.2b).
     'optionalSacrifice',
+    // Bankrupt in Blood: "As an additional cost to cast this spell, sacrifice two creatures" (`Cost` `sacrifice` with `count` in a face's `additionalCosts`, CR 118.8, 701.21a).
+    'additionalSacrificeCount',
     // "As an additional cost to cast this spell, you may blight 1" (`Cost` `blight` with `optional`, CR 118.8, 701.68a), and "Ward—Blight 2" (CR 702.21a).
     'optionalBlight',
     // Redemptor Dreadnought: "As an additional cost to cast this spell, you may exile a creature card from your graveyard" (`exileFromGraveyard` with `optional` and `linked`).
@@ -450,6 +452,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'sacrificeOneOrMore',
     // "Sacrifice a Swamp and a Forest: ..." (`Cost` `sacrifice` with `alongside`, CR 701.21a, 118.3): a different permanent for each part.
     'sacrificeEach',
+    // "Sacrifice three artifact tokens with different names: ..." (`Cost` `sacrifice` with `count` and `differentNames`, CR 201.2, 701.21a): no two permanents sacrificed share a name.
+    'sacrificeDifferentNames',
     // D-511: "You may pay {1}. When you do, choose one —" (a `reflexive` effect with `modes`, and with `afterPayment` inside a `mayPay`, CR 603.12, 700.2b).
     'reflexiveModal',
     'reflexivePaid',
@@ -749,6 +753,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'preventDamage',
     // CR 614.9 (Gideon's Sacrifice): "all damage that would be dealt this turn to you and permanents you control is dealt to the chosen permanent instead" (`redirectDamageTo`).
     'redirectDamageTo',
+    // CR 614.1a, 614.5 (Isengard Unleashed): "if a source you control would deal damage this turn to an opponent or a permanent an opponent controls, it deals triple that damage instead" (`multiplyDamageThisTurn`).
+    'multiplyDamageThisTurn',
     // D-120: regenerate (CR 701.19), "you may pay [cost]. If you do" (Extort) and Cascade (CR 702.85a).
     'regenerate',
     'mayPay',
@@ -1259,6 +1265,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'activatesAbilityX',
     // Avalanche of Sector 7: "an opponent activates an ability of an artifact they control" (`activatesAbility` with `ofSource`).
     'activatesAbilityOfSource',
+    // Ajani Unrelenting: "whenever you activate a loyalty ability" (`activatesAbility` with `loyalty`, CR 606.2).
+    'activatesAbilityLoyalty',
     // Ashnod the Uncaring: "if one or more permanents were sacrificed to activate it" (`activatesAbility` with `sacrificedAsCost`).
     'activatesAbilitySacrificed',
     // Verrak, Warped Sengir: "if life was paid to activate it" (`activatesAbility` with `lifePaidAsCost`).
@@ -2475,6 +2483,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'spellCouldTarget',
     // CR 602.2b, 701.9a (Moria Scavenger): "If the discarded card was a creature card".
     'discardedAsCostMatches',
+    // CR 118.8, 608.2h (Nasty End): "If the sacrificed creature was legendary".
+    'sacrificedAsCostMatches',
     // CR 602.2b, 113.7a (Wonderscape Sage): "unless that land had a nonbasic land type" (`returnedAsCostMatches`, `ObjectFilter.nonbasicLandType`).
     'returnedAsCostMatches',
     'giftPromised',
@@ -3704,6 +3714,8 @@ export const ABILITY_FEATURES = [
   'discardManaValueOfTarget',
   /** "As an additional cost to cast this spell, you may sacrifice one or more creatures" (D-491, CR 118.8, 601.2b, 601.2h): a `sacrifice` cost with `anyNumber` in a face's `additionalCosts`, chosen as the cost is paid. */
   'optionalSacrifice',
+  /** "As an additional cost to cast this spell, sacrifice two creatures" (CR 118.8, 601.2b, 701.21a): a `sacrifice` cost with `count` of 2 or more in a face's `additionalCosts`, chosen among the permanents that match as the cost is paid; what was sacrificed is what `sacrificedAsCostMatches` reads. */
+  'additionalSacrificeCount',
   /** "As an additional cost to cast this spell, you may blight 1" (CR 118.8, 701.68a): a `blight` cost with `optional` in a face's `additionalCosts`, chosen as the cost is paid; `additionalCostPaid` reads it. */
   'optionalBlight',
   /** "As an additional cost to cast this spell, you may exile a creature card from your graveyard" (CR 118.8, 601.2b, 607.2a): an `exileFromGraveyard` additional cost with `optional` and `linked`. */
@@ -3720,6 +3732,8 @@ export const ABILITY_FEATURES = [
   'sacrificeOneOrMore',
   /** "Sacrifice a Swamp and a Forest" (CR 701.21a, 118.3, 602.2b): a `sacrifice` cost with `alongside` in an activated ability, one different permanent for each part, chosen as the cost is paid. */
   'sacrificeEach',
+  /** "Sacrifice three artifact tokens with different names" (CR 201.2, 701.21a, 118.3, 602.2b): a `sacrifice` cost with `count` and `differentNames` in an activated ability; the answer is a `choosePermanent` with `distinctNames`, and the cost can be paid only with that many different names. */
+  'sacrificeDifferentNames',
   /** "When you do, choose one —" (CR 603.12, 700.2b, 603.3c, D-511): a `reflexive` effect with `modes` and `chooseModes`. */
   'reflexiveModal',
   /** "You may pay {1}. When you do, ..." (CR 603.12, 118.1, D-511): a `reflexive` effect with `afterPayment`, the `effect` of a `mayPay`. */
@@ -3824,6 +3838,8 @@ export const TRIGGER_FEATURES = [
   'activatesAbilityX',
   /** "Whenever an opponent activates an ability of an artifact they control" (CR 602.2, 603.2): the engine's `activatesAbility` with `ofSource`. */
   'activatesAbilityOfSource',
+  /** "Whenever you activate a loyalty ability" (CR 606.2, 602.2): the engine's `activatesAbility` with `loyalty`. */
+  'activatesAbilityLoyalty',
   /** "Whenever you activate an ability, if one or more permanents were sacrificed to activate it" (CR 602.2b, 603.4): the engine's `activatesAbility` with `sacrificedAsCost`. */
   'activatesAbilitySacrificed',
   /** "Whenever you activate an ability, if life was paid to activate it" (CR 602.2b, 119.4, 603.4): the engine's `activatesAbility` with `lifePaidAsCost`. */
@@ -4541,6 +4557,8 @@ export const CONDITION_KINDS = [
   'spellCouldTarget',
   /** "If the discarded card was a creature card" (CR 602.2b, 701.9a): the engine's `discardedAsCostMatches`. */
   'discardedAsCostMatches',
+  /** "If the sacrificed creature was legendary" (CR 118.8, 608.2h): the engine's `sacrificedAsCostMatches`. */
+  'sacrificedAsCostMatches',
   /** "Unless that land had a nonbasic land type" (CR 602.2b, 113.7a): the engine's `returnedAsCostMatches`. */
   'returnedAsCostMatches',
   /** "If the gift was promised" (CR 702.174k, D-135): the engine's `giftPromised`. */
@@ -5564,6 +5582,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   discardCostX: true,
   discardManaValueOfTarget: true,
   optionalSacrifice: true,
+  additionalSacrificeCount: true,
   optionalBlight: true,
   optionalGraveyardExile: true,
   optionalWaterbend: true,
@@ -5572,6 +5591,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   activatedWaterbend: true,
   sacrificeOneOrMore: true,
   sacrificeEach: true,
+  sacrificeDifferentNames: true,
   reflexiveModal: true,
   reflexivePaid: true,
   reflexiveCarriesTarget: true,
@@ -5759,6 +5779,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   becomeCopy: true,
   preventDamage: true,
   redirectDamageTo: true,
+  multiplyDamageThisTurn: true,
   regenerate: true,
   mayPay: true,
   cascade: true,
@@ -6037,6 +6058,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   entersFromGraveyard: true,
   activatesAbilityX: true,
   activatesAbilityOfSource: true,
+  activatesAbilityLoyalty: true,
   activatesAbilitySacrificed: true,
   activatesAbilityLifePaid: true,
   countersAddedEach: true,

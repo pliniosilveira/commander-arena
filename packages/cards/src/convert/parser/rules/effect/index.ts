@@ -138,6 +138,7 @@ import { DAMAGE_BATCH_EFFECT_RULES } from './damage-batch';
 import { DAMAGE_COUNT_OF_PLAYER_EFFECT_RULES } from './damage-count-of-player';
 import { DAMAGE_HAND_EFFECT_RULES } from './damage-hand';
 import { DAMAGE_IT_COUNT_EFFECT_RULES } from './damage-it-count';
+import { DAMAGE_MULTIPLIER_EFFECT_RULES } from './damage-multiplier';
 import { DAMAGE_RANDOM_OPPONENT_EFFECT_RULES } from './damage-random-opponent';
 import { DAMAGE_SELF_INSTEAD_EFFECT_RULES } from './damage-self-instead';
 import { DAMAGE_THEIR_CREATURES_EFFECT_RULES } from './damage-their-creatures';
@@ -508,6 +509,7 @@ import { TIMED_FLASH_COUNTERS_EFFECT_RULES } from './timed-flash-counters';
 import { TOKEN_EFFECT_RULES } from './token';
 import { TOKEN_CONTROL_EFFECT_RULES } from './token-control';
 import { TOKEN_INSTEAD_WITH_TREASURE_EFFECT_RULES } from './token-instead-with-treasure';
+import { TOKEN_YOUR_CHOICE_EFFECT_RULES } from './token-your-choice';
 import { TRANSFORM_RULES } from './transform';
 import { TRICKY_TERRAIN_MISC_EFFECT_RULES } from './tricky-terrain-misc';
 import { TROYAN_G4_EFFECT_RULES } from './troyan-g4';
@@ -2242,6 +2244,8 @@ export const EFFECT_RULES = [
   // Mr. House: the roll plus a die per Treasure mana, and the token that is joined by a Treasure on a high roll; both start like the plain roll and create rules.
   ...ROLL_DIE_PER_TREASURE_MANA_EFFECT_RULES,
   ...TOKEN_INSTEAD_WITH_TREASURE_EFFECT_RULES,
+  // Transmutation Font: "create your choice of a Blood token, a Clue token, or a Food token".
+  ...TOKEN_YOUR_CHOICE_EFFECT_RULES,
   // V.A.T.S.: "Choose any number of target creatures with equal toughness. Destroy the chosen creatures." starts like `effect.choose-any-number-target`, and is tried first.
   ...VATS_EFFECT_RULES,
   ...PRISMARI_G1_EFFECT_RULES,
@@ -2343,6 +2347,7 @@ export const EFFECT_RULES = [
   ...DAMAGE_THEIR_CREATURES_EFFECT_RULES,
   ...DAMAGE_RANDOM_OPPONENT_EFFECT_RULES,
   ...DAMAGE_UNPREVENTABLE_EFFECT_RULES,
+  ...DAMAGE_MULTIPLIER_EFFECT_RULES,
   ...SPELLS_CANT_BE_COUNTERED_THIS_TURN_EFFECT_RULES,
   ...DESTROY_COUNTERED_SOURCE_EFFECT_RULES,
   ...CHOOSE_ONE_OF_THEM_EFFECT_RULES,

@@ -36,6 +36,7 @@ import {
   WHEN_THAT_CREATURE_DIES_RETURN,
   WHEN_THAT_CREATURE_DIES_RETURN_TAPPED,
 } from './segment-counter-group-a';
+import { DAMAGE_MULTIPLIER_SPELL } from './segment-damage-multiplier';
 import {
   EXILE_INSTEAD_RETURN_PAIR_JOINS,
   EXILE_INSTEAD_RETURN_SPELL,
@@ -3686,6 +3687,11 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
     (CHOOSE_REDIRECT_DAMAGE_SPELL.test(text) || CHOOSE_TARGET_REDIRECT_DIES_SPELL.test(text)) &&
     costColon(text) <= 0
   ) {
+    return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
+  }
+
+  // Isengard Unleashed (CR 611.2a, 614.1a): "If a source you control would deal damage this turn to ..., it deals triple that damage instead." is the effect of a spell for the turn.
+  if (DAMAGE_MULTIPLIER_SPELL.test(text) && costColon(text) <= 0) {
     return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
   }
 

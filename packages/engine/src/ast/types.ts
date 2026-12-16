@@ -2984,6 +2984,13 @@ export type Cost =
        * and no `count`, `countX` or `anyNumber`.
        */
       readonly alongside?: readonly ObjectFilter[];
+      /**
+       * "Sacrifice three artifact tokens with different names" (Transmutation Font, CR 201.2, 701.21a, 118.3, 602.2b): the `count` permanents the player chooses to sacrifice have names that
+       * are all different from each other (two Treasure tokens are not two different names). The cost can be paid only when the player controls `count` matching permanents with that
+       * many different names, and the answer is a choice with no two names alike (`choosePermanent` `distinctNames`). Only the cost of an ordinary activated ability, with a filter in
+       * `what` and a `count` of 2 or more, never with `this`, `countX`, `anyNumber` or `alongside`.
+       */
+      readonly differentNames?: true;
     }
   /**
    * "Tap two untapped artifacts you control", "Tap three untapped Zombies you control" (D-133, CR 118.3): the player taps
@@ -4911,6 +4918,19 @@ export type Effect =
   | {
       readonly kind: 'doubleNextCombatDamage';
       readonly by: ObjectRef;
+      readonly duration: 'untilEndOfTurn';
+    }
+  /**
+   * "If a source you control would deal damage this turn to an opponent or a permanent an opponent controls, it deals triple that damage instead." (Isengard Unleashed, CR 614.1a, 614.5,
+   * 120.3, 616.1, 611.2a): a replacement effect until end of turn, a continuous effect of the state. The damage that a source `sources` matches (read for the controller of the effect;
+   * `controller: 'you'` required) would deal to any opponent of the controller, or to a creature, planeswalker or battle an opponent controls, is multiplied by `multiplier` (an integer of
+   * at least 2) as it is dealt: combat or not, by a permanent or a spell, and the same source stays the source (CR 120.3). Each effect applies once to a damage event (CR 614.5), so
+   * two resolutions multiply by the product, and the affected player orders it with the other effects that change the event (CR 616.1). `duration` is `untilEndOfTurn`.
+   */
+  | {
+      readonly kind: 'multiplyDamageThisTurn';
+      readonly sources: ObjectFilter;
+      readonly multiplier: number;
       readonly duration: 'untilEndOfTurn';
     }
   /**
@@ -9786,12 +9806,20 @@ export type Trigger =
    * the step that damage is dealt: a double striker deals damage in two steps and triggers twice, and
    * damage that is entirely prevented triggers nothing (CR 603.2g). `filter` only goes with `to: 'creature'`. `playerOrPlaneswalker` (D-373,
    * "deals combat damage to a player or planeswalker"): a player, or a permanent that is a planeswalker (as it is, or as it last was if it already
-   * left, CR 113.7a); a creature or a battle is not. It has no "that player": the damaged object may be a planeswalker (`triggerPlayer` is not valid).
+   * left, CR 113.7a); a creature or a battle is not. It has no "that player": the damaged object may be a planeswalker (`triggerPlayer` is not valid). `playerOrBattle` (Furnace Reins,
+   * "deals combat damage to a player or battle"): the same for a battle, which is damaged as an attacked permanent (CR 506.3, 510.2); a creature or a planeswalker is not.
    */
   | {
       readonly kind: 'dealsCombatDamage';
       readonly what: TriggerSubject;
-      readonly to: 'player' | 'opponent' | 'you' | 'creature' | 'any' | 'playerOrPlaneswalker';
+      readonly to:
+        | 'player'
+        | 'opponent'
+        | 'you'
+        | 'creature'
+        | 'any'
+        | 'playerOrPlaneswalker'
+        | 'playerOrBattle';
       readonly filter?: ObjectFilter;
     }
   /**
@@ -12134,6 +12162,12 @@ export type Condition =
    * subtype, color, ...): no zone, controller, owner or stackKind. Only in a `conditional` effect of an activated ability whose cost discards cards from the hand (`validateCard`).
    */
   | { readonly kind: 'discardedAsCostMatches'; readonly filter: ObjectFilter }
+  /**
+   * "If the sacrificed creature was legendary" (Nasty End, CR 118.8, 601.2b, 701.21a, 608.2h, 113.7a): a permanent the additional cost of this spell sacrificed matches the filter, as it
+   * last was on the battlefield (last-known information). With several sacrificed permanents, any of them. The filter describes the permanent (type, subtype, supertype, ...): no zone,
+   * controller, owner or stackKind. Only in a `conditional` effect of a spell whose additional cost sacrifices permanents, or of an activated ability whose cost does (`validateCard`).
+   */
+  | { readonly kind: 'sacrificedAsCostMatches'; readonly filter: ObjectFilter }
   /**
    * "Then discard a card unless that land had a nonbasic land type" (Wonderscape Sage, CR 602.2b, 118.3, 608.2h): the permanent the cost of this activated ability returned to its
    * owner's hand matches the filter, as it last was on the battlefield (last-known information, CR 113.7a: the subtypes it had there, not the card it became in the hand). With several

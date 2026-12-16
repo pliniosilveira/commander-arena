@@ -859,6 +859,8 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       };
       const xCost = t.event === 'activatesAbility' && flagged('xCost');
       const anySource = t.event === 'activatesAbility' && flagged('anySource');
+      // Ajani Unrelenting (CR 606.2): "activate a loyalty ability", an ability with a loyalty symbol in its cost (the engine's `loyalty`).
+      const loyalty = t.event === 'activatesAbility' && flagged('loyalty');
       // Avalanche of Sector 7 (CR 602.2): "an ability of an artifact they control": the permanent whose ability it is, as a filter.
       const sourceNoun = t.event === 'activatesAbility' ? t.args.ofSource : undefined;
       if (sourceNoun !== undefined && sourceNoun.kind !== 'noun') return failure(t);
@@ -875,6 +877,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const blocked = missingFeatures([
         `trigger:${t.event}`,
         ...(xCost || anySource ? (['trigger:activatesAbilityX'] as const) : []),
+        ...(loyalty ? (['trigger:activatesAbilityLoyalty'] as const) : []),
         ...(sourceNoun === undefined && !ofAttached
           ? []
           : (['trigger:activatesAbilityOfSource'] as const)),
@@ -887,6 +890,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         who,
         ...(xCost ? { xCost: true as const } : {}),
         ...(anySource ? { anySource: true as const } : {}),
+        ...(loyalty ? { loyalty: true as const } : {}),
         ...(ofAttached ? { ofAttached: true as const } : {}),
         ...(ofSource === undefined ? {} : { ofSource: ofSource.value }),
       });

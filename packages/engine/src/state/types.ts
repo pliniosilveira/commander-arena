@@ -4158,6 +4158,18 @@ export type ContinuousChange =
       readonly target: ObjectId;
       /** Heroic Sacrifice ("you and creatures you control"): only the permanents this filter matches, for `controller`, besides the player; absent, every permanent `controller` controls. */
       readonly permanents?: ObjectFilter;
+    }
+  /**
+   * "If a source you control would deal damage this turn to an opponent or a permanent an opponent controls, it deals triple that damage instead" (Isengard Unleashed, CR 614.1a, 120.3,
+   * 614.5, `multiplyDamageThisTurn`): a replacement effect made by a resolving spell or ability, read where damage is settled (`rules/damage-bonus.ts`). It multiplies by `multiplier` the
+   * damage that a source `sources` matches (read for `controller`) would deal to a player other than `controller` or to a permanent such a player controls. Each effect gets one
+   * opportunity for each damage event (CR 614.5), so two of them multiply by the product.
+   */
+  | {
+      readonly kind: 'damageMultiplier';
+      readonly controller: SeatId;
+      readonly sources: ObjectFilter;
+      readonly multiplier: number;
     };
 
 /**

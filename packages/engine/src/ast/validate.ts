@@ -2746,7 +2746,15 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
     case 'dealsCombatDamage':
       checkTriggerSubject(t.what, true, `${path}.what`, out);
       if (
-        !isOneOf(t.to, ['player', 'opponent', 'you', 'creature', 'any', 'playerOrPlaneswalker'])
+        !isOneOf(t.to, [
+          'player',
+          'opponent',
+          'you',
+          'creature',
+          'any',
+          'playerOrPlaneswalker',
+          'playerOrBattle',
+        ])
       ) {
         issue(out, `${path}.to`, `unknown recipient ${String(t.to)}`);
       }
@@ -3126,6 +3134,35 @@ function checkDiscardedAsCost(face: CardFace, path: string, out: AstIssue[]): vo
       out,
       `${path}.spell`,
       'discardedAsCostMatches is read by a spell only when its additional cost discards cards from the hand (CR 601.2b)',
+    );
+  }
+}
+
+/**
+ * CR 118.8, 602.2b, 701.21a: the condition `sacrificedAsCostMatches` reads the permanents a cost sacrificed, so a spell reads it only when its additional cost sacrifices permanents, and an
+ * activated ability only when its own cost does (a sacrifice that is not "this permanent").
+ */
+function checkSacrificedAsCostMatches(face: CardFace, path: string, out: AstIssue[]): void {
+  face.abilities.forEach((a, i) => {
+    if (!effectHas(a, 'sacrificedAsCostMatches')) return;
+    const own =
+      a.kind === 'activated' &&
+      Array.isArray(a.cost) &&
+      a.cost.some((c) => c?.kind === 'sacrifice' && kindOf(c.what) !== 'this');
+    if (!own) {
+      issue(
+        out,
+        `${path}.abilities[${i}]`,
+        'sacrificedAsCostMatches is read only by an activated ability whose own cost sacrifices permanents (CR 602.2b)',
+      );
+    }
+  });
+  const sacrificesToCast = (face.additionalCosts ?? []).some((c) => c?.kind === 'sacrifice');
+  if (effectHas(face.spell, 'sacrificedAsCostMatches') && !sacrificesToCast) {
+    issue(
+      out,
+      `${path}.spell`,
+      'sacrificedAsCostMatches is read by a spell only when its additional cost sacrifices permanents (CR 118.8)',
     );
   }
 }
@@ -4691,6 +4728,7 @@ function checkFace(
   checkSacrificedAsCost(face, path, out);
   checkRevealedCard(face, path, out);
   checkDiscardedAsCost(face, path, out);
+  checkSacrificedAsCostMatches(face, path, out);
   checkReturnedAsCost(face, path, out);
   checkAdditionalCostPaid(face, path, out);
   if (face.additionalCostChoice !== undefined) {

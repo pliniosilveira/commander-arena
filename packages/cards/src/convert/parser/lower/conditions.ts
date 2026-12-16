@@ -1178,6 +1178,22 @@ export function lowerCondition(
       });
       return matched.ok ? ok({ kind: 'discardedAsCostMatches', filter: matched.value }) : matched;
     }
+    case 'sacrificedAsCostMatches': {
+      // CR 118.8, 608.2h, 113.7a (Nasty End): the permanent the spell's additional cost sacrificed, as it last was on the battlefield.
+      const blocked = missingFeatures(['condition:sacrificedAsCostMatches']);
+      if (blocked.length > 0) return failure(c, blocked);
+      const matched = lowerFilter({
+        kind: 'noun',
+        det: 'a',
+        filter: test.filter,
+        upTo: false,
+        plural: false,
+        other: false,
+        span: c.span,
+        rule: c.rule,
+      });
+      return matched.ok ? ok({ kind: 'sacrificedAsCostMatches', filter: matched.value }) : matched;
+    }
     case 'returnedAsCostMatches': {
       // CR 602.2b, 113.7a (Wonderscape Sage): the permanent the cost of this activated ability returned to its owner's hand, as it last was on the battlefield.
       const blocked = missingFeatures(['condition:returnedAsCostMatches']);

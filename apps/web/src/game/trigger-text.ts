@@ -824,6 +824,7 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       if (trigger.to === 'opponent') return `${head} to an opponent`;
       // D-373 (CR 120.2a): a player, or a planeswalker.
       if (trigger.to === 'playerOrPlaneswalker') return `${head} to a player or planeswalker`;
+      if (trigger.to === 'playerOrBattle') return `${head} to a player or battle`;
       const victim =
         trigger.filter === undefined ? 'a creature' : filterPhrase(trigger.filter, 'creature');
       return victim === null ? null : `${head} to ${victim}`;

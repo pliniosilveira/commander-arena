@@ -333,10 +333,72 @@ export const TRIGGER_ACTIVATE_ABILITY_OF_ATTACHED = defineRule<IrTrigger>({
   },
 });
 
+/**
+ * `trigger.activate-loyalty-ability`: "you activate a loyalty ability", "an opponent activates a loyalty ability", "a player activates a loyalty ability" (CR 606.2, 602.2, 603.2; Ajani
+ * Unrelenting): the engine's `activatesAbility` with `loyalty`, an activated ability with a loyalty symbol in its cost. A loyalty ability is always an ability of a permanent that uses the
+ * stack (CR 606.1, 605.1a). Not read: the past tense, "a loyalty ability of a planeswalker", "an ability", a plural, a mana ability, a trailing "or" or "and".
+ */
+export const TRIGGER_ACTIVATE_LOYALTY_ABILITY = defineRule<IrTrigger>({
+  id: 'trigger.activate-loyalty-ability',
+  family: 'trigger',
+  leading: ['you', 'an', 'a'],
+  cites: [
+    'CR 606.2 (Loyalty Abilities)',
+    'CR 602.2 (Activating Activated Abilities)',
+    'CR 603.2 (Handling Triggered Abilities)',
+  ],
+  examples: [
+    'you activate a loyalty ability',
+    'an opponent activates a loyalty ability',
+    'a player activates a loyalty ability',
+  ],
+  rejects: [
+    'you activates a loyalty ability',
+    'an opponent activate a loyalty ability',
+    'you activated a loyalty ability',
+    'you activate loyalty abilities',
+    'you activate a loyalty ability of a planeswalker',
+    'you activate an ability',
+    'you activate a mana ability',
+    'each opponent activates a loyalty ability',
+    'you activate a loyalty ability or',
+    'you activate a loyalty ability and',
+    'you activate a loyalty',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      new RegExp(
+        `(you activate|an opponent activates|a player activates) a loyalty ability${NOT_IN_WORD}(?!\\s+(?:or|and|of)${NOT_IN_WORD})`,
+        'iu',
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const words = (r.value[1] ?? '').replace(/ activates?$/iu, '');
+    const span: Span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: {
+        kind: 'trigger',
+        event: 'activatesAbility',
+        actor: actorNoun(words, pos),
+        // The ability activated is the subject, which "it" and "that ability" of the body name (CR 113.7a).
+        subject: makeNoun('trigger.activate-loyalty-ability', span, 'a', { raw: 'ability' }),
+        args: {
+          loyalty: { kind: 'flag', value: true, span, rule: 'trigger.activate-loyalty-ability' },
+        },
+        span,
+        rule: 'trigger.activate-loyalty-ability',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const ACTIVATES_ABILITY_TRIGGER_RULES = [
   TRIGGER_ACTIVATE_ABILITY,
   TRIGGER_ACTIVATE_ABILITY_OF_KIND,
   TRIGGER_ACTIVATE_ABILITY_OF_KINDS,
   TRIGGER_ACTIVATE_ANY_ABILITY,
   TRIGGER_ACTIVATE_ABILITY_OF_ATTACHED,
+  TRIGGER_ACTIVATE_LOYALTY_ABILITY,
 ].map(quietly);

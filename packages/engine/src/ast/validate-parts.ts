@@ -5673,6 +5673,25 @@ export function checkCost(
           });
         }
       }
+      if (cost.differentNames !== undefined) {
+        // CR 201.2, 701.21a (Transmutation Font): "Sacrifice three artifact tokens with different names": a count of 2 or more of the permanents a filter matches, no two sharing a name.
+        if (cost.differentNames !== true) {
+          issue(out, `${path}.differentNames`, 'differentNames must be true when present');
+        } else if (
+          cost.count === undefined ||
+          kindOf(cost.what) === 'this' ||
+          kindOf(cost.what) === 'target' ||
+          cost.countX !== undefined ||
+          cost.anyNumber !== undefined ||
+          cost.alongside !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.differentNames`,
+            'different names go with a count of 2 or more of the permanents a filter matches: not the permanent itself, a target, X, any number or alongside',
+          );
+        }
+      }
       if (cost.count !== undefined) {
         // D-133: "Sacrifice two artifacts": 2 or more, of permanents chosen among those that match.
         if (!isCount(cost.count) || cost.count < 2) {
@@ -6371,6 +6390,7 @@ export function checkCondition(
     case 'powerAtMostAmount':
     case 'objectMatches':
     case 'discardedAsCostMatches':
+    case 'sacrificedAsCostMatches':
     case 'returnedAsCostMatches':
       // D-135: these read what a resolving effect knows (what it did, the object it names), so only a `conditional` effect has them.
       issue(out, path, `${c.kind} is only valid in a conditional effect (D-135)`);
@@ -8844,8 +8864,9 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
       }
       break;
     }
+    case 'sacrificedAsCostMatches':
     case 'discardedAsCostMatches':
-      // CR 602.2b, 701.9a: the card the cost discarded; the face is checked as a whole (`checkDiscardedAsCost`: only an activated ability whose cost discards from the hand).
+      // CR 602.2b, 701.9a, 118.8: the card the cost discarded or the permanent it sacrificed; the face is checked as a whole (`checkDiscardedAsCost`: only an activated ability whose cost discards from the hand).
       checkFilter(c.filter, `${path}.filter`, out);
       if (
         filterSome(
@@ -8860,7 +8881,7 @@ function checkEffectCondition(c: Condition, path: string, scope: Scope, out: Out
         issue(
           out,
           `${path}.filter`,
-          'discardedAsCostMatches describes the card (type, subtype, color, ...): no zone, controller, owner or stackKind',
+          `${c.kind} describes the object (type, subtype, color, ...): no zone, controller, owner or stackKind`,
         );
       }
       break;
@@ -15954,6 +15975,19 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // Locke, Treasure Hunter: "you may cast a spell from among those cards": the cards a mill of the resolution milled, for the rest of the turn.
       if (e.duration !== 'untilEndOfTurn') {
         issue(out, `${path}.duration`, 'a cast permission lasts until end of turn');
+      }
+      break;
+    case 'multiplyDamageThisTurn':
+      // Isengard Unleashed (CR 614.1a): the sources are the controller's own; the multiplier makes more damage; until end of turn.
+      if (e.duration !== 'untilEndOfTurn') {
+        issue(out, `${path}.duration`, "a damage multiplier lasts 'untilEndOfTurn' (CR 514.2)");
+      }
+      if (!Number.isInteger(e.multiplier) || e.multiplier < 2) {
+        issue(out, `${path}.multiplier`, 'the multiplier is an integer of at least 2');
+      }
+      checkFilter(e.sources, `${path}.sources`, out);
+      if (e.sources.controller !== 'you') {
+        issue(out, `${path}.sources.controller`, "the sources are the controller's own ('you')");
       }
       break;
     case 'doubleNextCombatDamage':

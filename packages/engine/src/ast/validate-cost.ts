@@ -72,11 +72,18 @@ export function checkAdditionalCosts(costs: readonly Cost[], path: string, out: 
         if (kindOf(cost.what) === 'this') {
           issue(out, `${p}.what`, 'a spell cannot sacrifice itself as an additional cost');
         }
-        if (cost.count !== undefined) {
+        // CR 118.8, 701.21a (Bankrupt in Blood): "sacrifice two creatures" is a count of 2 or more, chosen among the permanents that match; not with X or "any number".
+        if (
+          cost.count !== undefined &&
+          (!Number.isSafeInteger(cost.count) ||
+            cost.count < 2 ||
+            cost.countX === true ||
+            cost.anyNumber === true)
+        ) {
           issue(
             out,
             `${p}.count`,
-            'a spell sacrifices one permanent as an additional cost: no count (D-133)',
+            'a spell sacrifices a count of 2 or more permanents as an additional cost, not with X or any number',
           );
         }
         // D-583: "one or more" is the cost of an activated ability; a spell's optional sacrifice may choose none.
@@ -95,6 +102,13 @@ export function checkAdditionalCosts(costs: readonly Cost[], path: string, out: 
             out,
             `${p}.alongside`,
             'a sacrifice of several different permanents is the cost of an activated ability',
+          );
+        }
+        if (cost.differentNames !== undefined) {
+          issue(
+            out,
+            `${p}.differentNames`,
+            'a sacrifice of permanents with different names is the cost of an activated ability',
           );
         }
         // D-491: "you may sacrifice one or more creatures" is the one sacrifice of the spell, chosen as the cost is paid (the engine's `sacrificeAny`).

@@ -2062,6 +2062,13 @@ export function objectRefOf(
       gate(noun, ['selector:moved']) ?? { ok: true, value: { kind: 'moved' }, rule: noun.rule }
     );
   }
+  // "When ~ dies, return it to the battlefield under its owner's control and suspect it." (Presumed Dead, CR 400.7j, 701.60a): "it" after the one return is the object that return put onto
+  // the battlefield, the engine's `moved`, not the card that died.
+  if (options.moved === true && noun.rule === 'noun.it' && ctx.returnedToBattlefield) {
+    return (
+      gate(noun, ['selector:moved']) ?? { ok: true, value: { kind: 'moved' }, rule: noun.rule }
+    );
+  }
   // "Then if you control four or more lands, untap that land." (stage P36, D-178, CR 400.7j): the card a search found, the engine's `moved`.
   if (
     options.moved === true &&

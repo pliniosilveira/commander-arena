@@ -108,11 +108,11 @@ describe('static.additional-cost: "As an additional cost to cast ~, ..." (CR 118
       },
     ],
     [
-      'As an additional cost to cast this spell, sacrifice two creatures.',
+      'As an additional cost to cast this spell, sacrifice any number of creatures.',
       {
-        stoppedAt: 'sacrifice two creatures.',
+        stoppedAt: 'any number of creatures.',
         closestRule: 'cost.sacrifice',
-        reason: 'notRunnable',
+        reason: 'unrecognised',
       },
     ],
     [
