@@ -35,7 +35,7 @@ What exists today:
 - **Joke of the day.** A short Magic joke at the foot of the start screen, a different one at random each time the page loads. Contributors add them: one joke per file in `apps/web/src/jokes/`, at most 366.
 - **Optional sign-in.** Sign in with Google, Discord or GitHub to keep your saved decks on all your devices; your name then shows on your side of the table. Nothing else changes, and the game works the same without an account. The [privacy page](https://commander-arena.party/privacy.html) says what is stored and how to delete it.
 - **Play with friends.** Signed in, make a table and send its link; friends need no account. Up to four players, with or without AI players. The lobby shows who is connected and lets you set the turn order, remove a player and play again with the same friends after a game. A player whose page reloads or loses its connection gets their seat back, the host included.
-- **One hundred and twenty-six ready-made decks**, listed below. You can switch off the ones you don't want offered.
+- **One hundred and twenty-seven ready-made decks**, listed below. You can switch off the ones you don't want offered.
 
 What does not exist yet: games with more than four players, an opponent that plans several turns ahead, and animation beyond combat damage, deaths and dice rolls. `docs/ROADMAP.md` has the full list.
 
@@ -177,6 +177,7 @@ The ready-made decks work without any setup:
 | Arcane Maelstrom | A Commander precon led by Kalamax, the Stormsire. |
 | Enhanced Evolution | A Commander precon led by Otrimi, the Ever-Playful. |
 | Ruthless Regiment | A Commander precon led by Jirina Kudro. |
+| Arm for Battle | A Commander precon led by Wyleth, Soul of Steel. |
 
 ## Playing with your own deck
 
