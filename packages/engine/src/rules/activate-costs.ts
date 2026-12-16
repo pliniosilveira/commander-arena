@@ -5,7 +5,7 @@
  * Activation announces X first, if the cost has one (CR 602.2b, 601.2b, D-103: an {X} in a mana cost
  * is X generic mana, "pay X life" is X life), and pays in this order (rules/activate.ts): targets
  * first (CR 602.2b, 601.2c), then
- *   1. the costs that need neither mana nor a choice: {T}, life, counters, "discard this card",
+ *   1. the costs that need neither mana nor a choice: {T}, life, counters, "discard this card", "Unattach this Equipment",
  *   2. mana, through the same `payMana` decision as a spell (CR 601.2g-h),
  *   3. the sacrifice, then the cards to discard (D-095): a source tapped for mana can still be
  *      sacrificed afterwards, or the creatures to tap for a crew cost (CR 702.122a), which stands
@@ -28,6 +28,7 @@ import {
   linkedExileCandidates,
   opponentExileCandidates,
 } from './activation-exile';
+import { unattach } from './attach';
 import { blightCandidates } from './blight-candidates';
 import { controllerOf } from './control';
 import { counterRemovalLocked } from './counter-lock';
@@ -57,6 +58,8 @@ export interface CostBreakdown {
   readonly tap: boolean;
   /** The untap symbol {Q} (CR 107.6): untap the permanent the ability belongs to. */
   readonly untap: boolean;
+  /** "Unattach this Equipment" (CR 701.3d, 118.3): the permanent the ability belongs to becomes unattached as the cost is paid, which only an attached permanent can do. */
+  readonly unattach: boolean;
   readonly life: number;
   /** "Pay {E}{E}" (CR 107.14, 118.3, issue 105): the energy counters the payer removes from themselves. */
   readonly energy: number;
@@ -150,6 +153,7 @@ export interface CostBreakdown {
 export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
   let tap = false;
   let untap = false;
+  let unattach = false;
   let life = 0;
   let energy = 0;
   let discardThis = false;
@@ -206,6 +210,9 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
         break;
       case 'untap':
         untap = true;
+        break;
+      case 'unattachThis':
+        unattach = true;
         break;
       case 'payLife':
         // D-135: an amount that reads the game was worked out as the ability was activated (`rules/activate-adjust.ts`).
@@ -406,6 +413,7 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
   return {
     tap,
     untap,
+    unattach,
     life,
     energy,
     hasX: hasX(abilityXCost(costs)),
@@ -486,6 +494,10 @@ function immediateRefusal(
       return 'its stun counter can’t be removed';
     if (isSummoningSickToActivate(state, source)) return 'it is summoning sick';
   }
+  // CR 701.3d, 118.3 (Sunforger, ruling 2020-08-07): only a permanent that is attached to a permanent can become unattached, so a loose one can't pay "Unattach this Equipment".
+  if (costs.unattach && (source.zone !== 'battlefield' || source.attachedTo === null)) {
+    return 'it is not attached to anything';
+  }
   // CR 119.4: life can be paid only if the life total is at least the amount.
   // A cost of no life is payable at any life total, a negative one included (the player cannot lose the game, CR 104.3b, issue 254).
   if (costs.life > 0 && costs.life > getSeat(state, seat).life) {
@@ -559,6 +571,15 @@ export function payImmediateCosts(
     const untapped = untapPermanent(state, source);
     state = untapped.state;
     events.push(...untapped.events);
+  }
+  if (costs.unattach) {
+    // CR 701.3d, 602.2b: the permanent comes loose as the ability is activated, so it is already unattached while the ability is on the stack and when it resolves.
+    const host = state.objects[source]?.attachedTo ?? null;
+    if (host !== null) {
+      const loose = unattach(state, source, host, 'cost');
+      state = loose.state;
+      events.push(...loose.events);
+    }
   }
   if (costs.life > 0) {
     const life = getSeat(state, seat).life;

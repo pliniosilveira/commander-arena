@@ -2850,6 +2850,12 @@ export type Cost =
   | { readonly kind: 'tap' }
   | { readonly kind: 'untap' }
   /**
+   * "{R}{W}, Unattach this Equipment: ..." (Sunforger; CR 701.3d, 118.3, 602.2b): the permanent with the ability, which is attached to a permanent, becomes unattached as the cost is
+   * paid. It can't be paid while the permanent is attached to nothing (ruling 2020-08-07), so the ability is not offered then. Only the cost of an ordinary activated ability of an Aura,
+   * Equipment or Fortification, on the battlefield; not a mana ability, not an additional cost of a spell.
+   */
+  | { readonly kind: 'unattachThis' }
+  /**
    * "Exert ~" (issue 144, CR 701.43a, 701.43b): as the cost of a mana ability, the permanent itself does not untap during its controller's next untap step (the `restrict` of
    * `doesntUntap` of the exert of an attacker, `rules/exert.ts`). It may be exerted whether or not it is tapped and whether or not it was already exerted. No `exerted` event is
    * made: that event is of an exerted attacker, for the abilities linked to "You may exert ~ as it attacks". Only the cost of a mana ability, with the permanent itself.

@@ -160,6 +160,8 @@ const COST_WORDS =
 const COST_PUT_COUNTERS_WORDS = /^put (?:an? |\w+ )[^:,]* counters? on ~$/i;
 /** "Roll a d8: ..." (CR 602.2b, 706.1): a die rolled as the cost of an activated ability, with no symbol before it (`cost.roll-die`). */
 const COST_ROLL_DIE_WORDS = /^roll a d\d+$/i;
+/** "Unattach ~: ..." (Sunforger, CR 701.3d, 118.3): the Aura or Equipment unattached as the cost of an activated ability, with no symbol before it (`cost.unattach-this`). */
+const COST_UNATTACH_WORDS = /^unattach ~$/i;
 /**
  * The loyalty symbol that starts a loyalty ability (CR 606.2, 606.4, 606.5; stage P47, D-202): "+1", "−2" (U+2212, which Oracle text writes; a hyphen-minus and an
  * en dash too), "0", "−X", each with or without the square brackets of the rules text. The colon follows at once.
@@ -3712,7 +3714,8 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
       costText.includes('{') ||
       COST_WORDS.test(costText) ||
       COST_PUT_COUNTERS_WORDS.test(costText) ||
-      COST_ROLL_DIE_WORDS.test(costText)
+      COST_ROLL_DIE_WORDS.test(costText) ||
+      COST_UNATTACH_WORDS.test(costText)
     ) {
       return activatedSkeleton(text, colon, base);
     }

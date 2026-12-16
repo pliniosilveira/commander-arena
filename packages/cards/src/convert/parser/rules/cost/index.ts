@@ -40,6 +40,7 @@ import { REMOVE_ANY_NUMBER_COUNTERS_COST_RULES } from './remove-any-number-count
 import { ROLL_DIE_COST_RULES } from './roll-die';
 import { SECRET_PLAYER_COST_RULES } from './secret-player';
 import { TAP_PERMANENTS_X_COST_RULES } from './tap-permanents-x';
+import { UNATTACH_THIS_COST_RULES } from './unattach-this';
 import { UNBOUND_B_COST_RULES } from './unbound-b';
 import { UNTAP_PERMANENTS_COST_RULES } from './untap-permanents';
 import { WATERBEND_COST_RULES } from './waterbend';
@@ -1098,4 +1099,6 @@ export const COST_RULES = [
   // Eldrazi Unbound deck (Mage-Ring Network): "Remove any number of storage counters from ~".
   ...REMOVE_ANY_NUMBER_COUNTERS_COST_RULES,
   ...ROLL_DIE_COST_RULES,
+  // Arm for Battle deck (Sunforger): "Unattach ~".
+  ...UNATTACH_THIS_COST_RULES,
 ];

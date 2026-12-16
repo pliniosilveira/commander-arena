@@ -504,6 +504,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'cost.remove-all-counters': permanent((e) => `${e}: Draw a card.`),
   'cost.remove-any-number-counters': permanent((e) => `${e}: Draw a card.`),
   'cost.roll-die': permanent((e) => `${e}: Draw a card.`),
+  // Arm for Battle deck (Sunforger): the cost of an activated ability of an Equipment.
+  'cost.unattach-this': permanent((e) => `{R}, ${e}: You gain 3 life.`),
   // Issue 144 (Arena of Glory).
   'cost.exert': permanent((e) => `{R}, ${e}: Draw a card.`),
   'restriction.sorcery': permanent((e) => `{1}: Draw a card. ${cap(e)}`),
