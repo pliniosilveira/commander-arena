@@ -2560,6 +2560,7 @@ export interface IrTrigger extends IrNode {
     | 'players' // 'combatDamageBatch' "to one or more players" (Contaminant Grafter, CR 603.2c): one trigger for the whole event
     | 'creature'
     | 'playerOrPlaneswalker'
+    | 'playerOrBattle' // Furnace Reins: "to a player or battle"
     | 'you'
     // 'dealsDamage' (Hellish Rebuke, CR 603.2): "deals damage to the player who cast ¤", the player who cast the spell that gave the ability.
     | 'spellCaster';

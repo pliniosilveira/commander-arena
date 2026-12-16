@@ -2010,6 +2010,12 @@ function matches(
         const hit = objectOrLki(state, to.id);
         return hit !== null && derive(state, hit).types.includes('planeswalker');
       }
+      if (trigger.to === 'playerOrBattle') {
+        // A player, or a battle (a creature or a planeswalker is not), read as it is or as it last was.
+        if (to.kind === 'player') return true;
+        const hit = objectOrLki(state, to.id);
+        return hit !== null && derive(state, hit).types.includes('battle');
+      }
       if (trigger.to === 'opponent')
         return to.kind === 'player' && to.seat !== candidate.controller;
       // CR 113.7a (Teysa, Envoy of Ghosts): "deals combat damage to you": the player damaged is the controller of the ability.

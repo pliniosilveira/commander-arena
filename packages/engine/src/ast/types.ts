@@ -9745,12 +9745,20 @@ export type Trigger =
    * the step that damage is dealt: a double striker deals damage in two steps and triggers twice, and
    * damage that is entirely prevented triggers nothing (CR 603.2g). `filter` only goes with `to: 'creature'`. `playerOrPlaneswalker` (D-373,
    * "deals combat damage to a player or planeswalker"): a player, or a permanent that is a planeswalker (as it is, or as it last was if it already
-   * left, CR 113.7a); a creature or a battle is not. It has no "that player": the damaged object may be a planeswalker (`triggerPlayer` is not valid).
+   * left, CR 113.7a); a creature or a battle is not. It has no "that player": the damaged object may be a planeswalker (`triggerPlayer` is not valid). `playerOrBattle` (Furnace Reins,
+   * "deals combat damage to a player or battle"): the same for a battle, which is damaged as an attacked permanent (CR 506.3, 510.2); a creature or a planeswalker is not.
    */
   | {
       readonly kind: 'dealsCombatDamage';
       readonly what: TriggerSubject;
-      readonly to: 'player' | 'opponent' | 'you' | 'creature' | 'any' | 'playerOrPlaneswalker';
+      readonly to:
+        | 'player'
+        | 'opponent'
+        | 'you'
+        | 'creature'
+        | 'any'
+        | 'playerOrPlaneswalker'
+        | 'playerOrBattle';
       readonly filter?: ObjectFilter;
     }
   /**
