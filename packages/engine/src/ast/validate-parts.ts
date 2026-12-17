@@ -4337,6 +4337,9 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
         checkSinglePlayer(a.player, `${path}.player`, 'lifeTotalOf', out);
       }
       break;
+    case 'lifeTotalDifference':
+      checkPlayerSelector(a.players, `${path}.players`, scope, out);
+      break;
     case 'cardsInLibraryOf':
       // CR 401.1, 701.17a: several players only where the amount is read per player a `mill` affects ("half their library", Singularity Rupture).
       checkPlayerSelector(a.player, `${path}.player`, scope, out);
@@ -5318,6 +5321,10 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
         `${path}.counter`,
         'countersOnAffected names a kind of counter, or none for every kind',
       );
+    }
+    const negative = (a as { negative?: unknown }).negative;
+    if (negative !== undefined && negative !== true) {
+      issue(out, `${path}.negative`, 'countersOnAffected negative is true or left out');
     }
     return;
   }
@@ -11136,6 +11143,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     }
+    case 'rotateControl':
+      // CR 613.1b (Aminatou): a group of permanents, and one of the two directions.
+      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      if (e.direction !== 'left' && e.direction !== 'right') {
+        issue(out, `${path}.direction`, "the direction is 'left' or 'right'");
+      }
+      break;
     case 'returnControlToOwners':
       // CR 613.1b (D-628): a group, a target or the permanent with the ability.
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);
@@ -11170,6 +11184,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     }
+    case 'blockSameSector':
+      // Space Beleren: no parameters.
+      break;
+    case 'exchangeTextBoxes':
+      // CR 612.5 (Exchange of Words): the two permanents are the targets of a slot of two.
+      if (kindOf(e.objects) !== 'target') {
+        issue(out, `${path}.objects`, 'exchangeTextBoxes names its two permanents as a target');
+      } else {
+        checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      }
+      break;
     case 'exchangeControlOfAll':
       // CR 701.12a: a group of permanents and the one other player it is exchanged with.
       if (kindOf(e.objects) !== 'each') {
@@ -12139,6 +12164,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'reverseTurnOrder':
       // Aeon Engine: no operands.
       break;
+    case 'skipThisTurn':
+      if (e.part !== 'drawStep' && e.part !== 'mainPhases' && e.part !== 'combatPhase') {
+        issue(out, `${path}.part`, 'part is drawStep, mainPhases or combatPhase');
+      }
+      break;
     case 'skipTurns':
       // CR 614.10: each player the selector names skips their next turns.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
@@ -12204,6 +12234,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         } else if (e.spell === undefined) {
           issue(out, `${path}.chooser`, 'chooser spellController needs the spell it names');
         }
+      }
+      break;
+    case 'revealTopHighestChangesTargets':
+      // Psychic Battle (CR 115.7d): the spell or ability that caused the trigger.
+      if (kindOf(e.spell) === 'triggerSubject') {
+        checkSubjectRef(e.spell, 'stack', `${path}.spell`, scope, out);
+      } else {
+        issue(out, `${path}.spell`, 'the spell or ability that chose the targets (triggerSubject)');
       }
       break;
     case 'copySpell':
@@ -12979,7 +13017,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'transform':
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);
       break;
-    case 'moveToZone':
+    case 'moveToZone': {
       // CR 701.13 (Negative Zone Portal): "at random" picks one of the objects a plain selector names.
       if (
         e.atRandom !== undefined &&
@@ -13717,6 +13755,7 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         );
       }
       break;
+    }
     case 'lookAtTop': {
       // D-139: look at the top N cards of the controller's library and take some that match.
       checkAmount(e.count, `${path}.count`, scope, out);
@@ -14849,9 +14888,32 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         );
       }
       break;
+    case 'revealRandomFromHand':
+      // CR 701.20a (Planeswalker's Mischief): one player reveals a card of their own hand at random; what matches is run with that card as `moved`.
+      checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      if (!SINGLE_PLAYER_KINDS.includes(e.player?.kind)) {
+        issue(out, `${path}.player`, 'revealRandomFromHand names one player');
+      }
+      checkFilter(e.ifMatches, `${path}.ifMatches`, out);
+      checkEffect(
+        e.onMatch,
+        `${path}.onMatch`,
+        { ...scope, xAllowed: false, movedAvailable: true },
+        out,
+      );
+      break;
     case 'phaseOut':
       // CR 702.26 (D-234): the permanents an object selector names phase out.
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      if (e.until !== undefined && (e.until !== 'sourceLeaves' || scope.owner !== 'ability')) {
+        issue(out, `${path}.until`, "until is 'sourceLeaves' in an ability of a permanent");
+      }
+      if (
+        e.tappedWhenPhasedIn !== undefined &&
+        (e.tappedWhenPhasedIn !== true || e.until === undefined)
+      ) {
+        issue(out, `${path}.tappedWhenPhasedIn`, 'tappedWhenPhasedIn is true, with until');
+      }
       break;
     case 'becomeCopyOfCard':
       // D-232: the cards a `leftGraveyard` trigger is about, one of which the permanents become a copy of until end of turn.
@@ -15232,6 +15294,10 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       ) {
         issue(out, `${path}.player`, 'an exchange is made by one player: name a single player');
       }
+      break;
+    case 'exchangeLifeTotals':
+      // CR 701.12a: two players swap their life totals; the selector names both (one slot of two targets).
+      checkPlayerSelector(e.players, `${path}.players`, scope, out);
       break;
     case 'setLifeTotal':
       // CR 119.5 (D-201): a whole number, 0 or more.
@@ -16454,6 +16520,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.count`, 'the cards of the pile are a positive whole number');
       }
       break;
+    case 'exilePileManifest':
+      // Jeskai Infiltrator (CR 701.40): the permanent the ability is on, and the top card of the controller's library.
+      if (kindOf(e.objects) !== 'this' || scope.owner !== 'ability') {
+        issue(out, `${path}.objects`, "only 'this' in an ability is exiled with the pile");
+      }
+      break;
     case 'noMaxHandSizeUntilYourNextTurn':
     case 'noMaxHandSizeForGame':
       // CR 402.2: no parameters; it is the controller's.
@@ -16552,6 +16624,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       checkFilter(e.filter, `${path}.filter`, out);
       if (e.filter?.zone !== undefined && e.filter.zone !== 'battlefield') {
         issue(out, `${path}.filter.zone`, 'the permanents are on the battlefield');
+      }
+      break;
+    case 'eachPlayerGainsChosenFromRight':
+      // CR 101.4, 608.2d (Inniaz): the permanents are on the battlefield; whose they are is the player to the right of each player, so the filter names no controller.
+      checkFilter(e.filter, `${path}.filter`, out);
+      if (e.filter?.zone !== undefined && e.filter.zone !== 'battlefield') {
+        issue(out, `${path}.filter.zone`, 'the permanents are on the battlefield');
+      }
+      if (e.filter?.controller !== undefined) {
+        issue(out, `${path}.filter.controller`, 'the controller is the player to the right');
       }
       break;
     case 'shuffleOwnedRevealPut':

@@ -24,6 +24,7 @@ import type {
   Replacement,
   Restriction,
   RoomAbilityKey,
+  Sector,
   TokenDefinition,
   Trigger,
   Zone,
@@ -73,6 +74,11 @@ export interface MergedComponent {
 
 /** One object in one zone (CR 109.1, 400.7). A new ObjectId on every zone change. */
 export interface GameObject {
+  /**
+   * The sector (Space sculptor, Space Beleren) the creature is in: assigned by its controller as a state-based action while a permanent with Space sculptor is on the battlefield,
+   * lost when none is. Kept when the creature changes controller; a new object (CR 400.7) has none.
+   */
+  readonly sector?: Sector;
   readonly id: ObjectId;
   /** The card this object is, or null for tokens and for abilities on the stack. */
   readonly card: CardId | null;
@@ -199,6 +205,14 @@ export interface GameObject {
    * Fortification that phased out indirectly with what it is attached to, the controller of that permanent): it phases in as that player's untap step begins.
    */
   readonly phasedBy?: SeatId;
+  /**
+   * "Target creature phases out until this enchantment leaves the battlefield" (Oubliette, CR 702.26, 610.3): the permanent that holds this one phased out. The permanent does not phase in as
+   * its controller's untap step begins; it phases in as `phasedUntil` leaves the battlefield (`rules/phasing.ts`, `releasePhasedOut`), tapped when `phasesInTapped` is set. Set with
+   * `phasedBy`, and on what phased out indirectly with it.
+   */
+  readonly phasedUntil?: ObjectId;
+  /** "Tap that creature as it phases in this way" (Oubliette): the permanent is tapped as it phases in. Only with `phasedUntil`. */
+  readonly phasesInTapped?: true;
   /**
    * The level of the permanent (CR 716.2a-d, D-235): a designation, set by "[Cost]: Level N"; absent means level 1 (CR 716.2d). It is not a copiable value and stays as long as the
    * object does (it is a new object, at level 1, when it changes zones, CR 400.7).
@@ -1218,10 +1232,21 @@ export interface TurnState {
    */
   readonly addedPhases?: readonly AddedPhase[];
   /**
+   * The parts of this turn an effect has made it skip (Fatespinner, CR 614.10): `beginStep` does not begin a draw step, a main phase or a combat phase named here. Absent when none.
+   */
+  /** The key of the row of the list of replacements of the draw step its player put first (`rules/draw-order.ts`, Shared Fate). */
+  readonly drawStepPlan?: string;
+  readonly skips?: readonly ('drawStep' | 'mainPhases' | 'combatPhase')[];
+  /**
    * Present, and `true`, from the moment an effect ends the combat phase (CR 724.2, Merciful Mandate) until the resolution that began it is over: the flow then performs
    * state-based actions with no priority and skips to the next phase (`rules/end-combat-phase.ts`, `afterResolution`).
    */
   readonly endingCombat?: true;
+  /**
+   * Present, and `true`, from the moment an effect ends the turn (CR 724.1, Time Stop) until the resolution that began it is over: the flow then performs state-based actions with no
+   * priority, ends the phase and step and skips to the cleanup step (`rules/end-turn.ts`, `afterResolution`).
+   */
+  readonly endingTurn?: true;
   /**
    * Present while an added phase is going on (D-187): the phase of the turn's own sequence it follows. When the added phases end the turn goes on with
    * the phase after that one, and an effect that adds a phase "after this phase" in the added one adds it after the added one.
@@ -2245,6 +2270,12 @@ export type Instruction =
        * are then the opponents still to choose for, and the question is asked of the controller.
        */
       readonly perOpponent?: true;
+      /**
+       * `eachPlayerGainsChosenFromRight` (Inniaz, CR 608.2d): the controller of the effect chooses, for each player in `seats`, one permanent the player to that player's right controls;
+       * `takes` keeps each choice with the player it is for, and once none is left they are all given at once.
+       */
+      readonly fromRight?: true;
+      readonly takes?: readonly { readonly taker: SeatId; readonly object: ObjectId }[];
       /** `chooseOnePerOpponentDestroy` with `greatest`: the choice for each opponent is limited to their permanents with the greatest value of this stat among the candidates. */
       readonly greatest?: 'power' | 'toughness' | 'manaValue';
       /** `chooseOnePerOpponentDestroy` with `atRandom`: only one permanent chosen is destroyed, picked at random among those without indestructible. */
@@ -4105,6 +4136,8 @@ export type ContinuousChange =
    * `seat` controls. A restriction of the rules, read where the legality of a block is worked out (`rules/combat-legality.ts`), not in a layer.
    */
   | { readonly kind: 'cantBeBlockedByPlayer'; readonly seat: SeatId }
+  /** "Creatures in each sector can be blocked this turn only by creatures in the same sector" (`blockSameSector`, Space Beleren): read where a block is checked. */
+  | { readonly kind: 'blockSameSector' }
   /**
    * "You can't attack that player this turn" (`youCantAttackPlayers`, Call for Aid, CR 508.1a): no creature `seat` controls can be declared attacking a player of `players`; no fixed set of objects (`objects`
    * is empty), a restriction of the rules read in `rules/attack-bans.ts`.
@@ -4173,6 +4206,11 @@ export type ContinuousChange =
    * Applied to the copiable values in timestamp order, before layer 4 (`rules/text-change.ts`).
    */
   | { readonly kind: 'changeText'; readonly from: Subtype; readonly to: Subtype }
+  /**
+   * "Exchange the text boxes of those creatures" (`exchangeTextBoxes`, CR 612.5, 613.1c): layer 3. The abilities printed on the object are replaced by the abilities printed on `with` (its
+   * rules text, with the text changes on it applied); name, types and power and toughness stay (CR 612.5, 208.1). One such effect is made for each of the two objects.
+   */
+  | { readonly kind: 'exchangeText'; readonly with: ObjectId }
   /**
    * Layer 1 (CR 613.2a): the object becomes a copy: the copiable values (CR 707.2) it was given when
    * the effect began replace its own (CR 707.2b: later changes to the original do not reach it).

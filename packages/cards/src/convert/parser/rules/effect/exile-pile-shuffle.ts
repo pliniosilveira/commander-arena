@@ -61,4 +61,53 @@ export const EFFECT_EXILE_PILE_SHUFFLE_BACK = defineRule<Clauses>({
   },
 });
 
-export const EXILE_PILE_SHUFFLE_EFFECT_RULES = [EFFECT_EXILE_PILE_SHUFFLE_BACK].map(quietly);
+/**
+ * `effect.exile-pile-manifest` (CR 406.3, 701.24, 701.40a, 701.40e; Jeskai Infiltrator): the controller exiles the permanent and the top card of their library in a face-down pile,
+ * shuffles the pile and manifests those cards. The engine's `exilePileManifest`. Not read: another number of cards, another library, a face-up pile, another use of the pile
+ * ("put it back", "cloak"), a missing shuffle.
+ */
+export const EFFECT_EXILE_PILE_MANIFEST = defineRule<Clauses>({
+  id: 'effect.exile-pile-manifest',
+  family: 'effect',
+  leading: ['exile'],
+  cites: [
+    'CR 406.3 (Exile)',
+    'CR 701.24 (Shuffle)',
+    'CR 701.40a (Manifest)',
+    'CR 701.40e (Manifest)',
+  ],
+  examples: [
+    'exile it and the top card of your library in a face-down pile, shuffle that pile, then manifest those cards',
+  ],
+  rejects: [
+    'exile it and the top card of your library in a face-down pile',
+    'exile it and the top card of your library in a face-up pile, shuffle that pile, then manifest those cards',
+    "exile it and the top card of target player's library in a face-down pile, shuffle that pile, then manifest those cards",
+    'exile it and the top card of your library in a face-down pile, shuffle that pile, then cloak those cards',
+    'exile it and the top two cards of your library in a face-down pile, shuffle that pile, then manifest those cards',
+    'exile it and the top card of your library in a face-down pile, then manifest those cards',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /exile it and the top card of your library in a face-down pile, shuffle that pile, then manifest those cards(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.exile-pile-manifest',
+          'exilePileManifest',
+          {},
+          { start: pos, end: r.pos },
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+export const EXILE_PILE_SHUFFLE_EFFECT_RULES = [
+  EFFECT_EXILE_PILE_MANIFEST,
+  EFFECT_EXILE_PILE_SHUFFLE_BACK,
+].map(quietly);

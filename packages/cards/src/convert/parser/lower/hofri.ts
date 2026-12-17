@@ -759,6 +759,26 @@ const PHASE_OUT: Lowering<IrClause, Effects> = {
     eachObject(clause, ctx, (objects) => ({ kind: 'phaseOut', objects }), 'objects', {}),
 };
 
+/** "Target creature phases out until ~ leaves the battlefield. Tap that creature as it phases in this way." (Oubliette, CR 702.26a, 610.3): `phaseOut` with `until` and `tappedWhenPhasedIn`. */
+const PHASE_OUT_UNTIL_LEAVES: Lowering<IrClause, Effects> = {
+  head: 'phaseOutUntilLeaves',
+  id: 'lower.phase-out-until-leaves',
+  needs: ['effect:phaseOut'],
+  lower: (clause, ctx) =>
+    eachObject(
+      clause,
+      ctx,
+      (objects) => ({
+        kind: 'phaseOut',
+        objects,
+        until: 'sourceLeaves',
+        tappedWhenPhasedIn: true,
+      }),
+      'objects',
+      {},
+    ),
+};
+
 /** "Level 2" (CR 716.2a): the engine's `gainLevel`, the effect of a class level bar. */
 const GAIN_LEVEL: Lowering<IrClause, Effects> = {
   head: 'gainLevel',
@@ -790,6 +810,7 @@ export const HOFRI_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   GAIN_LEVEL,
   EXILE_RANDOM_AND_PLAY,
   PHASE_OUT,
+  PHASE_OUT_UNTIL_LEAVES,
   BECOME_COPY_OF_CARDS,
   SPLIT_COST_EXILED,
   SPARE_PERMANENTS,

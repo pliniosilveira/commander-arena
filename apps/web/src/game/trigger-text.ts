@@ -1034,6 +1034,9 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     case 'unblockedAttackBatch':
       // CR 509.1h, 508.1b: the creatures of an opponent that attack you and have no blocker.
       return "Whenever one or more creatures an opponent controls attack you and aren't blocked";
+    case 'choosesTargets':
+      // Psychic Battle (CR 601.2c, 603.2c): once for each spell or ability that goes on the stack with targets.
+      return 'Whenever a player chooses one or more targets';
     case 'playerAttacksOpponent':
       // D-648 (CR 508.1, 508.6): once for each opponent of the controller that the declaration attacks.
       return trigger.oneOrMore === true

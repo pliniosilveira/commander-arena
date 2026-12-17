@@ -165,6 +165,8 @@ export function namedOptionPrompt(
       : `Choose one for ${d.sourceName}: ${optionList(d.options)}.`;
   }
   // CR 614.1a (Abundance): asked as a draw is replaced, so there is no "enters".
+  // Space Beleren (Space sculptor): a state-based action, asked of the controller of a creature in no sector.
+  if (d.purpose === 'sector') return `Assign ${d.sourceName} to a sector: alpha, beta or gamma.`;
   if (d.purpose === 'drawRevealKind')
     return `Choose land or nonland for ${d.sourceName}: cards are revealed until one of that kind.`;
   if (isCardTypeChoice(d)) return `As ${d.sourceName} enters, choose a card type.`;

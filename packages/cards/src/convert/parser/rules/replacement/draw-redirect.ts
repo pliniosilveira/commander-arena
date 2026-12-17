@@ -60,4 +60,51 @@ export const REPLACEMENT_DRAW_REDIRECT = defineRule<IrAbility>({
   },
 });
 
-export const DRAW_REDIRECT_REPLACEMENT_RULES = [REPLACEMENT_DRAW_REDIRECT].map(quietly);
+const EXILE_ID = 'replacement.draw-exile-from-opponent';
+
+/**
+ * `replacement.draw-exile-from-opponent`: "If a player would draw a card, that player exiles the top card of one of their opponents' libraries face down instead." (Shared Fate; CR 614.1a,
+ * 614.11, 406.3). The engine's `drawExileFromOpponent`: every draw of any player does not happen, and that player exiles the top card of an opponent's library face down. Not read: a replacement
+ * of an opponent's or of your own draws only, face up, the player's own library, "a card" for "the top card", any other result.
+ */
+export const REPLACEMENT_DRAW_EXILE_FROM_OPPONENT = defineRule<IrAbility>({
+  id: EXILE_ID,
+  family: 'replacement',
+  leading: ['if'],
+  cites: ['CR 614.1a (Replacement Effects)', 'CR 614.11 (Replacement Effects)', 'CR 406.3 (Exile)'],
+  examples: [
+    "If a player would draw a card, that player exiles the top card of one of their opponents' libraries face down instead.",
+  ],
+  rejects: [
+    "If a player would draw a card, that player exiles the top card of one of their opponents' libraries face down instead",
+    "If an opponent would draw a card, that player exiles the top card of one of their opponents' libraries face down instead.",
+    "If a player would draw a card, that player exiles the top card of one of their opponents' libraries instead.",
+    'If a player would draw a card, that player exiles the top card of their library face down instead.',
+    "If a player would draw a card, that player exiles the top two cards of one of their opponents' libraries face down instead.",
+    "If you would draw a card, you exile the top card of one of your opponents' libraries face down instead.",
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      literal(
+        "if a player would draw a card, that player exiles the top card of one of their opponents' libraries face down instead",
+      ),
+      literal('.'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'drawExileFromOpponent',
+      args: {},
+      optional: false,
+      span,
+      rule: EXILE_ID,
+    };
+    return { ok: true, value: replacement(EXILE_ID, span, event), pos: r.pos };
+  },
+});
+
+export const DRAW_REDIRECT_REPLACEMENT_RULES = [
+  REPLACEMENT_DRAW_REDIRECT,
+  REPLACEMENT_DRAW_EXILE_FROM_OPPONENT,
+].map(quietly);

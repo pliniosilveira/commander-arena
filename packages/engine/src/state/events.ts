@@ -197,6 +197,17 @@ export type GameEvent =
    * A draw of two or more cards of `seat` was replaced by one card for the controller of `source` and one for `seat` (Alms Collector, CR 614.1a, 121.2): the draws follow in the events.
    */
   | { readonly kind: 'drawSplit'; readonly seat: SeatId; readonly source: ObjectId }
+  /**
+   * A draw of `seat` was replaced by the exile of the top card of the library of `from`, face down (Shared Fate, CR 614.1a, 406.3): `card` is the card exiled (absent when that library had
+   * no cards), remembered by `source`.
+   */
+  | {
+      readonly kind: 'drawExiled';
+      readonly seat: SeatId;
+      readonly from: SeatId;
+      readonly source: ObjectId;
+      readonly card?: ObjectId;
+    }
   | { readonly kind: 'libraryShuffled'; readonly seat: SeatId }
   /**
    * CR 706.1, 706.2 (D-271): `seat` rolled a die of `sides` sides; `result` is the natural result, drawn from the seeded generator of the game, and `modifier` (Danse Macabre) the
@@ -785,6 +796,8 @@ export type GameEvent =
       readonly object: ObjectId;
       readonly by: ObjectId;
       readonly seat: SeatId;
+      /** The target was changed to this (CR 115.7), not chosen (CR 601.2c): no `choosesTargets` ability triggers. */
+      readonly changed?: true;
     }
   /**
    * `player` became the target of the spell or ability `by` on the stack, whose controller is `seat` (CR 601.2c, 602.2b, 603.3d), emitted with the `becameTarget` events of an object.
@@ -795,6 +808,8 @@ export type GameEvent =
       readonly player: SeatId;
       readonly by: ObjectId;
       readonly seat: SeatId;
+      /** The target was changed to this (CR 115.7), not chosen (CR 601.2c): no `choosesTargets` ability triggers. */
+      readonly changed?: true;
     }
   /**
    * CR 704.5j (Legend rule): `seat` controlled several legendary permanents named `name` and chose
@@ -954,6 +969,7 @@ export type GameEvent =
         | 'chooseOpponent'
         | 'standIn'
         | 'protector'
+        | 'sector'
         | 'dungeonRoom'
         | 'dungeon'
         | 'drawRevealKind'

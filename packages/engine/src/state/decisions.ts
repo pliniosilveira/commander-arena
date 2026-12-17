@@ -1261,6 +1261,8 @@ export interface ChooseOptionDecision extends DecisionBase {
     | 'standIn'
     // CR 310.9a, 310.12a: as a battle enters, its controller chooses its protector from among their living opponents: the options are `seat:<n>`, and `source` is the battle.
     | 'protector'
+    // Space Beleren (Space sculptor): the controller of a creature in no sector assigns it to one: the options are `alpha`, `beta` and `gamma`; `source` is the creature. A state-based action, so no spell or ability is resolving.
+    | 'sector'
     // CR 309.5a, 701.49b: a player venturing from a room with two arrows leaving it chooses the room to move their venture marker into: the options are the names of the rooms.
     | 'dungeonRoom'
     // CR 701.49a, 701.49c, 309.2a: a player venturing into the dungeon while they own none in the command zone chooses the dungeon card to put there: the options are the names of the
@@ -1606,6 +1608,7 @@ export interface DrawReplacementChoice {
     | 'drawSkip'
     | 'drawRedirect'
     | 'drawSplit'
+    | 'drawExile'
     | 'drawInstead';
   /** The key of the row: what the answer's plan names. */
   readonly option: string;

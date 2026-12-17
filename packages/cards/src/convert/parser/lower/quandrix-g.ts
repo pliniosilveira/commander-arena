@@ -170,6 +170,33 @@ export const CHOOSE_PARITY_RETURN: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Choose odd or even. Exile each creature with mana value of the chosen quality." (Extinction Event; CR 608.2d, 202.3, 406.3): the engine's `chooseOne` of two instructions, each the
+ * exile of every creature whose mana value is odd (or even) as that instruction runs; the creatures are those on the battlefield, whoever controls them.
+ */
+export const CHOOSE_PARITY_EXILE: Lowering<IrClause, Effects> = {
+  head: 'chooseParityExile',
+  id: 'lower.choose-parity-exile',
+  needs: ['effect:chooseOne', 'effect:exile', 'selector:manaValueParity'],
+  lower(clause) {
+    const give = (manaValueParity: 'odd' | 'even') => ({
+      label: manaValueParity,
+      effect: {
+        kind: 'exile' as const,
+        objects: {
+          kind: 'each' as const,
+          filter: { zone: 'battlefield' as const, types: ['creature' as const], manaValueParity },
+        },
+      },
+    });
+    return {
+      ok: true,
+      value: [{ kind: 'chooseOne', options: [give('odd'), give('even')] }],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "Choose odd or even. Creatures with mana value of that quality can't block this turn." (Twins of Discord, issue 115; CR 608.2d, 202.3, 509.1a, 611.2c): the engine's `chooseOne` of
  * two `restrictGroup` of `cantBlock` for the turn, each the creatures whose mana value is odd (or even) when blockers are declared, whoever controls them.
  */
@@ -228,4 +255,5 @@ export const QUANDRIX_G_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REMOVE_THOSE_COUNTERS,
   CHOOSE_PARITY_RETURN,
   CHOOSE_PARITY_CANT_BLOCK,
+  CHOOSE_PARITY_EXILE,
 ];

@@ -773,6 +773,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   ),
   'effect.copy-each-plain': spell((e) => `${cap(e)}.`),
   'token.copy-card-exiled-with-self': permanent((e) => `{3}, {T}: Create ${e}.`),
+  // Skyclave Relic (CR 707.2, 110.5b): tapped token copies of the permanent itself.
+  'token.copies-of-self-tapped': permanent((e) => `When ~ enters, create ${e}.`),
   'effect.counter-that-unless-life': permanent(
     (e) =>
       `Whenever you or a permanent you control becomes the target of a spell or ability an opponent controls, ${e}.`,
@@ -1327,6 +1329,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.player-attacks-opponent': whenever,
   'trigger.player-attacks-one-or-more-opponents': whenever,
   'trigger.unblocked-opponent-attackers': whenever,
+  'trigger.player-chooses-targets': whenever,
   'trigger.creature-blocks-self': whenever,
   'trigger.creature-deals-damage-to-self': whenever,
   'trigger.becomes-blocked-by': whenever,
@@ -1461,6 +1464,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Revenant Recon deck, surveil group: Enhanced Surveillance and Eye of Duskmantle say the whole ability, and the two triggers are those of Unshakable Tail and Watcher of Hours.
   'static.surveil-look-additional': asIs,
   'static.extra-vote': asIs,
+  'static.space-sculptor': asIs,
   'static.play-surveiled-graveyard': asIs,
   'trigger.enters-and-upkeep': permanent((e) => `When ${e}, you gain 1 life.`),
   'trigger.remove-counter-exiled': whenever,
@@ -1790,6 +1794,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.opponents-cant-cast': asIs,
   'static.opponents-cant-cast-or-activate': asIs,
   'static.opponents-cant-cast-spells': asIs,
+  'static.opponents-parity-cant-block': asIs,
   'static.players-cant-cast-more-than-one-noncreature-spell': asIs,
   'static.players-cant-cast-spells-of-the-chosen-type': asIs,
   'static.opponents-cant-cast-during-combat': asIs,
@@ -2033,6 +2038,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Whenever ~ attacks, draw a card. Then if ${e}, scry 1.`,
   ),
   'trigger.n-or-more-attack-a-player': whenever,
+  'trigger.n-or-more-kind-attack': whenever,
   'trigger.you-attack-player-with-one-or-more': whenever,
   'static.pt-counters-on-source': asIs,
   'static.pt-counters-on-affected': asIs,
@@ -2203,6 +2209,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Hashaton deck, group 3 (D-378 to D-380): the two replacements of Bard and the static of Darksteel Angel are lines of their own.
   'replacement.draw-instead': asIs,
   'replacement.draw-redirect': asIs,
+  'replacement.draw-exile-from-opponent': asIs,
   // Raining Cats and Dogs deck, group 3: Alms Collector's and Jinnie Fay's replacements are lines of their own.
   'replacement.draw-split': asIs,
   'replacement.tokens-either': asIs,
@@ -2400,6 +2407,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.play-linked-exile-lands-and-spells': asIs,
   'static.play-linked-exile-each-turn': asIs,
   'static.play-linked-exile-any-color': asIs,
+  'static.each-player-play-exiled-by-them': asIs,
   'replacement.as-enters-get-emblem': asIs,
   'replacement.as-enters-exile-from-graveyard': asIs,
   'replacement.as-enters-turn-face-down': asIs,

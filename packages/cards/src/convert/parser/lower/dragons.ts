@@ -457,6 +457,7 @@ export const DRAGON_NEEDS: readonly FeatureRef[] = [
   'static:playSurveiledFromGraveyard',
   'static:playFromGraveyardsPutFromLibraries',
   'static:castFromTopOfLibrary',
+  'static:spaceSculptor',
 ];
 
 type Static = Extract<IrAbility, { kind: 'static' }>;
@@ -470,6 +471,7 @@ type DragonStaticEffect = Extract<
       | 'surveilLookAdditional'
       | 'extraVote'
       | 'playSurveiledFromGraveyard'
+      | 'spaceSculptor'
       | 'playFromGraveyardsPutFromLibraries'
       | 'castFromTop';
   }
@@ -483,6 +485,7 @@ export function isDragonStatic(effect: IrStaticEffect): effect is DragonStaticEf
     effect.kind === 'surveilLookAdditional' ||
     effect.kind === 'extraVote' ||
     effect.kind === 'playSurveiledFromGraveyard' ||
+    effect.kind === 'spaceSculptor' ||
     effect.kind === 'playFromGraveyardsPutFromLibraries' ||
     effect.kind === 'castFromTop'
   );
@@ -564,6 +567,15 @@ export function lowerDragonStatic(
     return {
       ok: true,
       value: [{ kind: 'static', static: { kind: 'extraVote' } }],
+      rule: ability.rule,
+    };
+  }
+  if (effect.kind === 'spaceSculptor') {
+    const blockedSculptor = missingFeatures(['ability:static', 'static:spaceSculptor']);
+    if (blockedSculptor.length > 0) return staticFailure(ability, blockedSculptor);
+    return {
+      ok: true,
+      value: [{ kind: 'static', static: { kind: 'spaceSculptor' } }],
       rule: ability.rule,
     };
   }

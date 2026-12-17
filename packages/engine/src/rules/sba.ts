@@ -49,6 +49,7 @@ import { cannotLoseGame } from './player-protection';
 import { endLostRingBearers } from './ring';
 import { sacrificePermanent } from './sacrifice';
 import { sagaIsDone } from './saga';
+import { loseSectors, sectorDecision } from './sectors';
 import { gainStartingSpeeds } from './speed';
 import { settleStaticControl } from './static-control-sync';
 import { moveObject, recordLastKnown } from './zones';
@@ -385,6 +386,13 @@ export function checkStateBasedActions(input: GameState): SbaResult {
     performed = true;
   }
 
+  // Space Beleren: with no permanent that has Space sculptor left, every sector assignment is lost.
+  const withoutSectors = loseSectors(state);
+  if (withoutSectors !== null) {
+    state = withoutSectors;
+    performed = true;
+  }
+
   // 3. CR 704.5j: the legend rule is a choice, asked when nothing else was performed in this check;
   // the caller checks again after the answer. Then CR 903.9a: a commander that went to a graveyard
   // or exile since the last check. Entries that put a commander there during step 2 are handled on
@@ -397,6 +405,9 @@ export function checkStateBasedActions(input: GameState): SbaResult {
     // CR 704.5y: the controller of a battle chooses its new protector among two or more opponents.
     const protector = protectorDecision(state);
     if (protector !== null) return { state, events, performed: false, decision: protector };
+    // Space Beleren: a creature in no sector is assigned one by its controller (opponents of the sculptor first).
+    const sector = sectorDecision(state);
+    if (sector !== null) return { state, events, performed: false, decision: sector };
     const live = state.commanderWatch.filter((id) => {
       const o = state.objects[id];
       return o !== undefined && (o.zone === 'graveyard' || o.zone === 'exile');

@@ -709,10 +709,11 @@ function effectOf(
     case 'ptCountersOnAffected': {
       // CR 122.1, 613.4c (Clamavus): +1 for each counter of the kind on the creature each effect affects, worked out as the characteristics are; only a group has "it" for each member.
       if (subject.kind !== 'filter') return failure(at);
-      const counters =
-        effect.counter === undefined
-          ? ({ kind: 'countersOnAffected' } as const)
-          : ({ kind: 'countersOnAffected', counter: effect.counter } as const);
+      const counters = {
+        kind: 'countersOnAffected' as const,
+        ...(effect.counter === undefined ? {} : { counter: effect.counter }),
+        ...(effect.negative === true ? { negative: true as const } : {}),
+      };
       return ok({
         kind: 'modifyPt',
         subject,
@@ -1204,6 +1205,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:extraVote'];
     case 'playSurveiledFromGraveyard':
       return ['static:playSurveiledFromGraveyard'];
+    case 'spaceSculptor':
+      return ['static:spaceSculptor'];
     case 'playFromGraveyardsPutFromLibraries':
       return ['static:playFromGraveyardsPutFromLibraries'];
     case 'castFromTop':
@@ -1872,6 +1875,19 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   // Evendo Brushrazer (CR 607.2a, 601.2a): "During your turn, as long as ..., you may play cards exiled with ~."
   if (first.kind === 'linkedExilePlay') {
     // Tibalt, Cosmic Impostor's emblem (CR 609.4b): "You may play cards exiled with ~, and you may spend mana as though it were mana of any color to cast those spells."
+    // Shared Fate (CR 607.2a, 406.3): "Each player may look at cards they exiled with ~, and they may play lands and cast spells from among those cards."
+    if (first.byExiler === true) {
+      if (more.length > 0 || statement.condition !== undefined || statement.also !== undefined) {
+        return failure(ability);
+      }
+      const missing = missingFeatures(['ability:static', 'static:playFromLinkedExile']);
+      if (missing.length > 0) return failure(ability, missing);
+      return {
+        ok: true,
+        value: [{ kind: 'static', static: { kind: 'playFromLinkedExile', byExiler: true } }],
+        rule: ability.rule,
+      };
+    }
     if (first.anyManaColor === true) {
       if (more.length > 0 || statement.condition !== undefined || statement.also !== undefined) {
         return failure(ability);

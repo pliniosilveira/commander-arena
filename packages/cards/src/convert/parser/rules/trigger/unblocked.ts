@@ -58,4 +58,56 @@ export const TRIGGER_UNBLOCKED_OPPONENT_ATTACKERS = defineRule<IrTrigger>({
   },
 });
 
-export const UNBLOCKED_TRIGGER_RULES = [TRIGGER_UNBLOCKED_OPPONENT_ATTACKERS].map(quietly);
+const CHOOSES_ID = 'trigger.player-chooses-targets';
+
+/**
+ * `trigger.player-chooses-targets`: "a player chooses one or more targets" (Psychic Battle; CR 601.2c, 602.2b, 603.3d, 603.2c): once for each spell or ability that goes on the stack with
+ * at least one target, whoever controls it. The engine's `choosesTargets`: the spell or ability is the trigger's subject and "that player" the one who chose. Not read: "you
+ * choose", "an opponent chooses", "a player chooses a target", "a player chooses one target", "a player chooses targets", "a player chooses one or more target".
+ */
+export const TRIGGER_PLAYER_CHOOSES_TARGETS = defineRule<IrTrigger>({
+  id: CHOOSES_ID,
+  family: 'trigger',
+  leading: ['a'],
+  cites: [
+    'CR 601.2c (Casting Spells)',
+    'CR 602.2b (Activating Activated Abilities)',
+    'CR 603.2c (Handling Triggered Abilities)',
+  ],
+  examples: ['a player chooses one or more targets'],
+  rejects: [
+    'you choose one or more targets',
+    'an opponent chooses one or more targets',
+    'a player chooses a target',
+    'a player chooses targets',
+    'a player chooses one or more target',
+    'a player chooses one or more targets for it',
+    'a player chooses one or more targets and',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /a player chooses one or more targets(?![\p{L}\p{N}'’])(?!\s+(?:for|and|or)(?![\p{L}\p{N}]))/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: {
+        kind: 'trigger',
+        event: 'choosesTargets',
+        actor: makeNoun(CHOOSES_ID, { start: pos, end: pos + 'a player'.length }, 'eachPlayer', {
+          raw: 'a player',
+        }),
+        args: {},
+        span,
+        rule: CHOOSES_ID,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+export const UNBLOCKED_TRIGGER_RULES = [
+  TRIGGER_UNBLOCKED_OPPONENT_ATTACKERS,
+  TRIGGER_PLAYER_CHOOSES_TARGETS,
+].map(quietly);

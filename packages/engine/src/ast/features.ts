@@ -584,11 +584,17 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'becomeCopyOfCard',
     // Triumph of Saint Katherine (CR 406.3, 701.24): "exile it and the top six cards of your library in a face-down pile ... shuffle that pile and put it back on top".
     'exilePileShuffleBack',
+    // Jeskai Infiltrator (CR 701.40, 701.24): "exile it and the top card of your library in a face-down pile, shuffle that pile, then manifest those cards".
+    'exilePileManifest',
+    // Planeswalker's Mischief (CR 701.20a): a card revealed at random from a hand, and what follows when it matches.
+    'revealRandomFromHand',
     'gainLife',
     // D-201: "Target player's life total becomes N" (CR 119.5).
     'setLifeTotal',
     // CR 701.12g: "Exchange target opponent's life total with this creature's toughness".
     'exchangeLifeWithPt',
+    // CR 701.12a: "Two target players exchange life totals".
+    'exchangeLifeTotals',
     'loseLife',
     // D-269: "Each player this creature attacked this turn loses the game." (CR 104.3e).
     'loseGame',
@@ -717,8 +723,14 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exchangeControl',
     // "You and that opponent each gain control of all creatures the other controls until end of turn" (CR 701.12a, 613.1b).
     'exchangeControlOfAll',
+    // Exchange of Words (CR 612.5, 613.1c): "exchange the text boxes of those creatures" (`exchangeTextBoxes`, layer 3).
+    'exchangeTextBoxes',
+    // Space Beleren: "Creatures in each sector can be blocked this turn only by creatures in the same sector" (`blockSameSector`).
+    'blockSameSector',
     // D-628: "each player gains control of all creatures they own" (CR 613.1b).
     'returnControlToOwners',
+    // Aminatou, the Fateshifter (CR 613.1b, 101.4): control passes around the table in a chosen direction.
+    'rotateControl',
     'shuffle',
     // D-271: "roll a four-sided die" (CR 706.1, 706.2) and, read by `dieResult`, "if the result is 1".
     'rollDie',
@@ -808,6 +820,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'changeTarget',
     // CR 115.7d: "You may choose new targets for any number of other spells and/or abilities" (Boltbender).
     'chooseNewTargets',
+    // Psychic Battle (CR 115.7d, 202.3): the player with the greatest revealed mana value may change the targets.
+    'revealTopHighestChangesTargets',
     'storm',
     // D-129: Replicate (CR 702.56a), the effect of the engine's expansion of the keyword.
     'replicate',
@@ -830,6 +844,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'reverseTurnOrder',
     // CR 614.10: "you skip your next two turns".
     'skipTurns',
+    'skipThisTurn',
     // Issue 97 (Kefka): "each player who owns a spell you cast this way loses life equal to its mana value".
     'loseLifeManaValue',
     // D-131: "mill N cards" (CR 701.17).
@@ -1016,6 +1031,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'proliferate',
     // Issue 105: "Starting with you, each player may choose an artifact or enchantment you don't control. Destroy each permanent chosen this way."
     'eachPlayerChoosesDestroy',
+    // Inniaz, the Gale Force: "Each player gains control of a nonland permanent of your choice controlled by the player to their right."
+    'eachPlayerGainsChosenFromRight',
     // Ultimate Magic: Meteor: "For each opponent, choose an artifact or land that player controls. Destroy the chosen permanents."
     'chooseOnePerOpponentDestroy',
     // Warp World: "Each player shuffles all permanents they own into their library, then reveals that many cards ... "
@@ -1062,6 +1079,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'shareKeywords',
     // CR 724.2: "you may end the combat phase" (Merciful Mandate).
     'endCombatPhase',
+    // CR 724.1: "end the turn" (Time Stop).
+    'endTheTurn',
     // CR 701.20a, 608.2c: "Reveal the top card of your library. If it's a creature card, ... If it's a land card, ..." (several branches on one revealed card).
     'revealTopBranches',
     // CR 702.5a, 613.1f: "it loses \"enchant creature card in a graveyard\" and gains \"enchant creature put onto the battlefield with this Aura\"" (Animate Dead).
@@ -1197,6 +1216,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'unblockedAttackBatch',
     // D-648: "Whenever a player attacks one of your opponents" (CR 508.6).
     'playerAttacksOpponent',
+    // Psychic Battle: "Whenever a player chooses one or more targets" (CR 601.2c, 603.2c).
+    'choosesTargets',
     // D-179: "When you cycle this card" (CR 702.29c).
     'cycled',
     // CR 701.43d: "When you do" after "You may exert ~ as it attacks".
@@ -1669,6 +1690,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'drawRedirect',
     // CR 614.1a, 614.11, 121.2 (Alms Collector): "If an opponent would draw two or more cards, instead you and that player each draw a card."
     'drawSplit',
+    // CR 614.1a, 614.11, 406.3 (Shared Fate): "If a player would draw a card, that player exiles the top card of one of their opponents' libraries face down instead."
+    'drawExileFromOpponent',
     // CR 614.1a, 616.1, 701.20 (Abundance): "If you would draw a card, you may instead choose land or nonland and reveal cards from the top of your library until you reveal a card of the chosen kind."
     'drawRevealUntil',
     // D-417 (CR 702.89a): "Umbra armor".
@@ -2947,6 +2970,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attachedCantBeTargetedByOpponents',
     // "The \"legend rule\" doesn't apply to Slivers you control." (CR 704.5j).
     'legendRuleDoesntApply',
+    // Space Beleren (Unfinity): "Space sculptor", the sectors alpha, beta and gamma.
+    'spaceSculptor',
     // "Slivers you control and nontoken creatures you control are the chosen type in addition to their other creature types." (CR 613.1d), "Each Sliver creature card in your graveyard has encore {X}" (CR 702.141a).
     'giveChosenCreatureType',
     // "Land cards you own that aren't on the battlefield are Deserts in addition to their other types." (CR 613.1d, 205.1b).
@@ -3049,6 +3074,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // D-229: "for each time you've cast your commander from the command zone this game".
     'commanderCasts',
     'lifeTotalOf',
+    'lifeTotalDifference',
     'cardsInLibraryOf',
     // "the damage dealt to target opponent this turn" (CR 120.3): the engine's `damageDealtToThisTurn`.
     'damageDealtToThisTurn',
@@ -5165,6 +5191,8 @@ export const STATIC_KINDS = [
   'attachedCantBeTargetedByOpponents',
   /** "The \"legend rule\" doesn't apply to Slivers you control" (CR 704.5j): the engine's `legendRuleDoesntApply`. */
   'legendRuleDoesntApply',
+  /** "Space sculptor" (Space Beleren): the engine's `spaceSculptor`. */
+  'spaceSculptor',
   /** "Slivers you control and nontoken creatures you control are the chosen type in addition to their other creature types" (CR 613.1d): the engine's `giveChosenCreatureType`. */
   'giveChosenCreatureType',
   /** "Land cards you own that aren't on the battlefield are Deserts in addition to their other types" (CR 613.1d, 205.1b, Dune Chanter): the engine's `giveTypesToCardsOffBattlefield`. */
@@ -5293,6 +5321,8 @@ export const AMOUNT_KINDS = [
   'commanderCasts',
   /** A player's current life total at resolution (CR 119.1). */
   'lifeTotalOf',
+  /** "The difference between those players' life totals" (CR 119.1): the engine's `lifeTotalDifference`. */
+  'lifeTotalDifference',
   /** "Half their library, rounded down" (CR 401.1, 701.17a): the engine's `cardsInLibraryOf`, the cards in a player's library. */
   'cardsInLibraryOf',
   /** "The damage dealt to target opponent this turn" (CR 120.3, 608.2c): the engine's `damageDealtToThisTurn`, from `TurnLog.damageTaken`. */
@@ -5854,7 +5884,10 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   gainLife: true,
   setLifeTotal: true,
   exilePileShuffleBack: true,
+  exilePileManifest: true,
+  revealRandomFromHand: true,
   exchangeLifeWithPt: true,
+  exchangeLifeTotals: true,
   loseLife: true,
   loseGame: true,
   winGame: true,
@@ -5920,7 +5953,10 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   gainControl: true,
   exchangeControl: true,
   exchangeControlOfAll: true,
+  exchangeTextBoxes: true,
+  blockSameSector: true,
   returnControlToOwners: true,
+  rotateControl: true,
   shuffle: true,
   rollDie: true,
   pickDieResult: true,
@@ -5975,6 +6011,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   returnThisSpellToHand: true,
   changeTarget: true,
   chooseNewTargets: true,
+  revealTopHighestChangesTargets: true,
   storm: true,
   replicate: true,
   unearth: true,
@@ -5987,6 +6024,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   extraTurn: true,
   reverseTurnOrder: true,
   skipTurns: true,
+  skipThisTurn: true,
   loseLifeManaValue: true,
   delayedTrigger: true,
   prepare: true,
@@ -6086,6 +6124,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   exileInsteadOfGraveyardThisTurn: true,
   proliferate: true,
   eachPlayerChoosesDestroy: true,
+  eachPlayerGainsChosenFromRight: true,
   chooseOnePerOpponentDestroy: true,
   shuffleOwnedRevealPut: true,
   shuffleOwnedRevealUntil: true,
@@ -6110,6 +6149,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   revealTopCard: true,
   shareKeywords: true,
   endCombatPhase: true,
+  endTheTurn: true,
   revealTopBranches: true,
   replaceEnchant: true,
   becomeAura: true,
@@ -6189,6 +6229,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   attackBatch: true,
   unblockedAttackBatch: true,
   playerAttacksOpponent: true,
+  choosesTargets: true,
   cycled: true,
   exerted: true,
   ringTempted: true,
@@ -6468,6 +6509,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   drawInstead: true,
   drawRedirect: true,
   drawSplit: true,
+  drawExileFromOpponent: true,
   drawRevealUntil: true,
   umbraArmor: true,
 };
