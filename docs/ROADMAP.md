@@ -137,6 +137,7 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 
 ## Unread wordings and small limits
 
+- **Discount by target** ("costs {2} less if it targets ..."): a mode or an optional target that does not give the discount is still offered when only the discounted cost can be paid; the payment is then refused.
 - **"Can't attack unless defending player ..."**: "is poisoned" and "enchanted permanent" are unread.
 - **"Sacrifice two creatures" in an additional-cost choice** ("... or pay {2}"): a count is read only as a spell's one fixed sacrifice cost; in a choice the line is unread.
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.

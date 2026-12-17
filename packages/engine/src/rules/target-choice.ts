@@ -190,6 +190,8 @@ export function maxKicksForTargets(
 export type PayableOnly = {
   readonly objects: readonly ObjectId[];
   readonly players: boolean;
+  /** The slot that is narrowed; left out, the first that must have a target. */
+  readonly slot?: number;
 } | null;
 
 /**
@@ -211,6 +213,7 @@ export function targetChoiceSpecs(
   cap: number | null = null,
 ): TargetChoiceSpec[] {
   const restricted = only === null && payable === null ? -1 : flashSlotOf(specs);
+  const payableSlot = payable?.slot ?? restricted;
   // CR 115.1, 109.4: the slots that must have one controller (`sameControllerAs`) and the slots they name say who controls each legal target (its `group`).
   const sameControllerSlots = new Set(
     specs.flatMap((s) => (s.sameControllerAs === undefined ? [] : [s.id, s.sameControllerAs])),
@@ -246,7 +249,7 @@ export function targetChoiceSpecs(
       ctx,
     );
     const payableLegal =
-      index === restricted && payable !== null
+      index === payableSlot && payable !== null
         ? flashLegal.filter((t) =>
             t.kind === 'object' ? payable.objects.includes(t.id) : payable.players,
           )

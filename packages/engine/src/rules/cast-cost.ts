@@ -30,7 +30,7 @@ import type { ObjectId, SeatId } from '../ids';
 import { manaValue, type PaymentPlan, type PaymentSource } from '../mana';
 import type { ManaColor } from '../mana/types';
 import { definitionOf, getSeat, patchSeat, printedCard } from '../state/ops';
-import type { GameObject, GameState, StackData } from '../state/types';
+import type { ChosenTarget, GameObject, GameState, StackData } from '../state/types';
 import { grantedBlitzOf, grantedEnergyOf, grantedEvokeOf } from './alt-cost-grant';
 import {
   altExileOf,
@@ -91,6 +91,7 @@ import { matchesFilter, type SelectContext } from './select';
 import { playerSpellDiscount } from './spell-discount';
 import { spellSpendTarget } from './spend-target';
 import { staticConditionHolds } from './static-conditions';
+import { discountReadsTargets, possibleTargets } from './target-discount';
 import { hasX, largestPayableX, reduceGeneric, spellXCost, withX, type XCost } from './x-value';
 
 /** How a spell is cast instead of from the hand or the command zone: see `PriorityOption`. */
@@ -268,6 +269,7 @@ function reductionFor(
   castFrom?: CastFrom,
   alternative?: CastAlternative,
   exiledMay?: number,
+  assumed?: ChosenTarget,
 ): number {
   let total = 0;
   const base = excluded === undefined ? {} : { excluded };
@@ -287,6 +289,7 @@ function reductionFor(
         source: spell.id,
         ...base,
         ...(optimistic ? { spellTargetsMayHold: true } : {}),
+        ...(assumed === undefined ? {} : { spellTargetAssumed: assumed }),
       })
     ) {
       continue;
@@ -325,6 +328,7 @@ function reductionFor(
       ...(castFrom === undefined ? {} : { castFrom }),
       // D-424: "Aura spells you cast that target enchanted creature cost {3} less": before the targets are chosen the most favourable one is assumed.
       ...(optimistic ? { spellTargetsMayHold: true } : {}),
+      ...(assumed === undefined ? {} : { spellTargetAssumed: assumed }),
     };
     if (!matchesFilter(state, spell, { ...source.spells, zone: 'stack' }, ctx)) continue;
     total += amountOf(state, source.amount, ctx, []);
@@ -416,6 +420,11 @@ export interface CostRequest {
   /** Whether a reduction that depends on the spell's targets is counted although none is chosen yet (D-207): the check that a spell may be cast at all. */
   readonly optimistic?: boolean;
   /**
+   * The one target a spell with none chosen yet is taken to have, for the reductions that read what it targets (CR 601.2c, 601.2f), or null for none of them: instead of the most
+   * favourable target an `optimistic` request assumes.
+   */
+  readonly aimedAt?: ChosenTarget | null;
+  /**
    * Mana of any type can be spent to cast the spell (D-351, CR 609.4b): left out, what the spell on the stack says (`StackData.anyManaType`); true for a card that is not
    * on the stack yet (the check that an effect lets it be cast).
    */
@@ -503,18 +512,38 @@ export function canPayRequest(
   request: CostRequest,
 ): boolean {
   const chosen = request.costOption ?? spell.stack?.costOption;
-  const options = chosen === undefined ? costOptionsOf(faceOfSpell(state, spell)) : [chosen];
-  return options.some((option) =>
-    canPaySpellCost(
+  const face = faceOfSpell(state, spell);
+  const options = chosen === undefined ? costOptionsOf(face) : [chosen];
+  const payable = (aimedAt?: ChosenTarget | null): boolean =>
+    options.some((option) =>
+      canPaySpellCost(
+        state,
+        seat,
+        spell,
+        spellCost(state, {
+          ...request,
+          optimistic: true,
+          ...(aimedAt === undefined ? {} : { aimedAt }),
+          ...(option === undefined ? {} : { costOption: option }),
+        }),
+      ),
+    );
+  if (!payable()) return false;
+  if ((spell.stack?.chosenTargets.length ?? 0) > 0 || !discountReadsTargets(state, face)) {
+    return true;
+  }
+  // CR 601.2c, 601.2f: a reduction that reads the targets counts only if a legal target gives it ("costs {2} less to cast if it targets a Dinosaur you control" with no Dinosaur there).
+  return (
+    payable(null) ||
+    possibleTargets(
       state,
       seat,
       spell,
-      spellCost(state, {
-        ...request,
-        optimistic: true,
-        ...(option === undefined ? {} : { costOption: option }),
-      }),
-    ),
+      face,
+      request.alternative,
+      request.kicked,
+      request.excluded,
+    ).some((target) => payable(target))
   );
 }
 
@@ -829,12 +858,15 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   // CR 702.152a, 118.9 ("Blitz—{2}{R}{R}, Discard a card."): the cards of the hand a blitz cost discards are part of the alternative cost.
   if (alternative === 'blitz') discard += alternativeOf(face, 'blitz')?.discard ?? 0;
   // Issue 115 (Morophon, the Boundless; CR 601.2f, 118.7e, 118.7f): the reductions of colored mana only, applied with the generic ones (the order does not matter: they touch different symbols).
+  // D-424: before the targets are chosen the most favourable one is assumed, unless the request names the one to look at.
+  const assumesBestTarget = request.optimistic === true && request.aimedAt === undefined;
   const colorsOff = colorReductionFor(
     state,
     spell,
     request.excluded,
-    request.optimistic === true,
+    assumesBestTarget,
     request.zone,
+    request.aimedAt ?? undefined,
   );
   // CR 702.48a, 702.48c (Offering): the sacrificed permanent's mana cost comes off the total cost, colored mana from colored mana of its type and the rest from generic mana.
   const offered = request.offeringSacrifice ?? spell.stack?.offeringSacrifice;
@@ -853,7 +885,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
       spell,
       face,
       request.excluded,
-      request.optimistic === true,
+      assumesBestTarget,
       request.zone,
       alternative,
       exileAnyGraveyard !== undefined && spell.stack?.exiledAsCost === undefined
@@ -863,6 +895,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
                   .length
               : undefined))
         : undefined,
+      request.aimedAt ?? undefined,
     ) +
       countersOff +
       // CR 702.180a (Harmonize): the tapped creature's power in generic mana off the total cost.
