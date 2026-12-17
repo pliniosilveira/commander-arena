@@ -191,6 +191,8 @@ export interface AtOptions {
   readonly extraLandDrops?: number;
   /** The player who is the monarch at the start (CR 725.1, D-127). Default: nobody. */
   readonly monarch?: SeatId;
+  /** The game's turn order is reversed from the start (Aeon Engine, CR 103.1 gives the default): the next turn is the previous seat's. Default: not reversed. */
+  readonly turnOrderReversed?: true;
   /** The player who has the initiative at the start (CR 726.1). Default: nobody. */
   readonly initiative?: SeatId;
   /** The day or night designation the game has at the start (CR 731.1). Default: neither. */

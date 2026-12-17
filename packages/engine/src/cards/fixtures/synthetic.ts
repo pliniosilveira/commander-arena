@@ -249,6 +249,7 @@ import { SYNTHETIC_REVEAL_LIST } from './synthetic-reveal';
 import { SYNTHETIC_REVEAL_ANY_LIST } from './synthetic-reveal-any';
 import { SYNTHETIC_REVEAL_DUEL_LIST } from './synthetic-reveal-duel';
 import { SYNTHETIC_REVEAL_PAY_LIFE_LIST } from './synthetic-reveal-pay-life';
+import { SYNTHETIC_REVERSE_TURN_ORDER_LIST } from './synthetic-reverse-turn-order';
 import { SYNTHETIC_RING_LIST } from './synthetic-ring';
 import { SYNTHETIC_ROOM_LIST } from './synthetic-rooms';
 import { SYNTHETIC_ROUT_LIST } from './synthetic-rout';
@@ -618,6 +619,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_CATS_DOGS_G5_LIST,
   ...SYNTHETIC_UPGRADES_SORCERIES_LIST,
   ...SYNTHETIC_CANT_SACRIFICE_LIST,
+  ...SYNTHETIC_REVERSE_TURN_ORDER_LIST,
   ...SYNTHETIC_CAST_ONCE_LIST,
   ...SYNTHETIC_COUNTERS_PLUS_LIST,
   ...SYNTHETIC_MANA_GROUP_F_LIST,
