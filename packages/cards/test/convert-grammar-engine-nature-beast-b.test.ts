@@ -6,6 +6,7 @@ import { describe, expect, test } from 'vitest';
 import { parsed } from './convert-grammar-helpers';
 
 const FILL = Array.from({ length: 8 }, () => 'Plains');
+const BEARS = 'Grizzly Bears';
 
 describe('"Look at the top five cards of your library. You may put a creature card with power 5 or greater from among them onto the battlefield. Put the rest on the bottom of your library in any order." (CR 401.4, 208.1)', () => {
   const mayael = parsed(
@@ -132,5 +133,73 @@ describe('"At the beginning of your end step, target opponent chosen at random g
     g.advanceTo('end');
     expect(g.state.seats[1]?.life).toBe(34);
     expect(g.state.seats[0]?.life).toBe(40);
+  });
+});
+
+describe('Marath: "{X}, Remove X +1/+1 counters from ~: Choose one — ... X can\'t be 0." in every mode (CR 107.3a, 602.2b, 700.2a)', () => {
+  const marath = parsed(
+    'SYNTHETIC Will of the Wilds',
+    'Legendary Creature — Elemental Beast',
+    "~ enters with a number of +1/+1 counters on it equal to the amount of mana spent to cast it.\n{X}, Remove X +1/+1 counters from ~: Choose one —\n• Put X +1/+1 counters on target creature. X can't be 0.\n• ~ deals X damage to any target. X can't be 0.\n• Create an X/X green Elemental creature token. X can't be 0.",
+    { manaCost: '{R}{G}{W}', power: '0', toughness: '0', colors: ['R', 'G', 'W'] },
+  );
+  const build = (seats: 2 | 3 = 2) => {
+    let b = scenario({ seats })
+      .define(marath)
+      .seat(0)
+      .hand(marath.name)
+      .battlefield('Mountain', 'Forest', 'Plains', 'Forest', 'Forest', 'Forest');
+    for (let s = 1; s < seats; s += 1) b = b.seat(s as 1 | 2).battlefield(BEARS);
+    const g = b.at('precombatMain', { active: 0, turn: 3 }).build();
+    g.act(0).cast(marath.name, { pay: true });
+    g.passAll();
+    return g;
+  };
+
+  test('it enters with one counter for each mana spent to cast it', () => {
+    const g = build();
+    g.expect.counters(marath.name, { '+1/+1': 3 });
+    g.expect.pt(marath.name, 3, 3);
+  });
+
+  test('the ability is X at least 1 in every mode: the ability reads xNotZero, and each mode is its own text', () => {
+    const ability = marath.faces[0]?.abilities[1];
+    expect(ability?.kind === 'activated' && ability.xNotZero).toBe(true);
+    expect(ability?.kind === 'activated' && ability.modes?.map((m) => m.text)).toEqual([
+      'Put X +1/+1 counters on target creature.',
+      `${marath.name} deals X damage to any target.`,
+      'Create an X/X green Elemental creature token.',
+    ]);
+  });
+
+  test('X = 2: two counters come off and 2 damage is dealt; X = 0 is not offered', () => {
+    const g = build(3);
+    expect(() =>
+      build(3)
+        .act(0)
+        .activate(marath.name, {
+          modes: [1],
+          x: 0,
+          targets: [{ name: BEARS, seat: 2 }],
+          pay: true,
+        }),
+    ).toThrow();
+    g.act(0).activate(marath.name, {
+      modes: [1],
+      x: 2,
+      targets: [{ name: BEARS, seat: 2 }],
+      pay: true,
+    });
+    g.passAll();
+    g.expect.counters(marath.name, { '+1/+1': 1 });
+    g.expect.zone(BEARS, 'graveyard', { seat: 2 });
+  });
+
+  test('X = 1 makes a 1/1 Elemental', () => {
+    const g = build();
+    g.act(0).activate(marath.name, { modes: [2], x: 1, pay: true });
+    g.passAll();
+    g.expect.counters(marath.name, { '+1/+1': 2 });
+    g.expect.pt('Elemental', 1, 1);
   });
 });

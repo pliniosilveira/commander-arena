@@ -3532,6 +3532,24 @@ function activatedSkeleton(
   // "{2}, {T}: Choose one —" and its bullets (stage P19, CR 700.2a): the body is the modes.
   const modes = modalBody(text, trimmed(text, colon + 1, text.length).start);
   if (modes !== null) {
+    // Marath, Will of the Wild (CR 107.3a, 602.2b): every mode ends with "X can't be 0.", so the X announced as the ability is activated is at least 1 whatever mode is
+    // chosen: the sentence is the ability's restriction, taken off each mode. When only some modes say it, nothing is taken off and those modes do not read.
+    const notZero = / X can['’]t be 0\.$/iu;
+    const ends = modes.modes.map((m) => notZero.exec(text.slice(m.start, m.end)));
+    if (modes.modes.length > 0 && ends.every((e) => e !== null)) {
+      const last = modes.modes[modes.modes.length - 1] as Span;
+      return {
+        ...base,
+        head: 'activated',
+        costs: costSpans(text, colon),
+        restrictions: [trimmed(text, last.end - "X can't be 0.".length, last.end)],
+        modalHeader: modes.header,
+        modes: modes.modes.map((m, i) => ({
+          start: m.start,
+          end: m.end - (ends[i]?.[0].length ?? 0),
+        })),
+      };
+    }
     return {
       ...base,
       head: 'activated',
