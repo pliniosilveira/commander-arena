@@ -633,6 +633,19 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
       if (r.all !== undefined && r.all !== true) issue(out, `${path}.all`, 'all is true or absent');
       break;
     }
+    case 'asEntersTurnFaceDown': {
+      // CR 614.12, 708.2a (Ixidron): the permanents are those of the battlefield, of any player, so the filter names neither a zone nor a controller nor an owner.
+      checkFilter(r.filter, `${path}.filter`, out);
+      const f = r.filter as { zone?: unknown; controller?: unknown; owner?: unknown } | undefined;
+      if (f?.zone !== undefined || f?.controller !== undefined || f?.owner !== undefined) {
+        issue(
+          out,
+          `${path}.filter`,
+          'the permanents are those of the battlefield, of any player: no zone, controller or owner',
+        );
+      }
+      break;
+    }
     case 'asEntersExile': {
       // CR 614.12, 406.3 (Living Lore): the cards are those of the graveyard of the controller, so the filter names neither a zone nor a controller nor an owner.
       checkFilter(r.filter, `${path}.filter`, out);

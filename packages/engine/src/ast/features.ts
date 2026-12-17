@@ -1538,6 +1538,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'asAttachedChoose',
     // Sin, Unending Cataclysm: "As this enters, remove all counters from any number of artifacts, creatures, and enchantments".
     'asEntersRemoveCounters',
+    // Ixidron (CR 614.12, 708.2a): "As this creature enters, turn all other nontoken creatures face down".
+    'asEntersTurnFaceDown',
     // Living Lore: "As this creature enters, exile an instant or sorcery card from your graveyard".
     'asEntersExile',
     // Mox Diamond (CR 614.1a, 614.12, 701.9): "If this artifact would enter, you may discard a land card instead. If you do, put this artifact onto the battlefield. If you don't, put it into its owner's graveyard." (`asEntersDiscard`).
@@ -6244,6 +6246,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   asEntersChoose: true,
   asAttachedChoose: true,
   asEntersRemoveCounters: true,
+  asEntersTurnFaceDown: true,
   asEntersExile: true,
   asEntersDiscard: true,
   asEntersRollDice: true,

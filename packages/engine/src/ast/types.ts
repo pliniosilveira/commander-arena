@@ -1726,8 +1726,8 @@ export interface ObjectFilter {
   readonly goadedOrSuspected?: true;
   /**
    * "Face-down permanents", "face-up nontoken creatures" (CR 708.2, 701.40): `down` is a face-down permanent, `up` a face-up one (the status the permanent has now, which no
-   * layer changes, CR 708.2). Only a permanent on the battlefield is face down; read where the filter is matched against the game (a count, a selector, a trigger's subject), never in the
-   * subject of a static ability (`derive` does not read it).
+   * layer changes, CR 708.2). Only a permanent on the battlefield (or a spell on the stack) is face down; read wherever the filter is matched against the game: a count, a selector, a
+   * trigger's subject and, since the status is the object's own and depends on no layer, the subject of a static ability and a count it reads (Secret Plans, Ixidron).
    */
   readonly facing?: 'down' | 'up';
   /**
@@ -13088,6 +13088,14 @@ export type Replacement =
        */
       readonly all?: true;
     }
+  /**
+   * "As this creature enters, turn all other nontoken creatures face down" (Ixidron, CR 614.12, 708.2a, 708.2b): before the permanent is on the battlefield, each permanent on the
+   * battlefield that `filter` matches (of every player; the entering permanent is not one of them, and neither is a permanent that enters in the same event) is turned face down as the
+   * effect `turnFaceDown` does (a face-down, double-faced, melded, merged or token permanent is left alone, CR 708.2b, 712.16), so no enters ability of theirs triggers (CR 708.8). Cast,
+   * put onto the battlefield by an effect, a token or a copy: the same whichever way the permanent enters. Nothing is asked. `filter` has no zone, controller or owner: the
+   * battlefield, any player.
+   */
+  | { readonly kind: 'asEntersTurnFaceDown'; readonly filter: ObjectFilter }
   /**
    * "As this creature enters, exile an instant or sorcery card from your graveyard" (Living Lore, CR 614.12, 607.2a, 406.3): as the permanent enters, its controller exiles one card of their
    * own graveyard that `filter` matches (a filter of cards: no zone, controller or owner), before the permanent is on the battlefield, and the permanent remembers it as exiled with it (the
