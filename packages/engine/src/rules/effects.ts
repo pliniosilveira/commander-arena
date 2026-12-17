@@ -32,6 +32,7 @@ import {
   patchSeat,
   seatsInOrder,
   setSeat,
+  turnOrderRank,
 } from '../state/ops';
 import type {
   ChosenTarget,
@@ -173,7 +174,7 @@ import { bakeStillExiled, runExileTop, runMayPlay } from './impulse';
 import { takeInitiative } from './initiative';
 import { runGainJumpStart } from './jump-start-grant';
 import {
-  costWithEnergyAmounts,
+  costWithAmounts,
   costWithHandSizeX,
   lifeAmountFor,
   millAmountFor,
@@ -210,7 +211,7 @@ import { runArrangeOwnerPlaced, runOwnerLibraryChoice } from './owner-library-ch
 import { partyInstruction, runChooseParty } from './party-choice';
 import { runPayLifeOrPutOnTop } from './pay-or-top';
 import { phaseOut } from './phasing';
-import { runPileSeparate, startPileSeparate } from './pile-separate';
+import { runPileSeparate, startMovedPileSeparate, startPileSeparate } from './pile-separate';
 import { runYouCantAttackPlayers, runYouCantSacrifice } from './player-bans';
 import { giveExperienceCounters, givePoisonCounters } from './player-counters';
 import { runGrantCastAsThoughFlash } from './player-flash';
@@ -291,6 +292,8 @@ import type { TokenBatch } from './token-replacement';
 import { runTransform } from './transform';
 import { runTurnFaceDown } from './turn-face-down';
 import { runTurnFaceUp } from './turn-face-up';
+import { reverseTurnOrder } from './turn-order';
+import { runTurnUpAttach } from './turn-up-attach';
 import { untapPermanent } from './untap';
 import { runVote } from './vote';
 import { winTheGame } from './win-game';
@@ -627,6 +630,7 @@ export function runInstruction(
   if (instruction.kind === 'chooseTap') return runChooseTap(state, res, instruction);
   if (instruction.kind === 'chooseAttach') return runChooseAttach(state, res, instruction);
   if (instruction.kind === 'attachNow') return runAttachNow(state, res, instruction);
+  if (instruction.kind === 'turnUpAttach') return runTurnUpAttach(state, res, instruction);
   if (instruction.kind === 'chooseEach') return runChooseEach(state, res, instruction);
   if (instruction.kind === 'warpReveal') return runWarpReveal(state, res, instruction);
   if (instruction.kind === 'shuffledRevealUntil') {
@@ -2143,7 +2147,15 @@ function runEffect(
             derive(state, obj).types.some((t) => t === 'artifact' || t === 'land')
               ? { countsArtifactOrLandCard: true as const }
               : {};
-          return { ...i, ...link, ...lost, ...creatureCard, ...artifactOrLandCard };
+          return {
+            ...i,
+            ...link,
+            ...lost,
+            ...creatureCard,
+            ...artifactOrLandCard,
+            // CR 406.3 (Ghastly Conscription): "in a face-down pile": exiled face down, nobody looking.
+            ...(effect.faceDown === true ? { faceDown: true as const } : {}),
+          };
         }),
       );
       // Spelltwine (CR 608.2c, 400.7j): "those cards" are the cards of both exiles, so the cards the exile before this one moved stay named by `moved`.
@@ -2531,10 +2543,14 @@ function runEffect(
       // CR 708.3: "return it to the battlefield face down. It's a Forest land": each card is put onto the battlefield face down, with that status.
       const faced =
         effect.faceDownAs !== undefined && effect.to === 'battlefield'
-          ? creatured.map(
-              (m): Instruction =>
-                m.kind === 'move' ? { ...m, entersFaceDown: effect.faceDownAs ?? 'forestLand' } : m,
-            )
+          ? creatured.map((m): Instruction => {
+              if (m.kind !== 'move') return m;
+              const down = { ...m, entersFaceDown: effect.faceDownAs ?? ('forestLand' as const) };
+              // CR 701.40e: several cards are manifested one at a time, not as one event; the others enter together.
+              if (effect.faceDownAs !== 'manifest') return down;
+              const { together: _together, ...one } = down;
+              return one;
+            })
           : creatured;
       // CR 712.14a: "return this card to the battlefield transformed": a card with a back face enters with it up; one with none enters as it is.
       const moves =
@@ -2688,11 +2704,11 @@ function runEffect(
                       effect.cost,
                       Math.max(0, amountOf(state, effect.xAmount, ctx, targets)),
                     )
-                  : costWithEnergyAmounts(state, effect.cost, ctx, targets);
+                  : costWithAmounts(state, effect.cost, ctx, targets);
           if (cost === null) return [];
           // Indulgent Tormentor (CR 118.12a): the other costs the player may pay, worked out as the first is.
           const orCosts = (effect.orCosts ?? []).map((alt) =>
-            costWithEnergyAmounts(state, alt, ctx, targets),
+            costWithAmounts(state, alt, ctx, targets),
           );
           // CR 701.21a (Enchanter's Bane): "unless that player sacrifices it" names the permanent a target chose; worked out now, as the target is now.
           const aimed = cost.find(
@@ -3703,6 +3719,32 @@ function runEffect(
           ],
         });
       }
+      // CR 603.7, 603.7c, 603.7e, 701.8 (Gorgon Recluse): "Whenever ~ blocks or becomes blocked by a nonblack creature, destroy that creature at end of combat": one delayed ability about
+      // the creature the trigger names (`triggerSources`: the other creature of the combat; `triggerSubject`: the permanent the event is about), bound as it is now (`boundObjects`: one
+      // that has left the battlefield since is a new object and is not destroyed, CR 400.7). It is the ability of the source whatever becomes of it (CR 603.7e) and does not look at the
+      // creature again, so a creature that has since turned black is destroyed all the same.
+      if (
+        effect.effect.kind === 'destroy' &&
+        (effect.effect.objects.kind === 'triggerSources' ||
+          effect.effect.objects.kind === 'triggerSubject')
+      ) {
+        const ids = resolveObjects(state, effect.effect.objects, ctx, targets).filter(
+          (id) => state.objects[id]?.zone === 'battlefield',
+        );
+        if (ids.length === 0) return done(state);
+        const ability: TriggeredAbility = {
+          kind: 'triggered',
+          trigger,
+          effect: { ...effect.effect, objects: { kind: 'boundObjects', ids } },
+        };
+        return done({
+          ...state,
+          delayedTriggers: [
+            ...state.delayedTriggers,
+            { source: res.source, controller: res.controller, ability },
+          ],
+        });
+      }
       // CR 603.7c, 122.6 (Foe-Razer Regent): "put two +1/+1 counters on it at the beginning of the next end step", about the permanent the trigger is about, bound as it is now
       // (once it has left the battlefield it is a new object and nothing happens, CR 400.7).
       if (effect.effect.kind === 'addCounters' && effect.effect.objects.kind === 'triggerSubject') {
@@ -4490,7 +4532,10 @@ function runEffect(
       // CR 614.1a, 614.6 (Chandra, Awakened Inferno): each permanent named is marked for the rest of this turn; `moveObject` exiles it when it would die.
       let next = state;
       if (effect.ifDamageDealt === true && (ctx.thisWay?.damageDealt ?? 0) < 1) return done(state);
+      // "If a creature dealt damage this way would die": only the objects this resolution really dealt damage to (CR 120.3, 615.6), not each one the selector names.
+      const damaged = effect.ifDamageDealt === true ? ctx.thisWay?.damagedObjectIds : undefined;
       for (const id of resolveObjects(state, effect.objects, ctx, targets)) {
+        if (damaged !== undefined && !damaged.includes(id)) continue;
         if (next.objects[id]?.zone === 'battlefield') {
           next = patchObject(next, id, { exileIfDiesTurn: state.turn.number });
         }
@@ -4583,6 +4628,12 @@ function runEffect(
         given.map((seat) => ({ kind: 'extraTurnAdded' as const, seat })),
       );
     }
+
+    case 'reverseTurnOrder': // Aeon Engine (rulings of 2019-08-23, CR 103.1 for the default): the turn order goes the other way, or back to the default if it was reversed.
+      {
+        const reversed = reverseTurnOrder(state);
+        return done(reversed.state, reversed.events);
+      }
 
     case 'skipTurns': {
       // CR 614.10: the turns are skipped as the turn order reaches the player (`rules/flow.ts`, `rules/skip-turns.ts`); a player who has left the game has none.
@@ -5104,9 +5155,8 @@ function runEffect(
 
     case 'tapForEachOpponent': {
       // Nihiloor (CR 603.12, 608.2d, 102.2): one choice for each opponent still in the game, in turn order from the controller.
-      const count = state.seats.length;
       const remaining = opponentsOf(state, res.controller).sort(
-        (a, b) => ((a - res.controller + count) % count) - ((b - res.controller + count) % count),
+        (a, b) => turnOrderRank(state, res.controller, a) - turnOrderRank(state, res.controller, b),
       );
       return done(
         state,
@@ -6494,6 +6544,10 @@ function runEffect(
       // graveyard" (rules/pile-separate.ts).
       return startPileSeparate(state, res, effect, amountOf(state, effect.count, ctx, targets));
     }
+
+    case 'separateMovedPiles':
+      // CR 700.3, 700.3c (Boneyard Parley): an opponent separates the cards the effect before it exiled, the controller puts one pile onto the battlefield and the other into its owners' graveyards (rules/pile-separate.ts).
+      return startMovedPileSeparate(state, res, effect);
 
     case 'lookAtTop': {
       // D-139: "look at the top six cards ... You may reveal an artifact card from among them and put it into your hand ... the rest on the

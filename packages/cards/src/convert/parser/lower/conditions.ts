@@ -127,10 +127,11 @@ export function lowerCondition(
       return ok({ kind: 'castForAlternative', alternative: 'payMana' });
     }
     case 'madnessCostPaid': {
-      // CR 702.35a, 608.2c (Avacyn's Judgment): the engine reads the alternative cost from the spell; the lowering of a spell's sentence only (`validateCard` checks the face lists a madness cost).
+      // CR 702.35a, 608.2c: the engine reads the alternative cost from the spell, or from the permanent that came from it; "its" is the source only in an ability about the source itself
+      // (Grave Scrabbler), and "~'s" is a spell's own (Avacyn's Judgment) (`validateCard` checks the face lists a madness cost).
       const blocked = missingFeatures(['condition:castForAlternative']);
       if (blocked.length > 0) return failure(c, blocked);
-      if (ctx?.owner !== 'spell') return failure(c, []);
+      if (test.who === 'it' ? !itIsSelf : ctx?.owner !== 'spell') return failure(c, []);
       return ok({ kind: 'castForAlternative', alternative: 'madness' });
     }
     case 'prowlCostPaid': {
@@ -1325,6 +1326,16 @@ export function lowerCondition(
       if (test.negated === true) {
         // Phage the Untouchable (CR 601.2a, 603.4): "if you didn't cast it [from your hand]", the intervening "if" of a trigger about the source itself: no spell cast from that zone
         // (or from any zone) became this permanent. A card cast from the command zone, or put onto the battlefield by an effect, was not cast from the hand (CR 903.8).
+        // Chainer, Nightmare Adept (CR 601.2a, 603.4, 400.7): "if you didn't cast it from your hand" in a trigger about another permanent that enters: the permanent remembers no
+        // cast from a hand (the engine's `subjectMatches` with `wasNotCastFromHand`). "It" is the permanent of the event.
+        if (!itIsSelf && test.from === 'hand' && ctx?.interveningCondition === true) {
+          const blockedOther = missingFeatures([
+            'condition:subjectMatches',
+            'selector:wasNotCastFromHand',
+          ]);
+          if (blockedOther.length > 0) return failure(c, blockedOther);
+          return ok({ kind: 'subjectMatches', filter: { wasNotCastFromHand: true } });
+        }
         if (!itIsSelf || ctx?.interveningCondition !== true) return failure(c, []);
         const was: Condition =
           test.from === 'hand' ? { kind: 'wasCast', from: 'hand' } : { kind: 'wasCast' };
@@ -1811,6 +1822,16 @@ export function lowerCondition(
       if (blocked.length > 0) return failure(c, blocked);
       if (ctx?.drewBefore !== 'you') return failure(c, []);
       return ok({ kind: 'not', term: { kind: 'thisWayAtLeast', what: 'playersDrew', count: 1 } });
+    }
+    case 'noCountersRemovedThisWay': {
+      // "If no counters were removed this way" (Bounty of the Luxa, CR 608.2c, 122.1): what a removal of counters before it in the same text did; a removal that took none off (no counter,
+      // or the permanent gone) leaves the count at 0, so the condition holds. The validation of the card refuses it with no removal before it.
+      const blocked = missingFeatures(['condition:thisWayAtLeast', 'condition:not']);
+      if (blocked.length > 0) return failure(c, blocked);
+      return ok({
+        kind: 'not',
+        term: { kind: 'thisWayAtLeast', what: 'countersRemoved', count: 1 },
+      });
     }
     case 'dealtDamageThisWay': {
       // "If a Dinosaur is dealt damage this way" (Marauding Raptor, CR 608.2c, 120.3, 615.6): the one object the `dealDamage` before it dealt damage to is what the filter says, and

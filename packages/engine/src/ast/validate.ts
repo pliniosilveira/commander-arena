@@ -447,6 +447,10 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
         issue(out, `${path}.count`, 'the number of counters must be a whole number of 1 or more');
       }
       break;
+    case 'asTurnedFaceUpAttach':
+      // CR 702.37e, 303.4f (Gift of Doom): the creature (a filter of the battlefield) the Aura may be attached to; that the card is an Aura with a morph or disguise cost is checked with the face.
+      checkFilter(r.filter, `${path}.filter`, out);
+      break;
     case 'entersPrepared':
       // D-214: where it may stand is checked with the layout (`layoutStructureIssues`).
       break;
@@ -506,7 +510,10 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
       } else if (kindOf(r.count) === 'aggregate') {
         // Towering Titan: the total of a stat over a group, read as the permanent enters.
         checkStateAmount(r.count as Amount, `${path}.count`, out, 'an enters-with count');
-      } else if (kindOf(r.count) === 'greatestCountOfAnOpponent') {
+      } else if (
+        kindOf(r.count) === 'greatestCountOfAnOpponent' ||
+        kindOf(r.count) === 'greatestCardsDrawnByAnOpponent'
+      ) {
         // Investigator's Journal: the most of a kind of permanent one player controls, read as the permanent enters.
         checkStateAmount(r.count as Amount, `${path}.count`, out, 'an enters-with count');
       } else if (kindOf(r.count) === 'diedThisTurn') {
@@ -631,6 +638,19 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
         );
       }
       if (r.all !== undefined && r.all !== true) issue(out, `${path}.all`, 'all is true or absent');
+      break;
+    }
+    case 'asEntersTurnFaceDown': {
+      // CR 614.12, 708.2a (Ixidron): the permanents are those of the battlefield, of any player, so the filter names neither a zone nor a controller nor an owner.
+      checkFilter(r.filter, `${path}.filter`, out);
+      const f = r.filter as { zone?: unknown; controller?: unknown; owner?: unknown } | undefined;
+      if (f?.zone !== undefined || f?.controller !== undefined || f?.owner !== undefined) {
+        issue(
+          out,
+          `${path}.filter`,
+          'the permanents are those of the battlefield, of any player: no zone, controller or owner',
+        );
+      }
       break;
     }
     case 'asEntersExile': {
@@ -762,6 +782,10 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
       }
       if (r.linkExiled !== undefined && r.linkExiled !== true) {
         issue(out, `${path}.linkExiled`, 'linkExiled must be true when present');
+      }
+      // Rayami, First of the Fallen (CR 122.1): the counter the card is exiled with.
+      if (r.counter !== undefined && (typeof r.counter !== 'string' || r.counter === '')) {
+        issue(out, `${path}.counter`, 'the counter must be a non-empty counter name');
       }
       break;
     default:
@@ -1703,6 +1727,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
     case 'grantActivatedAbilitiesOfLinkedExile':
     case 'grantKeywordsOfCards':
     case 'abilitiesPayAsAnyColor':
+    case 'payLifeForColoredMana':
     case 'castAsThoughFlash':
     case 'spellsCantBeCountered':
     case 'opponentsCantCastSpells':
@@ -1996,8 +2021,32 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       if (t.excess !== undefined && t.excess !== true) {
         issue(out, `${path}.excess`, 'excess must be true when present');
       }
+      // CR 120.3, 113.7a (Archfiend of Spite): "a source an opponent controls".
+      if (t.sourceController !== undefined && t.sourceController !== 'opponent') {
+        issue(out, `${path}.sourceController`, "sourceController is 'opponent' when present");
+      }
       if (t.firstTimeEachTurn !== undefined && t.firstTimeEachTurn !== true) {
         issue(out, `${path}.firstTimeEachTurn`, 'firstTimeEachTurn must be true when present');
+      }
+      // CR 113.7a (Vraska the Unseen): the filter the source of the damage must match: a permanent on the battlefield, no zone, owner, stackKind or combat.
+      if (t.by !== undefined) {
+        checkFilter(t.by, `${path}.by`, out);
+        if (
+          filterSome(
+            t.by,
+            (f) =>
+              f.zone !== undefined ||
+              f.owner !== undefined ||
+              f.stackKind !== undefined ||
+              readsCombatOrSource(f),
+          )
+        ) {
+          issue(
+            out,
+            `${path}.by`,
+            'the source of the damage is a permanent: no zone, owner, stackKind or combat',
+          );
+        }
       }
       break;
     case 'castSpell':
@@ -2735,7 +2784,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       }
       break;
     case 'drawn':
-      if (!isOneOf(t.who, ['you', 'opponent', 'any'])) {
+      if (!isOneOf(t.who, ['you', 'opponent', 'any', 'enchantedPlayer'])) {
         issue(out, `${path}.who`, `unknown player ${String(t.who)}`);
       }
       // CR 121.1: "your second card each turn": the nth card drawn, counting from 1.
@@ -3671,6 +3720,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         // CR 509.3d (Flanking): "the blocking creature" is the creature that blocked, `triggerSources`.
         ...(a.trigger.kind === 'combatDamageBatch' ||
         a.trigger.kind === 'becomesBlockedBy' ||
+        (a.trigger.kind === 'dealtDamage' && a.trigger.by !== undefined) ||
         (a.trigger.kind === 'blocks' && a.trigger.blocksCreature === true)
           ? { triggerSources: true }
           : {}),
@@ -3743,6 +3793,10 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         // CR 701.37c (Death Kiss): the becomes monstrous trigger of the permanent itself may refer to the X of its monstrosity.
         ...(a.trigger?.kind === 'becomesMonstrous' && kindOf(a.trigger.what) === 'this'
           ? { monstrousX: true }
+          : {}),
+        // CR 702.37e, 107.3 (Bane of the Living): the turned face up trigger of the permanent itself may refer to the X paid for its morph cost.
+        ...(a.trigger?.kind === 'turnedFaceUp' && kindOf(a.trigger.what) === 'this'
+          ? { turnedUpX: true }
           : {}),
         ...HOOKS,
       });
@@ -5053,6 +5107,26 @@ function checkFace(
         out,
         `${path}.abilities[${i}].effect`,
         'monstrousX is the X of a monstrosity of the permanent, but no ability of the face has one',
+      );
+    }
+  });
+
+  // CR 702.37e, 107.3: "all creatures get -X/-X" in the turned face up trigger reads the X paid for the morph cost of the permanent: without an {X} in it there is nothing to read.
+  face.abilities.forEach((a, i) => {
+    if (
+      a?.kind === 'triggered' &&
+      (JSON.stringify(a.effect ?? null).includes('"turnedUpX"') ||
+        JSON.stringify(a.targets ?? null).includes('"turnedUpX"')) &&
+      !(face.alternativeCosts ?? []).some(
+        (alt) =>
+          alt?.kind === 'morph' &&
+          alt.cost?.some((c) => c?.kind === 'mana' && c.symbols?.includes('X')),
+      )
+    ) {
+      issue(
+        out,
+        `${path}.abilities[${i}].effect`,
+        'turnedUpX is the X paid for a morph cost of the permanent, but the face has no morph cost with an {X}',
       );
     }
   });

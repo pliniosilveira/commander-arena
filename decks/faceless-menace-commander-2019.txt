@@ -1,0 +1,91 @@
+Commander
+1x Kadena, Slinking Sorcerer
+
+Mainboard
+1x Ainok Survivalist
+1x Apex Altisaur
+1x Ash Barrens
+1x Bane of the Living
+1x Biomass Mutation
+1x Bojuka Bog
+1x Bounty of the Luxa
+1x Chromeshell Crab
+1x Command Tower
+1x Cultivate
+1x Darkwater Catacombs
+1x Deathmist Raptor
+1x Den Protector
+1x Dimir Aqueduct
+1x Echoing Truth
+1x Evolving Wilds
+1x Exotic Orchard
+1x Explore
+1x Farseek
+1x Foul Orchard
+1x Ghastly Conscription
+1x Gift of Doom
+1x Golgari Guildgate
+1x Golgari Rot Farm
+1x Great Oak Guardian
+1x Grim Haruspex
+1x Grismold, the Dreadsower
+1x Hex
+1x Hooded Hydra
+1x Icefeather Aven
+1x Ixidron
+1x Jungle Hollow
+1x Kadena's Silencer
+1x Kheru Spellsnatcher
+1x Leadership Vacuum
+1x Llanowar Wastes
+1x Mire in Misery
+1x Myriad Landscape
+1x Nantuko Vigilante
+1x Opulent Palace
+1x Overwhelming Stampede
+1x Pendant of Prosperity
+1x Putrefy
+1x Rayami, First of the Fallen
+1x Reality Shift
+1x Reliquary Tower
+1x Road of Return
+1x Sagu Mauler
+1x Sakura-Tribe Elder
+1x Scaretiller
+1x Scroll of Fate
+1x Secret Plans
+1x Seedborn Muse
+1x Shrine of the Forsaken Gods
+1x Silumgar Assassin
+1x Simic Growth Chamber
+1x Simic Guildgate
+1x Skinthinner
+1x Sol Ring
+1x Stratus Dancer
+1x Strionic Resonator
+1x Sudden Substitution
+1x Sultai Charm
+1x Sunken Hollow
+1x Temple of the False God
+1x Tempt with Discovery
+1x Terramorphic Expanse
+1x Tezzeret's Gambit
+1x Thelonite Hermit
+1x Thespian's Stage
+1x Thieving Amalgam
+1x Thornwood Falls
+1x Thought Sponge
+1x Thousand Winds
+1x Thran Dynamo
+1x Trail of Mystery
+1x Urban Evolution
+1x Vesuvan Shapeshifter
+1x Voice of Many
+1x Volrath, the Shapestealer
+1x Vraska the Unseen
+1x Willbender
+1x Woodland Stream
+1x Yavimaya Coast
+3x Swamp
+5x Island
+7x Forest

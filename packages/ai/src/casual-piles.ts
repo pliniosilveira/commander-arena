@@ -8,6 +8,8 @@
  *    creature a quarter of its power plus toughness more.
  *  - Choosing: the pile that is worth more goes where the agent wants the better cards (its own hand), the other where the text puts it; when the chooser is not the player who
  *    receives the piles (the controller separated) the agent gives them the pile that is worth less. A tie takes pile 1.
+ *  - Exiled cards (`separateMovedPiles`, `piles.chosenTo` 'battlefield', Boneyard Parley): the agent that separates deals them out as above and the agent that chooses takes the pile worth
+ *    more, which enters under its control.
  *  - Creature piles (`opponentsSacrificePile`, `piles.zone` 'battlefield'): the creatures are on the battlefield and the pile chosen is sacrificed by the player who made the piles, so the agent
  *    that separates deals them out as above (the even split costs it the least) and the agent that chooses takes the pile worth more.
  */
@@ -87,6 +89,10 @@ export function choosePile(view: GameView, d: ChooseOptionDecision): Action {
   const better = worth(d.piles.second) > worth(d.piles.first) ? 2 : 1;
   // CR 700.3, 701.21 (Make an Example): the pile chosen is sacrificed by the player who made the piles, so the agent that chooses picks the pile worth more.
   if (d.piles.zone === 'battlefield') {
+    return { kind: 'chooseOption', option: better === 1 ? pile1 : pile2 };
+  }
+  // CR 700.3, 110.2a (Boneyard Parley): the pile chosen enters the battlefield under the chooser's control and the other goes to graveyards, so the chooser takes the pile worth more.
+  if (d.piles.chosenTo === 'battlefield') {
     return { kind: 'chooseOption', option: better === 1 ? pile1 : pile2 };
   }
   // The player the cards go to gets the better pile in the hand; when that is somebody else, they get the worse one.

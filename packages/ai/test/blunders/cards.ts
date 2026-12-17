@@ -426,3 +426,71 @@ export const GOLD_INGOT = permanent(
     },
   ],
 );
+
+const T1 = { kind: 'target', id: 't1' } as const;
+
+/** SYNTHETIC: a 1/3 creature that may exile another target creature as it enters, until it leaves (Fiend Hunter-like, issue 1073). */
+export const JAILER = permanent(
+  'SYNTHETIC Jailer',
+  ['creature'],
+  "When this creature enters, you may exile another target creature.\nWhen this creature leaves the battlefield, return the exiled card to the battlefield under its owner's control.",
+  [
+    {
+      kind: 'triggered',
+      trigger: { kind: 'entersBattlefield', what: { kind: 'this' } },
+      targets: [
+        {
+          id: 't1',
+          what: {
+            kind: 'object',
+            filter: { zone: 'battlefield', types: ['creature'], other: true },
+          },
+        },
+      ],
+      effect: { kind: 'exile', objects: T1, linked: true },
+      optional: true,
+    },
+    {
+      kind: 'triggered',
+      trigger: { kind: 'leavesBattlefield', what: { kind: 'this' } },
+      effect: {
+        kind: 'moveToZone',
+        objects: { kind: 'linkedExile' },
+        to: 'battlefield',
+        controller: 'owner',
+      },
+    },
+  ],
+  { power: 1, toughness: 3 },
+);
+
+/** SYNTHETIC: a 2/2 creature with "When this creature enters, you may have target player lose 3 life. If you do, put three +1/+1 counters on it." */
+export const DRAINER = permanent(
+  'SYNTHETIC Drainer',
+  ['creature'],
+  'When this creature enters, you may have target player lose 3 life. If you do, put three +1/+1 counters on this creature.',
+  [
+    {
+      kind: 'triggered',
+      trigger: { kind: 'entersBattlefield', what: { kind: 'this' } },
+      targets: [{ id: 't1', what: { kind: 'player', filter: 'any' } }],
+      effect: {
+        kind: 'sequence',
+        effects: [
+          { kind: 'may', effect: { kind: 'loseLife', player: T1, amount: 3 } },
+          {
+            kind: 'conditional',
+            condition: { kind: 'didPrevious' },
+            effect: {
+              kind: 'addCounters',
+              objects: { kind: 'this' },
+              counter: '+1/+1',
+              count: 3,
+            },
+          },
+        ],
+      },
+    },
+  ],
+  { power: 2, toughness: 2 },
+);

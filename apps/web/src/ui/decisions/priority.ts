@@ -233,7 +233,8 @@ function combatHasFirstStrike(view: Pick<GameView, 'combat' | 'battlefield'>): b
  */
 export function nextStepLabel(
   view: Pick<GameView, 'viewer' | 'activeSeat' | 'step' | 'battlefield' | 'combat'> &
-    Pick<GameView, 'addedPhase' | 'nextAddedPhase'> & { seats?: GameView['seats'] },
+    Pick<GameView, 'addedPhase' | 'nextAddedPhase'> &
+    Partial<Pick<GameView, 'turnOrderReversed'>> & { seats?: GameView['seats'] },
 ): string {
   const mine = view.activeSeat === view.viewer;
   // CR 500.8 (D-356): the last step of a phase leads to the phase an effect added after it, when one waits.
@@ -281,12 +282,16 @@ export function nextStepLabel(
  * follows (turn order is seat order, skipping players who have lost; CR 103.1, CR 800.4).
  */
 function nextTurnLabel(
-  view: Pick<GameView, 'viewer' | 'activeSeat'> & { seats?: GameView['seats'] },
+  view: Pick<GameView, 'viewer' | 'activeSeat'> &
+    Partial<Pick<GameView, 'turnOrderReversed'>> & { seats?: GameView['seats'] },
 ) {
   const seats = view.seats;
   if (seats === undefined || seats.length <= 2) return 'To Your Turn';
+  // Aeon Engine: while an effect has reversed the turn order, the next turn is the seat before the active one.
+  const step = view.turnOrderReversed === true ? -1 : 1;
   for (let i = 1; i <= seats.length; i++) {
-    const seat = seats[(view.activeSeat + i) % seats.length];
+    const seat =
+      seats[(((view.activeSeat + step * i) % seats.length) + seats.length) % seats.length];
     if (seat === undefined || seat.hasLost) continue;
     if (seat.id === view.viewer) return 'To Your Turn';
     return `To ${seatNameOf(seat.id, view.viewer, seats.length)}'s Turn`;

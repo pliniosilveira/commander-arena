@@ -201,6 +201,8 @@ export interface Scope {
   readonly entersX?: boolean;
   /** True in the effect (and the target counts) of the triggered ability "When this permanent becomes monstrous": `monstrousX` reads the X of its monstrosity (CR 701.37c). */
   readonly monstrousX?: boolean;
+  /** True in the effect (and the target counts) of the triggered ability "When this permanent is turned face up": `turnedUpX` reads the X paid for its morph cost (CR 702.37e, 107.3). */
+  readonly turnedUpX?: boolean;
   /** True in the effect of a triggered ability whose trigger has a player (`triggerPlayer`, D-133). */
   readonly triggerPlayer?: boolean;
   /** True in the effect of a `sourceDealsDamage` trigger that is not a batch: `triggerDamagedRecipient` names the permanent or player the damage went to (CR 120.2). */
@@ -652,6 +654,7 @@ export function checkFilter(
     'powerAtMostMoved',
     'putWithSource',
     'notCast',
+    'wasNotCastFromHand',
     'singleTarget',
     'modified',
     'goaded',
@@ -1560,7 +1563,6 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.goaded !== undefined ||
   f.suspected !== undefined ||
   f.goadedOrSuspected !== undefined ||
-  f.facing !== undefined ||
   f.named !== undefined ||
   f.targetsObject !== undefined ||
   f.abilitySource !== undefined ||
@@ -1602,6 +1604,7 @@ const READS_NO_OBJECT: ReadonlySet<string> = new Set([
   'x',
   'enteredX',
   'monstrousX',
+  'turnedUpX',
   'lifePaidAsEntered',
   'powerOf',
   'basePowerOf',
@@ -2589,7 +2592,7 @@ export function checkRef(
         issue(
           out,
           path,
-          "'triggerSources' needs a triggered ability of a combatDamageBatch, becomesBlockedBy or blocks (blocksCreature) trigger",
+          "'triggerSources' needs a triggered ability of a combatDamageBatch, becomesBlockedBy, dealtDamage (by) or blocks (blocksCreature) trigger",
         );
       }
       break;
@@ -3578,6 +3581,7 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
   switch (a?.kind) {
     case 'countOf':
     case 'greatestCountOfAnOpponent':
+    case 'greatestCardsDrawnByAnOpponent':
     case 'aggregate':
     case 'devotion':
     case 'commanderColors':
@@ -3783,6 +3787,16 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
           out,
           path,
           "'monstrousX' needs a triggered ability whose trigger is this permanent becoming monstrous",
+        );
+      }
+      break;
+    case 'turnedUpX':
+      // CR 702.37e, 107.3: only the turned face up trigger of the permanent itself reads the X of its morph cost (the face must have a morph cost with an {X}: checked with the face).
+      if (scope.turnedUpX !== true) {
+        issue(
+          out,
+          path,
+          "'turnedUpX' needs a triggered ability whose trigger is this permanent being turned face up",
         );
       }
       break;
@@ -4543,6 +4557,7 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       break;
     case 'opponentCount':
     case 'opponentsPoisonCounters':
+    case 'greatestCardsDrawnByAnOpponent':
     case 'opponentsAttackedThisCombat':
     case 'enlistedPower':
     case 'creaturesAttackedThisTurn':
@@ -5193,6 +5208,13 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
     }
     return;
   }
+  // Greven, Predator Captain (CR 119.3): "the amount of life you've lost this turn": plain (+N/+N) only, the controller's own count now.
+  if (amount?.kind === 'controllerLifeLostThisTurn') {
+    if (!plain) {
+      issue(out, path, 'a characteristic-defining ability counts objects, not life lost');
+    }
+    return;
+  }
   // CR 122.1 (Call for Unity): "for each unity counter on this enchantment": plain (+N/+N) only, the counters of one kind on the permanent that has the ability.
   if (amount?.kind === 'countersOnSource') {
     if (!plain) {
@@ -5621,6 +5643,38 @@ export function checkCost(
       }
       break;
     case 'sacrifice':
+      if (cost.countAmount !== undefined) {
+        // CR 701.21a, 118.12a, 608.2c (Archfiend of Spite): "unless they sacrifice that many permanents": the damage that caused the trigger, as the number of permanents of a filter
+        // the payer of an `unlessPays` chooses; the `unlessPays` checks the trigger it reads.
+        if (!allowTarget) {
+          issue(
+            out,
+            `${path}.countAmount`,
+            'an amount of permanents sacrificed is read only in the cost of an unlessPays',
+          );
+        } else if (kindOf(cost.countAmount) !== 'triggerDamage') {
+          issue(
+            out,
+            `${path}.countAmount`,
+            "countAmount is the damage of the trigger ('triggerDamage')",
+          );
+        }
+        if (
+          cost.count !== undefined ||
+          cost.countX !== undefined ||
+          cost.anyNumber !== undefined ||
+          cost.alongside !== undefined ||
+          cost.differentNames !== undefined ||
+          kindOf(cost.what) === 'this' ||
+          kindOf(cost.what) === 'target'
+        ) {
+          issue(
+            out,
+            `${path}.countAmount`,
+            'an amount of permanents is of a filter: no count, X, any number, alongside, different names, this permanent or target',
+          );
+        }
+      }
       if (cost.countX !== undefined) {
         // D-488 (CR 107.3a): "Sacrifice X creatures": the X announced for the ability, of permanents chosen among those that match; no fixed count and not the permanent itself.
         if (cost.countX !== true) {
@@ -9917,7 +9971,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
               // Earth Rumble: "Earthbend 2. When you do, ...": the counters put on the land are something done (`performed`).
               child?.kind === 'earthbend' ||
               // Fisher's Talent (CR 701.20a, 608.2c): "You may reveal it if it's a land card. Create a 1/1 blue Fish creature token if you revealed it this way.": the reveal is something done (`performed`).
-              (child?.kind === 'lookAtTop' && child.take?.to === 'reveal')) &&
+              (child?.kind === 'lookAtTop' && child.take?.to === 'reveal') ||
+              // Nightshade Assassin (CR 701.20a, 608.2c): "you may reveal X black cards in your hand. If you do, ...": naming at least one card is something done (`performed`).
+              (child?.kind === 'handCards' && (child.anyNumber === true || child.upTo === true))) &&
             after.mayAvailable !== true
           ) {
             after = { ...after, mayAvailable: true };
@@ -10654,6 +10710,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           });
         }
       }
+      // Archfiend of Spite (CR 608.2c): "that many permanents" reads the damage of the trigger, which the trigger of this ability must have.
+      e.cost.forEach((c, i) => {
+        if (c?.kind === 'sacrifice' && c.countAmount !== undefined) {
+          checkAmount(c.countAmount, `${path}.cost[${i}].countAmount`, scope, out);
+        }
+      });
       // Enchanter's Bane (CR 701.21a): a sacrifice of a target names a target of this ability, and is the only cost.
       e.cost.forEach((c, i) => {
         if (c?.kind === 'sacrifice' && kindOf(c.what) === 'target') {
@@ -11295,6 +11357,19 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.effect?.kind === 'moveToZone' && kindOf(e.effect.objects) === 'sacrificedCostCard') {
         checkObjectSelector(e.effect.objects as ObjectRef, `${path}.effect.objects`, scope, out);
       }
+      // Gorgon Recluse (CR 603.7c): the delayed destroy of "that creature" names what the trigger names: the other creature of a combat or the permanent the event is about.
+      if (e.effect?.kind === 'destroy' && kindOf(e.effect.objects) === 'triggerSources') {
+        checkObjectSelector(e.effect.objects as ObjectRef, `${path}.effect.objects`, scope, out);
+      }
+      if (e.effect?.kind === 'destroy' && kindOf(e.effect.objects) === 'triggerSubject') {
+        checkSubjectRef(
+          e.effect.objects as ObjectRef,
+          'permanent',
+          `${path}.effect.objects`,
+          scope,
+          out,
+        );
+      }
       // Foe-Razer Regent (CR 603.7c): the permanent the trigger is about exists only in an ability with such a subject.
       if (e.effect?.kind === 'addCounters' && kindOf(e.effect.objects) === 'triggerSubject') {
         checkSubjectRef(
@@ -11575,6 +11650,20 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.upTo === true && e.count === undefined) {
         issue(out, `${path}.upTo`, 'upTo needs a count');
       }
+      // Nightshade Assassin (CR 701.20a, 608.2d): "any number of" the cards of the controller's own hand, shown to everyone, with no number of its own.
+      if (e.anyNumber === true) {
+        if (e.count !== undefined || e.upTo === true) {
+          issue(out, `${path}.anyNumber`, 'anyNumber is the number of cards: no count or upTo');
+        }
+        if (e.reveal !== true) issue(out, `${path}.anyNumber`, 'anyNumber needs reveal');
+        if (e.player.kind !== 'you') {
+          issue(
+            out,
+            `${path}.player`,
+            'anyNumber names cards of the hand of the controller: player is you',
+          );
+        }
+      }
       break;
     case 'payLifeOrPutOnTop':
       // Sylvan Library (CR 118.1, 119.4, 401.4): the cards the effect before it (a `handCards`) chose, and a whole number of life to pay for each.
@@ -11588,6 +11677,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       checkAmount(e.count, `${path}.count`, scope, out);
       if (e.chosenTo !== 'graveyard') {
         issue(out, `${path}.chosenTo`, 'the chosen pile is put into the graveyard');
+      }
+      break;
+    case 'separateMovedPiles':
+      // Boneyard Parley (CR 700.3, 608.2d): the cards an effect before it moved (exiled) are separated; the pile chosen enters under the controller's control, the other goes to the graveyards.
+      if (kindOf(e.objects) !== 'moved') {
+        issue(
+          out,
+          `${path}.objects`,
+          "the cards separated are the ones an effect before moved ('moved')",
+        );
+      } else {
+        checkRef(e.objects as ObjectRef, 'object', `${path}.objects`, scope, out);
       }
       break;
     case 'opponentsSacrificePile':
@@ -11875,6 +11976,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'extraTurn':
       // CR 500.7: each player the selector names takes an extra turn.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
+      break;
+    case 'reverseTurnOrder':
+      // Aeon Engine: no operands.
       break;
     case 'skipTurns':
       // CR 614.10: each player the selector names skips their next turns.
@@ -12504,6 +12608,22 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.alsoMoved !== undefined && e.alsoMoved !== true) {
         issue(out, `${path}.alsoMoved`, 'alsoMoved must be true when present');
       }
+      // Ghastly Conscription (CR 406.3): "in a face-down pile".
+      if (e.faceDown !== undefined) {
+        if (
+          e.faceDown !== true ||
+          e.linked !== undefined ||
+          e.until !== undefined ||
+          e.atRandom !== undefined ||
+          e.alsoMoved !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.faceDown`,
+            'faceDown is true, with no linked, until, atRandom or alsoMoved',
+          );
+        }
+      }
       // D-139, CR 607.2a: "exiled with this creature": only an ability of a permanent remembers what it exiles.
       if (e.linked !== undefined) {
         if (e.linked !== true) issue(out, `${path}.linked`, 'linked must be true when present');
@@ -12725,11 +12845,20 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         }
       }
       // D-655 (CR 401.4): "in a random order" is for several cards put at the bottom of a library at once.
+      // Ghastly Conscription (CR 701.24, 701.40e): "shuffle that pile, then manifest those cards": the same, for cards put onto the battlefield as manifested creatures.
       if (
         e.random !== undefined &&
-        (e.random !== true || e.to !== 'library' || e.position !== 'bottom')
+        (e.random !== true ||
+          !(
+            (e.to === 'library' && e.position === 'bottom') ||
+            (e.to === 'battlefield' && e.faceDownAs === 'manifest')
+          ))
       ) {
-        issue(out, `${path}.random`, "random is true, with to 'library' and position 'bottom'");
+        issue(
+          out,
+          `${path}.random`,
+          "random is true, with to 'library' and position 'bottom', or with to 'battlefield' and faceDownAs 'manifest'",
+        );
       }
       // Muse Vortex (CR 401.4, 400.7): "put the exiled instant and sorcery cards ... into your hand and the rest on the bottom of your library in a random order": a split of the cards an
       // earlier effect moved, still in exile.
@@ -13065,8 +13194,26 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           }
         });
       }
-      if (!isOneOf(e.to, ['hand', 'graveyard', 'library', 'battlefield', 'exile'])) {
-        // Issue 103: 'command' is the return of a delayed trigger (`checkDelayedTrigger`), never a move of its own.
+      if (e.to === 'command') {
+        // Issue 103: 'command' is also the return of a delayed trigger (`checkDelayedTrigger`). Leadership Vacuum (issue 202, CR 903.9, 400.3): "Target player returns each commander they
+        // control from the battlefield to the command zone": every commander on the battlefield that the filter matches (`controlledBy` names the player), each to the command zone of its owner,
+        // and nothing else about the move (no position, controller, counters or choice).
+        const sel = e.objects as ObjectSelector;
+        const extra = Object.keys(e).filter((k) => k !== 'kind' && k !== 'objects' && k !== 'to');
+        if (
+          kindOf(sel) !== 'each' ||
+          (sel as Extract<ObjectSelector, { kind: 'each' }>).filter.commander !== true ||
+          ((sel as Extract<ObjectSelector, { kind: 'each' }>).filter.zone ?? 'battlefield') !==
+            'battlefield' ||
+          extra.length > 0
+        ) {
+          issue(
+            out,
+            `${path}.to`,
+            "moveToZone puts into the command zone each commander on the battlefield that an 'each' selector with the commander filter matches, with no other field",
+          );
+        }
+      } else if (!isOneOf(e.to, ['hand', 'graveyard', 'library', 'battlefield', 'exile'])) {
         issue(out, `${path}.to`, `cannot move to zone ${JSON.stringify(e.to)}`);
       }
       // CR 406.1, 608.2d: a card chosen from the hand or the graveyard can be exiled by the choice itself; every other exile is the `exile` effect.
@@ -13188,8 +13335,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
               'only a card chosen from the hand is manifested as the effect runs',
             );
           }
-        } else if (e.faceDownAs === 'manifest') {
-          issue(out, `${path}.faceDownAs`, 'manifest puts a card chosen from the hand');
+        } else if (e.faceDownAs === 'manifest' && kindOf(e.objects) !== 'moved') {
+          issue(
+            out,
+            `${path}.faceDownAs`,
+            'manifest puts a card chosen from the hand, or the cards an earlier effect moved',
+          );
         }
       }
       // CR 712.14a (Journey to Eternity): "return this card to the battlefield transformed".

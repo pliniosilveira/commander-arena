@@ -4,17 +4,21 @@
  * from ~." (Jace, Mirror Mage) and "Its activated abilities can't be activated this turn." (Koma, Cosmos Serpent). The engine runs `exchangeControl`, `counterUnlessPays` with a
  * generic amount, `draw` with `reveal` followed by `removeCounters`, and `restrict` of `cantActivateAbilities`; the lowerings are in `lower/galadriel-g3.ts`.
  */
-import { fail, literal, pattern, satisfy, sequence } from '../../combinators';
+import { choice, fail, literal, map, pattern, satisfy, sequence } from '../../combinators';
 import type { IrAmount, IrArg, IrCounterSpec, IrNoun } from '../../ir/types';
 import { BOUNDARY } from '../noun/phrases';
 import { defineRule, family, quietly, spanned } from '../registry';
 import { type Clauses, single } from './operands';
 
+/** One target permanent: "target nonland permanent", "target creature you control". */
+const ONE_TARGET = family<IrNoun>('noun', { only: ['noun.target-permanent'] });
+
 /**
  * `effect.exchange-control`: "exchange control of ~ and target nonland permanent" (CR 701.12a: if the entire exchange can't be completed, no part of it occurs; 701.12b: each of
  * two players gains control of the permanent the other controlled, and the same player controlling both does nothing; 613.1b, 611.2a). The permanent with the ability ("this
- * enchantment" is `~`) and one target permanent; the engine's `exchangeControl`. Not read: two targets ("exchange control of two target creatures": the engine runs it, the words
- * need a slot for each target and are not read yet), a group, "up to", a player, a duration, anything after the target.
+ * enchantment" is `~`) and one target permanent, or two targets ("exchange control of target creature you control and target creature an opponent controls", Chromeshell Crab;
+ * CR 115.1: a slot for each); the engine's `exchangeControl`. Not read: "two target creatures" (one phrase for two targets), a group, "up to", a player, a duration, anything after
+ * the second permanent.
  */
 export const EFFECT_EXCHANGE_CONTROL = defineRule<Clauses>({
   id: 'effect.exchange-control',
@@ -31,11 +35,19 @@ export const EFFECT_EXCHANGE_CONTROL = defineRule<Clauses>({
     'exchange control of ~ and target permanent',
     'exchange control of ~ and target creature',
     'exchange control of ~ and target artifact',
+    'exchange control of target creature you control and target creature an opponent controls',
+    'exchange control of target creature and target creature',
+    'exchange control of target artifact you control and target creature an opponent controls',
   ],
   rejects: [
     'exchange control of ~',
-    'exchange control of target creature and target creature',
     'exchange control of two target creatures',
+    'exchange control of target creature you control and ~',
+    'exchange control of target creature you control and target creatures an opponent controls',
+    'exchange control of target creature you control and up to one target creature an opponent controls',
+    'exchange control of target creature you control and target player',
+    'exchange control of target creature you control and target creature an opponent controls until end of turn',
+    'exchange control of target creature you control and target creature an opponent controls and draw a card',
     'exchange control of ~ and ~',
     'exchange control of ~ and target creatures',
     'exchange control of ~ and up to one target creature',
@@ -49,19 +61,29 @@ export const EFFECT_EXCHANGE_CONTROL = defineRule<Clauses>({
   ],
   parse: single(
     'effect.exchange-control',
-    sequence(
-      literal('exchange control of '),
-      family<IrNoun>('noun', { only: ['noun.self'] }),
-      literal(' and '),
-      // One permanent: not several of them and not "up to one".
-      satisfy(
-        family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
-        (noun) => !noun.plural && !noun.upTo,
+    choice(
+      map(
+        sequence(
+          literal('exchange control of '),
+          family<IrNoun>('noun', { only: ['noun.self'] }),
+          literal(' and '),
+          // One permanent: not several of them and not "up to one".
+          satisfy(ONE_TARGET, (noun) => !noun.plural && !noun.upTo),
+        ),
+        ([, first, , second]): readonly [IrNoun, IrNoun] => [first, second],
+      ),
+      // Chromeshell Crab: "exchange control of target creature you control and target creature an opponent controls", two targets, each its own slot (CR 115.1).
+      map(
+        sequence(
+          literal('exchange control of '),
+          satisfy(ONE_TARGET, (noun) => !noun.plural && !noun.upTo),
+          literal(' and '),
+          satisfy(ONE_TARGET, (noun) => !noun.plural && !noun.upTo),
+        ),
+        ([, first, , second]): readonly [IrNoun, IrNoun] => [first, second],
       ),
     ),
-    ([, first, , second]) => {
-      return { verb: 'exchangeControl', args: { first, second } };
-    },
+    ([first, second]) => ({ verb: 'exchangeControl', args: { first, second } }),
   ),
 });
 

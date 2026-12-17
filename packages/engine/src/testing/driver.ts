@@ -392,6 +392,7 @@ export function createDriver(initial: GameState, options: DriverOptions = {}): S
       turnFaceUp(card, o: SpecialOptions = {}) {
         apply(seat, specialAction(ctx, seat, 'turnFaceUp', card));
         const h = handle();
+        if (o.x !== undefined && state.pending?.kind === 'chooseX') h.x(o.x);
         if (o.pay && state.pending?.kind === 'payMana') h.pay();
         return h;
       },

@@ -512,6 +512,44 @@ function lowerEmerge(ability: IrKeyword): SpellCostLowering {
 }
 
 /**
+ * "Morph—Sacrifice another creature." (Gift of Doom, CR 702.37e, 118.3, 701.21a): the engine's morph alternative cost with no mana ({0}) and the filter of the permanent that is
+ * sacrificed as the permanent is turned face up (`AlternativeCost.turnUpSacrifice`). One other permanent that a filter describes, nothing more.
+ */
+function lowerMorphSacrifice(
+  ability: IrKeyword,
+  cost: Extract<IrCost, { kind: 'sacrifice' }>,
+): SpellCostLowering {
+  const { what } = cost;
+  if (
+    what.det !== 'a' ||
+    !what.other ||
+    what.count !== undefined ||
+    what.anyNumber === true ||
+    cost.also !== undefined ||
+    cost.count !== undefined ||
+    cost.differentNames === true
+  ) {
+    return failure(ability);
+  }
+  const filter = lowerFilter({ ...what, filter: withoutZone(what.filter) });
+  if (!filter.ok) return filter;
+  const { controller, ...described } = filter.value;
+  if (controller !== undefined && controller !== 'you') return failure(ability);
+  const blocked = missingFeatures(['castAlternative:morph', 'ability:morphSacrifice', 'cost:mana']);
+  if (blocked.length > 0) return failure(ability, blocked);
+  const entry: AlternativeCost = {
+    kind: 'morph',
+    cost: [{ kind: 'mana', symbols: ['0'] }],
+    turnUpSacrifice: { ...described, other: true },
+  };
+  return {
+    ok: true,
+    value: { ...NONE, alternativeCosts: [entry] },
+    rule: 'keyword.morph-sacrifice',
+  };
+}
+
+/**
  * "Evoke—Exile a red card from your hand." (CR 702.74a, 118.9): the engine's evoke alternative cost with no mana ({0}) and the filter of the card of the hand that is exiled
  * as the spell is cast (`AlternativeCost.exileFromHand`); the sacrifice when it enters is the engine's.
  */
@@ -622,6 +660,11 @@ export function lowerAlternativeKeyword(ability: IrKeyword): SpellCostLowering |
       ? failure(ability)
       : lowerEvokeExile(ability, only);
   }
+  if (kind === 'morph' && !megamorph && only?.kind === 'sacrifice') {
+    return more.length > 0 || ability.params.length > 0
+      ? failure(ability)
+      : lowerMorphSacrifice(ability, only);
+  }
   // CR 702.35a, 119.4 ("Madness—{2}{B}, Pay 8 life."): a madness cost may pay a fixed number of life besides the mana.
   const [life, ...afterLife] = more;
   const madnessLife = kind === 'madness' && life?.kind === 'payLife' && afterLife.length === 0;
@@ -651,9 +694,10 @@ export function lowerAlternativeKeyword(ability: IrKeyword): SpellCostLowering |
   } else if (count !== undefined) {
     return failure(ability);
   }
-  // A hybrid symbol or an {X} is refused here, as the engine's own check would; Miracle's, Harmonize's and Madness's costs may have an {X} (D-274, CR 107.3a).
+  // A hybrid symbol or an {X} is refused here, as the engine's own check would; Miracle's, Harmonize's and Madness's costs may have an {X} (D-274, CR 107.3a), and so may a morph or
+  // megamorph cost (CR 702.37e, Bane of the Living: announced as the permanent is turned face up).
   const cost = lowerCost(only, {
-    x: kind === 'miracle' || kind === 'harmonize' || kind === 'madness',
+    x: kind === 'miracle' || kind === 'harmonize' || kind === 'madness' || kind === 'morph',
     hybrid: kind === 'mutate',
   });
   if (!cost.ok) return cost;
@@ -706,6 +750,7 @@ export const ALTERNATIVE_COST_NEEDS: readonly FeatureRef[] = [
   'castAlternative:foretell',
   'castAlternative:morph',
   'ability:megamorph',
+  'ability:morphSacrifice',
   'castAlternative:disguise',
   'castAlternative:impending',
   'castAlternative:awaken',

@@ -23,6 +23,7 @@ import {
   opponentsOf,
   playerToRightOf,
   seatsInOrder,
+  turnOrderRank,
 } from '../state/ops';
 import type {
   ChosenTarget,
@@ -1631,13 +1632,14 @@ export function resolveRef(
 
 /**
  * `seats` once each, in the order CR 101.4 gives for players who act or choose at the same time: the active player
- * first, then the others in turn order (APNAP).
+ * first, then the others in turn order (APNAP), which Aeon Engine can reverse.
  */
 export function apnapOrder(state: GameState, seats: readonly SeatId[]): SeatId[] {
-  const n = state.seats.length;
   const unique = [...new Set(seats)];
   return unique.sort(
-    (a, b) => ((a - state.turn.activeSeat + n) % n) - ((b - state.turn.activeSeat + n) % n),
+    (a, b) =>
+      turnOrderRank(state, state.turn.activeSeat, a) -
+      turnOrderRank(state, state.turn.activeSeat, b),
   );
 }
 

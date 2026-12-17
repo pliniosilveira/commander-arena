@@ -186,18 +186,21 @@ export function runDealDamage(
     ),
   ];
   // CR 120.3, 608.2c (Shellshock): "for each creature dealt damage this way": the objects the damage was really dealt to, each once, after prevention.
-  const damagedObjects = new Set(
-    events.flatMap((e) =>
-      e.kind === 'damageDealt' && e.to.kind === 'object' && e.amount > 0 ? [e.to.id] : [],
+  const damagedObjectIds = [
+    ...new Set(
+      events.flatMap((e) =>
+        e.kind === 'damageDealt' && e.to.kind === 'object' && e.amount > 0 ? [e.to.id] : [],
+      ),
     ),
-  ).size;
+  ];
+  const damagedObjects = damagedObjectIds.length;
   return {
     ...done(next, events),
     ...(dealt > 0
       ? {
           thisWay: {
             damageDealt: dealt,
-            ...(damagedObjects > 0 ? { objectsDamaged: damagedObjects } : {}),
+            ...(damagedObjects > 0 ? { objectsDamaged: damagedObjects, damagedObjectIds } : {}),
             ...(excess > 0 ? { excessDamageDealt: excess } : {}),
             ...(damagedPlayers.length > 0 ? { damagedPlayers } : {}),
           },

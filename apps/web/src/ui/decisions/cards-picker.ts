@@ -830,7 +830,7 @@ export function discardTitle(decision: ChooseCardsDecision, index: Index): strin
     return `Separate the creatures you control into two piles (${stackName(index, decision.source)})`;
   }
   if (decision.purpose === 'separate') {
-    return `Separate the revealed cards into two piles (${stackName(index, decision.source)})`;
+    return `Separate the ${decision.zone === 'exile' ? 'exiled' : 'revealed'} cards into two piles (${stackName(index, decision.source)})`;
   }
   // D-272: the two choices of Dawnbreak Reclaimer's ability.
   if (decision.purpose === 'pair') {

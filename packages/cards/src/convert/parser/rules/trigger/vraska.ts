@@ -92,58 +92,53 @@ export const TRIGGER_DIES_BATCH = defineRule<IrTrigger>({
 
 const CARD_KINDS = 'artifact|battle|creature|enchantment|land|planeswalker|instant|sorcery';
 
+/** One kind of card, one kind left out ("nonland") or two kinds left out ("noncreature, nonland": the card has neither type); four capture groups. */
+const KIND_FILTER = `(?:(non)?(${CARD_KINDS})|non(${CARD_KINDS}), non(${CARD_KINDS}))`;
+
+/** The filter a `KIND_FILTER` match names, from its four capture groups; none of them is a card of any kind. */
+function kindFilter(
+  raw: string,
+  non: string | undefined,
+  kind: string | undefined,
+  first: string | undefined,
+  second: string | undefined,
+): IrFilter {
+  if (first !== undefined && second !== undefined)
+    return { notTypes: [first.toLowerCase(), second.toLowerCase()], raw };
+  if (kind === undefined) return { raw };
+  return non === undefined
+    ? { types: [kind.toLowerCase()], raw }
+    : { notTypes: [kind.toLowerCase()], raw };
+}
+
 /**
- * "a card", "a creature card", "an artifact card", "a nonland card": the card a discard names (CR 701.9a, 205.2: a card has the types of its card kind). One kind, or one kind
- * left out ("non" and the kind); the article agrees with the next word as English has it, so "an creature card" and "a artifact card" are not read. The filter has no zone: the
- * card is read where it went.
+ * "a card", "a creature card", "an artifact card", "a nonland card", "a noncreature, nonland card": the card a discard names (CR 701.9a, 205.2: a card has the types of its card
+ * kind). One kind, one kind left out ("non" and the kind) or two (Bone Miser); the article agrees with the next word as English has it, so "an creature card" and "a artifact
+ * card" are not read. The filter has no zone: the card is read where it went.
  */
 const DISCARDED_CARD: Parser<{ filter: IrFilter; batch: boolean }> = (ctx, pos) => {
   // Lorehold group 1 (CR 603.2c): "one or more cards", "one or more nonland cards": one trigger for the cards discarded together, whatever their number.
-  const many = pattern(
-    new RegExp(`one or more (?:(non)?(${CARD_KINDS}) )?cards${NOT_IN_WORD}`, 'iu'),
-  )(ctx, pos);
-  if (many.ok) {
-    const [whole, non, kind] = many.value;
-    const raw = whole.slice('one or more '.length);
-    const filter: IrFilter =
-      kind === undefined
-        ? { raw }
-        : non === undefined
-          ? { types: [kind.toLowerCase()], raw }
-          : { notTypes: [kind.toLowerCase()], raw };
-    return { ok: true, value: { filter, batch: true }, pos: many.pos };
-  }
-  // "a noncreature, nonland card" (Surly Badgersaur): two kinds left out, "non" and the kind twice (CR 205.2).
-  const two = pattern(
-    new RegExp(`(an?) non(${CARD_KINDS}), non(${CARD_KINDS}) card${NOT_IN_WORD}`, 'iu'),
-  )(ctx, pos);
-  if (two.ok) {
-    const [whole, article, first, second] = two.value;
-    if (first === undefined || second === undefined) return fail(ctx, pos);
-    if (first.toLowerCase() === second.toLowerCase()) return fail(ctx, pos);
-    // The article agrees with the word after it: "a noncreature", never "an noncreature".
-    if ((article ?? '').toLowerCase() !== 'a') return fail(ctx, pos);
-    const raw = whole.slice(whole.indexOf(' ') + 1);
-    const filter: IrFilter = { notTypes: [first.toLowerCase(), second.toLowerCase()], raw };
-    return { ok: true, value: { filter, batch: false }, pos: two.pos };
-  }
-  const r = pattern(new RegExp(`(an?) (?:(non)?(${CARD_KINDS}) )?card${NOT_IN_WORD}`, 'iu'))(
+  const many = pattern(new RegExp(`one or more (?:${KIND_FILTER} )?cards${NOT_IN_WORD}`, 'iu'))(
     ctx,
     pos,
   );
+  if (many.ok) {
+    const [whole, non, kind, first, second] = many.value;
+    const raw = whole.slice('one or more '.length);
+    const filter = kindFilter(raw, non, kind, first, second);
+    return { ok: true, value: { filter, batch: true }, pos: many.pos };
+  }
+  const r = pattern(new RegExp(`(an?) (?:${KIND_FILTER} )?card${NOT_IN_WORD}`, 'iu'))(ctx, pos);
   if (!r.ok) return r;
-  const [whole, article, non, kind] = r.value;
-  const word = (non ?? '') + (kind ?? '');
-  const vowel = /^[aeiou]/iu.test(word === '' ? 'card' : word);
-  if ((article ?? '').toLowerCase() === 'an' ? !vowel : vowel) return fail(ctx, pos);
+  const [whole, article, non, kind, first, second] = r.value;
   const raw = whole.slice(whole.indexOf(' ') + 1);
-  const filter: IrFilter =
-    kind === undefined
-      ? { raw }
-      : non === undefined
-        ? { types: [kind.toLowerCase()], raw }
-        : { notTypes: [kind.toLowerCase()], raw };
-  return { ok: true, value: { filter, batch: false }, pos: r.pos };
+  const vowel = /^[aeiou]/iu.test(raw);
+  if ((article ?? '').toLowerCase() === 'an' ? !vowel : vowel) return fail(ctx, pos);
+  return {
+    ok: true,
+    value: { filter: kindFilter(raw, non, kind, first, second), batch: false },
+    pos: r.pos,
+  };
 };
 
 /**
@@ -166,6 +161,7 @@ export const TRIGGER_DISCARDED = defineRule<IrTrigger>({
     'you discard an artifact card',
     'you discard a nonland card',
     'you discard a noncreature, nonland card',
+    'you discard one or more noncreature, nonland cards',
     'a player discards an instant card',
     'you discard one or more cards',
     'you discard one or more nonland cards',
@@ -192,9 +188,10 @@ export const TRIGGER_DISCARDED = defineRule<IrTrigger>({
     'you discard an creature card',
     'you discard a artifact card',
     'you discard a nonlandcard',
-    'you discard a noncreature, noncreature card',
-    'you discard an noncreature, nonland card',
+    'you discard a noncreature nonland card',
     'you discard a noncreature, nonland, nonartifact card',
+    'you discard an noncreature, nonland card',
+    'you discard a noncreature, land card',
     'you discard your first card each turn',
     'you discarded a card',
     'an opponent discard a card',

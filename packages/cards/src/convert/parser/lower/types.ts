@@ -38,6 +38,12 @@ export interface LowerContext {
    */
   monstrousX: boolean;
   /**
+   * True in the body of "When ~ is turned face up, ..." (every event of the trigger is the permanent itself being turned face up, Bane of the Living, CR 702.37e): an X there is the X
+   * paid for the morph cost that turned it up (the engine's `turnedUpX`), which `validateCard` checks against a morph cost of the face with an {X}; it does not make the ability read an
+   * announced X.
+   */
+  turnedUpX: boolean;
+  /**
    * True in the body of "Whenever [another] source you control deals [exactly 1] damage to a permanent or player" (a `sourceDealsDamage` trigger that is not a batch, CR 120.2, 603.2c):
    * "that permanent or player" is what that damage went to, the engine's `triggerDamagedRecipient`. In any other ability it is not read.
    */
@@ -377,8 +383,9 @@ export interface LowerContext {
    */
   opponentCreaturesDamagedYou: boolean;
   /**
-   * True in the body of "Whenever a creature blocks ~" (Extraction Integrant, CR 509.3d): the trigger's subject is the blocker, which the engine names `triggerSources` (its own
-   * `triggerSubject` is the permanent blocked), so "that creature" is read as `triggerSources` and nothing else may name the subject.
+   * True in the body of "Whenever a creature blocks ~" (Extraction Integrant, CR 509.3d) and of "Whenever a creature deals combat damage to ~" (Vraska the Unseen, CR 120.3): the
+   * trigger's subject is the blocker or the creature that dealt the damage, which the engine names `triggerSources` (its own `triggerSubject` is the permanent blocked or damaged),
+   * so "that creature" is read as `triggerSources` and nothing else may name the subject.
    */
   blockerTrigger: boolean;
   /** True in the body of a trigger whose every event is a permanent entering (Tiller Engine, CR 603.6a): "that land" is the permanent that entered, which is still on the battlefield. */
@@ -749,6 +756,7 @@ export function newContext(
     usesX: false,
     entersX: false,
     monstrousX: false,
+    turnedUpX: false,
     damagedRecipient: false,
     selfGone: false,
     costSacrifice: null,

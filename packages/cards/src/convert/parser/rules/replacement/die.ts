@@ -14,18 +14,30 @@ import {
   satisfy,
   sequence,
 } from '../../combinators';
-import type { IrAbility, IrAmount, IrClause, IrCost, IrNoun, IrToken } from '../../ir/types';
+import type {
+  IrAbility,
+  IrAmount,
+  IrClause,
+  IrCost,
+  IrCounterSpec,
+  IrNoun,
+  IrToken,
+} from '../../ir/types';
 import { CREATURE_TYPES } from '../noun/creature-types';
 import { permanentPhrase, withoutZone } from '../noun/phrases';
 import { defineRule, family, spanned } from '../registry';
 import { replacement } from './shared';
+
+/** The word that names a counter ("blood"): letters only, so a "+1/+1" counter or a number of counters is not read. */
+const counterWord = map(pattern(/[a-z]+(?= counter on it)/u), (m) => m[0]);
 
 /**
  * `replacement.would-die`: "If a nontoken creature an opponent controls would die, instead exile that card and create a
  * 2/2 black Zombie creature token.", "If a creature would die, instead exile that card.", "If a Zombie you control would die,
  * exile it instead." (CR 614.1a: "instead" replaces the event; CR 700.4: "dies" is a battlefield-to-graveyard move; CR
  * 614.12: the permanent with the ability replaces the deaths of creatures that die at the same time as it). The creature
- * is exiled and never dies; the controller of the permanent creates the token. Only a creature "would die": a permanent
+ * is exiled and never dies; the controller of the permanent creates the token. "Exile that card with a blood counter on it instead" (Rayami, First of the Fallen; CR 122.1) puts the
+ * counter on the card. Only a creature "would die": a permanent
  * that is not a creature, a different zone and "would be put into a graveyard" are other events.
  */
 export const REPLACEMENT_WOULD_DIE = defineRule<IrAbility>({
@@ -49,8 +61,19 @@ export const REPLACEMENT_WOULD_DIE = defineRule<IrAbility>({
     'If a nontoken creature an opponent controls would die, instead exile it and you gain 2 life.',
     // Valentin, Dean of the Vein (CR 603.12): the reflexive offer to pay for a token.
     'If a nontoken creature an opponent controls would die, exile it instead. When you do, you may pay {2}. If you do, create a 1/1 black and green Pest creature token with "When ~ dies, you gain 1 life."',
+    // Rayami, First of the Fallen (CR 122.1): the card is exiled with a counter on it.
+    'If a nontoken creature would die, exile that card with a blood counter on it instead.',
+    'If a nontoken creature would die, instead exile that card with a blood counter on it.',
   ],
   rejects: [
+    'If a nontoken creature would die, exile that card with a blood counter on it instead',
+    'If a nontoken creature would die, exile that card with a blood counter on it.',
+    'If a nontoken creature would die, exile that card with two blood counters on it instead.',
+    'If a nontoken creature would die, exile that card with a +1/+1 counter on it instead.',
+    'If a nontoken creature would die, exile that card with a blood counter on it instead and draw a card.',
+    'If a nontoken creature would die, exile that card with a blood counter on it instead. Draw a card.',
+    'If a nontoken creature would die, exile that card with a blood counter instead.',
+    'If a nontoken creature would die, return that card to its owner’s hand with a blood counter on it instead.',
     'If a nontoken creature an opponent controls would die, instead exile that card and create a 2/2 black Zombie creature token',
     'If a creature would die, instead exile that card and create a Treasure token for each creature you control.',
     'If a creature would die, instead return it to its owner’s hand.',
@@ -124,7 +147,34 @@ export const REPLACEMENT_WOULD_DIE = defineRule<IrAbility>({
       return { ok: true, value: replacement(id, offeredSpan, clause), pos: offered.pos };
     }
     const tail = sequence(
-      choice<IrToken | IrAmount | null>(
+      choice<IrToken | IrAmount | IrCounterSpec | null>(
+        // Rayami (before the plain "instead exile that card", whose prefix it shares), First of the Fallen: "exile that card with a blood counter on it instead" (CR 122.1).
+        map(
+          choice(
+            map(
+              sequence(
+                literal('exile that card with a '),
+                counterWord,
+                literal(' counter on it instead'),
+              ),
+              ([, name]) => name,
+            ),
+            map(
+              sequence(
+                literal('instead exile that card with a '),
+                counterWord,
+                literal(' counter on it'),
+              ),
+              ([, name]) => name,
+            ),
+          ),
+          (name): IrCounterSpec => ({
+            kind: 'counterSpec',
+            name,
+            span: { start: pos, end: pos },
+            rule: id,
+          }),
+        ),
         map(
           sequence(
             literal('instead exile that card'),
@@ -161,6 +211,7 @@ export const REPLACEMENT_WOULD_DIE = defineRule<IrAbility>({
     const [said] = tail.value;
     const token = said === null || said.kind !== 'token' ? null : said;
     const life = said === null || said.kind !== 'number' ? null : said;
+    const counter = said === null || said.kind !== 'counterSpec' ? null : said;
     const span = { start: pos, end: tail.pos };
     const objects: IrNoun = {
       kind: 'noun',
@@ -175,7 +226,14 @@ export const REPLACEMENT_WOULD_DIE = defineRule<IrAbility>({
     const event: IrClause = {
       kind: 'clause',
       verb: 'wouldDie',
-      args: token !== null ? { objects, token } : life !== null ? { objects, life } : { objects },
+      args:
+        token !== null
+          ? { objects, token }
+          : life !== null
+            ? { objects, life }
+            : counter !== null
+              ? { objects, counter }
+              : { objects },
       optional: false,
       span,
       rule: id,

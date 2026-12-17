@@ -298,6 +298,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       if (!what.ok) return what;
       // CR 120.2b, 120.10: "noncombat damage" and "excess damage" are features of the engine's `dealtDamage` (`excess` makes its amount the excess).
       const blocked = missingFeatures([
+        ...(t.opponentSource === true ? (['trigger:dealtDamageOpponentSource'] as const) : []),
         ...(t.noncombat === true ? (['trigger:dealtDamageNoncombat'] as const) : []),
         ...(t.excess === true ? (['trigger:dealtDamageExcess'] as const) : []),
         ...(t.firstEachTurn === true ? (['trigger:dealtDamageFirstTime'] as const) : []),
@@ -310,6 +311,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         ...(t.noncombat === true ? { noncombat: true } : {}),
         ...(t.excess === true ? { excess: true } : {}),
         ...(t.firstEachTurn === true ? { firstTimeEachTurn: true as const } : {}),
+        ...(t.opponentSource === true ? { sourceController: 'opponent' as const } : {}),
       });
     }
     case 'becomesTapped': {
@@ -537,6 +539,20 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         ...(t.by === 'you' ? { by: 'you' as const } : {}),
       });
     }
+    case 'dealtDamageBy': {
+      // CR 120.3, 113.7a (Vraska the Unseen): "Whenever a creature deals combat damage to ~": once for each creature that damages the permanent itself, the engine's `dealtDamage`
+      // of `this` with the creature's filter in `by`; the creature is the subject of the IR, which the body reads as `triggerSources`.
+      const blocked = missingFeatures(['trigger:dealtDamageBySource', 'selector:triggerSources']);
+      if (blocked.length > 0) return failure(t, blocked);
+      const by = t.subject?.det === 'a' && !t.subject.other ? lowerFilter(t.subject) : null;
+      if (by === null || !by.ok) return by ?? failure(t);
+      return ok({
+        kind: 'dealtDamage',
+        what: { kind: 'this' },
+        ...(t.combat === true ? { combat: true as const } : {}),
+        by: by.value,
+      });
+    }
     case 'blockedBy': {
       // CR 509.3d (Extraction Integrant): "Whenever a creature blocks ~": once for each creature declared as a blocker of the permanent itself, the engine's `becomesBlockedBy`
       // of `this`; the blocker is the subject of the IR, which the body reads as `triggerSources`.
@@ -549,6 +565,22 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     case 'blocks': {
       const what = whatOf(t, ctx);
       if (!what.ok) return what;
+      // CR 509.3b (Gorgon Recluse): "~ blocks or becomes blocked by a nonblack creature": the creature blocked is one the noun describes, the engine's `blockedFilter`.
+      if (t.blockedCreature !== undefined) {
+        const blocked = missingFeatures(['trigger:blocksCreature', 'trigger:blockedFilter']);
+        if (blocked.length > 0) return failure(t, blocked);
+        const filter =
+          t.blocksCreature === true && t.blockedCreature.det === 'a' && !t.blockedCreature.other
+            ? lowerFilter(t.blockedCreature)
+            : null;
+        if (filter === null || !filter.ok) return filter ?? failure(t);
+        return ok({
+          kind: 'blocks',
+          what: what.value,
+          blocksCreature: true,
+          blockedFilter: filter.value,
+        });
+      }
       // CR 509.3b (Brimaz): "blocks a creature" is a feature of the engine's `blocks` trigger: once for each attacker blocked, which "that creature" names.
       if (t.blocksCreature !== true) return ok({ kind: 'blocks', what: what.value });
       const blocked = missingFeatures(
@@ -1091,6 +1123,17 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       return ok({ kind: 'discarded', who, ...another, ...batch, ...first, filter: filter.value });
     }
     case 'drawn': {
+      // CR 303.4m, 121.1, 603.2 (Curse of Fool's Wisdom): "enchanted player draws a card" is the draw trigger of the player the Aura is attached to.
+      if (t.actor?.filter.enchantedPlayer === true) {
+        if (t.exceptFirstInDrawStep === true) return failure(t);
+        const missing = missingFeatures(['trigger:drawEnchantedPlayer']);
+        if (missing.length > 0) return failure(t, missing);
+        return ok({
+          kind: 'drawn',
+          who: 'enchantedPlayer',
+          ...(t.nth === undefined ? {} : { nth: t.nth }),
+        });
+      }
       const who = whoOf(t.actor);
       if (who === null) return failure(t);
       return ok({
@@ -2651,6 +2694,10 @@ function lowerTriggeredAbility(
   ctx.monstrousX = triggers.every(
     (t) => t.kind === 'becomesMonstrous' && 'kind' in t.what && t.what.kind === 'this',
   );
+  // CR 702.37e, 107.3 (Bane of the Living): "When ~ is turned face up, all creatures get -X/-X": the X is the one paid for the morph cost that turned it up.
+  ctx.turnedUpX = triggers.every(
+    (t) => t.kind === 'turnedFaceUp' && 'kind' in t.what && t.what.kind === 'this',
+  );
   // Ghyrson Starn (CR 120.2, 603.2): "that permanent or player" is what the damage of a `sourceDealsDamage` trigger went to, which a batch ("one or more permanents and/or players")
   // does not have, and no other trigger has.
   ctx.damagedRecipient = triggers.every((t) => t.kind === 'sourceDealsDamage' && t.batch !== true);
@@ -2722,10 +2769,22 @@ function lowerTriggeredAbility(
         'controller' in t.what &&
         t.what.controller === 'opponent',
     );
+  // CR 509.3d, 509.3b (Extraction Integrant, Gorgon Recluse): "that creature" of "a creature blocks ~", "~ becomes blocked by a creature" and "~ blocks or becomes blocked by a creature" is the
+  // other creature of the combat, which the engine names `triggerSources` whichever of the events happened (the first event is the one of the blocker).
   ctx.blockerTrigger =
-    events.length === 1 &&
-    events[0]?.event === 'blockedBy' &&
-    triggers[0]?.kind === 'becomesBlockedBy';
+    (events[0]?.event === 'blockedBy' &&
+      triggers[0]?.kind === 'becomesBlockedBy' &&
+      events.every(
+        (e, i) =>
+          (e.event === 'blockedBy' && triggers[i]?.kind === 'becomesBlockedBy') ||
+          (e.event === 'blocks' &&
+            e.blockedCreature !== undefined &&
+            triggers[i]?.kind === 'blocks'),
+      )) ||
+    (events.length === 1 &&
+      events[0]?.event === 'dealtDamageBy' &&
+      triggers[0]?.kind === 'dealtDamage' &&
+      triggers[0].by !== undefined);
   ctx.attackedPlayersTrigger =
     triggers.length === 1 &&
     triggers[0]?.kind === 'attackBatch' &&
@@ -3416,6 +3475,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:dealtDamageNoncombat',
   'trigger:dealtDamageExcess',
   'trigger:dealtDamageFirstTime',
+  'trigger:dealtDamageBySource',
   'trigger:discardedFirstTime',
   'trigger:tokenCreatedFirstTime',
   'trigger:becomesTapped',

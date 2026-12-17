@@ -172,6 +172,11 @@ export function lowerAmount(
         const blockedMonstrous = needs('monstrousX');
         return blockedMonstrous ?? { ok: true, value: { kind: 'monstrousX' }, rule };
       }
+      // CR 702.37e, 107.3 (Bane of the Living): in the turned face up trigger of the permanent itself X is the X paid for the morph cost that turned it up.
+      if (ctx.turnedUpX) {
+        const blockedTurnedUp = needs('turnedUpX');
+        return blockedTurnedUp ?? { ok: true, value: { kind: 'turnedUpX' }, rule };
+      }
       // CR 107.3 (Quandrix Unlimited group E): in a cast trigger of a spell with {X} in its mana cost, X is the X of the spell that was cast.
       if (ctx.castTriggerX) {
         const blockedCast = needs('triggerSpellX');
@@ -598,6 +603,12 @@ export function lowerAmount(
       const blocked = needs('cardsDrawnThisTurn');
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'cardsDrawnThisTurn' }, rule };
+    }
+    case 'greatestCardsDrawnByAnOpponent': {
+      // CR 121.1, 614.12 (Thought Sponge): the most cards one other player has drawn so far this turn; `validateCard` allows it only as an enters-with count.
+      const blocked = needs('greatestCardsDrawnByAnOpponent');
+      if (blocked !== null) return blocked;
+      return { ok: true, value: { kind: 'greatestCardsDrawnByAnOpponent' }, rule };
     }
     case 'cardsDiscardedThisTurn': {
       // CR 701.9a (Living Laser): the cards the controller has discarded so far this turn, counted as the instruction runs; `validateCard` refuses it in a static ability.
@@ -1370,7 +1381,12 @@ export function lowerAmount(
       const blocked = needs('movedCount');
       if (blocked !== null) return blocked;
       // Dihada: after a reveal whose rest went into the graveyard, `moved` names exactly those cards (`lookAtTop.movedIsRest`).
-      if (ctx.lastEffectKind !== 'moveToZone' && !ctx.lastLookRestMoved)
+      // Nightshade Assassin (CR 701.20a, 107.3): the X of "you may reveal X black cards in your hand" is the cards the reveal named.
+      if (
+        ctx.lastEffectKind !== 'moveToZone' &&
+        ctx.lastEffectKind !== 'handCards' &&
+        !ctx.lastLookRestMoved
+      )
         return { ok: false, needs: [], at: amount.span, rule };
       return { ok: true, value: { kind: 'movedCount' }, rule };
     }
@@ -1810,6 +1826,11 @@ export function lowerStaticAmount(
     const lowered = lowerAmount(amount, ctx, rule);
     return lowered.ok ? { ok: true, value: { kind: 'cardsDrawnThisTurn' }, rule } : lowered;
   }
+  // CR 119.3, 613.4c (Greven, Predator Captain): "+X/+0, where X is the amount of life you've lost this turn", the engine's `controllerLifeLostThisTurn` read as the layers are worked out.
+  if (amount.kind === 'controllerLifeLostThisTurn') {
+    const lowered = lowerAmount(amount, ctx, rule);
+    return lowered.ok ? { ok: true, value: { kind: 'controllerLifeLostThisTurn' }, rule } : lowered;
+  }
   // Drach'Nyen (CR 607.2a, 208.1, 613.4c): "+X/+0, where X is the exiled card's power": the cards the permanent exiled with its linked ability, read as the layers are worked out. The
   // text before it that exiles is linked to it by the face's pass (`linkExile`); a face with no such ability is refused there.
   if (
@@ -2052,6 +2073,7 @@ export const AMOUNT_NEEDS = [
   'amount:x',
   'amount:enteredX',
   'amount:monstrousX',
+  'amount:turnedUpX',
   'amount:aurasAttachedToTriggerSubject',
   'amount:dieResult',
   'amount:otherDieResult',
@@ -2075,6 +2097,7 @@ export const AMOUNT_NEEDS = [
   'amount:enteredThisTurn',
   'amount:diedThisTurn',
   'amount:cardsDrawnThisTurn',
+  'amount:greatestCardsDrawnByAnOpponent',
   'amount:cardsDiscardedThisTurn',
   'amount:creaturesAttackedThisTurn',
   'amount:creaturesDealtCombatDamageThisTurn',

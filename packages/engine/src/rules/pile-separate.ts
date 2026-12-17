@@ -16,6 +16,11 @@
  *     owner as it does for any move (CR 903.9b).
  *
  * "An opponent" is the one the controller chose when more than one is left in the game (`rules/choose-opponent.ts`, CR 608.2d, 801.5b), else the only one.
+ *
+ * `separateMovedPiles` (Boneyard Parley: "Exile up to five target creature cards from graveyards. An opponent separates those cards into two piles. Put all cards from the pile of your
+ * choice onto the battlefield under your control and the rest into their owners' graveyards.") runs the same steps on the cards the effect before it exiled (`moved`), which stay in exile
+ * while they are sorted (CR 700.3c) and are public already, so nothing is revealed. The pile chosen enters the battlefield together under the controller's control; the other goes to
+ * its owners' graveyards.
  */
 import type { Effect } from '../ast/types';
 import type { ObjectId } from '../ids';
@@ -30,6 +35,7 @@ import { done, type StepOutcome } from './step-outcome';
 
 type PileSeparate = Extract<Instruction, { kind: 'pileSeparate' }>;
 type RevealAndSeparate = Extract<Effect, { kind: 'revealAndSeparate' }>;
+type SeparateMovedPiles = Extract<Effect, { kind: 'separateMovedPiles' }>;
 
 /** The names of the cards, in the order given. A card with no definition (never the case for a card of a library) has no name. */
 function namesOf(state: GameState, ids: readonly ObjectId[]): string[] {
@@ -82,12 +88,42 @@ export function startPileSeparate(
   ]);
 }
 
+/** The effect as it starts: the cards the effect before it exiled that are still in exile are sorted by an opponent, and the controller chooses the pile that enters. */
+export function startMovedPileSeparate(
+  state: GameState,
+  res: ResolutionContext,
+  _effect: SeparateMovedPiles,
+): StepOutcome {
+  const cards = (res.lastMoved ?? []).filter((id) => state.objects[id]?.zone === 'exile');
+  if (cards.length === 0) return done(state);
+  const opponent = opponentOf(state, res);
+  if (opponent === undefined) return done(state);
+  return done(
+    state,
+    [],
+    [
+      {
+        kind: 'pileSeparate',
+        seat: res.controller,
+        separator: opponent,
+        chooser: res.controller,
+        cards,
+        chosenTo: 'battlefield',
+        otherTo: 'graveyard',
+        zone: 'exile',
+        chosen: null,
+      },
+    ],
+  );
+}
+
 export function runPileSeparate(
   state: GameState,
   res: ResolutionContext,
   ins: PileSeparate,
 ): StepOutcome {
-  const cards = ins.cards.filter((id) => state.objects[id]?.zone === 'library');
+  const zone = ins.zone ?? 'library';
+  const cards = ins.cards.filter((id) => state.objects[id]?.zone === zone);
   if (cards.length === 0) return done(state);
   const info = sourceInfo(state, res.source);
 
@@ -106,12 +142,12 @@ export function runPileSeparate(
           seat: ins.separator,
           source: res.object,
           purpose: 'separate',
-          zone: 'library',
+          zone,
           legal: cards,
           min: 0,
           max: cards.length,
           reveal: true,
-          prompt: `Separate the revealed cards into two piles: choose the cards of pile 1; the other cards are pile 2.`,
+          prompt: `Separate the ${zone === 'exile' ? 'exiled' : 'revealed'} cards into two piles: choose the cards of pile 1; the other cards are pile 2.`,
         },
       };
     }
@@ -132,6 +168,7 @@ export function runPileSeparate(
         : {
             kind: 'pilesSeparated',
             seat: ins.separator,
+            ...(zone === 'exile' ? { exiled: true as const } : {}),
             first: namesOf(state, first),
             second: namesOf(state, second),
           };
@@ -162,6 +199,7 @@ export function runPileSeparate(
           ...(ins.faceDownPile === true
             ? { faceDownPile: 1 as const, faceDownCount: first.length }
             : {}),
+          ...(ins.zone === undefined ? {} : { zone: ins.zone }),
         },
         source: res.object,
         sourceName: info?.name ?? '',
@@ -196,5 +234,10 @@ export function runPileSeparate(
             },
           ]
       : moveInstructions(otherPile, ins.otherTo);
-  return done(state, [event], [...moveInstructions(chosenPile, ins.chosenTo), ...rest]);
+  // CR 110.2a, 608.2d (Boneyard Parley): the pile put onto the battlefield enters under the control of the player who put it there.
+  const chosenMoves =
+    ins.chosenTo === 'battlefield'
+      ? moveInstructions(chosenPile, 'battlefield', 'top', false, 'you')
+      : moveInstructions(chosenPile, ins.chosenTo);
+  return done(state, [event], [...chosenMoves, ...rest]);
 }

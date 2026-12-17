@@ -230,3 +230,38 @@ test('piles of creatures (Make an Example, CR 700.3, 701.21): the title and the 
     'sacrifices the creatures of the pile you choose',
   );
 });
+
+test('piles of exiled cards put onto the battlefield (Boneyard Parley, CR 700.3, 110.2a): the words say who controls them and where the rest goes', () => {
+  const piles = {
+    first: ['o1'] as const,
+    second: ['o2', 'o3'] as const,
+    chosenTo: 'battlefield' as const,
+    otherTo: 'graveyard' as const,
+    separator: 1,
+    receiver: 0,
+    zone: 'exile' as const,
+  };
+  expect(pileTitle({ seat: 0, piles })).toBe(
+    'Pick a pile to put onto the battlefield under your control',
+  );
+  expect(pilePrompt({ seat: 0, piles })).toContain("go into their owners' graveyards");
+  expect(
+    discardTitle(
+      { ...separate, zone: 'exile' } as ChooseCardsDecision,
+      lookupIndexFor([
+        { ...card('o9', 'Boneyard Parley'), zone: 'stack' } as unknown as ObjectView,
+      ]),
+    ),
+  ).toBe('Separate the exiled cards into two piles (Boneyard Parley)');
+  const nothing = {} as unknown as GameState;
+  const event = {
+    kind: 'pilesSeparated',
+    seat: 1,
+    exiled: true,
+    first: ['Grizzly Bears'],
+    second: ['Giant Spider'],
+  } as GameEvent;
+  expect(describeEvent(event, nothing, nothing, 0)?.text).toBe(
+    'Opponent separates the exiled cards into two piles: Grizzly Bears and Giant Spider.',
+  );
+});

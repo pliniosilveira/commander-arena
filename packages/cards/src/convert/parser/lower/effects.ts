@@ -57,7 +57,10 @@ import { CANT_GAIN_LIFE_LOWERINGS } from './cant-gain-life';
 import { CASE_LOWERINGS } from './case-solved';
 import { CAST_FREE_BOUNDED_LOWERINGS } from './cast-free-bounded';
 import { CAST_HAND_OR_GRAVEYARD_FOR_LIFE } from './cast-hand-graveyard-life';
-import { MAY_CAST_SPELL_FROM_THAT_PLAYERS_GRAVEYARD } from './cast-spell-that-players-graveyard';
+import {
+  MAY_CAST_SPELL_FROM_THAT_PLAYERS_GRAVEYARD,
+  MAY_CAST_SPELL_FROM_YOUR_GRAVEYARD,
+} from './cast-spell-that-players-graveyard';
 import { CATS_DOGS_G5_LOWERINGS } from './cats-dogs-g5';
 import { CHANGE_TARGET } from './change-target';
 import { CHOOSE_A_PLAYER_LOWERINGS } from './choose-a-player';
@@ -165,6 +168,7 @@ import { ENDURING_LOWERINGS } from './enduring';
 import { ENDURING_SAGAS_LOWERINGS } from './enduring-sagas';
 import { EXILE_COUNTERS_LOWERINGS } from './exile-counters';
 import { EXILE_INSTEAD_THIS_TURN_RETURN } from './exile-instead-this-turn';
+import { EXILE_MANIFEST_PILE } from './exile-manifest-pile';
 import { EXILE_ONE_PER_CARD_TYPE_LOWERINGS } from './exile-one-per-card-type';
 import { EXILE_OWN_GRAVEYARD_LOWERINGS } from './exile-own-graveyards';
 import { EXILE_OWNER_CAST_LOWERINGS } from './exile-owner-cast';
@@ -202,6 +206,7 @@ import {
   GRANT_ABILITY_PERMANENTLY,
   GRANT_CANT_BE_SACRIFICED,
   GRANT_MANA_ABILITY,
+  GRANT_TRIGGERED_UNTIL_NEXT_TURN,
 } from './granted-ability';
 import {
   BECOMES_FOR_GOOD,
@@ -341,6 +346,7 @@ import { REVEAL_TOP_MAY_PUT_LOWERINGS } from './reveal-top-may-put';
 import { REVEAL_UNTIL_CAST_LOWERINGS } from './reveal-until-cast';
 import { REVEAL_UNTIL_COPY_LOWERINGS } from './reveal-until-copy';
 import { REVEAL_UNTIL_SHUFFLE_LOWERINGS } from './reveal-until-shuffle';
+import { REVERSE_TURN_ORDER_LOWERINGS } from './reverse-turn-order';
 import { REVIVAL_TRANCE_LOWERINGS } from './revival-trance';
 import { RIDERS_B_LOWERINGS } from './riders-b';
 import { ROLL_DICE_COUNT_LOWERINGS } from './roll-dice-count';
@@ -985,7 +991,11 @@ const DAMAGE: Lowering<IrClause, Effects> = {
     // marked only when damage was dealt to it (prevented damage is not "dealt this way", CR 615.6), the engine's `exileIfDiesThisTurn` with `ifDamageDealt`.
     if (arg(clause, 'exileIfDies') !== undefined) {
       const [only] = effects;
-      if (effects.length !== 1 || only?.kind !== 'dealDamage' || only.to.kind !== 'target') {
+      if (
+        effects.length !== 1 ||
+        only?.kind !== 'dealDamage' ||
+        (only.to.kind !== 'target' && only.to.kind !== 'each')
+      ) {
         return failure(clause);
       }
       const blocked = missingFeatures(['effect:exileIfDiesThisTurn']);
@@ -4683,6 +4693,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   EXILE_ON_RESOLVE,
   TAP_FOR_EACH_OPPONENT,
   EXILE_PILE_SHUFFLE_BACK,
+  EXILE_MANIFEST_PILE,
   MAY_HAVE_PLAYER_RETURN_THEN_CHOSEN_PUT,
   CHANGE_TARGET,
   libraryVerb('scry'),
@@ -4710,6 +4721,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   GRANT_KEYWORD,
   GRANT_ABILITY,
   GRANT_MANA_ABILITY,
+  GRANT_TRIGGERED_UNTIL_NEXT_TURN,
   GRANT_ABILITY_PERMANENTLY,
   GRANT_CANT_BE_SACRIFICED,
   GAIN_ACTIVATED_ABILITIES,
@@ -4955,6 +4967,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   CAST_HAND_OR_GRAVEYARD_FOR_LIFE,
   // Whispersteel Dagger: "you may cast a creature spell from that player's graveyard this turn, and you may spend mana as though it were mana of any color".
   MAY_CAST_SPELL_FROM_THAT_PLAYERS_GRAVEYARD,
+  // Chainer, Nightmare Adept: "You may cast a creature spell from your graveyard this turn.".
+  MAY_CAST_SPELL_FROM_YOUR_GRAVEYARD,
   RETURN_TARGETS_WITH_COUNTER_ARTIFACTS,
   ...MISC1_LOWERINGS,
   ...DAMAGE_BATCH_LOWERINGS,
@@ -5088,6 +5102,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...THEN_MAY_RETURN_LOWERINGS,
   ...DESTINY_LOWERINGS,
   ...WIN_GAME_LOWERINGS,
+  ...REVERSE_TURN_ORDER_LOWERINGS,
   ...MELD_LOWERINGS,
   GAIN_STATIC_ABILITY,
   BECOMES_FOR_GOOD,
@@ -5159,7 +5174,8 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
                             test === 'discardedSpellThisWay' ||
                             test === 'destroyedThisWay' ||
                             test === 'searchedThisWay' ||
-                            test === 'notDrewThisWay'
+                            test === 'notDrewThisWay' ||
+                            test === 'noCountersRemovedThisWay'
                           ? 'thisWayAtLeast'
                           : test === 'discardedGreatestThisWay'
                             ? 'youDiscardedGreatestThisWay'
