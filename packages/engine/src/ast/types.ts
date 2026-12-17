@@ -13303,8 +13303,11 @@ export type Replacement =
         | 'player'
         | 'cardName'
         | 'secretOpponent'
-        | 'opponentControl';
+        | 'opponentControl'
+        | 'direction';
       /**
+       * `direction` ("As this creature enters, choose left or right", Pramikon, Sky Rampart, CR 614.12a, 101.4): the answer is `left` or `right`, kept as `GameObject.chosen.direction` and
+       * read by the static `attackOnlyNearestChosen` of the same permanent.
        * `secretOpponent` ("As this creature enters, secretly choose an opponent", Guardian Archon, CR 614.12a, 102.2): the controller chooses one of their opponents still in the game as the permanent
        * enters; the answer is kept as the permanent's secret choice (`GameObject.secretChoice`, shown only to the player who chose it until it is revealed) and read by what reads that choice
        * ("Reveal the player you chose", `chosenPlayer`), never as `GameObject.chosen`.

@@ -489,6 +489,10 @@ export function namedOptionRows(
       detail: UNLEASH_ROWS[option]?.detail ?? null,
     }));
   }
+  // CR 101.4 (Pramikon, Sky Rampart): "Left" and "Right".
+  if (d.purpose === 'direction') {
+    return d.options.map((option) => ({ option, label: capitalised(option), detail: null }));
+  }
   if (!isChapterChoice(d))
     return d.options.map((option) => ({ option, label: option, detail: null }));
   const texts = chapterTexts(d.sourceOracleText);

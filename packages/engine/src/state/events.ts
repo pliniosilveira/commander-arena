@@ -935,6 +935,7 @@ export type GameEvent =
         | 'player'
         | 'cardName'
         | 'opponentControl'
+        | 'direction'
         | 'option'
         | 'attackTarget'
         | 'assignOpponent'
