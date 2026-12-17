@@ -3323,6 +3323,7 @@ function lowerTappedForMana(
     spec?.kind !== 'manaSpec' ||
     (spec.what.kind !== 'symbols' &&
       spec.what.kind !== 'anyColor' &&
+      spec.what.kind !== 'anyCombination' &&
       spec.what.kind !== 'chosenColor' &&
       spec.what.kind !== 'producedType')
   ) {
@@ -3357,10 +3358,18 @@ function lowerTappedForMana(
       return failure(ability);
     }
   }
+  // CR 106.1b, 605.3b (Dawn's Reflection): each mana of "two mana in any combination of colors" is a color named as the mana ability that triggered this one is activated; no restriction.
+  if (
+    spec.what.kind === 'anyCombination' &&
+    (spec.what.distinct !== undefined || spec.what.colors !== undefined)
+  ) {
+    return failure(ability);
+  }
   const blocked = missingFeatures([
     'ability:triggered',
     'trigger:tappedForMana',
     'effect:addMana',
+    ...(spec.what.kind === 'anyCombination' ? (['manaProduction:anyCombination'] as const) : []),
     ...(spec.what.kind === 'producedType' ? (['manaProduction:producedType'] as const) : []),
     ...(spec.what.kind === 'chosenColor' ? (['manaProduction:chosenColor'] as const) : []),
   ]);
@@ -3368,7 +3377,9 @@ function lowerTappedForMana(
   const mana: ManaProduction =
     spec.what.kind === 'anyColor'
       ? { kind: 'anyColor' }
-      : spec.what.kind === 'producedType'
+      : spec.what.kind === 'anyCombination'
+        ? { kind: 'anyCombination', count: spec.what.count }
+        : spec.what.kind === 'producedType'
         ? { kind: 'producedType' }
         : spec.what.kind === 'chosenColor'
           ? { kind: 'chosenColor' }
