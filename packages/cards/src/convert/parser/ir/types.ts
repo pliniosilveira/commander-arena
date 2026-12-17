@@ -2627,9 +2627,10 @@ export interface IrTrigger extends IrNode {
   readonly entersTapped?: boolean;
   /**
    * 'leavesBattlefield': the zones it went to when the text says them: "dies or is put into exile from the battlefield" is
-   * graveyard and exile, "is put into exile from the battlefield" exile alone (stage P30, CR 700.4).
+   * graveyard and exile, "is put into exile from the battlefield" exile alone (stage P30, CR 700.4); "dies or is put into the command zone" is graveyard and command
+   * (Reyhan, CR 903.9: a commander leaves the battlefield for the command zone by the owner's choice).
    */
-  readonly to?: readonly ('graveyard' | 'exile')[];
+  readonly to?: readonly ('graveyard' | 'exile' | 'command')[];
   /** 'chapter': the chapter numbers of the symbol, as written ("I, II" is [1, 2]; CR 714.2a, 714.2c). */
   readonly chapters?: readonly number[];
   /** 'state': "there are four or more page counters on ~" (stage P31, CR 603.8), the game state that triggers it. */
