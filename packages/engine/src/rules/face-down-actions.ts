@@ -10,10 +10,12 @@
  * applies); its copiable values revert to the card's own, and what had been applied to it still applies. The same player has priority again (CR 116.1).
  *
  * What the cost is depends on what made the permanent face down (`faceDown.by`): for a manifested one it is the mana cost of the card (CR 701.40b). A morph or disguise
- * cost is the other branch of `turnUpSymbols`; a megamorph cost (CR 702.37b) also puts a +1/+1 counter on the permanent as it is turned face up.
+ * cost is the other branch of `turnUpSymbols`; a megamorph cost (CR 702.37b) also puts a +1/+1 counter on the permanent as it is turned face up. A morph cost with an {X}
+ * (CR 702.37e, 107.3: Bane of the Living) first asks for X, a `chooseX` decision of purpose `turnFaceUp` (`cancel` takes the special action back), and the payment is the cost with that
+ * X as generic mana.
  */
 import type { ObjectId, SeatId } from '../ids';
-import type { PayManaDecision } from '../state/decisions';
+import type { ChooseXDecision, PayManaDecision } from '../state/decisions';
 import type { GameEvent } from '../state/events';
 import { allocateTimestamp, definitionOf, getObject, setObject } from '../state/ops';
 import type { GameState } from '../state/types';
@@ -23,13 +25,19 @@ import { counterBonuses } from './counter-bonus';
 import { counterBlockers } from './counter-prevention';
 import { putCountersOn } from './counter-put';
 import { faceDownBy, withoutFaceDown } from './face-down';
-import { canTurnFaceUp, turnUpSymbols } from './face-down-legality';
+import {
+  canTurnFaceUp,
+  largestTurnUpX,
+  turnUpCostSymbols,
+  turnUpSymbols,
+} from './face-down-legality';
 import { applyPaymentPlan, payableSources, planFor } from './mana-engine';
 import { type ManualTap, payByTapping } from './pay-manual';
 import { grantPriority, priorityOptions } from './priority';
 import { fail, ok, type Result } from './result';
 import { setPending } from './set-pending';
-import { markTurnedUp, putTurnedUpCounters } from './turn-up-counters';
+import { markTurnedUp, putTurnedUpCounters, turnedUpXPatch } from './turn-up-counters';
+import { withX, xSymbolCount } from './x-value';
 
 /**
  * The player chose the special action: asks for the payment, or turns the permanent face up at once when it costs nothing. `isOffered` has checked the choice against the
@@ -40,9 +48,43 @@ export function beginTurnFaceUp(state: GameState, seat: SeatId, object: ObjectId
   if (obj === undefined || !canTurnFaceUp(state, seat, obj)) {
     return fail('That permanent cannot be turned face up now');
   }
-  const symbols = turnUpSymbols(state, obj) ?? [];
-  if (symbols.length === 0)
-    return takeTurnFaceUp({ ...state, pending: null }, seat, object, [], []);
+  // CR 702.37e, 107.3 (Bane of the Living, "Morph {X}{B}{B}"): an {X} in the morph cost is announced first, up to what the player could pay; with nothing to spare it is 0.
+  const listed = turnUpCostSymbols(state, obj) ?? [];
+  if (xSymbolCount(listed) > 0) {
+    const max = largestTurnUpX(state, seat, listed);
+    const face = obj.card === null ? undefined : definitionOf(state, obj.card).faces[0];
+    if (max > 0) {
+      return ok(
+        setPending(state, {
+          kind: 'chooseX',
+          seat,
+          source: object,
+          // Only the controller is asked, and may look at the card (CR 708.5): the decision names the card behind the permanent.
+          sourceName: face?.name ?? '',
+          sourceOracleText: face?.oracleText ?? '',
+          purpose: 'turnFaceUp',
+          min: 0,
+          max,
+          perX: { mana: xSymbolCount(listed), life: 0 },
+        }),
+        [],
+      );
+    }
+  }
+  return askTurnUpPayment(state, seat, object, turnUpSymbols(state, obj) ?? [], 0);
+}
+
+/** The cost is known (`symbols`, with the X announced paid as generic mana): pays it, or turns the permanent face up at once when it costs nothing. */
+function askTurnUpPayment(
+  state: GameState,
+  seat: SeatId,
+  object: ObjectId,
+  symbols: readonly string[],
+  x: number,
+): Result {
+  if (symbols.length === 0) {
+    return takeTurnFaceUp({ ...state, pending: null }, seat, object, [], [], 0);
+  }
   const decision: Omit<PayManaDecision, 'id'> = {
     kind: 'payMana',
     seat,
@@ -50,8 +92,34 @@ export function beginTurnFaceUp(state: GameState, seat: SeatId, object: ObjectId
     totalCost: symbols,
     manaSources: payableSources(state, seat),
     purpose: 'turnFaceUp',
+    ...(x > 0 ? { turnUpX: x } : {}),
   };
   return ok(setPending(state, decision), []);
+}
+
+/**
+ * The answer to the X of a morph cost (CR 702.37e, 107.3): `cancel` gives priority back with the same options (nothing was announced or paid); a value (the engine checked it
+ * against the decision's range) asks for the payment of the cost with that X.
+ */
+export function answerTurnFaceUpX(
+  state: GameState,
+  seat: SeatId,
+  d: ChooseXDecision,
+  action: { readonly kind: 'cancel' } | { readonly kind: 'chooseX'; readonly value: number },
+): Result {
+  const open = { ...state, pending: null };
+  if (action.kind === 'cancel') {
+    return ok(
+      setPending(open, { kind: 'priority', seat, options: priorityOptions(open, seat) }),
+      [],
+    );
+  }
+  const obj = state.objects[d.source];
+  if (obj === undefined || !canTurnFaceUp(state, seat, obj)) {
+    return fail('That permanent cannot be turned face up now');
+  }
+  const listed = turnUpCostSymbols(state, obj) ?? [];
+  return askTurnUpPayment(open, seat, d.source, withX(listed, action.value), action.value);
 }
 
 /** The answer to the payment: `cancel` gives priority back with the same options (nothing was paid); a payment that does not cover the cost changes nothing. */
@@ -82,7 +150,14 @@ export function answerTurnFaceUpPayment(
     if (plan === null) return fail('You cannot pay that cost');
     paid = applyPaymentPlan(state, seat, plan, plan.lifePaid);
   }
-  return takeTurnFaceUp({ ...paid.state, pending: null }, seat, d.source, symbols, paid.events);
+  return takeTurnFaceUp(
+    { ...paid.state, pending: null },
+    seat,
+    d.source,
+    symbols,
+    paid.events,
+    d.turnUpX ?? 0,
+  );
 }
 
 /** The cost is paid: the permanent is turned face up (CR 708.8) and its controller has priority again (CR 116.1). */
@@ -92,6 +167,7 @@ function takeTurnFaceUp(
   object: ObjectId,
   cost: readonly string[],
   paidEvents: readonly GameEvent[],
+  x: number,
 ): Result {
   const obj = getObject(state, object);
   if (obj.card === null) return fail('That permanent has no card');
@@ -102,7 +178,12 @@ function takeTurnFaceUp(
   // CR 708.8: the same object, its copiable values back to the card's own; counters, damage, attachments and the effects applied to it are unchanged.
   // CR 613.7f: it gets a new timestamp; its controller has controlled it as long as before (CR 302.6).
   const [stamp, stamped] = allocateTimestamp(state);
-  let next = setObject(stamped, { ...withoutFaceDown(obj), ...restampPatch(obj, stamp) });
+  // CR 702.37e, 107.3: the X paid for the morph cost, which the permanent remembers for its "turned face up" trigger.
+  let next = setObject(stamped, {
+    ...withoutFaceDown(obj),
+    ...restampPatch(obj, stamp),
+    ...turnedUpXPatch(obj, x),
+  });
   next = { ...next, pending: null, turn: { ...next.turn, passedInSuccession: [] } };
   // CR 702.37b (Megamorph): "As this permanent is turned face up, put a +1/+1 counter on it if its megamorph cost was paid to turn it face up": paid for a permanent turned up
   // for its morph cost, never for a manifested one (CR 701.40b: its mana cost).

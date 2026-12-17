@@ -201,6 +201,8 @@ export interface Scope {
   readonly entersX?: boolean;
   /** True in the effect (and the target counts) of the triggered ability "When this permanent becomes monstrous": `monstrousX` reads the X of its monstrosity (CR 701.37c). */
   readonly monstrousX?: boolean;
+  /** True in the effect (and the target counts) of the triggered ability "When this permanent is turned face up": `turnedUpX` reads the X paid for its morph cost (CR 702.37e, 107.3). */
+  readonly turnedUpX?: boolean;
   /** True in the effect of a triggered ability whose trigger has a player (`triggerPlayer`, D-133). */
   readonly triggerPlayer?: boolean;
   /** True in the effect of a `sourceDealsDamage` trigger that is not a batch: `triggerDamagedRecipient` names the permanent or player the damage went to (CR 120.2). */
@@ -1599,6 +1601,7 @@ const READS_NO_OBJECT: ReadonlySet<string> = new Set([
   'x',
   'enteredX',
   'monstrousX',
+  'turnedUpX',
   'lifePaidAsEntered',
   'powerOf',
   'basePowerOf',
@@ -3780,6 +3783,16 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
           out,
           path,
           "'monstrousX' needs a triggered ability whose trigger is this permanent becoming monstrous",
+        );
+      }
+      break;
+    case 'turnedUpX':
+      // CR 702.37e, 107.3: only the turned face up trigger of the permanent itself reads the X of its morph cost (the face must have a morph cost with an {X}: checked with the face).
+      if (scope.turnedUpX !== true) {
+        issue(
+          out,
+          path,
+          "'turnedUpX' needs a triggered ability whose trigger is this permanent being turned face up",
         );
       }
       break;

@@ -15,7 +15,7 @@ import { controllerOf, restampPatch } from './control';
 import { faceDownBy, withoutFaceDown } from './face-down';
 import { matchesFilter, resolveObjects, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
-import { markTurnedUp, putTurnedUpCounters } from './turn-up-counters';
+import { markTurnedUp, putTurnedUpCounters, turnedUpXPatch } from './turn-up-counters';
 
 type ChooseTapInstruction = Extract<Instruction, { kind: 'chooseTap' }>;
 
@@ -146,7 +146,12 @@ function turnUp(state: GameState, ids: readonly ObjectId[]): StepOutcome {
     });
     // CR 613.7f: turned face up, it gets a new timestamp; its controller has controlled it as long as before (CR 302.6).
     const [stamp, stamped] = allocateTimestamp(next);
-    next = setObject(stamped, { ...withoutFaceDown(obj), ...restampPatch(obj, stamp) });
+    // CR 702.37e, 107.3: no cost was paid, so the X of a morph cost is 0.
+    next = setObject(stamped, {
+      ...withoutFaceDown(obj),
+      ...restampPatch(obj, stamp),
+      ...turnedUpXPatch(obj, 0),
+    });
     // CR 701.40b, 708.8 (Hooded Hydra): "As ~ is turned face up, put five +1/+1 counters on it."
     next = markTurnedUp(next, id);
     const asUp = putTurnedUpCounters(next, id, controllerOf(next, obj));

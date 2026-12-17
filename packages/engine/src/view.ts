@@ -25,7 +25,7 @@ import { copiableValues, isCopying } from './rules/copiable';
 import { derive, oracleTextOf } from './rules/derive';
 import { DUNGEONS, roomData } from './rules/dungeon-data';
 import { faceDownBy, faceDownLabel, withoutFaceDown } from './rules/face-down';
-import { turnUpSymbols } from './rules/face-down-legality';
+import { turnUpCostSymbols, turnUpSymbols } from './rules/face-down-legality';
 import { goadersOf } from './rules/goad';
 import { INHERENT_TEXT, inherentName } from './rules/inherent';
 import { keywordsOf } from './rules/keywords';
@@ -328,7 +328,7 @@ export interface ObjectView {
   readonly hiddenFace?: FaceView;
   /**
    * Only in the view of the player who controls a face-down permanent that can be turned face up (CR 701.40b): the mana symbols turning it face up costs, which are the
-   * mana cost of its card. Absent when the card is not a creature card or has no mana cost (it can never be turned face up), and for every other viewer. Whether the player can
+   * mana cost of its card, or the morph cost with its {X} as `X` (CR 702.37e). Absent when the card is not a creature card or has no mana cost (it can never be turned face up), and for every other viewer. Whether the player can
    * pay it now is the priority decision's: it lists a `turnFaceUp` option when they can.
    */
   readonly turnFaceUpCost?: readonly string[];
@@ -1001,7 +1001,14 @@ function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView 
       : (({ abilities: _abilities, spell: _spell, ...printed }) => ({ hiddenFace: printed }))(
           hiddenFront,
         )),
-    ...(turnUp === null ? {} : { turnFaceUpCost: turnUp }),
+    // CR 702.37e: a morph cost with an {X} (Bane of the Living) is shown with its {X}, which is announced as the permanent is turned face up.
+    ...(turnUp === null
+      ? {}
+      : {
+          turnFaceUpCost: (turnUpCostSymbols(state, obj) ?? turnUp).filter(
+            (symbol) => symbol !== '0',
+          ),
+        }),
     ...(upNow === null || upDerived === null
       ? {}
       : {
