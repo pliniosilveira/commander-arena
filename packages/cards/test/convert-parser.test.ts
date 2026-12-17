@@ -2207,6 +2207,7 @@ describe('unmatched abilities', () => {
       'effect.gain-keyword-all',
       'effect.gain-keyword-each',
       'effect.gain-keyword-each-of-them',
+      'effect.gain-keyword-each-of-any-number-targets',
       'effect.gain-keyword-those',
       'effect.lead-granted-ability',
       'effect.lead-grant-ability-all',
