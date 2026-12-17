@@ -69,9 +69,10 @@ describe('the card is valid', () => {
         .map((i) => i.message)
         .join('|');
     };
-    const [exile, move] = (
-      syntheticCard(PILE).faces[0]?.spell?.effect as { effects: Record<string, unknown>[] }
-    ).effects as [Record<string, unknown>, Record<string, unknown>];
+    const effect = syntheticCard(PILE).faces[0]?.spell?.effect;
+    const parts = (effect as unknown as { effects: Record<string, unknown>[] }).effects;
+    const exile = parts[0] ?? {};
+    const move = parts[1] ?? {};
     expect(messages(() => [{ ...exile, faceDown: false }, move])).toMatch(/faceDown is true/);
     expect(messages(() => [{ ...exile, atRandom: true }, move])).toMatch(/faceDown is true/);
     expect(messages(() => [exile, { ...move, faceDownAs: undefined }])).toMatch(/random is true/);
@@ -156,9 +157,7 @@ describe('the pile (CR 406.3, 701.24, 701.40a)', () => {
   test('they enter one at a time (CR 701.40e): another permanent sees each as a separate event', () => {
     const g = game([[], [BRUTE, FLIER]]);
     cast(g, 1);
-    const entering = g.events.filter(
-      (e) => e.kind === 'zoneChanged' && e.toZone === 'battlefield',
-    );
+    const entering = g.events.filter((e) => e.kind === 'zoneChanged' && e.toZone === 'battlefield');
     expect(entering).toHaveLength(2);
     for (const e of entering) expect('simultaneous' in e && e.simultaneous).toBeFalsy();
   });
@@ -242,9 +241,10 @@ describe('with three players', () => {
   test('when the caster leaves the game, a manifested card an opponent owns is exiled', () => {
     const g = game([[], [BRUTE], []], 3);
     cast(g, 1);
+    const card = g.state.objects[g.id(BRUTE)]?.card;
     expect(g.state.objects[g.id(BRUTE)]?.zone).toBe('battlefield');
     g.act(0).concede();
-    const after = Object.values(g.state.objects).filter((o) => o.card === g.state.objects[g.id(BRUTE)]?.card || o.name === BRUTE);
+    const after = Object.values(g.state.objects).filter((o) => o.card === card);
     expect(after.some((o) => o.zone === 'battlefield')).toBe(false);
     expect(after.some((o) => o.zone === 'exile')).toBe(true);
   });
