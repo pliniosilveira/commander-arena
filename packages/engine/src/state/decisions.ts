@@ -599,7 +599,9 @@ export interface ChoosePermanentDecision extends DecisionBase {
     | 'enlist'
     | 'keep'
     // CR 701.3, 608.2d (Cass, Hand of Vengeance): "attach any number of Equipment that were attached to it to that creature": `legal` are the permanents that could be attached to `subject`, `min` 0.
-    | 'attach';
+    | 'attach'
+    // CR 708.11, 707.9 (Vesuvan Shapeshifter): the creature a permanent being turned face up becomes a copy of ("As ~ enters or is turned face up, you may choose another creature"): `subject` and `source` the permanent, `min` 0, `max` 1; asked by the special action (with `turnUp`, no `cancel`: the cost is paid) and by an effect that turns it up.
+    | 'turnUpCopy';
   /**
    * For `'fight'` (D-145, CR 701.14: "Each of those tokens fights a different one of those creatures"): `seat` (the controller of the effect)
    * chooses which creature of `legal` the creature `subject` fights; exactly one (`min` = `max` = 1). For `'auraHost'` (D-149, CR 303.4f):

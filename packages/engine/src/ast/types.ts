@@ -13463,6 +13463,19 @@ export type Replacement =
         readonly noManaCost?: true;
         readonly addSubtypes?: readonly Subtype[];
       };
+      /**
+       * "As ~ enters or is turned face up, you may choose another creature on the battlefield. If you do, ..." (Vesuvan Shapeshifter, CR 708.11, 707.9): the replacement also applies while
+       * the permanent is turned face up, by the special action of its morph cost or by an effect: it becomes a copy then, as it turns (a copy of what the other creature is, as it enters
+       * would, but nothing enters: the enters abilities of the copy do not trigger, its "as ~ is turned face up" and "when ~ is turned face up" abilities do, CR 708.8, 702.37e). A face-down
+       * permanent has no abilities (CR 708.2), so the rule is read from the card, as `asTurnedFaceUp` is. `what` may carry `other` then: the creature chosen is not the permanent itself. Only
+       * `true`, with `optional`.
+       */
+      readonly orTurnedFaceUp?: true;
+      /**
+       * "..., until ~ is turned face down, it becomes a copy of that creature" (Vesuvan Shapeshifter, CR 611.2a, 708.8): the copy effect ends as the permanent is turned face down (an
+       * effect with `until` `whileFaceUp`). Only `true`, with `duration` `permanent`.
+       */
+      readonly untilTurnedFaceDown?: true;
     }
   /**
    * "If you would gain life, you gain that much life plus 1 instead." (D-149, CR 119.10, 614.1a): a replacement effect of a permanent on the
