@@ -2364,6 +2364,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'totalManaValueAtMost',
     // V.A.T.S. (CR 115.1, 601.2c, 608.2b): "any number of target creatures with equal toughness" (`TargetSpec.equalToughness`).
     'equalToughness',
+    // Secret Tunnel (CR 115.1, 601.2c, 205.3m): "two target creatures you control that share a creature type" (`TargetSpec.shareCreatureType`).
+    'shareCreatureType',
     // CR 115.1, 608.2b: "up to three target cards from their graveyard" after "target player" (`TargetSpec.ownedByTarget`).
     'ownedByTarget',
     // CR 115.1, 109.4: "another target creature that player controls" (`TargetSpec.sameControllerAs`).
@@ -4528,6 +4530,8 @@ export const SELECTOR_KINDS = [
   'totalManaValueAtMost',
   /** "Any number of target creatures with equal toughness" (CR 115.1, 601.2c, 608.2b, V.A.T.S.): the engine's `TargetSpec.equalToughness`. */
   'equalToughness',
+  /** "Two target creatures you control that share a creature type" (CR 115.1, 601.2c, 205.3m, Secret Tunnel): the engine's `TargetSpec.shareCreatureType`. */
+  'shareCreatureType',
   /** "Target player shuffles up to three target cards from their graveyard into their library" (CR 115.1, 608.2b): the engine's `TargetSpec.ownedByTarget`. */
   'ownedByTarget',
   /** "Another target creature that player controls" (CR 115.1, 109.4, Breaking of the Fellowship): the engine's `TargetSpec.sameControllerAs`. */

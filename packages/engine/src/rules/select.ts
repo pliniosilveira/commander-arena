@@ -13,6 +13,7 @@ import type {
   TargetSpec,
 } from '../ast/types';
 import type { CardType, Color, Subtype } from '../characteristics';
+import { CREATURE_TYPES } from '../data/creature-types';
 import type { CardId, ObjectId, SeatId } from '../ids';
 import type { VoteCast } from '../state/decisions';
 import {
@@ -33,7 +34,7 @@ import type {
   GameState,
   ThisWayCounts,
 } from '../state/types';
-import { chosenOf } from './chosen';
+import { chosenOf, sameCreatureType } from './chosen';
 import { lifeBelowHalfStarting } from './condition-reads';
 import { controllerOf } from './control';
 import { countersOfKind } from './counters-of-kind';
@@ -983,6 +984,23 @@ export function powerOfObject(state: GameState, id: ObjectId): number | null {
   return live === undefined ? (state.lki[id]?.power ?? null) : derive(state, live).power;
 }
 
+/** CR 205.3m: the creature types an object has now, or had when it last existed (the subtypes that are creature types). */
+export function creatureTypesOfObject(state: GameState, id: ObjectId): readonly string[] {
+  const live = state.objects[id];
+  const subtypes =
+    live === undefined
+      ? (state.lki[id]?.characteristics.subtypes ?? [])
+      : derive(state, live).subtypes;
+  return subtypes.filter((s) => CREATURE_TYPES.some((c) => sameCreatureType(c, s)));
+}
+
+/** CR 205.3m (Secret Tunnel): the lists of creature types have one type in common (a lone list shares with itself when it has any). */
+export function shareACreatureType(lists: readonly (readonly string[])[]): boolean {
+  const [first, ...rest] = lists;
+  if (first === undefined) return true;
+  return first.some((type) => rest.every((list) => list.some((t) => sameCreatureType(t, type))));
+}
+
 function toughnessOfObject(state: GameState, id: ObjectId): number | null {
   const live = state.objects[id];
   return live === undefined ? (state.lki[id]?.toughness ?? null) : derive(state, live).toughness;
@@ -1077,11 +1095,18 @@ export function legalTargets(
           t.kind === 'object' ? { ...t, toughness: toughnessOfObject(state, t.id) ?? 0 } : t,
         )
       : targets;
+  // CR 115.1, 205.3m (Secret Tunnel): the creature types each object has now, for the slot of targets that share one.
+  const withTypes =
+    spec.shareCreatureType === true
+      ? withToughness.map((t) =>
+          t.kind === 'object' ? { ...t, creatureTypes: creatureTypesOfObject(state, t.id) } : t,
+        )
+      : withToughness;
   // CR 202.3 (Rampaging Yao Guai): the mana value each object has now, for the total of the targets chosen.
   const withManaValue =
     spec.totalManaValueAtMost === undefined
-      ? withToughness
-      : withToughness.map((t) =>
+      ? withTypes
+      : withTypes.map((t) =>
           t.kind === 'object' ? { ...t, manaValue: manaValueOfObject(state, t.id) } : t,
         );
   if (spec.totalPowerAtMost === undefined) return withManaValue;
@@ -1330,6 +1355,14 @@ export function stillLegalTargets(
   // CR 608.2b, 208.1 (Reunion of the House): the total power of the targets of a slot is read again now; if it is more than the limit the whole selection is illegal.
   return legal.filter((t) => {
     const slot = specs.find((s) => s.id === t.specId);
+    // CR 608.2b, 205.3m (Secret Tunnel): "share a creature type" is read again now, with every target chosen for the slot: one that has left counts with the creature types it last
+    // had (ruling 2025-10-02); when they no longer share one, the targets still legal are all illegal.
+    if (slot?.shareCreatureType === true) {
+      const lists = chosen
+        .filter((o) => o.specId === t.specId)
+        .map((o) => (o.kind === 'object' ? creatureTypesOfObject(state, o.id) : []));
+      if (!shareACreatureType(lists)) return false;
+    }
     // CR 608.2b (V.A.T.S.): "equal toughness" is read again now; the targets still legal that no longer all have the same toughness are all illegal (a lone target always is equal).
     if (slot?.equalToughness === true) {
       const toughnesses = legal

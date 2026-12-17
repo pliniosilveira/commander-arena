@@ -3,7 +3,7 @@
  */
 import type { ChosenTarget } from '../state/chosen';
 import type { CostByTargets, TargetChoiceSpec, TargetsDecision } from '../state/decisions';
-import { sameTarget } from './select';
+import { sameTarget, shareACreatureType } from './select';
 
 /** The tag of a target that lets the spell be cast now ("as though it had flash if it targets a commander", CR 601.3b, 601.3d): it changes when the spell may be cast, not its cost. */
 export const FLASH_TAG = 'flash';
@@ -151,6 +151,14 @@ export function slotsError(
       if (total > spec.totalManaValueAtMost) {
         return `The targets must have total mana value ${spec.totalManaValueAtMost} or less`;
       }
+    }
+    // CR 115.1, 601.2c, 205.3m (Secret Tunnel): "that share a creature type": the targets chosen for the slot have a creature type in common.
+    if (spec.shareCreatureType === true) {
+      const lists = picks.map((t) => {
+        const found = spec.legal.find((l) => sameTarget(l, t));
+        return found?.kind === 'object' ? (found.creatureTypes ?? []) : [];
+      });
+      if (!shareACreatureType(lists)) return 'The targets must share a creature type';
     }
     // CR 115.1, 601.2c (V.A.T.S.): "with equal toughness": the targets chosen for the slot all have the same toughness.
     if (spec.equalToughness === true) {

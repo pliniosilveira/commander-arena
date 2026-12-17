@@ -2886,6 +2886,11 @@ export interface TargetSpec {
    */
   readonly equalToughness?: true;
   /**
+   * "Two target creatures you control that share a creature type" (Secret Tunnel, CR 115.1, 601.2c, 608.2b, 205.3m): the targets of the slot have a creature type in common. Read again
+   * as the ability resolves: a target that has left counts with the creature types it last had (ruling 2025-10-02); if they no longer share one, none of them is legal.
+   */
+  readonly shareCreatureType?: true;
+  /**
    * "Target player shuffles up to three target cards from their graveyard into their library" (CR 115.1, 608.2b): the slot's targets are cards in the graveyard of
    * the player chosen for the earlier player slot this id names (`what` is an `object` filter of `zone` `graveyard`). A target of another player's graveyard is not
    * legal; as the spell or ability resolves, the cards are legal only while they are still in that player's graveyard.

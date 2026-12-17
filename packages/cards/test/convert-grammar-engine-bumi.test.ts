@@ -375,3 +375,68 @@ describe('Full Throttle', () => {
     g.expect.life(1, 38);
   });
 });
+
+/** Passes through combat; where seat 1 declares blockers, Giant Spider can't block any of `attackers`. */
+function toDamage(
+  g: ReturnType<ReturnType<typeof scenario>['build']>,
+  attackers: readonly string[],
+): void {
+  for (let i = 0; i < 20 && g.state.turn.step !== 'postcombatMain'; i += 1) {
+    if (g.state.pending?.kind === 'declareBlockers') {
+      for (const a of attackers) g.expect.canBlock('Giant Spider', a, false);
+      g.act(1).noBlocks();
+    } else g.passAll();
+  }
+}
+
+describe('Secret Tunnel', () => {
+  const tunnel = real('Secret Tunnel');
+  const TUNNEL = tunnel.name;
+  const ELVES = 'Llanowar Elves';
+  const board = () =>
+    scenario({ seats: 3 })
+      .define(tunnel)
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(TUNNEL, BEARS, BEARS, ELVES)
+      .pool('CCCC')
+      .seat(1)
+      .library(...LIBRARY)
+      .hand(BOLT)
+      .battlefield('Mountain', 'Giant Spider')
+      .seat(2)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, priority: 0, turn: 3 })
+      .build();
+
+  test('two creatures that share a creature type can be the targets, and can not be blocked this turn (CR 115.1, 205.3m)', () => {
+    const g = board();
+    g.act(0).activate(TUNNEL, { ability: 2, targets: [`${BEARS}[0]`, `${BEARS}[1]`], pay: true });
+    g.passAll();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack([`${BEARS}[0]`, `${BEARS}[1]`], { player: 1 });
+    toDamage(g, [`${BEARS}[0]`, `${BEARS}[1]`]);
+    g.expect.life(1, 36);
+    g.expect.invariants();
+  });
+
+  test('two creatures that share no creature type are not a legal choice', () => {
+    const g = board();
+    expect(() =>
+      g.act(0).activate(TUNNEL, { ability: 2, targets: [`${BEARS}[0]`, ELVES], pay: true }),
+    ).toThrow(/share a creature type/);
+  });
+
+  test('a target that left still counts with the creature types it last had (ruling 2025-10-02)', () => {
+    const g = board();
+    g.act(0).activate(TUNNEL, { ability: 2, targets: [`${BEARS}[0]`, `${BEARS}[1]`], pay: true });
+    g.act(0).pass();
+    g.act(1).cast(BOLT, { targets: [`${BEARS}[1]`], pay: true });
+    g.passAll();
+    g.passAll();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack([BEARS], { player: 1 });
+    toDamage(g, [BEARS]);
+    g.expect.life(1, 38);
+  });
+});

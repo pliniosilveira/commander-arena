@@ -2233,6 +2233,30 @@ export function declareTargets(
         );
       }
     }
+    if (spec.shareCreatureType !== undefined) {
+      // Secret Tunnel (CR 115.1, 601.2c, 205.3m): "two target creatures you control that share a creature type": two or more objects, a fixed number or any number of them.
+      if (spec.shareCreatureType !== true) {
+        issue(out, `${p}.shareCreatureType`, 'shareCreatureType must be true when present');
+      }
+      if (what?.kind !== 'object') {
+        issue(out, `${p}.what`, 'targets that share a creature type are objects, not players');
+      }
+      if (
+        (spec.anyNumber !== true && (spec.min ?? 1) < 2) ||
+        spec.divide !== undefined ||
+        spec.countX !== undefined ||
+        spec.onePerOpponent !== undefined ||
+        spec.differentControllers !== undefined ||
+        spec.upToThatMany !== undefined ||
+        spec.equalToughness !== undefined
+      ) {
+        issue(
+          out,
+          `${p}.shareCreatureType`,
+          'a slot of targets that share a creature type takes two or more targets (or any number), and not divide, countX, onePerOpponent, differentControllers, upToThatMany or equalToughness',
+        );
+      }
+    }
     if (spec.equalToughness !== undefined) {
       // V.A.T.S. (CR 115.1, 601.2c, 608.2b): "any number of target creatures with equal toughness".
       if (spec.equalToughness !== true) {

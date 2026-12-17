@@ -160,6 +160,8 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:everyController',
   // V.A.T.S.: "any number of target creatures with equal toughness" (`TargetSpec.equalToughness`).
   'selector:equalToughness',
+  // Secret Tunnel: "two target creatures you control that share a creature type" (`TargetSpec.shareCreatureType`).
+  'selector:shareCreatureType',
   // Rampaging Yao Guai: "any number of target artifacts and/or enchantments with total mana value X or less" (`TargetSpec.totalManaValueAtMost`).
   'selector:totalManaValueAtMost',
   // Waste Management: "up to two target cards from a single graveyard" (`TargetSpec.singleGraveyard`).
@@ -1995,6 +1997,22 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
                           ? {}
                           : { alsoDifferentFrom: ctx.targets.slice(0, -1).map((t) => t.id) }),
                       };
+    }
+    // Secret Tunnel (CR 115.1, 601.2c, 205.3m): "two target creatures you control that share a creature type": a slot of two or more objects (exactly that many).
+    if (noun.shareCreatureType === true) {
+      const blocked = missingFeatures(['selector:shareCreatureType']);
+      if (blocked.length > 0) return failure(noun, blocked);
+      if (
+        spec.what.kind !== 'object' ||
+        noun.upTo ||
+        noun.count?.kind !== 'number' ||
+        noun.count.value < 2 ||
+        spec.min !== noun.count.value ||
+        spec.max !== noun.count.value
+      ) {
+        return failure(noun, []);
+      }
+      spec = { ...spec, shareCreatureType: true };
     }
     ctx.targets.push(spec);
   }

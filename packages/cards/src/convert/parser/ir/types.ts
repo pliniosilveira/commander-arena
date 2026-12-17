@@ -239,6 +239,8 @@ export interface IrNoun extends IrNode {
   readonly differentControllers?: true;
   /** "any number of target creatures with equal toughness" (V.A.T.S., CR 115.1, 601.2c): with `anyNumber` on a target, all of them have the same toughness. */
   readonly equalToughness?: true;
+  /** "Two target creatures you control that share a creature type" (Secret Tunnel, CR 115.1, 205.3m): the targets have a creature type in common (the engine's `shareCreatureType`). */
+  readonly shareCreatureType?: true;
   /** "any number of target artifacts and/or enchantments with total mana value X or less" (Rampaging Yao Guai, CR 115.1, 202.3): with `anyNumber` on a target, their mana values add up to at most this number, or X (the engine's `TargetSpec.totalManaValueAtMost`). */
   readonly totalManaValueAtMost?: number | 'x';
   /** "up to two target cards from a single graveyard" (Waste Management, CR 115.1, 404.1): every card of the slot is in the graveyard of one player. */

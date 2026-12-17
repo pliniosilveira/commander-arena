@@ -58,7 +58,8 @@ const hasRules = (s: TargetChoiceSpec): boolean =>
   s.sameGroup !== undefined ||
   s.totalPowerAtMost !== undefined ||
   s.totalManaValueAtMost !== undefined ||
-  s.equalToughness !== undefined;
+  s.equalToughness !== undefined ||
+  s.shareCreatureType !== undefined;
 
 /** What those rules read of a legal target: two targets with the same are alike for them. */
 const ruleKey = (slots: readonly TargetChoiceSpec[], key: string): string =>

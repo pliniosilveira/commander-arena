@@ -1,17 +1,8 @@
 {
   "name": "Secret Tunnel",
   "group": "holdout",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 2,
-      "text": "{4}, {T}: Two target creatures you control that share a creature type can't be blocked this turn.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "effect.connive"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "2400916c"
+  "ast": "e64f164b"
 }

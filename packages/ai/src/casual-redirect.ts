@@ -65,7 +65,8 @@ export function chooseNewTargets(view: GameView, d: TargetsDecision): Action | n
       spec.onePerGroup !== true &&
       spec.totalPowerAtMost === undefined &&
       spec.totalManaValueAtMost === undefined &&
-      spec.equalToughness !== true;
+      spec.equalToughness !== true &&
+      spec.shareCreatureType !== true;
     if (!free) {
       targets.push(...own);
       continue;

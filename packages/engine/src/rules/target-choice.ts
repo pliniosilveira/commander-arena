@@ -268,6 +268,7 @@ export function targetChoiceSpecs(
         ? {}
         : { totalManaValueAtMost: manaValueLimitOf(state, spec.totalManaValueAtMost, ctx) }),
       ...(spec.equalToughness === true ? { equalToughness: true as const } : {}),
+      ...(spec.shareCreatureType === true ? { shareCreatureType: true as const } : {}),
       ...(spec.ownedByTarget === undefined ? {} : { ownedBy: spec.ownedByTarget }),
       ...(slotMode?.differentFrom === undefined && spec.alsoDifferentFrom === undefined
         ? {}

@@ -19,6 +19,7 @@ import {
 import { evidenceCovers } from './rules/evidence-choice';
 import { enumerateParties } from './rules/party';
 import { distinctAssignments } from './rules/sacrifice-groups';
+import { shareACreatureType } from './rules/select';
 import { sharesLandType } from './rules/share-type';
 import { targetAnswerError } from './rules/target-answer';
 import { withinTotalManaValueSets } from './rules/total-mana-value-choice';
@@ -291,6 +292,11 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
                       (sum, t) => sum + (t.kind === 'object' ? (t.manaValue ?? 0) : 0),
                       0,
                     ) <= spec.totalManaValueAtMost) &&
+                  // CR 115.1, 205.3m: "that share a creature type".
+                  (spec.shareCreatureType !== true ||
+                    shareACreatureType(
+                      picks.map((t) => (t.kind === 'object' ? (t.creatureTypes ?? []) : [])),
+                    )) &&
                   // CR 115.1: "with equal toughness".
                   (spec.equalToughness !== true ||
                     picks.every(
