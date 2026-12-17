@@ -816,7 +816,8 @@ function lowerFilterAt(
     }
   }
   if (filter.enchanted !== undefined) {
-    if (inner || (filter.zone !== undefined && filter.zone !== 'battlefield')) return bad([]);
+    // CR 303.4 (Kestia, the Cultivator): "an enchanted creature or enchantment creature you control": a member of an `anyOf` is matched with the same attachments, so it may say it too.
+    if (filter.zone !== undefined && filter.zone !== 'battlefield') return bad([]);
     parts.push('selector:enchanted');
   }
   // CR 301.5: "equipped creature": an Equipment is attached, read where the filter is matched against the game with the permanent's attachments.

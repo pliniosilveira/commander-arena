@@ -59,6 +59,7 @@ import { DINOSAUR_TRIGGER_RULES } from './dinosaurs';
 import { DRAGON_TRIGGER_RULES } from './dragons';
 import { EDHREC_TRIGGER_RULES } from './edhrec';
 import { ENCHANTED_MANA_TRIGGER_RULES } from './enchanted-mana';
+import { ENCHANTED_OR_ENCHANTMENT_TRIGGER_RULES } from './enchanted-or-enchantment';
 import { ENCHANTED_PLAYER_TRIGGER_RULES } from './enchanted-player';
 import { ENERGY_GAINED_TRIGGER_RULES } from './energy-gained';
 import { ENTERS_AND_ATTACKS_TRIGGER_RULES } from './enters-and-attacks';
@@ -2221,6 +2222,7 @@ export const TRIGGER_RULES = [
   ...CONNIVES_TRIGGER_RULES,
   ...EVOLVES_TRIGGER_RULES,
   ...ENCHANTED_MANA_TRIGGER_RULES,
+  ...ENCHANTED_OR_ENCHANTMENT_TRIGGER_RULES,
   ...FORTIFIED_MANA_TRIGGER_RULES,
   // Ever-Watching Threshold: "an opponent attacks" with no creatures named.
   ...OPPONENT_ATTACKS_TRIGGER_RULES,

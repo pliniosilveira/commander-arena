@@ -82,3 +82,60 @@ test('Righteous Authority: on the turn of another player it draws nothing', () =
   g.expect.handSize(2, 0);
   g.expect.handSize(0, 0);
 });
+
+const kestia = load('Kestia, the Cultivator');
+
+/** Seat 0 attacks with `attacker` in the declare attackers step of turn 3; seat 1 and 2 are opponents. */
+function attackWith(setup: (b: ReturnType<typeof scenario>) => void, attacker: string) {
+  const b = scenario({ seats: 3 }).define(kestia).define(authority);
+  b.seat(0).library(...filler(5));
+  b.seat(1).library(...filler(5));
+  b.seat(2).library(...filler(5));
+  setup(b);
+  const g = b.at('precombatMain', { active: 0, turn: 3 }).build();
+  g.advanceTo('declareAttackers');
+  g.act(0).attack(attacker, { player: 1 });
+  g.passAll();
+  return g;
+}
+
+test('Kestia: an enchantment creature you control that attacks draws a card (Kestia is one)', () => {
+  const g = attackWith((b) => {
+    b.seat(0).battlefield(kestia.name);
+  }, kestia.name);
+  g.expect.handSize(0, 1);
+});
+
+test('Kestia: an enchanted creature you control that attacks draws a card, a plain one does not', () => {
+  // Kestia stays home: she is the one with the ability.
+  const enchanted = attackWith((b) => {
+    b.seat(0)
+      .battlefield(kestia.name, 'Grizzly Bears')
+      .battlefield(authority.name, { attachedTo: 'Grizzly Bears' });
+  }, 'Grizzly Bears');
+  enchanted.expect.handSize(0, 1);
+  const plain = attackWith((b) => {
+    b.seat(0).battlefield(kestia.name, 'Grizzly Bears');
+  }, 'Grizzly Bears');
+  plain.expect.handSize(0, 0);
+});
+
+test('Kestia: an enchanted enchantment creature draws only one card for its attack', () => {
+  const g = attackWith((b) => {
+    b.seat(0).battlefield(kestia.name).battlefield(authority.name, { attachedTo: kestia.name });
+  }, kestia.name);
+  g.expect.handSize(0, 1);
+});
+
+test("Kestia: it is about creatures you control: an opponent's enchanted creature draws nothing for you", () => {
+  const b = scenario({ seats: 3 }).define(kestia).define(authority);
+  b.seat(0).battlefield(kestia.name).library(...filler(5));
+  b.seat(1).battlefield('Grizzly Bears').battlefield(authority.name, { attachedTo: 'Grizzly Bears' }).library(...filler(5));
+  b.seat(2).library(...filler(5));
+  const g = b.at('precombatMain', { active: 1, turn: 2 }).build();
+  g.advanceTo('declareAttackers');
+  g.act(1).attack('Grizzly Bears', { player: 2 });
+  g.passAll();
+  g.expect.handSize(0, 0);
+  g.expect.handSize(1, 0);
+});
