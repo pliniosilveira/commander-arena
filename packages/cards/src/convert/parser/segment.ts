@@ -1883,6 +1883,8 @@ const PLAYER_EXILES_UNTIL_CAST =
 const PUT_REVEALED_NOT_CAST_BOTTOM =
   /^put all revealed cards not cast this way on the bottom of your library in a random order\.$/i;
 const MAY_CAST_THAT_CARD_FREE = /^you may cast that card without paying its mana cost\.$/i;
+/** Genesis Storm (CR 701.20, 401.4): the second sentence of `effect.reveal-until-may-put-rest-bottom`; the third is `THEN_PUT_REST_BOTTOM_RANDOM`. */
+const MAY_PUT_THAT_CARD_ONTO_BATTLEFIELD = /^you may put that card onto the battlefield\.$/i;
 /**
  * "Exile it, then exile cards from the top of your library until you exile a nonland card. ~ deals damage to each opponent equal to the difference between that spell's mana value and
  * that nonland card's mana value. You may cast that card without paying its mana cost." (Lady Loki, CR 601.2i, 701.13, 202.3, 608.2g, 118.9): "that card" and "that nonland card" are the card the
@@ -3030,6 +3032,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, REVEAL_UNTIL) &&
       said(b, MAY_CAST_THAT_CARD_FREE) &&
       said(c, PUT_REVEALED_NOT_CAST_BOTTOM)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, REVEAL_UNTIL) &&
+      said(b, MAY_PUT_THAT_CARD_ONTO_BATTLEFIELD) &&
+      said(c, THEN_PUT_REST_BOTTOM_RANDOM)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;
