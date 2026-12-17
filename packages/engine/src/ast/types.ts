@@ -2752,7 +2752,15 @@ export interface TargetSpec {
      * "Any target" (CR 115.4), or "any target that isn't a Dinosaur" (Wrathful Raptors, CR 115.1, 205.3): with `excluding`, a creature, planeswalker or battle that the filter matches
      * is not a legal target (the filter has no zone, controller or owner; a player is never excluded: no player is a Dinosaur).
      */
-    | { readonly kind: 'anyTarget'; readonly excluding?: ObjectFilter }
+    | {
+        readonly kind: 'anyTarget';
+        readonly excluding?: ObjectFilter;
+        /**
+         * "Any other target" as the first target of an ability of a permanent (Red Hulk, CR 115.1, 109.1): the permanent with the ability is not a legal target (as `ObjectFilter.other`);
+         * a player is always one.
+         */
+        readonly other?: true;
+      }
     /**
      * "Target player or planeswalker", "target opponent or planeswalker" (CR 115.1, 120.2, D-200): a player (`player`: any player, or an
      * opponent) or a permanent the filter matches. The filter names planeswalkers, battles or both and nothing else ("target player
@@ -3203,6 +3211,12 @@ export type Cost =
        * hand). Only in a cost of an activated ability.
        */
       readonly named?: true;
+      /**
+       * "Discard a legendary card with the same name as a legendary permanent you control" (Key to the Side-Door; CR 201.2, 701.9, 602.2b): the card discarded has the name of a permanent
+       * the payer controls that this filter matches (no zone or controller: the battlefield and the payer are implied), read as the cost is paid. Only in a cost of an activated ability,
+       * with a count of 1, beside `filter` and without `named`, `hand`, `countX` or `manaValueOfTarget`.
+       */
+      readonly sameNameAsControlled?: ObjectFilter;
       /**
        * "Discard a card with mana value X: Counter target spell with mana value X" (Kozilek, the Great Distortion; CR 202.3, 602.2b, 701.9, 118.8): the card discarded has the mana value of the
        * spell the first target slot of the ability chose (the targets are chosen before the costs are paid), so the target determines X. Only in a cost of an activated ability whose first
@@ -5904,6 +5918,12 @@ export type Effect =
        * spell remembers it: `StackInfo.uncounterable`); the cast that matches uses the effect up.
        */
       readonly uncounterable?: true;
+      /**
+       * "The next red or green creature spell you cast this turn can be cast without paying its mana cost" (World War Hulk, CR 118.9, 601.2b, 611.2a): the spell `spells` describes may be
+       * cast from the hand or the command zone for the alternative cost `free` (an {X} is 0, CR 107.3b; additional costs are still paid); the cast that matches uses the effect up, whether
+       * or not it was cast that way.
+       */
+      readonly free?: true;
     }
   /**
    * "Until your next turn, instant, sorcery, and planeswalker spells that player casts cost {2} less to cast." (CR 601.2f, 118.7a, 611.2a, 500.1; Will Kenrith): each player `player` names

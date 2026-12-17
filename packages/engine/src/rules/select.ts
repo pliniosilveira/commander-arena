@@ -1187,6 +1187,8 @@ function legalTargetsOf(state: GameState, spec: TargetSpec, ctx: SelectContext):
           types.includes('planeswalker') ||
           types.includes('battle')) &&
         canBeTargetedBy(state, obj, ctx.controller, ctx.source) &&
+        // CR 115.1, 109.1 (Red Hulk): "any other target" is not the permanent with the ability.
+        !(spec.what.other === true && ctx.source !== null && obj.id === ctx.source) &&
         // CR 115.1 (Wrathful Raptors): "any target that isn't a Dinosaur".
         (spec.what.excluding === undefined ||
           !matchesFilter(state, obj, { ...spec.what.excluding, zone: 'battlefield' }, ctx))

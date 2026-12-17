@@ -484,7 +484,8 @@ export function checkDragonsEffect(
         e.grants === undefined &&
         e.affinity === undefined &&
         e.flash !== true &&
-        e.uncounterable !== true
+        e.uncounterable !== true &&
+        e.free !== true
       ) {
         issue(
           out,

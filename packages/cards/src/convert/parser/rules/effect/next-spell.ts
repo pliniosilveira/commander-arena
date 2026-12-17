@@ -1,4 +1,13 @@
-import { choice, fail, literal, map, optional, pattern, sequence } from '../../combinators';
+import {
+  choice,
+  fail,
+  literal,
+  map,
+  optional,
+  pattern,
+  satisfy,
+  sequence,
+} from '../../combinators';
 import type {
   IrAmount,
   IrArg,
@@ -663,6 +672,77 @@ export const EFFECT_NEXT_SPELL_FLASH = defineRule<Clauses>({
   },
 });
 
+const FREE_RULE = 'effect.next-spell-free';
+
+/**
+ * `effect.next-spell-free`: "The next red or green creature spell you cast this turn can be cast without paying its mana cost." (World War Hulk, CR 118.9, 601.2b, 611.2a). The engine's
+ * `nextSpellModifier` with `free`: until end of turn, the next spell of the kind its controller casts may be cast for no mana cost, once. Not read: another player's spells, "this turn"
+ * left out, a cost other than the mana cost.
+ */
+export const EFFECT_NEXT_SPELL_FREE = defineRule<Clauses>({
+  id: FREE_RULE,
+  family: 'effect',
+  leading: ['the'],
+  cites: ['CR 118.9 (Costs)', 'CR 601.2b (Casting Spells)', 'CR 611.2a (Continuous Effects)'],
+  examples: [
+    'the next red or green creature spell you cast this turn can be cast without paying its mana cost',
+    'The next creature spell you cast this turn can be cast without paying its mana cost',
+  ],
+  rejects: [
+    'the next red or green creature spell you cast can be cast without paying its mana cost',
+    'the next creature spell an opponent casts this turn can be cast without paying its mana cost',
+    'the next creature spell you cast this turn can be cast without paying its mana costs',
+    'the next creature spell you cast this turn can be cast without paying its mana cost and draw a card',
+  ],
+  parse: (ctx, pos) => {
+    if (!/^the next /iu.test(ctx.text.slice(pos, pos + 9))) return fail(ctx, pos);
+    // CR 105.2 (World War Hulk): "red or green creature spell" is a creature spell that is red or green (one color or the other, and a creature either way), not a red spell or a
+    // green creature spell, so the two colors are read here and the rest of the phrase is the kind of spell.
+    const colorPair = optional(
+      pattern(/(white|blue|black|red|green) or (white|blue|black|red|green) /iu),
+      null,
+    );
+    const r = spanned(
+      sequence(
+        literal('the next '),
+        map(
+          spanned(
+            satisfy(
+              sequence(colorPair, map(spellPhrase(), withoutZone)),
+              ([pair, kind]) => pair === null || kind.anyOf === undefined,
+            ),
+          ),
+          ({ value, span }) => {
+            const [pair, kind] = value;
+            const filter =
+              pair === null
+                ? kind
+                : {
+                    ...kind,
+                    anyOf: [
+                      { colors: [(pair[1] ?? '').toLowerCase()], raw: pair[1] ?? '' },
+                      { colors: [(pair[2] ?? '').toLowerCase()], raw: pair[2] ?? '' },
+                    ],
+                  };
+            return makeNoun(FREE_RULE, span, 'a', filter);
+          },
+        ),
+        pattern(/ you cast this turn can be cast without paying its mana cost(?![\p{L}\p{N}'’])/iu),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const { span } = r.value;
+    const flag: IrFlag = { kind: 'flag', value: true, span, rule: FREE_RULE };
+    return {
+      ok: true,
+      value: [
+        makeClause(FREE_RULE, 'nextSpellModifier', { spells: r.value.value[1], free: flag }, span),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const NEXT_SPELL_EFFECT_RULES = [
   EFFECT_NEXT_SPELL_MODIFIER,
   EFFECT_NEXT_SPELL_CANT_BE_COUNTERED,
@@ -673,4 +753,5 @@ export const NEXT_SPELL_EFFECT_RULES = [
   EFFECT_NEXT_SPELL_PAY_LIFE,
   EFFECT_SPELL_ENTERS_WITH_COUNTERS,
   EFFECT_SELF_ENTERS_WITH_COUNTERS_FOR_EACH,
+  EFFECT_NEXT_SPELL_FREE,
 ];

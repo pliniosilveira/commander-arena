@@ -458,7 +458,7 @@ describe('Hercules, Olympian Hero', () => {
         trigger: { kind: 'dealtDamage', what: { kind: 'this' }, firstTimeEachTurn: true },
         effect: {
           kind: 'addCounters',
-          objects: { kind: 'triggerSubject' },
+          objects: { kind: 'this' },
           counter: '+1/+1',
           count: { kind: 'triggerDamage' },
         },

@@ -1414,6 +1414,7 @@ describe('unmatched abilities', () => {
       'effect.next-spell-pay-life',
       'effect.spell-enters-with-counters',
       'effect.self-enters-with-counters-for-each',
+      'effect.next-spell-free',
       'effect.defender-gets-rad-whenever-they-cast',
       'effect.lead-targets-have-base-pt-lose-abilities',
       'effect.lead-spells-cost-less',

@@ -1749,6 +1749,9 @@ export function declareTargets(
         }
         break;
       case 'anyTarget':
+        if (what.other !== undefined && what.other !== true) {
+          issue(out, `${p}.what.other`, 'other must be true when present');
+        }
         // Wrathful Raptors (CR 115.1): "any target that isn't a Dinosaur": a filter of permanents with no zone, controller or owner.
         if (what.excluding !== undefined) {
           checkFilter(what.excluding, `${p}.what.excluding`, out);
@@ -5997,6 +6000,25 @@ export function checkCost(
       }
       if (!isCount(cost.count) || cost.count < 1) {
         issue(out, `${path}.count`, 'discard count must be a positive integer');
+      }
+      // Key to the Side-Door (CR 201.2): "with the same name as a legendary permanent you control": one card, a permanent of the payer's that the filter matches.
+      if (cost.sameNameAsControlled !== undefined) {
+        checkFilter(cost.sameNameAsControlled, `${path}.sameNameAsControlled`, out);
+        if (
+          cost.count !== 1 ||
+          cost.named !== undefined ||
+          cost.manaValueOfTarget !== undefined ||
+          filterSome(
+            cost.sameNameAsControlled,
+            (f) => f.zone !== undefined || f.controller !== undefined,
+          )
+        ) {
+          issue(
+            out,
+            `${path}.sameNameAsControlled`,
+            'the same name as a permanent you control: one card, no name or mana value of a target, and a filter with no zone or controller',
+          );
+        }
       }
       // D-207: "Discard a legendary card", "Discard another card named ~".
       if (cost.filter !== undefined) {

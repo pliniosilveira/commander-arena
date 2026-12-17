@@ -10,6 +10,7 @@ import type { NewDecision } from '../state/decisions';
 import type { GameEvent } from '../state/events';
 import type { GameState } from '../state/types';
 import { statOf } from './amounts';
+import { controllerOf } from './control';
 import { nameOf } from './damage-order-text';
 import { discardOne } from './madness';
 import { matchesFilter } from './select';
@@ -28,7 +29,10 @@ export function discardCandidates(
   state: GameState,
   seat: SeatId,
   source: ObjectId,
-  spec: Pick<Extract<Cost, { kind: 'discard' }>, 'filter' | 'named' | 'manaValueOfTarget'> | null,
+  spec: Pick<
+    Extract<Cost, { kind: 'discard' }>,
+    'filter' | 'named' | 'manaValueOfTarget' | 'sameNameAsControlled'
+  > | null,
   // Kozilek, the Great Distortion (CR 202.3, 602.2b): the mana value of the spell the first target slot chose, for `manaValueOfTarget`. Absent while no target is chosen (the question
   // "may this be activated at all?"): every card is then a candidate, and the targets offered are those a card of the hand matches (`discardMatchedTargets`).
   targetManaValue?: number,
@@ -37,12 +41,38 @@ export function discardCandidates(
   if (spec?.manaValueOfTarget === true && targetManaValue !== undefined) {
     return hand.filter((id) => statOf(state, id, 'manaValue') === targetManaValue);
   }
-  if (spec === null || (spec.filter === undefined && spec.named !== true)) return [...hand];
+  if (
+    spec === null ||
+    (spec.filter === undefined && spec.named !== true && spec.sameNameAsControlled === undefined)
+  ) {
+    return [...hand];
+  }
   const name = nameOf(state, source);
+  // Key to the Side-Door (CR 201.2): the names of the permanents the payer controls that the filter matches ("a legendary permanent you control").
+  const sameAs = spec.sameNameAsControlled;
+  const names =
+    sameAs === undefined
+      ? null
+      : new Set(
+          state.battlefield.flatMap((id) => {
+            const permanent = state.objects[id];
+            return permanent !== undefined &&
+              controllerOf(state, permanent) === seat &&
+              matchesFilter(
+                state,
+                permanent,
+                { ...sameAs, zone: 'battlefield' },
+                { controller: seat, source },
+              )
+              ? [nameOf(state, id)]
+              : [];
+          }),
+        );
   return hand.filter((id) => {
     const card = state.objects[id];
     if (card === undefined || id === source) return false;
     if (spec.named === true && nameOf(state, id) !== name) return false;
+    if (names !== null && !names.has(nameOf(state, id))) return false;
     return (
       spec.filter === undefined ||
       matchesFilter(state, card, { ...spec.filter, zone: 'hand' }, { controller: seat, source })

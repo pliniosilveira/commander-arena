@@ -63,7 +63,7 @@ import { hasGrantedRetrace, staticEscapeOf } from './mana-cost-keyword-grant';
 import { mayCastHandFree } from './may-effects';
 import { isCommanderCardId, isCommanderObject } from './melded';
 import { legalModeSets, modalOfSpellText } from './modes';
-import { nextSpellFlash } from './next-spell';
+import { nextSpellFlash, nextSpellFree } from './next-spell';
 import { mayPayLifeForMana } from './next-spell-life';
 import { offeringCandidates, offeringOf, offeringRequired } from './offering';
 import {
@@ -910,6 +910,14 @@ export function alternativeCostAllowed(
   if (kind === 'free' && mayCastPlotted(state, seat, obj)) return true;
   // CR 118.9, 611.2a (`mayCastHandFree`, Yusri): "You may cast spells from your hand this turn without paying their mana costs".
   if (kind === 'free' && obj.zone === 'hand' && mayCastHandFree(state, seat)) return true;
+  // CR 118.9, 611.2a (World War Hulk): "The next red or green creature spell you cast this turn can be cast without paying its mana cost", from the hand or the command zone.
+  if (
+    kind === 'free' &&
+    (obj.zone === 'hand' || obj.zone === 'command') &&
+    nextSpellFree(state, seat, castAs(obj, seat, face, 'free'))
+  ) {
+    return true;
+  }
   // CR 702.146a (Disturb): the disturb cost is printed on the front face, and the face that is cast is the back face.
   const alt = definitionOf(state, obj.card).faces[
     kind === 'disturb' ? 0 : face

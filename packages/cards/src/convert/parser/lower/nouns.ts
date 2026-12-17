@@ -1402,6 +1402,8 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         id,
         what: {
           kind: 'anyTarget',
+          // Red Hulk (CR 115.1, 109.1): "any other target" as the first target of an ability of a permanent: not that permanent.
+          ...(noun.other === true ? { other: true as const } : {}),
           // Wrathful Raptors (CR 115.1): "any target that isn't a Dinosaur".
           ...(noun.filter.notSubtypes === undefined
             ? {}

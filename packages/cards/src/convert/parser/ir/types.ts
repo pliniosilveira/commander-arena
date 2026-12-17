@@ -1814,6 +1814,8 @@ export type IrCost = IrNode &
         readonly amount: IrAmount;
         readonly filter?: IrFilter;
         readonly named?: true;
+        // Key to the Side-Door (CR 201.2): "with the same name as a legendary permanent you control": the engine's `sameNameAsControlled` of legendary permanents.
+        readonly sameNameAsControlledLegendary?: true;
         // Kozilek, the Great Distortion (CR 202.3, 602.2b): "Discard a card with mana value X": the mana value of the spell the first target of the ability chose (the engine's `manaValueOfTarget`).
         readonly manaValueOfTarget?: true;
       }
@@ -2026,6 +2028,8 @@ export interface IrZoneSpec extends IrNode {
   readonly beneath?: IrAmount;
   /** "on the bottom of their owners' libraries" (CR 401.4): a group of permanents goes to several libraries, and each owner arranges the cards that reach theirs. */
   readonly owners?: true;
+  /** "Put up to four target cards from your graveyard on the bottom of your library in any order" (Bow of Nylea, CR 401.4): the owner arranges the cards that reach the bottom. */
+  readonly anyOrder?: true;
   /** How many of the cards a search found go here: "put one onto ... and the other into ...". */
   readonly count?: number;
 }
