@@ -2117,6 +2117,26 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
         },
       });
     }
+    // Ravenous Slime (CR 614.1a, 608.2h, 122.1): "instead exile it and put a number of +1/+1 counters equal to that creature's power on ~".
+    const powerCounters = event.args.powerCounters;
+    if (powerCounters !== undefined) {
+      if (
+        powerCounters.kind !== 'counterSpec' ||
+        token !== undefined ||
+        event.args.life !== undefined ||
+        event.args.counter !== undefined
+      ) {
+        return failure(ability);
+      }
+      const growsBlocked = gate(ability, ['ability:wouldDieCounters']);
+      if (growsBlocked !== null) return growsBlocked;
+      return built({
+        kind: 'wouldDie',
+        what: filter,
+        instead: 'exile',
+        alsoPowerCounters: powerCounters.name,
+      });
+    }
     // Rayami, First of the Fallen (CR 614.1a, 122.1): "exile that card with a blood counter on it instead".
     const counter = event.args.counter;
     if (counter !== undefined) {

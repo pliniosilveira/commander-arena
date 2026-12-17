@@ -2564,6 +2564,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.self-put-into-graveyard': whenever,
   'trigger.put-with-self-dies': whenever,
   'trigger.cards-exiled-library-graveyard': whenever,
+  'trigger.commander-put-into-command-zone': whenever,
+  'static.your-commander-costs-less-per-cast': asIs,
   'trigger.exiled-hand-or-by-you': whenever,
   'trigger.cast-nth': whenever,
   // CR 603.2: a spell cast in a named turn, and two events of one sentence.

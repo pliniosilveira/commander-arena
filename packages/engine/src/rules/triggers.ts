@@ -869,6 +869,11 @@ function occurrences(
         event.card !== null
         ? [{ subject: null, seat: state.cards[event.card]?.owner ?? null }]
         : [];
+    case 'commanderToCommandZone':
+      // CR 903.9, 400.7 (Myth Unbound): a commander card put into the command zone from another zone; the seat is its owner, who must be the controller of the ability.
+      return event.kind === 'commanderMovedToCommandZone'
+        ? [{ subject: null, seat: state.cards[event.card]?.owner ?? null }]
+        : [];
     case 'exiledBatch': {
       // CR 603.2c, 400.7, 406.1 (Hero of Bretagard, Ranar the Ever-Watchful): a card put into exile from its owner's hand, and a permanent a spell or ability exiled from the battlefield (the seat
       // is the controller of that spell or ability). Every one is an occurrence; `findTriggers` keeps the first and counts them all.
@@ -1486,6 +1491,7 @@ function matches(
       );
     }
     case 'exiledFromLibraryOrGraveyard':
+    case 'commanderToCommandZone':
     case 'exiledBatch':
       return occ.seat === candidate.controller;
     case 'gainsControlOfThis':
@@ -2237,6 +2243,7 @@ function isRelevant(event: GameEvent): boolean {
     case 'doorUnlocked': // CR 709.5h
     case 'controlChanged': // CR 613.1b (Risky Move): "when you gain control of this from another player"
     case 'exploited': // CR 702.110b
+    case 'commanderMovedToCommandZone': // CR 903.9 (Myth Unbound): "whenever your commander is put into the command zone from anywhere"
     case 'turnedFaceUp': // CR 701.40b, 708.8
     case 'ringTempted':
     case 'dungeonCompleted': // CR 309.7, 701.49c

@@ -1425,6 +1425,12 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       if (missing.length > 0) return failure(t, missing);
       return ok({ kind: 'exiledFromLibraryOrGraveyard', who: 'you' });
     }
+    case 'commanderToCommandZone': {
+      // "Whenever your commander is put into the command zone from anywhere" (Myth Unbound, CR 903.9): the commanders of the controller.
+      const missing = missingFeatures([`trigger:${t.event}`]);
+      if (missing.length > 0) return failure(t, missing);
+      return ok({ kind: 'commanderToCommandZone', who: 'you' });
+    }
     case 'exiledBatch': {
       // "one or more cards are put into exile from your hand or a spell or ability you control exiles one or more permanents from the battlefield" (Hero of Bretagard, CR 603.2c).
       const missing = missingFeatures([`trigger:${t.event}`]);
@@ -3529,6 +3535,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:entersBatch',
   'trigger:leftGraveyard',
   'trigger:exiledFromLibraryOrGraveyard',
+  'trigger:commanderToCommandZone',
   'trigger:exiledBatch',
   'trigger:putIntoGraveyard',
   'trigger:castNth',

@@ -321,6 +321,8 @@ function reductionFor(
       controller: controllerOf(state, source.object),
       source: source.object.id,
       ...base,
+      // CR 903.8, 601.2f (Myth Unbound): "for each time it's been cast from the command zone": the spell the reduction applies to.
+      castSpellCard: spell.card,
       // D-235: "spells you cast from anywhere other than your hand": the zone the card is cast from, before it has moved.
       ...(castFrom === undefined ? {} : { castFrom }),
       // D-424: "Aura spells you cast that target enchanted creature cost {3} less": before the targets are chosen the most favourable one is assumed.
