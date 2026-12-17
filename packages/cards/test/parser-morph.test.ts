@@ -103,3 +103,57 @@ describe('a morph cost with an {X} (CR 702.37e)', () => {
     }
   });
 });
+
+// Gift of Doom (CR 702.37a, 702.37e, 118.3, 701.21a, 303.4f): "Morph—Sacrifice another creature." is a morph cost that is the sacrifice of one other creature, and "As this Aura is
+// turned face up, you may attach it to a creature." is the engine's `asTurnedFaceUpAttach`. The engine runs the same ASTs in packages/engine/test/scenario-xx-morph-sacrifice.test.ts
+// (SYNTHETIC cards).
+describe('a morph cost that sacrifices another creature (CR 702.37e, 118.3)', () => {
+  const GIFT = fixture('SYNTHETIC Morph Gift');
+  const reminder =
+    '(You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)';
+  const text = [
+    'Enchant creature',
+    'Enchanted creature has deathtouch and indestructible.',
+    `Morph—Sacrifice another creature. ${reminder}`,
+    'As this Aura is turned face up, you may attach it to a creature.',
+  ].join('\n');
+
+  test('the Aura reads as the SYNTHETIC fixture the engine tests run', () => {
+    const parsed = readAll(text, 'enchantment', ['Aura']);
+    expect(parsed.alternativeCosts).toEqual(GIFT.alternativeCosts);
+    expect(parsed.abilities).toEqual(GIFT.abilities);
+    expect(parsed.alternativeCosts).toEqual([
+      {
+        kind: 'morph',
+        cost: [{ kind: 'mana', symbols: ['0'] }],
+        turnUpSacrifice: { types: ['creature'], other: true },
+      },
+    ]);
+  });
+
+  test('a morph cost that sacrifices anything but one other permanent, or has mana besides, is not read', () => {
+    for (const line of [
+      'Morph—Sacrifice a creature.',
+      'Morph—Sacrifice two other creatures.',
+      'Morph—Sacrifice another creature and a land.',
+      'Morph—{1}, Sacrifice another creature.',
+      'Megamorph—Sacrifice another creature.',
+      'Morph—Sacrifice another creature',
+    ]) {
+      expect(read(line, 'creature').alternativeCosts, line).toEqual([]);
+    }
+  });
+
+  test('the attach is read only as "you may attach it to a creature" on a card that has it', () => {
+    expect(
+      read('As ~ is turned face up, you may attach it to a creature.', 'enchantment').abilities,
+    ).toHaveLength(1);
+    for (const line of [
+      'As ~ is turned face up, attach it to a creature.',
+      'As ~ is turned face up, you may attach it to a land.',
+      'As ~ is turned face up, you may attach it to target creature.',
+    ]) {
+      expect(read(line, 'enchantment').abilities, line).toEqual([]);
+    }
+  });
+});

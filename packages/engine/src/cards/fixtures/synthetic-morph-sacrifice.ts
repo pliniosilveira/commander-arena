@@ -13,7 +13,7 @@ import type { Ability } from '../../ast/types';
 import type { CardDefinition } from '../definition';
 import { singleFace } from './helpers';
 
-const ATTACHED = { kind: 'attached' } as const;
+const ATTACHED = { kind: 'attached', types: ['creature'] } as const;
 const CREATURE = { types: ['creature'] } as const;
 const grant = (kind: 'deathtouch' | 'indestructible'): Ability => ({
   kind: 'static',
