@@ -2061,6 +2061,22 @@ export function objectRefOf(
   ) {
     return failure(noun, []);
   }
+  // CR 510.2, 603.2 (Phage the Untouchable, Ohran Viper): "that creature" of "Whenever ~ deals combat damage to a creature, ..." is the creature the damage was dealt to (the engine's
+  // `triggerDamagedObject`), never the source the binding pass would find before it. Only where the caller reads the object of the trigger; refused anywhere else.
+  if (
+    ctx.combatDamageToCreatureTrigger &&
+    (noun.det === 'anaphor' || noun.det === 'triggerSubject') &&
+    /^that creature$/iu.test(noun.filter.raw.trim())
+  ) {
+    if (options.triggerSubject !== true) return failure(noun, []);
+    return (
+      gate(noun, ['selector:triggerDamagedObject']) ?? {
+        ok: true,
+        value: { kind: 'triggerDamagedObject' },
+        rule: noun.rule,
+      }
+    );
+  }
   if (options.thisCard === true && ctx.itIsCard && noun.det === 'triggerSubject') {
     return (
       gate(noun, ['selector:thisCard']) ?? {

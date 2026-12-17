@@ -1,0 +1,80 @@
+Commander
+1x Ezuri, Claw of Progress
+
+Mainboard
+11x Island
+14x Forest
+1x Arachnogenesis
+1x Arbor Colossus
+1x Bane of Progress
+1x Beastmaster Ascension
+1x Bident of Thassa
+1x Biomantic Mastery
+1x Broodbirth Viper
+1x Caller of the Claw
+1x Caller of the Pack
+1x Chameleon Colossus
+1x Cobra Trap
+1x Coiling Oracle
+1x Cold-Eyed Selkie
+1x Command Beacon
+1x Command Tower
+1x Day of the Dragons
+1x Desert Twister
+1x Elvish Visionary
+1x Eternal Witness
+1x Evolving Wilds
+1x Experiment One
+1x Ezuri's Predation
+1x Forgotten Ancient
+1x Great Oak Guardian
+1x High Market
+1x Illusory Ambusher
+1x Kaseto, Orochi Archmage
+1x Kodama's Reach
+1x Krosan Grip
+1x Llanowar Reborn
+1x Loaming Shaman
+1x Lorescale Coatl
+1x Mirror Match
+1x Mosswort Bridge
+1x Mulldrifter
+1x Mystic Snake
+1x Ninja of the Deep Hours
+1x Noble Quarry
+1x Novijen, Heart of Progress
+1x Ohran Viper
+1x Oran-Rief, the Vastwood
+1x Orochi Hatchery
+1x Overrun
+1x Patagia Viper
+1x Plaxmanta
+1x Prime Speaker Zegana
+1x Rampant Growth
+1x Rapid Hybridization
+1x Reliquary Tower
+1x Sakura-Tribe Elder
+1x Scytheclaw
+1x Simic Growth Chamber
+1x Simic Guildgate
+1x Simic Keyrune
+1x Simic Signet
+1x Skullwinder
+1x Snakeform
+1x Sol Ring
+1x Solemn Simulacrum
+1x Stingerfling Spider
+1x Swiftfoot Boots
+1x Sword of Vengeance
+1x Synthetic Destiny
+1x Terramorphic Expanse
+1x Thelonite Hermit
+1x Thornwood Falls
+1x Thought Vessel
+1x Trygon Predator
+1x Verdant Confluence
+1x Viridian Shaman
+1x Vivid Creek
+1x Vivid Grove
+1x Wistful Selkie
+1x Zoetic Cavern

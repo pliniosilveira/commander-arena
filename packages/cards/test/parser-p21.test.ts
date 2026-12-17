@@ -322,9 +322,23 @@ describe('effect.regenerate: "Regenerate ..." (CR 701.19a)', () => {
     });
   });
 
+  test('"it" after a cost that names ~ is the permanent (Experiment One, CR 701.19a, 109.1)', () => {
+    expect(abilities('Remove two +1/+1 counters from ~: Regenerate it.')).toEqual([
+      {
+        kind: 'activated',
+        cost: [{ kind: 'removeCounters', counter: '+1/+1', count: 2 }],
+        effect: regenerate(THIS),
+      },
+    ]);
+  });
+
+  test('"Regenerate it." with nothing to refer to is not run (CR 109.1)', () => {
+    expect(dropped('Regenerate it.', 'instant')).toMatchObject({ reason: 'unboundReference' });
+  });
+
   test.each([
     'Regenerate',
-    'Regenerate it.',
+    'Regenerate its.',
     'Regenerate target creature until end of turn.',
     'Regenerate target creature this turn.',
     'Regenerate target spell.',

@@ -64,6 +64,7 @@ function possessive(ref: ObjectRef, ctx: AmountContext): string {
     case 'boundObjects':
     case 'thisCard':
     case 'triggerCard':
+    case 'triggerDamagedObject':
       return 'its';
     case 'triggerSources':
     case 'triggerAttackers':
@@ -131,6 +132,8 @@ function objectPronoun(ref: ObjectRef, ctx: AmountContext): string {
     case 'thisCard':
     case 'triggerCard':
       return 'it';
+    case 'triggerDamagedObject':
+      return 'that creature';
     case 'triggerSources':
     case 'triggerAttackers':
     case 'removedFromCombat':
@@ -438,6 +441,10 @@ export function amountPhrase(amount: Amount, ctx: AmountContext = {}): string {
       if (current === null) return UNKNOWN_AMOUNT;
       const things = current.replace(/ on the battlefield$/, '');
       const yours = amount.controller === 'you' ? ' under your control' : '';
+      if (amount.kind === 'diedThisTurn' && amount.intoYourGraveyard === true) {
+        // CR 400.3 (Caller of the Claw): the permanents the controller owned, whoever controlled them.
+        return `the number of ${things} put into your graveyard from the battlefield this turn`;
+      }
       if (amount.kind === 'diedThisTurn' && amount.leftBattlefield === true) {
         return `the number of ${things} that left the battlefield${yours} this turn`;
       }

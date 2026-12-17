@@ -186,6 +186,7 @@ The ready-made decks work without any setup:
 | Faceless Menace | A Commander precon led by Kadena, Slinking Sorcerer. |
 | Adaptive Enchantment | A Commander precon led by Estrid, the Masked. |
 | Breed Lethality | A Commander precon led by Atraxa, Praetors' Voice. |
+| Swell the Host | A Commander precon led by Ezuri, Claw of Progress. |
 
 ## Playing with your own deck
 

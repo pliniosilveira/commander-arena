@@ -733,6 +733,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.kicked': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   // Stage P23: "unless it escaped" ends the sacrifice of a permanent in its own enters trigger.
   'condition.unless-escaped': permanent((e) => `When ~ enters, sacrifice it ${e}.`),
+  'condition.unless-mana-color-spent': permanent((e) => `When ~ enters, sacrifice it ${e}.`),
   // Stage P21: "If you do," follows an offer to pay in a triggered ability's body.
   'condition.if-you-do': permanent(
     (e) => `Whenever an opponent casts a spell, you may pay {1}. If ${e}, draw a card.`,
@@ -1216,6 +1217,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.combat-creature-limit': asIs,
   'static.combat-creature-limit-planeswalkers': asIs,
   'static.all-able-block-self': asIs,
+  'static.all-able-block-self-or-enchanted': asIs,
   'static.prevent-all-but': asIs,
   'static.prevent-all-but-to-other': asIs,
   'static.prevent-damage-to-your-group': asIs,
@@ -1498,6 +1500,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.entered-this-turn': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   // Whiplash Trap (CR 102.2, 400.7): the entries of one opponent alone, in an intervening "if".
   'condition.opponent-had-entered': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
+  // Cobra Trap (CR 701.8a): the alternative cost of mana behind the condition.
+  'condition.destroyed-by-opponent': spell(
+    (e) => `If ${e}, you may pay {G} rather than pay ~'s mana cost. Draw a card.`,
+  ),
   // Stage P69 (D-271): the die roll and the card in the graveyard (Arden Angel).
   'effect.roll-die': spell((e) => `${cap(e)}.`),
   'effect.flip-coin-each-opponent': permanent((e) => `When ~ enters, ${e}.`),

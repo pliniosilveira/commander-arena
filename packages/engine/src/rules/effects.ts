@@ -126,6 +126,7 @@ import { defendingPlayerOf } from './defending';
 import { derive } from './derive';
 import { UNEARTH_EXILE_ABILITY } from './derive-alt';
 import { commanderManaValues } from './derive-count';
+import { logDestroyed } from './destroy-log';
 import { settleDestruction } from './destroy-replacement';
 import { runDistributeCounters } from './distribute-among';
 import { runDraw } from './draw';
@@ -150,7 +151,7 @@ import { gainEnergy, loseEnergy } from './energy';
 import { enterAsAura } from './enter-as-aura';
 import { enterAsCreature } from './enter-as-creature';
 import { runEnterAttacking } from './enter-attacking';
-import { runEnterBlocking } from './enter-blocking';
+import { enterCombatBlocking, runEnterBlocking } from './enter-blocking';
 import { auraTokenCanEnterAttached, runEnterToken } from './enter-token';
 import { runGrantEntersWithCounters } from './enters-group';
 import { runGainEscape, runGainEscapeFromManaCost } from './escape-grant';
@@ -1055,12 +1056,18 @@ export function runInstruction(
         : result.events),
       ...attached.events,
     ];
+    // CR 701.8a, 614.1 (Cobra Trap): a permanent a spell or ability destroyed is logged as it really dies, as it last existed on the battlefield.
+    const destroyLogged =
+      instruction.destroyedBy !== undefined &&
+      moveEvents.some((e) => e.kind === 'died' && e.object === subject.id)
+        ? logDestroyed(attached.state, state, subject.id, instruction.destroyedBy)
+        : attached.state;
     const created =
       instruction.alt === 'unearth' && result.newObject !== null
         ? {
-            ...attached.state,
+            ...destroyLogged,
             delayedTriggers: [
-              ...attached.state.delayedTriggers,
+              ...destroyLogged.delayedTriggers,
               {
                 source: result.newObject,
                 controller: res.controller,
@@ -1068,7 +1075,7 @@ export function runInstruction(
               },
             ],
           }
-        : attached.state;
+        : destroyLogged;
     // CR 610.3: "until this leaves the battlefield": the card is returned by a second one-shot effect created as the permanent leaves, which
     // `settle` runs (`rules/exile-return.ts`); it is not a delayed triggered ability.
     const untilled =
@@ -1824,12 +1831,16 @@ function runEffect(
       }
       // D-131: "for each creature destroyed this way" counts the permanents the effect destroyed.
       // D-283 (CR 603.10a): they die together, so what each was is recorded before the first moves.
+      // CR 701.8a, 608.2 (Cobra Trap): what this spell or ability destroyed, by whom, for "was destroyed this turn by a spell or ability an opponent controlled".
+      // The moves carry who destroyed, and a permanent is logged only as it really goes to a graveyard: one a replacement sends elsewhere ("exile it instead") was not destroyed (CR 614.1).
       const together = recordTogether(
         next,
         withReplacers(
           moveInstructions(
             [...destroyed].filter((id) => next.objects[id]?.zone === 'battlefield'),
             'graveyard',
+          ).map(
+            (m): Instruction => (m.kind === 'move' ? { ...m, destroyedBy: res.controller } : m),
           ),
           next,
         ),
@@ -3754,11 +3765,13 @@ function runEffect(
       // CR 603.7, 603.7c, 603.7e, 701.8 (Gorgon Recluse): "Whenever ~ blocks or becomes blocked by a nonblack creature, destroy that creature at end of combat": one delayed ability about
       // the creature the trigger names (`triggerSources`: the other creature of the combat; `triggerSubject`: the permanent the event is about), bound as it is now (`boundObjects`: one
       // that has left the battlefield since is a new object and is not destroyed, CR 400.7). It is the ability of the source whatever becomes of it (CR 603.7e) and does not look at the
-      // creature again, so a creature that has since turned black is destroyed all the same.
+      // creature again, so a creature that has since turned black is destroyed all the same. Ohran Viper: "Whenever ~ deals combat damage to a creature, destroy that creature at end of
+      // combat": the creature the combat damage was dealt to (`triggerDamagedObject`), bound the same way.
       if (
         effect.effect.kind === 'destroy' &&
         (effect.effect.objects.kind === 'triggerSources' ||
-          effect.effect.objects.kind === 'triggerSubject')
+          effect.effect.objects.kind === 'triggerSubject' ||
+          effect.effect.objects.kind === 'triggerDamagedObject')
       ) {
         const ids = resolveObjects(state, effect.effect.objects, ctx, targets).filter(
           (id) => state.objects[id]?.zone === 'battlefield',
@@ -5481,10 +5494,13 @@ function runEffect(
       const wanted: TokenBatch[] = [];
       // Zndrsplt's Judgment (CR 111.2): with `eachUnderOriginalController` the controller of each token is the controller of the permanent it copies.
       const ownerOfWanted: SeatId[] = [];
+      // The permanent each entry of `wanted` copies (Mirror Match: the token blocks it).
+      const originals: ObjectId[] = [];
       for (const id of resolveObjects(state, effect.objects, ctx, targets)) {
         const original = state.objects[id] ?? state.lki[id]?.object;
         if (original === undefined) continue;
         ownerOfWanted.push(controllerOf(state, original));
+        originals.push(id);
         const values = valuesToCopy(state, original);
         const prepareOf = prepareCardOf(state, original); // CR 722.2b (D-225)
         wanted.push({
@@ -5526,6 +5542,36 @@ function runEffect(
           created = [...created, ...made.created];
         }
         return { ...done(next, events, front), lastMoved: created, performed: created.length };
+      }
+      // CR 506.3e, 509.1h (Mirror Match): "create a token that's a copy of that creature and that's blocking that creature": the tokens of each original are made on their own, and
+      // all of them (a replacement effect may add more) enter blocking that original.
+      if (effect.blockingOriginals === true) {
+        let next = state;
+        const events: GameEvent[] = [];
+        const front: Instruction[] = [];
+        let created: ObjectId[] = [];
+        for (const [i, batch] of wanted.entries()) {
+          const original = originals[i];
+          if (original === undefined) continue;
+          const made = makeSettled(
+            next,
+            res,
+            res.controller,
+            [batch],
+            effect.tapped === true,
+            flow,
+          );
+          if (made.kind === 'asked') return asking(state, made);
+          const entered = enterCombatBlocking(
+            made.state,
+            made.created.map((blocker) => ({ blocker, attacker: original })),
+          );
+          next = entered.state;
+          events.push(...made.events, ...entered.events);
+          front.push(...made.front);
+          created = [...created, ...made.created];
+        }
+        return { ...done(next, events, front), lastMoved: created };
       }
       if (effect.eachUnderOriginalController === true) {
         // CR 101.4: each player creates their tokens in turn order starting with the active player; a group is settled together (CR 616.1).

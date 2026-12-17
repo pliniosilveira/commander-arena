@@ -245,11 +245,15 @@ export function checkDelayedTrigger(
   // creature of the combat (`triggerSources`) or the permanent the event is about (`triggerSubject`), bound as the ability is created (the trigger's own scope checks that it exists).
   if (kind === 'destroy') {
     const objects = kindOf((inner as Extract<Effect, { kind: 'destroy' }>).objects);
-    if (objects !== 'triggerSubject' && objects !== 'triggerSources') {
+    if (
+      objects !== 'triggerSubject' &&
+      objects !== 'triggerSources' &&
+      objects !== 'triggerDamagedObject'
+    ) {
       issue(
         out,
         `${path}.effect.objects`,
-        'a delayed destroy names the creature the trigger is about (triggerSubject) or the other creature of the combat (triggerSources)',
+        'a delayed destroy names the creature the trigger is about (triggerSubject), the other creature of the combat (triggerSources) or the creature its combat damage was dealt to (triggerDamagedObject)',
       );
     }
     return;

@@ -106,6 +106,7 @@ import { COMBAT_RULE_EFFECT_RULES } from './combat-rules';
 import { CONTROL_EFFECT_RULES } from './control';
 import { CONTROLLER_DAMAGE_EFFECT_RULES } from './controller-damage';
 import { CONTROLLERS_MAY_EXILE_EFFECT_RULES } from './controllers-may-exile';
+import { COPIES_BLOCKING_ATTACKERS_EFFECT_RULES } from './copies-blocking-attackers';
 import { COPY_ABILITY_ARTIFACT_EFFECT_RULES } from './copy-ability-artifact';
 import { COPY_ABILITY_COLORLESS_EFFECT_RULES } from './copy-ability-colorless';
 import { COPY_ABILITY_LEGENDARY_EFFECT_RULES } from './copy-ability-legendary';
@@ -2300,6 +2301,7 @@ export const EFFECT_RULES = [
   // choose and gain rules, and are tried first.
   // Shredder, Shadow Master: "sacrifice those tokens at end of combat", of which the plain "sacrifice those tokens" of the Prismari rules is a prefix.
   ...SHREDDER_EFFECT_RULES,
+  ...COPIES_BLOCKING_ATTACKERS_EFFECT_RULES,
   // The Nipton Lottery: "Choose a creature at random. You gain control of that creature ..." starts like the plain choose rules, and is tried first.
   ...RANDOM_TAKEOVER_EFFECT_RULES,
   // Vault 11: "Each player secretly votes for up to one creature, ..." starts like `effect.secret-vote`, and is tried first.

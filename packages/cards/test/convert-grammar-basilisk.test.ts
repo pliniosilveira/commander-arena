@@ -107,7 +107,6 @@ describe('the card reads', () => {
     'Whenever ~ blocks a creature, destroy that creature.',
     // not an object the trigger names
     'Whenever ~ becomes blocked by a creature, destroy target creature at end of combat.',
-    'Whenever ~ deals combat damage to a creature, destroy that creature at end of combat.',
     'Whenever ~ attacks, destroy ~ at end of combat.',
     // a different time or a second instruction
     'Whenever ~ becomes blocked by a creature, destroy that creature at the beginning of the next end step.',

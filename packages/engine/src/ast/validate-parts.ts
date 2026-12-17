@@ -2593,6 +2593,16 @@ export function checkRef(
         );
       }
       break;
+    case 'triggerDamagedObject':
+      // Phage the Untouchable (CR 510.2): the creature the combat damage of a `dealsCombatDamage` trigger with `to: 'creature'` was dealt to.
+      if (scope.triggerDamagedObject !== true) {
+        issue(
+          out,
+          path,
+          "'triggerDamagedObject' needs a triggered ability of a dealsCombatDamage trigger with to: 'creature'",
+        );
+      }
+      break;
     case 'triggerAttackers':
       // Champions from Beyond: the creatures of the attack event of an `attackBatch` trigger (`scope.triggerAttackerCount` is set only there).
       if (scope.triggerAttackerCount !== true) {
@@ -4444,6 +4454,22 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      if (a.kind === 'diedThisTurn' && a.intoYourGraveyard !== undefined) {
+        // CR 400.3, 108.3 (Caller of the Claw): the deaths record the owner; whoever controlled the permanent.
+        if (a.intoYourGraveyard !== true) {
+          issue(
+            out,
+            `${path}.intoYourGraveyard`,
+            'history intoYourGraveyard filter must be true when present',
+          );
+        } else if (a.controller !== 'any' || a.leftBattlefield !== undefined) {
+          issue(
+            out,
+            `${path}.intoYourGraveyard`,
+            'a count of your graveyard reads every controller and only the permanents put into a graveyard',
+          );
+        }
+      }
       if (a.kind === 'diedThisTurn' && a.subtype !== undefined) {
         if (typeof a.subtype !== 'string' || a.subtype === '') {
           issue(out, `${path}.subtype`, 'history subtype filter is a subtype name');
@@ -4465,6 +4491,7 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
             'modified',
             'leftBattlefield',
             'subtype',
+            'intoYourGraveyard',
           ].includes(key)
         ) {
           issue(out, `${path}.${key}`, 'history does not record this property');
@@ -6385,6 +6412,20 @@ export function checkCondition(
         if (!Array.isArray(c.types)) issue(out, `${path}.types`, 'types is a list of card types');
       }
       break;
+    case 'destroyedThisTurn':
+      // CR 701.8a (Cobra Trap): the card types the permanent had and had not as it was destroyed, both optional.
+      checkEnumList(out, `${path}.types`, c.types, CARD_TYPES, 'card type');
+      checkEnumList(out, `${path}.notTypes`, c.notTypes, CARD_TYPES, 'card type');
+      for (const key of Object.keys(c)) {
+        if (!['kind', 'types', 'notTypes'].includes(key)) {
+          issue(
+            out,
+            `${path}.${key}`,
+            'the destroyed permanents record only their controller and card types',
+          );
+        }
+      }
+      break;
     case 'yourCombatPhase':
       // Issue 144: no parameters but `first` (Tifa, Martial Artist).
       if (c.first !== undefined && c.first !== true)
@@ -6556,6 +6597,12 @@ export function checkCondition(
     case 'castAnotherSameNameThisGame':
       if (Object.keys(c).some((key) => key !== 'kind')) {
         issue(out, path, 'the cast-another-spell-of-the-same-name condition has no extra fields');
+      }
+      break;
+    case 'manaColorSpent':
+      // Patagia Viper (CR 601.2h): one of the five colors.
+      if (!isOneOf(c.color, COLORS)) {
+        issue(out, `${path}.color`, `unknown color ${JSON.stringify(c.color)}`);
       }
       break;
     case 'wasCast':
@@ -10387,6 +10434,21 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      if (e.blockingOriginals !== undefined) {
+        // CR 506.3e (Mirror Match): each token blocks the permanent of the group it copies.
+        if (
+          e.blockingOriginals !== true ||
+          kindOf(e.objects) !== 'each' ||
+          e.eachUnderOriginalController === true ||
+          e.attackingOtherOpponents === true
+        ) {
+          issue(
+            out,
+            `${path}.blockingOriginals`,
+            'blockingOriginals is true, copies an each group, and not with eachUnderOriginalController or attackingOtherOpponents',
+          );
+        }
+      }
       if (e.abilities !== undefined) {
         if (!Array.isArray(e.abilities))
           issue(out, `${path}.abilities`, 'abilities must be a list');
@@ -11384,7 +11446,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         checkObjectSelector(e.effect.objects as ObjectRef, `${path}.effect.objects`, scope, out);
       }
       // Gorgon Recluse (CR 603.7c): the delayed destroy of "that creature" names what the trigger names: the other creature of a combat or the permanent the event is about.
-      if (e.effect?.kind === 'destroy' && kindOf(e.effect.objects) === 'triggerSources') {
+      if (
+        e.effect?.kind === 'destroy' &&
+        (kindOf(e.effect.objects) === 'triggerSources' ||
+          kindOf(e.effect.objects) === 'triggerDamagedObject')
+      ) {
         checkObjectSelector(e.effect.objects as ObjectRef, `${path}.effect.objects`, scope, out);
       }
       if (e.effect?.kind === 'destroy' && kindOf(e.effect.objects) === 'triggerSubject') {

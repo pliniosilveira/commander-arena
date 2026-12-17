@@ -291,6 +291,11 @@ export type Amount =
        * zone, a token included (the Revolt rulings), read from `TurnLog.left`, not only those put into a graveyard. Not with `modified`.
        */
       readonly leftBattlefield?: true;
+      /**
+       * "For each nontoken creature put into your graveyard from the battlefield this turn" (Caller of the Claw; CR 400.3, 108.3, 404.1): only the permanents whose owner is the controller of
+       * the effect, whoever controlled them as they died (a card goes to its owner's graveyard), read from the turn log. With `controller` `any`; not with `leftBattlefield`.
+       */
+      readonly intoYourGraveyard?: true;
     }
   /**
    * The toughness of an object a reference names, read as `powerOf` is (D-131): "you gain life equal to that
@@ -2268,6 +2273,11 @@ export type ObjectRef =
    * with `by` (Vraska the Unseen: "destroy that creature"): the one source of the damage that matched the filter.
    */
   | { readonly kind: 'triggerSources' }
+  /**
+   * "That creature" in the body of a `dealsCombatDamage` trigger with `to: 'creature'` (Phage the Untouchable: "destroy that creature"; CR 510.2, 603.2, 400.7): the creature that
+   * combat damage was dealt to, as long as it is still that permanent on the battlefield (one that left is a new object and is not named). Valid only in such a trigger (`validateCard`).
+   */
+  | { readonly kind: 'triggerDamagedObject' }
   /**
    * "Those creatures" in the body of an `attackBatch` trigger (Champions from Beyond: "Whenever you attack with eight or more creatures, those creatures get +4/+4 until end of turn";
    * CR 508.1, 603.2, 400.7): the creatures the attack event declared as attackers, as long as each is still the same permanent on the battlefield (one that left is a new object, or none,
@@ -7140,6 +7150,14 @@ export type Effect =
        * source is not attacking. Only with `tapped` and with `objects` the source itself (`validateCard`).
        */
       readonly attackingOtherOpponents?: true;
+      /**
+       * "For each creature attacking you or a planeswalker you control, create a token that's a copy of that creature and that's blocking that creature" (Mirror Match; CR 506.3e,
+       * 509.1h, 509.3a-d, 707.2): the tokens of each permanent copied are created one permanent after the other (each creation settled on its own, so every token a replacement
+       * effect adds is a copy too), and each of them enters blocking the permanent it copies, when that permanent is still an attacking creature attacking the token's controller, a
+       * planeswalker that player controls or a battle they protect, and the token is a creature (`enterCombatBlocking`). Never declared as a blocker: no block restriction or cost
+       * applies and no "whenever this blocks" trigger sees it. `moved` names every token made. Only with an `each` group (`validateCard`).
+       */
+      readonly blockingOriginals?: true;
     }
   /**
    * "Remove all counters from it" (CR 122.1, 122.2, D-207): every counter of every kind on each permanent the selector names (a lore or a stun counter too),
@@ -12593,6 +12611,17 @@ export type Condition =
       readonly token?: boolean;
     }
   /**
+   * "If a noncreature permanent under your control was destroyed this turn by a spell or ability an opponent controlled" (Cobra Trap, CR 701.8a, 701.8b, 118.9): a `destroy` effect of a
+   * spell or ability an opponent of the controller controlled destroyed a permanent the controller controlled this turn, whose card types as it was destroyed include every one of `types`
+   * and none of `notTypes` (a permanent that has left since still counts), read from the turn log (`TurnLog.destroyed`). Only the word "destroy" counts (CR 701.8b): not an exile, a
+   * sacrifice, lethal damage or loyalty lost, nor an ability of the controller's that an opponent's spell made trigger.
+   */
+  | {
+      readonly kind: 'destroyedThisTurn';
+      readonly types?: readonly CardType[];
+      readonly notTypes?: readonly CardType[];
+    }
+  /**
    * "If a card left your graveyard this turn" (CR 603.4, 400.7, D-206): a card of the controller's (owned by them) left a graveyard, to any zone, since
    * the turn began (a card cast from it, exiled, returned, shuffled in; a card that moved on from there is a new object and counts once, as it left).
    * Read from the turn log, so it is read as the event happens and again as the ability resolves.
@@ -12635,6 +12664,12 @@ export type Condition =
    * (CR 707.10). Only in the intervening "if" of a `castSpell` trigger, or "if" of its effect, like `manaSpentAtLeast`.
    */
   | { readonly kind: 'manaSpentFromSubtype'; readonly subtype: string }
+  /**
+   * "Unless {U} was spent to cast it" (Patagia Viper, Plaxmanta; CR 601.2h, 400.7d): mana of `color` was among the mana spent on the cost of the spell the source is or came from:
+   * the spell on the stack (`StackData.manaSpent.colors`), or the permanent it became (`GameObject.castManaColors`), read from last-known information once it has left (CR 113.7a).
+   * A permanent that was put onto the battlefield without being cast, a copy of a spell (CR 707.10) and a spell cast without spending mana of that color never have it.
+   */
+  | { readonly kind: 'manaColorSpent'; readonly color: Color }
   /**
    * "If at least three colorless mana was spent to cast this spell" (Desecrate Reality, CR 106.1, 601.2h, 608.2c): the source, a spell on the stack (or what it was as it left it), was
    * cast with at least `count` colorless mana among the mana spent on its cost (`StackData.manaSpent.colorless`: mana that was paid as {C}, a colorless mana of a land or any other source;

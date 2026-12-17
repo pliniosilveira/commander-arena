@@ -326,6 +326,11 @@ export interface GameObject {
    */
   readonly castX?: number;
   /**
+   * The colors of the mana spent to cast the spell this permanent came from (CR 400.7d, 601.2h: "unless {U} was spent to cast it" reads it), in the order W, U, B, R, G. Present only
+   * when mana of at least one color was spent; absent for a permanent that was not cast, for one that came from a copy of a spell (CR 707.10) and for a token.
+   */
+  readonly castManaColors?: readonly Color[];
+  /**
    * The opponent a spell's gift was promised to (CR 702.174a, D-135), kept by the permanent the spell became: "when it enters,
    * if its gift cost was paid, they draw a card" and "if the gift was promised" read it. Absent when no gift was promised.
    */
@@ -3249,6 +3254,8 @@ export type Instruction =
       readonly countsCreatureCard?: true;
       /** An artifact or land card that really goes to exile is counted as `thisWay` `exiledArtifactOrLandCards` (Canoptek Scarab Swarm, CR 608.2c). */
       readonly countsArtifactOrLandCard?: true;
+      /** A permanent destroyed by a spell or ability this player controls: logged in `TurnLog.destroyed` only if it really goes to a graveyard (CR 701.8a, 614.1; `rules/destroy-log.ts`). */
+      readonly destroyedBy?: SeatId;
       /** Creatures destroyed together replace each other's deaths (D-133, `MoveRequest.replacers`). */
       readonly replacers?: readonly ObjectId[];
       /** The last-known information of this permanent was recorded as the event of several leaving together began (D-283, `MoveRequest.lkiRecorded`). */
@@ -4595,6 +4602,17 @@ export interface TurnLog {
     readonly types: readonly CardType[];
     readonly token: boolean;
   }[];
+  /**
+   * Each permanent a `destroy` effect destroyed this turn (CR 701.8a; Cobra Trap: "if a noncreature permanent under your control was destroyed this turn by a spell or ability an opponent
+   * controlled"): who controlled it and its card types as it was destroyed, and `by`, the player who controlled the spell or ability that destroyed it (CR 608.2). Lethal damage and other
+   * state-based actions destroy no permanent of a spell or ability and are not here, and neither is a permanent regenerated or indestructible (CR 701.19a, 702.12b). Absent until one was
+   * destroyed, so the state of a game where none was is as it was.
+   */
+  readonly destroyed?: readonly {
+    readonly controller: SeatId;
+    readonly types: readonly CardType[];
+    readonly by: SeatId;
+  }[];
   /** Permanent-to-graveyard events, including tokens, with their characteristics immediately before leaving. */
   readonly died: readonly {
     readonly controller: SeatId;
@@ -4604,6 +4622,11 @@ export interface TurnLog {
     readonly modified: boolean;
     /** CR 700.4, 205.3: the subtypes it had as it left ("another Human died under your control this turn"). */
     readonly subtypes: readonly string[];
+    /**
+     * CR 108.3, 400.3: the player who owns it, whose graveyard it went to ("put into your graveyard from the battlefield this turn", Caller of the Claw). Only when that player is not
+     * `controller`, so the state of a game where every permanent that died was its owner's is as it was; read as `owner ?? controller`.
+     */
+    readonly owner?: SeatId;
   }[];
   /**
    * Each time a card left a graveyard this turn (D-206, CR 400.7), by the seat that owns the card, in order: "if a card left your graveyard this turn".

@@ -484,6 +484,10 @@ function occurrences(
         : event.blocks.map((b) => ({ subject: b.blocker, seat: event.seat }));
     case 'becomesBlocked':
       // CR 509.1h: an attacking creature becomes blocked once, however many creatures block it.
+      // CR 509.3c: also by a creature put onto the battlefield blocking it, only if it was an unblocked creature then (`newlyBlocked`).
+      if (event.kind === 'enteredBlocking') {
+        return event.newlyBlocked.map((attacker) => ({ subject: attacker, seat: null }));
+      }
       return event.kind === 'blockersDeclared'
         ? [...new Set(event.blocks.map((b) => b.attacker))].map((attacker) => ({
             subject: attacker,
@@ -504,8 +508,8 @@ function occurrences(
       return out;
     }
     case 'becomesBlockedBy':
-      // CR 509.3d, 702.25a: an attacking creature becomes blocked by each creature declared as its blocker, once for each of them.
-      return event.kind === 'blockersDeclared'
+      // CR 509.3d, 702.25a: an attacking creature becomes blocked by each creature declared as its blocker, once for each of them, and by each creature put onto the battlefield blocking it.
+      return event.kind === 'blockersDeclared' || event.kind === 'enteredBlocking'
         ? event.blocks.map((b) => ({ subject: b.attacker, seat: null, blocker: b.blocker }))
         : [];
     case 'step':
@@ -2222,6 +2226,7 @@ function isRelevant(event: GameEvent): boolean {
     case 'cardDrawn':
     case 'attackersDeclared':
     case 'blockersDeclared':
+    case 'enteredBlocking': // CR 509.3c, 509.3d: a creature put onto the battlefield blocking
     case 'spellCast':
     case 'landPlayed': // CR 305.1: "whenever you play a card"
     case 'spellCopied': // D-218: "whenever you cast or copy"
