@@ -65,3 +65,92 @@ describe('"Creatures with power greater than ~\'s power can\'t block it" (CR 509
     ).toBeGreaterThan(0);
   });
 });
+
+// ---- 2. "counter all abilities your opponents control" (CR 701.6a, 113.3b, 113.3c, 605.3b)
+
+const SILENCER = parsed(
+  'SYNTHETIC Parsed Silencer',
+  'Creature — Snake Wizard',
+  'When ~ is turned face up, counter all abilities your opponents control.\nMorph {1}{U}',
+  { manaCost: '{1}{U}', colors: ['U'], power: '2', toughness: '1' },
+);
+const HEALER = parsed(
+  'SYNTHETIC Parsed Healer',
+  'Creature — Cleric',
+  '{T}: You gain 1 life.\nWhen ~ enters, you gain 1 life.',
+  { manaCost: '{W}', colors: ['W'], power: '1', toughness: '1' },
+);
+const FLASHER = parsed(
+  'SYNTHETIC Parsed Flash Healer',
+  'Creature — Cleric',
+  'Flash\nWhen ~ enters, you gain 1 life.',
+  { manaCost: '{W}', colors: ['W'], power: '1', toughness: '1' },
+);
+
+describe('"counter all abilities your opponents control" (CR 701.6a, 113.3b, 113.3c)', () => {
+  test('the noun carries the controller: the stack abilities of the opponents', () => {
+    const turned = SILENCER.faces[0]?.abilities.find((a) => a.kind === 'triggered');
+    expect(JSON.stringify(turned)).toContain('"controller":"opponent"');
+    expect(JSON.stringify(turned)).toContain('"stackKind":"ability"');
+  });
+
+  test('every opponent’s activated ability on the stack is countered, mine is not (3 seats)', () => {
+    const b = scenario({ seats: 3 }).define(SILENCER).define(HEALER);
+    b.seat(0)
+      .life(10)
+      .library(...FILLER)
+      .battlefield(HEALER.name, { label: 'mine' });
+    b.battlefield(SILENCER.name, { faceDown: 'morph' }).battlefield('Island', 'Island');
+    b.seat(1)
+      .life(10)
+      .library(...FILLER)
+      .battlefield(HEALER.name, { label: 'one' });
+    b.seat(2)
+      .life(10)
+      .library(...FILLER)
+      .battlefield(HEALER.name, { label: 'two' });
+    const g = b.at('precombatMain', { active: 0 }).build();
+    g.act(0).activate('mine', { ability: 0, pay: true });
+    g.act(0).pass();
+    g.act(1).activate('one', { ability: 0, pay: true });
+    g.act(1).pass();
+    g.act(2).activate('two', { ability: 0, pay: true });
+    g.act(2).pass();
+    // Seat 0 has priority again with all three abilities on the stack: it turns the Silencer face up.
+    g.act(0).turnFaceUp(SILENCER.name, { pay: true });
+    g.passAll();
+    expect(g.state.seats[0]?.life).toBe(11);
+    expect(g.state.seats[1]?.life).toBe(10);
+    expect(g.state.seats[2]?.life).toBe(10);
+    g.expect.invariants();
+  });
+
+  test('a triggered ability of an opponent is countered too, and nothing else is: a spell stays', () => {
+    const b = scenario({ seats: 3 }).define(SILENCER).define(FLASHER);
+    b.seat(0)
+      .life(10)
+      .library(...FILLER);
+    b.battlefield(SILENCER.name, { faceDown: 'morph' }).battlefield('Island', 'Island');
+    b.seat(1)
+      .life(10)
+      .library(...FILLER)
+      .hand(FLASHER.name)
+      .battlefield('Plains');
+    b.seat(2)
+      .life(10)
+      .library(...FILLER);
+    const g = b.at('precombatMain', { active: 0 }).build();
+    g.act(0).pass();
+    g.act(1).cast(FLASHER.name, { pay: true });
+    g.act(1).pass();
+    g.act(2).pass();
+    g.act(0).pass();
+    // The Flash Healer resolved and its enter trigger is on the stack, with the active player to get priority.
+    expect(g.state.stack.length).toBe(1);
+    g.act(0).turnFaceUp(SILENCER.name, { pay: true });
+    g.passAll();
+    expect(g.state.seats[1]?.life).toBe(10);
+    g.expect.zone(FLASHER.name, 'battlefield', { seat: 1 });
+    g.expect.invariants();
+  });
+});
