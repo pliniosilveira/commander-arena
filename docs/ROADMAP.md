@@ -283,7 +283,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - "Total power of creatures they controlled that were exiled this way" (Oversimplify) counts only creatures an `exile` effect exiled, for each player's own tokens; other exiles (`exileTop`, until-leaves) and "you" or opponent phrasings are not read.
 - A card given flashback with the cost equal to its mana cost does not show the keyword in the view, and one that also prints flashback is offered only for its printed cost.
 - "Attached to that token" is read only after a token created in the same ability (Forum Filibuster).
-- An Aura token an effect creates attached to a target is read only as one "white Aura enchantment token" with "enchant creature"; other enchant restrictions, several tokens and a replacement-made extra Aura (which still asks its host) are not.
+- An Aura token an effect creates attached to a target is read only as one "white Aura enchantment token" with enchant creature, land or permanent; other restrictions, several tokens and a replacement-made extra Aura are not.
 - An Aura attached to a card in a graveyard (Animate Dead, until its enters ability resolves) shows as unattached in the view and the web: the card is no permanent.
 - "That many plus one counters" (`countersPlus`) does not change a counter moved from one permanent to another, a cost's counters or a permanent entering with +1/+1 counters from two sources (one bonus for the whole entry); rules text unchecked.
 - Bloatfly Swarm's `removeThatMany` uses the damage left when it applies, in the default order; the order is not asked about.
@@ -413,8 +413,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Ugin, the Spirit Dragon stays unsupported: its -10 stops at "put up to seven permanent cards from your hand onto the battlefield".
 - `dealsCombatDamage` to "a player or planeswalker" has no "that player" ("..., that player discards a card" is not read).
 - `dealsCombatDamage`, not read: "a player or battle", "an opponent or planeswalker", "a creature or planeswalker", "a planeswalker or player" and "each opponent or planeswalker you attack"; a battle is never a recipient.
-- "You cycle or discard a card" and "... another card" only: "an opponent cycles or discards", a kind of card, "one or more cards", "your first card each turn" and "you cycle another card" are not read.
-- "Whenever you cycle a card" alone (no discard text) is another event, not built.
+- "Cycle or discard" and "cycle" triggers read no kind of card ("a creature card") and no "one or more cards"; "cycle or discard" reads only you.
 - "Choose a card type" offers nine card types, not Dungeon, Plane, Phenomenon, Scheme, Vanguard or Conspiracy; "choose a card type other than ...", "choose two card types" and "you may choose a card type" are not read.
 - Protection from a card type is read only as "You and creatures you control have protection from the chosen card type."; "protection from artifacts" or "protection from the chosen card type" as a keyword line has no grammar rule.
 - Protection of a player from a color, from a player or from everything is not modelled.
@@ -469,7 +468,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - "Attached to" reads only "it" and "a creature", in the singular: not "attached to target creature", "attached to a land" or "attached to a creature you control".
 - `enchanted` is read as "has an Aura attached" for a group ("all creatures that aren't enchanted"); "equipped", "that aren't enchanted or tapped" and the singular "each creature that isn't enchanted" are not read.
 - "Enchanted creature is <one color or legendary>" is the only host condition by quality; a creature type, "is red or white", "isn't green" and a keyword or power of the host are not read.
-- `abilityCostReduction` names Equip abilities, a target filter or artifact subtypes; Crew, Cycling and "abilities you activate" are not read.
+- `abilityCostReduction` names Equip abilities, a target filter or artifact subtypes; Crew and "abilities you activate" are not read (Cycling has its own reduction).
 - "Modified" in a static subject or in "as long as ~ is modified" ignores layer 4 Equipment or Aura changes.
 - "Other Elves you control" (`noun.other-subtype-permanents`) is not read by `effect.pump-others`.
 - Umbra armor: the destruction of the Aura takes the Aura's own shield or indestructible and asks no question.

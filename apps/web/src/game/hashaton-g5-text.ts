@@ -73,6 +73,10 @@ export function discardedCardWords(filter: ObjectFilter | undefined): string | n
   if (notTypes !== undefined && types === undefined && notTypes.length === 1) {
     return `a non${notTypes[0] ?? ''} card`;
   }
+  // "a noncreature, nonland card" (Surly Badgersaur, CR 205.2): two kinds left out.
+  if (notTypes !== undefined && types === undefined && notTypes.length === 2) {
+    return `a non${notTypes[0] ?? ''}, non${notTypes[1] ?? ''} card`;
+  }
   return null;
 }
 

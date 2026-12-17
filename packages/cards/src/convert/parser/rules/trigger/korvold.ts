@@ -27,6 +27,7 @@ export const TRIGGER_CYCLED = defineRule<IrTrigger>({
     'you cycle another card',
     'you cycle or discard a card',
     'you cycle this card or',
+    'you cycle this card or cycle another card while ~ is on the battlefield',
     'you discard this card',
     'you cycled this card',
     'a player cycles this card',
@@ -39,7 +40,10 @@ export const TRIGGER_CYCLED = defineRule<IrTrigger>({
       literal(' cycle '),
       spanned(
         choice(
-          map(pattern(/this card(?![\p{L}\p{N}])/iu), () => 'this card'),
+          map(
+            pattern(/this card(?![\p{L}\p{N}])(?!\s+or cycle another card)/iu),
+            () => 'this card',
+          ),
           map(literal('~'), () => '~'),
         ),
       ),

@@ -51,6 +51,8 @@ export const REPLACEMENT_WOULD_DIE = defineRule<IrAbility>({
     'CR 111.2 (Tokens)',
   ],
   examples: [
+    'If a creature an opponent controls would die, instead exile it and put a number of +1/+1 counters equal to that creature’s power on ~.',
+    "If a creature an opponent controls would die, instead exile it and put a number of +1/+1 counters equal to that creature's power on ~.",
     'If a nontoken creature an opponent controls would die, instead exile that card and create a 2/2 black Zombie creature token.',
     'If a creature would die, instead exile that card.',
     'If a Zombie you control would die, instead exile that card and create a 1/1 white Spirit creature token with flying.',
@@ -66,6 +68,11 @@ export const REPLACEMENT_WOULD_DIE = defineRule<IrAbility>({
     'If a nontoken creature would die, instead exile that card with a blood counter on it.',
   ],
   rejects: [
+    'If a creature an opponent controls would die, instead exile it and put a number of +1/+1 counters equal to that creature’s toughness on ~.',
+    'If a creature an opponent controls would die, instead exile it and put a number of +1/+1 counters equal to that creature’s power on target creature.',
+    'If a creature an opponent controls would die, instead exile it and put a number of -1/-1 counters equal to that creature’s power on ~.',
+    'If a creature an opponent controls would die, instead exile it and put a number of +1/+1 counters equal to that creature’s power on ~',
+    'If a creature an opponent controls would die, exile it and put a number of +1/+1 counters equal to that creature’s power on ~ instead.',
     'If a nontoken creature would die, exile that card with a blood counter on it instead',
     'If a nontoken creature would die, exile that card with a blood counter on it.',
     'If a nontoken creature would die, exile that card with two blood counters on it instead.',
@@ -145,6 +152,35 @@ export const REPLACEMENT_WOULD_DIE = defineRule<IrAbility>({
         rule: id,
       };
       return { ok: true, value: replacement(id, offeredSpan, clause), pos: offered.pos };
+    }
+    // Ravenous Slime (CR 614.1a, 608.2h, 122.1): "instead exile it and put a number of +1/+1 counters equal to that creature's power on ~": the permanent with the ability gets them.
+    const grows = pattern(
+      /instead exile it and put a number of \+1\/\+1 counters equal to that creature['’]s power on ~\./u,
+    )(ctx, head.pos);
+    if (grows.ok) {
+      const growsSpan = { start: pos, end: grows.pos };
+      const nounHere: IrNoun = {
+        kind: 'noun',
+        det: 'a',
+        filter,
+        upTo: false,
+        plural: false,
+        other: false,
+        span: nounSpan,
+        rule: id,
+      };
+      const clause: IrClause = {
+        kind: 'clause',
+        verb: 'wouldDie',
+        args: {
+          objects: nounHere,
+          powerCounters: { kind: 'counterSpec', name: '+1/+1', span: growsSpan, rule: id },
+        },
+        optional: false,
+        span: growsSpan,
+        rule: id,
+      };
+      return { ok: true, value: replacement(id, growsSpan, clause), pos: grows.pos };
     }
     const tail = sequence(
       choice<IrToken | IrAmount | IrCounterSpec | null>(
@@ -333,8 +369,51 @@ export const REPLACEMENT_EXILE_INSTEAD_OF_OWN_GRAVEYARD = defineRule<IrAbility>(
   },
 });
 
+/**
+ * `replacement.exile-uncycled-cycling-card-instead-of-graveyard`: "If a card that has a cycling ability would be put into your graveyard from anywhere and it wasn't cycled, exile it
+ * instead." (Abandoned Sarcophagus; CR 614.1a, 702.29a, 400.3): a replacement effect of the permanent on the battlefield for the cards of its controller. The engine's
+ * `exileUncycledCyclingCardInsteadOfGraveyard`. Not read: another keyword, an opponent's graveyard, a zone other than anywhere, another result than exile.
+ */
+export const REPLACEMENT_EXILE_UNCYCLED_CYCLING_CARD = defineRule<IrAbility>({
+  id: 'replacement.exile-uncycled-cycling-card-instead-of-graveyard',
+  family: 'replacement',
+  leading: ['if'],
+  cites: ['CR 614.1a (Replacement Effects)', 'CR 702.29a (Cycling)', 'CR 400.3 (General)'],
+  examples: [
+    "If a card that has a cycling ability would be put into your graveyard from anywhere and it wasn't cycled, exile it instead.",
+    'If a card that has a cycling ability would be put into your graveyard from anywhere and it wasn’t cycled, exile it instead.',
+  ],
+  rejects: [
+    "If a card that has a cycling ability would be put into your graveyard from anywhere and it wasn't cycled, exile it instead",
+    "If a card that has a flashback ability would be put into your graveyard from anywhere and it wasn't cycled, exile it instead.",
+    "If a card that has a cycling ability would be put into an opponent's graveyard from anywhere and it wasn't cycled, exile it instead.",
+    "If a card that has a cycling ability would be put into your graveyard from the battlefield and it wasn't cycled, exile it instead.",
+    "If a card that has a cycling ability would be put into your graveyard from anywhere and it wasn't cycled, exile it instead and draw a card.",
+  ],
+  parse: (ctx, pos) => {
+    const id = 'replacement.exile-uncycled-cycling-card-instead-of-graveyard';
+    const r = spanned(
+      pattern(
+        /if a card that has a cycling ability would be put into your graveyard from anywhere and it wasn['’]t cycled, exile it instead\./iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = r.value.span;
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'wouldExileUncycledCyclingCardInsteadOfGraveyard',
+      args: {},
+      optional: false,
+      span,
+      rule: id,
+    };
+    return { ok: true, value: replacement(id, span, event), pos: r.pos };
+  },
+});
+
 export const DIE_REPLACEMENT_RULES = [
   REPLACEMENT_WOULD_DIE,
   REPLACEMENT_EXILE_INSTEAD_OF_OPPONENT_GRAVEYARD,
   REPLACEMENT_EXILE_INSTEAD_OF_OWN_GRAVEYARD,
+  REPLACEMENT_EXILE_UNCYCLED_CYCLING_CARD,
 ];

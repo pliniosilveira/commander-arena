@@ -2264,11 +2264,22 @@ export function answerResolutionCreatureType(
     head?.kind !== 'chooseCreatureType' ||
     head.chosen !== null ||
     d?.kind !== 'chooseOption' ||
-    d.purpose !== 'creatureType' ||
+    (d.purpose !== 'creatureType' && d.purpose !== 'resolvingCardType') ||
     !d.options.includes(option)
   )
     return null;
   const updated: Instruction = { ...head, chosen: option };
+  // CR 110.4, 608.2d (Creeping Renaissance): "Choose a permanent type" is kept as the card type `chosenCardType` reads, not as a creature type.
+  if (head.permanentType === true) {
+    return continueResolution(
+      {
+        ...state,
+        pending: null,
+        resolution: { ...res, chosenCardType: option, queue: [updated, ...res.queue.slice(1)] },
+      },
+      [{ kind: 'optionChosen', seat: d.seat, source: d.source, purpose: d.purpose, option }],
+    );
+  }
   const event: GameEvent = {
     kind: 'optionChosen',
     seat: d.seat,

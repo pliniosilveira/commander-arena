@@ -489,6 +489,10 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'delayedReturnAttached',
     // CR 603.12 (Valentin, Dean of the Vein): "If a creature would die, exile it instead. When you do, you may pay {2}. If you do, create a token" (`wouldDie.alsoMayPay`).
     'wouldDieMayPay',
+    // CR 614.1a, 608.2h (Ravenous Slime): "instead exile it and put a number of +1/+1 counters equal to that creature's power on this creature" (`wouldDie.alsoPowerCounters`).
+    'wouldDieCounters',
+    // CR 903.8, 601.2f (Myth Unbound): "Your commander costs {1} less to cast for each time it's been cast from the command zone this game" (`costReduction` with `commanderCasts` of `spell`).
+    'commanderCostReduction',
     // CR 712.14a (Journey to Eternity): "return this card to the battlefield transformed" (`moveToZone.transformed`).
     'enterTransformed',
     // CR 400.7, 303.4: "Return enchanted creature card to the battlefield ..., attach this Aura to it" (Animate Dead): `moveToZone.putWithSource`, the permanent remembers the Aura.
@@ -1105,12 +1109,16 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 701.40b, 708.8: "Whenever a permanent you control is turned face up".
     'turnedFaceUp',
     'discarded',
+    // CR 702.29a, 702.29c: "Whenever you cycle a card" (`cyclesCard`).
+    'cyclesCard',
     'diesBatch',
     'leavesBatch',
     'entersBatch',
     // D-229: "one or more cards leave your graveyard", "one or more cards are put into exile from your library and/or your graveyard".
     'leftGraveyard',
     'exiledFromLibraryOrGraveyard',
+    // CR 903.9 (Myth Unbound): "Whenever your commander is put into the command zone from anywhere".
+    'commanderToCommandZone',
     'exiledBatch',
     // CR 603.2, 603.2c: "Whenever a land card is put into your graveyard from anywhere" (once for each card, or a batch "for the first time each turn").
     'putIntoGraveyard',
@@ -1310,6 +1318,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'stepMonarch',
     // Tenuous Truce: "At the beginning of enchanted opponent's end step" (`step` with `whose: 'enchantedPlayer'`).
     'stepEnchantedPlayer',
+    // Righteous Authority: "At the beginning of the draw step of enchanted creature's controller" (`step` with `whose: 'enchantedController'`).
+    'stepEnchantedController',
     // Maddening Hex: "Whenever enchanted player casts a noncreature spell" (`castSpell` with `by: 'enchantedPlayer'`).
     'castEnchantedPlayer',
     // Curse of Fool's Wisdom: "Whenever enchanted player draws a card" (`drawn` with `who: 'enchantedPlayer'`).
@@ -1335,6 +1345,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'dealtDamageOpponentSource',
     // Veronica, Dissident Scribe: "Whenever you discard one or more nonland cards for the first time each turn" (`discarded` with `batch` and `firstTimeEachTurn`).
     'discardedFirstTime',
+    // Akim, the Soaring Wind: "Whenever you create one or more tokens for the first time each turn" (`tokenCreated` with `firstTimeEachTurn`).
+    'tokenCreatedFirstTime',
     // Vraska the Unseen: "whenever a creature deals combat damage to ~" (`dealtDamage` with `by`).
     'dealtDamageBySource',
   ],
@@ -1585,6 +1597,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'wouldDie',
     // Issue 102 (Dauthi Voidwalker): "If a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it".
     'exileInsteadOfOpponentGraveyard',
+    // Abandoned Sarcophagus: "If a card that has a cycling ability would be put into your graveyard from anywhere and it wasn't cycled, exile it instead".
+    'exileUncycledCyclingCardInsteadOfGraveyard',
     // Issue 839 (Luminous Phantom): "If ~ would be put into a graveyard from anywhere, exile it instead".
     'exileInsteadOfGraveyard',
     // Primeval Spawn: "If ~ would enter and it wasn't cast or no mana was spent to cast it, exile it instead".
@@ -1961,6 +1975,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'hasForetell',
     // CR 702.140a (Otrimi, the Ever-Playful): "a creature card with mutate" (`ObjectFilter.hasMutate`).
     'hasMutate',
+    // CR 702.29a, 702.29e (Rooting Moloch): "a card with a cycling ability" (`ObjectFilter.hasCycling`).
+    'hasCycling',
     // Quantum Quandrix deck (Ruxa, Patient Professor): "creatures you control with no abilities" (`ObjectFilter.noAbilities`).
     'noAbilities',
     // Vampiric Bloodline deck (Midnight Arsonist): "artifacts without mana abilities" (`ObjectFilter.noManaAbilities`).
@@ -2133,6 +2149,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseCreatureTypePlayers',
     // CR 205.3i, 608.2d (March from Velis Vel): `chooseCreatureType.landType`, "choose a nonbasic land type".
     'chooseLandType',
+    // CR 110.4, 608.2d (Creeping Renaissance): `chooseCreatureType.permanentType`, "choose a permanent type".
+    'choosePermanentType',
     // CR 608.2d (Mirkwood Trapper): `chooseObjects.chooser`, "that player chooses an attacking creature".
     'chooseObjectsChooser',
     // CR 201.2, 608.2d (Battle for Bretagard): `chooseObjects.differentNames`, "any number of ... with different names".
@@ -2164,6 +2182,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'triggerCard',
     // Issue 81 (Tamiyo): "those creatures" of a combat damage batch trigger.
     'triggerSources',
+    // Phage the Untouchable: "that creature" of a trigger about combat damage dealt to a creature.
+    'triggerDamagedObject',
     // Champions from Beyond: "those creatures" of an attack batch trigger.
     'triggerAttackers',
     // Lethal Scheme: "each creature that convoked this spell" (`convokers`).
@@ -2266,6 +2286,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'sacrificedCost',
     // CR 400.7j (The Guardian of Forever): "return that card" after a cost that sacrificed a permanent (`ObjectRef` `sacrificedCostCard`).
     'sacrificedCostCard',
+    // CR 602.2b, 701.9a (Mercurial Chemister): "the discarded card's mana value" (`ObjectRef` `discardedCost`).
+    'discardedCost',
     // D-177: "that creature" after a sacrifice of the same ability ("you may sacrifice another creature. When you do, ... that creature's power").
     'sacrificed',
     // CR 608.2c (Canopy Gargantuan): "that creature" in the count of counters put on each creature (`ObjectRef` `eachObject`, `addCounters.perObject`).
@@ -2464,6 +2486,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cardsInLibrary',
     // CR 701.21a (Evendo Brushrazer): "you've sacrificed a nontoken permanent this turn".
     'sacrificedThisTurn',
+    // CR 701.8a (Cobra Trap): "a noncreature permanent under your control was destroyed this turn by a spell or ability an opponent controlled".
+    'destroyedThisTurn',
     // Lorehold group 3: "if a player has one or fewer cards in hand" (CR 402.1, 603.4).
     'aPlayerCardsInHand',
     // D-124: "if it escaped", "unless it escaped" (as `not`).
@@ -2570,6 +2594,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'castAnotherSameNameThisGame',
     // CR 603.4: "When this creature enters, if you cast it".
     'wasCast',
+    // Patagia Viper (CR 601.2h, 400.7d): "unless {U} was spent to cast it".
+    'manaColorSpent',
     'spellTargets',
     // D-149: "if none of those creatures attacked you" (`not` of `attackersAttackedYou`), "during your first, second, or third turn",
     // "you control three or more lands with the same name".
@@ -2609,6 +2635,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'castFromGraveyardThisTurn',
     // D-318: "Activate only if you've cast three or more spells this turn".
     'spellsCastThisTurn',
+    // CR 702.29a (Spellpyre Phoenix): "if you cycled two or more cards this turn".
+    'cardsCycledThisTurn',
     // Issue 345: "if no spells were cast last turn", "if a player cast two or more spells last turn".
     'spellsCastLastTurn',
     // Issue 279: "if you attacked with three or more creatures this turn".
@@ -2769,6 +2797,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'costPerExtraTarget',
     // D-425: "Equip abilities you activate that target enchanted creature cost {3} less to activate".
     'abilityCostReduction',
+    // CR 702.29a, 118.9 (Gavi, New Perspectives): "You may pay {1} rather than pay the cycling cost of the first card you cycle each turn".
+    'cyclingCostReplacement',
     // Kopala, Warden of Waves: "Abilities your opponents activate that target a Merfolk you control cost {2} more to activate" (CR 601.2f, 602.2b).
     'abilityCostIncrease',
     'setTypes',
@@ -3056,6 +3086,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'sharedCreatureTypes',
     // CR 105.2 (Knight of New Alara): "for each of its colors" (a static ability's +N/+N).
     'colorsOfAffected',
+    // CR 402.1 (Righteous Authority): "for each card in its controller's hand" (a static ability's +N/+N).
+    'affectedControllerHandSize',
     // Issue 81 (Omnath): "for each unspent mana you have" (a static ability's +N/+N).
     'unspentMana',
     // CR 122.1: "for each unity counter on this enchantment" (a static ability's +N/+N).
@@ -3741,7 +3773,7 @@ export const ABILITY_FEATURES = [
   'moveToCommandZone',
   /** "Return that creature to its owner's hand at the beginning of the next end step" (Zara, CR 603.7c, 108.3): a `delayedTrigger` of a `moveToZone` to the hand of the `moved` objects. */
   'delayedReturnToHand',
-  /** "Destroy that creature at end of combat" (Gorgon Recluse, CR 603.7c, 701.8): a `delayedTrigger` of a `destroy` of the `triggerSources` or `triggerSubject` object of the trigger, bound as the ability is created. */
+  /** "Destroy that creature at end of combat" (Gorgon Recluse, Ohran Viper, CR 603.7c, 701.8): a `delayedTrigger` of a `destroy` of the `triggerSources`, `triggerSubject` or `triggerDamagedObject` object of the trigger, bound as the ability is created. */
   'delayedDestroy',
   /** "Tiered" (D-433, CR 700.2h, 702.183a): a mode of a modal spell with a cost listed before its effect, paid as an additional cost when the mode is chosen (`SpellMode.cost`). */
   'modeCost',
@@ -3829,6 +3861,10 @@ export const ABILITY_FEATURES = [
   'delayedReturnAttached',
   /** "If a creature would die, exile it instead. When you do, you may pay {2}. If you do, create a token" (CR 603.12, Valentin, Dean of the Vein): `wouldDie.alsoMayPay`. */
   'wouldDieMayPay',
+  /** "..., instead exile it and put a number of +1/+1 counters equal to that creature's power on this creature" (CR 614.1a, 608.2h, Ravenous Slime): `wouldDie.alsoPowerCounters`. */
+  'wouldDieCounters',
+  /** "Your commander costs {1} less to cast for each time it's been cast from the command zone this game" (CR 903.8, 601.2f, Myth Unbound): a `costReduction` by filter with `commanderCasts` of `spell`. */
+  'commanderCostReduction',
   /** "Return this card to the battlefield transformed" (CR 712.14a, Journey to Eternity): a `moveToZone` to the battlefield with `transformed`. */
   'enterTransformed',
   /** "Return enchanted creature card to the battlefield ... attach this Aura to it" (CR 400.7, 303.4, Animate Dead): `moveToZone` with `putWithSource`. */
@@ -3931,6 +3967,8 @@ export const TRIGGER_FEATURES = [
   'stepMonarch',
   /** "At the beginning of enchanted opponent's end step" (CR 303.4m, 603.2b): the engine's `step` with `whose: 'enchantedPlayer'`. */
   'stepEnchantedPlayer',
+  /** "At the beginning of the draw step of enchanted creature's controller" (CR 303.4b, 603.2b): the engine's `step` with `whose: 'enchantedController'`. */
+  'stepEnchantedController',
   /** "Whenever enchanted player casts a spell" (CR 303.4m, 601.2i, 603.2): the engine's `castSpell` trigger with `by: 'enchantedPlayer'`. */
   'castEnchantedPlayer',
   /** "Whenever enchanted player draws a card" (CR 303.4m, 121.1, 603.2): the engine's `drawn` trigger with `who: 'enchantedPlayer'`. */
@@ -3955,6 +3993,8 @@ export const TRIGGER_FEATURES = [
   'dealtDamageOpponentSource',
   /** "Whenever you discard one or more nonland cards for the first time each turn" (CR 603.2c, 701.9a): the engine's `discarded` with `batch` and `firstTimeEachTurn`. */
   'discardedFirstTime',
+  /** "Whenever you create one or more tokens for the first time each turn" (CR 111.2, 603.2, Akim, the Soaring Wind): the engine's `tokenCreated` with `firstTimeEachTurn`. */
+  'tokenCreatedFirstTime',
   /** "Whenever a creature deals combat damage to ~" (CR 120.3, 603.2, Vraska the Unseen): the engine's `dealtDamage` with `by`; `triggerSources` is then the creature that dealt it. */
   'dealtDamageBySource',
 ] as const;
@@ -4227,6 +4267,8 @@ export const SELECTOR_KINDS = [
   'hasForetell',
   /** "A creature card with mutate" (CR 702.140a, Otrimi, the Ever-Playful): the engine's `ObjectFilter.hasMutate`. */
   'hasMutate',
+  /** "A card with a cycling ability" (CR 702.29a, Rooting Moloch): the engine's `ObjectFilter.hasCycling`. */
+  'hasCycling',
   /** "Creatures with no abilities" (CR 113.12, Ruxa, Patient Professor): the engine's `ObjectFilter.noAbilities`. */
   'noAbilities',
   /** "Artifacts without mana abilities" (CR 605.1, Midnight Arsonist): the engine's `ObjectFilter.noManaAbilities`. */
@@ -4253,6 +4295,8 @@ export const SELECTOR_KINDS = [
   'chooseCreatureTypePlayers',
   /** "Choose a nonbasic land type" (CR 205.3i, 608.2d, March from Velis Vel): the engine's `chooseCreatureType.landType`. */
   'chooseLandType',
+  /** "Choose a permanent type" (CR 110.4, 608.2d, Creeping Renaissance): the engine's `chooseCreatureType.permanentType`. */
+  'choosePermanentType',
   /** "That player chooses an attacking creature" (CR 608.2d, Mirkwood Trapper): the engine's `chooseObjects.chooser`. */
   'chooseObjectsChooser',
   /** "Put a flying counter on any creature you control" for each of several keywords (CR 608.2d, Kathril, Aspect Warper): the engine's `chooseObjects.automatic`, which asks nothing when the controller has no more creatures than the one to choose. */
@@ -4285,6 +4329,8 @@ export const SELECTOR_KINDS = [
   'triggerCard',
   /** "Those creatures" of a combat damage batch trigger (CR 603.2c, issue 81): the engine's `triggerSources`. */
   'triggerSources',
+  /** "That creature" of a trigger about combat damage dealt to a creature (CR 510.2, 603.2, Phage the Untouchable): the engine's `triggerDamagedObject`. */
+  'triggerDamagedObject',
   /** "Those creatures" of an attack batch trigger (CR 508.1, 603.2, Champions from Beyond): the engine's `triggerAttackers`. */
   'triggerAttackers',
   /** "Each creature that convoked this spell" (CR 702.51a, Lethal Scheme): the engine's `convokers`. */
@@ -4396,6 +4442,8 @@ export const SELECTOR_KINDS = [
   'sacrificedCost',
   /** "Return that card to the battlefield under its owner's control" after a cost that sacrificed a permanent (CR 400.7j, The Guardian of Forever): the engine's `ObjectRef` `sacrificedCostCard`. */
   'sacrificedCostCard',
+  /** "Damage equal to the discarded card's mana value" (CR 602.2b, 701.9a, Mercurial Chemister): the engine's `ObjectRef` `discardedCost`. */
+  'discardedCost',
   /** "That creature's power" after the ability sacrificed it (CR 603.12, 608.2h, D-177): the engine's `ObjectRef` `sacrificed`. */
   'sacrificed',
   /** "Put a number of +1/+1 counters on each creature equal to that creature's toughness" (CR 608.2c, Canopy Gargantuan): the engine's `ObjectRef` `eachObject` and `addCounters.perObject`. */
@@ -4710,6 +4758,8 @@ export const CONDITION_KINDS = [
   'castAnotherSameNameThisGame',
   /** "When this creature enters, if you cast it" (CR 603.4): the engine's `wasCast`. */
   'wasCast',
+  /** "Unless {U} was spent to cast it" (Patagia Viper, CR 601.2h, 400.7d): the engine's `manaColorSpent`. */
+  'manaColorSpent',
   /** "If it targets a tapped creature" (CR 601.2f, D-207): the engine's `spellTargets`. */
   'spellTargets',
   /** "During the declare attackers step" (CR 506.1, D-139): the engine's `duringStep`. */
@@ -4762,6 +4812,8 @@ export const CONDITION_KINDS = [
   'castFromGraveyardThisTurn',
   /** "Activate only if you've cast three or more spells this turn" (CR 602.5b, D-318): the engine's `spellsCastThisTurn`. */
   'spellsCastThisTurn',
+  /** "If you cycled two or more cards this turn" (CR 702.29a, Spellpyre Phoenix): the engine's `cardsCycledThisTurn`. */
+  'cardsCycledThisTurn',
   /** "If no spells were cast last turn" (CR 601.2i, issue 345): the engine's `spellsCastLastTurn`. */
   'spellsCastLastTurn',
   /** "If you attacked with three or more creatures this turn" (CR 508.1, issue 279): the engine's `attackedWithCreaturesThisTurn`. */
@@ -4844,6 +4896,8 @@ export const CONDITION_KINDS = [
   'cardsInLibrary',
   /** "As long as you've sacrificed a nontoken permanent this turn" (CR 701.21a, Evendo Brushrazer): the engine's `sacrificedThisTurn`. */
   'sacrificedThisTurn',
+  /** "If a noncreature permanent under your control was destroyed this turn by a spell or ability an opponent controlled" (CR 701.8a, Cobra Trap): the engine's `destroyedThisTurn`. */
+  'destroyedThisTurn',
   /** "If a player has one or fewer cards in hand" (CR 402.1, 603.4; Lorehold group 3): the engine's `aPlayerCardsInHand`. */
   'aPlayerCardsInHand',
   'and',
@@ -4945,6 +4999,8 @@ export const STATIC_KINDS = [
   'costPerExtraTarget',
   /** "Equip abilities you activate that target enchanted creature cost {3} less to activate." (CR 601.2f, 602.2b, 702.6a, D-425): the engine's `abilityCostReduction`. */
   'abilityCostReduction',
+  /** "You may pay {1} rather than pay the cycling cost of the first card you cycle each turn" (CR 702.29a, 118.9, Gavi, Nest Warden): the engine's `cyclingCostReplacement`. */
+  'cyclingCostReplacement',
   /** "Abilities your opponents activate that target a Merfolk you control cost {2} more to activate." (CR 601.2f, 602.2b, Kopala, Warden of Waves): the engine's `abilityCostIncrease`. */
   'abilityCostIncrease',
   /** "~ is the chosen type in addition to its other types." (D-100): the engine's `setTypes` static, layer 4. */
@@ -5267,6 +5323,8 @@ export const AMOUNT_KINDS = [
   'sharedCreatureTypes',
   /** "+1/+1 for each of its colors" (CR 105.2, Knight of New Alara): the engine's `colorsOfAffected`, a static ability's +N/+N. */
   'colorsOfAffected',
+  /** "For each card in its controller's hand" (CR 402.1, Righteous Authority): the engine's `affectedControllerHandSize`, a static ability's +N/+N. */
+  'affectedControllerHandSize',
   /** "For each unspent mana you have" (CR 106.4, issue 81): the engine's `unspentMana`, a static ability's +N/+N. */
   'unspentMana',
   /** "For each unity counter on this enchantment" (CR 122.1, 613.4c): the engine's `countersOnSource`, a static ability's +N/+N. */
@@ -5706,6 +5764,8 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   attachedToMoved: true,
   delayedReturnAttached: true,
   wouldDieMayPay: true,
+  wouldDieCounters: true,
+  commanderCostReduction: true,
   enterTransformed: true,
   putWithSource: true,
   moveHostTypes: true,
@@ -6071,6 +6131,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   entersBatch: true,
   leftGraveyard: true,
   exiledFromLibraryOrGraveyard: true,
+  commanderToCommandZone: true,
   exiledBatch: true,
   putIntoGraveyard: true,
   doorUnlocked: true,
@@ -6177,6 +6238,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   votingFinished: true,
   stepMonarch: true,
   stepEnchantedPlayer: true,
+  stepEnchantedController: true,
   castEnchantedPlayer: true,
   drawEnchantedPlayer: true,
   attackBatchEnchantedPlayer: true,
@@ -6189,6 +6251,8 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   dealtDamageFirstTime: true,
   dealtDamageOpponentSource: true,
   discardedFirstTime: true,
+  tokenCreatedFirstTime: true,
+  cyclesCard: true,
   dealtDamageBySource: true,
 };
 const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
@@ -6353,6 +6417,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   asEntersEmblem: true,
   wouldDie: true,
   exileInsteadOfOpponentGraveyard: true,
+  exileUncycledCyclingCardInsteadOfGraveyard: true,
   exileInsteadOfGraveyard: true,
   exileUnlessCastWithMana: true,
   lifeGainBonus: true,

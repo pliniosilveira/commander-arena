@@ -475,11 +475,14 @@ describe('supported feature gate', () => {
         'dealtDamage',
         'combatDamageBatch',
         'damageBatch',
+        // CR 903.9 (Myth Unbound): "whenever your commander is put into the command zone".
+        'commanderToCommandZone',
         'countersAdded',
         'crimeCommitted',
         'dies',
         'diesBatch',
         'discarded',
+        'cyclesCard',
         // CR 709.5h: "When you unlock this door".
         'doorUnlocked',
         'drawn',
@@ -653,6 +656,7 @@ describe('supported feature gate', () => {
       'surveilsFirstEachTurn',
       'stepMonarch',
       'stepEnchantedPlayer',
+      'stepEnchantedController',
       'castEnchantedPlayer',
       'drawEnchantedPlayer',
       'attackBatchEnchantedPlayer',
@@ -665,6 +669,7 @@ describe('supported feature gate', () => {
       'dealtDamageFirstTime',
       'dealtDamageOpponentSource',
       'discardedFirstTime',
+      'tokenCreatedFirstTime',
       'dealtDamageBySource',
     ]);
     expect(SUPPORTED_FEATURES.manaAbilityCostKinds).toEqual([

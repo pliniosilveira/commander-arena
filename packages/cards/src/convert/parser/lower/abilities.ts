@@ -2063,6 +2063,15 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'exileInsteadOfGraveyard' });
   }
+  // Abandoned Sarcophagus (CR 614.1a, 702.29a): "If a card that has a cycling ability would be put into your graveyard from anywhere and it wasn't cycled, exile it instead."
+  if (event.verb === 'wouldExileUncycledCyclingCardInsteadOfGraveyard') {
+    const blocked = gate(ability, [
+      'ability:replacement',
+      'replacement:exileUncycledCyclingCardInsteadOfGraveyard',
+    ]);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'exileUncycledCyclingCardInsteadOfGraveyard' });
+  }
   // Primeval Spawn (CR 614.1a, 614.12, 601.2h): "If ~ would enter and it wasn't cast or no mana was spent to cast it, exile it instead."
   if (event.verb === 'wouldExileSelfInsteadOfEntering') {
     const blocked = gate(ability, ['ability:replacement', 'replacement:exileUnlessCastWithMana']);
@@ -2126,6 +2135,26 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
           token: single.token,
           count: single.count,
         },
+      });
+    }
+    // Ravenous Slime (CR 614.1a, 608.2h, 122.1): "instead exile it and put a number of +1/+1 counters equal to that creature's power on ~".
+    const powerCounters = event.args.powerCounters;
+    if (powerCounters !== undefined) {
+      if (
+        powerCounters.kind !== 'counterSpec' ||
+        token !== undefined ||
+        event.args.life !== undefined ||
+        event.args.counter !== undefined
+      ) {
+        return failure(ability);
+      }
+      const growsBlocked = gate(ability, ['ability:wouldDieCounters']);
+      if (growsBlocked !== null) return growsBlocked;
+      return built({
+        kind: 'wouldDie',
+        what: filter,
+        instead: 'exile',
+        alsoPowerCounters: powerCounters.name,
       });
     }
     // Rayami, First of the Fallen (CR 614.1a, 122.1): "exile that card with a blood counter on it instead".
@@ -2521,6 +2550,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:entersWithCounters',
   'replacement:wouldDie',
   'replacement:exileInsteadOfOpponentGraveyard',
+  'replacement:exileUncycledCyclingCardInsteadOfGraveyard',
   'replacement:exileInsteadOfGraveyard',
   'replacement:exileUnlessCastWithMana',
   'replacement:entersTappedUnlessPays',

@@ -49,6 +49,8 @@ export interface DieReplacement {
   readonly alsoCreate: WouldDie['alsoCreate'];
   /** The life the controller gains as the creature is exiled (`WouldDie.alsoGainLife`). */
   readonly alsoGainLife?: number;
+  /** The counters the permanent with the replacement gets as the creature is exiled, as many as its power (`WouldDie.alsoPowerCounters`, CR 608.2h). */
+  readonly alsoPowerCounters?: string;
   /** The reflexive "you may pay {2}. If you do, create a token" of the replacement (`WouldDie.alsoMayPay`). */
   readonly alsoMayPay?: WouldDie['alsoMayPay'];
   /** The permanent with the replacement, which remembers the exiled card when `linkExiled` is set (CR 607.2a). */
@@ -83,6 +85,7 @@ export function dieReplacementFor(
           controller: controllerOf(state, found.object),
           alsoCreate: r.alsoCreate,
           ...(r.alsoGainLife === undefined ? {} : { alsoGainLife: r.alsoGainLife }),
+          ...(r.alsoPowerCounters === undefined ? {} : { alsoPowerCounters: r.alsoPowerCounters }),
           ...(r.alsoMayPay === undefined ? {} : { alsoMayPay: r.alsoMayPay }),
           source: id,
           ...(r.linkExiled === true ? { linkExiled: true as const } : {}),

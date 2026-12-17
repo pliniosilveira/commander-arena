@@ -150,6 +150,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.enchant-creature-or-vehicle': asIs,
   'replacement.lose-game-instead': asIs,
   'replacement.enters-as-copy-except-triggered': asIs,
+  'replacement.enters-as-copy-except-triggered-controlled': asIs,
   // Faceless Menace deck (issue 202, Vesuvan Shapeshifter).
   'replacement.enters-or-turned-up-as-copy': asIs,
   'replacement.life-gain-double': asIs,
@@ -287,6 +288,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.dies-own-graveyard': whenever,
   // D-654: "an enchanted creature dies".
   'trigger.enchanted-creature-dies': whenever,
+  // Kestia, the Cultivator: "an enchanted creature or enchantment creature you control attacks".
+  'trigger.enchanted-or-enchantment-creature-attacks': whenever,
   'trigger.aura-becomes-attached': whenever,
   'trigger.self-becomes-unattached': whenever,
   'keyword.replicate': asIs,
@@ -730,6 +733,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.kicked': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   // Stage P23: "unless it escaped" ends the sacrifice of a permanent in its own enters trigger.
   'condition.unless-escaped': permanent((e) => `When ~ enters, sacrifice it ${e}.`),
+  'condition.unless-mana-color-spent': permanent((e) => `When ~ enters, sacrifice it ${e}.`),
   // Stage P21: "If you do," follows an offer to pay in a triggered ability's body.
   'condition.if-you-do': permanent(
     (e) => `Whenever an opponent casts a spell, you may pay {1}. If ${e}, draw a card.`,
@@ -1033,6 +1037,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.would-die': asIs,
   'replacement.exile-instead-of-opponent-graveyard': asIs,
   'replacement.exile-instead-of-own-graveyard': asIs,
+  'replacement.exile-uncycled-cycling-card-instead-of-graveyard': asIs,
   'replacement.exile-instead-of-entering-uncast': asIs,
   // Stage P30 (D-135, D-136): the recursion slice. "Gift a card" is a line of its own; the conditions begin a sentence or follow the
   // trigger; "enters untapped" and "dies or is put into exile" are triggers; the reduction of a cost ends an activated ability.
@@ -1213,6 +1218,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.combat-creature-limit': asIs,
   'static.combat-creature-limit-planeswalkers': asIs,
   'static.all-able-block-self': asIs,
+  'static.all-able-block-self-or-enchanted': asIs,
   'static.prevent-all-but': asIs,
   'static.prevent-all-but-to-other': asIs,
   'static.prevent-damage-to-your-group': asIs,
@@ -1496,6 +1502,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.entered-this-turn': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   // Whiplash Trap (CR 102.2, 400.7): the entries of one opponent alone, in an intervening "if".
   'condition.opponent-had-entered': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
+  // Cobra Trap (CR 701.8a): the alternative cost of mana behind the condition.
+  'condition.destroyed-by-opponent': spell(
+    (e) => `If ${e}, you may pay {G} rather than pay ~'s mana cost. Draw a card.`,
+  ),
   // Stage P69 (D-271): the die roll and the card in the graveyard (Arden Angel).
   'effect.roll-die': spell((e) => `${cap(e)}.`),
   'effect.flip-coin-each-opponent': permanent((e) => `When ~ enters, ${e}.`),
@@ -1871,6 +1881,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.commit-crime': whenever,
   'trigger.give-gift': whenever,
   'trigger.create-token': whenever,
+  'trigger.create-tokens-first-time': whenever,
   'trigger.play-card': whenever,
   'trigger.play-land-or-cast-spell-from-exile': whenever,
   'trigger.play-card-from-exile': whenever,
@@ -2056,6 +2067,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.discarded': whenever,
   'trigger.milled': whenever,
   'trigger.cycled-or-discarded': whenever,
+  'trigger.cycles-a-card': whenever,
+  'trigger.cycled-this-or-another': whenever,
   'condition.mana-spent-at-least': permanent(
     (e) => `Whenever you cast a noncreature spell, if ${e}, you gain 1 life.`,
   ),
@@ -2063,6 +2076,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.spells-cast-this-turn': permanent((e) => `{T}: Add {G}. Activate only if ${e}.`),
   'condition.opponent-cast-spell-this-turn': permanent(
     (e) => `{T}: Add {G}. Activate only if ${e}.`,
+  ),
+  'condition.cycled-this-turn': permanent(
+    (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
   ),
   'condition.spells-cast-last-turn': permanent(
     (e) => `At the beginning of each upkeep, if ${e}, you gain 1 life.`,
@@ -2437,6 +2453,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.all-not-legendary': spell((e) => `Destroy ${e}.`),
   'static.equip-cost-reduction': asIs,
   'static.boast-ability-cost-reduction': asIs,
+  'static.cycling-ability-cost-reduction': asIs,
+  'static.cycling-cost-replacement': asIs,
   // Stage P52 (D-210): the players an effect asks, and what the instructions before them did.
   // Issue 26 (the Danitha deck, D-403): the condition of the second sentence of an offer to put a card onto the battlefield.
   'condition.you-dont-put-it-onto-battlefield': spell(
@@ -2577,6 +2595,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.self-put-into-graveyard': whenever,
   'trigger.put-with-self-dies': whenever,
   'trigger.cards-exiled-library-graveyard': whenever,
+  'trigger.commander-put-into-command-zone': whenever,
+  'static.your-commander-costs-less-per-cast': asIs,
   'trigger.exiled-hand-or-by-you': whenever,
   'trigger.cast-nth': whenever,
   // CR 603.2: a spell cast in a named turn, and two events of one sentence.
@@ -2661,6 +2681,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Group 4 (D-232): the permission to play from the graveyard is a line of its own.
   'static.graveyard-play-once-each-turn': asIs,
   'static.graveyard-play-unlimited': asIs,
+  'static.graveyard-play-cycling-cards': asIs,
   // Group 4 (D-208): the rider of the mana a land adds follows the "Add" sentence of its mana ability.
   'effect.mana-rider-scry': permanent((e) => `{T}: Add {G}. ${cap(e)}.`),
   // Group 3-c (D-354): the cast of a card of a graveyard is read in the body of a trigger (a second rider sentence is joined to the first).

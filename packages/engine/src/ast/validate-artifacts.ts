@@ -214,7 +214,9 @@ function checkLinkedExile(face: CardFace, path: string, out: AstIssue[]): void {
         (c?.kind === 'exileFromGraveyard' || c?.kind === 'exileAnyFromGraveyard') &&
         c.linked === true,
     );
-  if ((reads || emblemReads) && !exiles && !hideaway && !escapes) {
+  // CR 607.2a, 702.66a (Ethereal Forager): the cards a Delve ability exiles as the spell is cast are exiled with the permanent the spell becomes.
+  const delves = face.abilities.some((a) => a?.kind === 'keyword' && a.keyword?.kind === 'delve');
+  if ((reads || emblemReads) && !exiles && !hideaway && !escapes && !delves) {
     issue(
       out,
       `${path}.abilities`,

@@ -705,6 +705,7 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
       }
       break;
     case 'exileInsteadOfGraveyard':
+    case 'exileUncycledCyclingCardInsteadOfGraveyard':
     case 'exileUnlessCastWithMana':
       // Issue 839 (Luminous Phantom): nothing to check, the object it replaces is the one with the ability.
       break;
@@ -779,6 +780,12 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
       // The Darkness Crystal (CR 614.1a): the life the controller gains as the creature is exiled, and the link to the card an ability reads as "exiled with ~".
       if (r.alsoGainLife !== undefined && (!isCount(r.alsoGainLife) || r.alsoGainLife < 1)) {
         issue(out, `${path}.alsoGainLife`, 'the life gained must be a positive integer');
+      }
+      if (
+        r.alsoPowerCounters !== undefined &&
+        (typeof r.alsoPowerCounters !== 'string' || r.alsoPowerCounters === '')
+      ) {
+        issue(out, `${path}.alsoPowerCounters`, 'the counter must be a non-empty counter name');
       }
       if (r.linkExiled !== undefined && r.linkExiled !== true) {
         issue(out, `${path}.linkExiled`, 'linkExiled must be true when present');
@@ -1407,12 +1414,13 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       // "Goaded creatures your opponents control can't block" (CR 701.15b): the subject may name a goaded creature.
       // CR 508.1a, 509.1b, 613.8: a restriction on attacking or blocking changes no characteristic and is read as the attackers or blockers are declared, so its subject may
       // name a keyword the objects have or lack (Stormtide Leviathan); any other restriction keeps the refusal.
+      // Noble Quarry (CR 702.103b, 303.4b): "~ or enchanted creature" (`andThis`) is read by `subjectAffects` like any other subject; a soulbond pair is still refused.
       checkStaticSubject(
         s.subject,
         `${path}.subject`,
         out,
         s.restriction === 'cantAttack' || s.restriction === 'cantBlock',
-        false,
+        s.subject?.kind !== 'pair',
         true,
         false,
         true,
@@ -1460,6 +1468,12 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       break;
     case 'abilityCostIncrease':
       checkAbilityCostIncrease(s, path, out);
+      break;
+    case 'cyclingCostReplacement':
+      // CR 702.29a, 118.9 (Gavi, New Perspectives): the mana paid in place of a cycling cost: mana symbols, any number (none is {0}).
+      if (!Array.isArray(s.cost) || s.cost.some((m) => typeof m !== 'string' || m === '')) {
+        issue(out, `${path}.cost`, 'a cycling cost replacement names mana symbols');
+      }
       break;
     case 'firstForetellFree':
       // CR 702.143a, 116.2h (Ranar the Ever-Watchful): no parameters.
@@ -2252,6 +2266,14 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
           );
         }
       }
+      // Akim, the Soaring Wind (CR 111.2, 603.2): "for the first time each turn" counts the tokens of the player `who` names.
+      if (
+        t.kind === 'tokenCreated' &&
+        t.firstTimeEachTurn !== undefined &&
+        t.firstTimeEachTurn !== true
+      ) {
+        issue(out, `${path}.firstTimeEachTurn`, 'firstTimeEachTurn must be true when present');
+      }
       if (t.kind === 'activatesAbility') {
         for (const flag of ['xCost', 'anySource', 'sacrificedAsCost'] as const) {
           if (t[flag] !== undefined && t[flag] !== true) {
@@ -2407,6 +2429,12 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
         issue(out, `${path}.mana`, `unknown mana type ${JSON.stringify(t.mana)}`);
       }
       break;
+    case 'cyclesCard':
+      // CR 702.29a, 702.29c: "whenever you cycle a card": whose cycling.
+      if (!isOneOf(t.who, ['you', 'opponent', 'any'])) {
+        issue(out, `${path}.who`, `unknown player ${JSON.stringify(t.who)}`);
+      }
+      break;
     case 'discarded':
       // D-206: "whenever you discard a card": whose discard.
       if (!isOneOf(t.who, ['you', 'opponent', 'any'])) {
@@ -2521,6 +2549,10 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       if (t.fromYourHand !== true && t.permanentsByYou !== true) {
         issue(out, path, 'exiledBatch names nothing: set fromYourHand or permanentsByYou');
       }
+      break;
+    case 'commanderToCommandZone':
+      // CR 903.9 (Myth Unbound): the commanders of the controller of the ability.
+      if (!isOneOf(t.who, ['you'])) issue(out, `${path}.who`, `unknown player ${String(t.who)}`);
       break;
     case 'leftGraveyard':
     case 'exiledFromLibraryOrGraveyard':
@@ -2760,7 +2792,16 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
           `alsoStep must be another known step, not ${String(t.alsoStep)}`,
         );
       }
-      if (!isOneOf(t.whose, ['you', 'each', 'opponent', 'monarch', 'enchantedPlayer'])) {
+      if (
+        !isOneOf(t.whose, [
+          'you',
+          'each',
+          'opponent',
+          'monarch',
+          'enchantedPlayer',
+          'enchantedController',
+        ])
+      ) {
         issue(out, `${path}.whose`, `unknown turn owner ${String(t.whose)}`);
       }
       break;
@@ -3045,6 +3086,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
     case 'entersBatch':
     case 'becomesAttached':
     case 'becomesUnattached':
+    case 'cyclesCard':
     case 'discarded':
     case 'permanentSacrificed':
     case 'dealsCombatDamage':
@@ -3858,6 +3900,10 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           (head.mana?.kind === 'fixed' ||
             // CR 106.1b, 605.3b: one mana of any color, named as the mana ability is activated.
             (head.mana?.kind === 'anyColor' && (head.mana.count ?? 1) === 1) ||
+            // CR 106.1b, 605.3b: two or more mana in any combination of colors, each named as the mana ability is activated.
+            (head.mana?.kind === 'anyCombination' &&
+              head.mana.distinct === undefined &&
+              head.mana.colors === undefined) ||
             // CR 106.12a, 605.4a: one mana of a type the tapped permanent produced.
             head.mana?.kind === 'producedType' ||
             // CR 106.1b, 607.2d (Utopia Sprawl): one mana of the color the permanent chose as it entered.
@@ -4413,6 +4459,10 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         // D-133: "the sacrificed creature" is readable where the cost sacrificed something.
         ...(Array.isArray(a.cost) && a.cost.some((c) => c?.kind === 'sacrifice')
           ? { sacrificedCost: true }
+          : {}),
+        // CR 602.2b, 701.9a (Mercurial Chemister): "the discarded card's mana value" is readable where the cost discards cards from the hand.
+        ...(Array.isArray(a.cost) && a.cost.some((c) => c?.kind === 'discard')
+          ? { discardedCost: true }
           : {}),
         // CR 702.184a: "equal to the tapped creature's power" is readable where the cost taps permanents.
         ...(Array.isArray(a.cost) && a.cost.some((c) => c?.kind === 'tapPermanents')

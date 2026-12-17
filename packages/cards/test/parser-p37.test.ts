@@ -293,11 +293,26 @@ describe('"When you cycle this card" (CR 702.29c)', () => {
   });
 
   test.each([
-    'Whenever you cycle a card, draw a card.',
+    ['Whenever you cycle a card, draw a card.', { kind: 'cyclesCard', who: 'you' }],
+    [
+      'When you cycle another card, draw a card.',
+      { kind: 'cyclesCard', who: 'you', another: true },
+    ],
+    ['When an opponent cycles a card, draw a card.', { kind: 'cyclesCard', who: 'opponent' }],
+    [
+      'Whenever you cycle a card for the first time each turn, draw a card.',
+      { kind: 'cyclesCard', who: 'you', firstTimeEachTurn: true },
+    ],
+  ])('"%s" is read as a cyclesCard trigger', (text, trigger) => {
+    const parsed = readAll(`Cycling {2}\n${text}`, 'creature');
+    expect(parsed.abilities[1]).toMatchObject({ kind: 'triggered', trigger });
+  });
+
+  test.each([
     // D-374: "you cycle or discard a card" is read (parser-hashaton-g1.test.ts); a card of a kind is not.
     'Whenever you cycle or discard a creature card, draw a card.',
-    'When you cycle another card, draw a card.',
-    'When an opponent cycles a card, draw a card.',
+    'Whenever you cycle a creature card, draw a card.',
+    'Whenever you cycle one or more cards, draw a card.',
   ])('"%s" is not read', (text) => {
     expect(drop(`Cycling {2}\n${text}`).text).toContain('cycle');
   });

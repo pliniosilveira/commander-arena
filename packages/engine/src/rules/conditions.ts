@@ -30,6 +30,7 @@ import { controlledSince, controllerOf } from './control';
 import { defendingPlayerOfAbility } from './defending';
 import { derive } from './derive';
 import { designationHolders, hasMaxSpeed } from './designations';
+import { destroyedThisTurnHolds } from './destroy-log';
 import { kickedWith } from './kicks';
 import { manaSpentOf } from './mana-spent';
 import { manaValueOfCost } from './mana-value';
@@ -267,6 +268,13 @@ export function evaluateCondition(
       // CR 702.143a (Foretell): a spell cast for its foretell cost carries the alternative cost on the stack; last-known information says once it has left (CR 113.7a).
       const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
       return source !== null && source.stack?.alt === 'foretell';
+    }
+    case 'manaColorSpent': {
+      // CR 601.2h, 400.7d (Patagia Viper): mana of the color was spent on the spell the source is (on the stack) or the permanent came from; last-known information once it has left
+      // (CR 113.7a). A permanent that was not cast remembers no mana, so the condition does not hold for it.
+      const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+      const colors = source?.stack?.manaSpent?.colors ?? source?.castManaColors ?? [];
+      return colors.includes(condition.color);
     }
     case 'escaped': {
       // CR 702.138b: a spell that is resolving was cast from a graveyard with an escape ability (the fact is on
@@ -881,6 +889,9 @@ export function evaluateCondition(
     case 'sacrificedThisTurn':
       // CR 701.21a (Evendo Brushrazer): the controller sacrificed a permanent like this one this turn.
       return sacrificedThisTurnHolds(state, ctx.controller, condition);
+    case 'destroyedThisTurn':
+      // CR 701.8a (Cobra Trap): a spell or ability of an opponent destroyed a permanent of the controller this turn.
+      return destroyedThisTurnHolds(state, ctx.controller, condition);
     case 'youWereAttackedThisCombat':
       // CR 508.1, 508.6 (Heavy Fog): a creature was declared attacking the controller as a player in the combat phase in progress.
       return (state.combatAttacks?.attacks ?? []).some((a) => a.player === ctx.controller);
@@ -996,6 +1007,11 @@ export function evaluateCondition(
     case 'spellsCastThisTurn':
       // D-318, CR 601.2i: the spells the controller has cast this turn (copies are not cast, CR 707.10); D-444: only those with one of the card types they were cast with.
       return spellsCastThisTurnHolds(state, ctx.controller, condition);
+    case 'cardsCycledThisTurn':
+      // CR 702.29c: the cards the controller cycled this turn, as `TurnLog.cycles` records them.
+      return (
+        (state.turnLog.cycles ?? []).filter((s) => s === ctx.controller).length >= condition.atLeast
+      );
     case 'spellsCastLastTurn': {
       // Issue 345, CR 601.2i: the spells each player cast in the turn before this one.
       const counts = state.lastTurnSpellsCast ?? [];

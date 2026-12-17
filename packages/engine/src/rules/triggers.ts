@@ -465,6 +465,11 @@ function occurrences(
             },
           ]
         : [];
+    case 'cyclesCard':
+      // CR 702.29a, 702.29c, 603.2: the card that was cycled, where it wound up, by the player who cycled it.
+      return event.kind === 'cycled'
+        ? [{ subject: event.object, seat: event.seat, player: event.seat }]
+        : [];
     case 'enlists':
       // CR 702.154a, 607.2h, 603.12: the creature that enlisted a creature as it attacked, with the ability linked to its enlist ability.
       return event.kind === 'enlisted'
@@ -484,6 +489,10 @@ function occurrences(
         : event.blocks.map((b) => ({ subject: b.blocker, seat: event.seat }));
     case 'becomesBlocked':
       // CR 509.1h: an attacking creature becomes blocked once, however many creatures block it.
+      // CR 509.3c: also by a creature put onto the battlefield blocking it, only if it was an unblocked creature then (`newlyBlocked`).
+      if (event.kind === 'enteredBlocking') {
+        return event.newlyBlocked.map((attacker) => ({ subject: attacker, seat: null }));
+      }
       return event.kind === 'blockersDeclared'
         ? [...new Set(event.blocks.map((b) => b.attacker))].map((attacker) => ({
             subject: attacker,
@@ -504,8 +513,8 @@ function occurrences(
       return out;
     }
     case 'becomesBlockedBy':
-      // CR 509.3d, 702.25a: an attacking creature becomes blocked by each creature declared as its blocker, once for each of them.
-      return event.kind === 'blockersDeclared'
+      // CR 509.3d, 702.25a: an attacking creature becomes blocked by each creature declared as its blocker, once for each of them, and by each creature put onto the battlefield blocking it.
+      return event.kind === 'blockersDeclared' || event.kind === 'enteredBlocking'
         ? event.blocks.map((b) => ({ subject: b.attacker, seat: null, blocker: b.blocker }))
         : [];
     case 'step':
@@ -869,6 +878,11 @@ function occurrences(
         event.card !== null
         ? [{ subject: null, seat: state.cards[event.card]?.owner ?? null }]
         : [];
+    case 'commanderToCommandZone':
+      // CR 903.9, 400.7 (Myth Unbound): a commander card put into the command zone from another zone; the seat is its owner, who must be the controller of the ability.
+      return event.kind === 'commanderMovedToCommandZone'
+        ? [{ subject: null, seat: state.cards[event.card]?.owner ?? null }]
+        : [];
     case 'exiledBatch': {
       // CR 603.2c, 400.7, 406.1 (Hero of Bretagard, Ranar the Ever-Watchful): a card put into exile from its owner's hand, and a permanent a spell or ability exiled from the battlefield (the seat
       // is the controller of that spell or ability). Every one is an occurrence; `findTriggers` keeps the first and counts them all.
@@ -966,7 +980,9 @@ function occurrences(
         : [];
     case 'tokenCreated':
       // CR 111.2 (D-465): a token enters under the control of the player who creates it; one occurrence for each token.
-      return event.kind === 'tokenCreated'
+      // "For the first time each turn" (Akim, the Soaring Wind): only the token that is the player's first of the turn.
+      return event.kind === 'tokenCreated' &&
+        (trigger.firstTimeEachTurn !== true || event.firstOfTurn === true)
         ? [{ subject: event.object, seat: event.seat, player: event.seat }]
         : [];
     case 'becomesTarget':
@@ -1498,6 +1514,7 @@ function matches(
       );
     }
     case 'exiledFromLibraryOrGraveyard':
+    case 'commanderToCommandZone':
     case 'exiledBatch':
       return occ.seat === candidate.controller;
     case 'gainsControlOfThis':
@@ -1551,6 +1568,11 @@ function matches(
         (subject !== null &&
           matchesFilter(state, subject, { ...trigger.filter, zone: subject.zone }, ctx))
       );
+    case 'cyclesCard':
+      if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
+      if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
+      // "Another card" leaves out the card with this ability (the Oracle word excludes the object itself).
+      return !(trigger.another === true && subject !== null && subject.id === candidate.id);
     case 'dies':
       if (trigger.graveyardOwner === 'you' && subject?.owner !== candidate.controller) return false;
       return matchesWhat(state, trigger.what, subject, candidate);
@@ -2029,6 +2051,16 @@ function matches(
       if (trigger.whose === 'enchantedPlayer') {
         return candidate.attachedToPlayer !== undefined && occ.seat === candidate.attachedToPlayer;
       }
+      // CR 303.4b, 301.5a, 603.2b (Righteous Authority): "the draw step of enchanted creature's controller": the turn of whoever controls the permanent this Aura is attached to.
+      if (trigger.whose === 'enchantedController') {
+        const host =
+          candidate.attachedTo === null ? undefined : state.objects[candidate.attachedTo];
+        return (
+          host !== undefined &&
+          host.zone === 'battlefield' &&
+          controllerOf(state, host) === occ.seat
+        );
+      }
       return trigger.whose === 'each' || occ.seat !== candidate.controller;
     case 'drawn':
       if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
@@ -2218,6 +2250,7 @@ function isRelevant(event: GameEvent): boolean {
     case 'cardDrawn':
     case 'attackersDeclared':
     case 'blockersDeclared':
+    case 'enteredBlocking': // CR 509.3c, 509.3d: a creature put onto the battlefield blocking
     case 'spellCast':
     case 'landPlayed': // CR 305.1: "whenever you play a card"
     case 'spellCopied': // D-218: "whenever you cast or copy"
@@ -2249,6 +2282,7 @@ function isRelevant(event: GameEvent): boolean {
     case 'doorUnlocked': // CR 709.5h
     case 'controlChanged': // CR 613.1b (Risky Move): "when you gain control of this from another player"
     case 'exploited': // CR 702.110b
+    case 'commanderMovedToCommandZone': // CR 903.9 (Myth Unbound): "whenever your commander is put into the command zone from anywhere"
     case 'turnedFaceUp': // CR 701.40b, 708.8
     case 'ringTempted':
     case 'dungeonCompleted': // CR 309.7, 701.49c
@@ -2411,6 +2445,13 @@ function firstGraveyardEntryOfTurn(
  * every discard of these events (`TurnLog.discards`), so the earlier ones are the log less the `discarded` events. Only card types are kept for an earlier card, which is all a
  * filter of this trigger reads (`validateCard`).
  */
+/** CR 702.29c, 603.2 ("for the first time each turn"): `seat` cycled no card earlier this turn: the log less the `cycled` events being handled. */
+function firstCycleOfTurn(state: GameState, events: readonly GameEvent[], seat: SeatId): boolean {
+  const inEvents = events.filter((e) => e.kind === 'cycled').length;
+  const log = state.turnLog.cycles ?? [];
+  return !log.slice(0, Math.max(0, log.length - inEvents)).includes(seat);
+}
+
 function firstDiscardOfTurn(
   state: GameState,
   trigger: Extract<Trigger, { kind: 'discarded' }>,
@@ -2654,6 +2695,13 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
             ability.trigger.kind === 'putIntoGraveyard' &&
             ability.trigger.firstTimeEachTurn === true &&
             !firstGraveyardEntryOfTurn(state, ability.trigger, events, trigController)
+          ) {
+            continue;
+          }
+          if (
+            ability.trigger.kind === 'cyclesCard' &&
+            ability.trigger.firstTimeEachTurn === true &&
+            !firstCycleOfTurn(state, events, trigController)
           ) {
             continue;
           }

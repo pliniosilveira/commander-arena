@@ -1,7 +1,7 @@
 // "All creatures able to block ~ do so." (a lure, CR 509.1c) and the near misses the grammar must not read. The engine runs what is lowered in
 // packages/engine/test/scenario-xx-lure.test.ts.
 import { describe, expect, test } from 'vitest';
-import { read, readAll } from './parser-p5-helpers';
+import { dropped, read, readAll } from './parser-p5-helpers';
 
 describe('a lure: the lowering', () => {
   test('the sentence is the static restriction mustBeBlockedByAll of the creature itself, beside its other abilities', () => {
@@ -16,6 +16,22 @@ describe('a lure: the lowering', () => {
     });
     expect(abilities).toHaveLength(2);
     expect(abilities[1]?.kind).toBe('triggered');
+  });
+});
+
+describe('"~ or enchanted creature" (Noble Quarry, CR 702.103b, 303.4b)', () => {
+  test('a card that can never be an Aura has no enchanted creature: read and not run', () => {
+    expect(
+      dropped('All creatures able to block ~ or enchanted creature do so.', 'creature'),
+    ).toMatchObject({ reason: 'notRunnable' });
+  });
+
+  test.each([
+    'All creatures able to block ~ and enchanted creature do so.',
+    'All creatures able to block ~ or equipped creature do so.',
+    'All creatures able to block enchanted creature or ~ do so.',
+  ])('%s is not read', (text) => {
+    expect(dropped(text, 'creature')).toMatchObject({ reason: 'unrecognised' });
   });
 });
 

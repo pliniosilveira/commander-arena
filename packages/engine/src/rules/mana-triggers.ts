@@ -14,6 +14,7 @@ import type { GameObject, GameState } from '../state/types';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
 import { derive } from './derive';
+import { colorMultisets } from './mana-outcomes';
 import { matchesFilter } from './select';
 
 type ManaTrigger = Extract<Trigger, { kind: 'tappedForMana' }>;
@@ -22,6 +23,8 @@ type ManaTrigger = Extract<Trigger, { kind: 'tappedForMana' }>;
 type Extra =
   | { readonly kind: 'fixed'; readonly mana: readonly ManaColor[] }
   | { readonly kind: 'anyColor' }
+  // CR 106.1b, 605.3b: `count` mana, each of a color chosen on its own ("two mana in any combination of colors"): one alternative for each multiset of the five colors.
+  | { readonly kind: 'combination'; readonly count: number }
   // CR 106.12a, 605.4a: one mana of a type the tapped permanent's mana ability produced ("any type that land produced").
   | { readonly kind: 'produced' };
 
@@ -87,6 +90,12 @@ function scan(state: GameState): Index {
         sources.push({ ...base, extra: { kind: 'fixed', mana: shape.mana.mana } });
       } else if (shape.mana.kind === 'anyColor' && (shape.mana.count ?? 1) === 1) {
         sources.push({ ...base, extra: { kind: 'anyColor' } });
+      } else if (
+        shape.mana.kind === 'anyCombination' &&
+        shape.mana.distinct === undefined &&
+        shape.mana.colors === undefined
+      ) {
+        sources.push({ ...base, extra: { kind: 'combination', count: shape.mana.count } });
       } else if (
         shape.mana.kind === 'chosenColor' &&
         shape.mana.count === undefined &&
@@ -206,7 +215,9 @@ export function additionalManaOptions(
         ? [[...src.extra.mana]]
         : src.extra.kind === 'produced'
           ? [...new Set(produced)].map((c) => [c])
-          : ANY_COLORS.map((c) => [c]);
+          : src.extra.kind === 'combination'
+            ? colorMultisets(src.extra.count, false)
+            : ANY_COLORS.map((c) => [c]);
     options = options.flatMap((so) => adds.map((a) => [...so, ...a]));
   }
   return options;

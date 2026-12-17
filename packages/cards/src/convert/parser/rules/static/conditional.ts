@@ -59,6 +59,8 @@ const STATIC_CONDITIONS = [
   'condition.there-are-counters-on-self',
   // "there are seven or more cards in your graveyard" (CR 404.1, 611.3a): lowered to the engine's `cardsInGraveyard` when it counts no kind of card (`lowerCondition`).
   'condition.amount-count',
+  // New Perspectives (CR 402.1): "you have seven or more cards in hand", the engine's `amountIs` of the hand.
+  'condition.you-have-many-cards-in-hand',
   // CR 205.2a (delirium): "there are four or more card types among cards in your graveyard".
   'condition.card-types-among',
   // Issue 25 (D-331): "there are no cards in your library".
@@ -233,6 +235,35 @@ const CAST_AS_THOUGH_FLASH_UNIT: Parser<StaticUnit> = (ctx, pos) => {
   };
 };
 
+/**
+ * "you may pay {0} rather than pay cycling costs" (New Perspectives; CR 702.29a, 118.9): the controller's alternative cost for cycling, said as one unit with no period. Only read
+ * after a condition ("As long as you have seven or more cards in hand, ..."), where the lowering gives the replacement that condition.
+ */
+const CYCLING_REPLACEMENT_UNIT: Parser<StaticUnit> = (ctx, pos) => {
+  const r = pattern(/you may pay \{(\d+)\} rather than pay cycling costs(?![\p{L}\p{N}])/iu)(
+    ctx,
+    pos,
+  );
+  if (!r.ok) return r;
+  return {
+    ok: true,
+    value: {
+      noun: {
+        kind: 'noun',
+        det: 'you',
+        filter: { raw: 'You' },
+        upTo: false,
+        plural: false,
+        other: false,
+        span: { start: pos, end: pos + 3 },
+        rule: 'static.conditional-prefix',
+      },
+      effects: [{ kind: 'cyclingCostReplacement', cost: [r.value[1] ?? '0'] }],
+    },
+    pos: r.pos,
+  };
+};
+
 const ANY_UNIT: Parser<StaticUnit> = choice(
   SELF_BECOMES_UNIT,
   // Stage P68 (D-229): "~ isn't a creature".
@@ -249,6 +280,7 @@ const ANY_UNIT: Parser<StaticUnit> = choice(
   PLAY_FROM_TOP_UNIT,
   CAST_TYPE_FROM_TOP_UNIT,
   CAST_AS_THOUGH_FLASH_UNIT,
+  CYCLING_REPLACEMENT_UNIT,
   // Archelos, Lagoon Mystic (CR 614.12): "other permanents enter tapped".
   OTHER_PERMANENTS_ENTER_UNIT,
 );

@@ -61,7 +61,9 @@ import { optionsFor } from './chosen';
 import { controllerOf } from './control';
 import { copiableValues, valuesToCopy } from './copiable';
 import { copyAuraHosts } from './copy-aura';
-import { entryCounters } from './counter-bonus';
+import { counterBonuses, entryCounters } from './counter-bonus';
+import { counterBlockers } from './counter-prevention';
+import { putCountersOn } from './counter-put';
 import { applyCreatureGains } from './creature-gains';
 import { quietFlow } from './damage-order';
 import { entersTransformed } from './day-night';
@@ -127,6 +129,7 @@ import { applyGraveyardRider } from './graveyard-play';
 import {
   exilesItselfInsteadOfEntering,
   exilesItselfInsteadOfGraveyard,
+  exilesUncycledCyclingCard,
   opponentGraveyardReplacement,
 } from './graveyard-replacement';
 import { timesKickedOf } from './kicks';
@@ -154,6 +157,8 @@ export interface MoveRequest {
   readonly to: Zone;
   /** Seat whose zone receives it. Defaults to the owner for seat zones. */
   readonly toSeat?: SeatId;
+  /** The discard that pays a cycling cost (CR 702.29c): the card is cycled, so "if it wasn't cycled, exile it instead" does not apply. */
+  readonly cycled?: true;
   /**
    * A permanent spell another player gained control of becomes a permanent (CR 110.2b, 608.3a, Sudden Substitution): the spell's `StackData.gainedControl`. The new permanent is
    * controlled by the player who controls the spell (`toSeat`), but its controller by default is the player who put the spell on the stack, so its stored controller is that
@@ -682,6 +687,11 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   // CR 614.1a, 122.1 (issue 102, Dauthi Voidwalker): "If a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it."
   const voidCounter = to === 'graveyard' ? opponentGraveyardReplacement(state, old) : null;
   if (voidCounter !== null) {
+    to = 'exile';
+    toSeat = null;
+  }
+  // CR 614.1a, 702.29c (Abandoned Sarcophagus): a card with a cycling ability that would go to its owner's graveyard and was not cycled is exiled instead.
+  if (to === 'graveyard' && exilesUncycledCyclingCard(state, old, request.cycled === true)) {
     to = 'exile';
     toSeat = null;
   }
@@ -1460,6 +1470,12 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     ...(to === 'battlefield' && old.stack?.kind === 'spell' && (old.stack.x ?? 0) > 0
       ? { castX: old.stack.x ?? 0 }
       : {}),
+    // CR 400.7d, 601.2h (Patagia Viper): "unless {U} was spent to cast it": a permanent remembers the colors of the mana spent on the spell it came from.
+    ...(to === 'battlefield' &&
+    old.stack?.kind === 'spell' &&
+    (old.stack.manaSpent?.colors?.length ?? 0) > 0
+      ? { castManaColors: old.stack.manaSpent?.colors ?? [] }
+      : {}),
     // CR 601.2a, 603.4: "if you cast it": a permanent remembers that it was cast, and from where.
     ...(to === 'battlefield' && old.stack?.kind === 'spell' && old.stack.castFrom !== undefined
       ? { castFrom: old.stack.castFrom }
@@ -1492,7 +1508,11 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
       : {}),
     // CR 607.2a, 702.66a: the cards exiled to pay for Delve are exiled with the permanent the spell becomes ("exiled with this creature's delve ability").
     ...(to === 'battlefield' && (old.stack?.delveExiled?.length ?? 0) > 0
-      ? { delveExiled: [...(old.stack?.delveExiled ?? [])] }
+      ? {
+          delveExiled: [...(old.stack?.delveExiled ?? [])],
+          // The same cards are also what "exiled with this creature" names (Ethereal Forager), with those an escape cost exiled.
+          linkedExile: [...(old.stack?.escapeExiled ?? []), ...(old.stack?.delveExiled ?? [])],
+        }
       : {}),
     // CR 607.2a, 614.12 (Living Lore): the card exiled as the permanent entered is exiled with it.
     ...(to === 'battlefield' && (request.exiledLinked?.length ?? 0) > 0
@@ -1823,6 +1843,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   // CR 700.4 (D-179): a card put into a graveyard from the battlefield this turn ("that was put there from the battlefield this turn").
   if (old.zone === 'battlefield' && to === 'graveyard') {
     const last = next.lki[old.id];
+    const diedUnder = sourceInfo(next, old.id)?.controller ?? controllerOf(state, old);
     next = {
       ...next,
       turnLog: {
@@ -1830,12 +1851,14 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
         died: [
           ...next.turnLog.died,
           {
-            controller: sourceInfo(next, old.id)?.controller ?? controllerOf(state, old),
+            controller: diedUnder,
             types: last?.characteristics.types ?? derive(state, old).types,
             token: old.token !== null,
             // CR 700.9, 603.10a: modified as it left (`state` is still the battlefield with its counters and attachments).
             modified: isModified(state, old),
             subtypes: last?.characteristics.subtypes ?? derive(state, old).subtypes,
+            // CR 108.3, 400.3: the graveyard it went to is its owner's; kept only when that is not the player who controlled it.
+            ...(old.owner === diedUnder ? {} : { owner: old.owner }),
           },
         ],
       },
@@ -2034,6 +2057,26 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     if (gained.kind === 'gained') {
       next = gained.state;
       events.push(...gained.events);
+    }
+  }
+  // CR 614.1a, 608.2h, 122.1 (Ravenous Slime): "instead exile it and put a number of +1/+1 counters equal to that creature's power on this creature": the power the exiled creature had as
+  // it last existed on the battlefield (`old` is read before it moves); the permanent with the replacement gets them if it is still on the battlefield.
+  if (dieInstead?.alsoPowerCounters !== undefined) {
+    const power = derive(state, old).power ?? 0;
+    const receiver = next.objects[dieInstead.source];
+    if (power > 0 && receiver?.zone === 'battlefield') {
+      const put = putCountersOn(
+        next,
+        next,
+        receiver.id,
+        dieInstead.alsoPowerCounters,
+        power,
+        dieInstead.controller,
+        counterBlockers(next),
+        counterBonuses(next),
+      );
+      next = put.state;
+      events.push(...put.events);
     }
   }
   // CR 603.12, 614.1a (Valentin, Dean of the Vein): "exile it instead. When you do, you may pay {2}. If you do, create a token": a reflexive ability of the permanent with the replacement,

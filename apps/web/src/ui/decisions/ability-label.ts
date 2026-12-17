@@ -438,6 +438,9 @@ function objectText(what: ObjectSelector, ability: WithTargets, self: string): s
     case 'triggerSources':
       // Issue 81 (Tamiyo): the creatures that dealt the combat damage of the trigger.
       return 'those creatures';
+    case 'triggerDamagedObject':
+      // Phage the Untouchable: the creature the combat damage of the trigger was dealt to.
+      return 'that creature';
     case 'triggerAttackers':
       // Champions from Beyond: the creatures the attack declared.
       return 'those creatures';
@@ -448,6 +451,8 @@ function objectText(what: ObjectSelector, ability: WithTargets, self: string): s
     case 'sacrificedCostCard':
     case 'sacrificed':
       return 'the sacrificed creature';
+    case 'discardedCost':
+      return 'the discarded card';
     case 'attached':
       return attachedText(self);
     case 'linkedExile':
@@ -589,6 +594,8 @@ function recipientText(
       return 'its owner';
     case 'triggerSubject':
       return 'it';
+    case 'triggerDamagedObject':
+      return 'that creature';
     case 'triggerSources':
     case 'triggerAttackers':
       return 'those creatures';
@@ -697,6 +704,7 @@ function recipientText(
     case 'triggerCard':
     case 'sacrificedCost':
     case 'sacrificedCostCard':
+    case 'discardedCost':
     case 'sacrificed':
     case 'attached':
     case 'linkedExile':

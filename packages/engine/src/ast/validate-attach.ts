@@ -77,7 +77,7 @@ export function checkStaticSubject(
         issue(
           out,
           `${path}.andThis`,
-          "'andThis' is true, and for a static ability that changes power and toughness or grants a keyword or an ability only",
+          "'andThis' is true, and for a static ability that changes power and toughness, grants a keyword or an ability, or restricts",
         );
       }
       // The host's types ("Enchanted creature"): see StaticSubject. Each list is non-empty when set.
@@ -183,7 +183,7 @@ export function checkStaticSubject(
         issue(
           out,
           `${path}.andThis`,
-          "'andThis' is true, and for a static ability that changes power and toughness or grants a keyword or an ability only",
+          "'andThis' is true, and for a static ability that changes power and toughness, grants a keyword or an ability, or restricts",
         );
       }
       break;
@@ -388,6 +388,21 @@ export function checkAttachmentFace(
         enchantsPlayer,
         `${path}.abilities[${i}].trigger`,
         out,
+      );
+    }
+    // CR 303.4b, 301.5a (Righteous Authority): the turn of the controller of what an Aura or an Equipment is attached to.
+    if (
+      a.kind === 'triggered' &&
+      a.trigger.kind === 'step' &&
+      a.trigger.whose === 'enchantedController' &&
+      !isAura &&
+      !isEquipment &&
+      !bestows
+    ) {
+      issue(
+        out,
+        `${path}.abilities[${i}].trigger`,
+        'the step of the controller of what is attached needs an Aura or an Equipment',
       );
     }
     const subject = a.kind === 'static' && 'subject' in a.static ? a.static.subject : null;

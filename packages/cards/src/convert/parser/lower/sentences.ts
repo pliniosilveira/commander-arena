@@ -416,6 +416,13 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
     // Issue 159: "Each opponent attacking that player does the same": the clause before it was one `createToken` for the controller.
     const only = lowered.value.length === 1 ? lowered.value[0] : undefined;
     ctx.createdToken = only?.kind === 'createToken' && only.controller === undefined ? only : null;
+    ctx.returnedAllFromGraveyard =
+      only?.kind === 'moveToZone' &&
+      only.to === 'battlefield' &&
+      only.objects.kind === 'each' &&
+      only.objects.filter.zone === 'graveyard'
+        ? only
+        : null;
     // Curse of Verbosity: the clause before "does the same" was one plain draw by the controller.
     ctx.drewCards =
       only?.kind === 'draw' &&
@@ -1568,6 +1575,61 @@ function lowerPayXCapped(
     kind: 'payAnyAmount',
     symbol: '1',
     atMost: most.value,
+    ifPaid: oneEffect(after.value),
+  };
+  return { ok: true, value: [effect], rule: clause.rule };
+}
+
+/**
+ * "You may pay {X}. If you do, create X 1/1 white Soldier creature tokens." (Decree of Justice, CR 107.3f, 118.1, 608.2c): the offer and the "If you do" after it are one engine
+ * `payAnyAmount` of a generic {1} (no most: the mana the controller could pay limits X) and an "If you do" (`ifPaid`): the controller chooses X as the ability resolves, pays it,
+ * and when they paid at least one the instruction after runs at once with X the number paid. The offer is one clause that "you may" made optional and the sentence after it is
+ * "If you do," and the last of the body. Null when the sentence is not such an offer (a limit of X after it is `lowerPayXCapped`'s); one that does not fit is refused, never guessed.
+ */
+function lowerPayXIfYouDo(
+  sentence: IrSentence,
+  sentences: readonly IrSentence[],
+  i: number,
+  ctx: LowerContext,
+): LowerResult<Effects> | null {
+  const [clause, ...more] = sentence.clauses;
+  if (clause?.verb !== 'payX') return null;
+  const next = sentences[i + 1];
+  if (sentences[i + 2]?.clauses[0]?.verb === 'xAtMost') return null;
+  if (
+    more.length > 0 ||
+    !clause.optional ||
+    clause.condition !== undefined ||
+    clause.duration !== undefined ||
+    sentence.condition !== undefined ||
+    sentence.where !== undefined ||
+    sentence.reflexive === true ||
+    next?.condition?.test.kind !== 'didPrevious' ||
+    next.instead === true ||
+    next.where !== undefined ||
+    next.reflexive === true ||
+    next.clauses.some((c) => c.optional) ||
+    i + 2 < sentences.length
+  ) {
+    return null;
+  }
+  const blocked = missingFeatures(['effect:payAnyAmount', 'amount:x']);
+  if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+  // The X of the follow-up is the number paid, which this effect defines: the text of the ability has no X of its own to announce (CR 107.3f).
+  // The X of the instruction after the offer is the number paid, whatever X the trigger itself could carry (the X announced for the cycling cost of "When you cycle this card").
+  const usedX = ctx.usesX;
+  const cycleX = ctx.cycleTriggerX;
+  ctx.usesX = false;
+  ctx.cycleTriggerX = false;
+  const after = lowerClauses(next.clauses, ctx);
+  const readX = ctx.usesX;
+  ctx.usesX = usedX;
+  ctx.cycleTriggerX = cycleX;
+  if (!after.ok) return after;
+  if (!readX) return refuse(next);
+  const effect: Effect = {
+    kind: 'payAnyAmount',
+    symbol: '1',
     ifPaid: oneEffect(after.value),
   };
   return { ok: true, value: [effect], rule: clause.rule };
@@ -5995,6 +6057,12 @@ function lowerStep(
     steps.push({ effects: payXCapped.value, replaceable: false });
     return { last: i + 2 };
   }
+  const payXIfYouDo = lowerPayXIfYouDo(sentence, sentences, i, ctx);
+  if (payXIfYouDo !== null) {
+    if (!payXIfYouDo.ok) return stop(payXIfYouDo);
+    steps.push({ effects: payXIfYouDo.value, replaceable: false });
+    return { last: i + 1 };
+  }
   const payXReflexive = lowerPayXReflexive(sentence, sentences, i, ctx);
   if (payXReflexive !== null) {
     if (!payXReflexive.ok) return stop(payXReflexive);
@@ -6985,10 +7053,44 @@ export function withoutAnyNumberOffer(sentences: readonly IrSentence[]): readonl
   );
 }
 
+/** Every `chosenType` flag inside the value as `chosenCardType` (a filter that reads the card type a resolving choice made, not a creature type). */
+function asChosenCardType(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(asChosenCardType);
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([key, child]) =>
+      key === 'chosenType' && child === true
+        ? ['chosenCardType', true]
+        : [key, asChosenCardType(child)],
+    ),
+  );
+}
+
+/**
+ * "Choose a permanent type. Return all cards of the chosen type from your graveyard to your hand." (Creeping Renaissance, CR 110.4, 608.2d): "the chosen type" after a choice of a permanent type
+ * is that card type, the engine's `chosenCardType`; the words of the line do not say which kind of type, so the instructions after the choice are read as the choice made.
+ */
+function withPermanentTypeChoice(result: LowerResult<Effects>): LowerResult<Effects> {
+  if (!result.ok) return result;
+  const at = result.value.findIndex((e) => e.kind === 'chooseCreatureType' && e.permanentType);
+  if (at < 0) return result;
+  return {
+    ...result,
+    value: [
+      ...result.value.slice(0, at + 1),
+      ...(asChosenCardType(result.value.slice(at + 1)) as Effects),
+    ],
+  };
+}
+
 export function lowerSentences(
   input: readonly IrSentence[],
   ctx: LowerContext,
 ): LowerResult<Effects> {
+  return withPermanentTypeChoice(lowerSentencesRaw(input, ctx));
+}
+
+function lowerSentencesRaw(input: readonly IrSentence[], ctx: LowerContext): LowerResult<Effects> {
   const sentences = splitBeforeOffer(withoutAnyNumberOffer(input));
   // D-525 (CR 706.3): the rows of a results table make the whole text of the roll one ability.
   const firstRow = sentences.findIndex((s) => s.dieRow !== undefined);

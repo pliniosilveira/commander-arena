@@ -250,6 +250,8 @@ export const EFFECT_LEAVE_MADE_TOKENS = defineRule<Clauses>({
     'sacrifice those tokens and draw a card',
     'destroy those tokens',
     'sacrifice ~',
+    // A delayed exile at end of combat is `effect.exile-made-token-at-end-of-combat`.
+    'exile those tokens at end of combat',
   ],
   parse: (ctx, pos) => {
     const id = 'effect.leave-made-tokens';
@@ -257,8 +259,8 @@ export const EFFECT_LEAVE_MADE_TOKENS = defineRule<Clauses>({
       pattern(new RegExp(`(sacrifice (?:those tokens|them)|exile those tokens)${BOUNDARY}`, 'iu')),
     )(ctx, pos);
     if (!r.ok) return r;
-    // Not "... at the beginning of the next end step": that is `effect.end-step-made-tokens`.
-    if (/^ at the beginning/iu.test(ctx.text.slice(r.pos))) return fail(ctx, pos);
+    // Not "... at the beginning of the next end step": that is `effect.end-step-made-tokens`; nor "... at end of combat" (`effect.exile-made-token-at-end-of-combat`).
+    if (/^ at (?:the beginning|end of combat)/iu.test(ctx.text.slice(r.pos))) return fail(ctx, pos);
     const verb = (r.value.value[1] ?? '').toLowerCase().startsWith('sacrifice')
       ? 'sacrificeMadeTokens'
       : 'exileMadeTokens';

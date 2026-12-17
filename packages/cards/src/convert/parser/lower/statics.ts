@@ -45,6 +45,10 @@ import {
   lowerBlitzCostReductionStatic,
   lowerSpellBlitzStatic,
 } from './blitz-grant';
+import {
+  isCommanderCostReductionStatic,
+  lowerCommanderCostReductionStatic,
+} from './commander-cost';
 import { lowerCondition } from './conditions';
 import { lowerCost } from './costs';
 import { bindAttachedIt, lowerAbilityCostReduction } from './danitha-g3';
@@ -202,7 +206,7 @@ function subjectOf(noun: IrNoun, ctx: LowerContext, keywords = false): LowerResu
   if (noun.det === 'self') return { ok: true, value: { kind: 'this' }, rule: noun.rule };
   if (noun.det === 'enchanted' || noun.det === 'equipped') return attachedSubject(noun, ctx);
   if (noun.det === 'each') return groupSubject(noun, keywords);
-  // "~ and enchanted creature" (a bestow card, CR 702.103): the permanent itself and its host, for a "+N/+N" only (`validateCard`).
+  // "~ and enchanted creature" (a bestow card, CR 702.103): the permanent itself and its host, for a "+N/+N", a keyword or a restriction only (`validateCard`).
   if (noun.det === 'selfAndEnchanted') {
     const host = attachedSubject({ ...noun, det: 'enchanted' }, ctx);
     return host.ok && host.value.kind === 'attached'
@@ -1014,12 +1018,15 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'abilityCostReduction':
     case 'firstTargetingAbilityCostReduction':
     case 'boastAbilityCostReduction':
+    case 'cyclingAbilityCostReduction':
     case 'graveyardAbilityCostReduction':
     case 'permanentAbilityCostReduction':
     case 'creatureAbilityCostReductionByPower':
       return ['static:abilityCostReduction'];
     case 'costPerExtraTarget':
       return ['static:costPerExtraTarget'];
+    case 'cyclingCostReplacement':
+      return ['static:cyclingCostReplacement'];
     case 'plotCostReduction':
       return ['static:plotCostReduction'];
     case 'firstForetellFree':
@@ -1068,6 +1075,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:grantAlternativeCostToSpells', 'castAlternative:blitz'];
     case 'blitzCostReduction':
       return ['static:costReduction', 'castAlternative:blitz'];
+    case 'commanderCostReduction':
+      return ['static:costReduction', 'ability:commanderCostReduction'];
     case 'energyAlternative':
       return ['static:grantEnergyAlternative'];
     case 'castOnceEachTurn':
@@ -2070,6 +2079,8 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
   if (isSpellBlitzStatic(first)) return lowerSpellBlitzStatic(ability);
   // CR 702.152a, 601.2f: "Blitz costs you pay cost {1} less for each time you've cast your commander from the command zone this game."
   if (isBlitzCostReductionStatic(first)) return lowerBlitzCostReductionStatic(ability, ctx);
+  // CR 903.8, 601.2f: "Your commander costs {1} less to cast for each time it's been cast from the command zone this game."
+  if (isCommanderCostReductionStatic(first)) return lowerCommanderCostReductionStatic(ability);
   // CR 702.175a, 613.1f: "Creature spells you cast gain offspring {2} as you cast them."
   if (isSpellOffspringStatic(first)) return lowerSpellOffspringStatic(ability);
   // CR 702.56a, 613.1f: "Artifact spells you cast have replicate {2}{U}."
@@ -2445,6 +2456,21 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
         abilities.push(...cast.value);
         continue;
       }
+      // "As long as you have seven or more cards in hand, you may pay {0} rather than pay cycling costs." (New Perspectives): read as the cycling ability is activated.
+      if (only?.kind === 'cyclingCostReplacement' && part.effects.length === 1) {
+        const blocked = missingFeatures(['static:cyclingCostReplacement']);
+        if (blocked.length > 0) return failure(ability, blocked);
+        abilities.push({
+          kind: 'static',
+          static: {
+            kind: 'cyclingCostReplacement',
+            cost: only.cost,
+            ...(only.firstEachTurn === true ? { firstEachTurn: true as const } : {}),
+          },
+          condition,
+        });
+        continue;
+      }
       // "As long as ~'s power is even, you may cast noncreature spells as though they had flash." (Kianne, Corrupted Memory).
       if (only?.kind === 'castAsThoughFlash' && part.effects.length === 1) {
         const flash = lowerConditionalFlash(ability, part, only, condition);
@@ -2501,6 +2527,48 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
         {
           kind: 'static',
           static: { kind: 'abilityCostReduction', abilities: 'boast', amount: amount.value },
+        },
+      ],
+      rule: ability.rule,
+    };
+  }
+  // "Cycling abilities you activate cost {1} less to activate." (Timeless Wisdom deck, Fluctuator, CR 702.29a, 601.2f, 602.2b).
+  if (first.kind === 'cyclingAbilityCostReduction') {
+    const { statement } = ability;
+    if (more.length > 0 || statement.condition !== undefined || statement.also !== undefined) {
+      return failure(ability);
+    }
+    const blocked = missingFeatures(['ability:static', 'static:abilityCostReduction']);
+    if (blocked.length > 0) return failure(ability, blocked);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'static',
+          static: { kind: 'abilityCostReduction', abilities: 'cycling', amount: first.amount },
+        },
+      ],
+      rule: ability.rule,
+    };
+  }
+  // "You may pay {1} rather than pay the cycling cost of the first card you cycle each turn." (Timeless Wisdom deck, Gavi, Nest Warden, CR 702.29a, 118.9).
+  if (first.kind === 'cyclingCostReplacement') {
+    const { statement } = ability;
+    if (more.length > 0 || statement.condition !== undefined || statement.also !== undefined) {
+      return failure(ability);
+    }
+    const blocked = missingFeatures(['ability:static', 'static:cyclingCostReplacement']);
+    if (blocked.length > 0) return failure(ability, blocked);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'static',
+          static: {
+            kind: 'cyclingCostReplacement',
+            cost: first.cost,
+            ...(first.firstEachTurn === true ? { firstEachTurn: true as const } : {}),
+          },
         },
       ],
       rule: ability.rule,

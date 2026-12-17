@@ -110,6 +110,11 @@ function subtypesOf(e: object): readonly string[] {
   return 'subtypes' in e && Array.isArray(e.subtypes) ? e.subtypes : [];
 }
 
+/** The owner a record of `TurnLog.died` holds (`owner`, kept only when it is not the controller); the records of `entered` and `left` hold none, so their controller is read. */
+function ownerOfDeath(e: { readonly controller: SeatId }): SeatId {
+  return 'owner' in e && typeof e.owner === 'number' ? e.owner : e.controller;
+}
+
 /** History uses the event's controller and types, never the object's current zone or characteristics. */
 export function historyCount(
   state: GameState,
@@ -127,9 +132,12 @@ export function historyCount(
         : state.turnLog.died.filter((e) => !onlyModified || e.modified);
   // CR 205.3: "another Human died": the deaths record the subtypes the permanent had as it left.
   const subtype = amount.kind === 'diedThisTurn' ? amount.subtype : undefined;
+  // CR 400.3, 108.3 (Caller of the Claw): "put into your graveyard": the permanents the controller of the effect owned, whoever controlled them.
+  const owned = amount.kind === 'diedThisTurn' && amount.intoYourGraveyard === true;
   return entries.filter(
     (e) =>
       (amount.controller === 'any' || e.controller === controller) &&
+      (!owned || ownerOfDeath(e) === controller) &&
       (subtype === undefined || subtypesOf(e).includes(subtype)) &&
       (amount.types === undefined || amount.types.every((t) => e.types.includes(t))) &&
       (amount.token === undefined || amount.token === e.token),
@@ -915,6 +923,12 @@ export function stateAmountOf(
         // CR 903.8: the player the selector names ("target player ... they've cast").
         const seat = resolvePlayers(state, amount.player, ctx, targets)[0];
         return seat === undefined ? 0 : commandersCastCount(state, seat);
+      }
+      // CR 903.8, 601.2f (Myth Unbound): the spell being cast, read as the cost is determined (`reductionFor`): the times this commander was cast from the command zone.
+      if (amount.of === 'spell') {
+        return ctx.castSpellCard === undefined || ctx.castSpellCard === null
+          ? 0
+          : (state.commanderCasts[ctx.castSpellCard] ?? 0);
       }
       if (amount.of !== 'triggerSubject') return commandersCastCount(state, ctx.controller);
       // D-229: the commander the event is about: the times this card was cast from the command zone.
