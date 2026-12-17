@@ -145,7 +145,7 @@ import { gainEnergy, loseEnergy } from './energy';
 import { enterAsAura } from './enter-as-aura';
 import { enterAsCreature } from './enter-as-creature';
 import { runEnterAttacking } from './enter-attacking';
-import { runEnterBlocking } from './enter-blocking';
+import { enterCombatBlocking, runEnterBlocking } from './enter-blocking';
 import { auraTokenCanEnterAttached, runEnterToken } from './enter-token';
 import { runGrantEntersWithCounters } from './enters-group';
 import { runGainEscape, runGainEscapeFromManaCost } from './escape-grant';
@@ -5462,10 +5462,13 @@ function runEffect(
       const wanted: TokenBatch[] = [];
       // Zndrsplt's Judgment (CR 111.2): with `eachUnderOriginalController` the controller of each token is the controller of the permanent it copies.
       const ownerOfWanted: SeatId[] = [];
+      // The permanent each entry of `wanted` copies (Mirror Match: the token blocks it).
+      const originals: ObjectId[] = [];
       for (const id of resolveObjects(state, effect.objects, ctx, targets)) {
         const original = state.objects[id] ?? state.lki[id]?.object;
         if (original === undefined) continue;
         ownerOfWanted.push(controllerOf(state, original));
+        originals.push(id);
         const values = valuesToCopy(state, original);
         const prepareOf = prepareCardOf(state, original); // CR 722.2b (D-225)
         wanted.push({
@@ -5507,6 +5510,36 @@ function runEffect(
           created = [...created, ...made.created];
         }
         return { ...done(next, events, front), lastMoved: created, performed: created.length };
+      }
+      // CR 506.3e, 509.1h (Mirror Match): "create a token that's a copy of that creature and that's blocking that creature": the tokens of each original are made on their own, and
+      // all of them (a replacement effect may add more) enter blocking that original.
+      if (effect.blockingOriginals === true) {
+        let next = state;
+        const events: GameEvent[] = [];
+        const front: Instruction[] = [];
+        let created: ObjectId[] = [];
+        for (const [i, batch] of wanted.entries()) {
+          const original = originals[i];
+          if (original === undefined) continue;
+          const made = makeSettled(
+            next,
+            res,
+            res.controller,
+            [batch],
+            effect.tapped === true,
+            flow,
+          );
+          if (made.kind === 'asked') return asking(state, made);
+          const entered = enterCombatBlocking(
+            made.state,
+            made.created.map((blocker) => ({ blocker, attacker: original })),
+          );
+          next = entered.state;
+          events.push(...made.events, ...entered.events);
+          front.push(...made.front);
+          created = [...created, ...made.created];
+        }
+        return { ...done(next, events, front), lastMoved: created };
       }
       if (effect.eachUnderOriginalController === true) {
         // CR 101.4: each player creates their tokens in turn order starting with the active player; a group is settled together (CR 616.1).

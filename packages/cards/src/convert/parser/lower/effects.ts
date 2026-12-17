@@ -108,6 +108,7 @@ import { EXCHANGE_CONTROL_OF_ALL, GAIN_CONTROL, GAIN_CONTROL_WHILE_COUNTER } fro
 import { CONTROLLER_DAMAGE_LOWERINGS } from './controller-damage';
 import { CONTROLLERS_MAY_EXILE_LOWERINGS } from './controllers-may-exile';
 import { lowerCopyToken } from './copies';
+import { COPIES_BLOCKING_ATTACKERS_LOWERINGS } from './copies-blocking-attackers';
 import { COPY_CAST_PAYING_LOWERINGS } from './copy-cast-paying';
 import { COPY_CHOSEN_TOKEN_LOWERINGS } from './copy-chosen-token';
 import { COPY_EACH_CHOSEN_LOWERINGS } from './copy-each-chosen';
@@ -4879,6 +4880,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...WILD_RICOCHET_LOWERINGS,
   ...KIMAHRI_LOWERINGS,
   ...SHREDDER_LOWERINGS,
+  ...COPIES_BLOCKING_ATTACKERS_LOWERINGS,
   ...RIDERS_B_LOWERINGS,
   ...COPY_CHOSEN_TOKEN_LOWERINGS,
   ...ENDURING_SAGAS_LOWERINGS,

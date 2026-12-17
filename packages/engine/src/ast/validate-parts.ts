@@ -10399,6 +10399,21 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      if (e.blockingOriginals !== undefined) {
+        // CR 506.3e (Mirror Match): each token blocks the permanent of the group it copies.
+        if (
+          e.blockingOriginals !== true ||
+          kindOf(e.objects) !== 'each' ||
+          e.eachUnderOriginalController === true ||
+          e.attackingOtherOpponents === true
+        ) {
+          issue(
+            out,
+            `${path}.blockingOriginals`,
+            'blockingOriginals is true, copies an each group, and not with eachUnderOriginalController or attackingOtherOpponents',
+          );
+        }
+      }
       if (e.abilities !== undefined) {
         if (!Array.isArray(e.abilities))
           issue(out, `${path}.abilities`, 'abilities must be a list');

@@ -7117,6 +7117,14 @@ export type Effect =
        * source is not attacking. Only with `tapped` and with `objects` the source itself (`validateCard`).
        */
       readonly attackingOtherOpponents?: true;
+      /**
+       * "For each creature attacking you or a planeswalker you control, create a token that's a copy of that creature and that's blocking that creature" (Mirror Match; CR 506.3e,
+       * 509.1h, 509.3a-d, 707.2): the tokens of each permanent copied are created one permanent after the other (each creation settled on its own, so every token a replacement
+       * effect adds is a copy too), and each of them enters blocking the permanent it copies, when that permanent is still an attacking creature attacking the token's controller, a
+       * planeswalker that player controls or a battle they protect, and the token is a creature (`enterCombatBlocking`). Never declared as a blocker: no block restriction or cost
+       * applies and no "whenever this blocks" trigger sees it. `moved` names every token made. Only with an `each` group (`validateCard`).
+       */
+      readonly blockingOriginals?: true;
     }
   /**
    * "Remove all counters from it" (CR 122.1, 122.2, D-207): every counter of every kind on each permanent the selector names (a lore or a stun counter too),

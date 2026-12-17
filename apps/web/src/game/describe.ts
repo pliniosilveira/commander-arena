@@ -631,6 +631,18 @@ export function describeEvent(
             event.blocks.flatMap((b) => [b.blocker, b.attacker]),
             'CR 509',
           );
+    case 'enteredBlocking':
+      return line(
+        'detail',
+        `${event.blocks
+          .map(
+            (b) => `${name(b.blocker)} enters blocking ${name(b.attacker)}${pairTag(b.attacker)}`,
+          )
+          .join('; ')}.`,
+        null,
+        event.blocks.flatMap((b) => [b.blocker, b.attacker]),
+        'CR 506.3e',
+      );
     case 'removedFromCombat':
       return line(
         'detail',
