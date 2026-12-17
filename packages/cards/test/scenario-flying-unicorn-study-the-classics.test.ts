@@ -12,7 +12,10 @@ function board(counters: number, seat: number): ScenarioGame {
   const b = scenario({ seats: 3 }).define(STUDY);
   for (let s = 0; s < 3; s += 1) b.seat(s).library(...FILLER);
   b.seat(0).hand(STUDY.name).battlefield('Forest', { count: 3 });
-  b.seat(seat).battlefield('Grizzly Bears', counters > 0 ? { counters: { '+1/+1': counters } } : {});
+  b.seat(seat).battlefield(
+    'Grizzly Bears',
+    counters > 0 ? { counters: { '+1/+1': counters } } : {},
+  );
   return b.at('precombatMain', { active: 0, turn: 3 }).build();
 }
 
