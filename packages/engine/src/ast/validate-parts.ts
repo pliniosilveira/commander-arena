@@ -1557,7 +1557,6 @@ export const readsCombatOrSourceBesidesCommander = (f: ObjectFilter): boolean =>
   f.goaded !== undefined ||
   f.suspected !== undefined ||
   f.goadedOrSuspected !== undefined ||
-  f.facing !== undefined ||
   f.named !== undefined ||
   f.targetsObject !== undefined ||
   f.abilitySource !== undefined ||

@@ -24,6 +24,7 @@ import { definitionOf } from '../state/ops';
 import type { ChosenValues, GameObject, GameState } from '../state/types';
 import { sameCreatureType } from './chosen';
 import { controllerOf } from './control';
+import { isFaceDown } from './face-down';
 import { manaColorMask } from './mana-color-mask';
 import { isCommanderObject } from './melded';
 import { xSymbolCount } from './x-value';
@@ -75,7 +76,11 @@ export interface FilterSubject {
   readonly goaded?: boolean;
   /** Whether the permanent is suspected (`suspected`, CR 701.60a); left out where the caller does not know, which fails the test closed. */
   readonly suspected?: boolean;
-  /** Whether the permanent or spell is face down (`facing`, CR 708.2, 708.4); left out where the caller does not know, which fails the test closed (a face-up test as well). */
+  /**
+   * Whether the permanent or spell is face down (`facing`, CR 708.2, 708.4). Left out where the caller does not know it: the test then reads it from the object when it is on the
+   * battlefield or the stack (the status is the object's own, which no layer changes, CR 708.2, so a static ability's subject and a count it reads find it without the view a
+   * caller built for the layers), and fails closed for an object anywhere else (a face-up test as well).
+   */
   readonly isFaceDown?: boolean;
 }
 
@@ -619,7 +624,14 @@ export function matchesFilterWith(
   // CR 701.15b, 701.60a: "goaded and/or suspected": either designation, or both.
   if (filter.goadedOrSuspected === true && d.goaded !== true && d.suspected !== true) return false;
   // CR 708.2, 701.40: "face-down" (true) or "face-up" (false) is the status the permanent has now.
-  if (filter.facing !== undefined && d.isFaceDown !== (filter.facing === 'down')) return false;
+  if (
+    filter.facing !== undefined &&
+    (d.isFaceDown ??
+      (obj.zone === 'battlefield' || obj.zone === 'stack' ? isFaceDown(obj) : undefined)) !==
+      (filter.facing === 'down')
+  ) {
+    return false;
+  }
   if (filter.keywords && !filter.keywords.every((k) => d.keywords?.includes(k) === true)) {
     return false;
   }
