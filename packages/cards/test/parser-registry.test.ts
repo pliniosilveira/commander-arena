@@ -1432,6 +1432,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.enters-as-copy-extra-counters': asIs,
   'replacement.enters-as-copy-keep-name': asIs,
   'replacement.enters-as-copy-except-quoted': asIs,
+  // Mystic Intellect deck (issue 204, Wall of Stolen Identity).
+  'replacement.enters-as-copy-except-when-you-do-tap': asIs,
   // Dungeons of Death deck (issue 184, Phantasmal Image).
   'replacement.enters-as-copy-except-type-quoted': asIs,
   'replacement.enters-as-copy-except-not-legendary-quoted': asIs,

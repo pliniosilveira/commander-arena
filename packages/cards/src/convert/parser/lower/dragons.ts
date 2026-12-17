@@ -588,7 +588,13 @@ export function lowerDragonStatic(
       rule: ability.rule,
     };
   }
-  const blocked = missingFeatures(['ability:static', 'static:castFromTopOfLibrary']);
+  const blocked = missingFeatures([
+    'ability:static',
+    'static:castFromTopOfLibrary',
+    ...(effect.kind === 'castFromTop' && effect.asThoughFlash === true
+      ? (['ability:castFromTopAsThoughFlash'] as const)
+      : []),
+  ]);
   if (blocked.length > 0) return staticFailure(ability, blocked);
   const { zone, stackKind, ...described } = effect.spells;
   void zone;
@@ -630,6 +636,9 @@ export function lowerDragonStatic(
       spells: spells.value,
       ...(effect.gainsHaste ? { gainsHaste: true as const } : {}),
       ...(sacrificed === null ? {} : { sacrifice: sacrificed }),
+      ...(effect.kind === 'castFromTop' && effect.asThoughFlash === true
+        ? { asThoughFlash: true as const }
+        : {}),
     },
   };
   if (effect.kind !== 'castFromTop' || effect.onCast === undefined) {

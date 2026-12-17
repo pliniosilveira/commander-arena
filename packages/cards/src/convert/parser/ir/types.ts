@@ -3756,6 +3756,8 @@ export type IrStaticEffect =
        * spells of that subtype cast with this permission gain, read as a triggered ability of the permanent of its own.
        */
       readonly onCast?: { readonly subtype: string; readonly quoted: IrQuotedAbility };
+      /** "If you cast a spell this way, you may cast it as though it had flash." (Elsha of the Infinite, CR 601.3b): the timing of an instant for the spells cast this way. */
+      readonly asThoughFlash?: true;
     }
   /**
    * "Once during each of your turns, you may play a land from your graveyard or cast a permanent spell with mana value 3 or less from your graveyard. If you do, it

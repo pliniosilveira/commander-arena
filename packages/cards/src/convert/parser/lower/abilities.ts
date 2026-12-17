@@ -1659,6 +1659,15 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       ...(event.args.untilFaceDown === undefined
         ? []
         : (['ability:copyEntersUntilFaceDown'] as const)),
+      ...(event.args.tapCopiedWhileYouControl === undefined
+        ? []
+        : ([
+            'ability:copyEntersWhenYouDo',
+            'effect:sequence',
+            'effect:tap',
+            'effect:restrict',
+            'duration:forAsLongAsYouControlThis',
+          ] as const)),
     ]);
     if (blocked !== null) return blocked;
     const filter = lowerFilter(what);
@@ -1839,6 +1848,25 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
         : {}),
       ...(event.args.untilFaceDown?.kind === 'flag' && event.args.untilFaceDown.value
         ? { untilTurnedFaceDown: true as const }
+        : {}),
+      // CR 603.12, 502.3, 611.2b (Wall of Stolen Identity): "When you do, tap the copied creature and it doesn't untap during its controller's untap step for as long as you control ~.":
+      // the reflexive ability made as the copy is made; `moved` is the creature copied.
+      ...(event.args.tapCopiedWhileYouControl?.kind === 'flag' &&
+      event.args.tapCopiedWhileYouControl.value
+        ? {
+            whenYouDo: {
+              kind: 'sequence' as const,
+              effects: [
+                { kind: 'tap' as const, objects: { kind: 'moved' as const } },
+                {
+                  kind: 'restrict' as const,
+                  objects: { kind: 'moved' as const },
+                  restriction: 'doesntUntap' as const,
+                  duration: 'forAsLongAsYouControlThis' as const,
+                },
+              ],
+            },
+          }
         : {}),
       // CR 707.9a, 707.9b, 205.4a: "except her name is ~ and she's a legendary Trill in addition to her other types".
       ...(event.args.keepName?.kind === 'flag' && event.args.keepName.value

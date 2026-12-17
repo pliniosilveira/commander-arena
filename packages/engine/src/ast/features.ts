@@ -377,6 +377,12 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'copyEntersAddsActivated',
     // "..., except it's a Vehicle artifact with crew 3 and it loses all other card types" (`entersAsCopy.setTypes`, CR 707.9b, 205.1a).
     'copyEntersSetsTypes',
+    // Elsha of the Infinite (CR 601.3b): "If you cast a spell this way, you may cast it as though it had flash." (`castFromTopOfLibrary.asThoughFlash`).
+    'castFromTopAsThoughFlash',
+    // Divine Reckoning (CR 101.4, 701.8): "Each player chooses a creature they control. Destroy the rest." (`sparePermanents.own.destroy`).
+    'spareDestroysRest',
+    // Wall of Stolen Identity (CR 603.12, 707.9): "You may have ~ enter as a copy of ... When you do, tap the copied creature ..." (`entersAsCopy.whenYouDo`).
+    'copyEntersWhenYouDo',
     // Vesuvan Shapeshifter (CR 708.11, 707.9, 611.2a): "As ~ enters or is turned face up, you may choose another creature on the battlefield. If you do, until ~ is turned face down, it becomes a copy of that creature, except it has \"...\"" (`entersAsCopy.orTurnedFaceUp`, `untilTurnedFaceDown`).
     'copyAsTurnedFaceUp',
     // Vesuvan Shapeshifter (CR 611.2a, 708.8): "..., until ~ is turned face down, it becomes a copy of that creature" (`entersAsCopy.untilTurnedFaceDown`).
@@ -3747,6 +3753,12 @@ export const ABILITY_FEATURES = [
   'copyEntersAddsActivated',
   /** "..., except it's a Vehicle artifact ... and it loses all other card types" (CR 707.9b, 205.1a): the engine's `entersAsCopy.setTypes`. */
   'copyEntersSetsTypes',
+  /** "If you cast a spell this way, you may cast it as though it had flash." (CR 601.3b): the engine's `castFromTopOfLibrary.asThoughFlash`. */
+  'castFromTopAsThoughFlash',
+  /** "Each player chooses a creature they control. Destroy the rest." (CR 101.4, 701.8): the engine's `sparePermanents.own.destroy`. */
+  'spareDestroysRest',
+  /** "You may have ~ enter as a copy of ... When you do, ..." (CR 603.12, 707.9): the engine's `entersAsCopy.whenYouDo`, a reflexive ability made as the copy is made. */
+  'copyEntersWhenYouDo',
   /** "As ~ enters or is turned face up, you may choose another creature ... until ~ is turned face down, it becomes a copy of that creature" (CR 708.11, 707.9, 611.2a): the engine's `entersAsCopy.orTurnedFaceUp` and `untilTurnedFaceDown`. */
   'copyAsTurnedFaceUp',
   /** "..., until ~ is turned face down, it becomes a copy of that creature" (CR 611.2a, 708.8): the engine's `entersAsCopy.untilTurnedFaceDown`. */
@@ -5707,6 +5719,9 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   copyEntersAddsTriggered: true,
   copyEntersAddsActivated: true,
   copyEntersSetsTypes: true,
+  castFromTopAsThoughFlash: true,
+  spareDestroysRest: true,
+  copyEntersWhenYouDo: true,
   copyAsTurnedFaceUp: true,
   copyEntersUntilFaceDown: true,
   exchangeControlOfSpell: true,
