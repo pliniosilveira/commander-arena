@@ -38,6 +38,7 @@ import { lowerClause } from './effects';
 import { lowerEntersDiscard } from './enters-discard';
 import { lowerEntersEmblem } from './enters-emblem';
 import { lowerEntersExile } from './enters-exile';
+import { lowerEntersTurnFaceDown } from './enters-turn-face-down';
 import { type FeatureRef, missingFeatures } from './features';
 import { lowerKickerAndOr } from './kicker-and-or';
 import { lowerModes } from './modal';
@@ -1125,6 +1126,8 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
   if (event.verb === 'entersRemoveCounters') return lowerEntersRemoveCounters(ability);
   // Living Lore (CR 614.12, 607.2a): "As ~ enters, exile an instant or sorcery card from your graveyard."
   if (event.verb === 'entersExile') return lowerEntersExile(ability);
+  // Ixidron (CR 614.12, 708.2a): "As ~ enters, turn all other nontoken creatures face down."
+  if (event.verb === 'entersTurnFaceDown') return lowerEntersTurnFaceDown(ability);
   // Mox Diamond (CR 614.12, 701.9): "If ~ would enter, you may discard a land card instead. ..."
   if (event.verb === 'entersDiscard') return lowerEntersDiscard(ability);
   // Neverwinter Hydra: two abilities from one line as well.
@@ -2484,6 +2487,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:asEntersRemoveCounters',
   'replacement:asEntersRollDice',
   'replacement:asEntersExile',
+  'replacement:asEntersTurnFaceDown',
   'replacement:asEntersDiscard',
   'replacement:entersAsCopy',
   'replacement:skipDraw',

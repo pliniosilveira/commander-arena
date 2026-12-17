@@ -37,6 +37,7 @@ import { ENTERS_COUNTER_CHOICE_REPLACEMENT_RULES } from './enters-counter-choice
 import { ENTERS_DISCARD_REPLACEMENT_RULES } from './enters-discard';
 import { ENTERS_EMBLEM_REPLACEMENT_RULES } from './enters-emblem';
 import { ENTERS_EXILE_REPLACEMENT_RULES } from './enters-exile';
+import { ENTERS_TURN_FACE_DOWN_REPLACEMENT_RULES } from './enters-turn-face-down';
 import { EXILE_PAIR_COPY_REPLACEMENT_RULES } from './exile-pair-copy';
 import { EXILE_UNCAST_REPLACEMENT_RULES } from './exile-uncast';
 import { EXPLORE_AGAIN_REPLACEMENT_RULES } from './explore-again';
@@ -601,6 +602,8 @@ export const REPLACEMENT_RULES = [
   ...ENTERS_EMBLEM_REPLACEMENT_RULES,
   // Living Lore: "As ~ enters, exile an instant or sorcery card from your graveyard."
   ...ENTERS_EXILE_REPLACEMENT_RULES,
+  // Ixidron: "As ~ enters, turn all other nontoken creatures face down."
+  ...ENTERS_TURN_FACE_DOWN_REPLACEMENT_RULES,
   // Ruthless Regiment deck (Sanctuary Blade): "As ~ becomes attached to a creature, choose a color."
   ...ATTACHED_CHOOSE_REPLACEMENT_RULES,
   // Mox Diamond: "If ~ would enter, you may discard a land card instead. ..."

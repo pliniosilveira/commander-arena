@@ -462,6 +462,7 @@ describe('unmatched abilities', () => {
       'replacement.as-enters-roll-dice',
       'replacement.as-enters-get-emblem',
       'replacement.as-enters-exile-from-graveyard',
+      'replacement.as-enters-turn-face-down',
       'replacement.as-becomes-attached-choose',
       'replacement.would-enter-may-discard',
       'cost.behold',
