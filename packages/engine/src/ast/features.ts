@@ -2120,6 +2120,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'chooseCreatureTypePlayers',
     // CR 205.3i, 608.2d (March from Velis Vel): `chooseCreatureType.landType`, "choose a nonbasic land type".
     'chooseLandType',
+    // CR 110.4, 608.2d (Creeping Renaissance): `chooseCreatureType.permanentType`, "choose a permanent type".
+    'choosePermanentType',
     // CR 608.2d (Mirkwood Trapper): `chooseObjects.chooser`, "that player chooses an attacking creature".
     'chooseObjectsChooser',
     // CR 201.2, 608.2d (Battle for Bretagard): `chooseObjects.differentNames`, "any number of ... with different names".
@@ -4226,6 +4228,8 @@ export const SELECTOR_KINDS = [
   'chooseCreatureTypePlayers',
   /** "Choose a nonbasic land type" (CR 205.3i, 608.2d, March from Velis Vel): the engine's `chooseCreatureType.landType`. */
   'chooseLandType',
+  /** "Choose a permanent type" (CR 110.4, 608.2d, Creeping Renaissance): the engine's `chooseCreatureType.permanentType`. */
+  'choosePermanentType',
   /** "That player chooses an attacking creature" (CR 608.2d, Mirkwood Trapper): the engine's `chooseObjects.chooser`. */
   'chooseObjectsChooser',
   /** "Put a flying counter on any creature you control" for each of several keywords (CR 608.2d, Kathril, Aspect Warper): the engine's `chooseObjects.automatic`, which asks nothing when the controller has no more creatures than the one to choose. */

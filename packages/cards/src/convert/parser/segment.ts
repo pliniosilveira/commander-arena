@@ -1520,6 +1520,12 @@ const PUT_ONE_OTHER_GRAVEYARD =
  */
 const PUT_ANY_NUMBER_HAND_REST_GRAVEYARD =
   /^put any number of legendary cards from among them into your hand and the rest into your graveyard\.$/i;
+/**
+ * "Reveal the top six cards of your library. Put up to three enchantment cards from among them into your hand and the rest of the revealed cards into your graveyard." (Kruphix's Insight,
+ * CR 701.20a, 608.2d): the second sentence says what is done with the cards the first one reveals, so the two are one instruction (`effect.reveal-put-up-to-hand-rest-graveyard`).
+ */
+const PUT_UP_TO_HAND_REST_REVEALED_GRAVEYARD =
+  /^put up to \w+ \w+ cards from among them into your hand and the rest of the revealed cards into your graveyard\.$/i;
 const PUT_ONE_PILE =
   /^put one pile into your hand and the other (?:into your graveyard|on the bottom of your library in any order)\.$/i;
 /**
@@ -2974,6 +2980,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, REVEAL_THE_TOP) && said(b, PUT_UP_TO_TOTAL_SACRIFICED)) ||
         (said(a, REVEAL_TOP_LEAD) && said(b, PUT_ALL_REVEALED_HAND)) ||
         (said(a, REVEAL_TOP_LEAD) && said(b, PUT_ANY_NUMBER_HAND_REST_GRAVEYARD)) ||
+        (said(a, REVEAL_TOP_LEAD) && said(b, PUT_UP_TO_HAND_REST_REVEALED_GRAVEYARD)) ||
         (said(a, CHOOSE_PER_PLAYER_GRAVEYARD) && said(b, PUT_THOSE_CARDS_ONTO)) ||
         (said(a, CHOOSE_TARGET_CREATURE) && said(b, WHEN_THAT_CREATURE_DIES_RETURN)) ||
         (said(a, CHOOSE_LAND_YOU_CONTROL) && said(b, THEN_SEARCH_SAME_NAME_AS_CHOSEN_LAND)) ||
