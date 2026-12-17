@@ -109,6 +109,15 @@ export function TurnTracker() {
             {addedPhaseLabel(view.phase)}
           </span>
         )}
+        {view.turnOrderReversed === true && (
+          <span
+            className="pnl-chip"
+            title="An effect reversed the turn order: the turns go the other way round the table (Aeon Engine, CR 103.1 for the default order). A second reversal puts it back."
+            data-turn-order-reversed
+          >
+            Turn order reversed
+          </span>
+        )}
         {view.monarch !== null && (
           <span
             className="pnl-chip pnl-chip-monarch"

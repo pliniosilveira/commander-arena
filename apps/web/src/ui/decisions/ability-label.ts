@@ -1323,6 +1323,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'extraTurn':
       // CR 500.7: "take an extra turn after this one", "target player takes an extra turn after this one".
       return `${playerVerb(effect.player, ability, 'take')} an extra turn after this one`;
+    case 'reverseTurnOrder':
+      // Aeon Engine (rulings of 2019-08-23): the order of turns goes the other way, or back when it already was reversed.
+      return "Reverse the game's turn order";
     case 'skipTurns': {
       // CR 614.10: "you skip your next two turns", "target player skips their next turn".
       const own = effect.player.kind === 'you' ? 'your' : 'their';
