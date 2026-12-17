@@ -6,6 +6,7 @@
  * what the AST does; it is not Oracle text, and none of these is the definition of a real card.
  */
 import type { Ability, Cost } from '../../ast/types';
+import type { Color } from '../../characteristics';
 import type { CardDefinition } from '../definition';
 import { singleFace } from './helpers';
 
@@ -13,14 +14,20 @@ const YOU = { kind: 'you' } as const;
 
 const mana = (...symbols: string[]): Cost => ({ kind: 'mana', symbols });
 
-const bear = (name: string, cost: readonly string[], text: string, abilities: Ability[] = []) =>
+const bear = (
+  name: string,
+  cost: readonly string[],
+  text: string,
+  abilities: Ability[] = [],
+  colors: readonly Color[] = ['B'],
+) =>
   singleFace({
     name,
     manaCost: [...cost],
     types: ['creature'],
     subtypes: ['Bear'],
-    colors: ['B'],
-    colorIdentity: ['B'],
+    colors: [...colors],
+    colorIdentity: [...colors],
     power: 2,
     toughness: 2,
     oracleText: text,
@@ -51,7 +58,7 @@ export const SYNTHETIC_LIFE_FOR_MANA_LIST: readonly CardDefinition[] = [
   bear('SYNTHETIC Black Bear', ['B', 'B'], ''),
   bear('SYNTHETIC Cheap Black Bear', ['B'], ''),
   bear('SYNTHETIC Black Brute', ['2', 'B', 'B'], ''),
-  bear('SYNTHETIC Hybrid Bear', ['B/R', 'B/R'], ''),
+  bear('SYNTHETIC Hybrid Bear', ['B/R', 'B/R'], '', [], ['B', 'R']),
   bear('SYNTHETIC Monohybrid Bear', ['2/B', '2/B'], ''),
   // "{B}: Draw a card."
   bear('SYNTHETIC Black Scribe', ['1', 'B'], '{B}: Draw a card.', [
