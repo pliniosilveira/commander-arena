@@ -8,6 +8,9 @@ test('a game from the menu opens on the versus screen, before the mulligan', asy
   await expect(versus).toBeVisible({ timeout: 30_000 });
   await expect(versus.locator('[data-versus-side="you"]')).toContainText(/Commander: \S/);
   await expect(versus.locator('[data-versus-side="opponent"]')).toContainText(/Commander: \S/);
+  // The screen says who plays first: one deck plays 1st and the other 2nd, whoever the seed picked.
+  await expect(versus.locator('[data-versus-place="1"]')).toHaveCount(1);
+  await expect(versus.locator('[data-versus-place="2"]')).toHaveCount(1);
   await expect(page.getByText('Your opening hand')).toHaveCount(0);
   await startFromVersus(page);
   await expect(page.getByText('Your opening hand')).toBeVisible();
