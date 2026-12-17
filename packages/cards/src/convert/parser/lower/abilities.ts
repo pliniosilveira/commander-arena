@@ -2110,6 +2110,14 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
         },
       });
     }
+    // Rayami, First of the Fallen (CR 614.1a, 122.1): "exile that card with a blood counter on it instead".
+    const counter = event.args.counter;
+    if (counter !== undefined) {
+      if (counter.kind !== 'counterSpec' || token !== undefined || event.args.life !== undefined) {
+        return failure(ability);
+      }
+      return built({ kind: 'wouldDie', what: filter, instead: 'exile', counter: counter.name });
+    }
     // The Darkness Crystal (CR 614.1a, 119.1): "instead exile it and you gain 2 life".
     const life = event.args.life;
     if (life !== undefined) {

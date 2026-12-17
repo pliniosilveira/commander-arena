@@ -374,11 +374,27 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
           issue(out, `${path}.from`, 'the cards are read as printed: no zone, owner or controller');
         }
       }
-      if (s.cards !== 'allGraveyards' && s.cards !== 'delved') {
+      if (s.cards !== 'allGraveyards' && s.cards !== 'delved' && s.cards !== 'exiledWithCounter') {
         issue(
           out,
           `${path}.cards`,
-          'grantKeywordsOfCards cards must be "allGraveyards" or "delved"',
+          'grantKeywordsOfCards cards must be "allGraveyards", "delved" or "exiledWithCounter"',
+        );
+      }
+      // Rayami, First of the Fallen (CR 122.1): the cards in exile with a counter of one kind; the kind is named with that source and with no other.
+      if (s.cards === 'exiledWithCounter') {
+        if (typeof s.counter !== 'string' || s.counter === '') {
+          issue(
+            out,
+            `${path}.counter`,
+            'grantKeywordsOfCards names the counter of the cards in exile',
+          );
+        }
+      } else if (s.counter !== undefined) {
+        issue(
+          out,
+          `${path}.counter`,
+          'grantKeywordsOfCards counter is only with exiledWithCounter',
         );
       }
       if (!Array.isArray(s.keywords) || s.keywords.length === 0) {
