@@ -17,6 +17,7 @@ import {
   type RngState,
   type TargetsDecision,
 } from '@commander-arena/engine';
+import { affordableAnswer } from './affordable-targets';
 import type { Agent, DecideContext, FallbackRecord } from './agent';
 import { chooseAmassArmy } from './casual-amass';
 import { chooseBolsterCreature } from './casual-bolster';
@@ -136,7 +137,7 @@ export function createCasualHandlers(
     // A cancelled targets decision (nothing can be chosen, or no answer the agent would send) leaves the activation it was for out of the
     // rest of the turn (`casual-no-target.ts`, issue 638): asked again, the agent would cancel again.
     targets: (d) => {
-      const action = chooseCasualTargets(view, d);
+      const action = affordableAnswer(d, chooseCasualTargets(view, d));
       if (action.kind === 'cancel') noteCancelled(activations);
       return action;
     },

@@ -159,7 +159,7 @@ export function TurnTracker() {
         {fallbacks > 0 && (
           <span
             className="pnl-chip pnl-chip-warn"
-            title={`${view.seats.length > 2 ? 'An opponent' : 'The opponent'} AI ran out of time and a safe default move was used instead.`}
+            title={`${view.seats.length > 2 ? 'An opponent' : 'The opponent'} AI took too long or chose a move the rules do not allow, and a safe move was used instead.`}
           >
             AI fallback ×{fallbacks}
           </span>

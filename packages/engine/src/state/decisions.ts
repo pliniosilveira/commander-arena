@@ -167,6 +167,11 @@ export interface TargetsDecision extends DecisionBase {
   readonly source: ObjectId;
   readonly specs: readonly TargetChoiceSpec[];
   /**
+   * CR 601.2c, 601.2f, 601.2h: which targets go together when some choices of them make the spell cost more than the caster can pay. Absent when every answer within the slots can be
+   * paid for (`rules/target-payable.ts`).
+   */
+  readonly affordable?: AffordableTargets;
+  /**
    * True when `source` is a triggered ability being put on the stack (CR 603.3d). Putting it on the
    * stack is not optional, so this decision has no `cancel`; absent for a spell or an activation.
    */
@@ -204,6 +209,21 @@ export interface TargetsDecision extends DecisionBase {
    * abilities"): the spell or ability on the stack whose targets are chosen anew (not a copy); `source` is the resolving ability and `seat` its controller.
    */
   readonly subject?: ObjectId;
+}
+
+/** One discount or tax that some of the legal targets bring: generic mana more or less, once, when at least `needs` of `targets` are chosen. `tag` sets apart what is not generic mana. */
+export interface CostByTargets {
+  readonly more: number;
+  readonly less: number;
+  readonly tag?: string;
+  readonly needs: number;
+  readonly targets: readonly ChosenTarget[];
+}
+
+/** What the choice of targets changes of the cost, and the totals of those changes the caster can pay (`costOfTargets`, `rules/target-classes.ts`): an answer is affordable when its total is one of them. */
+export interface AffordableTargets {
+  readonly changes: readonly CostByTargets[];
+  readonly totals: readonly string[];
 }
 
 export interface TargetChoiceSpec {

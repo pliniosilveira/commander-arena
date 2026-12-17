@@ -85,6 +85,7 @@ import {
   slotCanBeFilled,
   slotLegalTargets,
 } from './target-choice';
+import { costReadsTargets, payableXs } from './target-discount';
 import { differentTargetsFillable } from './target-distinct';
 import { faceOf, targetSpecsOf } from './target-specs';
 import { hasX } from './x-value';
@@ -1096,45 +1097,54 @@ export function canCast(
   // CR 702.33g, 601.2c (D-181): a spell whose targets depend on the kicker can be cast either way; it is castable if one way has its targets and its cost.
   const kickedWays = hasKickedTargets(faceOf(state, spell)) ? [false, true] : [false];
   const payments = modePayments(state, seat, spell);
+  // CR 601.2b, 601.2f: the least X, or for "X target creatures" with a discount by the target any X that can be paid for.
+  const readsTargets = costReadsTargets(state, seat, spell, faceOf(state, spell));
+  const withSomeX = (canPay: (x: number) => boolean): boolean => {
+    const ctx = { controller: seat, source: obj.id };
+    const xs = payableXs(state, targetSpecsOf(state, spell), ctx, readsTargets, least, canPay);
+    return xs === null ? canPay(least) : xs.next().done !== true;
+  };
   return kickedWays.some(
     (kicked) =>
       // The cost is asked first: it is the cheaper check when the seat has no mana, and both are pure.
-      payments.some((modes) => {
-        const request = {
-          seat,
-          spell,
-          zone,
-          alternative,
-          kicked,
-          excluded: obj.id,
-          x: least,
-          // CR 702.120a (D-145): a modal spell with escalate needs at least the mana for the fewest modes it must choose; with modes that have a cost (D-433) the set chosen.
-          ...modes,
-        } as const;
-        // CR 702.180a (Harmonize): paid with no creature tapped, or with one tapped (which then pays no mana).
-        if (alternative === 'harmonize') {
-          return harmonizeWays(state, seat).some((way) =>
-            canPayRequest(way.state, seat, spell, { ...request, harmonizeTap: way.tap }),
-          );
-        }
-        // CR 702.119a (Emerge): paid by sacrificing one of the creatures, whose mana value is taken off the cost (it may still pay mana before it is sacrificed).
-        if (alternative === 'sacrificePermanents' && emergeOf(faceOf(state, spell)) !== null) {
-          return emergeCandidates(state, seat, obj.id, faceOf(state, spell)).some((id) =>
-            canPayRequest(state, seat, spell, { ...request, emergeSacrifice: id }),
-          );
-        }
-        // CR 702.48a (Offering): or by sacrificing a permanent of the quality, whose mana cost is taken off the total; when nothing else lets the spell be cast now, only that way.
-        if (alternative === undefined && offeringOf(faceOf(state, spell)) !== null) {
-          const ways = offeringCandidates(state, seat, obj.id, faceOf(state, spell)).some((id) =>
-            canPayRequest(state, seat, spell, { ...request, offeringSacrifice: id }),
-          );
-          return (
-            ways ||
-            (!offeringRequired(state, seat, spell) && canPayRequest(state, seat, spell, request))
-          );
-        }
-        return canPayRequest(state, seat, spell, request);
-      }) &&
+      payments.some((modes) =>
+        withSomeX((x) => {
+          const request = {
+            seat,
+            spell,
+            zone,
+            alternative,
+            kicked,
+            excluded: obj.id,
+            x,
+            // CR 702.120a (D-145): a modal spell with escalate needs at least the mana for the fewest modes it must choose; with modes that have a cost (D-433) the set chosen.
+            ...modes,
+          } as const;
+          // CR 702.180a (Harmonize): paid with no creature tapped, or with one tapped (which then pays no mana).
+          if (alternative === 'harmonize') {
+            return harmonizeWays(state, seat).some((tapped) =>
+              canPayRequest(tapped.state, seat, spell, { ...request, harmonizeTap: tapped.tap }),
+            );
+          }
+          // CR 702.119a (Emerge): paid by sacrificing one of the creatures, whose mana value is taken off the cost (it may still pay mana before it is sacrificed).
+          if (alternative === 'sacrificePermanents' && emergeOf(faceOf(state, spell)) !== null) {
+            return emergeCandidates(state, seat, obj.id, faceOf(state, spell)).some((id) =>
+              canPayRequest(state, seat, spell, { ...request, emergeSacrifice: id }),
+            );
+          }
+          // CR 702.48a (Offering): or by sacrificing a permanent of the quality, whose mana cost is taken off the total; when nothing else lets the spell be cast now, only that way.
+          if (alternative === undefined && offeringOf(faceOf(state, spell)) !== null) {
+            const ways = offeringCandidates(state, seat, obj.id, faceOf(state, spell)).some((id) =>
+              canPayRequest(state, seat, spell, { ...request, offeringSacrifice: id }),
+            );
+            return (
+              ways ||
+              (!offeringRequired(state, seat, spell) && canPayRequest(state, seat, spell, request))
+            );
+          }
+          return canPayRequest(state, seat, spell, request);
+        }),
+      ) &&
       targetsPossible(
         state,
         seat,

@@ -62,8 +62,9 @@ describe('"Spells you cast that target a creature cost {2} less to cast."', () =
   });
 
   test('a spell that does not target is not reduced: the Bears still cost {1}{G}, so one Forest cannot pay it', () => {
-    // The action to begin casting is offered before any target is chosen (D-424 assumes the most favourable one); the cost as it is paid is not reduced.
+    // It has no target to give the reduction, so it is not castable for {G}.
     const g = board(true);
-    expect(() => g.act(0).cast(BEARS, { pay: true })).toThrow(/cannot pay/);
+    const castable = g.legalActions(0).flatMap((a) => (a.kind === 'castSpell' ? [a.object] : []));
+    expect(castable).toEqual([g.id(AURA)]);
   });
 });
