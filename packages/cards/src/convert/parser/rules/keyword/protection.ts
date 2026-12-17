@@ -11,17 +11,15 @@ import { node } from '../registry';
 
 const COLOR_WORD = /(white|blue|black|red|green)(?![\p{L}\p{N}])/iu;
 
-/** "protection from red", "protection from red and from blue": the color words, lowercase, of a protection from colors. */
-export const PROTECTION_COLORS: Parser<string[]> = (ctx, pos) => {
-  const head = pattern(/protection from /iu)(ctx, pos);
-  if (!head.ok) return head;
+/** What follows "protection from " in a protection from colors: "each color" (the five), or "red", "red and from blue": the color words, lowercase. */
+const COLOR_QUALITIES: Parser<string[]> = (ctx, pos) => {
   // Etched Champion (CR 702.16a, 105.1): "protection from each color" is protection from all five colors (not "each color that's not in ...", which is another rule).
-  const each = pattern(/each color(?! that)(?![\p{L}\p{N}])/iu)(ctx, head.pos);
+  const each = pattern(/each color(?! that)(?![\p{L}\p{N}])/iu)(ctx, pos);
   if (each.ok) {
     return { ok: true, value: ['white', 'blue', 'black', 'red', 'green'], pos: each.pos };
   }
   const colors: string[] = [];
-  let at = head.pos;
+  let at = pos;
   for (;;) {
     const word = pattern(COLOR_WORD)(ctx, at);
     if (!word.ok) return colors.length === 0 ? word : { ok: true, value: colors, pos: at };
@@ -33,6 +31,13 @@ export const PROTECTION_COLORS: Parser<string[]> = (ctx, pos) => {
     if (!more.ok) return { ok: true, value: colors, pos: at };
     at = more.pos;
   }
+};
+
+/** "protection from red", "protection from red and from blue": the color words, lowercase, of a protection from colors. */
+export const PROTECTION_COLORS: Parser<string[]> = (ctx, pos) => {
+  const head = pattern(/protection from /iu)(ctx, pos);
+  if (!head.ok) return head;
+  return COLOR_QUALITIES(ctx, head.pos);
 };
 
 /** The card types a protection can be from, in the plural as a card says them (CR 205.2a), as the engine's card type words. */
@@ -76,6 +81,26 @@ export const PROTECTION_CARD_TYPES: Parser<string[]> = (ctx, pos) => {
     if (!more.ok) return { ok: true, value: types, pos: end };
     at = more.pos;
   }
+};
+
+/**
+ * "protection from artifacts and from each color" (Pristine Angel; CR 702.16g, 702.16h): protection from one or more card types named in the plural, then from colors (each color, or
+ * colors named, "and from red"). Two protections, read as `PROTECTION_CARD_TYPES` and `PROTECTION_COLORS` read each. Not read: the colors first, "each color that's ...".
+ */
+export const PROTECTION_CARD_TYPES_AND_COLORS: Parser<{ cardTypes: string[]; colors: string[] }> = (
+  ctx,
+  pos,
+) => {
+  const types = PROTECTION_CARD_TYPES(ctx, pos);
+  if (!types.ok) return types;
+  const and = pattern(/ and from (?=(?:each color|white|blue|black|red|green)(?![\p{L}\p{N}]))/iu)(
+    ctx,
+    types.pos,
+  );
+  if (!and.ok) return fail(ctx, pos);
+  const colors = COLOR_QUALITIES(ctx, and.pos);
+  if (!colors.ok) return fail(ctx, pos);
+  return { ok: true, value: { cardTypes: types.value, colors: colors.value }, pos: colors.pos };
 };
 
 /**

@@ -53,7 +53,7 @@ const NEXT = 'effect.prevent-next';
 type Scope = IrDamageScope['scope'];
 
 /** "damage", "combat damage" or "noncombat damage" (CR 120.2a: combat damage is dealt in combat). */
-const DAMAGE_WORDS: Parser<Scope> = map(
+export const DAMAGE_WORDS: Parser<Scope> = map(
   pattern(/(noncombat |combat )?damage(?![\p{L}\p{N}])/iu),
   (m): Scope => {
     const word = (m[1] ?? '').trim().toLowerCase();
@@ -116,7 +116,7 @@ const SOURCE: Parser<IrNoun> = strict(
 );
 
 /** One or more recipients of "all damage": "you", "you and creatures you control" (each is a shield). */
-const ALL_TO: Parser<IrNoun | IrNounList> = map(
+export const ALL_TO: Parser<IrNoun | IrNounList> = map(
   spanned(
     separatedBy1(strict(family<IrNoun>('noun', { only: ALL_RECIPIENTS }), isOne), LIST_SEPARATOR),
   ),
@@ -209,14 +209,14 @@ function whileSelfRemains(rule: string): Parser<IrDuration> {
 }
 
 /** " this turn": the shield lasts until the cleanup step (CR 514.2). */
-function thisTurn(rule: string): Parser<IrDuration> {
+export function thisTurn(rule: string): Parser<IrDuration> {
   return map(
     spanned(literal(' this turn')),
     ({ span }): IrDuration => ({ kind: 'duration', scope: 'thisTurn', span, rule }),
   );
 }
 
-function scopeNode(
+export function scopeNode(
   rule: string,
   span: Span,
   scope: Scope,

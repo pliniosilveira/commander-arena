@@ -7760,10 +7760,12 @@ export type Effect =
    * abilities that player controls can't target them, Auras that player controls can't enchant them, and damage from objects that player controls (or owns, when nobody controls them) is
    * prevented, for `duration`. `untilYourNextTurn` ends as the next turn of the controller begins, the turn it resolves in not counted (an extra turn of another player in between is part of it).
    * Nothing happens for a `from` that names nobody (the player has left the game). Unlike `grantPlayerProtectionFromChosenPlayer` the player is read from a selector (a target, "that player").
+   * With no `player` only the permanents get it: "Target permanent you control gains protection from each of your opponents until end of turn." (Cliffside Rescuer, CR 702.16i, 702.16k:
+   * one protection from each opponent, the opponents fixed as it resolves, so a later controller of the permanent is still one of them).
    */
   | {
       readonly kind: 'grantProtectionFromPlayer';
-      readonly player: PlayerSelector;
+      readonly player?: PlayerSelector;
       readonly objects?: ObjectSelector;
       readonly from: PlayerSelector;
       readonly duration: 'untilEndOfTurn' | 'untilYourNextTurn';

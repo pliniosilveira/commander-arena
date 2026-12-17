@@ -266,7 +266,57 @@ export const EFFECT_SPELLS_YOU_CAST_THIS_TURN_COST_LESS = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.lead-group-have-base-pt`: "Until your next turn, creatures target player controls have base power and toughness 1/1." (Mass Diminish; CR 613.4b: layer 7b, so counters and "+N/+N"
+ * effects still apply, CR 613.4c; CR 611.2c: the creatures are those the group names as the effect resolves, a creature that comes under that player's control later is not one; CR 611.2a, 500.1:
+ * "until your next turn" ends as the controller's next turn begins). The engine's `setPt` over the group for that duration. The group is the creatures of a target player, or a plain group of
+ * permanents in the plural. Not read: "until end of turn" first (another rule's words), one creature ("has"), a pump, X, an instruction after it in the same sentence.
+ */
+export const EFFECT_LEAD_GROUP_HAVE_BASE_PT = defineRule<Clauses>({
+  id: 'effect.lead-group-have-base-pt',
+  family: 'effect',
+  leading: ['until'],
+  cites: [
+    'CR 613.4b (Interaction of Continuous Effects)',
+    'CR 611.2c (Continuous Effects)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 500.1 (Beginning Phase)',
+  ],
+  examples: [
+    'Until your next turn, creatures target player controls have base power and toughness 1/1',
+    'until your next turn, creatures target opponent controls have base power and toughness 0/1',
+    'Until your next turn, creatures your opponents control have base power and toughness 1/1',
+  ],
+  rejects: [
+    'Until your next turn, target creature has base power and toughness 1/1',
+    'Until your next turn, creatures target player controls have base power and toughness +1/+1',
+    'Until your next turn, creatures target player controls have base power and toughness X/X',
+    'Until your next turn, creatures target player controls have base power and toughness 1/1 and lose all abilities',
+    'Until your next turn, creatures target player controls has base power and toughness 1/1',
+    'Until the end of your next turn, creatures target player controls have base power and toughness 1/1',
+    'Until your next turn creatures target player controls have base power and toughness 1/1',
+    'Until your next turn, up to two target creatures have base power and toughness 1/1',
+  ],
+  parse: (ctx, pos) => {
+    const rule = 'effect.lead-group-have-base-pt';
+    const r = sequence(
+      UNTIL_YOUR_NEXT_TURN(rule),
+      literal(', '),
+      family<IrNoun>('noun', { only: ['noun.group-of-target-player', 'noun.plain-permanents'] }),
+      literal(' have '),
+      BASE_PT(rule),
+      pattern(new RegExp(NOT_CONTINUED, 'iu')),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [duration, , group, , basePt] = r.value;
+    if (!group.plural || group.det === 'target' || basePt.x === true) return fail(ctx, pos);
+    const clause = makeClause(rule, 'setPt', { objects: group, basePt }, basePt.span);
+    return { ok: true, value: [{ ...clause, duration }], pos: r.pos };
+  },
+});
+
 export const KENRITH_EFFECT_RULES = [
+  EFFECT_LEAD_GROUP_HAVE_BASE_PT,
   EFFECT_LEAD_TARGETS_HAVE_BASE_PT_LOSE_ABILITIES,
   EFFECT_LEAD_SPELLS_COST_LESS,
   EFFECT_SPELLS_YOU_CAST_THIS_TURN_COST_LESS,

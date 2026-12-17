@@ -421,6 +421,7 @@ import { PLOTTED_EFFECT_RULES } from './plotted';
 import { POPULATE_EFFECT_RULES } from './populate';
 import { PREPARE_EFFECT_RULES } from './prepare';
 import { PREVENT_RULES } from './prevent';
+import { PREVENT_CHOSEN_COLOR_EFFECT_RULES } from './prevent-chosen-color';
 import { PRIMORDIAL_EFFECT_RULES } from './primordial';
 import { PRISMARI_G1_EFFECT_RULES } from './prismari-g1';
 import { PRISMARI_G2_EFFECT_RULES } from './prismari-g2';
@@ -3011,6 +3012,8 @@ export const EFFECT_RULES = [
   ...SEARCH_CONTROLLED_RULES,
   ...SEARCH_RULES,
   ...PREVENT_RULES,
+  // Prismatic Strands (CR 608.2d): the sources of the color chosen as it resolves.
+  ...PREVENT_CHOSEN_COLOR_EFFECT_RULES,
   ...TRANSFORM_RULES,
   ...ATTACH_RULES,
   // Heavenly Blademaster, Bruna, Light of Alabaster: "any number of" Auras and Equipment attached to the permanent with the ability (before effect.attach reads less of the line).
