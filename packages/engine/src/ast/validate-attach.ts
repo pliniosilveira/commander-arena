@@ -68,7 +68,7 @@ export function checkStaticSubject(
         issue(
           out,
           path,
-          "the 'pair' subject is for a static ability that changes power and toughness, grants a keyword or an ability, or restricts",
+          "the 'pair' subject is for a static ability that changes power and toughness or grants a keyword or an ability only",
         );
       }
       break;

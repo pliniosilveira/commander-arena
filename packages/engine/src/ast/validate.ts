@@ -1407,13 +1407,13 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
       // "Goaded creatures your opponents control can't block" (CR 701.15b): the subject may name a goaded creature.
       // CR 508.1a, 509.1b, 613.8: a restriction on attacking or blocking changes no characteristic and is read as the attackers or blockers are declared, so its subject may
       // name a keyword the objects have or lack (Stormtide Leviathan); any other restriction keeps the refusal.
-      // Noble Quarry (CR 702.103b, 303.4b): "~ or enchanted creature" (`andThis`) and a soulbond pair are read by `subjectAffects` like any other subject.
+      // Noble Quarry (CR 702.103b, 303.4b): "~ or enchanted creature" (`andThis`) is read by `subjectAffects` like any other subject; a soulbond pair is still refused.
       checkStaticSubject(
         s.subject,
         `${path}.subject`,
         out,
         s.restriction === 'cantAttack' || s.restriction === 'cantBlock',
-        true,
+        s.subject?.kind !== 'pair',
         true,
         false,
         true,
