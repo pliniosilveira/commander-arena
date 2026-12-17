@@ -23,10 +23,11 @@
 import type { ChosenTarget, GameView, ObjectView, SeatId } from '@commander-arena/engine';
 import { isHelpfulSpell } from './casual-helpful';
 import { findObject, hasKeyword, isCreature, toughnessOf } from './casual-view';
-import { creatureValue } from './evaluate';
+import { creatureValue, threatsOf } from './evaluate';
 import { commanderLethalNext } from './heuristic-danger';
 import { duel } from './heuristic-duel';
 import { ownUnits } from './heuristic-mana';
+import { blendShare, threatShares } from './threat-score';
 import type { AgentWeights } from './weights';
 
 export type RemovalKind = 'destroy' | 'exile' | 'damage' | 'bounce' | 'shrink';
@@ -141,15 +142,22 @@ export interface Ranked {
   readonly value: number;
 }
 
-/** The permanents worth aiming at, best first (the commander ahead among near-equals, ties by id). */
+/** The permanents worth aiming at, best first (the commander ahead among near-equals, ties by id), each weighted by its controller's threat share. */
 export function rankTargets(
   view: GameView,
   candidates: readonly ObjectView[],
   ctx: RemovalContext,
 ): Ranked[] {
+  // Issue 624: with several opponents, a permanent of the biggest threat is worth more to remove (`threat.removalShare`).
+  const shares = threatShares(threatsOf(view, view.viewer, ctx.weights), ctx.weights);
+  const blend = ctx.weights.threat.removalShare;
   const worth = candidates
     .filter((o) => isWorthTarget(view, o, ctx))
-    .map((object) => ({ object, value: threatValue(view, object, ctx.weights) }))
+    .map((object) => ({
+      object,
+      value:
+        threatValue(view, object, ctx.weights) * blendShare(shares.get(object.controller), blend),
+    }))
     .sort((a, b) => b.value - a.value || byId(a.object.id, b.object.id));
   const top = worth[0];
   if (top === undefined) return worth;

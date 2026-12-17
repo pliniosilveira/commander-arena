@@ -192,6 +192,30 @@ export interface ThreatWeights {
   readonly commander: number;
   /** An opposing commander whose next hit brings the agent to 21 commander damage (CR 903.10a) is worth this much more. */
   readonly lethal: number;
+  /** The threat score of an opponent (`threat-score.ts`, three seats or more): this much per point of their evaluator strength. */
+  readonly board: number;
+  /** What an opponent whose creatures could kill the agent next turn adds to their threat score. */
+  readonly lethalOnMe: number;
+  /** What an opponent adds per share of the agent's life their creatures could take next turn. */
+  readonly pressureOnMe: number;
+  /** What an opponent adds per share of another player's life their creatures could take next turn: little, that helps the agent too. */
+  readonly pressureOthers: number;
+  /** What an opponent adds when they could finish a player and be left alone against the agent with a far stronger board. */
+  readonly leader: number;
+  /** How many times the agent's strength "far stronger" is, for `leader`. */
+  readonly leaderRatio: number;
+  /** What an opponent adds per point of damage they dealt to the agent and its permanents (the harm record). */
+  readonly harmDamage: number;
+  /** What an opponent adds per permanent of the agent's they removed or took. */
+  readonly harmRemoved: number;
+  /** What an opponent adds per card they made the agent discard. */
+  readonly harmDiscarded: number;
+  /** The least threat score a share is computed from, so a weak or negative score still has a small share. */
+  readonly floor: number;
+  /** How far the board score weights each opponent's strength by their threat share: 0 a plain sum, 1 the share itself. */
+  readonly boardShare: number;
+  /** How far the value of removing a permanent is weighted by its controller's threat share: 0 not at all, 1 the share itself. */
+  readonly removalShare: number;
 }
 
 export interface ProtectionWeights {
@@ -324,7 +348,22 @@ export const DEFAULT_WEIGHTS: AgentWeights = deepFreeze({
     deepBlend: 0.5,
   },
   removal: { nearEqual: 0.8, walkerBase: 6, walkerLoyalty: 0.6, lookMargin: 4 },
-  threat: { commander: 2, lethal: 20 },
+  threat: {
+    commander: 2,
+    lethal: 20,
+    board: 1,
+    lethalOnMe: 40,
+    pressureOnMe: 20,
+    pressureOthers: 4,
+    leader: 25,
+    leaderRatio: 1.5,
+    harmDamage: 0.3,
+    harmRemoved: 2,
+    harmDiscarded: 1,
+    floor: 1,
+    boardShare: 0.5,
+    removalShare: 0.5,
+  },
   protection: { margin: 0.5, commanderBonus: 4, permanentValue: 3, saveValue: 6 },
   mulligan: { minLands: 2, maxLands: 5, minSources: 3 },
 });

@@ -304,13 +304,14 @@ describe('second stage: the active player aims the chosen creatures', () => {
       view,
       objects.filter((o) => o !== undefined),
     )[0];
-    expect(top).toBe(1);
+    // Neither can be killed; seat 2, with the big creature, is the bigger threat (issue 624) though seat 1 has less life.
+    expect(top).toBe(2);
     for (const [name, make] of AGENTS) {
       const { action, applied } = await answer(make, first.applied.state);
       expect(applied.ok, name).toBe(true);
       expect(attacksOf(action), name).toHaveLength(2);
       if (name !== 'RandomLegalAgent') {
-        for (const a of attacksOf(action)) expect(a.target, name).toEqual(player(top ?? 1));
+        for (const a of attacksOf(action)) expect(a.target, name).toEqual(player(top ?? 2));
       }
     }
   });

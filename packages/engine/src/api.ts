@@ -105,6 +105,7 @@ import {
   riderOf,
   slotOf,
 } from './rules/graveyard-play';
+import { recordHarm } from './rules/harm';
 import { initiativeAfterLoss } from './rules/initiative';
 import { leaveGame } from './rules/leave-game';
 import { goOnAfterLeaving } from './rules/leave-resume';
@@ -301,9 +302,11 @@ function isOffered(options: readonly PriorityOption[], action: Action): boolean 
   });
 }
 
-function withCount(result: Result): Result {
+/** The result of one action: the action counted, and the harm its events did recorded (`rules/harm.ts`). */
+function withCount(before: GameState, result: Result): Result {
   if (!result.ok) return result;
-  return { ...result, state: { ...result.state, actionCount: result.state.actionCount + 1 } };
+  const after = recordHarm(before, result.state, result.events);
+  return { ...result, state: { ...after, actionCount: after.actionCount + 1 } };
 }
 
 function playLand(
@@ -1083,16 +1086,19 @@ export function applyAction(state: GameState, seat: SeatId, action: Action): App
   const d = state.pending;
   if (d === null) return fail('The engine is not waiting for a decision');
   if (d.seat !== seat) return fail('It is not your decision');
-  if (action.kind === 'concede') return withCount(concede(state, seat));
+  if (action.kind === 'concede') return withCount(state, concede(state, seat));
   // CR 800.4g, 800.4i: a stand-in makes the choice of a player who has left the game; the answer is taken as theirs, so the question is answered as it was asked of them.
   if (d.onBehalfOf !== undefined) {
     const { onBehalfOf: left, ...rest } = d;
     const asked = { ...rest, seat: left } as PendingDecision;
-    return withCount(resumeResolution(dispatch({ ...state, pending: asked }, left, asked, action)));
+    return withCount(
+      state,
+      resumeResolution(dispatch({ ...state, pending: asked }, left, asked, action)),
+    );
   }
 
   const result = dispatch(state, seat, d, action);
-  return withCount(resumeResolution(result));
+  return withCount(state, resumeResolution(result));
 }
 
 /**

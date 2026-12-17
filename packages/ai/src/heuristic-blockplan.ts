@@ -27,6 +27,7 @@ import type {
   GameView,
   ObjectId,
   ObjectView,
+  SeatId,
 } from '@commander-arena/engine';
 import { poisonDamageOf } from './casual-poison';
 import { findObject, hasKeyword, powerOf, toughnessOf } from './casual-view';
@@ -217,6 +218,7 @@ class Planner {
     let life = 0;
     let poison = 0;
     let commander = 0;
+    let commanderOwner: SeatId | undefined;
     for (const a of this.attackers) {
       if (!a.atMe) continue;
       const blockers = draft.blocks
@@ -236,9 +238,12 @@ class Planner {
       }
       life += dmg;
       poison += pois;
-      if (a.object.isCommander && dmg > 0) commander = Math.max(commander, dmg);
+      if (a.object.isCommander && dmg > commander) {
+        commander = dmg;
+        commanderOwner = a.object.owner;
+      }
     }
-    return { life, poison, commander };
+    return { life, poison, commander, ...(commanderOwner === undefined ? {} : { commanderOwner }) };
   }
 
   inDanger(draft: Draft): boolean {

@@ -48,7 +48,11 @@
  * add it to what the board gains.
  */
 import type { GameView, ObjectView, SeatId } from '@commander-arena/engine';
+import { COMMANDER_LETHAL, commanderClock, POISON_LETHAL } from './clocks';
+import { blendShare, threatScores, threatShares } from './threat-score';
 import { type AgentWeights, DEFAULT_WEIGHTS, type EvaluatorWeights } from './weights';
+
+export { COMMANDER_LETHAL, commanderClock, POISON_LETHAL } from './clocks';
 
 export interface ScoreTerm {
   /** Whose board the term is about. The value already carries the sign for the evaluated seat. */
@@ -66,10 +70,6 @@ export interface Evaluation {
 
 /** What losing the game is worth (a seat that has lost, or a clock that has run out). */
 export const LOSS = 1000;
-/** CR 704.6c: commander damage from one commander that loses the game. */
-export const COMMANDER_LETHAL = 21;
-/** CR 704.5c: poison counters that lose the game. */
-export const POISON_LETHAL = 10;
 /** CR 402.2: the maximum hand size, past which a card in hand is worth only `handExtra`. */
 const HAND_FULL = 7;
 /** The fraction of a clock from which it is labelled danger (a label only, not a score). */
@@ -79,18 +79,6 @@ const DANGER_FRACTION = 0.7;
 export function lifeValue(life: number, weights: AgentWeights = DEFAULT_WEIGHTS): number {
   const w = weights.evaluator;
   return w.lifeCap * (1 - Math.exp(-life / w.lifeTau));
-}
-
-/**
- * The commander damage the seat has taken from its worst single commander (CR 704.6c counts each
- * commander separately). The view keys the record `"<seat>:<card>"`.
- */
-export function commanderClock(damage: Readonly<Record<string, number>>, seat: SeatId): number {
-  let worst = 0;
-  for (const [key, amount] of Object.entries(damage)) {
-    if (key.startsWith(`${seat}:`) && amount > worst) worst = amount;
-  }
-  return worst;
 }
 
 /** The keywords the evaluator values (the engine lists them by these names on `ObjectView.keywords`). */
@@ -265,18 +253,46 @@ function strengthTerms(
   return terms;
 }
 
-/** The advantage of `seat` over every other seat in the view: see the module comment. */
+/** The strength of one seat: the sum of its own terms, as `evaluate` counts them for that seat. */
+export function strengthOf(
+  view: GameView,
+  seat: SeatId,
+  weights: AgentWeights = DEFAULT_WEIGHTS,
+): number {
+  return strengthTerms(view, seat, weights).reduce((sum, t) => sum + t.value, 0);
+}
+
+/** The threat score of each living opponent of `seat` (`threat-score.ts`). */
+export function threatsOf(
+  view: GameView,
+  seat: SeatId,
+  weights: AgentWeights = DEFAULT_WEIGHTS,
+): Map<SeatId, number> {
+  const strength = new Map(view.seats.map((s) => [s.id, strengthOf(view, s.id, weights)] as const));
+  return threatScores(view, seat, strength, weights);
+}
+
+/**
+ * The advantage of `seat` over every other seat in the view: see the module comment. With two living opponents or more, each opponent's
+ * terms are weighted by their threat share (`threat-score.ts`), blended by `threat.boardShare`: the strength of the biggest threat
+ * counts more against the seat than the same strength of a weak one. With one opponent every weight is 1.
+ */
 export function evaluate(
   view: GameView,
   seat: SeatId,
   weights: AgentWeights = DEFAULT_WEIGHTS,
 ): Evaluation {
+  const own = view.seats.map((s) => ({ id: s.id, terms: strengthTerms(view, s.id, weights) }));
+  const opponents = view.seats.filter((s) => s.id !== seat && !s.hasLost).length;
+  let shares = new Map<SeatId, number>();
+  if (opponents >= 2 && weights.threat.boardShare !== 0) {
+    const strength = new Map(own.map((o) => [o.id, o.terms.reduce((sum, t) => sum + t.value, 0)]));
+    shares = threatShares(threatScores(view, seat, strength, weights), weights);
+  }
   const terms: ScoreTerm[] = [];
-  for (const s of view.seats) {
-    const sign = s.id === seat ? 1 : -1;
-    for (const t of strengthTerms(view, s.id, weights)) {
-      terms.push({ seat: s.id, reason: t.reason, value: sign * t.value });
-    }
+  for (const s of own) {
+    const sign = s.id === seat ? 1 : -blendShare(shares.get(s.id), weights.threat.boardShare);
+    for (const t of s.terms) terms.push({ seat: s.id, reason: t.reason, value: sign * t.value });
   }
   return { score: terms.reduce((sum, t) => sum + t.value, 0), terms };
 }

@@ -53,11 +53,11 @@ describe.each(Object.entries(agents))('%s agent with three seats', (_name, make)
 });
 
 describe('rankOpponents', () => {
-  test('equal life: the opponent with fewer untapped creatures comes first; then the lowest seat', () => {
+  test('equal life: the bigger board is the bigger threat and comes first; with nothing apart, the lowest seat', () => {
     const g = threeSeats([20, 20], 2);
     const view = g.view(0);
     const mine = view.battlefield.filter((o) => o.controller === 0);
-    expect(rankOpponents(view, mine)).toEqual([2, 1]);
+    expect(rankOpponents(view, mine)).toEqual([1, 2]);
     const bare = threeSeats([20, 20], 0).view(0);
     expect(
       rankOpponents(
