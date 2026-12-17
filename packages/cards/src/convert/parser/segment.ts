@@ -47,6 +47,7 @@ import { KEYWORD_CARDS_PAIR_JOINS } from './segment-keyword-cards';
 import { REVEAL_CHOOSE_KEYWORD_TRIPLE_JOINS } from './segment-keyword-choose';
 import { KEYWORD_COUNTERS_TRIPLE_JOINS } from './segment-keyword-counters';
 import { KEYWORD_GAIN_PAIR_JOINS } from './segment-keyword-gain';
+import { REVEAL_OPPONENTS_CHOOSE_TRIPLE_JOINS } from './segment-opponents-choose';
 import {
   PEACE_OFFERING_PAIR_JOINS,
   PEACE_OFFERING_QUAD_JOINS,
@@ -2477,6 +2478,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       [
         ...KEYWORD_COUNTERS_TRIPLE_JOINS,
         ...REVEAL_CHOOSE_KEYWORD_TRIPLE_JOINS,
+        ...REVEAL_OPPONENTS_CHOOSE_TRIPLE_JOINS,
         ...PEACE_OFFERING_TRIPLE_JOINS,
         ...PREVENT_REFLECT_TRIPLE_JOINS,
         ...CHOOSE_TARGET_REDIRECT_DIES_TRIPLE_JOINS,

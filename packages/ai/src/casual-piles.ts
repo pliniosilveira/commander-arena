@@ -70,6 +70,8 @@ export function chooseCardToSetAside(view: GameView, d: ChooseCardsDecision): Ac
       return { id, index, worth: o === undefined ? 0 : pileCardWorth(o) };
     })
     .sort((a, b) => b.worth - a.worth || a.index - b.index);
+  // Manifold Insights: the card goes into another player's hand, so the agent gives away the card worth least.
+  if (d.receiver !== undefined) ranked.reverse();
   const [best] = ranked;
   return { kind: 'chooseCards', objects: best === undefined ? [] : [best.id] };
 }

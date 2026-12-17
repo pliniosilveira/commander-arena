@@ -726,6 +726,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'lookAndSplit',
     // D-303: "Reveal the top five cards of your library. An opponent separates those cards into two piles. Put one pile into your hand and the other into your graveyard." (CR 700.3).
     'revealAndSeparate',
+    // Manifold Insights (CR 101.4): each opponent in turn order chooses a different card from the revealed top cards.
+    'revealOpponentsChoose',
     // Boneyard Parley (CR 700.3): "An opponent separates those cards into two piles. Put all cards from the pile of your choice onto the battlefield under your control and the rest into their owners' graveyards."
     'separateMovedPiles',
     'putFromHandOnTop',
@@ -5826,6 +5828,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   lookAndReorder: true,
   lookAndSplit: true,
   revealAndSeparate: true,
+  revealOpponentsChoose: true,
   separateMovedPiles: true,
   putFromHandOnTop: true,
   payLifeOrPutOnTop: true,

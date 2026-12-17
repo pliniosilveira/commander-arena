@@ -898,6 +898,11 @@ export interface ChooseCardsDecision extends DecisionBase {
    */
   readonly looked?: readonly ObjectId[];
   /**
+   * For `'opponentChoice'` in the library (Manifold Insights, CR 101.4, 608.2d, "each opponent chooses a different nonland card from among them"): the player whose hand the card chosen goes
+   * into, who is not `seat`. Absent when the card chosen is only set aside.
+   */
+  readonly receiver?: SeatId;
+  /**
    * For `'lookTake'` with a total ("Put any number of nonland permanent cards with total mana value 4 or less from among them onto the battlefield", D-230, CR 202.3): the
    * most the mana values of the cards chosen may add up to, and the mana value of each card of `legal` (the answer is checked against them). Absent otherwise.
    */

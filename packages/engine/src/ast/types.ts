@@ -8969,6 +8969,14 @@ export type Effect =
       readonly faceDownPile?: true;
     }
   /**
+   * "Reveal the top ten cards of your library. Starting with the next opponent in turn order, each opponent chooses a different nonland card from among them. Put the chosen cards into
+   * your hand and the rest on the bottom of your library in a random order." (Manifold Insights, CR 701.20a, 101.4, 608.2d, 401.4): the controller reveals the top `count` cards of their
+   * library (fewer when it holds fewer; they stay in the library while chosen from). Each opponent still in the game, in turn order starting with the one after the controller, chooses
+   * one card the `filter` matches that no earlier opponent chose (a card library filter: no zone, controller or owner); an opponent with no card left to choose chooses none. The chosen
+   * cards go into the controller's hand and the rest to the bottom of the controller's library in a random order. With one card left to choose nothing is asked.
+   */
+  | { readonly kind: 'revealOpponentsChoose'; readonly count: Amount; readonly filter: ObjectFilter }
+  /**
    * "Put N cards from your hand on top of your library in any order" (Brainstorm's second half): the
    * controller chooses `count` cards from their hand (all of it when it holds fewer) and puts them on
    * top of their library in the order they choose, the first chosen on top.
