@@ -52,6 +52,7 @@ import { LIMIT_BREAK_G1_NEEDS } from './limit-break-g1';
 import { LOCKE_NEEDS } from './locke';
 import { MELD_NEEDS } from './meld';
 import { MODAL_NEEDS, MODE_CHOICE_NEEDS, MODE_COST_NEEDS } from './modal';
+import { NATURE_BEAST_NEEDS } from './nature-beast';
 import { NOUN_EXTRA_NEEDS, SELECTOR_NEEDS } from './nouns';
 import { PHASE_OUT_SOME_NEEDS } from './phase-out-some';
 import { PLANESWALKER_NEEDS } from './planeswalker';
@@ -262,6 +263,7 @@ export const DECLARED_NEEDS: readonly FeatureRef[] = [
     ...REVEAL_TOP_CARD_NEEDS,
     ...ALEXANDER_NEEDS,
     ...PLANESWALKER_NEEDS,
+    ...NATURE_BEAST_NEEDS,
     ...THEN_MAY_RETURN_NEEDS,
     ...DESTINY_NEEDS,
     ...WIN_GAME_NEEDS,

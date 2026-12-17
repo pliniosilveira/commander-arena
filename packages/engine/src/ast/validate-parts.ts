@@ -10085,6 +10085,23 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      // Fireball (CR 608.2b): divided evenly among the targets still legal as it resolves.
+      if (e.dividedEvenly !== undefined) {
+        if (e.dividedEvenly !== true)
+          issue(out, `${path}.dividedEvenly`, 'dividedEvenly must be true when present');
+        if (
+          kindOf(e.to) !== 'target' ||
+          e.from !== undefined ||
+          e.trampleExcess !== undefined ||
+          e.randomOpponent !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.dividedEvenly`,
+            'dividedEvenly divides among the targets of a slot: it needs to target, and no from, trampleExcess or randomOpponent',
+          );
+        }
+      }
       // D-145: "if it has trample, excess damage is dealt to that creature's controller instead": a creature deals the damage to creatures.
       if (e.trampleExcess !== undefined) {
         if (e.trampleExcess !== true)

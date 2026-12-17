@@ -4549,6 +4549,11 @@ export type Effect =
        * generator as the effect runs (no damage when there is none). Only with `to` `eachOpponent`, and not with `from` or `trampleExcess`.
        */
       readonly randomOpponent?: true;
+      /**
+       * "~ deals X damage divided evenly, rounded down, among any number of targets" (Fireball; CR 608.2b, 107.1a): `amount` is divided as the effect runs among the recipients `to`
+       * names then (the targets still legal), each dealt the same share rounded down. Only with `to` a `target` of an `anyTarget` slot, and not with `from`, `trampleExcess` or `randomOpponent`.
+       */
+      readonly dividedEvenly?: true;
     }
   /**
    * The damage a spell divided as it was cast (CR 601.2d, 120.3, D-145): each target of the slot `to` names, if it is still legal as the

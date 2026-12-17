@@ -58,7 +58,7 @@ export function runDealDamage(
   // CR 402.1: "equal to the number of cards in that player's hand" is each recipient's own hand size (`validateCard` allows it only for damage to players).
   const perHand =
     typeof effect.amount === 'object' && effect.amount.kind === 'cardsInHandOfAffected';
-  const amount = perHand ? 0 : amountOf(state, effect.amount, ctx, targets);
+  let amount = perHand ? 0 : amountOf(state, effect.amount, ctx, targets);
   if (!perHand && amount <= 0) return done(state);
   // CR 120.3, 701.14 (D-131): the damage is dealt by the spell or ability, or by the creature `from` names ("Target
   // creature you control deals damage equal to its power ..."). A creature that is no longer a legal target, or no
@@ -119,6 +119,13 @@ export function runDealDamage(
   const objects = playerOnly
     ? []
     : resolveObjects(state, effect.to as ObjectSelector, ctx, targets);
+  // Fireball (CR 608.2b, 107.1a): "X damage divided evenly, rounded down, among any number of targets": divided as the spell resolves, among the targets still legal then, each
+  // given the same share, rounded down (no choice, so nothing was divided as it was cast).
+  if (effect.dividedEvenly === true) {
+    const recipients = seats.length + objects.length;
+    amount = recipients === 0 ? 0 : Math.floor(amount / recipients);
+    if (amount <= 0) return done(state);
+  }
   let next = rolled;
   const events: GameEvent[] = [];
   // CR 702.15b, 702.15e, 608.2: the damage of the instruction is dealt at the same time by one source, so lifelink gains the total in one event, after all of it.

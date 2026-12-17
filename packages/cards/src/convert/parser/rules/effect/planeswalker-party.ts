@@ -19,6 +19,7 @@ import { defineRule, family, quietly, spanned } from '../registry';
 import { CREATURE_TYPE_LIST } from './becomes';
 import { EFFECT_BLOCK_TAX_THIS_TURN } from './block-tax-turn';
 import { COPY_LOYALTY_EFFECT_RULES } from './copy-loyalty';
+import { EFFECT_DAMAGE_DIVIDED_EVENLY } from './damage-evenly';
 import { DECOY_GAMBIT_EFFECT_RULES } from './decoy-gambit';
 import { GUFF_EFFECT_RULES } from './guff';
 import { type Clauses, makeClause, single } from './operands';
@@ -981,6 +982,7 @@ export const PLANESWALKER_PARTY_EFFECT_RULES = [
   quietly(EFFECT_EXILE_RETURN_NEXT_END_STEP_WITH_COUNTERS),
   quietly(EFFECT_CHOOSE_DIRECTION_ATTACK_NEAREST),
   quietly(EFFECT_BLOCK_TAX_THIS_TURN),
+  quietly(EFFECT_DAMAGE_DIVIDED_EVENLY),
   quietly(EFFECT_REMOVE_COUNTER_FROM_EACH_CHOSEN),
   quietly(EFFECT_EXILE_THAT_MANY_TOP),
   quietly(EFFECT_MAY_CAST_MOVED_CARD),

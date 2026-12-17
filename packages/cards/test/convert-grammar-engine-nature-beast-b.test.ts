@@ -276,3 +276,76 @@ describe('"{X}{R}: This turn, creatures can\'t block unless their controller pay
     expect(g.state.combat?.attackers.find((a) => a.blocked)).toBeDefined();
   });
 });
+
+describe('"This spell costs {1} more to cast for each target beyond the first. ~ deals X damage divided evenly, rounded down, among any number of targets." (CR 608.2b, 107.1a, 601.2f)', () => {
+  const fireball = parsed(
+    'SYNTHETIC Even Fireball',
+    'Sorcery',
+    'This spell costs {1} more to cast for each target beyond the first.\n~ deals X damage divided evenly, rounded down, among any number of targets.',
+    { manaCost: '{X}{R}', colors: ['R'] },
+  );
+  const MOUNTAINS = Array.from({ length: 8 }, () => 'Mountain');
+  const SPIDER = 'Giant Spider';
+
+  test('reads as damage divided evenly among any number of any targets', () => {
+    expect(fireball.faces[0]?.spell).toMatchObject({
+      targets: [{ id: 't1', what: { kind: 'anyTarget' }, anyNumber: true }],
+      effect: { kind: 'dealDamage', amount: { kind: 'x' }, dividedEvenly: true },
+    });
+  });
+
+  const table = (): ScenarioGame =>
+    scenario({ seats: 3 })
+      .define(fireball)
+      .seat(0)
+      .hand(fireball.name)
+      .battlefield(...MOUNTAINS)
+      .library(...FILL)
+      .seat(1)
+      .battlefield(SPIDER, BEARS)
+      .library(...FILL)
+      .seat(2)
+      .library(...FILL)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+
+  test('X = 5 among two players: each is dealt 2 (rounded down), and the spell cost {1} more', () => {
+    const g = table();
+    g.act(0).cast(fireball.name, { x: 5, targets: [{ player: 1 }, { player: 2 }], pay: true });
+    // {5}{R} and {1} for the second target: seven of the eight Mountains.
+    expect(
+      getView(g.state, 0).battlefield.filter((o) => o.name === 'Mountain' && !o.tapped),
+    ).toHaveLength(1);
+    g.passAll();
+    expect(g.state.seats[1]?.life).toBe(38);
+    expect(g.state.seats[2]?.life).toBe(38);
+  });
+
+  test('more targets than X: each share rounds down to 0, and nobody is dealt damage', () => {
+    const g = table();
+    g.act(0).cast(fireball.name, {
+      x: 1,
+      targets: [{ player: 1 }, { player: 2 }],
+      pay: true,
+    });
+    g.passAll();
+    expect(g.state.seats[1]?.life).toBe(40);
+    expect(g.state.seats[2]?.life).toBe(40);
+  });
+
+  test('a creature and a player share X = 4: 2 each', () => {
+    const g = table();
+    g.act(0).cast(fireball.name, { x: 4, targets: [BEARS, { player: 2 }], pay: true });
+    g.passAll();
+    g.expect.zone(BEARS, 'graveyard', { seat: 1 });
+    expect(g.state.seats[2]?.life).toBe(38);
+  });
+
+  test('cast with no target, it deals no damage', () => {
+    const g = table();
+    g.act(0).cast(fireball.name, { x: 3, targets: [], pay: true });
+    g.passAll();
+    g.expect.zone(fireball.name, 'graveyard', { seat: 0 });
+    expect(g.state.seats[1]?.life).toBe(40);
+  });
+});
