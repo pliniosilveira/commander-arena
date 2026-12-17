@@ -3650,6 +3650,8 @@ export interface ThisWayCounts {
   readonly exiledPowerBy?: Readonly<Record<number, number>>;
   /** The creatures each player controlled, by seat, that `destroy` effects destroyed, as they were just before they died (Deadly Tempest: "the number of creatures they controlled that were destroyed this way"). */
   readonly destroyedCreaturesBy?: Readonly<Record<number, number>>;
+  /** The lands each player controlled, by seat, that `destroy` effects destroyed, as they were just before they were destroyed (From the Ashes: "for each land destroyed this way, its controller"). */
+  readonly destroyedLandsBy?: Readonly<Record<number, number>>;
   /** Never set: each player's own number is read from `destroyedCreaturesBy` (`rules/life-amounts.ts`); the key only lets the `thisWay` readers index every `ThisWayKind`. */
   readonly destroyedCreaturesOfAffected?: number;
   /** The permanents a `controllersMayExile` effect named (Disorienting Choice: "the chosen permanents"), each as the object it was; `chosenStillOnBattlefield` counts those still on the battlefield. */

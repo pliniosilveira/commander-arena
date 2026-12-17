@@ -21,6 +21,7 @@ import { EFFECT_BLOCK_TAX_THIS_TURN } from './block-tax-turn';
 import { COPY_LOYALTY_EFFECT_RULES } from './copy-loyalty';
 import { EFFECT_DAMAGE_DIVIDED_EVENLY } from './damage-evenly';
 import { DECOY_GAMBIT_EFFECT_RULES } from './decoy-gambit';
+import { EFFECT_EACH_DESTROYED_LAND_CONTROLLER_SEARCHES } from './destroyed-land-search';
 import { GUFF_EFFECT_RULES } from './guff';
 import { type Clauses, makeClause, single } from './operands';
 import { impliedYou } from './player';
@@ -984,6 +985,7 @@ export const PLANESWALKER_PARTY_EFFECT_RULES = [
   quietly(EFFECT_CHOOSE_DIRECTION_ATTACK_NEAREST),
   quietly(EFFECT_BLOCK_TAX_THIS_TURN),
   quietly(EFFECT_DAMAGE_DIVIDED_EVENLY),
+  quietly(EFFECT_EACH_DESTROYED_LAND_CONTROLLER_SEARCHES),
   quietly(EFFECT_REVEAL_TOP_ENTERS_WITH_TOTAL_MANA_VALUE),
   quietly(EFFECT_REMOVE_COUNTER_FROM_EACH_CHOSEN),
   quietly(EFFECT_EXILE_THAT_MANY_TOP),

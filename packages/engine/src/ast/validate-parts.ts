@@ -16701,6 +16701,27 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       break;
     case 'search':
       checkSearch(e, path, scope, out);
+      // From the Ashes (CR 608.2c): each player who controlled a destroyed land may search, once for each.
+      if (e.perDestroyedLand !== undefined) {
+        if (
+          e.perDestroyedLand !== true ||
+          kindOf(e.player) !== 'eachPlayer' ||
+          e.optional !== true ||
+          e.max !== 1 ||
+          e.maxAmount !== undefined ||
+          e.anyNumber !== undefined ||
+          e.totalManaValue !== undefined ||
+          e.zones !== undefined ||
+          e.byController !== undefined ||
+          e.controlledBy !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.perDestroyedLand`,
+            'perDestroyedLand is a may search of each player for one card a land, with nothing else that sets how many',
+          );
+        }
+      }
       break;
     default:
       // D-151: the effects of the Dragons slice are checked in `validate-dragons.ts`.

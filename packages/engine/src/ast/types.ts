@@ -9187,6 +9187,13 @@ export type Effect =
        * nobody (the target left the game) nothing is searched. Only with a `player` that is `you` and `battlefield` destinations alone, and no `byController`, `mayPut` or `zones`.
        */
       readonly controlledBy?: PlayerSelector;
+      /**
+       * "For each land destroyed this way, its controller may search their library for a basic land card and put it onto the battlefield. Then each player who searched their library
+       * this way shuffles." (From the Ashes; CR 701.23, 608.2c, 101.4): only the players who controlled a land a `destroy` effect of this resolution destroyed search (in APNAP order),
+       * each for up to as many cards as those lands of theirs (one search for each land finds what one search for that many does, CR 701.23b). Only with `player` `eachPlayer`,
+       * `optional`, `max` 1 and no `maxAmount`, `anyNumber`, `totalManaValue`, `zones`, `byController` or `controlledBy`.
+       */
+      readonly perDestroyedLand?: true;
       readonly destinations: readonly SearchDestination[];
       readonly reveal: boolean;
       readonly shuffle: boolean;

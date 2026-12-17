@@ -380,3 +380,59 @@ describe('"When you cast this spell, each player reveals the top card of their l
     g.expect.invariants();
   });
 });
+
+describe('"Destroy all nonbasic lands. For each land destroyed this way, its controller may search their library for a basic land card and put it onto the battlefield. Then each player who searched their library this way shuffles." (CR 701.23, 608.2c, 101.4)', () => {
+  const ashes = parsed(
+    'SYNTHETIC Ashen Renewal',
+    'Sorcery',
+    'Destroy all nonbasic lands. For each land destroyed this way, its controller may search their library for a basic land card and put it onto the battlefield. Then each player who searched their library this way shuffles.',
+    { manaCost: '{3}{R}', colors: ['R'] },
+  );
+  const TOWER = 'Command Tower';
+
+  test('reads as a destroy and a may search of each player with a land destroyed, one card a land', () => {
+    expect(ashes.faces[0]?.spell?.effect).toMatchObject({
+      kind: 'sequence',
+      effects: [
+        { kind: 'destroy' },
+        { kind: 'search', player: { kind: 'eachPlayer' }, optional: true, perDestroyedLand: true },
+      ],
+    });
+  });
+
+  test('three players: two lands lost find up to two basics, one declines, and a player who lost none is not asked', () => {
+    const g = scenario({ seats: 3 })
+      .define(ashes)
+      .seat(0)
+      .hand(ashes.name)
+      .battlefield('Mountain', 'Mountain', 'Mountain', 'Mountain', TOWER)
+      .library('Mountain', ...FILL)
+      .seat(1)
+      .battlefield(TOWER, TOWER, 'Island')
+      .library('Forest', 'Forest', 'Forest', ...FILL)
+      .seat(2)
+      .battlefield('Swamp')
+      .library('Swamp', ...FILL)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).cast(ashes.name, { pay: true });
+    g.passAll();
+    // Seat 0 lost one land: they may search, and decline.
+    g.expect.pending('confirmOptional', 0);
+    g.act(0).decline();
+    // Seat 1 lost two: up to two basic lands.
+    g.expect.pending('confirmOptional', 1);
+    g.act(1).accept();
+    g.act(1).chooseCards('Forest[0]', 'Forest[1]');
+    g.expect.zone(TOWER, 'graveyard', { seat: 1 });
+    expect(
+      getView(g.state, 1).battlefield.filter((o) => o.name === 'Forest' && o.controller === 1),
+    ).toHaveLength(2);
+    // Seat 2 lost nothing: no question, and the Swamp is still there.
+    expect(g.state.pending?.kind).toBe('priority');
+    g.expect.zone('Swamp', 'battlefield', { seat: 2 });
+    g.expect.librarySize(0, 9);
+    g.expect.librarySize(1, 9);
+    g.expect.invariants();
+  });
+});
