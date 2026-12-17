@@ -1687,6 +1687,7 @@ describe('unmatched abilities', () => {
       'effect.move-all-counters-from-self',
       'effect.put-choice-of-counters',
       'effect.becomes-copy-of-target',
+      'effect.lead-becomes-copy-of-target',
       'effect.target-becomes-copy-of-target',
       'effect.any-number-become-creatures',
       'effect.choose-proliferated',
