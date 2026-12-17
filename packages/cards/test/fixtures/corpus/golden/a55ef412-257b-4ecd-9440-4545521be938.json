@@ -1,17 +1,8 @@
 {
   "name": "Exchange of Words",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "When ~ enters, choose two target creatures. For as long as ~ remains on the battlefield, exchange the text boxes of those creatures.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "effect.choose-target-dies-return"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "cf84cf5a"
+  "ast": "a2e5d8fc"
 }

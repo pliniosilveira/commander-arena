@@ -2,12 +2,12 @@
  * Effect rules of group 4 of the Troyan deck (issue 337): the body of Rashmi, Eternities Crafter, "reveal the top card of your library. You may cast it without paying its
  * mana cost if it's a spell with lesser mana value. If you don't cast it, put it into your hand." The lowering is in `lower/troyan-g4.ts`.
  */
-import { pattern, satisfy, sequence } from '../../combinators';
-import type { IrAmount, IrFlag } from '../../ir/types';
+import { literal, map, pattern, satisfy, sequence } from '../../combinators';
+import type { IrAmount, IrFlag, IrNoun } from '../../ir/types';
 import { quantity } from '../amount/index';
 import { defineRule, family, quietly, spanned } from '../registry';
 import { TAKEN_CARD } from './library';
-import { type Clauses, makeClause } from './operands';
+import { type Clauses, makeClause, single } from './operands';
 
 /**
  * `effect.reveal-top-cast`: "reveal the top card of your library. You may cast it without paying its mana cost if it's a spell with lesser mana value. If you don't cast it,
@@ -520,6 +520,49 @@ export const EFFECT_PLAYER_CHOOSES_STEP_TO_SKIP = defineRule<Clauses>({
 });
 
 /**
+ * `effect.exchange-text-boxes`: "choose two target creatures. For as long as ~ remains on the battlefield, exchange the text boxes of those creatures." (Exchange of Words; CR 612.5, 613.1c,
+ * 611.2b, 115.1): the two sentences the segmenter keeps together, in a trigger. The engine's `exchangeTextBoxes` of one target slot of two creatures. Not read: another number of
+ * creatures, "up to", another duration, "until end of turn", anything after "those creatures".
+ */
+export const EFFECT_EXCHANGE_TEXT_BOXES = defineRule<Clauses>({
+  id: 'effect.exchange-text-boxes',
+  family: 'effect',
+  leading: ['choose'],
+  cites: [
+    'CR 612.5 (Text-Changing Effects)',
+    'CR 613.1c (Interaction of Continuous Effects)',
+    'CR 611.2b (Continuous Effects)',
+  ],
+  examples: [
+    'choose two target creatures. For as long as ~ remains on the battlefield, exchange the text boxes of those creatures',
+  ],
+  rejects: [
+    'choose two target creatures',
+    'choose up to two target creatures. For as long as ~ remains on the battlefield, exchange the text boxes of those creatures',
+    'choose two target creatures. Until end of turn, exchange the text boxes of those creatures',
+    'choose two target creatures. For as long as ~ remains on the battlefield, exchange the text boxes of those creatures and draw a card',
+  ],
+  parse: single(
+    'effect.exchange-text-boxes',
+    map(
+      sequence(
+        literal('choose '),
+        satisfy(
+          family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
+          (noun) =>
+            noun.plural && !noun.upTo && noun.count?.kind === 'number' && noun.count.value === 2,
+        ),
+        pattern(
+          /\. for as long as ~ remains on the battlefield, exchange the text boxes of those creatures(?![\p{L}\p{N}])(?!\s+(?:and|then)(?![\p{L}\p{N}]))/iu,
+        ),
+      ),
+      ([, objects]) => objects,
+    ),
+    (objects) => ({ verb: 'exchangeTextBoxes', args: { objects } }),
+  ),
+});
+
+/**
  * `effect.reveal-top-highest-changes-targets`: "each player reveals the top card of their library. The player who reveals the card with the greatest mana value may change the target or
  * targets. If two or more cards are tied for greatest, the target or targets remain unchanged. Changing targets this way doesn't trigger abilities of permanents named Psychic Battle."
  * (Psychic Battle; CR 701.20a, 202.3, 115.7d, 603.2): the four sentences the segmenter keeps together, in the trigger about a player choosing targets (the spell or ability is the
@@ -568,6 +611,7 @@ export const TROYAN_G4_EFFECT_RULES = [
   quietly(EFFECT_REVEAL_TOP_HIGHEST_CHANGES_TARGETS),
   quietly(EFFECT_GUESS_MANA_VALUE_CAST),
   quietly(EFFECT_PLAYER_CHOOSES_STEP_TO_SKIP),
+  quietly(EFFECT_EXCHANGE_TEXT_BOXES),
   quietly(EFFECT_REVEAL_RANDOM_EXILE_CAST_OR_RETURN),
   quietly(EFFECT_EXCHANGE_LIFE_CREATE_HORROR),
   quietly(EFFECT_REVEAL_TOP_BECOME_COPY),

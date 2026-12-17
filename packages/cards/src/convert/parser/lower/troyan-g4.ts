@@ -7,7 +7,7 @@ import type { Effect } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
 import { amountArg, arg, type Effects, failure } from './clauses';
 import { type FeatureRef, missingFeatures } from './features';
-import { lowerFilter } from './nouns';
+import { lowerFilter, objectSelectorOf } from './nouns';
 import type { Lowering } from './types';
 
 /**
@@ -394,10 +394,33 @@ export const REVEAL_TOP_HIGHEST_CHANGES_TARGETS: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Choose two target creatures. For as long as ~ remains on the battlefield, exchange the text boxes of those creatures." (Exchange of Words; CR 612.5, 613.1c): the engine's
+ * `exchangeTextBoxes` of a target slot of two. Only in a triggered ability, whose permanent is the one the exchange lasts with.
+ */
+export const EXCHANGE_TEXT_BOXES: Lowering<IrClause, Effects> = {
+  head: 'exchangeTextBoxes',
+  id: 'lower.exchange-text-boxes',
+  needs: ['effect:exchangeTextBoxes', 'selector:target'],
+  lower: (clause, ctx) => {
+    const objects = arg(clause, 'objects');
+    if (!ctx.triggeredBody || objects?.kind !== 'noun') return failure(clause);
+    const selector = objectSelectorOf(objects, ctx);
+    if (!selector.ok) return selector;
+    if (selector.value.kind !== 'target') return failure(clause);
+    return {
+      ok: true,
+      value: [{ kind: 'exchangeTextBoxes', objects: selector.value }],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const TROYAN_G4_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_TOP_HIGHEST_CHANGES_TARGETS,
   GUESS_MANA_VALUE_CAST,
   PLAYER_CHOOSES_STEP_TO_SKIP,
+  EXCHANGE_TEXT_BOXES,
   REVEAL_RANDOM_EXILE_CAST_OR_RETURN,
   EXCHANGE_LIFE_CREATE_HORROR,
   REVEAL_TOP_CAST,
@@ -413,6 +436,7 @@ export const TROYAN_G4_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
 export const TROYAN_G4_NEEDS: readonly FeatureRef[] = [
   'effect:revealTopHighestChangesTargets',
   'effect:skipThisTurn',
+  'effect:exchangeTextBoxes',
   'selector:triggerSubject',
   'effect:handCards',
   'effect:chooseOne',

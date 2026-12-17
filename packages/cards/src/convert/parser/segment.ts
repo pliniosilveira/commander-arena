@@ -705,6 +705,9 @@ const EACH_PLAYER_GAINS_CONTROL_NEXT_DIRECTION =
   /^each player gains control of all nonland permanents other than ~ controlled by the next player in the chosen direction\.$/i;
 const THAT_PLAYER_CHOOSES_STEP_TO_SKIP =
   /^that player chooses draw step, main phase, or combat phase\.$/i;
+const CHOOSE_TWO_TARGET_CREATURES = /^choose two target creatures\.$/i;
+const EXCHANGE_TEXT_BOXES_OF_THOSE =
+  /^for as long as ~ remains on the battlefield, exchange the text boxes of those creatures\.$/i;
 const PLAYER_SKIPS_CHOSEN_STEP =
   /^the player skips each instance of the chosen step or phase this turn\.$/i;
 const ATTACK_ONLY_NEAREST =
@@ -3320,6 +3323,14 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       b !== undefined &&
       said(a, THAT_PLAYER_CHOOSES_STEP_TO_SKIP) &&
       said(b, PLAYER_SKIPS_CHOSEN_STEP)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+    } else if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, CHOOSE_TWO_TARGET_CREATURES) &&
+      said(b, EXCHANGE_TEXT_BOXES_OF_THOSE)
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;

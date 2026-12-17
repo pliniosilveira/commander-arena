@@ -4150,6 +4150,11 @@ export type ContinuousChange =
    */
   | { readonly kind: 'changeText'; readonly from: Subtype; readonly to: Subtype }
   /**
+   * "Exchange the text boxes of those creatures" (`exchangeTextBoxes`, CR 612.5, 613.1c): layer 3. The abilities printed on the object are replaced by the abilities printed on `with` (its
+   * rules text, with the text changes on it applied); name, types and power and toughness stay (CR 612.5, 208.1). One such effect is made for each of the two objects.
+   */
+  | { readonly kind: 'exchangeText'; readonly with: ObjectId }
+  /**
    * Layer 1 (CR 613.2a): the object becomes a copy: the copiable values (CR 707.2) it was given when
    * the effect began replace its own (CR 707.2b: later changes to the original do not reach it).
    */

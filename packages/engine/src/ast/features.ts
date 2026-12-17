@@ -710,6 +710,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exchangeControl',
     // "You and that opponent each gain control of all creatures the other controls until end of turn" (CR 701.12a, 613.1b).
     'exchangeControlOfAll',
+    // Exchange of Words (CR 612.5, 613.1c): "exchange the text boxes of those creatures" (`exchangeTextBoxes`, layer 3).
+    'exchangeTextBoxes',
     // D-628: "each player gains control of all creatures they own" (CR 613.1b).
     'returnControlToOwners',
     // Aminatou, the Fateshifter (CR 613.1b, 101.4): control passes around the table in a chosen direction.
@@ -5853,6 +5855,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   gainControl: true,
   exchangeControl: true,
   exchangeControlOfAll: true,
+  exchangeTextBoxes: true,
   returnControlToOwners: true,
   rotateControl: true,
   shuffle: true,

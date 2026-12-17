@@ -11029,6 +11029,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     }
+    case 'exchangeTextBoxes':
+      // CR 612.5 (Exchange of Words): the two permanents are the targets of a slot of two.
+      if (kindOf(e.objects) !== 'target') {
+        issue(out, `${path}.objects`, 'exchangeTextBoxes names its two permanents as a target');
+      } else {
+        checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      }
+      break;
     case 'exchangeControlOfAll':
       // CR 701.12a: a group of permanents and the one other player it is exchanged with.
       if (kindOf(e.objects) !== 'each') {

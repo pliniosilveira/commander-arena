@@ -7593,6 +7593,16 @@ export type Effect =
       readonly duration: 'permanent';
     }
   /**
+   * "Choose two target creatures. For as long as this enchantment remains on the battlefield, exchange the text boxes of those creatures." (Exchange of Words, CR 612.5, 613.1c, 611.2b):
+   * `objects` names the two permanents (a `target` slot of two). As this resolves, each of them gets a layer 3 effect (`exchangeText`) that replaces its printed abilities with the other's,
+   * for as long as the permanent with the ability remains on the battlefield (over before it begins when it is not there). Nothing happens unless both are still permanents on the
+   * battlefield (CR 701.12a: no part of an exchange is made when it cannot be made whole). Names, types and power and toughness are not text.
+   */
+  | {
+      readonly kind: 'exchangeTextBoxes';
+      readonly objects: ObjectSelector;
+    }
+  /**
    * "It also gains the non-backup abilities of this creature printed below this one until end of turn" (Backup, CR 702.165a, 613.1f, D-230), and a resolving spell that grants an activated,
    * triggered or mana ability (D-568): layer 6, each permanent the selector
    * names (a `target`, fixed now, CR 611.2c) has the abilities in `abilities` (any ability but a static one or a keyword that cannot be granted: keywords without parameters,

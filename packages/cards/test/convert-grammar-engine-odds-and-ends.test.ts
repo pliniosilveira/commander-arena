@@ -870,3 +870,27 @@ describe('Shared Fate', () => {
     g.expect.invariants();
   });
 });
+
+describe('Exchange of Words', () => {
+  const card = real('Exchange of Words');
+  const build = () =>
+    scenario({ seats: 2 })
+      .define(card)
+      .seat(0)
+      .hand(card.name)
+      .battlefield('Island', 'Island', 'Island', 'Serra Angel', 'Grizzly Bears')
+      .at('precombatMain', { active: 0, priority: 0 })
+      .build();
+
+  test('the two creatures swap their abilities while the enchantment stays; names, types and power and toughness stay (CR 612.5, 613.1c)', () => {
+    const g = build();
+    g.act(0).cast('Exchange of Words', { pay: true });
+    g.passAll();
+    g.passAll();
+    g.expect.derived('Grizzly Bears', { keywords: ['flying', 'vigilance'], subtypes: ['Bear'] });
+    g.expect.derived('Serra Angel', { keywords: [], subtypes: ['Angel'] });
+    g.expect.pt('Serra Angel', 4, 4);
+    g.expect.pt('Grizzly Bears', 2, 2);
+    g.expect.invariants();
+  });
+});

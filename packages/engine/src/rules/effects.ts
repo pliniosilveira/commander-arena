@@ -290,6 +290,7 @@ import { runSpellEntersWithCounters } from './spell-enters-counters';
 import { done, type StepOutcome } from './step-outcome';
 import { runSuspect } from './suspect';
 import { runChooseTap } from './tap-choice';
+import { runExchangeTextBoxes } from './text-exchange';
 import { TIME_COUNTER } from './time-counter';
 import { makeSettled } from './token-batch';
 import type { TokenBatch } from './token-replacement';
@@ -7837,6 +7838,10 @@ function runEffect(
     case 'exchangeControl':
       // CR 701.12a, 701.12b (Galadriel group 3): two layer 2 effects made together, or nothing (`rules/control-effects.ts`).
       return runExchangeControl(state, effect, ctx, targets);
+
+    case 'exchangeTextBoxes':
+      // CR 612.5, 613.1c (Exchange of Words): two layer 3 effects made together (`rules/text-exchange.ts`).
+      return runExchangeTextBoxes(state, effect, ctx, targets);
 
     case 'rotateControl':
       // CR 613.1b, 101.4 (Aminatou, the Fateshifter): control passes one seat around the table, all at once (`rules/control-effects.ts`).

@@ -14,6 +14,7 @@
  */
 import type { Ability } from '../ast/types';
 import type { Subtype } from '../characteristics';
+import type { ObjectId } from '../ids';
 import type { ContinuousEffect, CopiableValues, GameObject, GameState } from '../state/types';
 import { copiableValues } from './copiable';
 import { effectsOn } from './effects-on';
@@ -139,5 +140,30 @@ export function applyTextLayer(
  * object they are `copiableValues` itself. The values another copy effect would copy are `copiableValues` and not these (CR 707.2).
  */
 export function textValuesOf(state: GameState, obj: GameObject): CopiableValues {
-  return applyTextLayer(copiableValues(state, obj), effectsOn(state, obj.id));
+  const effects = effectsOn(state, obj.id);
+  const changed = applyTextLayer(copiableValues(state, obj), effects);
+  // CR 612.5, 613.1c (Exchange of Words): the rules text is the other object's, as the text layer leaves it; the last exchange in timestamp order decides.
+  let partner: ObjectId | undefined;
+  for (const e of effects) if (e.change.kind === 'exchangeText') partner = e.change.with;
+  const other = partner === undefined ? undefined : state.objects[partner];
+  if (other === undefined) return changed;
+  const theirs = applyTextLayer(copiableValues(state, other), effectsOn(state, other.id));
+  return exchanged(changed, theirs);
+}
+
+const exchangedValues = new WeakMap<CopiableValues, WeakMap<CopiableValues, CopiableValues>>();
+
+/** `mine` with the abilities of `theirs`, kept by the pair so the answer is the same object every time. */
+function exchanged(mine: CopiableValues, theirs: CopiableValues): CopiableValues {
+  let byOther = exchangedValues.get(mine);
+  if (byOther === undefined) {
+    byOther = new WeakMap();
+    exchangedValues.set(mine, byOther);
+  }
+  let hit = byOther.get(theirs);
+  if (hit === undefined) {
+    hit = { ...mine, abilities: theirs.abilities };
+    byOther.set(theirs, hit);
+  }
+  return hit;
 }
