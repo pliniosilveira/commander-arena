@@ -65,6 +65,7 @@ import { SYNTHETIC_COUNTERS_PLUS_LIST } from './synthetic-counters-plus';
 import { SYNTHETIC_CROSS_ZONE_LIST } from './synthetic-cross-zone';
 import { SYNTHETIC_CRUCIBLE_G4_LIST } from './synthetic-crucible-g4';
 import { SYNTHETIC_CURSE_LIST } from './synthetic-curse';
+import { SYNTHETIC_CYCLES_CARD_LIST } from './synthetic-cycles-card';
 import { SYNTHETIC_D1_LIST } from './synthetic-d1';
 import { SYNTHETIC_DAMAGE_BONUS_LIST } from './synthetic-damage-bonus';
 import { SYNTHETIC_DAMAGE_ORDER_LIST } from './synthetic-damage-order';
@@ -173,6 +174,7 @@ import { SYNTHETIC_LIBRARY_LIST } from './synthetic-library';
 import { SYNTHETIC_LIBRARY_ARTIFACTS_LIST } from './synthetic-library-artifacts';
 import { SYNTHETIC_LIBRARY_DRAW_LIST } from './synthetic-library-draw';
 import { SYNTHETIC_LIFE_COST_LIST } from './synthetic-life-cost';
+import { SYNTHETIC_LIFE_FOR_MANA_LIST } from './synthetic-life-for-mana';
 import { SYNTHETIC_LIFE_GAIN_LIST } from './synthetic-life-gain';
 import { SYNTHETIC_LIFE_LOST_GROUP_LIST } from './synthetic-life-lost-group';
 import { SYNTHETIC_LIVING_LIST } from './synthetic-living';
@@ -197,12 +199,15 @@ import { SYNTHETIC_MANA_TRIGGERS_LIST } from './synthetic-mana-triggers';
 import { SYNTHETIC_MANA_TURN_UP_LIST } from './synthetic-mana-turn-up';
 import { SYNTHETIC_MANIFEST_LIST } from './synthetic-manifest';
 import { SYNTHETIC_MANIFEST_B_LIST } from './synthetic-manifest-b';
+import { SYNTHETIC_MANIFEST_PILE_LIST } from './synthetic-manifest-pile';
 import { SYNTHETIC_MASS_LIST } from './synthetic-mass';
 import { SYNTHETIC_MEGAMORPH_LIST } from './synthetic-megamorph';
 import { SYNTHETIC_MELD_LIST } from './synthetic-meld';
 import { SYNTHETIC_MIRACLE_LIST } from './synthetic-miracle';
 import { SYNTHETIC_MODAL_LIST } from './synthetic-modal';
 import { SYNTHETIC_MORPH_LIST } from './synthetic-morph';
+import { SYNTHETIC_MORPH_SACRIFICE_LIST } from './synthetic-morph-sacrifice';
+import { SYNTHETIC_MORPH_X_LIST } from './synthetic-morph-x';
 import { SYNTHETIC_MUTATE_LIST } from './synthetic-mutate';
 import { SYNTHETIC_NIV_DRAW_LIST } from './synthetic-niv-draw';
 import { SYNTHETIC_NIV_GROUP_2B_B_LIST } from './synthetic-niv-group-2b-b';
@@ -245,8 +250,10 @@ import { SYNTHETIC_RESTRICTION_LIST } from './synthetic-restrictions';
 import { SYNTHETIC_RETURN_CONTROL_LIST } from './synthetic-return-control';
 import { SYNTHETIC_RETURN_UNLESS_DRAW_LIST } from './synthetic-return-unless-draw';
 import { SYNTHETIC_REVEAL_LIST } from './synthetic-reveal';
+import { SYNTHETIC_REVEAL_ANY_LIST } from './synthetic-reveal-any';
 import { SYNTHETIC_REVEAL_DUEL_LIST } from './synthetic-reveal-duel';
 import { SYNTHETIC_REVEAL_PAY_LIFE_LIST } from './synthetic-reveal-pay-life';
+import { SYNTHETIC_REVERSE_TURN_ORDER_LIST } from './synthetic-reverse-turn-order';
 import { SYNTHETIC_RING_LIST } from './synthetic-ring';
 import { SYNTHETIC_ROOM_LIST } from './synthetic-rooms';
 import { SYNTHETIC_ROUT_LIST } from './synthetic-rout';
@@ -279,6 +286,7 @@ import { SYNTHETIC_TAP_CHOICE_LIST } from './synthetic-tap-choice';
 import { SYNTHETIC_TAP_COST_LIST } from './synthetic-tap-cost';
 import { SYNTHETIC_TAP_X_LIST } from './synthetic-tap-x';
 import { SYNTHETIC_TARGETING_LIST } from './synthetic-targeting';
+import { SYNTHETIC_TOKEN_FIRST_LIST } from './synthetic-token-first';
 import { SYNTHETIC_TRIGGER_TARGET_LIST } from './synthetic-trigger-targets';
 import { SYNTHETIC_TRIGGER_LIST } from './synthetic-triggers';
 import { SYNTHETIC_TRIGGER_MORE_LIST } from './synthetic-triggers-more';
@@ -516,9 +524,12 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_ROOM_LIST,
   ...SYNTHETIC_MANIFEST_LIST,
   ...SYNTHETIC_MEGAMORPH_LIST,
+  ...SYNTHETIC_MORPH_X_LIST,
+  ...SYNTHETIC_MORPH_SACRIFICE_LIST,
   ...SYNTHETIC_TURN_UP_LIST,
   ...SYNTHETIC_TURN_UP_MORE_LIST,
   ...SYNTHETIC_MANIFEST_B_LIST,
+  ...SYNTHETIC_MANIFEST_PILE_LIST,
   ...SYNTHETIC_MORPH_LIST,
   ...SYNTHETIC_DISGUISE_LIST,
   ...SYNTHETIC_UNLEASH_LIST,
@@ -532,6 +543,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_REVEAL_DUEL_LIST,
   ...SYNTHETIC_REVEAL_PAY_LIFE_LIST,
   ...SYNTHETIC_LIBRARY_DRAW_LIST,
+  ...SYNTHETIC_REVEAL_ANY_LIST,
   ...SYNTHETIC_COST_LIST,
   ...SYNTHETIC_CROSS_ZONE_LIST,
   ...SYNTHETIC_MANA_PLUS_LIST,
@@ -591,6 +603,8 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_NIV_GROUP_2B_B_LIST,
   ...SYNTHETIC_EXILE_MANA_LIST,
   ...SYNTHETIC_HASHATON_G1_LIST,
+  ...SYNTHETIC_CYCLES_CARD_LIST,
+  ...SYNTHETIC_TOKEN_FIRST_LIST,
   ...SYNTHETIC_NIV_GROUP_3_A_LIST,
   ...SYNTHETIC_NIV_GROUP_3_B_LIST,
   ...SYNTHETIC_YAROK_LIST,
@@ -615,6 +629,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_CATS_DOGS_G5_LIST,
   ...SYNTHETIC_UPGRADES_SORCERIES_LIST,
   ...SYNTHETIC_CANT_SACRIFICE_LIST,
+  ...SYNTHETIC_REVERSE_TURN_ORDER_LIST,
   ...SYNTHETIC_CAST_ONCE_LIST,
   ...SYNTHETIC_COUNTERS_PLUS_LIST,
   ...SYNTHETIC_MANA_GROUP_F_LIST,
@@ -791,6 +806,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_COPY_ABILITY_LIST,
   ...SYNTHETIC_BARD_MISC_LIST,
   ...SYNTHETIC_UNATTACH_COST_LIST,
+  ...SYNTHETIC_LIFE_FOR_MANA_LIST,
 ];
 
 export const SYNTHETIC_CARDS: Readonly<Record<string, CardDefinition>> = Object.fromEntries(

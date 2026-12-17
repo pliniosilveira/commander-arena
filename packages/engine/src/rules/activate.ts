@@ -41,7 +41,6 @@ import { answerBounceCommander, answerBounceCost, payBounce } from './activate-b
 import {
   activationCosts,
   type CostBreakdown,
-  costRefusal,
   namesOf,
   payImmediateCosts,
   sacrificeGroups,
@@ -52,6 +51,11 @@ import {
   answerRemoveCountersPick,
   payRemoveCounters,
 } from './activate-remove-counters';
+import {
+  activationCostRefusal,
+  affordableActivationSlots,
+  payableActivationX,
+} from './activate-targets';
 import { answerUntapPermanentsCost, payUntap } from './activate-untap';
 import { answerWaterbendCost, payWaterbend } from './activate-waterbend';
 import {
@@ -91,7 +95,7 @@ import { setPending } from './set-pending';
 import { recordObjectsTogether } from './simultaneous';
 import { sourceInfo } from './source-info';
 import { maxTargetCountX, targetChoiceSpecs } from './target-choice';
-import { discardMatchedTargets, payableEquipTargets } from './target-payable';
+import { discardMatchedTargets } from './target-payable';
 import { collectTriggers } from './triggers';
 import { abilityXCost, hasX, largestPayableX } from './x-value';
 
@@ -164,7 +168,18 @@ function toActivationModes(state: GameState, events: GameEvent[]): Result {
   const modal = modalOfAbility(activation.ability);
   if (modal === null) return toActivationX(state, events);
   const ctx = { controller: casting.seat, source: activation.source, stackObject: casting.object };
-  const sets = legalModeSets(state, modal, ctx);
+  const before = casting.snapshot;
+  const source = before.objects[activation.source];
+  // CR 601.2h: a mode whose targets do not leave a cost the player can pay is not offered (a discount or a tax by the target).
+  const sets = legalModeSets(state, modal, ctx).filter(
+    (set) =>
+      source === undefined ||
+      activationCostRefusal(
+        { state: before, seat: casting.seat, source, ability: activation.ability },
+        activation.ability.xNotZero === true ? 1 : undefined,
+        set,
+      ) === null,
+  );
   const only = sets[0];
   if (only === undefined) return fail('That ability has no legal choice of modes');
   if (sets.length === 1) {
@@ -260,19 +275,24 @@ export function toActivationX(state: GameState, events: GameEvent[]): Result {
   // below the largest: the mana is asked with the card left open, and the values on offer are those the whole cost can be paid for.
   const exactX = ability.cost.some((c) => c.kind === 'exileFromGraveyard' && c.filter.manaValueX);
   // CR 601.2f, 107.3a: the reductions apply to the total cost with X in it as generic mana.
-  const manaAt = (x: number) => abilityManaCost(before, seat, obj, ability, x);
+  // With a discount or a tax by the target, an X is payable when some legal targets leave a cost that is.
+  const check = { state: before, seat, source: obj, ability };
+  const modes = stackObject?.stack?.chosenModes ?? [];
+  const refusalAt = (x: number, openFilter: boolean) =>
+    activationCostRefusal(check, x, modes.length === 0 ? undefined : modes, openFilter);
+  const xs =
+    stackObject === undefined ? null : payableActivationX(check, targetSpecsOf(state, stackObject));
+  const paidX = xs === null ? null : [...xs];
   const max = Math.min(
     countLimit,
-    largestPayableX(
-      (x) => costRefusal(before, seat, obj, ability.cost, x, exactX, manaAt) === null,
-    ),
+    paidX === null ? largestPayableX((x) => refusalAt(x, exactX) === null) : Math.max(0, ...paidX),
   );
   // CR 107.3a, 602.2b: "X can't be 0" (the legal actions offered the ability only when X = 1 can be paid).
   const least = ability.xNotZero === true ? 1 : 0;
-  const values: number[] = [];
-  if (exactX) {
+  const values: number[] = (paidX ?? []).filter((x) => x >= least);
+  if (exactX && paidX === null) {
     for (let x = least; x <= max; x += 1) {
-      if (costRefusal(before, seat, obj, ability.cost, x, false, manaAt) === null) values.push(x);
+      if (refusalAt(x, false) === null) values.push(x);
     }
     if (values.length === 0) return fail('No card in your graveyard has a mana value X could be');
   }
@@ -290,7 +310,7 @@ export function toActivationX(state: GameState, events: GameEvent[]): Result {
         purpose: 'ability',
         min: least,
         max: Math.max(max, least),
-        ...(exactX ? { values } : {}),
+        ...(exactX || paidX !== null ? { values } : {}),
         perX,
       },
     ),
@@ -374,24 +394,22 @@ function toActivationTargetsOf(
         kind: 'targets',
         seat: casting.seat,
         source: casting.object,
-        specs: targetChoiceSpecs(
-          state,
-          // CR 601.2c, 602.2b (Mogg Assassin): a slot another player chooses is asked after the activator has chosen the others (`answerTargets`).
-          specs.filter((spec) => spec.chosenByControllerOf === undefined),
-          ctx,
-          modal === null ? undefined : specModes(modal, object.stack?.chosenModes ?? []),
-          activation.x,
-          null,
-          // D-425: an Equip ability that is cheaper for some targets is payable only with them: only those are offered.
-          payableEquipTargets(casting.snapshot, casting, specs, {
-            controller: casting.seat,
-            source: activation.source,
-          }) ??
+        // D-425: a cost that depends on the targets: only the targets, and the choices of them, that can be paid for.
+        ...affordableActivationSlots(
+          casting,
+          targetChoiceSpecs(
+            state,
+            // CR 601.2c, 602.2b (Mogg Assassin): a slot another player chooses is asked after the activator has chosen the others (`answerTargets`).
+            specs.filter((spec) => spec.chosenByControllerOf === undefined),
+            ctx,
+            modal === null ? undefined : specModes(modal, object.stack?.chosenModes ?? []),
+            activation.x,
             // Kozilek, the Great Distortion (CR 202.3, 602.2b): "Discard a card with mana value X": only the spells the hand holds a card of the same mana value for are offered.
             discardMatchedTargets(casting.snapshot, casting, specs, {
               controller: casting.seat,
               source: activation.source,
             }),
+          ),
         ),
       },
     ),

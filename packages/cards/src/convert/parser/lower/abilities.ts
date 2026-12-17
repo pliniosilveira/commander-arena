@@ -38,6 +38,7 @@ import { lowerClause } from './effects';
 import { lowerEntersDiscard } from './enters-discard';
 import { lowerEntersEmblem } from './enters-emblem';
 import { lowerEntersExile } from './enters-exile';
+import { lowerEntersTurnFaceDown } from './enters-turn-face-down';
 import { type FeatureRef, missingFeatures } from './features';
 import { lowerKickerAndOr } from './kicker-and-or';
 import { lowerModes } from './modal';
@@ -1125,6 +1126,8 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
   if (event.verb === 'entersRemoveCounters') return lowerEntersRemoveCounters(ability);
   // Living Lore (CR 614.12, 607.2a): "As ~ enters, exile an instant or sorcery card from your graveyard."
   if (event.verb === 'entersExile') return lowerEntersExile(ability);
+  // Ixidron (CR 614.12, 708.2a): "As ~ enters, turn all other nontoken creatures face down."
+  if (event.verb === 'entersTurnFaceDown') return lowerEntersTurnFaceDown(ability);
   // Mox Diamond (CR 614.12, 701.9): "If ~ would enter, you may discard a land card instead. ..."
   if (event.verb === 'entersDiscard') return lowerEntersDiscard(ability);
   // Neverwinter Hydra: two abilities from one line as well.
@@ -1507,6 +1510,13 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'asTurnedFaceUp', counter: counter.name, count: count.value });
   }
+  if (event.verb === 'asTurnedFaceUpAttach') {
+    // CR 702.37e, 303.4f (Gift of Doom): "As ~ is turned face up, you may attach it to a creature."
+    if (event.condition !== undefined) return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:asTurnedFaceUpAttach']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'asTurnedFaceUpAttach', filter: { types: ['creature'] } });
+  }
   if (event.verb === 'entersTappedUnlessReveals') {
     // D-208 (CR 701.20, 701.4): "you may reveal a Mountain or Plains card from your hand" / "you may behold a Jace".
     const spec = event.args.reveal;
@@ -1645,6 +1655,10 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       ...(event.args.addActivated === undefined
         ? []
         : (['ability:copyEntersAddsActivated'] as const)),
+      ...(event.args.orTurnedUp === undefined ? [] : (['ability:copyAsTurnedFaceUp'] as const)),
+      ...(event.args.untilFaceDown === undefined
+        ? []
+        : (['ability:copyEntersUntilFaceDown'] as const)),
     ]);
     if (blocked !== null) return blocked;
     const filter = lowerFilter(what);
@@ -1819,6 +1833,13 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       ...(fromGraveyard ? { fromGraveyard: true as const } : {}),
       // CR 614.12, 707.9b, 122.6: "... a number of additional +1/+1 counters on it equal to the power of the other card".
       ...(exileTwo ? { exileTwoFromGraveyards: { counter: '+1/+1' } } : {}),
+      // CR 708.11, 611.2a (Vesuvan Shapeshifter): "As ~ enters or is turned face up, ... until ~ is turned face down, it becomes a copy of that creature".
+      ...(event.args.orTurnedUp?.kind === 'flag' && event.args.orTurnedUp.value
+        ? { orTurnedFaceUp: true as const }
+        : {}),
+      ...(event.args.untilFaceDown?.kind === 'flag' && event.args.untilFaceDown.value
+        ? { untilTurnedFaceDown: true as const }
+        : {}),
       // CR 707.9a, 707.9b, 205.4a: "except her name is ~ and she's a legendary Trill in addition to her other types".
       ...(event.args.keepName?.kind === 'flag' && event.args.keepName.value
         ? { keepName: true as const }
@@ -2042,6 +2063,15 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'exileInsteadOfGraveyard' });
   }
+  // Abandoned Sarcophagus (CR 614.1a, 702.29a): "If a card that has a cycling ability would be put into your graveyard from anywhere and it wasn't cycled, exile it instead."
+  if (event.verb === 'wouldExileUncycledCyclingCardInsteadOfGraveyard') {
+    const blocked = gate(ability, [
+      'ability:replacement',
+      'replacement:exileUncycledCyclingCardInsteadOfGraveyard',
+    ]);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'exileUncycledCyclingCardInsteadOfGraveyard' });
+  }
   // Primeval Spawn (CR 614.1a, 614.12, 601.2h): "If ~ would enter and it wasn't cast or no mana was spent to cast it, exile it instead."
   if (event.verb === 'wouldExileSelfInsteadOfEntering') {
     const blocked = gate(ability, ['ability:replacement', 'replacement:exileUnlessCastWithMana']);
@@ -2106,6 +2136,34 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
           count: single.count,
         },
       });
+    }
+    // Ravenous Slime (CR 614.1a, 608.2h, 122.1): "instead exile it and put a number of +1/+1 counters equal to that creature's power on ~".
+    const powerCounters = event.args.powerCounters;
+    if (powerCounters !== undefined) {
+      if (
+        powerCounters.kind !== 'counterSpec' ||
+        token !== undefined ||
+        event.args.life !== undefined ||
+        event.args.counter !== undefined
+      ) {
+        return failure(ability);
+      }
+      const growsBlocked = gate(ability, ['ability:wouldDieCounters']);
+      if (growsBlocked !== null) return growsBlocked;
+      return built({
+        kind: 'wouldDie',
+        what: filter,
+        instead: 'exile',
+        alsoPowerCounters: powerCounters.name,
+      });
+    }
+    // Rayami, First of the Fallen (CR 614.1a, 122.1): "exile that card with a blood counter on it instead".
+    const counter = event.args.counter;
+    if (counter !== undefined) {
+      if (counter.kind !== 'counterSpec' || token !== undefined || event.args.life !== undefined) {
+        return failure(ability);
+      }
+      return built({ kind: 'wouldDie', what: filter, instead: 'exile', counter: counter.name });
     }
     // The Darkness Crystal (CR 614.1a, 119.1): "instead exile it and you gain 2 life".
     const life = event.args.life;
@@ -2261,6 +2319,24 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       const counted = lowerAmount(count, newContext('ability', []), ability.rule);
       if (!counted.ok) return counted;
       if (typeof counted.value !== 'object' || counted.value.kind !== 'greatestCountOfAnOpponent') {
+        return failure(ability);
+      }
+      return entry({ kind: 'entersWithCounters', counter: counter.name, count: counted.value });
+    }
+    // "equal to the greatest number of cards an opponent has drawn this turn" (Thought Sponge, CR 121.1, 614.12): the most one other player has drawn so far this turn, read as it enters.
+    if (count?.kind === 'greatestCardsDrawnByAnOpponent') {
+      const blocked = gate(ability, [
+        'ability:replacement',
+        'replacement:entersWithCounters',
+        'amount:greatestCardsDrawnByAnOpponent',
+      ]);
+      if (blocked !== null) return blocked;
+      const counted = lowerAmount(count, newContext('ability', []), ability.rule);
+      if (!counted.ok) return counted;
+      if (
+        typeof counted.value !== 'object' ||
+        counted.value.kind !== 'greatestCardsDrawnByAnOpponent'
+      ) {
         return failure(ability);
       }
       return entry({ kind: 'entersWithCounters', counter: counter.name, count: counted.value });
@@ -2474,6 +2550,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:entersWithCounters',
   'replacement:wouldDie',
   'replacement:exileInsteadOfOpponentGraveyard',
+  'replacement:exileUncycledCyclingCardInsteadOfGraveyard',
   'replacement:exileInsteadOfGraveyard',
   'replacement:exileUnlessCastWithMana',
   'replacement:entersTappedUnlessPays',
@@ -2484,6 +2561,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:asEntersRemoveCounters',
   'replacement:asEntersRollDice',
   'replacement:asEntersExile',
+  'replacement:asEntersTurnFaceDown',
   'replacement:asEntersDiscard',
   'replacement:entersAsCopy',
   'replacement:skipDraw',

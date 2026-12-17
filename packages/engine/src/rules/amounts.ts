@@ -64,6 +64,7 @@ type StateAmount = Extract<
       | 'statGapToMost'
       | 'opponentCount'
       | 'opponentsPoisonCounters'
+      | 'greatestCardsDrawnByAnOpponent'
       | 'opponentsAttackedThisCombat'
       | 'enlistedPower'
       | 'movedCount'
@@ -109,6 +110,11 @@ function subtypesOf(e: object): readonly string[] {
   return 'subtypes' in e && Array.isArray(e.subtypes) ? e.subtypes : [];
 }
 
+/** The owner a record of `TurnLog.died` holds (`owner`, kept only when it is not the controller); the records of `entered` and `left` hold none, so their controller is read. */
+function ownerOfDeath(e: { readonly controller: SeatId }): SeatId {
+  return 'owner' in e && typeof e.owner === 'number' ? e.owner : e.controller;
+}
+
 /** History uses the event's controller and types, never the object's current zone or characteristics. */
 export function historyCount(
   state: GameState,
@@ -126,9 +132,12 @@ export function historyCount(
         : state.turnLog.died.filter((e) => !onlyModified || e.modified);
   // CR 205.3: "another Human died": the deaths record the subtypes the permanent had as it left.
   const subtype = amount.kind === 'diedThisTurn' ? amount.subtype : undefined;
+  // CR 400.3, 108.3 (Caller of the Claw): "put into your graveyard": the permanents the controller of the effect owned, whoever controlled them.
+  const owned = amount.kind === 'diedThisTurn' && amount.intoYourGraveyard === true;
   return entries.filter(
     (e) =>
       (amount.controller === 'any' || e.controller === controller) &&
+      (!owned || ownerOfDeath(e) === controller) &&
       (subtype === undefined || subtypesOf(e).includes(subtype)) &&
       (amount.types === undefined || amount.types.every((t) => e.types.includes(t))) &&
       (amount.token === undefined || amount.token === e.token),
@@ -154,6 +163,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'statGapToMost' ||
     amount.kind === 'opponentCount' ||
     amount.kind === 'opponentsPoisonCounters' ||
+    amount.kind === 'greatestCardsDrawnByAnOpponent' ||
     amount.kind === 'opponentsAttackedThisCombat' ||
     amount.kind === 'enlistedPower' ||
     amount.kind === 'movedCount' ||
@@ -583,6 +593,12 @@ export function amountOf(
     const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
     return source?.monstrousX ?? 0;
   }
+  if (amount.kind === 'turnedUpX') {
+    // CR 702.37e, 107.3 (Bane of the Living): the X paid for the morph cost that turned the permanent face up, which it remembers (`GameObject.turnedUpX`), or last-known information
+    // when it has left; 0 for a permanent an effect turned up, which paid no cost.
+    const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+    return source?.turnedUpX ?? 0;
+  }
   if (amount.kind === 'lifePaidAsEntered') {
     // CR 119.4, 614.12, 400.7: the life the permanent paid as it entered, which it remembers (`GameObject.chosen`), or last-known information when it has left.
     const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
@@ -908,6 +924,12 @@ export function stateAmountOf(
         const seat = resolvePlayers(state, amount.player, ctx, targets)[0];
         return seat === undefined ? 0 : commandersCastCount(state, seat);
       }
+      // CR 903.8, 601.2f (Myth Unbound): the spell being cast, read as the cost is determined (`reductionFor`): the times this commander was cast from the command zone.
+      if (amount.of === 'spell') {
+        return ctx.castSpellCard === undefined || ctx.castSpellCard === null
+          ? 0
+          : (state.commanderCasts[ctx.castSpellCard] ?? 0);
+      }
       if (amount.of !== 'triggerSubject') return commandersCastCount(state, ctx.controller);
       // D-229: the commander the event is about: the times this card was cast from the command zone.
       const subject =
@@ -941,6 +963,14 @@ export function stateAmountOf(
     case 'opponentCount':
       // CR 102.2, 102.3: the opponents of the controller still in the game.
       return opponentsOf(state, ctx.controller).length;
+    case 'greatestCardsDrawnByAnOpponent':
+      // CR 121.1 (Thought Sponge): each other player's cards drawn so far this turn, the greatest of them. A player who has left the game still counts (Scryfall ruling), so
+      // this reads every other seat, not `opponentsOf`.
+      return state.seats.reduce(
+        (most, seat) =>
+          seat.id === ctx.controller ? most : Math.max(most, seat.cardsDrawnThisTurn),
+        0,
+      );
     case 'opponentsPoisonCounters':
       // CR 122.1, 102.2: the poison counters the opponents of the controller still in the game have between them, now.
       return opponentsOf(state, ctx.controller).reduce(

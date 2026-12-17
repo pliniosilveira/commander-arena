@@ -571,7 +571,10 @@ export function unit(only: readonly string[], mode: RestrictionSubject): Parser<
     const r = body(ctx, pos);
     if (!r.ok) return r;
     const [noun, effects] = r.value;
-    const keys = effects.map((e) => JSON.stringify(e));
+    // CR 509.1a: "can block two additional creatures each combat" is the same effect twice, one for each additional creature.
+    const keys = effects
+      .filter((e) => !(e.kind === 'restriction' && e.restriction === 'canBlockAdditionalCreature'))
+      .map((e) => JSON.stringify(e));
     if (keys.some((k, i) => keys.indexOf(k) !== i)) return fail(ctx, r.pos);
     return { ok: true, value: { noun, effects }, pos: r.pos };
   };
@@ -969,6 +972,10 @@ export const STATIC_EACH = defineRule<IrStatic>({
     // CR 510.1a, 609.4 (Felothar the Steadfast, Assault Formation): what each creature assigns.
     'Each creature you control assigns combat damage equal to its toughness rather than its power.',
     "Each creature you control can attack as though it didn't have defender.",
+    // CR 509.1a (Brave the Sands): what each creature may block; each additional creature is one more block.
+    'Each creature you control can block an additional creature each combat.',
+    'Each creature you control can block two additional creatures each combat.',
+    'Each creature you control can block any number of creatures.',
     // Issue 110 (Brightcap Badger, CR 613.1f, 605.1a): two kinds of permanent under one "each".
     'Each Fungus and Saproling you control has "{T}: Add {G}."',
     'Each Fungus and Saproling you control gets +1/+1.',
@@ -993,6 +1000,10 @@ export const STATIC_EACH = defineRule<IrStatic>({
     'Each creature you control assigns combat damage equal to its power rather than its toughness.',
     "Each creature you control with power 4 or greater can't be blocked by more than one creature",
     "Each creature you control can't be blocked by more than two creatures.",
+    'Each creature you control can block an additional creature.',
+    'Each creature you control can block one additional creatures each combat.',
+    'Each creature you control can block two additional creature each combat.',
+    'Each creature you control can block ten additional creatures each combat.',
     'Each creature you control get +1/+1.',
     "Each creature you control can't be blocked by more than one creature until end of turn.",
     'Each creature gets +1/+1 until end of turn.',

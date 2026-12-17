@@ -52,6 +52,7 @@ export function optionText(
     | 'resolvingValue'
     | 'resolvingCounterKind'
     | 'protectionCardType'
+    | 'resolvingCardType'
     | 'counterPick'
     | 'drawRevealKind',
   option: string,
@@ -130,6 +131,7 @@ export function purposeNoun(
     | 'resolvingValue'
     | 'resolvingCounterKind'
     | 'protectionCardType'
+    | 'resolvingCardType'
     | 'counterPick'
     | 'drawRevealKind',
 ): string {
@@ -140,6 +142,7 @@ export function purposeNoun(
   if (purpose === 'protectionColor' || purpose === 'resolvingColor' || purpose === 'manaColor')
     return 'color';
   if (purpose === 'protectionCardType') return 'card type';
+  if (purpose === 'resolvingCardType') return 'permanent type';
   if (purpose === 'resolvingValue') return 'mana value';
   if (purpose === 'resolvingCounterKind') return 'kind of counter';
   if (purpose === 'riot') return 'riot choice';

@@ -137,6 +137,8 @@ export function discardXText(d: Pick<ChooseXDecision, 'perX'>): string {
 
 /** "Choose X for SYNTHETIC Fireball." or, for an activated ability, "... for Name's ability." */
 export function xHeading(d: Pick<ChooseXDecision, 'sourceName' | 'purpose'>): string {
+  // CR 702.37e (Bane of the Living, "Morph {X}{B}{B}"): the X of the cost that turns a face-down permanent face up.
+  if (d.purpose === 'turnFaceUp') return `Choose X to turn ${d.sourceName} face up.`;
   return d.purpose === 'ability'
     ? `Choose X for ${d.sourceName}'s ability.`
     : `Choose X for ${d.sourceName}.`;

@@ -64,6 +64,7 @@ function possessive(ref: ObjectRef, ctx: AmountContext): string {
     case 'boundObjects':
     case 'thisCard':
     case 'triggerCard':
+    case 'triggerDamagedObject':
       return 'its';
     case 'triggerSources':
     case 'triggerAttackers':
@@ -74,6 +75,9 @@ function possessive(ref: ObjectRef, ctx: AmountContext): string {
     case 'sacrificedCostCard':
       // D-133: the permanent sacrificed to pay the cost ("the sacrificed creature's power").
       return "the sacrificed creature's";
+    case 'discardedCost':
+      // CR 602.2b: the card discarded to pay the cost ("the discarded card's mana value").
+      return "the discarded card's";
     case 'sacrificed':
       // D-177: the permanent an earlier sacrifice of the same resolution sacrificed ("that creature's power").
       return "the sacrificed creature's";
@@ -131,6 +135,8 @@ function objectPronoun(ref: ObjectRef, ctx: AmountContext): string {
     case 'thisCard':
     case 'triggerCard':
       return 'it';
+    case 'triggerDamagedObject':
+      return 'that creature';
     case 'triggerSources':
     case 'triggerAttackers':
     case 'removedFromCombat':
@@ -141,6 +147,8 @@ function objectPronoun(ref: ObjectRef, ctx: AmountContext): string {
     case 'sacrificedCostCard':
     case 'sacrificed':
       return 'the sacrificed creature';
+    case 'discardedCost':
+      return 'the discarded card';
     case 'movedFrom':
       return 'that creature';
     case 'attached':
@@ -230,6 +238,9 @@ function thisWayPhrase(what: ThisWayKind): string {
       return 'the number of creatures returned to your hand this way';
     case 'exiledCreatures':
       // Issue 81 (Mass Polymorph): the creatures an earlier exile exiled, tokens included.
+      return 'the number of creatures exiled this way';
+    case 'exiledCreaturesLeft':
+      // Settle the Wreckage: the creatures an earlier exile moved off the battlefield, a commander that went to the command zone included.
       return 'the number of creatures exiled this way';
     case 'exiledArtifactOrLandCards':
       return 'the number of artifact and land cards exiled this way';
@@ -412,6 +423,9 @@ export function amountPhrase(amount: Amount, ctx: AmountContext = {}): string {
       return 'the number of creatures attacking them';
     case 'lifeGainedThisTurn':
       return 'the amount of life you gained this turn';
+    case 'controllerLifeLostThisTurn':
+      // CR 119.3 (Betor, Greven, Predator Captain): the controller's own life lost so far this turn.
+      return 'the amount of life you lost this turn';
     case 'asCast': {
       // CR 601.2i: worked out as the spell was cast.
       const inner = amountPhrase(amount.of, ctx);
@@ -432,6 +446,10 @@ export function amountPhrase(amount: Amount, ctx: AmountContext = {}): string {
       if (current === null) return UNKNOWN_AMOUNT;
       const things = current.replace(/ on the battlefield$/, '');
       const yours = amount.controller === 'you' ? ' under your control' : '';
+      if (amount.kind === 'diedThisTurn' && amount.intoYourGraveyard === true) {
+        // CR 400.3 (Caller of the Claw): the permanents the controller owned, whoever controlled them.
+        return `the number of ${things} put into your graveyard from the battlefield this turn`;
+      }
       if (amount.kind === 'diedThisTurn' && amount.leftBattlefield === true) {
         return `the number of ${things} that left the battlefield${yours} this turn`;
       }

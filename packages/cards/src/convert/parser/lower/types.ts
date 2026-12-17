@@ -38,6 +38,12 @@ export interface LowerContext {
    */
   monstrousX: boolean;
   /**
+   * True in the body of "When ~ is turned face up, ..." (every event of the trigger is the permanent itself being turned face up, Bane of the Living, CR 702.37e): an X there is the X
+   * paid for the morph cost that turned it up (the engine's `turnedUpX`), which `validateCard` checks against a morph cost of the face with an {X}; it does not make the ability read an
+   * announced X.
+   */
+  turnedUpX: boolean;
+  /**
    * True in the body of "Whenever [another] source you control deals [exactly 1] damage to a permanent or player" (a `sourceDealsDamage` trigger that is not a batch, CR 120.2, 603.2c):
    * "that permanent or player" is what that damage went to, the engine's `triggerDamagedRecipient`. In any other ability it is not read.
    */
@@ -377,8 +383,9 @@ export interface LowerContext {
    */
   opponentCreaturesDamagedYou: boolean;
   /**
-   * True in the body of "Whenever a creature blocks ~" (Extraction Integrant, CR 509.3d): the trigger's subject is the blocker, which the engine names `triggerSources` (its own
-   * `triggerSubject` is the permanent blocked), so "that creature" is read as `triggerSources` and nothing else may name the subject.
+   * True in the body of "Whenever a creature blocks ~" (Extraction Integrant, CR 509.3d) and of "Whenever a creature deals combat damage to ~" (Vraska the Unseen, CR 120.3): the
+   * trigger's subject is the blocker or the creature that dealt the damage, which the engine names `triggerSources` (its own `triggerSubject` is the permanent blocked or damaged),
+   * so "that creature" is read as `triggerSources` and nothing else may name the subject.
    */
   blockerTrigger: boolean;
   /** True in the body of a trigger whose every event is a permanent entering (Tiller Engine, CR 603.6a): "that land" is the permanent that entered, which is still on the battlefield. */
@@ -579,6 +586,11 @@ export interface LowerContext {
    */
   createdToken: Extract<Effect, { kind: 'createToken' }> | null;
   /**
+   * The `moveToZone` of every card a graveyard holds that match a filter onto the battlefield, when the clause before it lowered to exactly that (Estrid, the Masked): "then do the
+   * same for Aura cards" moves the cards of another kind the same way. Null after any other clause.
+   */
+  returnedAllFromGraveyard: Extract<Effect, { kind: 'moveToZone' }> | null;
+  /**
    * The plain `draw` the clause before it lowered to, when it was the only effect and drew for the controller (Curse of Verbosity): "Each opponent attacking that player does the
    * same" makes the other players draw. Null after any other clause.
    */
@@ -662,6 +674,11 @@ export interface LowerContext {
    * which "put it into your hand" moves to its owner's hand, which is theirs. Set by `lowerSentences`, never cleared inside one ability.
    */
   revealedTopCard: boolean;
+  /**
+   * True after "surveil N" of the controller (Enlightened Confidant, CR 701.25a, 608.2c): what the engine's `moved` names are the cards the surveil put into the controller's own graveyard,
+   * which "put that card into your hand" moves to their owner's hand, which is theirs. Set by `lowerSentences`, never cleared inside one ability.
+   */
+  surveiledOwn: boolean;
   /**
    * True after "Choose a player with the most life or tied for most life" (The Black Gate, CR 608.2d): "that player" of the instructions after it is the player chosen, the engine's `chosenPlayer`.
    * Set by the lowering of `choosePlayer`, never cleared inside one ability.
@@ -749,6 +766,7 @@ export function newContext(
     usesX: false,
     entersX: false,
     monstrousX: false,
+    turnedUpX: false,
     damagedRecipient: false,
     selfGone: false,
     costSacrifice: null,
@@ -833,6 +851,7 @@ export function newContext(
     milledBefore: false,
     destroyed: false,
     createdToken: null,
+    returnedAllFromGraveyard: null,
     drewCards: null,
     movedToHand: false,
     exiledAnyCardTypes: false,
@@ -852,6 +871,7 @@ export function newContext(
     becameTarget: null,
     randomYardCard: false,
     revealedTopCard: false,
+    surveiledOwn: false,
     choseAPlayer: false,
     doesAllAbove: false,
     commanderValueZones: null,

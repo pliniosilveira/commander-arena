@@ -16,7 +16,7 @@ import type { ObjectId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { getObject, patchObject } from '../state/ops';
 import type { GameState } from '../state/types';
-import { alternativeOfStack, type CastFrom, canPayRequest, castAs } from './cast-cost';
+import { alternativeOfStack, canPayRequest, castAs, castOrigin } from './cast-cost';
 import { faceOf } from './legality';
 import { removalCounters } from './remove-counters-candidates';
 import { removableCounters, removeCountersReductionOf } from './remove-counters-reduction';
@@ -61,7 +61,7 @@ export function toRemoveCounters(
   const request = {
     seat: casting.seat,
     spell: castAs(card, casting.seat, spell.face),
-    zone: casting.fromZone as CastFrom,
+    ...castOrigin(casting),
     alternative: alternativeOfStack(stack),
     excluded: card.id,
     kicked: stack.kicked,

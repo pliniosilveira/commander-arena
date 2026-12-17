@@ -11,7 +11,10 @@ import type { IrFlag } from '../../ir/types';
 import { defineRule } from '../registry';
 import { type Clauses, makeClause, operands, SELF_OR_PERMANENT_OPERANDS, single } from './operands';
 
-/** `effect.regenerate`: "Regenerate ~", "Regenerate target creature", "Regenerate each creature you control". */
+/**
+ * `effect.regenerate`: "Regenerate ~", "Regenerate target creature", "Regenerate each creature you control", and "Regenerate it", where the
+ * binding pass decides what "it" is (the `~` a cost named, CR 109.1); an "it" with nothing to refer to is an unbound reference and is not run.
+ */
 export const EFFECT_REGENERATE = defineRule<Clauses>({
   id: 'effect.regenerate',
   family: 'effect',
@@ -31,10 +34,12 @@ export const EFFECT_REGENERATE = defineRule<Clauses>({
     'regenerate all Elves',
     'regenerate target artifact or creature',
     'regenerate two target creatures',
+    // Experiment One (CR 701.19a, 109.1): "Remove two +1/+1 counters from ~: Regenerate it.": "it" is the `~` the cost names (the binding pass).
+    'regenerate it',
   ],
   rejects: [
     'regenerate',
-    'regenerate it',
+    'regenerate its',
     'regenerate that creature',
     'regenerate target creature this turn',
     'regenerate target spell',
@@ -44,7 +49,10 @@ export const EFFECT_REGENERATE = defineRule<Clauses>({
   ],
   parse: single(
     'effect.regenerate',
-    sequence(literal('regenerate '), operands(SELF_OR_PERMANENT_OPERANDS, 'effect.regenerate')),
+    sequence(
+      literal('regenerate '),
+      operands([...SELF_OR_PERMANENT_OPERANDS, 'noun.it'], 'effect.regenerate'),
+    ),
     ([, objects]) => ({ verb: 'regenerate', args: { objects } }),
   ),
 });

@@ -31,11 +31,13 @@ import { CANT_BE_SACRIFICED_STATIC_RULES } from './cant-be-sacrificed';
 import { STATIC_CAST_FROM_HAND_FREE, STATIC_CAST_ONCE_EACH_TURN } from './cast-once';
 import { CAST_ONLY_DURING_STATIC_RULES } from './cast-only-during';
 import { CASUALTY_SPELL_GRANT_STATIC_RULES } from './casualty-spell-grant';
+import { COMMANDER_COST_STATIC_RULES } from './commander-cost';
 import { CONDITIONAL_STATIC_RULES } from './conditional';
 import { CONSPIRE_SPELL_GRANT_STATIC_RULES } from './conspire-spell-grant';
 import { COST_STATIC_RULES } from './cost';
 import { COST_REMOVE_COUNTERS_STATIC_RULES } from './cost-remove-counters';
 import { CREW_BONUS_STATIC_RULES } from './crew-bonus';
+import { CYCLING_COST_STATIC_RULES } from './cycling-cost';
 import { DANITHA_G3_STATIC_RULES } from './danitha-g3';
 import { DEATH_TOLL_C_STATIC_RULES } from './death-toll-c';
 import { DEVOTION_BONUS_STATIC_RULES } from './devotion-bonus';
@@ -85,6 +87,7 @@ import { OMNATH_STATIC_RULES } from './omnath';
 import { STATIC_BEGIN_GAME_ON_BATTLEFIELD } from './opening-hand';
 import { OPPONENTS_END_STEP_STATIC_RULES } from './opponents-end-step';
 import { OPPONENTS_MUST_ATTACK_STATIC_RULES } from './opponents-must-attack';
+import { PAY_LIFE_FOR_MANA_STATIC_RULES } from './pay-life-for-mana';
 import { PERMANENT_ABILITY_COST_STATIC_RULES } from './permanent-ability-cost';
 import { PLAY_RULE_STATIC_RULES } from './play-rules';
 import { POWER_LESS_GOADED_STATIC_RULES } from './power-less-goaded';
@@ -215,6 +218,8 @@ export const STATIC_RULES = [
   ...MONARCH_CONTROL_STATIC_RULES,
   // Issue 144 (Conspicuous Snoop): "As long as the top card of your library is a Goblin card, ~ has all activated abilities of that card."
   ...F144_STATIC_RULES,
+  // K'rrik, Son of Yawgmoth: "For each {B} in a cost, you may pay 2 life rather than pay that mana."
+  ...PAY_LIFE_FOR_MANA_STATIC_RULES,
   // Symbiotic Swarm deck (issue 200, Cairn Wanderer, Soulflayer): "As long as a creature card with flying is in a graveyard, ~ has flying. The same is true for ..."
   ...KEYWORDS_OF_CARDS_STATIC_RULES,
   // Stage P32 (D-147): can't attack or block unless, an Aura that makes the creature something else, +X/+X for the commanders.
@@ -298,7 +303,9 @@ export const STATIC_RULES = [
   ...DANITHA_G3_STATIC_RULES,
   // Draconic Destruction deck, group 4 (Dragonkin Berserker): "Boast abilities you activate cost {1} less to activate for each Dragon you control."
   ...BOAST_COST_REDUCTION_STATIC_RULES,
+  ...CYCLING_COST_STATIC_RULES,
   ...BLITZ_GRANT_STATIC_RULES,
+  ...COMMANDER_COST_STATIC_RULES,
   // Limit Break deck, group 4 (Professor Hojo): "The first activated ability you activate during your turn that targets a creature you control costs {2} less to activate."
   ...LIMIT_BREAK_G4_STATIC_RULES,
   ...GRAND_LARCENY_C_STATIC_RULES,

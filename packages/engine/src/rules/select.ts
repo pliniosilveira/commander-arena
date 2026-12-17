@@ -13,7 +13,7 @@ import type {
   TargetSpec,
 } from '../ast/types';
 import type { CardType, Color, Subtype } from '../characteristics';
-import type { ObjectId, SeatId } from '../ids';
+import type { CardId, ObjectId, SeatId } from '../ids';
 import type { VoteCast } from '../state/decisions';
 import {
   getObject,
@@ -23,6 +23,7 @@ import {
   opponentsOf,
   playerToRightOf,
   seatsInOrder,
+  turnOrderRank,
 } from '../state/ops';
 import type {
   ChosenTarget,
@@ -82,12 +83,16 @@ export interface SelectContext {
   readonly movedFrom?: readonly ObjectId[];
   /** What `exiledThisResolution` means where an effect gives an ability that has no card bound yet: the cards the latest exile of this resolution put into exile. */
   readonly exiled?: readonly ObjectId[];
+  /** The card of the spell whose cost is being determined (`commanderCasts` of `spell`, CR 601.2f): what a reduction of other spells counts for the spell it reduces. */
+  readonly castSpellCard?: CardId | null;
   /** What the `triggerSubject` reference means: the object whose event caused this trigger. */
   readonly triggerSubject?: ObjectId;
   /** What `eachObject` means: the object an `addCounters` with `perObject` is working out its count for. */
   readonly eachObject?: ObjectId;
   /** What `sacrificedCost` means (D-133): the permanents sacrificed to pay the cost of the ability that is resolving. */
   readonly costSacrificed?: readonly ObjectId[];
+  /** What `discardedCost` means (CR 602.2b, 701.9a): the cards discarded to pay the cost of the ability that is resolving. */
+  readonly costDiscarded?: readonly ObjectId[];
   /** What `tappedAsCostPower` means (CR 702.184a): the power of the creatures tapped to pay the cost of the ability that is resolving. */
   readonly costTappedPower?: number;
   /** What `countersRemovedAsCost` means (CR 602.2b): the counters the cost of the ability that is resolving took off its source. */
@@ -162,6 +167,16 @@ export interface SelectContext {
    * (the cost reduction of a permanent that names the spells that target a kind of permanent).
    */
   readonly spellTargetsMayHold?: boolean;
+  /** The targets a spell with none chosen yet is taken to have: "could it be paid for if it targeted these?" (CR 601.2c, 601.2f, `rules/target-discount.ts`). */
+  readonly spellTargetsAssumed?: readonly ChosenTarget[];
+}
+
+/** The targets of the spell as the filters and conditions about them read it: the ones chosen, or before any is, those the context assumes. */
+export function targetsRead(
+  chosen: readonly ChosenTarget[] | undefined,
+  assumed: readonly ChosenTarget[] | undefined,
+): readonly ChosenTarget[] {
+  return chosen !== undefined && chosen.length > 0 ? chosen : (assumed ?? []);
 }
 
 /** CR 903.3 (D-145): the object is a card its owner designated as a commander; a token or a copy of one is not. */
@@ -295,7 +310,7 @@ export function matchesFilter(
     const unchosen = (obj.stack?.chosenTargets.length ?? 0) === 0;
     const aimed =
       (ctx.spellTargetsMayHold === true && unchosen) ||
-      (obj.stack?.chosenTargets ?? []).some((t) => {
+      targetsRead(obj.stack?.chosenTargets, ctx.spellTargetsAssumed).some((t) => {
         if (t.kind !== 'object') return false;
         const target = objectOrLki(state, t.id);
         return target !== null && matchesFilter(state, target, targetsObject, ctx);
@@ -324,7 +339,7 @@ export function matchesFilter(
     const unchosen = (obj.stack?.chosenTargets.length ?? 0) === 0;
     const aimed =
       (ctx.spellTargetsMayHold === true && unchosen) ||
-      (obj.stack?.chosenTargets ?? []).some(
+      targetsRead(obj.stack?.chosenTargets, ctx.spellTargetsAssumed).some(
         (t) => t.kind === 'player' && (filter.targetsPlayer !== 'you' || t.seat === ctx.controller),
       );
     return aimed && matchesFilter(state, obj, rest, ctx);
@@ -335,7 +350,7 @@ export function matchesFilter(
     const unchosen = (obj.stack?.chosenTargets.length ?? 0) === 0;
     let aimed = ctx.spellTargetsMayHold === true && unchosen;
     if (!aimed) {
-      const targets = obj.stack?.chosenTargets ?? [];
+      const targets = targetsRead(obj.stack?.chosenTargets, ctx.spellTargetsAssumed);
       const first = targets[0];
       const one =
         first !== undefined &&
@@ -352,7 +367,7 @@ export function matchesFilter(
     const unchosen = (obj.stack?.chosenTargets.length ?? 0) === 0;
     let aimed = ctx.spellTargetsMayHold === true && unchosen;
     if (!aimed) {
-      const targets = obj.stack?.chosenTargets ?? [];
+      const targets = targetsRead(obj.stack?.chosenTargets, ctx.spellTargetsAssumed);
       const first = targets[0];
       aimed =
         first !== undefined &&
@@ -1423,6 +1438,9 @@ export function resolveObjects(
       // D-133, CR 602.2c: the permanents sacrificed as the cost of the ability that is resolving (gone now: last-known
       // information is read through their old ids).
       return [...(ctx.costSacrificed ?? [])];
+    case 'discardedCost':
+      // CR 602.2b, 701.9a, 608.2h (Mercurial Chemister): the card the cost of the ability discarded; its id still names it in the graveyard, or its last-known information once it left.
+      return [...(ctx.costDiscarded ?? [])];
     case 'sacrificedCostCard':
       // CR 400.7j (The Guardian of Forever): the cost of the ability moved the permanents to a public zone, so the effects of the ability find the cards they became in their owners'
       // graveyards, while they are still there (a card that left since is a new object, CR 400.7).
@@ -1509,6 +1527,13 @@ export function resolveObjects(
     case 'triggerSources':
       // CR 400.7, 603.2c: the creatures that dealt the damage, only while each is still the permanent that did.
       return (ctx.triggerCards ?? []).filter((id) => state.objects[id]?.zone === 'battlefield');
+    case 'triggerDamagedObject': {
+      // CR 510.2, 400.7: the creature the combat damage of this trigger was dealt to, only while it is still that permanent.
+      const damaged = ctx.triggerDamagedObject;
+      return damaged !== undefined && state.objects[damaged]?.zone === 'battlefield'
+        ? [damaged]
+        : [];
+    }
     case 'triggerAttackers':
       // CR 508.1, 400.7: the creatures the attack event declared, only while each is still the permanent that was declared.
       return (ctx.triggerAttackers ?? []).filter((id) => state.objects[id]?.zone === 'battlefield');
@@ -1631,13 +1656,14 @@ export function resolveRef(
 
 /**
  * `seats` once each, in the order CR 101.4 gives for players who act or choose at the same time: the active player
- * first, then the others in turn order (APNAP).
+ * first, then the others in turn order (APNAP), which Aeon Engine can reverse.
  */
 export function apnapOrder(state: GameState, seats: readonly SeatId[]): SeatId[] {
-  const n = state.seats.length;
   const unique = [...new Set(seats)];
   return unique.sort(
-    (a, b) => ((a - state.turn.activeSeat + n) % n) - ((b - state.turn.activeSeat + n) % n),
+    (a, b) =>
+      turnOrderRank(state, state.turn.activeSeat, a) -
+      turnOrderRank(state, state.turn.activeSeat, b),
   );
 }
 

@@ -7,7 +7,7 @@
 // Cards are SYNTHETIC (src/cards/fixtures/synthetic-until-leaves.ts) or real fixtures.
 import { describe, expect, test } from 'vitest';
 import { syntheticCard, validateCard } from '../src/index';
-import { targetAnswerError } from '../src/rules/target-choice';
+import { targetAnswerError } from '../src/rules/target-answer';
 import { scenario } from '../src/testing/index';
 
 const GRASP = 'SYNTHETIC Grasp of Law';

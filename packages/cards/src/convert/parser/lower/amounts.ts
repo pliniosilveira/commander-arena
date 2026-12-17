@@ -44,6 +44,7 @@ function statSource(
         | 'target'
         | 'triggerSubject'
         | 'sacrificedCost'
+        | 'discardedCost'
         | 'sacrificed'
         | 'movedFrom'
         | 'eachObject'
@@ -86,6 +87,7 @@ function statSource(
     ref.value.kind === 'this' ||
     ref.value.kind === 'triggerSubject' ||
     ref.value.kind === 'sacrificedCost' ||
+    ref.value.kind === 'discardedCost' ||
     ref.value.kind === 'sacrificed' ||
     ref.value.kind === 'movedFrom' ||
     ref.value.kind === 'eachObject'
@@ -171,6 +173,11 @@ export function lowerAmount(
       if (ctx.monstrousX) {
         const blockedMonstrous = needs('monstrousX');
         return blockedMonstrous ?? { ok: true, value: { kind: 'monstrousX' }, rule };
+      }
+      // CR 702.37e, 107.3 (Bane of the Living): in the turned face up trigger of the permanent itself X is the X paid for the morph cost that turned it up.
+      if (ctx.turnedUpX) {
+        const blockedTurnedUp = needs('turnedUpX');
+        return blockedTurnedUp ?? { ok: true, value: { kind: 'turnedUpX' }, rule };
       }
       // CR 107.3 (Quandrix Unlimited group E): in a cast trigger of a spell with {X} in its mana cost, X is the X of the spell that was cast.
       if (ctx.castTriggerX) {
@@ -261,6 +268,7 @@ export function lowerAmount(
         of.value.kind !== 'target' &&
         of.value.kind !== 'triggerSubject' &&
         of.value.kind !== 'sacrificedCost' &&
+        of.value.kind !== 'discardedCost' &&
         of.value.kind !== 'sacrificed'
       ) {
         return { ok: false, needs: [], at: amount.span, rule };
@@ -554,6 +562,9 @@ export function lowerAmount(
           ...(amount.kind === 'diedThisTurn' && amount.leftBattlefield === true
             ? { leftBattlefield: true as const }
             : {}),
+          ...(amount.kind === 'diedThisTurn' && amount.intoYourGraveyard === true
+            ? { intoYourGraveyard: true as const }
+            : {}),
         },
         rule,
       };
@@ -598,6 +609,12 @@ export function lowerAmount(
       const blocked = needs('cardsDrawnThisTurn');
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'cardsDrawnThisTurn' }, rule };
+    }
+    case 'greatestCardsDrawnByAnOpponent': {
+      // CR 121.1, 614.12 (Thought Sponge): the most cards one other player has drawn so far this turn; `validateCard` allows it only as an enters-with count.
+      const blocked = needs('greatestCardsDrawnByAnOpponent');
+      if (blocked !== null) return blocked;
+      return { ok: true, value: { kind: 'greatestCardsDrawnByAnOpponent' }, rule };
     }
     case 'cardsDiscardedThisTurn': {
       // CR 701.9a (Living Laser): the cards the controller has discarded so far this turn, counted as the instruction runs; `validateCard` refuses it in a static ability.
@@ -1370,7 +1387,12 @@ export function lowerAmount(
       const blocked = needs('movedCount');
       if (blocked !== null) return blocked;
       // Dihada: after a reveal whose rest went into the graveyard, `moved` names exactly those cards (`lookAtTop.movedIsRest`).
-      if (ctx.lastEffectKind !== 'moveToZone' && !ctx.lastLookRestMoved)
+      // Nightshade Assassin (CR 701.20a, 107.3): the X of "you may reveal X black cards in your hand" is the cards the reveal named.
+      if (
+        ctx.lastEffectKind !== 'moveToZone' &&
+        ctx.lastEffectKind !== 'handCards' &&
+        !ctx.lastLookRestMoved
+      )
         return { ok: false, needs: [], at: amount.span, rule };
       return { ok: true, value: { kind: 'movedCount' }, rule };
     }
@@ -1653,6 +1675,20 @@ function sumInStatic(
   return { ok: true, value: { kind: 'sum', of: parts }, rule };
 }
 
+/** "cards in its controller's hand" with nothing more said of the cards (Righteous Authority, CR 402.1): the noun a static ability's "+1/+1 for each" counts. */
+function itsControllerHand(of: IrNoun): boolean {
+  const { zone, controller, raw, card, ...rest } = of.filter;
+  void raw;
+  void card;
+  return (
+    zone === 'hand' &&
+    typeof controller === 'object' &&
+    controller.noun.rule === 'noun.its-controller' &&
+    controller.orPlaneswalkerController !== true &&
+    Object.values(rest).every((v) => v === undefined)
+  );
+}
+
 /**
  * What a static ability adds for each object counted (stage P20, "gets +1/+1 for each artifact you
  * control"): 0 stays the number 0, 1 is the count, another whole number a multiple of it, negative for
@@ -1747,6 +1783,17 @@ export function lowerStaticPtStep(
       rule,
     };
   }
+  // CR 402.1, 108.3, 613.4c (Righteous Authority): "+1/+1 for each card in its controller's hand": the engine's `affectedControllerHandSize`, the hand of the controller of the permanent
+  // each effect affects (a static ability's "it"); the step is the factor. Only the cards of the hand with no other quality.
+  if (count.kind === 'countOf' && itsControllerHand(count.of)) {
+    const missing = missingFeatures(['amount:affectedControllerHandSize']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
+    return {
+      ok: true,
+      value: { kind: 'affectedControllerHandSize', ...(step === 1 ? {} : { factor: step }) },
+      rule,
+    };
+  }
   // CR 104.3, 800.4a, 613.4c (Rampant Frogantua): "+10/+10 for each player who has lost the game": the engine's `playersLost`; the step is the factor.
   if (count.kind === 'playersLost') {
     const missing = missingFeatures(['amount:playersLost']);
@@ -1809,6 +1856,11 @@ export function lowerStaticAmount(
   if (amount.kind === 'cardsDrawnThisTurn') {
     const lowered = lowerAmount(amount, ctx, rule);
     return lowered.ok ? { ok: true, value: { kind: 'cardsDrawnThisTurn' }, rule } : lowered;
+  }
+  // CR 119.3, 613.4c (Greven, Predator Captain): "+X/+0, where X is the amount of life you've lost this turn", the engine's `controllerLifeLostThisTurn` read as the layers are worked out.
+  if (amount.kind === 'controllerLifeLostThisTurn') {
+    const lowered = lowerAmount(amount, ctx, rule);
+    return lowered.ok ? { ok: true, value: { kind: 'controllerLifeLostThisTurn' }, rule } : lowered;
   }
   // Drach'Nyen (CR 607.2a, 208.1, 613.4c): "+X/+0, where X is the exiled card's power": the cards the permanent exiled with its linked ability, read as the layers are worked out. The
   // text before it that exiles is linked to it by the face's pass (`linkExile`); a face with no such ability is refused there.
@@ -2052,6 +2104,7 @@ export const AMOUNT_NEEDS = [
   'amount:x',
   'amount:enteredX',
   'amount:monstrousX',
+  'amount:turnedUpX',
   'amount:aurasAttachedToTriggerSubject',
   'amount:dieResult',
   'amount:otherDieResult',
@@ -2075,6 +2128,7 @@ export const AMOUNT_NEEDS = [
   'amount:enteredThisTurn',
   'amount:diedThisTurn',
   'amount:cardsDrawnThisTurn',
+  'amount:greatestCardsDrawnByAnOpponent',
   'amount:cardsDiscardedThisTurn',
   'amount:creaturesAttackedThisTurn',
   'amount:creaturesDealtCombatDamageThisTurn',

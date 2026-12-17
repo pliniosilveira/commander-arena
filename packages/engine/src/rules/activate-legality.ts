@@ -7,13 +7,8 @@ import type { ObjectId, SeatId } from '../ids';
 import { definitionOf, getObject, zoneList } from '../state/ops';
 import type { ActivatedAbility, GameObject, GameState } from '../state/types';
 import { abilityKey } from './ability-key';
-import {
-  abilityManaCost,
-  mayIncreaseByTargets,
-  mayReduceByTargets,
-  workedOutAbility,
-} from './activate-adjust';
-import { costRefusal } from './activate-costs';
+import { workedOutAbility } from './activate-adjust';
+import { activationCostRefusal } from './activate-targets';
 import { activationLockedByOpponentsPermanent } from './activation-lock';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
@@ -233,74 +228,9 @@ export function activationRefusal(
   const fixedX = ability.xFromLinkedExile === true ? linkedExileX(state, obj) : undefined;
   if (fixedX === null) return 'No card is exiled with that permanent, so X has no value';
   const minX = fixedX ?? (ability.xNotZero === true ? 1 : undefined);
-  const manaFor: ManaFor =
-    (targets, ownTargetsMet = false) =>
-    (x) =>
-      abilityManaCost(state, seat, obj, adjusted, x, targets, ownTargetsMet);
-  const stuck = costRefusal(state, seat, obj, adjusted.cost, minX, false, manaFor([]));
-  if (stuck === null) {
-    // CR 601.2f, 602.2b (Kopala, Warden of Waves): a static ability of an opponent adds to the cost for some targets, so the ability needs a legal target whose cost can be paid.
-    return !payableForSomeTarget(state, seat, obj, adjusted, ctx, minX, manaFor)
-      ? 'You cannot pay for that ability with any of its targets'
-      : null;
-  }
-  // D-425 (CR 602.2b): an Equip ability whose cost a static ability reduces for some targets may be activated if the cost of one legal target can be paid (the targets
-  // are chosen before the total cost is determined).
-  if (reducibleForSomeTarget(state, seat, obj, adjusted, ctx, manaFor)) return null;
-  return `You cannot pay for that ability: ${stuck}`;
-}
-
-/** The mana of the total cost for these targets, for an X (`abilityManaCost`); `ownTargetsMet` assumes the targets of the ability's own `costReducedIfTargets`. */
-type ManaFor = (
-  targets: readonly ObjectId[],
-  ownTargetsMet?: boolean,
-) => (x: number) => readonly string[];
-
-/**
- * Whether the ability can be paid for some legal target of its first slot once the cost the targets give it is worked out (`increaseFor`): true for an ability no static
- * ability makes dearer by its targets, and for one with no object to aim at (a player is never taxed).
- */
-function payableForSomeTarget(
-  state: GameState,
-  seat: SeatId,
-  obj: GameObject,
-  ability: ActivatedAbility,
-  ctx: { readonly controller: SeatId; readonly source: ObjectId },
-  minX: number | undefined,
-  manaFor: ManaFor,
-): boolean {
-  const spec = ability.targets?.[0];
-  if (spec === undefined || !mayIncreaseByTargets(state, seat)) return true;
-  return legalTargets(state, spec, ctx).some((t) => {
-    if (t.kind !== 'object') return true;
-    return costRefusal(state, seat, obj, ability.cost, minX, false, manaFor([t.id])) === null;
-  });
-}
-
-/** D-425: whether some legal target of the first slot of an Equip ability makes its reduced cost payable. */
-function reducibleForSomeTarget(
-  state: GameState,
-  seat: SeatId,
-  obj: GameObject,
-  ability: ActivatedAbility,
-  ctx: { readonly controller: SeatId; readonly source: ObjectId },
-  manaFor: ManaFor,
-): boolean {
-  // Wayta (CR 601.2c, 602.2b): the ability's own reduction by its targets. The question "may this be activated at all?" assumes the most favourable targets, as `spellTargets` does for a spell
-  // (D-207): the targets are chosen before the cost is paid, so a player who can pay only the reduced cost may begin the activation (and cannot finish it with other targets).
-  if (
-    ability.costReducedIfTargets !== undefined &&
-    costRefusal(state, seat, obj, ability.cost, undefined, false, manaFor([], true)) === null
-  ) {
-    return true;
-  }
-  const spec = ability.targets?.[0];
-  if (spec === undefined || !mayReduceByTargets(state, seat, ability)) return false;
-  return legalTargets(state, spec, ctx).some(
-    (t) =>
-      t.kind === 'object' &&
-      costRefusal(state, seat, obj, ability.cost, undefined, false, manaFor([t.id])) === null,
-  );
+  // CR 601.2c, 601.2f, 602.2b (D-425, Kopala, Wayta): the targets are chosen before the total cost is determined, so a discount or a tax by the target is looked at for the legal ones.
+  const stuck = activationCostRefusal({ state, seat, source: obj, ability: adjusted }, minX);
+  return stuck === null ? null : `You cannot pay for that ability: ${stuck}`;
 }
 
 /**

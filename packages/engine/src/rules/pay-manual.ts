@@ -11,6 +11,7 @@ import type { ManaColor, ManaRider } from '../mana/types';
 import type { GameEvent } from '../state/events';
 import { getSeat } from '../state/ops';
 import type { GameState } from '../state/types';
+import { withLifeForMana } from './life-for-mana';
 import { activateManaAbility, applyPaymentPlan } from './mana-engine';
 import { lifeTotalIsLocked } from './player-lock';
 
@@ -83,6 +84,7 @@ export function payByTapping(
     lifeAvailable: lifeTotalIsLocked(working, seat)
       ? 0
       : Math.max(0, getSeat(working, seat).life - 1),
+    ...withLifeForMana(working, seat),
     spell: use,
   });
   if (plan === null) return { error: 'The mana you tapped does not pay that cost' };
@@ -94,6 +96,6 @@ export function payByTapping(
     spent: applied.spent,
     spentSnow: applied.spentSnow,
     spentColors: applied.spentColors,
-    phyrexianLifePaid: plan.lifePaid,
+    phyrexianLifePaid: plan.lifePaid - (plan.permissionLifePaid ?? 0),
   };
 }

@@ -76,6 +76,18 @@ const CHOOSE_NONBASIC_LAND_TYPE: Lowering<IrClause, Effects> = {
   }),
 };
 
+/** "Choose a permanent type": the engine's `chooseCreatureType` over the permanent types (CR 110.4). */
+const CHOOSE_PERMANENT_TYPE: Lowering<IrClause, Effects> = {
+  head: 'choosePermanentType',
+  id: 'lower.choose-permanent-type',
+  needs: ['effect:chooseCreatureType', 'selector:choosePermanentType'],
+  lower: (clause) => ({
+    ok: true,
+    value: [{ kind: 'chooseCreatureType', permanentType: true }],
+    rule: clause.rule,
+  }),
+};
+
 /** "Until your next turn, whenever a creature an opponent controls attacks, it gets -N/-M until end of turn": the engine's `delayedAttackerPump` (the numbers are what the creature loses). */
 const DELAYED_ATTACKER_PUMP: Lowering<IrClause, Effects> = {
   head: 'delayedAttackerPump',
@@ -102,4 +114,5 @@ export const COPY_LOYALTY_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   DELAYED_COPY,
   CHOOSE_PLANESWALKER_TYPE,
   CHOOSE_NONBASIC_LAND_TYPE,
+  CHOOSE_PERMANENT_TYPE,
 ];

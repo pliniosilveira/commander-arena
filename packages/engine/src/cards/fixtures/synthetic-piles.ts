@@ -68,4 +68,50 @@ export const SYNTHETIC_PILES_LIST: readonly CardDefinition[] = [
       },
     },
   }),
+  // "Exile up to five target creature cards from graveyards. An opponent separates those cards into two piles. Put all cards from the pile of your choice onto the battlefield under your
+  //  control and the rest into their owners' graveyards." (Boneyard Parley's shape: the cards are exiled by the effect before, then sorted)
+  singleFace({
+    name: 'SYNTHETIC Pile Parley',
+    manaCost: ['5', 'B', 'B'],
+    types: ['sorcery'],
+    colors: ['B'],
+    colorIdentity: ['B'],
+    oracleText:
+      "Exile up to five target creature cards from graveyards. An opponent separates those cards into two piles. Put all cards from the pile of your choice onto the battlefield under your control and the rest into their owners' graveyards.",
+    spell: {
+      targets: [
+        {
+          id: 't1',
+          what: { kind: 'object', filter: { zone: 'graveyard', types: ['creature'] } },
+          min: 0,
+          max: 5,
+        },
+      ],
+      effect: {
+        kind: 'sequence',
+        effects: [
+          { kind: 'exile', objects: { kind: 'target', id: 't1' } },
+          { kind: 'separateMovedPiles', objects: { kind: 'moved' } },
+        ],
+      },
+    },
+  }),
+  // "Reveal the top five cards of your library. Starting with the next opponent in turn order, each opponent chooses a different nonland card from among them. Put the chosen cards into
+  //  your hand and the rest on the bottom of your library in a random order." (Manifold Insights' shape: `revealOpponentsChoose`)
+  singleFace({
+    name: 'SYNTHETIC Opponents Choose',
+    manaCost: ['2', 'U'],
+    types: ['sorcery'],
+    colors: ['U'],
+    colorIdentity: ['U'],
+    oracleText:
+      'Reveal the top five cards of your library. Starting with the next opponent in turn order, each opponent chooses a different nonland card from among them. Put the chosen cards into your hand and the rest on the bottom of your library in a random order.',
+    spell: {
+      effect: {
+        kind: 'revealOpponentsChoose',
+        count: 5,
+        filter: { notTypes: ['land'] },
+      },
+    },
+  }),
 ];

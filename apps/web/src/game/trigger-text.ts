@@ -402,8 +402,8 @@ const WHOSE_STEP: Readonly<Record<StepOwner, string>> = {
   opponent: "each opponent's",
   // Tenuous Truce (CR 303.4m): the player the Aura is attached to.
   enchantedPlayer: "enchanted player's",
-  // Stab Wound (CR 503.1a, 303.4): the controller of the permanent the Aura is attached to.
-  enchantedController: "the enchanted permanent's controller's",
+  // Righteous Authority (CR 303.4b): the controller of the permanent the Aura is attached to.
+  enchantedController: "enchanted creature's controller's",
 };
 
 /** "At the beginning of combat on your turn", "At the beginning of each opponent's upkeep". */
@@ -448,12 +448,14 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       return 'At the beginning of the next cleanup step';
     case 'drawn': {
       const nth = trigger.nth;
+      // CR 303.4m (Curse of Fool's Wisdom): "enchanted player" is the player the Aura is attached to.
+      const who = trigger.who === 'enchantedPlayer' ? 'enchanted player' : BY_WORDS[trigger.who];
       if (nth === undefined) {
-        return `Whenever ${trigger.who === 'you' ? 'you draw' : `${BY_WORDS[trigger.who]} draws`} a card`;
+        return `Whenever ${trigger.who === 'you' ? 'you draw' : `${who} draws`} a card`;
       }
       const card = `${ORDINALS[nth] ?? `${nth}th`} card each turn`;
       if (trigger.who === 'you') return `Whenever you draw your ${card}`;
-      return `Whenever ${BY_WORDS[trigger.who]} draws their ${card}`;
+      return `Whenever ${who} draws their ${card}`;
     }
     case 'entersBattlefield': {
       const what = subjectPhrase(trigger.what, ctx);
@@ -488,9 +490,12 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     case 'dealtDamage': {
       // D-133 (CR 120.3): once for each source that damages the permanent.
       const what = subjectPhrase(trigger.what, ctx);
-      return what === null
-        ? null
-        : `Whenever ${what} is dealt ${trigger.combat === true ? 'combat ' : ''}damage`;
+      if (what === null) return null;
+      // CR 120.3 (Archfiend of Spite): only a source an opponent controls.
+      if (trigger.sourceController === 'opponent') {
+        return `Whenever a source an opponent controls deals ${trigger.combat === true ? 'combat ' : ''}damage to ${what}`;
+      }
+      return `Whenever ${what} is dealt ${trigger.combat === true ? 'combat ' : ''}damage`;
     }
     case 'blocks': {
       // CR 509.1g (D-120): once for each creature declared as a blocker.
@@ -685,6 +690,14 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       const said = base.replace(/^an? /u, 'one or more ').replace(/ card$/u, ' cards');
       return `Whenever ${who} mill${trigger.who === 'you' ? '' : 's'} ${said}`;
     }
+    case 'cyclesCard': {
+      // CR 702.29a, 702.29c: "Whenever you cycle a card".
+      const who =
+        trigger.who === 'you' ? 'you' : trigger.who === 'opponent' ? 'an opponent' : 'a player';
+      const card = trigger.another === true ? 'another card' : 'a card';
+      const first = trigger.firstTimeEachTurn === true ? ' for the first time each turn' : '';
+      return `Whenever ${who} cycle${trigger.who === 'you' ? '' : 's'} ${card}${first}`;
+    }
     case 'discarded': {
       // D-206 (CR 701.9a): "Whenever you discard a card".
       const who =
@@ -742,6 +755,9 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
         ? `Whenever ${base} leaves your graveyard`
         : `Whenever ${base.replace(/^an? /u, 'one or more ').replace(/ card$/u, ' cards')} leave your graveyard`;
     }
+    case 'commanderToCommandZone':
+      // CR 903.9 (Myth Unbound).
+      return 'Whenever your commander is put into the command zone from anywhere';
     case 'exiledFromLibraryOrGraveyard':
       // D-229 (CR 400.7, 603.2c).
       return 'Whenever one or more cards are put into exile from your library and/or your graveyard';
@@ -963,7 +979,9 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     }
     case 'tokenCreated':
       // D-465 (CR 111.2): once for each token the player creates.
-      return `Whenever ${trigger.who === 'you' ? 'you create' : `${BY_WORDS[trigger.who]} creates`} a token`;
+      return trigger.firstTimeEachTurn === true
+        ? `Whenever ${trigger.who === 'you' ? 'you create' : `${BY_WORDS[trigger.who]} creates`} one or more tokens for the first time each turn`
+        : `Whenever ${trigger.who === 'you' ? 'you create' : `${BY_WORDS[trigger.who]} creates`} a token`;
     case 'permanentSacrificed': {
       const what = trigger.filter === undefined ? 'a permanent' : filterPhrase(trigger.filter);
       if (what === null) return null;

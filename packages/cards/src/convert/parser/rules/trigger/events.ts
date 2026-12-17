@@ -101,8 +101,13 @@ export const TRIGGER_STEP = defineRule<IrTrigger>({
     'the beginning of the end of combat step',
     'end of combat',
     'end of combat on your turn',
+    // Righteous Authority (CR 303.4b, 603.2b): the draw step of the controller of the permanent the Aura is attached to.
+    'the beginning of the draw step of enchanted creature’s controller',
+    "the beginning of the precombat main phase of enchanted creature's controller",
   ],
   rejects: [
+    'the beginning of the draw step of enchanted creature’s controllers',
+    "the beginning of the draw step of enchanted land's controller",
     'the beginning of the draw step',
     'the beginning of your upkeep',
     'the beginning of your end step',
@@ -127,6 +132,33 @@ export const TRIGGER_STEP = defineRule<IrTrigger>({
   ],
   parse: (ctx, pos) => {
     const at = (end: number) => ({ start: pos, end });
+    // Righteous Authority (CR 303.4b, 603.2b): "the beginning of the draw step of enchanted creature's controller": the step of the turn of whoever controls the host of the Aura.
+    const ofController = sequence(
+      literal('the beginning of the '),
+      choice(
+        ...PHASE_WORDS.map(({ words, step }) =>
+          map(
+            pattern(
+              new RegExp(`${words} of enchanted creature['’]s controller${NOT_IN_WORD}`, 'iu'),
+            ),
+            () => step,
+          ),
+        ),
+      ),
+    )(ctx, pos);
+    if (ofController.ok) {
+      const actor = makeNoun('trigger.step', at(ofController.pos), 'eachPlayer', {
+        raw: 'eachPlayer',
+      });
+      return {
+        ok: true,
+        value: {
+          ...stepTrigger('trigger.step', at(ofController.pos), ofController.value[1], actor),
+          enchantedControllerTurn: true as const,
+        },
+        pos: ofController.pos,
+      };
+    }
     const phase = sequence(
       literal('the beginning of '),
       stepOwner(false),
@@ -235,7 +267,7 @@ const ORDINALS: Readonly<Record<string, number>> = {
 };
 
 /**
- * `trigger.drawn`: "you draw a card", "an opponent draws a card", "a player draws a card", "you draw
+ * `trigger.drawn`: "you draw a card", "an opponent draws a card", "a player draws a card", "enchanted player draws a card", "you draw
  * your second card each turn", "an opponent draws their second card each turn" (CR 121.1: drawing a
  * card; CR 603.2c: it triggers once for each card drawn), and, since Orcish Bowmasters, "a card except the first one they draw in each of their draw steps" (CR 504.1). The card
  * is not read.
@@ -243,7 +275,7 @@ const ORDINALS: Readonly<Record<string, number>> = {
 export const TRIGGER_DRAWN = defineRule<IrTrigger>({
   id: 'trigger.drawn',
   family: 'trigger',
-  leading: ['you', 'an', 'a'],
+  leading: ['you', 'an', 'a', 'enchanted'],
   cites: [
     'CR 121.1 (Drawing a Card)',
     'CR 121.2 (Drawing a Card)',
@@ -257,6 +289,9 @@ export const TRIGGER_DRAWN = defineRule<IrTrigger>({
     'you draw your first card each turn',
     'an opponent draws their second card each turn',
     'a player draws their third card each turn',
+    // Curse of Fool's Wisdom (CR 303.4m): the player the Aura is attached to.
+    'enchanted player draws a card',
+    'enchanted player draws their second card each turn',
     // Orcish Bowmasters (CR 504.1): every draw but the first one of a draw step.
     'you draw a card except the first one you draw in each of your draw steps',
     'an opponent draws a card except the first one they draw in each of their draw steps',
@@ -275,6 +310,11 @@ export const TRIGGER_DRAWN = defineRule<IrTrigger>({
     'you draw a card or discard a card',
     'one or more players draw a card',
     'each opponent draws a card',
+    'enchanted player draw a card',
+    'enchanted players draw a card',
+    'enchanted opponent draws a card',
+    'the enchanted player draws a card',
+    'enchanted player draws your second card each turn',
   ],
   parse: (ctx, pos) => {
     const who = choice(
@@ -297,6 +337,16 @@ export const TRIGGER_DRAWN = defineRule<IrTrigger>({
           { start: span.start, end: span.start + 'a player'.length },
           'eachPlayer',
           { raw: 'a player' },
+        ),
+        possessive: 'their',
+      })),
+      // Curse of Fool's Wisdom (CR 303.4m, 121.1, 603.2): the engine's `who: 'enchantedPlayer'`, the player the Aura is attached to.
+      map(spanned(literal('enchanted player draws ')), ({ span }) => ({
+        actor: makeNoun(
+          'trigger.drawn',
+          { start: span.start, end: span.start + 'enchanted player'.length },
+          'eachPlayer',
+          { raw: 'enchanted player', enchantedPlayer: true },
         ),
         possessive: 'their',
       })),

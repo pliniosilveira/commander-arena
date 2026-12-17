@@ -196,6 +196,8 @@ export interface AbilityReductionSource {
   readonly firstTargetingYourCreature?: true;
   /** "Boast abilities you activate cost {1} less to activate for each Dragon you control" (Dragonkin Berserker, CR 702.142a): see `abilityCostReduction`. */
   readonly boast?: true;
+  /** "Cycling abilities you activate cost {1} less to activate" (Fluctuator, CR 702.29a): see `abilityCostReduction`. */
+  readonly cycling?: true;
   readonly amount: Amount;
 }
 
@@ -243,6 +245,17 @@ export interface LibraryCastSource {
 export interface HasteActivationSource {
   readonly object: GameObject;
   readonly creatures: ObjectFilter;
+}
+
+/**
+ * A static ability of a permanent that lets its controller pay another mana cost in place of the cost of a cycling ability they activate (`cyclingCostReplacement`, CR 702.29a, 118.9):
+ * read by `rules/activate-adjust.ts`. `condition` ("As long as you have seven or more cards in hand") is read as the ability is activated.
+ */
+export interface CyclingReplacementSource {
+  readonly object: GameObject;
+  readonly cost: readonly string[];
+  readonly firstEachTurn?: true;
+  readonly condition?: Condition;
 }
 
 /** A static ability of a permanent that takes generic mana off the plot cost of the cards its controller plots (`plotCostReduction`, CR 702.170a). */
@@ -307,6 +320,10 @@ export interface LinkedExilePlaySource {
   readonly turnPlayer?: { readonly anyManaColor?: true };
   /** `anyManaColor` of the ability (the emblem of Tibalt, Cosmic Impostor): the mana to cast a spell with this permission may be spent as though it were mana of any color. */
   readonly anyManaColor?: true;
+  /** `what` of the ability (Hedonist's Trove): only the lands, or only the spells, among the cards. */
+  readonly what?: 'lands' | 'spells';
+  /** `onceEachTurn` of the ability (Hedonist's Trove): one spell a turn with this permission, marked in `TurnLog.linkedExileTurnPlays`. */
+  readonly onceEachTurn?: true;
 }
 
 /**
@@ -461,6 +478,8 @@ interface BoardIndex {
   readonly hasteActivations: readonly HasteActivationSource[];
   /** Permanents with a `plotCostReduction` static ability, in battlefield order. */
   readonly plotReductions: readonly PlotReductionSource[];
+  /** Permanents with a `cyclingCostReplacement` static ability, in battlefield order (CR 702.29a, 118.9). */
+  readonly cyclingReplacements: readonly CyclingReplacementSource[];
   /** Permanents with a `firstForetellFree` static ability, in battlefield order (CR 702.143a). */
   readonly foretellFree: readonly GameObject[];
   /** Permanents with a `loyaltyActivationLimit` static ability, in battlefield order (CR 606.3). */
@@ -658,7 +677,9 @@ function abilityReductionsOf(
             ? { object, firstTargetingYourCreature: true, amount: a.static.amount }
             : a.static.abilities === 'boast'
               ? { object, boast: true, amount: a.static.amount }
-              : { object, targeting: a.static.targeting, amount: a.static.amount },
+              : a.static.abilities === 'cycling'
+                ? { object, cycling: true, amount: a.static.amount }
+                : { object, targeting: a.static.targeting, amount: a.static.amount },
       );
     }
   }
@@ -952,6 +973,7 @@ function buildIndex(state: GameState): BoardIndex {
   const libraryCasts: LibraryCastSource[] = [];
   const hasteActivations: HasteActivationSource[] = [];
   const plotReductions: PlotReductionSource[] = [];
+  const cyclingReplacements: CyclingReplacementSource[] = [];
   const foretellFree: GameObject[] = [];
   const loyaltyLimits: LoyaltyLimitSource[] = [];
   const graveyardPlays: GraveyardPlaySource[] = [];
@@ -1022,6 +1044,14 @@ function buildIndex(state: GameState): BoardIndex {
       if (a.kind === 'static' && a.static.kind === 'plotCostReduction') {
         plotReductions.push({ object, amount: a.static.amount });
       }
+      if (a.kind === 'static' && a.static.kind === 'cyclingCostReplacement') {
+        cyclingReplacements.push({
+          object,
+          cost: a.static.cost,
+          ...(a.static.firstEachTurn === true ? { firstEachTurn: true as const } : {}),
+          ...(a.condition === undefined ? {} : { condition: a.condition }),
+        });
+      }
       if (a.kind === 'static' && a.static.kind === 'firstForetellFree') foretellFree.push(object);
       if (a.kind === 'static' && a.static.kind === 'loyaltyActivationLimit') {
         loyaltyLimits.push({
@@ -1047,6 +1077,8 @@ function buildIndex(state: GameState): BoardIndex {
           ...(a.condition === undefined ? {} : { condition: a.condition }),
           ...(a.static.turnPlayer === undefined ? {} : { turnPlayer: a.static.turnPlayer }),
           ...(a.static.anyManaColor === true ? { anyManaColor: true as const } : {}),
+          ...(a.static.what === undefined ? {} : { what: a.static.what }),
+          ...(a.static.onceEachTurn === true ? { onceEachTurn: true as const } : {}),
         });
       }
     }
@@ -1174,6 +1206,7 @@ function buildIndex(state: GameState): BoardIndex {
     libraryCasts,
     hasteActivations,
     plotReductions,
+    cyclingReplacements,
     foretellFree,
     loyaltyLimits,
     graveyardPlays,
@@ -1256,6 +1289,11 @@ export function abilityIncreaseSources(state: GameState): readonly AbilityIncrea
 /** The permanents whose static ability raises the loyalty activation limit of some planeswalkers (CR 606.3). */
 export function loyaltyLimitSources(state: GameState): readonly LoyaltyLimitSource[] {
   return indexOf(state).loyaltyLimits;
+}
+
+/** The permanents whose static ability lets their controller pay another cost in place of a cycling cost (CR 702.29a, 118.9). */
+export function cyclingReplacementSources(state: GameState): readonly CyclingReplacementSource[] {
+  return indexOf(state).cyclingReplacements;
 }
 
 /** The permanents whose static ability takes generic mana off the plot cost of the cards their controller plots (CR 702.170a). */
@@ -1783,7 +1821,12 @@ export function staticEffectsOn(
       });
     } else if (mod.kind === 'restriction') {
       // CR 613.11: a rules-modifying effect, read where the rule acts (no layer, no timestamp).
-      if (!restrictions.includes(mod.restriction)) restrictions.push(mod.restriction);
+      // CR 509.1a: each source of "can block an additional creature" adds one, so it is listed once for each.
+      if (
+        mod.restriction === 'canBlockAdditionalCreature' ||
+        !restrictions.includes(mod.restriction)
+      )
+        restrictions.push(mod.restriction);
     } else if (mod.kind === 'goaded') {
       // CR 701.15a (issue 201): goaded by the controller of the permanent with the ability: it attacks each combat if able and attacks a player other than them if able.
       if (!restrictions.includes('attacksEachCombat')) restrictions.push('attacksEachCombat');
@@ -1859,10 +1902,13 @@ export function staticEffectsOn(
       // timestamp; the cards are those of every graveyard, or those exiled with the permanent's Delve. Only the keyword abilities the card prints count (a creature card whose own static
       // ability gives it the keyword has none, ruling 2014-11-24), and the abilities other effects gave the cards are not read (no loop). A landwalk or protection is taken as it is
       // (swampwalk, protection from red): CR 702.14e, 702.16 say different variants are different abilities, and one variant found on several cards is one instance.
+      // CR 122.1 (Rayami, First of the Fallen): or every card in exile, whoever owns it, with a counter of that kind on it.
       const cards =
         mod.cards === 'delved'
           ? delvedCardsOf(state, source.object, mod.from)
-          : graveyardCardsOf(state, source.object, mod.from, true);
+          : mod.cards === 'exiledWithCounter'
+            ? exiledWithCounterCardsOf(state, source.object, mod.counter ?? '', mod.from)
+            : graveyardCardsOf(state, source.object, mod.from, true);
       const given = new Set<string>();
       for (const card of cards) {
         for (const ability of printedAbilities(state, card)) {

@@ -31,7 +31,7 @@ import {
   exileOwnHandCardAction,
   putExiledCardsAction,
 } from './player-exiled';
-import { returnOwnGraveyardCardAction } from './player-returns';
+import { returnCommandersAction, returnOwnGraveyardCardAction } from './player-returns';
 import { playerSearchAction } from './player-search';
 import { tokenWithEach } from './token';
 
@@ -299,6 +299,8 @@ export const lifeAction: Action = (subject, you, rule) => {
                         'amount.damage-dealt-this-way',
                         // Cramped Vents (CR 120.10): "You gain life equal to the excess damage dealt this way."
                         'amount.excess-damage-dealt-this-way',
+                        // Dazzling Reflection (issue 1052, CR 208.1, 115.1): "You gain life equal to target creature's power."
+                        'amount.power-of-target',
                       ]
                     : // D-365: "loses life equal to the life that player lost this turn" (a loss only; the lowering reads it for another player than "you").
                       [
@@ -908,6 +910,8 @@ export const PLAYER_SUBJECTS = [
   // Terastodon: "for each permanent put into a graveyard this way, its controller creates a 3/3 green Elephant creature token".
   'noun.each-graveyarded-controller',
   'noun.that-player',
+  // Archfiend of Spite: "that source's controller loses that much life", the controller of the source of the damage that caused the trigger.
+  'noun.that-sources-controller',
   // D-648: "that attacking player draws a card" (the player of a trigger about a player attacking one of your opponents).
   'noun.that-attacking-player',
   // Norn's Decree: "the attacking player draws a card".
@@ -1061,6 +1065,7 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     // Relic of Progenitus (CR 701.13): the player chooses the card.
     'target player exiles a card from their graveyard',
     'target player returns a creature card from their graveyard to their hand',
+    'target player returns each commander they control from the battlefield to the command zone',
     'each opponent exiles a card from their graveyard',
     'each player puts all cards they exiled this way onto the battlefield',
     'each player exiles all creature cards from their graveyard, then sacrifices all creatures they control, then puts all cards they exiled this way onto the battlefield',
@@ -1208,6 +1213,12 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
     'target player returns two creature cards from their graveyard to their hand',
     'target player returns a creature card from your graveyard to their hand',
     'target player returns a creature card from their graveyard to the battlefield',
+    'target player returns each creature they control from the battlefield to the command zone',
+    'target player returns each commander they control from the battlefield to their hand',
+    'target player returns each commander they control from the battlefield to the command zone tapped',
+    'target player returns each commander they control to the command zone',
+    'each player returns each commander they control from the battlefield to the command zone',
+    'you return each commander you control from the battlefield to the command zone',
     'you return a creature card from your graveyard to your hand',
     'each opponent exiles all creature cards from their graveyard',
     'each player exiles a creature card from their graveyard',
@@ -1334,6 +1345,8 @@ export const EFFECT_PLAYER = defineRule<Clauses>({
         alone('effect.player.exile-own-hand-card', exileOwnHandCardAction),
         // Obscura Confluence (CR 608.2d): "target player returns a creature card from their graveyard to their hand".
         alone('effect.player.return-own-card', returnOwnGraveyardCardAction),
+        // Leadership Vacuum (CR 903.9): "target player returns each commander they control from the battlefield to the command zone".
+        alone('effect.player.return-commanders', returnCommandersAction),
         alone('effect.player.investigate', investigateAction),
         alone('effect.player.shuffle', shuffleAction),
         part('effect.player.create-token', createAction),
@@ -1437,8 +1450,11 @@ export const EFFECT_DISCARD = defineRule<Clauses>({
     'discard a card at random',
     'discard two cards at random',
     'discard cards equal to the number of creatures you control',
+    'discard a card for each card drawn this way',
+    'discard a card for each creature you control',
   ],
   rejects: [
+    'discard a card for each',
     'discards a card',
     'discard',
     'discard your hand',
@@ -1453,6 +1469,11 @@ export const EFFECT_DISCARD = defineRule<Clauses>({
     map(
       spanned(
         choice(
+          // "discard a card for each card drawn this way" (CR 701.9, 608.2c): the count of "for each".
+          map(quantityForEach(verbWord('discard', true), CARDS), (amount) => ({
+            amount,
+            rest: null,
+          })),
           map(
             sequence(
               verbWord('discard', true),

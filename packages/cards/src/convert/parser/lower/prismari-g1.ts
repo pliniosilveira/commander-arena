@@ -133,7 +133,7 @@ function leave(action: 'sacrifice' | 'exile'): Lowering<IrClause, Effects> {
   };
 }
 
-/** "create five of those tokens": the token of the copy the instruction before made, that many. */
+/** "create five of those tokens", "create X of those tokens": the token the instruction before made, that many. */
 const CREATE_OF_THOSE: Lowering<IrClause, Effects> = {
   head: 'createOfThose',
   id: 'lower.create-of-those-tokens',
@@ -146,7 +146,7 @@ const CREATE_OF_THOSE: Lowering<IrClause, Effects> = {
     if (
       last?.kind !== 'createToken' ||
       count === undefined ||
-      (count.kind !== 'number' && count.kind !== 'playerCount')
+      (count.kind !== 'number' && count.kind !== 'playerCount' && count.kind !== 'x')
     ) {
       return failure(clause);
     }

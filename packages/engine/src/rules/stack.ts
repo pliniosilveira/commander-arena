@@ -41,7 +41,7 @@ import { dungeonChosen, roomChosen } from './dungeon';
 import { shuffleLibrary } from './effect-support';
 import { runInstruction } from './effects';
 import { exiledAsItResolves, returnExiledSpell } from './exile-on-resolve';
-import { faceDownBy } from './face-down';
+import { faceDownBy, isFaceDown } from './face-down';
 import { isAdventureSpell, isOmenSpell } from './layouts';
 import { faceOf, targetSpecsOf } from './legality';
 import { discardOne } from './madness';
@@ -417,6 +417,8 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                 returned: (res.thisWay?.returned ?? 0) + (out.thisWay.returned ?? 0),
                 exiledCreatures:
                   (res.thisWay?.exiledCreatures ?? 0) + (out.thisWay.exiledCreatures ?? 0),
+                exiledCreaturesLeft:
+                  (res.thisWay?.exiledCreaturesLeft ?? 0) + (out.thisWay.exiledCreaturesLeft ?? 0),
                 exiledCreatureCards:
                   (res.thisWay?.exiledCreatureCards ?? 0) + (out.thisWay.exiledCreatureCards ?? 0),
                 exiledArtifactOrLandCards:
@@ -595,6 +597,18 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                   : {
                       objectsDamaged:
                         (res.thisWay?.objectsDamaged ?? 0) + (out.thisWay.objectsDamaged ?? 0),
+                    }),
+                // Left out until there is some, so the state of every game that never reads it is what it was.
+                ...(res.thisWay?.damagedObjectIds === undefined &&
+                out.thisWay.damagedObjectIds === undefined
+                  ? {}
+                  : {
+                      damagedObjectIds: [
+                        ...new Set([
+                          ...(res.thisWay?.damagedObjectIds ?? []),
+                          ...(out.thisWay.damagedObjectIds ?? []),
+                        ]),
+                      ],
                     }),
                 // Left out until there is some, so the state of every game that never reads it is what it was.
                 ...(res.thisWay?.damagedPlayers === undefined &&
@@ -957,7 +971,8 @@ function finish(
     // CR 608.3c: an Aura spell enters attached to the object it targeted (it fizzled before this
     // if that target was illegal, CR 608.3b). The spell's own text says what it targeted.
     const auraHost =
-      auraTargetSpec(faceOf(next, obj)) === null && obj.stack?.alt !== 'bestow'
+      // CR 708.4: a face-down spell is no Aura spell (a card with morph that is an Aura).
+      (auraTargetSpec(faceOf(next, obj)) === null && obj.stack?.alt !== 'bestow') || isFaceDown(obj)
         ? null
         : enchantedHost(res);
     // CR 715.3d: a spell cast as an Adventure that resolves is exiled instead of going to the
@@ -995,7 +1010,7 @@ function finish(
       obj.stack?.exileInstead !== true;
     // CR 702.88a (Rebound): a spell cast from its caster's hand is exiled instead of going to the graveyard; one that a buyback, an Adventure, an exile effect or time counters already
     // place keeps that place.
-    const rebound = rebounds(faceOf(next, obj), obj, {
+    const rebound = rebounds(faceOf(next, obj), obj, controllerOf(next, obj), {
       permanent,
       elsewhere: adventure || exiled || timeCounters !== null || boughtBack || omen,
     });
@@ -1046,6 +1061,10 @@ function finish(
       // CR 400.3 (D-353): an instant or sorcery that resolves goes to its OWNER's graveyard, whoever cast it (a card cast from another player's graveyard); a
       // permanent enters under its controller's control (CR 110.2), and an Adventure is exiled for its caster (CR 715.3d).
       toSeat: permanent || adventure ? controllerOf(state, obj) : obj.owner,
+      // CR 110.2b, 608.3a: the permanent a spell another player gained control of becomes is theirs, and its controller by default is the player who put the spell on the stack.
+      ...(permanent && obj.stack?.gainedControl !== undefined
+        ? { controlFrom: obj.stack.gainedControl }
+        : {}),
       entersPaid: res.entersPaid ?? null,
       entersChosen: res.entersChosen ?? null,
       ...(res.entersCopy === undefined ? {} : { entersCopy: res.entersCopy }),
@@ -1266,6 +1285,8 @@ export function answerResolutionChoice(
     head.kind !== 'chooseMove' &&
     head.kind !== 'chooseTap' &&
     head.kind !== 'chooseAttach' &&
+    head.kind !== 'turnUpAttach' &&
+    head.kind !== 'turnUpCopy' &&
     head.kind !== 'chooseEach' &&
     head.kind !== 'fightPairs' &&
     head.kind !== 'proliferate' &&
@@ -1379,6 +1400,7 @@ export function answerResolutionCards(
       head.kind !== 'pileSeparate' &&
       head.kind !== 'creaturePiles' &&
       head.kind !== 'opponentChoosesCard' &&
+      head.kind !== 'opponentsChoose' &&
       head.kind !== 'handCards' &&
       head.kind !== 'castFree' &&
       head.kind !== 'behold' &&
@@ -2232,11 +2254,22 @@ export function answerResolutionCreatureType(
     head?.kind !== 'chooseCreatureType' ||
     head.chosen !== null ||
     d?.kind !== 'chooseOption' ||
-    d.purpose !== 'creatureType' ||
+    (d.purpose !== 'creatureType' && d.purpose !== 'resolvingCardType') ||
     !d.options.includes(option)
   )
     return null;
   const updated: Instruction = { ...head, chosen: option };
+  // CR 110.4, 608.2d (Creeping Renaissance): "Choose a permanent type" is kept as the card type `chosenCardType` reads, not as a creature type.
+  if (head.permanentType === true) {
+    return continueResolution(
+      {
+        ...state,
+        pending: null,
+        resolution: { ...res, chosenCardType: option, queue: [updated, ...res.queue.slice(1)] },
+      },
+      [{ kind: 'optionChosen', seat: d.seat, source: d.source, purpose: d.purpose, option }],
+    );
+  }
   const event: GameEvent = {
     kind: 'optionChosen',
     seat: d.seat,

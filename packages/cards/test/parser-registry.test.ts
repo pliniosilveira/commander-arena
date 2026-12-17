@@ -150,6 +150,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.enchant-creature-or-vehicle': asIs,
   'replacement.lose-game-instead': asIs,
   'replacement.enters-as-copy-except-triggered': asIs,
+  'replacement.enters-as-copy-except-triggered-controlled': asIs,
+  // Faceless Menace deck (issue 202, Vesuvan Shapeshifter).
+  'replacement.enters-or-turned-up-as-copy': asIs,
   'replacement.life-gain-double': asIs,
   'replacement.life-gain-to-loss': asIs,
   'static.opponents-must-attack': asIs,
@@ -180,6 +183,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.enters-tapped-unless-reveals-or': asIs,
   'replacement.enters-prepared': asIs,
   'replacement.as-turned-face-up-counters': asIs,
+  'replacement.as-turned-face-up-attach': asIs,
   'replacement.as-transforms-copy-linked': asIs,
   // Danitha deck, group 4 (D-417): the keyword line of an Aura.
   'replacement.umbra-armor': asIs,
@@ -272,6 +276,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.foretell': asIs,
   // Morph (CR 702.37) is a line of its own.
   'keyword.morph': asIs,
+  'keyword.morph-sacrifice': asIs,
   'keyword.megamorph': asIs,
   'keyword.disguise': asIs,
   // Stage P27: Storm and Replicate are lines of their own.
@@ -283,6 +288,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.dies-own-graveyard': whenever,
   // D-654: "an enchanted creature dies".
   'trigger.enchanted-creature-dies': whenever,
+  // Kestia, the Cultivator: "an enchanted creature or enchantment creature you control attacks".
+  'trigger.enchanted-or-enchantment-creature-attacks': whenever,
   'trigger.aura-becomes-attached': whenever,
   'trigger.self-becomes-unattached': whenever,
   'keyword.replicate': asIs,
@@ -723,10 +730,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `At the beginning of your end step, choose target creature card in your graveyard. If that card's mana value is less than or equal to ${e}, return it to the battlefield.`,
   ),
-  'condition.madness-cost-paid': spell((e) => `Draw a card. If ${e}, you gain 1 life.`),
+  'condition.madness-cost-paid': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   'condition.kicked': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   // Stage P23: "unless it escaped" ends the sacrifice of a permanent in its own enters trigger.
   'condition.unless-escaped': permanent((e) => `When ~ enters, sacrifice it ${e}.`),
+  'condition.unless-mana-color-spent': permanent((e) => `When ~ enters, sacrifice it ${e}.`),
   // Stage P21: "If you do," follows an offer to pay in a triggered ability's body.
   'condition.if-you-do': permanent(
     (e) => `Whenever an opponent casts a spell, you may pay {1}. If ${e}, draw a card.`,
@@ -740,6 +748,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.mana-value-of-target': permanent(
     (e) => `When ~ dies, you may pay an amount of {E} ${e}. When you do, destroy that permanent.`,
   ),
+  // Dazzling Reflection: the life gained is the power of the target creature.
+  'amount.power-of-target': spell((e) => `You gain life ${e}.`),
   'token.predefined': spell((e) => `Create ${e}.`),
   'token.custom': spell((e) => `Create ${e}.`),
   'token.custom-all-colors': spell((e) => `Create ${e}.`),
@@ -1028,6 +1038,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.would-die': asIs,
   'replacement.exile-instead-of-opponent-graveyard': asIs,
   'replacement.exile-instead-of-own-graveyard': asIs,
+  'replacement.exile-uncycled-cycling-card-instead-of-graveyard': asIs,
   'replacement.exile-instead-of-entering-uncast': asIs,
   // Stage P30 (D-135, D-136): the recursion slice. "Gift a card" is a line of its own; the conditions begin a sentence or follow the
   // trigger; "enters untapped" and "dies or is put into exile" are triggers; the reduction of a cost ends an activated ability.
@@ -1208,6 +1219,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.combat-creature-limit': asIs,
   'static.combat-creature-limit-planeswalkers': asIs,
   'static.all-able-block-self': asIs,
+  'static.all-able-block-self-or-enchanted': asIs,
   'static.prevent-all-but': asIs,
   'static.prevent-all-but-to-other': asIs,
   'static.prevent-damage-to-your-group': asIs,
@@ -1316,6 +1328,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.player-attacks-one-or-more-opponents': whenever,
   'trigger.unblocked-opponent-attackers': whenever,
   'trigger.creature-blocks-self': whenever,
+  'trigger.creature-deals-damage-to-self': whenever,
+  'trigger.becomes-blocked-by': whenever,
+  'trigger.blocks-or-becomes-blocked-by': whenever,
   'trigger.enchanted-tapped-for-mana': whenever,
   'trigger.fortified-tapped-for-mana': whenever,
   // Lorwyn Eclipsed (Blight Curse deck): the conditions and the noun of the counter group.
@@ -1487,6 +1502,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.entered-this-turn': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   // Whiplash Trap (CR 102.2, 400.7): the entries of one opponent alone, in an intervening "if".
   'condition.opponent-had-entered': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
+  // Cobra Trap (CR 701.8a): the alternative cost of mana behind the condition.
+  'condition.destroyed-by-opponent': spell(
+    (e) => `If ${e}, you may pay {G} rather than pay ~'s mana cost. Draw a card.`,
+  ),
   // Stage P69 (D-271): the die roll and the card in the graveyard (Arden Angel).
   'effect.roll-die': spell((e) => `${cap(e)}.`),
   'effect.flip-coin-each-opponent': permanent((e) => `When ~ enters, ${e}.`),
@@ -1713,6 +1732,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.cast-spell-from-that-players-graveyard-any-color': permanent(
     (e) => `Whenever equipped creature deals combat damage to a player, ${e}.`,
   ),
+  // Chainer, Nightmare Adept: a permission, here in an attack trigger.
+  'effect.cast-a-spell-from-your-graveyard': permanent((e) => `Whenever ~ attacks, ${e}.`),
   'condition.milled-this-way': spell(
     (e) => `Mill three cards. If ${e}, each opponent loses 2 life.`,
   ),
@@ -1859,6 +1880,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.commit-crime': whenever,
   'trigger.give-gift': whenever,
   'trigger.create-token': whenever,
+  'trigger.create-tokens-first-time': whenever,
   'trigger.play-card': whenever,
   'trigger.play-land-or-cast-spell-from-exile': whenever,
   'trigger.play-card-from-exile': whenever,
@@ -2044,6 +2066,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.discarded': whenever,
   'trigger.milled': whenever,
   'trigger.cycled-or-discarded': whenever,
+  'trigger.cycles-a-card': whenever,
+  'trigger.cycled-this-or-another': whenever,
   'condition.mana-spent-at-least': permanent(
     (e) => `Whenever you cast a noncreature spell, if ${e}, you gain 1 life.`,
   ),
@@ -2051,6 +2075,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.spells-cast-this-turn': permanent((e) => `{T}: Add {G}. Activate only if ${e}.`),
   'condition.opponent-cast-spell-this-turn': permanent(
     (e) => `{T}: Add {G}. Activate only if ${e}.`,
+  ),
+  'condition.cycled-this-turn': permanent(
+    (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
   ),
   'condition.spells-cast-last-turn': permanent(
     (e) => `At the beginning of each upkeep, if ${e}, you gain 1 life.`,
@@ -2313,6 +2340,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `At the beginning of your end step, choose target creature card in your graveyard. If ${e}, return it to the battlefield.`,
   ),
+  // Enlightened Confidant: the condition asks about the card the surveil before it put into the graveyard.
+  'condition.put-card-mana-value-at-most-into-graveyard-this-way': permanent(
+    (e) => `At the beginning of your end step, surveil 1. If ${e}, put that card into your hand.`,
+  ),
   // Summoner's Sending: the trailing "if" of an instruction after the exile.
   'condition.exiled-mana-value-at-least': permanent(
     (e) =>
@@ -2356,12 +2387,15 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Final-Word Phantom (CR 513.1, 601.3b): the permission of a permanent, said for each opponent's end step.
   'static.during-opponents-end-step': asIs,
   // World Shaper deck: the permission to play the cards exiled with ~, a whole line; the condition after "as long as" of a permission to cast from the top of the library.
+  'static.play-linked-exile-lands': asIs,
+  'static.play-linked-exile-spells': asIs,
   'static.play-linked-exile': asIs,
   'static.play-linked-exile-lands-and-spells': asIs,
   'static.play-linked-exile-each-turn': asIs,
   'static.play-linked-exile-any-color': asIs,
   'replacement.as-enters-get-emblem': asIs,
   'replacement.as-enters-exile-from-graveyard': asIs,
+  'replacement.as-enters-turn-face-down': asIs,
   'replacement.as-becomes-attached-choose': asIs,
   'replacement.would-enter-may-discard': asIs,
   'condition.devotion': permanent((e) => `As long as ${e}, ~ has flying.`),
@@ -2418,6 +2452,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.all-not-legendary': spell((e) => `Destroy ${e}.`),
   'static.equip-cost-reduction': asIs,
   'static.boast-ability-cost-reduction': asIs,
+  'static.cycling-ability-cost-reduction': asIs,
+  'static.cycling-cost-replacement': asIs,
   // Stage P52 (D-210): the players an effect asks, and what the instructions before them did.
   // Issue 26 (the Danitha deck, D-403): the condition of the second sentence of an offer to put a card onto the battlefield.
   'condition.you-dont-put-it-onto-battlefield': spell(
@@ -2554,6 +2590,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.self-put-into-graveyard': whenever,
   'trigger.put-with-self-dies': whenever,
   'trigger.cards-exiled-library-graveyard': whenever,
+  'trigger.commander-put-into-command-zone': whenever,
+  'static.your-commander-costs-less-per-cast': asIs,
   'trigger.exiled-hand-or-by-you': whenever,
   'trigger.cast-nth': whenever,
   // CR 603.2: a spell cast in a named turn, and two events of one sentence.
@@ -2638,6 +2676,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Group 4 (D-232): the permission to play from the graveyard is a line of its own.
   'static.graveyard-play-once-each-turn': asIs,
   'static.graveyard-play-unlimited': asIs,
+  'static.graveyard-play-cycling-cards': asIs,
   // Group 4 (D-208): the rider of the mana a land adds follows the "Add" sentence of its mana ability.
   'effect.mana-rider-scry': permanent((e) => `{T}: Add {G}. ${cap(e)}.`),
   // Group 3-c (D-354): the cast of a card of a graveyard is read in the body of a trigger (a second rider sentence is joined to the first).
@@ -2677,6 +2716,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.self-graveyard-abilities': asIs,
   'static.keywords-of-graveyard-cards': asIs,
   'static.keywords-of-delved-cards': asIs,
+  'static.keywords-of-counter-exiled-cards': asIs,
   // Majestic Myriarch: the trigger of each combat, whose resolution tests the creatures you control.
   'effect.self-gains-keywords-if-control': permanent(
     (e) => `At the beginning of each combat, ${e}.`,
@@ -2684,6 +2724,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.self-counter-exile-abilities': asIs,
   'static.self-battlefield-abilities': asIs,
   'static.self-abilities-any-color': asIs,
+  'static.pay-life-for-colored-mana': asIs,
   // Group 7 (D-356): the additional beginning phase is said in the body of a trigger of the postcombat main phase.
   'effect.extra-beginning-phase': permanent(
     (e) => `At the beginning of each of your postcombat main phases, ${e}.`,
@@ -2889,6 +2930,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.didnt-draw-this-way': permanent(
     (e) =>
       `Whenever ~ attacks, draw cards equal to the number of cards in defending player's hand minus the number of cards in your hand. If ${e}, you may put a creature card from your hand onto the battlefield.`,
+  ),
+  // Bounty of the Luxa (CR 608.2c): what the removal of counters before it did.
+  'condition.no-counters-removed-this-way': permanent(
+    (e) =>
+      `At the beginning of your upkeep, remove all flood counters from ~. If ${e}, draw a card.`,
   ),
   'condition.searched-this-way': permanent(
     (e) =>

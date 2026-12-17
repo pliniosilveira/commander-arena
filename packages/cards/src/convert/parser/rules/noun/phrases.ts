@@ -655,9 +655,14 @@ export const NO_ABILITIES_SUFFIX: Parser<boolean> = map(
  * " with foretell" (Niko Defies Destiny, CR 702.143a) and " with mutate" (Otrimi, the Ever-Playful, CR 702.140a): a card that lists a foretell or a mutate cost, read from the card
  * itself, so a card in a graveyard has it; the engine's `ObjectFilter.hasForetell` and `hasMutate`. Said of a card outside the battlefield only (the graveyard phrase reads it).
  */
-export const WITH_FORETELL_SUFFIX: Parser<'foretell' | 'mutate'> = map(
-  pattern(new RegExp(` with (foretell|mutate)${BOUNDARY}`, 'iu')),
-  (m): 'foretell' | 'mutate' => (m[1]?.toLowerCase() === 'mutate' ? 'mutate' : 'foretell'),
+export const WITH_FORETELL_SUFFIX: Parser<'foretell' | 'mutate' | 'cycling'> = map(
+  pattern(
+    new RegExp(` with (foretell|mutate|a cycling ability|cycling abilities)${BOUNDARY}`, 'iu'),
+  ),
+  (m): 'foretell' | 'mutate' | 'cycling' => {
+    const w = m[1]?.toLowerCase();
+    return w === 'mutate' ? 'mutate' : w === 'foretell' ? 'foretell' : 'cycling';
+  },
 );
 
 /**
@@ -1671,6 +1676,8 @@ interface CardWords {
   readonly supertypes?: readonly string[];
   /** "nonland card" (issue 102, CR 205.2a): card types the card does not have. */
   readonly notTypes?: readonly string[];
+  /** "black creature card" (Call to the Netherworld, CR 105.1, 202.2): the color the card has; one color word only. */
+  readonly colors?: readonly string[];
   /** Members of the choice that say more than a type (stage P68, D-230: "non-Aura enchantment"), after the types of `anyOf`. */
   readonly extra?: readonly IrFilter[];
   /** D-278: a choice of creature types ("Angel or Human creature card"): the card has one of them, besides the types. */
@@ -1826,6 +1833,13 @@ export function graveyardPhrase(
         [] as string[],
       ),
       nonSubtypes,
+      // Call to the Netherworld (CR 105.1, 202.2): "target black creature card from your graveyard": a card has the color its mana cost gives it; one color word.
+      optional(
+        map(pattern(new RegExp(`(${COLOR_WORDS.join('|')}) `, 'iu')), ([, color]) => [
+          (color ?? '').toLowerCase(),
+        ]),
+        [] as string[],
+      ),
       // CR 700.12: "outlaw creature card from your graveyard" (Back in Town, Charred Graverobber); outlaw is no creature type.
       optional(
         choice(
@@ -1848,13 +1862,23 @@ export function graveyardPhrase(
         [] as string[],
       ),
     ),
-    ([notSupertypes, notTypes, basic, notSubtypes, outlaw, subtypes, types]): CardWords => ({
+    ([
+      notSupertypes,
+      notTypes,
+      basic,
+      notSubtypes,
+      colors,
+      outlaw,
+      subtypes,
+      types,
+    ]): CardWords => ({
       types,
       anyOf: [],
       subtypes,
       ...(basic.length > 0 ? { supertypes: basic } : {}),
       ...(outlaw === undefined ? {} : { outlaw }),
       ...(notTypes.length > 0 ? { notTypes } : {}),
+      ...(colors.length > 0 ? { colors } : {}),
       ...(notSubtypes.length > 0 ? { notSubtypes } : {}),
       ...(notSupertypes.length > 0 ? { notSupertypes } : {}),
     }),
@@ -2039,12 +2063,14 @@ export function graveyardPhrase(
   const kindOfCard: Parser<IrFilter> = (ctx, pos) => {
     const r = sequence(typed, pattern(new RegExp(`card${BOUNDARY}`, 'iu')))(ctx, pos);
     if (!r.ok) return r;
-    const [{ types, subtypes, notSubtypes, notSupertypes, notTypes, outlaw }] = r.value;
+    const [{ types, subtypes, notSubtypes, notSupertypes, notTypes, colors, outlaw }] = r.value;
     if (types.length === 0 && subtypes.length === 0) return fail(ctx, pos);
     // An outlaw kind inside a union is another reading, not built here.
     if (outlaw !== undefined) return fail(ctx, pos);
     // A negated supertype inside a union is another reading, not built here.
     if (notSupertypes !== undefined || notTypes !== undefined) return fail(ctx, pos);
+    // A color inside a union is another reading, not built here.
+    if (colors !== undefined) return fail(ctx, pos);
     // A negated creature type inside a union is another reading, not built here.
     if (notSubtypes !== undefined) return fail(ctx, pos);
     return {
@@ -2172,6 +2198,7 @@ export function graveyardPhrase(
         notSubtypes,
         notSupertypes,
         notTypes,
+        colors,
         outlaw,
         extra,
         subtypeAnyOf,
@@ -2216,6 +2243,7 @@ export function graveyardPhrase(
         controller,
         ...(supertypes === undefined ? {} : { supertypes: [...supertypes] }),
         ...(notTypes === undefined ? {} : { notTypes }),
+        ...(colors === undefined ? {} : { colors: [...colors] }),
       },
       ctx.text.slice(pos, r.pos),
     );
@@ -2240,6 +2268,7 @@ export function graveyardPhrase(
           ...(noAbilitiesCard ? { noAbilities: true as const } : {}),
           ...(withForetell === 'foretell' ? { hasForetell: true as const } : {}),
           ...(withForetell === 'mutate' ? { hasMutate: true as const } : {}),
+          ...(withForetell === 'cycling' ? { hasCycling: true as const } : {}),
           ...(chosen === undefined ? {} : { chosen }),
           ...(putThere === 'battlefield' ? { putFromBattlefieldThisTurn: true as const } : {}),
           ...(putThere === 'anywhere' ? { putIntoGraveyardThisTurn: true as const } : {}),

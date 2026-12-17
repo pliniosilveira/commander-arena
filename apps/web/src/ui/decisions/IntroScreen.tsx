@@ -12,7 +12,7 @@ export function IntroScreen({ view, onStart }: { view: GameView; onStart: () => 
   const backToMenu = useApp((s) => s.backToMenu);
   const table = useApp((s) => s.table);
   // A game with several opponents shows every deck, not just one opponent's.
-  if (table !== null) return <TableVersus onStart={onStart} />;
+  if (table !== null) return <TableVersus view={view} onStart={onStart} />;
   return (
     <Dialog label="Versus" className="dec-intro" popup>
       <Versus view={view} />

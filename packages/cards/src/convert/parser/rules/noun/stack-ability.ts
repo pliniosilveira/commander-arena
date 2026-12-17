@@ -1,7 +1,7 @@
 /**
  * Noun rule of the Sublime Epiphany group (issue 100): "target activated or triggered ability".
  */
-import { literal, map, pattern } from '../../combinators';
+import { literal, map, optional, pattern, sequence } from '../../combinators';
 import type { IrFilter, IrNoun } from '../../ir/types';
 import { defineRule, node } from '../registry';
 
@@ -25,8 +25,14 @@ export const NOUN_TARGET_ACTIVATED_OR_TRIGGERED_ABILITY = defineRule<IrNoun>({
     'CR 701.6a (Counter)',
     'CR 115.1 (Targets)',
   ],
-  examples: ['target activated or triggered ability'],
+  examples: [
+    'target activated or triggered ability',
+    // Nimble Obstructionist (CR 109.4, 113.3b): an ability on the stack is controlled by the player who put it there.
+    "target activated or triggered ability you don't control",
+    'target activated or triggered ability an opponent controls',
+  ],
   rejects: [
+    'target activated or triggered ability you control',
     'target activated or triggered abilities',
     'target ability',
     'target triggered ability',
@@ -39,11 +45,22 @@ export const NOUN_TARGET_ACTIVATED_OR_TRIGGERED_ABILITY = defineRule<IrNoun>({
   parse: node<Bare, IrNoun>(
     ID,
     map(
-      literal('target activated or triggered ability'),
-      (raw): Bare => ({
+      sequence(
+        literal('target activated or triggered ability'),
+        optional(
+          pattern(/ (?:you don['’]t control|an opponent controls)(?![\p{L}\p{N}'’])/iu),
+          null,
+        ),
+      ),
+      ([head, tail]): Bare => ({
         kind: 'noun',
         det: 'target',
-        filter: { zone: 'stack', stackKind: 'ability', raw },
+        filter: {
+          zone: 'stack',
+          stackKind: 'ability',
+          ...(tail === null ? {} : { controller: 'opponent' as const }),
+          raw: tail === null ? head : head + tail[0],
+        },
         upTo: false,
         plural: false,
         other: false,
@@ -258,8 +275,9 @@ const ALL_ABILITIES_ID = 'noun.all-abilities';
 
 /**
  * `noun.all-abilities`: "all abilities" said of the stack (Summary Dismissal; CR 113.3b, 113.3c, 405.1, 701.6a: the activated and triggered abilities on the stack are the objects that may be
- * countered; static abilities are not on the stack). The engine's `each` selector of the stack filter `stackKind: 'ability'`. Read only as the object of a "counter". Not read: "all other abilities",
- * "all triggered abilities", "all spells".
+ * countered; static abilities are not on the stack). The engine's `each` selector of the stack filter `stackKind: 'ability'`. Read only as the object of a "counter". Issue 202 (Kadena's Silencer):
+ * "all abilities your opponents control" adds the filter's `controller: 'opponent'`: every player but the controller of the effect, not one fixed seat. Mana abilities never use the stack
+ * (CR 605.3b), so none is ever counted. Not read: "all other abilities", "all triggered abilities", "all spells", "all abilities you control".
  */
 export const NOUN_ALL_ABILITIES = defineRule<IrNoun>({
   id: ALL_ABILITIES_ID,
@@ -271,16 +289,30 @@ export const NOUN_ALL_ABILITIES = defineRule<IrNoun>({
     'CR 405.1 (Stack)',
     'CR 701.6a (Counter)',
   ],
-  examples: ['all abilities'],
-  rejects: ['all ability', 'all other abilities', 'all triggered abilities', 'all spells', 'all'],
+  examples: ['all abilities', 'all abilities your opponents control'],
+  rejects: [
+    'all ability',
+    'all other abilities',
+    'all triggered abilities',
+    'all spells',
+    'all',
+    'all abilities you control',
+    'all abilities your opponent controls',
+    'all abilities your opponents',
+  ],
   parse: node<Bare, IrNoun>(
     ALL_ABILITIES_ID,
     map(
-      pattern(/all abilities(?![\p{L}\p{N}])/iu),
+      pattern(/all abilities(?: (your opponents control))?(?![\p{L}\p{N}])/iu),
       (m): Bare => ({
         kind: 'noun',
         det: 'each',
-        filter: { zone: 'stack', stackKind: 'ability', raw: m[0] },
+        filter: {
+          zone: 'stack',
+          stackKind: 'ability',
+          ...(m[1] === undefined ? {} : { controller: 'opponent' as const }),
+          raw: m[0],
+        },
         upTo: false,
         plural: true,
         other: false,

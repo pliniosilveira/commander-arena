@@ -6,7 +6,7 @@ import type { Action, GameView, ObjectId } from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { pileCardWorth } from '../src/casual-piles';
-import { CasualAgent, HeuristicAgent } from '../src/index';
+import { CasualAgent, GreedyAgent, HeuristicAgent, RandomLegalAgent } from '../src/index';
 import { answer, expectLegal } from './casual-helpers';
 import { ctxFor } from './heuristic-helpers';
 
@@ -121,5 +121,90 @@ describe('when the agent separates and an opponent chooses (the controller recei
     const action = await answer(g);
     expectLegal(g, action);
     expect(action).toEqual({ kind: 'chooseOption', option: 'pile1' });
+  });
+});
+
+describe('exiled cards put onto the battlefield (Boneyard Parley, `separateMovedPiles`)', () => {
+  const PARLEY = 'SYNTHETIC Pile Parley';
+  const targets = [
+    { name: 'Serra Angel', seat: 1 },
+    { name: 'Giant Spider', seat: 1 },
+    { name: 'Grizzly Bears', seat: 0 },
+    { name: 'Llanowar Elves', seat: 0 },
+  ];
+
+  /** The cards the pending separation is about. */
+  function legalOf(g: ScenarioGame): readonly ObjectId[] {
+    const d = g.state.pending;
+    if (d?.kind !== 'chooseCards') throw new Error('expected a choice of cards');
+    return d.legal;
+  }
+
+  /** Seat 0 casts the Parley at four creature cards of two graveyards; the game waits for seat 1 to separate them. */
+  function parley(): ScenarioGame {
+    const g = scenario()
+      .seat(0)
+      .hand(PARLEY)
+      .battlefield('Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp')
+      .graveyard('Grizzly Bears', 'Llanowar Elves')
+      .seat(1)
+      .graveyard('Serra Angel', 'Giant Spider')
+      .at('precombatMain', { active: 0, turn: 1 })
+      .build();
+    g.act(0).cast(PARLEY, { pay: true, targets });
+    g.passAll();
+    return g;
+  }
+
+  test.each(agents)(
+    '%s separates the exiled cards into two piles of similar worth',
+    async (_name, make) => {
+      const g = parley();
+      expect(g.state.pending).toMatchObject({ purpose: 'separate', zone: 'exile', seat: 1 });
+      const action = await ask(g, make());
+      expect(action.kind).toBe('chooseCards');
+      if (action.kind !== 'chooseCards') return;
+      expectLegal(g, action);
+      const view = g.view(1);
+      const legal = legalOf(g);
+      const first = legal.filter((id) => action.objects.includes(id));
+      const second = legal.filter((id) => !action.objects.includes(id));
+      // Serra Angel 7, Giant Spider 5.5, Grizzly Bears 3, Llanowar Elves 1.5: 7 + 1.5 against 5.5 + 3.
+      expect(Math.abs(worthOf(view, first) - worthOf(view, second))).toBeLessThanOrEqual(1);
+      expect(first.length).toBeGreaterThan(0);
+      expect(second.length).toBeGreaterThan(0);
+    },
+  );
+
+  test.each(agents)(
+    '%s, the controller, takes the pile worth more onto the battlefield',
+    async (_name, make) => {
+      const g = parley();
+      const legal = legalOf(g);
+      const names = (ids: readonly ObjectId[]) =>
+        ids.map((id) => g.view(1).exile.find((o) => o.id === id)?.name);
+      // Pile 1: Bears and Elves (3 + 1.5); pile 2: Angel and Spider (7 + 5.5).
+      const small = legal.filter((id) =>
+        ['Grizzly Bears', 'Llanowar Elves'].includes(names([id])[0] ?? ''),
+      );
+      g.act(1).chooseCards(...small);
+      const action = await ask(g, make());
+      expectLegal(g, action);
+      expect(action).toEqual({ kind: 'chooseOption', option: 'pile2' });
+    },
+  );
+
+  test('every agent, random and greedy included, answers both questions with an action the engine accepts', async () => {
+    for (const make of [
+      () => new RandomLegalAgent({ seed: 5 }),
+      () => new GreedyAgent({ seed: 5 }),
+    ]) {
+      const g = parley();
+      const first = await ask(g, make());
+      // The legal-action list does not enumerate every subset of cards: the engine accepting the answer is the check.
+      expect(g.act(1).try.action(first).ok).toBe(true);
+      const second = await ask(g, make());
+      expectLegal(g, second);
+    }
   });
 });

@@ -400,7 +400,10 @@ export function checkAlternativeCosts(
         alt.cost,
         `${p}.cost`,
         out,
-        alt.kind === 'miracle' || alt.kind === 'harmonize' || alt.kind === 'madness',
+        alt.kind === 'miracle' ||
+          alt.kind === 'harmonize' ||
+          alt.kind === 'madness' ||
+          alt.kind === 'morph',
         alt.kind === 'madness',
       );
     }
@@ -496,6 +499,35 @@ export function checkAlternativeCosts(
         `only blitz discards cards as part of its cost (${alt.kind} has none)`,
       );
     }
+    // CR 702.37e, 118.3, 701.21a (Gift of Doom, "Morph—Sacrifice another creature."): a morph cost may sacrifice one permanent as the permanent is turned face up. The cost has no mana
+    // and no {X} (it is {0}), and it is not a megamorph cost; the permanent is "another" one, since the face-down permanent itself is turned up by it.
+    const sacrifice = (alt as { readonly turnUpSacrifice?: unknown }).turnUpSacrifice;
+    if (sacrifice !== undefined) {
+      if (alt.kind !== 'morph') {
+        issue(
+          out,
+          `${p}.turnUpSacrifice`,
+          `only a morph cost sacrifices a permanent as it is turned face up (${alt.kind} has none)`,
+        );
+      } else {
+        checkFilter(sacrifice as ObjectFilter, `${p}.turnUpSacrifice`, out);
+        if ((sacrifice as ObjectFilter).other !== true) {
+          issue(out, `${p}.turnUpSacrifice`, 'a morph cost sacrifices another permanent (other)');
+        }
+        const onlyZero =
+          alt.cost.length === 1 &&
+          alt.cost[0]?.kind === 'mana' &&
+          alt.cost[0].symbols.length === 1 &&
+          alt.cost[0].symbols[0] === '0';
+        if (!onlyZero || ('megamorph' in alt && alt.megamorph === true)) {
+          issue(
+            out,
+            `${p}.turnUpSacrifice`,
+            'a morph cost that sacrifices a permanent has {0} for its mana and is not a megamorph cost',
+          );
+        }
+      }
+    }
     if (alt.condition !== undefined) checkCondition(alt.condition, `${p}.condition`, out);
   });
 }
@@ -503,6 +535,7 @@ export function checkAlternativeCosts(
 /**
  * The cost of a named alternative cost: a mana cost, with no {X} (the engine pays no other kind, D-121). Miracle may have an {X}
  * (D-274, CR 107.3a: it is announced as the spell is cast), and so may Harmonize and Madness (Avacyn's Judgment, "Madness {X}{R}"): the alternatives that are cast with a choice of their own.
+ * A morph cost may have an {X} too (Bane of the Living, "Morph {X}{B}{B}", CR 702.37e): it is not paid as the card is cast (that is {3}) but announced as the permanent is turned face up.
  */
 export function checkNamedAlternativeCost(
   cost: readonly Cost[],
@@ -527,6 +560,24 @@ export function checkNamedAlternativeCost(
       issue(out, `${path}[${i}]`, 'X in an alternative cost is not supported');
     }
   });
+}
+
+/**
+ * CR 601.2c, 601.2f: a cost that reads the targets applies once when one of them is right for it (`rules/target-classes.ts`), which each target says on its own. "Only this creature" and
+ * "a creature and a player" take the whole set of targets, and no cost reads that.
+ */
+function checkCostTargets(spells: ObjectFilter, path: string, out: Out): void {
+  if (
+    filterSome(
+      spells,
+      (f) =>
+        f.targetsOnly !== undefined ||
+        f.targetsOnlyPermanentOrPlayer !== undefined ||
+        (f.targetsObject !== undefined && f.targetsPlayer !== undefined),
+    )
+  ) {
+    issue(out, `${path}.spells`, 'a cost reads each target on its own: one that it targets');
+  }
 }
 
 /**
@@ -561,8 +612,12 @@ export function checkCostReduction(
     // filter may say what the spell targets; the object it targets is a permanent, described by a filter of its own.
     const { targetsObject, ...spell } = filter;
     checkFilter(spell, `${path}.spells`, out);
+    checkCostTargets(filter, path, out);
     if (targetsObject !== undefined) {
-      checkFilter(targetsObject, `${path}.spells.targetsObject`, out);
+      // CR 601.2c, 601.2f, 113.6 (Elderwood Scion): `isSource` is "~", the permanent with the ability, as for `costIncrease`.
+      checkFilter(targetsObject, `${path}.spells.targetsObject`, out, undefined, undefined, {
+        inTargets: true,
+      });
       if (
         filterSome(targetsObject, (f) => f.zone !== undefined && f.zone !== 'battlefield') ||
         filterSome(targetsObject, (f) => f.targetsObject !== undefined)
@@ -594,6 +649,12 @@ export function checkCostReduction(
   ) {
     // D-420 (CR 601.2f, 208.1): "Aura and Equipment spells you cast cost {X} less to cast, where X is this creature's power": the power of the permanent
     // with the ability, read as the cost is determined. A spell's own reduction has no such permanent ("this" is the spell).
+  } else if (
+    kindOf(amount) === 'commanderCasts' &&
+    (amount as { of?: unknown }).of === 'spell' &&
+    kindOf(s.spells) !== 'this'
+  ) {
+    // CR 903.8, 601.2f (Myth Unbound): "costs {1} less to cast for each time it's been cast from the command zone": the times the spell being cast was, a reduction of other spells.
   } else if (
     kindOf(amount) === 'exiledAsCost' ||
     (kindOf(amount) === 'multiple' && kindOf((amount as { of?: unknown }).of) === 'exiledAsCost')
@@ -655,6 +716,7 @@ export function checkCostIncrease(
 ): void {
   const { targetsObject, ...spell } = (s.spells ?? {}) as ObjectFilter;
   checkFilter(spell, `${path}.spells`, out);
+  checkCostTargets((s.spells ?? {}) as ObjectFilter, path, out);
   if (targetsObject !== undefined) {
     checkFilter(targetsObject, `${path}.spells.targetsObject`, out, undefined, undefined, {
       inTargets: true,
@@ -750,7 +812,11 @@ export function checkAbilityCostReduction(
     checkObjectsAbilityReduction(s, path, out);
     return;
   }
-  if (s.abilities === 'firstTargetingYourCreature' || s.abilities === 'boast') {
+  if (
+    s.abilities === 'firstTargetingYourCreature' ||
+    s.abilities === 'boast' ||
+    s.abilities === 'cycling'
+  ) {
     // CR 602.2b (Professor Hojo, Dragonkin Berserker's Boast): the amount alone, read as a cost reduction's is.
     if (typeof s.amount === 'number') {
       if (!isCount(s.amount) || s.amount < 1) {

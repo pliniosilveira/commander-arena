@@ -148,6 +148,7 @@ export interface IrNoun extends IrNode {
     | 'enteredChosenPlayer' // "the chosen player" of "As ~ enters, choose a player" (Stuffy Doll)
     | 'enchantedPlayer' // "enchanted player" of an Aura that enchants a player (Fraying Sanity)
     | 'sacrificed' // "the sacrificed creature": what the cost of the ability sacrificed (stage P29, D-133)
+    | 'discardedCost' // "the discarded card": what the cost of the ability discarded (Mercurial Chemister, CR 602.2b)
     | 'attackedBy' // "the player or planeswalker it's attacking" (stage P31, D-140): what the creature `of` attacks
     | 'triggerDamagedRecipient' // "that permanent or player" (Ghyrson Starn, CR 120.2): what the damage that caused a `sourceDealsDamage` trigger went to
     | 'exiledCreature' // "the exiled creature" (Yannik, CR 608.2h, 113.7a): the permanent the exile before the reflexive ability it is read in chose, as it last was on the battlefield
@@ -359,6 +360,8 @@ export interface IrFilter {
   readonly hasForetell?: true;
   /** "creature card with mutate" (Otrimi, the Ever-Playful, CR 702.140a): the card lists a mutate cost; the engine's `ObjectFilter.hasMutate`. */
   readonly hasMutate?: true;
+  /** "card with a cycling ability" (Rooting Moloch, CR 702.29a): the card has Cycling or typecycling; the engine's `ObjectFilter.hasCycling`. */
+  readonly hasCycling?: true;
   /** For cards outside the battlefield this reads as the owner (CR 400.3, 404.1). */
   readonly controller?:
     | 'you'
@@ -861,10 +864,14 @@ export type IrAmount =
       readonly subtype?: string;
       /** "A permanent left the battlefield under your control this turn" (Revolt, CR 207.2c): every permanent that left it, for any zone. */
       readonly leftBattlefield?: true;
+      /** "Put into your graveyard from the battlefield this turn" (Caller of the Claw, CR 400.3): only the permanents the controller owned, whoever controlled them. */
+      readonly intoYourGraveyard?: true;
       readonly span: Span;
     }
   // "for each card you've drawn this turn" (Feather deck group 1, D-450, CR 121.1): the cards the controller has drawn so far this turn
   | { readonly kind: 'cardsDrawnThisTurn'; readonly span: Span }
+  // "the greatest number of cards an opponent has drawn this turn" (Thought Sponge, CR 121.1): the most any one other player has drawn so far this turn
+  | { readonly kind: 'greatestCardsDrawnByAnOpponent'; readonly span: Span }
   // "for each card you've discarded this turn" (Living Laser, CR 701.9a): the cards the controller has discarded so far this turn
   | { readonly kind: 'cardsDiscardedThisTurn'; readonly span: Span }
   // "for each creature that attacked this turn" (Rowdy Research, CR 508.1): the different creatures declared as attackers this turn
@@ -1246,6 +1253,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'searchedThisWay' }
     // "If you didn't draw cards this way" (Mr. Foxglove, CR 608.2c, 121.1): no card was drawn by a draw of the controller before it in the same text
     | { readonly kind: 'notDrewThisWay' }
+    // "If no counters were removed this way" (Bounty of the Luxa, CR 608.2c, 122.1): no counter came off a permanent by a removal before it in the same text
+    | { readonly kind: 'noCountersRemovedThisWay' }
     // "If time gets more votes", "if the vote is tied" (issue 17, CR 701.38a): the tally of the vote before it in the same text; the option as the card words it
     | { readonly kind: 'voteMost'; readonly option: string }
     | { readonly kind: 'voteTied' }
@@ -1289,8 +1298,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'foretold' }
     // "the {1}{B} cost was paid" (Baleful Mastery, CR 118.9): the spell was cast for its alternative cost of mana `cost`
     | { readonly kind: 'altCostPaid'; readonly cost: readonly string[] }
-    // "~'s madness cost was paid" (Avacyn's Judgment, CR 702.35a): the spell was cast for its madness cost
-    | { readonly kind: 'madnessCostPaid' }
+    // "~'s madness cost was paid" (`self`, a spell: Avacyn's Judgment) and "its madness cost was paid" (`it`, the permanent of its enters trigger: Grave Scrabbler) (CR 702.35a)
+    | { readonly kind: 'madnessCostPaid'; readonly who: 'self' | 'it' }
     // "its prowl cost was paid" (`it`, the permanent of the ability) and "~'s prowl cost was paid" (`self`, a spell) (CR 702.76a)
     | { readonly kind: 'prowlCostPaid'; readonly who: 'self' | 'it' }
     // "you cast ~ during your main phase" (issue 244, CR 601.2, 505.1)
@@ -1366,6 +1375,8 @@ export interface IrCondition extends IrNode {
         // Captain Mar-Vell (CR 102.2): "an opponent has cast a spell this turn": one opponent of the controller, not the controller
         readonly opponent?: true;
       }
+    // Spellpyre Phoenix (CR 702.29a): "you cycled two or more cards this turn"
+    | { readonly kind: 'cardsCycledThisTurn'; readonly atLeast: number }
     // Issue 345 (CR 601.2i): "no spells were cast last turn" (`none`), "a player cast two or more spells last turn" (`aPlayerAtLeast`)
     | {
         readonly kind: 'spellsCastLastTurn';
@@ -1542,6 +1553,9 @@ export interface IrCondition extends IrNode {
     // "it escaped" (CR 702.138b), stage P23: the permanent was cast with its escape cost; the rule that reads
     // it is the "unless" of a sacrifice (`condition.unless-escaped`), which wraps it in `not`
     | { readonly kind: 'escaped' }
+    // "{U} was spent to cast it" (Patagia Viper, CR 601.2h, 400.7d): mana of the color was spent on the spell the permanent came from; the rule that reads it is the "unless" of a
+    // sacrifice (`condition.unless-mana-color-spent`), which wraps it in `not`
+    | { readonly kind: 'manaColorSpent'; readonly color: 'W' | 'U' | 'B' | 'R' | 'G' }
     // Stage P28 (D-131): "if creatures you control have total power 8 or greater", "if you have seven or more
     // creature cards in your graveyard", "if an opponent controls more creatures than you": any amount of the
     // game compared with a number
@@ -1658,6 +1672,13 @@ export interface IrCondition extends IrNode {
         readonly types?: readonly string[];
         readonly token?: boolean;
       }
+    // Cobra Trap (CR 701.8a): "a noncreature permanent under your control was destroyed this turn by a spell or ability an opponent controlled": `types` and `notTypes` the card types
+    // the permanent had and had not
+    | {
+        readonly kind: 'destroyedThisTurn';
+        readonly types?: readonly string[];
+        readonly notTypes?: readonly string[];
+      }
     // Stage P49 (D-206): "at least four mana was spent to cast it" (CR 601.2h), "a card left your graveyard this turn" (CR 400.7), "~ was cast from a graveyard" (CR 601.2a)
     // `ofTriggerSpell` (issue 25): said as "that spell" ("five or more mana was spent to cast that spell"); lowered in a trigger about a spell that was cast only.
     | { readonly kind: 'manaSpentAtLeast'; readonly count: number; readonly ofTriggerSpell?: true }
@@ -1736,6 +1757,8 @@ export type IrCost = IrNode &
         readonly also?: readonly IrNoun[];
         /** "Sacrifice three artifact tokens with different names" (Transmutation Font, CR 201.2): no two of the sacrificed permanents have the same name. */
         readonly differentNames?: true;
+        /** "... unless they sacrifice that many permanents of their choice" (Archfiend of Spite, CR 701.21a, 608.2c): as many as the damage that caused the trigger; `what` is the plural kind and carries no count. */
+        readonly thatMany?: true;
       }
     // "Tap three untapped Zombies you control" (stage P29, D-133, CR 118.3): `filter` of the permanents, `count` how many
     | {
@@ -2231,6 +2254,10 @@ export interface IrToken extends IrNode {
   readonly enchantsCreature?: true;
   /** The Aura token enchants a land (Preston Garvey: "It has enchant land and ..."), CR 303.4a. */
   readonly enchantsLand?: true;
+  /** The Aura token enchants any permanent (Estrid, the Masked: "The token has enchant permanent and umbra armor"), CR 303.4a. */
+  readonly enchantsPermanent?: true;
+  /** The Aura token has umbra armor (Estrid, the Masked: "The token has enchant permanent and umbra armor"), CR 702.89a. */
+  readonly umbraArmor?: true;
   readonly count: IrAmount;
   /**
    * Set by bind() on a token made one at a time ("create a 2/2 red Dwarf creature token"; stage P48, D-205): the name later words use for it ("that token",
@@ -2562,6 +2589,11 @@ export interface IrTrigger extends IrNode {
   readonly blocksCreature?: true;
   /** 'blocks' with `blocksCreature` (CR 702.9a): "blocks a creature with flying" or "without flying", the creature blocked has or lacks the keyword. */
   readonly blockedKeyword?: { readonly keyword: 'flying'; readonly without: boolean };
+  /**
+   * 'blocks' with `blocksCreature` (Gorgon Recluse, CR 509.3b): "blocks or becomes blocked by a nonblack creature", the creature blocked is one this noun describes (the engine's
+   * `blockedFilter`). Said only as the second event of the trigger whose first event is 'blockedBy' with the same noun, so "that creature" of the body is the other creature of the combat.
+   */
+  readonly blockedCreature?: IrNoun;
   /** 'becomesTarget' (stage P36, D-178, CR 603.2): "becomes the target of a spell", only a spell triggers it, not an ability. */
   readonly spellOnly?: true;
   /** 'becomesTarget' (Limit Break deck, Professor Hojo, CR 602.2): only an activated ability triggers it. */
@@ -2587,7 +2619,7 @@ export interface IrTrigger extends IrNode {
   readonly monarchTurn?: true;
   /** 'endStep' "At the beginning of enchanted opponent's end step" (Tenuous Truce, CR 303.4m, 603.2b): the turn of the player the Aura is attached to; `actor` is `eachPlayer`. */
   readonly enchantedPlayerTurn?: true;
-  /** 'upkeep' and 'endStep' "At the beginning of the upkeep of enchanted creature's controller" (Stab Wound, CR 503.1a, 603.2b): the turn of the controller of the permanent the Aura is attached to; `actor` is `eachPlayer`. */
+  /** 'step' "At the beginning of the draw step of enchanted creature's controller" (Righteous Authority, CR 303.4b, 603.2b): the turn of the controller of the permanent the Aura is attached to; `actor` is `eachPlayer`. */
   readonly enchantedControllerTurn?: true;
   /** 'combatDamageBatch' and 'tappedForMana' "... while you're the monarch" (issue 81, CR 725.2): the controller was the monarch as the damage was dealt. */
   readonly whileMonarch?: true;
@@ -2610,15 +2642,18 @@ export interface IrTrigger extends IrNode {
   readonly combat?: true;
   /** 'dealtDamage': "is dealt noncombat damage" (CR 120.2b, 603.2). */
   readonly noncombat?: true;
+  /** 'dealtDamage': "a source an opponent controls deals damage to ~" (Archfiend of Spite, CR 120.3, 603.2): only a source a player other than the controller of the ability controls. */
+  readonly opponentSource?: true;
   /** 'dealtDamage': "is dealt excess damage" (CR 120.10, 603.2): only damage that was more than lethal, its excess being the amount of the event. */
   readonly excess?: true;
   /** 'enters': "enters untapped" (`false`) or "enters tapped" (`true`), how the permanent entered (stage P30, CR 603.6a). */
   readonly entersTapped?: boolean;
   /**
    * 'leavesBattlefield': the zones it went to when the text says them: "dies or is put into exile from the battlefield" is
-   * graveyard and exile, "is put into exile from the battlefield" exile alone (stage P30, CR 700.4).
+   * graveyard and exile, "is put into exile from the battlefield" exile alone (stage P30, CR 700.4); "dies or is put into the command zone" is graveyard and command
+   * (Reyhan, CR 903.9: a commander leaves the battlefield for the command zone by the owner's choice).
    */
-  readonly to?: readonly ('graveyard' | 'exile')[];
+  readonly to?: readonly ('graveyard' | 'exile' | 'command')[];
   /** 'chapter': the chapter numbers of the symbol, as written ("I, II" is [1, 2]; CR 714.2a, 714.2c). */
   readonly chapters?: readonly number[];
   /** 'state': "there are four or more page counters on ~" (stage P31, CR 603.8), the game state that triggers it. */
@@ -2827,7 +2862,11 @@ export type IrRestrictionKind =
   // "Each creature you control assigns combat damage equal to its toughness rather than its power" (CR 510.1a, 609.4), and the same until end of turn for a target.
   | 'assignsDamageByToughness'
   // "For each creature you control with no abilities, you may have that creature assign its combat damage as though it weren't blocked" (Ruxa, Patient Professor, CR 510.1b, 510.1c): a static ability of a group.
-  | 'mayAssignDamageAsUnblocked';
+  | 'mayAssignDamageAsUnblocked'
+  // "Each creature you control can block an additional creature each combat" (Brave the Sands, CR 509.1a): a static ability of `~` or a group; "two additional creatures" is two of them.
+  | 'canBlockAdditionalCreature'
+  // "~ can block any number of creatures" (CR 509.1a).
+  | 'canBlockAnyNumberOfCreatures';
 
 export type IrStaticEffect =
   | { readonly kind: 'pt'; readonly power: number; readonly toughness: number }
@@ -2991,6 +3030,14 @@ export type IrStaticEffect =
   | { readonly kind: 'abilityCostReduction'; readonly amount: number; readonly targetsSelf?: true }
   // "Boast abilities you activate cost {1} less to activate for each Dragon you control." (Draconic Destruction deck, group 4, Dragonkin Berserker, CR 702.142a, 601.2f, 602.2b): the amount of generic mana taken off.
   | { readonly kind: 'boastAbilityCostReduction'; readonly amount: IrAmount }
+  /** "Cycling abilities you activate cost {1} less to activate." (Fluctuator, CR 702.29a, 601.2f, 602.2b): the generic mana taken off a cycling cost; the engine's `abilityCostReduction` of `cycling`. */
+  | { readonly kind: 'cyclingAbilityCostReduction'; readonly amount: number }
+  /** "You may pay {1} rather than pay the cycling cost of the first card you cycle each turn." (Gavi, Nest Warden), "you may pay {0} rather than pay cycling costs" (New Perspectives; CR 702.29a, 118.9): the engine's `cyclingCostReplacement`. */
+  | {
+      readonly kind: 'cyclingCostReplacement';
+      readonly cost: readonly string[];
+      readonly firstEachTurn?: true;
+    }
   // "The first activated ability you activate during your turn that targets a creature you control costs {2} less to activate." (Limit Break deck, Professor Hojo, CR 601.2f, 602.2b)
   | { readonly kind: 'firstTargetingAbilityCostReduction'; readonly amount: number }
   /** "Plotting cards from your hand costs {2} less." (Doc Aurlock, Grizzled Genius, CR 702.170a): the engine's `plotCostReduction`, generic mana only. */
@@ -3275,7 +3322,9 @@ export type IrStaticEffect =
   | {
       readonly kind: 'grantKeywordsOfCards';
       readonly from: IrFilter;
-      readonly cards: 'allGraveyards' | 'delved';
+      readonly cards: 'allGraveyards' | 'delved' | 'exiledWithCounter';
+      /** With `exiledWithCounter` (Rayami, First of the Fallen: "an exiled creature card with a blood counter on it"): the counter's name as the engine writes it. */
+      readonly counter?: string;
       readonly keywords: readonly string[];
     }
   /**
@@ -3283,6 +3332,11 @@ export type IrStaticEffect =
    * The subject is `~`.
    */
   | { readonly kind: 'abilitiesPayAsAnyColor' }
+  /**
+   * "For each {B} in a cost, you may pay 2 life rather than pay that mana." (K'rrik, Son of Yawgmoth, CR 107.4f, 118.3): the controller of the permanent may pay 2 life for each symbol of the
+   * color in any cost they pay. The subject is "you".
+   */
+  | { readonly kind: 'payLifeForColoredMana'; readonly color: 'W' | 'U' | 'B' | 'R' | 'G' }
   /**
    * "~ can't attack or block unless you control another creature with power 4 or greater" (stage P32, D-147, CR 508.1a, 509.1a): the
    * restrictions (`cantAttack`, `cantBlock` or both) that hold unless the condition does. The subject is `~`.
@@ -3358,6 +3412,11 @@ export type IrStaticEffect =
    * less on the blitz costs the controller pays, whatever spell they are for. The statement's subject is `~` (the permanent with the ability).
    */
   | { readonly kind: 'blitzCostReduction'; readonly amount: IrAmount }
+  /**
+   * "Your commander costs {1} less to cast for each time it's been cast from the command zone this game." (Myth Unbound, CR 903.8, 601.2f, 118.7): one generic mana less on each commander
+   * of the controller being cast, for each time that commander was cast from the command zone. The statement's subject is `~` (the permanent with the ability).
+   */
+  | { readonly kind: 'commanderCostReduction' }
   /**
    * "Creature spells you cast gain offspring {2} as you cast them." (Zinnia, Valley's Voice; CR 702.175a, 601.2b, 613.1f): the spells the subject names (a noun with the controller `you`)
    * are given an offspring cost `cost` (a mana cost) as they are cast.
@@ -3733,6 +3792,12 @@ export type IrStaticEffect =
        * is written, and the statement has no condition.
        */
       readonly anyManaColor?: true;
+      /**
+       * "You may play lands from among cards exiled with ~." and "You may cast spells from among cards exiled with ~." (Hedonist's Trove, CR 305.1, 601.2a): the permission is for the lands
+       * or for the spells among the cards, the engine's `what`; the statement has no condition. `onceEachTurn`: "You can't cast more than one spell this way each turn." follows (spells only).
+       */
+      readonly what?: 'lands' | 'spells';
+      readonly onceEachTurn?: true;
     }
   /**
    * "During each player's turn, that player may play a land or cast a spell from among cards exiled with ~, and they may spend mana as though it were mana of any color to cast that spell.
@@ -4001,6 +4066,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'enteredThisTurn',
   'diedThisTurn',
   'cardsDrawnThisTurn',
+  'greatestCardsDrawnByAnOpponent',
   'cardsDiscardedThisTurn',
   'creaturesAttackedThisTurn',
   'creaturesDealtCombatDamageThisTurn',

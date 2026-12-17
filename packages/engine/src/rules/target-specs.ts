@@ -10,6 +10,7 @@ import type { GameObject, GameState } from '../state/types';
 import { auraTargetSpec, BESTOW_TARGET_SPEC } from './attach';
 import { AWAKEN_TARGET_SPEC } from './awaken';
 import { castInOwnMainPhase } from './cast-phase';
+import { isFaceDown } from './face-down';
 import { printedFaceOf } from './layouts';
 import { chosenModeSpecs, modalOfAbility, modalOfSpellText } from './modes';
 import { MUTATE_TARGET_SPEC } from './mutate-target';
@@ -63,8 +64,9 @@ export function targetSpecsOf(
     // Issue 244, CR 601.2c: a slot of the text that applies only to a spell cast during its controller's main phase.
     .filter((spec) => spec.ifCastInOwnMain !== true || castInOwnMainPhase(state, obj));
   // Only a card that is not on the battlefield is being cast (an Aura permanent has no spell text).
+  // CR 708.4, 702.37c: a card cast face down is a creature spell with no abilities: an Aura cast so has no enchant ability and no target (Gift of Doom).
   const aura =
-    obj.zone === 'battlefield'
+    obj.zone === 'battlefield' || isFaceDown(obj)
       ? null
       : bestowed && obj.stack?.ability == null
         ? BESTOW_TARGET_SPEC

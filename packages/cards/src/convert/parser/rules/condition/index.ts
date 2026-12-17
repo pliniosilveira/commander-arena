@@ -53,6 +53,7 @@ import { DANITHA_G3_CONDITION_RULES } from './danitha-g3';
 import { DEATH_TOLL_B_CONDITION_RULES } from './death-toll-b';
 import { DEATH_TOLL_D_CONDITION_RULES } from './death-toll-d';
 import { DEFENDING_PLAYER_MORE_CONDITION_RULES } from './defending-player-more';
+import { DESTROYED_BY_OPPONENT_CONDITION_RULES } from './destroyed-by-opponent';
 import { DEVOTION_CONDITION_RULES } from './devotion';
 import { DIFFERENT_NAMES_CONDITION_RULES } from './different-names';
 import { DIFFERENT_POWERS_CONDITION_RULES } from './different-powers';
@@ -102,6 +103,7 @@ import { LIMIT_BREAK_G4_CONDITION_RULES } from './limit-break-g4';
 import { LOREHOLD_G1_CONDITION_RULES } from './lorehold-g1';
 import { LOREHOLD_G3_CONDITION_RULES } from './lorehold-g3';
 import { CONDITION_MADNESS_COST_PAID } from './madness-cost-paid';
+import { CONDITION_UNLESS_MANA_COLOR_SPENT } from './mana-color-spent';
 import { MANA_VALUE_AT_LEAST_CONDITION_RULES } from './mana-value-at-least';
 import { MARDU_SURGE_CONDITION_RULES } from './mardu-surge';
 import { MELD_CONDITION_RULES } from './meld';
@@ -109,6 +111,7 @@ import { MIND_FLAYARRRS_G8_CONDITION_RULES } from './mind-flayarrrs-g8';
 import { MONARCH_CONDITION_RULES } from './monarch';
 import { NIV_CONDITION_RULES } from './niv';
 import { NO_COUNTERS_CONDITION_RULES } from './no-counters';
+import { NO_COUNTERS_REMOVED_CONDITION_RULES } from './no-counters-removed-this-way';
 import { NOT_CAST_CONDITION_RULES } from './not-cast';
 import { OBJECT_TEST_CONDITION_RULES } from './object-tests';
 import { OPPONENT_ENTERED_CONDITION_RULES } from './opponent-entered';
@@ -817,6 +820,8 @@ export const CONDITION_RULES = [
   ...SPELLS_CAST_CONDITION_RULES,
   // Evendo Brushrazer: "you've sacrificed a nontoken permanent this turn".
   ...SACRIFICED_THIS_TURN_CONDITION_RULES,
+  // Cobra Trap: "a noncreature permanent under your control was destroyed this turn by a spell or ability an opponent controlled".
+  ...DESTROYED_BY_OPPONENT_CONDITION_RULES,
   // Issue 25 (D-331): "there are no cards in your library", "your library has no cards in it".
   ...LIBRARY_CONDITION_RULES,
   // Stage P52 (D-210): "the player doesn't", "a creature card was discarded this way".
@@ -868,6 +873,8 @@ export const CONDITION_RULES = [
   ...FEDERATION_D_CONDITION_RULES,
   ...RETURNED_THIS_WAY_CONDITION_RULES,
   ...DREW_THIS_WAY_CONDITION_RULES,
+  // Bounty of the Luxa: "no counters were removed this way" after a removal of counters.
+  ...NO_COUNTERS_REMOVED_CONDITION_RULES,
   // Limit Break deck, group 4: "~'s power is 7 or greater".
   ...LIMIT_BREAK_G4_CONDITION_RULES,
   // Issue 41 (the Gisa deck, D-475): "a player was dealt combat damage by a Zombie this turn".
@@ -934,6 +941,8 @@ export const CONDITION_RULES = [
   CONDITION_UNLESS_PAYS_X_POWER,
   CONDITION_UNLESS_PAYS,
   CONDITION_UNLESS_ESCAPED,
+  // Patagia Viper (CR 601.2h, 400.7d): "unless {U} was spent to cast it".
+  CONDITION_UNLESS_MANA_COLOR_SPENT,
   CONDITION_IF_YOU_DO,
   CONDITION_IF_YOU_PAID_ENERGY,
   CONDITION_IF_YOU_CAST_THIS_WAY,

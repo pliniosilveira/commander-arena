@@ -190,7 +190,7 @@ describe('validation and what the other player sees', () => {
     expect(isFeatureSupported('castAlternative:morph')).toBe(true);
   });
 
-  test('morph on a card that is neither a creature nor a land is refused', () => {
+  test('morph on an instant or a sorcery is refused', () => {
     const base = syntheticCard('SYNTHETIC Foretell Insight');
     const bad = {
       ...base,
@@ -200,7 +200,7 @@ describe('validation and what the other player sees', () => {
       })),
     };
     expect(JSON.stringify(validateCard(bad as typeof base))).toContain(
-      'morph is on a creature or land',
+      'morph is on a permanent card',
     );
   });
 

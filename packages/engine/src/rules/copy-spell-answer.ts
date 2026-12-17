@@ -12,7 +12,7 @@ import { becameTargetEvents } from './becomes-target';
 import { controllerOf } from './control';
 import { sameTarget } from './select';
 import { continueResolution, type ResolveOutcome } from './stack';
-import { targetAnswerError } from './target-choice';
+import { targetAnswerError } from './target-answer';
 
 /**
  * CR 707.10, 115.7f (D-149): the copy of a spell that divides something keeps the original division. In a slot that `keepsDivision`, a target that
@@ -104,7 +104,13 @@ function answerNewTargets(
   for (const [i, to] of added.entries()) {
     const from = dropped[i];
     if (from !== undefined) {
-      events.push({ kind: 'targetChanged', seat: res.controller, object: subject.id, from, to });
+      events.push({
+        kind: 'targetChanged',
+        seat: head.seat ?? res.controller,
+        object: subject.id,
+        from,
+        to,
+      });
       // CR 115.7d, 115.7b: only a target that changed becomes a target, an object or a player; the targets left as they were are not chosen again.
       const by = controllerOf(state, subject);
       if (to.kind === 'object') {

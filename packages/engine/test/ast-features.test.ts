@@ -164,6 +164,8 @@ describe('the dimensions', () => {
       // D-331: "as long as there are no cards in your library".
       'cardsInLibrary',
       'sacrificedThisTurn',
+      // CR 701.8a (Cobra Trap).
+      'destroyedThisTurn',
       // Lorehold group 3: "if a player has one or fewer cards in hand".
       'aPlayerCardsInHand',
       'escaped',
@@ -238,6 +240,8 @@ describe('the dimensions', () => {
       'castAnotherSameNameThisGame',
       // Issue 100: "When this creature enters, if you cast it".
       'wasCast',
+      // Patagia Viper (CR 601.2h, 400.7d): "unless {U} was spent to cast it".
+      'manaColorSpent',
       // D-207: "if it targets a tapped creature".
       'spellTargets',
       'attackersAttackedYou',
@@ -272,6 +276,7 @@ describe('the dimensions', () => {
       'castFromGraveyardThisTurn',
       // D-318: "Activate only if you've cast three or more spells this turn".
       'spellsCastThisTurn',
+      'cardsCycledThisTurn',
       // Issue 345: "if no spells were cast last turn".
       'spellsCastLastTurn',
       // Issue 279: "if you attacked with three or more creatures this turn".
@@ -374,6 +379,7 @@ describe('the dimensions', () => {
       'costPerExtraTarget',
       // D-425: "Equip abilities you activate that target enchanted creature cost {3} less to activate".
       'abilityCostReduction',
+      'cyclingCostReplacement',
       'abilityCostIncrease',
       'setTypes',
       'castFromGraveyard',
@@ -392,6 +398,8 @@ describe('the dimensions', () => {
       'grantKeywordsOfCards',
       // Manascape Refractor: "You may spend mana as though it were mana of any color to pay the activation costs of ~'s abilities."
       'abilitiesPayAsAnyColor',
+      // K'rrik, Son of Yawgmoth: "For each {B} in a cost, you may pay 2 life rather than pay that mana."
+      'payLifeForColoredMana',
       'castAsThoughFlash',
       'beginGameOnBattlefield',
       // Death Toll deck, group C: "As long as ~ isn't on the battlefield, it's a 1/1 Insect creature in addition to its other types."

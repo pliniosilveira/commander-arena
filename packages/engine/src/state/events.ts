@@ -10,8 +10,28 @@ import type { CardId, ObjectId, SeatId } from '../ids';
 import type { ManaColor } from '../mana/types';
 import type { ChosenTarget } from './chosen';
 import type { AttackTarget } from './combat-types';
-import type { VoteCast } from './decisions';
-import type { StepId } from './types';
+
+/** One vote (CR 701.38a, D-194): the player who voted and the option they chose. */
+export interface VoteCast {
+  readonly seat: SeatId;
+  readonly option: string;
+}
+
+/** The steps of a turn (CR 500.1). Defined here, with the events that name them, and re-exported by `./types`. */
+export type StepId =
+  | 'untap'
+  | 'upkeep'
+  | 'draw'
+  | 'precombatMain'
+  | 'beginningOfCombat'
+  | 'declareAttackers'
+  | 'declareBlockers'
+  | 'firstStrikeDamage'
+  | 'combatDamage'
+  | 'endOfCombat'
+  | 'postcombatMain'
+  | 'end'
+  | 'cleanup';
 
 export type GameEvent =
   | { readonly kind: 'gameStarted'; readonly startingSeat: SeatId; readonly seed: number }
@@ -26,6 +46,8 @@ export type GameEvent =
     }
   /** An effect gave `seat` an extra turn after the current one (CR 500.7). */
   | { readonly kind: 'extraTurnAdded'; readonly seat: SeatId }
+  /** An effect reversed the game's turn order (Aeon Engine); `reversed` is whether it is the reverse of the default order afterwards (a second reversal gives the default back). */
+  | { readonly kind: 'turnOrderReversed'; readonly reversed: boolean }
   /** An extra turn of `seat` that would have begun was skipped instead (CR 614.10, 500.7). */
   | { readonly kind: 'turnSkipped'; readonly seat: SeatId }
   | { readonly kind: 'stepBegan'; readonly step: StepId; readonly seat: SeatId }
@@ -403,6 +425,16 @@ export type GameEvent =
       readonly from: SeatId;
       readonly to: SeatId;
     }
+  /**
+   * A spell on the stack changed controller (CR 112.2, 701.12b, Sudden Substitution): `from` controlled it, `to` does now. Not `controlChanged`: that one is about a permanent (its
+   * triggers and the combat it leaves). Also emitted when the effect ends as a player leaves the game (CR 800.4a) and the spell goes back to who had it before.
+   */
+  | {
+      readonly kind: 'spellControlChanged';
+      readonly object: ObjectId;
+      readonly from: SeatId;
+      readonly to: SeatId;
+    }
   | { readonly kind: 'untapped'; readonly object: ObjectId }
   | { readonly kind: 'priorityPassed'; readonly seat: SeatId }
   | {
@@ -414,6 +446,16 @@ export type GameEvent =
       readonly kind: 'blockersDeclared';
       readonly seat: SeatId;
       readonly blocks: readonly { readonly blocker: ObjectId; readonly attacker: ObjectId }[];
+    }
+  /**
+   * Creatures were put onto the battlefield blocking (CR 506.3e, 509.3a-d: Brimaz, King of Oreskos; Mirror Match): each `blocker` now blocks its `attacker`, without having been declared
+   * as a blocker, so no "whenever this blocks" trigger sees it, while "becomes blocked by a creature" does (CR 509.3d). `newlyBlocked` are the attackers that were unblocked creatures
+   * until now and became blocked (CR 509.1h): "becomes blocked" triggers for them (CR 509.3c).
+   */
+  | {
+      readonly kind: 'enteredBlocking';
+      readonly blocks: readonly { readonly blocker: ObjectId; readonly attacker: ObjectId }[];
+      readonly newlyBlocked: readonly ObjectId[];
     }
   | { readonly kind: 'removedFromCombat'; readonly object: ObjectId }
   /**
@@ -634,6 +676,8 @@ export type GameEvent =
       readonly seat: SeatId;
       readonly object: ObjectId;
       readonly name: string;
+      /** The first token this player created this turn (`TurnLog.tokensCreatedBy` did not hold the seat yet): "for the first time each turn". */
+      readonly firstOfTurn?: true;
     }
   /** CR 114.1 (D-201): `seat` got an emblem, `object`, in the command zone. */
   | { readonly kind: 'emblemCreated'; readonly seat: SeatId; readonly object: ObjectId }
@@ -813,6 +857,8 @@ export type GameEvent =
       readonly seat: SeatId;
       /** Make an Example (CR 700.3): the piles are of the creatures `seat` controls, on the battlefield, not revealed cards of a library. */
       readonly creatures?: true;
+      /** Boneyard Parley (CR 700.3c): the piles are of cards exiled by the effect, still in exile, not revealed cards of a library. */
+      readonly exiled?: true;
       readonly first: readonly string[];
       readonly second: readonly string[];
     }
@@ -899,6 +945,7 @@ export type GameEvent =
         | 'protectionColor'
         | 'protectionCardType'
         | 'resolvingColor'
+        | 'resolvingCardType'
         | 'resolvingCounterKind'
         | 'clashOpponent'
         | 'returnUnlessDraw'
@@ -914,9 +961,15 @@ export type GameEvent =
     }
   /**
    * A permanent entered as a copy of another (CR 707.9, D-151): "As this artifact enters, you may have it become a copy of any creature on the
-   * battlefield". `object` is the new permanent and `copied` the permanent it copies.
+   * battlefield". `object` is the new permanent and `copied` the permanent it copies. `asTurnedUp` (Vesuvan Shapeshifter, CR 708.11: "As ~ enters or is turned face up"): the
+   * permanent did not enter, it became the copy as it was turned face up. Absent when it entered.
    */
-  | { readonly kind: 'enteredAsCopy'; readonly object: ObjectId; readonly copied: ObjectId }
+  | {
+      readonly kind: 'enteredAsCopy';
+      readonly object: ObjectId;
+      readonly copied: ObjectId;
+      readonly asTurnedUp?: true;
+    }
   /**
    * A card was discarded (CR 701.9a): `object` is the card as it was in the hand, `to` what it became in the graveyard (or in exile, for a card with
    * madness, CR 702.35a); null when it could not be found. "Whenever you discard a card" triggers from this (D-206).

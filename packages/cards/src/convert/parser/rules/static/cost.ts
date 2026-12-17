@@ -598,6 +598,7 @@ const CAST_HEAD: Parser<{
   readonly notOwned?: true;
   readonly anyCaster?: true;
   readonly targetsHost?: true;
+  readonly targetsSelf?: true;
   readonly aimed?: IrFilter;
 }> = choice(
   map(sequence(CHOSEN_SUFFIX, literal(' you cast cost ')), ([chosen]) => ({
@@ -615,6 +616,12 @@ const CAST_HEAD: Parser<{
     chosen: undefined,
     compared: undefined,
     targetsHost: true as const,
+  })),
+  // Elderwood Scion (CR 601.2c, 601.2f, 113.6, 604.2): "Spells you cast that target ~ cost {2} less to cast": the permanent with the ability is what the spell targets, chosen before the cost.
+  map(literal(' you cast that target ~ cost '), () => ({
+    chosen: undefined,
+    compared: undefined,
+    targetsSelf: true as const,
   })),
   // D-645 (Killian, Ink Duelist, CR 601.2c, 601.2f, 115.1): "Spells you cast that target a creature cost {2} less to cast": the spell has a target of that kind, chosen before the cost is
   // determined (the engine assumes the most favourable target while it asks whether the spell may be cast at all, D-424).
@@ -734,6 +741,8 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
     // D-645 (Killian, Ink Duelist): the spells that target a creature.
     'Spells you cast that target a creature cost {2} less to cast.',
     'Aura spells you cast that target a creature you control cost {1} less to cast.',
+    // Elderwood Scion (CR 601.2f, 113.6): the spells that target the permanent with the ability.
+    'Spells you cast that target ~ cost {2} less to cast.',
     // Morophon, the Boundless (issue 115, CR 118.7): one mana of each color, colored mana only.
     'Spells of the chosen type you cast cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay.',
     'Creature spells you cast cost {G} less to cast. This effect reduces only the amount of colored mana you pay.',
@@ -787,6 +796,10 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
     'Spells you cast from your graveyard cost {W} less to cast.',
     'Spells your opponents cast from your graveyard cost {2} less to cast.',
     'Spells you cast from your hand cost {2} less to cast.',
+    'Spells you cast that target ~ cost {2} less to cast',
+    'Spells your opponents cast that target ~ cost {2} less to cast.',
+    'Spells that target ~ cost {2} less to cast.',
+    'Spells you cast that target ~ cost {2} less to activate.',
     'Aura spells you cast that target enchanted creature cost {3} less to cast',
     'Aura spells you cast that target equipped creature cost {3} less to cast.',
     'Aura spells you cast that target enchanted creature cost {3} less to activate.',
@@ -829,6 +842,7 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
           notOwned,
           anyCaster,
           targetsHost,
+          targetsSelf,
           aimed,
         },
       ],
@@ -848,6 +862,7 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
           ...(graveyardOrExile === true ? { castFromOwnGraveyardOrExile: true as const } : {}),
           ...(notOwned === true ? { notOwnedByYou: true as const } : {}),
           ...(targetsHost === true ? { targetsHost: true as const } : {}),
+          ...(targetsSelf === true ? { castTargetsSelf: true as const } : {}),
           // D-645: what the spell targets, read from the spell as it is cast (the filter of a cost reduction names no zone).
           ...(aimed === undefined ? {} : { castTargets: aimed }),
         },
@@ -1484,7 +1499,7 @@ export const STATIC_FIRST_X_SPELL_COST_REDUCTION = defineRule<IrStatic>({
 /**
  * `static.first-typed-spell-cost-reduction`: "The first artifact spell you cast each turn costs {1} less to cast." (Artifact Class; CR 118.7a, 601.2f, 601.2i, 604.2: a static ability
  * of a permanent that reduces the generic mana of the first spell of a card type its controller casts each turn, read as the cost is determined). The engine's `costReduction` of the
- * spells of the type with `firstOfTypeThisTurn`. Not read: "first" without a card type (a spell with nothing before it), two types, another caster, "each turn" missing, "more", a
+ * spells of the type with `firstOfTypeThisTurn`; "face-down creature" (Kadena, Slinking Sorcerer, CR 708.4) adds `facing: 'down'`, and only earlier face-down spells count. Not read: "first" without a card type (a spell with nothing before it), two types, another caster, "each turn" missing, "more", a
  * colored reduction.
  */
 export const STATIC_FIRST_TYPED_SPELL_COST_REDUCTION = defineRule<IrStatic>({
@@ -1501,8 +1516,12 @@ export const STATIC_FIRST_TYPED_SPELL_COST_REDUCTION = defineRule<IrStatic>({
     'The first artifact spell you cast each turn costs {1} less to cast.',
     'The first creature spell you cast each turn costs {2} less to cast.',
     'The first instant spell you cast each turn costs {1} less to cast for each +1/+1 counter on ~.',
+    'The first face-down creature spell you cast each turn costs {3} less to cast.',
   ],
   rejects: [
+    'The first face-down artifact spell you cast each turn costs {3} less to cast.',
+    'The first face-up creature spell you cast each turn costs {3} less to cast.',
+    'The first face-down creature spell you cast costs {3} less to cast.',
     'The first artifact spell you cast each turn costs {1} less to cast',
     'The first spell you cast each turn costs {1} less to cast.',
     'The first artifact spell your opponents cast each turn costs {1} less to cast.',
@@ -1516,13 +1535,14 @@ export const STATIC_FIRST_TYPED_SPELL_COST_REDUCTION = defineRule<IrStatic>({
   parse: (ctx, pos) => {
     const id = 'static.first-typed-spell-cost-reduction';
     const head = pattern(
-      /[Tt]he first (artifact|creature|enchantment|instant|sorcery|planeswalker|battle) spell you cast each turn costs /u,
+      /[Tt]he first (?:(face-down) (creature)|(artifact|creature|enchantment|instant|sorcery|planeswalker|battle)) spell you cast each turn costs /u,
     )(ctx, pos);
     if (!head.ok) return head;
     const r = sequence(reduction(), PERIOD)(ctx, head.pos);
     if (!r.ok) return r;
     const [amount] = r.value;
-    const type = head.value[1] ?? '';
+    const faceDown = head.value[1] !== undefined;
+    const type = head.value[2] ?? head.value[3] ?? '';
     const subject: IrNoun = {
       kind: 'noun',
       det: 'each',
@@ -1530,6 +1550,7 @@ export const STATIC_FIRST_TYPED_SPELL_COST_REDUCTION = defineRule<IrStatic>({
         controller: 'you',
         types: [type],
         firstOfTypeThisTurn: true,
+        ...(faceDown ? { facing: 'down' as const } : {}),
         raw: ctx.text.slice(pos, head.pos - ' costs '.length),
       },
       upTo: false,

@@ -16,6 +16,7 @@ import type {
 import { attachmentContext, chooseAuraHost, chooseEquipTarget } from './casual-attachments';
 import { isBiteSpell, strongestOwnCreature } from './casual-bite';
 import { chooseSpellToCopy } from './casual-copies';
+import { chooseFight } from './casual-fight';
 import { chooseCreatureToHelp, helpfulSpellBeingCast } from './casual-helpful';
 import { hasMadness } from './casual-later';
 import { helpedPlayer } from './casual-player-help';
@@ -226,6 +227,9 @@ function chooseTargetsOf(view: GameView, d: TargetsDecision): Action {
   if (helpfulSpellBeingCast(view, d) !== undefined) {
     return { kind: 'chooseTargets', targets: chooseCreatureToHelp(view, d) };
   }
+  // Issue 1068: a fight or a bite names the pair that gains the most, not the opponent's strongest creature.
+  const fight = chooseFight(view, d);
+  if (fight !== null) return { kind: 'chooseTargets', targets: fight };
   const targets: ChosenTarget[] = [];
   const bite = isBiteSpell(view, d);
   for (const spec of d.specs) {

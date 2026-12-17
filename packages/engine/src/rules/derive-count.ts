@@ -591,6 +591,12 @@ export function staticAmountOf(
   // CR 121.1, 613.4c (issue 128, Knowledge Is Power): the cards the controller has drawn so far this turn.
   if (amount.kind === 'cardsDrawnThisTurn')
     return getSeat(state, controllerOf(state, source)).cardsDrawnThisTurn;
+  // CR 119.3, 613.4c (Greven, Predator Captain): the life the controller has lost so far this turn, as the characteristics are worked out.
+  if (amount.kind === 'controllerLifeLostThisTurn')
+    return getSeat(state, controllerOf(state, source)).lifeLostThisTurn;
+  // CR 402.1, 613.4c (Righteous Authority): the cards in the hand of the controller of the permanent each effect affects, one value for each member of a group.
+  if (amount.kind === 'affectedControllerHandSize')
+    return getSeat(state, controllerOf(state, recipient)).hand.length * (amount.factor ?? 1);
   // CR 106.4 (issue 81, Omnath): the mana in the pool of the controller.
   if (amount.kind === 'unspentMana')
     return getSeat(state, controllerOf(state, source)).manaPool.length;

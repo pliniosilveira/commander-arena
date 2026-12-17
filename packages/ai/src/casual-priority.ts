@@ -46,9 +46,12 @@ import {
   flashbackWorthPaying,
   ownGraveyardCreatures,
 } from './casual-costs';
+import { exchangesSpell, exchangeWorthCasting } from './casual-exchange';
 import { chooseTurnFaceUp } from './casual-face-down';
+import { fightWorthCasting } from './casual-fight';
 import { isHelpfulSpell } from './casual-helpful';
 import { chooseSpecialAction } from './casual-later';
+import { lifeForManaWorthIt } from './casual-life-for-mana';
 import { hasWorthwhileMode, isModalText } from './casual-modes';
 import { PAY_LIFE_ABOVE } from './casual-permanents';
 import { grantsLandDrops } from './casual-play-rules';
@@ -130,7 +133,8 @@ function sweeperWorthCasting(view: GameView, lost: (o: ObjectView) => boolean): 
  *   opponent's, so it cannot be aimed at our own spell;
  * - text naming a target creature (removal, bounce): only when the opponent controls a creature;
  *   other permanent types: when the opponent controls any permanent;
- * - a pump or keyword gain on a target creature (`casual-helpful.ts`): only when we control one.
+ * - a pump or keyword gain on a target creature (`casual-helpful.ts`): only when we control one;
+ * - a fight or a bite (`casual-fight.ts`): only when some pair of creatures gains us something.
  * Spells without such a target (burn that may go face, draw, life gain, discard) are cast freely.
  * A board wipe is cast only when the opponents lose more creatures than we do, and creatures worth more (`sweeperWorthCasting`).
  * A damage prevention spell (a Fog) is cast only to survive combat damage (`casual-prevention.ts`).
@@ -164,6 +168,8 @@ export function worthCasting(view: GameView, spell: ObjectView): boolean {
   }
   // D-129: a spell that copies a spell helps only when the spell on top is one of ours.
   if (copiesTargetSpell(spell.oracleText)) return copyWorthCasting(view);
+  // CR 701.12a-b (Sudden Substitution): "exchange control of target noncreature spell and target creature" gives a creature for the opponent's spell on top: not a counterspell.
+  if (exchangesSpell(spell.oracleText)) return exchangeWorthCasting(view);
   if (TARGETS_SPELL.test(withoutReminder(spell.oracleText))) {
     const top = view.stack[view.stack.length - 1];
     return top !== undefined && top.controller !== view.viewer;
@@ -176,6 +182,9 @@ export function worthCasting(view: GameView, spell: ObjectView): boolean {
   if (isHelpfulSpell(spell) && TARGETS_PERMANENT.test(spell.oracleText)) {
     return view.battlefield.some((o) => o.controller === view.viewer);
   }
+  // Issue 1068: a fight or a bite waits for a pair that gains something.
+  const fight = fightWorthCasting(view, spell);
+  if (fight !== null) return fight;
   if (TARGETS_CREATURE.test(spell.oracleText)) return opposingCreatures(view).length > 0;
   if (TARGETS_PERMANENT.test(spell.oracleText)) {
     return view.battlefield.some((o) => o.controller !== view.viewer);
@@ -186,7 +195,11 @@ export function worthCasting(view: GameView, spell: ObjectView): boolean {
 /** `worthCasting`, and at most one prevention spell per turn (a second adds nothing). */
 function allowed(view: GameView, spell: ObjectView, activations: ReadonlySet<string>): boolean {
   if (isPreventionSpell(spell) && activations.has(preventionKey(view))) return false;
-  return additionalCostsWorthPaying(view, spell) && worthCasting(view, spell);
+  return (
+    additionalCostsWorthPaying(view, spell) &&
+    worthCasting(view, spell) &&
+    lifeForManaWorthIt(view, spell)
+  );
 }
 
 /** One way to play a card: the card as the face an option names, and the option's `face`. */

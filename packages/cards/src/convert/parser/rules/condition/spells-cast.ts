@@ -510,8 +510,61 @@ export const CONDITION_CAST_ANOTHER_SAME_NAME = defineRule<IrCondition>({
   },
 });
 
+/**
+ * `condition.cycled-this-turn`: "you cycled two or more cards this turn" (Spellpyre Phoenix; CR 702.29a, 702.29c, 603.4: the cards the controller cycled so far this turn, typecycling
+ * included). The engine's `cardsCycledThisTurn`, read as the ability triggers and as it resolves. Not read: "or fewer", another player, one card, zero, a variable count, a kind of card,
+ * "discarded", "this game", a period.
+ */
+export const CONDITION_CYCLED_THIS_TURN = defineRule<IrCondition>({
+  id: 'condition.cycled-this-turn',
+  family: 'condition',
+  leading: ['you'],
+  cites: [
+    'CR 702.29a (Cycling)',
+    'CR 702.29c (Cycling)',
+    'CR 603.4 (Handling Triggered Abilities)',
+  ],
+  examples: [
+    'you cycled two or more cards this turn',
+    'you cycled three or more cards this turn',
+    'you cycled 2 or more cards this turn',
+  ],
+  rejects: [
+    'you cycled two or more cards this turn.',
+    'you cycled two or more cards',
+    'you cycled two or more cards this game',
+    'you cycled one or more cards this turn',
+    'you cycled 0 or more cards this turn',
+    'you cycled two or fewer cards this turn',
+    'you cycled X or more cards this turn',
+    'you cycled two cards this turn',
+    'you cycled two or more creature cards this turn',
+    'you discarded two or more cards this turn',
+    'an opponent cycled two or more cards this turn',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      literal('you cycled '),
+      spanned(satisfy(quantity, (n) => n >= 2)),
+      pattern(new RegExp(` or more cards this turn${BOUNDARY}`, 'iu')),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'condition',
+        test: { kind: 'cardsCycledThisTurn', atLeast: r.value[1].value },
+        span: { start: pos, end: r.pos },
+        rule: 'condition.cycled-this-turn',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const SPELLS_CAST_CONDITION_RULES = [
   CONDITION_SPELLS_CAST_THIS_TURN,
+  CONDITION_CYCLED_THIS_TURN,
   CONDITION_SPELLS_CAST_LAST_TURN,
   CONDITION_OPPONENT_CAST_SPELL_THIS_TURN,
   CONDITION_NO_SPELL_CAST_THIS_TURN,

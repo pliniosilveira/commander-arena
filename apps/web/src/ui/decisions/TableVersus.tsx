@@ -1,19 +1,23 @@
+import type { GameView } from '@commander-arena/engine';
 import { OPPONENT_ORDINALS } from '../screens/menu-model';
 import { useApp } from '../store-context';
 import { useDeckChoices } from '../use-deck-choices';
 import { Dialog } from './Dialog';
+import { turnPlace } from './turn-order';
 import { Side } from './Versus';
 
 /**
  * The screen before a game with several opponents: your deck, then each opponent's deck, face to
- * face. Start game goes on to the opening hand, Cancel goes back to the menu.
+ * face, each marked with its place in the turn order. Start game goes on to the opening hand, Cancel goes back to the menu.
  */
-export function TableVersus({ onStart }: { onStart: () => void }) {
+export function TableVersus({ view, onStart }: { view: GameView; onStart: () => void }) {
   const table = useApp((s) => s.table);
   const backToMenu = useApp((s) => s.backToMenu);
   const { choices } = useDeckChoices();
   if (table === null) return null;
   const count = table.opponentDecks.length;
+  // The game is made before this screen: the starting player is already the active seat, and the seats play in order from there.
+  const placeOf = (seat: number) => turnPlace(seat, view.activeSeat, view.seats.length);
   return (
     <Dialog label="Versus" className="dec-intro dec-intro-table" popup>
       <div className="dec-versus-wrap">
@@ -21,6 +25,7 @@ export function TableVersus({ onStart }: { onStart: () => void }) {
           <Side
             who="you"
             seat={0}
+            place={placeOf(0)}
             label="You"
             deck={choices.find((d) => d.id === table.humanDeck)}
             fallbackCommander=""
@@ -35,6 +40,7 @@ export function TableVersus({ onStart }: { onStart: () => void }) {
               <Side
                 who={`opponent-${index + 1}`}
                 seat={index + 1}
+                place={placeOf(index + 1)}
                 label={`${count === 1 ? '' : `${capitalize(OPPONENT_ORDINALS[index] ?? '')} `}Opponent`}
                 deck={choices.find((d) => d.id === id)}
                 fallbackCommander=""

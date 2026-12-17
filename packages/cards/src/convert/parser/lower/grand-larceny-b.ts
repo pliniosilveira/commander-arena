@@ -155,6 +155,38 @@ const REVEAL_UP_TO_FROM_HAND: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Reveal X black cards in your hand", "reveal any number of nonland cards from your hand" and "reveal a red card in your hand" (Nightshade Assassin; CR 701.20a, 107.3, 608.2d): the
+ * engine's `handCards` of the controller with `reveal` and the filter of the cards of the hand, `anyNumber` for X and "any number of" (none to all of them) or `upTo` of one for "a". The
+ * cards named are what `moved` names afterwards, and naming none is not doing it ("If you do").
+ */
+const REVEAL_ANY_FROM_HAND: Lowering<IrClause, Effects> = {
+  head: 'revealAnyFromHand',
+  id: 'lower.reveal-any-from-hand',
+  needs: ['effect:handCards', 'ability:handCardsAnyNumber'],
+  lower(clause) {
+    const objects = arg(clause, 'objects');
+    if (objects?.kind !== 'noun') return failure(clause);
+    const filter = lowerFilter(objects);
+    if (!filter.ok) return filter;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'handCards',
+          player: { kind: 'you' },
+          filter: { ...filter.value, zone: 'hand' as const },
+          reveal: true,
+          ...(objects.anyNumber === true
+            ? { anyNumber: true as const }
+            : { count: 1, upTo: true as const }),
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 /** "Look at those cards" (Extract Brain; CR 402.3): no instruction of its own, only after the player chose the cards; the cast after it shows the controller the cards. */
 const LOOK_AT_THOSE_CARDS: Lowering<IrClause, Effects> = {
   head: 'lookAtThoseCards',
@@ -172,5 +204,6 @@ export const GRAND_LARCENY_B_LOWERINGS: readonly Lowering<IrClause, Effects>[] =
   PUT_LAND_FROM_THEIR_GRAVEYARD,
   HAND_CARDS,
   REVEAL_UP_TO_FROM_HAND,
+  REVEAL_ANY_FROM_HAND,
   LOOK_AT_THOSE_CARDS,
 ];

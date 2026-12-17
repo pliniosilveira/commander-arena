@@ -51,6 +51,7 @@ import type {
   GameObject,
   GameState,
   LastKnownInfo,
+  StackData,
   TokenData,
 } from '../state/types';
 import { amountOf, historyCount } from './amounts';
@@ -60,7 +61,9 @@ import { optionsFor } from './chosen';
 import { controllerOf } from './control';
 import { copiableValues, valuesToCopy } from './copiable';
 import { copyAuraHosts } from './copy-aura';
-import { entryCounters } from './counter-bonus';
+import { counterBonuses, entryCounters } from './counter-bonus';
+import { counterBlockers } from './counter-prevention';
+import { putCountersOn } from './counter-put';
 import { applyCreatureGains } from './creature-gains';
 import { quietFlow } from './damage-order';
 import { entersTransformed } from './day-night';
@@ -119,12 +122,14 @@ import {
 } from './enters-remove-counters';
 import { canReveal, revealChoices, revealEvents, revealQuestion } from './enters-reveal';
 import { withoutRun } from './enters-run';
+import { entersTurnFaceDownOf, turnDownCandidates } from './enters-turn-face-down';
 import { noteExiledCard } from './exile-notes';
 import { faceDownEntry } from './face-down';
 import { applyGraveyardRider } from './graveyard-play';
 import {
   exilesItselfInsteadOfEntering,
   exilesItselfInsteadOfGraveyard,
+  exilesUncycledCyclingCard,
   opponentGraveyardReplacement,
 } from './graveyard-replacement';
 import { timesKickedOf } from './kicks';
@@ -141,8 +146,10 @@ import { recordSacrificed } from './sacrifice-log';
 import { cantBeSacrificed } from './sacrifice-prevention';
 import { countMatching } from './select';
 import { sourceInfo } from './source-info';
+import { controlEffectsFor } from './spell-control';
 import { createTokens } from './tokens';
 import { returnDelayedFor, turnExileReplacementFor } from './turn-exile-replacement';
+import { turnFaceDownAll } from './turn-face-down';
 import { xSymbolCount } from './x-value';
 
 export interface MoveRequest {
@@ -150,6 +157,15 @@ export interface MoveRequest {
   readonly to: Zone;
   /** Seat whose zone receives it. Defaults to the owner for seat zones. */
   readonly toSeat?: SeatId;
+  /** The discard that pays a cycling cost (CR 702.29c): the card is cycled, so "if it wasn't cycled, exile it instead" does not apply. */
+  readonly cycled?: true;
+  /**
+   * A permanent spell another player gained control of becomes a permanent (CR 110.2b, 608.3a, Sudden Substitution): the spell's `StackData.gainedControl`. The new permanent is
+   * controlled by the player who controls the spell (`toSeat`), but its controller by default is the player who put the spell on the stack, so its stored controller is that
+   * player's and the changes of control are layer 2 effects on it, made as it is (`rules/spell-control.ts`). Only for a move to the battlefield, and not for a permanent that enters
+   * under the control of a player another effect names (CR 110.2a, `entersChosen.controlOpponent`).
+   */
+  readonly controlFrom?: NonNullable<StackData['gainedControl']>;
   readonly position?: 'top' | 'bottom' | number;
   readonly tapped?: boolean;
   /** The owner's answer to CR 903.9b, once asked. Null or absent means "not asked yet". */
@@ -200,6 +216,11 @@ export interface MoveRequest {
   readonly entersDiscarded?: readonly ObjectId[];
   /** Set by `moveObject` itself: the exiled cards `entersExiled` became (new objects in exile), which the permanent that enters remembers as exiled with it (`GameObject.linkedExile`). */
   readonly exiledLinked?: readonly ObjectId[];
+  /**
+   * The permanents the entering permanent turns face down as it enters (Ixidron, `asEntersTurnFaceDown`, CR 614.12, 708.2a): found by `moveObject` before anything moves, from the
+   * battlefield without the permanents that enter with it, and turned down before the move. An empty list is done (or nothing to do).
+   */
+  readonly entersTurnedDown?: readonly ObjectId[];
   /** Set by `moveObject` itself: how many counters came off the permanents of `entersRemoved`, which the permanent's `countersRemovedAsEntered` counters read. */
   readonly countersRemoved?: number;
   /**
@@ -485,6 +506,17 @@ export function moveObject(state: GameState, request: MoveRequest): MoveResult {
     if (moved.kind !== 'done') return moved;
     return { ...moved, events: [...removed.events, ...moved.events] };
   }
+  // Ixidron (CR 614.12, 708.2a): "As this creature enters, turn all other nontoken creatures face down": they are face down before the permanent is on the battlefield.
+  if (
+    request.to === 'battlefield' &&
+    request.entersTurnedDown !== undefined &&
+    request.entersTurnedDown.length > 0
+  ) {
+    const turned = turnFaceDownAll(state, request.entersTurnedDown);
+    const moved = moveObject(turned.state, { ...request, entersTurnedDown: [] });
+    if (moved.kind !== 'done') return moved;
+    return { ...moved, events: [...turned.events, ...moved.events] };
+  }
   const chosen = request.entersDevour ?? [];
   if (request.to !== 'battlefield' || chosen.length === 0 || request.devoured !== undefined) {
     return moveOne(state, request);
@@ -655,6 +687,11 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   // CR 614.1a, 122.1 (issue 102, Dauthi Voidwalker): "If a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it."
   const voidCounter = to === 'graveyard' ? opponentGraveyardReplacement(state, old) : null;
   if (voidCounter !== null) {
+    to = 'exile';
+    toSeat = null;
+  }
+  // CR 614.1a, 702.29c (Abandoned Sarcophagus): a card with a cycling ability that would go to its owner's graveyard and was not cycled is exiled instead.
+  if (to === 'graveyard' && exilesUncycledCyclingCard(state, old, request.cycled === true)) {
     to = 'exile';
     toSeat = null;
   }
@@ -1030,6 +1067,16 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     }
   }
 
+  // Ixidron (CR 614.12, 708.2a): "As this creature enters, turn all other nontoken creatures face down": nothing is asked; the permanents on the battlefield now (without those that
+  // enter in the same event, which are not there yet) are the ones turned down.
+  const turnDownFilter = entersTurnFaceDownOf(faceAbilities);
+  if (turnDownFilter !== null && to === 'battlefield' && request.entersTurnedDown === undefined) {
+    return moveObject(state, {
+      ...request,
+      entersTurnedDown: turnDownCandidates(before, enterController, turnDownFilter, old.id),
+    });
+  }
+
   // Living Lore (CR 614.12, 607.2a): "As this creature enters, exile an instant or sorcery card from your graveyard": the controller chooses the card before the permanent is on the
   // battlefield. Nothing is asked when no card matches (nothing is exiled) or one does (it is the only choice).
   const exileFilter = entersExileOf(faceAbilities);
@@ -1179,7 +1226,9 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
             manaSpentOf(old, a.fromType, a.snow === true, a.colors === true)
           : a.kind === 'diedThisTurn'
             ? historyCount(nextBefore, a, enterController)
-            : a.kind === 'aggregate' || a.kind === 'greatestCountOfAnOpponent'
+            : a.kind === 'aggregate' ||
+                a.kind === 'greatestCountOfAnOpponent' ||
+                a.kind === 'greatestCardsDrawnByAnOpponent'
               ? // CR 614.12 (Towering Titan): the total of a stat over the permanents on the battlefield without this one, read as it enters.
                 amountOf(nextBefore, a, { controller: enterController, source: newId }, [])
               : countMatching(nextBefore, a.filter, { controller: enterController, source: newId }),
@@ -1372,6 +1421,11 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     : 0;
   const mainPart = leaving === undefined ? undefined : leaving[mainIndex];
   const movedCard = mainPart === undefined ? old.card : mainPart.card;
+  // CR 110.2b, 608.3a: the permanent a spell another player gained control of becomes is controlled by that player, and by default by the player who put the spell on the stack.
+  const controlFromSpell =
+    to === 'battlefield' && request.entersChosen?.controlOpponent === undefined
+      ? request.controlFrom
+      : undefined;
   const created: GameObject = {
     id: newId,
     card: becomesToken ? null : movedCard,
@@ -1379,7 +1433,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     zone: to,
     zoneOwner: toSeat,
     owner: old.owner,
-    controller,
+    controller: controlFromSpell === undefined ? controller : controlFromSpell.default,
     // Only a spell on the stack and a permanent have a face other than the front one.
     face: !becomesToken && (to === 'stack' || to === 'battlefield') ? faceIndex : 0,
     // CR 702.102a: a fused split spell exists only on the stack.
@@ -1416,6 +1470,12 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     ...(to === 'battlefield' && old.stack?.kind === 'spell' && (old.stack.x ?? 0) > 0
       ? { castX: old.stack.x ?? 0 }
       : {}),
+    // CR 400.7d, 601.2h (Patagia Viper): "unless {U} was spent to cast it": a permanent remembers the colors of the mana spent on the spell it came from.
+    ...(to === 'battlefield' &&
+    old.stack?.kind === 'spell' &&
+    (old.stack.manaSpent?.colors?.length ?? 0) > 0
+      ? { castManaColors: old.stack.manaSpent?.colors ?? [] }
+      : {}),
     // CR 601.2a, 603.4: "if you cast it": a permanent remembers that it was cast, and from where.
     ...(to === 'battlefield' && old.stack?.kind === 'spell' && old.stack.castFrom !== undefined
       ? { castFrom: old.stack.castFrom }
@@ -1448,7 +1508,11 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
       : {}),
     // CR 607.2a, 702.66a: the cards exiled to pay for Delve are exiled with the permanent the spell becomes ("exiled with this creature's delve ability").
     ...(to === 'battlefield' && (old.stack?.delveExiled?.length ?? 0) > 0
-      ? { delveExiled: [...(old.stack?.delveExiled ?? [])] }
+      ? {
+          delveExiled: [...(old.stack?.delveExiled ?? [])],
+          // The same cards are also what "exiled with this creature" names (Ethereal Forager), with those an escape cost exiled.
+          linkedExile: [...(old.stack?.escapeExiled ?? []), ...(old.stack?.delveExiled ?? [])],
+        }
       : {}),
     // CR 607.2a, 614.12 (Living Lore): the card exiled as the permanent entered is exiled with it.
     ...(to === 'battlefield' && (request.exiledLinked?.length ?? 0) > 0
@@ -1461,6 +1525,10 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     // CR 702.152a: the permanent whose spell was cast for a blitz cost a static ability gave it remembers that the cost is not on its face.
     ...(to === 'battlefield' && old.stack?.blitzGrant === true
       ? { blitzGranted: true as const }
+      : {}),
+    // CR 702.35a, 613.1f: the permanent whose spell was cast for a madness cost a permanent gave its card remembers that the cost is not on its face.
+    ...(to === 'battlefield' && old.stack?.madnessGrant === true
+      ? { madnessGranted: true as const }
       : {}),
     // CR 702.84a (D-124): a permanent returned by unearth remembers it.
     ...(to === 'battlefield' && request.alt !== undefined ? { alt: request.alt } : {}),
@@ -1501,6 +1569,12 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   };
   next = setObject(next, created);
   next = addToZone(next, to, toSeat, newId, position ?? 'top');
+  if (controlFromSpell !== undefined) {
+    next = {
+      ...next,
+      continuousEffects: [...next.continuousEffects, ...controlEffectsFor(controlFromSpell, newId)],
+    };
+  }
   // CR 712.21, 730.3 (D-277): a melded permanent that leaves the battlefield is one permanent that leaves and two cards that are put into the zone, a merged permanent one permanent
   // and one object for each of its components: the others become objects of their own, with their own new ids and timestamps, in the zone their owner's card goes to (the command
   // zone is the commander card's alone, CR 903.9c). The first object is made above, so what is shared (the replacement effects, the moment) is decided once for all (CR 712.21d, 730.3d).
@@ -1769,6 +1843,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   // CR 700.4 (D-179): a card put into a graveyard from the battlefield this turn ("that was put there from the battlefield this turn").
   if (old.zone === 'battlefield' && to === 'graveyard') {
     const last = next.lki[old.id];
+    const diedUnder = sourceInfo(next, old.id)?.controller ?? controllerOf(state, old);
     next = {
       ...next,
       turnLog: {
@@ -1776,12 +1851,14 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
         died: [
           ...next.turnLog.died,
           {
-            controller: sourceInfo(next, old.id)?.controller ?? controllerOf(state, old),
+            controller: diedUnder,
             types: last?.characteristics.types ?? derive(state, old).types,
             token: old.token !== null,
             // CR 700.9, 603.10a: modified as it left (`state` is still the battlefield with its counters and attachments).
             modified: isModified(state, old),
             subtypes: last?.characteristics.subtypes ?? derive(state, old).subtypes,
+            // CR 108.3, 400.3: the graveyard it went to is its owner's; kept only when that is not the player who controlled it.
+            ...(old.owner === diedUnder ? {} : { owner: old.owner }),
           },
         ],
       },
@@ -1804,10 +1881,17 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
       },
     };
   }
-  // The card exiled instead has the counter (CR 122.1).
-  if (voidCounter !== null && to === 'exile' && next.objects[newId] !== undefined) {
+  // The card exiled instead has the counter (CR 122.1): a void counter (Dauthi Voidwalker), or a blood counter when the creature's death was replaced by Rayami's ability. A token is
+  // no card (CR 111.1) and has none.
+  const exileCounter = voidCounter ?? dieInstead?.counter ?? null;
+  if (
+    exileCounter !== null &&
+    to === 'exile' &&
+    created.card !== null &&
+    next.objects[newId] !== undefined
+  ) {
     const exiled = getObject(next, newId);
-    next = patchObject(next, newId, { counters: { ...exiled.counters, [voidCounter]: 1 } });
+    next = patchObject(next, newId, { counters: { ...exiled.counters, [exileCounter]: 1 } });
   }
   // CR 202.3, 400.7 (Bell Borca, Spectral Sergeant): "Note the mana value of each card as it's put into exile."
   if (to === 'exile' && created.card !== null && next.objects[newId] !== undefined) {
@@ -1973,6 +2057,26 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     if (gained.kind === 'gained') {
       next = gained.state;
       events.push(...gained.events);
+    }
+  }
+  // CR 614.1a, 608.2h, 122.1 (Ravenous Slime): "instead exile it and put a number of +1/+1 counters equal to that creature's power on this creature": the power the exiled creature had as
+  // it last existed on the battlefield (`old` is read before it moves); the permanent with the replacement gets them if it is still on the battlefield.
+  if (dieInstead?.alsoPowerCounters !== undefined) {
+    const power = derive(state, old).power ?? 0;
+    const receiver = next.objects[dieInstead.source];
+    if (power > 0 && receiver?.zone === 'battlefield') {
+      const put = putCountersOn(
+        next,
+        next,
+        receiver.id,
+        dieInstead.alsoPowerCounters,
+        power,
+        dieInstead.controller,
+        counterBlockers(next),
+        counterBonuses(next),
+      );
+      next = put.state;
+      events.push(...put.events);
     }
   }
   // CR 603.12, 614.1a (Valentin, Dean of the Vein): "exile it instead. When you do, you may pay {2}. If you do, create a token": a reflexive ability of the permanent with the replacement,

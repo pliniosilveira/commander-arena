@@ -26,6 +26,7 @@ import { lowerChooseColorMana } from './chosen-color-mana';
 import { amountArg, arg, type Effects, failure, operand } from './clauses';
 import { lowerCondition } from './conditions';
 import { lowerCost } from './costs';
+import { lowerDestroyAtEndOfCombat } from './destroy-at-end-of-combat';
 import { lowerClause } from './effects';
 import { lowerEnchantOnlyRider } from './enchant-only-rider';
 import { lowerEntersWithCountersIfX } from './enters-with-x-counters';
@@ -159,9 +160,14 @@ function noteTokensMade(effects: readonly Effect[], ctx: LowerContext): void {
   const MAKES = ['createToken', 'createCopies', 'populate', 'copyOneOfTriggerCards'];
   if (effects.some((e) => MAKES.includes(e.kind))) {
     ctx.tokensMade = true;
-    const [only] = effects;
-    // D-646: a token of any kind (the copy of "create five of those tokens instead", the 1/1 Elemental of "create three of those tokens instead").
-    ctx.lastToken = effects.length === 1 && only?.kind === 'createToken' ? only : null;
+    const [only, gain, ...rest] = effects;
+    // D-646: a token of any kind (the copy of "create five of those tokens instead", the 1/1 Elemental of "create three of those tokens instead"); one token instruction with a life
+    // gain after it counts too ("Create three tapped 2/2 black Zombie creature tokens and you gain 3 life. If ..., instead create X of those tokens and you gain X life.").
+    ctx.lastToken =
+      only?.kind === 'createToken' &&
+      (effects.length === 1 || (gain?.kind === 'gainLife' && rest.length === 0))
+        ? only
+        : null;
     return;
   }
   const MOVES = ['moveToZone', 'destroy', 'exile', 'sacrifice'];
@@ -346,6 +352,12 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
     if (lowered.value.some((e) => e.kind === 'chooseRandomFromGraveyard'))
       ctx.randomYardCard = true;
     if (lowered.value.some((e) => e.kind === 'revealTopCard')) ctx.revealedTopCard = true;
+    if (
+      lowered.value.some(
+        (e) => e.kind === 'surveil' && (e.player === undefined || e.player.kind === 'you'),
+      )
+    )
+      ctx.surveiledOwn = true;
     if (lowered.value.some((e) => e.kind === 'choosePlayer')) ctx.choseAPlayer = true;
     noteRemoved(lowered.value, ctx);
     if (lowered.value.some((e) => e.kind === 'createToken')) ctx.madeAToken = true;
@@ -404,6 +416,13 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
     // Issue 159: "Each opponent attacking that player does the same": the clause before it was one `createToken` for the controller.
     const only = lowered.value.length === 1 ? lowered.value[0] : undefined;
     ctx.createdToken = only?.kind === 'createToken' && only.controller === undefined ? only : null;
+    ctx.returnedAllFromGraveyard =
+      only?.kind === 'moveToZone' &&
+      only.to === 'battlefield' &&
+      only.objects.kind === 'each' &&
+      only.objects.filter.zone === 'graveyard'
+        ? only
+        : null;
     // Curse of Verbosity: the clause before "does the same" was one plain draw by the controller.
     ctx.drewCards =
       only?.kind === 'draw' &&
@@ -482,12 +501,28 @@ function lowerUnless(sentence: IrSentence, ctx: LowerContext): LowerResult<Effec
     'effect:unlessPays',
     'cost:mana',
     ...(test.repeat === true ? (['effect:repeatable'] as const) : []),
+    // Archfiend of Spite: "unless they sacrifice that many permanents".
+    ...(test.cost.some((c) => c.kind === 'sacrifice' && c.thatMany === true)
+      ? (['ability:unlessSacrificeAmount'] as const)
+      : []),
   ]);
   if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
   const { condition: _unless, ...instruction } = clause;
   void _unless;
   const body = lowerClauses([{ ...instruction, optional: false }], ctx);
   if (!body.ok) return body;
+  // Archfiend of Spite (CR 608.2c): "that many permanents" are as many as "that much life": the instruction is the loss of the damage of the trigger, nothing else.
+  if (test.cost.some((c) => c.kind === 'sacrifice' && c.thatMany === true)) {
+    const [only] = body.value;
+    if (
+      body.value.length !== 1 ||
+      only?.kind !== 'loseLife' ||
+      typeof only.amount !== 'object' ||
+      only.amount.kind !== 'triggerDamage'
+    ) {
+      return refuse(sentence);
+    }
+  }
   // Enchanter's Bane (CR 109.4, 118.12a): "... deals damage ... to its controller unless that player sacrifices it": "that player" is the player the instruction was said of.
   const said = body.value.length === 1 ? body.value[0] : undefined;
   if (said?.kind === 'dealDamage' && said.to.kind === 'controllerOf') ctx.lastPlayer = said.to;
@@ -683,6 +718,20 @@ function isPlainCardsAndLifeSentence(sentence: IrSentence): boolean {
         c.condition === undefined &&
         c.duration === undefined,
     )
+  );
+}
+
+/**
+ * "Create three tapped 2/2 black Zombie creature tokens and you gain 3 life." (From Under the Floorboards): a plain token instruction and a plain life gain. An "instead" sentence
+ * replaces both as one (CR 614.1a, 608.2c), and "create X of those tokens" in it makes more of that token (`ctx.lastToken`).
+ */
+function isTokensAndLifeSentence(sentence: IrSentence): boolean {
+  const [make, gain, ...rest] = sentence.clauses;
+  return (
+    make?.verb === 'createToken' &&
+    gain?.verb === 'gainLife' &&
+    rest.length === 0 &&
+    [make, gain].every((c) => !c.optional && c.condition === undefined && c.duration === undefined)
   );
 }
 
@@ -1526,6 +1575,61 @@ function lowerPayXCapped(
     kind: 'payAnyAmount',
     symbol: '1',
     atMost: most.value,
+    ifPaid: oneEffect(after.value),
+  };
+  return { ok: true, value: [effect], rule: clause.rule };
+}
+
+/**
+ * "You may pay {X}. If you do, create X 1/1 white Soldier creature tokens." (Decree of Justice, CR 107.3f, 118.1, 608.2c): the offer and the "If you do" after it are one engine
+ * `payAnyAmount` of a generic {1} (no most: the mana the controller could pay limits X) and an "If you do" (`ifPaid`): the controller chooses X as the ability resolves, pays it,
+ * and when they paid at least one the instruction after runs at once with X the number paid. The offer is one clause that "you may" made optional and the sentence after it is
+ * "If you do," and the last of the body. Null when the sentence is not such an offer (a limit of X after it is `lowerPayXCapped`'s); one that does not fit is refused, never guessed.
+ */
+function lowerPayXIfYouDo(
+  sentence: IrSentence,
+  sentences: readonly IrSentence[],
+  i: number,
+  ctx: LowerContext,
+): LowerResult<Effects> | null {
+  const [clause, ...more] = sentence.clauses;
+  if (clause?.verb !== 'payX') return null;
+  const next = sentences[i + 1];
+  if (sentences[i + 2]?.clauses[0]?.verb === 'xAtMost') return null;
+  if (
+    more.length > 0 ||
+    !clause.optional ||
+    clause.condition !== undefined ||
+    clause.duration !== undefined ||
+    sentence.condition !== undefined ||
+    sentence.where !== undefined ||
+    sentence.reflexive === true ||
+    next?.condition?.test.kind !== 'didPrevious' ||
+    next.instead === true ||
+    next.where !== undefined ||
+    next.reflexive === true ||
+    next.clauses.some((c) => c.optional) ||
+    i + 2 < sentences.length
+  ) {
+    return null;
+  }
+  const blocked = missingFeatures(['effect:payAnyAmount', 'amount:x']);
+  if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+  // The X of the follow-up is the number paid, which this effect defines: the text of the ability has no X of its own to announce (CR 107.3f).
+  // The X of the instruction after the offer is the number paid, whatever X the trigger itself could carry (the X announced for the cycling cost of "When you cycle this card").
+  const usedX = ctx.usesX;
+  const cycleX = ctx.cycleTriggerX;
+  ctx.usesX = false;
+  ctx.cycleTriggerX = false;
+  const after = lowerClauses(next.clauses, ctx);
+  const readX = ctx.usesX;
+  ctx.usesX = usedX;
+  ctx.cycleTriggerX = cycleX;
+  if (!after.ok) return after;
+  if (!readX) return refuse(next);
+  const effect: Effect = {
+    kind: 'payAnyAmount',
+    symbol: '1',
     ifPaid: oneEffect(after.value),
   };
   return { ok: true, value: [effect], rule: clause.rule };
@@ -2671,6 +2775,8 @@ function lowerMay(
   const chooseAny =
     (only?.kind === 'tap' && only.objects.kind === 'choose' && only.objects.anyNumber) ||
     only?.kind === 'exileFromTriggerCards' ||
+    // Nightshade Assassin (CR 701.20a, 608.2d): "you may reveal X black cards in your hand. If you do, ...": the choice of any number of the cards (none is declining) is the offer itself.
+    (only?.kind === 'handCards' && (only.anyNumber === true || only.upTo === true)) ||
     (only?.kind === 'moveToZone' &&
       only.to === 'exile' &&
       only.objects.kind === 'choose' &&
@@ -2723,6 +2829,13 @@ function lowerMay(
         c.args.objects?.kind === 'noun' &&
         c.args.objects.count?.kind === 'x',
     );
+    // Nightshade Assassin (CR 107.3, 701.20a): "you may reveal X black cards in your hand. If you do, target creature gets -X/-X": X is the number of cards revealed (the engine's `moved`).
+    const revealX = sentence.clauses.some(
+      (c) =>
+        c.verb === 'revealAnyFromHand' &&
+        c.args.objects?.kind === 'noun' &&
+        c.args.objects.count?.kind === 'x',
+    );
     const outer = ctx.xIs;
     if (tapX) {
       ctx.xIs = {
@@ -2730,6 +2843,7 @@ function lowerMay(
         used: false,
       };
     }
+    if (revealX) ctx.xIs = { amount: { kind: 'movedCount', span: next.span }, used: false };
     // Disciple of Freyalise (CR 107.3c, 608.2c): "you may sacrifice another creature. If you do, you gain X life and draw X cards, where X is that creature's power.": the ", where X is"
     // of the sentence after the offer defines the X its clauses read, worked out as they resolve.
     const whereAmount = next.where;
@@ -5943,6 +6057,12 @@ function lowerStep(
     steps.push({ effects: payXCapped.value, replaceable: false });
     return { last: i + 2 };
   }
+  const payXIfYouDo = lowerPayXIfYouDo(sentence, sentences, i, ctx);
+  if (payXIfYouDo !== null) {
+    if (!payXIfYouDo.ok) return stop(payXIfYouDo);
+    steps.push({ effects: payXIfYouDo.value, replaceable: false });
+    return { last: i + 1 };
+  }
   const payXReflexive = lowerPayXReflexive(sentence, sentences, i, ctx);
   if (payXReflexive !== null) {
     if (!payXReflexive.ok) return stop(payXReflexive);
@@ -6205,6 +6325,13 @@ function lowerStep(
     steps.push({ effects: delayed.value, replaceable: false });
     return { last: i };
   }
+  // "Whenever ~ blocks or becomes blocked by a nonblack creature, destroy that creature at end of combat." (Gorgon Recluse, CR 603.7, 603.7c, 701.8, 511.1).
+  if (first.verb === 'destroyAtEndOfCombat') {
+    const delayed = lowerDestroyAtEndOfCombat(sentence, ctx);
+    if (!delayed.ok) return stop(delayed);
+    steps.push({ effects: delayed.value, replaceable: false });
+    return { last: i };
+  }
   // "Goad all creatures your opponents control. Until your next turn, those creatures can't block." (Riders of Rohan deck, group B, CR 611.2c): the group the goad before it named.
   if (first.verb === 'restrictThose') {
     const restricted = lowerThoseRestriction(sentence, steps[steps.length - 1]);
@@ -6260,7 +6387,8 @@ function lowerStep(
       // result: as the else of that sentence the roll would run after the test, with no result to read.
       replaceable:
         (sentence.clauses.length === 1 && first.verb !== 'roll') ||
-        isPlainCardsAndLifeSentence(sentence),
+        isPlainCardsAndLifeSentence(sentence) ||
+        isTokensAndLifeSentence(sentence),
       slots: [slotsFrom, ctx.targets.length],
     });
     return { last: i };
@@ -6865,10 +6993,44 @@ export function withoutAnyNumberOffer(sentences: readonly IrSentence[]): readonl
   );
 }
 
+/** Every `chosenType` flag inside the value as `chosenCardType` (a filter that reads the card type a resolving choice made, not a creature type). */
+function asChosenCardType(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(asChosenCardType);
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([key, child]) =>
+      key === 'chosenType' && child === true
+        ? ['chosenCardType', true]
+        : [key, asChosenCardType(child)],
+    ),
+  );
+}
+
+/**
+ * "Choose a permanent type. Return all cards of the chosen type from your graveyard to your hand." (Creeping Renaissance, CR 110.4, 608.2d): "the chosen type" after a choice of a permanent type
+ * is that card type, the engine's `chosenCardType`; the words of the line do not say which kind of type, so the instructions after the choice are read as the choice made.
+ */
+function withPermanentTypeChoice(result: LowerResult<Effects>): LowerResult<Effects> {
+  if (!result.ok) return result;
+  const at = result.value.findIndex((e) => e.kind === 'chooseCreatureType' && e.permanentType);
+  if (at < 0) return result;
+  return {
+    ...result,
+    value: [
+      ...result.value.slice(0, at + 1),
+      ...(asChosenCardType(result.value.slice(at + 1)) as Effects),
+    ],
+  };
+}
+
 export function lowerSentences(
   input: readonly IrSentence[],
   ctx: LowerContext,
 ): LowerResult<Effects> {
+  return withPermanentTypeChoice(lowerSentencesRaw(input, ctx));
+}
+
+function lowerSentencesRaw(input: readonly IrSentence[], ctx: LowerContext): LowerResult<Effects> {
   const sentences = splitBeforeOffer(withoutAnyNumberOffer(input));
   // D-525 (CR 706.3): the rows of a results table make the whole text of the roll one ability.
   const firstRow = sentences.findIndex((s) => s.dieRow !== undefined);

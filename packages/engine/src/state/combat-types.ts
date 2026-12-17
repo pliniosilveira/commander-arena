@@ -37,4 +37,9 @@ export interface DamageChoice {
    * (every blocker left combat): the creature still assigns nothing unless that choice is made.
    */
   readonly asUnblocked?: DamageRecipient;
+  /**
+   * CR 510.1d: the player who divides the damage, present for a blocking creature that blocks several attackers ("can block an additional creature each combat"): its `blockers` are
+   * then the attackers it blocks, and its controller chooses, not the active player. Absent for an attacker, whose damage the active player divides.
+   */
+  readonly chooser?: SeatId;
 }

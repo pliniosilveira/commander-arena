@@ -631,6 +631,18 @@ export function describeEvent(
             event.blocks.flatMap((b) => [b.blocker, b.attacker]),
             'CR 509',
           );
+    case 'enteredBlocking':
+      return line(
+        'detail',
+        `${event.blocks
+          .map(
+            (b) => `${name(b.blocker)} enters blocking ${name(b.attacker)}${pairTag(b.attacker)}`,
+          )
+          .join('; ')}.`,
+        null,
+        event.blocks.flatMap((b) => [b.blocker, b.attacker]),
+        'CR 506.3e',
+      );
     case 'removedFromCombat':
       return line(
         'detail',
@@ -1409,6 +1421,16 @@ export function describeEvent(
           'CR 702.16a',
         );
       }
+      // CR 110.4, 608.2d (Creeping Renaissance): "You choose Creature for Creeping Renaissance." The choice is public: the cards it names come back from the graveyard.
+      if (event.purpose === 'resolvingCardType') {
+        return line(
+          'major',
+          `${who(event.seat)} ${verb(event.seat, 'choose', 'chooses')} ${event.option} for ${label(event.source)}.`,
+          event.seat,
+          [],
+          'CR 110.4',
+        );
+      }
       // CR 702.16a, 608.2d (D-514): "You choose Instant for Pippin (protection from that card type until end of turn)." The choice is public, as the color's is.
       if (event.purpose === 'protectionCardType') {
         return line(
@@ -1680,7 +1702,7 @@ export function describeEvent(
       // CR 700.3 (D-303): the piles are public (the cards were revealed and are still in the library).
       return line(
         'major',
-        `${who(event.seat)} ${verb(event.seat, 'separate', 'separates')} ${event.creatures === true ? 'the creatures they control' : 'the revealed cards'} into two piles: ${pileText(event.first)} and ${pileText(event.second)}.`,
+        `${who(event.seat)} ${verb(event.seat, 'separate', 'separates')} ${event.creatures === true ? 'the creatures they control' : event.exiled === true ? 'the exiled cards' : 'the revealed cards'} into two piles: ${pileText(event.first)} and ${pileText(event.second)}.`,
         event.seat,
         [],
         'CR 700.3',
@@ -1946,6 +1968,15 @@ export function describeEvent(
         [event.object],
         'CR 613.1b',
       );
+    case 'spellControlChanged':
+      // CR 701.12b (Sudden Substitution): control of a spell on the stack was exchanged; the player who gained it controls it from now on.
+      return line(
+        'major',
+        `${who(event.to)} ${verb(event.to, 'gain', 'gains')} control of ${label(event.object)}.`,
+        event.to,
+        [event.object],
+        'CR 701.12b',
+      );
     case 'classLevelReached':
       return line(
         'major',
@@ -2049,13 +2080,15 @@ export function describeEvent(
         'CR 702.179',
       );
     case 'enteredAsCopy':
-      // CR 707.9 (D-151): "As this enters, you may have it become a copy of ...".
+      // CR 707.9 (D-151): "As this enters, you may have it become a copy of ...". CR 708.11 (Vesuvan Shapeshifter): the same replacement as a permanent is turned face up.
       return line(
         'major',
-        `${label(event.object)} entered as a copy of ${label(event.copied)}.`,
+        event.asTurnedUp === true
+          ? `${label(event.object)} is turned face up as a copy of ${label(event.copied)}.`
+          : `${label(event.object)} entered as a copy of ${label(event.copied)}.`,
         null,
         [event.object, event.copied],
-        'CR 707.9',
+        event.asTurnedUp === true ? 'CR 708.11' : 'CR 707.9',
       );
     case 'manifested': {
       // CR 701.40a (D-309, D-315): the top card of a library was put onto the battlefield face down; no card is named (CR 708.5).
@@ -2226,6 +2259,15 @@ export function describeEvent(
         'CR 700.8d',
       );
     }
+    case 'turnOrderReversed':
+      // Aeon Engine's rulings of 2019-08-23 (CR 103.1 gives the default order): `reversed` is false when a second reversal put the order back.
+      return line(
+        'major',
+        event.reversed ? 'The turn order is reversed.' : 'The turn order is back to normal.',
+        null,
+        [],
+        'CR 103.1',
+      );
     default: {
       const unreachable: never = event;
       return unreachable;

@@ -13,6 +13,9 @@ import type { CardId, DecisionId, ObjectId, SeatId } from '../ids';
 import type { ManaColor } from '../mana/types';
 import type { ChosenTarget } from './chosen';
 import type { AttackTarget, DamageAssignment, DamageChoice, DamageRecipient } from './combat-types';
+import type { GameEvent, VoteCast } from './events';
+
+export type { VoteCast };
 
 /** What a land played from the hand has been asked and answered so far (`ChooseOptionDecision.entersSoFar`). */
 export interface EntersSoFar {
@@ -164,6 +167,11 @@ export interface TargetsDecision extends DecisionBase {
   readonly source: ObjectId;
   readonly specs: readonly TargetChoiceSpec[];
   /**
+   * CR 601.2c, 601.2f, 601.2h: which targets go together when some choices of them make the spell cost more than the caster can pay, or do not let it be cast now (CR 601.3d). Absent when
+   * every answer within the slots will do (`rules/target-payable.ts`).
+   */
+  readonly affordable?: AffordableTargets;
+  /**
    * True when `source` is a triggered ability being put on the stack (CR 603.3d). Putting it on the
    * stack is not optional, so this decision has no `cancel`; absent for a spell or an activation.
    */
@@ -201,6 +209,21 @@ export interface TargetsDecision extends DecisionBase {
    * abilities"): the spell or ability on the stack whose targets are chosen anew (not a copy); `source` is the resolving ability and `seat` its controller.
    */
   readonly subject?: ObjectId;
+}
+
+/** One discount or tax that some of the legal targets bring: generic mana more or less, once, when at least `needs` of `targets` are chosen. `tag` sets apart what is not generic mana, and the target that lets the spell be cast now (`FLASH_TAG`). */
+export interface CostByTargets {
+  readonly more: number;
+  readonly less: number;
+  readonly tag?: string;
+  readonly needs: number;
+  readonly targets: readonly ChosenTarget[];
+}
+
+/** What the choice of targets changes of the cost and the timing, and the totals of those changes the spell can be cast with (`costOfTargets`, `rules/target-answer.ts`): an answer is taken when its total is one of them. */
+export interface AffordableTargets {
+  readonly changes: readonly CostByTargets[];
+  readonly totals: readonly string[];
 }
 
 export interface TargetChoiceSpec {
@@ -344,6 +367,8 @@ export interface PayManaDecision extends DecisionBase {
     | 'unlockDoor';
   /** For purpose `'unlockDoor'` (CR 709.5e): the half of the Room `source` that is unlocked once the cost is paid (0 the left half, 1 the right half). */
   readonly door?: number;
+  /** For purpose `'turnFaceUp'` with an {X} in the morph cost (CR 702.37e): the X announced, already in `totalCost`; the permanent remembers it once it is turned face up. Absent for X = 0 or a cost without {X}. */
+  readonly turnUpX?: number;
   readonly subject?: ObjectId;
   /**
    * For purpose `'unlessPays'` when the payment is the one of an upkeep keyword (D-127): `'echo'` (CR 702.30a:
@@ -494,6 +519,8 @@ export interface DeclareBlockersDecision extends DecisionBase {
     readonly canBlock: readonly ObjectId[];
     /** This creature must block this turn if able (D-572). */
     readonly mustBlock?: true;
+    /** CR 509.1a ("can block an additional creature each combat"): the most attackers this creature may block, when more than one. Absent for the usual one. */
+    readonly maxBlocks?: number;
   }[];
   /**
    * What blocking costs (D-149, CR 509.1d), present only when some permanent taxes it ("As long as this creature is attacking, creatures can't block
@@ -516,7 +543,10 @@ export interface DeclareBlockersDecision extends DecisionBase {
 export interface AssignDamageDecision extends DecisionBase {
   readonly kind: 'assignDamage';
   readonly step: 'firstStrike' | 'regular';
+  /** The choices of `seat`: the active player's attackers, or the blocking creatures of one defender that block several attackers (CR 510.1d). */
   readonly choices: readonly DamageChoice[];
+  /** What the players asked before `seat` assigned, kept until the last of them has answered and the damage is dealt. */
+  readonly decided?: readonly DamageAssignment[];
 }
 
 /**
@@ -594,7 +624,9 @@ export interface ChoosePermanentDecision extends DecisionBase {
     | 'enlist'
     | 'keep'
     // CR 701.3, 608.2d (Cass, Hand of Vengeance): "attach any number of Equipment that were attached to it to that creature": `legal` are the permanents that could be attached to `subject`, `min` 0.
-    | 'attach';
+    | 'attach'
+    // CR 708.11, 707.9 (Vesuvan Shapeshifter): the creature a permanent being turned face up becomes a copy of ("As ~ enters or is turned face up, you may choose another creature"): `subject` and `source` the permanent, `min` 0, `max` 1; asked by the special action (with `turnUp`, no `cancel`: the cost is paid) and by an effect that turns it up.
+    | 'turnUpCopy';
   /**
    * For `'fight'` (D-145, CR 701.14: "Each of those tokens fights a different one of those creatures"): `seat` (the controller of the effect)
    * chooses which creature of `legal` the creature `subject` fights; exactly one (`min` = `max` = 1). For `'auraHost'` (D-149, CR 303.4f):
@@ -688,6 +720,17 @@ export interface ChoosePermanentDecision extends DecisionBase {
    * rewinds the whole activation (CR 733).
    */
   readonly forCost?: boolean;
+  /**
+   * True for a choice of the special action of turning a face-down permanent face up (CR 116.2b, 702.37e, Gift of Doom; `source` is that permanent, no spell or ability is involved): purpose
+   * `'sacrifice'` with `forCost` is the permanent a morph cost sacrifices (`cancel` takes the special action back), and purpose `'auraHost'` is the creature the Aura attaches to as it is turned face up
+   * (`min` 0: "you may", `max` 1, `subject` the Aura; the cost is paid, so there is no `cancel`). Absent for every other choice.
+   */
+  readonly turnUp?: true;
+  /**
+   * For the `'auraHost'` choice of `turnUp`: the events of turning the permanent face up (the cost paid, the `turnedFaceUp` event, the counters put on it), which the abilities they
+   * trigger are put on the stack for once the Aura is attached (CR 603.3, 116.1). Absent for every other choice.
+   */
+  readonly turnUpEvents?: readonly GameEvent[];
   /**
    * For `'waterbendCost'` (CR 701.67a): the sets of `legal` the engine worked out leave a cost the mana can pay, the biggest first (the empty set, when all can be paid in mana, last).
    * They are what the legal answers list; any other set that leaves a cost the mana can pay is accepted too.
@@ -882,6 +925,11 @@ export interface ChooseCardsDecision extends DecisionBase {
    */
   readonly looked?: readonly ObjectId[];
   /**
+   * For `'opponentChoice'` in the library (Manifold Insights, CR 101.4, 608.2d, "each opponent chooses a different nonland card from among them"): the player whose hand the card chosen goes
+   * into, who is not `seat`. Absent when the card chosen is only set aside.
+   */
+  readonly receiver?: SeatId;
+  /**
    * For `'lookTake'` with a total ("Put any number of nonland permanent cards with total mana value 4 or less from among them onto the battlefield", D-230, CR 202.3): the
    * most the mana values of the cards chosen may add up to, and the mana value of each card of `legal` (the answer is checked against them). Absent otherwise.
    */
@@ -897,6 +945,7 @@ export interface ChooseCardsDecision extends DecisionBase {
    * For `'separate'` (D-303, CR 700.3, "An opponent separates those cards into two piles"): `seat` is the player who separates, `legal` the revealed cards, still in a library
    * (`zone`), and the cards chosen (`min` 0, `max` all of them) are pile 1; the cards not chosen are pile 2 (CR 700.3a, 700.3d: either may be empty). All are public (`reveal`).
    * `zone` 'battlefield' (`opponentsSacrificePile`, Make an Example): `legal` are the creatures `seat` controls, still on the battlefield.
+   * `zone` 'exile' (`separateMovedPiles`, Boneyard Parley): `legal` are the cards an earlier effect exiled, public and still in exile.
    */
   readonly to?: 'hand' | 'bottom' | 'top';
   /**
@@ -1189,6 +1238,8 @@ export interface ChooseOptionDecision extends DecisionBase {
     | 'protectionColor'
     // CR 105.1, 608.2d (Oona, Queen of the Fae): "Choose a color" as an effect resolves: the options are `W`, `U`, `B`, `R`, `G`; the answer is kept for the rest of the resolution.
     | 'resolvingColor'
+    // CR 110.4, 608.2d (Creeping Renaissance): "Choose a permanent type" as an effect resolves: the options are the permanent types; the answer is kept for the rest of the resolution.
+    | 'resolvingCardType'
     // CR 122.1, 608.2d (Aven Courier, Contractual Safeguard): "Choose a kind of counter ..." as an effect resolves: the options are the kinds of counter; the answer is kept for the rest of the resolution.
     | 'resolvingCounterKind'
     // CR 903.3, 608.2d (Stinging Study): "the mana value of a commander you own": the options are the distinct mana values of the commanders, least first, as numbers.
@@ -1316,14 +1367,14 @@ export interface ChooseOptionDecision extends DecisionBase {
   readonly piles?: {
     readonly first: readonly ObjectId[];
     readonly second: readonly ObjectId[];
-    readonly chosenTo: 'hand' | 'graveyard';
+    readonly chosenTo: 'hand' | 'graveyard' | 'battlefield';
     readonly otherTo: 'hand' | 'graveyard' | 'libraryBottom';
     readonly separator: SeatId;
     readonly receiver: SeatId;
     /** Which pile is face down and its size; the chooser's view must omit its object IDs (D-579). */
     readonly faceDownPile?: 1 | 2;
     readonly faceDownCount?: number;
-    /** D-663 (CR 700.3c): the zone the piles are in while they are chosen between; absent for the library. The words of the question say it. */
+    /** D-663 (CR 700.3c): the zone the piles are in while they are chosen between; absent for the library. The words of the question say it. With `chosenTo` 'battlefield' (`separateMovedPiles`) the pile chosen enters under `receiver`'s control and the other goes to its owners' graveyards. */
     readonly zone?: 'exile' | 'battlefield';
   };
   readonly source: ObjectId;
@@ -1414,12 +1465,6 @@ export interface DamageResume {
   readonly step: 'firstStrike' | 'regular';
   readonly assignments: readonly DamageAssignment[];
   readonly answers: readonly string[];
-}
-
-/** One vote (CR 701.38a, D-194): the player who voted and the option they chose. */
-export interface VoteCast {
-  readonly seat: SeatId;
-  readonly option: string;
 }
 
 /** The question of a `'vote'` choice (CR 701.38a, D-194): who controls the effect, and the votes already cast in it. */
@@ -1681,7 +1726,10 @@ export interface ChooseXDecision extends DecisionBase {
     | 'payAnyAmount'
     | 'drawUpTo'
     // "Choose a number between 0 and 10" (CR 608.2d): asked while a spell or ability resolves, from `min` to `max`, with no way back.
-    | 'chooseNumber';
+    | 'chooseNumber'
+    // CR 702.37e, 107.3: the X of a morph cost with an {X} ("Morph {X}{B}{B}"), announced before the cost is paid as a face-down permanent is turned face up; `source` is the permanent
+    // (`sourceName` and `sourceOracleText` are those of its card, which only its controller sees), `perX.mana` the generic mana one X costs. `cancel` is legal and takes the special action back.
+    | 'turnFaceUp';
   readonly min: number;
   readonly max: number;
   /** `chooseNumber` of `addManaCombination` (CR 106.1b): the color of the mana being counted, "how many {W}". Absent for any other number. */

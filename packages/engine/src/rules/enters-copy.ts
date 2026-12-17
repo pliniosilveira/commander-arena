@@ -6,7 +6,7 @@
 import type { Replacement } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
-import { allocateTimestamp, patchObject } from '../state/ops';
+import { allocateTimestamp, patchObject, seatsInOrderAll } from '../state/ops';
 import type { GameState } from '../state/types';
 import { copiableValues, valuesToCopy } from './copiable';
 import { withCopyExceptions } from './copy-exceptions';
@@ -34,7 +34,7 @@ export function copyCandidates(
   // CR 614.12, 707.9b (The Mimeoplasm): "exile two creature cards from graveyards": the cards of every graveyard, in turn order from the controller's.
   const pool =
     rule.exileTwoFromGraveyards !== undefined
-      ? state.seats.flatMap((_, i) => state.seats[(seat + i) % state.seats.length]?.graveyard ?? [])
+      ? seatsInOrderAll(state, seat).flatMap((s) => state.seats[s]?.graveyard ?? [])
       : rule.fromGraveyard === true
         ? (state.seats[seat]?.graveyard ?? [])
         : state.battlefield;
@@ -65,6 +65,7 @@ export function copyPairOthers(
  * The permanent `entering` (already on the battlefield) becomes a copy of `copied` as it enters: a copy effect of the duration the rule says, with the
  * copiable values of `copied` as they are now (CR 707.2: not counters or damage) and the keyword abilities the exception adds (CR 707.9b); and, for a copy of a
  * planeswalker, the loyalty counters it enters with (CR 306.5b). Returns the events of the copy and of the counters (`counterEvents`, reported later).
+ * `asTurnedUp` (CR 708.11, Vesuvan Shapeshifter): the permanent did not enter, it is turned face up as the copy: it has no loyalty counters to enter with.
  */
 export function becomeCopyAsItEnters(
   state: GameState,
@@ -73,6 +74,7 @@ export function becomeCopyAsItEnters(
   copied: ObjectId,
   controller: SeatId,
   embalmed = false,
+  asTurnedUp = false,
 ): { state: GameState; events: GameEvent[]; counterEvents: GameEvent[] } {
   const original = state.objects[copied];
   if (original?.zone !== (copiesFromGraveyard(rule) ? 'graveyard' : 'battlefield')) {
@@ -127,7 +129,13 @@ export function becomeCopyAsItEnters(
         id: `ce${stamp}`,
         timestamp: stamp,
         objects: [entering],
-        until: rule.duration === 'untilEndOfTurn' ? 'endOfTurn' : 'permanent',
+        until:
+          rule.duration === 'untilEndOfTurn'
+            ? 'endOfTurn'
+            : // CR 611.2a, 708.8 (Vesuvan Shapeshifter): "until ~ is turned face down".
+              rule.untilTurnedFaceDown === true
+              ? { kind: 'whileFaceUp', object: entering }
+              : 'permanent',
         change: {
           kind: 'copy',
           values: {
@@ -155,11 +163,22 @@ export function becomeCopyAsItEnters(
       },
     ],
   };
-  const events: GameEvent[] = [{ kind: 'enteredAsCopy', object: entering, copied }];
+  const events: GameEvent[] = [
+    {
+      kind: 'enteredAsCopy',
+      object: entering,
+      copied,
+      ...(asTurnedUp ? { asTurnedUp: true as const } : {}),
+    },
+  ];
   const counterEvents: GameEvent[] = [];
   // CR 306.5b (D-200): it enters as a planeswalker (a copy of one) with loyalty counters equal to the loyalty it copied.
   const copiedLoyalty = values.characteristics.loyalty;
-  if (values.characteristics.types.includes('planeswalker') && copiedLoyalty !== null) {
+  if (
+    !asTurnedUp &&
+    values.characteristics.types.includes('planeswalker') &&
+    copiedLoyalty !== null
+  ) {
     const obj = next.objects[entering];
     // D-380 (CR 122.6, 101.2): a planeswalker that can't have loyalty counters enters without them.
     if (obj !== undefined && !counterBlocked(next, obj, 'loyalty')) {

@@ -47,8 +47,11 @@ export const HISTORY_VALUE: Parser<IrAmount> = (ctx, pos) => {
       pos: destroyedYou.pos,
     };
   }
-  // CR 119.3 (Betor): the life the controller lost this turn, as "gained" below is the life gained.
-  const lost = pattern(/the amount of life you lost this turn(?![\p{L}\p{N}])/iu)(ctx, pos);
+  // CR 119.3 (Betor, Greven, Predator Captain): the life the controller lost this turn ("you lost", "you've lost"), as "gained" below is the life gained.
+  const lost = pattern(/the amount of life you(?:['’]ve| have)? lost this turn(?![\p{L}\p{N}])/iu)(
+    ctx,
+    pos,
+  );
   if (lost.ok) {
     return {
       ok: true,
@@ -265,12 +268,14 @@ export const AMOUNT_FOR_EACH_DIED = defineRule<IrAmount>({
   id: 'amount.for-each-died',
   family: 'amount',
   leading: ['for'],
-  cites: ['CR 700.4 (General)', 'CR 608.2c (Resolving Spells and Abilities)'],
+  cites: ['CR 700.4 (General)', 'CR 608.2c (Resolving Spells and Abilities)', 'CR 400.3 (General)'],
   examples: [
     'for each creature that died under your control this turn',
     'for each nontoken creature that died under your control this turn',
     'for each nontoken creature that died this turn',
     'for each creature that died this turn',
+    'for each nontoken creature put into your graveyard from the battlefield this turn',
+    'for each creature put into your graveyard from the battlefield this turn',
   ],
   rejects: [
     'for each token creature that died this turn',
@@ -280,8 +285,31 @@ export const AMOUNT_FOR_EACH_DIED = defineRule<IrAmount>({
     'for each creature that died under your control last turn',
     'for each creature that died under an opponent’s control this turn',
     'for each creature card that died under your control this turn',
+    'for each token creature put into your graveyard from the battlefield this turn',
+    'for each nontoken creature put into your graveyard this turn',
+    "for each nontoken creature put into an opponent's graveyard from the battlefield this turn",
+    'for each nontoken creature put into your graveyard from the battlefield last turn',
   ],
   parse: (ctx, pos) => {
+    // Caller of the Claw (CR 400.3, 108.3, 111.7): "for each nontoken creature put into your graveyard from the battlefield this turn": the creatures the controller owned, whoever
+    // controlled them as they died (a card goes to its owner's graveyard); a token that died is not counted.
+    const owned = pattern(
+      /for each (nontoken )?creature put into your graveyard from the battlefield this turn(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
+    if (owned.ok) {
+      return {
+        ok: true,
+        value: {
+          kind: 'diedThisTurn',
+          controller: 'any',
+          types: ['creature'],
+          ...(owned.value[1] === undefined ? {} : { token: false }),
+          intoYourGraveyard: true,
+          span: { start: pos, end: owned.pos },
+        },
+        pos: owned.pos,
+      };
+    }
     // Vile Redeemer (issue 115, CR 700.4, 111.7): "for each nontoken creature that died under your control this turn": a token that died is not counted; a creature counts under
     // the control it had as it died, whoever owned it (the ruling).
     const r = pattern(
