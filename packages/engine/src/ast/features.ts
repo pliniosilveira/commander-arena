@@ -1106,6 +1106,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // CR 701.40b, 708.8: "Whenever a permanent you control is turned face up".
     'turnedFaceUp',
     'discarded',
+    // CR 702.29a, 702.29c: "Whenever you cycle a card" (`cyclesCard`).
+    'cyclesCard',
     'diesBatch',
     'leavesBatch',
     'entersBatch',
@@ -1340,6 +1342,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'dealtDamageOpponentSource',
     // Veronica, Dissident Scribe: "Whenever you discard one or more nonland cards for the first time each turn" (`discarded` with `batch` and `firstTimeEachTurn`).
     'discardedFirstTime',
+    // Akim, the Soaring Wind: "Whenever you create one or more tokens for the first time each turn" (`tokenCreated` with `firstTimeEachTurn`).
+    'tokenCreatedFirstTime',
     // Vraska the Unseen: "whenever a creature deals combat damage to ~" (`dealtDamage` with `by`).
     'dealtDamageBySource',
   ],
@@ -1590,6 +1594,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'wouldDie',
     // Issue 102 (Dauthi Voidwalker): "If a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it".
     'exileInsteadOfOpponentGraveyard',
+    // Abandoned Sarcophagus: "If a card that has a cycling ability would be put into your graveyard from anywhere and it wasn't cycled, exile it instead".
+    'exileUncycledCyclingCardInsteadOfGraveyard',
     // Issue 839 (Luminous Phantom): "If ~ would be put into a graveyard from anywhere, exile it instead".
     'exileInsteadOfGraveyard',
     // Primeval Spawn: "If ~ would enter and it wasn't cast or no mana was spent to cast it, exile it instead".
@@ -1966,6 +1972,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'hasForetell',
     // CR 702.140a (Otrimi, the Ever-Playful): "a creature card with mutate" (`ObjectFilter.hasMutate`).
     'hasMutate',
+    // CR 702.29a, 702.29e (Rooting Moloch): "a card with a cycling ability" (`ObjectFilter.hasCycling`).
+    'hasCycling',
     // Quantum Quandrix deck (Ruxa, Patient Professor): "creatures you control with no abilities" (`ObjectFilter.noAbilities`).
     'noAbilities',
     // Vampiric Bloodline deck (Midnight Arsonist): "artifacts without mana abilities" (`ObjectFilter.noManaAbilities`).
@@ -2275,6 +2283,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'sacrificedCost',
     // CR 400.7j (The Guardian of Forever): "return that card" after a cost that sacrificed a permanent (`ObjectRef` `sacrificedCostCard`).
     'sacrificedCostCard',
+    // CR 602.2b, 701.9a (Mercurial Chemister): "the discarded card's mana value" (`ObjectRef` `discardedCost`).
+    'discardedCost',
     // D-177: "that creature" after a sacrifice of the same ability ("you may sacrifice another creature. When you do, ... that creature's power").
     'sacrificed',
     // CR 608.2c (Canopy Gargantuan): "that creature" in the count of counters put on each creature (`ObjectRef` `eachObject`, `addCounters.perObject`).
@@ -2622,6 +2632,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'castFromGraveyardThisTurn',
     // D-318: "Activate only if you've cast three or more spells this turn".
     'spellsCastThisTurn',
+    // CR 702.29a (Spellpyre Phoenix): "if you cycled two or more cards this turn".
+    'cardsCycledThisTurn',
     // Issue 345: "if no spells were cast last turn", "if a player cast two or more spells last turn".
     'spellsCastLastTurn',
     // Issue 279: "if you attacked with three or more creatures this turn".
@@ -2782,6 +2794,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'costPerExtraTarget',
     // D-425: "Equip abilities you activate that target enchanted creature cost {3} less to activate".
     'abilityCostReduction',
+    // CR 702.29a, 118.9 (Gavi, New Perspectives): "You may pay {1} rather than pay the cycling cost of the first card you cycle each turn".
+    'cyclingCostReplacement',
     // Kopala, Warden of Waves: "Abilities your opponents activate that target a Merfolk you control cost {2} more to activate" (CR 601.2f, 602.2b).
     'abilityCostIncrease',
     'setTypes',
@@ -3974,6 +3988,8 @@ export const TRIGGER_FEATURES = [
   'dealtDamageOpponentSource',
   /** "Whenever you discard one or more nonland cards for the first time each turn" (CR 603.2c, 701.9a): the engine's `discarded` with `batch` and `firstTimeEachTurn`. */
   'discardedFirstTime',
+  /** "Whenever you create one or more tokens for the first time each turn" (CR 111.2, 603.2, Akim, the Soaring Wind): the engine's `tokenCreated` with `firstTimeEachTurn`. */
+  'tokenCreatedFirstTime',
   /** "Whenever a creature deals combat damage to ~" (CR 120.3, 603.2, Vraska the Unseen): the engine's `dealtDamage` with `by`; `triggerSources` is then the creature that dealt it. */
   'dealtDamageBySource',
 ] as const;
@@ -4246,6 +4262,8 @@ export const SELECTOR_KINDS = [
   'hasForetell',
   /** "A creature card with mutate" (CR 702.140a, Otrimi, the Ever-Playful): the engine's `ObjectFilter.hasMutate`. */
   'hasMutate',
+  /** "A card with a cycling ability" (CR 702.29a, Rooting Moloch): the engine's `ObjectFilter.hasCycling`. */
+  'hasCycling',
   /** "Creatures with no abilities" (CR 113.12, Ruxa, Patient Professor): the engine's `ObjectFilter.noAbilities`. */
   'noAbilities',
   /** "Artifacts without mana abilities" (CR 605.1, Midnight Arsonist): the engine's `ObjectFilter.noManaAbilities`. */
@@ -4419,6 +4437,8 @@ export const SELECTOR_KINDS = [
   'sacrificedCost',
   /** "Return that card to the battlefield under its owner's control" after a cost that sacrificed a permanent (CR 400.7j, The Guardian of Forever): the engine's `ObjectRef` `sacrificedCostCard`. */
   'sacrificedCostCard',
+  /** "Damage equal to the discarded card's mana value" (CR 602.2b, 701.9a, Mercurial Chemister): the engine's `ObjectRef` `discardedCost`. */
+  'discardedCost',
   /** "That creature's power" after the ability sacrificed it (CR 603.12, 608.2h, D-177): the engine's `ObjectRef` `sacrificed`. */
   'sacrificed',
   /** "Put a number of +1/+1 counters on each creature equal to that creature's toughness" (CR 608.2c, Canopy Gargantuan): the engine's `ObjectRef` `eachObject` and `addCounters.perObject`. */
@@ -4787,6 +4807,8 @@ export const CONDITION_KINDS = [
   'castFromGraveyardThisTurn',
   /** "Activate only if you've cast three or more spells this turn" (CR 602.5b, D-318): the engine's `spellsCastThisTurn`. */
   'spellsCastThisTurn',
+  /** "If you cycled two or more cards this turn" (CR 702.29a, Spellpyre Phoenix): the engine's `cardsCycledThisTurn`. */
+  'cardsCycledThisTurn',
   /** "If no spells were cast last turn" (CR 601.2i, issue 345): the engine's `spellsCastLastTurn`. */
   'spellsCastLastTurn',
   /** "If you attacked with three or more creatures this turn" (CR 508.1, issue 279): the engine's `attackedWithCreaturesThisTurn`. */
@@ -4972,6 +4994,8 @@ export const STATIC_KINDS = [
   'costPerExtraTarget',
   /** "Equip abilities you activate that target enchanted creature cost {3} less to activate." (CR 601.2f, 602.2b, 702.6a, D-425): the engine's `abilityCostReduction`. */
   'abilityCostReduction',
+  /** "You may pay {1} rather than pay the cycling cost of the first card you cycle each turn" (CR 702.29a, 118.9, Gavi, Nest Warden): the engine's `cyclingCostReplacement`. */
+  'cyclingCostReplacement',
   /** "Abilities your opponents activate that target a Merfolk you control cost {2} more to activate." (CR 601.2f, 602.2b, Kopala, Warden of Waves): the engine's `abilityCostIncrease`. */
   'abilityCostIncrease',
   /** "~ is the chosen type in addition to its other types." (D-100): the engine's `setTypes` static, layer 4. */
@@ -6218,6 +6242,8 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   dealtDamageFirstTime: true,
   dealtDamageOpponentSource: true,
   discardedFirstTime: true,
+  tokenCreatedFirstTime: true,
+  cyclesCard: true,
   dealtDamageBySource: true,
 };
 const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
@@ -6382,6 +6408,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   asEntersEmblem: true,
   wouldDie: true,
   exileInsteadOfOpponentGraveyard: true,
+  exileUncycledCyclingCardInsteadOfGraveyard: true,
   exileInsteadOfGraveyard: true,
   exileUnlessCastWithMana: true,
   lifeGainBonus: true,

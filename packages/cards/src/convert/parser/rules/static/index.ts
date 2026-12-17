@@ -37,6 +37,7 @@ import { CONSPIRE_SPELL_GRANT_STATIC_RULES } from './conspire-spell-grant';
 import { COST_STATIC_RULES } from './cost';
 import { COST_REMOVE_COUNTERS_STATIC_RULES } from './cost-remove-counters';
 import { CREW_BONUS_STATIC_RULES } from './crew-bonus';
+import { CYCLING_COST_STATIC_RULES } from './cycling-cost';
 import { DANITHA_G3_STATIC_RULES } from './danitha-g3';
 import { DEATH_TOLL_C_STATIC_RULES } from './death-toll-c';
 import { DEVOTION_BONUS_STATIC_RULES } from './devotion-bonus';
@@ -302,6 +303,7 @@ export const STATIC_RULES = [
   ...DANITHA_G3_STATIC_RULES,
   // Draconic Destruction deck, group 4 (Dragonkin Berserker): "Boast abilities you activate cost {1} less to activate for each Dragon you control."
   ...BOAST_COST_REDUCTION_STATIC_RULES,
+  ...CYCLING_COST_STATIC_RULES,
   ...BLITZ_GRANT_STATIC_RULES,
   ...COMMANDER_COST_STATIC_RULES,
   // Limit Break deck, group 4 (Professor Hojo): "The first activated ability you activate during your turn that targets a creature you control costs {2} less to activate."

@@ -725,7 +725,7 @@ const STAT_OF =
   };
 
 const MANA_VALUE_OF_HEAD =
-  /(its|that (?:creature|permanent|card|spell|enchantment|saga|artifact|land|planeswalker)['’]s|the sacrificed (?:creature|permanent|artifact|enchantment)['’]s) mana value(?![\p{L}\p{N}])/iu;
+  /(its|that (?:creature|permanent|card|spell|enchantment|saga|artifact|land|planeswalker)['’]s|the sacrificed (?:creature|permanent|artifact|enchantment)['’]s|the discarded card['’]s) mana value(?![\p{L}\p{N}])/iu;
 
 /** "its mana value", "that card's mana value" (CR 202.3). */
 const MANA_VALUE_OF =
@@ -796,18 +796,21 @@ const MANA_VALUE_OF =
     if (!m.ok) return m;
     const head = m.value[1] ?? '';
     // "The sacrificed permanent's mana value" (Boast, CR 202.3, 602.2c, 113.7a): what the cost of the ability sacrificed, as it last was.
-    const of: IrNoun = head.toLowerCase().startsWith('the sacrificed')
-      ? {
-          kind: 'noun',
-          det: 'sacrificed',
-          filter: { raw: head.slice(0, head.length - 2) },
-          upTo: false,
-          plural: false,
-          other: false,
-          span: { start: pos, end: pos + head.length - 2 },
-          rule,
-        }
-      : possessedNoun(rule, head, pos);
+    // "The discarded card's mana value" (Mercurial Chemister, CR 602.2b, 701.9a): what the cost of the ability discarded.
+    const of: IrNoun =
+      head.toLowerCase().startsWith('the sacrificed') ||
+      head.toLowerCase().startsWith('the discarded')
+        ? {
+            kind: 'noun',
+            det: head.toLowerCase().startsWith('the discarded') ? 'discardedCost' : 'sacrificed',
+            filter: { raw: head.slice(0, head.length - 2) },
+            upTo: false,
+            plural: false,
+            other: false,
+            span: { start: pos, end: pos + head.length - 2 },
+            rule,
+          }
+        : possessedNoun(rule, head, pos);
     return {
       ok: true,
       value: { kind: 'manaValueOf', of, span: { start: pos, end: m.pos } },
@@ -1277,6 +1280,8 @@ export const AMOUNT_EQUAL_TO = defineRule<IrAmount>({
     'equal to the mana value of the sacrificed permanent',
     'equal to the mana value of the sacrificed creature',
     'equal to the mana value of the sacrificed enchantment',
+    // Mercurial Chemister (CR 602.2b, 701.9a): the card the cost of the ability discarded.
+    "equal to the discarded card's mana value",
     'equal to twice the number of creatures you control',
     'equal to the number of +1/+1 counters on ~',
     // Toph, the Blind Bandit (CR 122.1): the counters of a kind on the permanents of a group.
@@ -1354,7 +1359,7 @@ export const AMOUNT_EQUAL_TO = defineRule<IrAmount>({
     // "equal to the sacrificed creature's power" (CR 602.2c, 113.7a): the older rules read only "its" and "that creature's", so this one reads the sacrificed object.
     const sacrificedStat =
       (value.value.kind === 'powerOf' || value.value.kind === 'manaValueOf') &&
-      value.value.of.det === 'sacrificed';
+      (value.value.of.det === 'sacrificed' || value.value.of.det === 'discardedCost');
     if (OLDER_EQUAL_KINDS.has(value.value.kind) && !sacrificedStat) return fail(ctx, pos);
     return value;
   }),

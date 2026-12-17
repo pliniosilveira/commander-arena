@@ -465,6 +465,11 @@ function occurrences(
             },
           ]
         : [];
+    case 'cyclesCard':
+      // CR 702.29a, 702.29c, 603.2: the card that was cycled, where it wound up, by the player who cycled it.
+      return event.kind === 'cycled'
+        ? [{ subject: event.object, seat: event.seat, player: event.seat }]
+        : [];
     case 'enlists':
       // CR 702.154a, 607.2h, 603.12: the creature that enlisted a creature as it attacked, with the ability linked to its enlist ability.
       return event.kind === 'enlisted'
@@ -975,7 +980,9 @@ function occurrences(
         : [];
     case 'tokenCreated':
       // CR 111.2 (D-465): a token enters under the control of the player who creates it; one occurrence for each token.
-      return event.kind === 'tokenCreated'
+      // "For the first time each turn" (Akim, the Soaring Wind): only the token that is the player's first of the turn.
+      return event.kind === 'tokenCreated' &&
+        (trigger.firstTimeEachTurn !== true || event.firstOfTurn === true)
         ? [{ subject: event.object, seat: event.seat, player: event.seat }]
         : [];
     case 'becomesTarget':
@@ -1549,6 +1556,11 @@ function matches(
         (subject !== null &&
           matchesFilter(state, subject, { ...trigger.filter, zone: subject.zone }, ctx))
       );
+    case 'cyclesCard':
+      if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
+      if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
+      // "Another card" leaves out the card with this ability (the Oracle word excludes the object itself).
+      return !(trigger.another === true && subject !== null && subject.id === candidate.id);
     case 'dies':
       if (trigger.graveyardOwner === 'you' && subject?.owner !== candidate.controller) return false;
       return matchesWhat(state, trigger.what, subject, candidate);
@@ -2421,6 +2433,13 @@ function firstGraveyardEntryOfTurn(
  * every discard of these events (`TurnLog.discards`), so the earlier ones are the log less the `discarded` events. Only card types are kept for an earlier card, which is all a
  * filter of this trigger reads (`validateCard`).
  */
+/** CR 702.29c, 603.2 ("for the first time each turn"): `seat` cycled no card earlier this turn: the log less the `cycled` events being handled. */
+function firstCycleOfTurn(state: GameState, events: readonly GameEvent[], seat: SeatId): boolean {
+  const inEvents = events.filter((e) => e.kind === 'cycled').length;
+  const log = state.turnLog.cycles ?? [];
+  return !log.slice(0, Math.max(0, log.length - inEvents)).includes(seat);
+}
+
 function firstDiscardOfTurn(
   state: GameState,
   trigger: Extract<Trigger, { kind: 'discarded' }>,
@@ -2664,6 +2683,13 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
             ability.trigger.kind === 'putIntoGraveyard' &&
             ability.trigger.firstTimeEachTurn === true &&
             !firstGraveyardEntryOfTurn(state, ability.trigger, events, trigController)
+          ) {
+            continue;
+          }
+          if (
+            ability.trigger.kind === 'cyclesCard' &&
+            ability.trigger.firstTimeEachTurn === true &&
+            !firstCycleOfTurn(state, events, trigController)
           ) {
             continue;
           }

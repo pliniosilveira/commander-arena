@@ -168,6 +168,8 @@ export interface Scope {
   readonly triggeredMana?: boolean;
   /** True in the effect of an activated ability whose cost sacrifices something (`sacrificedCost`, D-133). */
   readonly sacrificedCost?: boolean;
+  /** True in the effect of an activated ability whose cost discards cards from the hand (`discardedCost`, CR 602.2b). */
+  readonly discardedCost?: boolean;
   /** True in the count of an `addCounters` with `perObject`: `eachObject` names the object the counters go on (Canopy Gargantuan). */
   readonly eachObject?: boolean;
   /** True in the body of a `forEachCounterKind`: `counterKind` of an `addCounters` and the amount `eachKindCount` name the kind the body is done for. */
@@ -698,6 +700,9 @@ export function checkFilter(
   }
   if (f.hasMutate !== undefined && f.hasMutate !== true) {
     issue(out, `${path}.hasMutate`, 'hasMutate must be true when present');
+  }
+  if (f.hasCycling !== undefined && f.hasCycling !== true) {
+    issue(out, `${path}.hasCycling`, 'hasCycling must be true when present');
   }
   if (f.firstManaSpentFromSubtypeThisTurn === true && f.manaSpentFromSubtype === undefined) {
     issue(
@@ -3542,7 +3547,16 @@ function checkAmountObject(
       issue(out, path, "'eachObject' is only read in the count of an addCounters with perObject");
     }
   } else if (kindOf(ref) === 'sacrificedCost') checkSacrificedCost(path, scope, out);
-  else if (kindOf(ref) === 'sacrificed') checkSacrificedEarlier(path, scope, out);
+  else if (kindOf(ref) === 'discardedCost') {
+    // CR 602.2b, 701.9a (Mercurial Chemister): the card the cost of the activated ability discarded, read in an amount.
+    if (scope.discardedCost !== true) {
+      issue(
+        out,
+        path,
+        "'discardedCost' needs an activated ability whose cost discards cards from the hand (and is read only in an amount)",
+      );
+    }
+  } else if (kindOf(ref) === 'sacrificed') checkSacrificedEarlier(path, scope, out);
   else if (kindOf(ref) === 'movedFrom') {
     // CR 608.2h, 113.7a (First Responder): the objects an effect before it moved, as they last were where they were.
     if (scope.movedAvailable !== true) {
@@ -6963,6 +6977,12 @@ export function checkCondition(
       // CR 102.2 (Captain Mar-Vell): "an opponent has cast a spell this turn".
       if (c.opponent !== undefined && c.opponent !== true) {
         issue(out, `${path}.opponent`, 'opponent must be true when present');
+      }
+      break;
+    case 'cardsCycledThisTurn':
+      // CR 702.29a (Spellpyre Phoenix): the cards the controller cycled this turn.
+      if (!isCount(c.atLeast) || c.atLeast < 1) {
+        issue(out, `${path}.atLeast`, 'atLeast must be a positive integer');
       }
       break;
     case 'loyaltyAbilityActivatedThisTurn':

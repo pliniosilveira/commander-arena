@@ -675,6 +675,22 @@ export function matchesFilterWith(
   ) {
     return false;
   }
+  // CR 702.29a, 702.29e (Rooting Moloch): "card with a cycling ability": Cycling or typecycling in the card's printed abilities, read from the card in any zone.
+  if (
+    filter.hasCycling === true &&
+    !(
+      obj.card !== null &&
+      definitionOf(state, obj.card).faces.some((f) =>
+        f.abilities.some(
+          (a) =>
+            a.kind === 'keyword' &&
+            (a.keyword.kind === 'cycling' || a.keyword.kind === 'typecycling'),
+        ),
+      )
+    )
+  ) {
+    return false;
+  }
   if (filter.notKeywords?.some((k) => d.keywords?.includes(k) === true)) return false;
   // CR 702.14a, 702.14e: "without islandwalk": none of the landwalk abilities of those land types.
   if (filter.notLandwalks?.some((t) => d.landwalks?.includes(t) === true)) return false;

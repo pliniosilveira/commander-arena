@@ -1517,6 +1517,11 @@ export interface ObjectFilter {
    */
   readonly hasMutate?: true;
   /**
+   * "Target card with a cycling ability from your graveyard" (Rooting Moloch, Zenith Flare, CR 702.29a, 702.29e): the card has Cycling or typecycling: one of its faces lists the keyword.
+   * Read from the card itself, so it also reads a card in a graveyard, where it has no permanent to have a keyword. `true` only.
+   */
+  readonly hasCycling?: true;
+  /**
    * "The first spell you cast each turn that mana from a Treasure was spent to cast" (Rain of Riches, CR 601.2i): no other spell its caster cast this turn, before it, had mana spent on
    * it that a source of the subtype `manaSpentFromSubtype` made (`TurnLog.castSpells`; a copy is not cast, CR 707.10). Needs `manaSpentFromSubtype`. Read as `firstXSpellThisTurn` is.
    */
@@ -2305,6 +2310,12 @@ export type ObjectRef =
    * Valid only as the object of a `moveToZone`, in an activated ability whose cost sacrifices something (`validateCard`).
    */
   | { readonly kind: 'sacrificedCostCard' }
+  /**
+   * "The discarded card" for the card the cost of this activated ability discarded from the hand (Mercurial Chemister: "deals damage equal to the discarded card's mana value", CR 602.2b,
+   * 701.9a, 608.2h): as it is in the graveyard (or exile) or as it last was once it has left; with several discarded cards the first is read. Valid only as the object of an amount that
+   * reads a value of an object (`powerOf`, `toughnessOf`, `manaValueOf`), in an activated ability whose own cost discards cards from the hand (`validateCard`).
+   */
+  | { readonly kind: 'discardedCost' }
   /**
    * "That creature", for the object an `addCounters` with `perObject` is putting counters on right now (Canopy Gargantuan: "put a number of +1/+1 counters on each other creature you control
    * equal to that creature's toughness", CR 608.2c): read in an amount only (`validateCard`), as the permanent as it is as that placement is worked out.
@@ -9833,7 +9844,15 @@ export type Trigger =
    * permanent spell that becomes a permanent is a token that nobody created (CR 707.10f) and is not counted. `triggerSubject` is the token,
    * `triggerPlayer` the player who created it.
    */
-  | { readonly kind: 'tokenCreated'; readonly who: 'you' | 'opponent' | 'any' }
+  | {
+      readonly kind: 'tokenCreated';
+      readonly who: 'you' | 'opponent' | 'any';
+      /**
+       * "Whenever you create one or more tokens for the first time each turn" (Akim, the Soaring Wind, CR 111.2, 603.2): only the first token the player creates in the turn triggers it
+       * (the tokens of that creation together are one "first time", so the others made with it do not), whether or not anything replaced an earlier one (`TurnLog.tokensCreatedBy`).
+       */
+      readonly firstTimeEachTurn?: true;
+    }
   /**
    * "Whenever a creature entering under an opponent's control causes a triggered ability of that creature to trigger" (Aboleth Spawn, CR 603.2, 603.6a): a triggered ability of a
    * permanent, `what`, that triggered because that permanent entered the battlefield (its own "When this creature enters" ability, as it is put on the stack) under the control of
@@ -10382,6 +10401,18 @@ export type Trigger =
    * that dies with the others is seen. `triggerSubject` is the first of them.
    */
   | { readonly kind: 'diesBatch'; readonly what: ObjectFilter }
+  /**
+   * "Whenever you cycle a card", "Whenever a player cycles a card", "Whenever you cycle another card for the first time each turn" (CR 702.29a, 702.29c, 603.2): once for each card
+   * the player `who` names (relative to the controller of the ability) cycles, that is, discards to pay the cost of a cycling ability (the event `cycled`; a card discarded any other
+   * way is not cycled). `triggerSubject` is the card where it wound up (the graveyard, or exile for madness); `triggerPlayer` is the player who cycled it. `another`: not the card with
+   * this ability itself. `firstTimeEachTurn`: only when `who` cycled no card earlier this turn (`TurnLog.cycles`).
+   */
+  | {
+      readonly kind: 'cyclesCard';
+      readonly who: 'you' | 'opponent' | 'any';
+      readonly another?: boolean;
+      readonly firstTimeEachTurn?: true;
+    }
   /**
    * "Whenever one or more artifacts you control leave the battlefield during your turn" (CR 603.10a, 603.2c, 603.6c, Oni-Cult Anvil): a batch trigger. The permanents that leave the
    * battlefield for any zone in one run of events (a sacrifice cost, a destroy effect, an exile) are one occurrence: the ability triggers once however many `what` names left together,
@@ -12827,6 +12858,11 @@ export type Condition =
       readonly opponent?: true;
     }
   /**
+   * "If you cycled two or more cards this turn" (Spellpyre Phoenix, CR 702.29a, 702.29c, 603.4): the controller of the condition has cycled at least `atLeast` cards this turn (typecycling
+   * included), from `TurnLog.cycles`. Reads the turn log only, so it is read as the ability triggers and as it resolves. Not for a static ability.
+   */
+  | { readonly kind: 'cardsCycledThisTurn'; readonly atLeast: number }
+  /**
    * "If no spells were cast last turn", "if a player cast two or more spells last turn" (issue 345, CR 601.2i, 603.4): read from `GameState.lastTurnSpellsCast`, the spells each player cast in
    * the turn before the current one (a copy is not cast, CR 707.10). `none`: no player cast one. `aPlayerAtLeast`: some player cast at least `atLeast` (two or more). With no turn before
    * (the first turn) nobody cast any. It does not change during a turn, so it is read as the ability triggers and as it resolves. Not for a static ability.
@@ -13338,6 +13374,13 @@ export type Replacement =
    * abilities no longer has it (CR 614.6: it works only while the object has the ability).
    */
   | { readonly kind: 'exileInsteadOfGraveyard' }
+  /**
+   * "If a card that has a cycling ability would be put into your graveyard from anywhere and it wasn't cycled, exile it instead." (Abandoned Sarcophagus; CR 614.1a, 702.29a, 702.29c, 400.3):
+   * a replacement effect of a permanent on the battlefield for every card its controller owns that has a cycling or typecycling ability (printed, read in any zone) and would be put into that
+   * player's graveyard from any zone: it is exiled instead, unless the move is the discard that pays a cycling cost (the card is then cycled). A token is no card. When several apply, the
+   * oldest permanent's is used and no choice is offered (CR 616.1, `docs/ROADMAP.md`).
+   */
+  | { readonly kind: 'exileUncycledCyclingCardInsteadOfGraveyard' }
   /**
    * "If ~ would enter and it wasn't cast or no mana was spent to cast it, exile it instead." (Primeval Spawn; CR 614.1a, 614.12, 601.2h): the replacement effect of the object itself for
    * its own entering the battlefield. The permanent is exiled instead of entering when it is not a spell that was cast (a card an effect put onto the battlefield from any zone, the copy of
@@ -14623,6 +14666,28 @@ export type StaticEffect =
       readonly kind: 'abilityCostReduction';
       readonly abilities: 'boast';
       readonly amount: Amount;
+    }
+  /**
+   * "Cycling abilities you activate cost {1} less to activate." (Fluctuator, CR 702.29a, 702.29e, 601.2f, 602.2b, 118.7): a static ability of a permanent on the battlefield that takes
+   * `amount` generic mana off the generic part of the mana cost of every cycling ability (Cycling or typecycling: the cost that discards the card itself `cycling`) its controller activates,
+   * whatever permanent it is on. Worked out as the ability is activated, with the other reductions; never below zero, only the generic part, and the reductions of several permanents add up.
+   */
+  | {
+      readonly kind: 'abilityCostReduction';
+      readonly abilities: 'cycling';
+      readonly amount: Amount;
+    }
+  /**
+   * "You may pay {1} rather than pay the cycling cost of the first card you cycle each turn." (Gavi, Nest Warden), "As long as you have seven or more cards in hand, you may pay {0} rather
+   * than pay cycling costs." (New Perspectives) (CR 702.29a, 118.9, 601.2f, 602.2b): a static ability of a permanent on the battlefield that lets its controller pay `cost` (mana) in place of the
+   * mana cost of a cycling ability (Cycling or typecycling) they activate: an alternative cost (CR 118.9), so reductions and increases apply to it afterwards. With `firstEachTurn` only the
+   * first card the controller cycles in a turn (`TurnLog.cycles`). The player may pay the cycling cost as printed, so a replacement that would cost more is never used; the ability's
+   * `condition` ("as long as you have seven or more cards in hand") is read as the ability is activated.
+   */
+  | {
+      readonly kind: 'cyclingCostReplacement';
+      readonly cost: readonly string[];
+      readonly firstEachTurn?: true;
     }
   /**
    * "Plotting cards from your hand costs {2} less." (Doc Aurlock, Grizzled Genius, CR 702.170a, 118.7): a static ability of a permanent on the battlefield that takes

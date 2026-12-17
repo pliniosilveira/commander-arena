@@ -4564,6 +4564,11 @@ export interface TurnLog {
     readonly types?: readonly CardType[];
   }[];
   /**
+   * The player who cycled each card this turn (CR 702.29a, 702.29c), in order, for "whenever you cycle a card for the first time each turn". Absent until a card was cycled, so the state of a
+   * game where none was is as it was.
+   */
+  readonly cycles?: readonly SeatId[];
+  /**
    * Each card put into a graveyard this turn from a library (milled, CR 701.17; or any other move from a library), by the id it has in the graveyard, a discard not among them
    * (Captain N'ghathrod, `putFromLibraryThisTurn`). A token is not a card. Absent until one was recorded, so the state of a game where none was is as it was.
    */

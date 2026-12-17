@@ -482,6 +482,7 @@ describe('supported feature gate', () => {
         'dies',
         'diesBatch',
         'discarded',
+        'cyclesCard',
         // CR 709.5h: "When you unlock this door".
         'doorUnlocked',
         'drawn',
@@ -668,6 +669,7 @@ describe('supported feature gate', () => {
       'dealtDamageFirstTime',
       'dealtDamageOpponentSource',
       'discardedFirstTime',
+      'tokenCreatedFirstTime',
       'dealtDamageBySource',
     ]);
     expect(SUPPORTED_FEATURES.manaAbilityCostKinds).toEqual([
