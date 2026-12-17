@@ -70,6 +70,7 @@ export function optionPrompt(
       d.purpose === 'resolvingValue' ||
       d.purpose === 'resolvingCounterKind' ||
       d.purpose === 'protectionCardType' ||
+      d.purpose === 'resolvingCardType' ||
       d.purpose === 'counterPick' ||
       d.purpose === 'drawRevealKind' ||
       d.purpose === 'vote') &&

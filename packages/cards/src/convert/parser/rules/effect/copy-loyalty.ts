@@ -245,6 +245,39 @@ export const EFFECT_CHOOSE_NONBASIC_LAND_TYPE = defineRule<Clauses>({
   },
 });
 
+const CHOOSE_PERMANENT_ID = 'effect.choose-permanent-type';
+
+/**
+ * `effect.choose-permanent-type`: "Choose a permanent type." (Creeping Renaissance; CR 110.4, 608.2d): the controller chooses one of the permanent types as the effect resolves; the sentences
+ * after it read it as "the chosen type". The engine's `chooseCreatureType` with `permanentType`. Not read: a creature type, a card type, "target", another number, "permanent" alone, an opponent
+ * choosing.
+ */
+export const EFFECT_CHOOSE_PERMANENT_TYPE = defineRule<Clauses>({
+  id: CHOOSE_PERMANENT_ID,
+  family: 'effect',
+  leading: ['choose'],
+  cites: ['CR 110.4 (Permanents)', 'CR 608.2d (Resolving Spells and Abilities)'],
+  examples: ['choose a permanent type'],
+  rejects: [
+    'choose a creature type',
+    'choose a card type',
+    'choose a permanent',
+    'choose target permanent type',
+    'choose two permanent types',
+    'choose a permanent type and draw a card',
+    'choose a permanent types',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(pattern(/choose a permanent type(?![\p{L}\p{N}])/iu))(ctx, pos);
+    if (!r.ok) return fail(ctx, pos);
+    return {
+      ok: true,
+      value: [makeClause(CHOOSE_PERMANENT_ID, 'choosePermanentType', {}, r.value.span)],
+      pos: r.pos,
+    };
+  },
+});
+
 const PUMP_ID = 'effect.until-next-turn-attackers-get';
 
 /**
@@ -426,4 +459,5 @@ export const COPY_LOYALTY_EFFECT_RULES = [
   EFFECT_NEXT_X_CAST_OR_ACTIVATION_COPY,
   EFFECT_CHOOSE_PLANESWALKER_TYPE,
   EFFECT_CHOOSE_NONBASIC_LAND_TYPE,
+  EFFECT_CHOOSE_PERMANENT_TYPE,
 ];

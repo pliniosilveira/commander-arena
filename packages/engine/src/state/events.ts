@@ -458,6 +458,16 @@ export type GameEvent =
       readonly seat: SeatId;
       readonly blocks: readonly { readonly blocker: ObjectId; readonly attacker: ObjectId }[];
     }
+  /**
+   * Creatures were put onto the battlefield blocking (CR 506.3e, 509.3a-d: Brimaz, King of Oreskos; Mirror Match): each `blocker` now blocks its `attacker`, without having been declared
+   * as a blocker, so no "whenever this blocks" trigger sees it, while "becomes blocked by a creature" does (CR 509.3d). `newlyBlocked` are the attackers that were unblocked creatures
+   * until now and became blocked (CR 509.1h): "becomes blocked" triggers for them (CR 509.3c).
+   */
+  | {
+      readonly kind: 'enteredBlocking';
+      readonly blocks: readonly { readonly blocker: ObjectId; readonly attacker: ObjectId }[];
+      readonly newlyBlocked: readonly ObjectId[];
+    }
   | { readonly kind: 'removedFromCombat'; readonly object: ObjectId }
   /**
    * Cards that were exiled went to the bottom of their owner's library in a random order (CR 702.85a, Cascade,
@@ -948,6 +958,7 @@ export type GameEvent =
         | 'protectionColor'
         | 'protectionCardType'
         | 'resolvingColor'
+        | 'resolvingCardType'
         | 'resolvingCounterKind'
         | 'clashOpponent'
         | 'returnUnlessDraw'

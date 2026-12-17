@@ -215,6 +215,76 @@ export const EFFECT_FLICKER = defineRule<Clauses>({
 });
 
 /**
+ * `effect.flicker-if-you-do`: "exile ~. If you do, return it to the battlefield under its owner's control" (Estrid's Invocation, CR 400.7j, 110.2, 608.2c): the two sentences are one
+ * flicker (the sentence reader joins them), the same clause as ", then return it ..." of `effect.flicker`, which the engine runs as the exile and the return of the object it moved.
+ * Read for one permanent only (the card itself or a target), with "it" or "that card", the battlefield, an optional "tapped" and "its owner's" or "your" control. Not read: a group,
+ * a graveyard card, transformed, another place, another sentence between them.
+ */
+export const EFFECT_FLICKER_IF_YOU_DO = quietly(
+  defineRule<Clauses>({
+    id: 'effect.flicker-if-you-do',
+    family: 'effect',
+    leading: ['exile'],
+    cites: [
+      'CR 400.7j (General)',
+      'CR 110.2 (Permanents)',
+      'CR 608.2c (Resolving Spells and Abilities)',
+    ],
+    examples: [
+      "exile ~. If you do, return it to the battlefield under its owner's control",
+      'exile ~. If you do, return it to the battlefield under its owner’s control',
+      "exile target creature you control. If you do, return it to the battlefield under its owner's control",
+      "exile ~. If you do, return it to the battlefield tapped under its owner's control",
+      'exile target creature you control. If you do, return that card to the battlefield under your control',
+    ],
+    rejects: [
+      "exile ~. If you do, return it to the battlefield under his owner's control",
+      "exile ~. If you do, return it to the battlefield transformed under its owner's control",
+      "exile ~. If you do, return them to the battlefield under their owners' control",
+      'exile ~. If you do, return it to your hand',
+      "exile ~. If you do, return it to the battlefield under its owner's control at the beginning of the next end step",
+      'exile ~. If you do, return it to the battlefield',
+      "exile ~. Return it to the battlefield under its owner's control",
+      "exile each creature you control. If you do, return it to the battlefield under its owner's control",
+      "exile target card from a graveyard. If you do, return it to the battlefield under its owner's control",
+      "exile two target creatures. If you do, return it to the battlefield under its owner's control",
+    ],
+    parse: (ctx, pos) => {
+      const r = sequence(
+        literal('exile '),
+        satisfy(
+          family<IrNoun>('noun', { only: ['noun.target-permanent', 'noun.self'] }),
+          (n) => !n.plural,
+        ),
+        pattern(
+          /\. if you do, return (it|that card) to the battlefield( tapped)? under (its owner['’]s|your) control(?! at the beginning)/i,
+        ),
+      )(ctx, pos);
+      if (!r.ok) return r;
+      const [, objects, back] = r.value;
+      const [, pronoun = '', tappedWord, whose = ''] = back;
+      const tapped = tappedWord !== undefined;
+      if (!returnBackReads(pronoun, tapped, false, whose)) return fail(ctx, pos);
+      const to: IrZoneSpec = {
+        kind: 'zoneSpec',
+        zone: 'battlefield',
+        whose: /^your/i.test(whose.trim()) ? 'you' : 'owner',
+        ...(tapped ? { tapped: true } : {}),
+        span: { start: objects.span.end, end: r.pos },
+        rule: 'effect.flicker-if-you-do',
+      };
+      const clause = makeClause(
+        'effect.flicker-if-you-do',
+        'flicker',
+        { objects, to },
+        { start: pos, end: r.pos },
+      );
+      return { ok: true, value: [clause], pos: r.pos };
+    },
+  }),
+);
+
+/**
  * `effect.return-delayed`: "return it to the battlefield under its owner's control at the beginning of the next end step" (stage P48, D-205, CR 603.7,
  * 603.7c, 400.7j, 110.2): the card the instruction before exiled ("Exile up to one target creature or land you control. If you do, return it ..."),
  * brought back by a delayed triggered ability the instruction creates. "It" is read here against the one noun the clause names; the lowering reads
@@ -565,6 +635,7 @@ export const EFFECT_RETURN_TO_BATTLEFIELD_DELAYED = quietly(
 
 export const FLICKER_RULES = [
   EFFECT_FLICKER,
+  EFFECT_FLICKER_IF_YOU_DO,
   EFFECT_RETURN_DELAYED,
   EFFECT_RETURN_THIS_CARD_DELAYED,
   EFFECT_RETURN_THIS_CARD_ATTACHED_DELAYED,

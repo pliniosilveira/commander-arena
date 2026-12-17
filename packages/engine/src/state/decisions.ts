@@ -519,6 +519,8 @@ export interface DeclareBlockersDecision extends DecisionBase {
     readonly canBlock: readonly ObjectId[];
     /** This creature must block this turn if able (D-572). */
     readonly mustBlock?: true;
+    /** CR 509.1a ("can block an additional creature each combat"): the most attackers this creature may block, when more than one. Absent for the usual one. */
+    readonly maxBlocks?: number;
   }[];
   /**
    * What blocking costs (D-149, CR 509.1d), present only when some permanent taxes it ("As long as this creature is attacking, creatures can't block
@@ -541,7 +543,10 @@ export interface DeclareBlockersDecision extends DecisionBase {
 export interface AssignDamageDecision extends DecisionBase {
   readonly kind: 'assignDamage';
   readonly step: 'firstStrike' | 'regular';
+  /** The choices of `seat`: the active player's attackers, or the blocking creatures of one defender that block several attackers (CR 510.1d). */
   readonly choices: readonly DamageChoice[];
+  /** What the players asked before `seat` assigned, kept until the last of them has answered and the damage is dealt. */
+  readonly decided?: readonly DamageAssignment[];
 }
 
 /**
@@ -920,6 +925,11 @@ export interface ChooseCardsDecision extends DecisionBase {
    */
   readonly looked?: readonly ObjectId[];
   /**
+   * For `'opponentChoice'` in the library (Manifold Insights, CR 101.4, 608.2d, "each opponent chooses a different nonland card from among them"): the player whose hand the card chosen goes
+   * into, who is not `seat`. Absent when the card chosen is only set aside.
+   */
+  readonly receiver?: SeatId;
+  /**
    * For `'lookTake'` with a total ("Put any number of nonland permanent cards with total mana value 4 or less from among them onto the battlefield", D-230, CR 202.3): the
    * most the mana values of the cards chosen may add up to, and the mana value of each card of `legal` (the answer is checked against them). Absent otherwise.
    */
@@ -1228,6 +1238,8 @@ export interface ChooseOptionDecision extends DecisionBase {
     | 'protectionColor'
     // CR 105.1, 608.2d (Oona, Queen of the Fae): "Choose a color" as an effect resolves: the options are `W`, `U`, `B`, `R`, `G`; the answer is kept for the rest of the resolution.
     | 'resolvingColor'
+    // CR 110.4, 608.2d (Creeping Renaissance): "Choose a permanent type" as an effect resolves: the options are the permanent types; the answer is kept for the rest of the resolution.
+    | 'resolvingCardType'
     // CR 122.1, 608.2d (Aven Courier, Contractual Safeguard): "Choose a kind of counter ..." as an effect resolves: the options are the kinds of counter; the answer is kept for the rest of the resolution.
     | 'resolvingCounterKind'
     // CR 903.3, 608.2d (Stinging Study): "the mana value of a commander you own": the options are the distinct mana values of the commanders, least first, as numbers.

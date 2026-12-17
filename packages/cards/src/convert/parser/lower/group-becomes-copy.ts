@@ -29,6 +29,16 @@ const BECOME_COPY_GROUP: Lowering<IrClause, Effects> = {
     const [only, ...more] = lowered.value;
     if (only === undefined || more.length > 0) return failure(clause);
     if (only.kind !== 'becomeCopy' || only.objects.kind !== 'each') return failure(clause);
+    // "Each other creature becomes a copy of target ..." (Mirrorweave): "other" is other than the target the effect names (CR 608.2c), not the source of the spell.
+    const subject = operand(clause, 'objects');
+    if (subject?.kind === 'noun' && subject.other === true) {
+      const { other: _source, ...filter } = only.objects.filter;
+      return {
+        ok: true,
+        value: [{ ...only, objects: { kind: 'each', filter, except: ref } }],
+        rule: clause.rule,
+      };
+    }
     return lowered;
   },
 };

@@ -353,6 +353,20 @@ export const PERMANENT_TAKEN_CARD: Parser<IrNoun> = (ctx, pos) => {
   });
 };
 
+/**
+ * "a nonland permanent card" (Genesis Storm, CR 110.4a (Permanents), 205.2a): a card that could be put onto the battlefield and is not a land, so the choice of the permanent card types but
+ * land. Only the bare words with "card".
+ */
+export const NONLAND_PERMANENT_TAKEN_CARD: Parser<IrNoun> = (ctx, pos) => {
+  const r = pattern(/a nonland permanent card(?![\p{L}\p{N}])/iu)(ctx, pos);
+  if (!r.ok) return r;
+  return takenNoun(ctx, pos, r.pos, {
+    anyOf: PERMANENT_CARD_TYPES.filter((t) => t !== 'land').map(
+      (t): IrFilter => ({ types: [t], raw: t }),
+    ),
+  });
+};
+
 /** The supertype or the subtype a taken card has or does not have, before its types: "legendary ", "nonlegendary ", "non-Human ". */
 const TAKEN_QUALIFIER: Parser<Partial<IrFilter>> = choice(
   map(pattern(/legendary /iu), (): Partial<IrFilter> => ({ supertypes: ['legendary'] })),
@@ -474,6 +488,7 @@ export const TAKEN_CARD: Parser<IrNoun> = choice(
   HISTORIC_TAKEN_CARD,
   NON_TYPE_TAKEN_CARD,
   PERMANENT_TAKEN_CARD,
+  NONLAND_PERMANENT_TAKEN_CARD,
   PLAIN_TAKEN_CARD,
   MIXED_TAKEN_CARD,
 );

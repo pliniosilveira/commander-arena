@@ -640,6 +640,18 @@ export function describeEvent(
             event.blocks.flatMap((b) => [b.blocker, b.attacker]),
             'CR 509',
           );
+    case 'enteredBlocking':
+      return line(
+        'detail',
+        `${event.blocks
+          .map(
+            (b) => `${name(b.blocker)} enters blocking ${name(b.attacker)}${pairTag(b.attacker)}`,
+          )
+          .join('; ')}.`,
+        null,
+        event.blocks.flatMap((b) => [b.blocker, b.attacker]),
+        'CR 506.3e',
+      );
     case 'removedFromCombat':
       return line(
         'detail',
@@ -1416,6 +1428,16 @@ export function describeEvent(
           event.seat,
           [],
           'CR 702.16a',
+        );
+      }
+      // CR 110.4, 608.2d (Creeping Renaissance): "You choose Creature for Creeping Renaissance." The choice is public: the cards it names come back from the graveyard.
+      if (event.purpose === 'resolvingCardType') {
+        return line(
+          'major',
+          `${who(event.seat)} ${verb(event.seat, 'choose', 'chooses')} ${event.option} for ${label(event.source)}.`,
+          event.seat,
+          [],
+          'CR 110.4',
         );
       }
       // CR 702.16a, 608.2d (D-514): "You choose Instant for Pippin (protection from that card type until end of turn)." The choice is public, as the color's is.

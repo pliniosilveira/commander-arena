@@ -39,4 +39,9 @@ export const SYNTHETIC_ENCHANTED_LAND_MANA_LIST: readonly CardDefinition[] = [
     'Enchant land. Whenever enchanted land is tapped for mana, its controller adds an additional {G}.',
     { kind: 'fixed', mana: ['G'] },
   ),
+  aura(
+    'SYNTHETIC Twin Growth',
+    'Enchant land. Whenever enchanted land is tapped for mana, its controller adds an additional two mana in any combination of colors.',
+    { kind: 'anyCombination', count: 2 },
+  ),
 ];

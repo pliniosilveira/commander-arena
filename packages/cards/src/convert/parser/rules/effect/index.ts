@@ -51,6 +51,7 @@ import { ARTIFACT_EFFECT_RULES } from './artifacts';
 import { ARVINOX_EFFECT_RULES } from './arvinox';
 import { ASSIMILATE_EFFECT_RULES } from './assimilate';
 import { ATTACH_RULES } from './attach';
+import { ATTACH_ANY_NUMBER_RULES } from './attach-any-number';
 import { ATTACHED_CARDS_RULES } from './attached-cards';
 import { AURA_GRAVEYARD_EFFECT_RULES } from './aura-graveyard';
 import { AURA_PER_TOKEN_EFFECT_RULES } from './aura-per-token';
@@ -105,6 +106,7 @@ import { COMBAT_RULE_EFFECT_RULES } from './combat-rules';
 import { CONTROL_EFFECT_RULES } from './control';
 import { CONTROLLER_DAMAGE_EFFECT_RULES } from './controller-damage';
 import { CONTROLLERS_MAY_EXILE_EFFECT_RULES } from './controllers-may-exile';
+import { COPIES_BLOCKING_ATTACKERS_EFFECT_RULES } from './copies-blocking-attackers';
 import { COPY_ABILITY_ARTIFACT_EFFECT_RULES } from './copy-ability-artifact';
 import { COPY_ABILITY_COLORLESS_EFFECT_RULES } from './copy-ability-colorless';
 import { COPY_ABILITY_LEGENDARY_EFFECT_RULES } from './copy-ability-legendary';
@@ -164,6 +166,7 @@ import { DISTRIBUTE_AMONG_EFFECT_RULES } from './distribute-among';
 import { DISTRIBUTE_AMONG_COMMANDERS_EFFECT_RULES } from './distribute-among-commanders';
 import { DIVIDED_INSTEAD_EFFECT_RULES } from './divided-instead';
 import { DO_ALL_ABOVE_EFFECT_RULES } from './do-all-above';
+import { EFFECT_DO_THE_SAME_FOR } from './do-the-same-for';
 import { DOD_STATICS_EFFECT_RULES } from './dod-statics';
 import { DRAGON_EFFECT_RULES } from './dragons';
 import { DRAGON_LIBRARY_EFFECT_RULES } from './dragons-more';
@@ -2298,6 +2301,7 @@ export const EFFECT_RULES = [
   // choose and gain rules, and are tried first.
   // Shredder, Shadow Master: "sacrifice those tokens at end of combat", of which the plain "sacrifice those tokens" of the Prismari rules is a prefix.
   ...SHREDDER_EFFECT_RULES,
+  ...COPIES_BLOCKING_ATTACKERS_EFFECT_RULES,
   // The Nipton Lottery: "Choose a creature at random. You gain control of that creature ..." starts like the plain choose rules, and is tried first.
   ...RANDOM_TAKEOVER_EFFECT_RULES,
   // Vault 11: "Each player secretly votes for up to one creature, ..." starts like `effect.secret-vote`, and is tried first.
@@ -3000,6 +3004,10 @@ export const EFFECT_RULES = [
   ...PREVENT_RULES,
   ...TRANSFORM_RULES,
   ...ATTACH_RULES,
+  // Heavenly Blademaster, Bruna, Light of Alabaster: "any number of" Auras and Equipment attached to the permanent with the ability (before effect.attach reads less of the line).
+  ...ATTACH_ANY_NUMBER_RULES,
+  // Estrid, the Masked: "then do the same for Aura cards".
+  EFFECT_DO_THE_SAME_FOR,
   // Cass, Hand of Vengeance: the Auras and Equipment that were attached to a permanent that died.
   ...ATTACHED_CARDS_RULES,
   ...LIBRARY_RULES,

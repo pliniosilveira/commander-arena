@@ -372,6 +372,13 @@ export function checkInvariants(state: GameState): string[] {
     ) {
       problems.push(`${id} remembers the X ${obj.castX} of a spell it cannot have come from`);
     }
+    // CR 400.7d: the colors of the mana spent on a permanent's spell are remembered by a permanent only, and only when there was at least one.
+    if (
+      obj.castManaColors !== undefined &&
+      ((obj.zone !== 'battlefield' && obj.zone !== 'phased') || obj.castManaColors.length === 0)
+    ) {
+      problems.push(`${id} remembers the mana of a spell it cannot have come from`);
+    }
     // CR 601.2a: the zone a permanent's spell was cast from is remembered by a permanent only (on the battlefield or phased out, CR 702.26b: it stays as it was).
     if (obj.castFrom !== undefined && obj.zone !== 'battlefield' && obj.zone !== 'phased') {
       problems.push(`${id} remembers a cast but is not a permanent`);

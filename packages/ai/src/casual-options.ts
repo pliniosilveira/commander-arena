@@ -19,6 +19,7 @@ import { chooseRiot, chooseUnleash } from './casual-keywords';
 import { chooseLifePaid } from './casual-life-paid';
 import { choosePile } from './casual-piles';
 import { chooseProtectionCardType, chooseProtectionColor } from './casual-protection';
+import { chooseResolvingCardType } from './casual-resolving-type';
 import { chooseReturnUnlessDraw } from './casual-return-unless-draw';
 import { isLand, ownCommandZone, ownHand } from './casual-view';
 import { chooseColorWord, chooseVote } from './casual-vote';
@@ -202,6 +203,8 @@ export function chooseOptionAnswer(view: GameView, d: ChooseOptionDecision): Act
   if (d.purpose === 'lifePaid') return chooseLifePaid(view, d);
   // D-376 (CR 614.12a): "choose a card type", the type the opponents' permanents have most of (casual-card-type.ts).
   if (d.purpose === 'cardType') return chooseCardType(view, d);
+  // CR 110.4, 608.2d: "Choose a permanent type" as a spell resolves, the type its own graveyard holds most of (casual-resolving-type.ts).
+  if (d.purpose === 'resolvingCardType') return chooseResolvingCardType(view, d);
   // CR 614.12a, 205.3j: "choose a planeswalker type", the type of the planeswalkers it controls (casual-walker-type.ts).
   if (d.purpose === 'planeswalkerType') return chooseWalkerType(view, d);
   // CR 614.12a, 607.2d: "choose a player" and "choose a nonland card name" as it enters (casual-chosen-subject.ts).

@@ -31,6 +31,7 @@ import { CANT_BE_SACRIFICED_STATIC_RULES } from './cant-be-sacrificed';
 import { STATIC_CAST_FROM_HAND_FREE, STATIC_CAST_ONCE_EACH_TURN } from './cast-once';
 import { CAST_ONLY_DURING_STATIC_RULES } from './cast-only-during';
 import { CASUALTY_SPELL_GRANT_STATIC_RULES } from './casualty-spell-grant';
+import { COMMANDER_COST_STATIC_RULES } from './commander-cost';
 import { CONDITIONAL_STATIC_RULES } from './conditional';
 import { CONSPIRE_SPELL_GRANT_STATIC_RULES } from './conspire-spell-grant';
 import { COST_STATIC_RULES } from './cost';
@@ -304,6 +305,7 @@ export const STATIC_RULES = [
   // Draconic Destruction deck, group 4 (Dragonkin Berserker): "Boast abilities you activate cost {1} less to activate for each Dragon you control."
   ...BOAST_COST_REDUCTION_STATIC_RULES,
   ...BLITZ_GRANT_STATIC_RULES,
+  ...COMMANDER_COST_STATIC_RULES,
   // Limit Break deck, group 4 (Professor Hojo): "The first activated ability you activate during your turn that targets a creature you control costs {2} less to activate."
   ...LIMIT_BREAK_G4_STATIC_RULES,
   ...GRAND_LARCENY_C_STATIC_RULES,

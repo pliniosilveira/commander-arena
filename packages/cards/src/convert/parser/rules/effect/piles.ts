@@ -164,8 +164,52 @@ export const EFFECT_SEPARATE_THOSE_CARDS_PILES_BATTLEFIELD = defineRule<Clauses>
   ),
 });
 
+/**
+ * `effect.reveal-opponents-choose`: "reveal the top ten cards of your library. starting with the next opponent in turn order, each opponent chooses a different nonland card from among
+ * them. put the chosen cards into your hand and the rest on the bottom of your library in a random order" (Manifold Insights; CR 701.20a, 101.4, 608.2d, 401.4). The engine's
+ * `revealOpponentsChoose`. Not read: one sentence or two of the three, another number than a count of at least two (an X is not read), another library, a different kind of card,
+ * "an opponent" or "target opponent" in place of each, another place for the chosen cards or the rest.
+ */
+export const EFFECT_REVEAL_OPPONENTS_CHOOSE = defineRule<Clauses>({
+  id: 'effect.reveal-opponents-choose',
+  family: 'effect',
+  leading: ['reveal'],
+  cites: [
+    'CR 701.20a (Reveal)',
+    'CR 101.4 (The Magic Golden Rules)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 401.4 (Library)',
+  ],
+  examples: [
+    'Reveal the top ten cards of your library. Starting with the next opponent in turn order, each opponent chooses a different nonland card from among them. Put the chosen cards into your hand and the rest on the bottom of your library in a random order',
+    'reveal the top five cards of your library. starting with the next opponent in turn order, each opponent chooses a different nonland card from among them. put the chosen cards into your hand and the rest on the bottom of your library in a random order',
+  ],
+  rejects: [
+    'reveal the top ten cards of your library. starting with the next opponent in turn order, each opponent chooses a different nonland card from among them',
+    'reveal the top ten cards of your library. put the chosen cards into your hand and the rest on the bottom of your library in a random order',
+    'reveal the top ten cards of your library. starting with the next opponent in turn order, an opponent chooses a different nonland card from among them. put the chosen cards into your hand and the rest on the bottom of your library in a random order',
+    'reveal the top ten cards of your library. starting with the next opponent in turn order, each opponent chooses a different creature card from among them. put the chosen cards into your hand and the rest on the bottom of your library in a random order',
+    'reveal the top ten cards of your library. starting with the next opponent in turn order, each opponent chooses a different nonland card from among them. put the chosen cards into your hand and the rest into your graveyard',
+    'reveal the top ten cards of target player’s library. starting with the next opponent in turn order, each opponent chooses a different nonland card from among them. put the chosen cards into your hand and the rest on the bottom of your library in a random order',
+    'reveal the top x cards of your library. starting with the next opponent in turn order, each opponent chooses a different nonland card from among them. put the chosen cards into your hand and the rest on the bottom of your library in a random order',
+    'reveal the top one card of your library. starting with the next opponent in turn order, each opponent chooses a different nonland card from among them. put the chosen cards into your hand and the rest on the bottom of your library in a random order',
+  ],
+  parse: single(
+    'effect.reveal-opponents-choose',
+    sequence(
+      literal('reveal the top '),
+      TWO_OR_MORE,
+      literal(
+        ' cards of your library. starting with the next opponent in turn order, each opponent chooses a different nonland card from among them. put the chosen cards into your hand and the rest on the bottom of your library in a random order',
+      ),
+    ),
+    ([, count]) => ({ verb: 'revealOpponentsChoose', args: { count } }),
+  ),
+});
+
 export const PILES_EFFECT_RULES = [
   EFFECT_REVEAL_SEPARATE_PILES,
+  EFFECT_REVEAL_OPPONENTS_CHOOSE,
   EFFECT_SEPARATE_THOSE_CARDS_PILES_BATTLEFIELD,
   EFFECT_OPPONENTS_SEPARATE_CREATURES_SACRIFICE,
 ];

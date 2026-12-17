@@ -150,6 +150,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.enchant-creature-or-vehicle': asIs,
   'replacement.lose-game-instead': asIs,
   'replacement.enters-as-copy-except-triggered': asIs,
+  'replacement.enters-as-copy-except-triggered-controlled': asIs,
   // Faceless Menace deck (issue 202, Vesuvan Shapeshifter).
   'replacement.enters-or-turned-up-as-copy': asIs,
   'replacement.life-gain-double': asIs,
@@ -287,6 +288,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.dies-own-graveyard': whenever,
   // D-654: "an enchanted creature dies".
   'trigger.enchanted-creature-dies': whenever,
+  // Kestia, the Cultivator: "an enchanted creature or enchantment creature you control attacks".
+  'trigger.enchanted-or-enchantment-creature-attacks': whenever,
   'trigger.aura-becomes-attached': whenever,
   'trigger.self-becomes-unattached': whenever,
   'keyword.replicate': asIs,
@@ -730,6 +733,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.kicked': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   // Stage P23: "unless it escaped" ends the sacrifice of a permanent in its own enters trigger.
   'condition.unless-escaped': permanent((e) => `When ~ enters, sacrifice it ${e}.`),
+  'condition.unless-mana-color-spent': permanent((e) => `When ~ enters, sacrifice it ${e}.`),
   // Stage P21: "If you do," follows an offer to pay in a triggered ability's body.
   'condition.if-you-do': permanent(
     (e) => `Whenever an opponent casts a spell, you may pay {1}. If ${e}, draw a card.`,
@@ -1215,6 +1219,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.combat-creature-limit': asIs,
   'static.combat-creature-limit-planeswalkers': asIs,
   'static.all-able-block-self': asIs,
+  'static.all-able-block-self-or-enchanted': asIs,
   'static.prevent-all-but': asIs,
   'static.prevent-all-but-to-other': asIs,
   'static.prevent-damage-to-your-group': asIs,
@@ -1498,6 +1503,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.entered-this-turn': permanent((e) => `As long as ${e}, ~ gets +1/+1.`),
   // Whiplash Trap (CR 102.2, 400.7): the entries of one opponent alone, in an intervening "if".
   'condition.opponent-had-entered': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
+  // Cobra Trap (CR 701.8a): the alternative cost of mana behind the condition.
+  'condition.destroyed-by-opponent': spell(
+    (e) => `If ${e}, you may pay {G} rather than pay ~'s mana cost. Draw a card.`,
+  ),
   // Stage P69 (D-271): the die roll and the card in the graveyard (Arden Angel).
   'effect.roll-die': spell((e) => `${cap(e)}.`),
   'effect.flip-coin-each-opponent': permanent((e) => `When ~ enters, ${e}.`),
@@ -2578,6 +2587,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.self-put-into-graveyard': whenever,
   'trigger.put-with-self-dies': whenever,
   'trigger.cards-exiled-library-graveyard': whenever,
+  'trigger.commander-put-into-command-zone': whenever,
+  'static.your-commander-costs-less-per-cast': asIs,
   'trigger.exiled-hand-or-by-you': whenever,
   'trigger.cast-nth': whenever,
   // CR 603.2: a spell cast in a named turn, and two events of one sentence.

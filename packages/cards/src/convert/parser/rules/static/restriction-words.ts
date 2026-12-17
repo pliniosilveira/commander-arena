@@ -182,8 +182,14 @@ function combatRuleWords(plural: boolean): Parser<IrStaticEffect>[] {
   ];
 }
 
+/** The count words of "can block two additional creatures each combat": two to nine, as Oracle text spells them. */
+const COUNT_WORDS = ['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+
 export function restrictionPhrase(subject: RestrictionSubject): Parser<IrStaticEffect> {
   const common = [
+    // CR 509.1a (Brave the Sands): "Each creature you control can block an additional creature each combat." and "~ can block any number of creatures."
+    phrase('can block an additional creature each combat', 'canBlockAdditionalCreature'),
+    phrase('can block any number of creatures', 'canBlockAnyNumberOfCreatures'),
     // CR 609.4, 702.3b, 510.1a (Felothar, Assault Formation): what a group, "each creature" or `~` can do or assigns, in the words of its number. Not read of the permanent an Aura or Equipment is attached to.
     ...(subject === 'attached' ? [] : combatRuleWords(subject === 'plural')),
     // D-647 (CR 508.1a): "Inklings can't attack you or planeswalkers you control.", said of a group.
@@ -305,6 +311,22 @@ export function restrictionPhrase(subject: RestrictionSubject): Parser<IrStaticE
  */
 export function restrictionEffects(subject: RestrictionSubject): Parser<readonly IrStaticEffect[]> {
   const single = map(restrictionPhrase(subject), (effect): readonly IrStaticEffect[] => [effect]);
+  // CR 509.1a: "can block two additional creatures each combat" is two of "an additional creature", each its own static ability (each adds one).
+  const additional = map(
+    pattern(
+      new RegExp(
+        `can block (${COUNT_WORDS.join('|')}) additional creatures each combat${END}`,
+        'iu',
+      ),
+    ),
+    (match): readonly IrStaticEffect[] => {
+      const n = COUNT_WORDS.indexOf((match[1] ?? '').toLowerCase()) + 2;
+      return Array.from(
+        { length: n },
+        (): IrStaticEffect => ({ kind: 'restriction', restriction: 'canBlockAdditionalCreature' }),
+      );
+    },
+  );
   // CR 508.1d, 509.1c (Khârn the Betrayer): "~ attacks or blocks each combat if able" is two requirements, each its own static ability: it attacks each combat if able, and it blocks if able.
   const attacksOrBlocks = map(
     pattern(
@@ -318,8 +340,8 @@ export function restrictionEffects(subject: RestrictionSubject): Parser<readonly
       { kind: 'restriction', restriction: 'mustBlock' },
     ],
   );
-  if (subject === 'self') return choice(attacksOrBlocks, single);
-  if (subject !== 'attached' && subject !== 'plural') return single;
+  if (subject === 'self') return choice(additional, attacksOrBlocks, single);
+  if (subject !== 'attached' && subject !== 'plural') return choice(additional, single);
   const both = map(
     pattern(new RegExp(`can['’]t attack or block${END}`, 'iu')),
     (): readonly IrStaticEffect[] => [
@@ -327,7 +349,7 @@ export function restrictionEffects(subject: RestrictionSubject): Parser<readonly
       { kind: 'restriction', restriction: 'cantBlock' },
     ],
   );
-  return choice(both, single);
+  return choice(additional, both, single);
 }
 
 /**

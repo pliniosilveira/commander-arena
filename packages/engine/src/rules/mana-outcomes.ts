@@ -239,7 +239,7 @@ export function representativeCombinations(
  * colors") only the sets of different colors: the next pick starts after the last one, so no color is picked twice; colorless is not one of the five
  * (CR 105.1, 106.1b).
  */
-function colorMultisets(
+export function colorMultisets(
   count: number,
   distinct: boolean,
   among: readonly ManaColor[] = COLORS,

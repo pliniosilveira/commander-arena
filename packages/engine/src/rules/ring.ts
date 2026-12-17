@@ -176,8 +176,8 @@ export function findRingTriggers(state: GameState, events: readonly GameEvent[])
           continue;
         }
         found.push(pending(seat, 'ringLoot', RING_LOOT_ABILITY, bearer.id));
-      } else if (e.kind === 'blockersDeclared') {
-        // CR 509.3d: "becomes blocked by a creature" triggers once for each creature that blocks it; the blocker is the subject.
+      } else if (e.kind === 'blockersDeclared' || e.kind === 'enteredBlocking') {
+        // CR 509.3d: "becomes blocked by a creature" triggers once for each creature that blocks it (one put onto the battlefield blocking it too); the blocker is the subject.
         if (bearer === null || level < 3) continue;
         for (const b of e.blocks) {
           if (b.attacker === bearer.id) {

@@ -13,7 +13,7 @@ import type {
   TargetSpec,
 } from '../ast/types';
 import type { CardType, Color, Subtype } from '../characteristics';
-import type { ObjectId, SeatId } from '../ids';
+import type { CardId, ObjectId, SeatId } from '../ids';
 import type { VoteCast } from '../state/decisions';
 import {
   getObject,
@@ -83,6 +83,8 @@ export interface SelectContext {
   readonly movedFrom?: readonly ObjectId[];
   /** What `exiledThisResolution` means where an effect gives an ability that has no card bound yet: the cards the latest exile of this resolution put into exile. */
   readonly exiled?: readonly ObjectId[];
+  /** The card of the spell whose cost is being determined (`commanderCasts` of `spell`, CR 601.2f): what a reduction of other spells counts for the spell it reduces. */
+  readonly castSpellCard?: CardId | null;
   /** What the `triggerSubject` reference means: the object whose event caused this trigger. */
   readonly triggerSubject?: ObjectId;
   /** What `eachObject` means: the object an `addCounters` with `perObject` is working out its count for. */
@@ -1520,6 +1522,13 @@ export function resolveObjects(
     case 'triggerSources':
       // CR 400.7, 603.2c: the creatures that dealt the damage, only while each is still the permanent that did.
       return (ctx.triggerCards ?? []).filter((id) => state.objects[id]?.zone === 'battlefield');
+    case 'triggerDamagedObject': {
+      // CR 510.2, 400.7: the creature the combat damage of this trigger was dealt to, only while it is still that permanent.
+      const damaged = ctx.triggerDamagedObject;
+      return damaged !== undefined && state.objects[damaged]?.zone === 'battlefield'
+        ? [damaged]
+        : [];
+    }
     case 'triggerAttackers':
       // CR 508.1, 400.7: the creatures the attack event declared, only while each is still the permanent that was declared.
       return (ctx.triggerAttackers ?? []).filter((id) => state.objects[id]?.zone === 'battlefield');

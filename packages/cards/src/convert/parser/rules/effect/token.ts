@@ -67,14 +67,18 @@ const OR_ANOTHER_TOKEN: Parser<IrToken> = satisfy(
   (token) => token.count.kind === 'number' && token.count.value === 1,
 );
 
+/** Marks the words "umbra armor" after "The token has enchant permanent and" (Estrid, the Masked): the keyword of the token, not an ability in quotes. */
+const UMBRA_ARMOR_RIDER: unique symbol = Symbol('umbra armor');
+
 /**
  * " attached to target creature an opponent controls. The token has enchant creature and \"...\"" (issue 89, CR 303.4f, 111.4, 702.5a): what an Aura token is created attached to
  * (one target) and what it has, the words that follow `token.aura`. The ability in quotes is the token's own and optional ("The token has enchant creature.").
  */
 const AURA_TOKEN_TAIL: Parser<{
   attachTo: IrNoun;
-  enchants: 'creature' | 'land';
+  enchants: 'creature' | 'land' | 'permanent';
   quoted: IrQuotedAbility | null;
+  umbraArmor: boolean;
 }> = (ctx, pos) => {
   const head = sequence(
     literal(' attached to '),
@@ -84,11 +88,13 @@ const AURA_TOKEN_TAIL: Parser<{
       (_n, _ctx, start) => start,
     ),
     // CR 303.4a, 702.5a (Preston Garvey): "It has enchant land and ..." says what the token enchants as "The token has enchant creature" does.
-    pattern(/\. (?:The token|It) has enchant (creature|land)(?![\p{L}\p{N}])/iu),
+    // Estrid, the Masked (CR 702.5a, 702.89a): "The token has enchant permanent and umbra armor."
+    pattern(/\. (?:The token|It) has enchant (creature|land|permanent)(?![\p{L}\p{N}])/iu),
     optional(
       sequence(
         literal(' and '),
-        choice(
+        choice<IrQuotedAbility | typeof UMBRA_ARMOR_RIDER>(
+          map(pattern(/umbra armor(?![\p{L}\p{N}])/iu), () => UMBRA_ARMOR_RIDER),
           TOKEN_QUOTED_ABILITY,
           // Preston Garvey: "Enchanted land has '{T}: Add one mana of any color.'": the Aura's own static ability that grants an ability to what it enchants.
           (c, at) => readQuotedAbility(c, at, { mana: true, statics: true }),
@@ -99,10 +105,17 @@ const AURA_TOKEN_TAIL: Parser<{
   )(ctx, pos);
   if (!head.ok) return head;
   const [, attachTo, enchant, rider] = head.value;
-  const enchants = (enchant[1] ?? '').toLowerCase() === 'land' ? 'land' : 'creature';
+  const word = (enchant[1] ?? '').toLowerCase();
+  const enchants = word === 'land' ? 'land' : word === 'permanent' ? 'permanent' : 'creature';
+  const umbraArmor = rider !== null && typeof rider[1] === 'symbol';
   return {
     ok: true,
-    value: { attachTo, enchants, quoted: rider === null ? null : rider[1] },
+    value: {
+      attachTo,
+      enchants,
+      quoted: rider === null || typeof rider[1] === 'symbol' ? null : rider[1],
+      umbraArmor,
+    },
     pos: head.pos,
   };
 };
@@ -139,7 +152,7 @@ const createdTokens: Parser<{
   if (token.rule === 'token.aura') {
     const tail = AURA_TOKEN_TAIL(ctx, head.pos);
     if (!tail.ok) return tail;
-    const { attachTo, enchants, quoted } = tail.value;
+    const { attachTo, enchants, quoted, umbraArmor } = tail.value;
     return {
       ok: true,
       value: {
@@ -147,7 +160,10 @@ const createdTokens: Parser<{
           ...token,
           ...(enchants === 'land'
             ? { enchantsLand: true as const }
-            : { enchantsCreature: true as const }),
+            : enchants === 'permanent'
+              ? { enchantsPermanent: true as const }
+              : { enchantsCreature: true as const }),
+          ...(umbraArmor ? { umbraArmor: true as const } : {}),
           ...(quoted === null ? {} : { abilities: [quoted] }),
         },
         alternative: null,

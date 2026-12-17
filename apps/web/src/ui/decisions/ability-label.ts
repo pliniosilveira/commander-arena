@@ -438,6 +438,9 @@ function objectText(what: ObjectSelector, ability: WithTargets, self: string): s
     case 'triggerSources':
       // Issue 81 (Tamiyo): the creatures that dealt the combat damage of the trigger.
       return 'those creatures';
+    case 'triggerDamagedObject':
+      // Phage the Untouchable: the creature the combat damage of the trigger was dealt to.
+      return 'that creature';
     case 'triggerAttackers':
       // Champions from Beyond: the creatures the attack declared.
       return 'those creatures';
@@ -589,6 +592,8 @@ function recipientText(
       return 'its owner';
     case 'triggerSubject':
       return 'it';
+    case 'triggerDamagedObject':
+      return 'that creature';
     case 'triggerSources':
     case 'triggerAttackers':
       return 'those creatures';
@@ -735,6 +740,8 @@ const RESTRICTION_EFFECT: Readonly<Record<Restriction, string>> = {
   cantBeBlockedExceptByHaste: "can't be blocked except by creatures with haste",
   cantAttackPlayersAlreadyAttacked: "can't attack a player it has already attacked this turn",
   cantBeBlockedExceptByThreeOrMore: "can't be blocked except by three or more creatures",
+  canBlockAdditionalCreature: 'can block an additional creature each combat',
+  canBlockAnyNumberOfCreatures: 'can block any number of creatures',
   cantBeBlockedExceptBySixOrMore: "can't be blocked except by six or more creatures",
   cantBeBlockedUnlessAllDefenderCreaturesBlock:
     "can't be blocked unless all creatures defending player controls block it",
@@ -1853,6 +1860,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'exilePiles':
       // CR 700.3, 406.3 (D-664).
       return `Exile the top ${effect.count} cards of your library in a face-down pile, then exile the top ${effect.count} cards of your library in a face-up pile. An opponent chooses one of those piles. Put that pile into your graveyard. Look at the cards in the other pile`;
+    case 'revealOpponentsChoose':
+      // CR 101.4, 608.2d (Manifold Insights).
+      return `Reveal the top ${effect.count} cards of your library. Starting with the next opponent in turn order, each opponent chooses a different card from among them. Put the chosen cards into your hand and the rest on the bottom of your library in a random order`;
     case 'separateMovedPiles':
       // CR 700.3 (Boneyard Parley).
       return "An opponent separates those cards into two piles. Put all cards from the pile of your choice onto the battlefield under your control and the rest into their owners' graveyards";

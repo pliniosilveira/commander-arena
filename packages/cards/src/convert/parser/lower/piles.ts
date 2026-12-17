@@ -58,8 +58,30 @@ const SEPARATE_MOVED_PILES: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Reveal the top ten cards of your library. Starting with the next opponent in turn order, each opponent chooses a different nonland card from among them. Put the chosen cards into
+ * your hand and the rest on the bottom of your library in a random order." (Manifold Insights, CR 101.4, 608.2d): the engine's `revealOpponentsChoose` of nonland cards.
+ */
+const REVEAL_OPPONENTS_CHOOSE: Lowering<IrClause, Effects> = {
+  head: 'revealOpponentsChoose',
+  id: 'lower.reveal-opponents-choose',
+  needs: ['effect:revealOpponentsChoose'],
+  lower(clause, ctx) {
+    const count = amountArg(clause, 'count', ctx);
+    if (!count.ok) return count;
+    return {
+      ok: true,
+      value: [
+        { kind: 'revealOpponentsChoose', count: count.value, filter: { notTypes: ['land'] } },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const PILES_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_AND_SEPARATE,
+  REVEAL_OPPONENTS_CHOOSE,
   SEPARATE_MOVED_PILES,
   OPPONENTS_SACRIFICE_PILE,
 ];

@@ -1091,6 +1091,10 @@ function walkAbility(
         a.trigger.kind === 'tappedForMana' &&
         triggeredMana.kind === 'addMana' &&
         ((triggeredMana.mana.kind === 'anyColor' && (triggeredMana.mana.count ?? 1) === 1) ||
+          // CR 106.1b, 605.3b: "two mana in any combination of colors", named as the mana ability that triggered it is activated.
+          (triggeredMana.mana.kind === 'anyCombination' &&
+            triggeredMana.mana.distinct === undefined &&
+            triggeredMana.mana.colors === undefined) ||
           triggeredMana.mana.kind === 'producedType' ||
           // CR 106.1b, 607.2d (Utopia Sprawl): one mana of the color the permanent chose as it entered, nothing to ask.
           (triggeredMana.mana.kind === 'chosenColor' &&

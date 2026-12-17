@@ -39,6 +39,7 @@ import { ANIMATE_FOR_GOOD_LOWERINGS } from './animate-for-good';
 import { ARCANUM_LOWERINGS } from './arcanum';
 import { ARDEN_LOWERINGS } from './arden';
 import { ASSIMILATE_LOWERINGS } from './assimilate';
+import { ATTACH_ANY_NUMBER_LOWERINGS } from './attach-any-number';
 import { ATTACHED_CARDS_LOWERINGS } from './attached-cards';
 import { AURA_GRAVEYARD_LOWERINGS } from './aura-graveyard';
 import { lowerAuraToken } from './aura-token';
@@ -108,6 +109,7 @@ import { EXCHANGE_CONTROL_OF_ALL, GAIN_CONTROL, GAIN_CONTROL_WHILE_COUNTER } fro
 import { CONTROLLER_DAMAGE_LOWERINGS } from './controller-damage';
 import { CONTROLLERS_MAY_EXILE_LOWERINGS } from './controllers-may-exile';
 import { lowerCopyToken } from './copies';
+import { COPIES_BLOCKING_ATTACKERS_LOWERINGS } from './copies-blocking-attackers';
 import { COPY_CAST_PAYING_LOWERINGS } from './copy-cast-paying';
 import { COPY_CHOSEN_TOKEN_LOWERINGS } from './copy-chosen-token';
 import { COPY_EACH_CHOSEN_LOWERINGS } from './copy-each-chosen';
@@ -149,6 +151,7 @@ import { DINOSAUR_LOWERINGS } from './dinosaurs';
 import { DISTRIBUTE_AMONG_LOWERINGS } from './distribute-among';
 import { DISTRIBUTE_AMONG_COMMANDERS_LOWERINGS } from './distribute-among-commanders';
 import { DO_ALL_ABOVE } from './do-all-above';
+import { DO_THE_SAME_FOR } from './do-the-same-for';
 import { DRAGON_LOWERINGS } from './dragons';
 import { DRAW_GAP_TO_MOST_LOWERINGS } from './draw-gap-to-most';
 import { DURNAN_LOWERINGS } from './durnan';
@@ -729,10 +732,12 @@ function simple(
     ...(verb === 'transform' ? { acceptsOptional: true as const } : {}),
     lower: (clause, ctx) =>
       // Tiller Engine: "that land" of an untap names the permanent whose entering caused the trigger; after a death it would be a card in a graveyard.
+      // Finest Hour (CR 508.1, 603.2): "untap that creature" of an attack trigger names the attacking creature, which is still on the battlefield as the ability resolves.
       (verb === 'untap' &&
       (operand(clause, 'objects') as IrNoun | undefined)?.det === 'triggerSubject' &&
       !ctx.entersTrigger &&
-      !ctx.tapsTrigger
+      !ctx.tapsTrigger &&
+      !ctx.attacksTrigger
         ? failure(clause)
         : null) ??
       // CR 701.27a: only the permanent with the ability is transformed; "it" counts only where the binding pass resolved it to `~` (Elbrus: "unattach ~, then transform it").
@@ -3498,7 +3503,12 @@ const ATTACH: Lowering<IrClause, Effects> = {
     // Limit Break deck, group 1 (CR 701.3, 115.1): "attach up to one target Equipment you control to target Rebel you control", "attach any number of target Equipment to it": the
     // Auras, Equipment or Fortifications are targets of the ability (a spell may name them: it does not attach itself).
     const attachesTargets = object.det === 'target';
-    if (ctx.selfGone || (ctx.owner === 'spell' && !attachesTargets)) return failure(clause);
+    // Grip of Phyresis (CR 701.3, 608.2c): "Gain control of target Equipment, then create a ... token and attach that Equipment to it": "that Equipment" is the target an
+    // earlier instruction of the same spell named, so a spell may attach it (the engine's `attach` of `target`).
+    const attachesNamedTarget = object.det === 'anaphor' && object.ref !== undefined;
+    if (ctx.selfGone || (ctx.owner === 'spell' && !attachesTargets && !attachesNamedTarget)) {
+      return failure(clause);
+    }
     // Codsworth, Handy Helper (CR 701.3): "attach target Aura or Equipment you control to target creature you control": the union of subtypes is the filter's `anyOf`; every branch
     // must name an attachable subtype, or an object that is not one could be named.
     const attachable = (filter: typeof object.filter): boolean =>
@@ -4270,7 +4280,8 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
   if (
     token.subtypes?.includes('Aura') === true ||
     token.enchantsCreature === true ||
-    token.enchantsLand === true
+    token.enchantsLand === true ||
+    token.enchantsPermanent === true
   ) {
     return lowerAuraToken(
       clause,
@@ -4913,6 +4924,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...WILD_RICOCHET_LOWERINGS,
   ...KIMAHRI_LOWERINGS,
   ...SHREDDER_LOWERINGS,
+  ...COPIES_BLOCKING_ATTACKERS_LOWERINGS,
   ...RIDERS_B_LOWERINGS,
   ...COPY_CHOSEN_TOKEN_LOWERINGS,
   ...ENDURING_SAGAS_LOWERINGS,
@@ -5015,6 +5027,10 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...ABZAN_SPELLS_LOWERINGS,
   ...KEEPS_UP_TO_LOWERINGS,
   ...ATTACHED_CARDS_LOWERINGS,
+  // Heavenly Blademaster, Bruna, Light of Alabaster: "any number of" Auras and Equipment attached to the permanent with the ability.
+  ...ATTACH_ANY_NUMBER_LOWERINGS,
+  // Estrid, the Masked: "then do the same for Aura cards".
+  DO_THE_SAME_FOR,
   ...KEEP_DESTROY_REST_LOWERINGS,
   ...GAIN_KEYWORD_CHOICE_LOWERINGS,
   ...PARTY_LOWERINGS,

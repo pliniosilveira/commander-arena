@@ -9,11 +9,12 @@ import { scenario } from '../src/testing/index';
 
 const PRISM = 'SYNTHETIC Prismatic Growth';
 const SURGE = 'SYNTHETIC Verdant Surge';
+const TWIN = 'SYNTHETIC Twin Growth';
 const BEARS = 'Grizzly Bears'; // {1}{G}
 const BOLT = 'Lightning Bolt'; // {R}
 
 describe('the cards are valid', () => {
-  test.each([PRISM, SURGE])('%s', (name) => {
+  test.each([PRISM, SURGE, TWIN])('%s', (name) => {
     expect(validateCard(syntheticCard(name))).toEqual([]);
   });
 });
@@ -193,5 +194,78 @@ describe('paying by hand (payManual)', () => {
     const g = asked();
     g.choose({ kind: 'payAuto' });
     g.expect.stack([BOLT]);
+  });
+});
+
+describe('two mana in any combination of colors (CR 106.1b, 605.3b)', () => {
+  test('naming the combination adds it with the land’s own mana', () => {
+    const g = scenario()
+      .seat(0)
+      .battlefield('Forest')
+      .battlefield(TWIN, { attachedTo: 'Forest' })
+      .build();
+    g.act(0).tapForMana('Forest', { extraColors: ['R', 'R'] });
+    g.expect.pool(0, 'GRR');
+  });
+
+  test('the two mana can be of two different colors', () => {
+    const g = scenario()
+      .seat(0)
+      .battlefield('Forest')
+      .battlefield(TWIN, { attachedTo: 'Forest' })
+      .build();
+    g.act(0).tapForMana('Forest', { extraColors: ['U', 'R'] });
+    g.expect.pool(0, 'GUR');
+  });
+
+  test('leaving the combination out, or naming colorless or one mana, is refused', () => {
+    const g = scenario()
+      .seat(0)
+      .battlefield('Forest')
+      .battlefield(TWIN, { attachedTo: 'Forest' })
+      .build();
+    expect(g.act(0).try.tapForMana('Forest').ok).toBe(false);
+    expect(g.act(0).try.tapForMana('Forest', { extraColors: ['C', 'R'] }).ok).toBe(false);
+    expect(g.act(0).try.tapForMana('Forest', { extraColors: ['R'] }).ok).toBe(false);
+    g.expect.pool(0, '');
+  });
+
+  test('the legal actions offer one tap for each of the 15 combinations', () => {
+    const g = scenario()
+      .seat(0)
+      .battlefield('Forest')
+      .battlefield(TWIN, { attachedTo: 'Forest' })
+      .build();
+    const taps = g
+      .legalActions(0)
+      .filter((a) => a.kind === 'activateAbility' && a.source === g.id('Forest'));
+    expect(taps).toHaveLength(15);
+  });
+
+  test('the controller of the land gets the mana, not the Aura’s controller', () => {
+    const g = scenario()
+      .seat(0)
+      .battlefield(TWIN, { attachedTo: 'Forest' })
+      .seat(1)
+      .battlefield('Forest')
+      .at('precombatMain', { active: 1, turn: 2 })
+      .build();
+    g.act(1).tapForMana('Forest', { extraColors: ['W', 'B'] });
+    g.expect.pool(1, 'GWB');
+    g.expect.pool(0, '');
+  });
+
+  test('the automatic payment picks the colors the cost needs: one Forest pays {1}{G} and leaves a mana', () => {
+    const g = scenario()
+      .seat(0)
+      .hand(BEARS)
+      .battlefield('Forest')
+      .battlefield(TWIN, { attachedTo: 'Forest' })
+      .seat(1)
+      .battlefield(BEARS)
+      .build();
+    g.act(0).cast(BEARS, { pay: true });
+    g.expect.stack([BEARS]);
+    g.expect.tapped('Forest', true);
   });
 });

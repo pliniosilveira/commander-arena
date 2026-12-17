@@ -17,6 +17,7 @@ import type { GameEvent } from '../state/events';
 import { getObject, patchObject } from '../state/ops';
 import type { AttackerState, CombatState, GameObject, GameState } from '../state/types';
 import { recordAttacks } from './attack-random-opponent';
+import { controllerOf } from './control';
 import {
   type Dealt,
   dealDamageAsking,
@@ -286,13 +287,34 @@ export function buildDamagePlan(state: GameState, step: DamageStep): DamagePlan 
     });
   }
 
-  // CR 510.1d: a blocker assigns all its damage to the creature it blocks.
-  for (const b of blocks) {
-    const obj = getObject(state, b.blocker);
+  // CR 510.1d: a blocker assigns all its damage to the creature it blocks; one that blocks several ("can block an additional creature each combat") divides it among them as
+  // its controller chooses, a choice of its own controller (`chooser`).
+  const byBlocker = new Map<ObjectId, ObjectId[]>();
+  for (const b of blocks)
+    byBlocker.set(b.blocker, [...(byBlocker.get(b.blocker) ?? []), b.attacker]);
+  for (const [blockerId, attackerIds] of byBlocker) {
+    const obj = getObject(state, blockerId);
     if (!eligible(state, obj, step)) continue;
     const power = combatDamageOf(state, obj);
-    if (power > 0)
-      auto.push({ source: b.blocker, to: { kind: 'object', id: b.attacker }, amount: power });
+    if (power <= 0) continue;
+    const [only] = attackerIds;
+    if (attackerIds.length === 1 && only !== undefined) {
+      auto.push({ source: blockerId, to: { kind: 'object', id: only }, amount: power });
+      continue;
+    }
+    const deathtouch = hasKeyword(state, obj, 'deathtouch');
+    choices.push({
+      source: blockerId,
+      power,
+      deathtouch,
+      trample: false,
+      blockers: attackerIds.map((id) => ({
+        object: id,
+        lethal: lethalDamageTo(state, getObject(state, id), deathtouch),
+      })),
+      tramplesOver: null,
+      chooser: controllerOf(state, obj),
+    });
   }
   return { auto, choices };
 }

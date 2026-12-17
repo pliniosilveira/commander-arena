@@ -144,6 +144,8 @@ describe('amounts that read an object', () => {
       'sharedCreatureTypes',
       // CR 105.2 (Knight of New Alara): "for each of its colors".
       'colorsOfAffected',
+      // CR 402.1 (Righteous Authority): "for each card in its controller's hand".
+      'affectedControllerHandSize',
       // Issue 81 (Omnath): "for each unspent mana you have".
       'unspentMana',
       // Call for Unity: "for each unity counter on ~".

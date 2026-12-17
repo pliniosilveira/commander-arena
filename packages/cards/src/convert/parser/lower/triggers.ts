@@ -1030,6 +1030,16 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         : ok({ kind: TRIGGER_KIND[t.event], whose });
     }
     case 'step': {
+      // CR 303.4b, 603.2b (Righteous Authority): "At the beginning of the draw step of enchanted creature's controller": the engine's `step` of the controller of the permanent the Aura is attached to.
+      if (t.enchantedControllerTurn === true && t.step !== undefined) {
+        const blocked = missingFeatures(['trigger:stepEnchantedController']);
+        if (blocked.length > 0) return { ...failure(t), needs: blocked };
+        return ok({
+          kind: 'step',
+          step: t.step satisfies TriggerStep,
+          whose: 'enchantedController',
+        });
+      }
       // CR 303.4m, 603.2b (Overencumbered): "At the beginning of combat on enchanted opponent's turn": the engine's `step` of the player the Aura is attached to.
       if (t.enchantedPlayerTurn === true && t.step !== undefined) {
         const blocked = missingFeatures(['trigger:stepEnchantedPlayer']);
@@ -1431,6 +1441,12 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const missing = missingFeatures([`trigger:${t.event}`]);
       if (missing.length > 0) return failure(t, missing);
       return ok({ kind: 'exiledFromLibraryOrGraveyard', who: 'you' });
+    }
+    case 'commanderToCommandZone': {
+      // "Whenever your commander is put into the command zone from anywhere" (Myth Unbound, CR 903.9): the commanders of the controller.
+      const missing = missingFeatures([`trigger:${t.event}`]);
+      if (missing.length > 0) return failure(t, missing);
+      return ok({ kind: 'commanderToCommandZone', who: 'you' });
     }
     case 'exiledBatch': {
       // "one or more cards are put into exile from your hand or a spell or ability you control exiles one or more permanents from the battlefield" (Hero of Bretagard, CR 603.2c).
@@ -1846,9 +1862,13 @@ function lowerSacrificeModalTriggered(
   };
 }
 
-/** The condition a clause carries when the text ends "... unless it escaped" (stage P23, CR 702.138b). */
+/**
+ * The condition a clause carries when the text ends "... unless it escaped" (stage P23, CR 702.138b) or "... unless {U} was spent to cast it" (Patagia Viper, CR 601.2h, 400.7d):
+ * neither can change between the event and the resolution, so the intervening "if" reads them as the text does.
+ */
 const isNotEscaped = (c: IrCondition | undefined): c is IrCondition =>
-  c?.test.kind === 'not' && c.test.term.test.kind === 'escaped';
+  c?.test.kind === 'not' &&
+  (c.test.term.test.kind === 'escaped' || c.test.term.test.kind === 'manaColorSpent');
 
 /**
  * "When ~ enters, sacrifice it unless it escaped." (stage P23, D-124): the clause applies when the permanent did
@@ -2026,23 +2046,26 @@ function eventAmountThatMany(ability: Triggered): Triggered {
  */
 function hadCountersThatMany(ability: Triggered): Triggered {
   const test = ability.interveningIf?.test;
+  const subject = ability.trigger.subject;
   if (
     test?.kind !== 'hadCounters' ||
     test.oneOrMore !== true ||
     test.counter === undefined ||
     ability.modal !== undefined ||
-    // Only about the source itself: of another permanent that left, the counters it had are not the source's.
-    ability.trigger.subject?.det !== 'self'
+    subject === undefined
   ) {
     return ability;
   }
+  // Of the source itself, or (Reyhan, Last of the Abzan: "Whenever a creature you control dies or is put into the command zone, if it had one or more +1/+1 counters on it, you may put that
+  // many +1/+1 counters on target creature") of the permanent the event is about, whose counters as it left are read from last-known information too (`triggerSubject`, CR 603.10a).
+  const det = subject.det === 'self' ? ('self' as const) : ('triggerSubject' as const);
   const counter = test.counter;
   const counters = (amount: IrAmount): IrAmount => ({
     kind: 'countersOn',
     of: {
       kind: 'noun',
-      det: 'self',
-      filter: { raw: '~' },
+      det,
+      filter: { raw: det === 'self' ? '~' : 'it' },
       upTo: false,
       plural: false,
       other: false,
@@ -2993,6 +3016,9 @@ function lowerTriggeredAbility(
       c.verb === 'becomeCopyKeepingAbility' ||
       // Limit Break deck (Yuffie, Materia Hunter): "Then you may attach an Equipment you control to ~": the engine's choice of none or one Equipment is the offer.
       c.verb === 'attachOwnToSelf' ||
+      // Heavenly Blademaster, Bruna, Light of Alabaster (CR 608.2d): "you may attach any number of Auras and Equipment you control to it": the engine's choice of none to all is the offer.
+      c.verb === 'attachAnyNumberToSource' ||
+      c.verb === 'putAurasAttachedToIt' ||
       // Death Toll deck, group D (CR 608.2c, 608.2d): "you may mill three cards. Then if ..., ...": with sentences after it that do not depend on the offer, the "you may" is the
       // engine's `may` of the mill alone (the ability's own `optional` would cover the whole effect); a trigger of the one offer keeps the ability's `optional`.
       (c.verb === 'mill' && sentences.length > 1) ||
@@ -3332,6 +3358,7 @@ function lowerTappedForMana(
     spec?.kind !== 'manaSpec' ||
     (spec.what.kind !== 'symbols' &&
       spec.what.kind !== 'anyColor' &&
+      spec.what.kind !== 'anyCombination' &&
       spec.what.kind !== 'chosenColor' &&
       spec.what.kind !== 'producedType')
   ) {
@@ -3366,10 +3393,18 @@ function lowerTappedForMana(
       return failure(ability);
     }
   }
+  // CR 106.1b, 605.3b (Dawn's Reflection): each mana of "two mana in any combination of colors" is a color named as the mana ability that triggered this one is activated; no restriction.
+  if (
+    spec.what.kind === 'anyCombination' &&
+    (spec.what.distinct !== undefined || spec.what.colors !== undefined)
+  ) {
+    return failure(ability);
+  }
   const blocked = missingFeatures([
     'ability:triggered',
     'trigger:tappedForMana',
     'effect:addMana',
+    ...(spec.what.kind === 'anyCombination' ? (['manaProduction:anyCombination'] as const) : []),
     ...(spec.what.kind === 'producedType' ? (['manaProduction:producedType'] as const) : []),
     ...(spec.what.kind === 'chosenColor' ? (['manaProduction:chosenColor'] as const) : []),
   ]);
@@ -3377,11 +3412,13 @@ function lowerTappedForMana(
   const mana: ManaProduction =
     spec.what.kind === 'anyColor'
       ? { kind: 'anyColor' }
-      : spec.what.kind === 'producedType'
-        ? { kind: 'producedType' }
-        : spec.what.kind === 'chosenColor'
-          ? { kind: 'chosenColor' }
-          : { kind: 'fixed', mana: spec.what.symbols as ('W' | 'U' | 'B' | 'R' | 'G' | 'C')[] };
+      : spec.what.kind === 'anyCombination'
+        ? { kind: 'anyCombination', count: spec.what.count }
+        : spec.what.kind === 'producedType'
+          ? { kind: 'producedType' }
+          : spec.what.kind === 'chosenColor'
+            ? { kind: 'chosenColor' }
+            : { kind: 'fixed', mana: spec.what.symbols as ('W' | 'U' | 'B' | 'R' | 'G' | 'C')[] };
   return {
     ok: true,
     value: [{ kind: 'triggered', trigger, effect: { kind: 'addMana', mana } }],
@@ -3539,6 +3576,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:entersBatch',
   'trigger:leftGraveyard',
   'trigger:exiledFromLibraryOrGraveyard',
+  'trigger:commanderToCommandZone',
   'trigger:exiledBatch',
   'trigger:putIntoGraveyard',
   'trigger:castNth',
