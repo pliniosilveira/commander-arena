@@ -3722,11 +3722,13 @@ function runEffect(
       // CR 603.7, 603.7c, 603.7e, 701.8 (Gorgon Recluse): "Whenever ~ blocks or becomes blocked by a nonblack creature, destroy that creature at end of combat": one delayed ability about
       // the creature the trigger names (`triggerSources`: the other creature of the combat; `triggerSubject`: the permanent the event is about), bound as it is now (`boundObjects`: one
       // that has left the battlefield since is a new object and is not destroyed, CR 400.7). It is the ability of the source whatever becomes of it (CR 603.7e) and does not look at the
-      // creature again, so a creature that has since turned black is destroyed all the same.
+      // creature again, so a creature that has since turned black is destroyed all the same. Ohran Viper: "Whenever ~ deals combat damage to a creature, destroy that creature at end of
+      // combat": the creature the combat damage was dealt to (`triggerDamagedObject`), bound the same way.
       if (
         effect.effect.kind === 'destroy' &&
         (effect.effect.objects.kind === 'triggerSources' ||
-          effect.effect.objects.kind === 'triggerSubject')
+          effect.effect.objects.kind === 'triggerSubject' ||
+          effect.effect.objects.kind === 'triggerDamagedObject')
       ) {
         const ids = resolveObjects(state, effect.effect.objects, ctx, targets).filter(
           (id) => state.objects[id]?.zone === 'battlefield',

@@ -2593,6 +2593,16 @@ export function checkRef(
         );
       }
       break;
+    case 'triggerDamagedObject':
+      // Phage the Untouchable (CR 510.2): the creature the combat damage of a `dealsCombatDamage` trigger with `to: 'creature'` was dealt to.
+      if (scope.triggerDamagedObject !== true) {
+        issue(
+          out,
+          path,
+          "'triggerDamagedObject' needs a triggered ability of a dealsCombatDamage trigger with to: 'creature'",
+        );
+      }
+      break;
     case 'triggerAttackers':
       // Champions from Beyond: the creatures of the attack event of an `attackBatch` trigger (`scope.triggerAttackerCount` is set only there).
       if (scope.triggerAttackerCount !== true) {
@@ -11349,7 +11359,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         checkObjectSelector(e.effect.objects as ObjectRef, `${path}.effect.objects`, scope, out);
       }
       // Gorgon Recluse (CR 603.7c): the delayed destroy of "that creature" names what the trigger names: the other creature of a combat or the permanent the event is about.
-      if (e.effect?.kind === 'destroy' && kindOf(e.effect.objects) === 'triggerSources') {
+      if (
+        e.effect?.kind === 'destroy' &&
+        (kindOf(e.effect.objects) === 'triggerSources' ||
+          kindOf(e.effect.objects) === 'triggerDamagedObject')
+      ) {
         checkObjectSelector(e.effect.objects as ObjectRef, `${path}.effect.objects`, scope, out);
       }
       if (e.effect?.kind === 'destroy' && kindOf(e.effect.objects) === 'triggerSubject') {

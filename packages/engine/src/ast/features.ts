@@ -2151,6 +2151,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'triggerCard',
     // Issue 81 (Tamiyo): "those creatures" of a combat damage batch trigger.
     'triggerSources',
+    // Phage the Untouchable: "that creature" of a trigger about combat damage dealt to a creature.
+    'triggerDamagedObject',
     // Champions from Beyond: "those creatures" of an attack batch trigger.
     'triggerAttackers',
     // Lethal Scheme: "each creature that convoked this spell" (`convokers`).
@@ -3716,7 +3718,7 @@ export const ABILITY_FEATURES = [
   'moveToCommandZone',
   /** "Return that creature to its owner's hand at the beginning of the next end step" (Zara, CR 603.7c, 108.3): a `delayedTrigger` of a `moveToZone` to the hand of the `moved` objects. */
   'delayedReturnToHand',
-  /** "Destroy that creature at end of combat" (Gorgon Recluse, CR 603.7c, 701.8): a `delayedTrigger` of a `destroy` of the `triggerSources` or `triggerSubject` object of the trigger, bound as the ability is created. */
+  /** "Destroy that creature at end of combat" (Gorgon Recluse, Ohran Viper, CR 603.7c, 701.8): a `delayedTrigger` of a `destroy` of the `triggerSources`, `triggerSubject` or `triggerDamagedObject` object of the trigger, bound as the ability is created. */
   'delayedDestroy',
   /** "Tiered" (D-433, CR 700.2h, 702.183a): a mode of a modal spell with a cost listed before its effect, paid as an additional cost when the mode is chosen (`SpellMode.cost`). */
   'modeCost',
@@ -4258,6 +4260,8 @@ export const SELECTOR_KINDS = [
   'triggerCard',
   /** "Those creatures" of a combat damage batch trigger (CR 603.2c, issue 81): the engine's `triggerSources`. */
   'triggerSources',
+  /** "That creature" of a trigger about combat damage dealt to a creature (CR 510.2, 603.2, Phage the Untouchable): the engine's `triggerDamagedObject`. */
+  'triggerDamagedObject',
   /** "Those creatures" of an attack batch trigger (CR 508.1, 603.2, Champions from Beyond): the engine's `triggerAttackers`. */
   'triggerAttackers',
   /** "Each creature that convoked this spell" (CR 702.51a, Lethal Scheme): the engine's `convokers`. */

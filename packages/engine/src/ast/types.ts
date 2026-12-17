@@ -2255,6 +2255,11 @@ export type ObjectRef =
    */
   | { readonly kind: 'triggerSources' }
   /**
+   * "That creature" in the body of a `dealsCombatDamage` trigger with `to: 'creature'` (Phage the Untouchable: "destroy that creature"; CR 510.2, 603.2, 400.7): the creature that
+   * combat damage was dealt to, as long as it is still that permanent on the battlefield (one that left is a new object and is not named). Valid only in such a trigger (`validateCard`).
+   */
+  | { readonly kind: 'triggerDamagedObject' }
+  /**
    * "Those creatures" in the body of an `attackBatch` trigger (Champions from Beyond: "Whenever you attack with eight or more creatures, those creatures get +4/+4 until end of turn";
    * CR 508.1, 603.2, 400.7): the creatures the attack event declared as attackers, as long as each is still the same permanent on the battlefield (one that left is a new object, or none,
    * and is skipped). Valid only in the effect of an `attackBatch` trigger (`validateCard`).
