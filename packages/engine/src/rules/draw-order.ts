@@ -15,6 +15,7 @@ import type { DrawReplacementChoice, NewDecision } from '../state/decisions';
 import { getSeat } from '../state/ops';
 import type { GameState } from '../state/types';
 import { controllerOf } from './control';
+import { drawExileBy, drawExileTargets } from './draw-exile';
 import { drawRedirectsOf, drawReplacementOf, drawSplitsOf } from './draw-replace';
 import { optionalDrawQuestion, optionalDrawReplacements } from './draw-reveal';
 import { drawSkippedBy } from './draw-skip';
@@ -34,6 +35,8 @@ export interface DrawRow {
   readonly ends: boolean;
   /** For `drawSplit`: the controller of the permanent, who draws a card as well (two controllers are two different results). */
   readonly also?: SeatId;
+  /** For `drawExile` (Shared Fate): the opponent whose library the top card is exiled from. */
+  readonly from?: SeatId;
   /** For `drawInstead`: the draws made in place of the draw (`draws` unless a `skipDraw` skips each of them). For `dredge`: the cards milled. */
   readonly count?: number;
 }
@@ -96,6 +99,22 @@ export function drawRows(
       ends: true,
     });
   }
+  // CR 614.1a, 614.11, 406.3 (Shared Fate): the draw is replaced by exiling the top card of an opponent's library face down; one row for each opponent the player may choose.
+  const exiler = drawExileBy(state, seat);
+  if (exiler !== null) {
+    for (const from of drawExileTargets(state, seat)) {
+      mandatory.push({
+        key: `drawExile:${exiler}:${from}`,
+        kind: 'drawExile',
+        optional: false,
+        sources: [exiler],
+        by: seat,
+        draws: 0,
+        ends: true,
+        from,
+      });
+    }
+  }
   for (const r of drawRedirectsOf(state, seat, used)) {
     mandatory.push({
       key: `drawRedirect:${r.source}`,
@@ -142,6 +161,8 @@ export function drawRows(
   // Two rows that lead to the same draw are one choice: the first is kept (nothing drawn is the same result whoever would have drawn it).
   const seen = new Set<string>();
   const distinct = mandatory.filter((r) => {
+    // The libraries to exile from are different results, whatever is drawn.
+    if (r.kind === 'drawExile') return true;
     const outcome = r.draws === 0 ? 'none' : `${r.by}:${r.draws}:${r.ends}:${r.also ?? ''}`;
     if (seen.has(outcome)) return false;
     seen.add(outcome);
@@ -192,6 +213,8 @@ function textOf(row: DrawRow): string {
       return 'Skip that draw; its controller draws a card instead';
     case 'drawSplit':
       return 'Instead, its controller and you each draw a card';
+    case 'drawExile':
+      return `Instead, exile the top card of seat ${(row.from ?? 0) + 1}'s library face down`;
     default:
       return row.draws === 0
         ? 'Draw more cards instead'

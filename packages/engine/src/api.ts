@@ -4,6 +4,7 @@
  * information.
  */
 
+import type { Sector } from './ast/types';
 import { type CardType, COLORS } from './characteristics';
 import type { ObjectId, SeatId } from './ids';
 import { legalActionsForDecision } from './legal-actions';
@@ -137,6 +138,7 @@ import { fail, ok, type Result } from './rules/result';
 import { answerResolutionReturnUnlessDraw } from './rules/return-unless-draw-answer';
 import { matchesGroups } from './rules/sacrifice-groups';
 import { evaluateGameEnd } from './rules/sba';
+import { assignSector } from './rules/sectors';
 import { setPending } from './rules/set-pending';
 import { sharesLandType } from './rules/share-type';
 import { sourceInfo } from './rules/source-info';
@@ -710,6 +712,24 @@ function answerChooseOption(
     if (!d.options.includes(option)) return fail('That is not one of the options');
     return finishResolutionAnswer(answerResolutionDungeonRoom(state, option));
   }
+  if (d.purpose === 'sector') {
+    // Space Beleren: the sector the controller of a creature in none assigned it to (a state-based action).
+    if (!d.options.includes(option) || state.objects[d.source]?.zone !== 'battlefield') {
+      return fail('That is not one of the options');
+    }
+    const event: GameEvent = {
+      kind: 'optionChosen',
+      seat: d.seat,
+      source: d.source,
+      purpose: 'sector',
+      option,
+    };
+    const resumed = resumeAfterSbaDecision(
+      assignSector({ ...state, pending: null }, d.source, option as Sector),
+      [event],
+    );
+    return resumed.ok ? ok(resumed.state, [event, ...resumed.events]) : resumed;
+  }
   if (d.purpose === 'protector') {
     // CR 310.9a, 310.12a: the protector the controller of a battle chose as it entered.
     if (!d.options.includes(option)) return fail('That is not one of the options');
@@ -920,7 +940,7 @@ function answerDrawList(
       answerResolutionDrawOrder(state, plan[0] ?? '', optional, chosen),
     );
   }
-  const r = answerDrawStepPlan(state, optional);
+  const r = answerDrawStepPlan(state, optional, plan[0]);
   return ok(r.state, [chosen, ...r.events]);
 }
 

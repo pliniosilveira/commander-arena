@@ -615,6 +615,7 @@ export function checkDragonsEffect(
       // CR 701.20a: the players who reveal the top card of their own library.
       checkPlayerSelector(e.player, `${path}.player`, scope, out);
       return true;
+    case 'endTheTurn':
     case 'endCombatPhase':
       // CR 724.2: no operands.
       return true;
@@ -766,8 +767,13 @@ export function checkDragonsEffect(
         );
       }
       if (e.onMatch !== undefined) {
-        // Galadriel group 1: what is done when the card revealed matches. It reads nothing of the card (the engine does not name it), so no target and no "it".
-        checkEffect(e.onMatch, `${path}.onMatch`, { ...scope, xAllowed: false }, out);
+        // Galadriel group 1: what is done when the card revealed matches; no target. Vesuvan Drifter (CR 701.20a, 707.2): the card revealed is `moved` while it runs ("a copy of that card").
+        checkEffect(
+          e.onMatch,
+          `${path}.onMatch`,
+          { ...scope, xAllowed: false, movedAvailable: true },
+          out,
+        );
       }
       if (
         e.otherwiseTo !== undefined &&
@@ -1064,7 +1070,14 @@ function checkWatchingTrigger(
   const trigger = a.trigger;
   const what = (trigger as { what?: { kind?: string } }).what;
   if (
-    ['state', 'chapter', 'tappedForMana', 'tapsForMana', 'becomesTarget'].includes(trigger?.kind)
+    [
+      'state',
+      'chapter',
+      'tappedForMana',
+      'tapsForMana',
+      'becomesTarget',
+      'choosesTargets',
+    ].includes(trigger?.kind)
   ) {
     issue(out, `${path}.trigger`, `a ${trigger.kind} trigger cannot work from ${zone}`);
   }
@@ -1355,6 +1368,20 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
       }
       if (s.onceEachTurn === true && s.what !== 'spells') {
         issue(out, `${path}.onceEachTurn`, 'onceEachTurn is for the spells only: what is spells');
+      }
+      // Shared Fate (CR 607.2a, 406.3): `byExiler`, each player plays the cards they exiled.
+      if (s.byExiler !== undefined && s.byExiler !== true) {
+        issue(out, `${path}.byExiler`, 'byExiler must be true when present');
+      }
+      if (
+        s.byExiler === true &&
+        (s.turnPlayer !== undefined || s.what !== undefined || s.onceEachTurn !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.byExiler`,
+          'byExiler is not read with turnPlayer, what or onceEachTurn',
+        );
       }
       return true;
     case 'playFromExiledByYou':

@@ -166,7 +166,7 @@ import { ELDRAZI_INCURSION_D_LOWERINGS } from './eldrazi-incursion-d';
 import { ELVEN_COUNCIL_LOWERINGS } from './elven-council';
 import { ELVEN_COUNCIL_REVEAL_LOWERINGS } from './elven-council-reveal';
 import { ENCHANTED_PLAYER_LOWERINGS } from './enchanted-player';
-import { END_COMBAT_PHASE } from './end-combat-phase';
+import { END_COMBAT_PHASE, END_THE_TURN } from './end-combat-phase';
 import { ENDURING_LOWERINGS } from './enduring';
 import { ENDURING_SAGAS_LOWERINGS } from './enduring-sagas';
 import { EXCHANGE_SPELL_LOWERINGS } from './exchange-spell';
@@ -177,7 +177,7 @@ import { EXILE_MANIFEST_PILE } from './exile-manifest-pile';
 import { EXILE_ONE_PER_CARD_TYPE_LOWERINGS } from './exile-one-per-card-type';
 import { EXILE_OWN_GRAVEYARD_LOWERINGS } from './exile-own-graveyards';
 import { EXILE_OWNER_CAST_LOWERINGS } from './exile-owner-cast';
-import { EXILE_PILE_SHUFFLE_BACK } from './exile-pile-shuffle';
+import { EXILE_PILE_MANIFEST, EXILE_PILE_SHUFFLE_BACK } from './exile-pile-shuffle';
 import { EXILE_UNTIL_CAST_LOWERINGS } from './exile-until-cast';
 import { EXILE_UNTIL_COUNT_PUT } from './exile-until-count';
 import { EXILE_UNTIL_PUT_REST_BOTTOM_LOWERINGS } from './exile-until-put-rest-bottom';
@@ -4735,6 +4735,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   SPELL_GAINS_KEYWORDS,
   EXILE_ON_RESOLVE,
   TAP_FOR_EACH_OPPONENT,
+  EXILE_PILE_MANIFEST,
   EXILE_PILE_SHUFFLE_BACK,
   EXILE_MANIFEST_PILE,
   MAY_HAVE_PLAYER_RETURN_THEN_CHOSEN_PUT,
@@ -4807,6 +4808,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   EACH_PLAYER_REVEALS_INVESTIGATES_DRAWS,
   ...ALEXANDER_LOWERINGS,
   END_COMBAT_PHASE,
+  END_THE_TURN,
   CREATURES_SHARE_KEYWORDS,
   // Witherbloom Witchcraft (issue 190): one reveal and a branch for each kind of card, a token among them.
   revealTopBranchesLowering(lowerCreateToken),

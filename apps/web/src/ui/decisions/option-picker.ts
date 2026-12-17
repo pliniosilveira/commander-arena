@@ -73,6 +73,7 @@ export function optionPrompt(
       d.purpose === 'resolvingCardType' ||
       d.purpose === 'counterPick' ||
       d.purpose === 'drawRevealKind' ||
+      d.purpose === 'sector' ||
       d.purpose === 'vote') &&
     d.options !== undefined
   ) {

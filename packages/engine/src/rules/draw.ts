@@ -14,6 +14,7 @@ import type { GameEvent } from '../state/events';
 import type { GameState, Instruction } from '../state/types';
 import { controllerOf } from './control';
 import { derive } from './derive';
+import { performDrawExile } from './draw-exile';
 import { drawQuestion, drawRows } from './draw-order';
 import { drawRevealKindQuestion, isRevealSource, performDrawReveal } from './draw-reveal';
 import { performDredge } from './dredge';
@@ -162,6 +163,16 @@ export function runDraw(
       ),
       performed: 0,
     };
+  }
+  // CR 614.1a, 614.11, 406.3 (Shared Fate): "If a player would draw a card, that player exiles the top card of one of their opponents' libraries face down instead": the draw does not
+  // happen and the card is exiled; the draws this instruction still has to make go on (CR 121.6b), each replaced on its own.
+  if (
+    chosen?.kind === 'drawExile' &&
+    chosen.from !== undefined &&
+    chosen.sources[0] !== undefined
+  ) {
+    const exiled = performDrawExile(state, input.seat, chosen.sources[0], chosen.from);
+    return { ...done(exiled.state, exiled.events, restOf(input)), performed: 0 };
   }
   // CR 614.1a, 121.2 (Alms Collector): "If an opponent would draw two or more cards, instead you and that player each draw a card": the whole draw does not happen (the rest of the
   // instruction is dropped too) and the controller of the permanent draws a card, then the player does; those are draws of one card each, which the other effects can replace.

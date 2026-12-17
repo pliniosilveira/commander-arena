@@ -43,6 +43,7 @@ import {
   unspentManaText,
 } from './dragons-text';
 import {
+  drawExileWording,
   drawInsteadWording,
   drawRedirectWording,
   drawRevealWording,
@@ -612,6 +613,7 @@ export function replacementWording(replacement: Replacement, noun = 'permanent')
   if (replacement.kind === 'drawInstead') return drawInsteadWording(replacement);
   if (replacement.kind === 'drawRedirect') return drawRedirectWording();
   if (replacement.kind === 'drawSplit') return drawSplitWording();
+  if (replacement.kind === 'drawExileFromOpponent') return drawExileWording();
   // CR 614.1a, 616.1 (Abundance): "If you would draw a card, you may instead choose land or nonland and reveal cards ...".
   if (replacement.kind === 'drawRevealUntil')
     return drawRevealWording(replacement.bottom === 'random');

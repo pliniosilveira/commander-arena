@@ -715,6 +715,15 @@ const IF_FEWER_LANDS_PROLIFERATE =
   /^if you put fewer than \w+ lands onto the battlefield this way, proliferate a number of times equal to the difference\.$/i;
 /** "Choose left or right." and "Until your next turn, each player may attack only the nearest opponent in the last chosen direction and ..." (Teyo): one instruction, kept together. */
 const CHOOSE_LEFT_OR_RIGHT = /^choose left or right\.$/i;
+const EACH_PLAYER_GAINS_CONTROL_NEXT_DIRECTION =
+  /^each player gains control of all nonland permanents other than ~ controlled by the next player in the chosen direction\.$/i;
+const THAT_PLAYER_CHOOSES_STEP_TO_SKIP =
+  /^that player chooses draw step, main phase, or combat phase\.$/i;
+const CHOOSE_TWO_TARGET_CREATURES = /^choose two target creatures\.$/i;
+const EXCHANGE_TEXT_BOXES_OF_THOSE =
+  /^for as long as ~ remains on the battlefield, exchange the text boxes of those creatures\.$/i;
+const PLAYER_SKIPS_CHOSEN_STEP =
+  /^the player skips each instance of the chosen step or phase this turn\.$/i;
 const ATTACK_ONLY_NEAREST =
   /^until your next turn, each player may attack only the nearest opponent in the last chosen direction and planeswalkers controlled by that opponent\.$/i;
 /** Semester's End: the exile of any number of targets, its delayed return and the counters they enter with, one instruction. */
@@ -880,6 +889,12 @@ const CHOOSE_UP_TO_CREATURES = /^choose up to (?:one|two|three|four|five) creatu
 const DESTROY_THE_REST = /^destroy the rest\.$/i;
 /** "Whenever you attack, choose odd or even. Creatures with mana value of that quality can't block this turn." (Twins of Discord, issue 115): kept together for `effect.choose-parity-cant-block`. */
 const TRIGGER_CHOOSE_ODD_OR_EVEN = /^whenever [^,.]*, choose odd or even\.$/i;
+/** "Choose odd or even. Exile each creature with mana value of the chosen quality." (Extinction Event): kept together for `effect.choose-parity-exile`. */
+/** "When ~ enters, target creature phases out until ~ leaves the battlefield. Tap that creature as it phases in this way." (Oubliette): kept together for `effect.phase-out-until-leaves`. */
+const PHASE_OUT_UNTIL_LEAVES_SENTENCE =
+  /^(?:when [^,.]*enters, )?target creature phases out until [^.]* leaves the battlefield\.$/i;
+const TAP_AS_IT_PHASES_IN = /^tap that creature as it phases in this way\.$/i;
+const EXILE_CHOSEN_PARITY = /^exile each creature with mana value of the chosen quality\.$/i;
 const CHOSEN_PARITY_CANT_BLOCK =
   /^creatures with mana value of that quality can['’]t block this turn\.$/i;
 
@@ -1655,6 +1670,40 @@ const MAY_CAST_THAT_CARD_AT_MOST =
 const IF_LAND_MAY_PUT_TAPPED =
   /^if it['’]s a land card, you may put it onto the battlefield tapped\.$/i;
 const IF_STILL_ON_TOP_DRAW = /^if that card is still on top of your library, draw a card\.$/i;
+/** Yennett, Cryptic Sovereign: the free cast of a revealed card with an odd mana value and the draw when it is not cast, kept with the reveal for `effect.reveal-top-cast-odd-draw`. */
+const MAY_CAST_IT_IF_ODD =
+  /^you may cast it without paying its mana cost if its mana value is odd\.$/i;
+/** Vesuvan Drifter: "If you reveal a creature card this way, ~ becomes a copy of that card until end of turn, except it has flying." kept with the reveal for `effect.reveal-top-become-copy`. */
+const IF_REVEALED_BECOME_COPY =
+  /^if you reveal an? [^.,]* card this way, (?:~|this creature) becomes a copy of that card until end of turn, except it has [^.]*\.$/i;
+/** Profane Transfusion: the exchange of life totals and the token sized by the difference, kept together for `effect.exchange-life-create-horror`. */
+const TWO_TARGET_PLAYERS_EXCHANGE_LIFE = /(?:^|, )two target players exchange life totals\.$/i;
+const CREATE_HORROR_BY_LIFE_DIFFERENCE =
+  /^you create an X\/X colorless Horror artifact creature token, where X is the difference between those players['’] life totals\.$/i;
+/** Planeswalker's Mischief: the random reveal, the exile of an instant or sorcery card, the free cast while exiled and the return, kept together for `effect.reveal-random-exile-cast-or-return`. */
+const REVEALS_AT_RANDOM_FROM_HAND =
+  /(?:^|: )target opponent reveals a card at random from their hand\.$/i;
+const IF_INSTANT_OR_SORCERY_EXILE_IT = /^if it['’]s an instant or sorcery card, exile it\.$/i;
+const MAY_CAST_IT_WHILE_EXILED_FREE =
+  /^you may cast it without paying its mana cost for as long as it remains exiled\.$/i;
+const RETURN_IF_NOT_CAST_AT_END =
+  /^at the beginning of the next end step, if you haven['’]t cast it, return it to its owner['’]s hand\.$/i;
+/** Master of Predicaments: the card chosen in the hand, the guess of the player and the free cast when it was wrong, kept together for `effect.guess-mana-value-cast`. */
+const CHOOSE_CARD_IN_YOUR_HAND = /(?:^|, )choose a card in your hand\.$/i;
+const THAT_PLAYER_GUESSES_MANA_VALUE =
+  /^that player guesses whether the card['’]s mana value is greater than 4\.$/i;
+const IF_GUESSED_WRONG_CAST_FREE =
+  /^if the player guessed wrong, you may cast the card without paying its mana cost\.$/i;
+/** Psychic Battle: the reveal, the player with the greatest mana value, the tie and the exclusion, kept together for `effect.reveal-top-highest-changes-targets`. */
+const EACH_PLAYER_REVEALS_TOP_CARD =
+  /(?:^|, )each player reveals the top card of their library\.$/i;
+const GREATEST_MAY_CHANGE_TARGETS =
+  /^the player who reveals the card with the greatest mana value may change the target or targets\.$/i;
+const TIED_TARGETS_REMAIN =
+  /^if two or more cards are tied for greatest, the target or targets remain unchanged\.$/i;
+const CHANGING_DOES_NOT_TRIGGER =
+  /^changing targets this way doesn['’]t trigger abilities of permanents named [^.]+\.$/i;
+const IF_NOT_CAST_DRAW = /^if you don['’]t cast it, draw a card\.$/i;
 const MAY_PUT_CREATURE_OR_SPACECRAFT =
   /(?:^|: )you may put a creature or spacecraft card from your hand onto the battlefield\.$/i;
 const ENTERS_WITH_COUNTERS_BY_KIND =
@@ -2219,6 +2268,78 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     ) {
       out.push({ start: a.start, end: d.end });
       i += 3;
+      continue;
+    }
+    // Profane Transfusion: the exchange of life totals and the token sized by the difference.
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, TWO_TARGET_PLAYERS_EXCHANGE_LIFE) &&
+      said(b, CREATE_HORROR_BY_LIFE_DIFFERENCE)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+      continue;
+    }
+    // Master of Predicaments: the choice, the guess and the free cast when the guess was wrong.
+    if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, CHOOSE_CARD_IN_YOUR_HAND) &&
+      said(b, THAT_PLAYER_GUESSES_MANA_VALUE) &&
+      said(c, IF_GUESSED_WRONG_CAST_FREE)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+      continue;
+    }
+    // Planeswalker's Mischief: the random reveal, the exile, the free cast while exiled and the return.
+    if (
+      a !== undefined &&
+      d !== undefined &&
+      said(a, REVEALS_AT_RANDOM_FROM_HAND) &&
+      said(b, IF_INSTANT_OR_SORCERY_EXILE_IT) &&
+      said(c, MAY_CAST_IT_WHILE_EXILED_FREE) &&
+      said(d, RETURN_IF_NOT_CAST_AT_END)
+    ) {
+      out.push({ start: a.start, end: d.end });
+      i += 3;
+      continue;
+    }
+    // Psychic Battle: the reveal, the greatest mana value, the tie and the exclusion.
+    if (
+      a !== undefined &&
+      d !== undefined &&
+      said(a, EACH_PLAYER_REVEALS_TOP_CARD) &&
+      said(b, GREATEST_MAY_CHANGE_TARGETS) &&
+      said(c, TIED_TARGETS_REMAIN) &&
+      said(d, CHANGING_DOES_NOT_TRIGGER)
+    ) {
+      out.push({ start: a.start, end: d.end });
+      i += 3;
+      continue;
+    }
+    // Vesuvan Drifter: the reveal and the copy of the creature card revealed.
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, REVEAL_TOP_CARD) &&
+      said(b, IF_REVEALED_BECOME_COPY)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+      continue;
+    }
+    // Yennett, Cryptic Sovereign: the reveal, the free cast of a card with an odd mana value and the draw when it is not cast.
+    if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, REVEAL_TOP_CARD) &&
+      said(b, MAY_CAST_IT_IF_ODD) &&
+      said(c, IF_NOT_CAST_DRAW)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
       continue;
     }
     // Durnan of the Yawning Portal: the look, the offer of a creature card, the rest, the permission and undaunted.
@@ -3008,6 +3129,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, RETURN_TO_BATTLEFIELD_SENTENCE) && said(b, IF_X_THOSE_ARE_CREATURES_SENTENCE)) ||
         (said(a, SHARE_KEYWORD_SENTENCE) && said(b, THE_SAME_IS_TRUE_SENTENCE)) ||
         (said(a, CHOOSE_ODD_OR_EVEN) && said(b, RETURN_CHOSEN_PARITY)) ||
+        (said(a, CHOOSE_ODD_OR_EVEN) && said(b, EXILE_CHOSEN_PARITY)) ||
+        (said(a, PHASE_OUT_UNTIL_LEAVES_SENTENCE) && said(b, TAP_AS_IT_PHASES_IN)) ||
         (said(a, CHOOSE_UP_TO_CREATURES) && said(b, DESTROY_THE_REST)) ||
         ((said(a, CHOOSE_ODD_OR_EVEN) || said(a, TRIGGER_CHOOSE_ODD_OR_EVEN)) &&
           said(b, CHOSEN_PARITY_CANT_BLOCK)) ||
@@ -3233,6 +3356,30 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       b !== undefined &&
       said(a, CHOOSE_LEFT_OR_RIGHT) &&
       said(b, ATTACK_ONLY_NEAREST)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+    } else if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, CHOOSE_LEFT_OR_RIGHT) &&
+      said(b, EACH_PLAYER_GAINS_CONTROL_NEXT_DIRECTION)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+    } else if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, THAT_PLAYER_CHOOSES_STEP_TO_SKIP) &&
+      said(b, PLAYER_SKIPS_CHOSEN_STEP)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+    } else if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, CHOOSE_TWO_TARGET_CREATURES) &&
+      said(b, EXCHANGE_TEXT_BOXES_OF_THOSE)
     ) {
       out.push({ start: a.start, end: b.end });
       i += 1;

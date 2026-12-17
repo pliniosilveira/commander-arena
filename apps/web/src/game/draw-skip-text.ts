@@ -38,6 +38,11 @@ export function drawInsteadWording(
   return `If you would draw a card except the first one you draw in each of your draw steps, draw ${count} cards instead`;
 }
 
+/** "If a player would draw a card, that player exiles the top card of one of their opponents' libraries face down instead" (Shared Fate, CR 614.1a, 406.3). */
+export function drawExileWording(): string {
+  return "If a player would draw a card, that player exiles the top card of one of their opponents' libraries face down instead";
+}
+
 /** "If an opponent would draw a card except the first one they draw in each of their draw steps, instead that player skips that draw and you draw a card" (CR 614.11, 504.1). */
 export function drawRedirectWording(): string {
   return 'If an opponent would draw a card except the first one they draw in each of their draw steps, instead that player skips that draw and you draw a card';

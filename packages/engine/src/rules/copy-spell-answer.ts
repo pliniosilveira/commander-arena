@@ -114,9 +114,21 @@ function answerNewTargets(
       // CR 115.7d, 115.7b: only a target that changed becomes a target, an object or a player; the targets left as they were are not chosen again.
       const by = controllerOf(state, subject);
       if (to.kind === 'object') {
-        events.push({ kind: 'becameTarget', object: to.id, by: subject.id, seat: by });
+        events.push({
+          kind: 'becameTarget',
+          object: to.id,
+          by: subject.id,
+          seat: by,
+          changed: true,
+        });
       } else if (to.kind === 'player') {
-        events.push({ kind: 'playerBecameTarget', player: to.seat, by: subject.id, seat: by });
+        events.push({
+          kind: 'playerBecameTarget',
+          player: to.seat,
+          by: subject.id,
+          seat: by,
+          changed: true,
+        });
       }
     }
   }

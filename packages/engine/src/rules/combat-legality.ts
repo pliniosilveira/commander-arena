@@ -274,6 +274,14 @@ function evades(
   ) {
     return true;
   }
+  // Space Beleren: "Creatures in each sector can be blocked this turn only by creatures in the same sector": a creature in no sector (no Space sculptor on the battlefield) is not restricted.
+  if (
+    attacker.sector !== undefined &&
+    blocker.sector !== attacker.sector &&
+    state.continuousEffects.some((e) => e.change.kind === 'blockSameSector')
+  ) {
+    return true;
+  }
   const b = derive(state, blocker);
   // CR 509.1b (issue 81, Gingerbrute): "can't be blocked this turn except by creatures with haste", read as the blockers are declared.
   if (

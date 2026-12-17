@@ -387,6 +387,60 @@ const CHOOSE_DIRECTION_ATTACK_NEAREST: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Choose left or right. Each player gains control of all nonland permanents other than ~ controlled by the next player in the chosen direction." (Aminatou, the Fateshifter; CR 613.1b, 101.4):
+ * the engine's `chooseOne` of the two directions, each the `rotateControl` of every nonland permanent but the source.
+ */
+const CHOOSE_DIRECTION_ROTATE_CONTROL: Lowering<IrClause, Effects> = {
+  head: 'chooseDirectionRotateControl',
+  id: 'lower.choose-direction-rotate-control',
+  needs: ['effect:chooseOne', 'effect:rotateControl'],
+  lower(clause) {
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'chooseOne',
+          options: (['left', 'right'] as const).map((direction) => ({
+            label: direction === 'left' ? 'Left' : 'Right',
+            effect: {
+              kind: 'rotateControl' as const,
+              objects: {
+                kind: 'each' as const,
+                filter: { zone: 'battlefield' as const, notTypes: ['land' as const], other: true },
+              },
+              direction,
+            },
+          })),
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
+ * "Each player gains control of a nonland permanent of your choice controlled by the player to their right." (Inniaz, the Gale Force; CR 101.4, 608.2d, 613.1b): the engine's
+ * `eachPlayerGainsChosenFromRight` over the nonland permanents.
+ */
+const EACH_PLAYER_GAINS_CHOSEN_FROM_RIGHT: Lowering<IrClause, Effects> = {
+  head: 'eachPlayerGainsChosenFromRight',
+  id: 'lower.each-player-gains-chosen-from-right',
+  needs: ['effect:eachPlayerGainsChosenFromRight'],
+  lower(clause) {
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'eachPlayerGainsChosenFromRight',
+          filter: { zone: 'battlefield', notTypes: ['land'] },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "This turn, creatures can't block unless their controller pays {X} for each blocking creature they control." (War Cadence; CR 509.1d, 611.2c): the engine's `blockTaxThisTurn` of {X},
  * the X of the ability.
  */
@@ -512,6 +566,7 @@ export const PLANESWALKER_NEEDS: readonly FeatureRef[] = [
   'effect:moveToZone',
   'effect:chooseOne',
   'effect:attackOnlyNearestOpponent',
+  'effect:rotateControl',
   'effect:blockTaxThisTurn',
   'effect:chooseObjects',
   'effect:removeCounters',
@@ -536,6 +591,8 @@ export const PLANESWALKER_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   FORGET_LOYALTY_ACTIVATIONS,
   EXILE_RETURN_NEXT_END_STEP_COUNTERS,
   CHOOSE_DIRECTION_ATTACK_NEAREST,
+  CHOOSE_DIRECTION_ROTATE_CONTROL,
+  EACH_PLAYER_GAINS_CHOSEN_FROM_RIGHT,
   BLOCK_TAX_THIS_TURN,
   REMOVE_COUNTER_FROM_EACH_CHOSEN,
   EXILE_TOP_THAT_MANY,

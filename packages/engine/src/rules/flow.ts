@@ -37,7 +37,8 @@ import {
 import { controllerOf } from './control';
 import { settleDayNight, untapStepDayNight } from './day-night';
 import { derive } from './derive';
-import { drawQuestion, drawRows } from './draw-order';
+import { performDrawExile } from './draw-exile';
+import { type DrawRow, drawQuestion, drawRows } from './draw-order';
 import { drawReplacementOf } from './draw-replace';
 import {
   bottomRevealed,
@@ -212,6 +213,19 @@ export function beginStep(input: GameState, step: StepId): Outcome {
   if (step === 'draw' && drawStepIsSkipped(input, active)) {
     return endStep({ ...input, turn: { ...input.turn, step, phase: PHASE_OF[step] } });
   }
+  // CR 614.10, 500.2 (Fatespinner): a main phase, or a combat phase with all its steps, that an effect made this turn skip does not begin; the turn goes on as if it had ended.
+  const skips = input.turn.skips;
+  if (skips !== undefined) {
+    if (step === 'draw' && skips.includes('drawStep')) {
+      return endStep({ ...input, turn: { ...input.turn, step, phase: PHASE_OF[step] } });
+    }
+    if ((step === 'precombatMain' || step === 'postcombatMain') && skips.includes('mainPhases')) {
+      return endStep({ ...input, turn: { ...input.turn, step, phase: PHASE_OF[step] } });
+    }
+    if (step === 'beginningOfCombat' && skips.includes('combatPhase')) {
+      return endStep({ ...input, turn: { ...input.turn, step: 'endOfCombat', phase: 'combat' } });
+    }
+  }
   // D-379 (CR 504.1): the draws made in the step that ends are not the draws of the one that begins.
   const {
     drewInDrawStep: _drewInDrawStep,
@@ -380,6 +394,13 @@ type DrawStepDraws =
       readonly decision: NewDecision;
     };
 
+/** The `drawExile` row that replaces the draw of the draw step of `seat` (the one its player put first, or the first that is not optional), or null when another row or none does. */
+function drawStepExileRow(state: GameState, seat: SeatId): DrawRow | null {
+  const rows = drawRows(state, seat, [], false).filter((r) => !r.optional);
+  const row = rows.find((r) => r.key === state.turn.drawStepPlan) ?? rows[0];
+  return row?.kind === 'drawExile' ? row : null;
+}
+
 /**
  * The draw of the draw step (CR 504.1), made one card at a time (CR 121.2): one card, or the `count` draws that a `drawInstead` effect with no exception replaces it by ("If you would
  * draw a card, draw two cards instead", CR 614.1a, 614.11a). The draws that are left when a commander on top of the library asks its owner (CR 903.9b) are kept in `drawStepLeft` and go
@@ -411,6 +432,16 @@ function drawStepCards(
   let answer = toCommandZone;
   let chosenReturn = returned;
   while (left > 0) {
+    // CR 614.1a, 614.11, 406.3 (Shared Fate): the draw is replaced by the exile of the top card of an opponent's library face down, the opponent being the one the player chose (`drawStepPlan`).
+    const exile = drawStepExileRow(state, active);
+    if (exile?.from !== undefined && exile.sources[0] !== undefined) {
+      const exiled = performDrawExile(state, active, exile.sources[0], exile.from);
+      state = exiled.state;
+      events.push(...exiled.events);
+      left -= 1;
+      answer = null;
+      continue;
+    }
     const r = drawCard(state, active, answer, chosenReturn);
     chosenReturn = undefined;
     if (r.kind === 'needsDecision') {
@@ -443,7 +474,7 @@ function drawStepCards(
     left -= 1;
     answer = null;
   }
-  const { drawStepLeft: _left, ...turn } = state.turn;
+  const { drawStepLeft: _left, drawStepPlan: _plan, ...turn } = state.turn;
   return { kind: 'done', state: { ...state, turn }, events };
 }
 
@@ -489,7 +520,15 @@ export function resumeDrawStep(
 }
 
 /** The draw of the draw step waited for the answer to the list of its replacements (`rules/draw-order.ts`, CR 616.1): its first row was applied. Then the step goes on. */
-export function answerDrawStepPlan(input: GameState, optional: ObjectId | null): Outcome {
+export function answerDrawStepPlan(
+  input: GameState,
+  optional: ObjectId | null,
+  planKey?: string,
+): Outcome {
+  // Shared Fate: the row the player put first is the one that replaces the draw (`drawStepExileRow`).
+  if (planKey !== undefined) {
+    input = { ...input, turn: { ...input.turn, drawStepPlan: planKey } };
+  }
   // The first row of the plan was applied (CR 616.1): an optional replacement as the plain question accepted it, anything else leaves the draw to `drawCard`, which skips it when a
   // `skipDraw` applies; when the plan names none the card is drawn.
   return optional === null ? resumeDrawStep(input, null) : answerDredgeDraw(input, optional, true);
@@ -880,6 +919,8 @@ export function passPriority(input: GameState, seat: SeatId): Outcome {
 export function afterResolution(state: GameState, prior: readonly GameEvent[] = []): Outcome {
   // CR 724.2c to 724.2f: an effect ended the combat phase: state-based actions with no priority, then the next phase.
   if (state.turn.endingCombat === true) return endCombatPhaseNow(state, prior);
+  // CR 724.1c to 724.1f: an effect ended the turn: state-based actions with no priority, then the cleanup step.
+  if (state.turn.endingTurn === true) return endTurnNow(state, prior);
   const cleared: GameState = {
     ...state,
     turn: { ...state.turn, passedInSuccession: [] },
@@ -897,6 +938,34 @@ function endCombatPhaseNow(input: GameState, prior: readonly GameEvent[]): Outco
     turn: { ...sba.state.turn, step: 'endOfCombat', prioritySeat: null, passedInSuccession: [] },
   };
   return join({ state: skipped, events: [...prior, ...sba.events] }, endStep(skipped));
+}
+
+/**
+ * CR 724.1c to 724.1f: ends the turn an effect ended. State-based actions are checked with no priority given; the current phase and step end (everything is removed from combat, CR 724.1d)
+ * and the game skips to the cleanup step, with no end step (CR 724.1e), so no phase an effect added is begun. What triggered since the process began goes on the stack in the cleanup step
+ * (CR 724.1f, `runCleanup`). Ended during the cleanup step, a new cleanup step begins.
+ */
+function endTurnNow(input: GameState, prior: readonly GameEvent[]): Outcome {
+  const { endingTurn: _done, addedPhases: _added, addedAfter: _after, ...turn } = input.turn;
+  const sba = performStateBasedActionsOnly({ ...input, turn, pending: null });
+  if (sba.state.result) return { state: sba.state, events: [...prior, ...sba.events] };
+  let state: GameState = {
+    ...sba.state,
+    turn: { ...sba.state.turn, prioritySeat: null, passedInSuccession: [] },
+  };
+  const events = [...prior, ...sba.events];
+  if (state.turn.phase === 'combat') {
+    state = endCombat(state);
+    const expired = expireEndOfCombatEffects(state);
+    state = expired.state;
+    events.push(...expired.events);
+  }
+  // The step before the cleanup step ends without beginning the end step: `endStep` goes on to the next step, the cleanup step (a cleanup step that is going on is followed by a new one).
+  const ended: GameState = {
+    ...state,
+    turn: { ...state.turn, step: state.turn.step === 'cleanup' ? 'cleanup' : 'end' },
+  };
+  return join({ state: ended, events }, endStep(ended));
 }
 
 /** CR 514.1: the chosen cards are discarded, then cleanup continues. */

@@ -175,7 +175,83 @@ export const EFFECT_DOESNT_UNTAP_WHILE_CONTROLLING = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.each-becomes-subtype-in-addition`: "(Then) each creature you control becomes a Phyrexian in addition to its other types." (Breach the Multiverse; CR 613.1d, 205.3m, 205.1b,
+ * 611.2a, 611.2c: the creatures the group names as it resolves each get the creature type, nothing is replaced, and with no duration it lasts as long as they stay on the battlefield).
+ * The engine's additive `setTypes` of the subtype, `permanent`. Not read: a duration, a plural verb, "all", a card type or color, another way of saying "in addition", a type that
+ * is not a creature type, more than one type.
+ */
+export const EFFECT_EACH_BECOMES_SUBTYPE_IN_ADDITION = defineRule<Clauses>({
+  id: 'effect.each-becomes-subtype-in-addition',
+  family: 'effect',
+  leading: ['each', 'then'],
+  cites: [
+    'CR 613.1d (Interaction of Continuous Effects)',
+    'CR 205.3m (Subtypes)',
+    'CR 205.1b (Type Line)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 611.2c (Continuous Effects)',
+  ],
+  examples: [
+    'each creature you control becomes a Phyrexian in addition to its other types',
+    'Then each creature you control becomes a Phyrexian in addition to its other types',
+    'each creature you control becomes a Pirate in addition to its other types',
+  ],
+  rejects: [
+    'each creature you control becomes a Phyrexian',
+    'each creature you control becomes a Phyrexian in addition to its other types until end of turn',
+    'each creature you control become Phyrexians in addition to their other types',
+    'all creatures you control become Phyrexians in addition to their other types',
+    'each creature you control becomes a Banana in addition to its other types',
+    'each creature you control becomes a blue Phyrexian in addition to its other types',
+    'each creature you control becomes a Phyrexian artifact in addition to its other types',
+    'each creature you control becomes a Phyrexian in addition to its other types and draw a card',
+  ],
+  parse: (ctx, pos) => {
+    const rule = 'effect.each-becomes-subtype-in-addition';
+    const r = sequence(
+      pattern(/(?:then )?/iu),
+      family<IrNoun>('noun', { only: ['noun.each-permanent'] }),
+      literal(' becomes '),
+      pattern(/an? /iu),
+      spanned(CREATURE_TYPE_LIST),
+      spanned(
+        pattern(
+          new RegExp(
+            ` in addition to its other types${BOUNDARY}(?!s+(?:and|until|then|for)(?![p{L}p{N}]))`,
+            'iu',
+          ),
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, subject, , , types, additive] = r.value;
+    if (types.value.length !== 1 || subject.plural) return fail(ctx, pos);
+    const typeList: IrTypeList = {
+      kind: 'typeList',
+      subtypes: types.value,
+      additive: true,
+      lasting: true,
+      span: types.span,
+      rule,
+    };
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          rule,
+          'becomes',
+          { objects: subject, types: typeList },
+          { start: types.span.start, end: additive.span.end },
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const AHOY_G7_EFFECT_RULES = [
+  EFFECT_EACH_BECOMES_SUBTYPE_IN_ADDITION,
   EFFECT_LEAD_GAIN_BECOMES_SUBTYPE,
   EFFECT_DOESNT_UNTAP_WHILE_CONTROLLING,
 ];

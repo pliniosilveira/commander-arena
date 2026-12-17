@@ -985,6 +985,21 @@ function occurrences(
         (trigger.firstTimeEachTurn !== true || event.firstOfTurn === true)
         ? [{ subject: event.object, seat: event.seat, player: event.seat }]
         : [];
+    case 'choosesTargets': {
+      // Psychic Battle (CR 601.2c, 603.2c): once for each spell or ability that chose targets, at its first target; a target that was changed is not chosen.
+      if ((event.kind !== 'becameTarget' && event.kind !== 'playerBecameTarget') || event.changed) {
+        return [];
+      }
+      const earlier = batch.events
+        .slice(0, batch.index)
+        .some(
+          (e) =>
+            (e.kind === 'becameTarget' || e.kind === 'playerBecameTarget') &&
+            e.by === event.by &&
+            e.changed !== true,
+        );
+      return earlier ? [] : [{ subject: event.by, seat: event.seat, player: event.seat }];
+    }
     case 'becomesTarget':
       // CR 702.21a: the spell or ability is the subject, the permanent it targeted the `target`.
       if (event.kind === 'playerBecameTarget') {
@@ -2189,6 +2204,8 @@ function matches(
         matchesWhat(state, trigger.what, objectOrLki(state, earlier), candidate),
       );
     }
+    case 'choosesTargets':
+      return true;
     case 'removesCounterWhileExiled':
       return false; // CR 113.6b: found from exile by `findLaterTriggers`, never matched on the battlefield
     case 'votingFinished':

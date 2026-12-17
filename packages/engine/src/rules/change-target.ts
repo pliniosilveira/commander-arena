@@ -71,8 +71,8 @@ export function withChangedTarget(
   const by = controllerOf(state, obj);
   const became: GameEvent =
     next.kind === 'player'
-      ? { kind: 'playerBecameTarget', player: next.seat, by: obj.id, seat: by }
-      : { kind: 'becameTarget', object: next.id, by: obj.id, seat: by };
+      ? { kind: 'playerBecameTarget', player: next.seat, by: obj.id, seat: by, changed: true }
+      : { kind: 'becameTarget', object: next.id, by: obj.id, seat: by, changed: true };
   return {
     state: changed,
     events: [{ kind: 'targetChanged', seat, object: obj.id, from, to: next }, became],

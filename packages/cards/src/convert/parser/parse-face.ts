@@ -958,6 +958,16 @@ function linkExile(
       refused: [],
     };
   }
+  // Shared Fate (CR 607.2a): the draw replacement exiles the cards with the permanent itself (the engine remembers them), so the readers keep it.
+  if (
+    exilers.length === 0 &&
+    replacers.length === 0 &&
+    abilities.some(
+      (a) => a.kind === 'replacement' && a.replacement.kind === 'drawExileFromOpponent',
+    )
+  ) {
+    return { abilities: [...abilities], refused: [] };
+  }
   // Expert-Level Safe (CR 607.2a): the abilities that exile face down are linked already; with no other exile to link, the readers keep them.
   if (
     exilers.length === 0 &&

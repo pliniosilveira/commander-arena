@@ -633,6 +633,92 @@ export const EFFECT_CHOOSE_DIRECTION_ATTACK_NEAREST = defineRule<Clauses>({
   },
 });
 
+const ROTATE_ID = 'effect.choose-direction-rotate-control';
+
+/**
+ * `effect.choose-direction-rotate-control`: "Choose left or right. Each player gains control of all nonland permanents other than ~ controlled by the next player in the chosen direction."
+ * (Aminatou, the Fateshifter; CR 613.1b, 611.2a, 101.4): the controller chooses a direction as the effect resolves, and every player gains control of what the next player that way controls,
+ * all at once. Two sentences that `splitSentences` keeps together. The engine's `chooseOne` of the two directions, each `rotateControl`. Not read: another group of permanents, "you" for "each
+ * player", "the previous player", a direction other than left or right, a duration.
+ */
+export const EFFECT_CHOOSE_DIRECTION_ROTATE_CONTROL = defineRule<Clauses>({
+  id: ROTATE_ID,
+  family: 'effect',
+  leading: ['choose'],
+  cites: [
+    'CR 613.1b (Interaction of Continuous Effects)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 101.4 (Handling Simultaneous Decisions)',
+  ],
+  examples: [
+    'choose left or right. Each player gains control of all nonland permanents other than ~ controlled by the next player in the chosen direction',
+  ],
+  rejects: [
+    'choose left or right',
+    'choose left or right. Each player gains control of all nonland permanents other than ~ controlled by the next player',
+    'choose left or right. Each player gains control of all permanents other than ~ controlled by the next player in the chosen direction',
+    'choose left or up. Each player gains control of all nonland permanents other than ~ controlled by the next player in the chosen direction',
+    'choose left or right. You gain control of all nonland permanents other than ~ controlled by the next player in the chosen direction',
+    'choose left or right. Each player gains control of all nonland permanents other than ~ controlled by the next player in the chosen direction until end of turn',
+    'choose left or right. Each player gains control of all nonland permanents other than ~ controlled by the next player in the chosen direction and draws a card',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /choose left or right\. each player gains control of all nonland permanents other than ~ controlled by the next player in the chosen direction(?![\p{L}\p{N}])(?!\s+(?:until|and|then|for)(?![\p{L}\p{N}]))/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [
+        makeClause(ROTATE_ID, 'chooseDirectionRotateControl', {}, { start: pos, end: r.pos }),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+const FROM_RIGHT_ID = 'effect.each-player-gains-chosen-from-right';
+
+/**
+ * `effect.each-player-gains-chosen-from-right`: "Each player gains control of a nonland permanent of your choice controlled by the player to their right." (Inniaz, the Gale Force;
+ * CR 101.4, 608.2d, 613.1b): the controller of the ability chooses, for each player, one nonland permanent the player to their right controls, and each player gains control of theirs,
+ * all at once. The engine's `eachPlayerGainsChosenFromRight`. Not read: another kind of permanent, "you" for "each player", "left", a duration, more after "right".
+ */
+export const EFFECT_EACH_PLAYER_GAINS_CHOSEN_FROM_RIGHT = defineRule<Clauses>({
+  id: FROM_RIGHT_ID,
+  family: 'effect',
+  leading: ['each'],
+  cites: [
+    'CR 613.1b (Interaction of Continuous Effects)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 101.4 (Handling Simultaneous Decisions)',
+  ],
+  examples: [
+    'each player gains control of a nonland permanent of your choice controlled by the player to their right',
+  ],
+  rejects: [
+    'each player gains control of a permanent of your choice controlled by the player to their right',
+    'each player gains control of a nonland permanent of your choice controlled by the player to their left',
+    'you gain control of a nonland permanent of your choice controlled by the player to their right',
+    'each player gains control of a nonland permanent of your choice controlled by the player to their right until end of turn',
+    'each player gains control of a nonland permanent of your choice controlled by the player to their right and draws a card',
+    'each player gains control of a nonland permanent controlled by the player to their right',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /each player gains control of a nonland permanent of your choice controlled by the player to their right(?![\p{L}\p{N}])(?!\s+(?:until|and|then|for)(?![\p{L}\p{N}]))/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [
+        makeClause(FROM_RIGHT_ID, 'eachPlayerGainsChosenFromRight', {}, { start: pos, end: r.pos }),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 const SEMESTER_ID = 'effect.exile-return-next-end-step-with-counters';
 
 /**
@@ -985,6 +1071,8 @@ export const PLANESWALKER_PARTY_EFFECT_RULES = [
   quietly(EFFECT_FORGET_LOYALTY_ACTIVATIONS),
   quietly(EFFECT_EXILE_RETURN_NEXT_END_STEP_WITH_COUNTERS),
   quietly(EFFECT_CHOOSE_DIRECTION_ATTACK_NEAREST),
+  quietly(EFFECT_CHOOSE_DIRECTION_ROTATE_CONTROL),
+  quietly(EFFECT_EACH_PLAYER_GAINS_CHOSEN_FROM_RIGHT),
   quietly(EFFECT_BLOCK_TAX_THIS_TURN),
   quietly(EFFECT_DAMAGE_DIVIDED_EVENLY),
   quietly(EFFECT_EACH_DESTROYED_LAND_CONTROLLER_SEARCHES),

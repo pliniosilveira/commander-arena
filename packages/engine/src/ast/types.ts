@@ -511,6 +511,11 @@ export type Amount =
   /** A player's current life total, read when the containing instruction resolves (CR 119.1). */
   | { readonly kind: 'lifeTotalOf'; readonly player: PlayerSelector }
   /**
+   * "The difference between those players' life totals" (Profane Transfusion, CR 119.1, 107.1): the largest life total of the players `players` names less the smallest, so never
+   * below 0; none or one player is 0. Read when the containing instruction resolves.
+   */
+  | { readonly kind: 'lifeTotalDifference'; readonly players: PlayerSelector }
+  /**
    * "Mill half their library, rounded down" (Singularity Rupture, CR 401.1, 701.17a, 107.1a): the number of cards in the library of the player a selector names, read as the amount is.
    * Several players only where the amount is read for each affected player of a `mill` (the same selector as the `mill`'s `player`, a `half` of it as well): each mills a share of their
    * own library.
@@ -1199,7 +1204,12 @@ export type StaticPtAmount =
    * affects, each of them its own (left out: the counters of every kind on it added together). A count of counters is no layer 7 characteristic, so it cannot loop (CR 613.8), and it is
    * read each time the characteristics are worked out. Plain (+N/+N) only, in a `modifyPt` whose subject is a group of permanents, so "it" is each of them.
    */
-  | { readonly kind: 'countersOnAffected'; readonly counter?: string }
+  | {
+      readonly kind: 'countersOnAffected';
+      readonly counter?: string;
+      /** "Creatures you don't control get -1/-1 for each slime counter on them" (Toxrill, CR 122.1, 613.4c): the count is taken away, not added: each counter is -1. */
+      readonly negative?: true;
+    }
   /**
    * "Enchanted creature gets +1/+1 for each card in its controller's hand" (Righteous Authority; CR 402.1, 108.3, 613.4c, 611.3a): the cards in the hand of the controller of the permanent
    * this static ability affects (each member of a group has its own controller), times `factor` (a whole number, not 0; 1 when left out), read each time the characteristics are worked
@@ -1339,7 +1349,12 @@ export interface NumberComparison {
 }
 
 /** Which objects an effect may affect. Every field is a conjunction; omitted fields match all. */
+/** The three sectors Space sculptor divides the battlefield into (Space Beleren, D-sector): a creature is in at most one. */
+export type Sector = 'alpha' | 'beta' | 'gamma';
+
 export interface ObjectFilter {
+  /** "Creatures in the alpha sector" (Space Beleren): the creature is assigned to this sector (`GameObject.sector`). Matches nothing for an unassigned creature. */
+  readonly sector?: Sector;
   readonly zone?: Zone;
   readonly types?: readonly CardType[];
   readonly notTypes?: readonly CardType[];
@@ -5373,12 +5388,35 @@ export type Effect =
    */
   | { readonly kind: 'exileRandomFromHand'; readonly player: PlayerSelector }
   /**
+   * "Target opponent reveals a card at random from their hand. If it's an instant or sorcery card, exile it. You may cast it without paying its mana cost for as long as it remains
+   * exiled. At the beginning of the next end step, if you haven't cast it, return it to its owner's hand." (Planeswalker's Mischief; CR 701.20a, 406.3, 603.7): the one player `player` names
+   * reveals a card of their hand chosen at random by the game's generator (a public `cardsRevealed` event; the card stays in the hand; nothing for an empty hand). When `ifMatches`
+   * (a filter of cards in a hand) describes it, `onMatch` runs as the controller of this effect with the card revealed as `moved`. See rules/reveal-random-hand.ts.
+   */
+  | {
+      readonly kind: 'revealRandomFromHand';
+      readonly player: PlayerSelector;
+      readonly ifMatches: ObjectFilter;
+      readonly onMatch: Effect;
+    }
+  /**
    * "Any number of other target creatures you control phase out." (Guardian of Faith; CR 702.26a-p, D-234): each permanent `objects` names on the battlefield phases out,
    * and so do the Auras, Equipment and Fortifications attached to it (CR 702.26g: indirectly). A phased-out permanent is treated as though it does not exist (CR 702.26b):
    * it is taken out of combat, it is not a legal target, nothing sees it, and it triggers nothing (no zone change, CR 702.26d); it keeps its counters, damage, tapped
    * status and attachments. It phases in as the untap step of the player who controlled it as it phased out begins, before that player untaps (CR 702.26a), also with no zone change.
    */
-  | { readonly kind: 'phaseOut'; readonly objects: ObjectSelector }
+  | {
+      readonly kind: 'phaseOut';
+      readonly objects: ObjectSelector;
+      /**
+       * "... phases out until this enchantment leaves the battlefield" (Oubliette, CR 702.26, 610.3): the permanents do not phase in as their controller's untap step begins; they phase in
+       * as the permanent with the ability leaves the battlefield (immediately after, as the second one-shot effect of CR 610.3 does), with what phased out indirectly with them. An ability
+       * of a permanent only. Nothing phases out when the permanent has already left the battlefield as the effect resolves.
+       */
+      readonly until?: 'sourceLeaves';
+      /** "Tap that creature as it phases in this way" (Oubliette): each permanent is tapped as it phases in. Only with `until`. */
+      readonly tappedWhenPhasedIn?: true;
+    }
   /**
    * "..., then you may have this creature become a copy of an artifact or creature card from among those cards until end of turn" (Spirit of Resilience; CR 707.2, 613.2a,
    * 400.7, D-232): the cards that made the trigger trigger ("Whenever one or more cards leave your graveyard": those cards, as they are in the zones they went to) that have one
@@ -5602,6 +5640,12 @@ export type Effect =
    * combat phase it does nothing (CR 724.2g).
    */
   | { readonly kind: 'endCombatPhase' }
+  /**
+   * "End the turn." (Time Stop, CR 724.1): the triggers waiting to go on the stack cease to exist, every object on the stack is exiled (the resolving spell too), and once the resolution is
+   * over the phase and step end with everything removed from combat, and the game skips straight to the cleanup step with no end step (CR 724.1e). Triggers that trigger during the process go
+   * on the stack in the cleanup step, then another cleanup step begins (CR 724.1f). See rules/end-turn.ts.
+   */
+  | { readonly kind: 'endTheTurn' }
   /**
    * "Creatures you control gain flying until end of turn if a creature you control has flying. The same is true for fear, first strike, ..." (Concerted Effort, CR 702.9, 702.14,
    * 702.16, 611.2a, 611.2c, 613.1f): every creature `objects` names (as the effect resolves) gains, until end of turn, each instance of the keywords of `keywords` that one of those
@@ -6341,6 +6385,13 @@ export type Effect =
       readonly chooser?: 'spellController';
     }
   /**
+   * "Each player reveals the top card of their library. The player who reveals the card with the greatest mana value may change the target or targets. If two or more cards are tied for
+   * greatest, the target or targets remain unchanged." (Psychic Battle, CR 701.20a, 202.3, 115.7d): every player reveals the top card of their library (a player with none reveals
+   * nothing); the one player whose card has the greatest mana value, if only one does, may choose new targets for the spell or ability `spell` names (a question to that player, as
+   * `chooseNewTargets`, which may be answered with the targets it has), if it is still on the stack. The new targets do not trigger `choosesTargets` abilities.
+   */
+  | { readonly kind: 'revealTopHighestChangesTargets'; readonly spell: ObjectRef }
+  /**
    * CR 702.40a (Storm, D-129): "copy it for each other spell that was cast before it this turn. If the spell has any
    * targets, you may choose new targets for any of the copies." The effect of "When you cast this spell" and nothing
    * else (the engine expands the keyword, `rules/derive-keywords.ts`): the source is the spell on the stack, read
@@ -6604,6 +6655,12 @@ export type Effect =
    * back. The current turn goes on; who gets priority, the order of simultaneous choices (CR 101.4), who the monarch passes to and the next normal turn follow the new order.
    */
   | { readonly kind: 'reverseTurnOrder' }
+  /**
+   * "The player skips each instance of the chosen step or phase this turn." (Fatespinner, CR 614.10, 500.2, 504.1, 505.1, 506.1): every instance of the part of this turn named
+   * (`drawStep`: the draw step; `mainPhases`: the precombat and the postcombat main phase; `combatPhase`: the combat phase, all its steps) that has not begun yet does not begin: the turn
+   * goes on as if it had ended (an added phase of that kind is skipped too). Recorded in `TurnState.skips`, which a new turn starts without. See `rules/flow.ts`.
+   */
+  | { readonly kind: 'skipThisTurn'; readonly part: 'drawStep' | 'mainPhases' | 'combatPhase' }
   /**
    * "You skip your next two turns", "target player skips their next turn" (CR 614.10, 500.7): each player the selector names will skip that many of the turns they would
    * next begin (one when `count` is absent); the turns are counted off as the turn order reaches them, an extra turn included, and the other players' turns go on. See `rules/skip-turns.ts`.
@@ -7096,6 +7153,12 @@ export type Effect =
    * exchange can't be completed (the player has left the game or the permanent is not on the battlefield, no `stat` of it, a player who can't gain life would be given a higher total, or whose
    * life total can't change would be given another) nothing happens (CR 701.12a). A player who can't lose life is not read (the engine has no such effect).
    */
+  /**
+   * "Two target players exchange life totals" (Profane Transfusion, CR 701.12a, 701.12g, 119.5, 119.7, 119.8): the two players `players` names (one slot of two targets) each gain or lose the
+   * life that makes their life total the other's as the effect resolves (the life gained or lost triggers what it triggers, replacement effects apply). If the entire exchange can't be
+   * completed (fewer than two players are still in the game) nothing happens (CR 701.12a).
+   */
+  | { readonly kind: 'exchangeLifeTotals'; readonly players: PlayerSelector }
   | {
       readonly kind: 'exchangeLifeWithPt';
       readonly player: PlayerSelector;
@@ -7592,6 +7655,22 @@ export type Effect =
       readonly objects: ObjectSelector;
       readonly to: Subtype;
       readonly duration: 'permanent';
+    }
+  /**
+   * "Creatures in each sector can be blocked this turn only by creatures in the same sector." (Space Beleren): until end of turn a creature in a sector can't be blocked by a creature in
+   * another sector or by one in none (`blockSameSector`, read where a block is checked, `rules/combat-legality.ts`). Nothing is restricted once no permanent has Space sculptor, as no
+   * creature is then in a sector.
+   */
+  | { readonly kind: 'blockSameSector' }
+  /**
+   * "Choose two target creatures. For as long as this enchantment remains on the battlefield, exchange the text boxes of those creatures." (Exchange of Words, CR 612.5, 613.1c, 611.2b):
+   * `objects` names the two permanents (a `target` slot of two). As this resolves, each of them gets a layer 3 effect (`exchangeText`) that replaces its printed abilities with the other's,
+   * for as long as the permanent with the ability remains on the battlefield (over before it begins when it is not there). Nothing happens unless both are still permanents on the
+   * battlefield (CR 701.12a: no part of an exchange is made when it cannot be made whole). Names, types and power and toughness are not text.
+   */
+  | {
+      readonly kind: 'exchangeTextBoxes';
+      readonly objects: ObjectSelector;
     }
   /**
    * "It also gains the non-backup abilities of this creature printed below this one until end of turn" (Backup, CR 702.165a, 613.1f, D-230), and a resolving spell that grants an activated,
@@ -8279,6 +8358,17 @@ export type Effect =
    */
   | { readonly kind: 'returnControlToOwners'; readonly objects: ObjectSelector }
   /**
+   * "Each player gains control of all nonland permanents other than ~ controlled by the next player in the chosen direction." (Aminatou, the Fateshifter, CR 613.1b, 611.2a, 611.2c, 101.4,
+   * 800.4): the permanents `objects` names now are given around the table at the same moment: each player in the game gains control of the ones the next player in `direction` controls
+   * (`left`: the player whose turn comes next; `right`: the one whose turn came just before), as they are controlled now. One layer 2 effect with no duration for each permanent
+   * (CR 613.7b); a permanent that changes controller leaves combat (CR 506.4). With one player left in the game nothing changes. The direction is chosen by an earlier `chooseOne`.
+   */
+  | {
+      readonly kind: 'rotateControl';
+      readonly objects: ObjectSelector;
+      readonly direction: 'left' | 'right';
+    }
+  /**
    * "Exchange control of this enchantment and target nonland permanent" (CR 701.12a, 701.12b, 613.1b, 611.2a; Galadriel group 3): the two permanents `first` and `second` name
    * (each `this` or a `target`) swap controllers as this resolves. If the entire exchange can't be completed (one of them is no longer a permanent on the battlefield, or one of
    * the two selectors names nothing) no part of it happens; if the same player controls both, it does nothing (CR 701.12b). Otherwise each of the two players gains control
@@ -8428,6 +8518,13 @@ export type Effect =
    * nothing happens. `count` is a positive whole number. See rules/exile-pile-shuffle.ts.
    */
   | { readonly kind: 'exilePileShuffleBack'; readonly objects: ObjectRef; readonly count: number }
+  /**
+   * "Exile it and the top card of your library in a face-down pile, shuffle that pile, then manifest those cards." (Jeskai Infiltrator; CR 406.3, 701.24, 701.40a, 701.40e): the
+   * permanent `objects` names (only `this`, while it is still on the battlefield) and the top card of the controller's library are exiled face down together, the pile is put in a
+   * random order, and the cards are manifested one at a time in that order under the controller's control. A permanent that has left the battlefield is not exiled; the top card
+   * still is. See rules/exile-pile-manifest.ts.
+   */
+  | { readonly kind: 'exilePileManifest'; readonly objects: ObjectRef }
   /**
    * "Roll a four-sided die" (CR 706.1, D-271): the controller of the effect rolls one die of `sides` sides, a whole number from 2 up (CR 706.1a: a die has N
    * equally likely outcomes, numbered 1 to N). The natural result (CR 706.2: the engine has no modifiers of a roll) is drawn from the seeded generator of the
@@ -8705,6 +8802,13 @@ export type Effect =
    * chosen by two players is destroyed once. Nothing is asked of a player with no candidate. See rules/choose-each.ts.
    */
   | { readonly kind: 'eachPlayerChoosesDestroy'; readonly filter: ObjectFilter }
+  /**
+   * "Each player gains control of a nonland permanent of your choice controlled by the player to their right." (Inniaz, the Gale Force; CR 101.4, 608.2d, 613.1b, 611.2a): for each
+   * player still in the game, in turn order starting with the controller of the effect, the controller of the effect chooses one permanent `filter` matches that the player to that
+   * player's right (the one whose turn came just before) controls; nothing is asked for a player whose neighbour has none. When every choice is made, each chosen permanent goes at once
+   * to the player it was chosen for (layer 2 effects with no duration, CR 613.7b), the permanents being read as they are controlled when the choices were made. See rules/choose-each.ts.
+   */
+  | { readonly kind: 'eachPlayerGainsChosenFromRight'; readonly filter: ObjectFilter }
   /**
    * "Each player shuffles all permanents they own into their library, then reveals that many cards from the top of their library. Each player puts all artifact, creature, and land cards revealed
    * this way onto the battlefield, then does the same for enchantment cards, then puts all cards revealed this way that weren't put onto the battlefield on the bottom of their library." (Warp
@@ -10922,6 +11026,12 @@ export type Trigger =
        */
       readonly orYou?: true;
     }
+  /**
+   * "Whenever a player chooses one or more targets" (Psychic Battle, CR 601.2c, 602.2b, 603.3d, 603.2c): once for each spell or ability that goes on the stack with at least one target,
+   * as its targets are chosen, whoever controls it (the spell or ability is the trigger's subject, `triggerSubject`, and `triggerPlayer` the player who chose). A target changed
+   * afterwards (CR 115.7) is not a choice of targets and does not trigger it.
+   */
+  | { readonly kind: 'choosesTargets' }
   /**
    * A chapter ability of a Saga (CR 714.2): "I", "II", "I, II" and so on. `from` and `to` are the
    * chapter numbers it covers, inclusive ("I, II" is `from: 1, to: 2`; "III" alone is 3 and 3).
@@ -14000,6 +14110,15 @@ export type Replacement =
    */
   | { readonly kind: 'drawSplit' }
   /**
+   * "If a player would draw a card, that player exiles the top card of one of their opponents' libraries face down instead." (Shared Fate; CR 614.1a, 614.11, 406.3, 607.2a, 121.6): a
+   * replacement effect of a permanent on the battlefield for every card any player would draw, by an effect or by the draw step. The draw does not happen (nothing was drawn, as for
+   * `skipDraw`; it is applied even when the library has no cards, CR 614.11). The player who would draw chooses one of their opponents still in the game when there are several (the
+   * rows of the list of CR 616.1, one for each opponent), looks at the top card of that library as it is exiled face down, and the card is remembered by the permanent as exiled with it
+   * (`linkedExile`) and as exiled by that player (`GameObject.exiledBy`), for `playFromLinkedExile` with `byExiler`. A library with no cards exiles nothing. With no opponent in the game
+   * the draw is not replaced. It is the ability of the permanent (lost with "loses all abilities").
+   */
+  | { readonly kind: 'drawExileFromOpponent' }
+  /**
    * "If you would draw a card, you may instead choose land or nonland and reveal cards from the top of your library until you reveal a card of the chosen kind. Put that card into your
    * hand and put all other cards revealed this way on the bottom of your library in any order." (Abundance, CR 614.1a, 614.11, 701.20, 401.4, 616.1): an optional replacement effect of a
    * permanent on the battlefield for each card its controller would draw (a draw of several cards is replaced one card at a time, CR 121.2). The controller is asked whether to use it, then
@@ -15531,6 +15650,12 @@ export type StaticEffect =
        * (a land played with another permission leaves it unused, and a land played does not use it up); a spell cast with another permission the card has leaves it unused as well.
        */
       readonly onceEachTurn?: true;
+      /**
+       * "Each player may look at cards they exiled with this enchantment, and they may play lands and cast spells from among those cards." (Shared Fate, CR 607.2a, 406.3, 601.2a, 305.1, 604.1):
+       * the holder of the permission is each player, whoever controls the permanent, for the cards they exiled (`GameObject.exiledBy`) that the permanent remembers in `linkedExile`; a land
+       * is played as a land play and a spell is cast at the timing of its type paying its ordinary cost; the permission is not used up. Not with `turnPlayer`, `what` or `onceEachTurn`.
+       */
+      readonly byExiler?: true;
     }
   /**
    * "You may play lands and cast noncreature spells from among cards you exiled that have fetch counters on them, and you may spend mana as though it were mana of any color to cast those
@@ -15663,6 +15788,13 @@ export type StaticEffect =
    * battlefield, so a permanent that lost its abilities gives none. The spell's own "can't be countered" is the `restriction` of its own face.
    */
   | { readonly kind: 'spellsCantBeCountered'; readonly spells: ObjectFilter }
+  /**
+   * "Space sculptor (Space Beleren divides the battlefield into alpha, beta, and gamma sectors. If a creature isn't assigned to a sector, its controller assigns it to one. Opponents
+   * assign first.)" (Space Beleren, Unfinity): while a permanent with this ability is on the battlefield, every creature is in one sector. A creature with none is assigned one by its
+   * controller as a state-based action: first the players who control no permanent with the ability, in turn order, then the others (`rules/sectors.ts`). When no permanent with the ability
+   * is left every assignment is lost; a creature that changes controller keeps its sector; the sector is not copiable and a new object has none.
+   */
+  | { readonly kind: 'spaceSculptor' }
   /**
    * "The "legend rule" doesn't apply to Slivers you control." (CR 704.5j, 604.1): while the permanent has the ability, the legend rule is not applied to the permanents on the battlefield that
    * `what` matches, as they are after the layers (`controller` is relative to the controller of the permanent: "you"). They are not counted as legendary duplicates: two of them with the

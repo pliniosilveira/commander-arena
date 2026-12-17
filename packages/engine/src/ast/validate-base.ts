@@ -45,6 +45,7 @@ export function triggerHasPlayer(t: Trigger): boolean {
     case 'attacks':
     case 'permanentSacrificed':
     case 'becomesTarget':
+    case 'choosesTargets':
     case 'dealtDamage':
     case 'noncombatDamageDealt':
     case 'dealtDamageToPlayer':
