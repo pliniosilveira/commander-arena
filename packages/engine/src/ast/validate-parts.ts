@@ -9941,7 +9941,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
               // Earth Rumble: "Earthbend 2. When you do, ...": the counters put on the land are something done (`performed`).
               child?.kind === 'earthbend' ||
               // Fisher's Talent (CR 701.20a, 608.2c): "You may reveal it if it's a land card. Create a 1/1 blue Fish creature token if you revealed it this way.": the reveal is something done (`performed`).
-              (child?.kind === 'lookAtTop' && child.take?.to === 'reveal')) &&
+              (child?.kind === 'lookAtTop' && child.take?.to === 'reveal') ||
+              // Nightshade Assassin (CR 701.20a, 608.2c): "you may reveal X black cards in your hand. If you do, ...": naming at least one card is something done (`performed`).
+              (child?.kind === 'handCards' && (child.anyNumber === true || child.upTo === true))) &&
             after.mayAvailable !== true
           ) {
             after = { ...after, mayAvailable: true };
@@ -11604,6 +11606,20 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // Vault 21: House Gambit: "up to" needs a number of cards to name.
       if (e.upTo === true && e.count === undefined) {
         issue(out, `${path}.upTo`, 'upTo needs a count');
+      }
+      // Nightshade Assassin (CR 701.20a, 608.2d): "any number of" the cards of the controller's own hand, shown to everyone, with no number of its own.
+      if (e.anyNumber === true) {
+        if (e.count !== undefined || e.upTo === true) {
+          issue(out, `${path}.anyNumber`, 'anyNumber is the number of cards: no count or upTo');
+        }
+        if (e.reveal !== true) issue(out, `${path}.anyNumber`, 'anyNumber needs reveal');
+        if (e.player.kind !== 'you') {
+          issue(
+            out,
+            `${path}.player`,
+            'anyNumber names cards of the hand of the controller: player is you',
+          );
+        }
       }
       break;
     case 'payLifeOrPutOnTop':
