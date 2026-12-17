@@ -1,0 +1,17 @@
+{
+  "name": "Vesuvan Shapeshifter",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 0,
+      "text": "As ~ enters or is turned face up, you may choose another creature on the battlefield. If you do, until ~ is turned face down, it becomes a copy of that creature, except it has \"At the beginning of your upkeep, you may turn ~ face down.\"",
+      "reason": "unrecognised",
+      "slot": "replacement",
+      "closestRule": "replacement.as-enters-choose"
+    }
+  ],
+  "reasons": [],
+  "ast": "e7c4706d"
+}
