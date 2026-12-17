@@ -1669,6 +1669,20 @@ function sumInStatic(
   return { ok: true, value: { kind: 'sum', of: parts }, rule };
 }
 
+/** "cards in its controller's hand" with nothing more said of the cards (Righteous Authority, CR 402.1): the noun a static ability's "+1/+1 for each" counts. */
+function itsControllerHand(of: IrNoun): boolean {
+  const { zone, controller, raw, card, ...rest } = of.filter;
+  void raw;
+  void card;
+  return (
+    zone === 'hand' &&
+    typeof controller === 'object' &&
+    controller.noun.rule === 'noun.its-controller' &&
+    controller.orPlaneswalkerController !== true &&
+    Object.values(rest).every((v) => v === undefined)
+  );
+}
+
 /**
  * What a static ability adds for each object counted (stage P20, "gets +1/+1 for each artifact you
  * control"): 0 stays the number 0, 1 is the count, another whole number a multiple of it, negative for
@@ -1760,6 +1774,17 @@ export function lowerStaticPtStep(
     return {
       ok: true,
       value: { kind: 'experienceCounters', ...(step === 1 ? {} : { factor: step }) },
+      rule,
+    };
+  }
+  // CR 402.1, 108.3, 613.4c (Righteous Authority): "+1/+1 for each card in its controller's hand": the engine's `affectedControllerHandSize`, the hand of the controller of the permanent
+  // each effect affects (a static ability's "it"); the step is the factor. Only the cards of the hand with no other quality.
+  if (count.kind === 'countOf' && itsControllerHand(count.of)) {
+    const missing = missingFeatures(['amount:affectedControllerHandSize']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
+    return {
+      ok: true,
+      value: { kind: 'affectedControllerHandSize', ...(step === 1 ? {} : { factor: step }) },
       rule,
     };
   }

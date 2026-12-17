@@ -456,6 +456,13 @@ const RETURN_EXILED_SENTENCE =
 const EXILE_ON_RESOLVE =
   /(?:^|, )exile that card instead of putting it into your graveyard as it resolves\.$/i;
 /**
+ * "At the beginning of your upkeep, you may exile ~. If you do, return it to the battlefield under its owner's control." (Estrid's Invocation, CR 400.7j, 110.2): "if you do" is about the
+ * exile of the sentence before it, and "it" is the permanent it exiled, so the two are read as one flicker (`effect.flicker-if-you-do`).
+ */
+const RETURN_BACK_SENTENCE =
+  /^if you do, return (?:it|that card) to the battlefield(?: tapped)? under (?:its owner['’]s|your) control\.$/i;
+const EXILE_ONE_END = /(?:^|, )(?:you may )?exile (?:~|target [^.,]*)\.$/i;
+/**
  * "For each opponent, tap up to one untapped creature you control. When you do, gain control of target creature that player controls with power less than or equal to the tapped
  * creature's power for as long as you control ~." (Nihiloor, CR 603.12): "that player" and "the tapped creature" of the reflexive ability are those of each choice of the sentence
  * before it, so the two are read as one (`effect.tap-for-each-opponent`).
@@ -563,6 +570,7 @@ function newTargetsOf(text: string, before: Span | undefined, span: Span): boole
   if (EXILE_INSTEAD_SENTENCE.test(said)) return MAY_CAST_ANY_TYPE_END.test(beforeText);
   if (COPY_EACH_SENTENCE.test(said)) return COPY_FOR_EACH_OTHER.test(beforeText);
   if (RETURN_EXILED_SENTENCE.test(said)) return EXILE_ON_RESOLVE.test(beforeText);
+  if (RETURN_BACK_SENTENCE.test(said)) return EXILE_ONE_END.test(beforeText);
   if (STEAL_WHEN_YOU_DO_SENTENCE.test(said)) return TAP_FOR_EACH_OPPONENT.test(beforeText);
   if (SHUFFLE_PILE_SENTENCE.test(said)) return EXILE_PILE_END.test(beforeText);
   if (CHOSEN_PUT_SENTENCE.test(said)) return PLAYER_RETURN_END.test(beforeText);
@@ -1534,6 +1542,12 @@ const PUT_ONE_OTHER_GRAVEYARD =
  */
 const PUT_ANY_NUMBER_HAND_REST_GRAVEYARD =
   /^put any number of legendary cards from among them into your hand and the rest into your graveyard\.$/i;
+/**
+ * "Reveal the top six cards of your library. Put up to three enchantment cards from among them into your hand and the rest of the revealed cards into your graveyard." (Kruphix's Insight,
+ * CR 701.20a, 608.2d): the second sentence says what is done with the cards the first one reveals, so the two are one instruction (`effect.reveal-put-up-to-hand-rest-graveyard`).
+ */
+const PUT_UP_TO_HAND_REST_REVEALED_GRAVEYARD =
+  /^put up to \w+ \w+ cards from among them into your hand and the rest of the revealed cards into your graveyard\.$/i;
 const PUT_ONE_PILE =
   /^put one pile into your hand and the other (?:into your graveyard|on the bottom of your library in any order)\.$/i;
 /**
@@ -1850,8 +1864,9 @@ const COPY_ONE_OF_THOSE =
  * Aura token is created attached to a target and the sentence after it says what it enchants and has, so the two are read as one (`effect.create-token`).
  */
 const CREATE_AURA_TOKEN = /^create [^.]* Aura enchantment token [^.]*\.$/i;
+// Estrid, the Masked (CR 702.5a, 702.89a): "The token has enchant permanent and umbra armor."
 const TOKEN_HAS_ENCHANT =
-  /^(?:the token|it) has enchant (?:creature|land)(?:\.| and ["“].*["”]\.?)$/i;
+  /^(?:the token|it) has enchant (?:creature|land|permanent)(?:\.| and umbra armor\.?| and ["“].*["”]\.?)$/i;
 
 /**
  * "Look at the top four cards of your library. You may put a land card from among them onto the battlefield tapped. If you don't, put a card from among them into your hand. Put
@@ -1891,6 +1906,8 @@ const PLAYER_EXILES_UNTIL_CAST =
 const PUT_REVEALED_NOT_CAST_BOTTOM =
   /^put all revealed cards not cast this way on the bottom of your library in a random order\.$/i;
 const MAY_CAST_THAT_CARD_FREE = /^you may cast that card without paying its mana cost\.$/i;
+/** Genesis Storm (CR 701.20, 401.4): the second sentence of `effect.reveal-until-may-put-rest-bottom`; the third is `THEN_PUT_REST_BOTTOM_RANDOM`. */
+const MAY_PUT_THAT_CARD_ONTO_BATTLEFIELD = /^you may put that card onto the battlefield\.$/i;
 /**
  * "Exile it, then exile cards from the top of your library until you exile a nonland card. ~ deals damage to each opponent equal to the difference between that spell's mana value and
  * that nonland card's mana value. You may cast that card without paying its mana cost." (Lady Loki, CR 601.2i, 701.13, 202.3, 608.2g, 118.9): "that card" and "that nonland card" are the card the
@@ -2992,6 +3009,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, REVEAL_THE_TOP) && said(b, PUT_UP_TO_TOTAL_SACRIFICED)) ||
         (said(a, REVEAL_TOP_LEAD) && said(b, PUT_ALL_REVEALED_HAND)) ||
         (said(a, REVEAL_TOP_LEAD) && said(b, PUT_ANY_NUMBER_HAND_REST_GRAVEYARD)) ||
+        (said(a, REVEAL_TOP_LEAD) && said(b, PUT_UP_TO_HAND_REST_REVEALED_GRAVEYARD)) ||
         (said(a, CHOOSE_PER_PLAYER_GRAVEYARD) && said(b, PUT_THOSE_CARDS_ONTO)) ||
         (said(a, CHOOSE_TARGET_CREATURE) && said(b, WHEN_THAT_CREATURE_DIES_RETURN)) ||
         (said(a, CHOOSE_LAND_YOU_CONTROL) && said(b, THEN_SEARCH_SAME_NAME_AS_CHOSEN_LAND)) ||
@@ -3041,6 +3059,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, REVEAL_UNTIL) &&
       said(b, MAY_CAST_THAT_CARD_FREE) &&
       said(c, PUT_REVEALED_NOT_CAST_BOTTOM)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, REVEAL_UNTIL) &&
+      said(b, MAY_PUT_THAT_CARD_ONTO_BATTLEFIELD) &&
+      said(c, THEN_PUT_REST_BOTTOM_RANDOM)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;

@@ -150,6 +150,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.enchant-creature-or-vehicle': asIs,
   'replacement.lose-game-instead': asIs,
   'replacement.enters-as-copy-except-triggered': asIs,
+  'replacement.enters-as-copy-except-triggered-controlled': asIs,
   // Faceless Menace deck (issue 202, Vesuvan Shapeshifter).
   'replacement.enters-or-turned-up-as-copy': asIs,
   'replacement.life-gain-double': asIs,
@@ -287,6 +288,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.dies-own-graveyard': whenever,
   // D-654: "an enchanted creature dies".
   'trigger.enchanted-creature-dies': whenever,
+  // Kestia, the Cultivator: "an enchanted creature or enchantment creature you control attacks".
+  'trigger.enchanted-or-enchantment-creature-attacks': whenever,
   'trigger.aura-becomes-attached': whenever,
   'trigger.self-becomes-unattached': whenever,
   'keyword.replicate': asIs,
@@ -2571,6 +2574,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.self-put-into-graveyard': whenever,
   'trigger.put-with-self-dies': whenever,
   'trigger.cards-exiled-library-graveyard': whenever,
+  'trigger.commander-put-into-command-zone': whenever,
+  'static.your-commander-costs-less-per-cast': asIs,
   'trigger.exiled-hand-or-by-you': whenever,
   'trigger.cast-nth': whenever,
   // CR 603.2: a spell cast in a named turn, and two events of one sentence.

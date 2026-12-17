@@ -43,6 +43,7 @@ import { CAST_WHILE_TRIGGER_RULES } from './cast-while';
 import { CLASH_TRIGGER_RULES } from './clash';
 import { CLASS_TRIGGER_RULES } from './class';
 import { COIN_FLIP_TRIGGER_RULES } from './coin-flip';
+import { COMMANDER_ZONE_TRIGGER_RULES } from './commander-zone';
 import { CONNIVES_TRIGGER_RULES } from './connives';
 import { CONTROL_TRIGGER_RULES } from './control';
 import { CONTROL_GAIN_TRIGGER_RULES } from './control-gain';
@@ -59,6 +60,7 @@ import { DINOSAUR_TRIGGER_RULES } from './dinosaurs';
 import { DRAGON_TRIGGER_RULES } from './dragons';
 import { EDHREC_TRIGGER_RULES } from './edhrec';
 import { ENCHANTED_MANA_TRIGGER_RULES } from './enchanted-mana';
+import { ENCHANTED_OR_ENCHANTMENT_TRIGGER_RULES } from './enchanted-or-enchantment';
 import { ENCHANTED_PLAYER_TRIGGER_RULES } from './enchanted-player';
 import { ENERGY_GAINED_TRIGGER_RULES } from './energy-gained';
 import { ENTERS_AND_ATTACKS_TRIGGER_RULES } from './enters-and-attacks';
@@ -2221,6 +2223,7 @@ export const TRIGGER_RULES = [
   ...CONNIVES_TRIGGER_RULES,
   ...EVOLVES_TRIGGER_RULES,
   ...ENCHANTED_MANA_TRIGGER_RULES,
+  ...ENCHANTED_OR_ENCHANTMENT_TRIGGER_RULES,
   ...FORTIFIED_MANA_TRIGGER_RULES,
   // Ever-Watching Threshold: "an opponent attacks" with no creatures named.
   ...OPPONENT_ATTACKS_TRIGGER_RULES,
@@ -2244,6 +2247,7 @@ export const TRIGGER_RULES = [
   ...EXPEND_TRIGGER_RULES,
   // Stage P68 (D-229): cards leaving a graveyard, exiled from a library or graveyard, "casts their second spell each turn", creatures with a mana value
   // entering together, "you create one or more creature tokens".
+  ...COMMANDER_ZONE_TRIGGER_RULES,
   ...HOFRI_TRIGGER_RULES,
   // Hero of Bretagard, Ranar the Ever-Watchful: "one or more cards are put into exile from your hand or a spell or ability you control exiles one or more permanents from the battlefield".
   ...EXILE_BATCH_TRIGGER_RULES,

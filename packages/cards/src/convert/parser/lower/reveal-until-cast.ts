@@ -30,6 +30,43 @@ const REVEAL_UNTIL_MAY_CAST: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Reveal cards from the top of your library until you reveal a nonland permanent card. You may put that card onto the battlefield. Then put all cards revealed this way that weren't put onto
+ * the battlefield on the bottom of your library in a random order." (Genesis Storm, CR 701.20, 303.4f, 401.4): the engine's `revealUntil` that moves nothing (`put: 'none'`, `rest: 'stay'`), a
+ * `may` move of the card found (`moved`) onto the battlefield (an Aura chooses what it enchants as it enters), then `bottomRevealed`: every card revealed and not put there, the card found
+ * included, to the bottom in a random order.
+ */
+const REVEAL_UNTIL_MAY_PUT_REST_BOTTOM: Lowering<IrClause, Effects> = {
+  head: 'revealUntilMayPutRestBottom',
+  id: 'lower.reveal-until-may-put-rest-bottom',
+  needs: [
+    'effect:revealUntil',
+    'effect:may',
+    'effect:moveToZone',
+    'selector:moved',
+    'effect:bottomRevealed',
+  ],
+  lower(clause) {
+    const card = arg(clause, 'card');
+    if (card?.kind !== 'noun') return failure(clause);
+    const filter = lowerFilter({ ...card, filter: withoutZone(card.filter) });
+    if (!filter.ok) return filter;
+    return {
+      ok: true,
+      value: [
+        { kind: 'revealUntil', filter: filter.value, put: 'none', rest: 'stay' },
+        {
+          kind: 'may',
+          effect: { kind: 'moveToZone', objects: { kind: 'moved' }, to: 'battlefield' },
+        },
+        { kind: 'bottomRevealed' },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const REVEAL_UNTIL_CAST_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_UNTIL_MAY_CAST,
+  REVEAL_UNTIL_MAY_PUT_REST_BOTTOM,
 ];

@@ -174,6 +174,14 @@ function partOf(amount: PtAmount | StaticPtAmount, ctx: AmountContext = {}): Par
           : `for each ${amount.counter} counter on it`,
     };
   }
+  if (amount.kind === 'affectedControllerHandSize') {
+    // CR 402.1 (Righteous Authority): "+1/+1 for each card in its controller's hand".
+    return {
+      sign: '+',
+      mag: String(amount.factor ?? 1),
+      each: "for each card in its controller's hand",
+    };
+  }
   if (amount.kind === 'unspentMana') {
     // Issue 81 (Omnath, CR 106.4): "+1/+1 for each unspent mana you have".
     return { sign: '+', mag: '1', each: 'for each unspent mana you have' };

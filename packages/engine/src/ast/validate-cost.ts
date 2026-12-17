@@ -614,7 +614,10 @@ export function checkCostReduction(
     checkFilter(spell, `${path}.spells`, out);
     checkCostTargets(filter, path, out);
     if (targetsObject !== undefined) {
-      checkFilter(targetsObject, `${path}.spells.targetsObject`, out);
+      // CR 601.2c, 601.2f, 113.6 (Elderwood Scion): `isSource` is "~", the permanent with the ability, as for `costIncrease`.
+      checkFilter(targetsObject, `${path}.spells.targetsObject`, out, undefined, undefined, {
+        inTargets: true,
+      });
       if (
         filterSome(targetsObject, (f) => f.zone !== undefined && f.zone !== 'battlefield') ||
         filterSome(targetsObject, (f) => f.targetsObject !== undefined)
@@ -646,6 +649,12 @@ export function checkCostReduction(
   ) {
     // D-420 (CR 601.2f, 208.1): "Aura and Equipment spells you cast cost {X} less to cast, where X is this creature's power": the power of the permanent
     // with the ability, read as the cost is determined. A spell's own reduction has no such permanent ("this" is the spell).
+  } else if (
+    kindOf(amount) === 'commanderCasts' &&
+    (amount as { of?: unknown }).of === 'spell' &&
+    kindOf(s.spells) !== 'this'
+  ) {
+    // CR 903.8, 601.2f (Myth Unbound): "costs {1} less to cast for each time it's been cast from the command zone": the times the spell being cast was, a reduction of other spells.
   } else if (
     kindOf(amount) === 'exiledAsCost' ||
     (kindOf(amount) === 'multiple' && kindOf((amount as { of?: unknown }).of) === 'exiledAsCost')

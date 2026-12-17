@@ -780,6 +780,12 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
       if (r.alsoGainLife !== undefined && (!isCount(r.alsoGainLife) || r.alsoGainLife < 1)) {
         issue(out, `${path}.alsoGainLife`, 'the life gained must be a positive integer');
       }
+      if (
+        r.alsoPowerCounters !== undefined &&
+        (typeof r.alsoPowerCounters !== 'string' || r.alsoPowerCounters === '')
+      ) {
+        issue(out, `${path}.alsoPowerCounters`, 'the counter must be a non-empty counter name');
+      }
       if (r.linkExiled !== undefined && r.linkExiled !== true) {
         issue(out, `${path}.linkExiled`, 'linkExiled must be true when present');
       }
@@ -2521,6 +2527,10 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
         issue(out, path, 'exiledBatch names nothing: set fromYourHand or permanentsByYou');
       }
       break;
+    case 'commanderToCommandZone':
+      // CR 903.9 (Myth Unbound): the commanders of the controller of the ability.
+      if (!isOneOf(t.who, ['you'])) issue(out, `${path}.who`, `unknown player ${String(t.who)}`);
+      break;
     case 'leftGraveyard':
     case 'exiledFromLibraryOrGraveyard':
       // D-229: the cards of the controller's own graveyard (and library): `who` is "you".
@@ -2759,7 +2769,16 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
           `alsoStep must be another known step, not ${String(t.alsoStep)}`,
         );
       }
-      if (!isOneOf(t.whose, ['you', 'each', 'opponent', 'monarch', 'enchantedPlayer'])) {
+      if (
+        !isOneOf(t.whose, [
+          'you',
+          'each',
+          'opponent',
+          'monarch',
+          'enchantedPlayer',
+          'enchantedController',
+        ])
+      ) {
         issue(out, `${path}.whose`, `unknown turn owner ${String(t.whose)}`);
       }
       break;
@@ -3857,6 +3876,10 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           (head.mana?.kind === 'fixed' ||
             // CR 106.1b, 605.3b: one mana of any color, named as the mana ability is activated.
             (head.mana?.kind === 'anyColor' && (head.mana.count ?? 1) === 1) ||
+            // CR 106.1b, 605.3b: two or more mana in any combination of colors, each named as the mana ability is activated.
+            (head.mana?.kind === 'anyCombination' &&
+              head.mana.distinct === undefined &&
+              head.mana.colors === undefined) ||
             // CR 106.12a, 605.4a: one mana of a type the tapped permanent produced.
             head.mana?.kind === 'producedType' ||
             // CR 106.1b, 607.2d (Utopia Sprawl): one mana of the color the permanent chose as it entered.

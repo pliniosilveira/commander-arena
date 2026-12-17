@@ -42,8 +42,42 @@ const REVEAL_PUT_ANY_HAND_REST_GRAVEYARD: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Reveal the top six cards of your library. Put up to three enchantment cards from among them into your hand and the rest of the revealed cards into your graveyard." (Kruphix's Insight,
+ * CR 701.20a, 608.2d): the engine's `lookAtTop` of a reveal (`revealAll`) whose take is at most that many cards of the kind (`take.max`, "you may": none is allowed) into the hand, the rest
+ * into the graveyard.
+ */
+const REVEAL_PUT_UP_TO_HAND_REST_GRAVEYARD: Lowering<IrClause, Effects> = {
+  head: 'revealPutUpToHandRestGraveyard',
+  id: 'lower.reveal-put-up-to-hand-rest-graveyard',
+  needs: ['effect:lookAtTop'],
+  lower(clause, ctx) {
+    const card = arg(clause, 'card');
+    const taken = arg(clause, 'taken');
+    if (card?.kind !== 'noun' || taken?.kind !== 'number') return failure(clause);
+    const filter = lowerFilter({ ...card, filter: withoutZone(card.filter) });
+    if (!filter.ok) return filter;
+    const count = amountArg(clause, 'count', ctx);
+    if (!count.ok) return count;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'lookAtTop',
+          count: count.value,
+          revealAll: true,
+          take: { filter: filter.value, max: taken.value, to: 'hand' },
+          rest: 'graveyard',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const LEGENDS_LEGACY_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_PUT_ANY_HAND_REST_GRAVEYARD,
+  REVEAL_PUT_UP_TO_HAND_REST_GRAVEYARD,
 ];
 
 /** Features the lowerings of this file can name, for the dimension test. */

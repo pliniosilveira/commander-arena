@@ -400,10 +400,77 @@ export const REPLACEMENT_ENTERS_AS_COPY_EXCEPT_TRIGGERED = defineRule<IrAbility>
   },
 });
 
+/**
+ * `replacement.enters-as-copy-except-triggered-controlled`: "You may have ~ enter as a copy of an enchantment you control, except it has \"At the beginning of your upkeep, you may exile ~. If you
+ * do, return it to the battlefield under its owner's control.\"" (Estrid's Invocation; CR 614.12, 707.2, 707.9a, 707.9b: the permanent enters as a copy of a permanent of the kind whose
+ * controller the phrase names, and the triggered ability the exception names is part of its copiable values, so `~` in it is the copy). The engine's `entersAsCopy` with `addTriggered`. The
+ * copy lasts for good. Not read: no controller named, "any" for "a", a quoted ability that is not a triggered one, a period after the closing quote, a duration, more text.
+ */
+export const REPLACEMENT_ENTERS_AS_COPY_EXCEPT_TRIGGERED_CONTROLLED = defineRule<IrAbility>({
+  id: 'replacement.enters-as-copy-except-triggered-controlled',
+  family: 'replacement',
+  leading: ['you'],
+  cites: [
+    'CR 614.12 (Replacement Effects)',
+    'CR 707.2 (Copying Objects)',
+    'CR 707.9a (Copying Objects)',
+    'CR 707.9b (Copying Objects)',
+  ],
+  examples: [
+    'You may have ~ enter as a copy of an enchantment you control, except it has "At the beginning of your upkeep, you may exile ~. If you do, return it to the battlefield under its owner\'s control."',
+  ],
+  rejects: [
+    'You may have ~ enter as a copy of an enchantment you control, except it has "At the beginning of your upkeep, you may exile ~. If you do, return it to the battlefield under its owner\'s control.".',
+    'You may have ~ enter as a copy of an enchantment, except it has "At the beginning of your upkeep, you may exile ~. If you do, return it to the battlefield under its owner\'s control."',
+    'You may have ~ enter as a copy of any enchantment you control, except it has "At the beginning of your upkeep, you may exile ~. If you do, return it to the battlefield under its owner\'s control."',
+    'You may have ~ enter as a copy of an enchantment you control, except it has "Draw a card."',
+    'You may have ~ enter as a copy of an enchantment you control until end of turn, except it has "At the beginning of your upkeep, you may exile ~. If you do, return it to the battlefield under its owner\'s control."',
+    'You may have ~ enter as a copy of an enchantment you control, except it has "At the beginning of your upkeep, you may exile ~. If you do, return it to the battlefield under its owner\'s control." Draw a card.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'replacement.enters-as-copy-except-triggered-controlled';
+    const head = pattern(/you may have ~ enter as a copy of an? /iu)(ctx, pos);
+    if (!head.ok) return head;
+    const kind = spanned(map(permanentPhrase(false, false), withoutZone))(ctx, head.pos);
+    if (!kind.ok) return kind;
+    if (kind.value.value.controller === undefined) return fail(ctx, pos);
+    const lead = literal(', except it has ')(ctx, kind.pos);
+    if (!lead.ok) return lead;
+    const quoted = readQuotedAbility(ctx, lead.pos, { mana: false, statics: true });
+    if (!quoted.ok) return quoted;
+    if (quoted.value.ability.kind !== 'triggered') return fail(ctx, pos);
+    const span = { start: pos, end: quoted.pos };
+    const what: IrNoun = {
+      kind: 'noun',
+      det: 'a',
+      filter: kind.value.value,
+      upTo: false,
+      plural: false,
+      other: false,
+      span: kind.value.span,
+      rule: id,
+    };
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'entersAsCopy',
+      args: {
+        what,
+        duration: { kind: 'flag', value: false, span, rule: id },
+        addTriggered: quoted.value,
+      },
+      optional: true,
+      span,
+      rule: id,
+    };
+    return { ok: true, value: replacement(id, span, event), pos: quoted.pos };
+  },
+});
+
 export const COPY_EXCEPT_QUOTED_REPLACEMENT_RULES = [
   REPLACEMENT_ENTERS_AS_COPY_EXCEPT_QUOTED,
   REPLACEMENT_ENTERS_AS_COPY_EXCEPT_TYPE_QUOTED,
   REPLACEMENT_ENTERS_AS_COPY_NOT_LEGENDARY_QUOTED,
   REPLACEMENT_ENTERS_AS_COPY_IMPOSTOR,
   REPLACEMENT_ENTERS_AS_COPY_EXCEPT_TRIGGERED,
+  REPLACEMENT_ENTERS_AS_COPY_EXCEPT_TRIGGERED_CONTROLLED,
 ].map(quietly);

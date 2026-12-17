@@ -61,7 +61,9 @@ import { optionsFor } from './chosen';
 import { controllerOf } from './control';
 import { copiableValues, valuesToCopy } from './copiable';
 import { copyAuraHosts } from './copy-aura';
-import { entryCounters } from './counter-bonus';
+import { counterBonuses, entryCounters } from './counter-bonus';
+import { counterBlockers } from './counter-prevention';
+import { putCountersOn } from './counter-put';
 import { applyCreatureGains } from './creature-gains';
 import { quietFlow } from './damage-order';
 import { entersTransformed } from './day-night';
@@ -2034,6 +2036,26 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     if (gained.kind === 'gained') {
       next = gained.state;
       events.push(...gained.events);
+    }
+  }
+  // CR 614.1a, 608.2h, 122.1 (Ravenous Slime): "instead exile it and put a number of +1/+1 counters equal to that creature's power on this creature": the power the exiled creature had as
+  // it last existed on the battlefield (`old` is read before it moves); the permanent with the replacement gets them if it is still on the battlefield.
+  if (dieInstead?.alsoPowerCounters !== undefined) {
+    const power = derive(state, old).power ?? 0;
+    const receiver = next.objects[dieInstead.source];
+    if (power > 0 && receiver?.zone === 'battlefield') {
+      const put = putCountersOn(
+        next,
+        next,
+        receiver.id,
+        dieInstead.alsoPowerCounters,
+        power,
+        dieInstead.controller,
+        counterBlockers(next),
+        counterBonuses(next),
+      );
+      next = put.state;
+      events.push(...put.events);
     }
   }
   // CR 603.12, 614.1a (Valentin, Dean of the Vein): "exile it instead. When you do, you may pay {2}. If you do, create a token": a reflexive ability of the permanent with the replacement,

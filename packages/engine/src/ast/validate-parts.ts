@@ -4271,6 +4271,9 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       }
       break;
     case 'commanderCasts':
+      // CR 903.8, 601.2f (Myth Unbound): `of: 'spell'` belongs to the amount of a cost reduction by a filter, which `checkCostReduction` allows before it gets here.
+      if (a.of === 'spell')
+        issue(out, `${path}.of`, "of 'spell' is read only in a cost reduction of other spells");
       // CR 903.8: "they've cast": the player a selector names, which may be a target of the effect.
       if (a.player !== undefined) {
         if (a.of !== undefined) issue(out, `${path}.player`, 'player and of are two readings');
@@ -5119,6 +5122,17 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
         path,
         'a characteristic-defining ability counts objects, not a linked exile power',
       );
+    }
+    return;
+  }
+  // CR 402.1 (Righteous Authority): "for each card in its controller's hand": plain (+N/+N) only, the hand of the controller of the permanent each effect affects.
+  if (amount?.kind === 'affectedControllerHandSize') {
+    if (!plain) {
+      issue(out, path, 'a characteristic-defining ability counts objects, not a hand size');
+    }
+    const factor = (amount as { factor?: unknown }).factor;
+    if (factor !== undefined && (!Number.isSafeInteger(factor) || factor === 0)) {
+      issue(out, `${path}.factor`, 'factor is a whole number other than 0');
     }
     return;
   }
@@ -7606,6 +7620,9 @@ function checkChooseMove(
       // CR 608.2d, 303.4f (Cass, Hand of Vengeance): "return any number of Aura cards that were attached to it from your graveyard to the battlefield attached to target creature":
       // none to all of the cards of the controller's graveyard that the filter matches.
       !(sel.filter?.zone === 'graveyard' && sel.filter.attachedTo?.kind === 'triggerSubject') &&
+      // CR 608.2d, 303.4f (Bruna, Light of Alabaster): "put onto the battlefield attached to it any number of Aura cards ... from your graveyard and/or hand": none to all of the
+      // matching cards of the controller's hand and graveyard together (`alsoGraveyard`).
+      !(sel.alsoGraveyard === true && sel.filter?.zone === 'hand') &&
       (sel.filter?.zone ?? 'battlefield') !== 'battlefield')
   ) {
     issue(
@@ -9848,6 +9865,20 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           out,
           `${path}.landType`,
           "landType is 'nonbasic', and has no players or planeswalker",
+        );
+      }
+      // CR 110.4 (Creeping Renaissance): "Choose a permanent type" is one choice of the controller among the permanent types.
+      if (
+        e.permanentType !== undefined &&
+        (e.permanentType !== true ||
+          e.players !== undefined ||
+          e.planeswalker !== undefined ||
+          e.landType !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.permanentType`,
+          'permanentType is true, and has no players, planeswalker or landType',
         );
       }
       break;
@@ -13442,6 +13473,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         }
         if (e.attachTo?.kind === 'attached') {
           // CR 303.4b: "attached to enchanted creature": the permanent the source is attached to, said by an ability of an Aura or an Equipment.
+          checkRef(e.attachTo as ObjectRef, 'object', `${path}.attachTo`, scope, out);
+        } else if (e.attachTo?.kind === 'this') {
+          // Bruna, Light of Alabaster (CR 303.4f): "attached to it": the permanent with the ability, which only an ability of a permanent has.
           checkRef(e.attachTo as ObjectRef, 'object', `${path}.attachTo`, scope, out);
         } else if (e.attachTo?.kind === 'moved') {
           // Issue 89 (CR 400.7j): "attached to that token", "attached to that creature": the object an effect before it made or moved, or the one a reflexive ability carries.

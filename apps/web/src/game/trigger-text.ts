@@ -402,6 +402,8 @@ const WHOSE_STEP: Readonly<Record<StepOwner, string>> = {
   opponent: "each opponent's",
   // Tenuous Truce (CR 303.4m): the player the Aura is attached to.
   enchantedPlayer: "enchanted player's",
+  // Righteous Authority (CR 303.4b): the controller of the permanent the Aura is attached to.
+  enchantedController: "enchanted creature's controller's",
 };
 
 /** "At the beginning of combat on your turn", "At the beginning of each opponent's upkeep". */
@@ -745,6 +747,9 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
         ? `Whenever ${base} leaves your graveyard`
         : `Whenever ${base.replace(/^an? /u, 'one or more ').replace(/ card$/u, ' cards')} leave your graveyard`;
     }
+    case 'commanderToCommandZone':
+      // CR 903.9 (Myth Unbound).
+      return 'Whenever your commander is put into the command zone from anywhere';
     case 'exiledFromLibraryOrGraveyard':
       // D-229 (CR 400.7, 603.2c).
       return 'Whenever one or more cards are put into exile from your library and/or your graveyard';

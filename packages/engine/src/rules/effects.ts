@@ -16,7 +16,13 @@ import type {
   Trigger,
   Zone,
 } from '../ast/types';
-import { COLORS, type Color, NONBASIC_LAND_TYPES } from '../characteristics';
+import {
+  type CardType,
+  COLORS,
+  type Color,
+  NONBASIC_LAND_TYPES,
+  PERMANENT_TYPES,
+} from '../characteristics';
 import { CREATURE_TYPES } from '../data/creature-types';
 import { PLANESWALKER_TYPES } from '../data/planeswalker-types';
 import type { ObjectId, SeatId } from '../ids';
@@ -462,13 +468,15 @@ export function runInstruction(
       needs: {
         kind: 'chooseOption',
         seat: instruction.seat ?? res.controller,
-        purpose: 'creatureType',
+        purpose: instruction.permanentType === true ? 'resolvingCardType' : 'creatureType',
         options:
-          instruction.landType !== undefined
-            ? NONBASIC_LAND_TYPES
-            : instruction.planeswalker === true
-              ? PLANESWALKER_TYPES
-              : CREATURE_TYPES,
+          instruction.permanentType === true
+            ? PERMANENT_TYPES
+            : instruction.landType !== undefined
+              ? NONBASIC_LAND_TYPES
+              : instruction.planeswalker === true
+                ? PLANESWALKER_TYPES
+                : CREATURE_TYPES,
         source: res.object,
         sourceName: info?.name ?? '',
         sourceOracleText: info?.oracleText ?? '',
@@ -1375,7 +1383,9 @@ function contextOf(state: GameState, res: ResolutionContext): SelectContext {
   return {
     controller: res.controller,
     source: res.source,
-    ...(res.chosenCreatureType === undefined && res.chosenColor === undefined
+    ...(res.chosenCreatureType === undefined &&
+    res.chosenColor === undefined &&
+    res.chosenCardType === undefined
       ? {}
       : {
           sourceChosen: {
@@ -1387,6 +1397,10 @@ function contextOf(state: GameState, res: ResolutionContext): SelectContext {
               : { creatureTypes: res.chosenCreatureTypes }),
             // CR 105.1, 608.2d: the color "Choose a color" chose as this resolved, read as "of the chosen color".
             ...(res.chosenColor === undefined ? {} : { color: res.chosenColor as Color }),
+            // CR 110.4, 608.2d (Creeping Renaissance): "Choose a permanent type", read as "of the chosen type".
+            ...(res.chosenCardType === undefined
+              ? {}
+              : { cardType: res.chosenCardType as CardType }),
           },
         }),
     ...(res.chosenObjects === undefined ? {} : { chosenObjects: res.chosenObjects }),
@@ -1693,6 +1707,10 @@ function runEffect(
       }
       if (effect.planeswalker === true) {
         return done(state, [], [{ kind: 'chooseCreatureType', chosen: null, planeswalker: true }]);
+      }
+      if (effect.permanentType === true) {
+        // CR 110.4, 608.2d (Creeping Renaissance): "Choose a permanent type".
+        return done(state, [], [{ kind: 'chooseCreatureType', chosen: null, permanentType: true }]);
       }
       // CR 101.4 (Harsh Mercy): each player the selector names chooses in turn, the active player first; one question each.
       return done(

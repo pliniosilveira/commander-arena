@@ -416,6 +416,13 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
     // Issue 159: "Each opponent attacking that player does the same": the clause before it was one `createToken` for the controller.
     const only = lowered.value.length === 1 ? lowered.value[0] : undefined;
     ctx.createdToken = only?.kind === 'createToken' && only.controller === undefined ? only : null;
+    ctx.returnedAllFromGraveyard =
+      only?.kind === 'moveToZone' &&
+      only.to === 'battlefield' &&
+      only.objects.kind === 'each' &&
+      only.objects.filter.zone === 'graveyard'
+        ? only
+        : null;
     // Curse of Verbosity: the clause before "does the same" was one plain draw by the controller.
     ctx.drewCards =
       only?.kind === 'draw' &&
@@ -6925,10 +6932,44 @@ export function withoutAnyNumberOffer(sentences: readonly IrSentence[]): readonl
   );
 }
 
+/** Every `chosenType` flag inside the value as `chosenCardType` (a filter that reads the card type a resolving choice made, not a creature type). */
+function asChosenCardType(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(asChosenCardType);
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([key, child]) =>
+      key === 'chosenType' && child === true
+        ? ['chosenCardType', true]
+        : [key, asChosenCardType(child)],
+    ),
+  );
+}
+
+/**
+ * "Choose a permanent type. Return all cards of the chosen type from your graveyard to your hand." (Creeping Renaissance, CR 110.4, 608.2d): "the chosen type" after a choice of a permanent type
+ * is that card type, the engine's `chosenCardType`; the words of the line do not say which kind of type, so the instructions after the choice are read as the choice made.
+ */
+function withPermanentTypeChoice(result: LowerResult<Effects>): LowerResult<Effects> {
+  if (!result.ok) return result;
+  const at = result.value.findIndex((e) => e.kind === 'chooseCreatureType' && e.permanentType);
+  if (at < 0) return result;
+  return {
+    ...result,
+    value: [
+      ...result.value.slice(0, at + 1),
+      ...(asChosenCardType(result.value.slice(at + 1)) as Effects),
+    ],
+  };
+}
+
 export function lowerSentences(
   input: readonly IrSentence[],
   ctx: LowerContext,
 ): LowerResult<Effects> {
+  return withPermanentTypeChoice(lowerSentencesRaw(input, ctx));
+}
+
+function lowerSentencesRaw(input: readonly IrSentence[], ctx: LowerContext): LowerResult<Effects> {
   const sentences = splitBeforeOffer(withoutAnyNumberOffer(input));
   // D-525 (CR 706.3): the rows of a results table make the whole text of the roll one ability.
   const firstRow = sentences.findIndex((s) => s.dieRow !== undefined);

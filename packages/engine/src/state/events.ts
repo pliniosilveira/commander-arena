@@ -933,6 +933,7 @@ export type GameEvent =
         | 'protectionColor'
         | 'protectionCardType'
         | 'resolvingColor'
+        | 'resolvingCardType'
         | 'resolvingCounterKind'
         | 'clashOpponent'
         | 'returnUnlessDraw'

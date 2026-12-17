@@ -390,6 +390,21 @@ export function checkAttachmentFace(
         out,
       );
     }
+    // CR 303.4b, 301.5a (Righteous Authority): the turn of the controller of what an Aura or an Equipment is attached to.
+    if (
+      a.kind === 'triggered' &&
+      a.trigger.kind === 'step' &&
+      a.trigger.whose === 'enchantedController' &&
+      !isAura &&
+      !isEquipment &&
+      !bestows
+    ) {
+      issue(
+        out,
+        `${path}.abilities[${i}].trigger`,
+        'the step of the controller of what is attached needs an Aura or an Equipment',
+      );
+    }
     const subject = a.kind === 'static' && 'subject' in a.static ? a.static.subject : null;
     if (subject?.kind === 'attached' && !isAura && !isEquipment && !bestows) {
       issue(

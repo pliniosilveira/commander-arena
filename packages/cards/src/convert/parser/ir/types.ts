@@ -2237,6 +2237,10 @@ export interface IrToken extends IrNode {
   readonly enchantsCreature?: true;
   /** The Aura token enchants a land (Preston Garvey: "It has enchant land and ..."), CR 303.4a. */
   readonly enchantsLand?: true;
+  /** The Aura token enchants any permanent (Estrid, the Masked: "The token has enchant permanent and umbra armor"), CR 303.4a. */
+  readonly enchantsPermanent?: true;
+  /** The Aura token has umbra armor (Estrid, the Masked: "The token has enchant permanent and umbra armor"), CR 702.89a. */
+  readonly umbraArmor?: true;
   readonly count: IrAmount;
   /**
    * Set by bind() on a token made one at a time ("create a 2/2 red Dwarf creature token"; stage P48, D-205): the name later words use for it ("that token",
@@ -2598,6 +2602,8 @@ export interface IrTrigger extends IrNode {
   readonly monarchTurn?: true;
   /** 'endStep' "At the beginning of enchanted opponent's end step" (Tenuous Truce, CR 303.4m, 603.2b): the turn of the player the Aura is attached to; `actor` is `eachPlayer`. */
   readonly enchantedPlayerTurn?: true;
+  /** 'step' "At the beginning of the draw step of enchanted creature's controller" (Righteous Authority, CR 303.4b, 603.2b): the turn of the controller of the permanent the Aura is attached to; `actor` is `eachPlayer`. */
+  readonly enchantedControllerTurn?: true;
   /** 'combatDamageBatch' and 'tappedForMana' "... while you're the monarch" (issue 81, CR 725.2): the controller was the monarch as the damage was dealt. */
   readonly whileMonarch?: true;
   /** 'discarded': "another card" (D-374), a card other than the one with the ability. */
@@ -3381,6 +3387,11 @@ export type IrStaticEffect =
    * less on the blitz costs the controller pays, whatever spell they are for. The statement's subject is `~` (the permanent with the ability).
    */
   | { readonly kind: 'blitzCostReduction'; readonly amount: IrAmount }
+  /**
+   * "Your commander costs {1} less to cast for each time it's been cast from the command zone this game." (Myth Unbound, CR 903.8, 601.2f, 118.7): one generic mana less on each commander
+   * of the controller being cast, for each time that commander was cast from the command zone. The statement's subject is `~` (the permanent with the ability).
+   */
+  | { readonly kind: 'commanderCostReduction' }
   /**
    * "Creature spells you cast gain offspring {2} as you cast them." (Zinnia, Valley's Voice; CR 702.175a, 601.2b, 613.1f): the spells the subject names (a noun with the controller `you`)
    * are given an offspring cost `cost` (a mana cost) as they are cast.

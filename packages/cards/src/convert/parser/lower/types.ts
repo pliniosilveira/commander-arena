@@ -586,6 +586,11 @@ export interface LowerContext {
    */
   createdToken: Extract<Effect, { kind: 'createToken' }> | null;
   /**
+   * The `moveToZone` of every card a graveyard holds that match a filter onto the battlefield, when the clause before it lowered to exactly that (Estrid, the Masked): "then do the
+   * same for Aura cards" moves the cards of another kind the same way. Null after any other clause.
+   */
+  returnedAllFromGraveyard: Extract<Effect, { kind: 'moveToZone' }> | null;
+  /**
    * The plain `draw` the clause before it lowered to, when it was the only effect and drew for the controller (Curse of Verbosity): "Each opponent attacking that player does the
    * same" makes the other players draw. Null after any other clause.
    */
@@ -846,6 +851,7 @@ export function newContext(
     milledBefore: false,
     destroyed: false,
     createdToken: null,
+    returnedAllFromGraveyard: null,
     drewCards: null,
     movedToHand: false,
     exiledAnyCardTypes: false,
