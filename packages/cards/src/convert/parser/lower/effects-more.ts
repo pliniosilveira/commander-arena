@@ -51,7 +51,7 @@ export const PUMP: Lowering<IrClause, Effects> = {
         ? lowerPtTerm(pt.toughness, pt.span, ctx, pt.rule)
         : lowerCountedPtStep(pt.toughness, counted, ctx, pt.rule);
     if (!toughness.ok) return toughness;
-    return eachObject(
+    const pumped = eachObject(
       clause,
       ctx,
       (objects) => ({
@@ -64,6 +64,18 @@ export const PUMP: Lowering<IrClause, Effects> = {
       'objects',
       { triggerSubject: true },
     );
+    // "If that creature would die this turn, exile it instead" (Ob Nixilis's Cruelty; CR 614.1a, 614.6): the target is marked after the change, whether or not it died of it.
+    if (arg(clause, 'exileIfDies') === undefined || !pumped.ok) return pumped;
+    const [only] = pumped.value;
+    if (pumped.value.length !== 1 || only?.kind !== 'modifyPt' || only.objects.kind !== 'target') {
+      return failure(clause);
+    }
+    const blocked = missingFeatures(['effect:exileIfDiesThisTurn']);
+    if (blocked.length > 0) return failure(clause, blocked);
+    return {
+      ...pumped,
+      value: [...pumped.value, { kind: 'exileIfDiesThisTurn', objects: only.objects }],
+    };
   },
 };
 

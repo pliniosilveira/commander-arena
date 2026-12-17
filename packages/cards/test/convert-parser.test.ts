@@ -1517,6 +1517,7 @@ describe('unmatched abilities', () => {
       'effect.choose-land-search-same-name',
       'effect.damage-exile-if-dies',
       'effect.fight-exile-if-dies',
+      'effect.pump-exile-if-dies',
       'effect.move-counter-from-self',
       'effect.draw-then-may-discard',
       'effect.add-one-of-noncreature-only',
