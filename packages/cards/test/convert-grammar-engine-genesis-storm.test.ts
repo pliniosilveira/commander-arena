@@ -42,7 +42,7 @@ function board(casts: number, library: readonly string[]) {
 }
 
 type Game = ReturnType<typeof board>;
-const cardName = (g: Game, card: string): string | undefined => {
+const cardName = (g: Game, card: `c${number}`): string | undefined => {
   const definition = g.state.cards[card]?.definition;
   return definition === undefined ? undefined : g.state.definitions[definition]?.name;
 };
@@ -92,9 +92,10 @@ describe('Genesis Storm (CR 701.20, 401.4, 903.8, 707.10)', () => {
     g.act(0).cast(STORM.name, { pay: true });
     g.passAll();
     g.act(0).accept();
-    const mountains = (g.state.seats[0]?.library ?? []).filter(
-      (id) => cardName(g, g.state.objects[id]?.card ?? '') === 'Mountain',
-    );
+    const mountains = (g.state.seats[0]?.library ?? []).filter((id) => {
+      const card = g.state.objects[id]?.card;
+      return card != null && cardName(g, card) === 'Mountain';
+    });
     expect(mountains).toHaveLength(2);
     expect(g.state.seats[0]?.library.slice(-2)).toEqual(mountains);
     g.expect.zone(ELVES, 'library', { seat: 0 });

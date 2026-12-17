@@ -14,7 +14,10 @@ const INSIGHT = parsed(
 const ENCHANTMENT = (n: number) =>
   parsed(`SYNTHETIC Parsed Enchantment ${n}`, 'Enchantment', 'Flash', { manaCost: '{1}' });
 const E = [1, 2, 3, 4].map(ENCHANTMENT);
-const [E1, E2, E3, E4] = E.map((e) => e.name);
+const E1 = ENCHANTMENT(1).name;
+const E2 = ENCHANTMENT(2).name;
+const E3 = ENCHANTMENT(3).name;
+const E4 = ENCHANTMENT(4).name;
 
 function board(top: readonly string[]) {
   let b = scenario({ seats: 3 }).define(INSIGHT);
@@ -114,11 +117,11 @@ describe("Kruphix's Insight (CR 701.20a, 608.2d)", () => {
   test('a library of fewer than six cards reveals what is there', () => {
     const g = scenario({ seats: 3 })
       .define(INSIGHT)
-      .define(E[0] as (typeof E)[number])
+      .define(ENCHANTMENT(1))
       .seat(0)
       .hand(INSIGHT.name)
       .battlefield('Forest')
-      .library(E1 as string, BEARS)
+      .library(E1, BEARS)
       .seat(1)
       .library('Island')
       .seat(2)
@@ -127,8 +130,8 @@ describe("Kruphix's Insight (CR 701.20a, 608.2d)", () => {
       .build();
     g.act(0).cast(INSIGHT.name, { pay: true });
     g.passAll();
-    if (g.state.pending?.kind === 'chooseCards') g.act(0).chooseCards(E1 as string);
-    g.expect.zone(E1 as string, 'hand', { seat: 0 });
+    if (g.state.pending?.kind === 'chooseCards') g.act(0).chooseCards(E1);
+    g.expect.zone(E1, 'hand', { seat: 0 });
     g.expect.zone(BEARS, 'graveyard', { seat: 0 });
     g.expect.librarySize(0, 0);
   });
