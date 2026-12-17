@@ -12,8 +12,8 @@ import { makeNoun, permanentOrAttachedSubject } from './subjects';
  * triggers once for each source that damages the permanent, in the moment the damage is dealt, so for the damage that kills it, and not for damage that is entirely prevented, CR 603.2g;
  * CR 113.7a: the controller of the source is read as it is, or as it last was when the source is gone). The same event as `trigger.dealt-damage` ("~ is dealt damage"), said with the
  * source first; the player the event is about is the controller of the source, which "that source's controller" names in the body (the `actor` of the trigger is its antecedent, and
- * the engine's `triggerPlayer` what it lowers to). Not read: a source of a kind ("a creature deals damage to ~", "a source you control deals damage to ~": the engine's trigger
- * has no filter on the source), damage to a player ("deals damage to you"), noncombat damage ("deals noncombat damage to ~", another event), "one or more sources", a plural source.
+ * the engine's `triggerPlayer` what it lowers to). "A source an opponent controls" (Archfiend of Spite) is the engine's `sourceController`. Not read: a source of a kind ("a creature
+ * deals damage to ~"), a source you control ("a source you control deals damage to ~"), damage to a player ("deals damage to you"), noncombat damage ("deals noncombat damage to ~", another event), "one or more sources", a plural source.
  */
 export const TRIGGER_SOURCE_DEALS_DAMAGE = quietly(
   defineRule<IrTrigger>({
@@ -32,6 +32,9 @@ export const TRIGGER_SOURCE_DEALS_DAMAGE = quietly(
       'a source deals combat damage to ~',
       'a source deals damage to a creature you control',
       'a source deals damage to equipped creature',
+      // Archfiend of Spite (CR 120.3, 603.2): only a source an opponent controls.
+      'a source an opponent controls deals damage to ~',
+      'a source an opponent controls deals combat damage to ~',
     ],
     rejects: [
       'a source deals damage to you',
@@ -39,6 +42,12 @@ export const TRIGGER_SOURCE_DEALS_DAMAGE = quietly(
       'a source deals damage to an opponent',
       'a source deals noncombat damage to ~',
       'a source you control deals damage to ~',
+      'a source an opponent controls deals damage to you',
+      'a source an opponent controls deals damage',
+      'a source an opponent controls deal damage to ~',
+      'a source each opponent controls deals damage to ~',
+      'a source an opponents controls deals damage to ~',
+      'a creature an opponent controls deals damage to ~',
       'a creature deals damage to ~',
       'a source deals damage',
       'a source deals damage to',
@@ -51,11 +60,15 @@ export const TRIGGER_SOURCE_DEALS_DAMAGE = quietly(
     ],
     parse: (ctx, pos) => {
       const id = 'trigger.source-deals-damage';
-      const head = pattern(/a source deals (combat )?damage to /iu)(ctx, pos);
+      const head = pattern(/a source( an opponent controls)? deals (combat )?damage to /iu)(
+        ctx,
+        pos,
+      );
       if (!head.ok) return head;
       const subject = permanentOrAttachedSubject(id)(ctx, head.pos);
       if (!subject.ok) return subject;
-      const combat = head.value[1] !== undefined;
+      const opponentSource = head.value[1] !== undefined;
+      const combat = head.value[2] !== undefined;
       // The controller of the source is the player the body can name ("that source's controller"): the antecedent of that pronoun.
       const actor = makeNoun(id, { start: pos, end: head.pos }, 'triggerActor', {
         raw: 'the controller of the source',
@@ -68,6 +81,7 @@ export const TRIGGER_SOURCE_DEALS_DAMAGE = quietly(
           subject: subject.value,
           actor,
           ...(combat ? { combat: true as const } : {}),
+          ...(opponentSource ? { opponentSource: true as const } : {}),
           args: {},
           span: { start: pos, end: subject.pos },
           rule: id,

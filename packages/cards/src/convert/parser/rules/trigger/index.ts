@@ -23,7 +23,7 @@ import {
   satisfy,
   sequence,
 } from '../../combinators';
-import type { IrFilter, IrNoun, IrTrigger } from '../../ir/types';
+import type { IrFilter, IrNoun, IrTrigger, Span } from '../../ir/types';
 import { romanValue } from '../../roman';
 import { spellPhrase, withoutZone } from '../noun/phrases';
 import { defineRule, family, quietly, spanned } from '../registry';
@@ -35,7 +35,7 @@ import { ATTACHED_OR_ANOTHER_TRIGGER_RULES } from './attached-or-another';
 import { ATTACK_A_PLAYER_TRIGGER_RULES } from './attack-a-player';
 import { ATTACKS_YOU_OR_WALKERS_TRIGGER_RULES } from './attacks-you-or-walkers';
 import { AVENGERS_TRIGGERS_TRIGGER_RULES } from './avengers-triggers';
-import { BLOCKED_BY_TRIGGER_RULES } from './blocked-by';
+import { BLOCKED_BY_TRIGGER_RULES, BLOCKS_OR_BLOCKED_BY_TRIGGER_RULES } from './blocked-by';
 import { BRAINSTEALER_G9_TRIGGER_RULES } from './brainstealer-g9';
 import { CAST_AND_DRAW_TRIGGER_RULES } from './cast-and-draw';
 import { CAST_DURING_TURN_TRIGGER_RULES } from './cast-during-turn';
@@ -1316,6 +1316,28 @@ function aimedFilter(aimed: Aimed): IrFilter {
 }
 
 /**
+ * "your commander" and "a commander spell" in a cast trigger (Skyfire Phoenix; CR 903.3, 108.3, 601.2i): the spell is a card a player designated as a commander. "Your commander" is a
+ * commander its owner designated and that owner is the controller of the ability (the engine's `commander: 'yours'`: another player's commander does not trigger it); "a commander
+ * spell" is any commander (`commander: true`). The same tuple as the article and the phrase of a spell, so the caller reads it alike.
+ */
+const COMMANDER_SPELL: Parser<{ value: [RegExpExecArray, IrFilter]; span: Span }> = choice(
+  map(spanned(pattern(/your commander(?![\p{L}\p{N}])/iu)), ({ value, span }) => ({
+    value: [value, { stackKind: 'spell', commander: 'yours', raw: 'your commander' }] as [
+      RegExpExecArray,
+      IrFilter,
+    ],
+    span,
+  })),
+  map(spanned(pattern(/an? commander spell(?![\p{L}\p{N}])/iu)), ({ value, span }) => ({
+    value: [value, { stackKind: 'spell', commander: true, raw: 'commander spell' }] as [
+      RegExpExecArray,
+      IrFilter,
+    ],
+    span,
+  })),
+);
+
+/**
  * `trigger.cast`: "you cast a creature spell", "you cast a noncreature spell", "a player casts a
  * spell", "you cast an Aura, Equipment, or Vehicle spell" (CR 601.2i: abilities that trigger when
  * a spell is cast trigger as it becomes cast). The spell is the subject of the trigger, described
@@ -1386,6 +1408,10 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
     // Folk Hero (CR 205.3m): a spell that has a creature type the source has.
     'you cast a spell that shares a creature type with ~',
     'you cast a creature spell that shares a creature type with this creature',
+    // Skyfire Phoenix (CR 903.3, 601.2i): the spell is a commander of the caster's own, or any commander.
+    'you cast your commander',
+    'you cast a commander spell',
+    'an opponent casts a commander spell',
   ],
   rejects: [
     'the chosen player cast a spell',
@@ -1409,6 +1435,13 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
     "you cast a noncreature spell you don't own that targets a creature",
     "you cast a spell you don't own or",
     "you cast a spell you don't owns",
+    'you cast your commander spell',
+    'you cast your commanders',
+    'you cast commander',
+    'an opponent casts your commander',
+    'you cast your commander that targets a creature',
+    'you cast a commander spell that targets a creature',
+    'you cast a commander spell you don’t own',
     'you cast ~',
     'you cast spells',
     'you cast a spell or',
@@ -1495,7 +1528,7 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
           ),
         ),
       ),
-      spanned(sequence(pattern(/an? /i), map(spellPhrase(), withoutZone))),
+      choice(spanned(sequence(pattern(/an? /i), map(spellPhrase(), withoutZone))), COMMANDER_SPELL),
       // Pollywog Prodigy (CR 202.3, 208.1): "a noncreature spell with mana value less than ~'s power", the mana value below the power of this permanent.
       optional(
         pattern(/ with mana value less than (?:this creature|~)['’]s power(?![\p{L}\p{N}'’])/iu),
@@ -1518,6 +1551,20 @@ export const TRIGGER_CAST = defineRule<IrTrigger>({
     )(ctx, pos);
     if (!r.ok) return r;
     const [actor, spell, below, unowned, colored, shares, aimed, alternative] = r.value;
+    // "your commander" and "a commander spell" are whole phrases (Skyfire Phoenix): no words after them, and only the controller casts "your commander".
+    if (spell.value[1].commander !== undefined) {
+      if (
+        below !== null ||
+        unowned !== null ||
+        colored !== null ||
+        shares !== null ||
+        aimed !== null ||
+        alternative !== null ||
+        (spell.value[1].commander === 'yours' && actor.det !== 'you')
+      ) {
+        return fail(ctx, pos);
+      }
+    }
     // The limit is the filter's one mana value test: not with a number of its own, nor with the other words after the spell.
     if (
       below !== null &&
@@ -2131,6 +2178,8 @@ export const TRIGGER_RULES = [
   ...ABOLETH_TRIGGER_RULES,
   ...CLASS_TRIGGER_RULES,
   TRIGGER_ENTERS_FROM_GRAVEYARD,
+  // Gorgon Recluse: "~ blocks or becomes blocked by a nonblack creature" starts like `trigger.or`, which stops before the rest.
+  ...BLOCKS_OR_BLOCKED_BY_TRIGGER_RULES,
   TRIGGER_OR,
   // Psychomancer: "~ or another nontoken artifact you control is put into a graveyard from the battlefield or is put into exile from the battlefield", of which `trigger.or-subjects` reads a prefix.
   TRIGGER_SELF_OR_OTHER_LEAVES_TO,

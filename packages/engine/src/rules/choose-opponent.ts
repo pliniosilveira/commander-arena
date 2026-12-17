@@ -23,6 +23,7 @@ export function asksWhichOpponent(effect: Effect): boolean {
     case 'opponentChoosesCard':
       return effect.byController !== true;
     case 'revealAndSeparate':
+    case 'separateMovedPiles':
     case 'exilePiles':
     case 'splitCostExiled':
       return true;

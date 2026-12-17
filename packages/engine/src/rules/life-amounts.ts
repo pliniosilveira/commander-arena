@@ -77,22 +77,34 @@ export function costWithHandSizeX(cost: readonly Cost[], n: number): readonly Co
 }
 
 /**
- * The cost of an `unlessPays` with its energy amounts worked out (Satya, Aetherflux Genius: "unless you pay an amount of {E} equal to its mana value", CR 107.14, 608.2c): each
+ * The cost of an `unlessPays` with its amounts worked out: Satya, Aetherflux Genius ("unless you pay an amount of {E} equal to its mana value", CR 107.14, 608.2c): each
  * `energyAmount` is a plain `energy` cost of that many counters as the instruction resolves, 0 for an amount of 0 or less (CR 118.5: a cost of nothing is still paid by the player
- * acknowledging it, so the question is asked). The cost itself when it has none.
+ * acknowledging it, so the question is asked). Archfiend of Spite ("unless they sacrifice that many permanents", CR 701.21a, 608.2c): a sacrifice with a `countAmount` is a plain
+ * sacrifice of that many permanents (at least one: damage that was dealt is more than 0, CR 120.3). The cost itself when it has neither.
  */
-export function costWithEnergyAmounts(
+export function costWithAmounts(
   state: GameState,
   cost: readonly Cost[],
   ctx: SelectContext,
   targets: readonly ChosenTarget[],
 ): readonly Cost[] {
-  if (!cost.some((c) => c.kind === 'energyAmount')) return cost;
-  return cost.map((c) =>
-    c.kind === 'energyAmount'
-      ? { kind: 'energy', count: Math.max(0, amountOf(state, c.amount, ctx, targets)) }
-      : c,
-  );
+  if (
+    !cost.some(
+      (c) => c.kind === 'energyAmount' || (c.kind === 'sacrifice' && c.countAmount !== undefined),
+    )
+  ) {
+    return cost;
+  }
+  return cost.map((c) => {
+    if (c.kind === 'energyAmount') {
+      return { kind: 'energy', count: Math.max(0, amountOf(state, c.amount, ctx, targets)) };
+    }
+    if (c.kind === 'sacrifice' && c.countAmount !== undefined) {
+      const { countAmount, ...plain } = c;
+      return { ...plain, count: Math.max(1, amountOf(state, countAmount, ctx, targets)) };
+    }
+    return c;
+  });
 }
 
 /**

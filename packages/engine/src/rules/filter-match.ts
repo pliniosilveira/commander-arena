@@ -952,6 +952,10 @@ export function matchesFilterWith(
   ) {
     return false;
   }
+  // CR 601.2a, 603.4 (Chainer, Nightmare Adept): "if you didn't cast it from your hand": the permanent remembers no cast from a hand (read from last-known information once it has left).
+  if (filter.wasNotCastFromHand === true && (obj.castFrom ?? obj.stack?.castFrom) === 'hand') {
+    return false;
+  }
   // CR 702.134a (D-120): "with power less than this creature's power".
   if (filter.powerLessThanSource === true) {
     const power = ctx.sourcePower;

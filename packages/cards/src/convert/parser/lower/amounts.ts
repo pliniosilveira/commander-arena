@@ -1381,7 +1381,12 @@ export function lowerAmount(
       const blocked = needs('movedCount');
       if (blocked !== null) return blocked;
       // Dihada: after a reveal whose rest went into the graveyard, `moved` names exactly those cards (`lookAtTop.movedIsRest`).
-      if (ctx.lastEffectKind !== 'moveToZone' && !ctx.lastLookRestMoved)
+      // Nightshade Assassin (CR 701.20a, 107.3): the X of "you may reveal X black cards in your hand" is the cards the reveal named.
+      if (
+        ctx.lastEffectKind !== 'moveToZone' &&
+        ctx.lastEffectKind !== 'handCards' &&
+        !ctx.lastLookRestMoved
+      )
         return { ok: false, needs: [], at: amount.span, rule };
       return { ok: true, value: { kind: 'movedCount' }, rule };
     }
@@ -1820,6 +1825,11 @@ export function lowerStaticAmount(
   if (amount.kind === 'cardsDrawnThisTurn') {
     const lowered = lowerAmount(amount, ctx, rule);
     return lowered.ok ? { ok: true, value: { kind: 'cardsDrawnThisTurn' }, rule } : lowered;
+  }
+  // CR 119.3, 613.4c (Greven, Predator Captain): "+X/+0, where X is the amount of life you've lost this turn", the engine's `controllerLifeLostThisTurn` read as the layers are worked out.
+  if (amount.kind === 'controllerLifeLostThisTurn') {
+    const lowered = lowerAmount(amount, ctx, rule);
+    return lowered.ok ? { ok: true, value: { kind: 'controllerLifeLostThisTurn' }, rule } : lowered;
   }
   // Drach'Nyen (CR 607.2a, 208.1, 613.4c): "+X/+0, where X is the exiled card's power": the cards the permanent exiled with its linked ability, read as the layers are worked out. The
   // text before it that exiles is linked to it by the face's pass (`linkExile`); a face with no such ability is refused there.

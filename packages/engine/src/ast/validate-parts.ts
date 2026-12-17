@@ -654,6 +654,7 @@ export function checkFilter(
     'powerAtMostMoved',
     'putWithSource',
     'notCast',
+    'wasNotCastFromHand',
     'singleTarget',
     'modified',
     'goaded',
@@ -5204,6 +5205,13 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
     }
     return;
   }
+  // Greven, Predator Captain (CR 119.3): "the amount of life you've lost this turn": plain (+N/+N) only, the controller's own count now.
+  if (amount?.kind === 'controllerLifeLostThisTurn') {
+    if (!plain) {
+      issue(out, path, 'a characteristic-defining ability counts objects, not life lost');
+    }
+    return;
+  }
   // CR 122.1 (Call for Unity): "for each unity counter on this enchantment": plain (+N/+N) only, the counters of one kind on the permanent that has the ability.
   if (amount?.kind === 'countersOnSource') {
     if (!plain) {
@@ -5632,6 +5640,38 @@ export function checkCost(
       }
       break;
     case 'sacrifice':
+      if (cost.countAmount !== undefined) {
+        // CR 701.21a, 118.12a, 608.2c (Archfiend of Spite): "unless they sacrifice that many permanents": the damage that caused the trigger, as the number of permanents of a filter
+        // the payer of an `unlessPays` chooses; the `unlessPays` checks the trigger it reads.
+        if (!allowTarget) {
+          issue(
+            out,
+            `${path}.countAmount`,
+            'an amount of permanents sacrificed is read only in the cost of an unlessPays',
+          );
+        } else if (kindOf(cost.countAmount) !== 'triggerDamage') {
+          issue(
+            out,
+            `${path}.countAmount`,
+            "countAmount is the damage of the trigger ('triggerDamage')",
+          );
+        }
+        if (
+          cost.count !== undefined ||
+          cost.countX !== undefined ||
+          cost.anyNumber !== undefined ||
+          cost.alongside !== undefined ||
+          cost.differentNames !== undefined ||
+          kindOf(cost.what) === 'this' ||
+          kindOf(cost.what) === 'target'
+        ) {
+          issue(
+            out,
+            `${path}.countAmount`,
+            'an amount of permanents is of a filter: no count, X, any number, alongside, different names, this permanent or target',
+          );
+        }
+      }
       if (cost.countX !== undefined) {
         // D-488 (CR 107.3a): "Sacrifice X creatures": the X announced for the ability, of permanents chosen among those that match; no fixed count and not the permanent itself.
         if (cost.countX !== true) {
@@ -9922,7 +9962,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
               // Earth Rumble: "Earthbend 2. When you do, ...": the counters put on the land are something done (`performed`).
               child?.kind === 'earthbend' ||
               // Fisher's Talent (CR 701.20a, 608.2c): "You may reveal it if it's a land card. Create a 1/1 blue Fish creature token if you revealed it this way.": the reveal is something done (`performed`).
-              (child?.kind === 'lookAtTop' && child.take?.to === 'reveal')) &&
+              (child?.kind === 'lookAtTop' && child.take?.to === 'reveal') ||
+              // Nightshade Assassin (CR 701.20a, 608.2c): "you may reveal X black cards in your hand. If you do, ...": naming at least one card is something done (`performed`).
+              (child?.kind === 'handCards' && (child.anyNumber === true || child.upTo === true))) &&
             after.mayAvailable !== true
           ) {
             after = { ...after, mayAvailable: true };
@@ -10659,6 +10701,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           });
         }
       }
+      // Archfiend of Spite (CR 608.2c): "that many permanents" reads the damage of the trigger, which the trigger of this ability must have.
+      e.cost.forEach((c, i) => {
+        if (c?.kind === 'sacrifice' && c.countAmount !== undefined) {
+          checkAmount(c.countAmount, `${path}.cost[${i}].countAmount`, scope, out);
+        }
+      });
       // Enchanter's Bane (CR 701.21a): a sacrifice of a target names a target of this ability, and is the only cost.
       e.cost.forEach((c, i) => {
         if (c?.kind === 'sacrifice' && kindOf(c.what) === 'target') {
@@ -11300,6 +11348,19 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.effect?.kind === 'moveToZone' && kindOf(e.effect.objects) === 'sacrificedCostCard') {
         checkObjectSelector(e.effect.objects as ObjectRef, `${path}.effect.objects`, scope, out);
       }
+      // Gorgon Recluse (CR 603.7c): the delayed destroy of "that creature" names what the trigger names: the other creature of a combat or the permanent the event is about.
+      if (e.effect?.kind === 'destroy' && kindOf(e.effect.objects) === 'triggerSources') {
+        checkObjectSelector(e.effect.objects as ObjectRef, `${path}.effect.objects`, scope, out);
+      }
+      if (e.effect?.kind === 'destroy' && kindOf(e.effect.objects) === 'triggerSubject') {
+        checkSubjectRef(
+          e.effect.objects as ObjectRef,
+          'permanent',
+          `${path}.effect.objects`,
+          scope,
+          out,
+        );
+      }
       // Foe-Razer Regent (CR 603.7c): the permanent the trigger is about exists only in an ability with such a subject.
       if (e.effect?.kind === 'addCounters' && kindOf(e.effect.objects) === 'triggerSubject') {
         checkSubjectRef(
@@ -11580,6 +11641,20 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.upTo === true && e.count === undefined) {
         issue(out, `${path}.upTo`, 'upTo needs a count');
       }
+      // Nightshade Assassin (CR 701.20a, 608.2d): "any number of" the cards of the controller's own hand, shown to everyone, with no number of its own.
+      if (e.anyNumber === true) {
+        if (e.count !== undefined || e.upTo === true) {
+          issue(out, `${path}.anyNumber`, 'anyNumber is the number of cards: no count or upTo');
+        }
+        if (e.reveal !== true) issue(out, `${path}.anyNumber`, 'anyNumber needs reveal');
+        if (e.player.kind !== 'you') {
+          issue(
+            out,
+            `${path}.player`,
+            'anyNumber names cards of the hand of the controller: player is you',
+          );
+        }
+      }
       break;
     case 'payLifeOrPutOnTop':
       // Sylvan Library (CR 118.1, 119.4, 401.4): the cards the effect before it (a `handCards`) chose, and a whole number of life to pay for each.
@@ -11593,6 +11668,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       checkAmount(e.count, `${path}.count`, scope, out);
       if (e.chosenTo !== 'graveyard') {
         issue(out, `${path}.chosenTo`, 'the chosen pile is put into the graveyard');
+      }
+      break;
+    case 'separateMovedPiles':
+      // Boneyard Parley (CR 700.3, 608.2d): the cards an effect before it moved (exiled) are separated; the pile chosen enters under the controller's control, the other goes to the graveyards.
+      if (kindOf(e.objects) !== 'moved') {
+        issue(
+          out,
+          `${path}.objects`,
+          "the cards separated are the ones an effect before moved ('moved')",
+        );
+      } else {
+        checkRef(e.objects as ObjectRef, 'object', `${path}.objects`, scope, out);
       }
       break;
     case 'opponentsSacrificePile':

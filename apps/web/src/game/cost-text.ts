@@ -75,7 +75,11 @@ export function unlessCostPhrase(cost: readonly Cost[], third = false): string {
   const cards = total === 0 ? null : `discard${s} ${countText(total, 'card', 'cards')}`;
   // CR 701.21a (Ward—Sacrifice a legendary artifact or legendary creature): the payer sacrifices permanents they control.
   const gone = cost.flatMap((c) =>
-    c.kind === 'sacrifice' ? [`sacrifice${s} ${sacrificeWhat(c.what, c.count)}`] : [],
+    c.kind === 'sacrifice'
+      ? [
+          `sacrifice${s} ${sacrificeWhat(c.what, c.count, false, false, c.countAmount !== undefined)}`,
+        ]
+      : [],
   );
   const doing = [...(cards === null ? [] : [cards]), ...gone];
   if (pay.length === 0) return doing.length === 0 ? `pay${s}` : doing.join(' and ');
@@ -111,9 +115,12 @@ export function sacrificeWhat(
   countX = false,
   /** D-583: "Sacrifice one or more artifacts": at least one of them, chosen as the cost is paid. */
   oneOrMore = false,
+  /** Archfiend of Spite (CR 608.2c): "unless they sacrifice that many permanents": as many as the damage of the trigger (`countAmount`). */
+  thatMany = false,
 ): string {
   if ('kind' in what) return 'this';
   const words = nounsOf(what);
+  if (thatMany) return `that many ${plural(words)}`;
   if (countX) return `X ${plural(words)}`;
   if (oneOrMore) return `one or more ${what.other === true ? 'other ' : ''}${plural(words)}`;
   // D-485: "two other creatures": all but the permanent with the ability.

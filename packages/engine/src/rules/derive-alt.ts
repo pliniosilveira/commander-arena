@@ -30,7 +30,8 @@ export function permanentAlternative(
     alt === 'bestow' ||
     alt === 'impending' ||
     alt === 'blitz' ||
-    alt === 'prowl'
+    alt === 'prowl' ||
+    alt === 'madness'
     ? alt
     : undefined;
 }

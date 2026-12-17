@@ -24,6 +24,10 @@ export function pileTitle(d: Pick<ChooseOptionDecision, 'seat'> & { piles: Piles
   if (d.piles.zone === 'battlefield') {
     return `Pick a pile of ${d.piles.separator === d.seat ? 'your' : 'their'} creatures to be sacrificed`;
   }
+  // CR 700.3, 110.2a (Boneyard Parley): the pile chosen enters the battlefield under the control of the player who chooses.
+  if (d.piles.chosenTo === 'battlefield') {
+    return `Pick a pile to put onto the battlefield under ${d.piles.receiver === d.seat ? 'your' : 'their'} control`;
+  }
   return `Pick a pile to put into ${place(d.piles, d.seat, d.piles.chosenTo)}`;
 }
 
@@ -31,6 +35,9 @@ export function pileTitle(d: Pick<ChooseOptionDecision, 'seat'> & { piles: Piles
 export function pilePrompt(d: Pick<ChooseOptionDecision, 'seat'> & { piles: Piles }): string {
   if (d.piles.zone === 'battlefield') {
     return 'The creatures stay on the battlefield. The player who made the piles sacrifices the creatures of the pile you choose.';
+  }
+  if (d.piles.chosenTo === 'battlefield') {
+    return "The cards are exiled. Every card of the pile you choose enters the battlefield under your control; the cards of the other pile go into their owners' graveyards.";
   }
   // D-664 (CR 700.3c): piles of exiled cards stay in exile while they are chosen between; the controller may then cast a spell from the other pile.
   if (d.piles.zone === 'exile') {

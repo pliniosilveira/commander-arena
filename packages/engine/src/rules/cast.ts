@@ -2270,7 +2270,7 @@ export function answerPayment(
           applied.spentColors,
         ),
         casting,
-        plan.lifePaid,
+        plan.lifePaid - (plan.permissionLifePaid ?? 0),
       ),
       applied.events,
     );

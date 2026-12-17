@@ -1671,6 +1671,8 @@ interface CardWords {
   readonly supertypes?: readonly string[];
   /** "nonland card" (issue 102, CR 205.2a): card types the card does not have. */
   readonly notTypes?: readonly string[];
+  /** "black creature card" (Call to the Netherworld, CR 105.1, 202.2): the color the card has; one color word only. */
+  readonly colors?: readonly string[];
   /** Members of the choice that say more than a type (stage P68, D-230: "non-Aura enchantment"), after the types of `anyOf`. */
   readonly extra?: readonly IrFilter[];
   /** D-278: a choice of creature types ("Angel or Human creature card"): the card has one of them, besides the types. */
@@ -1826,6 +1828,13 @@ export function graveyardPhrase(
         [] as string[],
       ),
       nonSubtypes,
+      // Call to the Netherworld (CR 105.1, 202.2): "target black creature card from your graveyard": a card has the color its mana cost gives it; one color word.
+      optional(
+        map(pattern(new RegExp(`(${COLOR_WORDS.join('|')}) `, 'iu')), ([, color]) => [
+          (color ?? '').toLowerCase(),
+        ]),
+        [] as string[],
+      ),
       // CR 700.12: "outlaw creature card from your graveyard" (Back in Town, Charred Graverobber); outlaw is no creature type.
       optional(
         choice(
@@ -1848,13 +1857,23 @@ export function graveyardPhrase(
         [] as string[],
       ),
     ),
-    ([notSupertypes, notTypes, basic, notSubtypes, outlaw, subtypes, types]): CardWords => ({
+    ([
+      notSupertypes,
+      notTypes,
+      basic,
+      notSubtypes,
+      colors,
+      outlaw,
+      subtypes,
+      types,
+    ]): CardWords => ({
       types,
       anyOf: [],
       subtypes,
       ...(basic.length > 0 ? { supertypes: basic } : {}),
       ...(outlaw === undefined ? {} : { outlaw }),
       ...(notTypes.length > 0 ? { notTypes } : {}),
+      ...(colors.length > 0 ? { colors } : {}),
       ...(notSubtypes.length > 0 ? { notSubtypes } : {}),
       ...(notSupertypes.length > 0 ? { notSupertypes } : {}),
     }),
@@ -2039,12 +2058,14 @@ export function graveyardPhrase(
   const kindOfCard: Parser<IrFilter> = (ctx, pos) => {
     const r = sequence(typed, pattern(new RegExp(`card${BOUNDARY}`, 'iu')))(ctx, pos);
     if (!r.ok) return r;
-    const [{ types, subtypes, notSubtypes, notSupertypes, notTypes, outlaw }] = r.value;
+    const [{ types, subtypes, notSubtypes, notSupertypes, notTypes, colors, outlaw }] = r.value;
     if (types.length === 0 && subtypes.length === 0) return fail(ctx, pos);
     // An outlaw kind inside a union is another reading, not built here.
     if (outlaw !== undefined) return fail(ctx, pos);
     // A negated supertype inside a union is another reading, not built here.
     if (notSupertypes !== undefined || notTypes !== undefined) return fail(ctx, pos);
+    // A color inside a union is another reading, not built here.
+    if (colors !== undefined) return fail(ctx, pos);
     // A negated creature type inside a union is another reading, not built here.
     if (notSubtypes !== undefined) return fail(ctx, pos);
     return {
@@ -2172,6 +2193,7 @@ export function graveyardPhrase(
         notSubtypes,
         notSupertypes,
         notTypes,
+        colors,
         outlaw,
         extra,
         subtypeAnyOf,
@@ -2216,6 +2238,7 @@ export function graveyardPhrase(
         controller,
         ...(supertypes === undefined ? {} : { supertypes: [...supertypes] }),
         ...(notTypes === undefined ? {} : { notTypes }),
+        ...(colors === undefined ? {} : { colors: [...colors] }),
       },
       ctx.text.slice(pos, r.pos),
     );

@@ -1484,8 +1484,14 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     'where X is the number of experience counters you have',
     // Rowan, Scion of War (CR 119.3): the life the controller lost this turn.
     'where X is the amount of life you lost this turn',
+    // Greven, Predator Captain (CR 119.3): the same, said "you've lost".
+    "where X is the amount of life you've lost this turn",
+    'where X is the amount of life you’ve lost this turn',
   ],
   rejects: [
+    "where X is the amount of life you've lost",
+    "where X is the amount of life you've lost this turns",
+    'where X is the amount of life your opponents have lost this turn',
     'where X is the power of the creature that dies',
     'where X is the power of the creature',
     "where X is the amassed Army's toughness",

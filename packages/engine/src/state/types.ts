@@ -305,6 +305,11 @@ export interface GameObject {
    */
   readonly blitzGranted?: true;
   /**
+   * Present on a permanent that entered from a spell cast for a madness cost a permanent gave its card (`StackData.madnessGrant`, CR 702.35a, 613.1f): its `alt` of `madness` has no
+   * madness cost on its face to show for it. Absent otherwise.
+   */
+  readonly madnessGranted?: true;
+  /**
    * Present on a permanent returned by an Unearth that a static ability gave its card in the graveyard (`grantUnearthToGraveyardCards`): its `alt` of `unearth` has no unearth keyword
    * on its face to show for it. Absent otherwise.
    */
@@ -2428,9 +2433,11 @@ export type Instruction =
       readonly separator: SeatId;
       readonly chooser: SeatId;
       readonly cards: readonly ObjectId[];
-      readonly chosenTo: 'hand' | 'graveyard';
+      readonly chosenTo: 'hand' | 'graveyard' | 'battlefield';
       readonly otherTo: 'hand' | 'graveyard' | 'libraryBottom';
       readonly faceDownPile?: true;
+      /** `exile` (`separateMovedPiles`, Boneyard Parley, CR 700.3c): the cards are in exile, not in a library, while they are sorted; `chosenTo` 'battlefield' puts the pile chosen onto the battlefield under the controller's control. */
+      readonly zone?: 'exile';
       readonly first?: readonly ObjectId[];
       readonly chosen: readonly ObjectId[] | null;
       readonly pick?: 1 | 2;

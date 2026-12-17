@@ -49,6 +49,7 @@ import {
 import { chooseTurnFaceUp } from './casual-face-down';
 import { isHelpfulSpell } from './casual-helpful';
 import { chooseSpecialAction } from './casual-later';
+import { lifeForManaWorthIt } from './casual-life-for-mana';
 import { hasWorthwhileMode, isModalText } from './casual-modes';
 import { PAY_LIFE_ABOVE } from './casual-permanents';
 import { grantsLandDrops } from './casual-play-rules';
@@ -186,7 +187,11 @@ export function worthCasting(view: GameView, spell: ObjectView): boolean {
 /** `worthCasting`, and at most one prevention spell per turn (a second adds nothing). */
 function allowed(view: GameView, spell: ObjectView, activations: ReadonlySet<string>): boolean {
   if (isPreventionSpell(spell) && activations.has(preventionKey(view))) return false;
-  return additionalCostsWorthPaying(view, spell) && worthCasting(view, spell);
+  return (
+    additionalCostsWorthPaying(view, spell) &&
+    worthCasting(view, spell) &&
+    lifeForManaWorthIt(view, spell)
+  );
 }
 
 /** One way to play a card: the card as the face an option names, and the option's `face`. */

@@ -1613,6 +1613,13 @@ function matches(
         trigger.kind !== 'surveils' || trigger.firstEachTurn !== true || occ.firstSurveil === true
       );
     case 'dealtDamage': {
+      // CR 120.3, 113.7a (Archfiend of Spite): "a source an opponent controls": the controller of the source (the occurrence's player) is not the controller of this ability.
+      if (
+        trigger.sourceController === 'opponent' &&
+        (occ.player === undefined || occ.player === candidate.controller)
+      ) {
+        return false;
+      }
       // CR 113.7a (Vraska the Unseen): "a creature deals combat damage to ~": the source of the damage, as it is or as it last was, matches the filter.
       if (trigger.by !== undefined) {
         const damager =
@@ -2014,6 +2021,11 @@ function matches(
     case 'drawn':
       if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
       if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
+      // CR 303.4m, 121.1, 603.2 (Curse of Fool's Wisdom): "Whenever enchanted player draws a card": the player this Aura is attached to; attached to no player, no trigger.
+      if (trigger.who === 'enchantedPlayer') {
+        if (candidate.attachedToPlayer === undefined || occ.seat !== candidate.attachedToPlayer)
+          return false;
+      }
       // CR 504.1 (Orcish Bowmasters): "except the first one they draw in each of their draw steps".
       if (trigger.exceptFirstInDrawStep === true && occ.firstInDrawStep === true) return false;
       return trigger.nth === undefined || occ.nth === trigger.nth;

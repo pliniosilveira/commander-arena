@@ -307,6 +307,10 @@ export interface LinkedExilePlaySource {
   readonly turnPlayer?: { readonly anyManaColor?: true };
   /** `anyManaColor` of the ability (the emblem of Tibalt, Cosmic Impostor): the mana to cast a spell with this permission may be spent as though it were mana of any color. */
   readonly anyManaColor?: true;
+  /** `what` of the ability (Hedonist's Trove): only the lands, or only the spells, among the cards. */
+  readonly what?: 'lands' | 'spells';
+  /** `onceEachTurn` of the ability (Hedonist's Trove): one spell a turn with this permission, marked in `TurnLog.linkedExileTurnPlays`. */
+  readonly onceEachTurn?: true;
 }
 
 /**
@@ -1047,6 +1051,8 @@ function buildIndex(state: GameState): BoardIndex {
           ...(a.condition === undefined ? {} : { condition: a.condition }),
           ...(a.static.turnPlayer === undefined ? {} : { turnPlayer: a.static.turnPlayer }),
           ...(a.static.anyManaColor === true ? { anyManaColor: true as const } : {}),
+          ...(a.static.what === undefined ? {} : { what: a.static.what }),
+          ...(a.static.onceEachTurn === true ? { onceEachTurn: true as const } : {}),
         });
       }
     }

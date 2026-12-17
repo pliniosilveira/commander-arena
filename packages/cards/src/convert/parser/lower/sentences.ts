@@ -26,6 +26,7 @@ import { lowerChooseColorMana } from './chosen-color-mana';
 import { amountArg, arg, type Effects, failure, operand } from './clauses';
 import { lowerCondition } from './conditions';
 import { lowerCost } from './costs';
+import { lowerDestroyAtEndOfCombat } from './destroy-at-end-of-combat';
 import { lowerClause } from './effects';
 import { lowerEnchantOnlyRider } from './enchant-only-rider';
 import { lowerEntersWithCountersIfX } from './enters-with-x-counters';
@@ -159,9 +160,14 @@ function noteTokensMade(effects: readonly Effect[], ctx: LowerContext): void {
   const MAKES = ['createToken', 'createCopies', 'populate', 'copyOneOfTriggerCards'];
   if (effects.some((e) => MAKES.includes(e.kind))) {
     ctx.tokensMade = true;
-    const [only] = effects;
-    // D-646: a token of any kind (the copy of "create five of those tokens instead", the 1/1 Elemental of "create three of those tokens instead").
-    ctx.lastToken = effects.length === 1 && only?.kind === 'createToken' ? only : null;
+    const [only, gain, ...rest] = effects;
+    // D-646: a token of any kind (the copy of "create five of those tokens instead", the 1/1 Elemental of "create three of those tokens instead"); one token instruction with a life
+    // gain after it counts too ("Create three tapped 2/2 black Zombie creature tokens and you gain 3 life. If ..., instead create X of those tokens and you gain X life.").
+    ctx.lastToken =
+      only?.kind === 'createToken' &&
+      (effects.length === 1 || (gain?.kind === 'gainLife' && rest.length === 0))
+        ? only
+        : null;
     return;
   }
   const MOVES = ['moveToZone', 'destroy', 'exile', 'sacrifice'];
@@ -482,12 +488,28 @@ function lowerUnless(sentence: IrSentence, ctx: LowerContext): LowerResult<Effec
     'effect:unlessPays',
     'cost:mana',
     ...(test.repeat === true ? (['effect:repeatable'] as const) : []),
+    // Archfiend of Spite: "unless they sacrifice that many permanents".
+    ...(test.cost.some((c) => c.kind === 'sacrifice' && c.thatMany === true)
+      ? (['ability:unlessSacrificeAmount'] as const)
+      : []),
   ]);
   if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
   const { condition: _unless, ...instruction } = clause;
   void _unless;
   const body = lowerClauses([{ ...instruction, optional: false }], ctx);
   if (!body.ok) return body;
+  // Archfiend of Spite (CR 608.2c): "that many permanents" are as many as "that much life": the instruction is the loss of the damage of the trigger, nothing else.
+  if (test.cost.some((c) => c.kind === 'sacrifice' && c.thatMany === true)) {
+    const [only] = body.value;
+    if (
+      body.value.length !== 1 ||
+      only?.kind !== 'loseLife' ||
+      typeof only.amount !== 'object' ||
+      only.amount.kind !== 'triggerDamage'
+    ) {
+      return refuse(sentence);
+    }
+  }
   // Enchanter's Bane (CR 109.4, 118.12a): "... deals damage ... to its controller unless that player sacrifices it": "that player" is the player the instruction was said of.
   const said = body.value.length === 1 ? body.value[0] : undefined;
   if (said?.kind === 'dealDamage' && said.to.kind === 'controllerOf') ctx.lastPlayer = said.to;
@@ -683,6 +705,20 @@ function isPlainCardsAndLifeSentence(sentence: IrSentence): boolean {
         c.condition === undefined &&
         c.duration === undefined,
     )
+  );
+}
+
+/**
+ * "Create three tapped 2/2 black Zombie creature tokens and you gain 3 life." (From Under the Floorboards): a plain token instruction and a plain life gain. An "instead" sentence
+ * replaces both as one (CR 614.1a, 608.2c), and "create X of those tokens" in it makes more of that token (`ctx.lastToken`).
+ */
+function isTokensAndLifeSentence(sentence: IrSentence): boolean {
+  const [make, gain, ...rest] = sentence.clauses;
+  return (
+    make?.verb === 'createToken' &&
+    gain?.verb === 'gainLife' &&
+    rest.length === 0 &&
+    [make, gain].every((c) => !c.optional && c.condition === undefined && c.duration === undefined)
   );
 }
 
@@ -2671,6 +2707,8 @@ function lowerMay(
   const chooseAny =
     (only?.kind === 'tap' && only.objects.kind === 'choose' && only.objects.anyNumber) ||
     only?.kind === 'exileFromTriggerCards' ||
+    // Nightshade Assassin (CR 701.20a, 608.2d): "you may reveal X black cards in your hand. If you do, ...": the choice of any number of the cards (none is declining) is the offer itself.
+    (only?.kind === 'handCards' && (only.anyNumber === true || only.upTo === true)) ||
     (only?.kind === 'moveToZone' &&
       only.to === 'exile' &&
       only.objects.kind === 'choose' &&
@@ -2723,6 +2761,13 @@ function lowerMay(
         c.args.objects?.kind === 'noun' &&
         c.args.objects.count?.kind === 'x',
     );
+    // Nightshade Assassin (CR 107.3, 701.20a): "you may reveal X black cards in your hand. If you do, target creature gets -X/-X": X is the number of cards revealed (the engine's `moved`).
+    const revealX = sentence.clauses.some(
+      (c) =>
+        c.verb === 'revealAnyFromHand' &&
+        c.args.objects?.kind === 'noun' &&
+        c.args.objects.count?.kind === 'x',
+    );
     const outer = ctx.xIs;
     if (tapX) {
       ctx.xIs = {
@@ -2730,6 +2775,7 @@ function lowerMay(
         used: false,
       };
     }
+    if (revealX) ctx.xIs = { amount: { kind: 'movedCount', span: next.span }, used: false };
     // Disciple of Freyalise (CR 107.3c, 608.2c): "you may sacrifice another creature. If you do, you gain X life and draw X cards, where X is that creature's power.": the ", where X is"
     // of the sentence after the offer defines the X its clauses read, worked out as they resolve.
     const whereAmount = next.where;
@@ -6205,6 +6251,13 @@ function lowerStep(
     steps.push({ effects: delayed.value, replaceable: false });
     return { last: i };
   }
+  // "Whenever ~ blocks or becomes blocked by a nonblack creature, destroy that creature at end of combat." (Gorgon Recluse, CR 603.7, 603.7c, 701.8, 511.1).
+  if (first.verb === 'destroyAtEndOfCombat') {
+    const delayed = lowerDestroyAtEndOfCombat(sentence, ctx);
+    if (!delayed.ok) return stop(delayed);
+    steps.push({ effects: delayed.value, replaceable: false });
+    return { last: i };
+  }
   // "Goad all creatures your opponents control. Until your next turn, those creatures can't block." (Riders of Rohan deck, group B, CR 611.2c): the group the goad before it named.
   if (first.verb === 'restrictThose') {
     const restricted = lowerThoseRestriction(sentence, steps[steps.length - 1]);
@@ -6260,7 +6313,8 @@ function lowerStep(
       // result: as the else of that sentence the roll would run after the test, with no result to read.
       replaceable:
         (sentence.clauses.length === 1 && first.verb !== 'roll') ||
-        isPlainCardsAndLifeSentence(sentence),
+        isPlainCardsAndLifeSentence(sentence) ||
+        isTokensAndLifeSentence(sentence),
       slots: [slotsFrom, ctx.targets.length],
     });
     return { last: i };

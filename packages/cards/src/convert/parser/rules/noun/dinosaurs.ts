@@ -12,7 +12,8 @@ type Bare = Omit<IrNoun, 'span' | 'rule'>;
 /**
  * `noun.target-commander`: "target commander", "target creature commander", "another target commander" (CR 903.3: a commander is a card,
  * on the battlefield or elsewhere; a token or a copy of one is not). One target; the filter says the object is a commander, and "creature
- * commander" that it is also a creature. The zone is not said: where the engine looks is its own business.
+ * commander" that it is also a creature. The zone is not said: where the engine looks is its own business. "target commander you own" (Sanctum of Eternity, CR 108.3, 903.3): a
+ * commander its owner designated and that the controller of the ability owns, whoever controls it (the engine's `commander: 'yours'`).
  */
 export const NOUN_TARGET_COMMANDER = defineRule<IrNoun>({
   id: 'noun.target-commander',
@@ -27,6 +28,10 @@ export const NOUN_TARGET_COMMANDER = defineRule<IrNoun>({
     // Group 4 of the Vraska deck (CR 400.7): the commander is a permanent that entered the battlefield during this turn.
     'target commander that entered this turn',
     'target creature commander that entered this turn',
+    // Sanctum of Eternity (CR 108.3): the commanders the controller owns.
+    'target commander you own',
+    'target creature commander you own',
+    'another target commander you own',
   ],
   rejects: [
     'target commanders',
@@ -38,6 +43,9 @@ export const NOUN_TARGET_COMMANDER = defineRule<IrNoun>({
     'target commandering',
     'up to one target commander',
     'target commander that entered',
+    'target commander you owned',
+    'target commander an opponent owns',
+    'target commander you own and control',
     'target commander that entered this turn or last turn',
     'target commander that entered the battlefield this turn',
   ],
@@ -46,7 +54,7 @@ export const NOUN_TARGET_COMMANDER = defineRule<IrNoun>({
     map(
       pattern(
         new RegExp(
-          `(another )?target (creature )?commander(?<entered> that entered this turn)?${BOUNDARY}`,
+          `(another )?target (creature )?commander(?<own> you own(?![\\p{L}\\p{N}'’]))?(?<entered> that entered this turn)?${BOUNDARY}`,
           'iu',
         ),
       ),
@@ -55,7 +63,7 @@ export const NOUN_TARGET_COMMANDER = defineRule<IrNoun>({
         det: 'target',
         filter: {
           ...(m[2] === undefined ? {} : { types: ['creature'] }),
-          commander: true,
+          commander: m.groups?.own === undefined ? true : ('yours' as const),
           ...(m.groups?.entered === undefined ? {} : { enteredThisTurn: true as const }),
           raw: m[0].toLowerCase(),
         },

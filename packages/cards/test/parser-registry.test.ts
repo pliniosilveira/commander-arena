@@ -724,7 +724,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `At the beginning of your end step, choose target creature card in your graveyard. If that card's mana value is less than or equal to ${e}, return it to the battlefield.`,
   ),
-  'condition.madness-cost-paid': spell((e) => `Draw a card. If ${e}, you gain 1 life.`),
+  'condition.madness-cost-paid': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   'condition.kicked': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   // Stage P23: "unless it escaped" ends the sacrifice of a permanent in its own enters trigger.
   'condition.unless-escaped': permanent((e) => `When ~ enters, sacrifice it ${e}.`),
@@ -1318,6 +1318,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.unblocked-opponent-attackers': whenever,
   'trigger.creature-blocks-self': whenever,
   'trigger.creature-deals-damage-to-self': whenever,
+  'trigger.becomes-blocked-by': whenever,
+  'trigger.blocks-or-becomes-blocked-by': whenever,
   'trigger.enchanted-tapped-for-mana': whenever,
   'trigger.fortified-tapped-for-mana': whenever,
   // Lorwyn Eclipsed (Blight Curse deck): the conditions and the noun of the counter group.
@@ -1715,6 +1717,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.cast-spell-from-that-players-graveyard-any-color': permanent(
     (e) => `Whenever equipped creature deals combat damage to a player, ${e}.`,
   ),
+  // Chainer, Nightmare Adept: a permission, here in an attack trigger.
+  'effect.cast-a-spell-from-your-graveyard': permanent((e) => `Whenever ~ attacks, ${e}.`),
   'condition.milled-this-way': spell(
     (e) => `Mill three cards. If ${e}, each opponent loses 2 life.`,
   ),
@@ -2358,6 +2362,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Final-Word Phantom (CR 513.1, 601.3b): the permission of a permanent, said for each opponent's end step.
   'static.during-opponents-end-step': asIs,
   // World Shaper deck: the permission to play the cards exiled with ~, a whole line; the condition after "as long as" of a permission to cast from the top of the library.
+  'static.play-linked-exile-lands': asIs,
+  'static.play-linked-exile-spells': asIs,
   'static.play-linked-exile': asIs,
   'static.play-linked-exile-lands-and-spells': asIs,
   'static.play-linked-exile-each-turn': asIs,
@@ -2688,6 +2694,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.self-counter-exile-abilities': asIs,
   'static.self-battlefield-abilities': asIs,
   'static.self-abilities-any-color': asIs,
+  'static.pay-life-for-colored-mana': asIs,
   // Group 7 (D-356): the additional beginning phase is said in the body of a trigger of the postcombat main phase.
   'effect.extra-beginning-phase': permanent(
     (e) => `At the beginning of each of your postcombat main phases, ${e}.`,

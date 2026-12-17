@@ -257,7 +257,7 @@ describe('validation: what a delayed effect may name (CR 603.7c)', () => {
     [
       'an object of the spell',
       { kind: 'destroy', objects: { kind: 'this' } } as Effect,
-      'may draw, gain life, lose life or deal damage only',
+      'a delayed destroy names the creature the trigger is about',
     ],
     [
       'a nested delayed trigger',

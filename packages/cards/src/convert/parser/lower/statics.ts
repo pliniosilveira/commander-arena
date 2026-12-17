@@ -68,6 +68,7 @@ import {
   lowerManaCostKeywordGrantStatic,
 } from './mana-cost-keyword-grant';
 import { colorLetter, lowerFilter } from './nouns';
+import { lowerPayLifeForColoredMana } from './pay-life-for-mana';
 import { lowerPermanentAbilityCostReduction } from './permanent-ability-cost';
 import { isPlayRule, lowerPlayRule, PLAY_RULE_NEEDS, playRuleNeeds } from './play-rules';
 import { lowerQuotedGrantedAbilities } from './quoted-ability';
@@ -1000,6 +1001,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:grantKeywordsOfCards'];
     case 'abilitiesPayAsAnyColor':
       return ['static:abilitiesPayAsAnyColor'];
+    case 'payLifeForColoredMana':
+      return ['static:payLifeForColoredMana'];
     case 'costReduction':
       return effect.colors === undefined ? ['static:costReduction'] : ['static:colorCostReduction'];
     case 'costIncrease':
@@ -1868,6 +1871,30 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
         rule: ability.rule,
       };
     }
+    // Hedonist's Trove (CR 305.1, 601.2a): "You may play lands from among cards exiled with ~." and "You may cast spells from among cards exiled with ~. You can't cast more than one spell
+    // this way each turn.": the permission for the lands or for the spells, with no condition.
+    if (first.what !== undefined) {
+      if (more.length > 0 || statement.condition !== undefined || statement.also !== undefined) {
+        return failure(ability);
+      }
+      if (first.onceEachTurn === true && first.what !== 'spells') return failure(ability);
+      const missing = missingFeatures(['ability:static', 'static:playFromLinkedExile']);
+      if (missing.length > 0) return failure(ability, missing);
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'static',
+            static: {
+              kind: 'playFromLinkedExile',
+              what: first.what,
+              ...(first.onceEachTurn === true ? { onceEachTurn: true as const } : {}),
+            },
+          },
+        ],
+        rule: ability.rule,
+      };
+    }
     if (more.length > 0 || statement.condition === undefined || statement.also !== undefined) {
       return failure(ability);
     }
@@ -2226,6 +2253,8 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
       rule: ability.rule,
     };
   }
+  // K'rrik, Son of Yawgmoth (CR 107.4f, 118.3): "For each {B} in a cost, you may pay 2 life rather than pay that mana."
+  if (first.kind === 'payLifeForColoredMana') return lowerPayLifeForColoredMana(ability, first);
   // Hashaton deck group 6 (D-377, CR 702.16): "You and creatures you control have protection from the chosen card type."
   if (first.kind === 'playerProtection') return lowerPlayerProtection(ability, ctx);
   // Issue 145 (Shalai, Voice of Plenty, CR 702.11b): "You, planeswalkers you control, and other creatures you control have hexproof."
@@ -2991,6 +3020,7 @@ export const STATIC_NEEDS: readonly FeatureRef[] = [
   'static:grantActivatedAbilitiesOfLinkedExile',
   'static:grantKeywordsOfCards',
   'static:abilitiesPayAsAnyColor',
+  'static:payLifeForColoredMana',
   'static:restrictionUnless',
   'static:loseAllAbilities',
   'static:setColors',

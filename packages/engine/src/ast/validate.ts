@@ -1721,6 +1721,7 @@ function checkStatic(s: StaticEffect, path: string, out: AstIssue[]): void {
     case 'grantActivatedAbilitiesOfLinkedExile':
     case 'grantKeywordsOfCards':
     case 'abilitiesPayAsAnyColor':
+    case 'payLifeForColoredMana':
     case 'castAsThoughFlash':
     case 'spellsCantBeCountered':
     case 'opponentsCantCastSpells':
@@ -2013,6 +2014,10 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       }
       if (t.excess !== undefined && t.excess !== true) {
         issue(out, `${path}.excess`, 'excess must be true when present');
+      }
+      // CR 120.3, 113.7a (Archfiend of Spite): "a source an opponent controls".
+      if (t.sourceController !== undefined && t.sourceController !== 'opponent') {
+        issue(out, `${path}.sourceController`, "sourceController is 'opponent' when present");
       }
       if (t.firstTimeEachTurn !== undefined && t.firstTimeEachTurn !== true) {
         issue(out, `${path}.firstTimeEachTurn`, 'firstTimeEachTurn must be true when present');
@@ -2759,7 +2764,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       }
       break;
     case 'drawn':
-      if (!isOneOf(t.who, ['you', 'opponent', 'any'])) {
+      if (!isOneOf(t.who, ['you', 'opponent', 'any', 'enchantedPlayer'])) {
         issue(out, `${path}.who`, `unknown player ${String(t.who)}`);
       }
       // CR 121.1: "your second card each turn": the nth card drawn, counting from 1.

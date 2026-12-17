@@ -25,6 +25,7 @@ function finish(
   seat: SeatId,
   cards: readonly ObjectId[],
   reveal: boolean,
+  optional = false,
 ): StepOutcome {
   const shown = reveal
     ? cards.flatMap((id) => {
@@ -44,7 +45,13 @@ function finish(
             from: 'hand' as const,
           },
         ];
-  return { ...done(state, events), lastMoved: cards };
+  // CR 608.2c (Nightshade Assassin: "you may reveal X black cards in your hand. If you do, ..."): with an optional choice ("up to", "any number of") naming cards is doing it, naming none is
+  // not, which `didPrevious` reads.
+  return {
+    ...done(state, events),
+    lastMoved: cards,
+    ...(optional ? { performed: cards.length } : {}),
+  };
 }
 
 /** The effect as it starts: the one player it names, and the cards of their hand to choose from. */
@@ -68,15 +75,21 @@ export function startHandCards(
           return card !== undefined && matchesFilter(state, card, filter, ctx);
         });
   const reveal = effect.reveal === true;
-  const count = effect.count === undefined ? undefined : amountOf(state, effect.count, ctx, []);
-  const upTo = effect.upTo === true;
+  // CR 608.2d (Nightshade Assassin): "reveal X black cards": any number of the cards, as the effect runs, none included, so the most it can name is every card that matches.
+  const anyNumber = effect.anyNumber === true;
+  const count = anyNumber
+    ? cards.length
+    : effect.count === undefined
+      ? undefined
+      : amountOf(state, effect.count, ctx, []);
+  const upTo = effect.upTo === true || anyNumber;
   // "Up to" lets the player name fewer, so it asks whenever there is a card to name.
   if (!upTo && (count === undefined || count >= cards.length)) {
     // Every card of the hand, or all there are when the hand holds no more than the player must choose: nothing to choose.
     return finish(state, seat, cards, reveal);
   }
   if (cards.length === 0 || count === undefined || count <= 0)
-    return finish(state, seat, [], reveal);
+    return finish(state, seat, [], reveal, upTo);
   return done(
     state,
     [],
@@ -126,5 +139,5 @@ export function runHandCards(
     };
   }
   const picked: readonly ObjectId[] = ins.chosen.filter((id) => cards.includes(id));
-  return finish(state, ins.seat, picked, ins.reveal === true);
+  return finish(state, ins.seat, picked, ins.reveal === true, ins.upTo === true);
 }

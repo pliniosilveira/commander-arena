@@ -309,6 +309,17 @@ function insideSpellTypeList(text: string, at: number): boolean {
 }
 
 /**
+ * Whether the comma at `at` separates two excluded card types of the card a discard names ("Whenever you discard a noncreature, nonland card, draw a card."; Bone Miser, CR 701.9a,
+ * 205.2): the words before it are the discard and the first "non" word, and a second "non" word and "card" or "cards" follow it. The comma after "card" ends the trigger condition.
+ */
+function insideDiscardedNonList(text: string, at: number): boolean {
+  return (
+    /\bdiscards? (?:an? |one or more )non[a-z]+$/iu.test(text.slice(Math.max(0, at - 60), at)) &&
+    /^, non[a-z]+ cards?(?![\p{L}\p{N}])/iu.test(text.slice(at, at + 40))
+  );
+}
+
+/**
  * Whether the comma at `at` separates two creature types in the subject of a trigger ("Whenever a Hamster, Mouse, Rat, or Squirrel you control enters, ..."; CR 205.3m, 603.2): the
  * words before it are "Whenever a" and the types so far, and the words after it go on with types and end the list with "or <Type>". The comma after the event ends the condition.
  */
@@ -378,6 +389,8 @@ function topLevelCommas(text: string, start: number, end: number): number[] {
       !insideSpellTypeList(text, i) &&
       // CR 205.3m: "Whenever a Hamster, Mouse, Rat, or Squirrel you control enters, ...": a comma between the creature types of the subject.
       !insideSubjectTypeList(text, i) &&
+      // Bone Miser (CR 701.9a): "Whenever you discard a noncreature, nonland card, ...": a comma between the excluded types of the card.
+      !insideDiscardedNonList(text, i) &&
       // Harsh Mentor (CR 602.2, 603.4): "an ability of an artifact, creature, or land on the battlefield, if it isn't a mana ability, ...": the commas of the condition are not its end.
       !insideActivationKindList(text, i) &&
       // D-278 (CR 201.2): the name of a card may hold a comma ("a creature named Bruna, the Fading Light"): a comma inside the name after "named" is not the end of the clause.
@@ -1453,6 +1466,13 @@ const ESCAPE_COST_IS_MANA_COST_PLUS =
  */
 const REVEAL_THE_TOP = /^reveal the top [^.]* cards of your library\.$/i;
 const SEPARATES_INTO_PILES = /^an opponent separates those cards into two piles\.$/i;
+/**
+ * "Exile up to five target creature cards from graveyards. An opponent separates those cards into two piles. Put all cards from the pile of your choice onto the battlefield under your
+ * control and the rest into their owners' graveyards." (Boneyard Parley, CR 700.3): the last two sentences are one instruction on the cards the first exiled
+ * (`effect.separate-those-cards-piles-battlefield`).
+ */
+const PUT_ALL_FROM_CHOSEN_PILE =
+  /^put all cards from the pile of your choice onto the battlefield under your control and the rest into their owners['’] graveyards\.$/i;
 /**
  * "Each opponent separates the creatures they control into two piles. For each opponent, you choose one of their piles. Each opponent sacrifices the creatures in their chosen pile."
  * (Make an Example, CR 700.3, 701.21): three sentences that are one instruction (who separates what, who chooses and what happens to the pile chosen), kept together so
@@ -2949,6 +2969,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, EXILE_CARD_SENTENCE) && said(b, FOR_EACH_EXILED_COPY_IT)) ||
         (said(a, COPY_EACH_EXILED_WITH) && said(b, MAY_CAST_ANY_COPIES)) ||
         (said(a, PAY_REFLEXIVE_AND_COPY_THEM) && said(b, MAY_CAST_ANY_COPIES)) ||
+        (said(a, SEPARATES_INTO_PILES) && said(b, PUT_ALL_FROM_CHOSEN_PILE)) ||
         (said(a, REVEAL_THE_TOP) && said(b, PUT_ALL_FROM_AMONG)) ||
         (said(a, REVEAL_THE_TOP) && said(b, PUT_UP_TO_TOTAL_SACRIFICED)) ||
         (said(a, REVEAL_TOP_LEAD) && said(b, PUT_ALL_REVEALED_HAND)) ||

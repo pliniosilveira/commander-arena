@@ -913,6 +913,7 @@ export interface ChooseCardsDecision extends DecisionBase {
    * For `'separate'` (D-303, CR 700.3, "An opponent separates those cards into two piles"): `seat` is the player who separates, `legal` the revealed cards, still in a library
    * (`zone`), and the cards chosen (`min` 0, `max` all of them) are pile 1; the cards not chosen are pile 2 (CR 700.3a, 700.3d: either may be empty). All are public (`reveal`).
    * `zone` 'battlefield' (`opponentsSacrificePile`, Make an Example): `legal` are the creatures `seat` controls, still on the battlefield.
+   * `zone` 'exile' (`separateMovedPiles`, Boneyard Parley): `legal` are the cards an earlier effect exiled, public and still in exile.
    */
   readonly to?: 'hand' | 'bottom' | 'top';
   /**
@@ -1332,14 +1333,14 @@ export interface ChooseOptionDecision extends DecisionBase {
   readonly piles?: {
     readonly first: readonly ObjectId[];
     readonly second: readonly ObjectId[];
-    readonly chosenTo: 'hand' | 'graveyard';
+    readonly chosenTo: 'hand' | 'graveyard' | 'battlefield';
     readonly otherTo: 'hand' | 'graveyard' | 'libraryBottom';
     readonly separator: SeatId;
     readonly receiver: SeatId;
     /** Which pile is face down and its size; the chooser's view must omit its object IDs (D-579). */
     readonly faceDownPile?: 1 | 2;
     readonly faceDownCount?: number;
-    /** D-663 (CR 700.3c): the zone the piles are in while they are chosen between; absent for the library. The words of the question say it. */
+    /** D-663 (CR 700.3c): the zone the piles are in while they are chosen between; absent for the library. The words of the question say it. With `chosenTo` 'battlefield' (`separateMovedPiles`) the pile chosen enters under `receiver`'s control and the other goes to its owners' graveyards. */
     readonly zone?: 'exile' | 'battlefield';
   };
   readonly source: ObjectId;

@@ -119,7 +119,53 @@ export const EFFECT_OPPONENTS_SEPARATE_CREATURES_SACRIFICE = defineRule<Clauses>
   ),
 });
 
+/**
+ * `effect.separate-those-cards-piles-battlefield`: "an opponent separates those cards into two piles. put all cards from the pile of your choice onto the battlefield under your control and
+ * the rest into their owners' graveyards" (Boneyard Parley; CR 700.3, 700.3c, 608.2d, 110.2a). The cards are the ones the effect before it exiled (the lowering insists on an `exile` before it).
+ * An opponent (the one the controller chooses with more than one left) separates them, the controller chooses a pile, which enters under their control, and the rest go to the graveyards of their
+ * owners. The engine's `separateMovedPiles`. The two sentences are one instruction, kept together by `segment.ts`. Not read: one sentence of the two, "you separate", "each opponent",
+ * another place for either pile, "your graveyard" for the rest, "the pile of an opponent's choice", a pile put onto the battlefield under its owner's control.
+ */
+export const EFFECT_SEPARATE_THOSE_CARDS_PILES_BATTLEFIELD = defineRule<Clauses>({
+  id: 'effect.separate-those-cards-piles-battlefield',
+  family: 'effect',
+  leading: ['an'],
+  cites: [
+    'CR 700.3 (General)',
+    'CR 700.3c (General)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 110.2a (Permanents)',
+  ],
+  examples: [
+    "An opponent separates those cards into two piles. Put all cards from the pile of your choice onto the battlefield under your control and the rest into their owners' graveyards",
+    'an opponent separates those cards into two piles. put all cards from the pile of your choice onto the battlefield under your control and the rest into their owners’ graveyards',
+  ],
+  rejects: [
+    'an opponent separates those cards into two piles',
+    'put all cards from the pile of your choice onto the battlefield under your control and the rest into their owners’ graveyards',
+    'you separate those cards into two piles. put all cards from the pile of your choice onto the battlefield under your control and the rest into their owners’ graveyards',
+    'each opponent separates those cards into two piles. put all cards from the pile of your choice onto the battlefield under your control and the rest into their owners’ graveyards',
+    'an opponent separates those cards into two piles. put all cards from the pile of your choice onto the battlefield under your control and the rest into your graveyard',
+    'an opponent separates those cards into two piles. put all cards from the pile of your choice onto the battlefield and the rest into their owners’ graveyards',
+    'an opponent separates those cards into two piles. put all cards from the pile of your choice into your hand and the rest into their owners’ graveyards',
+    'an opponent separates those cards into two piles. put all cards from the pile of your choice onto the battlefield under their owners’ control and the rest into their owners’ graveyards',
+    'an opponent separates those cards into two piles. put all cards from the pile of their choice onto the battlefield under your control and the rest into their owners’ graveyards',
+    'an opponent separates those creatures into two piles. put all cards from the pile of your choice onto the battlefield under your control and the rest into their owners’ graveyards',
+  ],
+  parse: single(
+    'effect.separate-those-cards-piles-battlefield',
+    sequence(
+      literal(
+        'an opponent separates those cards into two piles. put all cards from the pile of your choice onto the battlefield under your control and the rest into their owners',
+      ),
+      choice(literal("' graveyards"), literal('’ graveyards')),
+    ),
+    () => ({ verb: 'separateMovedPiles', args: {} }),
+  ),
+});
+
 export const PILES_EFFECT_RULES = [
   EFFECT_REVEAL_SEPARATE_PILES,
+  EFFECT_SEPARATE_THOSE_CARDS_PILES_BATTLEFIELD,
   EFFECT_OPPONENTS_SEPARATE_CREATURES_SACRIFICE,
 ];

@@ -5,7 +5,7 @@
  */
 
 import type { CardFace } from '../cards/definition';
-import { CARD_TYPES, SUPERTYPES } from '../characteristics';
+import { CARD_TYPES, COLORS, SUPERTYPES } from '../characteristics';
 import { GRANTABLE_KEYWORDS } from './features';
 import type { ObjectFilter, StaticEffect } from './types';
 import { checkStaticSubject } from './validate-attach';
@@ -421,6 +421,11 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
     }
     case 'abilitiesPayAsAnyColor':
       // Manascape Refractor (CR 609.4b): the permanent's own ability, with nothing to say besides its kind.
+      return true;
+    case 'payLifeForColoredMana':
+      // K'rrik (CR 107.4f, 118.3): the controller of the permanent pays 2 life for a symbol of one color, which is one of the five colors.
+      if (!isOneOf(s.color, COLORS))
+        issue(out, `${path}.color`, `unknown color ${String(s.color)}`);
       return true;
     case 'grantActivatedAbilitiesOfTopCard':
       // Issue 144 (CR 613.1f, 401.5): the permanent's own ability, naming the card on top of the library by a filter of the card as printed.

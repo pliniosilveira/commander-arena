@@ -34,3 +34,28 @@ export const MAY_CAST_SPELL_FROM_THAT_PLAYERS_GRAVEYARD: Lowering<IrClause, Effe
     };
   },
 };
+
+/**
+ * "You may cast a creature spell from your graveyard this turn" (Chainer, Nightmare Adept; CR 601.2, 611.2a, 108.3): the engine's `mayCastSpells` over the controller's own graveyard,
+ * for one spell (`once`). Each resolution makes a permission of its own.
+ */
+export const MAY_CAST_SPELL_FROM_YOUR_GRAVEYARD: Lowering<IrClause, Effects> = {
+  head: 'mayCastSpellFromYourGraveyard',
+  id: 'lower.may-cast-spell-from-your-graveyard',
+  // "You may" is the permission's own: nobody has to cast.
+  acceptsOptional: true,
+  needs: ['effect:mayCastSpells', 'duration:untilEndOfTurn'],
+  lower(clause) {
+    const objects = operand(clause, 'objects');
+    if (objects?.kind !== 'noun') return failure(clause);
+    const filter = lowerFilter(objects);
+    if (!filter.ok) return filter;
+    return {
+      ok: true,
+      value: [
+        { kind: 'mayCastSpells', spells: filter.value, duration: 'untilEndOfTurn', once: true },
+      ],
+      rule: clause.rule,
+    };
+  },
+};

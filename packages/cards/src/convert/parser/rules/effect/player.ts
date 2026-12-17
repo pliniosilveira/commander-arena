@@ -908,6 +908,8 @@ export const PLAYER_SUBJECTS = [
   // Terastodon: "for each permanent put into a graveyard this way, its controller creates a 3/3 green Elephant creature token".
   'noun.each-graveyarded-controller',
   'noun.that-player',
+  // Archfiend of Spite: "that source's controller loses that much life", the controller of the source of the damage that caused the trigger.
+  'noun.that-sources-controller',
   // D-648: "that attacking player draws a card" (the player of a trigger about a player attacking one of your opponents).
   'noun.that-attacking-player',
   // Norn's Decree: "the attacking player draws a card".

@@ -8,6 +8,7 @@
  */
 import { choice, literal, map, optional, pattern, satisfy, sequence } from '../../combinators';
 import type { IrAmount, IrCondition, IrCost, IrNoun } from '../../ir/types';
+import { permanentPhrase, withoutZone } from '../noun/phrases';
 import { defineRule, family, spanned } from '../registry';
 
 /** The player who pays: a pronoun the binding pass resolves ("that player", "they") or "you". */
@@ -95,6 +96,10 @@ export const CONDITION_UNLESS_PAYS = defineRule<IrCondition>({
     'unless they discard a card',
     'unless that player discards a card',
     'unless they discard two cards',
+    // Archfiend of Spite (CR 701.21a, 608.2c): as many permanents as the damage of the trigger.
+    'unless they sacrifice that many permanents of their choice',
+    'unless they sacrifice that many permanents',
+    'unless that player sacrifices that many creatures of their choice',
   ],
   rejects: [
     'unless they sacrifice it',
@@ -109,6 +114,14 @@ export const CONDITION_UNLESS_PAYS = defineRule<IrCondition>({
     'unless you sacrifice it',
     'unless they sacrifice another creature',
     'unless they sacrifice two creatures',
+    'unless they sacrifice that many',
+    'unless they sacrifice that many permanents you control',
+    'unless they sacrifice that many permanents an opponent controls',
+    'unless they sacrifice that many permanents of your choice',
+    'unless they sacrifices that many permanents',
+    'unless you sacrifice that many permanents',
+    'unless they sacrifice that many permanent',
+    'unless target opponent sacrifices that many permanents',
     'unless they sacrifice ~',
     'unless they sacrifice',
     'unless that player sacrifice a creature',
@@ -221,6 +234,60 @@ export const CONDITION_UNLESS_PAYS = defineRule<IrCondition>({
           rule: 'condition.unless-pays',
         },
         pos: end,
+      };
+    }
+    // Archfiend of Spite (CR 701.21a, 118.12a, 608.2c): "unless they sacrifice that many permanents of their choice": as many permanents as the damage that caused the trigger (the
+    // "that much" of the instruction before it), a payer who controls fewer cannot pay (CR 118.3). The payer is the player the text named, an anaphor.
+    const thatMany = sequence(
+      choice(
+        map(spanned(literal('unless they sacrifice ')), ({ span }) => anaphor(span, 'they')),
+        map(spanned(literal('unless that player sacrifices ')), ({ span }) =>
+          anaphor(span, 'that player'),
+        ),
+      ),
+      literal('that many '),
+      spanned(
+        satisfy(
+          map(permanentPhrase(true, 'all'), withoutZone),
+          // The payer sacrifices permanents they control: a phrase that names a controller ("you control", "an opponent controls") says something else.
+          (filter) => filter.controller === undefined,
+        ),
+      ),
+      optional(literal(' of their choice'), null),
+    )(ctx, pos);
+    if (thatMany.ok) {
+      const [who, , described] = thatMany.value;
+      const what: IrNoun = {
+        kind: 'noun',
+        det: 'a',
+        filter: described.value,
+        upTo: false,
+        plural: true,
+        other: false,
+        span: described.span,
+        rule: 'condition.unless-pays',
+      };
+      return {
+        ok: true,
+        value: {
+          kind: 'condition',
+          test: {
+            kind: 'unlessPays',
+            who,
+            cost: [
+              {
+                kind: 'sacrifice',
+                what,
+                thatMany: true,
+                span: described.span,
+                rule: 'condition.unless-pays',
+              },
+            ],
+          },
+          span: { start: pos, end: thatMany.pos },
+          rule: 'condition.unless-pays',
+        },
+        pos: thatMany.pos,
       };
     }
     // Enchanter's Bane (CR 701.21a, 118.12a): "unless that player sacrifices it", the permanent the instruction before it named, which the lowering reads as the target of the ability.
