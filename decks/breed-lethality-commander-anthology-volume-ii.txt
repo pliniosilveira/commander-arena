@@ -86,7 +86,3 @@ Mainboard
 7x Forest
 
 ---
-
-Unsupported cards (27): Abzan Falconer; Ancient Excavation; Bane of the Living; Brave the Sands; Cauldron of Souls; Corpsejack Menace; Custodi Soulbinders; Dreadship Reef; Duelist's Heritage; Duneblast; Elite Scaleguard; Ghave, Guru of Spores; Grip of Phyresis; Juniper Order Ranger; Kalonian Hydra; Manifold Insights; Master Biomancer; Mirrorweave; Necroplasm; Orzhov Advokist; Reyhan, Last of the Abzan; Solidarity of Heroes; Spitting Image; Sublime Exhalation; Tuskguard Captain; Vorel of the Hull Clade; Vulturous Zombie
-
-Unsupported cards, and why each is blocked:
