@@ -36,7 +36,10 @@ export function copyCandidates(
     rule.exileTwoFromGraveyards !== undefined
       ? seatsInOrderAll(state, seat).flatMap((s) => state.seats[s]?.graveyard ?? [])
       : rule.fromGraveyard === true
-        ? (state.seats[seat]?.graveyard ?? [])
+        ? // CR 404.1 (Voq, Torchbearer, issue 77): "a creature card in a graveyard": every player's graveyard, in turn order from the controller's.
+          rule.anyGraveyard === true
+          ? seatsInOrderAll(state, seat).flatMap((s) => state.seats[s]?.graveyard ?? [])
+          : (state.seats[seat]?.graveyard ?? [])
         : state.battlefield;
   const zone = copiesFromGraveyard(rule) ? 'graveyard' : 'battlefield';
   const found = pool.filter((id) => {

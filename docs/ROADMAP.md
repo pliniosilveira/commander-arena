@@ -10,7 +10,7 @@ Every limit under "Deferred engine features" and "Deferred grammar" is refused o
 - **Fresh coverage numbers.** Built (D-410): the weekly `Coverage report` workflow publishes them on GitHub Pages and the README draws them from there. The committed `reports/` and the baseline are still from an older parser version and only the `Coverage` check reads them. The routine does not work the backlog by itself (the owner's decision); a card nobody asked for is built when the owner asks.
 - **Blocked hosts.** The cloud sandbox cannot reach Scryfall or Wizards (`AGENTS.md`, "Network"), so the owner runs `pnpm coverage:cards`, the `corpus:*` extracts, `pnpm precon:snapshot` and `pnpm rules:fetch` locally and commits the result.
 - **Refresh `reports/`.** `reports/coverage.md`, `reports/backlog.md`, `reports/templates.json` and `reports/coverage-baseline.json` are from an older parser version; run `pnpm coverage:cards --download --update-baseline` and `pnpm corpus:decks` and commit the result. `reports/template-replay.md` is rebuilt offline by `pnpm corpus:replay`.
-- **CR update.** When Wizards publishes the CR that contains the October 19 bulletin: `pnpm rules:fetch --force`, `pnpm rule --check`, update `tools/rules/cr-real.test.ts` and `docs/rules/RULES_VERSION.md`, confirm the 7xx renumbering (D-035).
+- **CR update.** When Wizards publishes the CR that contains the October 19 and November 6 bulletins: `pnpm rules:fetch --force`, `pnpm rule --check`, update `tools/rules/cr-real.test.ts` and `docs/rules/RULES_VERSION.md`, confirm the 7xx renumbering (D-035).
 - **TypeScript stays at 6.0.3** until dependency-cruiser supports 7 (D-030); bump dependency-cruiser once a release has aged past pnpm's cutoff and check its TypeScript range in the same change (D-032).
 - **Bundle size.** The worker bundle is far below 500 kB gzipped (D-130); a build check that warns above that is not built. Precon snapshots are loaded eagerly; load them on demand if many are added.
 
@@ -139,6 +139,7 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 
 - **A changed target of `chosenByOpponentControlling`** (Magus of the Arena): an effect that changes the target can pick any opponent's creature, not only one the chosen opponent controls (CR 115.7, ruling 2007-02-01).
 - **"Can't attack unless defending player ..."**: "is poisoned" and "enchanted permanent" are unread.
+- **A free "next spell" cast** (World War Hulk): "can be cast without paying its mana cost" is offered for a spell cast from the hand or the command zone only, not from a graveyard or exile.
 - **"Sacrifice two creatures" in an additional-cost choice** ("... or pay {2}"): a count is read only as a spell's one fixed sacrifice cost; in a choice the line is unread.
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.
 

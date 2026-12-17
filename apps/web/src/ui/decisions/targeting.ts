@@ -49,11 +49,21 @@ export function slotStatuses(
     });
     const equalToughness =
       spec.equalToughness !== true || toughnesses.every((n) => n === toughnesses[0]);
+    // CR 115.1, 205.3m (Secret Tunnel, `TargetSpec.shareCreatureType`): the targets of the slot have a creature type in common.
+    const typeLists = here.map((p) => {
+      const found = spec.legal.find((l) => sameTarget(l, p));
+      return found?.kind === 'object' ? (found.creatureTypes ?? []) : [];
+    });
+    const [firstTypes = [], ...otherTypes] = typeLists;
+    const shareType =
+      spec.shareCreatureType !== true ||
+      here.length === 0 ||
+      firstTypes.some((type) => otherTypes.every((list) => list.includes(type)));
     return {
       spec,
       count,
       full: count >= spec.max,
-      ok: count >= spec.min && count <= spec.max && withinPower && equalToughness,
+      ok: count >= spec.min && count <= spec.max && withinPower && equalToughness && shareType,
     };
   });
 }

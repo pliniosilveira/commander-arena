@@ -2761,7 +2761,15 @@ export interface TargetSpec {
      * "Any target" (CR 115.4), or "any target that isn't a Dinosaur" (Wrathful Raptors, CR 115.1, 205.3): with `excluding`, a creature, planeswalker or battle that the filter matches
      * is not a legal target (the filter has no zone, controller or owner; a player is never excluded: no player is a Dinosaur).
      */
-    | { readonly kind: 'anyTarget'; readonly excluding?: ObjectFilter }
+    | {
+        readonly kind: 'anyTarget';
+        readonly excluding?: ObjectFilter;
+        /**
+         * "Any other target" as the first target of an ability of a permanent (Red Hulk, CR 115.1, 109.1): the permanent with the ability is not a legal target (as `ObjectFilter.other`);
+         * a player is always one.
+         */
+        readonly other?: true;
+      }
     /**
      * "Target player or planeswalker", "target opponent or planeswalker" (CR 115.1, 120.2, D-200): a player (`player`: any player, or an
      * opponent) or a permanent the filter matches. The filter names planeswalkers, battles or both and nothing else ("target player
@@ -2886,6 +2894,11 @@ export interface TargetSpec {
    * `countX`, `onePerOpponent`, `differentControllers`, `totalPowerAtMost` or `upToThatMany`.
    */
   readonly equalToughness?: true;
+  /**
+   * "Two target creatures you control that share a creature type" (Secret Tunnel, CR 115.1, 601.2c, 608.2b, 205.3m): the targets of the slot have a creature type in common. Read again
+   * as the ability resolves: a target that has left counts with the creature types it last had (ruling 2025-10-02); if they no longer share one, none of them is legal.
+   */
+  readonly shareCreatureType?: true;
   /**
    * "Target player shuffles up to three target cards from their graveyard into their library" (CR 115.1, 608.2b): the slot's targets are cards in the graveyard of
    * the player chosen for the earlier player slot this id names (`what` is an `object` filter of `zone` `graveyard`). A target of another player's graveyard is not
@@ -3212,6 +3225,12 @@ export type Cost =
        * hand). Only in a cost of an activated ability.
        */
       readonly named?: true;
+      /**
+       * "Discard a legendary card with the same name as a legendary permanent you control" (Key to the Side-Door; CR 201.2, 701.9, 602.2b): the card discarded has the name of a permanent
+       * the payer controls that this filter matches (no zone or controller: the battlefield and the payer are implied), read as the cost is paid. Only in a cost of an activated ability,
+       * with a count of 1, beside `filter` and without `named`, `hand`, `countX` or `manaValueOfTarget`.
+       */
+      readonly sameNameAsControlled?: ObjectFilter;
       /**
        * "Discard a card with mana value X: Counter target spell with mana value X" (Kozilek, the Great Distortion; CR 202.3, 602.2b, 701.9, 118.8): the card discarded has the mana value of the
        * spell the first target slot of the ability chose (the targets are chosen before the costs are paid), so the target determines X. Only in a cost of an activated ability whose first
@@ -5486,6 +5505,16 @@ export type Effect =
        */
       readonly afterSecondMain?: true;
       /**
+       * "After this main phase, there are two additional combat phases." (Full Throttle, CR 500.8): the phase that follows is a main phase, so the combat phase is added only when
+       * the effect resolves in a main phase; nothing is added in another phase. Only in the text of a sorcery.
+       */
+      readonly afterMain?: true;
+      /**
+       * "Only land creatures can attack during that combat phase." (Bumi, Unleashed, CR 508.1c, 506.1): in the added combat phase only, a creature that has none of the card
+       * types `types` can't attack. Put in place as that combat phase begins and ends with it (`until` `endOfCombat`).
+       */
+      readonly onlyAttackers?: { readonly types: readonly CardType[] };
+      /**
        * "Each of those creatures attacks that combat if able. They can't attack you or planeswalkers you control that combat." (Illusionist's Gambit, CR 508.1c, 508.1d, 506.1): the
        * permanents `objects` names as the effect resolves (the set is fixed then, CR 611.2c) get, for the added combat phase only, the requirement to attack if able
        * (`attackIfAble`) and the restriction that they can't attack the controller of the effect or the planeswalkers that player controls (`cantAttackYou`). Both are put in
@@ -5913,6 +5942,12 @@ export type Effect =
        * spell remembers it: `StackInfo.uncounterable`); the cast that matches uses the effect up.
        */
       readonly uncounterable?: true;
+      /**
+       * "The next red or green creature spell you cast this turn can be cast without paying its mana cost" (World War Hulk, CR 118.9, 601.2b, 611.2a): the spell `spells` describes may be
+       * cast from the hand or the command zone for the alternative cost `free` (an {X} is 0, CR 107.3b; additional costs are still paid); the cast that matches uses the effect up, whether
+       * or not it was cast that way.
+       */
+      readonly free?: true;
     }
   /**
    * "Until your next turn, instant, sorcery, and planeswalker spells that player casts cost {2} less to cast." (CR 601.2f, 118.7a, 611.2a, 500.1; Will Kenrith): each player `player` names
@@ -6134,6 +6169,12 @@ export type Effect =
       readonly kind: 'delayedCombatDamageTurn';
       readonly filter: ObjectFilter;
       readonly effect: Effect;
+      /**
+       * `you` (Right of Vengeance, issue 77, CR 603.7, 603.7c, 510.2, 514.2): "Until end of turn, whenever a creature deals combat damage to you, destroy that creature and create ...": the
+       * ability triggers on combat damage dealt to its controller by a source `filter` names, whoever controls it, and the source is its `triggerSubject`. Left out: damage to any player by
+       * a creature the controller controls, as above.
+       */
+      readonly to?: 'you';
     }
   /**
    * "Whenever one or more creatures you control deal combat damage to one or more players this turn, you become the monarch." (CR 603.7, 603.2c, 510.2, 514.2, Forth Eorlingas!): a
@@ -6477,6 +6518,11 @@ export type Effect =
    */
   | {
       readonly kind: 'delayedTrigger';
+      /**
+       * "At the beginning of each combat this turn, untap all creatures that attacked this turn." (Full Throttle, CR 603.7, 603.7b, 514.2): the ability triggers at the beginning of
+       * every combat step `at` names for the rest of the turn, not only the next one, and ends in the cleanup step. Only with `step` `beginCombat` of `each` player's turn and a group untap.
+       */
+      readonly eachThisTurn?: true;
       /**
        * `step` `nextMain` (D-217, CR 603.7a, 500.1): "at the beginning of your next main phase": the first main phase of the controller's turns that begins
        * after the ability is created, found as it is created (this turn's postcombat main phase when it is created before it, otherwise the precombat main phase of
@@ -13719,6 +13765,11 @@ export type Replacement =
        * `putFromBattlefieldThisTurn`); without this flag it names no zone. The card stays in the graveyard (a copy takes the values, not the card).
        */
       readonly fromGraveyard?: true;
+      /**
+       * "You may have ~ enter as a copy of a creature card in a graveyard, ..." (issue 77, Voq, Torchbearer; CR 614.12, 707.9, 404.1): with `fromGraveyard`, the card copied may be in
+       * any player's graveyard, not only the controller's. Only `true`, and only with `fromGraveyard`.
+       */
+      readonly anyGraveyard?: true;
       /**
        * "As The Mimeoplasm enters, you may exile two creature cards from graveyards. If you do, it enters as a copy of one of those cards with a number of additional +1/+1 counters on it equal
        * to the power of the other card." (CR 614.12, 707.9b, 122.6, 707.2): what is copied is a card in ANY graveyard (`what` names the zone `graveyard` and the cards the filter matches, with

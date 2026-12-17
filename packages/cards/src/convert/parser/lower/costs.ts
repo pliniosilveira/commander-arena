@@ -422,6 +422,13 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
       }
       if (cost.named === true)
         return ok({ kind: 'discard', count: cost.amount.value, named: true });
+      // Key to the Side-Door (CR 201.2): one card, of an activated ability, named as a legendary permanent the payer controls.
+      if (
+        cost.sameNameAsControlledLegendary === true &&
+        (options.ordinary !== true || cost.amount.value !== 1)
+      ) {
+        return failure(cost);
+      }
       const narrowed = lowerFilter({
         kind: 'noun',
         det: 'a',
@@ -433,7 +440,14 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
         rule: cost.rule,
       });
       return narrowed.ok
-        ? ok({ kind: 'discard', count: cost.amount.value, filter: narrowed.value })
+        ? ok({
+            kind: 'discard',
+            count: cost.amount.value,
+            filter: narrowed.value,
+            ...(cost.sameNameAsControlledLegendary === true
+              ? { sameNameAsControlled: { supertypes: ['legendary'] } }
+              : {}),
+          })
         : narrowed;
     }
     case 'removeAllCounters':

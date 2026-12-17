@@ -1670,6 +1670,19 @@ const PUT_LIBRARY: Lowering<IrClause, Effects> = {
         ownersArrange: true,
       }));
     }
+    // Bow of Nylea (CR 401.4): "on the bottom of your library in any order": the owner (the controller: the cards are of their own graveyard) arranges the cards that reach the bottom.
+    if (to.anyOrder === true) {
+      if (position !== 'bottom') return failure(clause);
+      const blocked = missingFeatures(['ability:moveOwnersArrange']);
+      if (blocked.length > 0) return failure(clause, blocked);
+      return eachObject(clause, ctx, (objects) => ({
+        kind: 'moveToZone',
+        objects,
+        to: 'library',
+        position,
+        ownersArrange: true,
+      }));
+    }
     // "Put it into its owner's library third from the top" (stage P30, D-135, CR 401.7): "it" may be the card the permanent became.
     return eachObject(
       clause,

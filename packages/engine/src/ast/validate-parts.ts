@@ -1749,6 +1749,9 @@ export function declareTargets(
         }
         break;
       case 'anyTarget':
+        if (what.other !== undefined && what.other !== true) {
+          issue(out, `${p}.what.other`, 'other must be true when present');
+        }
         // Wrathful Raptors (CR 115.1): "any target that isn't a Dinosaur": a filter of permanents with no zone, controller or owner.
         if (what.excluding !== undefined) {
           checkFilter(what.excluding, `${p}.what.excluding`, out);
@@ -2227,6 +2230,30 @@ export function declareTargets(
           out,
           `${p}.totalManaValueAtMost`,
           'a total mana value limit goes with any number of targets or up to a number of them, and not with divide, countX, onePerOpponent, differentControllers, totalPowerAtMost or upToThatMany',
+        );
+      }
+    }
+    if (spec.shareCreatureType !== undefined) {
+      // Secret Tunnel (CR 115.1, 601.2c, 205.3m): "two target creatures you control that share a creature type": two or more objects, a fixed number or any number of them.
+      if (spec.shareCreatureType !== true) {
+        issue(out, `${p}.shareCreatureType`, 'shareCreatureType must be true when present');
+      }
+      if (what?.kind !== 'object') {
+        issue(out, `${p}.what`, 'targets that share a creature type are objects, not players');
+      }
+      if (
+        (spec.anyNumber !== true && (spec.min ?? 1) < 2) ||
+        spec.divide !== undefined ||
+        spec.countX !== undefined ||
+        spec.onePerOpponent !== undefined ||
+        spec.differentControllers !== undefined ||
+        spec.upToThatMany !== undefined ||
+        spec.equalToughness !== undefined
+      ) {
+        issue(
+          out,
+          `${p}.shareCreatureType`,
+          'a slot of targets that share a creature type takes two or more targets (or any number), and not divide, countX, onePerOpponent, differentControllers, upToThatMany or equalToughness',
         );
       }
     }
@@ -2788,6 +2815,15 @@ export function checkObjectSelector(
     // D-650: "each other creature that's attacking ..." of an Aura's attack trigger: besides the creature the trigger is about.
     if (each.except?.kind === 'triggerSubject') {
       checkSubjectRef(each.except, 'permanent', `${path}.except`, scope, out);
+    } else if (each.except?.kind === 'sacrificed') {
+      // Issue 77 (The Promise of Kahless, CR 701.21a, 400.7): "all other ... cards from your graveyard" after a sacrifice: the cards the sacrificed permanents became are left out.
+      if (each.except.byController !== undefined) {
+        issue(out, `${path}.except`, 'leaving out the sacrificed permanents names no controller');
+      }
+      if (each.filter.zone !== 'graveyard') {
+        issue(out, `${path}.except`, 'leaving out the sacrificed permanents is for a graveyard');
+      }
+      checkSacrificedEarlier(`${path}.except`, scope, out);
     } else if (each.except !== undefined) {
       checkRef(each.except, 'object', `${path}.except`, scope, out);
     }
@@ -6005,6 +6041,25 @@ export function checkCost(
       }
       if (!isCount(cost.count) || cost.count < 1) {
         issue(out, `${path}.count`, 'discard count must be a positive integer');
+      }
+      // Key to the Side-Door (CR 201.2): "with the same name as a legendary permanent you control": one card, a permanent of the payer's that the filter matches.
+      if (cost.sameNameAsControlled !== undefined) {
+        checkFilter(cost.sameNameAsControlled, `${path}.sameNameAsControlled`, out);
+        if (
+          cost.count !== 1 ||
+          cost.named !== undefined ||
+          cost.manaValueOfTarget !== undefined ||
+          filterSome(
+            cost.sameNameAsControlled,
+            (f) => f.zone !== undefined || f.controller !== undefined,
+          )
+        ) {
+          issue(
+            out,
+            `${path}.sameNameAsControlled`,
+            'the same name as a permanent you control: one card, no name or mana value of a target, and a filter with no zone or controller',
+          );
+        }
       }
       // D-207: "Discard a legendary card", "Discard another card named ~".
       if (cost.filter !== undefined) {
@@ -11516,6 +11571,26 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       );
       break;
     case 'delayedTrigger':
+      // Full Throttle (CR 603.7, 603.7b, 514.2): "At the beginning of each combat this turn, untap all creatures that attacked this turn": a group untap at every beginning of combat
+      // step left in the turn, with no target and nothing read from the spell that made it (CR 603.7c).
+      if (e.eachThisTurn !== undefined) {
+        if (
+          e.eachThisTurn !== true ||
+          e.at?.step !== 'beginCombat' ||
+          e.at.whose !== 'each' ||
+          e.effect?.kind !== 'untap' ||
+          kindOf(e.effect.objects) !== 'each'
+        ) {
+          issue(
+            out,
+            `${path}.eachThisTurn`,
+            'a delayed trigger of each combat this turn untaps a group at the beginning of each combat',
+          );
+          break;
+        }
+        checkEffect(e.effect, `${path}.effect`, { ...scope, targets: new Map() }, out);
+        break;
+      }
       // CR 603.7 (D-128): an effect that creates a delayed triggered ability.
       if (e.effect?.kind === 'unlessPays') checkCosts(e.effect.cost, `${path}.effect.cost`, out);
       // The delayed draw of another player ("its controller draws a card") is bound to one player as the ability is made (CR 603.7c).
@@ -11890,6 +11965,24 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // D-662 (CR 603.7, 510.3a): a delayed ability that triggers on combat damage to a player by a source the filter names, until end of turn; what it does is about the card an
       // earlier effect of the same sequence exiled, the only thing it can name (CR 603.7c).
       checkFilter(e.filter, `${path}.filter`, out);
+      if (e.to !== undefined) {
+        // Issue 77 (Right of Vengeance, CR 603.7c, 510.2): combat damage dealt to the controller, by a source of any player, which what the ability does may name (`triggerSubject`).
+        if (e.to !== 'you') issue(out, `${path}.to`, "to is 'you' when present");
+        if (e.filter?.zone !== undefined || e.filter?.controller !== undefined) {
+          issue(
+            out,
+            `${path}.filter`,
+            'the sources that damage the controller are read as they are on the battlefield, whoever controls them: no zone and no controller',
+          );
+        }
+        checkEffect(
+          e.effect,
+          `${path}.effect`,
+          { ...scope, targets: new Map(), triggerSubject: 'permanent' },
+          out,
+        );
+        break;
+      }
       if (e.filter?.controller !== 'you' || e.filter?.zone !== undefined) {
         issue(
           out,

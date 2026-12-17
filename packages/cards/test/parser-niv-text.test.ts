@@ -132,7 +132,7 @@ describe('Dragonologist: "an instant, sorcery, or Dragon card" among the cards l
   });
 
   test.each([
-    'a Dragon or Elf creature card',
+    'a Dragons or Elf creature card',
     'an instant, sorcery, or sorcery card',
     'an instant, sorcery or Dragon card',
     'an instant, sorcery, or Dragons card',

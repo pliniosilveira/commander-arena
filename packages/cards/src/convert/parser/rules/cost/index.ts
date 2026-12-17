@@ -939,6 +939,8 @@ export const COST_DISCARD_FILTERED = defineRule<IrCost>({
     'discard an artifact card',
     'Discard an Elf card',
     'Discard a Goblin card',
+    // Key to the Side-Door (CR 201.2): the card has the name of a legendary permanent the payer controls.
+    'Discard a legendary card with the same name as a legendary permanent you control',
   ],
   rejects: [
     'Discard a card',
@@ -956,6 +958,9 @@ export const COST_DISCARD_FILTERED = defineRule<IrCost>({
     'Discard a card named ~',
     'Discard this card',
     'Discard a legendary creature card',
+    'Discard a legendary card with the same name as a permanent you control',
+    'Discard a legendary card with the same name as a legendary permanent',
+    'Discard a card with the same name as a legendary permanent you control',
   ],
   parse: (ctx, pos) => {
     const named = pattern(/discard another card named ~(?![\p{L}\p{N}])/iu)(ctx, pos);
@@ -992,16 +997,22 @@ export const COST_DISCARD_FILTERED = defineRule<IrCost>({
       return { ok: true, value: cost, pos: tail.pos };
     }
     const word = (r.value[1] ?? '').toLowerCase();
-    const span = { start: pos, end: r.pos };
+    // Key to the Side-Door (CR 201.2): "with the same name as a legendary permanent you control".
+    const sameName = pattern(
+      / with the same name as a legendary permanent you control(?![\p{L}\p{N}])/iu,
+    )(ctx, r.pos);
+    const end = sameName.ok ? sameName.pos : r.pos;
+    const span = { start: pos, end };
     const supertype = ['legendary', 'basic', 'snow'].includes(word);
     const cost: IrCost = {
       kind: 'discard',
       amount: { kind: 'number', value: 1, span },
       filter: supertype ? { supertypes: [word], raw: word } : { types: [word], raw: word },
+      ...(sameName.ok ? { sameNameAsControlledLegendary: true as const } : {}),
       span,
       rule: 'cost.discard-filtered',
     };
-    return { ok: true, value: cost, pos: r.pos };
+    return { ok: true, value: cost, pos: end };
   },
 });
 

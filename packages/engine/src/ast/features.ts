@@ -198,6 +198,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'nextSpellUncounterable',
     // Saheeli, the Gifted: "The next spell you cast this turn has affinity for artifacts" (`nextSpellModifier.affinity`, CR 702.41a).
     'nextSpellAffinity',
+    // World War Hulk: "The next red or green creature spell you cast this turn can be cast without paying its mana cost" (`nextSpellModifier.free`, CR 118.9).
+    'nextSpellFree',
     // CR 605.1a, 608.2d: "{T}: A player of your choice adds {C}." (`ManaAbility.toChosenPlayer`).
     'manaToChosenPlayer',
     // Sunken Palace: "When you spend this mana to cast a spell or activate an ability, copy that spell or ability" (`spentRider.orAbility`, CR 707.10).
@@ -2366,6 +2368,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'totalManaValueAtMost',
     // V.A.T.S. (CR 115.1, 601.2c, 608.2b): "any number of target creatures with equal toughness" (`TargetSpec.equalToughness`).
     'equalToughness',
+    // Secret Tunnel (CR 115.1, 601.2c, 205.3m): "two target creatures you control that share a creature type" (`TargetSpec.shareCreatureType`).
+    'shareCreatureType',
     // CR 115.1, 608.2b: "up to three target cards from their graveyard" after "target player" (`TargetSpec.ownedByTarget`).
     'ownedByTarget',
     // CR 115.1, 109.4: "another target creature that player controls" (`TargetSpec.sameControllerAs`).
@@ -3599,6 +3603,8 @@ export const ABILITY_FEATURES = [
   'nextSpellUncounterable',
   /** CR 702.41a (Saheeli, the Gifted): `nextSpellModifier.affinity`: the next spell the controller casts this turn costs {1} less for each permanent of the kind they control. */
   'nextSpellAffinity',
+  /** CR 118.9 (World War Hulk): `nextSpellModifier.free`: the next spell of the kind the controller casts this turn may be cast without paying its mana cost. */
+  'nextSpellFree',
   /** "{T}: A player of your choice adds {C}." (Victory Chimes, CR 605.1a, 608.2d): `ManaAbility.toChosenPlayer`, the mana goes to a player the controller names as the ability is activated. */
   'manaToChosenPlayer',
   /** Sunken Palace (CR 707.10): `spentRider.orAbility`: the rider also triggers when the mana pays for an activated ability, and copies that ability. */
@@ -4530,6 +4536,8 @@ export const SELECTOR_KINDS = [
   'totalManaValueAtMost',
   /** "Any number of target creatures with equal toughness" (CR 115.1, 601.2c, 608.2b, V.A.T.S.): the engine's `TargetSpec.equalToughness`. */
   'equalToughness',
+  /** "Two target creatures you control that share a creature type" (CR 115.1, 601.2c, 205.3m, Secret Tunnel): the engine's `TargetSpec.shareCreatureType`. */
+  'shareCreatureType',
   /** "Target player shuffles up to three target cards from their graveyard into their library" (CR 115.1, 608.2b): the engine's `TargetSpec.ownedByTarget`. */
   'ownedByTarget',
   /** "Another target creature that player controls" (CR 115.1, 109.4, Breaking of the Fellowship): the engine's `TargetSpec.sameControllerAs`. */
@@ -5656,6 +5664,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   manaSpentRiderUncounterable: true,
   nextSpellUncounterable: true,
   nextSpellAffinity: true,
+  nextSpellFree: true,
   manaToChosenPlayer: true,
   mayPlayFromGraveyard: true,
   chooseAmongMoved: true,

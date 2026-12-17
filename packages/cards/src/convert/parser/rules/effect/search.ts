@@ -359,6 +359,8 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
     'search your library for up to X basic land cards, where X is the number of tapped creatures you control, put those cards onto the battlefield tapped, then shuffle',
     // Sporocyst (CR 107.3m): "up to X" with no definition, the X of the spell the permanent came from.
     'search your library for up to X basic land cards, put them onto the battlefield tapped, then shuffle',
+    // Hexhaven Invigorator (CR 120.3, 603.2): "up to that many", the damage of the trigger's event.
+    'search your library for up to that many land cards, put them onto the battlefield tapped, then shuffle',
     // Wild Endeavor (CR 706.3): a number of cards equal to the other result of two dice.
     'search your library for a number of basic land cards equal to the other result, put them onto the battlefield tapped, then shuffle',
     'search your library for a number of basic land cards equal to that result, put them onto the battlefield tapped, then shuffle',
@@ -463,7 +465,17 @@ export const EFFECT_SEARCH = defineRule<Clauses>({
           ctx,
           after,
         );
-        if (dieResult.ok) {
+        const thatMany = /^up to that many /iu.exec(ctx.text.slice(where.pos));
+        if (thatMany !== null) {
+          // Hexhaven Invigorator (CR 120.3, 603.2): "up to that many land cards": the amount of the event the trigger is about (the lowering reads "that many" of a trigger that has one).
+          amount = {
+            kind: 'thisWay',
+            what: 'sacrificed',
+            words: [],
+            thatMany: true,
+            span: { start: where.pos, end: where.pos + thatMany[0].length },
+          };
+        } else if (dieResult.ok) {
           amount = {
             kind:
               dieResult.value.value[1]?.toLowerCase() === 'the other'

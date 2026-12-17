@@ -53,6 +53,24 @@ const NEXT_SPELL_MODIFIER: Lowering<IrClause, Effects> = {
       };
     }
     const types = arg(clause, 'spells');
+    // World War Hulk (CR 118.9): "The next red or green creature spell you cast this turn can be cast without paying its mana cost": the spell is a noun, read as any filter of a spell.
+    if (arg(clause, 'free')?.kind === 'flag') {
+      if (types?.kind !== 'noun')
+        return { ok: false, needs: [], at: clause.span, rule: clause.rule };
+      const blocked = missingFeatures(['ability:nextSpellFree']);
+      if (blocked.length > 0)
+        return { ok: false, needs: blocked, at: clause.span, rule: clause.rule };
+      const lowered = lowerFilter(types);
+      if (!lowered.ok) return lowered;
+      const { zone, stackKind, ...spells } = lowered.value;
+      void zone;
+      void stackKind;
+      return {
+        ok: true,
+        value: [{ kind: 'nextSpellModifier', spells, free: true }],
+        rule: clause.rule,
+      };
+    }
     // Võx, Child of the Collective (CR 702.125a): "the next artifact creature spell and the next Spacecraft spell you cast this turn have undaunted": the spell is a noun, read as
     // any filter of a spell (no zone and no kind of object on the stack: the effect describes a spell being cast).
     if (types?.kind === 'noun') {

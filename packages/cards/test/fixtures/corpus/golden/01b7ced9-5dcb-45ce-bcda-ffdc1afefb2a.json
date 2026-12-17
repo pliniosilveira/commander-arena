@@ -1,16 +1,8 @@
 {
   "name": "Koloth, Tribble Hunter",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "All Tribbles get +1/+0 and are goaded.",
-      "reason": "unrecognised",
-      "closestRule": "none"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "7f2d62c3"
+  "ast": "a2e76121"
 }

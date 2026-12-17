@@ -108,10 +108,21 @@ function isXCreatures(n: IrNoun): boolean {
 }
 
 export const targetCreatures = refuseAt(
-  family<IrNoun>('noun', { only: ['noun.target-permanent', 'noun.target-creature-token'] }),
+  family<IrNoun>('noun', {
+    only: [
+      'noun.target-permanent',
+      'noun.target-creature-token',
+      // Secret Tunnel (CR 115.1, 205.3m): "two target creatures you control that share a creature type".
+      'noun.targets-share-creature-type',
+    ],
+  }),
   (n) =>
     isSubtypeList(n) ||
     isXCreatures(n) ||
+    (n.shareCreatureType === true &&
+      n.filter.anyOf === undefined &&
+      n.filter.types?.length === 1 &&
+      n.filter.types[0] === 'creature') ||
     ((!n.plural || n.minTargets !== undefined || n.upTo) &&
       n.upToThatMany !== true &&
       n.det === 'target' &&
@@ -124,7 +135,7 @@ export const targetCreatures = refuseAt(
 export const EFFECT_RESTRICT = defineRule<Clauses>({
   id: RULE,
   family: 'effect',
-  leading: ['target', 'up', 'one', 'x'],
+  leading: ['target', 'up', 'one', 'x', 'two', 'three'],
   cites: [
     'CR 509.1b (Declare Blockers Step)',
     'CR 508.1d (Declare Attackers Step)',
@@ -156,6 +167,8 @@ export const EFFECT_RESTRICT = defineRule<Clauses>({
     // Open into Wonder (CR 107.3a, 601.2b): as many targets as the X of the spell.
     "X target creatures can't be blocked this turn",
     'X target creatures attack this turn if able',
+    // Secret Tunnel (CR 115.1, 205.3m): two targets with a creature type in common.
+    "Two target creatures you control that share a creature type can't be blocked this turn",
   ],
   rejects: [
     "target creature can't be blocked",
