@@ -50,7 +50,7 @@ import { applyExerts, canExert, type ExertAttack } from './exert';
 import { applyPaymentPlan, payableSources, planFor } from './mana-engine';
 import { type ManualTap, payByTapping } from './pay-manual';
 import { grantPriority, type Outcome } from './priority';
-import { hasRestriction } from './restrictions';
+import { blockLimitOf, hasRestriction } from './restrictions';
 import { fail, ok, type Result } from './result';
 import { setPending } from './set-pending';
 import { sourceInfo } from './source-info';
@@ -255,6 +255,10 @@ function blockCandidatesWithRules(state: GameState, defender: SeatId) {
     ...(hasRestriction(state, getObject(state, c.blocker), 'mustBlock')
       ? { mustBlock: true as const }
       : {}),
+    // CR 509.1a: a creature that can block more than one attacker says how many (absent for the usual one).
+    ...(blockLimitOf(state, getObject(state, c.blocker)) > 1
+      ? { maxBlocks: Math.min(blockLimitOf(state, getObject(state, c.blocker)), c.canBlock.length) }
+      : {}),
   }));
 }
 
@@ -315,15 +319,39 @@ function blockDecision(
   };
 }
 
+/**
+ * CR 510.1c, 510.1d: asks the first player with a division to make: the active player for their attackers, then each defender whose creature blocks several attackers
+ * (in turn order from the active player). `decided` are the divisions the players before them made.
+ */
+function askDamage(
+  state: GameState,
+  step: DamageStep,
+  choices: readonly DamageChoice[],
+  decided: readonly DamageAssignment[],
+): Outcome {
+  const active = state.turn.activeSeat;
+  const chooserOf = (c: DamageChoice) => c.chooser ?? active;
+  const seats = [...new Set(choices.map(chooserOf))].sort(
+    (a, b) =>
+      ((a - active + state.seats.length) % state.seats.length) -
+      ((b - active + state.seats.length) % state.seats.length),
+  );
+  const seat = seats[0] ?? active;
+  return {
+    state: setPending(state, {
+      kind: 'assignDamage',
+      seat,
+      step,
+      choices: choices.filter((c) => chooserOf(c) === seat),
+      ...(decided.length > 0 ? { decided } : {}),
+    }),
+    events: [],
+  };
+}
+
 function runDamageStep(state: GameState, step: DamageStep): Outcome {
   const plan = buildDamagePlan(state, step);
-  const active = state.turn.activeSeat;
-  if (plan.choices.length > 0) {
-    return {
-      state: setPending(state, { kind: 'assignDamage', seat: active, step, choices: plan.choices }),
-      events: [],
-    };
-  }
+  if (plan.choices.length > 0) return askDamage(state, step, plan.choices, []);
   return dealBatch(state, step, plan.auto, []);
 }
 
@@ -654,7 +682,7 @@ export function answerBlockers(
   const error = validateBlocks(state, seat, blocks);
   if (error) return fail(error);
   // CR 509.1d (D-149): the total cost to block is determined once the blockers are chosen, and paid before they are declared.
-  const symbols = blockTaxSymbols(state, blocks.length);
+  const symbols = blockTaxSymbols(state, new Set(blocks.map((b) => b.blocker)).size);
   const source = symbols.length === 0 ? null : blockTax(state).source;
   if (source !== null) {
     return ok(
@@ -692,7 +720,7 @@ export function answerBlockPayment(
     const asked = beginCombatStep(cleared, 'declareBlockers');
     return asked === null ? fail('Nothing can block') : ok(asked.state, asked.events);
   }
-  const symbols = blockTaxSymbols(state, blocks.length);
+  const symbols = blockTaxSymbols(state, new Set(blocks.map((b) => b.blocker)).size);
   let paid: { state: GameState; events: GameEvent[] };
   if (action.kind === 'payManual') {
     const r = payByTapping(cleared, seat, symbols, { ability: true }, action.taps);
@@ -710,11 +738,21 @@ export function answerDamage(
   state: GameState,
   step: DamageStep,
   assignments: readonly DamageAssignment[],
+  asked: Extract<PendingDecision, { kind: 'assignDamage' }>,
 ): Result {
   const plan = buildDamagePlan(state, step);
-  const error = validateAssignments(plan.choices, assignments);
+  const decided = asked.decided ?? [];
+  const done = new Set([...decided.map((a) => a.source), ...asked.choices.map((c) => c.source)]);
+  const error = validateAssignments(asked.choices, assignments);
   if (error) return fail(error);
-  const dealt = dealBatch({ ...state, pending: null }, step, [...plan.auto, ...assignments], []);
+  const answered = [...decided, ...assignments];
+  // Others still to choose (a defender whose creature blocks several attackers, CR 510.1d): they are asked next.
+  const waiting = plan.choices.filter((c) => !done.has(c.source));
+  if (waiting.length > 0) {
+    const next = askDamage({ ...state, pending: null }, step, waiting, answered);
+    return ok(next.state, next.events);
+  }
+  const dealt = dealBatch({ ...state, pending: null }, step, [...plan.auto, ...answered], []);
   return ok(dealt.state, dealt.events);
 }
 

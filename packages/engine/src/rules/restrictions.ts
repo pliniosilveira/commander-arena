@@ -39,6 +39,18 @@ function restrictedUnless(state: GameState, obj: GameObject, restriction: Restri
 }
 
 /**
+ * CR 509.1a: how many attackers a creature can block: one, and one more for each source of "can block an additional creature each combat" that reaches it, or any
+ * number ("can block any number of creatures", `Number.POSITIVE_INFINITY`).
+ */
+export function blockLimitOf(state: GameState, obj: GameObject): number {
+  if (hasRestriction(state, obj, 'canBlockAnyNumberOfCreatures')) return Number.POSITIVE_INFINITY;
+  const extra = derive(state, obj).restrictions.filter(
+    (r) => r === 'canBlockAdditionalCreature',
+  ).length;
+  return 1 + extra;
+}
+
+/**
  * CR 609.4, 611.2c (Wakestone Gargoyle): "Creatures you control with defender can attack this turn as though they didn't have defender": a group rule change has no fixed set of
  * objects, so the creature is matched when the rule asks, for the controller of the effect as "you". Only a battlefield permanent is matched.
  */

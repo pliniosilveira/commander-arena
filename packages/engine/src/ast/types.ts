@@ -10813,6 +10813,9 @@ export type Trigger =
  *   declaration: Tromokratis; the defending player is the one it attacks; a creature that can't block it, or a tapped one, makes it unblockable);
  * - `cantBeBlockedByMoreThanOne`: no more than one creature can block it (D-133, CR 509.1b: "can't be blocked by more than
  *   one creature"; with menace nothing can block it, CR 702.111b);
+ * - `canBlockAdditionalCreature`: it can block an additional creature each combat (CR 509.1a, "Each creature you control can block an additional creature each combat", Brave the Sands). Each
+ *   source adds one: a creature the restriction reaches from two sources can block three attackers. "Can block two additional creatures" is two of them;
+ * - `canBlockAnyNumberOfCreatures`: it can block any number of creatures (CR 509.1a, "can block any number of creatures");
  * - `attacksEachCombat`: it attacks each combat if able (CR 508.1d, a requirement);
  * - `mustBeBlocked`: it must be blocked if able (CR 509.1c, a requirement on the defending player, D-206);
  * - `mustBeBlockedByExactlyOne`: it must be blocked by exactly one creature if able (CR 509.1c, Nacatl War-Pride: a requirement on the defending player, obeyed when exactly one creature
@@ -10845,6 +10848,8 @@ export type Restriction =
   | 'assignsDamageByToughness'
   | 'mayAssignDamageAsUnblocked'
   | 'cantBeBlockedByMoreThanOne'
+  | 'canBlockAdditionalCreature'
+  | 'canBlockAnyNumberOfCreatures'
   | 'mustBeBlocked'
   | 'mustBeBlockedByExactlyOne'
   | 'mustBeBlockedByAll'

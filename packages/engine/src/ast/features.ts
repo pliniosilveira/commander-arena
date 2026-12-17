@@ -3354,6 +3354,10 @@ export const RESTRICTIONS: readonly Restriction[] = [
   // CR 510.1b, 510.1c: "For each creature you control with no abilities, you may have that creature assign its combat damage as though it weren't blocked."
   'mayAssignDamageAsUnblocked',
   'cantBeBlockedByMoreThanOne',
+  // CR 509.1a (Brave the Sands): "Each creature you control can block an additional creature each combat."
+  'canBlockAdditionalCreature',
+  // CR 509.1a: "can block any number of creatures."
+  'canBlockAnyNumberOfCreatures',
   'attacksEachCombat',
   // CR 508.1d, 119.1 (Galactus, Devourer of Worlds): "attacks an opponent with the most life among your opponents each combat if able".
   'attacksOpponentWithMostLife',
