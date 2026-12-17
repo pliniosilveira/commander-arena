@@ -791,6 +791,20 @@ const ATTACKS_THIS_TURN_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
 );
 
 /** "Until end of turn, whenever a nontoken creature you control dies, " (Infested Thrinax): the permanent that dies is the subject (`triggerSubject`) of what the sentence does. */
+/** "Until end of turn, whenever a creature deals combat damage to you, " (Right of Vengeance, issue 77): the creature that damaged the controller is the subject of what the sentence does. */
+const COMBAT_DAMAGE_TO_YOU_TURN_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
+  sequence(
+    literal('until end of turn, whenever '),
+    triggerSubject('sentence.delayed-combat-damage-to-you'),
+    literal(' deals combat damage to you, '),
+  ),
+  ([, subject]) => ({
+    step: 'combatDamageToYouTurn' as const,
+    whose: 'you' as const,
+    spell: subject,
+  }),
+);
+
 const DIES_UNTIL_END_OF_TURN_LEAD: Parser<NonNullable<IrSentence['delayed']>> = map(
   sequence(
     literal('until end of turn, whenever '),
@@ -980,6 +994,8 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
     // Infested Thrinax (CR 603.7, 603.10a, 700.4): "Until end of turn, whenever a nontoken creature you control dies, ": the creatures that die, for the rest of the turn; the creature that died
     // is the subject (`triggerSubject`) of what the sentence does.
     DIES_UNTIL_END_OF_TURN_LEAD,
+    // Right of Vengeance (issue 77, CR 603.7, 510.2): "Until end of turn, whenever a creature deals combat damage to you, ".
+    COMBAT_DAMAGE_TO_YOU_TURN_LEAD,
     // Theoretical Duplication (CR 603.7, 603.6a): "Whenever a nontoken creature an opponent controls enters this turn, ": the permanents that enter, for the rest of the turn; the permanent
     // that entered is the subject of what the sentence does.
     ENTERS_THIS_TURN_LEAD,

@@ -298,7 +298,13 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
       }
     }
     // CR 701.21a, 608.2c (Danse Macabre): "the creature you sacrificed this way" names what the last clause that sacrificed sacrificed, until another clause destroys, exiles or moves something.
-    if (lowered.value.some((e) => e.kind === 'sacrifice')) ctx.sacrificedEarlier = true;
+    // Issue 77 (The Promise of Kahless): "You may sacrifice a Klingon or Warrior. If you do, ...": an offered sacrifice counts as well.
+    if (
+      lowered.value.some(
+        (e) => e.kind === 'sacrifice' || (e.kind === 'may' && e.effect.kind === 'sacrifice'),
+      )
+    )
+      ctx.sacrificedEarlier = true;
     else if (
       lowered.value.some(
         (e) => e.kind === 'destroy' || e.kind === 'exile' || e.kind === 'moveToZone',
@@ -5311,6 +5317,51 @@ function lowerCreatureBlocks(
   return { last: i };
 }
 
+/**
+ * "Until end of turn, whenever a creature deals combat damage to you, destroy that creature and create a 2/1 red Klingon Warrior creature token with haste." (Right of Vengeance, issue 77,
+ * CR 603.7, 603.7c, 510.2, 514.2): the sentence is what a delayed triggered ability does, for the turn, which the engine's `delayedCombatDamageTurn` of `to` `you` creates; the creature
+ * that dealt the damage, whoever controls it, is `triggerSubject`. The sentence names no target of its own, and a test, a "you may" or a "where X" in it is not read inside it.
+ */
+function lowerCombatDamageToYouTurn(
+  sentence: IrSentence,
+  i: number,
+  steps: Step[],
+  ctx: LowerContext,
+): StepResult {
+  const stop = (failed: LowerFailure): StepResult => ({ stopped: failed });
+  const blocked = missingFeatures(['effect:delayedCombatDamageTurn']);
+  if (blocked.length > 0) return stop({ ...refuse(sentence), needs: blocked });
+  const subject = sentence.delayed?.spell;
+  if (
+    subject === undefined ||
+    sentence.condition !== undefined ||
+    sentence.where !== undefined ||
+    sentence.reflexive === true ||
+    sentence.instead === true ||
+    sentence.clauses.some((c) => c.optional || c.condition !== undefined)
+  ) {
+    return stop(refuse(sentence));
+  }
+  const filter = lowerFilter(subject);
+  if (!filter.ok) return stop(filter);
+  const { zone: _zone, controller, ...battlefield } = filter.value;
+  // "A creature you control deals combat damage to you" is not English: a controller narrowed here is another wording.
+  if (controller !== undefined) return stop(refuse(sentence));
+  const before = ctx.targets.length;
+  const inner = lowerClauses(sentence.clauses, ctx);
+  if (!inner.ok) return stop(inner);
+  // What the ability does reads nothing the spell chose (CR 603.7c): no target of its own.
+  if (ctx.targets.length !== before) return stop(refuse(sentence));
+  const effect: Effect = {
+    kind: 'delayedCombatDamageTurn',
+    filter: battlefield,
+    to: 'you',
+    effect: oneEffect(inner.value),
+  };
+  steps.push({ effects: [effect], replaceable: false });
+  return { last: i };
+}
+
 /** What "Whenever a creature attacks this turn, ..." needs of the engine (Indulge). */
 export const CREATURE_ATTACKS_NEEDS: readonly FeatureRef[] = ['effect:delayedAttacksTurn'];
 
@@ -5932,6 +5983,8 @@ function lowerStep(
     if (step === 'fightersDie') return lowerFightersDie(sentence, i, steps, ctx);
     if (step === 'permanentEnters') return lowerPermanentEnters(sentence, i, steps, ctx);
     if (step === 'creatureBlocks') return lowerCreatureBlocks(sentence, i, steps, ctx);
+    if (step === 'combatDamageToYouTurn')
+      return lowerCombatDamageToYouTurn(sentence, i, steps, ctx);
     if (step === 'creatureAttacks') return lowerCreatureAttacks(sentence, i, steps, ctx);
     if (step === 'combatDamageThoseAttackers') {
       return lowerCombatDamageThoseAttackers(sentence, i, steps, ctx);

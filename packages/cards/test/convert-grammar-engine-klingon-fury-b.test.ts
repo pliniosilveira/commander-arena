@@ -195,3 +195,150 @@ describe('Koloth, Tribble Hunter: "All Tribbles get +1/+0 and are goaded." (CR 7
     g.expect.invariants();
   });
 });
+
+describe('The Promise of Kahless: "You may sacrifice a Klingon or Warrior. If you do, return all other Klingon and Warrior creature cards from your graveyard to the battlefield." (CR 701.21a, 400.7)', () => {
+  const PROMISE = real('The Promise of Kahless');
+  const DEAD_KLINGON = creature('SYNTHETIC Fallen Klingon', 'Klingon');
+  const DEAD_WARRIOR = creature('SYNTHETIC Fallen Warrior', 'Human Warrior');
+  const DEAD_OTHER = creature('SYNTHETIC Fallen Ensign', 'Human');
+  const board = () =>
+    scenario({ seats: 3 })
+      .define(PROMISE)
+      .define(KLINGON)
+      .define(DEAD_KLINGON)
+      .define(DEAD_WARRIOR)
+      .define(DEAD_OTHER)
+      .seat(0)
+      .battlefield(KLINGON.name)
+      .graveyard(DEAD_KLINGON.name, DEAD_WARRIOR.name, DEAD_OTHER.name)
+      .hand(PROMISE.name)
+      .pool('BBBBB')
+      .library(...FILLER)
+      .seat(1)
+      .graveyard(DEAD_WARRIOR.name)
+      .library(...FILLER)
+      .seat(2)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('sacrificing returns the other Klingon and Warrior creature cards of its controller, not the one sacrificed', () => {
+    const g = board();
+    g.act(0).cast(PROMISE.name, { pay: true });
+    g.passAll();
+    g.expect.pending('confirmOptional', 0);
+    g.act(0).accept();
+    if (g.state.pending?.kind === 'choosePermanent') g.act(0).choosePermanents(KLINGON.name);
+    g.expect.zone(KLINGON.name, 'graveyard', { seat: 0 });
+    g.expect.zone(DEAD_KLINGON.name, 'battlefield', { seat: 0 });
+    expect(g.find({ name: DEAD_WARRIOR.name, zone: 'battlefield', seat: 0 })).toHaveLength(1);
+    g.expect.zone(DEAD_OTHER.name, 'graveyard', { seat: 0 });
+    // Another player's graveyard is not "your graveyard".
+    expect(g.find({ name: DEAD_WARRIOR.name, zone: 'graveyard', seat: 1 })).toHaveLength(1);
+    g.expect.invariants();
+  });
+
+  test('declining returns nothing', () => {
+    const g = board();
+    g.act(0).cast(PROMISE.name, { pay: true });
+    g.passAll();
+    g.act(0).decline();
+    g.expect.zone(KLINGON.name, 'battlefield', { seat: 0 });
+    g.expect.zone(DEAD_KLINGON.name, 'graveyard', { seat: 0 });
+    expect(g.find({ name: DEAD_WARRIOR.name, zone: 'graveyard', seat: 0 })).toHaveLength(1);
+    g.expect.invariants();
+  });
+});
+
+describe('Right of Vengeance: "Until end of turn, whenever a creature deals combat damage to you, destroy that creature and create a 2/1 red Klingon Warrior creature token with haste." (CR 603.7, 510.2)', () => {
+  const RIGHT = real('Right of Vengeance');
+  const RAIDER = creature('SYNTHETIC Raider', 'Human');
+  // Three seats: seat 1 attacks seat 0 (who cast it) and seat 2; only the damage to seat 0 triggers.
+  const board = () =>
+    scenario({ seats: 3 })
+      .define(RIGHT)
+      .define(RAIDER)
+      .seat(0)
+      .hand(RIGHT.name)
+      .battlefield('Plains', 'Plains', 'Plains', 'Plains')
+      .library(...FILLER)
+      .seat(1)
+      .battlefield(RAIDER.name, { label: 'at you' })
+      .battlefield(RAIDER.name, { label: 'at them' })
+      .library(...FILLER)
+      .seat(2)
+      .library(...FILLER)
+      .at('precombatMain', { active: 1 })
+      .build();
+
+  test('the creature that damaged its caster is destroyed and the caster gets a hasty Klingon Warrior; damage to another player does nothing', () => {
+    const g = board();
+    g.advanceTo('declareAttackers');
+    g.act(1).declareAttackers([
+      { attacker: 'at you', target: { player: 0 } },
+      { attacker: 'at them', target: { player: 2 } },
+    ]);
+    // Seats 1 and 2 pass priority in turn order; seat 0 casts it.
+    g.act(1).pass();
+    g.act(2).pass();
+    g.act(0).cast(RIGHT.name, { pay: true });
+    g.passAll();
+    g.advanceTo('combatDamage');
+    g.passAll();
+    expect(g.find({ name: RAIDER.name, zone: 'graveyard', seat: 1 })).toHaveLength(1);
+    expect(g.find({ name: RAIDER.name, zone: 'battlefield', seat: 1 })).toHaveLength(1);
+    const tokens = g.find({ name: 'Klingon Warrior', zone: 'battlefield', seat: 0 });
+    expect(tokens).toHaveLength(1);
+    g.expect.derived({ name: 'Klingon Warrior', seat: 0 }, { keywords: ['haste'] });
+    g.expect.pt({ name: 'Klingon Warrior', seat: 0 }, 2, 1);
+    g.expect.invariants();
+  });
+
+  test('it ends with the turn', () => {
+    const g = board();
+    g.act(1).pass();
+    g.act(2).pass();
+    g.act(0).cast(RIGHT.name, { pay: true });
+    g.passAll();
+    g.advanceTo('upkeep', { turn: 'next' });
+    expect(g.state.delayedTriggers).toHaveLength(0);
+  });
+});
+
+describe('The Sword of Kahless: equipped creature has "Whenever this creature attacks, look at the top five cards of your library. You may put a Klingon or Warrior creature card from among them onto the battlefield." (CR 205.3m, 301.5a)', () => {
+  const SWORD = real('The Sword of Kahless');
+  // Three seats: the granted trigger works whichever opponent the equipped creature attacks.
+  const board = () =>
+    scenario({ seats: 3 })
+      .define(SWORD)
+      .define(KLINGON)
+      .define(WARRIOR)
+      .define(OTHER)
+      .seat(0)
+      .battlefield('Grizzly Bears', { label: 'bearer' })
+      .battlefield(SWORD.name, { attachedTo: 'bearer' })
+      .library(OTHER.name, 'Grizzly Bears', KLINGON.name, WARRIOR.name, 'Mountain', 'Mountain')
+      .seat(1)
+      .library(...FILLER)
+      .seat(2)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  test('the equipped creature is 4/4 and, as it attacks, offers only the Klingon and the Warrior among the top five', () => {
+    const g = board();
+    g.expect.pt('bearer', 4, 4);
+    g.advanceTo('declareAttackers');
+    g.act(0).attack('bearer', { player: 2 });
+    g.passAll();
+    const offered = g.state.pending;
+    if (offered?.kind !== 'chooseCards')
+      throw new Error(`expected chooseCards, got ${offered?.kind}`);
+    expect([...offered.legal].sort()).toEqual([g.id(KLINGON.name), g.id(WARRIOR.name)].sort());
+    g.act(0).chooseCards(g.id(WARRIOR.name));
+    g.expect.zone(WARRIOR.name, 'battlefield', { seat: 0 });
+    g.expect.zone(KLINGON.name, 'library', { seat: 0 });
+    g.expect.zone(OTHER.name, 'library', { seat: 0 });
+    g.expect.invariants();
+  });
+});

@@ -1250,6 +1250,9 @@ export const NOUN_ALL_GRAVEYARD_CARDS = defineRule<IrNoun>({
     // Revivify (CR 404.1, 700.4): "in your graveyard", and the cards that went there from the battlefield this turn.
     'all creature cards in your graveyard',
     'all creature cards in your graveyard that were put there from the battlefield this turn',
+    // Issue 77 (The Promise of Kahless): two creature types, and "other" after a sacrifice.
+    'all Klingon and Warrior creature cards from your graveyard',
+    'all other Klingon and Warrior creature cards from your graveyard',
   ],
   rejects: [
     'all lands',
@@ -1274,6 +1277,20 @@ export const NOUN_ALL_GRAVEYARD_CARDS = defineRule<IrNoun>({
       (filter) => bare('each', filter, { plural: true }),
     )(ctx, pos);
     if (own.ok) return own;
+    // Issue 77 (The Promise of Kahless, CR 701.21a): "all other Klingon and Warrior creature cards from your graveyard" after a sacrifice: the lowering reads "other" as the card
+    // the sacrificed permanent became, and refuses it anywhere else.
+    const others = node<IrFilter, IrNoun>(
+      ID.allGraveyard,
+      map(
+        sequence(
+          literal('all other '),
+          graveyardPhrase(true, 'from', undefined, false, false, true),
+        ),
+        ([, filter]) => filter,
+      ),
+      (filter) => bare('each', filter, { plural: true, other: true }),
+    )(ctx, pos);
+    if (others.ok) return others;
     // Revivify (CR 404.1): "all creature cards in your graveyard that were put there from the battlefield this turn": the same cards, said with "in".
     const inOwn = node<IrFilter, IrNoun>(
       ID.allGraveyard,

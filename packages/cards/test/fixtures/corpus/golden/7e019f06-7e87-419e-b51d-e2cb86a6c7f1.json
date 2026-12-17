@@ -1,17 +1,8 @@
 {
   "name": "Right of Vengeance",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "Until end of turn, whenever a creature deals combat damage to you, destroy that creature and create a 2/1 red Klingon Warrior creature token with haste.",
-      "reason": "unrecognised",
-      "slot": "effect",
-      "closestRule": "effect.you-and-permanents-gain-protection-from-that-player"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "1422aa8f"
+  "ast": "e1000e3e"
 }

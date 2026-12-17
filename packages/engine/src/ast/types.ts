@@ -6081,6 +6081,12 @@ export type Effect =
       readonly kind: 'delayedCombatDamageTurn';
       readonly filter: ObjectFilter;
       readonly effect: Effect;
+      /**
+       * `you` (Right of Vengeance, issue 77, CR 603.7, 603.7c, 510.2, 514.2): "Until end of turn, whenever a creature deals combat damage to you, destroy that creature and create ...": the
+       * ability triggers on combat damage dealt to its controller by a source `filter` names, whoever controls it, and the source is its `triggerSubject`. Left out: damage to any player by
+       * a creature the controller controls, as above.
+       */
+      readonly to?: 'you';
     }
   /**
    * "Whenever one or more creatures you control deal combat damage to one or more players this turn, you become the monarch." (CR 603.7, 603.2c, 510.2, 514.2, Forth Eorlingas!): a

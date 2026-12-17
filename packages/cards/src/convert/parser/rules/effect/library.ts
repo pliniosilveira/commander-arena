@@ -20,11 +20,13 @@ import {
 } from '../../combinators';
 import type { IrAmount, IrArg, IrFilter, IrNoun } from '../../ir/types';
 import { countAmount } from '../amount/count';
+import { readCreatureType } from '../noun/creature-types';
 import {
   CARD_TYPES,
   CHOSEN_SUFFIX,
   comparisonSuffix,
   PERMANENT_CARD_TYPES,
+  SUBTYPE_WORD,
   typeChoice,
   typeWords,
   withComparison,
@@ -482,6 +484,29 @@ const HISTORIC_TAKEN_CARD: Parser<IrNoun> = (ctx, pos) => {
   return takenNoun(ctx, pos, r.pos, { historic: true });
 };
 
+/**
+ * "a Klingon or Warrior creature card" (issue 77, The Sword of Kahless; CR 205.3m): a creature card that has any one of two or more creature types, the list sharing the word
+ * "creature" as `noun.graveyard` reads it ("Angel or Human creature card").
+ */
+const SUBTYPE_CHOICE_TAKEN_CARD: Parser<IrNoun> = (ctx, pos) => {
+  const r = sequence(
+    pattern(/an? /i),
+    satisfy(typeChoice(SUBTYPE_WORD, true), (list) =>
+      list.every((w) => {
+        const found = readCreatureType(w);
+        return found !== undefined && found.plural !== true;
+      }),
+    ),
+    pattern(/ creature card(?![\p{L}\p{N}])/iu),
+  )(ctx, pos);
+  if (!r.ok) return r;
+  const [, list] = r.value;
+  return takenNoun(ctx, pos, r.pos, {
+    types: ['creature'],
+    anyOf: list.map((w): IrFilter => ({ subtypes: [w], raw: w })),
+  });
+};
+
 export const TAKEN_CARD: Parser<IrNoun> = choice(
   COLORLESS_TAKEN_CARD,
   HISTORIC_TAKEN_CARD,
@@ -490,6 +515,7 @@ export const TAKEN_CARD: Parser<IrNoun> = choice(
   NONLAND_PERMANENT_TAKEN_CARD,
   PLAIN_TAKEN_CARD,
   MIXED_TAKEN_CARD,
+  SUBTYPE_CHOICE_TAKEN_CARD,
 );
 
 /** "a creature card of the chosen type": the card of a kind, then the creature type the permanent chose as it entered (CR 607.2d) or the effect chose as it resolves. */
@@ -690,10 +716,13 @@ export const EFFECT_LOOK_TAKE = defineRule<Clauses>({
     // Ancient Stirrings (CR 105.2c): a colorless card, and "Then put the rest".
     'look at the top five cards of your library. You may reveal a colorless card from among them and put it into your hand. Then put the rest on the bottom of your library in any order', // Seismic Sense: X is the number of lands you control.
     'look at the top X cards of your library, where X is the number of lands you control. You may reveal a creature or land card from among them and put it into your hand. Put the rest on the bottom of your library in a random order',
+    // A creature card of either creature type (issue 77, CR 205.3m).
+    'look at the top six cards of your library. You may reveal a Dragon or Elf creature card from among them and put it into your hand. Put the rest on the bottom of your library in a random order',
   ],
   rejects: [
     'look at the top five cards of your library. You may reveal a historic creature card from among them and put it into your hand. Put the rest on the bottom of your library in a random order',
     'look at the top six cards of your library. You may reveal a legendary legendary creature card from among them and put it into your hand. Put the rest on the bottom of your library in a random order',
+    'look at the top six cards of your library. You may reveal a Dragons or Elf creature card from among them and put it into your hand. Put the rest on the bottom of your library in a random order',
     'look at the top six cards of your library. You may reveal a non-Humans creature card from among them and put it into your hand. Put the rest on the bottom of your library in a random order',
     'look at the top five cards of your library. You may reveal a colorless creature card from among them and put it into your hand. Then put the rest on the bottom of your library in any order',
     'look at the top five cards of your library. You may reveal a colorless card from among them and put it into your hand. Then shuffle the rest into your library',
@@ -713,7 +742,6 @@ export const EFFECT_LOOK_TAKE = defineRule<Clauses>({
     'look at the top six cards of your library. You may reveal an instant, or Dragon card from among them and put it into your hand. Put the rest on the bottom of your library in a random order',
     'look at the top six cards of your library. You may reveal an instant, sorcery, or dragon card from among them and put it into your hand. Put the rest on the bottom of your library in a random order',
     'look at the top six cards of your library. You may reveal an instant, sorcery, or Dragons card from among them and put it into your hand. Put the rest on the bottom of your library in a random order',
-    'look at the top six cards of your library. You may reveal a Dragon or Elf creature card from among them and put it into your hand. Put the rest on the bottom of your library in a random order',
     'look at the top six cards of your library. You may reveal an instant, sorcery, or sorcery card from among them and put it into your hand. Put the rest on the bottom of your library in a random order',
   ],
   parse: lookTakeParse('effect.look-take', COUNTED_OR_WHERE_X),
@@ -735,6 +763,7 @@ export const EFFECT_LOOK_PUT_ONTO = defineRule<Clauses>({
     'look at the top six cards of your library. You may put a creature card from among them onto the battlefield. Put the rest on the bottom of your library in a random order',
     // CR 205.3d: a creature card that does not have the subtype.
     'look at the top five cards of your library. You may put a non-Human creature card from among them onto the battlefield. Put the rest on the bottom of your library in a random order',
+    'look at the top five cards of your library. You may put a Klingon or Warrior creature card from among them onto the battlefield. Put the rest on the bottom of your library in a random order',
     // CR 110.2a, 614.1c (Elvish Rejuvenator): the card put onto the battlefield enters tapped.
     'look at the top five cards of your library. You may put a land card from among them onto the battlefield tapped. Put the rest on the bottom of your library in a random order',
     // Mayael the Anima (CR 401.4, 208.1): the order the player chooses, and a creature card of some power.
