@@ -1462,6 +1462,10 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     ...(to === 'battlefield' && old.stack?.blitzGrant === true
       ? { blitzGranted: true as const }
       : {}),
+    // CR 702.35a, 613.1f: the permanent whose spell was cast for a madness cost a permanent gave its card remembers that the cost is not on its face.
+    ...(to === 'battlefield' && old.stack?.madnessGrant === true
+      ? { madnessGranted: true as const }
+      : {}),
     // CR 702.84a (D-124): a permanent returned by unearth remembers it.
     ...(to === 'battlefield' && request.alt !== undefined ? { alt: request.alt } : {}),
     // CR 702.84a, 613.1f: the Unearth was one a static ability gave the card in the graveyard, which its face does not have.

@@ -312,6 +312,11 @@ export interface GameObject {
    */
   readonly blitzGranted?: true;
   /**
+   * Present on a permanent that entered from a spell cast for a madness cost a permanent gave its card (`StackData.madnessGrant`, CR 702.35a, 613.1f): its `alt` of `madness` has no
+   * madness cost on its face to show for it. Absent otherwise.
+   */
+  readonly madnessGranted?: true;
+  /**
    * Present on a permanent returned by an Unearth that a static ability gave its card in the graveyard (`grantUnearthToGraveyardCards`): its `alt` of `unearth` has no unearth keyword
    * on its face to show for it. Absent otherwise.
    */
