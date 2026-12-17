@@ -1060,9 +1060,11 @@ const PUT_THOSE_TAPPED_SHUFFLE = /^put those cards onto the battlefield tapped, 
  * "~ deals 3 damage to target creature or planeswalker. If a permanent dealt damage this way would die this turn, exile it instead." (Chandra, Awakened Inferno, CR 614.1a): the damage
  * and the replacement of what it kills are one instruction, kept together for `effect.damage-exile-if-dies`.
  */
-const DEALS_DAMAGE_TO_TARGET = /^~ deals [^.]* damage to (?:(?:any )?target|each)\b[^.]*\.$/i;
+const DEALS_DAMAGE_TO_TARGET = /^~ deals [^.]*?damage[^.]* to (?:(?:any )?target|each)\b[^.]*\.$/i;
+/** "Target creature gets -5/-5 until end of turn. If that creature would die this turn, exile it instead." (Ob Nixilis's Cruelty): the change and the replacement, one instruction (`effect.pump-exile-if-dies`). */
+const TARGET_GETS_UNTIL_EOT = /^target creature gets [^.]* until end of turn\.$/i;
 const EXILE_IF_WOULD_DIE_THIS_TURN =
-  /^if (?:a (?:permanent|creature) dealt damage this way|that (?:creature|permanent)) would die this turn, exile it instead\.$/i;
+  /^if (?:a (?:permanent|creature) dealt damage this way|that (?:creature or planeswalker|creature|permanent)) would die this turn, exile it instead\.$/i;
 /**
  * "~ fights up to one target creature an opponent controls. If that creature would die this turn, exile it instead." (Mawloc, CR 701.14, 614.1a): the fight and the replacement of the creature
  * fought are one instruction, kept together for `effect.fight-exile-if-dies`.
@@ -3158,6 +3160,14 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
     } else if (
       a !== undefined &&
       b !== undefined &&
+      said(a, TARGET_GETS_UNTIL_EOT) &&
+      said(b, EXILE_IF_THAT_WOULD_DIE_THIS_TURN)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+    } else if (
+      a !== undefined &&
+      b !== undefined &&
       said(a, CHOOSE_LEFT_OR_RIGHT) &&
       said(b, ATTACK_ONLY_NEAREST)
     ) {
@@ -3757,7 +3767,7 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
     (/ would /.test(text) &&
       / instead\b/.test(text) &&
       // Chandra, Awakened Inferno: the second sentence of an instruction that deals damage is a rider of it, not a replacement effect of the ability.
-      !/\. if (?:a (?:permanent|creature) dealt damage this way|that (?:creature|permanent)) would die this turn, exile it instead\.$/iu.test(
+      !/\. if (?:a (?:permanent|creature) dealt damage this way|that (?:creature or planeswalker|creature|permanent)) would die this turn, exile it instead\.$/iu.test(
         text,
       ) &&
       !/^if you would lose unspent mana, that mana becomes colorless instead\.$/iu.test(text) &&
