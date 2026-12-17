@@ -51,6 +51,7 @@ import {
 import { COMMANDER_LETHAL, commanderClock } from './evaluate';
 import { withinAttackBudget, withinBlockBudget } from './legal';
 import type { Reason } from './reasons';
+import { splitKills } from './split-kills';
 
 export interface Choice {
   readonly action: Action;
@@ -185,6 +186,11 @@ export function chooseGreedyAttack(view: GameView, d: DeclareAttackersDecision):
     const target = targetFor(view, c.targets, ranked);
     return object === undefined || target === undefined ? [] : [{ object, target, c }];
   });
+  const split = splitKills(view, d, ranked);
+  if (split !== null) {
+    const attacks = split.map((p) => ({ attacker: p.attacker, target: p.target }));
+    return { action: { kind: 'declareAttackers', attacks }, reason: 'lethal' };
+  }
   const opponent = ranked[0];
   const atPlayer = candidates.filter((x) => x.target.kind === 'player').map((x) => x.object);
   const lethal =

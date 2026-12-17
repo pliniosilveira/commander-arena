@@ -62,6 +62,7 @@ import { applyOrNull, playOut, within } from './heuristic-sim';
 import { hiddenAttackersOf, opponentsOf } from './heuristic-threats';
 import { withinAttackBudget, withinBlockBudget } from './legal';
 import type { Reason } from './reasons';
+import { splitKills } from './split-kills';
 import { type AgentWeights, DEFAULT_WEIGHTS } from './weights';
 
 export interface AttackChoice {
@@ -163,7 +164,9 @@ export function chooseHeuristicAttack(
   const mustGo = candidates.filter((c) => required.has(c.attacker));
   const armed = candidates.filter((c) => powerOf(c.object) > 0);
 
-  // 1. The lethal check.
+  // 1. The lethal check: two players or more killed at once (the attackers split between them), else the one ranked first.
+  const split = splitKills(view, d, ranked);
+  if (split !== null) return { action: declare(split), reason: 'lethal' };
   const atPlayer = armed.filter((c) => c.target.kind === 'player');
   if (
     opp !== undefined &&
