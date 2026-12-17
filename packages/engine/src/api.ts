@@ -737,6 +737,11 @@ function answerChooseOption(
     if (!d.options.includes(option)) return fail('That is not one of the options');
     return finishResolutionAnswer(answerResolutionCreatureType(state, option));
   }
+  if (d.purpose === 'resolvingCardType') {
+    // CR 110.4, 608.2d (Creeping Renaissance): the permanent type the controller chose for "Choose a permanent type".
+    if (!d.options.includes(option)) return fail('That is not one of the options');
+    return finishResolutionAnswer(answerResolutionCreatureType(state, option));
+  }
   if (d.purpose === 'drawRevealKind') {
     // CR 614.1a (Abundance): "choose land or nonland", asked in the draw step (no resolution) or by a draw of a resolving spell or ability.
     if (option !== 'land' && option !== 'nonland') return fail('That is not one of the options');

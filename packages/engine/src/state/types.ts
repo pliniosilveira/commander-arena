@@ -1834,6 +1834,8 @@ export type Instruction =
       readonly planeswalker?: true;
       /** `chooseCreatureType.landType`: the options are the nonbasic land types. */
       readonly landType?: 'nonbasic';
+      /** `chooseCreatureType.permanentType`: the options are the permanent types; the answer is kept as the card type `chosenCardType` reads. */
+      readonly permanentType?: true;
       /** The player who chooses (`chooseCreatureType.players`): the controller when absent. Every chooser's answer is added to `ResolutionContext.chosenCreatureTypes`. */
       readonly seat?: SeatId;
     }
@@ -3319,6 +3321,8 @@ export interface ResolutionContext {
   readonly chosenCreatureType?: string;
   /** The color a resolving `chooseColor` instruction had its controller choose (CR 105.1, 608.2d), what `chosenColor` of a filter reads in the instructions after it. */
   readonly chosenColor?: string;
+  /** The permanent type a resolving `chooseCreatureType` of `permanentType` had its controller choose (CR 110.4, 608.2d), what `chosenCardType` of a filter reads in the instructions after it. */
+  readonly chosenCardType?: string;
   /** The kind of counter a resolving `chooseCounterKind` chose (CR 122.1, 608.2d), "" for none; what `addCounters` with `counterKind` `chosen` reads. */
   readonly chosenCounterKind?: string;
   /** The commander mana value a resolving `chooseCommanderValue` had its controller choose (CR 608.2d), what the amount `chosenValue` reads. */

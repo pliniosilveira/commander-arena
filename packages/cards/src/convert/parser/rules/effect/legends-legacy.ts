@@ -209,9 +209,90 @@ export const EFFECT_REVEAL_PUT_ANY_HAND_REST_GRAVEYARD = defineRule<Clauses>({
   ),
 });
 
+const UP_TO_ID = 'effect.reveal-put-up-to-hand-rest-graveyard';
+
+/**
+ * `effect.reveal-put-up-to-hand-rest-graveyard`: "reveal the top six cards of your library. Put up to three enchantment cards from among them into your hand and the rest of the revealed cards
+ * into your graveyard" (Kruphix's Insight; CR 701.20a Reveal: every card is shown, 608.2d: the player chooses how many, up to the number, 404.1). Two sentences that `splitSentences` keeps
+ * together. The engine's `lookAtTop` of a reveal whose take is at most that many cards of one card type into the hand, the rest into the graveyard. Not read: a count of fewer than two cards
+ * or X, another library, a number of fewer than two or none, "any number" or "all", another place for either group, a kind that is not one card type, "the rest" without "of the revealed
+ * cards".
+ */
+export const EFFECT_REVEAL_PUT_UP_TO_HAND_REST_GRAVEYARD = defineRule<Clauses>({
+  id: UP_TO_ID,
+  family: 'effect',
+  leading: ['reveal'],
+  cites: [
+    'CR 701.20a (Reveal)',
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 404.1 (Graveyard)',
+  ],
+  examples: [
+    'Reveal the top six cards of your library. Put up to three enchantment cards from among them into your hand and the rest of the revealed cards into your graveyard',
+    'reveal the top five cards of your library. put up to two creature cards from among them into your hand and the rest of the revealed cards into your graveyard',
+  ],
+  rejects: [
+    'reveal the top six cards of your library',
+    'reveal the top six cards of your library. put up to three enchantment cards from among them into your hand',
+    'reveal the top six cards of your library. put any number of enchantment cards from among them into your hand and the rest of the revealed cards into your graveyard',
+    'reveal the top six cards of your library. put all enchantment cards from among them into your hand and the rest of the revealed cards into your graveyard',
+    'reveal the top six cards of your library. put up to three enchantment cards from among them onto the battlefield and the rest of the revealed cards into your graveyard',
+    'reveal the top six cards of your library. put up to three enchantment cards from among them into your hand and the rest of the revealed cards on the bottom of your library',
+    'reveal the top six cards of your library. put up to one enchantment card from among them into your hand and the rest of the revealed cards into your graveyard',
+    'reveal the top six cards of your library. put up to three legendary cards from among them into your hand and the rest of the revealed cards into your graveyard',
+    'reveal the top six cards of your library. put up to three enchantment cards from among them into your hand and the rest into your graveyard',
+    'reveal the top x cards of your library. put up to three enchantment cards from among them into your hand and the rest of the revealed cards into your graveyard',
+    'reveal the top six cards of target player’s library. put up to three enchantment cards from among them into your hand and the rest of the revealed cards into your graveyard',
+  ],
+  parse: single(
+    UP_TO_ID,
+    sequence(
+      literal('reveal the top '),
+      satisfy(
+        family<IrArg>('amount', { only: ['amount.number'] }),
+        (a) => a.kind === 'number' && a.value >= 2,
+      ),
+      literal(' cards of your library. put up to '),
+      satisfy(
+        family<IrArg>('amount', { only: ['amount.number'] }),
+        (a) => a.kind === 'number' && a.value >= 2,
+      ),
+      literal(' '),
+      map(
+        spanned(pattern(/(artifact|creature|enchantment|land|planeswalker)(?= cards )/iu)),
+        (word) => ({
+          kind: 'noun' as const,
+          det: 'a' as const,
+          filter: {
+            ...toFilter(
+              'library',
+              { ...NO_PARTS, types: [word.value[0].toLowerCase()] },
+              `${word.value[0].toLowerCase()} cards`,
+            ),
+            card: true,
+          },
+          upTo: false,
+          plural: true,
+          other: false,
+          span: word.span,
+          rule: UP_TO_ID,
+        }),
+      ),
+      literal(
+        ' cards from among them into your hand and the rest of the revealed cards into your graveyard',
+      ),
+    ),
+    ([, count, , taken, , card]) => ({
+      verb: 'revealPutUpToHandRestGraveyard',
+      args: { count, taken, card },
+    }),
+  ),
+});
+
 export const LEGENDS_LEGACY_EFFECT_RULES = [
   EFFECT_LOOK_TAKE_X,
   EFFECT_GAIN_KEYWORD_UP_TO_ONE,
   EFFECT_GAIN_KEYWORD_IT_UNTIL_NEXT_TURN,
   EFFECT_REVEAL_PUT_ANY_HAND_REST_GRAVEYARD,
+  EFFECT_REVEAL_PUT_UP_TO_HAND_REST_GRAVEYARD,
 ];

@@ -4278,6 +4278,11 @@ export type Effect =
        * `delayedCopy` after it (`activation.ofChosenType`). Not with `players`.
        */
       readonly planeswalker?: true;
+      /**
+       * "Choose a permanent type" (Creeping Renaissance, CR 110.4, 205.2a, 608.2d): the options are the six permanent types (`PERMANENT_TYPES`), not the creature types. The type chosen is what
+       * `chosenCardType` of an object filter reads in the instructions after it, in the same resolution ("all cards of the chosen type"). Not with `players`, `planeswalker` or `landType`.
+       */
+      readonly permanentType?: true;
     }
   /**
    * "Choose a number between 0 and 10" as the effect resolves (Expel the Interlopers, CR 608.2d, 107.1): the controller chooses a whole number from `min` to `max`, both

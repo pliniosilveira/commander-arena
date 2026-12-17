@@ -1409,6 +1409,16 @@ export function describeEvent(
           'CR 702.16a',
         );
       }
+      // CR 110.4, 608.2d (Creeping Renaissance): "You choose Creature for Creeping Renaissance." The choice is public: the cards it names come back from the graveyard.
+      if (event.purpose === 'resolvingCardType') {
+        return line(
+          'major',
+          `${who(event.seat)} ${verb(event.seat, 'choose', 'chooses')} ${event.option} for ${label(event.source)}.`,
+          event.seat,
+          [],
+          'CR 110.4',
+        );
+      }
       // CR 702.16a, 608.2d (D-514): "You choose Instant for Pippin (protection from that card type until end of turn)." The choice is public, as the color's is.
       if (event.purpose === 'protectionCardType') {
         return line(

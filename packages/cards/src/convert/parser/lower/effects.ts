@@ -729,10 +729,12 @@ function simple(
     ...(verb === 'transform' ? { acceptsOptional: true as const } : {}),
     lower: (clause, ctx) =>
       // Tiller Engine: "that land" of an untap names the permanent whose entering caused the trigger; after a death it would be a card in a graveyard.
+      // Finest Hour (CR 508.1, 603.2): "untap that creature" of an attack trigger names the attacking creature, which is still on the battlefield as the ability resolves.
       (verb === 'untap' &&
       (operand(clause, 'objects') as IrNoun | undefined)?.det === 'triggerSubject' &&
       !ctx.entersTrigger &&
-      !ctx.tapsTrigger
+      !ctx.tapsTrigger &&
+      !ctx.attacksTrigger
         ? failure(clause)
         : null) ??
       // CR 701.27a: only the permanent with the ability is transformed; "it" counts only where the binding pass resolved it to `~` (Elbrus: "unattach ~, then transform it").

@@ -9863,6 +9863,20 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           "landType is 'nonbasic', and has no players or planeswalker",
         );
       }
+      // CR 110.4 (Creeping Renaissance): "Choose a permanent type" is one choice of the controller among the permanent types.
+      if (
+        e.permanentType !== undefined &&
+        (e.permanentType !== true ||
+          e.players !== undefined ||
+          e.planeswalker !== undefined ||
+          e.landType !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.permanentType`,
+          'permanentType is true, and has no players, planeswalker or landType',
+        );
+      }
       break;
     case 'addManaCombination':
       // CR 106.1b (Xenagos): two different colors of the five, and an amount read as the effect runs.

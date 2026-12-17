@@ -1528,6 +1528,12 @@ const PUT_ONE_OTHER_GRAVEYARD =
  */
 const PUT_ANY_NUMBER_HAND_REST_GRAVEYARD =
   /^put any number of legendary cards from among them into your hand and the rest into your graveyard\.$/i;
+/**
+ * "Reveal the top six cards of your library. Put up to three enchantment cards from among them into your hand and the rest of the revealed cards into your graveyard." (Kruphix's Insight,
+ * CR 701.20a, 608.2d): the second sentence says what is done with the cards the first one reveals, so the two are one instruction (`effect.reveal-put-up-to-hand-rest-graveyard`).
+ */
+const PUT_UP_TO_HAND_REST_REVEALED_GRAVEYARD =
+  /^put up to \w+ \w+ cards from among them into your hand and the rest of the revealed cards into your graveyard\.$/i;
 const PUT_ONE_PILE =
   /^put one pile into your hand and the other (?:into your graveyard|on the bottom of your library in any order)\.$/i;
 /**
@@ -1886,6 +1892,8 @@ const PLAYER_EXILES_UNTIL_CAST =
 const PUT_REVEALED_NOT_CAST_BOTTOM =
   /^put all revealed cards not cast this way on the bottom of your library in a random order\.$/i;
 const MAY_CAST_THAT_CARD_FREE = /^you may cast that card without paying its mana cost\.$/i;
+/** Genesis Storm (CR 701.20, 401.4): the second sentence of `effect.reveal-until-may-put-rest-bottom`; the third is `THEN_PUT_REST_BOTTOM_RANDOM`. */
+const MAY_PUT_THAT_CARD_ONTO_BATTLEFIELD = /^you may put that card onto the battlefield\.$/i;
 /**
  * "Exile it, then exile cards from the top of your library until you exile a nonland card. ~ deals damage to each opponent equal to the difference between that spell's mana value and
  * that nonland card's mana value. You may cast that card without paying its mana cost." (Lady Loki, CR 601.2i, 701.13, 202.3, 608.2g, 118.9): "that card" and "that nonland card" are the card the
@@ -2983,6 +2991,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, REVEAL_THE_TOP) && said(b, PUT_UP_TO_TOTAL_SACRIFICED)) ||
         (said(a, REVEAL_TOP_LEAD) && said(b, PUT_ALL_REVEALED_HAND)) ||
         (said(a, REVEAL_TOP_LEAD) && said(b, PUT_ANY_NUMBER_HAND_REST_GRAVEYARD)) ||
+        (said(a, REVEAL_TOP_LEAD) && said(b, PUT_UP_TO_HAND_REST_REVEALED_GRAVEYARD)) ||
         (said(a, CHOOSE_PER_PLAYER_GRAVEYARD) && said(b, PUT_THOSE_CARDS_ONTO)) ||
         (said(a, CHOOSE_TARGET_CREATURE) && said(b, WHEN_THAT_CREATURE_DIES_RETURN)) ||
         (said(a, CHOOSE_LAND_YOU_CONTROL) && said(b, THEN_SEARCH_SAME_NAME_AS_CHOSEN_LAND)) ||
@@ -3032,6 +3041,15 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(a, REVEAL_UNTIL) &&
       said(b, MAY_CAST_THAT_CARD_FREE) &&
       said(c, PUT_REVEALED_NOT_CAST_BOTTOM)
+    ) {
+      out.push({ start: a.start, end: c.end });
+      i += 2;
+    } else if (
+      a !== undefined &&
+      c !== undefined &&
+      said(a, REVEAL_UNTIL) &&
+      said(b, MAY_PUT_THAT_CARD_ONTO_BATTLEFIELD) &&
+      said(c, THEN_PUT_REST_BOTTOM_RANDOM)
     ) {
       out.push({ start: a.start, end: c.end });
       i += 2;
