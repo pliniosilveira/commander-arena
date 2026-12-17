@@ -13,7 +13,9 @@ import {
   getSeat,
   patchSeat,
   removeFromZone,
+  seatAfter,
   seatsInOrder,
+  turnOrderRank,
   zoneList,
 } from '../state/ops';
 import type { GameState } from '../state/types';
@@ -197,9 +199,8 @@ function mayBeginOnBattlefield(state: GameState, seat: SeatId, id: ObjectId): bo
 function askOpeningHand(state: GameState, after: { seat: SeatId; id: ObjectId } | null): Outcome {
   const start = state.turn.activeSeat;
   const count = state.seats.length;
-  const rank = (seat: SeatId): number => (seat - start + count) % count;
-  for (let k = 0; k < count; k += 1) {
-    const seat = (start + k) % count;
+  const rank = (seat: SeatId): number => turnOrderRank(state, start, seat);
+  for (let k = 0, seat = start; k < count; k += 1, seat = seatAfter(state, seat)) {
     const ids = [...getSeat(state, seat).hand]
       .filter((id) => mayBeginOnBattlefield(state, seat, id))
       .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));

@@ -4760,6 +4760,12 @@ export interface GameState {
    * current turn and the most recently created one is taken first, so the next turn is the last of the list. Absent when there are none.
    */
   readonly extraTurns?: readonly SeatId[];
+  /**
+   * Present, and `true`, while the game's turn order is the reverse of the default one (CR 103.1: the default begins with the starting player and proceeds clockwise; Aeon
+   * Engine, rulings of 2019-08-23). Read only through the turn-order helpers of `state/ops.ts` (`turnOrderStep`). Absent in the default order: reversing again removes the key
+   * rather than writing `false`, so a game reversed twice is the game never reversed.
+   */
+  readonly turnOrderReversed?: true;
   /** How many extra turns have begun in the game (CR 500.7): what tells the rounds of the turn order from the turn counter. Absent while it is 0. */
   readonly extraTurnsTaken?: number;
   /** Commander tax counter: times each commander card was cast from the command zone (CR 903.8). */

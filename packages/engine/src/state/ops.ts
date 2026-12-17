@@ -157,20 +157,61 @@ export function addToZone(
   return withZoneList(state, zone, seat, [...list, id]);
 }
 
-/** Seats still in the game, in turn order starting after `from` (CR 101.4 APNAP uses this order). */
+/**
+ * Which way the turn order goes: 1 in the default order (CR 103.1: the order begins with the starting player and proceeds clockwise, the seat after `n` is `n + 1`), -1 while
+ * an effect has reversed it (Aeon Engine, `GameState.turnOrderReversed`). The only reader of that field: everything that is "in turn order" goes through the helpers below.
+ */
+export function turnOrderStep(state: GameState): 1 | -1 {
+  return state.turnOrderReversed === true ? -1 : 1;
+}
+
+/** The seat whose turn follows `seat`'s in the current turn order, counting a seat that has left the game too (CR 101.4); `seatsInOrder` skips the seats that have left. */
+export function seatAfter(state: GameState, seat: SeatId): SeatId {
+  const n = state.seats.length;
+  return (seat + turnOrderStep(state) + n) % n;
+}
+
+/** How many places `seat` is after `from` in the current turn order, 0 for `from` itself (a seat that has left the game counts). */
+export function turnOrderRank(state: GameState, from: SeatId, seat: SeatId): number {
+  const n = state.seats.length;
+  return ((((seat - from) * turnOrderStep(state)) % n) + n) % n;
+}
+
+/** Every seat, the ones that have left the game too, in the current turn order starting with `from` (for a walk over all the graveyards, say). */
+export function seatsInOrderAll(state: GameState, from: SeatId): SeatId[] {
+  return state.seats
+    .map((s) => s.id)
+    .sort((a, b) => turnOrderRank(state, from, a) - turnOrderRank(state, from, b));
+}
+
+/** Seats still in the game, in the current turn order starting with `from` (CR 101.4 APNAP uses this order; Aeon Engine reverses it). */
 export function seatsInOrder(state: GameState, from: SeatId): SeatId[] {
   const n = state.seats.length;
+  const step = turnOrderStep(state);
   const order: SeatId[] = [];
   for (let i = 0; i < n; i += 1) {
-    const id = (from + i) % n;
+    const id = (from + i * step + n) % n;
     if (!getSeat(state, id).hasLost) order.push(id);
   }
   return order;
 }
 
 /**
- * The player to the right of `seat`: the seat before it in turn order that is still in the game, or null when `seat` is the only one left. Turn order
- * goes to the left, so the player to the right is the one whose turn comes just before.
+ * The player to the left of `seat`: the next seat clockwise that is still in the game, or null when `seat` is the only one left. Physical seating (CR 803.1b: attacking
+ * "the player to your left"), not turn order, which Aeon Engine can reverse: it never reads `turnOrderReversed`.
+ */
+export function playerToLeftOf(state: GameState, seat: SeatId): SeatId | null {
+  const n = state.seats.length;
+  for (let i = 1; i < n; i += 1) {
+    const id = (seat + i) % n;
+    if (!getSeat(state, id).hasLost) return id;
+  }
+  return null;
+}
+
+/**
+ * The player to the right of `seat`: the previous seat clockwise that is still in the game, or null when `seat` is the only one left. Physical seating (CR 803.1b), not
+ * turn order, which Aeon Engine can reverse: it never reads `turnOrderReversed`.
  */
 export function playerToRightOf(state: GameState, seat: SeatId): SeatId | null {
   const n = state.seats.length;
