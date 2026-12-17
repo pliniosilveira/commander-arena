@@ -84,6 +84,11 @@ export const THEN_YOU_MAY = ', then you may ';
  * the instruction after it is an offer, and what is before it is not.
  */
 const AND_YOU_MAY = ' and you may ';
+/** The instructions that are already a choice of none to all ("any number of"), which `lowerAndMay` of a sentence of two offers leaves as they are. */
+const ANY_NUMBER_OFFER_VERBS: ReadonlySet<string> = new Set([
+  'attachAnyNumberToSource',
+  'putAurasAttachedToIt',
+]);
 const COMMA_AND_YOU_MAY = ', and you may ';
 const isOfferJoin = (join: string | undefined): boolean =>
   join === THEN_YOU_MAY || join === AND_YOU_MAY || join === COMMA_AND_YOU_MAY;
@@ -1365,7 +1370,18 @@ function plainSentence(options: SentenceOptions): Parser<IrSentence> {
     }
     const optionalClauses = prefix.value === 'you';
     // "..., then you may ...": the offer is the last group only (the "you may" covers what follows it, and nothing is read between two offers).
-    if (joins.some((j, i) => isOfferJoin(j) && (i !== joins.length - 1 || optionalClauses))) {
+    // Bruna, Light of Alabaster (CR 608.2d): "you may attach to it any number of Auras on the battlefield and you may put onto the battlefield attached to it any number of Aura
+    // cards ...": two offers, each a choice of none to all that its own instruction asks, so neither covers the other. Read only for those instructions.
+    const twoAnyNumberOffers =
+      optionalClauses &&
+      items.length === 2 &&
+      items.every((g) => g.every((c) => ANY_NUMBER_OFFER_VERBS.has(c.verb)));
+    if (
+      joins.some(
+        (j, i) =>
+          isOfferJoin(j) && (i !== joins.length - 1 || (optionalClauses && !twoAnyNumberOffers)),
+      )
+    ) {
       return fail(ctx, prefix.pos);
     }
     // "Each player may discard a card.", "Target opponent may have you draw three cards." (stage P52, D-210): the question is the sentence's, not each clause's.

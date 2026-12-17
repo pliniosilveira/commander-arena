@@ -6800,6 +6800,8 @@ export type Effect =
       readonly attachTo?:
         | { readonly kind: 'target'; readonly id: string }
         | { readonly kind: 'moved' }
+        // Bruna, Light of Alabaster (CR 303.4f, 303.4g): "... any number of Aura cards that could enchant it from your graveyard and/or hand" onto the battlefield "attached to it": the permanent with the ability.
+        | { readonly kind: 'this' }
         // Mantle of the Ancients (CR 303.4f, 303.4b): "... to the battlefield attached to enchanted creature": the permanent the source is attached to (`ObjectRef` `attached`), as it is or as it was.
         | { readonly kind: 'attached' }
         | Extract<ObjectRef, { readonly kind: 'boundObjects' }>;

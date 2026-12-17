@@ -39,6 +39,7 @@ import { ANIMATE_FOR_GOOD_LOWERINGS } from './animate-for-good';
 import { ARCANUM_LOWERINGS } from './arcanum';
 import { ARDEN_LOWERINGS } from './arden';
 import { ASSIMILATE_LOWERINGS } from './assimilate';
+import { ATTACH_ANY_NUMBER_LOWERINGS } from './attach-any-number';
 import { ATTACHED_CARDS_LOWERINGS } from './attached-cards';
 import { AURA_GRAVEYARD_LOWERINGS } from './aura-graveyard';
 import { lowerAuraToken } from './aura-token';
@@ -149,6 +150,7 @@ import { DINOSAUR_LOWERINGS } from './dinosaurs';
 import { DISTRIBUTE_AMONG_LOWERINGS } from './distribute-among';
 import { DISTRIBUTE_AMONG_COMMANDERS_LOWERINGS } from './distribute-among-commanders';
 import { DO_ALL_ABOVE } from './do-all-above';
+import { DO_THE_SAME_FOR } from './do-the-same-for';
 import { DRAGON_LOWERINGS } from './dragons';
 import { DRAW_GAP_TO_MOST_LOWERINGS } from './draw-gap-to-most';
 import { DURNAN_LOWERINGS } from './durnan';
@@ -4239,7 +4241,8 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
   if (
     token.subtypes?.includes('Aura') === true ||
     token.enchantsCreature === true ||
-    token.enchantsLand === true
+    token.enchantsLand === true ||
+    token.enchantsPermanent === true
   ) {
     return lowerAuraToken(
       clause,
@@ -4979,6 +4982,10 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...ABZAN_SPELLS_LOWERINGS,
   ...KEEPS_UP_TO_LOWERINGS,
   ...ATTACHED_CARDS_LOWERINGS,
+  // Heavenly Blademaster, Bruna, Light of Alabaster: "any number of" Auras and Equipment attached to the permanent with the ability.
+  ...ATTACH_ANY_NUMBER_LOWERINGS,
+  // Estrid, the Masked: "then do the same for Aura cards".
+  DO_THE_SAME_FOR,
   ...KEEP_DESTROY_REST_LOWERINGS,
   ...GAIN_KEYWORD_CHOICE_LOWERINGS,
   ...PARTY_LOWERINGS,
