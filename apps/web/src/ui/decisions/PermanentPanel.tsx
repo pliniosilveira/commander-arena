@@ -118,7 +118,7 @@ export function PermanentPanel({
                       : untapChoice
                         ? UNTAP_CHOICE_TITLE
                         : copy
-                          ? entersCopyTitle(legalNoun(decision.legal, index))
+                          ? entersCopyTitle(legalNoun(decision.legal, index), decision.purpose)
                           : auraHost
                             ? auraHostTitle(decision, index)
                             : spellTap
