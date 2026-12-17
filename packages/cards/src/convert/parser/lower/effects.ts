@@ -344,6 +344,7 @@ import { REVEAL_TOP_MAY_PUT_LOWERINGS } from './reveal-top-may-put';
 import { REVEAL_UNTIL_CAST_LOWERINGS } from './reveal-until-cast';
 import { REVEAL_UNTIL_COPY_LOWERINGS } from './reveal-until-copy';
 import { REVEAL_UNTIL_SHUFFLE_LOWERINGS } from './reveal-until-shuffle';
+import { REVERSE_TURN_ORDER_LOWERINGS } from './reverse-turn-order';
 import { REVIVAL_TRANCE_LOWERINGS } from './revival-trance';
 import { RIDERS_B_LOWERINGS } from './riders-b';
 import { ROLL_DICE_COUNT_LOWERINGS } from './roll-dice-count';
@@ -5093,6 +5094,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...THEN_MAY_RETURN_LOWERINGS,
   ...DESTINY_LOWERINGS,
   ...WIN_GAME_LOWERINGS,
+  ...REVERSE_TURN_ORDER_LOWERINGS,
   ...MELD_LOWERINGS,
   GAIN_STATIC_ABILITY,
   BECOMES_FOR_GOOD,
