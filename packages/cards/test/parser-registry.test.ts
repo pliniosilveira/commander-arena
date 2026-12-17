@@ -285,6 +285,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.dies-own-graveyard': whenever,
   // D-654: "an enchanted creature dies".
   'trigger.enchanted-creature-dies': whenever,
+  // Kestia, the Cultivator: "an enchanted creature or enchantment creature you control attacks".
+  'trigger.enchanted-or-enchantment-creature-attacks': whenever,
   'trigger.aura-becomes-attached': whenever,
   'trigger.self-becomes-unattached': whenever,
   'keyword.replicate': asIs,

@@ -137,7 +137,12 @@ export const TRIGGER_STEP = defineRule<IrTrigger>({
       literal('the beginning of the '),
       choice(
         ...PHASE_WORDS.map(({ words, step }) =>
-          map(pattern(new RegExp(`${words} of enchanted creature['’]s controller${NOT_IN_WORD}`, 'iu')), () => step),
+          map(
+            pattern(
+              new RegExp(`${words} of enchanted creature['’]s controller${NOT_IN_WORD}`, 'iu'),
+            ),
+            () => step,
+          ),
         ),
       ),
     )(ctx, pos);

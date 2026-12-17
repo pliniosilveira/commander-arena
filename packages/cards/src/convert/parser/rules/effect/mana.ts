@@ -553,16 +553,13 @@ const ADDITIONAL_WHAT: Parser<{ spec: IrManaSpec['what']; span: Span }> = choice
     span: s.span,
   })),
   // Dawn's Reflection (CR 106.1b, 605.3b): two or three mana, each of a color chosen on its own, as the mana ability that triggered this one is activated.
-  map(
-    spanned(pattern(/(two|three) mana in any combination of colors(?![\p{L}\p{N}])/iu)),
-    (s) => ({
-      spec: {
-        kind: 'anyCombination',
-        count: (s.value[1] ?? '').toLowerCase() === 'two' ? 2 : 3,
-      } as IrManaSpec['what'],
-      span: s.span,
-    }),
-  ),
+  map(spanned(pattern(/(two|three) mana in any combination of colors(?![\p{L}\p{N}])/iu)), (s) => ({
+    spec: {
+      kind: 'anyCombination',
+      count: (s.value[1] ?? '').toLowerCase() === 'two' ? 2 : 3,
+    } as IrManaSpec['what'],
+    span: s.span,
+  })),
   // Utopia Sprawl (CR 106.1b, 607.2d): the color the Aura chose as it entered. Caged Sun: "one mana of that color", the chosen color of the trigger.
   map(spanned(pattern(/one mana of (?:the chosen|that) color(?![\p{L}\p{N}])/iu)), (s) => ({
     spec: { kind: 'chosenColor' } as IrManaSpec['what'],

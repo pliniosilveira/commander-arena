@@ -36,7 +36,9 @@ const filler = (n: number) => Array.from({ length: n }, () => 'Plains');
 
 test("Righteous Authority: the bonus is the cards in the hand of the creature's controller, not the Aura's", () => {
   const b = scenario({ seats: 3 }).define(authority);
-  b.seat(0).hand('Island', 'Island', 'Island', 'Island').library(...filler(3));
+  b.seat(0)
+    .hand('Island', 'Island', 'Island', 'Island')
+    .library(...filler(3));
   b.seat(1).library(...filler(3));
   b.seat(2)
     .hand('Plains', 'Plains')
@@ -129,8 +131,13 @@ test('Kestia: an enchanted enchantment creature draws only one card for its atta
 
 test("Kestia: it is about creatures you control: an opponent's enchanted creature draws nothing for you", () => {
   const b = scenario({ seats: 3 }).define(kestia).define(authority);
-  b.seat(0).battlefield(kestia.name).library(...filler(5));
-  b.seat(1).battlefield('Grizzly Bears').battlefield(authority.name, { attachedTo: 'Grizzly Bears' }).library(...filler(5));
+  b.seat(0)
+    .battlefield(kestia.name)
+    .library(...filler(5));
+  b.seat(1)
+    .battlefield('Grizzly Bears')
+    .battlefield(authority.name, { attachedTo: 'Grizzly Bears' })
+    .library(...filler(5));
   b.seat(2).library(...filler(5));
   const g = b.at('precombatMain', { active: 1, turn: 2 }).build();
   g.advanceTo('declareAttackers');
@@ -139,3 +146,50 @@ test("Kestia: it is about creatures you control: an opponent's enchanted creatur
   g.expect.handSize(0, 0);
   g.expect.handSize(1, 0);
 });
+
+const scion = load('Elderwood Scion');
+
+/** Seat `caster` holds Murder ({1}{B}{B}) with `swamps` Swamps; seat 0 controls the Scion and a Grizzly Bears; the game is in the caster's first main phase. */
+function murderGame(caster: number, swamps: number) {
+  const b = scenario({ seats: 3 }).define(scion);
+  b.seat(0)
+    .battlefield(scion.name, 'Grizzly Bears')
+    .library(...filler(3));
+  b.seat(1).library(...filler(3));
+  b.seat(2).library(...filler(3));
+  b.seat(caster).hand('Murder').battlefield('Swamp', { count: swamps });
+  return b.at('precombatMain', { active: caster, turn: caster + 1 }).build();
+}
+
+test('Elderwood Scion: its controller pays {2} less for a spell that targets it (generic mana only)', () => {
+  // Murder is {1}{B}{B}: two Swamps pay {B}{B}.
+  const g = murderGame(0, 2);
+  g.act(0).cast('Murder', { targets: [scion.name], pay: true });
+  g.expect.stack(['Murder']);
+});
+
+test('Elderwood Scion: its controller pays the full cost for a spell that targets another creature', () => {
+  const g = murderGame(0, 2);
+  // Whether the spell may be cast at all assumes the most favourable target (D-424): the payment with the real target is what fails.
+  expect(() => g.act(0).cast('Murder', { targets: ['Grizzly Bears'], pay: true })).toThrow();
+});
+
+test.each([1, 2])(
+  'Elderwood Scion: opponent seat %i pays {2} more for a spell that targets it',
+  (seat) => {
+    const short = murderGame(seat, 4);
+    expect(() => short.act(seat).cast('Murder', { targets: [scion.name], pay: true })).toThrow();
+    const g = murderGame(seat, 5);
+    g.act(seat).cast('Murder', { targets: [scion.name], pay: true });
+    g.expect.stack(['Murder']);
+  },
+);
+
+test.each([1, 2])(
+  'Elderwood Scion: opponent seat %i pays the normal cost to target another creature',
+  (seat) => {
+    const g = murderGame(seat, 3);
+    g.act(seat).cast('Murder', { targets: ['Grizzly Bears'], pay: true });
+    g.expect.stack(['Murder']);
+  },
+);

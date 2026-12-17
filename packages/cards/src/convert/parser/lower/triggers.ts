@@ -1034,7 +1034,11 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       if (t.enchantedControllerTurn === true && t.step !== undefined) {
         const blocked = missingFeatures(['trigger:stepEnchantedController']);
         if (blocked.length > 0) return { ...failure(t), needs: blocked };
-        return ok({ kind: 'step', step: t.step satisfies TriggerStep, whose: 'enchantedController' });
+        return ok({
+          kind: 'step',
+          step: t.step satisfies TriggerStep,
+          whose: 'enchantedController',
+        });
       }
       // CR 303.4m, 603.2b (Overencumbered): "At the beginning of combat on enchanted opponent's turn": the engine's `step` of the player the Aura is attached to.
       if (t.enchantedPlayerTurn === true && t.step !== undefined) {
@@ -3386,10 +3390,10 @@ function lowerTappedForMana(
       : spec.what.kind === 'anyCombination'
         ? { kind: 'anyCombination', count: spec.what.count }
         : spec.what.kind === 'producedType'
-        ? { kind: 'producedType' }
-        : spec.what.kind === 'chosenColor'
-          ? { kind: 'chosenColor' }
-          : { kind: 'fixed', mana: spec.what.symbols as ('W' | 'U' | 'B' | 'R' | 'G' | 'C')[] };
+          ? { kind: 'producedType' }
+          : spec.what.kind === 'chosenColor'
+            ? { kind: 'chosenColor' }
+            : { kind: 'fixed', mana: spec.what.symbols as ('W' | 'U' | 'B' | 'R' | 'G' | 'C')[] };
   return {
     ok: true,
     value: [{ kind: 'triggered', trigger, effect: { kind: 'addMana', mana } }],

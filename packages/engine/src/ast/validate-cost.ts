@@ -595,7 +595,10 @@ export function checkCostReduction(
     const { targetsObject, ...spell } = filter;
     checkFilter(spell, `${path}.spells`, out);
     if (targetsObject !== undefined) {
-      checkFilter(targetsObject, `${path}.spells.targetsObject`, out);
+      // CR 601.2c, 601.2f, 113.6 (Elderwood Scion): `isSource` is "~", the permanent with the ability, as for `costIncrease`.
+      checkFilter(targetsObject, `${path}.spells.targetsObject`, out, undefined, undefined, {
+        inTargets: true,
+      });
       if (
         filterSome(targetsObject, (f) => f.zone !== undefined && f.zone !== 'battlefield') ||
         filterSome(targetsObject, (f) => f.targetsObject !== undefined)

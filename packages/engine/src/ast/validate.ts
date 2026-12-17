@@ -2760,7 +2760,14 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
         );
       }
       if (
-        !isOneOf(t.whose, ['you', 'each', 'opponent', 'monarch', 'enchantedPlayer', 'enchantedController'])
+        !isOneOf(t.whose, [
+          'you',
+          'each',
+          'opponent',
+          'monarch',
+          'enchantedPlayer',
+          'enchantedController',
+        ])
       ) {
         issue(out, `${path}.whose`, `unknown turn owner ${String(t.whose)}`);
       }
