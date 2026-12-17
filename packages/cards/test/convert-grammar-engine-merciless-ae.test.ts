@@ -29,6 +29,7 @@ const TIDY = 'SYNTHETIC Tidy Discard'; // {B} sorcery: discard a card
 const boneMiser = real('Bone Miser');
 const netherworld = real('Call to the Netherworld');
 const sanctum = real('Sanctum of Eternity');
+const phoenix = real('Skyfire Phoenix');
 const ISAMARU = 'Isamaru, Hound of Konda';
 const YARGLE = 'Yargle, Glutton of Urborg';
 const RATS = 'Typhoid Rats'; // a black creature card
@@ -175,18 +176,112 @@ describe('Sanctum of Eternity: "{2}, {T}: Return target commander you own from t
 
   test('a creature that is not a commander, and the commander of another player, are not targets', () => {
     const plain = start((b) => b.battlefield(BEARS));
-    expect(plain.act(0).try.activate(sanctum.name, { pay: true }).ok).toBe(false);
+    expect(plain.act(0).try.activate(sanctum.name).ok).toBe(false);
     // Seat 1 owns Yargle, a commander of its own: a target of "commander you own" only for seat 1.
     const theirs = start((b) =>
       b.battlefield(BEARS).seat(1).battlefield(YARGLE, { commander: true }),
     );
-    expect(theirs.act(0).try.activate(sanctum.name, { pay: true }).ok).toBe(false);
+    expect(theirs.act(0).try.activate(sanctum.name).ok).toBe(false);
   });
 
   test('only during my turn, and only a commander on the battlefield', () => {
     const turn = start((b) => b.battlefield(ISAMARU, { commander: true }), 1);
-    expect(turn.act(0).try.activate(sanctum.name, { pay: true }).ok).toBe(false);
+    expect(turn.act(0).try.activate(sanctum.name).ok).toBe(false);
     const away = start((b) => b.command(ISAMARU, { commander: true }));
-    expect(away.act(0).try.activate(sanctum.name, { pay: true }).ok).toBe(false);
+    expect(away.act(0).try.activate(sanctum.name).ok).toBe(false);
+  });
+});
+
+describe('Skyfire Phoenix: "When you cast your commander, return this card from your graveyard to the battlefield." (CR 903.3, 601.2i, 603.2)', () => {
+  const PHOENIX = phoenix.name;
+  const start = (where: 'graveyard' | 'hand' | 'battlefield' = 'graveyard') => {
+    let b = scenario({ seats: 3 }).define(phoenix).seat(0).commander(ISAMARU, { label: 'cmd' });
+    b =
+      where === 'graveyard'
+        ? b.graveyard(PHOENIX)
+        : where === 'hand'
+          ? b.hand(PHOENIX)
+          : b.battlefield(PHOENIX);
+    return b
+      .battlefield('Plains')
+      .library(...FILLER)
+      .seat(1)
+      .commander(YARGLE, { label: 'theirs' })
+      .battlefield('Swamp', { count: 4 })
+      .library(...FILLER)
+      .seat(2)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0, turn: 1 })
+      .build();
+  };
+
+  test('the real card is valid', () => {
+    expect(validateCard(phoenix)).toEqual([]);
+  });
+
+  test('casting my commander from the command zone returns the Phoenix from the graveyard first; the commander spell is still on the stack', () => {
+    const g = start();
+    g.act(0).cast('cmd', { pay: true });
+    g.expect.stack([`${PHOENIX} (ability)`, ISAMARU]);
+    // One pass for each of the three seats resolves the top of the stack only: the Phoenix ability.
+    g.pass().pass().pass();
+    g.expect.zone(PHOENIX, 'battlefield', { seat: 0 });
+    g.expect.stack([ISAMARU]);
+    g.passAll();
+    g.expect.zone(ISAMARU, 'battlefield', { seat: 0 });
+  });
+
+  test('it works from the graveyard only: in the hand or on the battlefield nothing triggers', () => {
+    const hand = start('hand');
+    hand.act(0).cast('cmd', { pay: true });
+    hand.expect.stack([ISAMARU]);
+    const field = start('battlefield');
+    field.act(0).cast('cmd', { pay: true });
+    field.expect.stack([ISAMARU]);
+  });
+
+  test('a commander of another player does not trigger it, at a table of three', () => {
+    const g = start();
+    g.advanceTo('precombatMain', { turn: 'next' });
+    g.act(1).cast('theirs', { pay: true });
+    g.expect.stack([YARGLE]);
+    g.expect.zone(PHOENIX, 'graveyard', { seat: 0 });
+  });
+
+  test('with two commanders (partners) casting either one triggers it', () => {
+    const g = scenario({ seats: 3 })
+      .define(phoenix)
+      .seat(0)
+      .commander(ISAMARU, { label: 'one' })
+      .commander(BEARS, { label: 'two' })
+      .graveyard(PHOENIX)
+      .battlefield('Forest', { count: 2 })
+      .library(...FILLER)
+      .seat(1)
+      .library(...FILLER)
+      .seat(2)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0, turn: 1 })
+      .build();
+    g.act(0).cast('two', { pay: true });
+    g.expect.stack([`${PHOENIX} (ability)`, BEARS]);
+  });
+
+  test('a spell that is not a commander does not trigger it', () => {
+    const g = scenario({ seats: 3 })
+      .define(phoenix)
+      .seat(0)
+      .graveyard(PHOENIX)
+      .hand(BEARS)
+      .battlefield('Forest', { count: 2 })
+      .library(...FILLER)
+      .seat(1)
+      .library(...FILLER)
+      .seat(2)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0, turn: 1 })
+      .build();
+    g.act(0).cast(BEARS, { pay: true });
+    g.expect.stack([BEARS]);
   });
 });

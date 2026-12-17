@@ -130,3 +130,41 @@ describe('Sanctum of Eternity: "Return target commander you own from the battlef
     expect(dropped(text, 'land')).toMatchObject({ reason: 'unrecognised' });
   });
 });
+
+describe('Skyfire Phoenix: "When you cast your commander" (CR 903.3, 601.2i)', () => {
+  const effect = 'draw a card.';
+
+  test('your commander is a commander its owner designated, cast by you', () => {
+    const parsed = readAll(`When you cast your commander, ${effect}`, 'creature');
+    expect(parsed.abilities).toMatchObject([
+      {
+        kind: 'triggered',
+        trigger: {
+          kind: 'castSpell',
+          by: 'you',
+          filter: { stackKind: 'spell', commander: 'yours' },
+        },
+      },
+    ]);
+  });
+
+  test('a commander spell is any commander (SYNTHETIC)', () => {
+    const you = readAll(`Whenever you cast a commander spell, ${effect}`, 'creature');
+    expect(you.abilities[0]).toMatchObject({
+      trigger: { by: 'you', filter: { stackKind: 'spell', commander: true } },
+    });
+    const opp = readAll(`Whenever an opponent casts a commander spell, ${effect}`, 'creature');
+    expect(opp.abilities[0]).toMatchObject({
+      trigger: { by: 'opponent', filter: { stackKind: 'spell', commander: true } },
+    });
+  });
+
+  test.each([
+    `When you cast your commander spell, ${effect}`,
+    `When an opponent casts your commander, ${effect}`,
+    `When you cast your commander that targets a creature, ${effect}`,
+    `When you cast your commanders, ${effect}`,
+  ])('is not read: %s', (text) => {
+    expect(dropped(text, 'creature')).toMatchObject({ reason: 'unrecognised' });
+  });
+});
