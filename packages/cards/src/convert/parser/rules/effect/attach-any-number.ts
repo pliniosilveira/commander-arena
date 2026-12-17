@@ -12,11 +12,9 @@ import { type Clauses, single } from './operands';
 /** The permanent that gets them: the permanent with the ability, as "it" or `~` (the binding pass says which one "it" is). */
 const HOST = family<IrNoun>('noun', { only: ['noun.it', 'noun.self'] });
 
-/** "Auras and Equipment you control", "Equipment you control", "Auras you control": what Heavenly Blademaster moves; the permanents the controller controls. */
+/** "Auras and Equipment you control", "Auras you control": what Heavenly Blademaster moves; the permanents the controller controls ("Equipment you control" alone is `effect.attach-any-number-of-equipment-to-it`). */
 const OWN_ATTACHMENTS = map(
-  spanned(
-    pattern(new RegExp(`(Auras and Equipment|Equipment|Auras) you control${BOUNDARY}`, 'iu')),
-  ),
+  spanned(pattern(new RegExp(`(Auras and Equipment|Auras) you control${BOUNDARY}`, 'iu'))),
   ({ span, value }): IrNameArg => ({
     kind: 'name',
     name: `${(value[1] ?? '').toLowerCase()}:you`,
@@ -54,12 +52,12 @@ export const EFFECT_ATTACH_ANY_NUMBER = defineRule<Clauses>({
   ],
   examples: [
     'attach any number of Auras and Equipment you control to it',
-    'attach any number of Equipment you control to it',
     'attach any number of Auras you control to ~',
     'attach to it any number of Auras on the battlefield',
     'attach to ~ any number of Auras on the battlefield',
   ],
   rejects: [
+    'attach any number of Equipment you control to it',
     'attach all Auras and Equipment you control to it',
     'attach up to one Aura you control to it',
     'attach any number of Auras and Equipment to it',
@@ -83,7 +81,7 @@ export const EFFECT_ATTACH_ANY_NUMBER = defineRule<Clauses>({
         ([, host, , what]) => ({ what, host }),
       ),
     ),
-    ({ what, host }) => ({ verb: 'attachAnyNumber', args: { what, host } }),
+    ({ what, host }) => ({ verb: 'attachAnyNumberToSource', args: { what, host } }),
   ),
 });
 

@@ -86,7 +86,7 @@ export const THEN_YOU_MAY = ', then you may ';
 const AND_YOU_MAY = ' and you may ';
 /** The instructions that are already a choice of none to all ("any number of"), which `lowerAndMay` of a sentence of two offers leaves as they are. */
 const ANY_NUMBER_OFFER_VERBS: ReadonlySet<string> = new Set([
-  'attachAnyNumber',
+  'attachAnyNumberToSource',
   'putAurasAttachedToIt',
 ]);
 const COMMA_AND_YOU_MAY = ', and you may ';

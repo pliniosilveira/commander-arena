@@ -22,7 +22,7 @@ function hostOf(clause: IrClause, ctx: LowerContext): LowerResult<IrNoun> {
 }
 
 const ATTACH_ANY_NUMBER: Lowering<IrClause, Effects> = {
-  head: 'attachAnyNumber',
+  head: 'attachAnyNumberToSource',
   id: 'lower.attach-any-number',
   needs: ['effect:attachChosen'],
   // "You may attach any number of ..." is the choice of none to all that the engine's `attachChosen` asks: no yes-or-no question before it.
@@ -41,9 +41,7 @@ const ATTACH_ANY_NUMBER: Lowering<IrClause, Effects> = {
           ? { controller: 'you', anyOf: [{ subtypes: ['Aura'] }, { subtypes: ['Equipment'] }] }
           : what.name === 'auras:you'
             ? { controller: 'you', subtypes: ['Aura'] }
-            : what.name === 'equipment:you'
-              ? { controller: 'you', subtypes: ['Equipment'] }
-              : { subtypes: [] };
+            : { subtypes: [] };
     if (filter.subtypes?.length === 0) return failure(clause);
     const effect: Effect = { kind: 'attachChosen', filter, to: { kind: 'this' } };
     return { ok: true, value: [effect], rule: clause.rule };

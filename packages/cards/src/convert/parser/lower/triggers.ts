@@ -2985,7 +2985,7 @@ function lowerTriggeredAbility(
       // Limit Break deck (Yuffie, Materia Hunter): "Then you may attach an Equipment you control to ~": the engine's choice of none or one Equipment is the offer.
       c.verb === 'attachOwnToSelf' ||
       // Heavenly Blademaster, Bruna, Light of Alabaster (CR 608.2d): "you may attach any number of Auras and Equipment you control to it": the engine's choice of none to all is the offer.
-      c.verb === 'attachAnyNumber' ||
+      c.verb === 'attachAnyNumberToSource' ||
       c.verb === 'putAurasAttachedToIt' ||
       // Death Toll deck, group D (CR 608.2c, 608.2d): "you may mill three cards. Then if ..., ...": with sentences after it that do not depend on the offer, the "you may" is the
       // engine's `may` of the mill alone (the ability's own `optional` would cover the whole effect); a trigger of the one offer keeps the ability's `optional`.

@@ -74,6 +74,40 @@ const LIBRARY = Array.from({ length: 12 }, () => 'Plains');
 const defineAll = (b: ReturnType<typeof scenario>, ...defs: CardDefinition[]) =>
   defs.reduce((acc, def) => acc.define(def), b);
 
+describe('the real cards are supported through the grammar alone (their Oracle text from the golden corpus)', () => {
+  test.each([
+    [
+      'Heavenly Blademaster',
+      'Creature — Angel',
+      'Flying, double strike\nWhen this creature enters, you may attach any number of Auras and Equipment you control to it.\nOther creatures you control get +1/+1 for each Aura and Equipment attached to this creature.',
+      { manaCost: '{5}{W}', colors: ['W'], power: '3', toughness: '6' },
+    ],
+    [
+      'Bruna, Light of Alabaster',
+      'Legendary Creature — Angel',
+      'Flying, vigilance\nWhenever Bruna attacks or blocks, you may attach to it any number of Auras on the battlefield and you may put onto the battlefield attached to it any number of Aura cards that could enchant it from your graveyard and/or hand.',
+      { manaCost: '{3}{W}{W}{U}', colors: ['W', 'U'], power: '5', toughness: '5' },
+    ],
+    [
+      'Estrid, the Masked',
+      'Legendary Planeswalker — Estrid',
+      '+2: Untap each enchanted permanent you control.\n−1: Create a white Aura enchantment token named Mask attached to another target permanent. The token has enchant permanent and umbra armor.\n−7: Mill seven cards. Return all non-Aura enchantment cards from your graveyard to the battlefield, then do the same for Aura cards.\nEstrid, the Masked can be your commander.',
+      { manaCost: '{1}{G}{W}{U}', colors: ['G', 'W', 'U'], loyalty: '3' },
+    ],
+  ] as const)('%s', (name, typeLine, text, extra) => {
+    const card = parsed(name, typeLine, text, extra);
+    expect(card.name).toBe(name);
+  });
+
+  test('Estrid can be your commander, as the line says', () => {
+    expect(
+      ESTRID.faces[0]?.abilities.some(
+        (a) => a.kind === 'keyword' && a.keyword.kind === 'canBeCommander',
+      ),
+    ).toBe(true);
+  });
+});
+
 describe('the grammar reads the lines', () => {
   test('Heavenly Blademaster: the attach is a choice of none to all, on the permanent with the ability', () => {
     expect(abilitiesOf(BLADEMASTER, 'triggered')[0]).toMatchObject({
@@ -211,7 +245,9 @@ describe('Bruna, Light of Alabaster: attach Auras and put Aura cards onto the ba
     expect(d?.kind).toBe('chooseCards');
     if (d?.kind !== 'chooseCards') return;
     // The Aura that enchants a land could not enchant Bruna, so it is not offered (CR 303.4g); the one in the graveyard and the one in the hand are.
-    expect([...d.legal].sort()).toEqual([g.id({ name: GLOW.name, seat: 0, zone: 'hand' }), g.id(WARD.name)].sort());
+    expect([...d.legal].sort()).toEqual(
+      [g.id({ name: GLOW.name, seat: 0, zone: 'hand' }), g.id(WARD.name)].sort(),
+    );
     g.choose({ kind: 'chooseCards', objects: [...d.legal] });
     expect(
       Object.values(g.state.objects).filter(
@@ -267,7 +303,9 @@ describe('Estrid, the Masked: the Mask token and the −7', () => {
     const g = board();
     g.act(0).activate(ESTRID.name, { ability: 1, targets: ['bears'] });
     g.passAll();
-    const mask = Object.values(g.state.objects).find((o) => o.token?.characteristics.name === 'Mask');
+    const mask = Object.values(g.state.objects).find(
+      (o) => o.token?.characteristics.name === 'Mask',
+    );
     expect(mask?.attachedTo).toBe(g.id('bears'));
     g.act(0).pass();
     g.act(1).cast('Lightning Bolt', { targets: ['bears'], pay: true });
