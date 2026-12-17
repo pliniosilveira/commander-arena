@@ -3,7 +3,8 @@
  * state-based action, CR 704.5a to 704.5c and 704.6c, or an effect, CR 104.3e), and this removes them from the game.
  *
  * CR 800.4a, in this order:
- * 1. every continuous effect that gives control of an object to a leaving player ends, so a permanent they took goes back to its owner;
+ * 1. every continuous effect that gives control of an object to a leaving player ends, so a permanent they took goes back to its owner, and a spell on the stack they gained
+ *    control of goes back to the player who had it before;
  * 2. every object a leaving player owns leaves the game, from every zone (a spell, an ability and a token with them). It moves to no zone, but a phased-in
  *    permanent among them triggers the leaves-the-battlefield abilities of the players still in the game (CR 603.6c, the event `permanentLeftGame`), which look back at
  *    it as it last existed (CR 603.10a): what each of them was is recorded before any of them leaves;
@@ -25,6 +26,7 @@ import { removeFromCombat } from './combat-removal';
 import { controllerOf } from './control';
 import { dropEffects } from './control-effects';
 import { exileHeldByLeftPlayers } from './left-controller';
+import { revertSpellControl } from './spell-control';
 import { moveObject, recordLastKnown } from './zones';
 
 export function leaveGame(
@@ -40,8 +42,10 @@ export function leaveGame(
     input,
     (e) => e.change.kind === 'control' && leaving.has(e.change.seat),
   );
-  let state = ended.state;
-  const events: GameEvent[] = [...ended.events];
+  // Sudden Substitution: a spell on the stack that a leaving player gained control of goes back to the player who had it before (CR 112.2, 800.4a).
+  const reverted = revertSpellControl(ended.state, leaving);
+  let state = reverted.state;
+  const events: GameEvent[] = [...ended.events, ...reverted.events];
 
   // 2. CR 800.4a: what they own leaves the game. CR 603.6c, 603.10a: the permanents among them leave together, each seen as it was with the others still there.
   const permanents = state.battlefield.filter((id) => {

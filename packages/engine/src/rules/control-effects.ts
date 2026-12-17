@@ -18,8 +18,10 @@ import { allocateTimestamp, patchObject } from '../state/ops';
 import type { ChosenTarget, ContinuousEffect, EffectEnd, GameState } from '../state/types';
 import { removeAttackedFromCombat, removeFromCombat } from './combat-removal';
 import { controllerOf } from './control';
+import { isFaceDown } from './face-down';
 import { allowHideawayLook } from './hideaway-look';
 import { apnapOrder, resolveObjects, resolvePlayers, type SelectContext } from './select';
+import { giveSpell } from './spell-control';
 import { done, type StepOutcome } from './step-outcome';
 
 /** When an effect of this duration, begun now for `ctx.controller`, ends; null when it does nothing (CR 611.2b). */
@@ -248,11 +250,11 @@ export function runReturnControl(
 }
 
 /**
- * Runs `exchangeControl` (CR 701.12a, 701.12b, 613.1b, 611.2a; Galadriel group 3): the two permanents swap controllers. The whole exchange is made or none of it: both selectors must
- * name a permanent on the battlefield, and two different players must control them (CR 701.12b: "if those permanents are controlled by the same player, the exchange effect does
- * nothing"). Each player gains control of the permanent the other controlled as the exchange begins, at the same moment: two layer 2 effects with no duration, made together (each
- * has a timestamp, CR 613.7b, and the later one decides when several give control of the same permanent). Their controllers are fixed now (CR 611.2c), so a later change of
- * control of one of them does not move the other.
+ * Runs `exchangeControl` (CR 701.12a, 701.12b, 613.1b, 611.2a; Galadriel group 3, Sudden Substitution): the two objects swap controllers. The whole exchange is made or none of it: both selectors must
+ * name a permanent on the battlefield or a spell on the stack, and two different players must control them (CR 701.12b: "if those permanents are controlled by the same player, the exchange
+ * effect does nothing"). Each player gains control of the object the other controlled as the exchange begins, at the same moment: two layer 2 effects with no duration for permanents, made together (each
+ * has a timestamp, CR 613.7b, and the later one decides when several give control of the same permanent), and for a spell on the stack its controller changed at once with the same timestamp
+ * (`rules/spell-control.ts`, CR 112.2). Their controllers are fixed now (CR 611.2c), so a later change of control of one of them does not move the other.
  */
 export function runExchangeControl(
   state: GameState,
@@ -261,9 +263,13 @@ export function runExchangeControl(
   targets: readonly ChosenTarget[],
 ): StepOutcome {
   const named = (selector: Extract<Effect, { kind: 'exchangeControl' }>['first']) =>
-    resolveObjects(state, selector, ctx, targets).filter(
-      (id) => state.objects[id]?.zone === 'battlefield',
-    );
+    resolveObjects(state, selector, ctx, targets).filter((id) => {
+      const obj = state.objects[id];
+      return (
+        obj !== undefined &&
+        (obj.zone === 'battlefield' || (obj.zone === 'stack' && obj.stack?.kind === 'spell'))
+      );
+    });
   const [first, ...moreFirst] = named(node.first);
   const [second, ...moreSecond] = named(node.second);
   // CR 701.12a: if the entire exchange can't be completed, no part of it occurs.
@@ -292,16 +298,25 @@ export function runExchangeControl(
     until: 'permanent',
     change: { kind: 'control', seat },
   });
-  const next: GameState = {
-    ...stampedB,
-    continuousEffects: [
-      ...stampedB.continuousEffects,
-      give(first, seatB, stampA),
-      give(second, seatA, stampB),
-    ],
-  };
+  // A spell on the stack changes controller as it is (CR 112.2); a permanent gets a layer 2 effect (CR 613.1b).
+  let next: GameState = stampedB;
+  const events: GameEvent[] = [];
+  const effects: ContinuousEffect[] = [];
+  for (const [obj, seat, stamp] of [
+    [a, seatB, stampA],
+    [b, seatA, stampB],
+  ] as const) {
+    if (obj.zone === 'stack') {
+      const gave = giveSpell(next, obj.id, seat, stamp);
+      next = gave.state;
+      events.push(...gave.events);
+    } else {
+      effects.push(give(obj.id, seat, stamp));
+    }
+  }
+  next = { ...next, continuousEffects: [...next.continuousEffects, ...effects] };
   const changed = controlChanges(next, before);
-  return done(changed.state, changed.events);
+  return done(changed.state, [...events, ...changed.events]);
 }
 
 /**
@@ -404,6 +419,11 @@ export function endLostControlEffects(
     if (e.until.kind === 'whileTapped') {
       const source = state.objects[e.until.source];
       return source?.zone !== 'battlefield' || !source.tapped;
+    }
+    // CR 611.2a, 708.8 (Vesuvan Shapeshifter): "until ~ is turned face down": the object on the battlefield, face up (turning it down ends it at once, `turnFaceDownAll`).
+    if (e.until.kind === 'whileFaceUp') {
+      const held = state.objects[e.until.object];
+      return held?.zone !== 'battlefield' || isFaceDown(held);
     }
     // CR 611.2b: "for as long as it has a vow counter on it": the object on the battlefield with a counter of the kind.
     if (e.until.kind === 'whileHasCounter') {

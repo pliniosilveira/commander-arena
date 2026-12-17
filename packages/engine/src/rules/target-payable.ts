@@ -1,17 +1,14 @@
 /**
- * Targets that leave the cost payable (CR 601.2c, 601.2f, 602.2b, D-424, D-425): a cost reduction that reads what the spell or the ability targets ("Aura spells you cast that
- * target enchanted creature cost {3} less", "Equip abilities you activate that target enchanted creature cost {3} less") is known only once the targets are chosen, and the targets
- * are chosen before the total cost is determined. The question "may this be cast or activated at all?" assumes the most favourable target, so a player who can pay only with the
- * reduction would otherwise be able to choose a target that does not give it and then be unable to pay. The first slot offers, in that case, only the targets after which the cost can
- * be paid. When the cost can be paid without any such reduction nothing is restricted: every legal target is still a choice. Only the first slot that must have a target is
- * restricted (the same limit as the conditional flash of D-408: a spell whose second slot could meet it is offered fewer choices than the rules allow, `docs/ROADMAP.md`).
+ * Targets that leave the cost payable (CR 601.2c, 601.2f, 601.2h, 602.2b, D-424, D-425, D-149): a discount or a tax that reads what the spell or the ability targets ("Aura spells you
+ * cast that target enchanted creature cost {3} less", "Equip abilities you activate that target enchanted creature cost {3} less") is known only once the targets are chosen, and the
+ * targets are chosen before the total cost is determined. A player who can pay only for some choices of targets is offered those and no other. When every choice can be paid for
+ * nothing is restricted.
  */
 import type { TargetSpec } from '../ast/types';
 import type { ObjectId } from '../ids';
+import type { TargetChoiceSpec, TargetsDecision } from '../state/decisions';
 import { patchObject } from '../state/ops';
 import type { CastingContext, GameState } from '../state/types';
-import { abilityManaCost, mayIncreaseByTargets, mayReduceByTargets } from './activate-adjust';
-import { costRefusal } from './activate-costs';
 import {
   alternativeOfStack,
   type CastFrom,
@@ -19,37 +16,26 @@ import {
   canPaySpellCost,
   spellCost,
 } from './cast-cost';
-import { costIncreaseSources } from './cost-increase';
-import { abilityReductionSources, costReductionSources } from './derive-statics';
 import { discardsByTargetManaValue, holdsCardOfManaValueOf } from './discard-cost';
 import { legalTargets, type SelectContext } from './select';
 import { flashSlotOf, type PayableOnly } from './target-choice';
-
-/** The index of the slot a restriction applies to, or -1. */
-export function payableSlotOf(specs: readonly TargetSpec[]): number {
-  return flashSlotOf(specs);
-}
+import { affordableSlots } from './target-classes';
+import { spellAdjusters } from './target-discount';
+import { faceOf } from './target-specs';
 
 /**
- * The targets of the spell being cast after which its total cost can be paid, or null when every target is as good as another: no permanent reduces the cost by what it targets, or
- * the cost can be paid whatever is targeted. Read at CR 601.2c, before the targets are chosen, with the spell on the stack (CR 601.2a).
+ * The slots of the target question of the spell being cast, narrowed to the targets its total cost can be paid with, and which of those go together when that is not all of it
+ * (`TargetsDecision.affordable`). Read at CR 601.2c, before the targets are chosen, with the spell on the stack (CR 601.2a). When no discount and no tax reads the targets the slots
+ * are left as they are.
  */
-export function payableSpellTargets(
+export function affordableChoices(
   state: GameState,
   casting: CastingContext,
-  specs: readonly TargetSpec[],
-  ctx: SelectContext,
-): PayableOnly {
-  const reduces = costReductionSources(state).some((s) => s.spells.targetsObject !== undefined);
-  // D-149 (CR 601.2f): a tax by the target ("Spells your opponents cast that target this creature cost {2} more") makes the cost larger for some targets, so the cost without a target is
-  // the cheapest, not the dearest: every target is looked at, whether or not that cost can be paid.
-  const taxes = costIncreaseSources(state).some((s) => s.spells.targetsObject !== undefined);
-  if (!reduces && !taxes) return null;
-  const slot = payableSlotOf(specs);
-  const spec = specs[slot];
+  specs: readonly TargetChoiceSpec[],
+): Pick<TargetsDecision, 'specs' | 'affordable'> {
   const spell = state.objects[casting.object];
   const stack = spell?.stack;
-  if (spec === undefined || spell === undefined || !stack) return null;
+  if (spell === undefined || !stack) return { specs };
   const request: CostRequest = {
     seat: casting.seat,
     spell,
@@ -62,87 +48,27 @@ export function payableSpellTargets(
     ...(stack.squads === undefined ? {} : { squads: stack.squads }),
     x: stack.x ?? 0,
   };
-  // With no target chosen yet no reduction by the target applies: the cost as it stands without any.
-  const payableWithout = canPaySpellCost(state, casting.seat, spell, spellCost(state, request));
-  if (!taxes && payableWithout) return null;
-  const ids: ObjectId[] = [];
-  for (const target of legalTargets(state, spec, ctx)) {
-    if (target.kind !== 'object') continue;
-    const aimed = patchObject(state, casting.object, {
-      stack: { ...stack, chosenTargets: [target] },
-    });
-    const withTarget = aimed.objects[casting.object];
-    if (withTarget === undefined) continue;
-    if (
+  const adjusters = spellAdjusters(
+    state,
+    casting.seat,
+    spell,
+    faceOf(state, spell),
+    undefined,
+    request.zone,
+  );
+  return affordableSlots(specs, adjusters, (chosenTargets) => {
+    const aimed = patchObject(state, casting.object, { stack: { ...stack, chosenTargets } });
+    const withTargets = aimed.objects[casting.object];
+    return (
+      withTargets !== undefined &&
       canPaySpellCost(
         aimed,
         casting.seat,
-        withTarget,
-        spellCost(aimed, { ...request, spell: withTarget }),
+        withTargets,
+        spellCost(aimed, { ...request, spell: withTargets }),
       )
-    ) {
-      ids.push(target.id);
-    }
-  }
-  return { objects: ids, players: payableWithout };
-}
-
-/**
- * The targets of the Equip ability being activated after which its cost can be paid (see `payableSpellTargets`), or null when every target is as good as another. `before` is the
- * state before the ability went on the stack, as the cost is checked there.
- */
-export function payableEquipTargets(
-  before: GameState,
-  casting: CastingContext,
-  specs: readonly TargetSpec[],
-  ctx: SelectContext,
-): PayableOnly {
-  const activation = casting.activation;
-  // D-425 (Equip reductions) and Kopala, Warden of Waves (CR 601.2f, 602.2b: an opponent's increase by what the ability targets).
-  const increased = activation !== null && mayIncreaseByTargets(before, casting.seat);
-  if (
-    activation === null ||
-    (!increased && !mayReduceByTargets(before, casting.seat, activation.ability))
-  ) {
-    return null;
-  }
-  if (
-    !increased &&
-    activation.ability.costReducedByTargetPower !== true &&
-    abilityReductionSources(before).length === 0
-  ) {
-    return null;
-  }
-  const slot = payableSlotOf(specs);
-  const spec = specs[slot];
-  const source = before.objects[activation.source];
-  if (spec === undefined || source === undefined) return null;
-  const ability = activation.ability;
-  // CR 601.2f, 602.2b: the mana of the total cost with these targets, X in it (`abilityManaCost`).
-  const manaFor = (targets: readonly ObjectId[]) => (x: number) =>
-    abilityManaCost(before, casting.seat, source, ability, x, targets);
-  const payableWithout =
-    costRefusal(before, casting.seat, source, ability.cost, activation.x, false, manaFor([])) ===
-    null;
-  if (payableWithout && !increased) return null;
-  const ids: ObjectId[] = [];
-  for (const target of legalTargets(before, spec, ctx)) {
-    if (target.kind !== 'object') continue;
-    if (
-      costRefusal(
-        before,
-        casting.seat,
-        source,
-        ability.cost,
-        activation.x,
-        false,
-        manaFor([target.id]),
-      ) === null
-    ) {
-      ids.push(target.id);
-    }
-  }
-  return { objects: ids, players: payableWithout };
+    );
+  });
 }
 
 /**
@@ -157,7 +83,7 @@ export function discardMatchedTargets(
 ): PayableOnly {
   const activation = casting.activation;
   if (activation === null || !discardsByTargetManaValue(activation.ability.cost)) return null;
-  const spec = specs[payableSlotOf(specs)];
+  const spec = specs[flashSlotOf(specs)];
   if (spec === undefined) return null;
   const ids: ObjectId[] = [];
   for (const target of legalTargets(state, spec, ctx)) {
