@@ -1201,6 +1201,30 @@ const RETURN_TARGET_OWNED: Parser<{ objects: IrNoun | IrNounList; to: IrZoneSpec
   ),
 );
 
+/**
+ * "return target commander you own from the battlefield to your hand" (Sanctum of Eternity; CR 108.3, 903.3, 400.3, 115.1): the commander is a card its owner designated, the
+ * controller of the ability is that owner, and the card goes to its owner's hand, which is the controller's. Only the commander of the controller's own ("you own"); "from the
+ * battlefield" is what a target of a permanent already means (CR 115.1), so it is read and adds nothing. Quiet: a line without the words stops where it always did.
+ */
+const RETURN_TARGET_COMMANDER_OWNED: Parser<{ objects: IrNoun | IrNounList; to: IrZoneSpec }> =
+  quiet(
+    map(
+      sequence(
+        literal('return '),
+        satisfy(
+          operands(['noun.target-commander'], 'effect.return'),
+          (objects) => objects.kind === 'noun' && objects.filter.commander === 'yours',
+        ),
+        optional(literal(' from the battlefield'), null),
+        spanned(pattern(/ to your hand(?![\p{L}\p{N}])/iu)),
+      ),
+      ([, objects, , to]): { objects: IrNoun | IrNounList; to: IrZoneSpec } => ({
+        objects,
+        to: zone('effect.return', to.span, 'hand', { whose: 'owner' }),
+      }),
+    ),
+  );
+
 /** "return target spell or creature to its owner's hand" (issue 81, Fatehold Charm): the slot of a spell on the stack or a creature on the battlefield. */
 const RETURN_SPELL_OR_CREATURE_TO_HAND = map(
   sequence(
@@ -1834,6 +1858,9 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     // The Eagles Are Coming! (CR 108.3, 115.1, 601.2d): targets you own, one or any number, to your hand.
     'return target creature you own to your hand',
     'return any number of target creatures you own to your hand',
+    // Sanctum of Eternity (CR 108.3, 903.3): a commander you own, whoever controls it, to your hand.
+    'return target commander you own from the battlefield to your hand',
+    'return target commander you own to your hand',
     // Stage P33 (D-150): the card an earlier instruction chose, and the card of the source.
     'return that card to the battlefield',
     'return that nonland permanent card to the battlefield',
@@ -1900,6 +1927,10 @@ export const EFFECT_RETURN = defineRule<Clauses>({
     'return any number of target creatures you own to its owner’s hand',
     'return any number of target creatures to your hand',
     'return up to one target creature you own to your hand',
+    'return target commander to your hand',
+    'return target commander from the battlefield to your hand',
+    'return target commander you own from the battlefield to its owner’s library',
+    'return target commander you own from your graveyard to your hand',
     'return target creature you own to your hand tapped',
     'return another creature you own to your hand',
     'return two lands you own to your hand',
@@ -1961,6 +1992,7 @@ export const EFFECT_RETURN = defineRule<Clauses>({
       RETURN_CHOSEN,
       RETURN_CHOSEN_OWNED,
       RETURN_TARGET_OWNED,
+      RETURN_TARGET_COMMANDER_OWNED,
       RETURN_SAME_NAME,
       RETURN_LIST_FROM_YOUR_GRAVEYARD,
       RETURN_FROM_GRAVEYARD,

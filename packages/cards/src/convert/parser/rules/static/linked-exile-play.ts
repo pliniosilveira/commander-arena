@@ -2,7 +2,7 @@
  * Static rule of Evendo Brushrazer: "During your turn, as long as you've sacrificed a nontoken permanent this turn, you may play cards exiled with ~." (CR 607.2a: linked abilities, CR 601.2a,
  * 305.1: playing a card, CR 604.1: static abilities).
  */
-import { literal, optional, sequence } from '../../combinators';
+import { literal, optional, pattern, sequence } from '../../combinators';
 import type { IrCondition, IrNoun, IrStatic } from '../../ir/types';
 import { defineRule, family } from '../registry';
 
@@ -316,7 +316,101 @@ export const STATIC_PLAY_LINKED_EXILE_ANY_COLOR = defineRule<IrStatic>({
   },
 });
 
+/**
+ * `static.play-linked-exile-lands` and `static.play-linked-exile-spells`: "You may play lands from among cards exiled with ~." and "You may cast spells from among cards exiled with ~.
+ * You can't cast more than one spell this way each turn." (Hedonist's Trove; CR 607.2a, 601.2a, 305.1, 604.1): the controller may play the lands among the cards the permanent exiled
+ * with its linked ability, and may cast the spells among them, one a turn when the second sentence says so. The engine's `playFromLinkedExile` with `what` (and `onceEachTurn`). The
+ * second sentence follows only the sentence about spells. Not read: another permanent's cards, "a land" or "a spell", "play spells", "cast lands", "play cards", a missing period, another
+ * limit ("two spells", "each turn" missing), the sentence about the limit alone or after the lands.
+ */
+function playLinkedExileRule(what: 'lands' | 'spells'): ReturnType<typeof defineRule<IrStatic>> {
+  const id = `static.play-linked-exile-${what}`;
+  const lead = what === 'lands' ? 'you may play lands' : 'you may cast spells';
+  const limit = pattern(/ you can['’]t cast more than one spell this way each turn\./iu);
+  const body = `${lead} from among cards exiled with ~.`;
+  const sample = what === 'lands' ? 'You may play lands' : 'You may cast spells';
+  return defineRule<IrStatic>({
+    id,
+    family: 'static',
+    leading: ['you'],
+    cites: [
+      'CR 607.2a (Linked Abilities)',
+      'CR 601.2a (Casting Spells)',
+      'CR 305.1 (Lands)',
+      'CR 604.1 (Handling Static Abilities)',
+    ],
+    examples:
+      what === 'lands'
+        ? [`${sample} from among cards exiled with ~.`]
+        : [
+            `${sample} from among cards exiled with ~.`,
+            `${sample} from among cards exiled with ~. You can't cast more than one spell this way each turn.`,
+            `${sample} from among cards exiled with ~. You can’t cast more than one spell this way each turn.`,
+          ],
+    rejects: [
+      `${sample} from among cards exiled with ~`,
+      `${sample} exiled with ~.`,
+      `${sample} from among cards exiled with target creature.`,
+      `${sample} from among the cards exiled with ~.`,
+      `${sample.replace('lands', 'a land').replace('spells', 'a spell')} from among cards exiled with ~.`,
+      `${what === 'lands' ? 'You may cast lands' : 'You may play spells'} from among cards exiled with ~.`,
+      'You may play cards from among cards exiled with ~.',
+      `${sample} from among cards exiled with ~. You can't cast more than one spell this way each turn`,
+      `${sample} from among cards exiled with ~. You can't cast more than two spells this way each turn.`,
+      `${sample} from among cards exiled with ~. You can't cast more than one spell each turn.`,
+      ...(what === 'lands'
+        ? [
+            `${sample} from among cards exiled with ~. You can't cast more than one spell this way each turn.`,
+          ]
+        : []),
+    ],
+    parse: (ctx, pos) => {
+      const r = sequence(
+        literal(body),
+        what === 'spells'
+          ? optional(limit, null)
+          : (_ctx, p) => ({ ok: true, value: null, pos: p }),
+      )(ctx, pos);
+      if (!r.ok) return r;
+      const [, once] = r.value;
+      const span = { start: pos, end: r.pos };
+      const subject: IrNoun = {
+        kind: 'noun',
+        det: 'you',
+        filter: { raw: 'you' },
+        upTo: false,
+        plural: false,
+        other: false,
+        span,
+        rule: id,
+      };
+      return {
+        ok: true,
+        value: {
+          kind: 'static',
+          subject,
+          effects: [
+            {
+              kind: 'linkedExilePlay',
+              what,
+              ...(once === null ? {} : { onceEachTurn: true as const }),
+            },
+          ],
+          span,
+          rule: id,
+        },
+        pos: r.pos,
+      };
+    },
+  });
+}
+
+export const STATIC_PLAY_LINKED_EXILE_LANDS = playLinkedExileRule('lands');
+export const STATIC_PLAY_LINKED_EXILE_SPELLS = playLinkedExileRule('spells');
+
 export const LINKED_EXILE_PLAY_STATIC_RULES = [
+  STATIC_PLAY_LINKED_EXILE_LANDS,
+  STATIC_PLAY_LINKED_EXILE_SPELLS,
   STATIC_PLAY_LINKED_EXILE_ANY_COLOR,
   STATIC_PLAY_LINKED_EXILE,
   STATIC_PLAY_LINKED_EXILE_LANDS_AND_SPELLS,

@@ -2357,6 +2357,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Final-Word Phantom (CR 513.1, 601.3b): the permission of a permanent, said for each opponent's end step.
   'static.during-opponents-end-step': asIs,
   // World Shaper deck: the permission to play the cards exiled with ~, a whole line; the condition after "as long as" of a permission to cast from the top of the library.
+  'static.play-linked-exile-lands': asIs,
+  'static.play-linked-exile-spells': asIs,
   'static.play-linked-exile': asIs,
   'static.play-linked-exile-lands-and-spells': asIs,
   'static.play-linked-exile-each-turn': asIs,

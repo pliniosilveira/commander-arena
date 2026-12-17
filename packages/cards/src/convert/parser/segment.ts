@@ -309,6 +309,17 @@ function insideSpellTypeList(text: string, at: number): boolean {
 }
 
 /**
+ * Whether the comma at `at` separates two excluded card types of the card a discard names ("Whenever you discard a noncreature, nonland card, draw a card."; Bone Miser, CR 701.9a,
+ * 205.2): the words before it are the discard and the first "non" word, and a second "non" word and "card" or "cards" follow it. The comma after "card" ends the trigger condition.
+ */
+function insideDiscardedNonList(text: string, at: number): boolean {
+  return (
+    /\bdiscards? (?:an? |one or more )non[a-z]+$/iu.test(text.slice(Math.max(0, at - 60), at)) &&
+    /^, non[a-z]+ cards?(?![\p{L}\p{N}])/iu.test(text.slice(at, at + 40))
+  );
+}
+
+/**
  * Whether the comma at `at` separates two creature types in the subject of a trigger ("Whenever a Hamster, Mouse, Rat, or Squirrel you control enters, ..."; CR 205.3m, 603.2): the
  * words before it are "Whenever a" and the types so far, and the words after it go on with types and end the list with "or <Type>". The comma after the event ends the condition.
  */
@@ -378,6 +389,8 @@ function topLevelCommas(text: string, start: number, end: number): number[] {
       !insideSpellTypeList(text, i) &&
       // CR 205.3m: "Whenever a Hamster, Mouse, Rat, or Squirrel you control enters, ...": a comma between the creature types of the subject.
       !insideSubjectTypeList(text, i) &&
+      // Bone Miser (CR 701.9a): "Whenever you discard a noncreature, nonland card, ...": a comma between the excluded types of the card.
+      !insideDiscardedNonList(text, i) &&
       // Harsh Mentor (CR 602.2, 603.4): "an ability of an artifact, creature, or land on the battlefield, if it isn't a mana ability, ...": the commas of the condition are not its end.
       !insideActivationKindList(text, i) &&
       // D-278 (CR 201.2): the name of a card may hold a comma ("a creature named Bruna, the Fading Light"): a comma inside the name after "named" is not the end of the clause.

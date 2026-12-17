@@ -1185,6 +1185,12 @@ export type StaticPtAmount =
    */
   | { readonly kind: 'cardsDrawnThisTurn' }
   /**
+   * "Greven gets +X/+0, where X is the amount of life you've lost this turn" (Greven, Predator Captain; CR 119.3, 613.4c, 611.3a): the life the controller of the ability has lost so far
+   * this turn (`SeatState.lifeLostThisTurn`: damage, life loss and life paid all count, life gained does not offset it), read each time the characteristics are worked out. Plain
+   * (+N/+N) only, in a `modifyPt` of any subject.
+   */
+  | { readonly kind: 'controllerLifeLostThisTurn' }
+  /**
    * "Creatures you control get +1/+1 for each unity counter on this enchantment" (CR 122.1, 613.4c, 611.3a): the counters of the kind `counter` on the permanent that has the
    * static ability (not on the permanent it affects), read each time the characteristics are worked out. Left out ("Equipped creature gets +1/+1 for each counter on this Equipment",
    * Gavel of the Righteous): the counters of every kind on it added together. Plain (+N/+N) only, in a `modifyPt` of any subject.
@@ -15197,6 +15203,17 @@ export type StaticEffect =
        * applies). `anyManaColor`: the mana to cast such a spell may be spent as though it were mana of any color (CR 609.4b). The `condition` of the static ability is not read.
        */
       readonly turnPlayer?: { readonly anyManaColor?: true };
+      /**
+       * "You may play lands from among cards exiled with this artifact." and "You may cast spells from among cards exiled with this artifact." (Hedonist's Trove, CR 607.2a, 305.1, 601.2a,
+       * 604.1): the permission is for `lands` only (played as a land play; the land drop of the turn applies, CR 305.2) or for `spells` only (cast at the timing of their type paying
+       * their ordinary cost); left out, both. Not with `turnPlayer`.
+       */
+      readonly what?: 'lands' | 'spells';
+      /**
+       * "You can't cast more than one spell this way each turn." (Hedonist's Trove, CR 601.2a, 604.1): the permission's controller may cast one spell with it in a turn. Only with `what: 'spells'`
+       * (a land played with another permission leaves it unused, and a land played does not use it up); a spell cast with another permission the card has leaves it unused as well.
+       */
+      readonly onceEachTurn?: true;
     }
   /**
    * "You may play lands and cast noncreature spells from among cards you exiled that have fetch counters on them, and you may spend mana as though it were mana of any color to cast those

@@ -732,3 +732,4 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Foretell: printed and granted costs give the cheaper, no choice.
 - Manascape Refractor: a gained mana ability that costs mana (a filter land) is paid with mana of any color only from the pool; the auto-payment planner does not count it, so pay by hand.
 - Archfiend of Spite: the player who pays is the controller of the damaging source as the damage is dealt (CR 113.7a), not as the ability resolves; a control change in between is not followed.
+- "Your commander" and "a commander spell" are read only in a cast trigger. A linked-exile permission for lands or one spell a turn takes no condition; a color word in a graveyard card phrase is not read inside a union.

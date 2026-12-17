@@ -2794,6 +2794,8 @@ describe('unmatched abilities', () => {
       'static.cast-from-graveyard',
       'static.during-your-turn',
       'static.during-opponents-end-step',
+      'static.play-linked-exile-lands',
+      'static.play-linked-exile-spells',
       'static.play-linked-exile-any-color',
       'static.play-linked-exile',
       'static.play-linked-exile-lands-and-spells',
