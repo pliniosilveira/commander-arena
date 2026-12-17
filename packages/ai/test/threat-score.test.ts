@@ -36,9 +36,7 @@ const NO_THREAT = {
 type Builder = ReturnType<typeof scenario>;
 
 function table(build: (b: Builder) => Builder, seats = 3): GameView {
-  const g = build(scenario({ seats }))
-    .at('precombatMain', { active: 0 })
-    .build();
+  const g = build(scenario({ seats })).at('precombatMain', { active: 0 }).build();
   return g.view(0);
 }
 
