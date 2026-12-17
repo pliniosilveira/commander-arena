@@ -180,7 +180,9 @@ export function makeTokens(
             ? 0 // A token was not cast: no mana was spent on it (CR 111.1).
             : a.kind === 'diedThisTurn'
               ? historyCount(before, a, seat)
-              : a.kind === 'aggregate' || a.kind === 'greatestCountOfAnOpponent'
+              : a.kind === 'aggregate' ||
+                  a.kind === 'greatestCountOfAnOpponent' ||
+                  a.kind === 'greatestCardsDrawnByAnOpponent'
                 ? amountOf(before, a, { controller: seat, source: id }, [])
                 : countMatching(before, a.filter, { controller: seat, source: id }),
         0,

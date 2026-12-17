@@ -49,3 +49,20 @@ export const returnOwnGraveyardCardAction: Action = (subject, you, rule) =>
             span,
           ),
       );
+
+/**
+ * "returns each commander they control from the battlefield to the command zone" (Leadership Vacuum; CR 903.9, 400.3, 115.1): said of a target player (the verb has an "s"). The engine's
+ * `forEachPlayer` that runs as that player, around a `moveToZone` of every commander the player controls to the command zone. Not read: another kind than "commander", another zone,
+ * "up to", "may", a count, "all", a player that is not a target.
+ */
+export const returnCommandersAction: Action = (subject, you, rule) =>
+  you || subject.det !== 'target'
+    ? (ctx, pos) => fail(ctx, pos)
+    : map(
+        spanned(
+          pattern(
+            /returns each commander they control from the battlefield to the command zone(?![\p{L}\p{N}])/iu,
+          ),
+        ),
+        ({ span }) => makeClause(rule, 'playerReturnsCommanders', { player: subject }, span),
+      );

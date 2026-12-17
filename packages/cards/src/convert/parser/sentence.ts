@@ -322,6 +322,8 @@ const LEAD_CONDITIONS = [
   'condition.searched-this-way',
   // Mr. Foxglove: "If you didn't draw cards this way, you may put a creature card from your hand onto the battlefield." after a draw.
   'condition.didnt-draw-this-way',
+  // Bounty of the Luxa: "If no counters were removed this way, ..." after a removal of counters.
+  'condition.no-counters-removed-this-way',
   // Elven Council deck: "If time gets more votes, ..." after a vote.
   'condition.vote-result',
   // Azor's Gateway (CR 202.3, 607.2a): "If cards with five or more different mana values are exiled with ~, you gain 5 life, untap ~, and transform it." after an exile.

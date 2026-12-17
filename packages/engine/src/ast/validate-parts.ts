@@ -3577,6 +3577,7 @@ export function checkStateAmount(a: Amount, path: string, out: Out, label: strin
   switch (a?.kind) {
     case 'countOf':
     case 'greatestCountOfAnOpponent':
+    case 'greatestCardsDrawnByAnOpponent':
     case 'aggregate':
     case 'devotion':
     case 'commanderColors':
@@ -4552,6 +4553,7 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       break;
     case 'opponentCount':
     case 'opponentsPoisonCounters':
+    case 'greatestCardsDrawnByAnOpponent':
     case 'opponentsAttackedThisCombat':
     case 'enlistedPower':
     case 'creaturesAttackedThisTurn':
@@ -13068,8 +13070,26 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           }
         });
       }
-      if (!isOneOf(e.to, ['hand', 'graveyard', 'library', 'battlefield', 'exile'])) {
-        // Issue 103: 'command' is the return of a delayed trigger (`checkDelayedTrigger`), never a move of its own.
+      if (e.to === 'command') {
+        // Issue 103: 'command' is also the return of a delayed trigger (`checkDelayedTrigger`). Leadership Vacuum (issue 202, CR 903.9, 400.3): "Target player returns each commander they
+        // control from the battlefield to the command zone": every commander on the battlefield that the filter matches (`controlledBy` names the player), each to the command zone of its owner,
+        // and nothing else about the move (no position, controller, counters or choice).
+        const sel = e.objects as ObjectSelector;
+        const extra = Object.keys(e).filter((k) => k !== 'kind' && k !== 'objects' && k !== 'to');
+        if (
+          kindOf(sel) !== 'each' ||
+          (sel as Extract<ObjectSelector, { kind: 'each' }>).filter.commander !== true ||
+          ((sel as Extract<ObjectSelector, { kind: 'each' }>).filter.zone ?? 'battlefield') !==
+            'battlefield' ||
+          extra.length > 0
+        ) {
+          issue(
+            out,
+            `${path}.to`,
+            "moveToZone puts into the command zone each commander on the battlefield that an 'each' selector with the commander filter matches, with no other field",
+          );
+        }
+      } else if (!isOneOf(e.to, ['hand', 'graveyard', 'library', 'battlefield', 'exile'])) {
         issue(out, `${path}.to`, `cannot move to zone ${JSON.stringify(e.to)}`);
       }
       // CR 406.1, 608.2d: a card chosen from the hand or the graveyard can be exiled by the choice itself; every other exile is the `exile` effect.

@@ -1,7 +1,8 @@
 /**
  * Static rule of issue 160 (D-628): "Creatures with power less than ~'s power can't block creatures you control." (Champion of Lambholt, CR 509.1b, 208.1). The engine's
  * `cantBeBlockedBy` of the creatures its controller controls, the blockers being the creatures whose power is less than the power of the permanent with the ability, as it
- * is now (`powerLessThanSource`).
+ * is now (`powerLessThanSource`). Issue 202 (Silumgar Assassin): "Creatures with power greater than ~'s power can't block it." is the same rule with `powerGreaterThanSource`,
+ * read only of the permanent itself ("it"), never of the creatures its controller controls.
  */
 import { choice, fail, literal, map, pattern, sequence } from '../../combinators';
 import type { IrNoun, IrStatic } from '../../ir/types';
@@ -22,6 +23,8 @@ export const STATIC_LESS_POWER_CANT_BLOCK = defineRule<IrStatic>({
     "Creatures with power less than ~'s power can't block creatures you control.",
     "Creatures with power less than this creature's power can't block creatures you control.",
     "Creatures with power less than ~'s power can't block it.",
+    "Creatures with power greater than ~'s power can't block it.",
+    "Creatures with power greater than this creature's power can't block it.",
   ],
   rejects: [
     "Creatures with power less than ~'s power can't block creatures you control",
@@ -38,7 +41,9 @@ export const STATIC_LESS_POWER_CANT_BLOCK = defineRule<IrStatic>({
   ],
   parse: (ctx, pos) => {
     const r = sequence(
-      pattern(/creatures with power less than (?:~|this creature)['’]s power can['’]t block /iu),
+      pattern(
+        /creatures with power (less|greater) than (?:~|this creature)['’]s power can['’]t block /iu,
+      ),
       // "... can't block it." (Elusive Otter, Quandrix Unlimited deck, group G): the permanent with the ability is the one that cannot be blocked by them.
       choice(
         family<IrNoun>('noun', { only: ['noun.plain-permanents'] }),
@@ -59,9 +64,12 @@ export const STATIC_LESS_POWER_CANT_BLOCK = defineRule<IrStatic>({
       literal('.'),
     )(ctx, pos);
     if (!r.ok) return r;
+    const greater = r.value[0][1]?.toLowerCase() === 'greater';
     const subject = r.value[1];
     // Only the creatures the controller controls: the plain permanent phrase says "you control".
     if (subject.det !== 'self' && subject.filter.controller !== 'you') return fail(ctx, pos);
+    // CR 509.1b, 208.1 (Silumgar Assassin): "greater" is read only of the permanent itself.
+    if (greater && subject.det !== 'self') return fail(ctx, pos);
     return {
       ok: true,
       value: {
@@ -72,8 +80,12 @@ export const STATIC_LESS_POWER_CANT_BLOCK = defineRule<IrStatic>({
             kind: 'cantBeBlockedBy',
             blockers: {
               types: ['creature'],
-              powerLessThanSource: true,
-              raw: ctx.text.slice(pos, r.value[0].length + pos).replace(/ can['’]t block $/iu, ''),
+              ...(greater
+                ? { powerGreaterThanSource: true as const }
+                : { powerLessThanSource: true as const }),
+              raw: ctx.text
+                .slice(pos, r.value[0][0].length + pos)
+                .replace(/ can['’]t block $/iu, ''),
             },
           },
         ],

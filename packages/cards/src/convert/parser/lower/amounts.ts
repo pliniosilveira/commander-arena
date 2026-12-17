@@ -604,6 +604,12 @@ export function lowerAmount(
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'cardsDrawnThisTurn' }, rule };
     }
+    case 'greatestCardsDrawnByAnOpponent': {
+      // CR 121.1, 614.12 (Thought Sponge): the most cards one other player has drawn so far this turn; `validateCard` allows it only as an enters-with count.
+      const blocked = needs('greatestCardsDrawnByAnOpponent');
+      if (blocked !== null) return blocked;
+      return { ok: true, value: { kind: 'greatestCardsDrawnByAnOpponent' }, rule };
+    }
     case 'cardsDiscardedThisTurn': {
       // CR 701.9a (Living Laser): the cards the controller has discarded so far this turn, counted as the instruction runs; `validateCard` refuses it in a static ability.
       const blocked = needs('cardsDiscardedThisTurn');
@@ -2081,6 +2087,7 @@ export const AMOUNT_NEEDS = [
   'amount:enteredThisTurn',
   'amount:diedThisTurn',
   'amount:cardsDrawnThisTurn',
+  'amount:greatestCardsDrawnByAnOpponent',
   'amount:cardsDiscardedThisTurn',
   'amount:creaturesAttackedThisTurn',
   'amount:creaturesDealtCombatDamageThisTurn',

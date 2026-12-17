@@ -2892,6 +2892,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `Whenever ~ attacks, draw cards equal to the number of cards in defending player's hand minus the number of cards in your hand. If ${e}, you may put a creature card from your hand onto the battlefield.`,
   ),
+  // Bounty of the Luxa (CR 608.2c): what the removal of counters before it did.
+  'condition.no-counters-removed-this-way': permanent(
+    (e) =>
+      `At the beginning of your upkeep, remove all flood counters from ~. If ${e}, draw a card.`,
+  ),
   'condition.searched-this-way': permanent(
     (e) =>
       `When ~ enters, you may search your library for a Plains card and put it onto the battlefield tapped. If ${e}, shuffle.`,
