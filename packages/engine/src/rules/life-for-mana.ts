@@ -10,7 +10,6 @@ import type { GameState } from '../state/types';
 import { controllerOf } from './control';
 import { derive } from './derive';
 import { mayHaveStatic } from './printed-statics';
-import { staticConditionHolds } from './static-conditions';
 
 const NONE: readonly Color[] = [];
 const cache = new WeakMap<GameState, Map<SeatId, readonly Color[]>>();
@@ -31,7 +30,6 @@ export function lifeForManaColors(state: GameState, seat: SeatId): readonly Colo
     if (!mayHaveStatic(state, obj, 'payLifeForColoredMana')) continue;
     for (const a of derive(state, obj).abilities) {
       if (a.kind !== 'static' || a.static.kind !== 'payLifeForColoredMana') continue;
-      if (a.condition !== undefined && !staticConditionHolds(state, a.condition, obj)) continue;
       colors.add(a.static.color);
     }
   }

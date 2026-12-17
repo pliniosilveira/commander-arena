@@ -67,6 +67,18 @@ describe('the cards', () => {
     expect(isFeatureSupported('static:payLifeForColoredMana')).toBe(true);
   });
 
+  test('the permission takes no condition: the validator refuses one', () => {
+    const lord = syntheticCard(LORD);
+    const conditional = {
+      ...lord,
+      faces: lord.faces.map((f) => ({
+        ...f,
+        abilities: f.abilities.map((a) => ({ ...a, condition: { kind: 'yourTurn' } })),
+      })),
+    } as unknown as typeof lord;
+    expect(validateCard(conditional).length).toBeGreaterThan(0);
+  });
+
   test('the permission names one of the five colors', () => {
     const lord = syntheticCard(LORD);
     const bad = {
