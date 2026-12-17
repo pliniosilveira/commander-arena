@@ -949,7 +949,10 @@ export function checkDragonsEffect(
         scope.mainPhaseTrigger !== true &&
         scope.combatPhaseCondition !== true &&
         scope.combatStepSpell !== true &&
-        !((e.thenMain === true || e.afterSecondMain === true) && scope.mainPhaseSpell === true)
+        !(
+          (e.thenMain === true || e.afterSecondMain === true || e.afterMain === true) &&
+          scope.mainPhaseSpell === true
+        )
       ) {
         issue(
           out,
@@ -966,6 +969,27 @@ export function checkDragonsEffect(
           `${path}.afterSecondMain`,
           'the second main phase of the turn is named by the text of a sorcery',
         );
+      }
+      if (e.afterMain !== undefined && e.afterMain !== true) {
+        issue(out, `${path}.afterMain`, 'afterMain must be true when present');
+      }
+      if (e.afterMain === true && scope.mainPhaseSpell !== true) {
+        issue(out, `${path}.afterMain`, '"after this main phase" is said by the text of a sorcery');
+      }
+      // Bumi, Unleashed (CR 508.1c): "Only land creatures can attack during that combat phase": card types a creature can also have.
+      if (e.onlyAttackers !== undefined) {
+        const types = e.onlyAttackers.types;
+        if (
+          !Array.isArray(types) ||
+          types.length === 0 ||
+          !types.every((t) => isOneOf(t, ['land', 'artifact', 'enchantment']))
+        ) {
+          issue(
+            out,
+            `${path}.onlyAttackers.types`,
+            'onlyAttackers names the card types (land, artifact or enchantment) of the creatures that can attack',
+          );
+        }
       }
       if (e.thenMain !== undefined && e.thenMain !== true) {
         issue(out, `${path}.thenMain`, 'thenMain must be true when present');

@@ -338,6 +338,18 @@ export const EXTRA_COMBAT_AFTER_SECOND_MAIN: Lowering<IrClause, Effects> = {
   }),
 };
 
+/** "After this main phase, there are two additional combat phases" (Full Throttle, CR 500.8): one engine `extraCombat` with `afterMain` for each, in the text of a sorcery. */
+export const EXTRA_COMBAT_AFTER_MAIN: Lowering<IrClause, Effects> = {
+  head: 'extraCombatAfterMain',
+  id: 'lower.extra-combat-after-main',
+  needs: ['effect:extraCombat'],
+  lower: (clause) => ({
+    ok: true,
+    value: [{ kind: 'extraCombat', afterMain: true }],
+    rule: clause.rule,
+  }),
+};
+
 /** "Discover 10" (CR 701.57a): the engine's `exileUntilCast` with the limit on the card found, the others on the bottom in a random order. */
 export const DISCOVER: Lowering<IrClause, Effects> = {
   head: 'discover',
@@ -429,6 +441,7 @@ export const DRAGON_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   MAY_PLAY,
   EXTRA_COMBAT,
   EXTRA_COMBAT_THEN_MAIN,
+  EXTRA_COMBAT_AFTER_MAIN,
   EXTRA_COMBAT_AFTER_SECOND_MAIN,
   DISCOVER,
   EXILE_UNTIL_CAST,

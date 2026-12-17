@@ -836,6 +836,11 @@ const DELAYED_LEAD: Parser<NonNullable<IrSentence['delayed']>> = quiet(
       step: 'upkeep' as const,
       whose: 'each' as const,
     })),
+    // Full Throttle (CR 603.7, 603.7b, 514.2): every beginning of combat step left in this turn, whoever's turn it is.
+    map(literal('at the beginning of each combat this turn, '), () => ({
+      step: 'eachCombatThisTurn' as const,
+      whose: 'each' as const,
+    })),
     // Stage P41 (D-188): the combat phase the sentence before it added (the lowering folds it into that sentence's effect).
     map(literal('at the beginning of that combat, '), () => ({
       step: 'thatCombat' as const,

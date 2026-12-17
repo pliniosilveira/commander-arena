@@ -281,3 +281,97 @@ describe('Bard Class', () => {
     expect(() => g.act(0).cast('Raging Goblin', { pay: true })).toThrow();
   });
 });
+
+describe('Bumi, Unleashed', () => {
+  const bumi = real('Bumi, Unleashed');
+  const BUMI = bumi.name;
+  const ARBOR = 'SYNTHETIC Dryad Arbor';
+
+  test('combat damage to a player: lands untap, and in the added combat phase only land creatures can attack (CR 508.1c)', () => {
+    const g = scenario({ seats: 3 })
+      .define(bumi)
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(BUMI, BEARS, ARBOR)
+      .battlefield('Forest', { tapped: true })
+      .seat(1)
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY)
+      .at('beginningOfCombat', { active: 0, turn: 3 })
+      .build();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack([BUMI], { player: 1 });
+    for (let i = 0; i < 20 && g.state.pending?.kind !== 'declareAttackers'; i += 1) g.passAll();
+    g.expect.life(1, 35);
+    g.expect.tapped('Forest', false);
+    // The added combat: Bumi is tapped, Grizzly Bears can't attack, the land creature can.
+    expect(() => g.act(0).attack([BEARS], { player: 1 })).toThrow();
+    g.act(0).attack([ARBOR], { player: 2 });
+    for (let i = 0; i < 20 && g.state.turn.step !== 'postcombatMain'; i += 1) g.passAll();
+    g.expect.life(2, 39);
+    g.expect.invariants();
+  });
+});
+
+describe('Full Throttle', () => {
+  const throttle = real('Full Throttle');
+  const THROTTLE = throttle.name;
+
+  test('cast in the first main phase: two combats follow it, and each combat untaps the creatures that attacked this turn', () => {
+    const g = scenario()
+      .define(throttle)
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(THROTTLE)
+      .battlefield(BEARS)
+      .pool('CCCCRR')
+      .seat(1)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, priority: 0 })
+      .build();
+    g.act(0).cast(THROTTLE, { pay: true });
+    g.passAll();
+    let attacks = 0;
+    for (let i = 0; i < 80 && g.state.turn.step !== 'end'; i += 1) {
+      if (g.state.pending?.kind === 'declareAttackers') {
+        const bears = Object.values(g.state.objects).find(
+          (o) => o.zone === 'battlefield' && o.controller === 0,
+        );
+        if (bears !== undefined && !bears.tapped) {
+          g.act(0).attack([BEARS]);
+          attacks += 1;
+        } else g.act(0).attack([]);
+      } else g.passAll();
+    }
+    // Two added combat phases and the turn's own: the Bears untap at the beginning of the second and third.
+    expect(attacks).toBe(3);
+    g.expect.life(1, 34);
+  });
+
+  test('cast in the second main phase: two more combats, and the turn goes on to its end', () => {
+    const g = scenario()
+      .define(throttle)
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(THROTTLE)
+      .battlefield(BEARS)
+      .pool('CCCCRR')
+      .seat(1)
+      .library(...LIBRARY)
+      .at('postcombatMain', { active: 0, priority: 0 })
+      .build();
+    g.act(0).cast(THROTTLE, { pay: true });
+    g.passAll();
+    let combats = 0;
+    for (let i = 0; i < 80 && g.state.turn.step !== 'end'; i += 1) {
+      if (g.state.pending?.kind === 'declareAttackers') {
+        combats += 1;
+        g.act(0).attack(combats === 1 ? [BEARS] : []);
+      } else g.passAll();
+    }
+    expect(combats).toBe(2);
+    g.expect.tapped(BEARS, false);
+    g.expect.life(1, 38);
+  });
+});

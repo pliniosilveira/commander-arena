@@ -512,12 +512,89 @@ export const EFFECT_EXILE_UNTIL_CAST = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.extra-combats-after-main`: "After this main phase, there are two additional combat phases." (Full Throttle; CR 500.8: each added phase directly follows the main phase
+ * going on). One `extraCombat` clause for each phase, added only when the spell resolves in a main phase. Said in the text of a sorcery (`validateCard`).
+ */
+export const EFFECT_EXTRA_COMBATS_AFTER_MAIN = defineRule<Clauses>({
+  id: 'effect.extra-combats-after-main',
+  family: 'effect',
+  leading: ['after'],
+  cites: ['CR 500.8 (General)', 'CR 506.1 (Combat Phase)'],
+  examples: [
+    'after this main phase, there are two additional combat phases',
+    'After this main phase, there are two additional combat phases',
+  ],
+  rejects: [
+    'after this main phase, there are three additional combat phases',
+    'after this phase, there are two additional combat phases',
+    'after this main phase, there are two additional combat phases followed by an additional main phase',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        new RegExp(
+          `after this main phase, there are two additional combat phases${BOUNDARY}`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const one = makeClause(
+      'effect.extra-combats-after-main',
+      'extraCombatAfterMain',
+      {},
+      r.value.span,
+    );
+    return { ok: true, value: [one, one], pos: r.pos };
+  },
+});
+
+/**
+ * `effect.only-land-creatures-attack-that-combat`: "Only land creatures can attack during that combat phase." (Bumi, Unleashed; CR 508.1c, 506.1): a restriction of the combat phase
+ * the instruction before it added (the lowering folds it into that `extraCombat`).
+ */
+export const EFFECT_ONLY_LAND_CREATURES_ATTACK = defineRule<Clauses>({
+  id: 'effect.only-land-creatures-attack-that-combat',
+  family: 'effect',
+  leading: ['only'],
+  cites: ['CR 508.1c (Declare Attackers Step)', 'CR 506.1 (Combat Phase)'],
+  examples: ['Only land creatures can attack during that combat phase'],
+  rejects: [
+    'only land creatures can attack this turn',
+    'only land creatures can block during that combat phase',
+    'only land creatures can attack during that combat phase and draw a card',
+  ],
+  parse: (ctx, pos) => {
+    const r = spanned(
+      pattern(
+        new RegExp(`only land creatures can attack during that combat phase${BOUNDARY}`, 'iu'),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.only-land-creatures-attack-that-combat',
+          'onlyLandCreaturesAttackThatCombat',
+          {},
+          r.value.span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const DRAGON_EFFECT_RULES = [
   EFFECT_EXILE_TOP,
   EFFECT_MAY_PLAY,
   EFFECT_EXTRA_COMBAT,
   EFFECT_EXTRA_COMBAT_THEN_MAIN,
   EFFECT_EXTRA_COMBAT_AFTER_SECOND_MAIN,
+  EFFECT_EXTRA_COMBATS_AFTER_MAIN,
+  EFFECT_ONLY_LAND_CREATURES_ATTACK,
   EFFECT_DISCOVER,
   EFFECT_DISCOVER_TOKENS,
   EFFECT_EXILE_UNTIL_CAST,

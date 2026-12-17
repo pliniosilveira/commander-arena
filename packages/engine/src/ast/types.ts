@@ -5491,6 +5491,16 @@ export type Effect =
        */
       readonly afterSecondMain?: true;
       /**
+       * "After this main phase, there are two additional combat phases." (Full Throttle, CR 500.8): the phase that follows is a main phase, so the combat phase is added only when
+       * the effect resolves in a main phase; nothing is added in another phase. Only in the text of a sorcery.
+       */
+      readonly afterMain?: true;
+      /**
+       * "Only land creatures can attack during that combat phase." (Bumi, Unleashed, CR 508.1c, 506.1): in the added combat phase only, a creature that has none of the card
+       * types `types` can't attack. Put in place as that combat phase begins and ends with it (`until` `endOfCombat`).
+       */
+      readonly onlyAttackers?: { readonly types: readonly CardType[] };
+      /**
        * "Each of those creatures attacks that combat if able. They can't attack you or planeswalkers you control that combat." (Illusionist's Gambit, CR 508.1c, 508.1d, 506.1): the
        * permanents `objects` names as the effect resolves (the set is fixed then, CR 611.2c) get, for the added combat phase only, the requirement to attack if able
        * (`attackIfAble`) and the restriction that they can't attack the controller of the effect or the planeswalkers that player controls (`cantAttackYou`). Both are put in
@@ -6488,6 +6498,11 @@ export type Effect =
    */
   | {
       readonly kind: 'delayedTrigger';
+      /**
+       * "At the beginning of each combat this turn, untap all creatures that attacked this turn." (Full Throttle, CR 603.7, 603.7b, 514.2): the ability triggers at the beginning of
+       * every combat step `at` names for the rest of the turn, not only the next one, and ends in the cleanup step. Only with `step` `beginCombat` of `each` player's turn and a group untap.
+       */
+      readonly eachThisTurn?: true;
       /**
        * `step` `nextMain` (D-217, CR 603.7a, 500.1): "at the beginning of your next main phase": the first main phase of the controller's turns that begins
        * after the ability is created, found as it is created (this turn's postcombat main phase when it is created before it, otherwise the precombat main phase of

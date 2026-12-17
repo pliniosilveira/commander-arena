@@ -11530,6 +11530,26 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       );
       break;
     case 'delayedTrigger':
+      // Full Throttle (CR 603.7, 603.7b, 514.2): "At the beginning of each combat this turn, untap all creatures that attacked this turn": a group untap at every beginning of combat
+      // step left in the turn, with no target and nothing read from the spell that made it (CR 603.7c).
+      if (e.eachThisTurn !== undefined) {
+        if (
+          e.eachThisTurn !== true ||
+          e.at?.step !== 'beginCombat' ||
+          e.at.whose !== 'each' ||
+          e.effect?.kind !== 'untap' ||
+          kindOf(e.effect.objects) !== 'each'
+        ) {
+          issue(
+            out,
+            `${path}.eachThisTurn`,
+            'a delayed trigger of each combat this turn untaps a group at the beginning of each combat',
+          );
+          break;
+        }
+        checkEffect(e.effect, `${path}.effect`, { ...scope, targets: new Map() }, out);
+        break;
+      }
       // CR 603.7 (D-128): an effect that creates a delayed triggered ability.
       if (e.effect?.kind === 'unlessPays') checkCosts(e.effect.cost, `${path}.effect.cost`, out);
       // The delayed draw of another player ("its controller draws a card") is bound to one player as the ability is made (CR 603.7c).

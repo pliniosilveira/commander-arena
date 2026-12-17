@@ -1663,6 +1663,8 @@ describe('unmatched abilities', () => {
       'effect.extra-combat',
       'effect.extra-combat-then-main',
       'effect.extra-combat-after-second-main',
+      'effect.extra-combats-after-main',
+      'effect.only-land-creatures-attack-that-combat',
       'effect.discover',
       'effect.discover-treasures',
       'effect.exile-until-cast',

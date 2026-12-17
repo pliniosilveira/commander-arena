@@ -2399,6 +2399,8 @@ export interface IrSentence extends IrNode {
       // Vivien's Stampede (CR 603.7, 603.7a, 500.1): "At the beginning of the next main phase this turn, ": the first main phase of this turn that has not begun.
       | 'nextMainThisTurn'
       | 'thatCombat'
+      // Full Throttle (CR 603.7, 603.7b, 514.2): "At the beginning of each combat this turn, ": a delayed ability that triggers at every beginning of combat step left in the turn.
+      | 'eachCombatThisTurn'
       | 'nextCast'
       | 'combatDamageToThatPlayer'
       | 'combatDamageBatch'
