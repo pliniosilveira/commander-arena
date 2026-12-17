@@ -1837,9 +1837,13 @@ function lowerSacrificeModalTriggered(
   };
 }
 
-/** The condition a clause carries when the text ends "... unless it escaped" (stage P23, CR 702.138b). */
+/**
+ * The condition a clause carries when the text ends "... unless it escaped" (stage P23, CR 702.138b) or "... unless {U} was spent to cast it" (Patagia Viper, CR 601.2h, 400.7d):
+ * neither can change between the event and the resolution, so the intervening "if" reads them as the text does.
+ */
 const isNotEscaped = (c: IrCondition | undefined): c is IrCondition =>
-  c?.test.kind === 'not' && c.test.term.test.kind === 'escaped';
+  c?.test.kind === 'not' &&
+  (c.test.term.test.kind === 'escaped' || c.test.term.test.kind === 'manaColorSpent');
 
 /**
  * "When ~ enters, sacrifice it unless it escaped." (stage P23, D-124): the clause applies when the permanent did

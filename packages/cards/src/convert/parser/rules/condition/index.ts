@@ -102,6 +102,7 @@ import { LIMIT_BREAK_G4_CONDITION_RULES } from './limit-break-g4';
 import { LOREHOLD_G1_CONDITION_RULES } from './lorehold-g1';
 import { LOREHOLD_G3_CONDITION_RULES } from './lorehold-g3';
 import { CONDITION_MADNESS_COST_PAID } from './madness-cost-paid';
+import { CONDITION_UNLESS_MANA_COLOR_SPENT } from './mana-color-spent';
 import { MANA_VALUE_AT_LEAST_CONDITION_RULES } from './mana-value-at-least';
 import { MARDU_SURGE_CONDITION_RULES } from './mardu-surge';
 import { MELD_CONDITION_RULES } from './meld';
@@ -937,6 +938,8 @@ export const CONDITION_RULES = [
   CONDITION_UNLESS_PAYS_X_POWER,
   CONDITION_UNLESS_PAYS,
   CONDITION_UNLESS_ESCAPED,
+  // Patagia Viper (CR 601.2h, 400.7d): "unless {U} was spent to cast it".
+  CONDITION_UNLESS_MANA_COLOR_SPENT,
   CONDITION_IF_YOU_DO,
   CONDITION_IF_YOU_PAID_ENERGY,
   CONDITION_IF_YOU_CAST_THIS_WAY,

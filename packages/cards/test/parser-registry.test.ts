@@ -728,6 +728,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.kicked': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   // Stage P23: "unless it escaped" ends the sacrifice of a permanent in its own enters trigger.
   'condition.unless-escaped': permanent((e) => `When ~ enters, sacrifice it ${e}.`),
+  'condition.unless-mana-color-spent': permanent((e) => `When ~ enters, sacrifice it ${e}.`),
   // Stage P21: "If you do," follows an offer to pay in a triggered ability's body.
   'condition.if-you-do': permanent(
     (e) => `Whenever an opponent casts a spell, you may pay {1}. If ${e}, draw a card.`,

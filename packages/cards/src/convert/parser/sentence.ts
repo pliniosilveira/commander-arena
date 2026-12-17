@@ -1053,6 +1053,8 @@ const UNLESS_PAYS: Parser<IrCondition> = map(
         'condition.unless-pays',
         'condition.unless-pays-x-power',
         'condition.unless-escaped',
+        // Patagia Viper (CR 601.2h, 400.7d): " unless {U} was spent to cast it", also the permanent's own history.
+        'condition.unless-mana-color-spent',
         'condition.unless-return',
         'condition.unless-controller-has-source-deal-damage',
       ],

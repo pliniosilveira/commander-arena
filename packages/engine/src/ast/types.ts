@@ -2255,6 +2255,11 @@ export type ObjectRef =
    */
   | { readonly kind: 'triggerSources' }
   /**
+   * "That creature" in the body of a `dealsCombatDamage` trigger with `to: 'creature'` (Phage the Untouchable: "destroy that creature"; CR 510.2, 603.2, 400.7): the creature that
+   * combat damage was dealt to, as long as it is still that permanent on the battlefield (one that left is a new object and is not named). Valid only in such a trigger (`validateCard`).
+   */
+  | { readonly kind: 'triggerDamagedObject' }
+  /**
    * "Those creatures" in the body of an `attackBatch` trigger (Champions from Beyond: "Whenever you attack with eight or more creatures, those creatures get +4/+4 until end of turn";
    * CR 508.1, 603.2, 400.7): the creatures the attack event declared as attackers, as long as each is still the same permanent on the battlefield (one that left is a new object, or none,
    * and is skipped). Valid only in the effect of an `attackBatch` trigger (`validateCard`).
@@ -12568,6 +12573,12 @@ export type Condition =
    * (CR 707.10). Only in the intervening "if" of a `castSpell` trigger, or "if" of its effect, like `manaSpentAtLeast`.
    */
   | { readonly kind: 'manaSpentFromSubtype'; readonly subtype: string }
+  /**
+   * "Unless {U} was spent to cast it" (Patagia Viper, Plaxmanta; CR 601.2h, 400.7d): mana of `color` was among the mana spent on the cost of the spell the source is or came from:
+   * the spell on the stack (`StackData.manaSpent.colors`), or the permanent it became (`GameObject.castManaColors`), read from last-known information once it has left (CR 113.7a).
+   * A permanent that was put onto the battlefield without being cast, a copy of a spell (CR 707.10) and a spell cast without spending mana of that color never have it.
+   */
+  | { readonly kind: 'manaColorSpent'; readonly color: Color }
   /**
    * "If at least three colorless mana was spent to cast this spell" (Desecrate Reality, CR 106.1, 601.2h, 608.2c): the source, a spell on the stack (or what it was as it left it), was
    * cast with at least `count` colorless mana among the mana spent on its cost (`StackData.manaSpent.colorless`: mana that was paid as {C}, a colorless mana of a land or any other source;

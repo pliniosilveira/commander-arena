@@ -137,12 +137,12 @@ export function readsTriggerDamaged(ability: Ability): boolean {
   );
 }
 
-/** Whether the triggered ability reads the excess damage of the creature its combat damage was dealt to (`damagedExcessThisTurn`, CR 120.10). */
+/** Whether the triggered ability reads the creature its combat damage was dealt to: its excess damage (`damagedExcessThisTurn`, CR 120.10) or the creature itself (`triggerDamagedObject`). */
 export function readsTriggerDamagedObject(ability: Ability): boolean {
   return (
     ability.kind === 'triggered' &&
     JSON.stringify([ability.effect, ability.modes ?? [], ability.interveningIf ?? null]).match(
-      /"damaged(Excess|DealtExcess)ThisTurn"/,
+      /"damaged(Excess|DealtExcess)ThisTurn"|"triggerDamagedObject"/,
     ) !== null
   );
 }

@@ -238,6 +238,8 @@ describe('the dimensions', () => {
       'castAnotherSameNameThisGame',
       // Issue 100: "When this creature enters, if you cast it".
       'wasCast',
+      // Patagia Viper (CR 601.2h, 400.7d): "unless {U} was spent to cast it".
+      'manaColorSpent',
       // D-207: "if it targets a tapped creature".
       'spellTargets',
       'attackersAttackedYou',

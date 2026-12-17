@@ -391,3 +391,99 @@ describe('with three seats', () => {
     g.expect.invariants();
   });
 });
+
+// "Whenever ~ deals combat damage to a creature, destroy that creature (at end of combat)" (Ohran Viper, Phage the Untouchable): "that creature" is the creature the combat damage was
+// dealt to (`triggerDamagedObject`, CR 510.2, 603.2), never the source. CR 603.7c (checked with `pnpm rule`): a delayed ability that refers to an object won't affect it once it left the
+// zone it was expected in; one that left and returned is a new object (CR 400.7).
+const DAMAGED = { kind: 'triggerDamagedObject' } as const;
+const hitsACreature = (effect: Effect): Ability =>
+  on({ kind: 'dealsCombatDamage', what: { kind: 'this' }, to: 'creature' }, effect);
+const VIPER = creature('SYNTHETIC Venom Viper', 1, 3, 'G', [
+  hitsACreature({
+    kind: 'delayedTrigger',
+    at: { step: 'combatEnd', whose: 'each' },
+    effect: { kind: 'destroy', objects: DAMAGED },
+  }),
+]);
+const STINGER = creature('SYNTHETIC Venom Stinger', 1, 3, 'G', [
+  hitsACreature({ kind: 'destroy', objects: DAMAGED }),
+]);
+const WALL = creature('SYNTHETIC Thick Wall', 0, 5, 'R');
+
+describe('"that creature" of a trigger about combat damage dealt to a creature (triggerDamagedObject)', () => {
+  const viperGame = (viper: CardDefinition, seats: 2 | 3 = 2, defenderHand?: string) => {
+    const b = scenario({ seats });
+    for (const card of [...CARDS, VIPER, STINGER, WALL]) b.define(card);
+    b.seat(0)
+      .battlefield(viper.name)
+      .library(...LIBRARY);
+    const defender = b
+      .seat(1)
+      .battlefield(WALL.name, 'Island')
+      .library(...LIBRARY);
+    if (defenderHand !== undefined) defender.hand(defenderHand);
+    if (seats === 3) b.seat(2).library(...LIBRARY);
+    return b.at('precombatMain', { active: 0 }).build();
+  };
+  const attackIntoWall = (g: ReturnType<typeof viperGame>, viper: CardDefinition) => {
+    g.advanceTo('declareAttackers');
+    g.act(0).declareAttackers([{ attacker: viper.name, target: { player: 1 } }]);
+    g.advanceTo('declareBlockers');
+    g.act(1).declareBlockers([{ blocker: WALL.name, attacker: viper.name }]);
+    g.passAll();
+    g.advanceTo('combatDamage');
+  };
+
+  test('the cards are valid; the object is refused in a trigger about damage to a player', () => {
+    expect(validateCard(VIPER)).toEqual([]);
+    expect(validateCard(STINGER)).toEqual([]);
+    const wrong = creature('SYNTHETIC Wrong Viper', 1, 1, 'G', [
+      on(
+        { kind: 'dealsCombatDamage', what: { kind: 'this' }, to: 'player' },
+        { kind: 'destroy', objects: DAMAGED },
+      ),
+    ]);
+    expect(validateCard(wrong).length).toBeGreaterThan(0);
+  });
+
+  test('the blocker it damaged survives the damage and is destroyed as the end of combat step begins (three seats)', () => {
+    const g = viperGame(VIPER, 3);
+    attackIntoWall(g, VIPER);
+    g.expect.stack([`${VIPER.name} (ability)`]);
+    g.passAll();
+    expect(g.state.delayedTriggers).toHaveLength(1);
+    g.expect.zone(WALL.name, 'battlefield', { seat: 1 });
+    g.advanceTo('endOfCombat');
+    g.expect.stack([`${VIPER.name} (ability)`]);
+    g.passAll();
+    g.expect.zone(WALL.name, 'graveyard', { seat: 1 });
+    g.expect.zone(VIPER.name, 'battlefield', { seat: 0 });
+    g.expect.invariants();
+  });
+
+  test('a creature that left the battlefield and came back before end of combat is a new object and is not destroyed (CR 603.7c, 400.7)', () => {
+    // the defender blinks the creature that was dealt damage in the combat damage step
+    const h = viperGame(VIPER, 2, BLINK.name);
+    attackIntoWall(h, VIPER);
+    h.passAll();
+    expect(h.state.delayedTriggers).toHaveLength(1);
+    const before = h.id(WALL.name);
+    h.act(0).pass();
+    h.act(1).cast(BLINK.name, { targets: [{ name: WALL.name }], pay: true });
+    h.passAll();
+    expect(h.id(WALL.name)).not.toBe(before);
+    h.advanceTo('endOfCombat');
+    h.passAll();
+    h.expect.zone(WALL.name, 'battlefield', { seat: 1 });
+    expect(h.state.delayedTriggers).toEqual([]);
+    h.expect.invariants();
+  });
+
+  test('without a delay, the creature dealt damage is destroyed at once, and the source is not', () => {
+    const g = viperGame(STINGER);
+    attackIntoWall(g, STINGER);
+    g.passAll();
+    g.expect.zone(WALL.name, 'graveyard', { seat: 1 });
+    g.expect.zone(STINGER.name, 'battlefield', { seat: 0 });
+  });
+});

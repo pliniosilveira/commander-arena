@@ -64,6 +64,7 @@ function possessive(ref: ObjectRef, ctx: AmountContext): string {
     case 'boundObjects':
     case 'thisCard':
     case 'triggerCard':
+    case 'triggerDamagedObject':
       return 'its';
     case 'triggerSources':
     case 'triggerAttackers':
@@ -131,6 +132,8 @@ function objectPronoun(ref: ObjectRef, ctx: AmountContext): string {
     case 'thisCard':
     case 'triggerCard':
       return 'it';
+    case 'triggerDamagedObject':
+      return 'that creature';
     case 'triggerSources':
     case 'triggerAttackers':
     case 'removedFromCombat':
