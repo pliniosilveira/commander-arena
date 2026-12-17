@@ -48,6 +48,7 @@ import {
 } from './casual-costs';
 import { exchangesSpell, exchangeWorthCasting } from './casual-exchange';
 import { chooseTurnFaceUp } from './casual-face-down';
+import { fightWorthCasting } from './casual-fight';
 import { isHelpfulSpell } from './casual-helpful';
 import { chooseSpecialAction } from './casual-later';
 import { lifeForManaWorthIt } from './casual-life-for-mana';
@@ -132,7 +133,8 @@ function sweeperWorthCasting(view: GameView, lost: (o: ObjectView) => boolean): 
  *   opponent's, so it cannot be aimed at our own spell;
  * - text naming a target creature (removal, bounce): only when the opponent controls a creature;
  *   other permanent types: when the opponent controls any permanent;
- * - a pump or keyword gain on a target creature (`casual-helpful.ts`): only when we control one.
+ * - a pump or keyword gain on a target creature (`casual-helpful.ts`): only when we control one;
+ * - a fight or a bite (`casual-fight.ts`): only when some pair of creatures gains us something.
  * Spells without such a target (burn that may go face, draw, life gain, discard) are cast freely.
  * A board wipe is cast only when the opponents lose more creatures than we do, and creatures worth more (`sweeperWorthCasting`).
  * A damage prevention spell (a Fog) is cast only to survive combat damage (`casual-prevention.ts`).
@@ -180,6 +182,9 @@ export function worthCasting(view: GameView, spell: ObjectView): boolean {
   if (isHelpfulSpell(spell) && TARGETS_PERMANENT.test(spell.oracleText)) {
     return view.battlefield.some((o) => o.controller === view.viewer);
   }
+  // Issue 1068: a fight or a bite waits for a pair that gains something.
+  const fight = fightWorthCasting(view, spell);
+  if (fight !== null) return fight;
   if (TARGETS_CREATURE.test(spell.oracleText)) return opposingCreatures(view).length > 0;
   if (TARGETS_PERMANENT.test(spell.oracleText)) {
     return view.battlefield.some((o) => o.controller !== view.viewer);
