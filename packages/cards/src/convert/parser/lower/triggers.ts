@@ -1025,6 +1025,12 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         if (blocked.length > 0) return { ...failure(t), needs: blocked };
         return ok({ kind: 'step', step: t.event, whose: 'enchantedPlayer' });
       }
+      // CR 503.1a, 603.2b (Stab Wound): "the upkeep of enchanted creature's controller": the engine's `step` of the controller of the permanent the Aura is attached to.
+      if (t.enchantedControllerTurn === true) {
+        const blocked = missingFeatures(['trigger:stepEnchantedController']);
+        if (blocked.length > 0) return { ...failure(t), needs: blocked };
+        return ok({ kind: 'step', step: t.event, whose: 'enchantedController' });
+      }
       const whose = whoseOf(t.actor);
       if (whose === null) return failure(t);
       // The engine's `upkeep` and `endStep` are for you and each player; another player's turn is `step`.

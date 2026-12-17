@@ -480,7 +480,10 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
             : // Gahiji, Honored One (CR 508.1b, 508.6): an opponent, or a planeswalker an opponent controls.
               trigger.at === 'opponentOrPlaneswalkers'
               ? ' one of your opponents or a planeswalker an opponent controls'
-              : '';
+              : // Curse of Predation (CR 303.4m, 508.1b).
+                trigger.at === 'enchantedPlayer'
+                ? ' enchanted player'
+                : '';
       // D-151 (CR 500.8): "attacks for the first time each turn", not again in an additional combat phase.
       const first = trigger.firstTimeEachTurn === true ? ' for the first time each turn' : '';
       // CR 508.5: "..., if you're the defending player".

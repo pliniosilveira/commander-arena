@@ -1195,6 +1195,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['replacement:othersEnterWithCounters'];
     case 'unspentManaStays':
       return ['static:unspentManaStays'];
+    case 'attackOnlyNearestChosen':
+      return ['static:attackOnlyNearestChosen'];
     case 'unspentManaBecomesColorless':
       return ['static:unspentManaBecomesColorless'];
     case 'surveilLookAdditional':
@@ -3109,6 +3111,7 @@ export const STATIC_NEEDS: readonly FeatureRef[] = [
   'static:loseAllAbilities',
   'static:setColors',
   'static:unspentManaStays',
+  'static:attackOnlyNearestChosen',
   'static:castFromTopOfLibrary',
   'static:playFromGraveyardOnceEachTurn',
   // Hashaton deck group 6 (D-377, CR 702.16): "You have protection from the chosen card type."

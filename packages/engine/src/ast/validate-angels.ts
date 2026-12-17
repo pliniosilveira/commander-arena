@@ -847,6 +847,9 @@ export function checkAngelsStatic(s: StaticEffect, path: string, out: AstIssue[]
     case 'blockTax':
       checkBlockTax(s, path, out);
       return true;
+    case 'attackOnlyNearestChosen':
+      // Mystic Barrier (CR 508.1a): nothing to check; the direction is the permanent's own choice.
+      return true;
     case 'playerHexproof':
     case 'cantLoseGame':
     case 'opponentsMustAttack':

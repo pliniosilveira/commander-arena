@@ -688,6 +688,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.becomes-target': whenever,
   'trigger.upkeep': atStep,
   'trigger.end-step': atStep,
+  'trigger.step-of-enchanted-controller': atStep,
   // Stage P18: the other steps, a card drawn, combat damage dealt, leaving the battlefield.
   'trigger.step': atStep,
   'trigger.drawn': whenever,
@@ -1457,6 +1458,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.damage-double-any': asIs,
   'replacement.damage-double-opponents': asIs,
   'static.unspent-mana': asIs,
+  'static.attack-only-nearest-chosen': asIs,
   // Revenant Recon deck, surveil group: Enhanced Surveillance and Eye of Duskmantle say the whole ability, and the two triggers are those of Unshakable Tail and Watcher of Hours.
   'static.surveil-look-additional': asIs,
   'static.extra-vote': asIs,
@@ -1665,6 +1667,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `At the beginning of your end step, ${e}\n• Draw a card.\n• You gain 1 life.`,
   ),
   'trigger.you-attack-enchanted-player': whenever,
+  'trigger.player-attacks-enchanted-player': whenever,
   'effect.gains-cant-be-sacrificed': permanent(
     (e) =>
       `Whenever one or more Villains you control deal combat damage to a player, gain control of target noncreature, nonland permanent that player controls until the end of your next turn. ${cap(e)}.`,
@@ -2479,6 +2482,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.control-or-returned': spell(
     (e) =>
       `Mill four cards. You may put a permanent card from among them into your hand. If ${e}, create a Food token.`,
+  ),
+  'condition.asked-player-does': permanent(
+    (e) =>
+      `Whenever a player attacks one or more of your opponents, that attacking player may discard a card. If ${e}, they draw a card.`,
   ),
   'condition.player-declines': permanent(
     (e) => `When ~ enters, target opponent may have you draw a card. If ${e}, you gain 1 life.`,

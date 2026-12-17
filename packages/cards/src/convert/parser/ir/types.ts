@@ -2639,7 +2639,8 @@ export interface IrTrigger extends IrNode {
     | 'defendingYou'
     | 'opponent'
     | 'opponentOrPlaneswalkers'
-    | 'player';
+    | 'player'
+    | 'enchantedPlayer';
   /** 'dealtDamage': "is dealt combat damage" rather than "is dealt damage" (stage P29, D-133). */
   readonly combat?: true;
   /** 'dealtDamage': "is dealt noncombat damage" (CR 120.2b, 603.2). */
@@ -3712,6 +3713,8 @@ export type IrStaticEffect =
    * the controller's pool does not empty as a step or a phase ends. The subject is `you`.
    */
   | { readonly kind: 'unspentManaStays'; readonly colors: readonly string[] }
+  /** "Each player may attack only the nearest opponent in the last chosen direction and planeswalkers controlled by that opponent." (Mystic Barrier, CR 508.1a): the subject is `you` (the rule of the game it states binds every player). */
+  | { readonly kind: 'attackOnlyNearestChosen' }
   /** "If you would lose unspent mana, that mana becomes colorless instead." (issue 81, Omnath, CR 106.4, 614.1a): the mana in the controller's pool is made colorless instead of lost. The subject is `you`. */
   | { readonly kind: 'unspentManaBecomesColorless' }
   /** "You may look at an additional two cards each time you surveil." (Enhanced Surveillance, CR 701.25a): each surveil of the controller looks at `count` more cards. The subject is `you`. */

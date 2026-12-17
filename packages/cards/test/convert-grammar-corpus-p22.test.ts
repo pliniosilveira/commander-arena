@@ -24,6 +24,12 @@ const SUPPORTED: readonly Line[] = [
     note: 'the same without the reminder text',
   },
   {
+    kind: 'instant',
+    text: `${RIFT}\nOverload {X}{U}`,
+    expect: OK,
+    note: 'SYNTHETIC: an overload cost may have an {X}, announced as the spell is cast for it (CR 107.3a; Street Spasm)',
+  },
+  {
     kind: 'sorcery',
     text: `Overload {4}{R}\n${RIFT}`,
     expect: OK,
@@ -148,12 +154,6 @@ const UNREAD: readonly Line[] = [
     text: 'Dash—Pay 3 life.',
     expect: no('Dash—Pay 3 life.', NONE),
     note: 'SYNTHETIC: a cost that is not mana',
-  },
-  {
-    kind: 'instant',
-    text: `${RIFT}\nOverload {X}{U}`,
-    expect: no('{X}{U}', 'keyword.overload'),
-    note: 'SYNTHETIC: X in the cost; the spell text is read but the card stays unsupported',
   },
   {
     kind: 'instant',

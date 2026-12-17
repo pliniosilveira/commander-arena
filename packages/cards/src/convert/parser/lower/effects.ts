@@ -272,6 +272,7 @@ import { MISHRA_E2_LOWERINGS } from './mishra-e2';
 import { MONARCH_LOWERINGS } from './monarch';
 import { MOVE_COUNTERS_LOWERINGS } from './move-counters';
 import { MOVE_COUNTERS_ONTO_THAT_LOWERINGS } from './move-counters-onto-that';
+import { NATURE_BEAST_LOWERINGS } from './nature-beast';
 import { NEXT_COMBAT_DAMAGE_LOWERINGS } from './next-combat-damage';
 import { NEXT_SPELL_LOWERINGS } from './next-spell';
 import { NIV_LOWERINGS } from './niv';
@@ -5152,6 +5153,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...ENCHANTED_PLAYER_LOWERINGS,
   ...RETURN_CONTROL_LOWERINGS,
   ...PLANESWALKER_LOWERINGS,
+  ...NATURE_BEAST_LOWERINGS,
   ...THEN_MAY_RETURN_LOWERINGS,
   ...DESTINY_LOWERINGS,
   ...WIN_GAME_LOWERINGS,

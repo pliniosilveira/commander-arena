@@ -483,6 +483,7 @@ function checkEnchantedPlayerTrigger(
     (t.kind === 'step' && t.whose === 'enchantedPlayer') ||
     (t.kind === 'castSpell' && t.by === 'enchantedPlayer') ||
     (t.kind === 'drawn' && t.who === 'enchantedPlayer') ||
+    (t.kind === 'attacks' && t.at === 'enchantedPlayer') ||
     (t.kind === 'attackBatch' &&
       (t.attackedEnchantedPlayer === true ||
         t.attackedEnchantedPlayerOrPlaneswalkers === true ||

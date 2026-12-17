@@ -1171,6 +1171,18 @@ const WHEN_NONLAND_EXILED =
  * counts the cards the first one revealed, so the two are read as one instruction.
  */
 const EACH_PLAYER_REVEALS_TOP = /^each player reveals the top card of their library\.$/i;
+/** "When you cast this spell, each player reveals the top card of their library. ~ enters with X +1/+1 counters on it, where X is the total mana value of all cards revealed this way." (Naya Soulbeast): one instruction, `effect.reveal-top-enters-with-total-mana-value`. */
+/** From the Ashes: the search for each land destroyed and the shuffle of the players who searched, one instruction (`effect.each-destroyed-land-controller-searches`). */
+const FOR_EACH_LAND_DESTROYED_SEARCH =
+  /^for each land destroyed this way, its controller may search their library for a basic land card and put it onto the battlefield\.$/i;
+const EACH_WHO_SEARCHED_SHUFFLES =
+  /^then each player who searched their library this way shuffles\.$/i;
+/** Magus of the Arena: the two creatures tapped and their fight, one instruction (`effect.tap-fight-opponent-choice`). */
+const TAP_MINE_AND_OPPONENT_CHOICE =
+  /(?:^|: )tap target creature you control and target creature of an opponent['’]s choice they control\.$/i;
+const THOSE_CREATURES_FIGHT = /^those creatures fight each other\.$/i;
+const ENTERS_WITH_TOTAL_MV_REVEALED =
+  /^~ enters with X \+1\/\+1 counters on it, where X is the total mana value of all cards revealed this way\.$/i;
 const FOR_EACH_NONLAND_REVEALED_TOKEN =
   /^for each nonland card revealed this way, you create [^.]*\.$/i;
 /**
@@ -3060,6 +3072,9 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, DRAW_AND_REVEAL) && said(b, REMOVE_COUNTERS_MANA_VALUE)) ||
         (said(a, EACH_PLAYER_EXILES) && said(b, WHEN_NONLAND_EXILED)) ||
         (said(a, EACH_PLAYER_REVEALS_TOP) && said(b, FOR_EACH_NONLAND_REVEALED_TOKEN)) ||
+        (said(a, EACH_PLAYER_REVEALS_TOP) && said(b, ENTERS_WITH_TOTAL_MV_REVEALED)) ||
+        (said(a, FOR_EACH_LAND_DESTROYED_SEARCH) && said(b, EACH_WHO_SEARCHED_SHUFFLES)) ||
+        (said(a, TAP_MINE_AND_OPPONENT_CHOICE) && said(b, THOSE_CREATURES_FIGHT)) ||
         (said(a, EXILE_UP_TO_ONE_NONLAND) && said(b, OWNER_MAY_CAST_WHILE_EXILED)) ||
         (said(a, FOR_EACH_PLAYER_CHOOSE) && said(b, THEN_SACRIFICE_OTHERS)) ||
         (said(a, FOR_EACH_PLAYER_CHOOSE_CREATURE) && said(b, SACRIFICE_CREATURES_NOT_CHOSEN)) ||
@@ -3711,6 +3726,24 @@ function activatedSkeleton(
   // "{2}, {T}: Choose one —" and its bullets (stage P19, CR 700.2a): the body is the modes.
   const modes = modalBody(text, trimmed(text, colon + 1, text.length).start);
   if (modes !== null) {
+    // Marath, Will of the Wild (CR 107.3a, 602.2b): every mode ends with "X can't be 0.", so the X announced as the ability is activated is at least 1 whatever mode is
+    // chosen: the sentence is the ability's restriction, taken off each mode. When only some modes say it, nothing is taken off and those modes do not read.
+    const notZero = / X can['’]t be 0\.$/iu;
+    const ends = modes.modes.map((m) => notZero.exec(text.slice(m.start, m.end)));
+    if (modes.modes.length > 0 && ends.every((e) => e !== null)) {
+      const last = modes.modes[modes.modes.length - 1] as Span;
+      return {
+        ...base,
+        head: 'activated',
+        costs: costSpans(text, colon),
+        restrictions: [trimmed(text, last.end - "X can't be 0.".length, last.end)],
+        modalHeader: modes.header,
+        modes: modes.modes.map((m, i) => ({
+          start: m.start,
+          end: m.end - (ends[i]?.[0].length ?? 0),
+        })),
+      };
+    }
     return {
       ...base,
       head: 'activated',

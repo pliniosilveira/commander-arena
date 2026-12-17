@@ -537,6 +537,8 @@ export interface ChosenValues {
   readonly option?: string;
   /** The life paid as it entered (CR 119.4, 614.12: "pay any amount of life"), a whole number from 0 to the controller's life total then. */
   readonly lifePaid?: number;
+  /** The direction this permanent's ability last chose ("choose left or right", Mystic Barrier, CR 101.4): read by its `attackOnlyNearestChosen`. */
+  readonly direction?: 'left' | 'right';
 }
 
 export interface TokenData {
@@ -3702,6 +3704,8 @@ export interface ThisWayCounts {
   readonly exiledPowerBy?: Readonly<Record<number, number>>;
   /** The creatures each player controlled, by seat, that `destroy` effects destroyed, as they were just before they died (Deadly Tempest: "the number of creatures they controlled that were destroyed this way"). */
   readonly destroyedCreaturesBy?: Readonly<Record<number, number>>;
+  /** The lands each player controlled, by seat, that `destroy` effects destroyed, as they were just before they were destroyed (From the Ashes: "for each land destroyed this way, its controller"). */
+  readonly destroyedLandsBy?: Readonly<Record<number, number>>;
   /** Never set: each player's own number is read from `destroyedCreaturesBy` (`rules/life-amounts.ts`); the key only lets the `thisWay` readers index every `ThisWayKind`. */
   readonly destroyedCreaturesOfAffected?: number;
   /** The permanents a `controllersMayExile` effect named (Disorienting Choice: "the chosen permanents"), each as the object it was; `chosenStillOnBattlefield` counts those still on the battlefield. */
@@ -4050,6 +4054,15 @@ export type ContinuousChange =
   | {
       readonly kind: 'attackOnlyNearest';
       readonly direction: 'left' | 'right';
+    }
+  /**
+   * "This turn, creatures can't block unless their controller pays {X} for each blocking creature they control" (`blockTaxThisTurn`, War Cadence, CR 509.1d): no layer and no fixed set
+   * (`objects` is empty): read where blockers are declared (`rules/block-tax.ts`), every blocker costing `symbols` (the X already fixed) to its controller.
+   */
+  | {
+      readonly kind: 'blockTaxAll';
+      readonly symbols: readonly string[];
+      readonly source: ObjectId | null;
     }
   | {
       readonly kind: 'creaturesCantAttackPlayer';

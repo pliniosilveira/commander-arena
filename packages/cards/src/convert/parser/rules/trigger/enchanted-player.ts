@@ -164,8 +164,65 @@ export const TRIGGER_YOU_ATTACK_ENCHANTED_PLAYER = defineRule<IrTrigger>({
   },
 });
 
+const PLAYER_ATTACKS_ID = 'trigger.player-attacks-enchanted-player';
+
+/**
+ * Curse of Chaos: "a player attacks enchanted player with one or more creatures" (CR 303.4m, 508.1b, 603.2c): once for each declaration of attackers in which at least one creature was
+ * declared as attacking the player the Aura enchants, as a player (the card's ruling: an attack on their planeswalker is not one on them), whoever declares them, however many creatures
+ * attack. The engine's `attackBatch` of any player with `attackedEnchantedPlayer`; "that attacking player" in the body is the player who declared them. Not read: another count than
+ * "one or more", "or a planeswalker they control", more words.
+ */
+export const TRIGGER_PLAYER_ATTACKS_ENCHANTED_PLAYER = defineRule<IrTrigger>({
+  id: PLAYER_ATTACKS_ID,
+  family: 'trigger',
+  leading: ['a'],
+  cites: [
+    'CR 303.4m (Enchantments)',
+    'CR 508.1b (Declare Attackers Step)',
+    'CR 603.2c (Handling Triggered Abilities)',
+  ],
+  examples: ['a player attacks enchanted player with one or more creatures'],
+  rejects: [
+    'a player attacks enchanted player',
+    'a player attacks enchanted player with two or more creatures',
+    'a player attacks enchanted player with one or more creatures or a planeswalker they control',
+    'a player attacks enchanted player with one or more creatures and',
+    'an opponent attacks enchanted player with one or more creatures',
+    'a player attacks enchanted opponent with one or more creatures',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /a player attacks enchanted player with one or more creatures(?![\p{L}\p{N}'’])(?!\s+(?:and|or)(?![\p{L}\p{N}]))/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: {
+        kind: 'trigger',
+        event: 'attackBatch',
+        actor: makeNoun(
+          PLAYER_ATTACKS_ID,
+          { start: pos, end: pos + 'a player'.length },
+          'eachPlayer',
+          {
+            raw: 'a player',
+          },
+        ),
+        atLeast: 1,
+        attackedEnchantedPlayer: true,
+        args: {},
+        span,
+        rule: PLAYER_ATTACKS_ID,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const ENCHANTED_PLAYER_TRIGGER_RULES = [
   TRIGGER_ENCHANTED_PLAYER_ATTACKED,
+  TRIGGER_PLAYER_ATTACKS_ENCHANTED_PLAYER,
   TRIGGER_YOU_ATTACK_ENCHANTED_PLAYER,
   TRIGGER_ENCHANTED_OPPONENT_ATTACKS,
 ].map(quietly);

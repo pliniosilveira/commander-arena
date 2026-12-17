@@ -45,7 +45,7 @@ describe('Ureni of the Unwritten (CR 401.2)', () => {
   });
 
   test.each([
-    [effect.replace('in a random order', 'in any order')],
+    [effect.replace('in a random order', 'in any order or at random')],
     [effect.replace('onto the battlefield', 'into your hand')],
   ])('is dropped, never half read (SYNTHETIC): %s', (text) => {
     expect(dropped(`Whenever ~ attacks, ${text}`, 'creature').stoppedAt).toBeDefined();

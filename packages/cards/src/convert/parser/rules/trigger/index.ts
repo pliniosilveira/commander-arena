@@ -275,6 +275,8 @@ const OR_EVENT = choice(
   EVENT_WORDS.becomesMonstrous,
   EVENT_WORDS.becomesRenowned,
   EVENT_WORDS.dealsCombatDamageToPlayer,
+  // Deadwood Treefolk (CR 603.6c, 603.10a): "enters or leaves the battlefield", the second a leaves-the-battlefield ability that looks back in time.
+  EVENT_WORDS.leavesBattlefield,
 );
 
 function trigger(
@@ -504,6 +506,8 @@ export const TRIGGER_ATTACKS_YOU = defineRule<IrTrigger>({
     'a creature you control attacks a player',
     // Namor: the player attacked has more life than you.
     '~ attacks a player who has more life than you',
+    // Curse of Predation, Curse of the Forsaken (CR 303.4m).
+    'a creature attacks enchanted player',
   ],
   rejects: [
     '~ attacks a player and',
@@ -521,6 +525,8 @@ export const TRIGGER_ATTACKS_YOU = defineRule<IrTrigger>({
     'a creature attacks you alone',
     'a creature attacks you and',
     'a creature attacks target player',
+    'a creature attacks enchanted player or a planeswalker they control',
+    'a creature attacks enchanted players',
     'you attack you',
     '~ attacks a player who has more life than you and',
     '~ attacks a player who has more life than another player',
@@ -535,6 +541,11 @@ export const TRIGGER_ATTACKS_YOU = defineRule<IrTrigger>({
           () => 'youOrPlaneswalkers' as const,
         ),
         map(pattern(/ attacks you(?![\p{L}\p{N}]| or )/iu), () => 'you' as const),
+        // Curse of Predation (CR 303.4m, 508.1b): the player the Aura enchants, as a player.
+        map(
+          pattern(/ attacks enchanted player(?![\p{L}\p{N}'’]| (?:and|or)(?![\p{L}\p{N}]))/iu),
+          () => 'enchantedPlayer' as const,
+        ),
         // CR 508.1b, 508.6, 603.2 (Shredder, Shadow Master): a creature declared as attacking a player, not a planeswalker or a battle.
         // Namor (CR 603.2, 119.1): "attacks a player who has more life than you", a condition of the event itself.
         map(
@@ -884,6 +895,8 @@ export const TRIGGER_OR = defineRule<IrTrigger>({
     '~ attacks, blocks, or becomes the target of a spell',
     '~ enters, attacks, or dies',
     'another creature you control attacks, blocks, or dies',
+    // Deadwood Treefolk (CR 603.6c): a leaves-the-battlefield event.
+    '~ enters or leaves the battlefield',
     // CR 701.37a (Monstrosity), 603.2: the monstrosity action is an event like any other of the subject.
     '~ enters or becomes monstrous',
     // CR 510.2, 603.2c: Misfortune Teller.
@@ -1975,6 +1988,60 @@ export const TRIGGER_END_STEP = stepRule(
   true,
 );
 
+/**
+ * `trigger.step-of-enchanted-controller`: "the beginning of the upkeep of enchanted creature's controller", "... the end step of enchanted land's controller" (Stab Wound, Lingering
+ * Death, Cursed Land; CR 503.1a, 513.1a, 603.2b, 303.4, 108.4): the step of the turn of the controller of the permanent the Aura is attached to, as the engine's `step` with
+ * `whose: 'enchantedController'`. Only a permanent type of the Aura's own enchant noun. Not read: "enchanted creature's owner", "enchanted creatures' controller", another step,
+ * "the upkeep of the enchanted creature's controller" (a different article) and a missing "the".
+ */
+export const TRIGGER_STEP_OF_ENCHANTED_CONTROLLER = defineRule<IrTrigger>({
+  id: 'trigger.step-of-enchanted-controller',
+  family: 'trigger',
+  leading: ['the'],
+  cites: [
+    'CR 503.1a (Upkeep Step)',
+    'CR 513.1a (End Step)',
+    'CR 603.2b (Handling Triggered Abilities)',
+    'CR 303.4 (Auras)',
+  ],
+  examples: [
+    "the beginning of the upkeep of enchanted creature's controller",
+    'the beginning of the upkeep of enchanted creature’s controller',
+    "the beginning of the end step of enchanted creature's controller",
+    "the beginning of the upkeep of enchanted land's controller",
+    "the beginning of the upkeep of enchanted permanent's controller",
+  ],
+  rejects: [
+    "the beginning of the upkeep of enchanted creature's owner",
+    "the beginning of the upkeep of enchanted creatures' controller",
+    "the beginning of the upkeep of the enchanted creature's controller",
+    "the beginning of the combat of enchanted creature's controller",
+    "the beginning of upkeep of enchanted creature's controller",
+    "the beginning of the upkeep of enchanted creature's",
+    "the beginning of the upkeep of enchanted player's controller",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /the beginning of the (upkeep|end step) of enchanted (?:creature|land|artifact|enchantment|permanent)['’]s controller(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const event =
+      r.value[1]?.toLowerCase() === 'upkeep' ? ('upkeep' as const) : ('endStep' as const);
+    const span = { start: pos, end: r.pos };
+    const actor = makeNoun('trigger.step-of-enchanted-controller', span, 'eachPlayer', {
+      raw: 'eachPlayer',
+    });
+    return {
+      ok: true,
+      value: {
+        ...trigger('trigger.step-of-enchanted-controller', span, event, { actor }),
+        enchantedControllerTurn: true as const,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 /** The numerals of a chapter symbol with their separators: "I", "I, II", "I and II". */
 const NUMERAL_LIST = pattern(/[IVX]+(?:(?:, | and )[IVX]+)*(?![\p{L}\p{N}])/u);
 
@@ -2296,6 +2363,7 @@ export const TRIGGER_RULES = [
   TRIGGER_BLOCKS,
   TRIGGER_BECOMES_BLOCKED,
   TRIGGER_SACRIFICE,
+  TRIGGER_STEP_OF_ENCHANTED_CONTROLLER,
   TRIGGER_UPKEEP,
   TRIGGER_END_STEP,
   ...EVENT_TRIGGER_RULES,

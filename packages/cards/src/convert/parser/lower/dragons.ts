@@ -450,6 +450,7 @@ export const DRAGON_NEEDS: readonly FeatureRef[] = [
   'effect:payAnyAmount',
   'amount:shortfall',
   'static:unspentManaStays',
+  'static:attackOnlyNearestChosen',
   'static:unspentManaBecomesColorless',
   'static:surveilLookAdditional',
   'static:extraVote',
@@ -465,6 +466,7 @@ type DragonStaticEffect = Extract<
   {
     kind:
       | 'unspentManaStays'
+      | 'attackOnlyNearestChosen'
       | 'unspentManaBecomesColorless'
       | 'surveilLookAdditional'
       | 'extraVote'
@@ -478,6 +480,7 @@ type DragonStaticEffect = Extract<
 export function isDragonStatic(effect: IrStaticEffect): effect is DragonStaticEffect {
   return (
     effect.kind === 'unspentManaStays' ||
+    effect.kind === 'attackOnlyNearestChosen' ||
     effect.kind === 'unspentManaBecomesColorless' ||
     effect.kind === 'surveilLookAdditional' ||
     effect.kind === 'extraVote' ||
@@ -512,6 +515,16 @@ export function lowerDragonStatic(
     statement.also !== undefined
   ) {
     return staticFailure(ability);
+  }
+  // Mystic Barrier (CR 508.1a): the rule for every player, in the direction the permanent last chose.
+  if (effect.kind === 'attackOnlyNearestChosen') {
+    const blocked = missingFeatures(['ability:static', 'static:attackOnlyNearestChosen']);
+    if (blocked.length > 0) return staticFailure(ability, blocked);
+    return {
+      ok: true,
+      value: [{ kind: 'static', static: { kind: 'attackOnlyNearestChosen' } }],
+      rule: ability.rule,
+    };
   }
   if (effect.kind === 'unspentManaStays') {
     const blocked = missingFeatures(['ability:static', 'static:unspentManaStays']);
