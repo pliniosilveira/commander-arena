@@ -159,7 +159,6 @@ describe('what stays unread (never half-executed)', () => {
     ['Overload—Discard a card.', 'a cost that is not mana'],
     ['Evoke {X}', 'X in the cost'],
     ['Dash {X}{R}', 'X in the cost'],
-    ['Overload {X}{U}', 'X in the cost'],
     ['Evoke {W/U}', 'a hybrid cost (the engine pays mana symbols of one color)'],
     ['Dash {R/G}{R/G}', 'a hybrid cost'],
     ['Overload', 'no cost'],

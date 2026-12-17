@@ -597,7 +597,8 @@ describe('the engine refuses what it cannot run', () => {
     expect(validateCard(card)).toEqual([]);
   });
 
-  test('X, a non-mana cost, a second overload and an unknown kind are structural errors', () => {
+  test('a non-mana cost, a second overload and an unknown kind are structural errors; an X is not', () => {
+    // CR 107.3a (Street Spasm, "Overload {X}{X}{R}{R}"): the X of an overload cost is announced as the spell is cast for it.
     const x = face({
       alternativeCosts: [{ kind: 'overload', cost: [{ kind: 'mana', symbols: ['X', 'R'] }] }],
     });
@@ -605,7 +606,7 @@ describe('the engine refuses what it cannot run', () => {
       validateCard(x)
         .map((i) => i.message)
         .join('|'),
-    ).toMatch(/X in an alternative cost/);
+    ).not.toMatch(/X in an alternative cost/);
     const life = face({
       alternativeCosts: [{ kind: 'overload', cost: [{ kind: 'payLife', amount: 2 }] }],
     });

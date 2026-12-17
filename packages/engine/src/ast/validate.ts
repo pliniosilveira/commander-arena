@@ -4922,6 +4922,8 @@ function checkFace(
           a?.kind === 'miracle' ||
           a?.kind === 'harmonize' ||
           a?.kind === 'overload') &&
+        // A malformed entry with no cost is reported by checkAlternativeCosts, not read here.
+        Array.isArray(a.cost) &&
         hasXCost(a.cost),
     );
     if (face.spell.x === true && !hasXCost(spellCosts(face)) && !altX) {

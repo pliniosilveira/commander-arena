@@ -89,8 +89,9 @@ describe('keyword.miracle: "Miracle {X}{W}{W}" (CR 702.94a; backlog: 14 cards)',
     expect(dropped(text, 'sorcery').reason).toBeDefined();
   });
 
+  // Overload, like madness and harmonize, may have an {X} (Street Spasm, "Overload {X}{X}{R}{R}", CR 107.3a).
   test('the same words with an X are not read for the other named alternative costs (SYNTHETIC)', () => {
-    for (const word of ['Foretell', 'Evoke', 'Dash', 'Overload', 'Spectacle']) {
+    for (const word of ['Foretell', 'Evoke', 'Dash', 'Spectacle']) {
       expect(dropped(`${word} {X}{W}`, 'sorcery').reason, word).toBeDefined();
     }
   });

@@ -442,6 +442,8 @@ describe('the dimensions', () => {
       'doubleTriggers',
       'cantCastThis',
       'blockTax',
+      // Mystic Barrier (CR 508.1a): attack only the nearest opponent in the last chosen direction.
+      'attackOnlyNearestChosen',
       // D-151: unspent mana that stays, casting from the top of the library.
       'unspentManaStays',
       // Issue 81: "If you would lose unspent mana, that mana becomes colorless instead."
