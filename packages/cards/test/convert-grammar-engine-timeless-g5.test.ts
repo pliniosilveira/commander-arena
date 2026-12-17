@@ -222,6 +222,6 @@ describe('"Whenever you cycle a card, you may have this enchantment become a cop
     g.passAll();
     g.act(0).decline();
     g.passAll();
-    g.expect.pt(resonance.name, null, null);
+    g.expect.derived(resonance.name, { types: ['enchantment'] });
   });
 });
