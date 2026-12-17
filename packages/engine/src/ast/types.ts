@@ -6273,9 +6273,15 @@ export type Effect =
    * and `subject`), leaving any number of its targets unchanged even if illegal; each new target must be legal for its slot as the spell or ability could have chosen it (for its
    * own controller, as it is now) and the whole final set is checked together. What it divides stays divided. An object with nothing to change is not asked about. Takes no
    * arguments: the objects are every other spell and ability on the stack when it resolves. With `spell` (Wild Ricochet, "You may choose new targets for target instant or
-   * sorcery spell"): only the spell that `target` slot names, if it is still on the stack as this resolves (CR 608.2b).
+   * sorcery spell"): only the spell that `target` slot names, if it is still on the stack as this resolves (CR 608.2b). With `chooser` 'spellController' (Sudden Substitution, "Then the
+   * spell's controller may choose new targets for it", only with `spell`): the question goes to the controller of that spell as the instruction runs, after an `exchangeControl` before it
+   * (CR 701.12b) has run, not to the controller of the resolving spell; a spell that is no longer a legal target of the resolving spell is not asked about (CR 608.2b).
    */
-  | { readonly kind: 'chooseNewTargets'; readonly spell?: ObjectRef }
+  | {
+      readonly kind: 'chooseNewTargets';
+      readonly spell?: ObjectRef;
+      readonly chooser?: 'spellController';
+    }
   /**
    * CR 702.40a (Storm, D-129): "copy it for each other spell that was cast before it this turn. If the spell has any
    * targets, you may choose new targets for any of the copies." The effect of "When you cast this spell" and nothing
@@ -8191,6 +8197,10 @@ export type Effect =
    * of the permanent the other controlled: two layer 2 effects of the kind `gainControl` makes, with no duration (CR 611.2a, until the game ends or another effect changes
    * control), made at the same moment (CR 701.12b: simultaneously), each giving control to the controller of the other permanent as it is now. A permanent that changed
    * controller leaves combat (CR 506.4) as for `gainControl`.
+   *
+   * Sudden Substitution ("Exchange control of target noncreature spell and target creature"): each side may instead be a spell on the stack (a `target` slot whose filter says
+   * `stackKind: 'spell'`). The spell's controller is its stored one (CR 112.2), changed at once and recorded in `StackData.gainedControl` (`rules/spell-control.ts`, event
+   * `spellControlChanged`); it lasts for as long as the spell does, and the permanent the spell becomes is controlled by that player too (CR 110.2b, 608.3a).
    */
   | {
       readonly kind: 'exchangeControl';

@@ -599,7 +599,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Saddle (CR 702.171) is not built: "saddles Mounts" in the text of the Pilot is accepted but does nothing.
 - "Its activated abilities can't be activated" is read after a tap in the same sequence, until end of turn; a static form and other durations are not read, and the validator does not forbid the static form.
 - "Highest natural result" counts a die whose result equals its sides.
-- Exchange control: only two permanents (CR 701.12b) and for as long as the game lasts; an exchange of other things (life totals, hands) is not read.
+- Exchange control: only two permanents, or a spell and a permanent (CR 701.12b), and for as long as the game lasts; an exchange of other things (life totals, hands) is not read.
 - Buyback is read on an instant or a sorcery whose cost is mana; a buyback cost that is not mana is not read.
 - The "pay mana equal to ..." of a counterspell is read only for the greatest power among creatures you control.
 - "Sacrifice one or more artifacts" is the cost of an ordinary activated ability only: a keyword's cost, a mana ability's cost and a spell's additional cost do not read it.

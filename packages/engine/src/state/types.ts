@@ -583,6 +583,16 @@ export interface StackData {
   readonly inherent?: InherentAbility;
   readonly chosenTargets: readonly ChosenTarget[];
   /**
+   * Present once another player gained control of this spell (CR 112.2, 701.12b, Sudden Substitution): `default` is the player who put it on the stack (its controller by default, CR
+   * 112.2, 110.2b), `effects` each change of its controller in timestamp order (CR 613.7). The stored `GameObject.controller` of the spell is the last of them, so every reader of
+   * "who controls the spell" is right without a layer 2 effect on a stack object; only the permanent the spell becomes, the end of a control effect as a player leaves the game
+   * (CR 800.4a, 800.4c) and Rebound (CR 702.88a) need the history. Written only by `rules/spell-control.ts`; absent for a spell that never changed hands.
+   */
+  readonly gainedControl?: {
+    readonly default: SeatId;
+    readonly effects: readonly { readonly seat: SeatId; readonly timestamp: number }[];
+  };
+  /**
    * The X announced as the spell was cast or the ability activated (CR 107.3a, 601.2b, D-103), which
    * `Amount` `x` reads and "enters with X counters" reads for the permanent the spell becomes (CR
    * 107.3m). Null when the spell or ability has no X to announce, or it was cast without paying its
@@ -2964,6 +2974,8 @@ export type Instruction =
       readonly kind: 'chooseNewTargets';
       /** CR 115.7d (Boltbender): the spell or ability on the stack whose targets the controller of the resolving ability may choose anew (`rules/retarget.ts`). */
       readonly object: ObjectId;
+      /** Sudden Substitution: the player asked, the controller of the spell `object` as the instruction was made (read after an exchange of its control ran). Absent: the controller of the resolving ability. */
+      readonly seat?: SeatId;
     }
   | {
       readonly kind: 'copySpell';

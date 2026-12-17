@@ -996,7 +996,7 @@ function finish(
       obj.stack?.exileInstead !== true;
     // CR 702.88a (Rebound): a spell cast from its caster's hand is exiled instead of going to the graveyard; one that a buyback, an Adventure, an exile effect or time counters already
     // place keeps that place.
-    const rebound = rebounds(faceOf(next, obj), obj, {
+    const rebound = rebounds(faceOf(next, obj), obj, controllerOf(next, obj), {
       permanent,
       elsewhere: adventure || exiled || timeCounters !== null || boughtBack || omen,
     });
@@ -1047,6 +1047,10 @@ function finish(
       // CR 400.3 (D-353): an instant or sorcery that resolves goes to its OWNER's graveyard, whoever cast it (a card cast from another player's graveyard); a
       // permanent enters under its controller's control (CR 110.2), and an Adventure is exiled for its caster (CR 715.3d).
       toSeat: permanent || adventure ? controllerOf(state, obj) : obj.owner,
+      // CR 110.2b, 608.3a: the permanent a spell another player gained control of becomes is theirs, and its controller by default is the player who put the spell on the stack.
+      ...(permanent && obj.stack?.gainedControl !== undefined
+        ? { controlFrom: obj.stack.gainedControl }
+        : {}),
       entersPaid: res.entersPaid ?? null,
       entersChosen: res.entersChosen ?? null,
       ...(res.entersCopy === undefined ? {} : { entersCopy: res.entersCopy }),
