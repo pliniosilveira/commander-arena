@@ -5720,6 +5720,47 @@ function lowerAtThatCombat(
   return { last: i };
 }
 
+/**
+ * "At the beginning of each combat this turn, untap all creatures that attacked this turn." (Full Throttle, CR 603.7, 603.7b, 514.2): the engine's `delayedTrigger` with `eachThisTurn`,
+ * at the beginning of combat of each player's turn (only this turn's are left); what it does is one group untap, which the engine runs. Anything else is refused.
+ */
+function lowerEachCombatThisTurn(
+  sentence: IrSentence,
+  i: number,
+  steps: Step[],
+  ctx: LowerContext,
+): StepResult {
+  if (
+    sentence.condition !== undefined ||
+    sentence.where !== undefined ||
+    sentence.reflexive === true ||
+    sentence.instead === true ||
+    sentence.clauses.some((c) => c.optional)
+  ) {
+    return { stopped: refuse(sentence) };
+  }
+  const blocked = missingFeatures(['effect:delayedTrigger']);
+  if (blocked.length > 0) return { stopped: { ...refuse(sentence), needs: blocked } };
+  const inner = lowerClauses(sentence.clauses, ctx);
+  if (!inner.ok) return { stopped: inner };
+  const [untap, ...rest] = inner.value;
+  if (untap?.kind !== 'untap' || untap.objects.kind !== 'each' || rest.length > 0) {
+    return { stopped: refuse(sentence) };
+  }
+  steps.push({
+    effects: [
+      {
+        kind: 'delayedTrigger',
+        at: { step: 'beginCombat', whose: 'each' },
+        eachThisTurn: true,
+        effect: untap,
+      },
+    ],
+    replaceable: false,
+  });
+  return { last: i };
+}
+
 /** How lowering one sentence went: it stopped, or the index of the last sentence it consumed. */
 type StepResult =
   | { readonly stopped: LowerFailure }
@@ -5918,11 +5959,38 @@ function lowerStep(
     return { last: i };
   }
   // "At the beginning of your next end step, ~ deals 2 damage to each opponent ..." (stage P34, D-152, CR 603.7): the engine's `delayedTrigger`.
+  // Bumi, Unleashed (CR 508.1c, 506.1): "Only land creatures can attack during that combat phase.": the combat phase the sentence before it added (the engine's `extraCombat`, with
+  // no restriction of its own yet) gets `onlyAttackers`; anything else is refused.
+  if (sentence.clauses.some((c) => c.verb === 'onlyLandCreaturesAttackThatCombat')) {
+    const before = steps[steps.length - 1];
+    const added = before?.effects[before.effects.length - 1];
+    if (
+      before === undefined ||
+      added?.kind !== 'extraCombat' ||
+      added.onlyAttackers !== undefined ||
+      sentence.clauses.length !== 1 ||
+      sentence.delayed !== undefined ||
+      sentence.condition !== undefined ||
+      sentence.where !== undefined ||
+      sentence.reflexive === true ||
+      sentence.instead === true ||
+      sentence.clauses.some((c) => c.optional)
+    ) {
+      return stop(refuse(sentence));
+    }
+    steps.pop();
+    steps.push({
+      ...before,
+      effects: [...before.effects.slice(0, -1), { ...added, onlyAttackers: { types: ['land'] } }],
+    });
+    return { last: i };
+  }
   if (sentence.delayed !== undefined) {
     const { step, whose } = sentence.delayed;
     // "there's an additional combat phase after this phase. At the beginning of that combat, untap all creatures you control." (stage P41, D-188, CR 603.7,
     // 500.8): what happens at the beginning of the combat phase the sentence before it added; it is the engine's `extraCombat` with `atBeginning`.
     if (step === 'thatCombat') return lowerAtThatCombat(sentence, i, steps, ctx);
+    if (step === 'eachCombatThisTurn') return lowerEachCombatThisTurn(sentence, i, steps, ctx);
     // "When you next cast an instant or sorcery spell this turn, copy that spell." (D-336, CR 603.7, 603.7a): the engine's `delayedCast`.
     if (step === 'nextCast') return lowerNextCast(sentence, i, steps, ctx);
     if (step === 'combatDamageToThatPlayer')

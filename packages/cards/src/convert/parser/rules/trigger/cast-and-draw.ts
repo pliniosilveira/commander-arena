@@ -9,8 +9,9 @@ import { defineRule, family, quietly } from '../registry';
 
 /**
  * `trigger.cast-and-draw`: the cast trigger of `trigger.cast` and, after " and whenever ", the draw trigger of `trigger.drawn` (CR 603.2c, 121.2, 601.2i).
- * Like `trigger.or` it lowers to one engine ability for each event, sharing the effect. Not read: "when" for the second event, "or", a second event that is
- * not a draw, a third event.
+ * Like `trigger.or` it lowers to one engine ability for each event, sharing the effect. Necklace of Girion (CR 603.2c, 603.6a): the second event may be a permanent
+ * entering (`trigger.enters`, "whenever a Forest you control enters"). Not read: "when" for the second event, "or", a second event that is neither a draw nor a permanent
+ * entering, a third event.
  */
 export const TRIGGER_CAST_AND_DRAW = quietly(
   defineRule<IrTrigger>({
@@ -25,6 +26,7 @@ export const TRIGGER_CAST_AND_DRAW = quietly(
     examples: [
       'you cast a noncreature spell and whenever you draw your third card each turn',
       'you cast a creature spell and whenever you draw a card',
+      'you cast a green spell and whenever a Forest you control enters',
     ],
     rejects: [
       'you cast a noncreature spell and when you draw your third card each turn',
@@ -38,7 +40,7 @@ export const TRIGGER_CAST_AND_DRAW = quietly(
       const r = sequence(
         family<IrTrigger>('trigger', { only: ['trigger.cast'] }),
         literal(' and whenever '),
-        family<IrTrigger>('trigger', { only: ['trigger.drawn'] }),
+        family<IrTrigger>('trigger', { only: ['trigger.drawn', 'trigger.enters'] }),
       )(ctx, pos);
       if (!r.ok) return r;
       const [cast, , draw] = r.value;

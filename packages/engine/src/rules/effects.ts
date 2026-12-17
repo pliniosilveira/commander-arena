@@ -4230,6 +4230,10 @@ function runEffect(
             ...(player === undefined ? {} : { player }),
             // CR 514.2: "the next main phase this turn" ends with the turn if no main phase of it is left.
             ...(effect.at.step === 'nextMainThisTurn' ? { untilEndOfTurn: true as const } : {}),
+            // Full Throttle (CR 603.7b, 514.2): "At the beginning of each combat this turn": it triggers at every such step left in the turn, and ends with the turn.
+            ...(effect.eachThisTurn === true
+              ? { repeat: true as const, untilEndOfTurn: true as const }
+              : {}),
           },
         ],
       });
@@ -4879,8 +4883,9 @@ function runEffect(
       // CR 500.8 (D-151, D-187): one more combat phase directly after the phase that is going on (or after the one of the turn's own sequence an added
       // phase follows); the most recently created one occurs first.
       // Seize the Day (CR 505.1a): "followed by an additional main phase": a postcombat main phase after that combat, only when the phase going on is a main phase.
+      // Full Throttle (CR 500.8): "After this main phase": nothing is added when the phase going on is not a main phase.
       if (
-        effect.thenMain === true &&
+        (effect.thenMain === true || effect.afterMain === true) &&
         effect.afterSecondMain !== true &&
         state.turn.phase !== 'precombatMain' &&
         state.turn.phase !== 'postcombatMain'
@@ -4907,6 +4912,15 @@ function runEffect(
                       source: res.source,
                       controller: res.controller,
                       effect: effect.atBeginning,
+                    },
+                  }),
+              // Bumi, Unleashed (CR 508.1c): "Only land creatures can attack during that combat phase", put in place as that combat begins (`rules/flow.ts`).
+              ...(effect.onlyAttackers === undefined
+                ? {}
+                : {
+                    onlyAttackers: {
+                      types: effect.onlyAttackers.types,
+                      controller: res.controller,
                     },
                   }),
               // Illusionist's Gambit (CR 508.1c, 508.1d, 611.2c): "those creatures" are fixed now; what binds them is put in place as that combat begins (`rules/flow.ts`).

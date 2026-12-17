@@ -239,6 +239,8 @@ export interface IrNoun extends IrNode {
   readonly differentControllers?: true;
   /** "any number of target creatures with equal toughness" (V.A.T.S., CR 115.1, 601.2c): with `anyNumber` on a target, all of them have the same toughness. */
   readonly equalToughness?: true;
+  /** "Two target creatures you control that share a creature type" (Secret Tunnel, CR 115.1, 205.3m): the targets have a creature type in common (the engine's `shareCreatureType`). */
+  readonly shareCreatureType?: true;
   /** "any number of target artifacts and/or enchantments with total mana value X or less" (Rampaging Yao Guai, CR 115.1, 202.3): with `anyNumber` on a target, their mana values add up to at most this number, or X (the engine's `TargetSpec.totalManaValueAtMost`). */
   readonly totalManaValueAtMost?: number | 'x';
   /** "up to two target cards from a single graveyard" (Waste Management, CR 115.1, 404.1): every card of the slot is in the graveyard of one player. */
@@ -1814,6 +1816,8 @@ export type IrCost = IrNode &
         readonly amount: IrAmount;
         readonly filter?: IrFilter;
         readonly named?: true;
+        // Key to the Side-Door (CR 201.2): "with the same name as a legendary permanent you control": the engine's `sameNameAsControlled` of legendary permanents.
+        readonly sameNameAsControlledLegendary?: true;
         // Kozilek, the Great Distortion (CR 202.3, 602.2b): "Discard a card with mana value X": the mana value of the spell the first target of the ability chose (the engine's `manaValueOfTarget`).
         readonly manaValueOfTarget?: true;
       }
@@ -2026,6 +2030,8 @@ export interface IrZoneSpec extends IrNode {
   readonly beneath?: IrAmount;
   /** "on the bottom of their owners' libraries" (CR 401.4): a group of permanents goes to several libraries, and each owner arranges the cards that reach theirs. */
   readonly owners?: true;
+  /** "Put up to four target cards from your graveyard on the bottom of your library in any order" (Bow of Nylea, CR 401.4): the owner arranges the cards that reach the bottom. */
+  readonly anyOrder?: true;
   /** How many of the cards a search found go here: "put one onto ... and the other into ...". */
   readonly count?: number;
 }
@@ -2395,6 +2401,8 @@ export interface IrSentence extends IrNode {
       // Vivien's Stampede (CR 603.7, 603.7a, 500.1): "At the beginning of the next main phase this turn, ": the first main phase of this turn that has not begun.
       | 'nextMainThisTurn'
       | 'thatCombat'
+      // Full Throttle (CR 603.7, 603.7b, 514.2): "At the beginning of each combat this turn, ": a delayed ability that triggers at every beginning of combat step left in the turn.
+      | 'eachCombatThisTurn'
       | 'nextCast'
       | 'combatDamageToThatPlayer'
       | 'combatDamageBatch'

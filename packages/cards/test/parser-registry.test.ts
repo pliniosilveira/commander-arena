@@ -1112,6 +1112,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.any-number-targets-equal-toughness': spell(
     (e) => `Choose ${e}. Destroy the chosen creatures.`,
   ),
+  // Secret Tunnel (CR 115.1, 205.3m): the targets of an evasion grant.
+  'noun.targets-share-creature-type': spell((e) => `${e} can't be blocked this turn.`),
   'noun.a-greatest-permanent': spell((e) => `Target opponent sacrifices ${e}.`),
   'noun.a-fraction-of-permanents-they-control': spell((e) => `Each opponent sacrifices ${e}.`),
   'amount.that-many': spell(

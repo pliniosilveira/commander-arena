@@ -170,6 +170,8 @@ export const EFFECT_LEAD_DOUBLE_PT = defineRule<Clauses>({
     "Until end of turn, double target creature you control's power and it gains flying and trample",
     "Until end of turn, double target creature's power and toughness",
     'Until end of turn, double target creature’s power and it gains first strike',
+    // World War Hulk: "its", the creature the sentence before chose.
+    'Until end of turn, double its power and toughness and it gains trample',
   ],
   rejects: [
     "Until end of turn, double target creature's power and it gains first strike until end of turn",
@@ -184,13 +186,33 @@ export const EFFECT_LEAD_DOUBLE_PT = defineRule<Clauses>({
     "Until end of turn, double target creature's mana value and it gains first strike",
     'Until end of turn, double target creature power and it gains first strike',
     "Until end of turn, double target creature's power and it gains first strike and draw a card",
+    'Until end of turn, double its power and it gains flash',
+    "Until end of turn, double its's power",
   ],
   parse: (ctx, pos) => {
     const r = sequence(
       family<IrDuration>('duration'),
       literal(', double '),
-      family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
-      pattern(/['’]s /),
+      choice(
+        map(
+          sequence(family<IrNoun>('noun', { only: ['noun.target-permanent'] }), pattern(/['’]s /)),
+          ([noun]) => noun,
+        ),
+        // World War Hulk (CR 608.2c): "Choose target creature you control. Until end of turn, double its power and toughness ...": "its" is the creature the sentence before chose.
+        map(
+          spanned(literal('its ')),
+          ({ span }): IrNoun => ({
+            kind: 'noun',
+            det: 'anaphor',
+            filter: { raw: 'it' },
+            upTo: false,
+            plural: false,
+            other: false,
+            span: { start: span.start, end: span.start + 3 },
+            rule: 'noun.it',
+          }),
+        ),
+      ),
       spanned(STATS),
       optional(
         spanned(map(sequence(literal(' and it gains '), KEYWORD_WORDS), ([, k]) => k)),
@@ -198,7 +220,7 @@ export const EFFECT_LEAD_DOUBLE_PT = defineRule<Clauses>({
       ),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [duration, , subject, , stats, gains] = r.value;
+    const [duration, , subject, stats, gains] = r.value;
     if (subject.plural || subject.upTo || subject.count !== undefined) return fail(ctx, pos);
     const double = makeClause(
       LEAD_DOUBLE,

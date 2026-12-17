@@ -89,7 +89,7 @@ export interface CostBreakdown {
   /** "Discard a legendary card" / "another card named ~" (D-207): what narrows the cards that may be discarded, or null for any. */
   readonly discardOf: Pick<
     Extract<Cost, { kind: 'discard' }>,
-    'filter' | 'named' | 'manaValueOfTarget'
+    'filter' | 'named' | 'manaValueOfTarget' | 'sameNameAsControlled'
   > | null;
   /** The mana symbols of every `mana` cost, in order. */
   readonly mana: readonly string[];
@@ -294,10 +294,14 @@ export function breakDown(costs: readonly Cost[], x = 0): CostBreakdown | null {
         if (
           cost.filter !== undefined ||
           cost.named !== undefined ||
+          cost.sameNameAsControlled !== undefined ||
           cost.manaValueOfTarget !== undefined
         ) {
           discardOf = {
             ...(cost.filter === undefined ? {} : { filter: cost.filter }),
+            ...(cost.sameNameAsControlled === undefined
+              ? {}
+              : { sameNameAsControlled: cost.sameNameAsControlled }),
             ...(cost.named === undefined ? {} : { named: true as const }),
             ...(cost.manaValueOfTarget === undefined ? {} : { manaValueOfTarget: true as const }),
           };

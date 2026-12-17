@@ -9,9 +9,9 @@ import type { AddedPhase, ContinuousChange, ContinuousEffect, GameState } from '
 
 export function bindThoseCreatures(state: GameState, phase: AddedPhase): GameState {
   const those = phase.those;
-  if (those === undefined) return state;
+  if (those === undefined) return restrictAttackers(state, phase);
   const objects = those.objects.filter((id) => state.objects[id]?.zone === 'battlefield');
-  if (objects.length === 0) return state;
+  if (objects.length === 0) return restrictAttackers(state, phase);
   const changes: ContinuousChange[] = [
     ...(those.attackIfAble === true
       ? [{ kind: 'restrict', restriction: 'attacksEachCombat' } as const]
@@ -32,5 +32,28 @@ export function bindThoseCreatures(state: GameState, phase: AddedPhase): GameSta
     };
     next = { ...stamped, continuousEffects: [...stamped.continuousEffects, created] };
   }
-  return next;
+  return restrictAttackers(next, phase);
+}
+
+/**
+ * "Only land creatures can attack during that combat phase." (Bumi, Unleashed, `extraCombat.onlyAttackers`, CR 508.1c, 506.1): as the added combat phase begins, every creature that
+ * has none of the card types named can't attack, whoever controls it and whenever it entered, until that combat ends (a group restriction, read as attackers are declared).
+ */
+function restrictAttackers(state: GameState, phase: AddedPhase): GameState {
+  const only = phase.onlyAttackers;
+  if (only === undefined) return state;
+  const [timestamp, stamped] = allocateTimestamp(state);
+  const created: ContinuousEffect = {
+    id: `ce${timestamp}`,
+    timestamp,
+    objects: [],
+    until: 'endOfCombat',
+    change: {
+      kind: 'groupRestriction',
+      filter: { types: ['creature'], notTypes: only.types },
+      controller: only.controller,
+      restriction: 'cantAttack',
+    },
+  };
+  return { ...stamped, continuousEffects: [...stamped.continuousEffects, created] };
 }

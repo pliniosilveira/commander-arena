@@ -126,7 +126,7 @@ export const STATIC_BLOCK_TAX = defineRule<IrStatic>({
 export const STATIC_OTHERS_ENTER_WITH_COUNTERS = defineRule<IrStatic>({
   id: 'static.others-enter-with-counters',
   family: 'static',
-  leading: ['each', 'nontoken', 'token', 'creatures', 'colorless'],
+  leading: ['each', 'nontoken', 'token', 'creatures', 'colorless', 'legendary'],
   cites: [
     'CR 614.1c (Replacement Effects)',
     'CR 614.12 (Replacement Effects)',
@@ -146,6 +146,8 @@ export const STATIC_OTHERS_ENTER_WITH_COUNTERS = defineRule<IrStatic>({
     'Each creature you control enters with two additional +1/+1 counters on it.',
     // Curator Beastie shape: a colorless group (CR 105.2c).
     'Colorless creatures you control enter with two additional +1/+1 counters on them.',
+    // Bard Class (CR 205.4d): a group of legendary creatures.
+    'Legendary creatures you control enter with an additional +1/+1 counter on them.',
     // Stage P39 (D-184, CR 601.2h): the mana spent to cast the permanent that enters.
     'Each creature you control enters with an additional +1/+1 counter on it for each mana from an artifact source spent to cast it.',
     'Each creature you control enters with an additional +1/+1 counter on it for each mana spent to cast it.',

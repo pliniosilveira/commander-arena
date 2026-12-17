@@ -19,6 +19,8 @@ export type ChosenTarget =
       readonly manaValue?: number;
       /** For a target of a slot of equal toughness (`TargetSpec.equalToughness`): the toughness the object has as the targets are chosen, which the answer is checked against. */
       readonly toughness?: number;
+      /** For a target of a slot whose targets share a creature type (`TargetSpec.shareCreatureType`): the creature types the object has as the targets are chosen. */
+      readonly creatureTypes?: readonly string[];
     }
   | {
       readonly kind: 'player';
