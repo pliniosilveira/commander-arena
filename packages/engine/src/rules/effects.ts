@@ -3703,6 +3703,32 @@ function runEffect(
           ],
         });
       }
+      // CR 603.7, 603.7c, 603.7e, 701.8 (Gorgon Recluse): "Whenever ~ blocks or becomes blocked by a nonblack creature, destroy that creature at end of combat": one delayed ability about
+      // the creature the trigger names (`triggerSources`: the other creature of the combat; `triggerSubject`: the permanent the event is about), bound as it is now (`boundObjects`: one
+      // that has left the battlefield since is a new object and is not destroyed, CR 400.7). It is the ability of the source whatever becomes of it (CR 603.7e) and does not look at the
+      // creature again, so a creature that has since turned black is destroyed all the same.
+      if (
+        effect.effect.kind === 'destroy' &&
+        (effect.effect.objects.kind === 'triggerSources' ||
+          effect.effect.objects.kind === 'triggerSubject')
+      ) {
+        const ids = resolveObjects(state, effect.effect.objects, ctx, targets).filter(
+          (id) => state.objects[id]?.zone === 'battlefield',
+        );
+        if (ids.length === 0) return done(state);
+        const ability: TriggeredAbility = {
+          kind: 'triggered',
+          trigger,
+          effect: { ...effect.effect, objects: { kind: 'boundObjects', ids } },
+        };
+        return done({
+          ...state,
+          delayedTriggers: [
+            ...state.delayedTriggers,
+            { source: res.source, controller: res.controller, ability },
+          ],
+        });
+      }
       // CR 603.7c, 122.6 (Foe-Razer Regent): "put two +1/+1 counters on it at the beginning of the next end step", about the permanent the trigger is about, bound as it is now
       // (once it has left the battlefield it is a new object and nothing happens, CR 400.7).
       if (effect.effect.kind === 'addCounters' && effect.effect.objects.kind === 'triggerSubject') {
