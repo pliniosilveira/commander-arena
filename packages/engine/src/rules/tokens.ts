@@ -275,9 +275,16 @@ export function makeTokens(
         ],
       },
     };
-    events.push({ kind: 'tokenCreated', seat: owner, object: id, name: definition.name });
+    const firstOfTurn = !(state.turnLog.tokensCreatedBy ?? []).includes(owner);
+    events.push({
+      kind: 'tokenCreated',
+      seat: owner,
+      object: id,
+      name: definition.name,
+      ...(firstOfTurn ? { firstOfTurn: true as const } : {}),
+    });
     // Esix (issue 128): the first creation of tokens by this player this turn is over, whether or not anything replaced it.
-    if (!(state.turnLog.tokensCreatedBy ?? []).includes(owner)) {
+    if (firstOfTurn) {
       state = {
         ...state,
         turnLog: {

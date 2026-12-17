@@ -1308,6 +1308,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'dealtDamageFirstTime',
     // Veronica, Dissident Scribe: "Whenever you discard one or more nonland cards for the first time each turn" (`discarded` with `batch` and `firstTimeEachTurn`).
     'discardedFirstTime',
+    // Akim, the Soaring Wind: "Whenever you create one or more tokens for the first time each turn" (`tokenCreated` with `firstTimeEachTurn`).
+    'tokenCreatedFirstTime',
   ],
   keywordKinds: [
     'flying',
@@ -3892,6 +3894,8 @@ export const TRIGGER_FEATURES = [
   'dealtDamageFirstTime',
   /** "Whenever you discard one or more nonland cards for the first time each turn" (CR 603.2c, 701.9a): the engine's `discarded` with `batch` and `firstTimeEachTurn`. */
   'discardedFirstTime',
+  /** "Whenever you create one or more tokens for the first time each turn" (CR 111.2, 603.2, Akim, the Soaring Wind): the engine's `tokenCreated` with `firstTimeEachTurn`. */
+  'tokenCreatedFirstTime',
 ] as const;
 export type TriggerFeatureKind = (typeof TRIGGER_FEATURES)[number];
 
@@ -6103,6 +6107,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   dealtDamageExcess: true,
   dealtDamageFirstTime: true,
   discardedFirstTime: true,
+  tokenCreatedFirstTime: true,
   cyclesCard: true,
 };
 const KEYWORD_TABLE: KindTable<Keyword['kind']> = {

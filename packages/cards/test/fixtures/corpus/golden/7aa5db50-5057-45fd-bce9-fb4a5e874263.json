@@ -1,17 +1,8 @@
 {
   "name": "Astral Drift",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "Whenever you cycle this card or cycle another card while ~ is on the battlefield, you may exile target creature. If you do, return that card to the battlefield under its owner's control at the beginning of the next end step.",
-      "reason": "unrecognised",
-      "slot": "trigger",
-      "closestRule": "trigger.cycled"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "572df429"
+  "ast": "99ab8f50"
 }

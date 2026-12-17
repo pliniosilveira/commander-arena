@@ -969,7 +969,9 @@ function occurrences(
         : [];
     case 'tokenCreated':
       // CR 111.2 (D-465): a token enters under the control of the player who creates it; one occurrence for each token.
-      return event.kind === 'tokenCreated'
+      // "For the first time each turn" (Akim, the Soaring Wind): only the token that is the player's first of the turn.
+      return event.kind === 'tokenCreated' &&
+        (trigger.firstTimeEachTurn !== true || event.firstOfTurn === true)
         ? [{ subject: event.object, seat: event.seat, player: event.seat }]
         : [];
     case 'becomesTarget':

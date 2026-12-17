@@ -99,6 +99,10 @@ describe('the other new kinds', () => {
     ],
     [{ kind: 'cyclesCard', who: 'you' }, 'Whenever you cycle a card'],
     [
+      { kind: 'tokenCreated', who: 'you', firstTimeEachTurn: true },
+      'Whenever you create one or more tokens for the first time each turn',
+    ],
+    [
       { kind: 'cyclesCard', who: 'any', another: true, firstTimeEachTurn: true },
       'Whenever a player cycles another card for the first time each turn',
     ],

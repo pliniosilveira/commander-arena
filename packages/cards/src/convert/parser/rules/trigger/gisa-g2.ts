@@ -153,4 +153,54 @@ export const TRIGGER_CREATE_TOKEN = defineRule<IrTrigger>({
   },
 });
 
-export const GISA_G2_TRIGGER_RULES = [TRIGGER_COMMIT_CRIME, TRIGGER_CREATE_TOKEN].map(quietly);
+/**
+ * `trigger.create-tokens-first-time`: "you create one or more tokens for the first time each turn" (Akim, the Soaring Wind; CR 111.2, 701.7a, 603.2: the tokens created together are one
+ * creation, and only the first of the turn counts). The engine's `tokenCreated` with `firstTimeEachTurn`. Not read: another player, a kind of token, a number, "this turn" without
+ * "first time", the words with no period or a clause after them.
+ */
+export const TRIGGER_CREATE_TOKENS_FIRST_TIME = defineRule<IrTrigger>({
+  id: 'trigger.create-tokens-first-time',
+  family: 'trigger',
+  leading: ['you'],
+  cites: ['CR 111.2 (Tokens)', 'CR 701.7a (Create)', 'CR 603.2c (Handling Triggered Abilities)'],
+  examples: ['you create one or more tokens for the first time each turn'],
+  rejects: [
+    'you create one or more tokens',
+    'an opponent creates one or more tokens for the first time each turn',
+    'you create one or more creature tokens for the first time each turn',
+    'you create two or more tokens for the first time each turn',
+    'you create a token for the first time each turn',
+    'you create one or more tokens for the second time each turn',
+    'you create one or more tokens for the first time each turn or',
+    'you create one or more tokens for the first time',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'trigger.create-tokens-first-time';
+    const r = pattern(
+      new RegExp(
+        `you create one or more tokens for the first time each turn${NOT_IN_WORD}(?!\\s+(?:or|and)${NOT_IN_WORD})`,
+        'iu',
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: {
+        kind: 'trigger',
+        event: 'tokenCreated',
+        actor: actorNoun(id, 'you', pos),
+        args: { firstTimeEachTurn: { kind: 'flag', value: true, span, rule: id } },
+        span,
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+export const GISA_G2_TRIGGER_RULES = [
+  TRIGGER_COMMIT_CRIME,
+  TRIGGER_CREATE_TOKEN,
+  TRIGGER_CREATE_TOKENS_FIRST_TIME,
+].map(quietly);

@@ -2208,6 +2208,14 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
           );
         }
       }
+      // Akim, the Soaring Wind (CR 111.2, 603.2): "for the first time each turn" counts the tokens of the player `who` names.
+      if (
+        t.kind === 'tokenCreated' &&
+        t.firstTimeEachTurn !== undefined &&
+        t.firstTimeEachTurn !== true
+      ) {
+        issue(out, `${path}.firstTimeEachTurn`, 'firstTimeEachTurn must be true when present');
+      }
       if (t.kind === 'activatesAbility') {
         for (const flag of ['xCost', 'anySource', 'sacrificedAsCost'] as const) {
           if (t[flag] !== undefined && t[flag] !== true) {

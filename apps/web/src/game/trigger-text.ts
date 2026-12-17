@@ -969,7 +969,9 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     }
     case 'tokenCreated':
       // D-465 (CR 111.2): once for each token the player creates.
-      return `Whenever ${trigger.who === 'you' ? 'you create' : `${BY_WORDS[trigger.who]} creates`} a token`;
+      return trigger.firstTimeEachTurn === true
+        ? `Whenever ${trigger.who === 'you' ? 'you create' : `${BY_WORDS[trigger.who]} creates`} one or more tokens for the first time each turn`
+        : `Whenever ${trigger.who === 'you' ? 'you create' : `${BY_WORDS[trigger.who]} creates`} a token`;
     case 'permanentSacrificed': {
       const what = trigger.filter === undefined ? 'a permanent' : filterPhrase(trigger.filter);
       if (what === null) return null;

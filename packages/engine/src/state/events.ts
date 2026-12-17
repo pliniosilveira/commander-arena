@@ -634,6 +634,8 @@ export type GameEvent =
       readonly seat: SeatId;
       readonly object: ObjectId;
       readonly name: string;
+      /** The first token this player created this turn (`TurnLog.tokensCreatedBy` did not hold the seat yet): "for the first time each turn". */
+      readonly firstOfTurn?: true;
     }
   /** CR 114.1 (D-201): `seat` got an emblem, `object`, in the command zone. */
   | { readonly kind: 'emblemCreated'; readonly seat: SeatId; readonly object: ObjectId }

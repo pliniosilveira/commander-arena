@@ -354,7 +354,7 @@ export const TRIGGER_YOU_CREATE_TOKENS = defineRule<IrTrigger>({
   parse: (ctx, pos) => {
     const id = 'trigger.you-create-tokens';
     const r = pattern(
-      /you create one or more (creature )?tokens(?![\p{L}\p{N}])(?!\s+(?:or|and)(?![\p{L}\p{N}]))/iu,
+      /you create one or more (creature )?tokens(?![\p{L}\p{N}])(?!\s+(?:or|and|for)(?![\p{L}\p{N}]))/iu,
     )(ctx, pos);
     if (!r.ok) return r;
     const creature = /creature/i.test(ctx.text.slice(pos, r.pos));

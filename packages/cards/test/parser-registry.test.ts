@@ -1858,6 +1858,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.commit-crime': whenever,
   'trigger.give-gift': whenever,
   'trigger.create-token': whenever,
+  'trigger.create-tokens-first-time': whenever,
   'trigger.play-card': whenever,
   'trigger.play-land-or-cast-spell-from-exile': whenever,
   'trigger.play-card-from-exile': whenever,
@@ -2044,6 +2045,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.milled': whenever,
   'trigger.cycled-or-discarded': whenever,
   'trigger.cycles-a-card': whenever,
+  'trigger.cycled-this-or-another': whenever,
   'condition.mana-spent-at-least': permanent(
     (e) => `Whenever you cast a noncreature spell, if ${e}, you gain 1 life.`,
   ),

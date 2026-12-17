@@ -9699,7 +9699,15 @@ export type Trigger =
    * permanent spell that becomes a permanent is a token that nobody created (CR 707.10f) and is not counted. `triggerSubject` is the token,
    * `triggerPlayer` the player who created it.
    */
-  | { readonly kind: 'tokenCreated'; readonly who: 'you' | 'opponent' | 'any' }
+  | {
+      readonly kind: 'tokenCreated';
+      readonly who: 'you' | 'opponent' | 'any';
+      /**
+       * "Whenever you create one or more tokens for the first time each turn" (Akim, the Soaring Wind, CR 111.2, 603.2): only the first token the player creates in the turn triggers it
+       * (the tokens of that creation together are one "first time", so the others made with it do not), whether or not anything replaced an earlier one (`TurnLog.tokensCreatedBy`).
+       */
+      readonly firstTimeEachTurn?: true;
+    }
   /**
    * "Whenever a creature entering under an opponent's control causes a triggered ability of that creature to trigger" (Aboleth Spawn, CR 603.2, 603.6a): a triggered ability of a
    * permanent, `what`, that triggered because that permanent entered the battlefield (its own "When this creature enters" ability, as it is put on the stack) under the control of

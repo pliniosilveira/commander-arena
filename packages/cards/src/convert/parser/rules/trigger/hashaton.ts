@@ -161,4 +161,78 @@ export const TRIGGER_CYCLES_A_CARD = defineRule<IrTrigger>({
   },
 });
 
-export const HASHATON_G1_TRIGGER_RULES = [TRIGGER_CYCLED_OR_DISCARDED, TRIGGER_CYCLES_A_CARD];
+/**
+ * `trigger.cycled-this-or-another`: "you cycle this card or cycle another card while ~ is on the battlefield" (Astral Drift; CR 702.29a, 702.29c, 603.2): two triggers with one body, the
+ * card itself being cycled (it works from the graveyard it winds up in, CR 702.29c) or another card being cycled while the permanent is on the battlefield. The engine's `cycled` and
+ * `cyclesCard` (`another`). Not read: another player, "a card", a different place, "this card or another" without the cycling verb twice, the past tense.
+ */
+export const TRIGGER_CYCLED_THIS_OR_ANOTHER = defineRule<IrTrigger>({
+  id: 'trigger.cycled-this-or-another',
+  family: 'trigger',
+  leading: ['you'],
+  cites: [
+    'CR 702.29a (Cycling)',
+    'CR 702.29c (Cycling)',
+    'CR 603.2 (Handling Triggered Abilities)',
+  ],
+  examples: ['you cycle this card or cycle another card while ~ is on the battlefield'],
+  rejects: [
+    'you cycle this card or cycle another card',
+    'you cycle this card or another card while ~ is on the battlefield',
+    'you cycle this card or cycle a card while ~ is on the battlefield',
+    'a player cycles this card or cycles another card while ~ is on the battlefield',
+    'you cycle this card or cycle another card while ~ is in your graveyard',
+    'you cycled this card or cycled another card while ~ is on the battlefield',
+    'you cycle another card or cycle this card while ~ is on the battlefield',
+    'you cycle this card or cycle another card while ~ is on the battlefield or',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'trigger.cycled-this-or-another';
+    const r = sequence(
+      youNoun(id),
+      literal(' cycle '),
+      spanned(pattern(/this card(?![\p{L}\p{N}])/iu)),
+      pattern(
+        new RegExp(
+          `\\s+or cycle another card while ~ is on the battlefield${NOT_IN_WORD}(?!\\s+(?:or|and)${NOT_IN_WORD})`,
+          'iu',
+        ),
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [actor, , card] = r.value;
+    const span = { start: pos, end: r.pos };
+    const another: IrTrigger = {
+      kind: 'trigger',
+      event: 'cyclesCard',
+      actor,
+      subject: makeNoun(id, { start: r.pos - 'another card'.length, end: r.pos }, 'a', {
+        raw: 'card',
+      }),
+      another: true,
+      args: {},
+      span,
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'trigger',
+        event: 'cycled',
+        subject: makeNoun(id, card.span, 'self', { raw: card.value[0] }),
+        actor,
+        alternatives: [another],
+        args: {},
+        span,
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+export const HASHATON_G1_TRIGGER_RULES = [
+  TRIGGER_CYCLED_OR_DISCARDED,
+  TRIGGER_CYCLES_A_CARD,
+  TRIGGER_CYCLED_THIS_OR_ANOTHER,
+];

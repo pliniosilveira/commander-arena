@@ -1,17 +1,8 @@
 {
   "name": "Akim, the Soaring Wind",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "Whenever you create one or more tokens for the first time each turn, create a 1/1 white Bird creature token with flying.",
-      "reason": "unrecognised",
-      "slot": "trigger",
-      "closestRule": "trigger.you-create-tokens"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "9a0441a9"
+  "ast": "cf95caa5"
 }

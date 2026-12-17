@@ -857,6 +857,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         const a = t.args[name];
         return a?.kind === 'flag' && a.value;
       };
+      const firstTime = t.event === 'tokenCreated' && flagged('firstTimeEachTurn');
       const xCost = t.event === 'activatesAbility' && flagged('xCost');
       const anySource = t.event === 'activatesAbility' && flagged('anySource');
       // Ajani Unrelenting (CR 606.2): "activate a loyalty ability", an ability with a loyalty symbol in its cost (the engine's `loyalty`).
@@ -876,6 +877,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       const ofAttached = ofEquipped || ofEnchanted;
       const blocked = missingFeatures([
         `trigger:${t.event}`,
+        ...(firstTime ? (['trigger:tokenCreatedFirstTime'] as const) : []),
         ...(xCost || anySource ? (['trigger:activatesAbilityX'] as const) : []),
         ...(loyalty ? (['trigger:activatesAbilityLoyalty'] as const) : []),
         ...(sourceNoun === undefined && !ofAttached
@@ -888,6 +890,7 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       return ok({
         kind: t.event as 'crimeCommitted' | 'givesGift' | 'tokenCreated' | 'activatesAbility',
         who,
+        ...(firstTime ? { firstTimeEachTurn: true as const } : {}),
         ...(xCost ? { xCost: true as const } : {}),
         ...(anySource ? { anySource: true as const } : {}),
         ...(loyalty ? { loyalty: true as const } : {}),
@@ -3414,6 +3417,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:dealtDamageExcess',
   'trigger:dealtDamageFirstTime',
   'trigger:discardedFirstTime',
+  'trigger:tokenCreatedFirstTime',
   'trigger:becomesTapped',
   'trigger:becomesUntapped',
   'trigger:becomesMonstrous',

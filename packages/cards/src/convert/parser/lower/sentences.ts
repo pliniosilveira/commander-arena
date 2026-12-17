@@ -1532,6 +1532,61 @@ function lowerPayXCapped(
 }
 
 /**
+ * "You may pay {X}. If you do, create X 1/1 white Soldier creature tokens." (Decree of Justice, CR 107.3f, 118.1, 608.2c): the offer and the "If you do" after it are one engine
+ * `payAnyAmount` of a generic {1} (no most: the mana the controller could pay limits X) and an "If you do" (`ifPaid`): the controller chooses X as the ability resolves, pays it,
+ * and when they paid at least one the instruction after runs at once with X the number paid. The offer is one clause that "you may" made optional and the sentence after it is
+ * "If you do," and the last of the body. Null when the sentence is not such an offer (a limit of X after it is `lowerPayXCapped`'s); one that does not fit is refused, never guessed.
+ */
+function lowerPayXIfYouDo(
+  sentence: IrSentence,
+  sentences: readonly IrSentence[],
+  i: number,
+  ctx: LowerContext,
+): LowerResult<Effects> | null {
+  const [clause, ...more] = sentence.clauses;
+  if (clause?.verb !== 'payX') return null;
+  const next = sentences[i + 1];
+  if (sentences[i + 2]?.clauses[0]?.verb === 'xAtMost') return null;
+  if (
+    more.length > 0 ||
+    !clause.optional ||
+    clause.condition !== undefined ||
+    clause.duration !== undefined ||
+    sentence.condition !== undefined ||
+    sentence.where !== undefined ||
+    sentence.reflexive === true ||
+    next?.condition?.test.kind !== 'didPrevious' ||
+    next.instead === true ||
+    next.where !== undefined ||
+    next.reflexive === true ||
+    next.clauses.some((c) => c.optional) ||
+    i + 2 < sentences.length
+  ) {
+    return null;
+  }
+  const blocked = missingFeatures(['effect:payAnyAmount', 'amount:x']);
+  if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
+  // The X of the follow-up is the number paid, which this effect defines: the text of the ability has no X of its own to announce (CR 107.3f).
+  // The X of the instruction after the offer is the number paid, whatever X the trigger itself could carry (the X announced for the cycling cost of "When you cycle this card").
+  const usedX = ctx.usesX;
+  const cycleX = ctx.cycleTriggerX;
+  ctx.usesX = false;
+  ctx.cycleTriggerX = false;
+  const after = lowerClauses(next.clauses, ctx);
+  const readX = ctx.usesX;
+  ctx.usesX = usedX;
+  ctx.cycleTriggerX = cycleX;
+  if (!after.ok) return after;
+  if (!readX) return refuse(next);
+  const effect: Effect = {
+    kind: 'payAnyAmount',
+    symbol: '1',
+    ifPaid: oneEffect(after.value),
+  };
+  return { ok: true, value: [effect], rule: clause.rule };
+}
+
+/**
  * "You may pay {X}, where X is less than or equal to the amount of life you gained. If you do, draw X cards." (D-257, CR 107.3f, 118.1, 608.2c): the
  * offer and the sentence after it are one engine `payAnyAmount` of a generic {1} with a most (`atMost`, the life gained) and an "If you do" (`ifPaid`): the
  * controller chooses X as the ability resolves, pays it, and when they paid at least one the instruction after runs at once with X the number paid, not as
@@ -5942,6 +5997,12 @@ function lowerStep(
     if (!payXCapped.ok) return stop(payXCapped);
     steps.push({ effects: payXCapped.value, replaceable: false });
     return { last: i + 2 };
+  }
+  const payXIfYouDo = lowerPayXIfYouDo(sentence, sentences, i, ctx);
+  if (payXIfYouDo !== null) {
+    if (!payXIfYouDo.ok) return stop(payXIfYouDo);
+    steps.push({ effects: payXIfYouDo.value, replaceable: false });
+    return { last: i + 1 };
   }
   const payXReflexive = lowerPayXReflexive(sentence, sentences, i, ctx);
   if (payXReflexive !== null) {
