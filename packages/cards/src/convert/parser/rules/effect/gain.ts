@@ -444,6 +444,39 @@ export const EFFECT_GAIN_KEYWORD_EACH_OF_THEM = defineRule<Clauses>({
 });
 
 /**
+ * `effect.gain-keyword-each-of-any-number-targets`: "each of any number of target creatures gains persist until end of turn" (Cauldron of Souls, "Choose any number of target creatures.
+ * Each of those creatures gains persist until end of turn.", CR 115.1, 601.2c, 611.2a, 613.1f): the targets are chosen as the ability is put on the stack, none at least, and each of them
+ * gets the keywords. Not read: "gain" in the plural, a count of targets, no duration, "each of any number of creatures" (no target).
+ */
+export const EFFECT_GAIN_KEYWORD_EACH_OF_ANY_NUMBER_TARGETS = defineRule<Clauses>({
+  id: 'effect.gain-keyword-each-of-any-number-targets',
+  family: 'effect',
+  leading: ['each'],
+  cites: [
+    'CR 115.1 (Targets)',
+    'CR 601.2c (Casting Spells)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 613.1f (Interaction of Continuous Effects)',
+  ],
+  examples: [
+    'each of any number of target creatures gains persist until end of turn',
+    'each of any number of target creatures gains flying and vigilance until end of turn',
+  ],
+  rejects: [
+    'each of any number of target creatures gain persist until end of turn',
+    'each of any number of target creatures gains persist',
+    'each of any number of target creatures gains persist until your next turn',
+    'each of any number of creatures gains persist until end of turn',
+    'each of up to two target creatures gains persist until end of turn',
+  ],
+  parse: gainParser(
+    'effect.gain-keyword-each-of-any-number-targets',
+    ['noun.each-of-any-number-targets'],
+    false,
+  ),
+});
+
+/**
  * `effect.gain-keyword-each`: "each creature you control with power 4 or greater gets +1/+1 and gains trample until
  * end of turn", "each creature gains flying until end of turn" (stage P29, CR 611.2a, 611.2c, 613.1f, 613.4c): every
  * permanent that matches as the effect resolves, in the singular of "each". The same continuous effects as
@@ -836,6 +869,7 @@ export const GAIN_RULES = [
   EFFECT_GAIN_KEYWORD_ALL,
   EFFECT_GAIN_KEYWORD_EACH,
   EFFECT_GAIN_KEYWORD_EACH_OF_THEM,
+  EFFECT_GAIN_KEYWORD_EACH_OF_ANY_NUMBER_TARGETS,
   EFFECT_GAIN_KEYWORD_THOSE,
   EFFECT_LEAD_GRANTED_ABILITY,
   EFFECT_LEAD_GRANT_ABILITY_ALL,

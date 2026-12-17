@@ -2627,9 +2627,10 @@ export interface IrTrigger extends IrNode {
   readonly entersTapped?: boolean;
   /**
    * 'leavesBattlefield': the zones it went to when the text says them: "dies or is put into exile from the battlefield" is
-   * graveyard and exile, "is put into exile from the battlefield" exile alone (stage P30, CR 700.4).
+   * graveyard and exile, "is put into exile from the battlefield" exile alone (stage P30, CR 700.4); "dies or is put into the command zone" is graveyard and command
+   * (Reyhan, CR 903.9: a commander leaves the battlefield for the command zone by the owner's choice).
    */
-  readonly to?: readonly ('graveyard' | 'exile')[];
+  readonly to?: readonly ('graveyard' | 'exile' | 'command')[];
   /** 'chapter': the chapter numbers of the symbol, as written ("I, II" is [1, 2]; CR 714.2a, 714.2c). */
   readonly chapters?: readonly number[];
   /** 'state': "there are four or more page counters on ~" (stage P31, CR 603.8), the game state that triggers it. */
@@ -2838,7 +2839,11 @@ export type IrRestrictionKind =
   // "Each creature you control assigns combat damage equal to its toughness rather than its power" (CR 510.1a, 609.4), and the same until end of turn for a target.
   | 'assignsDamageByToughness'
   // "For each creature you control with no abilities, you may have that creature assign its combat damage as though it weren't blocked" (Ruxa, Patient Professor, CR 510.1b, 510.1c): a static ability of a group.
-  | 'mayAssignDamageAsUnblocked';
+  | 'mayAssignDamageAsUnblocked'
+  // "Each creature you control can block an additional creature each combat" (Brave the Sands, CR 509.1a): a static ability of `~` or a group; "two additional creatures" is two of them.
+  | 'canBlockAdditionalCreature'
+  // "~ can block any number of creatures" (CR 509.1a).
+  | 'canBlockAnyNumberOfCreatures';
 
 export type IrStaticEffect =
   | { readonly kind: 'pt'; readonly power: number; readonly toughness: number }

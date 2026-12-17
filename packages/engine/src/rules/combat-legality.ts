@@ -31,7 +31,7 @@ import { derive } from './derive';
 import { abilitiesHaveKeyword, hasKeyword } from './keywords';
 import { isSummoningSick } from './mana-engine';
 import { hasProtectionFrom } from './protection';
-import { hasRestriction } from './restrictions';
+import { blockLimitOf, hasRestriction } from './restrictions';
 import { ringBearerSeat } from './ring-bearer';
 import { matchesFilter } from './select';
 
@@ -432,7 +432,7 @@ function unmetBlockRequirements(
     requiredBlockers.filter((b) => assignment.some((entry) => entry.blocker === b)).length +
     assignment.filter((entry) => lures.has(entry.attacker)).length;
   const valid = (assignment: readonly { blocker: ObjectId; attacker: ObjectId }[]) =>
-    (room === null || assignment.length <= room) &&
+    (room === null || new Set(assignment.map((b) => b.blocker)).size <= room) &&
     [...new Set(assignment.map((b) => b.attacker))].every((attacker) => {
       const count = assignment.filter((b) => b.attacker === attacker).length;
       return count >= minFor(attacker) && count <= maxFor(attacker);
@@ -458,7 +458,7 @@ function unmetBlockRequirements(
   const visited = new Set<string>();
   const best = (index: number, assignment: { blocker: ObjectId; attacker: ObjectId }[]): void => {
     if (complete) return;
-    const key = `${index}|${attackerRules
+    const key = `${index}|${new Set(assignment.map((b) => b.blocker)).size}|${attackerRules
       .map((a) => assignment.filter((b) => b.attacker === a.attacker).length)
       .join(
         ',',
@@ -475,15 +475,26 @@ function unmetBlockRequirements(
     const candidate = relevant[index];
     if (candidate === undefined) return;
     // CR 509.1b: no more blockers than the limit lets block; the declarations with more are not counted.
-    const full = room !== null && assignment.length >= room;
-    for (const attacker of full ? [] : candidate.canBlock) {
-      const limit = maxFor(attacker);
-      if (assignment.filter((b) => b.attacker === attacker).length >= limit) continue;
-      assignment.push({ blocker: candidate.blocker, attacker });
-      best(index + 1, assignment);
-      assignment.pop();
-      if (complete) return;
-    }
+    const full = room !== null && new Set(assignment.map((b) => b.blocker)).size >= room;
+    // CR 509.1a: a creature blocks one attacker, or up to its limit ("can block an additional creature each combat"): every group of attackers it may block is tried.
+    const cap = Math.min(
+      blockLimitOf(state, getObject(state, candidate.blocker)),
+      candidate.canBlock.length,
+    );
+    const choose = (from: number, count: number): void => {
+      for (let i = from; i < candidate.canBlock.length; i++) {
+        const attacker = candidate.canBlock[i];
+        if (attacker === undefined) continue;
+        if (assignment.filter((b) => b.attacker === attacker).length >= maxFor(attacker)) continue;
+        assignment.push({ blocker: candidate.blocker, attacker });
+        best(index + 1, assignment);
+        if (!complete && count + 1 < cap) choose(i + 1, count + 1);
+        assignment.pop();
+        if (complete) return;
+      }
+    };
+    if (!full) choose(0, 0);
+    if (complete) return;
     best(index + 1, assignment);
   };
   best(0, []);
@@ -498,13 +509,21 @@ export function validateBlocks(
 ): string | null {
   const candidates = blockCandidates(state, defender);
   const seen = new Set<ObjectId>();
+  const perBlocker = new Map<ObjectId, Set<ObjectId>>();
   const perAttacker = new Map<ObjectId, number>();
   for (const b of blocks) {
     const candidate = candidates.find((c) => c.blocker === b.blocker);
     if (!candidate) return 'That creature cannot block';
-    if (seen.has(b.blocker)) return 'A creature can block only one attacker';
     seen.add(b.blocker);
     if (!candidate.canBlock.includes(b.attacker)) return 'That creature cannot block that attacker';
+    // CR 509.1a: a creature blocks one attacker, or more with "can block an additional creature each combat"; never the same attacker twice.
+    const blocking = perBlocker.get(b.blocker) ?? new Set<ObjectId>();
+    if (blocking.has(b.attacker)) return 'A creature can block an attacker only once';
+    blocking.add(b.attacker);
+    perBlocker.set(b.blocker, blocking);
+    if (blocking.size > blockLimitOf(state, getObject(state, b.blocker))) {
+      return 'A creature can block only one attacker';
+    }
     perAttacker.set(b.attacker, (perAttacker.get(b.attacker) ?? 0) + 1);
   }
   // CR 509.1b, 604.1 (Silent Arbiter): "No more than one creature can block each combat": the blockers of every defending player together.
@@ -546,7 +565,7 @@ export function validateBlocks(
   }
   // CR 509.1b, 509.1d (D-149): "creatures can't block unless their controller pays {1} for each of those creatures": the mana for the whole
   // declaration must be there (it is paid when the declaration is answered).
-  if (!payableBlockTax(state, defender, blocks.length)) {
+  if (!payableBlockTax(state, defender, seen.size)) {
     return 'You cannot pay the cost to block with that many creatures';
   }
   return null;

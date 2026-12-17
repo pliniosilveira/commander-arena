@@ -8988,6 +8988,14 @@ export type Effect =
       readonly faceDownPile?: true;
     }
   /**
+   * "Reveal the top ten cards of your library. Starting with the next opponent in turn order, each opponent chooses a different nonland card from among them. Put the chosen cards into
+   * your hand and the rest on the bottom of your library in a random order." (Manifold Insights, CR 701.20a, 101.4, 608.2d, 401.4): the controller reveals the top `count` cards of their
+   * library (fewer when it holds fewer; they stay in the library while chosen from). Each opponent still in the game, in turn order starting with the one after the controller, chooses
+   * one card the `filter` matches that no earlier opponent chose (a card library filter: no zone, controller or owner); an opponent with no card left to choose chooses none. The chosen
+   * cards go into the controller's hand and the rest to the bottom of the controller's library in a random order. With one card left to choose nothing is asked.
+   */
+  | { readonly kind: 'revealOpponentsChoose'; readonly count: Amount; readonly filter: ObjectFilter }
+  /**
    * "Put N cards from your hand on top of your library in any order" (Brainstorm's second half): the
    * controller chooses `count` cards from their hand (all of it when it holds fewer) and puts them on
    * top of their library in the order they choose, the first chosen on top.
@@ -10832,6 +10840,9 @@ export type Trigger =
  *   declaration: Tromokratis; the defending player is the one it attacks; a creature that can't block it, or a tapped one, makes it unblockable);
  * - `cantBeBlockedByMoreThanOne`: no more than one creature can block it (D-133, CR 509.1b: "can't be blocked by more than
  *   one creature"; with menace nothing can block it, CR 702.111b);
+ * - `canBlockAdditionalCreature`: it can block an additional creature each combat (CR 509.1a, "Each creature you control can block an additional creature each combat", Brave the Sands). Each
+ *   source adds one: a creature the restriction reaches from two sources can block three attackers. "Can block two additional creatures" is two of them;
+ * - `canBlockAnyNumberOfCreatures`: it can block any number of creatures (CR 509.1a, "can block any number of creatures");
  * - `attacksEachCombat`: it attacks each combat if able (CR 508.1d, a requirement);
  * - `mustBeBlocked`: it must be blocked if able (CR 509.1c, a requirement on the defending player, D-206);
  * - `mustBeBlockedByExactlyOne`: it must be blocked by exactly one creature if able (CR 509.1c, Nacatl War-Pride: a requirement on the defending player, obeyed when exactly one creature
@@ -10864,6 +10875,8 @@ export type Restriction =
   | 'assignsDamageByToughness'
   | 'mayAssignDamageAsUnblocked'
   | 'cantBeBlockedByMoreThanOne'
+  | 'canBlockAdditionalCreature'
+  | 'canBlockAnyNumberOfCreatures'
   | 'mustBeBlocked'
   | 'mustBeBlockedByExactlyOne'
   | 'mustBeBlockedByAll'

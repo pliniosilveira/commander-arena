@@ -138,7 +138,7 @@ function requiredBlockDeclaration(
   // CR 509.1b: "No more than one creature can block each combat": a declaration with more blockers is not one of the legal ones.
   const room = d.maxBlockers ?? Number.POSITIVE_INFINITY;
   const valid = (blocks: readonly { blocker: ObjectId; attacker: ObjectId }[]) =>
-    blocks.length <= room &&
+    new Set(blocks.map((b) => b.blocker)).size <= room &&
     d.attackers.every((a) => {
       const count = blocks.filter((b) => b.attacker === a.attacker).length;
       return (
@@ -154,7 +154,7 @@ function requiredBlockDeclaration(
   const visited = new Set<string>();
   const search = (index: number): void => {
     if (complete) return;
-    const key = `${index}|${d.attackers
+    const key = `${index}|${new Set(assignment.map((b) => b.blocker)).size}|${d.attackers
       .map((a) => assignment.filter((b) => b.attacker === a.attacker).length)
       .join(
         ',',
@@ -174,15 +174,24 @@ function requiredBlockDeclaration(
     }
     const candidate = candidates[index];
     if (candidate === undefined) return;
-    for (const attacker of assignment.length >= room ? [] : candidate.canBlock) {
-      const limit = d.attackers.find((a) => a.attacker === attacker)?.maxBlockers;
-      const count = assignment.filter((b) => b.attacker === attacker).length;
-      if (limit !== undefined && count >= limit) continue;
-      assignment.push({ blocker: candidate.blocker, attacker });
-      search(index + 1);
-      assignment.pop();
-      if (complete) return;
-    }
+    // CR 509.1a: a creature that can block more than one attacker ("can block an additional creature each combat") is tried with every group of them up to its limit.
+    const cap = Math.min(candidate.maxBlocks ?? 1, candidate.canBlock.length);
+    const choose = (from: number, picked: number): void => {
+      for (let i = from; i < candidate.canBlock.length; i++) {
+        const attacker = candidate.canBlock[i];
+        if (attacker === undefined) continue;
+        const limit = d.attackers.find((a) => a.attacker === attacker)?.maxBlockers;
+        const count = assignment.filter((b) => b.attacker === attacker).length;
+        if (limit !== undefined && count >= limit) continue;
+        assignment.push({ blocker: candidate.blocker, attacker });
+        search(index + 1);
+        if (!complete && picked + 1 < cap) choose(i + 1, picked + 1);
+        assignment.pop();
+        if (complete) return;
+      }
+    };
+    if (new Set(assignment.map((b) => b.blocker)).size < room) choose(0, 0);
+    if (complete) return;
     search(index + 1);
   };
   search(0);

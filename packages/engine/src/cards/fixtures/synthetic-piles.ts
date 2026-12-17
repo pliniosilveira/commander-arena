@@ -96,4 +96,22 @@ export const SYNTHETIC_PILES_LIST: readonly CardDefinition[] = [
       },
     },
   }),
+  // "Reveal the top five cards of your library. Starting with the next opponent in turn order, each opponent chooses a different nonland card from among them. Put the chosen cards into
+  //  your hand and the rest on the bottom of your library in a random order." (Manifold Insights' shape: `revealOpponentsChoose`)
+  singleFace({
+    name: 'SYNTHETIC Opponents Choose',
+    manaCost: ['2', 'U'],
+    types: ['sorcery'],
+    colors: ['U'],
+    colorIdentity: ['U'],
+    oracleText:
+      'Reveal the top five cards of your library. Starting with the next opponent in turn order, each opponent chooses a different nonland card from among them. Put the chosen cards into your hand and the rest on the bottom of your library in a random order.',
+    spell: {
+      effect: {
+        kind: 'revealOpponentsChoose',
+        count: 5,
+        filter: { notTypes: ['land'] },
+      },
+    },
+  }),
 ];
