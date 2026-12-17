@@ -256,6 +256,11 @@ export interface GameObject {
    */
   readonly monstrousX?: number;
   /**
+   * The X paid for the morph cost that turned this permanent face up (CR 702.37e, 107.3: "Morph {X}{B}{B}"), `turnedUpX` of an amount. Set as the special action turns it up with an
+   * X above 0, and set to 0 when an effect turns it up again; absent for a permanent never turned up for an {X} morph cost. A new object after any zone change (CR 400.7) has none.
+   */
+  readonly turnedUpX?: number;
+  /**
    * "If it would leave the battlefield, exile it instead of putting it anywhere else" (CR 614.1a, 614.6, D-459), set by the effect `exileIfLeaves` on the permanent an earlier
    * effect put onto the battlefield (Whip of Erebos): it is exiled instead of going to any other zone, whatever its abilities. Not a copiable value; a new object after any
    * zone change (CR 400.7) has none.

@@ -400,7 +400,10 @@ export function checkAlternativeCosts(
         alt.cost,
         `${p}.cost`,
         out,
-        alt.kind === 'miracle' || alt.kind === 'harmonize' || alt.kind === 'madness',
+        alt.kind === 'miracle' ||
+          alt.kind === 'harmonize' ||
+          alt.kind === 'madness' ||
+          alt.kind === 'morph',
         alt.kind === 'madness',
       );
     }
@@ -503,6 +506,7 @@ export function checkAlternativeCosts(
 /**
  * The cost of a named alternative cost: a mana cost, with no {X} (the engine pays no other kind, D-121). Miracle may have an {X}
  * (D-274, CR 107.3a: it is announced as the spell is cast), and so may Harmonize and Madness (Avacyn's Judgment, "Madness {X}{R}"): the alternatives that are cast with a choice of their own.
+ * A morph cost may have an {X} too (Bane of the Living, "Morph {X}{B}{B}", CR 702.37e): it is not paid as the card is cast (that is {3}) but announced as the permanent is turned face up.
  */
 export function checkNamedAlternativeCost(
   cost: readonly Cost[],

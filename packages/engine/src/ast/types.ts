@@ -52,6 +52,13 @@ export type Amount =
    */
   | { readonly kind: 'monstrousX' }
   /**
+   * "When this creature is turned face up, all creatures get -X/-X until end of turn" (Bane of the Living, CR 702.37e, 107.3): the X paid for the morph cost that turned the
+   * permanent face up, which the permanent remembers (`GameObject.turnedUpX`), read as the trigger is put on the stack and as it resolves (last-known information when the
+   * permanent has left); 0 when an effect turned it face up (no cost was paid). Valid only in a triggered ability whose trigger is `turnedFaceUp` of `this`, on a face whose morph
+   * cost has an {X}.
+   */
+  | { readonly kind: 'turnedUpX' }
+  /**
    * "Create an X/X token, where X is the life paid as this artifact entered" (CR 119.4, 614.12, 400.7): the life the permanent paid as it entered (`asEntersChoose` of
    * `lifePaid` on the same face), which the permanent remembers (`GameObject.chosen.lifePaid`), read from last-known information once it has left (CR 113.7a). Needs
    * that choice on the face; nothing was paid (0) for a permanent that made no choice.
@@ -3456,7 +3463,7 @@ export type PermanentAlternativeKind =
  *   by the special action the engine derives from this entry: "any time you have priority during your turn, pay
  *   {2} and exile this card from your hand face down". It is never offered as a cast from a hand. On a card that
  *   is not a land.
- * - `morph` (CR 702.37a, 702.37c, 708.4): the `cost` (mana only, no X) is the MORPH cost, paid to turn the permanent face up (CR 702.37e); the cast it allows is of the card as a 2/2
+ * - `morph` (CR 702.37a, 702.37c, 708.4): the `cost` (mana only) is the MORPH cost, paid to turn the permanent face up (CR 702.37e); it may have an {X} (Bane of the Living, "Morph {X}{B}{B}"): the player announces X as the permanent is turned face up by the special action, the permanent remembers it (`GameObject.turnedUpX`, read by the amount `turnedUpX`), and X is 0 when an effect turns it up; the cast it allows is of the card as a 2/2
  *   face-down creature spell with no name, text or mana cost, paying {3} rather than its mana cost, from any zone the card could be cast from. The engine adds the {3}, the
  *   face-down status of the spell and of the permanent it becomes, and the special action; the card lists only the morph cost. On a creature card (CR 701.40b: a face-down
  *   permanent is a creature).

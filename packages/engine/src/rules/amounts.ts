@@ -583,6 +583,12 @@ export function amountOf(
     const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
     return source?.monstrousX ?? 0;
   }
+  if (amount.kind === 'turnedUpX') {
+    // CR 702.37e, 107.3 (Bane of the Living): the X paid for the morph cost that turned the permanent face up, which it remembers (`GameObject.turnedUpX`), or last-known information
+    // when it has left; 0 for a permanent an effect turned up, which paid no cost.
+    const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+    return source?.turnedUpX ?? 0;
+  }
   if (amount.kind === 'lifePaidAsEntered') {
     // CR 119.4, 614.12, 400.7: the life the permanent paid as it entered, which it remembers (`GameObject.chosen`), or last-known information when it has left.
     const source = ctx.source === null ? null : objectOrLki(state, ctx.source);

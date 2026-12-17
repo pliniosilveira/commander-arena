@@ -213,6 +213,37 @@ describe('the words', () => {
   });
 });
 
+describe('turning a face-down permanent face up for a morph cost with an {X} (CR 702.37e)', () => {
+  const SWEEPER = 'SYNTHETIC Morph X Sweeper';
+
+  test('the view lists the cost with its {X}, the question is the X of the cost, and the payment follows with the X paid', () => {
+    const h = scenario()
+      .seat(0)
+      .life(20)
+      .battlefield('Swamp', { count: 4 })
+      .battlefield(SWEEPER, { faceDown: 'morph' })
+      .library(...FILLER)
+      .seat(1)
+      .life(20)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    const face = getView(h.state, 0).battlefield.find((o) => o.faceDown === true);
+    expect(face?.turnFaceUpCost).toEqual(['X', 'B', 'B']);
+    h.act(0).turnFaceUp(SWEEPER);
+    const asked = h.state.pending;
+    if (asked?.kind !== 'chooseX') throw new Error('expected the X question');
+    expect(asked).toMatchObject({ purpose: 'turnFaceUp', max: 2 });
+    h.act(0).chooseX(2);
+    const d = h.state.pending;
+    if (d?.kind !== 'payMana') throw new Error('expected the payment');
+    expect(d.totalCost).toEqual(['2', 'B', 'B']);
+    expect(payBarPrompt(d, lookupIndexFor(getView(h.state, 0).battlefield))).toBe(
+      'Pay {2}{B}{B} to turn Face-down creature 1 face up: tap your mana sources.',
+    );
+  });
+});
+
 describe('the Manifest token picture', () => {
   const ANSWER = {
     object: 'card',

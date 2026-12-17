@@ -651,9 +651,10 @@ export function lowerAlternativeKeyword(ability: IrKeyword): SpellCostLowering |
   } else if (count !== undefined) {
     return failure(ability);
   }
-  // A hybrid symbol or an {X} is refused here, as the engine's own check would; Miracle's, Harmonize's and Madness's costs may have an {X} (D-274, CR 107.3a).
+  // A hybrid symbol or an {X} is refused here, as the engine's own check would; Miracle's, Harmonize's and Madness's costs may have an {X} (D-274, CR 107.3a), and so may a morph or
+  // megamorph cost (CR 702.37e, Bane of the Living: announced as the permanent is turned face up).
   const cost = lowerCost(only, {
-    x: kind === 'miracle' || kind === 'harmonize' || kind === 'madness',
+    x: kind === 'miracle' || kind === 'harmonize' || kind === 'madness' || kind === 'morph',
     hybrid: kind === 'mutate',
   });
   if (!cost.ok) return cost;

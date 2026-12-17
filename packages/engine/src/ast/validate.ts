@@ -3736,6 +3736,10 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         ...(a.trigger?.kind === 'becomesMonstrous' && kindOf(a.trigger.what) === 'this'
           ? { monstrousX: true }
           : {}),
+        // CR 702.37e, 107.3 (Bane of the Living): the turned face up trigger of the permanent itself may refer to the X paid for its morph cost.
+        ...(a.trigger?.kind === 'turnedFaceUp' && kindOf(a.trigger.what) === 'this'
+          ? { turnedUpX: true }
+          : {}),
         ...HOOKS,
       });
       if (a.modes !== undefined || a.chooseModes !== undefined) {
@@ -5045,6 +5049,26 @@ function checkFace(
         out,
         `${path}.abilities[${i}].effect`,
         'monstrousX is the X of a monstrosity of the permanent, but no ability of the face has one',
+      );
+    }
+  });
+
+  // CR 702.37e, 107.3: "all creatures get -X/-X" in the turned face up trigger reads the X paid for the morph cost of the permanent: without an {X} in it there is nothing to read.
+  face.abilities.forEach((a, i) => {
+    if (
+      a?.kind === 'triggered' &&
+      (JSON.stringify(a.effect ?? null).includes('"turnedUpX"') ||
+        JSON.stringify(a.targets ?? null).includes('"turnedUpX"')) &&
+      !(face.alternativeCosts ?? []).some(
+        (alt) =>
+          alt?.kind === 'morph' &&
+          alt.cost?.some((c) => c?.kind === 'mana' && c.symbols?.includes('X')),
+      )
+    ) {
+      issue(
+        out,
+        `${path}.abilities[${i}].effect`,
+        'turnedUpX is the X paid for a morph cost of the permanent, but the face has no morph cost with an {X}',
       );
     }
   });

@@ -51,6 +51,12 @@ test('the prompt names the source, what X costs and the most the player can affo
     "Choose X for SYNTHETIC X Cannon's ability. Each X costs {1}; you can afford up to X = 6.",
   );
   expect(xHeading({ sourceName: 'Pump', purpose: 'spell' })).toBe('Choose X for Pump.');
+  // CR 702.37e: the X of a morph cost, asked as a face-down permanent is turned face up.
+  expect(
+    xPrompt({ ...d, sourceName: 'SYNTHETIC Morph X Sweeper', purpose: 'turnFaceUp', max: 2 }),
+  ).toBe(
+    'Choose X to turn SYNTHETIC Morph X Sweeper face up. Each X costs {1}; you can afford up to X = 2.',
+  );
 });
 
 test('what a chosen X pays for the X part of the cost', () => {

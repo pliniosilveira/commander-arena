@@ -326,6 +326,8 @@ export interface CastHandle {
 export interface SpecialOptions {
   /** Pay the cost with the planner straight away. */
   readonly pay?: boolean;
+  /** Turning a face-down permanent face up for a morph cost with an {X} (CR 702.37e): the X announced, answered when the engine asks for it. */
+  readonly x?: number;
 }
 
 export interface TryVerbs {
