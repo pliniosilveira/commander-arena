@@ -705,6 +705,7 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
       }
       break;
     case 'exileInsteadOfGraveyard':
+    case 'exileUncycledCyclingCardInsteadOfGraveyard':
     case 'exileUnlessCastWithMana':
       // Issue 839 (Luminous Phantom): nothing to check, the object it replaces is the one with the ability.
       break;

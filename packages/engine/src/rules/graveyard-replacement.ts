@@ -36,6 +36,35 @@ export function opponentGraveyardReplacement(state: GameState, card: GameObject)
 }
 
 /**
+ * "If a card that has a cycling ability would be put into your graveyard from anywhere and it wasn't cycled, exile it instead." (Abandoned Sarcophagus; CR 614.1a, 702.29a, 400.3): whether a
+ * permanent on the battlefield controlled by the card's owner has that replacement and the card has a cycling or typecycling ability (printed, in any zone). `cycled` is the discard that
+ * pays a cycling cost: the card is cycled and goes to the graveyard (CR 702.29c). The oldest permanent's applies when several do (CR 616.1, `docs/ROADMAP.md`); they all exile it.
+ */
+export function exilesUncycledCyclingCard(
+  state: GameState,
+  card: GameObject,
+  cycled: boolean,
+): boolean {
+  if (cycled || card.card === null) return false;
+  const hasCycling = definitionOf(state, card.card).faces.some((f) =>
+    f.abilities.some(
+      (a) =>
+        a.kind === 'keyword' && (a.keyword.kind === 'cycling' || a.keyword.kind === 'typecycling'),
+    ),
+  );
+  if (!hasCycling) return false;
+  return state.battlefield.some((id) => {
+    const source = state.objects[id];
+    if (source === undefined || controllerOf(state, source) !== card.owner) return false;
+    return derive(state, source).abilities.some(
+      (a) =>
+        a.kind === 'replacement' &&
+        a.replacement.kind === 'exileUncycledCyclingCardInsteadOfGraveyard',
+    );
+  });
+}
+
+/**
  * "If ~ would enter and it wasn't cast or no mana was spent to cast it, exile it instead." (Primeval Spawn; CR 614.1a, 614.12, 601.2h): whether `obj` (about to enter the battlefield, from
  * the stack or another zone) has that ability on its printed face `face` and is neither a spell that was cast nor one with mana spent on it. A copy of a spell was not cast (CR 707.10).
  */

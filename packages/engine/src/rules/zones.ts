@@ -126,6 +126,7 @@ import { applyGraveyardRider } from './graveyard-play';
 import {
   exilesItselfInsteadOfEntering,
   exilesItselfInsteadOfGraveyard,
+  exilesUncycledCyclingCard,
   opponentGraveyardReplacement,
 } from './graveyard-replacement';
 import { timesKickedOf } from './kicks';
@@ -152,6 +153,8 @@ export interface MoveRequest {
   readonly to: Zone;
   /** Seat whose zone receives it. Defaults to the owner for seat zones. */
   readonly toSeat?: SeatId;
+  /** The discard that pays a cycling cost (CR 702.29c): the card is cycled, so "if it wasn't cycled, exile it instead" does not apply. */
+  readonly cycled?: true;
   readonly position?: 'top' | 'bottom' | number;
   readonly tapped?: boolean;
   /** The owner's answer to CR 903.9b, once asked. Null or absent means "not asked yet". */
@@ -673,6 +676,11 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   // CR 614.1a, 122.1 (issue 102, Dauthi Voidwalker): "If a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it."
   const voidCounter = to === 'graveyard' ? opponentGraveyardReplacement(state, old) : null;
   if (voidCounter !== null) {
+    to = 'exile';
+    toSeat = null;
+  }
+  // CR 614.1a, 702.29c (Abandoned Sarcophagus): a card with a cycling ability that would go to its owner's graveyard and was not cycled is exiled instead.
+  if (to === 'graveyard' && exilesUncycledCyclingCard(state, old, request.cycled === true)) {
     to = 'exile';
     toSeat = null;
   }

@@ -333,8 +333,51 @@ export const REPLACEMENT_EXILE_INSTEAD_OF_OWN_GRAVEYARD = defineRule<IrAbility>(
   },
 });
 
+/**
+ * `replacement.exile-uncycled-cycling-card-instead-of-graveyard`: "If a card that has a cycling ability would be put into your graveyard from anywhere and it wasn't cycled, exile it
+ * instead." (Abandoned Sarcophagus; CR 614.1a, 702.29a, 400.3): a replacement effect of the permanent on the battlefield for the cards of its controller. The engine's
+ * `exileUncycledCyclingCardInsteadOfGraveyard`. Not read: another keyword, an opponent's graveyard, a zone other than anywhere, another result than exile.
+ */
+export const REPLACEMENT_EXILE_UNCYCLED_CYCLING_CARD = defineRule<IrAbility>({
+  id: 'replacement.exile-uncycled-cycling-card-instead-of-graveyard',
+  family: 'replacement',
+  leading: ['if'],
+  cites: ['CR 614.1a (Replacement Effects)', 'CR 702.29a (Cycling)', 'CR 400.3 (General)'],
+  examples: [
+    "If a card that has a cycling ability would be put into your graveyard from anywhere and it wasn't cycled, exile it instead.",
+    'If a card that has a cycling ability would be put into your graveyard from anywhere and it wasn’t cycled, exile it instead.',
+  ],
+  rejects: [
+    "If a card that has a cycling ability would be put into your graveyard from anywhere and it wasn't cycled, exile it instead",
+    "If a card that has a flashback ability would be put into your graveyard from anywhere and it wasn't cycled, exile it instead.",
+    "If a card that has a cycling ability would be put into an opponent's graveyard from anywhere and it wasn't cycled, exile it instead.",
+    "If a card that has a cycling ability would be put into your graveyard from the battlefield and it wasn't cycled, exile it instead.",
+    "If a card that has a cycling ability would be put into your graveyard from anywhere and it wasn't cycled, exile it instead and draw a card.",
+  ],
+  parse: (ctx, pos) => {
+    const id = 'replacement.exile-uncycled-cycling-card-instead-of-graveyard';
+    const r = spanned(
+      pattern(
+        /if a card that has a cycling ability would be put into your graveyard from anywhere and it wasn['’]t cycled, exile it instead\./iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = r.value.span;
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'wouldExileUncycledCyclingCardInsteadOfGraveyard',
+      args: {},
+      optional: false,
+      span,
+      rule: id,
+    };
+    return { ok: true, value: replacement(id, span, event), pos: r.pos };
+  },
+});
+
 export const DIE_REPLACEMENT_RULES = [
   REPLACEMENT_WOULD_DIE,
   REPLACEMENT_EXILE_INSTEAD_OF_OPPONENT_GRAVEYARD,
   REPLACEMENT_EXILE_INSTEAD_OF_OWN_GRAVEYARD,
+  REPLACEMENT_EXILE_UNCYCLED_CYCLING_CARD,
 ];

@@ -13273,6 +13273,13 @@ export type Replacement =
    */
   | { readonly kind: 'exileInsteadOfGraveyard' }
   /**
+   * "If a card that has a cycling ability would be put into your graveyard from anywhere and it wasn't cycled, exile it instead." (Abandoned Sarcophagus; CR 614.1a, 702.29a, 702.29c, 400.3):
+   * a replacement effect of a permanent on the battlefield for every card its controller owns that has a cycling or typecycling ability (printed, read in any zone) and would be put into that
+   * player's graveyard from any zone: it is exiled instead, unless the move is the discard that pays a cycling cost (the card is then cycled). A token is no card. When several apply, the
+   * oldest permanent's is used and no choice is offered (CR 616.1, `docs/ROADMAP.md`).
+   */
+  | { readonly kind: 'exileUncycledCyclingCardInsteadOfGraveyard' }
+  /**
    * "If ~ would enter and it wasn't cast or no mana was spent to cast it, exile it instead." (Primeval Spawn; CR 614.1a, 614.12, 601.2h): the replacement effect of the object itself for
    * its own entering the battlefield. The permanent is exiled instead of entering when it is not a spell that was cast (a card an effect put onto the battlefield from any zone, the copy of
    * a spell, CR 707.10) or when no mana was spent to cast it (a spell cast without paying its mana cost, or for a cost reduced to nothing, CR 601.2h; what convoke, improvise or delve paid is

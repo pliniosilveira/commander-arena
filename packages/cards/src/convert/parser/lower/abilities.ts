@@ -2052,6 +2052,15 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'exileInsteadOfGraveyard' });
   }
+  // Abandoned Sarcophagus (CR 614.1a, 702.29a): "If a card that has a cycling ability would be put into your graveyard from anywhere and it wasn't cycled, exile it instead."
+  if (event.verb === 'wouldExileUncycledCyclingCardInsteadOfGraveyard') {
+    const blocked = gate(ability, [
+      'ability:replacement',
+      'replacement:exileUncycledCyclingCardInsteadOfGraveyard',
+    ]);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'exileUncycledCyclingCardInsteadOfGraveyard' });
+  }
   // Primeval Spawn (CR 614.1a, 614.12, 601.2h): "If ~ would enter and it wasn't cast or no mana was spent to cast it, exile it instead."
   if (event.verb === 'wouldExileSelfInsteadOfEntering') {
     const blocked = gate(ability, ['ability:replacement', 'replacement:exileUnlessCastWithMana']);
@@ -2510,6 +2519,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:entersWithCounters',
   'replacement:wouldDie',
   'replacement:exileInsteadOfOpponentGraveyard',
+  'replacement:exileUncycledCyclingCardInsteadOfGraveyard',
   'replacement:exileInsteadOfGraveyard',
   'replacement:exileUnlessCastWithMana',
   'replacement:entersTappedUnlessPays',

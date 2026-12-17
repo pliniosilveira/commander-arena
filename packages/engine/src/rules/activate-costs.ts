@@ -656,7 +656,7 @@ export function payImmediateCosts(
     // CR 702.29a: the card moves from the hand to its owner's graveyard. A commander in the hand
     // going to the graveyard needs no question (CR 903.9b asks only for hand and library).
     // CR 702.35a: a card with madness is exiled instead (`discardOne`).
-    const discarded = discardOne(state, seat, source);
+    const discarded = discardOne(state, seat, source, costs.cycling);
     if (discarded !== null) {
       state = discarded.state;
       events.push(...discarded.events);

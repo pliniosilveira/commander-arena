@@ -225,3 +225,66 @@ describe('"Whenever you cycle a card, you may have this enchantment become a cop
     g.expect.derived(resonance.name, { types: ['enchantment'] });
   });
 });
+
+describe('"You may cast spells that have a cycling ability from your graveyard." and the exile replacement', () => {
+  const sarcophagus = parsed(
+    'SYNTHETIC Parsed Cycle Crypt',
+    'Artifact',
+    "You may cast spells that have a cycling ability from your graveyard.\nIf a card that has a cycling ability would be put into your graveyard from anywhere and it wasn't cycled, exile it instead.",
+    { manaCost: '{3}' },
+  );
+  const cycler = parsed('SYNTHETIC Parsed Crypt Cycler', 'Creature — Bird', 'Cycling {1}', {
+    manaCost: '{1}',
+    colors: ['U'],
+    power: '2',
+    toughness: '2',
+  });
+  const discarder = parsed('SYNTHETIC Parsed Crypt Discarder', 'Sorcery', 'Discard a card.', {
+    manaCost: '{R}',
+    colors: ['R'],
+  });
+  const game = (onBattlefield: boolean) =>
+    scenario()
+      .seat(0)
+      .define(sarcophagus)
+      .define(cycler)
+      .define(discarder)
+      .battlefield('Mountain', 'Island', 'Island', ...(onBattlefield ? [sarcophagus.name] : []))
+      .hand(cycler.name, discarder.name)
+      .library(...FILLER)
+      .seat(1)
+      .library(...FILLER)
+      .at('precombatMain')
+      .build();
+
+  test('the card is valid', () => {
+    expect(validateCard(sarcophagus)).toEqual([]);
+  });
+
+  test('a cycled card goes to the graveyard and may be cast from there', () => {
+    const g = game(true);
+    g.act(0).activate(cycler.name, { pay: true });
+    g.passAll();
+    g.expect.zone(cycler.name, 'graveyard', { seat: 0 });
+    g.act(0).cast(cycler.name);
+    g.act(0).payAuto();
+    g.passAll();
+    g.expect.zone(cycler.name, 'battlefield', { seat: 0 });
+  });
+
+  test('a card with cycling that is discarded another way is exiled instead', () => {
+    const g = game(true);
+    g.act(0).cast(discarder.name);
+    g.act(0).payAuto();
+    g.passAll();
+    g.expect.zone(cycler.name, 'exile', { seat: 0 });
+  });
+
+  test('without the artifact the same card goes to the graveyard', () => {
+    const g = game(false);
+    g.act(0).cast(discarder.name);
+    g.act(0).payAuto();
+    g.passAll();
+    g.expect.zone(cycler.name, 'graveyard', { seat: 0 });
+  });
+});
