@@ -13,7 +13,7 @@ import type { ObjectId, SeatId } from '../ids';
 import type { AttackTarget, DamageAssignment, DamageChoice } from '../state/combat-types';
 import type { DamageResume, NewDecision, PendingDecision } from '../state/decisions';
 import type { GameEvent } from '../state/events';
-import { getObject, seatsInOrder } from '../state/ops';
+import { getObject, seatsInOrder, turnOrderRank } from '../state/ops';
 import type { GameState, StepId } from '../state/types';
 import {
   attackCostsFor,
@@ -332,9 +332,7 @@ function askDamage(
   const active = state.turn.activeSeat;
   const chooserOf = (c: DamageChoice) => c.chooser ?? active;
   const seats = [...new Set(choices.map(chooserOf))].sort(
-    (a, b) =>
-      ((a - active + state.seats.length) % state.seats.length) -
-      ((b - active + state.seats.length) % state.seats.length),
+    (a, b) => turnOrderRank(state, active, a) - turnOrderRank(state, active, b),
   );
   const seat = seats[0] ?? active;
   return {
