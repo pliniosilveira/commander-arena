@@ -37,6 +37,11 @@ export const EFFECT_DESTROY_AT_END_OF_COMBAT = defineRule<Clauses>({
     'at end of combat',
   ],
   parse: (ctx, pos) => {
+    // Only a sentence that says "at end of combat" is read: reading the plain destroy instruction of any other "destroy ..." text here would
+    // move the diagnostics' closest rule (the later plain `effect.destroy` read comes from the parser's cache and records nothing).
+    if (!/^[^.]*? at (?:the )?end of combat(?![\p{L}\p{N}])/iu.test(ctx.text.slice(pos))) {
+      return fail(ctx, pos);
+    }
     const r = spanned(
       sequence(
         family<Clauses>('effect', { only: ['effect.destroy'] }),
