@@ -51,6 +51,7 @@ import type {
   GameObject,
   GameState,
   LastKnownInfo,
+  StackData,
   TokenData,
 } from '../state/types';
 import { amountOf, historyCount } from './amounts';
@@ -142,6 +143,7 @@ import { recordSacrificed } from './sacrifice-log';
 import { cantBeSacrificed } from './sacrifice-prevention';
 import { countMatching } from './select';
 import { sourceInfo } from './source-info';
+import { controlEffectsFor } from './spell-control';
 import { createTokens } from './tokens';
 import { returnDelayedFor, turnExileReplacementFor } from './turn-exile-replacement';
 import { turnFaceDownAll } from './turn-face-down';
@@ -152,6 +154,13 @@ export interface MoveRequest {
   readonly to: Zone;
   /** Seat whose zone receives it. Defaults to the owner for seat zones. */
   readonly toSeat?: SeatId;
+  /**
+   * A permanent spell another player gained control of becomes a permanent (CR 110.2b, 608.3a, Sudden Substitution): the spell's `StackData.gainedControl`. The new permanent is
+   * controlled by the player who controls the spell (`toSeat`), but its controller by default is the player who put the spell on the stack, so its stored controller is that
+   * player's and the changes of control are layer 2 effects on it, made as it is (`rules/spell-control.ts`). Only for a move to the battlefield, and not for a permanent that enters
+   * under the control of a player another effect names (CR 110.2a, `entersChosen.controlOpponent`).
+   */
+  readonly controlFrom?: NonNullable<StackData['gainedControl']>;
   readonly position?: 'top' | 'bottom' | number;
   readonly tapped?: boolean;
   /** The owner's answer to CR 903.9b, once asked. Null or absent means "not asked yet". */
@@ -1402,6 +1411,11 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     : 0;
   const mainPart = leaving === undefined ? undefined : leaving[mainIndex];
   const movedCard = mainPart === undefined ? old.card : mainPart.card;
+  // CR 110.2b, 608.3a: the permanent a spell another player gained control of becomes is controlled by that player, and by default by the player who put the spell on the stack.
+  const controlFromSpell =
+    to === 'battlefield' && request.entersChosen?.controlOpponent === undefined
+      ? request.controlFrom
+      : undefined;
   const created: GameObject = {
     id: newId,
     card: becomesToken ? null : movedCard,
@@ -1409,7 +1423,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     zone: to,
     zoneOwner: toSeat,
     owner: old.owner,
-    controller,
+    controller: controlFromSpell === undefined ? controller : controlFromSpell.default,
     // Only a spell on the stack and a permanent have a face other than the front one.
     face: !becomesToken && (to === 'stack' || to === 'battlefield') ? faceIndex : 0,
     // CR 702.102a: a fused split spell exists only on the stack.
@@ -1535,6 +1549,12 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   };
   next = setObject(next, created);
   next = addToZone(next, to, toSeat, newId, position ?? 'top');
+  if (controlFromSpell !== undefined) {
+    next = {
+      ...next,
+      continuousEffects: [...next.continuousEffects, ...controlEffectsFor(controlFromSpell, newId)],
+    };
+  }
   // CR 712.21, 730.3 (D-277): a melded permanent that leaves the battlefield is one permanent that leaves and two cards that are put into the zone, a merged permanent one permanent
   // and one object for each of its components: the others become objects of their own, with their own new ids and timestamps, in the zone their owner's card goes to (the command
   // zone is the commander card's alone, CR 903.9c). The first object is made above, so what is shared (the replacement effects, the moment) is decided once for all (CR 712.21d, 730.3d).

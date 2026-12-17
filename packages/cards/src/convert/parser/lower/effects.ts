@@ -166,6 +166,7 @@ import { ENCHANTED_PLAYER_LOWERINGS } from './enchanted-player';
 import { END_COMBAT_PHASE } from './end-combat-phase';
 import { ENDURING_LOWERINGS } from './enduring';
 import { ENDURING_SAGAS_LOWERINGS } from './enduring-sagas';
+import { EXCHANGE_SPELL_LOWERINGS } from './exchange-spell';
 import { EXILE_COUNTERS_LOWERINGS } from './exile-counters';
 import { EXILE_GROUP_SEARCH_THAT_MANY_LOWERINGS } from './exile-group-search-that-many';
 import { EXILE_INSTEAD_THIS_TURN_RETURN } from './exile-instead-this-turn';
@@ -4944,6 +4945,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   // Galadriel deck, group 3 (issue 43): an exchange of control, a counter unless the controller pays an amount, "draw a card and reveal it" with counters removed, "its activated
   // abilities can't be activated this turn".
   ...GALADRIEL_G3_LOWERINGS,
+  // Faceless Menace (issue 202, Sudden Substitution): exchange control of a spell and a creature, then its controller may choose new targets.
+  ...EXCHANGE_SPELL_LOWERINGS,
   ...GRAVEYARD_CHOICE_LOWERINGS,
   ...PILES_LOWERINGS,
   ...REVEAL_TAKE_LOWERINGS,

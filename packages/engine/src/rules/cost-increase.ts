@@ -2,7 +2,7 @@
  * Spells that cost more because of what they target (CR 601.2f, 601.2c, 604.2, 113.6, D-149): "Spells your opponents cast that target this creature cost {2} more to cast." The
  * `costIncrease` static abilities are read from the derived abilities of the permanents on the battlefield (CR 604.1, 613.1f), so one a `grantAbility` gives counts and one a permanent
  * lost does not; every instance applies. The spell is on the stack, its targets chosen before the total cost is determined (CR 601.2c), so a spell with no target chosen yet is taxed
- * by none: the question "may this be cast at all?" asks the cheapest cost, and `payableSpellTargets` keeps the first target slot to the targets that leave the cost payable.
+ * by none: the question "may this be cast at all?" asks the cheapest cost, and `rules/target-discount.ts` looks at the cost with each of its legal targets.
  */
 import type { ObjectFilter } from '../ast/types';
 import type { GameObject, GameState } from '../state/types';

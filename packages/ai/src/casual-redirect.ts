@@ -35,7 +35,7 @@ const sameTargetOf = (a: ChosenTarget, b: ChosenTarget): boolean =>
 
 /**
  * The answer to the question of new targets for a spell or ability on the stack (CR 115.7d, Boltbender; `forCopy` with `subject`), or null when the decision is not one. The agent
- * leaves every target as it is, except that, for a spell or ability of another player, it moves what is aimed at itself to a legal target of another player (a harmful one), or what
+ * leaves every target as it is, except that, for a spell or ability of another player (or one it gained from another player), it moves what is aimed at itself to a legal target of another player (a harmful one), or what
  * is aimed at another player to itself (a helpful one). A slot with a condition among its targets (they must differ, share a controller...) is left as it is: keeping the targets is
  * always an answer the engine accepts.
  */
@@ -43,7 +43,14 @@ export function chooseNewTargets(view: GameView, d: TargetsDecision): Action | n
   if (d.forCopy !== true || d.subject === undefined) return null;
   const subject = findObject(view, d.subject);
   const current = d.current ?? [];
-  if (subject === undefined || subject.controller === view.viewer) {
+  // A spell the agent controls keeps its targets, unless another player cast it (its owner is not the agent): a spell it gained by an exchange of control (Sudden Substitution,
+  // CR 701.12b) is aimed as the agent aims any spell of an opponent's, at the opponent's side (a harmful one) or its own (a helpful one).
+  const gained =
+    subject !== undefined &&
+    subject.owner !== view.viewer &&
+    subject.ability === undefined &&
+    subject.abilitySource === undefined;
+  if (subject === undefined || (subject.controller === view.viewer && !gained)) {
     return { kind: 'chooseTargets', targets: [...current] };
   }
   const helpful = isHelpfulSpell(subject);

@@ -9,6 +9,8 @@
  * The control effects end in `dropEffects` (`control-effects.ts`), which the zone code depends on, so the exile is run right after: by `leaveGame` once the
  * effects of the players who leave have ended, and by `settle` before the state-based actions, as the return of CR 610.3 is, so no player acts and no state-based
  * action looks between the end of the effect and the exile.
+ *
+ * A spell on the stack is read the same way (`StackData.gainedControl`, `rules/spell-control.ts`): its controller is the stored one.
  */
 import type { GameEvent } from '../state/events';
 import type { GameState } from '../state/types';
@@ -31,6 +33,19 @@ export function exileHeldByLeftPlayers(input: GameState): {
   for (const id of input.battlefield) {
     const obj = state.objects[id];
     if (obj?.zone !== 'battlefield' || state.seats[obj.owner]?.hasLost !== false) continue;
+    if (state.seats[controllerOf(state, obj)]?.hasLost !== true) continue;
+    const moved = moveObject(state, { object: id, to: 'exile' });
+    if (moved.kind === 'done') {
+      state = moved.state;
+      events.push(...moved.events);
+    }
+  }
+  // CR 800.4c, 112.2, 110.2b (Sudden Substitution): so is a spell on the stack that a player still in the game had gained control of, once that effect has ended and the player who put it
+  // on the stack has left (a spell they own left the game with them, CR 800.4a).
+  for (const id of input.stack) {
+    const obj = state.objects[id];
+    if (obj?.zone !== 'stack' || obj.stack?.kind !== 'spell') continue;
+    if (state.seats[obj.owner]?.hasLost !== false) continue;
     if (state.seats[controllerOf(state, obj)]?.hasLost !== true) continue;
     const moved = moveObject(state, { object: id, to: 'exile' });
     if (moved.kind === 'done') {

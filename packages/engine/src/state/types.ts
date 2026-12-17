@@ -583,6 +583,16 @@ export interface StackData {
   readonly inherent?: InherentAbility;
   readonly chosenTargets: readonly ChosenTarget[];
   /**
+   * Present once another player gained control of this spell (CR 112.2, 701.12b, Sudden Substitution): `default` is the player who put it on the stack (its controller by default, CR
+   * 112.2, 110.2b), `effects` each change of its controller in timestamp order (CR 613.7). The stored `GameObject.controller` of the spell is the last of them, so every reader of
+   * "who controls the spell" is right without a layer 2 effect on a stack object; only the permanent the spell becomes, the end of a control effect as a player leaves the game
+   * (CR 800.4a, 800.4c) and Rebound (CR 702.88a) need the history. Written only by `rules/spell-control.ts`; absent for a spell that never changed hands.
+   */
+  readonly gainedControl?: {
+    readonly default: SeatId;
+    readonly effects: readonly { readonly seat: SeatId; readonly timestamp: number }[];
+  };
+  /**
    * The X announced as the spell was cast or the ability activated (CR 107.3a, 601.2b, D-103), which
    * `Amount` `x` reads and "enters with X counters" reads for the permanent the spell becomes (CR
    * 107.3m). Null when the spell or ability has no X to announce, or it was cast without paying its
@@ -2262,6 +2272,16 @@ export type Instruction =
       readonly chosen: readonly ObjectId[] | null;
     }
   | {
+      /**
+       * "As this creature is turned face up, you may choose another creature ... it becomes a copy of that creature" when an effect turns it up (`entersAsCopy` with `orTurnedFaceUp`, Vesuvan
+       * Shapeshifter, CR 708.11, 707.9): its controller may choose a permanent the rule's `what` matches (a `choosePermanent` of purpose `turnUpCopy`, `min` 0), and it becomes a copy of it. The
+       * `turnedFaceUp` event comes out after the copy is made, so what it triggers is read from the copy. `chosen` is the answer, null until asked.
+       */
+      readonly kind: 'turnUpCopy';
+      readonly object: ObjectId;
+      readonly chosen: readonly ObjectId[] | null;
+    }
+  | {
       /** `attachChosen` (Cass, Hand of Vengeance, CR 701.3, 608.2d): the controller chooses which of the permanents `filter` matches are attached to `host`. */
       readonly kind: 'chooseAttach';
       readonly filter: ObjectFilter;
@@ -2964,6 +2984,8 @@ export type Instruction =
       readonly kind: 'chooseNewTargets';
       /** CR 115.7d (Boltbender): the spell or ability on the stack whose targets the controller of the resolving ability may choose anew (`rules/retarget.ts`). */
       readonly object: ObjectId;
+      /** Sudden Substitution: the player asked, the controller of the spell `object` as the instruction was made (read after an exchange of its control ran). Absent: the controller of the resolving ability. */
+      readonly seat?: SeatId;
     }
   | {
       readonly kind: 'copySpell';
@@ -4263,7 +4285,12 @@ export type EffectEnd =
    * "For as long as it has a vow counter on it" (CR 611.2b, 122.1): while the object `object` is on the battlefield with a counter of the kind `counter`; it ends, for good, as that
    * stops being so (`endLostControlEffects`, with the state-based actions).
    */
-  | { readonly kind: 'whileHasCounter'; readonly object: ObjectId; readonly counter: string };
+  | { readonly kind: 'whileHasCounter'; readonly object: ObjectId; readonly counter: string }
+  /**
+   * "Until this creature is turned face down" (Vesuvan Shapeshifter, CR 611.2a, 708.8): while the permanent `object` is on the battlefield face up; it ends, for good, as the permanent
+   * is turned face down (`turnFaceDownAll`) or leaves the battlefield (`endLostControlEffects`, with the state-based actions).
+   */
+  | { readonly kind: 'whileFaceUp'; readonly object: ObjectId };
 
 /**
  * What happened this turn that some abilities ask about (D-139), kept for the whole game state and emptied as each turn begins

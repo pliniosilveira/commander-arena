@@ -22,6 +22,7 @@ import {
   targetBounds,
 } from './select';
 import { objectOrLki } from './source-info';
+import { costOfTargets } from './target-classes';
 
 /**
  * What the caster divides among the targets of this slot, read now, as the spell is cast (CR 601.2d, D-145), or null when the slot divides
@@ -332,11 +333,6 @@ export function targetChoiceSpecs(
   });
 }
 
-/**
- * Why `chosen` does not answer the decision, or null when it does: each slot gets between its
- * bounds of legal targets, never the same target twice in one slot (CR 601.2c), and no target for a
- * slot the decision does not have.
- */
 /** The same object or player, whatever the slot each was chosen for. */
 function sameTargetOf(a: ChosenTarget, b: ChosenTarget): boolean {
   if (a.kind !== b.kind) return false;
@@ -361,10 +357,28 @@ export function withOpponentGroups(
   });
 }
 
+/** CR 601.2h: whether the spell can be paid for with these targets (`TargetsDecision.affordable`); true for every decision that does not ask it. */
+export function targetsAffordable(
+  pending: Pick<TargetsDecision, 'affordable'>,
+  chosen: readonly ChosenTarget[],
+): boolean {
+  const { affordable } = pending;
+  return (
+    affordable === undefined ||
+    affordable.totals.includes(costOfTargets(affordable.changes, chosen))
+  );
+}
+
+/**
+ * Why `chosen` does not answer the decision, or null when it does: each slot gets between its
+ * bounds of legal targets, never the same target twice in one slot (CR 601.2c), no target for a
+ * slot the decision does not have, and targets the spell can be paid for with (CR 601.2h).
+ */
 export function targetAnswerError(
-  pending: Pick<TargetsDecision, 'specs'>,
+  pending: Pick<TargetsDecision, 'specs' | 'affordable'>,
   chosen: readonly ChosenTarget[],
 ): string | null {
+  if (!targetsAffordable(pending, chosen)) return 'You cannot pay for the spell with those targets';
   for (const spec of pending.specs) {
     const picks = chosen.filter((t) => t.specId === spec.specId);
     if (picks.length < spec.min || picks.length > spec.max) {

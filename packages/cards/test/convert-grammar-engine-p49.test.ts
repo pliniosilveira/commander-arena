@@ -492,11 +492,9 @@ describe('Magnificent End (this spell costs {3} less to cast if it targets a tap
     g.expect.zone(BEARS, 'graveyard', { seat: 1 });
   });
 
-  test('against an untapped creature it costs the full {4}{W}: the cast starts (the target is not known yet) and two lands cannot pay it', () => {
+  test('against an untapped creature it costs the full {4}{W}: with two lands it cannot be cast (CR 601.2h)', () => {
     const g = game(false);
-    g.act(0).cast(END.name, { targets: [{ name: BEARS }] });
-    expect(() => g.act(0).payAuto()).toThrow();
-    g.expect.zone(BEARS, 'battlefield', { seat: 1 });
+    expect(g.legalActions(0).some((a) => a.kind === 'castSpell')).toBe(false);
   });
 });
 

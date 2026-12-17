@@ -150,6 +150,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.enchant-creature-or-vehicle': asIs,
   'replacement.lose-game-instead': asIs,
   'replacement.enters-as-copy-except-triggered': asIs,
+  // Faceless Menace deck (issue 202, Vesuvan Shapeshifter).
+  'replacement.enters-or-turned-up-as-copy': asIs,
   'replacement.life-gain-double': asIs,
   'replacement.life-gain-to-loss': asIs,
   'static.opponents-must-attack': asIs,
