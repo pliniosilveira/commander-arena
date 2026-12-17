@@ -1448,6 +1448,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.damage-double-any': asIs,
   'replacement.damage-double-opponents': asIs,
   'static.unspent-mana': asIs,
+  'static.attack-only-nearest-chosen': asIs,
   // Revenant Recon deck, surveil group: Enhanced Surveillance and Eye of Duskmantle say the whole ability, and the two triggers are those of Unshakable Tail and Watcher of Hours.
   'static.surveil-look-additional': asIs,
   'static.extra-vote': asIs,

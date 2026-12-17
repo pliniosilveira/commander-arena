@@ -7631,6 +7631,14 @@ function runEffect(
     case 'blockTaxThisTurn':
       // CR 509.1d, 611.2c (War Cadence): a tax on every blocker declared for the rest of the turn, read when blockers are declared.
       return runBlockTaxThisTurn(state, effect, ctx, targets);
+    case 'rememberDirection': {
+      // Mystic Barrier (CR 101.4, 607.2a): the permanent remembers the direction its controller chose; a permanent that left the battlefield remembers nothing (CR 400.7).
+      const self = res.source === null ? undefined : state.objects[res.source];
+      if (self === undefined || self.zone !== 'battlefield') return done(state);
+      return done(
+        patchObject(state, self.id, { chosen: { ...self.chosen, direction: effect.direction } }),
+      );
+    }
 
     case 'creaturesCantAttackYou':
       // CR 508.1a, 611.2a, 611.2c: a restriction on a group of creatures, read when attackers are declared.

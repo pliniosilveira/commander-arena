@@ -518,6 +518,8 @@ export interface ChosenValues {
   readonly option?: string;
   /** The life paid as it entered (CR 119.4, 614.12: "pay any amount of life"), a whole number from 0 to the controller's life total then. */
   readonly lifePaid?: number;
+  /** The direction this permanent's ability last chose ("choose left or right", Mystic Barrier, CR 101.4): read by its `attackOnlyNearestChosen`. */
+  readonly direction?: 'left' | 'right';
 }
 
 export interface TokenData {

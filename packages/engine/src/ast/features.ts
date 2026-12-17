@@ -692,6 +692,7 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attackOnlyNearestOpponent',
     // War Cadence (CR 509.1d, 611.2c): "This turn, creatures can't block unless their controller pays {X} for each blocking creature they control".
     'blockTaxThisTurn',
+    'rememberDirection',
     // CR 609.4, 611.2c (Wakestone Gargoyle): "Creatures you control with defender can attack this turn as though they didn't have defender", a group effect that reaches creatures that match later.
     'restrictGroup',
     // D-519: "Until your next turn, creatures your opponents control enter tapped".
@@ -2856,6 +2857,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'cantCastThis',
     // D-149: "As long as this creature is attacking, creatures can't block unless their controller pays {1} for each of those creatures".
     'blockTax',
+    // Mystic Barrier (CR 508.1a): "Each player may attack only the nearest opponent in the last chosen direction ...".
+    'attackOnlyNearestChosen',
     // D-151: "You don't lose unspent red mana as steps and phases end."
     'unspentManaStays',
     // Issue 81 (Omnath, Locus of the Void): "If you would lose unspent mana, that mana becomes colorless instead."
@@ -5048,6 +5051,8 @@ export const STATIC_KINDS = [
   'spellsCantBeCountered',
   /** "Creatures can't block unless their controller pays {1} for each of those creatures" (CR 509.1d, D-149): `blockTax`. */
   'blockTax',
+  /** "Each player may attack only the nearest opponent in the last chosen direction ..." (CR 508.1a, Mystic Barrier): `attackOnlyNearestChosen`. */
+  'attackOnlyNearestChosen',
   /** "You don't lose unspent red mana as steps and phases end" (CR 500.5, D-151): `unspentManaStays`. */
   'unspentManaStays',
   /** "If you would lose unspent mana, that mana becomes colorless instead" (CR 106.4, 614.1a, issue 81): `unspentManaBecomesColorless`. */
@@ -5830,6 +5835,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   creaturesCantAttackYou: true,
   attackOnlyNearestOpponent: true,
   blockTaxThisTurn: true,
+  rememberDirection: true,
   restrictGroup: true,
   permanentsEnterTapped: true,
   doubleTokens: true,

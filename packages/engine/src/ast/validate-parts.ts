@@ -15400,6 +15400,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.cost`, 'a block tax is one mana cost');
       }
       break;
+    case 'rememberDirection':
+      // Mystic Barrier (CR 101.4): left or right.
+      if (e.direction !== 'left' && e.direction !== 'right') {
+        issue(out, `${path}.direction`, 'the direction is left or right');
+      }
+      break;
     case 'attackOnlyNearestOpponent':
       // CR 508.1a, 611.2a (Teyo, Geometric Tactician): a direction and the one duration.
       if (e.direction !== 'left' && e.direction !== 'right') {

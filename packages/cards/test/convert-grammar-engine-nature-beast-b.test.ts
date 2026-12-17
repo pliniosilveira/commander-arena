@@ -492,3 +492,61 @@ describe('"{3}, {T}: Tap target creature you control and target creature of an o
     g.expect.damage(magus.name, 2);
   });
 });
+
+describe('"When this enchantment enters and at the beginning of your upkeep, choose left or right. Each player may attack only the nearest opponent in the last chosen direction and planeswalkers controlled by that opponent." (CR 508.1a, 604.1, 101.4)', () => {
+  const barrier = parsed(
+    'SYNTHETIC Direction Barrier',
+    'Enchantment',
+    'When this enchantment enters and at the beginning of your upkeep, choose left or right.\nEach player may attack only the nearest opponent in the last chosen direction and planeswalkers controlled by that opponent.',
+    { manaCost: '{4}{W}', colors: ['W'] },
+  );
+
+  /** Four seats, so left and right are different players: seat 0's nearest opponent to the left is seat 1, to the right seat 3. */
+  const table = (inHand: boolean): ScenarioGame => {
+    const b = scenario({ seats: 4 }).define(barrier).seat(0);
+    if (inHand) b.hand(barrier.name).battlefield('Plains', 'Plains', 'Plains', 'Plains', 'Plains');
+    else b.battlefield(barrier.name);
+    return b
+      .battlefield(BEARS, { label: 'attacker' })
+      .library(...FILL)
+      .seat(1)
+      .library(...FILL)
+      .seat(2)
+      .library(...FILL)
+      .seat(3)
+      .library(...FILL)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+  };
+  const can = (g: ScenarioGame, target: number): boolean =>
+    g.act(0).try.declareAttackers([{ attacker: 'attacker', target: { player: target } }]).ok;
+
+  test('it enters and left is chosen: seat 0 may attack only seat 1, the nearest opponent to its left', () => {
+    const g = table(true);
+    g.act(0).cast(barrier.name, { pay: true });
+    g.passAll();
+    g.act(0).chooseOption('Left');
+    g.passAll();
+    g.advanceTo('declareAttackers', { attack: false });
+    expect(can(g, 2)).toBe(false);
+    expect(can(g, 3)).toBe(false);
+    expect(can(g, 1)).toBe(true);
+  });
+
+  test('right is chosen: only seat 3', () => {
+    const g = table(true);
+    g.act(0).cast(barrier.name, { pay: true });
+    g.passAll();
+    g.act(0).chooseOption('Right');
+    g.passAll();
+    g.advanceTo('declareAttackers', { attack: false });
+    expect(can(g, 1)).toBe(false);
+    expect(can(g, 3)).toBe(true);
+  });
+
+  test('before any direction is chosen, nothing is limited', () => {
+    const g = table(false);
+    g.advanceTo('declareAttackers', { attack: false });
+    expect(can(g, 2)).toBe(true);
+  });
+});

@@ -136,6 +136,31 @@ const TAP_FIGHT_OPPONENT_CHOICE: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Choose left or right." (Mystic Barrier; CR 101.4, 607.2a): the engine's `chooseOne` of the two directions, each a `rememberDirection` on the permanent. Only in an ability of a permanent.
+ */
+const CHOOSE_DIRECTION: Lowering<IrClause, Effects> = {
+  head: 'chooseDirection',
+  id: 'lower.choose-direction',
+  needs: ['effect:chooseOne', 'effect:rememberDirection'],
+  lower(clause, ctx) {
+    if (ctx.owner !== 'ability') return failure(clause);
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'chooseOne',
+          options: (['left', 'right'] as const).map((direction) => ({
+            label: direction === 'left' ? 'Left' : 'Right',
+            effect: { kind: 'rememberDirection' as const, direction },
+          })),
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 /** Features the lowerings of this file can name, for the dimension test. */
 export const NATURE_BEAST_NEEDS: readonly FeatureRef[] = [
   'effect:dealDamage',
@@ -145,6 +170,8 @@ export const NATURE_BEAST_NEEDS: readonly FeatureRef[] = [
   'effect:search',
   'effect:tap',
   'effect:fight',
+  'effect:chooseOne',
+  'effect:rememberDirection',
 ];
 
 export const NATURE_BEAST_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
@@ -152,4 +179,5 @@ export const NATURE_BEAST_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_TOP_ENTERS_WITH_TOTAL_MANA_VALUE,
   EACH_DESTROYED_LAND_CONTROLLER_SEARCHES,
   TAP_FIGHT_OPPONENT_CHOICE,
+  CHOOSE_DIRECTION,
 ];

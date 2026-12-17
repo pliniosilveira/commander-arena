@@ -8026,6 +8026,11 @@ export type Effect =
       readonly duration: 'untilYourNextTurn';
     }
   /**
+   * "Choose left or right." for a permanent whose static `attackOnlyNearestChosen` reads "the last chosen direction" (Mystic Barrier, CR 101.4, 607.2a): the permanent the ability belongs to
+   * remembers `direction` (`GameObject.chosen.direction`), replacing the one it chose before; nothing when it has left the battlefield. A `chooseOne` of the two asks the controller.
+   */
+  | { readonly kind: 'rememberDirection'; readonly direction: 'left' | 'right' }
+  /**
    * "This turn, creatures can't block unless their controller pays {X} for each blocking creature they control." (War Cadence; CR 509.1d, 118.12a, 611.2a, 611.2c): for the rest of the turn
    * each creature declared as a blocker costs `cost` to its own controller, as a `blockTax` static ability does (`rules/block-tax.ts`), and it adds to them. An {X} in `cost` is the X of the
    * ability, fixed as the effect resolves (a block tax of {0} still has to be paid, which no one is required to do, CR 509.1c). Only blocks declared after it resolves are taxed.
@@ -14288,6 +14293,13 @@ export type StaticEffect =
       readonly cost: readonly Cost[];
       readonly whileAttacking?: true;
     }
+  /**
+   * "Each player may attack only the nearest opponent in the last chosen direction and planeswalkers controlled by that opponent." (Mystic Barrier; CR 508.1a, 604.1, 101.4; rulings
+   * 2013-10-17): while the permanent has chosen a direction (`rememberDirection`), a creature may be declared attacking only the nearest player still in the game who is not its controller,
+   * going that direction, or a planeswalker that player controls. Two of them with different directions each apply. Nothing before a direction is chosen; a creature put onto the
+   * battlefield attacking is not declared, so it is not limited.
+   */
+  | { readonly kind: 'attackOnlyNearestChosen' }
   /**
    * "You may choose not to untap ~ during your untap step." (CR 502.3, D-125): as its controller's untap step
    * begins, a tapped permanent with the ability is not untapped with the others: its controller is asked

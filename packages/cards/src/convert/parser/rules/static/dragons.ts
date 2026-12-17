@@ -105,6 +105,47 @@ export const STATIC_UNSPENT_MANA = defineRule<IrStatic>({
   },
 });
 
+/**
+ * `static.attack-only-nearest-chosen`: "Each player may attack only the nearest opponent in the last chosen direction and planeswalkers controlled by that opponent." (Mystic Barrier; CR 508.1a,
+ * 604.1, 101.4): a rule for every player while the permanent is on the battlefield, read in the direction its own "choose left or right" last chose. The engine's static
+ * `attackOnlyNearestChosen`. Not read: "until your next turn" (an effect, Teyo), another group of players, "may attack" without "only".
+ */
+export const STATIC_ATTACK_ONLY_NEAREST_CHOSEN = defineRule<IrStatic>({
+  id: 'static.attack-only-nearest-chosen',
+  family: 'static',
+  leading: ['each'],
+  cites: [
+    'CR 508.1a (Declare Attackers Step)',
+    'CR 604.1 (Handling Static Abilities)',
+    'CR 101.4 (General)',
+  ],
+  examples: [
+    'Each player may attack only the nearest opponent in the last chosen direction and planeswalkers controlled by that opponent.',
+  ],
+  rejects: [
+    'Each player may attack only the nearest opponent in the last chosen direction and planeswalkers controlled by that opponent',
+    'Each player may attack only the nearest opponent in the last chosen direction.',
+    'Each opponent may attack only the nearest opponent in the last chosen direction and planeswalkers controlled by that opponent.',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /each player may attack only the nearest opponent in the last chosen direction and planeswalkers controlled by that opponent\./iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject: youNoun('static.attack-only-nearest-chosen', pos),
+        effects: [{ kind: 'attackOnlyNearestChosen' }],
+        span: { start: pos, end: r.pos },
+        rule: 'static.attack-only-nearest-chosen',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 const COUNT_WORDS: Readonly<Record<string, number>> = {
   one: 1,
   two: 2,
@@ -557,6 +598,7 @@ export const SELF_BECOMES_UNIT: Parser<StaticUnit> = (ctx, pos) => {
 
 export const DRAGON_STATIC_RULES = [
   STATIC_UNSPENT_MANA,
+  STATIC_ATTACK_ONLY_NEAREST_CHOSEN,
   STATIC_SURVEIL_LOOK_ADDITIONAL,
   STATIC_EXTRA_VOTE,
   STATIC_PLAY_SURVEILED_GRAVEYARD,

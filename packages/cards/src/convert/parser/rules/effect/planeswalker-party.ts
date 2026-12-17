@@ -18,6 +18,7 @@ import { spellPhrase } from '../noun/phrases';
 import { defineRule, family, quietly, spanned } from '../registry';
 import { CREATURE_TYPE_LIST } from './becomes';
 import { EFFECT_BLOCK_TAX_THIS_TURN } from './block-tax-turn';
+import { EFFECT_CHOOSE_DIRECTION } from './choose-direction';
 import { COPY_LOYALTY_EFFECT_RULES } from './copy-loyalty';
 import { EFFECT_DAMAGE_DIVIDED_EVENLY } from './damage-evenly';
 import { DECOY_GAMBIT_EFFECT_RULES } from './decoy-gambit';
@@ -989,6 +990,7 @@ export const PLANESWALKER_PARTY_EFFECT_RULES = [
   quietly(EFFECT_EACH_DESTROYED_LAND_CONTROLLER_SEARCHES),
   quietly(EFFECT_REVEAL_TOP_ENTERS_WITH_TOTAL_MANA_VALUE),
   quietly(EFFECT_TAP_FIGHT_OPPONENT_CHOICE),
+  quietly(EFFECT_CHOOSE_DIRECTION),
   quietly(EFFECT_REMOVE_COUNTER_FROM_EACH_CHOSEN),
   quietly(EFFECT_EXILE_THAT_MANY_TOP),
   quietly(EFFECT_MAY_CAST_MOVED_CARD),
