@@ -2107,6 +2107,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'tokensPerPrevented',
     // CR 615.5, 122.6: "prevent that damage and put that many +1/+1 counters on it" (`preventDamage.countersPrevented`).
     'countersPerPrevented',
+    // CR 615.5, 119.9: "You gain life equal to the damage prevented this way" (`preventDamage.gainPrevented`).
+    'lifePerPrevented',
     // CR 615.5, 615.8: "prevent that damage. If damage is prevented this way, ~ deals that much damage to that source's controller" (`preventDamage.reflect`, `once`).
     'damageReflected',
     // CR 609.7a: "a source of your choice" (`chooseObjects.damageSource`).
@@ -4192,6 +4194,8 @@ export const SELECTOR_KINDS = [
   'tokensPerPrevented',
   /** "Prevent that damage and put that many +1/+1 counters on it" (CR 615.5, 122.6): the engine's `preventDamage.countersPrevented`. */
   'countersPerPrevented',
+  /** "You gain life equal to the damage prevented this way" (CR 615.5, 119.9, Chant of Vitu-Ghazi): the engine's `preventDamage.gainPrevented`. */
+  'lifePerPrevented',
   /** "If damage is prevented this way, ~ deals that much damage to that source's controller" (CR 615.5) and "the next time a source would deal damage" (CR 615.8): the engine's `preventDamage.reflect` and `once`. */
   'damageReflected',
   /** "A source of your choice" (CR 609.7a): the engine's `chooseObjects.damageSource`, a permanent or a spell on the stack. */

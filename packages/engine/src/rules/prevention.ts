@@ -87,6 +87,10 @@ export function runPreventDamage(
     ...(node.countersPrevented === undefined
       ? {}
       : { countersPrevented: { counter: node.countersPrevented, controller: ctx.controller } }),
+    // CR 615.5, 119.9 (Chant of Vitu-Ghazi): "You gain life equal to the damage prevented this way": the controller of the effect gains it.
+    ...(node.gainPrevented !== true || ctx.source === null
+      ? {}
+      : { gainPrevented: { controller: ctx.controller, origin: ctx.source } }),
     // CR 615.5 (Inkshield): "For each 1 damage prevented this way, create a token": the controller of the effect makes it.
     ...(node.perPrevented === undefined
       ? {}

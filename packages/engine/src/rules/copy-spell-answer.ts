@@ -12,7 +12,7 @@ import { becameTargetEvents } from './becomes-target';
 import { controllerOf } from './control';
 import { sameTarget } from './select';
 import { continueResolution, type ResolveOutcome } from './stack';
-import { targetAnswerError } from './target-choice';
+import { targetAnswerError } from './target-answer';
 
 /**
  * CR 707.10, 115.7f (D-149): the copy of a spell that divides something keeps the original division. In a slot that `keepsDivision`, a target that

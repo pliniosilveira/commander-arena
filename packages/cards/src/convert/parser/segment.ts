@@ -883,6 +883,8 @@ const CHOSEN_PARITY_CANT_BLOCK =
  */
 const PREVENT_ALL_SENTENCE = /^prevent all [^.]*\.$/i;
 const FOR_EACH_PREVENTED_SENTENCE = /^for each 1 damage prevented this way, create [^.]*\.$/i;
+/** "Prevent all damage that would be dealt by creatures this turn. You gain life equal to the damage prevented this way." (Chant of Vitu-Ghazi, CR 615.5): one instruction (`effect.prevent-all-gain-life`). */
+const GAIN_LIFE_PREVENTED_SENTENCE = /^you gain life equal to the damage prevented this way\.$/i;
 
 /**
  * "Exile up to one target instant or sorcery card from your graveyard and copy it. You may cast the copy without paying its mana cost." (Prismari deck group 2, D-654, CR 707.12): the
@@ -1252,6 +1254,14 @@ const FOR_EACH_OPPONENT_CHOOSE_TARGET =
   /^for each opponent, choose up to one target [^.,]* that player controls\.$/i;
 const CONTROLLER_MAY_EXILE_EACH_CHOSEN =
   /^for each permanent chosen this way, its controller may exile it\.$/i;
+/**
+ * "Exile all attacking creatures target player controls. That player may search their library for that many basic land cards, put those cards onto the battlefield tapped, then shuffle."
+ * (Settle the Wreckage, issue 1052, CR 608.2c): the second sentence is about the player the first targets and the creatures it exiled, so the two are one instruction
+ * (`effect.exile-group-that-player-searches-that-many`).
+ */
+const EXILE_ALL_TARGET_PLAYER_CONTROLS = /^exile all [^.]* target (?:player|opponent) controls\.$/i;
+const THAT_PLAYER_SEARCHES_THAT_MANY =
+  /^that player may search their library for that many basic land cards, put those cards onto the battlefield tapped, then shuffle\.$/i;
 const DEALS_DAMAGE_TO_EACH_OF_THOSE = /^~ deals (?:x|\d+) damage to each of those creatures\.$/i;
 /**
  * "Choose any target, then choose another target for each time ~ was kicked. ~ deals X damage to each of them." (Comet Storm, CR 702.33c, 601.2b-c, 120.3): the damage is dealt to the
@@ -2983,6 +2993,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, EACH_PLAYER_ROLLS_D) && said(b, IF_OPPONENTS_HIGHEST_CANT_ATTACK)) ||
         (said(a, PLAYER_MANA_ABILITY_SENTENCE) && said(b, IF_YOU_DO_ADD_SENTENCE)) ||
         (said(a, PREVENT_ALL_SENTENCE) && said(b, FOR_EACH_PREVENTED_SENTENCE)) ||
+        (said(a, PREVENT_ALL_SENTENCE) && said(b, GAIN_LIFE_PREVENTED_SENTENCE)) ||
+        (said(a, EXILE_ALL_TARGET_PLAYER_CONTROLS) && said(b, THAT_PLAYER_SEARCHES_THAT_MANY)) ||
         (said(a, EXILE_AND_COPY_IT) && said(b, MAY_CAST_THE_COPY)) ||
         (said(a, ITS_CONTROLLER_MAY_PAY) && said(b, IF_THEY_DO_THEY_DRAW)) ||
         ((said(a, EACH_OPPONENT_MAY_CREATE) || said(a, TRIGGER_EACH_OPPONENT_MAY_CREATE)) &&

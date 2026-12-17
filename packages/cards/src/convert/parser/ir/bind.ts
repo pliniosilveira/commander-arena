@@ -1252,6 +1252,27 @@ class Binder {
         },
       });
     }
+    // Enlightened Confidant (CR 701.25a, 608.2c, 400.7): "surveil 1. If you put a card ... into your graveyard this way, put that card into your hand": "that card" is the one card the surveil put
+    // into the graveyard, which the engine names `moved`. Only a surveil of one card: of more there is no "that card".
+    if (clause.verb === 'surveil') {
+      const count = clause.args.count;
+      if (count?.kind === 'number' && count.value === 1) {
+        this.antecedents.push({
+          kind: 'object',
+          noun: {
+            kind: 'noun',
+            det: 'a',
+            filter: { raw: 'card' },
+            upTo: false,
+            plural: false,
+            other: false,
+            span: clause.span,
+            rule: clause.rule,
+            ref: 'moved',
+          },
+        });
+      }
+    }
     // Experimental Lab (CR 701.62a, 400.7j): "Manifest dread, then put two +1/+1 counters ... on that creature": "that creature" is the creature manifest dread manifested, which the
     // engine names `moved`. Pushed after the clause's own nouns, so that it is the most recent object of the text.
     if (clause.verb === 'manifestDread' || clause.verb === 'manifestDreadTwice') {

@@ -177,6 +177,8 @@ const RECURSION_LEAD_CONDITIONS = [
   'condition.shares-trigger-mana-color',
   // Meren of Clan Nel Toth: "If that card's mana value is less than or equal to the number of experience counters you have, return it to the battlefield."
   'condition.that-mana-value-at-most',
+  // Enlightened Confidant (issue 1052): "If you put a card with mana value less than or equal to the amount of life you gained this turn into your graveyard this way, put that card into your hand."
+  'condition.put-card-mana-value-at-most-into-graveyard-this-way',
 ] as const;
 
 /**

@@ -404,7 +404,6 @@ function toActivationTargetsOf(
             ctx,
             modal === null ? undefined : specModes(modal, object.stack?.chosenModes ?? []),
             activation.x,
-            null,
             // Kozilek, the Great Distortion (CR 202.3, 602.2b): "Discard a card with mana value X": only the spells the hand holds a card of the same mana value for are offered.
             discardMatchedTargets(casting.snapshot, casting, specs, {
               controller: casting.seat,

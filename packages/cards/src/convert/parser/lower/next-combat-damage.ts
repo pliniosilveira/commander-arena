@@ -48,7 +48,37 @@ const PREVENT: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "The next time that creature would deal damage this turn, prevent that damage." (issue 1052, Dazzling Reflection; CR 615.1, 615.8, 609.7a): a `preventDamage` of all damage, combat or
+ * not, dealt by the creature, used up by the first damage event it prevents (`once`). "That creature" is the target of the spell or ability (fixed as it resolves) or the subject of the
+ * trigger; anything else is refused.
+ */
+const PREVENT_ANY: Lowering<IrClause, Effects> = {
+  head: 'preventNextDamage',
+  id: 'lower.prevent-next-damage',
+  needs: ['effect:preventDamage'],
+  lower(clause, ctx) {
+    const noun = arg(clause, 'objects');
+    if (noun?.kind !== 'noun') return failure(clause);
+    const ref = objectRefOf(noun, ctx, { triggerSubject: true });
+    if (!ref.ok || (ref.value.kind !== 'target' && ref.value.kind !== 'triggerSubject')) {
+      return failure(clause);
+    }
+    const effect: Effect = {
+      kind: 'preventDamage',
+      scope: 'all',
+      amount: 'all',
+      to: { kind: 'any' },
+      by: ref.value,
+      once: true,
+      duration: 'untilEndOfTurn',
+    };
+    return { ok: true, value: [effect], rule: clause.rule };
+  },
+};
+
 export const NEXT_COMBAT_DAMAGE_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   DOUBLE,
   PREVENT,
+  PREVENT_ANY,
 ];

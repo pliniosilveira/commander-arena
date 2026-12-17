@@ -4,7 +4,7 @@
 // Cards are SYNTHETIC (src/cards/fixtures/synthetic-destroy-per-opponent.ts) or real fixtures.
 import { describe, expect, test } from 'vitest';
 import { syntheticCard, validateCard } from '../src/index';
-import { targetAnswerError } from '../src/rules/target-choice';
+import { targetAnswerError } from '../src/rules/target-answer';
 import { scenario } from '../src/testing/index';
 
 const SWEEP = 'SYNTHETIC Razing Sweep';

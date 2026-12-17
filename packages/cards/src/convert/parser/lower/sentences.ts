@@ -352,6 +352,12 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
     if (lowered.value.some((e) => e.kind === 'chooseRandomFromGraveyard'))
       ctx.randomYardCard = true;
     if (lowered.value.some((e) => e.kind === 'revealTopCard')) ctx.revealedTopCard = true;
+    if (
+      lowered.value.some(
+        (e) => e.kind === 'surveil' && (e.player === undefined || e.player.kind === 'you'),
+      )
+    )
+      ctx.surveiledOwn = true;
     if (lowered.value.some((e) => e.kind === 'choosePlayer')) ctx.choseAPlayer = true;
     noteRemoved(lowered.value, ctx);
     if (lowered.value.some((e) => e.kind === 'createToken')) ctx.madeAToken = true;

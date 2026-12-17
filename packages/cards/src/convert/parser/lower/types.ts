@@ -675,6 +675,11 @@ export interface LowerContext {
    */
   revealedTopCard: boolean;
   /**
+   * True after "surveil N" of the controller (Enlightened Confidant, CR 701.25a, 608.2c): what the engine's `moved` names are the cards the surveil put into the controller's own graveyard,
+   * which "put that card into your hand" moves to their owner's hand, which is theirs. Set by `lowerSentences`, never cleared inside one ability.
+   */
+  surveiledOwn: boolean;
+  /**
    * True after "Choose a player with the most life or tied for most life" (The Black Gate, CR 608.2d): "that player" of the instructions after it is the player chosen, the engine's `chosenPlayer`.
    * Set by the lowering of `choosePlayer`, never cleared inside one ability.
    */
@@ -866,6 +871,7 @@ export function newContext(
     becameTarget: null,
     randomYardCard: false,
     revealedTopCard: false,
+    surveiledOwn: false,
     choseAPlayer: false,
     doesAllAbove: false,
     commanderValueZones: null,
