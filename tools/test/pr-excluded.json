@@ -21,6 +21,7 @@
   "dinosaurs-games.test.ts",
   "dragons-games.test.ts",
   "edhrec-games.test.ts",
+  "faceless-menace-games.test.ts",
   "feather-g1-games.test.ts",
   "feather-g2-games.test.ts",
   "feather-g3-games.test.ts",
