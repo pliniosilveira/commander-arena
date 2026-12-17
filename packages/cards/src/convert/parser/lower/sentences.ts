@@ -410,6 +410,13 @@ function lowerClauses(clauses: readonly IrClause[], ctx: LowerContext): LowerRes
     // Issue 159: "Each opponent attacking that player does the same": the clause before it was one `createToken` for the controller.
     const only = lowered.value.length === 1 ? lowered.value[0] : undefined;
     ctx.createdToken = only?.kind === 'createToken' && only.controller === undefined ? only : null;
+    ctx.returnedAllFromGraveyard =
+      only?.kind === 'moveToZone' &&
+      only.to === 'battlefield' &&
+      only.objects.kind === 'each' &&
+      only.objects.filter.zone === 'graveyard'
+        ? only
+        : null;
     // Curse of Verbosity: the clause before "does the same" was one plain draw by the controller.
     ctx.drewCards =
       only?.kind === 'draw' &&

@@ -7602,6 +7602,9 @@ function checkChooseMove(
       // CR 608.2d, 303.4f (Cass, Hand of Vengeance): "return any number of Aura cards that were attached to it from your graveyard to the battlefield attached to target creature":
       // none to all of the cards of the controller's graveyard that the filter matches.
       !(sel.filter?.zone === 'graveyard' && sel.filter.attachedTo?.kind === 'triggerSubject') &&
+      // CR 608.2d, 303.4f (Bruna, Light of Alabaster): "put onto the battlefield attached to it any number of Aura cards ... from your graveyard and/or hand": none to all of the
+      // matching cards of the controller's hand and graveyard together (`alsoGraveyard`).
+      !(sel.alsoGraveyard === true && sel.filter?.zone === 'hand') &&
       (sel.filter?.zone ?? 'battlefield') !== 'battlefield')
   ) {
     issue(
@@ -13425,6 +13428,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         }
         if (e.attachTo?.kind === 'attached') {
           // CR 303.4b: "attached to enchanted creature": the permanent the source is attached to, said by an ability of an Aura or an Equipment.
+          checkRef(e.attachTo as ObjectRef, 'object', `${path}.attachTo`, scope, out);
+        } else if (e.attachTo?.kind === 'this') {
+          // Bruna, Light of Alabaster (CR 303.4f): "attached to it": the permanent with the ability, which only an ability of a permanent has.
           checkRef(e.attachTo as ObjectRef, 'object', `${path}.attachTo`, scope, out);
         } else if (e.attachTo?.kind === 'moved') {
           // Issue 89 (CR 400.7j): "attached to that token", "attached to that creature": the object an effect before it made or moved, or the one a reflexive ability carries.

@@ -39,7 +39,9 @@ export function lowerAuraToken(
   const subtypes = [...(token.subtypes ?? [])];
   if (
     host?.kind !== 'noun' ||
-    (token.enchantsCreature === true) === (token.enchantsLand === true) ||
+    [token.enchantsCreature, token.enchantsLand, token.enchantsPermanent].filter(
+      (flag) => flag === true,
+    ).length !== 1 ||
     types.length !== 1 ||
     types[0] !== 'enchantment' ||
     subtypes.length !== 1 ||
@@ -65,13 +67,32 @@ export function lowerAuraToken(
     'keyword:enchant',
     'selector:target',
     ...(eachTarget ? (['token:attachedEach'] as const) : []),
+    ...(token.umbraArmor === true
+      ? (['ability:replacement', 'replacement:umbraArmor'] as const)
+      : []),
   ]);
   if (blocked.length > 0) return { ok: false, needs: blocked, ...at };
   // CR 303.4a, 702.5a: what the token enchants (Preston Garvey: "It has enchant land and ...").
-  const enchants = token.enchantsLand === true ? 'land' : 'creature';
+  // Estrid, the Masked: "enchant permanent" has no type to name, any permanent can be enchanted.
+  const enchants =
+    token.enchantsLand === true
+      ? 'land'
+      : token.enchantsPermanent === true
+        ? 'permanent'
+        : 'creature';
   const abilities: Ability[] = [
-    { kind: 'keyword', keyword: { kind: 'enchant', filter: { types: [enchants] } } },
+    {
+      kind: 'keyword',
+      keyword: {
+        kind: 'enchant',
+        filter: enchants === 'permanent' ? {} : { types: [enchants] },
+      },
+    },
   ];
+  // CR 702.89a (Estrid, the Masked): "The token has enchant permanent and umbra armor."
+  if (token.umbraArmor === true) {
+    abilities.push({ kind: 'replacement', replacement: { kind: 'umbraArmor' } });
+  }
   for (const quoted of token.abilities ?? []) {
     const own = lowerTokenAbility(quoted, types, subtypes, ctx, true);
     if (!own.ok) return own;
@@ -94,7 +115,9 @@ export function lowerAuraToken(
     toughness: null,
     loyalty: null,
     defense: null,
-    oracleText: own === '' ? `Enchant ${enchants}` : `Enchant ${enchants}\n${own}`,
+    oracleText: [`Enchant ${enchants}`, ...(token.umbraArmor === true ? ['Umbra armor'] : []), own]
+      .filter((line) => line !== '')
+      .join('\n'),
     abilities,
   };
   return {
