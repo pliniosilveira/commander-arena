@@ -1285,6 +1285,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'stepMonarch',
     // Tenuous Truce: "At the beginning of enchanted opponent's end step" (`step` with `whose: 'enchantedPlayer'`).
     'stepEnchantedPlayer',
+    // Stab Wound: "At the beginning of the upkeep of enchanted creature's controller" (`step` with `whose: 'enchantedController'`).
+    'stepEnchantedController',
     // Maddening Hex: "Whenever enchanted player casts a noncreature spell" (`castSpell` with `by: 'enchantedPlayer'`).
     'castEnchantedPlayer',
     // Tenuous Truce: "When you attack enchanted opponent or a planeswalker they control or when they attack you or a planeswalker you control" (`attackBatch` with
@@ -3864,6 +3866,8 @@ export const TRIGGER_FEATURES = [
   'stepMonarch',
   /** "At the beginning of enchanted opponent's end step" (CR 303.4m, 603.2b): the engine's `step` with `whose: 'enchantedPlayer'`. */
   'stepEnchantedPlayer',
+  /** "At the beginning of the upkeep of enchanted creature's controller" (CR 503.1a, 603.2b, 303.4): the engine's `step` with `whose: 'enchantedController'`. */
+  'stepEnchantedController',
   /** "Whenever enchanted player casts a spell" (CR 303.4m, 601.2i, 603.2): the engine's `castSpell` trigger with `by: 'enchantedPlayer'`. */
   'castEnchantedPlayer',
   /** "When you attack enchanted opponent or a planeswalker they control", "when they attack you or a planeswalker you control" (CR 303.4m, 508.1b, 508.6): the engine's `attackBatch` with `attackedEnchantedPlayerOrPlaneswalkers` or `byEnchantedPlayer`. */
@@ -6079,6 +6083,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   votingFinished: true,
   stepMonarch: true,
   stepEnchantedPlayer: true,
+  stepEnchantedController: true,
   castEnchantedPlayer: true,
   attackBatchEnchantedPlayer: true,
   attackBatchTotalPower: true,

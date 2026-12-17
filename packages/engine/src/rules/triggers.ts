@@ -2000,6 +2000,16 @@ function matches(
       if (trigger.whose === 'enchantedPlayer') {
         return candidate.attachedToPlayer !== undefined && occ.seat === candidate.attachedToPlayer;
       }
+      // CR 503.1a, 603.2b, 108.4 (Stab Wound): "the upkeep of enchanted creature's controller": the turn of the controller, as it is now, of the permanent this one is attached to.
+      if (trigger.whose === 'enchantedController') {
+        const host =
+          candidate.attachedTo === null ? undefined : state.objects[candidate.attachedTo];
+        return (
+          host !== undefined &&
+          host.zone === 'battlefield' &&
+          occ.seat === controllerOf(state, host)
+        );
+      }
       return trigger.whose === 'each' || occ.seat !== candidate.controller;
     case 'drawn':
       if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;

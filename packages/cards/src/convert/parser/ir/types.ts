@@ -2587,6 +2587,8 @@ export interface IrTrigger extends IrNode {
   readonly monarchTurn?: true;
   /** 'endStep' "At the beginning of enchanted opponent's end step" (Tenuous Truce, CR 303.4m, 603.2b): the turn of the player the Aura is attached to; `actor` is `eachPlayer`. */
   readonly enchantedPlayerTurn?: true;
+  /** 'upkeep' and 'endStep' "At the beginning of the upkeep of enchanted creature's controller" (Stab Wound, CR 503.1a, 603.2b): the turn of the controller of the permanent the Aura is attached to; `actor` is `eachPlayer`. */
+  readonly enchantedControllerTurn?: true;
   /** 'combatDamageBatch' and 'tappedForMana' "... while you're the monarch" (issue 81, CR 725.2): the controller was the monarch as the damage was dealt. */
   readonly whileMonarch?: true;
   /** 'discarded': "another card" (D-374), a card other than the one with the ability. */

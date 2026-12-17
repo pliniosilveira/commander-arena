@@ -9784,7 +9784,11 @@ export type Trigger =
        * `enchantedPlayer` (Tenuous Truce, "At the beginning of enchanted opponent's end step", CR 303.4m, 603.2b): the turn of the player the Aura with this ability is attached to;
        * attached to no player, it never triggers. Only in an Aura that enchants a player (`validateCard`). `triggerPlayer` is that player.
        */
-      readonly whose: 'you' | 'each' | 'opponent' | 'monarch' | 'enchantedPlayer';
+      /**
+       * `enchantedController` (Stab Wound, "At the beginning of the upkeep of enchanted creature's controller", CR 503.1a, 603.2b, 303.4, 108.4): the turn of the controller of the permanent the
+       * Aura or Equipment with this ability is attached to, as that permanent is controlled now; attached to nothing, it never triggers. `triggerPlayer` is that player.
+       */
+      readonly whose: 'you' | 'each' | 'opponent' | 'monarch' | 'enchantedPlayer' | 'enchantedController';
       /**
        * "At the beginning of each of your main phases" (CR 505.1, 603.2b; issue 103): it triggers as `alsoStep` begins too, a second step of the same turn.
        * Never the same as `step`.

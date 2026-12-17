@@ -402,6 +402,8 @@ const WHOSE_STEP: Readonly<Record<StepOwner, string>> = {
   opponent: "each opponent's",
   // Tenuous Truce (CR 303.4m): the player the Aura is attached to.
   enchantedPlayer: "enchanted player's",
+  // Stab Wound (CR 503.1a, 303.4): the controller of the permanent the Aura is attached to.
+  enchantedController: "the enchanted permanent's controller's",
 };
 
 /** "At the beginning of combat on your turn", "At the beginning of each opponent's upkeep". */
