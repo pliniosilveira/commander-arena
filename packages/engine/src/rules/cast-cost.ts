@@ -91,7 +91,8 @@ import { matchesFilter, type SelectContext } from './select';
 import { playerSpellDiscount } from './spell-discount';
 import { spellSpendTarget } from './spend-target';
 import { staticConditionHolds } from './static-conditions';
-import { discountReadsTargets, possibleTargets } from './target-discount';
+import { someTargetsPayable } from './target-classes';
+import { castSlots, spellAdjusters } from './target-discount';
 import { hasX, largestPayableX, reduceGeneric, spellXCost, withX, type XCost } from './x-value';
 
 /** How a spell is cast instead of from the hand or the command zone: see `PriorityOption`. */
@@ -269,7 +270,7 @@ function reductionFor(
   castFrom?: CastFrom,
   alternative?: CastAlternative,
   exiledMay?: number,
-  assumed?: ChosenTarget,
+  assumed?: readonly ChosenTarget[],
 ): number {
   let total = 0;
   const base = excluded === undefined ? {} : { excluded };
@@ -289,7 +290,7 @@ function reductionFor(
         source: spell.id,
         ...base,
         ...(optimistic ? { spellTargetsMayHold: true } : {}),
-        ...(assumed === undefined ? {} : { spellTargetAssumed: assumed }),
+        ...(assumed === undefined ? {} : { spellTargetsAssumed: assumed }),
       })
     ) {
       continue;
@@ -328,7 +329,7 @@ function reductionFor(
       ...(castFrom === undefined ? {} : { castFrom }),
       // D-424: "Aura spells you cast that target enchanted creature cost {3} less": before the targets are chosen the most favourable one is assumed.
       ...(optimistic ? { spellTargetsMayHold: true } : {}),
-      ...(assumed === undefined ? {} : { spellTargetAssumed: assumed }),
+      ...(assumed === undefined ? {} : { spellTargetsAssumed: assumed }),
     };
     if (!matchesFilter(state, spell, { ...source.spells, zone: 'stack' }, ctx)) continue;
     total += amountOf(state, source.amount, ctx, []);
@@ -420,10 +421,10 @@ export interface CostRequest {
   /** Whether a reduction that depends on the spell's targets is counted although none is chosen yet (D-207): the check that a spell may be cast at all. */
   readonly optimistic?: boolean;
   /**
-   * The one target a spell with none chosen yet is taken to have, for the reductions that read what it targets (CR 601.2c, 601.2f), or null for none of them: instead of the most
-   * favourable target an `optimistic` request assumes.
+   * The targets a spell with none chosen yet is taken to have, for the discounts and the taxes that read what it targets (CR 601.2c, 601.2f): instead of the most favourable ones an
+   * `optimistic` request assumes.
    */
-  readonly aimedAt?: ChosenTarget | null;
+  readonly aimedAt?: readonly ChosenTarget[];
   /**
    * Mana of any type can be spent to cast the spell (D-351, CR 609.4b): left out, what the spell on the stack says (`StackData.anyManaType`); true for a card that is not
    * on the stack yet (the check that an effect lets it be cast).
@@ -514,7 +515,7 @@ export function canPayRequest(
   const chosen = request.costOption ?? spell.stack?.costOption;
   const face = faceOfSpell(state, spell);
   const options = chosen === undefined ? costOptionsOf(face) : [chosen];
-  const payable = (aimedAt?: ChosenTarget | null): boolean =>
+  const payable = (more: Pick<CostRequest, 'aimedAt' | 'modes' | 'modeSet'> = {}): boolean =>
     options.some((option) =>
       canPaySpellCost(
         state,
@@ -523,28 +524,21 @@ export function canPayRequest(
         spellCost(state, {
           ...request,
           optimistic: true,
-          ...(aimedAt === undefined ? {} : { aimedAt }),
+          ...more,
           ...(option === undefined ? {} : { costOption: option }),
         }),
       ),
     );
   if (!payable()) return false;
-  if ((spell.stack?.chosenTargets.length ?? 0) > 0 || !discountReadsTargets(state, face)) {
-    return true;
-  }
-  // CR 601.2c, 601.2f: a reduction that reads the targets counts only if a legal target gives it ("costs {2} less to cast if it targets a Dinosaur you control" with no Dinosaur there).
-  return (
-    payable(null) ||
-    possibleTargets(
-      state,
-      seat,
-      spell,
-      face,
-      request.alternative,
-      request.kicked,
-      request.excluded,
-    ).some((target) => payable(target))
-  );
+  if ((spell.stack?.chosenTargets.length ?? 0) > 0) return true;
+  // CR 601.2c, 601.2f, 601.2h: when a discount or a tax reads the targets, some legal choice of modes and targets has to leave a cost the player can pay ("costs {2} less to cast if
+  // it targets a Dinosaur you control" with no Dinosaur there gives nothing).
+  const adjusters = spellAdjusters(state, seat, spell, face, request.excluded, request.zone);
+  if (adjusters.length === 0) return true;
+  return castSlots(state, seat, spell, face, request).some(({ modes, slots }) => {
+    const announced = modes === null ? {} : { modes: modes.length, modeSet: modes };
+    return someTargetsPayable(slots, adjusters, (aimedAt) => payable({ aimedAt, ...announced }));
+  });
 }
 
 /** CR 601.2f: the total cost of the spell, from the state as it is now. */
@@ -728,6 +722,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   const taxed = costIncreaseFor(state, spell, {
     ...(request.excluded === undefined ? {} : { excluded: request.excluded }),
     ...{ castFrom: zone },
+    ...(request.aimedAt === undefined ? {} : { spellTargetsAssumed: request.aimedAt }),
   });
   for (let i = 0; i < taxed; i += 1) symbols.push('1');
   // CR 601.2f, 118.8 (Rout): "You may cast this spell as though it had flash if you pay {2} more to cast it": the mana of the spell's own flash permission, an increase of the total cost
@@ -858,7 +853,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   // CR 702.152a, 118.9 ("Blitz—{2}{R}{R}, Discard a card."): the cards of the hand a blitz cost discards are part of the alternative cost.
   if (alternative === 'blitz') discard += alternativeOf(face, 'blitz')?.discard ?? 0;
   // Issue 115 (Morophon, the Boundless; CR 601.2f, 118.7e, 118.7f): the reductions of colored mana only, applied with the generic ones (the order does not matter: they touch different symbols).
-  // D-424: before the targets are chosen the most favourable one is assumed, unless the request names the one to look at.
+  // D-424: before the targets are chosen the most favourable one is assumed, unless the request names those to look at.
   const assumesBestTarget = request.optimistic === true && request.aimedAt === undefined;
   const colorsOff = colorReductionFor(
     state,
@@ -866,7 +861,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
     request.excluded,
     assumesBestTarget,
     request.zone,
-    request.aimedAt ?? undefined,
+    request.aimedAt,
   );
   // CR 702.48a, 702.48c (Offering): the sacrificed permanent's mana cost comes off the total cost, colored mana from colored mana of its type and the rest from generic mana.
   const offered = request.offeringSacrifice ?? spell.stack?.offeringSacrifice;
@@ -895,7 +890,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
                   .length
               : undefined))
         : undefined,
-      request.aimedAt ?? undefined,
+      request.aimedAt,
     ) +
       countersOff +
       // CR 702.180a (Harmonize): the tapped creature's power in generic mana off the total cost.

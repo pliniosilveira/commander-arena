@@ -36,6 +36,7 @@ import type {
   SeatId,
   TargetsDecision,
 } from '@commander-arena/engine';
+import { affordableAnswer } from './affordable-targets';
 import { findObject, isCreature } from './casual-view';
 import { creatureValue } from './evaluate';
 import { type CardTraits, traitsOf } from './heuristic-card-traits';
@@ -142,7 +143,9 @@ function aimRemoval(view: GameView, d: TargetsDecision, w: AgentWeights): Action
   const source = findObject(view, d.source);
   if (source === undefined) return null;
   const pick = chooseRemovalTargets(view, source, d.specs, w);
-  return pick === null ? null : { kind: 'chooseTargets', targets: pick.targets };
+  return pick === null
+    ? null
+    : affordableAnswer(d, { kind: 'chooseTargets', targets: pick.targets });
 }
 
 /** The casting rule of the other seats in the ranking's play-outs (see the module comment). */

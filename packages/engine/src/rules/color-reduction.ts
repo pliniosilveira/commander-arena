@@ -24,7 +24,7 @@ export function colorReductionFor(
   excluded: ObjectId | undefined,
   optimistic: boolean,
   castFrom: CastFrom | undefined,
-  assumed?: ChosenTarget,
+  assumed?: readonly ChosenTarget[],
 ): Color[] {
   const colors: Color[] = [];
   for (const source of costReductionSources(state)) {
@@ -36,7 +36,7 @@ export function colorReductionFor(
       ...(excluded === undefined ? {} : { excluded }),
       ...(castFrom === undefined ? {} : { castFrom }),
       ...(optimistic ? { spellTargetsMayHold: true } : {}),
-      ...(assumed === undefined ? {} : { spellTargetAssumed: assumed }),
+      ...(assumed === undefined ? {} : { spellTargetsAssumed: assumed }),
     };
     if (!matchesFilter(state, spell, { ...source.spells, zone: 'stack' }, ctx)) continue;
     colors.push(...source.colors);

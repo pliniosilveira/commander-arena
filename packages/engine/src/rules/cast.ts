@@ -89,6 +89,7 @@ import {
   alternativeOfStack,
   type CastAlternative,
   type CastFrom,
+  type CostRequest,
   canPayRequest,
   canPaySpellCost,
   castAs,
@@ -202,7 +203,8 @@ import {
   targetAnswerError,
   targetChoiceSpecs,
 } from './target-choice';
-import { payableSpellTargets } from './target-payable';
+import { costReadsTargets, payableXs } from './target-discount';
+import { affordableChoices } from './target-payable';
 import { collectTriggers } from './triggers';
 import { abilityXCost, hasX, largestPayableX, xSymbolCount } from './x-value';
 import { moveObject } from './zones';
@@ -649,7 +651,7 @@ function withEntwinedSet(
 /**
  * CR 702.120a (D-145), 700.2h (D-433): with an escalate cost, or modes that have a cost of their own, a set of modes is legal only if the caster could pay the total with them (one
  * additional cost for each mode beyond the first); costs are read from the state before the cast began, as the kicker's are. Spells
- * without escalate keep every set.
+ * with none of these keep every set, unless what they target changes their cost.
  */
 function affordableModeSets(
   state: GameState,
@@ -659,14 +661,20 @@ function affordableModeSets(
   const before = casting.snapshot;
   const face = faceOf(before, getObject(state, casting.object));
   // CR 700.2h (D-433): the costs of the modes are additional costs too, so a set whose modes cost more than the caster has is not offered.
-  if (escalateCostOf(face) === null && entwineCostOf(face) === null && !hasModeCosts(face)) {
-    return sets;
-  }
   const spell = castAs(
     getObject(before, casting.from),
     casting.seat,
     getObject(state, casting.object).face,
   );
+  // CR 601.2f, 601.2h: nor is one whose targets do not give the discount the caster needs, or that has only targets taxed beyond what they can pay.
+  if (
+    escalateCostOf(face) === null &&
+    entwineCostOf(face) === null &&
+    !hasModeCosts(face) &&
+    !costReadsTargets(before, casting.seat, spell, face)
+  ) {
+    return sets;
+  }
   return sets.filter((set) =>
     canPayRequest(before, casting.seat, spell, {
       seat: casting.seat,
@@ -1339,24 +1347,36 @@ function toX(state: GameState, events: GameEvent[]): Result {
     controller: casting.seat,
     source: casting.object,
   });
+  const specs = targetSpecsOf(state, spell);
+  const request: CostRequest = {
+    seat: casting.seat,
+    spell,
+    zone: casting.fromZone as CastFrom,
+    alternative,
+    kicked: stack.kicked,
+    ...(stack.kicks === undefined ? {} : { kicks: stack.kicks }),
+    ...(stack.kickers === undefined ? {} : { kickers: stack.kickers }),
+    ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
+    ...(stack.squads === undefined ? {} : { squads: stack.squads }),
+  };
+  // CR 601.2f: "X target creatures" with a discount or a tax by the target: each X is looked at with the targets it can have.
+  const readsTargets = costReadsTargets(state, casting.seat, spell, faceOf(state, spell));
+  const xs = payableXs(
+    state,
+    specs,
+    { controller: casting.seat, source: casting.object },
+    readsTargets,
+    0,
+    (x) => canPayRequest(state, casting.seat, spell, { ...request, x }),
+  );
+  const paidX = xs === null ? undefined : [...xs];
   const max = Math.min(
     targetCap,
     // CR 107.3a, 601.2b: "X can't be greater than the number of players in the game."
     xLimitOf(state, spell, casting.seat, casting.object),
-    largestSpellX(state, {
-      seat: casting.seat,
-      spell,
-      zone: casting.fromZone as CastFrom,
-      alternative,
-      kicked: stack.kicked,
-      ...(stack.kicks === undefined ? {} : { kicks: stack.kicks }),
-      ...(stack.kickers === undefined ? {} : { kickers: stack.kickers }),
-      ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
-      ...(stack.squads === undefined ? {} : { squads: stack.squads }),
-    }),
+    paidX === undefined ? largestSpellX(state, request) : Math.max(0, ...paidX),
   );
   // CR 601.2b, 601.2c: "target creature with mana value X": X is announced first, and the spell needs a legal target for it, so only those values are offered.
-  const specs = targetSpecsOf(state, spell);
   const readsX = specs.some(
     (spec) =>
       spec.what.kind === 'object' &&
@@ -1377,9 +1397,12 @@ function toX(state: GameState, events: GameEvent[]): Result {
     );
   };
   const values: number[] = [];
-  if (readsX) {
-    for (let x = least; x <= max; x += 1) if (targetable(x)) values.push(x);
-    if (values.length === 0) return fail('No creature has a mana value that X could be');
+  const listed = readsX || paidX !== undefined;
+  if (listed) {
+    for (let x = least; x <= max; x += 1) {
+      if (targetable(x) && paidX?.includes(x) !== false) values.push(x);
+    }
+    if (values.length === 0) return fail('No X leaves legal targets and a cost that can be paid');
   }
   if (max === 0) {
     const zero = patchObject(state, casting.object, { stack: { ...stack, x: 0 } });
@@ -1399,7 +1422,7 @@ function toX(state: GameState, events: GameEvent[]): Result {
         // D-282 (CR 202.3e): "Your opponents can't cast spells with mana value 3 or less" takes the X that leaves the spell inside it out of the offer.
         min: least,
         max,
-        ...(readsX ? { values } : {}),
+        ...(listed ? { values } : {}),
         perX,
       },
     ),
@@ -1441,18 +1464,22 @@ function toTargets(state: GameState, events: GameEvent[]): Result {
         kind: 'targets',
         seat,
         source: casting.object,
-        specs: targetChoiceSpecs(
+        // D-424, D-149: a cost that depends on the targets: only the targets, and the choices of them, that can be paid for.
+        ...affordableChoices(
           state,
-          specs,
-          ctx,
-          modal === null ? undefined : specModes(modal, object.stack?.chosenModes ?? []),
-          x,
-          // D-408: cast only by its own conditional flash ("if it targets a commander"): the targets are chosen from what meets it.
-          casting.flashTargets ?? null,
-          // D-424: a cost that is cheaper for some targets is payable only with them: only those are offered.
-          payableSpellTargets(state, casting, specs, ctx),
-          // D-641: "costs {2}{R} more to cast for each target beyond the first": no more targets than the cost can be paid for.
-          striveTargetCap(state, casting, specs, ctx),
+          casting,
+          targetChoiceSpecs(
+            state,
+            specs,
+            ctx,
+            modal === null ? undefined : specModes(modal, object.stack?.chosenModes ?? []),
+            x,
+            // D-408: cast only by its own conditional flash ("if it targets a commander"): the targets are chosen from what meets it.
+            casting.flashTargets ?? null,
+            null,
+            // D-641: "costs {2}{R} more to cast for each target beyond the first": no more targets than the cost can be paid for.
+            striveTargetCap(state, casting, specs, ctx),
+          ),
         ),
       },
     ),

@@ -133,8 +133,8 @@ export interface ConditionContext {
    * target is chosen, so a reduction that depends on the target is counted; the cost as it is paid is determined after the targets, without this.
    */
   readonly spellTargetsMayHold?: boolean;
-  /** The target `spellTargets` takes a spell with none chosen yet to have (`SelectContext.spellTargetAssumed`). */
-  readonly spellTargetAssumed?: ChosenTarget;
+  /** The targets `spellTargets` takes a spell with none chosen yet to have (`SelectContext.spellTargetsAssumed`). */
+  readonly spellTargetsAssumed?: readonly ChosenTarget[];
 }
 
 /**
@@ -826,7 +826,7 @@ export function evaluateCondition(
       if (ctx.spellTargetsMayHold === true) return true;
       // CR 601.2c, 601.2f (D-207): a target the source spell chose that the filter matches.
       const spell = ctx.source === null ? null : objectOrLki(state, ctx.source);
-      return targetsRead(spell?.stack?.chosenTargets, ctx.spellTargetAssumed).some((t) => {
+      return targetsRead(spell?.stack?.chosenTargets, ctx.spellTargetsAssumed).some((t) => {
         if (t.kind !== 'object') return false;
         const target = objectOrLki(state, t.id);
         return (

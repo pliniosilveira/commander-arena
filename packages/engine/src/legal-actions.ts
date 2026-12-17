@@ -301,7 +301,9 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
           acc = acc.slice(0, MAX_LISTED_CHOICES);
       }
       // CR 115.3 (D-151): "other targets": a slot that must differ from an earlier one lists only the answers that do.
+      // CR 601.2h: nor are targets listed that make the spell cost more than its caster can pay.
       if (
+        d.affordable !== undefined ||
         d.specs.some(
           (spec) =>
             spec.differentFrom !== undefined ||
