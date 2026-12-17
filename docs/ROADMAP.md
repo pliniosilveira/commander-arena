@@ -395,7 +395,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Piles: with fewer than two cards revealed the separator is not asked; the chooser still is.
 - Morph: a non-mana morph cost and a manifested card turned up for its morph cost (CR 701.40c) are not built.
 - "Manifest the top card of target opponent's library" runs in the engine but the parser does not read it, nor "manifest the top two cards".
-- Ghastly Conscription's shuffled face-down pile: the event stream's object ids still link each exiled card to the permanent it became; the board and the game log hide it.
+- Ghastly Conscription's shuffled face-down pile: the event stream's object ids link each exiled card to the permanent it became; the board and log hide it.
 - "Choose new targets" (Boltbender) and mana that stays through phases (Branch of Vitu-Ghazi) are not built; "turned face up" with an X-counter token (Printlifter Ooze) is not read.
 - Turning a manifested card face up: the cost is revealed when the card is turned up, not when the player starts the action (CR 701.40b); a cancelled payment shows nobody anything.
 - A manifested commander is hidden as a face-down creature, but the public commander damage table is keyed by the card and would name it once it deals combat damage.
