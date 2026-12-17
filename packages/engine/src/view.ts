@@ -639,6 +639,8 @@ export interface GameView {
   readonly extraTurn?: true;
   /** The extra turns that will be taken after this turn (CR 500.7), the next one first: the seat of each. Absent when there are none. */
   readonly extraTurns?: readonly SeatId[];
+  /** Present, and `true`, while the turn order is reversed (Aeon Engine, CR 103.1 gives the default): it goes to the previous seat instead of the next one. */
+  readonly turnOrderReversed?: true;
   /** How many extra turns have begun in the game (CR 500.7); absent while it is 0. `turn` counts them, the rounds of the turn order do not. */
   readonly extraTurnsTaken?: number;
   /** The pending decision, only when it is the viewer's. */
@@ -1271,6 +1273,7 @@ export function getView(state: GameState, viewer: SeatId): GameView {
     stack: state.stack.map((id) => objectView(state, id, viewer)),
     combat: combatView(state),
     ...(state.turn.extra === true ? { extraTurn: true as const } : {}),
+    ...(state.turnOrderReversed === true ? { turnOrderReversed: true as const } : {}),
     ...(state.extraTurnsTaken === undefined ? {} : { extraTurnsTaken: state.extraTurnsTaken }),
     ...((state.extraTurns ?? []).length === 0
       ? {}

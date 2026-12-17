@@ -26,6 +26,8 @@ export type GameEvent =
     }
   /** An effect gave `seat` an extra turn after the current one (CR 500.7). */
   | { readonly kind: 'extraTurnAdded'; readonly seat: SeatId }
+  /** An effect reversed the game's turn order (Aeon Engine); `reversed` is whether it is the reverse of the default order afterwards (a second reversal gives the default back). */
+  | { readonly kind: 'turnOrderReversed'; readonly reversed: boolean }
   /** An extra turn of `seat` that would have begun was skipped instead (CR 614.10, 500.7). */
   | { readonly kind: 'turnSkipped'; readonly seat: SeatId }
   | { readonly kind: 'stepBegan'; readonly step: StepId; readonly seat: SeatId }

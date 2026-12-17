@@ -6514,6 +6514,11 @@ export type Effect =
       readonly count?: Amount;
     }
   /**
+   * "Reverse the game's turn order" (Aeon Engine, CR 103.1 gives the default order): from now on the turn order goes the other way, and reversing it again gives the default
+   * back. The current turn goes on; who gets priority, the order of simultaneous choices (CR 101.4), who the monarch passes to and the next normal turn follow the new order.
+   */
+  | { readonly kind: 'reverseTurnOrder' }
+  /**
    * "You skip your next two turns", "target player skips their next turn" (CR 614.10, 500.7): each player the selector names will skip that many of the turns they would
    * next begin (one when `count` is absent); the turns are counted off as the turn order reaches them, an extra turn included, and the other players' turns go on. See `rules/skip-turns.ts`.
    */
