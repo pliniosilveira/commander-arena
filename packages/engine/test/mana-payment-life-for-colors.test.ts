@@ -60,7 +60,8 @@ describe('life for {B}', () => {
 
   test('without the permission the same cost cannot be paid', () => {
     expect(planPayment(request(['B'], { lifeForColors: [] }))).toBeNull();
-    expect(planPayment(request(['B'], { lifeForColors: undefined }))).toBeNull();
+    const { lifeForColors: _none, ...without } = request(['B']);
+    expect(planPayment(without)).toBeNull();
   });
 
   test('the life budget limits it: 2 life pays one {B}, 3 life pays one, 4 pays two', () => {
