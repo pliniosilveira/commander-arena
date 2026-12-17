@@ -1,17 +1,8 @@
 {
   "name": "Aeon Engine",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "{T}, Exile ~: Reverse the game's turn order.",
-      "reason": "unrecognised",
-      "slot": "effect",
-      "closestRule": "ability.activated"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "bd780ac4"
+  "ast": "f0c814ac"
 }
