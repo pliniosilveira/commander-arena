@@ -730,6 +730,30 @@ export const KEYWORD_OR_LANDWALK_SUFFIX: Parser<KeywordSuffix> = (ctx, pos) => {
   return fail(ctx, pos);
 };
 
+/**
+ * "Klingons and/or Warriors you control" (issue 77, K't'inga-Class Battle Cruiser, CR 205.3m, 115.1): subtypes said in the plural, joined by "and/or", none a basic land type; each
+ * object has at least one of them. Only the target phrase "one or two target ..." reads it, as the rules that read "and/or" lists in other places have their own wording.
+ */
+export const PLURAL_SUBTYPES_AND_OR: Parser<IrFilter> = (ctx, pos) => {
+  const r = sequence(typeChoice(SUBTYPE_WORD, true, 'and/or'), optional(CONTROL_SUFFIX, undefined))(
+    ctx,
+    pos,
+  );
+  if (!r.ok) return r;
+  const [words, controller] = r.value;
+  const named: string[] = [];
+  for (const word of words) {
+    const found = subtypeOf(word);
+    if (found === undefined || found.plural === false || isBasicLandType(found.subtype)) {
+      return fail(ctx, pos);
+    }
+    named.push(found.subtype);
+  }
+  const base = toFilter('battlefield', { ...NO_PARTS, controller }, ctx.text.slice(pos, r.pos));
+  const anyOf = named.map((t): IrFilter => ({ subtypes: [t], raw: t }));
+  return { ok: true, value: { ...base, anyOf }, pos: r.pos };
+};
+
 /** "nonland permanent you control": the filter of a phrase about permanents (CR 110.1). */
 export function permanentPhrase(
   plural: boolean,

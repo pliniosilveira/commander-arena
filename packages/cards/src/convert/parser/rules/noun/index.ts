@@ -98,6 +98,7 @@ import { PERMANENT_SPELLS_NOUN_RULES } from './permanent-spells';
 import {
   BOUNDARY,
   graveyardPhrase,
+  PLURAL_SUBTYPES_AND_OR,
   PLURAL_TYPE_UNION,
   permanentPhrase,
   spellPhrase,
@@ -202,7 +203,14 @@ function targetOf(
   );
   // "one or two target creatures" (D-295, CR 115.1, 601.2c): at least one target and at most two. No other pair of numbers is a phrase of the text.
   const oneOrTwo: Parser<Bare> = map(
-    sequence(spanned(literal('one or two')), literal(' target '), targetPhrase(true)),
+    sequence(
+      spanned(literal('one or two')),
+      literal(' target '),
+      // Issue 77 (K't'inga-Class Battle Cruiser): "one or two target Klingons and/or Warriors you control".
+      id === ID.targetGraveyard
+        ? targetPhrase(true)
+        : choice(PLURAL_SUBTYPES_AND_OR, targetPhrase(true)),
+    ),
     ([count, , filter]) =>
       bare('target', filter, {
         count: { kind: 'number', value: 2, span: count.span },

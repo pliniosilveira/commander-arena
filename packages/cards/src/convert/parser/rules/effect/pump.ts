@@ -246,8 +246,11 @@ export const EFFECT_PUMP_ALL = defineRule<Clauses>({
     'creatures attacking your opponents and/or planeswalkers they control get +2/+0 until end of turn',
     // Issue 160 (D-627, CR 115.1, 611.2c): the creatures of a player the text targets.
     'creatures target player controls get +2/+2 until end of turn',
+    // Issue 77 (Kor, Cause of Vengeance, CR 205.3m): two creature types said in the plural.
+    'Klingons and Warriors you control get +2/+2 until end of turn',
   ],
   rejects: [
+    'Klingons and Warriors you control get +2/+2',
     'creatures you control gets +1/+1 until end of turn',
     'creatures you control get +1/+1',
     'other creatures you control get +1/+1 until end of turn',
@@ -265,6 +268,8 @@ export const EFFECT_PUMP_ALL = defineRule<Clauses>({
           'noun.group-of-target-player',
           // Issue 128 (Alandra, Sky Dreamer): "~ and Drakes you control each get +X/+X until end of turn".
           'noun.self-and-group',
+          // Issue 77 (Kor, Cause of Vengeance, CR 205.3m): "Klingons and Warriors you control get +2/+2 until end of turn".
+          'noun.subtype-pair',
           // Namor: "other creatures you control attacking that player get +2/+0 until end of turn".
           'noun.other-creatures-you-control-attacking-that-player',
         ],
