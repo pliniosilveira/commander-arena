@@ -3548,6 +3548,8 @@ export interface ThisWayCounts {
   readonly landCardsToGraveyard?: number;
   /** The creatures that `exile` effects exiled from the battlefield, tokens included (Mass Polymorph: "that many creature cards", CR 608.2c). */
   readonly exiledCreatures?: number;
+  /** The creatures `exile` effects moved off the battlefield, wherever they went (Settle the Wreckage: a commander put into the command zone instead counts, CR 608.2c); left out until there is one. */
+  readonly exiledCreaturesLeft?: number;
   /** The objects `moveToZone` effects put into a hand, tokens included (The Eagles Are Coming!: "for each creature returned to your hand this way", CR 608.2c, 111.7); left out until there is one. */
   readonly returnedToHand?: number;
   /** The nontoken permanents the controller of the effect controlled as `moveToZone` effects put them into a hand (Flood of Tears: "four or more nontoken permanents you control" returned this way, CR 608.2c, 110.5); left out until there is one. */

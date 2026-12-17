@@ -913,6 +913,9 @@ export type ThisWayKind =
   | 'exiledNonland'
   // Mass Polymorph (CR 608.2c): "that many creature cards", the creatures an earlier `exile` effect of this resolution exiled from the battlefield, tokens included.
   | 'exiledCreatures'
+  // Settle the Wreckage (CR 608.2c; the 2017-09-29 ruling): "that many" after an `exile` of creatures: the creatures it moved off the battlefield, tokens included, wherever they went (a commander
+  // its owner put into the command zone instead is counted too).
+  | 'exiledCreaturesLeft'
   // The Eagles Are Coming! (CR 608.2c, 400.7, 111.7): "for each creature returned to your hand this way": the objects the `moveToZone` effects of this resolution put into a hand, tokens included
   // (a token is put into the hand, then ceases to exist, so it is counted).
   | 'returnedToHand'

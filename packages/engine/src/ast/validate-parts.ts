@@ -3374,6 +3374,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   exiledPowerOwn: 'an exile effect',
   destroyedCreaturesOfAffected: 'a destroy effect',
   exiledCreatures: 'an exile effect',
+  exiledCreaturesLeft: 'an exile effect',
   returnedToHand: 'a moveToZone effect to a hand',
   returnedToHandOwnNontoken: 'a moveToZone effect to a hand',
   exiledCreatureCards: 'an exile effect',
@@ -3463,6 +3464,7 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
     return [
       'exiledPowerOwn',
       'exiledCreatures',
+      'exiledCreaturesLeft',
       'exiledCreatureCards',
       'exiledArtifactOrLandCards',
     ];

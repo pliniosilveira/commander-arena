@@ -1170,6 +1170,8 @@ export function runInstruction(
       instruction.to === 'hand' &&
       result.newObject !== null &&
       hidden.objects[result.newObject]?.zone === 'hand';
+    // CR 608.2c (Settle the Wreckage, the 2017-09-29 ruling): a creature the `exile` moved off the battlefield counts wherever it went, a commander put into the command zone included.
+    const exiledCreatureLeft = instruction.exiledPower !== undefined && movedObjects.length > 0;
     // CR 608.2c, 110.5 (Flood of Tears): of those, the nontoken permanents the controller of the effect controlled as they left the battlefield.
     const countedOwnNontokenToHand =
       countedToHand &&
@@ -1188,7 +1190,8 @@ export function runInstruction(
       countedArtifactOrLand ||
       countedToHand ||
       exiledPower !== undefined ||
-      exiledCreature
+      exiledCreature ||
+      exiledCreatureLeft
         ? {
             thisWay: {
               ...(countedToHand ? { returnedToHand: 1 } : {}),
@@ -1196,6 +1199,7 @@ export function runInstruction(
               ...(countedNonland ? { exiledNonland: 1 } : {}),
               ...(countedReturned ? { returned: 1 } : {}),
               ...(exiledCreature ? { exiledCreatures: 1 } : {}),
+              ...(exiledCreatureLeft ? { exiledCreaturesLeft: 1 } : {}),
               ...(countedCreatureCard ? { exiledCreatureCards: 1 } : {}),
               ...(countedArtifactOrLand ? { exiledArtifactOrLandCards: 1 } : {}),
               ...(exiledPower === undefined
