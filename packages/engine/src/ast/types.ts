@@ -1500,7 +1500,8 @@ export interface ObjectFilter {
   /**
    * "The first artifact spell you cast each turn" (Artifact Class, CR 601.2f, 601.2i, 604.2): the spell is the first spell of a type in `types` its caster casts this turn, that is, none
    * of the other spells that caster cast before it (`TurnLog.castSpells`, with the card types each had as it was cast; a copy is not cast, CR 707.10, and the spell itself is left out
-   * of the count whether or not it is logged yet) has one of those types (the `types` of the members of `anyOf` too: "the first instant or sorcery spell you cast each turn", Anhelo, the Painter). Needs `types` or members of `anyOf` that have them. Read from the turn log, so it is read as the cost is determined (a cost reduction, where the
+   * of the count whether or not it is logged yet) has one of those types (the `types` of the members of `anyOf` too: "the first instant or sorcery spell you cast each turn", Anhelo, the Painter). With `facing: 'down'`
+   * ("the first face-down creature spell you cast each turn", Kadena, Slinking Sorcerer, CR 708.4) only an earlier spell cast face down counts (`TurnLog.castSpells`' `faceDown`). Needs `types` or members of `anyOf` that have them. Read from the turn log, so it is read as the cost is determined (a cost reduction, where the
    * spell is not yet logged); refused in a static ability that nothing refreshes (a layer effect).
    */
   readonly firstOfTypeThisTurn?: true;
@@ -2231,7 +2232,8 @@ export type ObjectRef =
   | { readonly kind: 'triggerCard'; readonly zones?: readonly ('graveyard' | 'exile')[] }
   /**
    * "Those creatures" in the body of a `combatDamageBatch` trigger (Tamiyo, Upriser Crowned; CR 603.2c, 510.2, 400.7): the permanents `what` names that dealt the combat damage that
-   * triggered the ability, as long as each is still the same permanent on the battlefield (one that left is a new object, or none, and is skipped).
+   * triggered the ability, as long as each is still the same permanent on the battlefield (one that left is a new object, or none, and is skipped). In the body of a `dealtDamage` trigger
+   * with `by` (Vraska the Unseen: "destroy that creature"): the one source of the damage that matched the filter.
    */
   | { readonly kind: 'triggerSources' }
   /**
@@ -9941,6 +9943,12 @@ export type Trigger =
        * source, triggers nothing. Damage that is entirely prevented was never dealt, so it is not "the first time" either.
        */
       readonly firstTimeEachTurn?: true;
+      /**
+       * "Whenever a creature deals combat damage to ~" (Vraska the Unseen, CR 120.3, 603.2, 113.7a): only damage from a source that matches this filter, read as the source is or as it last
+       * was (a source that left the battlefield is read from last-known information). The ability reads that source as `triggerSources` ("that creature"), if it is still on the
+       * battlefield. No zone, owner, stack kind or combat in it: the source is a permanent.
+       */
+      readonly by?: ObjectFilter;
     }
   /**
    * "Whenever [this | a permanent] leaves the battlefield" (CR 603.6c, 603.10a, D-111): looks back in time,

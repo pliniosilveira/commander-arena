@@ -2010,6 +2010,26 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       if (t.firstTimeEachTurn !== undefined && t.firstTimeEachTurn !== true) {
         issue(out, `${path}.firstTimeEachTurn`, 'firstTimeEachTurn must be true when present');
       }
+      // CR 113.7a (Vraska the Unseen): the filter the source of the damage must match: a permanent on the battlefield, no zone, owner, stackKind or combat.
+      if (t.by !== undefined) {
+        checkFilter(t.by, `${path}.by`, out);
+        if (
+          filterSome(
+            t.by,
+            (f) =>
+              f.zone !== undefined ||
+              f.owner !== undefined ||
+              f.stackKind !== undefined ||
+              readsCombatOrSource(f),
+          )
+        ) {
+          issue(
+            out,
+            `${path}.by`,
+            'the source of the damage is a permanent: no zone, owner, stackKind or combat',
+          );
+        }
+      }
       break;
     case 'castSpell':
       checkFilter(t.filter, `${path}.filter`, out);
@@ -3667,6 +3687,7 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
         // CR 509.3d (Flanking): "the blocking creature" is the creature that blocked, `triggerSources`.
         ...(a.trigger.kind === 'combatDamageBatch' ||
         a.trigger.kind === 'becomesBlockedBy' ||
+        (a.trigger.kind === 'dealtDamage' && a.trigger.by !== undefined) ||
         (a.trigger.kind === 'blocks' && a.trigger.blocksCreature === true)
           ? { triggerSources: true }
           : {}),

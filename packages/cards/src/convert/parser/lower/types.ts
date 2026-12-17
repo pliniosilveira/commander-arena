@@ -383,8 +383,9 @@ export interface LowerContext {
    */
   opponentCreaturesDamagedYou: boolean;
   /**
-   * True in the body of "Whenever a creature blocks ~" (Extraction Integrant, CR 509.3d): the trigger's subject is the blocker, which the engine names `triggerSources` (its own
-   * `triggerSubject` is the permanent blocked), so "that creature" is read as `triggerSources` and nothing else may name the subject.
+   * True in the body of "Whenever a creature blocks ~" (Extraction Integrant, CR 509.3d) and of "Whenever a creature deals combat damage to ~" (Vraska the Unseen, CR 120.3): the
+   * trigger's subject is the blocker or the creature that dealt the damage, which the engine names `triggerSources` (its own `triggerSubject` is the permanent blocked or damaged),
+   * so "that creature" is read as `triggerSources` and nothing else may name the subject.
    */
   blockerTrigger: boolean;
   /** True in the body of a trigger whose every event is a permanent entering (Tiller Engine, CR 603.6a): "that land" is the permanent that entered, which is still on the battlefield. */

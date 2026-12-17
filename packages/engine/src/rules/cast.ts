@@ -118,7 +118,12 @@ import { derive } from './derive';
 import { emergeCandidates, emergeOf } from './emerge';
 import { loseEnergy } from './energy';
 import { escapeGrantData } from './escape-grant';
-import { faceDownByAlternative, faceDownSpellFields, nextFaceDownNumber } from './face-down';
+import {
+  faceDownByAlternative,
+  faceDownSpellFields,
+  isFaceDown,
+  nextFaceDownNumber,
+} from './face-down';
 import { freeCastSlotToUse } from './free-cast';
 import { graveyardPlayPermission, markGraveyardPlay, riderOf, slotOf } from './graveyard-play';
 import { graveyardPermissionAnyColor, graveyardSpellPermissionUse } from './graveyard-spell-grants';
@@ -2682,6 +2687,8 @@ function finishCast(state: GameState, events: GameEvent[]): Result {
             ...(derive(next, getObject(next, casting.object)).subtypes.length > 0
               ? { subtypes: [...derive(next, getObject(next, casting.object)).subtypes] }
               : {}),
+            // CR 708.4, 601.2i (Kadena, Slinking Sorcerer): "the first face-down creature spell you cast each turn".
+            ...(isFaceDown(getObject(next, casting.object)) ? { faceDown: true as const } : {}),
             // CR 700.12 (Discreet Retreat): "your first outlaw spell each turn".
             ...(isOutlaw(derive(next, getObject(next, casting.object)).subtypes)
               ? { outlaw: true as const }

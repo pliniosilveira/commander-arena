@@ -537,6 +537,20 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         ...(t.by === 'you' ? { by: 'you' as const } : {}),
       });
     }
+    case 'dealtDamageBy': {
+      // CR 120.3, 113.7a (Vraska the Unseen): "Whenever a creature deals combat damage to ~": once for each creature that damages the permanent itself, the engine's `dealtDamage`
+      // of `this` with the creature's filter in `by`; the creature is the subject of the IR, which the body reads as `triggerSources`.
+      const blocked = missingFeatures(['trigger:dealtDamageBySource', 'selector:triggerSources']);
+      if (blocked.length > 0) return failure(t, blocked);
+      const by = t.subject?.det === 'a' && !t.subject.other ? lowerFilter(t.subject) : null;
+      if (by === null || !by.ok) return by ?? failure(t);
+      return ok({
+        kind: 'dealtDamage',
+        what: { kind: 'this' },
+        ...(t.combat === true ? { combat: true as const } : {}),
+        by: by.value,
+      });
+    }
     case 'blockedBy': {
       // CR 509.3d (Extraction Integrant): "Whenever a creature blocks ~": once for each creature declared as a blocker of the permanent itself, the engine's `becomesBlockedBy`
       // of `this`; the blocker is the subject of the IR, which the body reads as `triggerSources`.
@@ -2714,8 +2728,10 @@ function lowerTriggeredAbility(
     );
   ctx.blockerTrigger =
     events.length === 1 &&
-    events[0]?.event === 'blockedBy' &&
-    triggers[0]?.kind === 'becomesBlockedBy';
+    ((events[0]?.event === 'blockedBy' && triggers[0]?.kind === 'becomesBlockedBy') ||
+      (events[0]?.event === 'dealtDamageBy' &&
+        triggers[0]?.kind === 'dealtDamage' &&
+        triggers[0].by !== undefined));
   ctx.attackedPlayersTrigger =
     triggers.length === 1 &&
     triggers[0]?.kind === 'attackBatch' &&
@@ -3406,6 +3422,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:dealtDamageNoncombat',
   'trigger:dealtDamageExcess',
   'trigger:dealtDamageFirstTime',
+  'trigger:dealtDamageBySource',
   'trigger:discardedFirstTime',
   'trigger:becomesTapped',
   'trigger:becomesUntapped',

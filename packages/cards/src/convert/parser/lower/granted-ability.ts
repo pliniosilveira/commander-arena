@@ -177,6 +177,42 @@ export const GRANT_MANA_ABILITY: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Until your next turn, whenever a creature deals combat damage to ~, destroy that creature." (Vraska the Unseen; CR 613.1f, 611.2a, 603.2, 500.1): the engine's `grantAbility` of a
+ * triggered ability to the permanent with the ability (`~`, a permanent of the face's types), until the next turn of the controller begins.
+ */
+export const GRANT_TRIGGERED_UNTIL_NEXT_TURN: Lowering<IrClause, Effects> = {
+  head: 'grantTriggeredUntilNextTurn',
+  id: 'lower.grant-triggered-until-next-turn',
+  needs: ['effect:grantAbility', 'duration:untilYourNextTurn'],
+  takesDuration: true,
+  lower(clause, ctx) {
+    if (clause.duration?.scope !== 'untilYourNextTurn') return failure(clause);
+    const quoted = arg(clause, 'ability');
+    if (quoted?.kind !== 'quoted') return failure(clause);
+    const ability = lowerQuotedGrantedAbility(
+      quoted as IrQuotedAbility,
+      clause,
+      ctx,
+      ctx.faceTypes,
+    );
+    if (!ability.ok) return ability;
+    if (ability.value.kind !== 'triggered') return failure(clause);
+    const made = eachObject(
+      clause,
+      ctx,
+      (objects) => ({
+        kind: 'grantAbility',
+        objects,
+        abilities: [ability.value],
+        duration: 'untilYourNextTurn',
+      }),
+      'objects',
+    );
+    return made.ok && made.value.length === 1 ? made : failure(clause);
+  },
+};
+
+/**
  * "Each Horror you control gains all activated abilities of target artifact an opponent controls until end of turn. You may spend blue mana as though it were mana of any color to
  * activate those abilities." (Grell Philosopher, CR 611.2c, 613.1f, 609.4b): the engine's `gainActivatedAbilitiesOf` of the group the noun names, with the abilities of the target.
  */

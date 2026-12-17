@@ -440,7 +440,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - The casual agent's `worthCasting` of a recursion spell with one "target creature card from your graveyard" ("Raise Dead") still asks for an opposing creature.
 - The Phyrexian symbol is read only as `{B/P}` in an ordinary activated ability's cost: `{W/U/P}`, a Phyrexian symbol beside a hybrid, X or snow symbol, `{P}`, and a mana ability's, keyword's or additional cost stay unread.
 - Automatic payment keeps 1 life, so a player at 2 life is not offered a cost paid with 2 life (CR 119.4 allows it).
-- The trigger "a source deals damage to ~" reads no filter on the source ("a creature deals damage to ~", "a source you control deals damage to ~").
+- The trigger "a source deals damage to ~" reads no filter on the source ("a source you control deals damage to ~"); only "a creature deals damage to ~" is read.
 - `exileRandomFromHand` names one player; "each opponent exiles a card from their hand at random" is not built, and the grammar reads only the subjects "that source's controller" and "that player".
 - "Put it onto the battlefield" and "cast it without paying its mana cost" are read only for the card `exile-random-from-hand` exiled; tapped, attacking, with counters, "under its owner's control" and another card are not read.
 - `effect.reveal-take` reads the take into the hand with the rest into the graveyard only: not "Put the rest on the bottom of your library in a random order" after "Reveal the top N cards ... you may put".
