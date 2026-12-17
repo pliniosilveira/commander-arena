@@ -3,7 +3,7 @@
  * the mana value of the card the cost of the activated ability discarded, read as it resolves (the engine's `manaValueOf` of `discardedCost`; `validateCard` refuses it where the cost
  * discards nothing). The neighbour of `effect.damage-count`, which reads counts of objects. Not read: another amount ("equal to its power"), the sacrificed permanent's value.
  */
-import { literal, satisfy, sequence } from '../../combinators';
+import { literal, pattern, satisfy, sequence } from '../../combinators';
 import type { IrArg } from '../../ir/types';
 import { defineRule, family } from '../registry';
 import { type Clauses, DAMAGE_RECIPIENTS, operands, single } from './operands';
@@ -33,7 +33,8 @@ export const EFFECT_DAMAGE_DISCARDED_VALUE = defineRule<Clauses>({
       sequence(
         literal('~ deals damage to '),
         operands(DAMAGE_RECIPIENTS, 'effect.damage-discarded-value'),
-        literal(' '),
+        // Only the discarded card's value is read here: refusing every other amount before it is parsed keeps the closest-rule report of the other damage texts where it was.
+        pattern(/ (?=equal to the discarded card['’]s mana value)/iu),
         family<IrArg>('amount', { only: ['amount.equal-to'] }),
       ),
       ([, , , amount]) => amount.kind === 'manaValueOf' && amount.of.det === 'discardedCost',
