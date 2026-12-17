@@ -1293,6 +1293,7 @@ describe('unmatched abilities', () => {
       'effect.may-have-target-land-become-creature',
       'effect.all-lands-become-creatures',
       'effect.each-becomes-copy-of-target',
+      'effect.each-other-becomes-copy-of-target',
       'effect.exchange-control',
       'effect.counter-unless-pays-equal',
       'effect.draw-reveal-remove',
