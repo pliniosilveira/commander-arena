@@ -3,7 +3,11 @@
 // and not a creature, so its host is the lure; unattached it is a creature with no host. Pins: CR 509.1c (Declare Blockers Step), CR 702.103b and 702.103f (Bestow), CR 303.4b
 // (Enchantments).
 import { readFileSync } from 'node:fs';
-import { type CardDefinition, type DeclareBlockersDecision, validateCard } from '@commander-arena/engine';
+import {
+  type CardDefinition,
+  type DeclareBlockersDecision,
+  validateCard,
+} from '@commander-arena/engine';
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { fromGoldenCard, importCard, parseGolden } from '../src/index';
