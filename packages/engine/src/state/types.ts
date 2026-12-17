@@ -4136,6 +4136,8 @@ export type ContinuousChange =
       readonly perPrevented?: { readonly definition: TokenDefinition; readonly controller: SeatId };
       /** "Prevent that damage and put that many +1/+1 counters on it" (CR 615.5): the counters `controller` puts on the permanent that would have been damaged, as many as this shield prevents. */
       readonly countersPrevented?: { readonly counter: string; readonly controller: SeatId };
+      /** "You gain life equal to the damage prevented this way" (CR 615.5, `preventDamage.gainPrevented`): `controller` gains as much life as this shield prevents, each time; `origin` is the spell or ability that made it. */
+      readonly gainPrevented?: { readonly controller: SeatId; readonly origin: ObjectId };
       /** The shield is used up by the first damage event it prevents (CR 615.8, `preventDamage.once`). */
       readonly once?: true;
       /**

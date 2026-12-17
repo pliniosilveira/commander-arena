@@ -4480,6 +4480,12 @@ export type Effect =
        */
       readonly countersPrevented?: string;
       /**
+       * "Prevent all damage that would be dealt by creatures this turn. You gain life equal to the damage prevented this way." (Chant of Vitu-Ghazi, CR 615.5, 119.9): the additional effect
+       * of the prevention, which happens as the damage is prevented: each time the shield prevents damage, the controller of the effect gains that much life (one life gain event for each
+       * damage event the shield prevents; the 2005-10-01 ruling). Not with `perPrevented`, `countersPrevented` or `reflect`.
+       */
+      readonly gainPrevented?: true;
+      /**
        * "The next time a source of your choice would deal damage to you this turn, prevent that damage" (Deflecting Palm, CR 615.8, 609.7a): the shield is used up by the first
        * damage event it prevents, whatever the amount (the next instance of damage from that source); damage dealt after it is dealt normally. Only with `amount: 'all'`.
        */

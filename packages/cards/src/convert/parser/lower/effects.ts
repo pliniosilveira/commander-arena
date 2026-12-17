@@ -2282,6 +2282,35 @@ const PREVENT_DAMAGE_PER_PREVENTED: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Prevent all damage that would be dealt by creatures this turn. You gain life equal to the damage prevented this way." (issue 1052, Chant of Vitu-Ghazi; CR 615.5, 119.9): the shield
+ * `lower.prevent-damage` makes, and the life its controller gains each time it prevents damage (`preventDamage.gainPrevented`).
+ */
+const PREVENT_DAMAGE_GAIN_LIFE: Lowering<IrClause, Effects> = {
+  head: 'preventDamageGainLife',
+  id: 'lower.prevent-damage-gain-life',
+  needs: ['effect:preventDamage', 'duration:untilEndOfTurn', 'selector:lifePerPrevented'],
+  takesDuration: true,
+  lower(clause, ctx) {
+    const shield = PREVENT_DAMAGE.lower({ ...clause, verb: 'preventDamage' }, ctx);
+    if (!shield.ok) return shield;
+    const [prevented, ...others] = shield.value;
+    if (
+      prevented?.kind !== 'preventDamage' ||
+      others.length > 0 ||
+      prevented.duration !== 'untilEndOfTurn' ||
+      prevented.perPrevented !== undefined ||
+      prevented.countersPrevented !== undefined ||
+      prevented.reflect !== undefined
+    ) {
+      return failure(clause);
+    }
+    const blocked = missingFeatures(['effect:gainLife']);
+    if (blocked.length > 0) return failure(clause, blocked);
+    return { ok: true, value: [{ ...prevented, gainPrevented: true }], rule: clause.rule };
+  },
+};
+
+/**
  * "If damage would be dealt to that creature this turn, prevent that damage and put that many +1/+1 counters on it." (Gatta and Luzzu, CR 615.5, 122.6): the shield `lower.prevent-damage` makes
  * for the creature, and the counters the engine puts on it for the damage it prevents (`preventDamage.countersPrevented`). Only +1/+1 counters.
  */
@@ -4750,6 +4779,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   SEARCH,
   PREVENT_DAMAGE,
   PREVENT_DAMAGE_PER_PREVENTED,
+  PREVENT_DAMAGE_GAIN_LIFE,
   PREVENT_DAMAGE_COUNTERS,
   ATTACH,
   ...DINOSAUR_LOWERINGS,
