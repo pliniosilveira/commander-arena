@@ -2706,6 +2706,8 @@ function lowerMay(
   const chooseAny =
     (only?.kind === 'tap' && only.objects.kind === 'choose' && only.objects.anyNumber) ||
     only?.kind === 'exileFromTriggerCards' ||
+    // Nightshade Assassin (CR 701.20a, 608.2d): "you may reveal X black cards in your hand. If you do, ...": the choice of any number of the cards (none is declining) is the offer itself.
+    (only?.kind === 'handCards' && (only.anyNumber === true || only.upTo === true)) ||
     (only?.kind === 'moveToZone' &&
       only.to === 'exile' &&
       only.objects.kind === 'choose' &&
@@ -2758,6 +2760,13 @@ function lowerMay(
         c.args.objects?.kind === 'noun' &&
         c.args.objects.count?.kind === 'x',
     );
+    // Nightshade Assassin (CR 107.3, 701.20a): "you may reveal X black cards in your hand. If you do, target creature gets -X/-X": X is the number of cards revealed (the engine's `moved`).
+    const revealX = sentence.clauses.some(
+      (c) =>
+        c.verb === 'revealAnyFromHand' &&
+        c.args.objects?.kind === 'noun' &&
+        c.args.objects.count?.kind === 'x',
+    );
     const outer = ctx.xIs;
     if (tapX) {
       ctx.xIs = {
@@ -2765,6 +2774,7 @@ function lowerMay(
         used: false,
       };
     }
+    if (revealX) ctx.xIs = { amount: { kind: 'movedCount', span: next.span }, used: false };
     // Disciple of Freyalise (CR 107.3c, 608.2c): "you may sacrifice another creature. If you do, you gain X life and draw X cards, where X is that creature's power.": the ", where X is"
     // of the sentence after the offer defines the X its clauses read, worked out as they resolve.
     const whereAmount = next.where;
