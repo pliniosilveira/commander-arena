@@ -694,6 +694,7 @@ describe('unmatched abilities', () => {
       'trigger.blocks',
       'trigger.becomes-blocked',
       'trigger.sacrifice',
+      'trigger.step-of-enchanted-controller',
       'trigger.upkeep',
       'trigger.end-step',
       'trigger.step',
