@@ -1437,6 +1437,7 @@ describe('unmatched abilities', () => {
       'effect.that-player-exiles-until-cast',
       'effect.cast-from-hand-or-graveyard-for-life',
       'effect.cast-spell-from-that-players-graveyard-any-color',
+      'effect.cast-a-spell-from-your-graveyard',
       'effect.choose-targets-return-with-counter-artifacts',
       'effect.lead-becomes-land-creature-keywords',
       'effect.lead-becomes-land-creature-where-x',

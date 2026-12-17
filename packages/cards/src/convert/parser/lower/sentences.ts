@@ -159,9 +159,14 @@ function noteTokensMade(effects: readonly Effect[], ctx: LowerContext): void {
   const MAKES = ['createToken', 'createCopies', 'populate', 'copyOneOfTriggerCards'];
   if (effects.some((e) => MAKES.includes(e.kind))) {
     ctx.tokensMade = true;
-    const [only] = effects;
-    // D-646: a token of any kind (the copy of "create five of those tokens instead", the 1/1 Elemental of "create three of those tokens instead").
-    ctx.lastToken = effects.length === 1 && only?.kind === 'createToken' ? only : null;
+    const [only, gain, ...rest] = effects;
+    // D-646: a token of any kind (the copy of "create five of those tokens instead", the 1/1 Elemental of "create three of those tokens instead"); one token instruction with a life
+    // gain after it counts too ("Create three tapped 2/2 black Zombie creature tokens and you gain 3 life. If ..., instead create X of those tokens and you gain X life.").
+    ctx.lastToken =
+      only?.kind === 'createToken' &&
+      (effects.length === 1 || (gain?.kind === 'gainLife' && rest.length === 0))
+        ? only
+        : null;
     return;
   }
   const MOVES = ['moveToZone', 'destroy', 'exile', 'sacrifice'];
@@ -683,6 +688,20 @@ function isPlainCardsAndLifeSentence(sentence: IrSentence): boolean {
         c.condition === undefined &&
         c.duration === undefined,
     )
+  );
+}
+
+/**
+ * "Create three tapped 2/2 black Zombie creature tokens and you gain 3 life." (From Under the Floorboards): a plain token instruction and a plain life gain. An "instead" sentence
+ * replaces both as one (CR 614.1a, 608.2c), and "create X of those tokens" in it makes more of that token (`ctx.lastToken`).
+ */
+function isTokensAndLifeSentence(sentence: IrSentence): boolean {
+  const [make, gain, ...rest] = sentence.clauses;
+  return (
+    make?.verb === 'createToken' &&
+    gain?.verb === 'gainLife' &&
+    rest.length === 0 &&
+    [make, gain].every((c) => !c.optional && c.condition === undefined && c.duration === undefined)
   );
 }
 
@@ -6260,7 +6279,8 @@ function lowerStep(
       // result: as the else of that sentence the roll would run after the test, with no result to read.
       replaceable:
         (sentence.clauses.length === 1 && first.verb !== 'roll') ||
-        isPlainCardsAndLifeSentence(sentence),
+        isPlainCardsAndLifeSentence(sentence) ||
+        isTokensAndLifeSentence(sentence),
       slots: [slotsFrom, ctx.targets.length],
     });
     return { last: i };

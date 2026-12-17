@@ -652,6 +652,7 @@ export function checkFilter(
     'powerAtMostMoved',
     'putWithSource',
     'notCast',
+    'wasNotCastFromHand',
     'singleTarget',
     'modified',
     'goaded',
