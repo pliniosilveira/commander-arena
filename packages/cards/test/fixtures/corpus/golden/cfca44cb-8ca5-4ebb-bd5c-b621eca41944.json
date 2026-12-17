@@ -1,41 +1,8 @@
 {
   "name": "Space Beleren",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "~ sculptor",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "static.self"
-    },
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "+1: Creatures in each sector can be blocked this turn only by creatures in the same sector.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "effect.gain-ability-all-until-end-of-turn"
-    },
-    {
-      "face": 0,
-      "ability": 2,
-      "text": "−1: Put a +1/+1 counter on each creature in the sector of your choice.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "noun.each-permanent"
-    },
-    {
-      "face": 0,
-      "ability": 3,
-      "text": "−5: Destroy all creatures in the sector of your choice.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "noun.all-permanents"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "b2bc01ee"
+  "ast": "b60a808c"
 }

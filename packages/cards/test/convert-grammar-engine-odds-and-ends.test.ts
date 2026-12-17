@@ -894,3 +894,130 @@ describe('Exchange of Words', () => {
     g.expect.invariants();
   });
 });
+
+describe('Space Beleren', () => {
+  const card = real('Space Beleren');
+  const build = (onBattlefield = false) => {
+    const b = scenario({ seats: 2 }).define(card).seat(0);
+    const c = onBattlefield
+      ? b.battlefield(card.name, { counters: { loyalty: 6 } })
+      : b.hand(card.name).battlefield('Plains', 'Plains', 'Island', 'Island');
+    return c
+      .battlefield('Grizzly Bears', 'Llanowar Elves')
+      .seat(1)
+      .battlefield('Serra Angel', 'Grizzly Bears')
+      .at('precombatMain', { active: 0, priority: 0 })
+      .build();
+  };
+  type Built = ReturnType<typeof build>;
+
+  /** Answers the sector questions as the plan says; returns the seats asked, in order. */
+  const assign = (g: Built, plan: Record<string, string>) => {
+    const order: number[] = [];
+    while (g.state.pending?.kind === 'chooseOption' && g.state.pending.purpose === 'sector') {
+      const d = g.state.pending;
+      order.push(d.seat);
+      const option = plan[`${d.seat}:${d.sourceName}`];
+      if (option === undefined) throw new Error(`no plan for ${d.seat}:${d.sourceName}`);
+      g.act(d.seat).chooseOption(option);
+    }
+    return order;
+  };
+  const PLAN = {
+    '1:Serra Angel': 'alpha',
+    '1:Grizzly Bears': 'beta',
+    '0:Grizzly Bears': 'alpha',
+    '0:Llanowar Elves': 'gamma',
+  };
+  /** The abilities of the card: Space sculptor is the first, the loyalty abilities are the next three. */
+  const PLUS = 1;
+  const MINUS_ONE = 2;
+  const MINUS_FIVE = 3;
+
+  test('every creature is assigned a sector by its controller, the opponents of the sculptor first (Space sculptor)', () => {
+    const g = build();
+    g.act(0).cast('Space Beleren', { pay: true });
+    g.passAll();
+    expect(assign(g, PLAN)).toEqual([1, 1, 0, 0]);
+    const sectors = Object.values(g.state.objects)
+      .filter((o) => o.zone === 'battlefield' && o.sector !== undefined)
+      .map((o) => o.sector)
+      .sort();
+    expect(sectors).toEqual(['alpha', 'alpha', 'beta', 'gamma']);
+    g.expect.invariants();
+  });
+
+  test('the loyalty ability -1 puts a +1/+1 counter on each creature of the chosen sector only', () => {
+    const g = build(true);
+    g.act(0).activate('Space Beleren', { ability: MINUS_ONE });
+    assign(g, PLAN);
+    g.passAll();
+    g.act(0).chooseOption('Alpha');
+    g.expect.counters('Serra Angel', { '+1/+1': 1 });
+    g.expect.counters('Llanowar Elves', {});
+    g.expect.invariants();
+  });
+
+  test('the loyalty ability -5 destroys each creature of the chosen sector', () => {
+    const g = build(true);
+    g.act(0).activate('Space Beleren', { ability: MINUS_FIVE });
+    assign(g, PLAN);
+    g.passAll();
+    g.act(0).chooseOption('Alpha');
+    g.expect.zone('Serra Angel', 'graveyard');
+    g.expect.zone('Grizzly Bears', 'graveyard', { seat: 0 });
+    g.expect.zone('Grizzly Bears', 'battlefield', { seat: 1 });
+    g.expect.zone('Llanowar Elves', 'battlefield');
+  });
+
+  test('+1: creatures can be blocked this turn only by creatures in the same sector', () => {
+    const g = build(true);
+    g.act(0).activate('Space Beleren', { ability: PLUS });
+    assign(g, PLAN);
+    g.passAll();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack(['Grizzly Bears'], { player: 1 });
+    g.passAll();
+    // seat 1's Grizzly Bears is in beta, the attacker in alpha: not a legal block; the Angel is in alpha.
+    expect(
+      g.act(1).try.declareBlockers([{ blocker: 'Grizzly Bears', attacker: 'Grizzly Bears' }]).ok,
+    ).toBe(false);
+    expect(
+      g.act(1).try.declareBlockers([{ blocker: 'Serra Angel', attacker: 'Grizzly Bears' }]).ok,
+    ).toBe(true);
+  });
+
+  test('without the +1 a creature may block from another sector', () => {
+    const g = build(true);
+    g.act(0).activate('Space Beleren', { ability: MINUS_ONE });
+    assign(g, PLAN);
+    g.passAll();
+    g.act(0).chooseOption('Gamma');
+    g.advanceTo('declareAttackers');
+    g.act(0).attack(['Grizzly Bears'], { player: 1 });
+    g.passAll();
+    expect(
+      g.act(1).try.declareBlockers([{ blocker: 'Grizzly Bears', attacker: 'Grizzly Bears' }]).ok,
+    ).toBe(true);
+  });
+
+  test('when no permanent has Space sculptor any more the sector assignments are lost', () => {
+    const g = scenario({ seats: 2 })
+      .define(card)
+      .seat(0)
+      .battlefield(card.name, { counters: { loyalty: 3 } })
+      .battlefield('Grizzly Bears')
+      .seat(1)
+      .battlefield('Mountain', 'Serra Angel')
+      .hand('Lightning Bolt')
+      .at('precombatMain', { active: 0, priority: 1 })
+      .build();
+    g.act(1).cast('Lightning Bolt', { targets: ['Space Beleren'], pay: true });
+    assign(g, { '1:Serra Angel': 'alpha', '0:Grizzly Bears': 'beta' });
+    g.passAll();
+    assign(g, { '1:Serra Angel': 'alpha', '0:Grizzly Bears': 'beta' });
+    g.expect.zone('Space Beleren', 'graveyard');
+    expect(Object.values(g.state.objects).filter((o) => o.sector !== undefined)).toEqual([]);
+    expect(g.state.pending?.kind).toBe('priority');
+  });
+});

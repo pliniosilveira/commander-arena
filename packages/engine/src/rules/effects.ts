@@ -276,6 +276,7 @@ import {
 import { runChooseSacrifice, sacrificeInstructions } from './sacrifice-choice';
 import { runDiscard, runSearch } from './search';
 import { rememberSecretChoice, secretChoiceOf } from './secret-choice';
+import { runBlockSameSector } from './sector-block';
 import {
   apnapOrder,
   countMatching,
@@ -7914,6 +7915,10 @@ function runEffect(
     case 'exchangeControl':
       // CR 701.12a, 701.12b (Galadriel group 3): two layer 2 effects made together, or nothing (`rules/control-effects.ts`).
       return runExchangeControl(state, effect, ctx, targets);
+
+    case 'blockSameSector':
+      // Space Beleren: until end of turn a creature in a sector can be blocked only by creatures in the same sector (`rules/combat-legality.ts`).
+      return runBlockSameSector(state, ctx);
 
     case 'exchangeTextBoxes':
       // CR 612.5, 613.1c (Exchange of Words): two layer 3 effects made together (`rules/text-exchange.ts`).

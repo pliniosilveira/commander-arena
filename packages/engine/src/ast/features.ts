@@ -716,6 +716,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exchangeControlOfAll',
     // Exchange of Words (CR 612.5, 613.1c): "exchange the text boxes of those creatures" (`exchangeTextBoxes`, layer 3).
     'exchangeTextBoxes',
+    // Space Beleren: "Creatures in each sector can be blocked this turn only by creatures in the same sector" (`blockSameSector`).
+    'blockSameSector',
     // D-628: "each player gains control of all creatures they own" (CR 613.1b).
     'returnControlToOwners',
     // Aminatou, the Fateshifter (CR 613.1b, 101.4): control passes around the table in a chosen direction.
@@ -2943,6 +2945,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attachedCantBeTargetedByOpponents',
     // "The \"legend rule\" doesn't apply to Slivers you control." (CR 704.5j).
     'legendRuleDoesntApply',
+    // Space Beleren (Unfinity): "Space sculptor", the sectors alpha, beta and gamma.
+    'spaceSculptor',
     // "Slivers you control and nontoken creatures you control are the chosen type in addition to their other creature types." (CR 613.1d), "Each Sliver creature card in your graveyard has encore {X}" (CR 702.141a).
     'giveChosenCreatureType',
     // "Land cards you own that aren't on the battlefield are Deserts in addition to their other types." (CR 613.1d, 205.1b).
@@ -5142,6 +5146,8 @@ export const STATIC_KINDS = [
   'attachedCantBeTargetedByOpponents',
   /** "The \"legend rule\" doesn't apply to Slivers you control" (CR 704.5j): the engine's `legendRuleDoesntApply`. */
   'legendRuleDoesntApply',
+  /** "Space sculptor" (Space Beleren): the engine's `spaceSculptor`. */
+  'spaceSculptor',
   /** "Slivers you control and nontoken creatures you control are the chosen type in addition to their other creature types" (CR 613.1d): the engine's `giveChosenCreatureType`. */
   'giveChosenCreatureType',
   /** "Land cards you own that aren't on the battlefield are Deserts in addition to their other types" (CR 613.1d, 205.1b, Dune Chanter): the engine's `giveTypesToCardsOffBattlefield`. */
@@ -5898,6 +5904,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   exchangeControl: true,
   exchangeControlOfAll: true,
   exchangeTextBoxes: true,
+  blockSameSector: true,
   returnControlToOwners: true,
   rotateControl: true,
   shuffle: true,

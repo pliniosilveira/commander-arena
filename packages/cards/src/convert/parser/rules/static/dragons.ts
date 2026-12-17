@@ -251,6 +251,34 @@ export const STATIC_PLAY_SURVEILED_GRAVEYARD = defineRule<IrStatic>({
 });
 
 /**
+ * `static.space-sculptor`: "Space sculptor" (Space Beleren, Unfinity), written `~ sculptor` once the first word of the card's name is read as the card: the ability that divides the
+ * battlefield into the sectors alpha, beta and gamma. The engine's `spaceSculptor`. The reminder text is not part of the line. Not read: another word after it, a cost or a keyword.
+ */
+export const STATIC_SPACE_SCULPTOR = defineRule<IrStatic>({
+  id: 'static.space-sculptor',
+  family: 'static',
+  leading: ['~'],
+  cites: ['CR 604.1 (Handling Static Abilities)'],
+  examples: ['~ sculptor'],
+  rejects: ['~ sculptor.', '~ sculptor flying', '~ sculptors', '~ deals damage'],
+  parse: (ctx, pos) => {
+    const r = pattern(/~ sculptor(?![\p{L}\p{N}.])/iu)(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject: youNoun('static.space-sculptor', pos),
+        effects: [{ kind: 'spaceSculptor' }],
+        span: { start: pos, end: r.pos },
+        rule: 'static.space-sculptor',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `static.play-library-graveyards`: "During each of your turns, you may play a land and cast a spell from among cards in graveyards that were put there from libraries this turn."
  * (Coram, the Undertaker; CR 601.2a, 305.1, 404.1, 400.7, 604.1: one land and one spell in the controller's own turn, from the graveyards of all players, the cards put there from a
  * library this turn). The sentence as the card prints it. Not read: "once during each of your turns", only lands or only spells, your graveyard alone, a discard instead of a library,
@@ -559,6 +587,7 @@ export const DRAGON_STATIC_RULES = [
   STATIC_UNSPENT_MANA,
   STATIC_SURVEIL_LOOK_ADDITIONAL,
   STATIC_EXTRA_VOTE,
+  STATIC_SPACE_SCULPTOR,
   STATIC_PLAY_SURVEILED_GRAVEYARD,
   STATIC_PLAY_LIBRARY_GRAVEYARDS,
   STATIC_CAST_FROM_TOP,

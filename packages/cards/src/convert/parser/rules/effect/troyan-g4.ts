@@ -563,6 +563,105 @@ export const EFFECT_EXCHANGE_TEXT_BOXES = defineRule<Clauses>({
 });
 
 /**
+ * `effect.block-same-sector`: "creatures in each sector can be blocked this turn only by creatures in the same sector" (Space Beleren +1; Space sculptor): the engine's
+ * `blockSameSector`, until end of turn. Not read: another duration, a part of the sectors, "can't be blocked".
+ */
+export const EFFECT_BLOCK_SAME_SECTOR = defineRule<Clauses>({
+  id: 'effect.block-same-sector',
+  family: 'effect',
+  leading: ['creatures'],
+  cites: ['CR 509.1b (Declare Blockers Step)'],
+  examples: [
+    'creatures in each sector can be blocked this turn only by creatures in the same sector',
+  ],
+  rejects: [
+    'creatures in each sector can be blocked only by creatures in the same sector',
+    'creatures in each sector can be blocked this turn only by creatures in another sector',
+    'creatures in the alpha sector can be blocked this turn only by creatures in the same sector',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /creatures in each sector can be blocked this turn only by creatures in the same sector(?![\p{L}\p{N}])/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [
+        makeClause('effect.block-same-sector', 'blockSameSector', {}, { start: pos, end: r.pos }),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
+ * `effect.counter-each-in-chosen-sector` and `effect.destroy-all-in-chosen-sector`: "put a +1/+1 counter on each creature in the sector of your choice" and "destroy all creatures in the
+ * sector of your choice" (Space Beleren -1 and -5; Space sculptor): the sector is chosen as the ability resolves (a `chooseOne` of the three sectors), then every creature in it gets the counter or is
+ * destroyed. Not read: another counter, "up to", the sector another player chooses, anything after "your choice".
+ */
+export const EFFECT_COUNTER_EACH_IN_CHOSEN_SECTOR = defineRule<Clauses>({
+  id: 'effect.counter-each-in-chosen-sector',
+  family: 'effect',
+  leading: ['put'],
+  cites: ['CR 122.1 (Counters)', 'CR 608.2d (Resolving Spells and Abilities)'],
+  examples: ['put a +1/+1 counter on each creature in the sector of your choice'],
+  rejects: [
+    'put a +1/+1 counter on each creature in the alpha sector',
+    'put a -1/-1 counter on each creature in the sector of your choice',
+    'put a +1/+1 counter on each creature in the sector of your choice and draw a card',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /put a \+1\/\+1 counter on each creature in the sector of your choice(?![\p{L}\p{N}])(?!\s+(?:and|then)(?![\p{L}\p{N}]))/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.counter-each-in-chosen-sector',
+          'counterEachInChosenSector',
+          {},
+          { start: pos, end: r.pos },
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+export const EFFECT_DESTROY_ALL_IN_CHOSEN_SECTOR = defineRule<Clauses>({
+  id: 'effect.destroy-all-in-chosen-sector',
+  family: 'effect',
+  leading: ['destroy'],
+  cites: ['CR 701.8 (Destroy)', 'CR 608.2d (Resolving Spells and Abilities)'],
+  examples: ['destroy all creatures in the sector of your choice'],
+  rejects: [
+    'destroy all creatures in the alpha sector',
+    "destroy all creatures in the sector of an opponent's choice",
+    'destroy all creatures in the sector of your choice and draw a card',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /destroy all creatures in the sector of your choice(?![\p{L}\p{N}])(?!\s+(?:and|then)(?![\p{L}\p{N}]))/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.destroy-all-in-chosen-sector',
+          'destroyAllInChosenSector',
+          {},
+          { start: pos, end: r.pos },
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `effect.reveal-top-highest-changes-targets`: "each player reveals the top card of their library. The player who reveals the card with the greatest mana value may change the target or
  * targets. If two or more cards are tied for greatest, the target or targets remain unchanged. Changing targets this way doesn't trigger abilities of permanents named Psychic Battle."
  * (Psychic Battle; CR 701.20a, 202.3, 115.7d, 603.2): the four sentences the segmenter keeps together, in the trigger about a player choosing targets (the spell or ability is the
@@ -612,6 +711,9 @@ export const TROYAN_G4_EFFECT_RULES = [
   quietly(EFFECT_GUESS_MANA_VALUE_CAST),
   quietly(EFFECT_PLAYER_CHOOSES_STEP_TO_SKIP),
   quietly(EFFECT_EXCHANGE_TEXT_BOXES),
+  quietly(EFFECT_BLOCK_SAME_SECTOR),
+  quietly(EFFECT_COUNTER_EACH_IN_CHOSEN_SECTOR),
+  quietly(EFFECT_DESTROY_ALL_IN_CHOSEN_SECTOR),
   quietly(EFFECT_REVEAL_RANDOM_EXILE_CAST_OR_RETURN),
   quietly(EFFECT_EXCHANGE_LIFE_CREATE_HORROR),
   quietly(EFFECT_REVEAL_TOP_BECOME_COPY),

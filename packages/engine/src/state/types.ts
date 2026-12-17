@@ -24,6 +24,7 @@ import type {
   Replacement,
   Restriction,
   RoomAbilityKey,
+  Sector,
   TokenDefinition,
   Trigger,
   Zone,
@@ -73,6 +74,11 @@ export interface MergedComponent {
 
 /** One object in one zone (CR 109.1, 400.7). A new ObjectId on every zone change. */
 export interface GameObject {
+  /**
+   * The sector (Space sculptor, Space Beleren) the creature is in: assigned by its controller as a state-based action while a permanent with Space sculptor is on the battlefield,
+   * lost when none is. Kept when the creature changes controller; a new object (CR 400.7) has none.
+   */
+  readonly sector?: Sector;
   readonly id: ObjectId;
   /** The card this object is, or null for tokens and for abilities on the stack. */
   readonly card: CardId | null;
@@ -4105,6 +4111,8 @@ export type ContinuousChange =
    * `seat` controls. A restriction of the rules, read where the legality of a block is worked out (`rules/combat-legality.ts`), not in a layer.
    */
   | { readonly kind: 'cantBeBlockedByPlayer'; readonly seat: SeatId }
+  /** "Creatures in each sector can be blocked this turn only by creatures in the same sector" (`blockSameSector`, Space Beleren): read where a block is checked. */
+  | { readonly kind: 'blockSameSector' }
   /**
    * "You can't attack that player this turn" (`youCantAttackPlayers`, Call for Aid, CR 508.1a): no creature `seat` controls can be declared attacking a player of `players`; no fixed set of objects (`objects`
    * is empty), a restriction of the rules read in `rules/attack-bans.ts`.

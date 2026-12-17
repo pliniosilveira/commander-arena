@@ -1200,6 +1200,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:extraVote'];
     case 'playSurveiledFromGraveyard':
       return ['static:playSurveiledFromGraveyard'];
+    case 'spaceSculptor':
+      return ['static:spaceSculptor'];
     case 'playFromGraveyardsPutFromLibraries':
       return ['static:playFromGraveyardsPutFromLibraries'];
     case 'castFromTop':

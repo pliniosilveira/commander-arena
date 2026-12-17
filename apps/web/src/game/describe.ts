@@ -1512,6 +1512,15 @@ export function describeEvent(
           'CR 608.2d',
         );
       }
+      // Space Beleren (Space sculptor): a creature assigned to a sector; the sectors are in the card's text only.
+      if (event.purpose === 'sector') {
+        return line(
+          'major',
+          `${who(event.seat)} ${verb(event.seat, 'assign', 'assigns')} ${label(event.source)} to the ${event.option} sector.`,
+          event.seat,
+          [],
+        );
+      }
       const subject =
         asked?.kind === 'chooseOption' && asked.source === event.source
           ? asked.sourceName

@@ -1942,6 +1942,9 @@ function effectText(effect: Effect, ability: WithTargets, self: string, defs: De
     case 'exchangeControl':
       // Galadriel group 3 (CR 701.12): "Exchange control of this enchantment and target nonland permanent".
       return `Exchange control of ${object(effect.first)} and ${object(effect.second)}`;
+    case 'blockSameSector':
+      // Space Beleren (+1).
+      return 'Creatures in each sector can be blocked this turn only by creatures in the same sector';
     case 'exchangeTextBoxes':
       // Exchange of Words (CR 612.5): "Exchange the text boxes of the two target creatures for as long as this remains on the battlefield".
       return `Exchange the text boxes of ${object(effect.objects)} while this remains on the battlefield`;

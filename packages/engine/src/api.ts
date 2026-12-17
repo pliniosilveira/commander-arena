@@ -4,6 +4,7 @@
  * information.
  */
 
+import type { Sector } from './ast/types';
 import { type CardType, COLORS } from './characteristics';
 import type { ObjectId, SeatId } from './ids';
 import { legalActionsForDecision } from './legal-actions';
@@ -135,6 +136,7 @@ import { fail, ok, type Result } from './rules/result';
 import { answerResolutionReturnUnlessDraw } from './rules/return-unless-draw-answer';
 import { matchesGroups } from './rules/sacrifice-groups';
 import { evaluateGameEnd } from './rules/sba';
+import { assignSector } from './rules/sectors';
 import { setPending } from './rules/set-pending';
 import { sharesLandType } from './rules/share-type';
 import { sourceInfo } from './rules/source-info';
@@ -703,6 +705,24 @@ function answerChooseOption(
     // CR 701.49b, 309.5a: the room a player venturing chose among the arrows leaving their room; CR 701.49a, 701.49c: the dungeon a player venturing into the dungeon chose to enter.
     if (!d.options.includes(option)) return fail('That is not one of the options');
     return finishResolutionAnswer(answerResolutionDungeonRoom(state, option));
+  }
+  if (d.purpose === 'sector') {
+    // Space Beleren: the sector the controller of a creature in none assigned it to (a state-based action).
+    if (!d.options.includes(option) || state.objects[d.source]?.zone !== 'battlefield') {
+      return fail('That is not one of the options');
+    }
+    const event: GameEvent = {
+      kind: 'optionChosen',
+      seat: d.seat,
+      source: d.source,
+      purpose: 'sector',
+      option,
+    };
+    const resumed = resumeAfterSbaDecision(
+      assignSector({ ...state, pending: null }, d.source, option as Sector),
+      [event],
+    );
+    return resumed.ok ? ok(resumed.state, [event, ...resumed.events]) : resumed;
   }
   if (d.purpose === 'protector') {
     // CR 310.9a, 310.12a: the protector the controller of a battle chose as it entered.

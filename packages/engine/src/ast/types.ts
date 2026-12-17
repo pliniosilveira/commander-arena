@@ -1349,7 +1349,12 @@ export interface NumberComparison {
 }
 
 /** Which objects an effect may affect. Every field is a conjunction; omitted fields match all. */
+/** The three sectors Space sculptor divides the battlefield into (Space Beleren, D-sector): a creature is in at most one. */
+export type Sector = 'alpha' | 'beta' | 'gamma';
+
 export interface ObjectFilter {
+  /** "Creatures in the alpha sector" (Space Beleren): the creature is assigned to this sector (`GameObject.sector`). Matches nothing for an unassigned creature. */
+  readonly sector?: Sector;
   readonly zone?: Zone;
   readonly types?: readonly CardType[];
   readonly notTypes?: readonly CardType[];
@@ -7628,6 +7633,12 @@ export type Effect =
       readonly to: Subtype;
       readonly duration: 'permanent';
     }
+  /**
+   * "Creatures in each sector can be blocked this turn only by creatures in the same sector." (Space Beleren): until end of turn a creature in a sector can't be blocked by a creature in
+   * another sector or by one in none (`blockSameSector`, read where a block is checked, `rules/combat-legality.ts`). Nothing is restricted once no permanent has Space sculptor, as no
+   * creature is then in a sector.
+   */
+  | { readonly kind: 'blockSameSector' }
   /**
    * "Choose two target creatures. For as long as this enchantment remains on the battlefield, exchange the text boxes of those creatures." (Exchange of Words, CR 612.5, 613.1c, 611.2b):
    * `objects` names the two permanents (a `target` slot of two). As this resolves, each of them gets a layer 3 effect (`exchangeText`) that replaces its printed abilities with the other's,
@@ -15669,6 +15680,13 @@ export type StaticEffect =
    * battlefield, so a permanent that lost its abilities gives none. The spell's own "can't be countered" is the `restriction` of its own face.
    */
   | { readonly kind: 'spellsCantBeCountered'; readonly spells: ObjectFilter }
+  /**
+   * "Space sculptor (Space Beleren divides the battlefield into alpha, beta, and gamma sectors. If a creature isn't assigned to a sector, its controller assigns it to one. Opponents
+   * assign first.)" (Space Beleren, Unfinity): while a permanent with this ability is on the battlefield, every creature is in one sector. A creature with none is assigned one by its
+   * controller as a state-based action: first the players who control no permanent with the ability, in turn order, then the others (`rules/sectors.ts`). When no permanent with the ability
+   * is left every assignment is lost; a creature that changes controller keeps its sector; the sector is not copiable and a new object has none.
+   */
+  | { readonly kind: 'spaceSculptor' }
   /**
    * "The "legend rule" doesn't apply to Slivers you control." (CR 704.5j, 604.1): while the permanent has the ability, the legend rule is not applied to the permanents on the battlefield that
    * `what` matches, as they are after the layers (`controller` is relative to the controller of the permanent: "you"). They are not counted as legendary duplicates: two of them with the

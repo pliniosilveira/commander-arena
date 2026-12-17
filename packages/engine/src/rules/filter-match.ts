@@ -1066,6 +1066,8 @@ export function matchesFilterWith(
       base !== null && base !== undefined && base <= most;
     if (!fits(d.basePower) && !fits(d.baseToughness)) return false;
   }
+  // Space Beleren: "creatures in the alpha sector": the sector the creature was assigned; none assigned, no match.
+  if (filter.sector !== undefined && obj.sector !== filter.sector) return false;
   // D-100, CR 607.2d: "of the chosen type" / "of the chosen color" is what the source chose as it entered.
   // CR 101.4 (Harsh Mercy): "each player chooses a creature type" chose several; "of a type chosen this way" is any of them, "aren't of a type chosen this way" none.
   if (filter.chosenType === true) {

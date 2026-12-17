@@ -966,6 +966,7 @@ export type GameEvent =
         | 'chooseOpponent'
         | 'standIn'
         | 'protector'
+        | 'sector'
         | 'dungeonRoom'
         | 'dungeon'
         | 'drawRevealKind'

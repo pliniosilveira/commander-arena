@@ -416,11 +416,82 @@ export const EXCHANGE_TEXT_BOXES: Lowering<IrClause, Effects> = {
   },
 };
 
+/** The three sectors of Space sculptor, each with the label the controller is shown. */
+const SECTOR_OPTIONS = [
+  { label: 'Alpha', sector: 'alpha' },
+  { label: 'Beta', sector: 'beta' },
+  { label: 'Gamma', sector: 'gamma' },
+] as const;
+
+/** "Creatures in each sector can be blocked this turn only by creatures in the same sector." (Space Beleren): the engine's `blockSameSector`. */
+export const BLOCK_SAME_SECTOR: Lowering<IrClause, Effects> = {
+  head: 'blockSameSector',
+  id: 'lower.block-same-sector',
+  needs: ['effect:blockSameSector'],
+  lower: (clause) => ({
+    ok: true,
+    value: [{ kind: 'blockSameSector' }],
+    rule: clause.rule,
+  }),
+};
+
+/**
+ * "Put a +1/+1 counter on each creature in the sector of your choice." and "Destroy all creatures in the sector of your choice." (Space Beleren): the engine's `chooseOne` between the three
+ * sectors, each option acting on the creatures `sector` names (CR 608.2d: the sector is chosen as the ability resolves).
+ */
+function chosenSector(
+  head: 'counterEachInChosenSector' | 'destroyAllInChosenSector',
+  id: string,
+  needs: readonly FeatureRef[],
+): Lowering<IrClause, Effects> {
+  return {
+    head,
+    id,
+    needs: ['effect:chooseOne', ...needs],
+    lower: (clause) => ({
+      ok: true,
+      value: [
+        {
+          kind: 'chooseOne',
+          options: SECTOR_OPTIONS.map(({ label, sector }) => {
+            const objects = {
+              kind: 'each' as const,
+              filter: { zone: 'battlefield' as const, types: ['creature' as const], sector },
+            };
+            return {
+              label,
+              effect:
+                head === 'counterEachInChosenSector'
+                  ? { kind: 'addCounters' as const, objects, counter: '+1/+1', count: 1 }
+                  : { kind: 'destroy' as const, objects },
+            };
+          }),
+        },
+      ],
+      rule: clause.rule,
+    }),
+  };
+}
+
+export const COUNTER_EACH_IN_CHOSEN_SECTOR = chosenSector(
+  'counterEachInChosenSector',
+  'lower.counter-each-in-chosen-sector',
+  ['effect:addCounters'],
+);
+export const DESTROY_ALL_IN_CHOSEN_SECTOR = chosenSector(
+  'destroyAllInChosenSector',
+  'lower.destroy-all-in-chosen-sector',
+  ['effect:destroy'],
+);
+
 export const TROYAN_G4_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_TOP_HIGHEST_CHANGES_TARGETS,
   GUESS_MANA_VALUE_CAST,
   PLAYER_CHOOSES_STEP_TO_SKIP,
   EXCHANGE_TEXT_BOXES,
+  BLOCK_SAME_SECTOR,
+  COUNTER_EACH_IN_CHOSEN_SECTOR,
+  DESTROY_ALL_IN_CHOSEN_SECTOR,
   REVEAL_RANDOM_EXILE_CAST_OR_RETURN,
   EXCHANGE_LIFE_CREATE_HORROR,
   REVEAL_TOP_CAST,
@@ -437,6 +508,9 @@ export const TROYAN_G4_NEEDS: readonly FeatureRef[] = [
   'effect:revealTopHighestChangesTargets',
   'effect:skipThisTurn',
   'effect:exchangeTextBoxes',
+  'effect:blockSameSector',
+  'effect:addCounters',
+  'effect:destroy',
   'selector:triggerSubject',
   'effect:handCards',
   'effect:chooseOne',

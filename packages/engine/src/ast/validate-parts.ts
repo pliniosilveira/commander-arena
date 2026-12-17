@@ -11122,6 +11122,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     }
+    case 'blockSameSector':
+      // Space Beleren: no parameters.
+      break;
     case 'exchangeTextBoxes':
       // CR 612.5 (Exchange of Words): the two permanents are the targets of a slot of two.
       if (kindOf(e.objects) !== 'target') {
