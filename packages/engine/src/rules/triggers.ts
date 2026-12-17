@@ -2017,6 +2017,13 @@ function matches(
       if (trigger.whose === 'enchantedPlayer') {
         return candidate.attachedToPlayer !== undefined && occ.seat === candidate.attachedToPlayer;
       }
+      // CR 303.4b, 301.5a, 603.2b (Righteous Authority): "the draw step of enchanted creature's controller": the turn of whoever controls the permanent this Aura is attached to.
+      if (trigger.whose === 'enchantedController') {
+        const host = candidate.attachedTo === null ? undefined : state.objects[candidate.attachedTo];
+        return (
+          host !== undefined && host.zone === 'battlefield' && controllerOf(state, host) === occ.seat
+        );
+      }
       return trigger.whose === 'each' || occ.seat !== candidate.controller;
     case 'drawn':
       if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;

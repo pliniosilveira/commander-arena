@@ -1030,6 +1030,12 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         : ok({ kind: TRIGGER_KIND[t.event], whose });
     }
     case 'step': {
+      // CR 303.4b, 603.2b (Righteous Authority): "At the beginning of the draw step of enchanted creature's controller": the engine's `step` of the controller of the permanent the Aura is attached to.
+      if (t.enchantedControllerTurn === true && t.step !== undefined) {
+        const blocked = missingFeatures(['trigger:stepEnchantedController']);
+        if (blocked.length > 0) return { ...failure(t), needs: blocked };
+        return ok({ kind: 'step', step: t.step satisfies TriggerStep, whose: 'enchantedController' });
+      }
       // CR 303.4m, 603.2b (Overencumbered): "At the beginning of combat on enchanted opponent's turn": the engine's `step` of the player the Aura is attached to.
       if (t.enchantedPlayerTurn === true && t.step !== undefined) {
         const blocked = missingFeatures(['trigger:stepEnchantedPlayer']);

@@ -30,3 +30,55 @@ test("Dawn's Reflection: the land's controller (not the Aura's) adds two mana of
   g.expect.pool(0, '');
   g.expect.pool(1, '');
 });
+
+const authority = load('Righteous Authority');
+const filler = (n: number) => Array.from({ length: n }, () => 'Plains');
+
+test("Righteous Authority: the bonus is the cards in the hand of the creature's controller, not the Aura's", () => {
+  const b = scenario({ seats: 3 }).define(authority);
+  b.seat(0).hand('Island', 'Island', 'Island', 'Island').library(...filler(3));
+  b.seat(1).library(...filler(3));
+  b.seat(2)
+    .hand('Plains', 'Plains')
+    .battlefield('Grizzly Bears')
+    .library(...filler(3));
+  b.seat(0).battlefield(authority.name, { attachedTo: 'Grizzly Bears' });
+  const g = b.at('precombatMain', { active: 2, turn: 3 }).build();
+  // Grizzly Bears is 2/2 and seat 2 holds two cards.
+  g.expect.pt('Grizzly Bears', 4, 4);
+  g.act(2).playLand('Plains[0]');
+  g.expect.pt('Grizzly Bears', 3, 3);
+});
+
+test("Righteous Authority: its controller's creature's controller draws the additional card in their own draw step only", () => {
+  const b = scenario({ seats: 3 }).define(authority);
+  b.seat(0).library(...filler(5));
+  b.seat(1).library(...filler(5));
+  b.seat(2)
+    .battlefield('Grizzly Bears')
+    .library(...filler(5));
+  b.seat(0).battlefield(authority.name, { attachedTo: 'Grizzly Bears' });
+  const g = b.at('upkeep', { active: 2, turn: 3 }).build();
+  g.advanceTo('draw');
+  g.advanceTo('precombatMain');
+  // One card for the turn, one from the Aura: the hand of seat 2 is 2 (the controller of the Aura draws nothing).
+  g.expect.handSize(2, 2);
+  g.expect.handSize(0, 0);
+  g.expect.handSize(1, 0);
+});
+
+test('Righteous Authority: on the turn of another player it draws nothing', () => {
+  const b = scenario({ seats: 3 }).define(authority);
+  b.seat(0).library(...filler(5));
+  b.seat(1).library(...filler(5));
+  b.seat(2)
+    .battlefield('Grizzly Bears')
+    .library(...filler(5));
+  b.seat(0).battlefield(authority.name, { attachedTo: 'Grizzly Bears' });
+  const g = b.at('upkeep', { active: 1, turn: 2 }).build();
+  g.advanceTo('draw');
+  g.advanceTo('precombatMain');
+  g.expect.handSize(1, 1);
+  g.expect.handSize(2, 0);
+  g.expect.handSize(0, 0);
+});

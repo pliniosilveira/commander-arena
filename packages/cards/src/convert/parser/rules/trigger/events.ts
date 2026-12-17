@@ -101,8 +101,13 @@ export const TRIGGER_STEP = defineRule<IrTrigger>({
     'the beginning of the end of combat step',
     'end of combat',
     'end of combat on your turn',
+    // Righteous Authority (CR 303.4b, 603.2b): the draw step of the controller of the permanent the Aura is attached to.
+    'the beginning of the draw step of enchanted creature’s controller',
+    "the beginning of the precombat main phase of enchanted creature's controller",
   ],
   rejects: [
+    'the beginning of the draw step of enchanted creature’s controllers',
+    "the beginning of the draw step of enchanted land's controller",
     'the beginning of the draw step',
     'the beginning of your upkeep',
     'the beginning of your end step',
@@ -127,6 +132,28 @@ export const TRIGGER_STEP = defineRule<IrTrigger>({
   ],
   parse: (ctx, pos) => {
     const at = (end: number) => ({ start: pos, end });
+    // Righteous Authority (CR 303.4b, 603.2b): "the beginning of the draw step of enchanted creature's controller": the step of the turn of whoever controls the host of the Aura.
+    const ofController = sequence(
+      literal('the beginning of the '),
+      choice(
+        ...PHASE_WORDS.map(({ words, step }) =>
+          map(pattern(new RegExp(`${words} of enchanted creature['’]s controller${NOT_IN_WORD}`, 'iu')), () => step),
+        ),
+      ),
+    )(ctx, pos);
+    if (ofController.ok) {
+      const actor = makeNoun('trigger.step', at(ofController.pos), 'eachPlayer', {
+        raw: 'eachPlayer',
+      });
+      return {
+        ok: true,
+        value: {
+          ...stepTrigger('trigger.step', at(ofController.pos), ofController.value[1], actor),
+          enchantedControllerTurn: true as const,
+        },
+        pos: ofController.pos,
+      };
+    }
     const phase = sequence(
       literal('the beginning of '),
       stepOwner(false),
