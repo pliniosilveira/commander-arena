@@ -5942,6 +5942,17 @@ export type Effect =
       readonly chosenTo: 'graveyard';
     }
   /**
+   * "An opponent separates those cards into two piles. Put all cards from the pile of your choice onto the battlefield under your control and the rest into their owners' graveyards."
+   * (CR 700.3, 700.3c, 700.3d, 608.2d, Boneyard Parley): the cards `objects` names (`moved`: the cards the effect before it exiled, still in exile, public) are separated into two piles by
+   * an opponent of the controller (the one the controller chose when more than one is left in the game, as for `revealAndSeparate`); either pile may be empty. The controller then chooses
+   * a pile (asked even when a pile is empty, since which pile enters is a real choice). Every card of the pile chosen is put onto the battlefield under the controller's control, all together;
+   * every card of the other pile is put into its owner's graveyard. A card that left exile since is skipped. With no card to separate nothing is asked. Only with `moved`.
+   */
+  | {
+      readonly kind: 'separateMovedPiles';
+      readonly objects: Extract<ObjectRef, { readonly kind: 'moved' }>;
+    }
+  /**
    * "Each opponent separates the creatures they control into two piles. For each opponent, you choose one of their piles. Each opponent sacrifices the creatures in their chosen pile."
    * (CR 700.3, 701.21, 101.4, Make an Example): each opponent still in the game, in turn order, makes pile 1 of the creatures they control (a `chooseCards` decision of purpose `separate`
    * with `zone` 'battlefield'; the creatures not chosen are pile 2, either pile may be empty, CR 700.3a, 700.3d); then, for each opponent in the same order, the controller chooses a

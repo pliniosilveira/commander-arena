@@ -1454,6 +1454,13 @@ const ESCAPE_COST_IS_MANA_COST_PLUS =
 const REVEAL_THE_TOP = /^reveal the top [^.]* cards of your library\.$/i;
 const SEPARATES_INTO_PILES = /^an opponent separates those cards into two piles\.$/i;
 /**
+ * "Exile up to five target creature cards from graveyards. An opponent separates those cards into two piles. Put all cards from the pile of your choice onto the battlefield under your
+ * control and the rest into their owners' graveyards." (Boneyard Parley, CR 700.3): the last two sentences are one instruction on the cards the first exiled
+ * (`effect.separate-those-cards-piles-battlefield`).
+ */
+const PUT_ALL_FROM_CHOSEN_PILE =
+  /^put all cards from the pile of your choice onto the battlefield under your control and the rest into their owners['’] graveyards\.$/i;
+/**
  * "Each opponent separates the creatures they control into two piles. For each opponent, you choose one of their piles. Each opponent sacrifices the creatures in their chosen pile."
  * (Make an Example, CR 700.3, 701.21): three sentences that are one instruction (who separates what, who chooses and what happens to the pile chosen), kept together so
  * `effect.opponents-separate-creatures-sacrifice` reads them as one. Only all three in a row.
@@ -2949,6 +2956,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, EXILE_CARD_SENTENCE) && said(b, FOR_EACH_EXILED_COPY_IT)) ||
         (said(a, COPY_EACH_EXILED_WITH) && said(b, MAY_CAST_ANY_COPIES)) ||
         (said(a, PAY_REFLEXIVE_AND_COPY_THEM) && said(b, MAY_CAST_ANY_COPIES)) ||
+        (said(a, SEPARATES_INTO_PILES) && said(b, PUT_ALL_FROM_CHOSEN_PILE)) ||
         (said(a, REVEAL_THE_TOP) && said(b, PUT_ALL_FROM_AMONG)) ||
         (said(a, REVEAL_THE_TOP) && said(b, PUT_UP_TO_TOTAL_SACRIFICED)) ||
         (said(a, REVEAL_TOP_LEAD) && said(b, PUT_ALL_REVEALED_HAND)) ||

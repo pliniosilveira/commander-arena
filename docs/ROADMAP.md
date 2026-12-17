@@ -391,7 +391,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - "If N or more mana was spent": "at most", "exactly" and the mana of a kind ("{R}{R} was spent") are not read.
 - The cards put into a graveyard by piles go in library order, top card first; CR 404.3 lets their owner arrange them, which no effect of the engine offers.
 - Piles: the parser reads only Fact or Fiction's wording. "Separate them into two piles. An opponent chooses one of those piles. ..." runs in the engine but has no grammar rule.
-- Piles, not built: a count of "X plus one" cards, piles of target cards in graveyards put onto the battlefield, and a pile put anywhere but the hand and the graveyard.
+- Piles, not built: a count of "X plus one" cards, and a pile put anywhere but the hand, the graveyard and (cards an earlier effect exiled) the battlefield.
 - Piles: the AI separates by a plain worth (mana value, a land a little, a creature's power and toughness) and does not read what the other player needs; the heuristic agent has no search over piles.
 - Piles: with fewer than two cards revealed the separator is not asked; the chooser still is.
 - Morph: a non-mana morph cost, a manifested card turned up for its morph cost (CR 701.40c) and an {X} morph cost are not built.

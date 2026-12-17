@@ -4,7 +4,7 @@
  * chosen goes (the hand; the other pile goes to the graveyard).
  */
 import type { IrClause } from '../ir/types';
-import { amountArg, arg, type Effects } from './clauses';
+import { amountArg, arg, type Effects, failure } from './clauses';
 import type { Lowering } from './types';
 
 const REVEAL_AND_SEPARATE: Lowering<IrClause, Effects> = {
@@ -40,7 +40,26 @@ const OPPONENTS_SACRIFICE_PILE: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "An opponent separates those cards into two piles. Put all cards from the pile of your choice onto the battlefield under your control and the rest into their owners' graveyards."
+ * (Boneyard Parley, CR 700.3): the engine's `separateMovedPiles` of the cards the effect before it exiled (`moved`), which has to be an `exile`.
+ */
+const SEPARATE_MOVED_PILES: Lowering<IrClause, Effects> = {
+  head: 'separateMovedPiles',
+  id: 'lower.separate-moved-piles',
+  needs: ['effect:separateMovedPiles'],
+  lower(clause, ctx) {
+    if (ctx.lastEffectKind !== 'exile') return failure(clause);
+    return {
+      ok: true,
+      value: [{ kind: 'separateMovedPiles', objects: { kind: 'moved' } }],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const PILES_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   REVEAL_AND_SEPARATE,
+  SEPARATE_MOVED_PILES,
   OPPONENTS_SACRIFICE_PILE,
 ];

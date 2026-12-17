@@ -11581,6 +11581,18 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.chosenTo`, 'the chosen pile is put into the graveyard');
       }
       break;
+    case 'separateMovedPiles':
+      // Boneyard Parley (CR 700.3, 608.2d): the cards an effect before it moved (exiled) are separated; the pile chosen enters under the controller's control, the other goes to the graveyards.
+      if (kindOf(e.objects) !== 'moved') {
+        issue(
+          out,
+          `${path}.objects`,
+          "the cards separated are the ones an effect before moved ('moved')",
+        );
+      } else {
+        checkRef(e.objects as ObjectRef, 'object', `${path}.objects`, scope, out);
+      }
+      break;
     case 'opponentsSacrificePile':
       // CR 700.3, 701.21 (Make an Example): no parameter; the opponents separate, the controller chooses.
       break;

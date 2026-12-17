@@ -2090,6 +2090,7 @@ describe('unmatched abilities', () => {
       'effect.gain-protection',
       'effect.lead-double-pt',
       'effect.reveal-separate-piles',
+      'effect.separate-those-cards-piles-battlefield',
       'effect.opponents-separate-creatures-sacrifice',
       'effect.reveal-take',
       'effect.reveal-take-two',

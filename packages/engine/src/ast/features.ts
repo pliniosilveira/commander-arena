@@ -716,6 +716,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'lookAndSplit',
     // D-303: "Reveal the top five cards of your library. An opponent separates those cards into two piles. Put one pile into your hand and the other into your graveyard." (CR 700.3).
     'revealAndSeparate',
+    // Boneyard Parley (CR 700.3): "An opponent separates those cards into two piles. Put all cards from the pile of your choice onto the battlefield under your control and the rest into their owners' graveyards."
+    'separateMovedPiles',
     'putFromHandOnTop',
     // Sylvan Library: "For each of those cards, pay 4 life or put the card on top of your library".
     'payLifeOrPutOnTop',
@@ -5765,6 +5767,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   lookAndReorder: true,
   lookAndSplit: true,
   revealAndSeparate: true,
+  separateMovedPiles: true,
   putFromHandOnTop: true,
   payLifeOrPutOnTop: true,
   putFromGraveyardOnTop: true,
