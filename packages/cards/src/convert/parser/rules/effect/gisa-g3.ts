@@ -196,8 +196,70 @@ export const EFFECT_EACH_PLAYER_COUNTER_KEEP_CANT_ATTACK = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.each-player-choose-destroy-rest`: "each player chooses a creature they control. Destroy the rest" (Divine Reckoning; CR 608.2d, 101.4, 701.8: each player, the active
+ * player first and each seeing the earlier choices, chooses one permanent of the card type they control; then every other permanent of that type is destroyed, all together). Two
+ * sentences that `splitSentences` keeps together. The engine's `sparePermanents` of the type with `own` of each player, `typesOnly` and `destroy`. Not read: another player word, a
+ * choice of more than one permanent or of several types, "the rest" with other words, a sacrifice.
+ */
+export const EFFECT_EACH_PLAYER_CHOOSE_DESTROY_REST = defineRule<Clauses>({
+  id: 'effect.each-player-choose-destroy-rest',
+  family: 'effect',
+  leading: ['each'],
+  cites: [
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 101.4 (Handling Simultaneous Decisions)',
+    'CR 701.8 (Destroy)',
+  ],
+  examples: [
+    'Each player chooses a creature they control. Destroy the rest',
+    'each player chooses an artifact they control. Destroy the rest',
+  ],
+  rejects: [
+    'Each player chooses a creature they control',
+    'Each opponent chooses a creature they control. Destroy the rest',
+    'Each player chooses a creature you control. Destroy the rest',
+    'Each player chooses two creatures they control. Destroy the rest',
+    'Each player chooses a creature they control. Destroy the others',
+    'Each player chooses a creature they control. Exile the rest',
+    'Each player chooses a creature or planeswalker they control. Destroy the rest',
+    'Each player chooses a Goblin they control. Destroy the rest',
+    'Each player chooses a creature they control. Destroy the rest. Draw a card',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'effect.each-player-choose-destroy-rest';
+    const r = spanned(
+      pattern(
+        /each player chooses an? (artifact|creature|enchantment|land|planeswalker|battle) they control\. Destroy the rest(?![\p{L}\p{N}])/iu,
+      ),
+    )(ctx, pos);
+    if (!r.ok) return fail(ctx, pos);
+    const span = r.value.span;
+    const types: IrArg = {
+      kind: 'typeList',
+      subtypes: [],
+      cardTypes: [(r.value.value[1] ?? '').toLowerCase()],
+      span,
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          id,
+          'sparePermanents',
+          { types, eachPlayer: flag(id, true, span), destroy: flag(id, true, span) },
+          span,
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const GISA_G3_EFFECT_RULES = [
   EFFECT_EACH_OPPONENT_CHOOSE_KEEP,
+  EFFECT_EACH_PLAYER_CHOOSE_DESTROY_REST,
   EFFECT_EACH_PLAYER_COUNTER_KEEP_CANT_ATTACK,
   EFFECT_YOU_ADD_MANA,
 ].map(quietly);

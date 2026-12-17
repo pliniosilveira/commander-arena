@@ -5294,6 +5294,11 @@ export type Effect =
         /** The kind of counter put on each permanent kept (`vow`), as the choices are made and before the rest are sacrificed (CR 122.1). */
         readonly counter?: string;
         /**
+         * "Each player chooses a creature they control. Destroy the rest." (Divine Reckoning; CR 101.4, 701.8): the permanents not kept are destroyed, all together, instead of
+         * sacrificed (an indestructible one stays, a regeneration shield replaces it). Only with `typesOnly`, without `counter`.
+         */
+        readonly destroy?: true;
+        /**
          * "Each of those creatures can't attack you or planeswalkers you control for as long as it has a vow counter on it." (CR 508.1a, 611.2b): each permanent kept (a
          * creature) can't attack the controller of the effect or the planeswalkers they control, until it no longer has the `counter` (it ends for good, CR 611.2b). Needs `counter`.
          */
@@ -13661,6 +13666,13 @@ export type Replacement =
        * effect with `until` `whileFaceUp`). Only `true`, with `duration` `permanent`.
        */
       readonly untilTurnedFaceDown?: true;
+      /**
+       * "..., except it's a Wall in addition to its other types and has defender. When you do, tap the copied creature and it doesn't untap during its controller's untap step for as
+       * long as you control this creature." (Wall of Stolen Identity; CR 603.12, 707.9, 614.12): when the permanent enters as a copy (not when its controller declines), a reflexive
+       * triggered ability is created, controlled by that controller, whose source is the permanent that entered; `moved` in its effect names the permanent copied. It goes on the
+       * stack the next time a player would receive priority, so players may act before it resolves (the card's rulings). Not with `orTurnedFaceUp` or a copy of a graveyard card.
+       */
+      readonly whenYouDo?: Effect;
     }
   /**
    * "If you would gain life, you gain that much life plus 1 instead." (D-149, CR 119.10, 614.1a): a replacement effect of a permanent on the
@@ -15414,6 +15426,12 @@ export type StaticEffect =
        * such permanent the spell cannot be cast that way. A cast of the card from another zone is not changed by it.
        */
       readonly sacrifice?: ObjectFilter;
+      /**
+       * "If you cast a spell this way, you may cast it as though it had flash." (Elsha of the Infinite; CR 601.3b, 702.8a): a spell cast from the library through this ability may be
+       * cast at the timing of an instant. The permission is only about when the spell may be cast; it gives the spell no flash keyword, and a cast of the card by another permission
+       * (a free cast from the top) is not changed by it.
+       */
+      readonly asThoughFlash?: true;
     }
   /**
    * "Once during each of your turns, you may play a land from your graveyard or cast a permanent spell with mana value 3 or less from your graveyard. If you do, it gains

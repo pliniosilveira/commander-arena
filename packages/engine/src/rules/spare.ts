@@ -85,7 +85,10 @@ export function startSpare(
   state: GameState,
   types: readonly CardType[],
   own?: readonly SeatId[],
-  extras: Pick<SpareInstruction, 'typesOnly' | 'nonland' | 'counter' | 'cantAttackYou'> = {},
+  extras: Pick<
+    SpareInstruction,
+    'typesOnly' | 'nonland' | 'counter' | 'cantAttackYou' | 'destroy'
+  > = {},
 ): SpareInstruction {
   const players = seatsInOrder(state, state.turn.activeSeat);
   return {
@@ -120,6 +123,16 @@ export function runSpare(
         !kept.has(p.id),
     );
     const marked = markKept(state, res, ins, kept);
+    // Divine Reckoning (CR 701.8, 101.4): "Destroy the rest.": every permanent not kept is destroyed, all at once (an indestructible one stays).
+    if (ins.destroy === true) {
+      if (doomed.length === 0) return done(marked.state, marked.events);
+      return {
+        ...done(marked.state, marked.events, [
+          { kind: 'effect', effect: { kind: 'destroy', objects: { kind: 'moved' } } },
+        ]),
+        lastMoved: doomed.map((p) => p.id),
+      };
+    }
     const seats = apnapOrder(
       state,
       doomed.map((p) => p.controller),

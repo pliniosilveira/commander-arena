@@ -239,6 +239,8 @@ export interface LibraryCastSource {
   readonly condition?: Condition;
   /** The permanent sacrificed as an additional cost of a spell cast this way ("by sacrificing a nonland permanent"); absent for none. */
   readonly sacrifice?: ObjectFilter;
+  /** "If you cast a spell this way, you may cast it as though it had flash" (Elsha of the Infinite, CR 601.3b). */
+  readonly asThoughFlash: boolean;
 }
 
 /** A static ability of a permanent that lets its controller activate the abilities of some creatures as though they had haste (`activateAsThoughHaste`, issue 345). */
@@ -714,6 +716,7 @@ function libraryCastsOf(object: GameObject, abilities: readonly Ability[]): Libr
         object,
         spells: a.static.spells,
         gainsHaste: a.static.gainsHaste === true,
+        asThoughFlash: a.static.asThoughFlash === true,
         ...(a.condition === undefined ? {} : { condition: a.condition }),
         ...(a.static.sacrifice === undefined ? {} : { sacrifice: a.static.sacrifice }),
       });

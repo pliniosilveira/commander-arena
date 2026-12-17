@@ -2185,6 +2185,8 @@ export type Instruction =
       readonly nonland?: true;
       readonly counter?: string;
       readonly cantAttackYou?: true;
+      /** Divine Reckoning (`sparePermanents.own.destroy`): the permanents not kept are destroyed together, not sacrificed. */
+      readonly destroy?: true;
       readonly players: readonly SeatId[];
       readonly types: readonly CardType[];
       readonly step: number;

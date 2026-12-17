@@ -14928,6 +14928,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         ) {
           issue(out, `${path}.own.counter`, 'counter names the kind of counter put on each kept');
         }
+        // Divine Reckoning (CR 701.8): the permanents of the named types that are not kept are destroyed.
+        if (
+          e.own.destroy !== undefined &&
+          (e.own.destroy !== true || e.own.typesOnly !== true || e.own.counter !== undefined)
+        ) {
+          issue(
+            out,
+            `${path}.own.destroy`,
+            'destroy is true or absent, with typesOnly, without counter',
+          );
+        }
         if (e.own.cantAttackYou !== undefined) {
           if (e.own.cantAttackYou !== true) {
             issue(out, `${path}.own.cantAttackYou`, 'cantAttackYou is true or absent');

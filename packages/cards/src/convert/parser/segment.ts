@@ -1216,6 +1216,12 @@ const SACRIFICE_CREATURES_NOT_CHOSEN =
  */
 const EACH_PLAYER_VOW_KEEP =
   /^each player puts an? [a-z]+ counter on a creature they control and sacrifices the rest\.$/i;
+/**
+ * "Each player chooses a creature they control. Destroy the rest." (Divine Reckoning, CR 101.4, 701.8): "the rest" are the permanents not chosen, so the two sentences are read as one
+ * instruction.
+ */
+const EACH_PLAYER_CHOOSES_ONE_THEY_CONTROL =
+  /^each player chooses an? (?:artifact|creature|enchantment|land|planeswalker|battle) they control\.$/i;
 const THOSE_CREATURES_CANT_ATTACK_YOU =
   /^each of those creatures can['’]t attack you or planeswalkers you control for as long as it has an? [a-z]+ counter on it\.$/i;
 
@@ -2971,6 +2977,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, FOR_EACH_PLAYER_CHOOSE) && said(b, THEN_SACRIFICE_OTHERS)) ||
         (said(a, FOR_EACH_PLAYER_CHOOSE_CREATURE) && said(b, SACRIFICE_CREATURES_NOT_CHOSEN)) ||
         (said(a, EACH_PLAYER_VOW_KEEP) && said(b, THOSE_CREATURES_CANT_ATTACK_YOU)) ||
+        (said(a, EACH_PLAYER_CHOOSES_ONE_THEY_CONTROL) && said(b, DESTROY_THE_REST)) ||
         (said(a, OPPONENT_CHOOSES_EXILED) && said(b, PUT_THAT_CARD_BOTTOM_RETURN_OTHER)) ||
         (said(a, FOR_EACH_OPPONENT_CHOOSE) && said(b, DESTROY_THE_CHOSEN_PERMANENTS)) ||
         (said(a, FOR_EACH_OPPONENT_CHOOSE) && said(b, DESTROY_THOSE_CREATURES)) ||

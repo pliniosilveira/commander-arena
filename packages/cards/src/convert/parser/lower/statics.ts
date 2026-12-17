@@ -1207,7 +1207,9 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'playFromGraveyardsPutFromLibraries':
       return ['static:playFromGraveyardsPutFromLibraries'];
     case 'castFromTop':
-      return ['static:castFromTopOfLibrary'];
+      return effect.asThoughFlash === true
+        ? ['static:castFromTopOfLibrary', 'ability:castFromTopAsThoughFlash']
+        : ['static:castFromTopOfLibrary'];
     case 'graveyardPlay':
       return ['static:playFromGraveyardOnceEachTurn'];
     case 'linkedExilePlay':
