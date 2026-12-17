@@ -63,7 +63,9 @@ describe("Kruphix's Insight (CR 701.20a, 608.2d)", () => {
     const g = board([E1, E2, E3, E4, BEARS, 'Mountain']);
     g.act(0).cast(INSIGHT.name, { pay: true });
     g.passAll();
-    expect(g.act(0).try.action({ kind: 'chooseCards', objects: ['o2', 'o3', 'o4', 'o5'] }).ok).toBe(false);
+    expect(g.act(0).try.action({ kind: 'chooseCards', objects: ['o2', 'o3', 'o4', 'o5'] }).ok).toBe(
+      false,
+    );
     g.expect.pending('chooseCards', 0);
   });
 
@@ -84,7 +86,8 @@ describe("Kruphix's Insight (CR 701.20a, 608.2d)", () => {
     g.passAll();
     g.act(0).chooseCards(E2);
     g.expect.zone(E2, 'hand', { seat: 0 });
-    for (const name of [E1, E3, E4, BEARS, 'Mountain']) g.expect.zone(name, 'graveyard', { seat: 0 });
+    for (const name of [E1, E3, E4, BEARS, 'Mountain'])
+      g.expect.zone(name, 'graveyard', { seat: 0 });
     g.expect.invariants();
   });
 

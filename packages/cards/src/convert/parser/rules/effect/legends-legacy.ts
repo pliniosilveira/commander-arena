@@ -278,7 +278,9 @@ export const EFFECT_REVEAL_PUT_UP_TO_HAND_REST_GRAVEYARD = defineRule<Clauses>({
           rule: UP_TO_ID,
         }),
       ),
-      literal(' cards from among them into your hand and the rest of the revealed cards into your graveyard'),
+      literal(
+        ' cards from among them into your hand and the rest of the revealed cards into your graveyard',
+      ),
     ),
     ([, count, , taken, , card]) => ({
       verb: 'revealPutUpToHandRestGraveyard',

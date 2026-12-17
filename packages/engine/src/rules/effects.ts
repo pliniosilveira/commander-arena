@@ -17,8 +17,8 @@ import type {
   Zone,
 } from '../ast/types';
 import {
-  COLORS,
   type CardType,
+  COLORS,
   type Color,
   NONBASIC_LAND_TYPES,
   PERMANENT_TYPES,
@@ -471,10 +471,10 @@ export function runInstruction(
           instruction.permanentType === true
             ? PERMANENT_TYPES
             : instruction.landType !== undefined
-            ? NONBASIC_LAND_TYPES
-            : instruction.planeswalker === true
-              ? PLANESWALKER_TYPES
-              : CREATURE_TYPES,
+              ? NONBASIC_LAND_TYPES
+              : instruction.planeswalker === true
+                ? PLANESWALKER_TYPES
+                : CREATURE_TYPES,
         source: res.object,
         sourceName: info?.name ?? '',
         sourceOracleText: info?.oracleText ?? '',
@@ -1702,11 +1702,7 @@ function runEffect(
       }
       if (effect.permanentType === true) {
         // CR 110.4, 608.2d (Creeping Renaissance): "Choose a permanent type".
-        return done(
-          state,
-          [],
-          [{ kind: 'chooseCreatureType', chosen: null, permanentType: true }],
-        );
+        return done(state, [], [{ kind: 'chooseCreatureType', chosen: null, permanentType: true }]);
       }
       // CR 101.4 (Harsh Mercy): each player the selector names chooses in turn, the active player first; one question each.
       return done(

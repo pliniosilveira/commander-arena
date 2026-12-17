@@ -6956,10 +6956,7 @@ export function lowerSentences(
   return withPermanentTypeChoice(lowerSentencesRaw(input, ctx));
 }
 
-function lowerSentencesRaw(
-  input: readonly IrSentence[],
-  ctx: LowerContext,
-): LowerResult<Effects> {
+function lowerSentencesRaw(input: readonly IrSentence[], ctx: LowerContext): LowerResult<Effects> {
   const sentences = splitBeforeOffer(withoutAnyNumberOffer(input));
   // D-525 (CR 706.3): the rows of a results table make the whole text of the roll one ability.
   const firstRow = sentences.findIndex((s) => s.dieRow !== undefined);
