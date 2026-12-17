@@ -60,6 +60,7 @@ import { PLAYER_PUTS_GRAVEYARD_CARD_NEEDS } from './player-puts-graveyard-card';
 import { REVEAL_PAY_LIFE_NEEDS } from './reveal-pay-life';
 import { REVEAL_TOP_CARD_NEEDS } from './reveal-top-card';
 import { REVEAL_TOP_DUEL_NEEDS } from './reveal-top-duel';
+import { REVERSE_TURN_ORDER_NEEDS } from './reverse-turn-order';
 import { SECRET_CHOICES_NEEDS } from './secret-choices';
 import { SECRET_PLAYER_NEEDS } from './secret-player';
 import { SECRET_VOTES_NEEDS } from './secret-votes';
@@ -264,6 +265,7 @@ export const DECLARED_NEEDS: readonly FeatureRef[] = [
     ...THEN_MAY_RETURN_NEEDS,
     ...DESTINY_NEEDS,
     ...WIN_GAME_NEEDS,
+    ...REVERSE_TURN_ORDER_NEEDS,
     ...MELD_NEEDS,
     ...EXILED_WITH_NEEDS,
     ...ADAMANTOISE_NEEDS,

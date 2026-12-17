@@ -1602,6 +1602,21 @@
   text-transform: uppercase;
   color: var(--text-dim);
 }
+.dec-versus-place {
+  align-self: flex-start;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--text-dim);
+}
+.dec-versus-place[data-versus-place="1"] {
+  color: #1b1405;
+  background: #e0b13f;
+  border-color: #e0b13f;
+}
 .dec-versus-name {
   font-weight: 700;
   font-size: 15px;

@@ -32,6 +32,7 @@ import {
   patchSeat,
   seatsInOrder,
   setSeat,
+  turnOrderRank,
 } from '../state/ops';
 import type {
   ChosenTarget,
@@ -291,6 +292,7 @@ import type { TokenBatch } from './token-replacement';
 import { runTransform } from './transform';
 import { runTurnFaceDown } from './turn-face-down';
 import { runTurnFaceUp } from './turn-face-up';
+import { reverseTurnOrder } from './turn-order';
 import { runTurnUpAttach } from './turn-up-attach';
 import { runTurnUpCopy } from './turn-up-copy';
 import { untapPermanent } from './untap';
@@ -4538,7 +4540,10 @@ function runEffect(
       // CR 614.1a, 614.6 (Chandra, Awakened Inferno): each permanent named is marked for the rest of this turn; `moveObject` exiles it when it would die.
       let next = state;
       if (effect.ifDamageDealt === true && (ctx.thisWay?.damageDealt ?? 0) < 1) return done(state);
+      // "If a creature dealt damage this way would die": only the objects this resolution really dealt damage to (CR 120.3, 615.6), not each one the selector names.
+      const damaged = effect.ifDamageDealt === true ? ctx.thisWay?.damagedObjectIds : undefined;
       for (const id of resolveObjects(state, effect.objects, ctx, targets)) {
+        if (damaged !== undefined && !damaged.includes(id)) continue;
         if (next.objects[id]?.zone === 'battlefield') {
           next = patchObject(next, id, { exileIfDiesTurn: state.turn.number });
         }
@@ -4631,6 +4636,12 @@ function runEffect(
         given.map((seat) => ({ kind: 'extraTurnAdded' as const, seat })),
       );
     }
+
+    case 'reverseTurnOrder': // Aeon Engine (rulings of 2019-08-23, CR 103.1 for the default): the turn order goes the other way, or back to the default if it was reversed.
+      {
+        const reversed = reverseTurnOrder(state);
+        return done(reversed.state, reversed.events);
+      }
 
     case 'skipTurns': {
       // CR 614.10: the turns are skipped as the turn order reaches the player (`rules/flow.ts`, `rules/skip-turns.ts`); a player who has left the game has none.
@@ -5152,9 +5163,8 @@ function runEffect(
 
     case 'tapForEachOpponent': {
       // Nihiloor (CR 603.12, 608.2d, 102.2): one choice for each opponent still in the game, in turn order from the controller.
-      const count = state.seats.length;
       const remaining = opponentsOf(state, res.controller).sort(
-        (a, b) => ((a - res.controller + count) % count) - ((b - res.controller + count) % count),
+        (a, b) => turnOrderRank(state, res.controller, a) - turnOrderRank(state, res.controller, b),
       );
       return done(
         state,

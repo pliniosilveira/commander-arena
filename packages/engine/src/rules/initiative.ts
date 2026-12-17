@@ -15,7 +15,7 @@
 
 import type { SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
-import { getSeat, seatsInOrder } from '../state/ops';
+import { getSeat, seatAfter, seatsInOrder } from '../state/ops';
 import type { GameState, PendingTrigger, TriggeredAbility } from '../state/types';
 import { controllerOf } from './control';
 import { derive } from './derive';
@@ -90,7 +90,7 @@ export function initiativeAfterLoss(state: GameState): {
   const active = state.turn.activeSeat;
   const next = !getSeat(state, active).hasLost
     ? active
-    : (seatsInOrder(state, (active + 1) % state.seats.length)[0] ?? null);
+    : (seatsInOrder(state, seatAfter(state, active))[0] ?? null);
   if (next === null) {
     const { initiative: _gone, ...rest } = state;
     return { state: rest, events: [] };

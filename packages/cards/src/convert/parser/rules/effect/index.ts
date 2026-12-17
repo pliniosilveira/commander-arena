@@ -471,6 +471,7 @@ import { REVEAL_UNTIL_CAST_EFFECT_RULES } from './reveal-until-cast';
 import { REVEAL_UNTIL_OTHER_EFFECT_RULES } from './reveal-until-other';
 import { REVEAL_UNTIL_SHUFFLE_EFFECT_RULES } from './reveal-until-shuffle';
 import { REVEAL_X_CARDS_EFFECT_RULES } from './reveal-x-cards';
+import { REVERSE_TURN_ORDER_EFFECT_RULES } from './reverse-turn-order';
 import { REVIVAL_TRANCE_EFFECT_RULES } from './revival-trance';
 import { RIDERS_B_EFFECT_RULES } from './riders-b';
 import { RING_EFFECT_RULES } from './ring';
@@ -2630,6 +2631,8 @@ export const EFFECT_RULES = [
   ...PLAYER_PROTECTION_COLOR_EFFECT_RULES,
   // Hatsune Miku deck (issue 145): "You win the game."
   ...WIN_GAME_EFFECT_RULES,
+  // Merciless Rage deck (issue 203), Aeon Engine: "Reverse the game's turn order."
+  ...REVERSE_TURN_ORDER_EFFECT_RULES,
   ...FLASH_PERMISSION_EFFECT_RULES,
   // "Until your next turn, you may cast creature spells as though they had flash, and each creature you control enters with an additional +1/+1 counter on it."
   ...TIMED_FLASH_COUNTERS_EFFECT_RULES,

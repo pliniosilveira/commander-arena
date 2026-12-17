@@ -1714,6 +1714,7 @@ describe('unmatched abilities', () => {
       'effect.you-and-permanents-gain-hexproof',
       'effect.you-gain-protection-from-chosen-color',
       'effect.win-game',
+      'effect.reverse-turn-order',
       'effect.cast-as-though-flash',
       'effect.lead-flash-spells-and-enter-counters',
       'effect.player-mana-ability',

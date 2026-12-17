@@ -3605,6 +3605,8 @@ export interface ThisWayCounts {
   readonly excessDamageDealt?: number;
   /** The objects a `dealDamage` really dealt damage to, each once (Shellshock: "for each creature dealt damage this way", CR 120.3, 608.2c); left out until there is one. */
   readonly objectsDamaged?: number;
+  /** The objects a `dealDamage` really dealt damage to, after prevention (Anger of the Gods: "if a creature dealt damage this way would die this turn, exile it instead", CR 120.3, 608.2c); left out until there is one. */
+  readonly damagedObjectIds?: readonly ObjectId[];
   /** The counters of every kind that `removeAllCounters` effects took off, for "for each counter removed this way" (CR 122.1). */
   readonly countersRemoved?: number;
   /** The players `dealDamage` effects really dealt damage to, after prevention (Chandra, Fire of Kaladesh: "each player dealt damage this way"), in the order they were dealt it. */
@@ -4785,6 +4787,12 @@ export interface GameState {
    * current turn and the most recently created one is taken first, so the next turn is the last of the list. Absent when there are none.
    */
   readonly extraTurns?: readonly SeatId[];
+  /**
+   * Present, and `true`, while the game's turn order is the reverse of the default one (CR 103.1: the default begins with the starting player and proceeds clockwise; Aeon
+   * Engine, rulings of 2019-08-23). Read only through the turn-order helpers of `state/ops.ts` (`turnOrderStep`). Absent in the default order: reversing again removes the key
+   * rather than writing `false`, so a game reversed twice is the game never reversed.
+   */
+  readonly turnOrderReversed?: true;
   /** How many extra turns have begun in the game (CR 500.7): what tells the rounds of the turn order from the turn counter. Absent while it is 0. */
   readonly extraTurnsTaken?: number;
   /** Commander tax counter: times each commander card was cast from the command zone (CR 903.8). */

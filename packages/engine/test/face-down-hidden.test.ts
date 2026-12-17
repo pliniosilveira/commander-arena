@@ -364,6 +364,7 @@ const EVENT_CARD_FIELDS: Readonly<Record<GameEvent['kind'], readonly string[]>> 
   mulliganTaken: [],
   handKept: [],
   extraTurnAdded: [],
+  turnOrderReversed: [],
   turnSkipped: [],
   turnBegan: [],
   stepBegan: [],

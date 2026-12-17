@@ -2237,6 +2237,15 @@ export function describeEvent(
         'CR 700.8d',
       );
     }
+    case 'turnOrderReversed':
+      // Aeon Engine's rulings of 2019-08-23 (CR 103.1 gives the default order): `reversed` is false when a second reversal put the order back.
+      return line(
+        'major',
+        event.reversed ? 'The turn order is reversed.' : 'The turn order is back to normal.',
+        null,
+        [],
+        'CR 103.1',
+      );
     default: {
       const unreachable: never = event;
       return unreachable;

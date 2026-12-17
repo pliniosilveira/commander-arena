@@ -6542,6 +6542,11 @@ export type Effect =
       readonly count?: Amount;
     }
   /**
+   * "Reverse the game's turn order" (Aeon Engine, CR 103.1 gives the default order): from now on the turn order goes the other way, and reversing it again gives the default
+   * back. The current turn goes on; who gets priority, the order of simultaneous choices (CR 101.4), who the monarch passes to and the next normal turn follow the new order.
+   */
+  | { readonly kind: 'reverseTurnOrder' }
+  /**
    * "You skip your next two turns", "target player skips their next turn" (CR 614.10, 500.7): each player the selector names will skip that many of the turns they would
    * next begin (one when `count` is absent); the turns are counted off as the turn order reaches them, an extra turn included, and the other players' turns go on. See `rules/skip-turns.ts`.
    */
@@ -7899,7 +7904,8 @@ export type Effect =
       readonly objects: ObjectSelector;
       /**
        * "dealt damage this way": only when the `dealDamage` effects of this resolution before it dealt some damage (`thisWay` `damageDealt`, at least 1: damage that was prevented is not
-       * dealt, CR 615.6); with none, nothing is marked. Needs a `dealDamage` before it in the same resolution.
+       * dealt, CR 615.6); with none, nothing is marked. With a group (`objects` names several: "If a creature dealt damage this way would die this turn", Anger of the Gods), only the
+       * objects those effects really dealt damage to are marked. Needs a `dealDamage` before it in the same resolution.
        */
       readonly ifDamageDealt?: true;
     }
