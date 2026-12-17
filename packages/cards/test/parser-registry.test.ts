@@ -159,6 +159,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Issue 114 (Aether Refinery, Izzet Generatorium): the energy a player gets.
   'replacement.energy-gain-double': asIs,
   'replacement.energy-gain-bonus': asIs,
+  'replacement.mill-plus': asIs,
+  'replacement.exile-instead-of-your-graveyard': asIs,
   'replacement.roll-dice-extra-ignore-lowest': asIs,
   'replacement.copy-spell-extra': asIs,
   // Counter Intelligence deck, group 2 (Tekuthal).
@@ -330,6 +332,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.enchanted-opponent': permanent((e) => `When ~ enters, ${e} creates a Junk token.`),
   'effect.player-creates-three-tokens': permanent((e) => `When ~ enters, ${e}.`),
   'noun.the-chosen-creature': permanent((e) => `Pay {E}{E}: Choose target creature. Exile ${e}.`),
+  // Swallowed by Leviathan (issue 1101).
+  'noun.the-chosen-spell': spell(
+    (e) =>
+      `Choose target spell. Surveil 2, then counter ${e} unless its controller pays {1} for each card in your graveyard.`,
+  ),
   'noun.other-creatures-you-control-attacking-that-player': permanent(
     (e) => `Whenever ~ attacks a player, ${e} get +2/+0 until end of turn.`,
   ),
@@ -1468,6 +1475,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.extra-vote': asIs,
   'static.space-sculptor': asIs,
   'static.play-surveiled-graveyard': asIs,
+  'static.play-cards-from-graveyard-your-turn': asIs,
   'trigger.enters-and-upkeep': permanent((e) => `When ${e}, you gain 1 life.`),
   'trigger.remove-counter-exiled': whenever,
   'trigger.counters-removed-self': whenever,
@@ -3198,6 +3206,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.for-each-player-lost': permanent((e) => `~ gets +10/+10 ${e}.`),
   // Master's Councillors (CR 404.1, 613.4c).
   'amount.for-each-graveyard-with-cards': permanent((e) => `~ gets +2/+0 ${e}.`),
+  // Dark Matter Manipulator (CR 107.1a, 613.4c).
+  'amount.for-every-n': permanent((e) => `~ gets +2/+0 ${e}.`),
   // Corrupting Influence deck, group 1.
   'amount.for-each-opponents-poison': permanent((e) => `~ gets +1/+1 ${e}.`),
   'amount.for-each-its-controller-poison': spell(

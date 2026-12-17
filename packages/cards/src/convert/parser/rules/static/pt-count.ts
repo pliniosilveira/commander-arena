@@ -48,6 +48,8 @@ export const FOR_EACH = family<IrAmount>('amount', {
     'amount.for-each-player-lost',
     // Master's Councillors (CR 404.1): the graveyards that hold a number of cards.
     'amount.for-each-graveyard-with-cards',
+    // Dark Matter Manipulator (CR 107.1a): the whole groups of a number of objects.
+    'amount.for-every-n',
     // Mycosynth Fiend (CR 122.1, 102.2): the poison counters the opponents have between them.
     'amount.for-each-opponents-poison',
     // Kelsien, the Plague (CR 122.1): the experience counters the controller has.
@@ -76,7 +78,7 @@ function countStatement(id: string): Parser<IrStatic> {
   const subject = choice(singular, plural);
   // The space is read with a look-ahead for "for each", so a statement that goes on in another way stops
   // where the older static rules stop and keeps their `closestRule`.
-  const head = sequence(STEP, pattern(/ (?=for each )/), FOR_EACH);
+  const head = sequence(STEP, pattern(/ (?=for (?:each|every) )/), FOR_EACH);
   // D-426 (Danitha group 3, Ethereal Armor): "... for each enchantment you control and has first strike": the keywords the subject has besides, in the verb of its number.
   const andHas = (plural: boolean): Parser<readonly IrStaticEffect[]> =>
     optional(
@@ -158,8 +160,11 @@ export const STATIC_PT_COUNT = defineRule<IrStatic>({
     'Each creature you control gets +1/+0 for each artifact you control.',
     // Master's Councillors (CR 404.1, 613.4c): the graveyards of every player that hold seven or more cards.
     '~ gets +2/+0 for each graveyard with seven or more cards in it.',
+    // CR 107.1a (Dark Matter Manipulator): the whole groups of seven cards.
+    '~ gets +2/+0 for every seven cards in your graveyard.',
   ],
   rejects: [
+    '~ gets +1/+1 for every card in your graveyard.',
     '~ gets +1/+1 for each artifact you control',
     '~ gets +1/+1 for each artifact',
     '~ get +1/+1 for each artifact you control.',

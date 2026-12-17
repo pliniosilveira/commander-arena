@@ -1273,7 +1273,16 @@ export type StaticPtAmount =
    */
   | { readonly kind: 'graveyardsWithAtLeast'; readonly atLeast: number; readonly factor?: number }
   | CountAmount
-  | { readonly kind: 'times'; readonly factor: number; readonly of: CountAmount }
+  | {
+      readonly kind: 'times';
+      readonly factor: number;
+      readonly of: CountAmount;
+      /**
+       * "~ gets +2/+0 for every seven cards in your graveyard" (Dark Matter Manipulator; CR 107.1a, 613.4c, 611.3a): the count is taken in whole groups of `per` objects (a whole number
+       * of 2 or more), the rest dropped, and each group gives `factor`. Read each time the characteristics are worked out. Plain (+N/+N) only. Absent: each object counts.
+       */
+      readonly per?: number;
+    }
   | { readonly kind: 'sum'; readonly of: readonly (CountAmount | StaticPtSumPart)[] };
 
 /**
@@ -13567,6 +13576,13 @@ export type Replacement =
    */
   | { readonly kind: 'exileInsteadOfGraveyard' }
   /**
+   * "If a card or token would be put into your graveyard from anywhere, exile it instead." (Hades, Sorcerer of Eld; CR 614.1a, 400.3, 111.1): a replacement effect of a permanent on the
+   * battlefield for every card and every token its controller owns that would be put into that player's graveyard, from any zone (the battlefield, a hand, a library, the stack): it is
+   * exiled instead, so a creature of theirs never dies and a spell of theirs that resolves is exiled. It applies to the permanent itself, and to the permanents that leave together with it
+   * (CR 614.12: read as the event begins; the ruling of Hades). It is the ability of a permanent on the battlefield, lost with "loses all abilities". No parameters.
+   */
+  | { readonly kind: 'exileInsteadOfYourGraveyard' }
+  /**
    * "If a card that has a cycling ability would be put into your graveyard from anywhere and it wasn't cycled, exile it instead." (Abandoned Sarcophagus; CR 614.1a, 702.29a, 702.29c, 400.3):
    * a replacement effect of a permanent on the battlefield for every card its controller owns that has a cycling or typecycling ability (printed, read in any zone) and would be put into that
    * player's graveyard from any zone: it is exiled instead, unless the move is the discard that pays a cycling cost (the card is then cycled). A token is no card. When several apply, the
@@ -13880,6 +13896,14 @@ export type Replacement =
    */
   | { readonly kind: 'energyGainDouble' }
   | { readonly kind: 'energyGainBonus'; readonly amount: number }
+  /**
+   * "If an opponent would mill one or more cards, they mill that many cards plus four instead." (The Water Crystal; CR 701.17a, 614.1a, 614.5): a replacement effect of a permanent on
+   * the battlefield for every mill of an opponent of its controller (an effect, a cost, rad counters, dredge: every place a player mills goes through `rules/mill.ts`): the player mills
+   * `extra` more cards. A card put into a graveyard without the word "mill" is not milled and is not changed (the rulings). Each applies once (CR 614.5), so two make eight more, and
+   * as they only add their order never changes the result (CR 616.1). A mill of no cards is no event and is not replaced. It is the ability of the permanent (lost with "loses all
+   * abilities"). `extra` is a positive whole number; `players` is `opponents` only.
+   */
+  | { readonly kind: 'millPlus'; readonly players: 'opponents'; readonly extra: number }
   /**
    * "If you would roll one or more dice, instead roll that many dice plus one and ignore the lowest roll." (Barbarian Class; CR 614.1a, 706.1, 706.6): a replacement effect of a
    * permanent on the battlefield for every roll of one or more dice by its controller, whatever rolls it (an effect, a cost, a roll-off). The player rolls one die more than asked
@@ -15656,6 +15680,12 @@ export type StaticEffect =
    * value, with the X announced counted, CR 202.3e), never for its mana cost; a card with its own way to be cast from the graveyard keeps it.
    */
   | { readonly kind: 'playSurveiledFromGraveyard' }
+  /**
+   * "During your turn, you may play cards from your graveyard." (Hades, Sorcerer of Eld; CR 601.2a, 305.1, 604.1): while the permanent has the ability, its controller may, in their own turn,
+   * play any land card of their own graveyard (as a land play: the turn's land drop, CR 305.2) and cast any other card of it as a spell, at the timing its type allows and paying all its costs
+   * (the rulings). The permission is not used up. No parameters.
+   */
+  | { readonly kind: 'playFromGraveyardYourTurn' }
   /**
    * "During each of your turns, you may play a land and cast a spell from among cards in graveyards that were put there from libraries this turn." (Coram, the Undertaker; CR 601.2a,
    * 305.1, 404.1, 400.7, 604.1): while the permanent has the ability, its controller may, in their own turn, play one land and cast one spell (each a slot of its own, used once a turn

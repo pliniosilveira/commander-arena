@@ -1620,6 +1620,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'wouldDie',
     // Issue 102 (Dauthi Voidwalker): "If a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it".
     'exileInsteadOfOpponentGraveyard',
+    // Hades, Sorcerer of Eld: "If a card or token would be put into your graveyard from anywhere, exile it instead."
+    'exileInsteadOfYourGraveyard',
     // Abandoned Sarcophagus: "If a card that has a cycling ability would be put into your graveyard from anywhere and it wasn't cycled, exile it instead".
     'exileUncycledCyclingCardInsteadOfGraveyard',
     // Issue 839 (Luminous Phantom): "If ~ would be put into a graveyard from anywhere, exile it instead".
@@ -1635,6 +1637,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // "If you would get one or more {E}, you get twice that many {E} instead" (Aether Refinery), "... that many plus one {E} instead" (Izzet Generatorium).
     'energyGainDouble',
     'energyGainBonus',
+    // "If an opponent would mill one or more cards, they mill that many cards plus four instead" (The Water Crystal, CR 701.17a, 614.1a).
+    'millPlus',
     // "If you would roll one or more dice, instead roll that many dice plus one and ignore the lowest roll" (Barbarian Class, CR 706.6).
     'rollDiceExtraIgnoreLowest',
     // CR 707.10, 614.1a (Twinning Staff): "If you would copy a spell one or more times, instead copy it that many times plus an additional time."
@@ -2930,6 +2934,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'playFromGraveyardOnceEachTurn',
     // Eye of Duskmantle: "You may play lands and cast spells from among cards in your graveyard you've surveilled this turn. ... you pay life equal to its mana value".
     'playSurveiledFromGraveyard',
+    // Hades, Sorcerer of Eld: "During your turn, you may play cards from your graveyard."
+    'playFromGraveyardYourTurn',
     // Coram, the Undertaker: play a land and cast a spell from the graveyards of all players among the cards put there from libraries this turn.
     'playFromGraveyardsPutFromLibraries',
     // CR 601.2a, 305.1: "During each of your turns, you may play a land and cast a permanent spell of each permanent type from your graveyard."
@@ -5157,6 +5163,8 @@ export const STATIC_KINDS = [
   'playFromGraveyardOnceEachTurn',
   /** "You may play lands and cast spells from among cards in your graveyard you've surveilled this turn ... you pay life equal to its mana value" (CR 701.25a, 601.2a, 118.9, Eye of Duskmantle): `playSurveiledFromGraveyard`. */
   'playSurveiledFromGraveyard',
+  /** "During your turn, you may play cards from your graveyard" (CR 601.2a, 305.1, Hades, Sorcerer of Eld): `playFromGraveyardYourTurn`. */
+  'playFromGraveyardYourTurn',
   /** "During each of your turns, you may play a land and cast a spell from among cards in graveyards that were put there from libraries this turn" (CR 601.2a, 305.1, 404.1, Coram, the Undertaker): `playFromGraveyardsPutFromLibraries`. */
   'playFromGraveyardsPutFromLibraries',
   /** "During each of your turns, you may play a land and cast a permanent spell of each permanent type from your graveyard" (CR 601.2a, 305.1): `playFromGraveyardEachType`. */
@@ -6469,12 +6477,14 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   exileInsteadOfOpponentGraveyard: true,
   exileUncycledCyclingCardInsteadOfGraveyard: true,
   exileInsteadOfGraveyard: true,
+  exileInsteadOfYourGraveyard: true,
   exileUnlessCastWithMana: true,
   lifeGainBonus: true,
   lifeGainDouble: true,
   lifeGainToLoss: true,
   energyGainDouble: true,
   energyGainBonus: true,
+  millPlus: true,
   rollDiceExtraIgnoreLowest: true,
   copySpellExtra: true,
   proliferateDouble: true,

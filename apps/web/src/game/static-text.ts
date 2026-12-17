@@ -599,6 +599,10 @@ export function replacementWording(replacement: Replacement, noun = 'permanent')
   if (replacement.kind === 'energyGainBonus') {
     return `If you would get one or more {E}, you get that many plus ${replacement.amount} {E} instead`;
   }
+  // CR 701.17a, 614.1a (The Water Crystal): every mill of an opponent of its controller.
+  if (replacement.kind === 'millPlus') {
+    return `If an opponent would mill one or more cards, they mill that many cards plus ${replacement.extra} instead`;
+  }
   if (replacement.kind === 'othersEnterWithCounters') {
     return othersEnterWithCountersWording(replacement);
   }

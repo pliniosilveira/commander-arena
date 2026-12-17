@@ -228,6 +228,18 @@ function partOf(amount: PtAmount | StaticPtAmount, ctx: AmountContext = {}): Par
     const { factor, of } = amount;
     if (typeof of === 'number') return partOf(factor * of, ctx);
     if (of.kind === 'x') return { sign: signOf(factor), mag: `${magnitude(factor)}X` };
+    // CR 107.1a (Dark Matter Manipulator): "+2/+0 for every seven cards in your graveyard".
+    const per = 'per' in amount ? amount.per : undefined;
+    if (of.kind === 'countOf' && per !== undefined) {
+      const things = thingsPhrase(of.filter, true);
+      return things === null
+        ? { sign: signOf(factor), mag: 'X', where: UNKNOWN }
+        : {
+            sign: signOf(factor),
+            mag: String(Math.abs(factor)),
+            each: `for every ${per} ${things}`,
+          };
+    }
     if (of.kind === 'countOf') {
       const each = eachPhrase(of.filter);
       return each === null

@@ -5185,7 +5185,7 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
     }
     return;
   }
-  const amount = a as { kind?: string; factor?: number; of?: unknown };
+  const amount = a as { kind?: string; factor?: number; of?: unknown; per?: number };
   if (amount?.kind === 'devotion') {
     if (plain)
       issue(out, path, 'devotion is not supported as a plain static power/toughness modifier');
@@ -5538,6 +5538,14 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
         `${path}.factor`,
         'a characteristic-defining ability sets a count or a positive multiple of one',
       );
+    }
+    // CR 107.1a, 613.4c (Dark Matter Manipulator): "for every seven cards", whole groups of a number of 2 or more; a +N/+N only.
+    if (amount.per !== undefined) {
+      if (!Number.isSafeInteger(amount.per) || amount.per < 2) {
+        issue(out, `${path}.per`, 'a group size is a whole number of 2 or more');
+      } else if (!plain) {
+        issue(out, `${path}.per`, 'a count in groups is the amount of a +N/+N only');
+      }
     }
     checkCountOnly(amount.of, `${path}.of`, out, 'countOf', plain);
     return;

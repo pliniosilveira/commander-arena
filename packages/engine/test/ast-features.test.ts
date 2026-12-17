@@ -455,6 +455,8 @@ describe('the dimensions', () => {
       'playFromGraveyardOnceEachTurn',
       // Eye of Duskmantle: play lands and cast spells from among the cards you surveilled this turn, for life.
       'playSurveiledFromGraveyard',
+      // Hades, Sorcerer of Eld (CR 305.1, 601.2a): "During your turn, you may play cards from your graveyard."
+      'playFromGraveyardYourTurn',
       'playFromGraveyardsPutFromLibraries',
       'playFromGraveyardEachType',
       // CR 305.1: "You may play Forests from your graveyard."

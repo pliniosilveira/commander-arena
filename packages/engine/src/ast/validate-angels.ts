@@ -411,6 +411,13 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
     case 'lifeGainToLoss':
       if (r.players !== 'opponents') issue(out, `${path}.players`, 'players must be opponents');
       return true;
+    case 'millPlus':
+      // CR 701.17a, 614.1a (The Water Crystal): the opponents mill more, by a positive whole number.
+      if (r.players !== 'opponents') issue(out, `${path}.players`, 'players must be opponents');
+      if (!isCount(r.extra) || r.extra < 1) {
+        issue(out, `${path}.extra`, 'the extra cards are a positive whole number');
+      }
+      return true;
     case 'lifeGainDouble':
     case 'proliferateDouble':
     case 'coinFlipTwice':

@@ -188,6 +188,7 @@ import { ELDRAZI_INCURSION_D_EFFECT_RULES } from './eldrazi-incursion-d';
 import { ELDRAZI_INCURSION_G_EFFECT_RULES } from './eldrazi-incursion-g';
 import { ELVEN_COUNCIL_EFFECT_RULES } from './elven-council';
 import { ELVEN_COUNCIL_REVEAL_EFFECT_RULES } from './elven-council-reveal';
+import { EMET_SELCH_EFFECT_RULES } from './emet-selch';
 import { ENCHANT_ONLY_RIDER_EFFECT_RULES } from './enchant-only-rider';
 import { ENCHANTED_PLAYER_EFFECT_RULES } from './enchanted-player';
 import { END_COMBAT_PHASE_EFFECT_RULES } from './end-combat-phase';
@@ -2409,6 +2410,8 @@ export const EFFECT_RULES = [
   ...EXCHANGE_SPELL_EFFECT_RULES,
   ...GALADRIEL_G3_EFFECT_RULES,
   ...FAE_DOMINION_EFFECT_RULES,
+  // Emet-Selch deck (issue 1101): "counter the chosen spell unless its controller pays {1} for each card in your graveyard".
+  ...EMET_SELCH_EFFECT_RULES,
   // CR 402.1: "it deals damage to each opponent equal to the number of cards in that player's hand", before the plain damage rules it starts like.
   ...DAMAGE_HAND_EFFECT_RULES,
   // Treacherous Terrain: "~ deals damage to each opponent equal to the number of lands that player controls", before the plain damage rules it starts like.
