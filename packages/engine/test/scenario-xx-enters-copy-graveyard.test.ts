@@ -99,6 +99,7 @@ describe('the card is valid and the shapes are checked', () => {
   test('valid', () => {
     expect(validateCard(ezri)).toEqual([]);
     expect(validateCard(withRule({}))).toEqual([]);
+    expect(validateCard(withRule({ anyGraveyard: true }))).toEqual([]);
   });
 
   test('refused: a zone without the flag, the flag without the zone, a bad flag, empty supertypes', () => {
@@ -109,6 +110,9 @@ describe('the card is valid and the shapes are checked', () => {
     expect(issues({ keepName: false })).toBeGreaterThan(0);
     expect(issues({ addSupertypes: [] })).toBeGreaterThan(0);
     expect(issues({ addSupertypes: ['mighty'] })).toBeGreaterThan(0);
+    // Issue 77 (Voq, Torchbearer): any player's graveyard is only said of a copy of a card in a graveyard.
+    expect(issues({ anyGraveyard: false })).toBeGreaterThan(0);
+    expect(issues({ anyGraveyard: true, fromGraveyard: undefined })).toBeGreaterThan(0);
   });
 });
 

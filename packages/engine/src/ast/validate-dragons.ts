@@ -1549,6 +1549,14 @@ export function checkDragonsReplacement(r: Replacement, path: string, out: AstIs
   if (r.fromGraveyard !== undefined && r.fromGraveyard !== true) {
     issue(out, `${path}.fromGraveyard`, 'fromGraveyard is true when present');
   }
+  // Voq, Torchbearer (issue 77, CR 404.1): "a creature card in a graveyard": any player's graveyard.
+  if (r.anyGraveyard !== undefined && (r.anyGraveyard !== true || r.fromGraveyard !== true)) {
+    issue(
+      out,
+      `${path}.anyGraveyard`,
+      'anyGraveyard is true when present, and only with fromGraveyard',
+    );
+  }
   if (r.fromGraveyard === true && r.what?.zone !== 'graveyard') {
     issue(out, `${path}.what`, 'what names the zone graveyard when the copy is of a card there');
   }

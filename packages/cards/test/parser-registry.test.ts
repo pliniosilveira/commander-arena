@@ -1440,6 +1440,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.enters-as-copy-except-type-activated-quoted': asIs,
   'replacement.enters-as-copy-except-vehicle': asIs,
   'replacement.enters-as-copy-graveyard': asIs,
+  // Issue 77 (Voq, Torchbearer).
+  'replacement.enters-as-copy-graveyard-except': asIs,
   'replacement.enters-as-copy-exile-two': asIs,
   // Counter Intelligence deck, group 3 (Phyrexian Metamorph).
   'replacement.enters-as-copy-except-types': asIs,

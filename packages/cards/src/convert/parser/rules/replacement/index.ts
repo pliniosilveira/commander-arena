@@ -14,6 +14,7 @@ import { COPY_EXCEPT_REPLACEMENT_RULES } from './copy-except';
 import { COPY_EXCEPT_QUOTED_REPLACEMENT_RULES } from './copy-except-quoted';
 import { COPY_EXCEPT_TYPES_MANA_REPLACEMENT_RULES } from './copy-except-types-mana';
 import { COPY_EXCEPT_VEHICLE_REPLACEMENT_RULES } from './copy-except-vehicle';
+import { COPY_GRAVEYARD_EXCEPT_REPLACEMENT_RULES } from './copy-graveyard-except';
 import { COPY_PLAIN_REPLACEMENT_RULES } from './copy-plain';
 import { COPY_SPELL_REPLACEMENT_RULES } from './copy-spell';
 import { COPY_TURNED_UP_REPLACEMENT_RULES } from './copy-turned-up';
@@ -552,6 +553,7 @@ export const REPLACEMENT_RULES = [
   ...ENTERS_AS_COPY_CREATURE_BONUS_RULES,
   // Issue 103: "You may have ~ enter as a copy of a creature you control with power 4 or greater, except it's a Dragon in addition to its other types ...".
   ...COPY_EXCEPT_REPLACEMENT_RULES,
+  ...COPY_GRAVEYARD_EXCEPT_REPLACEMENT_RULES,
   ...COPY_EXCEPT_QUOTED_REPLACEMENT_RULES,
   ...COPY_TURNED_UP_REPLACEMENT_RULES,
   // Mishra deck, group C (Machine God's Effigy): "..., except it's an artifact and it has \"{T}: Add {U}.\"".

@@ -13600,6 +13600,11 @@ export type Replacement =
        */
       readonly fromGraveyard?: true;
       /**
+       * "You may have ~ enter as a copy of a creature card in a graveyard, ..." (issue 77, Voq, Torchbearer; CR 614.12, 707.9, 404.1): with `fromGraveyard`, the card copied may be in
+       * any player's graveyard, not only the controller's. Only `true`, and only with `fromGraveyard`.
+       */
+      readonly anyGraveyard?: true;
+      /**
        * "As The Mimeoplasm enters, you may exile two creature cards from graveyards. If you do, it enters as a copy of one of those cards with a number of additional +1/+1 counters on it equal
        * to the power of the other card." (CR 614.12, 707.9b, 122.6, 707.2): what is copied is a card in ANY graveyard (`what` names the zone `graveyard` and the cards the filter matches, with
        * no `fromGraveyard`); the controller chooses the card to copy (none is an answer, and with fewer than two such cards nothing is asked) and then the other card, and both are exiled as

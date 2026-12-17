@@ -420,6 +420,7 @@ describe('unmatched abilities', () => {
       'replacement.enters-as-copy-graveyard',
       'replacement.enters-as-copy-except-types',
       'replacement.enters-as-copy-keep-name',
+      'replacement.enters-as-copy-graveyard-except',
       'replacement.enters-as-copy-except-quoted',
       'replacement.enters-as-copy-except-type-quoted',
       'replacement.enters-as-copy-except-not-legendary-quoted',

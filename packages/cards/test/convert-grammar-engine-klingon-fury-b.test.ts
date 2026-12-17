@@ -342,3 +342,61 @@ describe('The Sword of Kahless: equipped creature has "Whenever this creature at
     g.expect.invariants();
   });
 });
+
+describe('Voq, Torchbearer: "You may have Voq enter as a copy of a creature card in a graveyard, except he\'s a Klingon Spy in addition to his other types and has menace." (CR 614.12, 707.9b, 404.1)', () => {
+  const VOQ = real('Voq, Torchbearer');
+  // Three seats: the card copied may be in any player's graveyard, the caster's or either opponent's.
+  const board = () =>
+    scenario({ seats: 3 })
+      .define(VOQ)
+      .define(WARRIOR)
+      .seat(0)
+      .hand(VOQ.name, { label: 'voq' })
+      .battlefield('Swamp', 'Swamp', 'Swamp', 'Swamp')
+      .graveyard(WARRIOR.name)
+      .library(...FILLER)
+      .seat(1)
+      .graveyard('Mountain')
+      .library(...FILLER)
+      .seat(2)
+      .graveyard('Grizzly Bears')
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+
+  const asked = (g: ReturnType<typeof board>) => {
+    const d = g.state.pending;
+    if (d?.kind !== 'choosePermanent') throw new Error(`expected a question, got ${d?.kind}`);
+    return d;
+  };
+
+  test('the creature cards of every graveyard are the choices; copying an opponent’s Grizzly Bears adds Klingon Spy and menace', () => {
+    const g = board();
+    g.act(0).cast('voq', { pay: true });
+    g.passAll();
+    const d = asked(g);
+    expect(d.purpose).toBe('entersCopy');
+    expect(d.min).toBe(0);
+    expect([...d.legal].sort()).toEqual([g.id(WARRIOR.name), g.id('Grizzly Bears')].sort());
+    g.act(0).choosePermanents({ name: 'Grizzly Bears', zone: 'graveyard', seat: 2 });
+    g.expect.pt('voq', 2, 2);
+    g.expect.derived('voq', {
+      types: ['creature'],
+      subtypes: ['Bear', 'Klingon', 'Spy'],
+      keywords: ['menace'],
+      colors: ['G'],
+    });
+    g.expect.zone('Grizzly Bears', 'graveyard', { seat: 2 });
+    g.expect.invariants();
+  });
+
+  test('declining: Voq enters as himself', () => {
+    const g = board();
+    g.act(0).cast('voq', { pay: true });
+    g.passAll();
+    g.act(0).choosePermanents();
+    g.expect.pt('voq', 4, 3);
+    g.expect.derived('voq', { subtypes: ['Klingon', 'Spy'], keywords: ['menace'] });
+    g.expect.invariants();
+  });
+});

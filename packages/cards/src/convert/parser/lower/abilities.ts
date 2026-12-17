@@ -1831,6 +1831,10 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
           }
         : {}),
       ...(fromGraveyard ? { fromGraveyard: true as const } : {}),
+      // CR 404.1 (Voq, Torchbearer): "a creature card in a graveyard": any player's graveyard.
+      ...(fromGraveyard && event.args.anyGraveyard?.kind === 'flag' && event.args.anyGraveyard.value
+        ? { anyGraveyard: true as const }
+        : {}),
       // CR 614.12, 707.9b, 122.6: "... a number of additional +1/+1 counters on it equal to the power of the other card".
       ...(exileTwo ? { exileTwoFromGraveyards: { counter: '+1/+1' } } : {}),
       // CR 708.11, 611.2a (Vesuvan Shapeshifter): "As ~ enters or is turned face up, ... until ~ is turned face down, it becomes a copy of that creature".
