@@ -28,6 +28,9 @@ const TIDY = 'SYNTHETIC Tidy Discard'; // {B} sorcery: discard a card
 
 const boneMiser = real('Bone Miser');
 const netherworld = real('Call to the Netherworld');
+const sanctum = real('Sanctum of Eternity');
+const ISAMARU = 'Isamaru, Hound of Konda';
+const YARGLE = 'Yargle, Glutton of Urborg';
 const RATS = 'Typhoid Rats'; // a black creature card
 
 describe('Bone Miser: "Whenever you discard a noncreature, nonland card, draw a card." (CR 701.9a, 205.2)', () => {
@@ -117,5 +120,73 @@ describe('Call to the Netherworld: "Return target black creature card from your 
       .at('precombatMain')
       .build();
     g.expect.illegal(0, { cast: netherworld.name });
+  });
+});
+
+describe('Sanctum of Eternity: "{2}, {T}: Return target commander you own from the battlefield to your hand. Activate only during your turn." (CR 108.3, 903.3, 903.9b)', () => {
+  const start = (
+    build: (b: ReturnType<typeof scenario>) => ReturnType<typeof scenario>,
+    active = 0,
+  ) =>
+    build(
+      scenario()
+        .define(sanctum)
+        .seat(0)
+        .battlefield(sanctum.name, 'Plains', 'Plains')
+        .library(...FILLER),
+    )
+      .seat(1)
+      .library(...FILLER)
+      .at('precombatMain', { active, priority: active })
+      .build();
+
+  test('the real card is valid', () => {
+    expect(validateCard(sanctum)).toEqual([]);
+  });
+
+  test('my commander returns to my hand when I decline the command zone', () => {
+    const g = start((b) => b.battlefield(ISAMARU, { commander: true }));
+    g.act(0).activate(sanctum.name, { targets: [{ name: ISAMARU }], pay: true });
+    g.passAll();
+    // CR 903.9b: the owner may put a commander into the command zone instead of the hand.
+    g.expect.pending('commanderZone', 0);
+    g.act(0).declineCommandZone();
+    g.expect.zone(ISAMARU, 'hand', { seat: 0 });
+    g.expect.tapped(sanctum.name, true);
+  });
+
+  test('or the owner puts it into the command zone instead', () => {
+    const g = start((b) => b.battlefield(ISAMARU, { commander: true }));
+    g.act(0).activate(sanctum.name, { targets: [{ name: ISAMARU }], pay: true });
+    g.passAll();
+    g.expect.pending('commanderZone', 0);
+    g.act(0).sendToCommandZone();
+    g.expect.zone(ISAMARU, 'command', { seat: 0 });
+    g.expect.noObject(ISAMARU, { zone: 'hand' });
+  });
+
+  test('a commander I own that an opponent controls is a target and goes to my hand', () => {
+    const g = start((b) => b.battlefield(ISAMARU, { commander: true, controller: 1 }));
+    g.act(0).activate(sanctum.name, { targets: [{ name: ISAMARU }], pay: true });
+    g.passAll();
+    g.act(0).declineCommandZone();
+    g.expect.zone(ISAMARU, 'hand', { seat: 0 });
+  });
+
+  test('a creature that is not a commander, and the commander of another player, are not targets', () => {
+    const plain = start((b) => b.battlefield(BEARS));
+    expect(plain.act(0).try.activate(sanctum.name, { pay: true }).ok).toBe(false);
+    // Seat 1 owns Yargle, a commander of its own: a target of "commander you own" only for seat 1.
+    const theirs = start((b) =>
+      b.battlefield(BEARS).seat(1).battlefield(YARGLE, { commander: true }),
+    );
+    expect(theirs.act(0).try.activate(sanctum.name, { pay: true }).ok).toBe(false);
+  });
+
+  test('only during my turn, and only a commander on the battlefield', () => {
+    const turn = start((b) => b.battlefield(ISAMARU, { commander: true }), 1);
+    expect(turn.act(0).try.activate(sanctum.name, { pay: true }).ok).toBe(false);
+    const away = start((b) => b.command(ISAMARU, { commander: true }));
+    expect(away.act(0).try.activate(sanctum.name, { pay: true }).ok).toBe(false);
   });
 });

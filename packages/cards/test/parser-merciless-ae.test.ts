@@ -92,3 +92,41 @@ describe('Call to the Netherworld: "target black creature card from your graveya
     expect(dropped(text, 'sorcery')).toMatchObject({ reason: 'unrecognised' });
   });
 });
+
+describe('Sanctum of Eternity: "Return target commander you own from the battlefield to your hand" (CR 108.3, 903.3)', () => {
+  test("the real ability: a commander of the controller, to the controller's (the owner's) hand", () => {
+    const parsed = readAll(
+      '{2}, {T}: Return target commander you own from the battlefield to your hand. Activate only during your turn.',
+      'land',
+    );
+    expect(parsed.abilities).toMatchObject([
+      {
+        kind: 'activated',
+        targets: [{ what: { kind: 'object', filter: { commander: 'yours' } } }],
+        effect: { kind: 'moveToZone', to: 'hand' },
+        activateOnlyIf: { kind: 'yourTurn' },
+      },
+    ]);
+  });
+
+  test('without the zone, and a creature commander (SYNTHETIC)', () => {
+    const plain = readAll('{T}: Return target commander you own to your hand.', 'land');
+    expect(plain.abilities[0]).toMatchObject({
+      targets: [{ what: { filter: { commander: 'yours' } } }],
+    });
+    const creature = readAll('{T}: Return target creature commander you own to your hand.', 'land');
+    expect(creature.abilities[0]).toMatchObject({
+      targets: [{ what: { filter: { commander: 'yours', types: ['creature'] } } }],
+    });
+  });
+
+  test.each([
+    '{T}: Return target commander to your hand.',
+    '{T}: Return target commander from the battlefield to your hand.',
+    '{T}: Return target commander you control to your hand.',
+    '{T}: Return target commander you own from your graveyard to your hand.',
+    '{T}: Return target commander you own from the battlefield to its owner’s library.',
+  ])('is not read: %s', (text) => {
+    expect(dropped(text, 'land')).toMatchObject({ reason: 'unrecognised' });
+  });
+});
