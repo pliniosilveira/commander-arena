@@ -1928,6 +1928,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'hasForetell',
     // CR 702.140a (Otrimi, the Ever-Playful): "a creature card with mutate" (`ObjectFilter.hasMutate`).
     'hasMutate',
+    // CR 702.29a, 702.29e (Rooting Moloch): "a card with a cycling ability" (`ObjectFilter.hasCycling`).
+    'hasCycling',
     // Quantum Quandrix deck (Ruxa, Patient Professor): "creatures you control with no abilities" (`ObjectFilter.noAbilities`).
     'noAbilities',
     // Vampiric Bloodline deck (Midnight Arsonist): "artifacts without mana abilities" (`ObjectFilter.noManaAbilities`).
@@ -2572,6 +2574,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'castFromGraveyardThisTurn',
     // D-318: "Activate only if you've cast three or more spells this turn".
     'spellsCastThisTurn',
+    // CR 702.29a (Spellpyre Phoenix): "if you cycled two or more cards this turn".
+    'cardsCycledThisTurn',
     // Issue 345: "if no spells were cast last turn", "if a player cast two or more spells last turn".
     'spellsCastLastTurn',
     // Issue 279: "if you attacked with three or more creatures this turn".
@@ -4154,6 +4158,8 @@ export const SELECTOR_KINDS = [
   'hasForetell',
   /** "A creature card with mutate" (CR 702.140a, Otrimi, the Ever-Playful): the engine's `ObjectFilter.hasMutate`. */
   'hasMutate',
+  /** "A card with a cycling ability" (CR 702.29a, Rooting Moloch): the engine's `ObjectFilter.hasCycling`. */
+  'hasCycling',
   /** "Creatures with no abilities" (CR 113.12, Ruxa, Patient Professor): the engine's `ObjectFilter.noAbilities`. */
   'noAbilities',
   /** "Artifacts without mana abilities" (CR 605.1, Midnight Arsonist): the engine's `ObjectFilter.noManaAbilities`. */
@@ -4689,6 +4695,8 @@ export const CONDITION_KINDS = [
   'castFromGraveyardThisTurn',
   /** "Activate only if you've cast three or more spells this turn" (CR 602.5b, D-318): the engine's `spellsCastThisTurn`. */
   'spellsCastThisTurn',
+  /** "If you cycled two or more cards this turn" (CR 702.29a, Spellpyre Phoenix): the engine's `cardsCycledThisTurn`. */
+  'cardsCycledThisTurn',
   /** "If no spells were cast last turn" (CR 601.2i, issue 345): the engine's `spellsCastLastTurn`. */
   'spellsCastLastTurn',
   /** "If you attacked with three or more creatures this turn" (CR 508.1, issue 279): the engine's `attackedWithCreaturesThisTurn`. */

@@ -231,3 +231,89 @@ describe('cycling cost changes (CR 702.29a, 118.9, 601.2f)', () => {
     expect(() => g.act(0).activate(CYCLER, { pay: true })).toThrow();
   });
 });
+
+describe('"a card with a cycling ability" and "you cycled N or more cards this turn" (CR 702.29a, 702.29e, 603.4)', () => {
+  const COUNT = 'SYNTHETIC Cycle Count'; // gain life equal to the number of cards with a cycling ability in your graveyard
+  const RECALL = 'SYNTHETIC Cycle Recall'; // return target card with a cycling ability from your graveyard to your hand
+  const STREAK = 'SYNTHETIC Cycle Streak'; // end step, if you cycled two or more cards this turn, gain 3 life
+
+  test.each([COUNT, RECALL, STREAK])('%s is valid', (name) => {
+    expect(validateCard(syntheticCard(name))).toEqual([]);
+  });
+
+  function filterGame(graveyard: readonly string[]) {
+    return scenario()
+      .seat(0)
+      .life(20)
+      .library(...LIBRARY)
+      .hand(COUNT, RECALL)
+      .graveyard(...graveyard)
+      .battlefield('Plains', { count: 4 })
+      .seat(1)
+      .life(20)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0 })
+      .build();
+  }
+
+  test('only cards that list Cycling count, read from the card in the graveyard', () => {
+    const g = filterGame([CYCLER, CYCLER, 'Grizzly Bears']);
+    g.act(0).cast(COUNT, { pay: true });
+    g.passAll();
+    g.expect.life(0, 22);
+  });
+
+  test('a graveyard with no card with a cycling ability counts zero', () => {
+    const g = filterGame(['Grizzly Bears']);
+    g.act(0).cast(COUNT, { pay: true });
+    g.passAll();
+    g.expect.life(0, 20);
+  });
+
+  test('the target must have a cycling ability', () => {
+    const g = filterGame([CYCLER, 'Grizzly Bears']);
+    g.act(0).cast(RECALL, { targets: [CYCLER], pay: true });
+    g.passAll();
+    g.expect.zone(CYCLER, 'hand', { seat: 0 });
+    g.expect.zone('Grizzly Bears', 'graveyard', { seat: 0 });
+  });
+
+  test('a graveyard of cards with no cycling ability leaves no legal target', () => {
+    const g = filterGame(['Grizzly Bears']);
+    g.expect.illegal(0, { cast: RECALL });
+  });
+
+  function streakGame(cycled: number) {
+    const g = scenario()
+      .seat(0)
+      .life(20)
+      .library(...LIBRARY)
+      .hand(...Array.from({ length: cycled }, () => CYCLER))
+      .battlefield(STREAK)
+      .battlefield('Mountain', { count: 6 })
+      .seat(1)
+      .life(20)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0 })
+      .build();
+    for (let i = 0; i < cycled; i++) {
+      g.act(0).activate({ name: CYCLER, zone: 'hand', nth: 0 }, { pay: true });
+      g.passAll();
+    }
+    return g;
+  }
+
+  test('two cycled cards this turn: the end step trigger gains life', () => {
+    const g = streakGame(2);
+    g.advanceTo('end');
+    g.passAll();
+    g.expect.life(0, 23);
+  });
+
+  test('one cycled card is not enough, checked as the trigger fires', () => {
+    const g = streakGame(1);
+    g.advanceTo('end');
+    g.passAll();
+    g.expect.life(0, 20);
+  });
+});

@@ -2052,6 +2052,9 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.opponent-cast-spell-this-turn': permanent(
     (e) => `{T}: Add {G}. Activate only if ${e}.`,
   ),
+  'condition.cycled-this-turn': permanent(
+    (e) => `At the beginning of your end step, if ${e}, you gain 1 life.`,
+  ),
   'condition.spells-cast-last-turn': permanent(
     (e) => `At the beginning of each upkeep, if ${e}, you gain 1 life.`,
   ),

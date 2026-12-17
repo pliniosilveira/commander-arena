@@ -909,6 +909,7 @@ describe('unmatched abilities', () => {
       'condition.two-milled-cards-share-all-types',
       'condition.two-milled-nonland-cards-share-color',
       'condition.spells-cast-this-turn',
+      'condition.cycled-this-turn',
       'condition.spells-cast-last-turn',
       'condition.opponent-cast-spell-this-turn',
       'condition.no-spell-cast-this-turn',

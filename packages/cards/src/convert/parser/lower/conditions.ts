@@ -261,6 +261,13 @@ export function lowerCondition(
             ...(test.opponent === true ? { opponent: true as const } : {}),
           });
     }
+    case 'cardsCycledThisTurn': {
+      // CR 702.29a, 702.29c (Spellpyre Phoenix): the cards the controller cycled this turn, read as the ability triggers and resolves.
+      const blocked = missingFeatures(['condition:cardsCycledThisTurn']);
+      return blocked.length > 0
+        ? failure(c, blocked)
+        : ok({ kind: 'cardsCycledThisTurn', atLeast: test.atLeast });
+    }
     case 'spellsCastLastTurn': {
       // CR 601.2i (issue 345): the spells each player cast in the turn before this one, read as the ability triggers and resolves.
       const blocked = missingFeatures(['condition:spellsCastLastTurn']);
@@ -1962,6 +1969,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:lifeGainedAndLostThisTurn',
   'condition:aPlayerLostLifeThisTurn',
   'condition:spellsCastThisTurn',
+  'condition:cardsCycledThisTurn',
   'condition:sacrificedThisTurn',
   'condition:spellsCastLastTurn',
   'condition:attackedWithCreaturesThisTurn',

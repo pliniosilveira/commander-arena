@@ -359,6 +359,8 @@ export interface IrFilter {
   readonly hasForetell?: true;
   /** "creature card with mutate" (Otrimi, the Ever-Playful, CR 702.140a): the card lists a mutate cost; the engine's `ObjectFilter.hasMutate`. */
   readonly hasMutate?: true;
+  /** "card with a cycling ability" (Rooting Moloch, CR 702.29a): the card has Cycling or typecycling; the engine's `ObjectFilter.hasCycling`. */
+  readonly hasCycling?: true;
   /** For cards outside the battlefield this reads as the owner (CR 400.3, 404.1). */
   readonly controller?:
     | 'you'
@@ -1366,6 +1368,8 @@ export interface IrCondition extends IrNode {
         // Captain Mar-Vell (CR 102.2): "an opponent has cast a spell this turn": one opponent of the controller, not the controller
         readonly opponent?: true;
       }
+    // Spellpyre Phoenix (CR 702.29a): "you cycled two or more cards this turn"
+    | { readonly kind: 'cardsCycledThisTurn'; readonly atLeast: number }
     // Issue 345 (CR 601.2i): "no spells were cast last turn" (`none`), "a player cast two or more spells last turn" (`aPlayerAtLeast`)
     | {
         readonly kind: 'spellsCastLastTurn';

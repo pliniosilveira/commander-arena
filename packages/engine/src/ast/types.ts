@@ -1479,6 +1479,11 @@ export interface ObjectFilter {
    */
   readonly hasMutate?: true;
   /**
+   * "Target card with a cycling ability from your graveyard" (Rooting Moloch, Zenith Flare, CR 702.29a, 702.29e): the card has Cycling or typecycling: one of its faces lists the keyword.
+   * Read from the card itself, so it also reads a card in a graveyard, where it has no permanent to have a keyword. `true` only.
+   */
+  readonly hasCycling?: true;
+  /**
    * "The first spell you cast each turn that mana from a Treasure was spent to cast" (Rain of Riches, CR 601.2i): no other spell its caster cast this turn, before it, had mana spent on
    * it that a source of the subtype `manaSpentFromSubtype` made (`TurnLog.castSpells`; a copy is not cast, CR 707.10). Needs `manaSpentFromSubtype`. Read as `firstXSpellThisTurn` is.
    */
@@ -12644,6 +12649,11 @@ export type Condition =
        */
       readonly opponent?: true;
     }
+  /**
+   * "If you cycled two or more cards this turn" (Spellpyre Phoenix, CR 702.29a, 702.29c, 603.4): the controller of the condition has cycled at least `atLeast` cards this turn (typecycling
+   * included), from `TurnLog.cycles`. Reads the turn log only, so it is read as the ability triggers and as it resolves. Not for a static ability.
+   */
+  | { readonly kind: 'cardsCycledThisTurn'; readonly atLeast: number }
   /**
    * "If no spells were cast last turn", "if a player cast two or more spells last turn" (issue 345, CR 601.2i, 603.4): read from `GameState.lastTurnSpellsCast`, the spells each player cast in
    * the turn before the current one (a copy is not cast, CR 707.10). `none`: no player cast one. `aPlayerAtLeast`: some player cast at least `atLeast` (two or more). With no turn before

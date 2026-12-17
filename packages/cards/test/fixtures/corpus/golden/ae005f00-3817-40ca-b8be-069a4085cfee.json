@@ -1,17 +1,8 @@
 {
   "name": "Zenith Flare",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "~ deals X damage to any target and you gain X life, where X is the number of cards with a cycling ability in your graveyard.",
-      "reason": "unrecognised",
-      "slot": "effect",
-      "closestRule": "spell.effect"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "bae7d171"
+  "ast": "f7917667"
 }

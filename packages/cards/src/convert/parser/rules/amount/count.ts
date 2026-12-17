@@ -47,6 +47,7 @@ import {
   toFilter,
   typeChoice,
   typeWords,
+  WITH_FORETELL_SUFFIX,
 } from '../noun/phrases';
 import { withSubtypeClause } from '../noun/subtype-clause';
 import { SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
@@ -620,6 +621,8 @@ function cards(plural: boolean, are = false): Parser<IrFilter> {
       ),
       words,
       pattern(new RegExp(`card${plural ? 's' : ''}${BOUNDARY}`, 'iu')),
+      // Zenith Flare (CR 702.29a): "cards with a cycling ability in your graveyard", a card that lists the keyword, read from the card in any zone.
+      optional(quiet(WITH_FORETELL_SUFFIX), undefined),
       zoneOf,
       pattern(new RegExp(BOUNDARY, 'u')),
       // Revivify (CR 700.4, 404.1): "creature cards in your graveyard that were put there from the battlefield this turn": the cards that went there from the battlefield this turn.
@@ -639,8 +642,17 @@ function cards(plural: boolean, are = false): Parser<IrFilter> {
       ),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [colorWords, supertypeWords, nonTypes, { subtypes, types }, , place, , putThere] =
-      r.value;
+    const [
+      colorWords,
+      supertypeWords,
+      nonTypes,
+      { subtypes, types },
+      ,
+      withKeyword,
+      place,
+      ,
+      putThere,
+    ] = r.value;
     if (nonTypes.length > 0 && types.length > 0) return fail(ctx, pos);
     if (putThere && place.zone !== 'graveyard') return fail(ctx, pos);
     const raw = ctx.text.slice(pos, r.pos);
@@ -670,6 +682,9 @@ function cards(plural: boolean, are = false): Parser<IrFilter> {
           : { controller: place.controller }),
         ...(subtypes.length > 0 ? { subtypes } : {}),
         ...(place.exiledWithSelf === true ? { exiledWithSelf: true as const } : {}),
+        ...(withKeyword === 'foretell' ? { hasForetell: true as const } : {}),
+        ...(withKeyword === 'mutate' ? { hasMutate: true as const } : {}),
+        ...(withKeyword === 'cycling' ? { hasCycling: true as const } : {}),
         ...(putThere ? { putFromBattlefieldThisTurn: true as const } : {}),
         card: true,
       },

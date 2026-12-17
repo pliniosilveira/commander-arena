@@ -696,6 +696,9 @@ export function checkFilter(
   if (f.hasMutate !== undefined && f.hasMutate !== true) {
     issue(out, `${path}.hasMutate`, 'hasMutate must be true when present');
   }
+  if (f.hasCycling !== undefined && f.hasCycling !== true) {
+    issue(out, `${path}.hasCycling`, 'hasCycling must be true when present');
+  }
   if (f.firstManaSpentFromSubtypeThisTurn === true && f.manaSpentFromSubtype === undefined) {
     issue(
       out,
@@ -6846,6 +6849,12 @@ export function checkCondition(
       // CR 102.2 (Captain Mar-Vell): "an opponent has cast a spell this turn".
       if (c.opponent !== undefined && c.opponent !== true) {
         issue(out, `${path}.opponent`, 'opponent must be true when present');
+      }
+      break;
+    case 'cardsCycledThisTurn':
+      // CR 702.29a (Spellpyre Phoenix): the cards the controller cycled this turn.
+      if (!isCount(c.atLeast) || c.atLeast < 1) {
+        issue(out, `${path}.atLeast`, 'atLeast must be a positive integer');
       }
       break;
     case 'loyaltyAbilityActivatedThisTurn':
