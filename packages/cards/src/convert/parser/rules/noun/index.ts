@@ -39,6 +39,7 @@ import {
   NOUN_ITS_CONTROLLER,
   NOUN_ITS_OWNER,
   NOUN_SELF_OWNER,
+  NOUN_TARGET_SPELLS_CONTROLLER,
 } from './controller';
 import { COUNTER_BLITZ_C_NOUN_RULES } from './counter-blitz-c';
 import { CREATIVE_ENERGY_B_NOUN_RULES } from './creative-energy-b';
@@ -59,6 +60,7 @@ import { ENCHANTED_BY_YOU_NOUN_RULES } from './enchanted-by-you';
 import { ENTERED_GROUP_NOUN_RULES } from './entered-group';
 import { ESPERS_NOUN_RULES } from './espers';
 import { ETERNAL_MIGHT_NOUN_RULES } from './eternal-might';
+import { EXILED_CARD_NOUN_RULES } from './exiled-card';
 import { FAE_DOMINION_NOUN_RULES } from './fae-dominion';
 import { FEDERATION_F_NOUN_RULES } from './federation-f';
 import { FRACTION_OF_OWN_NOUN_RULES } from './fraction-of-own';
@@ -1964,6 +1966,8 @@ export const NOUN_RULES = [
   // Lorehold Spirit deck, group 2 (issue 86): "target noncreature, nonland card from your graveyard" (read by `effect.exile` only) and "target card exiled with ~" (read by
   // `effect.cast-exiled-with-self` only).
   ...LOREHOLD_G2_NOUN_RULES,
+  // Mystic Intellect deck (issue 204, Runic Repetition): "target exiled card with flashback you own".
+  ...EXILED_CARD_NOUN_RULES,
   // Espers to Magicite (issue 97): "up to one target creature card exiled this way", read by `effect.choose-card-exiled-this-way` only.
   ...ESPERS_NOUN_RULES,
   // D-517 (Hylda deck, group 2): "those creatures" and "X target creatures".
@@ -2073,6 +2077,7 @@ export const NOUN_RULES = [
   // D-392 (Hashaton, group 9): "that source's controller".
   ...HASHATON_G9_NOUN_RULES,
   NOUN_ITS_CONTROLLER,
+  NOUN_TARGET_SPELLS_CONTROLLER,
   // Oft-Nabbed Goat: "its owner draws that many cards".
   NOUN_ITS_OWNER,
   NOUN_SELF_OWNER,

@@ -402,7 +402,8 @@ function lowerFilterAt(
   const keywordsOf = (words: readonly string[] | undefined): Keyword['kind'][] | null => {
     const kinds: Keyword['kind'][] = [];
     for (const word of words ?? []) {
-      if (word === 'toxic' || word === 'flash' || word === 'cascade') {
+      // Runic Repetition (CR 702.34a): "a card with flashback" is a card whose abilities have the keyword (the engine's `keywords` reads every keyword ability).
+      if (word === 'toxic' || word === 'flash' || word === 'cascade' || word === 'flashback') {
         kinds.push(word);
         continue;
       }

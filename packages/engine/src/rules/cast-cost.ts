@@ -636,10 +636,8 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
         ? []
         : manaSymbolsOf(payInstead)
       : flashback !== null
-        ? // CR 107.3a: a cost equal to the mana cost has the X of it; a printed flashback cost is paid as it is.
-          flashbackCostOf(face) === null
-          ? withX(manaSymbolsOf(flashback), x)
-          : manaSymbolsOf(flashback)
+        ? // CR 107.3a: a cost equal to the mana cost has the X of it; a printed flashback cost is paid with its own {X}, if it has one (Devil's Play), as announced.
+          withX(manaSymbolsOf(flashback), x)
         : requestDownBy !== null && named !== null
           ? // CR 702.37a, 702.37c, 702.168a: a card cast face down pays {3} rather than its mana cost; the morph or disguise cost on the card is what turns it face up.
             ['3']

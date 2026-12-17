@@ -170,6 +170,38 @@ export const COPY_SPELL: Lowering<IrClause, Effects> = {
       }
       bothGain = keywords;
     }
+    // "If this spell was cast from a graveyard, copy that spell twice instead." (Increasing Vengeance, CR 601.2a, 608.2c, 707.10): two copies of the target when the spell with this text
+    // was cast from a graveyard (a copy of it was not cast, so it makes one), one otherwise; each may have new targets.
+    if (arg(clause, 'twiceIfFromGraveyard') !== undefined) {
+      if (
+        spell.kind !== 'target' ||
+        count !== undefined ||
+        forEach !== undefined ||
+        newTarget !== undefined ||
+        permanentGains !== undefined ||
+        except !== undefined ||
+        bothGain !== undefined ||
+        arg(clause, 'returnIt') !== undefined ||
+        arg(clause, 'ifTargets') !== undefined
+      ) {
+        return failure(clause);
+      }
+      const missing = missingFeatures(['effect:conditional', 'condition:castFromZone']);
+      if (missing.length > 0) return failure(clause, missing);
+      const newTargets = flag.value ? 'may' : 'no';
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'conditional',
+            condition: { kind: 'castFromZone', zone: 'graveyard' },
+            effect: { kind: 'copySpell', spell, newTargets, count: 2 },
+            else: { kind: 'copySpell', spell, newTargets },
+          },
+        ],
+        rule: clause.rule,
+      };
+    }
     // "..., then return it to its owner's hand" (Narset's Reversal, CR 400.3): after the copy the target spell leaves the stack for its owner's hand.
     const returnIt = arg(clause, 'returnIt');
     if (returnIt !== undefined && (spell.kind !== 'target' || count !== undefined)) {

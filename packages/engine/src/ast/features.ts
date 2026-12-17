@@ -3371,6 +3371,8 @@ export const FILTERABLE_KEYWORDS: readonly Keyword['kind'][] = [
   'flash',
   // CR 702.85a (Cascade): "you cast a spell with cascade" (Aurora Phoenix): cascade is printed or granted by an effect that applies as the spell is cast; a filter reads its presence.
   'cascade',
+  // CR 702.34a (Runic Repetition): "target exiled card with flashback": flashback is a keyword ability of the card; a filter reads its presence.
+  'flashback',
 ];
 
 /**

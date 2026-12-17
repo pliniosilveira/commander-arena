@@ -441,6 +441,15 @@ const COPY_ABILITY_COPIES =
 /** Ulalek, Fused Atrocity (CR 707.10c): "copy all spells you control, then copy all other activated and triggered abilities you control." takes the sentence about the copies' new targets. */
 const COPY_ALL_ON_STACK =
   /(?:^|, )copy all spells you control, then copy all other activated and triggered abilities you control\.$/i;
+/**
+ * Increasing Vengeance (CR 601.2a, 707.10): "If this spell was cast from a graveyard, copy that spell twice instead." says how many copies the sentence before it makes of its target
+ * spell, so the two are read as one (`effect.copy-spell`), and that one takes the sentence about the new targets of the copies.
+ */
+const COPY_TWICE_IF_GRAVEYARD_SENTENCE =
+  /^if ~ was cast from a graveyard, copy that spell twice instead\.$/i;
+const COPY_TARGET_SPELL_YOU_CONTROL_END = /(?:^|, )copy target [^.]* spell you control\.$/i;
+const COPY_TWICE_INSTEAD_END =
+  /\. if ~ was cast from a graveyard, copy that spell twice instead\.$/i;
 /** Display of Power (CR 707.10c): "Copy any number of target instant and/or sorcery spells." takes the sentence about the new targets of the copies. */
 const COPY_ANY_NUMBER_SPELLS =
   /(?:^|, )copy any number of target instant and\/or sorcery spells\.$/i;
@@ -591,6 +600,9 @@ function newTargetsOf(text: string, before: Span | undefined, span: Span): boole
       BECOMES_CREATURE_WHERE_X_END.test(beforeText) ||
       THAT_LAND_BECOMES_CREATURE_END.test(beforeText)
     );
+  if (COPY_TWICE_IF_GRAVEYARD_SENTENCE.test(said)) {
+    return COPY_TARGET_SPELL_YOU_CONTROL_END.test(beforeText);
+  }
   if (NEW_TARGETS_SENTENCE.test(said)) return true;
   if (NEW_TARGET_ONE_SENTENCE.test(said)) return COPY_SELF_END.test(beforeText);
   return (
@@ -599,7 +611,8 @@ function newTargetsOf(text: string, before: Span | undefined, span: Span): boole
       COPY_TWICE.test(text.slice(before.start, before.end)) ||
       COPY_ABILITY_COPIES.test(text.slice(before.start, before.end)) ||
       COPY_ALL_ON_STACK.test(text.slice(before.start, before.end)) ||
-      COPY_ANY_NUMBER_SPELLS.test(text.slice(before.start, before.end)))
+      COPY_ANY_NUMBER_SPELLS.test(text.slice(before.start, before.end)) ||
+      COPY_TWICE_INSTEAD_END.test(text.slice(before.start, before.end)))
   );
 }
 
