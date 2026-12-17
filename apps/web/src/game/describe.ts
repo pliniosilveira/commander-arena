@@ -1956,6 +1956,15 @@ export function describeEvent(
         [event.object],
         'CR 613.1b',
       );
+    case 'spellControlChanged':
+      // CR 701.12b (Sudden Substitution): control of a spell on the stack was exchanged; the player who gained it controls it from now on.
+      return line(
+        'major',
+        `${who(event.to)} ${verb(event.to, 'gain', 'gains')} control of ${label(event.object)}.`,
+        event.to,
+        [event.object],
+        'CR 701.12b',
+      );
     case 'classLevelReached':
       return line(
         'major',
@@ -2059,13 +2068,15 @@ export function describeEvent(
         'CR 702.179',
       );
     case 'enteredAsCopy':
-      // CR 707.9 (D-151): "As this enters, you may have it become a copy of ...".
+      // CR 707.9 (D-151): "As this enters, you may have it become a copy of ...". CR 708.11 (Vesuvan Shapeshifter): the same replacement as a permanent is turned face up.
       return line(
         'major',
-        `${label(event.object)} entered as a copy of ${label(event.copied)}.`,
+        event.asTurnedUp === true
+          ? `${label(event.object)} is turned face up as a copy of ${label(event.copied)}.`
+          : `${label(event.object)} entered as a copy of ${label(event.copied)}.`,
         null,
         [event.object, event.copied],
-        'CR 707.9',
+        event.asTurnedUp === true ? 'CR 708.11' : 'CR 707.9',
       );
     case 'manifested': {
       // CR 701.40a (D-309, D-315): the top card of a library was put onto the battlefield face down; no card is named (CR 708.5).

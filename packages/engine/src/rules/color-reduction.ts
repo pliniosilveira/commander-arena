@@ -9,7 +9,7 @@
  */
 import type { Color } from '../characteristics';
 import type { ObjectId } from '../ids';
-import type { GameObject, GameState } from '../state/types';
+import type { ChosenTarget, GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
 import { costReductionSources } from './derive-statics';
 import { matchesFilter, type SelectContext } from './select';
@@ -24,6 +24,7 @@ export function colorReductionFor(
   excluded: ObjectId | undefined,
   optimistic: boolean,
   castFrom: CastFrom | undefined,
+  assumed?: readonly ChosenTarget[],
 ): Color[] {
   const colors: Color[] = [];
   for (const source of costReductionSources(state)) {
@@ -35,6 +36,7 @@ export function colorReductionFor(
       ...(excluded === undefined ? {} : { excluded }),
       ...(castFrom === undefined ? {} : { castFrom }),
       ...(optimistic ? { spellTargetsMayHold: true } : {}),
+      ...(assumed === undefined ? {} : { spellTargetsAssumed: assumed }),
     };
     if (!matchesFilter(state, spell, { ...source.spells, zone: 'stack' }, ctx)) continue;
     colors.push(...source.colors);

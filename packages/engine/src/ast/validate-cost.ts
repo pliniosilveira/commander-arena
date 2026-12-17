@@ -563,6 +563,24 @@ export function checkNamedAlternativeCost(
 }
 
 /**
+ * CR 601.2c, 601.2f: a cost that reads the targets applies once when one of them is right for it (`rules/target-classes.ts`), which each target says on its own. "Only this creature" and
+ * "a creature and a player" take the whole set of targets, and no cost reads that.
+ */
+function checkCostTargets(spells: ObjectFilter, path: string, out: Out): void {
+  if (
+    filterSome(
+      spells,
+      (f) =>
+        f.targetsOnly !== undefined ||
+        f.targetsOnlyPermanentOrPlayer !== undefined ||
+        (f.targetsObject !== undefined && f.targetsPlayer !== undefined),
+    )
+  ) {
+    issue(out, `${path}.spells`, 'a cost reads each target on its own: one that it targets');
+  }
+}
+
+/**
  * CR 118.7a, 601.2f: a reduction of generic mana. `spells` is `this` (the spell's own ability, CR
  * 113.6d) or a filter describing spells on the stack. The amount is a positive number or a count.
  */
@@ -594,6 +612,7 @@ export function checkCostReduction(
     // filter may say what the spell targets; the object it targets is a permanent, described by a filter of its own.
     const { targetsObject, ...spell } = filter;
     checkFilter(spell, `${path}.spells`, out);
+    checkCostTargets(filter, path, out);
     if (targetsObject !== undefined) {
       // CR 601.2c, 601.2f, 113.6 (Elderwood Scion): `isSource` is "~", the permanent with the ability, as for `costIncrease`.
       checkFilter(targetsObject, `${path}.spells.targetsObject`, out, undefined, undefined, {
@@ -697,6 +716,7 @@ export function checkCostIncrease(
 ): void {
   const { targetsObject, ...spell } = (s.spells ?? {}) as ObjectFilter;
   checkFilter(spell, `${path}.spells`, out);
+  checkCostTargets((s.spells ?? {}) as ObjectFilter, path, out);
   if (targetsObject !== undefined) {
     checkFilter(targetsObject, `${path}.spells.targetsObject`, out, undefined, undefined, {
       inTargets: true,

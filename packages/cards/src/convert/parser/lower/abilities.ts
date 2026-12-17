@@ -1655,6 +1655,10 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       ...(event.args.addActivated === undefined
         ? []
         : (['ability:copyEntersAddsActivated'] as const)),
+      ...(event.args.orTurnedUp === undefined ? [] : (['ability:copyAsTurnedFaceUp'] as const)),
+      ...(event.args.untilFaceDown === undefined
+        ? []
+        : (['ability:copyEntersUntilFaceDown'] as const)),
     ]);
     if (blocked !== null) return blocked;
     const filter = lowerFilter(what);
@@ -1829,6 +1833,13 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       ...(fromGraveyard ? { fromGraveyard: true as const } : {}),
       // CR 614.12, 707.9b, 122.6: "... a number of additional +1/+1 counters on it equal to the power of the other card".
       ...(exileTwo ? { exileTwoFromGraveyards: { counter: '+1/+1' } } : {}),
+      // CR 708.11, 611.2a (Vesuvan Shapeshifter): "As ~ enters or is turned face up, ... until ~ is turned face down, it becomes a copy of that creature".
+      ...(event.args.orTurnedUp?.kind === 'flag' && event.args.orTurnedUp.value
+        ? { orTurnedFaceUp: true as const }
+        : {}),
+      ...(event.args.untilFaceDown?.kind === 'flag' && event.args.untilFaceDown.value
+        ? { untilTurnedFaceDown: true as const }
+        : {}),
       // CR 707.9a, 707.9b, 205.4a: "except her name is ~ and she's a legendary Trill in addition to her other types".
       ...(event.args.keepName?.kind === 'flag' && event.args.keepName.value
         ? { keepName: true as const }

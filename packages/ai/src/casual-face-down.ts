@@ -9,16 +9,81 @@
  * the mana of the card, which the agent has left after what it wants to cast (the casual agent turns up after its spells, the heuristic agent plans its spells first and
  * turns up with what is left). A creature that would be worse or the same face up (a 1/1, a 2/2 without a keyword) stays face down: nothing is gained, and the card stays hidden.
  */
-import type { Action, GameView, ObjectView, PriorityDecision } from '@commander-arena/engine';
+import type {
+  Action,
+  ChoosePermanentDecision,
+  ConfirmOptionalDecision,
+  GameView,
+  ObjectId,
+  ObjectView,
+  PriorityDecision,
+} from '@commander-arena/engine';
+import { findObject, isCreature, powerOf, toughnessOf } from './casual-view';
 import { creatureValue } from './evaluate';
 
 /** The creature must gain at least this much value (score points; a card in hand is worth 1.2) for the mana to be worth spending. */
 export const TURN_UP_MARGIN = 0.5;
 
-/** What turning `o` face up would add to its value: the creature as it would be face up (`ifFaceUp`) minus the creature as it is. Null when it can't be turned up. */
-export function turnUpGain(o: ObjectView): number | null {
+/** "As this creature enters or is turned face up, you may choose another creature ... it becomes a copy of that creature" (Vesuvan Shapeshifter, CR 708.11): read from the card's own text. */
+const COPIES_WHEN_TURNED_UP = /\bis turned face up\b[\s\S]*?\bbecomes? a copy of\b/i;
+
+/** Whether the face-down permanent `o` (its controller's view shows the card's text) becomes a copy of another creature as it is turned face up. */
+export const copiesWhenTurnedUp = (o: ObjectView): boolean =>
+  o.hiddenFace !== undefined && COPIES_WHEN_TURNED_UP.test(o.hiddenFace.oracleText);
+
+const bodyScore = (o: ObjectView): number => powerOf(o) * 2 + toughnessOf(o);
+
+/**
+ * The creature of `legal` a permanent turned face up copies: the one with the most power and toughness, the first listed on a tie. A face-down creature (a 2/2 whose card the view
+ * does not show, CR 707.2) is taken only when no face-up one is listed. Undefined when none can be found.
+ */
+export function bestCopyOf(view: GameView, legal: readonly ObjectId[]): ObjectView | undefined {
+  let best: ObjectView | undefined;
+  let bestKey = Number.NEGATIVE_INFINITY;
+  for (const id of legal) {
+    const c = findObject(view, id);
+    if (c === undefined) continue;
+    const key = bodyScore(c) - (c.faceDown === true ? 1000 : 0);
+    if (key > bestKey) {
+      best = c;
+      bestKey = key;
+    }
+  }
+  return best;
+}
+
+/**
+ * The answer to the question of what a permanent copies as it is turned face up (`choosePermanent`, purpose `turnUpCopy`, CR 708.11, 707.9): the creature with the most power and
+ * toughness (`bestCopyOf`), unless the permanent is already worth more as it is (a copy that is no better is declined, and so is one with nothing to copy).
+ */
+export function chooseTurnUpCopy(view: GameView, d: ChoosePermanentDecision): Action {
+  const best = d.max < 1 ? undefined : bestCopyOf(view, d.legal);
+  const subject = d.subject === undefined ? undefined : findObject(view, d.subject);
+  const keep = subject !== undefined && best !== undefined && bodyScore(subject) >= bodyScore(best);
+  return { kind: 'choosePermanents', objects: best === undefined || keep ? [] : [best.id] };
+}
+
+/**
+ * What turning `o` face up would add to its value: the creature as it would be face up (`ifFaceUp`) minus the creature as it is. Null when it can't be turned up. A card that copies
+ * a creature as it is turned up (`copiesWhenTurnedUp`) is worth the best creature on the battlefield it could copy, not its own 0/0 body; with none to copy it dies as it is turned up
+ * (CR 704.5f), so the gain is a loss, and the agent never turns it up.
+ */
+export function turnUpGain(o: ObjectView, view?: GameView): number | null {
   const up = o.ifFaceUp;
   if (up === undefined) return null;
+  if (view !== undefined && copiesWhenTurnedUp(o)) {
+    const others = view.battlefield.filter((c) => c.id !== o.id && isCreature(c)).map((c) => c.id);
+    const copied = bestCopyOf(view, others);
+    if (copied === undefined) return -creatureValue(o);
+    return (
+      creatureValue({
+        ...o,
+        power: copied.power,
+        toughness: copied.toughness,
+        keywords: copied.keywords,
+      }) - creatureValue(o)
+    );
+  }
   const faceUp: ObjectView = {
     ...o,
     power: up.power,
@@ -39,7 +104,7 @@ export function turnUpCandidates(
     const object = view.battlefield.find((o) => o.id === option.object);
     // CR 702.37e (Gift of Doom): a turn-up that sacrifices a permanent is not one the agents make (what it gives up is worth more than the turn-up gains).
     const gain =
-      object === undefined || object.turnFaceUpSacrifice === true ? null : turnUpGain(object);
+      object === undefined || object.turnFaceUpSacrifice === true ? null : turnUpGain(object, view);
     if (object !== undefined && gain !== null) out.push({ object, gain });
   }
   return out.sort((a, b) => b.gain - a.gain || (a.object.id < b.object.id ? -1 : 1));
@@ -56,4 +121,15 @@ export function chooseTurnFaceUp(view: GameView, d: PriorityDecision): Action | 
   const best = turnUpCandidates(view, d)[0];
   if (best === undefined || best.gain < TURN_UP_MARGIN) return null;
   return { kind: 'turnFaceUp', object: best.object.id };
+}
+
+/**
+ * "At the beginning of your upkeep, you may turn this creature face down" (the ability a permanent that copied a creature as it was turned face up has, Vesuvan Shapeshifter,
+ * CR 708.11, 707.9a): declined. Turning it down ends the copy and leaves a 2/2, which only a turn up for the morph cost undoes; the agent keeps the copy. Null for any other question.
+ */
+export function turnSelfFaceDownAnswer(view: GameView, d: ConfirmOptionalDecision): Action | null {
+  const effect = findObject(view, d.source)?.ability?.effect;
+  return effect?.kind === 'turnFaceDown' && effect.objects.kind === 'this'
+    ? { kind: 'declineOptional' }
+    : null;
 }

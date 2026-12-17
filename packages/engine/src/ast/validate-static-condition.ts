@@ -86,6 +86,14 @@ const FLASH_CONDITIONS: readonly Condition['kind'][] = [
   'spellsCastThisTurn',
 ];
 
+/** How many targets it takes to say whether a condition on what the spell targets holds: one is enough for a test, for either of two and for what else is asked with it. */
+function targetTests(c: Condition): number {
+  if (c?.kind === 'spellTargets') return 1;
+  if (c?.kind === 'and') return c.terms.reduce((n, t) => n + targetTests(t), 0);
+  if (c?.kind === 'or') return Math.max(0, ...c.terms.map(targetTests));
+  return c?.kind === 'not' && targetTests(c.term) > 0 ? 2 : 0;
+}
+
 /** Whether a filter on the permanent itself tests a counter and nothing else (`hasCounter`, with the `raw` words the grammar keeps). */
 function onlyCounterTest(f: ObjectFilter | undefined): boolean {
   if (f === undefined || f.hasCounter === undefined) return false;
@@ -461,6 +469,10 @@ export function checkStaticCondition(
   // D-181, CR 601.2f: "This spell costs {3} less to cast if you control a creature with power 4 or greater": the spell's own reduction, read as its
   // cost is determined (`rules/cast-cost.ts`), not by `derive`, so it may read the game as an `amountIs` condition does, power included.
   if (s?.kind === 'costReduction') {
+    // CR 601.2c: each target says on its own whether the discount applies (`rules/target-classes.ts`): "if it doesn't target" or "if it targets a Dinosaur and an Elf" is not read.
+    if (targetTests(condition) > 1) {
+      issue(out, `${path}.condition`, 'a discount by the targets tests one target for one thing');
+    }
     // CR 601.2f, 604.2 (Gran-Gran): "Noncreature spells you cast cost {1} less to cast as long as there are three or more Lesson cards in your graveyard": a static ability
     // of a permanent, read as the total cost is determined (`rules/cast-cost.ts`, with `staticConditionHolds`), not by `derive`.
     checkCondition(condition, `${path}.condition`, out);

@@ -165,6 +165,16 @@ export interface SelectContext {
    * (the cost reduction of a permanent that names the spells that target a kind of permanent).
    */
   readonly spellTargetsMayHold?: boolean;
+  /** The targets a spell with none chosen yet is taken to have: "could it be paid for if it targeted these?" (CR 601.2c, 601.2f, `rules/target-discount.ts`). */
+  readonly spellTargetsAssumed?: readonly ChosenTarget[];
+}
+
+/** The targets of the spell as the filters and conditions about them read it: the ones chosen, or before any is, those the context assumes. */
+export function targetsRead(
+  chosen: readonly ChosenTarget[] | undefined,
+  assumed: readonly ChosenTarget[] | undefined,
+): readonly ChosenTarget[] {
+  return chosen !== undefined && chosen.length > 0 ? chosen : (assumed ?? []);
 }
 
 /** CR 903.3 (D-145): the object is a card its owner designated as a commander; a token or a copy of one is not. */
@@ -298,7 +308,7 @@ export function matchesFilter(
     const unchosen = (obj.stack?.chosenTargets.length ?? 0) === 0;
     const aimed =
       (ctx.spellTargetsMayHold === true && unchosen) ||
-      (obj.stack?.chosenTargets ?? []).some((t) => {
+      targetsRead(obj.stack?.chosenTargets, ctx.spellTargetsAssumed).some((t) => {
         if (t.kind !== 'object') return false;
         const target = objectOrLki(state, t.id);
         return target !== null && matchesFilter(state, target, targetsObject, ctx);
@@ -327,7 +337,7 @@ export function matchesFilter(
     const unchosen = (obj.stack?.chosenTargets.length ?? 0) === 0;
     const aimed =
       (ctx.spellTargetsMayHold === true && unchosen) ||
-      (obj.stack?.chosenTargets ?? []).some(
+      targetsRead(obj.stack?.chosenTargets, ctx.spellTargetsAssumed).some(
         (t) => t.kind === 'player' && (filter.targetsPlayer !== 'you' || t.seat === ctx.controller),
       );
     return aimed && matchesFilter(state, obj, rest, ctx);
@@ -338,7 +348,7 @@ export function matchesFilter(
     const unchosen = (obj.stack?.chosenTargets.length ?? 0) === 0;
     let aimed = ctx.spellTargetsMayHold === true && unchosen;
     if (!aimed) {
-      const targets = obj.stack?.chosenTargets ?? [];
+      const targets = targetsRead(obj.stack?.chosenTargets, ctx.spellTargetsAssumed);
       const first = targets[0];
       const one =
         first !== undefined &&
@@ -355,7 +365,7 @@ export function matchesFilter(
     const unchosen = (obj.stack?.chosenTargets.length ?? 0) === 0;
     let aimed = ctx.spellTargetsMayHold === true && unchosen;
     if (!aimed) {
-      const targets = obj.stack?.chosenTargets ?? [];
+      const targets = targetsRead(obj.stack?.chosenTargets, ctx.spellTargetsAssumed);
       const first = targets[0];
       aimed =
         first !== undefined &&

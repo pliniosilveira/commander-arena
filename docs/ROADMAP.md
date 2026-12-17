@@ -471,7 +471,6 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - `enchanted` is read as "has an Aura attached" for a group ("all creatures that aren't enchanted"); "equipped", "that aren't enchanted or tapped" and the singular "each creature that isn't enchanted" are not read.
 - "Enchanted creature is <one color or legendary>" is the only host condition by quality; a creature type, "is red or white", "isn't green" and a keyword or power of the host are not read.
 - `abilityCostReduction` names Equip abilities, a target filter or artifact subtypes; Crew, Cycling and "abilities you activate" are not read.
-- A cost reduction that depends on the targets restricts only the first mandatory target slot: a spell whose second slot could be the cheap target is offered fewer choices than the rules allow.
 - "Modified" in a static subject or in "as long as ~ is modified" ignores layer 4 Equipment or Aura changes.
 - "Other Elves you control" (`noun.other-subtype-permanents`) is not read by `effect.pump-others`.
 - Umbra armor: the destruction of the Aura takes the Aura's own shield or indestructible and asks no question.
@@ -599,7 +598,8 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Saddle (CR 702.171) is not built: "saddles Mounts" in the text of the Pilot is accepted but does nothing.
 - "Its activated abilities can't be activated" is read after a tap in the same sequence, until end of turn; a static form and other durations are not read, and the validator does not forbid the static form.
 - "Highest natural result" counts a die whose result equals its sides.
-- Exchange control: only two permanents (CR 701.12b) and for as long as the game lasts; an exchange of other things (life totals, hands) is not read.
+- Exchange control: only two permanents, or a spell and a permanent (CR 701.12b), and for as long as the game lasts; an exchange of other things (life totals, hands) is not read.
+- A face-down permanent whose face-up form is a copy (a Clone that copied Vesuvan Shapeshifter) is turned up for its own card's morph cost, not the copied one's.
 - Buyback is read on an instant or a sorcery whose cost is mana; a buyback cost that is not mana is not read.
 - The "pay mana equal to ..." of a counterspell is read only for the greatest power among creatures you control.
 - "Sacrifice one or more artifacts" is the cost of an ordinary activated ability only: a keyword's cost, a mana ability's cost and a spell's additional cost do not read it.

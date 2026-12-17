@@ -104,7 +104,13 @@ function answerNewTargets(
   for (const [i, to] of added.entries()) {
     const from = dropped[i];
     if (from !== undefined) {
-      events.push({ kind: 'targetChanged', seat: res.controller, object: subject.id, from, to });
+      events.push({
+        kind: 'targetChanged',
+        seat: head.seat ?? res.controller,
+        object: subject.id,
+        from,
+        to,
+      });
       // CR 115.7d, 115.7b: only a target that changed becomes a target, an object or a player; the targets left as they were are not chosen again.
       const by = controllerOf(state, subject);
       if (to.kind === 'object') {

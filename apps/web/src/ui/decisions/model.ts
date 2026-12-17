@@ -13,6 +13,7 @@ import {
   type PendingDecision,
   type PriorityDecision,
   type SeatId,
+  targetsAffordable,
 } from '@commander-arena/engine';
 import { BRING_COMPANION_HINT, BRING_COMPANION_LABEL } from '../../game/companion';
 import { canPassTurn } from '../../policy/should-stop';
@@ -357,7 +358,10 @@ function handlers(
 
     targets: (d) => {
       const slot = currentSlot(d.specs, ui.targets);
-      const ready = targetsReady(d.specs, ui.targets);
+      const filled = targetsReady(d.specs, ui.targets);
+      // CR 601.2h: some choices of targets make the spell cost more than the player can pay (a discount or a tax by the target).
+      const affordable = targetsAffordable(d, ui.targets);
+      const ready = filled && affordable;
       const { objects, seats } = clickableTargets(d.specs, ui.targets);
       const slots = slotStatuses(d.specs, ui.targets);
       const need = slots.reduce((n, s) => n + Math.max(0, s.spec.min - s.count), 0);
@@ -419,7 +423,9 @@ function handlers(
                   ? null
                   : need > 0
                     ? `Choose ${plural(need, 'more target')}`
-                    : (divisionHint(d.specs, ui.targets) ?? 'Choose the targets'),
+                    : filled && !affordable
+                      ? 'You cannot pay with these targets: choose others'
+                      : (divisionHint(d.specs, ui.targets) ?? 'Choose the targets'),
               },
             ),
           ],
