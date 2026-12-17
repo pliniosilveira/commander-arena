@@ -161,4 +161,11 @@ export const UNLESS_CONDITIONS = [
   'condition.designation',
   // The Ancient One: "~ can't attack or block unless there are eight or more permanent cards in your graveyard." (a count of the cards of a zone).
   'condition.amount-count',
+  // Relic Golem, Hazoret the Fervent, Technodrome, Patchwork Beastie, Slumbering Dragon (CR 508.1a, 509.1a): the tests of the game and of the permanent itself that other
+  // conditions already read, now also the ones a restriction is lifted by.
+  'condition.opponent-cards-in-graveyard',
+  'condition.you-have-few-cards-in-hand',
+  'condition.its-stat-was',
+  'condition.card-types-among',
+  'condition.this-has-counter-count',
 ] as const;
