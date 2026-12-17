@@ -180,6 +180,14 @@ export function lowerCondition(
       if (ctx?.owner !== 'spell') return failure(c, []);
       return ok({ kind: 'additionalCostPaid' });
     }
+    case 'manaColorSpent': {
+      // CR 601.2h, 400.7d (Patagia Viper): the engine reads it from the spell the source is or the permanent it became (or its last-known information), so "it" is the source
+      // only when the ability is about the source itself.
+      const blocked = missingFeatures(['condition:manaColorSpent']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (!itIsSelf) return failure(c, []);
+      return ok({ kind: 'manaColorSpent', color: test.color });
+    }
     case 'escaped': {
       // CR 702.138b: the engine reads it from the permanent the ability belongs to (or its last-known
       // information), so "it" is the source only when the ability is about the source itself.

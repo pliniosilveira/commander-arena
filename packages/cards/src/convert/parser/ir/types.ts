@@ -1546,6 +1546,9 @@ export interface IrCondition extends IrNode {
     // "it escaped" (CR 702.138b), stage P23: the permanent was cast with its escape cost; the rule that reads
     // it is the "unless" of a sacrifice (`condition.unless-escaped`), which wraps it in `not`
     | { readonly kind: 'escaped' }
+    // "{U} was spent to cast it" (Patagia Viper, CR 601.2h, 400.7d): mana of the color was spent on the spell the permanent came from; the rule that reads it is the "unless" of a
+    // sacrifice (`condition.unless-mana-color-spent`), which wraps it in `not`
+    | { readonly kind: 'manaColorSpent'; readonly color: 'W' | 'U' | 'B' | 'R' | 'G' }
     // Stage P28 (D-131): "if creatures you control have total power 8 or greater", "if you have seven or more
     // creature cards in your graveyard", "if an opponent controls more creatures than you": any amount of the
     // game compared with a number

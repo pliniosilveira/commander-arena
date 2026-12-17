@@ -6552,6 +6552,12 @@ export function checkCondition(
         issue(out, path, 'the cast-another-spell-of-the-same-name condition has no extra fields');
       }
       break;
+    case 'manaColorSpent':
+      // Patagia Viper (CR 601.2h): one of the five colors.
+      if (!isOneOf(c.color, COLORS)) {
+        issue(out, `${path}.color`, `unknown color ${JSON.stringify(c.color)}`);
+      }
+      break;
     case 'wasCast':
       // Amped Raptor (CR 601.2a): "if you cast it from your hand" names the hand only.
       if (c.from !== undefined && c.from !== 'hand') {

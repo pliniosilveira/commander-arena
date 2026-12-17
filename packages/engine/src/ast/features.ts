@@ -2559,6 +2559,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'castAnotherSameNameThisGame',
     // CR 603.4: "When this creature enters, if you cast it".
     'wasCast',
+    // Patagia Viper (CR 601.2h, 400.7d): "unless {U} was spent to cast it".
+    'manaColorSpent',
     'spellTargets',
     // D-149: "if none of those creatures attacked you" (`not` of `attackersAttackedYou`), "during your first, second, or third turn",
     // "you control three or more lands with the same name".
@@ -4687,6 +4689,8 @@ export const CONDITION_KINDS = [
   'castAnotherSameNameThisGame',
   /** "When this creature enters, if you cast it" (CR 603.4): the engine's `wasCast`. */
   'wasCast',
+  /** "Unless {U} was spent to cast it" (Patagia Viper, CR 601.2h, 400.7d): the engine's `manaColorSpent`. */
+  'manaColorSpent',
   /** "If it targets a tapped creature" (CR 601.2f, D-207): the engine's `spellTargets`. */
   'spellTargets',
   /** "During the declare attackers step" (CR 506.1, D-139): the engine's `duringStep`. */

@@ -12574,6 +12574,12 @@ export type Condition =
    */
   | { readonly kind: 'manaSpentFromSubtype'; readonly subtype: string }
   /**
+   * "Unless {U} was spent to cast it" (Patagia Viper, Plaxmanta; CR 601.2h, 400.7d): mana of `color` was among the mana spent on the cost of the spell the source is or came from:
+   * the spell on the stack (`StackData.manaSpent.colors`), or the permanent it became (`GameObject.castManaColors`), read from last-known information once it has left (CR 113.7a).
+   * A permanent that was put onto the battlefield without being cast, a copy of a spell (CR 707.10) and a spell cast without spending mana of that color never have it.
+   */
+  | { readonly kind: 'manaColorSpent'; readonly color: Color }
+  /**
    * "If at least three colorless mana was spent to cast this spell" (Desecrate Reality, CR 106.1, 601.2h, 608.2c): the source, a spell on the stack (or what it was as it left it), was
    * cast with at least `count` colorless mana among the mana spent on its cost (`StackData.manaSpent.colorless`: mana that was paid as {C}, a colorless mana of a land or any other source;
    * the mana of Convoke, Improvise and Delve and life paid for Phyrexian mana are not counted). A copy was not cast and has none (CR 707.10). Read in the effect of the spell itself.
