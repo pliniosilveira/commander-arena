@@ -1,24 +1,33 @@
 // The statistics of the AI benchmark (issue 624, phase 1): the score of the candidate agent against the
 // baseline over paired seeds, with a 95% confidence interval and a verdict.
 //
-// A PAIR is one seed played twice with the seats swapped (`playMatch`): the unit of the sample, because the
-// two games of a pair share the deal and are not independent. The candidate's score in a game is 1 for a win,
-// 0 for a loss and 1/2 for a draw or a game without a result; the score of a pair is the mean of its two
-// games. The interval is the normal approximation over the pair scores (mean +/- 1.96 standard errors),
-// which is sound for the hundreds of pairs a benchmark plays. The agent seed goes with the seat, so an agent
-// scores exactly 50% against itself and only the pairs where a decision differs move the score.
+// A PAIR is one seed played twice with the seats swapped (`playMatch`), or at a table once for each rotation
+// (`table-duel.ts`): the unit of the sample, because the games of a pair share the deal and are not independent.
+// The candidate's score in a duel is 1 for a win, 0 for a loss and 1/2 for a draw or a game without a result; at
+// a table it is read from the places (`table-duel.ts`). The score of a pair is the mean over its games. The
+// interval is the normal approximation over the pair scores (mean +/- 1.96 standard errors), which is sound for
+// the hundreds of pairs a benchmark plays. The agent seed goes with the seat, so an agent scores exactly 50%
+// against itself and only the pairs where a decision differs move the score.
 
 /** One game of a pair, from the candidate's side. */
 export type GameOutcome = 'win' | 'loss' | 'draw' | 'unfinished';
 
-/** The two games of one seed: the candidate in seat 0, then in seat 1. */
+/**
+ * The games of one seed: with two seats the candidate in seat 0, then in seat 1; at a table of three to six seats (`--seats`), one game for
+ * each rotation (`table-duel.ts`).
+ */
 export interface PairRecord {
   readonly seed: number;
   /** The deck entry the pair was played on (an index into the deck list of the run). */
   readonly deck: number;
-  readonly games: readonly [GameOutcome, GameOutcome];
+  readonly games: readonly GameOutcome[];
   /** The turn counter at the end of each game. */
-  readonly turns: readonly [number, number];
+  readonly turns: readonly number[];
+  /**
+   * The candidate's score in each game, when it is not read from the outcome: at a table, from the places (`table-duel.ts`, `relativeScore`).
+   * Absent for two seats.
+   */
+  readonly scores?: readonly number[];
 }
 
 export interface BenchmarkSummary {
@@ -46,8 +55,11 @@ export const Z95 = 1.96;
 export const gameScore = (outcome: GameOutcome): number =>
   outcome === 'win' ? 1 : outcome === 'loss' ? 0 : 0.5;
 
-export const pairScore = (pair: PairRecord): number =>
-  (gameScore(pair.games[0]) + gameScore(pair.games[1])) / 2;
+/** The mean of the candidate's scores over the games of a pair. */
+export function pairScore(pair: PairRecord): number {
+  const scores = pair.scores ?? pair.games.map(gameScore);
+  return scores.length === 0 ? 0.5 : scores.reduce((a, b) => a + b, 0) / scores.length;
+}
 
 /** The Elo difference of a score: 400 log10(p / (1 - p)). */
 export function eloOf(score: number): number | null {
@@ -67,10 +79,11 @@ export function summarize(pairs: readonly PairRecord[]): BenchmarkSummary {
   const half = n < 2 ? 1 : Z95 * Math.sqrt(variance / n);
   const low = Math.max(0, mean - half);
   const high = Math.min(1, mean + half);
-  const turns = pairs.reduce((s, p) => s + p.turns[0] + p.turns[1], 0);
+  const turns = pairs.reduce((s, p) => s + p.turns.reduce((a, b) => a + b, 0), 0);
+  const games = pairs.reduce((s, p) => s + p.games.length, 0);
   return {
     pairs: n,
-    games: 2 * n,
+    games,
     wins: count('win'),
     losses: count('loss'),
     draws: count('draw'),
@@ -80,7 +93,7 @@ export function summarize(pairs: readonly PairRecord[]): BenchmarkSummary {
     high,
     elo: eloOf(mean),
     verdict: low > 0.5 ? 'better' : high < 0.5 ? 'worse' : 'inconclusive',
-    averageTurns: n === 0 ? 0 : turns / (2 * n),
+    averageTurns: games === 0 ? 0 : turns / games,
   };
 }
 
