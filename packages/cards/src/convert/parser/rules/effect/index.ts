@@ -192,6 +192,7 @@ import { EXCESS_TREASURE_EFFECT_RULES } from './excess-treasure';
 import { EFFECT_EXILE_ALL_AND_GRAVEYARDS } from './exile-all-graveyards';
 import { EXILE_COUNTERS_EFFECT_RULES } from './exile-counters';
 import { EXILE_INSTEAD_THIS_TURN_RULES } from './exile-instead-this-turn';
+import { EXILE_MANIFEST_PILE_EFFECT_RULES } from './exile-manifest-pile';
 import { EXILE_ONE_PER_CARD_TYPE_EFFECT_RULES } from './exile-one-per-card-type';
 import { EXILE_OWNER_CAST_EFFECT_RULES } from './exile-owner-cast';
 import { EXILE_PILE_SHUFFLE_EFFECT_RULES } from './exile-pile-shuffle';
@@ -2682,6 +2683,8 @@ export const EFFECT_RULES = [
   ...TAP_FOR_EACH_OPPONENT_EFFECT_RULES,
   // Triumph of Saint Katherine: "Exile it and the top six cards of your library in a face-down pile. If you do, shuffle that pile and put it back on top of your library."
   ...EXILE_PILE_SHUFFLE_EFFECT_RULES,
+  // Ghastly Conscription: "Exile all creature cards from target player's graveyard in a face-down pile, shuffle that pile, then manifest those cards."
+  ...EXILE_MANIFEST_PILE_EFFECT_RULES,
   // Stage P44 (D-195): "starting with you, each player votes for profit or security".
   ...VOTE_EFFECT_RULES,
   // Issue 17 (Elven Council): "for each Redhorn Pass vote, ...", "each player returns up to two cards ...".

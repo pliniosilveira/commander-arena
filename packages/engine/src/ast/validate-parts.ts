@@ -12509,6 +12509,22 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.alsoMoved !== undefined && e.alsoMoved !== true) {
         issue(out, `${path}.alsoMoved`, 'alsoMoved must be true when present');
       }
+      // Ghastly Conscription (CR 406.3): "in a face-down pile".
+      if (e.faceDown !== undefined) {
+        if (
+          e.faceDown !== true ||
+          e.linked !== undefined ||
+          e.until !== undefined ||
+          e.atRandom !== undefined ||
+          e.alsoMoved !== undefined
+        ) {
+          issue(
+            out,
+            `${path}.faceDown`,
+            'faceDown is true, with no linked, until, atRandom or alsoMoved',
+          );
+        }
+      }
       // D-139, CR 607.2a: "exiled with this creature": only an ability of a permanent remembers what it exiles.
       if (e.linked !== undefined) {
         if (e.linked !== true) issue(out, `${path}.linked`, 'linked must be true when present');
@@ -12730,11 +12746,20 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         }
       }
       // D-655 (CR 401.4): "in a random order" is for several cards put at the bottom of a library at once.
+      // Ghastly Conscription (CR 701.24, 701.40e): "shuffle that pile, then manifest those cards": the same, for cards put onto the battlefield as manifested creatures.
       if (
         e.random !== undefined &&
-        (e.random !== true || e.to !== 'library' || e.position !== 'bottom')
+        (e.random !== true ||
+          !(
+            (e.to === 'library' && e.position === 'bottom') ||
+            (e.to === 'battlefield' && e.faceDownAs === 'manifest')
+          ))
       ) {
-        issue(out, `${path}.random`, "random is true, with to 'library' and position 'bottom'");
+        issue(
+          out,
+          `${path}.random`,
+          "random is true, with to 'library' and position 'bottom', or with to 'battlefield' and faceDownAs 'manifest'",
+        );
       }
       // Muse Vortex (CR 401.4, 400.7): "put the exiled instant and sorcery cards ... into your hand and the rest on the bottom of your library in a random order": a split of the cards an
       // earlier effect moved, still in exile.
@@ -13211,8 +13236,12 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
               'only a card chosen from the hand is manifested as the effect runs',
             );
           }
-        } else if (e.faceDownAs === 'manifest') {
-          issue(out, `${path}.faceDownAs`, 'manifest puts a card chosen from the hand');
+        } else if (e.faceDownAs === 'manifest' && kindOf(e.objects) !== 'moved') {
+          issue(
+            out,
+            `${path}.faceDownAs`,
+            'manifest puts a card chosen from the hand, or the cards an earlier effect moved',
+          );
         }
       }
       // CR 712.14a (Journey to Eternity): "return this card to the battlefield transformed".

@@ -6551,6 +6551,12 @@ export type Effect =
        * would exile them, nothing is exiled (CR 610.3a, 610.3b, 608.2b). Only with `until` `targetLeaves`, and then required.
        */
       readonly untilTarget?: { readonly kind: 'target'; readonly id: string };
+      /**
+       * "Exile all creature cards from target player's graveyard in a face-down pile" (Ghastly Conscription, CR 406.3): the cards are exiled face down, all together, and nobody may look
+       * at them (`exiledFaceDown`, as for any card an effect exiles face down). `moved` after it names the cards of the pile, which a `moveToZone` with `random` shuffles and manifests.
+       * Not with `linked`, `until`, `atRandom` or `alsoMoved`.
+       */
+      readonly faceDown?: true;
     }
   /**
    * CR 701.21: the controller of the effect sacrifices (`player` left out), or, with `player`, the
@@ -6670,7 +6676,9 @@ export type Effect =
       readonly beneathTop?: Amount;
       /**
        * "Put the rest on the bottom of your library in a random order" (D-655, CR 401.4, 701.20): the cards the effect names (more than one) are put at the bottom in an order
-       * the seeded generator makes, nobody choosing and nobody seeing it. Only with `to` `library` and `position` `bottom`.
+       * the seeded generator makes, nobody choosing and nobody seeing it. Only with `to` `library` and `position` `bottom`, or with `to` `battlefield` and `faceDownAs` `manifest`
+       * ("shuffle that pile, then manifest those cards", Ghastly Conscription, CR 701.24, 701.40e): the pile is shuffled by the same generator and the cards are manifested one
+       * after the other in that order.
        */
       readonly random?: true;
       /**
@@ -6710,6 +6718,8 @@ export type Effect =
        * of its own; it can be turned face up for its morph cost if it has one (and for its megamorph cost, with the counter), and cannot be turned face up if it has none. Not with a `choose` selector.
        * `manifest` (CR 701.40a, 701.40b, Scroll of Fate: "Manifest a card from your hand"): the card the player chooses among the cards of their hand (a `choose` selector with `filter.zone`
        * `hand`, and `to` `battlefield`) is put onto the battlefield face down as a manifested 2/2 creature under their control, which can be turned face up as any manifested card can.
+       * `manifest` also takes the cards `moved` names ("exile ... in a face-down pile, shuffle that pile, then manifest those cards", Ghastly Conscription): each enters one at a time under the
+       * control of the player the effect names (`controller`, the controller of the effect by default; the cards stay owned by their owners).
        */
       readonly faceDownAs?: 'forestLand' | 'manifest' | 'morph';
       /**

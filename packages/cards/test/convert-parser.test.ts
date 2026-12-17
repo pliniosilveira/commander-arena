@@ -1833,6 +1833,7 @@ describe('unmatched abilities', () => {
       'effect.exchange-control-of-all',
       'effect.tap-for-each-opponent',
       'effect.exile-pile-shuffle-back',
+      'effect.exile-manifest-pile',
       'effect.vote',
       'effect.that-player-returns',
       'effect.add-counters-ring-bearer',

@@ -197,6 +197,7 @@ import { SYNTHETIC_MANA_TRIGGERS_LIST } from './synthetic-mana-triggers';
 import { SYNTHETIC_MANA_TURN_UP_LIST } from './synthetic-mana-turn-up';
 import { SYNTHETIC_MANIFEST_LIST } from './synthetic-manifest';
 import { SYNTHETIC_MANIFEST_B_LIST } from './synthetic-manifest-b';
+import { SYNTHETIC_MANIFEST_PILE_LIST } from './synthetic-manifest-pile';
 import { SYNTHETIC_MASS_LIST } from './synthetic-mass';
 import { SYNTHETIC_MEGAMORPH_LIST } from './synthetic-megamorph';
 import { SYNTHETIC_MELD_LIST } from './synthetic-meld';
@@ -521,6 +522,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_TURN_UP_LIST,
   ...SYNTHETIC_TURN_UP_MORE_LIST,
   ...SYNTHETIC_MANIFEST_B_LIST,
+  ...SYNTHETIC_MANIFEST_PILE_LIST,
   ...SYNTHETIC_MORPH_LIST,
   ...SYNTHETIC_DISGUISE_LIST,
   ...SYNTHETIC_UNLEASH_LIST,
