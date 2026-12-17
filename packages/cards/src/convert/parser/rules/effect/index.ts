@@ -57,6 +57,7 @@ import { AURA_PER_TOKEN_EFFECT_RULES } from './aura-per-token';
 import { AVENGERS_STATICS_EFFECT_RULES } from './avengers-statics';
 import { AVENGERS_TRIGGERS_EFFECT_RULES } from './avengers-triggers';
 import { BARD_MISC_EFFECT_RULES } from './bard-misc';
+import { BECOME_COPY_WITH_THIS_ABILITY_EFFECT_RULES } from './become-copy-with-this-ability';
 import { BECOMES_RULES } from './becomes';
 import { BECOMES_COPY_EXCEPT_TYPES_EFFECT_RULES } from './becomes-copy-except-types';
 import { BECOMES_COPY_EXILED_EFFECT_RULES } from './becomes-copy-exiled';
@@ -2511,6 +2512,8 @@ export const EFFECT_RULES = [
   ...LAND_CREATURE_COLORLESS_EFFECT_RULES,
   ...TRICKY_TERRAIN_MISC_EFFECT_RULES,
   ...BECOMES_COPY_GRAVEYARD_EFFECT_RULES,
+  // Crystalline Resonance (CR 707.9b): "have ~ become a copy of another target permanent until your next turn, except it has this ability".
+  ...BECOME_COPY_WITH_THIS_ABILITY_EFFECT_RULES,
   ...BECOMES_COPY_EXCEPT_TYPES_EFFECT_RULES,
   // Curie, Emergent Intelligence: "~ becomes a copy of the exiled creature, except it has ..." starts like the plain `~` rules.
   ...BECOMES_COPY_EXILED_EFFECT_RULES,

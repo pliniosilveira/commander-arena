@@ -171,3 +171,57 @@ describe('"Whenever this creature attacks, you may return an instant or sorcery 
     g.expect.zone('Grizzly Bears', 'exile', { seat: 0 });
   });
 });
+
+describe('"Whenever you cycle a card, you may have this enchantment become a copy of another target permanent until your next turn, except it has this ability."', () => {
+  const resonance = parsed(
+    'SYNTHETIC Parsed Cycle Mimic',
+    'Enchantment',
+    'Whenever you cycle a card, you may have this enchantment become a copy of another target permanent until your next turn, except it has this ability.',
+    { manaCost: '{2}{U}', colors: ['U'] },
+  );
+
+  test('the card is valid', () => {
+    expect(validateCard(resonance)).toEqual([]);
+  });
+
+  const plainCycler = parsed('SYNTHETIC Parsed Plain Cycler', 'Creature — Bird', 'Cycling {1}', {
+    manaCost: '{2}{U}',
+    colors: ['U'],
+    power: '1',
+    toughness: '1',
+  });
+
+  const game = () =>
+    scenario()
+      .seat(0)
+      .define(resonance)
+      .define(plainCycler)
+      .battlefield(resonance.name, 'Island')
+      .hand(plainCycler.name)
+      .library(...FILLER)
+      .seat(1)
+      .battlefield('Grizzly Bears')
+      .library(...FILLER)
+      .at('precombatMain')
+      .build();
+
+  test('cycling a card lets the enchantment become a copy of another permanent', () => {
+    const g = game();
+    g.act(0).activate(plainCycler.name, { pay: true });
+    g.act(0).chooseTargets('Grizzly Bears');
+    g.passAll();
+    g.act(0).accept();
+    g.passAll();
+    g.expect.pt(resonance.name, 2, 2);
+  });
+
+  test('declining leaves it an enchantment', () => {
+    const g = game();
+    g.act(0).activate(plainCycler.name, { pay: true });
+    g.act(0).chooseTargets('Grizzly Bears');
+    g.passAll();
+    g.act(0).decline();
+    g.passAll();
+    g.expect.pt(resonance.name, null, null);
+  });
+});

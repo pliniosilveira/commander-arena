@@ -147,8 +147,57 @@ const BECOME_COPY_FROM_GRAVEYARD_PERMANENT: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "have ~ become a copy of another target permanent until your next turn, except it has this ability" (Crystalline Resonance; CR 707.2, 707.9b, 611.2a, 500.1): the engine's `becomeCopy`
+ * of this permanent, of the other target, until the controller's next turn, with the resolving ability among the copiable values.
+ */
+const BECOME_COPY_WITH_THIS_ABILITY: Lowering<IrClause, Effects> = {
+  head: 'becomeCopyWithThisAbility',
+  id: 'lower.become-copy-with-this-ability',
+  needs: [
+    'effect:becomeCopy',
+    'selector:target',
+    'selector:this',
+    'ability:becomeCopyWithThisAbility',
+    'duration:untilYourNextTurn',
+  ],
+  takesDuration: true,
+  lower: (clause, ctx) => {
+    const objects = operand(clause, 'objects');
+    const of = operand(clause, 'of');
+    if (
+      objects === undefined ||
+      of === undefined ||
+      of.kind !== 'noun' ||
+      objects.kind !== 'noun' ||
+      objects.det !== 'self' ||
+      of.det !== 'target' ||
+      clause.args.withThisAbility?.kind !== 'flag' ||
+      clause.duration?.scope !== 'untilYourNextTurn'
+    ) {
+      return failure(clause);
+    }
+    const source = objectRefOf(of, ctx);
+    if (!source.ok) return source;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'becomeCopy',
+          objects: { kind: 'this' },
+          of: source.value,
+          duration: 'untilYourNextTurn',
+          withThisAbility: true,
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const BECOME_COPY_GRAVEYARD_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   BECOME_COPY_FROM_GRAVEYARD,
   BECOME_COPY_FROM_GRAVEYARD_WITH_KEYWORD,
   BECOME_COPY_FROM_GRAVEYARD_PERMANENT,
+  BECOME_COPY_WITH_THIS_ABILITY,
 ];

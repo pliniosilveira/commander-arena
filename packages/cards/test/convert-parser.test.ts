@@ -1473,6 +1473,7 @@ describe('unmatched abilities', () => {
       'effect.becomes-copy-of-graveyard-card',
       'effect.becomes-copy-of-graveyard-card-with-keyword',
       'effect.becomes-copy-of-graveyard-permanent-card-until-end-of-turn',
+      'effect.have-become-copy-with-this-ability',
       'effect.becomes-copy-except-types',
       'effect.becomes-copy-of-exiled-with-quoted-ability',
       'effect.each-has-base-pt',
