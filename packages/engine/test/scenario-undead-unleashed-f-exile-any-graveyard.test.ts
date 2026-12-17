@@ -5,7 +5,13 @@
 // Pins: CR 118.8 (additional costs), CR 601.2b, CR 601.2f, CR 601.2h, CR 607.2a (linked abilities), CR 733 (cancel rewinds a cast), CR 404.1 (graveyard).
 // All cards are SYNTHETIC (src/cards/fixtures/synthetic-undead-unleashed-f.ts) or basic lands and real fixtures. The tests hold with two and with three seats.
 import { describe, expect, test } from 'vitest';
-import { applyAction, type CardDefinition, getLegalActions, validateCard } from '../src/index';
+import {
+  applyAction,
+  type CardDefinition,
+  getLegalActions,
+  legalActionsForDecision,
+  validateCard,
+} from '../src/index';
 import { type ScenarioGame, scenario } from '../src/testing/index';
 import { chooseCardsDecision } from './pending-helpers';
 import { graveyardNames } from './scry-helpers';
@@ -218,11 +224,34 @@ describe('the spell can be cast when exiling cards would make it affordable', ()
     expect(castable(game({ seats: 3, swamps: 2, graveyard: CREATURES }))).toBe(true);
   });
 
-  test('a cost that cannot be paid with the cards chosen is refused at payment, not before', () => {
+  test('the question asks for no fewer cards than leave a cost that can be paid', () => {
+    // Four lands: {6}{B}{B} takes two cards ({2} each) down to {2}{B}{B}, so one card is not enough and none is not.
     const g = game({ seats: 2, swamps: 4, graveyard: CREATURES.slice(0, 3) });
     g.act(0).cast(TURTLE);
-    g.act(0).chooseCards();
+    const d = chooseCardsDecision(g);
+    expect(d.min).toBe(2);
+    expect(d.max).toBe(3);
+    // Fewer cards are refused where they are chosen, not left to fail at payment (CR 601.2b, 601.2h).
+    expect(applyAction(g.state, 0, { kind: 'chooseCards', objects: [] }).ok).toBe(false);
+    expect(applyAction(g.state, 0, { kind: 'chooseCards', objects: [g.id('a')] }).ok).toBe(false);
+    g.act(0).chooseCards('a', 'b');
     g.expect.pending('payMana', 0);
-    expect(applyAction(g.state, 0, { kind: 'payAuto' }).ok).toBe(false);
+    expect(applyAction(g.state, 0, { kind: 'payAuto' }).ok).toBe(true);
+  });
+
+  test('every answer the question lists leaves a cost that can be paid', () => {
+    const g = game({ seats: 2, swamps: 6, graveyard: CREATURES });
+    g.act(0).cast(TURTLE);
+    const d = chooseCardsDecision(g);
+    expect(d.min).toBe(1);
+    for (const action of legalActionsForDecision(d)) {
+      if (action.kind !== 'chooseCards') continue;
+      const chosen = applyAction(g.state, 0, action);
+      expect(chosen.ok, JSON.stringify(action)).toBe(true);
+      if (!chosen.ok) continue;
+      expect(applyAction(chosen.state, 0, { kind: 'payAuto' }).ok, JSON.stringify(action)).toBe(
+        true,
+      );
+    }
   });
 });
