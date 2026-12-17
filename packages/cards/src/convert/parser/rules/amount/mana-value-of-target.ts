@@ -80,6 +80,8 @@ export const AMOUNT_POWER_OF_TARGET = defineRule<IrAmount>({
     'equal to',
   ],
   parse: (ctx, pos) => {
+    // Only "equal to target ...": any other phrase is no progress of this rule, so the instruction around it stays the closest reader.
+    if (!/^equal to target /iu.test(ctx.text.slice(pos))) return fail(ctx, pos);
     const r = sequence(
       literal('equal to '),
       family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
