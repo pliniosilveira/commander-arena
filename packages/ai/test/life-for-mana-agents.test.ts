@@ -133,5 +133,7 @@ describe('whole turns by the agents', () => {
         }
       }
     },
+    // Twelve whole games take about five seconds alone, more on a loaded runner.
+    60_000,
   );
 });
