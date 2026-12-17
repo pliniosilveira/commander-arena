@@ -557,6 +557,7 @@ function effectOf(
         subject,
         from: from.value,
         cards: effect.cards,
+        ...(effect.counter === undefined ? {} : { counter: effect.counter }),
         keywords,
       });
     }

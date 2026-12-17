@@ -3273,7 +3273,9 @@ export type IrStaticEffect =
   | {
       readonly kind: 'grantKeywordsOfCards';
       readonly from: IrFilter;
-      readonly cards: 'allGraveyards' | 'delved';
+      readonly cards: 'allGraveyards' | 'delved' | 'exiledWithCounter';
+      /** With `exiledWithCounter` (Rayami, First of the Fallen: "an exiled creature card with a blood counter on it"): the counter's name as the engine writes it. */
+      readonly counter?: string;
       readonly keywords: readonly string[];
     }
   /**
