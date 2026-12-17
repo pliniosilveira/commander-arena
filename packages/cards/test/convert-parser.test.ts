@@ -2184,6 +2184,7 @@ describe('unmatched abilities', () => {
       'effect.look-top-land-else-hand',
       'effect.look-top-land-may-battlefield',
       'effect.look-top-x-cast-free-mana-value',
+      'effect.look-top-cast-free-mana-value-amount',
       'effect.tap-chosen',
       'effect.untap-chosen',
       'effect.untap-those',

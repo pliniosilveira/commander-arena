@@ -440,3 +440,39 @@ describe('Secret Tunnel', () => {
     g.expect.life(1, 38);
   });
 });
+
+describe('Cosmic Cube', () => {
+  const cube = real('Cosmic Cube');
+  const CUBE = cube.name;
+  const SPIDER = 'Giant Spider'; // mana value 4
+  const ANGEL = 'Serra Angel'; // mana value 5, power 4
+
+  test('whenever you attack: of the top six, a spell with mana value up to the greatest power among your attackers is cast free; the rest go to the bottom (CR 608.2g, 118.9)', () => {
+    const g = scenario({ seats: 3 })
+      .define(cube)
+      .seat(0)
+      .library(ANGEL, SPIDER, 'Plains', 'Plains', 'Plains', 'Plains', BEARS, ...LIBRARY)
+      .battlefield(CUBE, ANGEL, BEARS)
+      .seat(1)
+      .library(...LIBRARY)
+      .seat(2)
+      .library(...LIBRARY)
+      .at('beginningOfCombat', { active: 0, turn: 3 })
+      .build();
+    g.advanceTo('declareAttackers');
+    g.act(0).attack([`${ANGEL}[0]`, `${BEARS}[0]`], { player: 1 });
+    g.passAll();
+    const decision = g.state.pending;
+    expect(decision?.kind).toBe('chooseCards');
+    if (decision?.kind !== 'chooseCards') return;
+    // The greatest power among the attackers is 4: the Spider (4) is offered, the Angel (5) and the lands are not; the Bears below the top six are not looked at.
+    expect([...decision.legal]).toEqual([g.id({ name: SPIDER, zone: 'library' })]);
+    g.act(0).chooseCards(SPIDER);
+    g.passAll();
+    g.expect.zone(SPIDER, 'battlefield', { seat: 0 });
+    const library = g.state.seats[0]?.library ?? [];
+    expect(library[0]).toBe(g.id({ name: BEARS, zone: 'library' }));
+    g.expect.librarySize(0, 6 + LIBRARY.length);
+    g.expect.invariants();
+  });
+});
