@@ -46,6 +46,7 @@ import {
   flashbackWorthPaying,
   ownGraveyardCreatures,
 } from './casual-costs';
+import { exchangesSpell, exchangeWorthCasting } from './casual-exchange';
 import { chooseTurnFaceUp } from './casual-face-down';
 import { isHelpfulSpell } from './casual-helpful';
 import { chooseSpecialAction } from './casual-later';
@@ -165,6 +166,8 @@ export function worthCasting(view: GameView, spell: ObjectView): boolean {
   }
   // D-129: a spell that copies a spell helps only when the spell on top is one of ours.
   if (copiesTargetSpell(spell.oracleText)) return copyWorthCasting(view);
+  // CR 701.12a-b (Sudden Substitution): "exchange control of target noncreature spell and target creature" gives a creature for the opponent's spell on top: not a counterspell.
+  if (exchangesSpell(spell.oracleText)) return exchangeWorthCasting(view);
   if (TARGETS_SPELL.test(withoutReminder(spell.oracleText))) {
     const top = view.stack[view.stack.length - 1];
     return top !== undefined && top.controller !== view.viewer;

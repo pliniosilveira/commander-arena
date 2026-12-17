@@ -299,3 +299,88 @@ describe('all creatures able to block it do so (CR 509.1c)', () => {
     g.expect.invariants();
   });
 });
+
+// Noble Quarry (CR 702.103b and 702.103f Bestow, 303.4b Enchantments): "All creatures able to block this creature or enchanted creature do so." The subject is the permanent itself and the creature
+// it enchants (`attached` with `andThis`): as an Aura it is not a creature and does not attack, so its host is the lure; unattached it is the creature and the lure itself.
+describe('"~ or enchanted creature": the permanent and its host (CR 509.1c, 303.4b)', () => {
+  const SELF_AND_ENCHANTED: Ability = {
+    kind: 'static',
+    static: {
+      kind: 'restriction',
+      subject: { kind: 'attached', types: ['creature'], andThis: true },
+      restriction: 'mustBeBlockedByAll',
+    },
+  };
+  const LURE_AURA = singleFace({
+    name: 'SYNTHETIC Lure Aura',
+    manaCost: ['G'],
+    types: ['enchantment'],
+    subtypes: ['Aura'],
+    colors: ['G'],
+    colorIdentity: ['G'],
+    oracleText: 'SYNTHETIC',
+    abilities: [
+      { kind: 'keyword', keyword: { kind: 'enchant', filter: { types: ['creature'] } } },
+      SELF_AND_ENCHANTED,
+    ],
+  });
+  const LURE_ENCHANTMENT_CREATURE = singleFace({
+    name: 'SYNTHETIC Lure Enchantment Creature',
+    manaCost: ['G'],
+    types: ['enchantment', 'creature'],
+    colors: ['G'],
+    colorIdentity: ['G'],
+    power: 1,
+    toughness: 1,
+    oracleText: 'SYNTHETIC',
+    alternativeCosts: [{ kind: 'bestow', cost: [{ kind: 'mana', symbols: ['G'] }] }],
+    abilities: [SELF_AND_ENCHANTED],
+  });
+
+  function attack(withAura: boolean): ScenarioGame {
+    const b = scenario().define(LURE_AURA).define(LURE_ENCHANTMENT_CREATURE).seat(0);
+    if (withAura) {
+      b.battlefield(BEARS, { label: 'a0' });
+      b.battlefield(LURE_AURA.faces[0]?.name ?? '', { attachedTo: 'a0' });
+    } else b.battlefield(LURE_ENCHANTMENT_CREATURE.faces[0]?.name ?? '', { label: 'a0' });
+    b.seat(1).battlefield(BEARS, { label: 'd0' }).battlefield(BEARS, { label: 'd1' });
+    const g = b.at('precombatMain', { active: 0 }).build();
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).declareAttackers([{ attacker: 'a0', target: { player: 1 } }]);
+    g.advanceTo('declareBlockers');
+    return g;
+  }
+
+  test('the cards are valid', () => {
+    expect(validateCard(LURE_AURA)).toEqual([]);
+    expect(validateCard(LURE_ENCHANTMENT_CREATURE)).toEqual([]);
+  });
+
+  test('the creature it enchants must be blocked by every creature able to', () => {
+    const g = attack(true);
+    expect(decisionOf(g).attackers[0]?.mustBeBlockedByAll).toBe(true);
+    expect(g.act(1).try.declareBlockers([{ blocker: 'd0', attacker: 'a0' }]).ok).toBe(false);
+    g.act(1).declareBlockers(['d0', 'd1'].map((blocker) => ({ blocker, attacker: 'a0' })));
+    g.expect.invariants();
+  });
+
+  test('unattached, the permanent itself must be blocked by every creature able to', () => {
+    const g = attack(false);
+    expect(decisionOf(g).attackers[0]?.mustBeBlockedByAll).toBe(true);
+    expect(g.act(1).try.declareBlockers([]).ok).toBe(false);
+    g.act(1).declareBlockers(['d0', 'd1'].map((blocker) => ({ blocker, attacker: 'a0' })));
+  });
+
+  test('another creature of its controller is not a lure', () => {
+    const b = scenario().define(LURE_ENCHANTMENT_CREATURE).seat(0);
+    b.battlefield(LURE_ENCHANTMENT_CREATURE.faces[0]?.name ?? '');
+    b.battlefield(BEARS, { label: 'a0' });
+    b.seat(1).battlefield(BEARS, { label: 'd0' });
+    const g = b.at('precombatMain', { active: 0 }).build();
+    g.advanceTo('declareAttackers', { attack: false });
+    g.act(0).declareAttackers([{ attacker: 'a0', target: { player: 1 } }]);
+    g.advanceTo('declareBlockers');
+    expect(decisionOf(g).attackers[0]?.mustBeBlockedByAll).toBeUndefined();
+    expect(g.act(1).try.declareBlockers([]).ok).toBe(true);
+  });
+});

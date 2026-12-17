@@ -58,10 +58,11 @@ const OTHER_THAN_GRANTER = pattern(new RegExp(` other than ¤${BOUNDARY}`, 'u'))
 const ATTACKING_YOU = pattern(new RegExp(` attacking you${BOUNDARY}`, 'iu'));
 /**
  * " target opponent controls", " target player controls" (Hylda group 3, CR 109.4, 115.1): the permanents a player the text targets controls, "Draw a card for each tapped
- * creature target opponent controls". The player is a target of the ability, declared where the count is lowered (the engine's `controlledBy` of a target).
+ * creature target opponent controls". The player is a target of the ability, declared where the count is lowered (the engine's `controlledBy` of a target). Biomantic Mastery
+ * (CR 115.1, 115.3): " another target player controls", a second player target that must differ from the player target before it (the lowering refuses it with none before it).
  */
 const TARGET_PLAYER_CONTROLS = pattern(
-  new RegExp(` (target (?:player|opponent)) controls${BOUNDARY}`, 'iu'),
+  new RegExp(` ((?:another )?target (?:player|opponent)) controls${BOUNDARY}`, 'iu'),
 );
 
 /**
@@ -272,11 +273,20 @@ function battlefield(plural: boolean): Parser<{ filter: IrFilter; other: boolean
         end = thatPlayer.pos;
       } else if (targeted.ok) {
         const word = targeted.value[1] ?? '';
+        // "another target opponent" is no wording the cards use: only "another target player" is read.
+        if (/^another target opponent$/iu.test(word)) return fail(ctx, end);
         const start = end + 1;
         const player: IrNoun = {
           kind: 'noun',
           det: 'target',
-          filter: { player: /opponent$/iu.test(word) ? 'opponent' : 'any', raw: word },
+          filter: {
+            player: /^another /iu.test(word)
+              ? 'otherThanTriggerPlayer'
+              : /opponent$/iu.test(word)
+                ? 'opponent'
+                : 'any',
+            raw: word,
+          },
           upTo: false,
           plural: false,
           other: false,
@@ -442,10 +452,11 @@ const inDefendingPlayersHand: Parser<{
 
 function cards(plural: boolean, are = false): Parser<IrFilter> {
   const itsControllerGraveyard: Parser<{
-    zone: 'graveyard';
+    zone: 'hand' | 'graveyard';
     controller: { readonly noun: IrNoun; readonly orPlaneswalkerController?: true };
   }> = (ctx, pos) => {
-    const r = pattern(/ in its controller['’]s graveyard/iu)(ctx, pos);
+    // Righteous Authority (CR 108.3, 402.1): "for each card in its controller's hand": the cards in the hand of the controller of the permanent the Aura is attached to.
+    const r = pattern(/ in its controller['’]s (hand|graveyard)(?![\p{L}\p{N}])/iu)(ctx, pos);
     if (!r.ok) return r;
     const start = pos + 4;
     const of = possessedNoun('noun.its-controller', 'its', start);
@@ -460,7 +471,8 @@ function cards(plural: boolean, are = false): Parser<IrFilter> {
       span: { start, end: start + 14 },
       rule: 'noun.its-controller',
     };
-    return { ok: true, value: { zone: 'graveyard', controller: { noun: controller } }, pos: r.pos };
+    const zone = (r.value[1] ?? '').toLowerCase() === 'hand' ? 'hand' : 'graveyard';
+    return { ok: true, value: { zone, controller: { noun: controller } }, pos: r.pos };
   };
   // Guiltfeeder (CR 108.3, 404.1): "for each card in their graveyard": the cards the player of the instruction owns ("defending player loses 1 life for each card in their graveyard"); the
   // lowering names that player, and refuses the words where the instruction has no one player.
@@ -813,9 +825,13 @@ export const AMOUNT_FOR_EACH = defineRule<IrAmount>({
     'for each creature card in your opponents’ graveyards',
     'for each tapped creature target opponent controls',
     'for each creature target player controls',
+    // Biomantic Mastery (CR 115.1, 115.3): a second player target, different from the one before it.
+    'for each creature another target player controls',
     // Prismari deck, group 2 (D-649, CR 108.3): the cards in the hand of a player the text targets.
     'for each card in target opponent’s hand',
     'for each card in target player’s hand',
+    // Righteous Authority (CR 108.3, 402.1): the cards in the hand of the controller of the permanent an Aura is attached to.
+    'for each card in its controller’s hand',
     'for each creature card in target player’s graveyard',
     'for each card in target opponent’s graveyard',
     'for each instant and sorcery card in your graveyard',
@@ -839,6 +855,9 @@ export const AMOUNT_FOR_EACH = defineRule<IrAmount>({
     'for each color among permanents you control',
     'for each target creature',
     'for each card in target opponents’ hand',
+    'for each card in its owner’s hand',
+    'for each card in its controller’s library',
+    'for each card in its controller’s',
     'for each card in target creature’s hand',
     'for each card in target creature’s graveyard',
     'for each instant and sorcery cards in your graveyard',
@@ -852,6 +871,8 @@ export const AMOUNT_FOR_EACH = defineRule<IrAmount>({
     'for each creature target creature controls',
     'for each creature target opponent controls on the battlefield',
     'for each tapped creatures target opponent controls',
+    'for each creature another target opponent controls',
+    'for each creature another target players control',
   ],
   parse: countAmount('amount.for-each', literal('for each '), false),
 });

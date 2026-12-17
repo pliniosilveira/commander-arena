@@ -51,6 +51,7 @@ import type {
   GameObject,
   GameState,
   LastKnownInfo,
+  StackData,
   TokenData,
 } from '../state/types';
 import { amountOf, historyCount } from './amounts';
@@ -60,7 +61,9 @@ import { optionsFor } from './chosen';
 import { controllerOf } from './control';
 import { copiableValues, valuesToCopy } from './copiable';
 import { copyAuraHosts } from './copy-aura';
-import { entryCounters } from './counter-bonus';
+import { counterBonuses, entryCounters } from './counter-bonus';
+import { counterBlockers } from './counter-prevention';
+import { putCountersOn } from './counter-put';
 import { applyCreatureGains } from './creature-gains';
 import { quietFlow } from './damage-order';
 import { entersTransformed } from './day-night';
@@ -143,6 +146,7 @@ import { recordSacrificed } from './sacrifice-log';
 import { cantBeSacrificed } from './sacrifice-prevention';
 import { countMatching } from './select';
 import { sourceInfo } from './source-info';
+import { controlEffectsFor } from './spell-control';
 import { createTokens } from './tokens';
 import { returnDelayedFor, turnExileReplacementFor } from './turn-exile-replacement';
 import { turnFaceDownAll } from './turn-face-down';
@@ -155,6 +159,13 @@ export interface MoveRequest {
   readonly toSeat?: SeatId;
   /** The discard that pays a cycling cost (CR 702.29c): the card is cycled, so "if it wasn't cycled, exile it instead" does not apply. */
   readonly cycled?: true;
+  /**
+   * A permanent spell another player gained control of becomes a permanent (CR 110.2b, 608.3a, Sudden Substitution): the spell's `StackData.gainedControl`. The new permanent is
+   * controlled by the player who controls the spell (`toSeat`), but its controller by default is the player who put the spell on the stack, so its stored controller is that
+   * player's and the changes of control are layer 2 effects on it, made as it is (`rules/spell-control.ts`). Only for a move to the battlefield, and not for a permanent that enters
+   * under the control of a player another effect names (CR 110.2a, `entersChosen.controlOpponent`).
+   */
+  readonly controlFrom?: NonNullable<StackData['gainedControl']>;
   readonly position?: 'top' | 'bottom' | number;
   readonly tapped?: boolean;
   /** The owner's answer to CR 903.9b, once asked. Null or absent means "not asked yet". */
@@ -1410,6 +1421,11 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     : 0;
   const mainPart = leaving === undefined ? undefined : leaving[mainIndex];
   const movedCard = mainPart === undefined ? old.card : mainPart.card;
+  // CR 110.2b, 608.3a: the permanent a spell another player gained control of becomes is controlled by that player, and by default by the player who put the spell on the stack.
+  const controlFromSpell =
+    to === 'battlefield' && request.entersChosen?.controlOpponent === undefined
+      ? request.controlFrom
+      : undefined;
   const created: GameObject = {
     id: newId,
     card: becomesToken ? null : movedCard,
@@ -1417,7 +1433,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     zone: to,
     zoneOwner: toSeat,
     owner: old.owner,
-    controller,
+    controller: controlFromSpell === undefined ? controller : controlFromSpell.default,
     // Only a spell on the stack and a permanent have a face other than the front one.
     face: !becomesToken && (to === 'stack' || to === 'battlefield') ? faceIndex : 0,
     // CR 702.102a: a fused split spell exists only on the stack.
@@ -1453,6 +1469,12 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     // CR 107.3m (Hylda group 3): an enters-the-battlefield trigger that refers to X reads the X of the spell the permanent resolved from.
     ...(to === 'battlefield' && old.stack?.kind === 'spell' && (old.stack.x ?? 0) > 0
       ? { castX: old.stack.x ?? 0 }
+      : {}),
+    // CR 400.7d, 601.2h (Patagia Viper): "unless {U} was spent to cast it": a permanent remembers the colors of the mana spent on the spell it came from.
+    ...(to === 'battlefield' &&
+    old.stack?.kind === 'spell' &&
+    (old.stack.manaSpent?.colors?.length ?? 0) > 0
+      ? { castManaColors: old.stack.manaSpent?.colors ?? [] }
       : {}),
     // CR 601.2a, 603.4: "if you cast it": a permanent remembers that it was cast, and from where.
     ...(to === 'battlefield' && old.stack?.kind === 'spell' && old.stack.castFrom !== undefined
@@ -1547,6 +1569,12 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   };
   next = setObject(next, created);
   next = addToZone(next, to, toSeat, newId, position ?? 'top');
+  if (controlFromSpell !== undefined) {
+    next = {
+      ...next,
+      continuousEffects: [...next.continuousEffects, ...controlEffectsFor(controlFromSpell, newId)],
+    };
+  }
   // CR 712.21, 730.3 (D-277): a melded permanent that leaves the battlefield is one permanent that leaves and two cards that are put into the zone, a merged permanent one permanent
   // and one object for each of its components: the others become objects of their own, with their own new ids and timestamps, in the zone their owner's card goes to (the command
   // zone is the commander card's alone, CR 903.9c). The first object is made above, so what is shared (the replacement effects, the moment) is decided once for all (CR 712.21d, 730.3d).
@@ -1815,6 +1843,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   // CR 700.4 (D-179): a card put into a graveyard from the battlefield this turn ("that was put there from the battlefield this turn").
   if (old.zone === 'battlefield' && to === 'graveyard') {
     const last = next.lki[old.id];
+    const diedUnder = sourceInfo(next, old.id)?.controller ?? controllerOf(state, old);
     next = {
       ...next,
       turnLog: {
@@ -1822,12 +1851,14 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
         died: [
           ...next.turnLog.died,
           {
-            controller: sourceInfo(next, old.id)?.controller ?? controllerOf(state, old),
+            controller: diedUnder,
             types: last?.characteristics.types ?? derive(state, old).types,
             token: old.token !== null,
             // CR 700.9, 603.10a: modified as it left (`state` is still the battlefield with its counters and attachments).
             modified: isModified(state, old),
             subtypes: last?.characteristics.subtypes ?? derive(state, old).subtypes,
+            // CR 108.3, 400.3: the graveyard it went to is its owner's; kept only when that is not the player who controlled it.
+            ...(old.owner === diedUnder ? {} : { owner: old.owner }),
           },
         ],
       },
@@ -2026,6 +2057,26 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     if (gained.kind === 'gained') {
       next = gained.state;
       events.push(...gained.events);
+    }
+  }
+  // CR 614.1a, 608.2h, 122.1 (Ravenous Slime): "instead exile it and put a number of +1/+1 counters equal to that creature's power on this creature": the power the exiled creature had as
+  // it last existed on the battlefield (`old` is read before it moves); the permanent with the replacement gets them if it is still on the battlefield.
+  if (dieInstead?.alsoPowerCounters !== undefined) {
+    const power = derive(state, old).power ?? 0;
+    const receiver = next.objects[dieInstead.source];
+    if (power > 0 && receiver?.zone === 'battlefield') {
+      const put = putCountersOn(
+        next,
+        next,
+        receiver.id,
+        dieInstead.alsoPowerCounters,
+        power,
+        dieInstead.controller,
+        counterBlockers(next),
+        counterBonuses(next),
+      );
+      next = put.state;
+      events.push(...put.events);
     }
   }
   // CR 603.12, 614.1a (Valentin, Dean of the Vein): "exile it instead. When you do, you may pay {2}. If you do, create a token": a reflexive ability of the permanent with the replacement,

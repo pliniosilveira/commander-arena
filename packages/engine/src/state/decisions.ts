@@ -167,6 +167,11 @@ export interface TargetsDecision extends DecisionBase {
   readonly source: ObjectId;
   readonly specs: readonly TargetChoiceSpec[];
   /**
+   * CR 601.2c, 601.2f, 601.2h: which targets go together when some choices of them make the spell cost more than the caster can pay, or do not let it be cast now (CR 601.3d). Absent when
+   * every answer within the slots will do (`rules/target-payable.ts`).
+   */
+  readonly affordable?: AffordableTargets;
+  /**
    * True when `source` is a triggered ability being put on the stack (CR 603.3d). Putting it on the
    * stack is not optional, so this decision has no `cancel`; absent for a spell or an activation.
    */
@@ -204,6 +209,21 @@ export interface TargetsDecision extends DecisionBase {
    * abilities"): the spell or ability on the stack whose targets are chosen anew (not a copy); `source` is the resolving ability and `seat` its controller.
    */
   readonly subject?: ObjectId;
+}
+
+/** One discount or tax that some of the legal targets bring: generic mana more or less, once, when at least `needs` of `targets` are chosen. `tag` sets apart what is not generic mana, and the target that lets the spell be cast now (`FLASH_TAG`). */
+export interface CostByTargets {
+  readonly more: number;
+  readonly less: number;
+  readonly tag?: string;
+  readonly needs: number;
+  readonly targets: readonly ChosenTarget[];
+}
+
+/** What the choice of targets changes of the cost and the timing, and the totals of those changes the spell can be cast with (`costOfTargets`, `rules/target-answer.ts`): an answer is taken when its total is one of them. */
+export interface AffordableTargets {
+  readonly changes: readonly CostByTargets[];
+  readonly totals: readonly string[];
 }
 
 export interface TargetChoiceSpec {
@@ -499,6 +519,8 @@ export interface DeclareBlockersDecision extends DecisionBase {
     readonly canBlock: readonly ObjectId[];
     /** This creature must block this turn if able (D-572). */
     readonly mustBlock?: true;
+    /** CR 509.1a ("can block an additional creature each combat"): the most attackers this creature may block, when more than one. Absent for the usual one. */
+    readonly maxBlocks?: number;
   }[];
   /**
    * What blocking costs (D-149, CR 509.1d), present only when some permanent taxes it ("As long as this creature is attacking, creatures can't block
@@ -521,7 +543,10 @@ export interface DeclareBlockersDecision extends DecisionBase {
 export interface AssignDamageDecision extends DecisionBase {
   readonly kind: 'assignDamage';
   readonly step: 'firstStrike' | 'regular';
+  /** The choices of `seat`: the active player's attackers, or the blocking creatures of one defender that block several attackers (CR 510.1d). */
   readonly choices: readonly DamageChoice[];
+  /** What the players asked before `seat` assigned, kept until the last of them has answered and the damage is dealt. */
+  readonly decided?: readonly DamageAssignment[];
 }
 
 /**
@@ -599,7 +624,9 @@ export interface ChoosePermanentDecision extends DecisionBase {
     | 'enlist'
     | 'keep'
     // CR 701.3, 608.2d (Cass, Hand of Vengeance): "attach any number of Equipment that were attached to it to that creature": `legal` are the permanents that could be attached to `subject`, `min` 0.
-    | 'attach';
+    | 'attach'
+    // CR 708.11, 707.9 (Vesuvan Shapeshifter): the creature a permanent being turned face up becomes a copy of ("As ~ enters or is turned face up, you may choose another creature"): `subject` and `source` the permanent, `min` 0, `max` 1; asked by the special action (with `turnUp`, no `cancel`: the cost is paid) and by an effect that turns it up.
+    | 'turnUpCopy';
   /**
    * For `'fight'` (D-145, CR 701.14: "Each of those tokens fights a different one of those creatures"): `seat` (the controller of the effect)
    * chooses which creature of `legal` the creature `subject` fights; exactly one (`min` = `max` = 1). For `'auraHost'` (D-149, CR 303.4f):
@@ -897,6 +924,11 @@ export interface ChooseCardsDecision extends DecisionBase {
    * that hand, which only `seat` may see (`legal` are the ones that may be chosen, none when no card of the hand can be). Absent for every other question.
    */
   readonly looked?: readonly ObjectId[];
+  /**
+   * For `'opponentChoice'` in the library (Manifold Insights, CR 101.4, 608.2d, "each opponent chooses a different nonland card from among them"): the player whose hand the card chosen goes
+   * into, who is not `seat`. Absent when the card chosen is only set aside.
+   */
+  readonly receiver?: SeatId;
   /**
    * For `'lookTake'` with a total ("Put any number of nonland permanent cards with total mana value 4 or less from among them onto the battlefield", D-230, CR 202.3): the
    * most the mana values of the cards chosen may add up to, and the mana value of each card of `legal` (the answer is checked against them). Absent otherwise.
@@ -1206,6 +1238,8 @@ export interface ChooseOptionDecision extends DecisionBase {
     | 'protectionColor'
     // CR 105.1, 608.2d (Oona, Queen of the Fae): "Choose a color" as an effect resolves: the options are `W`, `U`, `B`, `R`, `G`; the answer is kept for the rest of the resolution.
     | 'resolvingColor'
+    // CR 110.4, 608.2d (Creeping Renaissance): "Choose a permanent type" as an effect resolves: the options are the permanent types; the answer is kept for the rest of the resolution.
+    | 'resolvingCardType'
     // CR 122.1, 608.2d (Aven Courier, Contractual Safeguard): "Choose a kind of counter ..." as an effect resolves: the options are the kinds of counter; the answer is kept for the rest of the resolution.
     | 'resolvingCounterKind'
     // CR 903.3, 608.2d (Stinging Study): "the mana value of a commander you own": the options are the distinct mana values of the commanders, least first, as numbers.

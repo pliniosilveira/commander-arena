@@ -13,6 +13,7 @@ import {
   type PendingDecision,
   type PriorityDecision,
   type SeatId,
+  targetsRefusal,
 } from '@commander-arena/engine';
 import { BRING_COMPANION_HINT, BRING_COMPANION_LABEL } from '../../game/companion';
 import { canPassTurn } from '../../policy/should-stop';
@@ -209,6 +210,12 @@ export interface DecisionModel {
   readonly bar: BarModel;
 }
 
+/** Why Confirm is off although every target is legal (`targetsRefusal` of the engine). */
+const TARGET_REFUSAL_HINTS = {
+  cost: 'You cannot pay with these targets: choose others',
+  timing: 'These targets do not let you cast it now: choose others',
+} as const;
+
 const EMPTY_OBJECTS: ReadonlySet<ObjectId> = new Set();
 const EMPTY_SEATS: ReadonlySet<SeatId> = new Set();
 
@@ -357,7 +364,10 @@ function handlers(
 
     targets: (d) => {
       const slot = currentSlot(d.specs, ui.targets);
-      const ready = targetsReady(d.specs, ui.targets);
+      const filled = targetsReady(d.specs, ui.targets);
+      // CR 601.2h: some choices of targets make the spell cost more than the player can pay (a discount or a tax by the target), or do not let it be cast now (CR 601.3d).
+      const refusal = targetsRefusal(d, ui.targets);
+      const ready = filled && refusal === null;
       const { objects, seats } = clickableTargets(d.specs, ui.targets);
       const slots = slotStatuses(d.specs, ui.targets);
       const need = slots.reduce((n, s) => n + Math.max(0, s.spec.min - s.count), 0);
@@ -419,7 +429,9 @@ function handlers(
                   ? null
                   : need > 0
                     ? `Choose ${plural(need, 'more target')}`
-                    : (divisionHint(d.specs, ui.targets) ?? 'Choose the targets'),
+                    : filled && refusal !== null
+                      ? TARGET_REFUSAL_HINTS[refusal]
+                      : (divisionHint(d.specs, ui.targets) ?? 'Choose the targets'),
               },
             ),
           ],

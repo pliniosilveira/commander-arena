@@ -225,7 +225,16 @@ export interface MillRider {
   readonly combat: boolean;
 }
 
+/** "You gain life equal to the damage prevented this way" (CR 615.5, 119.9, Chant of Vitu-Ghazi): right after the prevention, `seat` gains `count` life; `origin` made the shield. */
+export interface GainLifeRider {
+  readonly gainLife: true;
+  readonly seat: SeatId;
+  readonly origin: ObjectId;
+  readonly count: number;
+}
+
 export type Rider =
+  | GainLifeRider
   | TokenRider
   | CounterRider
   | ReflectRider
@@ -551,6 +560,13 @@ function withRider(
   }
   const made = shield.change.perPrevented;
   if (made !== undefined) return [...riders, { ...made, count: prevented }];
+  const gain = shield.change.gainPrevented;
+  if (gain !== undefined) {
+    return [
+      ...riders,
+      { gainLife: true, seat: gain.controller, origin: gain.origin, count: prevented },
+    ];
+  }
   const counters = shield.change.countersPrevented;
   // CR 615.5 (Gatta and Luzzu): the counters go on the permanent the damage would have been dealt to.
   if (counters !== undefined && to.kind === 'object') {
@@ -569,6 +585,7 @@ const groupOf = (e: Shield): string =>
     e.change.sourceFilter ?? null,
     e.change.perPrevented ?? null,
     e.change.countersPrevented ?? null,
+    e.change.gainPrevented ?? null,
     e.change.once ?? null,
     e.change.reflect ?? null,
     e.objects,

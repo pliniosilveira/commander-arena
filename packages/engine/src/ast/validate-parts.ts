@@ -2598,6 +2598,16 @@ export function checkRef(
         );
       }
       break;
+    case 'triggerDamagedObject':
+      // Phage the Untouchable (CR 510.2): the creature the combat damage of a `dealsCombatDamage` trigger with `to: 'creature'` was dealt to.
+      if (scope.triggerDamagedObject !== true) {
+        issue(
+          out,
+          path,
+          "'triggerDamagedObject' needs a triggered ability of a dealsCombatDamage trigger with to: 'creature'",
+        );
+      }
+      break;
     case 'triggerAttackers':
       // Champions from Beyond: the creatures of the attack event of an `attackBatch` trigger (`scope.triggerAttackerCount` is set only there).
       if (scope.triggerAttackerCount !== true) {
@@ -3379,6 +3389,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   exiledPowerOwn: 'an exile effect',
   destroyedCreaturesOfAffected: 'a destroy effect',
   exiledCreatures: 'an exile effect',
+  exiledCreaturesLeft: 'an exile effect',
   returnedToHand: 'a moveToZone effect to a hand',
   returnedToHandOwnNontoken: 'a moveToZone effect to a hand',
   exiledCreatureCards: 'an exile effect',
@@ -3468,6 +3479,7 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
     return [
       'exiledPowerOwn',
       'exiledCreatures',
+      'exiledCreaturesLeft',
       'exiledCreatureCards',
       'exiledArtifactOrLandCards',
     ];
@@ -4283,6 +4295,9 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
       }
       break;
     case 'commanderCasts':
+      // CR 903.8, 601.2f (Myth Unbound): `of: 'spell'` belongs to the amount of a cost reduction by a filter, which `checkCostReduction` allows before it gets here.
+      if (a.of === 'spell')
+        issue(out, `${path}.of`, "of 'spell' is read only in a cost reduction of other spells");
       // CR 903.8: "they've cast": the player a selector names, which may be a target of the effect.
       if (a.player !== undefined) {
         if (a.of !== undefined) issue(out, `${path}.player`, 'player and of are two readings');
@@ -4453,6 +4468,22 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
           );
         }
       }
+      if (a.kind === 'diedThisTurn' && a.intoYourGraveyard !== undefined) {
+        // CR 400.3, 108.3 (Caller of the Claw): the deaths record the owner; whoever controlled the permanent.
+        if (a.intoYourGraveyard !== true) {
+          issue(
+            out,
+            `${path}.intoYourGraveyard`,
+            'history intoYourGraveyard filter must be true when present',
+          );
+        } else if (a.controller !== 'any' || a.leftBattlefield !== undefined) {
+          issue(
+            out,
+            `${path}.intoYourGraveyard`,
+            'a count of your graveyard reads every controller and only the permanents put into a graveyard',
+          );
+        }
+      }
       if (a.kind === 'diedThisTurn' && a.subtype !== undefined) {
         if (typeof a.subtype !== 'string' || a.subtype === '') {
           issue(out, `${path}.subtype`, 'history subtype filter is a subtype name');
@@ -4474,6 +4505,7 @@ export function checkAmount(a: Amount, path: string, scope: Scope, out: Out): vo
             'modified',
             'leftBattlefield',
             'subtype',
+            'intoYourGraveyard',
           ].includes(key)
         ) {
           issue(out, `${path}.${key}`, 'history does not record this property');
@@ -5131,6 +5163,17 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
         path,
         'a characteristic-defining ability counts objects, not a linked exile power',
       );
+    }
+    return;
+  }
+  // CR 402.1 (Righteous Authority): "for each card in its controller's hand": plain (+N/+N) only, the hand of the controller of the permanent each effect affects.
+  if (amount?.kind === 'affectedControllerHandSize') {
+    if (!plain) {
+      issue(out, path, 'a characteristic-defining ability counts objects, not a hand size');
+    }
+    const factor = (amount as { factor?: unknown }).factor;
+    if (factor !== undefined && (!Number.isSafeInteger(factor) || factor === 0)) {
+      issue(out, `${path}.factor`, 'factor is a whole number other than 0');
     }
     return;
   }
@@ -6383,6 +6426,20 @@ export function checkCondition(
         if (!Array.isArray(c.types)) issue(out, `${path}.types`, 'types is a list of card types');
       }
       break;
+    case 'destroyedThisTurn':
+      // CR 701.8a (Cobra Trap): the card types the permanent had and had not as it was destroyed, both optional.
+      checkEnumList(out, `${path}.types`, c.types, CARD_TYPES, 'card type');
+      checkEnumList(out, `${path}.notTypes`, c.notTypes, CARD_TYPES, 'card type');
+      for (const key of Object.keys(c)) {
+        if (!['kind', 'types', 'notTypes'].includes(key)) {
+          issue(
+            out,
+            `${path}.${key}`,
+            'the destroyed permanents record only their controller and card types',
+          );
+        }
+      }
+      break;
     case 'yourCombatPhase':
       // Issue 144: no parameters but `first` (Tifa, Martial Artist).
       if (c.first !== undefined && c.first !== true)
@@ -6554,6 +6611,12 @@ export function checkCondition(
     case 'castAnotherSameNameThisGame':
       if (Object.keys(c).some((key) => key !== 'kind')) {
         issue(out, path, 'the cast-another-spell-of-the-same-name condition has no extra fields');
+      }
+      break;
+    case 'manaColorSpent':
+      // Patagia Viper (CR 601.2h): one of the five colors.
+      if (!isOneOf(c.color, COLORS)) {
+        issue(out, `${path}.color`, `unknown color ${JSON.stringify(c.color)}`);
       }
       break;
     case 'wasCast':
@@ -7245,6 +7308,8 @@ function movesObjects(e: Effect): boolean {
       e.take.max === 1) ||
     // D-327: the cards a `mill` put into a graveyard are "that card" ("Mill a card. You may play that card this turn.").
     e?.kind === 'mill' ||
+    // Enlightened Confidant (CR 701.25a, 608.2c): the cards a `surveil` put into the graveyard are "that card" ("If you put a card ... into your graveyard this way, put that card into your hand").
+    e?.kind === 'surveil' ||
     // Lorehold group 1: the card `exileFromTriggerCards` exiled is "it" ("If you do, you may cast it this turn").
     e?.kind === 'exileFromTriggerCards' ||
     // Issue 121 (Finale of Promise): the spells a `castCard` with `remember` cast are "those spells" ("If X is 10 or more, copy each of those spells twice").
@@ -7622,6 +7687,9 @@ function checkChooseMove(
       // CR 608.2d, 303.4f (Cass, Hand of Vengeance): "return any number of Aura cards that were attached to it from your graveyard to the battlefield attached to target creature":
       // none to all of the cards of the controller's graveyard that the filter matches.
       !(sel.filter?.zone === 'graveyard' && sel.filter.attachedTo?.kind === 'triggerSubject') &&
+      // CR 608.2d, 303.4f (Bruna, Light of Alabaster): "put onto the battlefield attached to it any number of Aura cards ... from your graveyard and/or hand": none to all of the
+      // matching cards of the controller's hand and graveyard together (`alsoGraveyard`).
+      !(sel.alsoGraveyard === true && sel.filter?.zone === 'hand') &&
       (sel.filter?.zone ?? 'battlefield') !== 'battlefield')
   ) {
     issue(
@@ -9866,6 +9934,20 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
           "landType is 'nonbasic', and has no players or planeswalker",
         );
       }
+      // CR 110.4 (Creeping Renaissance): "Choose a permanent type" is one choice of the controller among the permanent types.
+      if (
+        e.permanentType !== undefined &&
+        (e.permanentType !== true ||
+          e.players !== undefined ||
+          e.planeswalker !== undefined ||
+          e.landType !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.permanentType`,
+          'permanentType is true, and has no players, planeswalker or landType',
+        );
+      }
       break;
     case 'addManaCombination':
       // CR 106.1b (Xenagos): two different colors of the five, and an amount read as the effect runs.
@@ -10369,6 +10451,21 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
             out,
             `${path}.attackingOtherOpponents`,
             'attackingOtherOpponents is true, with tapped, and copies this permanent',
+          );
+        }
+      }
+      if (e.blockingOriginals !== undefined) {
+        // CR 506.3e (Mirror Match): each token blocks the permanent of the group it copies.
+        if (
+          e.blockingOriginals !== true ||
+          kindOf(e.objects) !== 'each' ||
+          e.eachUnderOriginalController === true ||
+          e.attackingOtherOpponents === true
+        ) {
+          issue(
+            out,
+            `${path}.blockingOriginals`,
+            'blockingOriginals is true, copies an each group, and not with eachUnderOriginalController or attackingOtherOpponents',
           );
         }
       }
@@ -11369,7 +11466,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         checkObjectSelector(e.effect.objects as ObjectRef, `${path}.effect.objects`, scope, out);
       }
       // Gorgon Recluse (CR 603.7c): the delayed destroy of "that creature" names what the trigger names: the other creature of a combat or the permanent the event is about.
-      if (e.effect?.kind === 'destroy' && kindOf(e.effect.objects) === 'triggerSources') {
+      if (
+        e.effect?.kind === 'destroy' &&
+        (kindOf(e.effect.objects) === 'triggerSources' ||
+          kindOf(e.effect.objects) === 'triggerDamagedObject')
+      ) {
         checkObjectSelector(e.effect.objects as ObjectRef, `${path}.effect.objects`, scope, out);
       }
       if (e.effect?.kind === 'destroy' && kindOf(e.effect.objects) === 'triggerSubject') {
@@ -11689,6 +11790,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       if (e.chosenTo !== 'graveyard') {
         issue(out, `${path}.chosenTo`, 'the chosen pile is put into the graveyard');
       }
+      break;
+    case 'revealOpponentsChoose':
+      // Manifold Insights (CR 101.4, 608.2d): the top cards of the controller's library, chosen from by each opponent; a filter on cards in a library.
+      checkAmount(e.count, `${path}.count`, scope, out);
+      checkLibraryFilter(e.filter, `${path}.filter`, out, scope);
       break;
     case 'separateMovedPiles':
       // Boneyard Parley (CR 700.3, 608.2d): the cards an effect before it moved (exiled) are separated; the pile chosen enters under the controller's control, the other goes to the graveyards.
@@ -12049,6 +12155,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'chooseNewTargets':
       // CR 115.7d: the objects are those on the stack as it resolves, or the target spell `spell` names.
       if (e.spell !== undefined) checkRef(e.spell, 'object', `${path}.spell`, scope, out);
+      // Sudden Substitution: "the spell's controller may choose new targets" names the spell the effect asks about.
+      if (e.chooser !== undefined) {
+        if (e.chooser !== 'spellController') {
+          issue(out, `${path}.chooser`, `unknown chooser ${JSON.stringify(e.chooser)}`);
+        } else if (e.spell === undefined) {
+          issue(out, `${path}.chooser`, 'chooser spellController needs the spell it names');
+        }
+      }
       break;
     case 'copySpell':
       // CR 707.10 (D-129): a target spell, or the spell whose casting caused the trigger.
@@ -13445,6 +13559,9 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         }
         if (e.attachTo?.kind === 'attached') {
           // CR 303.4b: "attached to enchanted creature": the permanent the source is attached to, said by an ability of an Aura or an Equipment.
+          checkRef(e.attachTo as ObjectRef, 'object', `${path}.attachTo`, scope, out);
+        } else if (e.attachTo?.kind === 'this') {
+          // Bruna, Light of Alabaster (CR 303.4f): "attached to it": the permanent with the ability, which only an ability of a permanent has.
           checkRef(e.attachTo as ObjectRef, 'object', `${path}.attachTo`, scope, out);
         } else if (e.attachTo?.kind === 'moved') {
           // Issue 89 (CR 400.7j): "attached to that token", "attached to that creature": the object an effect before it made or moved, or the one a reflexive ability carries.

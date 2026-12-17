@@ -326,6 +326,11 @@ export interface GameObject {
    */
   readonly castX?: number;
   /**
+   * The colors of the mana spent to cast the spell this permanent came from (CR 400.7d, 601.2h: "unless {U} was spent to cast it" reads it), in the order W, U, B, R, G. Present only
+   * when mana of at least one color was spent; absent for a permanent that was not cast, for one that came from a copy of a spell (CR 707.10) and for a token.
+   */
+  readonly castManaColors?: readonly Color[];
+  /**
    * The opponent a spell's gift was promised to (CR 702.174a, D-135), kept by the permanent the spell became: "when it enters,
    * if its gift cost was paid, they draw a card" and "if the gift was promised" read it. Absent when no gift was promised.
    */
@@ -582,6 +587,16 @@ export interface StackData {
    */
   readonly inherent?: InherentAbility;
   readonly chosenTargets: readonly ChosenTarget[];
+  /**
+   * Present once another player gained control of this spell (CR 112.2, 701.12b, Sudden Substitution): `default` is the player who put it on the stack (its controller by default, CR
+   * 112.2, 110.2b), `effects` each change of its controller in timestamp order (CR 613.7). The stored `GameObject.controller` of the spell is the last of them, so every reader of
+   * "who controls the spell" is right without a layer 2 effect on a stack object; only the permanent the spell becomes, the end of a control effect as a player leaves the game
+   * (CR 800.4a, 800.4c) and Rebound (CR 702.88a) need the history. Written only by `rules/spell-control.ts`; absent for a spell that never changed hands.
+   */
+  readonly gainedControl?: {
+    readonly default: SeatId;
+    readonly effects: readonly { readonly seat: SeatId; readonly timestamp: number }[];
+  };
   /**
    * The X announced as the spell was cast or the ability activated (CR 107.3a, 601.2b, D-103), which
    * `Amount` `x` reads and "enters with X counters" reads for the permanent the spell becomes (CR
@@ -1573,9 +1588,9 @@ export interface CastingContext {
   readonly offeringAsked?: true;
   /**
    * The spell is being cast only because of its own conditional flash ("You may cast this spell as though it had flash if it targets a commander", D-408,
-   * CR 601.3b, 601.3d): its targets are chosen from the objects this filter matches. Absent for every other cast.
+   * CR 601.3b, 601.3d): one of its targets has to meet this condition. Absent for every other cast.
    */
-  readonly flashTargets?: ObjectFilter;
+  readonly flashIf?: Condition;
   /**
    * A modal spell whose choice of modes depends on the kicker ("Choose one. If this spell was kicked, choose any number instead.", CR 601.2b, 702.33a, 700.2a) asks the kicker before the
    * modes: `pending` while the kicker question (or its automatic answer) is being settled, `answered` once it is and the modes (then the rest of the cast) follow. Absent for every
@@ -1834,6 +1849,8 @@ export type Instruction =
       readonly planeswalker?: true;
       /** `chooseCreatureType.landType`: the options are the nonbasic land types. */
       readonly landType?: 'nonbasic';
+      /** `chooseCreatureType.permanentType`: the options are the permanent types; the answer is kept as the card type `chosenCardType` reads. */
+      readonly permanentType?: true;
       /** The player who chooses (`chooseCreatureType.players`): the controller when absent. Every chooser's answer is added to `ResolutionContext.chosenCreatureTypes`. */
       readonly seat?: SeatId;
     }
@@ -2262,6 +2279,16 @@ export type Instruction =
       readonly chosen: readonly ObjectId[] | null;
     }
   | {
+      /**
+       * "As this creature is turned face up, you may choose another creature ... it becomes a copy of that creature" when an effect turns it up (`entersAsCopy` with `orTurnedFaceUp`, Vesuvan
+       * Shapeshifter, CR 708.11, 707.9): its controller may choose a permanent the rule's `what` matches (a `choosePermanent` of purpose `turnUpCopy`, `min` 0), and it becomes a copy of it. The
+       * `turnedFaceUp` event comes out after the copy is made, so what it triggers is read from the copy. `chosen` is the answer, null until asked.
+       */
+      readonly kind: 'turnUpCopy';
+      readonly object: ObjectId;
+      readonly chosen: readonly ObjectId[] | null;
+    }
+  | {
       /** `attachChosen` (Cass, Hand of Vengeance, CR 701.3, 608.2d): the controller chooses which of the permanents `filter` matches are attached to `host`. */
       readonly kind: 'chooseAttach';
       readonly filter: ObjectFilter;
@@ -2487,6 +2514,19 @@ export type Instruction =
       readonly keepChosen?: true;
       /** The cards are in libraries, revealed (Gift of Perfection), not in exile. */
       readonly zone?: 'library';
+    }
+  /**
+   * "Each opponent chooses a different nonland card from among them" (`revealOpponentsChoose`, Manifold Insights, CR 101.4, 608.2d): `controller` revealed `cards`, of which `eligible` may be
+   * chosen; `opponents` are the opponents still to choose, in turn order, `taken` the cards chosen so far and `chosen` the answer of the first of `opponents` (null until answered).
+   * When nobody is left to choose, `taken` go to the controller's hand and the rest of `cards` to the bottom of the library in a random order. See rules/opponents-choose.ts.
+   */
+  | {
+      readonly kind: 'opponentsChoose';
+      readonly cards: readonly ObjectId[];
+      readonly eligible: readonly ObjectId[];
+      readonly opponents: readonly SeatId[];
+      readonly taken: readonly ObjectId[];
+      readonly chosen: readonly ObjectId[] | null;
     }
   /**
    * "Exile the top four cards of your library in a face-down pile, then exile the top four cards in a face-up pile. An opponent chooses one of those piles. Put that pile into
@@ -2964,6 +3004,8 @@ export type Instruction =
       readonly kind: 'chooseNewTargets';
       /** CR 115.7d (Boltbender): the spell or ability on the stack whose targets the controller of the resolving ability may choose anew (`rules/retarget.ts`). */
       readonly object: ObjectId;
+      /** Sudden Substitution: the player asked, the controller of the spell `object` as the instruction was made (read after an exchange of its control ran). Absent: the controller of the resolving ability. */
+      readonly seat?: SeatId;
     }
   | {
       readonly kind: 'copySpell';
@@ -3212,6 +3254,8 @@ export type Instruction =
       readonly countsCreatureCard?: true;
       /** An artifact or land card that really goes to exile is counted as `thisWay` `exiledArtifactOrLandCards` (Canoptek Scarab Swarm, CR 608.2c). */
       readonly countsArtifactOrLandCard?: true;
+      /** A permanent destroyed by a spell or ability this player controls: logged in `TurnLog.destroyed` only if it really goes to a graveyard (CR 701.8a, 614.1; `rules/destroy-log.ts`). */
+      readonly destroyedBy?: SeatId;
       /** Creatures destroyed together replace each other's deaths (D-133, `MoveRequest.replacers`). */
       readonly replacers?: readonly ObjectId[];
       /** The last-known information of this permanent was recorded as the event of several leaving together began (D-283, `MoveRequest.lkiRecorded`). */
@@ -3319,6 +3363,8 @@ export interface ResolutionContext {
   readonly chosenCreatureType?: string;
   /** The color a resolving `chooseColor` instruction had its controller choose (CR 105.1, 608.2d), what `chosenColor` of a filter reads in the instructions after it. */
   readonly chosenColor?: string;
+  /** The permanent type a resolving `chooseCreatureType` of `permanentType` had its controller choose (CR 110.4, 608.2d), what `chosenCardType` of a filter reads in the instructions after it. */
+  readonly chosenCardType?: string;
   /** The kind of counter a resolving `chooseCounterKind` chose (CR 122.1, 608.2d), "" for none; what `addCounters` with `counterKind` `chosen` reads. */
   readonly chosenCounterKind?: string;
   /** The commander mana value a resolving `chooseCommanderValue` had its controller choose (CR 608.2d), what the amount `chosenValue` reads. */
@@ -3548,6 +3594,8 @@ export interface ThisWayCounts {
   readonly landCardsToGraveyard?: number;
   /** The creatures that `exile` effects exiled from the battlefield, tokens included (Mass Polymorph: "that many creature cards", CR 608.2c). */
   readonly exiledCreatures?: number;
+  /** The creatures `exile` effects moved off the battlefield, wherever they went (Settle the Wreckage: a commander put into the command zone instead counts, CR 608.2c); left out until there is one. */
+  readonly exiledCreaturesLeft?: number;
   /** The objects `moveToZone` effects put into a hand, tokens included (The Eagles Are Coming!: "for each creature returned to your hand this way", CR 608.2c, 111.7); left out until there is one. */
   readonly returnedToHand?: number;
   /** The nontoken permanents the controller of the effect controlled as `moveToZone` effects put them into a hand (Flood of Tears: "four or more nontoken permanents you control" returned this way, CR 608.2c, 110.5); left out until there is one. */
@@ -4136,6 +4184,8 @@ export type ContinuousChange =
       readonly perPrevented?: { readonly definition: TokenDefinition; readonly controller: SeatId };
       /** "Prevent that damage and put that many +1/+1 counters on it" (CR 615.5): the counters `controller` puts on the permanent that would have been damaged, as many as this shield prevents. */
       readonly countersPrevented?: { readonly counter: string; readonly controller: SeatId };
+      /** "You gain life equal to the damage prevented this way" (CR 615.5, `preventDamage.gainPrevented`): `controller` gains as much life as this shield prevents, each time; `origin` is the spell or ability that made it. */
+      readonly gainPrevented?: { readonly controller: SeatId; readonly origin: ObjectId };
       /** The shield is used up by the first damage event it prevents (CR 615.8, `preventDamage.once`). */
       readonly once?: true;
       /**
@@ -4259,7 +4309,12 @@ export type EffectEnd =
    * "For as long as it has a vow counter on it" (CR 611.2b, 122.1): while the object `object` is on the battlefield with a counter of the kind `counter`; it ends, for good, as that
    * stops being so (`endLostControlEffects`, with the state-based actions).
    */
-  | { readonly kind: 'whileHasCounter'; readonly object: ObjectId; readonly counter: string };
+  | { readonly kind: 'whileHasCounter'; readonly object: ObjectId; readonly counter: string }
+  /**
+   * "Until this creature is turned face down" (Vesuvan Shapeshifter, CR 611.2a, 708.8): while the permanent `object` is on the battlefield face up; it ends, for good, as the permanent
+   * is turned face down (`turnFaceDownAll`) or leaves the battlefield (`endLostControlEffects`, with the state-based actions).
+   */
+  | { readonly kind: 'whileFaceUp'; readonly object: ObjectId };
 
 /**
  * What happened this turn that some abilities ask about (D-139), kept for the whole game state and emptied as each turn begins
@@ -4552,6 +4607,17 @@ export interface TurnLog {
     readonly types: readonly CardType[];
     readonly token: boolean;
   }[];
+  /**
+   * Each permanent a `destroy` effect destroyed this turn (CR 701.8a; Cobra Trap: "if a noncreature permanent under your control was destroyed this turn by a spell or ability an opponent
+   * controlled"): who controlled it and its card types as it was destroyed, and `by`, the player who controlled the spell or ability that destroyed it (CR 608.2). Lethal damage and other
+   * state-based actions destroy no permanent of a spell or ability and are not here, and neither is a permanent regenerated or indestructible (CR 701.19a, 702.12b). Absent until one was
+   * destroyed, so the state of a game where none was is as it was.
+   */
+  readonly destroyed?: readonly {
+    readonly controller: SeatId;
+    readonly types: readonly CardType[];
+    readonly by: SeatId;
+  }[];
   /** Permanent-to-graveyard events, including tokens, with their characteristics immediately before leaving. */
   readonly died: readonly {
     readonly controller: SeatId;
@@ -4561,6 +4627,11 @@ export interface TurnLog {
     readonly modified: boolean;
     /** CR 700.4, 205.3: the subtypes it had as it left ("another Human died under your control this turn"). */
     readonly subtypes: readonly string[];
+    /**
+     * CR 108.3, 400.3: the player who owns it, whose graveyard it went to ("put into your graveyard from the battlefield this turn", Caller of the Claw). Only when that player is not
+     * `controller`, so the state of a game where every permanent that died was its owner's is as it was; read as `owner ?? controller`.
+     */
+    readonly owner?: SeatId;
   }[];
   /**
    * Each time a card left a graveyard this turn (D-206, CR 400.7), by the seat that owns the card, in order: "if a card left your graveyard this turn".

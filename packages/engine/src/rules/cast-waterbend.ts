@@ -9,7 +9,7 @@
 import type { GameEvent } from '../state/events';
 import { getObject, patchObject } from '../state/ops';
 import type { GameState } from '../state/types';
-import { alternativeOfStack, type CastFrom, canPayRequest, castAs } from './cast-cost';
+import { alternativeOfStack, canPayRequest, castAs, castOrigin } from './cast-cost';
 import { faceOf } from './legality';
 import { waterbendAmountOf } from './pay-options';
 import { fail, ok, type Result } from './result';
@@ -34,7 +34,7 @@ export function toWaterbend(state: GameState, events: GameEvent[], after: AfterW
   const request = {
     seat: casting.seat,
     spell: castAs(card, casting.seat, spell.face),
-    zone: casting.fromZone as CastFrom,
+    ...castOrigin(casting),
     alternative: alternativeOfStack(stack),
     excluded: card.id,
     kicked: stack.kicked,

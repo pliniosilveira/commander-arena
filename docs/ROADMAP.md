@@ -283,7 +283,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - "Total power of creatures they controlled that were exiled this way" (Oversimplify) counts only creatures an `exile` effect exiled, for each player's own tokens; other exiles (`exileTop`, until-leaves) and "you" or opponent phrasings are not read.
 - A card given flashback with the cost equal to its mana cost does not show the keyword in the view, and one that also prints flashback is offered only for its printed cost.
 - "Attached to that token" is read only after a token created in the same ability (Forum Filibuster).
-- An Aura token an effect creates attached to a target is read only as one "white Aura enchantment token" with "enchant creature"; other enchant restrictions, several tokens and a replacement-made extra Aura (which still asks its host) are not.
+- An Aura token an effect creates attached to a target is read only as one "white Aura enchantment token" with enchant creature, land or permanent; other restrictions, several tokens and a replacement-made extra Aura are not.
 - An Aura attached to a card in a graveyard (Animate Dead, until its enters ability resolves) shows as unattached in the view and the web: the card is no permanent.
 - "That many plus one counters" (`countersPlus`) does not change a counter moved from one permanent to another, a cost's counters or a permanent entering with +1/+1 counters from two sources (one bonus for the whole entry); rules text unchecked.
 - Bloatfly Swarm's `removeThatMany` uses the damage left when it applies, in the default order; the order is not asked about.
@@ -456,7 +456,6 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - "Blight N" is read as an instruction, an activated ability's cost, a spell's optional additional cost and Ward's only cost; not as a mandatory additional cost or another keyword's.
 - "Can't attack" and "can't attack or block" are read for an attached permanent and for a group; "~ can't attack", "can't attack or block alone" and "can't attack you" with a tax are not.
 - "If you put a counter on a creature this turn" ignores counters no player put (wither damage). Puca's "another target ... card" means besides the creature that died: both unverified against rulings.
-- A spell's own conditional flash: with several mandatory target slots only the first is restricted, so a legal cast whose second slot meets "it targets a commander" is not offered; a modal spell's modes are not restricted.
 - A spell's own conditional flash: the grammar reads only "it targets <a kind of permanent or a commander>"; "if you control a Dragon" and the like run in the engine but are not read.
 - The attach to "that creature" needs a trigger that names a creature; "it" is the token of the same sentence only.
 - The attach to "that creature": the AI reads the entering creature as the newest creature on the battlefield, which is wrong when several creatures enter at once.
@@ -470,7 +469,6 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - `enchanted` is read as "has an Aura attached" for a group ("all creatures that aren't enchanted"); "equipped", "that aren't enchanted or tapped" and the singular "each creature that isn't enchanted" are not read.
 - "Enchanted creature is <one color or legendary>" is the only host condition by quality; a creature type, "is red or white", "isn't green" and a keyword or power of the host are not read.
 - `abilityCostReduction` names Equip abilities, a target filter or artifact subtypes; Crew and "abilities you activate" are not read (Cycling has its own reduction).
-- A cost reduction that depends on the targets restricts only the first mandatory target slot: a spell whose second slot could be the cheap target is offered fewer choices than the rules allow.
 - "Modified" in a static subject or in "as long as ~ is modified" ignores layer 4 Equipment or Aura changes.
 - "Other Elves you control" (`noun.other-subtype-permanents`) is not read by `effect.pump-others`.
 - Umbra armor: the destruction of the Aura takes the Aura's own shield or indestructible and asks no question.
@@ -598,7 +596,8 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Saddle (CR 702.171) is not built: "saddles Mounts" in the text of the Pilot is accepted but does nothing.
 - "Its activated abilities can't be activated" is read after a tap in the same sequence, until end of turn; a static form and other durations are not read, and the validator does not forbid the static form.
 - "Highest natural result" counts a die whose result equals its sides.
-- Exchange control: only two permanents (CR 701.12b) and for as long as the game lasts; an exchange of other things (life totals, hands) is not read.
+- Exchange control: only two permanents, or a spell and a permanent (CR 701.12b), and for as long as the game lasts; an exchange of other things (life totals, hands) is not read.
+- A face-down permanent whose face-up form is a copy (a Clone that copied Vesuvan Shapeshifter) is turned up for its own card's morph cost, not the copied one's.
 - Buyback is read on an instant or a sorcery whose cost is mana; a buyback cost that is not mana is not read.
 - The "pay mana equal to ..." of a counterspell is read only for the greatest power among creatures you control.
 - "Sacrifice one or more artifacts" is the cost of an ordinary activated ability only: a keyword's cost, a mana ability's cost and a spell's additional cost do not read it.

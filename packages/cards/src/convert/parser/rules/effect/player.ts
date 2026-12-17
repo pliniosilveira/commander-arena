@@ -299,6 +299,8 @@ export const lifeAction: Action = (subject, you, rule) => {
                         'amount.damage-dealt-this-way',
                         // Cramped Vents (CR 120.10): "You gain life equal to the excess damage dealt this way."
                         'amount.excess-damage-dealt-this-way',
+                        // Dazzling Reflection (issue 1052, CR 208.1, 115.1): "You gain life equal to target creature's power."
+                        'amount.power-of-target',
                       ]
                     : // D-365: "loses life equal to the life that player lost this turn" (a loss only; the lowering reads it for another player than "you").
                       [
@@ -1448,8 +1450,11 @@ export const EFFECT_DISCARD = defineRule<Clauses>({
     'discard a card at random',
     'discard two cards at random',
     'discard cards equal to the number of creatures you control',
+    'discard a card for each card drawn this way',
+    'discard a card for each creature you control',
   ],
   rejects: [
+    'discard a card for each',
     'discards a card',
     'discard',
     'discard your hand',
@@ -1464,6 +1469,11 @@ export const EFFECT_DISCARD = defineRule<Clauses>({
     map(
       spanned(
         choice(
+          // "discard a card for each card drawn this way" (CR 701.9, 608.2c): the count of "for each".
+          map(quantityForEach(verbWord('discard', true), CARDS), (amount) => ({
+            amount,
+            rest: null,
+          })),
           map(
             sequence(
               verbWord('discard', true),

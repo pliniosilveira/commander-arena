@@ -398,6 +398,29 @@ export function withHalfRounding(line: string): string {
 }
 
 /**
+ * "Choose any number of target creatures. Each of those creatures gains persist until end of turn." (Cauldron of Souls) and "Choose any number of target creatures. Double the number of
+ * +1/+1 counters on each of them." (Solidarity of Heroes): the targets are chosen as the spell or ability is put on the stack (CR 601.2c, 115.1) and the sentence after it does
+ * something to each of them, which says what "Each of any number of target creatures ..." says. The two sentences are written as that one. Only when the second names the group once
+ * ("each of them", "each of those creatures") and nothing else in it refers back to it.
+ */
+const CHOOSE_ANY_NUMBER_TARGETS =
+  /(^|: |\. )Choose any number of (target [^."“”.:]*?)\. ([^."“”.]*?)\b([Ee]ach of (?:them|those [a-z]+))\b([^."“”.]*\.)/u;
+
+export function withChosenTargets(line: string): string {
+  return line.replace(
+    CHOOSE_ANY_NUMBER_TARGETS,
+    (match, lead: string, group: string, before: string, each: string, after: string) => {
+      if (/\b(?:them|those|they|that)\b/iu.test(`${before}${after}`)) return match;
+      if (!each.endsWith('them') && !group.endsWith(each.slice(each.lastIndexOf(' ') + 1))) {
+        return match;
+      }
+      const head = before === '' ? 'Each' : 'each';
+      return `${lead}${before}${head} of any number of ${group}${after}`;
+    },
+  );
+}
+
+/**
  * The Motherlode, Excavator (CR 508.5, 608.2c): "destroy target nonbasic land defending player controls, and creatures that player controls without flying can't block this turn": after
  * a sentence names the defending player, "that player controls" in the same sentence is the same player, so it is read as "defending player controls". Only within one sentence (no period between).
  */
@@ -455,7 +478,9 @@ export function normalizeOracleText(text: string, options: NormalizeOptions): st
       withCardThatIs(
         withDefendingThatPlayer(
           withHalfRounding(
-            withLevelBarPeriod(stripAbilityWord(line.replace(/[ \t]+/g, ' ').trim())),
+            withChosenTargets(
+              withLevelBarPeriod(stripAbilityWord(line.replace(/[ \t]+/g, ' ').trim())),
+            ),
           ),
         ),
       ),

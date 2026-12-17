@@ -74,11 +74,9 @@ describe('Savage Stomp (costs {2} less if it targets a Dinosaur you control; a +
     g.expect.damage(DINO.name, 0);
   });
 
-  test('with a creature that is no Dinosaur it costs {2}{G}: two lands cannot pay it', () => {
+  test('with a creature that is no Dinosaur it costs {2}{G}: with two lands it cannot be cast (CR 601.2h)', () => {
     const g = game(BEAR.name);
-    g.act(0).cast(STOMP.name, { targets: [{ name: BEAR.name }, { name: WALL.name }] });
-    expect(() => g.act(0).payAuto()).toThrow();
-    g.expect.counters(BEAR.name, {});
+    expect(g.legalActions(0).some((a) => a.kind === 'castSpell')).toBe(false);
   });
 
   test('the reduction reads a Dinosaur I control, not one an opponent controls', () => {
@@ -91,8 +89,7 @@ describe('Savage Stomp (costs {2} less if it targets a Dinosaur you control; a +
       .battlefield(DINO.name)
       .at('precombatMain', { active: 0, turn: 1 })
       .build();
-    g.act(0).cast(STOMP.name, { targets: [{ name: BEAR.name }, { name: DINO.name }] });
-    expect(() => g.act(0).payAuto()).toThrow();
+    expect(g.legalActions(0).some((a) => a.kind === 'castSpell')).toBe(false);
   });
 });
 
@@ -135,12 +132,25 @@ describe('Wayta, Trainer Prodigy ({2}{G}, {T}: fight; costs {2} less if it targe
     g.expect.damage(WALL.name, 2);
   });
 
-  test('a creature of an opponent as the other target: one Forest cannot pay the full cost', () => {
+  test('a creature of an opponent as the other target: refused with one Forest, which cannot pay the full cost (CR 601.2h)', () => {
     const g = game(1);
     g.act(0).activate(WAYTA.name, { ability });
-    g.act(0).chooseTargets({ name: DINO.name }, { name: WALL.name });
-    expect(() => g.act(0).payAuto()).toThrow();
+    expect(() => g.act(0).chooseTargets({ name: DINO.name }, { name: WALL.name })).toThrow(
+      /cannot pay|not a legal target/,
+    );
     g.expect.damage(WALL.name, 0);
+  });
+
+  test('with one Forest and no second creature of mine the ability is not offered', () => {
+    const g = on(WAYTA, WALL)
+      .seat(0)
+      .battlefield(WAYTA.name)
+      .battlefield('Forest')
+      .seat(1)
+      .battlefield(WALL.name)
+      .at('precombatMain', { active: 0, turn: 1 })
+      .build();
+    expect(g.act(0).try.activate(WAYTA.name, { ability }).ok).toBe(false);
   });
 
   test('with no land at all not even the reduced cost can be paid, so the ability is not offered', () => {

@@ -417,6 +417,8 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                 returned: (res.thisWay?.returned ?? 0) + (out.thisWay.returned ?? 0),
                 exiledCreatures:
                   (res.thisWay?.exiledCreatures ?? 0) + (out.thisWay.exiledCreatures ?? 0),
+                exiledCreaturesLeft:
+                  (res.thisWay?.exiledCreaturesLeft ?? 0) + (out.thisWay.exiledCreaturesLeft ?? 0),
                 exiledCreatureCards:
                   (res.thisWay?.exiledCreatureCards ?? 0) + (out.thisWay.exiledCreatureCards ?? 0),
                 exiledArtifactOrLandCards:
@@ -1008,7 +1010,7 @@ function finish(
       obj.stack?.exileInstead !== true;
     // CR 702.88a (Rebound): a spell cast from its caster's hand is exiled instead of going to the graveyard; one that a buyback, an Adventure, an exile effect or time counters already
     // place keeps that place.
-    const rebound = rebounds(faceOf(next, obj), obj, {
+    const rebound = rebounds(faceOf(next, obj), obj, controllerOf(next, obj), {
       permanent,
       elsewhere: adventure || exiled || timeCounters !== null || boughtBack || omen,
     });
@@ -1059,6 +1061,10 @@ function finish(
       // CR 400.3 (D-353): an instant or sorcery that resolves goes to its OWNER's graveyard, whoever cast it (a card cast from another player's graveyard); a
       // permanent enters under its controller's control (CR 110.2), and an Adventure is exiled for its caster (CR 715.3d).
       toSeat: permanent || adventure ? controllerOf(state, obj) : obj.owner,
+      // CR 110.2b, 608.3a: the permanent a spell another player gained control of becomes is theirs, and its controller by default is the player who put the spell on the stack.
+      ...(permanent && obj.stack?.gainedControl !== undefined
+        ? { controlFrom: obj.stack.gainedControl }
+        : {}),
       entersPaid: res.entersPaid ?? null,
       entersChosen: res.entersChosen ?? null,
       ...(res.entersCopy === undefined ? {} : { entersCopy: res.entersCopy }),
@@ -1280,6 +1286,7 @@ export function answerResolutionChoice(
     head.kind !== 'chooseTap' &&
     head.kind !== 'chooseAttach' &&
     head.kind !== 'turnUpAttach' &&
+    head.kind !== 'turnUpCopy' &&
     head.kind !== 'chooseEach' &&
     head.kind !== 'fightPairs' &&
     head.kind !== 'proliferate' &&
@@ -1393,6 +1400,7 @@ export function answerResolutionCards(
       head.kind !== 'pileSeparate' &&
       head.kind !== 'creaturePiles' &&
       head.kind !== 'opponentChoosesCard' &&
+      head.kind !== 'opponentsChoose' &&
       head.kind !== 'handCards' &&
       head.kind !== 'castFree' &&
       head.kind !== 'behold' &&
@@ -2246,11 +2254,22 @@ export function answerResolutionCreatureType(
     head?.kind !== 'chooseCreatureType' ||
     head.chosen !== null ||
     d?.kind !== 'chooseOption' ||
-    d.purpose !== 'creatureType' ||
+    (d.purpose !== 'creatureType' && d.purpose !== 'resolvingCardType') ||
     !d.options.includes(option)
   )
     return null;
   const updated: Instruction = { ...head, chosen: option };
+  // CR 110.4, 608.2d (Creeping Renaissance): "Choose a permanent type" is kept as the card type `chosenCardType` reads, not as a creature type.
+  if (head.permanentType === true) {
+    return continueResolution(
+      {
+        ...state,
+        pending: null,
+        resolution: { ...res, chosenCardType: option, queue: [updated, ...res.queue.slice(1)] },
+      },
+      [{ kind: 'optionChosen', seat: d.seat, source: d.source, purpose: d.purpose, option }],
+    );
+  }
   const event: GameEvent = {
     kind: 'optionChosen',
     seat: d.seat,

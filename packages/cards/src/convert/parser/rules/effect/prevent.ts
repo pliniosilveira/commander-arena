@@ -572,6 +572,53 @@ export const EFFECT_PREVENT_ALL_CREATE_TOKENS = defineRule<Clauses>({
   },
 });
 
+const GAIN = 'effect.prevent-all-gain-life';
+
+/**
+ * `effect.prevent-all-gain-life`: "Prevent all damage that would be dealt by creatures this turn. You gain life equal to the damage prevented this way." (issue 1052, Chant of Vitu-Ghazi;
+ * CR 615.5: the additional effect of a prevention effect happens as the damage is prevented; the 2005-10-01 ruling: the life is gained each time the shield prevents damage). The two
+ * sentences are one instruction (`segment.ts` keeps them together): any shield `effect.prevent-all` reads, then the life its controller gains. The engine's `preventDamage` with
+ * `gainPrevented`. Not read: another player gaining it, "that much life", the second sentence alone or after a "next N" shield, a third sentence.
+ */
+export const EFFECT_PREVENT_ALL_GAIN_LIFE = defineRule<Clauses>({
+  id: GAIN,
+  family: 'effect',
+  leading: ['prevent'],
+  cites: ['CR 615.5 (Prevention Effects)', 'CR 119.9 (Life)', 'CR 120.2a (Damage)'],
+  examples: [
+    'Prevent all damage that would be dealt by creatures this turn. You gain life equal to the damage prevented this way',
+    'prevent all combat damage that would be dealt to you this turn. you gain life equal to the damage prevented this way',
+  ],
+  rejects: [
+    'Prevent all damage that would be dealt by creatures this turn. You gain life equal to the damage prevented this way and draw a card',
+    'Prevent all damage that would be dealt by creatures this turn. Target player gains life equal to the damage prevented this way',
+    'Prevent all damage that would be dealt by creatures this turn. You gain that much life',
+    'prevent the next 3 damage that would be dealt to you this turn. you gain life equal to the damage prevented this way',
+    'you gain life equal to the damage prevented this way',
+  ],
+  parse: (ctx, pos) => {
+    // Only a text that carries the second sentence is this rule's (see `effect.prevent-all-create-tokens`).
+    if (!/\. you gain life equal to the damage prevented this way/iu.test(ctx.text.slice(pos))) {
+      return fail(ctx, pos);
+    }
+    const shield = family<Clauses>('effect', { only: [ALL] })(ctx, pos);
+    if (!shield.ok) return shield;
+    const [only, ...more] = shield.value;
+    if (only === undefined || more.length > 0) return fail(ctx, pos);
+    const tail = pattern(
+      /\. you gain life equal to the damage prevented this way(?![\p{L}\p{N}])/iu,
+    )(ctx, shield.pos);
+    if (!tail.ok) return fail(ctx, pos);
+    const clause: IrClause = {
+      ...only,
+      verb: 'preventDamageGainLife',
+      span: { start: pos, end: tail.pos },
+      rule: GAIN,
+    };
+    return { ok: true, value: [clause], pos: tail.pos };
+  },
+});
+
 const COUNTERS = 'effect.prevent-damage-put-counters';
 
 /**
@@ -642,6 +689,7 @@ export const PREVENT_RULES = [
   ...PREVENT_REFLECT_RULES,
   EFFECT_PREVENT_DAMAGE_PUT_COUNTERS,
   EFFECT_PREVENT_ALL_CREATE_TOKENS,
+  EFFECT_PREVENT_ALL_GAIN_LIFE,
   EFFECT_PREVENT_ALL,
   EFFECT_PREVENT_NEXT,
   EFFECT_PREVENT_ALL_BY_COLOR,

@@ -30,6 +30,7 @@ import { controlledSince, controllerOf } from './control';
 import { defendingPlayerOfAbility } from './defending';
 import { derive } from './derive';
 import { designationHolders, hasMaxSpeed } from './designations';
+import { destroyedThisTurnHolds } from './destroy-log';
 import { kickedWith } from './kicks';
 import { manaSpentOf } from './mana-spent';
 import { manaValueOfCost } from './mana-value';
@@ -37,7 +38,7 @@ import { ownsAndControlsNamedHolds } from './meld-condition';
 import { partnerOf } from './pairing';
 import { isRingBearerOf, ringBearerOf, ringLevel } from './ring-bearer';
 import { secretChoiceOf } from './secret-choice';
-import { matchesFilter, resolveObjects, resolvePlayers } from './select';
+import { matchesFilter, resolveObjects, resolvePlayers, targetsRead } from './select';
 import { soulbondReadyHolds } from './soulbond';
 import { objectOrLki } from './source-info';
 import { TIME_COUNTER } from './time-counter';
@@ -133,6 +134,8 @@ export interface ConditionContext {
    * target is chosen, so a reduction that depends on the target is counted; the cost as it is paid is determined after the targets, without this.
    */
   readonly spellTargetsMayHold?: boolean;
+  /** The targets `spellTargets` takes a spell with none chosen yet to have (`SelectContext.spellTargetsAssumed`). */
+  readonly spellTargetsAssumed?: readonly ChosenTarget[];
 }
 
 /**
@@ -265,6 +268,13 @@ export function evaluateCondition(
       // CR 702.143a (Foretell): a spell cast for its foretell cost carries the alternative cost on the stack; last-known information says once it has left (CR 113.7a).
       const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
       return source !== null && source.stack?.alt === 'foretell';
+    }
+    case 'manaColorSpent': {
+      // CR 601.2h, 400.7d (Patagia Viper): mana of the color was spent on the spell the source is (on the stack) or the permanent came from; last-known information once it has left
+      // (CR 113.7a). A permanent that was not cast remembers no mana, so the condition does not hold for it.
+      const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+      const colors = source?.stack?.manaSpent?.colors ?? source?.castManaColors ?? [];
+      return colors.includes(condition.color);
     }
     case 'escaped': {
       // CR 702.138b: a spell that is resolving was cast from a graveyard with an escape ability (the fact is on
@@ -824,7 +834,7 @@ export function evaluateCondition(
       if (ctx.spellTargetsMayHold === true) return true;
       // CR 601.2c, 601.2f (D-207): a target the source spell chose that the filter matches.
       const spell = ctx.source === null ? null : objectOrLki(state, ctx.source);
-      return (spell?.stack?.chosenTargets ?? []).some((t) => {
+      return targetsRead(spell?.stack?.chosenTargets, ctx.spellTargetsAssumed).some((t) => {
         if (t.kind !== 'object') return false;
         const target = objectOrLki(state, t.id);
         return (
@@ -879,6 +889,9 @@ export function evaluateCondition(
     case 'sacrificedThisTurn':
       // CR 701.21a (Evendo Brushrazer): the controller sacrificed a permanent like this one this turn.
       return sacrificedThisTurnHolds(state, ctx.controller, condition);
+    case 'destroyedThisTurn':
+      // CR 701.8a (Cobra Trap): a spell or ability of an opponent destroyed a permanent of the controller this turn.
+      return destroyedThisTurnHolds(state, ctx.controller, condition);
     case 'youWereAttackedThisCombat':
       // CR 508.1, 508.6 (Heavy Fog): a creature was declared attacking the controller as a player in the combat phase in progress.
       return (state.combatAttacks?.attacks ?? []).some((a) => a.player === ctx.controller);

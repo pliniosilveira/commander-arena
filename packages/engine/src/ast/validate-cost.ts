@@ -563,6 +563,24 @@ export function checkNamedAlternativeCost(
 }
 
 /**
+ * CR 601.2c, 601.2f: a cost that reads the targets applies once when one of them is right for it (`rules/target-classes.ts`), which each target says on its own. "Only this creature" and
+ * "a creature and a player" take the whole set of targets, and no cost reads that.
+ */
+function checkCostTargets(spells: ObjectFilter, path: string, out: Out): void {
+  if (
+    filterSome(
+      spells,
+      (f) =>
+        f.targetsOnly !== undefined ||
+        f.targetsOnlyPermanentOrPlayer !== undefined ||
+        (f.targetsObject !== undefined && f.targetsPlayer !== undefined),
+    )
+  ) {
+    issue(out, `${path}.spells`, 'a cost reads each target on its own: one that it targets');
+  }
+}
+
+/**
  * CR 118.7a, 601.2f: a reduction of generic mana. `spells` is `this` (the spell's own ability, CR
  * 113.6d) or a filter describing spells on the stack. The amount is a positive number or a count.
  */
@@ -594,8 +612,12 @@ export function checkCostReduction(
     // filter may say what the spell targets; the object it targets is a permanent, described by a filter of its own.
     const { targetsObject, ...spell } = filter;
     checkFilter(spell, `${path}.spells`, out);
+    checkCostTargets(filter, path, out);
     if (targetsObject !== undefined) {
-      checkFilter(targetsObject, `${path}.spells.targetsObject`, out);
+      // CR 601.2c, 601.2f, 113.6 (Elderwood Scion): `isSource` is "~", the permanent with the ability, as for `costIncrease`.
+      checkFilter(targetsObject, `${path}.spells.targetsObject`, out, undefined, undefined, {
+        inTargets: true,
+      });
       if (
         filterSome(targetsObject, (f) => f.zone !== undefined && f.zone !== 'battlefield') ||
         filterSome(targetsObject, (f) => f.targetsObject !== undefined)
@@ -627,6 +649,12 @@ export function checkCostReduction(
   ) {
     // D-420 (CR 601.2f, 208.1): "Aura and Equipment spells you cast cost {X} less to cast, where X is this creature's power": the power of the permanent
     // with the ability, read as the cost is determined. A spell's own reduction has no such permanent ("this" is the spell).
+  } else if (
+    kindOf(amount) === 'commanderCasts' &&
+    (amount as { of?: unknown }).of === 'spell' &&
+    kindOf(s.spells) !== 'this'
+  ) {
+    // CR 903.8, 601.2f (Myth Unbound): "costs {1} less to cast for each time it's been cast from the command zone": the times the spell being cast was, a reduction of other spells.
   } else if (
     kindOf(amount) === 'exiledAsCost' ||
     (kindOf(amount) === 'multiple' && kindOf((amount as { of?: unknown }).of) === 'exiledAsCost')
@@ -688,6 +716,7 @@ export function checkCostIncrease(
 ): void {
   const { targetsObject, ...spell } = (s.spells ?? {}) as ObjectFilter;
   checkFilter(spell, `${path}.spells`, out);
+  checkCostTargets((s.spells ?? {}) as ObjectFilter, path, out);
   if (targetsObject !== undefined) {
     checkFilter(targetsObject, `${path}.spells.targetsObject`, out, undefined, undefined, {
       inTargets: true,

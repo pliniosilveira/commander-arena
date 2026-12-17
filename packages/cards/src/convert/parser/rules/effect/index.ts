@@ -51,6 +51,7 @@ import { ARTIFACT_EFFECT_RULES } from './artifacts';
 import { ARVINOX_EFFECT_RULES } from './arvinox';
 import { ASSIMILATE_EFFECT_RULES } from './assimilate';
 import { ATTACH_RULES } from './attach';
+import { ATTACH_ANY_NUMBER_RULES } from './attach-any-number';
 import { ATTACHED_CARDS_RULES } from './attached-cards';
 import { AURA_GRAVEYARD_EFFECT_RULES } from './aura-graveyard';
 import { AURA_PER_TOKEN_EFFECT_RULES } from './aura-per-token';
@@ -106,6 +107,7 @@ import { COMBAT_RULE_EFFECT_RULES } from './combat-rules';
 import { CONTROL_EFFECT_RULES } from './control';
 import { CONTROLLER_DAMAGE_EFFECT_RULES } from './controller-damage';
 import { CONTROLLERS_MAY_EXILE_EFFECT_RULES } from './controllers-may-exile';
+import { COPIES_BLOCKING_ATTACKERS_EFFECT_RULES } from './copies-blocking-attackers';
 import { COPY_ABILITY_ARTIFACT_EFFECT_RULES } from './copy-ability-artifact';
 import { COPY_ABILITY_COLORLESS_EFFECT_RULES } from './copy-ability-colorless';
 import { COPY_ABILITY_LEGENDARY_EFFECT_RULES } from './copy-ability-legendary';
@@ -166,6 +168,7 @@ import { DISTRIBUTE_AMONG_EFFECT_RULES } from './distribute-among';
 import { DISTRIBUTE_AMONG_COMMANDERS_EFFECT_RULES } from './distribute-among-commanders';
 import { DIVIDED_INSTEAD_EFFECT_RULES } from './divided-instead';
 import { DO_ALL_ABOVE_EFFECT_RULES } from './do-all-above';
+import { EFFECT_DO_THE_SAME_FOR } from './do-the-same-for';
 import { DOD_STATICS_EFFECT_RULES } from './dod-statics';
 import { DRAGON_EFFECT_RULES } from './dragons';
 import { DRAGON_LIBRARY_EFFECT_RULES } from './dragons-more';
@@ -193,8 +196,10 @@ import { ENDURING_SAGAS_EFFECT_RULES } from './enduring-sagas';
 import { ENTERS_WITH_ADDITIONAL_EFFECT_RULES } from './enters-with-additional';
 import { ESPERS_EFFECT_RULES } from './espers';
 import { EXCESS_TREASURE_EFFECT_RULES } from './excess-treasure';
+import { EXCHANGE_SPELL_EFFECT_RULES } from './exchange-spell';
 import { EFFECT_EXILE_ALL_AND_GRAVEYARDS } from './exile-all-graveyards';
 import { EXILE_COUNTERS_EFFECT_RULES } from './exile-counters';
+import { EXILE_GROUP_SEARCH_THAT_MANY_EFFECT_RULES } from './exile-group-search-that-many';
 import { EXILE_INSTEAD_THIS_TURN_RULES } from './exile-instead-this-turn';
 import { EXILE_MANIFEST_PILE_EFFECT_RULES } from './exile-manifest-pile';
 import { EXILE_ONE_PER_CARD_TYPE_EFFECT_RULES } from './exile-one-per-card-type';
@@ -2299,6 +2304,7 @@ export const EFFECT_RULES = [
   // choose and gain rules, and are tried first.
   // Shredder, Shadow Master: "sacrifice those tokens at end of combat", of which the plain "sacrifice those tokens" of the Prismari rules is a prefix.
   ...SHREDDER_EFFECT_RULES,
+  ...COPIES_BLOCKING_ATTACKERS_EFFECT_RULES,
   // The Nipton Lottery: "Choose a creature at random. You gain control of that creature ..." starts like the plain choose rules, and is tried first.
   ...RANDOM_TAKEOVER_EFFECT_RULES,
   // Vault 11: "Each player secretly votes for up to one creature, ..." starts like `effect.secret-vote`, and is tried first.
@@ -2398,6 +2404,9 @@ export const EFFECT_RULES = [
   ...GROUP_BECOMES_COPY_EFFECT_RULES,
   // Galadriel deck, group 3 (issue 43): "Exchange control of ~ and target nonland permanent", "counter ... unless its controller pays mana equal to ...", "Draw a card and reveal it.
   // Remove ..." and "Its activated abilities can't be activated this turn." start like the plain counter, draw and pronoun rules, and are tried first.
+  // Faceless Menace (issue 202, Sudden Substitution): "Exchange control of target noncreature spell and target creature. Then the spell's controller may choose new targets for it." starts like
+  // the plain exchange rule, and is tried first.
+  ...EXCHANGE_SPELL_EFFECT_RULES,
   ...GALADRIEL_G3_EFFECT_RULES,
   ...FAE_DOMINION_EFFECT_RULES,
   // CR 402.1: "it deals damage to each opponent equal to the number of cards in that player's hand", before the plain damage rules it starts like.
@@ -2486,6 +2495,7 @@ export const EFFECT_RULES = [
   ...MISC1_EFFECT_RULES,
   ...CHOOSE_PER_OPPONENT_EFFECT_RULES,
   ...CONTROLLERS_MAY_EXILE_EFFECT_RULES,
+  ...EXILE_GROUP_SEARCH_THAT_MANY_EFFECT_RULES,
   // Shellshock: "For each opponent, choose up to one target creature that player controls. ~ deals X damage to each of those creatures."
   ...CHOOSE_PER_OPPONENT_DAMAGE_EFFECT_RULES,
   // Comet Storm: "Choose any target, then choose another target for each time ~ was kicked. ~ deals X damage to each of them."
@@ -3003,6 +3013,10 @@ export const EFFECT_RULES = [
   ...PREVENT_RULES,
   ...TRANSFORM_RULES,
   ...ATTACH_RULES,
+  // Heavenly Blademaster, Bruna, Light of Alabaster: "any number of" Auras and Equipment attached to the permanent with the ability (before effect.attach reads less of the line).
+  ...ATTACH_ANY_NUMBER_RULES,
+  // Estrid, the Masked: "then do the same for Aura cards".
+  EFFECT_DO_THE_SAME_FOR,
   // Cass, Hand of Vengeance: the Auras and Equipment that were attached to a permanent that died.
   ...ATTACHED_CARDS_RULES,
   ...LIBRARY_RULES,

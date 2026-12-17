@@ -2,7 +2,8 @@
  * Who controls a permanent (CR 110.2, 613.1b, D-189). The stored `GameObject.controller` is the player the object entered under (CR 110.2a: its
  * owner, unless the effect that put it there said otherwise) and is what a spell or ability on the stack has (CR 112.7a); a control-changing effect
  * is a layer 2 continuous effect (CR 613.1b, applied after the copiable values of layer 1 and before everything else), so what a permanent's
- * controller is right now is derived. Every rule reads it through `controllerOf`, never from the field (`test/control-reads.test.ts`).
+ * controller is right now is derived. A spell on the stack is the exception: an effect that gives another player control of it (CR 701.12b, Sudden
+ * Substitution) changes the stored controller itself (`rules/spell-control.ts`, `StackData.gainedControl` keeps who had it by default, CR 112.2). Every rule reads it through `controllerOf`, never from the field (`test/control-reads.test.ts`).
  *
  * The effects are `ContinuousEffect`s of change `control` (`state.continuousEffects`), in timestamp order (CR 613.7): the last one decides, and one
  * that ends leaves the rest. Nothing here reads `derive`: layer 2 comes before the layers `derive` applies and what static abilities of

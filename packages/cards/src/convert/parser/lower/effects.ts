@@ -39,6 +39,7 @@ import { ANIMATE_FOR_GOOD_LOWERINGS } from './animate-for-good';
 import { ARCANUM_LOWERINGS } from './arcanum';
 import { ARDEN_LOWERINGS } from './arden';
 import { ASSIMILATE_LOWERINGS } from './assimilate';
+import { ATTACH_ANY_NUMBER_LOWERINGS } from './attach-any-number';
 import { ATTACHED_CARDS_LOWERINGS } from './attached-cards';
 import { AURA_GRAVEYARD_LOWERINGS } from './aura-graveyard';
 import { lowerAuraToken } from './aura-token';
@@ -108,6 +109,7 @@ import { EXCHANGE_CONTROL_OF_ALL, GAIN_CONTROL, GAIN_CONTROL_WHILE_COUNTER } fro
 import { CONTROLLER_DAMAGE_LOWERINGS } from './controller-damage';
 import { CONTROLLERS_MAY_EXILE_LOWERINGS } from './controllers-may-exile';
 import { lowerCopyToken } from './copies';
+import { COPIES_BLOCKING_ATTACKERS_LOWERINGS } from './copies-blocking-attackers';
 import { COPY_CAST_PAYING_LOWERINGS } from './copy-cast-paying';
 import { COPY_CHOSEN_TOKEN_LOWERINGS } from './copy-chosen-token';
 import { COPY_EACH_CHOSEN_LOWERINGS } from './copy-each-chosen';
@@ -149,6 +151,7 @@ import { DINOSAUR_LOWERINGS } from './dinosaurs';
 import { DISTRIBUTE_AMONG_LOWERINGS } from './distribute-among';
 import { DISTRIBUTE_AMONG_COMMANDERS_LOWERINGS } from './distribute-among-commanders';
 import { DO_ALL_ABOVE } from './do-all-above';
+import { DO_THE_SAME_FOR } from './do-the-same-for';
 import { DRAGON_LOWERINGS } from './dragons';
 import { DRAW_GAP_TO_MOST_LOWERINGS } from './draw-gap-to-most';
 import { DURNAN_LOWERINGS } from './durnan';
@@ -166,7 +169,9 @@ import { ENCHANTED_PLAYER_LOWERINGS } from './enchanted-player';
 import { END_COMBAT_PHASE } from './end-combat-phase';
 import { ENDURING_LOWERINGS } from './enduring';
 import { ENDURING_SAGAS_LOWERINGS } from './enduring-sagas';
+import { EXCHANGE_SPELL_LOWERINGS } from './exchange-spell';
 import { EXILE_COUNTERS_LOWERINGS } from './exile-counters';
+import { EXILE_GROUP_SEARCH_THAT_MANY_LOWERINGS } from './exile-group-search-that-many';
 import { EXILE_INSTEAD_THIS_TURN_RETURN } from './exile-instead-this-turn';
 import { EXILE_MANIFEST_PILE } from './exile-manifest-pile';
 import { EXILE_ONE_PER_CARD_TYPE_LOWERINGS } from './exile-one-per-card-type';
@@ -727,10 +732,12 @@ function simple(
     ...(verb === 'transform' ? { acceptsOptional: true as const } : {}),
     lower: (clause, ctx) =>
       // Tiller Engine: "that land" of an untap names the permanent whose entering caused the trigger; after a death it would be a card in a graveyard.
+      // Finest Hour (CR 508.1, 603.2): "untap that creature" of an attack trigger names the attacking creature, which is still on the battlefield as the ability resolves.
       (verb === 'untap' &&
       (operand(clause, 'objects') as IrNoun | undefined)?.det === 'triggerSubject' &&
       !ctx.entersTrigger &&
-      !ctx.tapsTrigger
+      !ctx.tapsTrigger &&
+      !ctx.attacksTrigger
         ? failure(clause)
         : null) ??
       // CR 701.27a: only the permanent with the ability is transformed; "it" counts only where the binding pass resolved it to `~` (Elbrus: "unattach ~, then transform it").
@@ -2282,6 +2289,35 @@ const PREVENT_DAMAGE_PER_PREVENTED: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Prevent all damage that would be dealt by creatures this turn. You gain life equal to the damage prevented this way." (issue 1052, Chant of Vitu-Ghazi; CR 615.5, 119.9): the shield
+ * `lower.prevent-damage` makes, and the life its controller gains each time it prevents damage (`preventDamage.gainPrevented`).
+ */
+const PREVENT_DAMAGE_GAIN_LIFE: Lowering<IrClause, Effects> = {
+  head: 'preventDamageGainLife',
+  id: 'lower.prevent-damage-gain-life',
+  needs: ['effect:preventDamage', 'duration:untilEndOfTurn', 'selector:lifePerPrevented'],
+  takesDuration: true,
+  lower(clause, ctx) {
+    const shield = PREVENT_DAMAGE.lower({ ...clause, verb: 'preventDamage' }, ctx);
+    if (!shield.ok) return shield;
+    const [prevented, ...others] = shield.value;
+    if (
+      prevented?.kind !== 'preventDamage' ||
+      others.length > 0 ||
+      prevented.duration !== 'untilEndOfTurn' ||
+      prevented.perPrevented !== undefined ||
+      prevented.countersPrevented !== undefined ||
+      prevented.reflect !== undefined
+    ) {
+      return failure(clause);
+    }
+    const blocked = missingFeatures(['effect:gainLife']);
+    if (blocked.length > 0) return failure(clause, blocked);
+    return { ok: true, value: [{ ...prevented, gainPrevented: true }], rule: clause.rule };
+  },
+};
+
+/**
  * "If damage would be dealt to that creature this turn, prevent that damage and put that many +1/+1 counters on it." (Gatta and Luzzu, CR 615.5, 122.6): the shield `lower.prevent-damage` makes
  * for the creature, and the counters the engine puts on it for the damage it prevents (`preventDamage.countersPrevented`). Only +1/+1 counters.
  */
@@ -3467,7 +3503,12 @@ const ATTACH: Lowering<IrClause, Effects> = {
     // Limit Break deck, group 1 (CR 701.3, 115.1): "attach up to one target Equipment you control to target Rebel you control", "attach any number of target Equipment to it": the
     // Auras, Equipment or Fortifications are targets of the ability (a spell may name them: it does not attach itself).
     const attachesTargets = object.det === 'target';
-    if (ctx.selfGone || (ctx.owner === 'spell' && !attachesTargets)) return failure(clause);
+    // Grip of Phyresis (CR 701.3, 608.2c): "Gain control of target Equipment, then create a ... token and attach that Equipment to it": "that Equipment" is the target an
+    // earlier instruction of the same spell named, so a spell may attach it (the engine's `attach` of `target`).
+    const attachesNamedTarget = object.det === 'anaphor' && object.ref !== undefined;
+    if (ctx.selfGone || (ctx.owner === 'spell' && !attachesTargets && !attachesNamedTarget)) {
+      return failure(clause);
+    }
     // Codsworth, Handy Helper (CR 701.3): "attach target Aura or Equipment you control to target creature you control": the union of subtypes is the filter's `anyOf`; every branch
     // must name an attachable subtype, or an object that is not one could be named.
     const attachable = (filter: typeof object.filter): boolean =>
@@ -4239,7 +4280,8 @@ function lowerCreateTokenBase(clause: IrClause, ctx: LowerContext): LowerResult<
   if (
     token.subtypes?.includes('Aura') === true ||
     token.enchantsCreature === true ||
-    token.enchantsLand === true
+    token.enchantsLand === true ||
+    token.enchantsPermanent === true
   ) {
     return lowerAuraToken(
       clause,
@@ -4750,6 +4792,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   SEARCH,
   PREVENT_DAMAGE,
   PREVENT_DAMAGE_PER_PREVENTED,
+  PREVENT_DAMAGE_GAIN_LIFE,
   PREVENT_DAMAGE_COUNTERS,
   ATTACH,
   ...DINOSAUR_LOWERINGS,
@@ -4879,6 +4922,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...WILD_RICOCHET_LOWERINGS,
   ...KIMAHRI_LOWERINGS,
   ...SHREDDER_LOWERINGS,
+  ...COPIES_BLOCKING_ATTACKERS_LOWERINGS,
   ...RIDERS_B_LOWERINGS,
   ...COPY_CHOSEN_TOKEN_LOWERINGS,
   ...ENDURING_SAGAS_LOWERINGS,
@@ -4913,6 +4957,8 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   // Galadriel deck, group 3 (issue 43): an exchange of control, a counter unless the controller pays an amount, "draw a card and reveal it" with counters removed, "its activated
   // abilities can't be activated this turn".
   ...GALADRIEL_G3_LOWERINGS,
+  // Faceless Menace (issue 202, Sudden Substitution): exchange control of a spell and a creature, then its controller may choose new targets.
+  ...EXCHANGE_SPELL_LOWERINGS,
   ...GRAVEYARD_CHOICE_LOWERINGS,
   ...PILES_LOWERINGS,
   ...REVEAL_TAKE_LOWERINGS,
@@ -4979,6 +5025,10 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...ABZAN_SPELLS_LOWERINGS,
   ...KEEPS_UP_TO_LOWERINGS,
   ...ATTACHED_CARDS_LOWERINGS,
+  // Heavenly Blademaster, Bruna, Light of Alabaster: "any number of" Auras and Equipment attached to the permanent with the ability.
+  ...ATTACH_ANY_NUMBER_LOWERINGS,
+  // Estrid, the Masked: "then do the same for Aura cards".
+  DO_THE_SAME_FOR,
   ...KEEP_DESTROY_REST_LOWERINGS,
   ...GAIN_KEYWORD_CHOICE_LOWERINGS,
   ...PARTY_LOWERINGS,
@@ -4997,6 +5047,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...DACK_LOWERINGS,
   ...CHOOSE_PER_OPPONENT_LOWERINGS,
   ...CONTROLLERS_MAY_EXILE_LOWERINGS,
+  ...EXILE_GROUP_SEARCH_THAT_MANY_LOWERINGS,
   ...COUNTER_BLITZ_C_LOWERINGS,
   ...COUNTER_BLITZ_E_LOWERINGS,
   ...SEARCH_INSTEAD_EVIDENCE_LOWERINGS,

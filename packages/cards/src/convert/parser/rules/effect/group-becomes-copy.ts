@@ -91,4 +91,80 @@ export const EFFECT_EACH_BECOMES_COPY_OF_TARGET = defineRule<Clauses>({
   },
 });
 
-export const GROUP_BECOMES_COPY_EFFECT_RULES = [EFFECT_EACH_BECOMES_COPY_OF_TARGET];
+const OTHERS_RULE = 'effect.each-other-becomes-copy-of-target';
+
+/**
+ * `effect.each-other-becomes-copy-of-target`: "each other creature becomes a copy of target nonlegendary creature until end of turn" (Mirrorweave; CR 707.2, 707.3, 613.2a, 611.2a,
+ * 611.2c): every creature but the target becomes a copy of it for the turn, a layer 1 effect (the group is the permanents there are as the effect resolves). "Other" is other than the
+ * target, which the lowering says (`except`), not other than the source. Not read: another duration, no duration, the plural verb, "all", "another", a group with a controller,
+ * "target" for the group, "except", more than one target, a trailing clause.
+ */
+export const EFFECT_EACH_OTHER_BECOMES_COPY_OF_TARGET = defineRule<Clauses>({
+  id: OTHERS_RULE,
+  family: 'effect',
+  leading: ['each'],
+  cites: [
+    'CR 707.2 (Copying Objects)',
+    'CR 707.3 (Copying Objects)',
+    'CR 613.2a (Interaction of Continuous Effects)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 611.2c (Continuous Effects)',
+  ],
+  examples: [
+    'each other creature becomes a copy of target nonlegendary creature until end of turn',
+    'each other creature becomes a copy of target creature until end of turn',
+  ],
+  rejects: [
+    'each other creature becomes a copy of target nonlegendary creature',
+    'each other creature becomes a copy of target nonlegendary creature until your next turn',
+    'each other creature become copies of target nonlegendary creature until end of turn',
+    'each creature becomes a copy of target nonlegendary creature until end of turn',
+    'all other creatures become copies of target nonlegendary creature until end of turn',
+    'each other creature you control becomes a copy of target nonlegendary creature until end of turn',
+    'target creature becomes a copy of target nonlegendary creature until end of turn',
+    'each other creature becomes a copy of two target creatures until end of turn',
+    'each other creature becomes a copy of up to one target creature until end of turn',
+    'each other creature becomes a copy of target nonlegendary creature until end of turn, except it has flying',
+    'each other creature becomes a copy of target nonlegendary creature until end of turn and draw a card',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      satisfy(
+        family<IrNoun>('noun'),
+        (n) =>
+          n.det === 'each' &&
+          n.other === true &&
+          n.filter.controller === undefined &&
+          n.filter.types?.length === 1 &&
+          n.filter.types[0] === 'creature',
+      ),
+      literal(' becomes a copy of '),
+      satisfy(
+        family<IrNoun>('noun'),
+        (n) => n.det === 'target' && n.count === undefined && !n.upTo && !n.plural,
+      ),
+      literal(' '),
+      family<IrDuration>('duration'),
+      pattern(/(?![\p{L}\p{N}, ])/u),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [subject, , of, , duration] = r.value;
+    if (duration.scope !== 'untilEndOfTurn') return fail(ctx, pos);
+    const span = { start: pos, end: r.pos };
+    return {
+      ok: true,
+      value: [
+        {
+          ...makeClause(OTHERS_RULE, 'becomeCopyGroup', { objects: subject, of }, span),
+          duration,
+        },
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
+export const GROUP_BECOMES_COPY_EFFECT_RULES = [
+  EFFECT_EACH_BECOMES_COPY_OF_TARGET,
+  EFFECT_EACH_OTHER_BECOMES_COPY_OF_TARGET,
+];

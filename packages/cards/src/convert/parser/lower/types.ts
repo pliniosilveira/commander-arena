@@ -586,6 +586,11 @@ export interface LowerContext {
    */
   createdToken: Extract<Effect, { kind: 'createToken' }> | null;
   /**
+   * The `moveToZone` of every card a graveyard holds that match a filter onto the battlefield, when the clause before it lowered to exactly that (Estrid, the Masked): "then do the
+   * same for Aura cards" moves the cards of another kind the same way. Null after any other clause.
+   */
+  returnedAllFromGraveyard: Extract<Effect, { kind: 'moveToZone' }> | null;
+  /**
    * The plain `draw` the clause before it lowered to, when it was the only effect and drew for the controller (Curse of Verbosity): "Each opponent attacking that player does the
    * same" makes the other players draw. Null after any other clause.
    */
@@ -669,6 +674,11 @@ export interface LowerContext {
    * which "put it into your hand" moves to its owner's hand, which is theirs. Set by `lowerSentences`, never cleared inside one ability.
    */
   revealedTopCard: boolean;
+  /**
+   * True after "surveil N" of the controller (Enlightened Confidant, CR 701.25a, 608.2c): what the engine's `moved` names are the cards the surveil put into the controller's own graveyard,
+   * which "put that card into your hand" moves to their owner's hand, which is theirs. Set by `lowerSentences`, never cleared inside one ability.
+   */
+  surveiledOwn: boolean;
   /**
    * True after "Choose a player with the most life or tied for most life" (The Black Gate, CR 608.2d): "that player" of the instructions after it is the player chosen, the engine's `chosenPlayer`.
    * Set by the lowering of `choosePlayer`, never cleared inside one ability.
@@ -841,6 +851,7 @@ export function newContext(
     milledBefore: false,
     destroyed: false,
     createdToken: null,
+    returnedAllFromGraveyard: null,
     drewCards: null,
     movedToHand: false,
     exiledAnyCardTypes: false,
@@ -860,6 +871,7 @@ export function newContext(
     becameTarget: null,
     randomYardCard: false,
     revealedTopCard: false,
+    surveiledOwn: false,
     choseAPlayer: false,
     doesAllAbove: false,
     commanderValueZones: null,

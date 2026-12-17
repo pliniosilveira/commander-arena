@@ -11,6 +11,7 @@
 import type { CardFace } from '../cards/definition';
 import type { ObjectId, SeatId } from '../ids';
 import type { DelayedTrigger, GameObject, TriggeredAbility } from '../state/types';
+import { isCastByController } from './spell-control';
 
 /** CR 702.88a: "at the beginning of your next upkeep, you may cast this card from exile without paying its mana cost". */
 export const REBOUND_ABILITY: TriggeredAbility = {
@@ -26,11 +27,12 @@ export function hasRebound(face: CardFace | null): boolean {
 
 /**
  * Whether the resolving spell is exiled by its Rebound (CR 702.88a): an instant or sorcery card with the keyword that was cast from its caster's hand, and that would go to the
- * graveyard (not a permanent, not one that another effect or keyword already sends to exile, to the hand or to a library).
+ * graveyard (not a permanent, not one that another effect or keyword already sends to exile, to the hand or to a library); `controller` is who controls it now.
  */
 export function rebounds(
   face: CardFace | null,
   obj: GameObject,
+  controller: SeatId,
   otherPlace: { readonly permanent: boolean; readonly elsewhere: boolean },
 ): boolean {
   return (
@@ -39,6 +41,8 @@ export function rebounds(
     obj.card !== null &&
     obj.stack?.kind === 'spell' &&
     obj.stack.castFrom === 'hand' &&
+    // CR 702.88a: "your hand": the hand of the player who controls the spell, not of one who gained control of it (Sudden Substitution).
+    isCastByController(obj.stack, controller) &&
     obj.stack.flashback !== true &&
     obj.stack.jumpStart !== true &&
     obj.stack.aftermath !== true &&

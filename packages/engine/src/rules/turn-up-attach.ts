@@ -9,20 +9,20 @@
 import type { ObjectFilter } from '../ast/types';
 import type { ObjectId } from '../ids';
 import type { GameEvent } from '../state/events';
-import { definitionOf } from '../state/ops';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
 import { attachObject, canAttach } from './attach';
 import { controllerOf } from './control';
+import { copiableValues } from './copiable';
 import { matchesFilter } from './select';
 import { done, type StepOutcome } from './step-outcome';
 
 type TurnUpAttachInstruction = Extract<Instruction, { kind: 'turnUpAttach' }>;
 
-/** The filter of the permanent the face-up side of `object`'s card may attach it to as it is turned face up, or null when the card has no such ability. */
+/** The filter of the permanent `object` may attach it to as it is turned face up (an ability of its copiable values now, CR 708.8, 708.11), or null when it has no such ability. */
 export function turnUpAttachFilter(state: GameState, object: ObjectId): ObjectFilter | null {
   const obj = state.objects[object];
   if (obj === undefined || obj.card === null) return null;
-  for (const ability of definitionOf(state, obj.card).faces[0]?.abilities ?? []) {
+  for (const ability of copiableValues(state, obj).abilities) {
     if (ability.kind === 'replacement' && ability.replacement.kind === 'asTurnedFaceUpAttach') {
       return ability.replacement.filter;
     }

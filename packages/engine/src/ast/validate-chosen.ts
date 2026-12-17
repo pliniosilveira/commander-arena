@@ -109,6 +109,17 @@ function asksColorWhileResolving(value: unknown): boolean {
   );
 }
 
+/** "Choose a permanent type" as an effect resolves (CR 110.4, 608.2d, Creeping Renaissance): a `chooseCreatureType` of `permanentType`. */
+function asksPermanentTypeWhileResolving(value: unknown): boolean {
+  if (value === null || typeof value !== 'object') return false;
+  if (Array.isArray(value)) return value.some(asksPermanentTypeWhileResolving);
+  const o = value as Record<string, unknown>;
+  if (o.kind === 'chooseCreatureType' && o.permanentType === true) return true;
+  return Object.entries(o).some(
+    ([key, child]) => key !== 'definition' && asksPermanentTypeWhileResolving(child),
+  );
+}
+
 function asksCreatureTypeWhileResolving(value: unknown): boolean {
   if (value === null || typeof value !== 'object') return false;
   if (Array.isArray(value)) return value.some(asksCreatureTypeWhileResolving);
@@ -258,10 +269,17 @@ export function chosenIssues(
     ) {
       own.delete('creatureType');
     }
+    if (
+      (a?.kind === 'activated' || a?.kind === 'triggered') &&
+      asksPermanentTypeWhileResolving((a as { effect?: unknown }).effect)
+    ) {
+      own.delete('cardType');
+    }
     for (const c of own) used.add(c);
   }
   referencedChoices(others, used);
   const resolutionTypeChoice = asksCreatureTypeWhileResolving(others);
+  const resolutionCardTypeChoice = asksPermanentTypeWhileResolving(others);
   const resolutionColorChoice =
     asksColorWhileResolving(others) || asksColorWhileResolving(abilities);
   const secretPlayerChoice = asksSecretPlayer(abilities);
@@ -288,6 +306,7 @@ export function chosenIssues(
     if (
       !asked.includes(choice) &&
       !(choice === 'creatureType' && resolutionTypeChoice) &&
+      !(choice === 'cardType' && resolutionCardTypeChoice) &&
       !(choice === 'color' && resolutionColorChoice) &&
       !(choice === 'secretPlayer' && secretPlayerChoice)
     ) {

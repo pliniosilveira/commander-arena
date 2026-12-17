@@ -164,6 +164,8 @@ describe('the dimensions', () => {
       // D-331: "as long as there are no cards in your library".
       'cardsInLibrary',
       'sacrificedThisTurn',
+      // CR 701.8a (Cobra Trap).
+      'destroyedThisTurn',
       // Lorehold group 3: "if a player has one or fewer cards in hand".
       'aPlayerCardsInHand',
       'escaped',
@@ -238,6 +240,8 @@ describe('the dimensions', () => {
       'castAnotherSameNameThisGame',
       // Issue 100: "When this creature enters, if you cast it".
       'wasCast',
+      // Patagia Viper (CR 601.2h, 400.7d): "unless {U} was spent to cast it".
+      'manaColorSpent',
       // D-207: "if it targets a tapped creature".
       'spellTargets',
       'attackersAttackedYou',

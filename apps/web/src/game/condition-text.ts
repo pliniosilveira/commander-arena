@@ -609,6 +609,13 @@ function wordsOf(condition: Condition, negate: boolean, ctx: AmountContext): str
     case 'thisOnBattlefield':
       // CR 603.4 (Animate Dead): "if it's on the battlefield".
       return `this permanent is ${negate ? 'not ' : ''}on the battlefield`;
+    case 'destroyedThisTurn': {
+      // CR 701.8a (Cobra Trap): "if a noncreature permanent under your control was destroyed this turn by a spell or ability an opponent controlled".
+      const non = condition.notTypes?.map((t) => `non${t} `).join('') ?? '';
+      const kind = condition.types?.join(' ') ?? 'permanent';
+      const text = `${non}${kind} under your control was destroyed this turn by a spell or ability an opponent controlled`;
+      return negate ? `no ${text}` : `${/^[aeiou]/u.test(text) ? 'an' : 'a'} ${text}`;
+    }
     case 'cardLeftYourGraveyard':
       // D-206 (CR 400.7): "if a card left your graveyard this turn".
       return negate

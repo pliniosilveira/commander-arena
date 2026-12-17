@@ -141,6 +141,24 @@ export function checkPreventDamage(
       );
     }
   }
+  // CR 615.5, 119.9 (Chant of Vitu-Ghazi): "You gain life equal to the damage prevented this way": the controller of the effect gains it as the damage is prevented.
+  if (e.gainPrevented !== undefined) {
+    if (e.gainPrevented !== true) issue(out, `${path}.gainPrevented`, 'gainPrevented is true');
+    if (
+      e.perPrevented !== undefined ||
+      e.countersPrevented !== undefined ||
+      e.reflect !== undefined
+    ) {
+      issue(out, `${path}.gainPrevented`, 'name one additional effect for the prevented damage');
+    }
+    if (e.duration !== 'untilEndOfTurn') {
+      issue(
+        out,
+        `${path}.gainPrevented`,
+        'the life gained is the effect of a spell or ability that resolves',
+      );
+    }
+  }
   // CR 615.5: "for each 1 damage prevented this way, create a token": a predefined or a described token, made as the damage is prevented (no question can be asked).
   if (e.perPrevented !== undefined) {
     if (e.perPrevented === null || typeof e.perPrevented !== 'object') {

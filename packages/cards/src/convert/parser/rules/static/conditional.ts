@@ -55,6 +55,8 @@ const STATIC_CONDITIONS = [
   'condition.attached-to',
   // Stage P68 (D-229): "there are fewer than eight cards in your graveyard".
   'condition.cards-in-graveyard',
+  // Issue 1052 (Comforting Counsel, CR 122.1, 611.3a): "there are five or more growth counters on ~", before the plain count whose phrase is a prefix of it.
+  'condition.there-are-counters-on-self',
   // "there are seven or more cards in your graveyard" (CR 404.1, 611.3a): lowered to the engine's `cardsInGraveyard` when it counts no kind of card (`lowerCondition`).
   'condition.amount-count',
   // New Perspectives (CR 402.1): "you have seven or more cards in hand", the engine's `amountIs` of the hand.
@@ -524,6 +526,8 @@ export const STATIC_CONDITIONAL_PREFIX = defineRule<IrStatic>({
     'As long as another Aura is attached to enchanted creature, it has first strike and lifelink.',
     'As long as ~ entered this turn, enchanted creature has hexproof.',
     'As long as ~ has five or more quest counters on it, creatures you control get +2/+0.',
+    // Issue 1052 (Comforting Counsel): the counters of one kind on ~, said with "there are".
+    'As long as there are five or more growth counters on ~, creatures you control get +3/+3.',
     // Issue 145 (Voice of the Blessed): "it" is ~ after a condition about the counters on ~.
     'As long as ~ has four or more +1/+1 counters on it, it has flying and vigilance.',
     // The Reality Chip (CR 305.1, 601.3, 401.5): both permissions of the top card of the library, while ~ is attached to a creature.
@@ -675,6 +679,7 @@ export const STATIC_CONDITIONAL_PREFIX = defineRule<IrStatic>({
     // Issue 139 (Timber Paladin): after a condition about the Auras attached to ~, "it" is ~ too.
     const aboutSelfCounters =
       condition?.rule === 'condition.this-counter-count' ||
+      condition?.rule === 'condition.there-are-counters-on-self' ||
       condition?.rule === 'condition.this-enchanted-by-count' ||
       // Fleecemane Lion: after "As long as ~ is monstrous", "it" is ~.
       condition?.rule === 'condition.this-monstrous' ||

@@ -180,6 +180,14 @@ export function lowerCondition(
       if (ctx?.owner !== 'spell') return failure(c, []);
       return ok({ kind: 'additionalCostPaid' });
     }
+    case 'manaColorSpent': {
+      // CR 601.2h, 400.7d (Patagia Viper): the engine reads it from the spell the source is or the permanent it became (or its last-known information), so "it" is the source
+      // only when the ability is about the source itself.
+      const blocked = missingFeatures(['condition:manaColorSpent']);
+      if (blocked.length > 0) return failure(c, blocked);
+      if (!itIsSelf) return failure(c, []);
+      return ok({ kind: 'manaColorSpent', color: test.color });
+    }
     case 'escaped': {
       // CR 702.138b: the engine reads it from the permanent the ability belongs to (or its last-known
       // information), so "it" is the source only when the ability is about the source itself.
@@ -1643,6 +1651,17 @@ export function lowerCondition(
             ...(test.token === undefined ? {} : { token: test.token }),
           });
     }
+    case 'destroyedThisTurn': {
+      // CR 701.8a (Cobra Trap): the permanents of the controller a spell or ability of an opponent destroyed this turn, read from the turn log.
+      const blocked = missingFeatures(['condition:destroyedThisTurn']);
+      return blocked.length > 0
+        ? failure(c, blocked)
+        : ok({
+            kind: 'destroyedThisTurn',
+            ...(test.types === undefined ? {} : { types: test.types as CardType[] }),
+            ...(test.notTypes === undefined ? {} : { notTypes: test.notTypes as CardType[] }),
+          });
+    }
     case 'yourTurn': {
       // CR 611.3a (stage P49, D-206): the active player is the controller, read each time the static ability is looked at.
       const blocked = missingFeatures(['condition:yourTurn']);
@@ -1992,6 +2011,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:spellsCastThisTurn',
   'condition:cardsCycledThisTurn',
   'condition:sacrificedThisTurn',
+  'condition:destroyedThisTurn',
   'condition:spellsCastLastTurn',
   'condition:attackedWithCreaturesThisTurn',
   'condition:thisAndOthersAttackedThisCombat',
