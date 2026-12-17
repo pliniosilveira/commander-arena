@@ -127,10 +127,11 @@ export function lowerCondition(
       return ok({ kind: 'castForAlternative', alternative: 'payMana' });
     }
     case 'madnessCostPaid': {
-      // CR 702.35a, 608.2c (Avacyn's Judgment): the engine reads the alternative cost from the spell; the lowering of a spell's sentence only (`validateCard` checks the face lists a madness cost).
+      // CR 702.35a, 608.2c: the engine reads the alternative cost from the spell, or from the permanent that came from it; "its" is the source only in an ability about the source itself
+      // (Grave Scrabbler), and "~'s" is a spell's own (Avacyn's Judgment) (`validateCard` checks the face lists a madness cost).
       const blocked = missingFeatures(['condition:castForAlternative']);
       if (blocked.length > 0) return failure(c, blocked);
-      if (ctx?.owner !== 'spell') return failure(c, []);
+      if (test.who === 'it' ? !itIsSelf : ctx?.owner !== 'spell') return failure(c, []);
       return ok({ kind: 'castForAlternative', alternative: 'madness' });
     }
     case 'prowlCostPaid': {

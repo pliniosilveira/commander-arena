@@ -722,7 +722,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) =>
       `At the beginning of your end step, choose target creature card in your graveyard. If that card's mana value is less than or equal to ${e}, return it to the battlefield.`,
   ),
-  'condition.madness-cost-paid': spell((e) => `Draw a card. If ${e}, you gain 1 life.`),
+  'condition.madness-cost-paid': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   'condition.kicked': permanent((e) => `When ~ enters, if ${e}, you gain 1 life.`),
   // Stage P23: "unless it escaped" ends the sacrifice of a permanent in its own enters trigger.
   'condition.unless-escaped': permanent((e) => `When ~ enters, sacrifice it ${e}.`),

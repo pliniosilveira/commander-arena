@@ -3392,7 +3392,7 @@ export type NamedAlternativeKind =
  * cast). Each is the new object's own: any zone change makes a new object without it (CR 400.7).
  */
 export type PermanentAlternativeKind =
-  | Extract<NamedAlternativeKind, 'evoke' | 'dash' | 'escape' | 'bestow' | 'impending' | 'blitz' | 'prowl'>
+  | Extract<NamedAlternativeKind, 'evoke' | 'dash' | 'escape' | 'bestow' | 'impending' | 'blitz' | 'prowl' | 'madness'>
   | 'unearth'
   | 'suspend';
 
@@ -3446,7 +3446,8 @@ export type PermanentAlternativeKind =
  * - `madness` (D-128, CR 702.35): the `cost` (mana only; an {X} is allowed, CR 107.3a, announced as the card is cast) is paid instead of the mana cost, but only when the
  *   card is cast as its madness trigger resolves: a card with it that would be discarded is exiled instead (a
  *   replacement the engine applies to every discard), and its owner may then cast it from exile for this cost
- *   or put it into the graveyard. It is never offered as a cast from a hand. On a card that is not a land.
+ *   or put it into the graveyard. It is never offered as a cast from a hand. On a card that is not a land. The spell and the permanent remember it (`StackData.alt`, `GameObject.alt`), which
+ *   `castForAlternative` `madness` reads ("if its madness cost was paid").
  * - `miracle` (D-274, CR 702.94): the `cost` (mana only; an {X} is allowed, CR 107.3a) is paid instead of the mana cost, but only when
  *   the card is cast as its miracle trigger resolves: its owner may reveal the card as they draw it when it is the first card they have
  *   drawn this turn, and when they do, the trigger lets them cast it from the hand for this cost. It is never offered as a cast from a

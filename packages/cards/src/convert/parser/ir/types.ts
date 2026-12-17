@@ -1289,8 +1289,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'foretold' }
     // "the {1}{B} cost was paid" (Baleful Mastery, CR 118.9): the spell was cast for its alternative cost of mana `cost`
     | { readonly kind: 'altCostPaid'; readonly cost: readonly string[] }
-    // "~'s madness cost was paid" (Avacyn's Judgment, CR 702.35a): the spell was cast for its madness cost
-    | { readonly kind: 'madnessCostPaid' }
+    // "~'s madness cost was paid" (`self`, a spell: Avacyn's Judgment) and "its madness cost was paid" (`it`, the permanent of its enters trigger: Grave Scrabbler) (CR 702.35a)
+    | { readonly kind: 'madnessCostPaid'; readonly who: 'self' | 'it' }
     // "its prowl cost was paid" (`it`, the permanent of the ability) and "~'s prowl cost was paid" (`self`, a spell) (CR 702.76a)
     | { readonly kind: 'prowlCostPaid'; readonly who: 'self' | 'it' }
     // "you cast ~ during your main phase" (issue 244, CR 601.2, 505.1)

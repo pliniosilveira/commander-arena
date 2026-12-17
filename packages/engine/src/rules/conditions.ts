@@ -253,11 +253,12 @@ export function evaluateCondition(
     case 'castForAlternative': {
       // CR 118.9, 608.2c (Baleful Mastery): "If the {1}{B} cost was paid": the spell carries the alternative cost on the stack (a copy of it too); last-known information says once it has left (CR 113.7a).
       const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
-      // CR 702.76a (Prowl): a permanent that came from such a spell remembers it (`GameObject.alt`), for "When this creature enters, if its prowl cost was paid".
+      // CR 702.76a (Prowl), 702.35a (Madness): a permanent that came from such a spell remembers it (`GameObject.alt`), for "When this creature enters, if its prowl cost was paid".
       return (
         source !== null &&
         (source.stack?.alt === condition.alternative ||
-          (condition.alternative === 'prowl' && source.alt === 'prowl'))
+          ((condition.alternative === 'prowl' || condition.alternative === 'madness') &&
+            source.alt === condition.alternative))
       );
     }
     case 'foretold': {
