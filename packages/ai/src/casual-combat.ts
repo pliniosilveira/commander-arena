@@ -27,6 +27,7 @@ import {
   toughnessOf,
 } from './casual-view';
 import { withinAttackBudget, withinBlockBudget } from './legal';
+import { splitKills } from './split-kills';
 
 /** Below this much life the agent accepts a creature trade that costs it more than it wins. */
 export const TRADE_LIFE = 15;
@@ -100,6 +101,12 @@ export function chooseAttackers(view: GameView, d: DeclareAttackersDecision): Ac
     const target = targetFor(view, c.targets, ranked);
     return object === undefined || target === undefined ? [] : [{ object, target, c }];
   });
+  // Two players or more killed at once, the attackers split between them (split-kills.ts).
+  const split = splitKills(view, d, ranked);
+  if (split !== null) {
+    const attacks = split.map((p) => ({ attacker: p.attacker, target: p.target }));
+    return { kind: 'declareAttackers', attacks };
+  }
   // Attacking power that can reach the opposing player; an all-out attack is right if it is lethal.
   // Infect damage is poison, not life loss, and ten poison counters are lethal too (casual-poison.ts).
   const atPlayer = candidates.filter((x) => x.target.kind === 'player').map((x) => x.object);
