@@ -14755,6 +14755,13 @@ export type StaticEffect =
    */
   | { readonly kind: 'abilitiesPayAsAnyColor' }
   /**
+   * "For each {B} in a cost, you may pay 2 life rather than pay that mana." (K'rrik, Son of Yawgmoth; CR 107.4f, 118.3, 119.4): while the permanent has the ability, its controller may pay 2 life
+   * for each {B} symbol of any mana cost they pay (a spell, an ability, a special action, Ward), as for a Phyrexian symbol. It changes how the cost is paid, never the cost (the mana
+   * value and the cost increases and reductions are as before); generic mana is never paid this way, and a hybrid symbol such as {B/R} or {2/B} (or a Phyrexian one) only once it was
+   * paid as {B}. Several permanents with it do not add up: each {B} is paid with 2 life at most once. Read where the payment is planned (`rules/life-for-mana.ts`, `mana/payment.ts`).
+   */
+  | { readonly kind: 'payLifeForColoredMana'; readonly color: Color }
+  /**
    * "You have hexproof." (CR 702.11b, 113.6, D-149): the controller of the permanent with the ability can't be the target of spells or
    * abilities their opponents control, while the permanent has the ability (the same as hexproof of a permanent, for the player). A player's
    * own spells and abilities can still target them. Read where targets are chosen and again as the spell or ability resolves (CR 608.2b).

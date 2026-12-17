@@ -2766,6 +2766,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'grantKeywordsOfCards',
     // Manascape Refractor: "You may spend mana as though it were mana of any color to pay the activation costs of ~'s abilities."
     'abilitiesPayAsAnyColor',
+    // K'rrik, Son of Yawgmoth: "For each {B} in a cost, you may pay 2 life rather than pay that mana." (CR 107.4f, 118.3).
+    'payLifeForColoredMana',
     'castAsThoughFlash',
     // CR 103.6: "If this card is in your opening hand, you may begin the game with it on the battlefield." (`beginGameOnBattlefield`).
     'beginGameOnBattlefield',
@@ -4920,6 +4922,8 @@ export const STATIC_KINDS = [
   'grantKeywordsOfCards',
   /** "You may spend mana as though it were mana of any color to pay the activation costs of this artifact's abilities" (Manascape Refractor, CR 609.4b): the engine's `abilitiesPayAsAnyColor`. */
   'abilitiesPayAsAnyColor',
+  /** "For each {B} in a cost, you may pay 2 life rather than pay that mana" (K'rrik, Son of Yawgmoth; CR 107.4f, 118.3): the engine's `payLifeForColoredMana`. */
+  'payLifeForColoredMana',
   /** "You may cast artifact spells as though they had flash" (CR 601.3b, D-139): the engine's `castAsThoughFlash`. */
   'castAsThoughFlash',
   /** "If this card is in your opening hand, you may begin the game with it on the battlefield" (CR 103.6): the engine's `beginGameOnBattlefield`. */

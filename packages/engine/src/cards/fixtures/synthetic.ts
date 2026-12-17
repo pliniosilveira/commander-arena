@@ -173,6 +173,7 @@ import { SYNTHETIC_LIBRARY_LIST } from './synthetic-library';
 import { SYNTHETIC_LIBRARY_ARTIFACTS_LIST } from './synthetic-library-artifacts';
 import { SYNTHETIC_LIBRARY_DRAW_LIST } from './synthetic-library-draw';
 import { SYNTHETIC_LIFE_COST_LIST } from './synthetic-life-cost';
+import { SYNTHETIC_LIFE_FOR_MANA_LIST } from './synthetic-life-for-mana';
 import { SYNTHETIC_LIFE_GAIN_LIST } from './synthetic-life-gain';
 import { SYNTHETIC_LIFE_LOST_GROUP_LIST } from './synthetic-life-lost-group';
 import { SYNTHETIC_LIVING_LIST } from './synthetic-living';
@@ -793,6 +794,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_COPY_ABILITY_LIST,
   ...SYNTHETIC_BARD_MISC_LIST,
   ...SYNTHETIC_UNATTACH_COST_LIST,
+  ...SYNTHETIC_LIFE_FOR_MANA_LIST,
 ];
 
 export const SYNTHETIC_CARDS: Readonly<Record<string, CardDefinition>> = Object.fromEntries(
