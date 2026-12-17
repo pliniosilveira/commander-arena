@@ -4612,6 +4612,8 @@ export interface TurnLog {
     readonly manaSubtypes?: readonly string[];
     /** The colors the spell had as it was cast (CR 105.2, 601.2i): "the number of colors among permanents you control and spells you've cast this turn". Absent for a colorless spell. */
     readonly colors?: readonly Color[];
+    /** The spell was cast face down (CR 708.4, 702.37c, 702.168a; Kadena, Slinking Sorcerer: "the first face-down creature spell you cast each turn" tells it from the others). */
+    readonly faceDown?: true;
   }[];
   /**
    * The permanents whose "once each turn" alternative cost (`grantEnergyAlternative` with `oncePerTurn`, Tlincalli Hunter) or "once during each of your turns" cast permission

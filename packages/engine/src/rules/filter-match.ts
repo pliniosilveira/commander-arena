@@ -892,12 +892,14 @@ export function matchesFilterWith(
     ...(filter.types ?? []),
     ...(filter.anyOf ?? []).flatMap((member) => member.types ?? []),
   ];
+  // CR 708.4, 601.2i (Kadena, Slinking Sorcerer): "the first face-down creature spell you cast each turn": with `facing: 'down'` only an earlier spell cast face down counts.
   if (
     filter.firstOfTypeThisTurn === true &&
     state.turnLog.castSpells.some(
       (e) =>
         e.seat === controllerOf(state, obj) &&
         e.object !== obj.id &&
+        (filter.facing !== 'down' || e.faceDown === true) &&
         e.types.some((t) => firstOfTypes.includes(t)),
     )
   ) {
