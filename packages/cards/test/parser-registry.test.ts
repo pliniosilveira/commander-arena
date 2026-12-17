@@ -330,6 +330,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'noun.enchanted-opponent': permanent((e) => `When ~ enters, ${e} creates a Junk token.`),
   'effect.player-creates-three-tokens': permanent((e) => `When ~ enters, ${e}.`),
   'noun.the-chosen-creature': permanent((e) => `Pay {E}{E}: Choose target creature. Exile ${e}.`),
+  // Swallowed by Leviathan (issue 1101).
+  'noun.the-chosen-spell': spell(
+    (e) =>
+      `Choose target spell. Surveil 2, then counter ${e} unless its controller pays {1} for each card in your graveyard.`,
+  ),
   'noun.other-creatures-you-control-attacking-that-player': permanent(
     (e) => `Whenever ~ attacks a player, ${e} get +2/+0 until end of turn.`,
   ),

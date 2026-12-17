@@ -316,6 +316,7 @@ export const EFFECT_CHOOSE_TARGET = defineRule<Clauses>({
     'choose target creature',
     'choose target permanent',
     'choose target opponent',
+    'choose target spell',
     'choose up to one target nonland permanent',
     // Echoing Assault (Family Matters deck, group C): the creature attacking the player the trigger is about.
     "choose target nontoken creature that's attacking that player",
@@ -346,6 +347,8 @@ export const EFFECT_CHOOSE_TARGET = defineRule<Clauses>({
           'noun.target-creature-attacking-that-player',
           'noun.target-creature-blocking-attached',
           'noun.target-permanent',
+          // Swallowed by Leviathan (CR 115.1): "choose target spell"; the sentences after say "the chosen spell".
+          'noun.target-spell',
           // Run Away Together (issue 138): "choose two target creatures controlled by different players".
           'noun.exactly-targets-controlled-by-different-players',
           'noun.player',
