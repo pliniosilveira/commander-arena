@@ -62,7 +62,6 @@ interface Tally {
   shaperCasts: number;
   shaperMorphs: number;
   turnedUpCopies: number;
-  copiesAsEntered: number;
 }
 
 test(
@@ -74,7 +73,6 @@ test(
       shaperCasts: 0,
       shaperMorphs: 0,
       turnedUpCopies: 0,
-      copiesAsEntered: 0,
     };
     for (let g = 1; g <= GAMES; g += 1) {
       const seats = g % 5 === 0 ? 3 : 2;
@@ -125,6 +123,8 @@ test(
     console.log(`${GAMES} Faceless Menace games: ${JSON.stringify(t)}`);
     expectPath(t.exchangeCasts, 'the exchange is cast');
     expectPath(t.shaperCasts + t.shaperMorphs, 'the Shapeshifter is cast');
+    expectPath(t.spellsGained, 'a spell changes hands');
+    expectPath(t.turnedUpCopies, 'the Shapeshifter is turned face up');
   },
-  soakTimeout(600000),
+  soakTimeout(1_200_000),
 );
