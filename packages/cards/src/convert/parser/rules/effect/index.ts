@@ -155,6 +155,7 @@ import { DEATH_TOLL_WINTER_EFFECT_RULES } from './death-toll-winter';
 import { DEFENDER_RAD_ON_CAST_EFFECT_RULES } from './defender-rad-on-cast';
 import { DEFENDING_EXILES_EFFECT_RULES } from './defending-exiles';
 import { DELAYED_RULES } from './delayed';
+import { DESTROY_AT_END_OF_COMBAT_EFFECT_RULES } from './destroy-at-end-of-combat';
 import { DESTROY_COUNTERED_SOURCE_EFFECT_RULES } from './destroy-countered-source';
 import { DICE_TABLE_EFFECT_RULES } from './dice-table';
 import { DIFFERENT_POWERS_EFFECT_RULES } from './different-powers';
@@ -2242,6 +2243,8 @@ export const EFFECT_RULES = [
   ...EXILE_ONE_PER_CARD_TYPE_EFFECT_RULES,
   // Foe-Razer Regent (issue 157): "put two +1/+1 counters on it at the beginning of the next end step" starts like the plain counters rule, and is tried first.
   ...COUNTERS_END_STEP_EFFECT_RULES,
+  // Gorgon Recluse: "destroy that creature at end of combat".
+  ...DESTROY_AT_END_OF_COMBAT_EFFECT_RULES,
   ...EACH_SIDE_TARGET_EFFECT_RULES,
   // Turf War: "for each player, put a ... counter on target ..." starts like the plain counters rule's leading words, and "that creature's controller gains control of ..." like a plain gain; tried first.
   ...TURF_WAR_EFFECT_RULES,

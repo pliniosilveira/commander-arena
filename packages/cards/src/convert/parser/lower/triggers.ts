@@ -551,6 +551,22 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
     case 'blocks': {
       const what = whatOf(t, ctx);
       if (!what.ok) return what;
+      // CR 509.3b (Gorgon Recluse): "~ blocks or becomes blocked by a nonblack creature": the creature blocked is one the noun describes, the engine's `blockedFilter`.
+      if (t.blockedCreature !== undefined) {
+        const blocked = missingFeatures(['trigger:blocksCreature', 'trigger:blockedFilter']);
+        if (blocked.length > 0) return failure(t, blocked);
+        const filter =
+          t.blocksCreature === true && t.blockedCreature.det === 'a' && !t.blockedCreature.other
+            ? lowerFilter(t.blockedCreature)
+            : null;
+        if (filter === null || !filter.ok) return filter ?? failure(t);
+        return ok({
+          kind: 'blocks',
+          what: what.value,
+          blocksCreature: true,
+          blockedFilter: filter.value,
+        });
+      }
       // CR 509.3b (Brimaz): "blocks a creature" is a feature of the engine's `blocks` trigger: once for each attacker blocked, which "that creature" names.
       if (t.blocksCreature !== true) return ok({ kind: 'blocks', what: what.value });
       const blocked = missingFeatures(
@@ -2721,10 +2737,16 @@ function lowerTriggeredAbility(
         'controller' in t.what &&
         t.what.controller === 'opponent',
     );
+  // CR 509.3d, 509.3b (Extraction Integrant, Gorgon Recluse): "that creature" of "a creature blocks ~", "~ becomes blocked by a creature" and "~ blocks or becomes blocked by a creature" is the
+  // other creature of the combat, which the engine names `triggerSources` whichever of the events happened (the first event is the one of the blocker).
   ctx.blockerTrigger =
-    events.length === 1 &&
     events[0]?.event === 'blockedBy' &&
-    triggers[0]?.kind === 'becomesBlockedBy';
+    triggers[0]?.kind === 'becomesBlockedBy' &&
+    events.every(
+      (e, i) =>
+        (e.event === 'blockedBy' && triggers[i]?.kind === 'becomesBlockedBy') ||
+        (e.event === 'blocks' && e.blockedCreature !== undefined && triggers[i]?.kind === 'blocks'),
+    );
   ctx.attackedPlayersTrigger =
     triggers.length === 1 &&
     triggers[0]?.kind === 'attackBatch' &&

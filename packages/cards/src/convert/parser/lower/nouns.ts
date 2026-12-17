@@ -2050,6 +2050,16 @@ export function objectRefOf(
   ctx: LowerContext,
   options: RefOptions = {},
 ): LowerResult<ObjectRef> {
+  // CR 509.3b: "that creature" of "Whenever ~ blocks a creature, ..." is the creature blocked (the engine's `triggerSources`), but the binding pass finds only `~` before it and would name the
+  // permanent with the ability: refused rather than run on the wrong permanent. The pronoun that means a target or a token of the body has its own reference and is not this.
+  if (
+    ctx.blocksCreatureTrigger &&
+    noun.rule === 'noun.that-object' &&
+    noun.ref === 'self' &&
+    /^that creature$/iu.test(noun.filter.raw.trim())
+  ) {
+    return failure(noun, []);
+  }
   if (options.thisCard === true && ctx.itIsCard && noun.det === 'triggerSubject') {
     return (
       gate(noun, ['selector:thisCard']) ?? {

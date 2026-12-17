@@ -35,7 +35,7 @@ import { ATTACHED_OR_ANOTHER_TRIGGER_RULES } from './attached-or-another';
 import { ATTACK_A_PLAYER_TRIGGER_RULES } from './attack-a-player';
 import { ATTACKS_YOU_OR_WALKERS_TRIGGER_RULES } from './attacks-you-or-walkers';
 import { AVENGERS_TRIGGERS_TRIGGER_RULES } from './avengers-triggers';
-import { BLOCKED_BY_TRIGGER_RULES } from './blocked-by';
+import { BLOCKED_BY_TRIGGER_RULES, BLOCKS_OR_BLOCKED_BY_TRIGGER_RULES } from './blocked-by';
 import { BRAINSTEALER_G9_TRIGGER_RULES } from './brainstealer-g9';
 import { CAST_AND_DRAW_TRIGGER_RULES } from './cast-and-draw';
 import { CAST_DURING_TURN_TRIGGER_RULES } from './cast-during-turn';
@@ -2130,6 +2130,8 @@ export const TRIGGER_RULES = [
   ...ABOLETH_TRIGGER_RULES,
   ...CLASS_TRIGGER_RULES,
   TRIGGER_ENTERS_FROM_GRAVEYARD,
+  // Gorgon Recluse: "~ blocks or becomes blocked by a nonblack creature" starts like `trigger.or`, which stops before the rest.
+  ...BLOCKS_OR_BLOCKED_BY_TRIGGER_RULES,
   TRIGGER_OR,
   // Psychomancer: "~ or another nontoken artifact you control is put into a graveyard from the battlefield or is put into exile from the battlefield", of which `trigger.or-subjects` reads a prefix.
   TRIGGER_SELF_OR_OTHER_LEAVES_TO,

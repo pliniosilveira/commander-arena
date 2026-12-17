@@ -2564,6 +2564,11 @@ export interface IrTrigger extends IrNode {
   readonly blocksCreature?: true;
   /** 'blocks' with `blocksCreature` (CR 702.9a): "blocks a creature with flying" or "without flying", the creature blocked has or lacks the keyword. */
   readonly blockedKeyword?: { readonly keyword: 'flying'; readonly without: boolean };
+  /**
+   * 'blocks' with `blocksCreature` (Gorgon Recluse, CR 509.3b): "blocks or becomes blocked by a nonblack creature", the creature blocked is one this noun describes (the engine's
+   * `blockedFilter`). Said only as the second event of the trigger whose first event is 'blockedBy' with the same noun, so "that creature" of the body is the other creature of the combat.
+   */
+  readonly blockedCreature?: IrNoun;
   /** 'becomesTarget' (stage P36, D-178, CR 603.2): "becomes the target of a spell", only a spell triggers it, not an ability. */
   readonly spellOnly?: true;
   /** 'becomesTarget' (Limit Break deck, Professor Hojo, CR 602.2): only an activated ability triggers it. */
