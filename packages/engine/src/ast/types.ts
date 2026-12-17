@@ -3003,6 +3003,12 @@ export type Cost =
        * `what` and a `count` of 2 or more, never with `this`, `countX`, `anyNumber` or `alongside`.
        */
       readonly differentNames?: true;
+      /**
+       * "... unless they sacrifice that many permanents of their choice" (Archfiend of Spite, CR 701.21a, 118.12a, 118.3, 608.2c): the number of permanents sacrificed is the amount, worked
+       * out once as the `unlessPays` resolves into a plain `count` (`rules/life-amounts.ts`): `triggerDamage` only, the damage that caused the trigger. A payer who controls fewer
+       * permanents than that cannot pay it (CR 118.3) and is not asked. Only in the cost of an `unlessPays`, with a filter in `what` and no `count`, `countX`, `anyNumber`, `alongside` or `differentNames`.
+       */
+      readonly countAmount?: Amount;
     }
   /**
    * "Tap two untapped artifacts you control", "Tap three untapped Zombies you control" (D-133, CR 118.3): the player taps
@@ -9818,7 +9824,11 @@ export type Trigger =
    */
   | {
       readonly kind: 'drawn';
-      readonly who: 'you' | 'opponent' | 'any';
+      /**
+       * `enchantedPlayer` (Curse of Fool's Wisdom, CR 303.4m, 121.1, 603.2): only a card the player the Aura with this ability is attached to draws; an Aura that enchants no player never
+       * triggers. Only in an Aura that enchants a player (`validateCard`). `triggerPlayer` is the player who drew, as for any `drawn`.
+       */
+      readonly who: 'you' | 'opponent' | 'any' | 'enchantedPlayer';
       readonly nth?: number;
       /**
        * "Whenever an opponent draws a card except the first one they draw in each of their draw steps" (Orcish Bowmasters, CR 504.1, 121.1): every draw but the one that is the first the
@@ -9952,6 +9962,12 @@ export type Trigger =
        * source, triggers nothing. Damage that is entirely prevented was never dealt, so it is not "the first time" either.
        */
       readonly firstTimeEachTurn?: true;
+      /**
+       * "Whenever a source an opponent controls deals damage to this creature" (Archfiend of Spite; CR 120.3, 603.2, 113.7a): only damage from a source a player other than the controller of this
+       * ability controls, the controller of the source as the damage is dealt, or as it last was when the source is gone (`triggerPlayer`, the same player). A source nobody controls (an
+       * object that left and has no controller) is no opponent's.
+       */
+      readonly sourceController?: 'opponent';
     }
   /**
    * "Whenever [this | a permanent] leaves the battlefield" (CR 603.6c, 603.10a, D-111): looks back in time,

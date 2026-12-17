@@ -173,7 +173,7 @@ import { bakeStillExiled, runExileTop, runMayPlay } from './impulse';
 import { takeInitiative } from './initiative';
 import { runGainJumpStart } from './jump-start-grant';
 import {
-  costWithEnergyAmounts,
+  costWithAmounts,
   costWithHandSizeX,
   lifeAmountFor,
   millAmountFor,
@@ -2688,11 +2688,11 @@ function runEffect(
                       effect.cost,
                       Math.max(0, amountOf(state, effect.xAmount, ctx, targets)),
                     )
-                  : costWithEnergyAmounts(state, effect.cost, ctx, targets);
+                  : costWithAmounts(state, effect.cost, ctx, targets);
           if (cost === null) return [];
           // Indulgent Tormentor (CR 118.12a): the other costs the player may pay, worked out as the first is.
           const orCosts = (effect.orCosts ?? []).map((alt) =>
-            costWithEnergyAmounts(state, alt, ctx, targets),
+            costWithAmounts(state, alt, ctx, targets),
           );
           // CR 701.21a (Enchanter's Bane): "unless that player sacrifices it" names the permanent a target chose; worked out now, as the target is now.
           const aimed = cost.find(

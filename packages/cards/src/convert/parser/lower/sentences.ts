@@ -487,12 +487,28 @@ function lowerUnless(sentence: IrSentence, ctx: LowerContext): LowerResult<Effec
     'effect:unlessPays',
     'cost:mana',
     ...(test.repeat === true ? (['effect:repeatable'] as const) : []),
+    // Archfiend of Spite: "unless they sacrifice that many permanents".
+    ...(test.cost.some((c) => c.kind === 'sacrifice' && c.thatMany === true)
+      ? (['ability:unlessSacrificeAmount'] as const)
+      : []),
   ]);
   if (blocked.length > 0) return { ...refuse(sentence), needs: blocked };
   const { condition: _unless, ...instruction } = clause;
   void _unless;
   const body = lowerClauses([{ ...instruction, optional: false }], ctx);
   if (!body.ok) return body;
+  // Archfiend of Spite (CR 608.2c): "that many permanents" are as many as "that much life": the instruction is the loss of the damage of the trigger, nothing else.
+  if (test.cost.some((c) => c.kind === 'sacrifice' && c.thatMany === true)) {
+    const [only] = body.value;
+    if (
+      body.value.length !== 1 ||
+      only?.kind !== 'loseLife' ||
+      typeof only.amount !== 'object' ||
+      only.amount.kind !== 'triggerDamage'
+    ) {
+      return refuse(sentence);
+    }
+  }
   // Enchanter's Bane (CR 109.4, 118.12a): "... deals damage ... to its controller unless that player sacrifices it": "that player" is the player the instruction was said of.
   const said = body.value.length === 1 ? body.value[0] : undefined;
   if (said?.kind === 'dealDamage' && said.to.kind === 'controllerOf') ctx.lastPlayer = said.to;

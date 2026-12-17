@@ -420,6 +420,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'attackTaxUntil',
     // D-488: "{B}, Sacrifice X creatures: ..." (`Cost` `sacrifice` with `countX`, CR 107.3a, 602.2b).
     'sacrificeX',
+    // Archfiend of Spite: "... unless they sacrifice that many permanents of their choice" (`Cost` `sacrifice` with `countAmount` in an `unlessPays`, CR 701.21a, 118.12a, 608.2c).
+    'unlessSacrificeAmount',
     // Belisarius Cawl: "{T}, Tap X untapped creatures you control: ..." (`Cost` `tapPermanents` with `countX`, CR 107.3a, 118.3, 602.2b).
     'tapCostX',
     // Issue 102 (Necropolis Fiend): "{X}, {T}, Exile X cards from your graveyard: ..." (`Cost` `exileFromGraveyard` with `countX`, CR 107.3a, 602.2b).
@@ -1289,6 +1291,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'stepEnchantedPlayer',
     // Maddening Hex: "Whenever enchanted player casts a noncreature spell" (`castSpell` with `by: 'enchantedPlayer'`).
     'castEnchantedPlayer',
+    // Curse of Fool's Wisdom: "Whenever enchanted player draws a card" (`drawn` with `who: 'enchantedPlayer'`).
+    'drawEnchantedPlayer',
     // Tenuous Truce: "When you attack enchanted opponent or a planeswalker they control or when they attack you or a planeswalker you control" (`attackBatch` with
     // `attackedEnchantedPlayerOrPlaneswalkers`, or with `byEnchantedPlayer` and `attackedYouOrPlaneswalkers`).
     'attackBatchEnchantedPlayer',
@@ -1306,6 +1310,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'dealtDamageExcess',
     // Hercules, Olympian Hero: "Whenever ~ is dealt damage for the first time each turn" (`dealtDamage` with `firstTimeEachTurn`).
     'dealtDamageFirstTime',
+    // Archfiend of Spite: "Whenever a source an opponent controls deals damage to ~" (`dealtDamage` with `sourceController`).
+    'dealtDamageOpponentSource',
     // Veronica, Dissident Scribe: "Whenever you discard one or more nonland cards for the first time each turn" (`discarded` with `batch` and `firstTimeEachTurn`).
     'discardedFirstTime',
   ],
@@ -3710,6 +3716,8 @@ export const ABILITY_FEATURES = [
   'opponentsControlling',
   /** "{B}, Sacrifice X creatures: ..." (D-488, CR 107.3a, 602.2b, 118.3): a `sacrifice` cost with `countX`, the X announced as the ability is activated. */
   'sacrificeX',
+  /** "... unless they sacrifice that many permanents of their choice" (CR 701.21a, 118.12a, 608.2c, Archfiend of Spite): a `sacrifice` cost with `countAmount` in an `unlessPays`, the amount worked out as it resolves. */
+  'unlessSacrificeAmount',
   /** "Tap X untapped creatures you control" in the cost of an activated ability (Belisarius Cawl, CR 107.3a, 118.3, 602.2b): a `tapPermanents` cost with `countX`. */
   'tapCostX',
   /** "Exile X cards from your graveyard" in the cost of an activated ability (issue 102, CR 107.3a, 602.2b): an `exileFromGraveyard` cost with `countX`. */
@@ -3870,6 +3878,8 @@ export const TRIGGER_FEATURES = [
   'stepEnchantedPlayer',
   /** "Whenever enchanted player casts a spell" (CR 303.4m, 601.2i, 603.2): the engine's `castSpell` trigger with `by: 'enchantedPlayer'`. */
   'castEnchantedPlayer',
+  /** "Whenever enchanted player draws a card" (CR 303.4m, 121.1, 603.2): the engine's `drawn` trigger with `who: 'enchantedPlayer'`. */
+  'drawEnchantedPlayer',
   /** "When you attack enchanted opponent or a planeswalker they control", "when they attack you or a planeswalker you control" (CR 303.4m, 508.1b, 508.6): the engine's `attackBatch` with `attackedEnchantedPlayerOrPlaneswalkers` or `byEnchantedPlayer`. */
   'attackBatchEnchantedPlayer',
   /** "Whenever you attack with creatures with total power 6 or greater" (CR 508.1, 208.1, 603.2c): the engine's `attackBatch` with `totalPowerAtLeast`. */
@@ -3886,6 +3896,8 @@ export const TRIGGER_FEATURES = [
   'dealtDamageExcess',
   /** "Whenever this creature is dealt damage for the first time each turn" (CR 120.3, 603.2, Hercules, Olympian Hero): the engine's `dealtDamage` with `firstTimeEachTurn`. */
   'dealtDamageFirstTime',
+  /** "Whenever a source an opponent controls deals damage to this creature" (CR 120.3, 603.2, 113.7a, Archfiend of Spite): the engine's `dealtDamage` with `sourceController` `opponent`. */
+  'dealtDamageOpponentSource',
   /** "Whenever you discard one or more nonland cards for the first time each turn" (CR 603.2c, 701.9a): the engine's `discarded` with `batch` and `firstTimeEachTurn`. */
   'discardedFirstTime',
 ] as const;
@@ -5591,6 +5603,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   moveChoosePlayers: true,
   attackTaxUntil: true,
   sacrificeX: true,
+  unlessSacrificeAmount: true,
   tapCostX: true,
   exileFromGraveyardX: true,
   exileFromGraveyardManaValueX: true,
@@ -6087,6 +6100,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   stepMonarch: true,
   stepEnchantedPlayer: true,
   castEnchantedPlayer: true,
+  drawEnchantedPlayer: true,
   attackBatchEnchantedPlayer: true,
   attackBatchTotalPower: true,
   attackBatchExactly: true,
@@ -6095,6 +6109,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   dealtDamageNoncombat: true,
   dealtDamageExcess: true,
   dealtDamageFirstTime: true,
+  dealtDamageOpponentSource: true,
   discardedFirstTime: true,
 };
 const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
