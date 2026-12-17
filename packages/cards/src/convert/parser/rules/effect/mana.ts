@@ -552,6 +552,14 @@ const ADDITIONAL_WHAT: Parser<{ spec: IrManaSpec['what']; span: Span }> = choice
     spec: { kind: 'anyColor' } as IrManaSpec['what'],
     span: s.span,
   })),
+  // Dawn's Reflection (CR 106.1b, 605.3b): two or three mana, each of a color chosen on its own, as the mana ability that triggered this one is activated.
+  map(spanned(pattern(/(two|three) mana in any combination of colors(?![\p{L}\p{N}])/iu)), (s) => ({
+    spec: {
+      kind: 'anyCombination',
+      count: (s.value[1] ?? '').toLowerCase() === 'two' ? 2 : 3,
+    } as IrManaSpec['what'],
+    span: s.span,
+  })),
   // Utopia Sprawl (CR 106.1b, 607.2d): the color the Aura chose as it entered. Caged Sun: "one mana of that color", the chosen color of the trigger.
   map(spanned(pattern(/one mana of (?:the chosen|that) color(?![\p{L}\p{N}])/iu)), (s) => ({
     spec: { kind: 'chosenColor' } as IrManaSpec['what'],
@@ -592,8 +600,10 @@ export const EFFECT_ADD_ADDITIONAL_MANA = defineRule<Clauses>({
     'add an additional {G}{G}',
     // Regal Behemoth (CR 106.1b, 605.3b): the color is named as the mana ability that triggered this one is activated.
     'add an additional one mana of any color',
+    'add an additional two mana in any combination of colors',
   ],
   rejects: [
+    'add an additional four mana in any combination of colors',
     'add an additional {X}',
     'add an additional two mana of any color',
     'add an additional one mana of any type',
@@ -625,8 +635,13 @@ export const EFFECT_CONTROLLER_ADDS_ADDITIONAL_MANA = defineRule<Clauses>({
     'its controller adds an additional {G}{G}',
     // Utopia Sprawl: the color the Aura chose as it entered.
     'its controller adds an additional one mana of the chosen color',
+    // Dawn's Reflection: two mana, each of a color chosen on its own.
+    'its controller adds an additional two mana in any combination of colors',
+    'its controller adds an additional three mana in any combination of colors',
   ],
   rejects: [
+    'its controller adds an additional four mana in any combination of colors',
+    'its controller adds an additional two mana in any combination of colours',
     'its controller adds an additional one mana of the chosen colors',
     'its controller adds an additional two mana of the chosen color',
     'its controller adds one mana of any color',

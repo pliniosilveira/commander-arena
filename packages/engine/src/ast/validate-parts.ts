@@ -5123,6 +5123,17 @@ export function checkStaticPtAmount(a: unknown, path: string, plain: boolean, ou
     }
     return;
   }
+  // CR 402.1 (Righteous Authority): "for each card in its controller's hand": plain (+N/+N) only, the hand of the controller of the permanent each effect affects.
+  if (amount?.kind === 'affectedControllerHandSize') {
+    if (!plain) {
+      issue(out, path, 'a characteristic-defining ability counts objects, not a hand size');
+    }
+    const factor = (amount as { factor?: unknown }).factor;
+    if (factor !== undefined && (!Number.isSafeInteger(factor) || factor === 0)) {
+      issue(out, `${path}.factor`, 'factor is a whole number other than 0');
+    }
+    return;
+  }
   // D-145: "where X is the greatest mana value among your commanders": plain (+X/+X) only, a mana value is never negative.
   // Issue 81 (Omnath, CR 106.4): "for each unspent mana you have": plain (+N/+N) only.
   if (amount?.kind === 'unspentMana') {

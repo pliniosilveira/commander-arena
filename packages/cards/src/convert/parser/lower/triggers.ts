@@ -1030,6 +1030,16 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
         : ok({ kind: TRIGGER_KIND[t.event], whose });
     }
     case 'step': {
+      // CR 303.4b, 603.2b (Righteous Authority): "At the beginning of the draw step of enchanted creature's controller": the engine's `step` of the controller of the permanent the Aura is attached to.
+      if (t.enchantedControllerTurn === true && t.step !== undefined) {
+        const blocked = missingFeatures(['trigger:stepEnchantedController']);
+        if (blocked.length > 0) return { ...failure(t), needs: blocked };
+        return ok({
+          kind: 'step',
+          step: t.step satisfies TriggerStep,
+          whose: 'enchantedController',
+        });
+      }
       // CR 303.4m, 603.2b (Overencumbered): "At the beginning of combat on enchanted opponent's turn": the engine's `step` of the player the Aura is attached to.
       if (t.enchantedPlayerTurn === true && t.step !== undefined) {
         const blocked = missingFeatures(['trigger:stepEnchantedPlayer']);
@@ -3332,6 +3342,7 @@ function lowerTappedForMana(
     spec?.kind !== 'manaSpec' ||
     (spec.what.kind !== 'symbols' &&
       spec.what.kind !== 'anyColor' &&
+      spec.what.kind !== 'anyCombination' &&
       spec.what.kind !== 'chosenColor' &&
       spec.what.kind !== 'producedType')
   ) {
@@ -3366,10 +3377,18 @@ function lowerTappedForMana(
       return failure(ability);
     }
   }
+  // CR 106.1b, 605.3b (Dawn's Reflection): each mana of "two mana in any combination of colors" is a color named as the mana ability that triggered this one is activated; no restriction.
+  if (
+    spec.what.kind === 'anyCombination' &&
+    (spec.what.distinct !== undefined || spec.what.colors !== undefined)
+  ) {
+    return failure(ability);
+  }
   const blocked = missingFeatures([
     'ability:triggered',
     'trigger:tappedForMana',
     'effect:addMana',
+    ...(spec.what.kind === 'anyCombination' ? (['manaProduction:anyCombination'] as const) : []),
     ...(spec.what.kind === 'producedType' ? (['manaProduction:producedType'] as const) : []),
     ...(spec.what.kind === 'chosenColor' ? (['manaProduction:chosenColor'] as const) : []),
   ]);
@@ -3377,11 +3396,13 @@ function lowerTappedForMana(
   const mana: ManaProduction =
     spec.what.kind === 'anyColor'
       ? { kind: 'anyColor' }
-      : spec.what.kind === 'producedType'
-        ? { kind: 'producedType' }
-        : spec.what.kind === 'chosenColor'
-          ? { kind: 'chosenColor' }
-          : { kind: 'fixed', mana: spec.what.symbols as ('W' | 'U' | 'B' | 'R' | 'G' | 'C')[] };
+      : spec.what.kind === 'anyCombination'
+        ? { kind: 'anyCombination', count: spec.what.count }
+        : spec.what.kind === 'producedType'
+          ? { kind: 'producedType' }
+          : spec.what.kind === 'chosenColor'
+            ? { kind: 'chosenColor' }
+            : { kind: 'fixed', mana: spec.what.symbols as ('W' | 'U' | 'B' | 'R' | 'G' | 'C')[] };
   return {
     ok: true,
     value: [{ kind: 'triggered', trigger, effect: { kind: 'addMana', mana } }],

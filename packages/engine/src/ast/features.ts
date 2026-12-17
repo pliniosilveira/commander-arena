@@ -1305,6 +1305,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'stepMonarch',
     // Tenuous Truce: "At the beginning of enchanted opponent's end step" (`step` with `whose: 'enchantedPlayer'`).
     'stepEnchantedPlayer',
+    // Righteous Authority: "At the beginning of the draw step of enchanted creature's controller" (`step` with `whose: 'enchantedController'`).
+    'stepEnchantedController',
     // Maddening Hex: "Whenever enchanted player casts a noncreature spell" (`castSpell` with `by: 'enchantedPlayer'`).
     'castEnchantedPlayer',
     // Curse of Fool's Wisdom: "Whenever enchanted player draws a card" (`drawn` with `who: 'enchantedPlayer'`).
@@ -3047,6 +3049,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'sharedCreatureTypes',
     // CR 105.2 (Knight of New Alara): "for each of its colors" (a static ability's +N/+N).
     'colorsOfAffected',
+    // CR 402.1 (Righteous Authority): "for each card in its controller's hand" (a static ability's +N/+N).
+    'affectedControllerHandSize',
     // Issue 81 (Omnath): "for each unspent mana you have" (a static ability's +N/+N).
     'unspentMana',
     // CR 122.1: "for each unity counter on this enchantment" (a static ability's +N/+N).
@@ -3916,6 +3920,8 @@ export const TRIGGER_FEATURES = [
   'stepMonarch',
   /** "At the beginning of enchanted opponent's end step" (CR 303.4m, 603.2b): the engine's `step` with `whose: 'enchantedPlayer'`. */
   'stepEnchantedPlayer',
+  /** "At the beginning of the draw step of enchanted creature's controller" (CR 303.4b, 603.2b): the engine's `step` with `whose: 'enchantedController'`. */
+  'stepEnchantedController',
   /** "Whenever enchanted player casts a spell" (CR 303.4m, 601.2i, 603.2): the engine's `castSpell` trigger with `by: 'enchantedPlayer'`. */
   'castEnchantedPlayer',
   /** "Whenever enchanted player draws a card" (CR 303.4m, 121.1, 603.2): the engine's `drawn` trigger with `who: 'enchantedPlayer'`. */
@@ -5248,6 +5254,8 @@ export const AMOUNT_KINDS = [
   'sharedCreatureTypes',
   /** "+1/+1 for each of its colors" (CR 105.2, Knight of New Alara): the engine's `colorsOfAffected`, a static ability's +N/+N. */
   'colorsOfAffected',
+  /** "For each card in its controller's hand" (CR 402.1, Righteous Authority): the engine's `affectedControllerHandSize`, a static ability's +N/+N. */
+  'affectedControllerHandSize',
   /** "For each unspent mana you have" (CR 106.4, issue 81): the engine's `unspentMana`, a static ability's +N/+N. */
   'unspentMana',
   /** "For each unity counter on this enchantment" (CR 122.1, 613.4c): the engine's `countersOnSource`, a static ability's +N/+N. */
@@ -6155,6 +6163,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   votingFinished: true,
   stepMonarch: true,
   stepEnchantedPlayer: true,
+  stepEnchantedController: true,
   castEnchantedPlayer: true,
   drawEnchantedPlayer: true,
   attackBatchEnchantedPlayer: true,

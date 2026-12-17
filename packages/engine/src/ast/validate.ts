@@ -2769,7 +2769,16 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
           `alsoStep must be another known step, not ${String(t.alsoStep)}`,
         );
       }
-      if (!isOneOf(t.whose, ['you', 'each', 'opponent', 'monarch', 'enchantedPlayer'])) {
+      if (
+        !isOneOf(t.whose, [
+          'you',
+          'each',
+          'opponent',
+          'monarch',
+          'enchantedPlayer',
+          'enchantedController',
+        ])
+      ) {
         issue(out, `${path}.whose`, `unknown turn owner ${String(t.whose)}`);
       }
       break;
@@ -3867,6 +3876,10 @@ function checkAbility(a: Ability, path: string, out: AstIssue[]): void {
           (head.mana?.kind === 'fixed' ||
             // CR 106.1b, 605.3b: one mana of any color, named as the mana ability is activated.
             (head.mana?.kind === 'anyColor' && (head.mana.count ?? 1) === 1) ||
+            // CR 106.1b, 605.3b: two or more mana in any combination of colors, each named as the mana ability is activated.
+            (head.mana?.kind === 'anyCombination' &&
+              head.mana.distinct === undefined &&
+              head.mana.colors === undefined) ||
             // CR 106.12a, 605.4a: one mana of a type the tapped permanent produced.
             head.mana?.kind === 'producedType' ||
             // CR 106.1b, 607.2d (Utopia Sprawl): one mana of the color the permanent chose as it entered.

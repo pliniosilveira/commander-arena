@@ -441,10 +441,11 @@ const inDefendingPlayersHand: Parser<{
 
 function cards(plural: boolean, are = false): Parser<IrFilter> {
   const itsControllerGraveyard: Parser<{
-    zone: 'graveyard';
+    zone: 'hand' | 'graveyard';
     controller: { readonly noun: IrNoun; readonly orPlaneswalkerController?: true };
   }> = (ctx, pos) => {
-    const r = pattern(/ in its controller['’]s graveyard/iu)(ctx, pos);
+    // Righteous Authority (CR 108.3, 402.1): "for each card in its controller's hand": the cards in the hand of the controller of the permanent the Aura is attached to.
+    const r = pattern(/ in its controller['’]s (hand|graveyard)(?![\p{L}\p{N}])/iu)(ctx, pos);
     if (!r.ok) return r;
     const start = pos + 4;
     const of = possessedNoun('noun.its-controller', 'its', start);
@@ -459,7 +460,8 @@ function cards(plural: boolean, are = false): Parser<IrFilter> {
       span: { start, end: start + 14 },
       rule: 'noun.its-controller',
     };
-    return { ok: true, value: { zone: 'graveyard', controller: { noun: controller } }, pos: r.pos };
+    const zone = (r.value[1] ?? '').toLowerCase() === 'hand' ? 'hand' : 'graveyard';
+    return { ok: true, value: { zone, controller: { noun: controller } }, pos: r.pos };
   };
   // Guiltfeeder (CR 108.3, 404.1): "for each card in their graveyard": the cards the player of the instruction owns ("defending player loses 1 life for each card in their graveyard"); the
   // lowering names that player, and refuses the words where the instruction has no one player.
@@ -801,6 +803,8 @@ export const AMOUNT_FOR_EACH = defineRule<IrAmount>({
     // Prismari deck, group 2 (D-649, CR 108.3): the cards in the hand of a player the text targets.
     'for each card in target opponent’s hand',
     'for each card in target player’s hand',
+    // Righteous Authority (CR 108.3, 402.1): the cards in the hand of the controller of the permanent an Aura is attached to.
+    'for each card in its controller’s hand',
     'for each creature card in target player’s graveyard',
     'for each card in target opponent’s graveyard',
     'for each instant and sorcery card in your graveyard',
@@ -824,6 +828,9 @@ export const AMOUNT_FOR_EACH = defineRule<IrAmount>({
     'for each color among permanents you control',
     'for each target creature',
     'for each card in target opponents’ hand',
+    'for each card in its owner’s hand',
+    'for each card in its controller’s library',
+    'for each card in its controller’s',
     'for each card in target creature’s hand',
     'for each card in target creature’s graveyard',
     'for each instant and sorcery cards in your graveyard',

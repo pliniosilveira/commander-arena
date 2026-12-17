@@ -1193,6 +1193,12 @@ export type StaticPtAmount =
    */
   | { readonly kind: 'countersOnAffected'; readonly counter?: string }
   /**
+   * "Enchanted creature gets +1/+1 for each card in its controller's hand" (Righteous Authority; CR 402.1, 108.3, 613.4c, 611.3a): the cards in the hand of the controller of the permanent
+   * this static ability affects (each member of a group has its own controller), times `factor` (a whole number, not 0; 1 when left out), read each time the characteristics are worked
+   * out so it follows each card drawn or played. A hand size is no layer 7 value (CR 613.8), so it cannot loop. Plain (+N/+N) only, in a `modifyPt`.
+   */
+  | { readonly kind: 'affectedControllerHandSize'; readonly factor?: number }
+  /**
    * "Omnath gets +1/+1 for each unspent mana you have" (issue 81, CR 106.4, 613.4c): the number of mana in the pool of the controller of the ability, read each time the characteristics
    * are worked out. Plain (+N/+N) only, in a `modifyPt` of the permanent itself.
    */
@@ -9867,7 +9873,18 @@ export type Trigger =
        * `enchantedPlayer` (Tenuous Truce, "At the beginning of enchanted opponent's end step", CR 303.4m, 603.2b): the turn of the player the Aura with this ability is attached to;
        * attached to no player, it never triggers. Only in an Aura that enchants a player (`validateCard`). `triggerPlayer` is that player.
        */
-      readonly whose: 'you' | 'each' | 'opponent' | 'monarch' | 'enchantedPlayer';
+      /**
+       * `enchantedController` (Righteous Authority, "At the beginning of the draw step of enchanted creature's controller", CR 303.4b, 301.5a, 603.2b): the turn of the controller of the
+       * permanent the Aura or Equipment with this ability is attached to, read as the step begins; attached to nothing, it never triggers. Only in an Aura or Equipment (`validateCard`).
+       * `triggerPlayer` is that player.
+       */
+      readonly whose:
+        | 'you'
+        | 'each'
+        | 'opponent'
+        | 'monarch'
+        | 'enchantedPlayer'
+        | 'enchantedController';
       /**
        * "At the beginning of each of your main phases" (CR 505.1, 603.2b; issue 103): it triggers as `alsoStep` begins too, a second step of the same turn.
        * Never the same as `step`.
