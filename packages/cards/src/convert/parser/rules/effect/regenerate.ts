@@ -34,10 +34,13 @@ export const EFFECT_REGENERATE = defineRule<Clauses>({
     'regenerate all Elves',
     'regenerate target artifact or creature',
     'regenerate two target creatures',
+    // Regeneration (CR 701.19a, 303.4b): the permanent the Aura is attached to, read as the engine's `attached`.
+    'regenerate enchanted creature',
     // Experiment One (CR 701.19a, 109.1): "Remove two +1/+1 counters from ~: Regenerate it.": "it" is the `~` the cost names (the binding pass).
     'regenerate it',
   ],
   rejects: [
+    'regenerate enchanted creatures',
     'regenerate',
     'regenerate its',
     'regenerate that creature',
@@ -51,7 +54,10 @@ export const EFFECT_REGENERATE = defineRule<Clauses>({
     'effect.regenerate',
     sequence(
       literal('regenerate '),
-      operands([...SELF_OR_PERMANENT_OPERANDS, 'noun.it'], 'effect.regenerate'),
+      operands(
+        [...SELF_OR_PERMANENT_OPERANDS, 'noun.attached-permanent', 'noun.it'],
+        'effect.regenerate',
+      ),
     ),
     ([, objects]) => ({ verb: 'regenerate', args: { objects } }),
   ),

@@ -125,6 +125,7 @@ export function checkAdditionalCosts(costs: readonly Cost[], path: string, out: 
         // D-207: a name picks out cards for the cost of an activated ability. A filter ("discard a land card", CR 701.9, 118.8) is read by a spell's cost too (`discardFilter`).
         if (
           cost.named !== undefined ||
+          cost.sameNameAsControlled !== undefined ||
           cost.hand !== undefined ||
           cost.countX !== undefined ||
           cost.manaValueOfTarget !== undefined

@@ -85,6 +85,18 @@ const PUT_LIBRARY: Parser<Put> = choice(
       to: zone(where.value[0], 'owner', where.span),
     }),
   ),
+  // Bow of Nylea (CR 401.4): cards from your own graveyard to the bottom of your library "in any order": you arrange them there.
+  map(
+    sequence(
+      literal('put '),
+      operands(GRAVEYARD_OPERANDS, RULE, OWN_GRAVEYARD_ONLY),
+      spanned(sequence(literal(' on the bottom of your library'), literal(' in any order'))),
+    ),
+    ([, objects, where]): Put => ({
+      objects,
+      to: { ...zone('bottom', 'you', where.span), anyOrder: true },
+    }),
+  ),
   // A card from your own graveyard, to your library.
   map(
     sequence(
@@ -149,6 +161,8 @@ export const EFFECT_PUT_LIBRARY = defineRule<Clauses>({
     "put target creature card from an opponent's graveyard on the bottom of its owner's library",
     "put all creatures on the bottom of their owners' libraries",
     'put all artifacts on the bottom of their owners’ libraries',
+    // Bow of Nylea (CR 401.4): the owner arranges the cards at the bottom.
+    'put up to four target cards from your graveyard on the bottom of your library in any order',
   ],
   rejects: [
     "put all creatures on top of their owners' libraries",
@@ -167,6 +181,8 @@ export const EFFECT_PUT_LIBRARY = defineRule<Clauses>({
     "put ~ on top of its owner's library third from the top",
     'put target creature card from your graveyard on top of the library',
     'put a +1/+1 counter on ~',
+    'put up to four target cards from your graveyard on top of your library in any order',
+    "put target card from a graveyard on the bottom of its owner's library in any order",
   ],
   parse: single(RULE, PUT_LIBRARY, ({ objects, to }) => ({
     verb: 'putLibrary',

@@ -445,13 +445,19 @@ export function predicate(mode: RestrictionSubject): Parser<Effects> {
       ? quiet(map(sequence(pattern(/(?: and |, and |, )/iu), legendary), ([, what]) => what))
       : (_ctx: Parameters<Parser<Effects>>[0], pos: number) => fail(_ctx, pos);
   // D-639 (CR 701.15b): "..., has deathtouch, and is goaded": the comma list of an Aura that gives keywords and goads, read as the restriction `is goaded` of issue 201.
+  // Issue 77 (Koloth, Tribble Hunter, CR 701.15a, 701.15b): "All Tribbles get +1/+0 and are goaded": a group, goaded by the controller of the permanent for as long as the ability applies.
   const andGoaded =
     mode === 'attached'
       ? map(
           pattern(/(?:, and |, )is goaded(?![\p{L}\p{N}'’])/iu),
           (): Effects => [{ kind: 'restriction', restriction: 'goaded' }],
         )
-      : (_ctx: Parameters<Parser<Effects>>[0], pos: number) => fail(_ctx, pos);
+      : mode === 'plural'
+        ? map(
+            pattern(/ and are goaded(?![\p{L}\p{N}'’])/iu),
+            (): Effects => [{ kind: 'restriction', restriction: 'goaded' }],
+          )
+        : (_ctx: Parameters<Parser<Effects>>[0], pos: number) => fail(_ctx, pos);
   // D-641 (CR 613.1f): "has flying and "Sacrifice a creature: ~ gets +2/+1 until end of turn."": an ability in quotes after what the subject has, joined with "and" or a comma.
   const andQuoted =
     mode === 'self' || mode === 'selfGrant'
@@ -784,6 +790,8 @@ export const STATIC_PERMANENTS = defineRule<IrStatic>({
     'Creatures you control have vigilance.',
     // Archetype of Imagination (CR 613.1f, 613.7): lose a keyword and can't have or gain it.
     "Creatures your opponents control lose flying and can't have or gain flying.",
+    // Issue 77 (Koloth, Tribble Hunter, CR 701.15a): a group that gets a change and is goaded.
+    'All Tribbles get +1/+0 and are goaded.',
     'Creatures you control lose flying.',
     'Other creatures you control get +1/+1 and have flying.',
     'Other Elves you control get +1/+1.',

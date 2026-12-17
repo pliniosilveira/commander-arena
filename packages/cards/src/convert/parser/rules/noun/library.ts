@@ -592,6 +592,19 @@ export const NOUN_LIBRARY_CARD = defineRule<IrNoun>({
           count: { kind: 'x', span: { start: 0, end: 0 } },
         }),
       ),
+      // Hexhaven Invigorator (CR 120.3, 603.2, 701.23): "up to that many land cards": the count is the damage of the trigger's event, which the search rule reads.
+      map(
+        sequence(literal('up to that many '), libraryPhrase(true)),
+        ([, filter]): Bare => ({
+          kind: 'noun',
+          det: 'a',
+          filter,
+          upTo: true,
+          plural: true,
+          other: false,
+          count: { kind: 'x', span: { start: 0, end: 0 } },
+        }),
+      ),
       // Boreas Charger (CR 608.2c, 701.23): "a number of Plains cards equal to the difference": the count is the amount the search rule reads after the noun.
       map(
         sequence(literal('a number of '), libraryPhrase(true)),

@@ -563,7 +563,7 @@ export const EFFECT_REQUIRE_ATTACK = defineRule<Clauses>({
 export const EFFECT_GAIN_KEYWORD_TARGETS = defineRule<Clauses>({
   id: 'effect.gain-keyword-targets',
   family: 'effect',
-  leading: ['up'],
+  leading: ['up', 'one'],
   cites: [
     'CR 115.1 (Targets)',
     'CR 611.2a (Continuous Effects)',
@@ -575,8 +575,13 @@ export const EFFECT_GAIN_KEYWORD_TARGETS = defineRule<Clauses>({
     'up to two target creatures gain flying until end of turn',
     'up to three target creatures you control gain trample and haste until end of turn',
     'up to that many target creatures gain double strike and lifelink until end of turn',
+    // Issue 77 (K't'inga-Class Battle Cruiser, D-295, CR 115.1, 601.2c): at least one target and at most two, of two creature types.
+    'one or two target creatures you control gain flying until end of turn',
+    'one or two target Klingons and/or Warriors you control gain flying until end of turn',
   ],
   rejects: [
+    'one or two target creatures you control gains flying until end of turn',
+    'one or two target Klingons or Warriors you control gain flying until end of turn',
     'up to that many target creatures gains double strike until end of turn',
     'up to that many target creatures gain double strike',
     'up to that many target creatures gain double strike until your next turn',
@@ -591,7 +596,7 @@ export const EFFECT_GAIN_KEYWORD_TARGETS = defineRule<Clauses>({
     'effect.gain-keyword-targets',
     ['noun.target-permanent'],
     true,
-    (subject) => subject.upTo === true && subject.plural,
+    (subject) => (subject.upTo === true || subject.minTargets === 1) && subject.plural,
   ),
 });
 

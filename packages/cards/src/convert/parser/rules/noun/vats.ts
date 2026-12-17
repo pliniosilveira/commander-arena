@@ -3,7 +3,7 @@
  */
 import { fail, pattern, sequence } from '../../combinators';
 import type { IrNoun } from '../../ir/types';
-import { defineRule } from '../registry';
+import { defineRule, spanned } from '../registry';
 import { BOUNDARY, permanentPhrase } from './phrases';
 
 /**
@@ -66,4 +66,55 @@ export const NOUN_ANY_NUMBER_TARGETS_EQUAL_TOUGHNESS = defineRule<IrNoun>({
   },
 });
 
-export const VATS_NOUN_RULES = [NOUN_ANY_NUMBER_TARGETS_EQUAL_TOUGHNESS];
+/**
+ * `noun.targets-share-creature-type`: "two target creatures you control that share a creature type" (Secret Tunnel, CR 115.1, 601.2c, 608.2b, 205.3m): a slot of exactly that many
+ * targets with a creature type in common (the engine's `shareCreatureType`). Not read: "up to", one target, "other", a union of kinds.
+ */
+export const NOUN_TARGETS_SHARE_CREATURE_TYPE = defineRule<IrNoun>({
+  id: 'noun.targets-share-creature-type',
+  family: 'noun',
+  leading: ['two', 'three'],
+  cites: ['CR 115.1 (Targets)', 'CR 601.2c (Casting Spells)', 'CR 205.3m (Subtypes)'],
+  examples: [
+    'two target creatures you control that share a creature type',
+    'two target creatures that share a creature type',
+    'three target creatures that share a creature type',
+  ],
+  rejects: [
+    'two target creatures you control',
+    'up to two target creatures that share a creature type',
+    'two other target creatures that share a creature type',
+    'two target creatures that share a color',
+    'two target creatures and/or planeswalkers that share a creature type',
+    'target creature that shares a creature type',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      spanned(pattern(/(two|three) target /iu)),
+      permanentPhrase(true, 'all'),
+      pattern(new RegExp(` that share a creature type${BOUNDARY}`, 'iu')),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [count, filter] = r.value;
+    if (filter.anyOf !== undefined) return fail(ctx, pos);
+    const value = count.value[1]?.toLowerCase() === 'three' ? 3 : 2;
+    const noun: IrNoun = {
+      kind: 'noun',
+      det: 'target',
+      filter,
+      upTo: false,
+      plural: true,
+      other: false,
+      count: { kind: 'number', value, span: count.span },
+      shareCreatureType: true,
+      span: { start: pos, end: r.pos },
+      rule: 'noun.targets-share-creature-type',
+    };
+    return { ok: true, value: noun, pos: r.pos };
+  },
+});
+
+export const VATS_NOUN_RULES = [
+  NOUN_ANY_NUMBER_TARGETS_EQUAL_TOUGHNESS,
+  NOUN_TARGETS_SHARE_CREATURE_TYPE,
+];

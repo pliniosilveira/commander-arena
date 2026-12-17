@@ -484,7 +484,8 @@ export function checkDragonsEffect(
         e.grants === undefined &&
         e.affinity === undefined &&
         e.flash !== true &&
-        e.uncounterable !== true
+        e.uncounterable !== true &&
+        e.free !== true
       ) {
         issue(
           out,
@@ -948,7 +949,10 @@ export function checkDragonsEffect(
         scope.mainPhaseTrigger !== true &&
         scope.combatPhaseCondition !== true &&
         scope.combatStepSpell !== true &&
-        !((e.thenMain === true || e.afterSecondMain === true) && scope.mainPhaseSpell === true)
+        !(
+          (e.thenMain === true || e.afterSecondMain === true || e.afterMain === true) &&
+          scope.mainPhaseSpell === true
+        )
       ) {
         issue(
           out,
@@ -965,6 +969,27 @@ export function checkDragonsEffect(
           `${path}.afterSecondMain`,
           'the second main phase of the turn is named by the text of a sorcery',
         );
+      }
+      if (e.afterMain !== undefined && e.afterMain !== true) {
+        issue(out, `${path}.afterMain`, 'afterMain must be true when present');
+      }
+      if (e.afterMain === true && scope.mainPhaseSpell !== true) {
+        issue(out, `${path}.afterMain`, '"after this main phase" is said by the text of a sorcery');
+      }
+      // Bumi, Unleashed (CR 508.1c): "Only land creatures can attack during that combat phase": card types a creature can also have.
+      if (e.onlyAttackers !== undefined) {
+        const types = e.onlyAttackers.types;
+        if (
+          !Array.isArray(types) ||
+          types.length === 0 ||
+          !types.every((t) => isOneOf(t, ['land', 'artifact', 'enchantment']))
+        ) {
+          issue(
+            out,
+            `${path}.onlyAttackers.types`,
+            'onlyAttackers names the card types (land, artifact or enchantment) of the creatures that can attack',
+          );
+        }
       }
       if (e.thenMain !== undefined && e.thenMain !== true) {
         issue(out, `${path}.thenMain`, 'thenMain must be true when present');
@@ -1578,6 +1603,14 @@ export function checkDragonsReplacement(r: Replacement, path: string, out: AstIs
   // Federation Fleet deck (CR 614.12, 707.9, 700.4): "... a copy of any creature card in your graveyard that was put there from the battlefield this turn".
   if (r.fromGraveyard !== undefined && r.fromGraveyard !== true) {
     issue(out, `${path}.fromGraveyard`, 'fromGraveyard is true when present');
+  }
+  // Voq, Torchbearer (issue 77, CR 404.1): "a creature card in a graveyard": any player's graveyard.
+  if (r.anyGraveyard !== undefined && (r.anyGraveyard !== true || r.fromGraveyard !== true)) {
+    issue(
+      out,
+      `${path}.anyGraveyard`,
+      'anyGraveyard is true when present, and only with fromGraveyard',
+    );
   }
   if (r.fromGraveyard === true && r.what?.zone !== 'graveyard') {
     issue(out, `${path}.what`, 'what names the zone graveyard when the copy is of a card there');

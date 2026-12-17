@@ -160,6 +160,8 @@ export const NOUN_EXTRA_NEEDS: readonly FeatureRef[] = [
   'selector:everyController',
   // V.A.T.S.: "any number of target creatures with equal toughness" (`TargetSpec.equalToughness`).
   'selector:equalToughness',
+  // Secret Tunnel: "two target creatures you control that share a creature type" (`TargetSpec.shareCreatureType`).
+  'selector:shareCreatureType',
   // Rampaging Yao Guai: "any number of target artifacts and/or enchantments with total mana value X or less" (`TargetSpec.totalManaValueAtMost`).
   'selector:totalManaValueAtMost',
   // Waste Management: "up to two target cards from a single graveyard" (`TargetSpec.singleGraveyard`).
@@ -1403,6 +1405,8 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
         id,
         what: {
           kind: 'anyTarget',
+          // Red Hulk (CR 115.1, 109.1): "any other target" as the first target of an ability of a permanent: not that permanent.
+          ...(noun.other === true ? { other: true as const } : {}),
           // Wrathful Raptors (CR 115.1): "any target that isn't a Dinosaur".
           ...(noun.filter.notSubtypes === undefined
             ? {}
@@ -1994,6 +1998,22 @@ function declareTarget(noun: IrNoun, ctx: LowerContext): LowerResult<string> {
                           ? {}
                           : { alsoDifferentFrom: ctx.targets.slice(0, -1).map((t) => t.id) }),
                       };
+    }
+    // Secret Tunnel (CR 115.1, 601.2c, 205.3m): "two target creatures you control that share a creature type": a slot of two or more objects (exactly that many).
+    if (noun.shareCreatureType === true) {
+      const blocked = missingFeatures(['selector:shareCreatureType']);
+      if (blocked.length > 0) return failure(noun, blocked);
+      if (
+        spec.what.kind !== 'object' ||
+        noun.upTo ||
+        noun.count?.kind !== 'number' ||
+        noun.count.value < 2 ||
+        spec.min !== noun.count.value ||
+        spec.max !== noun.count.value
+      ) {
+        return failure(noun, []);
+      }
+      spec = { ...spec, shareCreatureType: true };
     }
     ctx.targets.push(spec);
   }
@@ -2627,6 +2647,18 @@ function selectorOf(
       return {
         ok: true,
         value: { kind: 'each', filter: { ...filter.value, owner: owner.value } },
+        rule: noun.rule,
+      };
+    }
+    // Issue 77 (The Promise of Kahless, CR 701.21a, 400.7): "You may sacrifice a Klingon or Warrior. If you do, return all other Klingon and Warrior creature cards from your
+    // graveyard": "other" is the card the sacrificed permanent became, not the source of the spell.
+    if (noun.other && noun.filter.zone === 'graveyard') {
+      if (!ctx.sacrificedEarlier) return failure(noun, []);
+      const { other: _source, ...rest } = filter.value;
+      void _source;
+      return {
+        ok: true,
+        value: { kind: 'each', filter: rest, except: { kind: 'sacrificed' } },
         rule: noun.rule,
       };
     }

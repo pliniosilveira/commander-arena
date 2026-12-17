@@ -746,6 +746,9 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
     // Morophon, the Boundless (issue 115, CR 118.7): one mana of each color, colored mana only.
     'Spells of the chosen type you cast cost {W}{U}{B}{R}{G} less to cast. This effect reduces only the amount of colored mana you pay.',
     'Creature spells you cast cost {G} less to cast. This effect reduces only the amount of colored mana you pay.',
+    // Bard Class (CR 205.4a): legendary spells, colored mana only.
+    'Legendary spells you cast cost {1} less to cast.',
+    'Legendary spells you cast cost {R}{G} less to cast. This effect reduces only the amount of colored mana you pay.',
     // Gran-Gran (CR 601.2f, 604.2): a reduction of the permanent that holds only while a condition does.
     'Noncreature spells you cast cost {1} less to cast as long as there are three or more Lesson cards in your graveyard.',
     'Creature spells you cast cost {2} less to cast as long as you control an artifact.',
@@ -778,7 +781,6 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
     'Creature spells with flying cost {1} less to cast.',
     'Instant or sorcery spells you cast cost {1} less to cast.',
     'Instant and sorcery spells you cast cost {2} less to cast for each creature you control.',
-    'Legendary spells you cast cost {1} less to cast.',
     'Tapped creature spells you cast cost {1} less to cast.',
     'Artifact spell you cast costs {1} less to cast.',
     'Creature spells you cast cost {1} less to cast for each creature.',
@@ -816,7 +818,8 @@ export const STATIC_SPELLS_COST_REDUCTION = defineRule<IrStatic>({
     // The subject and "you cast cost" are read as one: a line that merely starts like a subject
     // ("Creature spells you control can't be countered.") was never this statement.
     const r = sequence(
-      quiet(sequence(spellSubject(), CAST_HEAD)),
+      // Bard Class (CR 205.4a): "Legendary spells you cast": a supertype is a quality of the spell the filter reads.
+      quiet(sequence(spellSubject(undefined, { supertypes: true }), CAST_HEAD)),
       choice<ReductionTail>(
         map(
           sequence(reduction(), optional(AS_LONG_AS, undefined), PERIOD),

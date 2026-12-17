@@ -545,12 +545,21 @@ function joinReferenceLines(lines: readonly string[]): string[] {
  */
 const UNTAP_LINE =
   /^If [^\n]+?, (?:it|that creature|those creatures) (?:doesn't|don't) untap during [^\n]*? next untap steps?\.$/u;
+/**
+ * Full Throttle (CR 603.7, 608.2c): "At the beginning of each combat this turn, untap all creatures that attacked this turn." is a second paragraph of the spell's own instructions (a
+ * delayed triggered ability the spell creates as it resolves), not a triggered ability of the card, so it is read as one text with the line before it.
+ */
+const EACH_COMBAT_THIS_TURN_LINE = /^At the beginning of each combat this turn, [^\n]+\.$/u;
 
 function joinUntapLines(lines: readonly string[]): string[] {
   const out: string[] = [];
   for (const line of lines) {
     const last = out.length - 1;
-    if (last >= 0 && UNTAP_LINE.test(line) && /\.$/u.test(out[last] ?? '')) {
+    if (
+      last >= 0 &&
+      (UNTAP_LINE.test(line) || EACH_COMBAT_THIS_TURN_LINE.test(line)) &&
+      /\.$/u.test(out[last] ?? '')
+    ) {
       out[last] = `${out[last]} ${line}`;
     } else out.push(line);
   }

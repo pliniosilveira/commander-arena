@@ -1303,6 +1303,11 @@ export interface AddedPhase {
    * permanents `objects` (fixed as the effect resolved) get the requirement (`attackIfAble`) and the restriction against `controller` and the planeswalkers that player controls
    * (`cantAttackYou`) as this phase begins, as continuous effects of this combat (`until` `endOfCombat`). A permanent no longer on the battlefield then gets nothing (CR 400.7).
    */
+  /**
+   * "Only land creatures can attack during that combat phase." (`extraCombat.onlyAttackers`, CR 508.1c, 506.1): as this phase begins, a creature with none of the card types
+   * `types` gets the restriction that it can't attack, until the end of this combat.
+   */
+  readonly onlyAttackers?: { readonly types: readonly CardType[]; readonly controller: SeatId };
   readonly those?: {
     readonly objects: readonly ObjectId[];
     readonly controller: SeatId;
@@ -3930,6 +3935,8 @@ export type ContinuousChange =
       readonly flash?: true;
       /** "The next spell you cast this turn can't be countered" (Mistrise Village, CR 101.2): the spell gets `StackInfo.uncounterable` as it is cast (`rules/next-spell.ts`). */
       readonly uncounterable?: true;
+      /** "Can be cast without paying its mana cost" (World War Hulk, CR 118.9): the spell may be cast for the alternative cost `free` (`rules/legality.ts`). */
+      readonly free?: true;
       /** What the source of the effect had chosen as the effect was made, for `chosenType` in `spells` (CR 607.2d). */
       readonly sourceChosen?: ChosenValues;
     }

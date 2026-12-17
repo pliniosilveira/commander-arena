@@ -48,6 +48,7 @@ export function runNextSpellModifier(
       ...(effect.affinity === undefined ? {} : { affinity: effect.affinity }),
       ...(effect.flash === true ? { flash: true as const } : {}),
       ...(effect.uncounterable === true ? { uncounterable: true as const } : {}),
+      ...(effect.free === true ? { free: true as const } : {}),
       ...(chosen === undefined ? {} : { sourceChosen: chosen }),
     },
   };
@@ -75,6 +76,11 @@ function appliesTo(state: GameState, seat: SeatId, spell: GameObject): NextSpell
 /** CR 601.3b: whether `seat` may cast the spell `spell` at the timing of an instant because of a "next spell ... can be cast as though it had flash" effect of this turn. */
 export function nextSpellFlash(state: GameState, seat: SeatId, spell: GameObject): boolean {
   return appliesTo(state, seat, spell).some((e) => e.change.flash === true);
+}
+
+/** CR 118.9 (World War Hulk): whether `seat` may cast the spell `spell` without paying its mana cost because of a "next ... spell ... can be cast without paying its mana cost" effect. */
+export function nextSpellFree(state: GameState, seat: SeatId, spell: GameObject): boolean {
+  return appliesTo(state, seat, spell).some((e) => e.change.free === true);
 }
 
 /** CR 601.2f, 118.7a: how much generic mana the spell's cost goes down by, from the effects of `seat` that name it. */

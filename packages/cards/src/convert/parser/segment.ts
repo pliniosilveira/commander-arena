@@ -700,6 +700,9 @@ const EXILE_COUNTERED_INSTEAD =
 const MAY_CAST_FREE_WHILE_EXILED =
   /^you may cast that card without paying its mana cost for as long as it remains exiled\.$/i;
 const CAST_FROM_AMONG_FREE = /^you may cast [^.]* from among them without paying its mana cost\.$/i;
+/** "You may cast a spell from among them with mana value less than or equal to the greatest power among attacking creatures you control without paying its mana cost." (Cosmic Cube, CR 608.2g): the middle sentence of `effect.look-top-cast-free-mana-value-amount`. */
+const CAST_FROM_AMONG_WITH_LIMIT_FREE =
+  /^you may cast a spell from among them with mana value less than or equal to [^.]* without paying its mana cost\.$/i;
 /** "Reveal the top X cards of your library, where X is that spell's mana value. You may cast a spell with mana value X or less from among cards revealed this way without paying its mana cost. Put the rest ..." (Sunbird's Invocation): the first two sentences of `effect.reveal-x-cast-free`. */
 const REVEAL_TOP_X_WHERE = /^reveal the top X cards of your library, where X is [^.]*\.$/i;
 const CAST_FROM_AMONG_REVEALED =
@@ -3208,7 +3211,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           said(b, PUT_ANY_TOTAL) ||
           said(b, PUT_UP_TO_FROM_AMONG) ||
           said(b, PUT_FROM_AMONG_ONTO) ||
-          said(b, CAST_FROM_AMONG_FREE))) ||
+          said(b, CAST_FROM_AMONG_FREE) ||
+          said(b, CAST_FROM_AMONG_WITH_LIMIT_FREE))) ||
         (said(a, REVEAL_THE_TOP) && said(b, PUT_FROM_AMONG_REVEALED)) ||
         (said(a, REVEAL_TOP_X_WHERE) && said(b, CAST_FROM_AMONG_REVEALED))) &&
       (said(c, PUT_THE_REST) ||

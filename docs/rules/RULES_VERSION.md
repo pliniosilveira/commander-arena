@@ -38,9 +38,10 @@ Checked on 2026-10-20 by web search from the session (the Wizards site itself is
 | Title | Date | Link | Rules it changes | Applied? | Notes |
 | --- | --- | --- | --- | --- | --- |
 | Mystery Booster Commander Edition Update Bulletin | October 19, 2026 | https://magic.wizards.com/en/news/announcements/mystery-booster-commander-edition-update-bulletin | New 903.5e (rulebreaker). Updated 122.1g, 201.4f, 205.3j, 207.2c, 608.2g, 614.13a (absorbs 614.13b). Double-faced card reorganization across 701.27, 701.28, 712 and the new 713 "Meld Cards"; meld cards are no longer double-faced cards. Oracle update to Tolabow, Loch Rascal. | Yes, see below | Full text: `bulletins/2026-10-19-mystery-booster-commander-edition.md`. The changes take effect with the product release; the CR file that contains them was not published when this was written. |
+| Magic: The Gathering - Star Trek Update Bulletin | November 6, 2026 | https://magic.wizards.com/en/news/announcements/star-trek-update-bulletin | New keyword actions and terms (700.17, 701.72, 702.196), new 508.4e, updated 208.3, four ability words, one artifact type, 43 creature types (205.3m). Oracle update to Werewolf Pack Leader. | Creature types only | Read on 2026-12-17 in the desktop app's browser on a project member's computer; full text: `bulletins/2026-11-06-star-trek.md`. `pnpm creature-types:generate` adds its creature types to the table. The other changes are not applied yet. |
 | Secrets of Strixhaven changes (unofficial write-up, judge community) | August 2026 | https://blogs.magicjudges.org/nametherule/?p=2481 | Predates the September 25 file | Not needed | Already contained in the file. Listed so nobody re-checks it. |
 
-No other bulletin dated after September 25, 2026 was found.
+No other bulletin dated after September 25, 2026 was found on 2026-10-20; the Star Trek one was added on 2026-12-17.
 
 ### What "applied" means for this project
 

@@ -69,8 +69,15 @@ export const STATIC_CANT_ATTACK_BLOCK_UNLESS = defineRule<IrStatic>({
     "~ can't attack or block unless you have the city's blessing.",
     // The Ancient One (Descend 8): a count of the cards of a zone.
     "~ can't attack or block unless there are eight or more permanent cards in your graveyard.",
+    // Relic Golem, Hazoret the Fervent, Technodrome, Patchwork Beastie, Slumbering Dragon.
+    "~ can't attack or block unless an opponent has eight or more cards in their graveyard.",
+    "~ can't attack or block unless you have one or fewer cards in hand.",
+    "~ can't attack or block unless its power is 6 or greater.",
+    "~ can't attack or block unless there are four or more card types among cards in your graveyard.",
+    "~ can't attack or block unless it has five or more +1/+1 counters on it.",
   ],
   rejects: [
+    "~ can't attack or block unless a player has no cards in hand.",
     "~ can't attack or block unless there are eight permanent cards in your graveyard.",
     "~ can't attack or block unless you control another creature with power 4 or greater",
     "~ can't attack or block unless",

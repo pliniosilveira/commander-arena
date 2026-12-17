@@ -100,6 +100,7 @@ import { PERMANENT_SPELLS_NOUN_RULES } from './permanent-spells';
 import {
   BOUNDARY,
   graveyardPhrase,
+  PLURAL_SUBTYPES_AND_OR,
   PLURAL_TYPE_UNION,
   permanentPhrase,
   spellPhrase,
@@ -204,7 +205,14 @@ function targetOf(
   );
   // "one or two target creatures" (D-295, CR 115.1, 601.2c): at least one target and at most two. No other pair of numbers is a phrase of the text.
   const oneOrTwo: Parser<Bare> = map(
-    sequence(spanned(literal('one or two')), literal(' target '), targetPhrase(true)),
+    sequence(
+      spanned(literal('one or two')),
+      literal(' target '),
+      // Issue 77 (K't'inga-Class Battle Cruiser): "one or two target Klingons and/or Warriors you control".
+      id === ID.targetGraveyard
+        ? targetPhrase(true)
+        : choice(PLURAL_SUBTYPES_AND_OR, targetPhrase(true)),
+    ),
     ([count, , filter]) =>
       bare('target', filter, {
         count: { kind: 'number', value: 2, span: count.span },
@@ -1244,6 +1252,9 @@ export const NOUN_ALL_GRAVEYARD_CARDS = defineRule<IrNoun>({
     // Revivify (CR 404.1, 700.4): "in your graveyard", and the cards that went there from the battlefield this turn.
     'all creature cards in your graveyard',
     'all creature cards in your graveyard that were put there from the battlefield this turn',
+    // Issue 77 (The Promise of Kahless): two creature types, and "other" after a sacrifice.
+    'all Klingon and Warrior creature cards from your graveyard',
+    'all other Klingon and Warrior creature cards from your graveyard',
   ],
   rejects: [
     'all lands',
@@ -1268,6 +1279,20 @@ export const NOUN_ALL_GRAVEYARD_CARDS = defineRule<IrNoun>({
       (filter) => bare('each', filter, { plural: true }),
     )(ctx, pos);
     if (own.ok) return own;
+    // Issue 77 (The Promise of Kahless, CR 701.21a): "all other Klingon and Warrior creature cards from your graveyard" after a sacrifice: the lowering reads "other" as the card
+    // the sacrificed permanent became, and refuses it anywhere else.
+    const others = node<IrFilter, IrNoun>(
+      ID.allGraveyard,
+      map(
+        sequence(
+          literal('all other '),
+          graveyardPhrase(true, 'from', undefined, false, false, true),
+        ),
+        ([, filter]) => filter,
+      ),
+      (filter) => bare('each', filter, { plural: true, other: true }),
+    )(ctx, pos);
+    if (others.ok) return others;
     // Revivify (CR 404.1): "all creature cards in your graveyard that were put there from the battlefield this turn": the same cards, said with "in".
     const inOwn = node<IrFilter, IrNoun>(
       ID.allGraveyard,

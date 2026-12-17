@@ -170,7 +170,7 @@ import {
   printedOrder,
   specModes,
 } from './modes';
-import { applyNextSpellEffects } from './next-spell';
+import { applyNextSpellEffects, nextSpellFree } from './next-spell';
 import { useUpNextSpellLife } from './next-spell-life';
 import { offeringCandidates, offeringOf, offeringRequired } from './offering';
 import { payByTapping } from './pay-manual';
@@ -445,7 +445,12 @@ export function beginCast(
         // CR 702.170d: a plotted card is cast from exile without paying its mana cost, by the plotted status rather than by an alternative cost of the face.
         (mayPlayFromExile(state, seat, obj, false, true) || mayCastPlotted(state, seat, obj))) ||
       // CR 118.9, 611.2a (`mayCastHandFree`, Yusri): "You may cast spells from your hand this turn without paying their mana costs".
-      (!resolving && alternative === 'free' && zone === 'hand' && mayCastHandFree(state, seat))
+      (!resolving && alternative === 'free' && zone === 'hand' && mayCastHandFree(state, seat)) ||
+      // CR 118.9 (World War Hulk): "the next red or green creature spell you cast this turn can be cast without paying its mana cost".
+      (!resolving &&
+        alternative === 'free' &&
+        (zone === 'hand' || zone === 'command') &&
+        nextSpellFree(state, seat, castAs(obj, seat, face, 'free')))
         ? { byEffect: true as const }
         : {}),
       ...(suspended ? { suspended: true as const } : {}),

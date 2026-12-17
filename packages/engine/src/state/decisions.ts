@@ -262,6 +262,8 @@ export interface TargetChoiceSpec {
   readonly totalManaValueAtMost?: number;
   /** "Any number of target creatures with equal toughness" (`TargetSpec.equalToughness`, V.A.T.S.): the targets of this slot all have the same toughness; each `legal` target says its `toughness`. */
   readonly equalToughness?: true;
+  /** "Two target creatures ... that share a creature type" (`TargetSpec.shareCreatureType`, Secret Tunnel): the targets of this slot have a creature type in common; each `legal` target says its `creatureTypes`. */
+  readonly shareCreatureType?: true;
   /** "Up to three target cards from their graveyard" (`TargetSpec.ownedByTarget`): every target of this slot is a card of the graveyard of the player chosen for the slot with this id (its `group`). */
   readonly ownedBy?: string;
   /** "Each of up to two other targets" (`TargetSpec.differentFrom`, D-151): no target of this slot is a target chosen for the slot with this id. */
