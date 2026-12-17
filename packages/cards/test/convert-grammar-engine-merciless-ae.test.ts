@@ -27,6 +27,8 @@ const BEARS = 'Grizzly Bears';
 const TIDY = 'SYNTHETIC Tidy Discard'; // {B} sorcery: discard a card
 
 const boneMiser = real('Bone Miser');
+const netherworld = real('Call to the Netherworld');
+const RATS = 'Typhoid Rats'; // a black creature card
 
 describe('Bone Miser: "Whenever you discard a noncreature, nonland card, draw a card." (CR 701.9a, 205.2)', () => {
   test('the real card is valid', () => {
@@ -67,5 +69,53 @@ describe('Bone Miser: "Whenever you discard a noncreature, nonland card, draw a 
     creature.expect.handSize(0, 0);
     const land = discarding('Plains');
     land.expect.handSize(0, 0);
+  });
+});
+
+describe('Call to the Netherworld: "Return target black creature card from your graveyard to your hand." (CR 105.1, 404.1)', () => {
+  const start = () =>
+    scenario()
+      .define(netherworld)
+      .seat(0)
+      .hand(netherworld.name)
+      .graveyard(RATS, BEARS)
+      .battlefield('Swamp')
+      .library(...FILLER)
+      .seat(1)
+      .graveyard('Typhoid Rats')
+      .library(...FILLER)
+      .at('precombatMain')
+      .build();
+
+  test('the real card is valid', () => {
+    expect(validateCard(netherworld)).toEqual([]);
+  });
+
+  test('a black creature card of my graveyard returns to my hand', () => {
+    const g = start();
+    g.act(0).cast(netherworld.name, {
+      targets: [{ name: RATS, zone: 'graveyard', seat: 0 }],
+      pay: true,
+    });
+    g.passAll();
+    g.expect.zone(RATS, 'hand', { seat: 0 });
+    g.expect.zone(BEARS, 'graveyard', { seat: 0 });
+    g.expect.zone(RATS, 'graveyard', { seat: 1 });
+  });
+
+  test("a creature card that is not black, and a black card of the opponent's graveyard, are no targets: with no black creature card of mine there is no cast", () => {
+    const g = scenario()
+      .define(netherworld)
+      .seat(0)
+      .hand(netherworld.name)
+      .graveyard(BEARS)
+      .battlefield('Swamp')
+      .library(...FILLER)
+      .seat(1)
+      .graveyard(RATS)
+      .library(...FILLER)
+      .at('precombatMain')
+      .build();
+    g.expect.illegal(0, { cast: netherworld.name });
   });
 });
