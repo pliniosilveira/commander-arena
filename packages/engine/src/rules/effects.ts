@@ -4490,7 +4490,10 @@ function runEffect(
       // CR 614.1a, 614.6 (Chandra, Awakened Inferno): each permanent named is marked for the rest of this turn; `moveObject` exiles it when it would die.
       let next = state;
       if (effect.ifDamageDealt === true && (ctx.thisWay?.damageDealt ?? 0) < 1) return done(state);
+      // "If a creature dealt damage this way would die": only the objects this resolution really dealt damage to (CR 120.3, 615.6), not each one the selector names.
+      const damaged = effect.ifDamageDealt === true ? ctx.thisWay?.damagedObjectIds : undefined;
       for (const id of resolveObjects(state, effect.objects, ctx, targets)) {
+        if (damaged !== undefined && !damaged.includes(id)) continue;
         if (next.objects[id]?.zone === 'battlefield') {
           next = patchObject(next, id, { exileIfDiesTurn: state.turn.number });
         }

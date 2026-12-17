@@ -7823,7 +7823,8 @@ export type Effect =
       readonly objects: ObjectSelector;
       /**
        * "dealt damage this way": only when the `dealDamage` effects of this resolution before it dealt some damage (`thisWay` `damageDealt`, at least 1: damage that was prevented is not
-       * dealt, CR 615.6); with none, nothing is marked. Needs a `dealDamage` before it in the same resolution.
+       * dealt, CR 615.6); with none, nothing is marked. With a group (`objects` names several: "If a creature dealt damage this way would die this turn", Anger of the Gods), only the
+       * objects those effects really dealt damage to are marked. Needs a `dealDamage` before it in the same resolution.
        */
       readonly ifDamageDealt?: true;
     }
