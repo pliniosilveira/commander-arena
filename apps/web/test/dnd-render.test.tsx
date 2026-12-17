@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
 import { GameHost } from '../src/game/host';
 import { createAppStore } from '../src/store';
-import { Board } from '../src/ui/board/Board';
+import { TableBoard } from '../src/ui/board/TableBoard';
 import { DecisionLayer } from '../src/ui/decisions/DecisionLayer';
 import { DragProvider } from '../src/ui/dnd/DragProvider';
 import { type Interaction, InteractionProvider, NO_INTERACTION } from '../src/ui/interaction';
@@ -40,7 +40,7 @@ const draggableIds = (html: string): string[] =>
 describe('draggable markup', () => {
   test('without a decision nothing is draggable, and every card says so explicitly', async () => {
     const store = await mainPhaseGame();
-    const html = render(store, <Board />);
+    const html = render(store, <TableBoard />);
     expect(html).not.toContain('draggable="true"');
     expect(html).toContain('draggable="false"');
   });
@@ -60,7 +60,7 @@ describe('draggable markup', () => {
     const html = render(
       store,
       <DecisionLayer>
-        <Board />
+        <TableBoard />
       </DecisionLayer>,
     );
     const ids = draggableIds(html);
@@ -72,7 +72,7 @@ describe('draggable markup', () => {
 
   test('the zones exist: your battlefield and both strips carry data-drop', async () => {
     const store = await mainPhaseGame();
-    const html = render(store, <Board />);
+    const html = render(store, <TableBoard />);
     expect(html.match(/data-drop="battlefield"/g)).toHaveLength(1);
     expect(html.match(/data-drop="seat"/g)).toHaveLength(2);
   });
@@ -91,7 +91,7 @@ describe('draggable markup', () => {
       store,
       <InteractionProvider value={ix}>
         <DragProvider plan={plan}>
-          <Board />
+          <TableBoard />
         </DragProvider>
       </InteractionProvider>,
     );

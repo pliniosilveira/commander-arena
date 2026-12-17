@@ -1380,6 +1380,10 @@ function prepare(
     ...(costs.value.some((c) => c.kind === 'sacrifice' && c.alongside !== undefined)
       ? (['ability:sacrificeEach'] as const)
       : []),
+    // CR 201.2, 701.21a (Transmutation Font): "Sacrifice three artifact tokens with different names".
+    ...(costs.value.some((c) => c.kind === 'sacrifice' && c.differentNames === true)
+      ? (['ability:sacrificeDifferentNames'] as const)
+      : []),
   ]);
   if (blocked !== null) return blocked;
   // D-625: a cost that taps permanents may come with a mana cost and {T} (the permanents are chosen before the mana is paid); the engine still
@@ -1479,6 +1483,27 @@ function withoutChosenColorOnly(ability: Activated): [Activated, boolean] {
 }
 
 /**
+ * The ability without its last sentence when that sentence is "X is the mana value of that card." (Prototype Portal, CR 107.3a, 202.3, 607.2a), and whether it had it. The sentence says what
+ * the {X} of the cost is, which the engine's `xFromLinkedExile` carries; it is read nowhere else (the clause is refused by the sentence lowering anywhere else).
+ */
+function withoutXDefinition(ability: Activated): [Activated, boolean] {
+  const sentences = ability.body.sentences;
+  const last = sentences[sentences.length - 1];
+  const only = last?.clauses[0];
+  if (
+    sentences.length < 2 ||
+    last === undefined ||
+    last.clauses.length !== 1 ||
+    only?.verb !== 'xIsLinkedExileManaValue' ||
+    !plainClause(only) ||
+    last.condition !== undefined
+  ) {
+    return [ability, false];
+  }
+  return [{ ...ability, body: { ...ability.body, sentences: sentences.slice(0, -1) } }, true];
+}
+
+/**
  * Whether lowered effects name the source itself (`{ kind: 'this' }`). An ability that works from the graveyard may have several sentences ("Choose target creature. Put ... counters on
  * that creature.") as long as no later sentence reads the card the cost exiled (CR 113.7a, 400.7): one that does is refused, not guessed.
  */
@@ -1489,10 +1514,23 @@ function refersToThis(effects: readonly Effect[]): boolean {
 /** An ordinary activated ability: costs, then an effect on the stack (CR 602.2). */
 function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<readonly Ability[]> {
   // Issue 144 (Throne of Eldraine, CR 602.2b): the last sentence "Spend only mana of the chosen color to activate this ability." restricts the mana cost, not the effect.
-  const [ability, onlyChosenColor] = withoutChosenColorOnly(written);
-  const prepared = prepare(ability, ctx, onlyChosenColor ? ['ability:spendOnlyChosenColor'] : []);
+  const [chosenColored, onlyChosenColor] = withoutChosenColorOnly(written);
+  // Prototype Portal (CR 107.3a, 202.3, 607.2a): "X is the mana value of that card." defines the {X} of the cost as the mana value of the card the permanent exiled.
+  const [ability, xFromLinkedExile] = withoutXDefinition(chosenColored);
+  const prepared = prepare(ability, ctx, [
+    ...(onlyChosenColor ? (['ability:spendOnlyChosenColor'] as const) : []),
+    ...(xFromLinkedExile ? (['ability:activatedXFromLinkedExile'] as const) : []),
+  ]);
   if (!prepared.ok) return prepared;
   const { hasX, restrictions } = prepared.value;
+  // The {X} the sentence defines is the one of the mana cost, and it is not also "X can't be 0" or defined by the text of the effect.
+  if (
+    xFromLinkedExile &&
+    (restrictions.xNotZero === true ||
+      !prepared.value.costs.some((c) => c.kind === 'mana' && c.symbols.includes('X')))
+  ) {
+    return failure(written);
+  }
   if (onlyChosenColor && !prepared.value.costs.some((c) => c.kind === 'mana')) {
     return failure(written);
   }
@@ -1513,12 +1551,14 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
   // The sentences are lowered as the body of any other ability is, so an X that a sentence defines ("..., where X is
   // the number of creatures you control", stage P28) and what "this way" counts are read as they are everywhere.
   ctx.activatedBody = true;
+  ctx.costExiles = costs.some((c) => c.kind.startsWith('exile'));
   // Primordial Mist (CR 400.7): the cost exiled a permanent, so "that card" of the effect is the card it became in exile.
   const previousExiled = ctx.exiled;
   if (costs.some((c) => c.kind === 'exilePermanent')) ctx.exiled = 'cards';
   const sentenced = lowerSentencesWithSpendOnly(ability.body.sentences, ctx);
   ctx.exiled = previousExiled;
   ctx.activatedBody = false;
+  ctx.costExiles = false;
   ctx.graveyardSource = false;
   const functionsInGraveyard = ctx.usedGraveyardSource;
   const functionsInHand = ctx.usedHandSource;
@@ -1590,6 +1630,7 @@ function lowerOrdinary(written: Activated, ctx: LowerContext): LowerResult<reado
           ? { functionsIn: 'hand' as const }
           : {}),
     ...restrictionFields(restrictions),
+    ...(xFromLinkedExile ? { xFromLinkedExile: true as const } : {}),
   };
   return { ok: true, value: [value], rule: ability.rule };
 }
@@ -1832,6 +1873,7 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'ability:costReducedByTargetPower',
   'ability:oncePerTurn',
   'ability:activatedXNotZero',
+  'ability:activatedXFromLinkedExile',
   'ability:activatorOpponents',
   'ability:activatorAttackedPlayer',
   'ability:manaInstead',
@@ -1851,4 +1893,5 @@ export const ACTIVATED_NEEDS: readonly FeatureRef[] = [
   'ability:energyCostX',
   'ability:sacrificeOneOrMore',
   'ability:sacrificeEach',
+  'ability:sacrificeDifferentNames',
 ];

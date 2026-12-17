@@ -42,15 +42,24 @@ function layerTwo(state: GameState, obj: GameObject, statics: boolean): SeatId {
   if (state.continuousEffects.length === 0 && fixed.length === 0) return obj.controller;
   let seat = obj.controller;
   let next = 0;
-  // CR 725.1: with no monarch the static effect does nothing; with one, that player controls the permanent.
-  const monarch = (): void => {
-    if (state.monarch !== null) seat = state.monarch;
+  // CR 725.1: with no monarch the static effect does nothing; with one, that player controls the permanent. CR 613.1b, 303.4e (Control Magic): "You control enchanted creature."
+  // is the controller of the permanent with the ability, read without the static control effects (an ability of that kind on the permanent that has this one is not read for it).
+  const apply = (effect: StaticControl | undefined): void => {
+    if (effect === undefined) return;
+    if (effect.by === 'monarch') {
+      if (state.monarch !== null) seat = state.monarch;
+      return;
+    }
+    const source = state.objects[effect.source];
+    if (source !== undefined) seat = controllerWithoutStatics(state, source);
   };
   for (const e of effectsOn(state, obj.id)) {
-    for (; next < fixed.length && (fixed[next]?.timestamp ?? 0) < e.timestamp; next++) monarch();
+    for (; next < fixed.length && (fixed[next]?.timestamp ?? 0) < e.timestamp; next++) {
+      apply(fixed[next]);
+    }
     if (e.change.kind === 'control') seat = e.change.seat;
   }
-  for (; next < fixed.length; next++) monarch();
+  for (; next < fixed.length; next++) apply(fixed[next]);
   return seat;
 }
 

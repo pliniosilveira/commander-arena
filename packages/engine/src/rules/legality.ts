@@ -283,7 +283,7 @@ export function mayPlayFromExile(
     // CR 601.2a, 305.1, 604.1 (Haldan, Avid Arcanist): "you may play lands and cast noncreature spells from among cards you exiled that have fetch counters on them": a permission of a permanent that pays the ordinary cost.
     ((!free && !life && exiledByYouPermitted(state, seat, obj, asLand, face)) ||
       // CR 607.2a, 601.2a (Evendo Brushrazer): "you may play cards exiled with this creature", a permission of a static ability that pays the ordinary cost: no free or life alternative.
-      (!free && !life && linkedExilePlayPermitted(state, seat, obj)) ||
+      (!free && !life && linkedExilePlayPermitted(state, seat, obj, asLand)) ||
       state.continuousEffects.some(
         (e) =>
           e.change.kind === 'playPermission' &&

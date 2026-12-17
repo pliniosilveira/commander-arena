@@ -10,8 +10,28 @@ import type { CardId, ObjectId, SeatId } from '../ids';
 import type { ManaColor } from '../mana/types';
 import type { ChosenTarget } from './chosen';
 import type { AttackTarget } from './combat-types';
-import type { VoteCast } from './decisions';
-import type { StepId } from './types';
+
+/** One vote (CR 701.38a, D-194): the player who voted and the option they chose. */
+export interface VoteCast {
+  readonly seat: SeatId;
+  readonly option: string;
+}
+
+/** The steps of a turn (CR 500.1). Defined here, with the events that name them, and re-exported by `./types`. */
+export type StepId =
+  | 'untap'
+  | 'upkeep'
+  | 'draw'
+  | 'precombatMain'
+  | 'beginningOfCombat'
+  | 'declareAttackers'
+  | 'declareBlockers'
+  | 'firstStrikeDamage'
+  | 'combatDamage'
+  | 'endOfCombat'
+  | 'postcombatMain'
+  | 'end'
+  | 'cleanup';
 
 export type GameEvent =
   | { readonly kind: 'gameStarted'; readonly startingSeat: SeatId; readonly seed: number }
@@ -26,6 +46,8 @@ export type GameEvent =
     }
   /** An effect gave `seat` an extra turn after the current one (CR 500.7). */
   | { readonly kind: 'extraTurnAdded'; readonly seat: SeatId }
+  /** An effect reversed the game's turn order (Aeon Engine); `reversed` is whether it is the reverse of the default order afterwards (a second reversal gives the default back). */
+  | { readonly kind: 'turnOrderReversed'; readonly reversed: boolean }
   /** An extra turn of `seat` that would have begun was skipped instead (CR 614.10, 500.7). */
   | { readonly kind: 'turnSkipped'; readonly seat: SeatId }
   | { readonly kind: 'stepBegan'; readonly step: StepId; readonly seat: SeatId }
@@ -817,6 +839,8 @@ export type GameEvent =
       readonly seat: SeatId;
       /** Make an Example (CR 700.3): the piles are of the creatures `seat` controls, on the battlefield, not revealed cards of a library. */
       readonly creatures?: true;
+      /** Boneyard Parley (CR 700.3c): the piles are of cards exiled by the effect, still in exile, not revealed cards of a library. */
+      readonly exiled?: true;
       readonly first: readonly string[];
       readonly second: readonly string[];
     }

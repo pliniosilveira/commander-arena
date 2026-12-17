@@ -42,6 +42,8 @@ const STATIC_CONDITIONS = [
   // Soaring Thought-Thief (CR 404.1, 102.2, 611.3a): "an opponent has eight or more cards in their graveyard", some opponent's graveyard, counted on its own.
   'condition.opponent-cards-in-graveyard',
   'condition.this-tapped',
+  // Tromokratis (CR 506.4): "it's attacking or blocking".
+  'condition.this-attacking-or-blocking',
   // Sanwell, Avenger Ace (CR 506.4, 615.1): "an artifact creature you control is attacking", read where the damage would be dealt.
   'condition.your-permanent-is-attacking',
   'condition.designation',
@@ -84,6 +86,9 @@ const STATIC_CONDITIONS = [
   'condition.cast-a-spell-this-turn',
   // Arixmethes, Slumbering Isle: "~ has a slumber counter on it", a plain test of the layer 4 effect that makes it a land.
   'condition.this-has-counter',
+  // Orochi Merge-Keeper (CR 700.9): "~ is modified"; Kosei, Penitent Warlord: "~ is enchanted, equipped, and has a counter on it".
+  'condition.its-modified',
+  'condition.this-enchanted-equipped-counter',
   // Primordial Hydra: "~ has ten or more +1/+1 counters on it".
   'condition.this-has-counter-count',
   // Quest for the Goblin Lord (CR 122.1, 611.3a): "~ has five or more quest counters on it".
@@ -642,6 +647,8 @@ export const STATIC_CONDITIONAL_PREFIX = defineRule<IrStatic>({
       // Fleecemane Lion: after "As long as ~ is monstrous", "it" is ~.
       condition?.rule === 'condition.this-monstrous' ||
       condition?.rule === 'condition.this-renowned' ||
+      condition?.rule === 'condition.its-modified' ||
+      condition?.rule === 'condition.this-enchanted-equipped-counter' ||
       // Beast, Erudite Aerialist: after "As long as you've put one or more +1/+1 counters on ~ this turn", "he" (or "it") is ~.
       condition?.rule === 'condition.you-put-counters-on-self-this-turn' ||
       (condition?.rule === 'condition.this-has-counter' &&
@@ -699,6 +706,8 @@ export const STATIC_CONDITIONAL_SUFFIX = defineRule<IrStatic>({
     // Federation Fleet deck, group E: "if" in place of "as long as".
     "~ can't be blocked if you control a Spacecraft.",
     '~ has flying if you control an artifact.',
+    // Tromokratis (CR 506.4, 611.3a): "unless" is "as long as" negated.
+    "~ has hexproof unless it's attacking or blocking.",
   ],
   rejects: [
     '~ gets +3/+3 if you control a banana.',
@@ -714,18 +723,41 @@ export const STATIC_CONDITIONAL_SUFFIX = defineRule<IrStatic>({
     'You may cast this card as long as you control a Zombie.',
     'Draw a card as long as you control a Zombie.',
     '~ gets +3/+3 until end of turn as long as you have 30 or more life.',
+    "~ has hexproof unless it's attacking or blocking",
+    '~ has hexproof unless.',
   ],
   parse: (ctx, pos) => {
-    const read = sequence(
-      choice(ANY_UNIT, CAST_FROM_GRAVEYARD_UNIT),
-      // Federation Fleet deck, group E (Geordi La Forge): "~ can't be blocked if you control a Spacecraft." says the same as "as long as" (CR 611.3a).
-      choice(literal(' as long as '), literal(' if ')),
-      STATIC_CONDITION,
-    )(ctx, pos);
+    const unit = choice(ANY_UNIT, CAST_FROM_GRAVEYARD_UNIT)(ctx, pos);
+    if (!unit.ok) return unit;
+    const part = unit.value;
+    // Federation Fleet deck, group E (Geordi La Forge): "~ can't be blocked if you control a Spacecraft." says the same as "as long as" (CR 611.3a).
+    // Tromokratis (CR 611.3a): "unless X" is "as long as X is not so".
+    const joined = choice(
+      literal(' as long as '),
+      literal(' if '),
+      literal(' unless '),
+    )(ctx, unit.pos);
+    if (!joined.ok) return joined;
+    const joiner = joined.value;
+    // "unless" is read only for a keyword a permanent has (Tromokratis): the other statements it could follow ("can't block unless", "isn't a creature unless") are rules of their own.
+    // Checked before the condition so a rejected line stops at the "unless", where it stopped before.
+    if (joiner === ' unless ' && !part.effects.every((e) => e.kind === 'grantKeyword')) {
+      return fail(ctx, unit.pos);
+    }
+    const read = STATIC_CONDITION(ctx, joined.pos);
     if (!read.ok) return read;
-    const [part, , condition] = read.value;
+    const read_condition = read.value;
     const end = PERIOD(ctx, read.pos);
     if (!end.ok) return end;
+    const condition: IrCondition =
+      joiner === ' unless '
+        ? {
+            kind: 'condition',
+            test: { kind: 'not', term: read_condition },
+            span: read_condition.span,
+            rule: 'static.conditional-suffix',
+          }
+        : read_condition;
     const value = build('static.conditional-suffix', pos, end.pos, condition, [part]);
     return value === null ? fail(ctx, pos) : { ok: true, value, pos: end.pos };
   },

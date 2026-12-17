@@ -307,6 +307,10 @@ export interface LinkedExilePlaySource {
   readonly turnPlayer?: { readonly anyManaColor?: true };
   /** `anyManaColor` of the ability (the emblem of Tibalt, Cosmic Impostor): the mana to cast a spell with this permission may be spent as though it were mana of any color. */
   readonly anyManaColor?: true;
+  /** `what` of the ability (Hedonist's Trove): only the lands, or only the spells, among the cards. */
+  readonly what?: 'lands' | 'spells';
+  /** `onceEachTurn` of the ability (Hedonist's Trove): one spell a turn with this permission, marked in `TurnLog.linkedExileTurnPlays`. */
+  readonly onceEachTurn?: true;
 }
 
 /**
@@ -1047,6 +1051,8 @@ function buildIndex(state: GameState): BoardIndex {
           ...(a.condition === undefined ? {} : { condition: a.condition }),
           ...(a.static.turnPlayer === undefined ? {} : { turnPlayer: a.static.turnPlayer }),
           ...(a.static.anyManaColor === true ? { anyManaColor: true as const } : {}),
+          ...(a.static.what === undefined ? {} : { what: a.static.what }),
+          ...(a.static.onceEachTurn === true ? { onceEachTurn: true as const } : {}),
         });
       }
     }
@@ -1405,6 +1411,8 @@ export interface StaticBase extends FilterSubject {
    * a static ability reads that grants a keyword to "creatures you control with flying" (CR 613.8a, 613.8b).
    */
   readonly keywordsWith: (grants: readonly StaticGrant[]) => readonly Keyword['kind'][];
+  /** The land types of the landwalk abilities the target has after layer 6 with the given grants applied: what a subject that says "without islandwalk" reads. */
+  readonly landwalksWith: (grants: readonly StaticGrant[]) => readonly string[];
   /** Whether the target has no abilities at all after layer 6 with the given grants of static abilities applied (CR 113.12): what a static ability for "creatures you control with no abilities" reads. */
   readonly noAbilitiesWith: (grants: readonly StaticGrant[]) => boolean;
   /**
@@ -1478,7 +1486,11 @@ function dependsOnKeywords(mod: Modifier): boolean {
     mod.subject.kind === 'filter' &&
     filterReads(
       mod.subject.filter,
-      (f) => f.keywords !== undefined || f.notKeywords !== undefined || f.noAbilities !== undefined,
+      (f) =>
+        f.keywords !== undefined ||
+        f.notKeywords !== undefined ||
+        f.notLandwalks !== undefined ||
+        f.noAbilities !== undefined,
     )
   );
 }
@@ -1853,10 +1865,13 @@ export function staticEffectsOn(
       // timestamp; the cards are those of every graveyard, or those exiled with the permanent's Delve. Only the keyword abilities the card prints count (a creature card whose own static
       // ability gives it the keyword has none, ruling 2014-11-24), and the abilities other effects gave the cards are not read (no loop). A landwalk or protection is taken as it is
       // (swampwalk, protection from red): CR 702.14e, 702.16 say different variants are different abilities, and one variant found on several cards is one instance.
+      // CR 122.1 (Rayami, First of the Fallen): or every card in exile, whoever owns it, with a counter of that kind on it.
       const cards =
         mod.cards === 'delved'
           ? delvedCardsOf(state, source.object, mod.from)
-          : graveyardCardsOf(state, source.object, mod.from, true);
+          : mod.cards === 'exiledWithCounter'
+            ? exiledWithCounterCardsOf(state, source.object, mod.counter ?? '', mod.from)
+            : graveyardCardsOf(state, source.object, mod.from, true);
       const given = new Set<string>();
       for (const card of cards) {
         for (const ability of printedAbilities(state, card)) {
@@ -1915,7 +1930,9 @@ export function staticEffectsOn(
       const applied = apply(source, mod, {
         ...base,
         ...(pt ? base.ptWith(power, toughness, sets, grants) : {}),
-        ...(keywords ? { keywords: base.keywordsWith(grants) } : {}),
+        ...(keywords
+          ? { keywords: base.keywordsWith(grants), landwalks: base.landwalksWith(grants) }
+          : {}),
         ...(noAbilities ? { noAbilities: base.noAbilitiesWith(grants) } : {}),
       });
       if (!applied) unapplied.push(entry);
@@ -1927,11 +1944,13 @@ export function staticEffectsOn(
   // has then, whatever the order on the battlefield. Layer 7c effects commute (CR 613.4c), so the order among them does not matter.
   if (base.layer6Only !== true) {
     const keywordsNow = base.keywordsWith(grants);
+    const landwalksNow = base.landwalksWith(grants);
     for (const { source, mod, pt, noAbilities } of entriesFor(index.late, target.id)) {
       apply(source, mod, {
         ...base,
         ...(pt ? base.ptWith(power, toughness, sets, grants) : {}),
         keywords: keywordsNow,
+        landwalks: landwalksNow,
         ...(noAbilities ? { noAbilities: base.noAbilitiesWith(grants) } : {}),
       });
     }

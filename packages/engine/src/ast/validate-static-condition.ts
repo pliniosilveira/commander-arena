@@ -206,7 +206,10 @@ function walk(c: Condition, path: string, out: AstIssue[]): void {
   switch (c?.kind) {
     case 'controlsAtLeast':
     case 'thisMatches': {
-      const problem = filterProblem(c.filter);
+      // CR 700.9 (Orochi Merge-Keeper): "~ is modified" is read before the layers are settled (`rules/modified-before-layers.ts`), so a static ability's condition may name it on the permanent itself.
+      const { modified: _modified, ...withoutModified } = c.filter;
+      void _modified;
+      const problem = filterProblem(c.kind === 'thisMatches' ? withoutModified : c.filter);
       if (problem !== null) {
         issue(
           out,
@@ -351,6 +354,7 @@ function walk(c: Condition, path: string, out: AstIssue[]): void {
     case 'lifeGainedThisTurn': // D-252: the turn log, which no layer changes
     case 'spellsCastThisTurn': // CR 601.2i (Lyse Hext): the spells cast this turn, from the turn log, which no layer changes
     case 'thisAttackedThisTurn': // CR 508.1 (Agent Frank Horrigan): the turn log, which no layer changes
+    case 'thisInCombat': // CR 506.4 (Tromokratis): the combat in progress, which no layer changes
     case 'lifeGainedAndLostThisTurn': // D-593: both turn-log reads
     case 'castFromGraveyardThisTurn': // Issue 159: the turn log, which no layer changes
     case 'cardsInLibrary': // D-331: the cards in a zone, which no layer changes

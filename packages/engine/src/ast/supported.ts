@@ -787,6 +787,7 @@ function unlessSacrificeIssues(costs: readonly Cost[], path: string, out: AstIss
       ('kind' in c.what && c.what.kind !== 'target') ||
       c.countX !== undefined ||
       c.anyNumber !== undefined ||
+      c.differentNames !== undefined ||
       c.alongside !== undefined
     ) {
       out.push({
@@ -818,6 +819,7 @@ function mayPaySacrificeIssues(costs: readonly Cost[], path: string, out: AstIss
       ('kind' in c.what && c.what.kind !== 'this') ||
       c.countX !== undefined ||
       c.anyNumber !== undefined ||
+      c.differentNames !== undefined ||
       c.alongside !== undefined
     ) {
       out.push({
@@ -947,7 +949,10 @@ function walkAbility(
             message:
               'a mana ability sacrifices a permanent of the battlefield: no zone in the filter',
           });
-        } else if (c.kind === 'sacrifice' && c.alongside !== undefined) {
+        } else if (
+          c.kind === 'sacrifice' &&
+          (c.alongside !== undefined || c.differentNames !== undefined)
+        ) {
           // CR 701.21a: the payment planner of a mana ability sacrifices one permanent; a cost of several different permanents is the cost of an ordinary activated ability.
           out.push({
             path: `${path}.cost[${i}]`,

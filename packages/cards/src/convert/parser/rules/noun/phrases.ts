@@ -51,6 +51,8 @@ export interface FilterParts {
   /** "with flying" and "without flying": the keyword words, lowercase (CR 702); stage P29. */
   readonly keywords: readonly string[];
   readonly notKeywords: readonly string[];
+  /** "without flying or islandwalk": the land types of the landwalks the object lacks (CR 702.14). */
+  readonly notLandwalks: readonly string[];
   /** "with no abilities" (Ruxa, Patient Professor, CR 113.12): no rules text at all. */
   readonly noAbilities: boolean;
   /** "nonbasic": none of these supertypes (CR 205.4); stage P30. */
@@ -101,6 +103,7 @@ export const NO_PARTS: FilterParts = {
   colorless: false,
   keywords: [],
   notKeywords: [],
+  notLandwalks: [],
   noAbilities: false,
   notSupertypes: [],
   attacking: false,
@@ -188,6 +191,12 @@ export const MODIFIER: Parser<Modifier> = choice(
   word('equipped', (p) => ({ ...p, equipped: true })),
   // CR 303.4 (Syr Armont, Ellivere): "enchanted creatures you control", "an enchanted creature you control", a permanent with an Aura attached to it (the engine's `enchanted`).
   // Not before the type alone ("enchanted creature gets", "enchanted creature dies"): that is the permanent an Aura is attached to (`noun.attached-permanent`), unless a controller follows.
+  // Concord with the Kami (CR 303.4, 301.5): "if you control an enchanted creature": after "control an" the words describe a permanent, never the one an Aura is attached to (that one has
+  // no article: "enchanted creature gets +1/+1"), so no controller has to follow. Other places that say "an enchanted creature" stay with the rules that read them ("an enchanted creature dies").
+  map(pattern(/(?<=\bcontrols? an )enchanted /i), () => (p: FilterParts) => ({
+    ...p,
+    enchanted: true,
+  })),
   word(
     'enchanted',
     (p) => ({ ...p, enchanted: true }),
@@ -308,6 +317,7 @@ export function toFilter(
     ...(p.colorless ? { colorless: true as const } : {}),
     ...(p.keywords.length > 0 ? { keywords: p.keywords } : {}),
     ...(p.notKeywords.length > 0 ? { notKeywords: p.notKeywords } : {}),
+    ...(p.notLandwalks.length > 0 ? { notLandwalks: p.notLandwalks } : {}),
     ...(p.noAbilities ? { noAbilities: true as const } : {}),
     ...(p.notSupertypes.length > 0 ? { notSupertypes: p.notSupertypes } : {}),
     ...(p.attacking ? { attacking: true as const } : {}),
@@ -664,6 +674,8 @@ export interface KeywordSuffix {
   readonly has: boolean;
   /** The keyword as `SIMPLE_KEYWORDS` spells it ("first strike"). */
   readonly keyword: string;
+  /** "without flying or islandwalk" (Stormtide Leviathan, CR 702.14): the land type of a landwalk the object also lacks. Read only by `KEYWORD_OR_LANDWALK_SUFFIX`. */
+  readonly notLandwalks?: readonly string[];
 }
 
 /**
@@ -680,6 +692,34 @@ export const KEYWORD_SUFFIX: Parser<KeywordSuffix> = (ctx, pos) => {
     if (r.ok) {
       const has = (r.value[1] ?? '').toLowerCase() === 'with';
       return { ok: true, value: { has, keyword: word }, pos: r.pos };
+    }
+  }
+  return fail(ctx, pos);
+};
+
+/**
+ * " without flying or islandwalk" (Stormtide Leviathan, CR 702.14a, 702.14e): a keyword the engine can grant and the landwalk of a basic land type, both lacked. A landwalk of
+ * another land type is another ability, so each is named. Only the phrase of one noun reads it (`KEYWORD_SUFFIX` stays what it was for the other callers).
+ */
+export const KEYWORD_OR_LANDWALK_SUFFIX: Parser<KeywordSuffix> = (ctx, pos) => {
+  for (const word of GRANTABLE_KEYWORDS.map(([name]) => name)) {
+    const r = pattern(
+      new RegExp(
+        ` without ${word.replace(' ', '\\s+')} or (plains|island|swamp|mountain|forest)walk${BOUNDARY}`,
+        'iu',
+      ),
+    )(ctx, pos);
+    if (r.ok) {
+      const land = (r.value[1] ?? '').toLowerCase();
+      return {
+        ok: true,
+        value: {
+          has: false,
+          keyword: word,
+          notLandwalks: [land.charAt(0).toUpperCase() + land.slice(1)],
+        },
+        pos: r.pos,
+      };
     }
   }
   return fail(ctx, pos);
@@ -798,7 +838,10 @@ export function permanentPhrase(
         : { ok: true as const, value: false, pos: compared.pos };
     if (!manaValueX.ok) return manaValueX;
     // "creatures you control with flying", "creatures with flying you control" (stage P29).
-    const keyword = optional(quiet(KEYWORD_SUFFIX), undefined)(ctx, manaValueX.pos);
+    const keyword = optional(quiet(choice(KEYWORD_OR_LANDWALK_SUFFIX, KEYWORD_SUFFIX)), undefined)(
+      ctx,
+      manaValueX.pos,
+    );
     if (!keyword.ok) return keyword;
     // "creatures you control with no abilities" (Ruxa, Patient Professor, CR 113.12).
     const noAbilities = optional(quiet(NO_ABILITIES_SUFFIX), false)(ctx, keyword.pos);
@@ -944,7 +987,10 @@ export function permanentPhrase(
         ? {}
         : keyword.has
           ? { keywords: [keyword.keyword] }
-          : { notKeywords: [keyword.keyword] }),
+          : {
+              notKeywords: [keyword.keyword],
+              ...(keyword.notLandwalks === undefined ? {} : { notLandwalks: keyword.notLandwalks }),
+            }),
     });
     const filter = toFilter('battlefield', parts, ctx.text.slice(pos, r.pos));
     return {
@@ -1625,6 +1671,8 @@ interface CardWords {
   readonly supertypes?: readonly string[];
   /** "nonland card" (issue 102, CR 205.2a): card types the card does not have. */
   readonly notTypes?: readonly string[];
+  /** "black creature card" (Call to the Netherworld, CR 105.1, 202.2): the color the card has; one color word only. */
+  readonly colors?: readonly string[];
   /** Members of the choice that say more than a type (stage P68, D-230: "non-Aura enchantment"), after the types of `anyOf`. */
   readonly extra?: readonly IrFilter[];
   /** D-278: a choice of creature types ("Angel or Human creature card"): the card has one of them, besides the types. */
@@ -1780,6 +1828,13 @@ export function graveyardPhrase(
         [] as string[],
       ),
       nonSubtypes,
+      // Call to the Netherworld (CR 105.1, 202.2): "target black creature card from your graveyard": a card has the color its mana cost gives it; one color word.
+      optional(
+        map(pattern(new RegExp(`(${COLOR_WORDS.join('|')}) `, 'iu')), ([, color]) => [
+          (color ?? '').toLowerCase(),
+        ]),
+        [] as string[],
+      ),
       // CR 700.12: "outlaw creature card from your graveyard" (Back in Town, Charred Graverobber); outlaw is no creature type.
       optional(
         choice(
@@ -1802,13 +1857,23 @@ export function graveyardPhrase(
         [] as string[],
       ),
     ),
-    ([notSupertypes, notTypes, basic, notSubtypes, outlaw, subtypes, types]): CardWords => ({
+    ([
+      notSupertypes,
+      notTypes,
+      basic,
+      notSubtypes,
+      colors,
+      outlaw,
+      subtypes,
+      types,
+    ]): CardWords => ({
       types,
       anyOf: [],
       subtypes,
       ...(basic.length > 0 ? { supertypes: basic } : {}),
       ...(outlaw === undefined ? {} : { outlaw }),
       ...(notTypes.length > 0 ? { notTypes } : {}),
+      ...(colors.length > 0 ? { colors } : {}),
       ...(notSubtypes.length > 0 ? { notSubtypes } : {}),
       ...(notSupertypes.length > 0 ? { notSupertypes } : {}),
     }),
@@ -1993,12 +2058,14 @@ export function graveyardPhrase(
   const kindOfCard: Parser<IrFilter> = (ctx, pos) => {
     const r = sequence(typed, pattern(new RegExp(`card${BOUNDARY}`, 'iu')))(ctx, pos);
     if (!r.ok) return r;
-    const [{ types, subtypes, notSubtypes, notSupertypes, notTypes, outlaw }] = r.value;
+    const [{ types, subtypes, notSubtypes, notSupertypes, notTypes, colors, outlaw }] = r.value;
     if (types.length === 0 && subtypes.length === 0) return fail(ctx, pos);
     // An outlaw kind inside a union is another reading, not built here.
     if (outlaw !== undefined) return fail(ctx, pos);
     // A negated supertype inside a union is another reading, not built here.
     if (notSupertypes !== undefined || notTypes !== undefined) return fail(ctx, pos);
+    // A color inside a union is another reading, not built here.
+    if (colors !== undefined) return fail(ctx, pos);
     // A negated creature type inside a union is another reading, not built here.
     if (notSubtypes !== undefined) return fail(ctx, pos);
     return {
@@ -2126,6 +2193,7 @@ export function graveyardPhrase(
         notSubtypes,
         notSupertypes,
         notTypes,
+        colors,
         outlaw,
         extra,
         subtypeAnyOf,
@@ -2170,6 +2238,7 @@ export function graveyardPhrase(
         controller,
         ...(supertypes === undefined ? {} : { supertypes: [...supertypes] }),
         ...(notTypes === undefined ? {} : { notTypes }),
+        ...(colors === undefined ? {} : { colors: [...colors] }),
       },
       ctx.text.slice(pos, r.pos),
     );

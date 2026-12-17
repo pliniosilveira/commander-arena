@@ -54,6 +54,8 @@ export interface DieReplacement {
   /** The permanent with the replacement, which remembers the exiled card when `linkExiled` is set (CR 607.2a). */
   readonly source: ObjectId;
   readonly linkExiled?: true;
+  /** The counter the card is exiled with (`WouldDie.counter`, CR 122.1). */
+  readonly counter?: string;
 }
 
 /**
@@ -84,6 +86,7 @@ export function dieReplacementFor(
           ...(r.alsoMayPay === undefined ? {} : { alsoMayPay: r.alsoMayPay }),
           source: id,
           ...(r.linkExiled === true ? { linkExiled: true as const } : {}),
+          ...(r.counter === undefined ? {} : { counter: r.counter }),
         };
       }
     }

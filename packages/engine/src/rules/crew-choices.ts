@@ -93,6 +93,31 @@ export function keepChoices(d: ChoosePermanentDecision): Action[] {
   return sorted.length > 0 ? sorted : [{ kind: 'choosePermanents', objects: [] }];
 }
 
+/** Most sets of "exactly N with different names" listed for one decision. */
+const MAX_DISTINCT_SETS = 200;
+
+/** Every way to take `size` of `items`, in order, up to `limit` of them. */
+function combinations(items: readonly ObjectId[], size: number, limit: number): ObjectId[][] {
+  const out: ObjectId[][] = [];
+  const chosen: ObjectId[] = [];
+  const walk = (start: number): void => {
+    if (out.length >= limit) return;
+    if (chosen.length === size) {
+      out.push([...chosen]);
+      return;
+    }
+    for (let i = start; i < items.length; i += 1) {
+      const item = items[i];
+      if (item === undefined) continue;
+      chosen.push(item);
+      walk(i + 1);
+      chosen.pop();
+    }
+  };
+  walk(0);
+  return out;
+}
+
 /** The sets `distinctNameChoices` lists: nothing, the largest legal choice (the first card of each name, at most `max`) when it is more than one, and each card alone. */
 export function distinctNameSets(d: {
   readonly legal: readonly ObjectId[];
@@ -110,8 +135,11 @@ export function distinctNameSets(d: {
     if (!firstOfName.has(name)) firstOfName.set(name, id);
   }
   const largest = [...firstOfName.values()].slice(0, d.max);
+  const min = d.min ?? 0;
   // Celestial Judgment: a choice of one permanent of every power has no smaller answer.
-  if ((d.min ?? 0) > 0) return [largest];
+  if (min > 0 && min >= largest.length) return [largest];
+  // Transmutation Font (CR 201.2): "Sacrifice three artifact tokens with different names" chooses exactly three of more names: every set of that many, one permanent of each name.
+  if (min > 0) return combinations([...firstOfName.values()], min, MAX_DISTINCT_SETS);
   return [
     [],
     ...(largest.length > 1 ? [largest] : []),

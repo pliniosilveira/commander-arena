@@ -163,7 +163,15 @@ export function sacrificeResponse(
  * doomed creature is among the legal ones (the casual choice then stands) or the choice is of another shape.
  */
 export function sacrificeDoomedFirst(view: GameView, d: ChoosePermanentDecision): Action | null {
-  if (d.purpose !== 'sacrifice' || d.groups !== undefined || d.min < 1) return null;
+  // CR 201.2: a choice with different names is answered by the casual rule, which never repeats a name.
+  if (
+    d.purpose !== 'sacrifice' ||
+    d.groups !== undefined ||
+    d.distinctNames !== undefined ||
+    d.min < 1
+  ) {
+    return null;
+  }
   const doomed = doomedCreatures(view);
   if (!d.legal.some((id) => doomed.has(id))) return null;
   const value = (id: ObjectId): number => {

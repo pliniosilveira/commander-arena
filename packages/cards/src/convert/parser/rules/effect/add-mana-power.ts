@@ -26,9 +26,10 @@ export const EFFECT_ADD_MANA_POWER = defineRule<Clauses>({
     "add an amount of {G} equal to ~'s power",
     "add an amount of {C} equal to ~'s power",
     "add an amount of {r} equal to ~'s power",
+    // Tanuki Transplanter: "its" is the creature a trigger is about (the binding pass reads it).
+    'add an amount of {G} equal to its power',
   ],
   rejects: [
-    'add an amount of {G} equal to its power',
     "add an amount of {G} equal to that creature's power",
     "add an amount of {G}{G} equal to ~'s power",
     "add an amount of mana equal to ~'s power",
@@ -47,7 +48,10 @@ export const EFFECT_ADD_MANA_POWER = defineRule<Clauses>({
         literal(' '),
         family<IrAmount>('amount', { only: ['amount.power-of'] }),
       ),
-      ([, , , amount]) => amount.kind === 'powerOf' && amount.of.det === 'self',
+      ([, , , amount]) =>
+        amount.kind === 'powerOf' &&
+        (amount.of.det === 'self' ||
+          (amount.of.det === 'anaphor' && amount.of.filter.raw === 'it')),
     ),
     ([, symbol, , amount]) => ({
       verb: 'addMana',

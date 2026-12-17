@@ -33,6 +33,10 @@ const SPELL_TYPES = choice(
 type Change = { readonly keyword: string } | { readonly amount: IrAmount };
 
 const KEYWORD = pattern(new RegExp(`(storm|cascade)${BOUNDARY}`, 'iu'));
+/** Saheeli, the Gifted (CR 702.41a): "has affinity for artifacts": the kinds of permanent the engine counts (`nextSpellModifier.affinity`). */
+const AFFINITY = pattern(
+  new RegExp(`(affinity for (?:artifacts|creatures|enchantments|lands))${BOUNDARY}`, 'iu'),
+);
 
 function typeList(cardTypes: readonly string[], span: { start: number; end: number }): IrTypeList {
   return { kind: 'typeList', subtypes: [], cardTypes, span, rule: RULE } as IrTypeList;
@@ -73,8 +77,15 @@ export const EFFECT_NEXT_SPELL_MODIFIER = defineRule<Clauses>({
     // Issue 115 (Mutated Cultist): any spell, the reduction counted for each counter removed.
     'the next spell you cast this turn costs {1} less to cast for each counter removed this way',
     'the next spell you cast this turn costs {2} less to cast',
+    // Saheeli, the Gifted (CR 702.41a): affinity counted as the cost is determined.
+    'the next spell you cast this turn has affinity for artifacts',
+    'the next instant or sorcery spell you cast this turn has affinity for creatures',
   ],
   rejects: [
+    'the next spell you cast this turn has affinity for planeswalkers',
+    'the next spell you cast has affinity for artifacts',
+    'the next spell an opponent casts this turn has affinity for artifacts',
+    'the next instant spell and the next sorcery spell you cast this turn each have affinity for artifacts',
     'the next creature spell you cast this turn costs {2} less to cast',
     'the next noncreature spell you cast this turn has flying',
     'the next noncreature spell an opponent casts this turn has cascade',
@@ -122,7 +133,12 @@ export const EFFECT_NEXT_SPELL_MODIFIER = defineRule<Clauses>({
         ),
         literal('spell you cast this turn '),
         choice(
-          map(sequence(literal('has '), KEYWORD), ([, k]): Change => ({ keyword: k[1] ?? '' })),
+          map(
+            sequence(literal('has '), choice(KEYWORD, AFFINITY)),
+            ([, k]): Change => ({
+              keyword: k[1] ?? '',
+            }),
+          ),
           map(
             sequence(literal('costs '), GENERIC, literal(' less to cast'), FOR_EACH_TAIL),
             ([, generic, , each]): Change | null => {

@@ -130,11 +130,12 @@ import { SPELL_OR_CREATURE_NOUN_RULES } from './spell-or-creature';
 import { SQUIRRELED_G4_NOUN_RULES } from './squirreled-g4';
 import { STACK_ABILITY_EARLY_NOUN_RULES, STACK_ABILITY_NOUN_RULES } from './stack-ability';
 import { NOUN_SELF_AND_GROUP, NOUN_SUBTYPE_UNION, SUBJECT_NOUN_RULES } from './subjects';
-import { withSubtypeClause } from './subtype-clause';
+import { EXCEPT_FOR_SUBTYPES, withSubtypeClause } from './subtype-clause';
 import { TARGET_ISNT_SUBTYPE_NOUN_RULES } from './target-isnt-subtype';
 import { THOSE_CARDS_NOUN_RULES } from './those-cards';
 import { TOTAL_MANA_VALUE_NOUN_RULES } from './total-mana-value';
 import { withTypeClause } from './type-clause';
+import { TYPE_UNION_PLURAL_NOUN_RULES } from './type-union-plural';
 import { UNBOUND_B_NOUN_RULES } from './unbound-b';
 import { VAMPIRIC_BLOODLINE_F_NOUN_RULES } from './vampiric-bloodline-f';
 import { VATS_NOUN_RULES } from './vats';
@@ -1548,8 +1549,16 @@ export const NOUN_ALL_PERMANENTS = defineRule<IrNoun>({
     'all permanents except for lands and tokens',
     // Scourglass (CR 110.1, 205.2a): the permanents that are neither artifacts nor lands.
     'all permanents except for artifacts and lands',
+    // Whelming Wave (CR 205.3m): the creatures that are none of the types listed.
+    'all creatures except for Krakens, Leviathans, Octopuses, and Serpents',
+    'all creatures except for Merfolk, Krakens, Leviathans, Octopuses, and Serpents',
+    'all creatures except for Elves',
   ],
   rejects: [
+    'all creatures except for Elf',
+    'all creatures except for Elves and Elves',
+    'all Elves except for Goblins',
+    'all creatures except for lands and Elves',
     'all permanents except for artifacts',
     'all creatures except for artifacts and lands',
     'all other permanents except for artifacts and lands and tokens',
@@ -1594,9 +1603,18 @@ export const NOUN_ALL_PERMANENTS = defineRule<IrNoun>({
             ),
             false,
           ),
+          // Whelming Wave (CR 205.3m): "all creatures except for Krakens, Leviathans, Octopuses, and Serpents", the creatures with none of those types.
+          optional(EXCEPT_FOR_SUBTYPES, null),
         ),
-        ([, other, filter, otherThanSelf, except]) =>
+        ([, other, filter, otherThanSelf, except, exceptTypes]) =>
           !(other && otherThanSelf) &&
+          !(
+            exceptTypes !== null &&
+            (except ||
+              filter.anyOf !== undefined ||
+              (filter.subtypes?.length ?? 0) > 0 ||
+              (filter.notSubtypes?.length ?? 0) > 0)
+          ) &&
           !(
             except &&
             (otherThanSelf ||
@@ -1605,13 +1623,15 @@ export const NOUN_ALL_PERMANENTS = defineRule<IrNoun>({
               filter.token !== undefined)
           ),
       ),
-      ([, other, filter, otherThanSelf, except]) => ({
+      ([, other, filter, otherThanSelf, except, exceptTypes]) => ({
         filter:
-          except === 'artifacts'
-            ? { ...filter, notTypes: ['artifact', 'land'] }
-            : except
-              ? { ...filter, notTypes: ['land'], token: false }
-              : filter,
+          exceptTypes !== null
+            ? { ...filter, notSubtypes: [...exceptTypes] }
+            : except === 'artifacts'
+              ? { ...filter, notTypes: ['artifact', 'land'] }
+              : except
+                ? { ...filter, notTypes: ['land'], token: false }
+                : filter,
         other: other || otherThanSelf,
       }),
     ),
@@ -1657,6 +1677,8 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
     // Scourge of Fleets (CR 208.1, 107.3c): the toughness limit is the X the sentence defines.
     'each creature your opponents control with toughness X or less',
     'each creature with toughness X or less',
+    // Ajani Unrelenting (CR 111.1, 109.1): the nontoken creatures and the creatures an opponent controls.
+    'each creature except for tokens you control',
   ],
   rejects: [
     'each nonland permanent with mana value equal to the number of counters on target creature',
@@ -1686,6 +1708,11 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
     'each creature with toughness Y or less',
     'each creature with toughness X or more',
     'each creature with toughness X',
+    'each creature except for tokens',
+    'each creature except for tokens you control or',
+    'each creature you control except for tokens you control',
+    'each token except for tokens you control',
+    'each creature except for creatures you control',
   ],
   parse: node<{ filter: IrFilter; other: boolean }, IrNoun>(
     ID.eachPermanent,
@@ -1741,11 +1768,31 @@ export const NOUN_EACH_PERMANENT = defineRule<IrNoun>({
             map(pattern(/ with toughness X or less(?![\p{L}\p{N}'’])/u), () => true),
             false,
           ),
+          // Ajani Unrelenting (CR 109.1, 111.1): "each creature except for tokens you control", every creature that is not a token you control: a nontoken or one an opponent controls.
+          optional(
+            map(pattern(/ except for tokens you control(?![\p{L}\p{N}'’])/iu), () => true),
+            false,
+          ),
         ),
-        ([, other, , , otherThanSelf]) => !(other && otherThanSelf),
+        ([, other, filter, , otherThanSelf, , , , exceptYourTokens]) =>
+          !(other && otherThanSelf) &&
+          !(
+            exceptYourTokens &&
+            (filter.controller !== undefined ||
+              filter.token !== undefined ||
+              filter.anyOf !== undefined)
+          ),
       ),
-      ([, other, filter, entered, otherThanSelf, limit, lacks, toughnessX]) => ({
+      ([, other, filter, entered, otherThanSelf, limit, lacks, toughnessX, exceptYourTokens]) => ({
         filter: {
+          ...(exceptYourTokens
+            ? {
+                anyOf: [
+                  { token: false, raw: 'nontoken' },
+                  { controller: 'opponent' as const, raw: 'opponent' },
+                ],
+              }
+            : {}),
           ...(entered === 'not'
             ? { ...filter, notEnteredThisTurn: true as const }
             : entered
@@ -1977,6 +2024,7 @@ export const NOUN_RULES = [
   ...AHOY_G4_NOUN_RULES,
   // D-268: "each artifact and creature your opponents control", which `noun.each-permanent` would stop in the middle of.
   ...AJANI_NOUN_RULES,
+  ...TYPE_UNION_PLURAL_NOUN_RULES,
   // Squirreled Away deck, group 4: "each Garruk you control".
   ...SQUIRRELED_G4_NOUN_RULES,
   // D-650: "each other creature that's attacking one of your opponents", which `noun.each-permanent` would stop in the middle of.

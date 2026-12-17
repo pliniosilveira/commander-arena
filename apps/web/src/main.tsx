@@ -126,7 +126,7 @@ if (guest !== null) {
   store.subscribe((state) => guest.noteGameOver(state.snapshot?.view.result != null));
   guest.client.subscribe((status) => {
     const { screen, snapshot } = store.getState();
-    const onGame = screen === 'playing' || screen === 'table' || screen === 'loading';
+    const onGame = screen === 'table' || screen === 'loading';
     if (status.kind === 'lobby' && onGame && snapshot?.view.result == null) {
       store.getState().backToMenu();
     }

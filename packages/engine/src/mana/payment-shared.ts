@@ -2,6 +2,7 @@
  * What the payment planner (payment.ts) and its helper for mana-cost abilities (costed.ts) share:
  * the demand dimensions of the search and the numeric order of object ids.
  */
+import type { Color } from '../characteristics';
 import type { ObjectId } from '../ids';
 import type { SpendTarget } from './pool';
 import type { ManaColor, ManaCost, ManaObject, ManaRestriction } from './types';
@@ -95,6 +96,11 @@ export interface PaymentRequest {
    * A caller that never wants to pay itself to 0 passes the life total minus 1.
    */
   readonly lifeAvailable: number;
+  /**
+   * CR 118.3 (K'rrik, Son of Yawgmoth: "For each {B} in a cost, you may pay 2 life rather than pay that mana"): the colors whose symbols the player may pay with 2 life each, within `lifeAvailable`.
+   * A symbol of one of them in the cost (a hybrid one chosen as that color too) is paid like a Phyrexian symbol of the color; generic mana never is. Absent: none.
+   */
+  readonly lifeForColors?: readonly Color[];
   /** The energy counters the plan may pay in all, for the `energyCost` of the sources it taps; absent means none is asked. */
   readonly energyAvailable?: number;
   readonly spell: SpendTarget;

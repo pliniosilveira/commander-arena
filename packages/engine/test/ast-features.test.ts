@@ -201,6 +201,7 @@ describe('the dimensions', () => {
       'objectMatches',
       'spellCouldTarget',
       'discardedAsCostMatches',
+      'sacrificedAsCostMatches',
       'returnedAsCostMatches',
       'giftPromised',
       // CR 702.175a: "if its offspring cost was paid".
@@ -277,6 +278,7 @@ describe('the dimensions', () => {
       'attackedWithCreaturesThisTurn',
       'loyaltyAbilityActivatedThisTurn',
       'thisAttackedThisTurn',
+      'thisInCombat',
       'blockingOrBlockedBy',
       'thisDiscardedThisTurn',
       'thisDealtDamageThisTurn',
@@ -390,6 +392,8 @@ describe('the dimensions', () => {
       'grantKeywordsOfCards',
       // Manascape Refractor: "You may spend mana as though it were mana of any color to pay the activation costs of ~'s abilities."
       'abilitiesPayAsAnyColor',
+      // K'rrik, Son of Yawgmoth: "For each {B} in a cost, you may pay 2 life rather than pay that mana."
+      'payLifeForColoredMana',
       'castAsThoughFlash',
       'beginGameOnBattlefield',
       // Death Toll deck, group C: "As long as ~ isn't on the battlefield, it's a 1/1 Insect creature in addition to its other types."

@@ -597,6 +597,7 @@ describe('supported feature gate', () => {
       'interveningIf',
       'alone',
       'blocksCreature',
+      'blockedFilter',
       'attacksAt',
       // D-135: "enters untapped" and "dies or is put into exile".
       'entersUntapped',
@@ -624,6 +625,8 @@ describe('supported feature gate', () => {
       'leftGraveyardDuringYourTurn',
       // Szarel, Genesis Shepherd: "Whenever you sacrifice another nontoken permanent during your turn".
       'sacrificedDuringYourTurn',
+      // Ordeal of Nylea: "When you sacrifice this Aura" (the sacrificed permanent is the source).
+      'sacrificedSelf',
       // Desert Warfare: "a Desert card is put into your graveyard from your hand or library".
       'putIntoGraveyardFromHand',
       // D-510: "Whenever you tap an untapped creature an opponent controls", "if it isn't being declared as an attacker", "one or more".
@@ -637,6 +640,7 @@ describe('supported feature gate', () => {
       'activatesAbilityX',
       // Avalanche of Sector 7: "an opponent activates an ability of an artifact they control".
       'activatesAbilityOfSource',
+      'activatesAbilityLoyalty',
       'activatesAbilitySacrificed',
       // Verrak, Warped Sengir: "if life was paid to activate it" (CR 602.2).
       'activatesAbilityLifePaid',
@@ -651,6 +655,7 @@ describe('supported feature gate', () => {
       'stepMonarch',
       'stepEnchantedPlayer',
       'castEnchantedPlayer',
+      'drawEnchantedPlayer',
       'attackBatchEnchantedPlayer',
       'attackBatchTotalPower',
       'attackBatchExactly',
@@ -659,7 +664,9 @@ describe('supported feature gate', () => {
       'dealtDamageNoncombat',
       'dealtDamageExcess',
       'dealtDamageFirstTime',
+      'dealtDamageOpponentSource',
       'discardedFirstTime',
+      'dealtDamageBySource',
     ]);
     expect(SUPPORTED_FEATURES.manaAbilityCostKinds).toEqual([
       'tap',

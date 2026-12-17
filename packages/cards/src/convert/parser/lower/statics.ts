@@ -68,6 +68,7 @@ import {
   lowerManaCostKeywordGrantStatic,
 } from './mana-cost-keyword-grant';
 import { colorLetter, lowerFilter } from './nouns';
+import { lowerPayLifeForColoredMana } from './pay-life-for-mana';
 import { lowerPermanentAbilityCostReduction } from './permanent-ability-cost';
 import { isPlayRule, lowerPlayRule, PLAY_RULE_NEEDS, playRuleNeeds } from './play-rules';
 import { lowerQuotedGrantedAbilities } from './quoted-ability';
@@ -147,6 +148,7 @@ function namesKeyword(filter: ObjectFilter): boolean {
   return (
     filter.keywords !== undefined ||
     filter.notKeywords !== undefined ||
+    filter.notLandwalks !== undefined ||
     filter.noAbilities !== undefined ||
     (filter.anyOf?.some(namesKeyword) ?? false)
   );
@@ -556,6 +558,7 @@ function effectOf(
         subject,
         from: from.value,
         cards: effect.cards,
+        ...(effect.counter === undefined ? {} : { counter: effect.counter }),
         keywords,
       });
     }
@@ -845,6 +848,17 @@ function effectOf(
       if (!plain) return failure(at);
       return ok({ kind: 'controlAttached', by: 'monarch' });
     }
+    case 'controlByYou': {
+      // CR 613.1b, 303.4e (Control Magic): "You control enchanted creature.": only the permanent an Aura is attached to, said by its type or none, with no other modifier.
+      const plain =
+        subject.kind === 'attached' &&
+        Object.keys(subject).every((k) => k === 'kind' || k === 'types') &&
+        (subject.types === undefined ||
+          (subject.types.length === 1 &&
+            ['creature', 'land', 'artifact'].includes(subject.types[0] ?? '')));
+      if (!plain) return failure(at);
+      return ok({ kind: 'controlAttached', by: 'controller' });
+    }
     case 'restriction': {
       // CR 113.6g: "can't be countered" is the spell's own ability, so its subject is `~`; `~` says
       // nothing else but restrictions (the grammar reads only those of it).
@@ -938,6 +952,7 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
     case 'cantRemoveCounters':
       return ['static:cantRemoveCounters'];
     case 'controlByMonarch':
+    case 'controlByYou':
       return ['static:controlAttached'];
     case 'grantAbility':
       return ['static:grantAbility'];
@@ -987,6 +1002,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:grantKeywordsOfCards'];
     case 'abilitiesPayAsAnyColor':
       return ['static:abilitiesPayAsAnyColor'];
+    case 'payLifeForColoredMana':
+      return ['static:payLifeForColoredMana'];
     case 'costReduction':
       return effect.colors === undefined ? ['static:costReduction'] : ['static:colorCostReduction'];
     case 'costIncrease':
@@ -1527,6 +1544,9 @@ function lowerPart(
         (e.kind === 'restriction' && e.restriction === 'mayAssignDamageAsUnblocked') ||
         // CR 508.1a (Troyan deck): "Creatures with flying can't attack you or planeswalkers you control." reads the keyword as the attackers are declared, after the layers.
         e.kind === 'cantAttackYou' ||
+        // CR 508.1a, 509.1b (Stormtide Leviathan): "Creatures without flying or islandwalk can't attack." is read as the attackers are declared, after the layers.
+        (e.kind === 'restriction' &&
+          (e.restriction === 'cantAttack' || e.restriction === 'cantBlock')) ||
         // D-149: a group named by a keyword may be given the cost increase: it gives no keyword, so it cannot change who is in the group (CR 613.8).
         (e.kind === 'grantAbility' && e.ability.ability.kind === 'static'),
     ),
@@ -1849,6 +1869,30 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
       return {
         ok: true,
         value: [{ kind: 'static', static: { kind: 'playFromLinkedExile', anyManaColor: true } }],
+        rule: ability.rule,
+      };
+    }
+    // Hedonist's Trove (CR 305.1, 601.2a): "You may play lands from among cards exiled with ~." and "You may cast spells from among cards exiled with ~. You can't cast more than one spell
+    // this way each turn.": the permission for the lands or for the spells, with no condition.
+    if (first.what !== undefined) {
+      if (more.length > 0 || statement.condition !== undefined || statement.also !== undefined) {
+        return failure(ability);
+      }
+      if (first.onceEachTurn === true && first.what !== 'spells') return failure(ability);
+      const missing = missingFeatures(['ability:static', 'static:playFromLinkedExile']);
+      if (missing.length > 0) return failure(ability, missing);
+      return {
+        ok: true,
+        value: [
+          {
+            kind: 'static',
+            static: {
+              kind: 'playFromLinkedExile',
+              what: first.what,
+              ...(first.onceEachTurn === true ? { onceEachTurn: true as const } : {}),
+            },
+          },
+        ],
         rule: ability.rule,
       };
     }
@@ -2210,6 +2254,8 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
       rule: ability.rule,
     };
   }
+  // K'rrik, Son of Yawgmoth (CR 107.4f, 118.3): "For each {B} in a cost, you may pay 2 life rather than pay that mana."
+  if (first.kind === 'payLifeForColoredMana') return lowerPayLifeForColoredMana(ability, first);
   // Hashaton deck group 6 (D-377, CR 702.16): "You and creatures you control have protection from the chosen card type."
   if (first.kind === 'playerProtection') return lowerPlayerProtection(ability, ctx);
   // Issue 145 (Shalai, Voice of Plenty, CR 702.11b): "You, planeswalkers you control, and other creatures you control have hexproof."
@@ -2975,6 +3021,7 @@ export const STATIC_NEEDS: readonly FeatureRef[] = [
   'static:grantActivatedAbilitiesOfLinkedExile',
   'static:grantKeywordsOfCards',
   'static:abilitiesPayAsAnyColor',
+  'static:payLifeForColoredMana',
   'static:restrictionUnless',
   'static:loseAllAbilities',
   'static:setColors',

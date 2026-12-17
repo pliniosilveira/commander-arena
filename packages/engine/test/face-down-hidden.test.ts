@@ -332,6 +332,7 @@ const OBJECT_VIEW_FIELDS: Readonly<Record<keyof ObjectView, FieldClass>> = {
   faceDownBy: 'public',
   hiddenFace: 'controllerOnly',
   turnFaceUpCost: 'controllerOnly',
+  turnFaceUpSacrifice: 'controllerOnly',
   ifFaceUp: 'controllerOnly',
   foretold: 'public',
   foretoldTurn: 'public',
@@ -363,6 +364,7 @@ const EVENT_CARD_FIELDS: Readonly<Record<GameEvent['kind'], readonly string[]>> 
   mulliganTaken: [],
   handKept: [],
   extraTurnAdded: [],
+  turnOrderReversed: [],
   turnSkipped: [],
   turnBegan: [],
   stepBegan: [],
@@ -539,6 +541,7 @@ describe('the classification of the view fields and the event kinds', () => {
         'face',
         'hiddenFace',
         'turnFaceUpCost',
+        'turnFaceUpSacrifice',
         'ifFaceUp',
         'tokenDefinition',
       ]) {

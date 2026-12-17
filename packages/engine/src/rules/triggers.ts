@@ -615,6 +615,8 @@ function occurrences(
             {
               subject: event.to.id,
               seat: null,
+              // CR 113.7a (Vraska the Unseen): the source of the damage, which `by` reads and `triggerSources` names in the effect.
+              ...(trigger.by === undefined ? {} : { damageSource: event.source }),
               damage: trigger.excess === true ? (event.excess ?? 0) : event.amount,
               ...(controllerOfSource(state, event.source) === null
                 ? {}
@@ -1625,7 +1627,22 @@ function matches(
       return (
         trigger.kind !== 'surveils' || trigger.firstEachTurn !== true || occ.firstSurveil === true
       );
-    case 'dealtDamage':
+    case 'dealtDamage': {
+      // CR 120.3, 113.7a (Archfiend of Spite): "a source an opponent controls": the controller of the source (the occurrence's player) is not the controller of this ability.
+      if (
+        trigger.sourceController === 'opponent' &&
+        (occ.player === undefined || occ.player === candidate.controller)
+      ) {
+        return false;
+      }
+      // CR 113.7a (Vraska the Unseen): "a creature deals combat damage to ~": the source of the damage, as it is or as it last was, matches the filter.
+      if (trigger.by !== undefined) {
+        const damager =
+          occ.damageSource === undefined ? null : objectOrLki(state, occ.damageSource);
+        if (damager === null || !matchesFilter(state, damager, trigger.by, ctx)) return false;
+      }
+      return matchesWhat(state, trigger.what, subject, candidate);
+    }
     case 'becomesUntapped':
     case 'becomesMonstrous':
     case 'becomesRenowned':
@@ -1635,7 +1652,6 @@ function matches(
     case 'finalChapterResolves':
     case 'connives': // CR 701.50f
     case 'evolves': // CR 702.100b
-    case 'blocks':
     case 'becomesBlocked':
     case 'becomesUnblocked':
     case 'fights':
@@ -1648,6 +1664,16 @@ function matches(
       // CR 116.2b: "Whenever you turn a permanent face up": the player who took the special action is the controller of this ability.
       if (trigger.by === 'you' && occ.seat !== candidate.controller) return false;
       return matchesWhat(state, trigger.what, subject, candidate);
+    case 'blocks': {
+      // CR 509.3b: "blocks a creature with flying": the attacker blocked, as it is when it is declared a blocked creature, matches the filter.
+      if (trigger.blockedFilter !== undefined) {
+        const blocked = occ.blocked === undefined ? null : objectOrLki(state, occ.blocked);
+        if (blocked === null || !matchesFilter(state, blocked, trigger.blockedFilter, ctx)) {
+          return false;
+        }
+      }
+      return matchesWhat(state, trigger.what, subject, candidate);
+    }
     case 'becomesBlockedBy': {
       // CR 702.25a: "a creature without flanking": the blocker as it is when it is declared.
       const blocker = occ.blocker === undefined ? null : objectOrLki(state, occ.blocker);
@@ -2010,6 +2036,11 @@ function matches(
     case 'drawn':
       if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
       if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
+      // CR 303.4m, 121.1, 603.2 (Curse of Fool's Wisdom): "Whenever enchanted player draws a card": the player this Aura is attached to; attached to no player, no trigger.
+      if (trigger.who === 'enchantedPlayer') {
+        if (candidate.attachedToPlayer === undefined || occ.seat !== candidate.attachedToPlayer)
+          return false;
+      }
       // CR 504.1 (Orcish Bowmasters): "except the first one they draw in each of their draw steps".
       if (trigger.exceptFirstInDrawStep === true && occ.firstInDrawStep === true) return false;
       return trigger.nth === undefined || occ.nth === trigger.nth;
@@ -2024,6 +2055,12 @@ function matches(
         if (to.kind === 'player') return true;
         const hit = objectOrLki(state, to.id);
         return hit !== null && derive(state, hit).types.includes('planeswalker');
+      }
+      if (trigger.to === 'playerOrBattle') {
+        // A player, or a battle (a creature or a planeswalker is not), read as it is or as it last was.
+        if (to.kind === 'player') return true;
+        const hit = objectOrLki(state, to.id);
+        return hit !== null && derive(state, hit).types.includes('battle');
       }
       if (trigger.to === 'opponent')
         return to.kind === 'player' && to.seat !== candidate.controller;
@@ -2095,6 +2132,8 @@ function matches(
       if (trigger.duringTurn === 'you' && state.turn.activeSeat !== candidate.controller) {
         return false;
       }
+      // CR 701.21a, 603.10a (Ordeal of Nylea): "When you sacrifice this Aura": the permanent sacrificed is the one with the ability.
+      if (trigger.self === true) return occ.subject !== null && occ.subject === candidate.id;
       if (trigger.filter === undefined) return true;
       return subject !== null && matchesFilter(state, subject, trigger.filter, ctx);
     }
@@ -2724,6 +2763,10 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
             // CR 702.25a: "the blocking creature" is the creature this occurrence is about.
             ...(occ.blocker === undefined ? {} : { cards: [occ.blocker] }),
             ...(occ.blocked === undefined ? {} : { cards: [occ.blocked] }),
+            // CR 603.2, 113.7a (Vraska the Unseen): "destroy that creature" is the source of the damage this occurrence is about.
+            ...(ability.trigger.kind === 'dealtDamage' && occ.damageSource !== undefined
+              ? { cards: [occ.damageSource] }
+              : {}),
             ...(occ.chapter === undefined ? {} : { chapter: occ.chapter }),
             // CR 303.4m, 508.1b, 508.6 (Archnemesis): "Whenever you attack enchanted player, that player loses 2 life": the one player the Aura enchants, which is what "that player" names, even
             // when the declaration attacked other players too (and whatever the Aura enchants by the time the ability resolves).

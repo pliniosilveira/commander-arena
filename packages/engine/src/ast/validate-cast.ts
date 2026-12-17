@@ -41,6 +41,7 @@ export function checkKickerCost(
         c.countX === true ||
         c.anyNumber === true ||
         c.atLeastOne === true ||
+        c.differentNames !== undefined ||
         c.alongside !== undefined
       ) {
         issue(out, `${path}[${i}]`, 'a kicker sacrifice names one permanent by a filter');
@@ -80,6 +81,7 @@ export function checkFlashbackCost(cost: readonly Cost[], path: string, out: Ast
         c.anyNumber === true ||
         c.atLeastOne === true ||
         c.alongside !== undefined ||
+        c.differentNames !== undefined ||
         (c.count !== undefined && (!Number.isSafeInteger(c.count) || c.count < 2))
       ) {
         issue(
@@ -479,14 +481,25 @@ export function checkCastFace(
       issue(out, `${path}.alternativeCosts`, `${kind} is on a spell, not on a land`);
     }
   }
-  // CR 702.37a, 702.37d, 701.40b: a card cast face down is a creature (a 2/2) and a face-down permanent is turned face up as a card with a morph cost; it is on a creature
-  // card or on a land card (a land card with morph is cast face down, not played: CR 305.1, 708.4), not on another card type.
+  // CR 702.37a, 702.37d, 701.40b: a card cast face down is a creature (a 2/2) whatever the card is face up, and a face-down permanent is turned face up as a card with a morph cost; it
+  // is on a permanent card (a land card with morph is cast face down, not played: CR 305.1, 708.4; Gift of Doom is an Aura), not on an instant or a sorcery.
+  if (alternatives.some((a) => a?.kind === 'morph') && !permanent) {
+    issue(out, `${path}.alternativeCosts`, 'morph is on a permanent card (CR 702.37a)');
+  }
+  // CR 702.37e, 303.4f (Gift of Doom): "As this Aura is turned face up, you may attach it to a creature" is on an Aura that can be face down: a card with a morph or disguise cost.
   if (
-    alternatives.some((a) => a?.kind === 'morph') &&
-    !face.types.includes('creature') &&
-    !face.types.includes('land')
+    abilities.some(
+      (a) => a.kind === 'replacement' && a.replacement.kind === 'asTurnedFaceUpAttach',
+    ) &&
+    (!abilities.some((a) => a.kind === 'keyword' && a.keyword.kind === 'enchant') ||
+      !face.types.includes('enchantment') ||
+      !alternatives.some((a) => a?.kind === 'morph' || a?.kind === 'disguise'))
   ) {
-    issue(out, `${path}.alternativeCosts`, 'morph is on a creature or land card (CR 702.37a)');
+    issue(
+      out,
+      `${path}.abilities`,
+      'attaching as it is turned face up is on an Aura with a morph or disguise cost',
+    );
   }
   // CR 702.168a: disguise is on any card, a land or an enchantment too: the card is cast as a face-down creature spell, so what the card is face up does not matter.
   // CR 702.37b: megamorph is a variant of morph, so the flag is only on a morph cost.

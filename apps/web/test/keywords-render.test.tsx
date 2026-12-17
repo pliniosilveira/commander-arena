@@ -7,9 +7,9 @@
 import { CREATURE_TYPES, type GameView, type ObjectView } from '@commander-arena/engine';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test } from 'vitest';
-import { Board } from '../src/ui/board/Board';
 import { POISON_TITLE } from '../src/ui/board/PlayerStrip';
 import { PreviewPanel } from '../src/ui/board/PreviewPanel';
+import { TableBoard } from '../src/ui/board/TableBoard';
 import { Tile } from '../src/ui/board/Tile';
 import { DecisionLayer } from '../src/ui/decisions/DecisionLayer';
 import { StackPanel } from '../src/ui/panels/StackPanel';
@@ -112,12 +112,12 @@ test('a spell kicked once says just "kicked"', async () => {
 
 test('poison shows on a strip only when it is more than 0, with the rule in its title', async () => {
   const store = await must(asksMultikicker('SYNTHETIC Volley Barrage'));
-  expect(renderWith(store, <Board />)).not.toContain('board-pcard-poison');
+  expect(renderWith(store, <TableBoard />)).not.toContain('board-pcard-poison');
   withView(store, (v) => ({
     ...v,
     seats: v.seats.map((s) => (s.id === v.viewer ? s : { ...s, poison: 3 })),
   }));
-  const html = renderWith(store, <Board />);
+  const html = renderWith(store, <TableBoard />);
   expect(html).toContain('board-pcard-poison');
   expect(html).toContain('aria-label="3 poison counters"');
   expect(html).toContain('data-poison="3"');

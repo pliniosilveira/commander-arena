@@ -472,6 +472,7 @@ export function assemble(
     lki: {},
     commanderWatch: [],
     monarch: spec.at.monarch ?? null,
+    ...(spec.at.turnOrderReversed === true ? { turnOrderReversed: true as const } : {}),
     ...(spec.at.initiative === undefined ? {} : { initiative: spec.at.initiative }),
     ...(spec.at.dayNight === undefined ? {} : { dayNight: spec.at.dayNight }),
     turnLog: EMPTY_TURN_LOG,

@@ -239,7 +239,9 @@ function PreviewDetails({ object }: { object: ObjectView }) {
       facts.push(
         object.turnFaceUpCost === undefined
           ? 'It can’t be turned face up: its card is not a creature card with a mana cost'
-          : `You may turn it face up for ${object.turnFaceUpCost.map((c) => `{${c}}`).join('') || '{0}'}`,
+          : object.turnFaceUpSacrifice === true
+            ? `You may turn it face up by sacrificing a permanent${object.turnFaceUpCost.length > 0 ? ` and paying ${object.turnFaceUpCost.map((c) => `{${c}}`).join('')}` : ''}`
+            : `You may turn it face up for ${object.turnFaceUpCost.map((c) => `{${c}}`).join('') || '{0}'}`,
       );
     }
   }

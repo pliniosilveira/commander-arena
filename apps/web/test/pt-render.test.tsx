@@ -7,9 +7,9 @@ import type { ObjectView } from '@commander-arena/engine';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test, vi } from 'vitest';
-import { Board } from '../src/ui/board/Board';
 import { CardFace } from '../src/ui/board/CardFace';
 import { PreviewPanel } from '../src/ui/board/PreviewPanel';
+import { TableBoard } from '../src/ui/board/TableBoard';
 import { StoreProvider } from '../src/ui/store-context';
 import { inHand, onField, type PtStore, reachPtStore } from './pt-decks';
 
@@ -53,7 +53,7 @@ test('a power-only star shows */3', async () => {
 test('on the battlefield the tile shows the derived number, with the ability in its title', async () => {
   const store = await reach((v) => onField(v, LURKER).length > 0);
   const lurker = onField(view(store), LURKER)[0] as ObjectView;
-  const html = render(store, <Board />);
+  const html = render(store, <TableBoard />);
   const start = html.indexOf(`data-object-id="${lurker.id}"`);
   expect(start).toBeGreaterThan(-1);
   const tile = html.slice(start, html.indexOf('</button>', start));

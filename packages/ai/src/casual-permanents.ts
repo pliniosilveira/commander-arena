@@ -17,6 +17,7 @@ import {
 import { answerAttachToEntered } from './casual-attachments';
 import { LAND_TARGET } from './casual-choices';
 import { answerGraft } from './casual-graft';
+import { answerHarmTarget } from './casual-may-target';
 import { answerPairReturn } from './casual-pair';
 import { answerDelayedMay } from './casual-soulbond';
 import {
@@ -137,7 +138,19 @@ export function choosePermanentToSacrifice(view: GameView, d: ChoosePermanentDec
       };
     })
     .sort((a, b) => a.value - b.value || a.index - b.index);
-  const chosen = ranked.slice(0, d.min).map((r) => r.id);
+  // CR 201.2 (Transmutation Font): "with different names": the least valuable permanent of each name, so the answer never repeats a name.
+  const names = d.distinctNames;
+  const seen = new Set<string>();
+  const chosen = ranked
+    .filter((r) => {
+      if (names === undefined) return true;
+      const name = names[r.id] ?? r.id;
+      if (seen.has(name)) return false;
+      seen.add(name);
+      return true;
+    })
+    .slice(0, d.min)
+    .map((r) => r.id);
   // Listed in the engine's order, like its own options.
   return {
     kind: 'choosePermanents',
@@ -364,7 +377,7 @@ export function orderTriggersAsListed(d: OrderTriggersDecision): Action {
   return { kind: 'orderTriggers', order: d.triggers.map((_, i) => i) };
 }
 
-/** "You may ... sacrifice / pay / discard / lose" costs something; everything else is free. */
+/** "You may ... sacrifice / pay / discard / lose / exile" costs something; everything else is free. What only harms a target is answered before (casual-may-target.ts). */
 const COSTLY_OPTION = /you may[^.]*\b(sacrifice|pay|discard|lose|exile)\b/i;
 
 /** The offer of a shuffle that would undo the order the player has just chosen for the top of a library. */
@@ -508,7 +521,10 @@ export function confirmOptional(d: ConfirmOptionalDecision, view: GameView): Act
   if (d.purpose === 'search') return { kind: 'acceptOptional' };
   // "If an opponent controls more lands than you, you may put that card onto the battlefield tapped. If you don't, put it into your hand" (CR 608.2d; `search.mayPut`): a permanent on
   // the battlefield is worth more than a card in the hand, and the card costs nothing.
-  if (d.purpose === 'searchPut') return { kind: 'acceptOptional' };
+  // "Put it into your hand or graveyard" (CR 608.2d; `search.handOrGraveyard`): accepting is the graveyard, and the agent keeps the card in its hand.
+  if (d.purpose === 'searchPut') {
+    return d.putZone === 'graveyard' ? { kind: 'declineOptional' } : { kind: 'acceptOptional' };
+  }
   if (d.purpose === 'counterUnlessPays') return payToKeepSpell(d, view);
   if (d.purpose === 'ward' || d.purpose === 'unlessPays') {
     // D-111: "[do something] unless that player pays [cost]" (a draw trigger of an opponent's permanent,
@@ -579,6 +595,9 @@ export function confirmOptional(d: ConfirmOptionalDecision, view: GameView): Act
   // D-284: read the ability on the stack, not the text of the creature it belongs to (a granted ability is not in that text).
   const delayed = answerDelayedMay(view, d);
   if (delayed !== null) return delayed;
+  // Issue 1073: "you may exile another target creature" costs the agent nothing when the target is an opponent's.
+  const harm = answerHarmTarget(view, d);
+  if (harm !== null) return harm;
   // "... then put them back in any order. You may have that player shuffle." (CR 701.24): the agent has just put the cards in the order it wants, so it keeps that order.
   if (AFTER_REORDER_SHUFFLE.test(d.sourceOracleText)) return { kind: 'declineOptional' };
   return COSTLY_OPTION.test(d.sourceOracleText)

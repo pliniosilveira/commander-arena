@@ -24,6 +24,7 @@ import { definitionOf } from '../state/ops';
 import type { ChosenValues, GameObject, GameState } from '../state/types';
 import { sameCreatureType } from './chosen';
 import { controllerOf } from './control';
+import { isFaceDown } from './face-down';
 import { manaColorMask } from './mana-color-mask';
 import { isCommanderObject } from './melded';
 import { xSymbolCount } from './x-value';
@@ -55,6 +56,8 @@ export interface FilterSubject {
    * in the places that read filters without abilities: static abilities).
    */
   readonly keywords?: readonly Keyword['kind'][];
+  /** The land types of the landwalk abilities the object has (`notLandwalks`, CR 702.14); left out where the caller does not know them, which passes a `notLandwalks` test as `notKeywords` does. */
+  readonly landwalks?: readonly string[];
   /**
    * Whether the object has no abilities (`noAbilities`, CR 113.12); left out where the caller does not know, which fails the test closed (the callers that read filters before
    * layer 6 is settled are refused it by `validateCard`).
@@ -73,7 +76,11 @@ export interface FilterSubject {
   readonly goaded?: boolean;
   /** Whether the permanent is suspected (`suspected`, CR 701.60a); left out where the caller does not know, which fails the test closed. */
   readonly suspected?: boolean;
-  /** Whether the permanent or spell is face down (`facing`, CR 708.2, 708.4); left out where the caller does not know, which fails the test closed (a face-up test as well). */
+  /**
+   * Whether the permanent or spell is face down (`facing`, CR 708.2, 708.4). Left out where the caller does not know it: the test then reads it from the object when it is on the
+   * battlefield or the stack (the status is the object's own, which no layer changes, CR 708.2, so a static ability's subject and a count it reads find it without the view a
+   * caller built for the layers), and fails closed for an object anywhere else (a face-up test as well).
+   */
   readonly isFaceDown?: boolean;
 }
 
@@ -617,7 +624,14 @@ export function matchesFilterWith(
   // CR 701.15b, 701.60a: "goaded and/or suspected": either designation, or both.
   if (filter.goadedOrSuspected === true && d.goaded !== true && d.suspected !== true) return false;
   // CR 708.2, 701.40: "face-down" (true) or "face-up" (false) is the status the permanent has now.
-  if (filter.facing !== undefined && d.isFaceDown !== (filter.facing === 'down')) return false;
+  if (
+    filter.facing !== undefined &&
+    (d.isFaceDown ??
+      (obj.zone === 'battlefield' || obj.zone === 'stack' ? isFaceDown(obj) : undefined)) !==
+      (filter.facing === 'down')
+  ) {
+    return false;
+  }
   if (filter.keywords && !filter.keywords.every((k) => d.keywords?.includes(k) === true)) {
     return false;
   }
@@ -662,6 +676,8 @@ export function matchesFilterWith(
     return false;
   }
   if (filter.notKeywords?.some((k) => d.keywords?.includes(k) === true)) return false;
+  // CR 702.14a, 702.14e: "without islandwalk": none of the landwalk abilities of those land types.
+  if (filter.notLandwalks?.some((t) => d.landwalks?.includes(t) === true)) return false;
   // CR 113.12 (Ruxa, Patient Professor): "with no abilities": no rules text at all, as the caller worked it out.
   if (filter.noAbilities === true && d.noAbilities !== true) return false;
   // CR 605.1 (Midnight Arsonist): "without mana abilities", as the caller worked it out.
@@ -876,12 +892,14 @@ export function matchesFilterWith(
     ...(filter.types ?? []),
     ...(filter.anyOf ?? []).flatMap((member) => member.types ?? []),
   ];
+  // CR 708.4, 601.2i (Kadena, Slinking Sorcerer): "the first face-down creature spell you cast each turn": with `facing: 'down'` only an earlier spell cast face down counts.
   if (
     filter.firstOfTypeThisTurn === true &&
     state.turnLog.castSpells.some(
       (e) =>
         e.seat === controllerOf(state, obj) &&
         e.object !== obj.id &&
+        (filter.facing !== 'down' || e.faceDown === true) &&
         e.types.some((t) => firstOfTypes.includes(t)),
     )
   ) {
@@ -932,6 +950,10 @@ export function matchesFilterWith(
     filter.notCast === true &&
     (obj.castFrom !== undefined || obj.stack?.castFrom !== undefined)
   ) {
+    return false;
+  }
+  // CR 601.2a, 603.4 (Chainer, Nightmare Adept): "if you didn't cast it from your hand": the permanent remembers no cast from a hand (read from last-known information once it has left).
+  if (filter.wasNotCastFromHand === true && (obj.castFrom ?? obj.stack?.castFrom) === 'hand') {
     return false;
   }
   // CR 702.134a (D-120): "with power less than this creature's power".

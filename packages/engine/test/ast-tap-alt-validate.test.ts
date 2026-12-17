@@ -172,9 +172,20 @@ describe('a keyword in the subject of a static ability', () => {
       stat({
         kind: 'restriction',
         subject: { kind: 'filter', filter: FLYER },
-        restriction: 'cantAttack',
+        restriction: 'doesntUntap',
       }),
     );
     expect(restricted.map((i) => i.message).join('|')).toContain('grants a keyword');
+  });
+
+  // CR 508.1a, 509.1b (Stormtide Leviathan): a restriction on attacking or blocking is read as the declaration is made, after the layers, so its group may name a keyword.
+  test('a restriction on attacking or blocking may name a keyword', () => {
+    for (const restriction of ['cantAttack', 'cantBlock'] as const) {
+      expect(
+        validateCard(
+          stat({ kind: 'restriction', subject: { kind: 'filter', filter: FLYER }, restriction }),
+        ),
+      ).toEqual([]);
+    }
   });
 });

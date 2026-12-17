@@ -482,6 +482,7 @@ export function checkDragonsEffect(
       if (
         e.lessGeneric === undefined &&
         e.grants === undefined &&
+        e.affinity === undefined &&
         e.flash !== true &&
         e.uncounterable !== true
       ) {
@@ -493,6 +494,17 @@ export function checkDragonsEffect(
       }
       if (e.lessGeneric !== undefined)
         checkAmount(e.lessGeneric, `${path}.lessGeneric`, scope, out);
+      if (e.affinity !== undefined) {
+        // CR 702.41a: what the caster controls on the battlefield, counted as the cost is determined (the rule of the `affinity` keyword).
+        checkFilter(e.affinity as ObjectFilter, `${path}.affinity`, out);
+        if (e.affinity.controller !== undefined || e.affinity.zone !== undefined) {
+          issue(
+            out,
+            `${path}.affinity`,
+            'affinity counts what the caster controls: no controller or zone',
+          );
+        }
+      }
       if (
         e.grants !== undefined &&
         e.grants !== 'storm' &&
@@ -929,6 +941,8 @@ export function checkDragonsEffect(
       // CR 500.8 (D-151): "after this phase": the combat phase the attack is part of.
       if (
         scope.attackTrigger !== true &&
+        // Akki Battle Squad (CR 508.1, 603.2, 500.8): "Whenever one or more modified creatures you control attack, ... After this phase, there is an additional combat phase."
+        scope.attackBatchTrigger !== true &&
         scope.exertTrigger !== true &&
         scope.combatDamageTrigger !== true &&
         scope.mainPhaseTrigger !== true &&
@@ -939,7 +953,7 @@ export function checkDragonsEffect(
         issue(
           out,
           path,
-          'an additional combat phase is added by a triggered ability of an attack or of combat damage, one that checks that it is your main phase, an effect that checks that it is your combat phase, or a spell cast only during a step of combat',
+          'an additional combat phase is added by a triggered ability of an attack, of a batch of attackers or of combat damage, one that checks that it is your main phase, an effect that checks that it is your combat phase, or a spell cast only during a step of combat',
         );
       }
       if (e.afterSecondMain !== undefined && e.afterSecondMain !== true) {
@@ -1337,6 +1351,23 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
         } else if (tp.anyManaColor !== undefined && tp.anyManaColor !== true) {
           issue(out, `${path}.turnPlayer.anyManaColor`, 'anyManaColor must be true when present');
         }
+      }
+      // Hedonist's Trove (CR 305.1, 601.2a): `what` limits the permission to the lands or the spells among the cards; `onceEachTurn` is one spell a turn, so only for the spells.
+      if (s.what !== undefined && s.what !== 'lands' && s.what !== 'spells') {
+        issue(out, `${path}.what`, 'what must be "lands" or "spells" when present');
+      }
+      if (s.what !== undefined && s.turnPlayer !== undefined) {
+        issue(
+          out,
+          `${path}.what`,
+          'what is not read with turnPlayer (one land or one spell a turn)',
+        );
+      }
+      if (s.onceEachTurn !== undefined && s.onceEachTurn !== true) {
+        issue(out, `${path}.onceEachTurn`, 'onceEachTurn must be true when present');
+      }
+      if (s.onceEachTurn === true && s.what !== 'spells') {
+        issue(out, `${path}.onceEachTurn`, 'onceEachTurn is for the spells only: what is spells');
       }
       return true;
     case 'playFromExiledByYou':

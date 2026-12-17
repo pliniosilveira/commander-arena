@@ -38,6 +38,7 @@ import { lowerClause } from './effects';
 import { lowerEntersDiscard } from './enters-discard';
 import { lowerEntersEmblem } from './enters-emblem';
 import { lowerEntersExile } from './enters-exile';
+import { lowerEntersTurnFaceDown } from './enters-turn-face-down';
 import { type FeatureRef, missingFeatures } from './features';
 import { lowerKickerAndOr } from './kicker-and-or';
 import { lowerModes } from './modal';
@@ -1125,6 +1126,8 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
   if (event.verb === 'entersRemoveCounters') return lowerEntersRemoveCounters(ability);
   // Living Lore (CR 614.12, 607.2a): "As ~ enters, exile an instant or sorcery card from your graveyard."
   if (event.verb === 'entersExile') return lowerEntersExile(ability);
+  // Ixidron (CR 614.12, 708.2a): "As ~ enters, turn all other nontoken creatures face down."
+  if (event.verb === 'entersTurnFaceDown') return lowerEntersTurnFaceDown(ability);
   // Mox Diamond (CR 614.12, 701.9): "If ~ would enter, you may discard a land card instead. ..."
   if (event.verb === 'entersDiscard') return lowerEntersDiscard(ability);
   // Neverwinter Hydra: two abilities from one line as well.
@@ -1506,6 +1509,13 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     const blocked = gate(ability, ['ability:replacement', 'replacement:asTurnedFaceUp']);
     if (blocked !== null) return blocked;
     return built({ kind: 'asTurnedFaceUp', counter: counter.name, count: count.value });
+  }
+  if (event.verb === 'asTurnedFaceUpAttach') {
+    // CR 702.37e, 303.4f (Gift of Doom): "As ~ is turned face up, you may attach it to a creature."
+    if (event.condition !== undefined) return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:asTurnedFaceUpAttach']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'asTurnedFaceUpAttach', filter: { types: ['creature'] } });
   }
   if (event.verb === 'entersTappedUnlessReveals') {
     // D-208 (CR 701.20, 701.4): "you may reveal a Mountain or Plains card from your hand" / "you may behold a Jace".
@@ -2107,6 +2117,14 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
         },
       });
     }
+    // Rayami, First of the Fallen (CR 614.1a, 122.1): "exile that card with a blood counter on it instead".
+    const counter = event.args.counter;
+    if (counter !== undefined) {
+      if (counter.kind !== 'counterSpec' || token !== undefined || event.args.life !== undefined) {
+        return failure(ability);
+      }
+      return built({ kind: 'wouldDie', what: filter, instead: 'exile', counter: counter.name });
+    }
     // The Darkness Crystal (CR 614.1a, 119.1): "instead exile it and you gain 2 life".
     const life = event.args.life;
     if (life !== undefined) {
@@ -2220,7 +2238,8 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       return entry({ kind: 'entersWithCounters', counter: counter.name, count: counted.value });
     }
     // "where X is the total toughness of other creatures you control" (Towering Titan, CR 614.12, 208.1): the total or greatest of a stat over a group, read as it enters.
-    if (count?.kind === 'aggregate') {
+    // "for each +1/+1 counter among other creatures you control" (Ascendant Acolyte, CR 122.1, 614.12): the counters of one kind on a group, read as it enters, as the engine's `aggregate`.
+    if (count?.kind === 'aggregate' || count?.kind === 'countersOnGroup') {
       const blocked = gate(ability, [
         'ability:replacement',
         'replacement:entersWithCounters',
@@ -2260,6 +2279,24 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
       const counted = lowerAmount(count, newContext('ability', []), ability.rule);
       if (!counted.ok) return counted;
       if (typeof counted.value !== 'object' || counted.value.kind !== 'greatestCountOfAnOpponent') {
+        return failure(ability);
+      }
+      return entry({ kind: 'entersWithCounters', counter: counter.name, count: counted.value });
+    }
+    // "equal to the greatest number of cards an opponent has drawn this turn" (Thought Sponge, CR 121.1, 614.12): the most one other player has drawn so far this turn, read as it enters.
+    if (count?.kind === 'greatestCardsDrawnByAnOpponent') {
+      const blocked = gate(ability, [
+        'ability:replacement',
+        'replacement:entersWithCounters',
+        'amount:greatestCardsDrawnByAnOpponent',
+      ]);
+      if (blocked !== null) return blocked;
+      const counted = lowerAmount(count, newContext('ability', []), ability.rule);
+      if (!counted.ok) return counted;
+      if (
+        typeof counted.value !== 'object' ||
+        counted.value.kind !== 'greatestCardsDrawnByAnOpponent'
+      ) {
         return failure(ability);
       }
       return entry({ kind: 'entersWithCounters', counter: counter.name, count: counted.value });
@@ -2483,6 +2520,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:asEntersRemoveCounters',
   'replacement:asEntersRollDice',
   'replacement:asEntersExile',
+  'replacement:asEntersTurnFaceDown',
   'replacement:asEntersDiscard',
   'replacement:entersAsCopy',
   'replacement:skipDraw',

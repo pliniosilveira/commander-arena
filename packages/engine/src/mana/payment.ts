@@ -20,13 +20,15 @@
  *   5. fewest Improvise artifacts and Delve cards used (they exist only as extra sources, `abilityIndex < 0`, in
  *      the artifact tier: real mana sources come first; a Convoke creature stays an ordinary creature-tier source),
  *   6. fewest creature-tier sources tapped (a creature is kept for combat),
- *   7. least produced mana left over (waste from multi-mana outcomes),
- *   8. least flexibility lost (issue 18): the number of colors the tapped sources could have made, so a
+ *   7. fewest sources tapped for free (no mana in their cost): a Signet that turns one land's mana into two is used
+ *      when it saves a tap, so it is not left untapped with every land spent and no mana to start it,
+ *   8. least produced mana left over (waste from multi-mana outcomes),
+ *   9. least flexibility lost (issue 18): the number of colors the tapped sources could have made, so a
  *      colorless land or rock (Sol Ring, Wastes) is tapped before a colored land, a basic before a land that
  *      makes two colors, and any-color mana last,
- *   9. fewest artifact-tier, then land-tier sources tapped (a land before a rock of the same flexibility),
- *  10. fewest unrestricted pool mana spent (restricted pool mana is spent first),
- *  11. determinism: among exact ties the earliest object id, then ability index, then outcome.
+ *  10. fewest artifact-tier, then land-tier sources tapped (a land before a rock of the same flexibility),
+ *  11. fewest unrestricted pool mana spent (restricted pool mana is spent first),
+ *  12. determinism: among exact ties the earliest object id, then ability index, then outcome.
  * Pool mana is free in every tier component, so it is spent before any source is tapped.
  * A source object is never tapped twice, even if it has several mana abilities (all of them
  * need the permanent untapped), so abilities of one object are alternatives to each other.
@@ -77,6 +79,11 @@ export interface PaymentPlan {
   readonly taps: readonly { object: ObjectId; abilityIndex: number; outcome: number }[];
   readonly lifePaid: number;
   /**
+   * Of `lifePaid`, the life paid for {B}-like symbols by a permission to pay life rather than mana (`PaymentRequest.lifeForColors`, K'rrik: CR 118.3), which are not Phyrexian symbols paid with life
+   * (CR 107.4f, 702.150a). Absent when none was.
+   */
+  readonly permissionLifePaid?: number;
+  /**
    * Mana produced by the tapped sources that the cost did not consume, shaped like pool mana
    * (the source's snow flag and restriction). The caller adds it to the pool (CR 106.4).
    * Unspent mana already in the pool is not listed here.
@@ -101,12 +108,13 @@ const C_RESERVE = 2;
 const C_EXTRA = 3;
 const C_PAYOPT = 4;
 const C_CREATURE = 5;
-const C_WASTE = 6;
-const C_FLEX = 7;
-const C_ARTIFACT = 8;
-const C_LAND = 9;
-const C_POOL = 10;
-const COMPONENTS = 11;
+const C_FREE = 6;
+const C_WASTE = 7;
+const C_FLEX = 8;
+const C_ARTIFACT = 9;
+const C_LAND = 10;
+const C_POOL = 11;
+const COMPONENTS = 12;
 
 const TIER_COMPONENT: Record<PaymentSource['tier'], number> = {
   sacrifice: C_SACRIFICE,
@@ -154,6 +162,8 @@ interface Item {
 interface Profile {
   readonly demand: readonly number[];
   readonly life: number;
+  /** Of `life`, what is paid for a symbol by the permission `lifeForColors` and not for a Phyrexian symbol. */
+  readonly viaPermission: number;
 }
 
 /**
@@ -218,6 +228,7 @@ function buildProfiles(
   x: number,
   lifeAvailable: number,
   anyType = false,
+  lifeForColors: readonly Color[] = [],
 ): Profile[] {
   const base = new Array<number>(DIMS).fill(0);
   for (const color of COLOR_DIMS) base[colorDim(color)] = cost.colored[color];
@@ -235,7 +246,7 @@ function buildProfiles(
   for (const color of cost.phyrexian)
     phyrexianGroups.set(color, (phyrexianGroups.get(color) ?? 0) + 1);
 
-  let partial: Profile[] = [{ demand: base, life: 0 }];
+  let partial: Profile[] = [{ demand: base, life: 0, viaPermission: 0 }];
   for (const { options, count } of hybridGroups.values()) {
     const next: Profile[] = [];
     for (const profile of partial) {
@@ -248,7 +259,23 @@ function buildProfiles(
             demand[GENERIC_DIM] = (demand[GENERIC_DIM] ?? 0) + option.generic * n;
           else demand[colorDim(option.color)] = (demand[colorDim(option.color)] ?? 0) + n;
         });
-        next.push({ demand, life: profile.life });
+        next.push({ demand, life: profile.life, viaPermission: profile.viaPermission });
+      }
+    }
+    partial = next;
+  }
+  // CR 118.3, 107.4e (K'rrik): "For each {B} in a cost, you may pay 2 life rather than pay that mana." Each {B} of the cost, a hybrid symbol chosen as {B} included, may be paid with 2
+  // life; generic mana never is, and the Phyrexian symbols below already may be. It changes how a symbol is paid, so the demand shrinks and the life grows, and nothing else.
+  for (const color of lifeForColors) {
+    const next: Profile[] = [];
+    for (const profile of partial) {
+      const symbols = profile.demand[colorDim(color)] ?? 0;
+      for (let byLife = 0; byLife <= symbols; byLife++) {
+        const life = profile.life + 2 * byLife;
+        if (life > lifeAvailable) continue;
+        const demand = profile.demand.slice();
+        demand[colorDim(color)] = symbols - byLife;
+        next.push({ demand, life, viaPermission: profile.viaPermission + 2 * byLife });
       }
     }
     partial = next;
@@ -261,7 +288,7 @@ function buildProfiles(
         if (life > lifeAvailable) continue;
         const demand = profile.demand.slice();
         demand[colorDim(color)] = (demand[colorDim(color)] ?? 0) + (count - byLife);
-        next.push({ demand, life });
+        next.push({ demand, life, viaPermission: profile.viaPermission });
       }
     }
     partial = next;
@@ -277,17 +304,19 @@ function buildProfiles(
         demand[GENERIC_DIM] = (demand[GENERIC_DIM] ?? 0) + (demand[dim] ?? 0);
         demand[dim] = 0;
       }
-      return { demand, life: profile.life };
+      return { demand, life: profile.life, viaPermission: profile.viaPermission };
     });
   }
 
-  const seen = new Set<string>();
-  const unique = partial.filter((p) => {
+  // Of profiles that ask for the same mana and life, the one that pays most of the life through the permission is kept: a life payment for a {B} symbol is no Phyrexian life
+  // (Compleated reads only that), so it is the better way to pay the same.
+  const seen = new Map<string, Profile>();
+  for (const p of partial) {
     const key = `${p.demand.join(',')}|${p.life}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
+    const kept = seen.get(key);
+    if (kept === undefined || p.viaPermission > kept.viaPermission) seen.set(key, p);
+  }
+  const unique = [...seen.values()];
   return unique
     .map((p, i) => ({ p, i }))
     .sort((a, b) => a.p.life - b.p.life || a.i - b.i)
@@ -404,6 +433,7 @@ function buildItems(
         vec[TIER_COMPONENT[source.tier]] = 1;
         vec[C_RESERVE] = reserveColors.size;
         vec[C_FLEX] = flexColors.size;
+        vec[C_FREE] = mandatory ? 0 : 1;
         vec[C_PAYOPT] = source.abilityIndex < 0 && source.tier === 'artifact' ? 1 : 0;
         vec[C_EXTRA] =
           source.weighExtraByLife === true
@@ -906,6 +936,7 @@ function planOnce(request: PaymentRequest): PaymentPlan | null {
     request.x,
     request.lifeAvailable,
     'anyType' in request.spell && request.spell.anyType === true,
+    request.lifeForColors,
   );
   // Every unit of mana pays exactly one demand (`assignUnits`), so a cost with more mana in its cheapest profile than the pool and every
   // source could ever make cannot be paid: the search below is skipped (the common case of a player with no mana to spare).
@@ -916,7 +947,7 @@ function planOnce(request: PaymentRequest): PaymentPlan | null {
     supply += most;
   }
   if (profiles.every((profile) => demandUnits(profile.demand) > supply)) return null;
-  let best: { solution: Solution; life: number } | null = null;
+  let best: { solution: Solution; life: number; viaPermission: number } | null = null;
   // Each subset of costed abilities is a separate search (the empty one first); see the header.
   for (const selection of selections(costedCandidates(request))) {
     // CR 107.4e: a hybrid symbol in a costed ability's cost is paid with either half.
@@ -938,7 +969,11 @@ function planOnce(request: PaymentRequest): PaymentPlan | null {
         const cost = solution.cost.slice();
         cost[C_LIFE] = profile.life;
         if (best === null || less(cost, best.solution.cost)) {
-          best = { solution: { cost, picks: solution.picks }, life: profile.life };
+          best = {
+            solution: { cost, picks: solution.picks },
+            life: profile.life,
+            viaPermission: profile.viaPermission,
+          };
         }
       }
     }
@@ -979,5 +1014,14 @@ function planOnce(request: PaymentRequest): PaymentPlan | null {
     });
   }
   fromPool.sort((a, b) => a - b);
-  return { fromPool, taps, lifePaid: best.life, leftover, spentTypes, spentSnow, spentColors };
+  return {
+    fromPool,
+    taps,
+    lifePaid: best.life,
+    ...(best.viaPermission > 0 ? { permissionLifePaid: best.viaPermission } : {}),
+    leftover,
+    spentTypes,
+    spentSnow,
+    spentColors,
+  };
 }

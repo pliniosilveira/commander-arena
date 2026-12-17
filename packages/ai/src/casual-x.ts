@@ -118,6 +118,38 @@ function bestSweepNumber(view: GameView, d: ChooseXDecision): number {
   return best;
 }
 
+/** "All creatures get -X/-X until end of turn": the text of a card whose X shrinks everything (Bane of the Living, "Morph {X}{B}{B}"). */
+const SHRINK_X = /get -X\/-X/i;
+
+/**
+ * CR 702.37e, 107.3 (Bane of the Living): the X of a morph cost whose card makes "all creatures get -X/-X until end of turn". Of the values the decision offers, the one after which the
+ * creatures that die are worth most to the opponents and least to the agent: a creature dies when its toughness less the damage on it is at most X, and the creature being turned up
+ * counts at the toughness it has face up (`ifFaceUp`). Not shrinking at all (X = 0) is the answer when no larger X is better. A card whose X does something else gets all the X on offer.
+ */
+function turnUpXAnswer(view: GameView, d: ChooseXDecision): number {
+  if (!SHRINK_X.test(d.sourceOracleText)) return d.max;
+  const worth = (o: ObjectView) => Math.max(0, powerOf(o)) + 1;
+  const mine = view.battlefield.filter(
+    (o) => o.controller === view.viewer && o.types.includes('creature'),
+  );
+  const theirs = opposingCreatures(view);
+  const room = (o: ObjectView) =>
+    (o.id === d.source ? (o.ifFaceUp?.toughness ?? toughnessOf(o)) : toughnessOf(o)) - o.damage;
+  let best = d.min;
+  let bestScore = 0;
+  for (let x = d.min; x <= d.max; x += 1) {
+    const dying = (o: ObjectView) => room(o) <= x;
+    const score =
+      theirs.filter(dying).reduce((sum, o) => sum + worth(o), 0) -
+      mine.filter(dying).reduce((sum, o) => sum + worth(o), 0);
+    if (score > bestScore) {
+      best = x;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
 /**
  * "Add X mana in any combination of colors" (Plasm Capture, CR 106.1b): the color it wants the most is the one its hand spends the most colored symbols of (the first color asked
  * on a tie, and with no colored symbol at all, the last, which takes what is left); the mana is all that color, so the answer for a color is every mana left or none.
@@ -150,6 +182,8 @@ export function chooseXAnswer(view: GameView, d: ChooseXDecision): Action {
     return { kind: 'chooseX', value: manaColorAnswer(view, d) };
   }
   if (d.purpose === 'chooseNumber') return { kind: 'chooseX', value: bestSweepNumber(view, d) };
+  // CR 702.37e: the X of a morph cost, announced as the agent turns one of its face-down permanents face up.
+  if (d.purpose === 'turnFaceUp') return { kind: 'chooseX', value: turnUpXAnswer(view, d) };
   const source = findObject(view, d.source);
   const text = source?.oracleText ?? '';
   let want = d.max;

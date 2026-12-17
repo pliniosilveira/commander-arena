@@ -75,7 +75,7 @@ export function storeFor(view: GameView): AppStore {
     undoDepth: 0,
     logReset: null,
   };
-  store.setState({ screen: 'playing', snapshot });
+  store.setState({ screen: 'table', snapshot });
   return store;
 }
 

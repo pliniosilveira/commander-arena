@@ -551,6 +551,64 @@ export const EFFECT_RESTRICT_NEXT_COMBAT = defineRule<Clauses>({
   ),
 });
 
+/**
+ * `effect.restrict-target-next-combat`: "Target creature an opponent controls attacks during its controller's next combat phase if able." (Trench Behemoth, CR 508.1d, 506.1, 611.2a,
+ * 611.2c): the same requirement as `effect.restrict-next-combat` on a creature the ability targets (the engine's `restrict` of `attacksEachCombat`, `untilItsControllersNextCombat`,
+ * which reads the creature's controller as the effect resolves). Not read: a group, "this turn", "each combat", "its owner's", another duration, a second instruction.
+ */
+export const EFFECT_RESTRICT_TARGET_NEXT_COMBAT = defineRule<Clauses>({
+  id: `${RULE}-target-next-combat`,
+  family: 'effect',
+  leading: ['target', 'up', 'one'],
+  cites: [
+    'CR 508.1d (Declare Attackers Step)',
+    'CR 506.1 (General)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 611.2c (Continuous Effects)',
+  ],
+  examples: [
+    "target creature attacks during its controller's next combat phase if able",
+    "Target creature an opponent controls attacks during its controller's next combat phase if able",
+    'target creature an opponent controls attacks during its controller’s next combat phase if able',
+  ],
+  rejects: [
+    "target creature attacks during its controller's next combat phase",
+    "target creature attack during its controller's next combat phase if able",
+    "target creature attacks during its owner's next combat phase if able",
+    "target creature attacks during its controller's next turn if able",
+    'target creature attacks during your next combat phase if able',
+    "target creature attacks during its controller's next combat phase if able and draw a card",
+    "target creatures attack during their controller's next combat phase if able",
+    "target creature or planeswalker attacks during its controller's next combat phase if able",
+  ],
+  parse: single(
+    `${RULE}-target-next-combat`,
+    sequence(
+      satisfy(targetCreatures, (n) => !n.plural),
+      spanned(
+        pattern(
+          /\sattacks during its controller['’]s next combat phase if able(?![\p{L}\p{N}])(?!\s+(?:and|then)(?![\p{L}\p{N}]))/iu,
+        ),
+      ),
+    ),
+    ([objects, { span }]) => {
+      const kind: IrArg = {
+        kind: 'restrictionKind',
+        restriction: 'attacksEachCombat',
+        span,
+        rule: `${RULE}-target-next-combat`,
+      };
+      const duration: IrDuration = {
+        kind: 'duration',
+        scope: 'untilItsControllersNextCombat',
+        span,
+        rule: `${RULE}-target-next-combat`,
+      };
+      return { verb: 'restrict', args: { objects, restriction: kind }, duration };
+    },
+  ),
+});
+
 /** `effect.restrict-those`: "They block this turn if able" binds to the plural creature group the prior instruction named. */
 export const EFFECT_RESTRICT_THOSE = defineRule<Clauses>({
   id: `${RULE}-those`,
@@ -854,5 +912,6 @@ export const RESTRICT_RULES = [
   EFFECT_RESTRICT_THAT,
   EFFECT_RESTRICT_COMBAT,
   EFFECT_RESTRICT_NEXT_COMBAT,
+  EFFECT_RESTRICT_TARGET_NEXT_COMBAT,
   EFFECT_RESTRICT_WHILE_CONTROLLING,
 ];

@@ -6,7 +6,7 @@
 import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { definitionOf } from '../state/ops';
-import type { GameState } from '../state/types';
+import type { GameObject, GameState } from '../state/types';
 import { counterBonuses } from './counter-bonus';
 import { counterBlockers } from './counter-prevention';
 import { putCountersOn } from './counter-put';
@@ -45,4 +45,12 @@ export function putTurnedUpCounters(
     events.push(...put.events);
   }
   return { state: next, events };
+}
+
+/**
+ * CR 702.37e, 107.3: the patch that records the X paid for the morph cost that turned `obj` face up (`GameObject.turnedUpX`). Nothing is recorded for an X of 0 on a permanent that has
+ * none; a permanent that remembers an earlier X is reset to 0 (turned face up by an effect, or its cost paid with X = 0), as no X was paid this time.
+ */
+export function turnedUpXPatch(obj: GameObject, x: number): { readonly turnedUpX?: number } {
+  return x > 0 || obj.turnedUpX !== undefined ? { turnedUpX: x } : {};
 }

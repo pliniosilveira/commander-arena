@@ -195,6 +195,32 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
     }
     case 'sacrifice': {
       const { what } = cost;
+      // "... unless they sacrifice that many permanents of their choice" (Archfiend of Spite, CR 701.21a, 118.12a, 608.2c): the damage of the trigger, in an `unlessPays` only.
+      if (cost.thatMany === true) {
+        if (
+          options.unless !== true ||
+          what.det !== 'a' ||
+          what.count !== undefined ||
+          cost.also !== undefined ||
+          cost.differentNames === true
+        ) {
+          return failure(cost);
+        }
+        const filter = lowerFilter(what);
+        return filter.ok
+          ? ok({ kind: 'sacrifice', what: filter.value, countAmount: { kind: 'triggerDamage' } })
+          : filter;
+      }
+      // CR 201.2: "with different names" needs two or more permanents chosen by a filter, nothing else (the checks follow the other readings).
+      if (
+        cost.differentNames === true &&
+        (what.det !== 'a' ||
+          cost.also !== undefined ||
+          what.count?.kind !== 'number' ||
+          what.anyNumber === true)
+      ) {
+        return failure(cost);
+      }
       if (what.det === 'self' && cost.also === undefined) {
         return ok({ kind: 'sacrifice', what: { kind: 'this' } });
       }
@@ -254,7 +280,23 @@ export function lowerCost(cost: IrCost, options: CostOptions = {}): LowerResult<
       if (what.det !== 'a' || (what.count !== undefined && what.count.kind !== 'number')) {
         return failure(cost);
       }
-      if (many > 1 && options.ordinary !== true && options.flashback !== true) return failure(cost);
+      // "Sacrifice three artifact tokens with different names" (Transmutation Font, CR 201.2, 701.21a): the engine's `differentNames`, two or more permanents chosen as the cost of an
+      // ordinary activated ability is paid. One permanent has no other to differ from.
+      if (cost.differentNames === true) {
+        if (many < 2 || options.ordinary !== true) return failure(cost);
+        const filter = lowerFilter(what);
+        return filter.ok
+          ? ok({ kind: 'sacrifice', what: filter.value, count: many, differentNames: true })
+          : filter;
+      }
+      if (
+        many > 1 &&
+        options.ordinary !== true &&
+        options.flashback !== true &&
+        options.additional !== true
+      ) {
+        return failure(cost);
+      }
       const filter = lowerFilter(what);
       return filter.ok
         ? ok({ kind: 'sacrifice', what: filter.value, ...(many > 1 ? { count: many } : {}) })

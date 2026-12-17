@@ -208,9 +208,9 @@ describe('Rona, Tolarian Obliterator: "Whenever a source deals damage to ~, that
   test.each([
     // the exile: another number, hand, player or way
     "Whenever a source deals damage to ~, that source's controller exiles two cards from their hand at random.",
-    "Whenever a source deals damage to ~, that source's controller exiles a card from their hand.",
+    "Whenever a source deals damage to ~, that source's controller exiles each card from their hand at random.",
     "Whenever a source deals damage to ~, that source's controller exiles a card from their graveyard at random.",
-    "Whenever a source deals damage to ~, that source's controller discards a card at random and draws a card.",
+    "Whenever a source deals damage to ~, that source's controller exiles a card from their library at random.",
     "Whenever a source deals damage to ~, that source's owner exiles a card from their hand at random.",
     'Whenever a source deals damage to ~, each opponent exiles a card from their hand at random.',
     // the trigger: a source of a kind, damage to a player, another event

@@ -17,6 +17,7 @@ import {
   getSeat,
   patchObject,
   patchSeat,
+  seatAfter,
   seatsInOrder,
 } from '../state/ops';
 import type { DelayedTrigger, GameState, PhaseId, StepId } from '../state/types';
@@ -817,8 +818,8 @@ function startNextTurn(input: GameState): Outcome {
       return join({ state, events: skipped }, startTurn(state, seat, { resumeAfter }));
     }
   }
-  const count = state.seats.length;
-  const first = (resumeAfter + 1) % count;
+  // Aeon Engine (rulings of 2019-08-23): the next normal turn is the next player's in the turn order as it is now, counted from the last player who took a normal turn.
+  const first = seatAfter(state, resumeAfter);
   // CR 614.10: a player who still owes a skipped turn is passed over and the turn order goes on with the next player (a skip is counted off each time, so this ends).
   let next = seatsInOrder(state, first)[0];
   while (next !== undefined) {
@@ -826,15 +827,15 @@ function startNextTurn(input: GameState): Outcome {
     if (!owed.skipped) break;
     state = owed.state;
     skipped.push({ kind: 'turnSkipped', seat: next });
-    next = seatsInOrder(state, (next + 1) % count)[0];
+    next = seatsInOrder(state, seatAfter(state, next))[0];
   }
   if (next === undefined) return { state, events: skipped };
   // CR 800.4m (issue 507): the seats passed over on the way to `next` have left the game, and the turn each would have had begins now, so what lasted until it ends.
   const remaining = seatsInOrder(state, first);
   const passedOver: SeatId[] = [];
-  for (let i = 0; i < count && (first + i) % count !== next; i += 1) {
-    const passed = (first + i) % count;
+  for (let passed = first, i = 0; i < state.seats.length && passed !== next; i += 1) {
     if (!remaining.includes(passed)) passedOver.push(passed);
+    passed = seatAfter(state, passed);
   }
   const expired = expireLeftSeatTurnStartEffects(state, passedOver);
   return join(

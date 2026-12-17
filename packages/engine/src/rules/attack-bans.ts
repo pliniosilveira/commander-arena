@@ -5,7 +5,7 @@
  */
 import type { ObjectId } from '../ids';
 import type { AttackTarget } from '../state/combat-types';
-import { getObject, playerToRightOf, seatsInOrder } from '../state/ops';
+import { getObject, playerToLeftOf, playerToRightOf } from '../state/ops';
 import type { GameState } from '../state/types';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
@@ -97,13 +97,14 @@ export function withoutBannedTargets(
     });
   }
   // CR 508.1a, 611.2a (Teyo, Geometric Tactician): "each player may attack only the nearest opponent in the last chosen direction and planeswalkers controlled by that opponent": the
-  // nearest player still in the game, going left (the player whose turn comes next) or right (the one whose turn came just before), who is not the controller of the attacker.
+  // nearest player still in the game, going left or right, who is not the controller of the attacker. Left and right are the seats as they sit (CR 803.1b), not the turn order, which
+  // Aeon Engine can reverse.
   for (const e of state.continuousEffects) {
     if (e.change.kind !== 'attackOnlyNearest') continue;
     const attackerSeat = controllerOf(state, obj);
     const nearest =
       e.change.direction === 'left'
-        ? (seatsInOrder(state, attackerSeat)[1] ?? null)
+        ? playerToLeftOf(state, attackerSeat)
         : playerToRightOf(state, attackerSeat);
     allowed = allowed.filter((t) => {
       if (nearest === null) return false;

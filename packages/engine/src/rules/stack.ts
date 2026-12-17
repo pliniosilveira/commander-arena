@@ -41,7 +41,7 @@ import { dungeonChosen, roomChosen } from './dungeon';
 import { shuffleLibrary } from './effect-support';
 import { runInstruction } from './effects';
 import { exiledAsItResolves, returnExiledSpell } from './exile-on-resolve';
-import { faceDownBy } from './face-down';
+import { faceDownBy, isFaceDown } from './face-down';
 import { isAdventureSpell, isOmenSpell } from './layouts';
 import { faceOf, targetSpecsOf } from './legality';
 import { discardOne } from './madness';
@@ -554,6 +554,12 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                   : {
                       goadedPower: (res.thisWay?.goadedPower ?? 0) + (out.thisWay.goadedPower ?? 0),
                     }),
+                // Kaima, the Fractured Calm: the creatures goaded; left out until some are.
+                ...(res.thisWay?.goadedCount === undefined && out.thisWay.goadedCount === undefined
+                  ? {}
+                  : {
+                      goadedCount: (res.thisWay?.goadedCount ?? 0) + (out.thisWay.goadedCount ?? 0),
+                    }),
                 // Alexander, Ship's Fool: the greatest mana value among cards revealed, not a sum; left out until a card is revealed.
                 ...(res.thisWay?.revealedGreatest === undefined &&
                 out.thisWay.revealedGreatest === undefined
@@ -589,6 +595,18 @@ export function continueResolution(input: GameState, events: GameEvent[] = []): 
                   : {
                       objectsDamaged:
                         (res.thisWay?.objectsDamaged ?? 0) + (out.thisWay.objectsDamaged ?? 0),
+                    }),
+                // Left out until there is some, so the state of every game that never reads it is what it was.
+                ...(res.thisWay?.damagedObjectIds === undefined &&
+                out.thisWay.damagedObjectIds === undefined
+                  ? {}
+                  : {
+                      damagedObjectIds: [
+                        ...new Set([
+                          ...(res.thisWay?.damagedObjectIds ?? []),
+                          ...(out.thisWay.damagedObjectIds ?? []),
+                        ]),
+                      ],
                     }),
                 // Left out until there is some, so the state of every game that never reads it is what it was.
                 ...(res.thisWay?.damagedPlayers === undefined &&
@@ -951,7 +969,8 @@ function finish(
     // CR 608.3c: an Aura spell enters attached to the object it targeted (it fizzled before this
     // if that target was illegal, CR 608.3b). The spell's own text says what it targeted.
     const auraHost =
-      auraTargetSpec(faceOf(next, obj)) === null && obj.stack?.alt !== 'bestow'
+      // CR 708.4: a face-down spell is no Aura spell (a card with morph that is an Aura).
+      (auraTargetSpec(faceOf(next, obj)) === null && obj.stack?.alt !== 'bestow') || isFaceDown(obj)
         ? null
         : enchantedHost(res);
     // CR 715.3d: a spell cast as an Adventure that resolves is exiled instead of going to the
@@ -1260,6 +1279,7 @@ export function answerResolutionChoice(
     head.kind !== 'chooseMove' &&
     head.kind !== 'chooseTap' &&
     head.kind !== 'chooseAttach' &&
+    head.kind !== 'turnUpAttach' &&
     head.kind !== 'chooseEach' &&
     head.kind !== 'fightPairs' &&
     head.kind !== 'proliferate' &&

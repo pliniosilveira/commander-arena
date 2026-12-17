@@ -431,6 +431,20 @@ const CARDS_DRAWN_THIS_TURN: Parser<IrAmount> = (ctx, pos) => {
     : r;
 };
 
+/** "the greatest number of cards an opponent has drawn this turn" (Thought Sponge, CR 121.1: the cards each other player has drawn so far this turn, the most of them; `greatestCardsDrawnByAnOpponent`). Not read: "a player", "you've drawn", "the number of cards", another turn. */
+const GREATEST_CARDS_DRAWN_BY_AN_OPPONENT: Parser<IrAmount> = (ctx, pos) => {
+  const r = spanned(
+    pattern(/the greatest number of cards an opponent has drawn this turn(?![\p{L}\p{N}'’])/iu),
+  )(ctx, pos);
+  return r.ok
+    ? {
+        ok: true,
+        value: { kind: 'greatestCardsDrawnByAnOpponent', span: r.value.span },
+        pos: r.pos,
+      }
+    : r;
+};
+
 /** "the number of opponents you attacked this turn" (CR 508.1b, 508.6: each opponent attacked as a player once; Korok, Liberated Rage's "where X is ..."). */
 const OPPONENTS_ATTACKED_THIS_TURN: Parser<IrAmount> = (ctx, pos) => {
   const r = spanned(pattern(/the number of opponents you attacked this turn(?![\p{L}\p{N}'’])/iu))(
@@ -922,6 +936,7 @@ const ATOM = (rule: string): Parser<IrAmount> =>
     COMMANDER_COLORS,
     OPPONENT_COUNT,
     CARDS_DRAWN_THIS_TURN,
+    GREATEST_CARDS_DRAWN_BY_AN_OPPONENT,
     OPPONENTS_ATTACKED_THIS_TURN,
     NUMBER_OF_TIMES_KICKED,
     // Limit Break deck, group 4 (Heidegger, Shinra Executive): "the number of opponents who control more creatures than you".
@@ -1273,6 +1288,8 @@ export const AMOUNT_EQUAL_TO = defineRule<IrAmount>({
     // CR 608.2c: the greater (or the lesser) of two amounts.
     'equal to the number of Zombies you control or the number of Zombie cards in your graveyard, whichever is greater',
     'equal to the number of creatures you control or the number of cards in your hand, whichever is less',
+    // Thought Sponge (CR 121.1): the most cards one other player has drawn so far this turn.
+    'equal to the greatest number of cards an opponent has drawn this turn',
   ],
   rejects: [
     'equal to the number of Zombies you control or the number of Zombie cards in your graveyard',
@@ -1320,6 +1337,10 @@ export const AMOUNT_EQUAL_TO = defineRule<IrAmount>({
     'equal to the number of profit or security votes',
     'equal to the number of profit votes for',
     'equal to the number of Profit votes cast',
+    'equal to the greatest number of cards a player has drawn this turn',
+    "equal to the greatest number of cards you've drawn this turn",
+    'equal to the greatest number of cards an opponent has drawn',
+    'equal to the number of cards an opponent has drawn this turn',
   ],
   // Read quietly: a value this rule does not read stops where the older "equal to ..." rules stop, as it did before it.
   parse: quiet((ctx, pos) => {
@@ -1463,8 +1484,14 @@ export const AMOUNT_WHERE_X = defineRule<IrAmount>({
     'where X is the number of experience counters you have',
     // Rowan, Scion of War (CR 119.3): the life the controller lost this turn.
     'where X is the amount of life you lost this turn',
+    // Greven, Predator Captain (CR 119.3): the same, said "you've lost".
+    "where X is the amount of life you've lost this turn",
+    'where X is the amount of life you’ve lost this turn',
   ],
   rejects: [
+    "where X is the amount of life you've lost",
+    "where X is the amount of life you've lost this turns",
+    'where X is the amount of life your opponents have lost this turn',
     'where X is the power of the creature that dies',
     'where X is the power of the creature',
     "where X is the amassed Army's toughness",

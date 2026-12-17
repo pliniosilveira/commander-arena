@@ -172,6 +172,11 @@ export function lowerAmount(
         const blockedMonstrous = needs('monstrousX');
         return blockedMonstrous ?? { ok: true, value: { kind: 'monstrousX' }, rule };
       }
+      // CR 702.37e, 107.3 (Bane of the Living): in the turned face up trigger of the permanent itself X is the X paid for the morph cost that turned it up.
+      if (ctx.turnedUpX) {
+        const blockedTurnedUp = needs('turnedUpX');
+        return blockedTurnedUp ?? { ok: true, value: { kind: 'turnedUpX' }, rule };
+      }
       // CR 107.3 (Quandrix Unlimited group E): in a cast trigger of a spell with {X} in its mana cost, X is the X of the spell that was cast.
       if (ctx.castTriggerX) {
         const blockedCast = needs('triggerSpellX');
@@ -559,8 +564,20 @@ export function lowerAmount(
       };
     }
     case 'countersOnGroup':
-      // The counters of a kind on a group are read by a characteristic-defining ability only (`lowerDefinedPt`); an instruction that counts them is not read (honest: unsupported).
-      return { ok: false, needs: [], at: amount.span, rule };
+      // "for each +1/+1 counter among other creatures you control" (Ascendant Acolyte, CR 122.1, 614.12): the counters of one kind on the objects a group names, added together, as the
+      // engine's `aggregate` of the stat `counters` with that kind. A characteristic-defining ability reads it through `lowerDefinedPt` (Moira Brown) instead.
+      return lowerAmount(
+        {
+          kind: 'aggregate',
+          how: 'total',
+          stat: 'counters',
+          counter: amount.counter,
+          of: amount.of,
+          span: amount.span,
+        },
+        ctx,
+        rule,
+      );
     case 'attackersGreatestPower': {
       // CR 508.1, 603.2: the creatures the attack declaration of an `attackBatch` trigger held, read as the ability resolves; `validateCard` refuses it in any other ability.
       const blocked = needs('attackersGreatestPower');
@@ -586,6 +603,12 @@ export function lowerAmount(
       const blocked = needs('cardsDrawnThisTurn');
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'cardsDrawnThisTurn' }, rule };
+    }
+    case 'greatestCardsDrawnByAnOpponent': {
+      // CR 121.1, 614.12 (Thought Sponge): the most cards one other player has drawn so far this turn; `validateCard` allows it only as an enters-with count.
+      const blocked = needs('greatestCardsDrawnByAnOpponent');
+      if (blocked !== null) return blocked;
+      return { ok: true, value: { kind: 'greatestCardsDrawnByAnOpponent' }, rule };
     }
     case 'cardsDiscardedThisTurn': {
       // CR 701.9a (Living Laser): the cards the controller has discarded so far this turn, counted as the instruction runs; `validateCard` refuses it in a static ability.
@@ -1007,6 +1030,7 @@ export function lowerAmount(
             kind: 'aggregate',
             how: amount.how,
             stat: amount.stat,
+            ...(amount.counter === undefined ? {} : { counter: amount.counter }),
             filter: { ...plain.value, controlledBy: named.value },
           },
           rule,
@@ -1016,7 +1040,13 @@ export function lowerAmount(
       if (!filter.ok) return filter;
       return {
         ok: true,
-        value: { kind: 'aggregate', how: amount.how, stat: amount.stat, filter: filter.value },
+        value: {
+          kind: 'aggregate',
+          how: amount.how,
+          stat: amount.stat,
+          ...(amount.counter === undefined ? {} : { counter: amount.counter }),
+          filter: filter.value,
+        },
         rule,
       };
     }
@@ -1351,7 +1381,12 @@ export function lowerAmount(
       const blocked = needs('movedCount');
       if (blocked !== null) return blocked;
       // Dihada: after a reveal whose rest went into the graveyard, `moved` names exactly those cards (`lookAtTop.movedIsRest`).
-      if (ctx.lastEffectKind !== 'moveToZone' && !ctx.lastLookRestMoved)
+      // Nightshade Assassin (CR 701.20a, 107.3): the X of "you may reveal X black cards in your hand" is the cards the reveal named.
+      if (
+        ctx.lastEffectKind !== 'moveToZone' &&
+        ctx.lastEffectKind !== 'handCards' &&
+        !ctx.lastLookRestMoved
+      )
         return { ok: false, needs: [], at: amount.span, rule };
       return { ok: true, value: { kind: 'movedCount' }, rule };
     }
@@ -1583,7 +1618,8 @@ function staticCannotRead(f: IrNoun['filter'], keywords = false): boolean {
     f.enteredThisTurn === true ||
     f.notEnteredThisTurn === true ||
     // D-149 (CR 613.4c, 613.8): a "+N/+N" count (layer 7c) may name a keyword, read after layer 6; a characteristic-defining ability (7a) may not.
-    (!keywords && (f.keywords !== undefined || f.notKeywords !== undefined)) ||
+    (!keywords &&
+      (f.keywords !== undefined || f.notKeywords !== undefined || f.notLandwalks !== undefined)) ||
     typeof f.controller === 'object' ||
     (f.anyOf?.some((m) => staticCannotRead(m, keywords)) ?? false)
   );
@@ -1789,6 +1825,11 @@ export function lowerStaticAmount(
   if (amount.kind === 'cardsDrawnThisTurn') {
     const lowered = lowerAmount(amount, ctx, rule);
     return lowered.ok ? { ok: true, value: { kind: 'cardsDrawnThisTurn' }, rule } : lowered;
+  }
+  // CR 119.3, 613.4c (Greven, Predator Captain): "+X/+0, where X is the amount of life you've lost this turn", the engine's `controllerLifeLostThisTurn` read as the layers are worked out.
+  if (amount.kind === 'controllerLifeLostThisTurn') {
+    const lowered = lowerAmount(amount, ctx, rule);
+    return lowered.ok ? { ok: true, value: { kind: 'controllerLifeLostThisTurn' }, rule } : lowered;
   }
   // Drach'Nyen (CR 607.2a, 208.1, 613.4c): "+X/+0, where X is the exiled card's power": the cards the permanent exiled with its linked ability, read as the layers are worked out. The
   // text before it that exiles is linked to it by the face's pass (`linkExile`); a face with no such ability is refused there.
@@ -2032,6 +2073,7 @@ export const AMOUNT_NEEDS = [
   'amount:x',
   'amount:enteredX',
   'amount:monstrousX',
+  'amount:turnedUpX',
   'amount:aurasAttachedToTriggerSubject',
   'amount:dieResult',
   'amount:otherDieResult',
@@ -2055,6 +2097,7 @@ export const AMOUNT_NEEDS = [
   'amount:enteredThisTurn',
   'amount:diedThisTurn',
   'amount:cardsDrawnThisTurn',
+  'amount:greatestCardsDrawnByAnOpponent',
   'amount:cardsDiscardedThisTurn',
   'amount:creaturesAttackedThisTurn',
   'amount:creaturesDealtCombatDamageThisTurn',

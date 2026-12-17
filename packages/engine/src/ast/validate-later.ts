@@ -241,6 +241,19 @@ export function checkDelayedTrigger(
     }
     return;
   }
+  // Gorgon Recluse (CR 603.7c, 701.8): "Whenever ~ blocks or becomes blocked by a nonblack creature, destroy that creature at end of combat": the creature the trigger names, the other
+  // creature of the combat (`triggerSources`) or the permanent the event is about (`triggerSubject`), bound as the ability is created (the trigger's own scope checks that it exists).
+  if (kind === 'destroy') {
+    const objects = kindOf((inner as Extract<Effect, { kind: 'destroy' }>).objects);
+    if (objects !== 'triggerSubject' && objects !== 'triggerSources') {
+      issue(
+        out,
+        `${path}.effect.objects`,
+        'a delayed destroy names the creature the trigger is about (triggerSubject) or the other creature of the combat (triggerSources)',
+      );
+    }
+    return;
+  }
   // Archangel Avacyn (CR 603.7c, 701.27a): "transform ~ at the beginning of the next upkeep", about the permanent that has the ability.
   if (kind === 'transform') {
     if (kindOf((inner as Extract<Effect, { kind: 'transform' }>).objects) !== 'this') {

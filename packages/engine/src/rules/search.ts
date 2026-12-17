@@ -351,6 +351,8 @@ export function runSearch(
   // CR 608.2c, 608.2d (`mayPut`): "If an opponent controls more lands than you, you may put that card onto the battlefield tapped. If you don't, put it into your hand." The condition is
   // read after the search and the reveal, which are done first; when it holds the searching player is asked, and a "no" leaves the card to the hand of `destinations`.
   const mayPut = search.mayPut;
+  // CR 608.2d, 701.23 (`handOrGraveyard`): "put it into your hand or graveyard": the player is always asked, and accepting is the graveyard.
+  const handOrGraveyard = search.handOrGraveyard === true;
   if (mayPut !== undefined && found.length > 0 && instruction.put === undefined) {
     const asks = evaluateCondition(state, mayPut.condition, {
       controller: res.controller,
@@ -362,7 +364,10 @@ export function runSearch(
         { ...instruction, put: mayPut.mandatory === true ? true : null },
       ]);
   }
-  if (mayPut !== undefined && found.length > 0 && instruction.put === null) {
+  if (handOrGraveyard && found.length > 0 && instruction.put === undefined) {
+    return done(state, events, [{ ...instruction, put: null }]);
+  }
+  if ((mayPut !== undefined || handOrGraveyard) && found.length > 0 && instruction.put === null) {
     const info = sourceInfo(state, res.source);
     return {
       state,
@@ -375,6 +380,7 @@ export function runSearch(
         sourceName: info?.name ?? '',
         sourceOracleText: info?.oracleText ?? '',
         purpose: 'searchPut',
+        ...(handOrGraveyard ? { putZone: 'graveyard' as const } : {}),
         ...(found[0] === undefined ? {} : { subject: found[0] }),
       },
     };
@@ -389,7 +395,9 @@ export function runSearch(
             { zone: 'battlefield', ...(mayPut.tapped === true ? { tapped: true } : {}), count: 1 },
           ],
         }
-      : search,
+      : instruction.put === true && handOrGraveyard
+        ? { ...search, destinations: [{ zone: 'graveyard', count: 1 }] }
+        : search,
     found,
     instruction.controlSeat,
   );

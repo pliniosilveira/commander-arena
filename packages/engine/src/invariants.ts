@@ -648,7 +648,8 @@ export function checkInvariants(state: GameState): string[] {
           : face?.alternativeCosts?.some((a) => a.kind === obj.alt) !== true &&
             !(obj.alt === 'escape' && obj.escapeGranted === true) &&
             !(obj.alt === 'evoke' && obj.evokeGranted === true) &&
-            !(obj.alt === 'blitz' && obj.blitzGranted === true))
+            !(obj.alt === 'blitz' && obj.blitzGranted === true) &&
+            !(obj.alt === 'madness' && obj.madnessGranted === true))
       ) {
         problems.push(`${id} remembers its ${obj.alt} cost but has no such alternative cost`);
       }

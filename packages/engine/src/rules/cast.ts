@@ -118,7 +118,12 @@ import { derive } from './derive';
 import { emergeCandidates, emergeOf } from './emerge';
 import { loseEnergy } from './energy';
 import { escapeGrantData } from './escape-grant';
-import { faceDownByAlternative, faceDownSpellFields, nextFaceDownNumber } from './face-down';
+import {
+  faceDownByAlternative,
+  faceDownSpellFields,
+  isFaceDown,
+  nextFaceDownNumber,
+} from './face-down';
 import { freeCastSlotToUse } from './free-cast';
 import { graveyardPlayPermission, markGraveyardPlay, riderOf, slotOf } from './graveyard-play';
 import { graveyardPermissionAnyColor, graveyardSpellPermissionUse } from './graveyard-spell-grants';
@@ -1128,6 +1133,35 @@ function toCostChoice(state: GameState, events: GameEvent[]): Result {
   if (graveyardExile?.kind === 'exileAnyFromGraveyard' && stack.exiledAsCost === undefined) {
     const legal = exilableFor(state, casting.seat, casting.object, graveyardExile.filter);
     if (legal.length > 0) {
+      // CR 601.2b, 601.2h: each card exiled takes {2} off the cost, so choosing too few leaves a cost that cannot be paid, and the cast would have to be taken back. Like X and the kicks of a
+      // Multikicker, the choice is limited to what can be paid: no fewer cards than the fewest that leave a cost the mana can pay (the spell was offered counting all of them).
+      const card = getObject(casting.snapshot, casting.from);
+      const costRequest = {
+        seat: casting.seat,
+        spell: castAs(card, casting.seat, spell.face),
+        zone: casting.fromZone as CastFrom,
+        alternative: alternativeOfStack(stack),
+        excluded: card.id,
+        kicked: stack.kicked,
+        modes: stack.chosenModes.length,
+        modeSet: stack.chosenModes,
+        ...(stack.kicks === undefined ? {} : { kicks: stack.kicks }),
+        ...(stack.kickers === undefined ? {} : { kickers: stack.kickers }),
+        ...(stack.replicated === undefined ? {} : { replicas: stack.replicated }),
+        ...(stack.squads === undefined ? {} : { squads: stack.squads }),
+        ...(stack.countersRemoved === undefined ? {} : { countersRemoved: stack.countersRemoved }),
+        offspring: stack.offspringPaid === true,
+      } as const;
+      let fewest = 0;
+      while (
+        fewest < legal.length &&
+        !canPayRequest(state, casting.seat, costRequest.spell, {
+          ...costRequest,
+          exiledCount: fewest,
+        })
+      ) {
+        fewest += 1;
+      }
       return ok(
         setPending(
           { ...state, casting: { ...casting, stage: 'additionalExile' } },
@@ -1138,7 +1172,7 @@ function toCostChoice(state: GameState, events: GameEvent[]): Result {
             purpose: 'additionalExile',
             zone: 'graveyard',
             legal,
-            min: 0,
+            min: fewest,
             max: legal.length,
             reveal: true,
             prompt:
@@ -2265,7 +2299,7 @@ export function answerPayment(
           applied.spentColors,
         ),
         casting,
-        plan.lifePaid,
+        plan.lifePaid - (plan.permissionLifePaid ?? 0),
       ),
       applied.events,
     );
@@ -2682,6 +2716,8 @@ function finishCast(state: GameState, events: GameEvent[]): Result {
             ...(derive(next, getObject(next, casting.object)).subtypes.length > 0
               ? { subtypes: [...derive(next, getObject(next, casting.object)).subtypes] }
               : {}),
+            // CR 708.4, 601.2i (Kadena, Slinking Sorcerer): "the first face-down creature spell you cast each turn".
+            ...(isFaceDown(getObject(next, casting.object)) ? { faceDown: true as const } : {}),
             // CR 700.12 (Discreet Retreat): "your first outlaw spell each turn".
             ...(isOutlaw(derive(next, getObject(next, casting.object)).subtypes)
               ? { outlaw: true as const }

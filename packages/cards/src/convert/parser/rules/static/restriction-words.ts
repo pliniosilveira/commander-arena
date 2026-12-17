@@ -238,6 +238,10 @@ export function restrictionPhrase(subject: RestrictionSubject): Parser<IrStaticE
       'cantBeBlockedExceptByThreeOrMore',
     ),
     phrase("can['’]t be blocked except by six or more creatures", 'cantBeBlockedExceptBySixOrMore'),
+    phrase(
+      "can['’]t be blocked unless all creatures defending player controls block it",
+      'cantBeBlockedUnlessAllDefenderCreaturesBlock',
+    ),
     BLOCKED_EXCEPT_BY_FLYING,
     BLOCKED_EXCEPT_BY_LEGENDARY,
     BLOCKED_EXCEPT_BY_CARD_TYPE,
@@ -325,6 +329,12 @@ export function restrictionEffects(subject: RestrictionSubject): Parser<readonly
   );
   return choice(both, single);
 }
+
+/**
+ * Varchild, Betrayer of Kjeldor (CR 508.1a, 509.1a): a group restricted twice, "Survivors your opponents control can't block, and they can't attack you or planeswalkers you control.":
+ * ", and they " before the second restriction, said of a group only.
+ */
+export const AND_THEY_RESTRICTION = /,\sand they (?=can['’]t )/i;
 
 /** What can follow " and " to start another restriction: a lookahead, so a failure stays at " and". */
 export const AND_RESTRICTION =

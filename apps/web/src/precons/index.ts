@@ -18,6 +18,7 @@ export {
   blurbOf,
   type CommanderLook,
   commanderNameOf,
+  commanderNamesOf,
   type DeckChoice,
   deckChoices,
   savedDeckChoiceId,

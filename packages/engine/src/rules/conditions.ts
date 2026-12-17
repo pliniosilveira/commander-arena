@@ -253,11 +253,12 @@ export function evaluateCondition(
     case 'castForAlternative': {
       // CR 118.9, 608.2c (Baleful Mastery): "If the {1}{B} cost was paid": the spell carries the alternative cost on the stack (a copy of it too); last-known information says once it has left (CR 113.7a).
       const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
-      // CR 702.76a (Prowl): a permanent that came from such a spell remembers it (`GameObject.alt`), for "When this creature enters, if its prowl cost was paid".
+      // CR 702.76a (Prowl), 702.35a (Madness): a permanent that came from such a spell remembers it (`GameObject.alt`), for "When this creature enters, if its prowl cost was paid".
       return (
         source !== null &&
         (source.stack?.alt === condition.alternative ||
-          (condition.alternative === 'prowl' && source.alt === 'prowl'))
+          ((condition.alternative === 'prowl' || condition.alternative === 'madness') &&
+            source.alt === condition.alternative))
       );
     }
     case 'foretold': {
@@ -494,6 +495,24 @@ export function evaluateCondition(
     case 'discardedAsCostMatches': {
       // CR 602.2b, 701.9a, 608.2h: the card the cost discarded, as it is in the graveyard (or exile) or as it last was once it has left, against the filter.
       return (ctx.costDiscarded ?? []).some((id) => {
+        const named = objectOrLki(state, id);
+        return (
+          named !== null &&
+          matchesFilter(
+            state,
+            named,
+            { ...condition.filter, zone: named.zone },
+            { controller: ctx.controller, source: ctx.source },
+          )
+        );
+      });
+    }
+    case 'sacrificedAsCostMatches': {
+      // CR 118.8, 608.2h, 113.7a (Nasty End): the permanent the cost sacrificed, as it last was on the battlefield, against the filter. A spell carries what it sacrificed on the stack, or
+      // its last-known information does once it has left; an activated ability reads what its own cost sacrificed from its resolution.
+      const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+      const sacrificed = ctx.costSacrificed ?? source?.stack?.sacrificedAsCost ?? [];
+      return sacrificed.some((id) => {
         const named = objectOrLki(state, id);
         return (
           named !== null &&
@@ -1013,6 +1032,13 @@ export function evaluateCondition(
       // CR 510.2, 603.4, 603.10a (Wave of Rats): the source dealt combat damage to a player this turn, by the id it had as it dealt it; a "dies" ability's source is that id (last-known information).
       return (
         ctx.source !== null && state.turnLog.combatDamaged.some((d) => d.source === ctx.source)
+      );
+    case 'thisInCombat':
+      // CR 506.4 (Tromokratis): the source is attacking or blocking in the combat in progress.
+      return (
+        ctx.source !== null &&
+        ((state.combat?.attackers ?? []).some((a) => a.object === ctx.source) ||
+          (state.combat?.blocks ?? []).some((b) => b.blocker === ctx.source))
       );
     case 'thisAttackedThisTurn':
       // CR 702.142a (Boast): the source itself was declared as an attacker this turn (any combat phase).

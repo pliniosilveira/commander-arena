@@ -446,12 +446,14 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       return 'At the beginning of the next cleanup step';
     case 'drawn': {
       const nth = trigger.nth;
+      // CR 303.4m (Curse of Fool's Wisdom): "enchanted player" is the player the Aura is attached to.
+      const who = trigger.who === 'enchantedPlayer' ? 'enchanted player' : BY_WORDS[trigger.who];
       if (nth === undefined) {
-        return `Whenever ${trigger.who === 'you' ? 'you draw' : `${BY_WORDS[trigger.who]} draws`} a card`;
+        return `Whenever ${trigger.who === 'you' ? 'you draw' : `${who} draws`} a card`;
       }
       const card = `${ORDINALS[nth] ?? `${nth}th`} card each turn`;
       if (trigger.who === 'you') return `Whenever you draw your ${card}`;
-      return `Whenever ${BY_WORDS[trigger.who]} draws their ${card}`;
+      return `Whenever ${who} draws their ${card}`;
     }
     case 'entersBattlefield': {
       const what = subjectPhrase(trigger.what, ctx);
@@ -486,9 +488,12 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
     case 'dealtDamage': {
       // D-133 (CR 120.3): once for each source that damages the permanent.
       const what = subjectPhrase(trigger.what, ctx);
-      return what === null
-        ? null
-        : `Whenever ${what} is dealt ${trigger.combat === true ? 'combat ' : ''}damage`;
+      if (what === null) return null;
+      // CR 120.3 (Archfiend of Spite): only a source an opponent controls.
+      if (trigger.sourceController === 'opponent') {
+        return `Whenever a source an opponent controls deals ${trigger.combat === true ? 'combat ' : ''}damage to ${what}`;
+      }
+      return `Whenever ${what} is dealt ${trigger.combat === true ? 'combat ' : ''}damage`;
     }
     case 'blocks': {
       // CR 509.1g (D-120): once for each creature declared as a blocker.
@@ -824,6 +829,7 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       if (trigger.to === 'opponent') return `${head} to an opponent`;
       // D-373 (CR 120.2a): a player, or a planeswalker.
       if (trigger.to === 'playerOrPlaneswalker') return `${head} to a player or planeswalker`;
+      if (trigger.to === 'playerOrBattle') return `${head} to a player or battle`;
       const victim =
         trigger.filter === undefined ? 'a creature' : filterPhrase(trigger.filter, 'creature');
       return victim === null ? null : `${head} to ${victim}`;

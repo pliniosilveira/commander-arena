@@ -6,7 +6,7 @@
 import type { Replacement } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
-import { allocateTimestamp, patchObject } from '../state/ops';
+import { allocateTimestamp, patchObject, seatsInOrderAll } from '../state/ops';
 import type { GameState } from '../state/types';
 import { copiableValues, valuesToCopy } from './copiable';
 import { withCopyExceptions } from './copy-exceptions';
@@ -34,7 +34,7 @@ export function copyCandidates(
   // CR 614.12, 707.9b (The Mimeoplasm): "exile two creature cards from graveyards": the cards of every graveyard, in turn order from the controller's.
   const pool =
     rule.exileTwoFromGraveyards !== undefined
-      ? state.seats.flatMap((_, i) => state.seats[(seat + i) % state.seats.length]?.graveyard ?? [])
+      ? seatsInOrderAll(state, seat).flatMap((s) => state.seats[s]?.graveyard ?? [])
       : rule.fromGraveyard === true
         ? (state.seats[seat]?.graveyard ?? [])
         : state.battlefield;

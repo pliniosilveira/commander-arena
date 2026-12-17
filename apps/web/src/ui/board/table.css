@@ -33,8 +33,8 @@
 }
 
 /*
- * The flow cell: the same pieces as the floating panels of the 1v1 screen (styles.css `.turn-panel`,
- * `.game > .pnl-tracker`), laid out in a column that scrolls inside the cell.
+ * The flow cell: the turn box, the decision dock and the stack, laid out in a column that scrolls
+ * inside the cell.
  */
 .table-flow {
   gap: var(--gap);

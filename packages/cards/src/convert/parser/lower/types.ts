@@ -38,6 +38,12 @@ export interface LowerContext {
    */
   monstrousX: boolean;
   /**
+   * True in the body of "When ~ is turned face up, ..." (every event of the trigger is the permanent itself being turned face up, Bane of the Living, CR 702.37e): an X there is the X
+   * paid for the morph cost that turned it up (the engine's `turnedUpX`), which `validateCard` checks against a morph cost of the face with an {X}; it does not make the ability read an
+   * announced X.
+   */
+  turnedUpX: boolean;
+  /**
    * True in the body of "Whenever [another] source you control deals [exactly 1] damage to a permanent or player" (a `sourceDealsDamage` trigger that is not a batch, CR 120.2, 603.2c):
    * "that permanent or player" is what that damage went to, the engine's `triggerDamagedRecipient`. In any other ability it is not read.
    */
@@ -223,6 +229,11 @@ export interface LowerContext {
    * search is the engine's `search` with `optional`, asked where it comes up.
    */
   activatedBody: boolean;
+  /**
+   * True while the body of an ordinary activated ability whose cost exiles something is lowered (Osgir, the Reconstructor): "the exiled card" is then the card the cost exiled. Without
+   * such a cost it is the card the permanent exiled with its linked ability (Prototype Portal, CR 607.2a).
+   */
+  costExiles: boolean;
   /** Set when a lowering used `graveyardSource`: the ability functions from the graveyard. */
   usedGraveyardSource: boolean;
   /** Set when a lowering used the card itself in the hand ("Put this card from your hand onto the battlefield", CR 113.6b): the ability functions from the hand. */
@@ -353,6 +364,11 @@ export interface LowerContext {
   /** True in any dies trigger body, including a trigger about another creature (D-599). */
   diesTrigger: boolean;
   /**
+   * Unquenchable Fury (CR 700.4, 108.3, 404.1): true in the body of "When ~ is put into your graveyard from the battlefield": the card is in the graveyard of its owner, who is the
+   * player of the ability, so "your hand" and "its owner's hand" are one hand.
+   */
+  diesOwnGraveyard: boolean;
+  /**
    * The zones "that card" may be found in, in the body of a trigger about a permanent that went to a graveyard or to exile (Athreos, CR 400.7, 603.10a): the zones the
    * `leavesBattlefield` events name, when every event is a `dies` or a `leavesBattlefield` with `to`. Undefined elsewhere (the graveyard, the engine's default).
    */
@@ -367,8 +383,9 @@ export interface LowerContext {
    */
   opponentCreaturesDamagedYou: boolean;
   /**
-   * True in the body of "Whenever a creature blocks ~" (Extraction Integrant, CR 509.3d): the trigger's subject is the blocker, which the engine names `triggerSources` (its own
-   * `triggerSubject` is the permanent blocked), so "that creature" is read as `triggerSources` and nothing else may name the subject.
+   * True in the body of "Whenever a creature blocks ~" (Extraction Integrant, CR 509.3d) and of "Whenever a creature deals combat damage to ~" (Vraska the Unseen, CR 120.3): the
+   * trigger's subject is the blocker or the creature that dealt the damage, which the engine names `triggerSources` (its own `triggerSubject` is the permanent blocked or damaged),
+   * so "that creature" is read as `triggerSources` and nothing else may name the subject.
    */
   blockerTrigger: boolean;
   /** True in the body of a trigger whose every event is a permanent entering (Tiller Engine, CR 603.6a): "that land" is the permanent that entered, which is still on the battlefield. */
@@ -739,6 +756,7 @@ export function newContext(
     usesX: false,
     entersX: false,
     monstrousX: false,
+    turnedUpX: false,
     damagedRecipient: false,
     selfGone: false,
     costSacrifice: null,
@@ -861,6 +879,7 @@ export function newContext(
     exileSource: false,
     graveyardIt: false,
     activatedBody: false,
+    costExiles: false,
     usedGraveyardSource: false,
     usedHandSource: false,
     dieSides: null,
@@ -896,6 +915,7 @@ export function newContext(
     returnedDyingCard: false,
     itDied: false,
     diesTrigger: false,
+    diesOwnGraveyard: false,
     triggerCardZones: undefined,
     damageBatchTrigger: false,
     opponentsCreaturesBatchTrigger: false,

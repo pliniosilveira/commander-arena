@@ -5,6 +5,7 @@
 import {
   type Amount,
   type AttackedBySelector,
+  BASIC_LAND_TYPES,
   CARD_TYPES,
   type CardType,
   type Color,
@@ -15,6 +16,7 @@ import {
   type ObjectSelector,
   type PlayerSelector,
   SUPERTYPES,
+  type Subtype,
   type Supertype,
   type TargetSpec,
   type TriggerDamagedRecipientSelector,
@@ -411,7 +413,12 @@ function lowerFilterAt(
   const keywords = keywordsOf(filter.keywords);
   const notKeywords = keywordsOf(filter.notKeywords);
   if (keywords === null || notKeywords === null) return bad([]);
-  if (keywords.length > 0 || notKeywords.length > 0) parts.push('selector:keywords');
+  // CR 702.14a (Stormtide Leviathan): "without flying or islandwalk": the land types of the landwalks lacked, each a basic land type.
+  const notLandwalks = filter.notLandwalks ?? [];
+  if (notLandwalks.some((t) => !Object.hasOwn(BASIC_LAND_TYPES, t))) return bad([]);
+  if (keywords.length > 0 || notKeywords.length > 0 || notLandwalks.length > 0) {
+    parts.push('selector:keywords');
+  }
   // CR 113.12 (Ruxa, Patient Professor): "with no abilities".
   if (filter.noAbilities === true) parts.push('selector:noAbilities');
   // CR 605.1 (Midnight Arsonist): "without mana abilities".
@@ -927,6 +934,7 @@ function lowerFilterAt(
     ...(filter.token !== undefined ? { token: filter.token } : {}),
     ...(keywords.length > 0 ? { keywords } : {}),
     ...(notKeywords.length > 0 ? { notKeywords } : {}),
+    ...(notLandwalks.length > 0 ? { notLandwalks: notLandwalks as Subtype[] } : {}),
     ...(filter.noAbilities === true ? { noAbilities: true as const } : {}),
     ...(filter.noManaAbilities === true ? { noManaAbilities: true as const } : {}),
     ...(filter.hasManaAbility === true ? { hasManaAbility: true as const } : {}),
@@ -2042,6 +2050,16 @@ export function objectRefOf(
   ctx: LowerContext,
   options: RefOptions = {},
 ): LowerResult<ObjectRef> {
+  // CR 509.3b: "that creature" of "Whenever ~ blocks a creature, ..." is the creature blocked (the engine's `triggerSources`), but the binding pass finds only `~` before it and would name the
+  // permanent with the ability: refused rather than run on the wrong permanent. The pronoun that means a target or a token of the body has its own reference and is not this.
+  if (
+    ctx.blocksCreatureTrigger &&
+    noun.rule === 'noun.that-object' &&
+    noun.ref === 'self' &&
+    /^that creature$/iu.test(noun.filter.raw.trim())
+  ) {
+    return failure(noun, []);
+  }
   if (options.thisCard === true && ctx.itIsCard && noun.det === 'triggerSubject') {
     return (
       gate(noun, ['selector:thisCard']) ?? {
@@ -2058,6 +2076,13 @@ export function objectRefOf(
     (noun.rule === 'noun.that-object' || noun.rule === 'noun.it') &&
     (noun.det === 'anaphor' || noun.det === 'triggerSubject')
   ) {
+    return (
+      gate(noun, ['selector:moved']) ?? { ok: true, value: { kind: 'moved' }, rule: noun.rule }
+    );
+  }
+  // "When ~ dies, return it to the battlefield under its owner's control and suspect it." (Presumed Dead, CR 400.7j, 701.60a): "it" after the one return is the object that return put onto
+  // the battlefield, the engine's `moved`, not the card that died.
+  if (options.moved === true && noun.rule === 'noun.it' && ctx.returnedToBattlefield) {
     return (
       gate(noun, ['selector:moved']) ?? { ok: true, value: { kind: 'moved' }, rule: noun.rule }
     );
@@ -2245,6 +2270,10 @@ export function objectRefOf(
   }
   // Osgir, the Reconstructor (CR 400.7, 602.2b): "the exiled card" of an ability whose cost exiled a card from the graveyard, the engine's `moved` (`validateCard` refuses it elsewhere).
   if (noun.det === 'exiledAsCost') {
+    // Prototype Portal (CR 607.2a, 707.2): in an ability whose cost exiles nothing, "the exiled card" is the card the permanent exiled with its linked ability.
+    if (ctx.activatedBody && !ctx.costExiles) {
+      return { ok: true, value: { kind: 'linkedExile' }, rule: noun.rule };
+    }
     return (
       gate(noun, ['selector:moved']) ?? { ok: true, value: { kind: 'moved' }, rule: noun.rule }
     );
@@ -3028,6 +3057,13 @@ export function attackedByOf(noun: IrNoun, ctx: LowerContext): LowerResult<Attac
   if (blocked !== null) return blocked;
   const of = objectRefOf(noun.of, ctx);
   if (!of.ok) return of;
-  if (of.value.kind !== 'this') return failure(noun, []);
-  return { ok: true, value: { kind: 'attackedBy', of: of.value }, rule: noun.rule };
+  // Mage Slayer (CR 508.1b, 603.2): "Whenever equipped creature attacks, it deals damage ... to the player or planeswalker it's attacking": "it" is the creature the trigger is about.
+  const attacker: ObjectRef | undefined =
+    of.value.kind === 'attached' && ctx.attachedTrigger
+      ? { kind: 'triggerSubject' }
+      : of.value.kind === 'this' || of.value.kind === 'triggerSubject'
+        ? of.value
+        : undefined;
+  if (attacker === undefined) return failure(noun, []);
+  return { ok: true, value: { kind: 'attackedBy', of: attacker }, rule: noun.rule };
 }

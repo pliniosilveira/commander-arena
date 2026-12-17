@@ -72,11 +72,18 @@ export function checkAdditionalCosts(costs: readonly Cost[], path: string, out: 
         if (kindOf(cost.what) === 'this') {
           issue(out, `${p}.what`, 'a spell cannot sacrifice itself as an additional cost');
         }
-        if (cost.count !== undefined) {
+        // CR 118.8, 701.21a (Bankrupt in Blood): "sacrifice two creatures" is a count of 2 or more, chosen among the permanents that match; not with X or "any number".
+        if (
+          cost.count !== undefined &&
+          (!Number.isSafeInteger(cost.count) ||
+            cost.count < 2 ||
+            cost.countX === true ||
+            cost.anyNumber === true)
+        ) {
           issue(
             out,
             `${p}.count`,
-            'a spell sacrifices one permanent as an additional cost: no count (D-133)',
+            'a spell sacrifices a count of 2 or more permanents as an additional cost, not with X or any number',
           );
         }
         // D-583: "one or more" is the cost of an activated ability; a spell's optional sacrifice may choose none.
@@ -95,6 +102,13 @@ export function checkAdditionalCosts(costs: readonly Cost[], path: string, out: 
             out,
             `${p}.alongside`,
             'a sacrifice of several different permanents is the cost of an activated ability',
+          );
+        }
+        if (cost.differentNames !== undefined) {
+          issue(
+            out,
+            `${p}.differentNames`,
+            'a sacrifice of permanents with different names is the cost of an activated ability',
           );
         }
         // D-491: "you may sacrifice one or more creatures" is the one sacrifice of the spell, chosen as the cost is paid (the engine's `sacrificeAny`).
@@ -386,7 +400,10 @@ export function checkAlternativeCosts(
         alt.cost,
         `${p}.cost`,
         out,
-        alt.kind === 'miracle' || alt.kind === 'harmonize' || alt.kind === 'madness',
+        alt.kind === 'miracle' ||
+          alt.kind === 'harmonize' ||
+          alt.kind === 'madness' ||
+          alt.kind === 'morph',
         alt.kind === 'madness',
       );
     }
@@ -482,6 +499,35 @@ export function checkAlternativeCosts(
         `only blitz discards cards as part of its cost (${alt.kind} has none)`,
       );
     }
+    // CR 702.37e, 118.3, 701.21a (Gift of Doom, "Morph—Sacrifice another creature."): a morph cost may sacrifice one permanent as the permanent is turned face up. The cost has no mana
+    // and no {X} (it is {0}), and it is not a megamorph cost; the permanent is "another" one, since the face-down permanent itself is turned up by it.
+    const sacrifice = (alt as { readonly turnUpSacrifice?: unknown }).turnUpSacrifice;
+    if (sacrifice !== undefined) {
+      if (alt.kind !== 'morph') {
+        issue(
+          out,
+          `${p}.turnUpSacrifice`,
+          `only a morph cost sacrifices a permanent as it is turned face up (${alt.kind} has none)`,
+        );
+      } else {
+        checkFilter(sacrifice as ObjectFilter, `${p}.turnUpSacrifice`, out);
+        if ((sacrifice as ObjectFilter).other !== true) {
+          issue(out, `${p}.turnUpSacrifice`, 'a morph cost sacrifices another permanent (other)');
+        }
+        const onlyZero =
+          alt.cost.length === 1 &&
+          alt.cost[0]?.kind === 'mana' &&
+          alt.cost[0].symbols.length === 1 &&
+          alt.cost[0].symbols[0] === '0';
+        if (!onlyZero || ('megamorph' in alt && alt.megamorph === true)) {
+          issue(
+            out,
+            `${p}.turnUpSacrifice`,
+            'a morph cost that sacrifices a permanent has {0} for its mana and is not a megamorph cost',
+          );
+        }
+      }
+    }
     if (alt.condition !== undefined) checkCondition(alt.condition, `${p}.condition`, out);
   });
 }
@@ -489,6 +535,7 @@ export function checkAlternativeCosts(
 /**
  * The cost of a named alternative cost: a mana cost, with no {X} (the engine pays no other kind, D-121). Miracle may have an {X}
  * (D-274, CR 107.3a: it is announced as the spell is cast), and so may Harmonize and Madness (Avacyn's Judgment, "Madness {X}{R}"): the alternatives that are cast with a choice of their own.
+ * A morph cost may have an {X} too (Bane of the Living, "Morph {X}{B}{B}", CR 702.37e): it is not paid as the card is cast (that is {3}) but announced as the permanent is turned face up.
  */
 export function checkNamedAlternativeCost(
   cost: readonly Cost[],

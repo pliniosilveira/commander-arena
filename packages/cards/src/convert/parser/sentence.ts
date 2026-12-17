@@ -129,6 +129,8 @@ const RECURSION_LEAD_CONDITIONS = [
   'condition.that-was-token',
   // Moria Scavenger (CR 602.2b, 701.9a): "If the discarded card was a creature card, amass Orcs 1." in the body of an activated ability whose cost discards.
   'condition.discarded-card-matches',
+  // Nasty End (CR 118.8, 608.2h): "If the sacrificed creature was legendary, draw three cards instead." in the text of a spell whose additional cost sacrifices a creature.
+  'condition.sacrificed-permanent-matches',
   // D-298: "If its mana value was 3 or less, scry 1."
   'condition.its-mana-value',
   'condition.gift-promised',
@@ -320,6 +322,8 @@ const LEAD_CONDITIONS = [
   'condition.searched-this-way',
   // Mr. Foxglove: "If you didn't draw cards this way, you may put a creature card from your hand onto the battlefield." after a draw.
   'condition.didnt-draw-this-way',
+  // Bounty of the Luxa: "If no counters were removed this way, ..." after a removal of counters.
+  'condition.no-counters-removed-this-way',
   // Elven Council deck: "If time gets more votes, ..." after a vote.
   'condition.vote-result',
   // Azor's Gateway (CR 202.3, 607.2a): "If cards with five or more different mana values are exiled with ~, you gain 5 life, untap ~, and transform it." after an exile.
@@ -343,6 +347,8 @@ const LEAD_CONDITIONS = [
   'condition.there-are-kind-counters-on-it',
   // Kes, Evolving Telepath: "Then if she has nine or more time counters on her, sacrifice her." (CR 122.1, 608.2c).
   'condition.this-counter-count',
+  // Ordeal of Nylea: "Then if it has three or more +1/+1 counters on it, sacrifice ~." (CR 122.1, 608.2c): "it" is the object the sentence before named, not the permanent with the ability
+  // (`itCounterCondition` below).
   // Replicating Ring: "Then if it has eight or more night counters on it, remove all of them and ..." after a counter was put on ~ (CR 122.1, 608.2c).
   'condition.this-has-counter-count',
   // Incubation Druid: "If ~ has a +1/+1 counter on it, add three mana of that type instead." (CR 122.1, 608.2c).
@@ -380,6 +386,36 @@ const LEAD_CONDITIONS = [
  * some other "If" (or "If ~ was kicked" and a stop later) reports its stop where it always did, not after
  * the "If".
  */
+/**
+ * Ordeal of Nylea (CR 122.1, 608.2c): "Then if it has three or more +1/+1 counters on it" at the start of a sentence: "it" is the object the sentences before it named (the enchanted
+ * creature of an Aura trigger), not the permanent with the ability that `condition.this-has-counter-count` ("as long as it has ...") says. So here the same words are the engine's
+ * `objectMatches` with `countersAtLeast`, whose "it" the binding pass binds. "Or fewer" has no such test and stays as it was.
+ */
+function itCounterCondition(condition: IrCondition): IrCondition {
+  const { test } = condition;
+  if (
+    condition.rule !== 'condition.this-has-counter-count' ||
+    test.kind !== 'amountIs' ||
+    test.amount.kind !== 'countersOn' ||
+    test.amount.counter === undefined ||
+    test.compare.cmp !== 'atLeast'
+  ) {
+    return condition;
+  }
+  const { of } = test.amount;
+  return {
+    ...condition,
+    test: {
+      kind: 'objectMatches',
+      who: { ...of, det: 'anaphor', filter: { raw: 'it' } },
+      filter: {
+        countersAtLeast: { counter: test.amount.counter, count: test.compare.value },
+        raw: 'it',
+      },
+    },
+  };
+}
+
 function leadCondition(ifYouDo: boolean): Parser<IrCondition> {
   return quiet(
     map(
@@ -411,7 +447,7 @@ function leadCondition(ifYouDo: boolean): Parser<IrCondition> {
         }),
         literal(', '),
       ),
-      ([, condition]) => condition,
+      ([, condition]) => itCounterCondition(condition),
     ),
   );
 }

@@ -173,6 +173,7 @@ import { SYNTHETIC_LIBRARY_LIST } from './synthetic-library';
 import { SYNTHETIC_LIBRARY_ARTIFACTS_LIST } from './synthetic-library-artifacts';
 import { SYNTHETIC_LIBRARY_DRAW_LIST } from './synthetic-library-draw';
 import { SYNTHETIC_LIFE_COST_LIST } from './synthetic-life-cost';
+import { SYNTHETIC_LIFE_FOR_MANA_LIST } from './synthetic-life-for-mana';
 import { SYNTHETIC_LIFE_GAIN_LIST } from './synthetic-life-gain';
 import { SYNTHETIC_LIFE_LOST_GROUP_LIST } from './synthetic-life-lost-group';
 import { SYNTHETIC_LIVING_LIST } from './synthetic-living';
@@ -197,12 +198,15 @@ import { SYNTHETIC_MANA_TRIGGERS_LIST } from './synthetic-mana-triggers';
 import { SYNTHETIC_MANA_TURN_UP_LIST } from './synthetic-mana-turn-up';
 import { SYNTHETIC_MANIFEST_LIST } from './synthetic-manifest';
 import { SYNTHETIC_MANIFEST_B_LIST } from './synthetic-manifest-b';
+import { SYNTHETIC_MANIFEST_PILE_LIST } from './synthetic-manifest-pile';
 import { SYNTHETIC_MASS_LIST } from './synthetic-mass';
 import { SYNTHETIC_MEGAMORPH_LIST } from './synthetic-megamorph';
 import { SYNTHETIC_MELD_LIST } from './synthetic-meld';
 import { SYNTHETIC_MIRACLE_LIST } from './synthetic-miracle';
 import { SYNTHETIC_MODAL_LIST } from './synthetic-modal';
 import { SYNTHETIC_MORPH_LIST } from './synthetic-morph';
+import { SYNTHETIC_MORPH_SACRIFICE_LIST } from './synthetic-morph-sacrifice';
+import { SYNTHETIC_MORPH_X_LIST } from './synthetic-morph-x';
 import { SYNTHETIC_MUTATE_LIST } from './synthetic-mutate';
 import { SYNTHETIC_NIV_DRAW_LIST } from './synthetic-niv-draw';
 import { SYNTHETIC_NIV_GROUP_2B_B_LIST } from './synthetic-niv-group-2b-b';
@@ -245,11 +249,14 @@ import { SYNTHETIC_RESTRICTION_LIST } from './synthetic-restrictions';
 import { SYNTHETIC_RETURN_CONTROL_LIST } from './synthetic-return-control';
 import { SYNTHETIC_RETURN_UNLESS_DRAW_LIST } from './synthetic-return-unless-draw';
 import { SYNTHETIC_REVEAL_LIST } from './synthetic-reveal';
+import { SYNTHETIC_REVEAL_ANY_LIST } from './synthetic-reveal-any';
 import { SYNTHETIC_REVEAL_DUEL_LIST } from './synthetic-reveal-duel';
 import { SYNTHETIC_REVEAL_PAY_LIFE_LIST } from './synthetic-reveal-pay-life';
+import { SYNTHETIC_REVERSE_TURN_ORDER_LIST } from './synthetic-reverse-turn-order';
 import { SYNTHETIC_RING_LIST } from './synthetic-ring';
 import { SYNTHETIC_ROOM_LIST } from './synthetic-rooms';
 import { SYNTHETIC_ROUT_LIST } from './synthetic-rout';
+import { SYNTHETIC_SACRIFICE_COST_COUNT_LIST } from './synthetic-sacrifice-cost-count';
 import { SYNTHETIC_SACRIFICE_MANA_LIST } from './synthetic-sacrifice-mana';
 import { SYNTHETIC_SACRIFICE_PLAYS_LIST } from './synthetic-sacrifice-plays';
 import { SYNTHETIC_SAGA_LIST } from './synthetic-sagas';
@@ -295,6 +302,7 @@ import { SYNTHETIC_UNDEAD_UNLEASHED_F_LIST } from './synthetic-undead-unleashed-
 import { SYNTHETIC_UNLEASH_LIST } from './synthetic-unleash';
 import { SYNTHETIC_UNLESS_EACH_LIST } from './synthetic-unless-each';
 import { SYNTHETIC_UNTIL_LEAVES_LIST } from './synthetic-until-leaves';
+import { SYNTHETIC_UPGRADES_SORCERIES_LIST } from './synthetic-upgrades-sorceries';
 import { SYNTHETIC_UPKEEP_LIST } from './synthetic-upkeep';
 import { SYNTHETIC_URZA_LANDS_LIST } from './synthetic-urza-lands';
 import { SYNTHETIC_VEHICLE_LIST } from './synthetic-vehicles';
@@ -514,9 +522,12 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_ROOM_LIST,
   ...SYNTHETIC_MANIFEST_LIST,
   ...SYNTHETIC_MEGAMORPH_LIST,
+  ...SYNTHETIC_MORPH_X_LIST,
+  ...SYNTHETIC_MORPH_SACRIFICE_LIST,
   ...SYNTHETIC_TURN_UP_LIST,
   ...SYNTHETIC_TURN_UP_MORE_LIST,
   ...SYNTHETIC_MANIFEST_B_LIST,
+  ...SYNTHETIC_MANIFEST_PILE_LIST,
   ...SYNTHETIC_MORPH_LIST,
   ...SYNTHETIC_DISGUISE_LIST,
   ...SYNTHETIC_UNLEASH_LIST,
@@ -530,6 +541,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_REVEAL_DUEL_LIST,
   ...SYNTHETIC_REVEAL_PAY_LIFE_LIST,
   ...SYNTHETIC_LIBRARY_DRAW_LIST,
+  ...SYNTHETIC_REVEAL_ANY_LIST,
   ...SYNTHETIC_COST_LIST,
   ...SYNTHETIC_CROSS_ZONE_LIST,
   ...SYNTHETIC_MANA_PLUS_LIST,
@@ -611,7 +623,9 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_SQUIRREL_G1_LIST,
   ...SYNTHETIC_CATS_DOGS_G3_LIST,
   ...SYNTHETIC_CATS_DOGS_G5_LIST,
+  ...SYNTHETIC_UPGRADES_SORCERIES_LIST,
   ...SYNTHETIC_CANT_SACRIFICE_LIST,
+  ...SYNTHETIC_REVERSE_TURN_ORDER_LIST,
   ...SYNTHETIC_CAST_ONCE_LIST,
   ...SYNTHETIC_COUNTERS_PLUS_LIST,
   ...SYNTHETIC_MANA_GROUP_F_LIST,
@@ -653,6 +667,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_GISA_G3_LIST,
   ...SYNTHETIC_DOD_STATICS_LIST,
   ...SYNTHETIC_SACRIFICE_MANA_LIST,
+  ...SYNTHETIC_SACRIFICE_COST_COUNT_LIST,
   ...SYNTHETIC_FEATHER_G1_LIST,
   ...SYNTHETIC_GISA_G4_LIST,
   ...SYNTHETIC_GISA_G2_LIST,
@@ -787,6 +802,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_COPY_ABILITY_LIST,
   ...SYNTHETIC_BARD_MISC_LIST,
   ...SYNTHETIC_UNATTACH_COST_LIST,
+  ...SYNTHETIC_LIFE_FOR_MANA_LIST,
 ];
 
 export const SYNTHETIC_CARDS: Readonly<Record<string, CardDefinition>> = Object.fromEntries(

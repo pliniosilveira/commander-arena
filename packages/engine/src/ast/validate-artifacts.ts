@@ -5,7 +5,7 @@
  */
 
 import type { CardFace } from '../cards/definition';
-import { CARD_TYPES, SUPERTYPES } from '../characteristics';
+import { CARD_TYPES, COLORS, SUPERTYPES } from '../characteristics';
 import { GRANTABLE_KEYWORDS } from './features';
 import type { ObjectFilter, StaticEffect } from './types';
 import { checkStaticSubject } from './validate-attach';
@@ -176,6 +176,8 @@ function checkLinkedExile(face: CardFace, path: string, out: AstIssue[]): void {
         // Lobelia, Defender of Bag End: the permission to play a card exiled with this permanent is a mode of a modal ability.
         (readsLinkedExile(a.effect) ||
           readsLinkedExile(a.modes) ||
+          // Prototype Portal (CR 107.3a, 607.2a): the X of the cost is the mana value of the card the permanent exiled.
+          (a.kind === 'activated' && a.xFromLinkedExile === true) ||
           JSON.stringify(a.targets ?? null).includes('"exiledWithSource":true'))),
   );
   // Tibalt, Cosmic Impostor (CR 607.2a, 114.4): the emblem the face makes as it enters reads the cards the face exiled with its linked abilities.
@@ -372,11 +374,27 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
           issue(out, `${path}.from`, 'the cards are read as printed: no zone, owner or controller');
         }
       }
-      if (s.cards !== 'allGraveyards' && s.cards !== 'delved') {
+      if (s.cards !== 'allGraveyards' && s.cards !== 'delved' && s.cards !== 'exiledWithCounter') {
         issue(
           out,
           `${path}.cards`,
-          'grantKeywordsOfCards cards must be "allGraveyards" or "delved"',
+          'grantKeywordsOfCards cards must be "allGraveyards", "delved" or "exiledWithCounter"',
+        );
+      }
+      // Rayami, First of the Fallen (CR 122.1): the cards in exile with a counter of one kind; the kind is named with that source and with no other.
+      if (s.cards === 'exiledWithCounter') {
+        if (typeof s.counter !== 'string' || s.counter === '') {
+          issue(
+            out,
+            `${path}.counter`,
+            'grantKeywordsOfCards names the counter of the cards in exile',
+          );
+        }
+      } else if (s.counter !== undefined) {
+        issue(
+          out,
+          `${path}.counter`,
+          'grantKeywordsOfCards counter is only with exiledWithCounter',
         );
       }
       if (!Array.isArray(s.keywords) || s.keywords.length === 0) {
@@ -403,6 +421,11 @@ export function checkArtifactsStatic(s: StaticEffect, path: string, out: AstIssu
     }
     case 'abilitiesPayAsAnyColor':
       // Manascape Refractor (CR 609.4b): the permanent's own ability, with nothing to say besides its kind.
+      return true;
+    case 'payLifeForColoredMana':
+      // K'rrik (CR 107.4f, 118.3): the controller of the permanent pays 2 life for a symbol of one color, which is one of the five colors.
+      if (!isOneOf(s.color, COLORS))
+        issue(out, `${path}.color`, `unknown color ${String(s.color)}`);
       return true;
     case 'grantActivatedAbilitiesOfTopCard':
       // Issue 144 (CR 613.1f, 401.5): the permanent's own ability, naming the card on top of the library by a filter of the card as printed.

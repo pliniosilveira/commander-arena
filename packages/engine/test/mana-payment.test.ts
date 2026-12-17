@@ -778,6 +778,29 @@ describe('planPayment: the mana spent on the cost (spentTypes)', () => {
     expect(plan?.spentTypes).toEqual([['artifact'], ['artifact']]);
   });
 
+  test('a Signet is used when it saves a land tap, so it is not left untapped beside spent lands', () => {
+    // {1}{U} with two Islands and a Signet: Island pays the Signet's {1}, the Signet makes {U}{B}. One Island stays untapped for later.
+    const signet = source(3, [['U', 'B']], {
+      tier: 'artifact',
+      types: ['artifact'],
+      cost: parseManaCost(['1']),
+    });
+    const plan = planPayment(
+      request(['1', 'U'], { sources: [land(1, 'U'), land(2, 'U'), signet] }),
+    );
+    expect(plan?.taps.map((t) => t.object).sort()).toEqual(['o1', 'o3']);
+  });
+
+  test('a Signet that saves no tap is left alone', () => {
+    const signet = source(3, [['U', 'B']], {
+      tier: 'artifact',
+      types: ['artifact'],
+      cost: parseManaCost(['1']),
+    });
+    const plan = planPayment(request(['U'], { sources: [land(1, 'U'), land(2, 'U'), signet] }));
+    expect(plan?.taps.map((t) => t.object)).toEqual(['o1']);
+  });
+
   test('a costed ability paid from the pool: only the pool mana that is left pays the cost', () => {
     const signet = source(2, [['U', 'B']], {
       tier: 'artifact',

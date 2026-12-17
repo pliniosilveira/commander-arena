@@ -6,9 +6,9 @@ import type { OrderTriggersDecision } from '@commander-arena/engine';
 import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test, vi } from 'vitest';
-import { Board } from '../src/ui/board/Board';
 import { CardFace } from '../src/ui/board/CardFace';
 import { PreviewPanel } from '../src/ui/board/PreviewPanel';
+import { TableBoard } from '../src/ui/board/TableBoard';
 import { OrderPanel } from '../src/ui/decisions/OrderPanel';
 import { initialUi } from '../src/ui/decisions/ui-state';
 import { StackPanel } from '../src/ui/panels/StackPanel';
@@ -49,7 +49,7 @@ function tileOf(html: string, id: string): string {
 
 test('the Saga tile shows "Lore 1 / 3" and no separate lore counter chip', async () => {
   const { store, saga } = await reach();
-  const tile = tileOf(render(store, <Board />), saga.id);
+  const tile = tileOf(render(store, <TableBoard />), saga.id);
   expect(tile).toContain('board-counter board-lore');
   expect(tile).toContain('>Lore 1 / 3<');
   expect(tile).not.toContain('>lore 1<');

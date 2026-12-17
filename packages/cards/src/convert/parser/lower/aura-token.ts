@@ -20,7 +20,8 @@ import type { LowerContext, LowerResult } from './types';
  * "Create a white Aura enchantment token named Contract attached to target creature an opponent controls. The token has enchant creature and \"...\"" (issue 89, CR 303.4f, 303.4g,
  * 111.2, 111.4, 702.5a): the engine's `createToken` of a custom Aura token with `attachTo` the target of the text. One token of one color that enchants a creature or a land (a host that is "up to one target" makes no token when none is chosen, the engine's `createToken`); its abilities
  * in quotes are read as the face of an Aura (the "enchanted creature" they say is the permanent it is attached to). Anything else is refused: the engine creates an Aura token only
- * attached to a target.
+ * attached to a target. With `eachTarget` ("For each of up to X target creatures, create ... attached to that creature. Those tokens have ...", Smoke Spirits' Aid, CR 608.2c) the host is a
+ * slot of up to X targets and a token is created for each of them (the engine's `attachToEachTarget`).
  */
 export function lowerAuraToken(
   clause: IrClause,
@@ -31,6 +32,7 @@ export function lowerAuraToken(
   colors: readonly Color[],
   types: readonly CardType[],
   ctx: LowerContext,
+  eachTarget = false,
 ): LowerResult<Effects> {
   const at = { at: token.span, rule: token.rule };
   const host = arg(clause, 'attachTo');
@@ -51,7 +53,8 @@ export function lowerAuraToken(
     by.controller !== undefined ||
     count !== 1 ||
     host.det !== 'target' ||
-    host.plural
+    // "For each of up to X target creatures, create ... attached to that creature" (Smoke Spirits' Aid, CR 608.2c): one token for each of the targets of a slot of any number of them.
+    (eachTarget ? !host.plural || !host.upTo || host.count?.kind !== 'x' : host.plural)
   ) {
     return { ok: false, needs: [], ...at };
   }
@@ -61,6 +64,7 @@ export function lowerAuraToken(
     'ability:keyword',
     'keyword:enchant',
     'selector:target',
+    ...(eachTarget ? (['token:attachedEach'] as const) : []),
   ]);
   if (blocked.length > 0) return { ok: false, needs: blocked, ...at };
   // CR 303.4a, 702.5a: what the token enchants (Preston Garvey: "It has enchant land and ...").
@@ -101,6 +105,7 @@ export function lowerAuraToken(
         token: { kind: 'custom', definition },
         count,
         attachTo: { kind: 'target', id: onto.value.id },
+        ...(eachTarget ? { attachToEachTarget: true as const } : {}),
       },
     ],
     rule: clause.rule,

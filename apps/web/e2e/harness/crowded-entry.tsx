@@ -391,7 +391,7 @@ export async function mount(options: CrowdedOptions): Promise<void> {
 
   const store = createAppStore({ client: new GameHost({ clock: () => 0 }) });
   store.setState({
-    screen: seats > 2 ? 'table' : 'playing',
+    screen: 'table',
     snapshot: {
       revision: 1,
       view: first.view,

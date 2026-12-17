@@ -372,6 +372,11 @@ export interface CostRequest {
    * left out, what the spell on the stack says (`StackData.countersRemoved`), and before the question is asked the most the caster could remove when `optimistic`, else none.
    */
   readonly countersRemoved?: number;
+  /**
+   * How many cards the caster exiles for "you may exile any number of creature cards from your graveyard. This spell costs {2} less to cast for each card exiled this way" (CR 118.8, 601.2b, 601.2f):
+   * left out, the most that could be exiled when `optimistic`, which is what makes the spell castable; the question that chooses the cards sets it to ask for no fewer than leave a cost that can be paid.
+   */
+  readonly exiledCount?: number;
   /** The card's own object while it is still in its zone (see `reductionFor`). */
   readonly excluded?: ObjectId;
   /** The X announced for the spell (CR 107.3a, 601.2b): 0 when it has none or none was announced yet. */
@@ -756,7 +761,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
       // D-491: "you may sacrifice one or more creatures" is no requirement for casting the spell: it is asked as the cost is paid.
       if (c.anyNumber === true) sacrificeAny = c.what;
       else {
-        sacrificeCount = c.countX === true ? x : 1;
+        sacrificeCount = c.countX === true ? x : (c.count ?? 1);
         if (sacrificeCount > 0) sacrifice = c.what;
       }
     } else if (c.kind === 'discard') {
@@ -851,10 +856,12 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
       request.optimistic === true,
       request.zone,
       alternative,
-      request.optimistic === true &&
-        exileAnyGraveyard !== undefined &&
-        spell.stack?.exiledAsCost === undefined
-        ? exilableFor(state, seat, request.excluded ?? spell.id, exileAnyGraveyard.filter).length
+      exileAnyGraveyard !== undefined && spell.stack?.exiledAsCost === undefined
+        ? (request.exiledCount ??
+            (request.optimistic === true
+              ? exilableFor(state, seat, request.excluded ?? spell.id, exileAnyGraveyard.filter)
+                  .length
+              : undefined))
         : undefined,
     ) +
       countersOff +

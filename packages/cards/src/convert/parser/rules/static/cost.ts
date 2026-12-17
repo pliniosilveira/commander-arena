@@ -1484,7 +1484,7 @@ export const STATIC_FIRST_X_SPELL_COST_REDUCTION = defineRule<IrStatic>({
 /**
  * `static.first-typed-spell-cost-reduction`: "The first artifact spell you cast each turn costs {1} less to cast." (Artifact Class; CR 118.7a, 601.2f, 601.2i, 604.2: a static ability
  * of a permanent that reduces the generic mana of the first spell of a card type its controller casts each turn, read as the cost is determined). The engine's `costReduction` of the
- * spells of the type with `firstOfTypeThisTurn`. Not read: "first" without a card type (a spell with nothing before it), two types, another caster, "each turn" missing, "more", a
+ * spells of the type with `firstOfTypeThisTurn`; "face-down creature" (Kadena, Slinking Sorcerer, CR 708.4) adds `facing: 'down'`, and only earlier face-down spells count. Not read: "first" without a card type (a spell with nothing before it), two types, another caster, "each turn" missing, "more", a
  * colored reduction.
  */
 export const STATIC_FIRST_TYPED_SPELL_COST_REDUCTION = defineRule<IrStatic>({
@@ -1501,8 +1501,12 @@ export const STATIC_FIRST_TYPED_SPELL_COST_REDUCTION = defineRule<IrStatic>({
     'The first artifact spell you cast each turn costs {1} less to cast.',
     'The first creature spell you cast each turn costs {2} less to cast.',
     'The first instant spell you cast each turn costs {1} less to cast for each +1/+1 counter on ~.',
+    'The first face-down creature spell you cast each turn costs {3} less to cast.',
   ],
   rejects: [
+    'The first face-down artifact spell you cast each turn costs {3} less to cast.',
+    'The first face-up creature spell you cast each turn costs {3} less to cast.',
+    'The first face-down creature spell you cast costs {3} less to cast.',
     'The first artifact spell you cast each turn costs {1} less to cast',
     'The first spell you cast each turn costs {1} less to cast.',
     'The first artifact spell your opponents cast each turn costs {1} less to cast.',
@@ -1516,13 +1520,14 @@ export const STATIC_FIRST_TYPED_SPELL_COST_REDUCTION = defineRule<IrStatic>({
   parse: (ctx, pos) => {
     const id = 'static.first-typed-spell-cost-reduction';
     const head = pattern(
-      /[Tt]he first (artifact|creature|enchantment|instant|sorcery|planeswalker|battle) spell you cast each turn costs /u,
+      /[Tt]he first (?:(face-down) (creature)|(artifact|creature|enchantment|instant|sorcery|planeswalker|battle)) spell you cast each turn costs /u,
     )(ctx, pos);
     if (!head.ok) return head;
     const r = sequence(reduction(), PERIOD)(ctx, head.pos);
     if (!r.ok) return r;
     const [amount] = r.value;
-    const type = head.value[1] ?? '';
+    const faceDown = head.value[1] !== undefined;
+    const type = head.value[2] ?? head.value[3] ?? '';
     const subject: IrNoun = {
       kind: 'noun',
       det: 'each',
@@ -1530,6 +1535,7 @@ export const STATIC_FIRST_TYPED_SPELL_COST_REDUCTION = defineRule<IrStatic>({
         controller: 'you',
         types: [type],
         firstOfTypeThisTurn: true,
+        ...(faceDown ? { facing: 'down' as const } : {}),
         raw: ctx.text.slice(pos, head.pos - ' costs '.length),
       },
       upTo: false,

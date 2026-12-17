@@ -42,22 +42,10 @@ import type { ManaColor, ManaObject, ManaRestriction } from '../mana/types';
 import type { RngState } from '../rng/types';
 import type { ChosenTarget } from './chosen';
 import type { AttackTarget } from './combat-types';
-import type { PendingDecision, VoteCast } from './decisions';
+import type { PendingDecision } from './decisions';
+import type { StepId, VoteCast } from './events';
 
-export type StepId =
-  | 'untap'
-  | 'upkeep'
-  | 'draw'
-  | 'precombatMain'
-  | 'beginningOfCombat'
-  | 'declareAttackers'
-  | 'declareBlockers'
-  | 'firstStrikeDamage'
-  | 'combatDamage'
-  | 'endOfCombat'
-  | 'postcombatMain'
-  | 'end'
-  | 'cleanup';
+export type { StepId };
 
 export type PhaseId = 'beginning' | 'precombatMain' | 'combat' | 'postcombatMain' | 'ending';
 
@@ -264,6 +252,11 @@ export interface GameObject {
    */
   readonly monstrousX?: number;
   /**
+   * The X paid for the morph cost that turned this permanent face up (CR 702.37e, 107.3: "Morph {X}{B}{B}"), `turnedUpX` of an amount. Set as the special action turns it up with an
+   * X above 0, and set to 0 when an effect turns it up again; absent for a permanent never turned up for an {X} morph cost. A new object after any zone change (CR 400.7) has none.
+   */
+  readonly turnedUpX?: number;
+  /**
    * "If it would leave the battlefield, exile it instead of putting it anywhere else" (CR 614.1a, 614.6, D-459), set by the effect `exileIfLeaves` on the permanent an earlier
    * effect put onto the battlefield (Whip of Erebos): it is exiled instead of going to any other zone, whatever its abilities. Not a copiable value; a new object after any
    * zone change (CR 400.7) has none.
@@ -319,6 +312,11 @@ export interface GameObject {
    * `blitz` has no blitz cost on its face to show for it. Absent otherwise.
    */
   readonly blitzGranted?: true;
+  /**
+   * Present on a permanent that entered from a spell cast for a madness cost a permanent gave its card (`StackData.madnessGrant`, CR 702.35a, 613.1f): its `alt` of `madness` has no
+   * madness cost on its face to show for it. Absent otherwise.
+   */
+  readonly madnessGranted?: true;
   /**
    * Present on a permanent returned by an Unearth that a static ability gave its card in the graveyard (`grantUnearthToGraveyardCards`): its `alt` of `unearth` has no unearth keyword
    * on its face to show for it. Absent otherwise.
@@ -1347,6 +1345,8 @@ export interface LastKnownInfo {
   readonly basePower?: number | null;
   /** The base toughness it had (CR 208.4b); absent in a record made before it was kept. */
   readonly baseToughness?: number | null;
+  /** It was modified as it left the battlefield (CR 700.9, 113.7a: a counter, an Equipment, or an Aura its controller controlled); absent when it was not. */
+  readonly modified?: true;
   /**
    * The Auras attached to it as it left the battlefield, with the player who controlled each (CR 113.7a, 303.4e, D-654): "for each Aura you controlled that was attached to it"
    * (`aurasAttachedToTriggerSubject`). Absent when none was.
@@ -2265,6 +2265,16 @@ export type Instruction =
       readonly chosen: readonly ObjectId[] | null;
     }
   | {
+      /**
+       * "As this Aura is turned face up, you may attach it to a creature" when an effect turns it up (`asTurnedFaceUpAttach`, Gift of Doom, CR 702.37e, 701.3): its controller may choose a permanent
+       * `filter` matches that `object` could be attached to (a `choosePermanent` of purpose `auraHost`, `min` 0), and it becomes attached to it. `chosen` is the answer, null until asked.
+       */
+      readonly kind: 'turnUpAttach';
+      readonly object: ObjectId;
+      readonly filter: ObjectFilter;
+      readonly chosen: readonly ObjectId[] | null;
+    }
+  | {
       /** `attachChosen` (Cass, Hand of Vengeance, CR 701.3, 608.2d): the controller chooses which of the permanents `filter` matches are attached to `host`. */
       readonly kind: 'chooseAttach';
       readonly filter: ObjectFilter;
@@ -2436,9 +2446,11 @@ export type Instruction =
       readonly separator: SeatId;
       readonly chooser: SeatId;
       readonly cards: readonly ObjectId[];
-      readonly chosenTo: 'hand' | 'graveyard';
+      readonly chosenTo: 'hand' | 'graveyard' | 'battlefield';
       readonly otherTo: 'hand' | 'graveyard' | 'libraryBottom';
       readonly faceDownPile?: true;
+      /** `exile` (`separateMovedPiles`, Boneyard Parley, CR 700.3c): the cards are in exile, not in a library, while they are sorted; `chosenTo` 'battlefield' puts the pile chosen onto the battlefield under the controller's control. */
+      readonly zone?: 'exile';
       readonly first?: readonly ObjectId[];
       readonly chosen: readonly ObjectId[] | null;
       readonly pick?: 1 | 2;
@@ -2703,6 +2715,16 @@ export type Instruction =
       readonly stages: readonly ObjectFilter[];
       readonly revealed: readonly ObjectId[];
       readonly index: number;
+    }
+  /**
+   * `shuffleOwnedRevealUntil` (Collision of Realms; CR 701.24, 701.20a, 401.4): after the permanents went into their owners' libraries and those were shuffled, each seat of `checks`, in order,
+   * whose `shuffled` cards are in their library now, that is, were really put there (a commander that went to the command zone was not), reveals cards from the top of its library until
+   * one `filter` matches, as a `revealUntil` it does itself. See rules/shuffle-owned-until.ts.
+   */
+  | {
+      readonly kind: 'shuffledRevealUntil';
+      readonly checks: readonly { readonly seat: SeatId; readonly shuffled: readonly CardId[] }[];
+      readonly filter: ObjectFilter;
     }
   /**
    * "Proliferate" (`proliferate`, D-149, CR 701.34a): the controller chooses among the permanents that have a counter and the players with
@@ -3576,6 +3598,8 @@ export interface ThisWayCounts {
   readonly excessDamageDealt?: number;
   /** The objects a `dealDamage` really dealt damage to, each once (Shellshock: "for each creature dealt damage this way", CR 120.3, 608.2c); left out until there is one. */
   readonly objectsDamaged?: number;
+  /** The objects a `dealDamage` really dealt damage to, after prevention (Anger of the Gods: "if a creature dealt damage this way would die this turn, exile it instead", CR 120.3, 608.2c); left out until there is one. */
+  readonly damagedObjectIds?: readonly ObjectId[];
   /** The counters of every kind that `removeAllCounters` effects took off, for "for each counter removed this way" (CR 122.1). */
   readonly countersRemoved?: number;
   /** The players `dealDamage` effects really dealt damage to, after prevention (Chandra, Fire of Kaladesh: "each player dealt damage this way"), in the order they were dealt it. */
@@ -3620,6 +3644,8 @@ export interface ThisWayCounts {
   readonly exiledPowerOwn?: number;
   /** The total power, as each was goaded, of the creatures `goad` effects goaded (Havoc Eater: "the total power of creatures goaded this way", CR 701.15a); left out until some are goaded. */
   readonly goadedPower?: number;
+  /** The creatures `goad` effects goaded (Kaima, the Fractured Calm: "for each creature goaded this way", CR 701.15a, 701.15d); left out until some are goaded. */
+  readonly goadedCount?: number;
   /** The greatest mana value among the cards `revealTopCard` effects revealed (Alexander, Ship's Fool: "the greatest mana value among cards revealed this way", CR 701.20a, 202.3); left out until a card is revealed. */
   readonly revealedGreatest?: number;
 }
@@ -3818,6 +3844,8 @@ export type ContinuousChange =
       readonly spells: ObjectFilter;
       readonly lessGeneric: number;
       readonly grants?: 'storm' | 'cascade' | 'undaunted';
+      /** "Has affinity for artifacts" (Saheeli, the Gifted, CR 702.41a): {1} less for each permanent this matches that the caster controls, counted as the cost is determined. */
+      readonly affinity?: ObjectFilter;
       /** "Can be cast as though it had flash" (Progenitor's Icon, CR 601.3b): the spell may be cast at the timing of an instant (`rules/legality.ts`). */
       readonly flash?: true;
       /** "The next spell you cast this turn can't be countered" (Mistrise Village, CR 101.2): the spell gets `StackInfo.uncounterable` as it is cast (`rules/next-spell.ts`). */
@@ -4157,6 +4185,18 @@ export type ContinuousChange =
       readonly target: ObjectId;
       /** Heroic Sacrifice ("you and creatures you control"): only the permanents this filter matches, for `controller`, besides the player; absent, every permanent `controller` controls. */
       readonly permanents?: ObjectFilter;
+    }
+  /**
+   * "If a source you control would deal damage this turn to an opponent or a permanent an opponent controls, it deals triple that damage instead" (Isengard Unleashed, CR 614.1a, 120.3,
+   * 614.5, `multiplyDamageThisTurn`): a replacement effect made by a resolving spell or ability, read where damage is settled (`rules/damage-bonus.ts`). It multiplies by `multiplier` the
+   * damage that a source `sources` matches (read for `controller`) would deal to a player other than `controller` or to a permanent such a player controls. Each effect gets one
+   * opportunity for each damage event (CR 614.5), so two of them multiply by the product.
+   */
+  | {
+      readonly kind: 'damageMultiplier';
+      readonly controller: SeatId;
+      readonly sources: ObjectFilter;
+      readonly multiplier: number;
     };
 
 /**
@@ -4594,6 +4634,8 @@ export interface TurnLog {
     readonly manaSubtypes?: readonly string[];
     /** The colors the spell had as it was cast (CR 105.2, 601.2i): "the number of colors among permanents you control and spells you've cast this turn". Absent for a colorless spell. */
     readonly colors?: readonly Color[];
+    /** The spell was cast face down (CR 708.4, 702.37c, 702.168a; Kadena, Slinking Sorcerer: "the first face-down creature spell you cast each turn" tells it from the others). */
+    readonly faceDown?: true;
   }[];
   /**
    * The permanents whose "once each turn" alternative cost (`grantEnergyAlternative` with `oncePerTurn`, Tlincalli Hunter) or "once during each of your turns" cast permission
@@ -4733,6 +4775,12 @@ export interface GameState {
    * current turn and the most recently created one is taken first, so the next turn is the last of the list. Absent when there are none.
    */
   readonly extraTurns?: readonly SeatId[];
+  /**
+   * Present, and `true`, while the game's turn order is the reverse of the default one (CR 103.1: the default begins with the starting player and proceeds clockwise; Aeon
+   * Engine, rulings of 2019-08-23). Read only through the turn-order helpers of `state/ops.ts` (`turnOrderStep`). Absent in the default order: reversing again removes the key
+   * rather than writing `false`, so a game reversed twice is the game never reversed.
+   */
+  readonly turnOrderReversed?: true;
   /** How many extra turns have begun in the game (CR 500.7): what tells the rounds of the turn order from the turn counter. Absent while it is 0. */
   readonly extraTurnsTaken?: number;
   /** Commander tax counter: times each commander card was cast from the command zone (CR 903.8). */

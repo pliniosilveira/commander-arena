@@ -143,7 +143,11 @@ export function checkStaticSubject(
       }
       if (
         !keywords &&
-        filterSome(s.filter, (f) => f.keywords !== undefined || f.notKeywords !== undefined)
+        filterSome(
+          s.filter,
+          (f) =>
+            f.keywords !== undefined || f.notKeywords !== undefined || f.notLandwalks !== undefined,
+        )
       ) {
         issue(
           out,
@@ -463,6 +467,7 @@ function checkEnchantedPlayerTrigger(
   const needsPlayer =
     (t.kind === 'step' && t.whose === 'enchantedPlayer') ||
     (t.kind === 'castSpell' && t.by === 'enchantedPlayer') ||
+    (t.kind === 'drawn' && t.who === 'enchantedPlayer') ||
     (t.kind === 'attackBatch' &&
       (t.attackedEnchantedPlayer === true ||
         t.attackedEnchantedPlayerOrPlaneswalkers === true ||

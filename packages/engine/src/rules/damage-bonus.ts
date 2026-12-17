@@ -13,6 +13,9 @@
  * - the source matches the filter of the effect, read as the source is or as it last was (`damageSourceMatches`), for the controller of the permanent.
  * The source stays the source (CR 120.3): the extra damage is dealt by the creature or spell, not by the permanent with the ability.
  *
+ * `multiplyDamageThisTurn` (Isengard Unleashed, `damage-multiplier.ts`) is the same replacement made by a resolved spell, multiplying the damage of the controller's sources to their opponents and
+ * those opponents' permanents, with the effect's own `damageMultiplier` entry instead of a permanent's ability.
+ *
  * `damageDouble` ("it deals double that damage to that permanent or player instead", CR 614.1a) is the same replacement with a doubled amount and no limit on the
  * recipient: any player, creature, planeswalker or battle, the controller's own included. Two of them, or one with a `damageBonus`, are ordered by the player
  * dealt the damage (CR 616.1), and the order changes the result (plus 2 then double is not double then plus 2).
@@ -101,6 +104,17 @@ export function bonusesFor(
       found.push({ bonus, timestamp: e.timestamp });
     }
   }
+  // CR 614.1a, 614.5 (Isengard Unleashed): "if a source you control would deal damage this turn to an opponent or a permanent an opponent controls, it deals triple that damage instead":
+  // each resolved effect applies once to an event, for the damage a source of its controller matching the filter deals to that controller's opponents and their permanents.
+  for (const e of state.continuousEffects) {
+    if (e.change.kind !== 'damageMultiplier') continue;
+    const { controller, sources } = e.change;
+    const bonus = { object: event.source, index: -1, effect: e.id };
+    if (used.includes(bonusKey(bonus))) continue;
+    if (!isOpponentSide(state, controller, event.to)) continue;
+    if (!damageSourceMatches(state, event.source, sources, controller)) continue;
+    found.push({ bonus, timestamp: e.timestamp });
+  }
   for (const id of state.battlefield) {
     const owner = state.objects[id];
     if (owner === undefined || !mayAdd(state, owner)) continue;
@@ -150,7 +164,9 @@ export function bonusesFor(
 /** The damage after the bonus, for an event of `amount` (a bonus adds to it, a doubling doubles it); `amount` itself when the permanent no longer has the ability. */
 export function bonusApplied(state: GameState, bonus: DamageBonus, amount: number): number {
   if (bonus.effect !== undefined) {
-    return state.continuousEffects.some((e) => e.id === bonus.effect) ? amount * 2 : amount;
+    const effect = state.continuousEffects.find((e) => e.id === bonus.effect);
+    if (effect?.change.kind === 'damageMultiplier') return amount * effect.change.multiplier;
+    return effect === undefined ? amount : amount * 2;
   }
   const owner = state.objects[bonus.object];
   if (owner === undefined) return amount;
@@ -174,7 +190,14 @@ function bonusAmount(
 
 /** The words of a card for the bonus, as the player ordering the effects reads them (CR 616.1): how much more damage, or "double". */
 export function bonusWords(state: GameState, bonus: DamageBonus): string {
-  if (bonus.effect !== undefined) return 'Deal double damage';
+  if (bonus.effect !== undefined) {
+    const change = state.continuousEffects.find((e) => e.id === bonus.effect)?.change;
+    return change?.kind === 'damageMultiplier' && change.multiplier === 3
+      ? 'Deal triple damage'
+      : change?.kind === 'damageMultiplier'
+        ? `Deal ${change.multiplier} times the damage`
+        : 'Deal double damage';
+  }
   const owner = state.objects[bonus.object];
   const a = owner === undefined ? undefined : derive(state, owner).abilities[bonus.index];
   if (a?.kind === 'replacement' && a.replacement.kind === 'damageDouble')

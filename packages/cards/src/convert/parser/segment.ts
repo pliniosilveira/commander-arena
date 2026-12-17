@@ -18,6 +18,7 @@ import { REVEAL_HAND_CHOOSE_SOURCE } from './reveal-hand-filters';
 import { CHAPTER_PREFIX } from './roman';
 import { THE_SAME_IS_TRUE_SENTENCE } from './rules/keyword/same-is-true';
 import { ASSIMILATE_TRIPLE_JOINS } from './segment-assimilate';
+import { AURA_TOKENS_EACH_PAIR_JOINS } from './segment-aura-tokens';
 import {
   CHOOSE_TARGET_REDIRECT_DIES_SPELL,
   CHOOSE_TARGET_REDIRECT_DIES_TRIPLE_JOINS,
@@ -35,6 +36,7 @@ import {
   WHEN_THAT_CREATURE_DIES_RETURN,
   WHEN_THAT_CREATURE_DIES_RETURN_TAPPED,
 } from './segment-counter-group-a';
+import { DAMAGE_MULTIPLIER_SPELL } from './segment-damage-multiplier';
 import {
   EXILE_INSTEAD_RETURN_PAIR_JOINS,
   EXILE_INSTEAD_RETURN_SPELL,
@@ -55,7 +57,7 @@ import {
   PREVENT_REFLECT_PAIR_JOINS,
   PREVENT_REFLECT_TRIPLE_JOINS,
 } from './segment-prevent-reflect';
-import { REVEAL_UNTIL_TRIPLE_JOINS } from './segment-reveal-until';
+import { REVEAL_UNTIL_PAIR_JOINS, REVEAL_UNTIL_TRIPLE_JOINS } from './segment-reveal-until';
 import { SEARCH_INSTEAD_TRIPLE_JOINS } from './segment-search-instead';
 import { SEARCH_COUNTED_SPLIT_TRIPLE_JOINS, SEARCH_SPLIT_REST_JOIN } from './segment-search-rest';
 import { SECRET_NUMBERS_PAIR_JOINS } from './segment-secret-numbers';
@@ -166,6 +168,9 @@ const COST_WORDS =
   /^(?:sacrifice|discard|pay|remove|exile|tap|reveal this card from your hand|reveal the player you chose)\b/i;
 /** "Put a -1/-1 counter on ~: Untap ~." (Devoted Druid, CR 118.3, 122.1): counters put on the permanent are a cost with no symbol before it. */
 const COST_PUT_COUNTERS_WORDS = /^put (?:an? |\w+ )[^:,]* counters? on ~$/i;
+/** "Return a land you control to its owner's hand: ..." (Trench Behemoth, CR 118.3): returning permanents you control as the whole cost, with no symbol before it (`cost.return-to-hand`). */
+const COST_RETURN_WORDS =
+  /^return (?:~|(?:an?|\w+) [^:,.]*? you control) to (?:its owner['\u2019]s hand|their (?:owner['\u2019]s hand|owners['\u2019] hands))$/iu;
 /** "Roll a d8: ..." (CR 602.2b, 706.1): a die rolled as the cost of an activated ability, with no symbol before it (`cost.roll-die`). */
 const COST_ROLL_DIE_WORDS = /^roll a d\d+$/i;
 /** "Unattach ~: ..." (Sunforger, CR 701.3d, 118.3): the Aura or Equipment unattached as the cost of an activated ability, with no symbol before it (`cost.unattach-this`). */
@@ -304,6 +309,17 @@ function insideSpellTypeList(text: string, at: number): boolean {
 }
 
 /**
+ * Whether the comma at `at` separates two excluded card types of the card a discard names ("Whenever you discard a noncreature, nonland card, draw a card."; Bone Miser, CR 701.9a,
+ * 205.2): the words before it are the discard and the first "non" word, and a second "non" word and "card" or "cards" follow it. The comma after "card" ends the trigger condition.
+ */
+function insideDiscardedNonList(text: string, at: number): boolean {
+  return (
+    /\bdiscards? (?:an? |one or more )non[a-z]+$/iu.test(text.slice(Math.max(0, at - 60), at)) &&
+    /^, non[a-z]+ cards?(?![\p{L}\p{N}])/iu.test(text.slice(at, at + 40))
+  );
+}
+
+/**
  * Whether the comma at `at` separates two creature types in the subject of a trigger ("Whenever a Hamster, Mouse, Rat, or Squirrel you control enters, ..."; CR 205.3m, 603.2): the
  * words before it are "Whenever a" and the types so far, and the words after it go on with types and end the list with "or <Type>". The comma after the event ends the condition.
  */
@@ -373,6 +389,8 @@ function topLevelCommas(text: string, start: number, end: number): number[] {
       !insideSpellTypeList(text, i) &&
       // CR 205.3m: "Whenever a Hamster, Mouse, Rat, or Squirrel you control enters, ...": a comma between the creature types of the subject.
       !insideSubjectTypeList(text, i) &&
+      // Bone Miser (CR 701.9a): "Whenever you discard a noncreature, nonland card, ...": a comma between the excluded types of the card.
+      !insideDiscardedNonList(text, i) &&
       // Harsh Mentor (CR 602.2, 603.4): "an ability of an artifact, creature, or land on the battlefield, if it isn't a mana ability, ...": the commas of the condition are not its end.
       !insideActivationKindList(text, i) &&
       // D-278 (CR 201.2): the name of a card may hold a comma ("a creature named Bruna, the Fading Light"): a comma inside the name after "named" is not the end of the clause.
@@ -1050,9 +1068,9 @@ const PUT_THOSE_TAPPED_SHUFFLE = /^put those cards onto the battlefield tapped, 
  * "~ deals 3 damage to target creature or planeswalker. If a permanent dealt damage this way would die this turn, exile it instead." (Chandra, Awakened Inferno, CR 614.1a): the damage
  * and the replacement of what it kills are one instruction, kept together for `effect.damage-exile-if-dies`.
  */
-const DEALS_DAMAGE_TO_TARGET = /^~ deals [^.]* damage to target [^.]*\.$/i;
+const DEALS_DAMAGE_TO_TARGET = /^~ deals [^.]* damage to (?:(?:any )?target|each)\b[^.]*\.$/i;
 const EXILE_IF_WOULD_DIE_THIS_TURN =
-  /^if (?:a permanent dealt damage this way|that (?:creature|permanent)) would die this turn, exile it instead\.$/i;
+  /^if (?:a (?:permanent|creature) dealt damage this way|that (?:creature|permanent)) would die this turn, exile it instead\.$/i;
 /**
  * "~ fights up to one target creature an opponent controls. If that creature would die this turn, exile it instead." (Mawloc, CR 701.14, 614.1a): the fight and the replacement of the creature
  * fought are one instruction, kept together for `effect.fight-exile-if-dies`.
@@ -1457,6 +1475,13 @@ const ESCAPE_COST_IS_MANA_COST_PLUS =
 const REVEAL_THE_TOP = /^reveal the top [^.]* cards of your library\.$/i;
 const SEPARATES_INTO_PILES = /^an opponent separates those cards into two piles\.$/i;
 /**
+ * "Exile up to five target creature cards from graveyards. An opponent separates those cards into two piles. Put all cards from the pile of your choice onto the battlefield under your
+ * control and the rest into their owners' graveyards." (Boneyard Parley, CR 700.3): the last two sentences are one instruction on the cards the first exiled
+ * (`effect.separate-those-cards-piles-battlefield`).
+ */
+const PUT_ALL_FROM_CHOSEN_PILE =
+  /^put all cards from the pile of your choice onto the battlefield under your control and the rest into their owners['’] graveyards\.$/i;
+/**
  * "Each opponent separates the creatures they control into two piles. For each opponent, you choose one of their piles. Each opponent sacrifices the creatures in their chosen pile."
  * (Make an Example, CR 700.3, 701.21): three sentences that are one instruction (who separates what, who chooses and what happens to the pile chosen), kept together so
  * `effect.opponents-separate-creatures-sacrifice` reads them as one. Only all three in a row.
@@ -1514,6 +1539,12 @@ const MAY_PUT_ANY_PERMANENTS_X =
   /^you may put any number of permanent cards with mana value X or less from among them onto the battlefield\.$/i;
 const THEN_PUT_REST_GRAVEYARD =
   /^then put all cards revealed this way that weren['’]t put onto the battlefield into your graveyard\.$/i;
+/**
+ * "Reveal the top X cards of your library. You may put any number of artifact cards with mana value X or less from among them onto the battlefield. Then put all cards revealed this way that
+ * weren't put onto the battlefield into your graveyard." (CR 701.20a): the second sentence of `effect.reveal-any-artifacts-x`; the third is `THEN_PUT_REST_GRAVEYARD`.
+ */
+const MAY_PUT_ANY_ARTIFACTS_X =
+  /^you may put any number of artifact cards with mana value X or less from among them onto the battlefield\.$/i;
 /**
  * "Reveal the top X cards of your library. You may put any number of Aura cards with mana value X or less from among them onto the battlefield. Then put all cards revealed this way that
  * weren't put onto the battlefield on the bottom of your library in a random order." (Knickknack Ouphe, CR 701.20a): three sentences that are one instruction, kept together for
@@ -2368,7 +2399,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       a !== undefined &&
       c !== undefined &&
       said(a, REVEAL_THE_TOP) &&
-      said(b, MAY_PUT_ANY_PERMANENTS_X) &&
+      (said(b, MAY_PUT_ANY_PERMANENTS_X) || said(b, MAY_PUT_ANY_ARTIFACTS_X)) &&
       said(c, THEN_PUT_REST_GRAVEYARD)
     ) {
       out.push({ start: a.start, end: c.end });
@@ -3004,6 +3035,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...SUSPEND_GRANT_PAIR_JOINS,
           ...EXILE_UNTIL_COUNT_PAIR_JOINS,
           ...SECRET_NUMBERS_PAIR_JOINS,
+          ...REVEAL_UNTIL_PAIR_JOINS,
+          ...AURA_TOKENS_EACH_PAIR_JOINS,
           ...KEYWORD_CARDS_PAIR_JOINS,
           ...KEYWORD_GAIN_PAIR_JOINS,
           ...UNDEAD_UNLEASHED_F_JOINS,
@@ -3052,6 +3085,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, EXILE_CARD_SENTENCE) && said(b, FOR_EACH_EXILED_COPY_IT)) ||
         (said(a, COPY_EACH_EXILED_WITH) && said(b, MAY_CAST_ANY_COPIES)) ||
         (said(a, PAY_REFLEXIVE_AND_COPY_THEM) && said(b, MAY_CAST_ANY_COPIES)) ||
+        (said(a, SEPARATES_INTO_PILES) && said(b, PUT_ALL_FROM_CHOSEN_PILE)) ||
         (said(a, REVEAL_THE_TOP) && said(b, PUT_ALL_FROM_AMONG)) ||
         (said(a, REVEAL_THE_TOP) && said(b, PUT_UP_TO_TOTAL_SACRIFICED)) ||
         (said(a, REVEAL_TOP_LEAD) && said(b, PUT_ALL_REVEALED_HAND)) ||
@@ -3804,6 +3838,11 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
     return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
   }
 
+  // Isengard Unleashed (CR 611.2a, 614.1a): "If a source you control would deal damage this turn to ..., it deals triple that damage instead." is the effect of a spell for the turn.
+  if (DAMAGE_MULTIPLIER_SPELL.test(text) && costColon(text) <= 0) {
+    return { ...base, head: 'other', sentences: splitSentences(text, 0, text.length) };
+  }
+
   // Cosmic Intervention (CR 611.2a, 614.1a): "If a permanent you control would be put into a graveyard from the battlefield this turn, exile it instead. Return it ...": the replacement is
   // made by the spell for the turn, so the text is a spell of two sentences (`effect.exile-instead-this-turn-return`).
   if (EXILE_INSTEAD_RETURN_SPELL.test(text)) {
@@ -3842,7 +3881,7 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
     (/ would /.test(text) &&
       / instead\b/.test(text) &&
       // Chandra, Awakened Inferno: the second sentence of an instruction that deals damage is a rider of it, not a replacement effect of the ability.
-      !/\. if (?:a permanent dealt damage this way|that (?:creature|permanent)) would die this turn, exile it instead\.$/iu.test(
+      !/\. if (?:a (?:permanent|creature) dealt damage this way|that (?:creature|permanent)) would die this turn, exile it instead\.$/iu.test(
         text,
       ) &&
       !/^if you would lose unspent mana, that mana becomes colorless instead\.$/iu.test(text) &&
@@ -3869,6 +3908,7 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
       costText.includes('{') ||
       COST_WORDS.test(costText) ||
       COST_PUT_COUNTERS_WORDS.test(costText) ||
+      COST_RETURN_WORDS.test(costText) ||
       COST_ROLL_DIE_WORDS.test(costText) ||
       COST_UNATTACH_WORDS.test(costText)
     ) {

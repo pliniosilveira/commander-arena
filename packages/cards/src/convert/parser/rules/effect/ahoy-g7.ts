@@ -100,20 +100,24 @@ export const EFFECT_LEAD_GAIN_BECOMES_SUBTYPE = defineRule<Clauses>({
   },
 });
 
-const WHILE_CONTROLLING =
+/** One object "doesn't", "its controller's" and "step"; several "don't", "their controllers'" and "steps" (Shipbreaker Kraken). */
+const WHILE_CONTROLLING_SINGULAR =
   / doesn['’]t untap during its controller['’]s untap step for as long as you control ~(?![\p{L}\p{N}])/iu;
+const WHILE_CONTROLLING_PLURAL =
+  / don['’]t untap during their controllers['’] untap steps for as long as you control ~(?![\p{L}\p{N}])/iu;
 
 /**
- * `effect.doesnt-untap-while-controlling`: "That creature doesn't untap during its controller's untap step for as long as you control ~." (CR 502.3, 611.2b, 611.2c: the
+ * `effect.doesnt-untap-while-controlling`: "That creature doesn't untap during its controller's untap step for as long as you control ~." and, of a group an earlier
+ * instruction named, "Those creatures don't untap during their controllers' untap steps for as long as you control ~." (CR 502.3, 611.2b, 611.2c: the
  * permanent the text named, fixed when the effect begins, stays tapped through every untap step of its controller until the controller of the ability no longer controls the permanent
  * with the ability; if that has already happened as the effect would begin, it does nothing). The object is a target or what an earlier instruction named; the engine's `restrict` of
  * `doesntUntap` with the duration `forAsLongAsYouControlThis`. Not read: "next untap step" (`effect.doesnt-untap-next`), "your" step, another player's permanent with the words "as long
- * as that player controls", "for as long as ~ remains tapped", a group, no duration.
+ * as that player controls", "for as long as ~ remains tapped", no duration.
  */
 export const EFFECT_DOESNT_UNTAP_WHILE_CONTROLLING = defineRule<Clauses>({
   id: 'effect.doesnt-untap-while-controlling',
   family: 'effect',
-  leading: ['target', 'that'],
+  leading: ['target', 'that', 'those'],
   cites: [
     'CR 502.3 (Untap Step)',
     'CR 611.2b (Continuous Effects)',
@@ -124,6 +128,8 @@ export const EFFECT_DOESNT_UNTAP_WHILE_CONTROLLING = defineRule<Clauses>({
     "that creature doesn't untap during its controller's untap step for as long as you control ~",
     "target creature doesn't untap during its controller's untap step for as long as you control ~",
     'that creature doesn’t untap during its controller’s untap step for as long as you control ~',
+    "those creatures don't untap during their controllers' untap steps for as long as you control ~",
+    'those creatures don’t untap during their controllers’ untap steps for as long as you control ~',
   ],
   rejects: [
     "that creature doesn't untap during its controller's next untap step",
@@ -132,7 +138,9 @@ export const EFFECT_DOESNT_UNTAP_WHILE_CONTROLLING = defineRule<Clauses>({
     "that creature doesn't untap during your untap step for as long as you control ~",
     "that creature doesn't untap during its controller's untap step for as long as ~ remains tapped",
     "that creature doesn't untap during its controller's untap step for as long as that player controls ~",
-    "those creatures don't untap during their controllers' untap steps for as long as you control ~",
+    "those creatures don't untap during their controllers' untap steps for as long as you control a Pirate",
+    "those creatures don't untap during their controller's untap step for as long as you control ~",
+    "those creatures doesn't untap during their controllers' untap steps for as long as you control ~",
     "that creature doesn't untap during its controller's untap step until end of turn",
     "that creature don't untap during its controller's untap step for as long as you control ~",
     "that creature doesn't untap during its controller's untap step for as long as you control ~ and draw a card",
@@ -140,10 +148,15 @@ export const EFFECT_DOESNT_UNTAP_WHILE_CONTROLLING = defineRule<Clauses>({
   ],
   parse: (ctx, pos) => {
     const rule = 'effect.doesnt-untap-while-controlling';
-    const subject = operands(['noun.target-permanent', 'noun.that-object'], rule)(ctx, pos);
+    const subject = operands(
+      ['noun.target-permanent', 'noun.that-object', 'noun.those-creatures'],
+      rule,
+    )(ctx, pos);
     if (!subject.ok) return subject;
-    if (subject.value.kind !== 'noun' || subject.value.plural) return fail(ctx, pos);
-    const words = spanned(pattern(WHILE_CONTROLLING))(ctx, subject.pos);
+    if (subject.value.kind !== 'noun') return fail(ctx, pos);
+    const words = spanned(
+      pattern(subject.value.plural ? WHILE_CONTROLLING_PLURAL : WHILE_CONTROLLING_SINGULAR),
+    )(ctx, subject.pos);
     if (!words.ok) return words;
     // The sentence ends here.
     if (!/^(?:\.|$)/u.test(ctx.text.slice(words.pos))) return fail(ctx, pos);

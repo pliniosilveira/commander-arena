@@ -26,6 +26,8 @@ export interface DeckChoice {
   readonly blurb: string;
   /** The commander as the list writes it; empty when the list marks none. */
   readonly commander: string;
+  /** All the commanders when the list names more than one (partners); absent otherwise. */
+  readonly commanders?: readonly string[];
   /** Art of the commander card, when known. */
   readonly commanderImage?: string;
   /** The deck's colors: the commander's color identity; absent when unknown. */
@@ -45,6 +47,19 @@ export interface DeckChoice {
 /** The first name of the Commander section of a decklist, as written; empty when there is none. */
 export function commanderNameOf(text: string): string {
   return canonicalDeck(parseDecklist(text)).commander[0]?.name ?? '';
+}
+
+/** Every name of the Commander section of a decklist, as written: two for a pair of partners. */
+export function commanderNamesOf(text: string): string[] {
+  return canonicalDeck(parseDecklist(text)).commander.map((card) => card.name);
+}
+
+const WUBRG = ['W', 'U', 'B', 'R', 'G'];
+
+/** The color identity of a deck with several commanders: the union of theirs, in WUBRG order. */
+export function unionColors(parts: readonly (readonly string[])[]): string[] {
+  const all = new Set(parts.flat());
+  return WUBRG.filter((c) => all.has(c));
 }
 
 /** The blurb without its trailing "Commander: X." sentence; the card lists the commander itself. */
@@ -88,15 +103,25 @@ export function deckChoices(
     };
   });
   const fromSaved = saved.map((deck): DeckChoice => {
-    const commander = commanderNameOf(deck.text);
+    const names = commanderNamesOf(deck.text);
+    const commander = names[0] ?? '';
     const look = looks.get(commander);
+    // Partners: the deck's colors are the union of each commander's color identity, and only once all are known.
+    const partnerLooks = names.map((name) => looks.get(name));
+    const colors =
+      names.length > 1
+        ? partnerLooks.every((l) => l !== undefined)
+          ? unionColors(partnerLooks.map((l) => l?.colors ?? []))
+          : undefined
+        : look?.colors;
     return {
       id: savedDeckChoiceId(deck.id),
       name: deck.name,
       blurb: 'Saved in this browser.',
       commander,
+      ...(names.length > 1 ? { commanders: names } : {}),
       ...(look?.image === undefined ? {} : { commanderImage: look.image }),
-      ...(look === undefined ? {} : { colors: look.colors }),
+      ...(colors === undefined ? {} : { colors }),
       kind: 'saved',
       edited: false,
     };

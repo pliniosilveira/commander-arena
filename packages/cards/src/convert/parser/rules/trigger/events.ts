@@ -235,7 +235,7 @@ const ORDINALS: Readonly<Record<string, number>> = {
 };
 
 /**
- * `trigger.drawn`: "you draw a card", "an opponent draws a card", "a player draws a card", "you draw
+ * `trigger.drawn`: "you draw a card", "an opponent draws a card", "a player draws a card", "enchanted player draws a card", "you draw
  * your second card each turn", "an opponent draws their second card each turn" (CR 121.1: drawing a
  * card; CR 603.2c: it triggers once for each card drawn), and, since Orcish Bowmasters, "a card except the first one they draw in each of their draw steps" (CR 504.1). The card
  * is not read.
@@ -243,7 +243,7 @@ const ORDINALS: Readonly<Record<string, number>> = {
 export const TRIGGER_DRAWN = defineRule<IrTrigger>({
   id: 'trigger.drawn',
   family: 'trigger',
-  leading: ['you', 'an', 'a'],
+  leading: ['you', 'an', 'a', 'enchanted'],
   cites: [
     'CR 121.1 (Drawing a Card)',
     'CR 121.2 (Drawing a Card)',
@@ -257,6 +257,9 @@ export const TRIGGER_DRAWN = defineRule<IrTrigger>({
     'you draw your first card each turn',
     'an opponent draws their second card each turn',
     'a player draws their third card each turn',
+    // Curse of Fool's Wisdom (CR 303.4m): the player the Aura is attached to.
+    'enchanted player draws a card',
+    'enchanted player draws their second card each turn',
     // Orcish Bowmasters (CR 504.1): every draw but the first one of a draw step.
     'you draw a card except the first one you draw in each of your draw steps',
     'an opponent draws a card except the first one they draw in each of their draw steps',
@@ -275,6 +278,11 @@ export const TRIGGER_DRAWN = defineRule<IrTrigger>({
     'you draw a card or discard a card',
     'one or more players draw a card',
     'each opponent draws a card',
+    'enchanted player draw a card',
+    'enchanted players draw a card',
+    'enchanted opponent draws a card',
+    'the enchanted player draws a card',
+    'enchanted player draws your second card each turn',
   ],
   parse: (ctx, pos) => {
     const who = choice(
@@ -297,6 +305,16 @@ export const TRIGGER_DRAWN = defineRule<IrTrigger>({
           { start: span.start, end: span.start + 'a player'.length },
           'eachPlayer',
           { raw: 'a player' },
+        ),
+        possessive: 'their',
+      })),
+      // Curse of Fool's Wisdom (CR 303.4m, 121.1, 603.2): the engine's `who: 'enchantedPlayer'`, the player the Aura is attached to.
+      map(spanned(literal('enchanted player draws ')), ({ span }) => ({
+        actor: makeNoun(
+          'trigger.drawn',
+          { start: span.start, end: span.start + 'enchanted player'.length },
+          'eachPlayer',
+          { raw: 'enchanted player', enchantedPlayer: true },
         ),
         possessive: 'their',
       })),
@@ -384,6 +402,7 @@ export const TRIGGER_COMBAT_DAMAGE = defineRule<IrTrigger>({
     'a creature deals combat damage to one of your opponents',
     '~ deals combat damage to a creature',
     '~ deals combat damage to a player or planeswalker',
+    '~ deals combat damage to a player or battle',
     '~ deals combat damage to a player who controls more lands than you',
     'a creature you control deals combat damage to an opponent who controls more creatures than you',
     'a creature you control deals combat damage to a player or planeswalker',
@@ -402,6 +421,8 @@ export const TRIGGER_COMBAT_DAMAGE = defineRule<IrTrigger>({
     '~ deals damage to a player',
     '~ deals combat damage to a player or a planeswalker',
     '~ deals combat damage to a player or planeswalkers',
+    '~ deals combat damage to a player or battles',
+    '~ deals combat damage to a player or a battle',
     '~ deals combat damage to an opponent or planeswalker',
     '~ deals combat damage to a creature or planeswalker',
     '~ deals combat damage to you and',
@@ -436,6 +457,8 @@ export const TRIGGER_COMBAT_DAMAGE = defineRule<IrTrigger>({
       choice(
         // D-373: "to a player or planeswalker" before "to a player", of which it is an extension.
         damagedWords('playerOrPlaneswalker', ' to a player or planeswalker'),
+        // Furnace Reins (CR 120.2a, 506.3): a battle is damaged by an attacker like a planeswalker.
+        damagedWords('playerOrBattle', ' to a player or battle'),
         damagedWords('player', ' to a player'),
         damagedWords('opponent', ' to an opponent'),
         // Issue 101 (Gix, Yawgmoth Praetor): "one of your opponents" is an opponent of the controller.

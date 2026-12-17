@@ -1,18 +1,6 @@
-import { lazy, Suspense, useState } from 'react';
-import { Board } from './ui/board/Board';
-import { CombatEffects } from './ui/board/CombatEffects';
-import { DiceRolls } from './ui/board/DiceRolls';
-import { PreviewPanel } from './ui/board/PreviewPanel';
+import { lazy, Suspense } from 'react';
 import { TableGame } from './ui/board/TableGame';
-import { DecisionLayer } from './ui/decisions/DecisionLayer';
-import { DockSlotContext } from './ui/decisions/dock-slot';
-import { DockBar } from './ui/panels/DockBar';
-import { StackPanel } from './ui/panels/StackPanel';
-import { TurnTracker } from './ui/panels/TurnTracker';
 import { ClaudeScreen } from './ui/screens/ClaudeScreen';
-import { ConnectionBanner } from './ui/screens/ConnectionBanner';
-import { GameOver } from './ui/screens/GameOver';
-import { HonestyBanner } from './ui/screens/HonestyBanner';
 import { JoinScreen } from './ui/screens/JoinScreen';
 import { LobbyScreen } from './ui/screens/LobbyScreen';
 import { Menu } from './ui/screens/Menu';
@@ -49,46 +37,11 @@ export function Footer({ showVersion = false }: { showVersion?: boolean }) {
   );
 }
 
-/**
- * The game screen: the battlefield takes the whole width. Over it float the turn box (top left: the
- * turn, priority and three steps), the turn panel (right edge: the decision and the action buttons,
- * then the stack), the card preview (left edge, only while a card is read) and, behind the buttons
- * at the bottom left, the log and the settings. The decision layer draws the action dock into the turn panel (`dock-slot.ts`).
- */
-function Game() {
-  const [dockSlot, setDockSlot] = useState<HTMLElement | null>(null);
-  return (
-    <div className="game" data-testid="game">
-      <DockSlotContext.Provider value={dockSlot}>
-        <div className="game-main">
-          <DecisionLayer>
-            <Board />
-          </DecisionLayer>
-        </div>
-        <aside className="turn-panel" aria-label="Turn" data-testid="turn-panel" data-turn-panel>
-          <div className="game-dock-slot" ref={setDockSlot} />
-          <StackPanel />
-        </aside>
-      </DockSlotContext.Provider>
-      <TurnTracker />
-      <PreviewPanel />
-      <DockBar />
-      <HonestyBanner />
-      <GameOver />
-      <ConnectionBanner />
-      <CombatEffects />
-      <DiceRolls />
-    </div>
-  );
-}
-
 export function App() {
   const screen = useApp((s) => s.screen);
   // `data-settled` is true when a game is on screen and nothing is in flight: the view is the one
   // the game waits on. The Playwright tests act only then (e2e/harness/settle.ts).
-  const settled = useApp(
-    (s) => (s.screen === 'playing' || s.screen === 'table') && s.snapshot !== null && !s.busy,
-  );
+  const settled = useApp((s) => s.screen === 'table' && s.snapshot !== null && !s.busy);
   const revision = useApp((s) => s.snapshot?.revision ?? 0);
   return (
     <div className="app" data-screen={screen} data-settled={settled} data-revision={revision}>
@@ -108,10 +61,8 @@ export function App() {
         <JoinScreen />
       ) : screen === 'loading' ? (
         <p className="loading">Shuffling…</p>
-      ) : screen === 'table' ? (
-        <TableGame />
       ) : (
-        <Game />
+        <TableGame />
       )}
       <Footer showVersion={screen === 'menu'} />
     </div>
