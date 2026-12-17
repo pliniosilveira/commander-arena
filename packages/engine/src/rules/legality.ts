@@ -4,7 +4,7 @@
  */
 
 import { overloadedText } from '../ast/overload';
-import type { AlternativeCost, Cost, ObjectFilter } from '../ast/types';
+import type { AlternativeCost, Condition, Cost } from '../ast/types';
 import type { CardFace } from '../cards/definition';
 import type { CardType } from '../characteristics';
 import { CREATURE_TYPES } from '../data/creature-types';
@@ -75,16 +75,12 @@ import {
 import { hasGrantedFlashCasting } from './player-flash';
 import { preparedPermanentOf } from './prepare';
 import { tapCandidates } from './sacrifice';
-import { matchesFilter } from './select';
+import { legalTargets, matchesFilter } from './select';
 import { sneakCandidates, sneakTimingAllows } from './sneak';
 import { splitSecondOnStack } from './split-second';
 import { landPlaysAllowed } from './statics';
-import {
-  flashSlotOf,
-  sameControllerFillable,
-  slotCanBeFilled,
-  slotLegalTargets,
-} from './target-choice';
+import { sameControllerFillable, slotCanBeFilled } from './target-choice';
+import { costReadsTargets, payableXs, readsSpellTargets } from './target-discount';
 import { differentTargetsFillable } from './target-distinct';
 import { faceOf, targetSpecsOf } from './target-specs';
 import { hasX } from './x-value';
@@ -105,17 +101,17 @@ export function timingAllows(state: GameState, seat: SeatId, obj: GameObject): b
 }
 
 /**
- * When the spell `obj` may be cast (`allowed`), and what that costs the choice of targets: with `onlyTargets` the spell may be cast now only because of its own
- * conditional flash ("You may cast this spell as though it had flash if it targets a commander", D-408, CR 601.3b, 601.3d), so its targets must be objects that
- * filter matches (the first slot that needs a target offers only those, `flashSlotOf`). Null when the timing needs nothing of the targets.
+ * When the spell `obj` may be cast (`allowed`), and what that asks of the choice of targets: with `onlyIf` the spell may be cast now only because of its own
+ * conditional flash ("You may cast this spell as though it had flash if it targets a commander", D-408, CR 601.3b, 601.3d), so one of its targets must meet that
+ * condition. Null when the timing needs nothing of the targets.
  */
 export function castTiming(
   state: GameState,
   seat: SeatId,
   obj: GameObject,
-): { readonly allowed: boolean; readonly onlyTargets: ObjectFilter | null } {
+): { readonly allowed: boolean; readonly onlyIf: Condition | null } {
   const types = derive(state, obj).types;
-  const free = { allowed: true, onlyTargets: null } as const;
+  const free = { allowed: true, onlyIf: null } as const;
   if (types.includes('instant') || hasKeyword(state, obj, 'flash')) return free;
   // CR 601.3b (D-139): "You may cast artifact spells as though they had flash": a permanent of the caster's gives the permission.
   if (flashPermitted(state, seat, obj)) return free;
@@ -124,7 +120,7 @@ export function castTiming(
   // CR 601.3b (Progenitor's Icon): "The next spell of the chosen type you cast this turn can be cast as though it had flash."
   if (nextSpellFlash(state, seat, obj)) return free;
   if (hasSorceryTiming(state, seat)) return free;
-  return ownFlashPermission(state, seat, obj) ?? { allowed: false, onlyTargets: null };
+  return ownFlashPermission(state, seat, obj) ?? { allowed: false, onlyIf: null };
 }
 
 export { instantSpeedManaOf, instantSpeedTapOf };
@@ -164,8 +160,8 @@ function ownFlashPermission(
   state: GameState,
   seat: SeatId,
   spell: GameObject,
-): { readonly allowed: true; readonly onlyTargets: ObjectFilter | null } | null {
-  let restricted: ObjectFilter | null = null;
+): { readonly allowed: true; readonly onlyIf: Condition | null } | null {
+  const byTarget: Condition[] = [];
   for (const a of faceOf(state, spell)?.abilities ?? []) {
     if (
       a.kind !== 'static' ||
@@ -182,22 +178,27 @@ function ownFlashPermission(
     ) {
       continue;
     }
-    if (a.condition === undefined) return { allowed: true, onlyTargets: null };
-    if (a.condition.kind === 'spellTargets') {
-      restricted ??= a.condition.filter;
+    if (a.condition === undefined) return { allowed: true, onlyIf: null };
+    if (readsSpellTargets(a.condition)) {
+      byTarget.push(a.condition);
     } else if (evaluateCondition(state, a.condition, { controller: seat, source: spell.id })) {
-      return { allowed: true, onlyTargets: null };
+      return { allowed: true, onlyIf: null };
     }
   }
   // CR 702.48a (Offering): a permanent of the quality may be sacrificed, which lets the spell be cast any time its caster could cast an instant.
   if (
-    restricted === null &&
+    byTarget.length === 0 &&
     offeringOf(faceOf(state, spell)) !== null &&
     offeringCandidates(state, seat, spell.id, faceOf(state, spell)).length > 0
   ) {
-    return { allowed: true, onlyTargets: null };
+    return { allowed: true, onlyIf: null };
   }
-  return restricted === null ? null : { allowed: true, onlyTargets: restricted };
+  const [first, ...others] = byTarget;
+  if (first === undefined) return null;
+  return {
+    allowed: true,
+    onlyIf: others.length === 0 ? first : { kind: 'or', terms: [first, ...others] },
+  };
 }
 
 /**
@@ -798,8 +799,6 @@ export function targetsPossible(
   overloaded = false,
   /** D-181: the spell would be cast kicked (the slots that depend on the kicker). */
   kicked = obj.stack?.kicked === true,
-  /** D-408: the spell is cast only by its own conditional flash ("if it targets a commander"): its targets must be objects this filter matches. */
-  only: ObjectFilter | null = null,
   /** CR 702.103b: the spell would be cast for its bestow cost (it needs a creature to target). */
   bestowed = obj.stack?.alt === 'bestow',
   /** CR 702.140a: the spell would be cast for its mutate cost (it needs a non-Human creature with the same owner to target). */
@@ -830,16 +829,11 @@ export function targetsPossible(
       mutating,
       awakened,
     );
-    // D-408: a spell with nothing it must target cannot meet "if it targets a commander".
-    const restricted = only === null ? -1 : flashSlotOf(specs);
-    if (only !== null && restricted < 0) return false;
     return (
-      specs.every((spec, i) => slotCanBeFilled(state, spec, ctx, i === restricted ? only : null)) &&
+      specs.every((spec) => slotCanBeFilled(state, spec, ctx)) &&
       sameControllerFillable(state, specs, ctx) &&
       // CR 115.3, 601.2c (issue 638): "another target": the slots that must differ are filled together, not each on its own.
-      differentTargetsFillable(specs, (spec, i) =>
-        slotLegalTargets(state, spec, ctx, i === restricted ? only : null),
-      )
+      differentTargetsFillable(specs, (spec) => legalTargets(state, spec, ctx))
     );
   });
 }
@@ -1078,7 +1072,7 @@ export function canCast(
   // Sneak (rulings of Donatello's Technique): only in the declare blockers step of the caster's turn, whatever the spell's types, and only with an unblocked attacker to return.
   const timing =
     alternative === 'sneak'
-      ? { allowed: sneakTimingAllows(state, seat), onlyTargets: null }
+      ? { allowed: sneakTimingAllows(state, seat), onlyIf: null }
       : castTiming(state, seat, spell);
   if (!timing.allowed) return false;
   if (alternative === 'sneak' && sneakCandidates(state, seat, obj.id).length === 0) return false;
@@ -1096,52 +1090,63 @@ export function canCast(
   // CR 702.33g, 601.2c (D-181): a spell whose targets depend on the kicker can be cast either way; it is castable if one way has its targets and its cost.
   const kickedWays = hasKickedTargets(faceOf(state, spell)) ? [false, true] : [false];
   const payments = modePayments(state, seat, spell);
+  // CR 601.2b, 601.2f: the least X, or for "X target creatures" with a discount by the target any X that can be paid for.
+  const readsTargets =
+    timing.onlyIf !== null || costReadsTargets(state, seat, spell, faceOf(state, spell));
+  const withSomeX = (canPay: (x: number) => boolean): boolean => {
+    const ctx = { controller: seat, source: obj.id };
+    const xs = payableXs(state, targetSpecsOf(state, spell), ctx, readsTargets, least, canPay);
+    return xs === null ? canPay(least) : xs.next().done !== true;
+  };
   return kickedWays.some(
     (kicked) =>
       // The cost is asked first: it is the cheaper check when the seat has no mana, and both are pure.
-      payments.some((modes) => {
-        const request = {
-          seat,
-          spell,
-          zone,
-          alternative,
-          kicked,
-          excluded: obj.id,
-          x: least,
-          // CR 702.120a (D-145): a modal spell with escalate needs at least the mana for the fewest modes it must choose; with modes that have a cost (D-433) the set chosen.
-          ...modes,
-        } as const;
-        // CR 702.180a (Harmonize): paid with no creature tapped, or with one tapped (which then pays no mana).
-        if (alternative === 'harmonize') {
-          return harmonizeWays(state, seat).some((way) =>
-            canPayRequest(way.state, seat, spell, { ...request, harmonizeTap: way.tap }),
-          );
-        }
-        // CR 702.119a (Emerge): paid by sacrificing one of the creatures, whose mana value is taken off the cost (it may still pay mana before it is sacrificed).
-        if (alternative === 'sacrificePermanents' && emergeOf(faceOf(state, spell)) !== null) {
-          return emergeCandidates(state, seat, obj.id, faceOf(state, spell)).some((id) =>
-            canPayRequest(state, seat, spell, { ...request, emergeSacrifice: id }),
-          );
-        }
-        // CR 702.48a (Offering): or by sacrificing a permanent of the quality, whose mana cost is taken off the total; when nothing else lets the spell be cast now, only that way.
-        if (alternative === undefined && offeringOf(faceOf(state, spell)) !== null) {
-          const ways = offeringCandidates(state, seat, obj.id, faceOf(state, spell)).some((id) =>
-            canPayRequest(state, seat, spell, { ...request, offeringSacrifice: id }),
-          );
-          return (
-            ways ||
-            (!offeringRequired(state, seat, spell) && canPayRequest(state, seat, spell, request))
-          );
-        }
-        return canPayRequest(state, seat, spell, request);
-      }) &&
+      payments.some((modes) =>
+        withSomeX((x) => {
+          const request = {
+            seat,
+            spell,
+            zone,
+            alternative,
+            kicked,
+            excluded: obj.id,
+            x,
+            // CR 601.3d: cast now only with a target that meets the condition of its own flash.
+            ...(timing.onlyIf === null ? {} : { flashIf: timing.onlyIf }),
+            // CR 702.120a (D-145): a modal spell with escalate needs at least the mana for the fewest modes it must choose; with modes that have a cost (D-433) the set chosen.
+            ...modes,
+          } as const;
+          // CR 702.180a (Harmonize): paid with no creature tapped, or with one tapped (which then pays no mana).
+          if (alternative === 'harmonize') {
+            return harmonizeWays(state, seat).some((tapped) =>
+              canPayRequest(tapped.state, seat, spell, { ...request, harmonizeTap: tapped.tap }),
+            );
+          }
+          // CR 702.119a (Emerge): paid by sacrificing one of the creatures, whose mana value is taken off the cost (it may still pay mana before it is sacrificed).
+          if (alternative === 'sacrificePermanents' && emergeOf(faceOf(state, spell)) !== null) {
+            return emergeCandidates(state, seat, obj.id, faceOf(state, spell)).some((id) =>
+              canPayRequest(state, seat, spell, { ...request, emergeSacrifice: id }),
+            );
+          }
+          // CR 702.48a (Offering): or by sacrificing a permanent of the quality, whose mana cost is taken off the total; when nothing else lets the spell be cast now, only that way.
+          if (alternative === undefined && offeringOf(faceOf(state, spell)) !== null) {
+            const ways = offeringCandidates(state, seat, obj.id, faceOf(state, spell)).some((id) =>
+              canPayRequest(state, seat, spell, { ...request, offeringSacrifice: id }),
+            );
+            return (
+              ways ||
+              (!offeringRequired(state, seat, spell) && canPayRequest(state, seat, spell, request))
+            );
+          }
+          return canPayRequest(state, seat, spell, request);
+        }),
+      ) &&
       targetsPossible(
         state,
         seat,
         spell,
         alternative === 'overload',
         kicked,
-        timing.onlyTargets,
         alternative === 'bestow',
         alternative === 'mutate',
         alternative === 'awaken',

@@ -308,6 +308,13 @@ export function dealDamageAsking(
   // CR 615.5: the additional effect of a prevention effect happens as the damage is prevented ("for each 1 damage prevented this way, create a token").
   let made: { state: GameState; events: GameEvent[] } = { state: shielded.state, events: [] };
   for (const rider of shielded.riders) {
+    if ('gainLife' in rider) {
+      // CR 615.5, 119.9 (Chant of Vitu-Ghazi): "You gain life equal to the damage prevented this way": one life gain event as the damage is prevented.
+      const gained = gainLife(made.state, rider.seat, rider.count, flow, rider.origin);
+      if (gained.kind === 'asked') return { kind: 'asked', decision: gained.decision };
+      made = { state: gained.state, events: [...made.events, ...gained.events] };
+      continue;
+    }
     if ('mill' in rider) {
       // CR 614.1a, 701.17a, 120.3 (Undead Alchemist): the damage is not dealt; its amount is milled from the top of the damaged player's library instead.
       const milled = millCards(made.state, rider.seat, rider.count);

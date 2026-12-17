@@ -918,6 +918,9 @@ export type ThisWayKind =
   | 'exiledNonland'
   // Mass Polymorph (CR 608.2c): "that many creature cards", the creatures an earlier `exile` effect of this resolution exiled from the battlefield, tokens included.
   | 'exiledCreatures'
+  // Settle the Wreckage (CR 608.2c; the 2017-09-29 ruling): "that many" after an `exile` of creatures: the creatures it moved off the battlefield, tokens included, wherever they went (a commander
+  // its owner put into the command zone instead is counted too).
+  | 'exiledCreaturesLeft'
   // The Eagles Are Coming! (CR 608.2c, 400.7, 111.7): "for each creature returned to your hand this way": the objects the `moveToZone` effects of this resolution put into a hand, tokens included
   // (a token is put into the hand, then ceases to exist, so it is counted).
   | 'returnedToHand'
@@ -4490,6 +4493,12 @@ export type Effect =
        */
       readonly countersPrevented?: string;
       /**
+       * "Prevent all damage that would be dealt by creatures this turn. You gain life equal to the damage prevented this way." (Chant of Vitu-Ghazi, CR 615.5, 119.9): the additional effect
+       * of the prevention, which happens as the damage is prevented: each time the shield prevents damage, the controller of the effect gains that much life (one life gain event for each
+       * damage event the shield prevents; the 2005-10-01 ruling). Not with `perPrevented`, `countersPrevented` or `reflect`.
+       */
+      readonly gainPrevented?: true;
+      /**
        * "The next time a source of your choice would deal damage to you this turn, prevent that damage" (Deflecting Palm, CR 615.8, 609.7a): the shield is used up by the first
        * damage event it prevents, whatever the amount (the next instance of damage from that source); damage dealt after it is dealt normally. Only with `amount: 'all'`.
        */
@@ -6283,9 +6292,15 @@ export type Effect =
    * and `subject`), leaving any number of its targets unchanged even if illegal; each new target must be legal for its slot as the spell or ability could have chosen it (for its
    * own controller, as it is now) and the whole final set is checked together. What it divides stays divided. An object with nothing to change is not asked about. Takes no
    * arguments: the objects are every other spell and ability on the stack when it resolves. With `spell` (Wild Ricochet, "You may choose new targets for target instant or
-   * sorcery spell"): only the spell that `target` slot names, if it is still on the stack as this resolves (CR 608.2b).
+   * sorcery spell"): only the spell that `target` slot names, if it is still on the stack as this resolves (CR 608.2b). With `chooser` 'spellController' (Sudden Substitution, "Then the
+   * spell's controller may choose new targets for it", only with `spell`): the question goes to the controller of that spell as the instruction runs, after an `exchangeControl` before it
+   * (CR 701.12b) has run, not to the controller of the resolving spell; a spell that is no longer a legal target of the resolving spell is not asked about (CR 608.2b).
    */
-  | { readonly kind: 'chooseNewTargets'; readonly spell?: ObjectRef }
+  | {
+      readonly kind: 'chooseNewTargets';
+      readonly spell?: ObjectRef;
+      readonly chooser?: 'spellController';
+    }
   /**
    * CR 702.40a (Storm, D-129): "copy it for each other spell that was cast before it this turn. If the spell has any
    * targets, you may choose new targets for any of the copies." The effect of "When you cast this spell" and nothing
@@ -8215,6 +8230,10 @@ export type Effect =
    * of the permanent the other controlled: two layer 2 effects of the kind `gainControl` makes, with no duration (CR 611.2a, until the game ends or another effect changes
    * control), made at the same moment (CR 701.12b: simultaneously), each giving control to the controller of the other permanent as it is now. A permanent that changed
    * controller leaves combat (CR 506.4) as for `gainControl`.
+   *
+   * Sudden Substitution ("Exchange control of target noncreature spell and target creature"): each side may instead be a spell on the stack (a `target` slot whose filter says
+   * `stackKind: 'spell'`). The spell's controller is its stored one (CR 112.2), changed at once and recorded in `StackData.gainedControl` (`rules/spell-control.ts`, event
+   * `spellControlChanged`); it lasts for as long as the spell does, and the permanent the spell becomes is controlled by that player too (CR 110.2b, 608.3a).
    */
   | {
       readonly kind: 'exchangeControl';
@@ -13494,6 +13513,19 @@ export type Replacement =
         readonly noManaCost?: true;
         readonly addSubtypes?: readonly Subtype[];
       };
+      /**
+       * "As ~ enters or is turned face up, you may choose another creature on the battlefield. If you do, ..." (Vesuvan Shapeshifter, CR 708.11, 707.9): the replacement also applies while
+       * the permanent is turned face up, by the special action of its morph cost or by an effect: it becomes a copy then, as it turns (a copy of what the other creature is, as it enters
+       * would, but nothing enters: the enters abilities of the copy do not trigger, its "as ~ is turned face up" and "when ~ is turned face up" abilities do, CR 708.8, 702.37e). A face-down
+       * permanent has no abilities (CR 708.2), so the rule is read from the card, as `asTurnedFaceUp` is. `what` may carry `other` then: the creature chosen is not the permanent itself. Only
+       * `true`, with `optional`.
+       */
+      readonly orTurnedFaceUp?: true;
+      /**
+       * "..., until ~ is turned face down, it becomes a copy of that creature" (Vesuvan Shapeshifter, CR 611.2a, 708.8): the copy effect ends as the permanent is turned face down (an
+       * effect with `until` `whileFaceUp`). Only `true`, with `duration` `permanent`.
+       */
+      readonly untilTurnedFaceDown?: true;
     }
   /**
    * "If you would gain life, you gain that much life plus 1 instead." (D-149, CR 119.10, 614.1a): a replacement effect of a permanent on the
@@ -15378,7 +15410,7 @@ export type StaticEffect =
    * `spells: { kind: 'this' }` (D-408, CR 601.3b, 601.3d, 113.6d): the spell's own ability, "You may cast this spell as though it had flash if it targets a
    * commander." It works on the card being cast, in the hand or any zone it is cast from, not on the battlefield, and takes the ability's `condition`
    * (none: always). A `spellTargets` condition is read as CR 601.3b and 601.3d say: the caster may begin to cast the spell as though it had flash if the choice
-   * of targets could meet it, and the targets are then chosen from what meets it (`CastingContext.flashTargets`). Another condition is read as the spell is cast.
+   * of targets could meet it, and one of the targets then has to meet it (`CastingContext.flashIf`). Another condition is read as the spell is cast.
    *
    * `anyPlayer: true` ("Any player may cast Sliver spells as though they had flash.", CR 601.3b, 702.8a): every player, not only the controller of the permanent, may cast the spells
    * `spells` names at the timing of an instant (the caster is whoever casts the spell, so `controller` in the filter is read relative to the caster). Only with a filter of spells.

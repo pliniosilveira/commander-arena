@@ -37,6 +37,7 @@ import {
   type RngState,
   type SeatId,
 } from '@commander-arena/engine';
+import { affordableAnswer } from './affordable-targets';
 import type { DecideContext, FallbackRecord } from './agent';
 import { createCasualHandlers } from './casual-agent';
 import { isHelpfulSpell } from './casual-helpful';
@@ -508,7 +509,7 @@ export class HeuristicAgent implements ExplainingAgent {
       };
       const pool = ctx.playOuts;
       // A priority decision plans on the context's pool of workers when it has two or more.
-      const action =
+      const chosen =
         decision.kind === 'priority' &&
         pool !== undefined &&
         pool.size >= 2 &&
@@ -516,6 +517,8 @@ export class HeuristicAgent implements ExplainingAgent {
         this.overrides.priority === undefined
           ? await this.prioritizeOn(view, decision, { ...ctx, playOuts: pool }, note)
           : handleDecision(decision, this.decisionHandlers(view, note, ctx));
+      // CR 601.2h: the targets are chosen by value; an answer the spell cannot be paid for with is changed as little as it takes.
+      const action = decision.kind === 'targets' ? affordableAnswer(decision, chosen) : chosen;
       const budget = this.budget;
       this.budget = NO_BUDGET;
       const look = this.look;

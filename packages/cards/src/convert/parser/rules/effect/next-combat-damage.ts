@@ -91,7 +91,31 @@ export const EFFECT_NEXT_COMBAT_DAMAGE_PREVENT = nextTimeRule(
   ],
 );
 
+/**
+ * `effect.next-damage-prevent`: "the next time that creature would deal damage this turn, prevent that damage" (issue 1052, Dazzling Reflection; CR 615.1, 615.8): the engine's
+ * `preventDamage` of all the damage, combat or not, dealt by the creature the text named, used up once it has prevented one damage event. Which creature "that creature" is (the target
+ * of the sentence before, or the subject of a trigger) is the lowering's business. Not read: combat damage (`effect.next-combat-damage-prevent`), "this combat", more words.
+ */
+export const EFFECT_NEXT_DAMAGE_PREVENT = nextTimeRule(
+  'effect.next-damage-prevent',
+  'preventNextDamage',
+  / would deal damage this turn, prevent that damage(?![\p{L}\p{N}])/iu,
+  [
+    'the next time that creature would deal damage this turn, prevent that damage',
+    'The next time that creature would deal damage this turn, prevent that damage',
+  ],
+  [
+    'the next time that creature would deal damage this turn, prevent that damage and draw a card',
+    'the next time that creature would deal combat damage this turn, prevent that damage',
+    'the next time that creature would deal damage, prevent that damage',
+    'the next time those creatures would deal damage this turn, prevent that damage',
+    'the next time that creature would deal damage this turn, prevent half that damage',
+    'the next time target creature would deal damage this turn, prevent that damage',
+  ],
+);
+
 export const NEXT_COMBAT_DAMAGE_EFFECT_RULES = [
   EFFECT_NEXT_COMBAT_DAMAGE_DOUBLE,
   EFFECT_NEXT_COMBAT_DAMAGE_PREVENT,
+  EFFECT_NEXT_DAMAGE_PREVENT,
 ].map(quietly);

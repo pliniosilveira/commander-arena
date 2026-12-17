@@ -42,6 +42,7 @@ import {
   EXILE_INSTEAD_RETURN_SPELL,
 } from './segment-exile-instead-return';
 import { EXILE_UNTIL_COUNT_PAIR_JOINS } from './segment-exile-until-count';
+import { FACELESS_MENACE_PAIR_JOINS } from './segment-faceless-menace';
 import { FORETELL_TRIPLE_JOINS } from './segment-foretell';
 import { KEYWORD_CARDS_PAIR_JOINS } from './segment-keyword-cards';
 import { REVEAL_CHOOSE_KEYWORD_TRIPLE_JOINS } from './segment-keyword-choose';
@@ -874,6 +875,8 @@ const CHOSEN_PARITY_CANT_BLOCK =
  */
 const PREVENT_ALL_SENTENCE = /^prevent all [^.]*\.$/i;
 const FOR_EACH_PREVENTED_SENTENCE = /^for each 1 damage prevented this way, create [^.]*\.$/i;
+/** "Prevent all damage that would be dealt by creatures this turn. You gain life equal to the damage prevented this way." (Chant of Vitu-Ghazi, CR 615.5): one instruction (`effect.prevent-all-gain-life`). */
+const GAIN_LIFE_PREVENTED_SENTENCE = /^you gain life equal to the damage prevented this way\.$/i;
 
 /**
  * "Exile up to one target instant or sorcery card from your graveyard and copy it. You may cast the copy without paying its mana cost." (Prismari deck group 2, D-654, CR 707.12): the
@@ -1060,9 +1063,11 @@ const PUT_THOSE_TAPPED_SHUFFLE = /^put those cards onto the battlefield tapped, 
  * "~ deals 3 damage to target creature or planeswalker. If a permanent dealt damage this way would die this turn, exile it instead." (Chandra, Awakened Inferno, CR 614.1a): the damage
  * and the replacement of what it kills are one instruction, kept together for `effect.damage-exile-if-dies`.
  */
-const DEALS_DAMAGE_TO_TARGET = /^~ deals [^.]* damage to (?:(?:any )?target|each)\b[^.]*\.$/i;
+const DEALS_DAMAGE_TO_TARGET = /^~ deals [^.]*?damage[^.]* to (?:(?:any )?target|each)\b[^.]*\.$/i;
+/** "Target creature gets -5/-5 until end of turn. If that creature would die this turn, exile it instead." (Ob Nixilis's Cruelty): the change and the replacement, one instruction (`effect.pump-exile-if-dies`). */
+const TARGET_GETS_UNTIL_EOT = /^target creature gets [^.]* until end of turn\.$/i;
 const EXILE_IF_WOULD_DIE_THIS_TURN =
-  /^if (?:a (?:permanent|creature) dealt damage this way|that (?:creature|permanent)) would die this turn, exile it instead\.$/i;
+  /^if (?:a (?:permanent|creature) dealt damage this way|that (?:creature or planeswalker|creature|permanent)) would die this turn, exile it instead\.$/i;
 /**
  * "~ fights up to one target creature an opponent controls. If that creature would die this turn, exile it instead." (Mawloc, CR 701.14, 614.1a): the fight and the replacement of the creature
  * fought are one instruction, kept together for `effect.fight-exile-if-dies`.
@@ -1241,6 +1246,14 @@ const FOR_EACH_OPPONENT_CHOOSE_TARGET =
   /^for each opponent, choose up to one target [^.,]* that player controls\.$/i;
 const CONTROLLER_MAY_EXILE_EACH_CHOSEN =
   /^for each permanent chosen this way, its controller may exile it\.$/i;
+/**
+ * "Exile all attacking creatures target player controls. That player may search their library for that many basic land cards, put those cards onto the battlefield tapped, then shuffle."
+ * (Settle the Wreckage, issue 1052, CR 608.2c): the second sentence is about the player the first targets and the creatures it exiled, so the two are one instruction
+ * (`effect.exile-group-that-player-searches-that-many`).
+ */
+const EXILE_ALL_TARGET_PLAYER_CONTROLS = /^exile all [^.]* target (?:player|opponent) controls\.$/i;
+const THAT_PLAYER_SEARCHES_THAT_MANY =
+  /^that player may search their library for that many basic land cards, put those cards onto the battlefield tapped, then shuffle\.$/i;
 const DEALS_DAMAGE_TO_EACH_OF_THOSE = /^~ deals (?:x|\d+) damage to each of those creatures\.$/i;
 /**
  * "Choose any target, then choose another target for each time ~ was kicked. ~ deals X damage to each of them." (Comet Storm, CR 702.33c, 601.2b-c, 120.3): the damage is dealt to the
@@ -2920,6 +2933,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
           ...EXILE_INSTEAD_RETURN_PAIR_JOINS,
           ...SUSPEND_GRANT_PAIR_JOINS,
           ...EXILE_UNTIL_COUNT_PAIR_JOINS,
+          ...FACELESS_MENACE_PAIR_JOINS,
           ...SECRET_NUMBERS_PAIR_JOINS,
           ...REVEAL_UNTIL_PAIR_JOINS,
           ...AURA_TOKENS_EACH_PAIR_JOINS,
@@ -2962,6 +2976,8 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, EACH_PLAYER_ROLLS_D) && said(b, IF_OPPONENTS_HIGHEST_CANT_ATTACK)) ||
         (said(a, PLAYER_MANA_ABILITY_SENTENCE) && said(b, IF_YOU_DO_ADD_SENTENCE)) ||
         (said(a, PREVENT_ALL_SENTENCE) && said(b, FOR_EACH_PREVENTED_SENTENCE)) ||
+        (said(a, PREVENT_ALL_SENTENCE) && said(b, GAIN_LIFE_PREVENTED_SENTENCE)) ||
+        (said(a, EXILE_ALL_TARGET_PLAYER_CONTROLS) && said(b, THAT_PLAYER_SEARCHES_THAT_MANY)) ||
         (said(a, EXILE_AND_COPY_IT) && said(b, MAY_CAST_THE_COPY)) ||
         (said(a, ITS_CONTROLLER_MAY_PAY) && said(b, IF_THEY_DO_THEY_DRAW)) ||
         ((said(a, EACH_OPPONENT_MAY_CREATE) || said(a, TRIGGER_EACH_OPPONENT_MAY_CREATE)) &&
@@ -3151,6 +3167,14 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       a !== undefined &&
       b !== undefined &&
       said(a, FIGHTS_TARGET) &&
+      said(b, EXILE_IF_THAT_WOULD_DIE_THIS_TURN)
+    ) {
+      out.push({ start: a.start, end: b.end });
+      i += 1;
+    } else if (
+      a !== undefined &&
+      b !== undefined &&
+      said(a, TARGET_GETS_UNTIL_EOT) &&
       said(b, EXILE_IF_THAT_WOULD_DIE_THIS_TURN)
     ) {
       out.push({ start: a.start, end: b.end });
@@ -3757,7 +3781,7 @@ export function segment(text: string, face: FaceKind): AbilitySkeleton {
     (/ would /.test(text) &&
       / instead\b/.test(text) &&
       // Chandra, Awakened Inferno: the second sentence of an instruction that deals damage is a rider of it, not a replacement effect of the ability.
-      !/\. if (?:a (?:permanent|creature) dealt damage this way|that (?:creature|permanent)) would die this turn, exile it instead\.$/iu.test(
+      !/\. if (?:a (?:permanent|creature) dealt damage this way|that (?:creature or planeswalker|creature|permanent)) would die this turn, exile it instead\.$/iu.test(
         text,
       ) &&
       !/^if you would lose unspent mana, that mana becomes colorless instead\.$/iu.test(text) &&

@@ -20,7 +20,7 @@ import { evidenceCovers } from './rules/evidence-choice';
 import { enumerateParties } from './rules/party';
 import { distinctAssignments } from './rules/sacrifice-groups';
 import { sharesLandType } from './rules/share-type';
-import { targetAnswerError } from './rules/target-choice';
+import { targetAnswerError } from './rules/target-answer';
 import { withinTotalManaValueSets } from './rules/total-mana-value-choice';
 import type { Action } from './state/actions';
 import type { ChosenTarget } from './state/chosen';
@@ -301,7 +301,9 @@ export function legalActionsForDecision(d: PendingDecision): Action[] {
           acc = acc.slice(0, MAX_LISTED_CHOICES);
       }
       // CR 115.3 (D-151): "other targets": a slot that must differ from an earlier one lists only the answers that do.
+      // CR 601.2h: nor are targets listed that make the spell cost more than its caster can pay.
       if (
+        d.affordable !== undefined ||
         d.specs.some(
           (spec) =>
             spec.differentFrom !== undefined ||

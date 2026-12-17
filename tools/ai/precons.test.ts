@@ -9,6 +9,8 @@ import { crossPairs, loadPreconDecks, mirrorPairs, readSnapshots, tableSets } fr
 
 const GAMES = 8;
 const TIMEOUT_MS = 600_000;
+// The shared load grows with every precon (127 s for 133 decks on a busy CI shard): leave room.
+const LOAD_TIMEOUT_MS = 300_000;
 const soakDescribe = process.env.TEST_TIER === 'pr' ? describe.skip : describe;
 // Loading the precons through the web pipeline takes about 40 seconds on CI: the tests share one load.
 let loading: ReturnType<typeof loadPreconDecks> | undefined;
@@ -18,42 +20,54 @@ const loadOnce = () => {
 };
 
 describe('the precon decks of the AI tools', () => {
-  test('every committed snapshot becomes a 100-card engine deck through the web pipeline', async () => {
-    const { snapshots } = readSnapshots();
-    expect(snapshots.length).toBeGreaterThanOrEqual(2);
-    const loaded = await loadOnce();
-    // A precon the web app would refuse would be listed here with its reason.
-    expect(loaded.problems).toEqual([]);
-    expect(loaded.decks.map((d) => d.id)).toEqual(snapshots.map((s) => s.id));
-    for (const entry of loaded.decks) {
-      expect(entry.deck.cards, entry.id).toHaveLength(100);
-      expect(entry.deck.commanders.length, entry.id).toBeGreaterThanOrEqual(1);
-      for (const card of entry.deck.cards)
-        expect(card.support, `${entry.id}: ${card.name}`).toBe('supported');
-    }
-  }, 120_000);
-
-  test('mirror pairs are one deck each; cross pairs are every ordered pair of two different decks', async () => {
-    const { decks } = await loadOnce();
-    expect(mirrorPairs(decks)).toHaveLength(decks.length);
-    const cross = crossPairs(decks);
-    expect(cross).toHaveLength(decks.length * (decks.length - 1));
-    for (const [x, y] of cross) expect(x).not.toBe(y);
-  }, 120_000);
-
-  test('table sets give each seat its own precon, every precon starts one set, and too few precons are refused', async () => {
-    const { decks } = await loadOnce();
-    for (const seats of [3, 4]) {
-      const sets = tableSets(decks, seats);
-      expect(sets).toHaveLength(decks.length);
-      for (const [i, set] of sets.entries()) {
-        expect(set).toHaveLength(seats);
-        expect(new Set(set).size).toBe(seats);
-        expect(set[0]).toBe(decks[i]?.deck);
+  test(
+    'every committed snapshot becomes a 100-card engine deck through the web pipeline',
+    async () => {
+      const { snapshots } = readSnapshots();
+      expect(snapshots.length).toBeGreaterThanOrEqual(2);
+      const loaded = await loadOnce();
+      // A precon the web app would refuse would be listed here with its reason.
+      expect(loaded.problems).toEqual([]);
+      expect(loaded.decks.map((d) => d.id)).toEqual(snapshots.map((s) => s.id));
+      for (const entry of loaded.decks) {
+        expect(entry.deck.cards, entry.id).toHaveLength(100);
+        expect(entry.deck.commanders.length, entry.id).toBeGreaterThanOrEqual(1);
+        for (const card of entry.deck.cards)
+          expect(card.support, `${entry.id}: ${card.name}`).toBe('supported');
       }
-    }
-    expect(() => tableSets(decks.slice(0, 2), 3)).toThrow(/needs 3 precons/);
-  }, 120_000);
+    },
+    LOAD_TIMEOUT_MS,
+  );
+
+  test(
+    'mirror pairs are one deck each; cross pairs are every ordered pair of two different decks',
+    async () => {
+      const { decks } = await loadOnce();
+      expect(mirrorPairs(decks)).toHaveLength(decks.length);
+      const cross = crossPairs(decks);
+      expect(cross).toHaveLength(decks.length * (decks.length - 1));
+      for (const [x, y] of cross) expect(x).not.toBe(y);
+    },
+    LOAD_TIMEOUT_MS,
+  );
+
+  test(
+    'table sets give each seat its own precon, every precon starts one set, and too few precons are refused',
+    async () => {
+      const { decks } = await loadOnce();
+      for (const seats of [3, 4]) {
+        const sets = tableSets(decks, seats);
+        expect(sets).toHaveLength(decks.length);
+        for (const [i, set] of sets.entries()) {
+          expect(set).toHaveLength(seats);
+          expect(new Set(set).size).toBe(seats);
+          expect(set[0]).toBe(decks[i]?.deck);
+        }
+      }
+      expect(() => tableSets(decks.slice(0, 2), 3)).toThrow(/needs 3 precons/);
+    },
+    LOAD_TIMEOUT_MS,
+  );
 });
 
 soakDescribe('the HeuristicAgent on the real precons soak', () => {

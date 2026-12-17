@@ -234,6 +234,9 @@ function thisWayPhrase(what: ThisWayKind): string {
     case 'exiledCreatures':
       // Issue 81 (Mass Polymorph): the creatures an earlier exile exiled, tokens included.
       return 'the number of creatures exiled this way';
+    case 'exiledCreaturesLeft':
+      // Settle the Wreckage: the creatures an earlier exile moved off the battlefield, a commander that went to the command zone included.
+      return 'the number of creatures exiled this way';
     case 'exiledArtifactOrLandCards':
       return 'the number of artifact and land cards exiled this way';
     case 'exiledCreatureCards':

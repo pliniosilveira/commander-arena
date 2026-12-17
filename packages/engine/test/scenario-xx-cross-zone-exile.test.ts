@@ -8,7 +8,7 @@
 // Cards are SYNTHETIC (src/cards/fixtures/synthetic-cross-zone.ts) or real fixtures.
 import { describe, expect, test } from 'vitest';
 import { syntheticCard, validateCard } from '../src/index';
-import { targetAnswerError } from '../src/rules/target-choice';
+import { targetAnswerError } from '../src/rules/target-answer';
 import { type ScenarioGame, scenario } from '../src/testing/index';
 import { targetsDecision } from './pending-helpers';
 

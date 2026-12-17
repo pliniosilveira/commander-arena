@@ -295,6 +295,7 @@ import { runTurnFaceDown } from './turn-face-down';
 import { runTurnFaceUp } from './turn-face-up';
 import { reverseTurnOrder } from './turn-order';
 import { runTurnUpAttach } from './turn-up-attach';
+import { runTurnUpCopy } from './turn-up-copy';
 import { untapPermanent } from './untap';
 import { runVote } from './vote';
 import { winTheGame } from './win-game';
@@ -632,6 +633,7 @@ export function runInstruction(
   if (instruction.kind === 'chooseAttach') return runChooseAttach(state, res, instruction);
   if (instruction.kind === 'attachNow') return runAttachNow(state, res, instruction);
   if (instruction.kind === 'turnUpAttach') return runTurnUpAttach(state, res, instruction);
+  if (instruction.kind === 'turnUpCopy') return runTurnUpCopy(state, res, instruction);
   if (instruction.kind === 'chooseEach') return runChooseEach(state, res, instruction);
   if (instruction.kind === 'warpReveal') return runWarpReveal(state, res, instruction);
   if (instruction.kind === 'shuffledRevealUntil') {
@@ -1177,6 +1179,8 @@ export function runInstruction(
       instruction.to === 'hand' &&
       result.newObject !== null &&
       hidden.objects[result.newObject]?.zone === 'hand';
+    // CR 608.2c (Settle the Wreckage, the 2017-09-29 ruling): a creature the `exile` moved off the battlefield counts wherever it went, a commander put into the command zone included.
+    const exiledCreatureLeft = instruction.exiledPower !== undefined && movedObjects.length > 0;
     // CR 608.2c, 110.5 (Flood of Tears): of those, the nontoken permanents the controller of the effect controlled as they left the battlefield.
     const countedOwnNontokenToHand =
       countedToHand &&
@@ -1195,7 +1199,8 @@ export function runInstruction(
       countedArtifactOrLand ||
       countedToHand ||
       exiledPower !== undefined ||
-      exiledCreature
+      exiledCreature ||
+      exiledCreatureLeft
         ? {
             thisWay: {
               ...(countedToHand ? { returnedToHand: 1 } : {}),
@@ -1203,6 +1208,7 @@ export function runInstruction(
               ...(countedNonland ? { exiledNonland: 1 } : {}),
               ...(countedReturned ? { returned: 1 } : {}),
               ...(exiledCreature ? { exiledCreatures: 1 } : {}),
+              ...(exiledCreatureLeft ? { exiledCreaturesLeft: 1 } : {}),
               ...(countedCreatureCard ? { exiledCreatureCards: 1 } : {}),
               ...(countedArtifactOrLand ? { exiledArtifactOrLandCards: 1 } : {}),
               ...(exiledPower === undefined
@@ -3088,10 +3094,16 @@ function runEffect(
           .reverse()
           .filter((id) => id !== res.object)
       ).filter((id) => (state.objects[id]?.stack?.chosenTargets.length ?? 0) > 0);
+      // Sudden Substitution: "the spell's controller" is read now, after the exchange of control before this effect ran (effects run in order, CR 608.2c).
       return done(
         state,
         [],
-        objects.map((object) => ({ kind: 'chooseNewTargets' as const, object })),
+        objects.map((object) => {
+          const spell = state.objects[object];
+          return effect.chooser === 'spellController' && spell !== undefined
+            ? { kind: 'chooseNewTargets' as const, object, seat: controllerOf(state, spell) }
+            : { kind: 'chooseNewTargets' as const, object };
+        }),
       );
     }
 
@@ -6546,19 +6558,24 @@ function runEffect(
     case 'surveil': {
       // CR 701.22b, 701.25c: scry 0 and surveil 0 are no event, so nothing is queued.
       const count = amountOf(state, effect.count, ctx, targets);
-      if (count <= 0) return done(state);
+      // CR 608.2c (Enlightened Confidant): a surveil starting empties `moved`; each surveil adds the cards it put into a graveyard (`runArrange`).
+      const reset = effect.kind === 'surveil' ? { lastMoved: [] as const, lastMovedFrom: [] } : {};
+      if (count <= 0) return { ...done(state), ...reset };
       const seats = resolvePlayers(state, effect.player ?? { kind: 'you' }, ctx, targets);
-      return done(
-        state,
-        [],
-        seats.map((seat) => ({
-          kind: 'arrange' as const,
-          purpose: effect.kind,
-          seat,
-          count,
-          arranged: null,
-        })),
-      );
+      return {
+        ...done(
+          state,
+          [],
+          seats.map((seat) => ({
+            kind: 'arrange' as const,
+            purpose: effect.kind,
+            seat,
+            count,
+            arranged: null,
+          })),
+        ),
+        ...reset,
+      };
     }
 
     case 'lookAndSplit': {

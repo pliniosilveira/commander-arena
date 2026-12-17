@@ -342,12 +342,13 @@ describe('"costs {3} less to cast if it targets a creature that was dealt damage
   const RECKONING = 'SYNTHETIC Bitter Reckoning';
   const BOLT = 'Lightning Bolt';
   const SPIDER = 'Giant Spider'; // 2/4: survives a Lightning Bolt
-  const board = () =>
+  /** Two Swamps and a Mountain pay the Bolt and the reduced cost, never the full {3}{B}: that takes the `extra` Swamps. */
+  const board = (extra = 0) =>
     scenario({ seats: 3 })
       .seat(0)
       .library(...LIBRARY)
       .hand(RECKONING, BOLT)
-      .battlefield('Swamp', 'Swamp', 'Mountain')
+      .battlefield('Swamp', 'Swamp', 'Mountain', ...Array.from({ length: extra }, () => 'Swamp'))
       .seat(1)
       .library(...LIBRARY)
       .battlefield(SPIDER, { label: 'hurt' })
@@ -383,15 +384,29 @@ describe('"costs {3} less to cast if it targets a creature that was dealt damage
   });
 
   test('a creature that was not dealt damage: the full {3}{B}', () => {
-    const g = board();
+    const g = board(2);
     g.act(0).cast(BOLT, { targets: ['hurt'], pay: true });
     g.passAll();
     expect(costOfTargeting(g, 'fresh')).toEqual(['3', 'B']);
   });
 
-  test('with no damage dealt at all: the full cost', () => {
+  test('without the mana for the full cost only the damaged creature is offered', () => {
     const g = board();
-    expect(costOfTargeting(g, 'hurt')).toEqual(['3', 'B']);
+    g.act(0).cast(BOLT, { targets: ['hurt'], pay: true });
+    g.passAll();
+    g.act(0).cast(RECKONING);
+    const d = g.state.pending;
+    if (d?.kind !== 'targets') throw new Error(`asked ${d?.kind}`);
+    expect(d.specs[0]?.legal.map((t) => (t.kind === 'object' ? t.id : ''))).toEqual([g.id('hurt')]);
+  });
+
+  test('with no damage dealt at all: the full cost', () => {
+    expect(costOfTargeting(board(1), 'hurt')).toEqual(['3', 'B']);
+    // Without the mana for it the spell is not castable at all: no target gives the discount.
+    const poor = board();
+    expect(
+      poor.legalActions(0).some((a) => a.kind === 'castSpell' && a.object === poor.id(RECKONING)),
+    ).toBe(false);
   });
 
   test('the spell destroys the creature and its controller loses 2 life', () => {

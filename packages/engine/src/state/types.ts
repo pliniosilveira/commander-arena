@@ -588,6 +588,16 @@ export interface StackData {
   readonly inherent?: InherentAbility;
   readonly chosenTargets: readonly ChosenTarget[];
   /**
+   * Present once another player gained control of this spell (CR 112.2, 701.12b, Sudden Substitution): `default` is the player who put it on the stack (its controller by default, CR
+   * 112.2, 110.2b), `effects` each change of its controller in timestamp order (CR 613.7). The stored `GameObject.controller` of the spell is the last of them, so every reader of
+   * "who controls the spell" is right without a layer 2 effect on a stack object; only the permanent the spell becomes, the end of a control effect as a player leaves the game
+   * (CR 800.4a, 800.4c) and Rebound (CR 702.88a) need the history. Written only by `rules/spell-control.ts`; absent for a spell that never changed hands.
+   */
+  readonly gainedControl?: {
+    readonly default: SeatId;
+    readonly effects: readonly { readonly seat: SeatId; readonly timestamp: number }[];
+  };
+  /**
    * The X announced as the spell was cast or the ability activated (CR 107.3a, 601.2b, D-103), which
    * `Amount` `x` reads and "enters with X counters" reads for the permanent the spell becomes (CR
    * 107.3m). Null when the spell or ability has no X to announce, or it was cast without paying its
@@ -1578,9 +1588,9 @@ export interface CastingContext {
   readonly offeringAsked?: true;
   /**
    * The spell is being cast only because of its own conditional flash ("You may cast this spell as though it had flash if it targets a commander", D-408,
-   * CR 601.3b, 601.3d): its targets are chosen from the objects this filter matches. Absent for every other cast.
+   * CR 601.3b, 601.3d): one of its targets has to meet this condition. Absent for every other cast.
    */
-  readonly flashTargets?: ObjectFilter;
+  readonly flashIf?: Condition;
   /**
    * A modal spell whose choice of modes depends on the kicker ("Choose one. If this spell was kicked, choose any number instead.", CR 601.2b, 702.33a, 700.2a) asks the kicker before the
    * modes: `pending` while the kicker question (or its automatic answer) is being settled, `answered` once it is and the modes (then the rest of the cast) follow. Absent for every
@@ -2264,6 +2274,16 @@ export type Instruction =
       readonly kind: 'turnUpAttach';
       readonly object: ObjectId;
       readonly filter: ObjectFilter;
+      readonly chosen: readonly ObjectId[] | null;
+    }
+  | {
+      /**
+       * "As this creature is turned face up, you may choose another creature ... it becomes a copy of that creature" when an effect turns it up (`entersAsCopy` with `orTurnedFaceUp`, Vesuvan
+       * Shapeshifter, CR 708.11, 707.9): its controller may choose a permanent the rule's `what` matches (a `choosePermanent` of purpose `turnUpCopy`, `min` 0), and it becomes a copy of it. The
+       * `turnedFaceUp` event comes out after the copy is made, so what it triggers is read from the copy. `chosen` is the answer, null until asked.
+       */
+      readonly kind: 'turnUpCopy';
+      readonly object: ObjectId;
       readonly chosen: readonly ObjectId[] | null;
     }
   | {
@@ -2969,6 +2989,8 @@ export type Instruction =
       readonly kind: 'chooseNewTargets';
       /** CR 115.7d (Boltbender): the spell or ability on the stack whose targets the controller of the resolving ability may choose anew (`rules/retarget.ts`). */
       readonly object: ObjectId;
+      /** Sudden Substitution: the player asked, the controller of the spell `object` as the instruction was made (read after an exchange of its control ran). Absent: the controller of the resolving ability. */
+      readonly seat?: SeatId;
     }
   | {
       readonly kind: 'copySpell';
@@ -3555,6 +3577,8 @@ export interface ThisWayCounts {
   readonly landCardsToGraveyard?: number;
   /** The creatures that `exile` effects exiled from the battlefield, tokens included (Mass Polymorph: "that many creature cards", CR 608.2c). */
   readonly exiledCreatures?: number;
+  /** The creatures `exile` effects moved off the battlefield, wherever they went (Settle the Wreckage: a commander put into the command zone instead counts, CR 608.2c); left out until there is one. */
+  readonly exiledCreaturesLeft?: number;
   /** The objects `moveToZone` effects put into a hand, tokens included (The Eagles Are Coming!: "for each creature returned to your hand this way", CR 608.2c, 111.7); left out until there is one. */
   readonly returnedToHand?: number;
   /** The nontoken permanents the controller of the effect controlled as `moveToZone` effects put them into a hand (Flood of Tears: "four or more nontoken permanents you control" returned this way, CR 608.2c, 110.5); left out until there is one. */
@@ -4143,6 +4167,8 @@ export type ContinuousChange =
       readonly perPrevented?: { readonly definition: TokenDefinition; readonly controller: SeatId };
       /** "Prevent that damage and put that many +1/+1 counters on it" (CR 615.5): the counters `controller` puts on the permanent that would have been damaged, as many as this shield prevents. */
       readonly countersPrevented?: { readonly counter: string; readonly controller: SeatId };
+      /** "You gain life equal to the damage prevented this way" (CR 615.5, `preventDamage.gainPrevented`): `controller` gains as much life as this shield prevents, each time; `origin` is the spell or ability that made it. */
+      readonly gainPrevented?: { readonly controller: SeatId; readonly origin: ObjectId };
       /** The shield is used up by the first damage event it prevents (CR 615.8, `preventDamage.once`). */
       readonly once?: true;
       /**
@@ -4266,7 +4292,12 @@ export type EffectEnd =
    * "For as long as it has a vow counter on it" (CR 611.2b, 122.1): while the object `object` is on the battlefield with a counter of the kind `counter`; it ends, for good, as that
    * stops being so (`endLostControlEffects`, with the state-based actions).
    */
-  | { readonly kind: 'whileHasCounter'; readonly object: ObjectId; readonly counter: string };
+  | { readonly kind: 'whileHasCounter'; readonly object: ObjectId; readonly counter: string }
+  /**
+   * "Until this creature is turned face down" (Vesuvan Shapeshifter, CR 611.2a, 708.8): while the permanent `object` is on the battlefield face up; it ends, for good, as the permanent
+   * is turned face down (`turnFaceDownAll`) or leaves the battlefield (`endLostControlEffects`, with the state-based actions).
+   */
+  | { readonly kind: 'whileFaceUp'; readonly object: ObjectId };
 
 /**
  * What happened this turn that some abilities ask about (D-139), kept for the whole game state and emptied as each turn begins

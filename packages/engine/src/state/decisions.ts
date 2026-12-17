@@ -167,6 +167,11 @@ export interface TargetsDecision extends DecisionBase {
   readonly source: ObjectId;
   readonly specs: readonly TargetChoiceSpec[];
   /**
+   * CR 601.2c, 601.2f, 601.2h: which targets go together when some choices of them make the spell cost more than the caster can pay, or do not let it be cast now (CR 601.3d). Absent when
+   * every answer within the slots will do (`rules/target-payable.ts`).
+   */
+  readonly affordable?: AffordableTargets;
+  /**
    * True when `source` is a triggered ability being put on the stack (CR 603.3d). Putting it on the
    * stack is not optional, so this decision has no `cancel`; absent for a spell or an activation.
    */
@@ -204,6 +209,21 @@ export interface TargetsDecision extends DecisionBase {
    * abilities"): the spell or ability on the stack whose targets are chosen anew (not a copy); `source` is the resolving ability and `seat` its controller.
    */
   readonly subject?: ObjectId;
+}
+
+/** One discount or tax that some of the legal targets bring: generic mana more or less, once, when at least `needs` of `targets` are chosen. `tag` sets apart what is not generic mana, and the target that lets the spell be cast now (`FLASH_TAG`). */
+export interface CostByTargets {
+  readonly more: number;
+  readonly less: number;
+  readonly tag?: string;
+  readonly needs: number;
+  readonly targets: readonly ChosenTarget[];
+}
+
+/** What the choice of targets changes of the cost and the timing, and the totals of those changes the spell can be cast with (`costOfTargets`, `rules/target-answer.ts`): an answer is taken when its total is one of them. */
+export interface AffordableTargets {
+  readonly changes: readonly CostByTargets[];
+  readonly totals: readonly string[];
 }
 
 export interface TargetChoiceSpec {
@@ -599,7 +619,9 @@ export interface ChoosePermanentDecision extends DecisionBase {
     | 'enlist'
     | 'keep'
     // CR 701.3, 608.2d (Cass, Hand of Vengeance): "attach any number of Equipment that were attached to it to that creature": `legal` are the permanents that could be attached to `subject`, `min` 0.
-    | 'attach';
+    | 'attach'
+    // CR 708.11, 707.9 (Vesuvan Shapeshifter): the creature a permanent being turned face up becomes a copy of ("As ~ enters or is turned face up, you may choose another creature"): `subject` and `source` the permanent, `min` 0, `max` 1; asked by the special action (with `turnUp`, no `cancel`: the cost is paid) and by an effect that turns it up.
+    | 'turnUpCopy';
   /**
    * For `'fight'` (D-145, CR 701.14: "Each of those tokens fights a different one of those creatures"): `seat` (the controller of the effect)
    * chooses which creature of `legal` the creature `subject` fights; exactly one (`min` = `max` = 1). For `'auraHost'` (D-149, CR 303.4f):

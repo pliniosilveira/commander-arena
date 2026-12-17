@@ -50,6 +50,15 @@ export function turnFaceDownAll(
       ...withFaceDown(stamped, obj, 'morph'),
       ...restampPatch(obj, stamp),
     });
+    // CR 611.2a, 708.8 (Vesuvan Shapeshifter): "until ~ is turned face down": the copy effect that lasts until then ends as it is turned down, and it is face down with the values of
+    // its card (CR 708.2): the copy effects are the only ones this ends, so what else was applied to it stays.
+    next = {
+      ...next,
+      continuousEffects: next.continuousEffects.filter(
+        (e) =>
+          !(typeof e.until === 'object' && e.until.kind === 'whileFaceUp' && e.until.object === id),
+      ),
+    };
     events.push({ kind: 'turnedFaceDown', seat: controllerOf(next, obj), object: id });
     count += 1;
   }

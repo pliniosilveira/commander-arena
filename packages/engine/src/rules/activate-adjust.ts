@@ -7,7 +7,7 @@
  *   reductions in any order). The activation keeps that mana as locked in (`ActivationContext.mana`), and the ability on the stack shows it (`settledAbility`).
  * `activationRefusal` asks the same questions of the state as it is, so a cost that can be paid is one the engine offers.
  */
-import type { Cost } from '../ast/types';
+import type { Cost, ObjectFilter } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import { opponentsOf } from '../state/ops';
 import type { ActivatedAbility, GameObject, GameState } from '../state/types';
@@ -17,6 +17,7 @@ import { controllerOf } from './control';
 import { abilityIncreaseSources, abilityReductionSources } from './derive-statics';
 import { matchesFilter, powerOfObject } from './select';
 import { staticConditionHolds } from './static-conditions';
+import type { CostChange, TargetAdjuster } from './target-classes';
 import { reduceGeneric, withX, xSymbolCount } from './x-value';
 
 const NUMERIC = /^\d+$/u;
@@ -54,9 +55,8 @@ export interface ManaReduction {
 /**
  * CR 601.2f, 602.2b: the mana of the total cost of `ability` (as `workedOutAbility` gives it, with its own reductions) for `seat` activating it from `source` with X `x`
  * and these targets: the symbols of its mana costs with each {X} as `x` generic mana (CR 107.3a), plus the generic mana of every increase (`untargetedIncreaseFor`,
- * `increaseFor`), minus every reduction: the ability's own (`costReducedIf`, `costReducedBy`, `costReducedIfTargets`), a Boast reduction, an Equip or targeting reduction
- * and those of the static abilities of permanents (`objectsReductionsFor`, some with a floor). `ownTargetsMet` assumes the targets the ability's own
- * `costReducedIfTargets` asks for (the question "may this be activated at all?" assumes the most favourable targets, D-207).
+ * `targetIncreases`), minus every reduction: the ability's own (`costReducedIf`, `costReducedBy`, `costReducedIfTargets`), a Boast reduction, an Equip or targeting reduction
+ * and those of the static abilities of permanents (`objectsReductionsFor`, some with a floor).
  */
 export function abilityManaCost(
   state: GameState,
@@ -65,17 +65,18 @@ export function abilityManaCost(
   ability: ActivatedAbility,
   x: number,
   targets: readonly ObjectId[] = [],
-  ownTargetsMet = false,
 ): string[] {
   // CR 701.67a: the {N} of "Waterbend {N}" is generic mana of the cost, part of which may be paid by tapping.
   const symbols = ability.cost.flatMap((c) =>
     c.kind === 'mana' ? withX(c.symbols, x) : c.kind === 'waterbend' ? [String(c.amount)] : [],
   );
   // CR 601.2f: the total cost is the cost plus all increases, minus all reductions.
-  const more = untargetedIncreaseFor(state, seat) + increaseFor(state, seat, targets);
+  const more =
+    untargetedIncreaseFor(state, seat) + adjustedBy(() => targetIncreases(state, seat), targets);
   const ctx = { controller: seat, source: source.id };
   let free =
-    boastReductionFor(state, seat, ability) + equipReductionFor(state, seat, ability, targets);
+    boastReductionFor(state, seat, ability) +
+    adjustedBy(() => targetReductions(state, seat, ability), targets);
   const { costReducedIf, costReducedBy, costReducedIfTargets, costReducedByTargetPower } = ability;
   if (costReducedIf !== undefined && evaluateCondition(state, costReducedIf.condition, ctx)) {
     free += costReducedIf.generic;
@@ -86,9 +87,7 @@ export function abilityManaCost(
   }
   // Wayta (CR 601.2c, 601.2f): the ability's own reduction by the targets chosen.
   if (costReducedIfTargets !== undefined) {
-    free += ownTargetsMet
-      ? costReducedIfTargets.generic
-      : ownReductionFor(state, seat, source.id, ability, targets);
+    free += ownReductionFor(state, seat, source.id, ability, targets);
   }
   // Belt of Giant Strength (CR 601.2c, 601.2f, 208.1): the power of the creature chosen as the target. Without a target chosen yet, it takes off nothing.
   if (costReducedByTargetPower === true) {
@@ -220,80 +219,118 @@ function boastReductionFor(state: GameState, seat: SeatId, ability: ActivatedAbi
   return total;
 }
 
-/**
- * "Equip abilities you activate that target enchanted creature cost {3} less to activate" (D-425, CR 601.2f, 602.2b): how much the generic mana of this ability
- * (an Equip ability, `equip: true`) goes down for `seat` activating it with these targets, from the permanents of `seat` with an `abilityCostReduction` whose
- * `targeting` filter matches one of the targets (with that permanent as "this", so `hostOfSource` is the one it is attached to). The reductions of several permanents add up.
- */
-export function equipReductionFor(
-  state: GameState,
-  seat: SeatId,
-  ability: ActivatedAbility,
-  targets: readonly ObjectId[],
-): number {
-  if (targets.length === 0) return 0;
-  let total = 0;
-  for (const source of abilityReductionSources(state)) {
-    if (controllerOf(state, source.object) !== seat) continue;
-    const ctx = { controller: seat, source: source.object.id };
-    // CR 602.2b (Professor Hojo): the first ability of the turn that targets a creature of the activator, on their own turn, whatever the ability is.
-    if (source.firstTargetingYourCreature === true) {
-      if (
-        state.turn.activeSeat === seat &&
-        !state.turnLog.activated.some((a) => a.targetedOwnCreature === seat) &&
-        targets.some((id) => {
-          const target = state.objects[id];
-          return (
-            target !== undefined &&
-            matchesFilter(
-              state,
-              target,
-              { zone: 'battlefield', types: ['creature'], controller: 'you' },
-              ctx,
-            )
-          );
-        })
-      ) {
-        total += amountOf(state, source.amount, ctx, []);
-      }
-      continue;
-    }
-    if (ability.equip !== true || source.targeting === undefined) continue;
-    const aimed = targets.some((id) => {
-      const target = state.objects[id];
-      return (
-        target !== undefined &&
-        matchesFilter(state, target, { ...source.targeting, zone: 'battlefield' }, ctx)
-      );
-    });
-    if (aimed) total += amountOf(state, source.amount, ctx, []);
-  }
-  return total;
+/** An amount of generic mana the cost of an ability changes by when one of its targets is an object `aimedAt` says yes to (CR 601.2f, 602.2b): once, however many of them are. */
+interface TargetAdjustment {
+  readonly amount: () => number;
+  readonly aimedAt: (target: ObjectId) => boolean;
 }
 
 /**
- * "Abilities your opponents activate that target a Merfolk you control cost {2} more to activate" (Kopala, Warden of Waves; CR 601.2f, 602.2b): how much generic mana is added to the cost
- * of this ability for `seat` activating it with these targets, from the permanents of an opponent of `seat` with an `abilityCostIncrease` whose `targeting` filter matches one of the
- * targets (with that permanent as the source and its controller as "you"). Each permanent adds its amount once, however many targets match; the increases of several permanents add up.
+ * "Equip abilities you activate that target enchanted creature cost {3} less to activate" (D-425, CR 601.2f, 602.2b): the reductions of the generic mana of this ability for `seat`
+ * activating it, from the permanents of `seat` with an `abilityCostReduction` whose `targeting` filter reads the targets (with that permanent as "this", so `hostOfSource` is the one it
+ * is attached to). The reductions of several permanents add up.
  */
-export function increaseFor(state: GameState, seat: SeatId, targets: readonly ObjectId[]): number {
-  if (targets.length === 0) return 0;
-  let total = 0;
-  for (const source of abilityIncreaseSources(state)) {
-    if (source.targeting === undefined) continue;
-    const owner = controllerOf(state, source.object);
-    if (!opponentsOf(state, owner).includes(seat)) continue;
-    const ctx = { controller: owner, source: source.object.id };
-    const aimed = targets.some((id) => {
-      const target = state.objects[id];
-      return (
-        target !== undefined &&
-        matchesFilter(state, target, { ...source.targeting, zone: 'battlefield' }, ctx)
-      );
+function targetReductions(
+  state: GameState,
+  seat: SeatId,
+  ability: ActivatedAbility,
+): readonly TargetAdjustment[] {
+  return abilityReductionSources(state).flatMap((source): TargetAdjustment[] => {
+    if (controllerOf(state, source.object) !== seat) return [];
+    const ctx = { controller: seat, source: source.object.id };
+    const reduction = (filter: ObjectFilter): TargetAdjustment => ({
+      amount: () => amountOf(state, source.amount, ctx, []),
+      aimedAt: (id) => matchesTarget(state, id, filter, ctx),
     });
-    if (aimed) total += source.amount;
+    // CR 602.2b (Professor Hojo): the first ability of the turn that targets a creature of the activator, on their own turn, whatever the ability is.
+    if (source.firstTargetingYourCreature === true) {
+      return state.turn.activeSeat === seat &&
+        !state.turnLog.activated.some((a) => a.targetedOwnCreature === seat)
+        ? [reduction({ zone: 'battlefield', types: ['creature'], controller: 'you' })]
+        : [];
+    }
+    return ability.equip === true && source.targeting !== undefined
+      ? [reduction({ ...source.targeting, zone: 'battlefield' })]
+      : [];
+  });
+}
+
+/**
+ * "Abilities your opponents activate that target a Merfolk you control cost {2} more to activate" (Kopala, Warden of Waves; CR 601.2f, 602.2b): the generic mana added to the cost of an
+ * ability `seat` activates, from the permanents of an opponent of `seat` with an `abilityCostIncrease` whose `targeting` filter reads the targets (with that permanent as the source and
+ * its controller as "you"). Each permanent adds its amount once, however many targets match; the increases of several permanents add up.
+ */
+function targetIncreases(state: GameState, seat: SeatId): readonly TargetAdjustment[] {
+  return abilityIncreaseSources(state).flatMap((source): TargetAdjustment[] => {
+    const { targeting } = source;
+    const owner = controllerOf(state, source.object);
+    if (targeting === undefined || !opponentsOf(state, owner).includes(seat)) return [];
+    const ctx = { controller: owner, source: source.object.id };
+    return [
+      {
+        amount: () => source.amount,
+        aimedAt: (id) => matchesTarget(state, id, { ...targeting, zone: 'battlefield' }, ctx),
+      },
+    ];
+  });
+}
+
+function matchesTarget(
+  state: GameState,
+  id: ObjectId,
+  filter: ObjectFilter,
+  ctx: { readonly controller: SeatId; readonly source: ObjectId },
+): boolean {
+  const target = state.objects[id];
+  return target !== undefined && matchesFilter(state, target, filter, ctx);
+}
+
+/** The sum of the adjustments that one of the targets brings. */
+function adjustedBy(
+  adjustments: () => readonly TargetAdjustment[],
+  targets: readonly ObjectId[],
+): number {
+  if (targets.length === 0) return 0;
+  return adjustments().reduce((n, a) => n + (targets.some(a.aimedAt) ? a.amount() : 0), 0);
+}
+
+/**
+ * The discounts and taxes of this ability that read its targets (`rules/target-classes.ts`), for `seat` activating it from `source`: its own reductions (Wayta; Belt of Giant Strength,
+ * the power of the target) and those and the increases of the permanents. Empty for nearly every ability.
+ */
+export function abilityAdjusters(
+  state: GameState,
+  seat: SeatId,
+  source: GameObject,
+  ability: ActivatedAbility,
+): readonly TargetAdjuster[] {
+  /** The change, when the target is an object `aimedAt` says yes to. */
+  const when = (aimedAt: (id: ObjectId) => boolean, change: CostChange): TargetAdjuster => ({
+    read: (t) => (t.kind === 'object' && aimedAt(t.id) ? change : null),
+  });
+  const out = [
+    ...targetReductions(state, seat, ability).map((a) =>
+      when(a.aimedAt, { more: 0, less: a.amount() }),
+    ),
+    ...targetIncreases(state, seat).map((a) => when(a.aimedAt, { more: a.amount(), less: 0 })),
+  ];
+  const own = ability.costReducedIfTargets;
+  if (own !== undefined) {
+    const ctx = { controller: seat, source: source.id };
+    out.push({
+      ...when((id) => matchesTarget(state, id, own.filter, ctx), { more: 0, less: own.generic }),
+      needs: own.count ?? 1,
+    });
   }
-  return total;
+  if (ability.costReducedByTargetPower === true) {
+    out.push({
+      read: (t) =>
+        t.kind === 'object'
+          ? { more: 0, less: Math.max(0, powerOfObject(state, t.id) ?? 0) }
+          : null,
+    });
+  }
+  return out;
 }
 
 /**
@@ -313,35 +350,6 @@ export function untargetedIncreaseFor(state: GameState, seat: SeatId): number {
   return total;
 }
 
-/** Whether a static ability could add to the cost of an ability `seat` activates, for some choice of targets (`increaseFor`): the question "may this be activated at all?" and the offer of targets read it. */
-export function mayIncreaseByTargets(state: GameState, seat: SeatId): boolean {
-  return abilityIncreaseSources(state).some(
-    (s) =>
-      s.targeting !== undefined && opponentsOf(state, controllerOf(state, s.object)).includes(seat),
-  );
-}
-
-/**
- * Whether a static ability could reduce the cost of this ability for some choice of targets (`equipReductionFor`): the Equip reduction of an Equip ability, the "first ability that targets a
- * creature you control" reduction of any ability of `seat` on their own turn. The question "may this be activated at all?" and the offer of targets read it (D-425).
- */
-export function mayReduceByTargets(
-  state: GameState,
-  seat: SeatId,
-  ability: ActivatedAbility,
-): boolean {
-  // Belt of Giant Strength (CR 602.2b): the ability's own reduction by the power of its target.
-  if (ability.costReducedByTargetPower === true) return true;
-  return abilityReductionSources(state).some(
-    (s) =>
-      controllerOf(state, s.object) === seat &&
-      (s.firstTargetingYourCreature === true
-        ? state.turn.activeSeat === seat &&
-          !state.turnLog.activated.some((a) => a.targetedOwnCreature === seat)
-        : s.targeting !== undefined && ability.equip === true),
-  );
-}
-
 /**
  * "This ability costs {2} less to activate if it targets two creatures you control" (Wayta, CR 601.2c, 601.2f, 602.2b): how much the ability's own `costReducedIfTargets` takes off
  * for these chosen targets: its `generic` when at least `count` (default 1) of them are objects the filter matches for `seat`, with the source as "this". 0 for an ability without one.
@@ -356,11 +364,6 @@ function ownReductionFor(
   const own = ability.costReducedIfTargets;
   if (own === undefined) return 0;
   const ctx = { controller: seat, source };
-  const matching = new Set(
-    targets.filter((id) => {
-      const target = state.objects[id];
-      return target !== undefined && matchesFilter(state, target, own.filter, ctx);
-    }),
-  );
+  const matching = new Set(targets.filter((id) => matchesTarget(state, id, own.filter, ctx)));
   return matching.size >= (own.count ?? 1) ? own.generic : 0;
 }

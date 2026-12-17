@@ -24,13 +24,19 @@
  * afterwards does not change it (CR 601.2h example).
  */
 import type { CastAlternativeKind } from '../ast/features';
-import type { Cost, NamedAlternativeKind, ObjectFilter } from '../ast/types';
+import type { Condition, Cost, NamedAlternativeKind, ObjectFilter } from '../ast/types';
 import type { CardFace } from '../cards/definition';
 import type { ObjectId, SeatId } from '../ids';
 import { manaValue, type PaymentPlan, type PaymentSource } from '../mana';
 import type { ManaColor } from '../mana/types';
 import { definitionOf, getSeat, patchSeat, printedCard } from '../state/ops';
-import type { GameObject, GameState, StackData } from '../state/types';
+import type {
+  CastingContext,
+  ChosenTarget,
+  GameObject,
+  GameState,
+  StackData,
+} from '../state/types';
 import { grantedBlitzOf, grantedEnergyOf, grantedEvokeOf } from './alt-cost-grant';
 import {
   altExileOf,
@@ -91,6 +97,8 @@ import { matchesFilter, type SelectContext } from './select';
 import { playerSpellDiscount } from './spell-discount';
 import { spellSpendTarget } from './spend-target';
 import { staticConditionHolds } from './static-conditions';
+import { someTargetsPayable } from './target-classes';
+import { castSlots, flashAdjuster, flashAllowed, spellAdjusters } from './target-discount';
 import { hasX, largestPayableX, reduceGeneric, spellXCost, withX, type XCost } from './x-value';
 
 /** How a spell is cast instead of from the hand or the command zone: see `PriorityOption`. */
@@ -268,6 +276,7 @@ function reductionFor(
   castFrom?: CastFrom,
   alternative?: CastAlternative,
   exiledMay?: number,
+  assumed?: readonly ChosenTarget[],
 ): number {
   let total = 0;
   const base = excluded === undefined ? {} : { excluded };
@@ -287,6 +296,7 @@ function reductionFor(
         source: spell.id,
         ...base,
         ...(optimistic ? { spellTargetsMayHold: true } : {}),
+        ...(assumed === undefined ? {} : { spellTargetsAssumed: assumed }),
       })
     ) {
       continue;
@@ -325,6 +335,7 @@ function reductionFor(
       ...(castFrom === undefined ? {} : { castFrom }),
       // D-424: "Aura spells you cast that target enchanted creature cost {3} less": before the targets are chosen the most favourable one is assumed.
       ...(optimistic ? { spellTargetsMayHold: true } : {}),
+      ...(assumed === undefined ? {} : { spellTargetsAssumed: assumed }),
     };
     if (!matchesFilter(state, spell, { ...source.spells, zone: 'stack' }, ctx)) continue;
     total += amountOf(state, source.amount, ctx, []);
@@ -381,6 +392,8 @@ export interface CostRequest {
   readonly excluded?: ObjectId;
   /** The X announced for the spell (CR 107.3a, 601.2b): 0 when it has none or none was announced yet. */
   readonly x?: number;
+  /** The spell may be cast now only with a target that meets this condition of its own flash (`CastingContext.flashIf`, CR 601.3d). */
+  readonly flashIf?: Condition;
   /**
    * How many modes were chosen (CR 700.2, 702.120a, D-145), for an escalate cost: left out, the modes the spell on the stack
    * has chosen (`StackData.chosenModes`); 0 for a spell that is not on the stack yet or not modal.
@@ -415,6 +428,11 @@ export interface CostRequest {
   readonly offeringSacrifice?: ObjectId;
   /** Whether a reduction that depends on the spell's targets is counted although none is chosen yet (D-207): the check that a spell may be cast at all. */
   readonly optimistic?: boolean;
+  /**
+   * The targets a spell with none chosen yet is taken to have, for the discounts and the taxes that read what it targets (CR 601.2c, 601.2f): instead of the most favourable ones an
+   * `optimistic` request assumes.
+   */
+  readonly aimedAt?: readonly ChosenTarget[];
   /**
    * Mana of any type can be spent to cast the spell (D-351, CR 609.4b): left out, what the spell on the stack says (`StackData.anyManaType`); true for a card that is not
    * on the stack yet (the check that an effect lets it be cast).
@@ -492,6 +510,12 @@ function costOptionsOf(face: CardFace | null): readonly (number | undefined)[] {
     : face.additionalCostChoice.map((_, way) => way);
 }
 
+/** What a request takes from the cast in progress: the zone the card came from, and the target its own flash needs (CR 601.3d). */
+export const castOrigin = (casting: CastingContext): Pick<CostRequest, 'zone' | 'flashIf'> => ({
+  zone: casting.fromZone as CastFrom,
+  ...(casting.flashIf === undefined ? {} : { flashIf: casting.flashIf }),
+});
+
 /**
  * Whether `seat` can pay what `request` asks for `spell` (CR 118.3, 601.2h) in some way: with an additional cost choice not made yet
  * (D-181) it is enough that one of the two ways can be paid. Where the choice is made, `canPaySpellCost` of `spellCost` says for that way.
@@ -503,19 +527,41 @@ export function canPayRequest(
   request: CostRequest,
 ): boolean {
   const chosen = request.costOption ?? spell.stack?.costOption;
-  const options = chosen === undefined ? costOptionsOf(faceOfSpell(state, spell)) : [chosen];
-  return options.some((option) =>
-    canPaySpellCost(
-      state,
-      seat,
-      spell,
-      spellCost(state, {
-        ...request,
-        optimistic: true,
-        ...(option === undefined ? {} : { costOption: option }),
-      }),
-    ),
-  );
+  const face = faceOfSpell(state, spell);
+  const options = chosen === undefined ? costOptionsOf(face) : [chosen];
+  const payable = (more: Pick<CostRequest, 'aimedAt' | 'modes' | 'modeSet'> = {}): boolean =>
+    options.some((option) =>
+      canPaySpellCost(
+        state,
+        seat,
+        spell,
+        spellCost(state, {
+          ...request,
+          optimistic: true,
+          ...more,
+          ...(option === undefined ? {} : { costOption: option }),
+        }),
+      ),
+    );
+  if (!payable()) return false;
+  if ((spell.stack?.chosenTargets.length ?? 0) > 0) return true;
+  // CR 601.2c, 601.2f, 601.2h: when a discount or a tax reads the targets, some legal choice of modes and targets has to leave a cost the player can pay ("costs {2} less to cast if
+  // it targets a Dinosaur you control" with no Dinosaur there gives nothing).
+  const { flashIf } = request;
+  const adjusters = [
+    ...spellAdjusters(state, seat, spell, face, request.excluded, request.zone),
+    ...(flashIf === undefined ? [] : [flashAdjuster(state, seat, spell, flashIf)]),
+  ];
+  if (adjusters.length === 0) return true;
+  return castSlots(state, seat, spell, face, request).some(({ modes, slots }) => {
+    const announced = modes === null ? {} : { modes: modes.length, modeSet: modes };
+    return someTargetsPayable(
+      slots,
+      adjusters,
+      (aimedAt) =>
+        flashAllowed(state, seat, spell, flashIf, aimedAt) && payable({ aimedAt, ...announced }),
+    );
+  });
 }
 
 /** CR 601.2f: the total cost of the spell, from the state as it is now. */
@@ -699,6 +745,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   const taxed = costIncreaseFor(state, spell, {
     ...(request.excluded === undefined ? {} : { excluded: request.excluded }),
     ...{ castFrom: zone },
+    ...(request.aimedAt === undefined ? {} : { spellTargetsAssumed: request.aimedAt }),
   });
   for (let i = 0; i < taxed; i += 1) symbols.push('1');
   // CR 601.2f, 118.8 (Rout): "You may cast this spell as though it had flash if you pay {2} more to cast it": the mana of the spell's own flash permission, an increase of the total cost
@@ -829,12 +876,15 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
   // CR 702.152a, 118.9 ("Blitz—{2}{R}{R}, Discard a card."): the cards of the hand a blitz cost discards are part of the alternative cost.
   if (alternative === 'blitz') discard += alternativeOf(face, 'blitz')?.discard ?? 0;
   // Issue 115 (Morophon, the Boundless; CR 601.2f, 118.7e, 118.7f): the reductions of colored mana only, applied with the generic ones (the order does not matter: they touch different symbols).
+  // D-424: before the targets are chosen the most favourable one is assumed, unless the request names those to look at.
+  const assumesBestTarget = request.optimistic === true && request.aimedAt === undefined;
   const colorsOff = colorReductionFor(
     state,
     spell,
     request.excluded,
-    request.optimistic === true,
+    assumesBestTarget,
     request.zone,
+    request.aimedAt,
   );
   // CR 702.48a, 702.48c (Offering): the sacrificed permanent's mana cost comes off the total cost, colored mana from colored mana of its type and the rest from generic mana.
   const offered = request.offeringSacrifice ?? spell.stack?.offeringSacrifice;
@@ -853,7 +903,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
       spell,
       face,
       request.excluded,
-      request.optimistic === true,
+      assumesBestTarget,
       request.zone,
       alternative,
       exileAnyGraveyard !== undefined && spell.stack?.exiledAsCost === undefined
@@ -863,6 +913,7 @@ export function spellCost(state: GameState, request: CostRequest): SpellCost {
                   .length
               : undefined))
         : undefined,
+      request.aimedAt,
     ) +
       countersOff +
       // CR 702.180a (Harmonize): the tapped creature's power in generic mana off the total cost.
