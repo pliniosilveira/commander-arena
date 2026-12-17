@@ -168,6 +168,7 @@ import { ENDURING_LOWERINGS } from './enduring';
 import { ENDURING_SAGAS_LOWERINGS } from './enduring-sagas';
 import { EXCHANGE_SPELL_LOWERINGS } from './exchange-spell';
 import { EXILE_COUNTERS_LOWERINGS } from './exile-counters';
+import { EXILE_GROUP_SEARCH_THAT_MANY_LOWERINGS } from './exile-group-search-that-many';
 import { EXILE_INSTEAD_THIS_TURN_RETURN } from './exile-instead-this-turn';
 import { EXILE_MANIFEST_PILE } from './exile-manifest-pile';
 import { EXILE_ONE_PER_CARD_TYPE_LOWERINGS } from './exile-one-per-card-type';
@@ -2279,6 +2280,35 @@ const PREVENT_DAMAGE_PER_PREVENTED: Lowering<IrClause, Effects> = {
       value: [{ ...prevented, perPrevented: { token: created.token } }],
       rule: clause.rule,
     };
+  },
+};
+
+/**
+ * "Prevent all damage that would be dealt by creatures this turn. You gain life equal to the damage prevented this way." (issue 1052, Chant of Vitu-Ghazi; CR 615.5, 119.9): the shield
+ * `lower.prevent-damage` makes, and the life its controller gains each time it prevents damage (`preventDamage.gainPrevented`).
+ */
+const PREVENT_DAMAGE_GAIN_LIFE: Lowering<IrClause, Effects> = {
+  head: 'preventDamageGainLife',
+  id: 'lower.prevent-damage-gain-life',
+  needs: ['effect:preventDamage', 'duration:untilEndOfTurn', 'selector:lifePerPrevented'],
+  takesDuration: true,
+  lower(clause, ctx) {
+    const shield = PREVENT_DAMAGE.lower({ ...clause, verb: 'preventDamage' }, ctx);
+    if (!shield.ok) return shield;
+    const [prevented, ...others] = shield.value;
+    if (
+      prevented?.kind !== 'preventDamage' ||
+      others.length > 0 ||
+      prevented.duration !== 'untilEndOfTurn' ||
+      prevented.perPrevented !== undefined ||
+      prevented.countersPrevented !== undefined ||
+      prevented.reflect !== undefined
+    ) {
+      return failure(clause);
+    }
+    const blocked = missingFeatures(['effect:gainLife']);
+    if (blocked.length > 0) return failure(clause, blocked);
+    return { ok: true, value: [{ ...prevented, gainPrevented: true }], rule: clause.rule };
   },
 };
 
@@ -4752,6 +4782,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   SEARCH,
   PREVENT_DAMAGE,
   PREVENT_DAMAGE_PER_PREVENTED,
+  PREVENT_DAMAGE_GAIN_LIFE,
   PREVENT_DAMAGE_COUNTERS,
   ATTACH,
   ...DINOSAUR_LOWERINGS,
@@ -5002,6 +5033,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   ...DACK_LOWERINGS,
   ...CHOOSE_PER_OPPONENT_LOWERINGS,
   ...CONTROLLERS_MAY_EXILE_LOWERINGS,
+  ...EXILE_GROUP_SEARCH_THAT_MANY_LOWERINGS,
   ...COUNTER_BLITZ_C_LOWERINGS,
   ...COUNTER_BLITZ_E_LOWERINGS,
   ...SEARCH_INSTEAD_EVIDENCE_LOWERINGS,

@@ -918,6 +918,9 @@ export type ThisWayKind =
   | 'exiledNonland'
   // Mass Polymorph (CR 608.2c): "that many creature cards", the creatures an earlier `exile` effect of this resolution exiled from the battlefield, tokens included.
   | 'exiledCreatures'
+  // Settle the Wreckage (CR 608.2c; the 2017-09-29 ruling): "that many" after an `exile` of creatures: the creatures it moved off the battlefield, tokens included, wherever they went (a commander
+  // its owner put into the command zone instead is counted too).
+  | 'exiledCreaturesLeft'
   // The Eagles Are Coming! (CR 608.2c, 400.7, 111.7): "for each creature returned to your hand this way": the objects the `moveToZone` effects of this resolution put into a hand, tokens included
   // (a token is put into the hand, then ceases to exist, so it is counted).
   | 'returnedToHand'
@@ -4489,6 +4492,12 @@ export type Effect =
        * shield prevents. Only for a recipient that is a permanent, and with `amount: 'all'`. Not with `perPrevented`.
        */
       readonly countersPrevented?: string;
+      /**
+       * "Prevent all damage that would be dealt by creatures this turn. You gain life equal to the damage prevented this way." (Chant of Vitu-Ghazi, CR 615.5, 119.9): the additional effect
+       * of the prevention, which happens as the damage is prevented: each time the shield prevents damage, the controller of the effect gains that much life (one life gain event for each
+       * damage event the shield prevents; the 2005-10-01 ruling). Not with `perPrevented`, `countersPrevented` or `reflect`.
+       */
+      readonly gainPrevented?: true;
       /**
        * "The next time a source of your choice would deal damage to you this turn, prevent that damage" (Deflecting Palm, CR 615.8, 609.7a): the shield is used up by the first
        * damage event it prevents, whatever the amount (the next instance of damage from that source); damage dealt after it is dealt normally. Only with `amount: 'all'`.
@@ -15455,7 +15464,7 @@ export type StaticEffect =
    * `spells: { kind: 'this' }` (D-408, CR 601.3b, 601.3d, 113.6d): the spell's own ability, "You may cast this spell as though it had flash if it targets a
    * commander." It works on the card being cast, in the hand or any zone it is cast from, not on the battlefield, and takes the ability's `condition`
    * (none: always). A `spellTargets` condition is read as CR 601.3b and 601.3d say: the caster may begin to cast the spell as though it had flash if the choice
-   * of targets could meet it, and the targets are then chosen from what meets it (`CastingContext.flashTargets`). Another condition is read as the spell is cast.
+   * of targets could meet it, and one of the targets then has to meet it (`CastingContext.flashIf`). Another condition is read as the spell is cast.
    *
    * `anyPlayer: true` ("Any player may cast Sliver spells as though they had flash.", CR 601.3b, 702.8a): every player, not only the controller of the permanent, may cast the spells
    * `spells` names at the timing of an instant (the caster is whoever casts the spell, so `controller` in the filter is read relative to the caster). Only with a filter of spells.

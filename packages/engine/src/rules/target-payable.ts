@@ -18,9 +18,9 @@ import {
 } from './cast-cost';
 import { discardsByTargetManaValue, holdsCardOfManaValueOf } from './discard-cost';
 import { legalTargets, type SelectContext } from './select';
-import { flashSlotOf, type PayableOnly } from './target-choice';
+import { firstMandatorySlot, type PayableOnly } from './target-choice';
 import { affordableSlots } from './target-classes';
-import { spellAdjusters } from './target-discount';
+import { flashAdjuster, flashAllowed, spellAdjusters } from './target-discount';
 import { faceOf } from './target-specs';
 
 /**
@@ -48,15 +48,13 @@ export function affordableChoices(
     ...(stack.squads === undefined ? {} : { squads: stack.squads }),
     x: stack.x ?? 0,
   };
-  const adjusters = spellAdjusters(
-    state,
-    casting.seat,
-    spell,
-    faceOf(state, spell),
-    undefined,
-    request.zone,
-  );
+  const { seat, flashIf } = casting;
+  const adjusters = [
+    ...spellAdjusters(state, seat, spell, faceOf(state, spell), undefined, request.zone),
+    ...(flashIf === undefined ? [] : [flashAdjuster(state, seat, spell, flashIf)]),
+  ];
   return affordableSlots(specs, adjusters, (chosenTargets) => {
+    if (!flashAllowed(state, seat, spell, flashIf, chosenTargets)) return false;
     const aimed = patchObject(state, casting.object, { stack: { ...stack, chosenTargets } });
     const withTargets = aimed.objects[casting.object];
     return (
@@ -83,7 +81,7 @@ export function discardMatchedTargets(
 ): PayableOnly {
   const activation = casting.activation;
   if (activation === null || !discardsByTargetManaValue(activation.ability.cost)) return null;
-  const spec = specs[flashSlotOf(specs)];
+  const spec = specs[firstMandatorySlot(specs)];
   if (spec === undefined) return null;
   const ids: ObjectId[] = [];
   for (const target of legalTargets(state, spec, ctx)) {

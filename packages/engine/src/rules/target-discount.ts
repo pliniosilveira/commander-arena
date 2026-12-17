@@ -4,21 +4,23 @@
  * more to cast"). The targets are chosen before the total cost is determined, and a spell whose cost cannot be paid cannot be cast (CR 601.2h), so what may be cast, the modes and the
  * targets are offered only as far as the cost with them can be paid.
  */
-import type { ObjectFilter, TargetSpec } from '../ast/types';
+import type { Condition, ObjectFilter, TargetSpec } from '../ast/types';
 import type { CardFace } from '../cards/definition';
 import type { ObjectId, SeatId } from '../ids';
-import type { GameObject, GameState } from '../state/types';
+import type { TargetChoiceSpec } from '../state/decisions';
+import type { ChosenTarget, GameObject, GameState } from '../state/types';
 import { amountOf } from './amounts';
 import { evaluateCondition } from './conditions';
 import { controllerOf } from './control';
 import { costIncreaseSources } from './cost-increase';
 import { costReductionSources } from './derive-statics';
 import type { FilterContext } from './filter-match';
-import { chosenModeSpecs, legalModeSets, modalOfSpellText } from './modes';
-import { legalTargets, matchesFilter, type SelectContext, targetBounds } from './select';
+import { chosenModeSpecs, legalModeSets, modalOfSpellText, specModes } from './modes';
+import { legalTargets, matchesFilter, type SelectContext } from './select';
 import { staticConditionHolds } from './static-conditions';
-import { maxTargetCountX } from './target-choice';
-import type { CostChange, CostSlot, TargetAdjuster } from './target-classes';
+import { FLASH_TAG } from './target-answer';
+import { maxTargetCountX, openSlots } from './target-choice';
+import type { CostChange, TargetAdjuster } from './target-classes';
 import { targetSpecsOf } from './target-specs';
 import { MAX_X } from './x-value';
 
@@ -34,10 +36,42 @@ function filterReadsTargets(filter: ObjectFilter): boolean {
 }
 
 /** Whether `node` (a condition) holds a `spellTargets` condition, at any depth. */
-function readsSpellTargets(node: unknown): boolean {
+export function readsSpellTargets(node: unknown): boolean {
   if (typeof node !== 'object' || node === null) return false;
   if ('kind' in node && node.kind === 'spellTargets') return true;
   return Object.values(node).some(readsSpellTargets);
+}
+
+/**
+ * CR 601.3b, 601.3d (D-408): a spell that may be cast now only because of its own "You may cast this spell as though it had flash if it targets a commander" needs a target that meets
+ * `condition`. A target brings that as it brings a discount, so the modes, X and the targets are limited by both together.
+ */
+export function flashAdjuster(
+  state: GameState,
+  seat: SeatId,
+  spell: GameObject,
+  condition: Condition,
+): TargetAdjuster {
+  const ctx = { controller: seat, source: spell.id };
+  return {
+    read: (target) =>
+      evaluateCondition(state, condition, { ...ctx, spellTargetsAssumed: [target] })
+        ? { more: 0, less: 0, tag: FLASH_TAG }
+        : null,
+  };
+}
+
+/** Whether these targets let the spell be cast now (`flashAdjuster`); true when it needs no target for that. */
+export function flashAllowed(
+  state: GameState,
+  seat: SeatId,
+  spell: GameObject,
+  condition: Condition | undefined,
+  targets: readonly ChosenTarget[],
+): boolean {
+  if (condition === undefined) return true;
+  const { read } = flashAdjuster(state, seat, spell, condition);
+  return targets.some((t) => read(t) !== null);
 }
 
 /** The discounts and taxes that read what the spell targets, those of its own text and those of the permanents; none for nearly every spell. `castFrom` is the zone it is cast from. */
@@ -140,7 +174,10 @@ export function castSlots(
   spell: GameObject,
   face: CardFace | null,
   announced: AnnouncedCast,
-): readonly { readonly modes: readonly number[] | null; readonly slots: readonly CostSlot[] }[] {
+): readonly {
+  readonly modes: readonly number[] | null;
+  readonly slots: readonly TargetChoiceSpec[];
+}[] {
   const { alternative } = announced;
   const ctx = { controller: seat, source: announced.excluded ?? spell.id };
   const modal = alternative === 'overload' ? null : modalOfSpellText(face?.spell);
@@ -171,10 +208,13 @@ export function castSlots(
         modal === null || modes === null ? [] : chosenModeSpecs(modal, modes).map((e) => e.spec);
       return {
         modes,
-        // D-386: "X target creatures" with X = 0 has no target to choose.
-        slots: [...printed, ...chosen]
-          .filter((spec) => spec.countX !== true || (announced.x ?? 0) > 0)
-          .map((spec) => ({ ...targetBounds(spec), legal: legalTargets(state, spec, ctx) })),
+        slots: openSlots(
+          state,
+          [...printed, ...chosen],
+          ctx,
+          announced.x ?? 0,
+          modal === null || modes === null ? undefined : specModes(modal, modes),
+        ),
       };
     });
   });

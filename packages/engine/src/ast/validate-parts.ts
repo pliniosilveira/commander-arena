@@ -3374,6 +3374,7 @@ const THIS_WAY_SOURCES: Readonly<Record<ThisWayKind, string>> = {
   exiledPowerOwn: 'an exile effect',
   destroyedCreaturesOfAffected: 'a destroy effect',
   exiledCreatures: 'an exile effect',
+  exiledCreaturesLeft: 'an exile effect',
   returnedToHand: 'a moveToZone effect to a hand',
   returnedToHandOwnNontoken: 'a moveToZone effect to a hand',
   exiledCreatureCards: 'an exile effect',
@@ -3463,6 +3464,7 @@ function thisWayProduced(e: Effect): ThisWayKind[] {
     return [
       'exiledPowerOwn',
       'exiledCreatures',
+      'exiledCreaturesLeft',
       'exiledCreatureCards',
       'exiledArtifactOrLandCards',
     ];
@@ -7232,6 +7234,8 @@ function movesObjects(e: Effect): boolean {
       e.take.max === 1) ||
     // D-327: the cards a `mill` put into a graveyard are "that card" ("Mill a card. You may play that card this turn.").
     e?.kind === 'mill' ||
+    // Enlightened Confidant (CR 701.25a, 608.2c): the cards a `surveil` put into the graveyard are "that card" ("If you put a card ... into your graveyard this way, put that card into your hand").
+    e?.kind === 'surveil' ||
     // Lorehold group 1: the card `exileFromTriggerCards` exiled is "it" ("If you do, you may cast it this turn").
     e?.kind === 'exileFromTriggerCards' ||
     // Issue 121 (Finale of Promise): the spells a `castCard` with `remember` cast are "those spells" ("If X is 10 or more, copy each of those spells twice").

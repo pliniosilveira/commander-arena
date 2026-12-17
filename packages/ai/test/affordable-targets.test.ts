@@ -115,3 +115,46 @@ describe('the answer is changed as little as it takes', () => {
     expect(affordableAnswer(rich.d, others)).toBe(others);
   });
 });
+
+describe.each(AGENTS)(
+  '%s, with a spell that can be cast now only with a commander among its targets',
+  (_name, make) => {
+    test('one of its targets is the commander', async () => {
+      const AMBUSH: CardDefinition = {
+        ...HUNT,
+        name: 'SYNTHETIC Bear Ambush',
+        faces: HUNT.faces.map((face) => ({
+          ...face,
+          name: 'SYNTHETIC Bear Ambush',
+          abilities: [
+            {
+              kind: 'static',
+              static: { kind: 'castAsThoughFlash', spells: { kind: 'this' } },
+              condition: { kind: 'spellTargets', filter: { commander: true } },
+            },
+          ],
+        })),
+      };
+      const g = scenario()
+        .define(AMBUSH)
+        .seat(0)
+        .hand(AMBUSH.name)
+        .battlefield('Forest', 'Forest', 'Forest')
+        .library('Forest', { count: 4 })
+        .seat(1)
+        .battlefield('Isamaru, Hound of Konda', { commander: true })
+        .battlefield('Serra Angel', 'Giant Spider')
+        .library('Forest', { count: 4 })
+        .at('precombatMain', { active: 1, priority: 0 })
+        .build();
+      g.act(0).cast(AMBUSH.name);
+      const d = g.state.pending;
+      if (d?.kind !== 'targets') throw new Error(`asked ${d?.kind}`);
+      const action = await make().decide(g.view(0), d, CTX);
+      if (action.kind !== 'chooseTargets') throw new Error(action.kind);
+      const ids = action.targets.map((t) => (t.kind === 'object' ? t.id : ''));
+      expect(ids).toContain(g.id('Isamaru, Hound of Konda'));
+      expect(applyAction(g.state, 0, action).ok).toBe(true);
+    });
+  },
+);

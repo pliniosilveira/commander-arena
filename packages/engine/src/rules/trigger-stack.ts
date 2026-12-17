@@ -51,7 +51,8 @@ import {
   withModesChosen,
 } from './modes';
 import { sourceInfo } from './source-info';
-import { targetAnswerError, targetChoiceSpecs } from './target-choice';
+import { targetAnswerError } from './target-answer';
+import { targetChoiceSpecs } from './target-choice';
 import {
   readsTriggerAttacked,
   readsTriggerAttackers,

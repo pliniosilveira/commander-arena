@@ -91,7 +91,13 @@ export function runArrange(
     if (looked.length === 0) {
       // CR 701.25d: a surveil of an empty library is still a surveil, which "for the first time each turn" and "When you do" count.
       if (purpose === 'surveil') {
-        return { ...done(recordSurveil(state, seat), noCards(purpose, seat)), performed: 1 };
+        // CR 608.2c (Enlightened Confidant): nothing was put into the graveyard "this way".
+        return {
+          ...done(recordSurveil(state, seat), noCards(purpose, seat)),
+          performed: 1,
+          lastMoved: res.lastMoved ?? [],
+          lastMovedFrom: res.lastMovedFrom ?? [],
+        };
       }
       return done(state, noCards(purpose, seat));
     }
@@ -135,6 +141,7 @@ export function runArrange(
     { kind: 'surveiled', seat, top: top.length, toGraveyard: other.length },
   ];
   const surveiledIn: ObjectId[] = [];
+  const surveiledFrom: ObjectId[] = [];
   for (const id of other) {
     const moved = moveObject(next, { object: id, to: 'graveyard' });
     // A move into a graveyard never asks (CR 903.9b is about the hand and the library).
@@ -151,6 +158,7 @@ export function runArrange(
         e.card !== null
       ) {
         surveiledIn.push(e.to);
+        surveiledFrom.push(id);
       }
     }
   }
@@ -167,7 +175,13 @@ export function runArrange(
     };
   }
   // CR 608.2c, 603.12: the surveil was done, which "When you do" after it reads (`performed`).
-  return { ...done(next, events), performed: 1 };
+  // CR 608.2c, 400.7 (Enlightened Confidant): the cards it put into the graveyard are what "a card you put into your graveyard this way" and "that card" name (`moved`).
+  return {
+    ...done(next, events),
+    performed: 1,
+    lastMoved: [...(res.lastMoved ?? []), ...surveiledIn],
+    lastMovedFrom: [...(res.lastMovedFrom ?? []), ...surveiledFrom],
+  };
 }
 
 /**

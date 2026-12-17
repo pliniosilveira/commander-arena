@@ -47,6 +47,7 @@ export const EFFECT_DAMAGE_EXILE_IF_DIES = defineRule<Clauses>({
     '~ deals 3 damage to target creature. If that creature would die this turn, exile it instead',
     '~ deals 3 damage to target creature or planeswalker. If a permanent dealt damage this way would die this turn, exile it instead',
     '~ deals 2 damage to target creature. If that permanent would die this turn, exile it instead',
+    '~ deals 3 damage to target creature or planeswalker. If that creature or planeswalker would die this turn, exile it instead',
     '~ deals 3 damage to each creature. If a creature dealt damage this way would die this turn, exile it instead',
     '~ deals 3 damage to any target. If a creature dealt damage this way would die this turn, exile it instead',
   ],
@@ -62,7 +63,7 @@ export const EFFECT_DAMAGE_EXILE_IF_DIES = defineRule<Clauses>({
     const r = sequence(
       family<Clauses>('effect', { only: ['effect.damage'] }),
       pattern(
-        /\. if (a (?:permanent|creature) dealt damage this way|that (?:creature|permanent)) would die this turn, exile it instead(?![\p{L}\p{N}])/iu,
+        /\. if (a (?:permanent|creature) dealt damage this way|that (?:creature or planeswalker|creature|permanent)) would die this turn, exile it instead(?![\p{L}\p{N}])/iu,
       ),
     )(ctx, pos);
     if (!r.ok) return r;
@@ -982,9 +983,82 @@ export const EFFECT_MOVE_COUNTER_FROM_SELF = defineRule<Clauses>({
   },
 });
 
+const PUMP_EXILE_ID = 'effect.pump-exile-if-dies';
+
+/**
+ * `effect.pump-exile-if-dies`: "Target creature gets -5/-5 until end of turn. If that creature would die this turn, exile it instead." (Ob Nixilis's Cruelty, Bleed Dry; CR 611.2a, 613.4c,
+ * 614.1a, 614.6, 700.4): the change of power and toughness and the replacement of what the creature does, which are one instruction (the segmenter keeps the two sentences together).
+ * The lowering turns the second sentence into the engine's `exileIfDiesThisTurn` of the same target, whether or not the creature died of the change (it is exiled if it would die this
+ * turn for any reason). Only one target. Not read: a group, another recipient than "that creature", a later sentence, "until end of turn" left out.
+ */
+export const EFFECT_PUMP_EXILE_IF_DIES = defineRule<Clauses>({
+  id: PUMP_EXILE_ID,
+  family: 'effect',
+  leading: ['target', 'up'],
+  cites: [
+    'CR 611.2a (Continuous Effects)',
+    'CR 613.4c (Interaction of Continuous Effects)',
+    'CR 614.1a (Replacement Effects)',
+    'CR 614.6 (Replacement Effects)',
+    'CR 700.4 (Dies)',
+  ],
+  examples: [
+    'target creature gets -5/-5 until end of turn. If that creature would die this turn, exile it instead',
+    'target creature gets -X/-X until end of turn. If that creature would die this turn, exile it instead',
+  ],
+  rejects: [
+    'target creature gets -5/-5 until end of turn. If that creature would die this turn, exile it',
+    'target creature gets -5/-5 until end of turn. If that creature would die, exile it instead',
+    'target creature gets -5/-5 until end of turn. If that permanent would die this turn, exile it instead',
+    'target creature gets -5/-5 until end of turn. If that creature would die this turn, exile it instead and draw a card',
+    '~ gets -5/-5 until end of turn. If that creature would die this turn, exile it instead',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      family<Clauses>('effect', { only: ['effect.pump'] }),
+      pattern(/\. if that creature would die this turn, exile it instead(?![\p{L}\p{N}])/iu),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [clauses] = r.value;
+    const [first, ...rest] = clauses;
+    const objects = first?.args.objects;
+    if (
+      first === undefined ||
+      rest.length > 0 ||
+      first.verb !== 'modifyPt' ||
+      objects?.kind !== 'noun' ||
+      objects.det !== 'target'
+    ) {
+      return fail(ctx, pos);
+    }
+    const marked = makeClause(
+      PUMP_EXILE_ID,
+      'modifyPt',
+      {
+        ...first.args,
+        exileIfDies: { kind: 'flag', value: true, span: first.span, rule: PUMP_EXILE_ID },
+      },
+      first.span,
+    );
+    // The duration of the change ("until end of turn") belongs to the clause, as `effect.pump` made it.
+    return {
+      ok: true,
+      value: [
+        {
+          ...marked,
+          rule: PUMP_EXILE_ID,
+          ...(first.duration === undefined ? {} : { duration: first.duration }),
+        },
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const PLANESWALKER_PARTY_EFFECT_RULES = [
   quietly(EFFECT_DAMAGE_EXILE_IF_DIES),
   quietly(EFFECT_FIGHT_EXILE_IF_DIES),
+  quietly(EFFECT_PUMP_EXILE_IF_DIES),
   quietly(EFFECT_MOVE_COUNTER_FROM_SELF),
   quietly(EFFECT_DRAW_THEN_MAY_DISCARD),
   quietly(EFFECT_ADD_ONE_OF_NONCREATURE_ONLY),

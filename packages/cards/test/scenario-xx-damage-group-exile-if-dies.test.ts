@@ -107,3 +107,71 @@ describe('"~ deals 3 damage to any target. If a creature dealt damage this way w
     g.expect.zone(WALL.name, 'battlefield', { seat: 1 });
   });
 });
+
+describe('"~ deals 3 damage to target creature or planeswalker. If that creature or planeswalker would die this turn, exile it instead."', () => {
+  const FANGED = parsed(
+    'Synthetic Fanged Bolt',
+    'Instant',
+    '~ deals 3 damage to target creature or planeswalker. If that creature or planeswalker would die this turn, exile it instead.',
+    { manaCost: '{1}{R}' },
+  );
+  const game = () =>
+    scenario({ seats: 2 })
+      .define(FANGED)
+      .seat(0)
+      .hand(FANGED.name)
+      .battlefield('Mountain', 'Mountain')
+      .seat(1)
+      .battlefield('Grizzly Bears')
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+
+  test('a creature that dies of it is exiled, not put into a graveyard', () => {
+    const g = game();
+    g.act(0).cast(FANGED.name, { targets: ['Grizzly Bears'], pay: true });
+    g.passAll();
+    g.expect.zone('Grizzly Bears', 'exile', { seat: 1 });
+    g.expect.noObject('Grizzly Bears', { zone: 'graveyard' });
+    g.expect.invariants();
+  });
+});
+
+describe('"Target creature gets -3/-3 until end of turn. If that creature would die this turn, exile it instead."', () => {
+  const SHRIVEL = parsed(
+    'Synthetic Exiling Shrivel',
+    'Instant',
+    'Target creature gets -3/-3 until end of turn. If that creature would die this turn, exile it instead.',
+    { manaCost: '{1}{B}' },
+  );
+  const game = () =>
+    scenario({ seats: 2 })
+      .define(SHRIVEL)
+      .seat(0)
+      .hand(SHRIVEL.name, 'Murder')
+      .battlefield('Swamp', 'Swamp', 'Swamp', 'Swamp', 'Swamp')
+      .seat(1)
+      .battlefield('Grizzly Bears', 'Serra Angel')
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+
+  test('a creature the change kills is exiled, not put into a graveyard', () => {
+    const g = game();
+    g.act(0).cast(SHRIVEL.name, { targets: ['Grizzly Bears'], pay: true });
+    g.passAll();
+    g.expect.zone('Grizzly Bears', 'exile', { seat: 1 });
+    g.expect.noObject('Grizzly Bears', { zone: 'graveyard' });
+    g.expect.invariants();
+  });
+
+  test('a creature that survives the change is marked: it is exiled if it dies later this turn', () => {
+    const g = game();
+    g.act(0).cast(SHRIVEL.name, { targets: ['Serra Angel'], pay: true });
+    g.passAll();
+    g.expect.pt('Serra Angel', 1, 1);
+    g.expect.zone('Serra Angel', 'battlefield', { seat: 1 });
+    g.act(0).cast('Murder', { targets: ['Serra Angel'], pay: true });
+    g.passAll();
+    g.expect.zone('Serra Angel', 'exile', { seat: 1 });
+    g.expect.invariants();
+  });
+});

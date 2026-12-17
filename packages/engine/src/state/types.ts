@@ -1600,9 +1600,9 @@ export interface CastingContext {
   readonly offeringAsked?: true;
   /**
    * The spell is being cast only because of its own conditional flash ("You may cast this spell as though it had flash if it targets a commander", D-408,
-   * CR 601.3b, 601.3d): its targets are chosen from the objects this filter matches. Absent for every other cast.
+   * CR 601.3b, 601.3d): one of its targets has to meet this condition. Absent for every other cast.
    */
-  readonly flashTargets?: ObjectFilter;
+  readonly flashIf?: Condition;
   /**
    * A modal spell whose choice of modes depends on the kicker ("Choose one. If this spell was kicked, choose any number instead.", CR 601.2b, 702.33a, 700.2a) asks the kicker before the
    * modes: `pending` while the kicker question (or its automatic answer) is being settled, `answered` once it is and the modes (then the rest of the cast) follow. Absent for every
@@ -3593,6 +3593,8 @@ export interface ThisWayCounts {
   readonly landCardsToGraveyard?: number;
   /** The creatures that `exile` effects exiled from the battlefield, tokens included (Mass Polymorph: "that many creature cards", CR 608.2c). */
   readonly exiledCreatures?: number;
+  /** The creatures `exile` effects moved off the battlefield, wherever they went (Settle the Wreckage: a commander put into the command zone instead counts, CR 608.2c); left out until there is one. */
+  readonly exiledCreaturesLeft?: number;
   /** The objects `moveToZone` effects put into a hand, tokens included (The Eagles Are Coming!: "for each creature returned to your hand this way", CR 608.2c, 111.7); left out until there is one. */
   readonly returnedToHand?: number;
   /** The nontoken permanents the controller of the effect controlled as `moveToZone` effects put them into a hand (Flood of Tears: "four or more nontoken permanents you control" returned this way, CR 608.2c, 110.5); left out until there is one. */
@@ -4181,6 +4183,8 @@ export type ContinuousChange =
       readonly perPrevented?: { readonly definition: TokenDefinition; readonly controller: SeatId };
       /** "Prevent that damage and put that many +1/+1 counters on it" (CR 615.5): the counters `controller` puts on the permanent that would have been damaged, as many as this shield prevents. */
       readonly countersPrevented?: { readonly counter: string; readonly controller: SeatId };
+      /** "You gain life equal to the damage prevented this way" (CR 615.5, `preventDamage.gainPrevented`): `controller` gains as much life as this shield prevents, each time; `origin` is the spell or ability that made it. */
+      readonly gainPrevented?: { readonly controller: SeatId; readonly origin: ObjectId };
       /** The shield is used up by the first damage event it prevents (CR 615.8, `preventDamage.once`). */
       readonly once?: true;
       /**
