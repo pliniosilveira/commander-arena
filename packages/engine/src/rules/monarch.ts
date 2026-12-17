@@ -16,7 +16,7 @@
 
 import type { SeatId } from '../ids';
 import type { GameEvent } from '../state/events';
-import { allocateTimestamp, getSeat, seatsInOrder } from '../state/ops';
+import { allocateTimestamp, getSeat, seatAfter, seatsInOrder } from '../state/ops';
 import type { GameState, PendingTrigger, TriggeredAbility } from '../state/types';
 import { derive } from './derive';
 
@@ -98,7 +98,7 @@ export function monarchAfterLoss(state: GameState): {
   const active = state.turn.activeSeat;
   const next = !getSeat(state, active).hasLost
     ? active
-    : (seatsInOrder(state, (active + 1) % state.seats.length)[0] ?? null);
+    : (seatsInOrder(state, seatAfter(state, active))[0] ?? null);
   return {
     state: withMonarch(state, next),
     events: [{ kind: 'monarchChanged', from: monarch, to: next }],

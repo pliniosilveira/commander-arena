@@ -10,7 +10,7 @@ Rule numbers shift by one from 713 up after the October 19, 2026 bulletin (`docs
 
 | CR | Title | Status | Notes |
 | --- | --- | --- | --- |
-| 103.1 | Starting the Game: starting player | Implemented | Chosen with the seeded PRNG. |
+| 103.1 | Starting the Game: starting player, turn order | Implemented | Chosen with the seeded PRNG. Reversible (Aeon Engine): `turnOrderReversed`. |
 | 103.3, 103.4c | Shuffle, starting life 40 | Implemented | `createGame`, `rules/setup.ts`. |
 | 103.5 | London mulligan | Implemented | Draw seven; per round, each player still to keep declares in turn order, then declared mulligans happen together; keeping bottoms one per mulligan. |
 | 103.5c | First mulligan free in multiplayer | Implemented | A house-rule setting (`freeFirstMulligan`, off by default) for two seats, always on for more. |
