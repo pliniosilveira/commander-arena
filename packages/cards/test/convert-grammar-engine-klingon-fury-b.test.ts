@@ -146,3 +146,52 @@ describe('K\'t\'inga-Class Battle Cruiser: "Whenever this Spacecraft enters or a
     g.expect.invariants();
   });
 });
+
+describe('Koloth, Tribble Hunter: "All Tribbles get +1/+0 and are goaded." (CR 701.15a, 701.15b, 613.4c)', () => {
+  const KOLOTH = real('Koloth, Tribble Hunter');
+  // Three seats: each player gets Tribbles, and a goaded Tribble attacks a player other than Koloth's controller if able.
+  const board = () =>
+    scenario({ seats: 3 })
+      .define(KOLOTH)
+      .seat(0)
+      .battlefield(KOLOTH.name)
+      .library(...FILLER)
+      .seat(1)
+      .library(...FILLER)
+      .seat(2)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+  const tribbles = (g: ReturnType<typeof board>, seat: 0 | 1 | 2) =>
+    g.find({ name: 'Tribble', zone: 'battlefield', seat });
+
+  test('every player gets two Tribbles at the end step; all Tribbles are 2/1', () => {
+    const g = board();
+    g.advanceTo('end');
+    g.passAll();
+    for (const seat of [0, 1, 2] as const) {
+      expect(tribbles(g, seat)).toHaveLength(2);
+      g.expect.pt({ name: 'Tribble', seat, nth: 0 }, 2, 1);
+    }
+    g.expect.invariants();
+  });
+
+  test('on the next player’s turn, their Tribbles must attack, and not Koloth’s controller while another player can be attacked', () => {
+    const g = board();
+    g.advanceTo('end');
+    g.passAll();
+    g.advanceTo('declareAttackers', { turn: 'next' });
+    expect(() => g.act(1).noAttackers()).toThrow();
+    expect(() =>
+      g.act(1).declareAttackers([
+        { attacker: { name: 'Tribble', seat: 1, nth: 0 }, target: { player: 0 } },
+        { attacker: { name: 'Tribble', seat: 1, nth: 1 }, target: { player: 2 } },
+      ]),
+    ).toThrow();
+    g.act(1).declareAttackers([
+      { attacker: { name: 'Tribble', seat: 1, nth: 0 }, target: { player: 2 } },
+      { attacker: { name: 'Tribble', seat: 1, nth: 1 }, target: { player: 2 } },
+    ]);
+    g.expect.invariants();
+  });
+});
