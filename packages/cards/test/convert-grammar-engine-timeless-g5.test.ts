@@ -119,3 +119,55 @@ describe('"When you cycle this card, counter target activated or triggered abili
     g.expect.life(0, 41);
   });
 });
+
+describe('"Whenever this creature attacks, you may return an instant or sorcery card exiled with this creature to its owner’s hand."', () => {
+  const forager = parsed(
+    'SYNTHETIC Parsed Delve Forager',
+    'Creature — Bird',
+    'Delve\nFlying\nWhenever ~ attacks, you may return an instant or sorcery card exiled with ~ to its owner’s hand.',
+    { manaCost: '{5}{U}', colors: ['U'], power: '3', toughness: '3' },
+  );
+
+  test('the card is valid', () => {
+    expect(validateCard(forager)).toEqual([]);
+  });
+
+  const game = () =>
+    scenario()
+      .seat(0)
+      .define(forager)
+      .hand(forager.name)
+      .graveyard('Lightning Bolt', 'Grizzly Bears', 'Island', 'Island', 'Island')
+      .battlefield('Island')
+      .library(...FILLER)
+      .seat(1)
+      .library(...FILLER)
+      .at('precombatMain')
+      .build();
+
+  /** Casts the creature, exiling the whole graveyard with Delve, and lets it resolve. */
+  const castDelving = (g: ReturnType<typeof game>) => {
+    g.act(0).cast(forager.name);
+    const d = g.state.pending;
+    if (d?.kind !== 'choosePayOptions')
+      throw new Error(`expected choosePayOptions, got ${d?.kind}`);
+    g.act(0).choose({ kind: 'choosePayOptions', objects: [...d.candidates] });
+    g.act(0).payAuto();
+    g.passAll();
+  };
+
+  test('the instant exiled by Delve comes back to hand when the creature attacks', () => {
+    const g = game();
+    castDelving(g);
+    g.expect.zone('Lightning Bolt', 'exile', { seat: 0 });
+    g.advanceTo('precombatMain', { turn: 'next' });
+    g.advanceTo('precombatMain', { turn: 'next' });
+    g.advanceTo('declareAttackers');
+    g.act(0).attack(forager.name);
+    g.passAll();
+    g.act(0).accept();
+    g.passAll();
+    g.expect.zone('Lightning Bolt', 'hand', { seat: 0 });
+    g.expect.zone('Grizzly Bears', 'exile', { seat: 0 });
+  });
+});

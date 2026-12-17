@@ -1,7 +1,7 @@
 /**
  * Lowerings of group 3 of the Maestros Massacre deck (issue 173).
  */
-import type { Effect } from '@commander-arena/engine';
+import type { Effect, ObjectFilter } from '@commander-arena/engine';
 import type { IrClause } from '../ir/types';
 import { type Effects, failure, operand } from './clauses';
 import { objectSelectorOf } from './nouns';
@@ -53,6 +53,44 @@ const RETURN_OTHER_LINKED: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "return an instant or sorcery card exiled with ~ to its owner's hand" (Ethereal Forager; CR 607.2a, 702.66a, 400.3): the player the instruction belongs to chooses one card in exile
+ * of the types that the permanent exiled (with its linked ability, or its Delve ability), which goes to its owner's hand.
+ */
+const RETURN_TYPED_LINKED_TO_HAND: Lowering<IrClause, Effects> = {
+  head: 'returnTypedLinkedToHand',
+  id: 'lower.return-typed-linked-to-hand',
+  needs: ['effect:moveToZone', 'selector:choose', 'selector:exiledWithSource'],
+  lower: (clause, ctx) => {
+    if (ctx.owner !== 'ability') return failure(clause);
+    const what = operand(clause, 'objects');
+    if (what?.kind !== 'noun' || what.filter.types === undefined) return failure(clause);
+    const types = what.filter.types as NonNullable<ObjectFilter['types']>;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'moveToZone',
+          objects: {
+            kind: 'choose',
+            filter: {
+              zone: 'exile',
+              controller: 'you',
+              exiledWithSource: true,
+              // CR 205.2: "an instant or sorcery card" is a card with either type; an ObjectFilter's `types` all belong to the card, so each type is an alternative.
+              ...(types.length === 1
+                ? { types }
+                : { anyOf: types.map((t): ObjectFilter => ({ types: [t] })) }),
+            },
+          },
+          to: 'hand',
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 const returnsOthers = (e: Effect): boolean =>
   e.kind === 'conditional'
     ? returnsOthers(e.effect)
@@ -79,4 +117,5 @@ export function linkImprintExiles(effects: readonly Effect[]): readonly Effect[]
 export const MAESTROS_G3_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   CREATE_COPIES_EACH,
   RETURN_OTHER_LINKED,
+  RETURN_TYPED_LINKED_TO_HAND,
 ];

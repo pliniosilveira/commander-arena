@@ -454,6 +454,7 @@ import { RETURN_IT_SELF_GRAVEYARD_EFFECT_RULES } from './return-it-self-graveyar
 import { RETURN_THEN_CHOSEN_PUT_EFFECT_RULES } from './return-then-chosen-put';
 import { RETURN_TOTAL_MANA_VALUE_EFFECT_RULES } from './return-total-mana-value';
 import { EFFECT_CHOOSE_TARGETS_RETURN_WITH_COUNTER_ARTIFACTS } from './return-total-mana-value-artifacts';
+import { RETURN_TYPED_EXILED_WITH_SELF_EFFECT_RULES } from './return-typed-exiled-with-self';
 import { RETURNED_LAND_EFFECT_RULES } from './returned-land';
 import { REVEAL_CHOOSE_KEYWORD_CARDS_EFFECT_RULES } from './reveal-choose-keyword-cards';
 import { REVEAL_CHOSEN_TYPE_EFFECT_RULES } from './reveal-chosen-type';
@@ -2407,6 +2408,8 @@ export const EFFECT_RULES = [
   ...DAMAGE_IT_COUNT_EFFECT_RULES,
   // Mercurial Chemister (CR 602.2b): "~ deals damage to target creature equal to the discarded card's mana value", before the plain damage rules it starts like.
   ...DAMAGE_DISCARDED_VALUE_EFFECT_RULES,
+  // Ethereal Forager (CR 607.2a, 702.66a): "return an instant or sorcery card exiled with ~ to its owner's hand".
+  ...RETURN_TYPED_EXILED_WITH_SELF_EFFECT_RULES,
   // Mob Verdict, Prisoner's Dilemma: damage for the votes received and to the opponents who chose a word, before the plain damage rules they start like.
   ...SECRET_CHOICES_EFFECT_RULES,
   ...DAMAGE_THEIR_CREATURES_EFFECT_RULES,

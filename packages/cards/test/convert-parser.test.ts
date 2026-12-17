@@ -1310,6 +1310,7 @@ describe('unmatched abilities', () => {
       'effect.remove-all-of-them',
       'effect.damage-by-it-count',
       'effect.damage-discarded-value',
+      'effect.return-typed-exiled-with-self-to-hand',
       'effect.damage-per-opponent-vote',
       'effect.draw-per-vote-received',
       'effect.damage-each-of-them',

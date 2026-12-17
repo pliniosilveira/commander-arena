@@ -1478,7 +1478,11 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
       : {}),
     // CR 607.2a, 702.66a: the cards exiled to pay for Delve are exiled with the permanent the spell becomes ("exiled with this creature's delve ability").
     ...(to === 'battlefield' && (old.stack?.delveExiled?.length ?? 0) > 0
-      ? { delveExiled: [...(old.stack?.delveExiled ?? [])] }
+      ? {
+          delveExiled: [...(old.stack?.delveExiled ?? [])],
+          // The same cards are also what "exiled with this creature" names (Ethereal Forager), with those an escape cost exiled.
+          linkedExile: [...(old.stack?.escapeExiled ?? []), ...(old.stack?.delveExiled ?? [])],
+        }
       : {}),
     // CR 607.2a, 614.12 (Living Lore): the card exiled as the permanent entered is exiled with it.
     ...(to === 'battlefield' && (request.exiledLinked?.length ?? 0) > 0
