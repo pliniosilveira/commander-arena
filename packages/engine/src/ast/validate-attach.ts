@@ -68,7 +68,7 @@ export function checkStaticSubject(
         issue(
           out,
           path,
-          "the 'pair' subject is for a static ability that changes power and toughness or grants a keyword or an ability only",
+          "the 'pair' subject is for a static ability that changes power and toughness, grants a keyword or an ability, or restricts",
         );
       }
       break;
@@ -77,7 +77,7 @@ export function checkStaticSubject(
         issue(
           out,
           `${path}.andThis`,
-          "'andThis' is true, and for a static ability that changes power and toughness or grants a keyword or an ability only",
+          "'andThis' is true, and for a static ability that changes power and toughness, grants a keyword or an ability, or restricts",
         );
       }
       // The host's types ("Enchanted creature"): see StaticSubject. Each list is non-empty when set.
@@ -183,7 +183,7 @@ export function checkStaticSubject(
         issue(
           out,
           `${path}.andThis`,
-          "'andThis' is true, and for a static ability that changes power and toughness or grants a keyword or an ability only",
+          "'andThis' is true, and for a static ability that changes power and toughness, grants a keyword or an ability, or restricts",
         );
       }
       break;

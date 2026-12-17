@@ -202,7 +202,7 @@ function subjectOf(noun: IrNoun, ctx: LowerContext, keywords = false): LowerResu
   if (noun.det === 'self') return { ok: true, value: { kind: 'this' }, rule: noun.rule };
   if (noun.det === 'enchanted' || noun.det === 'equipped') return attachedSubject(noun, ctx);
   if (noun.det === 'each') return groupSubject(noun, keywords);
-  // "~ and enchanted creature" (a bestow card, CR 702.103): the permanent itself and its host, for a "+N/+N" only (`validateCard`).
+  // "~ and enchanted creature" (a bestow card, CR 702.103): the permanent itself and its host, for a "+N/+N", a keyword or a restriction only (`validateCard`).
   if (noun.det === 'selfAndEnchanted') {
     const host = attachedSubject({ ...noun, det: 'enchanted' }, ctx);
     return host.ok && host.value.kind === 'attached'

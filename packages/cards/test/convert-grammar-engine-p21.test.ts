@@ -447,6 +447,62 @@ describe('"{1}{B}: Regenerate ~." (replay: 118 cards; CR 701.19a)', () => {
   });
 });
 
+describe('"Remove two +1/+1 counters from ~: Regenerate it." (Experiment One; CR 701.19a, 122.1, 109.1)', () => {
+  // SYNTHETIC: a 1/1 with Experiment One's activated ability; "it" is the `~` the cost names.
+  const EXPERIMENT = creature(
+    'SYNTHETIC Parsed Experiment',
+    'Remove two +1/+1 counters from ~: Regenerate it.',
+    '1',
+    '1',
+    '{G}',
+    ['G'],
+  );
+
+  function board(counters: number) {
+    return scenario()
+      .define(EXPERIMENT)
+      .seat(0)
+      .battlefield(EXPERIMENT.name, { counters: { '+1/+1': counters } })
+      .library(...LIBRARY)
+      .seat(1)
+      .battlefield('Mountain', 'Mountain')
+      .hand(BOLT, BOLT)
+      .library(...LIBRARY)
+      .build();
+  }
+
+  test('the cost removes two counters and the shield replaces the destruction', () => {
+    const g = board(3);
+    g.act(0).activate(EXPERIMENT.name, { pay: true });
+    g.expect.counters(EXPERIMENT.name, { '+1/+1': 1 });
+    resolveTop(g);
+    g.expect.pt(EXPERIMENT.name, 2, 2);
+    g.act(0).pass();
+    g.act(1).cast('Lightning Bolt[0]', { targets: [EXPERIMENT.name], pay: true });
+    resolveTop(g);
+    g.expect.zone(EXPERIMENT.name, 'battlefield', { seat: 0 });
+    g.expect.damage(EXPERIMENT.name, 0);
+    g.expect.tapped(EXPERIMENT.name, true);
+    g.expect.noEvent({ kind: 'died' });
+    g.expect.invariants();
+  });
+
+  test('with fewer than two counters the cost can not be paid (CR 118.3)', () => {
+    const g = board(1);
+    g.expect.illegal(0, { activate: EXPERIMENT.name });
+  });
+
+  test('ruling: removing the counters can make marked damage lethal, and it dies before the ability resolves (CR 704.5g)', () => {
+    const g = board(3);
+    g.act(0).pass();
+    g.act(1).cast('Lightning Bolt[0]', { targets: [EXPERIMENT.name], pay: true });
+    resolveTop(g);
+    g.expect.damage(EXPERIMENT.name, 3);
+    g.act(0).activate(EXPERIMENT.name, { pay: true });
+    g.expect.zone(EXPERIMENT.name, 'graveyard', { seat: 0 });
+  });
+});
+
 describe('"Regenerate target creature." and "Regenerate each creature you control."', () => {
   const CHARM = instant('SYNTHETIC Parsed Regrowth Charm', 'Regenerate target creature.', '{G}', [
     'G',

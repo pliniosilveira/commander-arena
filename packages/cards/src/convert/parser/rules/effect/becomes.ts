@@ -347,8 +347,9 @@ export const EFFECT_LOSES_ABILITIES = defineRule<Clauses>({
 
 /**
  * `effect.lead-loses-abilities`: "Until end of turn, target creature loses all abilities and has base power and toughness 1/1." (Obscura Confluence; CR 613.1f, 613.4b, 611.2a): the
- * same two continuous effects as `effect.loses-abilities`, with the duration said first. The target is one noun for both parts (CR 115.1). Not read: a second duration, a subject
- * that is not a target, another change after "and", no duration word before the comma.
+ * same two continuous effects as `effect.loses-abilities`, with the duration said first. The target is one noun for both parts (CR 115.1). Since Snakeform, "... and becomes a green
+ * Snake with base power and toughness 1/1" too: what `effect.loses-abilities` reads after "and becomes" (a color replaces the colors, a creature type the creature types, CR 205.1a,
+ * 613.1d, 613.1e, 613.4b). Not read: a second duration, a subject that is not a target, another change after "and", no duration word before the comma.
  */
 export const EFFECT_LEAD_LOSES_ABILITIES = defineRule<Clauses>({
   id: 'effect.lead-loses-abilities',
@@ -363,6 +364,9 @@ export const EFFECT_LEAD_LOSES_ABILITIES = defineRule<Clauses>({
     'Until end of turn, target creature loses all abilities',
     'Until end of turn, target creature loses all abilities and has base power and toughness 1/1',
     'Until end of turn, target creature you control loses all abilities and has base power and toughness 0/1',
+    // Snakeform (CR 205.1a, 613.1d, 613.1e, 613.4b): a color, a creature type and base power and toughness.
+    'Until end of turn, target creature loses all abilities and becomes a green Snake with base power and toughness 1/1',
+    'Until end of turn, target creature loses all abilities and becomes a Frog',
   ],
   rejects: [
     'Until end of turn, target creature loses all abilities until end of turn',
@@ -374,6 +378,9 @@ export const EFFECT_LEAD_LOSES_ABILITIES = defineRule<Clauses>({
     'Until your next turn, target creature loses all abilities',
     'Until end of turn, target creatures lose all abilities',
     'Until end of turn, target creature loses all other abilities',
+    'Until end of turn, target creature loses all abilities and becomes a green Snake with base power and toughness 1/1 until end of turn',
+    'Until end of turn, target creature loses all abilities and becomes an artifact creature',
+    'Until end of turn, target creature loses all abilities and becomes a Snake in addition to its other types',
   ],
   parse: (ctx, pos) => {
     const rule = 'effect.lead-loses-abilities';
@@ -383,14 +390,17 @@ export const EFFECT_LEAD_LOSES_ABILITIES = defineRule<Clauses>({
       family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
       LOSES,
       optional(
-        map(
-          sequence(literal(' and has '), BASE_PT(rule)),
-          ([, pt]): Becoming => ({
-            colors: null,
-            types: null,
-            basePt: pt,
-            span: pt.span,
-          }),
+        choice(
+          map(sequence(literal(' and becomes '), becoming(rule)), ([, what]) => what),
+          map(
+            sequence(literal(' and has '), BASE_PT(rule)),
+            ([, pt]): Becoming => ({
+              colors: null,
+              types: null,
+              basePt: pt,
+              span: pt.span,
+            }),
+          ),
         ),
         null,
       ),
