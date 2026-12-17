@@ -1644,6 +1644,17 @@ export function lowerCondition(
             ...(test.token === undefined ? {} : { token: test.token }),
           });
     }
+    case 'destroyedThisTurn': {
+      // CR 701.8a (Cobra Trap): the permanents of the controller a spell or ability of an opponent destroyed this turn, read from the turn log.
+      const blocked = missingFeatures(['condition:destroyedThisTurn']);
+      return blocked.length > 0
+        ? failure(c, blocked)
+        : ok({
+            kind: 'destroyedThisTurn',
+            ...(test.types === undefined ? {} : { types: test.types as CardType[] }),
+            ...(test.notTypes === undefined ? {} : { notTypes: test.notTypes as CardType[] }),
+          });
+    }
     case 'yourTurn': {
       // CR 611.3a (stage P49, D-206): the active player is the controller, read each time the static ability is looked at.
       const blocked = missingFeatures(['condition:yourTurn']);
@@ -1992,6 +2003,7 @@ export const CONDITION_NEEDS: readonly FeatureRef[] = [
   'condition:aPlayerLostLifeThisTurn',
   'condition:spellsCastThisTurn',
   'condition:sacrificedThisTurn',
+  'condition:destroyedThisTurn',
   'condition:spellsCastLastTurn',
   'condition:attackedWithCreaturesThisTurn',
   'condition:thisAndOthersAttackedThisCombat',

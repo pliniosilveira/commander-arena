@@ -30,6 +30,7 @@ import { controlledSince, controllerOf } from './control';
 import { defendingPlayerOfAbility } from './defending';
 import { derive } from './derive';
 import { designationHolders, hasMaxSpeed } from './designations';
+import { destroyedThisTurnHolds } from './destroy-log';
 import { kickedWith } from './kicks';
 import { manaSpentOf } from './mana-spent';
 import { manaValueOfCost } from './mana-value';
@@ -886,6 +887,9 @@ export function evaluateCondition(
     case 'sacrificedThisTurn':
       // CR 701.21a (Evendo Brushrazer): the controller sacrificed a permanent like this one this turn.
       return sacrificedThisTurnHolds(state, ctx.controller, condition);
+    case 'destroyedThisTurn':
+      // CR 701.8a (Cobra Trap): a spell or ability of an opponent destroyed a permanent of the controller this turn.
+      return destroyedThisTurnHolds(state, ctx.controller, condition);
     case 'youWereAttackedThisCombat':
       // CR 508.1, 508.6 (Heavy Fog): a creature was declared attacking the controller as a player in the combat phase in progress.
       return (state.combatAttacks?.attacks ?? []).some((a) => a.player === ctx.controller);

@@ -438,6 +438,10 @@ export function amountPhrase(amount: Amount, ctx: AmountContext = {}): string {
       if (current === null) return UNKNOWN_AMOUNT;
       const things = current.replace(/ on the battlefield$/, '');
       const yours = amount.controller === 'you' ? ' under your control' : '';
+      if (amount.kind === 'diedThisTurn' && amount.intoYourGraveyard === true) {
+        // CR 400.3 (Caller of the Claw): the permanents the controller owned, whoever controlled them.
+        return `the number of ${things} put into your graveyard from the battlefield this turn`;
+      }
       if (amount.kind === 'diedThisTurn' && amount.leftBattlefield === true) {
         return `the number of ${things} that left the battlefield${yours} this turn`;
       }

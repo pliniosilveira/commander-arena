@@ -164,6 +164,8 @@ describe('the dimensions', () => {
       // D-331: "as long as there are no cards in your library".
       'cardsInLibrary',
       'sacrificedThisTurn',
+      // CR 701.8a (Cobra Trap).
+      'destroyedThisTurn',
       // Lorehold group 3: "if a player has one or fewer cards in hand".
       'aPlayerCardsInHand',
       'escaped',

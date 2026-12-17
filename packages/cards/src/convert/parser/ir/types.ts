@@ -861,6 +861,8 @@ export type IrAmount =
       readonly subtype?: string;
       /** "A permanent left the battlefield under your control this turn" (Revolt, CR 207.2c): every permanent that left it, for any zone. */
       readonly leftBattlefield?: true;
+      /** "Put into your graveyard from the battlefield this turn" (Caller of the Claw, CR 400.3): only the permanents the controller owned, whoever controlled them. */
+      readonly intoYourGraveyard?: true;
       readonly span: Span;
     }
   // "for each card you've drawn this turn" (Feather deck group 1, D-450, CR 121.1): the cards the controller has drawn so far this turn
@@ -1664,6 +1666,13 @@ export interface IrCondition extends IrNode {
         readonly kind: 'sacrificedThisTurn';
         readonly types?: readonly string[];
         readonly token?: boolean;
+      }
+    // Cobra Trap (CR 701.8a): "a noncreature permanent under your control was destroyed this turn by a spell or ability an opponent controlled": `types` and `notTypes` the card types
+    // the permanent had and had not
+    | {
+        readonly kind: 'destroyedThisTurn';
+        readonly types?: readonly string[];
+        readonly notTypes?: readonly string[];
       }
     // Stage P49 (D-206): "at least four mana was spent to cast it" (CR 601.2h), "a card left your graveyard this turn" (CR 400.7), "~ was cast from a graveyard" (CR 601.2a)
     // `ofTriggerSpell` (issue 25): said as "that spell" ("five or more mana was spent to cast that spell"); lowered in a trigger about a spell that was cast only.

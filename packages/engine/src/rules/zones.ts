@@ -1809,6 +1809,7 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   // CR 700.4 (D-179): a card put into a graveyard from the battlefield this turn ("that was put there from the battlefield this turn").
   if (old.zone === 'battlefield' && to === 'graveyard') {
     const last = next.lki[old.id];
+    const diedUnder = sourceInfo(next, old.id)?.controller ?? controllerOf(state, old);
     next = {
       ...next,
       turnLog: {
@@ -1816,12 +1817,14 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
         died: [
           ...next.turnLog.died,
           {
-            controller: sourceInfo(next, old.id)?.controller ?? controllerOf(state, old),
+            controller: diedUnder,
             types: last?.characteristics.types ?? derive(state, old).types,
             token: old.token !== null,
             // CR 700.9, 603.10a: modified as it left (`state` is still the battlefield with its counters and attachments).
             modified: isModified(state, old),
             subtypes: last?.characteristics.subtypes ?? derive(state, old).subtypes,
+            // CR 108.3, 400.3: the graveyard it went to is its owner's; kept only when that is not the player who controlled it.
+            ...(old.owner === diedUnder ? {} : { owner: old.owner }),
           },
         ],
       },

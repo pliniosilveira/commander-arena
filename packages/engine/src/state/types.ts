@@ -4552,6 +4552,17 @@ export interface TurnLog {
     readonly types: readonly CardType[];
     readonly token: boolean;
   }[];
+  /**
+   * Each permanent a `destroy` effect destroyed this turn (CR 701.8a; Cobra Trap: "if a noncreature permanent under your control was destroyed this turn by a spell or ability an opponent
+   * controlled"): who controlled it and its card types as it was destroyed, and `by`, the player who controlled the spell or ability that destroyed it (CR 608.2). Lethal damage and other
+   * state-based actions destroy no permanent of a spell or ability and are not here, and neither is a permanent regenerated or indestructible (CR 701.19a, 702.12b). Absent until one was
+   * destroyed, so the state of a game where none was is as it was.
+   */
+  readonly destroyed?: readonly {
+    readonly controller: SeatId;
+    readonly types: readonly CardType[];
+    readonly by: SeatId;
+  }[];
   /** Permanent-to-graveyard events, including tokens, with their characteristics immediately before leaving. */
   readonly died: readonly {
     readonly controller: SeatId;
@@ -4561,6 +4572,11 @@ export interface TurnLog {
     readonly modified: boolean;
     /** CR 700.4, 205.3: the subtypes it had as it left ("another Human died under your control this turn"). */
     readonly subtypes: readonly string[];
+    /**
+     * CR 108.3, 400.3: the player who owns it, whose graveyard it went to ("put into your graveyard from the battlefield this turn", Caller of the Claw). Only when that player is not
+     * `controller`, so the state of a game where every permanent that died was its owner's is as it was; read as `owner ?? controller`.
+     */
+    readonly owner?: SeatId;
   }[];
   /**
    * Each time a card left a graveyard this turn (D-206, CR 400.7), by the seat that owns the card, in order: "if a card left your graveyard this turn".
