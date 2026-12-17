@@ -180,7 +180,7 @@ describe('validation', () => {
     ['an empty list', { keywords: [] }, 'non-empty list of keyword kinds'],
     ['a keyword the engine cannot grant', { keywords: ['flash'] }, 'can grant, or protection'],
     ['a keyword named twice', { keywords: ['flying', 'flying'] }, 'named twice'],
-    ['another set of cards', { cards: 'exile' }, 'must be "allGraveyards" or "delved"'],
+    ['another set of cards', { cards: 'exile' }, '"allGraveyards", "delved" or "exiledWithCounter"'],
     ['a zone on the filter', { from: { types: ['creature'], zone: 'graveyard' } }, 'no zone'],
     ['a group as the subject', { subject: { kind: 'attached' } }, 'itself'],
   ])('refuses %s', (_why, patch, message) => {

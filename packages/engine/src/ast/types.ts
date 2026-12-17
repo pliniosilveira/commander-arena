@@ -13182,6 +13182,12 @@ export type Replacement =
        * replacement as one it exiled (`GameObject.linkedExile`), as `exile.linked` does. Set by the card's lowering when exactly one other ability reads the link.
        */
       readonly linkExiled?: true;
+      /**
+       * "If a nontoken creature would die, exile that card with a blood counter on it instead" (Rayami, First of the Fallen; CR 614.1a, 700.4, 122.1): the card is exiled with one counter of
+       * this kind on it (a non-empty name as the engine writes counters), as `exileInsteadOfOpponentGraveyard.counter` does. A token is no card and gets none. Only when this replacement
+       * is the one applied: a creature another replacement exiles has no counter.
+       */
+      readonly counter?: string;
     }
   /**
    * "If one or more artifact tokens would be created under your control, that many 5/5 red Dragon creature tokens with flying are created instead" (`thatMany`)
@@ -14701,7 +14707,8 @@ export type StaticEffect =
    * protection, reach, trample, shroud, and vigilance." (Cairn Wanderer) and "If a creature card with flying was exiled with this creature's delve ability, this creature has flying. The
    * same is true for first strike, ..." (Soulflayer; CR 613.1f, 702.9, 702.14, 702.16, 702.66a, 404.1, 607.2a): the permanent, which must be the subject (`this`), has, in layer 6 with
    * its own timestamp, each keyword of the kinds `keywords` that some card `from` matches has as printed: all the cards of every graveyard, whoever owns it (`cards: 'allGraveyards'`), or
-   * the cards in exile that were exiled with its Delve ability as it was cast (`cards: 'delved'`, `GameObject.delveExiled`). The words "as long as" and "if" are this: there is no separate
+   * the cards in exile that were exiled with its Delve ability as it was cast (`cards: 'delved'`, `GameObject.delveExiled`), or every card in exile with a `counter` counter on it (`cards:
+   * 'exiledWithCounter'`, Rayami, First of the Fallen). The words "as long as" and "if" are this: there is no separate
    * condition. A landwalk or protection is taken as the variant a card has (swampwalk, protection from red; each distinct variant found is one more instance, CR 702.14e, 702.16, and the
    * same variant found on several cards is one). Only a keyword ability the card prints counts: a creature card whose own static ability gives itself the keyword has none (ruling), and
    * so such a card gives nothing, and neither does a keyword another effect gave a card (the cards are read as printed, so no effect can loop). `from` is a filter of the card as printed (card types; no zone, owner or controller).
@@ -14711,7 +14718,12 @@ export type StaticEffect =
       readonly kind: 'grantKeywordsOfCards';
       readonly subject: { readonly kind: 'this' };
       readonly from: ObjectFilter;
-      readonly cards: 'allGraveyards' | 'delved';
+      readonly cards: 'allGraveyards' | 'delved' | 'exiledWithCounter';
+      /**
+       * With `cards: 'exiledWithCounter'` (Rayami, First of the Fallen: "As long as an exiled creature card with a blood counter on it has flying, this creature has flying. The same is true for
+       * ..."; CR 122.1, 613.1f): the cards are every card in exile, whoever owns it, that has a counter of this kind on it (a non-empty name as the engine writes counters). Only with that source.
+       */
+      readonly counter?: string;
       /** The kinds of keyword taken over, never empty and none twice, each a keyword the engine can grant (`GRANTABLE_KEYWORDS`) or a landwalk or protection. */
       readonly keywords: readonly Keyword['kind'][];
     }

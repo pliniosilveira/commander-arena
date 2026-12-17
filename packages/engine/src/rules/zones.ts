@@ -1832,10 +1832,17 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
       },
     };
   }
-  // The card exiled instead has the counter (CR 122.1).
-  if (voidCounter !== null && to === 'exile' && next.objects[newId] !== undefined) {
+  // The card exiled instead has the counter (CR 122.1): a void counter (Dauthi Voidwalker), or a blood counter when the creature's death was replaced by Rayami's ability. A token is
+  // no card (CR 111.1) and has none.
+  const exileCounter = voidCounter ?? dieInstead?.counter ?? null;
+  if (
+    exileCounter !== null &&
+    to === 'exile' &&
+    created.card !== null &&
+    next.objects[newId] !== undefined
+  ) {
     const exiled = getObject(next, newId);
-    next = patchObject(next, newId, { counters: { ...exiled.counters, [voidCounter]: 1 } });
+    next = patchObject(next, newId, { counters: { ...exiled.counters, [exileCounter]: 1 } });
   }
   // CR 202.3, 400.7 (Bell Borca, Spectral Sergeant): "Note the mana value of each card as it's put into exile."
   if (to === 'exile' && created.card !== null && next.objects[newId] !== undefined) {

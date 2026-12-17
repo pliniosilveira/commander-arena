@@ -1859,10 +1859,13 @@ export function staticEffectsOn(
       // timestamp; the cards are those of every graveyard, or those exiled with the permanent's Delve. Only the keyword abilities the card prints count (a creature card whose own static
       // ability gives it the keyword has none, ruling 2014-11-24), and the abilities other effects gave the cards are not read (no loop). A landwalk or protection is taken as it is
       // (swampwalk, protection from red): CR 702.14e, 702.16 say different variants are different abilities, and one variant found on several cards is one instance.
+      // CR 122.1 (Rayami, First of the Fallen): or every card in exile, whoever owns it, with a counter of that kind on it.
       const cards =
         mod.cards === 'delved'
           ? delvedCardsOf(state, source.object, mod.from)
-          : graveyardCardsOf(state, source.object, mod.from, true);
+          : mod.cards === 'exiledWithCounter'
+            ? exiledWithCounterCardsOf(state, source.object, mod.counter ?? '', mod.from)
+            : graveyardCardsOf(state, source.object, mod.from, true);
       const given = new Set<string>();
       for (const card of cards) {
         for (const ability of printedAbilities(state, card)) {

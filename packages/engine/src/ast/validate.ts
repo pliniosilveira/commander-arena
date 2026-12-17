@@ -776,6 +776,10 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
       if (r.linkExiled !== undefined && r.linkExiled !== true) {
         issue(out, `${path}.linkExiled`, 'linkExiled must be true when present');
       }
+      // Rayami, First of the Fallen (CR 122.1): the counter the card is exiled with.
+      if (r.counter !== undefined && (typeof r.counter !== 'string' || r.counter === '')) {
+        issue(out, `${path}.counter`, 'the counter must be a non-empty counter name');
+      }
       break;
     default:
       // D-149: "If you would gain life, you gain that much life plus 1 instead."
