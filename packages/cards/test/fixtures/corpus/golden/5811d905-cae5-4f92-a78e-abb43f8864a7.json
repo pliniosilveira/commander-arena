@@ -1,17 +1,8 @@
 {
   "name": "Cauldron of Souls",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "{T}: Choose any number of target creatures. Each of those creatures gains persist until end of turn.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "noun.target-permanent"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "5525fe33"
+  "ast": "2cfaeb43"
 }

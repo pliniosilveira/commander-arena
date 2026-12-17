@@ -1,17 +1,8 @@
 {
   "name": "Ancient Excavation",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "Draw cards equal to the number of cards in your hand, then discard a card for each card drawn this way.",
-      "reason": "unrecognised",
-      "slot": "effect",
-      "closestRule": "effect.discard"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "ce5a6c64"
+  "ast": "57ba2bb9"
 }

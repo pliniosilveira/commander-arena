@@ -1,16 +1,8 @@
 {
   "name": "Grip of Phyresis",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "Gain control of target Equipment, then create a 0/0 black Phyrexian Germ creature token and attach that Equipment to it.",
-      "reason": "notRunnable",
-      "closestRule": "effect.attach"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "2d88b82e"
+  "ast": "6201b51c"
 }

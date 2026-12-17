@@ -1,17 +1,8 @@
 {
   "name": "Manifold Insights",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "Reveal the top ten cards of your library. Starting with the next opponent in turn order, each opponent chooses a different nonland card from among them. Put the chosen cards into your hand and the rest on the bottom of your library in a random order.",
-      "reason": "unrecognised",
-      "slot": "amount",
-      "closestRule": "effect.reveal-choose-keyword-cards"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "bd151c1a"
+  "ast": "f2bf0ca3"
 }
