@@ -1219,6 +1219,8 @@ export interface ChooseOptionDecision extends DecisionBase {
     | 'secretOpponent'
     // CR 614.12a, 110.2 (Pendant of Prosperity): "enters under the control of an opponent of your choice": the options are `seat:<n>` of the opponents.
     | 'opponentControl'
+    // CR 614.12a, 101.4 (Pramikon, Sky Rampart): "As this enters, choose left or right": the options are `left` and `right`.
+    | 'direction'
     // CR 106.1b, 605.1a (Spectral Searchlight): the player a mana ability gives its mana to chooses its color: the options are `W`, `U`, `B`, `R`, `G`; `source` is the permanent with the ability, whose controller has priority again after.
     | 'manaColor'
     | 'option'

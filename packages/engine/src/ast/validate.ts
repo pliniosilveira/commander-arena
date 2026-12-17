@@ -693,6 +693,7 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
           'cardName',
           'secretOpponent',
           'opponentControl',
+          'direction',
         ])
       ) {
         issue(out, `${path}.what`, `unknown choice ${JSON.stringify(r.what)}`);

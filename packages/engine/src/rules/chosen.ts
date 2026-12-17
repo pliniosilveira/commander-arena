@@ -22,7 +22,11 @@ export type ChoiceKind =
   | 'player'
   | 'cardName'
   | 'secretOpponent'
-  | 'opponentControl';
+  | 'opponentControl'
+  | 'direction';
+
+/** The answers of "choose left or right" (CR 101.4), in the order the legal actions follow. */
+export const DIRECTIONS: readonly string[] = ['left', 'right'];
 
 /** The option of the question that stands for `seat` (`seat:<n>`), as the other player questions spell it. */
 export const playerOption = (seat: SeatId): string => `seat:${seat}`;
@@ -79,6 +83,8 @@ export function optionsFor(
     );
   }
   if (what === 'cardName') return game === undefined ? [] : visibleNonlandNames(game.state);
+  // CR 101.4 (Pramikon, Sky Rampart): "choose left or right".
+  if (what === 'direction') return DIRECTIONS;
   // CR 119.4, 119.4b: "pay any amount of life": 0 can always be paid, and no more than the life total.
   if (what === 'lifePaid')
     return Array.from({ length: Math.max(life, 0) + 1 }, (_, i) => String(i));
@@ -106,6 +112,9 @@ export function chosenFromOption(
   named: readonly string[] = [],
 ): ChosenValues | null {
   if (what === 'option') return named.includes(option) ? { option } : null;
+  // CR 101.4: "choose left or right": one of the two directions.
+  if (what === 'direction')
+    return option === 'left' || option === 'right' ? { direction: option } : null;
   // CR 614.12a: "choose a player" is one of the players the question offered (the caller checks the option list).
   if (what === 'player') {
     const seat = seatOfOption(option);

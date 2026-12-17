@@ -107,7 +107,8 @@ export const STATIC_UNSPENT_MANA = defineRule<IrStatic>({
 
 /**
  * `static.attack-only-nearest-chosen`: "Each player may attack only the nearest opponent in the last chosen direction and planeswalkers controlled by that opponent." (Mystic Barrier; CR 508.1a,
- * 604.1, 101.4): a rule for every player while the permanent is on the battlefield, read in the direction its own "choose left or right" last chose. The engine's static
+ * 604.1, 101.4): a rule for every player while the permanent is on the battlefield, read in the direction its own "choose left or right" last chose. "In the chosen direction"
+ * (Pramikon, Sky Rampart) reads the same direction, chosen as it entered. The engine's static
  * `attackOnlyNearestChosen`. Not read: "until your next turn" (an effect, Teyo), another group of players, "may attack" without "only".
  */
 export const STATIC_ATTACK_ONLY_NEAREST_CHOSEN = defineRule<IrStatic>({
@@ -121,15 +122,19 @@ export const STATIC_ATTACK_ONLY_NEAREST_CHOSEN = defineRule<IrStatic>({
   ],
   examples: [
     'Each player may attack only the nearest opponent in the last chosen direction and planeswalkers controlled by that opponent.',
+    // Pramikon, Sky Rampart: the direction chosen as it entered (`asEntersChoose` of `direction`), the same `chosen.direction`.
+    'Each player may attack only the nearest opponent in the chosen direction and planeswalkers controlled by that opponent.',
   ],
   rejects: [
     'Each player may attack only the nearest opponent in the last chosen direction and planeswalkers controlled by that opponent',
     'Each player may attack only the nearest opponent in the last chosen direction.',
+    'Each player may attack only the nearest opponent in the chosen direction.',
+    'Each player may attack only the nearest opponent in the first chosen direction and planeswalkers controlled by that opponent.',
     'Each opponent may attack only the nearest opponent in the last chosen direction and planeswalkers controlled by that opponent.',
   ],
   parse: (ctx, pos) => {
     const r = pattern(
-      /each player may attack only the nearest opponent in the last chosen direction and planeswalkers controlled by that opponent\./iu,
+      /each player may attack only the nearest opponent in the (?:last )?chosen direction and planeswalkers controlled by that opponent\./iu,
     )(ctx, pos);
     if (!r.ok) return r;
     return {
