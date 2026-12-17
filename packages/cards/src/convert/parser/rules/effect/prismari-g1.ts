@@ -302,30 +302,18 @@ export const EFFECT_CREATE_OF_THOSE_TOKENS = defineRule<Clauses>({
     const id = 'effect.create-of-those-tokens';
     const r = sequence(
       literal('create '),
-      choice(
-        spanned(positiveCount),
-        map(spanned(pattern(new RegExp(`X${BOUNDARY}`, 'u'))), ({ span }) => ({ span, x: true })),
+      choice<IrArg>(
+        map(spanned(positiveCount), ({ value, span }): IrArg => ({ kind: 'number', value, span })),
+        map(
+          spanned(pattern(new RegExp(`X${BOUNDARY}`, 'u'))),
+          ({ span }): IrArg => ({ kind: 'x', span }),
+        ),
       ),
       pattern(new RegExp(` of those tokens${BOUNDARY}`, 'iu')),
     )(ctx, pos);
     if (!r.ok) return r;
-    const [, count] = r.value;
-    if ('x' in count) {
-      return {
-        ok: true,
-        value: [
-          makeClause(
-            id,
-            'createOfThose',
-            { count: { kind: 'x', span: count.span } },
-            { start: pos, end: r.pos },
-          ),
-        ],
-        pos: r.pos,
-      };
-    }
-    if (count.value < 2) return fail(ctx, pos);
-    const amount: IrArg = { kind: 'number', value: count.value, span: count.span };
+    const [, amount] = r.value;
+    if (amount.kind === 'number' && amount.value < 2) return fail(ctx, pos);
     return {
       ok: true,
       value: [makeClause(id, 'createOfThose', { count: amount }, { start: pos, end: r.pos })],

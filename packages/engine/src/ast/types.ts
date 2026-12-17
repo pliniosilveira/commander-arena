@@ -1576,6 +1576,12 @@ export interface ObjectFilter {
    */
   readonly notCast?: true;
   /**
+   * "If you didn't cast it from your hand" (Chainer, Nightmare Adept, CR 601.2a, 603.4, 400.7): the object is a permanent that did not come from a spell cast from a hand: it was put onto
+   * the battlefield by an effect, or came from a spell cast from another zone (the graveyard, exile, the command zone), or from a copy of a spell (CR 707.10). Read from the permanent
+   * itself (`GameObject.castFrom`), so it works in a trigger's intervening "if" about another permanent that entered (`subjectMatches`); the filter's zone is the battlefield.
+   */
+  readonly wasNotCastFromHand?: true;
+  /**
    * "A card named Regna, the Redeemer" (CR 201.2, D-489): the object's name (the name of its front face outside the battlefield, CR 711.4 analogue) is exactly this text. Read where the
    * filter is matched against the game (a target slot, an `each` selector, a search of a library); refused in a static ability, as `attacking` is.
    */

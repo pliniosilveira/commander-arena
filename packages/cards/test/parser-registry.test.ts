@@ -1712,6 +1712,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'effect.cast-spell-from-that-players-graveyard-any-color': permanent(
     (e) => `Whenever equipped creature deals combat damage to a player, ${e}.`,
   ),
+  // Chainer, Nightmare Adept: a permission, here in an attack trigger.
+  'effect.cast-a-spell-from-your-graveyard': permanent((e) => `Whenever ~ attacks, ${e}.`),
   'condition.milled-this-way': spell(
     (e) => `Mill three cards. If ${e}, each opponent loses 2 life.`,
   ),
