@@ -1246,6 +1246,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'searchedThisWay' }
     // "If you didn't draw cards this way" (Mr. Foxglove, CR 608.2c, 121.1): no card was drawn by a draw of the controller before it in the same text
     | { readonly kind: 'notDrewThisWay' }
+    // "If no counters were removed this way" (Bounty of the Luxa, CR 608.2c, 122.1): no counter came off a permanent by a removal before it in the same text
+    | { readonly kind: 'noCountersRemovedThisWay' }
     // "If time gets more votes", "if the vote is tied" (issue 17, CR 701.38a): the tally of the vote before it in the same text; the option as the card words it
     | { readonly kind: 'voteMost'; readonly option: string }
     | { readonly kind: 'voteTied' }

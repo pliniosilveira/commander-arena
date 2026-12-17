@@ -966,6 +966,7 @@ describe('unmatched abilities', () => {
       'condition.put-counters-this-way',
       'condition.returned-own-nontoken-this-way',
       'condition.didnt-draw-this-way',
+      'condition.no-counters-removed-this-way',
       'condition.this-power',
       'condition.first-combat-phase',
       'condition.combat-damaged-by',

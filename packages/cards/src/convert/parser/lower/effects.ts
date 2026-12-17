@@ -5159,7 +5159,8 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
                             test === 'discardedSpellThisWay' ||
                             test === 'destroyedThisWay' ||
                             test === 'searchedThisWay' ||
-                            test === 'notDrewThisWay'
+                            test === 'notDrewThisWay' ||
+                            test === 'noCountersRemovedThisWay'
                           ? 'thisWayAtLeast'
                           : test === 'discardedGreatestThisWay'
                             ? 'youDiscardedGreatestThisWay'

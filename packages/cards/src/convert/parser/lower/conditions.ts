@@ -1805,6 +1805,16 @@ export function lowerCondition(
       if (ctx?.drewBefore !== 'you') return failure(c, []);
       return ok({ kind: 'not', term: { kind: 'thisWayAtLeast', what: 'playersDrew', count: 1 } });
     }
+    case 'noCountersRemovedThisWay': {
+      // "If no counters were removed this way" (Bounty of the Luxa, CR 608.2c, 122.1): what a removal of counters before it in the same text did; a removal that took none off (no counter,
+      // or the permanent gone) leaves the count at 0, so the condition holds. The validation of the card refuses it with no removal before it.
+      const blocked = missingFeatures(['condition:thisWayAtLeast', 'condition:not']);
+      if (blocked.length > 0) return failure(c, blocked);
+      return ok({
+        kind: 'not',
+        term: { kind: 'thisWayAtLeast', what: 'countersRemoved', count: 1 },
+      });
+    }
     case 'dealtDamageThisWay': {
       // "If a Dinosaur is dealt damage this way" (Marauding Raptor, CR 608.2c, 120.3, 615.6): the one object the `dealDamage` before it dealt damage to is what the filter says, and
       // some damage was dealt to it (damage that was prevented is not dealt, so the engine's `thisWay` count is at least 1). Refused after anything else.

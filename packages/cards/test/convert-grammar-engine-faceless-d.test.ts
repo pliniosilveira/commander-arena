@@ -305,3 +305,78 @@ describe('Volrath, the Shapestealer: "becomes a copy of target creature with a c
     g.expect.derived('volrath', { subtypes: ['Zombie'] });
   });
 });
+
+// ---- 4. "If no counters were removed this way, ... Otherwise, ..." (CR 608.2c, 122.1)
+
+const BOUNTY = real('Bounty of the Luxa');
+const SMASH = parsed('SYNTHETIC Parsed Disenchant', 'Instant', 'Destroy target enchantment.', {
+  manaCost: '{1}{W}',
+  colors: ['W'],
+});
+
+describe('Bounty of the Luxa: remove all flood counters, then a counter and a card or {C}{G}{U}', () => {
+  const start = (flood: number, seats: 2 | 3 = 2, extra?: (b: Builder) => void) => {
+    const b: Builder = scenario({ seats }).define(BOUNTY).define(SMASH);
+    b.seat(0).library(...FILLER);
+    b.battlefield(BOUNTY.name, flood > 0 ? { counters: { flood } } : {});
+    b.seat(1).library(...FILLER);
+    if (seats === 3) b.seat(2).library(...FILLER);
+    extra?.(b);
+    const g = b.at('upkeep', { active: 0, turn: 3 }).build();
+    g.advanceTo('precombatMain');
+    return g;
+  };
+
+  test('with no flood counter: it gets one and its controller draws a card, no mana', () => {
+    const g = start(0);
+    const hand = g.state.seats[0]?.hand.length ?? 0;
+    g.passAll();
+    g.expect.counters(BOUNTY.name, { flood: 1 });
+    expect(g.state.seats[0]?.hand.length).toBe(hand + 1);
+    g.expect.pool(0, '');
+    g.expect.invariants();
+  });
+
+  test('with flood counters: all of them come off and {C}{G}{U} is added; no card is drawn', () => {
+    const g = start(3);
+    const hand = g.state.seats[0]?.hand.length ?? 0;
+    g.passAll();
+    g.expect.counters(BOUNTY.name, {});
+    expect(g.state.seats[0]?.hand.length).toBe(hand);
+    g.expect.pool(0, { C: 1, G: 1, U: 1 });
+    g.expect.invariants();
+  });
+
+  test('several counters still give only one {C}{G}{U} (Scryfall ruling)', () => {
+    const g = start(1);
+    g.passAll();
+    g.expect.pool(0, { C: 1, G: 1, U: 1 });
+    g.expect.counters(BOUNTY.name, {});
+  });
+
+  test('it alternates over two turns: a counter and a card, then the mana (3 seats)', () => {
+    const g = start(0, 3);
+    g.passAll();
+    g.expect.counters(BOUNTY.name, { flood: 1 });
+    g.advanceTo('precombatMain', { turn: 'next' });
+    g.advanceTo('precombatMain', { turn: 'next' });
+    g.advanceTo('precombatMain', { turn: 'next' });
+    g.passAll();
+    g.expect.counters(BOUNTY.name, {});
+    g.expect.pool(0, { C: 1, G: 1, U: 1 });
+  });
+
+  test('if it left the battlefield in response, nothing is removed or put but its controller still draws (Scryfall ruling)', () => {
+    const g = start(0, 2, (b) => {
+      b.seat(1).hand(SMASH.name).battlefield('Plains', 'Plains');
+    });
+    const hand = g.state.seats[0]?.hand.length ?? 0;
+    g.act(0).pass();
+    g.act(1).cast(SMASH.name, { targets: [BOUNTY.name], pay: true });
+    g.passAll();
+    g.expect.zone(BOUNTY.name, 'graveyard', { seat: 0 });
+    expect(g.state.seats[0]?.hand.length).toBe(hand + 1);
+    g.expect.pool(0, '');
+    g.expect.invariants();
+  });
+});
