@@ -3,11 +3,12 @@
  * words are new.
  */
 import { literal, pattern, satisfy, sequence } from '../../combinators';
-import type { IrBasePt, IrNoun, IrTypeList } from '../../ir/types';
+import type { IrBasePt, IrClause, IrNoun, IrTypeList } from '../../ir/types';
+import { KEYWORD_WORDS } from '../keyword/list';
 import { BOUNDARY } from '../noun/phrases';
 import { defineRule, family, spanned } from '../registry';
 import { CREATURE_TYPE_LIST } from './becomes';
-import { type Clauses, single } from './operands';
+import { type Clauses, makeClause, single } from './operands';
 
 const ID = 'effect.becomes-artifact-creature-permanently';
 
@@ -185,8 +186,88 @@ export const EFFECT_HAVE_BECOME_ARTIFACT_CREATURE_PERMANENTLY = defineRule<Claus
   ),
 });
 
+const GAINS_ID = 'effect.becomes-creature-type-and-gains-permanently';
+
+/**
+ * `effect.becomes-creature-type-and-gains-permanently`: "it becomes an Angel in addition to its other types and gains flying" (issue 1052, Archangel Elspeth; CR 205.1b, 205.3d: it
+ * keeps every type it had and has the creature types too; CR 611.2a, 613.1d, 613.1f: with no duration both the type, in layer 4, and the keywords, in layer 6, last until the permanent
+ * leaves the battlefield; CR 611.2c: the permanent is the one named as the effect resolves). What `effect.becomes-creature-type-permanently` reads, then " and gains " and keywords, a grant
+ * of each to the same permanent with no end (the `forGood` flag, as Waker of the Wilds). Not read: a duration, no "in addition to", a card type, an ability in quotes, a trailing clause.
+ */
+export const EFFECT_BECOMES_CREATURE_TYPE_AND_GAINS_PERMANENTLY = defineRule<Clauses>({
+  id: GAINS_ID,
+  family: 'effect',
+  leading: ['target', 'it'],
+  cites: [
+    'CR 205.1b (Type Line)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 613.1d (Interaction of Continuous Effects)',
+    'CR 613.1f (Interaction of Continuous Effects)',
+    'CR 611.2c (Continuous Effects)',
+  ],
+  examples: [
+    'it becomes an Angel in addition to its other types and gains flying',
+    'target creature becomes a Demon in addition to its other types and gains flying',
+    'target creature becomes a Dragon in addition to its other types and gains flying and haste',
+  ],
+  rejects: [
+    'it becomes an Angel in addition to its other types and gains flying until end of turn',
+    'it becomes an Angel in addition to its other types',
+    'it becomes an Angel and gains flying',
+    'it becomes an Angel in addition to its other types and gains',
+    'it becomes an Angel in addition to its other types and gains flying and draws a card',
+    'it becomes an artifact creature in addition to its other types and gains flying',
+    'it becomes an Angel in addition to its other types and has flying',
+    'target creatures become Angels in addition to their other types and gain flying',
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      pattern(
+        /(?=[^.]*? becomes an? [^.]*? in addition to (?:its|his|her|their) other types and gains )/iu,
+      ),
+      family<IrNoun>('noun', { only: ['noun.target-permanent', 'noun.it'] }),
+      pattern(/ becomes an? /iu),
+      spanned(CREATURE_TYPE_LIST),
+      pattern(/ in addition to (?:its|his|her|their) other types and gains /iu),
+      spanned(KEYWORD_WORDS),
+      pattern(new RegExp(`${BOUNDARY}(?! (?:until|and|for|as|this))`, 'iu')),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [, objects, , named, , keywords] = r.value;
+    const types: IrTypeList = {
+      kind: 'typeList',
+      subtypes: named.value,
+      additive: true,
+      span: named.span,
+      rule: GAINS_ID,
+    };
+    const clauses: IrClause[] = [
+      {
+        ...makeClause(GAINS_ID, 'becomesCreatureTypePermanently', { objects, types }, named.span),
+        connector: 'and' as const,
+      },
+    ];
+    keywords.value.forEach((name, i, all) => {
+      const grant = makeClause(
+        GAINS_ID,
+        'grantKeyword',
+        {
+          objects,
+          keyword: { kind: 'keywordName', name, span: keywords.span, rule: GAINS_ID },
+          // CR 611.2a: no duration, so the keyword lasts as long as the permanent stays on the battlefield.
+          forGood: { kind: 'flag', value: true, span: keywords.span, rule: GAINS_ID },
+        },
+        keywords.span,
+      );
+      clauses.push({ ...grant, ...(i < all.length - 1 ? { connector: 'and' as const } : {}) });
+    });
+    return { ok: true, value: clauses, pos: r.pos };
+  },
+});
+
 export const BECOMES_PERMANENTLY_EFFECT_RULES = [
   EFFECT_BECOMES_ARTIFACT_CREATURE_PERMANENTLY,
   EFFECT_HAVE_BECOME_ARTIFACT_CREATURE_PERMANENTLY,
   EFFECT_BECOMES_CREATURE_TYPE_PERMANENTLY,
+  EFFECT_BECOMES_CREATURE_TYPE_AND_GAINS_PERMANENTLY,
 ];
