@@ -26,6 +26,7 @@ import { lowerChooseColorMana } from './chosen-color-mana';
 import { amountArg, arg, type Effects, failure, operand } from './clauses';
 import { lowerCondition } from './conditions';
 import { lowerCost } from './costs';
+import { lowerDestroyAtEndOfCombat } from './destroy-at-end-of-combat';
 import { lowerClause } from './effects';
 import { lowerEnchantOnlyRider } from './enchant-only-rider';
 import { lowerEntersWithCountersIfX } from './enters-with-x-counters';
@@ -6246,6 +6247,13 @@ function lowerStep(
   // "Whenever a creature you control fights, put two +1/+1 counters on it at the beginning of the next end step." (Foe-Razer Regent, CR 603.7, 603.7c, 122.6).
   if (first.verb === 'addCountersAtEndStep') {
     const delayed = lowerCountersAtEndStep(sentence, ctx);
+    if (!delayed.ok) return stop(delayed);
+    steps.push({ effects: delayed.value, replaceable: false });
+    return { last: i };
+  }
+  // "Whenever ~ blocks or becomes blocked by a nonblack creature, destroy that creature at end of combat." (Gorgon Recluse, CR 603.7, 603.7c, 701.8, 511.1).
+  if (first.verb === 'destroyAtEndOfCombat') {
+    const delayed = lowerDestroyAtEndOfCombat(sentence, ctx);
     if (!delayed.ok) return stop(delayed);
     steps.push({ effects: delayed.value, replaceable: false });
     return { last: i };

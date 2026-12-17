@@ -6323,7 +6323,10 @@ export type Effect =
    * whatever happens to its source (it is not an ability of any object). A step that has already begun this turn
    * does not trigger it (CR 603.7a). `effect` is run when it triggers, with that controller as "you". It names no
    * object (nothing of a spell is left to name, CR 603.7c) and no target: `validateCard` allows only `draw`,
-   * `gainLife` and `loseLife` of a player selector and a fixed amount. The ability goes on the stack, can be
+   * `gainLife` and `loseLife` of a player selector and a fixed amount, and the shapes `validate-later.ts` lists for objects the
+   * effect before it made. One more names an object of the trigger: a `destroy` of `triggerSources` ("destroy that creature at end of combat", Gorgon Recluse: the
+   * other creature of the combat) or of `triggerSubject`, bound as the ability is created (`boundObjects`, CR 603.7c: one that has left the battlefield by then is a new object and is not
+   * destroyed; the source may be gone, CR 603.7e). The ability goes on the stack, can be
    * responded to and is ordered with the controller's other triggers, as any triggered ability.
    */
   | {

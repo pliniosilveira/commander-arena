@@ -393,6 +393,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'delayedReturnToCommandZone',
     // Ahoy Mateys deck, group 3 (Zara): "Return that creature to its owner's hand at the beginning of the next end step" (a delayed `moveToZone` to the hand of the `moved` objects).
     'delayedReturnToHand',
+    // Merciless Rage deck, group D (Gorgon Recluse): "destroy that creature at end of combat" (a delayed `destroy` of the `triggerSources` or the `triggerSubject`).
+    'delayedDestroy',
     // D-433: "Tiered", a mode with a cost listed before its effect (`SpellMode.cost`, CR 700.2h, 702.183a).
     'modeCost',
     // CR 700.2b, 700.2d: "you may choose two. Each mode must target a different player." (`ModeChoice.allOrNone`, `differentTargets`).
@@ -3692,6 +3694,8 @@ export const ABILITY_FEATURES = [
   'delayedReturnToCommandZone',
   /** "Return that creature to its owner's hand at the beginning of the next end step" (Zara, CR 603.7c, 108.3): a `delayedTrigger` of a `moveToZone` to the hand of the `moved` objects. */
   'delayedReturnToHand',
+  /** "Destroy that creature at end of combat" (Gorgon Recluse, CR 603.7c, 701.8): a `delayedTrigger` of a `destroy` of the `triggerSources` or `triggerSubject` object of the trigger, bound as the ability is created. */
+  'delayedDestroy',
   /** "Tiered" (D-433, CR 700.2h, 702.183a): a mode of a modal spell with a cost listed before its effect, paid as an additional cost when the mode is chosen (`SpellMode.cost`). */
   'modeCost',
   /** "At the beginning of combat on your turn, you may choose two." (CR 700.2, 700.2b): a triggered ability's `ModeChoice.allOrNone`, no mode or exactly `max` of them. */
@@ -5594,6 +5598,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   objectMatchesTriggerCard: true,
   delayedReturnToCommandZone: true,
   delayedReturnToHand: true,
+  delayedDestroy: true,
   modeCost: true,
   modeAllOrNone: true,
   modeDifferentTargets: true,
