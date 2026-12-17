@@ -789,7 +789,6 @@ export const KEYWORD_MORPH_SACRIFICE = defineRule<readonly IrKeyword[]>({
     'Morph—Sacrifice another creature',
     'Morph—Sacrifice',
     'Morph—{1}, Sacrifice another creature.',
-    'Morph—Sacrifice another creature and a land.',
     'Morph—Pay 3 life.',
     'Morph—Reveal a blue card in your hand.',
     'Megamorph—Sacrifice another creature.',
@@ -815,10 +814,10 @@ export const KEYWORD_MORPH_SACRIFICE = defineRule<readonly IrKeyword[]>({
 });
 
 export const ALT_COST_KEYWORD_RULES = [
-  KEYWORD_MORPH_SACRIFICE,
   KEYWORD_OVERLOAD,
   KEYWORD_EVOKE,
   KEYWORD_EVOKE_EXILE,
+  KEYWORD_MORPH_SACRIFICE,
   KEYWORD_DASH,
   KEYWORD_BESTOW,
   KEYWORD_MUTATE,

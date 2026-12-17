@@ -750,6 +750,7 @@ export const ALTERNATIVE_COST_NEEDS: readonly FeatureRef[] = [
   'castAlternative:foretell',
   'castAlternative:morph',
   'ability:megamorph',
+  'ability:morphSacrifice',
   'castAlternative:disguise',
   'castAlternative:impending',
   'castAlternative:awaken',
