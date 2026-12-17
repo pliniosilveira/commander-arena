@@ -441,6 +441,20 @@ describe('a player leaves the game (CR 800.4a, 800.4c, 112.2)', () => {
     g.expect.invariants();
   });
 
+  test('the player who gained the spell leaves as they are asked for its new targets: the effect ends, nobody chooses, and the spell goes on as its first controller cast it (ruling)', () => {
+    const g = table();
+    exchange(g, SIPHON, [{ player: 1 }]);
+    g.passAll();
+    g.expect.pending('targets', 2);
+    g.act(2).concede();
+    expect(g.state.pending?.kind).not.toBe('targets');
+    expect(who(g, SIPHON, 'stack')).toBe(0);
+    g.passAll();
+    g.expect.life(0, 42);
+    g.expect.life(1, 38);
+    g.expect.invariants();
+  });
+
   test('the player who put the spell on the stack leaves while another controls it: the spell, which they own, leaves the game', () => {
     const g = stolen();
     g.act(0).concede();

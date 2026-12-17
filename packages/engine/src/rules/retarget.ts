@@ -10,6 +10,7 @@
  * resolution, which this file cannot import.)
  */
 import type { TargetsDecision } from '../state/decisions';
+import { getSeat } from '../state/ops';
 import type { GameObject, GameState, Instruction, ResolutionContext } from '../state/types';
 import { controllerOf } from './control';
 import { newTargetSlots, waysToFill } from './copy-spell';
@@ -53,6 +54,8 @@ export function runChooseNewTargets(
   ins: ChooseNewTargetsInstruction,
 ): StepOutcome {
   const obj = state.objects[ins.object];
+  // Sudden Substitution ruling: the player who gained the spell left the game as they were asked (CR 800.4a): the effect that gave them the spell ended, so nobody chooses.
+  if (ins.seat !== undefined && getSeat(state, ins.seat).hasLost) return done(state);
   const decision = obj === undefined ? null : retargetDecision(state, res, ins, obj);
   if (decision === null) return done(state);
   return { state, events: [], front: [], needs: decision };
