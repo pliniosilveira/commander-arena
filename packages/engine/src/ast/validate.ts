@@ -707,6 +707,8 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
     case 'exileInsteadOfGraveyard':
     case 'exileUncycledCyclingCardInsteadOfGraveyard':
     case 'exileUnlessCastWithMana':
+    // Hades, Sorcerer of Eld: no parameters; the cards and tokens of the controller's graveyard.
+    case 'exileInsteadOfYourGraveyard':
       // Issue 839 (Luminous Phantom): nothing to check, the object it replaces is the one with the ability.
       break;
     case 'exileInsteadOfOpponentGraveyard':

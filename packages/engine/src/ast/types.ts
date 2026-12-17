@@ -13530,6 +13530,13 @@ export type Replacement =
    */
   | { readonly kind: 'exileInsteadOfGraveyard' }
   /**
+   * "If a card or token would be put into your graveyard from anywhere, exile it instead." (Hades, Sorcerer of Eld; CR 614.1a, 400.3, 111.1): a replacement effect of a permanent on the
+   * battlefield for every card and every token its controller owns that would be put into that player's graveyard, from any zone (the battlefield, a hand, a library, the stack): it is
+   * exiled instead, so a creature of theirs never dies and a spell of theirs that resolves is exiled. It applies to the permanent itself, and to the permanents that leave together with it
+   * (CR 614.12: read as the event begins; the ruling of Hades). It is the ability of a permanent on the battlefield, lost with "loses all abilities". No parameters.
+   */
+  | { readonly kind: 'exileInsteadOfYourGraveyard' }
+  /**
    * "If a card that has a cycling ability would be put into your graveyard from anywhere and it wasn't cycled, exile it instead." (Abandoned Sarcophagus; CR 614.1a, 702.29a, 702.29c, 400.3):
    * a replacement effect of a permanent on the battlefield for every card its controller owns that has a cycling or typecycling ability (printed, read in any zone) and would be put into that
    * player's graveyard from any zone: it is exiled instead, unless the move is the discard that pays a cycling cost (the card is then cycled). A token is no card. When several apply, the
@@ -15622,6 +15629,12 @@ export type StaticEffect =
    * value, with the X announced counted, CR 202.3e), never for its mana cost; a card with its own way to be cast from the graveyard keeps it.
    */
   | { readonly kind: 'playSurveiledFromGraveyard' }
+  /**
+   * "During your turn, you may play cards from your graveyard." (Hades, Sorcerer of Eld; CR 601.2a, 305.1, 604.1): while the permanent has the ability, its controller may, in their own turn,
+   * play any land card of their own graveyard (as a land play: the turn's land drop, CR 305.2) and cast any other card of it as a spell, at the timing its type allows and paying all its costs
+   * (the rulings). The permission is not used up. No parameters.
+   */
+  | { readonly kind: 'playFromGraveyardYourTurn' }
   /**
    * "During each of your turns, you may play a land and cast a spell from among cards in graveyards that were put there from libraries this turn." (Coram, the Undertaker; CR 601.2a,
    * 305.1, 404.1, 400.7, 604.1): while the permanent has the ability, its controller may, in their own turn, play one land and cast one spell (each a slot of its own, used once a turn

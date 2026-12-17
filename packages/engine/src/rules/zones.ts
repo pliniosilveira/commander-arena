@@ -127,6 +127,7 @@ import { noteExiledCard } from './exile-notes';
 import { faceDownEntry } from './face-down';
 import { applyGraveyardRider } from './graveyard-play';
 import {
+  exilesInsteadOfOwnGraveyard,
   exilesItselfInsteadOfEntering,
   exilesItselfInsteadOfGraveyard,
   exilesUncycledCyclingCard,
@@ -687,6 +688,11 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
   // CR 614.1a, 122.1 (issue 102, Dauthi Voidwalker): "If a card would be put into an opponent's graveyard from anywhere, instead exile it with a void counter on it."
   const voidCounter = to === 'graveyard' ? opponentGraveyardReplacement(state, old) : null;
   if (voidCounter !== null) {
+    to = 'exile';
+    toSeat = null;
+  }
+  // CR 614.1a, 614.12 (Hades, Sorcerer of Eld): "If a card or token would be put into your graveyard from anywhere, exile it instead": a card or token of the controller of the permanent.
+  if (to === 'graveyard' && exilesInsteadOfOwnGraveyard(state, old, request.replacers)) {
     to = 'exile';
     toSeat = null;
   }

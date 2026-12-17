@@ -292,6 +292,42 @@ export const STATIC_PLAY_SURVEILED_GRAVEYARD = defineRule<IrStatic>({
 });
 
 /**
+ * `static.play-cards-from-graveyard-your-turn`: "During your turn, you may play cards from your graveyard." (Hades, Sorcerer of Eld; CR 601.2a, 305.1, 604.1: while it is the controller's
+ * turn, any card of their graveyard is played at the timing of its type, a land as the turn's land play, paying all its costs). The engine's `playFromGraveyardYourTurn`. Not read: another
+ * player's graveyard, "lands" or "spells" alone, another turn, a count, more text.
+ */
+export const STATIC_PLAY_CARDS_FROM_GRAVEYARD_YOUR_TURN = defineRule<IrStatic>({
+  id: 'static.play-cards-from-graveyard-your-turn',
+  family: 'static',
+  leading: ['during'],
+  cites: ['CR 601.2a (Casting Spells)', 'CR 305.1 (Lands)', 'CR 604.1 (Handling Static Abilities)'],
+  examples: ['During your turn, you may play cards from your graveyard.'],
+  rejects: [
+    'During your turn, you may play cards from your graveyard',
+    "During an opponent's turn, you may play cards from your graveyard.",
+    'During your turn, you may play lands from your graveyard.',
+    "During your turn, you may play cards from an opponent's graveyard.",
+    'During your turn, you may play a card from your graveyard.',
+    'During your turn, you may play cards from your graveyard. Draw a card.',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(/during your turn, you may play cards from your graveyard\./iu)(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject: youNoun('static.play-cards-from-graveyard-your-turn', pos),
+        effects: [{ kind: 'playFromGraveyardYourTurn' }],
+        span: { start: pos, end: r.pos },
+        rule: 'static.play-cards-from-graveyard-your-turn',
+      },
+      pos: r.pos,
+    };
+  },
+});
+
+/**
  * `static.space-sculptor`: "Space sculptor" (Space Beleren, Unfinity), written `~ sculptor` once the first word of the card's name is read as the card: the ability that divides the
  * battlefield into the sectors alpha, beta and gamma. The engine's `spaceSculptor`. The reminder text is not part of the line. Not read: another word after it, a cost or a keyword.
  */
@@ -631,6 +667,7 @@ export const DRAGON_STATIC_RULES = [
   STATIC_EXTRA_VOTE,
   STATIC_SPACE_SCULPTOR,
   STATIC_PLAY_SURVEILED_GRAVEYARD,
+  STATIC_PLAY_CARDS_FROM_GRAVEYARD_YOUR_TURN,
   STATIC_PLAY_LIBRARY_GRAVEYARDS,
   STATIC_CAST_FROM_TOP,
 ].map(quietly);

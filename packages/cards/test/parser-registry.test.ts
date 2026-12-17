@@ -160,6 +160,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.energy-gain-double': asIs,
   'replacement.energy-gain-bonus': asIs,
   'replacement.mill-plus': asIs,
+  'replacement.exile-instead-of-your-graveyard': asIs,
   'replacement.roll-dice-extra-ignore-lowest': asIs,
   'replacement.copy-spell-extra': asIs,
   // Counter Intelligence deck, group 2 (Tekuthal).
@@ -1470,6 +1471,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.extra-vote': asIs,
   'static.space-sculptor': asIs,
   'static.play-surveiled-graveyard': asIs,
+  'static.play-cards-from-graveyard-your-turn': asIs,
   'trigger.enters-and-upkeep': permanent((e) => `When ${e}, you gain 1 life.`),
   'trigger.remove-counter-exiled': whenever,
   'trigger.counters-removed-self': whenever,
