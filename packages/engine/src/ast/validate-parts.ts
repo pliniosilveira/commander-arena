@@ -11670,6 +11670,11 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.chosenTo`, 'the chosen pile is put into the graveyard');
       }
       break;
+    case 'revealOpponentsChoose':
+      // Manifold Insights (CR 101.4, 608.2d): the top cards of the controller's library, chosen from by each opponent; a filter on cards in a library.
+      checkAmount(e.count, `${path}.count`, scope, out);
+      checkLibraryFilter(e.filter, `${path}.filter`, out, scope);
+      break;
     case 'separateMovedPiles':
       // Boneyard Parley (CR 700.3, 608.2d): the cards an effect before it moved (exiled) are separated; the pile chosen enters under the controller's control, the other goes to the graveyards.
       if (kindOf(e.objects) !== 'moved') {
