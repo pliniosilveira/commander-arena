@@ -2350,6 +2350,28 @@ export function declareTargets(
         );
       }
     }
+    if (spec.chosenByOpponentControlling !== undefined) {
+      // CR 601.2c, 602.2b, 109.4 (Magus of the Arena): "target creature of an opponent's choice they control": one object target of an activated ability, among an opponent's permanents.
+      if (
+        spec.chosenByOpponentControlling !== true ||
+        !controllerChoiceAllowed ||
+        what?.kind !== 'object' ||
+        what.filter?.controller !== 'opponent' ||
+        (spec.min ?? 1) !== 1 ||
+        (spec.max ?? 1) !== 1 ||
+        spec.anyNumber === true ||
+        spec.countX === true ||
+        spec.divide !== undefined ||
+        spec.chosenByControllerOf !== undefined ||
+        spec.chosenBy !== undefined
+      ) {
+        issue(
+          out,
+          `${p}.chosenByOpponentControlling`,
+          'chosenByOpponentControlling is one object target of an activated ability whose filter names an opponent as its controller',
+        );
+      }
+    }
     if (spec.sameControllerAs !== undefined) {
       // CR 115.1, 109.4: "another target creature that player controls": an earlier object slot of the ability, and permanents on the battlefield.
       if (

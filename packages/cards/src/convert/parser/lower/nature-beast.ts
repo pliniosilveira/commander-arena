@@ -89,6 +89,53 @@ const EACH_DESTROYED_LAND_CONTROLLER_SEARCHES: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Tap target creature you control and target creature of an opponent's choice they control. Those creatures fight each other." (Magus of the Arena; CR 701.26a, 701.14a, 601.2c): two
+ * slots, the second `chosenByOpponentControlling`, the engine's `tap` of each and their `fight`. Only an activated ability.
+ */
+const TAP_FIGHT_OPPONENT_CHOICE: Lowering<IrClause, Effects> = {
+  head: 'tapFightOpponentChoice',
+  id: 'lower.tap-fight-opponent-choice',
+  needs: ['effect:tap', 'effect:fight', 'selector:target'],
+  lower(clause, ctx) {
+    if (ctx.owner !== 'ability' || ctx.triggeredBody || ctx.targets.length > 0) {
+      return failure(clause);
+    }
+    const mine = 't1';
+    const theirs = 't2';
+    ctx.targets.push(
+      {
+        id: mine,
+        what: {
+          kind: 'object',
+          filter: { zone: 'battlefield', types: ['creature'], controller: 'you' },
+        },
+      },
+      {
+        id: theirs,
+        what: {
+          kind: 'object',
+          filter: { zone: 'battlefield', types: ['creature'], controller: 'opponent' },
+        },
+        chosenByOpponentControlling: true,
+      },
+    );
+    return {
+      ok: true,
+      value: [
+        { kind: 'tap', objects: { kind: 'target', id: mine } },
+        { kind: 'tap', objects: { kind: 'target', id: theirs } },
+        {
+          kind: 'fight',
+          fighters: { kind: 'target', id: mine },
+          against: { kind: 'target', id: theirs },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 /** Features the lowerings of this file can name, for the dimension test. */
 export const NATURE_BEAST_NEEDS: readonly FeatureRef[] = [
   'effect:dealDamage',
@@ -96,10 +143,13 @@ export const NATURE_BEAST_NEEDS: readonly FeatureRef[] = [
   'effect:revealTopCard',
   'effect:spellEntersWithCounters',
   'effect:search',
+  'effect:tap',
+  'effect:fight',
 ];
 
 export const NATURE_BEAST_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   DEAL_DAMAGE_EVENLY,
   REVEAL_TOP_ENTERS_WITH_TOTAL_MANA_VALUE,
   EACH_DESTROYED_LAND_CONTROLLER_SEARCHES,
+  TAP_FIGHT_OPPONENT_CHOICE,
 ];

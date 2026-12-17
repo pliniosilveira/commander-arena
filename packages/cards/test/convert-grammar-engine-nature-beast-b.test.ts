@@ -436,3 +436,59 @@ describe('"Destroy all nonbasic lands. For each land destroyed this way, its con
     g.expect.invariants();
   });
 });
+
+describe('"{3}, {T}: Tap target creature you control and target creature of an opponent\'s choice they control. Those creatures fight each other." (CR 701.14a, 601.2c, 109.4)', () => {
+  const magus = parsed(
+    'SYNTHETIC Arena Magus',
+    'Creature — Human Wizard',
+    "{3}, {T}: Tap target creature you control and target creature of an opponent's choice they control. Those creatures fight each other. (Each deals damage equal to its power to the other.)",
+    { manaCost: '{4}{R}{R}', power: '5', toughness: '5', colors: ['R'] },
+  );
+  const SPIDER = 'Giant Spider';
+  const ANGEL = 'Serra Angel';
+
+  const table = (seats: number): ScenarioGame => {
+    const b = scenario({ seats })
+      .define(magus)
+      .seat(0)
+      .battlefield(magus.name, BEARS, 'Mountain', 'Mountain', 'Mountain')
+      .library(...FILL)
+      .seat(1)
+      .battlefield(SPIDER)
+      .library(...FILL);
+    if (seats === 3)
+      b.seat(2)
+        .battlefield(ANGEL)
+        .library(...FILL);
+    return b.at('precombatMain', { active: 0, turn: 3 }).build();
+  };
+
+  test('with three players the activator chooses the opponent, who chooses one of their own creatures; both are tapped and fight', () => {
+    const g = table(3);
+    g.act(0).activate(magus.name, { targets: [BEARS] });
+    g.expect.pending('chooseOption', 0);
+    g.act(0).chooseOption('seat:2');
+    g.expect.pending('targets', 2);
+    // Only the creatures of the chosen opponent are offered.
+    expect(() => g.act(2).chooseTargets(SPIDER)).toThrow();
+    g.act(2).chooseTargets(ANGEL);
+    g.act(0).payAuto();
+    g.passAll();
+    g.expect.zone(BEARS, 'graveyard', { seat: 0 });
+    g.expect.damage(ANGEL, 2);
+    expect(getView(g.state, 0).battlefield.find((o) => o.name === ANGEL)?.tapped).toBe(true);
+    expect(getView(g.state, 0).battlefield.find((o) => o.name === SPIDER)?.tapped).toBe(false);
+    g.expect.invariants();
+  });
+
+  test('with one opponent, that opponent chooses at once', () => {
+    const g = table(2);
+    g.act(0).activate(magus.name, { targets: [magus.name] });
+    g.expect.pending('targets', 1);
+    g.act(1).chooseTargets(SPIDER);
+    g.act(0).payAuto();
+    g.passAll();
+    g.expect.zone(SPIDER, 'graveyard', { seat: 1 });
+    g.expect.damage(magus.name, 2);
+  });
+});

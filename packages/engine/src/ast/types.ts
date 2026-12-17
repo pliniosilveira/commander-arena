@@ -2862,6 +2862,13 @@ export interface TargetSpec {
    */
   readonly chosenByControllerOf?: string;
   /**
+   * "Tap target creature you control and target creature of an opponent's choice they control" (Magus of the Arena, CR 601.2c, 602.2b, 115.1, 109.4; rulings 2007-02-01): after the activator
+   * chose the other slots, an opponent of the activator's choice (asked only with more than one left) chooses the target of this slot among the permanents they control that the filter
+   * matches; the activator stays the controller of the ability. The chosen target remembers that opponent (`ChosenTarget.group`): as the ability resolves it is legal only while that player
+   * controls it, and a changed target is another permanent of theirs. Only a slot of an activated ability, one object target (`min` and `max` 1) whose filter names `controller` `opponent`.
+   */
+  readonly chosenByOpponentControlling?: true;
+  /**
    * "~ deals 5 damage to target opponent chosen at random from among your opponents" (Explosion of Riches, CR 115.1, 603.3d; ruling 2020-11-10: "put on the stack with random targets
    * chosen"): nobody chooses the one target of this slot; as the ability goes on the stack the game picks it from the targets that are legal, with the seeded generator. The slot is a
    * player of the one slot of a `reflexive` ability, with `min` and `max` left out; a player that cannot be targeted is not picked, and with none the ability is removed.

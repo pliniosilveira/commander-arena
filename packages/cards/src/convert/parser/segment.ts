@@ -1149,6 +1149,10 @@ const FOR_EACH_LAND_DESTROYED_SEARCH =
   /^for each land destroyed this way, its controller may search their library for a basic land card and put it onto the battlefield\.$/i;
 const EACH_WHO_SEARCHED_SHUFFLES =
   /^then each player who searched their library this way shuffles\.$/i;
+/** Magus of the Arena: the two creatures tapped and their fight, one instruction (`effect.tap-fight-opponent-choice`). */
+const TAP_MINE_AND_OPPONENT_CHOICE =
+  /(?:^|: )tap target creature you control and target creature of an opponent['’]s choice they control\.$/i;
+const THOSE_CREATURES_FIGHT = /^those creatures fight each other\.$/i;
 const ENTERS_WITH_TOTAL_MV_REVEALED =
   /^~ enters with X \+1\/\+1 counters on it, where X is the total mana value of all cards revealed this way\.$/i;
 const FOR_EACH_NONLAND_REVEALED_TOKEN =
@@ -2927,6 +2931,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, EACH_PLAYER_REVEALS_TOP) && said(b, FOR_EACH_NONLAND_REVEALED_TOKEN)) ||
         (said(a, EACH_PLAYER_REVEALS_TOP) && said(b, ENTERS_WITH_TOTAL_MV_REVEALED)) ||
         (said(a, FOR_EACH_LAND_DESTROYED_SEARCH) && said(b, EACH_WHO_SEARCHED_SHUFFLES)) ||
+        (said(a, TAP_MINE_AND_OPPONENT_CHOICE) && said(b, THOSE_CREATURES_FIGHT)) ||
         (said(a, EXILE_UP_TO_ONE_NONLAND) && said(b, OWNER_MAY_CAST_WHILE_EXILED)) ||
         (said(a, FOR_EACH_PLAYER_CHOOSE) && said(b, THEN_SACRIFICE_OTHERS)) ||
         (said(a, FOR_EACH_PLAYER_CHOOSE_CREATURE) && said(b, SACRIFICE_CREATURES_NOT_CHOSEN)) ||
