@@ -13921,6 +13921,15 @@ export type Replacement =
    */
   | { readonly kind: 'drawSplit' }
   /**
+   * "If a player would draw a card, that player exiles the top card of one of their opponents' libraries face down instead." (Shared Fate; CR 614.1a, 614.11, 406.3, 607.2a, 121.6): a
+   * replacement effect of a permanent on the battlefield for every card any player would draw, by an effect or by the draw step. The draw does not happen (nothing was drawn, as for
+   * `skipDraw`; it is applied even when the library has no cards, CR 614.11). The player who would draw chooses one of their opponents still in the game when there are several (the
+   * rows of the list of CR 616.1, one for each opponent), looks at the top card of that library as it is exiled face down, and the card is remembered by the permanent as exiled with it
+   * (`linkedExile`) and as exiled by that player (`GameObject.exiledBy`), for `playFromLinkedExile` with `byExiler`. A library with no cards exiles nothing. With no opponent in the game
+   * the draw is not replaced. It is the ability of the permanent (lost with "loses all abilities").
+   */
+  | { readonly kind: 'drawExileFromOpponent' }
+  /**
    * "If you would draw a card, you may instead choose land or nonland and reveal cards from the top of your library until you reveal a card of the chosen kind. Put that card into your
    * hand and put all other cards revealed this way on the bottom of your library in any order." (Abundance, CR 614.1a, 614.11, 701.20, 401.4, 616.1): an optional replacement effect of a
    * permanent on the battlefield for each card its controller would draw (a draw of several cards is replaced one card at a time, CR 121.2). The controller is asked whether to use it, then
@@ -15423,6 +15432,12 @@ export type StaticEffect =
        * (a land played with another permission leaves it unused, and a land played does not use it up); a spell cast with another permission the card has leaves it unused as well.
        */
       readonly onceEachTurn?: true;
+      /**
+       * "Each player may look at cards they exiled with this enchantment, and they may play lands and cast spells from among those cards." (Shared Fate, CR 607.2a, 406.3, 601.2a, 305.1, 604.1):
+       * the holder of the permission is each player, whoever controls the permanent, for the cards they exiled (`GameObject.exiledBy`) that the permanent remembers in `linkedExile`; a land
+       * is played as a land play and a spell is cast at the timing of its type paying its ordinary cost; the permission is not used up. Not with `turnPlayer`, `what` or `onceEachTurn`.
+       */
+      readonly byExiler?: true;
     }
   /**
    * "You may play lands and cast noncreature spells from among cards you exiled that have fetch counters on them, and you may spend mana as though it were mana of any color to cast those

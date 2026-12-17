@@ -1908,6 +1908,14 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'drawRedirect', exceptFirstInDrawStep: true });
   }
+  if (event.verb === 'drawExileFromOpponent') {
+    // "If a player would draw a card, that player exiles the top card of one of their opponents' libraries face down instead." (Shared Fate, CR 614.1a, 614.11, 406.3): the engine's
+    // `drawExileFromOpponent` of the permanent.
+    if (event.condition !== undefined) return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:drawExileFromOpponent']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'drawExileFromOpponent' });
+  }
   if (event.verb === 'drawSplit') {
     // "If an opponent would draw two or more cards, instead you and that player each draw a card." (Alms Collector, CR 614.1a, 614.11, 121.2): the engine's `drawSplit` of the permanent.
     if (event.condition !== undefined) return failure(ability);
@@ -2548,6 +2556,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:drawInstead',
   'replacement:drawRedirect',
   'replacement:drawSplit',
+  'replacement:drawExileFromOpponent',
   'replacement:drawRevealUntil',
   'replacement:umbraArmor',
 ];

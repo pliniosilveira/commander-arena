@@ -1221,6 +1221,8 @@ export interface TurnState {
   /**
    * The parts of this turn an effect has made it skip (Fatespinner, CR 614.10): `beginStep` does not begin a draw step, a main phase or a combat phase named here. Absent when none.
    */
+  /** The key of the row of the list of replacements of the draw step its player put first (`rules/draw-order.ts`, Shared Fate). */
+  readonly drawStepPlan?: string;
   readonly skips?: readonly ('drawStep' | 'mainPhases' | 'combatPhase')[];
   /**
    * Present, and `true`, from the moment an effect ends the combat phase (CR 724.2, Merciful Mandate) until the resolution that began it is over: the flow then performs

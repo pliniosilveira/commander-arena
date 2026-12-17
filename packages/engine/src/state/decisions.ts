@@ -1592,6 +1592,7 @@ export interface DrawReplacementChoice {
     | 'drawSkip'
     | 'drawRedirect'
     | 'drawSplit'
+    | 'drawExile'
     | 'drawInstead';
   /** The key of the row: what the answer's plan names. */
   readonly option: string;

@@ -2187,6 +2187,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Hashaton deck, group 3 (D-378 to D-380): the two replacements of Bard and the static of Darksteel Angel are lines of their own.
   'replacement.draw-instead': asIs,
   'replacement.draw-redirect': asIs,
+  'replacement.draw-exile-from-opponent': asIs,
   // Raining Cats and Dogs deck, group 3: Alms Collector's and Jinnie Fay's replacements are lines of their own.
   'replacement.draw-split': asIs,
   'replacement.tokens-either': asIs,
@@ -2381,6 +2382,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.play-linked-exile-lands-and-spells': asIs,
   'static.play-linked-exile-each-turn': asIs,
   'static.play-linked-exile-any-color': asIs,
+  'static.each-player-play-exiled-by-them': asIs,
   'replacement.as-enters-get-emblem': asIs,
   'replacement.as-enters-exile-from-graveyard': asIs,
   'replacement.as-enters-turn-face-down': asIs,

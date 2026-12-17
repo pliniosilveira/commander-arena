@@ -197,6 +197,17 @@ export type GameEvent =
    * A draw of two or more cards of `seat` was replaced by one card for the controller of `source` and one for `seat` (Alms Collector, CR 614.1a, 121.2): the draws follow in the events.
    */
   | { readonly kind: 'drawSplit'; readonly seat: SeatId; readonly source: ObjectId }
+  /**
+   * A draw of `seat` was replaced by the exile of the top card of the library of `from`, face down (Shared Fate, CR 614.1a, 406.3): `card` is the card exiled (absent when that library had
+   * no cards), remembered by `source`.
+   */
+  | {
+      readonly kind: 'drawExiled';
+      readonly seat: SeatId;
+      readonly from: SeatId;
+      readonly source: ObjectId;
+      readonly card?: ObjectId;
+    }
   | { readonly kind: 'libraryShuffled'; readonly seat: SeatId }
   /**
    * CR 706.1, 706.2 (D-271): `seat` rolled a die of `sides` sides; `result` is the natural result, drawn from the seeded generator of the game, and `modifier` (Danse Macabre) the

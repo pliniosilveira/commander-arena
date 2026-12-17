@@ -387,6 +387,7 @@ const EVENT_CARD_FIELDS: Readonly<Record<GameEvent['kind'], readonly string[]>> 
   drawSkipped: [],
   drawReplaced: [],
   drawSplit: [],
+  drawExiled: ['card'],
   libraryShuffled: [],
   dieRolled: [],
   diceRolled: [],

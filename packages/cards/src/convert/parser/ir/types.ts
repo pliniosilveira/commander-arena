@@ -3761,6 +3761,11 @@ export type IrStaticEffect =
        */
       readonly what?: 'lands' | 'spells';
       readonly onceEachTurn?: true;
+      /**
+       * "Each player may look at cards they exiled with ~, and they may play lands and cast spells from among those cards." (Shared Fate, CR 607.2a, 406.3): each player plays the cards they
+       * exiled, whoever controls the permanent; the engine's `byExiler`. The statement has no condition.
+       */
+      readonly byExiler?: true;
     }
   /**
    * "During each player's turn, that player may play a land or cast a spell from among cards exiled with ~, and they may spend mana as though it were mana of any color to cast that spell.

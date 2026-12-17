@@ -1369,6 +1369,20 @@ export function checkDragonsStatic(s: StaticEffect, path: string, out: AstIssue[
       if (s.onceEachTurn === true && s.what !== 'spells') {
         issue(out, `${path}.onceEachTurn`, 'onceEachTurn is for the spells only: what is spells');
       }
+      // Shared Fate (CR 607.2a, 406.3): `byExiler`, each player plays the cards they exiled.
+      if (s.byExiler !== undefined && s.byExiler !== true) {
+        issue(out, `${path}.byExiler`, 'byExiler must be true when present');
+      }
+      if (
+        s.byExiler === true &&
+        (s.turnPlayer !== undefined || s.what !== undefined || s.onceEachTurn !== undefined)
+      ) {
+        issue(
+          out,
+          `${path}.byExiler`,
+          'byExiler is not read with turnPlayer, what or onceEachTurn',
+        );
+      }
       return true;
     case 'playFromExiledByYou':
       // CR 601.2a, 305.1, 609.4b (Haldan, Avid Arcanist): the kind of counter the exiled cards have, and the mana rider.

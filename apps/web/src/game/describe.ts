@@ -443,6 +443,15 @@ export function describeEvent(
         [event.source],
         'CR 614.1a',
       );
+    case 'drawExiled':
+      // CR 614.1a, 406.3 (Shared Fate): the draw is replaced by exiling the top card of an opponent's library face down; the card is not named (it is face down).
+      return line(
+        'major',
+        `${name(event.source)} replaces ${possessive(event.seat, viewer, seatCount).toLowerCase()} draw: ${who(event.seat)} exiles the top card of ${possessive(event.from, viewer, seatCount).toLowerCase()} library face down instead.`,
+        event.seat,
+        [event.source],
+        'CR 614.1a',
+      );
     case 'drawReplaced': {
       // D-379 (CR 614.1a, 614.11): replacement effects made the draw several; the cards drawn follow in the log.
       const sources = event.sources.map(name);

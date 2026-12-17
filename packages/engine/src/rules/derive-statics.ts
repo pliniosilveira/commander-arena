@@ -311,6 +311,8 @@ export interface LinkedExilePlaySource {
   readonly what?: 'lands' | 'spells';
   /** `onceEachTurn` of the ability (Hedonist's Trove): one spell a turn with this permission, marked in `TurnLog.linkedExileTurnPlays`. */
   readonly onceEachTurn?: true;
+  /** `byExiler` of the ability (Shared Fate): each player plays the cards they exiled that the permanent remembers, whoever controls the permanent. */
+  readonly byExiler?: true;
 }
 
 /**
@@ -1053,6 +1055,7 @@ function buildIndex(state: GameState): BoardIndex {
           ...(a.static.anyManaColor === true ? { anyManaColor: true as const } : {}),
           ...(a.static.what === undefined ? {} : { what: a.static.what }),
           ...(a.static.onceEachTurn === true ? { onceEachTurn: true as const } : {}),
+          ...(a.static.byExiler === true ? { byExiler: true as const } : {}),
         });
       }
     }

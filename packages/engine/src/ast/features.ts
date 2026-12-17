@@ -1661,6 +1661,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'drawRedirect',
     // CR 614.1a, 614.11, 121.2 (Alms Collector): "If an opponent would draw two or more cards, instead you and that player each draw a card."
     'drawSplit',
+    // CR 614.1a, 614.11, 406.3 (Shared Fate): "If a player would draw a card, that player exiles the top card of one of their opponents' libraries face down instead."
+    'drawExileFromOpponent',
     // CR 614.1a, 616.1, 701.20 (Abundance): "If you would draw a card, you may instead choose land or nonland and reveal cards from the top of your library until you reveal a card of the chosen kind."
     'drawRevealUntil',
     // D-417 (CR 702.89a): "Umbra armor".
@@ -6399,6 +6401,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   drawInstead: true,
   drawRedirect: true,
   drawSplit: true,
+  drawExileFromOpponent: true,
   drawRevealUntil: true,
   umbraArmor: true,
 };

@@ -196,6 +196,8 @@ function checkLinkedExile(face: CardFace, path: string, out: AstIssue[]): void {
       (a?.kind === 'mana' && JSON.stringify(a.spentRider ?? null).includes('"exileLinked":true')) ||
       // Living Lore (CR 607.2a, 614.12): "As this creature enters, exile ... card from your graveyard" remembers the card it exiled.
       (a?.kind === 'replacement' && a.replacement?.kind === 'asEntersExile') ||
+      // Shared Fate (CR 607.2a): "exiles the top card ... face down instead" is remembered as exiled with the permanent.
+      (a?.kind === 'replacement' && a.replacement?.kind === 'drawExileFromOpponent') ||
       // The Darkness Crystal (CR 607.2a): the replacement "instead exile it" remembers the card it exiled.
       (a?.kind === 'replacement' &&
         a.replacement?.kind === 'wouldDie' &&

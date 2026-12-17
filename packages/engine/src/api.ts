@@ -909,7 +909,7 @@ function answerDrawList(
       answerResolutionDrawOrder(state, plan[0] ?? '', optional, chosen),
     );
   }
-  const r = answerDrawStepPlan(state, optional);
+  const r = answerDrawStepPlan(state, optional, plan[0]);
   return ok(r.state, [chosen, ...r.events]);
 }
 

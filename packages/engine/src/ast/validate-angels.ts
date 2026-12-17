@@ -621,7 +621,8 @@ export function checkAngelsReplacement(r: Replacement, path: string, out: AstIss
       }
       return true;
     case 'drawSplit':
-      // CR 614.1a, 614.11 (Alms Collector): no parameters.
+    case 'drawExileFromOpponent':
+      // CR 614.1a, 614.11 (Alms Collector, Shared Fate): no parameters.
       return true;
     case 'drawRevealUntil':
       // CR 614.1a (Abundance): the controller's choices are made as it is used; `bottom` is only 'random' (Pavel Chekov) or absent (the owner orders the cards, CR 401.4).

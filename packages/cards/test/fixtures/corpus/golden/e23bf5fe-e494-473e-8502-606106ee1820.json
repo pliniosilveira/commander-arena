@@ -1,25 +1,8 @@
 {
   "name": "Shared Fate",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 0,
-      "text": "If a player would draw a card, that player exiles the top card of one of their opponents' libraries face down instead.",
-      "reason": "unrecognised",
-      "slot": "replacement",
-      "closestRule": "replacement.would-die"
-    },
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "Each player may look at cards they exiled with ~, and they may play lands and cast spells from among those cards.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "noun.each-pair"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "786b7dca"
+  "ast": "ebef80cc"
 }

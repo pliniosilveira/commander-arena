@@ -809,3 +809,64 @@ describe('Fatespinner', () => {
     g.expect.invariants();
   });
 });
+
+describe('Shared Fate', () => {
+  const card = real('Shared Fate');
+  const build = (seats: 2 | 3 = 2) => {
+    const b = scenario({ seats })
+      .define(card)
+      .seat(0)
+      .library('Plains', 'Plains', 'Plains')
+      .battlefield(card.name)
+      .battlefield('Forest', 'Plains')
+      .seat(1)
+      .library('Grizzly Bears', 'Island', 'Island');
+    const c = seats === 3 ? b.seat(2).library('Llanowar Elves', 'Island', 'Island') : b;
+    return c.at('end', { active: seats - 1, priority: seats - 1 }).build();
+  };
+  const handOf = (g: ReturnType<typeof build>, seat: number) =>
+    Object.values(g.state.objects).filter((o) => o.zone === 'hand' && o.owner === seat).length;
+
+  test("the draw step's draw becomes the exile of the top card of the opponent's library, face down: the player looks at it, plays it, and the other player may not (CR 614.1a, 406.3, 607.2a)", () => {
+    const g = build(2);
+    g.advanceTo('precombatMain');
+    expect(g.state.turn.activeSeat).toBe(0);
+    expect(handOf(g, 0)).toBe(0);
+    g.expect.zone('Grizzly Bears', 'exile');
+    const bears = Object.values(g.state.objects).find((o) => o.zone === 'exile');
+    expect(bears?.exiledBy).toBe(0);
+    expect(bears?.exiledFaceDown).toBe(true);
+    if (bears === undefined) throw new Error('no exiled card');
+    g.act(0).choose({ kind: 'castSpell', object: bears.id });
+    g.act(0).payAuto();
+    g.passAll();
+    g.expect.zone('Grizzly Bears', 'battlefield', { seat: 0 });
+    g.expect.invariants();
+  });
+
+  test('the player who did not exile the card may not play it (CR 607.2a, 406.3)', () => {
+    const g = build(2);
+    g.advanceTo('precombatMain');
+    const exiled = Object.values(g.state.objects).find((o) => o.zone === 'exile');
+    if (exiled === undefined) throw new Error('no exiled card');
+    expect(g.act(1).try.action({ kind: 'castSpell', object: exiled.id }).ok).toBe(false);
+  });
+
+  test('at a table of three the draw step exiles from an opponent: the library of one of them loses its top card', () => {
+    const g = build(3);
+    g.advanceTo('draw');
+    expect(g.state.pending?.kind).toBe('chooseOption');
+    expect(g.state.pending?.seat).toBe(0);
+    const pending = g.state.pending;
+    const plans = pending?.kind === 'chooseOption' ? pending.options : [];
+    expect(plans.length).toBeGreaterThanOrEqual(2);
+    g.act(0).chooseOption(plans[1] ?? '');
+    g.advanceTo('precombatMain');
+    const exiled = Object.values(g.state.objects).filter((o) => o.zone === 'exile');
+    expect(exiled).toHaveLength(1);
+    expect(exiled[0]?.exiledBy).toBe(0);
+    expect([1, 2]).toContain(exiled[0]?.owner);
+    expect(handOf(g, 0)).toBe(0);
+    g.expect.invariants();
+  });
+});
