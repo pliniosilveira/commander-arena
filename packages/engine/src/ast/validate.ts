@@ -2190,6 +2190,8 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
     case 'exerted':
       // CR 701.43d: "When you do" has no parameters; the face is checked for the exert static ability it is linked to.
       break;
+    case 'choosesTargets':
+      break;
     case 'becomesTarget':
       checkTriggerSubject(t.what, true, `${path}.what`, out);
       if (!isOneOf(t.by, ['you', 'opponent', 'any'])) {
@@ -2963,6 +2965,7 @@ function subjectOf(t: Trigger): 'permanent' | 'stack' | undefined {
       return 'permanent';
     case 'castSpell':
     case 'becomesTarget':
+    case 'choosesTargets':
     case 'crimeCommitted':
     // CR 702.174c: the spell or gift ability that gave the gift.
     case 'givesGift':

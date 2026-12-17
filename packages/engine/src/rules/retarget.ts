@@ -9,6 +9,7 @@
  * has is declining to change. Nothing is asked when there is only one answer (nothing to change a target to). (The answer is `rules/copy-spell-answer.ts`: it goes on with the
  * resolution, which this file cannot import.)
  */
+import type { SeatId } from '../ids';
 import type { TargetsDecision } from '../state/decisions';
 import type { GameObject, GameState, Instruction, ResolutionContext } from '../state/types';
 import { controllerOf } from './control';
@@ -22,6 +23,7 @@ function retargetDecision(
   state: GameState,
   res: ResolutionContext,
   obj: GameObject,
+  chooser: SeatId = res.controller,
 ): Omit<TargetsDecision, 'id'> | null {
   const stack = obj.stack;
   if (obj.zone !== 'stack' || stack === null) return null;
@@ -36,7 +38,7 @@ function retargetDecision(
   if (slots.reduce((n, s) => n * waysToFill(s.legal.length, s.min, s.max), 1) <= 1) return null;
   return {
     kind: 'targets',
-    seat: res.controller,
+    seat: chooser,
     source: res.object,
     specs: slots,
     forCopy: true,
@@ -52,7 +54,7 @@ export function runChooseNewTargets(
   ins: ChooseNewTargetsInstruction,
 ): StepOutcome {
   const obj = state.objects[ins.object];
-  const decision = obj === undefined ? null : retargetDecision(state, res, obj);
+  const decision = obj === undefined ? null : retargetDecision(state, res, obj, ins.chooser);
   if (decision === null) return done(state);
   return { state, events: [], front: [], needs: decision };
 }

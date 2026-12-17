@@ -1304,6 +1304,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.player-attacks-opponent': whenever,
   'trigger.player-attacks-one-or-more-opponents': whenever,
   'trigger.unblocked-opponent-attackers': whenever,
+  'trigger.player-chooses-targets': whenever,
   'trigger.creature-blocks-self': whenever,
   'trigger.enchanted-tapped-for-mana': whenever,
   'trigger.fortified-tapped-for-mana': whenever,

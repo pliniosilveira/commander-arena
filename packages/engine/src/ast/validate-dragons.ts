@@ -1056,7 +1056,14 @@ function checkWatchingTrigger(
   const trigger = a.trigger;
   const what = (trigger as { what?: { kind?: string } }).what;
   if (
-    ['state', 'chapter', 'tappedForMana', 'tapsForMana', 'becomesTarget'].includes(trigger?.kind)
+    [
+      'state',
+      'chapter',
+      'tappedForMana',
+      'tapsForMana',
+      'becomesTarget',
+      'choosesTargets',
+    ].includes(trigger?.kind)
   ) {
     issue(out, `${path}.trigger`, `a ${trigger.kind} trigger cannot work from ${zone}`);
   }

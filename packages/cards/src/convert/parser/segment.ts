@@ -1609,6 +1609,15 @@ const THAT_PLAYER_GUESSES_MANA_VALUE =
   /^that player guesses whether the card['’]s mana value is greater than 4\.$/i;
 const IF_GUESSED_WRONG_CAST_FREE =
   /^if the player guessed wrong, you may cast the card without paying its mana cost\.$/i;
+/** Psychic Battle: the reveal, the player with the greatest mana value, the tie and the exclusion, kept together for `effect.reveal-top-highest-changes-targets`. */
+const EACH_PLAYER_REVEALS_TOP_CARD =
+  /(?:^|, )each player reveals the top card of their library\.$/i;
+const GREATEST_MAY_CHANGE_TARGETS =
+  /^the player who reveals the card with the greatest mana value may change the target or targets\.$/i;
+const TIED_TARGETS_REMAIN =
+  /^if two or more cards are tied for greatest, the target or targets remain unchanged\.$/i;
+const CHANGING_DOES_NOT_TRIGGER =
+  /^changing targets this way doesn['’]t trigger abilities of permanents named [^.]+\.$/i;
 const IF_NOT_CAST_DRAW = /^if you don['’]t cast it, draw a card\.$/i;
 const MAY_PUT_CREATURE_OR_SPACECRAFT =
   /(?:^|: )you may put a creature or spacecraft card from your hand onto the battlefield\.$/i;
@@ -2204,6 +2213,19 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
       said(b, IF_INSTANT_OR_SORCERY_EXILE_IT) &&
       said(c, MAY_CAST_IT_WHILE_EXILED_FREE) &&
       said(d, RETURN_IF_NOT_CAST_AT_END)
+    ) {
+      out.push({ start: a.start, end: d.end });
+      i += 3;
+      continue;
+    }
+    // Psychic Battle: the reveal, the greatest mana value, the tie and the exclusion.
+    if (
+      a !== undefined &&
+      d !== undefined &&
+      said(a, EACH_PLAYER_REVEALS_TOP_CARD) &&
+      said(b, GREATEST_MAY_CHANGE_TARGETS) &&
+      said(c, TIED_TARGETS_REMAIN) &&
+      said(d, CHANGING_DOES_NOT_TRIGGER)
     ) {
       out.push({ start: a.start, end: d.end });
       i += 3;

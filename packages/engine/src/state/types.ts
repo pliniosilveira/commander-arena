@@ -2955,6 +2955,8 @@ export type Instruction =
       readonly kind: 'chooseNewTargets';
       /** CR 115.7d (Boltbender): the spell or ability on the stack whose targets the controller of the resolving ability may choose anew (`rules/retarget.ts`). */
       readonly object: ObjectId;
+      /** Psychic Battle: the player who is asked, when it is not the controller of the resolving ability. */
+      readonly chooser?: SeatId;
     }
   | {
       readonly kind: 'copySpell';

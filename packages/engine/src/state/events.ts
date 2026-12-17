@@ -741,6 +741,8 @@ export type GameEvent =
       readonly object: ObjectId;
       readonly by: ObjectId;
       readonly seat: SeatId;
+      /** The target was changed to this (CR 115.7), not chosen (CR 601.2c): no `choosesTargets` ability triggers. */
+      readonly changed?: true;
     }
   /**
    * `player` became the target of the spell or ability `by` on the stack, whose controller is `seat` (CR 601.2c, 602.2b, 603.3d), emitted with the `becameTarget` events of an object.
@@ -751,6 +753,8 @@ export type GameEvent =
       readonly player: SeatId;
       readonly by: ObjectId;
       readonly seat: SeatId;
+      /** The target was changed to this (CR 115.7), not chosen (CR 601.2c): no `choosesTargets` ability triggers. */
+      readonly changed?: true;
     }
   /**
    * CR 704.5j (Legend rule): `seat` controlled several legendary permanents named `name` and chose

@@ -11854,6 +11854,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       // CR 115.7d: the objects are those on the stack as it resolves, or the target spell `spell` names.
       if (e.spell !== undefined) checkRef(e.spell, 'object', `${path}.spell`, scope, out);
       break;
+    case 'revealTopHighestChangesTargets':
+      // Psychic Battle (CR 115.7d): the spell or ability that caused the trigger.
+      if (kindOf(e.spell) === 'triggerSubject') {
+        checkSubjectRef(e.spell, 'stack', `${path}.spell`, scope, out);
+      } else {
+        issue(out, `${path}.spell`, 'the spell or ability that chose the targets (triggerSubject)');
+      }
+      break;
     case 'copySpell':
       // CR 707.10 (D-129): a target spell, or the spell whose casting caused the trigger.
       if (kindOf(e.spell) === 'triggerSubject') {

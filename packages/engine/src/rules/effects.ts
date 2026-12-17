@@ -3066,6 +3066,40 @@ function runEffect(
       );
     }
 
+    case 'revealTopHighestChangesTargets': {
+      // Psychic Battle (CR 701.20a, 202.3, 115.7d): each player reveals the top card of their library; the one player whose card has the greatest mana value, when no other card
+      // ties it, is asked for new targets of the spell or ability that chose them (it may keep them). Nothing is asked when it has left the stack.
+      const [spell] = resolveObjects(state, effect.spell, ctx, targets).filter((id) =>
+        state.stack.includes(id),
+      );
+      const reveals: { seat: SeatId; mv: number }[] = [];
+      const events: GameEvent[] = [];
+      for (const seat of seatsInOrder(state, res.controller)) {
+        if (getSeat(state, seat).hasLost) continue;
+        const topId = getSeat(state, seat).library[0];
+        const top = topId === undefined ? undefined : state.objects[topId];
+        if (top === undefined || top.card === null) continue;
+        const d = derive(state, top);
+        events.push({
+          kind: 'cardsRevealed',
+          seat,
+          cards: [top.card],
+          names: [d.name],
+          from: 'library',
+        });
+        reveals.push({ seat, mv: manaValueOfCost(d.manaCost, top) });
+      }
+      const greatest = Math.max(...reveals.map((r) => r.mv));
+      const winners = reveals.filter((r) => r.mv === greatest);
+      const [winner] = winners;
+      if (spell === undefined || winners.length !== 1 || winner === undefined) {
+        return done(state, events);
+      }
+      return done(state, events, [
+        { kind: 'chooseNewTargets', object: spell, chooser: winner.seat },
+      ]);
+    }
+
     case 'storm': {
       // CR 702.40a (D-129): a copy for each other spell that was cast before the spell this turn, as the spell was cast
       // (`spellsCastBefore`), from its last-known information if it has left the stack; the controller may choose new

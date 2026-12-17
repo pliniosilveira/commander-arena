@@ -348,7 +348,26 @@ export const GUESS_MANA_VALUE_CAST: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Each player reveals the top card of their library. The player who reveals the card with the greatest mana value may change the target or targets. ..." (Psychic Battle; CR 115.7d,
+ * 202.3): the engine's `revealTopHighestChangesTargets` of the spell or ability whose targets caused the trigger. Only in a trigger with a spell or ability as its subject.
+ */
+export const REVEAL_TOP_HIGHEST_CHANGES_TARGETS: Lowering<IrClause, Effects> = {
+  head: 'revealTopHighestChangesTargets',
+  id: 'lower.reveal-top-highest-changes-targets',
+  needs: ['effect:revealTopHighestChangesTargets', 'selector:triggerSubject'],
+  lower: (clause, ctx) => {
+    if (!ctx.triggeredBody) return failure(clause);
+    return {
+      ok: true,
+      value: [{ kind: 'revealTopHighestChangesTargets', spell: { kind: 'triggerSubject' } }],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const TROYAN_G4_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  REVEAL_TOP_HIGHEST_CHANGES_TARGETS,
   GUESS_MANA_VALUE_CAST,
   REVEAL_RANDOM_EXILE_CAST_OR_RETURN,
   EXCHANGE_LIFE_CREATE_HORROR,
@@ -363,6 +382,8 @@ export const TROYAN_G4_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
 
 /** Features the lowerings of this file can name, for the dimension test. */
 export const TROYAN_G4_NEEDS: readonly FeatureRef[] = [
+  'effect:revealTopHighestChangesTargets',
+  'selector:triggerSubject',
   'effect:handCards',
   'effect:chooseOne',
   'effect:castFree',

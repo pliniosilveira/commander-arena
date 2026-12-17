@@ -576,3 +576,44 @@ describe('Master of Predicaments', () => {
     g.expect.invariants();
   });
 });
+
+describe('Psychic Battle', () => {
+  const card = real('Psychic Battle');
+  // Seat 0 casts Lightning Bolt at seat 1; each library's top card sets who may change the target.
+  const build = (top0: string, top1: string) =>
+    scenario()
+      .define(card)
+      .seat(0)
+      .library(top0, ...LIBRARY)
+      .hand('Lightning Bolt')
+      .battlefield('Mountain')
+      .battlefield('Grizzly Bears', { label: 'bears' })
+      .seat(1)
+      .library(top1, ...LIBRARY)
+      .battlefield(card.name)
+      .at('precombatMain', { active: 0, priority: 0 })
+      .build();
+
+  test('the player with the greatest revealed mana value may change the target (CR 115.7d)', () => {
+    const g = build('Plains', 'Serra Angel'); // 0 against 5: seat 1 wins
+    g.act(0).cast('Lightning Bolt', { targets: [{ player: 1 }], pay: true });
+    g.passAll();
+    expect(g.state.pending?.kind).toBe('targets');
+    expect(g.state.pending?.seat).toBe(1);
+    g.act(1).chooseTargets({ player: 0 });
+    g.passAll();
+    g.expect.life(0, 37);
+    g.expect.life(1, 40);
+    g.expect.invariants();
+  });
+
+  test('a tie leaves the target unchanged', () => {
+    const g = build('Serra Angel', 'Serra Angel');
+    g.act(0).cast('Lightning Bolt', { targets: [{ player: 1 }], pay: true });
+    g.passAll();
+    expect(g.state.pending?.kind).not.toBe('targets');
+    g.passAll();
+    g.expect.life(1, 37);
+    g.expect.invariants();
+  });
+});

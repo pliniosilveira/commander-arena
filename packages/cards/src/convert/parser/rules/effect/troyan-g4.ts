@@ -473,7 +473,53 @@ export const EFFECT_GUESS_MANA_VALUE_CAST = defineRule<Clauses>({
   },
 });
 
+/**
+ * `effect.reveal-top-highest-changes-targets`: "each player reveals the top card of their library. The player who reveals the card with the greatest mana value may change the target or
+ * targets. If two or more cards are tied for greatest, the target or targets remain unchanged. Changing targets this way doesn't trigger abilities of permanents named Psychic Battle."
+ * (Psychic Battle; CR 701.20a, 202.3, 115.7d, 603.2): the four sentences the segmenter keeps together, in the trigger about a player choosing targets (the spell or ability is the
+ * subject). The engine's `revealTopHighestChangesTargets`; a change of targets never triggers `choosesTargets` abilities, so the last sentence needs no more than the effect.
+ * Not read: another comparison, a different tie rule, a different name in the last sentence.
+ */
+export const EFFECT_REVEAL_TOP_HIGHEST_CHANGES_TARGETS = defineRule<Clauses>({
+  id: 'effect.reveal-top-highest-changes-targets',
+  family: 'effect',
+  leading: ['each'],
+  cites: [
+    'CR 701.20a (Reveal)',
+    'CR 202.3 (Mana Value)',
+    'CR 115.7d (Changing Targets)',
+    'CR 603.2 (Handling Triggered Abilities)',
+  ],
+  examples: [
+    "each player reveals the top card of their library. The player who reveals the card with the greatest mana value may change the target or targets. If two or more cards are tied for greatest, the target or targets remain unchanged. Changing targets this way doesn't trigger abilities of permanents named Psychic Battle",
+  ],
+  rejects: [
+    'each player reveals the top card of their library',
+    "each player reveals the top card of their library. The player who reveals the card with the least mana value may change the target or targets. If two or more cards are tied for greatest, the target or targets remain unchanged. Changing targets this way doesn't trigger abilities of permanents named Psychic Battle",
+    "each player reveals the top card of their library. The player who reveals the card with the greatest mana value may change the target or targets. If two or more cards are tied for greatest, the target or targets remain unchanged. Changing targets this way doesn't trigger abilities of permanents named Psychic Battle and draw a card",
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /each player reveals the top card of their library\. the player who reveals the card with the greatest mana value may change the target or targets\. if two or more cards are tied for greatest, the target or targets remain unchanged\. changing targets this way doesn['’]t trigger abilities of permanents named (?!(?:and|then)(?![\p{L}\p{N}]))[\p{L}'’~-]+(?:\s+(?!(?:and|then)(?![\p{L}\p{N}]))[\p{L}'’~-]+)*(?![\p{L}\p{N}'’~-])/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [
+        makeClause(
+          'effect.reveal-top-highest-changes-targets',
+          'revealTopHighestChangesTargets',
+          {},
+          { start: pos, end: r.pos },
+        ),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 export const TROYAN_G4_EFFECT_RULES = [
+  quietly(EFFECT_REVEAL_TOP_HIGHEST_CHANGES_TARGETS),
   quietly(EFFECT_GUESS_MANA_VALUE_CAST),
   quietly(EFFECT_REVEAL_RANDOM_EXILE_CAST_OR_RETURN),
   quietly(EFFECT_EXCHANGE_LIFE_CREATE_HORROR),

@@ -355,6 +355,7 @@ const SAMPLES: Record<Trigger['kind'], Trigger> = {
   countersRemoved: { kind: 'countersRemoved', what: { kind: 'this' }, counter: 'time' },
   attackBatch: { kind: 'attackBatch', who: 'you', atLeast: 2 },
   playerAttacksOpponent: { kind: 'playerAttacksOpponent' },
+  choosesTargets: { kind: 'choosesTargets' },
   damageToPlayerPrevented: { kind: 'damageToPlayerPrevented', who: 'you' },
   unblockedAttackBatch: { kind: 'unblockedAttackBatch', who: 'opponent' },
   tappedForMana: {

@@ -6220,6 +6220,13 @@ export type Effect =
    */
   | { readonly kind: 'chooseNewTargets'; readonly spell?: ObjectRef }
   /**
+   * "Each player reveals the top card of their library. The player who reveals the card with the greatest mana value may change the target or targets. If two or more cards are tied for
+   * greatest, the target or targets remain unchanged." (Psychic Battle, CR 701.20a, 202.3, 115.7d): every player reveals the top card of their library (a player with none reveals
+   * nothing); the one player whose card has the greatest mana value, if only one does, may choose new targets for the spell or ability `spell` names (a question to that player, as
+   * `chooseNewTargets`, which may be answered with the targets it has), if it is still on the stack. The new targets do not trigger `choosesTargets` abilities.
+   */
+  | { readonly kind: 'revealTopHighestChangesTargets'; readonly spell: ObjectRef }
+  /**
    * CR 702.40a (Storm, D-129): "copy it for each other spell that was cast before it this turn. If the spell has any
    * targets, you may choose new targets for any of the copies." The effect of "When you cast this spell" and nothing
    * else (the engine expands the keyword, `rules/derive-keywords.ts`): the source is the spell on the stack, read
@@ -10649,6 +10656,12 @@ export type Trigger =
        */
       readonly orYou?: true;
     }
+  /**
+   * "Whenever a player chooses one or more targets" (Psychic Battle, CR 601.2c, 602.2b, 603.3d, 603.2c): once for each spell or ability that goes on the stack with at least one target,
+   * as its targets are chosen, whoever controls it (the spell or ability is the trigger's subject, `triggerSubject`, and `triggerPlayer` the player who chose). A target changed
+   * afterwards (CR 115.7) is not a choice of targets and does not trigger it.
+   */
+  | { readonly kind: 'choosesTargets' }
   /**
    * A chapter ability of a Saga (CR 714.2): "I", "II", "I, II" and so on. `from` and `to` are the
    * chapter numbers it covers, inclusive ("I, II" is `from: 1, to: 2`; "III" alone is 3 and 3).

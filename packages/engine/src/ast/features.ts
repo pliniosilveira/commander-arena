@@ -771,6 +771,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'changeTarget',
     // CR 115.7d: "You may choose new targets for any number of other spells and/or abilities" (Boltbender).
     'chooseNewTargets',
+    // Psychic Battle (CR 115.7d, 202.3): the player with the greatest revealed mana value may change the targets.
+    'revealTopHighestChangesTargets',
     'storm',
     // D-129: Replicate (CR 702.56a), the effect of the engine's expansion of the keyword.
     'replicate',
@@ -1154,6 +1156,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'unblockedAttackBatch',
     // D-648: "Whenever a player attacks one of your opponents" (CR 508.6).
     'playerAttacksOpponent',
+    // Psychic Battle: "Whenever a player chooses one or more targets" (CR 601.2c, 603.2c).
+    'choosesTargets',
     // D-179: "When you cycle this card" (CR 702.29c).
     'cycled',
     // CR 701.43d: "When you do" after "You may exert ~ as it attacks".
@@ -5762,6 +5766,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   returnThisSpellToHand: true,
   changeTarget: true,
   chooseNewTargets: true,
+  revealTopHighestChangesTargets: true,
   storm: true,
   replicate: true,
   unearth: true,
@@ -5973,6 +5978,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   attackBatch: true,
   unblockedAttackBatch: true,
   playerAttacksOpponent: true,
+  choosesTargets: true,
   cycled: true,
   exerted: true,
   ringTempted: true,
