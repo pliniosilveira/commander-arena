@@ -20,7 +20,7 @@ import { evidenceCovers } from './rules/evidence-choice';
 import { enumerateParties } from './rules/party';
 import { distinctAssignments } from './rules/sacrifice-groups';
 import { sharesLandType } from './rules/share-type';
-import { targetAnswerError } from './rules/target-choice';
+import { targetAnswerError } from './rules/target-answer';
 import { withinTotalManaValueSets } from './rules/total-mana-value-choice';
 import type { Action } from './state/actions';
 import type { ChosenTarget } from './state/chosen';

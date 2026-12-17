@@ -96,3 +96,50 @@ test('with the target that gives the discount, or the mana for the full cost, Co
   expect(confirmWith(1, ['Grizzly Bears', 'Serra Angel'])).toEqual(on);
   expect(confirmWith(3, ['Serra Angel', 'Giant Spider'])).toEqual(on);
 });
+
+test('targets that do not let the spell be cast now keep Confirm off, with that reason', () => {
+  const ambush: CardDefinition = {
+    ...HUNT,
+    name: 'SYNTHETIC Bear Ambush',
+    faces: HUNT.faces.map((face) => ({
+      ...face,
+      name: 'SYNTHETIC Bear Ambush',
+      abilities: [
+        {
+          kind: 'static',
+          static: { kind: 'castAsThoughFlash', spells: { kind: 'this' } },
+          condition: { kind: 'spellTargets', filter: { commander: true } },
+        },
+      ],
+    })),
+  };
+  const g = scenario()
+    .define(ambush)
+    .seat(0)
+    .hand(ambush.name)
+    .battlefield('Forest', 'Forest', 'Forest')
+    .library('Forest', { count: 4 })
+    .seat(1)
+    .battlefield('Isamaru, Hound of Konda', { commander: true })
+    .battlefield('Serra Angel')
+    .library('Forest', { count: 4 })
+    .at('precombatMain', { active: 1, priority: 0 })
+    .build();
+  g.act(0).cast(ambush.name);
+  const d = g.state.pending;
+  if (d?.kind !== 'targets') throw new Error(`asked ${d?.kind}`);
+  const confirm = (...names: string[]) => {
+    const targets = names.map((n) => ({ kind: 'object' as const, id: g.id(n), specId: 't1' }));
+    const { buttons } = buildModel(g.view(0), d, { ...initialUi(d), targets }, ctl).bar;
+    const found = buttons.find((b) => b.label === 'Confirm');
+    return { disabled: found?.disabled ?? false, hint: found?.hint ?? null };
+  };
+  expect(confirm('Serra Angel')).toEqual({
+    disabled: true,
+    hint: 'These targets do not let you cast it now: choose others',
+  });
+  expect(confirm('Serra Angel', 'Isamaru, Hound of Konda')).toEqual({
+    disabled: false,
+    hint: null,
+  });
+});

@@ -9,7 +9,7 @@ import type { GameEvent } from '../state/events';
 import { getObject, patchObject } from '../state/ops';
 import type { CastingContext, GameState, StackData } from '../state/types';
 import { kickerAndOrCostsOf } from './alt-costs';
-import { alternativeOfStack, type CastFrom, canPayRequest, castAs } from './cast-cost';
+import { alternativeOfStack, canPayRequest, castAs, castOrigin } from './cast-cost';
 import { faceOf } from './legality';
 import { fail, ok, type Result } from './result';
 import { setPending } from './set-pending';
@@ -58,7 +58,7 @@ export function askKicker(
   const request = {
     seat: casting.seat,
     spell,
-    zone: casting.fromZone as CastFrom,
+    ...castOrigin(casting),
     alternative: alternativeOfStack(stack),
     excluded: card.id,
     modes: stack.chosenModes.length,

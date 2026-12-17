@@ -167,8 +167,8 @@ export interface TargetsDecision extends DecisionBase {
   readonly source: ObjectId;
   readonly specs: readonly TargetChoiceSpec[];
   /**
-   * CR 601.2c, 601.2f, 601.2h: which targets go together when some choices of them make the spell cost more than the caster can pay. Absent when every answer within the slots can be
-   * paid for (`rules/target-payable.ts`).
+   * CR 601.2c, 601.2f, 601.2h: which targets go together when some choices of them make the spell cost more than the caster can pay, or do not let it be cast now (CR 601.3d). Absent when
+   * every answer within the slots will do (`rules/target-payable.ts`).
    */
   readonly affordable?: AffordableTargets;
   /**
@@ -211,7 +211,7 @@ export interface TargetsDecision extends DecisionBase {
   readonly subject?: ObjectId;
 }
 
-/** One discount or tax that some of the legal targets bring: generic mana more or less, once, when at least `needs` of `targets` are chosen. `tag` sets apart what is not generic mana. */
+/** One discount or tax that some of the legal targets bring: generic mana more or less, once, when at least `needs` of `targets` are chosen. `tag` sets apart what is not generic mana, and the target that lets the spell be cast now (`FLASH_TAG`). */
 export interface CostByTargets {
   readonly more: number;
   readonly less: number;
@@ -220,7 +220,7 @@ export interface CostByTargets {
   readonly targets: readonly ChosenTarget[];
 }
 
-/** What the choice of targets changes of the cost, and the totals of those changes the caster can pay (`costOfTargets`, `rules/target-classes.ts`): an answer is affordable when its total is one of them. */
+/** What the choice of targets changes of the cost and the timing, and the totals of those changes the spell can be cast with (`costOfTargets`, `rules/target-answer.ts`): an answer is taken when its total is one of them. */
 export interface AffordableTargets {
   readonly changes: readonly CostByTargets[];
   readonly totals: readonly string[];

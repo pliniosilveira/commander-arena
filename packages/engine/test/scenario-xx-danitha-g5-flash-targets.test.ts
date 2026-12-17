@@ -132,17 +132,17 @@ describe('"You may cast this spell as though it had flash if it targets a comman
     expect(slot?.legal).toHaveLength(1);
   });
 
-  test('the timing is read with the commander as the possible target: castTiming says which filter the targets must meet', () => {
+  test('the timing is read with the commander as the possible target: castTiming says which condition a target must meet', () => {
     const g = board({ active: 1 });
     const obj = g.object(WARD);
     expect(castTiming(g.state, 0, obj)).toEqual({
       allowed: true,
-      onlyTargets: { commander: true },
+      onlyIf: { kind: 'spellTargets', filter: { commander: true } },
     });
     const own = board({ active: 0 });
     expect(castTiming(own.state, 0, own.object(WARD))).toEqual({
       allowed: true,
-      onlyTargets: null,
+      onlyIf: null,
     });
   });
 });

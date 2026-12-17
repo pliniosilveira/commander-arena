@@ -19,7 +19,7 @@ const keyOf = (t: ChosenTarget): string =>
 
 /**
  * Whether every slot can get at least its minimum of legal targets with no target shared by two slots that must differ (CR 115.3). `legalOf` gives
- * each slot's legal targets (the caller's own list: a slot narrowed by a conditional flash, D-408). True when no slot says "another".
+ * each slot's legal targets (the caller's own list). True when no slot says "another".
  */
 export function differentTargetsFillable(
   specs: readonly TargetSpec[],

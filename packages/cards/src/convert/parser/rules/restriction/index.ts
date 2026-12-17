@@ -109,8 +109,12 @@ export const RESTRICTION_IF = defineRule<IrRestriction>({
     'Activate only if you have 30 or more life.',
     // Stage P63 (D-216): a token that entered under your control this turn, read from the turn log.
     'Activate only if you created a token this turn.',
+    // Issue 1052 (Gathering Place): two tests joined by "or if", one restriction that holds when either does.
+    'Activate only if ~ entered this turn or if you control a basic land.',
   ],
   rejects: [
+    'Activate only if ~ entered this turn or if you control a basic land',
+    'Activate only if ~ entered this turn or if.',
     'Activate only if you control a Swamp',
     'Activate only if you control a Swamp and only as a sorcery',
     'Activate only if you control a Swamp and only as an instant.',
@@ -125,17 +129,32 @@ export const RESTRICTION_IF = defineRule<IrRestriction>({
     const r = sequence(
       literal('activate only if '),
       family<IrCondition>('condition'),
+      // "... or if <condition>" (issue 1052, Gathering Place): either test lets the ability be activated (CR 602.5b).
+      optional(
+        map(sequence(literal(' or if '), family<IrCondition>('condition')), (v) => v[1]),
+        null,
+      ),
       // "... and only as a sorcery" (stage P29, row of Speaker of the Heavens): the two restrictions of CR 602.5b and 602.5d
       // in one sentence, one node with both.
       optional(literal(' and only as a sorcery'), null),
       literal('.'),
     )(ctx, pos);
     if (!r.ok) return r;
+    const [, first, second, sorcery] = r.value;
+    const span = { start: pos, end: r.pos };
     const restriction: IrRestriction = {
       kind: 'restriction',
-      condition: r.value[1],
-      ...(r.value[2] === null ? {} : { timing: 'sorcery' as const }),
-      span: { start: pos, end: r.pos },
+      condition:
+        second === null
+          ? first
+          : {
+              kind: 'condition',
+              test: { kind: 'or', terms: [first, second] },
+              span,
+              rule: 'restriction.if',
+            },
+      ...(sorcery === null ? {} : { timing: 'sorcery' as const }),
+      span,
       rule: 'restriction.if',
     };
     return { ok: true, value: restriction, pos: r.pos };

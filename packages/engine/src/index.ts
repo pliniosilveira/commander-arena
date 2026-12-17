@@ -64,7 +64,7 @@ export { distinctAssignments } from './rules/sacrifice-groups';
 export type { DeckConfig, GameConfig, StartingEmblem } from './rules/setup';
 export { createGame } from './rules/setup';
 export { sharesLandType } from './rules/share-type';
-export { targetAnswerError, targetsAffordable } from './rules/target-choice';
+export { targetAnswerError, targetsRefusal } from './rules/target-answer';
 export type * from './state/actions';
 export type * from './state/combat-types';
 export type * from './state/decisions';

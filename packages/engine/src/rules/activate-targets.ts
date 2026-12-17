@@ -15,8 +15,8 @@ import type {
 } from '../state/types';
 import { abilityAdjusters, abilityManaCost } from './activate-adjust';
 import { costRefusal } from './activate-costs';
-import { chosenModeSpecs, legalModeSets, modalOfAbility } from './modes';
-import { legalTargets, targetBounds } from './select';
+import { chosenModeSpecs, legalModeSets, modalOfAbility, specModes } from './modes';
+import { openSlots } from './target-choice';
 import { affordableSlots, someTargetsPayable } from './target-classes';
 import { payableXs } from './target-discount';
 
@@ -58,10 +58,11 @@ export function activationCostRefusal(
   const modal = modalOfAbility(ability);
   const choices =
     modal === null
-      ? [ability.targets ?? []]
-      : (modes === undefined ? legalModeSets(state, modal, ctx) : [modes]).map((set) =>
-          chosenModeSpecs(modal, set).map((e) => e.spec),
-        );
+      ? [{ specs: ability.targets ?? [], modeOf: undefined }]
+      : (modes === undefined ? legalModeSets(state, modal, ctx) : [modes]).map((set) => ({
+          specs: chosenModeSpecs(modal, set).map((e) => e.spec),
+          modeOf: specModes(modal, set),
+        }));
   // "X target creatures" with X still open: each X is looked at with the targets it can have.
   if (x === undefined && modal === null) {
     const xs = payableActivationX(check, ability.targets ?? [], openFilter);
@@ -75,12 +76,10 @@ export function activationCostRefusal(
     refusal ??= stuck;
     return stuck === null;
   };
-  const payable = choices.some((specs) => {
-    const slots = specs
-      // CR 601.2c (Mogg Assassin): the target another player chooses is not the activator's to look for.
-      .filter((s) => s.chosenByControllerOf === undefined && (s.countX !== true || x !== 0))
-      .map((s) => ({ ...targetBounds(s), legal: legalTargets(state, s, ctx) }));
-    return someTargetsPayable(slots, adjusters, canPay);
+  const payable = choices.some(({ specs, modeOf }) => {
+    // CR 601.2c (Mogg Assassin): the target another player chooses is not the activator's to look for.
+    const own = specs.filter((s) => s.chosenByControllerOf === undefined);
+    return someTargetsPayable(openSlots(state, own, ctx, x, modeOf), adjusters, canPay);
   });
   return payable ? null : (refusal ?? 'none of its targets leaves a cost you can pay');
 }

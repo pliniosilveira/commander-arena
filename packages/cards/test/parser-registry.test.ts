@@ -743,6 +743,8 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'amount.mana-value-of-target': permanent(
     (e) => `When ~ dies, you may pay an amount of {E} ${e}. When you do, destroy that permanent.`,
   ),
+  // Dazzling Reflection: the life gained is the power of the target creature.
+  'amount.power-of-target': spell((e) => `You gain life ${e}.`),
   'token.predefined': spell((e) => `Create ${e}.`),
   'token.custom': spell((e) => `Create ${e}.`),
   'token.custom-all-colors': spell((e) => `Create ${e}.`),
@@ -2320,6 +2322,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.that-mana-value-at-most': permanent(
     (e) =>
       `At the beginning of your end step, choose target creature card in your graveyard. If ${e}, return it to the battlefield.`,
+  ),
+  // Enlightened Confidant: the condition asks about the card the surveil before it put into the graveyard.
+  'condition.put-card-mana-value-at-most-into-graveyard-this-way': permanent(
+    (e) => `At the beginning of your end step, surveil 1. If ${e}, put that card into your hand.`,
   ),
   // Summoner's Sending: the trailing "if" of an instruction after the exile.
   'condition.exiled-mana-value-at-least': permanent(
