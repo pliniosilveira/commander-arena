@@ -1261,6 +1261,8 @@ export const AMOUNT_EQUAL_TO = defineRule<IrAmount>({
     'equal to the greatest mana value among artifacts you control',
     "equal to that creature's toughness",
     'equal to its toughness',
+    // Issue 1052 (Study the Classics, CR 122.1): the counters of one kind on the creature the text named, "that creature".
+    'equal to the number of +1/+1 counters on that creature',
     // CR 608.2c: the positive gap between two numbers.
     "equal to the difference between that creature's power and its toughness",
     "equal to the sacrificed creature's power",
