@@ -291,6 +291,7 @@ import type { TokenBatch } from './token-replacement';
 import { runTransform } from './transform';
 import { runTurnFaceDown } from './turn-face-down';
 import { runTurnFaceUp } from './turn-face-up';
+import { runTurnUpAttach } from './turn-up-attach';
 import { untapPermanent } from './untap';
 import { runVote } from './vote';
 import { winTheGame } from './win-game';
@@ -627,6 +628,7 @@ export function runInstruction(
   if (instruction.kind === 'chooseTap') return runChooseTap(state, res, instruction);
   if (instruction.kind === 'chooseAttach') return runChooseAttach(state, res, instruction);
   if (instruction.kind === 'attachNow') return runAttachNow(state, res, instruction);
+  if (instruction.kind === 'turnUpAttach') return runTurnUpAttach(state, res, instruction);
   if (instruction.kind === 'chooseEach') return runChooseEach(state, res, instruction);
   if (instruction.kind === 'warpReveal') return runWarpReveal(state, res, instruction);
   if (instruction.kind === 'shuffledRevealUntil') {

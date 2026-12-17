@@ -82,6 +82,7 @@ import { parseDrawPlan } from './rules/draw-order';
 import {
   answerTurnFaceUpPayment,
   answerTurnFaceUpX,
+  answerTurnUpChoice,
   beginTurnFaceUp,
 } from './rules/face-down-actions';
 import {
@@ -1371,6 +1372,15 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
           return fail('Choose a creature to enlist or cancel');
         if (!validPermanentChoice(action.objects, d)) return fail('That is not a legal choice');
         return answerEnlist(state, seat, d, action.objects);
+      }
+      // CR 116.2b, 702.37e: the permanent a morph cost sacrifices, and the creature an Aura is attached to as it is turned face up (Gift of Doom); no spell or ability is involved.
+      if (d.turnUp === true) {
+        if (action.kind === 'cancel' && d.purpose === 'sacrifice') {
+          return answerTurnUpChoice(state, seat, d, action);
+        }
+        if (action.kind !== 'choosePermanents') return fail('Choose permanents');
+        if (!validPermanentChoice(action.objects, d)) return fail('That is not a legal choice');
+        return answerTurnUpChoice(state, seat, d, action);
       }
       // A sacrifice that is a cost of an activation can be taken back (CR 733) with `cancel`.
       if (d.forCost && action.kind === 'cancel') return cancelCast(state);

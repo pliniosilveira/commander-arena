@@ -41,7 +41,7 @@ import { dungeonChosen, roomChosen } from './dungeon';
 import { shuffleLibrary } from './effect-support';
 import { runInstruction } from './effects';
 import { exiledAsItResolves, returnExiledSpell } from './exile-on-resolve';
-import { faceDownBy } from './face-down';
+import { faceDownBy, isFaceDown } from './face-down';
 import { isAdventureSpell, isOmenSpell } from './layouts';
 import { faceOf, targetSpecsOf } from './legality';
 import { discardOne } from './madness';
@@ -957,7 +957,8 @@ function finish(
     // CR 608.3c: an Aura spell enters attached to the object it targeted (it fizzled before this
     // if that target was illegal, CR 608.3b). The spell's own text says what it targeted.
     const auraHost =
-      auraTargetSpec(faceOf(next, obj)) === null && obj.stack?.alt !== 'bestow'
+      // CR 708.4: a face-down spell is no Aura spell (a card with morph that is an Aura).
+      (auraTargetSpec(faceOf(next, obj)) === null && obj.stack?.alt !== 'bestow') || isFaceDown(obj)
         ? null
         : enchantedHost(res);
     // CR 715.3d: a spell cast as an Adventure that resolves is exiled instead of going to the
@@ -1266,6 +1267,7 @@ export function answerResolutionChoice(
     head.kind !== 'chooseMove' &&
     head.kind !== 'chooseTap' &&
     head.kind !== 'chooseAttach' &&
+    head.kind !== 'turnUpAttach' &&
     head.kind !== 'chooseEach' &&
     head.kind !== 'fightPairs' &&
     head.kind !== 'proliferate' &&

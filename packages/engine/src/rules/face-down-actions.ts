@@ -15,7 +15,7 @@
  * X as generic mana.
  */
 import type { ObjectId, SeatId } from '../ids';
-import type { ChooseXDecision, PayManaDecision } from '../state/decisions';
+import type { ChoosePermanentDecision, ChooseXDecision, PayManaDecision } from '../state/decisions';
 import type { GameEvent } from '../state/events';
 import { allocateTimestamp, definitionOf, getObject, setObject } from '../state/ops';
 import type { GameState } from '../state/types';
@@ -29,13 +29,17 @@ import {
   canTurnFaceUp,
   largestTurnUpX,
   turnUpCostSymbols,
+  turnUpSacrificeChoices,
+  turnUpSacrificeOf,
   turnUpSymbols,
 } from './face-down-legality';
 import { applyPaymentPlan, payableSources, planFor } from './mana-engine';
 import { type ManualTap, payByTapping } from './pay-manual';
 import { grantPriority, priorityOptions } from './priority';
 import { fail, ok, type Result } from './result';
+import { sacrificePermanent } from './sacrifice';
 import { setPending } from './set-pending';
+import { attachAsTurnedUp, turnUpAttachChoices } from './turn-up-attach';
 import { markTurnedUp, putTurnedUpCounters, turnedUpXPatch } from './turn-up-counters';
 import { withX, xSymbolCount } from './x-value';
 
@@ -47,6 +51,24 @@ export function beginTurnFaceUp(state: GameState, seat: SeatId, object: ObjectId
   const obj = state.objects[object];
   if (obj === undefined || !canTurnFaceUp(state, seat, obj)) {
     return fail('That permanent cannot be turned face up now');
+  }
+  // CR 702.37e, 118.3, 701.21a (Gift of Doom, "Morph—Sacrifice another creature."): the permanent sacrificed is chosen first; `cancel` takes the special action back, and nothing is
+  // sacrificed until the answer (the cost has no mana, `validateCard`).
+  if (turnUpSacrificeOf(state, obj) !== null) {
+    return ok(
+      setPending(state, {
+        kind: 'choosePermanent',
+        seat,
+        source: object,
+        purpose: 'sacrifice',
+        min: 1,
+        max: 1,
+        legal: turnUpSacrificeChoices(state, seat, obj),
+        forCost: true,
+        turnUp: true,
+      }),
+      [],
+    );
   }
   // CR 702.37e, 107.3 (Bane of the Living, "Morph {X}{B}{B}"): an {X} in the morph cost is announced first, up to what the player could pay; with nothing to spare it is 0.
   const listed = turnUpCostSymbols(state, obj) ?? [];
@@ -207,6 +229,63 @@ function takeTurnFaceUp(
   const asUp = putTurnedUpCounters(next, object, seat);
   next = asUp.state;
   events.push(...asUp.events);
+  // CR 702.37e, 303.4f (Gift of Doom): "As this Aura is turned face up, you may attach it to a creature": the controller chooses before anyone has priority; the abilities the turning up
+  // triggered wait for the answer.
+  const hosts = turnUpAttachChoices(next, object);
+  if (hosts.length > 0) {
+    return ok(
+      setPending(next, {
+        kind: 'choosePermanent',
+        seat,
+        source: object,
+        subject: object,
+        purpose: 'auraHost',
+        min: 0,
+        max: 1,
+        legal: hosts,
+        turnUp: true,
+        turnUpEvents: events,
+      }),
+      events,
+    );
+  }
   const granted = grantPriority(next, seat, events);
   return ok(granted.state, [...events, ...granted.events]);
+}
+
+/**
+ * The answers to the choices of turning a permanent face up (`ChoosePermanentDecision.turnUp`, CR 116.2b): the permanent a morph cost sacrifices (`cancel` gives priority back with nothing
+ * changed; the answer sacrifices it and turns the permanent face up), and the creature the Aura is attached to as it is turned face up (an empty answer attaches nothing).
+ */
+export function answerTurnUpChoice(
+  state: GameState,
+  seat: SeatId,
+  d: ChoosePermanentDecision,
+  action:
+    | { readonly kind: 'cancel' }
+    | { readonly kind: 'choosePermanents'; readonly objects: readonly ObjectId[] },
+): Result {
+  if (d.purpose === 'auraHost') {
+    if (action.kind !== 'choosePermanents') return fail('Choose a creature or none');
+    const attached = attachAsTurnedUp({ ...state, pending: null }, d.source, action.objects[0]);
+    const prior = [...(d.turnUpEvents ?? []), ...attached.events];
+    const granted = grantPriority(attached.state, seat, prior);
+    return ok(granted.state, [...attached.events, ...granted.events]);
+  }
+  if (action.kind === 'cancel') {
+    const open = { ...state, pending: null };
+    return ok(
+      setPending(open, { kind: 'priority', seat, options: priorityOptions(open, seat) }),
+      [],
+    );
+  }
+  const obj = state.objects[d.source];
+  const [chosen] = action.objects;
+  if (obj === undefined || chosen === undefined || !canTurnFaceUp(state, seat, obj)) {
+    return fail('That permanent cannot be turned face up now');
+  }
+  // CR 701.21a, 101.2: a permanent its controller controls and may sacrifice.
+  const sacrificed = sacrificePermanent({ ...state, pending: null }, chosen, seat);
+  if (sacrificed === null) return fail('That permanent cannot be sacrificed');
+  return takeTurnFaceUp(sacrificed.state, seat, d.source, [], sacrificed.events, 0);
 }

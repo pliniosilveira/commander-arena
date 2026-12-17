@@ -2259,6 +2259,16 @@ export type Instruction =
       readonly chosen: readonly ObjectId[] | null;
     }
   | {
+      /**
+       * "As this Aura is turned face up, you may attach it to a creature" when an effect turns it up (`asTurnedFaceUpAttach`, Gift of Doom, CR 702.37e, 701.3): its controller may choose a permanent
+       * `filter` matches that `object` could be attached to (a `choosePermanent` of purpose `auraHost`, `min` 0), and it becomes attached to it. `chosen` is the answer, null until asked.
+       */
+      readonly kind: 'turnUpAttach';
+      readonly object: ObjectId;
+      readonly filter: ObjectFilter;
+      readonly chosen: readonly ObjectId[] | null;
+    }
+  | {
       /** `attachChosen` (Cass, Hand of Vengeance, CR 701.3, 608.2d): the controller chooses which of the permanents `filter` matches are attached to `host`. */
       readonly kind: 'chooseAttach';
       readonly filter: ObjectFilter;
