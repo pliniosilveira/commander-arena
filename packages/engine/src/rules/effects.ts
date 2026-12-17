@@ -210,7 +210,7 @@ import { runArrangeOwnerPlaced, runOwnerLibraryChoice } from './owner-library-ch
 import { partyInstruction, runChooseParty } from './party-choice';
 import { runPayLifeOrPutOnTop } from './pay-or-top';
 import { phaseOut } from './phasing';
-import { runPileSeparate, startPileSeparate } from './pile-separate';
+import { runPileSeparate, startMovedPileSeparate, startPileSeparate } from './pile-separate';
 import { runYouCantAttackPlayers, runYouCantSacrifice } from './player-bans';
 import { giveExperienceCounters, givePoisonCounters } from './player-counters';
 import { runGrantCastAsThoughFlash } from './player-flash';
@@ -6494,6 +6494,10 @@ function runEffect(
       // graveyard" (rules/pile-separate.ts).
       return startPileSeparate(state, res, effect, amountOf(state, effect.count, ctx, targets));
     }
+
+    case 'separateMovedPiles':
+      // CR 700.3, 700.3c (Boneyard Parley): an opponent separates the cards the effect before it exiled, the controller puts one pile onto the battlefield and the other into its owners' graveyards (rules/pile-separate.ts).
+      return startMovedPileSeparate(state, res, effect);
 
     case 'lookAtTop': {
       // D-139: "look at the top six cards ... You may reveal an artifact card from among them and put it into your hand ... the rest on the

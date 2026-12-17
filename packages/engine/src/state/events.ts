@@ -813,6 +813,8 @@ export type GameEvent =
       readonly seat: SeatId;
       /** Make an Example (CR 700.3): the piles are of the creatures `seat` controls, on the battlefield, not revealed cards of a library. */
       readonly creatures?: true;
+      /** Boneyard Parley (CR 700.3c): the piles are of cards exiled by the effect, still in exile, not revealed cards of a library. */
+      readonly exiled?: true;
       readonly first: readonly string[];
       readonly second: readonly string[];
     }

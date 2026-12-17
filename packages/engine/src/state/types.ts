@@ -2425,9 +2425,11 @@ export type Instruction =
       readonly separator: SeatId;
       readonly chooser: SeatId;
       readonly cards: readonly ObjectId[];
-      readonly chosenTo: 'hand' | 'graveyard';
+      readonly chosenTo: 'hand' | 'graveyard' | 'battlefield';
       readonly otherTo: 'hand' | 'graveyard' | 'libraryBottom';
       readonly faceDownPile?: true;
+      /** `exile` (`separateMovedPiles`, Boneyard Parley, CR 700.3c): the cards are in exile, not in a library, while they are sorted; `chosenTo` 'battlefield' puts the pile chosen onto the battlefield under the controller's control. */
+      readonly zone?: 'exile';
       readonly first?: readonly ObjectId[];
       readonly chosen: readonly ObjectId[] | null;
       readonly pick?: 1 | 2;
