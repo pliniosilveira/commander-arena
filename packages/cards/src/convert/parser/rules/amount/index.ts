@@ -52,6 +52,7 @@ import { OPPONENTS_WHO_CONTROL_AMOUNT_RULES } from './opponents-who-control';
 import { OPPONENTS_WITH_POISON_AMOUNT_RULES } from './opponents-with-poison';
 import { OWNED_IN_ZONES_AMOUNT_RULES } from './owned-in-zones';
 import { PARTY_AMOUNT_RULES } from './party';
+import { PER_EVERY_AMOUNT_RULES } from './per-every';
 import { PLAYERS_LOST_AMOUNT_RULES } from './players-lost';
 import { PLAYERS_WHO_AMOUNT_RULES } from './players-who';
 import { PLAYERS_WITH_COUNT_AMOUNT_RULES } from './players-with-count';
@@ -639,6 +640,8 @@ export const AMOUNT_RULES = [
   ...PLAYERS_LOST_AMOUNT_RULES,
   // Master's Councillors (CR 404.1): "for each graveyard with seven or more cards in it".
   ...GRAVEYARDS_WITH_AMOUNT_RULES,
+  // Dark Matter Manipulator (CR 107.1a): "for every seven cards in your graveyard".
+  ...PER_EVERY_AMOUNT_RULES,
   // Corrupting Influence deck, group 1: "for each poison counter your opponents have", "... its controller has".
   ...POISON_COUNTERS_AMOUNT_RULES,
   ...OPPONENTS_WHO_CONTROL_AMOUNT_RULES,

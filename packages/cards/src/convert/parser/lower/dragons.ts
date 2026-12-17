@@ -468,6 +468,7 @@ export const DRAGON_NEEDS: readonly FeatureRef[] = [
   'static:surveilLookAdditional',
   'static:extraVote',
   'static:playSurveiledFromGraveyard',
+  'static:playFromGraveyardYourTurn',
   'static:playFromGraveyardsPutFromLibraries',
   'static:castFromTopOfLibrary',
   'static:spaceSculptor',
@@ -484,6 +485,7 @@ type DragonStaticEffect = Extract<
       | 'surveilLookAdditional'
       | 'extraVote'
       | 'playSurveiledFromGraveyard'
+      | 'playFromGraveyardYourTurn'
       | 'spaceSculptor'
       | 'playFromGraveyardsPutFromLibraries'
       | 'castFromTop';
@@ -498,6 +500,7 @@ export function isDragonStatic(effect: IrStaticEffect): effect is DragonStaticEf
     effect.kind === 'surveilLookAdditional' ||
     effect.kind === 'extraVote' ||
     effect.kind === 'playSurveiledFromGraveyard' ||
+    effect.kind === 'playFromGraveyardYourTurn' ||
     effect.kind === 'spaceSculptor' ||
     effect.kind === 'playFromGraveyardsPutFromLibraries' ||
     effect.kind === 'castFromTop'
@@ -598,6 +601,16 @@ export function lowerDragonStatic(
     return {
       ok: true,
       value: [{ kind: 'static', static: { kind: 'playSurveiledFromGraveyard' } }],
+      rule: ability.rule,
+    };
+  }
+  // Hades, Sorcerer of Eld (CR 601.2a, 305.1): "During your turn, you may play cards from your graveyard."
+  if (effect.kind === 'playFromGraveyardYourTurn') {
+    const blockedPlay = missingFeatures(['ability:static', 'static:playFromGraveyardYourTurn']);
+    if (blockedPlay.length > 0) return staticFailure(ability, blockedPlay);
+    return {
+      ok: true,
+      value: [{ kind: 'static', static: { kind: 'playFromGraveyardYourTurn' } }],
       rule: ability.rule,
     };
   }

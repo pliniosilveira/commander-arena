@@ -5,11 +5,12 @@
  * resolves and the rest are all covered. A replacement is read from the battlefield as the event begins (CR 614.12); the oldest permanent's applies when several do (CR 616.1, `docs/ROADMAP.md`).
  */
 
-import type { SeatId } from '../ids';
+import type { ObjectId, SeatId } from '../ids';
 import { definitionOf } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
 import { derive } from './derive';
+import { exilesOwnGraveyardOf } from './die-replacement';
 import { printedFaceOf } from './layouts';
 import { manaSpentOf } from './mana-spent';
 
@@ -33,6 +34,19 @@ export function opponentGraveyardReplacement(state: GameState, card: GameObject)
     }
   }
   return null;
+}
+
+/**
+ * "If a card or token would be put into your graveyard from anywhere, exile it instead." (Hades, Sorcerer of Eld; CR 614.1a, 400.3, 111.1, 614.12): whether a permanent controlled by the
+ * owner of `obj` has that replacement as the event begins. `sources` are the permanents named before the first of several objects that leave together moved (`replacementSources`), so the
+ * permanent with the ability replaces the moves of those that leave with it, and its own; left out, the battlefield as it is. A token is replaced too ("card or token").
+ */
+export function exilesInsteadOfOwnGraveyard(
+  state: GameState,
+  obj: GameObject,
+  sources: readonly ObjectId[] = state.battlefield,
+): boolean {
+  return sources.some((id) => exilesOwnGraveyardOf(state, id) === obj.owner);
 }
 
 /**

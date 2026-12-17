@@ -59,6 +59,13 @@ test('a change of power and toughness: numbers, X, a multiple of X and counts', 
     '+1/+0 for each artifact you control and +0/+1 for each land you control',
   );
   expect(ptChangeText(2, LANDS)).toBe('+2/+0 and +0/+1 for each land you control');
+  // CR 107.1a (Dark Matter Manipulator): whole groups of a number of objects.
+  expect(
+    ptChangeText(
+      { kind: 'times', factor: 2, per: 7, of: count({ zone: 'graveyard', controller: 'you' }) },
+      0,
+    ),
+  ).toBe('+2/+0 for every 7 cards in your graveyard');
 });
 
 test('an amount the words do not know says a number or what X is, never JSON or undefined', () => {

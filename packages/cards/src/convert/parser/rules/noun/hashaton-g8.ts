@@ -82,4 +82,33 @@ export const NOUN_THE_CHOSEN_CREATURE = defineRule<IrNoun>({
   ),
 });
 
-export const HASHATON_G8_NOUN_RULES = [NOUN_THE_CHOSEN_CARDS, NOUN_THE_CHOSEN_CREATURE];
+/**
+ * `noun.the-chosen-spell`: "the chosen spell" (Swallowed by Leviathan: "Choose target spell. Surveil 2, then counter the chosen spell unless ..."; CR 608.2c, 601.2c, 115.1): the one spell
+ * an earlier "choose target spell" instruction of the text named. The binding pass makes it the target of that instruction. Not read: "the chosen spells", "the chosen spell's".
+ */
+export const NOUN_THE_CHOSEN_SPELL = defineRule<IrNoun>({
+  id: 'noun.the-chosen-spell',
+  family: 'noun',
+  leading: ['the'],
+  cites: ['CR 608.2c (Resolving Spells and Abilities)', 'CR 115.1 (Targets)'],
+  examples: ['the chosen spell', 'The chosen spell'],
+  rejects: ['the chosen spells', 'chosen spell', "the chosen spell's", 'the chosen'],
+  parse: node<RegExpExecArray, IrNoun>(
+    'noun.the-chosen-spell',
+    pattern(new RegExp(`the chosen spell${BOUNDARY}(?!['’])`, 'iu')),
+    (m): Bare => ({
+      kind: 'noun',
+      det: 'anaphor',
+      filter: { raw: m[0] },
+      upTo: false,
+      plural: false,
+      other: false,
+    }),
+  ),
+});
+
+export const HASHATON_G8_NOUN_RULES = [
+  NOUN_THE_CHOSEN_CARDS,
+  NOUN_THE_CHOSEN_CREATURE,
+  NOUN_THE_CHOSEN_SPELL,
+];

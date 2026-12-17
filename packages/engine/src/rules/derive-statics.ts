@@ -788,6 +788,17 @@ function graveyardPlaysOf(
         fromLibraries: true,
       });
     }
+    // CR 601.2a, 305.1 (Hades, Sorcerer of Eld): "During your turn, you may play cards from your graveyard": any land and any spell, in the controller's own turn, never used up.
+    if (a.kind === 'static' && a.static.kind === 'playFromGraveyardYourTurn') {
+      out.push({
+        object,
+        cast: {},
+        land: true,
+        entersTapped: false,
+        gains: undefined,
+        unlimited: true,
+      });
+    }
     // CR 305.1: "You may play Forests from your graveyard.": a permission of lands only, never used up.
     if (a.kind === 'static' && a.static.kind === 'playLandsFromGraveyard') {
       out.push({

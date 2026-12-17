@@ -1272,6 +1272,7 @@ export function lowerAmount(
       return { ok: false, needs: [], at: amount.span, rule };
     case 'playersLost':
     case 'graveyardsWithAtLeast':
+    case 'perEvery':
       // Read by a static ability's "+N/+N for each" only (`lowerStaticPtStep`): as an instruction's amount it is not a number the engine reads.
       return { ok: false, needs: [], at: amount.span, rule };
     case 'playerCount': {
@@ -1815,6 +1816,19 @@ export function lowerStaticPtStep(
         atLeast: count.atLeast,
         ...(step === 1 ? {} : { factor: step }),
       },
+      rule,
+    };
+  }
+  // CR 107.1a, 613.4c (Dark Matter Manipulator): "+2/+0 for every seven cards in your graveyard": the engine's `times` of the count with `per`, the whole groups of
+  // that many objects; the step is the factor. Only a plain count of objects (`countInStatic`), never a sum or another amount.
+  if (count.kind === 'perEvery') {
+    const counted = countInStatic(count.of, ctx, rule, true);
+    if (!counted.ok) return counted;
+    const missing = missingFeatures(['amount:times']);
+    if (missing.length > 0) return { ok: false, needs: missing, at: count.span, rule };
+    return {
+      ok: true,
+      value: { kind: 'times', factor: step, of: counted.value, per: count.per },
       rule,
     };
   }

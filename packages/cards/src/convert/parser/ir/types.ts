@@ -1014,6 +1014,8 @@ export type IrAmount =
   | { readonly kind: 'playersLost'; readonly span: Span }
   // "for each graveyard with seven or more cards in it" (Master's Councillors, CR 404.1): the graveyards of all players that hold that many cards; read by a static ability's +N/+N only
   | { readonly kind: 'graveyardsWithAtLeast'; readonly atLeast: number; readonly span: Span }
+  // "for every seven cards in your graveyard" (Dark Matter Manipulator, CR 107.1a): the whole groups of `per` objects `of` counts; read by a static ability's +N/+N only
+  | { readonly kind: 'perEvery'; readonly per: number; readonly of: IrAmount; readonly span: Span }
   // "for each poison counter your opponents have" (CR 122.1, 102.2): the poison counters the opponents have between them
   | { readonly kind: 'opponentsPoison'; readonly span: Span }
   // "for each poison counter its controller has" (Phyresis Outbreak, CR 122.1): the controller's poison counters, for each creature a pump affects
@@ -3739,6 +3741,8 @@ export type IrStaticEffect =
    * The subject is `you`.
    */
   | { readonly kind: 'playSurveiledFromGraveyard' }
+  /** "During your turn, you may play cards from your graveyard." (Hades, Sorcerer of Eld, CR 601.2a, 305.1): the engine's `playFromGraveyardYourTurn`. The subject is `you`. */
+  | { readonly kind: 'playFromGraveyardYourTurn' }
   /** "Space sculptor" (Space Beleren; the line reads `~ sculptor`, the card's first word being its name): the engine's `spaceSculptor`. The subject is `you`. */
   | { readonly kind: 'spaceSculptor' }
   /** "During each of your turns, you may play a land and cast a spell from among cards in graveyards that were put there from libraries this turn." (Coram, the Undertaker, CR 601.2a, 305.1, 404.1): the engine's `playFromGraveyardsPutFromLibraries`. The subject is `you`. */
@@ -4121,6 +4125,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'opponentCount',
   'playersLost',
   'graveyardsWithAtLeast',
+  'perEvery',
   'opponentsPoison',
   'affectedControllerPoison',
   'playerCount',
@@ -4191,6 +4196,7 @@ export function nounsOfAmount(amount: IrAmount): IrNoun[] {
     case 'half':
     case 'multiple':
     case 'minus':
+    case 'perEvery':
       return nounsOfAmount(amount.of);
     case 'difference':
     case 'extreme':

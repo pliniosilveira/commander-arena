@@ -1387,6 +1387,16 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'energyGainBonus', amount: amount.value });
   }
+  if (event.verb === 'millPlus') {
+    // CR 701.17a, 614.1a (The Water Crystal): every mill of an opponent of the controller is more by this number.
+    const amount = event.args.amount;
+    if (amount?.kind !== 'number' || amount.value < 1 || event.condition !== undefined) {
+      return failure(ability);
+    }
+    const blocked = gate(ability, ['ability:replacement', 'replacement:millPlus']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'millPlus', players: 'opponents', extra: amount.value });
+  }
   if (event.verb === 'rollDiceExtraIgnoreLowest') {
     // CR 614.1a, 706.6 (Barbarian Class): every roll of dice of the controller has one die more, and the lowest roll is ignored.
     if (event.condition !== undefined || Object.keys(event.args).length > 0)
@@ -2098,6 +2108,17 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'exileInsteadOfOpponentGraveyard', counter: 'void' });
   }
+  // Hades, Sorcerer of Eld (CR 614.1a, 400.3, 111.1): "If a card or token would be put into your graveyard from anywhere, exile it instead."
+  if (event.verb === 'wouldExileInsteadOfYourGraveyard') {
+    if (event.condition !== undefined || Object.keys(event.args).length > 0)
+      return failure(ability);
+    const blocked = gate(ability, [
+      'ability:replacement',
+      'replacement:exileInsteadOfYourGraveyard',
+    ]);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'exileInsteadOfYourGraveyard' });
+  }
   // Issue 839 (Luminous Phantom, CR 614.1a, 614.6): "If ~ would be put into a graveyard from anywhere, exile it instead."
   if (event.verb === 'wouldExileSelfInsteadOfGraveyard') {
     const blocked = gate(ability, ['ability:replacement', 'replacement:exileInsteadOfGraveyard']);
@@ -2593,6 +2614,7 @@ export const ABILITY_NEEDS: readonly FeatureRef[] = [
   'replacement:exileInsteadOfOpponentGraveyard',
   'replacement:exileUncycledCyclingCardInsteadOfGraveyard',
   'replacement:exileInsteadOfGraveyard',
+  'replacement:exileInsteadOfYourGraveyard',
   'replacement:exileUnlessCastWithMana',
   'replacement:entersTappedUnlessPays',
   'replacement:entersTappedMayGainRad',

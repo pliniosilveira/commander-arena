@@ -16,6 +16,7 @@ import type { Replacement } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import type { GameObject, GameState } from '../state/types';
 import { controllerOf } from './control';
+import { copiableValues } from './copiable';
 import { derive } from './derive';
 import { matchesFilter } from './select';
 
@@ -36,11 +37,39 @@ function wouldDieOf(
   return list.length === 0 ? null : { object, list };
 }
 
-/** The permanents on the battlefield with a replacement of a death, oldest first (CR 613.7: by timestamp). */
+/**
+ * The permanents on the battlefield with a replacement of a death, or of a move to their controller's graveyard (`exileInsteadOfYourGraveyard`, Hades, Sorcerer of Eld), oldest first
+ * (CR 613.7: by timestamp).
+ */
 export function replacementSources(state: GameState): ObjectId[] {
   return state.battlefield
-    .filter((id) => wouldDieOf(state, id) !== null)
+    .filter((id) => wouldDieOf(state, id) !== null || exilesOwnGraveyardOf(state, id) !== null)
     .sort((a, b) => (state.objects[a]?.timestamp ?? 0) - (state.objects[b]?.timestamp ?? 0));
+}
+
+/**
+ * The controller of `id` when it has "If a card or token would be put into your graveyard from anywhere, exile it instead." (`exileInsteadOfYourGraveyard`, CR 614.1a), or null. A permanent
+ * that has left the battlefield in the same event is read from its last-known information (CR 614.12), as `wouldDieOf` reads it.
+ */
+export function exilesOwnGraveyardOf(state: GameState, id: ObjectId): SeatId | null {
+  const live = state.objects[id];
+  // A cheap look at the printed or copied abilities first: nearly every permanent has no such replacement, and `derive` is the cost.
+  if (
+    live !== undefined &&
+    !copiableValues(state, live).abilities.some(
+      (a) => a.kind === 'replacement' && a.replacement.kind === 'exileInsteadOfYourGraveyard',
+    )
+  ) {
+    return null;
+  }
+  const abilities = live === undefined ? state.lki[id]?.abilities : derive(state, live).abilities;
+  const object = live ?? state.lki[id]?.object;
+  if (abilities === undefined || object === undefined) return null;
+  return abilities.some(
+    (a) => a.kind === 'replacement' && a.replacement.kind === 'exileInsteadOfYourGraveyard',
+  )
+    ? controllerOf(state, object)
+    : null;
 }
 
 /** What a death is replaced with: who creates the tokens, and which. */
