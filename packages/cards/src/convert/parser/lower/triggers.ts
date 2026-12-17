@@ -2017,23 +2017,26 @@ function eventAmountThatMany(ability: Triggered): Triggered {
  */
 function hadCountersThatMany(ability: Triggered): Triggered {
   const test = ability.interveningIf?.test;
+  const subject = ability.trigger.subject;
   if (
     test?.kind !== 'hadCounters' ||
     test.oneOrMore !== true ||
     test.counter === undefined ||
     ability.modal !== undefined ||
-    // Only about the source itself: of another permanent that left, the counters it had are not the source's.
-    ability.trigger.subject?.det !== 'self'
+    subject === undefined
   ) {
     return ability;
   }
+  // Of the source itself, or (Reyhan, Last of the Abzan: "Whenever a creature you control dies or is put into the command zone, if it had one or more +1/+1 counters on it, you may put that
+  // many +1/+1 counters on target creature") of the permanent the event is about, whose counters as it left are read from last-known information too (`triggerSubject`, CR 603.10a).
+  const det = subject.det === 'self' ? ('self' as const) : ('triggerSubject' as const);
   const counter = test.counter;
   const counters = (amount: IrAmount): IrAmount => ({
     kind: 'countersOn',
     of: {
       kind: 'noun',
-      det: 'self',
-      filter: { raw: '~' },
+      det,
+      filter: { raw: det === 'self' ? '~' : 'it' },
       upTo: false,
       plural: false,
       other: false,
