@@ -29,6 +29,7 @@ import {
   addTally,
   type CombatTally,
   CREATURES,
+  NUMBER_CREATURES,
   newTally,
   noteDecision,
   OPTION_CREATURES,
@@ -51,7 +52,7 @@ const GAMES = 100;
 // of the 100 games and its decision kinds stay exactly those of the generic styles.
 const COVERAGE_GAMES = 30;
 // Extra games after those, played on the 'option' deck style (see OPTION_CREATURES in helpers): decks of the creatures that ask a question as they enter, so that `chooseOption` is
-// asked by construction. In the 100 generic games only one card of the pool asks it, and whether a seed draws and casts it was luck. These games count only toward the set of
+// asked by construction, and `chooseX` too (the creatures that choose a number as they enter). In the 100 generic games only one card of the pool asks each, and whether a seed draws and casts it was luck. These games count only toward the set of
 // decision kinds below.
 const OPTION_GAMES = 6;
 const t = process.env.TEST_TIER === 'pr' ? test.skip : test;
@@ -151,8 +152,8 @@ t('100 random-vs-random games all finish with a result and no faults', async () 
   // The 100 games must exercise every decision kind, not only priority, except the kinds only a
   // dedicated deck style asks (their own soak test checks them): "As this enters, choose ..." comes
   // from cards that no style of this mix plays, so that these seeded games stay as they were (D-106;
-  // chosen-games.test.ts asks and answers it in every game it plays). X is asked here: a creature of
-  // the mix chooses a number as it enters, which the engine asks as a chooseX decision (x-games.test.ts
+  // chosen-games.test.ts asks and answers it in every game it plays). X is asked in the option games: a creature
+  // that chooses a number as it enters, which the engine asks as a chooseX decision (x-games.test.ts
   // covers X costs, D-103). The modes of a modal spell or ability come from cards that no style of this
   // mix plays (D-114; modal-games.test.ts). The same holds for the pay options of Convoke, Improvise and
   // Delve (D-120; keyword-batch2-games.test.ts). The choice of a party comes from a card that makes
@@ -165,6 +166,8 @@ t('100 random-vs-random games all finish with a result and no faults', async () 
   ];
   // By construction, not by the seed of the generic games: every deck of the option style plays a creature that asks as it enters.
   if (OPTION_CREATURES.length > 0) expect([...optionKinds]).toContain('chooseOption');
+  // Likewise `chooseX`: the option decks play every creature that makes its controller choose a number as it enters.
+  if (NUMBER_CREATURES.length > 0) expect([...optionKinds]).toContain('chooseX');
   expect([...new Set([...decisionKinds, ...optionKinds])].sort()).toEqual(
     [...DECISION_KINDS].filter((kind) => !askedElsewhere.includes(kind)).sort(),
   );
