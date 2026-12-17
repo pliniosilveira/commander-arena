@@ -423,6 +423,16 @@ export type GameEvent =
       readonly from: SeatId;
       readonly to: SeatId;
     }
+  /**
+   * A spell on the stack changed controller (CR 112.2, 701.12b, Sudden Substitution): `from` controlled it, `to` does now. Not `controlChanged`: that one is about a permanent (its
+   * triggers and the combat it leaves). Also emitted when the effect ends as a player leaves the game (CR 800.4a) and the spell goes back to who had it before.
+   */
+  | {
+      readonly kind: 'spellControlChanged';
+      readonly object: ObjectId;
+      readonly from: SeatId;
+      readonly to: SeatId;
+    }
   | { readonly kind: 'untapped'; readonly object: ObjectId }
   | { readonly kind: 'priorityPassed'; readonly seat: SeatId }
   | {

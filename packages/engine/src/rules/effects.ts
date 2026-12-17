@@ -3075,10 +3075,16 @@ function runEffect(
           .reverse()
           .filter((id) => id !== res.object)
       ).filter((id) => (state.objects[id]?.stack?.chosenTargets.length ?? 0) > 0);
+      // Sudden Substitution: "the spell's controller" is read now, after the exchange of control before this effect ran (effects run in order, CR 608.2c).
       return done(
         state,
         [],
-        objects.map((object) => ({ kind: 'chooseNewTargets' as const, object })),
+        objects.map((object) => {
+          const spell = state.objects[object];
+          return effect.chooser === 'spellController' && spell !== undefined
+            ? { kind: 'chooseNewTargets' as const, object, seat: controllerOf(state, spell) }
+            : { kind: 'chooseNewTargets' as const, object };
+        }),
       );
     }
 
