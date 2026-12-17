@@ -2004,6 +2004,11 @@ function matches(
     case 'drawn':
       if (trigger.who === 'you' && occ.seat !== candidate.controller) return false;
       if (trigger.who === 'opponent' && occ.seat === candidate.controller) return false;
+      // CR 303.4m, 121.1, 603.2 (Curse of Fool's Wisdom): "Whenever enchanted player draws a card": the player this Aura is attached to; attached to no player, no trigger.
+      if (trigger.who === 'enchantedPlayer') {
+        if (candidate.attachedToPlayer === undefined || occ.seat !== candidate.attachedToPlayer)
+          return false;
+      }
       // CR 504.1 (Orcish Bowmasters): "except the first one they draw in each of their draw steps".
       if (trigger.exceptFirstInDrawStep === true && occ.firstInDrawStep === true) return false;
       return trigger.nth === undefined || occ.nth === trigger.nth;

@@ -446,12 +446,14 @@ export function triggerWording(trigger: Trigger, ctx: TriggerContext): string | 
       return 'At the beginning of the next cleanup step';
     case 'drawn': {
       const nth = trigger.nth;
+      // CR 303.4m (Curse of Fool's Wisdom): "enchanted player" is the player the Aura is attached to.
+      const who = trigger.who === 'enchantedPlayer' ? 'enchanted player' : BY_WORDS[trigger.who];
       if (nth === undefined) {
-        return `Whenever ${trigger.who === 'you' ? 'you draw' : `${BY_WORDS[trigger.who]} draws`} a card`;
+        return `Whenever ${trigger.who === 'you' ? 'you draw' : `${who} draws`} a card`;
       }
       const card = `${ORDINALS[nth] ?? `${nth}th`} card each turn`;
       if (trigger.who === 'you') return `Whenever you draw your ${card}`;
-      return `Whenever ${BY_WORDS[trigger.who]} draws their ${card}`;
+      return `Whenever ${who} draws their ${card}`;
     }
     case 'entersBattlefield': {
       const what = subjectPhrase(trigger.what, ctx);

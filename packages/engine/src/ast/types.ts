@@ -9800,7 +9800,11 @@ export type Trigger =
    */
   | {
       readonly kind: 'drawn';
-      readonly who: 'you' | 'opponent' | 'any';
+      /**
+       * `enchantedPlayer` (Curse of Fool's Wisdom, CR 303.4m, 121.1, 603.2): only a card the player the Aura with this ability is attached to draws; an Aura that enchants no player never
+       * triggers. Only in an Aura that enchants a player (`validateCard`). `triggerPlayer` is the player who drew, as for any `drawn`.
+       */
+      readonly who: 'you' | 'opponent' | 'any' | 'enchantedPlayer';
       readonly nth?: number;
       /**
        * "Whenever an opponent draws a card except the first one they draw in each of their draw steps" (Orcish Bowmasters, CR 504.1, 121.1): every draw but the one that is the first the

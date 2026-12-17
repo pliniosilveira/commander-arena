@@ -1287,6 +1287,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'stepEnchantedPlayer',
     // Maddening Hex: "Whenever enchanted player casts a noncreature spell" (`castSpell` with `by: 'enchantedPlayer'`).
     'castEnchantedPlayer',
+    // Curse of Fool's Wisdom: "Whenever enchanted player draws a card" (`drawn` with `who: 'enchantedPlayer'`).
+    'drawEnchantedPlayer',
     // Tenuous Truce: "When you attack enchanted opponent or a planeswalker they control or when they attack you or a planeswalker you control" (`attackBatch` with
     // `attackedEnchantedPlayerOrPlaneswalkers`, or with `byEnchantedPlayer` and `attackedYouOrPlaneswalkers`).
     'attackBatchEnchantedPlayer',
@@ -3866,6 +3868,8 @@ export const TRIGGER_FEATURES = [
   'stepEnchantedPlayer',
   /** "Whenever enchanted player casts a spell" (CR 303.4m, 601.2i, 603.2): the engine's `castSpell` trigger with `by: 'enchantedPlayer'`. */
   'castEnchantedPlayer',
+  /** "Whenever enchanted player draws a card" (CR 303.4m, 121.1, 603.2): the engine's `drawn` trigger with `who: 'enchantedPlayer'`. */
+  'drawEnchantedPlayer',
   /** "When you attack enchanted opponent or a planeswalker they control", "when they attack you or a planeswalker you control" (CR 303.4m, 508.1b, 508.6): the engine's `attackBatch` with `attackedEnchantedPlayerOrPlaneswalkers` or `byEnchantedPlayer`. */
   'attackBatchEnchantedPlayer',
   /** "Whenever you attack with creatures with total power 6 or greater" (CR 508.1, 208.1, 603.2c): the engine's `attackBatch` with `totalPowerAtLeast`. */
@@ -6080,6 +6084,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   stepMonarch: true,
   stepEnchantedPlayer: true,
   castEnchantedPlayer: true,
+  drawEnchantedPlayer: true,
   attackBatchEnchantedPlayer: true,
   attackBatchTotalPower: true,
   attackBatchExactly: true,

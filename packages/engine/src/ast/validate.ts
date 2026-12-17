@@ -2715,7 +2715,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
       }
       break;
     case 'drawn':
-      if (!isOneOf(t.who, ['you', 'opponent', 'any'])) {
+      if (!isOneOf(t.who, ['you', 'opponent', 'any', 'enchantedPlayer'])) {
         issue(out, `${path}.who`, `unknown player ${String(t.who)}`);
       }
       // CR 121.1: "your second card each turn": the nth card drawn, counting from 1.

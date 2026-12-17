@@ -654,6 +654,7 @@ describe('supported feature gate', () => {
       'stepMonarch',
       'stepEnchantedPlayer',
       'castEnchantedPlayer',
+      'drawEnchantedPlayer',
       'attackBatchEnchantedPlayer',
       'attackBatchTotalPower',
       'attackBatchExactly',
