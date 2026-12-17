@@ -185,13 +185,43 @@ describe('"Exchange control of ~ and target nonland permanent." (CR 701.12)', ()
 
   test('the near misses are not read', () => {
     for (const line of [
-      '{5}{U}: Exchange control of target creature and target creature.',
       '{5}{U}: Exchange control of two target creatures.',
       '{5}{U}: Exchange control of ~.',
       '{5}{U}: Exchange control of ~ and target creatures.',
       '{5}{U}: Exchange control of ~ and up to one target creature.',
       '{5}{U}: Exchange control of ~ and target player.',
       '{5}{U}: Exchange control of ~ and target creature until end of turn.',
+    ]) {
+      NOT_READ(line, 'enchantment');
+    }
+  });
+
+  test('two targets: a slot for each, in the order of the words (Chromeshell Crab; SYNTHETIC wording of an ability)', () => {
+    expect(
+      readAll(
+        '{5}{U}: Exchange control of target creature you control and target creature an opponent controls.',
+        'enchantment',
+      ).abilities,
+    ).toMatchObject([
+      {
+        kind: 'activated',
+        targets: [
+          { id: 't1', what: { kind: 'object', filter: { types: ['creature'] } } },
+          { id: 't2', what: { kind: 'object', filter: { types: ['creature'] } } },
+        ],
+        effect: {
+          kind: 'exchangeControl',
+          first: { kind: 'target', id: 't1' },
+          second: { kind: 'target', id: 't2' },
+        },
+      },
+    ]);
+    for (const line of [
+      '{5}{U}: Exchange control of target creature you control and ~.',
+      '{5}{U}: Exchange control of target creature you control and target creatures an opponent controls.',
+      '{5}{U}: Exchange control of target creature and up to one target creature.',
+      '{5}{U}: Exchange control of target creature you control and target player.',
+      '{5}{U}: Exchange control of target creature and target creature until end of turn.',
     ]) {
       NOT_READ(line, 'enchantment');
     }

@@ -5,12 +5,21 @@
  * permanents phase out." (Ripples of Potential, CR 701.34a, 702.26a). ("You may cast that card this turn" of Emry, Lurker of the Loch is `effect.may-play`, which `lower.may-play`
  * lowers as a `mayCast` after a target card of the graveyard.)
  */
-import { literal, map, optional, type Parser, pattern, satisfy, sequence } from '../../combinators';
+import {
+  fail,
+  literal,
+  map,
+  optional,
+  type Parser,
+  pattern,
+  satisfy,
+  sequence,
+} from '../../combinators';
 import type { IrBasePt, IrDuration, IrNoun, IrQuotedAbility, IrTypeList } from '../../ir/types';
 import { BOUNDARY } from '../noun/phrases';
 import { defineRule, family, quietly, spanned } from '../registry';
 import { readQuotedAbility } from '../static/quoted';
-import { type Clauses, single } from './operands';
+import { type Clauses, makeClause, single } from './operands';
 
 const COPY_ID = 'effect.becomes-copy-of-target';
 
@@ -326,8 +335,116 @@ export const EFFECT_TARGET_BECOMES_COPY_OF_TARGET = defineRule<Clauses>({
   ),
 });
 
+const LEAD_COPY_ID = 'effect.lead-becomes-copy-of-target';
+
+/**
+ * `effect.lead-becomes-copy-of-target`: "Until your next turn, ~ becomes a copy of target creature with a counter on it, except it's 7/5 and it has this ability." (Volrath, the
+ * Shapestealer, issue 202; CR 707.2, 707.3, 611.2a, 500.1: a layer 1 effect that ends as the next turn of its controller begins; CR 707.9b: the exceptions are part of the copiable values,
+ * the resolving ability is among the abilities of the copy; CR 707.9d: a characteristic-defining ability of the original that defines power or toughness is not copied, so the numbers
+ * the exception gives stand). The engine's `becomeCopy` of the permanent itself with the duration first, and, after ", except", its size ("it's N/N") and "it has this ability", either or
+ * both in that order. Not read: another duration (`effect.becomes-copy-of-target` reads "until end of turn" after the clause), no duration, no exception, another subject, several targets or "up to one",
+ * another exception, a second instruction joined to it.
+ */
+export const EFFECT_LEAD_BECOMES_COPY_OF_TARGET = defineRule<Clauses>({
+  id: LEAD_COPY_ID,
+  family: 'effect',
+  leading: ['until'],
+  cites: [
+    'CR 707.2 (Copying Objects)',
+    'CR 707.3 (Copying Objects)',
+    'CR 707.9b (Copying Objects)',
+    'CR 707.9d (Copying Objects)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 613.2a (Interaction of Continuous Effects)',
+    'CR 500.1 (Beginning Phase)',
+  ],
+  examples: [
+    "Until your next turn, ~ becomes a copy of target creature with a counter on it, except it's 7/5 and it has this ability",
+    "Until your next turn, ~ becomes a copy of target creature, except it's 7/5 and it has this ability",
+    'Until your next turn, ~ becomes a copy of target creature, except it has this ability',
+    "Until your next turn, ~ becomes a copy of target creature, except it's 4/4",
+    'Until your next turn, ~ becomes a copy of target creature with a counter on it, except it’s 7/5 and it has this ability',
+  ],
+  rejects: [
+    "Until end of turn, ~ becomes a copy of target creature, except it's 7/5 and it has this ability",
+    "Until your next turn ~ becomes a copy of target creature, except it's 7/5 and it has this ability",
+    'Until your next turn, ~ becomes a copy of target creature',
+    "Until your next turn, ~ becomes a copy of target creature, except it's 7/5 and it has haste",
+    "Until your next turn, ~ becomes a copy of target creature, except it has this ability and it's 7/5",
+    "Until your next turn, ~ becomes a copy of target creature, except it's X/5",
+    "Until your next turn, ~ becomes a copy of target creature, except it's 7/5 and it has this ability and haste",
+    "Until your next turn, ~ becomes a copy of up to one target creature, except it's 7/5",
+    "Until your next turn, ~ becomes a copy of target creatures, except it's 7/5",
+    "Until your next turn, target creature becomes a copy of target creature, except it's 7/5",
+    "Until your next turn, ~ becomes a copy of that creature, except it's 7/5",
+    "Until your next turn, ~ becomes a copy of target creature, except it's 7/5 and draw a card",
+    "Until your next turn, ~ becomes a copy of target creature, except its name is ~ and it's 7/5",
+  ],
+  parse: (ctx, pos) => {
+    const r = sequence(
+      spanned(pattern(/until your next turn, /iu)),
+      family<IrNoun>('noun', { only: ['noun.self'] }),
+      literal(' becomes a copy of '),
+      ONE_TARGET,
+      sequence(
+        literal(', except '),
+        optional(spanned(pattern(/it['’]s (\d+)\/(\d+)(?![\p{L}\p{N}/])/iu)), null),
+        optional(spanned(pattern(/(?: and )?it has this ability(?![\p{L}\p{N}])/iu)), null),
+      ),
+      pattern(/(?=\.|$)/u),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [lead, objects, , of, except] = r.value;
+    const [, size, keeps] = except;
+    // At least one exception, and " and " only between the two.
+    if (size === null && keeps === null) return fail(ctx, pos);
+    if ((size !== null && keeps !== null) !== (keeps?.value[0].startsWith(' and ') === true)) {
+      return fail(ctx, pos);
+    }
+    const basePt: IrBasePt | null =
+      size === null
+        ? null
+        : {
+            kind: 'basePt',
+            power: Number(size.value[1]),
+            toughness: Number(size.value[2]),
+            span: size.span,
+            rule: LEAD_COPY_ID,
+          };
+    const thisAbility = keeps === null ? null : { span: keeps.span };
+    const duration: IrDuration = {
+      kind: 'duration',
+      scope: 'untilYourNextTurn',
+      span: lead.span,
+      rule: LEAD_COPY_ID,
+    };
+    const clause = makeClause(
+      LEAD_COPY_ID,
+      'becomeCopyOfTarget',
+      {
+        objects,
+        of,
+        ...(basePt === null ? {} : { basePt }),
+        ...(thisAbility === null
+          ? {}
+          : {
+              thisAbility: {
+                kind: 'flag' as const,
+                value: true as const,
+                span: thisAbility.span,
+                rule: LEAD_COPY_ID,
+              },
+            }),
+      },
+      of.span ?? lead.span,
+    );
+    return { ok: true, value: [{ ...clause, duration }], pos: r.pos };
+  },
+});
+
 export const COUNTER_INTELLIGENCE_G3_EFFECT_RULES = [
   EFFECT_BECOMES_COPY_OF_TARGET,
+  EFFECT_LEAD_BECOMES_COPY_OF_TARGET,
   EFFECT_TARGET_BECOMES_COPY_OF_TARGET,
   EFFECT_ANY_NUMBER_BECOME_CREATURES,
   EFFECT_CHOOSE_PROLIFERATED,

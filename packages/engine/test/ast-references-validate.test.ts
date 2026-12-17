@@ -153,6 +153,7 @@ describe('amounts that read an object', () => {
       'graveyardsWithAtLeast',
       // CR 122.1: the poison counters of the opponents (Corrupting Influence deck).
       'opponentsPoisonCounters',
+      'greatestCardsDrawnByAnOpponent',
       'affected',
       // CR 122.1: each creature by its own controller's poison counters (Phyresis Outbreak).
       'affectedControllerPoison',
@@ -232,6 +233,8 @@ describe('amounts that read an object', () => {
       'enteredX',
       // CR 701.37c (Death Kiss): the X of the monstrosity a becomes monstrous trigger reads.
       'monstrousX',
+      // CR 702.37e (Bane of the Living): the X paid for the morph cost, in "when this creature is turned face up".
+      'turnedUpX',
       'lifePaidAsEntered',
       // D-654: "for each Aura you controlled that was attached to it" (CR 603.10a).
       'aurasAttachedToTriggerSubject',

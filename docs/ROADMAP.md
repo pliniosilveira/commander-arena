@@ -142,7 +142,7 @@ The designs for the alternative costs not yet built (Plot and others; Bestow is 
 One line per known limit, at most 40 words; delete the line in the change that fixes it. Behaviour follows the Comprehensive Rules; a disagreeing ruling is a bug to report.
 
 - **Color chosen as it becomes attached.** Sanctuary Blade asks only when an attach effect (equip, `attach`, `attachChosen`) moves it; one put onto the battlefield attached asks nothing and keeps its last color.
-- **Keywords of graveyard cards.** Cairn Wanderer and Soulflayer (`grantKeywordsOfCards`) read the keyword abilities the cards print: a keyword another effect gave a card in a graveyard or in exile is not counted.
+- **Keywords of graveyard cards.** Cairn Wanderer, Soulflayer and Rayami (`grantKeywordsOfCards`) read the keyword abilities the cards print: a keyword another effect gave a card in a graveyard or in exile is not counted.
 - **Hexproof variants.** Hexproof from [quality] is no keyword here: it gives Kathril no counter (the ruling of 2020-06-23 for each variant is not built) and Selective Adaptation's hexproof choice never takes it.
 - **Exiler record.** `exiledBy` is set by an effect's exile only (not by a cost, a rule, an Adventure or foretell), so `playFromExiledByYou` (Haldan) does not cover cards exiled those ways.
 - **Lose-control trigger.** "When you lose control of ~" fires on a control change on the battlefield only (unverified: no CR text). The AI picks the first opponent for the hand-over.
@@ -216,7 +216,6 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Skaab Ruinator shape: an additional cost of exiling graveyard cards is a fixed count, alone; it is not X cards and not one way of an "or" choice.
 - Disorienting Choice: a chosen permanent that became an illegal target before resolution is not counted as chosen, so it adds nothing to the number of lands searched for.
 - "Three or more creatures with different powers" and "~'s power is even/odd" are read only by permissions to cast (from the top of the library, as though with flash); a +N/+N or keyword static with them stays unsupported.
-- Face-down and face-up filters (Glitch Interpreter, Whisperwood Elemental): read from battlefield permanents and a dies trigger's last-known information, not a static ability's subject.
 - "Discard a card or sacrifice a permanent" (Eumidian Wastewaker) is asked as a yes/no question (yes discards, no sacrifices) and the AI answers it like any "may"; the two options are not named.
 - Outlaw (CR 700.12): the singular noun alone ("an outlaw you control", "target outlaw") is not read, only "outlaw" before a type or card word and the plural "outlaws"; "Outlaw" is no subtype.
 - Bladegriff Prototype: if the damaged player has left the game, the first opponent in turn order chooses the target; the controller does not choose which opponent does.
@@ -392,8 +391,9 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - Piles, not built: a count of "X plus one" cards, and a pile put anywhere but the hand, the graveyard and (cards an earlier effect exiled) the battlefield.
 - Piles: the AI separates by a plain worth (mana value, a land a little, a creature's power and toughness) and does not read what the other player needs; the heuristic agent has no search over piles.
 - Piles: with fewer than two cards revealed the separator is not asked; the chooser still is.
-- Morph: a non-mana morph cost, a manifested card turned up for its morph cost (CR 701.40c) and an {X} morph cost are not built.
-- "Manifest the top card of target opponent's library" runs in the engine but the parser does not read it, nor "manifest the top two cards" or a count.
+- Morph: a manifested card turned up for its morph cost (CR 701.40c) is not built; morph costs besides mana and sacrificing a creature ("Reveal a card", "Pay 3 life") are not read.
+- "Manifest the top card of target opponent's library" runs in the engine but the parser does not read it, nor "manifest the top two cards".
+- Ghastly Conscription's shuffled pile: event object ids still link each exiled card to its permanent; only the board and log hide it.
 - "Choose new targets" (Boltbender) and mana that stays through phases (Branch of Vitu-Ghazi) are not built; "turned face up" with an X-counter token (Printlifter Ooze) is not read.
 - Turning a manifested card face up: the cost is revealed when the card is turned up, not when the player starts the action (CR 701.40b); a cancelled payment shows nobody anything.
 - A manifested commander is hidden as a face-down creature, but the public commander damage table is keyed by the card and would name it once it deals combat damage.
@@ -440,7 +440,7 @@ One line per known limit, at most 40 words; delete the line in the change that f
 - The Phyrexian symbol is read only as `{B/P}` in an ordinary activated ability's cost: `{W/U/P}`, a Phyrexian symbol beside a hybrid, X or snow symbol, `{P}`, and a mana ability's, keyword's or additional cost stay unread.
 - Automatic payment keeps 1 life, so a player at 2 life is not offered a cost paid with 2 life (CR 119.4 allows it).
 - Life for {B} (`payLifeForColoredMana`, K'rrik) is not used for the activation cost of a mana ability ("{B}, {T}: Add ..."), which only the pool pays.
-- The trigger "a source deals damage to ~" reads no filter on the source ("a creature deals damage to ~", "a source you control deals damage to ~").
+- The trigger "a source deals damage to ~" reads no source filter except "a creature" ("a source you control" is not read).
 - `exileRandomFromHand` names one player; "each opponent exiles a card from their hand at random" is not built, and the grammar reads only the subjects "that source's controller" and "that player".
 - "Put it onto the battlefield" and "cast it without paying its mana cost" are read only for the card `exile-random-from-hand` exiled; tapped, attacking, with counters, "under its owner's control" and another card are not read.
 - `effect.reveal-take` reads the take into the hand with the rest into the graveyard only: not "Put the rest on the bottom of your library in a random order" after "Reveal the top N cards ... you may put".

@@ -865,6 +865,8 @@ export type IrAmount =
     }
   // "for each card you've drawn this turn" (Feather deck group 1, D-450, CR 121.1): the cards the controller has drawn so far this turn
   | { readonly kind: 'cardsDrawnThisTurn'; readonly span: Span }
+  // "the greatest number of cards an opponent has drawn this turn" (Thought Sponge, CR 121.1): the most any one other player has drawn so far this turn
+  | { readonly kind: 'greatestCardsDrawnByAnOpponent'; readonly span: Span }
   // "for each card you've discarded this turn" (Living Laser, CR 701.9a): the cards the controller has discarded so far this turn
   | { readonly kind: 'cardsDiscardedThisTurn'; readonly span: Span }
   // "for each creature that attacked this turn" (Rowdy Research, CR 508.1): the different creatures declared as attackers this turn
@@ -1246,6 +1248,8 @@ export interface IrCondition extends IrNode {
     | { readonly kind: 'searchedThisWay' }
     // "If you didn't draw cards this way" (Mr. Foxglove, CR 608.2c, 121.1): no card was drawn by a draw of the controller before it in the same text
     | { readonly kind: 'notDrewThisWay' }
+    // "If no counters were removed this way" (Bounty of the Luxa, CR 608.2c, 122.1): no counter came off a permanent by a removal before it in the same text
+    | { readonly kind: 'noCountersRemovedThisWay' }
     // "If time gets more votes", "if the vote is tied" (issue 17, CR 701.38a): the tally of the vote before it in the same text; the option as the card words it
     | { readonly kind: 'voteMost'; readonly option: string }
     | { readonly kind: 'voteTied' }
@@ -3282,7 +3286,9 @@ export type IrStaticEffect =
   | {
       readonly kind: 'grantKeywordsOfCards';
       readonly from: IrFilter;
-      readonly cards: 'allGraveyards' | 'delved';
+      readonly cards: 'allGraveyards' | 'delved' | 'exiledWithCounter';
+      /** With `exiledWithCounter` (Rayami, First of the Fallen: "an exiled creature card with a blood counter on it"): the counter's name as the engine writes it. */
+      readonly counter?: string;
       readonly keywords: readonly string[];
     }
   /**
@@ -4019,6 +4025,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'enteredThisTurn',
   'diedThisTurn',
   'cardsDrawnThisTurn',
+  'greatestCardsDrawnByAnOpponent',
   'cardsDiscardedThisTurn',
   'creaturesAttackedThisTurn',
   'creaturesDealtCombatDamageThisTurn',

@@ -44,12 +44,14 @@ import {
   removeCountersDecision,
 } from './enters-remove-counters';
 import { canReveal, revealChoices, revealEvents, revealQuestion } from './enters-reveal';
+import { entersTurnFaceDownOf, turnDownCandidates } from './enters-turn-face-down';
 import { lifeTotalIsLocked } from './player-lock';
 import { matchesFilter } from './select';
 import { done, type StepOutcome } from './step-outcome';
 import { tokenControllerOf } from './token-control';
 import { settleTokens } from './token-replacement';
 import { hypotheticalToken, makeTokens } from './tokens';
+import { turnFaceDownAll } from './turn-face-down';
 import { sacrificeForDevour } from './zones';
 
 type EnterToken = Extract<Instruction, { kind: 'enterToken' }>;
@@ -70,7 +72,9 @@ export function tokenAsks(state: GameState, seat: SeatId, definition: TokenDefin
     entryQuestionCount(state, definition.abilities, hypotheticalToken(seat, definition)) > 0 ||
     (devourOf(definition.abilities) > 0 &&
       devourCandidates(state, seat, devourQualityOf(definition.abilities)).length > 0) ||
-    removesCounters(state, seat, definition)
+    removesCounters(state, seat, definition) ||
+    // Ixidron (CR 614.12, 708.2a): a token with "As this enters, turn all other nontoken creatures face down" asks nothing, but goes the same way: they are turned down as the token is made.
+    entersTurnFaceDownOf(definition.abilities) !== null
   );
 }
 
@@ -385,8 +389,23 @@ export function runEnterToken(
   const sacrificed = sacrificeForDevour(afterPay, devoured ?? [], seat);
   const stripped = removeAllCountersAsEntering(sacrificed.state, removed ?? []);
   payEvents.push(...stripped.events);
+  // Ixidron (CR 614.12, 708.2a): "As this enters, turn all other nontoken creatures face down", before the token is on the battlefield.
+  const turnDown = entersTurnFaceDownOf(definition.abilities);
+  const turnedDown =
+    turnDown === null
+      ? null
+      : turnFaceDownAll(
+          stripped.state,
+          turnDownCandidates(
+            stripped.state,
+            seat,
+            turnDown,
+            hypotheticalToken(seat, definition).id,
+          ),
+        );
+  if (turnedDown !== null) payEvents.push(...turnedDown.events);
   const made = makeTokens(
-    stripped.state,
+    turnedDown?.state ?? stripped.state,
     seat,
     definition,
     1,

@@ -169,10 +169,14 @@ export function proliferateConfirmLabel(objects: number, players: number): strin
 
 /** The prompt of the bar for an Aura that enters by an effect: "Choose what Angelic Mantle enters attached to." */
 export function auraHostPrompt(
-  decision: Pick<ChoosePermanentDecision, 'subject'>,
+  decision: Pick<ChoosePermanentDecision, 'subject' | 'turnUp'>,
   index: Index,
 ): string {
   const aura = decision.subject === undefined ? 'the Aura' : nameOf(index, decision.subject);
+  // CR 702.37e, 303.4f (Gift of Doom): as it is turned face up it may be attached to a creature, or to none.
+  if (decision.turnUp === true) {
+    return `You may attach ${aura} to a creature as it is turned face up. Choose one, or none.`;
+  }
   return `Choose what ${aura} enters attached to.`;
 }
 

@@ -47,6 +47,7 @@ import { CONNIVES_TRIGGER_RULES } from './connives';
 import { CONTROL_TRIGGER_RULES } from './control';
 import { CONTROL_GAIN_TRIGGER_RULES } from './control-gain';
 import { COUNTERS_REMOVED_TRIGGER_RULES } from './counters-removed';
+import { CREATURE_DEALS_DAMAGE_TO_SELF_TRIGGER_RULES } from './creature-deals-damage-self';
 import { DAMAGE_BATCH_TRIGGER_RULES } from './damage-batch';
 import { DAMAGE_BATCH_SUBTYPES_TRIGGER_RULES } from './damage-batch-subtypes';
 import { DAMAGE_PREVENTED_TRIGGER_RULES } from './damage-prevented';
@@ -2208,6 +2209,7 @@ export const TRIGGER_RULES = [
   ...UNBLOCKED_TRIGGER_RULES,
   // Extraction Integrant (CR 509.3d): "a creature blocks ~".
   ...BLOCKED_BY_TRIGGER_RULES,
+  ...CREATURE_DEALS_DAMAGE_TO_SELF_TRIGGER_RULES,
   ...TURN_FACE_UP_TRIGGER_RULES,
   ...TRANSFORMS_TRIGGER_RULES,
   ...MUTATES_TRIGGER_RULES,

@@ -172,6 +172,11 @@ export function lowerAmount(
         const blockedMonstrous = needs('monstrousX');
         return blockedMonstrous ?? { ok: true, value: { kind: 'monstrousX' }, rule };
       }
+      // CR 702.37e, 107.3 (Bane of the Living): in the turned face up trigger of the permanent itself X is the X paid for the morph cost that turned it up.
+      if (ctx.turnedUpX) {
+        const blockedTurnedUp = needs('turnedUpX');
+        return blockedTurnedUp ?? { ok: true, value: { kind: 'turnedUpX' }, rule };
+      }
       // CR 107.3 (Quandrix Unlimited group E): in a cast trigger of a spell with {X} in its mana cost, X is the X of the spell that was cast.
       if (ctx.castTriggerX) {
         const blockedCast = needs('triggerSpellX');
@@ -598,6 +603,12 @@ export function lowerAmount(
       const blocked = needs('cardsDrawnThisTurn');
       if (blocked !== null) return blocked;
       return { ok: true, value: { kind: 'cardsDrawnThisTurn' }, rule };
+    }
+    case 'greatestCardsDrawnByAnOpponent': {
+      // CR 121.1, 614.12 (Thought Sponge): the most cards one other player has drawn so far this turn; `validateCard` allows it only as an enters-with count.
+      const blocked = needs('greatestCardsDrawnByAnOpponent');
+      if (blocked !== null) return blocked;
+      return { ok: true, value: { kind: 'greatestCardsDrawnByAnOpponent' }, rule };
     }
     case 'cardsDiscardedThisTurn': {
       // CR 701.9a (Living Laser): the cards the controller has discarded so far this turn, counted as the instruction runs; `validateCard` refuses it in a static ability.
@@ -2062,6 +2073,7 @@ export const AMOUNT_NEEDS = [
   'amount:x',
   'amount:enteredX',
   'amount:monstrousX',
+  'amount:turnedUpX',
   'amount:aurasAttachedToTriggerSubject',
   'amount:dieResult',
   'amount:otherDieResult',
@@ -2085,6 +2097,7 @@ export const AMOUNT_NEEDS = [
   'amount:enteredThisTurn',
   'amount:diedThisTurn',
   'amount:cardsDrawnThisTurn',
+  'amount:greatestCardsDrawnByAnOpponent',
   'amount:cardsDiscardedThisTurn',
   'amount:creaturesAttackedThisTurn',
   'amount:creaturesDealtCombatDamageThisTurn',

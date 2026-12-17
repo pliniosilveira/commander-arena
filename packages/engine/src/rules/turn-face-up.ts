@@ -15,7 +15,8 @@ import { controllerOf, restampPatch } from './control';
 import { faceDownBy, withoutFaceDown } from './face-down';
 import { matchesFilter, resolveObjects, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
-import { markTurnedUp, putTurnedUpCounters } from './turn-up-counters';
+import { turnUpAttachFilter } from './turn-up-attach';
+import { markTurnedUp, putTurnedUpCounters, turnedUpXPatch } from './turn-up-counters';
 
 type ChooseTapInstruction = Extract<Instruction, { kind: 'chooseTap' }>;
 
@@ -115,6 +116,7 @@ export function runChooseTurnUp(
 function turnUp(state: GameState, ids: readonly ObjectId[]): StepOutcome {
   let next = state;
   const events: GameEvent[] = [];
+  const later: Instruction[] = [];
   let turned = 0;
   for (const id of ids) {
     const obj = next.objects[id];
@@ -146,13 +148,23 @@ function turnUp(state: GameState, ids: readonly ObjectId[]): StepOutcome {
     });
     // CR 613.7f: turned face up, it gets a new timestamp; its controller has controlled it as long as before (CR 302.6).
     const [stamp, stamped] = allocateTimestamp(next);
-    next = setObject(stamped, { ...withoutFaceDown(obj), ...restampPatch(obj, stamp) });
+    // CR 702.37e, 107.3: no cost was paid, so the X of a morph cost is 0.
+    next = setObject(stamped, {
+      ...withoutFaceDown(obj),
+      ...restampPatch(obj, stamp),
+      ...turnedUpXPatch(obj, 0),
+    });
     // CR 701.40b, 708.8 (Hooded Hydra): "As ~ is turned face up, put five +1/+1 counters on it."
     next = markTurnedUp(next, id);
     const asUp = putTurnedUpCounters(next, id, controllerOf(next, obj));
     next = asUp.state;
     events.push(...asUp.events);
+    // CR 702.37e, 303.4f (Gift of Doom): "As this Aura is turned face up, you may attach it to a creature": asked once it is up, before anything else of the effect.
+    const attachTo = turnUpAttachFilter(next, id);
+    if (attachTo !== null) {
+      later.push({ kind: 'turnUpAttach', object: id, filter: attachTo, chosen: null });
+    }
     turned += 1;
   }
-  return { ...done(next, events), performed: turned };
+  return { ...done(next, events, later), performed: turned };
 }

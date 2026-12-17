@@ -37,6 +37,7 @@ import { ENTERS_COUNTER_CHOICE_REPLACEMENT_RULES } from './enters-counter-choice
 import { ENTERS_DISCARD_REPLACEMENT_RULES } from './enters-discard';
 import { ENTERS_EMBLEM_REPLACEMENT_RULES } from './enters-emblem';
 import { ENTERS_EXILE_REPLACEMENT_RULES } from './enters-exile';
+import { ENTERS_TURN_FACE_DOWN_REPLACEMENT_RULES } from './enters-turn-face-down';
 import { EXILE_PAIR_COPY_REPLACEMENT_RULES } from './exile-pair-copy';
 import { EXILE_UNCAST_REPLACEMENT_RULES } from './exile-uncast';
 import { EXPLORE_AGAIN_REPLACEMENT_RULES } from './explore-again';
@@ -359,6 +360,8 @@ export const REPLACEMENT_ENTERS_WITH_COUNTERS = defineRule<IrAbility>({
     // Kurbis (CR 601.2h, 614.12): the whole amount of mana spent on the spell it came from.
     '~ enters with a number of +1/+1 counters on it equal to the amount of mana spent to cast it.',
     '~ enters with a number of +1/+1 counters on it equal to the number of creature cards in your graveyard.',
+    // Thought Sponge (CR 121.1, 614.12): the most cards one other player has drawn this turn, read as it enters.
+    '~ enters with a number of +1/+1 counters on it equal to the greatest number of cards an opponent has drawn this turn.',
   ],
   rejects: [
     '~ enters with a +1/+1 counter on it for each other red creature you control and a -1/-1 counter on it for each other green creature you control.',
@@ -601,6 +604,8 @@ export const REPLACEMENT_RULES = [
   ...ENTERS_EMBLEM_REPLACEMENT_RULES,
   // Living Lore: "As ~ enters, exile an instant or sorcery card from your graveyard."
   ...ENTERS_EXILE_REPLACEMENT_RULES,
+  // Ixidron: "As ~ enters, turn all other nontoken creatures face down."
+  ...ENTERS_TURN_FACE_DOWN_REPLACEMENT_RULES,
   // Ruthless Regiment deck (Sanctuary Blade): "As ~ becomes attached to a creature, choose a color."
   ...ATTACHED_CHOOSE_REPLACEMENT_RULES,
   // Mox Diamond: "If ~ would enter, you may discard a land card instead. ..."

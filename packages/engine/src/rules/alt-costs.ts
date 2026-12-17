@@ -242,6 +242,12 @@ export function megamorphCostOf(face: CardFace | null): boolean {
   return morph !== undefined && 'megamorph' in morph && morph.megamorph === true;
 }
 
+/** CR 702.37e, 118.3 (Gift of Doom: "Morph—Sacrifice another creature."): the filter of the permanent the face's morph cost sacrifices as the permanent is turned face up, or null when it is mana only. */
+export function turnUpSacrificeOfFace(face: CardFace | null): ObjectFilter | null {
+  const morph = face?.alternativeCosts?.find((a) => a.kind === 'morph');
+  return morph !== undefined && 'turnUpSacrifice' in morph ? (morph.turnUpSacrifice ?? null) : null;
+}
+
 /** The cost of the named alternative cost (overload, ...) the face lists, or null (D-121). */
 export function namedAlternativeCostOf(
   face: CardFace | null,

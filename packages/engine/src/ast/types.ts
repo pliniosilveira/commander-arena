@@ -52,6 +52,13 @@ export type Amount =
    */
   | { readonly kind: 'monstrousX' }
   /**
+   * "When this creature is turned face up, all creatures get -X/-X until end of turn" (Bane of the Living, CR 702.37e, 107.3): the X paid for the morph cost that turned the
+   * permanent face up, which the permanent remembers (`GameObject.turnedUpX`), read as the trigger is put on the stack and as it resolves (last-known information when the
+   * permanent has left); 0 when an effect turned it face up (no cost was paid). Valid only in a triggered ability whose trigger is `turnedFaceUp` of `this`, on a face whose morph
+   * cost has an {X}.
+   */
+  | { readonly kind: 'turnedUpX' }
+  /**
    * "Create an X/X token, where X is the life paid as this artifact entered" (CR 119.4, 614.12, 400.7): the life the permanent paid as it entered (`asEntersChoose` of
    * `lifePaid` on the same face), which the permanent remembers (`GameObject.chosen.lifePaid`), read from last-known information once it has left (CR 113.7a). Needs
    * that choice on the face; nothing was paid (0) for a permanent that made no choice.
@@ -649,6 +656,12 @@ export type Amount =
    * opponent's own total, added). Valid wherever an amount of an effect is; a static ability's +N/+N reads it as `StaticPtAmount` of that name.
    */
   | { readonly kind: 'opponentsPoisonCounters' }
+  /**
+   * "~ enters with a number of +1/+1 counters on it equal to the greatest number of cards an opponent has drawn this turn" (Thought Sponge; CR 121.1, 614.12, 608.2c): for each other
+   * player, the cards that player has drawn so far this turn (`SeatState.cardsDrawnThisTurn`), and the greatest of those numbers (0 with no other player). A player who has left the
+   * game still counts, with what they drew before they left. Read as the amount is read (for an `entersWithCounters`, as the permanent enters).
+   */
+  | { readonly kind: 'greatestCardsDrawnByAnOpponent' }
   /**
    * "The amount of damage dealt to this creature this turn by sources they controlled" (Grothama, All-Devouring; CR 120.3, 608.2h, 603.10a): the damage the permanent the ability
    * belongs to has been dealt this turn, after prevention, combat or not, by sources the controller of the effect controlled as each dealt its damage (`by: 'you'`; in a `forEachPlayer`
@@ -1499,7 +1512,8 @@ export interface ObjectFilter {
   /**
    * "The first artifact spell you cast each turn" (Artifact Class, CR 601.2f, 601.2i, 604.2): the spell is the first spell of a type in `types` its caster casts this turn, that is, none
    * of the other spells that caster cast before it (`TurnLog.castSpells`, with the card types each had as it was cast; a copy is not cast, CR 707.10, and the spell itself is left out
-   * of the count whether or not it is logged yet) has one of those types (the `types` of the members of `anyOf` too: "the first instant or sorcery spell you cast each turn", Anhelo, the Painter). Needs `types` or members of `anyOf` that have them. Read from the turn log, so it is read as the cost is determined (a cost reduction, where the
+   * of the count whether or not it is logged yet) has one of those types (the `types` of the members of `anyOf` too: "the first instant or sorcery spell you cast each turn", Anhelo, the Painter). With `facing: 'down'`
+   * ("the first face-down creature spell you cast each turn", Kadena, Slinking Sorcerer, CR 708.4) only an earlier spell cast face down counts (`TurnLog.castSpells`' `faceDown`). Needs `types` or members of `anyOf` that have them. Read from the turn log, so it is read as the cost is determined (a cost reduction, where the
    * spell is not yet logged); refused in a static ability that nothing refreshes (a layer effect).
    */
   readonly firstOfTypeThisTurn?: true;
@@ -1738,8 +1752,8 @@ export interface ObjectFilter {
   readonly goadedOrSuspected?: true;
   /**
    * "Face-down permanents", "face-up nontoken creatures" (CR 708.2, 701.40): `down` is a face-down permanent, `up` a face-up one (the status the permanent has now, which no
-   * layer changes, CR 708.2). Only a permanent on the battlefield is face down; read where the filter is matched against the game (a count, a selector, a trigger's subject), never in the
-   * subject of a static ability (`derive` does not read it).
+   * layer changes, CR 708.2). Only a permanent on the battlefield (or a spell on the stack) is face down; read wherever the filter is matched against the game: a count, a selector, a
+   * trigger's subject and, since the status is the object's own and depends on no layer, the subject of a static ability and a count it reads (Secret Plans, Ixidron).
    */
   readonly facing?: 'down' | 'up';
   /**
@@ -2236,7 +2250,8 @@ export type ObjectRef =
   | { readonly kind: 'triggerCard'; readonly zones?: readonly ('graveyard' | 'exile')[] }
   /**
    * "Those creatures" in the body of a `combatDamageBatch` trigger (Tamiyo, Upriser Crowned; CR 603.2c, 510.2, 400.7): the permanents `what` names that dealt the combat damage that
-   * triggered the ability, as long as each is still the same permanent on the battlefield (one that left is a new object, or none, and is skipped).
+   * triggered the ability, as long as each is still the same permanent on the battlefield (one that left is a new object, or none, and is skipped). In the body of a `dealtDamage` trigger
+   * with `by` (Vraska the Unseen: "destroy that creature"): the one source of the damage that matched the filter.
    */
   | { readonly kind: 'triggerSources' }
   /**
@@ -3475,10 +3490,10 @@ export type PermanentAlternativeKind =
  *   by the special action the engine derives from this entry: "any time you have priority during your turn, pay
  *   {2} and exile this card from your hand face down". It is never offered as a cast from a hand. On a card that
  *   is not a land.
- * - `morph` (CR 702.37a, 702.37c, 708.4): the `cost` (mana only, no X) is the MORPH cost, paid to turn the permanent face up (CR 702.37e); the cast it allows is of the card as a 2/2
+ * - `morph` (CR 702.37a, 702.37c, 708.4): the `cost` (mana only) is the MORPH cost, paid to turn the permanent face up (CR 702.37e); it may have an {X} (Bane of the Living, "Morph {X}{B}{B}"): the player announces X as the permanent is turned face up by the special action, the permanent remembers it (`GameObject.turnedUpX`, read by the amount `turnedUpX`), and X is 0 when an effect turns it up; the cast it allows is of the card as a 2/2
  *   face-down creature spell with no name, text or mana cost, paying {3} rather than its mana cost, from any zone the card could be cast from. The engine adds the {3}, the
- *   face-down status of the spell and of the permanent it becomes, and the special action; the card lists only the morph cost. On a creature card (CR 701.40b: a face-down
- *   permanent is a creature).
+ *   face-down status of the spell and of the permanent it becomes, and the special action; the card lists only the morph cost. On a creature card, a land card or any other card (CR 701.40b: a face-down
+ *   permanent is a creature, whatever the card is face up; Gift of Doom is an Aura with morph). The cost may be a sacrifice instead of mana (`turnUpSacrifice`).
  * - `disguise` (CR 702.168a, 702.168c, 708.4): as `morph`, with the DISGUISE cost (mana only, no X) that turns the permanent face up (CR 702.168d); the face-down creature is a 2/2
  *   with ward {2} (CR 702.168a). On a creature card.
  * - `tapPermanents` (D-149, CR 118.9): "You may pay {W} and tap four untapped creatures you control with flying rather than pay this
@@ -3550,6 +3565,13 @@ export type AlternativeCost =
        * permanent turned face up some other way (a manifested one is turned up for its mana cost, CR 701.40b).
        */
       readonly megamorph?: true;
+      /**
+       * `morph` only (Gift of Doom, "Morph—Sacrifice another creature.", CR 702.37e, 118.3, 701.21a): turning the permanent face up also sacrifices one permanent its controller
+       * controls that matches the filter, which is chosen as the special action is taken (a `choosePermanent` of purpose `sacrifice` and `forCost`, `cancel` takes the action back);
+       * "another" is `other`, the face-down permanent itself being a creature. The cost can be paid only while such a permanent can be sacrificed. The morph `cost` is then {0}: a
+       * morph cost with mana and a sacrifice both is not built. Not with `megamorph`.
+       */
+      readonly turnUpSacrifice?: ObjectFilter;
       readonly condition?: Condition;
     }
   | {
@@ -6579,6 +6601,12 @@ export type Effect =
        * would exile them, nothing is exiled (CR 610.3a, 610.3b, 608.2b). Only with `until` `targetLeaves`, and then required.
        */
       readonly untilTarget?: { readonly kind: 'target'; readonly id: string };
+      /**
+       * "Exile all creature cards from target player's graveyard in a face-down pile" (Ghastly Conscription, CR 406.3): the cards are exiled face down, all together, and nobody may look
+       * at them (`exiledFaceDown`, as for any card an effect exiles face down). `moved` after it names the cards of the pile, which a `moveToZone` with `random` shuffles and manifests.
+       * Not with `linked`, `until`, `atRandom` or `alsoMoved`.
+       */
+      readonly faceDown?: true;
     }
   /**
    * CR 701.21: the controller of the effect sacrifices (`player` left out), or, with `player`, the
@@ -6698,7 +6726,9 @@ export type Effect =
       readonly beneathTop?: Amount;
       /**
        * "Put the rest on the bottom of your library in a random order" (D-655, CR 401.4, 701.20): the cards the effect names (more than one) are put at the bottom in an order
-       * the seeded generator makes, nobody choosing and nobody seeing it. Only with `to` `library` and `position` `bottom`.
+       * the seeded generator makes, nobody choosing and nobody seeing it. Only with `to` `library` and `position` `bottom`, or with `to` `battlefield` and `faceDownAs` `manifest`
+       * ("shuffle that pile, then manifest those cards", Ghastly Conscription, CR 701.24, 701.40e): the pile is shuffled by the same generator and the cards are manifested one
+       * after the other in that order.
        */
       readonly random?: true;
       /**
@@ -6738,6 +6768,8 @@ export type Effect =
        * of its own; it can be turned face up for its morph cost if it has one (and for its megamorph cost, with the counter), and cannot be turned face up if it has none. Not with a `choose` selector.
        * `manifest` (CR 701.40a, 701.40b, Scroll of Fate: "Manifest a card from your hand"): the card the player chooses among the cards of their hand (a `choose` selector with `filter.zone`
        * `hand`, and `to` `battlefield`) is put onto the battlefield face down as a manifested 2/2 creature under their control, which can be turned face up as any manifested card can.
+       * `manifest` also takes the cards `moved` names ("exile ... in a face-down pile, shuffle that pile, then manifest those cards", Ghastly Conscription): each enters one at a time under the
+       * control of the player the effect names (`controller`, the controller of the effect by default; the cards stay owned by their owners).
        */
       readonly faceDownAs?: 'forestLand' | 'manifest' | 'morph';
       /**
@@ -9982,6 +10014,12 @@ export type Trigger =
        */
       readonly firstTimeEachTurn?: true;
       /**
+       * "Whenever a creature deals combat damage to ~" (Vraska the Unseen, CR 120.3, 603.2, 113.7a): only damage from a source that matches this filter, read as the source is or as it last
+       * was (a source that left the battlefield is read from last-known information). The ability reads that source as `triggerSources` ("that creature"), if it is still on the
+       * battlefield. No zone, owner, stack kind or combat in it: the source is a permanent.
+       */
+      readonly by?: ObjectFilter;
+      /**
        * "Whenever a source an opponent controls deals damage to this creature" (Archfiend of Spite; CR 120.3, 603.2, 113.7a): only damage from a source a player other than the controller of this
        * ability controls, the controller of the source as the damage is dealt, or as it last was when the source is gone (`triggerPlayer`, the same player). A source nobody controls (an
        * object that left and has no controller) is no opponent's.
@@ -12969,6 +13007,13 @@ export type Replacement =
    * card, since a face-down permanent has no abilities. Only a whole number of 1 or more.
    */
   | { readonly kind: 'asTurnedFaceUp'; readonly counter: string; readonly count: number }
+  /**
+   * "As this Aura is turned face up, you may attach it to a creature." (Gift of Doom, CR 702.37e, 708.8, 303.4f, 701.3; the CR text was not available to check): as the permanent is turned face
+   * up, by the special action or by an effect, its controller may choose a permanent the `filter` matches that the Aura could be attached to (its enchant ability allows it, no protection
+   * from it; nothing targets, so hexproof and shroud do not matter) and attach it; nobody acts in between. With no such permanent, or when the controller declines, it stays unattached and is put
+   * into its owner's graveyard by the state-based action (CR 704.5m). The ability is on the card's face-up side and is read from the card, since a face-down permanent has no abilities. Only on an Aura.
+   */
+  | { readonly kind: 'asTurnedFaceUpAttach'; readonly filter: ObjectFilter }
   | {
       readonly kind: 'entersTappedUnlessReveals';
       readonly filter: ObjectFilter;
@@ -13019,6 +13064,8 @@ export type Replacement =
         | Extract<Amount, { readonly kind: 'aggregate' }>
         /** "... equal to the greatest number of creatures a player controls" (Investigator's Journal, CR 614.12, 109.4): the most of those one player controls, read as the permanent enters, without it. */
         | Extract<Amount, { readonly kind: 'greatestCountOfAnOpponent' }>
+        /** "... equal to the greatest number of cards an opponent has drawn this turn" (Thought Sponge, CR 121.1, 614.12): the most one other player has drawn so far this turn, read as the permanent enters. */
+        | Extract<Amount, { readonly kind: 'greatestCardsDrawnByAnOpponent' }>
         /**
          * "... for each other Zombie you control and each Zombie card in your graveyard" (issue 159): the counts, each counted as it enters, added. A part may be a whole number of 1 or
          * more ("... equal to one plus the number of other creatures you control", Boss's Chauffeur).
@@ -13142,6 +13189,14 @@ export type Replacement =
       readonly all?: true;
     }
   /**
+   * "As this creature enters, turn all other nontoken creatures face down" (Ixidron, CR 614.12, 708.2a, 708.2b): before the permanent is on the battlefield, each permanent on the
+   * battlefield that `filter` matches (of every player; the entering permanent is not one of them, and neither is a permanent that enters in the same event) is turned face down as the
+   * effect `turnFaceDown` does (a face-down, double-faced, melded, merged or token permanent is left alone, CR 708.2b, 712.16), so no enters ability of theirs triggers (CR 708.8). Cast,
+   * put onto the battlefield by an effect, a token or a copy: the same whichever way the permanent enters. Nothing is asked. `filter` has no zone, controller or owner: the
+   * battlefield, any player.
+   */
+  | { readonly kind: 'asEntersTurnFaceDown'; readonly filter: ObjectFilter }
+  /**
    * "As this creature enters, exile an instant or sorcery card from your graveyard" (Living Lore, CR 614.12, 607.2a, 406.3): as the permanent enters, its controller exiles one card of their
    * own graveyard that `filter` matches (a filter of cards: no zone, controller or owner), before the permanent is on the battlefield, and the permanent remembers it as exiled with it (the
    * link `GameObject.linkedExile`, read by `linkedExile` and `linkedExileManaValue`). The card is chosen by the controller (a `chooseCards` decision of purpose `entersExile`, none asked when
@@ -13220,6 +13275,12 @@ export type Replacement =
        * replacement as one it exiled (`GameObject.linkedExile`), as `exile.linked` does. Set by the card's lowering when exactly one other ability reads the link.
        */
       readonly linkExiled?: true;
+      /**
+       * "If a nontoken creature would die, exile that card with a blood counter on it instead" (Rayami, First of the Fallen; CR 614.1a, 700.4, 122.1): the card is exiled with one counter of
+       * this kind on it (a non-empty name as the engine writes counters), as `exileInsteadOfOpponentGraveyard.counter` does. A token is no card and gets none. Only when this replacement
+       * is the one applied: a creature another replacement exiles has no counter.
+       */
+      readonly counter?: string;
     }
   /**
    * "If one or more artifact tokens would be created under your control, that many 5/5 red Dragon creature tokens with flying are created instead" (`thatMany`)
@@ -14739,7 +14800,8 @@ export type StaticEffect =
    * protection, reach, trample, shroud, and vigilance." (Cairn Wanderer) and "If a creature card with flying was exiled with this creature's delve ability, this creature has flying. The
    * same is true for first strike, ..." (Soulflayer; CR 613.1f, 702.9, 702.14, 702.16, 702.66a, 404.1, 607.2a): the permanent, which must be the subject (`this`), has, in layer 6 with
    * its own timestamp, each keyword of the kinds `keywords` that some card `from` matches has as printed: all the cards of every graveyard, whoever owns it (`cards: 'allGraveyards'`), or
-   * the cards in exile that were exiled with its Delve ability as it was cast (`cards: 'delved'`, `GameObject.delveExiled`). The words "as long as" and "if" are this: there is no separate
+   * the cards in exile that were exiled with its Delve ability as it was cast (`cards: 'delved'`, `GameObject.delveExiled`), or every card in exile with a `counter` counter on it (`cards:
+   * 'exiledWithCounter'`, Rayami, First of the Fallen). The words "as long as" and "if" are this: there is no separate
    * condition. A landwalk or protection is taken as the variant a card has (swampwalk, protection from red; each distinct variant found is one more instance, CR 702.14e, 702.16, and the
    * same variant found on several cards is one). Only a keyword ability the card prints counts: a creature card whose own static ability gives itself the keyword has none (ruling), and
    * so such a card gives nothing, and neither does a keyword another effect gave a card (the cards are read as printed, so no effect can loop). `from` is a filter of the card as printed (card types; no zone, owner or controller).
@@ -14749,7 +14811,12 @@ export type StaticEffect =
       readonly kind: 'grantKeywordsOfCards';
       readonly subject: { readonly kind: 'this' };
       readonly from: ObjectFilter;
-      readonly cards: 'allGraveyards' | 'delved';
+      readonly cards: 'allGraveyards' | 'delved' | 'exiledWithCounter';
+      /**
+       * With `cards: 'exiledWithCounter'` (Rayami, First of the Fallen: "As long as an exiled creature card with a blood counter on it has flying, this creature has flying. The same is true for
+       * ..."; CR 122.1, 613.1f): the cards are every card in exile, whoever owns it, that has a counter of this kind on it (a non-empty name as the engine writes counters). Only with that source.
+       */
+      readonly counter?: string;
       /** The kinds of keyword taken over, never empty and none twice, each a keyword the engine can grant (`GRANTABLE_KEYWORDS`) or a landwalk or protection. */
       readonly keywords: readonly Keyword['kind'][];
     }

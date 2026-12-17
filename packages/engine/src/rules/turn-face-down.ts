@@ -6,6 +6,7 @@
  * Nothing happens to a permanent that is already face down (CR 708.2b), a double-faced or melded permanent (CR 712.16) or a token (no card stands behind it to be hidden).
  */
 import type { Effect } from '../ast/types';
+import type { ObjectId } from '../ids';
 import type { GameEvent } from '../state/events';
 import { allocateTimestamp, definitionOf, setObject } from '../state/ops';
 import type { ChosenTarget, GameState } from '../state/types';
@@ -22,10 +23,22 @@ export function runTurnFaceDown(
   ctx: SelectContext,
   targets: readonly ChosenTarget[],
 ): StepOutcome {
+  const turned = turnFaceDownAll(state, resolveObjects(state, effect.objects, ctx, targets));
+  return { ...done(turned.state, turned.events), performed: turned.count };
+}
+
+/**
+ * Turns each of the permanents `ids` that can be turned face down face down, one after the other (CR 708.2a, 708.2b, 712.16), and says how many were: the one routine behind the effect
+ * and behind "as this enters, turn all other nontoken creatures face down" (`asEntersTurnFaceDown`, `rules/enters-turn-face-down.ts`).
+ */
+export function turnFaceDownAll(
+  state: GameState,
+  ids: readonly ObjectId[],
+): { state: GameState; events: GameEvent[]; count: number } {
   let next = state;
   const events: GameEvent[] = [];
-  let turned = 0;
-  for (const id of resolveObjects(state, effect.objects, ctx, targets)) {
+  let count = 0;
+  for (const id of ids) {
     const obj = next.objects[id];
     if (obj === undefined || obj.zone !== 'battlefield' || obj.card === null) continue;
     if (isFaceDown(obj)) continue; // CR 708.2b
@@ -38,7 +51,7 @@ export function runTurnFaceDown(
       ...restampPatch(obj, stamp),
     });
     events.push({ kind: 'turnedFaceDown', seat: controllerOf(next, obj), object: id });
-    turned += 1;
+    count += 1;
   }
-  return { ...done(next, events), performed: turned };
+  return { state: next, events, count };
 }

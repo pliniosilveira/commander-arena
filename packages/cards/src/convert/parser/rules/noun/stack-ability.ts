@@ -258,8 +258,9 @@ const ALL_ABILITIES_ID = 'noun.all-abilities';
 
 /**
  * `noun.all-abilities`: "all abilities" said of the stack (Summary Dismissal; CR 113.3b, 113.3c, 405.1, 701.6a: the activated and triggered abilities on the stack are the objects that may be
- * countered; static abilities are not on the stack). The engine's `each` selector of the stack filter `stackKind: 'ability'`. Read only as the object of a "counter". Not read: "all other abilities",
- * "all triggered abilities", "all spells".
+ * countered; static abilities are not on the stack). The engine's `each` selector of the stack filter `stackKind: 'ability'`. Read only as the object of a "counter". Issue 202 (Kadena's Silencer):
+ * "all abilities your opponents control" adds the filter's `controller: 'opponent'`: every player but the controller of the effect, not one fixed seat. Mana abilities never use the stack
+ * (CR 605.3b), so none is ever counted. Not read: "all other abilities", "all triggered abilities", "all spells", "all abilities you control".
  */
 export const NOUN_ALL_ABILITIES = defineRule<IrNoun>({
   id: ALL_ABILITIES_ID,
@@ -271,16 +272,30 @@ export const NOUN_ALL_ABILITIES = defineRule<IrNoun>({
     'CR 405.1 (Stack)',
     'CR 701.6a (Counter)',
   ],
-  examples: ['all abilities'],
-  rejects: ['all ability', 'all other abilities', 'all triggered abilities', 'all spells', 'all'],
+  examples: ['all abilities', 'all abilities your opponents control'],
+  rejects: [
+    'all ability',
+    'all other abilities',
+    'all triggered abilities',
+    'all spells',
+    'all',
+    'all abilities you control',
+    'all abilities your opponent controls',
+    'all abilities your opponents',
+  ],
   parse: node<Bare, IrNoun>(
     ALL_ABILITIES_ID,
     map(
-      pattern(/all abilities(?![\p{L}\p{N}])/iu),
+      pattern(/all abilities(?: (your opponents control))?(?![\p{L}\p{N}])/iu),
       (m): Bare => ({
         kind: 'noun',
         det: 'each',
-        filter: { zone: 'stack', stackKind: 'ability', raw: m[0] },
+        filter: {
+          zone: 'stack',
+          stackKind: 'ability',
+          ...(m[1] === undefined ? {} : { controller: 'opponent' as const }),
+          raw: m[0],
+        },
         upTo: false,
         plural: true,
         other: false,
