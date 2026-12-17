@@ -9,7 +9,7 @@
       "text": "You may sacrifice a Klingon or Warrior. If you do, return all other Klingon and Warrior creature cards from your graveyard to the battlefield.",
       "reason": "unrecognised",
       "slot": "noun",
-      "closestRule": "noun.a-permanent"
+      "closestRule": "noun.all-enchanted"
     }
   ],
   "reasons": [],
