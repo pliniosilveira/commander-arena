@@ -1,0 +1,17 @@
+{
+  "name": "Solidarity of Heroes",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "Choose any number of target creatures. Double the number of +1/+1 counters on each of them.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "noun.target-permanent"
+    }
+  ],
+  "reasons": [],
+  "ast": "fc241f48"
+}

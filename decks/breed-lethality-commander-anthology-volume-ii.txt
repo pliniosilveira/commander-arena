@@ -1,0 +1,92 @@
+Commander
+1x Atraxa, Praetors' Voice
+
+Mainboard
+1x Abzan Falconer
+1x Ancient Excavation
+1x Arcane Sanctum
+1x Ash Barrens
+1x Astral Cornucopia
+1x Azorius Chancery
+1x Bane of the Living
+1x Brave the Sands
+1x Bred for the Hunt
+1x Cathars' Crusade
+1x Cauldron of Souls
+1x Champion of Lambholt
+1x Citadel Siege
+1x Command Tower
+1x Commander's Sphere
+1x Corpsejack Menace
+1x Crystalline Crawler
+1x Custodi Soulbinders
+1x Darksteel Ingot
+1x Darkwater Catacombs
+1x Deepglow Skate
+1x Disdainful Stroke
+1x Dreadship Reef
+1x Duelist's Heritage
+1x Duneblast
+1x Elite Scaleguard
+1x Enduring Scalelord
+1x Evolving Wilds
+1x Exotic Orchard
+1x Fathom Mage
+1x Fellwar Stone
+1x Festercreep
+1x Forgotten Ancient
+1x Ghave, Guru of Spores
+1x Golgari Rot Farm
+1x Golgari Signet
+1x Grip of Phyresis
+1x Hardened Scales
+1x Ikra Shidiqi, the Usurper
+1x Inspiring Call
+1x Ishai, Ojutai Dragonspeaker
+1x Juniper Order Ranger
+1x Kalonian Hydra
+1x Languish
+1x Manifold Insights
+1x Master Biomancer
+1x Merciless Eviction
+1x Migratory Route
+1x Mirrorweave
+1x Mortify
+1x Murmuring Bosk
+1x Necroplasm
+1x Opal Palace
+1x Opulent Palace
+1x Orzhov Advokist
+1x Orzhov Signet
+1x Putrefy
+1x Reveillark
+1x Reyhan, Last of the Abzan
+1x Sandsteppe Citadel
+1x Scavenging Ooze
+1x Seaside Citadel
+1x Simic Signet
+1x Sol Ring
+1x Solidarity of Heroes
+1x Spitting Image
+1x Sublime Exhalation
+1x Sungrass Prairie
+1x Sylvan Reclamation
+1x Temple of the False God
+1x Terramorphic Expanse
+1x Tezzeret's Gambit
+1x Thrummingbird
+1x Treasure Cruise
+1x Tuskguard Captain
+1x Underground River
+1x Vorel of the Hull Clade
+1x Vulturous Zombie
+4x Island
+5x Plains
+5x Swamp
+7x Forest
+
+---
+
+Unsupported cards (27): Abzan Falconer; Ancient Excavation; Bane of the Living; Brave the Sands; Cauldron of Souls; Corpsejack Menace; Custodi Soulbinders; Dreadship Reef; Duelist's Heritage; Duneblast; Elite Scaleguard; Ghave, Guru of Spores; Grip of Phyresis; Juniper Order Ranger; Kalonian Hydra; Manifold Insights; Master Biomancer; Mirrorweave; Necroplasm; Orzhov Advokist; Reyhan, Last of the Abzan; Solidarity of Heroes; Spitting Image; Sublime Exhalation; Tuskguard Captain; Vorel of the Hull Clade; Vulturous Zombie
+
+Unsupported cards, and why each is blocked:

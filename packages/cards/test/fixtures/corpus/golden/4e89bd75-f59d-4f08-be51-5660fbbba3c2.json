@@ -1,0 +1,17 @@
+{
+  "name": "Brave the Sands",
+  "group": "acceptance",
+  "status": "unsupported",
+  "unparsed": [
+    {
+      "face": 0,
+      "ability": 1,
+      "text": "Each creature you control can block an additional creature each combat.",
+      "reason": "unrecognised",
+      "slot": "noun",
+      "closestRule": "static.each"
+    }
+  ],
+  "reasons": [],
+  "ast": "9a151b6d"
+}
