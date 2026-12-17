@@ -2,6 +2,7 @@
 // and played in an engine scenario through applyAction. Every card name starts with "SYNTHETIC"; no real card's text is claimed beyond the wording.
 import { type ScenarioGame, scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
+import { real } from './agatha-helpers';
 import { parsed } from './convert-grammar-helpers';
 import { read } from './parser-p5-helpers';
 
@@ -152,5 +153,155 @@ describe('"counter all abilities your opponents control" (CR 701.6a, 113.3b, 113
     expect(g.state.seats[1]?.life).toBe(10);
     g.expect.zone(FLASHER.name, 'battlefield', { seat: 1 });
     g.expect.invariants();
+  });
+});
+
+// ---- 3. "{1}: Until your next turn, ~ becomes a copy of target creature with a counter on it, except it's 7/5 and it has this ability." (CR 707.2, 707.9b, 707.9d, 611.2a, 500.1)
+
+const VOLRATH = real('Volrath, the Shapestealer');
+const MAKER = parsed(
+  'SYNTHETIC Parsed Soldier Maker',
+  'Sorcery',
+  'Create a 1/1 white Soldier creature token. Put a +1/+1 counter on it.',
+  { manaCost: '{U}', colors: ['U'] },
+);
+const HORDE = 'SYNTHETIC Grave Horde'; // power and toughness */*: the number of Zombies on the battlefield and in graveyards
+
+describe('Volrath, the Shapestealer: "becomes a copy of target creature with a counter on it, except it\'s 7/5 and it has this ability"', () => {
+  const board = (seats: 2 | 3 = 2) => {
+    const b = scenario({ seats }).define(VOLRATH);
+    b.seat(0)
+      .library(...FILLER)
+      .battlefield(VOLRATH.name, { label: 'volrath' })
+      .battlefield('Forest', 'Forest', 'Forest');
+    b.seat(1)
+      .library(...FILLER)
+      .battlefield(BEARS, { label: 'bears', counters: { '+1/+1': 1 } });
+    b.battlefield('Raging Goblin', { label: 'goblin' });
+    if (seats === 3)
+      b.seat(2)
+        .library(...FILLER)
+        .battlefield('Giant Spider', { label: 'spider', counters: { '+1/+1': 1 } });
+    return b.at('precombatMain', { active: 0 }).build();
+  };
+
+  test('the ability reads as one becomeCopy: until your next turn, 7/5, with this ability', () => {
+    const activated = VOLRATH.faces[0]?.abilities.find((a) => a.kind === 'activated');
+    expect(activated).toMatchObject({
+      effect: {
+        kind: 'becomeCopy',
+        objects: { kind: 'this' },
+        duration: 'untilYourNextTurn',
+        setPt: { power: 7, toughness: 5 },
+        withThisAbility: true,
+      },
+    });
+  });
+
+  test('only a creature with a counter on it is a legal target', () => {
+    expect(() =>
+      board()
+        .act(0)
+        .activate('volrath', { targets: ['bears'] }),
+    ).not.toThrow();
+    expect(() =>
+      board()
+        .act(0)
+        .activate('volrath', { targets: ['goblin'] }),
+    ).toThrow();
+  });
+
+  test('it becomes the creature (its name, types and abilities, but 7/5 whatever the original has) and keeps the activated ability; its own combat trigger is gone', () => {
+    const g = board();
+    g.act(0).activate('volrath', { targets: ['bears'], pay: true });
+    g.passAll();
+    const copy = g.object('volrath');
+    expect(g.state.objects[copy.id]?.zone).toBe('battlefield');
+    g.expect.pt('volrath', 7, 5);
+    g.expect.derived('volrath', { subtypes: ['Bear'], supertypes: [], colors: ['G'] });
+    // The ability is one the copy has: it can be activated again, and Volrath's own combat trigger is gone with the rest of its abilities.
+    g.act(0).activate('volrath', { targets: ['bears'], pay: true });
+    g.passAll();
+    g.advanceTo('beginningOfCombat');
+    expect(g.state.stack).toHaveLength(0);
+    g.expect.counters('bears', { '+1/+1': 1 });
+    g.expect.invariants();
+  });
+
+  test('the copy lasts until my next turn begins, then Volrath is Volrath again', () => {
+    const g = board();
+    g.act(0).activate('volrath', { targets: ['bears'], pay: true });
+    g.passAll();
+    g.expect.derived('volrath', { subtypes: ['Bear'] });
+    g.advanceTo('upkeep', { turn: 'next' }); // the opponent's turn: still a copy
+    g.expect.derived('volrath', { subtypes: ['Bear'] });
+    g.advanceTo('upkeep', { turn: 'next' }); // my next turn
+    g.expect.derived('volrath', {
+      subtypes: ['Phyrexian', 'Shapeshifter'],
+      supertypes: ['legendary'],
+    });
+    g.expect.pt('volrath', 7, 5);
+  });
+
+  test('a copy of a creature of the third seat works the same (3 seats)', () => {
+    const g = board(3);
+    g.act(0).activate('volrath', { targets: ['spider'], pay: true });
+    g.passAll();
+    g.expect.pt('volrath', 7, 5);
+    g.expect.derived('volrath', { subtypes: ['Spider'], keywords: ['reach'] });
+  });
+
+  test('a copy of a face-down creature is a nameless 2/2 with no abilities except for the 7/5 (Scryfall ruling, CR 707.9b)', () => {
+    const b = scenario().define(VOLRATH);
+    b.seat(0)
+      .library(...FILLER)
+      .battlefield(VOLRATH.name, { label: 'volrath' })
+      .battlefield('Forest', 'Forest', 'Forest');
+    b.seat(1)
+      .library(...FILLER)
+      .battlefield(BEARS, { label: 'down', faceDown: true, counters: { '+1/+1': 1 } });
+    const g = b.at('precombatMain', { active: 0 }).build();
+    g.act(0).activate('volrath', { targets: ['down'], pay: true });
+    g.passAll();
+    g.expect.pt('volrath', 7, 5);
+    g.expect.derived('volrath', { types: ['creature'], subtypes: [], supertypes: [], colors: [] });
+    expect(g.object('volrath').faceDown).toBeUndefined();
+  });
+
+  test('a copy of a token is not a token (Scryfall ruling, CR 707.2)', () => {
+    const b = scenario().define(VOLRATH).define(MAKER);
+    b.seat(0)
+      .library(...FILLER)
+      .battlefield(VOLRATH.name, { label: 'volrath' })
+      .battlefield('Forest', 'Forest', 'Forest');
+    b.seat(1)
+      .library(...FILLER)
+      .hand(MAKER.name)
+      .battlefield('Island');
+    const g = b.at('precombatMain', { active: 1 }).build();
+    g.act(1).cast(MAKER.name, { pay: true });
+    g.passAll();
+    g.act(1).pass();
+    g.act(0).activate('volrath', { targets: [{ name: 'Soldier', seat: 1 }], pay: true });
+    g.passAll();
+    expect(g.object('volrath').token).toBeNull();
+    g.expect.pt('volrath', 7, 5);
+    g.expect.derived('volrath', { subtypes: ['Soldier'], colors: ['W'] });
+  });
+
+  test('the characteristic-defining */* of the original is not copied: it stays 7/5 (Scryfall ruling, CR 707.9d)', () => {
+    const b = scenario().define(VOLRATH);
+    b.seat(0)
+      .library(...FILLER)
+      .battlefield(VOLRATH.name, { label: 'volrath' })
+      .battlefield('Forest', 'Forest', 'Forest');
+    b.seat(1)
+      .library(...FILLER)
+      .battlefield(HORDE, { label: 'horde', counters: { '+1/+1': 1 } });
+    const g = b.at('precombatMain', { active: 0 }).build();
+    g.act(0).activate('volrath', { targets: ['horde'], pay: true });
+    g.passAll();
+    g.expect.pt('volrath', 7, 5);
+    g.expect.derived('volrath', { subtypes: ['Zombie'] });
   });
 });
