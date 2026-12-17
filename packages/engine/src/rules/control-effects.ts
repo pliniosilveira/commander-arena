@@ -18,6 +18,7 @@ import { allocateTimestamp, patchObject } from '../state/ops';
 import type { ChosenTarget, ContinuousEffect, EffectEnd, GameState } from '../state/types';
 import { removeAttackedFromCombat, removeFromCombat } from './combat-removal';
 import { controllerOf } from './control';
+import { isFaceDown } from './face-down';
 import { allowHideawayLook } from './hideaway-look';
 import { apnapOrder, resolveObjects, resolvePlayers, type SelectContext } from './select';
 import { giveSpell } from './spell-control';
@@ -418,6 +419,11 @@ export function endLostControlEffects(
     if (e.until.kind === 'whileTapped') {
       const source = state.objects[e.until.source];
       return source?.zone !== 'battlefield' || !source.tapped;
+    }
+    // CR 611.2a, 708.8 (Vesuvan Shapeshifter): "until ~ is turned face down": the object on the battlefield, face up (turning it down ends it at once, `turnFaceDownAll`).
+    if (e.until.kind === 'whileFaceUp') {
+      const held = state.objects[e.until.object];
+      return held?.zone !== 'battlefield' || isFaceDown(held);
     }
     // CR 611.2b: "for as long as it has a vow counter on it": the object on the battlefield with a counter of the kind.
     if (e.until.kind === 'whileHasCounter') {

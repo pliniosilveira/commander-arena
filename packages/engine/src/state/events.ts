@@ -946,9 +946,15 @@ export type GameEvent =
     }
   /**
    * A permanent entered as a copy of another (CR 707.9, D-151): "As this artifact enters, you may have it become a copy of any creature on the
-   * battlefield". `object` is the new permanent and `copied` the permanent it copies.
+   * battlefield". `object` is the new permanent and `copied` the permanent it copies. `asTurnedUp` (Vesuvan Shapeshifter, CR 708.11: "As ~ enters or is turned face up"): the
+   * permanent did not enter, it became the copy as it was turned face up. Absent when it entered.
    */
-  | { readonly kind: 'enteredAsCopy'; readonly object: ObjectId; readonly copied: ObjectId }
+  | {
+      readonly kind: 'enteredAsCopy';
+      readonly object: ObjectId;
+      readonly copied: ObjectId;
+      readonly asTurnedUp?: true;
+    }
   /**
    * A card was discarded (CR 701.9a): `object` is the card as it was in the hand, `to` what it became in the graveyard (or in exile, for a card with
    * madness, CR 702.35a); null when it could not be found. "Whenever you discard a card" triggers from this (D-206).

@@ -2272,6 +2272,16 @@ export type Instruction =
       readonly chosen: readonly ObjectId[] | null;
     }
   | {
+      /**
+       * "As this creature is turned face up, you may choose another creature ... it becomes a copy of that creature" when an effect turns it up (`entersAsCopy` with `orTurnedFaceUp`, Vesuvan
+       * Shapeshifter, CR 708.11, 707.9): its controller may choose a permanent the rule's `what` matches (a `choosePermanent` of purpose `turnUpCopy`, `min` 0), and it becomes a copy of it. The
+       * `turnedFaceUp` event comes out after the copy is made, so what it triggers is read from the copy. `chosen` is the answer, null until asked.
+       */
+      readonly kind: 'turnUpCopy';
+      readonly object: ObjectId;
+      readonly chosen: readonly ObjectId[] | null;
+    }
+  | {
       /** `attachChosen` (Cass, Hand of Vengeance, CR 701.3, 608.2d): the controller chooses which of the permanents `filter` matches are attached to `host`. */
       readonly kind: 'chooseAttach';
       readonly filter: ObjectFilter;
@@ -4269,7 +4279,12 @@ export type EffectEnd =
    * "For as long as it has a vow counter on it" (CR 611.2b, 122.1): while the object `object` is on the battlefield with a counter of the kind `counter`; it ends, for good, as that
    * stops being so (`endLostControlEffects`, with the state-based actions).
    */
-  | { readonly kind: 'whileHasCounter'; readonly object: ObjectId; readonly counter: string };
+  | { readonly kind: 'whileHasCounter'; readonly object: ObjectId; readonly counter: string }
+  /**
+   * "Until this creature is turned face down" (Vesuvan Shapeshifter, CR 611.2a, 708.8): while the permanent `object` is on the battlefield face up; it ends, for good, as the permanent
+   * is turned face down (`turnFaceDownAll`) or leaves the battlefield (`endLostControlEffects`, with the state-based actions).
+   */
+  | { readonly kind: 'whileFaceUp'; readonly object: ObjectId };
 
 /**
  * What happened this turn that some abilities ask about (D-139), kept for the whole game state and emptied as each turn begins

@@ -1272,6 +1272,7 @@ export function answerResolutionChoice(
     head.kind !== 'chooseTap' &&
     head.kind !== 'chooseAttach' &&
     head.kind !== 'turnUpAttach' &&
+    head.kind !== 'turnUpCopy' &&
     head.kind !== 'chooseEach' &&
     head.kind !== 'fightPairs' &&
     head.kind !== 'proliferate' &&
