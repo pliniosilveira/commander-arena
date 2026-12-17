@@ -12,7 +12,16 @@
  *   that token." (CR 707.2, 611.2a: a copy effect with no duration).
  * - `effect.becomes-copy-except-keyword`: "~ becomes a copy of up to one target nonlegendary creature you control until end of turn, except it has myriad." (CR 707.2, 707.9b).
  */
-import { fail, literal, map, optional, type Parser, pattern, sequence } from '../../combinators';
+import {
+  choice,
+  fail,
+  literal,
+  map,
+  optional,
+  type Parser,
+  pattern,
+  sequence,
+} from '../../combinators';
 import type { IrArg, IrDuration, IrNoun } from '../../ir/types';
 import { positiveCount } from '../amount/index';
 import { KEYWORD_WORDS } from '../keyword/list';
@@ -259,8 +268,9 @@ export const EFFECT_LEAVE_MADE_TOKENS = defineRule<Clauses>({
 
 /**
  * `effect.create-of-those-tokens`: "create five of those tokens" (CR 111.4, 608.2c), as the replacement of "If this spell was kicked, create five of those tokens instead": more
- * tokens of the kind the instruction before it made. The lowering reads that instruction (`ctx.lastToken`) and makes the engine's `createToken` of the same copy, that many.
- * Not read: "a", "one", a count of X, "of these tokens", "of that token".
+ * tokens of the kind the instruction before it made. The lowering reads that instruction (`ctx.lastToken`) and makes the engine's `createToken` of the same token, that many. The count is a
+ * number or X (CR 107.3a; From Under the Floorboards: "If this spell's madness cost was paid, instead create X of those tokens and you gain X life."). Not read: "a", "one", "of these
+ * tokens", "of that token", another variable.
  */
 export const EFFECT_CREATE_OF_THOSE_TOKENS = defineRule<Clauses>({
   id: 'effect.create-of-those-tokens',
@@ -275,13 +285,16 @@ export const EFFECT_CREATE_OF_THOSE_TOKENS = defineRule<Clauses>({
     'create five of those tokens',
     'create two of those tokens',
     'create 3 of those tokens',
+    'create X of those tokens',
   ],
   rejects: [
     'create a of those tokens',
     'create one of those tokens',
     'create five of those token',
     'create five of these tokens',
-    'create X of those tokens',
+    'create x of those tokens',
+    'create XX of those tokens',
+    'create Y of those tokens',
     'create five of those tokens and draw a card',
     'create of those tokens',
   ],
@@ -289,11 +302,28 @@ export const EFFECT_CREATE_OF_THOSE_TOKENS = defineRule<Clauses>({
     const id = 'effect.create-of-those-tokens';
     const r = sequence(
       literal('create '),
-      spanned(positiveCount),
+      choice(
+        spanned(positiveCount),
+        map(spanned(pattern(new RegExp(`X${BOUNDARY}`, 'u'))), ({ span }) => ({ span, x: true })),
+      ),
       pattern(new RegExp(` of those tokens${BOUNDARY}`, 'iu')),
     )(ctx, pos);
     if (!r.ok) return r;
     const [, count] = r.value;
+    if ('x' in count) {
+      return {
+        ok: true,
+        value: [
+          makeClause(
+            id,
+            'createOfThose',
+            { count: { kind: 'x', span: count.span } },
+            { start: pos, end: r.pos },
+          ),
+        ],
+        pos: r.pos,
+      };
+    }
     if (count.value < 2) return fail(ctx, pos);
     const amount: IrArg = { kind: 'number', value: count.value, span: count.span };
     return {

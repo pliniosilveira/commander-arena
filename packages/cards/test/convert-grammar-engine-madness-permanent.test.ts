@@ -1,4 +1,4 @@
-// Grave Scrabbler through the grammar, from its REAL Oracle text (fixtures/corpus/golden.jsonl) with no override, played through applyAction on three seats. "When this creature enters, if its
+// Grave Scrabbler and From Under the Floorboards through the grammar, from its REAL Oracle text (fixtures/corpus/golden.jsonl) with no override, played through applyAction on three seats. "When this creature enters, if its
 // madness cost was paid, you may return target creature card from a graveyard to its owner's hand" (CR 702.35a, 118.9, 603.4, 400.7): the permanent remembers the alternative cost its spell was cast
 // for; a creature that entered any other way (cast from the hand, returned by a flicker, a token copy) was not cast for it. A Ruling of 2021-03-19: a cost changed by another effect still counts as paid.
 // The discarder and the owner of the returned card are other seats than the caster of the discard spell.
@@ -201,5 +201,111 @@ describe('a token copy of a creature cast for madness was not cast (CR 707.2)', 
     expect(g.find({ name, zone: 'battlefield' })).toHaveLength(2);
     g.expect.life(1, 25);
     expect(g.state.stack).toHaveLength(0);
+  });
+});
+
+describe('From Under the Floorboards (CR 702.35a, 107.3a, 608.2c, 111.4, 614.1a)', () => {
+  const FLOOR = real('From Under the Floorboards');
+  const FNAME = 'From Under the Floorboards';
+
+  test('the card is valid, an X spell with a madness cost of {X}{B}{B}', () => {
+    expect(validateCard(FLOOR)).toEqual([]);
+    const face = FLOOR.faces[0];
+    expect(face?.alternativeCosts).toEqual([
+      { kind: 'madness', cost: [{ kind: 'mana', symbols: ['X', 'B', 'B'] }] },
+    ]);
+    expect(face?.spell?.x).toBe(true);
+    const effect = JSON.stringify(face?.spell?.effect);
+    expect(effect).toContain('"conditional"');
+    expect(effect).toContain('"castForAlternative"');
+  });
+
+  const zombies = (g: ScenarioGame) => g.find({ name: 'Zombie', zone: 'battlefield', seat: 1 });
+
+  test('cast from the hand: three tapped 2/2 Zombies and 3 life', () => {
+    const g = scenario({ seats: 3 })
+      .define(FLOOR)
+      .seat(0)
+      .life(20)
+      .library(...FILLER)
+      .seat(1)
+      .life(20)
+      .hand(FNAME)
+      .battlefield('Swamp', { count: 5 })
+      .library(...FILLER)
+      .seat(2)
+      .life(20)
+      .library(...FILLER)
+      .at('precombatMain', { active: 1, turn: 3 })
+      .build();
+    g.act(1).cast(FNAME, { pay: true });
+    g.passAll();
+    g.expect.life(1, 23);
+    const made = zombies(g);
+    expect(made).toHaveLength(3);
+    for (const z of made) expect(z.tapped).toBe(true);
+    g.expect.life(0, 20);
+    g.expect.life(2, 20);
+    g.expect.invariants();
+  });
+
+  /** Seat 0 makes seat 1 discard the card; seat 1 has `swamps` Swamps. */
+  const discarded = (swamps: number): ScenarioGame => {
+    const g = scenario({ seats: 3 })
+      .define(FLOOR)
+      .seat(0)
+      .life(20)
+      .hand(NIBBLE)
+      .battlefield('Swamp')
+      .library(...FILLER)
+      .seat(1)
+      .life(20)
+      .hand(FNAME)
+      .battlefield('Swamp', { count: swamps })
+      .library(...FILLER)
+      .seat(2)
+      .life(20)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).cast(NIBBLE, { pay: true });
+    g.passAll();
+    return g;
+  };
+
+  test('cast for its madness cost with X = 3: three tokens (tapped) and 3 life instead of the printed ones, X is the madness X', () => {
+    const g = discarded(5); // {X}{B}{B}: X = 3
+    g.act(1).accept();
+    g.act(1).chooseX(3);
+    g.act(1).payAuto();
+    g.expect.eventLog([{ kind: 'spellCast', seat: 1, fromZone: 'exile', alternative: 'madness' }]);
+    g.passAll();
+    expect(zombies(g)).toHaveLength(3);
+    g.expect.life(1, 23);
+    for (const z of zombies(g)) expect(z.tapped).toBe(true);
+    g.expect.zone(FNAME, 'graveyard', { seat: 1 });
+  });
+
+  test('X = 5 makes five tokens and 5 life, not three and three', () => {
+    const g = discarded(7);
+    g.act(1).accept();
+    g.act(1).chooseX(5);
+    g.act(1).payAuto();
+    g.passAll();
+    expect(zombies(g)).toHaveLength(5);
+    g.expect.life(1, 25);
+    for (const z of zombies(g)) expect(z.tapped).toBe(true);
+    g.expect.invariants();
+  });
+
+  test('X = 0 through madness makes no tokens and gains no life (the printed three do not apply)', () => {
+    const g = discarded(5); // {X}{B}{B}: the player announces X = 0
+    g.act(1).accept();
+    g.act(1).chooseX(0);
+    g.act(1).payAuto();
+    g.passAll();
+    expect(zombies(g)).toHaveLength(0);
+    g.expect.life(1, 20);
+    g.expect.zone(FNAME, 'graveyard', { seat: 1 });
   });
 });
