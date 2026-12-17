@@ -888,6 +888,8 @@ export const AMOUNT_NUMBER_OF = defineRule<IrAmount>({
     'equal to the number of attacking creatures',
     'equal to the number of creatures with flying you control',
     'equal to the number of Zombies you control',
+    // Issue 1052 (Study the Classics, CR 122.1): the counters of one kind on the creature the text named, "that creature".
+    'equal to the number of +1/+1 counters on that creature',
     'equal to the number of nontoken creatures you control',
     'equal to the number of tapped creatures target opponent controls',
     // Prismari deck, group 2 (D-649, CR 108.3): the cards in the hand of a player the text targets.

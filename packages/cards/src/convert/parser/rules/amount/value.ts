@@ -72,7 +72,8 @@ const COLOR_WORD = pattern(/(white|blue|black|red|green)(?![\p{L}\p{N}])/iu);
 /** `~`, "it" or "her"/"him" (a card the text names by a person's pronoun, as `noun.it` does) as the object of "counters on ...": the permanent itself, or what the binding pass makes of the pronoun. */
 function selfOrIt(rule: string): Parser<IrNoun> {
   return (ctx, pos) => {
-    const m = pattern(/(~|it|her|him)(?![\p{L}\p{N}])/iu)(ctx, pos);
+    // Issue 1052 (Study the Classics): "that creature" and "that permanent" are pronouns for the binding pass, as in `NUMBER_OF_ANY_COUNTERS`.
+    const m = pattern(/(~|it|her|him|that creature|that permanent)(?![\p{L}\p{N}])/iu)(ctx, pos);
     if (!m.ok) return m;
     const word = (m.value[1] ?? '').toLowerCase();
     const span = { start: pos, end: m.pos };
