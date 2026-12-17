@@ -2588,7 +2588,7 @@ export function checkRef(
         issue(
           out,
           path,
-          "'triggerSources' needs a triggered ability of a combatDamageBatch, becomesBlockedBy or blocks (blocksCreature) trigger",
+          "'triggerSources' needs a triggered ability of a combatDamageBatch, becomesBlockedBy, dealtDamage (by) or blocks (blocksCreature) trigger",
         );
       }
       break;

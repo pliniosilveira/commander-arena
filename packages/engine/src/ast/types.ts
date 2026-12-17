@@ -2232,7 +2232,8 @@ export type ObjectRef =
   | { readonly kind: 'triggerCard'; readonly zones?: readonly ('graveyard' | 'exile')[] }
   /**
    * "Those creatures" in the body of a `combatDamageBatch` trigger (Tamiyo, Upriser Crowned; CR 603.2c, 510.2, 400.7): the permanents `what` names that dealt the combat damage that
-   * triggered the ability, as long as each is still the same permanent on the battlefield (one that left is a new object, or none, and is skipped).
+   * triggered the ability, as long as each is still the same permanent on the battlefield (one that left is a new object, or none, and is skipped). In the body of a `dealtDamage` trigger
+   * with `by` (Vraska the Unseen: "destroy that creature"): the one source of the damage that matched the filter.
    */
   | { readonly kind: 'triggerSources' }
   /**
@@ -9942,6 +9943,12 @@ export type Trigger =
        * source, triggers nothing. Damage that is entirely prevented was never dealt, so it is not "the first time" either.
        */
       readonly firstTimeEachTurn?: true;
+      /**
+       * "Whenever a creature deals combat damage to ~" (Vraska the Unseen, CR 120.3, 603.2, 113.7a): only damage from a source that matches this filter, read as the source is or as it last
+       * was (a source that left the battlefield is read from last-known information). The ability reads that source as `triggerSources` ("that creature"), if it is still on the
+       * battlefield. No zone, owner, stack kind or combat in it: the source is a permanent.
+       */
+      readonly by?: ObjectFilter;
     }
   /**
    * "Whenever [this | a permanent] leaves the battlefield" (CR 603.6c, 603.10a, D-111): looks back in time,

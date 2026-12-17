@@ -615,6 +615,8 @@ function occurrences(
             {
               subject: event.to.id,
               seat: null,
+              // CR 113.7a (Vraska the Unseen): the source of the damage, which `by` reads and `triggerSources` names in the effect.
+              ...(trigger.by === undefined ? {} : { damageSource: event.source }),
               damage: trigger.excess === true ? (event.excess ?? 0) : event.amount,
               ...(controllerOfSource(state, event.source) === null
                 ? {}
@@ -1610,7 +1612,15 @@ function matches(
       return (
         trigger.kind !== 'surveils' || trigger.firstEachTurn !== true || occ.firstSurveil === true
       );
-    case 'dealtDamage':
+    case 'dealtDamage': {
+      // CR 113.7a (Vraska the Unseen): "a creature deals combat damage to ~": the source of the damage, as it is or as it last was, matches the filter.
+      if (trigger.by !== undefined) {
+        const damager =
+          occ.damageSource === undefined ? null : objectOrLki(state, occ.damageSource);
+        if (damager === null || !matchesFilter(state, damager, trigger.by, ctx)) return false;
+      }
+      return matchesWhat(state, trigger.what, subject, candidate);
+    }
     case 'becomesUntapped':
     case 'becomesMonstrous':
     case 'becomesRenowned':
@@ -2724,6 +2734,10 @@ export function findTriggers(state: GameState, events: readonly GameEvent[]): Pe
             // CR 702.25a: "the blocking creature" is the creature this occurrence is about.
             ...(occ.blocker === undefined ? {} : { cards: [occ.blocker] }),
             ...(occ.blocked === undefined ? {} : { cards: [occ.blocked] }),
+            // CR 603.2, 113.7a (Vraska the Unseen): "destroy that creature" is the source of the damage this occurrence is about.
+            ...(ability.trigger.kind === 'dealtDamage' && occ.damageSource !== undefined
+              ? { cards: [occ.damageSource] }
+              : {}),
             ...(occ.chapter === undefined ? {} : { chapter: occ.chapter }),
             // CR 303.4m, 508.1b, 508.6 (Archnemesis): "Whenever you attack enchanted player, that player loses 2 life": the one player the Aura enchants, which is what "that player" names, even
             // when the declaration attacked other players too (and whatever the Aura enchants by the time the ability resolves).
