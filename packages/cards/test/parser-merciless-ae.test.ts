@@ -168,3 +168,41 @@ describe('Skyfire Phoenix: "When you cast your commander" (CR 903.3, 601.2i)', (
     expect(dropped(text, 'creature')).toMatchObject({ reason: 'unrecognised' });
   });
 });
+
+describe('Greven, Predator Captain: "gets +X/+0, where X is the amount of life you\'ve lost this turn" (CR 119.3, 613.4c)', () => {
+  test('a static +X/+0 that follows the life lost', () => {
+    const parsed = readAll(
+      "~ gets +X/+0, where X is the amount of life you've lost this turn.",
+      'creature',
+    );
+    expect(parsed.abilities).toMatchObject([
+      {
+        kind: 'static',
+        static: {
+          kind: 'modifyPt',
+          power: { kind: 'controllerLifeLostThisTurn' },
+          toughness: 0,
+        },
+      },
+    ]);
+  });
+
+  test('the curly apostrophe and the older wording', () => {
+    expect(
+      readAll('~ gets +X/+0, where X is the amount of life you’ve lost this turn.', 'creature')
+        .abilities,
+    ).toHaveLength(1);
+    expect(
+      readAll('~ gets +X/+0, where X is the amount of life you lost this turn.', 'creature')
+        .abilities[0],
+    ).toMatchObject({ static: { power: { kind: 'controllerLifeLostThisTurn' } } });
+  });
+
+  test.each([
+    "~ gets +X/+0, where X is the amount of life you've lost.",
+    '~ gets +X/+0, where X is the amount of life your opponents have lost this turn.',
+    "~ gets +X/+0, where X is the amount of life you've gained this turn.",
+  ])('is not read: %s', (text) => {
+    expect(dropped(text, 'creature')).toMatchObject({ reason: expect.any(String) });
+  });
+});

@@ -1185,6 +1185,12 @@ export type StaticPtAmount =
    */
   | { readonly kind: 'cardsDrawnThisTurn' }
   /**
+   * "Greven gets +X/+0, where X is the amount of life you've lost this turn" (Greven, Predator Captain; CR 119.3, 613.4c, 611.3a): the life the controller of the ability has lost so far
+   * this turn (`SeatState.lifeLostThisTurn`: damage, life loss and life paid all count, life gained does not offset it), read each time the characteristics are worked out. Plain
+   * (+N/+N) only, in a `modifyPt` of any subject.
+   */
+  | { readonly kind: 'controllerLifeLostThisTurn' }
+  /**
    * "Creatures you control get +1/+1 for each unity counter on this enchantment" (CR 122.1, 613.4c, 611.3a): the counters of the kind `counter` on the permanent that has the
    * static ability (not on the permanent it affects), read each time the characteristics are worked out. Left out ("Equipped creature gets +1/+1 for each counter on this Equipment",
    * Gavel of the Righteous): the counters of every kind on it added together. Plain (+N/+N) only, in a `modifyPt` of any subject.

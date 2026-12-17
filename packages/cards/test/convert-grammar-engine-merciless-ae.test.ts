@@ -30,6 +30,7 @@ const boneMiser = real('Bone Miser');
 const netherworld = real('Call to the Netherworld');
 const sanctum = real('Sanctum of Eternity');
 const phoenix = real('Skyfire Phoenix');
+const greven = real('Greven, Predator Captain');
 const ISAMARU = 'Isamaru, Hound of Konda';
 const YARGLE = 'Yargle, Glutton of Urborg';
 const RATS = 'Typhoid Rats'; // a black creature card
@@ -283,5 +284,66 @@ describe('Skyfire Phoenix: "When you cast your commander, return this card from 
       .build();
     g.act(0).cast(BEARS, { pay: true });
     g.expect.stack([BEARS]);
+  });
+});
+
+describe('Greven, Predator Captain: "Greven gets +X/+0, where X is the amount of life you\'ve lost this turn." (CR 119.3, 613.4c)', () => {
+  const GREVEN = greven.name;
+  const BOLT = 'Lightning Bolt';
+  const MERCY = "Angel's Mercy";
+  const start = () =>
+    scenario({ seats: 3 })
+      .define(greven)
+      .seat(0)
+      .battlefield(GREVEN)
+      .hand(BOLT, MERCY)
+      .battlefield('Mountain', 'Plains', 'Plains', 'Plains', 'Plains')
+      .library(...FILLER)
+      .seat(1)
+      .library(...FILLER)
+      .seat(2)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0, turn: 1 })
+      .build();
+
+  test('the real card is valid', () => {
+    expect(validateCard(greven)).toEqual([]);
+  });
+
+  test('it is a 5/5 until I lose life; 3 damage to me makes it an 8/5', () => {
+    const g = start();
+    g.expect.pt(GREVEN, 5, 5);
+    g.act(0).cast(BOLT, { targets: [{ player: 0 }], pay: true });
+    g.passAll();
+    g.expect.life(0, 37);
+    g.expect.pt(GREVEN, 8, 5);
+  });
+
+  test('gaining life does not offset the life lost', () => {
+    const g = start();
+    g.act(0).cast(BOLT, { targets: [{ player: 0 }], pay: true });
+    g.passAll();
+    g.act(0).cast(MERCY, { pay: true });
+    g.passAll();
+    g.expect.life(0, 44);
+    g.expect.pt(GREVEN, 8, 5);
+  });
+
+  test("another player's life lost counts for nothing, at a table of three", () => {
+    const g = start();
+    g.act(0).cast(BOLT, { targets: [{ player: 2 }], pay: true });
+    g.passAll();
+    g.expect.life(2, 37);
+    g.expect.pt(GREVEN, 5, 5);
+  });
+
+  test('the count starts over with the next turn', () => {
+    const g = start();
+    g.act(0).cast(BOLT, { targets: [{ player: 0 }], pay: true });
+    g.passAll();
+    g.expect.pt(GREVEN, 8, 5);
+    g.advanceTo('precombatMain', { turn: 'next' });
+    g.advanceTo('precombatMain', { turn: 'next' });
+    g.expect.pt(GREVEN, 5, 5);
   });
 });
