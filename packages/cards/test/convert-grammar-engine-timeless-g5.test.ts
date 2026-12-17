@@ -6,6 +6,8 @@ import { scenario } from '@commander-arena/engine/testing';
 import { describe, expect, test } from 'vitest';
 import { parsed } from './convert-grammar-helpers';
 
+const FILLER = Array.from({ length: 12 }, () => 'Plains');
+
 const pinger = parsed(
   'SYNTHETIC Parsed Discard Pinger',
   'Creature — Human Wizard',
@@ -48,5 +50,72 @@ describe('"Discard a card: ~ deals damage to target creature equal to the discar
     g.act(0).payAuto();
     g.passAll();
     g.expect.damage(wall.name, 0);
+  });
+});
+
+describe('"When you cycle this card, counter target activated or triggered ability you don’t control."', () => {
+  const obstructor = parsed(
+    'SYNTHETIC Parsed Ability Stopper',
+    'Creature — Wizard',
+    "Flash\nCycling {1}\nWhen you cycle this card, counter target activated or triggered ability you don't control.",
+    { manaCost: '{3}{U}', colors: ['U'], power: '2', toughness: '2' },
+  );
+  const lifeSource = parsed('SYNTHETIC Parsed Life Source', 'Artifact', '{T}: You gain 1 life.', {
+    manaCost: '{1}',
+  });
+
+  test('the card is valid', () => {
+    expect(validateCard(obstructor)).toEqual([]);
+  });
+
+  const game = (active = 1) =>
+    scenario()
+      .seat(0)
+      .define(obstructor)
+      .define(lifeSource)
+      .hand(obstructor.name)
+      .battlefield('Island', { count: 2 })
+      .seat(1)
+      .battlefield(lifeSource.name)
+      .library(...FILLER)
+      .at('precombatMain', { active })
+      .build();
+
+  test('an opponent’s activated ability on the stack is countered', () => {
+    const g = game();
+    g.act(1).activate(lifeSource.name);
+    g.act(1).pass();
+    g.act(0).activate(obstructor.name, { pay: true });
+    g.passAll();
+    expect(g.events.some((e) => e.kind === 'countered')).toBe(true);
+    g.passAll();
+    g.expect.life(1, 40);
+  });
+
+  test('without such an ability on the stack the trigger has no target', () => {
+    const g = game(0);
+    g.act(0).activate(obstructor.name, { pay: true });
+    g.passAll();
+    expect(g.events.some((e) => e.kind === 'countered')).toBe(false);
+  });
+
+  test('the player’s own ability is not a legal target', () => {
+    const g = scenario()
+      .seat(0)
+      .define(obstructor)
+      .define(lifeSource)
+      .hand(obstructor.name)
+      .battlefield('Island', { count: 2 })
+      .battlefield(lifeSource.name)
+      .library(...FILLER)
+      .seat(1)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0 })
+      .build();
+    g.act(0).activate(lifeSource.name);
+    g.act(0).activate(obstructor.name, { pay: true });
+    g.passAll();
+    expect(g.events.some((e) => e.kind === 'countered')).toBe(false);
+    g.expect.life(0, 41);
   });
 });
