@@ -3291,6 +3291,11 @@ export type IrStaticEffect =
    */
   | { readonly kind: 'abilitiesPayAsAnyColor' }
   /**
+   * "For each {B} in a cost, you may pay 2 life rather than pay that mana." (K'rrik, Son of Yawgmoth, CR 107.4f, 118.3): the controller of the permanent may pay 2 life for each symbol of the
+   * color in any cost they pay. The subject is "you".
+   */
+  | { readonly kind: 'payLifeForColoredMana'; readonly color: 'W' | 'U' | 'B' | 'R' | 'G' }
+  /**
    * "~ can't attack or block unless you control another creature with power 4 or greater" (stage P32, D-147, CR 508.1a, 509.1a): the
    * restrictions (`cantAttack`, `cantBlock` or both) that hold unless the condition does. The subject is `~`.
    */
