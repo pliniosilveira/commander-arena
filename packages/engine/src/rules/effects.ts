@@ -208,6 +208,7 @@ import { runMyriad } from './myriad';
 import { nextMainStep, nextMainStepThisTurn } from './next-main';
 import { runNextSpellModifier } from './next-spell';
 import { runNextSpellPayLife } from './next-spell-life';
+import { runOpponentsChoose, startOpponentsChoose } from './opponents-choose';
 import { runArrangeOwnerPlaced, runOwnerLibraryChoice } from './owner-library-choice';
 import { partyInstruction, runChooseParty } from './party-choice';
 import { runPayLifeOrPutOnTop } from './pay-or-top';
@@ -687,6 +688,7 @@ export function runInstruction(
   if (instruction.kind === 'exilePiles') return runExilePiles(state, res, instruction);
   if (instruction.kind === 'creaturePiles') return runCreaturePiles(state, res, instruction);
   if (instruction.kind === 'exileAnyNumber') return runExileAnyNumber(state, res, instruction);
+  if (instruction.kind === 'opponentsChoose') return runOpponentsChoose(state, res, instruction);
   if (instruction.kind === 'opponentChoosesCard') {
     return runOpponentChoosesCard(state, res, instruction);
   }
@@ -6607,6 +6609,16 @@ function runEffect(
       // graveyard" (rules/pile-separate.ts).
       return startPileSeparate(state, res, effect, amountOf(state, effect.count, ctx, targets));
     }
+
+    case 'revealOpponentsChoose':
+      // CR 701.20a, 101.4, 608.2d (Manifold Insights): the top cards are revealed and each opponent in turn order chooses a different one (rules/opponents-choose.ts).
+      return startOpponentsChoose(
+        state,
+        res,
+        effect,
+        amountOf(state, effect.count, ctx, targets),
+        ctx,
+      );
 
     case 'separateMovedPiles':
       // CR 700.3, 700.3c (Boneyard Parley): an opponent separates the cards the effect before it exiled, the controller puts one pile onto the battlefield and the other into its owners' graveyards (rules/pile-separate.ts).

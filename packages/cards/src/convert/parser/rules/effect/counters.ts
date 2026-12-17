@@ -287,6 +287,8 @@ const DOUBLE_COUNTER_OPERANDS = [
   'noun.all-permanents',
   // Quandrix Unlimited deck, group D2 (Kinetic Ooze): "any number of other target creatures".
   'noun.any-number-targets',
+  // Solidarity of Heroes: "Choose any number of target creatures. Double the number of +1/+1 counters on each of them." (read as "on each of any number of target creatures").
+  'noun.each-of-any-number-targets',
 ] as const;
 
 /**
@@ -333,6 +335,7 @@ export const EFFECT_DOUBLE_COUNTERS = defineRule<Clauses>({
     'double the number of charge counters on ~',
     'double the number of +1/+1 counters on each creature you control',
     'double the number of +1/+1 counters on any number of other target creatures',
+    'double the number of +1/+1 counters on each of any number of target creatures',
     'double the number of each kind of counter on target creature',
     'double the number of each kind of counter on ~',
   ],
@@ -347,6 +350,7 @@ export const EFFECT_DOUBLE_COUNTERS = defineRule<Clauses>({
     'double the number of +1/+1 counters on ~ until end of turn',
     'double the number of +1/+1 counters on that creatures',
     'double the number of +1/+1 counters on that creature you control',
+    'double the number of +1/+1 counters on each of target creatures',
     'double the power and toughness of ~ until end of turn',
   ],
   parse: single(

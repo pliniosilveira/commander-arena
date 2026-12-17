@@ -1400,6 +1400,7 @@ export function answerResolutionCards(
       head.kind !== 'pileSeparate' &&
       head.kind !== 'creaturePiles' &&
       head.kind !== 'opponentChoosesCard' &&
+      head.kind !== 'opponentsChoose' &&
       head.kind !== 'handCards' &&
       head.kind !== 'castFree' &&
       head.kind !== 'behold' &&

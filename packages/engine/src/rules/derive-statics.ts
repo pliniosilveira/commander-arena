@@ -1789,7 +1789,12 @@ export function staticEffectsOn(
       });
     } else if (mod.kind === 'restriction') {
       // CR 613.11: a rules-modifying effect, read where the rule acts (no layer, no timestamp).
-      if (!restrictions.includes(mod.restriction)) restrictions.push(mod.restriction);
+      // CR 509.1a: each source of "can block an additional creature" adds one, so it is listed once for each.
+      if (
+        mod.restriction === 'canBlockAdditionalCreature' ||
+        !restrictions.includes(mod.restriction)
+      )
+        restrictions.push(mod.restriction);
     } else if (mod.kind === 'goaded') {
       // CR 701.15a (issue 201): goaded by the controller of the permanent with the ability: it attacks each combat if able and attacks a player other than them if able.
       if (!restrictions.includes('attacksEachCombat')) restrictions.push('attacksEachCombat');
