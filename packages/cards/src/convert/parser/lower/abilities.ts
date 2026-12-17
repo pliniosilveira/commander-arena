@@ -1386,6 +1386,16 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'energyGainBonus', amount: amount.value });
   }
+  if (event.verb === 'millPlus') {
+    // CR 701.17a, 614.1a (The Water Crystal): every mill of an opponent of the controller is more by this number.
+    const amount = event.args.amount;
+    if (amount?.kind !== 'number' || amount.value < 1 || event.condition !== undefined) {
+      return failure(ability);
+    }
+    const blocked = gate(ability, ['ability:replacement', 'replacement:millPlus']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'millPlus', players: 'opponents', extra: amount.value });
+  }
   if (event.verb === 'rollDiceExtraIgnoreLowest') {
     // CR 614.1a, 706.6 (Barbarian Class): every roll of dice of the controller has one die more, and the lowest roll is ignored.
     if (event.condition !== undefined || Object.keys(event.args).length > 0)

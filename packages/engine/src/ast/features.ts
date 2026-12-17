@@ -1633,6 +1633,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // "If you would get one or more {E}, you get twice that many {E} instead" (Aether Refinery), "... that many plus one {E} instead" (Izzet Generatorium).
     'energyGainDouble',
     'energyGainBonus',
+    // "If an opponent would mill one or more cards, they mill that many cards plus four instead" (The Water Crystal, CR 701.17a, 614.1a).
+    'millPlus',
     // "If you would roll one or more dice, instead roll that many dice plus one and ignore the lowest roll" (Barbarian Class, CR 706.6).
     'rollDiceExtraIgnoreLowest',
     // CR 707.10, 614.1a (Twinning Staff): "If you would copy a spell one or more times, instead copy it that many times plus an additional time."
@@ -6466,6 +6468,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   lifeGainToLoss: true,
   energyGainDouble: true,
   energyGainBonus: true,
+  millPlus: true,
   rollDiceExtraIgnoreLowest: true,
   copySpellExtra: true,
   proliferateDouble: true,

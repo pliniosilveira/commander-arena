@@ -13839,6 +13839,14 @@ export type Replacement =
   | { readonly kind: 'energyGainDouble' }
   | { readonly kind: 'energyGainBonus'; readonly amount: number }
   /**
+   * "If an opponent would mill one or more cards, they mill that many cards plus four instead." (The Water Crystal; CR 701.17a, 614.1a, 614.5): a replacement effect of a permanent on
+   * the battlefield for every mill of an opponent of its controller (an effect, a cost, rad counters, dredge: every place a player mills goes through `rules/mill.ts`): the player mills
+   * `extra` more cards. A card put into a graveyard without the word "mill" is not milled and is not changed (the rulings). Each applies once (CR 614.5), so two make eight more, and
+   * as they only add their order never changes the result (CR 616.1). A mill of no cards is no event and is not replaced. It is the ability of the permanent (lost with "loses all
+   * abilities"). `extra` is a positive whole number; `players` is `opponents` only.
+   */
+  | { readonly kind: 'millPlus'; readonly players: 'opponents'; readonly extra: number }
+  /**
    * "If you would roll one or more dice, instead roll that many dice plus one and ignore the lowest roll." (Barbarian Class; CR 614.1a, 706.1, 706.6): a replacement effect of a
    * permanent on the battlefield for every roll of one or more dice by its controller, whatever rolls it (an effect, a cost, a roll-off). The player rolls one die more than asked
    * and ignores the lowest roll: the ignored roll never happened (CR 706.6), so it is no `dieRolled` event, triggers nothing and is not a result. Each such effect applies once

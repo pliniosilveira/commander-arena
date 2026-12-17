@@ -399,6 +399,7 @@ describe('unmatched abilities', () => {
       'replacement.life-gain-double',
       'replacement.energy-gain-double',
       'replacement.energy-gain-bonus',
+      'replacement.mill-plus',
       'replacement.roll-dice-extra-ignore-lowest',
       'replacement.copy-spell-extra',
       'replacement.proliferate-twice',

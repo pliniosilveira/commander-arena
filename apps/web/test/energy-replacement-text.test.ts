@@ -28,6 +28,10 @@ describe('energy replacement words', () => {
     expect(replacementWording({ kind: 'energyGainBonus', amount: 1 })).toBe(
       'If you would get one or more {E}, you get that many plus 1 {E} instead',
     );
+    // CR 701.17a, 614.1a (The Water Crystal).
+    expect(replacementWording({ kind: 'millPlus', players: 'opponents', extra: 4 })).toBe(
+      'If an opponent would mill one or more cards, they mill that many cards plus 4 instead',
+    );
   });
 
   test('the question of their order, and what each order gives', () => {

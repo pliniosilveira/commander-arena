@@ -48,6 +48,7 @@ import { KEEP_ONE_LOYALTY_REPLACEMENT_RULES } from './keep-one-loyalty';
 import { KICKED_REPLACEMENT_RULES } from './kicked';
 import { LOSE_GAME_INSTEAD_REPLACEMENT_RULES } from './lose-game-instead';
 import { MANA_DOUBLE_REPLACEMENT_RULES } from './mana-double';
+import { MILL_PLUS_REPLACEMENT_RULES } from './mill-plus';
 import { PAY_LIFE_REPLACEMENT_RULES } from './pay-life';
 import { REVEAL_REPLACEMENT_RULES } from './reveal';
 import { ROLL_DICE_REPLACEMENT_RULES } from './roll-dice';
@@ -530,6 +531,8 @@ export const REPLACEMENT_RULES = [
   // Stage P33 (D-150): "If you would gain life, you gain that much life plus 1 instead."
   ...ANGEL_REPLACEMENT_RULES,
   ...ENERGY_GAIN_REPLACEMENT_RULES,
+  // The Water Crystal (issue 1101): "If an opponent would mill one or more cards, they mill that many cards plus four instead."
+  ...MILL_PLUS_REPLACEMENT_RULES,
   // Barbarian Class: "If you would roll one or more dice, instead roll that many dice plus one and ignore the lowest roll."
   ...ROLL_DICE_REPLACEMENT_RULES,
   // Twinning Staff: "If you would copy a spell one or more times, instead copy it that many times plus an additional time."

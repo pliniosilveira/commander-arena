@@ -159,6 +159,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   // Issue 114 (Aether Refinery, Izzet Generatorium): the energy a player gets.
   'replacement.energy-gain-double': asIs,
   'replacement.energy-gain-bonus': asIs,
+  'replacement.mill-plus': asIs,
   'replacement.roll-dice-extra-ignore-lowest': asIs,
   'replacement.copy-spell-extra': asIs,
   // Counter Intelligence deck, group 2 (Tekuthal).
