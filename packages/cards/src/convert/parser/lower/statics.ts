@@ -68,6 +68,7 @@ import {
   lowerManaCostKeywordGrantStatic,
 } from './mana-cost-keyword-grant';
 import { colorLetter, lowerFilter } from './nouns';
+import { lowerPayLifeForColoredMana } from './pay-life-for-mana';
 import { lowerPermanentAbilityCostReduction } from './permanent-ability-cost';
 import { isPlayRule, lowerPlayRule, PLAY_RULE_NEEDS, playRuleNeeds } from './play-rules';
 import { lowerQuotedGrantedAbilities } from './quoted-ability';
@@ -999,6 +1000,8 @@ function needsOf(effect: IrStaticEffect): FeatureRef[] {
       return ['static:grantKeywordsOfCards'];
     case 'abilitiesPayAsAnyColor':
       return ['static:abilitiesPayAsAnyColor'];
+    case 'payLifeForColoredMana':
+      return ['static:payLifeForColoredMana'];
     case 'costReduction':
       return effect.colors === undefined ? ['static:costReduction'] : ['static:colorCostReduction'];
     case 'costIncrease':
@@ -2249,6 +2252,8 @@ function lowerStaticStatement(ability: Static, ctx: LowerContext): LowerResult<r
       rule: ability.rule,
     };
   }
+  // K'rrik, Son of Yawgmoth (CR 107.4f, 118.3): "For each {B} in a cost, you may pay 2 life rather than pay that mana."
+  if (first.kind === 'payLifeForColoredMana') return lowerPayLifeForColoredMana(ability, first);
   // Hashaton deck group 6 (D-377, CR 702.16): "You and creatures you control have protection from the chosen card type."
   if (first.kind === 'playerProtection') return lowerPlayerProtection(ability, ctx);
   // Issue 145 (Shalai, Voice of Plenty, CR 702.11b): "You, planeswalkers you control, and other creatures you control have hexproof."
@@ -3014,6 +3019,7 @@ export const STATIC_NEEDS: readonly FeatureRef[] = [
   'static:grantActivatedAbilitiesOfLinkedExile',
   'static:grantKeywordsOfCards',
   'static:abilitiesPayAsAnyColor',
+  'static:payLifeForColoredMana',
   'static:restrictionUnless',
   'static:loseAllAbilities',
   'static:setColors',
