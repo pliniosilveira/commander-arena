@@ -23,10 +23,10 @@ import { countAmount } from '../amount/count';
 import {
   CARD_TYPES,
   CHOSEN_SUFFIX,
+  comparisonSuffix,
   PERMANENT_CARD_TYPES,
   typeChoice,
   typeWords,
-  comparisonSuffix,
   withComparison,
 } from '../noun/phrases';
 import { SUBTYPE_WORD_NUMBERED } from '../noun/subtypes';
