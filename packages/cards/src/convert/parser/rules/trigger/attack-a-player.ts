@@ -136,7 +136,76 @@ export const TRIGGER_YOU_ATTACK_PLAYER_WITH_ONE_OR_MORE = defineRule<IrTrigger>(
   },
 });
 
+/**
+ * `trigger.n-or-more-kind-attack`: "three or more creatures you control with flying attack" (Inniaz, the Gale Force; CR 508.1, 603.2c: the attackers are declared together and
+ * the ability triggers once for the declaration, however many creatures it holds). The engine's `attackBatch` of `who` "you" with `atLeast` the number and the kind of creature as
+ * `what`. Not read: one, a kind that is not creatures, another controller, "a player", "attacks", more words after "attack".
+ */
+export const TRIGGER_N_OR_MORE_KIND_ATTACK = defineRule<IrTrigger>({
+  id: 'trigger.n-or-more-kind-attack',
+  family: 'trigger',
+  leading: ['two', 'three', 'four', 'five', 'six'],
+  cites: ['CR 508.1 (Declare Attackers Step)', 'CR 603.2c (Handling Triggered Abilities)'],
+  examples: [
+    'three or more creatures you control with flying attack',
+    'two or more creatures you control with flying attack',
+  ],
+  rejects: [
+    'one or more creatures you control with flying attack',
+    'three or more creatures with flying attack',
+    'three or more creatures an opponent controls with flying attack',
+    'three or more creatures you control attack',
+    'three or more creatures you control with flying attacks',
+    'three or more creatures you control with flying attack a player',
+    'three or more creatures you control with flying attack and',
+    'three or more artifacts you control with flying attack',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'trigger.n-or-more-kind-attack';
+    const r = sequence(
+      spanned(satisfy(quantity, (n) => n >= 2)),
+      literal(' or more '),
+      spanned(map(permanentPhrase(true, 'all'), withoutZone)),
+      literal(' attack'),
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const [count, , phrase] = r.value;
+    const f = phrase.value;
+    if (
+      f.types?.length !== 1 ||
+      f.types[0] !== 'creature' ||
+      f.controller !== 'you' ||
+      f.keywords === undefined
+    ) {
+      return fail(ctx, pos);
+    }
+    if (pattern(/(?:[\p{L}\p{N}]|\s+(?:and|or)(?![\p{L}\p{N}]))/iu)(ctx, r.pos).ok) {
+      return fail(ctx, pos);
+    }
+    const { zone: _zone, controller: _controller, ...filter } = f;
+    void _zone;
+    void _controller;
+    const actor = makeNoun(id, { start: pos, end: pos }, 'you', { raw: '' });
+    const subject = makeNoun(id, phrase.span, 'a', filter);
+    return {
+      ok: true,
+      value: {
+        kind: 'trigger',
+        event: 'attackBatch',
+        actor,
+        atLeast: count.value,
+        subject: { ...subject, plural: true },
+        args: {},
+        span: { start: pos, end: r.pos },
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const ATTACK_A_PLAYER_TRIGGER_RULES = [
   TRIGGER_N_OR_MORE_ATTACK_A_PLAYER,
+  TRIGGER_N_OR_MORE_KIND_ATTACK,
   TRIGGER_YOU_ATTACK_PLAYER_WITH_ONE_OR_MORE,
 ];

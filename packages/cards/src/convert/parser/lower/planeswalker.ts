@@ -419,6 +419,28 @@ const CHOOSE_DIRECTION_ROTATE_CONTROL: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Each player gains control of a nonland permanent of your choice controlled by the player to their right." (Inniaz, the Gale Force; CR 101.4, 608.2d, 613.1b): the engine's
+ * `eachPlayerGainsChosenFromRight` over the nonland permanents.
+ */
+const EACH_PLAYER_GAINS_CHOSEN_FROM_RIGHT: Lowering<IrClause, Effects> = {
+  head: 'eachPlayerGainsChosenFromRight',
+  id: 'lower.each-player-gains-chosen-from-right',
+  needs: ['effect:eachPlayerGainsChosenFromRight'],
+  lower(clause) {
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'eachPlayerGainsChosenFromRight',
+          filter: { zone: 'battlefield', notTypes: ['land'] },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "Exile any number of target creatures and/or planeswalkers you control. At the beginning of the next end step, return each of them ... with an additional counter" (Semester's End; CR
  * 701.13, 603.7c, 122.6): the engine's `exile` of the targets and a `delayedTrigger` at the next end step whose `moveToZone` of `moved` puts them back under their owner's control with
  * a +1/+1 counter if the card is a creature and a loyalty counter if it is a planeswalker.
@@ -552,6 +574,7 @@ export const PLANESWALKER_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   EXILE_RETURN_NEXT_END_STEP_COUNTERS,
   CHOOSE_DIRECTION_ATTACK_NEAREST,
   CHOOSE_DIRECTION_ROTATE_CONTROL,
+  EACH_PLAYER_GAINS_CHOSEN_FROM_RIGHT,
   REMOVE_COUNTER_FROM_EACH_CHOSEN,
   EXILE_TOP_THAT_MANY,
   SET_LIFE_TOTAL,

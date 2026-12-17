@@ -670,6 +670,48 @@ export const EFFECT_CHOOSE_DIRECTION_ROTATE_CONTROL = defineRule<Clauses>({
   },
 });
 
+const FROM_RIGHT_ID = 'effect.each-player-gains-chosen-from-right';
+
+/**
+ * `effect.each-player-gains-chosen-from-right`: "Each player gains control of a nonland permanent of your choice controlled by the player to their right." (Inniaz, the Gale Force;
+ * CR 101.4, 608.2d, 613.1b): the controller of the ability chooses, for each player, one nonland permanent the player to their right controls, and each player gains control of theirs,
+ * all at once. The engine's `eachPlayerGainsChosenFromRight`. Not read: another kind of permanent, "you" for "each player", "left", a duration, more after "right".
+ */
+export const EFFECT_EACH_PLAYER_GAINS_CHOSEN_FROM_RIGHT = defineRule<Clauses>({
+  id: FROM_RIGHT_ID,
+  family: 'effect',
+  leading: ['each'],
+  cites: [
+    'CR 613.1b (Interaction of Continuous Effects)',
+    'CR 611.2a (Continuous Effects)',
+    'CR 101.4 (Handling Simultaneous Decisions)',
+  ],
+  examples: [
+    'each player gains control of a nonland permanent of your choice controlled by the player to their right',
+  ],
+  rejects: [
+    'each player gains control of a permanent of your choice controlled by the player to their right',
+    'each player gains control of a nonland permanent of your choice controlled by the player to their left',
+    'you gain control of a nonland permanent of your choice controlled by the player to their right',
+    'each player gains control of a nonland permanent of your choice controlled by the player to their right until end of turn',
+    'each player gains control of a nonland permanent of your choice controlled by the player to their right and draws a card',
+    'each player gains control of a nonland permanent controlled by the player to their right',
+  ],
+  parse: (ctx, pos) => {
+    const r = pattern(
+      /each player gains control of a nonland permanent of your choice controlled by the player to their right(?![\p{L}\p{N}])(?!\s+(?:until|and|then|for)(?![\p{L}\p{N}]))/iu,
+    )(ctx, pos);
+    if (!r.ok) return r;
+    return {
+      ok: true,
+      value: [
+        makeClause(FROM_RIGHT_ID, 'eachPlayerGainsChosenFromRight', {}, { start: pos, end: r.pos }),
+      ],
+      pos: r.pos,
+    };
+  },
+});
+
 const SEMESTER_ID = 'effect.exile-return-next-end-step-with-counters';
 
 /**
@@ -950,6 +992,7 @@ export const PLANESWALKER_PARTY_EFFECT_RULES = [
   quietly(EFFECT_EXILE_RETURN_NEXT_END_STEP_WITH_COUNTERS),
   quietly(EFFECT_CHOOSE_DIRECTION_ATTACK_NEAREST),
   quietly(EFFECT_CHOOSE_DIRECTION_ROTATE_CONTROL),
+  quietly(EFFECT_EACH_PLAYER_GAINS_CHOSEN_FROM_RIGHT),
   quietly(EFFECT_REMOVE_COUNTER_FROM_EACH_CHOSEN),
   quietly(EFFECT_EXILE_THAT_MANY_TOP),
   quietly(EFFECT_MAY_CAST_MOVED_CARD),

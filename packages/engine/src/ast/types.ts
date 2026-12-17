@@ -8694,6 +8694,13 @@ export type Effect =
    */
   | { readonly kind: 'eachPlayerChoosesDestroy'; readonly filter: ObjectFilter }
   /**
+   * "Each player gains control of a nonland permanent of your choice controlled by the player to their right." (Inniaz, the Gale Force; CR 101.4, 608.2d, 613.1b, 611.2a): for each
+   * player still in the game, in turn order starting with the controller of the effect, the controller of the effect chooses one permanent `filter` matches that the player to that
+   * player's right (the one whose turn came just before) controls; nothing is asked for a player whose neighbour has none. When every choice is made, each chosen permanent goes at once
+   * to the player it was chosen for (layer 2 effects with no duration, CR 613.7b), the permanents being read as they are controlled when the choices were made. See rules/choose-each.ts.
+   */
+  | { readonly kind: 'eachPlayerGainsChosenFromRight'; readonly filter: ObjectFilter }
+  /**
    * "Each player shuffles all permanents they own into their library, then reveals that many cards from the top of their library. Each player puts all artifact, creature, and land cards revealed
    * this way onto the battlefield, then does the same for enchantment cards, then puts all cards revealed this way that weren't put onto the battlefield on the bottom of their library." (Warp
    * World; CR 701.24, 701.20a, 110.2a, 303.4f, 401.4, 101.4, 608.2c): each player `players` names puts every permanent they own (tokens and commanders included) into their library, the

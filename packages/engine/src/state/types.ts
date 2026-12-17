@@ -2237,6 +2237,12 @@ export type Instruction =
        * are then the opponents still to choose for, and the question is asked of the controller.
        */
       readonly perOpponent?: true;
+      /**
+       * `eachPlayerGainsChosenFromRight` (Inniaz, CR 608.2d): the controller of the effect chooses, for each player in `seats`, one permanent the player to that player's right controls;
+       * `takes` keeps each choice with the player it is for, and once none is left they are all given at once.
+       */
+      readonly fromRight?: true;
+      readonly takes?: readonly { readonly taker: SeatId; readonly object: ObjectId }[];
       /** `chooseOnePerOpponentDestroy` with `greatest`: the choice for each opponent is limited to their permanents with the greatest value of this stat among the candidates. */
       readonly greatest?: 'power' | 'toughness' | 'manaValue';
       /** `chooseOnePerOpponentDestroy` with `atRandom`: only one permanent chosen is destroyed, picked at random among those without indestructible. */

@@ -16411,6 +16411,16 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.filter.zone`, 'the permanents are on the battlefield');
       }
       break;
+    case 'eachPlayerGainsChosenFromRight':
+      // CR 101.4, 608.2d (Inniaz): the permanents are on the battlefield; whose they are is the player to the right of each player, so the filter names no controller.
+      checkFilter(e.filter, `${path}.filter`, out);
+      if (e.filter?.zone !== undefined && e.filter.zone !== 'battlefield') {
+        issue(out, `${path}.filter.zone`, 'the permanents are on the battlefield');
+      }
+      if (e.filter?.controller !== undefined) {
+        issue(out, `${path}.filter.controller`, 'the controller is the player to the right');
+      }
+      break;
     case 'shuffleOwnedRevealPut':
       // CR 701.24, 701.20a, 110.2a (Warp World): the players, and for each stage a filter of the cards revealed from a library.
       checkPlayerSelector(e.players, `${path}.players`, scope, out);

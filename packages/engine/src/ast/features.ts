@@ -1011,6 +1011,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'proliferate',
     // Issue 105: "Starting with you, each player may choose an artifact or enchantment you don't control. Destroy each permanent chosen this way."
     'eachPlayerChoosesDestroy',
+    // Inniaz, the Gale Force: "Each player gains control of a nonland permanent of your choice controlled by the player to their right."
+    'eachPlayerGainsChosenFromRight',
     // Ultimate Magic: Meteor: "For each opponent, choose an artifact or land that player controls. Destroy the chosen permanents."
     'chooseOnePerOpponentDestroy',
     // Warp World: "Each player shuffles all permanents they own into their library, then reveals that many cards ... "
@@ -6011,6 +6013,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   exileInsteadOfGraveyardThisTurn: true,
   proliferate: true,
   eachPlayerChoosesDestroy: true,
+  eachPlayerGainsChosenFromRight: true,
   chooseOnePerOpponentDestroy: true,
   shuffleOwnedRevealPut: true,
   shuffleOwnedRevealUntil: true,

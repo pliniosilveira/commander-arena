@@ -708,3 +708,52 @@ describe('Aminatou, the Fateshifter', () => {
     g.expect.invariants();
   });
 });
+
+describe('Inniaz, the Gale Force', () => {
+  const card = real('Inniaz, the Gale Force');
+  const build = (angels: number) => {
+    let b = scenario({ seats: 3 })
+      .define(card)
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(card.name)
+      .battlefield('Plains');
+    for (let i = 0; i < angels; i++) b = b.battlefield('Serra Angel', { label: `angel${i}` });
+    return b
+      .seat(1)
+      .library(...LIBRARY)
+      .battlefield('Grizzly Bears', { label: 'bears' })
+      .battlefield('Swamp')
+      .seat(2)
+      .library(...LIBRARY)
+      .battlefield('Llanowar Elves', { label: 'elves' })
+      .battlefield('Forest')
+      .at('precombatMain', { active: 0, priority: 0 })
+      .build();
+  };
+
+  test('three fliers attacking: the controller chooses a nonland permanent of the player to the right of each player, and each gains it (CR 101.4, 613.1b)', () => {
+    const g = build(2); // Inniaz has flying itself: three creatures with flying
+    g.advanceTo('declareAttackers');
+    g.act(0).attack([card.name, 'angel0', 'angel1'], { player: 1 });
+    g.passAll();
+    // Seat 0's right is seat 2 (elves); seat 1's right is seat 0 (Inniaz and the Angels); seat 2's right is seat 1 (bears).
+    expect(g.state.pending?.kind).toBe('choosePermanent');
+    expect(g.state.pending?.seat).toBe(0);
+    g.act(0).choosePermanents('elves');
+    g.act(0).choosePermanents('angel0');
+    g.act(0).choosePermanents('bears');
+    g.expect.zone('Llanowar Elves', 'battlefield', { seat: 0 });
+    g.expect.zone('Serra Angel', 'battlefield', { seat: 1 });
+    g.expect.zone('Grizzly Bears', 'battlefield', { seat: 2 });
+    g.expect.invariants();
+  });
+
+  test('two fliers attacking is not enough', () => {
+    const g = build(1);
+    g.advanceTo('declareAttackers');
+    g.act(0).attack([card.name, 'angel0'], { player: 1 });
+    g.passAll();
+    expect(g.state.pending?.kind).not.toBe('choosePermanent');
+  });
+});

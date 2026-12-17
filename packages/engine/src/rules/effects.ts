@@ -7325,6 +7325,24 @@ function runEffect(
         ],
       );
 
+    case 'eachPlayerGainsChosenFromRight':
+      // CR 101.4, 608.2d (Inniaz): the controller chooses for each player, in turn order from the controller (rules/choose-each.ts).
+      return done(
+        state,
+        [],
+        [
+          {
+            kind: 'chooseEach',
+            filter: effect.filter,
+            fromRight: true,
+            takes: [],
+            seats: seatsInOrder(state, res.controller),
+            picked: [],
+            chosen: null,
+          },
+        ],
+      );
+
     case 'shuffleOwnedRevealPut':
       // CR 701.24, 701.20a (Warp World): every permanent a player owns goes into their library, then the rest in stages (rules/shuffle-owned.ts).
       return startShuffleOwned(state, effect, ctx, targets);

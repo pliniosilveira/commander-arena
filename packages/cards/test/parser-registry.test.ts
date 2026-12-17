@@ -2019,6 +2019,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `Whenever ~ attacks, draw a card. Then if ${e}, scry 1.`,
   ),
   'trigger.n-or-more-attack-a-player': whenever,
+  'trigger.n-or-more-kind-attack': whenever,
   'trigger.you-attack-player-with-one-or-more': whenever,
   'static.pt-counters-on-source': asIs,
   'static.pt-counters-on-affected': asIs,
