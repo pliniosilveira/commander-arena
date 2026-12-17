@@ -658,9 +658,14 @@ export function staticAmountOf(
   if (amount.kind === 'linkedExileManaValue') return linkedExileManaValueFor(state, source);
   if (amount.kind === 'greatestManaValueAmong')
     return greatestManaValueAmongForSource(state, amount.filter, source, amount.also);
+  // CR 107.1a (Dark Matter Manipulator): "for every seven cards", the whole groups of `per` objects, the rest dropped.
   if (amount.kind === 'times')
     return (
-      amount.factor * countForRecipient(state, amount.of.filter, source, recipient, keywordsOf)
+      amount.factor *
+      Math.floor(
+        countForRecipient(state, amount.of.filter, source, recipient, keywordsOf) /
+          ('per' in amount ? (amount.per ?? 1) : 1),
+      )
     );
   // D-131: "the number of Zombies on the battlefield plus the number of Zombie cards in all graveyards".
   // CR 604.3, 208.2a: and "1 plus the number of card types among cards in your opponents' graveyards" (a number, a count of card types).

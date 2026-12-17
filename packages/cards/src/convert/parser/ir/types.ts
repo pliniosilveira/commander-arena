@@ -1012,6 +1012,8 @@ export type IrAmount =
   | { readonly kind: 'playersLost'; readonly span: Span }
   // "for each graveyard with seven or more cards in it" (Master's Councillors, CR 404.1): the graveyards of all players that hold that many cards; read by a static ability's +N/+N only
   | { readonly kind: 'graveyardsWithAtLeast'; readonly atLeast: number; readonly span: Span }
+  // "for every seven cards in your graveyard" (Dark Matter Manipulator, CR 107.1a): the whole groups of `per` objects `of` counts; read by a static ability's +N/+N only
+  | { readonly kind: 'perEvery'; readonly per: number; readonly of: IrAmount; readonly span: Span }
   // "for each poison counter your opponents have" (CR 122.1, 102.2): the poison counters the opponents have between them
   | { readonly kind: 'opponentsPoison'; readonly span: Span }
   // "for each poison counter its controller has" (Phyresis Outbreak, CR 122.1): the controller's poison counters, for each creature a pump affects
@@ -4107,6 +4109,7 @@ const AMOUNT_KINDS: ReadonlySet<string> = new Set([
   'opponentCount',
   'playersLost',
   'graveyardsWithAtLeast',
+  'perEvery',
   'opponentsPoison',
   'affectedControllerPoison',
   'playerCount',
@@ -4177,6 +4180,7 @@ export function nounsOfAmount(amount: IrAmount): IrNoun[] {
     case 'half':
     case 'multiple':
     case 'minus':
+    case 'perEvery':
       return nounsOfAmount(amount.of);
     case 'difference':
     case 'extreme':

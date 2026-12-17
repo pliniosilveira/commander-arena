@@ -1273,7 +1273,16 @@ export type StaticPtAmount =
    */
   | { readonly kind: 'graveyardsWithAtLeast'; readonly atLeast: number; readonly factor?: number }
   | CountAmount
-  | { readonly kind: 'times'; readonly factor: number; readonly of: CountAmount }
+  | {
+      readonly kind: 'times';
+      readonly factor: number;
+      readonly of: CountAmount;
+      /**
+       * "~ gets +2/+0 for every seven cards in your graveyard" (Dark Matter Manipulator; CR 107.1a, 613.4c, 611.3a): the count is taken in whole groups of `per` objects (a whole number
+       * of 2 or more), the rest dropped, and each group gives `factor`. Read each time the characteristics are worked out. Plain (+N/+N) only. Absent: each object counts.
+       */
+      readonly per?: number;
+    }
   | { readonly kind: 'sum'; readonly of: readonly (CountAmount | StaticPtSumPart)[] };
 
 /**
