@@ -234,6 +234,16 @@ const THAT_SPELL = node<RegExpExecArray, IrNoun>(
   }),
 );
 
+/**
+ * ". If ~ was cast from a graveyard, copy that spell twice instead": the next sentence (Increasing Vengeance, CR 601.2a, 608.2c, 707.10): when the spell with this text was cast from a
+ * graveyard, the target spell is copied twice rather than once. Only after a target spell, and then the sentence about new targets says "the copies".
+ */
+const TWICE_IF_FROM_GRAVEYARD = quiet(
+  pattern(
+    /\. if ~ was cast from a graveyard, copy that spell twice instead(?![\p{L}\p{N}])(?!,| and\b| then\b)/iu,
+  ),
+);
+
 /** " and you may choose new targets for the copy": the same permission as the next sentence, joined to the clause (CR 707.10c). */
 const AND_NEW_TARGETS = quiet(
   pattern(/,? and you may choose new targets for the copy(?![\p{L}\p{N}])(?!,| and\b| then\b)/iu),
@@ -340,11 +350,19 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
     // Return the Favor (CR 707.10, 113.3b, 113.3c): a spell or an ability of any controller.
     'copy target instant spell, sorcery spell, activated ability, or triggered ability. you may choose new targets for the copy',
     'copy target instant spell, sorcery spell, activated ability, or triggered ability',
+    // Increasing Vengeance (CR 601.2a, 707.10, 707.10c): two copies when the spell with this text was cast from a graveyard.
+    'copy target instant or sorcery spell you control. if ~ was cast from a graveyard, copy that spell twice instead. you may choose new targets for the copies',
+    'copy target instant or sorcery spell you control. if ~ was cast from a graveyard, copy that spell twice instead',
     // Display of Power (CR 115.1, 707.10, 707.10c): a copy of each of any number of target spells.
     'copy any number of target instant and/or sorcery spells',
     'copy any number of target instant and/or sorcery spells. you may choose new targets for the copies',
   ],
   rejects: [
+    'copy target instant or sorcery spell you control. if ~ was cast from a graveyard, copy that spell twice instead. you may choose new targets for the copy',
+    'copy that spell. if ~ was cast from a graveyard, copy that spell twice instead',
+    'copy target instant or sorcery spell you control. if ~ was cast from a graveyard, copy that spell three times instead',
+    'copy target instant or sorcery spell you control. if ~ was kicked, copy that spell twice instead',
+    'copy target triggered ability you control. if ~ was cast from a graveyard, copy that spell twice instead',
     'copy it. the copy gains haste and "at the beginning of the end step, sacrifice ~."',
     'copy target creature spell you control. if it’s a permanent spell, the copy gains haste and "at the beginning of the end step, sacrifice ~."',
     'copy target creature spell you control. the copy gains flying and "at the beginning of the end step, sacrifice ~."',
@@ -444,6 +462,7 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
             optional(AND_NEW_TARGETS, null),
             optional(EXCEPT_SPIRIT, null),
             CLAUSE_END,
+            optional(TWICE_IF_FROM_GRAVEYARD, null),
             optional(BOTH_GAIN, null),
             optional(NEW_TARGETS, null),
             optional(NEW_TARGET_ONE, null),
@@ -462,6 +481,7 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
             andNew,
             exceptSpirit,
             ,
+            twiceIf,
             bothGain,
             nextNew,
             nextOne,
@@ -469,6 +489,27 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
             elseDraw,
             gains,
           ] = value;
+          // Increasing Vengeance (CR 707.10): "copy that spell twice instead" is said of one target spell with nothing else asked of the copies, and the new targets are those of "the copies".
+          if (
+            twiceIf !== null &&
+            (spell.det !== 'target' ||
+              spell.anyNumber === true ||
+              spell.filter.stackKind === 'ability' ||
+              spell.filter.stackKind === 'triggeredAbility' ||
+              twice !== null ||
+              returnIt !== null ||
+              ifTargets !== null ||
+              andNew !== null ||
+              exceptSpirit !== null ||
+              bothGain !== null ||
+              nextOne !== null ||
+              onToken !== null ||
+              elseDraw !== null ||
+              gains !== null ||
+              (nextNew !== null && !/copies/iu.test(nextNew[0])))
+          ) {
+            return false;
+          }
           // Spinerock Tyrant (CR 707.10, 613.1f): "those spells" are the spell of the trigger and its one copy, with nothing else asked of the copy.
           if (
             bothGain !== null &&
@@ -521,7 +562,7 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
             }
           }
           // "Any number of target ... spells" has a copy of each, so its sentence says "the copies" (Display of Power); "twice" has two copies of one object.
-          const several = twice !== null || spell.anyNumber === true;
+          const several = twice !== null || twiceIf !== null || spell.anyNumber === true;
           if (nextNew !== null && several !== /copies/iu.test(nextNew[0])) return false;
           if (
             spell.anyNumber === true &&
@@ -576,6 +617,7 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
           andNew,
           exceptSpirit,
           ,
+          twiceIf,
           bothGain,
           nextNew,
           nextOne,
@@ -623,6 +665,16 @@ export const EFFECT_COPY_SPELL = defineRule<Clauses>({
               ...(exceptSpirit === null
                 ? {}
                 : { exceptSpirit: { kind: 'flag', value: true, span, rule: 'effect.copy-spell' } }),
+              ...(twiceIf === null
+                ? {}
+                : {
+                    twiceIfFromGraveyard: {
+                      kind: 'flag',
+                      value: true,
+                      span,
+                      rule: 'effect.copy-spell',
+                    },
+                  }),
             },
             span,
           ),

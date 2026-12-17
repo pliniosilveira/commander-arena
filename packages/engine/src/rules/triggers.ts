@@ -2023,10 +2023,14 @@ function matches(
         const unwanted = trigger.filter.notTypes ?? [];
         // CR 700.12 (Discreet Retreat): "your first outlaw spell each turn": the spells that were outlaws as they were cast.
         const outlawOnly = trigger.filter.outlaw === true;
+        // CR 601.2a, 404.1 (Sevinne, the Chronoclasm): "your first instant or sorcery spell from your graveyard each turn": only the spells cast from the caster's own graveyard count,
+        // whether or not this permanent was on the battlefield then (the turn's log is the game's).
+        const ownGraveyardOnly = trigger.filter.castFromOwnGraveyard === true;
         const same = state.turnLog.castSpells.filter(
           (s) =>
             s.seat === occ.seat &&
             (!outlawOnly || s.outlaw === true) &&
+            (!ownGraveyardOnly || s.fromOwnGraveyard === true) &&
             (wanted.length + wantedSubtypes.length === 0 ||
               s.types.some((t) => wanted.includes(t)) ||
               (s.subtypes ?? []).some((t) => wantedSubtypes.includes(t))) &&

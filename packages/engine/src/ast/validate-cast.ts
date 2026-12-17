@@ -63,7 +63,7 @@ export function checkKickerCost(
 
 /**
  * CR 702.34a: the flashback cost is a mana cost, or a mana cost and a payment of life ("Flashback—{1}{U}, Pay 3 life.",
- * Deep Analysis); a flashback cost with another cost is not supported.
+ * Deep Analysis); a mana cost may have an {X} (Devil's Play, CR 107.3a); a flashback cost with another cost is not supported.
  */
 export function checkFlashbackCost(cost: readonly Cost[], path: string, out: AstIssue[]): void {
   checkCosts(cost, path, out);
@@ -118,8 +118,16 @@ export function checkFlashbackCost(cost: readonly Cost[], path: string, out: Ast
         `${path}[${i}]`,
         'a flashback cost may be mana, life, a sacrifice, a tap or an exile of X graveyard cards only',
       );
-    } else if (c.symbols?.includes('X')) {
-      issue(out, `${path}[${i}]`, 'X in a flashback cost is not supported');
+    } else if (
+      c.symbols?.includes('X') &&
+      cost.some((o) => o?.kind === 'exileFromGraveyard' && o.countX === true)
+    ) {
+      // CR 107.3a (Devil's Play, "Flashback {X}{R}{R}{R}"): an {X} of the flashback cost is announced as the spell is cast; with an exile of X cards it is not read.
+      issue(
+        out,
+        `${path}[${i}]`,
+        'X in a flashback cost with an exile of X cards is not supported',
+      );
     }
   });
 }

@@ -218,8 +218,8 @@ describe('keyword.flashback: "Flashback {M}" (CR 702.34a)', () => {
     );
   });
 
-  test('X and hybrid costs are not read', () => {
-    expect(dropped('Flashback {X}{R}', 'sorcery')).toMatchObject({ reason: 'unrecognised' });
+  test('hybrid costs are not read, with or without an {X} (an {X} alone is, CR 107.3a)', () => {
+    expect(dropped('Flashback {X}{W/U}', 'sorcery')).toMatchObject({ reason: 'unrecognised' });
     expect(dropped('Flashback {W/U}', 'sorcery')).toMatchObject({ reason: 'unrecognised' });
   });
 
