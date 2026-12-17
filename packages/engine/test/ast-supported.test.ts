@@ -475,6 +475,8 @@ describe('supported feature gate', () => {
         'dealtDamage',
         'combatDamageBatch',
         'damageBatch',
+        // CR 903.9 (Myth Unbound): "whenever your commander is put into the command zone".
+        'commanderToCommandZone',
         'countersAdded',
         'crimeCommitted',
         'dies',
@@ -653,6 +655,7 @@ describe('supported feature gate', () => {
       'surveilsFirstEachTurn',
       'stepMonarch',
       'stepEnchantedPlayer',
+      'stepEnchantedController',
       'castEnchantedPlayer',
       'drawEnchantedPlayer',
       'attackBatchEnchantedPlayer',
