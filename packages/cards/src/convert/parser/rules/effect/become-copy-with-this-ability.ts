@@ -44,7 +44,8 @@ export const EFFECT_HAVE_BECOME_COPY_WITH_THIS_ABILITY = defineRule<Clauses>({
   ],
   parse: (ctx, pos) => {
     const r = sequence(
-      literal('have '),
+      // A cheap look ahead, so a text that only starts with "have ~" keeps the closest rule it had before (the corpus reports it).
+      pattern(/have (?=(?:~|it) become a copy of )/iu),
       family<IrNoun>('noun', { only: ['noun.self'] }),
       literal(' become a copy of '),
       family<IrNoun>('noun', { only: ['noun.target-permanent'] }),
