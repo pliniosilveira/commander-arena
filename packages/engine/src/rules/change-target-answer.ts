@@ -6,7 +6,7 @@ import type { ChosenTarget } from '../state/chosen';
 import type { GameState } from '../state/types';
 import { pickedChange, withChangedTarget } from './change-target';
 import { continueResolution, type ResolveOutcome } from './stack';
-import { targetAnswerError } from './target-choice';
+import { targetAnswerError } from './target-answer';
 
 /**
  * The new target takes the place of the old one, and the resolution goes on. An error says why the target is not an answer; null when no such

@@ -5,13 +5,7 @@
  */
 import type { CostByTargets, TargetChoiceSpec, TargetsDecision } from '../state/decisions';
 import type { ChosenTarget } from '../state/types';
-
-/** A slot as the cost sees it: how many targets it takes and the legal ones. */
-export interface CostSlot {
-  readonly min: number;
-  readonly max: number;
-  readonly legal: readonly ChosenTarget[];
-}
+import { costOfTargets, keyOfTarget, slotsError } from './target-answer';
 
 /** What one discount or tax does to the cost: generic mana more or less, and what sets it apart from another of the same amount (the colors it takes off, the cost it is for). */
 export interface CostChange {
@@ -27,33 +21,12 @@ export interface TargetAdjuster {
   readonly needs?: number;
 }
 
-const keyOf = (t: ChosenTarget): string => (t.kind === 'object' ? t.id : `seat ${t.seat}`);
-
-/** The discounts and taxes a choice of targets brings, added up, as text: two choices with the same text cost the same. */
-export function costOfTargets(
-  changes: readonly CostByTargets[],
-  chosen: readonly ChosenTarget[],
-): string {
-  const keys = new Set(chosen.map(keyOf));
-  let more = 0;
-  let less = 0;
-  const tags: string[] = [];
-  for (const c of changes) {
-    const here = c.targets.filter((t) => keys.has(keyOf(t))).length;
-    if (here < c.needs) continue;
-    more += c.more;
-    less += c.less;
-    if (c.tag !== undefined) tags.push(c.tag);
-  }
-  return `+${more} -${less} ${tags.sort().join()}`.trim();
-}
-
 /** The adjusters with the legal targets that bring each; one that does not change the cost by the same for every target has an entry for each change. */
 function changesOf(
-  slots: readonly CostSlot[],
+  slots: readonly TargetChoiceSpec[],
   adjusters: readonly TargetAdjuster[],
 ): readonly CostByTargets[] {
-  const targets = new Map(slots.flatMap((s) => s.legal.map((t) => [keyOf(t), t] as const)));
+  const targets = new Map(slots.flatMap((s) => s.legal.map((t) => [keyOfTarget(t), t] as const)));
   return adjusters.flatMap(({ read, needs = 1 }) => {
     const entries = new Map<string, CostByTargets & { targets: ChosenTarget[] }>();
     for (const t of targets.values()) {
@@ -75,16 +48,37 @@ interface Group {
   readonly members: ChosenTarget[];
 }
 
+/** Whether a slot has a rule for its targets together, or for them and those of another slot ("another target", "controlled by the same player", "with total power 10 or less"). */
+const hasRules = (s: TargetChoiceSpec): boolean =>
+  s.differentFrom !== undefined ||
+  s.differentFromAll !== undefined ||
+  s.sameControllerAs !== undefined ||
+  s.ownedBy !== undefined ||
+  s.onePerGroup !== undefined ||
+  s.sameGroup !== undefined ||
+  s.totalPowerAtMost !== undefined ||
+  s.totalManaValueAtMost !== undefined ||
+  s.equalToughness !== undefined;
+
+/** What those rules read of a legal target: two targets with the same are alike for them. */
+const ruleKey = (slots: readonly TargetChoiceSpec[], key: string): string =>
+  JSON.stringify(
+    slots.filter(hasRules).map((s) => {
+      const t = s.legal.find((l) => keyOfTarget(l) === key);
+      return t?.kind === 'object' ? [t.group, t.power, t.manaValue, t.toughness] : [];
+    }),
+  );
+
 function groupsOf(
-  slots: readonly CostSlot[],
+  slots: readonly TargetChoiceSpec[],
   changes: readonly CostByTargets[],
 ): ReadonlyMap<string, Group> {
   const groups = new Map<string, Group>();
-  const slotKeys = slots.map((s) => new Set(s.legal.map(keyOf)));
-  const changeKeys = changes.map((c) => new Set(c.targets.map(keyOf)));
+  const slotKeys = slots.map((s) => new Set(s.legal.map(keyOfTarget)));
+  const changeKeys = changes.map((c) => new Set(c.targets.map(keyOfTarget)));
   const byTarget = new Map<string, Group>();
   for (const t of slots.flatMap((s) => s.legal)) {
-    const key = keyOf(t);
+    const key = keyOfTarget(t);
     if (byTarget.has(key)) continue;
     let counted = false;
     const brings = changes.flatMap((c, i) => {
@@ -95,7 +89,7 @@ function groupsOf(
       return [own ? `own ${c.more} ${c.less} ${c.tag ?? ''}` : `${i}`];
     });
     const legalFor = slotKeys.map((s) => (s.has(key) ? '1' : '0')).join('');
-    const name = `${brings.sort().join(';')}|${legalFor}`;
+    const name = `${brings.sort().join(';')}|${legalFor}|${ruleKey(slots, key)}`;
     const group = groups.get(name) ?? { name, counted, members: [] };
     group.members.push(t);
     groups.set(name, group);
@@ -115,17 +109,17 @@ const MAX_WAYS = 20_000;
 
 /** Every way to fill one slot after `taken` went to the slots before it; a target may be taken for two slots (CR 601.2c), and then brings its changes once. */
 function fillSlot(
-  slot: CostSlot,
+  slot: TargetChoiceSpec,
   groups: readonly Group[],
   taken: readonly ChosenTarget[],
 ): { readonly taken: readonly ChosenTarget[]; readonly groups: readonly string[] }[] {
-  const used = new Set(taken.map(keyOf));
+  const used = new Set(taken.map(keyOfTarget));
   let ways: { taken: ChosenTarget[]; groups: string[]; least: number; most: number }[] = [
     { taken: [], groups: [], least: 0, most: 0 },
   ];
   for (const { name, counted, members } of groups) {
-    const old = members.filter((t) => used.has(keyOf(t)));
-    const fresh = members.filter((t) => !used.has(keyOf(t)));
+    const old = members.filter((t) => used.has(keyOfTarget(t)));
+    const fresh = members.filter((t) => !used.has(keyOfTarget(t)));
     const options: { taken: ChosenTarget[]; least: number; most: number }[] = [];
     if (counted) {
       for (let a = 0; a <= old.length; a += 1) {
@@ -158,20 +152,14 @@ function fillSlot(
   return ways.filter((w) => w.most >= slot.min);
 }
 
-/** The ways to fill the slots, each with whether it can be paid for; null when there are too many. `payable` is asked once for each total of discounts and taxes. */
-function waysToFill(
-  slots: readonly CostSlot[],
-  changes: readonly CostByTargets[],
-  payable: (targets: readonly ChosenTarget[]) => boolean,
-): {
-  readonly all: readonly Way[];
-  readonly good: readonly Way[];
-  readonly totals: string[];
-} | null {
-  const byTarget = groupsOf(slots, changes);
+/** Every way to fill the slots when no slot has a rule of its own. */
+function looseWays(
+  slots: readonly TargetChoiceSpec[],
+  byTarget: ReadonlyMap<string, Group>,
+): readonly Way[] | null {
   let all: Way[] = [{ taken: [], groups: [] }];
   for (const slot of slots) {
-    const groups = [...new Set(slot.legal.flatMap((t) => byTarget.get(keyOf(t)) ?? []))];
+    const groups = [...new Set(slot.legal.flatMap((t) => byTarget.get(keyOfTarget(t)) ?? []))];
     const next: Way[] = [];
     for (const way of all) {
       for (const fill of fillSlot(slot, groups, way.taken)) {
@@ -181,6 +169,58 @@ function waysToFill(
     }
     all = next;
   }
+  return all;
+}
+
+/**
+ * Every way to fill slots that have rules (CR 115.1, 115.3, 601.2c), target by target, so that the rules are asked of real targets: "another target creature" cannot be the one the first
+ * slot took. Of targets that are alike only as many are tried as all the slots together can take.
+ */
+function exactWays(
+  slots: readonly TargetChoiceSpec[],
+  byTarget: ReadonlyMap<string, Group>,
+): readonly Way[] | null {
+  const room = slots.reduce((n, s) => n + Math.min(s.max, s.legal.length), 0);
+  const tried = new Set(
+    [...new Set(byTarget.values())].flatMap((g) => g.members.slice(0, room).map(keyOfTarget)),
+  );
+  let all: { readonly taken: ChosenTarget[]; readonly groups: string[][] }[] = [
+    { taken: [], groups: [] },
+  ];
+  for (const slot of slots) {
+    let picks: ChosenTarget[][] = [[]];
+    for (const t of slot.legal) {
+      if (!tried.has(keyOfTarget(t))) continue;
+      const aimed = { ...t, specId: slot.specId };
+      picks = [...picks, ...picks.filter((p) => p.length < slot.max).map((p) => [...p, aimed])];
+      if (picks.length > MAX_WAYS) return null;
+    }
+    picks = picks.filter((p) => p.length >= slot.min);
+    if (all.length * picks.length > MAX_WAYS) return null;
+    all = all.flatMap((way) =>
+      picks.map((p) => ({
+        taken: [...way.taken, ...p],
+        groups: [...way.groups, p.map((t) => byTarget.get(keyOfTarget(t))?.name ?? '')],
+      })),
+    );
+  }
+  return all.filter((way) => slotsError({ specs: slots }, way.taken) === null);
+}
+
+/** The ways to fill the slots, each with whether it can be paid for; null when there are too many. `payable` is asked once for each total of what the targets bring. */
+function waysToFill(
+  slots: readonly TargetChoiceSpec[],
+  changes: readonly CostByTargets[],
+  payable: (targets: readonly ChosenTarget[]) => boolean,
+): {
+  readonly all: readonly Way[];
+  readonly good: readonly Way[];
+  readonly totals: string[];
+} | null {
+  const byTarget = groupsOf(slots, changes);
+  const all =
+    (slots.some(hasRules) ? exactWays(slots, byTarget) : null) ?? looseWays(slots, byTarget);
+  if (all === null) return null;
   const answers = new Map<string, boolean>();
   const good = all.filter(({ taken }) => {
     const total = costOfTargets(changes, taken);
@@ -195,7 +235,7 @@ function waysToFill(
 
 /** Whether some way to fill the slots can be paid for (CR 601.2h). */
 export function someTargetsPayable(
-  slots: readonly CostSlot[],
+  slots: readonly TargetChoiceSpec[],
   adjusters: readonly TargetAdjuster[],
   payable: (targets: readonly ChosenTarget[]) => boolean,
 ): boolean {
@@ -225,7 +265,7 @@ export function affordableSlots(
     return {
       ...spec,
       min: mustFill ? Math.max(1, spec.min) : spec.min,
-      legal: spec.legal.filter((t) => open.has(byTarget.get(keyOf(t))?.name ?? '')),
+      legal: spec.legal.filter((t) => open.has(byTarget.get(keyOfTarget(t))?.name ?? '')),
     };
   });
   // The slots say it all when every way to fill what is left of them can be paid for, as with one target that gives the discount.

@@ -24,13 +24,19 @@
  * afterwards does not change it (CR 601.2h example).
  */
 import type { CastAlternativeKind } from '../ast/features';
-import type { Cost, NamedAlternativeKind, ObjectFilter } from '../ast/types';
+import type { Condition, Cost, NamedAlternativeKind, ObjectFilter } from '../ast/types';
 import type { CardFace } from '../cards/definition';
 import type { ObjectId, SeatId } from '../ids';
 import { manaValue, type PaymentPlan, type PaymentSource } from '../mana';
 import type { ManaColor } from '../mana/types';
 import { definitionOf, getSeat, patchSeat, printedCard } from '../state/ops';
-import type { ChosenTarget, GameObject, GameState, StackData } from '../state/types';
+import type {
+  CastingContext,
+  ChosenTarget,
+  GameObject,
+  GameState,
+  StackData,
+} from '../state/types';
 import { grantedBlitzOf, grantedEnergyOf, grantedEvokeOf } from './alt-cost-grant';
 import {
   altExileOf,
@@ -92,7 +98,7 @@ import { playerSpellDiscount } from './spell-discount';
 import { spellSpendTarget } from './spend-target';
 import { staticConditionHolds } from './static-conditions';
 import { someTargetsPayable } from './target-classes';
-import { castSlots, spellAdjusters } from './target-discount';
+import { castSlots, flashAdjuster, flashAllowed, spellAdjusters } from './target-discount';
 import { hasX, largestPayableX, reduceGeneric, spellXCost, withX, type XCost } from './x-value';
 
 /** How a spell is cast instead of from the hand or the command zone: see `PriorityOption`. */
@@ -386,6 +392,8 @@ export interface CostRequest {
   readonly excluded?: ObjectId;
   /** The X announced for the spell (CR 107.3a, 601.2b): 0 when it has none or none was announced yet. */
   readonly x?: number;
+  /** The spell may be cast now only with a target that meets this condition of its own flash (`CastingContext.flashIf`, CR 601.3d). */
+  readonly flashIf?: Condition;
   /**
    * How many modes were chosen (CR 700.2, 702.120a, D-145), for an escalate cost: left out, the modes the spell on the stack
    * has chosen (`StackData.chosenModes`); 0 for a spell that is not on the stack yet or not modal.
@@ -502,6 +510,12 @@ function costOptionsOf(face: CardFace | null): readonly (number | undefined)[] {
     : face.additionalCostChoice.map((_, way) => way);
 }
 
+/** What a request takes from the cast in progress: the zone the card came from, and the target its own flash needs (CR 601.3d). */
+export const castOrigin = (casting: CastingContext): Pick<CostRequest, 'zone' | 'flashIf'> => ({
+  zone: casting.fromZone as CastFrom,
+  ...(casting.flashIf === undefined ? {} : { flashIf: casting.flashIf }),
+});
+
 /**
  * Whether `seat` can pay what `request` asks for `spell` (CR 118.3, 601.2h) in some way: with an additional cost choice not made yet
  * (D-181) it is enough that one of the two ways can be paid. Where the choice is made, `canPaySpellCost` of `spellCost` says for that way.
@@ -533,11 +547,20 @@ export function canPayRequest(
   if ((spell.stack?.chosenTargets.length ?? 0) > 0) return true;
   // CR 601.2c, 601.2f, 601.2h: when a discount or a tax reads the targets, some legal choice of modes and targets has to leave a cost the player can pay ("costs {2} less to cast if
   // it targets a Dinosaur you control" with no Dinosaur there gives nothing).
-  const adjusters = spellAdjusters(state, seat, spell, face, request.excluded, request.zone);
+  const { flashIf } = request;
+  const adjusters = [
+    ...spellAdjusters(state, seat, spell, face, request.excluded, request.zone),
+    ...(flashIf === undefined ? [] : [flashAdjuster(state, seat, spell, flashIf)]),
+  ];
   if (adjusters.length === 0) return true;
   return castSlots(state, seat, spell, face, request).some(({ modes, slots }) => {
     const announced = modes === null ? {} : { modes: modes.length, modeSet: modes };
-    return someTargetsPayable(slots, adjusters, (aimedAt) => payable({ aimedAt, ...announced }));
+    return someTargetsPayable(
+      slots,
+      adjusters,
+      (aimedAt) =>
+        flashAllowed(state, seat, spell, flashIf, aimedAt) && payable({ aimedAt, ...announced }),
+    );
   });
 }
 

@@ -19,7 +19,7 @@ import {
   type ObjectView,
   type PriorityDecision,
   type TargetsDecision,
-  targetsAffordable,
+  targetsRefusal,
 } from '@commander-arena/engine';
 import type { PlanBlock, PlanResponse, PlanStep, PlanTarget } from './plan-types';
 
@@ -151,7 +151,7 @@ export function planTargets(
   }
   if (d.specs.some((s) => (counts.get(s.specId) ?? 0) < s.min)) return null;
   // CR 601.2h: targets that make the spell cost more than it can be paid for are no legal answer.
-  return targetsAffordable(d, chosen) ? chosen : null;
+  return targetsRefusal(d, chosen) === null ? chosen : null;
 }
 
 function sameTarget(a: ChosenTarget, b: ChosenTarget): boolean {

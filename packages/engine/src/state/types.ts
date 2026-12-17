@@ -1583,9 +1583,9 @@ export interface CastingContext {
   readonly offeringAsked?: true;
   /**
    * The spell is being cast only because of its own conditional flash ("You may cast this spell as though it had flash if it targets a commander", D-408,
-   * CR 601.3b, 601.3d): its targets are chosen from the objects this filter matches. Absent for every other cast.
+   * CR 601.3b, 601.3d): one of its targets has to meet this condition. Absent for every other cast.
    */
-  readonly flashTargets?: ObjectFilter;
+  readonly flashIf?: Condition;
   /**
    * A modal spell whose choice of modes depends on the kicker ("Choose one. If this spell was kicked, choose any number instead.", CR 601.2b, 702.33a, 700.2a) asks the kicker before the
    * modes: `pending` while the kicker question (or its automatic answer) is being settled, `answered` once it is and the modes (then the rest of the cast) follow. Absent for every

@@ -88,12 +88,12 @@ import { castAmountOf } from './cast-amount';
 import {
   alternativeOfStack,
   type CastAlternative,
-  type CastFrom,
   type CostRequest,
   canPayRequest,
   canPaySpellCost,
   castAs,
   castManaPlan,
+  castOrigin,
   exilableFor,
   isNamedAlternative,
   largestSpellX,
@@ -196,11 +196,11 @@ import { SNEAK_RETURN_FILTER } from './sneak';
 import { sourceInfo } from './source-info';
 import { spellSpendTarget } from './spend-target';
 import { striveTargetCap } from './strive';
+import { targetAnswerError } from './target-answer';
 import {
   maxKicksForTargets,
   maxTargetCountX,
   slotCanBeFilled,
-  targetAnswerError,
   targetChoiceSpecs,
 } from './target-choice';
 import { costReadsTargets, payableXs } from './target-discount';
@@ -542,11 +542,9 @@ export function beginCast(
       };
     }
   }
-  // D-408 (CR 601.3b, 601.3d): a spell cast now only because of its own conditional flash ("if it targets a commander") chooses its targets from what meets it.
+  // D-408 (CR 601.3b, 601.3d): a spell cast now only because of its own conditional flash ("if it targets a commander") needs a target that meets it.
   // Read before the spell moves: the timing is that of the state it is cast in.
-  const flashTargets = resolving
-    ? null
-    : castTiming(state, seat, castAs(obj, seat, face)).onlyTargets;
+  const flashIf = resolving ? null : castTiming(state, seat, castAs(obj, seat, face)).onlyIf;
   // The cost, the kicker and the legality look at the face being cast only (CR 709.3a, 712.11c).
   const { tax, taxLife } = spellCost(state, {
     seat,
@@ -571,7 +569,7 @@ export function beginCast(
       activation: null,
       snapshot: state,
       ...(resolving ? { duringResolution: true as const } : {}),
-      ...(flashTargets === null ? {} : { flashTargets }),
+      ...(flashIf === null ? {} : { flashIf }),
     },
   };
   return toModes(next, [...moved.events]);
@@ -671,6 +669,7 @@ function affordableModeSets(
     escalateCostOf(face) === null &&
     entwineCostOf(face) === null &&
     !hasModeCosts(face) &&
+    casting.flashIf === undefined &&
     !costReadsTargets(before, casting.seat, spell, face)
   ) {
     return sets;
@@ -679,7 +678,7 @@ function affordableModeSets(
     canPayRequest(before, casting.seat, spell, {
       seat: casting.seat,
       spell,
-      zone: casting.fromZone as CastFrom,
+      ...castOrigin(casting),
       alternative: alternativeOfStack(getObject(state, casting.object).stack),
       excluded: casting.from,
       kicked: false,
@@ -734,12 +733,11 @@ function toKicker(state: GameState, events: GameEvent[]): Result {
   const stack = stackObject.stack;
   if (!stack) return fail('The spell is not on the stack');
   const alternative = alternativeOfStack(stack);
-  const zone = casting.fromZone as CastFrom;
   const spell = castAs(obj, seat, stackObject.face);
   const request = {
     seat,
     spell,
-    zone,
+    ...castOrigin(casting),
     alternative,
     excluded: obj.id,
     modes: stack.chosenModes.length,
@@ -757,7 +755,6 @@ function toKicker(state: GameState, events: GameEvent[]): Result {
   // targets and its total cost, the unkicked way its own targets. With both possible the caster is asked; with one the cast goes that way.
   if (kickerCost !== null && hasKickedTargets(faceOf(before, spell))) {
     const overloaded = alternative === 'overload';
-    const only = casting.flashTargets ?? null;
     const kickedOk =
       asksKicker &&
       targetsPossible(
@@ -766,7 +763,6 @@ function toKicker(state: GameState, events: GameEvent[]): Result {
         spell,
         overloaded,
         true,
-        only,
         alternative === 'bestow',
         alternative === 'mutate',
         alternative === 'awaken',
@@ -778,7 +774,6 @@ function toKicker(state: GameState, events: GameEvent[]): Result {
         spell,
         overloaded,
         false,
-        only,
         alternative === 'bestow',
         alternative === 'mutate',
         alternative === 'awaken',
@@ -877,7 +872,7 @@ function toReplicate(state: GameState, events: GameEvent[]): Result {
   const request = {
     seat: casting.seat,
     spell,
-    zone: casting.fromZone as CastFrom,
+    ...castOrigin(casting),
     alternative: alternativeOfStack(stack),
     excluded: card.id,
     kicked: stack.kicked,
@@ -929,7 +924,7 @@ function toSquad(state: GameState, events: GameEvent[]): Result {
   const request = {
     seat: casting.seat,
     spell: castAs(card, casting.seat, spell.face),
-    zone: casting.fromZone as CastFrom,
+    ...castOrigin(casting),
     alternative: alternativeOfStack(stack),
     excluded: card.id,
     kicked: stack.kicked,
@@ -981,7 +976,7 @@ function toBuyback(state: GameState, events: GameEvent[]): Result {
   const request = {
     seat: casting.seat,
     spell: castAs(card, casting.seat, spell.face),
-    zone: casting.fromZone as CastFrom,
+    ...castOrigin(casting),
     alternative: alternativeOfStack(stack),
     excluded: card.id,
     kicked: stack.kicked,
@@ -1147,7 +1142,7 @@ function toCostChoice(state: GameState, events: GameEvent[]): Result {
       const costRequest = {
         seat: casting.seat,
         spell: castAs(card, casting.seat, spell.face),
-        zone: casting.fromZone as CastFrom,
+        ...castOrigin(casting),
         alternative: alternativeOfStack(stack),
         excluded: card.id,
         kicked: stack.kicked,
@@ -1205,7 +1200,7 @@ function toCostChoice(state: GameState, events: GameEvent[]): Result {
   const request = {
     seat: casting.seat,
     spell: castAs(card, casting.seat, spell.face),
-    zone: casting.fromZone as CastFrom,
+    ...castOrigin(casting),
     alternative: alternativeOfStack(stack),
     excluded: card.id,
     kicked: stack.kicked,
@@ -1351,7 +1346,7 @@ function toX(state: GameState, events: GameEvent[]): Result {
   const request: CostRequest = {
     seat: casting.seat,
     spell,
-    zone: casting.fromZone as CastFrom,
+    ...castOrigin(casting),
     alternative,
     kicked: stack.kicked,
     ...(stack.kicks === undefined ? {} : { kicks: stack.kicks }),
@@ -1360,7 +1355,9 @@ function toX(state: GameState, events: GameEvent[]): Result {
     ...(stack.squads === undefined ? {} : { squads: stack.squads }),
   };
   // CR 601.2f: "X target creatures" with a discount or a tax by the target: each X is looked at with the targets it can have.
-  const readsTargets = costReadsTargets(state, casting.seat, spell, faceOf(state, spell));
+  const readsTargets =
+    casting.flashIf !== undefined ||
+    costReadsTargets(state, casting.seat, spell, faceOf(state, spell));
   const xs = payableXs(
     state,
     specs,
@@ -1474,8 +1471,6 @@ function toTargets(state: GameState, events: GameEvent[]): Result {
             ctx,
             modal === null ? undefined : specModes(modal, object.stack?.chosenModes ?? []),
             x,
-            // D-408: cast only by its own conditional flash ("if it targets a commander"): the targets are chosen from what meets it.
-            casting.flashTargets ?? null,
             null,
             // D-641: "costs {2}{R} more to cast for each target beyond the first": no more targets than the cost can be paid for.
             striveTargetCap(state, casting, specs, ctx),
@@ -1576,7 +1571,7 @@ function toPayment(state: GameState, events: GameEvent[]): Result {
   const cost = spellCost(state, {
     seat: casting.seat,
     spell,
-    zone: casting.fromZone as CastFrom,
+    ...castOrigin(casting),
     alternative: alternativeOfStack(stack),
     kicked: stack?.kicked === true,
     ...(stack?.kicks === undefined ? {} : { kicks: stack.kicks }),
@@ -1860,7 +1855,7 @@ function toEmerge(state: GameState, events: GameEvent[]): Result {
   const request = {
     seat: casting.seat,
     spell: castAs(card, casting.seat, spell.face),
-    zone: casting.fromZone as CastFrom,
+    ...castOrigin(casting),
     alternative: 'sacrificePermanents',
     excluded: card.id,
     kicked: stack.kicked,
@@ -1913,7 +1908,7 @@ function toOffering(state: GameState, events: GameEvent[]): Result {
   const request = {
     seat: casting.seat,
     spell: castAs(card, casting.seat, spell.face),
-    zone: casting.fromZone as CastFrom,
+    ...castOrigin(casting),
     alternative: undefined,
     excluded: card.id,
     kicked: stack.kicked,
@@ -2091,7 +2086,7 @@ function toHarmonize(state: GameState, events: GameEvent[]): Result {
   const hasGeneric = manaSymbolsOf(cost).some((s) => s === 'X' || /^[1-9][0-9]*$/.test(s));
   const request = {
     seat: casting.seat,
-    zone: casting.fromZone as CastFrom,
+    ...castOrigin(casting),
     alternative: 'harmonize',
     kicked: stack.kicked,
     modes: stack.chosenModes.length,
