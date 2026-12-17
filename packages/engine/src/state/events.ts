@@ -10,8 +10,28 @@ import type { CardId, ObjectId, SeatId } from '../ids';
 import type { ManaColor } from '../mana/types';
 import type { ChosenTarget } from './chosen';
 import type { AttackTarget } from './combat-types';
-import type { VoteCast } from './decisions';
-import type { StepId } from './types';
+
+/** One vote (CR 701.38a, D-194): the player who voted and the option they chose. */
+export interface VoteCast {
+  readonly seat: SeatId;
+  readonly option: string;
+}
+
+/** The steps of a turn (CR 500.1). Defined here, with the events that name them, and re-exported by `./types`. */
+export type StepId =
+  | 'untap'
+  | 'upkeep'
+  | 'draw'
+  | 'precombatMain'
+  | 'beginningOfCombat'
+  | 'declareAttackers'
+  | 'declareBlockers'
+  | 'firstStrikeDamage'
+  | 'combatDamage'
+  | 'endOfCombat'
+  | 'postcombatMain'
+  | 'end'
+  | 'cleanup';
 
 export type GameEvent =
   | { readonly kind: 'gameStarted'; readonly startingSeat: SeatId; readonly seed: number }

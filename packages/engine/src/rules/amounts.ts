@@ -64,6 +64,7 @@ type StateAmount = Extract<
       | 'statGapToMost'
       | 'opponentCount'
       | 'opponentsPoisonCounters'
+      | 'greatestCardsDrawnByAnOpponent'
       | 'opponentsAttackedThisCombat'
       | 'enlistedPower'
       | 'movedCount'
@@ -154,6 +155,7 @@ export function isStateAmount(amount: Exclude<Amount, number>): amount is StateA
     amount.kind === 'statGapToMost' ||
     amount.kind === 'opponentCount' ||
     amount.kind === 'opponentsPoisonCounters' ||
+    amount.kind === 'greatestCardsDrawnByAnOpponent' ||
     amount.kind === 'opponentsAttackedThisCombat' ||
     amount.kind === 'enlistedPower' ||
     amount.kind === 'movedCount' ||
@@ -583,6 +585,12 @@ export function amountOf(
     const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
     return source?.monstrousX ?? 0;
   }
+  if (amount.kind === 'turnedUpX') {
+    // CR 702.37e, 107.3 (Bane of the Living): the X paid for the morph cost that turned the permanent face up, which it remembers (`GameObject.turnedUpX`), or last-known information
+    // when it has left; 0 for a permanent an effect turned up, which paid no cost.
+    const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
+    return source?.turnedUpX ?? 0;
+  }
   if (amount.kind === 'lifePaidAsEntered') {
     // CR 119.4, 614.12, 400.7: the life the permanent paid as it entered, which it remembers (`GameObject.chosen`), or last-known information when it has left.
     const source = ctx.source === null ? null : objectOrLki(state, ctx.source);
@@ -941,6 +949,14 @@ export function stateAmountOf(
     case 'opponentCount':
       // CR 102.2, 102.3: the opponents of the controller still in the game.
       return opponentsOf(state, ctx.controller).length;
+    case 'greatestCardsDrawnByAnOpponent':
+      // CR 121.1 (Thought Sponge): each other player's cards drawn so far this turn, the greatest of them. A player who has left the game still counts (Scryfall ruling), so
+      // this reads every other seat, not `opponentsOf`.
+      return state.seats.reduce(
+        (most, seat) =>
+          seat.id === ctx.controller ? most : Math.max(most, seat.cardsDrawnThisTurn),
+        0,
+      );
     case 'opponentsPoisonCounters':
       // CR 122.1, 102.2: the poison counters the opponents of the controller still in the game have between them, now.
       return opponentsOf(state, ctx.controller).reduce(

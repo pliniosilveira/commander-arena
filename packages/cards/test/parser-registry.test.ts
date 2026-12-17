@@ -180,6 +180,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'replacement.enters-tapped-unless-reveals-or': asIs,
   'replacement.enters-prepared': asIs,
   'replacement.as-turned-face-up-counters': asIs,
+  'replacement.as-turned-face-up-attach': asIs,
   'replacement.as-transforms-copy-linked': asIs,
   // Danitha deck, group 4 (D-417): the keyword line of an Aura.
   'replacement.umbra-armor': asIs,
@@ -272,6 +273,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'keyword.foretell': asIs,
   // Morph (CR 702.37) is a line of its own.
   'keyword.morph': asIs,
+  'keyword.morph-sacrifice': asIs,
   'keyword.megamorph': asIs,
   'keyword.disguise': asIs,
   // Stage P27: Storm and Replicate are lines of their own.
@@ -1315,6 +1317,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'trigger.player-attacks-one-or-more-opponents': whenever,
   'trigger.unblocked-opponent-attackers': whenever,
   'trigger.creature-blocks-self': whenever,
+  'trigger.creature-deals-damage-to-self': whenever,
   'trigger.becomes-blocked-by': whenever,
   'trigger.blocks-or-becomes-blocked-by': whenever,
   'trigger.enchanted-tapped-for-mana': whenever,
@@ -2367,6 +2370,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.play-linked-exile-any-color': asIs,
   'replacement.as-enters-get-emblem': asIs,
   'replacement.as-enters-exile-from-graveyard': asIs,
+  'replacement.as-enters-turn-face-down': asIs,
   'replacement.as-becomes-attached-choose': asIs,
   'replacement.would-enter-may-discard': asIs,
   'condition.devotion': permanent((e) => `As long as ${e}, ~ has flying.`),
@@ -2682,6 +2686,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'static.self-graveyard-abilities': asIs,
   'static.keywords-of-graveyard-cards': asIs,
   'static.keywords-of-delved-cards': asIs,
+  'static.keywords-of-counter-exiled-cards': asIs,
   // Majestic Myriarch: the trigger of each combat, whose resolution tests the creatures you control.
   'effect.self-gains-keywords-if-control': permanent(
     (e) => `At the beginning of each combat, ${e}.`,
@@ -2895,6 +2900,11 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.didnt-draw-this-way': permanent(
     (e) =>
       `Whenever ~ attacks, draw cards equal to the number of cards in defending player's hand minus the number of cards in your hand. If ${e}, you may put a creature card from your hand onto the battlefield.`,
+  ),
+  // Bounty of the Luxa (CR 608.2c): what the removal of counters before it did.
+  'condition.no-counters-removed-this-way': permanent(
+    (e) =>
+      `At the beginning of your upkeep, remove all flood counters from ~. If ${e}, draw a card.`,
   ),
   'condition.searched-this-way': permanent(
     (e) =>

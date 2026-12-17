@@ -119,6 +119,7 @@ import {
 } from './enters-remove-counters';
 import { canReveal, revealChoices, revealEvents, revealQuestion } from './enters-reveal';
 import { withoutRun } from './enters-run';
+import { entersTurnFaceDownOf, turnDownCandidates } from './enters-turn-face-down';
 import { noteExiledCard } from './exile-notes';
 import { faceDownEntry } from './face-down';
 import { applyGraveyardRider } from './graveyard-play';
@@ -143,6 +144,7 @@ import { countMatching } from './select';
 import { sourceInfo } from './source-info';
 import { createTokens } from './tokens';
 import { returnDelayedFor, turnExileReplacementFor } from './turn-exile-replacement';
+import { turnFaceDownAll } from './turn-face-down';
 import { xSymbolCount } from './x-value';
 
 export interface MoveRequest {
@@ -200,6 +202,11 @@ export interface MoveRequest {
   readonly entersDiscarded?: readonly ObjectId[];
   /** Set by `moveObject` itself: the exiled cards `entersExiled` became (new objects in exile), which the permanent that enters remembers as exiled with it (`GameObject.linkedExile`). */
   readonly exiledLinked?: readonly ObjectId[];
+  /**
+   * The permanents the entering permanent turns face down as it enters (Ixidron, `asEntersTurnFaceDown`, CR 614.12, 708.2a): found by `moveObject` before anything moves, from the
+   * battlefield without the permanents that enter with it, and turned down before the move. An empty list is done (or nothing to do).
+   */
+  readonly entersTurnedDown?: readonly ObjectId[];
   /** Set by `moveObject` itself: how many counters came off the permanents of `entersRemoved`, which the permanent's `countersRemovedAsEntered` counters read. */
   readonly countersRemoved?: number;
   /**
@@ -484,6 +491,17 @@ export function moveObject(state: GameState, request: MoveRequest): MoveResult {
     const moved = moveObject(removed.state, { ...request, countersRemoved: removed.count });
     if (moved.kind !== 'done') return moved;
     return { ...moved, events: [...removed.events, ...moved.events] };
+  }
+  // Ixidron (CR 614.12, 708.2a): "As this creature enters, turn all other nontoken creatures face down": they are face down before the permanent is on the battlefield.
+  if (
+    request.to === 'battlefield' &&
+    request.entersTurnedDown !== undefined &&
+    request.entersTurnedDown.length > 0
+  ) {
+    const turned = turnFaceDownAll(state, request.entersTurnedDown);
+    const moved = moveObject(turned.state, { ...request, entersTurnedDown: [] });
+    if (moved.kind !== 'done') return moved;
+    return { ...moved, events: [...turned.events, ...moved.events] };
   }
   const chosen = request.entersDevour ?? [];
   if (request.to !== 'battlefield' || chosen.length === 0 || request.devoured !== undefined) {
@@ -1030,6 +1048,16 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
     }
   }
 
+  // Ixidron (CR 614.12, 708.2a): "As this creature enters, turn all other nontoken creatures face down": nothing is asked; the permanents on the battlefield now (without those that
+  // enter in the same event, which are not there yet) are the ones turned down.
+  const turnDownFilter = entersTurnFaceDownOf(faceAbilities);
+  if (turnDownFilter !== null && to === 'battlefield' && request.entersTurnedDown === undefined) {
+    return moveObject(state, {
+      ...request,
+      entersTurnedDown: turnDownCandidates(before, enterController, turnDownFilter, old.id),
+    });
+  }
+
   // Living Lore (CR 614.12, 607.2a): "As this creature enters, exile an instant or sorcery card from your graveyard": the controller chooses the card before the permanent is on the
   // battlefield. Nothing is asked when no card matches (nothing is exiled) or one does (it is the only choice).
   const exileFilter = entersExileOf(faceAbilities);
@@ -1179,7 +1207,9 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
             manaSpentOf(old, a.fromType, a.snow === true, a.colors === true)
           : a.kind === 'diedThisTurn'
             ? historyCount(nextBefore, a, enterController)
-            : a.kind === 'aggregate' || a.kind === 'greatestCountOfAnOpponent'
+            : a.kind === 'aggregate' ||
+                a.kind === 'greatestCountOfAnOpponent' ||
+                a.kind === 'greatestCardsDrawnByAnOpponent'
               ? // CR 614.12 (Towering Titan): the total of a stat over the permanents on the battlefield without this one, read as it enters.
                 amountOf(nextBefore, a, { controller: enterController, source: newId }, [])
               : countMatching(nextBefore, a.filter, { controller: enterController, source: newId }),
@@ -1808,10 +1838,17 @@ function moveOne(state: GameState, request: MoveRequest): MoveResult {
       },
     };
   }
-  // The card exiled instead has the counter (CR 122.1).
-  if (voidCounter !== null && to === 'exile' && next.objects[newId] !== undefined) {
+  // The card exiled instead has the counter (CR 122.1): a void counter (Dauthi Voidwalker), or a blood counter when the creature's death was replaced by Rayami's ability. A token is
+  // no card (CR 111.1) and has none.
+  const exileCounter = voidCounter ?? dieInstead?.counter ?? null;
+  if (
+    exileCounter !== null &&
+    to === 'exile' &&
+    created.card !== null &&
+    next.objects[newId] !== undefined
+  ) {
     const exiled = getObject(next, newId);
-    next = patchObject(next, newId, { counters: { ...exiled.counters, [voidCounter]: 1 } });
+    next = patchObject(next, newId, { counters: { ...exiled.counters, [exileCounter]: 1 } });
   }
   // CR 202.3, 400.7 (Bell Borca, Spectral Sergeant): "Note the mana value of each card as it's put into exile."
   if (to === 'exile' && created.card !== null && next.objects[newId] !== undefined) {

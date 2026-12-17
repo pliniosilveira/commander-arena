@@ -168,6 +168,7 @@ import { ENDURING_LOWERINGS } from './enduring';
 import { ENDURING_SAGAS_LOWERINGS } from './enduring-sagas';
 import { EXILE_COUNTERS_LOWERINGS } from './exile-counters';
 import { EXILE_INSTEAD_THIS_TURN_RETURN } from './exile-instead-this-turn';
+import { EXILE_MANIFEST_PILE } from './exile-manifest-pile';
 import { EXILE_ONE_PER_CARD_TYPE_LOWERINGS } from './exile-one-per-card-type';
 import { EXILE_OWN_GRAVEYARD_LOWERINGS } from './exile-own-graveyards';
 import { EXILE_OWNER_CAST_LOWERINGS } from './exile-owner-cast';
@@ -205,6 +206,7 @@ import {
   GRANT_ABILITY_PERMANENTLY,
   GRANT_CANT_BE_SACRIFICED,
   GRANT_MANA_ABILITY,
+  GRANT_TRIGGERED_UNTIL_NEXT_TURN,
 } from './granted-ability';
 import {
   BECOMES_FOR_GOOD,
@@ -4686,6 +4688,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   EXILE_ON_RESOLVE,
   TAP_FOR_EACH_OPPONENT,
   EXILE_PILE_SHUFFLE_BACK,
+  EXILE_MANIFEST_PILE,
   MAY_HAVE_PLAYER_RETURN_THEN_CHOSEN_PUT,
   CHANGE_TARGET,
   libraryVerb('scry'),
@@ -4713,6 +4716,7 @@ export const EFFECT_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   GRANT_KEYWORD,
   GRANT_ABILITY,
   GRANT_MANA_ABILITY,
+  GRANT_TRIGGERED_UNTIL_NEXT_TURN,
   GRANT_ABILITY_PERMANENTLY,
   GRANT_CANT_BE_SACRIFICED,
   GAIN_ACTIVATED_ABILITIES,
@@ -5164,7 +5168,8 @@ export function lowerClause(clause: IrClause, ctx: LowerContext): LowerResult<Ef
                             test === 'discardedSpellThisWay' ||
                             test === 'destroyedThisWay' ||
                             test === 'searchedThisWay' ||
-                            test === 'notDrewThisWay'
+                            test === 'notDrewThisWay' ||
+                            test === 'noCountersRemovedThisWay'
                           ? 'thisWayAtLeast'
                           : test === 'discardedGreatestThisWay'
                             ? 'youDiscardedGreatestThisWay'

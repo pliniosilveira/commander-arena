@@ -291,6 +291,7 @@ import type { TokenBatch } from './token-replacement';
 import { runTransform } from './transform';
 import { runTurnFaceDown } from './turn-face-down';
 import { runTurnFaceUp } from './turn-face-up';
+import { runTurnUpAttach } from './turn-up-attach';
 import { untapPermanent } from './untap';
 import { runVote } from './vote';
 import { winTheGame } from './win-game';
@@ -627,6 +628,7 @@ export function runInstruction(
   if (instruction.kind === 'chooseTap') return runChooseTap(state, res, instruction);
   if (instruction.kind === 'chooseAttach') return runChooseAttach(state, res, instruction);
   if (instruction.kind === 'attachNow') return runAttachNow(state, res, instruction);
+  if (instruction.kind === 'turnUpAttach') return runTurnUpAttach(state, res, instruction);
   if (instruction.kind === 'chooseEach') return runChooseEach(state, res, instruction);
   if (instruction.kind === 'warpReveal') return runWarpReveal(state, res, instruction);
   if (instruction.kind === 'shuffledRevealUntil') {
@@ -2143,7 +2145,15 @@ function runEffect(
             derive(state, obj).types.some((t) => t === 'artifact' || t === 'land')
               ? { countsArtifactOrLandCard: true as const }
               : {};
-          return { ...i, ...link, ...lost, ...creatureCard, ...artifactOrLandCard };
+          return {
+            ...i,
+            ...link,
+            ...lost,
+            ...creatureCard,
+            ...artifactOrLandCard,
+            // CR 406.3 (Ghastly Conscription): "in a face-down pile": exiled face down, nobody looking.
+            ...(effect.faceDown === true ? { faceDown: true as const } : {}),
+          };
         }),
       );
       // Spelltwine (CR 608.2c, 400.7j): "those cards" are the cards of both exiles, so the cards the exile before this one moved stay named by `moved`.
@@ -2531,10 +2541,14 @@ function runEffect(
       // CR 708.3: "return it to the battlefield face down. It's a Forest land": each card is put onto the battlefield face down, with that status.
       const faced =
         effect.faceDownAs !== undefined && effect.to === 'battlefield'
-          ? creatured.map(
-              (m): Instruction =>
-                m.kind === 'move' ? { ...m, entersFaceDown: effect.faceDownAs ?? 'forestLand' } : m,
-            )
+          ? creatured.map((m): Instruction => {
+              if (m.kind !== 'move') return m;
+              const down = { ...m, entersFaceDown: effect.faceDownAs ?? ('forestLand' as const) };
+              // CR 701.40e: several cards are manifested one at a time, not as one event; the others enter together.
+              if (effect.faceDownAs !== 'manifest') return down;
+              const { together: _together, ...one } = down;
+              return one;
+            })
           : creatured;
       // CR 712.14a: "return this card to the battlefield transformed": a card with a back face enters with it up; one with none enters as it is.
       const moves =

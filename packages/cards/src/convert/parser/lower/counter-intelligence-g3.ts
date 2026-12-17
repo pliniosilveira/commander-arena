@@ -15,16 +15,33 @@ const PROLIFERATED = 'proliferated';
 
 /**
  * "~ becomes a copy of target nontoken artifact you control with mana value X" (The Mycosynth Gardens, CR 707.2, 611.2a): the engine's `becomeCopy` of the permanent with the
- * ability, of the target, for good (a layer 1 effect with no duration), or, for "... until end of turn" (Mirage Mirror), until end of turn.
+ * ability, of the target, for good (a layer 1 effect with no duration), or, for "... until end of turn" (Mirage Mirror), until end of turn, or, for "Until your next turn, ..." and
+ * "..., except it's 7/5" (Volrath, the Shapestealer; CR 500.1, 707.9b, 707.9d), until your next turn with the power and toughness the exception gives.
  */
 const BECOME_COPY_OF_TARGET: Lowering<IrClause, Effects> = {
   head: 'becomeCopyOfTarget',
   id: 'lower.become-copy-of-target',
-  needs: ['effect:becomeCopy', 'selector:target', 'selector:this'],
+  needs: ['effect:becomeCopy', 'selector:target', 'selector:this', 'duration:untilYourNextTurn'],
+  takesDuration: true,
   lower(clause, ctx) {
     const objects = operand(clause, 'objects');
     const of = operand(clause, 'of');
     if (objects?.kind !== 'noun' || of?.kind !== 'noun') return failure(clause);
+    // Volrath (CR 611.2a, 500.1): a leading "Until your next turn, ..." is the duration of the clause, never together with the trailing "until end of turn" of Mirage Mirror.
+    if (clause.duration !== undefined) {
+      if (clause.duration.scope !== 'untilYourNextTurn' || clause.args.duration !== undefined) {
+        return failure(clause);
+      }
+    }
+    // Volrath (CR 707.9b, 707.9d): "..., except it's 7/5": the copy has this power and toughness whatever the original has.
+    const size = arg(clause, 'basePt');
+    if (size !== undefined && size.kind !== 'basePt') return failure(clause);
+    if (
+      size?.kind === 'basePt' &&
+      (size.x === true || size.amount !== undefined || size.fromSource === true)
+    ) {
+      return failure(clause);
+    }
     const self = objectRefOf(objects, ctx);
     if (!self.ok) return self;
     if (self.value.kind !== 'this') return failure(clause);
@@ -49,8 +66,16 @@ const BECOME_COPY_OF_TARGET: Lowering<IrClause, Effects> = {
           kind: 'becomeCopy',
           objects: { kind: 'this' },
           of: source.value,
-          // Mirage Mirror (CR 611.2, 514.2): "until end of turn", else for good.
-          duration: clause.args.duration?.kind === 'flag' ? 'untilEndOfTurn' : 'permanent',
+          // Mirage Mirror (CR 611.2, 514.2): "until end of turn", Volrath (CR 500.1): "until your next turn", else for good.
+          duration:
+            clause.duration?.scope === 'untilYourNextTurn'
+              ? 'untilYourNextTurn'
+              : clause.args.duration?.kind === 'flag'
+                ? 'untilEndOfTurn'
+                : 'permanent',
+          ...(size?.kind === 'basePt'
+            ? { setPt: { power: size.power, toughness: size.toughness } }
+            : {}),
           ...(abilities === null ? {} : { abilities }),
           ...(keeps ? { withThisAbility: true as const } : {}),
         },

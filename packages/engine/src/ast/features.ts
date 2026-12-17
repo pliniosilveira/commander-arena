@@ -301,6 +301,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'moveFaceDownMorph',
     // CR 702.37b (Megamorph): a morph cost that puts a +1/+1 counter on the permanent as it is turned face up (`AlternativeCost.megamorph`).
     'megamorph',
+    // CR 702.37e, 118.3 (Gift of Doom): "Morph—Sacrifice another creature.": a morph cost that sacrifices a permanent as the permanent is turned face up (`AlternativeCost.turnUpSacrifice`).
+    'morphSacrifice',
     // Issue 103: "Reveal cards from the top of your library until you reveal a creature card for each wild vote ... then shuffle the rest into your library" (`revealUntil` with `count` and `rest`).
     'revealUntilCount',
     // "Reveal cards from the top of your library until you reveal X creature cards. Put all creature cards revealed this way into your graveyard, then put the rest on the bottom" (`revealUntil` with `put: 'graveyard'`).
@@ -391,6 +393,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'objectMatchesTriggerCard',
     // Issue 103: "Return it to the command zone at the beginning of the next end step." (`delayedTrigger` of a `moveToZone` to the command zone).
     'delayedReturnToCommandZone',
+    // Leadership Vacuum (issue 202, CR 903.9, 400.3): "Target player returns each commander they control from the battlefield to the command zone" (a `moveToZone` of an `each` commander selector to the command zone).
+    'moveToCommandZone',
     // Ahoy Mateys deck, group 3 (Zara): "Return that creature to its owner's hand at the beginning of the next end step" (a delayed `moveToZone` to the hand of the `moved` objects).
     'delayedReturnToHand',
     // Merciless Rage deck, group D (Gorgon Recluse): "destroy that creature at end of combat" (a delayed `destroy` of the `triggerSources` or the `triggerSubject`).
@@ -1318,6 +1322,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'dealtDamageOpponentSource',
     // Veronica, Dissident Scribe: "Whenever you discard one or more nonland cards for the first time each turn" (`discarded` with `batch` and `firstTimeEachTurn`).
     'discardedFirstTime',
+    // Vraska the Unseen: "whenever a creature deals combat damage to ~" (`dealtDamage` with `by`).
+    'dealtDamageBySource',
   ],
   keywordKinds: [
     'flying',
@@ -1543,6 +1549,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'entersPrepared',
     // CR 701.40b, 708.8 (Hooded Hydra): "As ~ is turned face up, put five +1/+1 counters on it."
     'asTurnedFaceUp',
+    // CR 702.37e, 708.8, 303.4f (Gift of Doom): "As this Aura is turned face up, you may attach it to a creature."
+    'asTurnedFaceUpAttach',
     // CR 701.27, 712.18 (Ludevic, Necrogenius): "As this creature transforms into ..., it becomes a copy of a creature card exiled with it, except ...".
     'asTransforms',
     'asEntersChoose',
@@ -1550,6 +1558,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'asAttachedChoose',
     // Sin, Unending Cataclysm: "As this enters, remove all counters from any number of artifacts, creatures, and enchantments".
     'asEntersRemoveCounters',
+    // Ixidron (CR 614.12, 708.2a): "As this creature enters, turn all other nontoken creatures face down".
+    'asEntersTurnFaceDown',
     // Living Lore: "As this creature enters, exile an instant or sorcery card from your graveyard".
     'asEntersExile',
     // Mox Diamond (CR 614.1a, 614.12, 701.9): "If this artifact would enter, you may discard a land card instead. If you do, put this artifact onto the battlefield. If you don't, put it into its owner's graveyard." (`asEntersDiscard`).
@@ -3043,6 +3053,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'graveyardsWithAtLeast',
     // CR 122.1 (Mycosynth Fiend): "for each poison counter your opponents have" (a static ability's +N/+N, an effect's amount).
     'opponentsPoisonCounters',
+    // CR 121.1, 614.12 (Thought Sponge): "the greatest number of cards an opponent has drawn this turn", an `entersWithCounters` count.
+    'greatestCardsDrawnByAnOpponent',
     'affected',
     // CR 122.1 (Phyresis Outbreak): "for each poison counter its controller has" (a `modifyPt` effect's amount).
     'affectedControllerPoison',
@@ -3139,6 +3151,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'enteredX',
     // CR 701.37c (Death Kiss): "goad up to X target creatures" when the permanent becomes monstrous: the X of its monstrosity.
     'monstrousX',
+    // CR 702.37e, 107.3 (Bane of the Living): "When this creature is turned face up, all creatures get -X/-X": the X paid for the morph cost that turned it up.
+    'turnedUpX',
     // CR 119.4, 614.12: "where X is the life paid as this artifact entered".
     'lifePaidAsEntered',
     // D-654: "for each Aura you controlled that was attached to it" (CR 603.10a, 113.7a).
@@ -3604,6 +3618,8 @@ export const ABILITY_FEATURES = [
   'moveFaceDownMorph',
   /** "Megamorph {4}{G}" (CR 702.37b): the engine's `megamorph` flag of the morph alternative cost, a +1/+1 counter as the permanent is turned face up for it. */
   'megamorph',
+  /** "Morph—Sacrifice another creature." (Gift of Doom, CR 702.37e, 118.3): the engine's `turnUpSacrifice` of the morph alternative cost, a permanent sacrificed as the permanent is turned face up. */
+  'morphSacrifice',
   /** "Reveal cards until you reveal a creature card for each wild vote. Put those creature cards onto the battlefield, then shuffle the rest into your library" (issue 103, CR 701.20, 701.24): the engine's `revealUntil` with `count` and `rest`. */
   'revealUntilCount',
   /** "Reveal cards until you reveal X creature cards. Put all creature cards revealed this way into your graveyard, then put the rest on the bottom of your library in a random order" (Death Toll deck group B, CR 701.20, 401.4): the engine's `revealUntil` with `put: 'graveyard'`. */
@@ -3694,6 +3710,8 @@ export const ABILITY_FEATURES = [
   'objectMatchesTriggerCard',
   /** "Return it to the command zone at the beginning of the next end step" (issue 103, CR 603.7c, 903.9): a `delayedTrigger` of a `moveToZone` to the command zone of the `moved` commander. */
   'delayedReturnToCommandZone',
+  /** "Target player returns each commander they control from the battlefield to the command zone" (Leadership Vacuum, CR 903.9, 400.3): a `moveToZone` of an `each` selector of commanders to the command zone, each going to the command zone of its owner. */
+  'moveToCommandZone',
   /** "Return that creature to its owner's hand at the beginning of the next end step" (Zara, CR 603.7c, 108.3): a `delayedTrigger` of a `moveToZone` to the hand of the `moved` objects. */
   'delayedReturnToHand',
   /** "Destroy that creature at end of combat" (Gorgon Recluse, CR 603.7c, 701.8): a `delayedTrigger` of a `destroy` of the `triggerSources` or `triggerSubject` object of the trigger, bound as the ability is created. */
@@ -3910,6 +3928,8 @@ export const TRIGGER_FEATURES = [
   'dealtDamageOpponentSource',
   /** "Whenever you discard one or more nonland cards for the first time each turn" (CR 603.2c, 701.9a): the engine's `discarded` with `batch` and `firstTimeEachTurn`. */
   'discardedFirstTime',
+  /** "Whenever a creature deals combat damage to ~" (CR 120.3, 603.2, Vraska the Unseen): the engine's `dealtDamage` with `by`; `triggerSources` is then the creature that dealt it. */
+  'dealtDamageBySource',
 ] as const;
 export type TriggerFeatureKind = (typeof TRIGGER_FEATURES)[number];
 
@@ -5230,6 +5250,8 @@ export const AMOUNT_KINDS = [
   'graveyardsWithAtLeast',
   /** "For each poison counter your opponents have" (CR 122.1, 102.2): the engine's `opponentsPoisonCounters`, a static ability's +N/+N or an effect's amount. */
   'opponentsPoisonCounters',
+  /** "The greatest number of cards an opponent has drawn this turn" (CR 121.1, 614.12, Thought Sponge): the engine's `greatestCardsDrawnByAnOpponent`, an `entersWithCounters` count. */
+  'greatestCardsDrawnByAnOpponent',
   /** "For each poison counter its controller has" (CR 122.1, Phyresis Outbreak): the engine's `affectedControllerPoison`, a `modifyPt` effect's amount. */
   'affectedControllerPoison',
   /** "Double the power and toughness of each creature you control" (CR 701.10, D-145): the engine's `affected` power or toughness amount. */
@@ -5342,6 +5364,8 @@ export const AMOUNT_KINDS = [
   'enteredX',
   /** "When this creature becomes monstrous, goad up to X target creatures" (CR 701.37c, Death Kiss): the engine's `monstrousX`, the X of the monstrosity that made the permanent monstrous. */
   'monstrousX',
+  /** "When this creature is turned face up, all creatures get -X/-X until end of turn" (CR 702.37e, 107.3, Bane of the Living): the engine's `turnedUpX`, the X paid for the morph cost that turned the permanent face up. */
+  'turnedUpX',
   /** "Where X is the life paid as this artifact entered" (CR 119.4, 614.12): the engine's `lifePaidAsEntered`, the amount a permanent paid for "pay any amount of life". */
   'lifePaidAsEntered',
   /** "For each Aura you controlled that was attached to it" (D-654, CR 603.10a): the engine's `aurasAttachedToTriggerSubject`. */
@@ -5556,6 +5580,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   manifestFromHand: true,
   moveFaceDownMorph: true,
   megamorph: true,
+  morphSacrifice: true,
   revealUntilCount: true,
   revealUntilGraveyard: true,
   revealUntilEachPlayer: true,
@@ -5601,6 +5626,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   objectMatchesOnBattlefield: true,
   objectMatchesTriggerCard: true,
   delayedReturnToCommandZone: true,
+  moveToCommandZone: true,
   delayedReturnToHand: true,
   delayedDestroy: true,
   modeCost: true,
@@ -6125,6 +6151,7 @@ const TRIGGER_TABLE: KindTable<Trigger['kind'] | TriggerFeatureKind> = {
   dealtDamageFirstTime: true,
   dealtDamageOpponentSource: true,
   discardedFirstTime: true,
+  dealtDamageBySource: true,
 };
 const KEYWORD_TABLE: KindTable<Keyword['kind']> = {
   flying: true,
@@ -6276,10 +6303,12 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   entersTappedUnlessReveals: true,
   entersPrepared: true,
   asTurnedFaceUp: true,
+  asTurnedFaceUpAttach: true,
   asTransforms: true,
   asEntersChoose: true,
   asAttachedChoose: true,
   asEntersRemoveCounters: true,
+  asEntersTurnFaceDown: true,
   asEntersExile: true,
   asEntersDiscard: true,
   asEntersRollDice: true,

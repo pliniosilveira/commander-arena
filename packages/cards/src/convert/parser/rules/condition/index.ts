@@ -109,6 +109,7 @@ import { MIND_FLAYARRRS_G8_CONDITION_RULES } from './mind-flayarrrs-g8';
 import { MONARCH_CONDITION_RULES } from './monarch';
 import { NIV_CONDITION_RULES } from './niv';
 import { NO_COUNTERS_CONDITION_RULES } from './no-counters';
+import { NO_COUNTERS_REMOVED_CONDITION_RULES } from './no-counters-removed-this-way';
 import { NOT_CAST_CONDITION_RULES } from './not-cast';
 import { OBJECT_TEST_CONDITION_RULES } from './object-tests';
 import { OPPONENT_ENTERED_CONDITION_RULES } from './opponent-entered';
@@ -868,6 +869,8 @@ export const CONDITION_RULES = [
   ...FEDERATION_D_CONDITION_RULES,
   ...RETURNED_THIS_WAY_CONDITION_RULES,
   ...DREW_THIS_WAY_CONDITION_RULES,
+  // Bounty of the Luxa: "no counters were removed this way" after a removal of counters.
+  ...NO_COUNTERS_REMOVED_CONDITION_RULES,
   // Limit Break deck, group 4: "~'s power is 7 or greater".
   ...LIMIT_BREAK_G4_CONDITION_RULES,
   // Issue 41 (the Gisa deck, D-475): "a player was dealt combat damage by a Zombie this turn".

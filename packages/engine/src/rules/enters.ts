@@ -160,7 +160,14 @@ export function entersWithCounters(
       | CountAmount
       | Extract<
           Amount,
-          { kind: 'diedThisTurn' | 'aggregate' | 'manaSpent' | 'greatestCountOfAnOpponent' }
+          {
+            kind:
+              | 'diedThisTurn'
+              | 'aggregate'
+              | 'manaSpent'
+              | 'greatestCountOfAnOpponent'
+              | 'greatestCardsDrawnByAnOpponent';
+          }
         >,
   ) => number = () => 0,
   /** The times the spell the permanent came from was kicked (D-254, CR 702.33c): "for each time it was kicked". 0 for a permanent that was not cast. */
@@ -217,6 +224,7 @@ export function entersWithCounters(
               r.count.kind === 'diedThisTurn' ||
               r.count.kind === 'manaSpent' ||
               r.count.kind === 'greatestCountOfAnOpponent' ||
+              r.count.kind === 'greatestCardsDrawnByAnOpponent' ||
               r.count.kind === 'aggregate'
             ? counted(r.count)
             : r.count.kind === 'sum'

@@ -79,7 +79,12 @@ import { controllerOf } from './rules/control';
 import { answerCopyTargets } from './rules/copy-spell-answer';
 import { answerDestruction } from './rules/destroy-replacement';
 import { parseDrawPlan } from './rules/draw-order';
-import { answerTurnFaceUpPayment, beginTurnFaceUp } from './rules/face-down-actions';
+import {
+  answerTurnFaceUpPayment,
+  answerTurnFaceUpX,
+  answerTurnUpChoice,
+  beginTurnFaceUp,
+} from './rules/face-down-actions';
 import {
   afterResolution,
   answerDrawRevealArrange,
@@ -1368,6 +1373,15 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
         if (!validPermanentChoice(action.objects, d)) return fail('That is not a legal choice');
         return answerEnlist(state, seat, d, action.objects);
       }
+      // CR 116.2b, 702.37e: the permanent a morph cost sacrifices, and the creature an Aura is attached to as it is turned face up (Gift of Doom); no spell or ability is involved.
+      if (d.turnUp === true) {
+        if (action.kind === 'cancel' && d.purpose === 'sacrifice') {
+          return answerTurnUpChoice(state, seat, d, action);
+        }
+        if (action.kind !== 'choosePermanents') return fail('Choose permanents');
+        if (!validPermanentChoice(action.objects, d)) return fail('That is not a legal choice');
+        return answerTurnUpChoice(state, seat, d, action);
+      }
       // A sacrifice that is a cost of an activation can be taken back (CR 733) with `cancel`.
       if (d.forCost && action.kind === 'cancel') return cancelCast(state);
       if (action.kind !== 'choosePermanents') return fail('Choose permanents');
@@ -1602,11 +1616,16 @@ function dispatch(state: GameState, seat: SeatId, d: PendingDecision, action: Ac
       ) {
         return fail('Choose how many');
       }
+      // CR 702.37e, 107.3 (Bane of the Living): the X of a morph cost, asked as a special action begins: `cancel` takes the special action back (nothing was paid).
+      if (d.purpose === 'turnFaceUp' && action.kind === 'cancel') {
+        return answerTurnFaceUpX(state, seat, d, action);
+      }
       if (action.kind === 'cancel') return cancelCast(state);
       if (action.kind !== 'chooseX') return fail('Choose the value of X or cancel');
       if (!Number.isInteger(action.value) || action.value < d.min || action.value > d.max) {
         return fail(`X must be a whole number from ${d.min} to ${d.max}`);
       }
+      if (d.purpose === 'turnFaceUp') return answerTurnFaceUpX(state, seat, d, action);
       if (d.values !== undefined && !d.values.includes(action.value)) {
         return fail('No legal target has that mana value: choose another X');
       }

@@ -665,6 +665,7 @@ describe('supported feature gate', () => {
       'dealtDamageFirstTime',
       'dealtDamageOpponentSource',
       'discardedFirstTime',
+      'dealtDamageBySource',
     ]);
     expect(SUPPORTED_FEATURES.manaAbilityCostKinds).toEqual([
       'tap',

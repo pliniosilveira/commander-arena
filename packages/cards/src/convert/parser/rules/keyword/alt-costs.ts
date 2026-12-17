@@ -768,10 +768,56 @@ export const KEYWORD_SNEAK = defineRule<readonly IrKeyword[]>({
   parse: altCostKeyword('keyword.sneak', 'sneak'),
 });
 
+/**
+ * `keyword.morph-sacrifice`: "Morph—Sacrifice another creature." (Gift of Doom; CR 702.37a, 702.37e: the permanent is turned face up for the morph cost, here the sacrifice of one
+ * permanent, CR 118.3, 701.21a). The cost is the cost of `cost.sacrifice`; the lowering reads only one other creature. The line ends with a period. Not read: a cost with mana besides,
+ * another number of permanents, Megamorph or Disguise with it.
+ */
+export const KEYWORD_MORPH_SACRIFICE = defineRule<readonly IrKeyword[]>({
+  id: 'keyword.morph-sacrifice',
+  family: 'keyword',
+  // The keyword, alone or glued to the em dash of its cost ("Morph—Pay 3 life").
+  leading: ['morph', 'morph—'],
+  cites: ['CR 702.37a (Morph)', 'CR 702.37e (Morph)', 'CR 118.3 (Costs)', 'CR 701.21a (Sacrifice)'],
+  examples: [
+    'Morph—Sacrifice another creature.',
+    'morph—sacrifice another creature.',
+    'Morph—Sacrifice a creature.',
+    'Morph—Sacrifice another artifact.',
+  ],
+  rejects: [
+    'Morph—Sacrifice another creature',
+    'Morph—Sacrifice',
+    'Morph—{1}, Sacrifice another creature.',
+    'Morph—Pay 3 life.',
+    'Morph—Reveal a blue card in your hand.',
+    'Megamorph—Sacrifice another creature.',
+    'Disguise—Sacrifice another creature.',
+    'Morph—Sacrifice another creature. Morph—Sacrifice a land.',
+    'Evoke—Sacrifice another creature.',
+  ],
+  parse: map(
+    node<IrCost, IrKeyword>(
+      'keyword.morph-sacrifice',
+      map(
+        sequence(
+          literal('morph—'),
+          family<IrCost>('cost', { only: ['cost.sacrifice'] }),
+          literal('.'),
+        ),
+        ([, cost]) => cost,
+      ),
+      (cost) => ({ kind: 'keyword', name: 'morph', params: [], cost: [cost] }),
+    ),
+    (keyword): readonly IrKeyword[] => [keyword],
+  ),
+});
+
 export const ALT_COST_KEYWORD_RULES = [
   KEYWORD_OVERLOAD,
   KEYWORD_EVOKE,
   KEYWORD_EVOKE_EXILE,
+  KEYWORD_MORPH_SACRIFICE,
   KEYWORD_DASH,
   KEYWORD_BESTOW,
   KEYWORD_MUTATE,

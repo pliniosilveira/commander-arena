@@ -42,22 +42,10 @@ import type { ManaColor, ManaObject, ManaRestriction } from '../mana/types';
 import type { RngState } from '../rng/types';
 import type { ChosenTarget } from './chosen';
 import type { AttackTarget } from './combat-types';
-import type { PendingDecision, VoteCast } from './decisions';
+import type { PendingDecision } from './decisions';
+import type { StepId, VoteCast } from './events';
 
-export type StepId =
-  | 'untap'
-  | 'upkeep'
-  | 'draw'
-  | 'precombatMain'
-  | 'beginningOfCombat'
-  | 'declareAttackers'
-  | 'declareBlockers'
-  | 'firstStrikeDamage'
-  | 'combatDamage'
-  | 'endOfCombat'
-  | 'postcombatMain'
-  | 'end'
-  | 'cleanup';
+export type { StepId };
 
 export type PhaseId = 'beginning' | 'precombatMain' | 'combat' | 'postcombatMain' | 'ending';
 
@@ -255,6 +243,11 @@ export interface GameObject {
    * monstrous), `monstrousX` of an amount. Set with `monstrous`; a new object after any zone change (CR 400.7) has none.
    */
   readonly monstrousX?: number;
+  /**
+   * The X paid for the morph cost that turned this permanent face up (CR 702.37e, 107.3: "Morph {X}{B}{B}"), `turnedUpX` of an amount. Set as the special action turns it up with an
+   * X above 0, and set to 0 when an effect turns it up again; absent for a permanent never turned up for an {X} morph cost. A new object after any zone change (CR 400.7) has none.
+   */
+  readonly turnedUpX?: number;
   /**
    * "If it would leave the battlefield, exile it instead of putting it anywhere else" (CR 614.1a, 614.6, D-459), set by the effect `exileIfLeaves` on the permanent an earlier
    * effect put onto the battlefield (Whip of Erebos): it is exiled instead of going to any other zone, whatever its abilities. Not a copiable value; a new object after any
@@ -2256,6 +2249,16 @@ export type Instruction =
         readonly reflexive: Extract<Effect, { readonly kind: 'reflexive' }>;
       };
       readonly upTo?: true;
+      readonly chosen: readonly ObjectId[] | null;
+    }
+  | {
+      /**
+       * "As this Aura is turned face up, you may attach it to a creature" when an effect turns it up (`asTurnedFaceUpAttach`, Gift of Doom, CR 702.37e, 701.3): its controller may choose a permanent
+       * `filter` matches that `object` could be attached to (a `choosePermanent` of purpose `auraHost`, `min` 0), and it becomes attached to it. `chosen` is the answer, null until asked.
+       */
+      readonly kind: 'turnUpAttach';
+      readonly object: ObjectId;
+      readonly filter: ObjectFilter;
       readonly chosen: readonly ObjectId[] | null;
     }
   | {
@@ -4614,6 +4617,8 @@ export interface TurnLog {
     readonly manaSubtypes?: readonly string[];
     /** The colors the spell had as it was cast (CR 105.2, 601.2i): "the number of colors among permanents you control and spells you've cast this turn". Absent for a colorless spell. */
     readonly colors?: readonly Color[];
+    /** The spell was cast face down (CR 708.4, 702.37c, 702.168a; Kadena, Slinking Sorcerer: "the first face-down creature spell you cast each turn" tells it from the others). */
+    readonly faceDown?: true;
   }[];
   /**
    * The permanents whose "once each turn" alternative cost (`grantEnergyAlternative` with `oncePerTurn`, Tlincalli Hunter) or "once during each of your turns" cast permission

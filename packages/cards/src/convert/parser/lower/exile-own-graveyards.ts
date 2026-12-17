@@ -162,10 +162,51 @@ export const PLAYER_RETURNS_OWN_CARD: Lowering<IrClause, Effects> = {
   },
 };
 
+/**
+ * "Target player returns each commander they control from the battlefield to the command zone" (Leadership Vacuum; CR 903.9, 400.3): the engine's `forEachPlayer` that runs as the player the
+ * subject names, around a `moveToZone` of each commander on the battlefield that player controls (each goes to the command zone of its owner, no commander tax is added).
+ */
+export const PLAYER_RETURNS_COMMANDERS: Lowering<IrClause, Effects> = {
+  head: 'playerReturnsCommanders',
+  id: 'lower.player-returns-commanders',
+  needs: [
+    'effect:forEachPlayer',
+    'effect:moveToZone',
+    'selector:each',
+    'ability:moveToCommandZone',
+  ],
+  lower(clause, ctx) {
+    const who = arg(clause, 'player');
+    if (who?.kind !== 'noun') return failure(clause);
+    const players = playerSelectorOf(who, ctx);
+    if (!players.ok) return players;
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'forEachPlayer',
+          players: players.value,
+          runsAs: 'each',
+          effect: {
+            kind: 'moveToZone',
+            objects: {
+              kind: 'each',
+              filter: { zone: 'battlefield', commander: true, controller: 'you' },
+            },
+            to: 'command',
+          },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
 export const EXILE_OWN_GRAVEYARD_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   EXILE_OWN_GRAVEYARD_CARDS,
   EXILE_OWN_GRAVEYARD_CARD,
   EXILE_OWN_HAND_CARD,
   PUT_EXILED_CARDS_THIS_WAY,
   PLAYER_RETURNS_OWN_CARD,
+  PLAYER_RETURNS_COMMANDERS,
 ];
