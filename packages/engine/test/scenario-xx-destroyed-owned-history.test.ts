@@ -246,6 +246,36 @@ describe('the alternative cost of the Trap (CR 118.9, 701.8a, 701.8b)', () => {
     expect(g.act(0).try.cast(TRAP, { alternative: 'payMana' }).ok).toBe(false);
   });
 
+  test('a replacement exiles the artifact instead: it was not destroyed, not offered (CR 614.1)', () => {
+    const phantom = singleFaceCard({
+      name: 'SYNTHETIC Phantom Relic',
+      manaCost: ['1'],
+      types: ['artifact'],
+      colors: [],
+      colorIdentity: [],
+      oracleText: 'If ~ would be put into a graveyard from anywhere, exile it instead.',
+      abilities: [{ kind: 'replacement', replacement: { kind: 'exileInsteadOfGraveyard' } }],
+    });
+    const g = scenario({ seats: 3 })
+      .define(trap)
+      .define(SHATTER)
+      .define(phantom)
+      .seat(0)
+      .library(...LIBRARY)
+      .hand(TRAP)
+      .battlefield('Forest', phantom.name)
+      .seat(1)
+      .library(...LIBRARY)
+      .hand(SHATTER.name)
+      .seat(2)
+      .library(...LIBRARY)
+      .at('precombatMain', { active: 0, turn: 3, priority: 1 })
+      .build();
+    remove(g, 1, SHATTER.name, phantom.name, 0);
+    g.expect.zone(phantom.name, 'exile', { seat: 0 });
+    expect(g.act(0).try.cast(TRAP, { alternative: 'payMana' }).ok).toBe(false);
+  });
+
   test('your own spell destroys your artifact: not offered', () => {
     const g = trapTable();
     g.passAll();

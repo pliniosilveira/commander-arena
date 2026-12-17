@@ -3217,6 +3217,8 @@ export type Instruction =
       readonly countsCreatureCard?: true;
       /** An artifact or land card that really goes to exile is counted as `thisWay` `exiledArtifactOrLandCards` (Canoptek Scarab Swarm, CR 608.2c). */
       readonly countsArtifactOrLandCard?: true;
+      /** A permanent destroyed by a spell or ability this player controls: logged in `TurnLog.destroyed` only if it really goes to a graveyard (CR 701.8a, 614.1; `rules/destroy-log.ts`). */
+      readonly destroyedBy?: SeatId;
       /** Creatures destroyed together replace each other's deaths (D-133, `MoveRequest.replacers`). */
       readonly replacers?: readonly ObjectId[];
       /** The last-known information of this permanent was recorded as the event of several leaving together began (D-283, `MoveRequest.lkiRecorded`). */

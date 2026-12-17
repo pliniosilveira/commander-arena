@@ -8,17 +8,22 @@ import type { GameState } from '../state/types';
 import { controllerOf } from './control';
 import { derive } from './derive';
 
-/** Records each permanent of `ids` still on the battlefield as destroyed by a spell or ability `by` controls, as it is now (before it moves). */
-export function logDestroyed(state: GameState, ids: readonly ObjectId[], by: SeatId): GameState {
-  const entries = ids.flatMap((id) => {
-    const obj = state.objects[id];
-    if (obj?.zone !== 'battlefield') return [];
-    return [{ controller: controllerOf(state, obj), types: derive(state, obj).types, by }];
-  });
-  if (entries.length === 0) return state;
+/**
+ * Records in `state` that `id`, as it was in `before` (on the battlefield, before it moved), was destroyed by a spell or ability `by` controls. Called as the permanent really dies, so a
+ * destruction a replacement turned into another event is never logged (CR 614.1).
+ */
+export function logDestroyed(
+  state: GameState,
+  before: GameState,
+  id: ObjectId,
+  by: SeatId,
+): GameState {
+  const obj = before.objects[id];
+  if (obj?.zone !== 'battlefield') return state;
+  const entry = { controller: controllerOf(before, obj), types: derive(before, obj).types, by };
   return {
     ...state,
-    turnLog: { ...state.turnLog, destroyed: [...(state.turnLog.destroyed ?? []), ...entries] },
+    turnLog: { ...state.turnLog, destroyed: [...(state.turnLog.destroyed ?? []), entry] },
   };
 }
 

@@ -1044,12 +1044,18 @@ export function runInstruction(
         : result.events),
       ...attached.events,
     ];
+    // CR 701.8a, 614.1 (Cobra Trap): a permanent a spell or ability destroyed is logged as it really dies, as it last existed on the battlefield.
+    const destroyLogged =
+      instruction.destroyedBy !== undefined &&
+      moveEvents.some((e) => e.kind === 'died' && e.object === subject.id)
+        ? logDestroyed(attached.state, state, subject.id, instruction.destroyedBy)
+        : attached.state;
     const created =
       instruction.alt === 'unearth' && result.newObject !== null
         ? {
-            ...attached.state,
+            ...destroyLogged,
             delayedTriggers: [
-              ...attached.state.delayedTriggers,
+              ...destroyLogged.delayedTriggers,
               {
                 source: result.newObject,
                 controller: res.controller,
@@ -1057,7 +1063,7 @@ export function runInstruction(
               },
             ],
           }
-        : attached.state;
+        : destroyLogged;
     // CR 610.3: "until this leaves the battlefield": the card is returned by a second one-shot effect created as the permanent leaves, which
     // `settle` runs (`rules/exile-return.ts`); it is not a delayed triggered ability.
     const untilled =
@@ -1800,15 +1806,17 @@ function runEffect(
       // D-131: "for each creature destroyed this way" counts the permanents the effect destroyed.
       // D-283 (CR 603.10a): they die together, so what each was is recorded before the first moves.
       // CR 701.8a, 608.2 (Cobra Trap): what this spell or ability destroyed, by whom, for "was destroyed this turn by a spell or ability an opponent controlled".
-      const logged = logDestroyed(next, [...destroyed], res.controller);
+      // The moves carry who destroyed, and a permanent is logged only as it really goes to a graveyard: one a replacement sends elsewhere ("exile it instead") was not destroyed (CR 614.1).
       const together = recordTogether(
-        logged,
+        next,
         withReplacers(
           moveInstructions(
-            [...destroyed].filter((id) => logged.objects[id]?.zone === 'battlefield'),
+            [...destroyed].filter((id) => next.objects[id]?.zone === 'battlefield'),
             'graveyard',
+          ).map(
+            (m): Instruction => (m.kind === 'move' ? { ...m, destroyedBy: res.controller } : m),
           ),
-          logged,
+          next,
         ),
       );
       return {
