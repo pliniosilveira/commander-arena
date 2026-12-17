@@ -389,6 +389,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'objectMatchesTriggerCard',
     // Issue 103: "Return it to the command zone at the beginning of the next end step." (`delayedTrigger` of a `moveToZone` to the command zone).
     'delayedReturnToCommandZone',
+    // Leadership Vacuum (issue 202, CR 903.9, 400.3): "Target player returns each commander they control from the battlefield to the command zone" (a `moveToZone` of an `each` commander selector to the command zone).
+    'moveToCommandZone',
     // Ahoy Mateys deck, group 3 (Zara): "Return that creature to its owner's hand at the beginning of the next end step" (a delayed `moveToZone` to the hand of the `moved` objects).
     'delayedReturnToHand',
     // D-433: "Tiered", a mode with a cost listed before its effect (`SpellMode.cost`, CR 700.2h, 702.183a).
@@ -3678,6 +3680,8 @@ export const ABILITY_FEATURES = [
   'objectMatchesTriggerCard',
   /** "Return it to the command zone at the beginning of the next end step" (issue 103, CR 603.7c, 903.9): a `delayedTrigger` of a `moveToZone` to the command zone of the `moved` commander. */
   'delayedReturnToCommandZone',
+  /** "Target player returns each commander they control from the battlefield to the command zone" (Leadership Vacuum, CR 903.9, 400.3): a `moveToZone` of an `each` selector of commanders to the command zone, each going to the command zone of its owner. */
+  'moveToCommandZone',
   /** "Return that creature to its owner's hand at the beginning of the next end step" (Zara, CR 603.7c, 108.3): a `delayedTrigger` of a `moveToZone` to the hand of the `moved` objects. */
   'delayedReturnToHand',
   /** "Tiered" (D-433, CR 700.2h, 702.183a): a mode of a modal spell with a cost listed before its effect, paid as an additional cost when the mode is chosen (`SpellMode.cost`). */
@@ -5574,6 +5578,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   objectMatchesOnBattlefield: true,
   objectMatchesTriggerCard: true,
   delayedReturnToCommandZone: true,
+  moveToCommandZone: true,
   delayedReturnToHand: true,
   modeCost: true,
   modeAllOrNone: true,

@@ -508,3 +508,134 @@ describe('Thought Sponge: enters with counters equal to the greatest number of c
     expect(g.state.seats[0]?.hand.length).toBe(hand - 1);
   });
 });
+
+// ---- 6. "Target player returns each commander they control from the battlefield to the command zone. Draw a card." (CR 903.9, 400.3, 115.1)
+
+const VACUUM = real('Leadership Vacuum');
+
+describe('Leadership Vacuum: a target player returns each commander they control to the command zone, then you draw', () => {
+  const build = (seats: 2 | 3, extra: (b: Builder) => void) => {
+    const b: Builder = scenario({ seats }).define(VACUUM);
+    b.seat(0)
+      .library(...FILLER)
+      .hand(VACUUM.name)
+      .battlefield('Island', { count: 3 });
+    b.seat(1).library(...FILLER);
+    if (seats === 3) b.seat(2).library(...FILLER);
+    extra(b);
+    return b.at('precombatMain', { active: 0, turn: 3 }).build();
+  };
+  const vacuum = (g: ScenarioGame, player: number) => {
+    g.act(0).cast(VACUUM.name, { targets: [{ player }], pay: true });
+    g.passAll();
+  };
+
+  test('the commanders that player controls go to the command zone; their other permanents stay', () => {
+    const g = build(2, (b) => {
+      b.seat(1).battlefield(BEARS, { commander: true }).battlefield('Raging Goblin');
+    });
+    const hand = g.state.seats[0]?.hand.length ?? 0;
+    vacuum(g, 1);
+    g.expect.zone(BEARS, 'command', { seat: 1 });
+    g.expect.zone('Raging Goblin', 'battlefield', { seat: 1 });
+    // It is the controller who draws: the Vacuum left the hand and a card came in.
+    expect(g.state.seats[0]?.hand.length).toBe(hand);
+    g.expect.invariants();
+  });
+
+  test('two commanders are both returned (partner commanders, CR 903.3)', () => {
+    const g = build(2, (b) => {
+      b.seat(1)
+        .battlefield(BEARS, { commander: true })
+        .battlefield('Raging Goblin', { commander: true });
+    });
+    vacuum(g, 1);
+    g.expect.zone(BEARS, 'command', { seat: 1 });
+    g.expect.zone('Raging Goblin', 'command', { seat: 1 });
+  });
+
+  test('a hexproof commander is returned all the same: the spell targets the player (Scryfall ruling)', () => {
+    const g = build(2, (b) => {
+      b.seat(1).battlefield('SYNTHETIC Hexproof Bear', { commander: true });
+    });
+    vacuum(g, 1);
+    g.expect.zone('SYNTHETIC Hexproof Bear', 'command', { seat: 1 });
+  });
+
+  test('you may target yourself', () => {
+    const g = build(2, (b) => {
+      b.seat(0).battlefield(BEARS, { commander: true });
+    });
+    vacuum(g, 0);
+    g.expect.zone(BEARS, 'command', { seat: 0 });
+  });
+
+  test('with no commander on the battlefield you still draw (Scryfall ruling)', () => {
+    const g = build(2, (b) => {
+      b.seat(1).battlefield(BEARS).command('Raging Goblin', { commander: true });
+    });
+    const hand = g.state.seats[0]?.hand.length ?? 0;
+    vacuum(g, 1);
+    g.expect.zone(BEARS, 'battlefield', { seat: 1 });
+    g.expect.zone('Raging Goblin', 'command', { seat: 1 });
+    expect(g.state.seats[0]?.hand.length).toBe(hand);
+  });
+
+  test('a creature that is not a commander stays, even one with the same name as a commander', () => {
+    const g = build(2, (b) => {
+      b.seat(1).battlefield(BEARS, { commander: true }).battlefield(BEARS);
+    });
+    vacuum(g, 1);
+    g.expect.zone(BEARS, 'command', { seat: 1, count: 1 });
+    g.expect.zone(BEARS, 'battlefield', { seat: 1, count: 1 });
+  });
+
+  test('no commander tax is added: only casts count (Scryfall ruling, CR 903.8)', () => {
+    const g = build(2, (b) => {
+      b.seat(1).battlefield(BEARS, { commander: true, casts: 1 });
+    });
+    const before = JSON.stringify(g.state.commanderCasts);
+    vacuum(g, 1);
+    g.expect.zone(BEARS, 'command', { seat: 1 });
+    expect(JSON.stringify(g.state.commanderCasts)).toBe(before);
+  });
+
+  test("3 seats: only the target player's commanders go; the others stay", () => {
+    const g = build(3, (b) => {
+      b.seat(1).battlefield(BEARS, { commander: true });
+      b.seat(2).battlefield('Raging Goblin', { commander: true });
+    });
+    vacuum(g, 1);
+    g.expect.zone(BEARS, 'command', { seat: 1 });
+    g.expect.zone('Raging Goblin', 'battlefield', { seat: 2 });
+  });
+
+  test("3 seats: a commander the target controls but another player owns goes to its owner's command zone", () => {
+    const g = build(3, (b) => {
+      // Seat 2's commander, under seat 1's control.
+      b.seat(2).battlefield('Raging Goblin', { commander: true, controller: 1 });
+    });
+    vacuum(g, 1);
+    g.expect.zone('Raging Goblin', 'command', { seat: 2 });
+    g.expect.invariants();
+  });
+
+  test("3 seats: the owner's commander under another player's control is not the owner's to return", () => {
+    const g = build(3, (b) => {
+      b.seat(2).battlefield('Raging Goblin', { commander: true, controller: 1 });
+    });
+    // Targeting the owner returns nothing: they do not control it.
+    vacuum(g, 2);
+    g.expect.zone('Raging Goblin', 'battlefield', { seat: 1 });
+  });
+
+  test('the words read only for commanders going to the command zone', () => {
+    const wording = (what: string, to: string) =>
+      `Target player returns each ${what} they control from the battlefield to ${to}.`;
+    expect(read(wording('commander', 'the command zone'), 'instant').unparsed).toEqual([]);
+    expect(
+      read(wording('creature', 'the command zone'), 'instant').unparsed.length,
+    ).toBeGreaterThan(0);
+    expect(read(wording('commander', 'their hand'), 'instant').unparsed.length).toBeGreaterThan(0);
+  });
+});
