@@ -312,8 +312,9 @@ export const KEYWORD_DISTURB = defineRule<readonly IrKeyword[]>({
 /**
  * `keyword.morph`: "Morph {3}{R}{R}{R}" (CR 702.37a: "You may cast this card as a 2/2 face-down creature with no text, no name, no subtypes, and no mana cost by paying {3}
  * rather than paying its mana cost"; CR 702.37e: it is turned face up for the morph cost). The cost on the line is the morph cost, what turns the permanent face up; the {3}, the
- * face-down spell and permanent and the special action are the engine's. The reminder text in parentheses is dropped before the line is read. The cost is a plain mana cost
- * (a morph cost that is not mana, such as "Morph—Reveal a blue card in your hand.", is not read, Megamorph is `keyword.megamorph` and Disguise `keyword.disguise`).
+ * face-down spell and permanent and the special action are the engine's. The reminder text in parentheses is dropped before the line is read. The cost is a mana cost, with an {X} allowed
+ * (Bane of the Living, "Morph {X}{B}{B}": the engine asks for X as the permanent is turned face up, CR 702.37e); a morph cost that is not mana, such as "Morph—Reveal a blue card in your
+ * hand.", is not read, Megamorph is `keyword.megamorph` and Disguise `keyword.disguise`).
  */
 export const KEYWORD_MORPH = defineRule<readonly IrKeyword[]>({
   id: 'keyword.morph',
@@ -325,10 +326,10 @@ export const KEYWORD_MORPH = defineRule<readonly IrKeyword[]>({
     'CR 708.4 (Face-Down Spells and Permanents)',
     'CR 118.9 (Alternative Costs)',
   ],
-  examples: ['Morph {B}', 'Morph {U}', 'Morph {3}{R}{R}{R}', 'morph {1}{G}'],
+  examples: ['Morph {B}', 'Morph {U}', 'Morph {3}{R}{R}{R}', 'morph {1}{G}', 'Morph {X}{B}{B}'],
   rejects: [
     'Morph',
-    'Morph {X}{R}',
+    'Morph {X}{R/G}',
     'Morph {R/G}',
     'Morph—Reveal a blue card in your hand.',
     'Morph—Pay 3 life.',
@@ -341,13 +342,13 @@ export const KEYWORD_MORPH = defineRule<readonly IrKeyword[]>({
     'Megamorph {B}',
     'Disguise {B}',
   ],
-  parse: altCostKeyword('keyword.morph', 'morph'),
+  parse: altCostKeyword('keyword.morph', 'morph', true),
 });
 
 /**
  * `keyword.megamorph`: "Megamorph {4}{G}" (CR 702.37b: a variant of morph; "As this permanent is turned face up, put a +1/+1 counter on it if its megamorph cost was paid to turn it
  * face up"; a megamorph cost is a morph cost). Lowered to the face's morph alternative cost with the engine's `megamorph` flag; the {3}, the face-down spell and the counter are the
- * engine's. The cost is a plain mana cost, as for Morph.
+ * engine's. The cost is a mana cost that may have an {X}, as for Morph.
  */
 export const KEYWORD_MEGAMORPH = defineRule<readonly IrKeyword[]>({
   id: 'keyword.megamorph',
@@ -359,10 +360,10 @@ export const KEYWORD_MEGAMORPH = defineRule<readonly IrKeyword[]>({
     'CR 708.4 (Face-Down Spells and Permanents)',
     'CR 118.9 (Alternative Costs)',
   ],
-  examples: ['Megamorph {4}{G}', 'Megamorph {B}', 'megamorph {1}{G}'],
+  examples: ['Megamorph {4}{G}', 'Megamorph {B}', 'megamorph {1}{G}', 'Megamorph {X}{G}'],
   rejects: [
     'Megamorph',
-    'Megamorph {X}{R}',
+    'Megamorph {X}{R/G}',
     'Megamorph {R/G}',
     'Megamorph—Pay 3 life.',
     'Megamorph {B}.',
@@ -373,7 +374,7 @@ export const KEYWORD_MEGAMORPH = defineRule<readonly IrKeyword[]>({
     'Morph {B}',
     'Disguise {B}',
   ],
-  parse: altCostKeyword('keyword.megamorph', 'megamorph'),
+  parse: altCostKeyword('keyword.megamorph', 'megamorph', true),
 });
 
 /**

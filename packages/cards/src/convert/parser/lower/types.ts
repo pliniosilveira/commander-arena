@@ -38,6 +38,12 @@ export interface LowerContext {
    */
   monstrousX: boolean;
   /**
+   * True in the body of "When ~ is turned face up, ..." (every event of the trigger is the permanent itself being turned face up, Bane of the Living, CR 702.37e): an X there is the X
+   * paid for the morph cost that turned it up (the engine's `turnedUpX`), which `validateCard` checks against a morph cost of the face with an {X}; it does not make the ability read an
+   * announced X.
+   */
+  turnedUpX: boolean;
+  /**
    * True in the body of "Whenever [another] source you control deals [exactly 1] damage to a permanent or player" (a `sourceDealsDamage` trigger that is not a batch, CR 120.2, 603.2c):
    * "that permanent or player" is what that damage went to, the engine's `triggerDamagedRecipient`. In any other ability it is not read.
    */
@@ -749,6 +755,7 @@ export function newContext(
     usesX: false,
     entersX: false,
     monstrousX: false,
+    turnedUpX: false,
     damagedRecipient: false,
     selfGone: false,
     costSacrifice: null,

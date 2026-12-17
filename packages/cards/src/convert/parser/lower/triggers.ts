@@ -2637,6 +2637,10 @@ function lowerTriggeredAbility(
   ctx.monstrousX = triggers.every(
     (t) => t.kind === 'becomesMonstrous' && 'kind' in t.what && t.what.kind === 'this',
   );
+  // CR 702.37e, 107.3 (Bane of the Living): "When ~ is turned face up, all creatures get -X/-X": the X is the one paid for the morph cost that turned it up.
+  ctx.turnedUpX = triggers.every(
+    (t) => t.kind === 'turnedFaceUp' && 'kind' in t.what && t.what.kind === 'this',
+  );
   // Ghyrson Starn (CR 120.2, 603.2): "that permanent or player" is what the damage of a `sourceDealsDamage` trigger went to, which a batch ("one or more permanents and/or players")
   // does not have, and no other trigger has.
   ctx.damagedRecipient = triggers.every((t) => t.kind === 'sourceDealsDamage' && t.batch !== true);
