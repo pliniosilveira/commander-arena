@@ -499,6 +499,8 @@ export interface DeclareBlockersDecision extends DecisionBase {
     readonly canBlock: readonly ObjectId[];
     /** This creature must block this turn if able (D-572). */
     readonly mustBlock?: true;
+    /** CR 509.1a ("can block an additional creature each combat"): the most attackers this creature may block, when more than one. Absent for the usual one. */
+    readonly maxBlocks?: number;
   }[];
   /**
    * What blocking costs (D-149, CR 509.1d), present only when some permanent taxes it ("As long as this creature is attacking, creatures can't block
@@ -521,7 +523,10 @@ export interface DeclareBlockersDecision extends DecisionBase {
 export interface AssignDamageDecision extends DecisionBase {
   readonly kind: 'assignDamage';
   readonly step: 'firstStrike' | 'regular';
+  /** The choices of `seat`: the active player's attackers, or the blocking creatures of one defender that block several attackers (CR 510.1d). */
   readonly choices: readonly DamageChoice[];
+  /** What the players asked before `seat` assigned, kept until the last of them has answered and the damage is dealt. */
+  readonly decided?: readonly DamageAssignment[];
 }
 
 /**
