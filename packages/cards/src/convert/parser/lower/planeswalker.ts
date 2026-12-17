@@ -387,6 +387,38 @@ const CHOOSE_DIRECTION_ATTACK_NEAREST: Lowering<IrClause, Effects> = {
 };
 
 /**
+ * "Choose left or right. Each player gains control of all nonland permanents other than ~ controlled by the next player in the chosen direction." (Aminatou, the Fateshifter; CR 613.1b, 101.4):
+ * the engine's `chooseOne` of the two directions, each the `rotateControl` of every nonland permanent but the source.
+ */
+const CHOOSE_DIRECTION_ROTATE_CONTROL: Lowering<IrClause, Effects> = {
+  head: 'chooseDirectionRotateControl',
+  id: 'lower.choose-direction-rotate-control',
+  needs: ['effect:chooseOne', 'effect:rotateControl'],
+  lower(clause) {
+    return {
+      ok: true,
+      value: [
+        {
+          kind: 'chooseOne',
+          options: (['left', 'right'] as const).map((direction) => ({
+            label: direction === 'left' ? 'Left' : 'Right',
+            effect: {
+              kind: 'rotateControl' as const,
+              objects: {
+                kind: 'each' as const,
+                filter: { zone: 'battlefield' as const, notTypes: ['land' as const], other: true },
+              },
+              direction,
+            },
+          })),
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
+
+/**
  * "Exile any number of target creatures and/or planeswalkers you control. At the beginning of the next end step, return each of them ... with an additional counter" (Semester's End; CR
  * 701.13, 603.7c, 122.6): the engine's `exile` of the targets and a `delayedTrigger` at the next end step whose `moveToZone` of `moved` puts them back under their owner's control with
  * a +1/+1 counter if the card is a creature and a loyalty counter if it is a planeswalker.
@@ -495,6 +527,7 @@ export const PLANESWALKER_NEEDS: readonly FeatureRef[] = [
   'effect:moveToZone',
   'effect:chooseOne',
   'effect:attackOnlyNearestOpponent',
+  'effect:rotateControl',
   'effect:chooseObjects',
   'effect:removeCounters',
   'effect:exileTop',
@@ -518,6 +551,7 @@ export const PLANESWALKER_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
   FORGET_LOYALTY_ACTIVATIONS,
   EXILE_RETURN_NEXT_END_STEP_COUNTERS,
   CHOOSE_DIRECTION_ATTACK_NEAREST,
+  CHOOSE_DIRECTION_ROTATE_CONTROL,
   REMOVE_COUNTER_FROM_EACH_CHOSEN,
   EXILE_TOP_THAT_MANY,
   SET_LIFE_TOTAL,

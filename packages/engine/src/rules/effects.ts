@@ -93,6 +93,7 @@ import {
   runExchangeControlOfAll,
   runGainControl,
   runReturnControl,
+  runRotateControl,
 } from './control-effects';
 import { valuesToCopy } from './copiable';
 import { runCopyFromCards, startCopyFromCards } from './copy-card';
@@ -7727,6 +7728,10 @@ function runEffect(
     case 'exchangeControl':
       // CR 701.12a, 701.12b (Galadriel group 3): two layer 2 effects made together, or nothing (`rules/control-effects.ts`).
       return runExchangeControl(state, effect, ctx, targets);
+
+    case 'rotateControl':
+      // CR 613.1b, 101.4 (Aminatou, the Fateshifter): control passes one seat around the table, all at once (`rules/control-effects.ts`).
+      return runRotateControl(state, effect, ctx, targets);
 
     case 'exchangeControlOfAll':
       // CR 701.12a, 613.1b: the two groups change hands together (`rules/control-effects.ts`).

@@ -648,3 +648,63 @@ describe('Breach the Multiverse', () => {
     g.expect.invariants();
   });
 });
+
+describe('Aminatou, the Fateshifter', () => {
+  const card = real('Aminatou, the Fateshifter');
+  const build = (seats: 2 | 3 = 3) => {
+    const b = scenario({ seats })
+      .define(card)
+      .seat(0)
+      .library(...LIBRARY)
+      .battlefield(card.name, { counters: { loyalty: 7 } })
+      .battlefield('Grizzly Bears', { label: 'bears' })
+      .battlefield('Forest')
+      .seat(1)
+      .library(...LIBRARY)
+      .battlefield('Serra Angel', { label: 'angel' })
+      .battlefield('Island');
+    const c =
+      seats === 3
+        ? b
+            .seat(2)
+            .library(...LIBRARY)
+            .battlefield('Llanowar Elves', { label: 'elves' })
+        : b;
+    return c.at('precombatMain', { active: 0, priority: 0 }).build();
+  };
+
+  test('the -1 exiles another permanent you own and returns it under your control (CR 400.7)', () => {
+    const g = build(2);
+    g.act(0).activate(card.name, { ability: 1, targets: ['bears'], pay: true });
+    g.passAll();
+    g.expect.zone('Grizzly Bears', 'battlefield', { seat: 0 });
+    g.expect.invariants();
+  });
+
+  test('the -6 to the left: each player gains control of the nonland permanents of the next player, never Aminatou or lands (CR 613.1b, 101.4)', () => {
+    const g = build(3);
+    g.act(0).activate(card.name, { ability: 2, pay: true });
+    g.passAll();
+    g.act(0).chooseOption('Left');
+    g.passAll();
+    // Seat 0 takes seat 1's Serra Angel, seat 1 takes seat 2's elves, seat 2 takes seat 0's bears; Aminatou and the lands stay.
+    g.expect.zone('Serra Angel', 'battlefield', { seat: 0 });
+    g.expect.zone('Llanowar Elves', 'battlefield', { seat: 1 });
+    g.expect.zone('Grizzly Bears', 'battlefield', { seat: 2 });
+    g.expect.zone(card.name, 'battlefield', { seat: 0 });
+    g.expect.zone('Forest', 'battlefield', { seat: 0 });
+    g.expect.invariants();
+  });
+
+  test('the -6 to the right passes the other way', () => {
+    const g = build(3);
+    g.act(0).activate(card.name, { ability: 2, pay: true });
+    g.passAll();
+    g.act(0).chooseOption('Right');
+    g.passAll();
+    g.expect.zone('Serra Angel', 'battlefield', { seat: 2 });
+    g.expect.zone('Llanowar Elves', 'battlefield', { seat: 0 });
+    g.expect.zone('Grizzly Bears', 'battlefield', { seat: 1 });
+    g.expect.invariants();
+  });
+});

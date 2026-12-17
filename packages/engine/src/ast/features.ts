@@ -688,6 +688,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'exchangeControlOfAll',
     // D-628: "each player gains control of all creatures they own" (CR 613.1b).
     'returnControlToOwners',
+    // Aminatou, the Fateshifter (CR 613.1b, 101.4): control passes around the table in a chosen direction.
+    'rotateControl',
     'shuffle',
     // D-271: "roll a four-sided die" (CR 706.1, 706.2) and, read by `dieResult`, "if the result is 1".
     'rollDie',
@@ -5715,6 +5717,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   exchangeControl: true,
   exchangeControlOfAll: true,
   returnControlToOwners: true,
+  rotateControl: true,
   shuffle: true,
   rollDie: true,
   pickDieResult: true,

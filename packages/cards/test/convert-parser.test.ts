@@ -1502,6 +1502,7 @@ describe('unmatched abilities', () => {
       'effect.forget-loyalty-activations',
       'effect.exile-return-next-end-step-with-counters',
       'effect.choose-direction-attack-nearest',
+      'effect.choose-direction-rotate-control',
       'effect.remove-counter-from-each-chosen',
       'effect.exile-that-many-top',
       'effect.may-cast-moved-card',

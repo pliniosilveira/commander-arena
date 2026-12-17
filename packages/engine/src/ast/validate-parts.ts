@@ -10843,6 +10843,13 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
       }
       break;
     }
+    case 'rotateControl':
+      // CR 613.1b (Aminatou): a group of permanents, and one of the two directions.
+      checkObjectSelector(e.objects, `${path}.objects`, scope, out);
+      if (e.direction !== 'left' && e.direction !== 'right') {
+        issue(out, `${path}.direction`, "the direction is 'left' or 'right'");
+      }
+      break;
     case 'returnControlToOwners':
       // CR 613.1b (D-628): a group, a target or the permanent with the ability.
       checkObjectSelector(e.objects, `${path}.objects`, scope, out);

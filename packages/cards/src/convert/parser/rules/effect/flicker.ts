@@ -73,6 +73,7 @@ export const EFFECT_FLICKER = defineRule<Clauses>({
     "exile target creature you control, then return it to the battlefield under its owner's control",
     'exile target creature you control, then return that card to the battlefield under your control',
     "exile target nonland permanent you control, then return it to the battlefield under its owner's control",
+    'exile another target permanent you own, then return it to the battlefield under your control',
     "exile target creature, then return it to the battlefield tapped under its owner's control",
     "exile ~, then return it to the battlefield tapped under its owner's control",
     "exile ~, then return it to the battlefield under its owner's control",
@@ -175,6 +176,8 @@ export const EFFECT_FLICKER = defineRule<Clauses>({
           only: [
             ...GRAVEYARD_OPERANDS,
             'noun.target-permanent',
+            // Aminatou, the Fateshifter (CR 108.3, 115.1): "another target permanent you own", whoever controls it.
+            'noun.target-permanent-you-own',
             'noun.self',
             // Eerie Interlude, Brago, King Eternal (CR 115.1, 601.2c): "any number of target nonland permanents you control".
             'noun.any-number-targets',
@@ -182,6 +185,7 @@ export const EFFECT_FLICKER = defineRule<Clauses>({
         }),
         (n) =>
           (n.rule === 'noun.target-permanent' ||
+            n.rule === 'noun.target-permanent-you-own' ||
             n.rule === 'noun.self' ||
             n.rule === 'noun.any-number-targets') &&
           !(n.rule === 'noun.self' && n.plural),

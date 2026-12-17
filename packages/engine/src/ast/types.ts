@@ -8128,6 +8128,17 @@ export type Effect =
    */
   | { readonly kind: 'returnControlToOwners'; readonly objects: ObjectSelector }
   /**
+   * "Each player gains control of all nonland permanents other than ~ controlled by the next player in the chosen direction." (Aminatou, the Fateshifter, CR 613.1b, 611.2a, 611.2c, 101.4,
+   * 800.4): the permanents `objects` names now are given around the table at the same moment: each player in the game gains control of the ones the next player in `direction` controls
+   * (`left`: the player whose turn comes next; `right`: the one whose turn came just before), as they are controlled now. One layer 2 effect with no duration for each permanent
+   * (CR 613.7b); a permanent that changes controller leaves combat (CR 506.4). With one player left in the game nothing changes. The direction is chosen by an earlier `chooseOne`.
+   */
+  | {
+      readonly kind: 'rotateControl';
+      readonly objects: ObjectSelector;
+      readonly direction: 'left' | 'right';
+    }
+  /**
    * "Exchange control of this enchantment and target nonland permanent" (CR 701.12a, 701.12b, 613.1b, 611.2a; Galadriel group 3): the two permanents `first` and `second` name
    * (each `this` or a `target`) swap controllers as this resolves. If the entire exchange can't be completed (one of them is no longer a permanent on the battlefield, or one of
    * the two selectors names nothing) no part of it happens; if the same player controls both, it does nothing (CR 701.12b). Otherwise each of the two players gains control
