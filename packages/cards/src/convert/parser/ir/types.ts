@@ -2614,7 +2614,8 @@ export interface IrTrigger extends IrNode {
     | 'defendingYou'
     | 'opponent'
     | 'opponentOrPlaneswalkers'
-    | 'player';
+    | 'player'
+    | 'enchantedPlayer';
   /** 'dealtDamage': "is dealt combat damage" rather than "is dealt damage" (stage P29, D-133). */
   readonly combat?: true;
   /** 'dealtDamage': "is dealt noncombat damage" (CR 120.2b, 603.2). */

@@ -1396,12 +1396,18 @@ function attacksAt(
     | 'opponent'
     | 'opponentOrPlaneswalkers'
     | 'player'
+    | 'enchantedPlayer'
     | undefined,
   target: AttackTarget | undefined,
   you: SeatId,
+  enchanted: SeatId | undefined,
 ): boolean {
   if (at === undefined) return true;
   if (target === undefined) return false;
+  // CR 303.4m, 508.1b (Curse of Predation): "attacks enchanted player": the player the Aura enchants, as a player; an Aura attached to no player never triggers.
+  if (at === 'enchantedPlayer') {
+    return enchanted !== undefined && target.kind === 'player' && target.seat === enchanted;
+  }
   // CR 508.1b, 508.6: "attacks one of your opponents": a player other than the controller, as a player.
   if (at === 'opponent') return target.kind === 'player' && target.seat !== you;
   // CR 508.1b, 508.6 (Gahiji, Honored One): "attacks one of your opponents or a planeswalker an opponent controls": an opponent of the controller as a player, or a
@@ -1447,7 +1453,13 @@ function matches(
       ) {
         return false;
       }
-      return attacksAt(state, trigger.at, occ.attackTarget, candidate.controller);
+      return attacksAt(
+        state,
+        trigger.at,
+        occ.attackTarget,
+        candidate.controller,
+        candidate.attachedToPlayer,
+      );
     case 'entersBattlefield':
       // D-135: "enters untapped" / "enters tapped": how it entered, as it is the moment the event is noticed (the state its
       // enters replacements, CR 614.1c, left it in).

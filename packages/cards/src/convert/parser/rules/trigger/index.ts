@@ -273,6 +273,8 @@ const OR_EVENT = choice(
   EVENT_WORDS.becomesMonstrous,
   EVENT_WORDS.becomesRenowned,
   EVENT_WORDS.dealsCombatDamageToPlayer,
+  // Deadwood Treefolk (CR 603.6c, 603.10a): "enters or leaves the battlefield", the second a leaves-the-battlefield ability that looks back in time.
+  EVENT_WORDS.leavesBattlefield,
 );
 
 function trigger(
@@ -502,6 +504,8 @@ export const TRIGGER_ATTACKS_YOU = defineRule<IrTrigger>({
     'a creature you control attacks a player',
     // Namor: the player attacked has more life than you.
     '~ attacks a player who has more life than you',
+    // Curse of Predation, Curse of the Forsaken (CR 303.4m).
+    'a creature attacks enchanted player',
   ],
   rejects: [
     '~ attacks a player and',
@@ -519,6 +523,8 @@ export const TRIGGER_ATTACKS_YOU = defineRule<IrTrigger>({
     'a creature attacks you alone',
     'a creature attacks you and',
     'a creature attacks target player',
+    'a creature attacks enchanted player or a planeswalker they control',
+    'a creature attacks enchanted players',
     'you attack you',
     '~ attacks a player who has more life than you and',
     '~ attacks a player who has more life than another player',
@@ -533,6 +539,11 @@ export const TRIGGER_ATTACKS_YOU = defineRule<IrTrigger>({
           () => 'youOrPlaneswalkers' as const,
         ),
         map(pattern(/ attacks you(?![\p{L}\p{N}]| or )/iu), () => 'you' as const),
+        // Curse of Predation (CR 303.4m, 508.1b): the player the Aura enchants, as a player.
+        map(
+          pattern(/ attacks enchanted player(?![\p{L}\p{N}'’]| (?:and|or)(?![\p{L}\p{N}]))/iu),
+          () => 'enchantedPlayer' as const,
+        ),
         // CR 508.1b, 508.6, 603.2 (Shredder, Shadow Master): a creature declared as attacking a player, not a planeswalker or a battle.
         // Namor (CR 603.2, 119.1): "attacks a player who has more life than you", a condition of the event itself.
         map(
@@ -882,6 +893,8 @@ export const TRIGGER_OR = defineRule<IrTrigger>({
     '~ attacks, blocks, or becomes the target of a spell',
     '~ enters, attacks, or dies',
     'another creature you control attacks, blocks, or dies',
+    // Deadwood Treefolk (CR 603.6c): a leaves-the-battlefield event.
+    '~ enters or leaves the battlefield',
     // CR 701.37a (Monstrosity), 603.2: the monstrosity action is an event like any other of the subject.
     '~ enters or becomes monstrous',
     // CR 510.2, 603.2c: Misfortune Teller.

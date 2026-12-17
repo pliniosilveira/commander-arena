@@ -9613,6 +9613,8 @@ export type Trigger =
        * `yourOpponents` ("attacks one of your opponents", CR 508.5): the defending player of the creature as it was declared (read as for `defendingYou`) is an opponent of the controller of this ability.
        * `opponentOrPlaneswalkers` ("attacks one of your opponents or a planeswalker an opponent controls", Gahiji, CR 508.1b, 508.6): an opponent of the controller of this ability as a player, or a planeswalker an opponent controls.
        * `player` ("attacks a player", Shredder, Shadow Master; CR 508.1b): declared as attacking a player, whoever, and not a planeswalker or a battle.
+       * `enchantedPlayer` ("attacks enchanted player", Curse of Predation; CR 303.4m, 508.1b): declared as attacking, as a player, the player the Aura with this ability enchants
+       * (not a planeswalker of theirs). Only in an Aura that enchants a player (`validateCard`); an Aura attached to no player never triggers.
        */
       readonly at?:
         | 'you'
@@ -9620,7 +9622,8 @@ export type Trigger =
         | 'defendingYou'
         | 'opponent'
         | 'opponentOrPlaneswalkers'
-        | 'player';
+        | 'player'
+        | 'enchantedPlayer';
     }
   /**
    * "Whenever you cast a spell", "whenever an opponent casts a spell" (CR 601.2i, 603.2): `by` is the

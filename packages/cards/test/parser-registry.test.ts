@@ -1651,6 +1651,7 @@ const EMBED: Readonly<Record<string, Embed>> = {
     (e) => `At the beginning of your end step, ${e}\n• Draw a card.\n• You gain 1 life.`,
   ),
   'trigger.you-attack-enchanted-player': whenever,
+  'trigger.player-attacks-enchanted-player': whenever,
   'effect.gains-cant-be-sacrificed': permanent(
     (e) =>
       `Whenever one or more Villains you control deal combat damage to a player, gain control of target noncreature, nonland permanent that player controls until the end of your next turn. ${cap(e)}.`,
@@ -2453,6 +2454,10 @@ const EMBED: Readonly<Record<string, Embed>> = {
   'condition.control-or-returned': spell(
     (e) =>
       `Mill four cards. You may put a permanent card from among them into your hand. If ${e}, create a Food token.`,
+  ),
+  'condition.asked-player-does': permanent(
+    (e) =>
+      `Whenever a player attacks one or more of your opponents, that attacking player may discard a card. If ${e}, they draw a card.`,
   ),
   'condition.player-declines': permanent(
     (e) => `When ~ enters, target opponent may have you draw a card. If ${e}, you gain 1 life.`,

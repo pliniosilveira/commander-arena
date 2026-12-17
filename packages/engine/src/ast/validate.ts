@@ -1871,6 +1871,7 @@ function checkTrigger(t: Trigger, path: string, out: AstIssue[]): void {
         'opponent',
         'opponentOrPlaneswalkers',
         'player',
+        'enchantedPlayer',
       ])
     ) {
       issue(out, `${path}.at`, `unknown attack target ${JSON.stringify(at)}`);
@@ -4867,7 +4868,10 @@ function checkFace(
     // CR 107.3a, 702.35a (Avacyn's Judgment): the X may be the one of a madness, miracle or harmonize cost the face lists.
     const altX = (face.alternativeCosts ?? []).some(
       (a) =>
-        (a?.kind === 'madness' || a?.kind === 'miracle' || a?.kind === 'harmonize') &&
+        (a?.kind === 'madness' ||
+          a?.kind === 'miracle' ||
+          a?.kind === 'harmonize' ||
+          a?.kind === 'overload') &&
         hasXCost(a.cost),
     );
     if (face.spell.x === true && !hasXCost(spellCosts(face)) && !altX) {

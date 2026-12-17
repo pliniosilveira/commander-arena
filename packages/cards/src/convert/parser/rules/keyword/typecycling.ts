@@ -5,7 +5,7 @@
  * works only from the hand, CR 702.29f). The engine keeps it as one keyword with the filter of the
  * search and the cost without the discard (D-110), so the lowering only builds that keyword.
  */
-import { choice, fail, literal, map, pattern, sequence } from '../../combinators';
+import { choice, fail, literal, map, pattern, separatedBy1, sequence } from '../../combinators';
 import type { IrCost, IrKeyword } from '../../ir/types';
 import { CREATURE_TYPES } from '../noun/creature-types';
 import { defineRule, family, node } from '../registry';
@@ -34,6 +34,9 @@ const TYPE_WORD = choice(...TYPECYCLINGS.map(([word]) => map(literal(`${word} `)
  * type is one of the five basic land types or "basic land", or a creature type of the table
  * ("Wizardcycling {2}", "Halflingcycling {4}", Galadriel deck group 2, D-538: CR 702.29e takes any
  * card type or subtype). "Landcycling", a word that is no type and a cost of anything else stay unread.
+ * A list of different typecyclings separated by commas ("Mountaincycling {2}, forestcycling {2}",
+ * Valley Rannet) is one keyword each: separate activated abilities, the one to use named as it is
+ * activated (CR 702.29e; the card's ruling). The same typecycling twice stays unread.
  */
 export const KEYWORD_TYPECYCLING = defineRule<readonly IrKeyword[]>({
   id: 'keyword.typecycling',
@@ -54,6 +57,8 @@ export const KEYWORD_TYPECYCLING = defineRule<readonly IrKeyword[]>({
     'Wizardcycling {2}',
     'Halflingcycling {4}',
     'Slivercycling {3}',
+    'Mountaincycling {2}, forestcycling {2}',
+    'Plainscycling {2}, islandcycling {2}',
   ],
   rejects: [
     'Basic landcycling',
@@ -75,41 +80,47 @@ export const KEYWORD_TYPECYCLING = defineRule<readonly IrKeyword[]>({
     'Basic landwalk',
     'Cycling {2}',
   ],
-  parse: map(
-    node<{ word: string; quality?: string; cost: IrCost }, IrKeyword>(
-      'keyword.typecycling',
-      choice(
-        map(
-          sequence(TYPE_WORD, family<IrCost>('cost', { only: ['cost.mana'] })),
-          ([word, cost]) => ({ word, cost }),
-        ),
-        (ctx, pos) => {
-          const r = sequence(
-            pattern(/[A-Z][a-z]+(?=cycling \{)/u),
-            literal('cycling '),
-            family<IrCost>('cost', { only: ['cost.mana'] }),
-          )(ctx, pos);
-          if (!r.ok) return r;
-          const [type, , cost] = r.value;
-          const word = type[0];
-          if (word === undefined || !CREATURE_TYPES.has(word)) return fail(ctx, pos);
-          return {
-            ok: true,
-            value: { word: `${word.toLowerCase()}cycling`, quality: word, cost },
-            pos: r.pos,
-          };
-        },
-      ),
-      ({ word, quality, cost }) => ({
-        kind: 'keyword',
-        name: word,
-        params: [],
-        cost: [cost],
-        ...(quality === undefined ? {} : { quality }),
-      }),
-    ),
-    (keyword): readonly IrKeyword[] => [keyword],
-  ),
+  parse: (ctx, pos) => {
+    const r = separatedBy1(ONE_TYPECYCLING, literal(', '))(ctx, pos);
+    if (!r.ok) return r;
+    const names = r.value.map((k) => k.name);
+    if (new Set(names).size !== names.length) return fail(ctx, pos);
+    return r;
+  },
 });
+
+/** One typecycling keyword: a word of the table or a creature type glued to "cycling", then a plain mana cost. */
+const ONE_TYPECYCLING = node<{ word: string; quality?: string; cost: IrCost }, IrKeyword>(
+  'keyword.typecycling',
+  choice(
+    map(sequence(TYPE_WORD, family<IrCost>('cost', { only: ['cost.mana'] })), ([word, cost]) => ({
+      word,
+      cost,
+    })),
+    (ctx, pos) => {
+      const r = sequence(
+        pattern(/[A-Z][a-z]+(?=cycling \{)/u),
+        literal('cycling '),
+        family<IrCost>('cost', { only: ['cost.mana'] }),
+      )(ctx, pos);
+      if (!r.ok) return r;
+      const [type, , cost] = r.value;
+      const word = type[0];
+      if (word === undefined || !CREATURE_TYPES.has(word)) return fail(ctx, pos);
+      return {
+        ok: true,
+        value: { word: `${word.toLowerCase()}cycling`, quality: word, cost },
+        pos: r.pos,
+      };
+    },
+  ),
+  ({ word, quality, cost }) => ({
+    kind: 'keyword',
+    name: word,
+    params: [],
+    cost: [cost],
+    ...(quality === undefined ? {} : { quality }),
+  }),
+);
 
 export const TYPECYCLING_RULES = [KEYWORD_TYPECYCLING];
