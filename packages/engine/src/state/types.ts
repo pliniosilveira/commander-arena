@@ -42,22 +42,10 @@ import type { ManaColor, ManaObject, ManaRestriction } from '../mana/types';
 import type { RngState } from '../rng/types';
 import type { ChosenTarget } from './chosen';
 import type { AttackTarget } from './combat-types';
-import type { PendingDecision, VoteCast } from './decisions';
+import type { PendingDecision } from './decisions';
+import type { StepId, VoteCast } from './events';
 
-export type StepId =
-  | 'untap'
-  | 'upkeep'
-  | 'draw'
-  | 'precombatMain'
-  | 'beginningOfCombat'
-  | 'declareAttackers'
-  | 'declareBlockers'
-  | 'firstStrikeDamage'
-  | 'combatDamage'
-  | 'endOfCombat'
-  | 'postcombatMain'
-  | 'end'
-  | 'cleanup';
+export type { StepId };
 
 export type PhaseId = 'beginning' | 'precombatMain' | 'combat' | 'postcombatMain' | 'ending';
 

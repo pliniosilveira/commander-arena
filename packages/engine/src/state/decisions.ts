@@ -13,7 +13,9 @@ import type { CardId, DecisionId, ObjectId, SeatId } from '../ids';
 import type { ManaColor } from '../mana/types';
 import type { ChosenTarget } from './chosen';
 import type { AttackTarget, DamageAssignment, DamageChoice, DamageRecipient } from './combat-types';
-import type { GameEvent } from './events';
+import type { GameEvent, VoteCast } from './events';
+
+export type { VoteCast };
 
 /** What a land played from the hand has been asked and answered so far (`ChooseOptionDecision.entersSoFar`). */
 export interface EntersSoFar {
@@ -1428,12 +1430,6 @@ export interface DamageResume {
   readonly step: 'firstStrike' | 'regular';
   readonly assignments: readonly DamageAssignment[];
   readonly answers: readonly string[];
-}
-
-/** One vote (CR 701.38a, D-194): the player who voted and the option they chose. */
-export interface VoteCast {
-  readonly seat: SeatId;
-  readonly option: string;
 }
 
 /** The question of a `'vote'` choice (CR 701.38a, D-194): who controls the effect, and the votes already cast in it. */
