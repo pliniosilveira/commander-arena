@@ -3,13 +3,15 @@
  * and to validate the action chosen (`rules/face-down-actions.ts`), as every legality function is, so the UI and the AI cannot diverge from the rules. It imports nothing that
  * lists priority options, so `priority.ts` can import it.
  */
+import type { ObjectFilter } from '../ast/types';
 import type { ObjectId, SeatId } from '../ids';
 import { definitionOf, getObject } from '../state/ops';
 import type { GameObject, GameState } from '../state/types';
-import { manaSymbolsOf, namedAlternativeCostOf } from './alt-costs';
+import { manaSymbolsOf, namedAlternativeCostOf, turnUpSacrificeOfFace } from './alt-costs';
 import { controllerOf } from './control';
 import { faceDownBy, faceDownPermanents } from './face-down';
 import { planFor } from './mana-engine';
+import { sacrificeCandidates } from './sacrifice';
 import { largestPayableX, withX, xSymbolCount } from './x-value';
 
 /**
@@ -52,11 +54,38 @@ export function largestTurnUpX(state: GameState, seat: SeatId, symbols: readonly
   );
 }
 
-/** CR 701.40b, 116.2b: whether `seat` may turn `obj` face up now: it controls it, it can be turned face up, and the seat can pay its cost. */
+/**
+ * CR 702.37e, 118.3, 701.21a (Gift of Doom: "Morph—Sacrifice another creature."): the filter of the permanent that turning `obj` face up sacrifices besides its mana, or null when the
+ * cost is mana only (every cost but a morph cost that names one).
+ */
+export function turnUpSacrificeOf(state: GameState, obj: GameObject): ObjectFilter | null {
+  if (obj.zone !== 'battlefield' || obj.card === null || faceDownBy(obj) !== 'morph') return null;
+  return turnUpSacrificeOfFace(definitionOf(state, obj.card).faces[0] ?? null);
+}
+
+/** The permanents `seat` may sacrifice to turn `obj` face up (CR 701.21a: its own, and not one that can't be sacrificed); none when the cost has no sacrifice. */
+export function turnUpSacrificeChoices(
+  state: GameState,
+  seat: SeatId,
+  obj: GameObject,
+): ObjectId[] {
+  const filter = turnUpSacrificeOf(state, obj);
+  return filter === null
+    ? []
+    : sacrificeCandidates(state, seat, obj.id, filter).filter((id) => id !== obj.id);
+}
+
+/** CR 701.40b, 116.2b: whether `seat` may turn `obj` face up now: it controls it, it can be turned face up, and the seat can pay its cost (the mana, and a permanent to sacrifice). */
 export function canTurnFaceUp(state: GameState, seat: SeatId, obj: GameObject): boolean {
   if (controllerOf(state, obj) !== seat) return false;
   const symbols = turnUpSymbols(state, obj);
   if (symbols === null) return false;
+  if (
+    turnUpSacrificeOf(state, obj) !== null &&
+    turnUpSacrificeChoices(state, seat, obj).length === 0
+  ) {
+    return false;
+  }
   return (
     symbols.length === 0 ||
     planFor(state, seat, symbols, { ability: true, turnFaceUp: true }) !== null

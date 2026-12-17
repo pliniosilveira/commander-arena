@@ -29,6 +29,7 @@ import {
 } from '../src/ui/board/face-down-art';
 import { menuItems } from '../src/ui/decisions/abilities';
 import { payBarPrompt, payCancelLabel } from '../src/ui/decisions/payment';
+import { auraHostPrompt } from '../src/ui/decisions/permanents-angels';
 import { playableObjects } from '../src/ui/decisions/priority';
 import { lookupIndexFor } from './decisions-helpers';
 
@@ -300,5 +301,39 @@ describe('the Manifest token picture', () => {
     const missing = (async () => ({ ok: false }) as Response) as unknown as typeof fetch;
     expect(await manifestTokenArt(missing)).toBeNull();
     resetManifestTokenArt();
+  });
+});
+
+describe('turning a face-down Aura face up for a sacrifice (CR 702.37e, 118.3; Gift of Doom)', () => {
+  const GIFT = 'SYNTHETIC Morph Gift';
+
+  test('the view says the turn-up sacrifices, and the questions are the sacrifice and the creature to attach to', () => {
+    const h = scenario()
+      .seat(0)
+      .life(20)
+      .battlefield(GIFT, { faceDown: 'morph' })
+      .battlefield('Grizzly Bears')
+      .battlefield('Llanowar Elves')
+      .library(...FILLER)
+      .seat(1)
+      .life(20)
+      .library(...FILLER)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    const face = getView(h.state, 0).battlefield.find((o) => o.faceDown === true);
+    expect(face?.turnFaceUpSacrifice).toBe(true);
+    expect(face?.turnFaceUpCost).toEqual([]);
+    h.act(0).turnFaceUp(GIFT);
+    expect(h.state.pending).toMatchObject({
+      kind: 'choosePermanent',
+      purpose: 'sacrifice',
+      turnUp: true,
+    });
+    h.act(0).choosePermanents('Grizzly Bears');
+    const d = h.state.pending;
+    if (d?.kind !== 'choosePermanent') throw new Error('expected the attach choice');
+    expect(auraHostPrompt(d, lookupIndexFor(getView(h.state, 0).battlefield))).toContain(
+      'as it is turned face up',
+    );
   });
 });

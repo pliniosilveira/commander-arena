@@ -1510,6 +1510,13 @@ export function lowerReplacement(ability: Replacement): LowerResult<readonly Abi
     if (blocked !== null) return blocked;
     return built({ kind: 'asTurnedFaceUp', counter: counter.name, count: count.value });
   }
+  if (event.verb === 'asTurnedFaceUpAttach') {
+    // CR 702.37e, 303.4f (Gift of Doom): "As ~ is turned face up, you may attach it to a creature."
+    if (event.condition !== undefined) return failure(ability);
+    const blocked = gate(ability, ['ability:replacement', 'replacement:asTurnedFaceUpAttach']);
+    if (blocked !== null) return blocked;
+    return built({ kind: 'asTurnedFaceUpAttach', filter: { types: ['creature'] } });
+  }
   if (event.verb === 'entersTappedUnlessReveals') {
     // D-208 (CR 701.20, 701.4): "you may reveal a Mountain or Plains card from your hand" / "you may behold a Jace".
     const spec = event.args.reveal;

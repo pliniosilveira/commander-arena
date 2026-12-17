@@ -13,6 +13,9 @@ import type { CardId, DecisionId, ObjectId, SeatId } from '../ids';
 import type { ManaColor } from '../mana/types';
 import type { ChosenTarget } from './chosen';
 import type { AttackTarget, DamageAssignment, DamageChoice, DamageRecipient } from './combat-types';
+import type { GameEvent, VoteCast } from './events';
+
+export type { VoteCast };
 
 /** What a land played from the hand has been asked and answered so far (`ChooseOptionDecision.entersSoFar`). */
 export interface EntersSoFar {
@@ -690,6 +693,17 @@ export interface ChoosePermanentDecision extends DecisionBase {
    * rewinds the whole activation (CR 733).
    */
   readonly forCost?: boolean;
+  /**
+   * True for a choice of the special action of turning a face-down permanent face up (CR 116.2b, 702.37e, Gift of Doom; `source` is that permanent, no spell or ability is involved): purpose
+   * `'sacrifice'` with `forCost` is the permanent a morph cost sacrifices (`cancel` takes the special action back), and purpose `'auraHost'` is the creature the Aura attaches to as it is turned face up
+   * (`min` 0: "you may", `max` 1, `subject` the Aura; the cost is paid, so there is no `cancel`). Absent for every other choice.
+   */
+  readonly turnUp?: true;
+  /**
+   * For the `'auraHost'` choice of `turnUp`: the events of turning the permanent face up (the cost paid, the `turnedFaceUp` event, the counters put on it), which the abilities they
+   * trigger are put on the stack for once the Aura is attached (CR 603.3, 116.1). Absent for every other choice.
+   */
+  readonly turnUpEvents?: readonly GameEvent[];
   /**
    * For `'waterbendCost'` (CR 701.67a): the sets of `legal` the engine worked out leave a cost the mana can pay, the biggest first (the empty set, when all can be paid in mana, last).
    * They are what the legal answers list; any other set that leaves a cost the mana can pay is accepted too.
@@ -1416,12 +1430,6 @@ export interface DamageResume {
   readonly step: 'firstStrike' | 'regular';
   readonly assignments: readonly DamageAssignment[];
   readonly answers: readonly string[];
-}
-
-/** One vote (CR 701.38a, D-194): the player who voted and the option they chose. */
-export interface VoteCast {
-  readonly seat: SeatId;
-  readonly option: string;
 }
 
 /** The question of a `'vote'` choice (CR 701.38a, D-194): who controls the effect, and the votes already cast in it. */

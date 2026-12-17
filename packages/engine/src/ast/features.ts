@@ -301,6 +301,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'moveFaceDownMorph',
     // CR 702.37b (Megamorph): a morph cost that puts a +1/+1 counter on the permanent as it is turned face up (`AlternativeCost.megamorph`).
     'megamorph',
+    // CR 702.37e, 118.3 (Gift of Doom): "Morph—Sacrifice another creature.": a morph cost that sacrifices a permanent as the permanent is turned face up (`AlternativeCost.turnUpSacrifice`).
+    'morphSacrifice',
     // Issue 103: "Reveal cards from the top of your library until you reveal a creature card for each wild vote ... then shuffle the rest into your library" (`revealUntil` with `count` and `rest`).
     'revealUntilCount',
     // "Reveal cards from the top of your library until you reveal X creature cards. Put all creature cards revealed this way into your graveyard, then put the rest on the bottom" (`revealUntil` with `put: 'graveyard'`).
@@ -1535,6 +1537,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     'entersPrepared',
     // CR 701.40b, 708.8 (Hooded Hydra): "As ~ is turned face up, put five +1/+1 counters on it."
     'asTurnedFaceUp',
+    // CR 702.37e, 708.8, 303.4f (Gift of Doom): "As this Aura is turned face up, you may attach it to a creature."
+    'asTurnedFaceUpAttach',
     // CR 701.27, 712.18 (Ludevic, Necrogenius): "As this creature transforms into ..., it becomes a copy of a creature card exiled with it, except ...".
     'asTransforms',
     'asEntersChoose',
@@ -3598,6 +3602,8 @@ export const ABILITY_FEATURES = [
   'moveFaceDownMorph',
   /** "Megamorph {4}{G}" (CR 702.37b): the engine's `megamorph` flag of the morph alternative cost, a +1/+1 counter as the permanent is turned face up for it. */
   'megamorph',
+  /** "Morph—Sacrifice another creature." (Gift of Doom, CR 702.37e, 118.3): the engine's `turnUpSacrifice` of the morph alternative cost, a permanent sacrificed as the permanent is turned face up. */
+  'morphSacrifice',
   /** "Reveal cards until you reveal a creature card for each wild vote. Put those creature cards onto the battlefield, then shuffle the rest into your library" (issue 103, CR 701.20, 701.24): the engine's `revealUntil` with `count` and `rest`. */
   'revealUntilCount',
   /** "Reveal cards until you reveal X creature cards. Put all creature cards revealed this way into your graveyard, then put the rest on the bottom of your library in a random order" (Death Toll deck group B, CR 701.20, 401.4): the engine's `revealUntil` with `put: 'graveyard'`. */
@@ -5544,6 +5550,7 @@ const ABILITY_TABLE: KindTable<Ability['kind'] | AbilityFeatureKind> = {
   manifestFromHand: true,
   moveFaceDownMorph: true,
   megamorph: true,
+  morphSacrifice: true,
   revealUntilCount: true,
   revealUntilGraveyard: true,
   revealUntilEachPlayer: true,
@@ -6260,6 +6267,7 @@ const REPLACEMENT_TABLE: KindTable<Replacement['kind']> = {
   entersTappedUnlessReveals: true,
   entersPrepared: true,
   asTurnedFaceUp: true,
+  asTurnedFaceUpAttach: true,
   asTransforms: true,
   asEntersChoose: true,
   asAttachedChoose: true,

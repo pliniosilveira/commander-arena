@@ -204,6 +204,7 @@ import { SYNTHETIC_MELD_LIST } from './synthetic-meld';
 import { SYNTHETIC_MIRACLE_LIST } from './synthetic-miracle';
 import { SYNTHETIC_MODAL_LIST } from './synthetic-modal';
 import { SYNTHETIC_MORPH_LIST } from './synthetic-morph';
+import { SYNTHETIC_MORPH_SACRIFICE_LIST } from './synthetic-morph-sacrifice';
 import { SYNTHETIC_MORPH_X_LIST } from './synthetic-morph-x';
 import { SYNTHETIC_MUTATE_LIST } from './synthetic-mutate';
 import { SYNTHETIC_NIV_DRAW_LIST } from './synthetic-niv-draw';
@@ -519,6 +520,7 @@ export const SYNTHETIC_ALL_LIST: readonly CardDefinition[] = [
   ...SYNTHETIC_MANIFEST_LIST,
   ...SYNTHETIC_MEGAMORPH_LIST,
   ...SYNTHETIC_MORPH_X_LIST,
+  ...SYNTHETIC_MORPH_SACRIFICE_LIST,
   ...SYNTHETIC_TURN_UP_LIST,
   ...SYNTHETIC_TURN_UP_MORE_LIST,
   ...SYNTHETIC_MANIFEST_B_LIST,

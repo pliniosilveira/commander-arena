@@ -447,6 +447,10 @@ function checkReplacement(r: Replacement, path: string, out: AstIssue[]): void {
         issue(out, `${path}.count`, 'the number of counters must be a whole number of 1 or more');
       }
       break;
+    case 'asTurnedFaceUpAttach':
+      // CR 702.37e, 303.4f (Gift of Doom): the creature (a filter of the battlefield) the Aura may be attached to; that the card is an Aura with a morph or disguise cost is checked with the face.
+      checkFilter(r.filter, `${path}.filter`, out);
+      break;
     case 'entersPrepared':
       // D-214: where it may stand is checked with the layout (`layoutStructureIssues`).
       break;

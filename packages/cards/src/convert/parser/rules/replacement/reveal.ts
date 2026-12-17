@@ -270,8 +270,54 @@ export const REPLACEMENT_AS_TURNED_FACE_UP_COUNTERS = defineRule<IrAbility>({
   },
 });
 
+/**
+ * `replacement.as-turned-face-up-attach`: "As ~ is turned face up, you may attach it to a creature." (Gift of Doom; CR 702.37e, 708.8, 303.4f, 701.3; the CR text was not available to
+ * check): as the Aura is turned face up, by the special action or by an effect, its controller may attach it to a creature (nothing targets). The engine's
+ * `asTurnedFaceUpAttach`. Not read: another object than "a creature", no "you may", a condition, a following clause.
+ */
+export const REPLACEMENT_AS_TURNED_FACE_UP_ATTACH = defineRule<IrAbility>({
+  id: 'replacement.as-turned-face-up-attach',
+  family: 'replacement',
+  leading: ['as'],
+  cites: [
+    'CR 702.37e (Morph)',
+    'CR 708.8 (Face-Down Spells and Permanents)',
+    'CR 303.4f (Aura Permanents)',
+    'CR 701.3 (Attach)',
+  ],
+  examples: ['As ~ is turned face up, you may attach it to a creature.'],
+  rejects: [
+    'As ~ is turned face up, you may attach it to a creature',
+    'As ~ is turned face up, attach it to a creature.',
+    'As ~ is turned face up, you may attach it to a land.',
+    'As ~ is turned face up, you may attach it to target creature.',
+    'As ~ is turned face up, you may attach it to a creature and draw a card.',
+    'As ~ enters, you may attach it to a creature.',
+    'As ~ is turned face up, put five +1/+1 counters on it.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'replacement.as-turned-face-up-attach';
+    const r = spanned(literal('as ~ is turned face up, you may attach it to a creature.'))(
+      ctx,
+      pos,
+    );
+    if (!r.ok) return r;
+    const span = r.value.span;
+    const event: IrClause = {
+      kind: 'clause',
+      verb: 'asTurnedFaceUpAttach',
+      args: {},
+      optional: false,
+      span,
+      rule: id,
+    };
+    return { ok: true, value: replacement(id, span, event), pos: r.pos };
+  },
+});
+
 export const REVEAL_REPLACEMENT_RULES = [
   REPLACEMENT_AS_TURNED_FACE_UP_COUNTERS,
+  REPLACEMENT_AS_TURNED_FACE_UP_ATTACH,
   REPLACEMENT_ENTERS_TAPPED_UNLESS_REVEALS_OR,
   REPLACEMENT_ENTERS_TAPPED_UNLESS_REVEALS,
   REPLACEMENT_ENTERS_PREPARED,

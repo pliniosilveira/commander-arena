@@ -3473,8 +3473,8 @@ export type PermanentAlternativeKind =
  *   is not a land.
  * - `morph` (CR 702.37a, 702.37c, 708.4): the `cost` (mana only) is the MORPH cost, paid to turn the permanent face up (CR 702.37e); it may have an {X} (Bane of the Living, "Morph {X}{B}{B}"): the player announces X as the permanent is turned face up by the special action, the permanent remembers it (`GameObject.turnedUpX`, read by the amount `turnedUpX`), and X is 0 when an effect turns it up; the cast it allows is of the card as a 2/2
  *   face-down creature spell with no name, text or mana cost, paying {3} rather than its mana cost, from any zone the card could be cast from. The engine adds the {3}, the
- *   face-down status of the spell and of the permanent it becomes, and the special action; the card lists only the morph cost. On a creature card (CR 701.40b: a face-down
- *   permanent is a creature).
+ *   face-down status of the spell and of the permanent it becomes, and the special action; the card lists only the morph cost. On a creature card, a land card or any other card (CR 701.40b: a face-down
+ *   permanent is a creature, whatever the card is face up; Gift of Doom is an Aura with morph). The cost may be a sacrifice instead of mana (`turnUpSacrifice`).
  * - `disguise` (CR 702.168a, 702.168c, 708.4): as `morph`, with the DISGUISE cost (mana only, no X) that turns the permanent face up (CR 702.168d); the face-down creature is a 2/2
  *   with ward {2} (CR 702.168a). On a creature card.
  * - `tapPermanents` (D-149, CR 118.9): "You may pay {W} and tap four untapped creatures you control with flying rather than pay this
@@ -3546,6 +3546,13 @@ export type AlternativeCost =
        * permanent turned face up some other way (a manifested one is turned up for its mana cost, CR 701.40b).
        */
       readonly megamorph?: true;
+      /**
+       * `morph` only (Gift of Doom, "Morph—Sacrifice another creature.", CR 702.37e, 118.3, 701.21a): turning the permanent face up also sacrifices one permanent its controller
+       * controls that matches the filter, which is chosen as the special action is taken (a `choosePermanent` of purpose `sacrifice` and `forCost`, `cancel` takes the action back);
+       * "another" is `other`, the face-down permanent itself being a creature. The cost can be paid only while such a permanent can be sacrificed. The morph `cost` is then {0}: a
+       * morph cost with mana and a sacrifice both is not built. Not with `megamorph`.
+       */
+      readonly turnUpSacrifice?: ObjectFilter;
       readonly condition?: Condition;
     }
   | {
@@ -12947,6 +12954,13 @@ export type Replacement =
    * card, since a face-down permanent has no abilities. Only a whole number of 1 or more.
    */
   | { readonly kind: 'asTurnedFaceUp'; readonly counter: string; readonly count: number }
+  /**
+   * "As this Aura is turned face up, you may attach it to a creature." (Gift of Doom, CR 702.37e, 708.8, 303.4f, 701.3; the CR text was not available to check): as the permanent is turned face
+   * up, by the special action or by an effect, its controller may choose a permanent the `filter` matches that the Aura could be attached to (its enchant ability allows it, no protection
+   * from it; nothing targets, so hexproof and shroud do not matter) and attach it; nobody acts in between. With no such permanent, or when the controller declines, it stays unattached and is put
+   * into its owner's graveyard by the state-based action (CR 704.5m). The ability is on the card's face-up side and is read from the card, since a face-down permanent has no abilities. Only on an Aura.
+   */
+  | { readonly kind: 'asTurnedFaceUpAttach'; readonly filter: ObjectFilter }
   | {
       readonly kind: 'entersTappedUnlessReveals';
       readonly filter: ObjectFilter;

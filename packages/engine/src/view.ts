@@ -25,7 +25,7 @@ import { copiableValues, isCopying } from './rules/copiable';
 import { derive, oracleTextOf } from './rules/derive';
 import { DUNGEONS, roomData } from './rules/dungeon-data';
 import { faceDownBy, faceDownLabel, withoutFaceDown } from './rules/face-down';
-import { turnUpCostSymbols, turnUpSymbols } from './rules/face-down-legality';
+import { turnUpCostSymbols, turnUpSacrificeOf, turnUpSymbols } from './rules/face-down-legality';
 import { goadersOf } from './rules/goad';
 import { INHERENT_TEXT, inherentName } from './rules/inherent';
 import { keywordsOf } from './rules/keywords';
@@ -332,6 +332,8 @@ export interface ObjectView {
    * pay it now is the priority decision's: it lists a `turnFaceUp` option when they can.
    */
   readonly turnFaceUpCost?: readonly string[];
+  /** Only with `turnFaceUpCost`: turning it face up also sacrifices a permanent its controller chooses (CR 702.37e, 118.3: "Morph—Sacrifice another creature."). */
+  readonly turnFaceUpSacrifice?: true;
   /**
    * Only in the view of the player who controls a face-down permanent that can be turned face up: what it would be the moment it was turned face up now, with everything that
    * applies to it as it is (counters, effects, other permanents' abilities): its power and toughness and its keyword abilities. For deciding whether to turn it up (the AI reads
@@ -1009,6 +1011,10 @@ function objectView(state: GameState, id: ObjectId, viewer: SeatId): ObjectView 
             (symbol) => symbol !== '0',
           ),
         }),
+    // CR 702.37e, 118.3 (Gift of Doom): its morph cost sacrifices a permanent besides the mana.
+    ...(turnUp === null || turnUpSacrificeOf(state, obj) === null
+      ? {}
+      : { turnFaceUpSacrifice: true as const }),
     ...(upNow === null || upDerived === null
       ? {}
       : {

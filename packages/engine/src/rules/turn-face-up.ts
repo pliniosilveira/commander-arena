@@ -15,6 +15,7 @@ import { controllerOf, restampPatch } from './control';
 import { faceDownBy, withoutFaceDown } from './face-down';
 import { matchesFilter, resolveObjects, type SelectContext } from './select';
 import { done, type StepOutcome } from './step-outcome';
+import { turnUpAttachFilter } from './turn-up-attach';
 import { markTurnedUp, putTurnedUpCounters, turnedUpXPatch } from './turn-up-counters';
 
 type ChooseTapInstruction = Extract<Instruction, { kind: 'chooseTap' }>;
@@ -115,6 +116,7 @@ export function runChooseTurnUp(
 function turnUp(state: GameState, ids: readonly ObjectId[]): StepOutcome {
   let next = state;
   const events: GameEvent[] = [];
+  const later: Instruction[] = [];
   let turned = 0;
   for (const id of ids) {
     const obj = next.objects[id];
@@ -157,7 +159,12 @@ function turnUp(state: GameState, ids: readonly ObjectId[]): StepOutcome {
     const asUp = putTurnedUpCounters(next, id, controllerOf(next, obj));
     next = asUp.state;
     events.push(...asUp.events);
+    // CR 702.37e, 303.4f (Gift of Doom): "As this Aura is turned face up, you may attach it to a creature": asked once it is up, before anything else of the effect.
+    const attachTo = turnUpAttachFilter(next, id);
+    if (attachTo !== null) {
+      later.push({ kind: 'turnUpAttach', object: id, filter: attachTo, chosen: null });
+    }
     turned += 1;
   }
-  return { ...done(next, events), performed: turned };
+  return { ...done(next, events, later), performed: turned };
 }

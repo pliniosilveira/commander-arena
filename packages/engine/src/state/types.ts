@@ -42,22 +42,10 @@ import type { ManaColor, ManaObject, ManaRestriction } from '../mana/types';
 import type { RngState } from '../rng/types';
 import type { ChosenTarget } from './chosen';
 import type { AttackTarget } from './combat-types';
-import type { PendingDecision, VoteCast } from './decisions';
+import type { PendingDecision } from './decisions';
+import type { StepId, VoteCast } from './events';
 
-export type StepId =
-  | 'untap'
-  | 'upkeep'
-  | 'draw'
-  | 'precombatMain'
-  | 'beginningOfCombat'
-  | 'declareAttackers'
-  | 'declareBlockers'
-  | 'firstStrikeDamage'
-  | 'combatDamage'
-  | 'endOfCombat'
-  | 'postcombatMain'
-  | 'end'
-  | 'cleanup';
+export type { StepId };
 
 export type PhaseId = 'beginning' | 'precombatMain' | 'combat' | 'postcombatMain' | 'ending';
 
@@ -2256,6 +2244,16 @@ export type Instruction =
         readonly reflexive: Extract<Effect, { readonly kind: 'reflexive' }>;
       };
       readonly upTo?: true;
+      readonly chosen: readonly ObjectId[] | null;
+    }
+  | {
+      /**
+       * "As this Aura is turned face up, you may attach it to a creature" when an effect turns it up (`asTurnedFaceUpAttach`, Gift of Doom, CR 702.37e, 701.3): its controller may choose a permanent
+       * `filter` matches that `object` could be attached to (a `choosePermanent` of purpose `auraHost`, `min` 0), and it becomes attached to it. `chosen` is the answer, null until asked.
+       */
+      readonly kind: 'turnUpAttach';
+      readonly object: ObjectId;
+      readonly filter: ObjectFilter;
       readonly chosen: readonly ObjectId[] | null;
     }
   | {
