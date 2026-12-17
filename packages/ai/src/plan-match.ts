@@ -7,18 +7,19 @@
  * target is found by the name it was cast under, among the seat's permanents that were not on the battlefield
  * just before it was cast (`movedId`).
  */
-import type {
-  Action,
-  AttackTarget,
-  ChooseModesDecision,
-  ChooseXDecision,
-  ChosenTarget,
-  DeclareAttackersDecision,
-  DeclareBlockersDecision,
-  GameView,
-  ObjectView,
-  PriorityDecision,
-  TargetsDecision,
+import {
+  type Action,
+  type AttackTarget,
+  type ChooseModesDecision,
+  type ChooseXDecision,
+  type ChosenTarget,
+  type DeclareAttackersDecision,
+  type DeclareBlockersDecision,
+  type GameView,
+  type ObjectView,
+  type PriorityDecision,
+  type TargetsDecision,
+  targetsAffordable,
 } from '@commander-arena/engine';
 import type { PlanBlock, PlanResponse, PlanStep, PlanTarget } from './plan-types';
 
@@ -149,7 +150,8 @@ export function planTargets(
     }
   }
   if (d.specs.some((s) => (counts.get(s.specId) ?? 0) < s.min)) return null;
-  return chosen;
+  // CR 601.2h: targets that make the spell cost more than it can be paid for are no legal answer.
+  return targetsAffordable(d, chosen) ? chosen : null;
 }
 
 function sameTarget(a: ChosenTarget, b: ChosenTarget): boolean {

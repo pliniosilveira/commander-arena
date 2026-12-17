@@ -1513,7 +1513,8 @@ export function checkDragonsReplacement(r: Replacement, path: string, out: AstIs
         f.stackKind !== undefined ||
         f.attacking !== undefined ||
         f.attackingYou !== undefined ||
-        f.other !== undefined,
+        // CR 708.11 (Vesuvan Shapeshifter): "another creature", read as the permanent is turned face up: only with `orTurnedFaceUp`.
+        (f.other !== undefined && !(f.other === true && r.orTurnedFaceUp === true)),
     )
   ) {
     issue(
@@ -1521,6 +1522,41 @@ export function checkDragonsReplacement(r: Replacement, path: string, out: AstIs
       `${path}.what`,
       'what is copied is a permanent on the battlefield: no zone, stackKind, combat or other',
     );
+  }
+  // Vesuvan Shapeshifter (CR 708.11, 611.2a, 708.8): "As ~ enters or is turned face up, you may choose another creature ... until ~ is turned face down, it becomes a copy".
+  if (r.orTurnedFaceUp !== undefined) {
+    if (r.orTurnedFaceUp !== true)
+      issue(out, `${path}.orTurnedFaceUp`, 'orTurnedFaceUp is true when present');
+    if (r.optional !== true)
+      issue(out, `${path}.orTurnedFaceUp`, 'a copy as the permanent is turned face up is a "may"');
+  }
+  if (r.untilTurnedFaceDown !== undefined) {
+    if (r.untilTurnedFaceDown !== true) {
+      issue(out, `${path}.untilTurnedFaceDown`, 'untilTurnedFaceDown is true when present');
+    }
+    if (r.duration !== 'permanent') {
+      issue(
+        out,
+        `${path}.untilTurnedFaceDown`,
+        'the copy lasts until the permanent is turned face down: its duration is permanent',
+      );
+    }
+  }
+  if (r.orTurnedFaceUp !== undefined || r.untilTurnedFaceDown !== undefined) {
+    if (
+      r.fromGraveyard !== undefined ||
+      r.exileTwoFromGraveyards !== undefined ||
+      r.withX !== undefined ||
+      r.extraCounters !== undefined ||
+      r.entersTapped !== undefined ||
+      r.ifEmbalmed !== undefined
+    ) {
+      issue(
+        out,
+        `${path}`,
+        'a copy as the permanent is turned face up or until it is turned face down copies a permanent on the battlefield, with no graveyard, X, counters, tapped or embalm exceptions',
+      );
+    }
   }
   // Federation Fleet deck (CR 614.12, 707.9, 700.4): "... a copy of any creature card in your graveyard that was put there from the battlefield this turn".
   if (r.fromGraveyard !== undefined && r.fromGraveyard !== true) {

@@ -12043,6 +12043,14 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
     case 'chooseNewTargets':
       // CR 115.7d: the objects are those on the stack as it resolves, or the target spell `spell` names.
       if (e.spell !== undefined) checkRef(e.spell, 'object', `${path}.spell`, scope, out);
+      // Sudden Substitution: "the spell's controller may choose new targets" names the spell the effect asks about.
+      if (e.chooser !== undefined) {
+        if (e.chooser !== 'spellController') {
+          issue(out, `${path}.chooser`, `unknown chooser ${JSON.stringify(e.chooser)}`);
+        } else if (e.spell === undefined) {
+          issue(out, `${path}.chooser`, 'chooser spellController needs the spell it names');
+        }
+      }
       break;
     case 'revealTopHighestChangesTargets':
       // Psychic Battle (CR 115.7d): the spell or ability that caused the trigger.

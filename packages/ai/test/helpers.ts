@@ -4687,17 +4687,36 @@ export const COVERAGE_CREATURES = FIXTURES.filter(
     ),
 ).map((card) => card.name);
 
+/** Whether a definition has an effect that makes its controller choose a number ("choose a number between 1 and 5"), which the engine asks as a `chooseX` decision. */
+function choosesANumber(card: CardDefinition): boolean {
+  const seen = (value: unknown): boolean => {
+    if (Array.isArray(value)) return value.some(seen);
+    if (typeof value !== 'object' || value === null) return false;
+    const node = value as Record<string, unknown>;
+    return node.kind === 'chooseNumber' || Object.values(node).some(seen);
+  };
+  return seen(card);
+}
+
 /**
- * The non-legendary creatures of the generic pool that ask a question as they enter ("As this creature enters, choose a creature type"), which is a `chooseOption` decision.
+ * The non-legendary creatures of the generic pool that ask a question as they enter ("As this creature enters, choose a creature type", a `chooseOption` decision) or make their
+ * controller choose a number when they enter ("choose a number between 1 and 5", a `chooseX` decision).
  * The 100 seeded games of games-100 draw one only by luck (the pool grows with every slice of creature fixtures), so the 'option' deck style plays them by construction.
  */
 export const OPTION_CREATURES = FIXTURES.filter(
   (card) =>
     CREATURES.includes(card.name) &&
-    (card.faces[0]?.abilities ?? []).some(
+    ((card.faces[0]?.abilities ?? []).some(
       (a) => a.kind === 'replacement' && a.replacement.kind === 'asEntersChoose',
-    ),
+    ) ||
+      choosesANumber(card)),
 ).map((card) => card.name);
+
+/** The creatures of `OPTION_CREATURES` that make their controller choose a number: the ones that ask `chooseX`. */
+export const NUMBER_CREATURES = OPTION_CREATURES.filter((name) => {
+  const card = FIXTURES.find((c) => c.name === name);
+  return card !== undefined && choosesANumber(card);
+});
 
 /**
  * The spell slots of a creature-heavy deck: each creature twice, one copy of every planeswalker

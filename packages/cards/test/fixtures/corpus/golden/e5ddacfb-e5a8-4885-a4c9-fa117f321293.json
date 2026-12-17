@@ -1,17 +1,8 @@
 {
   "name": "Sudden Substitution",
   "group": "acceptance",
-  "status": "unsupported",
-  "unparsed": [
-    {
-      "face": 0,
-      "ability": 1,
-      "text": "Exchange control of target noncreature spell and target creature. Then the spell's controller may choose new targets for it.",
-      "reason": "unrecognised",
-      "slot": "noun",
-      "closestRule": "effect.exchange-life-pt"
-    }
-  ],
+  "status": "supported",
+  "unparsed": [],
   "reasons": [],
-  "ast": "424e71a1"
+  "ast": "aa2b4a14"
 }

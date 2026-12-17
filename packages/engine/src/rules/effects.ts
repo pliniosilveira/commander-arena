@@ -298,6 +298,7 @@ import { runTurnFaceDown } from './turn-face-down';
 import { runTurnFaceUp } from './turn-face-up';
 import { reverseTurnOrder } from './turn-order';
 import { runTurnUpAttach } from './turn-up-attach';
+import { runTurnUpCopy } from './turn-up-copy';
 import { untapPermanent } from './untap';
 import { runVote } from './vote';
 import { winTheGame } from './win-game';
@@ -635,6 +636,7 @@ export function runInstruction(
   if (instruction.kind === 'chooseAttach') return runChooseAttach(state, res, instruction);
   if (instruction.kind === 'attachNow') return runAttachNow(state, res, instruction);
   if (instruction.kind === 'turnUpAttach') return runTurnUpAttach(state, res, instruction);
+  if (instruction.kind === 'turnUpCopy') return runTurnUpCopy(state, res, instruction);
   if (instruction.kind === 'chooseEach') return runChooseEach(state, res, instruction);
   if (instruction.kind === 'warpReveal') return runWarpReveal(state, res, instruction);
   if (instruction.kind === 'shuffledRevealUntil') {
@@ -3081,10 +3083,16 @@ function runEffect(
           .reverse()
           .filter((id) => id !== res.object)
       ).filter((id) => (state.objects[id]?.stack?.chosenTargets.length ?? 0) > 0);
+      // Sudden Substitution: "the spell's controller" is read now, after the exchange of control before this effect ran (effects run in order, CR 608.2c).
       return done(
         state,
         [],
-        objects.map((object) => ({ kind: 'chooseNewTargets' as const, object })),
+        objects.map((object) => {
+          const spell = state.objects[object];
+          return effect.chooser === 'spellController' && spell !== undefined
+            ? { kind: 'chooseNewTargets' as const, object, seat: controllerOf(state, spell) }
+            : { kind: 'chooseNewTargets' as const, object };
+        }),
       );
     }
 
@@ -3117,9 +3125,7 @@ function runEffect(
       if (spell === undefined || winners.length !== 1 || winner === undefined) {
         return done(state, events);
       }
-      return done(state, events, [
-        { kind: 'chooseNewTargets', object: spell, chooser: winner.seat },
-      ]);
+      return done(state, events, [{ kind: 'chooseNewTargets', object: spell, seat: winner.seat }]);
     }
 
     case 'storm': {

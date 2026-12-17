@@ -40,6 +40,7 @@ import { fail, ok, type Result } from './result';
 import { sacrificePermanent } from './sacrifice';
 import { setPending } from './set-pending';
 import { attachAsTurnedUp, turnUpAttachChoices } from './turn-up-attach';
+import { applyTurnUpCopy, turnUpCopyChoices } from './turn-up-copy';
 import { markTurnedUp, putTurnedUpCounters, turnedUpXPatch } from './turn-up-counters';
 import { withX, xSymbolCount } from './x-value';
 
@@ -193,10 +194,8 @@ function takeTurnFaceUp(
 ): Result {
   const obj = getObject(state, object);
   if (obj.card === null) return fail('That permanent has no card');
-  const events: GameEvent[] = [
-    ...paidEvents,
-    { kind: 'turnedFaceUp', seat, object, card: obj.card, cost },
-  ];
+  const events: GameEvent[] = [...paidEvents];
+  const turnedUp: GameEvent = { kind: 'turnedFaceUp', seat, object, card: obj.card, cost };
   // CR 708.8: the same object, its copiable values back to the card's own; counters, damage, attachments and the effects applied to it are unchanged.
   // CR 613.7f: it gets a new timestamp; its controller has controlled it as long as before (CR 302.6).
   const [stamp, stamped] = allocateTimestamp(state);
@@ -207,6 +206,10 @@ function takeTurnFaceUp(
     ...turnedUpXPatch(obj, x),
   });
   next = { ...next, pending: null, turn: { ...next.turn, passedInSuccession: [] } };
+  // CR 708.11, 707.9 (Vesuvan Shapeshifter): "As ~ is turned face up, you may choose another creature ... it becomes a copy of that creature". The `turnedFaceUp` event comes out after the
+  // copy (so the abilities it triggers are those of the copy), the same as when an effect turns the permanent up: nothing is emitted for it until the answer.
+  const copies = turnUpCopyChoices(next, object);
+  if (copies.length === 0) events.push(turnedUp);
   // CR 702.37b (Megamorph): "As this permanent is turned face up, put a +1/+1 counter on it if its megamorph cost was paid to turn it face up": paid for a permanent turned up
   // for its morph cost, never for a manifested one (CR 701.40b: its mana cost).
   const face = definitionOf(state, obj.card).faces[0];
@@ -224,13 +227,44 @@ function takeTurnFaceUp(
     next = put.state;
     events.push(...put.events);
   }
+  if (copies.length > 0) {
+    return ok(
+      setPending(next, {
+        kind: 'choosePermanent',
+        seat,
+        source: object,
+        subject: object,
+        purpose: 'turnUpCopy',
+        min: 0,
+        max: 1,
+        legal: copies,
+        turnUp: true,
+        turnUpEvents: [...events, turnedUp],
+      }),
+      events,
+    );
+  }
+  return finishTurnFaceUp(next, seat, object, [], events);
+}
+
+/**
+ * The rest of turning the permanent face up once it has become a copy, if it does (CR 708.11): the counters put on it as it turns (CR 701.40b, Hooded Hydra), and the question of an Aura
+ * (CR 702.37e, 303.4f, Gift of Doom: the controller chooses before anyone has priority; the abilities the turning up triggered wait for the answer), then priority. `prior` are the events
+ * already emitted that the abilities it triggers are looked for in, `fresh` the ones to emit now.
+ */
+function finishTurnFaceUp(
+  state: GameState,
+  seat: SeatId,
+  object: ObjectId,
+  prior: readonly GameEvent[],
+  fresh: GameEvent[],
+): Result {
   // CR 701.40b, 708.8 (Hooded Hydra): "As ~ is turned face up, put five +1/+1 counters on it."
-  next = markTurnedUp(next, object);
+  let next = markTurnedUp(state, object);
   const asUp = putTurnedUpCounters(next, object, seat);
   next = asUp.state;
-  events.push(...asUp.events);
-  // CR 702.37e, 303.4f (Gift of Doom): "As this Aura is turned face up, you may attach it to a creature": the controller chooses before anyone has priority; the abilities the turning up
-  // triggered wait for the answer.
+  fresh.push(...asUp.events);
+  const events = [...prior, ...fresh];
   const hosts = turnUpAttachChoices(next, object);
   if (hosts.length > 0) {
     return ok(
@@ -246,11 +280,11 @@ function takeTurnFaceUp(
         turnUp: true,
         turnUpEvents: events,
       }),
-      events,
+      fresh,
     );
   }
   const granted = grantPriority(next, seat, events);
-  return ok(granted.state, [...events, ...granted.events]);
+  return ok(granted.state, [...fresh, ...granted.events]);
 }
 
 /**
@@ -265,6 +299,21 @@ export function answerTurnUpChoice(
     | { readonly kind: 'cancel' }
     | { readonly kind: 'choosePermanents'; readonly objects: readonly ObjectId[] },
 ): Result {
+  if (d.purpose === 'turnUpCopy') {
+    // CR 708.11 (Vesuvan Shapeshifter): the creature it becomes a copy of as it is turned face up (none is an answer); the cost is paid, so there is no `cancel`.
+    if (action.kind !== 'choosePermanents') return fail('Choose a creature or none');
+    const open = { ...state, pending: null };
+    const copied = applyTurnUpCopy(open, d.source, action.objects[0]);
+    const all = d.turnUpEvents ?? [];
+    const turnedUp = all.filter((e) => e.kind === 'turnedFaceUp');
+    return finishTurnFaceUp(
+      copied.state,
+      seat,
+      d.source,
+      all.filter((e) => e.kind !== 'turnedFaceUp'),
+      [...copied.events, ...turnedUp],
+    );
+  }
   if (d.purpose === 'auraHost') {
     if (action.kind !== 'choosePermanents') return fail('Choose a creature or none');
     const attached = attachAsTurnedUp({ ...state, pending: null }, d.source, action.objects[0]);

@@ -9,9 +9,14 @@ import { type Index, nameOf, plural } from './lookup';
 
 type Asked = Pick<ChoosePermanentDecision, 'purpose'>;
 
-/** True for the choice of the permanent that a permanent entering becomes a copy of. */
+/** True for the choice of the permanent that a permanent entering becomes a copy of, or that one turned face up becomes a copy of (`turnUpCopy`, CR 708.11). */
 export function isEntersCopy(decision: Asked): boolean {
-  return decision.purpose === 'entersCopy';
+  return decision.purpose === 'entersCopy' || isTurnUpCopy(decision);
+}
+
+/** True for the choice of the creature a permanent copies as it is turned face up (Vesuvan Shapeshifter, CR 708.11); the permanent is `subject`. */
+export function isTurnUpCopy(decision: Asked): boolean {
+  return decision.purpose === 'turnUpCopy';
 }
 
 /** True for the second question of "exile two creature cards from graveyards" (The Mimeoplasm, CR 707.9b): the other card, whose power gives the counters. */
@@ -63,17 +68,25 @@ function lasts(
  * the permanents the engine lists ("creature" when they all are); "or none" says that declining is an answer.
  */
 export function entersCopyPrompt(
-  decision: Pick<ChoosePermanentDecision, 'subject' | 'source' | 'legal' | 'min'>,
+  decision: Pick<ChoosePermanentDecision, 'subject' | 'source' | 'legal' | 'min'> & Partial<Asked>,
   index: Index,
   noun: string,
 ): string {
   const none = decision.min === 0 ? ', or none' : '';
+  // CR 708.11: "As ~ is turned face up, you may choose another creature ... it becomes a copy of that creature": the permanent is already on the battlefield.
+  if (decision.purpose === 'turnUpCopy') {
+    return `Choose ${/^[aeiou]/i.test(noun) ? 'an' : 'a'} ${noun} for ${entering(decision, index)} to copy as it is turned face up${none}.`;
+  }
   return `Choose ${/^[aeiou]/i.test(noun) ? 'an' : 'a'} ${noun} to copy${lasts(decision, index)}${none}, as ${entering(decision, index)} enters.`;
 }
 
-/** The title of its dock panel: "Copy a creature". */
-export function entersCopyTitle(noun: string): string {
-  return `Copy ${/^[aeiou]/i.test(noun) ? 'an' : 'a'} ${noun}`;
+/** The title of its dock panel: "Copy a creature" ("Copy a creature as it turns up" when a permanent is turned face up). */
+export function entersCopyTitle(
+  noun: string,
+  purpose?: ChoosePermanentDecision['purpose'],
+): string {
+  const title = `Copy ${/^[aeiou]/i.test(noun) ? 'an' : 'a'} ${noun}`;
+  return purpose === 'turnUpCopy' ? `${title} as it turns up` : title;
 }
 
 /** The bar's second line: what a click does, and what Confirm does with nothing chosen. */
