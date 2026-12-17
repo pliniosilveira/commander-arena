@@ -30,6 +30,7 @@ import {
   TOKEN_QUOTED_ABILITY_OR_CREW_BONUS,
 } from '../static/quoted';
 import { AURA_TOKEN_RULES } from './aura';
+import { COPIES_OF_SELF_TAPPED_TOKEN_RULES } from './copies-of-self-tapped';
 import { TOKEN_COPY_ADDS_SUBTYPE } from './copy-adds-subtype';
 import { COPY_ENTERS_COUNTER_TOKEN_RULES } from './copy-enters-counter';
 import {
@@ -1298,4 +1299,5 @@ export const TOKEN_RULES = [
   ...COPY_SACRIFICED_TOKEN_RULES,
   // Maestros Massacre deck, group 3 (Mimic Vat): "a token that's a copy of a card exiled with ~".
   ...MAESTROS_G3_TOKEN_RULES,
+  ...COPIES_OF_SELF_TAPPED_TOKEN_RULES,
 ];

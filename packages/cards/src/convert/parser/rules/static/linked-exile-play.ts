@@ -408,7 +408,66 @@ function playLinkedExileRule(what: 'lands' | 'spells'): ReturnType<typeof define
 export const STATIC_PLAY_LINKED_EXILE_LANDS = playLinkedExileRule('lands');
 export const STATIC_PLAY_LINKED_EXILE_SPELLS = playLinkedExileRule('spells');
 
+/**
+ * `static.each-player-play-exiled-by-them`: "Each player may look at cards they exiled with ~, and they may play lands and cast spells from among those cards." (Shared Fate; CR 607.2a, 406.3,
+ * 601.2a, 305.1, 604.1): each player, whoever controls the permanent, may play the cards they exiled with it. The engine's `playFromLinkedExile` with `byExiler` (the looking is the exile's
+ * own `lookers`). Not read: a condition, only the controller, "cast" for "play", a card exiled with another permanent, a mana rider, a limit.
+ */
+export const STATIC_EACH_PLAYER_PLAY_EXILED_BY_THEM = defineRule<IrStatic>({
+  id: 'static.each-player-play-exiled-by-them',
+  family: 'static',
+  leading: ['each'],
+  cites: [
+    'CR 607.2a (Linked Abilities)',
+    'CR 406.3 (Exile)',
+    'CR 601.2a (Casting Spells)',
+    'CR 305.1 (Lands)',
+    'CR 604.1 (Handling Static Abilities)',
+  ],
+  examples: [
+    'Each player may look at cards they exiled with ~, and they may play lands and cast spells from among those cards.',
+  ],
+  rejects: [
+    'Each player may look at cards they exiled with ~, and they may play lands and cast spells from among those cards',
+    'Each player may look at cards they exiled with ~.',
+    'You may look at cards you exiled with ~, and you may play lands and cast spells from among those cards.',
+    'Each player may look at cards they exiled with target creature, and they may play lands and cast spells from among those cards.',
+    'Each player may look at cards they exiled with ~, and they may play lands from among those cards.',
+    'Each player may look at cards they exiled with ~, and they may play lands and cast spells from among those cards without paying their mana costs.',
+  ],
+  parse: (ctx, pos) => {
+    const id = 'static.each-player-play-exiled-by-them';
+    const r = literal(
+      'each player may look at cards they exiled with ~, and they may play lands and cast spells from among those cards.',
+    )(ctx, pos);
+    if (!r.ok) return r;
+    const span = { start: pos, end: r.pos };
+    const subject: IrNoun = {
+      kind: 'noun',
+      det: 'eachPlayer',
+      filter: { raw: 'each player' },
+      upTo: false,
+      plural: false,
+      other: false,
+      span,
+      rule: id,
+    };
+    return {
+      ok: true,
+      value: {
+        kind: 'static',
+        subject,
+        effects: [{ kind: 'linkedExilePlay', byExiler: true }],
+        span,
+        rule: id,
+      },
+      pos: r.pos,
+    };
+  },
+});
+
 export const LINKED_EXILE_PLAY_STATIC_RULES = [
+  STATIC_EACH_PLAYER_PLAY_EXILED_BY_THEM,
   STATIC_PLAY_LINKED_EXILE_LANDS,
   STATIC_PLAY_LINKED_EXILE_SPELLS,
   STATIC_PLAY_LINKED_EXILE_ANY_COLOR,

@@ -2069,6 +2069,8 @@ export interface IrTypeList extends IrNode {
   readonly subtypes: readonly string[];
   readonly cardTypes?: readonly string[];
   readonly additive?: boolean;
+  /** "Then each creature you control becomes a Phyrexian in addition to its other types" (Breach the Multiverse, CR 611.2a): no duration, so the change lasts as long as the permanents stay on the battlefield (the engine's `permanent`). */
+  readonly lasting?: boolean;
   /** "becomes a 2/2 creature with all creature types" (CR 205.3m, 702.73a): every creature type is added (the engine's `setTypes` `allCreatureTypes`), besides the types listed. */
   readonly allCreatureTypes?: boolean;
   /** "becomes a legendary 6/6 Nightmare God creature" (Cacophony Unleashed, CR 205.4a): the supertypes the object also has, as names ("legendary"). */
@@ -2908,6 +2910,8 @@ export type IrStaticEffect =
       readonly power: boolean;
       readonly toughness: boolean;
       readonly counter?: string;
+      /** Toxrill: "gets -1/-1 for each slime counter on it": each counter takes 1 away. */
+      readonly negative?: boolean;
     }
   /**
    * "~'s power and toughness are each equal to the number of cards in your hand", "~'s power is equal to
@@ -3725,6 +3729,8 @@ export type IrStaticEffect =
    * The subject is `you`.
    */
   | { readonly kind: 'playSurveiledFromGraveyard' }
+  /** "Space sculptor" (Space Beleren; the line reads `~ sculptor`, the card's first word being its name): the engine's `spaceSculptor`. The subject is `you`. */
+  | { readonly kind: 'spaceSculptor' }
   /** "During each of your turns, you may play a land and cast a spell from among cards in graveyards that were put there from libraries this turn." (Coram, the Undertaker, CR 601.2a, 305.1, 404.1): the engine's `playFromGraveyardsPutFromLibraries`. The subject is `you`. */
   | { readonly kind: 'playFromGraveyardsPutFromLibraries' }
   /**
@@ -3803,6 +3809,11 @@ export type IrStaticEffect =
        */
       readonly what?: 'lands' | 'spells';
       readonly onceEachTurn?: true;
+      /**
+       * "Each player may look at cards they exiled with ~, and they may play lands and cast spells from among those cards." (Shared Fate, CR 607.2a, 406.3): each player plays the cards they
+       * exiled, whoever controls the permanent; the engine's `byExiler`. The statement has no condition.
+       */
+      readonly byExiler?: true;
     }
   /**
    * "During each player's turn, that player may play a land or cast a spell from among cards exiled with ~, and they may spend mana as though it were mana of any color to cast that spell.

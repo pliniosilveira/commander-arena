@@ -8,9 +8,10 @@
 import type { ObjectFilter } from '../ast/types';
 import type { ObjectId } from '../ids';
 import { nextInt } from '../rng';
-import { objectsInZone } from '../state/ops';
+import { objectsInZone, playerToRightOf } from '../state/ops';
 import type { GameState, Instruction, ResolutionContext } from '../state/types';
 import { controllerOf } from './control';
+import { gainControlOfEach } from './control-effects';
 import { hasKeyword } from './keywords';
 import { greatestAmong } from './sacrifice-choice';
 import { matchesFilter } from './select';
@@ -71,11 +72,60 @@ function finish(
   };
 }
 
+/**
+ * `eachPlayerGainsChosenFromRight` (Inniaz, the Gale Force; CR 101.4, 608.2d, 613.1b): for each player of `seats`, in turn, the controller of the effect chooses one permanent the
+ * filter matches that the player to that player's right controls (a `choosePermanent` decision, none asked when there is none); then every choice is given to the player it was chosen
+ * for at once, so the permanents are the ones controlled when the choices were made.
+ */
+function runTakeFromRight(
+  state: GameState,
+  res: ResolutionContext,
+  ins: ChooseEachInstruction,
+): StepOutcome {
+  const takes = ins.takes ?? [];
+  const [asked] = ins.seats;
+  if (ins.chosen !== null && asked !== undefined) {
+    const [object] = ins.chosen;
+    const next = object === undefined ? takes : [...takes, { taker: asked, object }];
+    return done(state, [], [{ ...ins, seats: ins.seats.slice(1), takes: next, chosen: null }]);
+  }
+  if (asked === undefined) {
+    const changed = gainControlOfEach(
+      state,
+      takes.map((t) => [t.object, t.taker] as const),
+    );
+    return done(changed.state, changed.events);
+  }
+  const right = playerToRightOf(state, asked);
+  const legal = chooseEachCandidates(state, res, ins.filter).filter((id) => {
+    const obj = state.objects[id];
+    return obj !== undefined && right !== null && controllerOf(state, obj) === right;
+  });
+  if (asked === right || legal.length === 0) {
+    return done(state, [], [{ ...ins, seats: ins.seats.slice(1) }]);
+  }
+  return {
+    state,
+    events: [],
+    front: [],
+    needs: {
+      kind: 'choosePermanent',
+      seat: res.controller,
+      source: res.object,
+      purpose: 'effect',
+      min: 1,
+      max: 1,
+      legal,
+    },
+  };
+}
+
 export function runChooseEach(
   state: GameState,
   res: ResolutionContext,
   ins: ChooseEachInstruction,
 ): StepOutcome {
+  if (ins.fromRight === true) return runTakeFromRight(state, res, ins);
   // An answer is in: it joins the choices (a permanent chosen twice counts once), and the next player is asked.
   if (ins.chosen !== null) {
     const picked = [...ins.picked, ...ins.chosen.filter((id) => !ins.picked.includes(id))];

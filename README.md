@@ -188,6 +188,7 @@ The ready-made decks work without any setup:
 | Breed Lethality | A Commander precon led by Atraxa, Praetors' Voice. |
 | Swell the Host | A Commander precon led by Ezuri, Claw of Progress. |
 | Timeless Wisdom | A Commander precon led by Gavi, Nest Warden. |
+| Odds and Ends | A Commander precon led by Yennett, Cryptic Sovereign. |
 | Nature of the Beast | A Commander precon led by Marath, Will of the Wild. |
 | Klingon Fury | A Commander precon led by Worf, Defiant Commander. |
 

@@ -536,7 +536,13 @@ export const BECOMES: Lowering<IrClause, Effects> = {
       subject?.kind === 'noun' &&
       subject.det === 'anaphor' &&
       arg(clause, 'colors') === undefined;
-    if (subject === undefined || (!endsWithTurn(clause) && !nextTurn && !lasting)) {
+    // Breach the Multiverse (CR 611.2a, 611.2c): "each creature you control becomes a Phyrexian in addition to its other types", with no duration: for good, for the permanents named as it resolves.
+    const groupLasting =
+      clause.duration === undefined && types?.kind === 'typeList' && types.lasting === true;
+    if (
+      subject === undefined ||
+      (!endsWithTurn(clause) && !nextTurn && !lasting && !groupLasting)
+    ) {
       return failure(clause);
     }
     if (types !== undefined && types.kind !== 'typeList') return failure(clause);
@@ -578,7 +584,7 @@ export const BECOMES: Lowering<IrClause, Effects> = {
           types,
           colors && letters,
           pt,
-          lasting ? 'permanent' : nextTurn ? NEXT_TURN : END,
+          lasting || groupLasting ? 'permanent' : nextTurn ? NEXT_TURN : END,
           colors?.additive === true,
         ),
       );

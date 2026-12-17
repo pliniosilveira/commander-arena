@@ -250,6 +250,33 @@ export function runReturnControl(
 }
 
 /**
+ * Runs `rotateControl` (Aminatou, the Fateshifter; CR 613.1b, 611.2a, 611.2c, 101.4): the permanents the selector names now each go to the player before their controller in the chosen
+ * direction, all at once: a player gains control of what the next player (`left`: the one whose turn comes next, `right`: the one whose turn came just before) controls. Controllers are
+ * read before anything changes, so each permanent moves one seat only. Players who left the game are skipped; with fewer than two players nothing changes.
+ */
+export function runRotateControl(
+  state: GameState,
+  node: Extract<Effect, { kind: 'rotateControl' }>,
+  ctx: SelectContext,
+  targets: readonly ChosenTarget[],
+): StepOutcome {
+  const alive = state.seats.filter((s) => !s.hasLost).map((s) => s.id);
+  if (alive.length < 2) return done(state);
+  const pairs: [ObjectId, SeatId][] = [];
+  for (const id of resolveObjects(state, node.objects, ctx, targets)) {
+    const obj = state.objects[id];
+    if (obj === undefined || obj.zone !== 'battlefield') continue;
+    const at = alive.indexOf(controllerOf(state, obj));
+    if (at < 0) continue;
+    // The permanent is the next player's (`left`: the player whose turn comes next); the player before it in that direction gains it.
+    const taker = alive[(at + (node.direction === 'left' ? -1 : 1) + alive.length) % alive.length];
+    if (taker !== undefined) pairs.push([id, taker]);
+  }
+  const changed = gainControlOfEach(state, pairs);
+  return done(changed.state, changed.events);
+}
+
+/**
  * Runs `exchangeControl` (CR 701.12a, 701.12b, 613.1b, 611.2a; Galadriel group 3, Sudden Substitution): the two objects swap controllers. The whole exchange is made or none of it: both selectors must
  * name a permanent on the battlefield or a spell on the stack, and two different players must control them (CR 701.12b: "if those permanents are controlled by the same player, the exchange
  * effect does nothing"). Each player gains control of the object the other controlled as the exchange begins, at the same moment: two layer 2 effects with no duration for permanents, made together (each

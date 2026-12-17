@@ -484,6 +484,7 @@ describe('the dimensions', () => {
       'attachedCantBeTargetedByOpponents',
       // "The \"legend rule\" doesn't apply to Slivers you control." (CR 704.5j).
       'legendRuleDoesntApply',
+      'spaceSculptor',
       'giveChosenCreatureType',
       'giveTypesToCardsOffBattlefield',
       'giveTypesToPermanentSpells',

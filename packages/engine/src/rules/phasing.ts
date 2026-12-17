@@ -21,7 +21,11 @@ function attachedTo(state: GameState, host: ObjectId): ObjectId[] {
  * Phases out each of `ids` that is on the battlefield, with what is attached to it. A phasing event is no zone change (CR 702.26d): the effect that phases them out emits
  * only `phasedOut`, which the scan for triggers reads to know the permanents saw the events before it.
  */
-export function phaseOut(state: GameState, ids: readonly ObjectId[]): GameState {
+export function phaseOut(
+  state: GameState,
+  ids: readonly ObjectId[],
+  until?: { readonly source: ObjectId; readonly tapped: boolean },
+): GameState {
   let next = state;
   const direct = ids.filter((id) => next.objects[id]?.zone === 'battlefield');
   // CR 702.26h: what would phase out both directly and indirectly just phases out indirectly (it phases in with its host).
@@ -43,14 +47,26 @@ export function phaseOut(state: GameState, ids: readonly ObjectId[]): GameState 
       battlefield: next.battlefield.filter((b) => b !== id),
       phased: [...(next.phased ?? []), id],
     };
-    next = patchObject(next, id, { zone: 'phased', phasedBy: seat });
+    next = patchObject(next, id, {
+      zone: 'phased',
+      phasedBy: seat,
+      // CR 610.3 (Oubliette): held until the permanent with the ability leaves, not until the untap step.
+      ...(until === undefined
+        ? {}
+        : {
+            phasedUntil: until.source,
+            ...(until.tapped ? { phasesInTapped: true as const } : {}),
+          }),
+    });
   }
   return next;
 }
 
 /** CR 702.26a: as the untap step of `seat` begins, the permanents that phased out under their control phase in. */
 export function phaseInFor(state: GameState, seat: SeatId): GameState {
-  const due = (state.phased ?? []).filter((id) => state.objects[id]?.phasedBy === seat);
+  const due = (state.phased ?? []).filter(
+    (id) => state.objects[id]?.phasedBy === seat && state.objects[id]?.phasedUntil === undefined,
+  );
   if (due.length === 0) return state;
   let next: GameState = {
     ...state,
@@ -64,6 +80,40 @@ export function phaseInFor(state: GameState, seat: SeatId): GameState {
     next = {
       ...next,
       objects: { ...next.objects, [id]: { ...rest, zone: 'battlefield' as const } },
+    };
+  }
+  return next;
+}
+
+/**
+ * CR 610.3, 702.26a (Oubliette): the permanents that phased out "until this leaves the battlefield" phase in right after the permanent that holds them leaves the battlefield, all at
+ * once, tapped when the effect said so (their status is otherwise as it was, CR 702.26d). Returns null when none is due.
+ */
+export function releasePhasedOut(state: GameState): GameState | null {
+  const due = (state.phased ?? []).filter((id) => {
+    const holder = state.objects[id]?.phasedUntil;
+    return holder !== undefined && state.objects[holder]?.zone !== 'battlefield';
+  });
+  if (due.length === 0) return null;
+  let next: GameState = {
+    ...state,
+    phased: (state.phased ?? []).filter((id) => !due.includes(id)),
+    battlefield: [...state.battlefield, ...due],
+  };
+  for (const id of due) {
+    const obj = next.objects[id];
+    if (obj === undefined) continue;
+    const { phasedBy: _by, phasedUntil: _until, phasesInTapped, ...rest } = obj;
+    next = {
+      ...next,
+      objects: {
+        ...next.objects,
+        [id]: {
+          ...rest,
+          zone: 'battlefield' as const,
+          ...(phasesInTapped === true ? { tapped: true } : {}),
+        },
+      },
     };
   }
   return next;

@@ -111,6 +111,8 @@ describe('amounts that read an object', () => {
       'commanderManaValue',
       'commanderCasts',
       'lifeTotalOf',
+      // CR 119.7: the difference between two players' life totals (Profane Transfusion).
+      'lifeTotalDifference',
       'cardsInLibraryOf',
       'damageDealtToThisTurn',
       'greatestCountOfAnOpponent',

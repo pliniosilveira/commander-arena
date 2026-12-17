@@ -45,7 +45,10 @@ function ownPermissionSource(
   const used = state.turnLog.linkedExileTurnPlays ?? [];
   for (const source of linkedExilePlaySources(state)) {
     if (source.turnPlayer !== undefined) continue;
-    if (controllerOf(state, source.object) !== seat) continue;
+    // CR 607.2a, 406.3 (Shared Fate): the holder is the player who exiled the card, whoever controls the permanent.
+    if (source.byExiler === true) {
+      if (obj.exiledBy !== seat) continue;
+    } else if (controllerOf(state, source.object) !== seat) continue;
     if (!exiledWith(source, obj) || !coversKind(source, asLand)) continue;
     // CR 601.2a (Hedonist's Trove): "You can't cast more than one spell this way each turn."
     if (source.onceEachTurn === true && used.includes(source.object.id)) continue;

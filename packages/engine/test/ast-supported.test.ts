@@ -468,6 +468,7 @@ describe('supported feature gate', () => {
         'cleanupStep',
         'cycled',
         'chapter',
+        'choosesTargets',
         // D-596: "When this Class becomes level N".
         'classLevel',
         'dealsCombatDamage',

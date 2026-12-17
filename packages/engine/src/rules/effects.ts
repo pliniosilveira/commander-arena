@@ -101,6 +101,7 @@ import {
   runExchangeControlOfAll,
   runGainControl,
   runReturnControl,
+  runRotateControl,
 } from './control-effects';
 import { valuesToCopy } from './copiable';
 import { runCopyFromCards, startCopyFromCards } from './copy-card';
@@ -148,6 +149,7 @@ import { createEmblem, rememberInEmblems } from './emblem';
 import { runEmpowerJace } from './empower';
 import { requireAttackingPlayer } from './encore';
 import { beginEndingCombat } from './end-combat-phase';
+import { beginEndingTurn } from './end-turn';
 import { gainEnergy, loseEnergy } from './energy';
 import { enterAsAura } from './enter-as-aura';
 import { enterAsCreature } from './enter-as-creature';
@@ -159,6 +161,7 @@ import { runGainEscape, runGainEscapeFromManaCost } from './escape-grant';
 import { runExchangeLifeWithPt } from './exchange-life';
 import { runExileAnyNumber } from './exile-any-number';
 import { markExileOnResolve } from './exile-on-resolve';
+import { runExilePileManifest } from './exile-pile-manifest';
 import { runExilePileShuffleBack } from './exile-pile-shuffle';
 import { runExilePiles, startExilePiles } from './exile-piles';
 import { runExileRandomFromHand } from './exile-random-hand';
@@ -256,6 +259,7 @@ import { reselectAttackInstructions, runReselectAttack } from './reselect-attack
 import { canBeCountered, hasRestriction } from './restrictions';
 import { newReturnUnlessDraw, runReturnUnlessDraw } from './return-unless-draw';
 import { runRevealPayLife, runRevealTopPayLife } from './reveal-pay-life';
+import { runRevealRandomFromHand } from './reveal-random-hand';
 import { runRevealTop } from './reveal-top';
 import { runRevealTopBranches } from './reveal-top-branches';
 import { runRevealTopCard } from './reveal-top-card';
@@ -273,6 +277,7 @@ import {
 import { runChooseSacrifice, sacrificeInstructions } from './sacrifice-choice';
 import { runDiscard, runSearch } from './search';
 import { rememberSecretChoice, secretChoiceOf } from './secret-choice';
+import { runBlockSameSector } from './sector-block';
 import {
   apnapOrder,
   countMatching,
@@ -295,6 +300,7 @@ import { runSpellEntersWithCounters } from './spell-enters-counters';
 import { done, type StepOutcome } from './step-outcome';
 import { runSuspect } from './suspect';
 import { runChooseTap } from './tap-choice';
+import { runExchangeTextBoxes } from './text-exchange';
 import { TIME_COUNTER } from './time-counter';
 import { makeSettled } from './token-batch';
 import type { TokenBatch } from './token-replacement';
@@ -3152,6 +3158,38 @@ function runEffect(
       );
     }
 
+    case 'revealTopHighestChangesTargets': {
+      // Psychic Battle (CR 701.20a, 202.3, 115.7d): each player reveals the top card of their library; the one player whose card has the greatest mana value, when no other card
+      // ties it, is asked for new targets of the spell or ability that chose them (it may keep them). Nothing is asked when it has left the stack.
+      const [spell] = resolveObjects(state, effect.spell, ctx, targets).filter((id) =>
+        state.stack.includes(id),
+      );
+      const reveals: { seat: SeatId; mv: number }[] = [];
+      const events: GameEvent[] = [];
+      for (const seat of seatsInOrder(state, res.controller)) {
+        if (getSeat(state, seat).hasLost) continue;
+        const topId = getSeat(state, seat).library[0];
+        const top = topId === undefined ? undefined : state.objects[topId];
+        if (top === undefined || top.card === null) continue;
+        const d = derive(state, top);
+        events.push({
+          kind: 'cardsRevealed',
+          seat,
+          cards: [top.card],
+          names: [d.name],
+          from: 'library',
+        });
+        reveals.push({ seat, mv: manaValueOfCost(d.manaCost, top) });
+      }
+      const greatest = Math.max(...reveals.map((r) => r.mv));
+      const winners = reveals.filter((r) => r.mv === greatest);
+      const [winner] = winners;
+      if (spell === undefined || winners.length !== 1 || winner === undefined) {
+        return done(state, events);
+      }
+      return done(state, events, [{ kind: 'chooseNewTargets', object: spell, seat: winner.seat }]);
+    }
+
     case 'storm': {
       // CR 702.40a (D-129): a copy for each other spell that was cast before the spell this turn, as the spell was cast
       // (`spellsCastBefore`), from its last-known information if it has left the stack; the controller may choose new
@@ -3920,7 +3958,19 @@ function runEffect(
           (effect.effect.kind === 'moveToZone' && effect.effect.to === 'library')) &&
         effect.effect.objects.kind === 'moved'
       ) {
-        const ids = (res.lastMoved ?? []).filter((id) => state.objects[id]?.zone === 'battlefield');
+        let ids = (res.lastMoved ?? []).filter((id) => state.objects[id]?.zone === 'battlefield');
+        // Planeswalker's Mischief (CR 603.7c, 400.7j): "At the beginning of the next end step, if you haven't cast it, return it to its owner's hand": the card an effect before it exiled,
+        // as it is now, in exile; once cast it is a new object and is not found.
+        const inExile =
+          ids.length === 0 &&
+          effect.effect.kind === 'moveToZone' &&
+          effect.effect.to === 'hand' &&
+          (res.lastMoved ?? []).some((id) => state.objects[id]?.zone === 'exile');
+        if (inExile) {
+          ids = (res.lastMoved ?? []).filter(
+            (id) => state.objects[id]?.zone === 'exile' && state.objects[id]?.token === null,
+          );
+        }
         // One delayed ability for all of them, as the text says (CR 603.7, "Exile them ..."): a player never has to order the tokens of one effect. It is the ability of the
         // source of the ability that created it (CR 603.7e), about those objects only (CR 603.7c). With none there is nothing to wait for.
         if (ids.length === 0) return done(state);
@@ -3929,7 +3979,14 @@ function runEffect(
           trigger,
           effect:
             effect.effect.kind === 'moveToZone'
-              ? { ...effect.effect, objects: { kind: 'boundObjects', ids } }
+              ? {
+                  ...effect.effect,
+                  objects: {
+                    kind: 'boundObjects',
+                    ids,
+                    ...(inExile ? { zone: 'exile' as const } : {}),
+                  },
+                }
               : { kind: effect.effect.kind, objects: { kind: 'boundObjects', ids } },
         };
         return done({
@@ -4706,6 +4763,13 @@ function runEffect(
         return done(reversed.state, reversed.events);
       }
 
+    case 'skipThisTurn': {
+      // CR 614.10, 500.2 (Fatespinner): the part is recorded for the turn; the flow does not begin it (`beginStep`).
+      const skips = state.turn.skips ?? [];
+      if (skips.includes(effect.part)) return done(state);
+      return done({ ...state, turn: { ...state.turn, skips: [...skips, effect.part] } });
+    }
+
     case 'skipTurns': {
       // CR 614.10: the turns are skipped as the turn order reaches the player (`rules/flow.ts`, `rules/skip-turns.ts`); a player who has left the game has none.
       const named = resolvePlayers(state, effect.player, ctx, targets);
@@ -5199,6 +5263,34 @@ function runEffect(
     case 'exchangeLifeWithPt':
       // CR 701.12g: the life total of a player and the power or toughness of a permanent swap.
       return runExchangeLifeWithPt(state, effect, ctx, targets, flow, res.source);
+
+    case 'exchangeLifeTotals': {
+      // CR 701.12a, 119.5, 119.7, 119.8 (Profane Transfusion): each of the two players gains or loses the life that makes their total the other's; with fewer than two players in the game
+      // (or the same player twice) the exchange can't be completed and nothing happens.
+      const seats = resolvePlayers(state, effect.players, ctx, targets).filter(
+        (seat) => !getSeat(state, seat).hasLost,
+      );
+      const [first, second] = seats;
+      if (first === undefined || second === undefined || first === second) return done(state);
+      const lifeOf = [getSeat(state, first).life, getSeat(state, second).life] as const;
+      for (const [seat, becomes] of [
+        [first, lifeOf[1]],
+        [second, lifeOf[0]],
+      ] as const) {
+        const delta = becomes - getSeat(next, seat).life;
+        if (delta === 0) continue;
+        const r =
+          delta > 0
+            ? gainLifeOf(next, seat, delta, flow, res.source)
+            : loseLifeOf(next, seat, -delta);
+        if ('kind' in r && r.kind === 'asked') {
+          return { state, events: [], front: [], needs: r.decision };
+        }
+        next = r.state;
+        events.push(...r.events);
+      }
+      return done(next, events);
+    }
 
     case 'setLifeTotal': {
       // CR 119.5 (D-201): the player gains or loses the life that takes their life total to the number; a player who has it already does neither.
@@ -5841,6 +5933,9 @@ function runEffect(
     case 'exilePileShuffleBack':
       return runExilePileShuffleBack(state, res, effect, ctx, targets);
 
+    case 'exilePileManifest':
+      return runExilePileManifest(state, res, effect, ctx, targets);
+
     case 'clash': {
       // CR 701.30b: the controller clashes with an opponent, in stages (rules/clash.ts); who won is what `clashWon` reads.
       if (effect.against === undefined) return done(state, [], [newClash()]);
@@ -6352,6 +6447,10 @@ function runEffect(
       );
     }
 
+    case 'revealRandomFromHand':
+      // CR 701.20a: a card of a hand chosen at random is revealed (rules/reveal-random-hand.ts).
+      return runRevealRandomFromHand(state, res, effect, ctx, targets);
+
     case 'exileRandomFromHand':
       // CR 701.13 (D-393): one card of the hand of the player named, chosen by the game's random number generator (rules/exile-random-hand.ts).
       return runExileRandomFromHand(state, effect, ctx, targets);
@@ -6359,7 +6458,18 @@ function runEffect(
     case 'phaseOut': {
       // CR 702.26a-g (D-234): the permanents phase out, with what is attached to them (rules/phasing.ts).
       const ids = resolveObjects(state, effect.objects, ctx, targets);
-      const phased = phaseOut(state, ids);
+      // CR 610.3: "until this leaves the battlefield": nothing phases out when the permanent is already gone (610.3a), so it would never phase in.
+      const holder = effect.until === 'sourceLeaves' ? ctx.source : null;
+      if (holder !== null && state.objects[holder]?.zone !== 'battlefield') {
+        return { ...done(state, []), performed: 0 };
+      }
+      const phased = phaseOut(
+        state,
+        ids,
+        holder === null
+          ? undefined
+          : { source: holder, tapped: effect.tappedWhenPhasedIn === true },
+      );
       const before = new Set(state.phased ?? []);
       const moved = (phased.phased ?? []).filter((id) => !before.has(id));
       return {
@@ -7335,6 +7445,24 @@ function runEffect(
         ],
       );
 
+    case 'eachPlayerGainsChosenFromRight':
+      // CR 101.4, 608.2d (Inniaz): the controller chooses for each player, in turn order from the controller (rules/choose-each.ts).
+      return done(
+        state,
+        [],
+        [
+          {
+            kind: 'chooseEach',
+            filter: effect.filter,
+            fromRight: true,
+            takes: [],
+            seats: seatsInOrder(state, res.controller),
+            picked: [],
+            chosen: null,
+          },
+        ],
+      );
+
     case 'shuffleOwnedRevealPut':
       // CR 701.24, 701.20a (Warp World): every permanent a player owns goes into their library, then the rest in stages (rules/shuffle-owned.ts).
       return startShuffleOwned(state, effect, ctx, targets);
@@ -7485,6 +7613,15 @@ function runEffect(
     case 'revealTopCard':
       // CR 701.20a, 400.7j: reveal the top card; it is `moved` for the effects after it (rules/reveal-top-card.ts).
       return runRevealTopCard(state, effect, ctx, targets);
+
+    case 'endTheTurn': {
+      // CR 724.1 (Time Stop): rules/end-turn.ts.
+      const ending = beginEndingTurn(state, ctx.controller, ctx.source);
+      return {
+        ...done(ending.state, [], moveInstructions(ending.stackToExile, 'exile')),
+        performed: 1,
+      };
+    }
 
     case 'endCombatPhase': {
       // CR 724.2 (Merciful Mandate): rules/end-combat-phase.ts.
@@ -7816,6 +7953,18 @@ function runEffect(
     case 'exchangeControl':
       // CR 701.12a, 701.12b (Galadriel group 3): two layer 2 effects made together, or nothing (`rules/control-effects.ts`).
       return runExchangeControl(state, effect, ctx, targets);
+
+    case 'blockSameSector':
+      // Space Beleren: until end of turn a creature in a sector can be blocked only by creatures in the same sector (`rules/combat-legality.ts`).
+      return runBlockSameSector(state, ctx);
+
+    case 'exchangeTextBoxes':
+      // CR 612.5, 613.1c (Exchange of Words): two layer 3 effects made together (`rules/text-exchange.ts`).
+      return runExchangeTextBoxes(state, effect, ctx, targets);
+
+    case 'rotateControl':
+      // CR 613.1b, 101.4 (Aminatou, the Fateshifter): control passes one seat around the table, all at once (`rules/control-effects.ts`).
+      return runRotateControl(state, effect, ctx, targets);
 
     case 'exchangeControlOfAll':
       // CR 701.12a, 613.1b: the two groups change hands together (`rules/control-effects.ts`).

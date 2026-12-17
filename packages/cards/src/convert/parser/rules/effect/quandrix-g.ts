@@ -198,6 +198,42 @@ export const EFFECT_CHOOSE_PARITY_RETURN = defineRule<Clauses>({
 });
 
 /**
+ * `effect.choose-parity-exile`: "Choose odd or even. Exile each creature with mana value of the chosen quality." (Extinction Event; CR 608.2d: the controller chooses as the instruction
+ * resolves; CR 202.3: a mana value is odd or even, zero being even; CR 406.3: exile). Two sentences that `splitSentences` keeps together. The engine's `chooseOne` of the two exiles, each
+ * of the creatures whose mana value is odd or even as the instruction runs, whoever controls them. Not read: power or toughness, "destroy", "all creatures", "target creature",
+ * a missing second sentence, "choose odd or even" alone.
+ */
+export const EFFECT_CHOOSE_PARITY_EXILE = defineRule<Clauses>({
+  id: 'effect.choose-parity-exile',
+  family: 'effect',
+  leading: ['choose'],
+  cites: [
+    'CR 608.2d (Resolving Spells and Abilities)',
+    'CR 202.3 (Mana Cost and Color)',
+    'CR 406.3 (Exile)',
+  ],
+  examples: [
+    'choose odd or even. Exile each creature with mana value of the chosen quality',
+    'Choose odd or even. Exile each creature with mana value of the chosen quality',
+  ],
+  rejects: [
+    'choose odd or even',
+    'choose odd or even. Exile each creature with power of the chosen quality',
+    'choose odd or even. Destroy each creature with mana value of the chosen quality',
+    'choose odd or even. Exile all creatures with mana value of the chosen quality',
+    'choose odd or even. Exile target creature with mana value of the chosen quality',
+    'choose a number. Exile each creature with mana value of the chosen quality',
+  ],
+  parse: single(
+    'effect.choose-parity-exile',
+    pattern(
+      /choose odd or even\. exile each creature with mana value of the chosen quality(?![\p{L}\p{N}])/iu,
+    ),
+    () => ({ verb: 'chooseParityExile', args: {} }),
+  ),
+});
+
+/**
  * `effect.choose-parity-cant-block`: "choose odd or even. Creatures with mana value of that quality can't block this turn." (Twins of Discord, issue 115; CR 608.2d: the choice is made
  * as the ability resolves; CR 202.3: a mana value is odd or even, zero being even; CR 509.1a, 611.2c: a rule change, not a change of characteristics, so a creature that has a mana
  * value of that quality at any time this turn can't block, whoever controls it, even one that arrives later). Two sentences that `splitSentences` keeps together. The engine's
@@ -270,4 +306,5 @@ export const QUANDRIX_G_EFFECT_RULES = [
   EFFECT_REMOVE_THOSE_COUNTERS,
   EFFECT_CHOOSE_PARITY_RETURN,
   EFFECT_CHOOSE_PARITY_CANT_BLOCK,
+  EFFECT_CHOOSE_PARITY_EXILE,
 ];

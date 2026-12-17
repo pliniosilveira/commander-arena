@@ -38,6 +38,9 @@ export const STATIC_OPPONENTS_CANT_CAST_SPELLS = defineRule<IrStatic>({
     'Your opponents can’t cast spells with mana value 3 or less.',
     "Your opponents can't cast spells with mana value 4 or greater.",
     "Your opponents can't cast spells with mana value 0.",
+    // Void Winnower (CR 202.3: a mana value is odd or even, zero being even).
+    "Your opponents can't cast spells with even mana values.",
+    'Your opponents can’t cast spells with odd mana values.',
   ],
   rejects: [
     "Your opponents can't cast spells with mana value 3 or less",
@@ -51,18 +54,29 @@ export const STATIC_OPPONENTS_CANT_CAST_SPELLS = defineRule<IrStatic>({
     "You can't cast spells with mana value 3 or less.",
     "Your opponents can't cast spells with mana value X or less.",
     "Your opponents can't cast spells with mana value 3 or less and you draw a card.",
+    "Your opponents can't cast spells with even mana values and you draw a card.",
+    "Your opponents can't cast spells with even mana value.",
+    "Your opponents can't cast creature spells with even mana values.",
+    "Your opponents can't cast spells with even mana values during your turn.",
   ],
   parse: (ctx, pos) => {
     const r = pattern(
-      /your opponents can['’]t cast spells with mana value (\d+)(?: or (less|lower|fewer|greater|more|higher))?\./iu,
+      /your opponents can['’]t cast spells with (?:mana value (\d+)(?: or (less|lower|fewer|greater|more|higher))?|(odd|even) mana values)\./iu,
     )(ctx, pos);
     if (!r.ok) return r;
+    const parity = (r.value[3] ?? '').toLowerCase();
     const value = Number(r.value[1]);
-    if (!Number.isSafeInteger(value)) return fail(ctx, pos);
+    if (parity === '' && !Number.isSafeInteger(value)) return fail(ctx, pos);
     const cmp = COMPARE_WORDS[(r.value[2] ?? '').toLowerCase()] ?? 'equal';
     const id = 'static.opponents-cant-cast-spells';
     const span = { start: pos, end: r.pos };
-    const spells: IrFilter = { manaValue: { cmp, value }, raw: ctx.text.slice(pos, r.pos) };
+    const spells: IrFilter =
+      parity === ''
+        ? { manaValue: { cmp, value }, raw: ctx.text.slice(pos, r.pos) }
+        : {
+            manaValueParity: parity === 'odd' ? 'odd' : 'even',
+            raw: ctx.text.slice(pos, r.pos),
+          };
     const subject: IrNoun = {
       kind: 'noun',
       det: 'you',

@@ -456,6 +456,7 @@ describe('"Change the target of target spell or ability with a single target."',
         object: g.id(SPIDER),
         by: g.id({ name: MURDER, zone: 'stack' }),
         seat: 0,
+        changed: true,
       },
     ]);
     resolveTop(g);

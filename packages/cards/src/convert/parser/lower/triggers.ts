@@ -1249,6 +1249,13 @@ function lowerTrigger(t: IrTrigger, ctx: LowerContext): LowerResult<Trigger> {
       }
       return ok({ kind: 'playerAttacksOpponent' });
     }
+    case 'choosesTargets': {
+      // "Whenever a player chooses one or more targets" (Psychic Battle, CR 601.2c, 603.2c): any player's spell or ability.
+      if (t.actor?.det !== 'eachPlayer') return failure(t);
+      const missing = missingFeatures(['trigger:choosesTargets']);
+      if (missing.length > 0) return failure(t, missing);
+      return ok({ kind: 'choosesTargets' });
+    }
     case 'unblockedAttackBatch': {
       // "Whenever one or more creatures an opponent controls attack you and aren't blocked" (CR 509.1h, 508.1b): the creatures of an opponent.
       if (whoOf(t.actor) !== 'opponent') return failure(t);
@@ -1660,6 +1667,8 @@ function thatPlayerOf(events: readonly IrTrigger[]): LowerContext['thatPlayer'] 
       'unblockedAttackBatch',
       // D-648: the attacking player ("that attacking player").
       'playerAttacksOpponent',
+      // Psychic Battle: the player who chose the targets ("that player").
+      'choosesTargets',
       'dealtDamage',
       'crimeCommitted',
       // CR 702.174c: the player who gave the gift.
@@ -3584,6 +3593,7 @@ export const TRIGGER_NEEDS: readonly FeatureRef[] = [
   'trigger:attackBatch',
   'trigger:unblockedAttackBatch',
   'trigger:playerAttacksOpponent',
+  'trigger:choosesTargets',
   'trigger:entersBatch',
   'trigger:leftGraveyard',
   'trigger:exiledFromLibraryOrGraveyard',

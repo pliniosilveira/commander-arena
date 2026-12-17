@@ -87,6 +87,7 @@ import { OMNATH_STATIC_RULES } from './omnath';
 import { STATIC_BEGIN_GAME_ON_BATTLEFIELD } from './opening-hand';
 import { OPPONENTS_END_STEP_STATIC_RULES } from './opponents-end-step';
 import { OPPONENTS_MUST_ATTACK_STATIC_RULES } from './opponents-must-attack';
+import { OPPONENTS_PARITY_CANT_BLOCK_STATIC_RULES } from './opponents-parity-cant-block';
 import { PAY_LIFE_FOR_MANA_STATIC_RULES } from './pay-life-for-mana';
 import { PERMANENT_ABILITY_COST_STATIC_RULES } from './permanent-ability-cost';
 import { PLAY_RULE_STATIC_RULES } from './play-rules';
@@ -299,6 +300,7 @@ export const STATIC_RULES = [
   ...SAME_NAME_GOADED_STATIC_RULES,
   // Baeloth Barrityl: "Creatures your opponents control with power less than ~'s power are goaded."
   ...POWER_LESS_GOADED_STATIC_RULES,
+  ...OPPONENTS_PARITY_CANT_BLOCK_STATIC_RULES,
   // Issue 26 (the Danitha deck, D-428): "Equip abilities you activate that target enchanted creature cost {3} less to activate."
   ...DANITHA_G3_STATIC_RULES,
   // Draconic Destruction deck, group 4 (Dragonkin Berserker): "Boast abilities you activate cost {1} less to activate for each Dragon you control."
