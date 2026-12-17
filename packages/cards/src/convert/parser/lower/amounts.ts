@@ -1370,7 +1370,12 @@ export function lowerAmount(
       const blocked = needs('movedCount');
       if (blocked !== null) return blocked;
       // Dihada: after a reveal whose rest went into the graveyard, `moved` names exactly those cards (`lookAtTop.movedIsRest`).
-      if (ctx.lastEffectKind !== 'moveToZone' && !ctx.lastLookRestMoved)
+      // Nightshade Assassin (CR 701.20a, 107.3): the X of "you may reveal X black cards in your hand" is the cards the reveal named.
+      if (
+        ctx.lastEffectKind !== 'moveToZone' &&
+        ctx.lastEffectKind !== 'handCards' &&
+        !ctx.lastLookRestMoved
+      )
         return { ok: false, needs: [], at: amount.span, rule };
       return { ok: true, value: { kind: 'movedCount' }, rule };
     }

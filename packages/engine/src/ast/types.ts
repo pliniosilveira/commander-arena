@@ -5897,6 +5897,10 @@ export type Effect =
    * "Reveal up to five nonland cards from your hand" (Vault 21: House Gambit; CR 701.20a, 701.20b, 608.2d): `filter` (zone hand, no controller) limits the cards that can be named to those
    * it matches, `upTo` lets the player name fewer, none included (the question is asked whenever a card matches), and `reveal` shows the cards named to every player (one
    * `cardsRevealed` event from the hand) while they stay in it. The cards named are what `moved` names afterwards.
+   *
+   * "You may reveal X black cards in your hand. If you do, target creature gets -X/-X until end of turn." (Nightshade Assassin; CR 701.20a, 107.3, 608.2d, 608.2c): `anyNumber` lets the
+   * player name any number of the cards `filter` matches, none to all, as the effect runs (no `count`, not with `upTo`); the number named is X, which `movedCount` reads, and naming at
+   * least one card is "doing it" for `didPrevious`. Only the controller's own hand (`player` `you`) and only with `reveal`.
    */
   | {
       readonly kind: 'handCards';
@@ -5904,6 +5908,7 @@ export type Effect =
       readonly count?: Amount;
       readonly filter?: ObjectFilter;
       readonly upTo?: true;
+      readonly anyNumber?: true;
       readonly reveal?: true;
     }
   /**

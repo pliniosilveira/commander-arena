@@ -1049,6 +1049,7 @@ describe('unmatched abilities', () => {
       'effect.look-at-that-players-hand',
       'effect.look-at-those-cards',
       'effect.reveal-up-to-cards-from-your-hand',
+      'effect.reveal-any-number-of-cards-in-your-hand',
       'effect.choose-cards-in-your-hand-drawn-this-turn',
       'effect.for-each-of-those-cards-pay-life-or-put-on-top',
       'effect.that-player-exiles-that-many-top',
