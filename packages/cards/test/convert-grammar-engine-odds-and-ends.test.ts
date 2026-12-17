@@ -617,3 +617,34 @@ describe('Psychic Battle', () => {
     g.expect.invariants();
   });
 });
+
+describe('Breach the Multiverse', () => {
+  const card = real('Breach the Multiverse');
+  const build = () =>
+    scenario()
+      .define(card)
+      .seat(0)
+      .library('Grizzly Bears', ...LIBRARY, ...LIBRARY, ...LIBRARY)
+      .hand(card.name)
+      .battlefield('Swamp', { count: 7 })
+      .battlefield('Llanowar Elves', { label: 'elves' })
+      .seat(1)
+      .library('Serra Angel', ...LIBRARY, ...LIBRARY, ...LIBRARY)
+      .at('precombatMain', { active: 0, priority: 0 })
+      .build();
+
+  test('each player mills ten, the controller takes a creature from each graveyard and every creature becomes a Phyrexian (CR 608.2d, 205.3m, 611.2a)', () => {
+    const g = build();
+    g.act(0).cast(card.name, { pay: true });
+    g.passAll();
+    expect(g.state.seats[0]?.graveyard.length ?? 0).toBeGreaterThanOrEqual(1);
+    // The graveyards each hold one creature card (the milled top cards): taken under the controller's control.
+    g.expect.zone('Grizzly Bears', 'battlefield', { seat: 0 });
+    g.expect.zone('Serra Angel', 'battlefield', { seat: 0 });
+    // Every creature the controller has, the ones taken included, has the type besides its own (CR 205.1b: nothing is replaced).
+    g.expect.derived('Grizzly Bears', { subtypes: ['Bear', 'Phyrexian'] });
+    g.expect.derived('Serra Angel', { subtypes: ['Angel', 'Phyrexian'] });
+    g.expect.derived('Llanowar Elves', { subtypes: ['Elf', 'Druid', 'Phyrexian'] });
+    g.expect.invariants();
+  });
+});

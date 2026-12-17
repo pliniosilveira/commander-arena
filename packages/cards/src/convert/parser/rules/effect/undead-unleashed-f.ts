@@ -11,7 +11,7 @@ import { type Clauses, makeClause } from './operands';
 
 const RULE = 'effect.return-one-card-from-each-graveyard';
 
-const CARD_TYPES = 'creature|artifact|enchantment|land|planeswalker';
+const CARD_TYPES = 'creature or planeswalker|creature|artifact|enchantment|land|planeswalker';
 
 /**
  * `effect.return-one-card-from-each-graveyard`: "for each player, choose a creature card in that player's graveyard. Put those cards onto the battlefield under your control". The
@@ -33,6 +33,7 @@ export const EFFECT_RETURN_ONE_CARD_FROM_EACH_GRAVEYARD = defineRule<Clauses>({
     "for each player, choose a creature card in that player's graveyard. put those cards onto the battlefield under your control",
     "For each player, choose a creature card in that player's graveyard. Put those cards onto the battlefield under your control",
     "For each player, choose an artifact card in that player's graveyard. Put those cards onto the battlefield under your control",
+    "For each player, choose a creature or planeswalker card in that player's graveyard. Put those cards onto the battlefield under your control",
     'For each player, choose a creature card in that player’s graveyard. Put those cards onto the battlefield under your control',
   ],
   rejects: [
@@ -62,13 +63,27 @@ export const EFFECT_RETURN_ONE_CARD_FROM_EACH_GRAVEYARD = defineRule<Clauses>({
     const { span } = r.value;
     const type = r.value.value[1]?.toLowerCase();
     if (type === undefined) return fail(ctx, pos);
+    // Breach the Multiverse: "a creature or planeswalker card" is one card of either type (a union, not both at once).
+    const filter: IrNoun['filter'] =
+      type === 'creature or planeswalker'
+        ? {
+            zone: 'graveyard',
+            controller: 'you',
+            card: true,
+            raw: '',
+            anyOf: [
+              { types: ['creature'], raw: '' },
+              { types: ['planeswalker'], raw: '' },
+            ],
+          }
+        : { types: [type], zone: 'graveyard', controller: 'you', card: true, raw: '' };
     const noun: IrNoun = {
       kind: 'noun',
       det: 'a',
       upTo: false,
       plural: false,
       other: false,
-      filter: { types: [type], zone: 'graveyard', controller: 'you', card: true, raw: '' },
+      filter,
       span,
       rule: RULE,
     };

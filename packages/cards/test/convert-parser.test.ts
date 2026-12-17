@@ -1153,6 +1153,7 @@ describe('unmatched abilities', () => {
       'effect.chosen-opponent-gains-control-of-chosen',
       'effect.next-combat-damage-double',
       'effect.next-combat-damage-prevent',
+      'effect.each-becomes-subtype-in-addition',
       'effect.lead-gain-becomes-subtype',
       'effect.doesnt-untap-while-controlling',
       'effect.choose-card-in-a-graveyard-this-turn',
