@@ -34,7 +34,39 @@ const DEAL_DAMAGE_EVENLY: Lowering<IrClause, Effects> = {
   },
 };
 
-/** Features the lowerings of this file can name, for the dimension test. */
-export const NATURE_BEAST_NEEDS: readonly FeatureRef[] = ['effect:dealDamage', 'selector:target'];
+/**
+ * "Each player reveals the top card of their library. ~ enters with X +1/+1 counters on it, where X is the total mana value of all cards revealed this way." (Naya Soulbeast; CR 701.20a,
+ * 614.1c): the engine's `revealTopCard` of every player, then `spellEntersWithCounters` on the spell the cast trigger is about, of the total mana value of the cards revealed (`moved`).
+ */
+const REVEAL_TOP_ENTERS_WITH_TOTAL_MANA_VALUE: Lowering<IrClause, Effects> = {
+  head: 'revealTopEntersWithTotalManaValue',
+  id: 'lower.reveal-top-enters-with-total-mana-value',
+  needs: ['effect:revealTopCard', 'effect:spellEntersWithCounters'],
+  lower(clause) {
+    return {
+      ok: true,
+      value: [
+        { kind: 'revealTopCard', player: { kind: 'eachPlayer' } },
+        {
+          kind: 'spellEntersWithCounters',
+          counter: '+1/+1',
+          count: { kind: 'manaValueOf', of: { kind: 'moved' }, total: true },
+        },
+      ],
+      rule: clause.rule,
+    };
+  },
+};
 
-export const NATURE_BEAST_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [DEAL_DAMAGE_EVENLY];
+/** Features the lowerings of this file can name, for the dimension test. */
+export const NATURE_BEAST_NEEDS: readonly FeatureRef[] = [
+  'effect:dealDamage',
+  'selector:target',
+  'effect:revealTopCard',
+  'effect:spellEntersWithCounters',
+];
+
+export const NATURE_BEAST_LOWERINGS: readonly Lowering<IrClause, Effects>[] = [
+  DEAL_DAMAGE_EVENLY,
+  REVEAL_TOP_ENTERS_WITH_TOTAL_MANA_VALUE,
+];

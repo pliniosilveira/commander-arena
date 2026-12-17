@@ -1143,6 +1143,9 @@ const WHEN_NONLAND_EXILED =
  * counts the cards the first one revealed, so the two are read as one instruction.
  */
 const EACH_PLAYER_REVEALS_TOP = /^each player reveals the top card of their library\.$/i;
+/** "When you cast this spell, each player reveals the top card of their library. ~ enters with X +1/+1 counters on it, where X is the total mana value of all cards revealed this way." (Naya Soulbeast): one instruction, `effect.reveal-top-enters-with-total-mana-value`. */
+const ENTERS_WITH_TOTAL_MV_REVEALED =
+  /^~ enters with X \+1\/\+1 counters on it, where X is the total mana value of all cards revealed this way\.$/i;
 const FOR_EACH_NONLAND_REVEALED_TOKEN =
   /^for each nonland card revealed this way, you create [^.]*\.$/i;
 /**
@@ -2917,6 +2920,7 @@ function joinLookAtTop(text: string, spans: Span[]): Span[] {
         (said(a, DRAW_AND_REVEAL) && said(b, REMOVE_COUNTERS_MANA_VALUE)) ||
         (said(a, EACH_PLAYER_EXILES) && said(b, WHEN_NONLAND_EXILED)) ||
         (said(a, EACH_PLAYER_REVEALS_TOP) && said(b, FOR_EACH_NONLAND_REVEALED_TOKEN)) ||
+        (said(a, EACH_PLAYER_REVEALS_TOP) && said(b, ENTERS_WITH_TOTAL_MV_REVEALED)) ||
         (said(a, EXILE_UP_TO_ONE_NONLAND) && said(b, OWNER_MAY_CAST_WHILE_EXILED)) ||
         (said(a, FOR_EACH_PLAYER_CHOOSE) && said(b, THEN_SACRIFICE_OTHERS)) ||
         (said(a, FOR_EACH_PLAYER_CHOOSE_CREATURE) && said(b, SACRIFICE_CREATURES_NOT_CHOSEN)) ||

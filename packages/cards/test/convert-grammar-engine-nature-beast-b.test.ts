@@ -349,3 +349,34 @@ describe('"This spell costs {1} more to cast for each target beyond the first. ~
     expect(g.state.seats[1]?.life).toBe(40);
   });
 });
+
+describe('"When you cast this spell, each player reveals the top card of their library. This creature enters with X +1/+1 counters on it, where X is the total mana value of all cards revealed this way." (CR 701.20a, 614.1c)', () => {
+  const soulbeast = parsed(
+    'SYNTHETIC Reveal Soulbeast',
+    'Creature — Beast',
+    'When you cast this spell, each player reveals the top card of their library. This creature enters with X +1/+1 counters on it, where X is the total mana value of all cards revealed this way.\nTrample',
+    { manaCost: '{6}{G}{G}', power: '0', toughness: '0', colors: ['G'] },
+  );
+
+  test('three players reveal Serra Angel (5), Grizzly Bears (2) and a Forest (0): it enters with seven counters, and the cards stay on top', () => {
+    const g = scenario({ seats: 3 })
+      .define(soulbeast)
+      .seat(0)
+      .hand(soulbeast.name)
+      .battlefield(...Array.from({ length: 8 }, () => 'Forest'))
+      .library('Serra Angel', ...FILL)
+      .seat(1)
+      .library(BEARS, ...FILL)
+      .seat(2)
+      .library('Forest', ...FILL)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+    g.act(0).cast(soulbeast.name, { pay: true });
+    g.passAll();
+    g.expect.zone(soulbeast.name, 'battlefield', { seat: 0 });
+    g.expect.counters(soulbeast.name, { '+1/+1': 7 });
+    g.expect.pt(soulbeast.name, 7, 7);
+    g.expect.librarySize(0, 9);
+    g.expect.invariants();
+  });
+});

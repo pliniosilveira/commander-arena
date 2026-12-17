@@ -24,6 +24,7 @@ import { DECOY_GAMBIT_EFFECT_RULES } from './decoy-gambit';
 import { GUFF_EFFECT_RULES } from './guff';
 import { type Clauses, makeClause, single } from './operands';
 import { impliedYou } from './player';
+import { EFFECT_REVEAL_TOP_ENTERS_WITH_TOTAL_MANA_VALUE } from './reveal-enters-counters';
 import { EFFECT_LEAD_THEY_BECOME_COLORED_CREATURES_ABILITY } from './they-become-bird';
 import { VRONOS_EFFECT_RULES } from './vronos';
 
@@ -983,6 +984,7 @@ export const PLANESWALKER_PARTY_EFFECT_RULES = [
   quietly(EFFECT_CHOOSE_DIRECTION_ATTACK_NEAREST),
   quietly(EFFECT_BLOCK_TAX_THIS_TURN),
   quietly(EFFECT_DAMAGE_DIVIDED_EVENLY),
+  quietly(EFFECT_REVEAL_TOP_ENTERS_WITH_TOTAL_MANA_VALUE),
   quietly(EFFECT_REMOVE_COUNTER_FROM_EACH_CHOSEN),
   quietly(EFFECT_EXILE_THAT_MANY_TOP),
   quietly(EFFECT_MAY_CAST_MOVED_CARD),
