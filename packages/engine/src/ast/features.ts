@@ -690,6 +690,8 @@ export const SUPPORTED_FEATURES: SupportedFeatures = {
     // "Until your next turn, creatures can't attack you." (CR 508.1a, 611.2a, Chronomantic Escape).
     'creaturesCantAttackYou',
     'attackOnlyNearestOpponent',
+    // War Cadence (CR 509.1d, 611.2c): "This turn, creatures can't block unless their controller pays {X} for each blocking creature they control".
+    'blockTaxThisTurn',
     // CR 609.4, 611.2c (Wakestone Gargoyle): "Creatures you control with defender can attack this turn as though they didn't have defender", a group effect that reaches creatures that match later.
     'restrictGroup',
     // D-519: "Until your next turn, creatures your opponents control enter tapped".
@@ -5827,6 +5829,7 @@ const EFFECT_TABLE: KindTable<Effect['kind']> = {
   requireObjectsAttackPlayer: true,
   creaturesCantAttackYou: true,
   attackOnlyNearestOpponent: true,
+  blockTaxThisTurn: true,
   restrictGroup: true,
   permanentsEnterTapped: true,
   doubleTokens: true,

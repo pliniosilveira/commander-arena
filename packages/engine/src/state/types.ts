@@ -3999,6 +3999,15 @@ export type ContinuousChange =
       readonly kind: 'attackOnlyNearest';
       readonly direction: 'left' | 'right';
     }
+  /**
+   * "This turn, creatures can't block unless their controller pays {X} for each blocking creature they control" (`blockTaxThisTurn`, War Cadence, CR 509.1d): no layer and no fixed set
+   * (`objects` is empty): read where blockers are declared (`rules/block-tax.ts`), every blocker costing `symbols` (the X already fixed) to its controller.
+   */
+  | {
+      readonly kind: 'blockTaxAll';
+      readonly symbols: readonly string[];
+      readonly source: ObjectId | null;
+    }
   | {
       readonly kind: 'creaturesCantAttackPlayer';
       readonly filter: ObjectFilter;

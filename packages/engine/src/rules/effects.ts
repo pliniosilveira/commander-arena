@@ -75,6 +75,7 @@ import { conniveInstruction, runConniveNext } from './connive';
 import {
   runAttackOnlyNearest,
   runBecomeCopy,
+  runBlockTaxThisTurn,
   runCantAttackPlaneswalkers,
   runCantBeBlockedByPlayer,
   runContinuous,
@@ -7602,6 +7603,10 @@ function runEffect(
     case 'attackOnlyNearestOpponent':
       // CR 508.1a, 611.2a (Teyo, Geometric Tactician): a restriction on every creature, read when attackers are declared.
       return runAttackOnlyNearest(state, effect, ctx);
+
+    case 'blockTaxThisTurn':
+      // CR 509.1d, 611.2c (War Cadence): a tax on every blocker declared for the rest of the turn, read when blockers are declared.
+      return runBlockTaxThisTurn(state, effect, ctx, targets);
 
     case 'creaturesCantAttackYou':
       // CR 508.1a, 611.2a, 611.2c: a restriction on a group of creatures, read when attackers are declared.

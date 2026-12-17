@@ -29,6 +29,7 @@ import type {
   StepId,
 } from '../state/types';
 import { manaSymbolsOf } from './alt-costs';
+import { amountOf } from './amounts';
 import { controllerOf } from './control';
 import { dropEffects, endOf } from './control-effects';
 import { copiableValues, valuesToCopy } from './copiable';
@@ -624,6 +625,29 @@ export function runAttackOnlyNearest(
     objects: [],
     until: { kind: 'turnStart', seat: ctx.controller, turnsTaken: taken + 1 },
     change: { kind: 'attackOnlyNearest', direction: node.direction },
+  };
+  return done({ ...stamped, continuousEffects: [...stamped.continuousEffects, created] });
+}
+
+/**
+ * "This turn, creatures can't block unless their controller pays {X} for each blocking creature they control" (War Cadence; CR 509.1d, 611.2a, 611.2c): one continuous effect with no set of
+ * objects, read where blockers are declared (`rules/block-tax.ts`). The {X} of the cost is the X of the ability, fixed now. It ends with the turn.
+ */
+export function runBlockTaxThisTurn(
+  state: GameState,
+  node: Extract<Effect, { kind: 'blockTaxThisTurn' }>,
+  ctx: SelectContext,
+  targets: readonly ChosenTarget[],
+): StepOutcome {
+  const x = Math.max(0, amountOf(state, { kind: 'x' }, ctx, targets));
+  const symbols = manaSymbolsOf(node.cost).flatMap((s) => (s === 'X' ? [String(x)] : [s]));
+  const [timestamp, stamped] = allocateTimestamp(state);
+  const created: ContinuousEffect = {
+    id: `ce${timestamp}`,
+    timestamp,
+    objects: [],
+    until: 'endOfTurn',
+    change: { kind: 'blockTaxAll', symbols, source: ctx.source },
   };
   return done({ ...stamped, continuousEffects: [...stamped.continuousEffects, created] });
 }

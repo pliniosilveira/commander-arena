@@ -15350,6 +15350,17 @@ export function checkEffect(e: Effect, path: string, scope: Scope, out: Out): vo
         issue(out, `${path}.awayFromYou`, 'awayFromYou is true when present');
       }
       break;
+    case 'blockTaxThisTurn':
+      // CR 509.1d (War Cadence): a mana cost, its {X} that of the ability.
+      checkCosts(e.cost, `${path}.cost`, out);
+      if (
+        !Array.isArray(e.cost) ||
+        e.cost.length !== 1 ||
+        e.cost.some((c: { kind?: unknown }) => c?.kind !== 'mana')
+      ) {
+        issue(out, `${path}.cost`, 'a block tax is one mana cost');
+      }
+      break;
     case 'attackOnlyNearestOpponent':
       // CR 508.1a, 611.2a (Teyo, Geometric Tactician): a direction and the one duration.
       if (e.direction !== 'left' && e.direction !== 'right') {

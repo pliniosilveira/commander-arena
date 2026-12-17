@@ -203,3 +203,76 @@ describe('Marath: "{X}, Remove X +1/+1 counters from ~: Choose one — ... X can
     g.expect.pt('Elemental', 1, 1);
   });
 });
+
+describe('"{X}{R}: This turn, creatures can\'t block unless their controller pays {X} for each blocking creature they control." (CR 509.1c, 509.1d, 611.2c)', () => {
+  const cadence = parsed(
+    'SYNTHETIC Block Cadence',
+    'Enchantment',
+    "{X}{R}: This turn, creatures can't block unless their controller pays {X} for each blocking creature they control.",
+    { manaCost: '{2}{R}', colors: ['R'] },
+  );
+  const SPIDER = 'Giant Spider';
+
+  test('reads as a block tax of {X} for the turn', () => {
+    expect(JSON.stringify(cadence.faces[0]?.abilities)).toContain(
+      JSON.stringify({ kind: 'blockTaxThisTurn', cost: [{ kind: 'mana', symbols: ['X'] }] }),
+    );
+  });
+
+  /** Three seats: seat 0 attacks seat 1, whose Spider may block if it can pay; `lands` are seat 1's. */
+  const table = (lands: readonly string[]): ScenarioGame =>
+    scenario({ seats: 3 })
+      .define(cadence)
+      .seat(0)
+      .battlefield(cadence.name, BEARS, 'Mountain', 'Mountain', 'Mountain')
+      .library(...FILL)
+      .seat(1)
+      .battlefield(SPIDER, ...lands)
+      .library(...FILL)
+      .seat(2)
+      .library(...FILL)
+      .at('precombatMain', { active: 0, turn: 3 })
+      .build();
+
+  test('with X = 2, a blocker costs {2}: one land is not enough, two are, and the tax is asked for', () => {
+    const poor = table(['Forest']);
+    poor.act(0).activate(cadence.name, { x: 2, pay: true });
+    poor.passAll();
+    poor.advanceTo('declareAttackers');
+    poor.act(0).attack([BEARS], { player: 1 });
+    poor.advanceTo('declareBlockers');
+    expect(poor.act(1).try.declareBlockers([{ blocker: SPIDER, attacker: BEARS }]).ok).toBe(false);
+
+    const rich = table(['Forest', 'Forest']);
+    rich.act(0).activate(cadence.name, { x: 2, pay: true });
+    rich.passAll();
+    rich.advanceTo('declareAttackers');
+    rich.act(0).attack([BEARS], { player: 1 });
+    rich.advanceTo('declareBlockers');
+    expect(rich.act(1).try.declareBlockers([{ blocker: SPIDER, attacker: BEARS }]).ok).toBe(true);
+    expect(rich.state.pending?.kind).toBe('payMana');
+  });
+
+  test('the tax stays when the enchantment leaves, and ends with the turn', () => {
+    const g = table(['Forest']);
+    g.act(0).activate(cadence.name, { x: 2, pay: true });
+    g.passAll();
+    expect(g.state.continuousEffects.some((c) => c.change.kind === 'blockTaxAll')).toBe(true);
+    g.advanceTo('end');
+    g.advanceTo('upkeep', { turn: 'next' });
+    expect(g.state.continuousEffects.some((c) => c.change.kind === 'blockTaxAll')).toBe(false);
+  });
+
+  test('a block declared before the ability resolves is not undone (the tax is read only as blockers are declared)', () => {
+    const g = table([]);
+    g.advanceTo('declareAttackers');
+    g.act(0).attack([BEARS], { player: 1 });
+    g.advanceTo('declareBlockers');
+    g.act(1).declareBlockers([{ blocker: SPIDER, attacker: BEARS }]);
+    expect(g.state.pending?.kind).not.toBe('payMana');
+    g.act(0).activate(cadence.name, { x: 1, pay: true });
+    g.passAll();
+    expect(g.state.continuousEffects.some((c) => c.change.kind === 'blockTaxAll')).toBe(true);
+    expect(g.state.combat?.attackers.find((a) => a.blocked)).toBeDefined();
+  });
+});

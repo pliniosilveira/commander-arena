@@ -8014,6 +8014,15 @@ export type Effect =
       readonly duration: 'untilYourNextTurn';
     }
   /**
+   * "This turn, creatures can't block unless their controller pays {X} for each blocking creature they control." (War Cadence; CR 509.1d, 118.12a, 611.2a, 611.2c): for the rest of the turn
+   * each creature declared as a blocker costs `cost` to its own controller, as a `blockTax` static ability does (`rules/block-tax.ts`), and it adds to them. An {X} in `cost` is the X of the
+   * ability, fixed as the effect resolves (a block tax of {0} still has to be paid, which no one is required to do, CR 509.1c). Only blocks declared after it resolves are taxed.
+   */
+  | {
+      readonly kind: 'blockTaxThisTurn';
+      readonly cost: readonly Cost[];
+    }
+  /**
    * "Creatures you control with defender can attack this turn as though they didn't have defender." (CR 609.4, 702.3b, 611.2a, 611.2c, 514.2; Wakestone Gargoyle): a rule-changing effect on a
    * group of creatures that is not a set fixed as the effect resolved (it does not modify characteristics, so a creature that matches later in the turn is affected too): each creature
    * `creatures` matches (read for the controller of the effect as "you") has the restriction `restriction` (`canAttackAsThoughNoDefender` or `assignsDamageByToughness`) until end of turn.
